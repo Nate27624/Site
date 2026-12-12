@@ -146,6 +146,15 @@ with sync_playwright() as p:
         return poses.every((p,i)=>p.frame===i)&&new Set(poses.map(p=>p.rotation)).size===8&&
           new Set(poses.map(p=>p.wide+':'+p.tall)).size>=3&&cartoonWheelPose(-45).frame===7&&cartoonWheelPose(360).frame===0;
     }"""))
+    # Projected heading: recover all movement directions, keep the axle
+    # perpendicular in world coordinates, and retain the last heading at rest.
+    check(page.evaluate("""()=>{for(let i=0;i<360;i++){
+       const a=i*Math.PI/180,dx=Math.cos(a),dy=.55*Math.sin(a),f=playerFacing(dx,dy);
+       if(Math.abs(f.forwardX*dx+f.forwardY*dy/.55-1)>1e-8)return false;
+       if(Math.abs(f.forwardX*f.axleX+f.forwardY*f.axleY/.55)>1e-8)return false;
+       if(Math.abs(Math.hypot(f.axleX,f.axleY/.55)-11)>1e-8)return false;
+       if(playerFacing(0,0,f.yaw).yaw!==f.yaw)return false;
+    }return playerFacing(0,1).faceVisible===1&&playerFacing(0,-1).backVisible===1&&playerFacing(1,0).axleY<0&&playerFacing(-1,0).axleY>0;}"""))
     # Reference-art landmarks checked against the source at 835 x 471:
     # lounge tile, kitchen vertical wall, pond water, east deck, basement, outer void.
     check(page.evaluate("""()=>{const f=floorProjection(310,319);
@@ -457,6 +466,14 @@ with sync_playwright() as p:
     angle=page.locator('#cursor-bot').evaluate("e=>e.style.getPropertyValue('--wheel-turn')")
     run(250)
     check(page.locator('#cursor-bot').evaluate("e=>e.style.getPropertyValue('--wheel-turn')")==angle)
+    # Move east, north, west and south without changing the cursor anchor.
+    for x,y,heading in [(212,299,0),(212,295,-90),(208,295,180),(208,299,90)]:
+        pointer_ref(x,y)
+        check(page.locator('#cursor-bot').evaluate("""(e,h)=>{const a=Number(e.dataset.heading);
+            return Math.abs(Math.abs(a-h)%360)<.2||Math.abs(Math.abs(a-h)%360-360)<.2;}""",heading))
+    heading=page.locator('#cursor-bot').get_attribute('data-heading')
+    run(200)
+    check(page.locator('#cursor-bot').get_attribute('data-heading')==heading)
     if screenshot_dir:
         page.screenshot(path=str(Path(screenshot_dir) / 'cursor-wheels.png'))
     pointer_ref(479,100)
