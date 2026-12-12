@@ -2,9 +2,9 @@
 <!-- Chair-free desk reconstruction, registered to the native 1670x941 plate.
      The mask covers the complete former chair and its contact shadow, not just
      its backrest. The artwork beneath it is newly painted, not old chair pixels.
-     Local coordinates are native pixels; origin is approximately (1216,450). -->
+     Local coordinates are native pixels; origin is approximately (1204,448). The repair is a stationary complete patch, not a moving silhouette. -->
 <defs>
- <clipPath id="repair"><path d="M3 4 12 1 25 3 39 7 47 15 52 28 54 40 58 38 71 34 79 36 82 42 79 48 75 50 76 59 73 67 63 75 58 76 59 80 68 81 78 86 81 93 80 101 73 106 59 105 53 108 45 109 29 107 13 104 8 100 9 91 16 85 25 81 27 76 23 72 22 66 17 64 12 59 10 47 7 37 4 25 1 15z"/></clipPath>
+ <clipPath id="repair"><path d="M0 0H88V114H0Z"/></clipPath>
  <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ad715d"/><stop offset="1" stop-color="#ce8c70"/></linearGradient>
  <linearGradient id="recess" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3b292c"/><stop offset="1" stop-color="#51343a"/></linearGradient>
 </defs>

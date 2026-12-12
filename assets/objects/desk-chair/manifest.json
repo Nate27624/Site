@@ -1,0 +1,30 @@
+{
+  "version": 3,
+  "atlas": "swivel.png",
+  "frameWidth": 32,
+  "frameHeight": 42,
+  "columns": 4,
+  "rows": 4,
+  "frames": 16,
+  "anchor": [
+    16,
+    41
+  ],
+  "idleFrame": 0,
+  "monitorDirection": "ne",
+  "spinMilliseconds": 1600,
+  "placement": [
+    610,
+    226,
+    40,
+    52
+  ],
+  "backing": "clean-backing.svg",
+  "backingPlacement": [
+    602,
+    224,
+    52,
+    59
+  ],
+  "notes": "New generated art, normalized to a stationary base anchor. No source floor pixels. Backing artwork and seating depth require real-scene visual acceptance."
+}

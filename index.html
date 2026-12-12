@@ -166,11 +166,11 @@ main[data-mask-editor="true"] #cursor-bot{opacity:1!important;transition:none!im
 main[data-mask-editor="true"] #cursor-bot *{animation:none!important;transition:none!important}
 /* Persistent player seating: support-contact pose, not a second avatar. */
 #cursor-bot[data-seat]{opacity:1;filter:none}
-#cursor-bot[data-seat="seated"] .bot-thruster,#cursor-bot[data-seat="seated"] .bot-wheel{opacity:0;animation:none!important}
-#cursor-bot[data-seat="seated"] .bot-shell{inset:22% 8% 9%;border-radius:30% 30% 39% 39%}
-#cursor-bot[data-seat="seated"] :is(.bot-face,.bot-back,.bot-hat){translate:0 3px}
-#cursor-bot[data-seat="seated"] .bot-face i{animation:seatBlink 5s steps(1,end) infinite}
-#cursor-bot[data-seat="seated"]::after{content:"";position:absolute;z-index:0;left:14%;right:14%;bottom:5%;height:13%;border-radius:50%;background:radial-gradient(ellipse,#382b32a6,transparent 75%);pointer-events:none}
+#cursor-bot:is([data-seat="seated"],[data-seat="spin"]) .bot-thruster,#cursor-bot:is([data-seat="seated"],[data-seat="spin"]) .bot-wheel{opacity:0;animation:none!important}
+#cursor-bot:is([data-seat="seated"],[data-seat="spin"]) .bot-shell{inset:22% 8% 9%;border-radius:30% 30% 39% 39%}
+#cursor-bot:is([data-seat="seated"],[data-seat="spin"]) :is(.bot-face,.bot-back,.bot-hat){translate:0 3px}
+#cursor-bot:is([data-seat="seated"],[data-seat="spin"]) .bot-face i{animation:seatBlink 5s steps(1,end) infinite}
+#cursor-bot:is([data-seat="seated"],[data-seat="spin"])::after{content:"";position:absolute;z-index:0;left:14%;right:14%;bottom:5%;height:13%;border-radius:50%;background:radial-gradient(ellipse,#382b32a6,transparent 75%);pointer-events:none}
 #cursor-bot[data-seat] .bot-trail{opacity:0!important}
 @keyframes seatBlink{0%,92%,100%{scale:1 1}94%,97%{scale:1 .2}}
 #cursor-bot[data-animate="false"] .bot-face i{animation:none!important}
@@ -520,8 +520,14 @@ const worldFurnitureIds=new Set([
 const worldMountedParents={"search-globe":"coffee-table","table-mug-left":"coffee-table","table-mug-right":"coffee-table","sofa-side-books":"sofa","desk-side-globe":"desk-side-shelf"};
 const worldStripBase=new WeakMap();
 // Fully authored replacement: sprite and static backing are separate files.
-const authoredChairSpec={id:"desk-chair",sprite:"assets/objects/desk-chair/sprite.svg",backing:"assets/objects/desk-chair/clean-backing.svg",
- spriteRect:[610,226,40,52],backingRect:[608,225,44,57]};
+const authoredChairSpec={id:"desk-chair",sprite:"assets/objects/desk-chair/swivel.png",backing:"assets/objects/desk-chair/clean-backing.svg",
+ spriteRect:[610,226,40,52],backingRect:[602,224,52,59],frameWidth:32,frameHeight:42,frames:16};
+ let authoredChairRuntime=null;
+ const chairSeatDirections=["ne","ne","e","e","se","se","s","s","sw","sw","w","w","nw","nw","n","n"];
+ const chairSeatOffsets=[5,5,4,4,3,2,1,0,0,-1,-2,-3,-4,-5,-5,-4];
+ function paintChairFrame(canvas,atlas,frame){const g=canvas.getContext("2d");g.imageSmoothingEnabled=false;g.clearRect(0,0,canvas.width,canvas.height);g.drawImage(atlas,(frame%4)*32,Math.floor(frame/4)*42,32,42,0,0,canvas.width,canvas.height);}
+ function setChairFrame(frame){const r=authoredChairRuntime;if(!r||r.frame===frame)return;paintChairFrame(r.canvas,r.atlas,frame);r.frame=frame;r.canvas.dataset.worldFrame=String(frame);scene.dataset.chairFrame=String(frame);}
+ function chairSpinFrame(t){const u=Math.max(0,Math.min(1,t));return Math.floor((.5-.5*Math.cos(Math.PI*u))*16)%16;}
 function loadWorldImage(src){
  return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error("Missing world art: "+src));im.src=src;});
 }
@@ -535,7 +541,7 @@ function prepareAuthoredChair(rgba,w,h,art){
  const clean=g.getImageData(0,0,w,h).data;
  const [x,y,sw,sh]=nativeWorldRect(authoredChairSpec.spriteRect,w,h);
  const sprite=document.createElement("canvas");sprite.width=sw;sprite.height=sh;
- const sg=sprite.getContext("2d");sg.imageSmoothingEnabled=false;sg.drawImage(art.sprite,0,0,sw,sh);
+ const sg=sprite.getContext("2d");sg.imageSmoothingEnabled=false;paintChairFrame(sprite,art.sprite,0);
  const pixels=sg.getImageData(0,0,sw,sh).data;
  return {clean,sprite,pixels,x,y,w:sw,h:sh};
 }
@@ -583,7 +589,7 @@ function worldPatchPixels(base,w,h,x,y,patch,data){
  return out;
 }
 function worldPaintPatch(id,patch=null,data=null){
- if(patch&&worldObjectRecords.get(id)?.source==="authored-sprite")return;
+ if(worldObjectRecords.get(id)?.source==="authored-sprite")return;
  for(const c of worldObjectParts.get(id)||[]){
   const p=worldStripBase.get(c);if(!p)continue;
   const rgba=worldPatchPixels(p.pixels,c.width,c.height,p.x,p.y,patch,data);
@@ -728,7 +734,8 @@ function installWorldObjects(scene,rgba,w,h,chairArt){
  fragment.append(c);staged.push([chairRecord,[c]]);counts["desk-chair"]=chairCount;
  installAuthoredChairGeometry(chairObject,chair,w,h);
  scene.prepend(fragment);scene.style.backgroundImage="none";
- scene.dataset.authoredChair="ready";
+ authoredChairRuntime={canvas:c,atlas:chairArt.sprite,frame:0};c.dataset.worldFrame="0";scene.dataset.chairFrame="0";
+  scene.dataset.authoredChair="ready";
  scene.dataset.authoredChairPixels=String(chairCount);
  for(const [rec,parts] of staged){worldObjectRecords.set(rec.id,rec);worldObjectParts.set(rec.id,parts);}
  // Even empty rail components must not reintroduce old floor-shaped masks.
@@ -1566,7 +1573,14 @@ const sofaSeats=[
  {name:"middle",dir:"se",poly:[[250.5,247],[258.5,244],[270,240.5],[281.5,239.5],[288.5,241.5],[293,245],[294.5,249],[293,252],[283.5,256.5],[273.5,261.5],[263,264.5],[255.5,263],[251.5,260]]},
  {name:"right",dir:"sw",poly:[[323,230],[335,230],[350,235],[363,239],[380,237],[393,241],[397,249],[388,257],[376,258],[361,253],[345,248],[332,244]]}
 ];
-function sofaSeatAt(x,y){
+function deskChairSeatAt(x,y){
+  if(!authoredChairRuntime||authoredChairRuntime.canvas.hidden)return null;
+  const o=occluderByName.get("desk-chair");
+  if(!silhouetteContains(o,x,y))return null;
+  return {name:"desk-chair",x:635,y:253,groundY:277,dir:"ne",support:"desk-chair"};
+ }
+ function chairPointerInside(x,y){const [l,t,w,h]=authoredChairSpec.spriteRect;return x>=l-4&&x<=l+w+4&&y>=t-4&&y<=t+h+4;}
+ function sofaSeatAt(x,y){
  const sofa=occluderByName.get("sofa"),p=[x,y];
  if(!inPolygon(p,sofa.poly)&&!silhouetteContains(sofa,x,y))return null;
  const props=["coffee-table","search-globe","table-mug-left","table-mug-right","sofa-side-books"];
@@ -1812,22 +1826,31 @@ function useDestinationMode(){delete root.dataset.input;hideCursor();}
 function syncCursor(){cursor.dataset.animate=String(moving());if(!moving()){clearTrail();resetWorldRailTravel();resetStairTravel(cursor);}if(seatState)scheduleSeat();}
 let seatState=null,seatRaf=null;
 function clearSeat(){
- if(seatRaf!==null)cancelAnimationFrame(seatRaf);seatRaf=null;seatState=null;delete cursor.dataset.seat;delete cursor.dataset.seatName;delete scene.dataset.playerSeat;
+ if(seatRaf!==null)cancelAnimationFrame(seatRaf);seatRaf=null;if(seatState?.target.support==="desk-chair")setChairFrame(0);seatState=null;delete cursor.dataset.seat;delete cursor.dataset.seatName;delete scene.dataset.playerSeat;
 }
 function setSeatPhase(phase){
  seatState.phase=phase;cursor.dataset.seat=phase;scene.dataset.playerSeat=phase;cursor.dataset.seatName=seatState.target.name;
 }
 function renderSeat(now=performance.now()){
  if(!seatState)return;
- const s=seatState,p=s.pointer,target=s.target,duration=s.phase==="exit"?220:390,t=moving()?Math.min(1,Math.max(0,(now-s.start)/duration)):1;
+ const s=seatState,p=s.pointer,target=s.target,isChair=target.support==="desk-chair",duration=s.phase==="exit"?220:s.phase==="spin"?1600:390,t=moving()?Math.min(1,Math.max(0,(now-s.start)/duration)):1;
  if(s.phase==="exit"&&t>=1){clearSeat();phaseGate={since:null,mode:"normal",wait:0};wheelDrive={since:null,mode:"flight",wait:0};facingPoint=[p.x,p.y];positionCursor(p.x,p.y);return;}
- if(s.phase==="enter"&&t>=1)setSeatPhase("seated");
- const point=s.phase==="seated"?[target.x,target.y]:seatMotion(s.from,s.phase==="exit"?referencePoint(scene,p.x,p.y):[target.x,target.y],t,s.phase==="exit"?9:14);
+ if(s.phase==="enter"&&t>=1){if(isChair&&moving()){s.start=now;setSeatPhase("spin");}else setSeatPhase("seated");}
+ if(s.phase==="spin"&&duration===1600&&t>=1)setSeatPhase("seated");
+ const frame=isChair&&s.phase==="spin"?chairSpinFrame(duration===1600?t:0):0;
+ if(isChair){setChairFrame(frame);if(s.phase!=="exit")applyPlayerFacing(chairSeatDirections[frame]);}
+ const chairAnchor=[630+chairSeatOffsets[frame],target.y];
+ const point=s.phase==="seated"||s.phase==="spin"?(isChair?chairAnchor:[target.x,target.y]):seatMotion(s.from,s.phase==="exit"?referencePoint(scene,p.x,p.y):[target.x,target.y],t,s.phase==="exit"?9:14);
  s.visual=point;cursor.style.left=point[0]/mapWidth*100+"%";cursor.style.top=point[1]/mapHeight*100+"%";
  cursor.dataset.phasing="false";cursor.dataset.rawMode="seat";cursor.dataset.mode="seat";cursor.dataset.flight="seat";cursor.dataset.drive="flight";delete cursor.dataset.driveAnim;cursor.dataset.pressed="false";
  clearTrail();resetShadow();if(shadowDebug)shadowDebug.ray.hidden=true;
  shadowLayer.dataset.surface="none";shadowLayer.dataset.layers="0";shadowLayer.dataset.mode="seat";
- depthActor(cursor,point[0]/mapWidth*100,point[1]/mapHeight*100,target.y,false,"sofa");
+ depthActor(cursor,point[0]/mapWidth*100,point[1]/mapHeight*100,isChair?target.groundY:target.y,false,target.support||"sofa");
+ if(isChair&&s.phase!=="exit"){
+  const chairZ=Number(authoredChairRuntime.canvas.style.zIndex),layer=actorLayers.get(cursor);
+  const z=chairZ+((s.phase==="spin"||s.phase==="seated")&&(frame<=1||frame>=13)?-1:1);
+  if(layer)layer.style.zIndex=String(z);cursor.style.zIndex=String(z);
+ }
  glint.style.left=p.x+"px";glint.style.top=p.y+"px";glint.hidden=false;
 }
 function scheduleSeat(){
@@ -1844,7 +1867,9 @@ function beginSeat(e,target){
 }
 function updateSeatPointer(x,y){
  if(!seatState)return false;seatState.pointer={x,y};
- if(seatState.phase!=="exit"&&!sofaPointerInside(...referencePoint(scene,x,y))){
+ const isChair=seatState.target.support==="desk-chair";
+ if(isChair&&(seatState.phase==="enter"||seatState.phase==="spin"))return true;
+ if(seatState.phase!=="exit"&&!(isChair?chairPointerInside(...referencePoint(scene,x,y)):sofaPointerInside(...referencePoint(scene,x,y)))){
   seatState.from=[...seatState.visual];seatState.start=performance.now();setSeatPhase("exit");scheduleSeat();
  }else renderSeat();
  return true;
@@ -1986,7 +2011,7 @@ cursor.addEventListener("animationend",e=>{if(e.animationName==="cartoonWheelLan
 // Use the actual sofa silhouette before the overlapping rectangular hotspots.
 scene.addEventListener("click",e=>{
  if(root.dataset.maskEditor==="true"||root.dataset.input!=="mouse"||e.detail===0||e.button!==0)return;
- const target=sofaSeatAt(...referencePoint(scene,e.clientX,e.clientY));if(!target)return;
+ const point=referencePoint(scene,e.clientX,e.clientY),target=deskChairSeatAt(...point)||sofaSeatAt(...point);if(!target)return;
  e.preventDefault();e.stopImmediatePropagation();beginSeat(e,target);
 },true);
 scene.addEventListener("pointermove",pointerMove);
