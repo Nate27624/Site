@@ -1671,12 +1671,12 @@ function reactionFrame(o,t){const out=o.rgba.slice();if(t<=0||t>=1)return out;co
 // Independent native-pixel ambient channels; original artwork and actor depth stay fixed.
 const ambientChannels=[
  {name:"pond",source:"Koi pond",kind:"water",period:2400,offset:.15},
- {name:"waterfalls",kind:"waterfall",poly:[[68,348],[74,343],[82,342],[90,346],[94,349],[91,354],[88,364],[89,449],[84,455],[67,455],[64,450],[65,375],[66,354]],period:1350,offset:0.2},
- {name:"waterfall-pond",kind:"waterfall",poly:[[207,384],[226,381],[235,385],[239,393],[241,471],[210,471],[209,395]],period:1450,offset:0.37},
- {name:"waterfall-distant-left",kind:"waterfall",poly:[[30,78],[35,76],[44,74],[43,77],[38,81],[39,124],[30,129]],period:1900,offset:0.61},
- {name:"waterfall-city",kind:"waterfall",poly:[[769,48],[772,47],[776,48],[775,66],[769,66]],period:1650,offset:0.48},
- {name:"waterfall-distant-right",kind:"waterfall",poly:[[802,102],[807,101],[813,103],[813,145],[806,146],[806,105]],period:1850,offset:0.78},
- {name:"waterfall-distant-low",kind:"waterfall",poly:[[798,407],[805,407],[812,410],[812,445],[805,447],[803,413]],period:1750,offset:0.08},
+ {name:"waterfalls",kind:"waterfall",poly:[[68,348],[74,343],[82,342],[90,346],[94,349],[91,354],[88,364],[89,449],[84,455],[67,455],[64,450],[65,375],[66,354]],period:2200,offset:0.2},
+ {name:"waterfall-pond",kind:"waterfall",poly:[[207,384],[226,381],[235,385],[239,393],[241,471],[210,471],[209,395]],period:2400,offset:0.37},
+ {name:"waterfall-distant-left",kind:"waterfall",poly:[[30,78],[35,76],[44,74],[43,77],[38,81],[39,124],[30,129]],period:3000,offset:0.61},
+ {name:"waterfall-city",kind:"waterfall",poly:[[769,48],[772,47],[776,48],[775,66],[769,66]],period:2700,offset:0.48},
+ {name:"waterfall-distant-right",kind:"waterfall",poly:[[802,102],[807,101],[813,103],[813,145],[806,146],[806,105]],period:2900,offset:0.78},
+ {name:"waterfall-distant-low",kind:"waterfall",poly:[[798,407],[805,407],[812,410],[812,445],[805,447],[803,413]],period:2800,offset:0.08},
  {name:"desk-globe",occluder:"desk-side-globe",kind:"globe",key:"cyan",period:3600,offset:.42},
  {name:"telescope-focus",source:"Telescope",kind:"optics",period:6900,offset:.12},
  {name:"observatory-console",occluder:"observatory-console",kind:"terminal",key:"cyan",period:5300,offset:.76},
@@ -1713,21 +1713,22 @@ function ambientFrame(o,kind,phase){
     d=9*wave+32*crest*(.25+.75*glint);break;
    }
    case "waterfall":{
-    // Keep the established falling texture, but ease it in across the upper
-    // quarter of the stream. No pulsing highlight on the painted spillway.
-    const lane=.55+.45*Math.sin(i*.29+Math.sin(i*.075)*2);
-    const flow=j*.24-angle*3+i*.065, fine=j*.59-angle*5+i*.21;
-    const streak=Math.pow(Math.max(0,Math.cos(flow)),5);
-    const spray=Math.pow(Math.max(0,Math.cos(fine)),9);
-    const t=Math.max(0,Math.min(1,(v-.04)/.24));
-    const gain=.10+.90*t*t*(3-2*t);
-    const sampleX=i+Math.round(1.4*Math.sin(j*.09-angle));
-    const sampleY=j+Math.round(3*Math.sin(flow));
-    const q=sampleY*o.w+sampleX;
-    const from=sampleX>=0&&sampleX<o.w&&sampleY>=0&&sampleY<o.h&&o.mask[q]?q*4:p;
-    const light=12*Math.sin(flow)+52*streak*lane+19*spray;
-    // Blend displaced source pixels rather than jumping the upper lip around.
-    for(let c=0;c<3;c++)out[p+c]=gain===1?o.rgba[from+c]+light:o.rgba[p+c]+gain*(o.rgba[from+c]-o.rgba[p+c]+light);
+    // Calm source-art flow: an almost still spillway, followed by a gradual
+    // vertical drift and broad, low-contrast traveling highlights.
+    const t=Math.max(0,Math.min(1,(v-.08)/.32));
+    const gain=t*t*(3-2*t);
+    if(gain===0)continue;
+    const lane=.65+.35*Math.sin(i*.18+Math.sin(i*.075));
+    const flow=j*.20-angle*2+i*.04;
+    const drift=1.2*gain*Math.sin(flow);
+    const sampleY=j+drift, y0=Math.floor(sampleY), mix=sampleY-y0;
+    const rowPixel=y=>y>=0&&y<o.h&&o.mask[y*o.w+i]?(y*o.w+i)*4:p;
+    const a=rowPixel(y0),b=rowPixel(y0+1);
+    const light=4*Math.sin(flow)+14*Math.pow(Math.max(0,Math.cos(flow)),3)*lane;
+    for(let c=0;c<3;c++){
+     const shifted=o.rgba[a+c]*(1-mix)+o.rgba[b+c]*mix;
+     out[p+c]=o.rgba[p+c]+gain*(.55*(shifted-o.rgba[p+c])+light);
+    }
     continue;
    }
    case "orbit":{
