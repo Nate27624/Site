@@ -1671,7 +1671,7 @@ function prepareCanopyWarp(o,mask){
  const {w,h,x,y}=o,n=w*h,dist=new Uint8Array(n);dist.fill(255);
  const queue=new Int32Array(n);let head=0,tail=0;
  for(let k=0;k<n;k++)if(mask[k]){dist[k]=0;queue[tail++]=k;}
- while(head<tail){const k=queue[head++],d=dist[k]+1;if(d>14)continue;
+ while(head<tail){const k=queue[head++],d=dist[k]+1;if(d>9)continue;
   const i=k%w,j=Math.floor(k/w);
   for(const q of [i?k-1:-1,i<w-1?k+1:-1,j?k-w:-1,j<h-1?k+w:-1])if(q>=0&&dist[q]===255){dist[q]=d;queue[tail++]=q;}
  }
@@ -1683,10 +1683,10 @@ function drawCanopy(o,ms){
  const {w,h,g,pivot:[cx,cy],warp:{dist,raw,out}}=o;out.data.fill(0);
  for(let j=0;j<h;j++){
   const f=Math.max(0,Math.min(1,(cy-j)/Math.max(1,cy)));
-  const breeze=(9*Math.sin(ms/1450+j*.008)+3*Math.sin(ms/780-j*.013))*f*f;
+  const breeze=(6*Math.sin(ms/1450+j*.008)+2*Math.sin(ms/780-j*.013))*f*f;
   for(let i=0;i<w;i++){
-   const k=j*w+i;if(dist[k]>14)continue;
-   const t=1-dist[k]/15,weight=t*t*(3-2*t),sx=Math.max(0,Math.min(w-1,i-Math.round(breeze*weight)));
+   const k=j*w+i;if(dist[k]>9)continue;
+   const t=1-dist[k]/10,weight=t*t*(3-2*t),sx=Math.max(0,Math.min(w-1,i-Math.round(breeze*weight)));
    out.data.set(raw.subarray((j*w+sx)*4,(j*w+sx)*4+4),k*4);
   }
  }
@@ -1703,13 +1703,13 @@ function skyRepair(x,y){
  for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]]){
   for(let d=2;d<=64;d++){
    const xx=x+dx*d,yy=y+dy*d;if(xx<0||yy<0||xx>=artW||yy>=artH)break;
+   if(planetIndex(xx,yy,5)>=0||inOrreryCore(xx,yy)||nearRing(xx,yy)||nearBlade(xx,yy,5))continue;
    const [r,g,b]=rgbAt(xx,yy);
-   if(r>=110||b<=r+20||b<=g+10)continue;
+   if(r>=85||b<=r+20||b<=g+10)continue;
    const z=1/Math.sqrt(d);sum[0]+=r*z;sum[1]+=g*z;sum[2]+=b*z;weight+=z;break;
   }
  }
- const noise=((x*17+y*29)%7)-3;
- return weight?sum.map(v=>Math.round(v/weight+noise)):[27,45,97];
+ return weight?sum.map(v=>Math.round(v/weight)):[27,45,97];
 }
 function orreryRepair(x,y){
  const p=planetIndex(x,y,2.5);if(p<0)return null;
