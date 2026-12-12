@@ -78,7 +78,7 @@ with sync_playwright() as p:
             source = Image.open(root/'assets/environments/house-clean-v1.png')
             source.save(str(Path(screenshot_dir)/'depth-source.png'))
         check(page.evaluate("""()=>{const stats=JSON.parse(document.getElementById('scene').dataset.depthStats);
-            return stats.length===foregroundMasks.length&&stats.some(s=>s.adjusted>0)&&
+            return stats.length===occluderBounds.length&&stats.some(s=>s.adjusted>0)&&
             stats.every(s=>Number.isFinite(s.gain)&&s.adjusted>=0);}"""))
     # A phase on a different object must not switch off the couch behind it.
     check(page.evaluate("""()=>{const r={left:190,right:420,top:200,bottom:300};
@@ -124,7 +124,11 @@ with sync_playwright() as p:
     page.wait_for_function("document.getElementById('depth-probe').dataset.maskPending==='false'")
     page.clock.run_for(80)
     stair=Image.open(BytesIO(page.screenshot()))
-    check(pixel(stair,486,305)!=(255,0,255) and pixel(stair,470,343)==(255,0,255))
+    if real_art:
+        check(pixel(stair,474,300)!=(255,0,255) and pixel(stair,440,330)==(255,0,255))
+        check(page.evaluate("silhouetteContains(occluderByName.get('stair-lower-rail-post'),432,417) && silhouetteContains(occluderByName.get('stair-near-rail-post-0'),414,390)"))
+    else:
+        check(pixel(stair,486,305)!=(255,0,255) and pixel(stair,470,343)==(255,0,255))
     if screenshot_dir:
         Path(screenshot_dir).mkdir(parents=True,exist_ok=True)
         stair.save(str(Path(screenshot_dir)/'depth-stairs-probe.png'))
@@ -513,9 +517,9 @@ with sync_playwright() as p:
         return e.style.clipPath===probe.style.clipPath&&e.dataset.maskPending==='false'&&!e.style.maskImage;
     }"""))
     # Stair/desk corner: foreground post blocks player, but not when the player is below it.
-    check(page.evaluate("""()=>{const r={left:460,right:500,top:275,bottom:330};
-        return cursorOccluders(486,305,345,r,true).some(o=>o.name==='stair-near-rail-post-6') &&
-        !cursorOccluders(486,340,345,r,true).some(o=>o.name==='stair-near-rail-post-6');}"""))
+    check(page.evaluate("""real=>{const r={left:460,right:500,top:275,bottom:330},x=real?474:486;
+        return cursorOccluders(x,305,345,r,true).some(o=>o.name==='stair-near-rail-post-6') &&
+        !cursorOccluders(x,340,345,r,true).some(o=>o.name==='stair-near-rail-post-6');}""", real_art))
     # An overlap can be caused by the hat/body even outside the mouse point.
     check(page.evaluate("""()=>{const p=cursorPresentation(325,357,22,22);
         return p.phasing && p.coverage>0 && p.objects.some(n=>n.startsWith('front-rail-left'));}"""))
