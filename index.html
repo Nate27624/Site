@@ -172,6 +172,10 @@ main[data-mask-editor="true"] #cursor-bot *{animation:none!important;transition:
 #cursor-bot[data-drive="roll"]:not([data-seat]) .bot-wheel::after{content:"";position:absolute;left:2px;right:2px;bottom:0;height:2px;border-radius:50%;background:#182735;opacity:var(--wheel-contact,.4);pointer-events:none;z-index:-1}
 #cursor-bot[data-drive="roll"]:not([data-seat]) .bot-shell{transform-origin:50% 90%;scale:var(--body-wide,1) var(--body-tall,1)}
 @media(prefers-reduced-motion:reduce){#cursor-bot[data-drive="roll"] .bot-shell{scale:1}#cursor-bot .bot-tire{transform:skewY(var(--wheel-slant,0deg)) scale(var(--wheel-perspective,1),1)}}
+/* Ground exhaust shares the exact floor-receiver mask with the shadow. */
+#ground-exhaust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
+#ground-exhaust[hidden],main[data-mask-editor="true"] #ground-exhaust{display:none!important}
+@media(prefers-reduced-motion:reduce){#ground-exhaust{display:none!important}}
 </style></head><body><main>
 <details id="hud"><summary aria-label="Open menu, search and accessibility controls">Menu</summary><div id="hud-panel"><header><h1>PersonalRealm</h1><form id="search-form" action="https://www.google.com/search" method="get" role="search"><label for="query" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">Search the web</label><input id="query" name="q" type="search" placeholder="Where are we going today?" required><button type="submit">Search</button></form></header>
 <nav id="quicklinks" aria-label="Quick destinations"><a href="https://chatgpt.com/">ChatGPT</a><a href="https://github.com/">GitHub</a><a href="https://mail.google.com/">Gmail</a><a href="https://calendar.google.com/">Calendar</a><a id="projects" href="https://github.com/Nate27624">Projects / GitHub</a><a href="#portfolio">Portfolio</a></nav>
@@ -714,6 +718,27 @@ function advanceWheelDrive(state,eligible,now,instant=false){
  const since=state.since??now,wait=instant?0:Math.max(0,wheelDwell-(now-since));
  return {since,mode:wait?"flight":"roll",wait};
 }
+// Hand-authored, hard-edged animation cels, drawn at reference-pixel scale.
+// Warm fire, amber embers, blue-grey smoke; no blurred particle textures.
+const exhaustPalette={r:"#a74736",o:"#f07836",y:"#ffbf51",w:"#fff0a8",d:"#434c62",s:"#78828f",l:"#b5b4b5"};
+const exhaustCels={
+ flame:[
+ ["...r...","...o...","..oy.r.","..owy..",".royyo.",".oywyo.","royyyor",".orrro."],
+ [".r.....",".o..r..",".yo.o..",".yowyo.","roywyo.","royyyor",".orrr.."],
+ ["....r..","..r.o..","..o.y..",".oyoyo.",".oywyo.","royyyor",".orrro."],
+ ["..r....","..o....",".oy..r.",".yw.oo.","roywyo.","royyyor",".orrro."]],
+ smoke:[
+ ["..dd...","..sld..",".dsssd.",".dssdd.","..dd..."],
+ ["..ddd..",".dslsd.","dssllsd","dsssssd",".dssdd.","..ddd.."],
+ [".ddd...","dssld..","dsslsdd",".dssssd","..dddd."]],
+ ember:[[".y.","ywy",".o."],[".o.","oyo",".r."]]
+};
+function exhaustProfile(speed){
+ const v=Math.max(0,Number.isFinite(speed)?speed:0);
+ if(v<.09)return {fire:0,spacing:Infinity,size:0};
+ const fire=Math.max(0,Math.min(1,(v-.32)/1.35));
+ return {fire,spacing:10-6*fire,size:1+fire*1.25};
+}
 function wheelTravelAngle(angle,dx,dy,radius=4.5){
  const sign=Math.abs(dx)>=Math.abs(dy)*.2?Math.sign(dx):Math.sign(dy);
  return (angle+sign*Math.hypot(dx,dy)*180/(Math.PI*radius))%360;
@@ -906,6 +931,65 @@ function installStateMap(){
  c.dataset.counts=JSON.stringify(counts);
 }
 installStateMap();
+const exhaustCanvas=document.createElement("canvas");exhaustCanvas.id="ground-exhaust";exhaustCanvas.width=mapWidth;exhaustCanvas.height=mapHeight;exhaustCanvas.hidden=true;exhaustCanvas.setAttribute("aria-hidden","true");shadowLayer.append(exhaustCanvas);
+const exhaustG=exhaustCanvas.getContext("2d");
+const exhaustParticles=[];let exhaustAnchor=null,exhaustCarry=0,exhaustLastDraw=0,exhaustSerial=0;
+function resetExhaustAnchor(){exhaustAnchor=null;exhaustCarry=0;}
+function clearGroundExhaust(){resetExhaustAnchor();exhaustParticles.length=0;exhaustG.clearRect(0,0,mapWidth,mapHeight);exhaustCanvas.hidden=true;exhaustCanvas.dataset.count="0";}
+function addExhaustParticle(x,y,profile,now){
+ if(!shadowCoreFits(x,y))return;
+ const serial=exhaustSerial++,fire=(serial*0.61803398875)%1<profile.fire;
+ const scale=fire?Math.round(profile.size):1;
+ exhaustParticles.push({x,y,born:now,life:fire?430+profile.fire*220:620,scale,kind:fire?"flame":"smoke",seed:serial%12,drift:(serial%3-1)*2});
+ if(fire&&profile.fire>.55&&serial%2===0)exhaustParticles.push({x:x+(serial%3-1)*2,y,born:now,life:250,scale:1,kind:"ember",seed:serial%12,drift:(serial%3-1)*3});
+ if(exhaustParticles.length>96)exhaustParticles.splice(0,exhaustParticles.length-96);
+ exhaustCanvas.hidden=false;
+}
+function emitGroundExhaust(e,presentation){
+ if(!pointerLast||!presentation||!moving()||seatState||root.dataset.maskEditor==="true"){resetExhaustAnchor();return;}
+ const p=presentation.shadow;
+ if(!p.surface||p.source==="air"||presentation.phasing||p.height>19||!shadowCoreFits(p.x,p.y)){resetExhaustAnchor();return;}
+ const dx=e.clientX-pointerLast.x,dy=e.clientY-pointerLast.y,dt=Math.max(8,e.timeStamp-pointerLast.t),speed=Math.hypot(dx,dy)/dt;
+ const profile=exhaustProfile(speed),now=performance.now(),current={x:p.x,y:p.y,surface:p.surface};
+ const previous=exhaustAnchor;exhaustAnchor=current;
+ if(!profile.size||Math.hypot(dx,dy)<1){exhaustCarry=0;return;}
+ if(!previous||previous.surface!==current.surface||!shadowSegmentFits(previous,current)){
+  exhaustCarry=0;
+  addExhaustParticle(current.x,current.y,profile,now);
+  return;
+ }
+ const vx=current.x-previous.x,vy=current.y-previous.y,d=Math.hypot(vx,vy);
+ if(d<.1)return;
+ // Distance-based spacing: a fast sweep leaves a denser trail without
+ // depending on pointer event frequency. Never bridge a masked floor gap.
+ let offset=profile.spacing-Math.min(exhaustCarry,profile.spacing);
+ let emitted=0;
+ for(;offset<=d&&emitted<12;offset+=profile.spacing,emitted++){
+  const t=offset/d;addExhaustParticle(previous.x+vx*t,previous.y+vy*t,profile,now);
+ }
+ exhaustCarry=(exhaustCarry+d)%profile.spacing;
+}
+function drawExhaustCel(cel,x,y,scale,alpha){
+ exhaustG.globalAlpha=alpha;const left=Math.round(x-cel[0].length*scale/2),top=Math.round(y-cel.length*scale);
+ for(let j=0;j<cel.length;j++)for(let i=0;i<cel[j].length;i++){
+  const color=exhaustPalette[cel[j][i]];if(!color)continue;exhaustG.fillStyle=color;exhaustG.fillRect(left+i*scale,top+j*scale,scale,scale);
+ }
+}
+function updateGroundExhaust(now){
+ if(!exhaustParticles.length){if(!exhaustCanvas.hidden){exhaustG.clearRect(0,0,mapWidth,mapHeight);exhaustCanvas.hidden=true;exhaustCanvas.dataset.count="0";}return;}
+ if(now-exhaustLastDraw<1000/30)return;exhaustLastDraw=now;
+ exhaustG.clearRect(0,0,mapWidth,mapHeight);
+ for(let i=exhaustParticles.length-1;i>=0;i--){
+  const p=exhaustParticles[i],age=Math.max(0,(now-p.born)/p.life);
+  if(age>=1){exhaustParticles.splice(i,1);continue;}
+  const kind=p.kind==="flame"&&age>.68?"smoke":p.kind,cels=exhaustCels[kind],frame=(Math.floor((now-p.born)/75)+p.seed)%cels.length;
+  const rise=kind==="flame"?0:kind==="ember"?7*age:5*age;
+  const scale=kind==="flame"?p.scale:kind==="ember"?1:Math.min(2,1+Math.floor(age*2));
+  drawExhaustCel(cels[frame],p.x+(kind==="flame"?0:p.drift*age),p.y-rise,scale,kind==="flame"?1:Math.min(1,(1-age)*1.65));
+ }
+ exhaustG.globalAlpha=1;exhaustCanvas.dataset.count=String(exhaustParticles.length);
+ if(!exhaustParticles.length)exhaustCanvas.hidden=true;
+}
 function resetShadow(){shadow.hidden=true;}
 function setShadowTarget(x,y,f){
  const r=scene.getBoundingClientRect(),p=f.shadow;
@@ -931,7 +1015,7 @@ function applyPlayerFacing(dir){
 }
 applyPlayerFacing("s");
 function clearTrail(){if(trailTimer!==null){clearTimeout(trailTimer);trailTimer=null;}cursor.dataset.dashing="false";cursor.style.setProperty("--wheel-suspension","0px");for(const key of ["--tire-wide","--tire-tall","--body-wide","--body-tall"])cursor.style.setProperty(key,"1");cursor.style.setProperty("--wheel-contact",".4");}
-function hideCursor(){clearSeat();if(phaseTimer!==null)clearTimeout(phaseTimer);phaseTimer=null;phaseGate={since:null,mode:"normal",wait:0};wheelDrive={since:null,mode:"flight",wait:0};wheelAngle=0;facingPoint=null;cursor.dataset.drive="flight";delete cursor.dataset.driveAnim;cursor.dataset.wheelFrame="0";cursor.style.setProperty("--wheel-turn","0deg");cursor.style.setProperty("--wheel-pose","0deg");cursor.style.setProperty("--tire-wide","1");cursor.style.setProperty("--tire-tall","1");cursor.style.setProperty("--tread-y","0px");scene.classList.remove("cursor-active");cursor.hidden=true;resetShadow();if(shadowDebug)shadowDebug.ray.hidden=true;cursor.dataset.phasing="false";glint.hidden=true;pointerLast=null;cursor.dataset.pressed="false";cursor.dataset.hover="false";clearTrail();}
+function hideCursor(){clearGroundExhaust();clearSeat();if(phaseTimer!==null)clearTimeout(phaseTimer);phaseTimer=null;phaseGate={since:null,mode:"normal",wait:0};wheelDrive={since:null,mode:"flight",wait:0};wheelAngle=0;facingPoint=null;cursor.dataset.drive="flight";delete cursor.dataset.driveAnim;cursor.dataset.wheelFrame="0";cursor.style.setProperty("--wheel-turn","0deg");cursor.style.setProperty("--wheel-pose","0deg");cursor.style.setProperty("--tire-wide","1");cursor.style.setProperty("--tire-tall","1");cursor.style.setProperty("--tread-y","0px");scene.classList.remove("cursor-active");cursor.hidden=true;resetShadow();if(shadowDebug)shadowDebug.ray.hidden=true;cursor.dataset.phasing="false";glint.hidden=true;pointerLast=null;cursor.dataset.pressed="false";cursor.dataset.hover="false";clearTrail();}
 function useDestinationMode(){delete root.dataset.input;hideCursor();}
 function syncCursor(){cursor.dataset.animate=String(moving());if(!moving())clearTrail();if(seatState)scheduleSeat();}
 let seatState=null,seatRaf=null;
@@ -959,6 +1043,7 @@ function scheduleSeat(){
  if(seatState&&seatState.phase!=="seated"&&moving())seatRaf=requestAnimationFrame(function step(t){seatRaf=null;renderSeat(t);if(seatState&&seatState.phase!=="seated"&&moving())seatRaf=requestAnimationFrame(step);});
 }
 function beginSeat(e,target){
+ resetExhaustAnchor();
  if(phaseTimer!==null){clearTimeout(phaseTimer);phaseTimer=null;}
  const start=seatState?.visual||referencePoint(scene,e.clientX,e.clientY);
  clearSeat();root.dataset.input="mouse";scene.classList.add("cursor-active");cursor.hidden=false;
@@ -998,6 +1083,7 @@ function positionCursor(x,y){
  // Update the only shadow in the same event as the robot.
  setShadowTarget(mx,my,f);
  glint.style.left=x+"px";glint.style.top=y+"px";glint.hidden=false;
+ return raw;
 }
 world.addEventListener("scroll",()=>{if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);});
 function pointerMove(e){
@@ -1014,7 +1100,8 @@ function pointerMove(e){
    const dx=e.clientX-facingPoint[0],dy=e.clientY-facingPoint[1];
    if(Math.hypot(dx,dy)>=1.5){const dir=playerDirection(dx,dy,facingDir);if(dir!==facingDir)applyPlayerFacing(dir);facingPoint=[e.clientX,e.clientY];}
   }
-  positionCursor(e.clientX,e.clientY);
+  const presentation=positionCursor(e.clientX,e.clientY);
+  emitGroundExhaust(e,presentation);
   if(pointerLast&&wasRolling&&cursor.dataset.drive==="roll"&&moving()){
     const dx=e.clientX-pointerLast.x,dy=e.clientY-pointerLast.y;
     wheelAngle=wheelTravelAngle(wheelAngle,dx,dy);
@@ -1668,9 +1755,9 @@ function setFrame(name){
  const apply=()=>{if(requestedFrame===name&&frame.dataset.frame!==name){frame.src=entry.image.src;frame.dataset.frame=name;}};
  if(entry.decoded)apply();else entry.promise.then(ok=>{if(ok)apply();});
 }
-function syncMotion(){lastTick=null;syncCursor();renderVisitor();if(!moving()){clearEffects();pauseAmbient();if(raf!==null)cancelAnimationFrame(raf);raf=null;setFrame("idle-01");}else if(raf===null){raf=requestAnimationFrame(tick);}}
+function syncMotion(){lastTick=null;syncCursor();renderVisitor();if(!moving()){clearGroundExhaust();clearEffects();pauseAmbient();if(raf!==null)cancelAnimationFrame(raf);raf=null;setFrame("idle-01");}else if(raf===null){raf=requestAnimationFrame(tick);}}
 function tick(t){raf=null;if(!moving())return;const dt=lastTick===null?0:Math.max(0,Math.min((t-lastTick)/1000,.05));lastTick=t;
-updateAmbient(dt);visitor.advance(dt);renderVisitor();cleaner.advance(dt);dustyReaction=Math.max(0,dustyReaction-dt);renderCleaner();
+updateGroundExhaust(t);updateAmbient(dt);visitor.advance(dt);renderVisitor();cleaner.advance(dt);dustyReaction=Math.max(0,dustyReaction-dt);renderCleaner();
 if(!dest&&queue.length)dest=queue.shift();
 if(dest){const p=points[dest],dx=p[0]-pos[0],dy=p[1]-pos[1],d=Math.hypot(dx,dy),step=8*dt;if(d<=step){pos=[...p];at=dest;dest=null;}else if(d){pos[0]+=dx/d*step;pos[1]+=dy/d*step;}place();}
 if(!dest&&!queue.length&&dialog.hidden&&document.activeElement!==$("query")&&t-lastInput>18000&&t-lastIdle>12000){const options=["lounge","observatory","desk","terrace","portal"];go(options[(Math.floor(t/12000))%options.length]);lastIdle=t;}
