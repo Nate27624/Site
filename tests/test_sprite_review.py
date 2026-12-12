@@ -52,6 +52,17 @@ try:
                         getComputedStyle(s).backgroundImage==='none' &&
                         !actorClipOccluders(occluderBounds).some(o=>worldObjectParts.has(o.name));
                 }""")
+                # Compact furniture must have exactly one depth plane.
+                assert page.evaluate("""()=>{const rec=worldObjectRecords.get('desk-chair'),parts=worldObjectParts.get('desk-chair');
+                    return rec.depthMode==='whole' && parts.length===1 &&
+                        Number(parts[0].style.zIndex)===depth(rec.sortDepth)+1 &&
+                        [605,615,621,630,638].every(x=>{
+                            const a=worldCompactContact(rec,x,255,false),b=worldCompactContact(rec,x,290,false),c=worldCompactContact(rec,x,255,true);
+                            return !a.front && b.front && c.inside && c.front &&
+                                depth(a.depth)<Number(parts[0].style.zIndex) &&
+                                depth(b.depth)>Number(parts[0].style.zIndex);
+                        });
+                }""")
                 # Recombine the cleaned backing and independently owned
                 # sprites at native resolution; they must recover the source.
                 audit = page.evaluate("""async()=>{const b=document.getElementById('world-object-backing'),
@@ -94,6 +105,25 @@ try:
                 changed = sum(1 for rgb in diff.getdata() if max(rgb)>12)
                 print("Player rendered pixels:",mode,x,y,changed,flush=True)
                 assert changed>12, (mode,x,y,changed,bot.evaluate("e=>({mode:e.dataset.mode,fade:e.dataset.stairFade,clip:e.parentElement.style.clipPath.slice(0,120)})"),errors)
+            if "objects=world" in mode:
+                # Move directly through the chair and return to the clear floor.
+                for x,y in [(621,254),(621,291),(630,270),(645,295)]:
+                    point=page.locator("#scene").evaluate("(e,[x,y])=>{const r=e.getBoundingClientRect();return [r.left+x/835*r.width,r.top+y/471*r.height]}",[x,y])
+                    page.mouse.move(*point)
+                    page.wait_for_timeout(180)
+                    bot=page.locator("#cursor-bot")
+                    state=bot.evaluate("""e=>({fade:e.dataset.worldFurnitureFade,
+                        z:Number(e.parentElement.style.zIndex),
+                        opacity:Number(getComputedStyle(e).opacity),
+                        chairZ:Number(document.querySelector('[data-world-object="desk-chair"]').style.zIndex),
+                        fallback:e.dataset.renderFallback})""")
+                    print("Chair depth sample:",x,y,state,flush=True)
+                    assert not state.get("fallback"),state
+                    if x==621 and y==254:
+                        assert state["fade"]=="desk-chair" and state["z"]>state["chairZ"] and state["opacity"]<.3,state
+                    if x==621 and y==291:
+                        assert state["z"]>state["chairZ"] and state.get("fade") in (None,"clear"),state
+                    page.screenshot(path=str(out / f"world-chair-{x}-{y}.png"))
             assert not errors,errors
         # Real animation writes to owned sprites, not duplicated ambient crops.
         page.emulate_media(reduced_motion="no-preference")
