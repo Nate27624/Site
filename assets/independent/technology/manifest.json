@@ -70,15 +70,66 @@
         "visual": "clean plate crop and native candidate inspected separately; blades broader than source; overlay preview not yet executed in browser"
       },
       "dependencies": [
-        "retained or independently generated mast",
+        "windmill-mast candidate supplied; assembled acceptance pending",
         "clean background repair for baked blades",
         "in-scene depth and visual approval"
+      ],
+      "productionReady": false
+    },
+    {
+      "id": "windmill-mast",
+      "status": "candidate-alpha-and-anchor-validated",
+      "file": "windmill-mast.png",
+      "source": "image generation, cropped at alpha >=128, nearest-neighbor normalized, indexed to 24 colors",
+      "sourceGenerationId": "49bc6d8e-8d81-4d84-b959-518247446b56",
+      "sha256": "0f66d6600c9e24574ee1f256d7dd11f50ddd5b6a447867ee1fa7c9db4cbb5119",
+      "size": [
+        12,
+        77
+      ],
+      "pivot": [
+        6,
+        5
+      ],
+      "scenePivot": [
+        180,
+        50
+      ],
+      "sceneOrigin": [
+        174,
+        45
+      ],
+      "alphaBounds": [
+        0,
+        0,
+        12,
+        77
+      ],
+      "opaquePixels": 499,
+      "transparentPixels": 425,
+      "alphaValues": [
+        0,
+        255
+      ],
+      "components8": 1,
+      "layer": "distant-background-mechanical",
+      "animation": {
+        "kind": "stationary-support",
+        "drawBefore": "windmill-rotor"
+      },
+      "validation": {
+        "pivotOpaque": true,
+        "visual": "Actual production plate windmill crop inspected. Source mast is simpler; assembled overlay browser acceptance pending."
+      },
+      "dependencies": [
+        "remove baked rotor and mast without altering roof or nearby tree",
+        "in-scene visual approval"
       ],
       "productionReady": false
     }
   ],
   "next": [
-    "windmill mast and clean backing",
+    "windmill clean backing and assembled visual acceptance",
     "gold orrery individual bodies, supports and rings",
     "review existing robot assets and eight-direction coverage"
   ]
