@@ -1,0 +1,42 @@
+{
+  "id": "front-rail-straight-v1",
+  "status": "candidate; not approved for production",
+  "path": "front-rail-straight-v1.png",
+  "blob": "5b7fac678840bab28cece12c8389a40caed44fc0",
+  "sha256": "c458488a174a5be6ac1fc1e925844d6dc2af4d6fa79b566cbac6b39945068f49",
+  "registration": {
+    "x": 628,
+    "y": 632,
+    "width": 138,
+    "height": 100,
+    "scene": [
+      1670,
+      941
+    ],
+    "depthProfile": [
+      [
+        638,
+        731
+      ],
+      [
+        756,
+        686
+      ]
+    ],
+    "target": "front-rail-left straight span; separate incline pending",
+    "status": "provisional"
+  },
+  "validation": {
+    "alpha0": 10150,
+    "alpha255": 3650,
+    "partialAlpha": 0,
+    "localVisual": "open gaps, no floor, no cast shadow",
+    "actualSceneOverlay": "pending; master fetch failed",
+    "actorDepth": "pending"
+  },
+  "animation": {
+    "rail": "static",
+    "lanterns": "local flicker cels pending"
+  },
+  "acceptance": "Aesthetic fit rather than silhouette IoU; do not promote until scene and depth verified. Couch v2 preferred under relaxed criteria, binary recovery and cushions outstanding."
+}
