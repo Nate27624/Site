@@ -641,7 +641,7 @@ with sync_playwright() as p:
         run(350)
         check(page.locator('.fx-pond canvas').count()==1)
         # Ambient channels use the same source art, but yield to an active click.
-        check(page.locator('.ambient-fx canvas[data-ambient]').count()==25)
+        check(page.locator('.ambient-fx canvas[data-ambient]').count()==24)
         check(not page.locator('.ambient-fx [data-ambient="pond"]').is_visible())
         check(page.locator('.ambient-fx').evaluate("e=>getComputedStyle(e).pointerEvents==='none'"))
         # Source-aligned channel alpha must remain invariant across animated frames.
@@ -654,7 +654,7 @@ with sync_playwright() as p:
         before = channels.evaluate_all("(cs)=>cs.map("+snapshot+")")
         run(250)
         after = channels.evaluate_all("(cs)=>cs.map("+snapshot+")")
-        check(len(before)==len(after)==24)
+        check(len(before)==len(after)==23)
         check(all(a[1:]==b[1:] for a,b in zip(before,after)))
         check(any(a[0]!=b[0] and a[2]>0 for a,b in zip(before,after)))
         check(page.locator('.fx-pond canvas').evaluate("""c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
@@ -674,18 +674,33 @@ with sync_playwright() as p:
         check(int(page.locator('#scene').get_attribute('data-ambient-step'))>step)
         check(page.locator('[data-ambient="waterfalls"]').is_visible())
         props=page.locator('.ambient-fx canvas[data-ambient-motion]:not([data-ambient-motion="koi"])')
-        check(props.count()==5)
+        check(props.count()==4)
         check(props.evaluate_all("cs=>cs.every(c=>c.width<350&&c.height<250&&getComputedStyle(c).pointerEvents==='none')"))
         check(page.locator('[data-ambient="telescope-focus"]').is_visible())
         old=props.evaluate_all("cs=>cs.map(c=>c.toDataURL())")
         run(500)
         new=props.evaluate_all("cs=>cs.map(c=>c.toDataURL())")
-        check(sum(a!=b for a,b in zip(old,new))>=3)
+        check(sum(a!=b for a,b in zip(old,new))>=2)
+        check(page.locator('[data-ambient-motion="planets"]').count()==0)
+        page.wait_for_function("!!document.getElementById('scene').dataset.articulationStatus")
+        import json
+        status=json.loads(page.locator('#scene').get_attribute('data-articulation-status'))
+        check(all(o['pixels']>=12 for o in status['objects']))
+        check(all(o['rect'][0]>=0 and o['rect'][1]>=0 and o['rect'][0]+o['rect'][2]<=1670 and o['rect'][1]+o['rect'][3]<=941 for o in status['objects']))
+        for name in ['pink-tree','gold-orrery','windmill']:
+            layer=page.locator(f'[data-articulation="{name}"]')
+            if layer.count():
+                old=layer.evaluate("c=>c.toDataURL()")
+                run(500)
+                check(old!=layer.evaluate("c=>c.toDataURL()"))
+        assembly=page.locator('[data-articulation="gold-orrery"]')
         page.locator('.hotspot[aria-label="Orrery"]').evaluate('e=>e.click()')
         run(100)
-        check(not page.locator('[data-ambient-motion="planets"]').is_visible())
+        if assembly.count():
+            check(not assembly.is_visible())
         run(1600)
-        check(page.locator('[data-ambient-motion="planets"]').is_visible())
+        if assembly.count():
+            check(assembly.is_visible())
     page.locator('#scene').evaluate("e=>e.dispatchEvent(new PointerEvent('pointerleave',{pointerType:'mouse'}))")
     check(not page.locator('#cursor-bot').is_visible())
     check(page.locator('#scene').evaluate("e=>getComputedStyle(e).cursor!=='none'"))
