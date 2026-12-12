@@ -172,10 +172,13 @@ main[data-mask-editor="true"] #cursor-bot *{animation:none!important;transition:
 #cursor-bot[data-drive="roll"]:not([data-seat]) .bot-wheel::after{content:"";position:absolute;left:2px;right:2px;bottom:0;height:2px;border-radius:50%;background:#182735;opacity:var(--wheel-contact,.4);pointer-events:none;z-index:-1}
 #cursor-bot[data-drive="roll"]:not([data-seat]) .bot-shell{transform-origin:50% 90%;scale:var(--body-wide,1) var(--body-tall,1)}
 @media(prefers-reduced-motion:reduce){#cursor-bot[data-drive="roll"] .bot-shell{scale:1}#cursor-bot .bot-tire{transform:skewY(var(--wheel-slant,0deg)) scale(var(--wheel-perspective,1),1)}}
-/* Ground exhaust shares the exact floor-receiver mask with the shadow. */
-#ground-exhaust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
-#ground-exhaust[hidden],main[data-mask-editor="true"] #ground-exhaust{display:none!important}
-@media(prefers-reduced-motion:reduce){#ground-exhaust{display:none!important}}
+/* Fire is clipped to floor; smoke follows the robot even while airborne. */
+#ground-exhaust-layer,#smoke-exhaust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:80}
+#ground-exhaust-layer{mask-size:100% 100%;mask-repeat:no-repeat;mask-mode:alpha;-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
+#ground-exhaust{width:100%;height:100%;display:block}
+#ground-exhaust,#smoke-exhaust{image-rendering:pixelated;pointer-events:none}
+#ground-exhaust[hidden],#smoke-exhaust[hidden],main[data-mask-editor="true"] :is(#ground-exhaust-layer,#smoke-exhaust){display:none!important}
+@media(prefers-reduced-motion:reduce){#ground-exhaust-layer,#smoke-exhaust{display:none!important}}
 </style></head><body><main>
 <details id="hud"><summary aria-label="Open menu, search and accessibility controls">Menu</summary><div id="hud-panel"><header><h1>PersonalRealm</h1><form id="search-form" action="https://www.google.com/search" method="get" role="search"><label for="query" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">Search the web</label><input id="query" name="q" type="search" placeholder="Where are we going today?" required><button type="submit">Search</button></form></header>
 <nav id="quicklinks" aria-label="Quick destinations"><a href="https://chatgpt.com/">ChatGPT</a><a href="https://github.com/">GitHub</a><a href="https://mail.google.com/">Gmail</a><a href="https://calendar.google.com/">Calendar</a><a id="projects" href="https://github.com/Nate27624">Projects / GitHub</a><a href="#portfolio">Portfolio</a></nav>
@@ -720,7 +723,7 @@ function advanceWheelDrive(state,eligible,now,instant=false){
 }
 // Hand-authored, hard-edged animation cels, drawn at reference-pixel scale.
 // Warm fire, amber embers, blue-grey smoke; no blurred particle textures.
-const exhaustPalette={r:"#a74736",o:"#f07836",y:"#ffbf51",w:"#fff0a8",d:"#434c62",s:"#78828f",l:"#b5b4b5"};
+const exhaustPalette={r:"#a74736",o:"#f07836",y:"#ffbf51",w:"#fff0a8",d:"#4c5264",s:"#a8aab0",l:"#e6e2db"};
 const exhaustCels={
  flame:[
  ["...r...","...o...","..oy.r.","..owy..",".royyo.",".oywyo.","royyyor",".orrro."],
@@ -931,64 +934,70 @@ function installStateMap(){
  c.dataset.counts=JSON.stringify(counts);
 }
 installStateMap();
-const exhaustCanvas=document.createElement("canvas");exhaustCanvas.id="ground-exhaust";exhaustCanvas.width=mapWidth;exhaustCanvas.height=mapHeight;exhaustCanvas.hidden=true;exhaustCanvas.setAttribute("aria-hidden","true");shadowLayer.append(exhaustCanvas);
-const exhaustG=exhaustCanvas.getContext("2d");
-const exhaustParticles=[];let exhaustAnchor=null,exhaustCarry=0,exhaustLastDraw=0,exhaustSerial=0;
-function resetExhaustAnchor(){exhaustAnchor=null;exhaustCarry=0;}
-function clearGroundExhaust(){resetExhaustAnchor();exhaustParticles.length=0;exhaustG.clearRect(0,0,mapWidth,mapHeight);exhaustCanvas.hidden=true;exhaustCanvas.dataset.count="0";}
+const exhaustCanvas=document.createElement("canvas");exhaustCanvas.id="ground-exhaust";exhaustCanvas.width=mapWidth;exhaustCanvas.height=mapHeight;exhaustCanvas.hidden=true;exhaustCanvas.setAttribute("aria-hidden","true");
+const exhaustLayer=document.createElement("div");exhaustLayer.id="ground-exhaust-layer";exhaustLayer.setAttribute("aria-hidden","true");exhaustLayer.style.maskImage=shadowReceiverMask();exhaustLayer.style.webkitMaskImage=shadowReceiverMask();exhaustLayer.append(exhaustCanvas);scene.append(exhaustLayer);
+const smokeCanvas=document.createElement("canvas");smokeCanvas.id="smoke-exhaust";smokeCanvas.width=mapWidth;smokeCanvas.height=mapHeight;smokeCanvas.hidden=true;smokeCanvas.setAttribute("aria-hidden","true");scene.append(smokeCanvas);
+const exhaustG=exhaustCanvas.getContext("2d"),smokeG=smokeCanvas.getContext("2d");
+const exhaustParticles=[],smokeParticles=[];let exhaustAnchor=null,exhaustCarry=0,exhaustLastDraw=0,exhaustSerial=0,smokeAnchor=null,smokeLast=0;
+function resetFireAnchor(){exhaustAnchor=null;exhaustCarry=0;}
+function resetExhaustAnchor(){resetFireAnchor();smokeAnchor=null;smokeLast=0;}
+function clearGroundExhaust(){resetExhaustAnchor();exhaustParticles.length=0;smokeParticles.length=0;exhaustG.clearRect(0,0,mapWidth,mapHeight);smokeG.clearRect(0,0,mapWidth,mapHeight);exhaustCanvas.hidden=true;smokeCanvas.hidden=true;exhaustCanvas.dataset.count="0";smokeCanvas.dataset.count="0";}
 function addExhaustParticle(x,y,profile,now){
  if(!shadowCoreFits(x,y))return;
  const serial=exhaustSerial++,fire=(serial*0.61803398875)%1<profile.fire;
- const scale=fire?Math.round(profile.size):1;
- exhaustParticles.push({x,y,born:now,life:fire?430+profile.fire*220:620,scale,kind:fire?"flame":"smoke",seed:serial%12,drift:(serial%3-1)*2});
- if(fire&&profile.fire>.55&&serial%2===0)exhaustParticles.push({x:x+(serial%3-1)*2,y,born:now,life:250,scale:1,kind:"ember",seed:serial%12,drift:(serial%3-1)*3});
+ if(!fire)return;
+ exhaustParticles.push({x,y,born:now,life:430+profile.fire*220,scale:Math.round(profile.size),kind:"flame",seed:serial%12,drift:(serial%3-1)*2});
+ if(profile.fire>.55&&serial%2===0)exhaustParticles.push({x:x+(serial%3-1)*2,y,born:now,life:250,scale:1,kind:"ember",seed:serial%12,drift:(serial%3-1)*3});
  if(exhaustParticles.length>96)exhaustParticles.splice(0,exhaustParticles.length-96);
  exhaustCanvas.hidden=false;
 }
 function emitGroundExhaust(e,presentation){
- if(!pointerLast||!presentation||!moving()||seatState||root.dataset.maskEditor==="true"){resetExhaustAnchor();return;}
- const p=presentation.shadow;
- if(!p.surface||p.source==="air"||presentation.phasing||p.height>19||!shadowCoreFits(p.x,p.y)){resetExhaustAnchor();return;}
- const dx=e.clientX-pointerLast.x,dy=e.clientY-pointerLast.y,dt=Math.max(8,e.timeStamp-pointerLast.t),speed=Math.hypot(dx,dy)/dt;
- const profile=exhaustProfile(speed),now=performance.now(),current={x:p.x,y:p.y,surface:p.surface};
- const previous=exhaustAnchor;exhaustAnchor=current;
- if(!profile.size||Math.hypot(dx,dy)<1){exhaustCarry=0;return;}
- if(!previous||previous.surface!==current.surface||!shadowSegmentFits(previous,current)){
-  exhaustCarry=0;
-  addExhaustParticle(current.x,current.y,profile,now);
-  return;
+ if(!pointerLast||!moving()||seatState||root.dataset.maskEditor==="true"){resetExhaustAnchor();return;}
+ const dx=e.clientX-pointerLast.x,dy=e.clientY-pointerLast.y,dt=Math.max(8,e.timeStamp-pointerLast.t),distance=Math.hypot(dx,dy),speed=distance/dt,now=performance.now();
+ // Guaranteed smoke regardless of speed, phase, flight or floor validity.
+ if(distance>.15){
+  const [x,y]=referencePoint(scene,e.clientX,e.clientY),r=scene.getBoundingClientRect();
+  const back=Math.max(5,12*mapWidth/r.width),px=x-dx/distance*back,py=y-dy/distance*back;
+  if(!smokeAnchor||Math.hypot(px-smokeAnchor.x,py-smokeAnchor.y)>=5||now-smokeLast>=65){
+   const serial=exhaustSerial++;
+   smokeParticles.push({x:px,y:py,born:now,life:1100,scale:2,kind:"smoke",seed:serial%12,drift:(serial%3-1)*4});
+   if(smokeParticles.length>48)smokeParticles.splice(0,smokeParticles.length-48);
+   smokeAnchor={x:px,y:py};smokeLast=now;smokeCanvas.hidden=false;
+  }
  }
+ const p=presentation?.shadow;
+ if(!p?.surface||p.source==="air"||presentation.phasing||p.height>19||!shadowCoreFits(p.x,p.y)){resetFireAnchor();return;}
+ const profile=exhaustProfile(speed),current={x:p.x,y:p.y,surface:p.surface};
+ const previous=exhaustAnchor;exhaustAnchor=current;
+ if(!profile.fire||distance<1){exhaustCarry=0;return;}
+ if(!previous||previous.surface!==current.surface||!shadowSegmentFits(previous,current)){exhaustCarry=0;addExhaustParticle(current.x,current.y,profile,now);return;}
  const vx=current.x-previous.x,vy=current.y-previous.y,d=Math.hypot(vx,vy);
  if(d<.1)return;
- // Distance-based spacing: a fast sweep leaves a denser trail without
- // depending on pointer event frequency. Never bridge a masked floor gap.
- let offset=profile.spacing-Math.min(exhaustCarry,profile.spacing);
- let emitted=0;
- for(;offset<=d&&emitted<12;offset+=profile.spacing,emitted++){
-  const t=offset/d;addExhaustParticle(previous.x+vx*t,previous.y+vy*t,profile,now);
- }
+ let offset=profile.spacing-Math.min(exhaustCarry,profile.spacing),emitted=0;
+ for(;offset<=d&&emitted<12;offset+=profile.spacing,emitted++){const t=offset/d;addExhaustParticle(previous.x+vx*t,previous.y+vy*t,profile,now);}
  exhaustCarry=(exhaustCarry+d)%profile.spacing;
 }
-function drawExhaustCel(cel,x,y,scale,alpha){
- exhaustG.globalAlpha=alpha;const left=Math.round(x-cel[0].length*scale/2),top=Math.round(y-cel.length*scale);
- for(let j=0;j<cel.length;j++)for(let i=0;i<cel[j].length;i++){
-  const color=exhaustPalette[cel[j][i]];if(!color)continue;exhaustG.fillStyle=color;exhaustG.fillRect(left+i*scale,top+j*scale,scale,scale);
- }
+function drawExhaustCel(g,cel,x,y,scale,alpha){
+ g.globalAlpha=alpha;const left=Math.round(x-cel[0].length*scale/2),top=Math.round(y-cel.length*scale);
+ for(let j=0;j<cel.length;j++)for(let i=0;i<cel[j].length;i++){const color=exhaustPalette[cel[j][i]];if(!color)continue;g.fillStyle=color;g.fillRect(left+i*scale,top+j*scale,scale,scale);}
 }
 function updateGroundExhaust(now){
- if(!exhaustParticles.length){if(!exhaustCanvas.hidden){exhaustG.clearRect(0,0,mapWidth,mapHeight);exhaustCanvas.hidden=true;exhaustCanvas.dataset.count="0";}return;}
+ if(!exhaustParticles.length&&!smokeParticles.length&&exhaustCanvas.hidden&&smokeCanvas.hidden)return;
  if(now-exhaustLastDraw<1000/30)return;exhaustLastDraw=now;
- exhaustG.clearRect(0,0,mapWidth,mapHeight);
- for(let i=exhaustParticles.length-1;i>=0;i--){
-  const p=exhaustParticles[i],age=Math.max(0,(now-p.born)/p.life);
-  if(age>=1){exhaustParticles.splice(i,1);continue;}
-  const kind=p.kind==="flame"&&age>.68?"smoke":p.kind,cels=exhaustCels[kind],frame=(Math.floor((now-p.born)/75)+p.seed)%cels.length;
-  const rise=kind==="flame"?0:kind==="ember"?7*age:5*age;
-  const scale=kind==="flame"?p.scale:kind==="ember"?1:Math.min(2,1+Math.floor(age*2));
-  drawExhaustCel(cels[frame],p.x+(kind==="flame"?0:p.drift*age),p.y-rise,scale,kind==="flame"?1:Math.min(1,(1-age)*1.65));
+ exhaustG.clearRect(0,0,mapWidth,mapHeight);smokeG.clearRect(0,0,mapWidth,mapHeight);
+ let fireCount=0,smokeCount=0;
+ for(const particles of [exhaustParticles,smokeParticles]){
+  for(let i=particles.length-1;i>=0;i--){
+   const p=particles[i],age=Math.max(0,(now-p.born)/p.life);
+   if(age>=1){particles.splice(i,1);continue;}
+   const kind=p.kind==="flame"&&age>.68?"smoke":p.kind,cels=exhaustCels[kind],frame=(Math.floor((now-p.born)/75)+p.seed)%cels.length;
+   const rise=kind==="flame"?0:kind==="ember"?7*age:7*age;
+   const scale=kind==="flame"?p.scale:kind==="ember"?1:2+Math.floor(age*2);
+   const g=kind==="smoke"?smokeG:exhaustG;if(kind==="smoke")smokeCount++;else fireCount++;
+   drawExhaustCel(g,cels[frame],p.x+(kind==="flame"?0:p.drift*age),p.y-rise,scale,kind==="flame"?1:Math.min(1,(1-age)*2.2));
+  }
  }
- exhaustG.globalAlpha=1;exhaustCanvas.dataset.count=String(exhaustParticles.length);
- if(!exhaustParticles.length)exhaustCanvas.hidden=true;
+ exhaustG.globalAlpha=1;smokeG.globalAlpha=1;exhaustCanvas.dataset.count=String(fireCount);smokeCanvas.dataset.count=String(smokeCount);exhaustCanvas.hidden=fireCount===0;smokeCanvas.hidden=smokeCount===0;
 }
 function resetShadow(){shadow.hidden=true;}
 function setShadowTarget(x,y,f){
@@ -1324,7 +1333,7 @@ for(const o of Object.values(definitions)){o.polys=[poly(...o.origin,o.p),...(o.
 const activeEffects=new Map(),preparedEffects=new Map();
 const nativeArt=new Image();let nativePixels=null,artW=0,artH=0;
 nativeArt.onload=()=>{if(nativeArt.naturalWidth!==1670||nativeArt.naturalHeight!==941)return;const c=document.createElement("canvas");c.width=artW=nativeArt.naturalWidth;c.height=artH=nativeArt.naturalHeight;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(nativeArt,0,0);try{nativePixels=g.getImageData(0,0,artW,artH).data;scene.dataset.artReady="true";}catch(e){scene.dataset.artReady="false";return;}
- try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);scene.dataset.depthRefined="true";scene.dataset.depthStats=JSON.stringify(stats);receiverMask=null;shadowLayer.style.maskImage=shadowReceiverMask();shadowLayer.style.webkitMaskImage=shadowReceiverMask();draftMask?.refreshBaseline?.();place();renderCleaner();renderVisitor();if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);installDepthAudit(stats);}catch(e){scene.dataset.depthRefined="error";console.error("Depth refinement:",e);}};
+ try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);scene.dataset.depthRefined="true";scene.dataset.depthStats=JSON.stringify(stats);receiverMask=null;shadowLayer.style.maskImage=shadowReceiverMask();shadowLayer.style.webkitMaskImage=shadowReceiverMask();exhaustLayer.style.maskImage=shadowReceiverMask();exhaustLayer.style.webkitMaskImage=shadowReceiverMask();draftMask?.refreshBaseline?.();place();renderCleaner();renderVisitor();if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);installDepthAudit(stats);}catch(e){scene.dataset.depthRefined="error";console.error("Depth refinement:",e);}};
 function installDepthAudit(stats){
  if(!new URLSearchParams(location.search).has("depth"))return;
  const c=document.createElement("canvas");c.width=1670;c.height=941;c.className="geometry-debug";c.style.zIndex="10000";c.setAttribute("aria-hidden","true");scene.append(c);
