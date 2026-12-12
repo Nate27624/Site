@@ -168,7 +168,7 @@
       "components8": 1,
       "layer": "orrery-core; between rear and front planets and ring halves",
       "animation": {
-        "kind": "stationary spindle/core; separate orbiting components required"
+        "kind": "stationary spindle/core, four generated orbiting planets in separate assembly"
       },
       "validation": {
         "visual": "Native-scale candidate inspected in isolation; clean edges, no floor or surrounding scenery. Existing source registration coordinates reused, actual overlay not run."
@@ -179,12 +179,212 @@
         "review actual source crop and depth"
       ],
       "productionReady": false
+    },
+    {
+      "id": "orrery-planet-gold",
+      "status": "candidate-alpha-and-motion-validated",
+      "file": "orrery-planet-gold.png",
+      "source": "Independent image-generated four-body component sheet; largest connected alpha region, nearest-neighbor native resampling, 12-color indexed palette",
+      "sourceGenerationId": "309ffef1-afb6-471f-8766-20a3d86e910b",
+      "size": [
+        46,
+        46
+      ],
+      "pivot": [
+        23,
+        23
+      ],
+      "scenePivot": [
+        1010,
+        141
+      ],
+      "sceneOrigin": [
+        987,
+        118
+      ],
+      "alphaBounds": [
+        2,
+        2,
+        44,
+        44
+      ],
+      "opaquePixels": 1375,
+      "transparentPixels": 741,
+      "alphaValues": [
+        0,
+        255
+      ],
+      "components8": 1,
+      "sha256": "3182c2c7af8535437fd03b042e8cbbef267fafa02b72e0492bc2ffd6f0a27c9b",
+      "gitBlob": "78ae5e476b434ab0e019fdd2052df7cf47680f3d",
+      "animation": {
+        "kind": "elliptical-orbit",
+        "center": [
+          963,
+          180
+        ],
+        "tiltRadians": -0.36,
+        "ratio": 0.23,
+        "periodMs": 21000,
+        "depth": "rear when local minor-axis coordinate < 0"
+      },
+      "productionReady": false
+    },
+    {
+      "id": "orrery-planet-teal",
+      "status": "candidate-alpha-and-motion-validated",
+      "file": "orrery-planet-teal.png",
+      "source": "Independent image-generated four-body component sheet; largest connected alpha region, nearest-neighbor native resampling, 12-color indexed palette",
+      "sourceGenerationId": "309ffef1-afb6-471f-8766-20a3d86e910b",
+      "size": [
+        38,
+        38
+      ],
+      "pivot": [
+        19,
+        19
+      ],
+      "scenePivot": [
+        892,
+        184
+      ],
+      "sceneOrigin": [
+        873,
+        165
+      ],
+      "alphaBounds": [
+        2,
+        2,
+        36,
+        36
+      ],
+      "opaquePixels": 875,
+      "transparentPixels": 569,
+      "alphaValues": [
+        0,
+        255
+      ],
+      "components8": 1,
+      "sha256": "e943f13ad39d79d16df2b91f0f2d84ff38c9b99b4c87926f2cedc006912d246d",
+      "gitBlob": "93279d6c75202a6a7888c8bd4d7442004bb46263",
+      "animation": {
+        "kind": "elliptical-orbit",
+        "center": [
+          963,
+          180
+        ],
+        "tiltRadians": -0.36,
+        "ratio": 0.23,
+        "periodMs": 21000,
+        "depth": "rear when local minor-axis coordinate < 0"
+      },
+      "productionReady": false
+    },
+    {
+      "id": "orrery-planet-copper",
+      "status": "candidate-alpha-and-motion-validated",
+      "file": "orrery-planet-copper.png",
+      "source": "Independent image-generated four-body component sheet; largest connected alpha region, nearest-neighbor native resampling, 12-color indexed palette",
+      "sourceGenerationId": "309ffef1-afb6-471f-8766-20a3d86e910b",
+      "size": [
+        28,
+        28
+      ],
+      "pivot": [
+        14,
+        14
+      ],
+      "scenePivot": [
+        1024,
+        215
+      ],
+      "sceneOrigin": [
+        1010,
+        201
+      ],
+      "alphaBounds": [
+        2,
+        2,
+        26,
+        26
+      ],
+      "opaquePixels": 445,
+      "transparentPixels": 339,
+      "alphaValues": [
+        0,
+        255
+      ],
+      "components8": 1,
+      "sha256": "090c108d3dcbe68dc36ac08fff3ca21cd1bc79050a119e9d2295f931f2f6e912",
+      "gitBlob": "7accf7f6e9694fff26431c9f87c01d5dc5e3c942",
+      "animation": {
+        "kind": "elliptical-orbit",
+        "center": [
+          966,
+          205
+        ],
+        "tiltRadians": -0.22,
+        "ratio": 0.38,
+        "periodMs": 27000,
+        "depth": "rear when local minor-axis coordinate < 0"
+      },
+      "productionReady": false
+    },
+    {
+      "id": "orrery-planet-cream",
+      "status": "candidate-alpha-and-motion-validated",
+      "file": "orrery-planet-cream.png",
+      "source": "Independent image-generated four-body component sheet; largest connected alpha region, nearest-neighbor native resampling, 12-color indexed palette",
+      "sourceGenerationId": "309ffef1-afb6-471f-8766-20a3d86e910b",
+      "size": [
+        14,
+        14
+      ],
+      "pivot": [
+        7,
+        7
+      ],
+      "scenePivot": [
+        1071,
+        175
+      ],
+      "sceneOrigin": [
+        1064,
+        168
+      ],
+      "alphaBounds": [
+        2,
+        2,
+        12,
+        12
+      ],
+      "opaquePixels": 78,
+      "transparentPixels": 118,
+      "alphaValues": [
+        0,
+        255
+      ],
+      "components8": 1,
+      "sha256": "e1296fb2597ec5b9d251bb65f92f3965261f7b1a7f9b3f816a368eb69a7051af",
+      "gitBlob": "e3e3c31f5c59797ad572b5fdb3f3534757bcbb34",
+      "animation": {
+        "kind": "elliptical-orbit",
+        "center": [
+          966,
+          205
+        ],
+        "tiltRadians": -0.22,
+        "ratio": 0.38,
+        "periodMs": 27000,
+        "depth": "rear when local minor-axis coordinate < 0"
+      },
+      "productionReady": false
     }
   ],
   "next": [
-    "Independent generated planet sprites and ring components; complete orbit animation",
-    "Windmill and orrery clean backing and assembled visual comparison",
-    "Orbit normalization, Dusty and player robot"
+    "Visual acceptance and clean backing for windmill and orrery",
+    "Reuse Orbit frames and normalize anchors; then Dusty/player",
+    "Generate telescope and other technology sprites"
   ],
   "acceptancePolicy": "Cohesive attractive sprite, clean alpha, genuine articulation, stable registration; exact silhouette match is not required. Candidate approval does not imply integrated production acceptance.",
   "reuse": [
@@ -194,5 +394,35 @@
       "decision": "Reuse existing 12 frames and idle/talk/blink timings; normalize anchors and validate actual scale before adding directions.",
       "directionCoverage": "not yet eight-direction"
     }
-  ]
+  ],
+  "orreryAssembly": {
+    "preview": "orrery-preview.html",
+    "status": "articulated candidate",
+    "core": "orrery-core",
+    "crop": [
+      790,
+      70,
+      350,
+      240
+    ],
+    "ringSource": "Procedurally rasterized brass track and radial arm geometry derived from existing scene orbital registration; not generated ring artwork.",
+    "depthOrder": [
+      "rear tracks",
+      "rear arms and planets",
+      "core",
+      "front tracks",
+      "front arms and planets"
+    ],
+    "motionValidation": {
+      "samples": 2880,
+      "clippedFrames": 0,
+      "initialRegistration": "exact inherited centers",
+      "bothDepthHalves": true
+    },
+    "remaining": [
+      "inspect actual scene overlay in browser",
+      "remove baked core, rings and planets from backdrop",
+      "coordinate shared integration"
+    ]
+  }
 }
