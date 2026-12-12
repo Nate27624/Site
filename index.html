@@ -895,7 +895,7 @@ const exhaustCels={
 function exhaustProfile(speed){
  const v=Math.max(0,Number.isFinite(speed)?speed:0);
  if(v<.09)return {fire:0,spacing:Infinity,size:0};
- const fire=.4*Math.max(0,Math.min(1,(v-.55)/1.45));
+ const fire=.48*Math.max(0,Math.min(1,(v-.50)/1.45));
  return {fire,spacing:18-10*fire,size:1};
 }
 function wheelTravelAngle(angle,dx,dy,radius=4.5){
@@ -1126,8 +1126,8 @@ function addExhaustParticle(x,y,profile,now){
  const serial=exhaustSerial++,fire=(serial*0.61803398875)%1<profile.fire;
  if(!fire)return;
  // Brief, sparse sparks rather than a persistent fire trail.
- if(exhaustParticles.some(p=>now-p.born<130))return;
- exhaustParticles.push({x,y,born:now,life:160+profile.fire*100,scale:1,kind:"flame",seed:serial%12,drift:0});
+ if(exhaustParticles.some(p=>now-p.born<115))return;
+ exhaustParticles.push({x,y,born:now,life:190+profile.fire*100,scale:1,kind:"flame",seed:serial%12,drift:0});
  if(exhaustParticles.length>3)exhaustParticles.splice(0,exhaustParticles.length-3);
  exhaustCanvas.hidden=false;requestExhaustFrame();
 }
@@ -1139,9 +1139,9 @@ function emitGroundExhaust(e,presentation){
  if(distance>.5&&speed>.16){
   const [x,y]=referencePoint(scene,e.clientX,e.clientY),r=scene.getBoundingClientRect();
   const back=Math.max(10,28*mapWidth/r.width),px=x-dx/distance*back,py=y-dy/distance*back;
-  if(!smokeAnchor||(now-smokeLast>=210&&Math.hypot(px-smokeAnchor.x,py-smokeAnchor.y)>=11)){
+  if(!smokeAnchor||(now-smokeLast>=180&&Math.hypot(px-smokeAnchor.x,py-smokeAnchor.y)>=10)){
    const serial=exhaustSerial++;
-   smokeParticles.push({x:px,y:py,born:now,life:460,scale:1,kind:"smoke",seed:serial%12,drift:(serial%3-1)*2});
+   smokeParticles.push({x:px,y:py,born:now,life:520,scale:1,kind:"smoke",seed:serial%12,drift:(serial%3-1)*2});
    if(smokeParticles.length>5)smokeParticles.splice(0,smokeParticles.length-5);
    smokeAnchor={x:px,y:py};smokeLast=now;smokeCanvas.hidden=false;requestExhaustFrame();
   }
@@ -1184,7 +1184,7 @@ function updateGroundExhaust(now){
    const rise=kind==="flame"?0:kind==="ember"?7*age:7*age;
    const scale=kind==="ember"?1:p.scale;
    const g=kind==="smoke"?smokeG:exhaustG;if(kind==="smoke")smokeCount++;else fireCount++;
-   const alpha=kind==="smoke"?.42*Math.sin(Math.PI*age):kind==="flame"?.65*Math.min(1,(1-age)/.5):Math.min(1,(1-age)*2.2);
+   const alpha=kind==="smoke"?.48*Math.sin(Math.PI*age):kind==="flame"?.72*Math.min(1,(1-age)/.5):Math.min(1,(1-age)*2.2);
    drawExhaustCel(g,cels[frame],p.x+(kind==="flame"?0:p.drift*age),p.y-rise,scale,alpha);
   }
  }
