@@ -74,7 +74,8 @@
         "clean background repair for baked blades",
         "in-scene depth and visual approval"
       ],
-      "productionReady": false
+      "productionReady": false,
+      "artDecision": "Retain existing art; silhouette differences alone do not warrant regeneration."
     },
     {
       "id": "windmill-mast",
@@ -125,12 +126,73 @@
         "remove baked rotor and mast without altering roof or nearby tree",
         "in-scene visual approval"
       ],
+      "productionReady": false,
+      "artDecision": "Retain existing art; silhouette differences alone do not warrant regeneration."
+    },
+    {
+      "id": "orrery-core",
+      "status": "candidate-alpha-and-native-scale-validated",
+      "file": "orrery-core.png",
+      "source": "Independent image generation; hard alpha threshold, nearest-neighbor scaling, shortened axial rods, 16-color indexed PNG",
+      "sourceGenerationId": "fac55f7f-5c85-4ade-8f63-50965ee156bd",
+      "sha256": "4f15cb39a1ae8c1d7cb872fcb05d65cea02953a20e553b868db910436aa78d20",
+      "gitBlob": "eca5319f60b979caba57557429c97dd7bb38f4f4",
+      "size": [
+        72,
+        108
+      ],
+      "pivot": [
+        36,
+        52
+      ],
+      "scenePivot": [
+        954,
+        209
+      ],
+      "sceneOrigin": [
+        918,
+        157
+      ],
+      "alphaBounds": [
+        4,
+        3,
+        68,
+        104
+      ],
+      "opaquePixels": 3097,
+      "transparentPixels": 4679,
+      "alphaValues": [
+        0,
+        255
+      ],
+      "components8": 1,
+      "layer": "orrery-core; between rear and front planets and ring halves",
+      "animation": {
+        "kind": "stationary spindle/core; separate orbiting components required"
+      },
+      "validation": {
+        "visual": "Native-scale candidate inspected in isolation; clean edges, no floor or surrounding scenery. Existing source registration coordinates reused, actual overlay not run."
+      },
+      "dependencies": [
+        "separate four planet sprites and ring segments",
+        "clean backing replacing original orrery",
+        "review actual source crop and depth"
+      ],
       "productionReady": false
     }
   ],
   "next": [
-    "windmill clean backing and assembled visual acceptance",
-    "gold orrery individual bodies, supports and rings",
-    "review existing robot assets and eight-direction coverage"
+    "Independent generated planet sprites and ring components; complete orbit animation",
+    "Windmill and orrery clean backing and assembled visual comparison",
+    "Orbit normalization, Dusty and player robot"
+  ],
+  "acceptancePolicy": "Cohesive attractive sprite, clean alpha, genuine articulation, stable registration; exact silhouette match is not required. Candidate approval does not imply integrated production acceptance.",
+  "reuse": [
+    {
+      "id": "orbit",
+      "path": "assets/characters/orbit/manifest.json",
+      "decision": "Reuse existing 12 frames and idle/talk/blink timings; normalize anchors and validate actual scale before adding directions.",
+      "directionCoverage": "not yet eight-direction"
+    }
   ]
 }
