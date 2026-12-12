@@ -6,7 +6,7 @@ on:
     paths:
       - index.html
       - lounge-lab/index.html
-      - art-lab/index.html
+      - art-lab/**
       - assets/environments/house-clean-v1.png
       - assets/characters/orbit/frames/**
       - .github/workflows/pages.yml
@@ -38,13 +38,13 @@ jobs:
           mkdir -p _site/lounge-lab
           cp lounge-lab/index.html _site/lounge-lab/
           mkdir -p _site/art-lab
-          cp art-lab/index.html _site/art-lab/
+          cp art-lab/index.html art-lab/animation.html art-lab/objects.json _site/art-lab/
           cp assets/environments/house-clean-v1.png _site/assets/environments/
           for frame in idle-01 idle-02 idle-03 idle-04 joyful curious talking; do
             cp "assets/characters/orbit/frames/${frame}.png" _site/assets/characters/orbit/frames/
           done
           touch _site/.nojekyll
-          test "$(find _site -type f | wc -l)" -eq 12
+          test "$(find _site -type f | wc -l)" -eq 14
           find _site -type f -print
       - uses: actions/upload-pages-artifact@v3
         with:
