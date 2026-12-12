@@ -202,7 +202,7 @@ main[data-view="full"] #world-hint{max-width:calc(100% - 24px)}
 main[data-mask-editor="true"] .actor-layer:not([data-actor="cursor-bot"]) .stair-foreground,main[data-mask-editor="true"] #cursor-bot[hidden]~.stair-foreground{visibility:hidden!important}
 </style></head><body><main>
 <details id="hud"><summary aria-label="Open menu, search and accessibility controls">Menu</summary><div id="hud-panel"><header><h1>PersonalRealm</h1><form id="search-form" action="https://www.google.com/search" method="get" role="search"><label for="query" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">Search the web</label><input id="query" name="q" type="search" placeholder="Where are we going today?" required><button type="submit">Search</button></form></header>
-<nav id="quicklinks" aria-label="Quick destinations"><a href="https://chatgpt.com/">ChatGPT</a><a href="https://github.com/">GitHub</a><a href="https://mail.google.com/">Gmail</a><a href="https://calendar.google.com/">Calendar</a><a id="projects" href="https://github.com/Nate27624">Projects / GitHub</a><a href="#portfolio">Portfolio</a><a id="view-toggle" href="?view=full">Fit whole house</a><a href="?view=full&amp;stairs=independent">New staircase — live test</a><a href="?view=full&amp;stairs=independent&amp;objects=world&amp;worldDebug=1">Independent world objects</a><a href="?view=full&amp;stairs=layers">Previous stair layers</a><a href="art-lab/parallel.html?region=full&amp;compare=0&amp;rough=1&amp;roughPlant=1&amp;roughOrrery=1">New sprite preview</a></nav>
+<nav id="quicklinks" aria-label="Quick destinations"><a href="https://chatgpt.com/">ChatGPT</a><a href="https://github.com/">GitHub</a><a href="https://mail.google.com/">Gmail</a><a href="https://calendar.google.com/">Calendar</a><a id="projects" href="https://github.com/Nate27624">Projects / GitHub</a><a href="#portfolio">Portfolio</a><a id="view-toggle" href="?view=full">Fit whole house</a><a href="?view=full&amp;stairs=independent">New staircase — live test</a><a href="?view=full&amp;stairs=independent&amp;objects=world&amp;worldDebug=1">Independent world objects</a><a href="?view=full&amp;chair=hidden">Inspect chair-free workstation</a><a href="?view=full&amp;stairs=layers">Previous stair layers</a><a href="art-lab/parallel.html?region=full&amp;compare=0&amp;rough=1&amp;roughPlant=1&amp;roughOrrery=1">New sprite preview</a></nav>
 <div class="controls"><label for="room-select">Explore:</label><select id="room-select"><option value="">Choose an object…</option></select><label for="visitor-select">Move visitor:</label><select id="visitor-select"><option value="">Choose a destination…</option></select><span id="visitor-status" role="status" aria-live="polite"></span><button id="dusty-keyboard" type="button">Talk to Dusty</button><button id="pause" type="button" aria-pressed="false">Pause motion</button></div>
 <p class="note">Your mouse is the explorer robot. Click objects to interact. On touchscreens, tap a floor destination to dash. Scroll to pan. Pause stops ambient animation; the pointer remains responsive.</p>
 <section id="portfolio"><h2>Portfolio</h2><p>This is a development prototype. Résumé, experience, blog and contact routes will be added after their content is verified.</p><a href="https://github.com/Nate27624">Browse public GitHub projects</a></section>
@@ -520,7 +520,7 @@ const worldFurnitureIds=new Set([
 const worldMountedParents={"search-globe":"coffee-table","table-mug-left":"coffee-table","table-mug-right":"coffee-table","sofa-side-books":"sofa","desk-side-globe":"desk-side-shelf"};
 const worldStripBase=new WeakMap();
 // Fully authored replacement: sprite and static backing are separate files.
-const authoredChairSpec={id:"desk-chair",sprite:"assets/objects/desk-chair/swivel.png",backing:"assets/objects/desk-chair/clean-backing.svg",
+const authoredChairSpec={id:"desk-chair",sprite:"assets/objects/desk-chair/swivel.png",backing:"assets/objects/desk-chair/clean-backing.svg?v=4",
  spriteRect:[610,226,40,52],backingRect:[602,224,52,59],frameWidth:32,frameHeight:42,frames:16};
  let authoredChairRuntime=null;
  const chairSeatDirections=["ne","ne","e","e","se","se","s","s","sw","sw","w","w","nw","nw","n","n"];
@@ -680,6 +680,7 @@ function finishAuthoredChair(scene,staged,chairArt){
  authoredChairRuntime={canvas:c,atlas:chairArt.sprite,frame:0,scene,animated:chairArt.animated};
  c.dataset.worldFrame="0";scene.dataset.chairFrame="0";scene.dataset.chairArtwork=chairArt.animated?"swivel-atlas":"static-fallback";
  scene.dataset.authoredChair="ready";scene.dataset.authoredChairPixels=String(chairCount);
+ if(new URLSearchParams(location.search).get("chair")==="hidden"){c.hidden=true;scene.dataset.chairInspection="hidden";}
  for(const old of scene.querySelectorAll('[data-furniture="desk-chair"]'))old.hidden=true;
 }
 function installStandaloneChair(scene,rgba,w,h,chairArt){
@@ -1528,7 +1529,7 @@ if(worldObjectRecords.size){
  const player=el.id==="cursor-bot",footY=player?y+(el.dataset.drive==="roll"?h*.175:0):contactY;
  let passing=null,nearest=Infinity,decision=null;
  for(const rec of worldObjectRecords.values()){
-  if(rec.depthMode!=="whole"||rec.id===support)continue;
+  if(rec.depthMode!=="whole"||rec.id===support||worldObjectParts.get(rec.id)?.every(c=>c.hidden))continue;
   const o=occluderByName.get(rec.id);
   if(!o||x+w*.5<o.minX||x-w*.5>o.maxX||y+h*.2<o.minY||y-h>o.maxY)continue;
   const intersects=phaseVolumeContains(o,x,y)||inPolygon([x,footY],rec.footprint);
