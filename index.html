@@ -815,7 +815,7 @@ function installMaskPainter(){
  drawPainterBaseline(baselineG);
  const ring=document.createElement("span");ring.id="mask-brush-ring";ring.hidden=true;scene.append(ring);
  const panel=document.createElement("section");panel.id="mask-painter-tools";panel.hidden=true;panel.setAttribute("aria-label","Mask painter");
- panel.innerHTML='<strong>Foreground mask painter</strong><p>Pink = foreground mask. Drag to paint; right-drag erases. The robot stays in place during each stroke so you can see clipping change instantly. Release Shift to test the draft.</p><div class="mask-controls"><button type="button" id="mask-add" aria-pressed="true">Add</button><button type="button" id="mask-erase" aria-pressed="false">Erase</button><label>Brush <input id="mask-size" type="range" min="1" max="60" value="12"><output id="mask-size-value">12 px</output></label></div><div class="mask-controls"><button type="button" id="mask-undo">Undo</button><button type="button" id="mask-redo">Redo</button><button type="button" id="mask-reset">Reset</button><button type="button" id="mask-export">Save / export JSON</button></div><div class="mask-controls"><label>Overlay opacity <input id="mask-opacity" type="range" min="0" max="90" value="46"></label><button type="button" id="mask-png">Export PNG</button></div><div class="mask-controls"><label><input type="checkbox" id="mask-live" checked> Use draft in normal view</label></div><span id="mask-painter-status" role="status"></span>';
+ panel.innerHTML='<strong>Foreground mask painter</strong><p>Pink = foreground mask. Drag to paint; right-drag erases. The robot is hidden while adding and stays in place while erasing so you can see clipping change instantly. Release Shift to test the draft.</p><div class="mask-controls"><button type="button" id="mask-add" aria-pressed="true">Add</button><button type="button" id="mask-erase" aria-pressed="false">Erase</button><label>Brush <input id="mask-size" type="range" min="1" max="60" value="12"><output id="mask-size-value">12 px</output></label></div><div class="mask-controls"><button type="button" id="mask-undo">Undo</button><button type="button" id="mask-redo">Redo</button><button type="button" id="mask-reset">Reset</button><button type="button" id="mask-export">Save / export JSON</button></div><div class="mask-controls"><label>Overlay opacity <input id="mask-opacity" type="range" min="0" max="90" value="46"></label><button type="button" id="mask-png">Export PNG</button></div><div class="mask-controls"><label><input type="checkbox" id="mask-live" checked> Use draft in normal view</label></div><span id="mask-painter-status" role="status"></span>';
  root.append(panel);
  const get=id=>panel.querySelector("#"+id),size=get("mask-size"),status=get("mask-painter-status");
  const baseline=painterBaselineId(),storageKey="site-mask-painter-v1-"+baseline;
@@ -827,6 +827,7 @@ function installMaskPainter(){
  }
  function refreshPreview(){
   if(!active||!previewPoint)return;
+  if((painting?.mode||mode)!=="erase"){cursor.hidden=true;return;}
   cursor.hidden=false;cursor.dataset.phasing="false";cursor.dataset.animate="false";
   const r=scene.getBoundingClientRect(),w=cursor.offsetWidth*mapWidth/r.width,h=cursor.offsetHeight*mapHeight/r.height;
   const x=previewPoint[0],y=Math.min(mapHeight,previewPoint[1]+h*.4);
@@ -868,7 +869,7 @@ function installMaskPainter(){
   ring.style.width=d*r.width/mapWidth+"px";ring.style.height=d*r.height/mapHeight+"px";ring.hidden=false;
  }
  function setMode(next){
-  mode=next;get("mask-add").setAttribute("aria-pressed",String(mode==="add"));get("mask-erase").setAttribute("aria-pressed",String(mode==="erase"));
+  mode=next;get("mask-add").setAttribute("aria-pressed",String(mode==="add"));get("mask-erase").setAttribute("aria-pressed",String(mode==="erase"));refreshPreview();
  }
  function finishStroke(){
   if(!painting)return;
