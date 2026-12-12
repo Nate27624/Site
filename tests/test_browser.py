@@ -46,7 +46,7 @@ with sync_playwright() as p:
         # Exercise the actual homepage URL, not the standalone stair demo.
         candidate = browser.new_page(viewport={'width': 1200, 'height': 900})
         candidate_errors = []
-        candidate.on('pageerror', lambda e: candidate_errors.append(str(e)))
+        candidate.on('pageerror', lambda e: candidate_errors.append(e.stack or str(e)))
         candidate.route('**/assets/**', asset)
         candidate.route('https://site.test/?view=full&stairs=independent',
                         lambda route: route.fulfill(path=root/'index.html', content_type='text/html'))
