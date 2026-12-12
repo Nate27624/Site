@@ -36,7 +36,28 @@ try:
         # Phase A is now the default, and all its sprites use the shared world toggle.
         for mode in ["?view=full&worldDebug=1", "?view=full&stairs=independent&objects=world&worldDebug=1"]:
             page.goto(url + mode)
-            page.wait_for_function("document.querySelector('#scene').dataset.phaseA==='ready' && document.querySelector('#scene').dataset.depthRefined==='true'", timeout=30000)
+            page.wait_for_function("document.querySelector('#scene').dataset.phaseA==='ready' && document.querySelector('#scene').dataset.authoredLounge==='ready' && document.querySelector('#scene').dataset.depthRefined==='true'", timeout=30000)
+            assert page.evaluate("""()=>{const ids=['sofa','coffee-table','search-globe','table-mug-left','table-mug-right','sofa-side-books'];
+                return ids.every(id=>worldObjectRecords.get(id)?.source==='authored-sprite' &&
+                    worldObjectParts.get(id)?.length>0 &&
+                    worldObjectParts.get(id).every(c=>c.dataset.authoredModel && !c.hidden)) &&
+                    worldObjectRecords.get('table-mug-left').parent==='coffee-table' &&
+                    worldObjectRecords.get('table-mug-right').parent==='coffee-table';}""")
+            if "objects=world" in mode:
+                assert page.evaluate("""()=>['kitchen-stool-left','kitchen-stool-right','terrace-bench','lounge-left-plant','lounge-plant'].every(id=>worldObjectRecords.get(id)?.source==='authored-sprite' && worldObjectParts.get(id)?.every(c=>c.dataset.authoredModel))""")
+            else:
+                assert page.locator("#authored-lounge-backing").is_visible()
+            page.emulate_media(reduced_motion="reduce")
+            assert page.evaluate("""async()=>{for(const [id,asset,w,h] of [['sofa','sofa',448,176],['table-mug-left','mug',36,30],['table-mug-right','mug',26,30]]){
+                const parts=worldObjectParts.get(id),a=document.createElement('canvas'),b=document.createElement('canvas');
+                a.width=b.width=w;a.height=b.height=h;
+                const g=a.getContext('2d'),q=b.getContext('2d');q.imageSmoothingEnabled=false;
+                let x=0;for(const c of parts){g.drawImage(c,x,0);x+=c.width;}
+                const im=new Image();im.src='assets/objects/authored-v1/'+asset+'.svg';await im.decode();q.drawImage(im,0,0,w,h);
+                const p=g.getImageData(0,0,w,h).data,e=q.getImageData(0,0,w,h).data;
+                if(!p.every((v,i)=>Math.abs(v-e[i])<=1)||!p.some((v,i)=>i%4===3&&v===0))return false;
+            }return true;}""")
+
             assert page.evaluate("""()=>{const s=document.querySelector('#scene'), parts=[...s.querySelectorAll('[data-phase-a-object]')];
                 return new Set(parts.map(c=>c.dataset.phaseAObject)).size===20 &&
                     s.dataset.phaseAObjectCount==='20' &&
