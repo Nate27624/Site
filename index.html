@@ -77,6 +77,10 @@ main[data-input="mouse"] #visitor{visibility:hidden}
 #cursor-bot{transition:opacity 65ms ease-out;filter:none;will-change:transform,opacity;transform:translate3d(-50%,-90%,0)}
 #cursor-bot:not([data-phasing="true"]){opacity:1;transition:none!important}
 #cursor-bot[data-phasing="true"]{opacity:.52}
+/* Physical staircase crossings are distinct from furniture phasing. */
+#cursor-bot[data-stair-fade="active"]{opacity:.12!important;transition:opacity 85ms ease-in-out!important}
+#cursor-bot[data-stair-fade="clear"]{transition:opacity 125ms ease-out!important}
+@media(prefers-reduced-motion:reduce){#cursor-bot[data-stair-fade]{transition:none!important}}
 #cursor-bot[data-phasing="true"] .bot-trail{opacity:0!important}
 #cursor-shadow-layer{position:absolute;inset:0;z-index:1;pointer-events:none;mask-size:100% 100%;mask-repeat:no-repeat;mask-mode:alpha;-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
 #cursor-shadow{position:absolute;pointer-events:none;width:20px;height:7px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(30,25,35,.64) 0%,rgba(35,29,39,.52) 26%,rgba(41,33,43,.25) 55%,rgba(41,33,43,0) 80%);transform:translate(-50%,-50%);transition:none!important;animation:none!important;z-index:0}
@@ -553,6 +557,66 @@ function drawActorStairForeground(layer,active,rect){
   const cx=upper[0]+across[0]/2,cy=upper[1]+across[1]/2;
   return (dy*(x-cx)-dx*(y-cy))/(dy*across[0]-dx*across[1]);
  }
+ // Oblique stair coordinates: t follows the flight, side follows the width.
+ function stairPosition(x,y){
+  const {upper,lower,across}=stairLayout,dx=lower[0]-upper[0],dy=lower[1]-upper[1];
+  return {t:(across[0]*(y-upper[1])-across[1]*(x-upper[0]))/(across[0]*dy-across[1]*dx),side:stairSide(x,y)};
+ }
+ const emptyStairTravel=()=>({point:null,direction:null,rail:null,crossed:false});
+ let stairTravel=emptyStairTravel(),stairFadeTimer=null,stairFadeHold=false;
+ function advanceStairTravel(state,x,y){
+  const p=stairPosition(x,y),q=state.point;
+  const local=p.t>=-.22&&p.t<=1.22&&Math.abs(p.side)<.85;
+  let direction=local?state.direction:null,rail=null,crossed=false;
+  if(q){
+   const dt=p.t-q.t,ds=p.side-q.side;
+   if(local&&Math.abs(dt)>.018&&Math.abs(dt)*97>Math.abs(ds)*48*.75)
+    direction=dt>0?"down":"up";
+   for(const edge of [-.5,.5]){
+    const onFlight=p.t>=-.025&&p.t<=1.025;
+    const lateral=Math.abs(ds)>.012&&Math.abs(ds)*48>Math.abs(dt)*97*.45;
+    if(onFlight&&Math.abs(p.side-edge)<.105&&(lateral||state.rail===edge))rail=edge;
+    if(lateral&&(q.side-edge)*(p.side-edge)<0){
+     const f=(edge-q.side)/ds,t=q.t+(p.t-q.t)*f;
+     if(t>=0&&t<=1)crossed=true;
+    }
+   }
+  }
+  return {point:p,direction,rail,crossed};
+ }
+ function stairRailVisibility(x,y,direction=null){
+  const {t,side}=stairPosition(x,y);
+  // At the upper near-rail corner, a descending player enters behind
+  // the rail; an ascending player exits onto the landing in front of it.
+  const corner=t>=-.12&&t<=.18&&side>=.32&&side<=.68;
+  return {showRear:side<-.5,showFront:corner&&direction?direction==="down":side<.5};
+ }
+ function resetStairTravel(){
+  if(stairFadeTimer!==null)clearTimeout(stairFadeTimer);
+  stairFadeTimer=null;stairFadeHold=false;stairTravel=emptyStairTravel();
+  delete cursor.dataset.stairFade;delete cursor.dataset.stairDirection;
+ }
+ function updateStairTravel(x,y){
+  if(!independentStairs){resetStairTravel();return;}
+  stairTravel=advanceStairTravel(stairTravel,x,y);
+  cursor.dataset.stairDirection=stairTravel.direction||"none";
+  if(!moving()||reduce.matches){
+   if(stairFadeTimer!==null)clearTimeout(stairFadeTimer);
+   stairFadeTimer=null;stairFadeHold=false;delete cursor.dataset.stairFade;return;
+  }
+  // A fast pointer may jump completely across the thin rail between
+  // events. Hold the fade briefly, then restore even without another move.
+  if(stairTravel.crossed){
+   if(stairFadeTimer!==null)clearTimeout(stairFadeTimer);
+   stairFadeHold=true;
+   stairFadeTimer=setTimeout(()=>{
+    stairFadeTimer=null;stairFadeHold=false;
+    if(stairTravel.rail===null)cursor.dataset.stairFade="clear";
+   },95);
+  }
+  if(stairTravel.rail!==null||stairFadeHold)cursor.dataset.stairFade="active";
+  else if(cursor.dataset.stairFade)cursor.dataset.stairFade="clear";
+ }
  function stairArtCanvas(markup,w,h){
   const img=new Image();
   return new Promise((resolve,reject)=>{
@@ -627,13 +691,13 @@ function drawActorStairForeground(layer,active,rect){
   }
   scene.dataset.stairTrimmedMasks=String(trimmed);
  }
- function drawIndependentStairRails(layer,x,y,rect){
+ function drawIndependentStairRails(layer,x,y,rect,direction=null){
   if(!independentStairs)return;
   let c=actorStairOverlay.get(layer);
   if(!c){c=document.createElement("canvas");c.className="stair-foreground";c.setAttribute("aria-hidden","true");layer.append(c);actorStairOverlay.set(layer,c);}
   const {rear,front,w,h}=independentStairs,sx=w/mapWidth,sy=h/mapHeight;
   if(rect.right<370||rect.left>475||rect.bottom<260||rect.top>420){c.hidden=true;return;}
-  const side=stairSide(x,y),showRear=side<-.5,showFront=side<.5;
+  const {showRear,showFront}=stairRailVisibility(x,y,direction);
   if(!showRear&&!showFront){c.hidden=true;return;}
   const l=Math.max(0,Math.floor(rect.left*sx)),t=Math.max(0,Math.floor(rect.top*sy)),r=Math.min(w,Math.ceil(rect.right*sx)),b=Math.min(h,Math.ceil(rect.bottom*sy));
   if(r<=l||b<=t){c.hidden=true;return;}
@@ -1077,7 +1141,7 @@ const x=percentX*mapWidth/100,y=percentY*mapHeight/100,contactY=groundY??y,z=Str
 const w=el.offsetWidth*mapWidth/(layer.clientWidth||mapWidth),h=el.offsetHeight*mapHeight/(layer.clientHeight||mapHeight),pad=el.id==="visitor"||el.id==="cursor-bot"?Math.max(w,h)*1.6:4;
 const rect={left:x-w/2-pad,right:x+w/2+pad,top:y-h-pad,bottom:y+h*.25+pad};const active=el.id==='cursor-bot'?cursorOccluders(x,y,contactY,rect,phaseOverride).filter(o=>o.name!==support):contactOccluders(x,contactY,rect);
 if(el.id==='cursor-bot')liveCursorClip(layer,actorClipOccluders(active),{left:x-w*1.4,right:x+w*1.4,top:y-h*1.4,bottom:y+h*.5});else liveActorMask(layer,actorClipOccluders(active));
-if(independentStairs)drawIndependentStairRails(layer,x,el.id==="cursor-bot"?Math.min(y,contactY):contactY,{left:x-w*.75,right:x+w*.75,top:y-h*1.4,bottom:y+h*.35});else drawActorStairForeground(layer,active,{left:x-w*.55,right:x+w*.55,top:y-h,bottom:y+h*.22});layer.dataset.anchorX=x.toFixed(2);layer.dataset.anchorY=contactY.toFixed(2);layer.dataset.visualY=y.toFixed(2);}
+if(independentStairs)drawIndependentStairRails(layer,x,el.id==="cursor-bot"?y:contactY,{left:x-w*.75,right:x+w*.75,top:y-h*1.4,bottom:y+h*.35},el.id==="cursor-bot"?stairTravel.direction:null);else drawActorStairForeground(layer,active,{left:x-w*.55,right:x+w*.55,top:y-h,bottom:y+h*.22});layer.dataset.anchorX=x.toFixed(2);layer.dataset.anchorY=contactY.toFixed(2);layer.dataset.visualY=y.toFixed(2);}
 // Painter operates in canonical 835x471 reference coordinates, but exports
 // the full native artwork resolution. The union is the initial foreground
 // silhouette; object-specific depth/front profiles remain unchanged.
@@ -1361,9 +1425,9 @@ function applyPlayerFacing(dir){
 }
 applyPlayerFacing("s");
 function clearTrail(){if(trailTimer!==null){clearTimeout(trailTimer);trailTimer=null;}cursor.dataset.dashing="false";cursor.style.setProperty("--wheel-suspension","0px");for(const key of ["--tire-wide","--tire-tall","--body-wide","--body-tall"])cursor.style.setProperty(key,"1");cursor.style.setProperty("--wheel-contact",".4");}
-function hideCursor(){clearGroundExhaust();clearSeat();if(phaseTimer!==null)clearTimeout(phaseTimer);phaseTimer=null;phaseGate={since:null,mode:"normal",wait:0};wheelDrive={since:null,mode:"flight",wait:0};wheelAngle=0;facingPoint=null;cursor.dataset.drive="flight";delete cursor.dataset.driveAnim;cursor.dataset.wheelFrame="0";cursor.style.setProperty("--wheel-turn","0deg");cursor.style.setProperty("--wheel-pose","0deg");cursor.style.setProperty("--tire-wide","1");cursor.style.setProperty("--tire-tall","1");cursor.style.setProperty("--tread-y","0px");scene.classList.remove("cursor-active");cursor.hidden=true;resetShadow();if(shadowDebug)shadowDebug.ray.hidden=true;cursor.dataset.phasing="false";glint.hidden=true;pointerLast=null;cursor.dataset.pressed="false";cursor.dataset.hover="false";clearTrail();}
+function hideCursor(){resetStairTravel();clearGroundExhaust();clearSeat();if(phaseTimer!==null)clearTimeout(phaseTimer);phaseTimer=null;phaseGate={since:null,mode:"normal",wait:0};wheelDrive={since:null,mode:"flight",wait:0};wheelAngle=0;facingPoint=null;cursor.dataset.drive="flight";delete cursor.dataset.driveAnim;cursor.dataset.wheelFrame="0";cursor.style.setProperty("--wheel-turn","0deg");cursor.style.setProperty("--wheel-pose","0deg");cursor.style.setProperty("--tire-wide","1");cursor.style.setProperty("--tire-tall","1");cursor.style.setProperty("--tread-y","0px");scene.classList.remove("cursor-active");cursor.hidden=true;resetShadow();if(shadowDebug)shadowDebug.ray.hidden=true;cursor.dataset.phasing="false";glint.hidden=true;pointerLast=null;cursor.dataset.pressed="false";cursor.dataset.hover="false";clearTrail();}
 function useDestinationMode(){delete root.dataset.input;hideCursor();}
-function syncCursor(){cursor.dataset.animate=String(moving());if(!moving())clearTrail();if(seatState)scheduleSeat();}
+function syncCursor(){cursor.dataset.animate=String(moving());if(!moving()){clearTrail();resetStairTravel();}if(seatState)scheduleSeat();}
 let seatState=null,seatRaf=null;
 function clearSeat(){
  if(seatRaf!==null)cancelAnimationFrame(seatRaf);seatRaf=null;seatState=null;delete cursor.dataset.seat;delete cursor.dataset.seatName;delete scene.dataset.playerSeat;
@@ -1389,7 +1453,7 @@ function scheduleSeat(){
  if(seatState&&seatState.phase!=="seated"&&moving())seatRaf=requestAnimationFrame(function step(t){seatRaf=null;renderSeat(t);if(seatState&&seatState.phase!=="seated"&&moving())seatRaf=requestAnimationFrame(step);});
 }
 function beginSeat(e,target){
- resetExhaustAnchor();
+ resetStairTravel();resetExhaustAnchor();
  if(phaseTimer!==null){clearTimeout(phaseTimer);phaseTimer=null;}
  const start=seatState?.visual||referencePoint(scene,e.clientX,e.clientY);
  clearSeat();root.dataset.input="mouse";scene.classList.add("cursor-active");cursor.hidden=false;
@@ -1406,6 +1470,7 @@ function updateSeatPointer(x,y){
 function positionCursor(x,y){
  if(updateSeatPointer(x,y))return;
  const r=scene.getBoundingClientRect(),[mx,my]=referencePoint(scene,x,y);
+ updateStairTravel(mx,my);
  const raw=cursorPresentation(mx,my,cursor.offsetWidth*mapWidth/r.width,cursor.offsetHeight*mapHeight/r.height);
  const now=performance.now();
  phaseGate=advancePhaseGate(phaseGate,raw.mode,now);
