@@ -150,6 +150,17 @@ main[data-input="mouse"] #visitor{visibility:hidden}
 main[data-mask-editor="true"] .actor-layer:not([data-actor="cursor-bot"]),main[data-mask-editor="true"] #hud,main[data-mask-editor="true"] #dialogue,main[data-mask-editor="true"] #world-hint,main[data-mask-editor="true"] .geometry-debug,main[data-mask-editor="true"] #state-map,main[data-mask-editor="true"] #receiver-debug,main[data-mask-editor="true"] .object-fx,main[data-mask-editor="true"] .ambient-fx{visibility:hidden!important}
 main[data-mask-editor="true"] #cursor-bot{opacity:1!important;transition:none!important}
 main[data-mask-editor="true"] #cursor-bot *{animation:none!important;transition:none!important}
+/* Persistent player seating: support-contact pose, not a second avatar. */
+#cursor-bot[data-seat]{opacity:1;filter:none}
+#cursor-bot[data-seat="seated"] .bot-thruster,#cursor-bot[data-seat="seated"] .bot-wheel{opacity:0;animation:none!important}
+#cursor-bot[data-seat="seated"] .bot-shell{inset:22% 8% 9%;border-radius:30% 30% 39% 39%}
+#cursor-bot[data-seat="seated"] :is(.bot-face,.bot-back,.bot-hat){translate:0 3px}
+#cursor-bot[data-seat="seated"] .bot-face i{animation:seatBlink 5s steps(1,end) infinite}
+#cursor-bot[data-seat="seated"]::after{content:"";position:absolute;z-index:0;left:14%;right:14%;bottom:5%;height:13%;border-radius:50%;background:radial-gradient(ellipse,#382b32a6,transparent 75%);pointer-events:none}
+#cursor-bot[data-seat] .bot-trail{opacity:0!important}
+@keyframes seatBlink{0%,92%,100%{scale:1 1}94%,97%{scale:1 .2}}
+#cursor-bot[data-animate="false"] .bot-face i{animation:none!important}
+@media(prefers-reduced-motion:reduce){#cursor-bot[data-seat] .bot-face i{animation:none!important}}
 </style></head><body><main>
 <details id="hud"><summary aria-label="Open menu, search and accessibility controls">Menu</summary><div id="hud-panel"><header><h1>PersonalRealm</h1><form id="search-form" action="https://www.google.com/search" method="get" role="search"><label for="query" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">Search the web</label><input id="query" name="q" type="search" placeholder="Where are we going today?" required><button type="submit">Search</button></form></header>
 <nav id="quicklinks" aria-label="Quick destinations"><a href="https://chatgpt.com/">ChatGPT</a><a href="https://github.com/">GitHub</a><a href="https://mail.google.com/">Gmail</a><a href="https://calendar.google.com/">Calendar</a><a id="projects" href="https://github.com/Nate27624">Projects / GitHub</a><a href="#portfolio">Portfolio</a></nav>
@@ -159,7 +170,7 @@ main[data-mask-editor="true"] #cursor-bot *{animation:none!important;transition:
 <footer>Prototype · No account, tracking or paid AI calls.</footer></div></details>
 <div id="world-view" tabindex="0" aria-label="Explore the house; scroll to pan the view"><div id="scene" aria-label="Interactive floating house"><button id="orbit" type="button" aria-label="Talk to Orbit"><img id="orbit-image" alt="" src="assets/characters/orbit/frames/idle-01.png"></button><button id="dusty" type="button" aria-label="Talk to Dusty" title="Dusty — cleaner prototype"><span id="dusty-body" aria-hidden="true"></span></button><span id="visitor" aria-hidden="true" title="Visitor robot"><span class="bot-trail"></span><span class="bot-shell"></span><span class="bot-face"><i></i><i></i></span><span class="bot-thruster"></span><span class="bot-hat"><span class="bot-hat-pin"></span></span></span></div></div>
 <div id="dialogue" hidden><strong id="speaker">Orbit</strong><p id="line" role="status" aria-live="polite"></p><button id="close-dialogue" type="button">Close</button></div>
-<div id="world-hint" aria-hidden="true">Move your mouse to fly · Click to interact · Scroll to pan</div>
+<div id="world-hint" aria-hidden="true">Move your mouse to fly · Click couch to sit · Move away to leave · Scroll to pan</div>
 <noscript><p>Interactive exploration requires JavaScript. Search and links still work.</p></noscript>
 <script>// Scene map traced against house-clean-v1.png at 835 x 471 reference pixels.
 // Reference coordinates are independent of viewport and camera panning.
@@ -724,10 +735,10 @@ function actorMask(occluders,sliced=false){const entries=sliced?occluders:occlud
 const defs=[],cuts=[];for(let i=0;i<entries.length;i++){const {o,intervals}=entries[i],poly='<polygon points="'+o.poly.map(p=>p.join(",")).join(" ")+'" fill="black"/>';if(intervals.length===1&&intervals[0][0]===o.minX&&intervals[0][1]===o.maxX){cuts.push(poly);continue;}defs.push('<clipPath id="c'+i+'" clipPathUnits="userSpaceOnUse">'+intervals.map(([l,r])=>'<rect x="'+l.toFixed(2)+'" y="0" width="'+(r-l).toFixed(2)+'" height="'+mapHeight+'"/>').join("")+'</clipPath>');cuts.push('<g clip-path="url(#c'+i+')">'+poly+'</g>');}
 const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+mapWidth+' '+mapHeight+'" preserveAspectRatio="none"><defs>'+defs.join("")+'<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="'+mapWidth+'" height="'+mapHeight+'" style="mask-type:luminance"><rect width="'+mapWidth+'" height="'+mapHeight+'" fill="white"/>'+cuts.join("")+'</mask></defs><rect width="'+mapWidth+'" height="'+mapHeight+'" fill="white" mask="url(#cut)"/></svg>';
 const url='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';if(maskCache.size>=384)maskCache.delete(maskCache.keys().next().value);maskCache.set(key,url);return url;}
-function depthActor(el,percentX,percentY,groundY=null,phaseOverride=false){let layer=actorLayers.get(el);if(!layer){layer=document.createElement("div");layer.className="actor-layer";layer.dataset.actor=el.id;el.before(layer);layer.append(el);actorLayers.set(el,layer);}
+function depthActor(el,percentX,percentY,groundY=null,phaseOverride=false,support=null){let layer=actorLayers.get(el);if(!layer){layer=document.createElement("div");layer.className="actor-layer";layer.dataset.actor=el.id;el.before(layer);layer.append(el);actorLayers.set(el,layer);}
 const x=percentX*mapWidth/100,y=percentY*mapHeight/100,contactY=groundY??y,z=String(depth(contactY));el.style.zIndex=z;layer.style.zIndex=z;
 const w=el.offsetWidth*mapWidth/(layer.clientWidth||mapWidth),h=el.offsetHeight*mapHeight/(layer.clientHeight||mapHeight),pad=el.id==="visitor"||el.id==="cursor-bot"?Math.max(w,h)*1.6:4;
-const rect={left:x-w/2-pad,right:x+w/2+pad,top:y-h-pad,bottom:y+h*.25+pad};if(el.id==='cursor-bot')liveCursorClip(layer,cursorOccluders(x,y,contactY,rect,phaseOverride),{left:x-w*1.4,right:x+w*1.4,top:y-h*1.4,bottom:y+h*.5});else liveActorMask(layer,contactOccluders(x,contactY,rect));layer.dataset.anchorX=x.toFixed(2);layer.dataset.anchorY=contactY.toFixed(2);layer.dataset.visualY=y.toFixed(2);}
+const rect={left:x-w/2-pad,right:x+w/2+pad,top:y-h-pad,bottom:y+h*.25+pad};if(el.id==='cursor-bot')liveCursorClip(layer,cursorOccluders(x,y,contactY,rect,phaseOverride).filter(o=>o.name!==support),{left:x-w*1.4,right:x+w*1.4,top:y-h*1.4,bottom:y+h*.5});else liveActorMask(layer,contactOccluders(x,contactY,rect));layer.dataset.anchorX=x.toFixed(2);layer.dataset.anchorY=contactY.toFixed(2);layer.dataset.visualY=y.toFixed(2);}
 // Painter operates in canonical 835x471 reference coordinates, but exports
 // the full native artwork resolution. The union is the initial foreground
 // silhouette; object-specific depth/front profiles remain unchanged.
@@ -752,6 +763,35 @@ function painterBaselineId(){
  for(let i=0;i<data.length;i++)hash=Math.imul(hash^data.charCodeAt(i),16777619);
  return (hash>>>0).toString(16);
 }
+// Seat contact regions use the canonical scene coordinates. Middle cushion is
+// derived from the native animation contour; end cushions are conservative estimates.
+const sofaSeats=[
+ {name:"left",dir:"se",poly:[[207,247],[219,239],[239,233],[251,238],[247,248],[229,258],[216,259]]},
+ {name:"middle",dir:"se",poly:[[250.5,247],[258.5,244],[270,240.5],[281.5,239.5],[288.5,241.5],[293,245],[294.5,249],[293,252],[283.5,256.5],[273.5,261.5],[263,264.5],[255.5,263],[251.5,260]]},
+ {name:"right",dir:"sw",poly:[[323,230],[335,230],[350,235],[363,239],[380,237],[393,241],[397,249],[388,257],[376,258],[361,253],[345,248],[332,244]]}
+];
+function sofaSeatAt(x,y){
+ const sofa=occluderByName.get("sofa"),p=[x,y];
+ if(!inPolygon(p,sofa.poly)&&!silhouetteContains(sofa,x,y))return null;
+ const props=["coffee-table","search-globe","table-mug-left","table-mug-right","sofa-side-books"];
+ const blocked=(a,b)=>props.some(n=>silhouetteContains(occluderByName.get(n),a,b));
+ if(blocked(x,y))return null;
+ let best=null,distance=Infinity;
+ for(const seat of sofaSeats){
+  const xs=seat.poly.map(p=>p[0]),ys=seat.poly.map(p=>p[1]);
+  for(let sy=Math.ceil(Math.min(...ys));sy<=Math.max(...ys);sy++)for(let sx=Math.ceil(Math.min(...xs));sx<=Math.max(...xs);sx++){
+   const q=[sx,sy],d=(sx-x)**2+(sy-y)**2;
+   if(d>=distance||!inPolygon(q,seat.poly)||!inPolygon(q,sofa.poly)||seat.poly.some((v,i)=>pointSegmentDistance(q,v,seat.poly[(i+1)%seat.poly.length])<3)||blocked(sx,sy))continue;
+   distance=d;best={x:sx,y:sy,dir:seat.dir,name:seat.name};
+  }
+ }
+ return best;
+}
+function sofaPointerInside(x,y){
+ const p=[x,y],poly=occluderByName.get("sofa").poly;
+ return inPolygon(p,poly)||poly.some((v,i)=>pointSegmentDistance(p,v,poly[(i+1)%poly.length])<=3);
+}
+function seatMotion(from,to,t,lift){const u=Math.max(0,Math.min(1,t)),q=u*u*(3-2*u);return [from[0]+(to[0]-from[0])*q,from[1]+(to[1]-from[1])*q-Math.sin(Math.PI*q)*lift];}
 function referencePoint(scene,x,y){const r=scene.getBoundingClientRect();return [(x-r.left)/r.width*mapWidth,(y-r.top)/r.height*mapHeight];}
 function installGeometryDebug(scene){if(!new URLSearchParams(location.search).has("geometry"))return;const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 835 471");svg.setAttribute("class","geometry-debug");svg.setAttribute("aria-hidden","true");function add(tag,attrs){const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);svg.append(el);return el;}for(const poly of Object.values(shadowSurfaces))add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#4aa5ff18",stroke:"#75b8ff","stroke-width":.45});for(const poly of Object.values(aerialReceivers))add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#bd94ff25",stroke:"#bd94ff","stroke-width":.7});for(const poly of Object.values(floorZones))add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#35e59930",stroke:"#35e599","stroke-width":.7});for(const [name,base,poly] of foregroundMasks)add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#ffb24a18",stroke:"#ffb24a","stroke-width":.5});for(const poly of blockedFootprints)add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#ff536733",stroke:"#ff5367","stroke-width":.8});for(const [name,line] of Object.entries(frontProfiles)){const profile=add("polyline",{points:line.map(p=>p.join(",")).join(" "),fill:"none",stroke:"#ff69c9","stroke-width":.7});const label=document.createElementNS(ns,"title");label.textContent=name;profile.append(label);}for(const [a,b] of edges)add("line",{x1:mapPoints[a][0],y1:mapPoints[a][1],x2:mapPoints[b][0],y2:mapPoints[b][1],stroke:"#fff","stroke-width":.8});for(const [name,[x,y]] of Object.entries(mapPoints)){add("circle",{cx:x,cy:y,r:1.7,fill:"#fff"});add("text",{x:x+3,y:y-3,fill:"#fff","font-size":6,stroke:"#122030","stroke-width":.7,"paint-order":"stroke"}).textContent=name;}scene.append(svg);}
 const spots=[["Search globe",38,54,"lounge","Search the web, or launch a favorite site from the menu.","search"],["Sofa",35,49,"lounge","A good place to take a break. Orbit: Recharge time!"],["Kitchen",20,35,"portal","The kitchen is reserved for our future chef robot."],["Portal",34,32,"portal","Pick a destination from the quick links. No teleportation license required.","links"],["Telescope",50,35,"observatory","A little reminder that there is always more to discover."],["Orrery",57,21,"observatory","A miniature solar system, with a slowly changing light around its central assembly."],["Greenhouse",83,28,"desk","Sprout's future garden. Watch the leaves sway."],["Workstation",76,49,"desk","This is where the projects live. Browse Nate's GitHub for now.","projects"],["Koi pond",24,77,"terrace","Orbit: The fish are currently very good at being fish."],["Stairs",50,72,"landing","Head down to the experimental basement.","basement"],["Lab reactor",63,80,"lab","Experimental systems live down here. No touching the big glowing thing. Actually, you just did."],["Workbench",73,86,"lab","Future home of prototypes and tiny maintenance robots."]];
@@ -869,10 +909,49 @@ function applyPlayerFacing(dir){
 }
 applyPlayerFacing("s");
 function clearTrail(){if(trailTimer!==null){clearTimeout(trailTimer);trailTimer=null;}cursor.dataset.dashing="false";cursor.style.setProperty("--wheel-suspension","0px");}
-function hideCursor(){if(phaseTimer!==null)clearTimeout(phaseTimer);phaseTimer=null;phaseGate={since:null,mode:"normal",wait:0};wheelDrive={since:null,mode:"flight",wait:0};wheelAngle=0;facingPoint=null;cursor.dataset.drive="flight";delete cursor.dataset.driveAnim;cursor.dataset.wheelFrame="0";cursor.style.setProperty("--wheel-turn","0deg");cursor.style.setProperty("--wheel-pose","0deg");cursor.style.setProperty("--tire-wide","1");cursor.style.setProperty("--tire-tall","1");cursor.style.setProperty("--tread-y","0px");scene.classList.remove("cursor-active");cursor.hidden=true;resetShadow();if(shadowDebug)shadowDebug.ray.hidden=true;cursor.dataset.phasing="false";glint.hidden=true;pointerLast=null;cursor.dataset.pressed="false";cursor.dataset.hover="false";clearTrail();}
+function hideCursor(){clearSeat();if(phaseTimer!==null)clearTimeout(phaseTimer);phaseTimer=null;phaseGate={since:null,mode:"normal",wait:0};wheelDrive={since:null,mode:"flight",wait:0};wheelAngle=0;facingPoint=null;cursor.dataset.drive="flight";delete cursor.dataset.driveAnim;cursor.dataset.wheelFrame="0";cursor.style.setProperty("--wheel-turn","0deg");cursor.style.setProperty("--wheel-pose","0deg");cursor.style.setProperty("--tire-wide","1");cursor.style.setProperty("--tire-tall","1");cursor.style.setProperty("--tread-y","0px");scene.classList.remove("cursor-active");cursor.hidden=true;resetShadow();if(shadowDebug)shadowDebug.ray.hidden=true;cursor.dataset.phasing="false";glint.hidden=true;pointerLast=null;cursor.dataset.pressed="false";cursor.dataset.hover="false";clearTrail();}
 function useDestinationMode(){delete root.dataset.input;hideCursor();}
-function syncCursor(){cursor.dataset.animate=String(moving());if(!moving())clearTrail();}
+function syncCursor(){cursor.dataset.animate=String(moving());if(!moving())clearTrail();if(seatState)scheduleSeat();}
+let seatState=null,seatRaf=null;
+function clearSeat(){
+ if(seatRaf!==null)cancelAnimationFrame(seatRaf);seatRaf=null;seatState=null;delete cursor.dataset.seat;delete cursor.dataset.seatName;delete scene.dataset.playerSeat;
+}
+function setSeatPhase(phase){
+ seatState.phase=phase;cursor.dataset.seat=phase;scene.dataset.playerSeat=phase;cursor.dataset.seatName=seatState.target.name;
+}
+function renderSeat(now=performance.now()){
+ if(!seatState)return;
+ const s=seatState,p=s.pointer,target=s.target,duration=s.phase==="exit"?220:390,t=moving()?Math.min(1,Math.max(0,(now-s.start)/duration)):1;
+ if(s.phase==="exit"&&t>=1){clearSeat();phaseGate={since:null,mode:"normal",wait:0};wheelDrive={since:null,mode:"flight",wait:0};facingPoint=[p.x,p.y];positionCursor(p.x,p.y);return;}
+ if(s.phase==="enter"&&t>=1)setSeatPhase("seated");
+ const point=s.phase==="seated"?[target.x,target.y]:seatMotion(s.from,s.phase==="exit"?referencePoint(scene,p.x,p.y):[target.x,target.y],t,s.phase==="exit"?9:14);
+ s.visual=point;cursor.style.left=point[0]/mapWidth*100+"%";cursor.style.top=point[1]/mapHeight*100+"%";
+ cursor.dataset.phasing="false";cursor.dataset.rawMode="seat";cursor.dataset.mode="seat";cursor.dataset.flight="seat";cursor.dataset.drive="flight";delete cursor.dataset.driveAnim;cursor.dataset.pressed="false";
+ clearTrail();resetShadow();if(shadowDebug)shadowDebug.ray.hidden=true;
+ shadowLayer.dataset.surface="none";shadowLayer.dataset.layers="0";shadowLayer.dataset.mode="seat";
+ depthActor(cursor,point[0]/mapWidth*100,point[1]/mapHeight*100,target.y,false,"sofa");
+ glint.style.left=p.x+"px";glint.style.top=p.y+"px";glint.hidden=false;
+}
+function scheduleSeat(){
+ if(seatRaf!==null)cancelAnimationFrame(seatRaf);seatRaf=null;renderSeat();
+ if(seatState&&seatState.phase!=="seated"&&moving())seatRaf=requestAnimationFrame(function step(t){seatRaf=null;renderSeat(t);if(seatState&&seatState.phase!=="seated"&&moving())seatRaf=requestAnimationFrame(step);});
+}
+function beginSeat(e,target){
+ if(phaseTimer!==null){clearTimeout(phaseTimer);phaseTimer=null;}
+ const start=seatState?.visual||referencePoint(scene,e.clientX,e.clientY);
+ clearSeat();root.dataset.input="mouse";scene.classList.add("cursor-active");cursor.hidden=false;
+ pointerLast={x:e.clientX,y:e.clientY,t:e.timeStamp};seatState={target,from:start,visual:start,pointer:{x:e.clientX,y:e.clientY},start:performance.now(),phase:"enter"};
+ applyPlayerFacing(target.dir);setSeatPhase("enter");interact();scheduleSeat();
+}
+function updateSeatPointer(x,y){
+ if(!seatState)return false;seatState.pointer={x,y};
+ if(seatState.phase!=="exit"&&!sofaPointerInside(...referencePoint(scene,x,y))){
+  seatState.from=[...seatState.visual];seatState.start=performance.now();setSeatPhase("exit");scheduleSeat();
+ }else renderSeat();
+ return true;
+}
 function positionCursor(x,y){
+ if(updateSeatPointer(x,y))return;
  const r=scene.getBoundingClientRect(),[mx,my]=referencePoint(scene,x,y);
  const raw=cursorPresentation(mx,my,cursor.offsetWidth*mapWidth/r.width,cursor.offsetHeight*mapHeight/r.height);
  const now=performance.now();
@@ -904,6 +983,7 @@ function pointerMove(e){
   if(e.pointerType!=="mouse"){useDestinationMode();return;}
   if(document.hidden)return;
   root.dataset.input="mouse";scene.classList.add("cursor-active");cursor.hidden=false;
+  if(seatState){updateSeatPointer(e.clientX,e.clientY);pointerLast={x:e.clientX,y:e.clientY,t:e.timeStamp};return;}
   const wasRolling=cursor.dataset.drive==="roll";
   // A subpixel deadband avoids random heading changes from mouse jitter.
   // Heading updates on real motion, before painting the current cursor position.
@@ -940,6 +1020,12 @@ function pointerMove(e){
   pointerLast={x:e.clientX,y:e.clientY,t:e.timeStamp};
 }
 cursor.addEventListener("animationend",e=>{if(e.animationName==="cartoonWheelLand"&&cursor.dataset.driveAnim==="land"||e.animationName==="cartoonWheelLaunch"&&cursor.dataset.driveAnim==="launch")delete cursor.dataset.driveAnim;});
+// Use the actual sofa silhouette before the overlapping rectangular hotspots.
+scene.addEventListener("click",e=>{
+ if(root.dataset.maskEditor==="true"||root.dataset.input!=="mouse"||e.detail===0||e.button!==0)return;
+ const target=sofaSeatAt(...referencePoint(scene,e.clientX,e.clientY));if(!target)return;
+ e.preventDefault();e.stopImmediatePropagation();beginSeat(e,target);
+},true);
 scene.addEventListener("pointermove",pointerMove);
 scene.addEventListener("pointerleave",()=>{if(root.dataset.maskEditor!=="true")hideCursor();});
 scene.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"){pointerMove(e);cursor.dataset.pressed="true";}else useDestinationMode();});
