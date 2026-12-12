@@ -141,6 +141,11 @@ with sync_playwright() as p:
         if(advanceWheelDrive(s,false,91).mode!=='flight')return false;
         return Math.abs(wheelTravelAngle(0,Math.PI*4.5,0)-180)<1e-8&&wheelTravelAngle(0,-Math.PI*4.5,0)<0&&wheelTravelAngle(17,0,0)===17;
     }"""))
+    # Cartoon wheel frames are cyclic, reversible and include distinct silhouettes.
+    check(page.evaluate("""()=>{const poses=Array.from({length:8},(_,i)=>cartoonWheelPose(i*45));
+        return poses.every((p,i)=>p.frame===i)&&new Set(poses.map(p=>p.rotation)).size===8&&
+          new Set(poses.map(p=>p.wide+':'+p.tall)).size>=3&&cartoonWheelPose(-45).frame===7&&cartoonWheelPose(360).frame===0;
+    }"""))
     # Reference-art landmarks checked against the source at 835 x 471:
     # lounge tile, kitchen vertical wall, pond water, east deck, basement, outer void.
     check(page.evaluate("""()=>{const f=floorProjection(310,319);
@@ -444,9 +449,11 @@ with sync_playwright() as p:
     run(300)
     check(page.locator('#cursor-bot').get_attribute('data-drive')=='roll')
     check(page.locator('#cursor-bot .bot-wheel').count()==2)
+    check(page.locator('#cursor-bot .bot-wheel').first.evaluate("e=>getComputedStyle(e).animationName==='cartoonWheelLand' || getComputedStyle(e).opacity==='1'"))
     angle=page.locator('#cursor-bot').evaluate("e=>e.style.getPropertyValue('--wheel-turn')")
     pointer_ref(208,299)
     check(page.locator('#cursor-bot').evaluate("e=>e.style.getPropertyValue('--wheel-turn')")!=angle)
+    check(page.locator('#cursor-bot').evaluate("e=>Number(e.dataset.wheelFrame)===cartoonWheelPose(parseFloat(e.style.getPropertyValue('--wheel-turn'))).frame"))
     angle=page.locator('#cursor-bot').evaluate("e=>e.style.getPropertyValue('--wheel-turn')")
     run(250)
     check(page.locator('#cursor-bot').evaluate("e=>e.style.getPropertyValue('--wheel-turn')")==angle)
