@@ -261,31 +261,24 @@ function shadowFootPoint(x,y,bodyHeight){
  return base;
 }
 function advanceShadowState(state,target,dt){
- if(!state.length)return [{...target,weight:1}];
+ const lead={...target,weight:1};
+ // A direct floor contact must follow the robot in the very same pointer event.
+ // Never ease position or cap speed: only opacity may animate across floor gaps.
+ if(!state.length||target.source==="contact")return [lead];
  dt=Math.max(0,Math.min(.05,dt));
- const active=state[state.length-1],dx=target.x-active.x,dy=target.y-active.y,d=Math.hypot(dx,dy);
- let next=state.map(p=>({...p}));
- let lead=next[next.length-1];
- // Advance along a valid continuous segment, never interpolating through a
- // railing, pond or unsupported gap. For disjoint receivers crossfade instead.
- if(d>.001){
-  const step=Math.min(d,210*dt,d*(1-Math.exp(-dt/.045)));
-  const q={x:active.x+dx*step/d,y:active.y+dy*step/d};
-  if(d<1.25&&shadowSegmentFits(active,target)){Object.assign(lead,target);}
-  else if(step>0&&shadowSegmentFits(active,q)){
-   Object.assign(lead,q,{surface:floorSurfaceAt(q.x,q.y),source:target.source});
-  }else if(step>0){
-   // Reuse a fading anchor if it is close to the new target.
-   const i=next.findIndex((p,j)=>j<next.length-1&&Math.hypot(p.x-target.x,p.y-target.y)<2&&shadowSegmentFits(p,target));
-   if(i>=0){lead=next.splice(i,1)[0];next.push(lead);}
-   else{lead={...target,weight:0};next.push(lead);}
-  }
+ const active=state[state.length-1];
+ const moved=Math.hypot(target.x-active.x,target.y-active.y)>.001;
+ let previous=state.length>1?{...state[0]}:null;
+ if(moved&&!shadowSegmentFits(active,target)){
+  // Keep just one faint, stationary previous receiver. The new receiver is
+  // dominant immediately, even if the pointer moves faster than the display.
+  previous={...active,weight:.16};
  }
- const fade=1-Math.exp(-dt/.095);
- for(const p of next)p.weight+=(p===lead?1-p.weight:-p.weight)*fade;
- next=next.filter(p=>p===lead||p.weight>.002);
- const sum=next.reduce((v,p)=>v+p.weight,0);for(const p of next)p.weight/=sum||1;
- return next;
+ if(!previous)return [lead];
+ previous.weight*=Math.exp(-dt/.035);
+ if(previous.weight<=.002)return [lead];
+ lead.weight=1-previous.weight;
+ return [previous,lead];
 }
 let receiverMask=null;
 function shadowReceiverMask(){
@@ -414,9 +407,9 @@ function paintShadows(){
  shadowLayer.dataset.surface=shadowTarget.surface;shadowLayer.dataset.height=String(shadowTarget.height);shadowLayer.dataset.source=shadowTarget.source;
  shadowLayer.dataset.renderX=lead.x.toFixed(3);shadowLayer.dataset.renderY=lead.y.toFixed(3);shadowLayer.dataset.layers=String(shadowState.length);
  while(shadowCopies.length<shadowState.length-1){const el=document.createElement("span");el.className="cursor-shadow-copy";el.setAttribute("aria-hidden","true");shadowLayer.append(el);shadowCopies.push(el);}
- const nodes=[shadow,...shadowCopies];
+ const nodes=[shadow,...shadowCopies],layers=[...shadowState].reverse();
  for(let i=0;i<nodes.length;i++){
-  const el=nodes[i],p=shadowState[i];el.hidden=!p;if(!p)continue;
+  const el=nodes[i],p=layers[i];el.hidden=!p;if(!p)continue;
   const distance=Math.hypot(p.x-shadowTarget.pointerFootX,p.y-shadowTarget.pointerFootY),width=cursor.offsetWidth*.88*(1+Math.min(distance,112)/190);
   el.style.left=p.x/mapWidth*100+"%";el.style.top=p.y/mapHeight*100+"%";
   el.style.width=width+"px";el.style.height=width*.40+"px";
@@ -433,16 +426,17 @@ function shadowFrame(t){
  shadowRAF=null;if(!shadowTarget||cursor.hidden)return;
  const dt=shadowTime===null?1/60:Math.max(0,(t-shadowTime)/1000);shadowTime=t;
  shadowState=advanceShadowState(shadowState,shadowTarget,dt);paintShadows();
- const lead=shadowState[shadowState.length-1];
- if(shadowState.length>1||Math.hypot(lead.x-shadowTarget.x,lead.y-shadowTarget.y)>.001)shadowRAF=requestAnimationFrame(shadowFrame);else shadowTime=null;
+ if(shadowState.length>1)shadowRAF=requestAnimationFrame(shadowFrame);else shadowTime=null;
 }
 function setShadowTarget(x,y){
  shadowPointer=[x,y];
  const r=scene.getBoundingClientRect(),foot=shadowFootPoint(x,y,cursor.offsetHeight*mapHeight/(r.height||mapHeight));
  shadowTarget={...cursorShadowProjection(foot.x,foot.y),pointerFootX:foot.x,pointerFootY:foot.y};
- if(!shadowState.length||reduce.matches){if(shadowRAF!==null)cancelAnimationFrame(shadowRAF);shadowRAF=null;shadowTime=null;shadowState=[{...shadowTarget,weight:1}];}
+ if(reduce.matches){if(shadowRAF!==null)cancelAnimationFrame(shadowRAF);shadowRAF=null;shadowTime=null;shadowState=[{...shadowTarget,weight:1}];}
+ else shadowState=advanceShadowState(shadowState,shadowTarget,0);
  paintShadows();
- if(!reduce.matches&&shadowRAF===null&&(shadowState.length>1||Math.hypot(shadowState[shadowState.length-1].x-shadowTarget.x,shadowState[shadowState.length-1].y-shadowTarget.y)>.001))shadowRAF=requestAnimationFrame(shadowFrame);
+ if(!reduce.matches&&shadowState.length>1&&shadowRAF===null)shadowRAF=requestAnimationFrame(shadowFrame);
+ else if(shadowState.length===1&&shadowRAF!==null){cancelAnimationFrame(shadowRAF);shadowRAF=null;shadowTime=null;}
 }
 function clearTrail(){if(trailTimer!==null){clearTimeout(trailTimer);trailTimer=null;}cursor.dataset.dashing="false";}
 function hideCursor(){scene.classList.remove("cursor-active");cursor.hidden=true;resetShadow();if(shadowDebug)shadowDebug.ray.hidden=true;cursor.dataset.phasing="false";glint.hidden=true;pointerLast=null;cursor.dataset.pressed="false";cursor.dataset.hover="false";clearTrail();}
@@ -455,7 +449,7 @@ function positionCursor(x,y){
  cursor.dataset.flight=f.hovering?"hover":"ground";cursor.dataset.phasing=String(f.phasing);cursor.dataset.intersections=f.objects.join("|");cursor.dataset.height=String(f.ground.height);cursor.dataset.coverage=f.coverage.toFixed(3);
  // Rail posts and rails always occlude the robot when in front of it, even during phasing.
  depthActor(cursor,mx/mapWidth*100,my/mapHeight*100,f.anchorY,f.phasing);
- // Project onto the floor and animate independently of ambient activity.
+ // Update the floor projection in the same event as the robot; only gap opacity animates.
  setShadowTarget(mx,my);
  glint.style.left=x+"px";glint.style.top=y+"px";glint.hidden=false;
 }

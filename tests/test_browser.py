@@ -90,14 +90,17 @@ with sync_playwright() as p:
     check(page.evaluate("flightState(230,260).phasing && flightState(230,260).objects.includes('sofa')"))
     check(page.evaluate("flightState(20,20).hovering && !flightState(20,20).ground.supported"))
     check(page.evaluate("""()=>{const f=flightState(310,300);return f.ground.supported&&f.ground.y>=300&&f.anchorY<=f.ground.y;}"""))
-    # Verify actual continuous floor-constrained shadow trajectories and blending weights.
+    # Verify zero positional lag, safe floor centers and bounded gap-only fading.
     check(page.evaluate("""()=>{const routes=[[[300,198],[365,192],[455,242],[472,270],[510,278],[620,282]],[[620,282],[448,295],[419,354],[397,401],[411,431],[510,431]],[[198,321],[310,319],[310,290],[310,250],[310,319]],[[20,20],[820,20],[820,460],[20,460],[20,20]],[[180,350],[260,350],[320,330],[410,300],[490,300],[550,280]]];
         for(const route of routes){let state=[];for(let i=1;i<route.length;i++){
         const [a,b]=[route[i-1],route[i]],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2);
         for(let j=0;j<=n;j++){const u=j/n,q=cursorShadowProjection(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u),old=state;
-        state=advanceShadowState(state,q,1/60);
+        state=advanceShadowState(state,q,0);
+        const lead=state[state.length-1];
         if(state.some(p=>!shadowCoreFits(p.x,p.y))||Math.abs(state.reduce((v,p)=>v+p.weight,0)-1)>1e-8)return false;
-        if(old.length===1&&state.length===1&&Math.hypot(state[0].x-old[0].x,state[0].y-old[0].y)>3.51)return false;
+        if(Math.hypot(lead.x-q.x,lead.y-q.y)>1e-9||lead.weight<.84-1e-9||state.length>2)return false;
+        if(q.source==='contact'&&state.length!==1)return false;
+        state=advanceShadowState(state,q,1/60);
         }}}return true;}"""))
     # Reference-art landmarks checked against the source at 835 x 471:
     # lounge tile, kitchen vertical wall, pond water, east deck, basement, outer void.
@@ -311,6 +314,15 @@ with sync_playwright() as p:
     check(page.locator('#cursor-bot').get_attribute('data-flight')=='ground')
     check(page.locator('#cursor-shadow').is_visible())
     check(page.locator('#cursor-shadow-layer').get_attribute('data-surface')=='loungeFloor')
+    # No animation-clock advance between events: the primary rendered shadow must
+    # already be at the latest valid projection, including large rapid mouse jumps.
+    for x,y in [(310,319),(206,299),(310,319),(748,291),(20,20),(510,431),(203,357),(206,299)]:
+        pointer_ref(x,y)
+        check(page.evaluate("""([x,y])=>{const s=document.getElementById('scene'),bot=document.getElementById('cursor-bot'),el=document.getElementById('cursor-shadow');
+            const p=shadowFootPoint(x,y,bot.offsetHeight*mapHeight/s.getBoundingClientRect().height),q=cursorShadowProjection(p.x,p.y);
+            const sx=parseFloat(el.style.left)*mapWidth/100,sy=parseFloat(el.style.top)*mapHeight/100;
+            return !el.hidden&&Math.hypot(sx-q.x,sy-q.y)<.02&&shadowCoreFits(sx,sy)&&Number(el.style.opacity)>=.84*.58-1e-9;
+        }""",[x,y]))
     # Screenshot regression: exposed tile to the left of the coffee table.
     # Compare actual compositor pixels, not DOM visibility or geometry alone.
     page.emulate_media(reduced_motion='reduce')
