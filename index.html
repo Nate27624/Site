@@ -1957,6 +1957,98 @@ function drawArticulations(ms){
   }
  }
 }
+// Small furniture animation batch: conservative interior masks and discrete
+// source-pixel cels. These never move the exterior silhouette or alter the plate.
+// Each prop has its own idle timing and a stronger local click reaction.
+const furnitureMotionSpecs=[
+ {id:"sofa-side-books",kind:"pages",period:9700,offset:.11,region:[.12,.14,.86,.76]},
+ {id:"observatory-bookcase",kind:"pages",period:11400,offset:.38,region:[.15,.13,.83,.86]},
+ {id:"portal-crate",kind:"lid",period:8500,offset:.62,region:[.13,.12,.88,.68]},
+ {id:"kitchen-stool-left",kind:"cushion",period:7400,offset:.22,region:[.10,.10,.90,.46]},
+ {id:"kitchen-stool-right",kind:"cushion",period:8300,offset:.79,region:[.10,.10,.90,.46]},
+ {id:"terrace-bench",kind:"cushion",period:12100,offset:.49,region:[.10,.16,.90,.67]},
+ {id:"desk-chair",kind:"chair",period:8900,offset:.33,region:[.14,.10,.79,.69]},
+ {id:"workstation-left-cabinet",kind:"panel",period:7100,offset:.06,region:[.14,.19,.86,.82]},
+ {id:"workstation-right-cabinet",kind:"panel",period:7900,offset:.58,region:[.14,.19,.86,.82]},
+ {id:"desk-side-shelf",kind:"panel",period:10200,offset:.87,region:[.14,.20,.82,.82]}
+];
+const furnitureMotion=new Map(),furnitureClicks=new Map();
+function furniturePose(spec,phase,reaction){
+ // Sparse, eased idle action: the scene is calm between brief movements.
+ const idle=phase<.27?Math.sin(Math.PI*phase/.27):0;
+ const amount=Math.max(idle*.42,reaction);
+ return Math.max(0,Math.min(7,Math.round(amount*7)));
+}
+function furnitureFrame(p,kind,frame){
+ const out=new Uint8ClampedArray(p.rgba.length),a=frame/7;
+ for(let j=0;j<p.h;j++)for(let i=0;i<p.w;i++){
+  const k=j*p.w+i;if(!p.mask[k])continue;
+  const u=i/Math.max(1,p.w-1),v=j/Math.max(1,p.h-1),edge=Math.sin(Math.PI*u)*Math.sin(Math.PI*v);
+  let sx=i,sy=j,light=0;
+  switch(kind){
+   case "pages":
+    // Small alternating book/page groups slide, then settle flush again.
+    sx+=Math.round(a*edge*2*(Math.floor(v*5)%2?1:-1));
+    light=10*a*edge*(Math.floor(u*4)%2?1:-1);break;
+   case "lid":
+    sy-=Math.round(3*a*edge*(1-v));
+    light=12*a*edge*(1-2*v);break;
+   case "cushion":
+    sy-=Math.round(3*a*edge);
+    light=-13*a*edge;break;
+   case "chair":
+    sx+=Math.round(3*a*edge*(1-v));
+    sy+=Math.round(a*edge);light=8*a*edge*(1-2*u);break;
+   case "panel":
+    sx-=Math.round(2*a*edge);
+    light=11*a*edge*(1-2*u);break;
+  }
+  const q=sy*p.w+sx,from=sx>=0&&sx<p.w&&sy>=0&&sy<p.h&&p.mask[q]?q*4:k*4;
+  for(let c=0;c<3;c++)out[k*4+c]=p.rgba[from+c]+light;
+  out[k*4+3]=p.rgba[k*4+3];
+ }
+ return out;
+}
+function ensureFurnitureMotion(spec){
+ if(furnitureMotion.has(spec.id))return furnitureMotion.get(spec.id);
+ const o=occluderByName.get(spec.id);if(!o||!nativePixels)return null;
+ const [u0,v0,u1,v1]=spec.region,sx=artW/mapWidth,sy=artH/mapHeight;
+ const x=Math.floor((o.minX+(o.maxX-o.minX)*u0)*sx),y=Math.floor((o.minY+(o.maxY-o.minY)*v0)*sy);
+ const w=Math.ceil((o.minX+(o.maxX-o.minX)*u1)*sx)-x,h=Math.ceil((o.minY+(o.maxY-o.minY)*v1)*sy)-y;
+ const rgba=new Uint8ClampedArray(w*h*4),mask=new Uint8Array(w*h);let count=0;
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+  const mx=(x+i+.5)/sx,my=(y+j+.5)/sy,k=j*w+i;
+  // Require a one-reference-pixel interior guard against both original and
+  // refined contours; leave any ambiguous edges and background untouched.
+  if(![[0,0],[-1,0],[1,0],[0,-1],[0,1]].every(([dx,dy])=>inPolygon([mx+dx,my+dy],o.poly)&&silhouetteContains(o,mx+dx,my+dy)))continue;
+  const source=((y+j)*artW+x+i)*4;if(!nativePixels[source+3])continue;
+  mask[k]=1;rgba.set(nativePixels.subarray(source,source+4),k*4);count++;
+ }
+ if(!count){furnitureMotion.set(spec.id,null);return null;}
+ const p={x,y,w,h,rgba,mask,count,frames:[],last:-1};
+ for(let i=0;i<8;i++)p.frames.push(new ImageData(furnitureFrame(p,spec.kind,i),w,h));
+ const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;canvas.dataset.furniture=spec.id;canvas.dataset.spritePixels=String(count);
+ canvas.style.cssText="left:"+x/artW*100+"%;top:"+y/artH*100+"%;width:"+w/artW*100+"%;height:"+h/artH*100+"%;pointer-events:none";
+ ambientLayer.append(canvas);p.canvas=canvas;p.g=canvas.getContext("2d");furnitureMotion.set(spec.id,p);return p;
+}
+function drawFurnitureMotion(ms){
+ for(const spec of furnitureMotionSpecs){
+  const p=ensureFurnitureMotion(spec);if(!p)continue;
+  const click=furnitureClicks.get(spec.id),age=click===undefined?Infinity:ms-click;
+  const reaction=age>=0&&age<780?Math.sin(Math.PI*age/780):0;
+  if(age>=780)furnitureClicks.delete(spec.id);
+  const frame=furniturePose(spec,(ms/spec.period+spec.offset)%1,reaction);
+  if(frame===p.last)continue;p.last=frame;p.canvas.dataset.frame=String(frame);
+  p.g.putImageData(p.frames[frame],0,0);
+ }
+ scene.dataset.furnitureMotion=String([...furnitureMotion.values()].filter(Boolean).length);
+}
+scene.addEventListener("click",e=>{
+ if(!moving()||root.dataset.maskEditor==="true"||e.detail===0||e.button!==0)return;
+ const [x,y]=referencePoint(scene,e.clientX,e.clientY);
+ const hit=furnitureMotionSpecs.filter(spec=>{const o=occluderByName.get(spec.id);return o&&silhouetteContains(o,x,y);}).sort((a,b)=>occluderByName.get(b.id).base-occluderByName.get(a.id).base)[0];
+ if(hit){furnitureClicks.set(hit.id,ambientElapsed);scene.dataset.furnitureReaction=hit.id;}
+},true);
 function updateAmbient(dt){
  if(!nativePixels)return;ambientElapsed+=dt*1000;
  const step=Math.floor(ambientElapsed/(1000/12));ambientLayer.hidden=false;
@@ -1965,6 +2057,7 @@ function updateAmbient(dt){
  if(!koiLayer.hidden)drawKoi(ambientElapsed);
  drawPropMotion(ambientElapsed);
  drawArticulations(ambientElapsed);
+ drawFurnitureMotion(ambientElapsed);
  scene.dataset.ambientStep=String(step);
  for(const ch of ambientChannels){
   const patch=ensureAmbient(ch);if(!patch)continue;
