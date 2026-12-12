@@ -6,6 +6,8 @@ on:
     paths:
       - index.html
       - tests/test_browser.py
+      - tests/test_sprite_review.py
+      - tests/sprite-extraction.cjs
       - assets/environments/house-clean-v1.png
       - assets/characters/orbit/frames/**
       - .github/workflows/homepage-test.yml
@@ -22,6 +24,8 @@ jobs:
           python-version: '3.12'
       - run: pip install playwright pillow
       - run: python -m playwright install --with-deps chromium
+      - run: node tests/sprite-extraction.cjs
+      - run: python tests/test_sprite_review.py
       - run: python tests/test_browser.py
       - run: SITE_REAL_ART=1 SITE_SCREENSHOTS=homepage-screenshots python tests/test_browser.py
       - uses: actions/upload-artifact@v4
