@@ -71,6 +71,12 @@ with sync_playwright() as p:
     }"""))
     if real_art:
         page.wait_for_function("document.getElementById('scene').dataset.depthRefined==='true'")
+        if screenshot_dir:
+            Path(screenshot_dir).mkdir(parents=True,exist_ok=True)
+            # Preserve exact immutable reference alongside the actual compositor
+            # screenshots, so reviewers can quantify registration errors.
+            source = Image.open(root/'assets/environments/house-clean-v1.png')
+            source.save(str(Path(screenshot_dir)/'depth-source.png'))
         check(page.evaluate("""()=>{const stats=JSON.parse(document.getElementById('scene').dataset.depthStats);
             return stats.length===foregroundMasks.length&&stats.some(s=>s.adjusted>0)&&
             stats.every(s=>Number.isFinite(s.gain)&&s.adjusted>=0);}"""))
@@ -467,6 +473,10 @@ with sync_playwright() as p:
     if(s.mode!=='hover')return false;s=advancePhaseGate(s,'phase',1045);
     if(s.mode!=='phase')return false;s=advancePhaseGate(s,'normal',1046);if(s.mode!=='phase')return false;s=advancePhaseGate(s,'phase',1070);if(s.mode!=='phase')return false;s=advancePhaseGate(s,'normal',1080);return advancePhaseGate(s,'normal',1155).mode==='normal';}"""))
     pointer_ref(206,299)
+    run(100)
+    # Freeze the mock clock for the rapid burst; independent Playwright round
+    # trips can otherwise consume the very 45ms dwell being tested.
+    page.clock.pause_at(page.evaluate("Date.now()")+50)
     for _ in range(5):
         pointer_ref(230,260)
         check(page.locator('#cursor-bot').get_attribute('data-mode')=='hover')
