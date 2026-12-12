@@ -78,9 +78,9 @@ main[data-input="mouse"] #visitor{visibility:hidden}
 #cursor-bot:not([data-phasing="true"]){opacity:1;transition:none!important}
 #cursor-bot[data-phasing="true"]{opacity:.52}
 /* Physical staircase crossings are distinct from furniture phasing. */
-#cursor-bot[data-stair-fade="active"]{opacity:.12!important;transition:opacity 85ms ease-in-out!important}
-#cursor-bot[data-stair-fade="clear"]{transition:opacity 125ms ease-out!important}
-@media(prefers-reduced-motion:reduce){#cursor-bot[data-stair-fade]{transition:none!important}}
+#cursor-bot[data-stair-fade="active"],#cursor-bot[data-world-rail-fade="active"]{opacity:.12!important;transition:opacity 85ms ease-in-out!important}
+#cursor-bot[data-stair-fade="clear"],#cursor-bot[data-world-rail-fade="clear"]{transition:opacity 125ms ease-out!important}
+@media(prefers-reduced-motion:reduce){#cursor-bot[data-stair-fade],#cursor-bot[data-world-rail-fade]{transition:none!important}}
 #cursor-bot[data-phasing="true"] .bot-trail{opacity:0!important}
 #cursor-shadow-layer{position:absolute;inset:0;z-index:1;pointer-events:none;mask-size:100% 100%;mask-repeat:no-repeat;mask-mode:alpha;-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
 #cursor-shadow{position:absolute;pointer-events:none;width:20px;height:7px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(30,25,35,.64) 0%,rgba(35,29,39,.52) 26%,rgba(41,33,43,.25) 55%,rgba(41,33,43,0) 80%);transform:translate(-50%,-50%);transition:none!important;animation:none!important;z-index:0}
@@ -200,7 +200,7 @@ main[data-view="full"] #world-hint{max-width:calc(100% - 24px)}
 main[data-mask-editor="true"] .actor-layer:not([data-actor="cursor-bot"]) .stair-foreground,main[data-mask-editor="true"] #cursor-bot[hidden]~.stair-foreground{visibility:hidden!important}
 </style></head><body><main>
 <details id="hud"><summary aria-label="Open menu, search and accessibility controls">Menu</summary><div id="hud-panel"><header><h1>PersonalRealm</h1><form id="search-form" action="https://www.google.com/search" method="get" role="search"><label for="query" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">Search the web</label><input id="query" name="q" type="search" placeholder="Where are we going today?" required><button type="submit">Search</button></form></header>
-<nav id="quicklinks" aria-label="Quick destinations"><a href="https://chatgpt.com/">ChatGPT</a><a href="https://github.com/">GitHub</a><a href="https://mail.google.com/">Gmail</a><a href="https://calendar.google.com/">Calendar</a><a id="projects" href="https://github.com/Nate27624">Projects / GitHub</a><a href="#portfolio">Portfolio</a><a id="view-toggle" href="?view=full">Fit whole house</a><a href="?view=full&amp;stairs=independent">New staircase — live test</a><a href="?view=full&amp;stairs=layers">Previous stair layers</a><a href="art-lab/parallel.html?region=full&amp;compare=0&amp;rough=1&amp;roughPlant=1&amp;roughOrrery=1">New sprite preview</a></nav>
+<nav id="quicklinks" aria-label="Quick destinations"><a href="https://chatgpt.com/">ChatGPT</a><a href="https://github.com/">GitHub</a><a href="https://mail.google.com/">Gmail</a><a href="https://calendar.google.com/">Calendar</a><a id="projects" href="https://github.com/Nate27624">Projects / GitHub</a><a href="#portfolio">Portfolio</a><a id="view-toggle" href="?view=full">Fit whole house</a><a href="?view=full&amp;stairs=independent">New staircase — live test</a><a href="?view=full&amp;stairs=independent&amp;objects=world&amp;worldDebug=1">Independent world objects</a><a href="?view=full&amp;stairs=layers">Previous stair layers</a><a href="art-lab/parallel.html?region=full&amp;compare=0&amp;rough=1&amp;roughPlant=1&amp;roughOrrery=1">New sprite preview</a></nav>
 <div class="controls"><label for="room-select">Explore:</label><select id="room-select"><option value="">Choose an object…</option></select><label for="visitor-select">Move visitor:</label><select id="visitor-select"><option value="">Choose a destination…</option></select><span id="visitor-status" role="status" aria-live="polite"></span><button id="dusty-keyboard" type="button">Talk to Dusty</button><button id="pause" type="button" aria-pressed="false">Pause motion</button></div>
 <p class="note">Your mouse is the explorer robot. Click objects to interact. On touchscreens, tap a floor destination to dash. Scroll to pan. Pause stops ambient animation; the pointer remains responsive.</p>
 <section id="portfolio"><h2>Portfolio</h2><p>This is a development prototype. Résumé, experience, blog and contact routes will be added after their content is verified.</p><a href="https://github.com/Nate27624">Browse public GitHub projects</a></section>
@@ -444,7 +444,7 @@ function refineSceneSilhouettes(rgba,w,h){
 // which side of the stair rail the same actor occupied.
 function contactDepth(o,x){
  // All members of an extracted railing share its foot-depth boundary.
- const family=independentRailObject(o)?railFamily(o):null;
+ const family=independentRailObject(o)||worldObjectParts.has(o.name)?railFamily(o):null;
  const support=family?family+"-top":o.name.startsWith("stair-near-rail-")?"stair-near-rail-top":supportProfiles[o.name];
  return frontAt(x,(occluderByName.get(support)||o).front);
 }
@@ -504,6 +504,126 @@ function installStairForeground(scene,rgba,w,h){
 // Independent non-stair rails use native source pixels, not floor-shaped
 // actor cutouts. Keep geometry for floor receivers and collision queries.
 const independentRailParts=new Map(),actorRailOverlay=new WeakMap();
+// World-mode migration: physical records and independently composited sprite
+// strips. The legacy renderer remains available while artwork is reviewed.
+const worldObjectParts=new Map(),worldObjectRecords=new Map();
+const worldObjectMode=new URLSearchParams(location.search).get("objects")==="world";
+const worldFurnitureIds=new Set(["sofa","lounge-left-plant","lounge-plant"]);
+function worldObjectKind(o){return railFamily(o)?"rail":detailKind(o)==="plant"?"plant":"furniture";}
+function worldObjectRecord(o){
+ const family=railFamily(o),support=family?occluderByName.get(family+"-top")||o:o;
+ const profile=support.front.map(p=>[...p]);
+ const tier=family==="basement-front-rail"?"lower":"upper";
+ const height=Math.max(1,Math.max(...profile.map(p=>p[1]))-o.minY);
+ return {id:o.name,kind:worldObjectKind(o),family,tier,height,profile,
+  footprint:o.poly.map(p=>[...p]),passThrough:family?"cross-fade":"legacy-solid",source:"registered-visible-pixels"};
+}
+function worldObjectDepth(record,x){return frontAt(x,record.profile);}
+function worldRailCrossing(a,b,profile){
+ if(!a||!b)return false;
+ // Intersect the movement segment with each finite ground-contact segment.
+ const rx=b[0]-a[0],ry=b[1]-a[1];
+ if(Math.hypot(rx,ry)<.25)return false;
+ for(let i=1;i<profile.length;i++){
+  const p=profile[i-1],q=profile[i],sx=q[0]-p[0],sy=q[1]-p[1],den=rx*sy-ry*sx;
+  if(Math.abs(den)<1e-8)continue;
+  const dx=p[0]-a[0],dy=p[1]-a[1],t=(dx*sy-dy*sx)/den,u=(dx*ry-dy*rx)/den;
+  if(t>1e-7&&t<=1+1e-7&&u>=0&&u<=1)return true;
+ }
+ return false;
+}
+// Reconstruct only the owned pixels using nearest visible donors. This is
+// provisional hidden artwork, not a claim to recover the original background.
+function repairWorldBacking(rgba,w,h,owner){
+ const out=new Uint8ClampedArray(rgba),queue=new Int32Array(w*h),seen=new Uint8Array(w*h);
+ let head=0,tail=0;
+ const visit=(k,from)=>{if(k<0||k>=owner.length||!owner[k]||seen[k])return;
+  seen[k]=1;out.set(out.subarray(from*4,from*4+4),k*4);queue[tail++]=k;};
+ for(let k=0;k<owner.length;k++)if(owner[k]){
+  const x=k%w;
+  const donor=[x>0?k-1:-1,x<w-1?k+1:-1,k-w,k+w].find(v=>v>=0&&v<owner.length&&!owner[v]);
+  if(donor!==undefined)visit(k,donor);
+ }
+ while(head<tail){const k=queue[head++],x=k%w;
+  if(x>0)visit(k-1,k);if(x<w-1)visit(k+1,k);visit(k-w,k);visit(k+w,k);
+ }
+ return {pixels:out,repaired:tail};
+}
+function installWorldObjects(scene,rgba,w,h){
+ const sx=w/mapWidth,sy=h/mapHeight;
+ const selected=occluderBounds.filter(o=>railFamily(o)||worldFurnitureIds.has(o.name));
+ const records=selected.map(worldObjectRecord),owner=new Uint16Array(w*h);
+ // Exclusive pixel ownership. Later foreground objects take precedence in
+ // overlapping source contours; no pixel is duplicated across world sprites.
+ for(let i=0;i<selected.length;i++){
+  const o=selected[i],rec=records[i];
+  const l=Math.max(0,Math.floor((o.minX-3)*sx)),r=Math.min(w,Math.ceil((o.maxX+3)*sx));
+  const t=Math.max(0,Math.floor((o.minY-3)*sy)),b=Math.min(h,Math.ceil((o.maxY+3)*sy));
+  for(let y=t;y<b;y++)for(let x=l;x<r;x++){
+   const mx=(x+.5)/sx,my=(y+.5)/sy,k=y*w+x;
+   if(!rgba[k*4+3]||!silhouetteContains(o,mx,my))continue;
+   if(owner[k]&&worldObjectDepth(records[owner[k]-1],mx)>worldObjectDepth(rec,mx))continue;
+   owner[k]=i+1;
+  }
+ }
+ // Do not pull unconverted foreground furniture/props into a new object.
+ const unmigrated=occluderBounds.filter(o=>!selected.includes(o));
+ for(const o of unmigrated){
+  const l=Math.max(0,Math.floor((o.minX-3)*sx)),r=Math.min(w,Math.ceil((o.maxX+3)*sx));
+  const t=Math.max(0,Math.floor((o.minY-3)*sy)),b=Math.min(h,Math.ceil((o.maxY+3)*sy));
+  for(let y=t;y<b;y++)for(let x=l;x<r;x++){
+   const k=y*w+x;if(!owner[k])continue;
+   const mx=(x+.5)/sx,my=(y+.5)/sy;
+   if(contactDepth(o,mx)>=worldObjectDepth(records[owner[k]-1],mx)&&silhouetteContains(o,mx,my))owner[k]=0;
+  }
+ }
+ const repaired=repairWorldBacking(rgba,w,h,owner),fragment=document.createDocumentFragment();
+ const backing=document.createElement("canvas");backing.width=w;backing.height=h;backing.id="world-object-backing";
+ backing.style.cssText="position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;image-rendering:pixelated";
+ backing.getContext("2d").putImageData(new ImageData(repaired.pixels,w,h),0,0);
+ fragment.append(backing);
+ const staged=[],counts={};
+ for(let i=0;i<selected.length;i++){
+  const o=selected[i],rec=records[i],parts=[];
+  const l=Math.max(0,Math.floor((o.minX-3)*sx)),r=Math.min(w,Math.ceil((o.maxX+3)*sx));
+  const t=Math.max(0,Math.floor((o.minY-3)*sy)),b=Math.min(h,Math.ceil((o.maxY+3)*sy));
+  let count=0;
+  // Narrow registered strips allow sloped contact profiles to sort with
+  // every actor independently in the shared scene (not in actor overlays).
+  for(let x=l;x<r;x+=4){
+   const sw=Math.min(4,r-x),sh=b-t;if(sh<=0)continue;
+   const pixels=new Uint8ClampedArray(sw*sh*4);let n=0;
+   for(let j=0;j<sh;j++)for(let k=0;k<sw;k++){
+    const at=(t+j)*w+x+k;if(owner[at]!==i+1)continue;
+    pixels.set(rgba.subarray(at*4,at*4+4),(j*sw+k)*4);n++;
+   }
+   if(!n)continue;
+   const c=document.createElement("canvas");c.width=sw;c.height=sh;
+   c.getContext("2d").putImageData(new ImageData(pixels,sw,sh),0,0);
+   c.dataset.worldObject=rec.id;c.dataset.worldKind=rec.kind;
+   c.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;left:"+x/w*100+"%;top:"+t/h*100+"%;width:"+sw/w*100+"%;height:"+sh/h*100+"%;z-index:"+(depth(worldObjectDepth(rec,(x+sw/2)/sx))+1);
+   fragment.append(c);parts.push(c);count+=n;
+  }
+  if(count){staged.push([rec,parts]);counts[rec.id]=count;}
+ }
+ const total=Object.values(counts).reduce((a,b)=>a+b,0);
+ if(!counts.sofa||total!==repaired.repaired)throw Error("World object ownership incomplete");
+ scene.prepend(fragment);scene.style.backgroundImage="none";
+ for(const [rec,parts] of staged){worldObjectRecords.set(rec.id,rec);worldObjectParts.set(rec.id,parts);}
+ // Even empty rail components must not reintroduce old floor-shaped masks.
+ for(const o of selected)if(railFamily(o)&&!worldObjectParts.has(o.name))worldObjectParts.set(o.name,[]);
+ scene.dataset.worldObjects="ready";scene.dataset.worldObjectCount=String(staged.length);
+ scene.dataset.worldObjectPixels=String(total);scene.dataset.worldObjectInventory=JSON.stringify(counts);
+ silhouetteRevision++;cursorClipCache.clear();rasterCache.clear();decodedMasks.clear();
+ if(new URLSearchParams(location.search).has("worldDebug")){
+  const toggle=document.createElement("button");toggle.textContent="Hide world objects";
+  toggle.style.cssText="position:fixed;bottom:48px;left:12px;z-index:10003";
+  let hidden=false;toggle.onclick=()=>{hidden=!hidden;for(const parts of worldObjectParts.values())for(const c of parts)c.hidden=hidden;
+   toggle.textContent=hidden?"Show world objects":"Hide world objects";};
+  document.querySelector("main").append(toggle);
+ }
+}
+
 const railFamilies=["front-rail-left","desk-front-rail","terrace-rail","basement-front-rail"];
 function railFamily(o){return railFamilies.find(n=>o.name.startsWith(n+"-"))||null;}
 function independentRailObject(o){return independentRailParts.has(o.name);}
@@ -546,7 +666,7 @@ function drawIndependentRailings(layer,active,rect){
   if(p.x<r&&p.x+p.w>l&&p.y<b&&p.y+p.h>t)g.drawImage(p.canvas,p.x-l,p.y-t);
  eraseStairDraft(g,l,t,r,b);
 }
-function actorClipOccluders(active){return active.filter(o=>!stairLayerNames.has(o.name)&&!independentRailObject(o));}
+function actorClipOccluders(active){return active.filter(o=>!stairLayerNames.has(o.name)&&!independentRailObject(o)&&!worldObjectParts.has(o.name));}
 // Decide the full rail at the actor's foot, not at each rail pixel's x.
 // Crop the redraw to the actor's bounds; do not repaint the surrounding floor.
 function drawActorStairForeground(layer,active,rect){
@@ -1240,7 +1360,10 @@ const defs=[],cuts=[];for(let i=0;i<entries.length;i++){const {o,intervals}=entr
 const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+mapWidth+' '+mapHeight+'" preserveAspectRatio="none"><defs>'+defs.join("")+'<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="'+mapWidth+'" height="'+mapHeight+'" style="mask-type:luminance"><rect width="'+mapWidth+'" height="'+mapHeight+'" fill="white"/>'+cuts.join("")+'</mask></defs><rect width="'+mapWidth+'" height="'+mapHeight+'" fill="white" mask="url(#cut)"/></svg>';
 const url='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';if(maskCache.size>=384)maskCache.delete(maskCache.keys().next().value);maskCache.set(key,url);return url;}
 function depthActor(el,percentX,percentY,groundY=null,phaseOverride=false,support=null){let layer=actorLayers.get(el);if(!layer){layer=document.createElement("div");layer.className="actor-layer";layer.dataset.actor=el.id;el.before(layer);layer.append(el);actorLayers.set(el,layer);}
-const x=percentX*mapWidth/100,y=percentY*mapHeight/100,contactY=groundY??y,z=String(depth(contactY));el.style.zIndex=z;layer.style.zIndex=z;
+const x=percentX*mapWidth/100,y=percentY*mapHeight/100,contactY=groundY??y;
+let renderDepth=contactY;
+if(worldObjectParts.has("sofa")&&support==="sofa")renderDepth=Math.max(contactY,...worldObjectRecords.get("sofa").profile.map(p=>p[1]))+.3;
+const z=String(depth(renderDepth));el.style.zIndex=z;layer.style.zIndex=z;
 const w=el.offsetWidth*mapWidth/(layer.clientWidth||mapWidth),h=el.offsetHeight*mapHeight/(layer.clientHeight||mapHeight),pad=el.id==="visitor"||el.id==="cursor-bot"?Math.max(w,h)*1.6:4;
 const rect={left:x-w/2-pad,right:x+w/2+pad,top:y-h-pad,bottom:y+h*.25+pad};const active=el.id==='cursor-bot'?cursorOccluders(x,y,contactY,rect,phaseOverride).filter(o=>o.name!==support):contactOccluders(x,contactY,rect);
 if(el.id==='cursor-bot')liveCursorClip(layer,actorClipOccluders(active),{left:x-w*1.4,right:x+w*1.4,top:y-h*1.4,bottom:y+h*.5});else liveActorMask(layer,actorClipOccluders(active));
@@ -1545,9 +1668,9 @@ function applyPlayerFacing(dir){
 }
 applyPlayerFacing("s");
 function clearTrail(){if(trailTimer!==null){clearTimeout(trailTimer);trailTimer=null;}cursor.dataset.dashing="false";cursor.style.setProperty("--wheel-suspension","0px");for(const key of ["--tire-wide","--tire-tall","--body-wide","--body-tall"])cursor.style.setProperty(key,"1");cursor.style.setProperty("--wheel-contact",".4");}
-function hideCursor(){resetStairTravel(cursor);clearGroundExhaust();clearSeat();if(phaseTimer!==null)clearTimeout(phaseTimer);phaseTimer=null;phaseGate={since:null,mode:"normal",wait:0};wheelDrive={since:null,mode:"flight",wait:0};wheelAngle=0;facingPoint=null;cursor.dataset.drive="flight";delete cursor.dataset.driveAnim;cursor.dataset.wheelFrame="0";cursor.style.setProperty("--wheel-turn","0deg");cursor.style.setProperty("--wheel-pose","0deg");cursor.style.setProperty("--tire-wide","1");cursor.style.setProperty("--tire-tall","1");cursor.style.setProperty("--tread-y","0px");scene.classList.remove("cursor-active");cursor.hidden=true;resetShadow();if(shadowDebug)shadowDebug.ray.hidden=true;cursor.dataset.phasing="false";glint.hidden=true;pointerLast=null;cursor.dataset.pressed="false";cursor.dataset.hover="false";clearTrail();}
+function hideCursor(){resetWorldRailTravel();resetStairTravel(cursor);clearGroundExhaust();clearSeat();if(phaseTimer!==null)clearTimeout(phaseTimer);phaseTimer=null;phaseGate={since:null,mode:"normal",wait:0};wheelDrive={since:null,mode:"flight",wait:0};wheelAngle=0;facingPoint=null;cursor.dataset.drive="flight";delete cursor.dataset.driveAnim;cursor.dataset.wheelFrame="0";cursor.style.setProperty("--wheel-turn","0deg");cursor.style.setProperty("--wheel-pose","0deg");cursor.style.setProperty("--tire-wide","1");cursor.style.setProperty("--tire-tall","1");cursor.style.setProperty("--tread-y","0px");scene.classList.remove("cursor-active");cursor.hidden=true;resetShadow();if(shadowDebug)shadowDebug.ray.hidden=true;cursor.dataset.phasing="false";glint.hidden=true;pointerLast=null;cursor.dataset.pressed="false";cursor.dataset.hover="false";clearTrail();}
 function useDestinationMode(){delete root.dataset.input;hideCursor();}
-function syncCursor(){cursor.dataset.animate=String(moving());if(!moving()){clearTrail();resetStairTravel(cursor);}if(seatState)scheduleSeat();}
+function syncCursor(){cursor.dataset.animate=String(moving());if(!moving()){clearTrail();resetWorldRailTravel();resetStairTravel(cursor);}if(seatState)scheduleSeat();}
 let seatState=null,seatRaf=null;
 function clearSeat(){
  if(seatRaf!==null)cancelAnimationFrame(seatRaf);seatRaf=null;seatState=null;delete cursor.dataset.seat;delete cursor.dataset.seatName;delete scene.dataset.playerSeat;
@@ -1573,7 +1696,7 @@ function scheduleSeat(){
  if(seatState&&seatState.phase!=="seated"&&moving())seatRaf=requestAnimationFrame(function step(t){seatRaf=null;renderSeat(t);if(seatState&&seatState.phase!=="seated"&&moving())seatRaf=requestAnimationFrame(step);});
 }
 function beginSeat(e,target){
- resetStairTravel(cursor);resetExhaustAnchor();
+ resetWorldRailTravel();resetStairTravel(cursor);resetExhaustAnchor();
  if(phaseTimer!==null){clearTimeout(phaseTimer);phaseTimer=null;}
  const start=seatState?.visual||referencePoint(scene,e.clientX,e.clientY);
  clearSeat();root.dataset.input="mouse";scene.classList.add("cursor-active");cursor.hidden=false;
@@ -1589,6 +1712,26 @@ function updateSeatPointer(x,y){
 }
 // Do not leave a user without a pointer if depth calculation throws.
  const playerSafeMode=new URLSearchParams(location.search).get("playerSafe")==="1";
+ let worldRailPoint=null,worldRailTimer=null;
+ function resetWorldRailTravel(){
+  worldRailPoint=null;if(worldRailTimer!==null)clearTimeout(worldRailTimer);worldRailTimer=null;
+  delete cursor.dataset.worldRailFade;
+ }
+ function updateWorldRailTravel(x,y){
+  if(!worldObjectParts.size||!moving()){resetWorldRailTravel();return;}
+  const next=[x,y],previous=worldRailPoint;worldRailPoint=next;
+  if(!previous)return;
+  const families=new Set();
+  for(const rec of worldObjectRecords.values()){
+   if(rec.kind!=="rail"||families.has(rec.family))continue;
+   families.add(rec.family);
+   if(!worldRailCrossing(previous,next,rec.profile))continue;
+   cursor.dataset.worldRailFade="active";
+   if(worldRailTimer!==null)clearTimeout(worldRailTimer);
+   worldRailTimer=setTimeout(()=>{worldRailTimer=null;cursor.dataset.worldRailFade="clear";},95);
+   break;
+  }
+ }
  function clearPlayerOcclusion(){
   const layer=actorLayers.get(cursor);
   if(!layer)return;
@@ -1614,6 +1757,7 @@ function updateSeatPointer(x,y){
  if(updateSeatPointer(x,y))return;
  const r=scene.getBoundingClientRect(),[mx,my]=referencePoint(scene,x,y);
  updateStairTravel(mx,my,cursor,moving());
+ updateWorldRailTravel(mx,my);
  const raw=cursorPresentation(mx,my,cursor.offsetWidth*mapWidth/r.width,cursor.offsetHeight*mapHeight/r.height);
  const now=performance.now();
  phaseGate=advancePhaseGate(phaseGate,raw.mode,now);
@@ -1644,7 +1788,7 @@ function updateSeatPointer(x,y){
  cursor.dataset.mode=f.mode;cursor.dataset.flight=f.mode==="hover"?"hover":f.mode==="phase"?"phase":"ground";cursor.dataset.phasing=String(f.phasing);cursor.dataset.intersections=f.objects.join("|");cursor.dataset.height=String(f.ground.height);cursor.dataset.coverage=f.coverage.toFixed(3);
  // Rail posts and rails always occlude the robot when in front of it, even during phasing.
  depthActor(cursor,mx/mapWidth*100,my/mapHeight*100,raw.anchorY,f.phasing);
- if(playerSafeMode){clearPlayerOcclusion();delete cursor.dataset.stairFade;}
+ if(playerSafeMode){clearPlayerOcclusion();delete cursor.dataset.stairFade;delete cursor.dataset.worldRailFade;}
  delete cursor.dataset.renderFallback;
  // Update the only shadow in the same event as the robot.
  setShadowTarget(mx,my,f);
@@ -2013,7 +2157,8 @@ function installSpriteReview(batch,art){
 const nativeArt=new Image();let nativePixels=null,artW=0,artH=0;
 nativeArt.onload=async()=>{if(nativeArt.naturalWidth!==1670||nativeArt.naturalHeight!==941)return;const c=document.createElement("canvas");c.width=artW=nativeArt.naturalWidth;c.height=artH=nativeArt.naturalHeight;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(nativeArt,0,0);try{nativePixels=g.getImageData(0,0,artW,artH).data;scene.dataset.artReady="true";}catch(e){scene.dataset.artReady="false";return;}
  try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);const spriteMode=new URLSearchParams(location.search).get("sprites");if(spriteMode==="review"||spriteMode==="preview"){const batch=buildObjectSprites(nativePixels,artW,artH,occluderBounds,[...Object.values(floorZones),...Object.values(shadowSurfaces)]);if(spriteMode==="preview")activateSpriteCandidates(batch);scene.dataset.spriteMode=spriteMode;scene.dataset.spriteCount=String(batch.records.length);installSpriteReview(batch,nativeArt);}const stairsMode=new URLSearchParams(location.search).get("stairs");if(stairsMode==="independent"){try{await installIndependentStairs(nativePixels,artW,artH);}catch(e){scene.dataset.stairArtwork="fallback";console.error("Independent stairs:",e);}}else if(stairsMode==="layers")installStairForeground(scene,nativePixels,artW,artH);
- if(new URLSearchParams(location.search).get("rails")==="independent"){try{installIndependentRailings(nativePixels,artW,artH);}catch(e){scene.dataset.railArtwork="fallback";console.error("Independent railings:",e);}}
+ if(worldObjectMode){try{installWorldObjects(scene,nativePixels,artW,artH);}catch(e){scene.dataset.worldObjects="fallback";console.error("World objects:",e);}}
+ if(!worldObjectParts.size&&new URLSearchParams(location.search).get("rails")==="independent"){try{installIndependentRailings(nativePixels,artW,artH);}catch(e){scene.dataset.railArtwork="fallback";console.error("Independent railings:",e);}}
  scene.dataset.depthRefined="true";scene.dataset.depthStats=JSON.stringify(stats);receiverMask=null;shadowLayer.style.maskImage=shadowReceiverMask();shadowLayer.style.webkitMaskImage=shadowReceiverMask();exhaustLayer.style.maskImage=shadowReceiverMask();exhaustLayer.style.webkitMaskImage=shadowReceiverMask();draftMask?.refreshBaseline?.();place();renderCleaner();renderVisitor();if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);installDepthAudit(stats);}catch(e){scene.dataset.depthRefined="error";console.error("Depth refinement:",e);}};
 function installDepthAudit(stats){
  if(!new URLSearchParams(location.search).has("depth"))return;
