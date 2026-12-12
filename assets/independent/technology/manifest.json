@@ -382,9 +382,9 @@
     }
   ],
   "next": [
-    "Generate eight-direction player robot artwork",
-    "Extend Dusty wheel and brush articulation where visible",
-    "Coordinate clean backing and in-scene acceptance for windmill, orrery and robots"
+    "Coordinate live robot preview integration and review scale/depth",
+    "Separate player wheel pods and thruster; extend Dusty brush/wheel articulation",
+    "Generate telescope components and other technological objects"
   ],
   "acceptancePolicy": "Cohesive attractive sprite, clean alpha, genuine articulation, stable registration; exact silhouette match is not required. Candidate approval does not imply integrated production acceptance.",
   "reuse": [
@@ -433,5 +433,12 @@
     "preview": "dusty/preview.html",
     "atlas": "dusty/directions.png",
     "sourceGenerationId": "58276439-5877-43f6-b9e4-4c2a5d0f7209"
+  },
+  "player": {
+    "status": "eight-view native candidate",
+    "manifest": "player/manifest.json",
+    "preview": "player/preview.html",
+    "atlas": "player/directions.png",
+    "sourceGenerationId": "4c547d59-a53b-4ccd-ae8c-6df2b4153698"
   }
 }

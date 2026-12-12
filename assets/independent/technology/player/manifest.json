@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "id": "player",
+  "status": "eight-direction generated candidate",
+  "sourceGenerationId": "4c547d59-a53b-4ccd-ae8c-6df2b4153698",
+  "atlas": {
+    "file": "directions.png",
+    "blob": "49dc4c15860e0dbe66ce720d66dc22054ae9f0c7",
+    "size": [
+      176,
+      88
+    ],
+    "grid": [
+      4,
+      2
+    ],
+    "cell": [
+      44,
+      44
+    ]
+  },
+  "frames": {
+    "s": {
+      "rect": [
+        0,
+        0,
+        44,
+        44
+      ],
+      "alphaBounds": [
+        5,
+        3,
+        39,
+        40
+      ],
+      "opaquePixels": 942,
+      "connectedComponents": 1
+    },
+    "sw": {
+      "rect": [
+        44,
+        0,
+        44,
+        44
+      ],
+      "alphaBounds": [
+        4,
+        3,
+        40,
+        40
+      ],
+      "opaquePixels": 998,
+      "connectedComponents": 1
+    },
+    "w": {
+      "rect": [
+        88,
+        0,
+        44,
+        44
+      ],
+      "alphaBounds": [
+        4,
+        3,
+        39,
+        40
+      ],
+      "opaquePixels": 978,
+      "connectedComponents": 1
+    },
+    "nw": {
+      "rect": [
+        132,
+        0,
+        44,
+        44
+      ],
+      "alphaBounds": [
+        4,
+        3,
+        39,
+        40
+      ],
+      "opaquePixels": 980,
+      "connectedComponents": 1
+    },
+    "n": {
+      "rect": [
+        0,
+        44,
+        44,
+        44
+      ],
+      "alphaBounds": [
+        4,
+        3,
+        39,
+        40
+      ],
+      "opaquePixels": 1011,
+      "connectedComponents": 1
+    },
+    "ne": {
+      "rect": [
+        44,
+        44,
+        44,
+        44
+      ],
+      "alphaBounds": [
+        4,
+        3,
+        39,
+        40
+      ],
+      "opaquePixels": 1038,
+      "connectedComponents": 1
+    },
+    "e": {
+      "rect": [
+        88,
+        44,
+        44,
+        44
+      ],
+      "alphaBounds": [
+        4,
+        3,
+        39,
+        40
+      ],
+      "opaquePixels": 986,
+      "connectedComponents": 1
+    },
+    "se": {
+      "rect": [
+        132,
+        44,
+        44,
+        44
+      ],
+      "alphaBounds": [
+        4,
+        3,
+        40,
+        40
+      ],
+      "opaquePixels": 1043,
+      "connectedComponents": 1
+    }
+  },
+  "source": "generated eight-view transparent sheet, alpha threshold 180, largest 8-connected region, nearest-neighbor scaling, custom 15-color opaque palette preserving cyan and brown/teal cap",
+  "registration": {
+    "groundAnchor": [
+      22,
+      40
+    ],
+    "bodyAnchor": [
+      22,
+      24
+    ],
+    "hoverHeight": 12,
+    "clickAnchor": "ground anchor; keep separate from displayed hover offset",
+    "nativeBodyWidth": [
+      34,
+      36
+    ]
+  },
+  "animation": {
+    "idle": "hold last directional cel; flight hover only",
+    "travel": "eight-way directional frame selection; interpolate ground position",
+    "flight": "12px height, visual hover ±1px, 150 native px/s",
+    "ground": "75 native px/s; same wheel-pod artwork",
+    "land": "interpolate visual height only; wheels not separately deployable",
+    "interaction": "brief bob after click; no separate expression frames"
+  },
+  "validation": {
+    "binaryAlpha": true,
+    "transparentPerimeter": true,
+    "allCellsConnected": true,
+    "gitBlobMatchesLocal": true,
+    "motionAssertions": 2655
+  },
+  "productionReady": false,
+  "limitations": [
+    "Wheels and thruster remain baked into the eight individual views, not separate articulations.",
+    "Ground contact, height and native scale provisional.",
+    "No in-scene browser validation or shared renderer integration."
+  ]
+}
