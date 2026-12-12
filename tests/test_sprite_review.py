@@ -36,9 +36,11 @@ try:
         # The normal homepage must show the authored chair without enabling
         # the rest of the experimental world renderer.
         page.goto(url + "?view=full")
-        page.wait_for_function("document.querySelector('#scene').dataset.authoredChair==='ready'", timeout=30000)
+        page.wait_for_function("document.querySelector('#scene').dataset.authoredChair==='ready' && document.querySelector('#scene').dataset.authoredDesk==='ready'", timeout=30000)
         assert page.locator("#scene").get_attribute("data-chair-artwork") == "swivel-atlas"
-        assert page.evaluate("""()=>worldObjectRecords.size===1 &&
+        assert page.evaluate("""()=>worldObjectRecords.size===2 &&
+            worldObjectRecords.get('workstation').source==='authored-sprite' &&
+            document.querySelector('#workstation-backing')!==null &&
             worldObjectRecords.get('desk-chair').source==='authored-sprite' &&
             document.querySelector('#desk-chair-backing')!==null &&
             getComputedStyle(document.querySelector('#scene')).backgroundImage!=='none'""")
@@ -82,7 +84,7 @@ try:
         page.unroute("**/assets/objects/desk-chair/swivel.png")
         assert not errors, errors
         # The clean repair must have no hard perimeter seam against the source.
-        page.goto(url + "?view=full&chair=hidden")
+        page.goto(url + "?view=full&chair=hidden&desk=legacy")
         page.wait_for_function("document.querySelector('#scene').dataset.chairInspection==='hidden'", timeout=30000)
         assert not page.locator('[data-world-object="desk-chair"]').is_visible()
         edge = page.evaluate("""async()=>{const c=document.querySelector('#desk-chair-backing'),img=new Image();
@@ -100,6 +102,18 @@ try:
         print("Native chair-free repair perimeter:",edge,flush=True)
         assert edge["off"]==0 and edge["changed"]>1000,edge
         page.locator("#desk-chair-backing").screenshot(path=str(out / "chair-free-native-repair.png"))
+        assert not errors,errors
+        # A full-size authored desk is separate from its clean backing and chair.
+        page.goto(url + "?view=full&desk=hidden&chair=hidden")
+        page.wait_for_function("document.querySelector('#scene').dataset.deskInspection==='hidden'",timeout=30000)
+        assert page.evaluate("""()=>{const parts=[...document.querySelectorAll('[data-world-object="workstation"]')];return parts.length>20&&parts.every(c=>c.hidden)&&Number(document.querySelector('#scene').dataset.authoredDeskPixels)>10000;}""")
+        assert not page.locator('[data-world-object="desk-chair"]').is_visible()
+        assert page.locator("#workstation-backing").is_visible()
+        page.locator("#workstation-backing").screenshot(path=str(out/"workstation-clean-backing.png"))
+        page.goto(url+"?view=full&chair=hidden")
+        page.wait_for_function("document.querySelector('#scene').dataset.authoredDesk==='ready'",timeout=30000)
+        assert page.evaluate("""()=>[...document.querySelectorAll('[data-world-object="workstation"]')].every(c=>!c.hidden)""")
+        page.screenshot(path=str(out/"workstation-redesign.png"))
         assert not errors,errors
         # Real rendered-pixel smoke test, before unrelated sprite-inventory checks.
         # Freeze ambient animation and compare the robot bounding box with and

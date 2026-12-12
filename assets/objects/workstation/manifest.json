@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "source": "assets/environments/house-clean-v1.png",
+  "nativeRect": [
+    1080,
+    375,
+    360,
+    200
+  ],
+  "desk": "desk.png",
+  "cleanBacking": "clean-backing.png",
+  "deskPixels": 19363,
+  "sourcePerimeterChanged": 0,
+  "depthProfile": [
+    [
+      554,
+      270
+    ],
+    [
+      577,
+      276
+    ],
+    [
+      595,
+      267
+    ],
+    [
+      620,
+      260
+    ],
+    [
+      635,
+      260
+    ],
+    [
+      659,
+      267
+    ],
+    [
+      681,
+      278
+    ],
+    [
+      708,
+      278
+    ]
+  ],
+  "notes": "New body drawn from scratch; existing monitor faces retained on base scene and selected desk accessories registered from source. Chair is separately authored and independently animated. Default homepage only; experimental world mode uses prior desk."
+}
