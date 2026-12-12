@@ -58,7 +58,7 @@ try:
                         Number(parts[0].style.zIndex)===depth(rec.sortDepth)+1 &&
                         [605,615,621,630,638].every(x=>{
                             const a=worldCompactContact(rec,x,255,false),b=worldCompactContact(rec,x,290,false),c=worldCompactContact(rec,x,255,true);
-                            return !a.front && b.front && c.inside && c.front &&
+                            return !a.front && b.front && (x===605?!c.inside&&!c.front:c.inside&&c.front) &&
                                 depth(a.depth)<Number(parts[0].style.zIndex) &&
                                 depth(b.depth)>Number(parts[0].style.zIndex);
                         });
@@ -85,7 +85,7 @@ try:
                     const coverage=oldChairSamples.every(([mx,my])=>pg.getImageData(Math.round(mx*c.width/835)-x,Math.round(my*c.height/471)-y,1,1).data[3]===255);
                     const spriteImage=new Image();spriteImage.src=rec.asset;await spriteImage.decode();
                     const temp=document.createElement('canvas');temp.width=sw;temp.height=sh;
-                    const tg=temp.getContext('2d');tg.imageSmoothingEnabled=false;tg.drawImage(spriteImage,0,0,sw,sh);
+                    const tg=temp.getContext('2d');tg.imageSmoothingEnabled=false;paintChairFrame(temp,spriteImage,0);
                     const expected=tg.getImageData(0,0,sw,sh).data,actual=chair.getContext('2d').getImageData(0,0,sw,sh).data;
                     const exactSprite=actual.every((v,i)=>v===expected[i]);
                     let mismatch=0,replacement=0,changed=0;
@@ -100,6 +100,22 @@ try:
                 }""")
                 print("Independent world reconstruction:",audit,flush=True)
                 assert audit["mismatch"]==0 and audit["replacement"]>1000 and audit["changed"]>1000 and audit["exactSprite"] and audit["coverage"] and audit["source"]=="authored-sprite",audit
+                # A real screenshot comparison proves the chair contributes visible pixels, not merely a DOM node.
+                chair=page.locator('[data-world-object="desk-chair"]')
+                assert page.locator("#scene").get_attribute("data-chair-artwork")=="swivel-atlas"
+                assert chair.is_visible()
+                box=chair.bounding_box()
+                assert box and box["width"]>0 and box["height"]>0,box
+                shown=Image.open(BytesIO(page.screenshot(clip=box))).convert("RGB")
+                chair.evaluate("e=>e.style.visibility='hidden'")
+                hidden=Image.open(BytesIO(page.screenshot(clip=box))).convert("RGB")
+                chair.evaluate("e=>e.style.removeProperty('visibility')")
+                delta=ImageChops.difference(shown,hidden)
+                changed=sum(1 for rgb in delta.getdata() if max(rgb)>12)
+                print("Chair rendered pixels:",changed,flush=True)
+                assert changed>100,changed
+                shown.save(out / "chair-visible.png")
+                hidden.save(out / "chair-clean-backing.png")
                 page.screenshot(path=str(out / "world-objects.png"))
                 page.get_by_role("button",name="Hide world objects").click()
                 page.screenshot(path=str(out / "world-backing.png"))
@@ -154,6 +170,19 @@ try:
             return d.every((v,i)=>i%4!==3||v===p.pixels[i]);}""")
         assert not errors, errors
         page.screenshot(path=str(out / "world-furniture-motion.png"))
+        # Exercise actual chair interaction, including a nonzero frame and return to idle.
+        hit=page.evaluate("""()=>{const c=document.querySelector('[data-world-object="desk-chair"]'),r=c.getBoundingClientRect(),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+            for(let y=8;y<c.height/2;y++)for(let x=8;x<c.width-8;x++)if(d[(y*c.width+x)*4+3]>=128)return [r.left+(x+.5)/c.width*r.width,r.top+(y+.5)/c.height*r.height];return null;}""")
+        assert hit, "No clickable chair pixels"
+        page.mouse.move(*hit)
+        page.mouse.click(*hit)
+        page.wait_for_function("document.querySelector('#scene').dataset.playerSeat==='spin'",timeout=5000)
+        page.wait_for_function("Number(document.querySelector('#scene').dataset.chairFrame)>0",timeout=5000)
+        page.wait_for_function("document.querySelector('#scene').dataset.playerSeat==='seated'",timeout=5000)
+        assert page.locator("#scene").get_attribute("data-chair-frame")=="0"
+        assert page.locator("#cursor-bot").get_attribute("data-dir")=="ne"
+        assert not errors,errors
+        page.screenshot(path=str(out / "chair-seated.png"))
         page.goto(url + "?sprites=review")
         assert not errors, errors
         page.wait_for_function("document.querySelector('#scene')?.dataset.spriteMode === 'review' && document.querySelector('#scene')?.dataset.depthRefined === 'true'", timeout=120000)
