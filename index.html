@@ -1751,7 +1751,7 @@ function ambientFrame(o,kind,phase){
     const baseGain=t*t*(3-2*t);
     const lead=Math.max(0,Math.min(1,(y-o.lipY+.75*o.fadeY)/(.75*o.fadeY)));
     const leadGain=lead*lead*(3-2*lead);
-    const gain=baseGain+.16*leadGain*(1-baseGain);
+    const gain=baseGain+.25*leadGain*(1-baseGain);
     if(gain===0)continue;
     const lane=.65+.35*Math.sin(i*.18+Math.sin(i*.075));
     const flow=j*.24-angle*3+i*.04;
