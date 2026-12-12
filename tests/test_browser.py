@@ -42,6 +42,37 @@ with sync_playwright() as p:
         else:
             route.fulfill(path=path, headers={'Access-Control-Allow-Origin':'*'})
     page.route('**/assets/**', asset)
+    if real_art:
+        # Exercise the actual homepage URL, not the standalone stair demo.
+        candidate = browser.new_page(viewport={'width': 1200, 'height': 900})
+        candidate_errors = []
+        candidate.on('pageerror', lambda e: candidate_errors.append(str(e)))
+        candidate.route('**/assets/**', asset)
+        candidate.route('https://site.test/?view=full&stairs=independent',
+                        lambda route: route.fulfill(path=root/'index.html', content_type='text/html'))
+        candidate.goto('https://site.test/?view=full&stairs=independent')
+        candidate.wait_for_function("document.querySelector('#scene').dataset.stairArtwork==='independent'")
+        check(candidate.locator('#independent-stair-base').count()==1)
+        check(candidate.evaluate("""()=>!occluderBounds.some(stairForegroundObject)
+            && !!independentStairs && !!document.querySelector('#search-form')"""))
+        check(candidate.evaluate("""()=>{const layer=document.createElement('div');
+            const rect={left:365,right:480,top:255,bottom:435};
+            drawIndependentStairRails(layer,422.5,354,rect);
+            const c=layer.querySelector('canvas'),g=c.getContext('2d');
+            const expected=independentStairs.front.getContext('2d').getImageData(730,Math.floor(255*941/471),c.width,c.height).data;
+            const actual=g.getImageData(0,0,c.width,c.height).data;
+            return actual.some((v,i)=>i%4===3&&v>0) && actual.every((v,i)=>v===expected[i]);
+        }"""))
+        check(candidate.evaluate("""()=>{const l=document.createElement('div');
+            const rect={left:365,right:480,top:255,bottom:435};
+            drawIndependentStairRails(l,462.5,376,rect);
+            return l.querySelector('canvas').hidden;
+        }"""))
+        if screenshot_dir:
+            Path(screenshot_dir).mkdir(parents=True,exist_ok=True)
+            candidate.screenshot(path=str(Path(screenshot_dir)/'independent-stairs-home.png'))
+        check(not candidate_errors)
+        candidate.close()
     page.clock.install()
     page.evaluate('''window.framesRun=0; const orig=requestAnimationFrame;
         window.requestAnimationFrame=cb=>orig(t=>{window.framesRun++;cb(t)});''')
