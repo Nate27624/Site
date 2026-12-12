@@ -847,29 +847,11 @@ function installGeometryDebug(scene){if(!new URLSearchParams(location.search).ha
 const spots=[["Search globe",38,54,"lounge","Search the web, or launch a favorite site from the menu.","search"],["Sofa",35,49,"lounge","A good place to take a break. Orbit: Recharge time!"],["Kitchen",20,35,"portal","The kitchen is reserved for our future chef robot."],["Portal",34,32,"portal","Pick a destination from the quick links. No teleportation license required.","links"],["Telescope",50,35,"observatory","A little reminder that there is always more to discover."],["Orrery",57,21,"observatory","A miniature solar system, with a slowly changing light around its central assembly."],["Greenhouse",83,28,"desk","Sprout's future garden. Watch the leaves sway."],["Workstation",76,49,"desk","This is where the projects live. Browse Nate's GitHub for now.","projects"],["Koi pond",24,77,"terrace","Orbit: The fish are currently very good at being fish."],["Stairs",50,72,"landing","Head down to the experimental basement.","basement"],["Lab reactor",63,80,"lab","Experimental systems live down here. No touching the big glowing thing. Actually, you just did."],["Workbench",73,86,"lab","Future home of prototypes and tiny maintenance robots."]];
 for(const spot of spots){const [x,y]=objectMap[spot[0]];spot[1]=x/mapWidth*100;spot[2]=y/mapHeight*100;}
 function route(points,edges,start,end){if(!points[start]||!points[end])return null;const q=[[start]],seen=new Set([start]);while(q.length){const p=q.shift(),n=p[p.length-1];if(n===end)return p.slice(1);for(const e of edges){const other=e[0]===n?e[1]:e[1]===n?e[0]:null;if(other&&!seen.has(other)){seen.add(other);q.push([...p,other]);}}}return null;}
-function makeCleaner(points, edges, route) {
-  const jobs=["desk","hall","sofaRear","lounge","landing"];
-  const state={at:"landing",pos:[...points.landing],phase:"dock",remaining:4,index:0,queue:[],dest:null};
-  function arrive(){state.phase=state.at==="landing"?"dock":"clean";state.remaining=state.phase==="dock"?4:2;state.index=(state.index+1)%jobs.length;}
-  function advance(dt){
-    if(!Number.isFinite(dt)||dt<=0)return;
-    if(state.phase!=="roll"){
-      state.remaining=Math.max(0,state.remaining-dt);
-      if(state.remaining>0)return;
-      const target=jobs[state.index],path=route(points,edges,state.at,target);
-      if(path===null){state.remaining=4;return;}
-      state.queue=path;state.phase="roll";
-      if(!state.queue.length){arrive();return;}
-    }
-    if(!state.dest)state.dest=state.queue.shift();
-    const p=points[state.dest],dx=p[0]-state.pos[0],dy=p[1]-state.pos[1],d=Math.hypot(dx,dy),step=5*dt;
-    if(d<=step){state.pos=[...p];state.at=state.dest;state.dest=null;if(!state.queue.length)arrive();}
-    else if(d){state.pos[0]+=dx/d*step;state.pos[1]+=dy/d*step;}
-  }
-  return {state,advance};
-}
-function makeVisitor(points,edges,route){
-  const state={at:"portal",pos:[...points.portal],dest:null,queue:[],target:null,heading:180};
+// Shared waypoint navigation: a single movement contract for all ground-routed actors.
+// Positions are percent coordinates, with legacy per-actor speeds retained.
+function makeNavigator(points,edges,route,start,speed){
+  if(!Object.hasOwn(points,start)||!Number.isFinite(speed)||speed<=0)throw new Error("Invalid navigator configuration");
+  const state={at:start,pos:[...points[start]],dest:null,queue:[],target:null,heading:180};
   function go(target,instant=false){
     if(!Object.hasOwn(points,target))return false;
     const path=route(points,edges,state.dest||state.at,target);
@@ -879,14 +861,66 @@ function makeVisitor(points,edges,route){
     else state.queue=path;
     return true;
   }
+  function busy(){return state.dest!==null||state.queue.length>0;}
   function advance(dt){
-    if(!Number.isFinite(dt)||dt<=0)return;
+    if(!Number.isFinite(dt)||dt<=0)return false;
     if(!state.dest&&state.queue.length)state.dest=state.queue.shift();
-    if(!state.dest)return;
-    const p=points[state.dest],dx=p[0]-state.pos[0],dy=p[1]-state.pos[1],d=Math.hypot(dx,dy),step=28*dt;
+    if(!state.dest)return false;
+    const p=points[state.dest],dx=p[0]-state.pos[0],dy=p[1]-state.pos[1],d=Math.hypot(dx,dy),step=speed*dt;
     if(d>0)state.heading=Math.atan2(-dy*941/1670,-dx)*180/Math.PI;
     if(d<=step){state.pos=[...p];state.at=state.dest;state.dest=null;}
     else{state.pos[0]+=dx/d*step;state.pos[1]+=dy/d*step;}
+    return true;
+  }
+  return {state,go,busy,advance};
+}
+function makeCleaner(points,edges,route){
+  const jobs=["desk","hall","sofaRear","lounge","landing"];
+  const nav=makeNavigator(points,edges,route,"landing",5),state=nav.state;
+  Object.assign(state,{phase:"dock",remaining:4,index:0});
+  function arrive(){state.phase=state.at==="landing"?"dock":"clean";state.remaining=state.phase==="dock"?4:2;state.index=(state.index+1)%jobs.length;}
+  function advance(dt){
+    if(!Number.isFinite(dt)||dt<=0)return;
+    if(state.phase!=="roll"){
+      state.remaining=Math.max(0,state.remaining-dt);
+      if(state.remaining>0)return;
+      if(!nav.go(jobs[state.index])){state.remaining=4;return;}
+      state.phase="roll";
+    }
+    nav.advance(dt);
+    if(!nav.busy())arrive();
+  }
+  return {state,advance};
+}
+function makeVisitor(points,edges,route){return makeNavigator(points,edges,route,"portal",28);}
+// Autonomy is simulation-time based, not a side effect of mouse inactivity.
+// Explicit visitor requests interrupt the routine safely at the next waypoint.
+function makeOrbit(points,edges,route){
+  const nav=makeNavigator(points,edges,route,"lounge",8),state=nav.state;
+  const routine=[["observatory","stargaze",9],["desk","inspect",12],["terrace","watch-fish",8],["portal","patrol",7],["lounge","recharge",11],["lab","inspect",8]];
+  Object.assign(state,{activity:"recharge",remaining:18,index:0});
+  let requested=false;
+  function go(target,instant=false){
+    if(!nav.go(target,instant))return false;
+    requested=true;state.activity=nav.busy()?"guide":"greet";state.remaining=18;return true;
+  }
+  function advance(dt){
+    if(!Number.isFinite(dt)||dt<=0)return;
+    if(nav.busy()){
+      nav.advance(dt);
+      if(!nav.busy()){
+        const task=routine[(state.index+routine.length-1)%routine.length];
+        state.activity=requested?"greet":task[1];
+        state.remaining=requested?18:task[2];
+      }
+      return;
+    }
+    state.remaining=Math.max(0,state.remaining-dt);
+    if(state.remaining>0)return;
+    const task=routine[state.index];state.index=(state.index+1)%routine.length;
+    requested=false;
+    if(!nav.go(task[0])){state.activity="recharge";state.remaining=5;return;}
+    state.activity=nav.busy()?"travel":task[1];state.remaining=task[2];
   }
   return {state,go,advance};
 }
@@ -1308,11 +1342,11 @@ function renderVisitor(){const s=visitor.state;avatar.style.left=s.pos[0]+"%";av
 function moveVisitor(target){if(visitor.go(target,reduce.matches)){interact();renderVisitor();}}
 visitorSelect.addEventListener("change",e=>{useDestinationMode();moveVisitor(e.target.value);e.target.value="";});
 scene.addEventListener("click",e=>{if(e.target!==scene||root.dataset.input==="mouse")return;const p=referencePoint(scene,e.clientX,e.clientY);if(!walkable(p))return;let nearest=null,best=45;for(const name of Object.keys(roomNames)){const q=mapPoints[name],d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<best&&clearSegment(p,q)){best=d;nearest=name;}}if(nearest)moveVisitor(nearest);});
-let at="lounge",dest=null,queue=[],pos=[...points[at]],lastInput=performance.now(),lastTick=null,lastIdle=0,paused=false,reactionUntil=0,raf=null;
-function place(){robot.style.left=pos[0]+"%";robot.style.top=pos[1]+"%";depthActor(robot,pos[0],pos[1]);}
-function interact(){lastInput=performance.now();}
-function say(message,speaker="Orbit"){$("speaker").textContent=speaker;line.textContent=message;dialog.hidden=false;if(speaker==="Orbit")reactionUntil=performance.now()+1800;interact();}
-function go(target){if(!points[target])return;interact();const origin=dest||at;queue=route(points,edges,origin,target)||[];if(reduce.matches){at=target;dest=null;queue=[];pos=[...points[at]];place();}}
+const orbit=makeOrbit(points,edges,route);let lastTick=null,paused=false,reactionUntil=0,raf=null,worldElapsed=0;
+function place(){const s=orbit.state;robot.style.left=s.pos[0]+"%";robot.style.top=s.pos[1]+"%";robot.dataset.activity=s.activity;depthActor(robot,s.pos[0],s.pos[1]);}
+function interact(){/* Visitor input never suspends autonomous world time. */}
+function say(message,speaker="Orbit"){$("speaker").textContent=speaker;line.textContent=message;dialog.hidden=false;if(speaker==="Orbit")reactionUntil=worldElapsed+1800;interact();}
+function go(target){if(orbit.go(target,reduce.matches))place();}
 const effects={
  "Search globe":["globe","#a4f1f4"],"Sofa":["sofa","#ecc1a0"],"Kitchen":["kitchen","#e9d4ae"],"Portal":["portal","#8eecdf"],
  "Telescope":["telescope","#d4eefe"],"Orrery":["orrery","#f3d28d"],"Greenhouse":["greenhouse","#95d994"],
@@ -1755,7 +1789,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!dialog.hidden)d
 scene.addEventListener("pointerdown",interact);$("query").addEventListener("input",interact);
 pause.addEventListener("click",()=>{paused=!paused;pause.textContent=paused?"Resume motion":"Pause motion";pause.setAttribute("aria-pressed",String(paused));interact();syncMotion();});
 reduce.addEventListener("change",syncMotion);
-document.addEventListener("visibilitychange",()=>{lastInput=performance.now();syncMotion();});
+document.addEventListener("visibilitychange",syncMotion);
 function moving(){return !document.hidden&&!paused&&!reduce.matches;}
 function setFrame(name){
  if(requestedFrame===name&&frame.dataset.frame===name)return;
@@ -1766,11 +1800,9 @@ function setFrame(name){
 }
 function syncMotion(){lastTick=null;syncCursor();renderVisitor();if(!moving()){clearGroundExhaust();clearEffects();pauseAmbient();if(raf!==null)cancelAnimationFrame(raf);raf=null;setFrame("idle-01");}else if(raf===null){raf=requestAnimationFrame(tick);}}
 function tick(t){raf=null;if(!moving())return;const dt=lastTick===null?0:Math.max(0,Math.min((t-lastTick)/1000,.05));lastTick=t;
-updateGroundExhaust(t);updateAmbient(dt);visitor.advance(dt);renderVisitor();cleaner.advance(dt);dustyReaction=Math.max(0,dustyReaction-dt);renderCleaner();
-if(!dest&&queue.length)dest=queue.shift();
-if(dest){const p=points[dest],dx=p[0]-pos[0],dy=p[1]-pos[1],d=Math.hypot(dx,dy),step=8*dt;if(d<=step){pos=[...p];at=dest;dest=null;}else if(d){pos[0]+=dx/d*step;pos[1]+=dy/d*step;}place();}
-if(!dest&&!queue.length&&dialog.hidden&&document.activeElement!==$("query")&&t-lastInput>18000&&t-lastIdle>12000){const options=["lounge","observatory","desk","terrace","portal"];go(options[(Math.floor(t/12000))%options.length]);lastIdle=t;}
-const cycle=Math.floor(t/350)%16;const ix=cycle<10?0:[1,2,3,2,1,0][cycle-10];setFrame(t<reactionUntil?"joyful":idle[ix]);raf=requestAnimationFrame(tick);}
+worldElapsed+=dt*1000;
+updateGroundExhaust(t);updateAmbient(dt);visitor.advance(dt);renderVisitor();cleaner.advance(dt);dustyReaction=Math.max(0,dustyReaction-dt);renderCleaner();orbit.advance(dt);place();
+const cycle=Math.floor(worldElapsed/350)%16;const ix=cycle<10?0:[1,2,3,2,1,0][cycle-10];setFrame(worldElapsed<reactionUntil?"joyful":idle[ix]);raf=requestAnimationFrame(tick);}
 place();renderCleaner();renderVisitor();syncMotion();
 $("search-form").addEventListener("submit",e=>{if(!$("query").value.trim())e.preventDefault();});
 })();</script></main></body></html>
