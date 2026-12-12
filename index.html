@@ -408,7 +408,7 @@ function cursorOccluders(x,y,contactY,rect,phasing){
 // Opt-in stair foreground compositor. Source pixels are drawn as depth-sorted
 // vertical strips, independently of actor layers; no rail-shaped actor holes.
 // Keep the previous renderer available until real-art visual acceptance.
-const stairLayerNames=new Set();
+const stairLayerNames=new Set(),stairForegroundParts=new Map(),actorStairOverlay=new WeakMap();
 function stairForegroundObject(o){return /^stair-(near|lower|far)-rail-/.test(o.name);}
 function stairForegroundStrips(o,w,h,rgba){
  const sx=w/mapWidth,sy=h/mapHeight,stripWidth=4,parts=[];
@@ -427,22 +427,36 @@ function stairForegroundStrips(o,w,h,rgba){
  return parts;
 }
 function installStairForeground(scene,rgba,w,h){
- const pending=document.createDocumentFragment(),names=[],counts={};
+ const counts={};
  for(const o of occluderBounds.filter(stairForegroundObject)){
   const parts=stairForegroundStrips(o,w,h,rgba);
   if(!parts.length)continue;
-  names.push(o.name);counts[o.name]=parts.reduce((sum,p)=>sum+p.count,0);
+  counts[o.name]=parts.reduce((sum,p)=>sum+p.count,0);
   for(const p of parts){
-   const c=document.createElement("canvas");c.width=p.w;c.height=p.h;c.className="stair-foreground";
-   c.dataset.rail=o.name;c.setAttribute("aria-hidden","true");
-   c.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;left:"+p.x/w*100+"%;top:"+p.y/h*100+"%;width:"+p.w/w*100+"%;height:"+p.h/h*100+"%;z-index:"+p.z;
-   c.getContext("2d").putImageData(new ImageData(p.pixels,p.w,p.h),0,0);pending.append(c);
+   const c=document.createElement("canvas");c.width=p.w;c.height=p.h;
+   c.getContext("2d").putImageData(new ImageData(p.pixels,p.w,p.h),0,0);p.canvas=c;
   }
+  stairForegroundParts.set(o.name,parts);stairLayerNames.add(o.name);
  }
- scene.append(pending);for(const n of names)stairLayerNames.add(n);
  scene.dataset.stairLayers=JSON.stringify(counts);
 }
 function actorClipOccluders(active){return active.filter(o=>!stairLayerNames.has(o.name));}
+// Decide the full rail at the actor's foot, not at each rail pixel's x.
+// Crop the redraw to the actor's bounds; do not repaint the surrounding floor.
+function drawActorStairForeground(layer,active,rect){
+ if(!stairLayerNames.size)return;
+ const names=active.filter(o=>stairLayerNames.has(o.name)).map(o=>o.name);
+ let c=actorStairOverlay.get(layer);
+ if(!c){c=document.createElement("canvas");c.className="stair-foreground";c.setAttribute("aria-hidden","true");layer.append(c);actorStairOverlay.set(layer,c);}
+ if(!names.length){c.hidden=true;return;}
+ const sx=1670/mapWidth,sy=941/mapHeight,l=Math.max(0,Math.floor(rect.left*sx)),t=Math.max(0,Math.floor(rect.top*sy)),r=Math.min(1670,Math.ceil(rect.right*sx)),b=Math.min(941,Math.ceil(rect.bottom*sy));
+ if(r<=l||b<=t){c.hidden=true;return;}
+ const key=[l,t,r,b,...names].join("|");c.hidden=false;
+ if(c.dataset.key===key)return;c.dataset.key=key;
+ c.width=r-l;c.height=b-t;c.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;left:"+l/1670*100+"%;top:"+t/941*100+"%;width:"+(r-l)/1670*100+"%;height:"+(b-t)/941*100+"%;z-index:2147483646";
+ const g=c.getContext("2d");g.imageSmoothingEnabled=false;
+ for(const n of names)for(const p of stairForegroundParts.get(n)||[])if(p.x<r&&p.x+p.w>l&&p.y<b&&p.y+p.h>t)g.drawImage(p.canvas,p.x-l,p.y-t);
+}
 const actorLayers=new WeakMap(),maskCache=new Map(),rasterCache=new Map(),maskRequests=new WeakMap();
 // Explicit transparent pixels: no dependency on inline SVG fragment/luminance resolution.
 function rasterActorMask(active){
@@ -847,7 +861,9 @@ const url='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';if(maskCache.s
 function depthActor(el,percentX,percentY,groundY=null,phaseOverride=false,support=null){let layer=actorLayers.get(el);if(!layer){layer=document.createElement("div");layer.className="actor-layer";layer.dataset.actor=el.id;el.before(layer);layer.append(el);actorLayers.set(el,layer);}
 const x=percentX*mapWidth/100,y=percentY*mapHeight/100,contactY=groundY??y,z=String(depth(contactY));el.style.zIndex=z;layer.style.zIndex=z;
 const w=el.offsetWidth*mapWidth/(layer.clientWidth||mapWidth),h=el.offsetHeight*mapHeight/(layer.clientHeight||mapHeight),pad=el.id==="visitor"||el.id==="cursor-bot"?Math.max(w,h)*1.6:4;
-const rect={left:x-w/2-pad,right:x+w/2+pad,top:y-h-pad,bottom:y+h*.25+pad};if(el.id==='cursor-bot')liveCursorClip(layer,actorClipOccluders(cursorOccluders(x,y,contactY,rect,phaseOverride).filter(o=>o.name!==support)),{left:x-w*1.4,right:x+w*1.4,top:y-h*1.4,bottom:y+h*.5});else liveActorMask(layer,actorClipOccluders(contactOccluders(x,contactY,rect)));layer.dataset.anchorX=x.toFixed(2);layer.dataset.anchorY=contactY.toFixed(2);layer.dataset.visualY=y.toFixed(2);}
+const rect={left:x-w/2-pad,right:x+w/2+pad,top:y-h-pad,bottom:y+h*.25+pad};const active=el.id==='cursor-bot'?cursorOccluders(x,y,contactY,rect,phaseOverride).filter(o=>o.name!==support):contactOccluders(x,contactY,rect);
+if(el.id==='cursor-bot')liveCursorClip(layer,actorClipOccluders(active),{left:x-w*1.4,right:x+w*1.4,top:y-h*1.4,bottom:y+h*.5});else liveActorMask(layer,actorClipOccluders(active));
+drawActorStairForeground(layer,active,{left:x-w*.55,right:x+w*.55,top:y-h,bottom:y+h*.22});layer.dataset.anchorX=x.toFixed(2);layer.dataset.anchorY=contactY.toFixed(2);layer.dataset.visualY=y.toFixed(2);}
 // Painter operates in canonical 835x471 reference coordinates, but exports
 // the full native artwork resolution. The union is the initial foreground
 // silhouette; object-specific depth/front profiles remain unchanged.
