@@ -461,7 +461,7 @@ function drawActorStairForeground(layer,active,rect){
  if(!names.length){c.hidden=true;return;}
  const sx=1670/mapWidth,sy=941/mapHeight,l=Math.max(0,Math.floor(rect.left*sx)),t=Math.max(0,Math.floor(rect.top*sy)),r=Math.min(1670,Math.ceil(rect.right*sx)),b=Math.min(941,Math.ceil(rect.bottom*sy));
  if(r<=l||b<=t){c.hidden=true;return;}
- const key=[l,t,r,b,draftRevisionKey(),...names].join("|");c.hidden=false;
+ const key=[l,t,r,b,draftRevisionKey(),draftMask?.editing?"preview:"+draftMask.previewRevision:"play",...names].join("|");c.hidden=false;
  if(c.dataset.key===key)return;c.dataset.key=key;
  c.width=r-l;c.height=b-t;c.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;left:"+l/1670*100+"%;top:"+t/941*100+"%;width:"+(r-l)/1670*100+"%;height:"+(b-t)/941*100+"%;z-index:2147483646";
  const g=c.getContext("2d");g.imageSmoothingEnabled=false;
@@ -561,7 +561,7 @@ function drawActorStairForeground(layer,active,rect){
   if(!showRear&&!showFront){c.hidden=true;return;}
   const l=Math.max(0,Math.floor(rect.left*sx)),t=Math.max(0,Math.floor(rect.top*sy)),r=Math.min(w,Math.ceil(rect.right*sx)),b=Math.min(h,Math.ceil(rect.bottom*sy));
   if(r<=l||b<=t){c.hidden=true;return;}
-  const key=[l,t,r,b,showRear,showFront,draftRevisionKey()].join("|");c.hidden=false;if(c.dataset.key===key)return;c.dataset.key=key;
+  const key=[l,t,r,b,showRear,showFront,draftRevisionKey(),draftMask?.editing?"preview:"+draftMask.previewRevision:"play"].join("|");c.hidden=false;if(c.dataset.key===key)return;c.dataset.key=key;
   c.width=r-l;c.height=b-t;c.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;left:"+l/w*100+"%;top:"+t/h*100+"%;width:"+(r-l)/w*100+"%;height:"+(b-t)/h*100+"%;z-index:2147483646";
   const g=c.getContext("2d");g.imageSmoothingEnabled=false;
   if(showRear)g.drawImage(rear,l,t,r-l,b-t,0,0,r-l,b-t);
@@ -680,6 +680,10 @@ function applyDraftRaster(g){
 function draftRevisionKey(){return draftEnabled()?"draft:"+draftMask.revision+":" : "";}
 // Separate rail redraws must obey the same explicit erase strokes as actor clips.
 function eraseStairDraft(g,l,t,r,b){
+ // While painting, the visible draft is newer than the compiled correction.
+ if(draftMask?.editing){
+  g.save();g.globalCompositeOperation="destination-in";g.drawImage(draftMask.g.canvas,l,t,r-l,b-t,0,0,r-l,b-t);g.restore();return;
+ }
  if(!draftEnabled())return;
  g.save();g.globalCompositeOperation="destination-out";g.drawImage(draftMask.correction.erase,l,t,r-l,b-t,0,0,r-l,b-t);g.restore();
 }
@@ -1407,7 +1411,7 @@ function installMaskPainter(){
  const get=id=>panel.querySelector("#"+id),size=get("mask-size"),status=get("mask-painter-status");
  const baseline=painterBaselineId(),storageKey="site-mask-painter-v1-"+baseline;
  let strokes=[],redo=[],active=false,painting=null,mode="add",lastMouse=null,storageOK=true,initialized=false,previewPoint=null;
- draftMask={g,baseline:baselineG,changed:false,enabled:true,editing:false,revision:0,correction:null};
+ draftMask={g,baseline:baselineG,changed:false,enabled:true,editing:false,revision:0,previewRevision:0,correction:null};
  function applyDraft(){
   draftMask.correction=compileDraftCorrection(strokes);draftMask.revision++;
   rasterCache.clear();decodedMasks.clear();
@@ -1419,9 +1423,13 @@ function installMaskPainter(){
   const r=scene.getBoundingClientRect(),w=cursor.offsetWidth*mapWidth/r.width,h=cursor.offsetHeight*mapHeight/r.height;
   const x=previewPoint[0],y=Math.min(mapHeight,previewPoint[1]+h*.4);
   cursor.style.left=x/mapWidth*100+"%";cursor.style.top=y/mapHeight*100+"%";
+  draftMask.previewRevision++;
   depthActor(cursor,x/mapWidth*100,y/mapHeight*100,y,false);
   const layer=actorLayers.get(cursor);
-  layer.style.clipPath=draftClipPath(layer,g,{left:x-w,right:x+w,top:y-h*1.2,bottom:y+h*.4});
+  // The union is an editing guide, not a depth-independent actor mask.
+  const names=new Set((layer.dataset.occluders||"").split("|"));
+  const active=occluderBounds.filter(o=>names.has(o.name));
+  layer.style.clipPath=draftClipPath(layer,g,{left:x-w*1.4,right:x+w*1.4,top:y-h*1.4,bottom:y+h*.5},active,baselineG);
   layer.dataset.clipKey="painter-preview";
  }
  function previewAt(p){previewPoint=p;refreshPreview();}
