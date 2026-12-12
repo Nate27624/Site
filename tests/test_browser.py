@@ -98,7 +98,7 @@ with sync_playwright() as p:
     check(page.evaluate("!visibleReceiver(150,239) && !visibleReceiver(230,260) && !visibleReceiver(203,357) && !visibleReceiver(20,20)"))
     check(page.evaluate("""()=>{const f=floorProjection(310,290);
         return f.supported&&f.y>=307&&visibleReceiver(f.x,f.y);}"""))
-    check(page.evaluate("!projectionAllowed('labFloor',520,280) && projectionAllowed('labFloor',520,390) && !projectionAllowed('stairs',420,200)"))
+    check(page.evaluate("!projectionAllowed('labFloor',520,280) && projectionAllowed('labFloor',520,390) && !projectionAllowed('stairFloor',420,200)"))
     check(page.evaluate("!floorProjection(203,357).supported"))
     # Visual contact is independent of physical flight and covers the complete artwork.
     check(page.evaluate("""()=>{const a=buildShadowAnchors();return a.some(p=>p.source==='path')&&a.some(p=>p.source==='floor');}"""))
@@ -273,15 +273,26 @@ with sync_playwright() as p:
     # Reduced motion gives deterministic opacity without depending on compositor clocks.
     page.emulate_media(reduced_motion='reduce')
     check(page.locator('#cursor-bot').evaluate("e=>Math.abs(Number(getComputedStyle(e).opacity)-.52)<.01"))
-    # Exact rail-post regression: pointer enters the post, but the complete robot
-    # remains visible as one translucent sprite, with no mask and no clone.
+    # Rail-post regression: hard foreground geometry survives phasing; the
+    # independent glint retains the exact click position.
     pointer_ref(325,348)
     check(page.locator('#cursor-bot').get_attribute('data-phasing')=='true')
     check('front-rail-left-post-1' in page.locator('#cursor-bot').get_attribute('data-intersections'))
-    check(page.locator('#cursor-bot').evaluate("e=>e.parentElement.style.maskImage==='none' && e.querySelectorAll('.bot-shell').length===1"))
+    check(page.locator('#cursor-bot').evaluate("e=>e.parentElement.style.maskImage.includes('data:image/png') && e.parentElement.dataset.occluders.includes('front-rail-left-post-1') && e.querySelectorAll('.bot-shell').length===1"))
     check(page.locator('#cursor-bot').evaluate("e=>Math.abs(Number(getComputedStyle(e).opacity)-.52)<.01"))
     if screenshot_dir:
         page.screenshot(path=str(Path(screenshot_dir) / 'cursor-rail-phase.png'))
+    # Decode the actual player's active mask: rail post is opaque foreground, gap stays visible.
+    check(page.evaluate("""async()=>{const layer=document.querySelector('#cursor-bot').parentElement;
+        const im=new Image();im.src=layer.style.maskImage.slice(5,-2);await im.decode();
+        const c=document.createElement('canvas');c.width=1670;c.height=941;
+        const g=c.getContext('2d');g.drawImage(im,0,0);
+        const alpha=(x,y)=>g.getImageData(Math.floor(x*1670/835),Math.floor(y*941/471),1,1).data[3];
+        return alpha(325,348)===0&&alpha(332,347)===255;}"""))
+    # Stair/desk corner: foreground post blocks player, but not when the player is below it.
+    check(page.evaluate("""()=>{const r={left:460,right:500,top:275,bottom:330};
+        return cursorOccluders(486,305,345,r,true).some(o=>o.name==='stair-near-rail-post-6') &&
+        !cursorOccluders(486,340,345,r,true).some(o=>o.name==='stair-near-rail-post-6');}"""))
     # An overlap can be caused by the hat/body even outside the mouse point.
     check(page.evaluate("""()=>{const p=cursorPresentation(325,357,22,22);
         return p.phasing && p.coverage>0 && p.objects.some(n=>n.startsWith('front-rail-left'));}"""))

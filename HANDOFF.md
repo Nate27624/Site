@@ -123,3 +123,8 @@ Commit 79c7a33ea1faa69b5ba368b4d7c3aaf2e0b6a4a9 adds root index.html: actual hou
 - Visual shadow projection is now independent of physical flight and actor depth. Visible floor contact stays under the pointer; elsewhere sampled navigation centerlines are preferred, with wider floor samples as a fallback. No shadow is intentionally hidden while the in-scene mouse robot is visible. The existing floor mask still excludes water, walls and furniture.
 - Shadow opacity has a .46 floor and size increases with projection distance. `?shadow` displays the actual projected vector and contact/path/floor source.
 - Geometry verification: 15960 reference-grid points (5px spacing), 0 missing or invalid anchors, 1892 safe anchor samples (425 centerline samples). Browser regression coverage added; live artwork/browser appearance not verified in this session.
+
+
+### Hard foreground railing correction
+- User screenshot showed player robot over the upper stair/desk railing. Root cause: the cursor always passed `phaseOverride=true`, disabling every actor mask. The cursor now preserves hard railing occlusion during phasing and uses normal foreground masks when not phasing. The click glint remains unmasked; no artwork was regenerated or replaced.
+- Added active cursor mask alpha and upper stair corner front/behind regression tests. Fixed the existing acceptance test's invalid receiver identifier (stairs -> stairFloor). Browser CI pending.
