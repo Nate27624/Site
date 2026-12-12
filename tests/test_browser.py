@@ -224,6 +224,10 @@ with sync_playwright() as p:
           if(p.source==='none'&&p.surface!==null)return false;
         }return Object.values(counts).every(n=>n>0);}"""))
     check(page.evaluate("""()=>{const cases=[[310,319,"normal","loungeFloor"],[206,299,"normal","loungeFloor"],[230,260,"phase","loungeFloor"],[310,290,"phase","loungeFloor"],[325,348,"hover",null],[20,20,"hover",null],[203,357,"hover",null],[150,239,"hover","terraceFloor"],[700,200,"hover","deskFloor"],[748,291,"normal","deskFloor"],[510,431,"normal","labFloor"]];return cases.every(([x,y,mode,surface])=>{const f=cursorPresentation(x,y,21,21);return f.mode===mode&&f.shadow.surface===surface;});}"""))
+    # Fire is a fast-swipe effect; ordinary cursor motion must not ignite it.
+    check(page.evaluate("""()=>[0,.16,.32,.6,1,1.19].every(v=>exhaustProfile(v).fire===0)
+        && [1.2,1.6,2.5].every(v=>exhaustProfile(v).fire>0)
+        && exhaustProfile(2.5).spacing<exhaustProfile(1.2).spacing"""))
     # The orrery air volume supports a shadow without becoming an NPC floor.
     check(page.evaluate("""()=>{for(const [x,y] of [[479,100],[445,95],[510,90],[470,120],[525,115]]){
         const f=cursorPresentation(x,y,21,21);
