@@ -383,8 +383,8 @@ function paintSilhouette(g,o){
 // floor-colored hole in the player, which is the more disruptive failure.
 function railMaterialPixel(r,g,b,a=255){
  if(a<128)return false;
- const darkTimber=r<170&&r-g>=12&&g-b>=6;
- const warmTimber=r-g>=18&&g-b>=Math.max(22,g*.18)&&b<=112;
+ const darkTimber=r<170&&r-g>=12&&g-b>=3&&b<=95;
+ const warmTimber=r-g>=18&&g-b>=Math.max(22,g*.18)&&b<=100;
  const gold=g>=125&&r>=g+12&&g-b>=44;
  return darkTimber||warmTimber||gold;
 }
