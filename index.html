@@ -1738,24 +1738,23 @@ function ambientFrame(o,kind,phase){
     d=9*wave+32*crest*(.25+.75*glint);break;
    }
    case "waterfall":{
-    // Preserve the original motion and brightness of the falling curtain.
-    // Ease only the narrow junction between the painted lip and the stream.
-    const lane=.55+.45*Math.sin(i*.29+Math.sin(i*.075)*2);
-    const flow=j*.24-angle*3+i*.065, fine=j*.59-angle*5+i*.21;
-    const streak=Math.pow(Math.max(0,Math.cos(flow)),5);
-    const spray=Math.pow(Math.max(0,Math.cos(fine)),9);
-    const lip=Math.max(0,1-v*13);
+    // Smooth, vertically interpolated water texture with lively gravity flow.
+    // Keep the calm source lip fixed; blend only at the spillway junction.
     const y=o.y+j+.5;
     const t=Math.max(0,Math.min(1,(y-o.lipY)/o.fadeY));
     const gain=t*t*(3-2*t);
     if(gain===0)continue;
-    sy+=Math.round(3*Math.sin(flow));sx+=Math.round(1.4*Math.sin(j*.09-angle));
-    const light=12*Math.sin(flow)+52*streak*lane+19*spray;
-    const lipPulse=lip*12*(.5+.5*Math.cos(angle*3+i*.4));
-    if(gain===1){d=light+lipPulse;break;}
-    const q=sy*o.w+sx;
-    const from=sx>=0&&sx<o.w&&sy>=0&&sy<o.h&&o.mask[q]&&o.y+sy+.5>o.lipY?q*4:p;
-    for(let c=0;c<3;c++)out[p+c]=o.rgba[p+c]+gain*(o.rgba[from+c]-o.rgba[p+c]+light)+gain*gain*lipPulse;
+    const lane=.65+.35*Math.sin(i*.18+Math.sin(i*.075));
+    const flow=j*.24-angle*3+i*.04;
+    const drift=3*gain*Math.sin(flow);
+    const sampleY=j+drift,y0=Math.floor(sampleY),mix=sampleY-y0;
+    const rowPixel=y=>y>=0&&y<o.h&&o.mask[y*o.w+i]&&o.y+y+.5>o.lipY?(y*o.w+i)*4:p;
+    const a=rowPixel(y0),b=rowPixel(y0+1);
+    const light=10*Math.sin(flow)+44*Math.pow(Math.max(0,Math.cos(flow)),3)*lane;
+    for(let c=0;c<3;c++){
+     const shifted=o.rgba[a+c]*(1-mix)+o.rgba[b+c]*mix;
+     out[p+c]=o.rgba[p+c]+gain*(shifted-o.rgba[p+c]+light);
+    }
     continue;
    }
    case "orbit":{
