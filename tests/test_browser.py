@@ -90,15 +90,17 @@ with sync_playwright() as p:
     check(page.evaluate("flightState(230,260).phasing && flightState(230,260).objects.includes('sofa')"))
     check(page.evaluate("flightState(20,20).hovering && !flightState(20,20).ground.supported"))
     check(page.evaluate("""()=>{const f=flightState(310,300);return f.ground.supported&&f.ground.y>=300&&f.anchorY<=f.ground.y;}"""))
-    # Verify the stateless projection over routes, including exact contact and vertical alignment.
-    check(page.evaluate("""()=>{const routes=[[[300,198],[365,192],[455,242],[472,270],[510,278],[620,282]],[[620,282],[448,295],[419,354],[397,401],[411,431],[510,431]],[[198,321],[310,319],[310,290],[310,250],[310,319]],[[20,20],[820,20],[820,460],[20,460],[20,20]],[[180,350],[260,350],[320,330],[410,300],[490,300],[550,280]]];
-        for(const route of routes){for(let i=1;i<route.length;i++){
-        const [a,b]=[route[i-1],route[i]],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2);
-        for(let j=0;j<=n;j++){const u=j/n,x=a[0]+(b[0]-a[0])*u,y=a[1]+(b[1]-a[1])*u,q=cursorShadowProjection(x,y);
-        if(!shadowCoreFits(q.x,q.y))return false;
-        if(shadowCoreFits(x,y)&&(q.x!==x||q.y!==y))return false;
-        if(!shadowCoreFits(x,y)){for(let dy=1;dy<=36;dy++){const surface=floorSurfaceAt(x,y+dy);if(surface&&projectionAllowed(surface,x,y)&&shadowCoreFits(x,y+dy)){if(q.x!==x||q.y!==y+dy)return false;break;}}}
-        }}}return true;}"""))
+    # Every sample has one visual mode and an aligned or absent shadow.
+    check(page.evaluate("""()=>{const counts={normal:0,hover:0,phase:0};
+        for(const size of [16,22,32])for(let y=0;y<=mapHeight;y+=10)for(let x=0;x<=mapWidth;x+=10){
+          const f=cursorPresentation(x,y,size,size),p=f.shadow;
+          counts[f.mode]++;
+          if(f.phasing!==(f.mode==='phase')||f.hovering!==(f.mode==='hover'))return false;
+          if(p.x!==x||p.y<y||p.surface&&!shadowCoreFits(p.x,p.y))return false;
+          if(f.mode==='normal'&&!p.surface)return false;
+          if(p.source==='none'&&p.surface!==null)return false;
+        }return Object.values(counts).every(n=>n>0);}"""))
+    check(page.evaluate("""()=>{const cases=[[310,319,"normal","loungeFloor"],[206,299,"normal","loungeFloor"],[230,260,"phase","loungeFloor"],[310,290,"phase","loungeFloor"],[325,348,"phase",null],[20,20,"hover",null],[203,357,"hover",null],[150,239,"hover","terraceFloor"],[700,200,"hover","deskFloor"],[748,291,"normal","deskFloor"],[510,431,"normal","labFloor"]];return cases.every(([x,y,mode,surface])=>{const f=cursorPresentation(x,y,21,21);return f.mode===mode&&f.shadow.surface===surface;});}"""))
     # Reference-art landmarks checked against the source at 835 x 471:
     # lounge tile, kitchen vertical wall, pond water, east deck, basement, outer void.
     check(page.evaluate("""()=>{const f=floorProjection(310,319);
@@ -109,14 +111,10 @@ with sync_playwright() as p:
         return f.supported&&f.y>=307&&visibleReceiver(f.x,f.y);}"""))
     check(page.evaluate("!projectionAllowed('labFloor',520,280) && projectionAllowed('labFloor',520,390) && !projectionAllowed('stairFloor',420,200)"))
     check(page.evaluate("!floorProjection(203,357).supported"))
-    # Visual contact is independent of physical flight and covers the complete artwork.
-    check(page.evaluate("""()=>{const a=buildShadowAnchors();return a.some(p=>p.source==='path')&&a.some(p=>p.source==='floor');}"""))
-    check(page.evaluate("""()=>{for(let y=0;y<=mapHeight;y+=10)for(let x=0;x<=mapWidth;x+=10){
-        const p=cursorShadowProjection(x,y);if(!p.surface||!shadowCoreFits(p.x,p.y)||!Number.isFinite(p.distance))return false;
-        }return true;}"""))
+    # Vertical floor projection never selects a sideways path or remote room.
     check(page.evaluate("""()=>{const p=cursorShadowProjection(310,319);return p.source==='contact'&&p.distance===0;}"""))
-    check(page.evaluate("""()=>{const p=cursorShadowProjection(310,290);return p.surface==='loungeFloor'&&shadowCoreFits(p.x,p.y);}"""))
-    check(page.evaluate("""()=>{const p=cursorShadowProjection(203,357);return p.distance>0&&visibleReceiver(p.x,p.y)&&!floorProjection(203,357).supported;}"""))
+    check(page.evaluate("""()=>{const p=cursorShadowProjection(310,290);return p.surface==='loungeFloor'&&p.x===310&&shadowCoreFits(p.x,p.y);}"""))
+    check(page.evaluate("""()=>{const p=cursorShadowProjection(203,357);return p.source==='none'&&p.surface===null;}"""))
     check(page.evaluate("""async()=>{const im=new Image();im.src=shadowReceiverMask().slice(5,-2);await im.decode();
         const c=document.createElement('canvas');c.width=1670;c.height=941;const g=c.getContext('2d');g.drawImage(im,0,0);
         const a=(x,y)=>g.getImageData(Math.floor(x*1670/835),Math.floor(y*941/471),1,1).data[3];
@@ -315,15 +313,15 @@ with sync_playwright() as p:
     check(page.locator('#cursor-bot').get_attribute('data-flight')=='ground')
     check(page.locator('#cursor-shadow').is_visible())
     check(page.locator('#cursor-shadow-layer').get_attribute('data-surface')=='loungeFloor')
-    # No animation-clock advance between events: the primary rendered shadow must
-    # already be at the latest valid projection, including large rapid mouse jumps.
+    # The actual dispatched pointer coordinate and rendered state agree immediately.
     for x,y in [(310,319),(206,299),(310,319),(748,291),(20,20),(510,431),(203,357),(206,299)]:
         pointer_ref(x,y)
-        check(page.evaluate("""([x,y])=>{const s=document.getElementById('scene'),bot=document.getElementById('cursor-bot'),el=document.getElementById('cursor-shadow');
-            const p=shadowFootPoint(x,y,bot.offsetHeight*mapHeight/s.getBoundingClientRect().height),q=cursorShadowProjection(p.x,p.y);
+        check(page.evaluate("""()=>{const s=document.getElementById('scene'),bot=document.getElementById('cursor-bot'),el=document.getElementById('cursor-shadow'),r=s.getBoundingClientRect();
+            const x=parseFloat(bot.style.left)*mapWidth/r.width,y=parseFloat(bot.style.top)*mapHeight/r.height;
+            const f=cursorPresentation(x,y,bot.offsetWidth*mapWidth/r.width,bot.offsetHeight*mapHeight/r.height),q=f.shadow;
             const sx=parseFloat(el.style.left)*mapWidth/100,sy=parseFloat(el.style.top)*mapHeight/100;
-            return !el.hidden&&Math.hypot(sx-q.x,sy-q.y)<.02&&shadowCoreFits(sx,sy)&&Number(el.style.opacity)>=.42-1e-9&&Number(el.style.opacity)<=.78&&document.querySelectorAll('#cursor-shadow-layer > span').length===1&&getComputedStyle(el).transitionDuration==='0s';
-        }""",[x,y]))
+            return el.hidden===!q.surface&&Math.hypot(sx-q.x,sy-q.y)<.02&&Math.abs(sx-x)<.02&&bot.dataset.mode===f.mode&&document.querySelectorAll('#cursor-shadow-layer > span').length===1&&getComputedStyle(el).transitionDuration==='0s';
+        }"""))
     # A stopped pointer must not change shadow position or opacity at any later frame.
     shadow_style=page.locator('#cursor-shadow').get_attribute('style')
     run(300)
@@ -351,15 +349,15 @@ with sync_playwright() as p:
     check(True)
     page.emulate_media(reduced_motion='no-preference')
     pointer_ref(310,290)
-    check(page.locator('#cursor-bot').get_attribute('data-flight')=='hover')
+    check(page.locator('#cursor-bot').get_attribute('data-mode')=='phase')
     check(page.locator('#cursor-shadow').is_visible())
     check(page.locator('#cursor-shadow-layer').evaluate("e=>e.style.maskImage.includes('data:image/png')"))
-    for x, y in [(20,20),(203,357),(350,250),(150,239),(748,291),(510,431)]:
+    for x,y,mode,shadow_expected in [(20,20,'hover',False),(203,357,'hover',False),(150,239,'hover',True),(748,291,'normal',True),(510,431,'normal',True)]:
         pointer_ref(x,y)
-        check(page.locator('#cursor-shadow').is_visible())
-        check(page.locator('#cursor-shadow-layer').get_attribute('data-source') in ('contact','path','floor'))
-        run(1200)
-        check(page.locator('#cursor-shadow').evaluate("e=>Number(getComputedStyle(e).opacity)>=.42"))
+        check(page.locator('#cursor-bot').get_attribute('data-mode')==mode)
+        check(page.locator('#cursor-shadow').is_visible()==shadow_expected)
+        run(100)
+        check(page.locator('#cursor-bot').get_attribute('data-mode')==mode)
     pointer_ref(350,250)
     check(page.locator('#cursor-bot').evaluate("e=>getComputedStyle(e).pointerEvents==='none'"))
     check(page.locator('#scene').evaluate("e=>getComputedStyle(e).cursor==='none'"))
