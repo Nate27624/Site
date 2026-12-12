@@ -111,6 +111,54 @@
           "Baked tree must be removed and hidden background repaired."
         ]
       }
+    },
+    {
+      "id": "portal-side-plant",
+      "status": "technical candidate; visual approval pending",
+      "source": "independent image generation; alpha threshold 128, nearest-neighbor downscale, 48-color indexed PNG",
+      "idle": "plants/portal-side.png",
+      "git_blob": "0ba1eb7b195302f131ee3dadfb5d99494694ac58",
+      "origin": [
+        494,
+        335
+      ],
+      "dimensions": [
+        58,
+        71
+      ],
+      "anchor": [
+        29,
+        68
+      ],
+      "depth": 204,
+      "animation": {
+        "frames": 24,
+        "frame_ms": 160,
+        "loop_ms": 3840,
+        "method": "integer scanline displacement, amplitude 2 px, bottom rows 44–70 fixed; click accelerates one sway cycle",
+        "reduced_motion": "static idle",
+        "review": "plant-review.html"
+      },
+      "audit": {
+        "opaque_pixels": 1689,
+        "transparent_pixels": 2429,
+        "nontransparent_border_pixels": 0,
+        "bbox": [
+          3,
+          6,
+          55,
+          69
+        ],
+        "unique_frames": 11,
+        "seam_changed_pixels": 0,
+        "max_adjacent_changed_pixels": 296,
+        "all_frames_fixed_pot": true,
+        "all_frames_opaque_count_preserved": true
+      },
+      "blockers": [
+        "Master and production source image retrieval failed in this session; registration based on independent lab bounds, not accepted visual comparison.",
+        "Baked plant must be removed and underlying scene repaired before production replacement."
+      ]
     }
   ],
   "queue": [
