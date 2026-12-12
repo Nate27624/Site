@@ -95,8 +95,8 @@ function launch(){
  const target=robot.queue[0];if(target){let dx=target[0]-robot.x,dz=target[1]-robot.z,d=Math.hypot(dx,dz),s=dt*1.55;if(d<=s){robot.x=target[0];robot.z=target[1];robot.queue.shift();if(!robot.queue.length&&robot.manual)setStatus("Dusty arrived. Select Patrol to resume.");}else if(d>0){robot.x+=dx/d*s;robot.z+=dz/d*s;}}
  draw();raf=requestAnimationFrame(tick);}}
  function sync(){if(raf)cancelAnimationFrame(raf);raf=0;last=0;draw();if(running&&!document.hidden)raf=requestAnimationFrame(tick);document.querySelector("#pause").textContent=running?"Pause":"Play";}
- function go(p){const path=W.path([robot.x,robot.z],p);if(!path){setStatus("That spot is blocked. Choose an open floor tile.");return false;}robot.manual=true;robot.queue=path;if(!running){robot.x=p[0];robot.z=p[1];robot.queue=[];draw();}setStatus("Dusty: heading to selected floor tile.");return true;}
- function interact(id){if(id==="sofa"){bounce=1;setStatus("The couch cushions bounce.");}if(id==="table"){angle+=.8;setStatus("The little globe spins.");}if(id==="lamp"){light=!light;setStatus(light?"Lamp on.":"Lamp off.");}if(id==="robot"){look=1-look;setStatus("Dusty: beep.");}draw();}
+ function go(p){const path=W.path([robot.x,robot.z],p);if(!path){setStatus("That spot is blocked. Choose an open floor tile.");return false;}robot.manual=true;robot.queue=path;if(!running){robot.x=p[0];robot.z=p[1];robot.queue=[];draw();}setStatus(running?"Dusty: heading to selected floor tile.":"Dusty arrived.");return true;}
+ function interact(id){if(id==="sofa"){bounce=running?1:.5;setStatus("The couch cushions bounce.");}if(id==="table"){angle+=.8;setStatus("The little globe spins.");}if(id==="lamp"){light=!light;setStatus(light?"Lamp on.":"Lamp off.");}if(id==="robot"){look=1-look;setStatus("Dusty: beep.");}draw();}
  function projected(x,y,z){const p=W.camera(x,y,z);return [(p[0]-view.cx)*view.sx,(p[1]-view.cy)*view.sy];}
  canvas.addEventListener("click",e=>{const r=canvas.getBoundingClientRect(),sx=(e.clientX-r.left)/r.width*2-1,sy=1-(e.clientY-r.top)/r.height*2;const px=sx/view.sx+view.cx,py=sy/view.sy+view.cy;
  // Ray sample in actual 3D from near to far for interaction; floor inverse is exact.
@@ -107,7 +107,7 @@ function launch(){
  go(floor);});
  document.querySelector("#pause").onclick=()=>{running=!running;sync();};
  document.querySelector("#patrol").onclick=()=>{const options=W.route.map((p,i)=>({p,i,path:W.path([robot.x,robot.z],p)})).filter(o=>o.path).sort((a,b)=>Math.hypot(a.p[0]-robot.x,a.p[1]-robot.z)-Math.hypot(b.p[0]-robot.x,b.p[1]-robot.z));if(options.length){robot.queue=options[0].path;robot.next=(options[0].i+1)%W.route.length;robot.manual=false;if(!running){robot.x=options[0].p[0];robot.z=options[0].p[1];robot.queue=[];draw();}setStatus("Dusty: cleaning patrol.");}};
- document.querySelector("#rear").onclick=()=>go(W.route[0]);document.querySelector("#front").onclick=()=>go(W.route[2]);
+ document.querySelector("#rear").onclick=()=>go([4.9,2.7]);document.querySelector("#front").onclick=()=>go([4,5.15]);
  document.querySelector("#debug").onclick=()=>{debug=!debug;document.querySelector("#debug").setAttribute("aria-pressed",String(debug));draw();};
  for(const id of ["sofa","table","lamp","robot"])document.querySelector("#"+id).onclick=()=>interact(id);
  addEventListener("resize",()=>{resize();draw();});document.addEventListener("visibilitychange",sync);
