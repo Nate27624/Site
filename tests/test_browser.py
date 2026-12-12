@@ -664,6 +664,9 @@ with sync_playwright() as p:
     run(120)
     check(page.locator('#cursor-bot').get_attribute('data-drive')=='flight')
     pointer_ref(206,299)
+    # Confirmed physical floor must deploy wheels on the first pointer event.
+    check(page.locator('#cursor-bot').get_attribute('data-drive')=='roll')
+    check(page.locator('#cursor-bot').evaluate("""e=>getComputedStyle(e.querySelector('.bot-thruster'),'::after').content==='none'"""))
     run(300)
     check(page.locator('#cursor-bot').get_attribute('data-drive')=='roll')
     check(page.locator('#cursor-bot .bot-wheel').count()==2)
