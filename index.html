@@ -1357,7 +1357,7 @@ function installDepthAudit(stats){
  label.textContent="Orange: seed / cyan: native mask or source-edge contour | "+stats.filter(v=>v.adjusted).length+" objects refined, "+stats.reduce((n,v)=>n+v.adjusted,0)+" adjusted contour samples";root.append(label);
 }
 nativeArt.crossOrigin="anonymous";nativeArt.src="assets/environments/house-clean-v1.png";
-function paletteMatch(k,r,g,b){if(k==="cyan")return (b>r+20&&g>r+12&&b>95)||(r>185&&g>210&&b>215);if(k==="gold")return (r>155&&g>75&&r>b+35&&g>b+5)||(r>225&&g>205&&b>155);if(k==="water")return b>r+24&&g>r+14&&b>80;if(k==="fallwater")return b>r+22&&g>r+22&&b>108&&g>95&&Math.abs(b-g)<65;if(k==="leaf")return g>r+12&&g>b+6;if(k==="lamp")return r>145&&g>85&&r>b+30&&g>b+12;return true;}
+function paletteMatch(k,r,g,b){if(k==="cyan")return (b>r+20&&g>r+12&&b>95)||(r>185&&g>210&&b>215);if(k==="gold")return (r>155&&g>75&&r>b+35&&g>b+5)||(r>225&&g>205&&b>155);if(k==="water")return b>r+24&&g>r+14&&b>80;if(k==="fallwater")return (b>r+12&&b>g+4&&b>95&&g>50)||(b>150&&g>130&&b>r+8)||(r>200&&g>210&&b>225);if(k==="leaf")return g>r+12&&g>b+6;if(k==="lamp")return r>145&&g>85&&r>b+30&&g>b+12;return true;}
 const toNative=p=>p.map(([x,y])=>[x*1670/mapWidth,y*941/mapHeight]);
 function sourceSpec(name){
  const id=effects[name][0],direct=definitions[{"globe":"search-globe"}[id]||id];if(direct)return direct;
@@ -1371,33 +1371,7 @@ function prepareEffect(name){return preparePatch(name,sourceSpec(name));}
 function preparePatch(name,spec){if(preparedEffects.has(name))return preparedEffects.get(name);if(!nativePixels||!spec)return null;
  const all=spec.polys.flat(),x=Math.max(0,Math.floor(Math.min(...all.map(p=>p[0])))),y=Math.max(0,Math.floor(Math.min(...all.map(p=>p[1])))),w=Math.min(artW-x,Math.ceil(Math.max(...all.map(p=>p[0])))-x+1),h=Math.min(artH-y,Math.ceil(Math.max(...all.map(p=>p[1])))-y+1);
  const mask=new Uint8Array(w*h),rgba=new Uint8ClampedArray(w*h*4);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const p=((y+j)*artW+x+i)*4,k=j*w+i;if(spec.polys.some(v=>inPolygon([x+i+.5,y+j+.5],v))&&paletteMatch(spec.key,nativePixels[p],nativePixels[p+1],nativePixels[p+2])){mask[k]=1;rgba.set(nativePixels.subarray(p,p+4),k*4);}}
- if(spec.stream){
- // Keep actual gravity-aligned water runs, rather than all blue sky pixels.
- const eligible=mask.slice();mask.fill(0);rgba.fill(0);
- for(let i=0;i<w;i++){
-  let run=0;
-  for(let j=0;j<=h;j++){
-   const k=j*w+i,p=((y+j)*artW+x+i)*4;
-   const known=x+i>=278&&x+i<=544&&y+j>=716;
-   let contrast=0;
-   if(j<h&&eligible[k]){
-    const rr=nativePixels[p],gg=nativePixels[p+1],bb=nativePixels[p+2];
-    for(const dx of [-7,7,-15,15]){
-     const xx=x+i+dx;if(xx<0||xx>=artW)continue;
-     const z=p+dx*4;contrast=Math.max(contrast,Math.abs(gg-nativePixels[z+1])+Math.abs(bb-nativePixels[z+2])+Math.abs(rr-nativePixels[z]));
-    }
-   }
-   if(j<h&&eligible[k]&&(known||contrast>38)){run++;continue;}
-   if(run>=12)for(let jj=j-run;jj<j;jj++){
-    const kk=jj*w+i,pp=((y+jj)*artW+x+i)*4;mask[kk]=1;rgba.set(nativePixels.subarray(pp,pp+4),kk*4);
-   }
-   run=0;
-  }
- }
- // Recover narrow stream interiors enclosed by qualifying vertical edges.
- for(let j=0;j<h;j++){let last=-100;for(let i=0;i<w;i++){const k=j*w+i;if(!mask[k])continue;if(i-last<=18)for(let a=last+1;a<i;a++){const kk=j*w+a;if(!eligible[kk])continue;const pp=((y+j)*artW+x+a)*4;mask[kk]=1;rgba.set(nativePixels.subarray(pp,pp+4),kk*4);}last=i;}}
- }
- const o={...spec,x,y,w,h,mask,rgba};preparedEffects.set(name,o);return o;
+  const o={...spec,x,y,w,h,mask,rgba};preparedEffects.set(name,o);return o;
 }
 function reactionFrame(o,t){const out=o.rgba.slice();if(t<=0||t>=1)return out;const a=Math.sin(Math.PI*t),phase=Math.floor(t*14)/14;
  for(let j=0;j<o.h;j++)for(let i=0;i<o.w;i++){const k=j*o.w+i;if(!o.mask[k])continue;const p=k*4;let sy=j,sx=i,delta=0;
@@ -1422,7 +1396,12 @@ function reactionFrame(o,t){const out=o.rgba.slice();if(t<=0||t>=1)return out;co
 // Independent native-pixel ambient channels; original artwork and actor depth stay fixed.
 const ambientChannels=[
  {name:"pond",source:"Koi pond",kind:"water",period:2400,offset:.15},
- {name:"waterfalls",kind:"waterfall",period:1400,offset:.2},
+ {name:"waterfalls",kind:"waterfall",poly:[[68,348],[74,343],[82,342],[90,346],[94,349],[91,354],[88,364],[89,449],[84,455],[67,455],[64,450],[65,375],[66,354]],period:1350,offset:0.2},
+ {name:"waterfall-pond",kind:"waterfall",poly:[[207,384],[226,381],[235,385],[239,393],[241,471],[210,471],[209,395]],period:1450,offset:0.37},
+ {name:"waterfall-distant-left",kind:"waterfall",poly:[[30,78],[35,76],[44,74],[43,77],[38,81],[39,124],[30,129]],period:1900,offset:0.61},
+ {name:"waterfall-city",kind:"waterfall",poly:[[769,48],[772,47],[776,48],[775,66],[769,66]],period:1650,offset:0.48},
+ {name:"waterfall-distant-right",kind:"waterfall",poly:[[802,102],[807,101],[813,103],[813,145],[806,146],[806,105]],period:1850,offset:0.78},
+ {name:"waterfall-distant-low",kind:"waterfall",poly:[[798,407],[805,407],[812,410],[812,445],[805,447],[803,413]],period:1750,offset:0.08},
  {name:"desk-globe",occluder:"desk-side-globe",kind:"globe",key:"cyan",period:3600,offset:.42},
  {name:"telescope-focus",source:"Telescope",kind:"optics",period:6900,offset:.12},
  {name:"observatory-console",occluder:"observatory-console",kind:"terminal",key:"cyan",period:5300,offset:.76},
@@ -1439,7 +1418,7 @@ const ambientPatches=new Map();let ambientElapsed=0,ambientStep=-1;
 function ambientSpec(ch){
  // Restrict falling water to blue/cyan pixels immediately below the pond
  // and its visible outer lip; never alter the surrounding island/sky pixels.
- if(ch.kind==="waterfall")return {polys:[toNative([[0,335],[139,335],[146,358],[194,378],[246,370],[266,357],[281,335],[835,335],[835,471],[0,471]])],key:"fallwater",kind:ch.kind,stream:true};
+ if(ch.kind==="waterfall")return {polys:[toNative(ch.poly)],key:"fallwater",kind:ch.kind};
  if(ch.source)return sourceSpec(ch.source);
  const o=occluderByName.get(ch.occluder);
  return o?{polys:[toNative(o.poly)],key:ch.key,kind:ch.kind}:null;
@@ -1637,70 +1616,73 @@ function buildArticulation(id,rect,predicate,pivot,mode,source){
  const o={id,x,y,w,h,canvas,g,sprite,back,pivot:[pivot[0]-x,pivot[1]-y],mode,source,count};
  articulated.set(id,o);return o;
 }
-function findWindmill(){
- // Search exterior sky/edge regions for four coherent contrast arms. No guessed
- // overlay is rendered when the source does not yield a sufficiently clear hub.
- const W=artW,H=artH;
- const lum=new Float32Array(W*H);
- for(let k=0;k<lum.length;k++)lum[k]=nativePixels[k*4]*.299+nativePixels[k*4+1]*.587+nativePixels[k*4+2]*.114;
- const at=(x,y)=>lum[Math.round(y)*W+Math.round(x)];
- function score(x,y,r,theta){
-  let min=Infinity,total=0,sign=0;
-  for(let arm=0;arm<4;arm++){
-   const a=theta+arm*Math.PI/2,dx=Math.cos(a),dy=Math.sin(a),px=-dy,py=dx;
-   let sum=0;
-   for(const f of [.42,.63,.83]){
-    const xx=x+dx*r*f,yy=y+dy*r*f,d=Math.max(2,r*.16);
-    sum+=at(xx,yy)-(at(xx+px*d,yy+py*d)+at(xx-px*d,yy-py*d))/2;
-   }
-   sum/=3;if(!arm)sign=Math.sign(sum);if(Math.sign(sum)!==sign)return 0;
-   min=Math.min(min,Math.abs(sum));total+=Math.abs(sum);
-  }
-  return min*.75+total*.0625;
+// These traces are measured against the actual 1670×941 clean plate.
+const canopyTrace=[[15,527],[23,497],[45,486],[45,460],[76,454],[78,431],[101,429],[109,409],[139,413],[153,402],[177,406],[199,409],[217,402],[239,410],[245,436],[264,441],[280,452],[290,481],[286,512],[275,528],[247,525],[228,539],[200,549],[181,541],[166,532],[152,547],[130,538],[111,552],[90,556],[79,570],[54,570],[53,554],[28,556],[15,542]];
+const ringPaths=[[[847,219],[852,209],[865,199],[883,190],[911,175],[938,164],[965,153],[993,143],[1025,133],[1050,131],[1071,132],[1080,139],[1077,149],[1064,160],[1045,173],[1022,184],[996,195],[968,205],[941,214],[913,223],[886,228],[864,228],[852,225],[847,219]],[[881,219],[885,209],[898,199],[920,189],[945,179],[968,171],[987,171],[1002,175],[1014,184],[1020,196],[1024,210],[1015,222],[1000,230],[977,237],[954,239],[929,239],[906,236],[890,231],[882,225],[881,219]],[[941,164],[945,166],[955,163],[965,158],[987,152],[1010,146],[1035,139],[1058,137],[1069,144],[1073,154],[1072,167],[1071,175],[1062,188],[1048,200],[1024,215]]];
+const windmillBlades=[[[163,9],[166,8],[171,12],[178,23],[180,34],[178,44],[174,43],[168,36],[165,25],[163,15]],[[186,47],[191,47],[201,49],[216,54],[222,58],[219,60],[206,60],[194,57],[185,53]],[[173,53],[175,56],[173,62],[163,72],[150,81],[147,80],[149,73],[156,65],[166,56]]];
+const sourcePlanets=[
+ {x:1010,y:141,r:21,cx:963,cy:180,tilt:-.36,ratio:.23,period:21000},
+ {x:892,y:184,r:17,cx:963,cy:180,tilt:-.36,ratio:.23,period:21000},
+ {x:1024,y:215,r:12,cx:966,cy:205,tilt:-.22,ratio:.38,period:27000},
+ {x:1071,y:175,r:5,cx:966,cy:205,tilt:-.22,ratio:.38,period:27000}
+];
+function planetIndex(x,y){return sourcePlanets.findIndex(p=>((x-p.x)/p.r)**2+((y-p.y)/p.r)**2<1.04);}
+function inOrreryCore(x,y){return ((x-954)/32)**2+((y-209)/34)**2<1.06||(Math.abs(x-954)<8&&((y>167&&y<179)||(y>239&&y<262)));}
+function nearRing(x,y){
+ for(const path of ringPaths)for(let i=1;i<path.length;i++){
+  const [ax,ay]=path[i-1],[bx,by]=path[i],dx=bx-ax,dy=by-ay;
+  const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));
+  if((x-ax-t*dx)**2+(y-ay-t*dy)**2<30.25)return true;
  }
- let best=null;
- for(let y=34;y<470;y+=7)for(let x=34;x<W-34;x+=7){
-  if(y>115&&x>300&&x<1370)continue;
-  const [r,g,b]=rgbAt(x,y);if(Math.max(r,g,b)-Math.min(r,g,b)>100)continue;
-  for(const radius of [10,16,23,30])for(let t=0;t<8;t++){
-   const theta=t*Math.PI/16,v=score(x,y,radius,theta);
-   if(!best||v>best.score)best={x,y,radius,theta,score:v};
-  }
+ return false;
+}
+function splitOrrery(o){
+ const {w,h,x,y,sprite}=o,src=sprite.getContext("2d").getImageData(0,0,w,h);
+ const make=()=>{const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");return {c,g,data:g.createImageData(w,h)};};
+ const parts=Array.from({length:sourcePlanets.length+2},make);
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+  const k=(j*w+i)*4;if(!src.data[k+3])continue;
+  const p=planetIndex(x+i,y+j),part=p>=0?parts[p+2]:inOrreryCore(x+i,y+j)?parts[1]:parts[0];
+  part.data.data.set(src.data.subarray(k,k+4),k);
  }
- if(!best||best.score<24)return null;
- const coarse=best;
- for(let y=coarse.y-5;y<=coarse.y+5;y++)for(let x=coarse.x-5;x<=coarse.x+5;x++)for(let r=Math.max(8,coarse.radius-4);r<=coarse.radius+4;r+=2)for(let t=-2;t<=2;t++){
-  const theta=coarse.theta+t*Math.PI/64,v=score(x,y,r,theta);
-  if(v>best.score)best={x,y,radius:r,theta,score:v};
- }
- return best;
+ for(const part of parts)part.g.putImageData(part.data,0,0);
+ o.parts=parts.map(p=>p.c);
+}
+function orbitPosition(p,ms){
+ const a=ms*Math.PI*2/p.period,c=Math.cos(p.tilt),s=Math.sin(p.tilt),dx=p.x-p.cx,dy=p.y-p.cy;
+ const u=dx*c+dy*s,v=(-dx*s+dy*c)/p.ratio;
+ const U=u*Math.cos(a)-v*Math.sin(a),V=(u*Math.sin(a)+v*Math.cos(a))*p.ratio;
+ return {x:p.cx+U*c-V*s,y:p.cy+U*s+V*c,rear:V<0};
 }
 let articulationReady=false;
 function prepareArticulations(){
  if(articulationReady)return;articulationReady=true;
- // Pink canopy anchored above the traced terrace tree trunk (61..95,278..314).
- // Color gating leaves the trunk, pots, railings and nearby furniture untouched.
- buildArticulation("pink-tree",[0,350,300,224],(r,g,b,x,y)=>{
-  const ellipse=((x-132)/145)**2+((y-463)/111)**2;
-  return ellipse<1.08&&r>112&&r>g+14&&b>g+3&&r>b-12;
- },[144,566],"sway",null);
- // Include the entire golden mechanism, not only its previously traced core.
- // Base/platform lies below this window and is deliberately stationary.
- buildArticulation("gold-orrery",[730,32,452,340],(r,g,b,x,y)=>{
-  const ellipse=((x-957)/151)**2+((y-202)/105)**2;
-  return ellipse<1.07&&r>130&&g>75&&r>b+27&&g>b+12&&r>g+5;
- },[956,202],"orbit","Orrery");
- const m=findWindmill();
- if(m){
-  const {x,y,radius,theta}=m,R=Math.ceil(radius*1.34)+3;
-  const sample=rgbAt(x+Math.cos(theta)*radius*.64,y+Math.sin(theta)*radius*.64);
-  buildArticulation("windmill",[x-R,y-R,R*2+1,R*2+1],(r,g,b,xx,yy)=>{
-   const dx=xx-x,dy=yy-y,d=Math.hypot(dx,dy),angle=Math.atan2(dy,dx)-theta;
-   const off=Math.abs(Math.sin(angle*2))*d/2;
-   return d>1.5&&d<radius*1.14&&off<Math.max(2,radius*.16)&&Math.abs(r-sample[0])+Math.abs(g-sample[1])+Math.abs(b-sample[2])<78;
-  },[x,y],"wind",null);
- }
- scene.dataset.articulationStatus=JSON.stringify({objects:[...articulated.values()].map(o=>({id:o.id,pixels:o.count,rect:[o.x,o.y,o.w,o.h]})),windmill:m});
+ buildArticulation("pink-tree",[0,380,315,212],(r,g,b,x,y)=>
+  inPolygon([x,y],canopyTrace)&&((r>95&&r>g+10&&b>g+4&&r>b-25)||(r>220&&g>180&&b>190&&r>g+3)),[144,579],"sway",null);
+ const orrery=buildArticulation("gold-orrery",[710,25,500,330],(r,g,b,x,y)=>{
+  if(x<840||x>1090||y<115||y>262)return false;
+  if(planetIndex(x,y)>=0)return r>100&&(r>g+6||(r>200&&g>150));
+  if(inOrreryCore(x,y))return r>135&&((r>g+5&&g>b+9)||(r>222&&g>180));
+  return nearRing(x,y)&&((r>150&&g>80&&r>b+35&&g>b+18&&(r>204||g>155))||(r>225&&g>190&&b>120));
+ },[954,209],"orbit","Orrery");
+ if(orrery)splitOrrery(orrery);
+ // The original background turbine has three pink blades. Keep hub, tower
+ // and rear tail fixed; rotate the three traced blades around their axle.
+ buildArticulation("windmill",[125,0,115,109],(r,g,b,x,y)=>
+  windmillBlades.some(p=>inPolygon([x,y],p))&&r>100&&(r>g+9||(r>180&&g>145&&b>140)),[180,50],"wind",null);
+ scene.dataset.articulationStatus=JSON.stringify({objects:[...articulated.values()].map(o=>({id:o.id,pixels:o.count,rect:[o.x,o.y,o.w,o.h]})),windmill:{x:180,y:50,blades:3},waterfalls:6});
+}
+function drawOrrery(o,ms){
+ const {g,parts,x,y,pivot:[cx,cy]}=o;
+ const tilt=.085*Math.sin(ms/2400),scale=.96+.04*Math.cos(ms/2200);
+ const rock=fn=>{g.save();g.translate(cx,cy);g.rotate(tilt);g.scale(scale,1);g.translate(-cx,-cy);fn();g.restore();};
+ const planets=sourcePlanets.map((p,i)=>({...orbitPosition(p,ms),p,i}));
+ const drawPlanet=q=>{g.drawImage(parts[q.i+2],Math.round(q.x-q.p.x),Math.round(q.y-q.p.y));};
+ // The actual four baked planetary bodies travel along projected ellipses.
+ // Rear bodies are behind the source central sphere; near bodies in front.
+ rock(()=>{g.drawImage(parts[0],0,0);for(const q of planets)if(q.rear)drawPlanet(q);});
+ g.save();g.translate(cx,cy);g.rotate(.035*Math.sin(ms/1250));g.translate(-cx,-cy);g.drawImage(parts[1],0,0);g.restore();
+ rock(()=>{for(const q of planets)if(!q.rear)drawPlanet(q);});
 }
 function drawArticulations(ms){
  prepareArticulations();
@@ -1712,15 +1694,14 @@ function drawArticulations(ms){
    // Scanline deformation: canopy tips follow a slow breeze, trunk stays planted.
    for(let j=0;j<h;j++){
     const f=Math.max(0,Math.min(1,(cy-j)/Math.max(1,cy)));
-    const shift=Math.round((5*Math.sin(ms/1050+j*.008)+2*Math.sin(ms/610-j*.013))*f*f);
+    const shift=Math.round((10*Math.sin(ms/1450+j*.008)+3*Math.sin(ms/780-j*.013))*f*f);
     g.drawImage(sprite,0,j,w,1,shift,j,w,1);
    }
+  }else if(mode==="orbit"){
+   drawOrrery(o,ms);
   }else{
-   const angle=mode==="wind"?ms*Math.PI*2/10500:ms*Math.PI*2/17600;
-   g.save();g.translate(cx,cy);
-   // Gold assembly rotates in its projected elliptical plane, blade rotor in a circle.
-   const squash=mode==="orbit" ? .69 : 1;
-   g.scale(1,squash);g.rotate(angle);g.scale(1,1/squash);g.translate(-cx,-cy);
+   const angle=ms*Math.PI*2/10500;
+   g.save();g.translate(cx,cy);g.rotate(angle);g.translate(-cx,-cy);
    g.drawImage(sprite,0,0);g.restore();
   }
  }
