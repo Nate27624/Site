@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "atlas": "batch1.png",
+  "size": [
+    313,
+    200
+  ],
+  "units": "native sprite pixels",
+  "status": "candidate; scene registration and scale provisional",
+  "sprites": {
+    "pink-tree": {
+      "rect": [
+        2,
+        2,
+        142,
+        144
+      ],
+      "anchor": [
+        71,
+        138
+      ],
+      "loop": {
+        "type": "sway",
+        "durationMs": 4200,
+        "fps": 12,
+        "amplitudePx": 3,
+        "fixedBelowY": 114
+      },
+      "placement": "upper-left terrace; roots at floor contact"
+    },
+    "windmill-rotor": {
+      "rect": [
+        148,
+        2,
+        96,
+        100
+      ],
+      "anchor": [
+        56,
+        51
+      ],
+      "loop": {
+        "type": "rotate",
+        "durationMs": 7200,
+        "fps": 12
+      },
+      "placement": "mount on bearing; use same scale as mast unless deliberately retuning"
+    },
+    "windmill-mast": {
+      "rect": [
+        248,
+        2,
+        63,
+        110
+      ],
+      "anchor": [
+        32,
+        107
+      ],
+      "mount": [
+        24,
+        10
+      ],
+      "loop": {
+        "type": "static",
+        "durationMs": 0,
+        "fps": 12
+      },
+      "placement": "upper-left terrace; base at floor contact"
+    },
+    "plant-monstera": {
+      "rect": [
+        2,
+        150,
+        42,
+        48
+      ],
+      "anchor": [
+        21,
+        46
+      ],
+      "loop": {
+        "type": "sway",
+        "durationMs": 3200,
+        "fps": 12,
+        "amplitudePx": 2,
+        "fixedBelowY": 31
+      },
+      "placement": "greenhouse floor or shelf"
+    },
+    "plant-grass": {
+      "rect": [
+        48,
+        150,
+        44,
+        48
+      ],
+      "anchor": [
+        22,
+        46
+      ],
+      "loop": {
+        "type": "sway",
+        "durationMs": 2800,
+        "fps": 12,
+        "amplitudePx": 2,
+        "fixedBelowY": 33
+      },
+      "placement": "greenhouse floor or shelf"
+    },
+    "plant-flowering": {
+      "rect": [
+        96,
+        150,
+        41,
+        48
+      ],
+      "anchor": [
+        20,
+        46
+      ],
+      "loop": {
+        "type": "sway",
+        "durationMs": 3700,
+        "fps": 12,
+        "amplitudePx": 2,
+        "fixedBelowY": 31
+      },
+      "placement": "greenhouse floor or shelf"
+    }
+  }
+}
