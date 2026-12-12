@@ -34,7 +34,7 @@ try:
         }""")
         print(result)
         assert result["dimensions"] == [1670, 941], result
-        assert result["layers"] == 89 and result["populated"] > 70, result
+        assert result["layers"] == 96 and result["populated"] > 70, result
         assert result["mismatch"] == result["directMismatch"] == 0, result
         page.screenshot(path=str(ROOT / "art-composite.png"))
         # The playable scene must use actual cropped planes, not just copy source bytes.
@@ -55,6 +55,33 @@ try:
         page.get_by_role("button", name="Play sprite world").click()
         assert page.evaluate("artLab.spriteOrder(600,460).front.includes('sofa')")
         assert page.evaluate("artLab.spriteOrder(600,600).back.includes('sofa')")
+        stats=page.evaluate("artLab.extractionStats")
+        print("source-refined extraction",stats)
+        assert stats["registered"] == 12 and stats["refined"] > 10 and stats["removed"] > 0, stats
+        assert stats["architecture"] == 4
+        assert page.evaluate("""() => {
+          const stair=artLab.spriteOrder(850,700), lower=artLab.spriteOrder(1030,830);
+          return stair.tier==="stairs" && stair.back.includes("stair-treads") &&
+            lower.tier==="lower" && lower.front.includes("upper-east-fascia") &&
+            lower.front.includes("upper-west-fascia");
+        }""")
+        assert page.evaluate("""() => {
+          for(let y=440;y<680;y+=5){
+            const order=artLab.spriteOrder(630,y);
+            if(order.front.includes("coffee-table")!==order.front.includes("search-globe"))return false;
+          }
+          return true;
+        }""")
+        page.evaluate("""() => {
+          const c=document.querySelector("canvas"),r=c.getBoundingClientRect();
+          c.dispatchEvent(new PointerEvent("pointermove",{clientX:r.left+850*r.width/c.width,clientY:r.top+700*r.height/c.height}));
+        }""")
+        page.screenshot(path=str(ROOT / "art-sprite-stairs.png"))
+        page.evaluate("""() => {
+          const c=document.querySelector("canvas"),r=c.getBoundingClientRect();
+          c.dispatchEvent(new PointerEvent("pointermove",{clientX:r.left+1030*r.width/c.width,clientY:r.top+830*r.height/c.height}));
+        }""")
+        page.screenshot(path=str(ROOT / "art-sprite-basement.png"))
         page.evaluate("""() => {
           const c=document.querySelector("canvas"),r=c.getBoundingClientRect();
           c.dispatchEvent(new PointerEvent("pointermove",{clientX:r.left+600*r.width/c.width,clientY:r.top+460*r.height/c.height}));
