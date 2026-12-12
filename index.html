@@ -193,9 +193,25 @@ const occluderByName=new Map(occluderBounds.map(o=>[o.name,o]));
 // seed, not the final pixel mask. Refine only within a narrow uncertainty band.
 let silhouetteRevision=0;
 function silhouette(o){return o.refined||o.poly;}
+function silhouetteRow(o,row){
+ if(!o.refinedRows)o.refinedRows=new Map();
+ if(o.refinedRows.has(row))return o.refinedRows.get(row);
+ const y=(row+.5)/2,p=silhouette(o),hits=[],intervals=[];
+ if(y>=o.minY-3&&y<o.maxY+3){
+  for(let i=0,j=p.length-1;i<p.length;j=i++){
+   const [ax,ay]=p[j],[bx,by]=p[i];
+   if((ay>y)!==(by>y))hits.push(ax+(bx-ax)*(y-ay)/(by-ay));
+  }
+  hits.sort((a,b)=>a-b);
+  for(let i=0;i+1<hits.length;i+=2)intervals.push([Math.max(0,hits[i]),Math.min(mapWidth,hits[i+1])]);
+ }
+ o.refinedRows.set(row,intervals);return intervals;
+}
 function silhouetteContains(o,x,y){
  const pad=o.refined?3:0;
- return x>=o.minX-pad&&x<=o.maxX+pad&&y>=o.minY-pad&&y<=o.maxY+pad&&inPolygon([x,y],silhouette(o));
+ if(x<o.minX-pad||x>o.maxX+pad||y<o.minY-pad||y>o.maxY+pad)return false;
+ if(!o.refined)return inPolygon([x,y],o.poly);
+ return silhouetteRow(o,Math.floor(y*2)).some(([a,b])=>x>=a&&x<b);
 }
 function sourceEdgeRefine(poly,rgba,width,height,radius=2.5){
  const sx=width/mapWidth,sy=height/mapHeight;
@@ -330,19 +346,7 @@ function cursorClipPath(active,width,height){
    const y=(row+.5)/2,spans=[];
    for(const o of active){
     if(y<o.minY-3||y>=o.maxY+3)continue;
-    if(!o.refinedRows)o.refinedRows=new Map();
-    let intervals=o.refinedRows.get(row);
-    if(!intervals){
-     const hits=[],p=silhouette(o);
-     for(let i=0,j=p.length-1;i<p.length;j=i++){
-      const [ax,ay]=p[j],[bx,by]=p[i];
-      if((ay>y)!==(by>y))hits.push(ax+(bx-ax)*(y-ay)/(by-ay));
-     }
-     hits.sort((a,b)=>a-b);intervals=[];
-     for(let i=0;i+1<hits.length;i+=2)intervals.push([Math.max(0,hits[i]),Math.min(mapWidth,hits[i+1])]);
-     o.refinedRows.set(row,intervals);
-    }
-    for(const interval of intervals)spans.push([...interval]);
+    for(const interval of silhouetteRow(o,row))spans.push([...interval]);
    }
    spans.sort((a,b)=>a[0]-b[0]);const merged=[];
    for(const span of spans){if(span[1]<=span[0])continue;const tail=merged[merged.length-1];if(tail&&span[0]<=tail[1])tail[1]=Math.max(tail[1],span[1]);else merged.push(span);}
