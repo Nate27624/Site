@@ -129,10 +129,13 @@ main[data-input="mouse"] #visitor{visibility:hidden}
 #cursor-bot[data-mode="phase"] .bot-thruster{box-shadow:0 0 2px #83c8c9;opacity:.65}
 #state-map{position:absolute;inset:0;width:100%;height:100%;z-index:9997;pointer-events:none;image-rendering:pixelated}
 #state-key{position:fixed;bottom:12px;left:12px;z-index:50;color:#f4e8d5;background:#11192eee;padding:6px 9px;border-radius:4px;font:12px monospace;pointer-events:none}
-#cursor-bot[data-flight="hover"] .bot-thruster::after{content:"";position:absolute;left:24%;top:92%;width:52%;height:105%;background:linear-gradient(#d1f5df,#76b9c5 55%,#76b9c500);clip-path:polygon(0 0,100% 0,70% 65%,50% 100%,30% 65%);transform-origin:50% 0;animation:hoverExhaust .52s steps(5,end) infinite alternate}
-#cursor-bot[data-animate="false"] .bot-thruster::after{animation:none}
-@keyframes hoverExhaust{from{transform:scaleY(.65);opacity:.55}to{transform:scaleY(1.15);opacity:.92}}
-@media(prefers-reduced-motion:reduce){#cursor-bot{transition:none}#cursor-bot .bot-thruster::after{animation:none!important}}
+/* A small, actor-local anti-gravity ring replaces the airborne exhaust plume.
+   It shares the robot's depth mask and stays attached even while hovering still. */
+#visitor .bot-thruster::after,#cursor-bot[data-drive="flight"]:not([data-seat]) .bot-thruster::after{content:"";position:absolute;left:50%;top:calc(100% + 2px);width:175%;height:clamp(4px,90%,7px);box-sizing:border-box;border:1px solid #72ded4;border-bottom-color:#b1f7e7;border-radius:50%;box-shadow:0 0 2px #56bcb999;transform:translateX(-50%) scale(.9,.85);transform-origin:50% 50%;opacity:.82;pointer-events:none;animation:hoverRingPulse 1.15s ease-in-out infinite}
+#visitor .bot-trail,#cursor-bot[data-drive="flight"] .bot-trail{opacity:0!important}
+:is(#visitor,#cursor-bot)[data-animate="false"] .bot-thruster::after{animation:none}
+@keyframes hoverRingPulse{0%,100%{transform:translateX(-50%) translateY(0) scale(.9,.85);opacity:.82}50%{transform:translateX(-50%) translateY(2px) scale(1.08,1);opacity:.48}}
+@media(prefers-reduced-motion:reduce){#cursor-bot{transition:none}:is(#visitor,#cursor-bot) .bot-thruster::after{animation:none!important}}
 
 /* Hold Shift to annotate the existing foreground occlusion geometry.
    The canvas is an isolated review overlay, never a production actor mask. */
@@ -173,12 +176,11 @@ main[data-mask-editor="true"] #cursor-bot *{animation:none!important;transition:
 #cursor-bot[data-drive="roll"]:not([data-seat]) .bot-wheel::after{content:"";position:absolute;left:2px;right:2px;bottom:0;height:2px;border-radius:50%;background:#182735;opacity:var(--wheel-contact,.4);pointer-events:none;z-index:-1}
 #cursor-bot[data-drive="roll"]:not([data-seat]) .bot-shell{transform-origin:50% 90%;scale:var(--body-wide,1) var(--body-tall,1)}
 @media(prefers-reduced-motion:reduce){#cursor-bot[data-drive="roll"] .bot-shell{scale:1}#cursor-bot .bot-tire{transform:skewY(var(--wheel-slant,0deg)) scale(var(--wheel-perspective,1),1)}}
-/* Fire is clipped to floor; smoke follows the robot even while airborne. */
+/* Ground-only exhaust: fire is clipped to floor; smoke is cleared on takeoff. */
 #ground-exhaust-layer,#smoke-exhaust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:80}
 #ground-exhaust-layer{mask-size:100% 100%;mask-repeat:no-repeat;mask-mode:alpha;-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
 #ground-exhaust{width:100%;height:100%;display:block}
-/* Airborne exhaust has its own foreground compositing pass, not an actor or
-   environment mask. The live player is excluded locally during canvas paint. */
+/* Ground smoke retains its existing compositing pass. It never persists into flight. */
 #smoke-exhaust{z-index:4900;isolation:isolate;opacity:1;mask:none;clip-path:none;mix-blend-mode:normal;display:block}
 #ground-exhaust,#smoke-exhaust{image-rendering:pixelated;pointer-events:none}
 #ground-exhaust[hidden],#smoke-exhaust[hidden],main[data-mask-editor="true"] :is(#ground-exhaust-layer,#smoke-exhaust){display:none!important}
@@ -1126,8 +1128,9 @@ function addExhaustParticle(x,y,profile,now){
 }
 function emitGroundExhaust(e,presentation){
  if(!pointerLast||!moving()||seatState||root.dataset.maskEditor==="true"){resetExhaustAnchor();return;}
+ if(cursor.dataset.drive!=="roll"||presentation?.mode!=="normal"){resetExhaustAnchor();return;}
  const dx=e.clientX-pointerLast.x,dy=e.clientY-pointerLast.y,dt=Math.max(8,e.timeStamp-pointerLast.t),distance=Math.hypot(dx,dy),speed=distance/dt,now=performance.now();
- // Guaranteed smoke regardless of speed, phase, flight or floor validity.
+ // Smoke is emitted only during ground rolling, never during flight or phasing.
  if(distance>.15){
   const [x,y]=referencePoint(scene,e.clientX,e.clientY),r=scene.getBoundingClientRect();
   const back=Math.max(10,28*mapWidth/r.width),px=x-dx/distance*back,py=y-dy/distance*back;
@@ -1266,7 +1269,11 @@ function positionCursor(x,y){
   cursor.dataset.drive=wheelDrive.mode;
   cursor.dataset.driveAnim=wheelDrive.mode==="roll"?"land":"launch";
  }
- if(wheelDrive.mode==="flight")cursor.style.setProperty("--wheel-suspension","0px");
+ if(wheelDrive.mode==="flight"){
+  cursor.style.setProperty("--wheel-suspension","0px");
+  if(exhaustParticles.length||smokeParticles.length||!exhaustCanvas.hidden||!smokeCanvas.hidden)clearGroundExhaust();
+  else resetExhaustAnchor();
+ }
  if(phaseTimer!==null){clearTimeout(phaseTimer);phaseTimer=null;}
  const wait=Math.min(...[phaseGate.wait,wheelDrive.wait].filter(v=>v>0));
  if(Number.isFinite(wait))phaseTimer=setTimeout(()=>{
@@ -1492,7 +1499,7 @@ function installMaskPainter(){
 installMaskPainter();
 const roomNames={lounge:"Lounge",hall:"Hall",portal:"Portal",observatory:"Observatory",desk:"Workstation",terrace:"Terrace",landing:"Landing",stairs:"Stairs",lab:"Lab"};
 for(const [value,name] of Object.entries(roomNames)){const option=document.createElement("option");option.value=value;option.textContent=name;visitorSelect.append(option);}
-function renderVisitor(){const s=visitor.state;avatar.style.left=s.pos[0]+"%";avatar.style.top=s.pos[1]+"%";depthActor(avatar,s.pos[0],s.pos[1]);avatar.style.setProperty("--trail-angle",s.heading+"deg");avatar.dataset.dashing=String(moving()&&!!s.dest);const message=s.dest||s.queue.length?"Heading to "+roomNames[s.target]+".":"Visitor: "+roomNames[s.at]+".";if(visitorStatus.textContent!==message)visitorStatus.textContent=message;}
+function renderVisitor(){const s=visitor.state;avatar.style.left=s.pos[0]+"%";avatar.style.top=s.pos[1]+"%";depthActor(avatar,s.pos[0],s.pos[1]);avatar.style.setProperty("--trail-angle",s.heading+"deg");avatar.dataset.animate=String(moving());avatar.dataset.dashing=String(moving()&&!!s.dest);const message=s.dest||s.queue.length?"Heading to "+roomNames[s.target]+".":"Visitor: "+roomNames[s.at]+".";if(visitorStatus.textContent!==message)visitorStatus.textContent=message;}
 function moveVisitor(target){if(visitor.go(target,reduce.matches)){interact();renderVisitor();}}
 visitorSelect.addEventListener("change",e=>{useDestinationMode();moveVisitor(e.target.value);e.target.value="";});
 scene.addEventListener("click",e=>{if(e.target!==scene||root.dataset.input==="mouse")return;const p=referencePoint(scene,e.clientX,e.clientY);if(!walkable(p))return;let nearest=null,best=45;for(const name of Object.keys(roomNames)){const q=mapPoints[name],d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<best&&clearSegment(p,q)){best=d;nearest=name;}}if(nearest)moveVisitor(nearest);});
