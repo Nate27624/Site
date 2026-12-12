@@ -77,6 +77,8 @@ main[data-input="mouse"] #visitor{visibility:hidden}
 #cursor-bot{transition:opacity 65ms ease-out;filter:none;will-change:transform,opacity;transform:translate3d(-50%,-90%,0)}
 #cursor-bot:not([data-phasing="true"]){opacity:1;transition:none!important}
 #cursor-bot[data-phasing="true"]{opacity:.52}
+#cursor-bot[data-world-furniture-fade]:not([data-world-furniture-fade="clear"]){opacity:.18!important;transition:opacity 85ms ease-in-out!important}
+#cursor-bot[data-world-furniture-fade="clear"]{transition:opacity 125ms ease-out!important}
 /* Physical staircase crossings are distinct from furniture phasing. */
 #cursor-bot[data-stair-fade="active"],#cursor-bot[data-world-rail-fade="active"]{opacity:.12!important;transition:opacity 85ms ease-in-out!important}
 #cursor-bot[data-stair-fade="clear"],#cursor-bot[data-world-rail-fade="clear"]{transition:opacity 125ms ease-out!important}
@@ -517,6 +519,19 @@ const worldFurnitureIds=new Set([
 ]);
 const worldMountedParents={"search-globe":"coffee-table","table-mug-left":"coffee-table","table-mug-right":"coffee-table","sofa-side-books":"sofa","desk-side-globe":"desk-side-shelf"};
 const worldStripBase=new WeakMap();
+// Compact furniture is a coherent object. Only long rails need strip depth.
+const worldCompactFootprints={
+ "desk-chair":[[610,270],[619,265],[629,266],[638,273],[621,278],[612,274]],
+ "kitchen-stool-left":[[105,220],[116,215],[125,221],[118,228]],
+ "kitchen-stool-right":[[173,217],[185,213],[194,217],[185,225]]
+};
+function worldCompactContact(rec,x,footY,intersects){
+ const p=rec.profile,lo=p[0][0],hi=p[p.length-1][0];
+ const inside=x>=lo-2&&x<=hi+2&&intersects;
+ const front=footY>=worldObjectDepth(rec,x)||inside;
+ return {front,inside,depth:rec.sortDepth+(front?.35:-.35)};
+}
+
 function worldMountedDepth(rec){return rec.parent?3:1;}
 // Apply an animation to the exclusive, static owner alpha rather than adding
 // a second independent foreground copy. The original frame is immutable.
@@ -556,12 +571,14 @@ function worldObjectRecord(o){
  const height=Math.max(1,Math.max(...profile.map(p=>p[1]))-o.minY);
  // Physical footprint is separate from the visible sprite silhouette.
  // Use the existing sofa collision polygon, or a provisional contact band.
- const footprint=parent?null:o.name==="sofa"?blockedFootprints[0].map(p=>[...p]):
+ const compact=worldCompactFootprints[o.name]||null;
+ const footprint=parent?null:compact?compact.map(p=>[...p]):o.name==="sofa"?blockedFootprints[0].map(p=>[...p]):
   o.name==="coffee-table"?blockedFootprints[1].map(p=>[...p]):
   [...profile.map(([x,y])=>[x,y-2]),...profile.slice().reverse().map(([x,y])=>[x,y+2])];
  return {id:o.name,kind:parent?"mounted-prop":worldObjectKind(o),family,parent,tier,height,profile,footprint,
-  silhouette:o.poly.map(p=>[...p]),passThrough:family?"cross-fade":"legacy-solid",
-  footprintStatus:parent?"mounted":o.name==="sofa"||o.name==="coffee-table"?"existing-collision":"provisional-contact-band",source:"registered-visible-pixels"};
+  silhouette:o.poly.map(p=>[...p]),passThrough:family||compact?"cross-fade":"legacy-solid",
+  depthMode:compact?"whole":"profile",sortDepth:Math.max(...profile.map(p=>p[1])),
+  footprintStatus:parent?"mounted":compact?"traced-candidate":o.name==="sofa"||o.name==="coffee-table"?"existing-collision":"provisional-contact-band",source:"registered-visible-pixels"};
 }
 function worldObjectDepth(record,x){return frontAt(x,record.profile);}
 function worldRailCrossing(a,b,profile){
@@ -639,8 +656,9 @@ function installWorldObjects(scene,rgba,w,h){
   let count=0;
   // Narrow registered strips allow sloped contact profiles to sort with
   // every actor independently in the shared scene (not in actor overlays).
-  for(let x=l;x<r;x+=4){
-   const sw=Math.min(4,r-x),sh=b-t;if(sh<=0)continue;
+  const stride=rec.depthMode==="whole"?Math.max(1,r-l):4;
+  for(let x=l;x<r;x+=stride){
+   const sw=Math.min(stride,r-x),sh=b-t;if(sh<=0)continue;
    const pixels=new Uint8ClampedArray(sw*sh*4);let n=0;
    for(let j=0;j<sh;j++)for(let k=0;k<sw;k++){
     const at=(t+j)*w+x+k;if(owner[at]!==i+1)continue;
@@ -651,7 +669,7 @@ function installWorldObjects(scene,rgba,w,h){
    c.getContext("2d").putImageData(new ImageData(pixels,sw,sh),0,0);
    worldStripBase.set(c,{x,y:t,pixels});
    c.dataset.worldObject=rec.id;c.dataset.worldKind=rec.kind;
-   c.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;left:"+x/w*100+"%;top:"+t/h*100+"%;width:"+sw/w*100+"%;height:"+sh/h*100+"%;z-index:"+(depth(worldObjectDepth(rec,(x+sw/2)/sx))+worldMountedDepth(rec));
+   c.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;left:"+x/w*100+"%;top:"+t/h*100+"%;width:"+sw/w*100+"%;height:"+sh/h*100+"%;z-index:"+(depth(rec.depthMode==="whole"?rec.sortDepth:worldObjectDepth(rec,(x+sw/2)/sx))+worldMountedDepth(rec));
    fragment.append(c);parts.push(c);count+=n;
   }
   if(count){staged.push([rec,parts]);counts[rec.id]=count;}
@@ -1412,9 +1430,27 @@ const url='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';if(maskCache.s
 function depthActor(el,percentX,percentY,groundY=null,phaseOverride=false,support=null){let layer=actorLayers.get(el);if(!layer){layer=document.createElement("div");layer.className="actor-layer";layer.dataset.actor=el.id;el.before(layer);layer.append(el);actorLayers.set(el,layer);}
 const x=percentX*mapWidth/100,y=percentY*mapHeight/100,contactY=groundY??y;
 let renderDepth=contactY;
-if(worldObjectParts.has("sofa")&&support==="sofa")renderDepth=Math.max(contactY,...worldObjectRecords.get("sofa").profile.map(p=>p[1]))+.3;
-const z=String(depth(renderDepth));el.style.zIndex=z;layer.style.zIndex=z;
 const w=el.offsetWidth*mapWidth/(layer.clientWidth||mapWidth),h=el.offsetHeight*mapHeight/(layer.clientHeight||mapHeight),pad=el.id==="visitor"||el.id==="cursor-bot"?Math.max(w,h)*1.6:4;
+if(worldObjectParts.has("sofa")&&support==="sofa")renderDepth=Math.max(contactY,...worldObjectRecords.get("sofa").profile.map(p=>p[1]))+.3;
+if(worldObjectRecords.size){
+ const player=el.id==="cursor-bot",footY=player?y+(el.dataset.drive==="roll"?h*.175:0):contactY;
+ let passing=null,nearest=Infinity,decision=null;
+ for(const rec of worldObjectRecords.values()){
+  if(rec.depthMode!=="whole"||rec.id===support)continue;
+  const o=occluderByName.get(rec.id);
+  if(!o||x+w*.5<o.minX||x-w*.5>o.maxX||y+h*.2<o.minY||y-h>o.maxY)continue;
+  const intersects=phaseVolumeContains(o,x,y)||inPolygon([x,footY],rec.footprint);
+  const d=worldCompactContact(rec,x,footY,intersects);
+  const distance=Math.abs(footY-worldObjectDepth(rec,x));
+  if(distance<nearest){nearest=distance;decision=d;passing=player&&d.inside?rec.id:null;}
+ }
+ if(decision)renderDepth=decision.front?Math.max(renderDepth,decision.depth):Math.min(renderDepth,decision.depth);
+ if(player){
+  if(passing){el.dataset.worldFurnitureFade=passing;}
+  else if(el.dataset.worldFurnitureFade){el.dataset.worldFurnitureFade="clear";}
+ }
+}
+const z=String(depth(renderDepth));el.style.zIndex=z;layer.style.zIndex=z;
 const rect={left:x-w/2-pad,right:x+w/2+pad,top:y-h-pad,bottom:y+h*.25+pad};const active=el.id==='cursor-bot'?cursorOccluders(x,y,contactY,rect,phaseOverride).filter(o=>o.name!==support):contactOccluders(x,contactY,rect);
 if(el.id==='cursor-bot')liveCursorClip(layer,actorClipOccluders(active),{left:x-w*1.4,right:x+w*1.4,top:y-h*1.4,bottom:y+h*.5});else liveActorMask(layer,actorClipOccluders(active));
 drawIndependentRailings(layer,active,{left:x-w*.75,right:x+w*.75,top:y-h*1.4,bottom:y+h*.35});
@@ -1765,7 +1801,7 @@ function updateSeatPointer(x,y){
  let worldRailPoint=null,worldRailTimer=null;
  function resetWorldRailTravel(){
   worldRailPoint=null;if(worldRailTimer!==null)clearTimeout(worldRailTimer);worldRailTimer=null;
-  delete cursor.dataset.worldRailFade;
+  delete cursor.dataset.worldRailFade;delete cursor.dataset.worldFurnitureFade;
  }
  function updateWorldRailTravel(x,y){
   if(!worldObjectParts.size||!moving()){resetWorldRailTravel();return;}
@@ -1792,7 +1828,7 @@ function updateSeatPointer(x,y){
  function recoverPlayerPointer(x,y,error){
   const r=scene.getBoundingClientRect();
   cursor.hidden=false;cursor.style.left=(x-r.left)+"px";cursor.style.top=(y-r.top)+"px";
-  cursor.dataset.phasing="false";delete cursor.dataset.stairFade;
+  cursor.dataset.phasing="false";delete cursor.dataset.stairFade;delete cursor.dataset.worldFurnitureFade;
   cursor.dataset.renderFallback="true";
   clearPlayerOcclusion();
   // Native pointer remains available even if the custom sprite is not painted.
@@ -1838,7 +1874,7 @@ function updateSeatPointer(x,y){
  cursor.dataset.mode=f.mode;cursor.dataset.flight=f.mode==="hover"?"hover":f.mode==="phase"?"phase":"ground";cursor.dataset.phasing=String(f.phasing);cursor.dataset.intersections=f.objects.join("|");cursor.dataset.height=String(f.ground.height);cursor.dataset.coverage=f.coverage.toFixed(3);
  // Rail posts and rails always occlude the robot when in front of it, even during phasing.
  depthActor(cursor,mx/mapWidth*100,my/mapHeight*100,raw.anchorY,f.phasing);
- if(playerSafeMode){clearPlayerOcclusion();delete cursor.dataset.stairFade;delete cursor.dataset.worldRailFade;}
+ if(playerSafeMode){clearPlayerOcclusion();delete cursor.dataset.stairFade;delete cursor.dataset.worldRailFade;delete cursor.dataset.worldFurnitureFade;}
  delete cursor.dataset.renderFallback;
  // Update the only shadow in the same event as the robot.
  setShadowTarget(mx,my,f);
