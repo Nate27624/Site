@@ -1587,7 +1587,30 @@ function updateSeatPointer(x,y){
  }else renderSeat();
  return true;
 }
-function positionCursor(x,y){
+// Do not leave a user without a pointer if depth calculation throws.
+ const playerSafeMode=new URLSearchParams(location.search).get("playerSafe")==="1";
+ function clearPlayerOcclusion(){
+  const layer=actorLayers.get(cursor);
+  if(!layer)return;
+  layer.style.clipPath="none";layer.style.maskImage="none";layer.style.webkitMaskImage="none";
+  delete layer.dataset.clipKey;
+  for(const c of layer.querySelectorAll(".stair-foreground,.rail-foreground"))c.hidden=true;
+ }
+ function recoverPlayerPointer(x,y,error){
+  const r=scene.getBoundingClientRect();
+  cursor.hidden=false;cursor.style.left=(x-r.left)+"px";cursor.style.top=(y-r.top)+"px";
+  cursor.dataset.phasing="false";delete cursor.dataset.stairFade;
+  cursor.dataset.renderFallback="true";
+  clearPlayerOcclusion();
+  // Native pointer remains available even if the custom sprite is not painted.
+  scene.classList.remove("cursor-active");
+  if(error)console.error("Player rendering fallback:",error);
+ }
+ function positionCursor(x,y){
+  try{return positionCursorScene(x,y);}
+  catch(error){recoverPlayerPointer(x,y,error);return null;}
+ }
+ function positionCursorScene(x,y){
  if(updateSeatPointer(x,y))return;
  const r=scene.getBoundingClientRect(),[mx,my]=referencePoint(scene,x,y);
  updateStairTravel(mx,my);
@@ -1621,6 +1644,8 @@ function positionCursor(x,y){
  cursor.dataset.mode=f.mode;cursor.dataset.flight=f.mode==="hover"?"hover":f.mode==="phase"?"phase":"ground";cursor.dataset.phasing=String(f.phasing);cursor.dataset.intersections=f.objects.join("|");cursor.dataset.height=String(f.ground.height);cursor.dataset.coverage=f.coverage.toFixed(3);
  // Rail posts and rails always occlude the robot when in front of it, even during phasing.
  depthActor(cursor,mx/mapWidth*100,my/mapHeight*100,raw.anchorY,f.phasing);
+ if(playerSafeMode){clearPlayerOcclusion();delete cursor.dataset.stairFade;}
+ delete cursor.dataset.renderFallback;
  // Update the only shadow in the same event as the robot.
  setShadowTarget(mx,my,f);
  glint.style.left=x+"px";glint.style.top=y+"px";glint.hidden=false;
