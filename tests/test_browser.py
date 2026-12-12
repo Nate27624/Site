@@ -100,6 +100,14 @@ with sync_playwright() as p:
         return f.supported&&f.y>=307&&visibleReceiver(f.x,f.y);}"""))
     check(page.evaluate("!projectionAllowed('labFloor',520,280) && projectionAllowed('labFloor',520,390) && !projectionAllowed('stairs',420,200)"))
     check(page.evaluate("!floorProjection(203,357).supported"))
+    # Visual contact is independent of physical flight and covers the complete artwork.
+    check(page.evaluate("""()=>{const a=buildShadowAnchors();return a.some(p=>p.source==='path')&&a.some(p=>p.source==='floor');}"""))
+    check(page.evaluate("""()=>{for(let y=0;y<=mapHeight;y+=10)for(let x=0;x<=mapWidth;x+=10){
+        const p=cursorShadowProjection(x,y);if(!p.surface||!shadowCoreFits(p.x,p.y)||!Number.isFinite(p.distance))return false;
+        }return true;}"""))
+    check(page.evaluate("""()=>{const p=cursorShadowProjection(310,319);return p.source==='contact'&&p.distance===0;}"""))
+    check(page.evaluate("""()=>{const p=cursorShadowProjection(310,290);return p.source==='path'&&p.surface==='loungeFloor';}"""))
+    check(page.evaluate("""()=>{const p=cursorShadowProjection(203,357);return p.distance>0&&visibleReceiver(p.x,p.y)&&!floorProjection(203,357).supported;}"""))
     check(page.evaluate("""async()=>{const im=new Image();im.src=shadowReceiverMask().slice(5,-2);await im.decode();
         const c=document.createElement('canvas');c.width=1670;c.height=941;const g=c.getContext('2d');g.drawImage(im,0,0);
         const a=(x,y)=>g.getImageData(Math.floor(x*1670/835),Math.floor(y*941/471),1,1).data[3];
@@ -287,6 +295,11 @@ with sync_playwright() as p:
     check(page.locator('#cursor-bot').get_attribute('data-flight')=='hover')
     check(page.locator('#cursor-shadow').is_visible())
     check(page.locator('#cursor-shadow-layer').evaluate("e=>e.style.maskImage.includes('data:image/png')"))
+    for x, y in [(20,20),(203,357),(350,250),(150,239),(748,291),(510,431)]:
+        pointer_ref(x,y)
+        check(page.locator('#cursor-shadow').is_visible())
+        check(page.locator('#cursor-shadow-layer').get_attribute('data-source') in ('contact','path','floor'))
+        check(page.locator('#cursor-shadow').evaluate("e=>Number(getComputedStyle(e).opacity)>=.46"))
     pointer_ref(350,250)
     check(page.locator('#cursor-bot').evaluate("e=>getComputedStyle(e).pointerEvents==='none'"))
     check(page.locator('#scene').evaluate("e=>getComputedStyle(e).cursor==='none'"))

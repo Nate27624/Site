@@ -117,3 +117,9 @@ Commit 79c7a33ea1faa69b5ba368b4d7c3aaf2e0b6a4a9 adds root index.html: actual hou
 ## Source-aligned shadow geometry
 - Retrieved the exact 1670×941 PNG (immutable blob 509a091455ee5793f4953cdd67c9f688a36d6a18) and decoded it for visual inspection at 835×471 with a 25px reference grid. Previous expanded kitchen apron visibly covered a vertical kitchen wall; replaced broad approximations with traced floor-top surfaces for lounge, terrace, rear hall, desk, landing, stairs and lab. Explicit exclusions for pond, kitchen wall and greenhouse fascia. Ground shadow scales to the robot footprint and fades with elevation. Upper deck projections cannot jump to the basement; no water floor shadow.
 - New clean calibration view: /?shadow=1 displays the actual receiving mask, projection ray and receiver/height label. Existing geometry view and original art remain unchanged. New landmark and tier checks in browser suite. The polygons remain manually traced, not a reconstructed depth buffer or perfect pixel segmentation. Prior run 48939616729 passed both stubbed and real-art tests; verify new commit separately.
+
+
+### Persistent path-centered cursor shadow
+- Visual shadow projection is now independent of physical flight and actor depth. Visible floor contact stays under the pointer; elsewhere sampled navigation centerlines are preferred, with wider floor samples as a fallback. No shadow is intentionally hidden while the in-scene mouse robot is visible. The existing floor mask still excludes water, walls and furniture.
+- Shadow opacity has a .46 floor and size increases with projection distance. `?shadow` displays the actual projected vector and contact/path/floor source.
+- Geometry verification: 15960 reference-grid points (5px spacing), 0 missing or invalid anchors, 1892 safe anchor samples (425 centerline samples). Browser regression coverage added; live artwork/browser appearance not verified in this session.

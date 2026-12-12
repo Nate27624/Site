@@ -184,6 +184,43 @@ function floorProjection(x,y){
  }
  return {x,y,height:113,supported:false,surface:null};
 }
+function shadowCoreFits(x,y){
+ return [[0,0],[-3,0],[3,0],[0,-1.5],[0,1.5],[-2,-1],[2,-1],[-2,1],[2,1]].every(([dx,dy])=>visibleReceiver(x+dx,y+dy));
+}
+let shadowAnchors=null;
+function buildShadowAnchors(){
+ if(shadowAnchors)return shadowAnchors;
+ const anchors=[],seen=new Set();
+ function add(x,y,source){
+  const key=Math.round(x*2)+":"+Math.round(y*2);
+  if(seen.has(key)||!shadowCoreFits(x,y))return;
+  seen.add(key);anchors.push({x,y,surface:floorSurfaceAt(x,y),source});
+ }
+ // Hand-traced navigation edges are the primary shadow centerlines.
+ for(const [a,b] of edges){
+  const [x1,y1]=mapPoints[a],[x2,y2]=mapPoints[b],steps=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)/2));
+  for(let i=0;i<=steps;i++)add(x1+(x2-x1)*i/steps,y1+(y2-y1)*i/steps,"path");
+ }
+ // Wider receiving areas cover places the pointer can reach but NPCs cannot.
+ for(const poly of Object.values(shadowSurfaces)){
+  const minX=Math.floor(Math.min(...poly.map(p=>p[0]))/5)*5,maxX=Math.max(...poly.map(p=>p[0])),minY=Math.floor(Math.min(...poly.map(p=>p[1]))/5)*5,maxY=Math.max(...poly.map(p=>p[1]));
+  for(let y=minY;y<=maxY;y+=5)for(let x=minX;x<=maxX;x+=5)if(inPolygon([x,y],poly))add(x,y,"floor");
+ }
+ return shadowAnchors=anchors;
+}
+function cursorShadowProjection(x,y){
+ // A real contact shadow stays exactly beneath the pointer on visible floor.
+ if(shadowCoreFits(x,y))return {x,y,surface:floorSurfaceAt(x,y),height:0,distance:0,source:"contact"};
+ // Prefer a corridor center over a nearby boundary; strongly prefer the same
+ // deck, but never return no shadow when the pointer is outside a floor column.
+ let best=null,bestScore=Infinity;
+ for(const a of buildShadowAnchors()){
+  const dx=a.x-x,dy=a.y-y;
+  const score=Math.hypot(dx*1.18,dy)+(a.source==="path"?0:12)+(dy<0?8:0)+(projectionAllowed(a.surface,x,y)?0:180);
+  if(score<bestScore){best=a;bestScore=score;}
+ }
+ return {...best,height:Math.max(0,best.y-y),distance:Math.hypot(best.x-x,best.y-y)};
+}
 let receiverMask=null;
 function shadowReceiverMask(){
  if(receiverMask)return receiverMask;
@@ -308,17 +345,18 @@ function positionCursor(x,y){
  cursor.dataset.flight=f.hovering?"hover":"ground";cursor.dataset.phasing=String(f.phasing);cursor.dataset.intersections=f.objects.join("|");cursor.dataset.height=String(f.ground.height);cursor.dataset.coverage=f.coverage.toFixed(3);
  // The pointer is always coherent; avoid even a one-pixel mask sliver in phase mode.
  depthActor(cursor,mx/mapWidth*100,my/mapHeight*100,f.anchorY,true);
- // Ground shadow has its own floor mask and survives phasing where floor is visible.
- shadow.hidden=!f.ground.supported;
- shadowLayer.dataset.surface=f.ground.surface||"";shadowLayer.dataset.height=String(f.ground.height);
- shadow.style.left=f.ground.x/mapWidth*100+"%";shadow.style.top=f.ground.y/mapHeight*100+"%";
+ // Visual shadow is independent of physical flight/occlusion depth.
+ const ground=cursorShadowProjection(mx,my);
+ shadow.hidden=false;
+ shadowLayer.dataset.surface=ground.surface;shadowLayer.dataset.height=String(ground.height);shadowLayer.dataset.source=ground.source;
+ shadow.style.left=ground.x/mapWidth*100+"%";shadow.style.top=ground.y/mapHeight*100+"%";
  // Ground position stays fixed in artwork coordinates. Shape/softness follow the
  // robot's actual screen footprint instead of arbitrary fixed CSS dimensions.
- const spread=1+Math.min(f.ground.height,112)/190;
- const width=cursor.offsetWidth*.56*spread;
+ const spread=1+Math.min(ground.distance,112)/190;
+ const width=cursor.offsetWidth*.68*spread;
  shadow.style.width=width+"px";shadow.style.height=(width*.34)+"px";
- shadow.style.opacity=String(Math.max(.12,.72-f.ground.height/165));
- if(shadowDebug){shadowDebug.label.textContent=(f.ground.surface||"no receiver")+" · height "+(f.ground.supported?f.ground.height:"—");shadowDebug.ray.hidden=!f.ground.supported;shadowDebug.ray.style.left=mx/mapWidth*100+"%";shadowDebug.ray.style.top=my/mapHeight*100+"%";shadowDebug.ray.style.height=f.ground.height/mapHeight*100+"%";}
+ shadow.style.opacity=String(Math.max(.46,.88-ground.distance/225));
+ if(shadowDebug){const dx=(ground.x-mx)*r.width/mapWidth,dy=(ground.y-my)*r.height/mapHeight;shadowDebug.label.textContent=ground.surface+" · "+ground.source+" · distance "+Math.round(ground.distance);shadowDebug.ray.hidden=false;shadowDebug.ray.style.left=mx/mapWidth*100+"%";shadowDebug.ray.style.top=my/mapHeight*100+"%";shadowDebug.ray.style.width=Math.hypot(dx,dy)+"px";shadowDebug.ray.style.height="1px";shadowDebug.ray.style.transformOrigin="0 50%";shadowDebug.ray.style.transform="rotate("+Math.atan2(dy,dx)+"rad)";}
  glint.style.left=x+"px";glint.style.top=y+"px";glint.hidden=false;
 }
 world.addEventListener("scroll",()=>{if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);});
