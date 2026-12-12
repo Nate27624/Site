@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "owner": "technology-character-sprite-engineer",
+  "reference": {
+    "path": "assets/reference/master-approved.png",
+    "blob": "16496a3c3c8caee391cdae60222c40fefbdec746",
+    "visualInspection": "full-resolution payload unavailable for visual rendering"
+  },
+  "registration": {
+    "path": "assets/environments/house-clean-v1.png",
+    "blob": "509a091455ee5793f4953cdd67c9f688a36d6a18",
+    "width": 1670,
+    "height": 941,
+    "coordinates": "native scene pixels"
+  },
+  "assets": [
+    {
+      "id": "windmill-rotor",
+      "status": "candidate-alpha-and-anchor-validated",
+      "file": "windmill-rotor.png",
+      "source": "image generation, then native resolution nearest-neighbor normalization and binary-alpha cleanup",
+      "sourceGenerationId": "7d9f6941-f641-404c-9c73-0da87a1a3720",
+      "sha256": "60b224d46ee0a49b1d6cc2df70082edd1dd2732c64149fabde08d8a86fc341df",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "scenePivot": [
+        180,
+        50
+      ],
+      "sceneOrigin": [
+        132,
+        2
+      ],
+      "alphaBounds": [
+        22,
+        8,
+        90,
+        82
+      ],
+      "opaquePixels": 1301,
+      "transparentPixels": 7915,
+      "alphaValues": [
+        0,
+        255
+      ],
+      "components8": 1,
+      "layer": "distant-background-mechanical",
+      "animation": {
+        "kind": "rigid-rotor",
+        "periodMs": 12000,
+        "steps": 72,
+        "clockwise": true,
+        "interaction": "preview click toggles speed",
+        "reducedMotion": "static frame"
+      },
+      "validation": {
+        "sampledRotationSteps": 72,
+        "clippedFrames": 0,
+        "opaquePixelRange": [
+          1290,
+          1306
+        ],
+        "pivotOpaqueEveryFrame": true,
+        "visual": "clean plate crop and native candidate inspected separately; blades broader than source; overlay preview not yet executed in browser"
+      },
+      "dependencies": [
+        "retained or independently generated mast",
+        "clean background repair for baked blades",
+        "in-scene depth and visual approval"
+      ],
+      "productionReady": false
+    }
+  ],
+  "next": [
+    "windmill mast and clean backing",
+    "gold orrery individual bodies, supports and rings",
+    "review existing robot assets and eight-direction coverage"
+  ]
+}
