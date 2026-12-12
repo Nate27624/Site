@@ -37,9 +37,43 @@ try:
         # Freeze ambient animation and compare the robot bounding box with and
         # without the robot; DOM visibility alone cannot detect a fully clipped bot.
         page.emulate_media(reduced_motion="reduce")
-        for mode in ["?view=full", "?view=full&stairs=independent"]:
+        for mode in ["?view=full", "?view=full&stairs=independent", "?view=full&stairs=independent&objects=world&worldDebug=1"]:
             page.goto(url + mode)
             page.wait_for_function("document.querySelector('#scene')?.dataset.depthRefined === 'true'", timeout=20000)
+            if "objects=world" in mode:
+                assert page.locator("#scene").get_attribute("data-world-objects") == "ready"
+                assert page.evaluate("""()=>{const s=document.querySelector('#scene'),n=worldObjectRecords.size;
+                    return n>=5 && worldObjectParts.has('sofa') &&
+                        railFamilies.every(f=>[...worldObjectRecords.values()].some(r=>r.family===f)) &&
+                        Number(s.dataset.worldObjectPixels)>1000 &&
+                        getComputedStyle(s).backgroundImage==='none' &&
+                        !actorClipOccluders(occluderBounds).some(o=>worldObjectParts.has(o.name));
+                }""")
+                # Recombine the cleaned backing and independently owned
+                # sprites at native resolution; they must recover the source.
+                audit = page.evaluate("""async()=>{const b=document.getElementById('world-object-backing'),
+                    c=document.createElement('canvas');c.width=b.width;c.height=b.height;
+                    const g=c.getContext('2d');g.drawImage(b,0,0);
+                    const all=[...document.querySelectorAll('[data-world-object]')];
+                    for(const a of all)g.drawImage(a,Math.round(parseFloat(a.style.left)*c.width/100),Math.round(parseFloat(a.style.top)*c.height/100));
+                    const reconstructed=g.getImageData(0,0,c.width,c.height).data;
+                    const im=new Image();im.src='assets/environments/house-clean-v1.png';await im.decode();
+                    g.clearRect(0,0,c.width,c.height);g.drawImage(im,0,0);
+                    const original=g.getImageData(0,0,c.width,c.height).data;
+                    const clean=b.getContext('2d').getImageData(0,0,c.width,c.height).data;
+                    let mismatch=0,changed=0;
+                    for(let k=0;k<original.length;k+=4){
+                        if([0,1,2,3].some(j=>original[k+j]!==reconstructed[k+j]))mismatch++;
+                        if([0,1,2,3].some(j=>original[k+j]!==clean[k+j]))changed++;
+                    }
+                    return {mismatch,changed,parts:all.length};
+                }""")
+                print("Independent world reconstruction:",audit,flush=True)
+                assert audit["mismatch"]==0 and audit["changed"]>1000,audit
+                page.screenshot(path=str(out / "world-objects.png"))
+                page.get_by_role("button",name="Hide world objects").click()
+                page.screenshot(path=str(out / "world-backing.png"))
+                page.get_by_role("button",name="Show world objects").click()
             for x, y in [(310,319), (422,354), (400,425), (310,319)]:
                 point = page.locator("#scene").evaluate("(e,[x,y])=>{const r=e.getBoundingClientRect();return [r.left+x/835*r.width,r.top+y/471*r.height]}", [x,y])
                 page.mouse.move(*point)
