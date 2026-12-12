@@ -63,6 +63,27 @@ with sync_playwright() as p:
         const g=c.getContext('2d');g.drawImage(img,0,0,mapWidth,mapHeight);
         return g.getImageData(230,260,1,1).data[3]===0 &&
                g.getImageData(160,260,1,1).data[3]===255;}"""))
+    # Partial per-surface masking: sofa ends obscure independently at the same depth.
+    check(page.evaluate("""()=>{const o=occluderBounds.find(o=>o.name==='sofa');
+        const v=frontIntervals(o,270);return v.length===2 &&
+        v.some(([a,b])=>a<230&&230<b) && !v.some(([a,b])=>a<300&&300<b);}"""))
+    check(page.evaluate("foregroundMasks.length===88 && foregroundMasks.every(([n])=>frontProfiles[n].length>=2)"))
+    check(page.evaluate("""async ()=>{const o=occluderBounds.find(o=>o.name==='sofa');
+        const img=new Image();img.src=actorMask([{o,intervals:frontIntervals(o,270)}],true).slice(5,-2);
+        await img.decode();const c=document.createElement('canvas');c.width=mapWidth;c.height=mapHeight;
+        const g=c.getContext('2d');g.drawImage(img,0,0,mapWidth,mapHeight);
+        return g.getImageData(230,260,1,1).data[3]===0 &&
+               g.getImageData(300,235,1,1).data[3]===255;}"""))
+    # The top rail and individual posts leave actual gaps; the old polygon covered them.
+    check(page.evaluate("""async ()=>{const o=occluderBounds.filter(o=>o.name.startsWith('front-rail-left-'));
+        const img=new Image();img.src=actorMask(o).slice(5,-2);await img.decode();
+        const c=document.createElement('canvas');c.width=mapWidth;c.height=mapHeight;
+        const g=c.getContext('2d');g.drawImage(img,0,0,mapWidth,mapHeight);
+        return g.getImageData(325,348,1,1).data[3]===0 &&
+               g.getImageData(332,347,1,1).data[3]===255;}"""))
+    check(page.evaluate("""()=>{const v=occlusionSlices(310,260,{left:300,right:330,top:230,bottom:268});
+        return v.some(({o})=>o.name==='search-globe') &&
+               !v.some(({o})=>o.name==='lab-reactor');}"""))
     check(page.evaluate("""()=>{const c=makeCleaner(points,edges,route);let rear=false,front=false;
         for(let i=0;i<8000;i++){c.advance(.05);
             const [x,y]=c.state.pos; if(!walkable([x*mapWidth/100,y*mapHeight/100]))return false;
