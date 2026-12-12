@@ -632,8 +632,19 @@ function drawActorStairForeground(layer,active,rect){
   const {t,side}=stairPosition(x,y);
   // At the upper near-rail corner, a descending player enters behind
   // the rail; an ascending player exits onto the landing in front of it.
-  const corner=t>=-.12&&t<=.18&&side>=.32&&side<=.68;
-  return {showRear:side<-.5,showFront:corner&&direction?direction==="down":side<.5};
+  // Rails have finite length. Extending the cross-flight half-plane beyond
+  // the bottom post incorrectly paints that post over an actor on the landing.
+  // The end plane is perpendicular to flight in projected stair coordinates,
+  // not a horizontal screen-Y cut (the near and far post feet differ in Y).
+  if(t>=1)return {showRear:false,showFront:false};
+  const upperCorner=t>=-.12&&t<=.18&&side>=.32&&side<=.68;
+  // Resolve the near terminal's narrow contact zone from travel history.
+  // Ascending enters behind the post only once clearly on the flight;
+  // descending remains behind until the foot reaches the bottom end plane.
+  const lowerCorner=t>=.94&&side>=.32&&side<=.68;
+  const showFront=upperCorner&&direction?direction==="down":
+   lowerCorner&&direction==="up"?false:side<.5;
+  return {showRear:side<-.5,showFront};
  }
  function resetStairTravel(){
   if(stairFadeTimer!==null)clearTimeout(stairFadeTimer);
