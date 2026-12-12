@@ -2,8 +2,8 @@
 <!-- Authored continuation of the desk apron, dark cabinet fronts and tile floor.
      Coordinates map to the source reference rectangle (600,224)–(644,282).
      Alpha restricts the restoration to the old chair region; this is not a sprite mask. -->
-<defs><clipPath id="repair"><path d="M5 8 8 5 14 4 22 7 28 13 29 21 35 23 38 28 37 34 29 36 29 44 37 47 37 50 32 51 25 48 21 53 16 52 15 49 20 44 20 38 12 34 9 26Z" stroke="#fff" stroke-width="3.2" stroke-linejoin="round"/></clipPath></defs>
-<g clip-path="url(#repair)">
+<defs><mask id="repair" maskUnits="userSpaceOnUse" x="0" y="0" width="44" height="58"><path d="M5 8 8 5 14 4 22 7 28 13 29 21 35 23 38 28 37 34 29 36 29 44 37 47 37 50 32 51 25 48 21 53 16 52 15 49 20 44 20 38 12 34 9 26Z" fill="#fff" stroke="#fff" stroke-width="3.2" stroke-linejoin="round"/></mask></defs>
+<g mask="url(#repair)">
 <path fill="#a97462" d="M0 0h44v58H0z"/>
 <!-- continuous sloping floor tiles -->
 <path fill="#a47467" d="M0 30 44 21 44 58H0z"/>
