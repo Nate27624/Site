@@ -192,6 +192,20 @@ with sync_playwright() as p:
     check(page.locator('.actor-layer').first.evaluate("e=>getComputedStyle(e).pointerEvents==='none'"))
     check(page.evaluate("depth(320)>depth(200)"))
     check(page.locator('#orbit').evaluate("e=>Number(e.parentElement.style.zIndex)===depth(mapPoints.lounge[1])"))
+    # Screenshot-derived regression: floor terracotta/grout must never be
+    # treated as rail timber, including when a trace incorrectly covers it.
+    check(page.evaluate("""()=>{const floor=[[230,178,162],[237,203,192],[248,155,112],[241,151,113],[241,156,118],[248,172,136],[220,151,117],[162,100,103],[235,165,136],[229,145,112],[223,134,103]];
+        const timber=[[140,66,46],[218,112,47],[214,133,74],[129,63,53],[64,28,24],[218,126,77],[184,93,51],[120,64,44],[240,202,119],[117,65,53],[117,61,53],[98,34,19],[222,159,69],[251,195,66],[149,73,49],[149,67,51],[163,89,55]];
+        return floor.every(c=>!railMaterialPixel(...c))&&timber.every(c=>railMaterialPixel(...c));}"""))
+    check(page.evaluate("""()=>{const w=1670,h=941,rgba=new Uint8ClampedArray(w*h*4);
+        const o={name:'test-rail-post',poly:[[100,100],[115,100],[115,120],[100,120]],minX:100,maxX:115,minY:100,maxY:120};
+        for(let y=198;y<242;y++)for(let x=198;x<232;x++){
+          const k=(y*w+x)*4;rgba.set(x>=210&&x<216?[140,66,46,255]:[241,151,113,255],k);}
+        const m=railMaterialRows(o,rgba,w,h);o.detailRows=m.rows;
+        return m.removed>0 && silhouetteContains(o,106,110)&&!silhouetteContains(o,102,110)&&!silhouetteContains(o,111,110)
+            && stairForegroundStrips({...o,front:[[100,120],[115,120]]},w,h,rgba).every(p=>{
+                for(let k=0;k<p.pixels.length;k+=4)if(p.pixels[k+3]&&!railMaterialPixel(...p.pixels.subarray(k,k+4)))return false;
+                return true;});}"""))
     # Source-edge fitting must move a displaced flat contour toward an actual
     # boundary, but must not invent motion in a uniform image.
     check(page.evaluate("""()=>{const w=1670,h=941,rgba=new Uint8ClampedArray(w*h*4);
