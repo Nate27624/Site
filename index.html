@@ -1486,7 +1486,9 @@ function drawPropMotion(ms){
 const articulated=new Map();
 const rgbAt=(x,y)=>{const p=(Math.round(y)*artW+Math.round(x))*4;return [nativePixels[p],nativePixels[p+1],nativePixels[p+2]];};
 function buildArticulation(id,rect,predicate,pivot,mode,source){
- const [x,y,w,h]=rect.map(Math.round),mask=new Uint8Array(w*h);
+ const [rx,ry,rw,rh]=rect.map(Math.round),x=Math.max(0,rx),y=Math.max(0,ry),w=Math.min(artW,rx+rw)-x,h=Math.min(artH,ry+rh)-y;
+ if(w<=0||h<=0)return null;
+ const mask=new Uint8Array(w*h);
  let count=0;
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
   const p=((y+j)*artW+x+i)*4;
@@ -1575,7 +1577,7 @@ function prepareArticulations(){
  },[144,566],"sway",null);
  // Include the entire golden mechanism, not only its previously traced core.
  // Base/platform lies below this window and is deliberately stationary.
- buildArticulation("gold-orrery",[798,82,320,237],(r,g,b,x,y)=>{
+ buildArticulation("gold-orrery",[730,32,452,340],(r,g,b,x,y)=>{
   const ellipse=((x-957)/151)**2+((y-202)/105)**2;
   return ellipse<1.07&&r>130&&g>75&&r>b+27&&g>b+12&&r>g+5;
  },[956,202],"orbit","Orrery");
@@ -1608,7 +1610,7 @@ function drawArticulations(ms){
    const angle=mode==="wind"?ms*Math.PI*2/10500:ms*Math.PI*2/17600;
    g.save();g.translate(cx,cy);
    // Gold assembly rotates in its projected elliptical plane, blade rotor in a circle.
-   const squash=mode==="orbit"?.69:1;
+   const squash=mode==="orbit" ? .69 : 1;
    g.scale(1,squash);g.rotate(angle);g.scale(1,1/squash);g.translate(-cx,-cy);
    g.drawImage(sprite,0,0);g.restore();
   }
