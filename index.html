@@ -252,8 +252,8 @@ for(const o of Object.values(definitions)){o.polys=[poly(...o.origin,o.p),...(o.
 
 const activeEffects=new Map(),preparedEffects=new Map();
 const nativeArt=new Image();let nativePixels=null,artW=0,artH=0;
-nativeArt.onload=()=>{if(nativeArt.naturalWidth!==1670||nativeArt.naturalHeight!==941)return;const c=document.createElement("canvas");c.width=artW=nativeArt.naturalWidth;c.height=artH=nativeArt.naturalHeight;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(nativeArt,0,0);nativePixels=g.getImageData(0,0,artW,artH).data;};
-nativeArt.src="assets/environments/house-clean-v1.png";
+nativeArt.onload=()=>{if(nativeArt.naturalWidth!==1670||nativeArt.naturalHeight!==941)return;const c=document.createElement("canvas");c.width=artW=nativeArt.naturalWidth;c.height=artH=nativeArt.naturalHeight;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(nativeArt,0,0);try{nativePixels=g.getImageData(0,0,artW,artH).data;scene.dataset.artReady="true";}catch(e){scene.dataset.artReady="false";}};
+nativeArt.crossOrigin="anonymous";nativeArt.src="assets/environments/house-clean-v1.png";
 function paletteMatch(k,r,g,b){if(k==="cyan")return (b>r+20&&g>r+12&&b>95)||(r>185&&g>210&&b>215);if(k==="gold")return (r>155&&g>75&&r>b+35&&g>b+5)||(r>225&&g>205&&b>155);if(k==="water")return b>r+24&&g>r+14&&b>80;if(k==="leaf")return g>r+12&&g>b+6;return true;}
 const toNative=p=>p.map(([x,y])=>[x*1670/mapWidth,y*941/mapHeight]);
 function sourceSpec(name){

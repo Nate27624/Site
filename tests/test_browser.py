@@ -4,6 +4,8 @@ Set SITE_CHROMIUM to a system Chromium executable if needed.
 """
 import base64
 import os
+from io import BytesIO
+from PIL import Image
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
 from playwright.sync_api import sync_playwright
@@ -32,12 +34,12 @@ with sync_playwright() as p:
     def asset(route):
         path = (root / unquote(urlsplit(route.request.url).path).lstrip('/')).resolve()
         if not real_art:
-            route.fulfill(body=png, content_type='image/png')
+            route.fulfill(body=png, content_type='image/png', headers={'Access-Control-Allow-Origin':'*'})
         elif not path.is_relative_to(root / 'assets') or not path.is_file():
             missing.append(str(path))
             route.fulfill(status=404)
         else:
-            route.fulfill(path=path)
+            route.fulfill(path=path, headers={'Access-Control-Allow-Origin':'*'})
     page.route('**/assets/**', asset)
     page.clock.install()
     page.evaluate('''window.framesRun=0; const orig=requestAnimationFrame;
@@ -63,6 +65,19 @@ with sync_playwright() as p:
         depthActor(e,300/mapWidth*100,290/mapHeight*100);
         const front=!r.dataset.occluders.includes('sofa');
         depthActor(e,...points.lounge);return behind&&front;}"""))
+    # Assert actual compositor pixels, not merely SVG geometry or dataset state.
+    page.evaluate("""()=>{const s=document.getElementById('scene'),e=document.createElement('div');
+        e.id='depth-probe';e.dataset.actor='probe';e.style.cssText='position:absolute;inset:0;z-index:9999;pointer-events:none';
+        const child=document.createElement('div');child.style.cssText='position:absolute;left:20%;top:49%;width:20%;height:12%;background:rgb(255,0,255)';
+        e.append(child);s.append(e);liveActorMask(e,[occluderByName.get('sofa')]);}""")
+    r=page.locator('#scene').bounding_box()
+    pixel=lambda im,x,y: im.getpixel((round(r['x']+x/835*r['width']),round(r['y']+y/471*r['height'])))[:3]
+    masked=Image.open(BytesIO(page.screenshot()))
+    check(pixel(masked,230,260)!=(255,0,255) and pixel(masked,180,260)==(255,0,255))
+    page.evaluate("liveActorMask(document.getElementById('depth-probe'),[])")
+    clear=Image.open(BytesIO(page.screenshot()))
+    check(pixel(clear,230,260)==(255,0,255))
+    page.evaluate("document.getElementById('depth-probe').remove()")
     # Same Y, different sides of the angled couch: independent occlusion decisions.
     check(page.evaluate("occludersAt(230,270).some(o=>o.name==='sofa')"))
     check(page.evaluate("!occludersAt(300,270).some(o=>o.name==='sofa')"))
@@ -222,6 +237,12 @@ with sync_playwright() as p:
     check(page.locator('#cursor-bot').get_attribute('data-dashing') == 'false')
     page.locator('.hotspot[aria-label="Koi pond"]').evaluate('e=>e.click()')
     check(page.locator('.fx-pond').count() == 1)
+    if real_art:
+        page.wait_for_function("document.getElementById('scene').dataset.artReady==='true'")
+        run(350)
+        check(page.locator('.fx-pond canvas').count()==1)
+        check(page.locator('.fx-pond canvas').evaluate("""c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+            let opaque=0,clear=0;for(let i=3;i<d.length;i+=4){if(d[i])opaque++;else clear++;}return opaque>0&&clear>0;}"""))
     page.locator('.hotspot[aria-label="Koi pond"]').evaluate('e=>e.click()')
     check(page.locator('.fx-pond').count() == 1)
     run(1600)
@@ -235,6 +256,7 @@ with sync_playwright() as p:
     page.locator('.hotspot[aria-label="Koi pond"]').evaluate('e=>e.click()')
     check(page.locator('.object-fx').count() == 0)
     if real_art:
+        page.wait_for_function("document.getElementById('scene').dataset.artReady==='true'")
         check(not missing)
         check(page.locator('#orbit-image').evaluate('e=>e.complete && e.naturalWidth > 1'))
     if screenshot_dir:

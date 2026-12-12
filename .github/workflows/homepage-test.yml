@@ -1,0 +1,32 @@
+name: Homepage browser acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - tests/test_browser.py
+      - assets/environments/house-clean-v1.png
+      - assets/characters/orbit/frames/**
+      - .github/workflows/homepage-test.yml
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright pillow
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/test_browser.py
+      - run: SITE_REAL_ART=1 SITE_SCREENSHOTS=homepage-screenshots python tests/test_browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: homepage-browser-screenshots
+          path: homepage-screenshots/
+          if-no-files-found: ignore

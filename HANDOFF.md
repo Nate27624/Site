@@ -98,3 +98,5 @@ Commit 79c7a33ea1faa69b5ba368b4d7c3aaf2e0b6a4a9 adds root index.html: actual hou
 - Runtime uses persistent inline luminance masks per actor with whole-object ground-contact depth and mounted prop support depth. Previous column-slice helpers retained for diagnostic tests. Contours remain provisional; multi-tier occlusion needs visual acceptance.
 - Removed generic particle bursts and CSS decals; source-derived native pixel reactions use bounded displacement and lighting. Original idle artwork unchanged, existing studio contours reused. Other reaction regions are provisional, not fully articulated sprites. Cursor dash and Orbit idle toned down.
 - Added browser checks for contact decisions and mask updates. Real-art visual acceptance still required.
+
+- Homepage acceptance now has its own GitHub Actions workflow (stubbed and real art), a screenshot pixel assertion for the live SVG mask and a bounded pond-patch assertion. Source canvas CORS is explicitly enabled for the synthetic test origin. Check workflow results before declaring the change validated.
