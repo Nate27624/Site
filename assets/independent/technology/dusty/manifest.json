@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "id": "dusty",
+  "status": "eight-view native candidate",
+  "sourceGenerationId": "58276439-5877-43f6-b9e4-4c2a5d0f7209",
+  "source": "image-generated eight-view sheet; white exterior background removed using border-connected near-neutral pixels, largest connected component retained, nearest-neighbor resized, 15 opaque colors plus transparent index",
+  "atlas": {
+    "file": "directions.png",
+    "size": [
+      160,
+      80
+    ],
+    "cell": [
+      40,
+      40
+    ],
+    "grid": [
+      4,
+      2
+    ],
+    "blob": "0389e51e2a574980f8e4691090465bcb3de5e411"
+  },
+  "frames": {
+    "s": {
+      "rect": [
+        0,
+        0,
+        40,
+        40
+      ],
+      "alphaBounds": [
+        3,
+        4,
+        37,
+        35
+      ],
+      "opaquePixels": 761,
+      "connectedComponents": 1
+    },
+    "sw": {
+      "rect": [
+        40,
+        0,
+        40,
+        40
+      ],
+      "alphaBounds": [
+        3,
+        7,
+        37,
+        35
+      ],
+      "opaquePixels": 754,
+      "connectedComponents": 1
+    },
+    "w": {
+      "rect": [
+        80,
+        0,
+        40,
+        40
+      ],
+      "alphaBounds": [
+        3,
+        8,
+        37,
+        35
+      ],
+      "opaquePixels": 700,
+      "connectedComponents": 1
+    },
+    "nw": {
+      "rect": [
+        120,
+        0,
+        40,
+        40
+      ],
+      "alphaBounds": [
+        3,
+        7,
+        37,
+        35
+      ],
+      "opaquePixels": 728,
+      "connectedComponents": 1
+    },
+    "n": {
+      "rect": [
+        0,
+        40,
+        40,
+        40
+      ],
+      "alphaBounds": [
+        3,
+        8,
+        37,
+        35
+      ],
+      "opaquePixels": 732,
+      "connectedComponents": 1
+    },
+    "ne": {
+      "rect": [
+        40,
+        40,
+        40,
+        40
+      ],
+      "alphaBounds": [
+        3,
+        8,
+        37,
+        35
+      ],
+      "opaquePixels": 727,
+      "connectedComponents": 1
+    },
+    "e": {
+      "rect": [
+        80,
+        40,
+        40,
+        40
+      ],
+      "alphaBounds": [
+        3,
+        8,
+        37,
+        35
+      ],
+      "opaquePixels": 712,
+      "connectedComponents": 1
+    },
+    "se": {
+      "rect": [
+        120,
+        40,
+        40,
+        40
+      ],
+      "alphaBounds": [
+        3,
+        7,
+        37,
+        35
+      ],
+      "opaquePixels": 767,
+      "connectedComponents": 1
+    }
+  },
+  "groundAnchor": [
+    20,
+    35
+  ],
+  "directionConvention": "screen-space x right, y down; s front, n rear; northwest view has slight visible front, acceptable provisional view",
+  "animation": {
+    "idle": "stationary facing retained",
+    "travel": "choose view by velocity; wheel art static",
+    "clean": {
+      "direction": "s",
+      "bodySourceRect": [
+        0,
+        0,
+        40,
+        31
+      ],
+      "brush": "separately rasterized rotating projected spokes, drawn behind chassis at local [20,31]; baked lower brush omitted during clean",
+      "periodMs": 600
+    },
+    "react": "brief stop and nod; preview only"
+  },
+  "validation": {
+    "binaryAlpha": true,
+    "transparentPerimeter": true,
+    "allCellsConnected": true,
+    "gitBlobMatchesLocal": true,
+    "routeSamples": 2880,
+    "directionsVisited": [
+      "se",
+      "s",
+      "sw",
+      "w",
+      "nw",
+      "n",
+      "ne",
+      "e"
+    ]
+  },
+  "limitations": [
+    "Provisional ground anchor based on bottom opaque extent, not exact wheel contacts.",
+    "No per-direction articulated wheels or cleaning brushes yet.",
+    "No full-scene browser validation or shared renderer integration."
+  ],
+  "productionReady": false
+}

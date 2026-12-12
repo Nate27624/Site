@@ -382,9 +382,9 @@
     }
   ],
   "next": [
-    "Generate Dusty cleaner and player robot directions",
-    "Coordinate cleaned backing and in-scene acceptance for windmill and orrery",
-    "Add Orbit directional views when needed"
+    "Generate eight-direction player robot artwork",
+    "Extend Dusty wheel and brush articulation where visible",
+    "Coordinate clean backing and in-scene acceptance for windmill, orrery and robots"
   ],
   "acceptancePolicy": "Cohesive attractive sprite, clean alpha, genuine articulation, stable registration; exact silhouette match is not required. Candidate approval does not imply integrated production acceptance.",
   "reuse": [
@@ -426,5 +426,12 @@
       "remove baked core, rings and planets from backdrop",
       "coordinate shared integration"
     ]
+  },
+  "dusty": {
+    "status": "eight-view native sprite candidate",
+    "manifest": "dusty/manifest.json",
+    "preview": "dusty/preview.html",
+    "atlas": "dusty/directions.png",
+    "sourceGenerationId": "58276439-5877-43f6-b9e4-4c2a5d0f7209"
   }
 }
