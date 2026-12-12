@@ -1,0 +1,59 @@
+name: Independent sprite candidate acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - art-lab/independent.html
+      - .github/workflows/independent-sprites.yml
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Validate independent candidate alpha and save comparison
+        run: |
+          mkdir -p independent-review
+          python -m http.server 8765 > /tmp/server.log 2>&1 &
+          python - <<'PY'
+          import json
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page(viewport={"width": 1600, "height": 1100})
+              errors = []
+              page.on("pageerror", lambda e: errors.append(str(e)))
+              page.goto("http://localhost:8765/art-lab/independent.html")
+              page.wait_for_function("source.naturalWidth === 1670 && source.naturalHeight === 941")
+              results = page.evaluate("""() => [...records.values()].map(r => ({
+                  name:r.p.name, origin:r.origin, registration:r.b,
+                  alpha:r.c?audit(r.c):null
+              }))""")
+              assert len(results) == 92, len(results)
+              generated = [r for r in results if r["alpha"]]
+              assert len(generated) == 39, len(generated)
+              assert all(r["alpha"]["pass"] for r in generated), [r for r in generated if not r["alpha"]["pass"]]
+              assert not errors, errors
+              with open("independent-review/audit.json", "w") as f:
+                  json.dump(results, f, indent=2)
+              page.locator("#all").check()
+              page.screenshot(path="independent-review/full-overlay.png", full_page=True)
+              page.locator("#all").uncheck()
+              for name in ["stair-near-rail-top","stair-near-rail-post-0","front-rail-left-top","desk-front-rail-top","basement-front-rail-top"]:
+                  page.locator("#object").select_option(name)
+                  page.screenshot(path=f"independent-review/{name}.png")
+              browser.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-sprite-review
+          path: independent-review/
