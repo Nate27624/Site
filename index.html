@@ -698,6 +698,37 @@ function installStandaloneChair(scene,rgba,w,h,chairArt){
  scene.prepend(fragment);finishAuthoredChair(scene,staged,chairArt);
  silhouetteRevision++;cursorClipCache.clear();rasterCache.clear();decodedMasks.clear();
 }
+// Independently authored workstation body. Native crop registration is exact;
+// the original monitor faces remain on the source scene and animate normally.
+const authoredDeskSpec={id:"workstation",rect:[1080,375,360,200],sprite:"assets/objects/workstation/desk.png?v=1",backing:"assets/objects/workstation/clean-backing.png?v=1",profile:[[554,270],[577,276],[595,267],[620,260],[635,260],[659,267],[681,278],[708,278]]};
+async function installAuthoredDesk(scene,w,h){
+ const mode=new URLSearchParams(location.search).get("desk");if(mode==="legacy")return;
+ const [art,clean]=await Promise.all([loadWorldImage(authoredDeskSpec.sprite),loadWorldImage(authoredDeskSpec.backing)]);
+ const [x,y,sw,sh]=authoredDeskSpec.rect;
+ if(art.naturalWidth!==sw||art.naturalHeight!==sh||clean.naturalWidth!==sw||clean.naturalHeight!==sh||w!==1670||h!==941)throw Error("Unexpected workstation registration");
+ const temp=document.createElement("canvas");temp.width=sw;temp.height=sh;const g=temp.getContext("2d");g.imageSmoothingEnabled=false;g.drawImage(art,0,0);
+ const pixels=g.getImageData(0,0,sw,sh).data,fragment=document.createDocumentFragment(),parts=[];
+ const pos=(c,l,t,cw,ch,z)=>{c.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;left:"+l/w*100+"%;top:"+t/h*100+"%;width:"+cw/w*100+"%;height:"+ch/h*100+"%;z-index:"+z;};
+ const backing=document.createElement("canvas");backing.id="workstation-backing";backing.width=sw;backing.height=sh;backing.getContext("2d").drawImage(clean,0,0);pos(backing,x,y,sw,sh,0);fragment.append(backing);
+ const o=occluderByName.get("workstation"),rec=worldObjectRecord(o);rec.source="authored-sprite";rec.asset=authoredDeskSpec.sprite;rec.backing=authoredDeskSpec.backing;rec.profile=authoredDeskSpec.profile;rec.depthMode="profile";rec.sortDepth=Math.max(...rec.profile.map(p=>p[1]));
+ let count=0;
+ for(let i=0;i<sw;i+=4){
+  const cw=Math.min(4,sw-i),data=new Uint8ClampedArray(cw*sh*4);let n=0;
+  for(let j=0;j<sh;j++)for(let k=0;k<cw;k++){const at=(j*sw+i+k)*4;if(pixels[at+3]){data.set(pixels.subarray(at,at+4),(j*cw+k)*4);n++;}}
+  if(!n)continue;
+  const c=document.createElement("canvas");c.width=cw;c.height=sh;c.getContext("2d").putImageData(new ImageData(data,cw,sh),0,0);
+  c.dataset.worldObject="workstation";c.dataset.worldSource="authored-sprite";c.dataset.worldKind="furniture";pos(c,x+i,y,cw,sh,depth(frontAt((x+i+cw/2)*mapWidth/w,rec.profile))+1);
+  c.hidden=mode==="hidden";parts.push(c);fragment.append(c);count+=n;
+ }
+ if(count<10000)throw Error("Incomplete workstation sprite");
+ // The new clean plate supersedes the old small chair backing, not the chair.
+ const old=scene.querySelector("#desk-chair-backing");if(old)old.hidden=true;
+ scene.append(fragment);worldObjectRecords.set(rec.id,rec);worldObjectParts.set(rec.id,parts);
+ // The previous cabinet pixels and their animation masks must not reappear.
+ for(const id of ["workstation-left-cabinet","workstation-right-cabinet"]){worldObjectParts.set(id,[]);for(const c of scene.querySelectorAll('[data-furniture="'+id+'"]'))c.hidden=true;}
+ scene.dataset.authoredDesk="ready";scene.dataset.authoredDeskPixels=String(count);if(mode==="hidden")scene.dataset.deskInspection="hidden";
+ silhouetteRevision++;cursorClipCache.clear();rasterCache.clear();decodedMasks.clear();
+}
 function installWorldObjects(scene,rgba,w,h,chairArt){
  const sx=w/mapWidth,sy=h/mapHeight,chair=prepareAuthoredChair(rgba,w,h,chairArt);
  // Remove the baked chair before any extraction; the authored chair is never
@@ -2364,7 +2395,7 @@ const nativeArt=new Image();let nativePixels=null,artW=0,artH=0;
 nativeArt.onload=async()=>{if(nativeArt.naturalWidth!==1670||nativeArt.naturalHeight!==941)return;const c=document.createElement("canvas");c.width=artW=nativeArt.naturalWidth;c.height=artH=nativeArt.naturalHeight;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(nativeArt,0,0);try{nativePixels=g.getImageData(0,0,artW,artH).data;scene.dataset.artReady="true";}catch(e){scene.dataset.artReady="false";return;}
  try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);const spriteMode=new URLSearchParams(location.search).get("sprites");if(spriteMode==="review"||spriteMode==="preview"){const batch=buildObjectSprites(nativePixels,artW,artH,occluderBounds,[...Object.values(floorZones),...Object.values(shadowSurfaces)]);if(spriteMode==="preview")activateSpriteCandidates(batch);scene.dataset.spriteMode=spriteMode;scene.dataset.spriteCount=String(batch.records.length);installSpriteReview(batch,nativeArt);}const stairsMode=new URLSearchParams(location.search).get("stairs");if(stairsMode==="independent"){try{await installIndependentStairs(nativePixels,artW,artH);}catch(e){scene.dataset.stairArtwork="fallback";console.error("Independent stairs:",e);}}else if(stairsMode==="layers")installStairForeground(scene,nativePixels,artW,artH);
  if(worldObjectMode){try{const chairArt=await loadAuthoredChair();installWorldObjects(scene,nativePixels,artW,artH,chairArt);}catch(e){scene.dataset.worldObjects="fallback";console.error("World objects:",e);}}
- else if(spriteMode!=="review"&&spriteMode!=="preview"&&new URLSearchParams(location.search).get("chair")!=="legacy"){try{installStandaloneChair(scene,nativePixels,artW,artH,await loadAuthoredChair());}catch(e){scene.dataset.authoredChair="fallback";console.warn("Independent chair:",e);}}
+ else if(spriteMode!=="review"&&spriteMode!=="preview"&&new URLSearchParams(location.search).get("chair")!=="legacy"){try{installStandaloneChair(scene,nativePixels,artW,artH,await loadAuthoredChair());try{await installAuthoredDesk(scene,artW,artH);}catch(e){scene.dataset.authoredDesk="fallback";console.warn("Independent workstation:",e);}}catch(e){scene.dataset.authoredChair="fallback";console.warn("Independent chair:",e);}}
  if(scene.dataset.worldObjects!=="ready"&&new URLSearchParams(location.search).get("rails")==="independent"){try{installIndependentRailings(nativePixels,artW,artH);}catch(e){scene.dataset.railArtwork="fallback";console.error("Independent railings:",e);}}
  scene.dataset.depthRefined="true";scene.dataset.depthStats=JSON.stringify(stats);receiverMask=null;shadowLayer.style.maskImage=shadowReceiverMask();shadowLayer.style.webkitMaskImage=shadowReceiverMask();exhaustLayer.style.maskImage=shadowReceiverMask();exhaustLayer.style.webkitMaskImage=shadowReceiverMask();draftMask?.refreshBaseline?.();place();renderCleaner();renderVisitor();if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);installDepthAudit(stats);}catch(e){scene.dataset.depthRefined="error";console.error("Depth refinement:",e);}};
 function installDepthAudit(stats){
