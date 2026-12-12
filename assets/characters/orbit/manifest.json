@@ -1,0 +1,48 @@
+{
+  "status": "prototype; visual alignment and in-scene scale require review",
+  "source": "source-sheet-v1.png",
+  "frame_size": [
+    362,
+    362
+  ],
+  "grid": [
+    4,
+    3
+  ],
+  "animations": {
+    "idle": {
+      "frames": [
+        "frames/idle-01.png",
+        "frames/idle-02.png",
+        "frames/idle-03.png",
+        "frames/idle-04.png"
+      ],
+      "fps": 5
+    },
+    "talk": {
+      "frames": [
+        "frames/happy.png",
+        "frames/talking.png"
+      ],
+      "fps": 4
+    },
+    "blink": {
+      "frames": [
+        "frames/neutral.png",
+        "frames/blink.png",
+        "frames/neutral.png"
+      ],
+      "fps": 6
+    }
+  },
+  "expressions": {
+    "happy": "frames/happy.png",
+    "talking": "frames/talking.png",
+    "blink": "frames/blink.png",
+    "alert": "frames/alert.png",
+    "neutral": "frames/neutral.png",
+    "joyful": "frames/joyful.png",
+    "curious": "frames/curious.png",
+    "surprised": "frames/surprised.png"
+  }
+}
