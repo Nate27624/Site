@@ -61,23 +61,35 @@ with sync_playwright() as p:
                contactOccluders(318,290,r).some(o=>o.name==='search-globe');}"""))
     check(page.evaluate("""()=>{const e=document.getElementById('orbit'),r=e.parentElement;
         depthActor(e,230/mapWidth*100,270/mapHeight*100);
-        const behind=r.dataset.occluders.includes('sofa') && !!document.getElementById('depth-orbit');
+        const behind=r.dataset.occluders.includes('sofa') && r.style.maskImage.includes('data:image/png');
         depthActor(e,300/mapWidth*100,290/mapHeight*100);
         const front=!r.dataset.occluders.includes('sofa');
         depthActor(e,...points.lounge);return behind&&front;}"""))
     # Assert actual compositor pixels, not merely SVG geometry or dataset state.
     page.evaluate("""()=>{const s=document.getElementById('scene'),e=document.createElement('div');
         e.id='depth-probe';e.dataset.actor='probe';e.style.cssText='position:absolute;inset:0;z-index:9999;pointer-events:none';
-        const child=document.createElement('div');child.style.cssText='position:absolute;left:20%;top:49%;width:20%;height:12%;background:rgb(255,0,255)';
+        const child=document.createElement('div');child.style.cssText='position:absolute;inset:0;background:rgb(255,0,255)';
         e.append(child);s.append(e);liveActorMask(e,[occluderByName.get('sofa')]);}""")
     r=page.locator('#scene').bounding_box()
     pixel=lambda im,x,y: im.getpixel((round(r['x']+x/835*r['width']),round(r['y']+y/471*r['height'])))[:3]
+    page.clock.run_for(80)
     masked=Image.open(BytesIO(page.screenshot()))
-    check(pixel(masked,230,260)!=(255,0,255) and pixel(masked,180,260)==(255,0,255))
+    assert pixel(masked,230,260)!=(255,0,255) and pixel(masked,180,260)==(255,0,255), (pixel(masked,230,260),pixel(masked,180,260),r)
+    check(True)
     page.evaluate("liveActorMask(document.getElementById('depth-probe'),[])")
+    page.clock.run_for(80)
     clear=Image.open(BytesIO(page.screenshot()))
     check(pixel(clear,230,260)==(255,0,255))
+    page.evaluate("liveActorMask(document.getElementById('depth-probe'),occluderBounds.filter(o=>o.name.startsWith('front-rail-left-')))")
+    page.clock.run_for(80)
+    rail=Image.open(BytesIO(page.screenshot()))
+    assert pixel(rail,325,348)!=(255,0,255) and pixel(rail,332,347)==(255,0,255), (pixel(rail,325,348),pixel(rail,332,347))
+    check(True)
     page.evaluate("document.getElementById('depth-probe').remove()")
+    check(page.evaluate("flightState(...mapPoints.lounge).hovering===false && flightState(...mapPoints.lounge).phasing===false"))
+    check(page.evaluate("flightState(230,260).phasing && flightState(230,260).objects.includes('sofa')"))
+    check(page.evaluate("flightState(20,20).hovering && !flightState(20,20).ground.supported"))
+    check(page.evaluate("""()=>{const f=flightState(310,300);return f.ground.supported&&f.ground.y>=300&&f.anchorY<=f.ground.y;}"""))
     # Same Y, different sides of the angled couch: independent occlusion decisions.
     check(page.evaluate("occludersAt(230,270).some(o=>o.name==='sofa')"))
     check(page.evaluate("!occludersAt(300,270).some(o=>o.name==='sofa')"))
@@ -227,6 +239,21 @@ with sync_playwright() as p:
     check(page.locator('#cursor-bot').evaluate("e=>Math.abs(parseFloat(e.style.left)-(350-document.getElementById('scene').getBoundingClientRect().left))<.1 && Math.abs(parseFloat(e.style.top)-(250-document.getElementById('scene').getBoundingClientRect().top))<.1"))
     check(page.locator('#cursor-glint').evaluate("e=>!e.hidden && e.style.left==='350px' && e.style.top==='250px'"))
     check(page.locator('#cursor-bot .bot-hat').count() == 1)
+    # The cursor's actual click point remains fixed when flight depth changes.
+    def pointer_ref(x,y):
+        page.locator('#scene').evaluate("""(e,[x,y])=>{const r=e.getBoundingClientRect();
+            e.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',bubbles:true,clientX:r.left+x/835*r.width,clientY:r.top+y/471*r.height}));}""",[x,y])
+    pointer_ref(230,260)
+    check(page.locator('#cursor-bot').get_attribute('data-phasing')=='true')
+    check(page.locator('#cursor-ghost').get_attribute('data-phasing')=='true')
+    run(200)
+    check(page.locator('#cursor-ghost').evaluate("e=>Number(getComputedStyle(e).opacity)>.2"))
+    pointer_ref(310,319)
+    check(page.locator('#cursor-bot').get_attribute('data-phasing')=='false')
+    check(page.locator('#cursor-bot').get_attribute('data-flight')=='ground')
+    pointer_ref(310,290)
+    check(page.locator('#cursor-bot').get_attribute('data-flight')=='hover')
+    pointer_ref(350,250)
     check(page.locator('#cursor-bot').evaluate("e=>getComputedStyle(e).pointerEvents==='none'"))
     check(page.locator('#scene').evaluate("e=>getComputedStyle(e).cursor==='none'"))
     check(not page.locator('#visitor').is_visible())

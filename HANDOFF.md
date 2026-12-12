@@ -100,3 +100,8 @@ Commit 79c7a33ea1faa69b5ba368b4d7c3aaf2e0b6a4a9 adds root index.html: actual hou
 - Added browser checks for contact decisions and mask updates. Real-art visual acceptance still required.
 
 - Homepage acceptance now has its own GitHub Actions workflow (stubbed and real art), a screenshot pixel assertion for the live SVG mask and a bounded pond-patch assertion. Source canvas CORS is explicitly enabled for the synthetic test origin. Check workflow results before declaring the change validated.
+
+## Flight, phasing and depth compositor correction
+- Previous homepage acceptance run 48938187918 failed on actual rendered pixels (inline SVG fragment mask). Replaced inline masks with native 1670x941 PNG alpha raster masks, cached by whole-object set; isolated Chromium reproduction of destination-out mask verified hidden and visible sample pixels. Existing contours are still approximate.
+- Mouse avatar has separate visual position and projected floor contact. Vertical projection searches the traced walkable polygons up to 85 reference pixels; >7 pixels of height activates thruster exhaust and, where supported, a ground shadow. No support means free-air hover. The pointer remains at its exact click coordinates. Anchor inside a foreground silhouette triggers a translucent ghost and fades the masked body, returning to normal on exit. This is a deliberate visual abstraction, not a reconstructed 3D collision volume. Autonomous cleaner and Orbit still use their ground routes.
+- Added screenshot comparisons for couch and rail-gap masks, plus flight-state and pointer phasing checks. Run homepage browser acceptance before claiming full verification; art polygons and missing surfaces require manual inspection.
