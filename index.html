@@ -187,9 +187,10 @@ main[data-mask-editor="true"] #cursor-bot *{animation:none!important;transition:
 main[data-view="full"] #world-view{display:grid;place-items:center;overflow:hidden}
 main[data-view="full"] #scene{width:min(100%,calc(100dvh * 1670 / 941));max-width:100%;min-width:0}
 main[data-view="full"] #world-hint{max-width:calc(100% - 24px)}
+main[data-mask-editor="true"] .stair-foreground{visibility:hidden!important}
 </style></head><body><main>
 <details id="hud"><summary aria-label="Open menu, search and accessibility controls">Menu</summary><div id="hud-panel"><header><h1>PersonalRealm</h1><form id="search-form" action="https://www.google.com/search" method="get" role="search"><label for="query" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">Search the web</label><input id="query" name="q" type="search" placeholder="Where are we going today?" required><button type="submit">Search</button></form></header>
-<nav id="quicklinks" aria-label="Quick destinations"><a href="https://chatgpt.com/">ChatGPT</a><a href="https://github.com/">GitHub</a><a href="https://mail.google.com/">Gmail</a><a href="https://calendar.google.com/">Calendar</a><a id="projects" href="https://github.com/Nate27624">Projects / GitHub</a><a href="#portfolio">Portfolio</a><a id="view-toggle" href="?view=full">Fit whole house</a><a href="art-lab/parallel.html?region=full&amp;compare=0&amp;rough=1&amp;roughPlant=1&amp;roughOrrery=1">New sprite preview</a></nav>
+<nav id="quicklinks" aria-label="Quick destinations"><a href="https://chatgpt.com/">ChatGPT</a><a href="https://github.com/">GitHub</a><a href="https://mail.google.com/">Gmail</a><a href="https://calendar.google.com/">Calendar</a><a id="projects" href="https://github.com/Nate27624">Projects / GitHub</a><a href="#portfolio">Portfolio</a><a id="view-toggle" href="?view=full">Fit whole house</a><a href="?view=full&amp;stairs=layers">Experimental stair layers</a><a href="art-lab/parallel.html?region=full&amp;compare=0&amp;rough=1&amp;roughPlant=1&amp;roughOrrery=1">New sprite preview</a></nav>
 <div class="controls"><label for="room-select">Explore:</label><select id="room-select"><option value="">Choose an object…</option></select><label for="visitor-select">Move visitor:</label><select id="visitor-select"><option value="">Choose a destination…</option></select><span id="visitor-status" role="status" aria-live="polite"></span><button id="dusty-keyboard" type="button">Talk to Dusty</button><button id="pause" type="button" aria-pressed="false">Pause motion</button></div>
 <p class="note">Your mouse is the explorer robot. Click objects to interact. On touchscreens, tap a floor destination to dash. Scroll to pan. Pause stops ambient animation; the pointer remains responsive.</p>
 <section id="portfolio"><h2>Portfolio</h2><p>This is a development prototype. Résumé, experience, blog and contact routes will be added after their content is verified.</p><a href="https://github.com/Nate27624">Browse public GitHub projects</a></section>
@@ -404,6 +405,44 @@ function cursorOccluders(x,y,contactY,rect,phasing){
  const others=contactOccluders(x,contactY,rect).filter(o=>!isRailing(o)&&(detailKind(o)==='plant'||!phasing||!phaseVolumeContains(o,x,y)));
  return [...rails,...others];
 }
+// Opt-in stair foreground compositor. Source pixels are drawn as depth-sorted
+// vertical strips, independently of actor layers; no rail-shaped actor holes.
+// Keep the previous renderer available until real-art visual acceptance.
+const stairLayerNames=new Set();
+function stairForegroundObject(o){return /^stair-(near|lower|far)-rail-/.test(o.name);}
+function stairForegroundStrips(o,w,h,rgba){
+ const sx=w/mapWidth,sy=h/mapHeight,stripWidth=4,parts=[];
+ const l=Math.max(0,Math.floor((o.minX-1)*sx)),r=Math.min(w,Math.ceil((o.maxX+1)*sx));
+ const t=Math.max(0,Math.floor((o.minY-1)*sy)),b=Math.min(h,Math.ceil((o.maxY+1)*sy));
+ for(let x=l;x<r;x+=stripWidth){
+  const sw=Math.min(stripWidth,r-x),sh=b-t,pixels=new Uint8ClampedArray(sw*sh*4);
+  let count=0;
+  for(let j=0;j<sh;j++)for(let i=0;i<sw;i++){
+   if(!silhouetteContains(o,(x+i+.5)/sx,(t+j+.5)/sy))continue;
+   const k=((t+j)*w+x+i)*4;if(!rgba[k+3])continue;
+   pixels.set(rgba.subarray(k,k+4),(j*sw+i)*4);count++;
+  }
+  if(count)parts.push({x,y:t,w:sw,h:sh,pixels,count,z:depth(contactDepth(o,(x+sw*.5)/sx))+1});
+ }
+ return parts;
+}
+function installStairForeground(scene,rgba,w,h){
+ const pending=document.createDocumentFragment(),names=[],counts={};
+ for(const o of occluderBounds.filter(stairForegroundObject)){
+  const parts=stairForegroundStrips(o,w,h,rgba);
+  if(!parts.length)continue;
+  names.push(o.name);counts[o.name]=parts.reduce((sum,p)=>sum+p.count,0);
+  for(const p of parts){
+   const c=document.createElement("canvas");c.width=p.w;c.height=p.h;c.className="stair-foreground";
+   c.dataset.rail=o.name;c.setAttribute("aria-hidden","true");
+   c.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;left:"+p.x/w*100+"%;top:"+p.y/h*100+"%;width:"+p.w/w*100+"%;height:"+p.h/h*100+"%;z-index:"+p.z;
+   c.getContext("2d").putImageData(new ImageData(p.pixels,p.w,p.h),0,0);pending.append(c);
+  }
+ }
+ scene.append(pending);for(const n of names)stairLayerNames.add(n);
+ scene.dataset.stairLayers=JSON.stringify(counts);
+}
+function actorClipOccluders(active){return active.filter(o=>!stairLayerNames.has(o.name));}
 const actorLayers=new WeakMap(),maskCache=new Map(),rasterCache=new Map(),maskRequests=new WeakMap();
 // Explicit transparent pixels: no dependency on inline SVG fragment/luminance resolution.
 function rasterActorMask(active){
@@ -808,7 +847,7 @@ const url='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';if(maskCache.s
 function depthActor(el,percentX,percentY,groundY=null,phaseOverride=false,support=null){let layer=actorLayers.get(el);if(!layer){layer=document.createElement("div");layer.className="actor-layer";layer.dataset.actor=el.id;el.before(layer);layer.append(el);actorLayers.set(el,layer);}
 const x=percentX*mapWidth/100,y=percentY*mapHeight/100,contactY=groundY??y,z=String(depth(contactY));el.style.zIndex=z;layer.style.zIndex=z;
 const w=el.offsetWidth*mapWidth/(layer.clientWidth||mapWidth),h=el.offsetHeight*mapHeight/(layer.clientHeight||mapHeight),pad=el.id==="visitor"||el.id==="cursor-bot"?Math.max(w,h)*1.6:4;
-const rect={left:x-w/2-pad,right:x+w/2+pad,top:y-h-pad,bottom:y+h*.25+pad};if(el.id==='cursor-bot')liveCursorClip(layer,cursorOccluders(x,y,contactY,rect,phaseOverride).filter(o=>o.name!==support),{left:x-w*1.4,right:x+w*1.4,top:y-h*1.4,bottom:y+h*.5});else liveActorMask(layer,contactOccluders(x,contactY,rect));layer.dataset.anchorX=x.toFixed(2);layer.dataset.anchorY=contactY.toFixed(2);layer.dataset.visualY=y.toFixed(2);}
+const rect={left:x-w/2-pad,right:x+w/2+pad,top:y-h-pad,bottom:y+h*.25+pad};if(el.id==='cursor-bot')liveCursorClip(layer,actorClipOccluders(cursorOccluders(x,y,contactY,rect,phaseOverride).filter(o=>o.name!==support)),{left:x-w*1.4,right:x+w*1.4,top:y-h*1.4,bottom:y+h*.5});else liveActorMask(layer,actorClipOccluders(contactOccluders(x,contactY,rect)));layer.dataset.anchorX=x.toFixed(2);layer.dataset.anchorY=contactY.toFixed(2);layer.dataset.visualY=y.toFixed(2);}
 // Painter operates in canonical 835x471 reference coordinates, but exports
 // the full native artwork resolution. The union is the initial foreground
 // silhouette; object-specific depth/front profiles remain unchanged.
@@ -1496,7 +1535,7 @@ function installSpriteReview(batch,art){
 
 const nativeArt=new Image();let nativePixels=null,artW=0,artH=0;
 nativeArt.onload=()=>{if(nativeArt.naturalWidth!==1670||nativeArt.naturalHeight!==941)return;const c=document.createElement("canvas");c.width=artW=nativeArt.naturalWidth;c.height=artH=nativeArt.naturalHeight;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(nativeArt,0,0);try{nativePixels=g.getImageData(0,0,artW,artH).data;scene.dataset.artReady="true";}catch(e){scene.dataset.artReady="false";return;}
- try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);const spriteMode=new URLSearchParams(location.search).get("sprites");if(spriteMode==="review"||spriteMode==="preview"){const batch=buildObjectSprites(nativePixels,artW,artH,occluderBounds,[...Object.values(floorZones),...Object.values(shadowSurfaces)]);if(spriteMode==="preview")activateSpriteCandidates(batch);scene.dataset.spriteMode=spriteMode;scene.dataset.spriteCount=String(batch.records.length);installSpriteReview(batch,nativeArt);}scene.dataset.depthRefined="true";scene.dataset.depthStats=JSON.stringify(stats);receiverMask=null;shadowLayer.style.maskImage=shadowReceiverMask();shadowLayer.style.webkitMaskImage=shadowReceiverMask();exhaustLayer.style.maskImage=shadowReceiverMask();exhaustLayer.style.webkitMaskImage=shadowReceiverMask();draftMask?.refreshBaseline?.();place();renderCleaner();renderVisitor();if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);installDepthAudit(stats);}catch(e){scene.dataset.depthRefined="error";console.error("Depth refinement:",e);}};
+ try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);const spriteMode=new URLSearchParams(location.search).get("sprites");if(spriteMode==="review"||spriteMode==="preview"){const batch=buildObjectSprites(nativePixels,artW,artH,occluderBounds,[...Object.values(floorZones),...Object.values(shadowSurfaces)]);if(spriteMode==="preview")activateSpriteCandidates(batch);scene.dataset.spriteMode=spriteMode;scene.dataset.spriteCount=String(batch.records.length);installSpriteReview(batch,nativeArt);}if(new URLSearchParams(location.search).get("stairs")==="layers")installStairForeground(scene,nativePixels,artW,artH);scene.dataset.depthRefined="true";scene.dataset.depthStats=JSON.stringify(stats);receiverMask=null;shadowLayer.style.maskImage=shadowReceiverMask();shadowLayer.style.webkitMaskImage=shadowReceiverMask();exhaustLayer.style.maskImage=shadowReceiverMask();exhaustLayer.style.webkitMaskImage=shadowReceiverMask();draftMask?.refreshBaseline?.();place();renderCleaner();renderVisitor();if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);installDepthAudit(stats);}catch(e){scene.dataset.depthRefined="error";console.error("Depth refinement:",e);}};
 function installDepthAudit(stats){
  if(!new URLSearchParams(location.search).has("depth"))return;
  const c=document.createElement("canvas");c.width=1670;c.height=941;c.className="geometry-debug";c.style.zIndex="10000";c.setAttribute("aria-hidden","true");scene.append(c);
