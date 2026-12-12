@@ -67,16 +67,16 @@ with sync_playwright() as p:
         depthActor(e,...points.lounge);return behind&&front;}"""))
     # Assert actual compositor pixels, not merely SVG geometry or dataset state.
     page.evaluate("""()=>{const s=document.getElementById('scene'),e=document.createElement('div');
-        e.id='depth-probe';e.dataset.actor='probe';e.style.cssText='position:absolute;inset:0;z-index:9999;pointer-events:none';
+        e.id='depth-probe';e.className='actor-layer';e.dataset.actor='probe';e.style.cssText='position:absolute;inset:0;z-index:9999;pointer-events:none';
         const child=document.createElement('div');child.style.cssText='position:absolute;inset:0;background:rgb(255,0,255)';
-        e.append(child);s.append(e);liveActorMask(e,[occluderByName.get('sofa')]);}""")
+        e.append(child);s.append(e);liveActorMask(e,contactOccluders(230,270,{left:190,right:420,top:200,bottom:300}));}""")
     r=page.locator('#scene').bounding_box()
     pixel=lambda im,x,y: im.getpixel((round(r['x']+x/835*r['width']),round(r['y']+y/471*r['height'])))[:3]
     page.clock.run_for(80)
     masked=Image.open(BytesIO(page.screenshot()))
     assert pixel(masked,230,260)!=(255,0,255) and pixel(masked,180,260)==(255,0,255), (pixel(masked,230,260),pixel(masked,180,260),r)
     check(True)
-    page.evaluate("liveActorMask(document.getElementById('depth-probe'),[])")
+    page.evaluate("liveActorMask(document.getElementById('depth-probe'),contactOccluders(300,290,{left:190,right:420,top:200,bottom:300}))")
     page.clock.run_for(80)
     clear=Image.open(BytesIO(page.screenshot()))
     check(pixel(clear,230,260)==(255,0,255))
