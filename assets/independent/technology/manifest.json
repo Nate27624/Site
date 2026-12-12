@@ -382,16 +382,16 @@
     }
   ],
   "next": [
-    "Normalize remaining Orbit expression frames and add talk/reaction states",
     "Generate Dusty cleaner and player robot directions",
-    "Coordinate cleaned backing and in-scene acceptance for windmill and orrery"
+    "Coordinate cleaned backing and in-scene acceptance for windmill and orrery",
+    "Add Orbit directional views when needed"
   ],
   "acceptancePolicy": "Cohesive attractive sprite, clean alpha, genuine articulation, stable registration; exact silhouette match is not required. Candidate approval does not imply integrated production acceptance.",
   "reuse": [
     {
       "id": "orbit",
       "path": "assets/characters/orbit/manifest.json",
-      "decision": "Retain original 12 source frames. Five independently normalized native frames committed; remaining expression frames and direction coverage pending.",
+      "decision": "All 12 original Orbit source frames reused and normalized; expressive idle, blink, talk, greet, inspect, surprise and travel sequences registered. One view direction only.",
       "directionCoverage": "not yet eight-direction",
       "nativeManifest": "orbit/manifest.json",
       "preview": "orbit/preview.html"

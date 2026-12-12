@@ -17,7 +17,7 @@
   ],
   "scaleFromSource": 0.18,
   "alphaThreshold": 192,
-  "normalization": "largest 8-connected source alpha component; center from body band y130..235; source y anchor from top of central body ROI plus 155; nearest-neighbor sample with binary alpha; transparent RGB zero",
+  "normalization": "largest 8-connected source alpha component; center from body band y130..235; source y anchor from top of central body ROI plus 155; nearest-neighbor sample with binary alpha; transparent RGB zero; expression center band additionally constrained to x65..310 to avoid attached effects",
   "frames": {
     "idle-01": {
       "file": "idle-01.png",
@@ -103,6 +103,125 @@
         250
       ],
       "detachedSourceComponents": 0
+    },
+    "neutral": {
+      "file": "neutral.png",
+      "blob": "5166244d9249bda92245b3cba31d69b8d866e6ab",
+      "sourceBlob": "a9ad88affac08c79c75cf9b434f758d9f44b65d9",
+      "opaque": 1005,
+      "bounds": [
+        12,
+        14,
+        53,
+        56
+      ],
+      "sourceAnchor": [
+        191,
+        250
+      ],
+      "detachedSourceComponents": 0
+    },
+    "happy": {
+      "file": "happy.png",
+      "blob": "f5ff8490a592bc5f2f7a2f4b12698efaa79cb8f9",
+      "sourceBlob": "0499bac43e6ff087891ecab5fc2d8254c5660bd5",
+      "opaque": 993,
+      "bounds": [
+        12,
+        14,
+        53,
+        57
+      ],
+      "sourceAnchor": [
+        190.5,
+        250
+      ],
+      "detachedSourceComponents": 3
+    },
+    "talking": {
+      "file": "talking.png",
+      "blob": "c2f1f963d81bc6e0bdd2e38b938b6ebee52eda5a",
+      "sourceBlob": "b14601e3f4a5b427b42a45b338acd739914062ab",
+      "opaque": 994,
+      "bounds": [
+        12,
+        13,
+        53,
+        56
+      ],
+      "sourceAnchor": [
+        189.5,
+        250
+      ],
+      "detachedSourceComponents": 2
+    },
+    "alert": {
+      "file": "alert.png",
+      "blob": "5b2374f1a94d98e3f830cc7633c4dcb62b7f5f1b",
+      "sourceBlob": "48a14dc7fb4bbd9615e8766c733e194b350cc48d",
+      "opaque": 981,
+      "bounds": [
+        12,
+        15,
+        53,
+        57
+      ],
+      "sourceAnchor": [
+        192,
+        250
+      ],
+      "detachedSourceComponents": 3
+    },
+    "curious": {
+      "file": "curious.png",
+      "blob": "c2fae461392ee0cc74c748f32ca4839e80dd9025",
+      "sourceBlob": "3eb2d6db21c62bc396f18814b3a41b7793a0dbab",
+      "opaque": 1003,
+      "bounds": [
+        12,
+        14,
+        53,
+        56
+      ],
+      "sourceAnchor": [
+        192,
+        250
+      ],
+      "detachedSourceComponents": 1
+    },
+    "joyful": {
+      "file": "joyful.png",
+      "blob": "86199f814f9ea8821d5e3a0344da2ad5c453b8e6",
+      "sourceBlob": "ac4cec3b0636400b077d2866fc4f03a257fe74fe",
+      "opaque": 1021,
+      "bounds": [
+        12,
+        13,
+        53,
+        57
+      ],
+      "sourceAnchor": [
+        192,
+        250
+      ],
+      "detachedSourceComponents": 0
+    },
+    "surprised": {
+      "file": "surprised.png",
+      "blob": "d5e56a45fc34a4b018ce0b33dc60236275eb4f0c",
+      "sourceBlob": "34ff3b4554d2276dbd0a27ea28ee689e9fa898bd",
+      "opaque": 1011,
+      "bounds": [
+        12,
+        14,
+        53,
+        57
+      ],
+      "sourceAnchor": [
+        191.5,
+        250
+      ],
+      "detachedSourceComponents": 3
     }
   },
   "animations": {
@@ -133,6 +252,74 @@
         100
       ],
       "loop": false
+    },
+    "talk": {
+      "frames": [
+        "happy",
+        "talking"
+      ],
+      "durationsMs": [
+        240,
+        220
+      ],
+      "loop": true,
+      "maxDurationMs": 2300
+    },
+    "greet": {
+      "frames": [
+        "neutral",
+        "happy",
+        "joyful",
+        "happy"
+      ],
+      "durationsMs": [
+        100,
+        350,
+        500,
+        350
+      ],
+      "loop": false
+    },
+    "inspect": {
+      "frames": [
+        "alert",
+        "curious",
+        "neutral"
+      ],
+      "durationsMs": [
+        200,
+        750,
+        200
+      ],
+      "loop": false
+    },
+    "surprise": {
+      "frames": [
+        "surprised",
+        "alert",
+        "neutral"
+      ],
+      "durationsMs": [
+        420,
+        240,
+        200
+      ],
+      "loop": false
+    },
+    "travel": {
+      "frames": [
+        "idle-01",
+        "idle-02",
+        "idle-03",
+        "idle-04"
+      ],
+      "durationsMs": [
+        160,
+        160,
+        160,
+        160
+      ],
+      "loop": true
     }
   },
   "directions": {
@@ -142,5 +329,35 @@
     "missing": "Seven additional view directions; do not mirror or claim eight-way coverage."
   },
   "depth": "sort on groundAnchor, not visual body; apply hover as visual offset only",
-  "productionReady": false
+  "productionReady": false,
+  "behavior": {
+    "priority": "explicit reaction replaces active reaction; after duration return to idle or travel",
+    "ambientBlinkMs": 5000,
+    "ambientInspectMs": 13000,
+    "groundAnchor": [
+      32,
+      63
+    ],
+    "reducedMotion": "explicit interactions display first expressive frame until reset; no automatic motion",
+    "notes": "directional coverage remains front-right only; no generated rear views"
+  },
+  "validation": {
+    "frameCount": 12,
+    "canvas": [
+      64,
+      64
+    ],
+    "opaquePixelRange": [
+      981,
+      1030
+    ],
+    "horizontalBounds": [
+      12,
+      53
+    ],
+    "binaryAlpha": true,
+    "transparentPerimeter": true,
+    "roundtrip": "all twelve frames compared pixelwise after PNG encode/decode",
+    "timingAssertions": 13049
+  }
 }
