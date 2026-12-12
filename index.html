@@ -680,7 +680,7 @@ function finishAuthoredChair(scene,staged,chairArt){
  authoredChairRuntime={canvas:c,atlas:chairArt.sprite,frame:0,scene,animated:chairArt.animated};
  c.dataset.worldFrame="0";scene.dataset.chairFrame="0";scene.dataset.chairArtwork=chairArt.animated?"swivel-atlas":"static-fallback";
  scene.dataset.authoredChair="ready";scene.dataset.authoredChairPixels=String(chairCount);
- const old=furnitureMotion.get("desk-chair");if(old)old.canvas.hidden=true;
+ for(const old of scene.querySelectorAll('[data-furniture="desk-chair"]'))old.hidden=true;
 }
 function installStandaloneChair(scene,rgba,w,h,chairArt){
  const chair=prepareAuthoredChair(rgba,w,h,chairArt),fragment=document.createDocumentFragment();
