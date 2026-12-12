@@ -97,6 +97,22 @@ with sync_playwright() as p:
         }"""))
         candidate.wait_for_function("cursor.dataset.stairFade==='clear'")
         candidate.evaluate("resetStairTravel()")
+        # The lower terminal post must not occlude actors beyond the flight.
+        check(candidate.evaluate("""()=>{const xy=(t,u)=>[423-56*t+46*(u+.5),311+79*t+15*(u+.5)];
+            const layer=document.createElement('div'),rect={left:360,right:480,top:340,bottom:440};
+            for(const d of [null,'up','down']){
+                drawIndependentStairRails(layer,...xy(.85,.4),rect,d);
+                if(layer.querySelector('canvas').hidden)return false;
+                for(const side of [-.65,0,.4,.55]){
+                    drawIndependentStairRails(layer,...xy(1.08,side),rect,d);
+                    if(!layer.querySelector('canvas').hidden)return false;
+                }
+            }
+            drawIndependentStairRails(layer,...xy(.97,.45),rect,'up');
+            if(!layer.querySelector('canvas').hidden)return false;
+            drawIndependentStairRails(layer,...xy(.97,.45),rect,'down');
+            return !layer.querySelector('canvas').hidden;
+        }"""))
         # While Shift is held, erase must immediately affect the independent
         # rail overlay even before the draft is compiled on Shift release.
         check(candidate.evaluate("""()=>{const layer=document.createElement('div');
