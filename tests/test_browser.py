@@ -78,6 +78,7 @@ with sync_playwright() as p:
     assert pixel(masked,230,260)!=(255,0,255) and pixel(masked,180,260)==(255,0,255), (pixel(masked,230,260),pixel(masked,180,260),r)
     check(True)
     page.evaluate("liveActorMask(document.getElementById('depth-probe'),contactOccluders(300,290,{left:190,right:420,top:200,bottom:300}))")
+    page.wait_for_function("document.getElementById('depth-probe').dataset.maskPending==='false'")
     page.clock.run_for(80)
     clear=Image.open(BytesIO(page.screenshot()))
     check(pixel(clear,230,260)==(255,0,255))
@@ -98,6 +99,17 @@ with sync_playwright() as p:
           return e.style.maskImage==='none'&&e.dataset.appliedMaskKey===''&&e.dataset.maskPending==='false';
         }finally{Image.prototype.decode=real;}
     }"""))
+    # Synchronous player clipping: check actual pixels, including overlapping rail cuts.
+    page.evaluate("""()=>{const e=document.getElementById('depth-probe');
+        liveCursorClip(e,occluderBounds.filter(o=>o.name.startsWith('front-rail-left-')));}""")
+    page.clock.run_for(40)
+    clipped=Image.open(BytesIO(page.screenshot()))
+    assert pixel(clipped,325,348)!=(255,0,255) and pixel(clipped,332,347)==(255,0,255), (pixel(clipped,325,348),pixel(clipped,332,347))
+    check(True)
+    page.evaluate("liveCursorClip(document.getElementById('depth-probe'),[])")
+    page.clock.run_for(40)
+    unclipped=Image.open(BytesIO(page.screenshot()))
+    check(pixel(unclipped,325,348)==(255,0,255))
     page.evaluate("document.getElementById('depth-probe').remove()")
     check(page.evaluate("flightState(...mapPoints.lounge).hovering===false && flightState(...mapPoints.lounge).phasing===false"))
     check(page.evaluate("flightState(230,260).phasing && flightState(230,260).objects.includes('sofa')"))
@@ -319,7 +331,7 @@ with sync_playwright() as p:
     run(70)
     check(page.locator('#cursor-bot').get_attribute('data-phasing')=='true')
     check(page.locator('#cursor-ghost').count()==0)
-    check(page.locator('#cursor-bot').evaluate("e=>e.parentElement.style.maskImage==='none'"))
+    check(page.locator('#cursor-bot').evaluate("e=>!e.parentElement.style.maskImage && e.parentElement.style.clipPath.startsWith('path(')"))
     # Reduced motion gives deterministic opacity without depending on compositor clocks.
     page.emulate_media(reduced_motion='reduce')
     check(page.locator('#cursor-bot').evaluate("e=>Math.abs(Number(getComputedStyle(e).opacity)-.52)<.01"))
@@ -330,17 +342,17 @@ with sync_playwright() as p:
     check(page.locator('#cursor-bot').get_attribute('data-phasing')=='true')
     check('front-rail-left-post-1' in page.locator('#cursor-bot').get_attribute('data-intersections'))
     page.wait_for_function("document.querySelector('#cursor-bot').parentElement.dataset.maskPending==='false'")
-    check(page.locator('#cursor-bot').evaluate("e=>e.parentElement.style.maskImage.includes('data:image/png') && e.parentElement.dataset.occluders.includes('front-rail-left-post-1') && e.querySelectorAll('.bot-shell').length===1"))
+    check(page.locator('#cursor-bot').evaluate("e=>!e.parentElement.style.maskImage && e.parentElement.style.clipPath.startsWith('path(') && e.parentElement.dataset.occluders.includes('front-rail-left-post-1') && e.querySelectorAll('.bot-shell').length===1"))
     check(page.locator('#cursor-bot').evaluate("e=>Math.abs(Number(getComputedStyle(e).opacity)-.52)<.01"))
     if screenshot_dir:
         page.screenshot(path=str(Path(screenshot_dir) / 'cursor-rail-phase.png'))
-    # Decode the actual player's active mask: rail post is opaque foreground, gap stays visible.
-    check(page.evaluate("""async()=>{const layer=document.querySelector('#cursor-bot').parentElement;
-        const im=new Image();im.src=layer.style.maskImage.slice(5,-2);await im.decode();
-        const c=document.createElement('canvas');c.width=1670;c.height=941;
-        const g=c.getContext('2d');g.drawImage(im,0,0);
-        const alpha=(x,y)=>g.getImageData(Math.floor(x*1670/835),Math.floor(y*941/471),1,1).data[3];
-        return alpha(325,348)===0&&alpha(332,347)===255;}"""))
+    # Actual rail mask geometry matches the live synchronous clip, not a raster URL.
+    check(page.evaluate("""()=>{const e=document.querySelector('#cursor-bot').parentElement,
+        active=e.dataset.occluders.split('|').filter(Boolean).map(n=>occluderByName.get(n)),
+        expected=cursorClipPath(active,e.clientWidth,e.clientHeight);
+        const probe=document.createElement('div');probe.style.clipPath=expected;
+        return e.style.clipPath===probe.style.clipPath&&e.dataset.maskPending==='false'&&!e.style.maskImage;
+    }"""))
     # Stair/desk corner: foreground post blocks player, but not when the player is below it.
     check(page.evaluate("""()=>{const r={left:460,right:500,top:275,bottom:330};
         return cursorOccluders(486,305,345,r,true).some(o=>o.name==='stair-near-rail-post-6') &&
@@ -364,6 +376,18 @@ with sync_playwright() as p:
             const sx=parseFloat(el.style.left)*mapWidth/100,sy=parseFloat(el.style.top)*mapHeight/100;
             return el.hidden===!q.surface&&Math.hypot(sx-q.x,sy-q.y)<.02&&Math.abs(sx-x)<.02&&bot.dataset.rawMode===f.mode&&document.querySelectorAll('#cursor-shadow-layer > span').length===1&&getComputedStyle(el).transitionDuration==='0s';
         }"""))
+    # Rapid in-scene movement must never request a new raster mask or hide the player.
+    check(page.evaluate("""()=>{const s=document.getElementById('scene'),r=s.getBoundingClientRect(),bot=document.getElementById('cursor-bot'),layer=bot.parentElement;
+        const before=rasterCache.size;
+        for(let i=0;i<90;i++){
+          const x=180+(i*71)%580,y=190+(i*37)%230;
+          s.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',bubbles:true,clientX:r.left+x/835*r.width,clientY:r.top+y/471*r.height}));
+          if(bot.hidden||layer.style.maskImage||!layer.style.clipPath.startsWith('path(')||layer.dataset.maskPending!=='false'||layer.dataset.appliedMaskKey!==layer.dataset.occluders)return false;
+        }
+        return rasterCache.size===before;
+    }"""))
+    pointer_ref(206,299)
+    run(90)
     # A stopped pointer must not change shadow position or opacity at any later frame.
     shadow_style=page.locator('#cursor-shadow').get_attribute('style')
     run(300)
