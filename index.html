@@ -344,6 +344,10 @@ function nativeDetailRows(o,rgba,width,height){
      if(!inside&&kind!=="rail"&&df<=64&&db>df+100&&(ry>=canopyEnd||green(rr,gg,bb)))cut=true;
      if(inside&&db<=36&&df>db+100&&(kind==="rail"||(edge<=2&&ry<canopyEnd)))cut=false;
     }
+    // Stair treads are supporting ground, not foreground. A broad trace can
+    // include tread-colored pixels even well inside a rail seed; reject
+    // confident local background matches across the whole rail width.
+    if(kind==="rail"&&inside&&inPolygon([(l+x+.5)/2,ry],floorZones.stairFloor)&&db<=25&&df>db+36)cut=false;
     // Preserve the pot and leaf colors; clear confident background pixels.
     if(kind==="plant"&&inside&&ry<canopyEnd&&lp.length>=2&&!green(rr,gg,bb)&&db<=25&&dl>db+225)cut=false;
     if(cut&&!inside)added++;if(!cut&&inside)removed++;
