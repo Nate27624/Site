@@ -177,6 +177,9 @@ main[data-mask-editor="true"] #cursor-bot *{animation:none!important;transition:
 #ground-exhaust-layer,#smoke-exhaust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:80}
 #ground-exhaust-layer{mask-size:100% 100%;mask-repeat:no-repeat;mask-mode:alpha;-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
 #ground-exhaust{width:100%;height:100%;display:block}
+/* Airborne exhaust has its own foreground compositing pass, not an actor or
+   environment mask. The live player is excluded locally during canvas paint. */
+#smoke-exhaust{z-index:4900;isolation:isolate;opacity:1;mask:none;clip-path:none;mix-blend-mode:normal;display:block}
 #ground-exhaust,#smoke-exhaust{image-rendering:pixelated;pointer-events:none}
 #ground-exhaust[hidden],#smoke-exhaust[hidden],main[data-mask-editor="true"] :is(#ground-exhaust-layer,#smoke-exhaust){display:none!important}
 @media(prefers-reduced-motion:reduce){#ground-exhaust-layer,#smoke-exhaust{display:none!important}}
@@ -951,10 +954,10 @@ const exhaustCanvas=document.createElement("canvas");exhaustCanvas.id="ground-ex
 const exhaustLayer=document.createElement("div");exhaustLayer.id="ground-exhaust-layer";exhaustLayer.setAttribute("aria-hidden","true");exhaustLayer.style.maskImage=shadowReceiverMask();exhaustLayer.style.webkitMaskImage=shadowReceiverMask();exhaustLayer.append(exhaustCanvas);scene.append(exhaustLayer);
 const smokeCanvas=document.createElement("canvas");smokeCanvas.id="smoke-exhaust";smokeCanvas.width=mapWidth;smokeCanvas.height=mapHeight;smokeCanvas.hidden=true;smokeCanvas.setAttribute("aria-hidden","true");scene.append(smokeCanvas);
 const exhaustG=exhaustCanvas.getContext("2d"),smokeG=smokeCanvas.getContext("2d");
-const exhaustParticles=[],smokeParticles=[];let exhaustAnchor=null,exhaustCarry=0,exhaustLastDraw=0,exhaustSerial=0,smokeAnchor=null,smokeLast=0;
+const exhaustParticles=[],smokeParticles=[];let exhaustAnchor=null,exhaustCarry=0,exhaustLastDraw=0,exhaustSerial=0,smokeAnchor=null,smokeLast=0,exhaustRaf=null;
 function resetFireAnchor(){exhaustAnchor=null;exhaustCarry=0;}
 function resetExhaustAnchor(){resetFireAnchor();smokeAnchor=null;smokeLast=0;}
-function clearGroundExhaust(){resetExhaustAnchor();exhaustParticles.length=0;smokeParticles.length=0;exhaustG.clearRect(0,0,mapWidth,mapHeight);smokeG.clearRect(0,0,mapWidth,mapHeight);exhaustCanvas.hidden=true;smokeCanvas.hidden=true;exhaustCanvas.dataset.count="0";smokeCanvas.dataset.count="0";}
+function clearGroundExhaust(){if(exhaustRaf!==null)cancelAnimationFrame(exhaustRaf);exhaustRaf=null;resetExhaustAnchor();exhaustParticles.length=0;smokeParticles.length=0;exhaustG.clearRect(0,0,mapWidth,mapHeight);smokeG.clearRect(0,0,mapWidth,mapHeight);exhaustCanvas.hidden=true;smokeCanvas.hidden=true;exhaustCanvas.dataset.count="0";smokeCanvas.dataset.count="0";}
 function addExhaustParticle(x,y,profile,now){
  if(!shadowCoreFits(x,y))return;
  const serial=exhaustSerial++,fire=(serial*0.61803398875)%1<profile.fire;
@@ -962,7 +965,7 @@ function addExhaustParticle(x,y,profile,now){
  exhaustParticles.push({x,y,born:now,life:430+profile.fire*220,scale:Math.round(profile.size),kind:"flame",seed:serial%12,drift:(serial%3-1)*2});
  if(profile.fire>.55&&serial%2===0)exhaustParticles.push({x:x+(serial%3-1)*2,y,born:now,life:250,scale:1,kind:"ember",seed:serial%12,drift:(serial%3-1)*3});
  if(exhaustParticles.length>96)exhaustParticles.splice(0,exhaustParticles.length-96);
- exhaustCanvas.hidden=false;
+ exhaustCanvas.hidden=false;requestExhaustFrame();
 }
 function emitGroundExhaust(e,presentation){
  if(!pointerLast||!moving()||seatState||root.dataset.maskEditor==="true"){resetExhaustAnchor();return;}
@@ -970,12 +973,12 @@ function emitGroundExhaust(e,presentation){
  // Guaranteed smoke regardless of speed, phase, flight or floor validity.
  if(distance>.15){
   const [x,y]=referencePoint(scene,e.clientX,e.clientY),r=scene.getBoundingClientRect();
-  const back=Math.max(5,12*mapWidth/r.width),px=x-dx/distance*back,py=y-dy/distance*back;
+  const back=Math.max(10,28*mapWidth/r.width),px=x-dx/distance*back,py=y-dy/distance*back;
   if(!smokeAnchor||Math.hypot(px-smokeAnchor.x,py-smokeAnchor.y)>=5||now-smokeLast>=65){
    const serial=exhaustSerial++;
    smokeParticles.push({x:px,y:py,born:now,life:1100,scale:2,kind:"smoke",seed:serial%12,drift:(serial%3-1)*4});
    if(smokeParticles.length>48)smokeParticles.splice(0,smokeParticles.length-48);
-   smokeAnchor={x:px,y:py};smokeLast=now;smokeCanvas.hidden=false;
+   smokeAnchor={x:px,y:py};smokeLast=now;smokeCanvas.hidden=false;requestExhaustFrame();
   }
  }
  const p=presentation?.shadow;
@@ -994,6 +997,15 @@ function drawExhaustCel(g,cel,x,y,scale,alpha){
  g.globalAlpha=alpha;const left=Math.round(x-cel[0].length*scale/2),top=Math.round(y-cel.length*scale);
  for(let j=0;j<cel.length;j++)for(let i=0;i<cel[j].length;i++){const color=exhaustPalette[cel[j][i]];if(!color)continue;g.fillStyle=color;g.fillRect(left+i*scale,top+j*scale,scale,scale);}
 }
+function requestExhaustFrame(){
+ if(exhaustRaf!==null)return;
+ exhaustRaf=requestAnimationFrame(function frame(t){
+  exhaustRaf=null;
+  if(!moving()){clearGroundExhaust();return;}
+  updateGroundExhaust(t);
+  if(exhaustParticles.length||smokeParticles.length)requestExhaustFrame();
+ });
+}
 function updateGroundExhaust(now){
  if(!exhaustParticles.length&&!smokeParticles.length&&exhaustCanvas.hidden&&smokeCanvas.hidden)return;
  if(now-exhaustLastDraw<1000/30)return;exhaustLastDraw=now;
@@ -1009,6 +1021,12 @@ function updateGroundExhaust(now){
    const g=kind==="smoke"?smokeG:exhaustG;if(kind==="smoke")smokeCount++;else fireCount++;
    drawExhaustCel(g,cels[frame],p.x+(kind==="flame"?0:p.drift*age),p.y-rise,scale,kind==="flame"?1:Math.min(1,(1-age)*2.2));
   }
+ }
+ // Keep the foreground smoke from painting directly over the moving robot.
+ if(smokeCount&&!cursor.hidden){
+  const worldRect=scene.getBoundingClientRect(),bot=cursor.getBoundingClientRect();
+  const sx=mapWidth/worldRect.width,sy=mapHeight/worldRect.height;
+  smokeG.clearRect((bot.left-worldRect.left)*sx,(bot.top-worldRect.top)*sy,bot.width*sx,bot.height*sy);
  }
  exhaustG.globalAlpha=1;smokeG.globalAlpha=1;exhaustCanvas.dataset.count=String(fireCount);smokeCanvas.dataset.count=String(smokeCount);exhaustCanvas.hidden=fireCount===0;smokeCanvas.hidden=smokeCount===0;
 }
@@ -1993,7 +2011,7 @@ function setFrame(name){
 }
 function syncMotion(){lastTick=null;syncCursor();renderVisitor();if(!moving()){clearGroundExhaust();clearEffects();pauseAmbient();if(raf!==null)cancelAnimationFrame(raf);raf=null;setFrame("idle-01");}else if(raf===null){raf=requestAnimationFrame(tick);}}
 function tick(t){raf=null;if(!moving())return;const dt=lastTick===null?0:Math.max(0,Math.min((t-lastTick)/1000,.05));lastTick=t;
-updateGroundExhaust(t);updateAmbient(dt);visitor.advance(dt);renderVisitor();cleaner.advance(dt);dustyReaction=Math.max(0,dustyReaction-dt);renderCleaner();
+updateAmbient(dt);visitor.advance(dt);renderVisitor();cleaner.advance(dt);dustyReaction=Math.max(0,dustyReaction-dt);renderCleaner();
 if(!dest&&queue.length)dest=queue.shift();
 if(dest){const p=points[dest],dx=p[0]-pos[0],dy=p[1]-pos[1],d=Math.hypot(dx,dy),step=8*dt;if(d<=step){pos=[...p];at=dest;dest=null;}else if(d){pos[0]+=dx/d*step;pos[1]+=dy/d*step;}place();}
 if(!dest&&!queue.length&&dialog.hidden&&document.activeElement!==$("query")&&t-lastInput>18000&&t-lastIdle>12000){const options=["lounge","observatory","desk","terrace","portal"];go(options[(Math.floor(t/12000))%options.length]);lastIdle=t;}
