@@ -41,12 +41,16 @@ jobs:
           cp art-lab/index.html art-lab/animation.html art-lab/objects.json art-lab/independent.html art-lab/parallel.html _site/art-lab/
           mkdir -p _site/art-lab/parallel-assets
           cp art-lab/parallel-assets/tree-atlas.png art-lab/parallel-assets/windmill-mast.png art-lab/parallel-assets/windmill-rotor.png _site/art-lab/parallel-assets/
+          mkdir -p _site/art-lab/parallel-assets/tree _site/art-lab/parallel-assets/plants
+          for asset in tree-v2.html plant-review.html orrery-preview.html rail-review.html tree-motion.mjs tree/idle.png tree/idle-v2.png plants/portal-side.png orrery-core.png orrery-planet-gold.png orrery-planet-teal.png orrery-planet-copper.png orrery-planet-cream.png front-rail.png; do
+            cp "art-lab/parallel-assets/$asset" "_site/art-lab/parallel-assets/$asset"
+          done
           cp assets/environments/house-clean-v1.png _site/assets/environments/
           for frame in idle-01 idle-02 idle-03 idle-04 joyful curious talking; do
             cp "assets/characters/orbit/frames/${frame}.png" _site/assets/characters/orbit/frames/
           done
           touch _site/.nojekyll
-          test "$(find _site -type f | wc -l)" -eq 19
+          test "$(find _site -type f | wc -l)" -eq 33
           find _site -type f -print
       - uses: actions/upload-pages-artifact@v3
         with:
