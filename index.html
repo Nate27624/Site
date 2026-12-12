@@ -51,7 +51,9 @@ main[data-input="mouse"] #visitor{visibility:hidden}
 @media(prefers-reduced-motion:reduce){#cursor-bot *,#visitor .bot-hat{animation:none!important}}
 /* Native source-pixel patches sit on the environment beneath actors. */
 .object-fx{position:absolute;inset:0;pointer-events:none;z-index:1}
-.object-fx canvas{position:absolute;image-rendering:pixelated;pointer-events:none}
+.object-fx canvas,.ambient-fx canvas{position:absolute;image-rendering:pixelated;pointer-events:none}
+.ambient-fx{position:absolute;inset:0;z-index:1;pointer-events:none}
+.ambient-fx[hidden],.ambient-fx canvas[hidden]{display:none!important}
 :is(#visitor,#cursor-bot) .bot-trail{width:55%;height:10%;border-radius:0;background:repeating-linear-gradient(90deg,#9dd9cf88 0 3px,transparent 3px 6px)}
 :is(#visitor,#cursor-bot)[data-dashing="true"] .bot-trail{opacity:.55;animation:none}
 :is(#visitor,#cursor-bot)[data-dashing="true"] .bot-hat{transform:rotate(-10deg)}
@@ -520,7 +522,7 @@ function painterBaselineId(){
 }
 function referencePoint(scene,x,y){const r=scene.getBoundingClientRect();return [(x-r.left)/r.width*mapWidth,(y-r.top)/r.height*mapHeight];}
 function installGeometryDebug(scene){if(!new URLSearchParams(location.search).has("geometry"))return;const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 835 471");svg.setAttribute("class","geometry-debug");svg.setAttribute("aria-hidden","true");function add(tag,attrs){const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);svg.append(el);return el;}for(const poly of Object.values(shadowSurfaces))add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#4aa5ff18",stroke:"#75b8ff","stroke-width":.45});for(const poly of Object.values(aerialReceivers))add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#bd94ff25",stroke:"#bd94ff","stroke-width":.7});for(const poly of Object.values(floorZones))add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#35e59930",stroke:"#35e599","stroke-width":.7});for(const [name,base,poly] of foregroundMasks)add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#ffb24a18",stroke:"#ffb24a","stroke-width":.5});for(const poly of blockedFootprints)add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#ff536733",stroke:"#ff5367","stroke-width":.8});for(const [name,line] of Object.entries(frontProfiles)){const profile=add("polyline",{points:line.map(p=>p.join(",")).join(" "),fill:"none",stroke:"#ff69c9","stroke-width":.7});const label=document.createElementNS(ns,"title");label.textContent=name;profile.append(label);}for(const [a,b] of edges)add("line",{x1:mapPoints[a][0],y1:mapPoints[a][1],x2:mapPoints[b][0],y2:mapPoints[b][1],stroke:"#fff","stroke-width":.8});for(const [name,[x,y]] of Object.entries(mapPoints)){add("circle",{cx:x,cy:y,r:1.7,fill:"#fff"});add("text",{x:x+3,y:y-3,fill:"#fff","font-size":6,stroke:"#122030","stroke-width":.7,"paint-order":"stroke"}).textContent=name;}scene.append(svg);}
-const spots=[["Search globe",38,54,"lounge","Search the web, or launch a favorite site from the menu.","search"],["Sofa",35,49,"lounge","A good place to take a break. Orbit: Recharge time!"],["Kitchen",20,35,"portal","The kitchen is reserved for our future chef robot."],["Portal",34,32,"portal","Pick a destination from the quick links. No teleportation license required.","links"],["Telescope",50,35,"observatory","A little reminder that there is always more to discover."],["Orrery",57,21,"observatory","A miniature solar system. Its independent animation is planned."],["Greenhouse",83,28,"desk","Sprout's future garden. The plants look happy already."],["Workstation",76,49,"desk","This is where the projects live. Browse Nate's GitHub for now.","projects"],["Koi pond",24,77,"terrace","Orbit: The fish are currently very good at being fish."],["Stairs",50,72,"landing","Head down to the experimental basement.","basement"],["Lab reactor",63,80,"lab","Experimental systems live down here. No touching the big glowing thing. Actually, you just did."],["Workbench",73,86,"lab","Future home of prototypes and tiny maintenance robots."]];
+const spots=[["Search globe",38,54,"lounge","Search the web, or launch a favorite site from the menu.","search"],["Sofa",35,49,"lounge","A good place to take a break. Orbit: Recharge time!"],["Kitchen",20,35,"portal","The kitchen is reserved for our future chef robot."],["Portal",34,32,"portal","Pick a destination from the quick links. No teleportation license required.","links"],["Telescope",50,35,"observatory","A little reminder that there is always more to discover."],["Orrery",57,21,"observatory","A miniature solar system, with a slowly changing light around its central assembly."],["Greenhouse",83,28,"desk","Sprout's future garden. Watch the leaves sway."],["Workstation",76,49,"desk","This is where the projects live. Browse Nate's GitHub for now.","projects"],["Koi pond",24,77,"terrace","Orbit: The fish are currently very good at being fish."],["Stairs",50,72,"landing","Head down to the experimental basement.","basement"],["Lab reactor",63,80,"lab","Experimental systems live down here. No touching the big glowing thing. Actually, you just did."],["Workbench",73,86,"lab","Future home of prototypes and tiny maintenance robots."]];
 for(const spot of spots){const [x,y]=objectMap[spot[0]];spot[1]=x/mapWidth*100;spot[2]=y/mapHeight*100;}
 function route(points,edges,start,end){if(!points[start]||!points[end])return null;const q=[[start]],seen=new Set([start]);while(q.length){const p=q.shift(),n=p[p.length-1];if(n===end)return p.slice(1);for(const e of edges){const other=e[0]===n?e[1]:e[1]===n?e[0]:null;if(other&&!seen.has(other)){seen.add(other);q.push([...p,other]);}}}return null;}
 function makeCleaner(points, edges, route) {
@@ -862,7 +864,7 @@ const activeEffects=new Map(),preparedEffects=new Map();
 const nativeArt=new Image();let nativePixels=null,artW=0,artH=0;
 nativeArt.onload=()=>{if(nativeArt.naturalWidth!==1670||nativeArt.naturalHeight!==941)return;const c=document.createElement("canvas");c.width=artW=nativeArt.naturalWidth;c.height=artH=nativeArt.naturalHeight;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(nativeArt,0,0);try{nativePixels=g.getImageData(0,0,artW,artH).data;scene.dataset.artReady="true";}catch(e){scene.dataset.artReady="false";}};
 nativeArt.crossOrigin="anonymous";nativeArt.src="assets/environments/house-clean-v1.png";
-function paletteMatch(k,r,g,b){if(k==="cyan")return (b>r+20&&g>r+12&&b>95)||(r>185&&g>210&&b>215);if(k==="gold")return (r>155&&g>75&&r>b+35&&g>b+5)||(r>225&&g>205&&b>155);if(k==="water")return b>r+24&&g>r+14&&b>80;if(k==="leaf")return g>r+12&&g>b+6;return true;}
+function paletteMatch(k,r,g,b){if(k==="cyan")return (b>r+20&&g>r+12&&b>95)||(r>185&&g>210&&b>215);if(k==="gold")return (r>155&&g>75&&r>b+35&&g>b+5)||(r>225&&g>205&&b>155);if(k==="water")return b>r+24&&g>r+14&&b>80;if(k==="leaf")return g>r+12&&g>b+6;if(k==="lamp")return r>145&&g>85&&r>b+30&&g>b+12;return true;}
 const toNative=p=>p.map(([x,y])=>[x*1670/mapWidth,y*941/mapHeight]);
 function sourceSpec(name){
  const id=effects[name][0],direct=definitions[{"globe":"search-globe"}[id]||id];if(direct)return direct;
@@ -872,7 +874,8 @@ function sourceSpec(name){
  if(regions[id])return {polys:[toNative(regions[id])],kind:id,key:{pond:"water",portal:"cyan",greenhouse:"leaf",stairs:null}[id]};
  return null;
 }
-function prepareEffect(name){if(preparedEffects.has(name))return preparedEffects.get(name);if(!nativePixels)return null;const spec=sourceSpec(name);if(!spec)return null;
+function prepareEffect(name){return preparePatch(name,sourceSpec(name));}
+function preparePatch(name,spec){if(preparedEffects.has(name))return preparedEffects.get(name);if(!nativePixels||!spec)return null;
  const all=spec.polys.flat(),x=Math.max(0,Math.floor(Math.min(...all.map(p=>p[0])))),y=Math.max(0,Math.floor(Math.min(...all.map(p=>p[1])))),w=Math.min(artW-x,Math.ceil(Math.max(...all.map(p=>p[0])))-x+1),h=Math.min(artH-y,Math.ceil(Math.max(...all.map(p=>p[1])))-y+1);
  const mask=new Uint8Array(w*h),rgba=new Uint8ClampedArray(w*h*4);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const p=((y+j)*artW+x+i)*4,k=j*w+i;if(spec.polys.some(v=>inPolygon([x+i+.5,y+j+.5],v))&&paletteMatch(spec.key,nativePixels[p],nativePixels[p+1],nativePixels[p+2])){mask[k]=1;rgba.set(nativePixels.subarray(p,p+4),k*4);}}
  const o={...spec,x,y,w,h,mask,rgba};preparedEffects.set(name,o);return o;
@@ -897,12 +900,90 @@ function reactionFrame(o,t){const out=o.rgba.slice();if(t<=0||t>=1)return out;co
  for(let c=0;c<3;c++)out[p+c]=Math.max(0,Math.min(255,o.rgba[from+c]+delta));out[p+3]=o.rgba[p+3];
  }return out;
 }
+// Independent native-pixel ambient channels; original artwork and actor depth stay fixed.
+const ambientChannels=[
+ {name:"pond",source:"Koi pond",kind:"water",period:3200,offset:.15},
+ {name:"orrery",source:"Orrery",kind:"orbit",period:7400,offset:.37},
+ {name:"globe",source:"Search globe",kind:"globe",period:5200,offset:.12},
+ {name:"monitors",source:"Workstation",kind:"terminal",period:4600,offset:.51},
+ {name:"portal",source:"Portal",kind:"portal",period:2800,offset:.26},
+ {name:"reactor",source:"Lab reactor",kind:"reactor",period:3900,offset:.68},
+ {name:"greenhouse",source:"Greenhouse",kind:"foliage",period:5800,offset:.31},
+ ...["lounge-left-plant","lounge-plant","portal-side-plant","observatory-small-plant","east-large-plant","east-plant","desk-far-plant","desk-front-planter","desk-small-planter","terrace-planter","lab-right-plant"].map((name,i)=>({name,occluder:name,kind:"foliage",key:"leaf",period:3900+i*211,offset:(i*.173)%1})),
+ ...["terrace-lantern","pond-lantern","desk-front-lantern"].map((name,i)=>({name,occluder:name,kind:"lantern",key:"lamp",period:1900+i*370,offset:i*.29}))
+];
+const ambientLayer=document.createElement("div");ambientLayer.className="ambient-fx";ambientLayer.hidden=true;ambientLayer.setAttribute("aria-hidden","true");scene.append(ambientLayer);
+const ambientPatches=new Map();let ambientElapsed=0,ambientStep=-1;
+function ambientSpec(ch){
+ if(ch.source)return sourceSpec(ch.source);
+ const o=occluderByName.get(ch.occluder);
+ return o?{polys:[toNative(o.poly)],key:ch.key,kind:ch.kind}:null;
+}
+function ambientFrame(o,kind,phase){
+ const out=o.rgba.slice(),angle=phase*Math.PI*2;
+ for(let j=0;j<o.h;j++)for(let i=0;i<o.w;i++){
+  const k=j*o.w+i;if(!o.mask[k])continue;
+  const p=k*4,u=i/Math.max(1,o.w-1),v=j/Math.max(1,o.h-1);
+  let sx=i,sy=j,d=0;
+  switch(kind){
+   case "water":{
+    const wave=Math.sin(i*.19+j*.31-angle)+.42*Math.sin(i*.37-j*.23+angle*2);
+    sx+=Math.round(wave);sy+=Math.round(.65*Math.sin(i*.16+j*.17-angle));
+    d=3.5*wave+2*Math.pow(Math.max(0,Math.cos(i*.13+j*.39-angle*2)),6);break;
+   }
+   case "orbit":{
+    const a=Math.atan2((v-.5)*1.3,u-.5),radius=Math.hypot(u-.5,v-.5);
+    d=3*Math.sin(angle)+13*Math.pow(Math.max(0,Math.cos(a-angle-radius*5)),8);break;
+   }
+   case "globe":{
+    const x=(u-phase+1)%1;d=2*Math.sin(angle)+12*Math.exp(-Math.pow((x-.5)*11,2));break;
+   }
+   case "terminal":{
+    const screen=Math.min(2,Math.floor(u*3)),scan=(v-phase+screen*.31+2)%1;
+    d=2*Math.sin(angle+screen*2)+10*Math.exp(-Math.pow((scan-.5)*22,2));
+    if((Math.floor(i/3)+Math.floor(j/2)*7+screen*11)%31===0&&Math.floor(phase*8+screen)%3===0)d+=9;break;
+   }
+   case "portal":d=4*Math.sin(angle)+11*Math.pow(Math.max(0,Math.cos(j*.22-angle*2)),5);break;
+   case "reactor":d=4*Math.sin(angle)+12*Math.pow(Math.max(0,Math.cos(j*.18-angle*2)),6);break;
+   case "foliage":{
+    const bend=(1-v)*(1-v)*Math.sin(angle+i*.045);sx+=Math.round(2*bend);d=2.5*bend;break;
+   }
+   case "lantern":d=5*Math.sin(angle)+3*Math.sin(angle*3+.7)+2*Math.sin(angle*7);break;
+  }
+  const q=sy*o.w+sx,from=sx>=0&&sx<o.w&&sy>=0&&sy<o.h&&o.mask[q]?q*4:p;
+  for(let c=0;c<3;c++)out[p+c]=o.rgba[from+c]+d;
+  // Preserve original alpha and all pixels outside the contour.
+ }
+ return out;
+}
+function ensureAmbient(ch){
+ if(ambientPatches.has(ch.name))return ambientPatches.get(ch.name);
+ const o=preparePatch("ambient:"+ch.name,ambientSpec(ch));if(!o)return null;
+ const canvas=document.createElement("canvas");canvas.width=o.w;canvas.height=o.h;canvas.dataset.ambient=ch.name;
+ canvas.style.cssText="left:"+o.x/artW*100+"%;top:"+o.y/artH*100+"%;width:"+o.w/artW*100+"%;height:"+o.h/artH*100+"%";
+ ambientLayer.append(canvas);const g=canvas.getContext("2d"),patch={o,canvas,g,last:-1};
+ ambientPatches.set(ch.name,patch);return patch;
+}
+function updateAmbient(dt){
+ if(!nativePixels)return;ambientElapsed+=dt*1000;
+ const step=Math.floor(ambientElapsed/(1000/12));ambientLayer.hidden=false;
+ if(step===ambientStep)return;ambientStep=step;
+ for(const ch of ambientChannels){
+  const patch=ensureAmbient(ch);if(!patch)continue;
+  patch.canvas.hidden=!!ch.source&&activeEffects.has(ch.source);
+  if(patch.canvas.hidden)continue;
+  const frame=Math.floor(((step*(1000/12)/ch.period+ch.offset)%1)*48);
+  if(frame===patch.last)continue;patch.last=frame;
+  patch.g.putImageData(new ImageData(ambientFrame(patch.o,ch.kind,frame/48),patch.o.w,patch.o.h),0,0);
+ }
+}
+function pauseAmbient(){ambientLayer.hidden=true;ambientStep=-1;}
 function finishEffect(name,fx){if(fx.timer)cancelAnimationFrame(fx.timer);fx.el.remove();if(activeEffects.get(name)===fx)activeEffects.delete(name);}
 function clearEffects(){for(const [name,fx] of activeEffects)finishEffect(name,fx);}
 function animateObject(s){
  if(!moving())return;const name=s[0],spec=effects[name];if(!spec)return;const old=activeEffects.get(name);if(old)finishEffect(name,old);
  const el=document.createElement("span");el.className="object-fx fx-"+spec[0];el.dataset.object=name;el.setAttribute("aria-hidden","true");scene.append(el);
- const fx={el,timer:null},start=performance.now(),duration=spec[0]==="pond"?1250:950;activeEffects.set(name,fx);let prepared=null,canvas=null,g=null,last=-1;
+ const fx={el,timer:null},start=performance.now(),duration=spec[0]==="pond"?1250:950;activeEffects.set(name,fx);for(const ch of ambientChannels)if(ch.source===name&&ambientPatches.has(ch.name))ambientPatches.get(ch.name).canvas.hidden=true;let prepared=null,canvas=null,g=null,last=-1;
  function draw(t){const progress=Math.min(1,(t-start)/duration);if(progress>=1||!moving()){finishEffect(name,fx);return;}
  if(!prepared){prepared=prepareEffect(name);if(prepared){const o=prepared;canvas=document.createElement("canvas");canvas.width=o.w;canvas.height=o.h;canvas.style.cssText="left:"+o.x/artW*100+"%;top:"+o.y/artH*100+"%;width:"+o.w/artW*100+"%;height:"+o.h/artH*100+"%";el.append(canvas);g=canvas.getContext("2d");}}
  const step=Math.floor(progress*14);if(g&&step!==last){last=step;g.putImageData(new ImageData(reactionFrame(prepared,step/14),prepared.w,prepared.h),0,0);}
@@ -930,9 +1011,9 @@ function setFrame(name){
  const apply=()=>{if(requestedFrame===name&&frame.dataset.frame!==name){frame.src=entry.image.src;frame.dataset.frame=name;}};
  if(entry.decoded)apply();else entry.promise.then(ok=>{if(ok)apply();});
 }
-function syncMotion(){lastTick=null;syncCursor();renderVisitor();if(!moving()){clearEffects();if(raf!==null)cancelAnimationFrame(raf);raf=null;setFrame("idle-01");}else if(raf===null){raf=requestAnimationFrame(tick);}}
+function syncMotion(){lastTick=null;syncCursor();renderVisitor();if(!moving()){clearEffects();pauseAmbient();if(raf!==null)cancelAnimationFrame(raf);raf=null;setFrame("idle-01");}else if(raf===null){raf=requestAnimationFrame(tick);}}
 function tick(t){raf=null;if(!moving())return;const dt=lastTick===null?0:Math.max(0,Math.min((t-lastTick)/1000,.05));lastTick=t;
-visitor.advance(dt);renderVisitor();cleaner.advance(dt);dustyReaction=Math.max(0,dustyReaction-dt);renderCleaner();
+updateAmbient(dt);visitor.advance(dt);renderVisitor();cleaner.advance(dt);dustyReaction=Math.max(0,dustyReaction-dt);renderCleaner();
 if(!dest&&queue.length)dest=queue.shift();
 if(dest){const p=points[dest],dx=p[0]-pos[0],dy=p[1]-pos[1],d=Math.hypot(dx,dy),step=8*dt;if(d<=step){pos=[...p];at=dest;dest=null;}else if(d){pos[0]+=dx/d*step;pos[1]+=dy/d*step;}place();}
 if(!dest&&!queue.length&&dialog.hidden&&document.activeElement!==$("query")&&t-lastInput>18000&&t-lastIdle>12000){const options=["lounge","observatory","desk","terrace","portal"];go(options[(Math.floor(t/12000))%options.length]);lastIdle=t;}
