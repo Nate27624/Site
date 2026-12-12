@@ -33,6 +33,54 @@ try:
         assert not errors, errors
         page.wait_for_function("document.querySelector('#scene')?.dataset.stairArtwork === 'independent' && Number(document.querySelector('#scene')?.dataset.ambientStep) >= 2", timeout=20000)
         assert not errors, errors
+        # The normal homepage must show the authored chair without enabling
+        # the rest of the experimental world renderer.
+        page.goto(url + "?view=full")
+        page.wait_for_function("document.querySelector('#scene').dataset.authoredChair==='ready'", timeout=30000)
+        assert page.locator("#scene").get_attribute("data-chair-artwork") == "swivel-atlas"
+        assert page.evaluate("""()=>worldObjectRecords.size===1 &&
+            worldObjectRecords.get('desk-chair').source==='authored-sprite' &&
+            document.querySelector('#desk-chair-backing')!==null &&
+            getComputedStyle(document.querySelector('#scene')).backgroundImage!=='none'""")
+        chair=page.locator('[data-world-object="desk-chair"]')
+        box=chair.bounding_box()
+        assert box and box["width"]>0 and box["height"]>0
+        page.emulate_media(reduced_motion="reduce")
+        page.wait_for_timeout(100)
+        shown=Image.open(BytesIO(page.screenshot(clip=box))).convert("RGB")
+        chair.evaluate("e=>e.style.visibility='hidden'")
+        hidden=Image.open(BytesIO(page.screenshot(clip=box))).convert("RGB")
+        chair.evaluate("e=>e.style.removeProperty('visibility')")
+        assert sum(1 for rgb in ImageChops.difference(shown,hidden).getdata() if max(rgb)>12)>100
+        shown.save(out / "homepage-chair-visible.png")
+        hidden.save(out / "homepage-chair-backing.png")
+        page.emulate_media(reduced_motion="no-preference")
+        page.wait_for_timeout(100)
+        hit=page.evaluate("""()=>{const c=document.querySelector('[data-world-object="desk-chair"]'),r=c.getBoundingClientRect(),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+            for(let y=8;y<c.height/2;y++)for(let x=8;x<c.width-8;x++)if(d[(y*c.width+x)*4+3]>=128)return [r.left+(x+.5)/c.width*r.width,r.top+(y+.5)/c.height*r.height];return null;}""")
+        assert hit
+        page.mouse.move(*hit)
+        page.mouse.click(*hit)
+        page.wait_for_function("document.querySelector('#scene').dataset.playerSeat==='spin'",timeout=5000)
+        page.wait_for_function("Number(document.querySelector('#scene').dataset.chairFrame)>0",timeout=5000)
+        page.wait_for_function("document.querySelector('#scene').dataset.playerSeat==='seated'",timeout=5000)
+        assert page.locator("#scene").get_attribute("data-chair-frame")=="0"
+        assert page.locator("#cursor-bot").get_attribute("data-dir")=="ne"
+        page.screenshot(path=str(out / "homepage-chair-seated.png"))
+        page.mouse.click(*hit)
+        page.wait_for_function("document.querySelector('#scene').dataset.playerSeat==='spin'",timeout=5000)
+        page.mouse.move(hit[0]-90,hit[1]+60)
+        page.wait_for_function("!document.querySelector('#scene').dataset.playerSeat",timeout=5000)
+        assert page.locator("#scene").get_attribute("data-chair-frame")=="0"
+        assert not errors, errors
+        # A missing atlas must retain the independent static chair and seat.
+        page.route("**/assets/objects/desk-chair/swivel.png",lambda route:route.abort())
+        page.goto(url + "?view=full")
+        page.wait_for_function("document.querySelector('#scene').dataset.authoredChair==='ready'",timeout=30000)
+        assert page.locator("#scene").get_attribute("data-chair-artwork")=="static-fallback"
+        assert page.locator('[data-world-object="desk-chair"]').is_visible()
+        page.unroute("**/assets/objects/desk-chair/swivel.png")
+        assert not errors, errors
         # Real rendered-pixel smoke test, before unrelated sprite-inventory checks.
         # Freeze ambient animation and compare the robot bounding box with and
         # without the robot; DOM visibility alone cannot detect a fully clipped bot.
