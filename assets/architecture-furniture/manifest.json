@@ -4,7 +4,7 @@
   "reference": {
     "master": "assets/reference/master-approved.png",
     "masterBlob": "16496a3c3c8caee391cdae60222c40fefbdec746",
-    "masterVisualReview": "blocked: full resolution image transfer failed",
+    "masterVisualReview": "recovered and visually inspected downsampled approved master from verified GitHub blob; exact native production couch crop inspected",
     "registrationScene": "assets/environments/house-clean-v1.png",
     "sceneBlob": "509a091455ee5793f4953cdd67c9f688a36d6a18",
     "nativeSize": [
@@ -89,7 +89,49 @@
           "local cushion compression and spring return on seated interaction"
         ],
         "componentSeparation": "pending; avoid moving entire sofa"
-      }
+      },
+      "revisions": [
+        {
+          "id": "couch-v2",
+          "status": "candidate-only; not approved for promotion",
+          "generation": "image generation with actual production crop and approved master visible as references",
+          "candidateFile": "couch/couch-v2-registered.png",
+          "candidateFileStatus": "local only; binary not committed",
+          "sourceImageSha256": "7b4d17a8e64f73bcf6cf333cc154c12b8f0c0df2a80a8132fe83fa21b9169f22",
+          "registeredSha256": "c246033634b2a37ce04571cf0ce0c7a440cb21efeb97242b06e0e4b88691ad85",
+          "registration": {
+            "x": 378,
+            "y": 404,
+            "width": 455,
+            "height": 178,
+            "contentRect": [
+              11,
+              1,
+              417,
+              168
+            ],
+            "method": "uniform scale; integer translation search maximizing alpha IoU; no stretch; transparent padding; alpha below 16 removed"
+          },
+          "validation": {
+            "rgba": true,
+            "zeroAlphaPixels": 36435,
+            "nontransparentBorderPixels": 0,
+            "visibleSourcePolygonPixels": 39914,
+            "candidateAlpha128Pixels": 43993,
+            "intersectionPixels": 37133,
+            "iou": 0.7938812160602043,
+            "candidateOutsideVisiblePolygonPixels": 6860,
+            "previousCandidateIou": 0.7669,
+            "metricCaveat": "comparison against rounded visible source polygon, not full unoccluded geometry; the original globe and other foreground props must be composited separately",
+            "comparison": "native source crop and generated art inspected; local silhouette difference image; full source RGB overlay and in-scene depth tests not performed",
+            "promotion": "withheld pending closer geometry, padding/foreground review, backing repair and animation validation"
+          },
+          "animation": {
+            "status": "not implemented",
+            "next": "separate cushion and fixed base; preserve ground-contact profile"
+          }
+        }
+      ]
     },
     {
       "id": "railings",
@@ -116,6 +158,6 @@
       "status": "queued"
     }
   ],
-  "next": "Generate closer couch candidate from actual crop; match corner and left/right arm heights, preserve fixed contact profile, separate cushions, compare on independent lab and validate foreground ordering before promotion.",
+  "next": "Refine couch from recovered native crop; constrain wider, lower silhouette and arm geometry; validate RGB overlay, separated cushions, foreground globe and actual robot depth before promotion. Then railings and stairs.",
   "sharedRenderer": "untouched"
 }
