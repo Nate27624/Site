@@ -48,10 +48,27 @@ with sync_playwright() as p:
     check(page.evaluate("edges.every(([a,b])=>clearSegment(mapPoints[a],mapPoints[b]))"))
     check(page.evaluate("Object.values(mapPoints).every(walkable)"))
     check(page.evaluate("!walkable([203,357]) && !walkable([310,280]) && !walkable([20,20])"))
-    check(page.locator('.foreground-mask').count() == 21)
-    check(page.locator('.foreground-mask').first.evaluate("e=>getComputedStyle(e).pointerEvents==='none'"))
+    check(page.locator('.actor-layer').count() == 3)
+    check(page.locator('.actor-layer').first.evaluate("e=>getComputedStyle(e).pointerEvents==='none'"))
     check(page.evaluate("depth(320)>depth(200)"))
-    check(page.locator('#orbit').evaluate("e=>Number(e.style.zIndex)===depth(mapPoints.lounge[1])"))
+    check(page.locator('#orbit').evaluate("e=>Number(e.parentElement.style.zIndex)===depth(mapPoints.lounge[1])"))
+    # Same Y, different sides of the angled couch: independent occlusion decisions.
+    check(page.evaluate("occludersAt(230,270).some(o=>o.name==='sofa')"))
+    check(page.evaluate("!occludersAt(300,270).some(o=>o.name==='sofa')"))
+    check(page.evaluate("occludersAt(...mapPoints.sofaRear).some(o=>o.name==='sofa')"))
+    check(page.evaluate("!occludersAt(...mapPoints.lounge).some(o=>o.name==='sofa')"))
+    check(page.evaluate("""async ()=>{const img=new Image();
+        img.src=actorMask(occluderBounds.filter(o=>o.name==='sofa')).slice(5,-2);
+        await img.decode(); const c=document.createElement('canvas');c.width=mapWidth;c.height=mapHeight;
+        const g=c.getContext('2d');g.drawImage(img,0,0,mapWidth,mapHeight);
+        return g.getImageData(230,260,1,1).data[3]===0 &&
+               g.getImageData(160,260,1,1).data[3]===255;}"""))
+    check(page.evaluate("""()=>{const c=makeCleaner(points,edges,route);let rear=false,front=false;
+        for(let i=0;i<8000;i++){c.advance(.05);
+            const [x,y]=c.state.pos; if(!walkable([x*mapWidth/100,y*mapHeight/100]))return false;
+            if(c.state.at==='sofaRear'&&c.state.phase==='clean')rear=true;
+            if(c.state.at==='lounge'&&c.state.phase==='clean')front=true;
+        }return rear&&front;}"""))
     frames = lambda: page.evaluate('framesRun')
     select = lambda label: page.locator('#room-select').select_option(label=label)
     run = lambda ms: page.clock.run_for(ms)
