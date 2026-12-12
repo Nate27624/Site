@@ -1605,12 +1605,12 @@ function reactionFrame(o,t){const out=o.rgba.slice();if(t<=0||t>=1)return out;co
 // Independent native-pixel ambient channels; original artwork and actor depth stay fixed.
 const ambientChannels=[
  {name:"pond",source:"Koi pond",kind:"water",period:2400,offset:.15},
- {name:"waterfalls",kind:"waterfall",lipY:354,fadeY:9,poly:[[68,348],[74,343],[82,342],[90,346],[94,349],[91,354],[88,364],[89,449],[84,455],[67,455],[64,450],[65,375],[66,354]],period:1350,offset:0.2},
- {name:"waterfall-pond",kind:"waterfall",lipY:393,fadeY:9,poly:[[207,384],[226,381],[235,385],[239,393],[241,471],[210,471],[209,395]],period:1450,offset:0.37},
- {name:"waterfall-distant-left",kind:"waterfall",lipY:81,fadeY:4,poly:[[30,78],[35,76],[44,74],[43,77],[38,81],[39,124],[30,129]],period:1900,offset:0.61},
- {name:"waterfall-city",kind:"waterfall",lipY:50,fadeY:3,poly:[[769,48],[772,47],[776,48],[775,66],[769,66]],period:1650,offset:0.48},
- {name:"waterfall-distant-right",kind:"waterfall",lipY:105,fadeY:4,poly:[[802,102],[807,101],[813,103],[813,145],[806,146],[806,105]],period:1850,offset:0.78},
- {name:"waterfall-distant-low",kind:"waterfall",lipY:413,fadeY:4,poly:[[798,407],[805,407],[812,410],[812,445],[805,447],[803,413]],period:1750,offset:0.08},
+ {name:"waterfalls",kind:"waterfall",poly:[[68,348],[74,343],[82,342],[90,346],[94,349],[91,354],[88,364],[89,449],[84,455],[67,455],[64,450],[65,375],[66,354]],period:1350,offset:0.2},
+ {name:"waterfall-pond",kind:"waterfall",poly:[[207,384],[226,381],[235,385],[239,393],[241,471],[210,471],[209,395]],period:1450,offset:0.37},
+ {name:"waterfall-distant-left",kind:"waterfall",poly:[[30,78],[35,76],[44,74],[43,77],[38,81],[39,124],[30,129]],period:1900,offset:0.61},
+ {name:"waterfall-city",kind:"waterfall",poly:[[769,48],[772,47],[776,48],[775,66],[769,66]],period:1650,offset:0.48},
+ {name:"waterfall-distant-right",kind:"waterfall",poly:[[802,102],[807,101],[813,103],[813,145],[806,146],[806,105]],period:1850,offset:0.78},
+ {name:"waterfall-distant-low",kind:"waterfall",poly:[[798,407],[805,407],[812,410],[812,445],[805,447],[803,413]],period:1750,offset:0.08},
  {name:"desk-globe",occluder:"desk-side-globe",kind:"globe",key:"cyan",period:3600,offset:.42},
  {name:"telescope-focus",source:"Telescope",kind:"optics",period:6900,offset:.12},
  {name:"observatory-console",occluder:"observatory-console",kind:"terminal",key:"cyan",period:5300,offset:.76},
@@ -1627,7 +1627,7 @@ const ambientPatches=new Map();let ambientElapsed=0,ambientStep=-1;
 function ambientSpec(ch){
  // Restrict falling water to blue/cyan pixels immediately below the pond
  // and its visible outer lip; never alter the surrounding island/sky pixels.
- if(ch.kind==="waterfall")return {polys:[toNative(ch.poly)],key:"fallwater",kind:ch.kind,lipY:ch.lipY*941/mapHeight,fadeY:ch.fadeY*941/mapHeight};
+ if(ch.kind==="waterfall")return {polys:[toNative(ch.poly)],key:"fallwater",kind:ch.kind};
  if(ch.source)return sourceSpec(ch.source);
  const o=occluderByName.get(ch.occluder);
  return o?{polys:[toNative(o.poly)],key:ch.key,kind:ch.kind}:null;
@@ -1647,19 +1647,15 @@ function ambientFrame(o,kind,phase){
     d=9*wave+32*crest*(.25+.75*glint);break;
    }
    case "waterfall":{
-    // Anchor the spillway: keep the painted upper lip and surrounding rim intact.
-    // Fade in the moving streaks only below the ledge, with no sideways
-    // distortion or sampling from the lip into the falling curtain.
-    const y=o.y+j+.5;
-    const t=Math.max(0,Math.min(1,(y-o.lipY)/o.fadeY));
-    const gain=t*t*(3-2*t);
-    if(gain===0)continue;
+    // Gravity-aligned traveling bands with a second faster set of fine streaks.
+    // Every temporal term is periodic, avoiding a sampling jump at the loop seam.
     const lane=.55+.45*Math.sin(i*.29+Math.sin(i*.075)*2);
     const flow=j*.24-angle*3+i*.065, fine=j*.59-angle*5+i*.21;
     const streak=Math.pow(Math.max(0,Math.cos(flow)),5);
     const spray=Math.pow(Math.max(0,Math.cos(fine)),9);
-    d=gain*(10*Math.sin(flow)+45*streak*lane+15*spray);
-    break;
+    sy+=Math.round(3*Math.sin(flow));sx+=Math.round(1.4*Math.sin(j*.09-angle));
+    const lip=Math.max(0,1-v*13);
+    d=12*Math.sin(flow)+52*streak*lane+19*spray+lip*12*(.5+.5*Math.cos(angle*3+i*.4));break;
    }
    case "orbit":{
     const a=Math.atan2((v-.5)*1.3,u-.5),radius=Math.hypot(u-.5,v-.5);
