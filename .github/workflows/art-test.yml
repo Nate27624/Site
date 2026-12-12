@@ -9,6 +9,8 @@ on:
       - tests/test_authored_lounge.py
       - tests/authored-lounge.cjs
       - tests/structural-regions.cjs
+      - tests/workstation-parts.cjs
+      - assets/objects/workstation-parts/**
       - tests/test_structural_regions.py
       - assets/objects/structural-v1/**
       - assets/objects/authored-v1/**
@@ -29,6 +31,7 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: node tests/authored-lounge.cjs
       - run: node tests/structural-regions.cjs
+      - run: node tests/workstation-parts.cjs
       - run: python tests/test_structural_regions.py
       - run: python tests/test_authored_lounge.py
       - run: python tests/test_art_lab.py

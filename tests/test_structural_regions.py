@@ -57,6 +57,24 @@ try:
             page.locator("#structural-"+id).uncheck()
             page.wait_for_function("delta(original,[]).changed===0")
             print(id, clean, result)
+        page.locator("#structural-desk").check()
+        page.wait_for_function("delta(original,[[1080,375,360,200]]).changed>100")
+        page.locator("#workstationInspector summary").click()
+        assert page.locator("#deskParts input").count() == 17
+        page.evaluate("window.allParts=capture()")
+        page.locator('#deskParts input[data-object="monitor-center"]').uncheck()
+        page.wait_for_function("delta(allParts,[[1205,386,74,72]]).changed>100")
+        assert page.evaluate("delta(allParts,[[1205,386,74,72]]).outside") == 0
+        page.locator("#deskHideAll").click()
+        page.wait_for_function("document.querySelectorAll('#deskParts input:checked').length===0")
+        page.locator("#mode").select_option("clean")
+        page.wait_for_timeout(150)
+        page.evaluate("window.emptyDesk=capture()")
+        page.locator("#mode").select_option("replacement")
+        page.wait_for_timeout(150)
+        assert page.evaluate("delta(emptyDesk,[]).changed") == 0
+        page.locator("#deskShowAll").click()
+        page.wait_for_function("delta(allParts,[]).changed===0")
         assert not errors, errors
         failed=browser.new_page(reduced_motion="reduce")
         failed.route("**/structural-v1/koi.svg",lambda route: route.abort())
