@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - index.html
+      - lounge-lab/index.html
       - assets/environments/house-clean-v1.png
       - assets/characters/orbit/frames/**
       - .github/workflows/pages.yml
@@ -33,12 +34,14 @@ jobs:
           set -euo pipefail
           mkdir -p _site/assets/environments _site/assets/characters/orbit/frames
           cp index.html _site/
+          mkdir -p _site/lounge-lab
+          cp lounge-lab/index.html _site/lounge-lab/
           cp assets/environments/house-clean-v1.png _site/assets/environments/
           for frame in idle-01 idle-02 idle-03 idle-04 joyful curious talking; do
             cp "assets/characters/orbit/frames/${frame}.png" _site/assets/characters/orbit/frames/
           done
           touch _site/.nojekyll
-          test "$(find _site -type f | wc -l)" -eq 10
+          test "$(find _site -type f | wc -l)" -eq 11
           find _site -type f -print
       - uses: actions/upload-pages-artifact@v3
         with:
