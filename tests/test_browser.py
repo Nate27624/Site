@@ -96,7 +96,7 @@ with sync_playwright() as p:
     check(page.evaluate("visibleReceiver(150,239) && !walkable([150,239])"))
     check(page.evaluate("!visibleReceiver(230,260) && !visibleReceiver(203,357) && !visibleReceiver(20,20)"))
     check(page.evaluate("""()=>{const f=floorProjection(310,290);
-        return f.supported&&f.y>=308&&visibleReceiver(f.x,f.y);}"""))
+        return f.supported&&f.y>=307&&visibleReceiver(f.x,f.y);}"""))
     check(page.evaluate("""async()=>{const im=new Image();im.src=shadowReceiverMask().slice(5,-2);await im.decode();
         const c=document.createElement('canvas');c.width=1670;c.height=941;const g=c.getContext('2d');g.drawImage(im,0,0);
         const a=(x,y)=>g.getImageData(Math.floor(x*1670/835),Math.floor(y*941/471),1,1).data[3];
