@@ -8,6 +8,8 @@ on:
       - tests/test_art_lab.py
       - tests/test_authored_lounge.py
       - tests/authored-lounge.cjs
+      - tests/structural-regions.cjs
+      - assets/objects/structural-v1/**
       - assets/objects/authored-v1/**
       - assets/environments/house-clean-v1.png
       - .github/workflows/art-test.yml
@@ -25,6 +27,7 @@ jobs:
       - run: pip install playwright
       - run: python -m playwright install --with-deps chromium
       - run: node tests/authored-lounge.cjs
+      - run: node tests/structural-regions.cjs
       - run: python tests/test_authored_lounge.py
       - run: python tests/test_art_lab.py
       - uses: actions/upload-artifact@v4

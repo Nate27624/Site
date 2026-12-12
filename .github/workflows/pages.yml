@@ -13,6 +13,7 @@ on:
       - assets/objects/desk-chair/**
       - assets/objects/workstation/**
       - assets/objects/authored-v1/**
+      - assets/objects/structural-v1/**
       - .github/workflows/pages.yml
 
 permissions:
@@ -70,7 +71,9 @@ jobs:
           for model in sofa coffee-table search-globe kitchen-stool terrace-bench potted-plant book-stack mug; do
             cp "assets/objects/authored-v1/$model.svg" "_site/assets/objects/authored-v1/$model.svg"
           done
-          cp art-lab/authored-lounge.js art-lab/authored-models.html _site/art-lab/
+          cp art-lab/authored-lounge.js art-lab/authored-models.html art-lab/structural-regions.js _site/art-lab/
+          mkdir -p _site/assets/objects/structural-v1
+          cp assets/objects/structural-v1/koi.svg _site/assets/objects/structural-v1/
           test -s art-lab/parallel-assets/repairs/lounge.png
           # Optional, explicitly named reconstruction assets from the scene agent.
           for repair in tree.png windmill.png plant.png orrery.png lounge.png lounge-review.html pond-fish.png pond-falls.png pond-review.html greenhouse-bed.png lab-reactor.png lab-screens.png green-lab-review.html stairs-review.html; do

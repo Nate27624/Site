@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "status": "structural-candidate",
+  "models": [
+    {
+      "id": "koi",
+      "asset": "koi.svg",
+      "size": [
+        44,
+        22
+      ],
+      "anchor": [
+        22,
+        11
+      ],
+      "parts": [
+        "tail",
+        "body"
+      ],
+      "tier": "water",
+      "backing": "art-lab/parallel-assets/repairs/pond-fish.png"
+    }
+  ],
+  "regions": [
+    {
+      "id": "desk",
+      "coverage": "desk body and chair; monitor faces and some accessories retained",
+      "patch": [
+        1080,
+        375,
+        360,
+        200
+      ]
+    },
+    {
+      "id": "greenhouse",
+      "coverage": "four partial interior bays; exterior plants, glass, and roof vegetation remain",
+      "patch": [
+        1220,
+        220,
+        400,
+        115
+      ]
+    },
+    {
+      "id": "lab",
+      "coverage": "reactor interior and four screen faces; housings and racks retained",
+      "patches": [
+        [
+          1025,
+          695,
+          80,
+          75
+        ],
+        [
+          1105,
+          680,
+          165,
+          100
+        ]
+      ]
+    },
+    {
+      "id": "pond",
+      "coverage": "two fish, not water or falls",
+      "patch": [
+        300,
+        680,
+        190,
+        65
+      ]
+    }
+  ]
+}
