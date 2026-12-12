@@ -194,6 +194,7 @@ const occluderByName=new Map(occluderBounds.map(o=>[o.name,o]));
 let silhouetteRevision=0;
 function silhouette(o){return o.refined||o.poly;}
 function silhouetteRow(o,row){
+ if(o.detailRows)return o.detailRows.get(row)||[];
  if(!o.refinedRows)o.refinedRows=new Map();
  if(o.refinedRows.has(row))return o.refinedRows.get(row);
  const y=(row+.5)/2,p=silhouette(o),hits=[],intervals=[];
@@ -210,7 +211,7 @@ function silhouetteRow(o,row){
 function silhouetteContains(o,x,y){
  const pad=o.refined?3:0;
  if(x<o.minX-pad||x>o.maxX+pad||y<o.minY-pad||y>o.maxY+pad)return false;
- if(!o.refined)return inPolygon([x,y],o.poly);
+ if(!o.refined&&!o.detailRows)return inPolygon([x,y],o.poly);
  return silhouetteRow(o,Math.floor(y*2)).some(([a,b])=>x>=a&&x<b);
 }
 function sourceEdgeRefine(poly,rgba,width,height,radius=2.5){
@@ -260,13 +261,75 @@ function sourceEdgeRefine(poly,rgba,width,height,radius=2.5){
  });
  return {poly:changed?out:poly,changed,score};
 }
+
+function detailKind(o){return /rail/.test(o.name)?"rail":/plant/.test(o.name)?"plant":null;}
+// Use source-pixel colors to resolve thin silhouettes and gaps inside foliage.
+// The traced polygon still supplies semantic identity and depth.
+function nativeDetailRows(o,rgba,width,height){
+ const kind=detailKind(o),l=Math.max(0,Math.floor(o.minX*2)-6),r=Math.min(mapWidth*2,Math.ceil(o.maxX*2)+6),t=Math.max(0,Math.floor(o.minY*2)-6),b=Math.min(mapHeight*2,Math.ceil(o.maxY*2)+6);
+ const w=r-l,h=b-t,seed=new Uint8Array(w*h),colors=new Uint8Array(w*h*3),fg=new Map(),bg=new Map(),leaf=new Map();
+ const dirs=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]],green=(r,g,b)=>g>r+7&&g>b+5;
+ const idx=(x,y)=>y*w+x,get=(x,y)=>x>=0&&x<w&&y>=0&&y<h?seed[idx(x,y)]:0;
+ const add=(m,r,g,b)=>{const k=(r>>3)*1024+(g>>3)*32+(b>>3),v=m.get(k);if(v){v[0]+=r;v[1]+=g;v[2]+=b;v[3]++;}else m.set(k,[r,g,b,1]);};
+ const palette=m=>[...m.values()].sort((a,b)=>b[3]-a[3]).slice(0,32).map(v=>v.slice(0,3).map(c=>c/v[3]));
+ const nearest=(r,g,b,p)=>{let d=Infinity;for(const c of p)d=Math.min(d,.3*(r-c[0])**2+.5*(g-c[1])**2+.2*(b-c[2])**2);return d;};
+ const canopyEnd=o.minY+(o.maxY-o.minY)*.65;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=idx(x,y),rx=(l+x+.5)/2,ry=(t+y+.5)/2;
+  seed[i]=Number(inPolygon([rx,ry],o.poly));
+  const k=(Math.min(height-1,Math.floor(ry*height/mapHeight))*width+Math.min(width-1,Math.floor(rx*width/mapWidth)))*4;
+  colors.set(rgba.subarray(k,k+3),i*3);
+ }
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+  const i=idx(x,y),inside=seed[i],c=i*3,rr=colors[c],gg=colors[c+1],bb=colors[c+2];
+  if(!dirs.every(([dx,dy])=>get(x+dx,y+dy)===inside))continue;
+  if(inside){add(fg,rr,gg,bb);if(kind==="plant"&&green(rr,gg,bb)&&(t+y+.5)/2<canopyEnd)add(leaf,rr,gg,bb);}
+  else add(bg,rr,gg,bb);
+ }
+ const fp=palette(fg),bp=palette(bg),lp=palette(leaf);
+ if(!fp.length||!bp.length)return null;
+ const out=new Map();let added=0,removed=0;
+ for(let y=0;y<h;y++){
+  const spans=[];let start=-1;
+  for(let x=0;x<=w;x++){
+   let cut=false;
+   if(x<w){
+    const i=idx(x,y),inside=!!seed[i],c=i*3,rr=colors[c],gg=colors[c+1],bb=colors[c+2],ry=(t+y+.5)/2;
+    let edge=99;
+    for(let d=1;d<=3&&edge===99;d++)for(const [dx,dy] of dirs)if(get(x+dx*d,y+dy*d)!==Number(inside)){edge=d;break;}
+    const df=nearest(rr,gg,bb,fp),db=nearest(rr,gg,bb,bp),dl=nearest(rr,gg,bb,lp);
+    cut=inside;
+    if(edge<=3){
+     if(!inside&&df<=64&&db>df+100&&(kind==="rail"||ry>=canopyEnd||green(rr,gg,bb)))cut=true;
+     if(inside&&edge<=2&&db<=36&&df>db+100&&(kind==="rail"||ry<canopyEnd))cut=false;
+    }
+    // Preserve the pot and leaf colors; clear confident background pixels.
+    if(kind==="plant"&&inside&&ry<canopyEnd&&lp.length>=2&&!green(rr,gg,bb)&&db<=25&&dl>db+225)cut=false;
+    if(cut&&!inside)added++;if(!cut&&inside)removed++;
+   }
+   if(cut&&start<0)start=x;
+   if(!cut&&start>=0){spans.push([(l+start)/2,(l+x)/2]);start=-1;}
+  }
+  if(spans.length)out.set(t+y,spans);
+ }
+ const count=seed.reduce((sum,v)=>sum+v,0);
+ if(removed>count*.45||added>count*.30)return null;
+ return {rows:out,added,removed};
+}
+function paintSilhouette(g,o){
+ if(o.detailRows){for(const [row,spans] of o.detailRows)for(const [a,b] of spans)g.fillRect(a,row/2,b-a,.5);return;}
+ const p=silhouette(o);g.beginPath();g.moveTo(...p[0]);for(const v of p.slice(1))g.lineTo(...v);g.closePath();g.fill();
+}
+
 function refineSceneSilhouettes(rgba,w,h){
  const stats=[];
  for(const o of occluderBounds){
   const radius=isRailing(o)?1:2.5;
   const result=sourceEdgeRefine(o.poly,rgba,w,h,radius);
   o.refined=result.poly;o.refinedRows=null;
-  stats.push({name:o.name,adjusted:result.changed,gain:Math.round(result.score)});
+  const pixel=detailKind(o)?nativeDetailRows(o,rgba,w,h):null;
+  o.detailRows=pixel?.rows||null;
+  stats.push({name:o.name,adjusted:pixel?pixel.added+pixel.removed:result.changed,gain:Math.round(result.score),nativeMask:!!pixel,added:pixel?.added||0,removed:pixel?.removed||0});
  }
  silhouetteRevision++;cursorClipCache.clear();rasterCache.clear();
  return stats;
@@ -284,7 +347,7 @@ function cursorRailOccluders(x,y,contactY,rect){
 function cursorOccluders(x,y,contactY,rect,phasing){
  const rails=cursorRailOccluders(x,y,contactY,rect);
  // Only a surface containing the actual player anchor can be phased through.
- const others=contactOccluders(x,contactY,rect).filter(o=>!isRailing(o)&&(!phasing||!silhouetteContains(o,x,y)));
+ const others=contactOccluders(x,contactY,rect).filter(o=>!isRailing(o)&&(detailKind(o)==='plant'||!phasing||!silhouetteContains(o,x,y)));
  return [...rails,...others];
 }
 const actorLayers=new WeakMap(),maskCache=new Map(),rasterCache=new Map(),maskRequests=new WeakMap();
@@ -295,7 +358,7 @@ function rasterActorMask(active){
  if(rasterCache.has(key))return rasterCache.get(key);
  const c=document.createElement("canvas");c.width=1670;c.height=941;const g=c.getContext("2d");g.scale(c.width/mapWidth,c.height/mapHeight);
  g.fillStyle="#fff";g.fillRect(0,0,mapWidth,mapHeight);g.globalCompositeOperation="destination-out";
- for(const o of active){const p=silhouette(o);g.beginPath();g.moveTo(...p[0]);for(let i=1;i<p.length;i++)g.lineTo(...p[i]);g.closePath();g.fill();}
+ for(const o of active)paintSilhouette(g,o);
  applyDraftRaster(g);
  const url='url("'+c.toDataURL("image/png")+'")';
  if(rasterCache.size>=96)rasterCache.delete(rasterCache.keys().next().value);rasterCache.set(key,url);return url;
@@ -473,7 +536,7 @@ const nonReceivers=[
 const aerialReceivers={orreryAir:[[405,89],[419,65],[448,52],[479,48],[511,53],[535,68],[551,89],[553,111],[542,132],[520,150],[449,152],[425,141],[410,123],[405,107]]};
 function aerialSurfaceAt(x,y){return Object.entries(aerialReceivers).find(([,poly])=>inPolygon([x,y],poly))?.[0]||null;}
 function aerialReceiverAt(x,y){
- return aerialSurfaceAt(x,y)&&!nonReceivers.some(p=>inPolygon([x,y],p))&&!occluderBounds.some(o=>x>=o.minX&&x<=o.maxX&&y>=o.minY&&y<=o.maxY&&inPolygon([x,y],o.poly))?aerialSurfaceAt(x,y):null;
+ return aerialSurfaceAt(x,y)&&!nonReceivers.some(p=>inPolygon([x,y],p))&&!occluderBounds.some(o=>silhouetteContains(o,x,y))?aerialSurfaceAt(x,y):null;
 }
 function aerialShadowCoreFits(x,y){return [[0,0],[-3,0],[3,0],[0,-1.5],[0,1.5]].every(([dx,dy])=>!!aerialReceiverAt(x+dx,y+dy));}
 function aerialShadowProjection(x,y,h){
@@ -489,7 +552,7 @@ function aerialShadowProjection(x,y,h){
 const receiverTier={rearHall:"upper",loungeFloor:"upper",terraceFloor:"upper",deskFloor:"upper",landing:"upper",stairFloor:"stairs",labFloor:"lower"};
 function floorSurfaceAt(x,y){return Object.entries(shadowSurfaces).find(([,p])=>inPolygon([x,y],p))?.[0]||null;}
 function visibleReceiver(x,y){
- return !!floorSurfaceAt(x,y)&&!nonReceivers.some(p=>inPolygon([x,y],p))&&!occluderBounds.some(o=>x>=o.minX&&x<=o.maxX&&y>=o.minY&&y<=o.maxY&&inPolygon([x,y],o.poly));
+ return !!floorSurfaceAt(x,y)&&!nonReceivers.some(p=>inPolygon([x,y],p))&&!occluderBounds.some(o=>silhouetteContains(o,x,y));
 }
 function projectionAllowed(surface,x,y){
  const tier=receiverTier[surface];
@@ -546,7 +609,7 @@ function shadowReceiverMask(){
  const c=document.createElement("canvas");c.width=1670;c.height=941;const g=c.getContext("2d");g.scale(c.width/mapWidth,c.height/mapHeight);
  function paint(poly){g.beginPath();g.moveTo(...poly[0]);for(let i=1;i<poly.length;i++)g.lineTo(...poly[i]);g.closePath();g.fill();}
  g.fillStyle="#fff";for(const p of [...Object.values(shadowSurfaces),...Object.values(aerialReceivers)])paint(p);
- g.globalCompositeOperation="destination-out";for(const p of nonReceivers)paint(p);for(const o of occluderBounds)paint(o.poly);
+ g.globalCompositeOperation="destination-out";for(const p of nonReceivers)paint(p);for(const o of occluderBounds)paintSilhouette(g,o);
  receiverMask='url("'+c.toDataURL("image/png")+'")';return receiverMask;
 }
 function flightState(x,y){
@@ -564,7 +627,7 @@ function flightState(x,y){
 function cursorPresentation(x,y,w,h){
  const flight=flightState(x,y),rect={left:x-w*.46,right:x+w*.46,top:y-h*.92,bottom:y+h*.1};
  const front=cursorOccluders(x,y,flight.anchorY,rect,false);
- const names=new Set(flight.objects);let hits=0,total=0;
+ const names=new Set(flight.objects);let hits=0,solidHits=0,total=0;
  for(let j=0;j<16;j++)for(let i=0;i<16;i++){
   const u=(i+.5)/16,v=(j+.5)/16;
   const body=v>.13&&v<.91&&Math.abs(u-.5)<.42;
@@ -575,12 +638,12 @@ function cursorPresentation(x,y,w,h){
   const override=draftOverrideAt(...p);
   if(override===1){names.add("painted-foreground");hit=true;}
   else if(override!==-1)for(const o of front)if(silhouetteContains(o,...p)){names.add(o.name);hit=true;}
-  if(hit)hits++;
+  if(hit){hits++;if(override===1||front.some(o=>!detailKind(o)&&silhouetteContains(o,...p)))solidHits++;}
  }
  const coverage=hits/Math.max(total,1);
  // Phasing softens the player at solid intersections; hard rail masks remain active.
  // The independent cursor glint preserves the precise click location.
- const phasing=flight.phasing||coverage>.035;
+ const phasing=flight.phasing||solidHits/Math.max(total,1)>.035;
  const foot=shadowFootPoint(x,y,h),air=aerialShadowProjection(x,y,h),shadow=air||cursorShadowProjection(foot.x,foot.y);
  // Phase wins over hover on solid intersection; otherwise use actual receiver height.
  const mode=phasing?'phase':(air||!shadow.surface||shadow.y-y>Math.max(7,h*.35))?'hover':'normal';
@@ -665,11 +728,7 @@ const rect={left:x-w/2-pad,right:x+w/2+pad,top:y-h-pad,bottom:y+h*.25+pad};if(el
 function drawPainterBaseline(g){
  g.clearRect(0,0,mapWidth,mapHeight);
  g.globalCompositeOperation="source-over";g.fillStyle="#ff4d79";
- for(const o of occluderBounds){
-  g.beginPath();g.moveTo(...o.poly[0]);
-  for(const p of o.poly.slice(1))g.lineTo(...p);
-  g.closePath();g.fill();
- }
+ for(const o of occluderBounds)paintSilhouette(g,o);
 }
 function paintMaskSegment(g,mode,diameter,a,b,color="#ff4d79"){
  g.save();g.globalCompositeOperation=mode==="erase"?"destination-out":"source-over";
@@ -925,6 +984,7 @@ function installMaskPainter(){
   }
   draftMask.changed=strokes.length>0;refreshButtons();refreshPreview();
  }
+ draftMask.refreshBaseline=()=>{drawPainterBaseline(baselineG);redraw();};
  function persist(){
   try{localStorage.setItem(storageKey,JSON.stringify({schema:1,baseline,strokes}));storageOK=true;}
   catch(e){storageOK=false;}
@@ -1058,15 +1118,15 @@ for(const o of Object.values(definitions)){o.polys=[poly(...o.origin,o.p),...(o.
 const activeEffects=new Map(),preparedEffects=new Map();
 const nativeArt=new Image();let nativePixels=null,artW=0,artH=0;
 nativeArt.onload=()=>{if(nativeArt.naturalWidth!==1670||nativeArt.naturalHeight!==941)return;const c=document.createElement("canvas");c.width=artW=nativeArt.naturalWidth;c.height=artH=nativeArt.naturalHeight;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(nativeArt,0,0);try{nativePixels=g.getImageData(0,0,artW,artH).data;scene.dataset.artReady="true";}catch(e){scene.dataset.artReady="false";return;}
- try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);scene.dataset.depthRefined="true";scene.dataset.depthStats=JSON.stringify(stats);place();renderCleaner();renderVisitor();if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);installDepthAudit(stats);}catch(e){scene.dataset.depthRefined="error";console.error("Depth refinement:",e);}};
+ try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);scene.dataset.depthRefined="true";scene.dataset.depthStats=JSON.stringify(stats);receiverMask=null;shadowLayer.style.maskImage=shadowReceiverMask();shadowLayer.style.webkitMaskImage=shadowReceiverMask();draftMask?.refreshBaseline?.();place();renderCleaner();renderVisitor();if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);installDepthAudit(stats);}catch(e){scene.dataset.depthRefined="error";console.error("Depth refinement:",e);}};
 function installDepthAudit(stats){
  if(!new URLSearchParams(location.search).has("depth"))return;
  const c=document.createElement("canvas");c.width=1670;c.height=941;c.className="geometry-debug";c.style.zIndex="10000";c.setAttribute("aria-hidden","true");scene.append(c);
  const g=c.getContext("2d");g.scale(c.width/mapWidth,c.height/mapHeight);g.lineWidth=.6;
  function outline(p,color){g.strokeStyle=color;g.beginPath();g.moveTo(...p[0]);for(const v of p.slice(1))g.lineTo(...v);g.closePath();g.stroke();}
- for(const o of occluderBounds){outline(o.poly,"#ffad5870");outline(silhouette(o),"#75f5ff");}
+ for(const o of occluderBounds){outline(o.poly,"#ffad5870");if(o.detailRows){g.fillStyle="#75f5ff70";paintSilhouette(g,o);}else outline(silhouette(o),"#75f5ff");}
  const label=document.createElement("span");label.style.cssText="position:fixed;left:12px;top:12px;z-index:10002;background:#172338ee;color:#fff;padding:8px;font:12px monospace;pointer-events:none";
- label.textContent="Orange: seed / cyan: source-edge contour | "+stats.filter(v=>v.adjusted).length+" objects refined, "+stats.reduce((n,v)=>n+v.adjusted,0)+" adjusted contour samples";root.append(label);
+ label.textContent="Orange: seed / cyan: native mask or source-edge contour | "+stats.filter(v=>v.adjusted).length+" objects refined, "+stats.reduce((n,v)=>n+v.adjusted,0)+" adjusted contour samples";root.append(label);
 }
 nativeArt.crossOrigin="anonymous";nativeArt.src="assets/environments/house-clean-v1.png";
 function paletteMatch(k,r,g,b){if(k==="cyan")return (b>r+20&&g>r+12&&b>95)||(r>185&&g>210&&b>215);if(k==="gold")return (r>155&&g>75&&r>b+35&&g>b+5)||(r>225&&g>205&&b>155);if(k==="water")return b>r+24&&g>r+14&&b>80;if(k==="fallwater")return b>r+22&&g>r+22&&b>108&&g>95&&Math.abs(b-g)<65;if(k==="leaf")return g>r+12&&g>b+6;if(k==="lamp")return r>145&&g>85&&r>b+30&&g>b+12;return true;}
