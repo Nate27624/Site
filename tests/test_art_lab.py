@@ -37,6 +37,44 @@ try:
         assert result["layers"] == 89 and result["populated"] > 70, result
         assert result["mismatch"] == result["directMismatch"] == 0, result
         page.screenshot(path=str(ROOT / "art-composite.png"))
+        # The playable scene must use actual cropped planes, not just copy source bytes.
+        page.get_by_role("button", name="Play sprite world").click()
+        assert page.evaluate("""() => {
+          const c=document.querySelector("canvas"),lab=artLab;
+          return lab.mismatch(lab.source,c.getContext("2d").getImageData(0,0,c.width,c.height).data)===0;
+        }""")
+        planes=page.evaluate("artLab.spritePlanes().filter(Boolean)")
+        assert len(planes)==result["populated"]
+        assert sum(p["w"]*p["h"] for p in planes)<1670*941*4
+        page.get_by_role("button", name="Background only").click()
+        assert page.evaluate("""() => {
+          const c=document.querySelector("canvas"),lab=artLab,d=c.getContext("2d").getImageData(0,0,c.width,c.height).data,o=lab.owners;
+          for(let i=0;i<o.length;i++)if(o[i]&&d[i*4+3])return false;
+          return true;
+        }""")
+        page.get_by_role("button", name="Play sprite world").click()
+        assert page.evaluate("artLab.spriteOrder(600,460).front.includes('sofa')")
+        assert page.evaluate("artLab.spriteOrder(600,600).back.includes('sofa')")
+        page.evaluate("""() => {
+          const c=document.querySelector("canvas"),r=c.getBoundingClientRect();
+          c.dispatchEvent(new PointerEvent("pointermove",{clientX:r.left+600*r.width/c.width,clientY:r.top+460*r.height/c.height}));
+        }""")
+        assert page.evaluate("""() => {
+          const c=document.querySelector("canvas"),lab=artLab,d=c.getContext("2d").getImageData(0,0,c.width,c.height).data,o=lab.owners,src=lab.source,id=lab.names.indexOf("sofa");
+          for(let i=0;i<o.length;i++)if(o[i]===id)for(let k=0;k<4;k++)if(d[i*4+k]!==src[i*4+k])return false;
+          return lab.mismatch(src,d)>0;
+        }""")
+        page.screenshot(path=str(ROOT / "art-sprite-behind.png"))
+        page.evaluate("""() => {
+          const c=document.querySelector("canvas"),r=c.getBoundingClientRect();
+          c.dispatchEvent(new PointerEvent("pointermove",{clientX:r.left+600*r.width/c.width,clientY:r.top+540*r.height/c.height}));
+        }""")
+        page.screenshot(path=str(ROOT / "art-sprite-front.png"))
+        page.evaluate("document.querySelector('canvas').dispatchEvent(new PointerEvent('pointerleave'))")
+        assert page.evaluate("""() => {
+          const c=document.querySelector("canvas"),lab=artLab;
+          return lab.mismatch(lab.source,c.getContext("2d").getImageData(0,0,c.width,c.height).data)===0;
+        }""")
         page.get_by_role("button", name="Isolate object").click()
         page.screenshot(path=str(ROOT / "art-sofa.png"))
         page.get_by_role("button", name="Pixel difference").click()
