@@ -373,6 +373,9 @@ with sync_playwright() as p:
     def pointer_ref(x,y):
         page.locator('#scene').evaluate("""(e,[x,y])=>{const r=e.getBoundingClientRect();
             e.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',bubbles:true,clientX:r.left+x/835*r.width,clientY:r.top+y/471*r.height}));}""",[x,y])
+    # All ambient fish paths are confined to the pond; no input required.
+    # The real-art test below verifies actual fish movement across idle frames.
+    check(page.locator('[data-ambient-motion="koi"]').count()==1)
     # Shift-held foreground mask painter loads the existing union, accepts
     # add/erase strokes at scene-scaled coordinates, and keeps the draft when
     # released. A provisional live draft clips the player without changing the source geometry.
@@ -624,7 +627,7 @@ with sync_playwright() as p:
         run(350)
         check(page.locator('.fx-pond canvas').count()==1)
         # Ambient channels use the same source art, but yield to an active click.
-        check(page.locator('.ambient-fx canvas').count()==21)
+        check(page.locator('.ambient-fx canvas[data-ambient]').count()==23)
         check(not page.locator('.ambient-fx [data-ambient="pond"]').is_visible())
         check(page.locator('.ambient-fx').evaluate("e=>getComputedStyle(e).pointerEvents==='none'"))
         # Source-aligned channel alpha must remain invariant across animated frames.
@@ -633,11 +636,11 @@ with sync_playwright() as p:
             for(let i=0;i<a.length;i+=4){rgb=Math.imul(rgb^a[i],16777619);rgb=Math.imul(rgb^a[i+1],16777619);
               rgb=Math.imul(rgb^a[i+2],16777619);alpha=Math.imul(alpha^a[i+3],16777619);if(a[i+3])opaque++;}
             return [rgb,alpha,opaque];}"""
-        channels = page.locator('.ambient-fx canvas:not([hidden])')
+        channels = page.locator('.ambient-fx canvas[data-ambient]:not([hidden])')
         before = channels.evaluate_all("(cs)=>cs.map("+snapshot+")")
         run(250)
         after = channels.evaluate_all("(cs)=>cs.map("+snapshot+")")
-        check(len(before)==len(after)==20)
+        check(len(before)==len(after)==22)
         check(all(a[1:]==b[1:] for a,b in zip(before,after)))
         check(any(a[0]!=b[0] and a[2]>0 for a,b in zip(before,after)))
         check(page.locator('.fx-pond canvas').evaluate("""c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
@@ -648,6 +651,14 @@ with sync_playwright() as p:
     check(page.locator('.object-fx').count() == 0)
     if real_art:
         check(page.locator('.ambient-fx [data-ambient="pond"]').is_visible())
+        fish=page.locator('[data-ambient-motion="koi"]')
+        check(fish.is_visible())
+        before=fish.evaluate("c=>c.toDataURL()")
+        step=int(page.locator('#scene').get_attribute('data-ambient-step'))
+        run(500)
+        check(fish.evaluate("c=>c.toDataURL()")!=before)
+        check(int(page.locator('#scene').get_attribute('data-ambient-step'))>step)
+        check(page.locator('[data-ambient="waterfalls"]').is_visible())
     page.locator('#scene').evaluate("e=>e.dispatchEvent(new PointerEvent('pointerleave',{pointerType:'mouse'}))")
     check(not page.locator('#cursor-bot').is_visible())
     check(page.locator('#scene').evaluate("e=>getComputedStyle(e).cursor!=='none'"))
