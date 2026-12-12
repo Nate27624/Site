@@ -169,7 +169,11 @@ with sync_playwright() as p:
         rails.wait_for_function("scene.dataset.depthRefined==='true' && scene.dataset.railArtwork==='independent'")
         check(rails.evaluate("""()=>railFamilies.every(n=>JSON.parse(scene.dataset.railPixels)[n]>0)
             && independentRailParts.size>=30 && !!independentStairs"""))
-        check(rails.evaluate("""()=>{for(const [name,parts] of independentRailParts){
+        check(rails.evaluate("""async()=>{const image=new Image();image.src='assets/environments/house-clean-v1.png';await image.decode();
+            const artW=image.naturalWidth,artH=image.naturalHeight,source=document.createElement('canvas');
+            source.width=artW;source.height=artH;const g=source.getContext('2d');g.drawImage(image,0,0);
+            const nativePixels=g.getImageData(0,0,artW,artH).data;
+            for(const [name,parts] of independentRailParts){
             const o=occluderByName.get(name);
             for(const p of parts)for(let j=0;j<p.h;j++)for(let i=0;i<p.w;i++){
                 const k=(j*p.w+i)*4;
