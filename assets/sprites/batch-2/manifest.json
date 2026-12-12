@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "atlas": "batch2.png",
+  "size": [
+    400,
+    210
+  ],
+  "units": "native sprite pixels",
+  "status": "candidate; scene registration provisional",
+  "sprites": {
+    "couch": {
+      "rect": [
+        2,
+        2,
+        140,
+        91
+      ],
+      "anchor": [
+        70,
+        90
+      ],
+      "loop": {
+        "type": "static",
+        "durationMs": 0,
+        "fps": 12
+      },
+      "placement": "lounge; L-shaped floor footprint; front edge needs depth registration"
+    },
+    "coffee-table": {
+      "rect": [
+        150,
+        2,
+        105,
+        70
+      ],
+      "anchor": [
+        52,
+        69
+      ],
+      "loop": {
+        "type": "static",
+        "durationMs": 0,
+        "fps": 12
+      },
+      "placement": "lounge; center of table footprint"
+    },
+    "armchair": {
+      "rect": [
+        265,
+        2,
+        84,
+        86
+      ],
+      "anchor": [
+        42,
+        85
+      ],
+      "loop": {
+        "type": "static",
+        "durationMs": 0,
+        "fps": 12
+      },
+      "placement": "lounge or reading corner"
+    },
+    "telescope-mount": {
+      "rect": [
+        2,
+        105,
+        63,
+        89
+      ],
+      "anchor": [
+        31,
+        88
+      ],
+      "mount": [
+        34,
+        16
+      ],
+      "loop": {
+        "type": "static",
+        "durationMs": 0,
+        "fps": 12
+      },
+      "placement": "observatory floor; place telescope tube pivot on mount point"
+    },
+    "telescope-tube": {
+      "rect": [
+        75,
+        105,
+        104,
+        80
+      ],
+      "anchor": [
+        39,
+        49
+      ],
+      "loop": {
+        "type": "pivot",
+        "durationMs": 9000,
+        "fps": 12,
+        "amplitudeDeg": 12
+      },
+      "placement": "above telescope mount; same scale; pivot at brass collar"
+    },
+    "seat-cushion": {
+      "rect": [
+        200,
+        105,
+        74,
+        46
+      ],
+      "anchor": [
+        37,
+        45
+      ],
+      "loop": {
+        "type": "compress",
+        "durationMs": 2400,
+        "fps": 12,
+        "amplitudePx": 3
+      },
+      "placement": "separate seating prop; use on clean seat or separately, not over baked cushion"
+    }
+  }
+}

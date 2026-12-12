@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Batch 2 sprite review</title>
+<style>body{font:16px system-ui;background:#202937;color:#e6ebef;margin:24px}canvas{display:block;width:min(100%,1080px);height:auto;image-rendering:pixelated;background:#354457;border:1px solid #536477}button{font:inherit;padding:8px;margin:12px 0}p{max-width:680px}</style>
+<h1>Lounge and observatory — candidate sprites</h1><p>Independent atlas cells. Telescope pivot and cushion settling are animated; the furniture feet remain stationary.</p>
+<button id="toggle" type="button">Pause motion</button><canvas id="view" width="540" height="260" aria-label="Lounge furniture, articulated telescope, and cushion"></canvas><p id="status" role="status">Loading assets…</p>
+<script type="module">
+import {drawSprite,drawTelescope} from "./animation.js";
+const canvas=document.querySelector("#view"),ctx=canvas.getContext("2d"),btn=document.querySelector("#toggle"),status=document.querySelector("#status");
+const mq=matchMedia("(prefers-reduced-motion: reduce)");
+let paused=false,time=0,last=null;
+try {
+const response=await fetch("./manifest.json");if(!response.ok)throw Error("Manifest unavailable");
+const {sprites,atlas}=await response.json();
+const img=new Image();img.src=atlas;await img.decode();
+btn.addEventListener("click",()=>{paused=!paused;last=null;btn.textContent=paused?"Resume motion":"Pause motion";});
+document.addEventListener("visibilitychange",()=>{last=null;});
+function frame(now){
+if(last!==null&&!paused&&!document.hidden&&!mq.matches)time+=Math.min(100,now-last);
+last=now;ctx.clearRect(0,0,canvas.width,canvas.height);
+drawSprite(ctx,img,sprites.couch,83,103,time,1,mq.matches);
+drawSprite(ctx,img,sprites["coffee-table"],219,103,time,1,mq.matches);
+drawSprite(ctx,img,sprites.armchair,327,103,time,1,mq.matches);
+drawTelescope(ctx,img,sprites,165,247,time,1,mq.matches);
+drawSprite(ctx,img,sprites["seat-cushion"],350,222,time,1,mq.matches);
+requestAnimationFrame(frame);
+}
+status.textContent="Loaded 6 candidate sprites. Scene placement is provisional.";requestAnimationFrame(frame);
+}catch(error){status.textContent=String(error);}
+</script></html>
