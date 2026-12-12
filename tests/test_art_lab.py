@@ -34,7 +34,7 @@ try:
         }""")
         print(result)
         assert result["dimensions"] == [1670, 941], result
-        assert result["layers"] == 96 and result["populated"] > 70, result
+        assert result["layers"] == 98 and result["populated"] > 70, result
         assert result["mismatch"] == result["directMismatch"] == 0, result
         page.screenshot(path=str(ROOT / "art-composite.png"))
         # The playable scene must use actual cropped planes, not just copy source bytes.
@@ -59,6 +59,15 @@ try:
         print("source-refined extraction",stats)
         assert stats["registered"] == 12 and stats["refined"] > 10 and stats["removed"] > 0, stats
         assert stats["architecture"] == 4
+        # Source-observed empty floor above the actual front rail must remain scenery.
+        assert page.evaluate("""() => {
+          const a=artLab,o=a.owners,w=a.dimensions[0];
+          for(const [x,y] of [[340,328],[343,329],[345,328],[334,332]]){
+            const name=a.names[o[Math.floor(y*2)*w+Math.floor(x*2)]];
+            if(name.startsWith("front-rail-left"))return false;
+          }
+          return true;
+        }""")
         assert page.evaluate("""() => {
           const stair=artLab.spriteOrder(850,700), lower=artLab.spriteOrder(1030,830);
           return stair.tier==="stairs" && stair.back.includes("stair-treads") &&
