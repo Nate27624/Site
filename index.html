@@ -812,33 +812,6 @@ function drawActorStairForeground(layer,active,rect){
   eraseStairDraft(g,l,t,r,b);
  }
 
-// Rail pixels already exist in the base art. Clip only the selected actor;
-// never repaint a rectangular patch over other actors.
-function applyActorStairClip(el,layer){
- const c=actorStairOverlay.get(layer);
- if(!c||c.hidden){el.style.clipPath="";return;}
- c.style.visibility="hidden";
- const a=el.getBoundingClientRect(),r=c.getBoundingClientRect();
- if(!a.width||!a.height||!r.width||!r.height){el.style.clipPath="";return;}
- const sx=el.offsetWidth/a.width,sy=el.offsetHeight/a.height;
- const ox=(r.left-a.left)*sx,oy=(r.top-a.top)*sy,px=r.width/c.width*sx,py=r.height/c.height*sy;
- const fmt=v=>Number(v.toFixed(3));
- const data=c.getContext("2d").getImageData(0,0,c.width,c.height).data;
- const pad=Math.max(el.offsetWidth,el.offsetHeight)*4;
- let path="M"+(-pad)+" "+(-pad)+"H"+(el.offsetWidth+pad)+"V"+(el.offsetHeight+pad)+"H"+(-pad)+"Z",count=0;
- for(let y=0;y<c.height;y++){
-  let start=-1;
-  for(let x=0;x<=c.width;x++){
-   const cut=x<c.width&&data[(y*c.width+x)*4+3]>=128;
-   if(cut&&start<0)start=x;
-   if(!cut&&start>=0){
-    const l=fmt(ox+start*px),rr=fmt(ox+x*px),t=fmt(oy+y*py),b=fmt(oy+(y+1)*py);
-    path+="M"+l+" "+t+"H"+rr+"V"+b+"H"+l+"Z";count++;start=-1;
-   }
-  }
- }
- el.style.clipPath=count?'path(evenodd, "'+path+'")':"";
-}
 const actorLayers=new WeakMap(),maskCache=new Map(),rasterCache=new Map(),maskRequests=new WeakMap();
 // Explicit transparent pixels: no dependency on inline SVG fragment/luminance resolution.
 function rasterActorMask(active){
@@ -1277,7 +1250,9 @@ if(independentStairs){
  // The rolled-out wheel extends below the cursor's 90% anchor.
  const footY=player&&el.dataset.drive==="roll"?stairY+h*.175:stairY;
  drawIndependentStairRails(layer,x,stairY,{left:x-w*.75,right:x+w*.75,top:y-h*1.4,bottom:y+h*.35},player?stairTravel.direction:null,footY);
- applyActorStairClip(el,layer);
+ // Keep the original independent rail compositor; actor-local CSS paths
+ // are disabled until real-browser visibility is verified.
+ el.style.removeProperty("clip-path");
 }else drawActorStairForeground(layer,active,{left:x-w*.55,right:x+w*.55,top:y-h,bottom:y+h*.22});layer.dataset.anchorX=x.toFixed(2);layer.dataset.anchorY=contactY.toFixed(2);layer.dataset.visualY=y.toFixed(2);}
 // Painter operates in canonical 835x471 reference coordinates, but exports
 // the full native artwork resolution. The union is the initial foreground
