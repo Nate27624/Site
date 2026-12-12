@@ -245,9 +245,24 @@ with sync_playwright() as p:
             e.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',bubbles:true,clientX:r.left+x/835*r.width,clientY:r.top+y/471*r.height}));}""",[x,y])
     pointer_ref(230,260)
     check(page.locator('#cursor-bot').get_attribute('data-phasing')=='true')
-    check(page.locator('#cursor-ghost').get_attribute('data-phasing')=='true')
-    run(200)
-    check(page.locator('#cursor-ghost').evaluate("e=>Number(getComputedStyle(e).opacity)>.2"))
+    check(page.locator('#cursor-ghost').count()==0)
+    check(page.locator('#cursor-bot').evaluate("e=>e.parentElement.style.maskImage==='none'"))
+    # Reduced motion gives deterministic opacity without depending on compositor clocks.
+    page.emulate_media(reduced_motion='reduce')
+    check(page.locator('#cursor-bot').evaluate("e=>Math.abs(Number(getComputedStyle(e).opacity)-.52)<.01"))
+    # Exact rail-post regression: pointer enters the post, but the complete robot
+    # remains visible as one translucent sprite, with no mask and no clone.
+    pointer_ref(325,348)
+    check(page.locator('#cursor-bot').get_attribute('data-phasing')=='true')
+    check('front-rail-left-post-1' in page.locator('#cursor-bot').get_attribute('data-intersections'))
+    check(page.locator('#cursor-bot').evaluate("e=>e.parentElement.style.maskImage==='none' && e.querySelectorAll('.bot-shell').length===1"))
+    check(page.locator('#cursor-bot').evaluate("e=>Math.abs(Number(getComputedStyle(e).opacity)-.52)<.01"))
+    if screenshot_dir:
+        page.screenshot(path=str(Path(screenshot_dir) / 'cursor-rail-phase.png'))
+    # An overlap can be caused by the hat/body even outside the mouse point.
+    check(page.evaluate("""()=>{const p=cursorPresentation(325,357,22,22);
+        return p.phasing && p.coverage>0 && p.objects.some(n=>n.startsWith('front-rail-left'));}"""))
+    page.emulate_media(reduced_motion='no-preference')
     pointer_ref(310,319)
     check(page.locator('#cursor-bot').get_attribute('data-phasing')=='false')
     check(page.locator('#cursor-bot').get_attribute('data-flight')=='ground')
