@@ -130,6 +130,39 @@
             "status": "not implemented",
             "next": "separate cushion and fixed base; preserve ground-contact profile"
           }
+        },
+        {
+          "id": "couch-v3",
+          "status": "rejected; v2 remains higher-scoring candidate",
+          "generation": "standalone image generation following inspection of exact production couch crop from verified scene blob",
+          "candidateFile": "couch/couch-v3-registered.png",
+          "candidateFileStatus": "local only; not committed",
+          "sourceImageSha256": "3bb797d22b2821f3ee740d1f458ee52b41a5273c7b780bbbb4e804dfed6c782c",
+          "registeredSha256": "53f81b5cd786e6b6877b208484a017fc379083efc78beb72f436256c1af62795",
+          "registration": {
+            "x": 373,
+            "y": 394,
+            "width": 447,
+            "height": 176,
+            "method": "uniform scale and integer translation search against rounded lab source polygon; eight pixel transparent padding"
+          },
+          "validation": {
+            "rgba": true,
+            "zeroAlphaPixels": 34167,
+            "totalPixels": 78672,
+            "nontransparentBorderPixels": 0,
+            "visibleSourcePolygonPixels": 39914,
+            "candidateAlpha128Pixels": 42973,
+            "intersectionPixels": 36458,
+            "iou": 0.7852419823817011,
+            "candidateOutsideVisiblePolygonPixels": 6515,
+            "previousCandidateIou": 0.7938812160602043,
+            "visual": "right backrest sits too high and left arm too shallow; no attached floor; source silhouette comparison only; full RGB overlay and robot depth not tested",
+            "promotion": "rejected; no binary or renderer promotion"
+          },
+          "animation": {
+            "status": "not implemented; geometry acceptance first"
+          }
         }
       ]
     },
@@ -158,6 +191,6 @@
       "status": "queued"
     }
   ],
-  "next": "Refine couch from recovered native crop; constrain wider, lower silhouette and arm geometry; validate RGB overlay, separated cushions, foreground globe and actual robot depth before promotion. Then railings and stairs.",
+  "next": "Refine couch asymmetry: tall back stops near x704 native; right return back drops roughly 30–40 native pixels, left arm/throw extends lower. Retain v2 as highest-scoring candidate; verify full-color overlay, foreground globe, cushion compression and depth before production. Then railings and stairs.",
   "sharedRenderer": "untouched"
 }
