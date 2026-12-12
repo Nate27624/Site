@@ -1,0 +1,9 @@
+# Center living-area backing — pass 1
+
+Source: deployed 1670×941 house-clean-v1.png, blob 509a091455ee5793f4953cdd67c9f688a36d6a18. Original artwork and homepage untouched.
+
+Asset: lounge.png, native position (320,360), 580×310 RGBA indexed PNG, 66,117 opaque replacement pixels. Verified binary alpha and exact original RGB outside the mask. Source-derived tiles reconstructed with approximate isometric grid phase, original rug border retained where visible, hidden textile mirrored or synthesized. Rebuilt lower section of rear planter. Removed sofa, pillows and throw, coffee table, globe, two mugs, shelf books, adjacent book stack and bounded furniture shadows. Kept neighboring stairs, upper railing, standing plant, observatory vicinity, and foreground rail intact. Hidden patterns and grout alignment are approximations; some edges have visible patch texture at close zoom.
+
+Layer order: original plate → lounge repair → couch and rear planter if separated → rug-contact shadows → coffee table → shelf books (behind tabletop, as appropriate) → tabletop props and globe → foreground stair railing. Actor depth should use contact coordinates, not sprite top. The reconstructed rug remains in the base, not in the table sprite. Independent furniture sprites are not included. Match sprites to the original footprint and evaluate both behind/in-front actor positions before homepage migration.
+
+Integration: draw the repair at (320,360) only when replacing this entire furniture group. Do not enable original baked-object ambient animations in this region. If only the couch is ready, retain the old scene or separately mask the untouched furniture; do not expose missing table unless intentional. Compare the original and clean backing using lounge-review.html in this directory. This is an integration candidate, not final art.

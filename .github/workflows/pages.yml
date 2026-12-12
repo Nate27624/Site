@@ -52,7 +52,7 @@ jobs:
           touch _site/.nojekyll
           test "$(find _site -type f | wc -l)" -eq 33
           # Optional, explicitly named reconstruction assets from the scene agent.
-          for repair in tree.png windmill.png plant.png orrery.png; do
+          for repair in tree.png windmill.png plant.png orrery.png lounge.png lounge-review.html; do
             if test -f "art-lab/parallel-assets/repairs/$repair"; then
               mkdir -p _site/art-lab/parallel-assets/repairs
               cp "art-lab/parallel-assets/repairs/$repair" "_site/art-lab/parallel-assets/repairs/$repair"
