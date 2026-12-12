@@ -90,17 +90,20 @@ with sync_playwright() as p:
     check(page.evaluate("flightState(230,260).phasing && flightState(230,260).objects.includes('sofa')"))
     check(page.evaluate("flightState(20,20).hovering && !flightState(20,20).ground.supported"))
     check(page.evaluate("""()=>{const f=flightState(310,300);return f.ground.supported&&f.ground.y>=300&&f.anchorY<=f.ground.y;}"""))
-    # Receiver coverage is wider than navigation and rejects water, scenery, and void.
+    # Reference-art landmarks checked against the source at 835 x 471:
+    # lounge tile, kitchen vertical wall, pond water, east deck, basement, outer void.
     check(page.evaluate("""()=>{const f=floorProjection(310,319);
         return f.supported&&f.height===0&&f.surface==='loungeFloor';}"""))
-    check(page.evaluate("visibleReceiver(150,239) && !walkable([150,239])"))
-    check(page.evaluate("!visibleReceiver(230,260) && !visibleReceiver(203,357) && !visibleReceiver(20,20)"))
+    check(page.evaluate("visibleReceiver(748,291) && !walkable([748,291])"))
+    check(page.evaluate("!visibleReceiver(150,239) && !visibleReceiver(230,260) && !visibleReceiver(203,357) && !visibleReceiver(20,20)"))
     check(page.evaluate("""()=>{const f=floorProjection(310,290);
         return f.supported&&f.y>=307&&visibleReceiver(f.x,f.y);}"""))
+    check(page.evaluate("!projectionAllowed('labFloor',520,280) && projectionAllowed('labFloor',520,390) && !projectionAllowed('stairs',420,200)"))
+    check(page.evaluate("!floorProjection(203,357).supported"))
     check(page.evaluate("""async()=>{const im=new Image();im.src=shadowReceiverMask().slice(5,-2);await im.decode();
         const c=document.createElement('canvas');c.width=1670;c.height=941;const g=c.getContext('2d');g.drawImage(im,0,0);
         const a=(x,y)=>g.getImageData(Math.floor(x*1670/835),Math.floor(y*941/471),1,1).data[3];
-        return a(310,319)===255&&a(230,260)===0&&a(203,357)===0&&a(20,20)===0;}"""))
+        return a(310,319)===255&&a(748,291)===255&&a(150,239)===0&&a(230,260)===0&&a(203,357)===0&&a(20,20)===0;}"""))
     # Same Y, different sides of the angled couch: independent occlusion decisions.
     check(page.evaluate("occludersAt(230,270).some(o=>o.name==='sofa')"))
     check(page.evaluate("!occludersAt(300,270).some(o=>o.name==='sofa')"))

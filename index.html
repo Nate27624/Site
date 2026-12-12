@@ -78,6 +78,9 @@ main[data-input="mouse"] #visitor{visibility:hidden}
 #cursor-shadow-layer{position:absolute;inset:0;z-index:1;pointer-events:none;mask-size:100% 100%;mask-repeat:no-repeat;mask-mode:alpha;-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
 #cursor-shadow{position:absolute;pointer-events:none;width:20px;height:7px;border-radius:50%;background:radial-gradient(ellipse,#121d2aaa 8%,#19283878 45%,#24374700 76%);transform:translate(-50%,-50%);z-index:0}
 #cursor-shadow[hidden]{display:none}
+#receiver-debug{position:absolute;inset:0;z-index:9998;background:#56d9ce44;pointer-events:none;mask-size:100% 100%;mask-repeat:no-repeat;mask-mode:alpha}
+#receiver-ray{position:absolute;width:1px;background:#ffe29a;z-index:9999;pointer-events:none}
+#receiver-label{position:fixed;bottom:38px;left:12px;padding:6px 9px;background:#11192eee;color:#d5f6ef;z-index:50;font:12px monospace;pointer-events:none}
 #cursor-bot[data-flight="hover"] .bot-thruster{height:19%;background:#a2e3da;box-shadow:0 0 4px #84c9c4}
 #cursor-bot[data-flight="hover"] .bot-thruster::after{content:"";position:absolute;left:24%;top:92%;width:52%;height:105%;background:linear-gradient(#d1f5df,#76b9c5 55%,#76b9c500);clip-path:polygon(0 0,100% 0,70% 65%,50% 100%,30% 65%);transform-origin:50% 0;animation:hoverExhaust .52s steps(5,end) infinite alternate}
 #cursor-bot[data-animate="false"] .bot-thruster::after{animation:none}
@@ -141,24 +144,45 @@ function liveActorMask(layer,active){
 }
 // Shadow receivers are independent of the cleaner's restricted navigation corridors.
 // Additional polygons approximate the contiguous visible floor around traced furniture.
-const shadowSurfaces={...floorZones,
- kitchenApron:[[96,210],[120,218],[147,220],[179,215],[210,211],[245,204],[274,196],[300,205],[272,221],[238,235],[209,245],[178,256],[139,248],[104,232]],
- rearHall:[[272,195],[341,178],[375,174],[405,185],[448,194],[473,208],[479,227],[449,241],[425,229],[381,219],[340,209],[303,213],[272,210]],
- loungeApron:[[180,292],[203,280],[232,289],[262,270],[292,260],[327,268],[363,279],[387,273],[409,271],[433,289],[404,309],[369,326],[320,336],[265,338],[218,333],[182,326]],
- terraceApron:[[107,306],[138,299],[180,305],[215,309],[249,323],[244,338],[212,331],[173,329],[136,335],[107,329]],
- workstationApron:[[530,254],[570,265],[608,266],[653,261],[694,263],[732,273],[756,282],[738,298],[696,308],[658,299],[610,294],[563,294],[535,282]],
- labApron:[[401,416],[445,416],[487,407],[530,410],[555,412],[581,431],[610,444],[579,450],[526,451],[477,455],[443,458],[416,446]],
+// Re-traced against the actual house-clean-v1.png at 835x471 (25px reference grid).
+// These are floor TOP surfaces, not walls, vertical trim, or the whole island outline.
+const shadowSurfaces={
+ rearHall:[[221,195],[242,193],[269,188],[294,185],[319,184],[340,182],[364,174],[384,177],[398,186],[421,188],[452,199],[478,215],[486,233],[475,250],[451,266],[424,276],[410,282],[397,268],[402,252],[402,231],[374,219],[343,208],[310,203],[280,205],[250,210],[224,210]],
+ loungeFloor:[[178,287],[195,273],[216,282],[242,283],[260,268],[282,256],[313,253],[342,262],[365,275],[390,276],[411,269],[435,285],[414,301],[390,315],[364,329],[339,341],[313,348],[288,354],[272,337],[245,330],[220,331],[190,323],[174,310]],
+ terraceFloor:[[43,307],[67,299],[91,292],[113,285],[132,287],[158,293],[178,301],[192,312],[217,323],[242,329],[267,338],[286,349],[304,349],[305,359],[278,370],[252,380],[225,386],[197,385],[174,379],[147,371],[120,362],[95,353],[70,344],[46,334]],
+ deskFloor:[[476,252],[504,245],[522,252],[547,260],[571,267],[598,269],[624,267],[651,268],[678,273],[705,276],[733,273],[760,274],[783,267],[805,260],[820,268],[820,278],[797,290],[770,301],[744,312],[718,323],[695,334],[670,342],[650,338],[625,329],[598,321],[572,314],[547,308],[522,300],[498,292],[476,283]],
+ landing:[[419,268],[444,259],[467,257],[489,267],[506,277],[486,290],[467,300],[450,305],[434,299],[418,287]],
+ stairFloor:[[434,292],[457,295],[470,309],[450,337],[437,358],[418,379],[404,401],[393,416],[375,408],[389,388],[405,365],[418,344],[432,320],[443,309]],
+ labFloor:[[378,412],[395,411],[417,416],[438,413],[461,403],[484,394],[512,399],[539,409],[563,412],[588,419],[613,427],[634,429],[644,438],[618,447],[591,454],[566,447],[543,438],[520,447],[496,456],[471,466],[445,459],[420,447],[397,436],[378,426]],
 };
-const nonReceivers=[[[150,341],[185,331],[216,334],[254,344],[266,359],[242,374],[200,379],[165,370],[150,357]]];
+// Water is an independent receiving medium, not a floor. The kitchen counter wall,
+// raised greenhouse fascia and island vertical faces are never ground receivers.
+const nonReceivers=[
+ [[145,342],[166,333],[187,333],[211,337],[235,343],[258,350],[269,361],[250,373],[229,381],[205,382],[185,377],[165,368],[151,358]],
+ [[97,205],[121,211],[150,217],[179,211],[205,205],[213,221],[198,245],[172,263],[152,255],[139,237],[113,225]],
+ [[619,133],[649,142],[690,149],[733,154],[770,151],[805,144],[805,157],[773,171],[736,174],[694,166],[653,156],[619,148]],
+];
+const receiverTier={rearHall:"upper",loungeFloor:"upper",terraceFloor:"upper",deskFloor:"upper",landing:"upper",stairFloor:"stairs",labFloor:"lower"};
 function floorSurfaceAt(x,y){return Object.entries(shadowSurfaces).find(([,p])=>inPolygon([x,y],p))?.[0]||null;}
 function visibleReceiver(x,y){
  return !!floorSurfaceAt(x,y)&&!nonReceivers.some(p=>inPolygon([x,y],p))&&!occluderBounds.some(o=>x>=o.minX&&x<=o.maxX&&y>=o.minY&&y<=o.maxY&&inPolygon([x,y],o.poly));
 }
+function projectionAllowed(surface,x,y){
+ const tier=receiverTier[surface];
+ // A point over the upper island cannot cast onto the basement beneath it.
+ // The lower room becomes eligible only below the local front edge of the upper deck.
+ if(tier==="lower"){const edge=x<430?372:x<500?340:x<650?330:315;return y>=edge;}
+ if(tier==="stairs")return x>=375&&x<=475&&y>=270;
+ return true;
+}
 function floorProjection(x,y){
- // Search vertically to the first visible receiving surface, not the nearest path.
- // A long-range projection still stops at the nearest tier; no shadow in unsupported sky.
- for(let height=0;height<=140;height++){const yy=y+height;if(yy>=mapHeight)break;if(visibleReceiver(x,yy))return {x,y:yy,height,supported:true,surface:floorSurfaceAt(x,yy)};}
- return {x,y,height:141,supported:false,surface:null};
+ if(nonReceivers[0]&&inPolygon([x,y],nonReceivers[0]))return {x,y,height:113,supported:false,surface:null};
+ for(let height=0;height<=112;height++){
+  const yy=y+height;if(yy>=mapHeight)break;
+  const surface=floorSurfaceAt(x,yy);
+  if(surface&&projectionAllowed(surface,x,y)&&visibleReceiver(x,yy))return {x,y:yy,height,supported:true,surface};
+ }
+ return {x,y,height:113,supported:false,surface:null};
 }
 let receiverMask=null;
 function shadowReceiverMask(){
@@ -267,10 +291,14 @@ const dusty=$("dusty"),cleaner=makeCleaner(points,edges,route);let dustyReaction
 function renderCleaner(){const s=cleaner.state;dusty.style.left=s.pos[0]+"%";dusty.style.top=s.pos[1]+"%";depthActor(dusty,s.pos[0],s.pos[1]);dusty.dataset.phase=s.phase;dusty.dataset.react=String(dustyReaction>0);}
 const visitor=makeVisitor(points,edges,route),avatar=$("visitor"),visitorSelect=$("visitor-select"),visitorStatus=$("visitor-status");
 const root=document.querySelector("main"),cursor=avatar.cloneNode(true);
-cursor.id="cursor-bot";cursor.removeAttribute("title");cursor.hidden=true;scene.append(cursor);const shadow=document.createElement("span");shadow.id="cursor-shadow";shadow.hidden=true;shadow.setAttribute("aria-hidden","true");const shadowLayer=document.createElement("span");shadowLayer.id="cursor-shadow-layer";shadowLayer.setAttribute("aria-hidden","true");shadowLayer.style.maskImage=shadowReceiverMask();shadowLayer.style.webkitMaskImage=shadowReceiverMask();shadowLayer.append(shadow);scene.prepend(shadowLayer);const glint=document.createElement("span");glint.id="cursor-glint";glint.hidden=true;glint.setAttribute("aria-hidden","true");root.append(glint);
+cursor.id="cursor-bot";cursor.removeAttribute("title");cursor.hidden=true;scene.append(cursor);const shadow=document.createElement("span");shadow.id="cursor-shadow";shadow.hidden=true;shadow.setAttribute("aria-hidden","true");const shadowLayer=document.createElement("span");shadowLayer.id="cursor-shadow-layer";shadowLayer.setAttribute("aria-hidden","true");shadowLayer.style.maskImage=shadowReceiverMask();shadowLayer.style.webkitMaskImage=shadowReceiverMask();shadowLayer.append(shadow);scene.prepend(shadowLayer);let shadowDebug=null;if(new URLSearchParams(location.search).has("shadow")){
+ const overlay=document.createElement("span");overlay.id="receiver-debug";overlay.style.maskImage=shadowReceiverMask();scene.append(overlay);
+ const ray=document.createElement("span");ray.id="receiver-ray";ray.hidden=true;scene.append(ray);
+ const label=document.createElement("span");label.id="receiver-label";label.textContent="Move pointer to inspect floor projection";root.append(label);shadowDebug={ray,label};
+}const glint=document.createElement("span");glint.id="cursor-glint";glint.hidden=true;glint.setAttribute("aria-hidden","true");root.append(glint);
 let pointerLast=null,trailTimer=null;
 function clearTrail(){if(trailTimer!==null){clearTimeout(trailTimer);trailTimer=null;}cursor.dataset.dashing="false";}
-function hideCursor(){scene.classList.remove("cursor-active");cursor.hidden=true;shadow.hidden=true;cursor.dataset.phasing="false";glint.hidden=true;pointerLast=null;cursor.dataset.pressed="false";cursor.dataset.hover="false";clearTrail();}
+function hideCursor(){scene.classList.remove("cursor-active");cursor.hidden=true;shadow.hidden=true;if(shadowDebug)shadowDebug.ray.hidden=true;cursor.dataset.phasing="false";glint.hidden=true;pointerLast=null;cursor.dataset.pressed="false";cursor.dataset.hover="false";clearTrail();}
 function useDestinationMode(){delete root.dataset.input;hideCursor();}
 function syncCursor(){cursor.dataset.animate=String(moving());if(!moving())clearTrail();}
 function positionCursor(x,y){
@@ -284,8 +312,13 @@ function positionCursor(x,y){
  shadow.hidden=!f.ground.supported;
  shadowLayer.dataset.surface=f.ground.surface||"";shadowLayer.dataset.height=String(f.ground.height);
  shadow.style.left=f.ground.x/mapWidth*100+"%";shadow.style.top=f.ground.y/mapHeight*100+"%";
- const spread=1+Math.min(f.ground.height,140)/155;
- shadow.style.width=(20*spread)+"px";shadow.style.height=(7*spread)+"px";shadow.style.opacity=String(Math.max(.25,.88-f.ground.height/220));
+ // Ground position stays fixed in artwork coordinates. Shape/softness follow the
+ // robot's actual screen footprint instead of arbitrary fixed CSS dimensions.
+ const spread=1+Math.min(f.ground.height,112)/190;
+ const width=cursor.offsetWidth*.56*spread;
+ shadow.style.width=width+"px";shadow.style.height=(width*.34)+"px";
+ shadow.style.opacity=String(Math.max(.12,.72-f.ground.height/165));
+ if(shadowDebug){shadowDebug.label.textContent=(f.ground.surface||"no receiver")+" · height "+(f.ground.supported?f.ground.height:"—");shadowDebug.ray.hidden=!f.ground.supported;shadowDebug.ray.style.left=mx/mapWidth*100+"%";shadowDebug.ray.style.top=my/mapHeight*100+"%";shadowDebug.ray.style.height=f.ground.height/mapHeight*100+"%";}
  glint.style.left=x+"px";glint.style.top=y+"px";glint.hidden=false;
 }
 world.addEventListener("scroll",()=>{if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);});
