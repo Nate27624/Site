@@ -9,6 +9,7 @@ on:
       - art-lab/**
       - assets/environments/house-clean-v1.png
       - assets/characters/orbit/frames/**
+      - assets/objects/desk-chair/**
       - .github/workflows/pages.yml
 
 permissions:
@@ -51,6 +52,9 @@ jobs:
           done
           touch _site/.nojekyll
           test "$(find _site -type f | wc -l)" -eq 33
+          # Independently authored runtime sprite and clean backing.
+          mkdir -p _site/assets/objects/desk-chair
+          cp assets/objects/desk-chair/sprite.svg assets/objects/desk-chair/clean-backing.svg _site/assets/objects/desk-chair/
           # Optional, explicitly named reconstruction assets from the scene agent.
           for repair in tree.png windmill.png plant.png orrery.png lounge.png lounge-review.html pond-fish.png pond-falls.png pond-review.html greenhouse-bed.png lab-reactor.png lab-screens.png green-lab-review.html stairs-review.html; do
             if test -f "art-lab/parallel-assets/repairs/$repair"; then
