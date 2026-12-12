@@ -68,6 +68,28 @@ with sync_playwright() as p:
             drawIndependentStairRails(l,462.5,376,rect);
             return l.querySelector('canvas').hidden;
         }"""))
+        # While Shift is held, erase must immediately affect the independent
+        # rail overlay even before the draft is compiled on Shift release.
+        check(candidate.evaluate("""()=>{const layer=document.createElement('div');
+            const rect={left:365,right:480,top:255,bottom:435};
+            drawIndependentStairRails(layer,422.5,354,rect);
+            const c=layer.querySelector('canvas'),g=c.getContext('2d');
+            const before=g.getImageData(0,0,c.width,c.height).data;
+            const k=before.findIndex((v,i)=>i%4===3&&v===255);
+            if(k<0)return false;
+            const x=((k-3)/4)%c.width+730,y=Math.floor((k-3)/4/c.width)+Math.floor(255*941/471);
+            const edit=draftMask.g, saved=edit.getImageData(x,y,1,1);
+            try{
+                draftMask.editing=true;draftMask.previewRevision++;
+                edit.save();edit.setTransform(1,0,0,1,0,0);edit.clearRect(x,y,1,1);edit.restore();
+                drawIndependentStairRails(layer,422.5,354,rect);
+                const after=g.getImageData(0,0,c.width,c.height).data;
+                if(after[k]!==0)return false;
+                edit.putImageData(saved,x,y);draftMask.previewRevision++;
+                drawIndependentStairRails(layer,422.5,354,rect);
+                return g.getImageData(0,0,c.width,c.height).data[k]===255;
+            }finally{edit.putImageData(saved,x,y);draftMask.editing=false;}
+        }"""))
         if screenshot_dir:
             Path(screenshot_dir).mkdir(parents=True,exist_ok=True)
             candidate.screenshot(path=str(Path(screenshot_dir)/'independent-stairs-home.png'))
