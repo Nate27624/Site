@@ -203,6 +203,9 @@ const occluderByName=new Map(occluderBounds.map(o=>[o.name,o]));
 // Source-aware silhouette refinement. The hand-traced outline is a semantic
 // seed, not the final pixel mask. Refine only within a narrow uncertainty band.
 let silhouetteRevision=0;
+// Source registration visually checked against the exact 1670x941 artwork.
+// Sofa contour fitted using seeded native-resolution GrabCut, then reviewed.
+const sourceRegistration={"stair-near-rail-top":{"poly":[[418.5,373.4],[465.9,312.5],[468.5,310],[471.8,309.5],[473.6,310.8],[473.1,313.2],[469.9,315.2],[422.2,378.6],[420.1,378.1]],"front":[[418,404],[431,383],[445,366],[453,353],[463,343],[474,325]]},"stair-near-rail-post-0":{"poly":[[409.3,375],[414.7,372.5],[420.4,374.8],[421.1,379],[420,402.9],[417.9,406.5],[409.6,404.7],[409.2,399.5]],"front":[[409,405],[418,407],[421,403]]},"stair-near-rail-post-1":{"poly":[[420.4,375.6],[424.3,373.7],[425.3,376.4],[425.1,388.6],[423.8,390.1],[420.8,389.1]],"front":[[420,389],[425,391]]},"stair-near-rail-post-2":{"poly":[[428,365.4],[431.9,362.4],[432.5,365],[432.5,379.8],[431.1,381.1],[428.1,380.1]],"front":[[428,380],[433,382]]},"stair-near-rail-post-3":{"poly":[[440.8,350.6],[444.6,347.7],[445.4,350],[445.3,364.2],[444.1,365.8],[440.7,364.6]],"front":[[440,365],[446,366]]},"stair-near-rail-post-4":{"poly":[[449.7,337.8],[453.3,335],[454.1,337.1],[454,351.9],[452.7,353],[449.6,351.9]],"front":[[449,352],[455,354]]},"stair-near-rail-post-5":{"poly":[[458.1,325.1],[462.1,322.5],[463,324.8],[462.7,340.8],[461.4,342.6],[458.2,341.3]],"front":[[458,342],[463,343]]},"stair-near-rail-post-6":{"poly":[[467.5,282.4],[473.7,279.3],[479.6,282.4],[480.3,286.6],[479.2,323.1],[477.6,325.1],[472.1,325.3],[469.8,323.5],[469.7,311.5],[467.8,309.1]],"front":[[467,323],[474,326],[481,324]]},"stair-near-rail-post-7":{"poly":[[464.5,316.4],[468.5,313.9],[469,316.4],[468.9,331.2],[467.7,332.8],[464.9,331.7]],"front":[[464,332],[469,333]]},"stair-lower-rail-top":{"poly":[[416.8,393.1],[420.2,392.2],[430.6,400],[430.8,404.4],[428.8,405.8],[416.2,397.6]],"front":[[416,406],[431,431]]},"stair-lower-rail-post":{"poly":[[426.7,398.8],[432.2,397.2],[437.6,399.7],[438.1,404.6],[437.9,427.6],[436,431.6],[428,430.4],[426.6,427.9]],"front":[[426,429],[432,432],[439,430]]},"sofa":{"fitted":true,"poly":[[193,238],[193.5,250.1],[196,251.1],[196,270.6],[200,273.6],[200,276.6],[200.5,277.1],[204,276.6],[207.5,273.6],[212,274.6],[212.5,281.1],[214,280.6],[214.5,281.6],[216,281.6],[217,282.6],[219,282.1],[220,283.1],[221,282.6],[221.5,284.1],[223,283.6],[224.5,284.6],[226,284.1],[227,285.6],[229.5,285.1],[230.5,287.1],[231.5,287.1],[232,286.1],[233.5,287.1],[236,285.6],[240,285.1],[247.5,282.1],[248,278.6],[250,276.1],[250,266.6],[251.5,265.1],[283,255.1],[285.5,253.1],[292,251.1],[294,249.6],[300.5,248.6],[302.5,247.6],[303,246.1],[304,246.6],[304,248.6],[310,250.6],[311.5,250.1],[312.5,251.1],[315.5,251.1],[316.5,249.1],[319,249.6],[320,251.1],[324,251.1],[325,252.1],[325.5,256.1],[327.5,256.1],[328,257.1],[330,257.1],[331,256.1],[331.5,256.6],[331,258.1],[333.5,258.1],[339,260.1],[339,259.1],[341,257.6],[346,257.6],[348,259.1],[348,262.6],[350,261.6],[352.5,263.1],[357,263.6],[358.5,264.6],[364.5,265.6],[366.5,266.6],[375,267.1],[376.5,268.1],[380.5,268.6],[382.5,270.1],[389,268.6],[392,270.6],[397,271.6],[398.5,271.1],[399,268.6],[402,268.6],[403.5,265.1],[412.5,262.1],[410,261.1],[411,251.6],[409.5,243.5],[408.5,242],[405.5,241.5],[406,232.5],[404,232],[401.5,232.5],[399,235],[396.5,234],[391.5,234],[385,231.5],[384.5,229.5],[380,230],[372.5,228],[371,226.5],[370,227],[369,230.5],[366.5,230],[360,230.5],[356.5,229.5],[353.5,230],[353,226.5],[354,221.5],[352.5,222],[351.5,221],[352.5,219.5],[352,214],[350.5,212.5],[333,208.5],[330.5,209],[325,208.5],[323.5,209.5],[319,207],[316.5,207.5],[310,206.5],[299.5,206.5],[295,207],[291.5,209],[289,208],[282.5,208],[277.5,209.5],[274.5,209],[273,210],[266.5,211.5],[263.5,214],[258.5,213.5],[253.5,214.5],[252,215.5],[250,215.5],[248,217],[244.5,217],[243,218],[238,218.5],[237,219.5],[233,220],[231.5,221],[228.5,220.5],[224.5,223.5],[219,224.5],[214,226.5],[209,227],[207,228.5],[199.5,230.5],[197.5,232],[197,236]]}};
 function silhouette(o){return o.refined||o.poly;}
 function silhouetteRow(o,row){
  if(o.detailRows)return o.detailRows.get(row)||[];
@@ -334,9 +337,17 @@ function paintSilhouette(g,o){
 
 function refineSceneSilhouettes(rgba,w,h){
  const stats=[];
+ for(const [name,spec] of Object.entries(sourceRegistration)){
+  let o=occluderByName.get(name);
+  if(!o){o={name,base:Math.max(...spec.front.map(v=>v[1])),front:spec.front,extra:true};occluderBounds.push(o);occluderByName.set(name,o);}
+  else{if(!o.originalPoly)o.originalPoly=o.poly;if(!o.originalFront)o.originalFront=o.front;}
+  o.poly=spec.poly;o.front=spec.front||o.front;o.sourceFitted=!!spec.fitted;
+  o.minX=Math.min(...o.poly.map(p=>p[0]));o.maxX=Math.max(...o.poly.map(p=>p[0]));
+  o.minY=Math.min(...o.poly.map(p=>p[1]));o.maxY=Math.max(...o.poly.map(p=>p[1]));
+ }
  for(const o of occluderBounds){
   const radius=isRailing(o)?1:2.5;
-  const result=sourceEdgeRefine(o.poly,rgba,w,h,radius);
+  const result=o.sourceFitted?{poly:o.poly,changed:o.poly.length,score:0}:sourceEdgeRefine(o.poly,rgba,w,h,radius);
   o.refined=result.poly;o.refinedRows=null;
   const pixel=detailKind(o)?nativeDetailRows(o,rgba,w,h):null;
   o.detailRows=pixel?.rows||null;
@@ -758,7 +769,7 @@ function validPainterStroke(s){
  return s&&["add","erase"].includes(s.mode)&&Number.isFinite(s.diameter)&&s.diameter>=1&&s.diameter<=80&&Array.isArray(s.points)&&s.points.length>0&&s.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&p[0]>=0&&p[0]<=mapWidth&&p[1]>=0&&p[1]<=mapHeight);
 }
 function painterBaselineId(){
- const data=JSON.stringify(occluderBounds.map(o=>[o.name,o.poly,o.front]));
+ const data=JSON.stringify(occluderBounds.filter(o=>!o.extra).map(o=>[o.name,o.originalPoly||o.poly,o.originalFront||o.front]));
  let hash=2166136261;
  for(let i=0;i<data.length;i++)hash=Math.imul(hash^data.charCodeAt(i),16777619);
  return (hash>>>0).toString(16);
