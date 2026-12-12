@@ -193,7 +193,7 @@ main[data-mask-editor="true"] #cursor-bot *{animation:none!important;transition:
 main[data-view="full"] #world-view{display:grid;place-items:center;overflow:hidden}
 main[data-view="full"] #scene{width:min(100%,calc(100dvh * 1670 / 941));max-width:100%;min-width:0}
 main[data-view="full"] #world-hint{max-width:calc(100% - 24px)}
-main[data-mask-editor="true"] .stair-foreground{visibility:hidden!important}
+main[data-mask-editor="true"] .actor-layer:not([data-actor="cursor-bot"]) .stair-foreground,main[data-mask-editor="true"] #cursor-bot[hidden]~.stair-foreground{visibility:hidden!important}
 </style></head><body><main>
 <details id="hud"><summary aria-label="Open menu, search and accessibility controls">Menu</summary><div id="hud-panel"><header><h1>PersonalRealm</h1><form id="search-form" action="https://www.google.com/search" method="get" role="search"><label for="query" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">Search the web</label><input id="query" name="q" type="search" placeholder="Where are we going today?" required><button type="submit">Search</button></form></header>
 <nav id="quicklinks" aria-label="Quick destinations"><a href="https://chatgpt.com/">ChatGPT</a><a href="https://github.com/">GitHub</a><a href="https://mail.google.com/">Gmail</a><a href="https://calendar.google.com/">Calendar</a><a id="projects" href="https://github.com/Nate27624">Projects / GitHub</a><a href="#portfolio">Portfolio</a><a id="view-toggle" href="?view=full">Fit whole house</a><a href="?view=full&amp;stairs=independent">New staircase — live test</a><a href="?view=full&amp;stairs=layers">Previous stair layers</a><a href="art-lab/parallel.html?region=full&amp;compare=0&amp;rough=1&amp;roughPlant=1&amp;roughOrrery=1">New sprite preview</a></nav>
@@ -1434,8 +1434,8 @@ function installMaskPainter(){
   const layer=actorLayers.get(cursor);
   // The union is an editing guide, not a depth-independent actor mask.
   const names=new Set((layer.dataset.occluders||"").split("|"));
-  const active=occluderBounds.filter(o=>names.has(o.name));
-  layer.style.clipPath=draftClipPath(layer,g,{left:x-w*1.4,right:x+w*1.4,top:y-h*1.4,bottom:y+h*.5},active,baselineG);
+  const selectedOccluders=occluderBounds.filter(o=>names.has(o.name));
+  layer.style.clipPath=draftClipPath(layer,g,{left:x-w*1.4,right:x+w*1.4,top:y-h*1.4,bottom:y+h*.5},selectedOccluders,baselineG);
   layer.dataset.clipKey="painter-preview";
  }
  function previewAt(p){previewPoint=p;refreshPreview();}
