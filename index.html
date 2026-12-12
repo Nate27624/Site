@@ -694,16 +694,16 @@ function drawActorStairForeground(layer,active,rect){
    lowerCorner&&direction==="up"?false:side<.5;
   return {showRear:side<-.5,showFront};
  }
- function resetStairTravel(){
+ function resetStairTravel(cursor){
   if(stairFadeTimer!==null)clearTimeout(stairFadeTimer);
   stairFadeTimer=null;stairFadeHold=false;stairTravel=emptyStairTravel();
   delete cursor.dataset.stairFade;delete cursor.dataset.stairDirection;
  }
- function updateStairTravel(x,y){
-  if(!independentStairs){resetStairTravel();return;}
+ function updateStairTravel(x,y,cursor,animate){
+  if(!independentStairs){resetStairTravel(cursor);return;}
   stairTravel=advanceStairTravel(stairTravel,x,y);
   cursor.dataset.stairDirection=stairTravel.direction||"none";
-  if(!moving()||reduce.matches){
+  if(!animate){
    if(stairFadeTimer!==null)clearTimeout(stairFadeTimer);
    stairFadeTimer=null;stairFadeHold=false;delete cursor.dataset.stairFade;return;
   }
@@ -1545,9 +1545,9 @@ function applyPlayerFacing(dir){
 }
 applyPlayerFacing("s");
 function clearTrail(){if(trailTimer!==null){clearTimeout(trailTimer);trailTimer=null;}cursor.dataset.dashing="false";cursor.style.setProperty("--wheel-suspension","0px");for(const key of ["--tire-wide","--tire-tall","--body-wide","--body-tall"])cursor.style.setProperty(key,"1");cursor.style.setProperty("--wheel-contact",".4");}
-function hideCursor(){resetStairTravel();clearGroundExhaust();clearSeat();if(phaseTimer!==null)clearTimeout(phaseTimer);phaseTimer=null;phaseGate={since:null,mode:"normal",wait:0};wheelDrive={since:null,mode:"flight",wait:0};wheelAngle=0;facingPoint=null;cursor.dataset.drive="flight";delete cursor.dataset.driveAnim;cursor.dataset.wheelFrame="0";cursor.style.setProperty("--wheel-turn","0deg");cursor.style.setProperty("--wheel-pose","0deg");cursor.style.setProperty("--tire-wide","1");cursor.style.setProperty("--tire-tall","1");cursor.style.setProperty("--tread-y","0px");scene.classList.remove("cursor-active");cursor.hidden=true;resetShadow();if(shadowDebug)shadowDebug.ray.hidden=true;cursor.dataset.phasing="false";glint.hidden=true;pointerLast=null;cursor.dataset.pressed="false";cursor.dataset.hover="false";clearTrail();}
+function hideCursor(){resetStairTravel(cursor);clearGroundExhaust();clearSeat();if(phaseTimer!==null)clearTimeout(phaseTimer);phaseTimer=null;phaseGate={since:null,mode:"normal",wait:0};wheelDrive={since:null,mode:"flight",wait:0};wheelAngle=0;facingPoint=null;cursor.dataset.drive="flight";delete cursor.dataset.driveAnim;cursor.dataset.wheelFrame="0";cursor.style.setProperty("--wheel-turn","0deg");cursor.style.setProperty("--wheel-pose","0deg");cursor.style.setProperty("--tire-wide","1");cursor.style.setProperty("--tire-tall","1");cursor.style.setProperty("--tread-y","0px");scene.classList.remove("cursor-active");cursor.hidden=true;resetShadow();if(shadowDebug)shadowDebug.ray.hidden=true;cursor.dataset.phasing="false";glint.hidden=true;pointerLast=null;cursor.dataset.pressed="false";cursor.dataset.hover="false";clearTrail();}
 function useDestinationMode(){delete root.dataset.input;hideCursor();}
-function syncCursor(){cursor.dataset.animate=String(moving());if(!moving()){clearTrail();resetStairTravel();}if(seatState)scheduleSeat();}
+function syncCursor(){cursor.dataset.animate=String(moving());if(!moving()){clearTrail();resetStairTravel(cursor);}if(seatState)scheduleSeat();}
 let seatState=null,seatRaf=null;
 function clearSeat(){
  if(seatRaf!==null)cancelAnimationFrame(seatRaf);seatRaf=null;seatState=null;delete cursor.dataset.seat;delete cursor.dataset.seatName;delete scene.dataset.playerSeat;
@@ -1573,7 +1573,7 @@ function scheduleSeat(){
  if(seatState&&seatState.phase!=="seated"&&moving())seatRaf=requestAnimationFrame(function step(t){seatRaf=null;renderSeat(t);if(seatState&&seatState.phase!=="seated"&&moving())seatRaf=requestAnimationFrame(step);});
 }
 function beginSeat(e,target){
- resetStairTravel();resetExhaustAnchor();
+ resetStairTravel(cursor);resetExhaustAnchor();
  if(phaseTimer!==null){clearTimeout(phaseTimer);phaseTimer=null;}
  const start=seatState?.visual||referencePoint(scene,e.clientX,e.clientY);
  clearSeat();root.dataset.input="mouse";scene.classList.add("cursor-active");cursor.hidden=false;
@@ -1613,7 +1613,7 @@ function updateSeatPointer(x,y){
  function positionCursorScene(x,y){
  if(updateSeatPointer(x,y))return;
  const r=scene.getBoundingClientRect(),[mx,my]=referencePoint(scene,x,y);
- updateStairTravel(mx,my);
+ updateStairTravel(mx,my,cursor,moving());
  const raw=cursorPresentation(mx,my,cursor.offsetWidth*mapWidth/r.width,cursor.offsetHeight*mapHeight/r.height);
  const now=performance.now();
  phaseGate=advancePhaseGate(phaseGate,raw.mode,now);
