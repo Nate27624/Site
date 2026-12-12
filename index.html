@@ -1177,6 +1177,8 @@ const ambientChannels=[
  {name:"waterfalls",kind:"waterfall",period:1400,offset:.2},
  {name:"desk-globe",occluder:"desk-side-globe",kind:"globe",key:"cyan",period:3600,offset:.42},
  {name:"orrery",source:"Orrery",kind:"orbit",period:7400,offset:.37},
+ {name:"telescope-focus",source:"Telescope",kind:"optics",period:6900,offset:.12},
+ {name:"observatory-console",occluder:"observatory-console",kind:"terminal",key:"cyan",period:5300,offset:.76},
  {name:"globe",source:"Search globe",kind:"globe",period:3500,offset:.12},
  {name:"monitors",source:"Workstation",kind:"terminal",period:4600,offset:.51},
  {name:"portal",source:"Portal",kind:"portal",period:2000,offset:.26},
@@ -1224,6 +1226,12 @@ function ambientFrame(o,kind,phase){
     const band=Math.cos(lon*8-angle*2);
     sx+=Math.round(3*Math.sin(lon-angle)*Math.max(0,1-x*x));
     d=5*Math.sin(angle)+30*Math.pow(Math.max(0,band),12)*(1-.45*Math.abs(latitude));break;
+   }
+   case "optics":{
+    const axial=u-v*.65,focus=.35+.22*Math.sin(angle);
+    sx+=Math.round(2*Math.sin(angle)*Math.sin(Math.PI*u));
+    sy-=Math.round(Math.sin(angle)*Math.sin(Math.PI*u));
+    d=19*Math.exp(-Math.pow((axial-focus)*19,2))-3+4*Math.sin(angle);break;
    }
    case "terminal":{
     const screen=Math.min(2,Math.floor(u*3)),scan=(v-phase+screen*.31+2)%1;
@@ -1285,12 +1293,83 @@ function drawKoi(ms){
  }
  g.restore();
 }
+// Independent bounded additive pixel cels; preserve the original artwork and depth.
+const propMotionSpecs=[
+ {id:"planets",source:"Orrery",rect:[405,49,146,102]},
+ {id:"coffee-steam",source:"Sofa",rect:[279,244,73,17]},
+ {id:"kitchen-steam",source:"Kitchen",rect:[143,157,32,24]},
+ {id:"greenhouse-water",source:"Greenhouse",rect:[643,119,72,37]},
+ {id:"workbench-tools",source:"Workbench",rect:[570,385,39,18]}
+];
+const propMotion=propMotionSpecs.map(spec=>{
+ const [x,y,w,h]=spec.rect,canvas=document.createElement("canvas");
+ canvas.width=w*2;canvas.height=h*2;canvas.dataset.ambientMotion=spec.id;
+ canvas.style.cssText="left:"+x/mapWidth*100+"%;top:"+y/mapHeight*100+"%;width:"+w/mapWidth*100+"%;height:"+h/mapHeight*100+"%";
+ ambientLayer.append(canvas);return {...spec,canvas,g:canvas.getContext("2d")};
+});
+const planets=[
+ {rx:49,ry:18,tilt:-.27,period:12900,offset:.12,r:2,colors:["#84634d","#d4a568","#f7deb3"]},
+ {rx:35,ry:29,tilt:.39,period:9300,offset:.49,r:1.5,colors:["#3e6e85","#74a9c1","#c5e4e8"]},
+ {rx:62,ry:24,tilt:.13,period:18100,offset:.77,r:2.5,colors:["#765b7e","#b393ba","#edcde4"]}
+];
+function planetPose(p,ms){
+ const a=(ms/p.period+p.offset)*Math.PI*2,x=p.rx*Math.cos(a),y=p.ry*Math.sin(a);
+ return {x:478+x*Math.cos(p.tilt)-y*Math.sin(p.tilt),y:100+x*Math.sin(p.tilt)+y*Math.cos(p.tilt),rear:Math.sin(a)<0};
+}
+function propPixel(g,x,y,w,h,color,alpha=1){
+ g.globalAlpha=alpha;g.fillStyle=color;g.fillRect(Math.round(x*2)/2,Math.round(y*2)/2,w,h);g.globalAlpha=1;
+}
+function steamCels(g,ms,x,y,period,offset){
+ for(let i=0;i<4;i++){
+  const f=(ms/period+offset+i/4)%1,px=x+Math.sin(f*6.28+i*.6)*1.8,py=y-f*13,alpha=.52*Math.sin(Math.PI*f);
+  propPixel(g,px,py,1.5,1,"#e8dfcf",alpha);
+  propPixel(g,px+.5,py-1,1,1,"#f5eadb",alpha*.77);
+  if(f>.3)propPixel(g,px-1,py-1.5,.5,1,"#b7c7cb",alpha*.64);
+ }
+}
+function drawPropMotion(ms){
+ for(const {g,canvas,rect,id,source} of propMotion){
+  canvas.hidden=activeEffects.has(source);if(canvas.hidden)continue;
+  g.clearRect(0,0,canvas.width,canvas.height);g.save();g.scale(2,2);g.translate(-rect[0],-rect[1]);
+  if(id==="planets"){
+   for(const p of planets){
+    const {x,y,rear}=planetPose(p,ms),r=p.r;
+    if(rear&&Math.abs(x-478)<18&&Math.abs(y-100)<17)continue;
+    const c=p.colors,alpha=rear ? .78 : 1;
+    propPixel(g,x-r,y-r+.5,2*r,2*r-1,c[0],alpha);
+    propPixel(g,x-r+.5,y-r,2*r-1,2*r-1,c[1],alpha);
+    propPixel(g,x-r+.5,y-r+.5,Math.max(.5,r),.5,c[2],alpha);
+    propPixel(g,x+r-.5,y+.5,.5,Math.max(.5,r-.5),c[0],alpha);
+   }
+  }else if(id==="coffee-steam"){
+   steamCels(g,ms,288,260,2300,.09);steamCels(g,ms,344,260,2700,.61);
+  }else if(id==="kitchen-steam"){
+   steamCels(g,ms,155,178,1900,.21);steamCels(g,ms,163,178,2350,.58);
+  }else if(id==="greenhouse-water"){
+   if((ms%8700)/8700<.48)for(let i=0;i<7;i++){
+    const f=(ms/950+i*.147)%1,x=660+i*6+Math.sin(i*2.1)*2+f*3,y=122+f*23+i%2;
+    propPixel(g,x,y,.5,1.5,"#abd6dc",.72*Math.sin(Math.PI*f));
+    propPixel(g,x,y+1,.5,.5,"#e5f2df",.45*Math.sin(Math.PI*f));
+   }
+  }else if(id==="workbench-tools"){
+   const phase=(ms%3200)/3200;
+   propPixel(g,586,399,1,1,phase<.5?"#d0e6a1":"#809f96",.85);
+   if(phase<.35)for(let i=0;i<4;i++){
+    const f=(phase/.35+i*.21)%1,angle=-Math.PI*(.21+i*.19),dist=1+f*10,x=591+Math.cos(angle)*dist,y=400+Math.sin(angle)*dist;
+    propPixel(g,x,y,.5,1,"#ffdc9a",1-f);
+    if(f<.4)propPixel(g,x-.5,y+.5,1.5,.5,"#e8b97c",.7*(1-f));
+   }
+  }
+  g.restore();
+ }
+}
 function updateAmbient(dt){
  if(!nativePixels)return;ambientElapsed+=dt*1000;
  const step=Math.floor(ambientElapsed/(1000/12));ambientLayer.hidden=false;
  if(step===ambientStep)return;ambientStep=step;
  koiLayer.hidden=activeEffects.has("Koi pond");
  if(!koiLayer.hidden)drawKoi(ambientElapsed);
+ drawPropMotion(ambientElapsed);
  scene.dataset.ambientStep=String(step);
  for(const ch of ambientChannels){
   const patch=ensureAmbient(ch);if(!patch)continue;
