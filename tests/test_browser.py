@@ -228,6 +228,15 @@ with sync_playwright() as p:
     check(page.evaluate("""()=>[0,.16,.32,.6,1,1.19].every(v=>exhaustProfile(v).fire===0)
         && [1.2,1.6,2.5].every(v=>exhaustProfile(v).fire>0)
         && exhaustProfile(2.5).spacing<exhaustProfile(1.2).spacing"""))
+    # Ordinary rolling leaves a distance-sampled smoke trail, never fire.
+    check(page.evaluate("""()=>!smokeProfile(0).active && !smokeProfile(.1).active
+        && [.12,.3,.7,1.19].every(v=>smokeProfile(v).active)
+        && !smokeProfile(1.2).active && !smokeProfile(2.5).active
+        && smokeProfile(1).spacing<smokeProfile(.2).spacing"""))
+    check(page.evaluate("""()=>{const a=trailSamples({x:0,y:0},{x:13,y:0},5,0);
+        const b=trailSamples({x:13,y:0},{x:22,y:0},5,a.carry);
+        return a.points.map(p=>p.x).join(',')==='5,10' && a.carry===3
+            && b.points.map(p=>p.x).join(',')==='15,20' && b.carry===2;}"""))
     # The orrery air volume supports a shadow without becoming an NPC floor.
     check(page.evaluate("""()=>{for(const [x,y] of [[479,100],[445,95],[510,90],[470,120],[525,115]]){
         const f=cursorPresentation(x,y,21,21);
