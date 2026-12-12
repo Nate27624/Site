@@ -17,8 +17,22 @@ try:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={"width": 1600, "height": 1000}, accept_downloads=True)
         errors = []
-        page.on("pageerror", lambda e: errors.append(str(e)))
+        def record_error(error):
+            errors.append(str(error))
+            print("Homepage JavaScript error:", error, flush=True)
+        page.on("pageerror", record_error)
+        # Normal interactive homepage must boot and advance its animation clock.
+        # Catch synchronous startup errors before a long sprite-review timeout.
+        page.goto(url + "?view=full")
+        assert not errors, errors
+        page.wait_for_function("Number(document.querySelector('#scene')?.dataset.ambientStep) >= 2", timeout=20000)
+        assert not errors, errors
+        page.goto(url + "?view=full&stairs=independent")
+        assert not errors, errors
+        page.wait_for_function("document.querySelector('#scene')?.dataset.stairArtwork === 'independent' && Number(document.querySelector('#scene')?.dataset.ambientStep) >= 2", timeout=20000)
+        assert not errors, errors
         page.goto(url + "?sprites=review")
+        assert not errors, errors
         page.wait_for_function("document.querySelector('#scene')?.dataset.spriteMode === 'review' && document.querySelector('#scene')?.dataset.depthRefined === 'true'", timeout=120000)
         cards = page.locator("#sprite-review [data-cards] article")
         assert cards.count() == 91, cards.count()
