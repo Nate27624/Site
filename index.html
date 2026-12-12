@@ -1344,9 +1344,127 @@ const definitions={
 for(const o of Object.values(definitions)){o.polys=[poly(...o.origin,o.p),...(o.extra||[]).map(p=>poly(...o.origin,p))];}
 
 const activeEffects=new Map(),preparedEffects=new Map();
+
+// Sprite review: source-native RGBA assets, independent of depth ordering.
+// The legacy geometry is only a search region; foreground and floor evidence
+// are measured independently. Never promote unreviewed candidates by default.
+function spriteFloorDecision(floorDistance,objectDistance,inFloor){
+ return inFloor&&floorDistance<=36&&objectDistance>floorDistance+36;
+}
+function buildObjectSprites(rgba,w,h,objects,floors){
+ const sx=w/mapWidth,sy=h/mapHeight,at=(x,y)=>(y*w+x)*4;
+ const covered=new Uint8Array(w*h),floor=new Uint8Array(w*h),records=[];
+ for(const o of objects){
+  const x=Math.max(0,Math.floor((o.minX-3)*sx)),y=Math.max(0,Math.floor((o.minY-3)*sy)),r=Math.min(w,Math.ceil((o.maxX+3)*sx)),b=Math.min(h,Math.ceil((o.maxY+3)*sy));
+  const sw=r-x,sh=b-y,mask=new Uint8Array(sw*sh);
+  for(let j=0;j<sh;j++)for(let i=0;i<sw;i++)if(silhouetteContains(o,(x+i+.5)/sx,(y+j+.5)/sy)){mask[j*sw+i]=1;covered[(y+j)*w+x+i]=1;}
+  records.push({o,x,y,w:sw,h:sh,mask});
+ }
+ // Floor evidence excludes every legacy object silhouette, not merely the
+ // current object; otherwise nearby foreground becomes a background sample.
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  if(!floors.some(p=>inPolygon([(x+.5)/sx,(y+.5)/sy],p)))continue;
+  floor[y*w+x]=1;
+ }
+ const color=(x,y)=>{const k=at(x,y);return [rgba[k],rgba[k+1],rgba[k+2]];};
+ const distance=(a,b)=>.3*(a[0]-b[0])**2+.5*(a[1]-b[1])**2+.2*(a[2]-b[2])**2;
+ const nearest=(c,p)=>{let d=Infinity;for(const v of p){d=Math.min(d,distance(c,v));if(d===0)break;}return d;};
+ function add(p,c){const k=(c[0]>>3)*1024+(c[1]>>3)*32+(c[2]>>3);if(!p.has(k))p.set(k,c);}
+ const unionOld=covered,unionNew=new Uint8Array(w*h);
+ for(const a of records){
+  const {x,y,w:sw,h:sh,mask,o}=a,fg=new Map(),bg=new Map(),step=2;
+  // Local samples only: avoid teaching the stair rail the colors of a
+  // different room. Use floor zones as evidence, not as a hard subtraction.
+  const l=Math.max(0,x-36),t=Math.max(0,y-36),r=Math.min(w,x+sw+36),b=Math.min(h,y+sh+36);
+  for(let j=t;j<b;j+=step)for(let i=l;i<r;i+=step)if(floor[j*w+i]&&!covered[j*w+i])add(bg,color(i,j));
+  const background=[...bg.values()];
+  // Strong positive examples are interior colors unlike nearby visible
+  // floor, or pixels outside the floor projection. No global palette.
+  for(let j=0;j<sh;j++)for(let i=0;i<sw;i++){
+   const k=j*sw+i;if(!mask[k])continue;
+   const c=color(x+i,y+j),d=nearest(c,background);
+   if(d>100||!floor[(y+j)*w+x+i]&&d>36)add(fg,c);
+  }
+  const foreground=[...fg.values()],candidate=mask.slice(),removed=new Uint8Array(mask.length);
+  let oldCount=0,newCount=0,uncertain=0,removedCount=0;
+  for(let j=0;j<sh;j++)for(let i=0;i<sw;i++){
+   const k=j*sw+i;if(!mask[k])continue;oldCount++;
+   const c=color(x+i,y+j),onFloor=!!floor[(y+j)*w+x+i],df=nearest(c,background),do_=nearest(c,foreground);
+   if(background.length&&foreground.length&&spriteFloorDecision(df,do_,onFloor)){candidate[k]=0;removed[k]=1;removedCount++;}
+   else if(onFloor&&df<=100)uncertain++;
+   if(candidate[k]){newCount++;unionNew[(y+j)*w+x+i]=1;}
+  }
+  // Preserve native RGB precisely; alpha alone determines clipping.
+  function sprite(bits){
+   const c=document.createElement("canvas");c.width=sw;c.height=sh;
+   const g=c.getContext("2d"),data=g.createImageData(sw,sh);
+   for(let j=0;j<sh;j++)for(let i=0;i<sw;i++)if(bits[j*sw+i]){
+    const k=(j*sw+i)*4,p=at(x+i,y+j);data.data.set(rgba.subarray(p,p+3),k);data.data[k+3]=255;
+   }
+   g.putImageData(data,0,0);return c;
+  }
+  Object.assign(a,{candidate,removed,old:sprite(mask),next:sprite(candidate),difference:sprite(removed),oldCount,newCount,removedCount,uncertain,backgroundSamples:bg.size,foregroundSamples:fg.size,review:!newCount?"empty":!bg.size?"no floor samples":"needs visual review"});
+ }
+ return {records,unionOld,unionNew,w,h};
+}
+function activateSpriteCandidates(batch){
+ // Use the alpha of each independently generated sprite for every actor.
+ // Map native pixel centers back into the existing half-reference-pixel
+ // row contract. Keep the same contact depth; never infer depth from alpha.
+ for(const a of batch.records){
+  const rows=new Map(),sx=batch.w/mapWidth,sy=batch.h/mapHeight;
+  for(let row=Math.max(0,Math.floor(a.y/sy*2));row<Math.min(mapHeight*2,Math.ceil((a.y+a.h)/sy*2));row++){
+   const j=Math.floor((row+.5)/2*sy)-a.y;if(j<0||j>=a.h)continue;
+   const spans=[];let start=-1;
+   for(let i=0;i<=a.w;i++){
+    const v=i<a.w&&a.candidate[j*a.w+i];
+    if(v&&start<0)start=i;
+    if(!v&&start>=0){spans.push([(a.x+start)/sx,(a.x+i)/sx]);start=-1;}
+   }
+   if(spans.length)rows.set(row,spans);
+  }
+  a.o.detailRows=rows;
+ }
+ silhouetteRevision++;cursorClipCache.clear();rasterCache.clear();decodedMasks.clear();
+}
+function installSpriteReview(batch,art){
+ const panel=document.createElement("section");
+ panel.id="sprite-review";panel.style.cssText="position:fixed;inset:3%;z-index:20000;background:#172338;color:#eef4ff;overflow:auto;padding:18px;font:14px system-ui;cursor:auto;box-shadow:0 0 0 100vmax #101827a8";
+ panel.innerHTML='<h2>Independent sprite review</h2><p>Original art stays unchanged. Red = removed legacy foreground; cyan = retained foreground. Candidates are not visually approved. Toggle overlay or inspect every object against a checkerboard.</p><div style="display:flex;gap:12px;flex-wrap:wrap"><button data-close>Close review</button><a href="?sprites=preview" style="color:#90e7ff">Try experimental clipping</a><a href="?sprites=review" style="color:#90e7ff">Legacy clipping + review</a><button data-report>Download audit JSON</button><label>Overlay <input data-opacity type="range" min="0" max="100" value="55"></label><label>Object <select data-object></select></label><button data-download>Download selected PNG</button></div><p data-summary></p><div data-comparison style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px"></div><h3>Object inventory</h3><div data-cards style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px"></div>';
+ const btn=document.createElement("button");btn.textContent="Sprite review";btn.style.cssText="position:fixed;bottom:12px;left:12px;z-index:10003;cursor:pointer";root.append(btn,panel);btn.onclick=()=>panel.hidden=!panel.hidden;panel.querySelector("[data-close]").onclick=()=>panel.hidden=true;
+ const summary=panel.querySelector("[data-summary]"),sel=panel.querySelector("[data-object]"),comparison=panel.querySelector("[data-comparison]"),cards=panel.querySelector("[data-cards]");
+ const {w,h,records,unionOld,unionNew}=batch;
+ let changed=0;for(let i=0;i<unionOld.length;i++)if(unionOld[i]&&!unionNew[i])changed++;
+ summary.textContent=records.length+" independent foreground parts · "+changed+" legacy-only scene pixels · "+records.reduce((n,a)=>n+a.uncertain,0)+" ambiguous per-object pixels · visual review pending";
+ const canvas=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;c.style.cssText="width:100%;height:auto;image-rendering:pixelated;display:block";return c;};
+ const figure=(parent,label,c)=>{const f=document.createElement("figure");f.style.margin="0";const t=document.createElement("figcaption");t.textContent=label;f.append(t,c);parent.append(f);};
+ const original=canvas(w,h),overlay=canvas(w,h),isolated=canvas(w,h);original.getContext("2d").drawImage(art,0,0);figure(comparison,"Original approved scene",original);figure(comparison,"Overlay comparison",overlay);figure(comparison,"Candidate foreground only",isolated);
+ isolated.style.background="repeating-conic-gradient(#627080 0% 25%,#293645 0% 50%) 0 0 / 16px 16px";
+ const ig=isolated.getContext("2d");for(const a of records)ig.drawImage(a.next,a.x,a.y);
+ const delta=canvas(w,h),dg=delta.getContext("2d"),id=dg.createImageData(w,h);
+ for(let k=0;k<unionOld.length;k++)if(unionOld[k])id.data.set(unionNew[k]?[36,220,240,150]:[255,60,77,255],k*4);
+ dg.putImageData(id,0,0);
+ function redraw(){const g=overlay.getContext("2d");g.globalAlpha=1;g.drawImage(art,0,0);g.globalAlpha=Number(panel.querySelector("[data-opacity]").value)/100;g.drawImage(delta,0,0);g.globalAlpha=1;}
+ panel.querySelector("[data-opacity]").oninput=redraw;redraw();
+ const checker="repeating-conic-gradient(#708090 0% 25%,#354052 0% 50%) 0 0 / 12px 12px";
+ for(const a of records){
+  const option=document.createElement("option");option.value=a.o.name;option.textContent=a.o.name;sel.append(option);
+  const card=document.createElement("article");card.id="sprite-"+a.o.name;card.style.cssText="padding:10px;background:#243348;border:1px solid #526479";
+  const title=document.createElement("strong");title.textContent=a.o.name;
+  const info=document.createElement("p");info.textContent=a.oldCount+" → "+a.newCount+" opaque pixels; "+a.removedCount+" removed; "+a.uncertain+" ambiguous; "+a.review;
+  const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-items:start";
+  for(const [name,source] of [["Legacy",a.old],["Candidate",a.next],["Removed",a.difference]]){const c=canvas(a.w,a.h);c.style.background=checker;c.getContext("2d").drawImage(source,0,0);figure(grid,name,c);}
+  card.append(title,info,grid);cards.append(card);
+ }
+ sel.onchange=()=>document.getElementById("sprite-"+sel.value)?.scrollIntoView({block:"center"});
+ function download(url,name){const a=document.createElement("a");a.href=url;a.download=name;a.click();}
+ panel.querySelector("[data-download]").onclick=()=>{const a=records.find(v=>v.o.name===sel.value);if(a)download(a.next.toDataURL("image/png"),a.o.name+".png");};
+ panel.querySelector("[data-report]").onclick=()=>{const report={source:"assets/environments/house-clean-v1.png",width:w,height:h,review:"unapproved",changed,objects:records.map(a=>({name:a.o.name,x:a.x,y:a.y,width:a.w,height:a.h,old:a.oldCount,candidate:a.newCount,removed:a.removedCount,ambiguous:a.uncertain,backgroundSamples:a.backgroundSamples,foregroundSamples:a.foregroundSamples,review:a.review}))};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));download(url,"sprite-review.json");setTimeout(()=>URL.revokeObjectURL(url),1000);};
+}
+
 const nativeArt=new Image();let nativePixels=null,artW=0,artH=0;
 nativeArt.onload=()=>{if(nativeArt.naturalWidth!==1670||nativeArt.naturalHeight!==941)return;const c=document.createElement("canvas");c.width=artW=nativeArt.naturalWidth;c.height=artH=nativeArt.naturalHeight;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(nativeArt,0,0);try{nativePixels=g.getImageData(0,0,artW,artH).data;scene.dataset.artReady="true";}catch(e){scene.dataset.artReady="false";return;}
- try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);scene.dataset.depthRefined="true";scene.dataset.depthStats=JSON.stringify(stats);receiverMask=null;shadowLayer.style.maskImage=shadowReceiverMask();shadowLayer.style.webkitMaskImage=shadowReceiverMask();exhaustLayer.style.maskImage=shadowReceiverMask();exhaustLayer.style.webkitMaskImage=shadowReceiverMask();draftMask?.refreshBaseline?.();place();renderCleaner();renderVisitor();if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);installDepthAudit(stats);}catch(e){scene.dataset.depthRefined="error";console.error("Depth refinement:",e);}};
+ try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);const spriteMode=new URLSearchParams(location.search).get("sprites");if(spriteMode==="review"||spriteMode==="preview"){const batch=buildObjectSprites(nativePixels,artW,artH,occluderBounds,[...Object.values(floorZones),...Object.values(shadowSurfaces)]);if(spriteMode==="preview")activateSpriteCandidates(batch);scene.dataset.spriteMode=spriteMode;scene.dataset.spriteCount=String(batch.records.length);installSpriteReview(batch,nativeArt);}scene.dataset.depthRefined="true";scene.dataset.depthStats=JSON.stringify(stats);receiverMask=null;shadowLayer.style.maskImage=shadowReceiverMask();shadowLayer.style.webkitMaskImage=shadowReceiverMask();exhaustLayer.style.maskImage=shadowReceiverMask();exhaustLayer.style.webkitMaskImage=shadowReceiverMask();draftMask?.refreshBaseline?.();place();renderCleaner();renderVisitor();if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);installDepthAudit(stats);}catch(e){scene.dataset.depthRefined="error";console.error("Depth refinement:",e);}};
 function installDepthAudit(stats){
  if(!new URLSearchParams(location.search).has("depth"))return;
  const c=document.createElement("canvas");c.width=1670;c.height=941;c.className="geometry-debug";c.style.zIndex="10000";c.setAttribute("aria-hidden","true");scene.append(c);
