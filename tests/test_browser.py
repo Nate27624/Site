@@ -93,7 +93,7 @@ with sync_playwright() as p:
     # Receiver coverage is wider than navigation and rejects water, scenery, and void.
     check(page.evaluate("""()=>{const f=floorProjection(310,319);
         return f.supported&&f.height===0&&f.surface==='loungeFloor';}"""))
-    check(page.evaluate("visibleReceiver(240,230) && !walkable([240,230])"))
+    check(page.evaluate("visibleReceiver(150,239) && !walkable([150,239])"))
     check(page.evaluate("!visibleReceiver(230,260) && !visibleReceiver(203,357) && !visibleReceiver(20,20)"))
     check(page.evaluate("""()=>{const f=floorProjection(310,290);
         return f.supported&&f.y>=308&&visibleReceiver(f.x,f.y);}"""))
