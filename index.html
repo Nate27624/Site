@@ -2049,6 +2049,113 @@ scene.addEventListener("click",e=>{
  const hit=furnitureMotionSpecs.filter(spec=>{const o=occluderByName.get(spec.id);return o&&silhouetteContains(o,x,y);}).sort((a,b)=>occluderByName.get(b.id).base-occluderByName.get(a.id).base)[0];
  if(hit){furnitureClicks.set(hit.id,ambientElapsed);scene.dataset.furnitureReaction=hit.id;}
 },true);
+// Mechanical detail sprites. Each component has its own transparent source
+// sprite canvas and a separate restoration canvas; never animate a floor crop.
+const mechanicalSpecs=[
+ {id:"left-mug",owner:"table-mug-left",region:[.08,.08,.92,.92],mode:"bob",period:6800,offset:.12},
+ {id:"right-mug",owner:"table-mug-right",region:[.08,.08,.92,.92],mode:"bob",period:7900,offset:.64},
+ {id:"telescope-focus-knob",owner:"telescope-mount",region:[.20,.20,.80,.77],mode:"turn",period:5400,offset:.36},
+ {id:"kitchen-drawer-left",owner:"kitchen-counter",region:[.16,.57,.31,.79],mode:"slide",period:8900,offset:.26},
+ {id:"kitchen-drawer-right",owner:"kitchen-counter",region:[.67,.57,.83,.78],mode:"slide",period:9600,offset:.68},
+ {id:"lab-drawer-left",owner:"lab-workbench",region:[.23,.58,.40,.79],mode:"slide",period:8200,offset:.41},
+ {id:"lab-drawer-right",owner:"lab-workbench",region:[.61,.59,.79,.78],mode:"slide",period:10400,offset:.82},
+ {id:"observatory-platform-panel",owner:"observatory-platform",region:[.29,.52,.71,.74],mode:"pulse",period:5200,offset:.09}
+];
+const mechanicalParts=new Map(),mechanicalReactions=new Map();
+function mechanicalPose(spec,ms,reactionAt){
+ const phase=(ms/spec.period+spec.offset)%1;
+ const idle=phase<.36?Math.sin(Math.PI*phase/.36):0;
+ const age=ms-(reactionAt??-1e9),reaction=age>=0&&age<950?Math.sin(Math.PI*age/950):0;
+ return Math.round(7*Math.max(idle*.65,reaction));
+}
+function mechanicalOffset(mode,frame){
+ const a=frame/7;
+ return mode==="bob"?[0,-Math.round(a*2)]:mode==="slide"?[Math.round(a*2),Math.round(a)]:[0,0];
+}
+function ensureMechanicalPart(spec){
+ if(mechanicalParts.has(spec.id))return mechanicalParts.get(spec.id);
+ const o=occluderByName.get(spec.owner);if(!o||!nativePixels)return null;
+ const [u0,v0,u1,v1]=spec.region,sx=artW/mapWidth,sy=artH/mapHeight;
+ const x=Math.floor((o.minX+(o.maxX-o.minX)*u0)*sx),y=Math.floor((o.minY+(o.maxY-o.minY)*v0)*sy);
+ const w=Math.ceil((o.minX+(o.maxX-o.minX)*u1)*sx)-x,h=Math.ceil((o.minY+(o.maxY-o.minY)*v1)*sy)-y;
+ const pad=3,W=w+pad*2,H=h+pad*2,ox=x-pad,oy=y-pad;
+ const valid=(xx,yy)=>[[0,0],[-1,0],[1,0],[0,-1],[0,1]].every(([dx,dy])=>inPolygon([(xx+.5)/sx+dx,(yy+.5)/sy+dy],o.poly)&&silhouetteContains(o,(xx+.5)/sx+dx,(yy+.5)/sy+dy));
+ const source=new Uint8ClampedArray(W*H*4),mask=new Uint8Array(W*H),guard=new Uint8Array(W*H);
+ let pixels=0;
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+  const k=j*W+i,xx=ox+i,yy=oy+j;
+  if(!valid(xx,yy))continue;guard[k]=1;
+  if(i<pad||j<pad||i>=pad+w||j>=pad+h)continue;
+  const src=(yy*artW+xx)*4;
+  if(!nativePixels[src+3])continue;
+  mask[k]=1;source.set(nativePixels.subarray(src,src+4),k*4);pixels++;
+ }
+ if(pixels<8){mechanicalParts.set(spec.id,null);return null;}
+ // Only erase source pixels when a same-object, non-sprite backing sample
+ // exists nearby. Otherwise retain the original pixel instead of inventing floor.
+ const backing=new Uint8ClampedArray(source.length);
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+  const k=j*W+i;if(!mask[k])continue;
+  let best=null,bd=Infinity;
+  for(let dy=-5;dy<=5;dy++)for(let dx=-5;dx<=5;dx++){
+   const xx=i+dx,yy=j+dy,d=dx*dx+dy*dy;
+   if(d>=bd||xx<0||xx>=W||yy<0||yy>=H)continue;
+   const q=yy*W+xx;if(mask[q]||!guard[q])continue;
+   best=((oy+yy)*artW+ox+xx)*4;bd=d;
+  }
+  if(best===null)backing.set(source.subarray(k*4,k*4+4),k*4);
+  else backing.set(nativePixels.subarray(best,best+4),k*4);
+ }
+ const frames=[];
+ for(let frame=0;frame<8;frame++){
+  const out=new Uint8ClampedArray(source.length),[dx,dy]=mechanicalOffset(spec.mode,frame);
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+   const k=j*W+i;if(!guard[k])continue;
+   const a=frame/7;
+   let si=i-dx,sj=j-dy;
+   if(spec.mode==="turn"){
+    const angle=a*.18,cx=(W-1)/2,cy=(H-1)/2;
+    si=Math.round(cx+(i-cx)*Math.cos(angle)+(j-cy)*Math.sin(angle));
+    sj=Math.round(cy-(i-cx)*Math.sin(angle)+(j-cy)*Math.cos(angle));
+   }
+   const q=sj*W+si;
+   if(si<0||si>=W||sj<0||sj>=H||!mask[q])continue;
+   out.set(source.subarray(q*4,q*4+4),k*4);
+   if(spec.mode==="pulse")for(let c=0;c<3;c++)out[k*4+c]+=Math.round(a*12*Math.sin(Math.PI*i/W));
+  }
+  frames.push(new ImageData(out,W,H));
+ }
+ const make=(role)=>{
+  const canvas=document.createElement("canvas");canvas.width=W;canvas.height=H;
+  canvas.dataset.mechanical=spec.id;canvas.dataset.spriteRole=role;canvas.hidden=true;
+  canvas.style.cssText="left:"+ox/artW*100+"%;top:"+oy/artH*100+"%;width:"+W/artW*100+"%;height:"+H/artH*100+"%;pointer-events:none";
+  ambientLayer.append(canvas);return canvas;
+ };
+ const back=make("backing"),sprite=make("sprite");
+ back.getContext("2d").putImageData(new ImageData(backing,W,H),0,0);
+ sprite.dataset.spritePixels=String(pixels);
+ const part={spec,back,sprite,g:sprite.getContext("2d"),frames,last:-1};mechanicalParts.set(spec.id,part);return part;
+}
+function drawMechanicalSprites(ms){
+ for(const spec of mechanicalSpecs){
+  const p=ensureMechanicalPart(spec);if(!p)continue;
+  const frame=mechanicalPose(spec,ms,mechanicalReactions.get(spec.id));
+  if(frame===p.last)continue;p.last=frame;
+  p.sprite.hidden=frame===0;p.back.hidden=frame===0||spec.mode==="pulse";
+  p.sprite.dataset.frame=String(frame);
+  if(frame)p.g.putImageData(p.frames[frame],0,0);
+ }
+ scene.dataset.mechanicalSprites=String([...mechanicalParts.values()].filter(Boolean).length);
+}
+scene.addEventListener("click",e=>{
+ if(!moving()||root.dataset.maskEditor==="true"||e.detail===0||e.button!==0)return;
+ const [x,y]=referencePoint(scene,e.clientX,e.clientY);
+ for(const spec of mechanicalSpecs){
+  const o=occluderByName.get(spec.owner);if(!o||!silhouetteContains(o,x,y))continue;
+  const [u0,v0,u1,v1]=spec.region,u=(x-o.minX)/(o.maxX-o.minX),v=(y-o.minY)/(o.maxY-o.minY);
+  if(u>=u0&&u<=u1&&v>=v0&&v<=v1)mechanicalReactions.set(spec.id,ambientElapsed);
+ }
+},true);
 function updateAmbient(dt){
  if(!nativePixels)return;ambientElapsed+=dt*1000;
  const step=Math.floor(ambientElapsed/(1000/12));ambientLayer.hidden=false;
@@ -2058,6 +2165,7 @@ function updateAmbient(dt){
  drawPropMotion(ambientElapsed);
  drawArticulations(ambientElapsed);
  drawFurnitureMotion(ambientElapsed);
+ drawMechanicalSprites(ambientElapsed);
  scene.dataset.ambientStep=String(step);
  for(const ch of ambientChannels){
   const patch=ensureAmbient(ch);if(!patch)continue;
