@@ -82,7 +82,23 @@ main[data-input="mouse"] #visitor{visibility:hidden}
 #receiver-ray{position:absolute;width:1px;background:#ffe29a;z-index:9999;pointer-events:none}
 #receiver-label{position:fixed;bottom:38px;left:12px;padding:6px 9px;background:#11192eee;color:#d5f6ef;z-index:50;font:12px monospace;pointer-events:none}
 #cursor-bot[data-flight="hover"] .bot-thruster{height:19%;background:#a2e3da;box-shadow:0 0 5px #84c9c4}
-#cursor-bot[data-mode="hover"]{transform:translate3d(-50%,-100%,0)}
+#cursor-bot[data-mode="hover"]{transform:translate3d(-50%,-90%,0)}
+/* Two mechanical wheel pods stay mounted on the same sprite. Only local
+   components animate; the pointer anchor and geometric clip never interpolate. */
+#cursor-bot .bot-wheel{position:absolute;bottom:0;width:27%;height:29%;z-index:1;pointer-events:none;opacity:0;transform:translateY(-7px) scale(.72,.20);transform-origin:50% 20%;transition:transform 160ms cubic-bezier(.2,.75,.25,1),opacity 100ms linear}
+#cursor-bot .bot-wheel-left{left:13%}
+#cursor-bot .bot-wheel-right{right:13%}
+#cursor-bot .bot-wheel::before{content:"";position:absolute;inset:-2px 24% 40%;background:#91aca8;border:1px solid #253945;border-radius:2px}
+#cursor-bot .bot-tire{position:absolute;inset:15% 0 0;border:2px solid #253443;border-radius:38%;background:#455663;box-shadow:inset 0 -2px #182735}
+#cursor-bot .bot-hub{position:absolute;left:50%;top:55%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;border:1px solid #a4c1bd;background:conic-gradient(#d4e5da 0 45deg,#415762 45deg 90deg,#d4e5da 90deg 135deg,#415762 135deg 180deg,#d4e5da 180deg 225deg,#415762 225deg 270deg,#d4e5da 270deg 315deg,#415762 315deg);transform:rotate(var(--wheel-turn,0deg))}
+#cursor-bot[data-drive="roll"] .bot-wheel{opacity:1;transform:translateY(2px) scale(1)}
+#cursor-bot .bot-thruster{transition:opacity 120ms linear,transform 160ms ease-out;transform-origin:50% 0}
+#cursor-bot[data-drive="roll"] .bot-thruster{opacity:0;transform:scaleY(.15)}
+#cursor-bot[data-drive="roll"] .bot-trail{opacity:0!important}
+#cursor-bot[data-drive="roll"] .bot-shell{transform:translateY(var(--wheel-suspension,0px))}
+#cursor-bot[data-drive="roll"] .bot-face{transform:translateY(var(--wheel-suspension,0px))}
+#cursor-bot[data-animate="false"] .bot-wheel,#cursor-bot[data-animate="false"] .bot-thruster{transition:none}
+@media(prefers-reduced-motion:reduce){#cursor-bot .bot-wheel,#cursor-bot .bot-thruster{transition:none!important}#cursor-bot .bot-hub{transform:none}}
 #cursor-bot[data-mode="phase"] .bot-thruster{box-shadow:0 0 2px #83c8c9;opacity:.65}
 #state-map{position:absolute;inset:0;width:100%;height:100%;z-index:9997;pointer-events:none;image-rendering:pixelated}
 #state-key{position:fixed;bottom:12px;left:12px;z-index:50;color:#f4e8d5;background:#11192eee;padding:6px 9px;border-radius:4px;font:12px monospace;pointer-events:none}
@@ -376,6 +392,21 @@ function advancePhaseGate(state,rawMode,now){
  }
  return {since:null,release:null,mode:rawMode,wait:0};
 }
+// Deployment requires sustained nearby physical ground; takeoff is immediate.
+const wheelDwell=90;
+function wheelEligible(raw,mode,h){
+ const p=raw.shadow;
+ return raw.mode==="normal"&&mode==="normal"&&p.surface!==null&&p.source!=="air"&&p.height<=Math.max(7,h*.35);
+}
+function advanceWheelDrive(state,eligible,now,instant=false){
+ if(!eligible)return {since:null,mode:"flight",wait:0};
+ const since=state.since??now,wait=instant?0:Math.max(0,wheelDwell-(now-since));
+ return {since,mode:wait?"flight":"roll",wait};
+}
+function wheelTravelAngle(angle,dx,dy,radius=4.5){
+ const sign=Math.abs(dx)>=Math.abs(dy)*.2?Math.sign(dx):Math.sign(dy);
+ return (angle+sign*Math.hypot(dx,dy)*180/(Math.PI*radius))%360;
+}
 function actorMask(occluders,sliced=false){const entries=sliced?occluders:occluders.map(o=>({o,intervals:[[o.minX,o.maxX]]}));const key=entries.map(({o,intervals})=>o.name+":"+intervals.map(([l,r])=>l.toFixed(2)+","+r.toFixed(2)).join(";")).join("|");if(!key)return "none";if(maskCache.has(key))return maskCache.get(key);
 const defs=[],cuts=[];for(let i=0;i<entries.length;i++){const {o,intervals}=entries[i],poly='<polygon points="'+o.poly.map(p=>p.join(",")).join(" ")+'" fill="black"/>';if(intervals.length===1&&intervals[0][0]===o.minX&&intervals[0][1]===o.maxX){cuts.push(poly);continue;}defs.push('<clipPath id="c'+i+'" clipPathUnits="userSpaceOnUse">'+intervals.map(([l,r])=>'<rect x="'+l.toFixed(2)+'" y="0" width="'+(r-l).toFixed(2)+'" height="'+mapHeight+'"/>').join("")+'</clipPath>');cuts.push('<g clip-path="url(#c'+i+')">'+poly+'</g>');}
 const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+mapWidth+' '+mapHeight+'" preserveAspectRatio="none"><defs>'+defs.join("")+'<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="'+mapWidth+'" height="'+mapHeight+'" style="mask-type:luminance"><rect width="'+mapWidth+'" height="'+mapHeight+'" fill="white"/>'+cuts.join("")+'</mask></defs><rect width="'+mapWidth+'" height="'+mapHeight+'" fill="white" mask="url(#cut)"/></svg>';
@@ -448,12 +479,18 @@ const dusty=$("dusty"),cleaner=makeCleaner(points,edges,route);let dustyReaction
 function renderCleaner(){const s=cleaner.state;dusty.style.left=s.pos[0]+"%";dusty.style.top=s.pos[1]+"%";depthActor(dusty,s.pos[0],s.pos[1]);dusty.dataset.phase=s.phase;dusty.dataset.react=String(dustyReaction>0);}
 const visitor=makeVisitor(points,edges,route),avatar=$("visitor"),visitorSelect=$("visitor-select"),visitorStatus=$("visitor-status");
 const root=document.querySelector("main"),cursor=avatar.cloneNode(true);
-cursor.id="cursor-bot";cursor.removeAttribute("title");cursor.hidden=true;scene.append(cursor);const shadow=document.createElement("span");shadow.id="cursor-shadow";shadow.hidden=true;shadow.setAttribute("aria-hidden","true");const shadowLayer=document.createElement("span");shadowLayer.id="cursor-shadow-layer";shadowLayer.setAttribute("aria-hidden","true");shadowLayer.style.maskImage=shadowReceiverMask();shadowLayer.style.webkitMaskImage=shadowReceiverMask();shadowLayer.append(shadow);scene.prepend(shadowLayer);let shadowDebug=null;if(new URLSearchParams(location.search).has("shadow")||new URLSearchParams(location.search).has("states")){
+cursor.id="cursor-bot";cursor.removeAttribute("title");cursor.hidden=true;cursor.dataset.drive="flight";
+for(const side of ["left","right"]){
+ const pod=document.createElement("span");pod.className="bot-wheel bot-wheel-"+side;pod.setAttribute("aria-hidden","true");
+ const tire=document.createElement("span");tire.className="bot-tire";
+ const hub=document.createElement("span");hub.className="bot-hub";tire.append(hub);pod.append(tire);cursor.prepend(pod);
+}
+scene.append(cursor);const shadow=document.createElement("span");shadow.id="cursor-shadow";shadow.hidden=true;shadow.setAttribute("aria-hidden","true");const shadowLayer=document.createElement("span");shadowLayer.id="cursor-shadow-layer";shadowLayer.setAttribute("aria-hidden","true");shadowLayer.style.maskImage=shadowReceiverMask();shadowLayer.style.webkitMaskImage=shadowReceiverMask();shadowLayer.append(shadow);scene.prepend(shadowLayer);let shadowDebug=null;if(new URLSearchParams(location.search).has("shadow")||new URLSearchParams(location.search).has("states")){
  const overlay=document.createElement("span");overlay.id="receiver-debug";overlay.style.maskImage=shadowReceiverMask();scene.append(overlay);
  const ray=document.createElement("span");ray.id="receiver-ray";ray.hidden=true;scene.append(ray);
  const label=document.createElement("span");label.id="receiver-label";label.textContent="Move pointer to inspect floor projection";root.append(label);shadowDebug={ray,label};
 }const glint=document.createElement("span");glint.id="cursor-glint";glint.hidden=true;glint.setAttribute("aria-hidden","true");root.append(glint);
-let pointerLast=null,trailTimer=null,phaseTimer=null,phaseGate={since:null,mode:"normal",wait:0};
+let pointerLast=null,trailTimer=null,phaseTimer=null,phaseGate={since:null,mode:"normal",wait:0},wheelDrive={since:null,mode:"flight",wait:0},wheelAngle=0;
 function installStateMap(){
  if(!new URLSearchParams(location.search).has("states"))return;
  const c=document.createElement("canvas");c.id="state-map";c.width=Math.ceil(mapWidth/6);c.height=Math.ceil(mapHeight/6);scene.append(c);
@@ -486,19 +523,24 @@ function setShadowTarget(x,y,f){
   shadowDebug.ray.style.width=Math.hypot(dx,dy)+"px";shadowDebug.ray.style.height="1px";shadowDebug.ray.style.transformOrigin="0 50%";shadowDebug.ray.style.transform="rotate("+Math.atan2(dy,dx)+"rad)";
  }
 }
-function clearTrail(){if(trailTimer!==null){clearTimeout(trailTimer);trailTimer=null;}cursor.dataset.dashing="false";}
-function hideCursor(){if(phaseTimer!==null)clearTimeout(phaseTimer);phaseTimer=null;phaseGate={since:null,mode:"normal",wait:0};scene.classList.remove("cursor-active");cursor.hidden=true;resetShadow();if(shadowDebug)shadowDebug.ray.hidden=true;cursor.dataset.phasing="false";glint.hidden=true;pointerLast=null;cursor.dataset.pressed="false";cursor.dataset.hover="false";clearTrail();}
+function clearTrail(){if(trailTimer!==null){clearTimeout(trailTimer);trailTimer=null;}cursor.dataset.dashing="false";cursor.style.setProperty("--wheel-suspension","0px");}
+function hideCursor(){if(phaseTimer!==null)clearTimeout(phaseTimer);phaseTimer=null;phaseGate={since:null,mode:"normal",wait:0};wheelDrive={since:null,mode:"flight",wait:0};wheelAngle=0;cursor.dataset.drive="flight";cursor.style.setProperty("--wheel-turn","0deg");scene.classList.remove("cursor-active");cursor.hidden=true;resetShadow();if(shadowDebug)shadowDebug.ray.hidden=true;cursor.dataset.phasing="false";glint.hidden=true;pointerLast=null;cursor.dataset.pressed="false";cursor.dataset.hover="false";clearTrail();}
 function useDestinationMode(){delete root.dataset.input;hideCursor();}
 function syncCursor(){cursor.dataset.animate=String(moving());if(!moving())clearTrail();}
 function positionCursor(x,y){
  const r=scene.getBoundingClientRect(),[mx,my]=referencePoint(scene,x,y);
  const raw=cursorPresentation(mx,my,cursor.offsetWidth*mapWidth/r.width,cursor.offsetHeight*mapHeight/r.height);
- phaseGate=advancePhaseGate(phaseGate,raw.mode,performance.now());
- if(phaseTimer!==null){clearTimeout(phaseTimer);phaseTimer=null;}
- if(phaseGate.wait>0)phaseTimer=setTimeout(()=>{
-  phaseTimer=null;if(pointerLast&&!cursor.hidden&&!document.hidden)positionCursor(pointerLast.x,pointerLast.y);
- },Math.max(1,Math.ceil(phaseGate.wait)));
+ const now=performance.now();
+ phaseGate=advancePhaseGate(phaseGate,raw.mode,now);
  const mode=phaseGate.mode,f={...raw,mode,phasing:mode==="phase",hovering:mode==="hover"};
+ wheelDrive=advanceWheelDrive(wheelDrive,wheelEligible(raw,mode,cursor.offsetHeight*mapHeight/r.height),now,reduce.matches);
+ cursor.dataset.drive=wheelDrive.mode;
+ if(wheelDrive.mode==="flight")cursor.style.setProperty("--wheel-suspension","0px");
+ if(phaseTimer!==null){clearTimeout(phaseTimer);phaseTimer=null;}
+ const wait=Math.min(...[phaseGate.wait,wheelDrive.wait].filter(v=>v>0));
+ if(Number.isFinite(wait))phaseTimer=setTimeout(()=>{
+  phaseTimer=null;if(pointerLast&&!cursor.hidden&&!document.hidden)positionCursor(pointerLast.x,pointerLast.y);
+ },Math.max(1,Math.ceil(wait)));
  cursor.dataset.rawMode=raw.mode;
  cursor.style.left=(x-r.left)+"px";cursor.style.top=(y-r.top)+"px";
  cursor.dataset.mode=f.mode;cursor.dataset.flight=f.mode==="hover"?"hover":f.mode==="phase"?"phase":"ground";cursor.dataset.phasing=String(f.phasing);cursor.dataset.intersections=f.objects.join("|");cursor.dataset.height=String(f.ground.height);cursor.dataset.coverage=f.coverage.toFixed(3);
@@ -513,7 +555,16 @@ function pointerMove(e){
   if(e.pointerType!=="mouse"){useDestinationMode();return;}
   if(document.hidden)return;
   root.dataset.input="mouse";scene.classList.add("cursor-active");cursor.hidden=false;
+  const wasRolling=cursor.dataset.drive==="roll";
   positionCursor(e.clientX,e.clientY);
+  if(pointerLast&&wasRolling&&cursor.dataset.drive==="roll"&&moving()){
+    const dx=e.clientX-pointerLast.x,dy=e.clientY-pointerLast.y;
+    wheelAngle=wheelTravelAngle(wheelAngle,dx,dy);
+    cursor.style.setProperty("--wheel-turn",wheelAngle.toFixed(2)+"deg");
+    cursor.style.setProperty("--wheel-suspension",(Math.sin(wheelAngle*Math.PI/90)*.5).toFixed(2)+"px");
+    if(trailTimer!==null)clearTimeout(trailTimer);
+    trailTimer=setTimeout(clearTrail,100);
+  }
   cursor.dataset.hover=String(!!e.target.closest(".hotspot,#orbit,#dusty"));
   if(pointerLast&&moving()){
     const dx=e.clientX-pointerLast.x,dy=e.clientY-pointerLast.y,dt=Math.max(8,e.timeStamp-pointerLast.t);

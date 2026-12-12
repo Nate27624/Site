@@ -131,6 +131,16 @@ with sync_playwright() as p:
         const f=cursorPresentation(x,y,21,21);
         if(f.mode!=='hover'||f.shadow.surface!=='orreryAir'||f.shadow.source!=='air'||f.shadow.x!==x||!aerialReceiverAt(f.shadow.x,f.shadow.y)||visibleReceiver(x,y)||walkable([x,y]))return false;
     }return !aerialSurfaceAt(20,20)&&!aerialSurfaceAt(203,357)&&!aerialReceiverAt(480,145);}"""))
+    # Retractable wheel drive: landing requires stable physical floor; phasing,
+    # unsupported space and the aerial solar system can never deploy wheels.
+    check(page.evaluate("""()=>{let s={since:null,mode:'flight'};
+        const ground=cursorPresentation(310,319,21,21),air=cursorPresentation(479,100,21,21),phase=cursorPresentation(230,260,21,21);
+        if(!wheelEligible(ground,'normal',21)||wheelEligible(air,'hover',21)||wheelEligible(phase,'phase',21))return false;
+        s=advanceWheelDrive(s,true,0);s=advanceWheelDrive(s,true,89);if(s.mode!=='flight')return false;
+        s=advanceWheelDrive(s,true,90);if(s.mode!=='roll')return false;
+        if(advanceWheelDrive(s,false,91).mode!=='flight')return false;
+        return Math.abs(wheelTravelAngle(0,Math.PI*4.5,0)-180)<1e-8&&wheelTravelAngle(0,-Math.PI*4.5,0)<0&&wheelTravelAngle(17,0,0)===17;
+    }"""))
     # Reference-art landmarks checked against the source at 835 x 471:
     # lounge tile, kitchen vertical wall, pond water, east deck, basement, outer void.
     check(page.evaluate("""()=>{const f=floorProjection(310,319);
@@ -426,7 +436,25 @@ with sync_playwright() as p:
         check(page.locator('#cursor-shadow').is_visible()==shadow_expected)
         run(100)
         check(page.locator('#cursor-bot').get_attribute('data-mode')==mode)
+    # Real wheel nodes deploy on the floor, roll with distance, and retract in air.
     pointer_ref(479,100)
+    run(120)
+    check(page.locator('#cursor-bot').get_attribute('data-drive')=='flight')
+    pointer_ref(206,299)
+    run(300)
+    check(page.locator('#cursor-bot').get_attribute('data-drive')=='roll')
+    check(page.locator('#cursor-bot .bot-wheel').count()==2)
+    angle=page.locator('#cursor-bot').evaluate("e=>e.style.getPropertyValue('--wheel-turn')")
+    pointer_ref(208,299)
+    check(page.locator('#cursor-bot').evaluate("e=>e.style.getPropertyValue('--wheel-turn')")!=angle)
+    angle=page.locator('#cursor-bot').evaluate("e=>e.style.getPropertyValue('--wheel-turn')")
+    run(250)
+    check(page.locator('#cursor-bot').evaluate("e=>e.style.getPropertyValue('--wheel-turn')")==angle)
+    if screenshot_dir:
+        page.screenshot(path=str(Path(screenshot_dir) / 'cursor-wheels.png'))
+    pointer_ref(479,100)
+    check(page.locator('#cursor-bot').get_attribute('data-drive')=='flight')
+    run(200)
     check(page.locator('#cursor-bot').get_attribute('data-mode')=='hover')
     check(page.locator('#cursor-shadow-layer').get_attribute('data-surface')=='orreryAir')
     check(page.locator('#cursor-shadow').is_visible())
