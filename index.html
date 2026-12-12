@@ -334,7 +334,13 @@ function refineSceneSilhouettes(rgba,w,h){
  silhouetteRevision++;cursorClipCache.clear();rasterCache.clear();
  return stats;
 }
-function contactDepth(o,x){return frontAt(x,(occluderByName.get(supportProfiles[o.name])||o).front);}
+// The inclined stair handrail and its posts are one depth boundary. Using
+// each post's own clamped ground height made adjacent posts disagree about
+// which side of the stair rail the same actor occupied.
+function contactDepth(o,x){
+ const support=o.name.startsWith("stair-near-rail-")?"stair-near-rail-top":supportProfiles[o.name];
+ return frontAt(x,(occluderByName.get(support)||o).front);
+}
 function contactOccluders(x,y,rect){return occluderBounds.filter(o=>o.maxX+3>=rect.left&&o.minX-3<=rect.right&&o.maxY+3>=rect.top&&o.minY-3<=rect.bottom&&y<=contactDepth(o,x));}
 
 // Railings are hard foreground geometry, never a translucent phase-through overlay.
