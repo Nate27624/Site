@@ -401,7 +401,9 @@ function refineSceneSilhouettes(rgba,w,h){
 // each post's own clamped ground height made adjacent posts disagree about
 // which side of the stair rail the same actor occupied.
 function contactDepth(o,x){
- const support=o.name.startsWith("stair-near-rail-")?"stair-near-rail-top":supportProfiles[o.name];
+ // All members of an extracted railing share its foot-depth boundary.
+ const family=independentRailObject(o)?railFamily(o):null;
+ const support=family?family+"-top":o.name.startsWith("stair-near-rail-")?"stair-near-rail-top":supportProfiles[o.name];
  return frontAt(x,(occluderByName.get(support)||o).front);
 }
 function contactOccluders(x,y,rect){return occluderBounds.filter(o=>o.maxX+3>=rect.left&&o.minX-3<=rect.right&&o.maxY+3>=rect.top&&o.minY-3<=rect.bottom&&y<=contactDepth(o,x));}
@@ -454,7 +456,49 @@ function installStairForeground(scene,rgba,w,h){
  }
  scene.dataset.stairLayers=JSON.stringify(counts);
 }
-function actorClipOccluders(active){return active.filter(o=>!stairLayerNames.has(o.name));}
+// Independent non-stair rails use native source pixels, not floor-shaped
+// actor cutouts. Keep geometry for floor receivers and collision queries.
+const independentRailParts=new Map(),actorRailOverlay=new WeakMap();
+const railFamilies=["front-rail-left","desk-front-rail","terrace-rail","basement-front-rail"];
+function railFamily(o){return railFamilies.find(n=>o.name.startsWith(n+"-"))||null;}
+function independentRailObject(o){return independentRailParts.has(o.name);}
+function installIndependentRailings(rgba,w,h){
+ const next=new Map(),counts={};
+ for(const o of occluderBounds.filter(railFamily)){
+  const parts=stairForegroundStrips(o,w,h,rgba);
+  if(!parts.length)continue;
+  for(const p of parts){
+   const c=document.createElement("canvas");c.width=p.w;c.height=p.h;
+   c.getContext("2d").putImageData(new ImageData(p.pixels,p.w,p.h),0,0);p.canvas=c;
+  }
+  next.set(o.name,parts);
+  const family=railFamily(o);
+  counts[family]=(counts[family]||0)+parts.reduce((n,p)=>n+p.count,0);
+ }
+ if(!railFamilies.every(n=>counts[n]>0))throw Error("Incomplete independent railing extraction");
+ for(const [name,parts] of next)independentRailParts.set(name,parts);
+ scene.dataset.railArtwork="independent";scene.dataset.railParts=String(next.size);scene.dataset.railPixels=JSON.stringify(counts);
+ silhouetteRevision++;cursorClipCache.clear();rasterCache.clear();decodedMasks.clear();
+}
+function drawIndependentRailings(layer,active,rect){
+ if(!independentRailParts.size)return;
+ const names=active.filter(independentRailObject).map(o=>o.name);
+ let c=actorRailOverlay.get(layer);
+ if(!c){c=document.createElement("canvas");c.className="rail-foreground";c.setAttribute("aria-hidden","true");layer.append(c);actorRailOverlay.set(layer,c);}
+ c.dataset.rails=names.join("|");
+ if(!names.length){c.hidden=true;return;}
+ const w=1670,h=941,sx=w/mapWidth,sy=h/mapHeight;
+ const l=Math.max(0,Math.floor(rect.left*sx)),t=Math.max(0,Math.floor(rect.top*sy)),r=Math.min(w,Math.ceil(rect.right*sx)),b=Math.min(h,Math.ceil(rect.bottom*sy));
+ if(r<=l||b<=t){c.hidden=true;return;}
+ const key=[l,t,r,b,draftRevisionKey(),draftMask?.editing?"preview:"+draftMask.previewRevision:"play",...names].join("|");
+ c.hidden=false;if(c.dataset.key===key)return;c.dataset.key=key;
+ c.width=r-l;c.height=b-t;c.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;left:"+l/w*100+"%;top:"+t/h*100+"%;width:"+(r-l)/w*100+"%;height:"+(b-t)/h*100+"%;z-index:2147483645";
+ const g=c.getContext("2d");g.imageSmoothingEnabled=false;
+ for(const name of names)for(const p of independentRailParts.get(name)||[])
+  if(p.x<r&&p.x+p.w>l&&p.y<b&&p.y+p.h>t)g.drawImage(p.canvas,p.x-l,p.y-t);
+ eraseStairDraft(g,l,t,r,b);
+}
+function actorClipOccluders(active){return active.filter(o=>!stairLayerNames.has(o.name)&&!independentRailObject(o));}
 // Decide the full rail at the actor's foot, not at each rail pixel's x.
 // Crop the redraw to the actor's bounds; do not repaint the surrounding floor.
 function drawActorStairForeground(layer,active,rect){
@@ -1141,6 +1185,7 @@ const x=percentX*mapWidth/100,y=percentY*mapHeight/100,contactY=groundY??y,z=Str
 const w=el.offsetWidth*mapWidth/(layer.clientWidth||mapWidth),h=el.offsetHeight*mapHeight/(layer.clientHeight||mapHeight),pad=el.id==="visitor"||el.id==="cursor-bot"?Math.max(w,h)*1.6:4;
 const rect={left:x-w/2-pad,right:x+w/2+pad,top:y-h-pad,bottom:y+h*.25+pad};const active=el.id==='cursor-bot'?cursorOccluders(x,y,contactY,rect,phaseOverride).filter(o=>o.name!==support):contactOccluders(x,contactY,rect);
 if(el.id==='cursor-bot')liveCursorClip(layer,actorClipOccluders(active),{left:x-w*1.4,right:x+w*1.4,top:y-h*1.4,bottom:y+h*.5});else liveActorMask(layer,actorClipOccluders(active));
+drawIndependentRailings(layer,active,{left:x-w*.75,right:x+w*.75,top:y-h*1.4,bottom:y+h*.35});
 if(independentStairs)drawIndependentStairRails(layer,x,el.id==="cursor-bot"?y:contactY,{left:x-w*.75,right:x+w*.75,top:y-h*1.4,bottom:y+h*.35},el.id==="cursor-bot"?stairTravel.direction:null);else drawActorStairForeground(layer,active,{left:x-w*.55,right:x+w*.55,top:y-h,bottom:y+h*.22});layer.dataset.anchorX=x.toFixed(2);layer.dataset.anchorY=contactY.toFixed(2);layer.dataset.visualY=y.toFixed(2);}
 // Painter operates in canonical 835x471 reference coordinates, but exports
 // the full native artwork resolution. The union is the initial foreground
@@ -1148,7 +1193,15 @@ if(independentStairs)drawIndependentStairRails(layer,x,el.id==="cursor-bot"?y:co
 function drawPainterBaseline(g){
  g.clearRect(0,0,mapWidth,mapHeight);
  g.globalCompositeOperation="source-over";g.fillStyle="#ff4d79";
- for(const o of occluderBounds)paintSilhouette(g,o);
+ for(const o of occluderBounds)if(!independentRailObject(o))paintSilhouette(g,o);
+ // Independent rails use their extracted native alpha, exactly like the stairs.
+ if(independentRailParts.size){
+  const rails=document.createElement("canvas");rails.width=1670;rails.height=941;
+  const rg=rails.getContext("2d");
+  for(const parts of independentRailParts.values())for(const p of parts)rg.drawImage(p.canvas,p.x,p.y);
+  rg.globalCompositeOperation="source-in";rg.fillStyle="#ff4d79";rg.fillRect(0,0,rails.width,rails.height);
+  g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(rails,0,0,g.canvas.width,g.canvas.height);g.restore();
+ }
  // The replacement stair has no old polygon records: use the exact rail alpha.
  // Do not include the tread/floor canvas, even where it overlaps the rails.
  if(independentStairs){
@@ -1175,7 +1228,7 @@ function painterBaselineId(){
  for(let i=0;i<data.length;i++)hash=Math.imul(hash^data.charCodeAt(i),16777619);
  // Old-layout brush strokes must never silently override the replacement stairs.
  const mode=new URLSearchParams(location.search).get("stairs");
- return (hash>>>0).toString(16)+"-rail-trace-v2"+(mode==="independent"?"-independent-v3":"");
+ return (hash>>>0).toString(16)+"-rail-trace-v2"+(mode==="independent"?"-independent-v3":"")+(new URLSearchParams(location.search).get("rails")==="independent"?"-rail-sprites-v1":"");
 }
 // Seat contact regions use the canonical scene coordinates. Middle cushion is
 // derived from the native animation contour; end cushions are conservative estimates.
@@ -1867,7 +1920,9 @@ function installSpriteReview(batch,art){
 
 const nativeArt=new Image();let nativePixels=null,artW=0,artH=0;
 nativeArt.onload=async()=>{if(nativeArt.naturalWidth!==1670||nativeArt.naturalHeight!==941)return;const c=document.createElement("canvas");c.width=artW=nativeArt.naturalWidth;c.height=artH=nativeArt.naturalHeight;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(nativeArt,0,0);try{nativePixels=g.getImageData(0,0,artW,artH).data;scene.dataset.artReady="true";}catch(e){scene.dataset.artReady="false";return;}
- try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);const spriteMode=new URLSearchParams(location.search).get("sprites");if(spriteMode==="review"||spriteMode==="preview"){const batch=buildObjectSprites(nativePixels,artW,artH,occluderBounds,[...Object.values(floorZones),...Object.values(shadowSurfaces)]);if(spriteMode==="preview")activateSpriteCandidates(batch);scene.dataset.spriteMode=spriteMode;scene.dataset.spriteCount=String(batch.records.length);installSpriteReview(batch,nativeArt);}const stairsMode=new URLSearchParams(location.search).get("stairs");if(stairsMode==="independent"){try{await installIndependentStairs(nativePixels,artW,artH);}catch(e){scene.dataset.stairArtwork="fallback";console.error("Independent stairs:",e);}}else if(stairsMode==="layers")installStairForeground(scene,nativePixels,artW,artH);scene.dataset.depthRefined="true";scene.dataset.depthStats=JSON.stringify(stats);receiverMask=null;shadowLayer.style.maskImage=shadowReceiverMask();shadowLayer.style.webkitMaskImage=shadowReceiverMask();exhaustLayer.style.maskImage=shadowReceiverMask();exhaustLayer.style.webkitMaskImage=shadowReceiverMask();draftMask?.refreshBaseline?.();place();renderCleaner();renderVisitor();if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);installDepthAudit(stats);}catch(e){scene.dataset.depthRefined="error";console.error("Depth refinement:",e);}};
+ try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);const spriteMode=new URLSearchParams(location.search).get("sprites");if(spriteMode==="review"||spriteMode==="preview"){const batch=buildObjectSprites(nativePixels,artW,artH,occluderBounds,[...Object.values(floorZones),...Object.values(shadowSurfaces)]);if(spriteMode==="preview")activateSpriteCandidates(batch);scene.dataset.spriteMode=spriteMode;scene.dataset.spriteCount=String(batch.records.length);installSpriteReview(batch,nativeArt);}const stairsMode=new URLSearchParams(location.search).get("stairs");if(stairsMode==="independent"){try{await installIndependentStairs(nativePixels,artW,artH);}catch(e){scene.dataset.stairArtwork="fallback";console.error("Independent stairs:",e);}}else if(stairsMode==="layers")installStairForeground(scene,nativePixels,artW,artH);
+ if(new URLSearchParams(location.search).get("rails")==="independent"){try{installIndependentRailings(nativePixels,artW,artH);}catch(e){scene.dataset.railArtwork="fallback";console.error("Independent railings:",e);}}
+ scene.dataset.depthRefined="true";scene.dataset.depthStats=JSON.stringify(stats);receiverMask=null;shadowLayer.style.maskImage=shadowReceiverMask();shadowLayer.style.webkitMaskImage=shadowReceiverMask();exhaustLayer.style.maskImage=shadowReceiverMask();exhaustLayer.style.webkitMaskImage=shadowReceiverMask();draftMask?.refreshBaseline?.();place();renderCleaner();renderVisitor();if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);installDepthAudit(stats);}catch(e){scene.dataset.depthRefined="error";console.error("Depth refinement:",e);}};
 function installDepthAudit(stats){
  if(!new URLSearchParams(location.search).has("depth"))return;
  const c=document.createElement("canvas");c.width=1670;c.height=941;c.className="geometry-debug";c.style.zIndex="10000";c.setAttribute("aria-hidden","true");scene.append(c);
