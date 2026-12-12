@@ -189,8 +189,74 @@ function occlusionSlices(x,y,rect){const level=Math.round(y*2)/2;return occluder
 // Ground contact determines whole-object depth; mounted props share support depth.
 const supportProfiles={"search-globe":"coffee-table","table-mug-left":"coffee-table","table-mug-right":"coffee-table","sofa-side-books":"sofa","observatory-console":"observatory-platform","observatory-telescope":"telescope-leg-center","telescope-mount":"telescope-leg-center","workstation-monitors":"workstation","desk-side-globe":"desk-side-shelf","lab-workbench-tools":"lab-workbench"};
 const occluderByName=new Map(occluderBounds.map(o=>[o.name,o]));
+// Source-aware silhouette refinement. The hand-traced outline is a semantic
+// seed, not the final pixel mask. Refine only within a narrow uncertainty band.
+let silhouetteRevision=0;
+function silhouette(o){return o.refined||o.poly;}
+function silhouetteContains(o,x,y){
+ const pad=o.refined?3:0;
+ return x>=o.minX-pad&&x<=o.maxX+pad&&y>=o.minY-pad&&y<=o.maxY+pad&&inPolygon([x,y],silhouette(o));
+}
+function sourceEdgeRefine(poly,rgba,width,height,radius=2.5){
+ const sx=width/mapWidth,sy=height/mapHeight;
+ const samples=[];
+ for(let i=0;i<poly.length;i++){
+  const a=poly[i],b=poly[(i+1)%poly.length],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);
+  if(len<.001)continue;
+  const nx=-dy/len,ny=dx/len,n=Math.max(1,Math.ceil(len/1.2));
+  for(let j=0;j<n;j++)samples.push({x:a[0]+dx*j/n,y:a[1]+dy*j/n,nx,ny,corner:j===0});
+ }
+ if(samples.length<3)return {poly,changed:0,score:0};
+ const color=(x,y)=>{
+  const ix=Math.max(0,Math.min(width-1,Math.floor(x*sx))),iy=Math.max(0,Math.min(height-1,Math.floor(y*sy))),k=(iy*width+ix)*4;
+  return [rgba[k],rgba[k+1],rgba[k+2]];
+ };
+ const distance=(a,b)=>Math.sqrt(.3*(a[0]-b[0])**2+.5*(a[1]-b[1])**2+.2*(a[2]-b[2])**2);
+ const step=.5,range=Math.floor(radius/step),offsets=Array.from({length:range*2+1},(_,i)=>(i-range)*step);
+ // Cross-edge contrast, averaged along the tangent, favors a continuous
+ // boundary over isolated texture pixels. Penalize motion away from the seed.
+ function evidence(p,d){
+  let value=0;
+  for(const t of [-.7,0,.7]){
+   const x=p.x+p.nx*d-p.ny*t,y=p.y+p.ny*d+p.nx*t;
+   value+=distance(color(x-p.nx*.8,y-p.ny*.8),color(x+p.nx*.8,y+p.ny*.8));
+  }
+  return value/3;
+ }
+ const choices=samples.map(p=>{
+  if(p.corner)return {d:0,gain:0};
+  const seed=evidence(p,0);let best=0,gain=0;
+  for(const d of offsets){
+   if(!d)continue;const contrast=evidence(p,d);
+   const improvement=contrast-seed-5*Math.abs(d);
+   if(contrast>=18&&improvement>Math.max(7,gain)){best=d;gain=improvement;}
+  }
+  return {d:best,gain};
+ });
+ let changed=0,score=0;
+ const out=samples.map((p,i)=>{
+  if(p.corner)return [p.x,p.y];
+  const prev=choices[(i+choices.length-1)%choices.length].d,next=choices[(i+1)%choices.length].d,current=choices[i].d;
+  // Reject isolated edge jumps; a neighboring sample must agree in direction.
+  const d=current&&(Math.sign(prev)===Math.sign(current)||Math.sign(next)===Math.sign(current))?current:0;
+  if(d){changed++;score+=choices[i].gain;}
+  return [p.x+p.nx*d,p.y+p.ny*d];
+ });
+ return {poly:changed?out:poly,changed,score};
+}
+function refineSceneSilhouettes(rgba,w,h){
+ const stats=[];
+ for(const o of occluderBounds){
+  const radius=isRailing(o)?1:2.5;
+  const result=sourceEdgeRefine(o.poly,rgba,w,h,radius);
+  o.refined=result.poly;o.refinedRows=null;
+  stats.push({name:o.name,adjusted:result.changed,gain:Math.round(result.score)});
+ }
+ silhouetteRevision++;cursorClipCache.clear();rasterCache.clear();receiverMask=null;
+ return stats;
+}
 function contactDepth(o,x){return frontAt(x,(occluderByName.get(supportProfiles[o.name])||o).front);}
-function contactOccluders(x,y,rect){return occluderBounds.filter(o=>o.maxX>=rect.left&&o.minX<=rect.right&&o.maxY>=rect.top&&o.minY<=rect.bottom&&y<=contactDepth(o,x));}
+function contactOccluders(x,y,rect){return occluderBounds.filter(o=>o.maxX+3>=rect.left&&o.minX-3<=rect.right&&o.maxY+3>=rect.top&&o.minY-3<=rect.bottom&&y<=contactDepth(o,x));}
 
 // Railings are hard foreground geometry, never a translucent phase-through overlay.
 // The visual cursor foot can be behind a rail even when its projected shadow falls
@@ -201,18 +267,19 @@ function cursorRailOccluders(x,y,contactY,rect){
 }
 function cursorOccluders(x,y,contactY,rect,phasing){
  const rails=cursorRailOccluders(x,y,contactY,rect);
- const others=phasing?[]:contactOccluders(x,contactY,rect).filter(o=>!isRailing(o));
+ // Only a surface containing the actual player anchor can be phased through.
+ const others=contactOccluders(x,contactY,rect).filter(o=>!isRailing(o)&&(!phasing||!silhouetteContains(o,x,y)));
  return [...rails,...others];
 }
 const actorLayers=new WeakMap(),maskCache=new Map(),rasterCache=new Map(),maskRequests=new WeakMap();
 // Explicit transparent pixels: no dependency on inline SVG fragment/luminance resolution.
 function rasterActorMask(active){
  const names=active.map(o=>o.name).join("|");if(!names&&!draftEnabled())return "none";
- const key=draftRevisionKey()+names;
+ const key=silhouetteRevision+":"+draftRevisionKey()+names;
  if(rasterCache.has(key))return rasterCache.get(key);
  const c=document.createElement("canvas");c.width=1670;c.height=941;const g=c.getContext("2d");g.scale(c.width/mapWidth,c.height/mapHeight);
  g.fillStyle="#fff";g.fillRect(0,0,mapWidth,mapHeight);g.globalCompositeOperation="destination-out";
- for(const o of active){g.beginPath();g.moveTo(...o.poly[0]);for(let i=1;i<o.poly.length;i++)g.lineTo(...o.poly[i]);g.closePath();g.fill();}
+ for(const o of active){const p=silhouette(o);g.beginPath();g.moveTo(...p[0]);for(let i=1;i<p.length;i++)g.lineTo(...p[i]);g.closePath();g.fill();}
  applyDraftRaster(g);
  const url='url("'+c.toDataURL("image/png")+'")';
  if(rasterCache.size>=96)rasterCache.delete(rasterCache.keys().next().value);rasterCache.set(key,url);return url;
@@ -230,7 +297,7 @@ function decodedActorMask(url){
 }
 function liveActorMask(layer,active){
  const key=active.map(o=>o.name).join("|");
- const revisionKey=draftRevisionKey()+key;
+ const revisionKey=silhouetteRevision+":"+draftRevisionKey()+key;
  if(layer.dataset.maskKey===revisionKey&&layer.dataset.maskPending!=="error")return;
  const request={key};maskRequests.set(layer,request);layer.dataset.maskKey=revisionKey;layer.dataset.occluders=key;
  function apply(url){
@@ -252,24 +319,30 @@ function liveActorMask(layer,active){
 // mode switch on every boundary. Adjacent row holes share exact edges.
 const cursorClipCache=new Map();
 function cursorClipPath(active,width,height){
- const key=width+"x"+height+":"+active.map(o=>o.name).join("|");
+ const key=silhouetteRevision+":"+width+"x"+height+":"+active.map(o=>o.name).join("|");
  if(cursorClipCache.has(key))return cursorClipCache.get(key);
  const sx=width/mapWidth,sy=height/mapHeight,fmt=n=>Number(n.toFixed(3));
  let path="M0 0H"+fmt(width)+"V"+fmt(height)+"H0Z";
  if(active.length){
-  const min=Math.max(0,Math.floor(Math.min(...active.map(o=>o.minY))*2));
-  const max=Math.min(mapHeight*2,Math.ceil(Math.max(...active.map(o=>o.maxY))*2));
+  const min=Math.max(0,Math.floor((Math.min(...active.map(o=>o.minY))-3)*2));
+  const max=Math.min(mapHeight*2,Math.ceil((Math.max(...active.map(o=>o.maxY))+3)*2));
   for(let row=min;row<max;row++){
    const y=(row+.5)/2,spans=[];
    for(const o of active){
-    if(y<o.minY||y>=o.maxY)continue;
-    const hits=[],p=o.poly;
-    for(let i=0,j=p.length-1;i<p.length;j=i++){
-     const [ax,ay]=p[j],[bx,by]=p[i];
-     if((ay>y)!==(by>y))hits.push(ax+(bx-ax)*(y-ay)/(by-ay));
+    if(y<o.minY-3||y>=o.maxY+3)continue;
+    if(!o.refinedRows)o.refinedRows=new Map();
+    let intervals=o.refinedRows.get(row);
+    if(!intervals){
+     const hits=[],p=silhouette(o);
+     for(let i=0,j=p.length-1;i<p.length;j=i++){
+      const [ax,ay]=p[j],[bx,by]=p[i];
+      if((ay>y)!==(by>y))hits.push(ax+(bx-ax)*(y-ay)/(by-ay));
+     }
+     hits.sort((a,b)=>a-b);intervals=[];
+     for(let i=0;i+1<hits.length;i+=2)intervals.push([Math.max(0,hits[i]),Math.min(mapWidth,hits[i+1])]);
+     o.refinedRows.set(row,intervals);
     }
-    hits.sort((a,b)=>a-b);
-    for(let i=0;i+1<hits.length;i+=2)spans.push([Math.max(0,hits[i]),Math.min(mapWidth,hits[i+1])]);
+    for(const interval of intervals)spans.push([...interval]);
    }
    spans.sort((a,b)=>a[0]-b[0]);const merged=[];
    for(const span of spans){if(span[1]<=span[0])continue;const tail=merged[merged.length-1];if(tail&&span[0]<=tail[1])tail[1]=Math.max(tail[1],span[1]);else merged.push(span);}
@@ -340,11 +413,11 @@ function draftClipPath(layer,g,rect,active=null,baseline=null){
      if(v!==0)cut=v===1;
      else{
       const x=(l+i+.5)/scaleX,y=(t+j+.5)/scaleY;
-      cut=active.some(o=>x>=o.minX&&x<=o.maxX&&y>=o.minY&&y<=o.maxY&&inPolygon([x,y],o.poly));
+      cut=active.some(o=>silhouetteContains(o,x,y));
      }
     }else if(cut&&active&&original&&original[k]>=128){
      const x=(l+i+.5)/scaleX,y=(t+j+.5)/scaleY;
-     cut=active.some(o=>x>=o.minX&&x<=o.maxX&&y>=o.minY&&y<=o.maxY&&inPolygon([x,y],o.poly));
+     cut=active.some(o=>silhouetteContains(o,x,y));
     }
     if(cut){count++;if(start<0)start=i;}
     else if(start>=0){
@@ -366,9 +439,9 @@ function liveCursorClip(layer,active,rect=null){
  delete layer.dataset.draftCutPixels;
  const width=layer.clientWidth,height=layer.clientHeight,key=active.map(o=>o.name).join("|");
  const clip=cursorClipPath(active,width,height);
- if(layer.dataset.clipKey===width+"x"+height+":"+key)return;
+ if(layer.dataset.clipKey===silhouetteRevision+":"+width+"x"+height+":"+key)return;
  layer.style.clipPath=clip;
- layer.dataset.clipKey=width+"x"+height+":"+key;
+ layer.dataset.clipKey=silhouetteRevision+":"+width+"x"+height+":"+key;
  layer.dataset.occluders=key;layer.dataset.appliedMaskKey=key;layer.dataset.maskPending="false";
 }
 // Shadow receivers are independent of the cleaner's restricted navigation corridors.
@@ -396,7 +469,7 @@ const nonReceivers=[
 const aerialReceivers={orreryAir:[[405,89],[419,65],[448,52],[479,48],[511,53],[535,68],[551,89],[553,111],[542,132],[520,150],[449,152],[425,141],[410,123],[405,107]]};
 function aerialSurfaceAt(x,y){return Object.entries(aerialReceivers).find(([,poly])=>inPolygon([x,y],poly))?.[0]||null;}
 function aerialReceiverAt(x,y){
- return aerialSurfaceAt(x,y)&&!nonReceivers.some(p=>inPolygon([x,y],p))&&!occluderBounds.some(o=>x>=o.minX&&x<=o.maxX&&y>=o.minY&&y<=o.maxY&&inPolygon([x,y],o.poly))?aerialSurfaceAt(x,y):null;
+ return aerialSurfaceAt(x,y)&&!nonReceivers.some(p=>inPolygon([x,y],p))&&!occluderBounds.some(o=>silhouetteContains(o,x,y))?aerialSurfaceAt(x,y):null;
 }
 function aerialShadowCoreFits(x,y){return [[0,0],[-3,0],[3,0],[0,-1.5],[0,1.5]].every(([dx,dy])=>!!aerialReceiverAt(x+dx,y+dy));}
 function aerialShadowProjection(x,y,h){
@@ -412,7 +485,7 @@ function aerialShadowProjection(x,y,h){
 const receiverTier={rearHall:"upper",loungeFloor:"upper",terraceFloor:"upper",deskFloor:"upper",landing:"upper",stairFloor:"stairs",labFloor:"lower"};
 function floorSurfaceAt(x,y){return Object.entries(shadowSurfaces).find(([,p])=>inPolygon([x,y],p))?.[0]||null;}
 function visibleReceiver(x,y){
- return !!floorSurfaceAt(x,y)&&!nonReceivers.some(p=>inPolygon([x,y],p))&&!occluderBounds.some(o=>x>=o.minX&&x<=o.maxX&&y>=o.minY&&y<=o.maxY&&inPolygon([x,y],o.poly));
+ return !!floorSurfaceAt(x,y)&&!nonReceivers.some(p=>inPolygon([x,y],p))&&!occluderBounds.some(o=>silhouetteContains(o,x,y));
 }
 function projectionAllowed(surface,x,y){
  const tier=receiverTier[surface];
@@ -469,13 +542,13 @@ function shadowReceiverMask(){
  const c=document.createElement("canvas");c.width=1670;c.height=941;const g=c.getContext("2d");g.scale(c.width/mapWidth,c.height/mapHeight);
  function paint(poly){g.beginPath();g.moveTo(...poly[0]);for(let i=1;i<poly.length;i++)g.lineTo(...poly[i]);g.closePath();g.fill();}
  g.fillStyle="#fff";for(const p of [...Object.values(shadowSurfaces),...Object.values(aerialReceivers)])paint(p);
- g.globalCompositeOperation="destination-out";for(const p of nonReceivers)paint(p);for(const o of occluderBounds)paint(o.poly);
+ g.globalCompositeOperation="destination-out";for(const p of nonReceivers)paint(p);for(const o of occluderBounds)paint(silhouette(o));
  receiverMask='url("'+c.toDataURL("image/png")+'")';return receiverMask;
 }
 function flightState(x,y){
  const ground=floorProjection(x,y);
  const override=draftOverrideAt(x,y);
- const solids=override===-1?[]:occluderBounds.filter(o=>x>=o.minX&&x<=o.maxX&&y>=o.minY&&y<=o.maxY&&inPolygon([x,y],o.poly));
+ const solids=override===-1?[]:occluderBounds.filter(o=>silhouetteContains(o,x,y));
  const phasing=override===1||solids.length>0;
  // Free air uses screen depth; a supported hover uses the projected floor depth.
  // An intersection stays on the rear side of the intersected visible surface.
@@ -497,7 +570,7 @@ function cursorPresentation(x,y,w,h){
   total++;const p=[x+(u-.5)*w,y+(v-.9)*h];let hit=false;
   const override=draftOverrideAt(...p);
   if(override===1){names.add("painted-foreground");hit=true;}
-  else if(override!==-1)for(const o of front)if(inPolygon(p,o.poly)){names.add(o.name);hit=true;}
+  else if(override!==-1)for(const o of front)if(silhouetteContains(o,...p)){names.add(o.name);hit=true;}
   if(hit)hits++;
  }
  const coverage=hits/Math.max(total,1);
@@ -980,7 +1053,17 @@ for(const o of Object.values(definitions)){o.polys=[poly(...o.origin,o.p),...(o.
 
 const activeEffects=new Map(),preparedEffects=new Map();
 const nativeArt=new Image();let nativePixels=null,artW=0,artH=0;
-nativeArt.onload=()=>{if(nativeArt.naturalWidth!==1670||nativeArt.naturalHeight!==941)return;const c=document.createElement("canvas");c.width=artW=nativeArt.naturalWidth;c.height=artH=nativeArt.naturalHeight;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(nativeArt,0,0);try{nativePixels=g.getImageData(0,0,artW,artH).data;scene.dataset.artReady="true";}catch(e){scene.dataset.artReady="false";}};
+nativeArt.onload=()=>{if(nativeArt.naturalWidth!==1670||nativeArt.naturalHeight!==941)return;const c=document.createElement("canvas");c.width=artW=nativeArt.naturalWidth;c.height=artH=nativeArt.naturalHeight;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(nativeArt,0,0);try{nativePixels=g.getImageData(0,0,artW,artH).data;scene.dataset.artReady="true";}catch(e){scene.dataset.artReady="false";return;}
+ try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);scene.dataset.depthRefined="true";scene.dataset.depthStats=JSON.stringify(stats);shadowLayer.style.maskImage=shadowReceiverMask();shadowLayer.style.webkitMaskImage=shadowReceiverMask();if(shadowDebug)document.getElementById("receiver-debug").style.maskImage=shadowReceiverMask();place();renderCleaner();renderVisitor();if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);installDepthAudit(stats);}catch(e){scene.dataset.depthRefined="error";console.error("Depth refinement:",e);}};
+function installDepthAudit(stats){
+ if(!new URLSearchParams(location.search).has("depth"))return;
+ const c=document.createElement("canvas");c.width=1670;c.height=941;c.className="geometry-debug";c.style.zIndex="10000";c.setAttribute("aria-hidden","true");scene.append(c);
+ const g=c.getContext("2d");g.scale(c.width/mapWidth,c.height/mapHeight);g.lineWidth=.6;
+ function outline(p,color){g.strokeStyle=color;g.beginPath();g.moveTo(...p[0]);for(const v of p.slice(1))g.lineTo(...v);g.closePath();g.stroke();}
+ for(const o of occluderBounds){outline(o.poly,"#ffad5870");outline(silhouette(o),"#75f5ff");}
+ const label=document.createElement("span");label.style.cssText="position:fixed;left:12px;top:12px;z-index:10002;background:#172338ee;color:#fff;padding:8px;font:12px monospace;pointer-events:none";
+ label.textContent="Orange: seed / cyan: source-edge contour | "+stats.filter(v=>v.adjusted).length+" objects refined, "+stats.reduce((n,v)=>n+v.adjusted,0)+" adjusted contour samples";root.append(label);
+}
 nativeArt.crossOrigin="anonymous";nativeArt.src="assets/environments/house-clean-v1.png";
 function paletteMatch(k,r,g,b){if(k==="cyan")return (b>r+20&&g>r+12&&b>95)||(r>185&&g>210&&b>215);if(k==="gold")return (r>155&&g>75&&r>b+35&&g>b+5)||(r>225&&g>205&&b>155);if(k==="water")return b>r+24&&g>r+14&&b>80;if(k==="leaf")return g>r+12&&g>b+6;if(k==="lamp")return r>145&&g>85&&r>b+30&&g>b+12;return true;}
 const toNative=p=>p.map(([x,y])=>[x*1670/mapWidth,y*941/mapHeight]);
