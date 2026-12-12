@@ -90,6 +90,15 @@ with sync_playwright() as p:
     check(page.evaluate("flightState(230,260).phasing && flightState(230,260).objects.includes('sofa')"))
     check(page.evaluate("flightState(20,20).hovering && !flightState(20,20).ground.supported"))
     check(page.evaluate("""()=>{const f=flightState(310,300);return f.ground.supported&&f.ground.y>=300&&f.anchorY<=f.ground.y;}"""))
+    # Verify actual continuous floor-constrained shadow trajectories and blending weights.
+    check(page.evaluate("""()=>{const routes=[[[300,198],[365,192],[455,242],[472,270],[510,278],[620,282]],[[620,282],[448,295],[419,354],[397,401],[411,431],[510,431]],[[198,321],[310,319],[310,290],[310,250],[310,319]],[[20,20],[820,20],[820,460],[20,460],[20,20]],[[180,350],[260,350],[320,330],[410,300],[490,300],[550,280]]];
+        for(const route of routes){let state=[];for(let i=1;i<route.length;i++){
+        const [a,b]=[route[i-1],route[i]],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2);
+        for(let j=0;j<=n;j++){const u=j/n,q=cursorShadowProjection(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u),old=state;
+        state=advanceShadowState(state,q,1/60);
+        if(state.some(p=>!shadowCoreFits(p.x,p.y))||Math.abs(state.reduce((v,p)=>v+p.weight,0)-1)>1e-8)return false;
+        if(old.length===1&&state.length===1&&Math.hypot(state[0].x-old[0].x,state[0].y-old[0].y)>3.51)return false;
+        }}}return true;}"""))
     # Reference-art landmarks checked against the source at 835 x 471:
     # lounge tile, kitchen vertical wall, pond water, east deck, basement, outer void.
     check(page.evaluate("""()=>{const f=floorProjection(310,319);
@@ -106,7 +115,7 @@ with sync_playwright() as p:
         const p=cursorShadowProjection(x,y);if(!p.surface||!shadowCoreFits(p.x,p.y)||!Number.isFinite(p.distance))return false;
         }return true;}"""))
     check(page.evaluate("""()=>{const p=cursorShadowProjection(310,319);return p.source==='contact'&&p.distance===0;}"""))
-    check(page.evaluate("""()=>{const p=cursorShadowProjection(310,290);return p.source==='path'&&p.surface==='loungeFloor';}"""))
+    check(page.evaluate("""()=>{const p=cursorShadowProjection(310,290);return p.surface==='loungeFloor'&&shadowCoreFits(p.x,p.y);}"""))
     check(page.evaluate("""()=>{const p=cursorShadowProjection(203,357);return p.distance>0&&visibleReceiver(p.x,p.y)&&!floorProjection(203,357).supported;}"""))
     check(page.evaluate("""async()=>{const im=new Image();im.src=shadowReceiverMask().slice(5,-2);await im.decode();
         const c=document.createElement('canvas');c.width=1670;c.height=941;const g=c.getContext('2d');g.drawImage(im,0,0);
@@ -310,6 +319,7 @@ with sync_playwright() as p:
         pointer_ref(x,y)
         check(page.locator('#cursor-shadow').is_visible())
         check(page.locator('#cursor-shadow-layer').get_attribute('data-source') in ('contact','path','floor'))
+        run(1200)
         check(page.locator('#cursor-shadow').evaluate("e=>Number(getComputedStyle(e).opacity)>=.46"))
     pointer_ref(350,250)
     check(page.locator('#cursor-bot').evaluate("e=>getComputedStyle(e).pointerEvents==='none'"))

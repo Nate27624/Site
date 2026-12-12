@@ -128,3 +128,8 @@ Commit 79c7a33ea1faa69b5ba368b4d7c3aaf2e0b6a4a9 adds root index.html: actual hou
 ### Hard foreground railing correction
 - User screenshot showed player robot over the upper stair/desk railing. Root cause: the cursor always passed `phaseOverride=true`, disabling every actor mask. The cursor now preserves hard railing occlusion during phasing and uses normal foreground masks when not phasing. The click glint remains unmasked; no artwork was regenerated or replaced.
 - Added active cursor mask alpha and upper stair corner front/behind regression tests. Fixed the existing acceptance test's invalid receiver identifier (stairs -> stairFloor). Browser CI pending.
+
+
+### Continuous grounded shadow motion
+- Refined discrete receiver samples toward the pointer within valid floor geometry; softened path-center preference near floor contact. Shadows slide at up to 210 reference pixels/second along checked receiver segments; disconnected receivers crossfade rather than jumping or painting on walls/void. Independent animation continues after pointer stops and when ambient motion is paused; reduced motion uses direct valid projection.
+- Programmatic geometry simulation: 4032 grid targets, 2097 trajectory frames across six routes, 0 invalid floor centers, max single-layer step 3.500 reference px at 60 Hz, normalized blend weights, 1056 multi-layer transition frames. Browser regression added; actual artwork pixels and browser CI not yet visually verified. Prior CI failed before cursor tests in visitor dash timing (test_browser.py:223).
