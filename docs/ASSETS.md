@@ -28,5 +28,8 @@ The root `index.html` uses the clean plate and Orbit frames for a first interact
 The root homepage now includes a temporary CSS icon and independent cleaner chore cycle; this is an engineering stand-in, not canonical robot artwork. No new generated sprites yet. For visual acceptance, run the browser test with SITE_REAL_ART=1 and optionally SITE_SCREENSHOTS set to an output directory; inspect desktop and mobile captures against the approved reference.
 
 ## Independently authored world furniture
-- `assets/objects/desk-chair/sprite.svg`: transparent complete chair sprite, independently drawn at 80×112 pixels; placement reference rectangle (602,224,40,54).
-- `assets/objects/desk-chair/clean-backing.svg`: separately drawn chair-free desk/floor patch, reference rectangle (600,224,44,58). Provisional restoration, not extracted chair art. The old chair is removed before other object extraction. Only the new sprite alpha controls its visual silhouette. No source-derived animation may overwrite it. Require live visual review and an object-hidden backing check before accepting the asset.
+- `assets/objects/desk-chair/sprite.svg`: transparent complete chair sprite, independently drawn at 80×104 pixels; placement reference rectangle (610,226,40,52).
+- `assets/objects/desk-chair/clean-backing.svg`: separately drawn chair-free desk/floor patch, reference rectangle (608,225,44,57). Provisional restoration, not extracted chair art. The old chair is removed before other object extraction. Only the new sprite alpha controls its visual silhouette. No source-derived animation may overwrite it. Require live visual review and an object-hidden backing check before accepting the asset.
+
+### Chair v2 registration
+The source chair was inspected at native resolution. The new backing extends past its right arm and caster assembly; the replacement is aligned to the actual floor contact. The backing is an authored approximation of hidden desk, keyboard and tile geometry, not a recovered photograph. Require hide/show visual acceptance before migrating additional furniture.

@@ -78,6 +78,11 @@ try:
                     const chair=worldObjectParts.get('desk-chair')[0],rec=worldObjectRecords.get('desk-chair');
                     const [x,y,w,h]=nativeWorldRect(authoredChairSpec.backingRect,c.width,c.height);
                     const [sx,sy,sw,sh]=nativeWorldRect(authoredChairSpec.spriteRect,c.width,c.height);
+                    const repairImage=new Image();repairImage.src=rec.backing;await repairImage.decode();
+                    const patch=document.createElement('canvas');patch.width=w;patch.height=h;
+                    const pg=patch.getContext('2d');pg.imageSmoothingEnabled=false;pg.drawImage(repairImage,0,0,w,h);
+                    const oldChairSamples=[[614,230],[623,238],[635,245],[646,246],[630,269],[617,272],[645,272],[632,276]];
+                    const coverage=oldChairSamples.every(([mx,my])=>pg.getImageData(Math.round(mx*c.width/835)-x,Math.round(my*c.height/471)-y,1,1).data[3]===255);
                     const spriteImage=new Image();spriteImage.src=rec.asset;await spriteImage.decode();
                     const temp=document.createElement('canvas');temp.width=sw;temp.height=sh;
                     const tg=temp.getContext('2d');tg.imageSmoothingEnabled=false;tg.drawImage(spriteImage,0,0,sw,sh);
@@ -91,10 +96,10 @@ try:
                         }
                         if([0,1,2,3].some(j=>original[k+j]!==clean[k+j]))changed++;
                     }
-                    return {mismatch,replacement,changed,parts:all.length,exactSprite,source:rec.source};
+                    return {mismatch,replacement,changed,parts:all.length,exactSprite,coverage,source:rec.source};
                 }""")
                 print("Independent world reconstruction:",audit,flush=True)
-                assert audit["mismatch"]==0 and audit["replacement"]>1000 and audit["changed"]>1000 and audit["exactSprite"] and audit["source"]=="authored-sprite",audit
+                assert audit["mismatch"]==0 and audit["replacement"]>1000 and audit["changed"]>1000 and audit["exactSprite"] and audit["coverage"] and audit["source"]=="authored-sprite",audit
                 page.screenshot(path=str(out / "world-objects.png"))
                 page.get_by_role("button",name="Hide world objects").click()
                 page.screenshot(path=str(out / "world-backing.png"))
