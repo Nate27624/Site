@@ -382,17 +382,19 @@
     }
   ],
   "next": [
-    "Visual acceptance and clean backing for windmill and orrery",
-    "Reuse Orbit frames and normalize anchors; then Dusty/player",
-    "Generate telescope and other technology sprites"
+    "Normalize remaining Orbit expression frames and add talk/reaction states",
+    "Generate Dusty cleaner and player robot directions",
+    "Coordinate cleaned backing and in-scene acceptance for windmill and orrery"
   ],
   "acceptancePolicy": "Cohesive attractive sprite, clean alpha, genuine articulation, stable registration; exact silhouette match is not required. Candidate approval does not imply integrated production acceptance.",
   "reuse": [
     {
       "id": "orbit",
       "path": "assets/characters/orbit/manifest.json",
-      "decision": "Reuse existing 12 frames and idle/talk/blink timings; normalize anchors and validate actual scale before adding directions.",
-      "directionCoverage": "not yet eight-direction"
+      "decision": "Retain original 12 source frames. Five independently normalized native frames committed; remaining expression frames and direction coverage pending.",
+      "directionCoverage": "not yet eight-direction",
+      "nativeManifest": "orbit/manifest.json",
+      "preview": "orbit/preview.html"
     }
   ],
   "orreryAssembly": {
