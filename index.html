@@ -268,7 +268,7 @@ function refineSceneSilhouettes(rgba,w,h){
   o.refined=result.poly;o.refinedRows=null;
   stats.push({name:o.name,adjusted:result.changed,gain:Math.round(result.score)});
  }
- silhouetteRevision++;cursorClipCache.clear();rasterCache.clear();receiverMask=null;
+ silhouetteRevision++;cursorClipCache.clear();rasterCache.clear();
  return stats;
 }
 function contactDepth(o,x){return frontAt(x,(occluderByName.get(supportProfiles[o.name])||o).front);}
@@ -473,7 +473,7 @@ const nonReceivers=[
 const aerialReceivers={orreryAir:[[405,89],[419,65],[448,52],[479,48],[511,53],[535,68],[551,89],[553,111],[542,132],[520,150],[449,152],[425,141],[410,123],[405,107]]};
 function aerialSurfaceAt(x,y){return Object.entries(aerialReceivers).find(([,poly])=>inPolygon([x,y],poly))?.[0]||null;}
 function aerialReceiverAt(x,y){
- return aerialSurfaceAt(x,y)&&!nonReceivers.some(p=>inPolygon([x,y],p))&&!occluderBounds.some(o=>silhouetteContains(o,x,y))?aerialSurfaceAt(x,y):null;
+ return aerialSurfaceAt(x,y)&&!nonReceivers.some(p=>inPolygon([x,y],p))&&!occluderBounds.some(o=>x>=o.minX&&x<=o.maxX&&y>=o.minY&&y<=o.maxY&&inPolygon([x,y],o.poly))?aerialSurfaceAt(x,y):null;
 }
 function aerialShadowCoreFits(x,y){return [[0,0],[-3,0],[3,0],[0,-1.5],[0,1.5]].every(([dx,dy])=>!!aerialReceiverAt(x+dx,y+dy));}
 function aerialShadowProjection(x,y,h){
@@ -489,7 +489,7 @@ function aerialShadowProjection(x,y,h){
 const receiverTier={rearHall:"upper",loungeFloor:"upper",terraceFloor:"upper",deskFloor:"upper",landing:"upper",stairFloor:"stairs",labFloor:"lower"};
 function floorSurfaceAt(x,y){return Object.entries(shadowSurfaces).find(([,p])=>inPolygon([x,y],p))?.[0]||null;}
 function visibleReceiver(x,y){
- return !!floorSurfaceAt(x,y)&&!nonReceivers.some(p=>inPolygon([x,y],p))&&!occluderBounds.some(o=>silhouetteContains(o,x,y));
+ return !!floorSurfaceAt(x,y)&&!nonReceivers.some(p=>inPolygon([x,y],p))&&!occluderBounds.some(o=>x>=o.minX&&x<=o.maxX&&y>=o.minY&&y<=o.maxY&&inPolygon([x,y],o.poly));
 }
 function projectionAllowed(surface,x,y){
  const tier=receiverTier[surface];
@@ -546,7 +546,7 @@ function shadowReceiverMask(){
  const c=document.createElement("canvas");c.width=1670;c.height=941;const g=c.getContext("2d");g.scale(c.width/mapWidth,c.height/mapHeight);
  function paint(poly){g.beginPath();g.moveTo(...poly[0]);for(let i=1;i<poly.length;i++)g.lineTo(...poly[i]);g.closePath();g.fill();}
  g.fillStyle="#fff";for(const p of [...Object.values(shadowSurfaces),...Object.values(aerialReceivers)])paint(p);
- g.globalCompositeOperation="destination-out";for(const p of nonReceivers)paint(p);for(const o of occluderBounds)paint(silhouette(o));
+ g.globalCompositeOperation="destination-out";for(const p of nonReceivers)paint(p);for(const o of occluderBounds)paint(o.poly);
  receiverMask='url("'+c.toDataURL("image/png")+'")';return receiverMask;
 }
 function flightState(x,y){
@@ -1058,7 +1058,7 @@ for(const o of Object.values(definitions)){o.polys=[poly(...o.origin,o.p),...(o.
 const activeEffects=new Map(),preparedEffects=new Map();
 const nativeArt=new Image();let nativePixels=null,artW=0,artH=0;
 nativeArt.onload=()=>{if(nativeArt.naturalWidth!==1670||nativeArt.naturalHeight!==941)return;const c=document.createElement("canvas");c.width=artW=nativeArt.naturalWidth;c.height=artH=nativeArt.naturalHeight;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(nativeArt,0,0);try{nativePixels=g.getImageData(0,0,artW,artH).data;scene.dataset.artReady="true";}catch(e){scene.dataset.artReady="false";return;}
- try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);scene.dataset.depthRefined="true";scene.dataset.depthStats=JSON.stringify(stats);shadowLayer.style.maskImage=shadowReceiverMask();shadowLayer.style.webkitMaskImage=shadowReceiverMask();if(shadowDebug)document.getElementById("receiver-debug").style.maskImage=shadowReceiverMask();place();renderCleaner();renderVisitor();if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);installDepthAudit(stats);}catch(e){scene.dataset.depthRefined="error";console.error("Depth refinement:",e);}};
+ try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);scene.dataset.depthRefined="true";scene.dataset.depthStats=JSON.stringify(stats);place();renderCleaner();renderVisitor();if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);installDepthAudit(stats);}catch(e){scene.dataset.depthRefined="error";console.error("Depth refinement:",e);}};
 function installDepthAudit(stats){
  if(!new URLSearchParams(location.search).has("depth"))return;
  const c=document.createElement("canvas");c.width=1670;c.height=941;c.className="geometry-debug";c.style.zIndex="10000";c.setAttribute("aria-hidden","true");scene.append(c);
