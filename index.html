@@ -1744,25 +1744,59 @@ function ambientFrame(o,kind,phase){
     d=9*wave+32*crest*(.25+.75*glint);break;
    }
    case "waterfall":{
-    // Smooth, vertically interpolated water texture with lively gravity flow.
-    // Let a little motion reach upstream of the lip; leave the curtain unchanged.
-    const y=o.y+j+.5;
-    const t=Math.max(0,Math.min(1,(y-o.lipY)/o.fadeY));
-    const baseGain=t*t*(3-2*t);
-    const lead=Math.max(0,Math.min(1,(y-o.lipY+.75*o.fadeY)/(.75*o.fadeY)));
-    const leadGain=lead*lead*(3-2*lead);
-    const gain=baseGain+.25*leadGain*(1-baseGain);
-    if(gain===0)continue;
+    // The surface approaches the edge slowly, turns over it, then joins the
+    // established vertical curtain. All three use one continuous wave phase.
+    const y=o.y+j+.5, rel=(y-o.lipY)/o.fadeY;
     const lane=.65+.35*Math.sin(i*.18+Math.sin(i*.075));
     const flow=j*.24-angle*3+i*.04;
-    const drift=3*gain*Math.sin(flow);
-    const sampleY=j+drift,y0=Math.floor(sampleY),mix=sampleY-y0;
-    const rowPixel=y=>y>=0&&y<o.h&&o.mask[y*o.w+i]&&o.y+y+.5>o.lipY?(y*o.w+i)*4:p;
-    const a=rowPixel(y0),b=rowPixel(y0+1);
-    const light=10*Math.sin(flow)+44*Math.pow(Math.max(0,Math.cos(flow)),3)*lane;
+    if(rel>=1){
+     // Accepted falling-water renderer: retain exactly its original samples.
+     const drift=3*Math.sin(flow);
+     const sampleY=j+drift,y0=Math.floor(sampleY),mix=sampleY-y0;
+     const rowPixel=y=>y>=0&&y<o.h&&o.mask[y*o.w+i]&&o.y+y+.5>o.lipY?(y*o.w+i)*4:p;
+     const a=rowPixel(y0),b=rowPixel(y0+1);
+     const light=10*Math.sin(flow)+44*Math.pow(Math.max(0,Math.cos(flow)),3)*lane;
+     for(let c=0;c<3;c++){
+      const shifted=o.rgba[a+c]*(1-mix)+o.rgba[b+c]*mix;
+      out[p+c]=o.rgba[p+c]+(shifted-o.rgba[p+c]+light);
+     }
+     continue;
+    }
+    const clamp=t=>Math.max(0,Math.min(1,t));
+    const smooth=t=>t*t*(3-2*t);
+    // Fade in from the first painted water pixels in this column, not an
+    // arbitrary horizontal cut. Limit all work to the traced spillway.
+    const top=o.spillTop?o.spillTop[i]:0;
+    const start=Math.max(o.lipY-1.5*o.fadeY,o.y+top);
+    const enter=smooth(clamp((y-start)/Math.max(2,.55*(o.lipY-start))));
+    const turn=smooth(clamp((rel+.55)/1.55));
+    const join=smooth(clamp(rel));
+    // Phase gradient is steeper on the surface: slow ripples accelerate
+    // into the existing wave train, with matching phase and slope at join.
+    const bend=Math.max(0,1-rel);
+    const surfaceFlow=flow-.11*o.fadeY*bend*bend;
+    const ripple=Math.sin(surfaceFlow);
+    const crest=Math.pow(Math.max(0,Math.cos(surfaceFlow)),3);
+    // Local bilinear advection rotates the texture path into gravity.
+    // Unlike the curtain sampler, it permits water above the lip.
+    const driftX=.85*enter*(1-turn)*Math.sin(surfaceFlow+i*.08);
+    const driftY=(.8+2.2*turn)*enter*ripple;
+    const xx=i+driftX,yy=j+driftY,x0=Math.floor(xx),y0=Math.floor(yy);
+    const fx=xx-x0,fy=yy-y0;
+    const pixel=(x,y,curtain=false)=>x>=0&&x<o.w&&y>=0&&y<o.h&&o.mask[y*o.w+x]&&(!curtain||o.y+y+.5>o.lipY)?(y*o.w+x)*4:p;
+    const aa=pixel(x0,y0),ab=pixel(x0+1,y0),ba=pixel(x0,y0+1),bb=pixel(x0+1,y0+1);
+    const surfaceLight=enter*(5*ripple+(12+15*turn)*crest*lane);
+    // Match the original falling sample exactly at the bottom of the blend.
+    const sy=j+3*Math.sin(flow),cy=Math.floor(sy),cf=sy-cy;
+    const ca=pixel(i,cy,true),cb=pixel(i,cy+1,true);
+    const curtainLight=10*Math.sin(flow)+44*Math.pow(Math.max(0,Math.cos(flow)),3)*lane;
     for(let c=0;c<3;c++){
-     const shifted=o.rgba[a+c]*(1-mix)+o.rgba[b+c]*mix;
-     out[p+c]=o.rgba[p+c]+gain*(shifted-o.rgba[p+c]+light);
+     const base=o.rgba[p+c];
+     const surface=(o.rgba[aa+c]*(1-fx)+o.rgba[ab+c]*fx)*(1-fy)+(o.rgba[ba+c]*(1-fx)+o.rgba[bb+c]*fx)*fy;
+     const surfaceDelta=enter*(.65+.35*turn)*(surface-base)+surfaceLight;
+     const curtain=o.rgba[ca+c]*(1-cf)+o.rgba[cb+c]*cf;
+     const curtainDelta=curtain-base+curtainLight;
+     out[p+c]=base+(1-join)*surfaceDelta+join*curtainDelta;
     }
     continue;
    }
@@ -1810,6 +1844,11 @@ function ambientFrame(o,kind,phase){
 function ensureAmbient(ch){
  if(ambientPatches.has(ch.name))return ambientPatches.get(ch.name);
  const o=preparePatch("ambient:"+ch.name,ambientSpec(ch));if(!o)return null;
+ if(ch.kind==="waterfall"){
+  // Trace the upstream water boundary per native column once, not each frame.
+  o.spillTop=new Int16Array(o.w).fill(o.h);
+  for(let i=0;i<o.w;i++)for(let j=0;j<o.h;j++)if(o.mask[j*o.w+i]){o.spillTop[i]=j;break;}
+ }
  const canvas=document.createElement("canvas");canvas.width=o.w;canvas.height=o.h;canvas.dataset.ambient=ch.name;
  canvas.style.cssText="left:"+o.x/artW*100+"%;top:"+o.y/artH*100+"%;width:"+o.w/artW*100+"%;height:"+o.h/artH*100+"%";
  ambientLayer.insertBefore(canvas,koiLayer);const g=canvas.getContext("2d"),patch={o,canvas,g,last:-1};
