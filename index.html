@@ -519,6 +519,43 @@ const worldFurnitureIds=new Set([
 ]);
 const worldMountedParents={"search-globe":"coffee-table","table-mug-left":"coffee-table","table-mug-right":"coffee-table","sofa-side-books":"sofa","desk-side-globe":"desk-side-shelf"};
 const worldStripBase=new WeakMap();
+// Fully authored replacement: sprite and static backing are separate files.
+const authoredChairSpec={id:"desk-chair",sprite:"assets/objects/desk-chair/sprite.svg",backing:"assets/objects/desk-chair/clean-backing.svg",
+ spriteRect:[602,224,40,54],backingRect:[600,224,44,58]};
+function loadWorldImage(src){
+ return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error("Missing world art: "+src));im.src=src;});
+}
+async function loadAuthoredChair(){return {sprite:await loadWorldImage(authoredChairSpec.sprite),backing:await loadWorldImage(authoredChairSpec.backing)};}
+function nativeWorldRect(rect,w,h){const [x,y,sw,sh]=rect;return [Math.round(x*w/mapWidth),Math.round(y*h/mapHeight),Math.round(sw*w/mapWidth),Math.round(sh*h/mapHeight)];}
+function prepareAuthoredChair(rgba,w,h,art){
+ const c=document.createElement("canvas");c.width=w;c.height=h;
+ const g=c.getContext("2d");g.imageSmoothingEnabled=false;
+ g.putImageData(new ImageData(new Uint8ClampedArray(rgba),w,h),0,0);
+ g.drawImage(art.backing,...nativeWorldRect(authoredChairSpec.backingRect,w,h));
+ const clean=g.getImageData(0,0,w,h).data;
+ const [x,y,sw,sh]=nativeWorldRect(authoredChairSpec.spriteRect,w,h);
+ const sprite=document.createElement("canvas");sprite.width=sw;sprite.height=sh;
+ const sg=sprite.getContext("2d");sg.imageSmoothingEnabled=false;sg.drawImage(art.sprite,0,0,sw,sh);
+ const pixels=sg.getImageData(0,0,sw,sh).data;
+ return {clean,sprite,pixels,x,y,w:sw,h:sh};
+}
+function installAuthoredChairGeometry(o,p,w,h){
+ const sx=w/mapWidth,sy=h/mapHeight,rows=new Map();
+ o.minX=p.x/sx;o.maxX=(p.x+p.w)/sx;o.minY=p.y/sy;o.maxY=(p.y+p.h)/sy;
+ for(let row=Math.floor(o.minY*2);row<Math.ceil(o.maxY*2);row++){
+  const j=Math.floor((row+.5)/2*sy)-p.y;if(j<0||j>=p.h)continue;
+  let start=-1;const spans=[];
+  for(let i=0;i<=p.w;i++){
+   const v=i<p.w&&p.pixels[(j*p.w+i)*4+3]>=128;
+   if(v&&start<0)start=i;
+   if(!v&&start>=0){spans.push([(p.x+start)/sx,(p.x+i)/sx]);start=-1;}
+  }
+  if(spans.length)rows.set(row,spans);
+ }
+ o.detailRows=rows;
+ o.refinedRows=null;
+}
+
 // Compact furniture is a coherent object. Only long rails need strip depth.
 const worldCompactFootprints={
  "desk-chair":[[610,270],[619,265],[629,266],[638,273],[621,278],[612,274]],
@@ -546,6 +583,7 @@ function worldPatchPixels(base,w,h,x,y,patch,data){
  return out;
 }
 function worldPaintPatch(id,patch=null,data=null){
+ if(patch&&worldObjectRecords.get(id)?.source==="authored-sprite")return;
  for(const c of worldObjectParts.get(id)||[]){
   const p=worldStripBase.get(c);if(!p)continue;
   const rgba=worldPatchPixels(p.pixels,c.width,c.height,p.x,p.y,patch,data);
@@ -611,9 +649,12 @@ function repairWorldBacking(rgba,w,h,owner){
  }
  return {pixels:out,repaired:tail};
 }
-function installWorldObjects(scene,rgba,w,h){
- const sx=w/mapWidth,sy=h/mapHeight;
- const selected=occluderBounds.filter(o=>railFamily(o)||worldFurnitureIds.has(o.name));
+function installWorldObjects(scene,rgba,w,h,chairArt){
+ const sx=w/mapWidth,sy=h/mapHeight,chair=prepareAuthoredChair(rgba,w,h,chairArt);
+ // Remove the baked chair before any extraction; the authored chair is never
+ // constructed from source silhouette pixels or included in ownership repair.
+ rgba=chair.clean;
+ const selected=occluderBounds.filter(o=>o.name!=="desk-chair"&&(railFamily(o)||worldFurnitureIds.has(o.name)));
  const records=selected.map(worldObjectRecord),owner=new Uint16Array(w*h);
  // Exclusive pixel ownership. Later foreground objects take precedence in
  // overlapping source contours; no pixel is duplicated across world sprites.
@@ -633,7 +674,7 @@ function installWorldObjects(scene,rgba,w,h){
   }
  }
  // Do not pull unconverted foreground furniture/props into a new object.
- const unmigrated=occluderBounds.filter(o=>!selected.includes(o));
+ const unmigrated=occluderBounds.filter(o=>o.name!=="desk-chair"&&!selected.includes(o));
  for(const o of unmigrated){
   const l=Math.max(0,Math.floor((o.minX-3)*sx)),r=Math.min(w,Math.ceil((o.maxX+3)*sx));
   const t=Math.max(0,Math.floor((o.minY-3)*sy)),b=Math.min(h,Math.ceil((o.maxY+3)*sy));
@@ -675,8 +716,20 @@ function installWorldObjects(scene,rgba,w,h){
   if(count){staged.push([rec,parts]);counts[rec.id]=count;}
  }
  const total=Object.values(counts).reduce((a,b)=>a+b,0);
- if(!counts.sofa||!counts["coffee-table"]||!counts["desk-chair"]||total!==repaired.repaired)throw Error("World object ownership incomplete");
+ if(!counts.sofa||!counts["coffee-table"]||total!==repaired.repaired)throw Error("World object ownership incomplete");
+ const chairObject=occluderByName.get("desk-chair"),chairRecord=worldObjectRecord(chairObject);
+ chairRecord.source="authored-sprite";chairRecord.asset=authoredChairSpec.sprite;chairRecord.backing=authoredChairSpec.backing;
+ const c=chair.sprite;
+ c.dataset.worldObject="desk-chair";c.dataset.worldKind="furniture";c.dataset.worldSource="authored-sprite";
+ c.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;left:"+chair.x/w*100+"%;top:"+chair.y/h*100+"%;width:"+chair.w/w*100+"%;height:"+chair.h/h*100+"%;z-index:"+(depth(chairRecord.sortDepth)+1);
+ worldStripBase.set(c,{x:chair.x,y:chair.y,pixels:chair.pixels});
+ const chairCount=chair.pixels.filter((v,i)=>i%4===3&&v>0).length;
+ if(!chairCount)throw Error("Authored chair is empty");
+ fragment.append(c);staged.push([chairRecord,[c]]);counts["desk-chair"]=chairCount;
+ installAuthoredChairGeometry(chairObject,chair,w,h);
  scene.prepend(fragment);scene.style.backgroundImage="none";
+ scene.dataset.authoredChair="ready";
+ scene.dataset.authoredChairPixels=String(chairCount);
  for(const [rec,parts] of staged){worldObjectRecords.set(rec.id,rec);worldObjectParts.set(rec.id,parts);}
  // Even empty rail components must not reintroduce old floor-shaped masks.
  for(const o of selected)if(railFamily(o)&&!worldObjectParts.has(o.name))worldObjectParts.set(o.name,[]);
@@ -2243,7 +2296,7 @@ function installSpriteReview(batch,art){
 const nativeArt=new Image();let nativePixels=null,artW=0,artH=0;
 nativeArt.onload=async()=>{if(nativeArt.naturalWidth!==1670||nativeArt.naturalHeight!==941)return;const c=document.createElement("canvas");c.width=artW=nativeArt.naturalWidth;c.height=artH=nativeArt.naturalHeight;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(nativeArt,0,0);try{nativePixels=g.getImageData(0,0,artW,artH).data;scene.dataset.artReady="true";}catch(e){scene.dataset.artReady="false";return;}
  try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);const spriteMode=new URLSearchParams(location.search).get("sprites");if(spriteMode==="review"||spriteMode==="preview"){const batch=buildObjectSprites(nativePixels,artW,artH,occluderBounds,[...Object.values(floorZones),...Object.values(shadowSurfaces)]);if(spriteMode==="preview")activateSpriteCandidates(batch);scene.dataset.spriteMode=spriteMode;scene.dataset.spriteCount=String(batch.records.length);installSpriteReview(batch,nativeArt);}const stairsMode=new URLSearchParams(location.search).get("stairs");if(stairsMode==="independent"){try{await installIndependentStairs(nativePixels,artW,artH);}catch(e){scene.dataset.stairArtwork="fallback";console.error("Independent stairs:",e);}}else if(stairsMode==="layers")installStairForeground(scene,nativePixels,artW,artH);
- if(worldObjectMode){try{installWorldObjects(scene,nativePixels,artW,artH);}catch(e){scene.dataset.worldObjects="fallback";console.error("World objects:",e);}}
+ if(worldObjectMode){try{const chairArt=await loadAuthoredChair();installWorldObjects(scene,nativePixels,artW,artH,chairArt);}catch(e){scene.dataset.worldObjects="fallback";console.error("World objects:",e);}}
  if(!worldObjectParts.size&&new URLSearchParams(location.search).get("rails")==="independent"){try{installIndependentRailings(nativePixels,artW,artH);}catch(e){scene.dataset.railArtwork="fallback";console.error("Independent railings:",e);}}
  scene.dataset.depthRefined="true";scene.dataset.depthStats=JSON.stringify(stats);receiverMask=null;shadowLayer.style.maskImage=shadowReceiverMask();shadowLayer.style.webkitMaskImage=shadowReceiverMask();exhaustLayer.style.maskImage=shadowReceiverMask();exhaustLayer.style.webkitMaskImage=shadowReceiverMask();draftMask?.refreshBaseline?.();place();renderCleaner();renderVisitor();if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);installDepthAudit(stats);}catch(e){scene.dataset.depthRefined="error";console.error("Depth refinement:",e);}};
 function installDepthAudit(stats){
@@ -2912,6 +2965,11 @@ function ensureFurnitureMotion(spec){
 }
 function drawFurnitureMotion(ms){
  for(const spec of furnitureMotionSpecs){
+  // Source-derived animation frames must never repaint the authored chair.
+  if(worldObjectRecords.get(spec.id)?.source==="authored-sprite"){
+   const old=furnitureMotion.get(spec.id);if(old)old.canvas.hidden=true;
+   continue;
+  }
   const p=ensureFurnitureMotion(spec);if(!p)continue;
   const click=furnitureClicks.get(spec.id),age=click===undefined?Infinity:ms-click;
   const reaction=age>=0&&age<780?Math.sin(Math.PI*age/780):0;
