@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - index.html
+      - engine/**
       - tests/test_browser.py
       - tests/test_sprite_review.py
       - tests/sprite-extraction.cjs
@@ -28,6 +29,7 @@ jobs:
       - run: pip install playwright pillow
       - run: python -m playwright install --with-deps chromium
       - run: node tests/sprite-extraction.cjs
+      - run: node tests/engine-foundation.mjs
       - run: python tests/test_sprite_review.py
       - run: python tests/test_browser.py
       - run: SITE_REAL_ART=1 SITE_SCREENSHOTS=homepage-screenshots python tests/test_browser.py

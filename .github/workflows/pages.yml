@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - index.html
+      - engine/**
       - lounge-lab/index.html
       - art-lab/**
       - assets/environments/house-clean-v1.png
@@ -36,6 +37,7 @@ jobs:
           set -euo pipefail
           mkdir -p _site/assets/environments _site/assets/characters/orbit/frames
           cp index.html _site/
+          cp -R engine _site/engine
           mkdir -p _site/lounge-lab
           cp lounge-lab/index.html _site/lounge-lab/
           mkdir -p _site/art-lab
@@ -51,7 +53,7 @@ jobs:
             cp "assets/characters/orbit/frames/${frame}.png" _site/assets/characters/orbit/frames/
           done
           touch _site/.nojekyll
-          test "$(find _site -type f | wc -l)" -eq 33
+          test "$(find _site -type f | wc -l)" -eq 39
           # Independently authored runtime sprite and clean backing.
           mkdir -p _site/assets/objects/desk-chair
           cp assets/objects/desk-chair/sprite.svg assets/objects/desk-chair/clean-backing.svg assets/objects/desk-chair/swivel.png _site/assets/objects/desk-chair/
