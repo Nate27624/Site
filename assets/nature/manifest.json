@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "owner": "Nature and Environmental Sprite Engineer",
+  "status": "candidate-only; not production integrated",
+  "baseline": {
+    "path": "assets/environments/house-clean-v1.png",
+    "width": 1670,
+    "height": 941,
+    "git_blob": "509a091455ee5793f4953cdd67c9f688a36d6a18"
+  },
+  "master": {
+    "path": "assets/reference/master-approved.png",
+    "git_blob": "16496a3c3c8caee391cdae60222c40fefbdec746",
+    "visual_review": "not retrieved; exact production plate inspected"
+  },
+  "assets": [
+    {
+      "id": "pink-flowering-tree",
+      "status": "technical-pass / visual-revision-required",
+      "source": "independent image generation; mirrored to match trunk and warm light; resized and alpha thresholded",
+      "source_sha256": "710a1d42e28c47d07a642118d54d2c81b721f227429d3b4f411e69f8490393b4",
+      "idle": "tree/idle.png",
+      "atlas": "tree/sway-atlas.png",
+      "origin": [
+        7,
+        394
+      ],
+      "dimensions": [
+        296,
+        248
+      ],
+      "anchor": [
+        161,
+        236
+      ],
+      "depth": "provisional contact depth; original terrace-tree-trunk lab depth 314; rail and canopy order requires integration review",
+      "animation": {
+        "frames": 24,
+        "unique_frames": 13,
+        "columns": 6,
+        "rows": 4,
+        "frame_ms": 160,
+        "loop_ms": 3840,
+        "method": "integer scanline displacement of generated art, max 4 px; rows 184–247 fixed",
+        "reduced_motion": "idle cel"
+      },
+      "audit": {
+        "opaque_pixels": 28320,
+        "transparent_pixels": 45088,
+        "nontransparent_border_pixels": 0,
+        "fixed_trunk_rows": [
+          184,
+          247
+        ],
+        "pixel_count_preserved": true,
+        "seam_changed_pixels": 13647,
+        "max_adjacent_changed_pixels": 13647,
+        "idle_git_blob": "d9f23ead27a5c2ad5780e95e109dd0d943b555dd",
+        "atlas_git_blob": "4d5c0483b8880ce02305e7e76e7c2055cfb94ddc"
+      },
+      "blockers": [
+        "Canopy shape and blossom palette differ from production reference; overlay not accepted.",
+        "No reconstructed backdrop; never draw this over baked tree in production.",
+        "Trunk and foliage not yet separate independent layers; lower trunk held fixed across frames.",
+        "No click-triggered blossom reaction yet."
+      ]
+    }
+  ],
+  "queue": [
+    "tree visual revision and background-removal contract",
+    "greenhouse vegetation",
+    "individual potted plants",
+    "koi swimming",
+    "pond surface",
+    "six distinct waterfalls",
+    "clouds",
+    "environmental particles"
+  ]
+}
