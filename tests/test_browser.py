@@ -394,11 +394,28 @@ with sync_playwright() as p:
     pointer_ref(310,319)
     check(page.locator('#cursor-bot').is_visible())
     check(preview_layer.get_attribute('data-clip-key')=='draft' and cut_pixels()>0)
+    check(page.evaluate("draftOverrideAt(315,319)===1 && draftOverrideAt(230,260)===-1 && draftOverrideAt(20,20)===0"))
+    # Real compositor pixels, rather than just painter alpha or path metadata.
+    page.evaluate("""()=>{const p=document.createElement('div');p.id='draft-live-probe';p.className='actor-layer';
+        p.style.cssText='position:absolute;inset:0;z-index:9999;background:rgb(255,0,255);pointer-events:none';
+        document.getElementById('scene').append(p);
+        liveCursorClip(p,[occluderByName.get('sofa')],{left:170,right:340,top:245,bottom:335});}""")
+    run(80)
+    r=page.locator('#scene').bounding_box()
+    live=Image.open(BytesIO(page.screenshot()))
+    check(pixel(live,315,319)!=(255,0,255) and pixel(live,230,260)==(255,0,255) and pixel(live,180,260)==(255,0,255))
+    page.evaluate("document.getElementById('draft-live-probe').remove()")
+    # NPC raster masks share the exact same add/erase pixels.
+    check(page.evaluate("""async()=>{const url=rasterActorMask([occluderByName.get('sofa')]);const im=new Image();im.src=url.slice(5,-2);await im.decode();
+        const c=document.createElement('canvas');c.width=1670;c.height=941;const g=c.getContext('2d');g.drawImage(im,0,0);
+        const alpha=(x,y)=>g.getImageData(Math.floor(x*c.width/835),Math.floor(y*c.height/471),1,1).data[3];
+        return alpha(315,319)<10&&alpha(230,260)>240&&alpha(180,260)>240;}"""))
     pointer_ref(206,299)
     page.keyboard.down('Shift')
     check(alpha(310,319)==255 and alpha(230,260)==0)
     page.locator('#mask-live').uncheck()
     page.keyboard.up('Shift')
+    check(page.evaluate("draftOverrideAt(315,319)===0 && draftOverrideAt(230,260)===0"))
     check(page.evaluate("inPolygon([230,260],occluderByName.get('sofa').poly)"))
     # Short crossings remain opaque; phase requires a continuous 45ms overlap.
     check(page.evaluate("""()=>{let s={since:null};for(let t=0;t<1000;t+=5){

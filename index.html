@@ -207,11 +207,13 @@ function cursorOccluders(x,y,contactY,rect,phasing){
 const actorLayers=new WeakMap(),maskCache=new Map(),rasterCache=new Map(),maskRequests=new WeakMap();
 // Explicit transparent pixels: no dependency on inline SVG fragment/luminance resolution.
 function rasterActorMask(active){
- const key=active.map(o=>o.name).join("|");if(!key)return "none";
+ const names=active.map(o=>o.name).join("|");if(!names&&!draftEnabled())return "none";
+ const key=draftRevisionKey()+names;
  if(rasterCache.has(key))return rasterCache.get(key);
  const c=document.createElement("canvas");c.width=1670;c.height=941;const g=c.getContext("2d");g.scale(c.width/mapWidth,c.height/mapHeight);
  g.fillStyle="#fff";g.fillRect(0,0,mapWidth,mapHeight);g.globalCompositeOperation="destination-out";
  for(const o of active){g.beginPath();g.moveTo(...o.poly[0]);for(let i=1;i<o.poly.length;i++)g.lineTo(...o.poly[i]);g.closePath();g.fill();}
+ applyDraftRaster(g);
  const url='url("'+c.toDataURL("image/png")+'")';
  if(rasterCache.size>=96)rasterCache.delete(rasterCache.keys().next().value);rasterCache.set(key,url);return url;
 }
@@ -228,13 +230,14 @@ function decodedActorMask(url){
 }
 function liveActorMask(layer,active){
  const key=active.map(o=>o.name).join("|");
- if(layer.dataset.maskKey===key&&layer.dataset.maskPending!=="error")return;
- const request={key};maskRequests.set(layer,request);layer.dataset.maskKey=key;layer.dataset.occluders=key;
+ const revisionKey=draftRevisionKey()+key;
+ if(layer.dataset.maskKey===revisionKey&&layer.dataset.maskPending!=="error")return;
+ const request={key};maskRequests.set(layer,request);layer.dataset.maskKey=revisionKey;layer.dataset.occluders=key;
  function apply(url){
   if(maskRequests.get(layer)!==request)return;
   layer.style.maskImage=url;layer.style.webkitMaskImage=url;layer.dataset.appliedMaskKey=key;layer.dataset.maskPending="false";
  }
- if(!key){apply("none");return;}
+ if(!key&&!draftEnabled()){apply("none");return;}
  const url=rasterActorMask(active),entry=decodedActorMask(url);
  if(entry.decoded){apply(url);return;}
  layer.dataset.maskPending="true";
@@ -279,6 +282,43 @@ function cursorClipPath(active,width,height){
  cursorClipCache.set(key,value);return value;
 }
 let draftMask=null;
+// Explicit brush strokes override hard clipping, not merely the difference
+// from the union. Unpainted pixels still honor original per-object depth.
+function draftEnabled(){return !!(draftMask?.enabled&&draftMask.changed&&!draftMask.editing&&draftMask.correction);}
+function correctionValue(data,k){return data[k+3]<128?0:data[k]>data[k+2]?1:-1;}
+function draftOverrideAt(x,y){
+ if(!draftEnabled()||x<0||x>=mapWidth||y<0||y>=mapHeight)return 0;
+ const c=draftMask.correction,ix=Math.floor(x*c.width/mapWidth),iy=Math.floor(y*c.height/mapHeight);
+ return correctionValue(c.data,(iy*c.width+ix)*4);
+}
+function compileDraftCorrection(strokes){
+ if(!strokes.length)return null;
+ const c=document.createElement("canvas");c.width=1670;c.height=941;
+ const g=c.getContext("2d",{willReadFrequently:true});g.scale(c.width/mapWidth,c.height/mapHeight);
+ for(const s of strokes){
+  const color=s.mode==="add"?"#ff0000":"#0000ff";
+  paintMaskSegment(g,"add",s.diameter,s.points[0],s.points[0],color);
+  for(let i=1;i<s.points.length;i++)paintMaskSegment(g,"add",s.diameter,s.points[i-1],s.points[i],color);
+ }
+ const data=g.getImageData(0,0,c.width,c.height).data;
+ const layer=()=>{const el=document.createElement("canvas");el.width=c.width;el.height=c.height;const ctx=el.getContext("2d");return {el,ctx,image:ctx.createImageData(c.width,c.height)};};
+ const add=layer(),erase=layer();
+ for(let k=0;k<data.length;k+=4){
+  const v=correctionValue(data,k);if(!v)continue;
+  const dest=v===1?add.image.data:erase.image.data;
+  dest[k]=dest[k+1]=dest[k+2]=dest[k+3]=255;
+ }
+ add.ctx.putImageData(add.image,0,0);erase.ctx.putImageData(erase.image,0,0);
+ return {width:c.width,height:c.height,data,add:add.el,erase:erase.el};
+}
+function applyDraftRaster(g){
+ if(!draftEnabled())return;
+ const c=draftMask.correction;
+ g.save();g.setTransform(1,0,0,1,0,0);
+ g.globalCompositeOperation="destination-out";g.drawImage(c.add,0,0);
+ g.globalCompositeOperation="source-over";g.drawImage(c.erase,0,0);g.restore();
+}
+function draftRevisionKey(){return draftEnabled()?"draft:"+draftMask.revision+":" : "";}
 // Convert only the immediate sprite footprint to a synchronous vector clip.
 // Erasing removes foreground pixels; new pixels are provisional hard occluders.
 function draftClipPath(layer,g,rect,active=null,baseline=null){
@@ -295,7 +335,14 @@ function draftClipPath(layer,g,rect,active=null,baseline=null){
    for(let i=0;i<=w;i++){
     const k=(j*w+i)*4+3;
     let cut=i<w&&edited[k]>=128;
-    if(cut&&active&&original&&original[k]>=128){
+    if(i<w&&active&&draftEnabled()){
+     const correction=draftMask.correction,v=correctionValue(correction.data,((t+j)*c.width+l+i)*4);
+     if(v!==0)cut=v===1;
+     else{
+      const x=(l+i+.5)/scaleX,y=(t+j+.5)/scaleY;
+      cut=active.some(o=>x>=o.minX&&x<=o.maxX&&y>=o.minY&&y<=o.maxY&&inPolygon([x,y],o.poly));
+     }
+    }else if(cut&&active&&original&&original[k]>=128){
      const x=(l+i+.5)/scaleX,y=(t+j+.5)/scaleY;
      cut=active.some(o=>x>=o.minX&&x<=o.maxX&&y>=o.minY&&y<=o.maxY&&inPolygon([x,y],o.poly));
     }
@@ -311,7 +358,7 @@ function draftClipPath(layer,g,rect,active=null,baseline=null){
  return 'path(evenodd, "'+path+'")';
 }
 function liveCursorClip(layer,active,rect=null){
- if(rect&&draftMask?.changed&&draftMask.enabled&&!draftMask.editing){
+ if(rect&&draftEnabled()){
   const key=active.map(o=>o.name).join("|");
   layer.style.clipPath=draftClipPath(layer,draftMask.g,rect,active,draftMask.baseline);
   layer.dataset.clipKey="draft";layer.dataset.occluders=key;layer.dataset.appliedMaskKey=key;layer.dataset.maskPending="false";return;
@@ -427,12 +474,13 @@ function shadowReceiverMask(){
 }
 function flightState(x,y){
  const ground=floorProjection(x,y);
- const solids=occluderBounds.filter(o=>x>=o.minX&&x<=o.maxX&&y>=o.minY&&y<=o.maxY&&inPolygon([x,y],o.poly));
- const phasing=solids.length>0;
+ const override=draftOverrideAt(x,y);
+ const solids=override===-1?[]:occluderBounds.filter(o=>x>=o.minX&&x<=o.maxX&&y>=o.minY&&y<=o.maxY&&inPolygon([x,y],o.poly));
+ const phasing=override===1||solids.length>0;
  // Free air uses screen depth; a supported hover uses the projected floor depth.
  // An intersection stays on the rear side of the intersected visible surface.
  const anchorY=phasing?Math.min(ground.y,...solids.map(o=>contactDepth(o,x)-.5)):ground.y;
- return {ground,anchorY,phasing,hovering:!ground.supported||ground.height>7,objects:solids.map(o=>o.name)};
+ return {ground,anchorY,phasing,hovering:!ground.supported||ground.height>7,objects:[...solids.map(o=>o.name),...(override===1?["painted-foreground"]:[])]};
 }
 // Use the sprite's projected footprint, not just the mouse point. Sample the
 // actual body and hat extents at scene scale; ignore the decorative dash trail.
@@ -447,7 +495,9 @@ function cursorPresentation(x,y,w,h){
   const thruster=v>=.91&&Math.abs(u-.5)<.15;
   if(!body&&!hat&&!thruster)continue;
   total++;const p=[x+(u-.5)*w,y+(v-.9)*h];let hit=false;
-  for(const o of front)if(inPolygon(p,o.poly)){names.add(o.name);hit=true;}
+  const override=draftOverrideAt(...p);
+  if(override===1){names.add("painted-foreground");hit=true;}
+  else if(override!==-1)for(const o of front)if(inPolygon(p,o.poly)){names.add(o.name);hit=true;}
   if(hit)hits++;
  }
  const coverage=hits/Math.max(total,1);
@@ -544,9 +594,9 @@ function drawPainterBaseline(g){
   g.closePath();g.fill();
  }
 }
-function paintMaskSegment(g,mode,diameter,a,b){
+function paintMaskSegment(g,mode,diameter,a,b,color="#ff4d79"){
  g.save();g.globalCompositeOperation=mode==="erase"?"destination-out":"source-over";
- g.strokeStyle=g.fillStyle="#ff4d79";g.lineCap="round";g.lineJoin="round";g.lineWidth=diameter;
+ g.strokeStyle=g.fillStyle=color;g.lineCap="round";g.lineJoin="round";g.lineWidth=diameter;
  if(a[0]===b[0]&&a[1]===b[1]){g.beginPath();g.arc(a[0],a[1],diameter/2,0,Math.PI*2);g.fill();}
  else{g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();}
  g.restore();
@@ -770,7 +820,11 @@ function installMaskPainter(){
  const get=id=>panel.querySelector("#"+id),size=get("mask-size"),status=get("mask-painter-status");
  const baseline=painterBaselineId(),storageKey="site-mask-painter-v1-"+baseline;
  let strokes=[],redo=[],active=false,painting=null,mode="add",lastMouse=null,storageOK=true,initialized=false,previewPoint=null;
- draftMask={g,baseline:baselineG,changed:false,enabled:true,editing:false};
+ draftMask={g,baseline:baselineG,changed:false,enabled:true,editing:false,revision:0,correction:null};
+ function applyDraft(){
+  draftMask.correction=compileDraftCorrection(strokes);draftMask.revision++;
+  rasterCache.clear();decodedMasks.clear();
+ }
  function refreshPreview(){
   if(!active||!previewPoint)return;
   cursor.hidden=false;cursor.dataset.phasing="false";cursor.dataset.animate="false";
@@ -802,7 +856,7 @@ function installMaskPainter(){
   if(initialized)return;initialized=true;
   try{const saved=JSON.parse(localStorage.getItem(storageKey)||"null");if(saved&&saved.baseline===baseline&&Array.isArray(saved.strokes)&&saved.strokes.every(validPainterStroke))strokes=saved.strokes;}
   catch(e){storageOK=false;}
-  redraw();persist();
+  redraw();persist();if(strokes.length)applyDraft();
  }
  function point(e){
   const [x,y]=referencePoint(scene,e.clientX,e.clientY);
@@ -846,7 +900,7 @@ function installMaskPainter(){
  function redoStroke(){finishStroke();if(redo.length){strokes.push(redo.pop());redraw();persist();}}
  function exportData(){
   finishStroke();
-  return {schema:"site-foreground-mask-review-v1",baselineCommit:"48386b23e4adf80818116aea7bd0115f101f7809",baselineId:baseline,artwork:"assets/environments/house-clean-v1.png",referenceSize:{width:mapWidth,height:mapHeight},nativeSize:{width:canvas.width,height:canvas.height},semantics:"Opaque pink pixels are proposed foreground occlusion; transparent pixels are clear. This is a review union, not a replacement for per-object depth profiles.",baselineObjects:occluderBounds.map(o=>({name:o.name,base:o.base,polygon:o.poly,front:o.front,support:supportProfiles[o.name]||null})),strokes,editedMaskPng:canvas.toDataURL("image/png")};
+  return {schema:"site-foreground-mask-review-v1",baselineCommit:"48386b23e4adf80818116aea7bd0115f101f7809",baselineId:baseline,artwork:"assets/environments/house-clean-v1.png",referenceSize:{width:mapWidth,height:mapHeight},nativeSize:{width:canvas.width,height:canvas.height},semantics:"Pink is the edited foreground union. Explicit brush strokes override live clipping and phase overlap locally; untouched pixels retain object-specific depth.",baselineObjects:occluderBounds.map(o=>({name:o.name,base:o.base,polygon:o.poly,front:o.front,support:supportProfiles[o.name]||null})),strokes,editedMaskPng:canvas.toDataURL("image/png")};
  }
  function download(blob,name){
   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
@@ -863,6 +917,7 @@ function installMaskPainter(){
  }
  function hide(resume=true){
   if(!active)return;finishStroke();active=false;draftMask.editing=false;delete root.dataset.maskEditor;canvas.hidden=true;panel.hidden=true;ring.hidden=true;hideCursor();
+  applyDraft();place();renderCleaner();renderVisitor();
   if(resume&&lastMouse){
    const {x,y}=lastMouse,target=document.elementFromPoint(x,y);
    if(target&&scene.contains(target))pointerMove({pointerType:"mouse",clientX:x,clientY:y,timeStamp:performance.now(),target});
@@ -890,6 +945,8 @@ function installMaskPainter(){
  window.addEventListener("keyup",e=>{if(e.key==="Shift"&&!e.shiftKey)hide();},true);
  window.addEventListener("blur",()=>hide(false));
  document.addEventListener("visibilitychange",()=>{if(document.hidden)hide(false);});
+ // Load the locally saved draft before the first gameplay frame.
+ initialize();
 }
 installMaskPainter();
 const roomNames={lounge:"Lounge",hall:"Hall",portal:"Portal",observatory:"Observatory",desk:"Workstation",terrace:"Terrace",landing:"Landing",stairs:"Stairs",lab:"Lab"};
