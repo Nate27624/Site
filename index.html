@@ -49,6 +49,36 @@ main[data-input="mouse"] #visitor{visibility:hidden}
 @keyframes hatBob{0%,100%{translate:0 0}50%{translate:0 -1px}}
 @keyframes botBlink{0%,94%,100%{scale:1 1}96%,98%{scale:1 .2}}
 @media(prefers-reduced-motion:reduce){#cursor-bot *,#visitor .bot-hat{animation:none!important}}
+/* Object reactions: separate, non-intercepting retro-game animation layers. */
+.object-fx{position:absolute;z-index:2;transform:translate(-50%,-50%);pointer-events:none;width:12%;aspect-ratio:1;--fx:#9ce9dc}
+.object-fx i{position:absolute;display:block;left:50%;top:50%;width:5%;aspect-ratio:1;background:var(--fx);box-shadow:0 0 0 1px #243d52;opacity:0;animation:pixelBurst .85s steps(7,end) both;animation-delay:var(--delay,0ms)}
+@keyframes pixelBurst{0%{opacity:1;transform:translate(-50%,-50%)}75%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy)))}}
+.object-fx::before,.object-fx::after{content:"";position:absolute;pointer-events:none}
+.fx-pond::before,.fx-pond::after{inset:35% 12%;border:2px solid #c4fff0;border-radius:50%;animation:ripple 1.1s steps(8,end) both}
+.fx-pond::after{animation-delay:.2s}
+@keyframes ripple{0%{opacity:1;scale:.25}100%{opacity:0;scale:1.6}}
+.fx-kitchen::before,.fx-kitchen::after{left:43%;top:40%;width:14%;height:19%;background:#e5e4d4;clip-path:polygon(25% 0,75% 0,75% 20%,100% 20%,100% 80%,70% 80%,70% 100%,20% 100%,20% 80%,0 80%,0 20%,25% 20%);animation:steam 1.2s steps(7,end) both}
+.fx-kitchen::after{left:55%;animation-delay:.2s}
+@keyframes steam{0%{opacity:.9;translate:0 0}100%{opacity:0;translate:10% -280%}}
+.fx-telescope::before{left:50%;top:50%;width:62%;height:8%;background:linear-gradient(90deg,#d4eefe,#a8e4ff00);transform-origin:0 50%;animation:sweep .95s steps(9,end) both}
+@keyframes sweep{0%{opacity:0;rotate:-65deg}20%{opacity:.9}80%{opacity:.9}100%{opacity:0;rotate:40deg}}
+.fx-orrery::before,.fx-orrery::after{inset:15% 20%;border:2px dashed #f3d28d;border-radius:50%;animation:orbitSpin 1.2s steps(12,end) both}
+.fx-orrery::after{inset:30% 34%;border-color:#90e5ec;animation-direction:reverse}
+@keyframes orbitSpin{0%{opacity:0;rotate:0deg}20%,80%{opacity:.9}100%{opacity:0;rotate:180deg}}
+.fx-portal::before,.fx-portal::after{inset:12% 30%;border:3px solid #8eecdf;border-radius:45%;animation:portalPulse .95s steps(8,end) both;box-shadow:0 0 9px #70cfea,inset 0 0 8px #70cfea}
+.fx-portal::after{inset:23% 38%;animation-delay:.15s}
+@keyframes portalPulse{0%{opacity:0;scale:.5}30%{opacity:1;scale:1.2}70%{opacity:.8;scale:1}100%{opacity:0;scale:1.5}}
+.fx-workstation::before{inset:33% 22% 42%;background:repeating-linear-gradient(0deg,#91f0d9 0 2px,#193f54 2px 5px);border:2px solid #a2ffe8;animation:screenBoot .9s steps(6,end) both;transform:skewY(-10deg)}
+@keyframes screenBoot{0%{opacity:0;scale:1 .05}25%{opacity:1;scale:1 1}75%{opacity:.9}100%{opacity:0}}
+.fx-greenhouse::before,.fx-greenhouse::after{left:43%;top:43%;width:16%;height:25%;background:#95d994;clip-path:polygon(50% 0,90% 20%,100% 50%,65% 90%,25% 100%,0 70%,20% 30%);transform-origin:50% 100%;animation:leafWiggle 1s steps(8,end) both}
+.fx-greenhouse::after{left:53%;rotate:40deg;background:#c8df89}
+@keyframes leafWiggle{0%{opacity:0;rotate:-30deg}25%,75%{opacity:1}50%{rotate:30deg}100%{opacity:0;rotate:-10deg}}
+.fx-sofa::before{left:42%;top:42%;width:20%;height:20%;background:#ecc1a0;clip-path:polygon(0 12%,35% 12%,50% 35%,65% 12%,100% 12%,100% 55%,50% 100%,0 55%);animation:heartFloat 1s steps(7,end) both}
+@keyframes heartFloat{0%{opacity:0;translate:0 0}20%{opacity:1}100%{opacity:0;translate:0 -180%}}
+.fx-stairs::before{inset:22% 35%;background:repeating-linear-gradient(0deg,#f5d7a1 0 2px,transparent 2px 8px);clip-path:polygon(30% 0,100% 0,100% 100%,0 100%,0 65%);animation:stepFlash .85s steps(7,end) both}
+@keyframes stepFlash{0%{opacity:0;translate:0 -20%}50%{opacity:.95}100%{opacity:0;translate:0 30%}}
+.fx-reactor::before,.fx-globe::before{inset:22%;border-radius:50%;background:radial-gradient(circle,#e6fff8aa,transparent 68%);border:2px solid #9de6ed;animation:portalPulse .9s steps(9,end) both}
+.fx-workbench::before{inset:35%;border:3px dashed #f4d091;border-radius:4px;animation:orbitSpin .8s steps(8,end) both}
 </style></head><body><main>
 <details id="hud"><summary aria-label="Open menu, search and accessibility controls">Menu</summary><div id="hud-panel"><header><h1>PersonalRealm</h1><form id="search-form" action="https://www.google.com/search" method="get" role="search"><label for="query" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">Search the web</label><input id="query" name="q" type="search" placeholder="Where are we going today?" required><button type="submit">Search</button></form></header>
 <nav id="quicklinks" aria-label="Quick destinations"><a href="https://chatgpt.com/">ChatGPT</a><a href="https://github.com/">GitHub</a><a href="https://mail.google.com/">Gmail</a><a href="https://calendar.google.com/">Calendar</a><a id="projects" href="https://github.com/Nate27624">Projects / GitHub</a><a href="#portfolio">Portfolio</a></nav>
@@ -157,7 +187,26 @@ function place(){robot.style.left=pos[0]+"%";robot.style.top=pos[1]+"%";}
 function interact(){lastInput=performance.now();}
 function say(message,speaker="Orbit"){$("speaker").textContent=speaker;line.textContent=message;dialog.hidden=false;if(speaker==="Orbit")reactionUntil=performance.now()+1800;interact();}
 function go(target){if(!points[target])return;interact();const origin=dest||at;queue=route(points,edges,origin,target)||[];if(reduce.matches){at=target;dest=null;queue=[];pos=[...points[at]];place();}}
-function activate(s){if(root.dataset.input!=="mouse")moveVisitor(s[5]==="basement"?"lab":s[3]);go(s[3]);say(s[4]);switch(s[5]){case "search":hud.open=true;$("query").focus();break;case "links":hud.open=true;$("quicklinks").querySelector("a").focus();break;case "projects":hud.open=true;$("projects").focus();break;case "basement":go("lab");break;}}
+const effects={
+ "Search globe":["globe","#a4f1f4"],"Sofa":["sofa","#ecc1a0"],"Kitchen":["kitchen","#e9d4ae"],"Portal":["portal","#8eecdf"],
+ "Telescope":["telescope","#d4eefe"],"Orrery":["orrery","#f3d28d"],"Greenhouse":["greenhouse","#95d994"],
+ "Workstation":["workstation","#91f0d9"],"Koi pond":["pond","#c4fff0"],"Stairs":["stairs","#f5d7a1"],
+ "Lab reactor":["reactor","#9de6ed"],"Workbench":["workbench","#f4d091"]};
+const activeEffects=new Map();
+function clearEffects(){for(const fx of activeEffects.values()){clearTimeout(fx.timer);fx.el.remove();}activeEffects.clear();}
+function animateObject(s){
+  if(!moving())return;
+  const spec=effects[s[0]];if(!spec)return;
+  const old=activeEffects.get(s[0]);if(old){clearTimeout(old.timer);old.el.remove();}
+  const el=document.createElement("span");el.className="object-fx fx-"+spec[0];el.dataset.object=s[0];el.setAttribute("aria-hidden","true");
+  el.style.left=s[1]+"%";el.style.top=s[2]+"%";el.style.setProperty("--fx",spec[1]);
+  for(let i=0;i<6;i++){const px=document.createElement("i"),angle=i*Math.PI/3;
+    px.style.setProperty("--dx",Math.round(Math.cos(angle)*90)+"px");px.style.setProperty("--dy",Math.round(Math.sin(angle)*55)+"px");
+    px.style.setProperty("--delay",(i%3)*35+"ms");el.append(px);}
+  scene.append(el);const timer=setTimeout(()=>{el.remove();if(activeEffects.get(s[0])?.el===el)activeEffects.delete(s[0]);},1500);
+  activeEffects.set(s[0],{el,timer});
+}
+function activate(s){animateObject(s);if(root.dataset.input!=="mouse")moveVisitor(s[5]==="basement"?"lab":s[3]);go(s[3]);say(s[4]);switch(s[5]){case "search":hud.open=true;$("query").focus();break;case "links":hud.open=true;$("quicklinks").querySelector("a").focus();break;case "projects":hud.open=true;$("projects").focus();break;case "basement":go("lab");break;}}
 const hitSizes={"Search globe":[6,8],"Sofa":[11,10],"Kitchen":[15,13],"Portal":[7,10],"Telescope":[7,9],"Orrery":[10,10],"Greenhouse":[14,15],"Workstation":[12,12],"Koi pond":[15,12],"Stairs":[8,9],"Lab reactor":[10,10],"Workbench":[10,8]};
 for(const s of spots){const b=document.createElement("button");b.className="hotspot";b.type="button";b.style.left=s[1]+"%";b.style.top=s[2]+"%";b.title=s[0];b.setAttribute("aria-label",s[0]);const [w,h]=hitSizes[s[0]];b.style.width=w+"%";b.style.height=h+"%";b.addEventListener("click",()=>activate(s));scene.append(b);const opt=document.createElement("option");opt.value=s[0];opt.textContent=s[0];$("room-select").append(opt);}
 $("room-select").addEventListener("change",e=>{const s=spots.find(x=>x[0]===e.target.value);if(s)activate(s);e.target.value="";});
@@ -172,7 +221,7 @@ reduce.addEventListener("change",syncMotion);
 document.addEventListener("visibilitychange",()=>{lastInput=performance.now();syncMotion();});
 function moving(){return !document.hidden&&!paused&&!reduce.matches;}
 function setFrame(name){if(frame.dataset.frame!==name){frame.src=prefix+name+".png";frame.dataset.frame=name;}}
-function syncMotion(){lastTick=null;syncCursor();renderVisitor();if(!moving()){if(raf!==null)cancelAnimationFrame(raf);raf=null;setFrame("idle-01");}else if(raf===null){raf=requestAnimationFrame(tick);}}
+function syncMotion(){lastTick=null;syncCursor();renderVisitor();if(!moving()){clearEffects();if(raf!==null)cancelAnimationFrame(raf);raf=null;setFrame("idle-01");}else if(raf===null){raf=requestAnimationFrame(tick);}}
 function tick(t){raf=null;if(!moving())return;const dt=lastTick===null?0:Math.max(0,Math.min((t-lastTick)/1000,.05));lastTick=t;
 visitor.advance(dt);renderVisitor();cleaner.advance(dt);dustyReaction=Math.max(0,dustyReaction-dt);renderCleaner();
 if(!dest&&queue.length)dest=queue.shift();
