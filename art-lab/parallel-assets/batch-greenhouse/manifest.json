@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "status": "candidate; in-scene registration pending",
+  "atlas": "greenhouse-plants.png",
+  "width": 144,
+  "height": 48,
+  "cell": [
+    48,
+    48
+  ],
+  "anchor": [
+    24,
+    46
+  ],
+  "alpha": "binary transparent, 32-color palette plus transparency",
+  "source": "Image-generated independent three-plant sheet; downsampled and alpha-normalized for native scene use",
+  "assets": [
+    {
+      "id": "fern",
+      "rect": [
+        0,
+        0,
+        48,
+        48
+      ],
+      "periodMs": 3200,
+      "phase": 0,
+      "placement": "greenhouse planter or lounge-side floor",
+      "fixedFromY": 30
+    },
+    {
+      "id": "lavender",
+      "rect": [
+        48,
+        0,
+        48,
+        48
+      ],
+      "periodMs": 4000,
+      "phase": 0.8,
+      "placement": "greenhouse shelf or tabletop",
+      "fixedFromY": 30
+    },
+    {
+      "id": "pothos",
+      "rect": [
+        96,
+        0,
+        48,
+        48
+      ],
+      "periodMs": 4800,
+      "phase": 1.6,
+      "placement": "greenhouse floor or corner",
+      "fixedFromY": 28
+    }
+  ],
+  "animation": {
+    "method": "row-wise integer horizontal bend tapered to zero at fixedFromY; container remains fixed",
+    "maxShiftPx": 2,
+    "frameMs": 125,
+    "loop": true,
+    "reducedMotion": "static frame",
+    "note": "No separate leaf layers or scene coordinates yet; fit against reconstructed clean plate before production."
+  },
+  "existingBatch1": {
+    "tree": "../tree-atlas.png",
+    "treeFrames": 24,
+    "treeFrameMs": 160,
+    "windmillMast": "../windmill-mast.png",
+    "windmillRotor": "../windmill-rotor.png",
+    "windmillPeriodMs": 12000
+  }
+}
