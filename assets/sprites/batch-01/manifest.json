@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "status": "candidate",
+  "coordinateSpace": {
+    "width": 1670,
+    "height": 941
+  },
+  "layout": "row-major; source-pixel anchors; nearest-neighbor; no baked ground shadows",
+  "assets": [
+    {
+      "id": "flowering-tree",
+      "file": "flowering-tree-atlas.png",
+      "frameWidth": 148,
+      "frameHeight": 124,
+      "columns": 6,
+      "frames": 24,
+      "frameMs": 160,
+      "anchor": [
+        74,
+        120
+      ],
+      "scale": 2,
+      "sceneTopLeft": [
+        7,
+        394
+      ],
+      "notes": "existing independently generated tree v2, new prebaked sway; trunk anchored; require repaired background"
+    },
+    {
+      "id": "windmill-rotor",
+      "file": "windmill-rotor-atlas.png",
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "columns": 6,
+      "frames": 36,
+      "frameMs": 333.3333333333333,
+      "anchor": [
+        48,
+        48
+      ],
+      "scale": 1,
+      "sceneAnchor": [
+        180,
+        50
+      ],
+      "notes": "existing independent art, new prerendered rotation; over mast"
+    },
+    {
+      "id": "windmill-mast",
+      "file": "windmill-mast.png",
+      "frameWidth": 12,
+      "frameHeight": 77,
+      "columns": 1,
+      "frames": 1,
+      "frameMs": 0,
+      "anchor": [
+        6,
+        5
+      ],
+      "scale": 1,
+      "sceneAnchor": [
+        180,
+        50
+      ],
+      "notes": "existing independent art; behind rotor; only with complete repair"
+    },
+    {
+      "id": "greenhouse-broadleaf",
+      "file": "greenhouse-broadleaf-atlas.png",
+      "frameWidth": 48,
+      "frameHeight": 64,
+      "columns": 4,
+      "frames": 12,
+      "frameMs": 240,
+      "anchor": [
+        24,
+        60
+      ],
+      "scale": 1,
+      "sceneAnchor": null,
+      "notes": "new procedural pixel-art candidate; provisional greenhouse placement; pot remains stationary; scale 1–1.5 as needed"
+    },
+    {
+      "id": "greenhouse-fern",
+      "file": "greenhouse-fern-atlas.png",
+      "frameWidth": 48,
+      "frameHeight": 64,
+      "columns": 4,
+      "frames": 12,
+      "frameMs": 240,
+      "anchor": [
+        24,
+        60
+      ],
+      "scale": 1,
+      "sceneAnchor": null,
+      "notes": "new procedural pixel-art candidate; provisional greenhouse placement; pot remains stationary; scale 1–1.5 as needed"
+    },
+    {
+      "id": "greenhouse-flowers",
+      "file": "greenhouse-flowers-atlas.png",
+      "frameWidth": 48,
+      "frameHeight": 64,
+      "columns": 4,
+      "frames": 12,
+      "frameMs": 240,
+      "anchor": [
+        24,
+        60
+      ],
+      "scale": 1,
+      "sceneAnchor": null,
+      "notes": "new procedural pixel-art candidate; provisional greenhouse placement; pot remains stationary; scale 1–1.5 as needed"
+    }
+  ],
+  "sourceCommits": {
+    "tree": "aea7a0540f7ce20ea300506db36b4ab6376b513f",
+    "rotor": "5ed6f93e2b6cfd4cfe29f059f5442389551a7425",
+    "mast": "0a0254c00ae84081cde4cc079931923f3e55e99e"
+  }
+}
