@@ -1,27 +1,20 @@
 {
-  "version": 1,
-  "status": "structural-placeholder",
+  "version": 2,
+  "status": "structural-redesign",
   "origin": [
-    1080,
-    375
+    1030,
+    345
   ],
   "size": [
-    360,
-    200
+    470,
+    280
   ],
   "backings": [
     {
-      "asset": "../workstation/clean-backing.png",
+      "asset": "room-backing-v2.svg",
       "size": [
-        360,
-        200
-      ]
-    },
-    {
-      "asset": "wall-repair.svg",
-      "size": [
-        360,
-        200
+        470,
+        280
       ]
     }
   ],
@@ -30,58 +23,229 @@
     "workstation-monitors",
     "workstation-left-cabinet",
     "workstation-right-cabinet",
-    "desk-chair"
+    "desk-chair",
+    "desk-side-shelf",
+    "desk-side-globe"
   ],
   "objects": [
     {
-      "id": "left-cabinet",
-      "asset": "left-cabinet.svg",
+      "id": "wall-picture",
+      "asset": "wall-picture.svg",
       "size": [
-        74,
-        82
+        47,
+        48
       ],
       "rect": [
-        34,
-        94,
-        74,
-        82
+        49,
+        53,
+        47,
+        48
       ],
       "anchor": [
-        37,
-        81
+        23,
+        46
       ],
       "tier": "upper",
       "parent": null,
+      "mount": "wall",
       "profile": [
         [
-          34,
-          164
+          49,
+          133
         ],
         [
-          62,
-          176
+          96,
+          123
+        ]
+      ],
+      "footprint": null,
+      "parts": [
+        "frame",
+        "art"
+      ],
+      "frame": null
+    },
+    {
+      "id": "wall-lamp",
+      "asset": "wall-lamp.svg",
+      "size": [
+        33,
+        58
+      ],
+      "rect": [
+        395,
+        57,
+        33,
+        58
+      ],
+      "anchor": [
+        16,
+        56
+      ],
+      "tier": "upper",
+      "parent": null,
+      "mount": "wall",
+      "profile": [
+        [
+          395,
+          147
         ],
         [
-          108,
-          158
+          428,
+          137
+        ]
+      ],
+      "footprint": null,
+      "parts": [
+        "mount",
+        "glass"
+      ],
+      "frame": null
+    },
+    {
+      "id": "desk-body",
+      "asset": "desk-body.svg",
+      "size": [
+        324,
+        124
+      ],
+      "rect": [
+        67,
+        92,
+        324,
+        124
+      ],
+      "anchor": [
+        162,
+        122
+      ],
+      "tier": "upper",
+      "parent": null,
+      "mount": null,
+      "profile": [
+        [
+          69,
+          199
+        ],
+        [
+          105,
+          207
+        ],
+        [
+          139,
+          197
+        ],
+        [
+          207,
+          181
+        ],
+        [
+          225,
+          187
+        ],
+        [
+          305,
+          207
+        ],
+        [
+          360,
+          215
+        ],
+        [
+          389,
+          210
         ]
       ],
       "footprint": [
         [
-          34,
-          164
+          69,
+          174
         ],
         [
-          62,
-          176
+          207,
+          143
         ],
         [
-          108,
-          158
+          389,
+          177
         ],
         [
-          80,
-          148
+          389,
+          210
+        ],
+        [
+          360,
+          215
+        ],
+        [
+          207,
+          181
+        ],
+        [
+          105,
+          207
+        ],
+        [
+          69,
+          199
+        ]
+      ],
+      "parts": [
+        "legs",
+        "top"
+      ],
+      "frame": null
+    },
+    {
+      "id": "left-cabinet",
+      "asset": "left-cabinet.svg",
+      "size": [
+        66,
+        74
+      ],
+      "rect": [
+        87,
+        133,
+        66,
+        74
+      ],
+      "anchor": [
+        33,
+        72
+      ],
+      "tier": "upper",
+      "parent": null,
+      "mount": null,
+      "profile": [
+        [
+          89,
+          198
+        ],
+        [
+          120,
+          205
+        ],
+        [
+          151,
+          198
+        ]
+      ],
+      "footprint": [
+        [
+          89,
+          198
+        ],
+        [
+          120,
+          192
+        ],
+        [
+          151,
+          198
+        ],
+        [
+          120,
+          205
         ]
       ],
       "parts": [
@@ -94,51 +258,52 @@
       "id": "right-cabinet",
       "asset": "right-cabinet.svg",
       "size": [
-        56,
-        80
+        66,
+        75
       ],
       "rect": [
-        247,
-        101,
-        56,
-        80
+        301,
+        135,
+        66,
+        75
       ],
       "anchor": [
-        28,
-        79
+        33,
+        73
       ],
       "tier": "upper",
       "parent": null,
+      "mount": null,
       "profile": [
         [
-          247,
-          169
-        ],
-        [
-          280,
-          180
-        ],
-        [
           303,
-          168
+          201
+        ],
+        [
+          334,
+          208
+        ],
+        [
+          365,
+          201
         ]
       ],
       "footprint": [
         [
-          247,
-          169
-        ],
-        [
-          280,
-          180
-        ],
-        [
           303,
-          168
+          201
         ],
         [
-          270,
-          158
+          334,
+          195
+        ],
+        [
+          365,
+          201
+        ],
+        [
+          334,
+          208
         ]
       ],
       "parts": [
@@ -148,220 +313,25 @@
       "frame": null
     },
     {
-      "id": "center-leg",
-      "asset": "center-leg.svg",
-      "size": [
-        13,
-        77
-      ],
-      "rect": [
-        154,
-        70,
-        13,
-        77
-      ],
-      "anchor": [
-        6,
-        76
-      ],
-      "tier": "upper",
-      "parent": null,
-      "profile": [
-        [
-          154,
-          143
-        ],
-        [
-          167,
-          147
-        ]
-      ],
-      "footprint": [
-        [
-          154,
-          143
-        ],
-        [
-          162,
-          140
-        ],
-        [
-          167,
-          143
-        ],
-        [
-          162,
-          147
-        ]
-      ],
-      "parts": [
-        "leg"
-      ],
-      "frame": null
-    },
-    {
-      "id": "right-leg",
-      "asset": "right-leg.svg",
-      "size": [
-        13,
-        77
-      ],
-      "rect": [
-        321,
-        103,
-        13,
-        77
-      ],
-      "anchor": [
-        6,
-        76
-      ],
-      "tier": "upper",
-      "parent": null,
-      "profile": [
-        [
-          321,
-          176
-        ],
-        [
-          334,
-          180
-        ]
-      ],
-      "footprint": [
-        [
-          321,
-          176
-        ],
-        [
-          329,
-          173
-        ],
-        [
-          334,
-          176
-        ],
-        [
-          329,
-          180
-        ]
-      ],
-      "parts": [
-        "leg"
-      ],
-      "frame": null
-    },
-    {
-      "id": "desk-body",
-      "asset": "desk-body.svg",
-      "size": [
-        312,
-        53
-      ],
-      "rect": [
-        28,
-        61,
-        312,
-        53
-      ],
-      "anchor": [
-        156,
-        52
-      ],
-      "tier": "upper",
-      "parent": null,
-      "profile": [
-        [
-          28,
-          165
-        ],
-        [
-          74,
-          177
-        ],
-        [
-          112,
-          159
-        ],
-        [
-          160,
-          146
-        ],
-        [
-          196,
-          146
-        ],
-        [
-          247,
-          170
-        ],
-        [
-          282,
-          181
-        ],
-        [
-          334,
-          180
-        ]
-      ],
-      "footprint": [
-        [
-          28,
-          95
-        ],
-        [
-          109,
-          65
-        ],
-        [
-          167,
-          61
-        ],
-        [
-          235,
-          68
-        ],
-        [
-          339,
-          100
-        ],
-        [
-          301,
-          114
-        ],
-        [
-          167,
-          78
-        ],
-        [
-          71,
-          114
-        ]
-      ],
-      "parts": [
-        "top"
-      ],
-      "frame": null
-    },
-    {
       "id": "monitor-left",
       "asset": "monitor-left.svg",
       "size": [
-        68,
-        67
+        69,
+        72
       ],
       "rect": [
-        53,
-        18,
-        68,
-        67
+        104,
+        47,
+        69,
+        72
       ],
       "anchor": [
         34,
-        66
+        70
       ],
       "tier": "upper",
       "parent": "desk-body",
+      "mount": null,
       "profile": null,
       "footprint": null,
       "parts": [
@@ -375,21 +345,22 @@
       "id": "monitor-center",
       "asset": "monitor-center.svg",
       "size": [
-        74,
+        76,
         72
       ],
       "rect": [
-        125,
-        11,
-        74,
+        174,
+        40,
+        76,
         72
       ],
       "anchor": [
-        37,
-        71
+        38,
+        70
       ],
       "tier": "upper",
       "parent": "desk-body",
+      "mount": null,
       "profile": null,
       "footprint": null,
       "parts": [
@@ -404,20 +375,21 @@
       "asset": "monitor-right.svg",
       "size": [
         75,
-        67
+        76
       ],
       "rect": [
-        198,
-        15,
+        251,
+        44,
         75,
-        67
+        76
       ],
       "anchor": [
         37,
-        66
+        74
       ],
       "tier": "upper",
       "parent": "desk-body",
+      "mount": null,
       "profile": null,
       "footprint": null,
       "parts": [
@@ -432,13 +404,13 @@
       "asset": "keyboard-left.svg",
       "size": [
         48,
-        17
+        18
       ],
       "rect": [
-        51,
-        82,
+        131,
+        112,
         48,
-        17
+        18
       ],
       "anchor": [
         24,
@@ -446,6 +418,7 @@
       ],
       "tier": "upper",
       "parent": "desk-body",
+      "mount": null,
       "profile": null,
       "footprint": null,
       "parts": [
@@ -458,21 +431,22 @@
       "id": "keyboard-right",
       "asset": "keyboard-right.svg",
       "size": [
-        51,
+        53,
         18
       ],
       "rect": [
-        181,
-        80,
-        51,
+        235,
+        112,
+        53,
         18
       ],
       "anchor": [
-        25,
-        17
+        26,
+        16
       ],
       "tier": "upper",
       "parent": "desk-body",
+      "mount": null,
       "profile": null,
       "footprint": null,
       "parts": [
@@ -485,25 +459,26 @@
       "id": "mouse",
       "asset": "mouse.svg",
       "size": [
-        15,
-        10
+        14,
+        12
       ],
       "rect": [
-        20,
-        90,
-        15,
-        10
+        290,
+        117,
+        14,
+        12
       ],
       "anchor": [
         7,
-        9
+        10
       ],
       "tier": "upper",
       "parent": "desk-body",
+      "mount": null,
       "profile": null,
       "footprint": null,
       "parts": [
-        "body"
+        "shell"
       ],
       "frame": null
     },
@@ -511,21 +486,22 @@
       "id": "mug",
       "asset": "mug.svg",
       "size": [
-        20,
-        25
+        21,
+        28
       ],
       "rect": [
-        257,
-        76,
-        20,
-        25
+        306,
+        100,
+        21,
+        28
       ],
       "anchor": [
         10,
-        24
+        26
       ],
       "tier": "upper",
       "parent": "desk-body",
+      "mount": null,
       "profile": null,
       "footprint": null,
       "parts": [
@@ -538,25 +514,53 @@
       "id": "desk-books",
       "asset": "desk-books.svg",
       "size": [
-        28,
-        27
+        25,
+        34
       ],
       "rect": [
-        275,
-        73,
-        28,
-        27
+        326,
+        91,
+        25,
+        34
       ],
       "anchor": [
-        14,
-        26
+        12,
+        32
       ],
       "tier": "upper",
       "parent": "desk-body",
+      "mount": null,
       "profile": null,
       "footprint": null,
       "parts": [
-        "books"
+        "volumes"
+      ],
+      "frame": null
+    },
+    {
+      "id": "side-books",
+      "asset": "side-books.svg",
+      "size": [
+        25,
+        33
+      ],
+      "rect": [
+        75,
+        99,
+        25,
+        33
+      ],
+      "anchor": [
+        12,
+        31
+      ],
+      "tier": "upper",
+      "parent": "desk-body",
+      "mount": null,
+      "profile": null,
+      "footprint": null,
+      "parts": [
+        "volumes"
       ],
       "frame": null
     },
@@ -564,21 +568,22 @@
       "id": "pen-cup",
       "asset": "pen-cup.svg",
       "size": [
-        18,
-        27
+        20,
+        33
       ],
       "rect": [
-        305,
-        79,
-        18,
-        27
+        352,
+        105,
+        20,
+        33
       ],
       "anchor": [
-        9,
-        26
+        10,
+        31
       ],
       "tier": "upper",
       "parent": "desk-body",
+      "mount": null,
       "profile": null,
       "footprint": null,
       "parts": [
@@ -591,51 +596,27 @@
       "id": "notebook",
       "asset": "notebook.svg",
       "size": [
-        24,
-        13
+        31,
+        15
       ],
       "rect": [
-        35,
-        93,
-        24,
-        13
+        90,
+        122,
+        31,
+        15
       ],
       "anchor": [
-        12,
-        12
+        15,
+        13
       ],
       "tier": "upper",
       "parent": "desk-body",
+      "mount": null,
       "profile": null,
       "footprint": null,
       "parts": [
+        "pages",
         "cover"
-      ],
-      "frame": null
-    },
-    {
-      "id": "side-books",
-      "asset": "side-books.svg",
-      "size": [
-        25,
-        35
-      ],
-      "rect": [
-        24,
-        68,
-        25,
-        35
-      ],
-      "anchor": [
-        12,
-        34
-      ],
-      "tier": "upper",
-      "parent": "desk-body",
-      "profile": null,
-      "footprint": null,
-      "parts": [
-        "books"
       ],
       "frame": null
     },
@@ -647,47 +628,48 @@
         168
       ],
       "rect": [
-        140,
-        77,
+        189,
+        107,
         80,
         104
       ],
       "anchor": [
         40,
-        103
+        102
       ],
       "tier": "upper",
       "parent": null,
+      "mount": null,
       "profile": [
         [
-          155,
-          171
+          191,
+          202
         ],
         [
-          182,
-          181
+          229,
+          209
         ],
         [
-          213,
-          171
+          267,
+          202
         ]
       ],
       "footprint": [
         [
-          155,
-          171
+          191,
+          202
         ],
         [
-          182,
-          163
+          229,
+          196
         ],
         [
-          213,
-          171
+          267,
+          202
         ],
         [
-          182,
-          181
+          229,
+          209
         ]
       ],
       "parts": [],
@@ -697,12 +679,155 @@
         32,
         42
       ]
+    },
+    {
+      "id": "floor-plant",
+      "asset": "floor-plant.svg",
+      "size": [
+        59,
+        67
+      ],
+      "rect": [
+        36,
+        141,
+        59,
+        67
+      ],
+      "anchor": [
+        29,
+        65
+      ],
+      "tier": "upper",
+      "parent": null,
+      "mount": null,
+      "profile": [
+        [
+          38,
+          199
+        ],
+        [
+          66,
+          206
+        ],
+        [
+          93,
+          199
+        ]
+      ],
+      "footprint": [
+        [
+          38,
+          199
+        ],
+        [
+          66,
+          193
+        ],
+        [
+          93,
+          199
+        ],
+        [
+          66,
+          206
+        ]
+      ],
+      "parts": [
+        "pot",
+        "leaves"
+      ],
+      "frame": null
+    },
+    {
+      "id": "side-shelf",
+      "asset": "side-shelf.svg",
+      "size": [
+        68,
+        66
+      ],
+      "rect": [
+        378,
+        178,
+        68,
+        66
+      ],
+      "anchor": [
+        34,
+        64
+      ],
+      "tier": "upper",
+      "parent": null,
+      "mount": null,
+      "profile": [
+        [
+          380,
+          235
+        ],
+        [
+          412,
+          242
+        ],
+        [
+          444,
+          235
+        ]
+      ],
+      "footprint": [
+        [
+          380,
+          235
+        ],
+        [
+          412,
+          229
+        ],
+        [
+          444,
+          235
+        ],
+        [
+          412,
+          242
+        ]
+      ],
+      "parts": [
+        "housing",
+        "drawers"
+      ],
+      "frame": null
+    },
+    {
+      "id": "side-globe",
+      "asset": "side-globe.svg",
+      "size": [
+        46,
+        64
+      ],
+      "rect": [
+        390,
+        121,
+        46,
+        64
+      ],
+      "anchor": [
+        23,
+        62
+      ],
+      "tier": "upper",
+      "parent": "side-shelf",
+      "mount": null,
+      "profile": null,
+      "footprint": null,
+      "parts": [
+        "base",
+        "sphere"
+      ],
+      "frame": null
     }
   ],
   "remaining": [
-    "nearby floor plant (extends outside crop)",
-    "side shelf and globe (extends outside crop)",
-    "wall lamp, wall-mounted shelf and architectural trim"
+    "overhead shelf/plant and left wall lamp above reconstruction",
+    "foreground terrace rails and flower boxes remain outside repair"
   ],
-  "notes": "All positions local to the native workstation crop. Separate assets, provisional footprints; mounted objects inherit desk contact depth. Hide/show controls intentionally allow unsupported props to float for debugging. Do not use this palette as final art."
+  "notes": "Continuous room surface authored from actual crop; no source-image backing is loaded. Each object has its own transparent asset. Desk frame incorporates structural legs; separate cabinets are complete boxes. Wall fixtures are independent, mounted props follow support depth. All hidden leaves reconstructed wall and floor, not the original desk."
 }

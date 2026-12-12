@@ -77,7 +77,7 @@ jobs:
           cp assets/objects/structural-v1/koi.svg _site/assets/objects/structural-v1/
           mkdir -p _site/assets/objects/workstation-parts
           cp assets/objects/workstation-parts/manifest.json _site/assets/objects/workstation-parts/
-          for part in left-cabinet right-cabinet center-leg right-leg desk-body monitor-left monitor-center monitor-right keyboard-left keyboard-right mouse mug desk-books pen-cup notebook side-books wall-repair; do
+          for part in wall-picture wall-lamp desk-body left-cabinet right-cabinet monitor-left monitor-center monitor-right keyboard-left keyboard-right mouse mug desk-books side-books pen-cup notebook floor-plant side-shelf side-globe room-backing-v2; do
             cp "assets/objects/workstation-parts/$part.svg" "_site/assets/objects/workstation-parts/"
           done
           test -s art-lab/parallel-assets/repairs/lounge.png

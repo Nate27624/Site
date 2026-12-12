@@ -4,7 +4,7 @@
 "use strict";
 const repairs="parallel-assets/repairs/", assets="../assets/objects/";
 const regions=[
- {id:"desk",label:"Workstation individual objects",patches:[],images:[],replaced:["workstation","workstation-monitors","workstation-left-cabinet","workstation-right-cabinet","desk-chair"],tier:"upper"},
+ {id:"desk",label:"Workstation individual objects",patches:[],images:[],replaced:["workstation","workstation-monitors","workstation-left-cabinet","workstation-right-cabinet","desk-chair","desk-side-shelf","desk-side-globe"],tier:"upper"},
  {id:"greenhouse",label:"Four interior plant bays",patches:[["bed",repairs+"greenhouse-bed.png",[1220,220,400,115]]],images:[["plant",assets+"authored-v1/potted-plant.svg",33,43]],replaced:[],tier:"upper"},
  {id:"lab",label:"Reactor interior and four screen faces",patches:[["reactor",repairs+"lab-reactor.png",[1025,695,80,75]],["screens",repairs+"lab-screens.png",[1105,680,165,100]]],images:[],replaced:[],tier:"lower"},
  {id:"pond",label:"Two independent koi",patches:[["water",repairs+"pond-fish.png",[300,680,190,65]]],images:[["fish",assets+"structural-v1/koi.svg",44,22]],replaced:[],tier:"water"}

@@ -38,7 +38,7 @@ try:
             };
         }""")
         for id,rects in {
-            "desk":[[1080,375,360,200]],
+            "desk":[[1030,345,470,280]],
             "greenhouse":[[1220,220,400,115]],
             "lab":[[1025,695,80,75],[1105,680,165,100]],
             "pond":[[300,680,190,65]],
@@ -58,13 +58,16 @@ try:
             page.wait_for_function("delta(original,[]).changed===0")
             print(id, clean, result)
         page.locator("#structural-desk").check()
-        page.wait_for_function("delta(original,[[1080,375,360,200]]).changed>100")
+        page.wait_for_function("delta(original,[[1030,345,470,280]]).changed>100")
         page.locator("#workstationInspector summary").click()
-        assert page.locator("#deskParts input").count() == 17
+        assert page.locator("#deskParts input").count() == 20
+        page.locator("#deskIsolate").select_option("desk-body")
+        alpha=page.evaluate("""() => {const c=document.querySelector("#deskIsolated"),d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;let empty=0,solid=0;for(let i=3;i<d.length;i+=4){if(d[i]===0)empty++;if(d[i]===255)solid++;}return {empty,solid,total:c.width*c.height};}""")
+        assert alpha["empty"] > alpha["total"]*.25 and alpha["solid"] > 100, alpha
         page.evaluate("window.allParts=capture()")
         page.locator('#deskParts input[data-object="monitor-center"]').uncheck()
-        page.wait_for_function("delta(allParts,[[1205,386,74,72]]).changed>100")
-        assert page.evaluate("delta(allParts,[[1205,386,74,72]]).outside") == 0
+        page.wait_for_function("delta(allParts,[[1204,385,76,72]]).changed>100")
+        assert page.evaluate("delta(allParts,[[1204,385,76,72]]).outside") == 0
         page.locator("#deskHideAll").click()
         page.wait_for_function("document.querySelectorAll('#deskParts input:checked').length===0")
         page.locator("#mode").select_option("clean")
