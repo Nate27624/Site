@@ -38,13 +38,15 @@ jobs:
           mkdir -p _site/lounge-lab
           cp lounge-lab/index.html _site/lounge-lab/
           mkdir -p _site/art-lab
-          cp art-lab/index.html art-lab/animation.html art-lab/objects.json art-lab/independent.html _site/art-lab/
+          cp art-lab/index.html art-lab/animation.html art-lab/objects.json art-lab/independent.html art-lab/parallel.html _site/art-lab/
+          mkdir -p _site/art-lab/parallel-assets
+          cp art-lab/parallel-assets/tree-atlas.png art-lab/parallel-assets/windmill-mast.png art-lab/parallel-assets/windmill-rotor.png _site/art-lab/parallel-assets/
           cp assets/environments/house-clean-v1.png _site/assets/environments/
           for frame in idle-01 idle-02 idle-03 idle-04 joyful curious talking; do
             cp "assets/characters/orbit/frames/${frame}.png" _site/assets/characters/orbit/frames/
           done
           touch _site/.nojekyll
-          test "$(find _site -type f | wc -l)" -eq 15
+          test "$(find _site -type f | wc -l)" -eq 19
           find _site -type f -print
       - uses: actions/upload-pages-artifact@v3
         with:
