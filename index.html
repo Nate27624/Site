@@ -928,9 +928,9 @@ const exhaustCels={
 };
 function exhaustProfile(speed){
  const v=Math.max(0,Number.isFinite(speed)?speed:0);
- if(v<.09)return {fire:0,spacing:Infinity,size:0};
- const fire=Math.max(0,Math.min(1,(v-.32)/1.35));
- return {fire,spacing:10-6*fire,size:1};
+ if(v<.32)return {fire:0,spacing:Infinity,size:0};
+ const fire=Math.max(.25,Math.min(1,(v-.25)/1.35));
+ return {fire,spacing:5-1.5*fire,size:1+fire*1.25};
 }
 function wheelTravelAngle(angle,dx,dy,radius=4.5){
  const sign=Math.abs(dx)>=Math.abs(dy)*.2?Math.sign(dx):Math.sign(dy);
@@ -1157,11 +1157,11 @@ function resetExhaustAnchor(){resetFireAnchor();smokeAnchor=null;smokeLast=0;}
 function clearGroundExhaust(){if(exhaustRaf!==null)cancelAnimationFrame(exhaustRaf);exhaustRaf=null;resetExhaustAnchor();exhaustParticles.length=0;smokeParticles.length=0;exhaustG.clearRect(0,0,mapWidth,mapHeight);smokeG.clearRect(0,0,mapWidth,mapHeight);exhaustCanvas.hidden=true;smokeCanvas.hidden=true;exhaustCanvas.dataset.count="0";smokeCanvas.dataset.count="0";}
 function addExhaustParticle(x,y,profile,now){
  if(!shadowCoreFits(x,y))return;
- const serial=exhaustSerial++,fire=(serial*0.61803398875)%1<profile.fire;
- if(!fire)return;
- // Spatially spaced small flame cels form a continuous trail at speed.
- exhaustParticles.push({x,y,born:now,life:340+profile.fire*140,scale:1,kind:"flame",seed:serial%12,drift:0});
- if(exhaustParticles.length>64)exhaustParticles.splice(0,exhaustParticles.length-64);
+ const serial=exhaustSerial++;
+ // Every distance sample contributes a flame: no random holes in the line.
+ // Restore the original speed-dependent sprite scale, but keep the trail bounded.
+ exhaustParticles.push({x,y,born:now,life:430+profile.fire*180,scale:Math.round(profile.size),kind:"flame",seed:serial%12,drift:0});
+ if(exhaustParticles.length>80)exhaustParticles.splice(0,exhaustParticles.length-80);
  exhaustCanvas.hidden=false;requestExhaustFrame();
 }
 function emitGroundExhaust(e,presentation){
@@ -1188,7 +1188,9 @@ function emitGroundExhaust(e,presentation){
  const vx=current.x-previous.x,vy=current.y-previous.y,d=Math.hypot(vx,vy);
  if(d<.1)return;
  let offset=profile.spacing-Math.min(exhaustCarry,profile.spacing),emitted=0;
- for(;offset<=d&&emitted<12;offset+=profile.spacing,emitted++){const t=offset/d;addExhaustParticle(previous.x+vx*t,previous.y+vy*t,profile,now);}
+ // Fill the most recent portion of long moves rather than leave a gap by the robot.
+ if(d-offset>profile.spacing*63)offset+=Math.floor((d-offset)/profile.spacing-63)*profile.spacing;
+ for(;offset<=d&&emitted<64;offset+=profile.spacing,emitted++){const t=offset/d;addExhaustParticle(previous.x+vx*t,previous.y+vy*t,profile,now);}
  exhaustCarry=(exhaustCarry+d)%profile.spacing;
 }
 function drawExhaustCel(g,cel,x,y,scale,alpha){
@@ -1217,7 +1219,7 @@ function updateGroundExhaust(now){
    const rise=kind==="flame"?0:kind==="ember"?7*age:7*age;
    const scale=kind==="ember"?1:p.scale;
    const g=kind==="smoke"?smokeG:exhaustG;if(kind==="smoke")smokeCount++;else fireCount++;
-   const alpha=kind==="smoke"?.48*Math.sin(Math.PI*age):kind==="flame"?.72*Math.min(1,(1-age)/.5):Math.min(1,(1-age)*2.2);
+   const alpha=kind==="smoke"?.48*Math.sin(Math.PI*age):kind==="flame"?.95*Math.min(1,(1-age)/.32):Math.min(1,(1-age)*2.2);
    drawExhaustCel(g,cels[frame],p.x+(kind==="flame"?0:p.drift*age),p.y-rise,scale,alpha);
   }
  }
