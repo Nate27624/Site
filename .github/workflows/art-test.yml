@@ -1,0 +1,30 @@
+name: Exact artwork acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - art-lab/**
+      - tests/test_art_lab.py
+      - assets/environments/house-clean-v1.png
+      - .github/workflows/art-test.yml
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/test_art_lab.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-artwork-screenshots
+          path: art-*.png
+          if-no-files-found: ignore
