@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "status": "provisional-not-production",
+  "source": {
+    "path": "assets/environments/house-clean-v1.png",
+    "blob": "509a091455ee5793f4953cdd67c9f688a36d6a18",
+    "width": 1670,
+    "height": 941
+  },
+  "patches": [
+    {
+      "id": "windmill",
+      "path": "windmill-repair-v1.svg",
+      "rect": [
+        140,
+        0,
+        90,
+        125
+      ],
+      "removed": [
+        "pink rotor blades",
+        "hub",
+        "mast",
+        "rear tail"
+      ],
+      "paintedPixels": 2619,
+      "anchor": {
+        "rotor": [
+          180,
+          50
+        ],
+        "mastBase": [
+          181,
+          120
+        ]
+      },
+      "limitations": [
+        "Faint source edge remnants and sky seams visible at full zoom."
+      ]
+    },
+    {
+      "id": "pink-tree",
+      "path": "pink-tree-repair-v1.svg",
+      "rect": [
+        0,
+        390,
+        315,
+        260
+      ],
+      "removed": [
+        "most flowering canopy",
+        "most trunk and branches"
+      ],
+      "paintedPixels": 38131,
+      "anchor": {
+        "ground": [
+          171,
+          626
+        ]
+      },
+      "limitations": [
+        "Stylized provisional timber/window/sky and railing reconstruction; visible seam and residual blossom pixels; tree base approximate."
+      ]
+    }
+  ],
+  "layerOrder": [
+    "base environment",
+    "registered repair patches",
+    "rear architecture and rear rail",
+    "tree and mast/rotor with independently sorted depth",
+    "front terrace rail (separate precise occluder)",
+    "actors according to support depth"
+  ],
+  "integration": {
+    "disableLegacyArticulationIds": [
+      "pink-tree",
+      "windmill"
+    ],
+    "keepOriginalHomepage": true,
+    "preview": "art-lab/reconstruction-upper-left.html",
+    "note": "Composite only at native source coordinates; scale entire scene together. Existing foreground railing geometry is approximate; do not use these rectangular patches as occlusion masks."
+  }
+}
