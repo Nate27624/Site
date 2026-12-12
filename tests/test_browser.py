@@ -128,6 +128,7 @@ with sync_playwright() as p:
             check(candidate.locator('#cursor-bot').evaluate("""e=>!e.style.clipPath &&
                 getComputedStyle(e).visibility==='visible' && Number(getComputedStyle(e).opacity)>0 &&
                 e.querySelector('.bot-shell').getBoundingClientRect().width>0"""))
+        assert not candidate_errors, candidate_errors
         check(not candidate_errors)
         # While Shift is held, erase must immediately affect the independent
         # rail overlay even before the draft is compiled on Shift release.
@@ -154,6 +155,7 @@ with sync_playwright() as p:
         if screenshot_dir:
             Path(screenshot_dir).mkdir(parents=True,exist_ok=True)
             candidate.screenshot(path=str(Path(screenshot_dir)/'independent-stairs-home.png'))
+        assert not candidate_errors, candidate_errors
         check(not candidate_errors)
         candidate.close()
         # Real source art: four independent rail families alongside the new stairs.
