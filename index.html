@@ -179,6 +179,24 @@ const nonReceivers=[
  [[97,205],[121,211],[150,217],[179,211],[205,205],[213,221],[198,245],[172,263],[152,255],[139,237],[113,225]],
  [[619,133],[649,142],[690,149],[733,154],[770,151],[805,144],[805,157],[773,171],[736,174],[694,166],[653,156],[619,148]],
 ];
+// The orrery is a deliberately navigable aerial volume, not a physical floor.
+// Traced conservatively within the existing Orrery interaction bounds (479,100,148,105).
+const aerialReceivers={orreryAir:[[405,89],[419,65],[448,52],[479,48],[511,53],[535,68],[551,89],[553,111],[542,132],[520,150],[449,152],[425,141],[410,123],[405,107]]};
+function aerialSurfaceAt(x,y){return Object.entries(aerialReceivers).find(([,poly])=>inPolygon([x,y],poly))?.[0]||null;}
+function aerialReceiverAt(x,y){
+ return aerialSurfaceAt(x,y)&&!nonReceivers.some(p=>inPolygon([x,y],p))&&!occluderBounds.some(o=>x>=o.minX&&x<=o.maxX&&y>=o.minY&&y<=o.maxY&&inPolygon([x,y],o.poly))?aerialSurfaceAt(x,y):null;
+}
+function aerialShadowCoreFits(x,y){return [[0,0],[-3,0],[3,0],[0,-1.5],[0,1.5]].every(([dx,dy])=>!!aerialReceiverAt(x+dx,y+dy));}
+function aerialShadowProjection(x,y,h){
+ const surface=aerialSurfaceAt(x,y);if(!surface)return null;
+ const gap=Math.max(5,Math.min(12,h*.5));
+ for(let dy=gap;dy>=0;dy-=.5){
+  if(aerialShadowCoreFits(x,y+dy))return {x,y:y+dy,surface,source:"air",height:dy,distance:dy};
+ }
+ // Permit a partially clipped soft shadow at the edge of the aerial volume.
+ if(aerialReceiverAt(x,y))return {x,y,surface,source:"air",height:0,distance:0};
+ return null;
+}
 const receiverTier={rearHall:"upper",loungeFloor:"upper",terraceFloor:"upper",deskFloor:"upper",landing:"upper",stairFloor:"stairs",labFloor:"lower"};
 function floorSurfaceAt(x,y){return Object.entries(shadowSurfaces).find(([,p])=>inPolygon([x,y],p))?.[0]||null;}
 function visibleReceiver(x,y){
@@ -238,7 +256,7 @@ function shadowReceiverMask(){
  if(receiverMask)return receiverMask;
  const c=document.createElement("canvas");c.width=1670;c.height=941;const g=c.getContext("2d");g.scale(c.width/mapWidth,c.height/mapHeight);
  function paint(poly){g.beginPath();g.moveTo(...poly[0]);for(let i=1;i<poly.length;i++)g.lineTo(...poly[i]);g.closePath();g.fill();}
- g.fillStyle="#fff";for(const p of Object.values(shadowSurfaces))paint(p);
+ g.fillStyle="#fff";for(const p of [...Object.values(shadowSurfaces),...Object.values(aerialReceivers)])paint(p);
  g.globalCompositeOperation="destination-out";for(const p of nonReceivers)paint(p);for(const o of occluderBounds)paint(o.poly);
  receiverMask='url("'+c.toDataURL("image/png")+'")';return receiverMask;
 }
@@ -271,9 +289,9 @@ function cursorPresentation(x,y,w,h){
  // Phasing softens the player at solid intersections; hard rail masks remain active.
  // The independent cursor glint preserves the precise click location.
  const phasing=flight.phasing||coverage>.035;
- const foot=shadowFootPoint(x,y,h),shadow=cursorShadowProjection(foot.x,foot.y);
+ const foot=shadowFootPoint(x,y,h),air=aerialShadowProjection(x,y,h),shadow=air||cursorShadowProjection(foot.x,foot.y);
  // Phase wins over hover on solid intersection; otherwise use actual receiver height.
- const mode=phasing?'phase':(!shadow.surface||shadow.y-y>Math.max(7,h*.35))?'hover':'normal';
+ const mode=phasing?'phase':(air||!shadow.surface||shadow.y-y>Math.max(7,h*.35))?'hover':'normal';
  return {...flight,mode,phasing,hovering:mode==='hover',shadow,coverage,objects:[...names]};
 }
 // Keep raw geometry deterministic; only the visual phase entry has a dwell.
@@ -292,7 +310,7 @@ const x=percentX*mapWidth/100,y=percentY*mapHeight/100,contactY=groundY??y,z=Str
 const w=el.offsetWidth*mapWidth/(layer.clientWidth||mapWidth),h=el.offsetHeight*mapHeight/(layer.clientHeight||mapHeight),pad=el.id==="visitor"||el.id==="cursor-bot"?Math.max(w,h)*1.6:4;
 const rect={left:x-w/2-pad,right:x+w/2+pad,top:y-h-pad,bottom:y+h*.25+pad};liveActorMask(layer,el.id==='cursor-bot'?cursorOccluders(x,y,contactY,rect,phaseOverride):contactOccluders(x,contactY,rect));layer.dataset.anchorX=x.toFixed(2);layer.dataset.anchorY=contactY.toFixed(2);layer.dataset.visualY=y.toFixed(2);}
 function referencePoint(scene,x,y){const r=scene.getBoundingClientRect();return [(x-r.left)/r.width*mapWidth,(y-r.top)/r.height*mapHeight];}
-function installGeometryDebug(scene){if(!new URLSearchParams(location.search).has("geometry"))return;const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 835 471");svg.setAttribute("class","geometry-debug");svg.setAttribute("aria-hidden","true");function add(tag,attrs){const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);svg.append(el);return el;}for(const poly of Object.values(shadowSurfaces))add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#4aa5ff18",stroke:"#75b8ff","stroke-width":.45});for(const poly of Object.values(floorZones))add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#35e59930",stroke:"#35e599","stroke-width":.7});for(const [name,base,poly] of foregroundMasks)add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#ffb24a18",stroke:"#ffb24a","stroke-width":.5});for(const poly of blockedFootprints)add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#ff536733",stroke:"#ff5367","stroke-width":.8});for(const [name,line] of Object.entries(frontProfiles)){const profile=add("polyline",{points:line.map(p=>p.join(",")).join(" "),fill:"none",stroke:"#ff69c9","stroke-width":.7});const label=document.createElementNS(ns,"title");label.textContent=name;profile.append(label);}for(const [a,b] of edges)add("line",{x1:mapPoints[a][0],y1:mapPoints[a][1],x2:mapPoints[b][0],y2:mapPoints[b][1],stroke:"#fff","stroke-width":.8});for(const [name,[x,y]] of Object.entries(mapPoints)){add("circle",{cx:x,cy:y,r:1.7,fill:"#fff"});add("text",{x:x+3,y:y-3,fill:"#fff","font-size":6,stroke:"#122030","stroke-width":.7,"paint-order":"stroke"}).textContent=name;}scene.append(svg);}
+function installGeometryDebug(scene){if(!new URLSearchParams(location.search).has("geometry"))return;const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 835 471");svg.setAttribute("class","geometry-debug");svg.setAttribute("aria-hidden","true");function add(tag,attrs){const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);svg.append(el);return el;}for(const poly of Object.values(shadowSurfaces))add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#4aa5ff18",stroke:"#75b8ff","stroke-width":.45});for(const poly of Object.values(aerialReceivers))add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#bd94ff25",stroke:"#bd94ff","stroke-width":.7});for(const poly of Object.values(floorZones))add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#35e59930",stroke:"#35e599","stroke-width":.7});for(const [name,base,poly] of foregroundMasks)add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#ffb24a18",stroke:"#ffb24a","stroke-width":.5});for(const poly of blockedFootprints)add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#ff536733",stroke:"#ff5367","stroke-width":.8});for(const [name,line] of Object.entries(frontProfiles)){const profile=add("polyline",{points:line.map(p=>p.join(",")).join(" "),fill:"none",stroke:"#ff69c9","stroke-width":.7});const label=document.createElementNS(ns,"title");label.textContent=name;profile.append(label);}for(const [a,b] of edges)add("line",{x1:mapPoints[a][0],y1:mapPoints[a][1],x2:mapPoints[b][0],y2:mapPoints[b][1],stroke:"#fff","stroke-width":.8});for(const [name,[x,y]] of Object.entries(mapPoints)){add("circle",{cx:x,cy:y,r:1.7,fill:"#fff"});add("text",{x:x+3,y:y-3,fill:"#fff","font-size":6,stroke:"#122030","stroke-width":.7,"paint-order":"stroke"}).textContent=name;}scene.append(svg);}
 const spots=[["Search globe",38,54,"lounge","Search the web, or launch a favorite site from the menu.","search"],["Sofa",35,49,"lounge","A good place to take a break. Orbit: Recharge time!"],["Kitchen",20,35,"portal","The kitchen is reserved for our future chef robot."],["Portal",34,32,"portal","Pick a destination from the quick links. No teleportation license required.","links"],["Telescope",50,35,"observatory","A little reminder that there is always more to discover."],["Orrery",57,21,"observatory","A miniature solar system. Its independent animation is planned."],["Greenhouse",83,28,"desk","Sprout's future garden. The plants look happy already."],["Workstation",76,49,"desk","This is where the projects live. Browse Nate's GitHub for now.","projects"],["Koi pond",24,77,"terrace","Orbit: The fish are currently very good at being fish."],["Stairs",50,72,"landing","Head down to the experimental basement.","basement"],["Lab reactor",63,80,"lab","Experimental systems live down here. No touching the big glowing thing. Actually, you just did."],["Workbench",73,86,"lab","Future home of prototypes and tiny maintenance robots."]];
 for(const spot of spots){const [x,y]=objectMap[spot[0]];spot[1]=x/mapWidth*100;spot[2]=y/mapHeight*100;}
 function route(points,edges,start,end){if(!points[start]||!points[end])return null;const q=[[start]],seen=new Set([start]);while(q.length){const p=q.shift(),n=p[p.length-1];if(n===end)return p.slice(1);for(const e of edges){const other=e[0]===n?e[1]:e[1]===n?e[0]:null;if(other&&!seen.has(other)){seen.add(other);q.push([...p,other]);}}}return null;}
@@ -378,7 +396,7 @@ function setShadowTarget(x,y,f){
  // One shadow, no historical positions, no timers, no CSS or JS interpolation.
  shadow.style.left=p.x/mapWidth*100+"%";shadow.style.top=p.y/mapHeight*100+"%";
  shadow.style.width=width+"px";shadow.style.height=width*.40+"px";
- shadow.style.opacity=String(f.mode==="phase"?Math.max(.22,.46-distance/260):Math.max(.32,.78-distance/260));shadow.hidden=!p.surface;
+ shadow.style.opacity=String(p.source==="air"?(f.mode==="phase"?.29:.52):f.mode==="phase"?Math.max(.22,.46-distance/260):Math.max(.32,.78-distance/260));shadow.hidden=!p.surface;
  shadowLayer.dataset.surface=p.surface||"none";shadowLayer.dataset.height=String(p.surface?distance:113);shadowLayer.dataset.source=p.source;
  shadowLayer.dataset.renderX=p.x.toFixed(3);shadowLayer.dataset.renderY=p.y.toFixed(3);shadowLayer.dataset.layers=p.surface?"1":"0";shadowLayer.dataset.mode=f.mode;
  if(shadowDebug){

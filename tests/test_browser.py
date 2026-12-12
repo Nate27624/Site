@@ -96,11 +96,16 @@ with sync_playwright() as p:
           const f=cursorPresentation(x,y,size,size),p=f.shadow;
           counts[f.mode]++;
           if(f.phasing!==(f.mode==='phase')||f.hovering!==(f.mode==='hover'))return false;
-          if(p.x!==x||p.y<y||p.surface&&!shadowCoreFits(p.x,p.y))return false;
+          if(p.x!==x||p.y<y||p.surface&&!(p.source==='air'?aerialReceiverAt(p.x,p.y):shadowCoreFits(p.x,p.y)))return false;
           if(f.mode==='normal'&&!p.surface)return false;
           if(p.source==='none'&&p.surface!==null)return false;
         }return Object.values(counts).every(n=>n>0);}"""))
     check(page.evaluate("""()=>{const cases=[[310,319,"normal","loungeFloor"],[206,299,"normal","loungeFloor"],[230,260,"phase","loungeFloor"],[310,290,"phase","loungeFloor"],[325,348,"phase",null],[20,20,"hover",null],[203,357,"hover",null],[150,239,"hover","terraceFloor"],[700,200,"hover","deskFloor"],[748,291,"normal","deskFloor"],[510,431,"normal","labFloor"]];return cases.every(([x,y,mode,surface])=>{const f=cursorPresentation(x,y,21,21);return f.mode===mode&&f.shadow.surface===surface;});}"""))
+    # The orrery air volume supports a shadow without becoming an NPC floor.
+    check(page.evaluate("""()=>{for(const [x,y] of [[479,100],[445,95],[510,90],[470,120],[525,115]]){
+        const f=cursorPresentation(x,y,21,21);
+        if(f.mode!=='hover'||f.shadow.surface!=='orreryAir'||f.shadow.source!=='air'||f.shadow.x!==x||!aerialReceiverAt(f.shadow.x,f.shadow.y)||visibleReceiver(x,y)||walkable([x,y]))return false;
+    }return !aerialSurfaceAt(20,20)&&!aerialSurfaceAt(203,357)&&!aerialReceiverAt(480,145);}"""))
     # Reference-art landmarks checked against the source at 835 x 471:
     # lounge tile, kitchen vertical wall, pond water, east deck, basement, outer void.
     check(page.evaluate("""()=>{const f=floorProjection(310,319);
@@ -118,7 +123,7 @@ with sync_playwright() as p:
     check(page.evaluate("""async()=>{const im=new Image();im.src=shadowReceiverMask().slice(5,-2);await im.decode();
         const c=document.createElement('canvas');c.width=1670;c.height=941;const g=c.getContext('2d');g.drawImage(im,0,0);
         const a=(x,y)=>g.getImageData(Math.floor(x*1670/835),Math.floor(y*941/471),1,1).data[3];
-        return a(310,319)===255&&a(748,291)===255&&a(150,239)===0&&a(230,260)===0&&a(203,357)===0&&a(20,20)===0;}"""))
+        return a(479,100)===255&&a(480,145)===0&&a(310,319)===255&&a(748,291)===255&&a(150,239)===0&&a(230,260)===0&&a(203,357)===0&&a(20,20)===0;}"""))
     # Same Y, different sides of the angled couch: independent occlusion decisions.
     check(page.evaluate("occludersAt(230,270).some(o=>o.name==='sofa')"))
     check(page.evaluate("!occludersAt(300,270).some(o=>o.name==='sofa')"))
@@ -225,7 +230,10 @@ with sync_playwright() as p:
     page.emulate_media(reduced_motion='reduce'); run(100)
     move('Portal')
     check(visitor_pos() == point('portal'))
-    page.emulate_media(reduced_motion='no-preference'); run(100)
+    page.emulate_media(reduced_motion='no-preference')
+    page.wait_for_function("!matchMedia('(prefers-reduced-motion: reduce)').matches")
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    run(100)
     move('Lab'); run(600)
     check(visitor_pos() != point('portal'))
     # A route can be between segments at this exact clock tick; check the next ticks too.
@@ -378,6 +386,10 @@ with sync_playwright() as p:
         check(page.locator('#cursor-shadow').is_visible()==shadow_expected)
         run(100)
         check(page.locator('#cursor-bot').get_attribute('data-mode')==mode)
+    pointer_ref(479,100)
+    check(page.locator('#cursor-bot').get_attribute('data-mode')=='hover')
+    check(page.locator('#cursor-shadow-layer').get_attribute('data-surface')=='orreryAir')
+    check(page.locator('#cursor-shadow').is_visible())
     pointer_ref(350,250)
     check(page.locator('#cursor-bot').evaluate("e=>getComputedStyle(e).pointerEvents==='none'"))
     check(page.locator('#scene').evaluate("e=>getComputedStyle(e).cursor==='none'"))
