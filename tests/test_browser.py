@@ -124,6 +124,45 @@ with sync_playwright() as p:
             candidate.screenshot(path=str(Path(screenshot_dir)/'independent-stairs-home.png'))
         check(not candidate_errors)
         candidate.close()
+        # Real source art: four independent rail families alongside the new stairs.
+        rails = browser.new_page(viewport={'width': 1200, 'height': 900})
+        rail_errors = []
+        rails.on('pageerror', lambda e: rail_errors.append(str(e)))
+        rails.route('**/assets/**', asset)
+        rail_url = 'https://site.test/?view=full&stairs=independent&rails=independent'
+        rails.route(rail_url, lambda route: route.fulfill(path=root/'index.html', content_type='text/html'))
+        rails.goto(rail_url)
+        rails.wait_for_function("scene.dataset.depthRefined==='true' && scene.dataset.railArtwork==='independent'")
+        check(rails.evaluate("""()=>railFamilies.every(n=>JSON.parse(scene.dataset.railPixels)[n]>0)
+            && independentRailParts.size>=30 && !!independentStairs"""))
+        check(rails.evaluate("""()=>{for(const [name,parts] of independentRailParts){
+            const o=occluderByName.get(name);
+            for(const p of parts)for(let j=0;j<p.h;j++)for(let i=0;i<p.w;i++){
+                const k=(j*p.w+i)*4;
+                if(!p.pixels[k+3])continue;
+                const x=(p.x+i+.5)*mapWidth/artW,y=(p.y+j+.5)*mapHeight/artH;
+                if(!silhouetteContains(o,x,y))return false;
+                const src=((p.y+j)*artW+p.x+i)*4;
+                if([0,1,2,3].some(q=>p.pixels[k+q]!==nativePixels[src+q]))return false;
+            }
+        }return true;}"""))
+        check(rails.evaluate("""()=>{for(const family of railFamilies){
+            const group=occluderBounds.filter(o=>railFamily(o)===family&&independentRailObject(o));
+            const top=occluderByName.get(family+'-top'),x=(top.minX+top.maxX)/2,y=contactDepth(top,x);
+            const rect={left:Math.min(...group.map(o=>o.minX))-2,right:Math.max(...group.map(o=>o.maxX))+2,
+                top:Math.min(...group.map(o=>o.minY))-2,bottom:Math.max(...group.map(o=>o.maxY))+2};
+            const behind=contactOccluders(x,y-2,rect).filter(o=>group.includes(o));
+            const front=contactOccluders(x,y+2,rect).filter(o=>group.includes(o));
+            if(behind.length!==group.length||front.length||actorClipOccluders(behind).length)return false;
+            const layer=document.createElement('div');drawIndependentRailings(layer,behind,rect);
+            const c=layer.querySelector('canvas'),pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+            if(c.hidden||!pixels.some((v,i)=>i%4===3&&v>0)||!pixels.some((v,i)=>i%4===3&&v===0))return false;
+            drawIndependentRailings(layer,front,rect);if(!c.hidden)return false;
+        }return true;}"""))
+        if screenshot_dir:
+            rails.screenshot(path=str(Path(screenshot_dir)/'independent-railings-home.png'))
+        check(not rail_errors)
+        rails.close()
     page.clock.install()
     page.evaluate('''window.framesRun=0; const orig=requestAnimationFrame;
         window.requestAnimationFrame=cb=>orig(t=>{window.framesRun++;cb(t)});''')
