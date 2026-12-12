@@ -550,12 +550,31 @@ with sync_playwright() as p:
         page.wait_for_function("document.getElementById('scene').dataset.artReady==='true'")
         run(350)
         check(page.locator('.fx-pond canvas').count()==1)
+        # Ambient channels use the same source art, but yield to an active click.
+        check(page.locator('.ambient-fx canvas').count()==21)
+        check(not page.locator('.ambient-fx [data-ambient="pond"]').is_visible())
+        check(page.locator('.ambient-fx').evaluate("e=>getComputedStyle(e).pointerEvents==='none'"))
+        # Source-aligned channel alpha must remain invariant across animated frames.
+        snapshot = """c=>{const a=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+            let rgb=2166136261,alpha=2166136261,opaque=0;
+            for(let i=0;i<a.length;i+=4){rgb=Math.imul(rgb^a[i],16777619);rgb=Math.imul(rgb^a[i+1],16777619);
+              rgb=Math.imul(rgb^a[i+2],16777619);alpha=Math.imul(alpha^a[i+3],16777619);if(a[i+3])opaque++;}
+            return [rgb,alpha,opaque];}"""
+        channels = page.locator('.ambient-fx canvas:not([hidden])')
+        before = channels.evaluate_all("(cs)=>cs.map("+snapshot+")")
+        run(250)
+        after = channels.evaluate_all("(cs)=>cs.map("+snapshot+")")
+        check(len(before)==len(after)==20)
+        check(all(a[1:]==b[1:] for a,b in zip(before,after)))
+        check(any(a[0]!=b[0] and a[2]>0 for a,b in zip(before,after)))
         check(page.locator('.fx-pond canvas').evaluate("""c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
             let opaque=0,clear=0;for(let i=3;i<d.length;i+=4){if(d[i])opaque++;else clear++;}return opaque>0&&clear>0;}"""))
     page.locator('.hotspot[aria-label="Koi pond"]').evaluate('e=>e.click()')
     check(page.locator('.fx-pond').count() == 1)
     run(1600)
     check(page.locator('.object-fx').count() == 0)
+    if real_art:
+        check(page.locator('.ambient-fx [data-ambient="pond"]').is_visible())
     page.locator('#scene').evaluate("e=>e.dispatchEvent(new PointerEvent('pointerleave',{pointerType:'mouse'}))")
     check(not page.locator('#cursor-bot').is_visible())
     check(page.locator('#scene').evaluate("e=>getComputedStyle(e).cursor!=='none'"))
@@ -568,6 +587,7 @@ with sync_playwright() as p:
         page.wait_for_function("document.getElementById('scene').dataset.artReady==='true'")
         check(not missing)
         check(page.locator('#orbit-image').evaluate('e=>e.complete && e.naturalWidth > 1'))
+    check(not page.locator('.ambient-fx').is_visible())
     if screenshot_dir:
         page.screenshot(path=str(Path(screenshot_dir) / 'mobile.png'))
     check(not errors)
