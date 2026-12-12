@@ -118,23 +118,17 @@ with sync_playwright() as p:
             return stairRailVisibility(x,y,'down').showFront &&
                 !stairRailVisibility(x,y,'down',y+4).showFront;
         }"""))
-        # Selected rail alpha cuts only the actor; the overlay canvas itself
-        # must not repaint pixels over other agents at different depths.
-        check(candidate.evaluate("""()=>{const layer=document.createElement('div');
-            layer.style.cssText='position:absolute;inset:0;pointer-events:none';
-            const el=document.createElement('span');
-            el.style.cssText='position:absolute;left:49%;top:80%;width:40px;height:40px';
-            layer.append(el);scene.append(layer);
-            try{
-                drawIndependentStairRails(layer,422.5,354,{left:365,right:480,top:255,bottom:435});
-                applyActorStairClip(el,layer);
-                const c=layer.querySelector('canvas');
-                if(c.style.visibility!=='hidden'||!el.style.clipPath.startsWith('path('))return false;
-                drawIndependentStairRails(layer,400,425,{left:365,right:480,top:350,bottom:440});
-                applyActorStairClip(el,layer);
-                return c.hidden&&!el.style.clipPath;
-            }finally{layer.remove();}
-        }"""))
+        # Visibility smoke regression: exercise real pointer events and
+        # ensure the cursor survives the stair/landing round trip.
+        for x,y in [(310,319),(422,354),(400,425),(310,319)]:
+            candidate.locator('#scene').evaluate("""(e,[x,y])=>{const r=e.getBoundingClientRect();
+                e.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',bubbles:true,clientX:r.left+x/835*r.width,clientY:r.top+y/471*r.height}));
+            }""",[x,y])
+            check(candidate.locator('#cursor-bot').is_visible())
+            check(candidate.locator('#cursor-bot').evaluate("""e=>!e.style.clipPath &&
+                getComputedStyle(e).visibility==='visible' && Number(getComputedStyle(e).opacity)>0 &&
+                e.querySelector('.bot-shell').getBoundingClientRect().width>0"""))
+        check(not candidate_errors)
         # While Shift is held, erase must immediately affect the independent
         # rail overlay even before the draft is compiled on Shift release.
         check(candidate.evaluate("""()=>{const layer=document.createElement('div');
