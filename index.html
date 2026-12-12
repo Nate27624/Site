@@ -211,6 +211,7 @@ main[data-mask-editor="true"] .actor-layer:not([data-actor="cursor-bot"]) .stair
 <div id="dialogue" hidden><strong id="speaker">Orbit</strong><p id="line" role="status" aria-live="polite"></p><button id="close-dialogue" type="button">Close</button></div>
 <div id="world-hint" aria-hidden="true">Move your mouse to fly · Click couch to sit · Move away to leave · Scroll to pan</div>
 <noscript><p>Interactive exploration requires JavaScript. Search and links still work.</p></noscript>
+<script src="art-lab/authored-lounge.js"></script>
 <script>// Scene map traced against house-clean-v1.png at 835 x 471 reference pixels.
 // Reference coordinates are independent of viewport and camera panning.
 const mapWidth=835,mapHeight=471;
@@ -799,12 +800,86 @@ function installWorldVisibilityToggle(){
  toggle.setAttribute("aria-pressed","false");document.querySelector("main").append(toggle);
 }
 
-function installWorldObjects(scene,rgba,w,h,chairArt){
+// Authored lounge uses the exact same replacement artwork as the combined lab.
+const authoredLoungeBase="assets/objects/authored-v1/";
+const authoredLoungePatch="art-lab/parallel-assets/repairs/lounge.png";
+const authoredLoungeIds=["sofa","coffee-table","search-globe","table-mug-left","table-mug-right","sofa-side-books"];
+const authoredExtraSpecs=[["kitchen-stool-left","kitchen-stool",24,28],["kitchen-stool-right","kitchen-stool",24,28],["terrace-bench","terrace-bench",95,47],["lounge-left-plant","potted-plant",33,43],["lounge-plant","potted-plant",33,43]];
+const authoredLoungeMotion=new Map();
+let authoredLoungeReady=false;
+function nativeObjectCanvas(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").imageSmoothingEnabled=false;return c;}
+function authoredObjectStage(id,model,rect,rec,w,h,asset){
+ const [x,y,sw,sh]=rect,sx=w/mapWidth;
+ const sprite=nativeObjectCanvas(sw,sh),g=sprite.getContext("2d");g.drawImage(model.full,0,0,sw,sh);
+ const pixels=g.getImageData(0,0,sw,sh).data,count=pixels.filter((v,k)=>k%4===3&&v>0).length;if(!count)throw Error("Empty authored model "+id);
+ const parts=[],stride=rec.depthMode==="whole"?sw:4;
+ for(let i=0;i<sw;i+=stride){
+  const pw=Math.min(stride,sw-i),c=nativeObjectCanvas(pw,sh);c.getContext("2d").drawImage(sprite,i,0,pw,sh,0,0,pw,sh);
+  const d=rec.depthMode==="whole"?rec.sortDepth:frontAt((x+i+pw/2)/sx,rec.profile);
+  c.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;left:"+(x+i)/w*100+"%;top:"+y/h*100+"%;width:"+pw/w*100+"%;height:"+sh/h*100+"%;z-index:"+(depth(d)+(rec.parent?3:1));
+  c.dataset.worldObject=id;c.dataset.worldKind=rec.kind;c.dataset.worldSource="authored-sprite";c.dataset.authoredModel=asset;
+  parts.push(c);
+ }
+ return {id,model,rec:{...rec,source:"authored-sprite",asset:authoredLoungeBase+asset+".svg"},parts,sprite,pixels,x,y,w:sw,h:sh,count,asset};
+}
+async function prepareAuthoredLounge(w,h,withExtras){
+ if(!globalThis.AuthoredLounge)throw Error("Authored lounge loader missing");
+ const state=await AuthoredLounge.load(authoredLoungeBase,authoredLoungePatch),sx=w/mapWidth,sy=h/mapHeight;
+ const staged=[];
+ let n=0;
+ for(const group of AuthoredLounge.groups)for(const [asset,rect] of group.parts){
+  const id=authoredLoungeIds[n++],o=occluderByName.get(id),rec=worldObjectRecord(o);
+  rec.profile=group.profile.map(([x,y])=>[x/sx,y/sy]);rec.sortDepth=Math.max(...rec.profile.map(p=>p[1]));
+  rec.depthMode="profile";staged.push(authoredObjectStage(id,state.models[asset],rect,rec,w,h,asset));
+ }
+ if(n!==authoredLoungeIds.length)throw Error("Incomplete lounge registry");
+ const extras=withExtras?await Promise.allSettled(authoredExtraSpecs.map(async([id,asset,iw,ih])=>{
+  const full=await loadWorldImage(authoredLoungeBase+asset+".svg");if(full.naturalWidth!==iw||full.naturalHeight!==ih)throw Error("Invalid "+asset);
+  const o=occluderByName.get(id),rec=worldObjectRecord(o);
+  const sw=Math.round((o.maxX-o.minX)*sx),sh=Math.round((o.maxY-o.minY)*sy);
+  return authoredObjectStage(id,{full},[Math.round(o.minX*sx),Math.round(o.minY*sy),sw,sh],rec,w,h,asset);
+ })): [];
+ return {back:state.back,staged,extras:extras.filter(v=>v.status==="fulfilled").map(v=>v.value)};
+}
+function patchAuthoredLounge(rgba,w,h,art){
+ const c=nativeObjectCanvas(w,h),g=c.getContext("2d");g.putImageData(new ImageData(new Uint8ClampedArray(rgba),w,h),0,0);g.drawImage(art.back,320,360);
+ return g.getImageData(0,0,w,h).data;
+}
+function finishAuthoredLounge(scene,w,h,art,worldReady){
+ const fragment=document.createDocumentFragment();
+ if(!worldReady){const c=nativeObjectCanvas(580,310);c.id="authored-lounge-backing";c.getContext("2d").drawImage(art.back,0,0);
+  c.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;left:"+320/w*100+"%;top:"+360/h*100+"%;width:"+580/w*100+"%;height:"+310/h*100+"%;z-index:0";fragment.append(c);}
+ const stages=[...art.staged,...(worldReady?art.extras.filter(v=>worldObjectRecords.has(v.id)):[])],counts={};
+ for(const st of stages){
+  for(const c of worldObjectParts.get(st.id)||[])c.remove();
+  worldObjectParts.set(st.id,st.parts);worldObjectRecords.set(st.id,st.rec);
+  for(const c of st.parts)fragment.append(c);
+  for(const c of scene.querySelectorAll('[data-furniture="'+st.id+'"]'))c.hidden=true;
+  installAuthoredChairGeometry(occluderByName.get(st.id),st,w,h);
+  if(st.model.parts)authoredLoungeMotion.set(st.id,st);
+  counts[st.id]=st.count;
+ }
+ scene.append(fragment);authoredLoungeReady=true;scene.dataset.authoredLounge="ready";scene.dataset.authoredLoungeCount=String(art.staged.length);scene.dataset.authoredExtraCount=String(stages.length-art.staged.length);
+ if(worldReady){const inventory=JSON.parse(scene.dataset.worldObjectInventory||"{}");Object.assign(inventory,counts);scene.dataset.worldObjectInventory=JSON.stringify(inventory);scene.dataset.worldObjectCount=String(Object.keys(inventory).length);}
+ silhouetteRevision++;cursorClipCache.clear();rasterCache.clear();decodedMasks.clear();
+ if(new URLSearchParams(location.search).has("worldDebug"))installWorldVisibilityToggle();
+}
+function animateAuthoredLounge(ms){
+ for(const st of authoredLoungeMotion.values()){
+  const g=st.sprite.getContext("2d");g.clearRect(0,0,st.w,st.h);
+  if(!ms)g.drawImage(st.model.full,0,0,st.w,st.h);
+  else for(const p of st.model.parts){const v=AuthoredLounge.pose(st.asset,p.id,ms);g.drawImage(p.im,st.asset==="search-globe"?v:0,st.asset==="search-globe"?0:v,st.w,st.h);}
+  let x=0;for(const c of st.parts){const q=c.getContext("2d");q.clearRect(0,0,c.width,c.height);q.drawImage(st.sprite,x,0,c.width,c.height,0,0,c.width,c.height);x+=c.width;}
+ }
+}
+
+function installWorldObjects(scene,rgba,w,h,chairArt,loungeArt=null){
  const sx=w/mapWidth,sy=h/mapHeight,chair=prepareAuthoredChair(rgba,w,h,chairArt);
  // Remove the baked chair before any extraction; the authored chair is never
  // constructed from source silhouette pixels or included in ownership repair.
- rgba=chair.clean;
- const selected=occluderBounds.filter(o=>o.name!=="desk-chair"&&(railFamily(o)||worldFurnitureIds.has(o.name)));
+ rgba=loungeArt?patchAuthoredLounge(chair.clean,w,h,loungeArt):chair.clean;
+ const replaced=loungeArt?new Set(authoredLoungeIds):new Set();
+ const selected=occluderBounds.filter(o=>o.name!=="desk-chair"&&!replaced.has(o.name)&&(railFamily(o)||worldFurnitureIds.has(o.name)));
  const records=selected.map(worldObjectRecord),owner=new Uint16Array(w*h);
  // Exclusive pixel ownership. Later foreground objects take precedence in
  // overlapping source contours; no pixel is duplicated across world sprites.
@@ -824,7 +899,7 @@ function installWorldObjects(scene,rgba,w,h,chairArt){
   }
  }
  // Do not pull unconverted foreground furniture/props into a new object.
- const unmigrated=occluderBounds.filter(o=>o.name!=="desk-chair"&&!selected.includes(o));
+ const unmigrated=occluderBounds.filter(o=>o.name!=="desk-chair"&&!replaced.has(o.name)&&!selected.includes(o));
  for(const o of unmigrated){
   const l=Math.max(0,Math.floor((o.minX-3)*sx)),r=Math.min(w,Math.ceil((o.maxX+3)*sx));
   const t=Math.max(0,Math.floor((o.minY-3)*sy)),b=Math.min(h,Math.ceil((o.maxY+3)*sy));
@@ -866,7 +941,7 @@ function installWorldObjects(scene,rgba,w,h,chairArt){
   if(count){staged.push([rec,parts]);counts[rec.id]=count;}
  }
  const total=Object.values(counts).reduce((a,b)=>a+b,0);
- if(!counts.sofa||!counts["coffee-table"]||total!==repaired.repaired)throw Error("World object ownership incomplete");
+ if((!loungeArt&&(!counts.sofa||!counts["coffee-table"]))||total!==repaired.repaired)throw Error("World object ownership incomplete");
  const chairStage=stageAuthoredChair(scene,fragment,chair,w,h,chairArt);
  counts["desk-chair"]=chairStage.chairCount;
  scene.prepend(fragment);scene.style.backgroundImage="none";
@@ -2488,7 +2563,9 @@ nativeArt.onload=async()=>{if(nativeArt.naturalWidth!==1670||nativeArt.naturalHe
  try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);const spriteMode=new URLSearchParams(location.search).get("sprites");if(spriteMode==="review"||spriteMode==="preview"){const batch=buildObjectSprites(nativePixels,artW,artH,occluderBounds,[...Object.values(floorZones),...Object.values(shadowSurfaces)]);if(spriteMode==="preview")activateSpriteCandidates(batch);scene.dataset.spriteMode=spriteMode;scene.dataset.spriteCount=String(batch.records.length);installSpriteReview(batch,nativeArt);}const stairsMode=new URLSearchParams(location.search).get("stairs");if(stairsMode==="independent"){try{await installIndependentStairs(nativePixels,artW,artH);}catch(e){scene.dataset.stairArtwork="fallback";console.error("Independent stairs:",e);}}else if(stairsMode==="layers")installStairForeground(scene,nativePixels,artW,artH);
  const params=new URLSearchParams(location.search),phaseAEnabled=spriteMode!=="review"&&spriteMode!=="preview"&&params.get("phaseA")!=="legacy"&&params.get("desk")!=="legacy"&&params.get("chair")!=="legacy";
  let phaseAArt=null;if(phaseAEnabled){try{phaseAArt=await loadPhaseA(artW,artH);}catch(e){scene.dataset.phaseA="fallback";console.warn("Phase A assets:",e);}}
- if(worldObjectMode){try{const chairArt=await loadAuthoredChair();installWorldObjects(scene,nativePixels,artW,artH,chairArt);}catch(e){scene.dataset.worldObjects="fallback";console.error("World objects:",e);}}
+ let loungeArt=null;if(spriteMode!=="review"&&spriteMode!=="preview"&&params.get("phaseA")!=="legacy"&&params.get("lounge")!=="legacy"){try{loungeArt=await prepareAuthoredLounge(artW,artH,worldObjectMode);}catch(e){scene.dataset.authoredLounge="fallback";console.warn("Authored lounge assets:",e);}}
+ if(worldObjectMode){try{const chairArt=await loadAuthoredChair();installWorldObjects(scene,nativePixels,artW,artH,chairArt,loungeArt);}catch(e){scene.dataset.worldObjects="fallback";console.error("World objects:",e);}}
+ if(loungeArt)finishAuthoredLounge(scene,artW,artH,loungeArt,scene.dataset.worldObjects==="ready");
  if(phaseAArt){try{installPhaseA(scene,artW,artH,phaseAArt);}catch(e){scene.dataset.phaseA="fallback";console.warn("Phase A integration:",e);}}
  if(!phaseAReady&&!worldObjectMode&&spriteMode!=="review"&&spriteMode!=="preview"&&params.get("chair")!=="legacy"){try{installStandaloneChair(scene,nativePixels,artW,artH,await loadAuthoredChair());try{await installAuthoredDesk(scene,artW,artH);}catch(e){scene.dataset.authoredDesk="fallback";console.warn("Independent workstation:",e);}}catch(e){scene.dataset.authoredChair="fallback";console.warn("Independent chair:",e);}}
  if(scene.dataset.worldObjects!=="ready"&&new URLSearchParams(location.search).get("rails")==="independent"){try{installIndependentRailings(nativePixels,artW,artH);}catch(e){scene.dataset.railArtwork="fallback";console.error("Independent railings:",e);}}
@@ -2772,7 +2849,7 @@ function steamCels(g,ms,x,y,period,offset){
 }
 function drawPropMotion(ms){
  for(const {g,canvas,rect,id,source} of propMotion){
-  canvas.hidden=activeEffects.has(source);if(canvas.hidden)continue;
+  canvas.hidden=activeEffects.has(source)||(id==="coffee-steam"&&authoredLoungeReady&&["table-mug-left","table-mug-right"].every(id=>worldObjectParts.get(id)?.every(c=>c.hidden)));if(canvas.hidden)continue;
   g.clearRect(0,0,canvas.width,canvas.height);g.save();g.scale(2,2);g.translate(-rect[0],-rect[1]);
   if(id==="coffee-steam"){
    steamCels(g,ms,288,260,2300,.09);steamCels(g,ms,344,260,2700,.61);
@@ -3301,6 +3378,7 @@ function updateAmbient(dt){
  drawPropMotion(ambientElapsed);
  drawArticulations(ambientElapsed);
  drawFurnitureMotion(ambientElapsed);
+ if(authoredLoungeReady)animateAuthoredLounge(ambientElapsed);
  drawMechanicalSprites(ambientElapsed);
  scene.dataset.ambientStep=String(step);
  for(const ch of ambientChannels){
@@ -3316,7 +3394,7 @@ function updateAmbient(dt){
   else patch.g.putImageData(new ImageData(data,patch.o.w,patch.o.h),0,0);
  }
 }
-function pauseAmbient(){ambientLayer.hidden=true;ambientStep=-1;antennaScanAt=null;
+function pauseAmbient(){ambientLayer.hidden=true;ambientStep=-1;antennaScanAt=null;if(authoredLoungeReady)animateAuthoredLounge(0);
  if(worldObjectParts.size){
   for(const id of worldObjectParts.keys()){worldPaintPatch(id);if(id.startsWith("table-mug-"))worldMoveMug(id,0);}
   for(const p of ambientPatches.values())p.last=-1;
@@ -3330,7 +3408,7 @@ function finishEffect(name,fx){if(fx.timer)cancelAnimationFrame(fx.timer);fx.el.
 }
 function clearEffects(){for(const [name,fx] of activeEffects)finishEffect(name,fx);}
 function animateObject(s){
- if(!moving())return;const name=s[0],spec=effects[name];if(!spec||(phaseAReady&&name==="Workstation"))return;const old=activeEffects.get(name);if(old)finishEffect(name,old);
+ if(!moving())return;const name=s[0],spec=effects[name];if(!spec||(phaseAReady&&name==="Workstation")||(authoredLoungeReady&&(name==="Sofa"||name==="Search globe")))return;const old=activeEffects.get(name);if(old)finishEffect(name,old);
  const el=document.createElement("span");el.className="object-fx fx-"+spec[0];el.dataset.object=name;el.setAttribute("aria-hidden","true");scene.append(el);
  const fx={el,timer:null},start=performance.now(),duration=spec[0]==="pond"?1250:950;activeEffects.set(name,fx);for(const ch of ambientChannels)if(ch.source===name&&ambientPatches.has(ch.name))ambientPatches.get(ch.name).canvas.hidden=true;let prepared=null,canvas=null,g=null,last=-1;
  function draw(t){const progress=Math.min(1,(t-start)/duration);if(progress>=1||!moving()){finishEffect(name,fx);return;}
