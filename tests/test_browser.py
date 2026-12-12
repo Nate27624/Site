@@ -55,6 +55,30 @@ with sync_playwright() as p:
     check(page.locator('.actor-layer').first.evaluate("e=>getComputedStyle(e).pointerEvents==='none'"))
     check(page.evaluate("depth(320)>depth(200)"))
     check(page.locator('#orbit').evaluate("e=>Number(e.parentElement.style.zIndex)===depth(mapPoints.lounge[1])"))
+    # Source-edge fitting must move a displaced flat contour toward an actual
+    # boundary, but must not invent motion in a uniform image.
+    check(page.evaluate("""()=>{const w=1670,h=941,rgba=new Uint8ClampedArray(w*h*4);
+        const poly=[[100,100],[130,100],[130,130],[100,130]];
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+          const k=(y*w+x)*4,v=x>=203&&x<260&&y>=200&&y<260?220:20;
+          rgba[k]=rgba[k+1]=rgba[k+2]=v;rgba[k+3]=255;
+        }
+        const q=sourceEdgeRefine(poly,rgba,w,h,2.5);
+        const left=q.poly.filter(([x,y])=>x<104&&y>107&&y<123);
+        if(q.changed<5||!left.length||left.some(([x])=>x<100||x>102.5)||!left.some(([x])=>x>100.5))return false;
+        rgba.fill(100);
+        return sourceEdgeRefine(poly,rgba,w,h,2.5).changed===0;
+    }"""))
+    if real_art:
+        page.wait_for_function("document.getElementById('scene').dataset.depthRefined==='true'")
+        check(page.evaluate("""()=>{const stats=JSON.parse(document.getElementById('scene').dataset.depthStats);
+            return stats.length===foregroundMasks.length&&stats.some(s=>s.adjusted>0)&&
+            stats.every(s=>Number.isFinite(s.gain)&&s.adjusted>=0);}"""))
+    # A phase on a different object must not switch off the couch behind it.
+    check(page.evaluate("""()=>{const r={left:190,right:420,top:200,bottom:300};
+        return cursorOccluders(230,220,230,r,true).some(o=>o.name==='sofa')&&
+          !cursorOccluders(230,260,260,r,true).some(o=>o.name==='sofa')&&
+          cursorOccluders(230,260,260,r,false).some(o=>o.name==='sofa');}"""))
     # Whole-object decision based on the ground contact and mounted prop depth.
     check(page.evaluate("""()=>{const r={left:190,right:420,top:200,bottom:300};
         return contactOccluders(230,270,r).some(o=>o.name==='sofa') &&
@@ -89,6 +113,16 @@ with sync_playwright() as p:
     rail=Image.open(BytesIO(page.screenshot()))
     assert pixel(rail,325,348)!=(255,0,255) and pixel(rail,332,347)==(255,0,255), (pixel(rail,325,348),pixel(rail,332,347))
     check(True)
+    # Probe the stair's near rail and the empty opening at native art scale.
+    page.evaluate("liveActorMask(document.getElementById('depth-probe'),occluderBounds.filter(o=>o.name.startsWith('stair-near-rail-')))")
+    page.wait_for_function("document.getElementById('depth-probe').dataset.maskPending==='false'")
+    page.clock.run_for(80)
+    stair=Image.open(BytesIO(page.screenshot()))
+    check(pixel(stair,486,305)!=(255,0,255) and pixel(stair,470,343)==(255,0,255))
+    if screenshot_dir:
+        Path(screenshot_dir).mkdir(parents=True,exist_ok=True)
+        stair.save(str(Path(screenshot_dir)/'depth-stairs-probe.png'))
+        masked.save(str(Path(screenshot_dir)/'depth-couch-probe.png'))
     # An undecoded mask must not replace a visible actor's current mask.
     check(page.evaluate("""async()=>{const e=document.getElementById('depth-probe'),old=e.style.maskImage;
         const real=Image.prototype.decode;let release;
