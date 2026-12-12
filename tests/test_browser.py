@@ -68,6 +68,35 @@ with sync_playwright() as p:
             drawIndependentStairRails(l,462.5,376,rect);
             return l.querySelector('canvas').hidden;
         }"""))
+        # Same upper corner, different travel history; actual cross-rail
+        # movement fades independently of normal foreground overlap.
+        check(candidate.evaluate("""()=>{const xy=(t,u)=>[423-56*t+46*(u+.5),311+79*t+15*(u+.5)];
+            const step=(s,t,u)=>advanceStairTravel(s,...xy(t,u));
+            const down=step(step(emptyStairTravel(),-.15,.45),.05,.45);
+            const up=step(step(emptyStairTravel(),.25,.45),.05,.45);
+            if(down.direction!=='down'||up.direction!=='up')return false;
+            if(!stairRailVisibility(...xy(.05,.45),down.direction).showFront||
+                stairRailVisibility(...xy(.05,.45),up.direction).showFront)return false;
+            for(const edge of [-.5,.5])for(const sign of [-1,1]){
+                let state=step(emptyStairTravel(),.5,edge+sign*.22);
+                state=step(state,.5,edge+sign*.03);
+                if(state.rail!==edge||state.crossed)return false;
+                state=step(state,.5,edge-sign*.03);
+                if(state.rail!==edge||!state.crossed)return false;
+                state=step(state,.5,edge-sign*.22);
+                if(state.rail!==null)return false;
+            }
+            return true;
+        }"""))
+        check(candidate.evaluate("""()=>{resetStairTravel();
+            const xy=(t,u)=>[423-56*t+46*(u+.5),311+79*t+15*(u+.5)];
+            updateStairTravel(...xy(.5,.25));updateStairTravel(...xy(.5,.47));
+            const faded=cursor.dataset.stairFade==='active';
+            updateStairTravel(...xy(.5,.75));
+            return faded && cursor.dataset.stairFade==='active';
+        }"""))
+        candidate.wait_for_function("cursor.dataset.stairFade==='clear'")
+        candidate.evaluate("resetStairTravel()")
         # While Shift is held, erase must immediately affect the independent
         # rail overlay even before the draft is compiled on Shift release.
         check(candidate.evaluate("""()=>{const layer=document.createElement('div');
