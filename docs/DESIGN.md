@@ -4,7 +4,7 @@
 A little life-simulation RPG that works exceptionally well as a website. Daily start page, public portfolio, personal blog, internet launcher and living virtual home. Design pillars: utility, warmth, exploration, playful autonomy, identity, discovery and longevity. No forced animation, audio, dialogue or customization.
 
 ## Art contract
-Canonical reference: assets/reference/master-approved.png (pending remote asset import). Warm twilight colors, elevated three-quarter isometric cutaway, glass observatory, detailed cozy furniture, vegetation, layered architecture and calm cosmic scenery. Original retro RPG/life-simulation aesthetic. Avoid oversaturation, excessive gold and glow, generic cyberpunk, indistinct clutter and overwhelming brown. Maintain pixel scale, perspective, readable silhouettes and open walkways. Distinguish flattened concept from separable production art.
+Canonical reference: assets/reference/master-approved.png (verified in repository). Warm twilight colors, elevated three-quarter isometric cutaway, glass observatory, detailed cozy furniture, vegetation, layered architecture and calm cosmic scenery. Original retro RPG/life-simulation aesthetic. Avoid oversaturation, excessive gold and glow, generic cyberpunk, indistinct clutter and overwhelming brown. Maintain pixel scale, perspective, readable silhouettes and open walkways. Distinguish flattened concept from separable production art.
 
 ## World
 | Area | Purpose and interactions |
@@ -28,7 +28,7 @@ Data-driven states: idle, roam, work, social, guide, play, react and travel. Bou
 Direct routes, room map/fast travel, click-to-move, spatial transitions by stairs/doors/scroll. Search and key recruiter links available immediately. Meaningful click responses for nearly every recognizable object; static art can use hit regions. RPG text boxes, portraits, speech bubbles, optional typewriter effect; skippable, concise and humorous. Voice optional later. Mute and reduced-motion controls, keyboard accessibility, mobile alternative and semantic HTML routes.
 
 ## Engineering
-Candidate frameworks: TypeScript, React/Next.js or simpler static framework; evaluate DOM layering, canvas and PixiJS. Data-driven room manifests, sprite atlas/anchors, walkable regions, occlusion masks, behavior logic, dialogue, hotspots and content registry. Keep public and private content separate; no secrets client-side. Prefer minimal backend, no mandatory paid services, test visibility/performance/accessibility. Framework and deployment remain undecided.
+Candidate frameworks: TypeScript, React/Next.js or simpler static framework; evaluate DOM layering, canvas and PixiJS. Data-driven room manifests, sprite atlas/anchors, walkable regions, occlusion masks, behavior logic, dialogue, hotspots and content registry. Keep public and private content separate; no secrets client-side. Prefer minimal backend, no mandatory paid services, test visibility/performance/accessibility. The first prototype uses dependency-free HTML/CSS/JS and a waypoint graph; final rendering framework and deployment remain undecided.
 
 ## Roadmap
 Approved concept → clean plate candidate → Orbit prototype → cleaner prototype → one-room interactive slice → homepage search and portfolio/blog → additional rooms and idle play → polish and public deployment after approval.
