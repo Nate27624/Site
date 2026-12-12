@@ -311,6 +311,28 @@ with sync_playwright() as p:
     check(page.locator('#cursor-bot').get_attribute('data-flight')=='ground')
     check(page.locator('#cursor-shadow').is_visible())
     check(page.locator('#cursor-shadow-layer').get_attribute('data-surface')=='loungeFloor')
+    # Screenshot regression: exposed tile to the left of the coffee table.
+    # Compare actual compositor pixels, not DOM visibility or geometry alone.
+    page.emulate_media(reduced_motion='reduce')
+    pointer_ref(206,299)
+    check(page.evaluate("""()=>{const p=shadowFootPoint(206,299,20);
+        return p.y>303&&shadowCoreFits(p.x,p.y);}"""))
+    check(page.locator('#cursor-shadow-layer').get_attribute('data-source')=='contact')
+    shadow_bounds=page.locator('#cursor-shadow').bounding_box()
+    sx=round(shadow_bounds['x']+shadow_bounds['width']/2)
+    sy=round(shadow_bounds['y']+shadow_bounds['height']/2)
+    run(100)
+    with_shadow=Image.open(BytesIO(page.screenshot())).convert('RGB')
+    page.locator('#cursor-shadow-layer').evaluate("e=>e.style.visibility='hidden'")
+    run(100)
+    without_shadow=Image.open(BytesIO(page.screenshot())).convert('RGB')
+    page.locator('#cursor-shadow-layer').evaluate("e=>e.style.visibility=''")
+    # Use a small patch instead of one pixel; shadow must visibly darken the floor.
+    def brightness(im):
+        return sum(sum(im.getpixel((sx+dx,sy+dy))) for dx in range(-2,3) for dy in range(-1,2))/45
+    assert brightness(without_shadow)-brightness(with_shadow)>5, (brightness(without_shadow),brightness(with_shadow),sx,sy)
+    check(True)
+    page.emulate_media(reduced_motion='no-preference')
     pointer_ref(310,290)
     check(page.locator('#cursor-bot').get_attribute('data-flight')=='hover')
     check(page.locator('#cursor-shadow').is_visible())

@@ -133,3 +133,9 @@ Commit 79c7a33ea1faa69b5ba368b4d7c3aaf2e0b6a4a9 adds root index.html: actual hou
 ### Continuous grounded shadow motion
 - Refined discrete receiver samples toward the pointer within valid floor geometry; softened path-center preference near floor contact. Shadows slide at up to 210 reference pixels/second along checked receiver segments; disconnected receivers crossfade rather than jumping or painting on walls/void. Independent animation continues after pointer stops and when ambient motion is paused; reduced motion uses direct valid projection.
 - Programmatic geometry simulation: 4032 grid targets, 2097 trajectory frames across six routes, 0 invalid floor centers, max single-layer step 3.500 reference px at 60 Hz, normalized blend weights, 1056 multi-layer transition frames. Browser regression added; actual artwork pixels and browser CI not yet visually verified. Prior CI failed before cursor tests in visitor dash timing (test_browser.py:223).
+
+
+### Visible floor contact shadow regression
+- User screenshot shows the mouse robot on exposed lounge tile, left of the coffee table. Approximate reference location (206,299) lies inside the existing lounge receiver, so the prior point-validity checks were insufficient. The previous soft ellipse was centered at the sprite foot, with limited exposed area and contrast.
+- Contact point now advances by up to 28% of sprite height (3–8 reference pixels) only along validated receiver segments. Increased ellipse width, height and dark core; maintain crossfades and receiver masks. Added real compositor pixel-darkening assertion at the approximate screenshot location in both fixture and real-art browser acceptance. Source-image registration could not be verified exactly because the binary asset could not be retrieved in this session.
+- Previous continuous-shadow commit browser acceptance and Pages publish both succeeded. New browser acceptance pending.

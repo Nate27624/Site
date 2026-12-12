@@ -76,7 +76,7 @@ main[data-input="mouse"] #visitor{visibility:hidden}
 #cursor-bot[data-phasing="true"]{opacity:.52;filter:saturate(.55) drop-shadow(0 0 2px #83c8c9)}
 #cursor-bot[data-phasing="true"] .bot-trail{opacity:0!important}
 #cursor-shadow-layer{position:absolute;inset:0;z-index:1;pointer-events:none;mask-size:100% 100%;mask-repeat:no-repeat;mask-mode:alpha;-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
-#cursor-shadow,.cursor-shadow-copy{position:absolute;pointer-events:none;width:20px;height:7px;border-radius:50%;background:radial-gradient(ellipse,#121d2aaa 8%,#19283878 45%,#24374700 76%);transform:translate(-50%,-50%);z-index:0}
+#cursor-shadow,.cursor-shadow-copy{position:absolute;pointer-events:none;width:20px;height:7px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(12,8,13,.92) 0%,rgba(18,11,15,.80) 26%,rgba(26,17,20,.49) 52%,rgba(26,17,20,0) 75%);transform:translate(-50%,-50%);z-index:0}
 #cursor-shadow[hidden],.cursor-shadow-copy[hidden]{display:none}
 #receiver-debug{position:absolute;inset:0;z-index:9998;background:#56d9ce44;pointer-events:none;mask-size:100% 100%;mask-repeat:no-repeat;mask-mode:alpha}
 #receiver-ray{position:absolute;width:1px;background:#ffe29a;z-index:9999;pointer-events:none}
@@ -247,6 +247,19 @@ function cursorShadowProjection(x,y){
  }
  return result(p);
 }
+// The pointer is near the bottom of the sprite, not the ground plane.
+// Reserve a visible gap below the thruster, but never push the contact
+// point off a valid receiver or through furniture.
+function shadowFootPoint(x,y,bodyHeight){
+ const base={x,y};
+ if(!shadowCoreFits(x,y))return base;
+ const offset=Math.max(3,Math.min(8,bodyHeight*.28));
+ for(const scale of [1,.75,.5,.25]){
+  const p={x,y:y+offset*scale};
+  if(shadowSegmentFits(base,p))return p;
+ }
+ return base;
+}
 function advanceShadowState(state,target,dt){
  if(!state.length)return [{...target,weight:1}];
  dt=Math.max(0,Math.min(.05,dt));
@@ -404,10 +417,10 @@ function paintShadows(){
  const nodes=[shadow,...shadowCopies];
  for(let i=0;i<nodes.length;i++){
   const el=nodes[i],p=shadowState[i];el.hidden=!p;if(!p)continue;
-  const distance=Math.hypot(p.x-mx,p.y-my),width=cursor.offsetWidth*.68*(1+Math.min(distance,112)/190);
+  const distance=Math.hypot(p.x-shadowTarget.pointerFootX,p.y-shadowTarget.pointerFootY),width=cursor.offsetWidth*.88*(1+Math.min(distance,112)/190);
   el.style.left=p.x/mapWidth*100+"%";el.style.top=p.y/mapHeight*100+"%";
-  el.style.width=width+"px";el.style.height=width*.34+"px";
-  el.style.opacity=String(p.weight*Math.max(.46,.88-distance/225));
+  el.style.width=width+"px";el.style.height=width*.40+"px";
+  el.style.opacity=String(p.weight*Math.max(.58,.96-distance/260));
  }
  if(shadowDebug){
   const dx=(lead.x-mx)*r.width/mapWidth,dy=(lead.y-my)*r.height/mapHeight;
@@ -424,7 +437,9 @@ function shadowFrame(t){
  if(shadowState.length>1||Math.hypot(lead.x-shadowTarget.x,lead.y-shadowTarget.y)>.001)shadowRAF=requestAnimationFrame(shadowFrame);else shadowTime=null;
 }
 function setShadowTarget(x,y){
- shadowPointer=[x,y];shadowTarget=cursorShadowProjection(x,y);
+ shadowPointer=[x,y];
+ const r=scene.getBoundingClientRect(),foot=shadowFootPoint(x,y,cursor.offsetHeight*mapHeight/(r.height||mapHeight));
+ shadowTarget={...cursorShadowProjection(foot.x,foot.y),pointerFootX:foot.x,pointerFootY:foot.y};
  if(!shadowState.length||reduce.matches){if(shadowRAF!==null)cancelAnimationFrame(shadowRAF);shadowRAF=null;shadowTime=null;shadowState=[{...shadowTarget,weight:1}];}
  paintShadows();
  if(!reduce.matches&&shadowRAF===null&&(shadowState.length>1||Math.hypot(shadowState[shadowState.length-1].x-shadowTarget.x,shadowState[shadowState.length-1].y-shadowTarget.y)>.001))shadowRAF=requestAnimationFrame(shadowFrame);
