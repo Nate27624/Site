@@ -52,6 +52,46 @@ try:
         page.get_by_role("button",name="Undo stroke").click()
         assert page.evaluate("artLab.owners[10*1670+10]") == before
         assert not errors, errors
+        page.goto(f"http://127.0.0.1:{server.server_port}/art-lab/animation.html")
+        page.wait_for_function("window.animationLab", timeout=30000)
+        stats = page.evaluate("""() => {
+          const l=animationLab, results=[];
+          for(const [id,o] of Object.entries(l.prepared)){
+            const start=l.frame(id,0), end=l.frame(id,1), mid=l.frame(id,.5);
+            let changed=0, leaked=0, idleErrors=0;
+            for(let p=0;p<o.mask.length;p++)for(let k=0;k<4;k++){
+              const i=p*4+k;
+              if(start[i]!==end[i]||start[i]!==o.rgba[i])idleErrors++;
+              if(mid[i]!==start[i]){changed++;if(!o.mask[p])leaked++;}
+            }
+            const a=l.composite(id,0),b=l.composite(id,1),c=l.composite(id,.5);
+            let sceneIdleErrors=0,sceneLeaks=0;
+            for(let p=0;p<a.length;p+=4){
+              const x=(p/4)%1670,y=Math.floor(p/4/1670);
+              for(let k=0;k<4;k++){
+                if(a[p+k]!==l.source[p+k]||b[p+k]!==l.source[p+k])sceneIdleErrors++;
+                if(c[p+k]!==l.source[p+k]&&!(x>=o.x&&x<o.x+o.w&&y>=o.y&&y<o.y+o.h&&o.mask[(y-o.y)*o.w+x-o.x]))sceneLeaks++;
+              }
+            }
+            results.push({id,count:o.count,changed,leaked,idleErrors,sceneIdleErrors,sceneLeaks});
+          }
+          return {catalog:l.objects.length,results};
+        }""")
+        print(stats)
+        assert stats["catalog"] == 19 and len(stats["results"]) == 6
+        for item in stats["results"]:
+            assert item["count"] > 100 and item["changed"] > 0, item
+            assert not any(item[k] for k in ("leaked","idleErrors","sceneIdleErrors","sceneLeaks")), item
+        page.locator("#object").select_option("search-globe")
+        assert "utility" in page.locator("#details").inner_text()
+        page.get_by_role("button", name="Preview interaction").click()
+        page.wait_for_function("!animationLab.active")
+        assert "open web search" in page.locator("#interaction").inner_text()
+        page.screenshot(path=str(ROOT / "art-animation.png"))
+        page.locator("#object").select_option("cat")
+        assert page.get_by_role("button", name="Preview interaction").is_disabled()
+        assert "social" in page.locator("#details").inner_text()
+        assert not errors, errors
         browser.close()
 finally:
     server.shutdown()
