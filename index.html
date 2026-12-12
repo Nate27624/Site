@@ -1744,10 +1744,13 @@ function ambientFrame(o,kind,phase){
    }
    case "waterfall":{
     // Smooth, vertically interpolated water texture with lively gravity flow.
-    // Keep the calm source lip fixed; blend only at the spillway junction.
+    // Let a little motion reach upstream of the lip; leave the curtain unchanged.
     const y=o.y+j+.5;
     const t=Math.max(0,Math.min(1,(y-o.lipY)/o.fadeY));
-    const gain=t*t*(3-2*t);
+    const baseGain=t*t*(3-2*t);
+    const lead=Math.max(0,Math.min(1,(y-o.lipY+.75*o.fadeY)/(.75*o.fadeY)));
+    const leadGain=lead*lead*(3-2*lead);
+    const gain=baseGain+.16*leadGain*(1-baseGain);
     if(gain===0)continue;
     const lane=.65+.35*Math.sin(i*.18+Math.sin(i*.075));
     const flow=j*.24-angle*3+i*.04;
