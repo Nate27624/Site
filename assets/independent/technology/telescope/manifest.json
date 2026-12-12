@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "id": "observatory-telescope",
+  "status": "articulated native candidate",
+  "sourceGenerationId": "92e75d91-b36a-48b4-9687-74663f4a1f27",
+  "source": "Three independent image-generated components; neutral checkerboard background removed, largest 8-connected alpha region kept, nearest-neighbor native scale, custom 15-color warm/teal palette.",
+  "atlas": {
+    "file": "components.png",
+    "size": [
+      132,
+      148
+    ],
+    "blob": "e4cd1967d1076052d38b919c5ed984e96fc34e41"
+  },
+  "parts": {
+    "tube": {
+      "rect": [
+        0,
+        0,
+        96,
+        64
+      ],
+      "origin": [
+        796,
+        250
+      ],
+      "pivot": [
+        44,
+        43
+      ],
+      "scenePivot": [
+        840,
+        293
+      ],
+      "opaquePixels": 2293,
+      "alphaBounds": [
+        2,
+        2,
+        94,
+        62
+      ]
+    },
+    "mount": {
+      "rect": [
+        100,
+        0,
+        30,
+        32
+      ],
+      "origin": [
+        825,
+        287
+      ],
+      "opaquePixels": 434,
+      "alphaBounds": [
+        2,
+        2,
+        28,
+        30
+      ]
+    },
+    "tripod": {
+      "rect": [
+        0,
+        68,
+        68,
+        80
+      ],
+      "origin": [
+        808,
+        316
+      ],
+      "opaquePixels": 1922,
+      "alphaBounds": [
+        2,
+        2,
+        66,
+        78
+      ]
+    }
+  },
+  "registration": {
+    "reference": "assets/environments/house-clean-v1.png",
+    "referenceSize": [
+      1670,
+      941
+    ],
+    "sourceContour": "art-lab/independent.html observatory-telescope, telescope-mount and three leg polygons",
+    "groundAnchor": [
+      842,
+      394
+    ],
+    "previewCrop": [
+      760,
+      210,
+      176,
+      200
+    ],
+    "depthOrder": [
+      "tripod",
+      "mount",
+      "articulated tube and focus shaft"
+    ]
+  },
+  "animation": {
+    "elevation": {
+      "pivot": [
+        840,
+        293
+      ],
+      "minRadians": -0.42,
+      "maxRadians": 0.06,
+      "periodMs": 9000
+    },
+    "focus": {
+      "axis": [
+        0.852,
+        -0.523
+      ],
+      "cut": "dot(pixel-[44,43],axis)<-32",
+      "eyepieceOpaquePixels": 107,
+      "mainTubeOpaquePixels": 2186,
+      "seamOpaquePixels": 38,
+      "maxExtension": 5,
+      "periodMs": 6000,
+      "connector": "extrude 3px seam pixels along focus axis behind fixed and moving pieces"
+    },
+    "interaction": "adjust elevation and focus independently, or auto scan; pause/reduced-motion"
+  },
+  "validation": {
+    "allComponents8Connected": true,
+    "binaryAlpha": true,
+    "transparentPerimeter": true,
+    "pivotOpaque": true,
+    "eyepieceAndMainConnected": true,
+    "splitReconstructsOriginal": true,
+    "gitBlobMatchesLocal": true,
+    "transformAssertions": 8100
+  },
+  "limitations": [
+    "Reference registration inherited from comparison-lab contours; full original artwork not visually inspected in this turn.",
+    "Baked telescope must be removed from background before production compositing.",
+    "Actual scene alignment, moving silhouette and browser validation pending."
+  ],
+  "productionReady": false
+}
