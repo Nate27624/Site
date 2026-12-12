@@ -3,6 +3,7 @@ Run from repository root: python tests/test_browser.py
 Set SITE_CHROMIUM to a system Chromium executable if needed.
 """
 import base64
+import json
 import os
 from io import BytesIO
 from PIL import Image
@@ -338,6 +339,50 @@ with sync_playwright() as p:
     def pointer_ref(x,y):
         page.locator('#scene').evaluate("""(e,[x,y])=>{const r=e.getBoundingClientRect();
             e.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',bubbles:true,clientX:r.left+x/835*r.width,clientY:r.top+y/471*r.height}));}""",[x,y])
+    # Shift-held foreground mask painter loads the existing union, accepts
+    # add/erase strokes at scene-scaled coordinates, and keeps the draft when
+    # released. No geometry is changed in the normal game.
+    check(not page.locator('#mask-painter').is_visible())
+    page.locator('body').evaluate("e=>document.activeElement.blur()")
+    page.keyboard.down('Shift')
+    check(page.locator('#mask-painter').is_visible())
+    check(page.locator('#mask-painter-tools').is_visible())
+    check(not page.locator('#cursor-bot').is_visible())
+    alpha = lambda x,y: page.locator('#mask-painter').evaluate("(c,[x,y])=>c.getContext('2d').getImageData(Math.floor(x*c.width/835),Math.floor(y*c.height/471),1,1).data[3]",[x,y])
+    check(alpha(230,260)==255 and alpha(310,319)==0)
+    # Real clicks and a drag on the existing scene, accounting for scrolling.
+    def brush_ref(x,y):
+        r=page.locator('#scene').bounding_box()
+        return r['x']+x*r['width']/835,r['y']+y*r['height']/471
+    page.mouse.move(*brush_ref(310,319))
+    page.mouse.down()
+    page.mouse.move(*brush_ref(320,319),steps=5)
+    page.mouse.up()
+    check(alpha(310,319)==255 and alpha(315,319)==255 and alpha(320,319)==255)
+    page.mouse.click(*brush_ref(230,260),button='right')
+    check(alpha(230,260)==0)
+    check(page.locator('#mask-painter-tools').get_attribute('data-strokes')=='2')
+    page.locator('#mask-undo').click()
+    check(alpha(230,260)==255)
+    page.locator('#mask-redo').click()
+    check(alpha(230,260)==0)
+    with page.expect_download() as downloaded:
+        page.locator('#mask-export').click()
+    data=json.loads(Path(downloaded.value.path()).read_text(encoding='utf-8'))
+    check(data['schema']=='site-foreground-mask-review-v1' and len(data['strokes'])==2 and data['nativeSize']=={'width':1670,'height':941})
+    check(data['strokes'][0]['mode']=='add' and data['strokes'][1]['mode']=='erase' and len(data['baselineObjects'])>20)
+    mask=Image.open(BytesIO(base64.b64decode(data['editedMaskPng'].split(',')[1])))
+    check(mask.size==(1670,941) and mask.getpixel((620,637))[3]>200 and mask.getpixel((460,519))[3]<10)
+    if screenshot_dir:
+        page.screenshot(path=str(Path(screenshot_dir) / 'mask-painter.png'))
+    page.keyboard.up('Shift')
+    check(not page.locator('#mask-painter').is_visible() and not page.locator('#mask-painter-tools').is_visible())
+    pointer_ref(206,299)
+    check(page.locator('#cursor-bot').is_visible())
+    page.keyboard.down('Shift')
+    check(alpha(310,319)==255 and alpha(230,260)==0)
+    page.keyboard.up('Shift')
+    check(page.evaluate("inPolygon([230,260],occluderByName.get('sofa').poly)"))
     # Short crossings remain opaque; phase requires a continuous 45ms overlap.
     check(page.evaluate("""()=>{let s={since:null};for(let t=0;t<1000;t+=5){
       const mode=t%20<10?'phase':'normal';s=advancePhaseGate(s,mode,t);
