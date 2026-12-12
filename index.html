@@ -455,11 +455,12 @@ function drawActorStairForeground(layer,active,rect){
  if(!names.length){c.hidden=true;return;}
  const sx=1670/mapWidth,sy=941/mapHeight,l=Math.max(0,Math.floor(rect.left*sx)),t=Math.max(0,Math.floor(rect.top*sy)),r=Math.min(1670,Math.ceil(rect.right*sx)),b=Math.min(941,Math.ceil(rect.bottom*sy));
  if(r<=l||b<=t){c.hidden=true;return;}
- const key=[l,t,r,b,...names].join("|");c.hidden=false;
+ const key=[l,t,r,b,draftRevisionKey(),...names].join("|");c.hidden=false;
  if(c.dataset.key===key)return;c.dataset.key=key;
  c.width=r-l;c.height=b-t;c.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;left:"+l/1670*100+"%;top:"+t/941*100+"%;width:"+(r-l)/1670*100+"%;height:"+(b-t)/941*100+"%;z-index:2147483646";
  const g=c.getContext("2d");g.imageSmoothingEnabled=false;
  for(const n of names)for(const p of stairForegroundParts.get(n)||[])if(p.x<r&&p.x+p.w>l&&p.y<b&&p.y+p.h>t)g.drawImage(p.canvas,p.x-l,p.y-t);
+ eraseStairDraft(g,l,t,r,b);
 }
 
  // Independent artwork from the approved isolated stair candidate. The old plate
@@ -520,11 +521,12 @@ function drawActorStairForeground(layer,active,rect){
   if(!showRear&&!showFront){c.hidden=true;return;}
   const l=Math.max(0,Math.floor(rect.left*sx)),t=Math.max(0,Math.floor(rect.top*sy)),r=Math.min(w,Math.ceil(rect.right*sx)),b=Math.min(h,Math.ceil(rect.bottom*sy));
   if(r<=l||b<=t){c.hidden=true;return;}
-  const key=[l,t,r,b,showRear,showFront].join("|");c.hidden=false;if(c.dataset.key===key)return;c.dataset.key=key;
+  const key=[l,t,r,b,showRear,showFront,draftRevisionKey()].join("|");c.hidden=false;if(c.dataset.key===key)return;c.dataset.key=key;
   c.width=r-l;c.height=b-t;c.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;left:"+l/w*100+"%;top:"+t/h*100+"%;width:"+(r-l)/w*100+"%;height:"+(b-t)/h*100+"%;z-index:2147483646";
   const g=c.getContext("2d");g.imageSmoothingEnabled=false;
   if(showRear)g.drawImage(rear,l,t,r-l,b-t,0,0,r-l,b-t);
   if(showFront)g.drawImage(front,l,t,r-l,b-t,0,0,r-l,b-t);
+  eraseStairDraft(g,l,t,r,b);
  }
 
 const actorLayers=new WeakMap(),maskCache=new Map(),rasterCache=new Map(),maskRequests=new WeakMap();
@@ -636,6 +638,11 @@ function applyDraftRaster(g){
  g.globalCompositeOperation="source-over";g.drawImage(c.erase,0,0);g.restore();
 }
 function draftRevisionKey(){return draftEnabled()?"draft:"+draftMask.revision+":" : "";}
+// Separate rail redraws must obey the same explicit erase strokes as actor clips.
+function eraseStairDraft(g,l,t,r,b){
+ if(!draftEnabled())return;
+ g.save();g.globalCompositeOperation="destination-out";g.drawImage(draftMask.correction.erase,l,t,r-l,b-t,0,0,r-l,b-t);g.restore();
+}
 // Convert only the immediate sprite footprint to a synchronous vector clip.
 // Erasing removes foreground pixels; new pixels are provisional hard occluders.
 function draftClipPath(layer,g,rect,active=null,baseline=null){
@@ -941,6 +948,15 @@ function drawPainterBaseline(g){
  g.clearRect(0,0,mapWidth,mapHeight);
  g.globalCompositeOperation="source-over";g.fillStyle="#ff4d79";
  for(const o of occluderBounds)paintSilhouette(g,o);
+ // The replacement stair has no old polygon records: use the exact rail alpha.
+ // Do not include the tread/floor canvas, even where it overlaps the rails.
+ if(independentStairs){
+  const {rear,front,w,h}=independentStairs;
+  const rails=document.createElement("canvas");rails.width=w;rails.height=h;
+  const rg=rails.getContext("2d");rg.drawImage(rear,0,0);rg.drawImage(front,0,0);
+  rg.globalCompositeOperation="source-in";rg.fillStyle="#ff4d79";rg.fillRect(0,0,w,h);
+  g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(rails,0,0,g.canvas.width,g.canvas.height);g.restore();
+ }
 }
 function paintMaskSegment(g,mode,diameter,a,b,color="#ff4d79"){
  g.save();g.globalCompositeOperation=mode==="erase"?"destination-out":"source-over";
@@ -956,7 +972,9 @@ function painterBaselineId(){
  const data=JSON.stringify(occluderBounds.filter(o=>!o.extra).map(o=>[o.name,o.originalPoly||o.poly,o.originalFront||o.front]));
  let hash=2166136261;
  for(let i=0;i<data.length;i++)hash=Math.imul(hash^data.charCodeAt(i),16777619);
- return (hash>>>0).toString(16);
+ // Old-layout brush strokes must never silently override the replacement stairs.
+ const mode=new URLSearchParams(location.search).get("stairs");
+ return (hash>>>0).toString(16)+(mode==="independent"?"-independent-v1":"");
 }
 // Seat contact regions use the canonical scene coordinates. Middle cushion is
 // derived from the native animation contour; end cushions are conservative estimates.
@@ -1336,7 +1354,7 @@ function installMaskPainter(){
  drawPainterBaseline(baselineG);
  const ring=document.createElement("span");ring.id="mask-brush-ring";ring.hidden=true;scene.append(ring);
  const panel=document.createElement("section");panel.id="mask-painter-tools";panel.hidden=true;panel.setAttribute("aria-label","Mask painter");
- panel.innerHTML='<strong>Foreground mask painter</strong><p>Pink = foreground mask. Drag to paint; right-drag erases. The robot is hidden while adding and stays in place while erasing so you can see clipping change instantly. Release Shift to test the draft.</p><div class="mask-controls"><button type="button" id="mask-add" aria-pressed="true">Add</button><button type="button" id="mask-erase" aria-pressed="false">Erase</button><label>Brush <input id="mask-size" type="range" min="1" max="60" value="12"><output id="mask-size-value">12 px</output></label></div><div class="mask-controls"><button type="button" id="mask-undo">Undo</button><button type="button" id="mask-redo">Redo</button><button type="button" id="mask-reset">Reset</button><button type="button" id="mask-export">Save / export JSON</button></div><div class="mask-controls"><label>Overlay opacity <input id="mask-opacity" type="range" min="0" max="90" value="46"></label><button type="button" id="mask-png">Export PNG</button></div><div class="mask-controls"><label><input type="checkbox" id="mask-live" checked> Use draft in normal view</label></div><span id="mask-painter-status" role="status"></span>';
+ panel.innerHTML='<strong>Foreground mask painter</strong><p>Pink = possible foreground, not the floor. Rails only hide a robot when it is behind them. Drag to paint; right-drag erases. The robot is hidden while adding and stays in place while erasing so you can see clipping change instantly. Release Shift to test the draft.</p><div class="mask-controls"><button type="button" id="mask-add" aria-pressed="true">Add</button><button type="button" id="mask-erase" aria-pressed="false">Erase</button><label>Brush <input id="mask-size" type="range" min="1" max="60" value="12"><output id="mask-size-value">12 px</output></label></div><div class="mask-controls"><button type="button" id="mask-undo">Undo</button><button type="button" id="mask-redo">Redo</button><button type="button" id="mask-reset">Reset</button><button type="button" id="mask-export">Save / export JSON</button></div><div class="mask-controls"><label>Overlay opacity <input id="mask-opacity" type="range" min="0" max="90" value="46"></label><button type="button" id="mask-png">Export PNG</button></div><div class="mask-controls"><label><input type="checkbox" id="mask-live" checked> Use draft in normal view</label></div><span id="mask-painter-status" role="status"></span>';
  root.append(panel);
  const get=id=>panel.querySelector("#"+id),size=get("mask-size"),status=get("mask-painter-status");
  const baseline=painterBaselineId(),storageKey="site-mask-painter-v1-"+baseline;
@@ -1423,7 +1441,7 @@ function installMaskPainter(){
  function redoStroke(){finishStroke();if(redo.length){strokes.push(redo.pop());redraw();persist();}}
  function exportData(){
   finishStroke();
-  return {schema:"site-foreground-mask-review-v1",baselineCommit:"48386b23e4adf80818116aea7bd0115f101f7809",baselineId:baseline,artwork:"assets/environments/house-clean-v1.png",referenceSize:{width:mapWidth,height:mapHeight},nativeSize:{width:canvas.width,height:canvas.height},semantics:"Pink is the edited foreground union. Explicit brush strokes override live clipping and phase overlap locally; untouched pixels retain object-specific depth.",baselineObjects:occluderBounds.map(o=>({name:o.name,base:o.base,polygon:o.poly,front:o.front,support:supportProfiles[o.name]||null})),strokes,editedMaskPng:canvas.toDataURL("image/png")};
+  return {schema:"site-foreground-mask-review-v1",baselineCommit:"48386b23e4adf80818116aea7bd0115f101f7809",baselineId:baseline,artwork:"assets/environments/house-clean-v1.png",stairArtwork:independentStairs?"independent-v1":"original",referenceSize:{width:mapWidth,height:mapHeight},nativeSize:{width:canvas.width,height:canvas.height},semantics:"Pink is the edited foreground union. Explicit brush strokes override live clipping and phase overlap locally; untouched pixels retain object-specific depth.",baselineObjects:occluderBounds.map(o=>({name:o.name,base:o.base,polygon:o.poly,front:o.front,support:supportProfiles[o.name]||null})),strokes,editedMaskPng:canvas.toDataURL("image/png")};
  }
  function download(blob,name){
   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
