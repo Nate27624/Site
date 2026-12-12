@@ -11,7 +11,7 @@
   "master": {
     "path": "assets/reference/master-approved.png",
     "git_blob": "16496a3c3c8caee391cdae60222c40fefbdec746",
-    "visual_review": "not retrieved; exact production plate inspected"
+    "visual_review": "Master and production plate inspected at reduced resolution; native production tree crop inspected."
   },
   "assets": [
     {
@@ -63,7 +63,54 @@
         "No reconstructed backdrop; never draw this over baked tree in production.",
         "Trunk and foliage not yet separate independent layers; lower trunk held fixed across frames.",
         "No click-triggered blossom reaction yet."
-      ]
+      ],
+      "revision2": {
+        "status": "technical candidate; visual approval pending",
+        "idle": "tree/idle-v2.png",
+        "git_blob": "aea7a0540f7ce20ea300506db36b4ab6376b513f",
+        "source": "independent image generation; alpha cleaned; 64-color indexed at 2x display scale",
+        "source_dimensions": [
+          148,
+          124
+        ],
+        "display_dimensions": [
+          296,
+          248
+        ],
+        "origin": [
+          7,
+          394
+        ],
+        "anchor": [
+          161,
+          236
+        ],
+        "audit": {
+          "transparent_pixels": 10449,
+          "opaque_pixels": 7903,
+          "nontransparent_border_pixels": 0,
+          "bbox": [
+            4,
+            6,
+            141,
+            118
+          ],
+          "synthetic_motion_assertions": 1824594
+        },
+        "animation": {
+          "frames": 24,
+          "frame_ms": 160,
+          "loop_ms": 3840,
+          "method": "height-weighted sway, fixed lower trunk, click-triggered blossom release",
+          "review": "tree-v2.html",
+          "reduced_motion": "static idle"
+        },
+        "blockers": [
+          "Crown and root registration provisional; 2x pixel scale needs review.",
+          "Trunk/canopy not separately authored.",
+          "Baked tree must be removed and hidden background repaired."
+        ]
+      }
     }
   ],
   "queue": [
