@@ -167,10 +167,10 @@ with sync_playwright() as p:
           counts[f.mode]++;
           if(f.phasing!==(f.mode==='phase')||f.hovering!==(f.mode==='hover'))return false;
           if(p.x!==x||p.y<y||p.surface&&!(p.source==='air'?aerialReceiverAt(p.x,p.y):shadowCoreFits(p.x,p.y)))return false;
-          if(f.mode==='normal'&&!p.surface)return false;
+          if(f.mode==='normal'&&(!f.ground.supported||f.ground.height>Math.max(7,size*.35)))return false;
           if(p.source==='none'&&p.surface!==null)return false;
         }return Object.values(counts).every(n=>n>0);}"""))
-    check(page.evaluate("""()=>{const cases=[[310,319,"normal","loungeFloor"],[206,299,"normal","loungeFloor"],[230,260,"phase","loungeFloor"],[310,290,"phase","loungeFloor"],[325,348,"phase",null],[20,20,"hover",null],[203,357,"hover",null],[150,239,"hover","terraceFloor"],[700,200,"hover","deskFloor"],[748,291,"normal","deskFloor"],[510,431,"normal","labFloor"]];return cases.every(([x,y,mode,surface])=>{const f=cursorPresentation(x,y,21,21);return f.mode===mode&&f.shadow.surface===surface;});}"""))
+    check(page.evaluate("""()=>{const cases=[[310,319,"normal","loungeFloor"],[206,299,"normal","loungeFloor"],[230,260,"phase","loungeFloor"],[310,290,"phase","loungeFloor"],[325,348,"hover",null],[20,20,"hover",null],[203,357,"hover",null],[150,239,"hover","terraceFloor"],[700,200,"hover","deskFloor"],[748,291,"normal","deskFloor"],[510,431,"normal","labFloor"]];return cases.every(([x,y,mode,surface])=>{const f=cursorPresentation(x,y,21,21);return f.mode===mode&&f.shadow.surface===surface;});}"""))
     # The orrery air volume supports a shadow without becoming an NPC floor.
     check(page.evaluate("""()=>{for(const [x,y] of [[479,100],[445,95],[510,90],[470,120],[525,115]]){
         const f=cursorPresentation(x,y,21,21);
@@ -475,7 +475,7 @@ with sync_playwright() as p:
       if(s.mode==='phase')return false;
     }s=advancePhaseGate(s,'phase',1000);s=advancePhaseGate(s,'phase',1044);
     if(s.mode!=='hover')return false;s=advancePhaseGate(s,'phase',1045);
-    if(s.mode!=='phase')return false;s=advancePhaseGate(s,'normal',1046);if(s.mode!=='phase')return false;s=advancePhaseGate(s,'phase',1070);if(s.mode!=='phase')return false;s=advancePhaseGate(s,'normal',1080);return advancePhaseGate(s,'normal',1155).mode==='normal';}"""))
+    if(s.mode!=='phase')return false;s=advancePhaseGate(s,'normal',1046);if(s.mode!=='normal')return false;s=advancePhaseGate(s,'phase',1070);if(s.mode!=='hover')return false;s=advancePhaseGate(s,'normal',1080);return s.mode==='normal';}"""))
     pointer_ref(206,299)
     run(100)
     # Freeze the mock clock for the rapid burst; independent Playwright round
@@ -498,17 +498,17 @@ with sync_playwright() as p:
     # Reduced motion gives deterministic opacity without depending on compositor clocks.
     page.emulate_media(reduced_motion='reduce')
     check(page.locator('#cursor-bot').evaluate("e=>Math.abs(Number(getComputedStyle(e).opacity)-.52)<.01"))
-    # Rail-post regression: hard foreground geometry survives phasing; the
-    # independent glint retains the exact click position.
+    # Rail-post regression: a hard foreground mask must not trigger phasing.
+    # A previously phased robot must regain opacity as soon as it leaves a solid.
     pointer_ref(325,348)
     run(70)
-    check(page.locator('#cursor-bot').get_attribute('data-phasing')=='true')
+    check(page.locator('#cursor-bot').get_attribute('data-phasing')=='false')
     check('front-rail-left-post-1' in page.locator('#cursor-bot').get_attribute('data-intersections'))
     page.wait_for_function("document.querySelector('#cursor-bot').parentElement.dataset.maskPending==='false'")
     check(page.locator('#cursor-bot').evaluate("e=>!e.parentElement.style.maskImage && e.parentElement.style.clipPath.startsWith('path(') && e.parentElement.dataset.occluders.includes('front-rail-left-post-1') && e.querySelectorAll('.bot-shell').length===1"))
-    check(page.locator('#cursor-bot').evaluate("e=>Math.abs(Number(getComputedStyle(e).opacity)-.52)<.01"))
+    check(page.locator('#cursor-bot').evaluate("e=>Math.abs(Number(getComputedStyle(e).opacity)-1)<.01"))
     if screenshot_dir:
-        page.screenshot(path=str(Path(screenshot_dir) / 'cursor-rail-phase.png'))
+        page.screenshot(path=str(Path(screenshot_dir) / 'cursor-rail-opaque.png'))
     # Actual rail mask geometry matches the live synchronous clip, not a raster URL.
     check(page.evaluate("""()=>{const e=document.querySelector('#cursor-bot').parentElement,
         active=e.dataset.occluders.split('|').filter(Boolean).map(n=>occluderByName.get(n)),
@@ -520,9 +520,26 @@ with sync_playwright() as p:
     check(page.evaluate("""real=>{const r={left:460,right:500,top:275,bottom:330},x=real?474:486;
         return cursorOccluders(x,305,345,r,true).some(o=>o.name==='stair-near-rail-post-6') &&
         !cursorOccluders(x,340,345,r,true).some(o=>o.name==='stair-near-rail-post-6');}""", real_art))
-    # An overlap can be caused by the hat/body even outside the mouse point.
+    # An overlap caused by the hat/body is occlusion, not penetration.
     check(page.evaluate("""()=>{const p=cursorPresentation(325,357,22,22);
-        return p.phasing && p.coverage>0 && p.objects.some(n=>n.startsWith('front-rail-left'));}"""))
+        return !p.phasing && p.coverage>0 && p.objects.some(n=>n.startsWith('front-rail-left'));}"""))
+    # Find a grounded, partly occluded rail location using actual scene geometry.
+    # This works with both fixture polygons and source-registered masks.
+    grounded_rail = page.evaluate("""()=>{for(const o of occluderBounds.filter(isRailing)){
+        for(let x=Math.ceil(o.minX);x<=o.maxX;x+=2)for(let y=Math.ceil(o.minY);y<=o.maxY+8;y+=2){
+          if(!physicalFloorAt(x,y))continue;
+          const f=cursorPresentation(x,y,22,22);
+          if(f.mode==='normal'&&f.coverage>.08&&f.coverage<.9&&f.objects.some(n=>n.includes('rail')))return [x,y];
+        }
+      }return null;}""")
+    check(grounded_rail is not None)
+    pointer_ref(*grounded_rail)
+    run(100)
+    check(page.locator('#cursor-bot').get_attribute('data-phasing')=='false')
+    check(page.locator('#cursor-bot').get_attribute('data-mode')=='normal')
+    check(page.locator('#cursor-bot').evaluate("e=>Number(getComputedStyle(e).opacity)===1"))
+    if screenshot_dir:
+        page.screenshot(path=str(Path(screenshot_dir) / 'cursor-grounded-rail-opaque.png'))
     page.emulate_media(reduced_motion='no-preference')
     pointer_ref(310,319)
     run(90)
