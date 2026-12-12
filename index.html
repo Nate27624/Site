@@ -508,20 +508,60 @@ const independentRailParts=new Map(),actorRailOverlay=new WeakMap();
 // strips. The legacy renderer remains available while artwork is reviewed.
 const worldObjectParts=new Map(),worldObjectRecords=new Map();
 const worldObjectMode=new URLSearchParams(location.search).get("objects")==="world";
-const worldFurnitureIds=new Set(["sofa","lounge-left-plant","lounge-plant"]);
+const worldFurnitureIds=new Set([
+ "sofa","lounge-left-plant","lounge-plant",
+ "coffee-table","search-globe","table-mug-left","table-mug-right","sofa-side-books",
+ "terrace-bench","kitchen-stool-left","kitchen-stool-right","desk-chair",
+ "desk-side-shelf","desk-side-globe","portal-crate","observatory-bookcase",
+ "workstation-left-cabinet","workstation-right-cabinet"
+]);
+const worldMountedParents={"search-globe":"coffee-table","table-mug-left":"coffee-table","table-mug-right":"coffee-table","sofa-side-books":"sofa","desk-side-globe":"desk-side-shelf"};
+const worldStripBase=new WeakMap();
+function worldMountedDepth(rec){return rec.parent?3:1;}
+// Apply an animation to the exclusive, static owner alpha rather than adding
+// a second independent foreground copy. The original frame is immutable.
+function worldPatchPixels(base,w,h,x,y,patch,data){
+ const out=new Uint8ClampedArray(base);
+ if(!patch||!data)return out;
+ const l=Math.max(x,patch.x),t=Math.max(y,patch.y),r=Math.min(x+w,patch.x+patch.w),b=Math.min(y+h,patch.y+patch.h);
+ for(let yy=t;yy<b;yy++)for(let xx=l;xx<r;xx++){
+  const d=((yy-y)*w+xx-x)*4,q=((yy-patch.y)*patch.w+xx-patch.x)*4;
+  if(base[d+3]&&data[q+3])out.set(data.subarray(q,q+3),d);
+ }
+ return out;
+}
+function worldPaintPatch(id,patch=null,data=null){
+ for(const c of worldObjectParts.get(id)||[]){
+  const p=worldStripBase.get(c);if(!p)continue;
+  const rgba=worldPatchPixels(p.pixels,c.width,c.height,p.x,p.y,patch,data);
+  c.getContext("2d").putImageData(new ImageData(rgba,c.width,c.height),0,0);
+ }
+}
+function worldMoveMug(id,frame){
+ for(const c of worldObjectParts.get(id)||[]){
+  c.style.translate="0 "+(-Math.round(frame/7*2)/c.height*100)+"%";
+  c.dataset.worldFrame=String(frame);
+ }
+}
+function worldAmbientOwner(ch){
+ return ch.occluder||({"globe":"search-globe","desk-globe":"desk-side-globe"}[ch.name])||null;
+}
+
 function worldObjectKind(o){return railFamily(o)?"rail":detailKind(o)==="plant"?"plant":"furniture";}
 function worldObjectRecord(o){
- const family=railFamily(o),support=family?occluderByName.get(family+"-top")||o:o;
+ const family=railFamily(o),parent=worldMountedParents[o.name]||null,
+ support=family?occluderByName.get(family+"-top")||o:parent?occluderByName.get(parent)||o:o;
  const profile=support.front.map(p=>[...p]);
  const tier=family==="basement-front-rail"?"lower":"upper";
  const height=Math.max(1,Math.max(...profile.map(p=>p[1]))-o.minY);
  // Physical footprint is separate from the visible sprite silhouette.
  // Use the existing sofa collision polygon, or a provisional contact band.
- const footprint=o.name==="sofa"?blockedFootprints[0].map(p=>[...p]):
+ const footprint=parent?null:o.name==="sofa"?blockedFootprints[0].map(p=>[...p]):
+  o.name==="coffee-table"?blockedFootprints[1].map(p=>[...p]):
   [...profile.map(([x,y])=>[x,y-2]),...profile.slice().reverse().map(([x,y])=>[x,y+2])];
- return {id:o.name,kind:worldObjectKind(o),family,tier,height,profile,footprint,
+ return {id:o.name,kind:parent?"mounted-prop":worldObjectKind(o),family,parent,tier,height,profile,footprint,
   silhouette:o.poly.map(p=>[...p]),passThrough:family?"cross-fade":"legacy-solid",
-  footprintStatus:o.name==="sofa"?"existing-collision":"provisional-contact-band",source:"registered-visible-pixels"};
+  footprintStatus:parent?"mounted":o.name==="sofa"||o.name==="coffee-table"?"existing-collision":"provisional-contact-band",source:"registered-visible-pixels"};
 }
 function worldObjectDepth(record,x){return frontAt(x,record.profile);}
 function worldRailCrossing(a,b,profile){
@@ -567,7 +607,11 @@ function installWorldObjects(scene,rgba,w,h){
   for(let y=t;y<b;y++)for(let x=l;x<r;x++){
    const mx=(x+.5)/sx,my=(y+.5)/sy,k=y*w+x;
    if(!rgba[k*4+3]||!silhouetteContains(o,mx,my))continue;
-   if(owner[k]&&worldObjectDepth(records[owner[k]-1],mx)>worldObjectDepth(rec,mx))continue;
+   if(owner[k]){
+    const previous=records[owner[k]-1];
+    if(previous.parent===rec.id)continue;
+    if(rec.parent!==previous.id&&worldObjectDepth(previous,mx)+worldMountedDepth(previous)/10>worldObjectDepth(rec,mx)+worldMountedDepth(rec)/10)continue;
+   }
    owner[k]=i+1;
   }
  }
@@ -605,14 +649,15 @@ function installWorldObjects(scene,rgba,w,h){
    if(!n)continue;
    const c=document.createElement("canvas");c.width=sw;c.height=sh;
    c.getContext("2d").putImageData(new ImageData(pixels,sw,sh),0,0);
+   worldStripBase.set(c,{x,y:t,pixels});
    c.dataset.worldObject=rec.id;c.dataset.worldKind=rec.kind;
-   c.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;left:"+x/w*100+"%;top:"+t/h*100+"%;width:"+sw/w*100+"%;height:"+sh/h*100+"%;z-index:"+(depth(worldObjectDepth(rec,(x+sw/2)/sx))+1);
+   c.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;left:"+x/w*100+"%;top:"+t/h*100+"%;width:"+sw/w*100+"%;height:"+sh/h*100+"%;z-index:"+(depth(worldObjectDepth(rec,(x+sw/2)/sx))+worldMountedDepth(rec));
    fragment.append(c);parts.push(c);count+=n;
   }
   if(count){staged.push([rec,parts]);counts[rec.id]=count;}
  }
  const total=Object.values(counts).reduce((a,b)=>a+b,0);
- if(!counts.sofa||total!==repaired.repaired)throw Error("World object ownership incomplete");
+ if(!counts.sofa||!counts["coffee-table"]||!counts["desk-chair"]||total!==repaired.repaired)throw Error("World object ownership incomplete");
  scene.prepend(fragment);scene.style.backgroundImage="none";
  for(const [rec,parts] of staged){worldObjectRecords.set(rec.id,rec);worldObjectParts.set(rec.id,parts);}
  // Even empty rail components must not reintroduce old floor-shaped masks.
@@ -2837,7 +2882,9 @@ function drawFurnitureMotion(ms){
   if(age>=780)furnitureClicks.delete(spec.id);
   const frame=furniturePose(spec,(ms/spec.period+spec.offset)%1,reaction);
   if(frame===p.last)continue;p.last=frame;p.canvas.dataset.frame=String(frame);
-  p.g.putImageData(p.frames[frame],0,0);
+  if(worldObjectParts.has(spec.id)){
+   p.canvas.hidden=true;worldPaintPatch(spec.id,p,p.frames[frame].data);
+  }else p.g.putImageData(p.frames[frame],0,0);
  }
  scene.dataset.furnitureMotion=String([...furnitureMotion.values()].filter(Boolean).length);
 }
@@ -2939,6 +2986,9 @@ function drawMechanicalSprites(ms){
   const p=ensureMechanicalPart(spec);if(!p)continue;
   const frame=mechanicalPose(spec,ms,mechanicalReactions.get(spec.id));
   if(frame===p.last)continue;p.last=frame;
+  if(worldObjectParts.has(spec.owner)&&spec.mode==="bob"){
+   p.sprite.hidden=true;p.back.hidden=true;worldMoveMug(spec.owner,frame);continue;
+  }
   p.sprite.hidden=frame===0;p.back.hidden=frame===0||spec.mode==="pulse";
   p.sprite.dataset.frame=String(frame);
   if(frame)p.g.putImageData(p.frames[frame],0,0);
@@ -2967,15 +3017,29 @@ function updateAmbient(dt){
  scene.dataset.ambientStep=String(step);
  for(const ch of ambientChannels){
   const patch=ensureAmbient(ch);if(!patch)continue;
-  patch.canvas.hidden=!!ch.source&&activeEffects.has(ch.source);
-  if(patch.canvas.hidden)continue;
+  const owner=worldAmbientOwner(ch),inWorld=worldObjectParts.has(owner);
+  const reacting=!!ch.source&&activeEffects.has(ch.source);
+  patch.canvas.hidden=inWorld||reacting;
+  if(reacting)continue;
   const frame=Math.floor(((step*(1000/12)/ch.period+ch.offset)%1)*48);
   if(frame===patch.last)continue;patch.last=frame;
-  patch.g.putImageData(new ImageData(ambientFrame(patch.o,ch.kind,frame/48),patch.o.w,patch.o.h),0,0);
+  const data=ambientFrame(patch.o,ch.kind,frame/48);
+  if(inWorld)worldPaintPatch(owner,patch.o,data);
+  else patch.g.putImageData(new ImageData(data,patch.o.w,patch.o.h),0,0);
  }
 }
-function pauseAmbient(){ambientLayer.hidden=true;ambientStep=-1;antennaScanAt=null;}
-function finishEffect(name,fx){if(fx.timer)cancelAnimationFrame(fx.timer);fx.el.remove();if(activeEffects.get(name)===fx)activeEffects.delete(name);}
+function pauseAmbient(){ambientLayer.hidden=true;ambientStep=-1;antennaScanAt=null;
+ if(worldObjectParts.size){
+  for(const id of worldObjectParts.keys()){worldPaintPatch(id);if(id.startsWith("table-mug-"))worldMoveMug(id,0);}
+  for(const p of ambientPatches.values())p.last=-1;
+  for(const p of furnitureMotion.values())if(p)p.last=-1;
+  for(const p of mechanicalParts.values())if(p)p.last=-1;
+ }
+}
+const worldReactionOwners={"Sofa":"sofa","Search globe":"search-globe"};
+function finishEffect(name,fx){if(fx.timer)cancelAnimationFrame(fx.timer);fx.el.remove();if(activeEffects.get(name)===fx)activeEffects.delete(name);
+ const owner=worldReactionOwners[name];if(worldObjectParts.has(owner)){worldPaintPatch(owner);for(const ch of ambientChannels)if(worldAmbientOwner(ch)===owner&&ambientPatches.has(ch.name))ambientPatches.get(ch.name).last=-1;}
+}
 function clearEffects(){for(const [name,fx] of activeEffects)finishEffect(name,fx);}
 function animateObject(s){
  if(!moving())return;const name=s[0],spec=effects[name];if(!spec)return;const old=activeEffects.get(name);if(old)finishEffect(name,old);
@@ -2983,7 +3047,10 @@ function animateObject(s){
  const fx={el,timer:null},start=performance.now(),duration=spec[0]==="pond"?1250:950;activeEffects.set(name,fx);for(const ch of ambientChannels)if(ch.source===name&&ambientPatches.has(ch.name))ambientPatches.get(ch.name).canvas.hidden=true;let prepared=null,canvas=null,g=null,last=-1;
  function draw(t){const progress=Math.min(1,(t-start)/duration);if(progress>=1||!moving()){finishEffect(name,fx);return;}
  if(!prepared){prepared=prepareEffect(name);if(prepared){const o=prepared;canvas=document.createElement("canvas");canvas.width=o.w;canvas.height=o.h;canvas.style.cssText="left:"+o.x/artW*100+"%;top:"+o.y/artH*100+"%;width:"+o.w/artW*100+"%;height:"+o.h/artH*100+"%";el.append(canvas);g=canvas.getContext("2d");}}
- const step=Math.floor(progress*14);if(g&&step!==last){last=step;g.putImageData(new ImageData(reactionFrame(prepared,step/14),prepared.w,prepared.h),0,0);}
+ const step=Math.floor(progress*14);if(g&&step!==last){last=step;const data=reactionFrame(prepared,step/14),owner=worldReactionOwners[name];
+  if(worldObjectParts.has(owner)){el.hidden=true;worldPaintPatch(owner,prepared,data);}
+  else g.putImageData(new ImageData(data,prepared.w,prepared.h),0,0);
+ }
  fx.timer=requestAnimationFrame(draw);}
  fx.timer=requestAnimationFrame(draw);
 }
