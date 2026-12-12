@@ -81,6 +81,26 @@ try:
         assert page.locator('[data-world-object="desk-chair"]').is_visible()
         page.unroute("**/assets/objects/desk-chair/swivel.png")
         assert not errors, errors
+        # The clean repair must have no hard perimeter seam against the source.
+        page.goto(url + "?view=full&chair=hidden")
+        page.wait_for_function("document.querySelector('#scene').dataset.chairInspection==='hidden'", timeout=30000)
+        assert not page.locator('[data-world-object="desk-chair"]').is_visible()
+        edge = page.evaluate("""async()=>{const c=document.querySelector('#desk-chair-backing'),img=new Image();
+            img.src='assets/environments/house-clean-v1.png';await img.decode();
+            const source=document.createElement('canvas');source.width=img.naturalWidth;source.height=img.naturalHeight;
+            const g=source.getContext('2d');g.drawImage(img,0,0);
+            const [x,y,w,h]=nativeWorldRect(authoredChairSpec.backingRect,source.width,source.height);
+            const old=g.getImageData(x,y,w,h).data,now=c.getContext('2d').getImageData(0,0,w,h).data;
+            let perimeter=0,off=0,changed=0,max=0;
+            for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=(j*w+i)*4;
+                const diff=Math.max(...[0,1,2].map(q=>Math.abs(old[k+q]-now[k+q])));
+                if(diff>2)changed++;
+                if(i===0||j===0||i===w-1||j===h-1){perimeter++;if(diff>2)off++;max=Math.max(max,diff);}}
+            return {perimeter,off,changed,max};}""")
+        print("Native chair-free repair perimeter:",edge,flush=True)
+        assert edge["off"]==0 and edge["changed"]>1000,edge
+        page.locator("#desk-chair-backing").screenshot(path=str(out / "chair-free-native-repair.png"))
+        assert not errors,errors
         # Real rendered-pixel smoke test, before unrelated sprite-inventory checks.
         # Freeze ambient animation and compare the robot bounding box with and
         # without the robot; DOM visibility alone cannot detect a fully clipped bot.
