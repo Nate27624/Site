@@ -739,5 +739,27 @@ with sync_playwright() as p:
     if screenshot_dir:
         page.screenshot(path=str(Path(screenshot_dir) / 'mobile.png'))
     check(not errors)
+    # Fresh isolated scene: the house continues living even with a dialogue
+    # open, and task ownership is exposed consistently by the actual renderer.
+    living = browser.new_page(viewport={'width': 1200, 'height': 900})
+    living_errors = []
+    living.on('pageerror', lambda e: living_errors.append(str(e)))
+    living.route('**/assets/**', lambda route: route.fulfill(body=png, content_type='image/png', headers={'Access-Control-Allow-Origin':'*'}))
+    living.clock.install()
+    living.set_content((root / 'index.html').read_text(encoding='utf-8').replace('<head>', '<head><base href="https://site.test/">'))
+    living.locator('#orbit').evaluate('e=>e.click()')
+    check(living.locator('#dialogue').is_visible())
+    initial = living.locator('#orbit').evaluate('e=>[e.style.left,e.style.top]')
+    for _ in range(5):
+        living.clock.run_for(5000)
+        check(living.evaluate("""()=>{const a=document.getElementById('orbit').dataset.resource,b=document.getElementById('dusty').dataset.resource;return !a||!b||a!==b;}"""))
+    check(living.locator('#orbit').evaluate('e=>[e.style.left,e.style.top]') != initial)
+    check(living.locator('#dialogue').is_visible())
+    living.locator('#pause').evaluate('e=>e.click()')
+    before = living.locator('#orbit').evaluate('e=>[e.style.left,e.style.top,e.dataset.activity,e.dataset.resource]')
+    living.clock.run_for(5000)
+    check(living.locator('#orbit').evaluate('e=>[e.style.left,e.style.top,e.dataset.activity,e.dataset.resource]') == before)
+    check(not living_errors)
+    living.close()
     browser.close()
 print(f'{checks} browser interaction assertions passed (artwork: {"real" if real_art else "stubbed"}).')
