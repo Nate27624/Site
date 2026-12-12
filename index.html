@@ -1844,14 +1844,28 @@ function ambientFrame(o,kind,phase){
     // A small moving glint and its darker trailing trough make the actual
     // bend readable even when the static source is already very bright.
     const roll=Math.sin(Math.PI*clamp((rel+1.05)/2.05));
-    const surfaceLight=enter*(5*ripple+(17+9*approach+5*turn)*crest*thread-(3+6*roll)*trough);
+    // Soft cyan shoulders and a narrow pearl reflection follow the same
+    // rolling crest. Break the highlight into smoothly connected short
+    // threads rather than a flat white stripe or random sparkles.
+    const shoulder=Math.pow(Math.max(0,Math.cos(surfaceFlow+.36)),3);
+    const pearl=Math.pow(Math.max(0,Math.cos(surfaceFlow-.12)),12);
+    const lace=.72+.28*Math.cos(i*.29+.6*Math.sin(i*.13));
+    const reflection=enter*crest*thread*(17+9*approach+5*turn);
+    const softLight=enter*shoulder*thread*roll*4;
+    const edgeLight=enter*pearl*lace*roll*7;
+    const shade=enter*(5*ripple-(3+6*roll)*trough);
     const sy=j+3*Math.sin(flow),cy=Math.floor(sy),cf=sy-cy;
     const ca=pixel(i,cy,true),cb=pixel(i,cy+1,true);
     const curtainLight=10*Math.sin(flow)+44*Math.pow(Math.max(0,Math.cos(flow)),3)*lane;
     for(let c=0;c<3;c++){
      const base=o.rgba[p+c];
      const surface=(o.rgba[aa+c]*(1-fx)+o.rgba[ab+c]*fx)*(1-fy)+(o.rgba[ba+c]*(1-fx)+o.rgba[bb+c]*fx)*fy;
-     const surfaceDelta=enter*(.78+.22*turn)*(surface-base)+surfaceLight;
+     // Preserve source chroma: favor aqua on the soft reflection and
+     // pearl on the crest, with a gentle highlight shoulder near white.
+     const light=reflection+softLight*(c===0?.52:c===1?1:.86)+edgeLight*(c===0?.86:c===1?1:.92);
+     const headroom=255-base;
+     const highlight=light*(.68+.32*Math.min(1,headroom/48));
+     const surfaceDelta=enter*(.78+.22*turn)*(surface-base)+shade+highlight;
      const curtain=o.rgba[ca+c]*(1-cf)+o.rgba[cb+c]*cf;
      const curtainDelta=curtain-base+curtainLight;
      out[p+c]=base+(1-join)*surfaceDelta+join*curtainDelta;
