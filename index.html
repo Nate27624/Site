@@ -75,6 +75,7 @@ main[data-input="mouse"] #visitor{visibility:hidden}
 /* A single intact sprite, never a cut-out plus a duplicate. Phasing reveals the
    scenery through the entire robot rather than punching opaque holes into it. */
 #cursor-bot{transition:opacity 65ms ease-out;filter:none;will-change:transform,opacity;transform:translate3d(-50%,-90%,0)}
+#cursor-bot:not([data-phasing="true"]){opacity:1;transition:none!important}
 #cursor-bot[data-phasing="true"]{opacity:.52}
 #cursor-bot[data-phasing="true"] .bot-trail{opacity:0!important}
 #cursor-shadow-layer{position:absolute;inset:0;z-index:1;pointer-events:none;mask-size:100% 100%;mask-repeat:no-repeat;mask-mode:alpha;-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
@@ -332,8 +333,8 @@ function nativeDetailRows(o,rgba,width,height){
     const df=nearest(rr,gg,bb,fp),db=nearest(rr,gg,bb,bp),dl=nearest(rr,gg,bb,lp);
     cut=inside;
     if(edge<=3){
-     if(!inside&&df<=64&&db>df+100&&(kind==="rail"||ry>=canopyEnd||green(rr,gg,bb)))cut=true;
-     if(inside&&edge<=2&&db<=36&&df>db+100&&(kind==="rail"||ry<canopyEnd))cut=false;
+     if(!inside&&kind!=="rail"&&df<=64&&db>df+100&&(ry>=canopyEnd||green(rr,gg,bb)))cut=true;
+     if(inside&&db<=36&&df>db+100&&(kind==="rail"||(edge<=2&&ry<canopyEnd)))cut=false;
     }
     // Preserve the pot and leaf colors; clear confident background pixels.
     if(kind==="plant"&&inside&&ry<canopyEnd&&lp.length>=2&&!green(rr,gg,bb)&&db<=25&&dl>db+225)cut=false;
@@ -365,7 +366,7 @@ function refineSceneSilhouettes(rgba,w,h){
  }
  for(const o of occluderBounds){
   const radius=isRailing(o)?1:2.5;
-  const result=o.sourceFitted?{poly:o.poly,changed:o.poly.length,score:0}:sourceEdgeRefine(o.poly,rgba,w,h,radius);
+  const result=o.sourceFitted||isRailing(o)?{poly:o.poly,changed:o.sourceFitted?o.poly.length:0,score:0}:sourceEdgeRefine(o.poly,rgba,w,h,radius);
   o.refined=result.poly;o.refinedRows=null;
   const pixel=detailKind(o)?nativeDetailRows(o,rgba,w,h):null;
   o.detailRows=pixel?.rows||null;
@@ -393,7 +394,7 @@ function cursorRailOccluders(x,y,contactY,rect){
 function cursorOccluders(x,y,contactY,rect,phasing){
  const rails=cursorRailOccluders(x,y,contactY,rect);
  // Only a surface containing the actual player anchor can be phased through.
- const others=contactOccluders(x,contactY,rect).filter(o=>!isRailing(o)&&(detailKind(o)==='plant'||!phasing||!silhouetteContains(o,x,y)));
+ const others=contactOccluders(x,contactY,rect).filter(o=>!isRailing(o)&&(detailKind(o)==='plant'||!phasing||!phaseVolumeContains(o,x,y)));
  return [...rails,...others];
 }
 const actorLayers=new WeakMap(),maskCache=new Map(),rasterCache=new Map(),maskRequests=new WeakMap();
@@ -658,22 +659,38 @@ function shadowReceiverMask(){
  g.globalCompositeOperation="destination-out";for(const p of nonReceivers)paint(p);for(const o of occluderBounds)paintSilhouette(g,o);
  receiverMask='url("'+c.toDataURL("image/png")+'")';return receiverMask;
 }
+// Screen-space visibility is not physical penetration. Rails are always
+// foreground-only; plant canopies are porous, not solid collision volumes.
+// Require a small interior core at the foot, never a hat/body overlap.
+function phaseVolumeContains(o,x,y){
+ if(isRailing(o)||!silhouetteContains(o,x,y))return false;
+ if(detailKind(o)==="plant"&&y<o.minY+(o.maxY-o.minY)*.65)return false;
+ return [[-1,0],[1,0],[0,-1],[0,1]].filter(([dx,dy])=>silhouetteContains(o,x+dx,y+dy)).length>=3;
+}
+function physicalFloorAt(x,y){
+ const surface=floorSurfaceAt(x,y);
+ return surface&&projectionAllowed(surface,x,y)&&!nonReceivers.some(p=>inPolygon([x,y],p))?surface:null;
+}
 function flightState(x,y){
- const ground=floorProjection(x,y);
+ let ground=floorProjection(x,y);
  const override=draftOverrideAt(x,y);
- const solids=override===-1?[]:occluderBounds.filter(o=>silhouetteContains(o,x,y));
+ const overlaps=override===-1?[]:occluderBounds.filter(o=>silhouetteContains(o,x,y));
+ const solids=overlaps.filter(o=>phaseVolumeContains(o,x,y));
  const phasing=override===1||solids.length>0;
- // Free air uses screen depth; a supported hover uses the projected floor depth.
- // An intersection stays on the rear side of the intersected visible surface.
+ // A foreground rail can cover the foot projection on an otherwise valid
+ // floor. Ground support must not depend on whether the shadow is visible.
+ const plane=physicalFloorAt(x,y);
+ if(!phasing&&plane&&overlaps.every(o=>isRailing(o)||detailKind(o)==="plant"))
+  ground={x,y,height:0,supported:true,surface:plane};
  const anchorY=phasing?Math.min(ground.y,...solids.map(o=>contactDepth(o,x)-.5)):ground.y;
- return {ground,anchorY,phasing,hovering:!ground.supported||ground.height>7,objects:[...solids.map(o=>o.name),...(override===1?["painted-foreground"]:[])]};
+ return {ground,anchorY,phasing,hovering:!ground.supported||ground.height>7,objects:[...overlaps.map(o=>o.name),...(override===1?["painted-foreground"]:[])]};
 }
 // Use the sprite's projected footprint, not just the mouse point. Sample the
 // actual body and hat extents at scene scale; ignore the decorative dash trail.
 function cursorPresentation(x,y,w,h){
  const flight=flightState(x,y),rect={left:x-w*.46,right:x+w*.46,top:y-h*.92,bottom:y+h*.1};
  const front=cursorOccluders(x,y,flight.anchorY,rect,false);
- const names=new Set(flight.objects);let hits=0,solidHits=0,total=0;
+ const names=new Set(flight.objects);let hits=0,total=0;
  for(let j=0;j<16;j++)for(let i=0;i<16;i++){
   const u=(i+.5)/16,v=(j+.5)/16;
   const body=v>.13&&v<.91&&Math.abs(u-.5)<.42;
@@ -684,37 +701,33 @@ function cursorPresentation(x,y,w,h){
   const override=draftOverrideAt(...p);
   if(override===1){names.add("painted-foreground");hit=true;}
   else if(override!==-1)for(const o of front)if(silhouetteContains(o,...p)){names.add(o.name);hit=true;}
-  if(hit){hits++;if(override===1||front.some(o=>!detailKind(o)&&silhouetteContains(o,...p)))solidHits++;}
+  if(hit)hits++;
  }
  const coverage=hits/Math.max(total,1);
  // Phasing softens the player at solid intersections; hard rail masks remain active.
  // The independent cursor glint preserves the precise click location.
- const phasing=flight.phasing||solidHits/Math.max(total,1)>.035;
+ const phasing=flight.phasing;
  const foot=shadowFootPoint(x,y,h),air=aerialShadowProjection(x,y,h),shadow=air||cursorShadowProjection(foot.x,foot.y);
  // Phase wins over hover on solid intersection; otherwise use actual receiver height.
- const mode=phasing?'phase':(air||!shadow.surface||shadow.y-y>Math.max(7,h*.35))?'hover':'normal';
+ const mode=phasing?'phase':(air||!flight.ground.supported||flight.ground.height>Math.max(7,h*.35))?'hover':'normal';
  return {...flight,mode,phasing,hovering:mode==='hover',shadow,coverage,objects:[...names]};
 }
 // Keep raw geometry deterministic; only the visual phase entry has a dwell.
-const phaseDwell=45,phaseRelease=75;
+const phaseDwell=45;
 function advancePhaseGate(state,rawMode,now){
  if(rawMode==="phase"){
   if(state.mode==="phase")return {since:state.since??now,release:null,mode:"phase",wait:0};
   const since=state.since??now,wait=Math.max(0,phaseDwell-(now-since));
   return {since,release:null,mode:wait>0?"hover":"phase",wait};
  }
- // Once phased, tolerate brief gaps between neighboring silhouettes.
- if(state.mode==="phase"){
-  const release=state.release??now,wait=Math.max(0,phaseRelease-(now-release));
-  if(wait>0)return {since:null,release,mode:"phase",wait};
- }
+ // A clear ground/air point must recover full opacity immediately.
  return {since:null,release:null,mode:rawMode,wait:0};
 }
 // Deployment requires sustained nearby physical ground; takeoff is immediate.
 const wheelDwell=90;
 function wheelEligible(raw,mode,h){
  const p=raw.shadow;
- return raw.mode==="normal"&&mode==="normal"&&p.surface!==null&&p.source!=="air"&&p.height<=Math.max(7,h*.35);
+ return raw.mode==="normal"&&mode==="normal"&&raw.ground.supported&&p.source!=="air"&&raw.ground.height<=Math.max(7,h*.35);
 }
 function advanceWheelDrive(state,eligible,now,instant=false){
  if(!eligible)return {since:null,mode:"flight",wait:0};
@@ -1088,7 +1101,7 @@ function positionCursor(x,y){
  cursor.style.left=(x-r.left)+"px";cursor.style.top=(y-r.top)+"px";
  cursor.dataset.mode=f.mode;cursor.dataset.flight=f.mode==="hover"?"hover":f.mode==="phase"?"phase":"ground";cursor.dataset.phasing=String(f.phasing);cursor.dataset.intersections=f.objects.join("|");cursor.dataset.height=String(f.ground.height);cursor.dataset.coverage=f.coverage.toFixed(3);
  // Rail posts and rails always occlude the robot when in front of it, even during phasing.
- depthActor(cursor,mx/mapWidth*100,my/mapHeight*100,raw.anchorY,raw.phasing);
+ depthActor(cursor,mx/mapWidth*100,my/mapHeight*100,raw.anchorY,f.phasing);
  // Update the only shadow in the same event as the robot.
  setShadowTarget(mx,my,f);
  glint.style.left=x+"px";glint.style.top=y+"px";glint.hidden=false;
