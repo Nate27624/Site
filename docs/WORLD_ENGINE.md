@@ -22,3 +22,10 @@ Run `node tests/world-navigation.cjs` for pure simulation and existing `tests/te
 
 ## Next milestone
 Land shared navigation after regression review, then introduce actor/task reservations and one complete room-specific activity with an isolated sprite and source-matched animation. Keep a single world clock; do not add unrelated effects as substitutes for simulation.
+
+## Second implementation: coordinated autonomous activities
+A single in-memory reservation table is shared by the live Orbit and Dusty instances. An actor claims its task's named waypoint before starting the route and retains that reservation through its activity dwell; it releases before choosing another task or accepting an explicit visitor request. Busy or unreachable tasks are skipped; when all are blocked, the actor waits two simulation seconds before retrying. One actor may hold at most one destination. Initial tasks also respect reservations. The DOM exposes each actor's current reserved destination in data-resource. Orbit uses existing curious, joyful and talking sprite frames for selected activities, with deterministic animation beats.
+ 
+Reservations protect autonomous task destinations, not transit segments, physical footprints, or manual requests. Two actors may still pass through one another on narrow routes; do not interpret this as full collision avoidance. Next implement clearance-aware passing and yielding only after validating passing geometry against the art. Existing frame art is reused, not newly articulated.
+ 
+The extended deterministic test runs thirty simulated minutes with simultaneous autonomous actors and exercises contention, release on explicit interruption, blocked-task recovery, ownership validation and replay. Browser and real-art verification remain outstanding.
