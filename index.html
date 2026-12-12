@@ -1713,15 +1713,22 @@ function ambientFrame(o,kind,phase){
     d=9*wave+32*crest*(.25+.75*glint);break;
    }
    case "waterfall":{
-    // Gravity-aligned traveling bands with a second faster set of fine streaks.
-    // Every temporal term is periodic, avoiding a sampling jump at the loop seam.
+    // Keep the established falling texture, but ease it in across the upper
+    // quarter of the stream. No pulsing highlight on the painted spillway.
     const lane=.55+.45*Math.sin(i*.29+Math.sin(i*.075)*2);
     const flow=j*.24-angle*3+i*.065, fine=j*.59-angle*5+i*.21;
     const streak=Math.pow(Math.max(0,Math.cos(flow)),5);
     const spray=Math.pow(Math.max(0,Math.cos(fine)),9);
-    sy+=Math.round(3*Math.sin(flow));sx+=Math.round(1.4*Math.sin(j*.09-angle));
-    const lip=Math.max(0,1-v*13);
-    d=12*Math.sin(flow)+52*streak*lane+19*spray+lip*12*(.5+.5*Math.cos(angle*3+i*.4));break;
+    const t=Math.max(0,Math.min(1,(v-.04)/.24));
+    const gain=.10+.90*t*t*(3-2*t);
+    const sampleX=i+Math.round(1.4*Math.sin(j*.09-angle));
+    const sampleY=j+Math.round(3*Math.sin(flow));
+    const q=sampleY*o.w+sampleX;
+    const from=sampleX>=0&&sampleX<o.w&&sampleY>=0&&sampleY<o.h&&o.mask[q]?q*4:p;
+    const light=12*Math.sin(flow)+52*streak*lane+19*spray;
+    // Blend displaced source pixels rather than jumping the upper lip around.
+    for(let c=0;c<3;c++)out[p+c]=gain===1?o.rgba[from+c]+light:o.rgba[p+c]+gain*(o.rgba[from+c]-o.rgba[p+c]+light);
+    continue;
    }
    case "orbit":{
     const a=Math.atan2((v-.5)*1.3,u-.5),radius=Math.hypot(u-.5,v-.5);
