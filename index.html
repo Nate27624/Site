@@ -676,7 +676,7 @@ function drawActorStairForeground(layer,active,rect){
   }
   return {point:p,direction,rail,crossed};
  }
- function stairRailVisibility(x,y,direction=null){
+ function stairRailVisibility(x,y,direction=null,footY=y){
   const {t,side}=stairPosition(x,y);
   // At the upper near-rail corner, a descending player enters behind
   // the rail; an ascending player exits onto the landing in front of it.
@@ -684,7 +684,7 @@ function drawActorStairForeground(layer,active,rect){
   // the bottom post incorrectly paints that post over an actor on the landing.
   // The end plane is perpendicular to flight in projected stair coordinates,
   // not a horizontal screen-Y cut (the near and far post feet differ in Y).
-  if(t>=1)return {showRear:false,showFront:false};
+  if(t>=1||t>=.85&&stairPosition(x,footY).t>=1-1e-6)return {showRear:false,showFront:false};
   const upperCorner=t>=-.12&&t<=.18&&side>=.32&&side<=.68;
   // Resolve the near terminal's narrow contact zone from travel history.
   // Ascending enters behind the post only once clearly on the flight;
@@ -794,13 +794,13 @@ function drawActorStairForeground(layer,active,rect){
   }
   scene.dataset.stairTrimmedMasks=String(trimmed);
  }
- function drawIndependentStairRails(layer,x,y,rect,direction=null){
+ function drawIndependentStairRails(layer,x,y,rect,direction=null,footY=y){
   if(!independentStairs)return;
   let c=actorStairOverlay.get(layer);
   if(!c){c=document.createElement("canvas");c.className="stair-foreground";c.setAttribute("aria-hidden","true");layer.append(c);actorStairOverlay.set(layer,c);}
   const {rear,front,w,h}=independentStairs,sx=w/mapWidth,sy=h/mapHeight;
   if(rect.right<370||rect.left>475||rect.bottom<260||rect.top>420){c.hidden=true;return;}
-  const {showRear,showFront}=stairRailVisibility(x,y,direction);
+  const {showRear,showFront}=stairRailVisibility(x,y,direction,footY);
   if(!showRear&&!showFront){c.hidden=true;return;}
   const l=Math.max(0,Math.floor(rect.left*sx)),t=Math.max(0,Math.floor(rect.top*sy)),r=Math.min(w,Math.ceil(rect.right*sx)),b=Math.min(h,Math.ceil(rect.bottom*sy));
   if(r<=l||b<=t){c.hidden=true;return;}
@@ -812,6 +812,33 @@ function drawActorStairForeground(layer,active,rect){
   eraseStairDraft(g,l,t,r,b);
  }
 
+// Rail pixels already exist in the base art. Clip only the selected actor;
+// never repaint a rectangular patch over other actors.
+function applyActorStairClip(el,layer){
+ const c=actorStairOverlay.get(layer);
+ if(!c||c.hidden){el.style.clipPath="";return;}
+ c.style.visibility="hidden";
+ const a=el.getBoundingClientRect(),r=c.getBoundingClientRect();
+ if(!a.width||!a.height||!r.width||!r.height){el.style.clipPath="";return;}
+ const sx=el.offsetWidth/a.width,sy=el.offsetHeight/a.height;
+ const ox=(r.left-a.left)*sx,oy=(r.top-a.top)*sy,px=r.width/c.width*sx,py=r.height/c.height*sy;
+ const fmt=v=>Number(v.toFixed(3));
+ const data=c.getContext("2d").getImageData(0,0,c.width,c.height).data;
+ const pad=Math.max(el.offsetWidth,el.offsetHeight)*4;
+ let path="M"+(-pad)+" "+(-pad)+"H"+(el.offsetWidth+pad)+"V"+(el.offsetHeight+pad)+"H"+(-pad)+"Z",count=0;
+ for(let y=0;y<c.height;y++){
+  let start=-1;
+  for(let x=0;x<=c.width;x++){
+   const cut=x<c.width&&data[(y*c.width+x)*4+3]>=128;
+   if(cut&&start<0)start=x;
+   if(!cut&&start>=0){
+    const l=fmt(ox+start*px),rr=fmt(ox+x*px),t=fmt(oy+y*py),b=fmt(oy+(y+1)*py);
+    path+="M"+l+" "+t+"H"+rr+"V"+b+"H"+l+"Z";count++;start=-1;
+   }
+  }
+ }
+ el.style.clipPath=count?'path(evenodd, "'+path+'")':"";
+}
 const actorLayers=new WeakMap(),maskCache=new Map(),rasterCache=new Map(),maskRequests=new WeakMap();
 // Explicit transparent pixels: no dependency on inline SVG fragment/luminance resolution.
 function rasterActorMask(active){
@@ -1245,7 +1272,13 @@ const w=el.offsetWidth*mapWidth/(layer.clientWidth||mapWidth),h=el.offsetHeight*
 const rect={left:x-w/2-pad,right:x+w/2+pad,top:y-h-pad,bottom:y+h*.25+pad};const active=el.id==='cursor-bot'?cursorOccluders(x,y,contactY,rect,phaseOverride).filter(o=>o.name!==support):contactOccluders(x,contactY,rect);
 if(el.id==='cursor-bot')liveCursorClip(layer,actorClipOccluders(active),{left:x-w*1.4,right:x+w*1.4,top:y-h*1.4,bottom:y+h*.5});else liveActorMask(layer,actorClipOccluders(active));
 drawIndependentRailings(layer,active,{left:x-w*.75,right:x+w*.75,top:y-h*1.4,bottom:y+h*.35});
-if(independentStairs)drawIndependentStairRails(layer,x,el.id==="cursor-bot"?y:contactY,{left:x-w*.75,right:x+w*.75,top:y-h*1.4,bottom:y+h*.35},el.id==="cursor-bot"?stairTravel.direction:null);else drawActorStairForeground(layer,active,{left:x-w*.55,right:x+w*.55,top:y-h,bottom:y+h*.22});layer.dataset.anchorX=x.toFixed(2);layer.dataset.anchorY=contactY.toFixed(2);layer.dataset.visualY=y.toFixed(2);}
+if(independentStairs){
+ const player=el.id==="cursor-bot",stairY=player?y:contactY;
+ // The rolled-out wheel extends below the cursor's 90% anchor.
+ const footY=player&&el.dataset.drive==="roll"?stairY+h*.175:stairY;
+ drawIndependentStairRails(layer,x,stairY,{left:x-w*.75,right:x+w*.75,top:y-h*1.4,bottom:y+h*.35},player?stairTravel.direction:null,footY);
+ applyActorStairClip(el,layer);
+}else drawActorStairForeground(layer,active,{left:x-w*.55,right:x+w*.55,top:y-h,bottom:y+h*.22});layer.dataset.anchorX=x.toFixed(2);layer.dataset.anchorY=contactY.toFixed(2);layer.dataset.visualY=y.toFixed(2);}
 // Painter operates in canonical 835x471 reference coordinates, but exports
 // the full native artwork resolution. The union is the initial foreground
 // silhouette; object-specific depth/front profiles remain unchanged.
