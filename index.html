@@ -660,6 +660,43 @@ function repairWorldBacking(rgba,w,h,owner){
  }
  return {pixels:out,repaired:tail};
 }
+// Shared chair registration: both the normal scene and full world experiment
+// use the exact same transparent sprite, contact geometry and interaction.
+function stageAuthoredChair(scene,fragment,chair,w,h,chairArt){
+ const chairObject=occluderByName.get("desk-chair"),chairRecord=worldObjectRecord(chairObject);
+ chairRecord.source="authored-sprite";chairRecord.asset=chairArt.animated?authoredChairSpec.sprite:"assets/objects/desk-chair/sprite.svg";chairRecord.backing=authoredChairSpec.backing;
+ const c=chair.sprite;
+ c.dataset.worldObject="desk-chair";c.dataset.worldKind="furniture";c.dataset.worldSource="authored-sprite";
+ c.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;left:"+chair.x/w*100+"%;top:"+chair.y/h*100+"%;width:"+chair.w/w*100+"%;height:"+chair.h/h*100+"%;z-index:"+(depth(chairRecord.sortDepth)+1);
+ const chairCount=chair.pixels.filter((v,i)=>i%4===3&&v>0).length;
+ if(!chairCount)throw Error("Authored chair is empty");
+ worldStripBase.set(c,{x:chair.x,y:chair.y,pixels:chair.pixels});
+ fragment.append(c);installAuthoredChairGeometry(chairObject,chair,w,h);
+ return {chairRecord,c,chairCount};
+}
+function finishAuthoredChair(scene,staged,chairArt){
+ const {chairRecord,c,chairCount}=staged;
+ worldObjectRecords.set(chairRecord.id,chairRecord);worldObjectParts.set(chairRecord.id,[c]);
+ authoredChairRuntime={canvas:c,atlas:chairArt.sprite,frame:0,scene,animated:chairArt.animated};
+ c.dataset.worldFrame="0";scene.dataset.chairFrame="0";scene.dataset.chairArtwork=chairArt.animated?"swivel-atlas":"static-fallback";
+ scene.dataset.authoredChair="ready";scene.dataset.authoredChairPixels=String(chairCount);
+ const old=furnitureMotion.get("desk-chair");if(old)old.canvas.hidden=true;
+}
+function installStandaloneChair(scene,rgba,w,h,chairArt){
+ const chair=prepareAuthoredChair(rgba,w,h,chairArt),fragment=document.createDocumentFragment();
+ const [x,y,sw,sh]=nativeWorldRect(authoredChairSpec.backingRect,w,h);
+ // Only the chair-free rectangle replaces the default CSS background. All
+ // other objects, stairs and rail renderers retain their existing artwork.
+ const backing=document.createElement("canvas");backing.id="desk-chair-backing";backing.width=sw;backing.height=sh;
+ const pixels=new Uint8ClampedArray(sw*sh*4);
+ for(let row=0;row<sh;row++){const at=((y+row)*w+x)*4;pixels.set(chair.clean.subarray(at,at+sw*4),row*sw*4);}
+ backing.getContext("2d").putImageData(new ImageData(pixels,sw,sh),0,0);
+ backing.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;z-index:0;left:"+x/w*100+"%;top:"+y/h*100+"%;width:"+sw/w*100+"%;height:"+sh/h*100+"%";
+ fragment.append(backing);
+ const staged=stageAuthoredChair(scene,fragment,chair,w,h,chairArt);
+ scene.prepend(fragment);finishAuthoredChair(scene,staged,chairArt);
+ silhouetteRevision++;cursorClipCache.clear();rasterCache.clear();decodedMasks.clear();
+}
 function installWorldObjects(scene,rgba,w,h,chairArt){
  const sx=w/mapWidth,sy=h/mapHeight,chair=prepareAuthoredChair(rgba,w,h,chairArt);
  // Remove the baked chair before any extraction; the authored chair is never
@@ -728,24 +765,14 @@ function installWorldObjects(scene,rgba,w,h,chairArt){
  }
  const total=Object.values(counts).reduce((a,b)=>a+b,0);
  if(!counts.sofa||!counts["coffee-table"]||total!==repaired.repaired)throw Error("World object ownership incomplete");
- const chairObject=occluderByName.get("desk-chair"),chairRecord=worldObjectRecord(chairObject);
- chairRecord.source="authored-sprite";chairRecord.asset=chairArt.animated?authoredChairSpec.sprite:"assets/objects/desk-chair/sprite.svg";chairRecord.backing=authoredChairSpec.backing;
- const c=chair.sprite;
- c.dataset.worldObject="desk-chair";c.dataset.worldKind="furniture";c.dataset.worldSource="authored-sprite";
- c.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;left:"+chair.x/w*100+"%;top:"+chair.y/h*100+"%;width:"+chair.w/w*100+"%;height:"+chair.h/h*100+"%;z-index:"+(depth(chairRecord.sortDepth)+1);
- worldStripBase.set(c,{x:chair.x,y:chair.y,pixels:chair.pixels});
- const chairCount=chair.pixels.filter((v,i)=>i%4===3&&v>0).length;
- if(!chairCount)throw Error("Authored chair is empty");
- fragment.append(c);staged.push([chairRecord,[c]]);counts["desk-chair"]=chairCount;
- installAuthoredChairGeometry(chairObject,chair,w,h);
+ const chairStage=stageAuthoredChair(scene,fragment,chair,w,h,chairArt);
+ counts["desk-chair"]=chairStage.chairCount;
  scene.prepend(fragment);scene.style.backgroundImage="none";
- authoredChairRuntime={canvas:c,atlas:chairArt.sprite,frame:0,scene,animated:chairArt.animated};c.dataset.worldFrame="0";scene.dataset.chairFrame="0";scene.dataset.chairArtwork=chairArt.animated?"swivel-atlas":"static-fallback";
-  scene.dataset.authoredChair="ready";
- scene.dataset.authoredChairPixels=String(chairCount);
+ finishAuthoredChair(scene,chairStage,chairArt);
  for(const [rec,parts] of staged){worldObjectRecords.set(rec.id,rec);worldObjectParts.set(rec.id,parts);}
  // Even empty rail components must not reintroduce old floor-shaped masks.
  for(const o of selected)if(railFamily(o)&&!worldObjectParts.has(o.name))worldObjectParts.set(o.name,[]);
- scene.dataset.worldObjects="ready";scene.dataset.worldObjectCount=String(staged.length);
+ scene.dataset.worldObjects="ready";scene.dataset.worldObjectCount=String(staged.length+1);
  scene.dataset.worldObjectPixels=String(total);scene.dataset.worldObjectInventory=JSON.stringify(counts);
  silhouetteRevision++;cursorClipCache.clear();rasterCache.clear();decodedMasks.clear();
  if(new URLSearchParams(location.search).has("worldDebug")){
@@ -1841,7 +1868,16 @@ function renderSeat(now=performance.now()){
  const s=seatState,p=s.pointer,target=s.target,isChair=target.support==="desk-chair",duration=s.phase==="exit"?220:s.phase==="spin"?1600:390,t=moving()?Math.min(1,Math.max(0,(now-s.start)/duration)):1;
  if(s.phase==="exit"&&t>=1){clearSeat();phaseGate={since:null,mode:"normal",wait:0};wheelDrive={since:null,mode:"flight",wait:0};facingPoint=[p.x,p.y];positionCursor(p.x,p.y);return;}
  if(s.phase==="enter"&&t>=1){if(isChair&&authoredChairRuntime.animated&&moving()){s.start=now;setSeatPhase("spin");}else setSeatPhase("seated");}
- if(s.phase==="spin"&&duration===1600&&t>=1)setSeatPhase("seated");
+ if(s.phase==="spin"&&duration===1600&&t>=1){
+   setSeatPhase("seated");
+   // A pointer moved away during the spin should not require another move
+   // after the full revolution to release the robot.
+   if(!chairPointerInside(...referencePoint(scene,p.x,p.y))){
+    setChairFrame(0);applyPlayerFacing(chairSeatDirections[0]);
+    s.from=[target.x,target.y];s.start=now;setSeatPhase("exit");
+    return renderSeat(now);
+   }
+  }
  const frame=isChair&&s.phase==="spin"?chairSpinFrame(duration===1600?t:0):0;
  if(isChair){setChairFrame(frame);if(s.phase!=="exit")applyPlayerFacing(chairSeatDirections[frame]);}
  const chairAnchor=[630+chairSeatOffsets[frame],target.y];
@@ -2327,7 +2363,8 @@ const nativeArt=new Image();let nativePixels=null,artW=0,artH=0;
 nativeArt.onload=async()=>{if(nativeArt.naturalWidth!==1670||nativeArt.naturalHeight!==941)return;const c=document.createElement("canvas");c.width=artW=nativeArt.naturalWidth;c.height=artH=nativeArt.naturalHeight;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(nativeArt,0,0);try{nativePixels=g.getImageData(0,0,artW,artH).data;scene.dataset.artReady="true";}catch(e){scene.dataset.artReady="false";return;}
  try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);const spriteMode=new URLSearchParams(location.search).get("sprites");if(spriteMode==="review"||spriteMode==="preview"){const batch=buildObjectSprites(nativePixels,artW,artH,occluderBounds,[...Object.values(floorZones),...Object.values(shadowSurfaces)]);if(spriteMode==="preview")activateSpriteCandidates(batch);scene.dataset.spriteMode=spriteMode;scene.dataset.spriteCount=String(batch.records.length);installSpriteReview(batch,nativeArt);}const stairsMode=new URLSearchParams(location.search).get("stairs");if(stairsMode==="independent"){try{await installIndependentStairs(nativePixels,artW,artH);}catch(e){scene.dataset.stairArtwork="fallback";console.error("Independent stairs:",e);}}else if(stairsMode==="layers")installStairForeground(scene,nativePixels,artW,artH);
  if(worldObjectMode){try{const chairArt=await loadAuthoredChair();installWorldObjects(scene,nativePixels,artW,artH,chairArt);}catch(e){scene.dataset.worldObjects="fallback";console.error("World objects:",e);}}
- if(!worldObjectParts.size&&new URLSearchParams(location.search).get("rails")==="independent"){try{installIndependentRailings(nativePixels,artW,artH);}catch(e){scene.dataset.railArtwork="fallback";console.error("Independent railings:",e);}}
+ else if(spriteMode!=="review"&&spriteMode!=="preview"&&new URLSearchParams(location.search).get("chair")!=="legacy"){try{installStandaloneChair(scene,nativePixels,artW,artH,await loadAuthoredChair());}catch(e){scene.dataset.authoredChair="fallback";console.warn("Independent chair:",e);}}
+ if(scene.dataset.worldObjects!=="ready"&&new URLSearchParams(location.search).get("rails")==="independent"){try{installIndependentRailings(nativePixels,artW,artH);}catch(e){scene.dataset.railArtwork="fallback";console.error("Independent railings:",e);}}
  scene.dataset.depthRefined="true";scene.dataset.depthStats=JSON.stringify(stats);receiverMask=null;shadowLayer.style.maskImage=shadowReceiverMask();shadowLayer.style.webkitMaskImage=shadowReceiverMask();exhaustLayer.style.maskImage=shadowReceiverMask();exhaustLayer.style.webkitMaskImage=shadowReceiverMask();draftMask?.refreshBaseline?.();place();renderCleaner();renderVisitor();if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);installDepthAudit(stats);}catch(e){scene.dataset.depthRefined="error";console.error("Depth refinement:",e);}};
 function installDepthAudit(stats){
  if(!new URLSearchParams(location.search).has("depth"))return;
