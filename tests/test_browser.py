@@ -88,15 +88,15 @@ with sync_playwright() as p:
             }
             return true;
         }"""))
-        check(candidate.evaluate("""()=>{resetStairTravel();
+        check(candidate.evaluate("""()=>{const cursor=document.getElementById('cursor-bot');resetStairTravel(cursor);
             const xy=(t,u)=>[423-56*t+46*(u+.5),311+79*t+15*(u+.5)];
-            updateStairTravel(...xy(.5,.25));updateStairTravel(...xy(.5,.47));
+            updateStairTravel(...xy(.5,.25),cursor,true);updateStairTravel(...xy(.5,.47),cursor,true);
             const faded=cursor.dataset.stairFade==='active';
-            updateStairTravel(...xy(.5,.75));
+            updateStairTravel(...xy(.5,.75),cursor,true);
             return faded && cursor.dataset.stairFade==='active';
         }"""))
-        candidate.wait_for_function("cursor.dataset.stairFade==='clear'")
-        candidate.evaluate("resetStairTravel()")
+        candidate.wait_for_function("document.getElementById('cursor-bot').dataset.stairFade==='clear'")
+        candidate.evaluate("resetStairTravel(document.getElementById('cursor-bot'))")
         # The lower terminal post must not occlude actors beyond the flight.
         check(candidate.evaluate("""()=>{const xy=(t,u)=>[423-56*t+46*(u+.5),311+79*t+15*(u+.5)];
             const layer=document.createElement('div'),rect={left:360,right:480,top:340,bottom:440};
