@@ -781,10 +781,12 @@ function installPhaseA(scene,w,h,art){
  for(const id of ["desk-chair-backing","workstation-backing"]){const c=scene.querySelector("#"+id);if(c)c.hidden=true;}
  scene.append(fragment);
  for(const [id,{rec,parts}] of staged){worldObjectRecords.set(id,rec);worldObjectParts.set(id,parts);}
- const c=chairStage.c;installAuthoredChairGeometry(occluderByName.get("desk-chair"),chairStage,w,h);
+ const c=chairStage.c;worldStripBase.set(c,{x:chairStage.x,y:chairStage.y,pixels:chairStage.pixels});installAuthoredChairGeometry(occluderByName.get("desk-chair"),chairStage,w,h);
  authoredChairRuntime={canvas:c,atlas:chairStage.im,frame:0,scene,animated:true};c.dataset.worldFrame="0";
  scene.dataset.chairFrame="0";scene.dataset.chairArtwork="swivel-atlas";scene.dataset.authoredChair="ready";scene.dataset.authoredChairPixels=String(chairStage.count);
  scene.dataset.authoredDesk="ready";scene.dataset.authoredDeskPixels=String(counts.workstation);scene.dataset.phaseA="ready";scene.dataset.phaseAObjectCount=String(staged.size);
+ if(new URLSearchParams(location.search).get("desk")==="hidden")scene.dataset.deskInspection="hidden";
+ if(c.hidden)scene.dataset.chairInspection="hidden";
  if(scene.dataset.worldObjects==="ready"){const inventory=JSON.parse(scene.dataset.worldObjectInventory||"{}");for(const id of legacy)delete inventory[id];Object.assign(inventory,counts);scene.dataset.worldObjectInventory=JSON.stringify(inventory);scene.dataset.worldObjectCount=String(Object.keys(inventory).length);}
  phaseAReady=true;silhouetteRevision++;cursorClipCache.clear();rasterCache.clear();decodedMasks.clear();
  if(new URLSearchParams(location.search).has("worldDebug"))installWorldVisibilityToggle();
@@ -2484,7 +2486,7 @@ function installSpriteReview(batch,art){
 const nativeArt=new Image();let nativePixels=null,artW=0,artH=0;
 nativeArt.onload=async()=>{if(nativeArt.naturalWidth!==1670||nativeArt.naturalHeight!==941)return;const c=document.createElement("canvas");c.width=artW=nativeArt.naturalWidth;c.height=artH=nativeArt.naturalHeight;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(nativeArt,0,0);try{nativePixels=g.getImageData(0,0,artW,artH).data;scene.dataset.artReady="true";}catch(e){scene.dataset.artReady="false";return;}
  try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);const spriteMode=new URLSearchParams(location.search).get("sprites");if(spriteMode==="review"||spriteMode==="preview"){const batch=buildObjectSprites(nativePixels,artW,artH,occluderBounds,[...Object.values(floorZones),...Object.values(shadowSurfaces)]);if(spriteMode==="preview")activateSpriteCandidates(batch);scene.dataset.spriteMode=spriteMode;scene.dataset.spriteCount=String(batch.records.length);installSpriteReview(batch,nativeArt);}const stairsMode=new URLSearchParams(location.search).get("stairs");if(stairsMode==="independent"){try{await installIndependentStairs(nativePixels,artW,artH);}catch(e){scene.dataset.stairArtwork="fallback";console.error("Independent stairs:",e);}}else if(stairsMode==="layers")installStairForeground(scene,nativePixels,artW,artH);
- const params=new URLSearchParams(location.search),phaseAEnabled=spriteMode!=="review"&&spriteMode!=="preview"&&params.get("desk")!=="legacy"&&params.get("chair")!=="legacy";
+ const params=new URLSearchParams(location.search),phaseAEnabled=spriteMode!=="review"&&spriteMode!=="preview"&&params.get("phaseA")!=="legacy"&&params.get("desk")!=="legacy"&&params.get("chair")!=="legacy";
  let phaseAArt=null;if(phaseAEnabled){try{phaseAArt=await loadPhaseA(artW,artH);}catch(e){scene.dataset.phaseA="fallback";console.warn("Phase A assets:",e);}}
  if(worldObjectMode){try{const chairArt=await loadAuthoredChair();installWorldObjects(scene,nativePixels,artW,artH,chairArt);}catch(e){scene.dataset.worldObjects="fallback";console.error("World objects:",e);}}
  if(phaseAArt){try{installPhaseA(scene,artW,artH,phaseAArt);}catch(e){scene.dataset.phaseA="fallback";console.warn("Phase A integration:",e);}}
