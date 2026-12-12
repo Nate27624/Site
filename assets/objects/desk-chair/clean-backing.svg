@@ -1,32 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="88" height="114" viewBox="0 0 44 57" shape-rendering="crispEdges">
-<!-- Object-free reconstruction registered at (608,225). The footprint includes
-     the old right arm, outer casters and contact shadow; no chair pixels retained inside it. -->
-<defs><mask id="repair" maskUnits="userSpaceOnUse" x="0" y="0" width="44" height="57">
-<path fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" d="M3 1 9 0 18 2 23 5 26 10 28 18 30 19 39 17 42 19 42 24 39 26 38 33 34 37 29 38 29 40 35 42 40 45 41 49 38 52 31 51 29 48 26 48 27 53 24 55 19 55 17 52 17 48 13 49 10 53 6 53 4 50 5 46 12 42 10 40 13 37 14 34 10 32 8 28 8 23 4 20 2 13 1 6z"/>
-</mask></defs>
-<g mask="url(#repair)">
-<!-- Warm terracotta floor with continuous isometric grout and subtle tile variations -->
-<path fill="#b17c68" d="M0 0h44v57H0z"/>
-<path fill="#956a65" d="M0 29 17 30 44 34v10l-15-5-14 6L0 39z"/>
-<path fill="#ae7866" d="M0 39 15 45 29 39 44 45v12H0z"/>
-<path fill="#c58b71" d="M0 45 14 50 28 44 43 50 28 57H0z"/>
-<path fill="#b47a65" d="M15 45 28 40 43 45 29 51zM0 52l14-2 15 7H0z"/>
-<path fill="#875c57" d="M0 39 15 45 29 39 44 45v1l-15-6-14 6L0 40zm0 6 14 5 14-6 16 6v1l-16-6-14 6L0 46zm14 5 15 7h-2l-13-6-14 5v-1z"/>
-<path fill="#d19a7d" d="M0 40 15 46 29 40 44 46v.5l-15-6-14 6L0 41zm0 6 14 5 14-6 16 6v.5l-16-6-14 6L0 47z"/>
-<path fill="#c48a73" d="M5 48h2v.5H5zm31-6h2v.5h-2zm-15 10h3v.5h-3zm-3-8h2v.5h-2z"/>
-<!-- Reconstructed desk recess and two angled wooden apron runs -->
-<path fill="#44303b" d="M0 8 10 5 44 14v22L15 31 4 33 0 32z"/>
-<path fill="#503744" d="M0 15 10 12 24 16v10l-14-3-10 4zM26 16l18 5v10l-18-5z"/>
-<path fill="#5d4048" d="M1 17 9 14v8l-8 3zM11 14l12 4v7l-12-3zM27 19l16 4v7l-16-4z"/>
-<path fill="#372632" d="M0 14 10 11 44 20v1.5l-34-9-10 3zm9 0h1.5v16H9zm15 3 1.5.4v14l-1.5-.4zM0 26l10-4 34 9v1l-34-9L0 27z"/>
-<path fill="#634348" d="M1 28 9 25v6l-8 3zm10-3 12 3v4l-12-2zm15 4 17 4v2l-17-3z"/>
-<!-- Desk surface and beveled front edge continue the existing corner perspective -->
-<path fill="#a96a43" d="M0 0h44v15L10 6 0 10z"/>
-<path fill="#c78b56" d="M0 0h44v12L10 3 0 7z"/>
-<path fill="#e9a96c" d="M0 7 10 3 44 12v1.5L10 4.5 0 8.5z"/>
-<path fill="#754735" d="M0 10 10 6 44 15v1.5L10 7.5 0 11.5z"/>
-<!-- The cream keyboard visible behind the original backrest continues across the desk. -->
-<path fill="#533f39" d="M0 0h18l5 3-3 2L0 1.5z"/>
-<path fill="#dccab0" d="M0 0h17l4 2-2 1.5L0 .5z"/>
-<path fill="#a99a8c" d="M5 0h1v.5H5zm3 0h1v.5H8zm3 0h1v1h-1zm3 0h1v1h-1zm3 1h1v.5h-1z"/>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="114" viewBox="0 0 88 114" shape-rendering="crispEdges">
+<!-- Chair-free desk reconstruction, registered to the native 1670x941 plate.
+     The mask covers the complete former chair and its contact shadow, not just
+     its backrest. The artwork beneath it is newly painted, not old chair pixels.
+     Local coordinates are native pixels; origin is approximately (1216,450). -->
+<defs>
+ <clipPath id="repair"><path d="M3 4 12 1 25 3 39 7 47 15 52 28 54 40 58 38 71 34 79 36 82 42 79 48 75 50 76 59 73 67 63 75 58 76 59 80 68 81 78 86 81 93 80 101 73 106 59 105 53 108 45 109 29 107 13 104 8 100 9 91 16 85 25 81 27 76 23 72 22 66 17 64 12 59 10 47 7 37 4 25 1 15z"/></clipPath>
+ <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ad715d"/><stop offset="1" stop-color="#ce8c70"/></linearGradient>
+ <linearGradient id="recess" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3b292c"/><stop offset="1" stop-color="#51343a"/></linearGradient>
+</defs>
+<g clip-path="url(#repair)">
+ <!-- Terracotta tiles. Both sets of joints continue the two isometric axes,
+      with a dark grout pixel and an adjacent warm highlight. -->
+ <path fill="url(#floor)" d="M0 0h88v114H0z"/>
+ <path fill="#b97a64" d="M-17 78 9 68 36 78 10 88zM36 78 62 68 89 78 63 88zM10 88 36 98 10 108-16 98zM63 88 90 98 63 108 36 98z"/>
+ <path fill="#c5886d" d="M10 88 36 78 63 88 36 98zM36 98 63 108 36 118 10 108z"/>
+ <path fill="#ad6d59" d="M-17 78 9 88 36 98 63 108 90 118v1L62 109 35 99 8 89-17 79zM-17 58 9 68 36 78 63 88 90 98v1L62 89 35 79 8 69-17 59zM-17 98 9 108 36 118v1L8 109-17 99z"/>
+ <path fill="#a46757" d="M-15 98 10 88 36 78 62 68 89 58v1L63 69 37 79 11 89-15 99zM-15 118 10 108 36 98 63 88 89 78v1L64 89 37 99 11 109-15 119zM36 118 63 108 89 98v1L64 109 37 119z"/>
+ <path fill="#df9d7d" d="M-17 80 9 90 36 100 63 110 90 120v1L62 111 35 101 8 91-17 81zM-17 60 9 70 36 80 63 90 90 100v1L62 91 35 81 8 71-17 61zM-15 100 10 90 36 80 62 70 89 60v1L63 71 37 81 11 91-15 101zM-15 120 10 110 36 100 63 90 89 80v1L64 91 37 101 11 111-15 121z"/>
+ <path fill="#c08066" d="M7 96h3v1H7zm42 8h3v1h-3zm19-13h4v1h-4zm-36-9h2v1h-2zm-11 29h3v1h-3z"/>
+ <!-- Recess behind the desk, with a corner at the return instead of a flat
+      wall. Dark wood panels meet the floor at the existing desk's rear edge. -->
+ <path fill="#35262d" d="M-2 24 27 15 90 35v38L28 53-2 64z"/>
+ <path fill="url(#recess)" d="M0 29 27 20 88 39v31L28 50 0 60z"/>
+ <path fill="#4b3237" d="M1 34 12 30v24L1 58zm15-5 10-3v24l-10 3zM30 27 44 31v24l-14-5zm18 5 13 4v24l-13-4zm17 5 14 4v24l-14-4zm18 5 5 2v24l-5-2z"/>
+ <path fill="#624048" d="M1 35 12 31v1L1 36zm15-5 10-3v1l-10 3zM30 28l14 4v1l-14-4zm18 5 13 4v1l-13-4zm17 5 14 4v1l-14-4z"/>
+ <path fill="#2f2229" d="M12 30h3v25h-3zm14-5h3v27h-3zm18 5h3v26h-3zm17 5h3v26h-3zm18 5h3v26h-3z"/>
+ <path fill="#65434a" d="M0 59 28 50 88 69v2L28 52 0 61z"/>
+ <!-- Existing slim left support leg and the darker shadow below the apron. -->
+ <path fill="#39282b" d="M-2 28 5 26 5 60 1 64-2 62z"/>
+ <path fill="#795044" d="M0 29 3 28v32l-3 2z"/>
+ <!-- Continuous amber worktop. The left wing recedes to the inner corner;
+      the right wing approaches the foreground along the original angle. -->
+ <path fill="#61392d" d="M-2 0H90v39L28 20-2 30z"/>
+ <path fill="#a7683f" d="M-2 0H90v35L28 16-2 26z"/>
+ <path fill="#d49657" d="M-2 0H90v31L28 12-2 22z"/>
+ <path fill="#e7ac68" d="M-2 20 28 10 90 29v2L28 12-2 22z"/>
+ <path fill="#f5c17e" d="M-2 22 28 12 90 31v1L28 13-2 23z"/>
+ <path fill="#8d5036" d="M-2 26 28 16 90 35v2L28 18-2 28z"/>
+ <path fill="#6c4034" d="M-2 28 28 18 90 37v2L28 20-2 30z"/>
+ <!-- Small unobtrusive wood-grain accents, no invented keyboard or object. -->
+ <path fill="#c1844d" d="M5 9h7v1H5zm23-5h6v1h-6zm15 10 9 3v1l-9-3zm21 7 8 2v1l-8-2z"/>
+</g>
+</svg>
