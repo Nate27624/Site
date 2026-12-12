@@ -52,6 +52,17 @@ with sync_playwright() as p:
     check(page.locator('.actor-layer').first.evaluate("e=>getComputedStyle(e).pointerEvents==='none'"))
     check(page.evaluate("depth(320)>depth(200)"))
     check(page.locator('#orbit').evaluate("e=>Number(e.parentElement.style.zIndex)===depth(mapPoints.lounge[1])"))
+    # Whole-object decision based on the ground contact and mounted prop depth.
+    check(page.evaluate("""()=>{const r={left:190,right:420,top:200,bottom:300};
+        return contactOccluders(230,270,r).some(o=>o.name==='sofa') &&
+               !contactOccluders(300,270,r).some(o=>o.name==='sofa') &&
+               contactOccluders(318,290,r).some(o=>o.name==='search-globe');}"""))
+    check(page.evaluate("""()=>{const e=document.getElementById('orbit'),r=e.parentElement;
+        depthActor(e,230/mapWidth*100,270/mapHeight*100);
+        const behind=r.dataset.occluders.includes('sofa') && !!document.getElementById('depth-orbit');
+        depthActor(e,300/mapWidth*100,290/mapHeight*100);
+        const front=!r.dataset.occluders.includes('sofa');
+        depthActor(e,...points.lounge);return behind&&front;}"""))
     # Same Y, different sides of the angled couch: independent occlusion decisions.
     check(page.evaluate("occludersAt(230,270).some(o=>o.name==='sofa')"))
     check(page.evaluate("!occludersAt(300,270).some(o=>o.name==='sofa')"))

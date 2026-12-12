@@ -49,36 +49,15 @@ main[data-input="mouse"] #visitor{visibility:hidden}
 @keyframes hatBob{0%,100%{translate:0 0}50%{translate:0 -1px}}
 @keyframes botBlink{0%,94%,100%{scale:1 1}96%,98%{scale:1 .2}}
 @media(prefers-reduced-motion:reduce){#cursor-bot *,#visitor .bot-hat{animation:none!important}}
-/* Object reactions: separate, non-intercepting retro-game animation layers. */
-.object-fx{position:absolute;z-index:2;transform:translate(-50%,-50%);pointer-events:none;width:12%;aspect-ratio:1;--fx:#9ce9dc}
-.object-fx i{position:absolute;display:block;left:50%;top:50%;width:5%;aspect-ratio:1;background:var(--fx);box-shadow:0 0 0 1px #243d52;opacity:0;animation:pixelBurst .85s steps(7,end) both;animation-delay:var(--delay,0ms)}
-@keyframes pixelBurst{0%{opacity:1;transform:translate(-50%,-50%)}75%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy)))}}
-.object-fx::before,.object-fx::after{content:"";position:absolute;pointer-events:none}
-.fx-pond::before,.fx-pond::after{inset:35% 12%;border:2px solid #c4fff0;border-radius:50%;animation:ripple 1.1s steps(8,end) both}
-.fx-pond::after{animation-delay:.2s}
-@keyframes ripple{0%{opacity:1;scale:.25}100%{opacity:0;scale:1.6}}
-.fx-kitchen::before,.fx-kitchen::after{left:43%;top:40%;width:14%;height:19%;background:#e5e4d4;clip-path:polygon(25% 0,75% 0,75% 20%,100% 20%,100% 80%,70% 80%,70% 100%,20% 100%,20% 80%,0 80%,0 20%,25% 20%);animation:steam 1.2s steps(7,end) both}
-.fx-kitchen::after{left:55%;animation-delay:.2s}
-@keyframes steam{0%{opacity:.9;translate:0 0}100%{opacity:0;translate:10% -280%}}
-.fx-telescope::before{left:50%;top:50%;width:62%;height:8%;background:linear-gradient(90deg,#d4eefe,#a8e4ff00);transform-origin:0 50%;animation:sweep .95s steps(9,end) both}
-@keyframes sweep{0%{opacity:0;rotate:-65deg}20%{opacity:.9}80%{opacity:.9}100%{opacity:0;rotate:40deg}}
-.fx-orrery::before,.fx-orrery::after{inset:15% 20%;border:2px dashed #f3d28d;border-radius:50%;animation:orbitSpin 1.2s steps(12,end) both}
-.fx-orrery::after{inset:30% 34%;border-color:#90e5ec;animation-direction:reverse}
-@keyframes orbitSpin{0%{opacity:0;rotate:0deg}20%,80%{opacity:.9}100%{opacity:0;rotate:180deg}}
-.fx-portal::before,.fx-portal::after{inset:12% 30%;border:3px solid #8eecdf;border-radius:45%;animation:portalPulse .95s steps(8,end) both;box-shadow:0 0 9px #70cfea,inset 0 0 8px #70cfea}
-.fx-portal::after{inset:23% 38%;animation-delay:.15s}
-@keyframes portalPulse{0%{opacity:0;scale:.5}30%{opacity:1;scale:1.2}70%{opacity:.8;scale:1}100%{opacity:0;scale:1.5}}
-.fx-workstation::before{inset:33% 22% 42%;background:repeating-linear-gradient(0deg,#91f0d9 0 2px,#193f54 2px 5px);border:2px solid #a2ffe8;animation:screenBoot .9s steps(6,end) both;transform:skewY(-10deg)}
-@keyframes screenBoot{0%{opacity:0;scale:1 .05}25%{opacity:1;scale:1 1}75%{opacity:.9}100%{opacity:0}}
-.fx-greenhouse::before,.fx-greenhouse::after{left:43%;top:43%;width:16%;height:25%;background:#95d994;clip-path:polygon(50% 0,90% 20%,100% 50%,65% 90%,25% 100%,0 70%,20% 30%);transform-origin:50% 100%;animation:leafWiggle 1s steps(8,end) both}
-.fx-greenhouse::after{left:53%;rotate:40deg;background:#c8df89}
-@keyframes leafWiggle{0%{opacity:0;rotate:-30deg}25%,75%{opacity:1}50%{rotate:30deg}100%{opacity:0;rotate:-10deg}}
-.fx-sofa::before{left:42%;top:42%;width:20%;height:20%;background:#ecc1a0;clip-path:polygon(0 12%,35% 12%,50% 35%,65% 12%,100% 12%,100% 55%,50% 100%,0 55%);animation:heartFloat 1s steps(7,end) both}
-@keyframes heartFloat{0%{opacity:0;translate:0 0}20%{opacity:1}100%{opacity:0;translate:0 -180%}}
-.fx-stairs::before{inset:22% 35%;background:repeating-linear-gradient(0deg,#f5d7a1 0 2px,transparent 2px 8px);clip-path:polygon(30% 0,100% 0,100% 100%,0 100%,0 65%);animation:stepFlash .85s steps(7,end) both}
-@keyframes stepFlash{0%{opacity:0;translate:0 -20%}50%{opacity:.95}100%{opacity:0;translate:0 30%}}
-.fx-reactor::before,.fx-globe::before{inset:22%;border-radius:50%;background:radial-gradient(circle,#e6fff8aa,transparent 68%);border:2px solid #9de6ed;animation:portalPulse .9s steps(9,end) both}
-.fx-workbench::before{inset:35%;border:3px dashed #f4d091;border-radius:4px;animation:orbitSpin .8s steps(8,end) both}
+/* Native source-pixel patches sit on the environment beneath actors. */
+.object-fx{position:absolute;inset:0;pointer-events:none;z-index:1}
+.object-fx canvas{position:absolute;image-rendering:pixelated;pointer-events:none}
+:is(#visitor,#cursor-bot) .bot-trail{width:55%;height:10%;border-radius:0;background:repeating-linear-gradient(90deg,#9dd9cf88 0 3px,transparent 3px 6px)}
+:is(#visitor,#cursor-bot)[data-dashing="true"] .bot-trail{opacity:.55;animation:none}
+:is(#visitor,#cursor-bot)[data-dashing="true"] .bot-hat{transform:rotate(-10deg)}
+:is(#visitor,#cursor-bot)[data-dashing="true"] .bot-thruster{box-shadow:0 0 3px #a8fff2}
+#cursor-bot[data-animate="true"] .bot-hat{animation:none!important}
+#cursor-bot[data-pressed="true"] .bot-shell{filter:brightness(1.08)}
 /* Each actor is composited independently: occluders cut holes in the actor, never repaint other actors. */
 .actor-layer{position:absolute;inset:0;pointer-events:none;mask-size:100% 100%;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
 .actor-layer>#orbit,.actor-layer>#dusty{pointer-events:auto}
@@ -126,7 +105,24 @@ const occluderBounds=foregroundMasks.map(([name,base,poly])=>({name,base,poly,fr
 function occludersAt(x,y){return occluderBounds.filter(o=>x>=o.minX-75&&x<=o.maxX+75&&y>=o.minY-75&&y<=frontAt(x,o.front));}
 function frontIntervals(o,y){const xs=[o.minX,...o.front.map(p=>p[0]).filter(x=>x>o.minX&&x<o.maxX),o.maxX],out=[];for(let i=1;i<xs.length;i++){let l=xs[i-1],r=xs[i],a=frontAt(l,o.front)-y,b=frontAt(r,o.front)-y;if(a<0&&b<0)continue;if(a<0)l+=(r-l)*(-a)/(b-a);else if(b<0)r=l+(r-l)*a/(a-b);if(r-l<.001)continue;const last=out[out.length-1];if(last&&Math.abs(last[1]-l)<.001)last[1]=r;else out.push([l,r]);}return out;}
 function occlusionSlices(x,y,rect){const level=Math.round(y*2)/2;return occluderBounds.filter(o=>o.maxX>=rect.left&&o.minX<=rect.right&&o.maxY>=rect.top&&o.minY<=rect.bottom).map(o=>({o,intervals:frontIntervals(o,level)})).filter(v=>v.intervals.length);}
-const actorLayers=new WeakMap(),maskCache=new Map();
+// Ground contact determines whole-object depth; mounted props share support depth.
+const supportProfiles={"search-globe":"coffee-table","table-mug-left":"coffee-table","table-mug-right":"coffee-table","sofa-side-books":"sofa","observatory-console":"observatory-platform","observatory-telescope":"telescope-leg-center","telescope-mount":"telescope-leg-center","workstation-monitors":"workstation","desk-side-globe":"desk-side-shelf","lab-workbench-tools":"lab-workbench"};
+const occluderByName=new Map(occluderBounds.map(o=>[o.name,o]));
+function contactDepth(o,x){return frontAt(x,(occluderByName.get(supportProfiles[o.name])||o).front);}
+function contactOccluders(x,y,rect){return occluderBounds.filter(o=>o.maxX>=rect.left&&o.minX<=rect.right&&o.maxY>=rect.top&&o.minY<=rect.bottom&&y<=contactDepth(o,x));}
+const actorLayers=new WeakMap(),maskCache=new Map(),liveMasks=new WeakMap();
+const maskNS="http://www.w3.org/2000/svg";
+function liveActorMask(layer,active){
+ let state=liveMasks.get(layer);
+ if(!state){const svg=document.createElementNS(maskNS,"svg");svg.setAttribute("width","0");svg.setAttribute("height","0");svg.setAttribute("aria-hidden","true");svg.style.cssText="position:absolute;pointer-events:none";
+ const defs=document.createElementNS(maskNS,"defs"),mask=document.createElementNS(maskNS,"mask"),id="depth-"+layer.dataset.actor;
+ mask.id=id;mask.setAttribute("maskUnits","objectBoundingBox");mask.setAttribute("maskContentUnits","objectBoundingBox");mask.setAttribute("x","0");mask.setAttribute("y","0");mask.setAttribute("width","1");mask.setAttribute("height","1");mask.style.maskType="luminance";
+ const white=document.createElementNS(maskNS,"rect");white.setAttribute("width","1");white.setAttribute("height","1");white.setAttribute("fill","white");mask.append(white);
+ const group=document.createElementNS(maskNS,"g");group.setAttribute("transform","scale("+1/mapWidth+" "+1/mapHeight+")");mask.append(group);defs.append(mask);svg.append(defs);document.body.append(svg);state={id,group,key:null};liveMasks.set(layer,state);}
+ const key=active.map(o=>o.name).join("|");if(key===state.key)return;state.key=key;state.group.replaceChildren();
+ for(const o of active){const p=document.createElementNS(maskNS,"polygon");p.setAttribute("points",o.poly.map(v=>v.join(",")).join(" "));p.setAttribute("fill","black");state.group.append(p);}
+ const url=active.length?'url(#'+state.id+')':"none";layer.style.maskImage=url;layer.style.webkitMaskImage=url;layer.dataset.maskKey=key;layer.dataset.occluders=key;
+}
 function actorMask(occluders,sliced=false){const entries=sliced?occluders:occluders.map(o=>({o,intervals:[[o.minX,o.maxX]]}));const key=entries.map(({o,intervals})=>o.name+":"+intervals.map(([l,r])=>l.toFixed(2)+","+r.toFixed(2)).join(";")).join("|");if(!key)return "none";if(maskCache.has(key))return maskCache.get(key);
 const defs=[],cuts=[];for(let i=0;i<entries.length;i++){const {o,intervals}=entries[i],poly='<polygon points="'+o.poly.map(p=>p.join(",")).join(" ")+'" fill="black"/>';if(intervals.length===1&&intervals[0][0]===o.minX&&intervals[0][1]===o.maxX){cuts.push(poly);continue;}defs.push('<clipPath id="c'+i+'" clipPathUnits="userSpaceOnUse">'+intervals.map(([l,r])=>'<rect x="'+l.toFixed(2)+'" y="0" width="'+(r-l).toFixed(2)+'" height="'+mapHeight+'"/>').join("")+'</clipPath>');cuts.push('<g clip-path="url(#c'+i+')">'+poly+'</g>');}
 const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+mapWidth+' '+mapHeight+'" preserveAspectRatio="none"><defs>'+defs.join("")+'<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="'+mapWidth+'" height="'+mapHeight+'" style="mask-type:luminance"><rect width="'+mapWidth+'" height="'+mapHeight+'" fill="white"/>'+cuts.join("")+'</mask></defs><rect width="'+mapWidth+'" height="'+mapHeight+'" fill="white" mask="url(#cut)"/></svg>';
@@ -134,8 +130,7 @@ const url='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';if(maskCache.s
 function depthActor(el,percentX,percentY){let layer=actorLayers.get(el);if(!layer){layer=document.createElement("div");layer.className="actor-layer";layer.dataset.actor=el.id;el.before(layer);layer.append(el);actorLayers.set(el,layer);}
 const x=percentX*mapWidth/100,y=percentY*mapHeight/100,z=String(depth(y));el.style.zIndex=z;layer.style.zIndex=z;
 const w=el.offsetWidth*mapWidth/(layer.clientWidth||mapWidth),h=el.offsetHeight*mapHeight/(layer.clientHeight||mapHeight),pad=el.id==="visitor"||el.id==="cursor-bot"?Math.max(w,h)*1.6:4;
-const rect={left:x-w/2-pad,right:x+w/2+pad,top:y-h-pad,bottom:y+h*.25+pad};const active=occlusionSlices(x,y,rect),mask=actorMask(active,true);
-if(layer.dataset.maskKey!==mask){layer.dataset.maskKey=mask;layer.dataset.occluders=active.map(v=>v.o.name).join("|");layer.style.maskImage=mask;layer.style.webkitMaskImage=mask;}layer.dataset.anchorX=x.toFixed(2);layer.dataset.anchorY=y.toFixed(2);}
+const rect={left:x-w/2-pad,right:x+w/2+pad,top:y-h-pad,bottom:y+h*.25+pad};liveActorMask(layer,contactOccluders(x,y,rect));layer.dataset.anchorX=x.toFixed(2);layer.dataset.anchorY=y.toFixed(2);}
 function referencePoint(scene,x,y){const r=scene.getBoundingClientRect();return [(x-r.left)/r.width*mapWidth,(y-r.top)/r.height*mapHeight];}
 function installGeometryDebug(scene){if(!new URLSearchParams(location.search).has("geometry"))return;const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 835 471");svg.setAttribute("class","geometry-debug");svg.setAttribute("aria-hidden","true");function add(tag,attrs){const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);svg.append(el);return el;}for(const poly of Object.values(floorZones))add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#35e59930",stroke:"#35e599","stroke-width":.7});for(const [name,base,poly] of foregroundMasks)add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#ffb24a18",stroke:"#ffb24a","stroke-width":.5});for(const poly of blockedFootprints)add("polygon",{points:poly.map(p=>p.join(",")).join(" "),fill:"#ff536733",stroke:"#ff5367","stroke-width":.8});for(const [name,line] of Object.entries(frontProfiles)){const profile=add("polyline",{points:line.map(p=>p.join(",")).join(" "),fill:"none",stroke:"#ff69c9","stroke-width":.7});const label=document.createElementNS(ns,"title");label.textContent=name;profile.append(label);}for(const [a,b] of edges)add("line",{x1:mapPoints[a][0],y1:mapPoints[a][1],x2:mapPoints[b][0],y2:mapPoints[b][1],stroke:"#fff","stroke-width":.8});for(const [name,[x,y]] of Object.entries(mapPoints)){add("circle",{cx:x,cy:y,r:1.7,fill:"#fff"});add("text",{x:x+3,y:y-3,fill:"#fff","font-size":6,stroke:"#122030","stroke-width":.7,"paint-order":"stroke"}).textContent=name;}scene.append(svg);}
 const spots=[["Search globe",38,54,"lounge","Search the web, or launch a favorite site from the menu.","search"],["Sofa",35,49,"lounge","A good place to take a break. Orbit: Recharge time!"],["Kitchen",20,35,"portal","The kitchen is reserved for our future chef robot."],["Portal",34,32,"portal","Pick a destination from the quick links. No teleportation license required.","links"],["Telescope",50,35,"observatory","A little reminder that there is always more to discover."],["Orrery",57,21,"observatory","A miniature solar system. Its independent animation is planned."],["Greenhouse",83,28,"desk","Sprout's future garden. The plants look happy already."],["Workstation",76,49,"desk","This is where the projects live. Browse Nate's GitHub for now.","projects"],["Koi pond",24,77,"terrace","Orbit: The fish are currently very good at being fish."],["Stairs",50,72,"landing","Head down to the experimental basement.","basement"],["Lab reactor",63,80,"lab","Experimental systems live down here. No touching the big glowing thing. Actually, you just did."],["Workbench",73,86,"lab","Future home of prototypes and tiny maintenance robots."]];
@@ -225,7 +220,7 @@ scene.addEventListener("pointerleave",hideCursor);
 scene.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"){pointerMove(e);cursor.dataset.pressed="true";}else useDestinationMode();});
 window.addEventListener("pointerup",()=>{cursor.dataset.pressed="false";});
 window.addEventListener("pointercancel",hideCursor);
-window.addEventListener("blur",hideCursor);
+window.addEventListener("blur",hideCursor);window.addEventListener("resize",()=>{place();renderCleaner();renderVisitor();if(pointerLast&&!cursor.hidden)positionCursor(pointerLast.x,pointerLast.y);});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)hideCursor();});
 const roomNames={lounge:"Lounge",hall:"Hall",portal:"Portal",observatory:"Observatory",desk:"Workstation",terrace:"Terrace",landing:"Landing",stairs:"Stairs",lab:"Lab"};
 for(const [value,name] of Object.entries(roomNames)){const option=document.createElement("option");option.value=value;option.textContent=name;visitorSelect.append(option);}
@@ -243,19 +238,68 @@ const effects={
  "Telescope":["telescope","#d4eefe"],"Orrery":["orrery","#f3d28d"],"Greenhouse":["greenhouse","#95d994"],
  "Workstation":["workstation","#91f0d9"],"Koi pond":["pond","#c4fff0"],"Stairs":["stairs","#f5d7a1"],
  "Lab reactor":["reactor","#9de6ed"],"Workbench":["workbench","#f4d091"]};
-const activeEffects=new Map();
-function clearEffects(){for(const fx of activeEffects.values()){clearTimeout(fx.timer);fx.el.remove();}activeEffects.clear();}
+// Reuse the animation studio's native contours, preserving the original idle image.
+const poly=(ox,oy,p)=>p.map(([x,y])=>[x+ox,y+oy]);
+const definitions={
+ sofa:{label:"Sofa seat cushion (moving component)",origin:[360,380],p:[[141,114],[157,108],[180,101],[203,99],[217,103],[226,110],[229,118],[226,124],[207,133],[187,143],[166,149],[151,146],[143,140]],kind:"compress"},
+ "coffee-table":{label:"Left coffee mug (visible component)",origin:[360,380],p:[[205,139],[210,136],[225,137],[231,141],[231,158],[228,164],[221,167],[211,165],[207,161],[207,153],[203,152],[201,148],[202,143]],kind:"coffee"},
+ "search-globe":{label:"Emissive globe grid and stem (background excluded)",origin:[360,380],p:[[243,88],[256,83],[270,83],[284,88],[300,98],[309,112],[310,125],[303,137],[290,144],[282,147],[282,158],[288,160],[300,163],[303,169],[296,174],[258,174],[249,169],[252,163],[271,158],[271,147],[259,142],[248,132],[243,120]],kind:"globe",key:"cyan"},
+ telescope:{label:"Telescope tube (visible component)",origin:[780,140],p:[[18,157],[27,153],[38,146],[52,136],[66,127],[79,119],[91,111],[99,109],[106,113],[109,120],[107,126],[99,132],[83,140],[68,150],[50,158],[33,165],[25,165],[19,163]],kind:"focus"},
+ orrery:{label:"Orrery luminous central assembly (visible component)",origin:[780,140],p:[[170,19],[177,22],[181,30],[196,39],[205,55],[205,72],[196,87],[181,95],[179,114],[174,121],[169,114],[166,98],[151,92],[141,82],[136,65],[140,49],[150,36],[165,29]],kind:"orbit",key:"gold"},
+ workstation:{label:"Three independent monitor faces",origin:[1090,375],p:[[53,42],[104,29],[107,69],[54,84]],extra:[[[123,20],[178,20],[180,59],[123,67]],[[194,23],[247,36],[248,72],[194,62]]],kind:"screen"}
+};
+for(const o of Object.values(definitions)){o.polys=[poly(...o.origin,o.p),...(o.extra||[]).map(p=>poly(...o.origin,p))];}
+
+const activeEffects=new Map(),preparedEffects=new Map();
+const nativeArt=new Image();let nativePixels=null,artW=0,artH=0;
+nativeArt.onload=()=>{if(nativeArt.naturalWidth!==1670||nativeArt.naturalHeight!==941)return;const c=document.createElement("canvas");c.width=artW=nativeArt.naturalWidth;c.height=artH=nativeArt.naturalHeight;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(nativeArt,0,0);nativePixels=g.getImageData(0,0,artW,artH).data;};
+nativeArt.src="assets/environments/house-clean-v1.png";
+function paletteMatch(k,r,g,b){if(k==="cyan")return (b>r+20&&g>r+12&&b>95)||(r>185&&g>210&&b>215);if(k==="gold")return (r>155&&g>75&&r>b+35&&g>b+5)||(r>225&&g>205&&b>155);if(k==="water")return b>r+24&&g>r+14&&b>80;if(k==="leaf")return g>r+12&&g>b+6;return true;}
+const toNative=p=>p.map(([x,y])=>[x*1670/mapWidth,y*941/mapHeight]);
+function sourceSpec(name){
+ const id=effects[name][0],direct=definitions[{"globe":"search-globe"}[id]||id];if(direct)return direct;
+ const names={kitchen:["kitchen-counter"],reactor:["lab-reactor"],workbench:["lab-workbench-tools"]}[id];
+ if(names)return {polys:names.map(n=>toNative(occluderByName.get(n).poly)),kind:id,key:id==="reactor"?"cyan":null};
+ const regions={pond:[[151,342],[204,331],[255,343],[260,357],[225,375],[183,373],[151,360]],portal:[[263,121],[283,113],[296,130],[296,175],[280,184],[263,169]],greenhouse:[[620,104],[755,104],[766,158],[632,166]],stairs:floorZones.stairFloor};
+ if(regions[id])return {polys:[toNative(regions[id])],kind:id,key:{pond:"water",portal:"cyan",greenhouse:"leaf",stairs:null}[id]};
+ return null;
+}
+function prepareEffect(name){if(preparedEffects.has(name))return preparedEffects.get(name);if(!nativePixels)return null;const spec=sourceSpec(name);if(!spec)return null;
+ const all=spec.polys.flat(),x=Math.max(0,Math.floor(Math.min(...all.map(p=>p[0])))),y=Math.max(0,Math.floor(Math.min(...all.map(p=>p[1])))),w=Math.min(artW-x,Math.ceil(Math.max(...all.map(p=>p[0])))-x+1),h=Math.min(artH-y,Math.ceil(Math.max(...all.map(p=>p[1])))-y+1);
+ const mask=new Uint8Array(w*h),rgba=new Uint8ClampedArray(w*h*4);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const p=((y+j)*artW+x+i)*4,k=j*w+i;if(spec.polys.some(v=>inPolygon([x+i+.5,y+j+.5],v))&&paletteMatch(spec.key,nativePixels[p],nativePixels[p+1],nativePixels[p+2])){mask[k]=1;rgba.set(nativePixels.subarray(p,p+4),k*4);}}
+ const o={...spec,x,y,w,h,mask,rgba};preparedEffects.set(name,o);return o;
+}
+function reactionFrame(o,t){const out=o.rgba.slice();if(t<=0||t>=1)return out;const a=Math.sin(Math.PI*t),phase=Math.floor(t*14)/14;
+ for(let j=0;j<o.h;j++)for(let i=0;i<o.w;i++){const k=j*o.w+i;if(!o.mask[k])continue;const p=k*4;let sy=j,sx=i,delta=0;
+ switch(o.kind){
+ case "compress":sy=j-Math.round(2*a*Math.sin(Math.PI*j/o.h)*Math.sin(Math.PI*i/o.w));delta=-6*a;break;
+ case "screen":delta=a*(3+18*Math.exp(-Math.pow((j-phase*o.h)/3,2)));break;
+ case "globe":delta=a*(3+16*(.5+.5*Math.cos(i*.25-phase*6.28)));break;
+ case "orbit":delta=a*(4+17*(.5+.5*Math.cos(Math.atan2(j-o.h/2,i-o.w/2)*3-phase*6.28)));break;
+ case "focus":delta=a*(2+12*Math.exp(-Math.pow((i-phase*o.w)/9,2)));break;
+ case "pond":{const r=Math.hypot((i-o.w*.5),2*(j-o.h*.5));delta=a*9*Math.cos(r*.34-phase*16);sx=i+Math.round(a*Math.sin(r*.22-phase*10));break;}
+ case "greenhouse":sx=i+Math.round(a*Math.sin(j*.18)*Math.sin(phase*6.28));delta=2*a;break;
+ case "stairs":delta=a*7*Math.exp(-Math.pow((j-phase*o.h)/6,2));break;
+ case "portal":case "reactor":delta=a*(4+15*(.5+.5*Math.cos(j*.13-phase*8)));break;
+ case "workbench":delta=a*9*Math.exp(-Math.pow((i-phase*o.w)/8,2));break;
+ case "kitchen":delta=a*5*Math.exp(-Math.pow((i-phase*o.w)/14,2));break;
+ default:delta=5*a;
+ }
+ const q=sy*o.w+sx,from=sx>=0&&sx<o.w&&sy>=0&&sy<o.h&&o.mask[q]?q*4:p;
+ for(let c=0;c<3;c++)out[p+c]=Math.max(0,Math.min(255,o.rgba[from+c]+delta));out[p+3]=o.rgba[p+3];
+ }return out;
+}
+function finishEffect(name,fx){if(fx.timer)cancelAnimationFrame(fx.timer);fx.el.remove();if(activeEffects.get(name)===fx)activeEffects.delete(name);}
+function clearEffects(){for(const [name,fx] of activeEffects)finishEffect(name,fx);}
 function animateObject(s){
-  if(!moving())return;
-  const spec=effects[s[0]];if(!spec)return;
-  const old=activeEffects.get(s[0]);if(old){clearTimeout(old.timer);old.el.remove();}
-  const el=document.createElement("span");el.className="object-fx fx-"+spec[0];el.dataset.object=s[0];el.setAttribute("aria-hidden","true");
-  el.style.left=s[1]+"%";el.style.top=s[2]+"%";const [,, ,objectHeight]=objectMap[s[0]];el.style.zIndex=String(depth(s[2]*mapHeight/100+objectHeight/2)+1);el.style.setProperty("--fx",spec[1]);
-  for(let i=0;i<6;i++){const px=document.createElement("i"),angle=i*Math.PI/3;
-    px.style.setProperty("--dx",Math.round(Math.cos(angle)*90)+"px");px.style.setProperty("--dy",Math.round(Math.sin(angle)*55)+"px");
-    px.style.setProperty("--delay",(i%3)*35+"ms");el.append(px);}
-  scene.append(el);const timer=setTimeout(()=>{el.remove();if(activeEffects.get(s[0])?.el===el)activeEffects.delete(s[0]);},1500);
-  activeEffects.set(s[0],{el,timer});
+ if(!moving())return;const name=s[0],spec=effects[name];if(!spec)return;const old=activeEffects.get(name);if(old)finishEffect(name,old);
+ const el=document.createElement("span");el.className="object-fx fx-"+spec[0];el.dataset.object=name;el.setAttribute("aria-hidden","true");scene.append(el);
+ const fx={el,timer:null},start=performance.now(),duration=spec[0]==="pond"?1250:950;activeEffects.set(name,fx);let prepared=null,canvas=null,g=null,last=-1;
+ function draw(t){const progress=Math.min(1,(t-start)/duration);if(progress>=1||!moving()){finishEffect(name,fx);return;}
+ if(!prepared){prepared=prepareEffect(name);if(prepared){const o=prepared;canvas=document.createElement("canvas");canvas.width=o.w;canvas.height=o.h;canvas.style.cssText="left:"+o.x/artW*100+"%;top:"+o.y/artH*100+"%;width:"+o.w/artW*100+"%;height:"+o.h/artH*100+"%";el.append(canvas);g=canvas.getContext("2d");}}
+ const step=Math.floor(progress*14);if(g&&step!==last){last=step;g.putImageData(new ImageData(reactionFrame(prepared,step/14),prepared.w,prepared.h),0,0);}
+ fx.timer=requestAnimationFrame(draw);}
+ fx.timer=requestAnimationFrame(draw);
 }
 function activate(s){animateObject(s);if(root.dataset.input!=="mouse")moveVisitor(s[5]==="basement"?"lab":s[3]);go(s[3]);say(s[4]);switch(s[5]){case "search":hud.open=true;$("query").focus();break;case "links":hud.open=true;$("quicklinks").querySelector("a").focus();break;case "projects":hud.open=true;$("projects").focus();break;case "basement":go("lab");break;}}
 const hitSizes=Object.fromEntries(Object.entries(objectMap).map(([name,[x,y,w,h]])=>[name,[w/mapWidth*100,h/mapHeight*100]]));
@@ -278,7 +322,7 @@ visitor.advance(dt);renderVisitor();cleaner.advance(dt);dustyReaction=Math.max(0
 if(!dest&&queue.length)dest=queue.shift();
 if(dest){const p=points[dest],dx=p[0]-pos[0],dy=p[1]-pos[1],d=Math.hypot(dx,dy),step=8*dt;if(d<=step){pos=[...p];at=dest;dest=null;}else if(d){pos[0]+=dx/d*step;pos[1]+=dy/d*step;}place();}
 if(!dest&&!queue.length&&dialog.hidden&&document.activeElement!==$("query")&&t-lastInput>18000&&t-lastIdle>12000){const options=["lounge","observatory","desk","terrace","portal"];go(options[(Math.floor(t/12000))%options.length]);lastIdle=t;}
-const ix=Math.floor(t/200)%idle.length;setFrame(t<reactionUntil?"joyful":idle[ix]);raf=requestAnimationFrame(tick);}
+const cycle=Math.floor(t/350)%16;const ix=cycle<10?0:[1,2,3,2,1,0][cycle-10];setFrame(t<reactionUntil?"joyful":idle[ix]);raf=requestAnimationFrame(tick);}
 place();renderCleaner();renderVisitor();syncMotion();
 $("search-form").addEventListener("submit",e=>{if(!$("query").value.trim())e.preventDefault();});
 })();</script></main></body></html>
