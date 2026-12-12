@@ -64,7 +64,7 @@ try:
                         });
                 }""")
                 # Recombine the cleaned backing and independently owned
-                # sprites at native resolution; they must recover the source.
+                # sprites at native resolution; only authored chair art may differ.
                 audit = page.evaluate("""async()=>{const b=document.getElementById('world-object-backing'),
                     c=document.createElement('canvas');c.width=b.width;c.height=b.height;
                     const g=c.getContext('2d');g.drawImage(b,0,0);
@@ -75,15 +75,26 @@ try:
                     g.clearRect(0,0,c.width,c.height);g.drawImage(im,0,0);
                     const original=g.getImageData(0,0,c.width,c.height).data;
                     const clean=b.getContext('2d').getImageData(0,0,c.width,c.height).data;
-                    let mismatch=0,changed=0;
+                    const chair=worldObjectParts.get('desk-chair')[0],rec=worldObjectRecords.get('desk-chair');
+                    const [x,y,w,h]=nativeWorldRect(authoredChairSpec.backingRect,c.width,c.height);
+                    const [sx,sy,sw,sh]=nativeWorldRect(authoredChairSpec.spriteRect,c.width,c.height);
+                    const spriteImage=new Image();spriteImage.src=rec.asset;await spriteImage.decode();
+                    const temp=document.createElement('canvas');temp.width=sw;temp.height=sh;
+                    const tg=temp.getContext('2d');tg.imageSmoothingEnabled=false;tg.drawImage(spriteImage,0,0,sw,sh);
+                    const expected=tg.getImageData(0,0,sw,sh).data,actual=chair.getContext('2d').getImageData(0,0,sw,sh).data;
+                    const exactSprite=actual.every((v,i)=>v===expected[i]);
+                    let mismatch=0,replacement=0,changed=0;
                     for(let k=0;k<original.length;k+=4){
-                        if([0,1,2,3].some(j=>original[k+j]!==reconstructed[k+j]))mismatch++;
+                        const px=(k/4)%c.width,py=Math.floor(k/4/c.width);
+                        if([0,1,2,3].some(j=>original[k+j]!==reconstructed[k+j])){
+                            if(px>=x&&px<x+w&&py>=y&&py<y+h)replacement++;else mismatch++;
+                        }
                         if([0,1,2,3].some(j=>original[k+j]!==clean[k+j]))changed++;
                     }
-                    return {mismatch,changed,parts:all.length};
+                    return {mismatch,replacement,changed,parts:all.length,exactSprite,source:rec.source};
                 }""")
                 print("Independent world reconstruction:",audit,flush=True)
-                assert audit["mismatch"]==0 and audit["changed"]>1000,audit
+                assert audit["mismatch"]==0 and audit["replacement"]>1000 and audit["changed"]>1000 and audit["exactSprite"] and audit["source"]=="authored-sprite",audit
                 page.screenshot(path=str(out / "world-objects.png"))
                 page.get_by_role("button",name="Hide world objects").click()
                 page.screenshot(path=str(out / "world-backing.png"))
@@ -131,7 +142,7 @@ try:
         page.wait_for_function("document.querySelector('#scene').dataset.worldObjects==='ready' && Number(document.querySelector('#scene').dataset.ambientStep)>2", timeout=30000)
         page.wait_for_function("""()=>{const c=document.querySelector('[data-world-object="table-mug-left"]');
             return c && c.dataset.worldFrame!==undefined &&
-                document.querySelector('[data-furniture="desk-chair"]')?.hidden &&
+                ![...document.querySelectorAll('[data-furniture="desk-chair"]')].some(e=>!e.hidden) &&
                 document.querySelector('[data-ambient="globe"]')?.hidden;}""", timeout=15000)
         assert page.evaluate("""()=>{const c=document.querySelector('[data-world-object="desk-chair"]'),p=worldStripBase.get(c),
             d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
