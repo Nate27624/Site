@@ -5,6 +5,7 @@ Set SITE_CHROMIUM to a system Chromium executable if needed.
 import base64
 import os
 from pathlib import Path
+from urllib.parse import urlsplit, unquote
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parent
@@ -24,8 +25,20 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={'width': 1200, 'height': 900})
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    # Deliberately isolate interaction logic from artwork availability.
-    page.route('**/assets/**', lambda r: r.fulfill(body=png, content_type='image/png'))
+    # Default to isolated logic; optionally serve exact checked-out image bytes.
+    real_art = os.environ.get('SITE_REAL_ART') == '1'
+    screenshot_dir = os.environ.get('SITE_SCREENSHOTS')
+    missing = []
+    def asset(route):
+        path = (root / unquote(urlsplit(route.request.url).path).lstrip('/')).resolve()
+        if not real_art:
+            route.fulfill(body=png, content_type='image/png')
+        elif not path.is_relative_to(root / 'assets') or not path.is_file():
+            missing.append(str(path))
+            route.fulfill(status=404)
+        else:
+            route.fulfill(path=path)
+    page.route('**/assets/**', asset)
     page.clock.install()
     page.evaluate('''window.framesRun=0; const orig=requestAnimationFrame;
         window.requestAnimationFrame=cb=>orig(t=>{window.framesRun++;cb(t)});''')
@@ -38,19 +51,31 @@ with sync_playwright() as p:
     check(page.locator('.hotspot').count() == 12)
     check(page.locator('#room-select option').count() == 13)
     check(pos() == ['47%', '58%'])
+    dusty_pos = lambda: page.locator('#dusty').evaluate('(e)=>[e.style.left,e.style.top]')
+    check(dusty_pos() == ['55%', '64%'])
+    check(page.locator('#dusty').get_attribute('data-phase') == 'dock')
+    if screenshot_dir:
+        Path(screenshot_dir).mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(Path(screenshot_dir) / 'desktop.png'))
     select('Workstation'); run(600)
     check(pos() != ['47%', '58%'])
-    pause(); frozen = pos(); f = frames(); run(900)
+    pause(); frozen = pos(); dusty_frozen = dusty_pos(); f = frames(); run(900)
+    check(dusty_pos() == dusty_frozen)
     check(pos() == frozen); check(frames() == f)
     select('Koi pond'); run(500)
     check(pos() == frozen); check(frames() == f)
     pause(); run(10000)
     check(pos() == ['29%', '67%'])
+    check(dusty_pos() != ['55%', '64%'])
+    page.locator('#dusty-keyboard').click()
+    check(page.locator('#speaker').inner_text() == 'Dusty')
+    check(page.locator('#dusty').get_attribute('data-react') == 'true')
     check(page.locator('#dialogue').is_visible())
     page.keyboard.press('Escape'); check(not page.locator('#dialogue').is_visible())
     select('Search globe'); check(page.locator('#query').evaluate('e=>e===document.activeElement'))
     page.emulate_media(reduced_motion='reduce'); run(100)
-    f = frames(); frozen = pos(); run(1000)
+    f = frames(); frozen = pos(); dusty_frozen = dusty_pos(); run(1000)
+    check(dusty_pos() == dusty_frozen)
     check(frames() == f); check(pos() == frozen)
     select('Lab reactor'); check(pos() == ['60%', '91%'])
     check(frames() == f)
@@ -64,6 +89,13 @@ with sync_playwright() as p:
     check(not page.locator('.hotspot').first.is_visible())
     check(page.locator('#room-select').is_visible())
     select('Telescope'); check(page.locator('#line').inner_text().startswith('A little reminder'))
+    check(page.locator('#dusty-keyboard').is_visible())
+    check(page.locator('#speaker').inner_text() == 'Orbit')
+    if real_art:
+        check(not missing)
+        check(page.locator('#orbit-image').evaluate('e=>e.complete && e.naturalWidth > 1'))
+    if screenshot_dir:
+        page.screenshot(path=str(Path(screenshot_dir) / 'mobile.png'))
     check(not errors)
     browser.close()
-print(f'{checks} browser interaction assertions passed (artwork stubbed).')
+print(f'{checks} browser interaction assertions passed (artwork: {"real" if real_art else "stubbed"}).')

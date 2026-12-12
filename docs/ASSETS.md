@@ -23,3 +23,6 @@ Cream round hovering bot, dark visor, cyan eyes, gold modules/thruster. Source 1
 
 
 The root `index.html` uses the clean plate and Orbit frames for a first interactive scene. Its 12 hotspots and nine waypoints are approximate; verify them visually before production. Depth sorting, occlusion and independently animated objects are not implemented yet.
+
+## Dusty (prototype)
+The root homepage now includes a temporary CSS icon and independent cleaner chore cycle; this is an engineering stand-in, not canonical robot artwork. No new generated sprites yet. For visual acceptance, run the browser test with SITE_REAL_ART=1 and optionally SITE_SCREENSHOTS set to an output directory; inspect desktop and mobile captures against the approved reference.
