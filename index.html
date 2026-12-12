@@ -1013,6 +1013,22 @@ function exhaustProfile(speed){
  const fire=Math.max(.35,Math.min(1,(v-1.2)/1.6+.35));
  return {fire,spacing:5-1.5*fire,size:1+fire*1.25};
 }
+// Smoke is a softer, distance-sampled trail at ordinary rolling speeds.
+function smokeProfile(speed){
+ const v=Math.max(0,Number.isFinite(speed)?speed:0);
+ if(v<.12||exhaustProfile(v).fire)return {active:false,spacing:Infinity,energy:0};
+ const energy=Math.min(1,(v-.12)/.9);
+ return {active:true,spacing:6-2*energy,energy};
+}
+function trailSamples(previous,current,spacing,carry,limit=64){
+ const dx=current.x-previous.x,dy=current.y-previous.y,d=Math.hypot(dx,dy);
+ if(d<.1)return {points:[],carry};
+ let offset=spacing-Math.min(carry,spacing);
+ if(d-offset>spacing*(limit-1))offset+=Math.floor((d-offset)/spacing-(limit-1))*spacing;
+ const points=[];
+ for(;offset<=d&&points.length<limit;offset+=spacing){const t=offset/d;points.push({x:previous.x+dx*t,y:previous.y+dy*t,t});}
+ return {points,carry:(carry+d)%spacing};
+}
 function wheelTravelAngle(angle,dx,dy,radius=4.5){
  const sign=Math.abs(dx)>=Math.abs(dy)*.2?Math.sign(dx):Math.sign(dy);
  return (angle+sign*Math.hypot(dx,dy)*180/(Math.PI*radius))%360;
@@ -1232,9 +1248,10 @@ const exhaustCanvas=document.createElement("canvas");exhaustCanvas.id="ground-ex
 const exhaustLayer=document.createElement("div");exhaustLayer.id="ground-exhaust-layer";exhaustLayer.setAttribute("aria-hidden","true");exhaustLayer.style.maskImage=shadowReceiverMask();exhaustLayer.style.webkitMaskImage=shadowReceiverMask();exhaustLayer.append(exhaustCanvas);scene.append(exhaustLayer);
 const smokeCanvas=document.createElement("canvas");smokeCanvas.id="smoke-exhaust";smokeCanvas.width=mapWidth;smokeCanvas.height=mapHeight;smokeCanvas.hidden=true;smokeCanvas.setAttribute("aria-hidden","true");scene.append(smokeCanvas);
 const exhaustG=exhaustCanvas.getContext("2d"),smokeG=smokeCanvas.getContext("2d");
-const exhaustParticles=[],smokeParticles=[];let exhaustAnchor=null,exhaustCarry=0,exhaustLastDraw=0,exhaustSerial=0,smokeAnchor=null,smokeLast=0,exhaustRaf=null;
+const exhaustParticles=[],smokeParticles=[];let exhaustAnchor=null,exhaustCarry=0,exhaustLastDraw=0,exhaustSerial=0,smokeAnchor=null,smokeCarry=0,exhaustRaf=null;
 function resetFireAnchor(){exhaustAnchor=null;exhaustCarry=0;}
-function resetExhaustAnchor(){resetFireAnchor();smokeAnchor=null;smokeLast=0;}
+function resetSmokeAnchor(){smokeAnchor=null;smokeCarry=0;}
+function resetExhaustAnchor(){resetFireAnchor();resetSmokeAnchor();}
 function clearGroundExhaust(){if(exhaustRaf!==null)cancelAnimationFrame(exhaustRaf);exhaustRaf=null;resetExhaustAnchor();exhaustParticles.length=0;smokeParticles.length=0;exhaustG.clearRect(0,0,mapWidth,mapHeight);smokeG.clearRect(0,0,mapWidth,mapHeight);exhaustCanvas.hidden=true;smokeCanvas.hidden=true;exhaustCanvas.dataset.count="0";smokeCanvas.dataset.count="0";}
 function addExhaustParticle(x,y,profile,now){
  if(!shadowCoreFits(x,y))return;
@@ -1245,35 +1262,39 @@ function addExhaustParticle(x,y,profile,now){
  if(exhaustParticles.length>80)exhaustParticles.splice(0,exhaustParticles.length-80);
  exhaustCanvas.hidden=false;requestExhaustFrame();
 }
+function addSmokeParticle(x,y,profile,now){
+ if(!shadowCoreFits(x,y))return;
+ const serial=exhaustSerial++;
+ smokeParticles.push({x,y,born:now,life:480+profile.energy*180,scale:1,kind:"smoke",seed:serial%12,drift:(serial%5-2)*1.4,energy:profile.energy});
+ if(smokeParticles.length>64)smokeParticles.splice(0,smokeParticles.length-64);
+ smokeCanvas.hidden=false;requestExhaustFrame();
+}
 function emitGroundExhaust(e,presentation){
  if(!pointerLast||!moving()||seatState||root.dataset.maskEditor==="true"){resetExhaustAnchor();return;}
  if(cursor.dataset.drive!=="roll"||presentation?.mode!=="normal"){resetExhaustAnchor();return;}
  const dx=e.clientX-pointerLast.x,dy=e.clientY-pointerLast.y,dt=Math.max(8,e.timeStamp-pointerLast.t),distance=Math.hypot(dx,dy),speed=distance/dt,now=performance.now();
- // Sparse ground-only puffs: meaningful movement, a time cap and spatial separation.
- if(distance>.5&&speed>.16){
-  const [x,y]=referencePoint(scene,e.clientX,e.clientY),r=scene.getBoundingClientRect();
-  const back=Math.max(10,28*mapWidth/r.width),px=x-dx/distance*back,py=y-dy/distance*back;
-  if(!smokeAnchor||(now-smokeLast>=110&&Math.hypot(px-smokeAnchor.x,py-smokeAnchor.y)>=7)){
-   const serial=exhaustSerial++;
-   smokeParticles.push({x:px,y:py,born:now,life:520,scale:1,kind:"smoke",seed:serial%12,drift:(serial%3-1)*2});
-   if(smokeParticles.length>8)smokeParticles.splice(0,smokeParticles.length-8);
-   smokeAnchor={x:px,y:py};smokeLast=now;smokeCanvas.hidden=false;requestExhaustFrame();
-  }
- }
  const p=presentation?.shadow;
- if(!p?.surface||p.source==="air"||presentation.phasing||p.height>19||!shadowCoreFits(p.x,p.y)){resetFireAnchor();return;}
- const profile=exhaustProfile(speed),current={x:p.x,y:p.y,surface:p.surface};
- // Do not connect a fast swipe to a stretch of previously slow movement.
- if(!profile.fire||distance<1){resetFireAnchor();return;}
+ if(!p?.surface||p.source==="air"||presentation.phasing||p.height>19||!shadowCoreFits(p.x,p.y)){resetExhaustAnchor();return;}
+ const current={x:p.x,y:p.y,surface:p.surface},profile=exhaustProfile(speed),smoke=smokeProfile(speed);
+ // Each effect has its own path history. Never bridge across a speed change,
+ // an unsupported surface, or a takeoff.
+ if(distance<.25){resetExhaustAnchor();return;}
+ if(smoke.active){
+  resetFireAnchor();
+  const previous=smokeAnchor;smokeAnchor=current;
+  if(!previous||previous.surface!==current.surface||!shadowSegmentFits(previous,current)){smokeCarry=0;addSmokeParticle(current.x,current.y,smoke,now);return;}
+  const samples=trailSamples(previous,current,smoke.spacing,smokeCarry,48);
+  smokeCarry=samples.carry;
+  for(const q of samples.points)addSmokeParticle(q.x,q.y,smoke,now);
+  return;
+ }
+ resetSmokeAnchor();
+ if(!profile.fire){resetFireAnchor();return;}
  const previous=exhaustAnchor;exhaustAnchor=current;
  if(!previous||previous.surface!==current.surface||!shadowSegmentFits(previous,current)){exhaustCarry=0;addExhaustParticle(current.x,current.y,profile,now);return;}
- const vx=current.x-previous.x,vy=current.y-previous.y,d=Math.hypot(vx,vy);
- if(d<.1)return;
- let offset=profile.spacing-Math.min(exhaustCarry,profile.spacing),emitted=0;
- // Fill the most recent portion of long moves rather than leave a gap by the robot.
- if(d-offset>profile.spacing*63)offset+=Math.floor((d-offset)/profile.spacing-63)*profile.spacing;
- for(;offset<=d&&emitted<64;offset+=profile.spacing,emitted++){const t=offset/d;addExhaustParticle(previous.x+vx*t,previous.y+vy*t,profile,now);}
- exhaustCarry=(exhaustCarry+d)%profile.spacing;
+ const samples=trailSamples(previous,current,profile.spacing,exhaustCarry);
+ exhaustCarry=samples.carry;
+ for(const q of samples.points)addExhaustParticle(q.x,q.y,profile,now);
 }
 function drawExhaustCel(g,cel,x,y,scale,alpha){
  g.globalAlpha=alpha;const left=Math.round(x-cel[0].length*scale/2),top=Math.round(y-cel.length*scale);
@@ -1297,11 +1318,13 @@ function updateGroundExhaust(now){
   for(let i=particles.length-1;i>=0;i--){
    const p=particles[i],age=Math.max(0,(now-p.born)/p.life);
    if(age>=1){particles.splice(i,1);continue;}
-   const kind=p.kind,cels=exhaustCels[kind],frame=(Math.floor((now-p.born)/75)+p.seed)%cels.length;
-   const rise=kind==="flame"?0:kind==="ember"?7*age:7*age;
-   const scale=kind==="ember"?1:p.scale;
+   const kind=p.kind,cels=exhaustCels[kind],elapsed=now-p.born;
+   const frame=kind==="smoke"?Math.min(cels.length-1,Math.floor(age*cels.length)):(Math.floor(elapsed/58)+p.seed)%cels.length;
+   const rise=kind==="flame"?0:kind==="smoke"?2*age+7*age*age:7*age;
+   const scale=kind==="smoke"?(age>.65?2:1):kind==="ember"?1:p.scale;
    const g=kind==="smoke"?smokeG:exhaustG;if(kind==="smoke")smokeCount++;else fireCount++;
-   const alpha=kind==="smoke"?.48*Math.sin(Math.PI*age):kind==="flame"?.95*Math.min(1,(1-age)/.32):Math.min(1,(1-age)*2.2);
+   const flicker=.88+.12*Math.sin(elapsed/32+p.seed*2.4);
+   const alpha=kind==="smoke"?(.28+.14*p.energy)*Math.min(1,age*9)*(1-age):kind==="flame"?.95*flicker*Math.min(1,(1-age)/.32):Math.min(1,(1-age)*2.2);
    drawExhaustCel(g,cels[frame],p.x+(kind==="flame"?0:p.drift*age),p.y-rise,scale,alpha);
   }
  }
