@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PersonalRealm — lounge depth lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c101f;color:#e7ddca;font:14px system-ui,sans-serif}canvas{display:block;width:100%;height:100dvh;image-rendering:pixelated;touch-action:manipulation;cursor:crosshair}header{position:absolute;top:18px;left:18px;pointer-events:none}h1{font-size:19px;letter-spacing:.04em;margin:0 0 5px}header p{margin:0;color:#a5b6bb}nav{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:min(96%,720px);padding:12px;border:1px solid #495d68;border-radius:9px;background:#141e2bea;display:flex;flex-wrap:wrap;gap:7px;justify-content:center}button,a{font:inherit;color:#e7ddca;background:#253b45;border:1px solid #526a70;border-radius:5px;padding:7px 11px;text-decoration:none}button:hover,a:hover{background:#3a5861}button:focus-visible,a:focus-visible{outline:2px solid #7de5d1}#status{width:100%;margin:0;text-align:center;color:#b8c9c6}#debug[aria-pressed=true]{background:#526d65}@media(max-width:600px){header{top:10px;left:10px}h1{font-size:16px}nav{bottom:8px;padding:7px;gap:5px}button,a{padding:5px 8px;font-size:12px}}
+</style><body><canvas aria-label="Isometric living room; click floor to move Dusty or select an object to interact"></canvas><header><h1>PERSONALREALM / LOUNGE LAB</h1><p>Geometry prototype · true depth buffer · provisional art</p></header>
+<nav aria-label="Lounge controls"><p id="status" role="status">Dusty is cleaning. Click open floor or furniture.</p><button id="pause">Pause</button><button id="patrol">Patrol</button><button id="rear">Behind sofa</button><button id="front">In front of sofa</button><button id="debug" aria-pressed="false">Footprints</button><button id="sofa">Couch</button><button id="table">Globe</button><button id="lamp">Lamp</button><button id="robot">Dusty</button><a href="../">Original house</a></nav>
+<script>
+function world(){
+ const furniture=[
+ {id:"sofa",x:3,z:3.1,w:3.8,d:1.4},
+ {id:"table",x:3.8,z:5.9,w:2.1,d:1.05},
+ {id:"shelf",x:.15,z:.22,w:2.35,d:.65},
+ {id:"plant",x:8.35,z:1.05,w:.85,d:.85},
+ {id:"lamp",x:7.25,z:.7,w:.65,d:.65}
+ ];
+ const route=[[2.15,2.25],[7.65,2.25],[7.65,5.15],[2.15,5.15]];
+ const radius=.29;
+ function clear(x,z){return x>=radius&&x<=10-radius&&z>=radius&&z<=8-radius&&furniture.every(o=>{const dx=x-Math.max(o.x,Math.min(o.x+o.w,x)),dz=z-Math.max(o.z,Math.min(o.z+o.d,z));return dx*dx+dz*dz>radius*radius;});}
+ function segment(a,b){const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.06));for(let i=0;i<=n;i++){const t=i/n;if(!clear(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t))return false;}return true;}
+ function path(a,b){if(!clear(...a)||!clear(...b))return null;if(segment(a,b))return [b];
+ const step=.25, nodes=[a,b];for(let x=.5;x<10;x+=step)for(let z=.5;z<8;z+=step)if(clear(x,z))nodes.push([x,z]);
+ const grid=new Map(nodes.slice(2).map((p,i)=>[p.join(","),i+2]));
+ const g=new Float64Array(nodes.length).fill(Infinity), prev=new Int32Array(nodes.length).fill(-1), open=new Set([0]);g[0]=0;
+ const dist=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+ while(open.size){let u=-1,score=Infinity;for(const i of open){const f=g[i]+dist(nodes[i],b);if(f<score){u=i;score=f;}}open.delete(u);if(u===1){let out=[];while(u!==0){out.unshift(nodes[u]);u=prev[u];}return out;}
+ const p=nodes[u],next=[];if(segment(p,b))next.push(1);
+ if(u===0){for(let i=2;i<nodes.length;i++)if(dist(p,nodes[i])<=.8)next.push(i);}
+ else for(const dx of [-step,0,step])for(const dz of [-step,0,step]){if(!dx&&!dz)continue;const k=grid.get([p[0]+dx,p[1]+dz].join(","));if(k!==undefined)next.push(k);}
+ for(const v of next){const cost=g[u]+dist(p,nodes[v]);if(cost+1e-9<g[v]&&segment(p,nodes[v])){g[v]=cost;prev[v]=u;open.add(v);}}
+ }return null;}
+ const camera=(x,y,z)=>[(x-z)*Math.SQRT1_2,(2*y-x-z)/Math.sqrt(6),-(x+y+z)/Math.sqrt(3)];
+ function floor(sx,sy){const sum=-sy*Math.sqrt(6),diff=sx/Math.SQRT1_2;return [(sum+diff)/2,(sum-diff)/2];}
+ return {furniture,route,radius,clear,segment,path,camera,floor};
+}
+function launch(){
+ const W=world(),canvas=document.querySelector("canvas"),status=document.querySelector("#status"),gl=canvas.getContext("webgl",{antialias:false,alpha:false,depth:true,preserveDrawingBuffer:true});
+ if(!gl){status.textContent="WebGL unavailable. Try a browser with hardware acceleration.";return;}
+ const compile=(type,source)=>{const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
+ const program=gl.createProgram();
+ gl.attachShader(program,compile(gl.VERTEX_SHADER,"attribute vec3 p; attribute vec3 c; uniform vec2 scale; uniform vec2 center; varying vec3 color; void main(){vec2 s=vec2((p.x-p.z)*0.707106781,(2.0*p.y-p.x-p.z)*0.40824829);gl_Position=vec4((s-center)*scale,-(p.x+p.y+p.z)*0.035,1.0);color=c;}"));
+ gl.attachShader(program,compile(gl.FRAGMENT_SHADER,"precision mediump float; varying vec3 color; void main(){gl_FragColor=vec4(color,1.0);}"));
+ gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+ const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+ for(const [name,offset] of [["p",0],["c",12]]){const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,24,offset);}
+ const scaleLoc=gl.getUniformLocation(program,"scale"),centerLoc=gl.getUniformLocation(program,"center");
+ gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(.047,.063,.12,1);
+ const rgb=h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255);
+ let data=[];
+ function face(points,hex,shade=1){const c=rgb(hex).map(x=>Math.min(1,x*shade));for(const i of [0,1,2,0,2,3])data.push(...points[i],...c);}
+ function box(x,y,z,w,h,d,col){
+ const a=[x,y,z],b=[x+w,y,z],c=[x+w,y,z+d],e=[x,y,z+d],A=[x,y+h,z],B=[x+w,y+h,z],C=[x+w,y+h,z+d],E=[x,y+h,z+d];
+ face([A,B,C,E],col,1.08);face([b,B,C,c],col,.75);face([e,E,C,c],col,.86);face([a,A,B,b],col,.64);face([a,A,E,e],col,.7);face([a,b,c,e],col,.6);
+ }
+ function cylinder(x,y,z,r,h,col,n=16){for(let i=0;i<n;i++){const a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n,P=[x+r*Math.cos(a),y,z+r*Math.sin(a)],Q=[x+r*Math.cos(b),y,z+r*Math.sin(b)],T=[P[0],y+h,P[2]],U=[Q[0],y+h,Q[2]];face([P,Q,U,T],col,.79+.18*Math.cos(a-.8));face([[x,y+h,z],T,U,[x,y+h,z]],col,1.08);}}
+ function ball(x,y,z,r,col){for(let j=0;j<8;j++)for(let i=0;i<16;i++){const at=(u,v)=>{let a=u*Math.PI/8,b=v*Math.PI/8;return [x+r*Math.sin(b)*Math.cos(a),y+r*Math.cos(b),z+r*Math.sin(b)*Math.sin(a)];};face([at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1)],col,.75+.2*Math.cos(i*Math.PI/8-.8)+.12*Math.cos(j*Math.PI/8));}}
+ const robot={x:W.route[0][0],z:W.route[0][1],queue:[],next:1,manual:false};
+ let running=!matchMedia("(prefers-reduced-motion: reduce)").matches,debug=false,angle=0,light=true,bounce=0,look=0,raf=0,last=0,view={sx:1,sy:1,cx:0,cy:-2.15};
+ function geometry(){
+ data=[];box(-.16,-.48,-.16,10.32,.48,8.32,"29364a");
+ for(let z=0;z<8;z+=.5)for(let x=0;x<10;x+=1){const k=(Math.floor(x)+Math.floor(z*2)*7)%5;box(x,-.028,z,.985,.028,.485,["a67f65","b28a6f","a98065","bd9475","a17c65"][k]);}
+ // Low cutaway back walls; actual opaque geometry.
+ box(0,0,0,10,1.05,.12,"3a5363");box(0,0,0,.12,1.05,8,"3a5363");
+ box(0,1.05,0,10,.09,.18,"78969a");box(0,1.05,0,.18,.09,8,"78969a");
+ // Rug and woven trim, distinct from the floor.
+ box(2.6,.005,4.75,4.8,.018,2.72,"3e6c72");
+ for(let i=0;i<11;i++){box(2.72+i*.42,.024,4.86,.22,.009,.045,"c0aa8a");box(2.72+i*.42,.024,7.32,.22,.009,.045,"c0aa8a");}
+ // Couch: base, back, arms and individually moving cushions.
+ box(3,.06,3.1,3.8,.37,1.4,"375c65");box(3,.43,3.1,3.8,1.04,.34,"43767c");
+ box(3,.43,3.1,.38,.57,1.4,"4d8386");box(6.42,.43,3.1,.38,.57,1.4,"4d8386");
+ for(let i=0;i<3;i++){const y=.43+Math.max(0,Math.sin(bounce*Math.PI))* .12;box(3.42+i*.99,y,3.49,.94,.22,.91,"659b99");box(3.43+i*.99,.67,3.46,.9,.63,.17,"578f90");}
+ box(3.56,.71,3.7,.45,.37,.21,"ca966d");box(5.94,.71,3.7,.38,.33,.2,"d8b577");
+ // Coffee table, books, rotating globe.
+ for(const x of [3.9,5.65])for(const z of [6,6.75])box(x,0,z,.13,.64,.13,"634b49");
+ box(3.8,.64,5.9,2.1,.13,1.05,"ba8968");box(4.04,.77,6.12,.54,.08,.33,"516879");box(4.09,.85,6.14,.45,.06,.27,"cb9069");
+ cylinder(5.3,.77,6.45,.26,.08,"554c46");cylinder(5.3,.85,6.45,.055,.18,"a68c63");ball(5.3,1.29,6.45,.32,"357c98");
+ for(let i=0;i<4;i++){const a=angle+i*1.75;box(5.3+.29*Math.cos(a)-.045,1.26+(i%2)*.1,6.45+.29*Math.sin(a)-.045,.09,.09,.09,"90b787");}
+ // Shelf and books.
+ box(.15,0,.22,2.35,1.35,.65,"664d47");for(let j=0;j<2;j++){box(.25,.15+j*.62,.82,2.15,.08,.06,"b08365");for(let i=0;i<10;i++)box(.27+i*.21,.24+j*.62,.72,.15,.29+(i%3)*.065,.15,["c68e72","799d97","ccb37b","566c88"][i%4]);}
+ // Potted plant and standing lamp.
+ cylinder(8.775,0,1.475,.42,.53,"a46c54");cylinder(8.775,.49,1.475,.37,.045,"594d43");
+ for(let i=0;i<7;i++){let a=i*2.4;box(8.74,.53,1.44,.07,.55+i%3*.15,.07,"547950");ball(8.775+.22*Math.cos(a),1.1+(i%3)*.19,1.475+.22*Math.sin(a),.22,["6f9872","92ab72","517b65"][i%3]);}
+ cylinder(7.575,0,1.025,.31,.07,"6d6968");cylinder(7.575,.07,1.025,.045,1.59,"a58a6a");cylinder(7.575,1.66,1.025,.35,.36,light?"e3be80":"746d68");
+ // Debug geometry remains separate, not used for occlusion.
+ if(debug){for(const o of W.furniture){for(const [x,z,w,d] of [[o.x,o.z,o.w,.035],[o.x,o.z+o.d-.035,o.w,.035],[o.x,o.z,.035,o.d],[o.x+o.w-.035,o.z,.035,o.d]])box(x,.025,z,w,.025,d,"ec817b");}for(const p of W.route)cylinder(p[0],.02,p[1],.1,.045,"7ce6cc");}
+ // Robot is a solid mesh and has no special furniture clipping rules.
+ const {x,z}=robot;cylinder(x,.04,z,.28,.18,"8e9aa3");cylinder(x,.22,z,.255,.13,"e1d9bf");cylinder(x,.35,z,.11,.055,"48666f");
+ box(x-.13,.235,z+.21,.26,.077,.04,look?"ecc182":"72e4dc");box(x-.055,.405,z-.04,.11,.035,.08,"deb37c");
+ }
+ function resize(){const r=canvas.getBoundingClientRect();canvas.width=Math.max(1,Math.round(r.width/1.7));canvas.height=Math.max(1,Math.round(r.height/1.7));const aspect=canvas.width/canvas.height;const halfY=Math.max(4.4,7.25/aspect);view={sx:1/(halfY*aspect),sy:1/halfY,cx:.72,cy:-2.6};}
+ function draw(){geometry();gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform2f(scaleLoc,view.sx,view.sy);gl.uniform2f(centerLoc,view.cx,view.cy);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,data.length/6);}
+ function setStatus(s){status.textContent=s;}
+ function tick(t){raf=0;const dt=last?Math.min(.05,(t-last)/1000):0;last=t;
+ if(running&&!document.hidden){angle+=dt*.9;bounce=Math.max(0,bounce-dt*1.8);
+ if(!robot.queue.length&&!robot.manual){robot.queue=[W.route[robot.next]];robot.next=(robot.next+1)%W.route.length;}
+ const target=robot.queue[0];if(target){let dx=target[0]-robot.x,dz=target[1]-robot.z,d=Math.hypot(dx,dz),s=dt*1.55;if(d<=s){robot.x=target[0];robot.z=target[1];robot.queue.shift();if(!robot.queue.length&&robot.manual)setStatus("Dusty arrived. Select Patrol to resume.");}else if(d>0){robot.x+=dx/d*s;robot.z+=dz/d*s;}}
+ draw();raf=requestAnimationFrame(tick);}}
+ function sync(){if(raf)cancelAnimationFrame(raf);raf=0;last=0;draw();if(running&&!document.hidden)raf=requestAnimationFrame(tick);document.querySelector("#pause").textContent=running?"Pause":"Play";}
+ function go(p){const path=W.path([robot.x,robot.z],p);if(!path){setStatus("That spot is blocked. Choose an open floor tile.");return false;}robot.manual=true;robot.queue=path;if(!running){robot.x=p[0];robot.z=p[1];robot.queue=[];draw();}setStatus("Dusty: heading to selected floor tile.");return true;}
+ function interact(id){if(id==="sofa"){bounce=1;setStatus("The couch cushions bounce.");}if(id==="table"){angle+=.8;setStatus("The little globe spins.");}if(id==="lamp"){light=!light;setStatus(light?"Lamp on.":"Lamp off.");}if(id==="robot"){look=1-look;setStatus("Dusty: beep.");}draw();}
+ function projected(x,y,z){const p=W.camera(x,y,z);return [(p[0]-view.cx)*view.sx,(p[1]-view.cy)*view.sy];}
+ canvas.addEventListener("click",e=>{const r=canvas.getBoundingClientRect(),sx=(e.clientX-r.left)/r.width*2-1,sy=1-(e.clientY-r.top)/r.height*2;const px=sx/view.sx+view.cx,py=sy/view.sy+view.cy;
+ // Ray sample in actual 3D from near to far for interaction; floor inverse is exact.
+ const floor=W.floor(px,py);for(let y=2.6;y>=0;y-=.04){const x=floor[0]+y,z=floor[1]+y;
+ if(Math.hypot(x-robot.x,z-robot.z)<.28&&y<=.44){interact("robot");return;}
+ const heights={sofa:1.48,table:1.61,lamp:2.02,plant:1.75,shelf:1.35};
+ const o=W.furniture.find(o=>x>=o.x&&x<=o.x+o.w&&z>=o.z&&z<=o.z+o.d&&y<=heights[o.id]);if(o){if(["sofa","table","lamp"].includes(o.id))interact(o.id);else setStatus(o.id==="plant"?"A quiet little plant.":"Books and curiosities.");return;}}
+ go(floor);});
+ document.querySelector("#pause").onclick=()=>{running=!running;sync();};
+ document.querySelector("#patrol").onclick=()=>{const options=W.route.map((p,i)=>({p,i,path:W.path([robot.x,robot.z],p)})).filter(o=>o.path).sort((a,b)=>Math.hypot(a.p[0]-robot.x,a.p[1]-robot.z)-Math.hypot(b.p[0]-robot.x,b.p[1]-robot.z));if(options.length){robot.queue=options[0].path;robot.next=(options[0].i+1)%W.route.length;robot.manual=false;if(!running){robot.x=options[0].p[0];robot.z=options[0].p[1];robot.queue=[];draw();}setStatus("Dusty: cleaning patrol.");}};
+ document.querySelector("#rear").onclick=()=>go(W.route[0]);document.querySelector("#front").onclick=()=>go(W.route[2]);
+ document.querySelector("#debug").onclick=()=>{debug=!debug;document.querySelector("#debug").setAttribute("aria-pressed",String(debug));draw();};
+ for(const id of ["sofa","table","lamp","robot"])document.querySelector("#"+id).onclick=()=>interact(id);
+ addEventListener("resize",()=>{resize();draw();});document.addEventListener("visibilitychange",sync);
+ matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",e=>{running=!e.matches;sync();});
+ // Explicit test interface for deterministic depth, navigation and rendering checks.
+ window.roomLab={world:W,robot,go,draw,projected,gl,position(x,z){if(!W.clear(x,z))throw Error("blocked position");robot.x=x;robot.z=z;robot.queue=[];robot.manual=true;running=false;sync();},get vertexCount(){return data.length/6;}};
+ resize();sync();
+}
+launch();
+</script></body></html>
