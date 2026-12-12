@@ -21,26 +21,44 @@ html,body{width:100%;height:100%;overflow:hidden}main{position:fixed;inset:0;max
 /* Visitor: compact original CSS robot; final sprite art remains a separate milestone. */
 #visitor{width:clamp(20px,3.1%,44px);height:auto;aspect-ratio:1;transform:translate(-50%,-78%);z-index:4;filter:drop-shadow(0 3px 1px #11192e99)}
 #visitor::before,#visitor::after{content:none}
-#visitor .bot-shell{position:absolute;inset:15% 8% 12%;background:#d4e5da;border:2px solid #243947;border-radius:28% 28% 38% 38%;box-shadow:inset 0 -5px #8ca7ad,0 2px #233747}
-#visitor .bot-face{position:absolute;inset:25% 19% 36%;background:#16283c;border:2px solid #50778a;border-radius:25%;display:flex;align-items:center;justify-content:space-evenly}
-#visitor .bot-face i{width:16%;height:44%;background:#b5f7ef;box-shadow:0 0 3px #8ed7d6}
-#visitor .bot-thruster{position:absolute;left:35%;right:35%;bottom:5%;height:15%;background:#75dfdf;border:1px solid #254b61;border-radius:30%;box-shadow:0 0 5px #8ed7d6}
-#visitor .bot-trail{position:absolute;left:50%;top:50%;width:125%;height:25%;transform-origin:0 50%;opacity:0;border-radius:100%;background:linear-gradient(90deg,#bbfff2d9,#63b6e900);pointer-events:none}
-#visitor[data-dashing="true"] .bot-trail{opacity:.85;transform:rotate(var(--trail-angle,180deg));animation:dashPulse .18s steps(2,end) infinite}
-#visitor[data-dashing="true"] .bot-shell{filter:brightness(1.18)}
-#visitor[data-dashing="true"] .bot-thruster{box-shadow:0 0 10px 3px #a8fff2}
+:is(#visitor,#cursor-bot) .bot-shell{position:absolute;inset:15% 8% 12%;background:#d4e5da;border:2px solid #243947;border-radius:28% 28% 38% 38%;box-shadow:inset 0 -5px #8ca7ad,0 2px #233747}
+:is(#visitor,#cursor-bot) .bot-face{position:absolute;inset:25% 19% 36%;background:#16283c;border:2px solid #50778a;border-radius:25%;display:flex;align-items:center;justify-content:space-evenly}
+:is(#visitor,#cursor-bot) .bot-face i{width:16%;height:44%;background:#b5f7ef;box-shadow:0 0 3px #8ed7d6}
+:is(#visitor,#cursor-bot) .bot-thruster{position:absolute;left:35%;right:35%;bottom:5%;height:15%;background:#75dfdf;border:1px solid #254b61;border-radius:30%;box-shadow:0 0 5px #8ed7d6}
+:is(#visitor,#cursor-bot) .bot-trail{position:absolute;left:50%;top:50%;width:125%;height:25%;transform-origin:0 50%;opacity:0;border-radius:100%;background:linear-gradient(90deg,#bbfff2d9,#63b6e900);pointer-events:none}
+:is(#visitor,#cursor-bot)[data-dashing="true"] .bot-trail{opacity:.85;transform:rotate(var(--trail-angle,180deg));animation:dashPulse .18s steps(2,end) infinite}
+:is(#visitor,#cursor-bot)[data-dashing="true"] .bot-shell{filter:brightness(1.18)}
+:is(#visitor,#cursor-bot)[data-dashing="true"] .bot-thruster{box-shadow:0 0 10px 3px #a8fff2}
 @keyframes dashPulse{from{scale:1 1}to{scale:.72 .65}}
-@media(prefers-reduced-motion:reduce){#visitor .bot-trail{animation:none!important;opacity:0!important}}
+@media(prefers-reduced-motion:reduce){:is(#visitor,#cursor-bot) .bot-trail{animation:none!important;opacity:0!important}}
+/* The pointer is the player. Its exact click point is the tiny leading glint. */
+#cursor-bot{position:fixed;left:0;top:0;width:40px;height:40px;z-index:30;pointer-events:none;transform:translate(3px,3px);filter:drop-shadow(0 2px 2px #11192eaa)}
+#cursor-bot[hidden]{display:none!important}
+#cursor-bot::before{content:"";position:absolute;left:-5px;top:-5px;width:4px;height:4px;background:#f8f4d9;box-shadow:0 0 0 1px #203044,0 0 4px #b5f7ef;border-radius:1px;z-index:3}
+main[data-input="mouse"] #visitor{visibility:hidden}
+#scene.cursor-active,#scene.cursor-active *{cursor:none!important}
+:is(#visitor,#cursor-bot) .bot-hat{position:absolute;z-index:2;left:8%;top:-2%;width:82%;height:32%;transform:rotate(-9deg);transform-origin:50% 90%;pointer-events:none}
+.bot-hat::before{content:"";position:absolute;left:12%;top:0;width:64%;height:86%;background:#9a7950;border:2px solid #322d31;border-radius:35% 45% 15% 15%;box-shadow:inset 0 -3px #594836,inset 0 -5px #78c9c3}
+.bot-hat::after{content:"";position:absolute;left:4%;bottom:0;width:94%;height:30%;background:#bb9562;border:2px solid #322d31;border-radius:25% 8% 40% 22%;box-shadow:inset 0 -1px #765a40}
+.bot-hat-pin{position:absolute;right:24%;top:28%;width:12%;height:32%;background:#e9c97f;z-index:3;box-shadow:0 0 0 1px #51402e}
+#cursor-bot[data-dashing="true"] .bot-hat,#visitor[data-dashing="true"] .bot-hat{transform:rotate(-19deg)}
+#cursor-bot[data-hover="true"] .bot-face i{background:#fff5ad;box-shadow:0 0 4px #f4d88c}
+#cursor-bot[data-pressed="true"] .bot-shell{filter:brightness(1.35)}
+#cursor-bot[data-animate="true"]:not([data-dashing="true"]) .bot-hat{animation:hatBob 2.6s ease-in-out infinite}
+#cursor-bot[data-animate="true"]:not([data-dashing="true"]) .bot-face i{animation:botBlink 5s steps(1,end) infinite}
+@keyframes hatBob{0%,100%{translate:0 0}50%{translate:0 -1px}}
+@keyframes botBlink{0%,94%,100%{scale:1 1}96%,98%{scale:1 .2}}
+@media(prefers-reduced-motion:reduce){#cursor-bot *,#visitor .bot-hat{animation:none!important}}
 </style></head><body><main>
 <details id="hud"><summary aria-label="Open menu, search and accessibility controls">Menu</summary><div id="hud-panel"><header><h1>PersonalRealm</h1><form id="search-form" action="https://www.google.com/search" method="get" role="search"><label for="query" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">Search the web</label><input id="query" name="q" type="search" placeholder="Where are we going today?" required><button type="submit">Search</button></form></header>
 <nav id="quicklinks" aria-label="Quick destinations"><a href="https://chatgpt.com/">ChatGPT</a><a href="https://github.com/">GitHub</a><a href="https://mail.google.com/">Gmail</a><a href="https://calendar.google.com/">Calendar</a><a id="projects" href="https://github.com/Nate27624">Projects / GitHub</a><a href="#portfolio">Portfolio</a></nav>
 <div class="controls"><label for="room-select">Explore:</label><select id="room-select"><option value="">Choose an object…</option></select><label for="visitor-select">Move visitor:</label><select id="visitor-select"><option value="">Choose a destination…</option></select><span id="visitor-status" role="status" aria-live="polite"></span><button id="dusty-keyboard" type="button">Talk to Dusty</button><button id="pause" type="button" aria-pressed="false">Pause motion</button></div>
-<p class="note">Click the objects themselves, or choose one here. Click near a floor waypoint to dash. Scroll to pan on smaller screens. Pause freezes all inhabitants.</p>
+<p class="note">Your mouse is the explorer robot. Click objects to interact. On touchscreens, tap a floor destination to dash. Scroll to pan. Pause stops ambient animation; the pointer remains responsive.</p>
 <section id="portfolio"><h2>Portfolio</h2><p>This is a development prototype. Résumé, experience, blog and contact routes will be added after their content is verified.</p><a href="https://github.com/Nate27624">Browse public GitHub projects</a></section>
 <footer>Prototype · No account, tracking or paid AI calls.</footer></div></details>
-<div id="world-view" tabindex="0" aria-label="Explore the house; scroll to pan the view"><div id="scene" aria-label="Interactive floating house"><button id="orbit" type="button" aria-label="Talk to Orbit"><img id="orbit-image" alt="" src="assets/characters/orbit/frames/idle-01.png"></button><button id="dusty" type="button" aria-label="Talk to Dusty" title="Dusty — cleaner prototype"><span id="dusty-body" aria-hidden="true"></span></button><span id="visitor" aria-hidden="true" title="Visitor robot"><span class="bot-trail"></span><span class="bot-shell"></span><span class="bot-face"><i></i><i></i></span><span class="bot-thruster"></span></span></div></div>
+<div id="world-view" tabindex="0" aria-label="Explore the house; scroll to pan the view"><div id="scene" aria-label="Interactive floating house"><button id="orbit" type="button" aria-label="Talk to Orbit"><img id="orbit-image" alt="" src="assets/characters/orbit/frames/idle-01.png"></button><button id="dusty" type="button" aria-label="Talk to Dusty" title="Dusty — cleaner prototype"><span id="dusty-body" aria-hidden="true"></span></button><span id="visitor" aria-hidden="true" title="Visitor robot"><span class="bot-trail"></span><span class="bot-shell"></span><span class="bot-face"><i></i><i></i></span><span class="bot-thruster"></span><span class="bot-hat"><span class="bot-hat-pin"></span></span></span></div></div>
 <div id="dialogue" hidden><strong id="speaker">Orbit</strong><p id="line" role="status" aria-live="polite"></p><button id="close-dialogue" type="button">Close</button></div>
-<div id="world-hint" aria-hidden="true">Click objects to interact · Click floors to dash · Scroll to pan</div>
+<div id="world-hint" aria-hidden="true">Move your mouse to fly · Click to interact · Scroll to pan</div>
 <noscript><p>Interactive exploration requires JavaScript. Search and links still work.</p></noscript>
 <script>const points={"lounge":[47,58],"hall":[51,46],"portal":[39,43],"observatory":[52,41],"desk":[68,57],"terrace":[29,67],"landing":[55,64],"stairs":[48,79],"lab":[60,91]},edges=[["lounge","hall"],["hall","portal"],["hall","observatory"],["hall","desk"],["lounge","terrace"],["lounge","landing"],["landing","stairs"],["stairs","lab"]],spots=[["Search globe",38,54,"lounge","Search the web, or launch a favorite site from the menu.","search"],["Sofa",35,49,"lounge","A good place to take a break. Orbit: Recharge time!"],["Kitchen",20,35,"portal","The kitchen is reserved for our future chef robot."],["Portal",34,32,"portal","Pick a destination from the quick links. No teleportation license required.","links"],["Telescope",50,35,"observatory","A little reminder that there is always more to discover."],["Orrery",57,21,"observatory","A miniature solar system. Its independent animation is planned."],["Greenhouse",83,28,"desk","Sprout's future garden. The plants look happy already."],["Workstation",76,49,"desk","This is where the projects live. Browse Nate's GitHub for now.","projects"],["Koi pond",24,77,"terrace","Orbit: The fish are currently very good at being fish."],["Stairs",50,72,"landing","Head down to the experimental basement.","basement"],["Lab reactor",63,80,"lab","Experimental systems live down here. No touching the big glowing thing. Actually, you just did."],["Workbench",73,86,"lab","Future home of prototypes and tiny maintenance robots."]];
 function route(points,edges,start,end){if(!points[start]||!points[end])return null;const q=[[start]],seen=new Set([start]);while(q.length){const p=q.shift(),n=p[p.length-1];if(n===end)return p.slice(1);for(const e of edges){const other=e[0]===n?e[1]:e[1]===n?e[0]:null;if(other&&!seen.has(other)){seen.add(other);q.push([...p,other]);}}}return null;}
@@ -97,18 +115,49 @@ const prefix="assets/characters/orbit/frames/",idle=["idle-01","idle-02","idle-0
 const dusty=$("dusty"),cleaner=makeCleaner(points,edges,route);let dustyReaction=0;
 function renderCleaner(){const s=cleaner.state;dusty.style.left=s.pos[0]+"%";dusty.style.top=s.pos[1]+"%";dusty.dataset.phase=s.phase;dusty.dataset.react=String(dustyReaction>0);}
 const visitor=makeVisitor(points,edges,route),avatar=$("visitor"),visitorSelect=$("visitor-select"),visitorStatus=$("visitor-status");
+const root=document.querySelector("main"),cursor=avatar.cloneNode(true);
+cursor.id="cursor-bot";cursor.removeAttribute("title");cursor.hidden=true;root.append(cursor);
+let pointerLast=null,trailTimer=null;
+function clearTrail(){if(trailTimer!==null){clearTimeout(trailTimer);trailTimer=null;}cursor.dataset.dashing="false";}
+function hideCursor(){scene.classList.remove("cursor-active");cursor.hidden=true;pointerLast=null;cursor.dataset.pressed="false";cursor.dataset.hover="false";clearTrail();}
+function useDestinationMode(){delete root.dataset.input;hideCursor();}
+function syncCursor(){cursor.dataset.animate=String(moving());if(!moving())clearTrail();}
+function pointerMove(e){
+  if(e.pointerType!=="mouse"){useDestinationMode();return;}
+  if(document.hidden)return;
+  root.dataset.input="mouse";scene.classList.add("cursor-active");cursor.hidden=false;
+  cursor.style.left=e.clientX+"px";cursor.style.top=e.clientY+"px";
+  cursor.dataset.hover=String(!!e.target.closest(".hotspot,#orbit,#dusty"));
+  if(pointerLast&&moving()){
+    const dx=e.clientX-pointerLast.x,dy=e.clientY-pointerLast.y,dt=Math.max(8,e.timeStamp-pointerLast.t);
+    if(Math.hypot(dx,dy)/dt>.45){
+      cursor.style.setProperty("--trail-angle",Math.atan2(-dy,-dx)*180/Math.PI+"deg");
+      cursor.dataset.dashing="true";
+      if(trailTimer!==null)clearTimeout(trailTimer);
+      trailTimer=setTimeout(clearTrail,100);
+    }
+  }
+  pointerLast={x:e.clientX,y:e.clientY,t:e.timeStamp};
+}
+scene.addEventListener("pointermove",pointerMove);
+scene.addEventListener("pointerleave",hideCursor);
+scene.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"){pointerMove(e);cursor.dataset.pressed="true";}else useDestinationMode();});
+window.addEventListener("pointerup",()=>{cursor.dataset.pressed="false";});
+window.addEventListener("pointercancel",hideCursor);
+window.addEventListener("blur",hideCursor);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)hideCursor();});
 const roomNames={lounge:"Lounge",hall:"Hall",portal:"Portal",observatory:"Observatory",desk:"Workstation",terrace:"Terrace",landing:"Landing",stairs:"Stairs",lab:"Lab"};
 for(const [value,name] of Object.entries(roomNames)){const option=document.createElement("option");option.value=value;option.textContent=name;visitorSelect.append(option);}
 function renderVisitor(){const s=visitor.state;avatar.style.left=s.pos[0]+"%";avatar.style.top=s.pos[1]+"%";avatar.style.setProperty("--trail-angle",s.heading+"deg");avatar.dataset.dashing=String(moving()&&!!s.dest);const message=s.dest||s.queue.length?"Heading to "+roomNames[s.target]+".":"Visitor: "+roomNames[s.at]+".";if(visitorStatus.textContent!==message)visitorStatus.textContent=message;}
 function moveVisitor(target){if(visitor.go(target,reduce.matches)){interact();renderVisitor();}}
-visitorSelect.addEventListener("change",e=>{moveVisitor(e.target.value);e.target.value="";});
-scene.addEventListener("click",e=>{if(e.target!==scene)return;const r=scene.getBoundingClientRect();if(!r.width||!r.height)return;const x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;let nearest=null,best=9;for(const [name,p] of Object.entries(points)){const d=Math.hypot((x-p[0])*r.width/r.height,y-p[1]);if(d<best){best=d;nearest=name;}}if(nearest)moveVisitor(nearest);});
+visitorSelect.addEventListener("change",e=>{useDestinationMode();moveVisitor(e.target.value);e.target.value="";});
+scene.addEventListener("click",e=>{if(e.target!==scene||root.dataset.input==="mouse")return;const r=scene.getBoundingClientRect();if(!r.width||!r.height)return;const x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;let nearest=null,best=9;for(const [name,p] of Object.entries(points)){const d=Math.hypot((x-p[0])*r.width/r.height,y-p[1]);if(d<best){best=d;nearest=name;}}if(nearest)moveVisitor(nearest);});
 let at="lounge",dest=null,queue=[],pos=[...points[at]],lastInput=performance.now(),lastTick=null,lastIdle=0,paused=false,reactionUntil=0,raf=null;
 function place(){robot.style.left=pos[0]+"%";robot.style.top=pos[1]+"%";}
 function interact(){lastInput=performance.now();}
 function say(message,speaker="Orbit"){$("speaker").textContent=speaker;line.textContent=message;dialog.hidden=false;if(speaker==="Orbit")reactionUntil=performance.now()+1800;interact();}
 function go(target){if(!points[target])return;interact();const origin=dest||at;queue=route(points,edges,origin,target)||[];if(reduce.matches){at=target;dest=null;queue=[];pos=[...points[at]];place();}}
-function activate(s){moveVisitor(s[5]==="basement"?"lab":s[3]);go(s[3]);say(s[4]);switch(s[5]){case "search":hud.open=true;$("query").focus();break;case "links":hud.open=true;$("quicklinks").querySelector("a").focus();break;case "projects":hud.open=true;$("projects").focus();break;case "basement":go("lab");break;}}
+function activate(s){if(root.dataset.input!=="mouse")moveVisitor(s[5]==="basement"?"lab":s[3]);go(s[3]);say(s[4]);switch(s[5]){case "search":hud.open=true;$("query").focus();break;case "links":hud.open=true;$("quicklinks").querySelector("a").focus();break;case "projects":hud.open=true;$("projects").focus();break;case "basement":go("lab");break;}}
 const hitSizes={"Search globe":[6,8],"Sofa":[11,10],"Kitchen":[15,13],"Portal":[7,10],"Telescope":[7,9],"Orrery":[10,10],"Greenhouse":[14,15],"Workstation":[12,12],"Koi pond":[15,12],"Stairs":[8,9],"Lab reactor":[10,10],"Workbench":[10,8]};
 for(const s of spots){const b=document.createElement("button");b.className="hotspot";b.type="button";b.style.left=s[1]+"%";b.style.top=s[2]+"%";b.title=s[0];b.setAttribute("aria-label",s[0]);const [w,h]=hitSizes[s[0]];b.style.width=w+"%";b.style.height=h+"%";b.addEventListener("click",()=>activate(s));scene.append(b);const opt=document.createElement("option");opt.value=s[0];opt.textContent=s[0];$("room-select").append(opt);}
 $("room-select").addEventListener("change",e=>{const s=spots.find(x=>x[0]===e.target.value);if(s)activate(s);e.target.value="";});
@@ -123,7 +172,7 @@ reduce.addEventListener("change",syncMotion);
 document.addEventListener("visibilitychange",()=>{lastInput=performance.now();syncMotion();});
 function moving(){return !document.hidden&&!paused&&!reduce.matches;}
 function setFrame(name){if(frame.dataset.frame!==name){frame.src=prefix+name+".png";frame.dataset.frame=name;}}
-function syncMotion(){lastTick=null;renderVisitor();if(!moving()){if(raf!==null)cancelAnimationFrame(raf);raf=null;setFrame("idle-01");}else if(raf===null){raf=requestAnimationFrame(tick);}}
+function syncMotion(){lastTick=null;syncCursor();renderVisitor();if(!moving()){if(raf!==null)cancelAnimationFrame(raf);raf=null;setFrame("idle-01");}else if(raf===null){raf=requestAnimationFrame(tick);}}
 function tick(t){raf=null;if(!moving())return;const dt=lastTick===null?0:Math.max(0,Math.min((t-lastTick)/1000,.05));lastTick=t;
 visitor.advance(dt);renderVisitor();cleaner.advance(dt);dustyReaction=Math.max(0,dustyReaction-dt);renderCleaner();
 if(!dest&&queue.length)dest=queue.shift();
