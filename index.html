@@ -1309,7 +1309,13 @@ function positionCursor(x,y){
  const now=performance.now();
  phaseGate=advancePhaseGate(phaseGate,raw.mode,now);
  const mode=phaseGate.mode,f={...raw,mode,phasing:mode==="phase",hovering:mode==="hover"};
- wheelDrive=advanceWheelDrive(wheelDrive,wheelEligible(raw,mode,cursor.offsetHeight*mapHeight/r.height),now,reduce.matches);
+ const eligible=wheelEligible(raw,mode,cursor.offsetHeight*mapHeight/r.height);
+ // Direct floor contact is conclusive. Do not require the moving pointer to
+ // stay over one uninterrupted receiver for 90ms before showing wheels.
+ // Keep the dwell for projected/nearby ground and immediate launch for air.
+ const directContact=eligible&&raw.ground.height===0;
+ wheelDrive=advanceWheelDrive(wheelDrive,eligible,now,reduce.matches||directContact);
+ cursor.dataset.wheelEligible=String(eligible);cursor.dataset.groundSupport=raw.ground.surface||"none";
  if(cursor.dataset.drive!==wheelDrive.mode){
   cursor.dataset.drive=wheelDrive.mode;
   cursor.dataset.driveAnim=wheelDrive.mode==="roll"?"land":"launch";
