@@ -515,8 +515,13 @@ function worldObjectRecord(o){
  const profile=support.front.map(p=>[...p]);
  const tier=family==="basement-front-rail"?"lower":"upper";
  const height=Math.max(1,Math.max(...profile.map(p=>p[1]))-o.minY);
- return {id:o.name,kind:worldObjectKind(o),family,tier,height,profile,
-  footprint:o.poly.map(p=>[...p]),passThrough:family?"cross-fade":"legacy-solid",source:"registered-visible-pixels"};
+ // Physical footprint is separate from the visible sprite silhouette.
+ // Use the existing sofa collision polygon, or a provisional contact band.
+ const footprint=o.name==="sofa"?blockedFootprints[0].map(p=>[...p]):
+  [...profile.map(([x,y])=>[x,y-2]),...profile.slice().reverse().map(([x,y])=>[x,y+2])];
+ return {id:o.name,kind:worldObjectKind(o),family,tier,height,profile,footprint,
+  silhouette:o.poly.map(p=>[...p]),passThrough:family?"cross-fade":"legacy-solid",
+  footprintStatus:o.name==="sofa"?"existing-collision":"provisional-contact-band",source:"registered-visible-pixels"};
 }
 function worldObjectDepth(record,x){return frontAt(x,record.profile);}
 function worldRailCrossing(a,b,profile){
