@@ -277,7 +277,25 @@ with sync_playwright() as p:
     def pointer_ref(x,y):
         page.locator('#scene').evaluate("""(e,[x,y])=>{const r=e.getBoundingClientRect();
             e.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',bubbles:true,clientX:r.left+x/835*r.width,clientY:r.top+y/471*r.height}));}""",[x,y])
+    # Short crossings remain opaque; phase requires a continuous 45ms overlap.
+    check(page.evaluate("""()=>{let s={since:null};for(let t=0;t<1000;t+=5){
+      const mode=t%20<10?'phase':'normal';s=advancePhaseGate(s,mode,t);
+      if(s.mode==='phase')return false;
+    }s=advancePhaseGate(s,'phase',1000);s=advancePhaseGate(s,'phase',1044);
+    if(s.mode!=='hover')return false;s=advancePhaseGate(s,'phase',1045);
+    if(s.mode!=='phase')return false;return advancePhaseGate(s,'normal',1046).mode==='normal';}"""))
+    pointer_ref(206,299)
+    for _ in range(5):
+        pointer_ref(230,260)
+        check(page.locator('#cursor-bot').get_attribute('data-mode')=='hover')
+        check(page.locator('#cursor-bot').get_attribute('data-raw-mode')=='phase')
+        run(10)
+        pointer_ref(206,299)
+        check(page.locator('#cursor-bot').get_attribute('data-mode')=='normal')
+        run(10)
     pointer_ref(230,260)
+    check(page.locator('#cursor-bot').get_attribute('data-mode')=='hover')
+    run(70)
     check(page.locator('#cursor-bot').get_attribute('data-phasing')=='true')
     check(page.locator('#cursor-ghost').count()==0)
     check(page.locator('#cursor-bot').evaluate("e=>e.parentElement.style.maskImage==='none'"))
@@ -287,6 +305,7 @@ with sync_playwright() as p:
     # Rail-post regression: hard foreground geometry survives phasing; the
     # independent glint retains the exact click position.
     pointer_ref(325,348)
+    run(70)
     check(page.locator('#cursor-bot').get_attribute('data-phasing')=='true')
     check('front-rail-left-post-1' in page.locator('#cursor-bot').get_attribute('data-intersections'))
     check(page.locator('#cursor-bot').evaluate("e=>e.parentElement.style.maskImage.includes('data:image/png') && e.parentElement.dataset.occluders.includes('front-rail-left-post-1') && e.querySelectorAll('.bot-shell').length===1"))
@@ -320,7 +339,7 @@ with sync_playwright() as p:
             const x=parseFloat(bot.style.left)*mapWidth/r.width,y=parseFloat(bot.style.top)*mapHeight/r.height;
             const f=cursorPresentation(x,y,bot.offsetWidth*mapWidth/r.width,bot.offsetHeight*mapHeight/r.height),q=f.shadow;
             const sx=parseFloat(el.style.left)*mapWidth/100,sy=parseFloat(el.style.top)*mapHeight/100;
-            return el.hidden===!q.surface&&Math.hypot(sx-q.x,sy-q.y)<.02&&Math.abs(sx-x)<.02&&bot.dataset.mode===f.mode&&document.querySelectorAll('#cursor-shadow-layer > span').length===1&&getComputedStyle(el).transitionDuration==='0s';
+            return el.hidden===!q.surface&&Math.hypot(sx-q.x,sy-q.y)<.02&&Math.abs(sx-x)<.02&&bot.dataset.rawMode===f.mode&&document.querySelectorAll('#cursor-shadow-layer > span').length===1&&getComputedStyle(el).transitionDuration==='0s';
         }"""))
     # A stopped pointer must not change shadow position or opacity at any later frame.
     shadow_style=page.locator('#cursor-shadow').get_attribute('style')
@@ -349,6 +368,7 @@ with sync_playwright() as p:
     check(True)
     page.emulate_media(reduced_motion='no-preference')
     pointer_ref(310,290)
+    run(70)
     check(page.locator('#cursor-bot').get_attribute('data-mode')=='phase')
     check(page.locator('#cursor-shadow').is_visible())
     check(page.locator('#cursor-shadow-layer').evaluate("e=>e.style.maskImage.includes('data:image/png')"))

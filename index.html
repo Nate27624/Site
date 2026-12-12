@@ -72,7 +72,7 @@ main[data-input="mouse"] #visitor{visibility:hidden}
 .actor-layer{mask-mode:alpha}
 /* A single intact sprite, never a cut-out plus a duplicate. Phasing reveals the
    scenery through the entire robot rather than punching opaque holes into it. */
-#cursor-bot{transition:opacity 140ms linear,filter 140ms linear}
+#cursor-bot{transition:opacity 65ms ease-out}
 #cursor-bot[data-phasing="true"]{opacity:.52;filter:saturate(.55) drop-shadow(0 0 2px #83c8c9)}
 #cursor-bot[data-phasing="true"] .bot-trail{opacity:0!important}
 #cursor-shadow-layer{position:absolute;inset:0;z-index:1;pointer-events:none;mask-size:100% 100%;mask-repeat:no-repeat;mask-mode:alpha;-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
@@ -276,6 +276,13 @@ function cursorPresentation(x,y,w,h){
  const mode=phasing?'phase':(!shadow.surface||shadow.y-y>Math.max(7,h*.35))?'hover':'normal';
  return {...flight,mode,phasing,hovering:mode==='hover',shadow,coverage,objects:[...names]};
 }
+// Keep raw geometry deterministic; only the visual phase entry has a dwell.
+const phaseDwell=45;
+function advancePhaseGate(state,rawMode,now){
+ if(rawMode!=="phase")return {since:null,mode:rawMode,wait:0};
+ const since=state.since??now,wait=Math.max(0,phaseDwell-(now-since));
+ return {since,mode:wait>0?"hover":"phase",wait};
+}
 function actorMask(occluders,sliced=false){const entries=sliced?occluders:occluders.map(o=>({o,intervals:[[o.minX,o.maxX]]}));const key=entries.map(({o,intervals})=>o.name+":"+intervals.map(([l,r])=>l.toFixed(2)+","+r.toFixed(2)).join(";")).join("|");if(!key)return "none";if(maskCache.has(key))return maskCache.get(key);
 const defs=[],cuts=[];for(let i=0;i<entries.length;i++){const {o,intervals}=entries[i],poly='<polygon points="'+o.poly.map(p=>p.join(",")).join(" ")+'" fill="black"/>';if(intervals.length===1&&intervals[0][0]===o.minX&&intervals[0][1]===o.maxX){cuts.push(poly);continue;}defs.push('<clipPath id="c'+i+'" clipPathUnits="userSpaceOnUse">'+intervals.map(([l,r])=>'<rect x="'+l.toFixed(2)+'" y="0" width="'+(r-l).toFixed(2)+'" height="'+mapHeight+'"/>').join("")+'</clipPath>');cuts.push('<g clip-path="url(#c'+i+')">'+poly+'</g>');}
 const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+mapWidth+' '+mapHeight+'" preserveAspectRatio="none"><defs>'+defs.join("")+'<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="'+mapWidth+'" height="'+mapHeight+'" style="mask-type:luminance"><rect width="'+mapWidth+'" height="'+mapHeight+'" fill="white"/>'+cuts.join("")+'</mask></defs><rect width="'+mapWidth+'" height="'+mapHeight+'" fill="white" mask="url(#cut)"/></svg>';
@@ -348,7 +355,7 @@ cursor.id="cursor-bot";cursor.removeAttribute("title");cursor.hidden=true;scene.
  const ray=document.createElement("span");ray.id="receiver-ray";ray.hidden=true;scene.append(ray);
  const label=document.createElement("span");label.id="receiver-label";label.textContent="Move pointer to inspect floor projection";root.append(label);shadowDebug={ray,label};
 }const glint=document.createElement("span");glint.id="cursor-glint";glint.hidden=true;glint.setAttribute("aria-hidden","true");root.append(glint);
-let pointerLast=null,trailTimer=null;
+let pointerLast=null,trailTimer=null,phaseTimer=null,phaseGate={since:null,mode:"normal",wait:0};
 function installStateMap(){
  if(!new URLSearchParams(location.search).has("states"))return;
  const c=document.createElement("canvas");c.id="state-map";c.width=Math.ceil(mapWidth/6);c.height=Math.ceil(mapHeight/6);scene.append(c);
@@ -376,22 +383,29 @@ function setShadowTarget(x,y,f){
  shadowLayer.dataset.renderX=p.x.toFixed(3);shadowLayer.dataset.renderY=p.y.toFixed(3);shadowLayer.dataset.layers=p.surface?"1":"0";shadowLayer.dataset.mode=f.mode;
  if(shadowDebug){
   const dx=(p.x-x)*r.width/mapWidth,dy=(p.y-y)*r.height/mapHeight;
-  shadowDebug.label.textContent=f.mode+" · "+(p.surface||"no ground")+" · "+(p.surface?distance.toFixed(1)+"px":"unsupported")+" · "+f.objects.join(", ");
+  shadowDebug.label.textContent=f.mode+(cursor.dataset.rawMode!==f.mode?" (phase pending)":"")+" · "+(p.surface||"no ground")+" · "+(p.surface?distance.toFixed(1)+"px":"unsupported")+" · "+f.objects.join(", ");
   shadowDebug.ray.hidden=!p.surface;shadowDebug.ray.style.left=x/mapWidth*100+"%";shadowDebug.ray.style.top=y/mapHeight*100+"%";
   shadowDebug.ray.style.width=Math.hypot(dx,dy)+"px";shadowDebug.ray.style.height="1px";shadowDebug.ray.style.transformOrigin="0 50%";shadowDebug.ray.style.transform="rotate("+Math.atan2(dy,dx)+"rad)";
  }
 }
 function clearTrail(){if(trailTimer!==null){clearTimeout(trailTimer);trailTimer=null;}cursor.dataset.dashing="false";}
-function hideCursor(){scene.classList.remove("cursor-active");cursor.hidden=true;resetShadow();if(shadowDebug)shadowDebug.ray.hidden=true;cursor.dataset.phasing="false";glint.hidden=true;pointerLast=null;cursor.dataset.pressed="false";cursor.dataset.hover="false";clearTrail();}
+function hideCursor(){if(phaseTimer!==null)clearTimeout(phaseTimer);phaseTimer=null;phaseGate={since:null,mode:"normal",wait:0};scene.classList.remove("cursor-active");cursor.hidden=true;resetShadow();if(shadowDebug)shadowDebug.ray.hidden=true;cursor.dataset.phasing="false";glint.hidden=true;pointerLast=null;cursor.dataset.pressed="false";cursor.dataset.hover="false";clearTrail();}
 function useDestinationMode(){delete root.dataset.input;hideCursor();}
 function syncCursor(){cursor.dataset.animate=String(moving());if(!moving())clearTrail();}
 function positionCursor(x,y){
  const r=scene.getBoundingClientRect(),[mx,my]=referencePoint(scene,x,y);
- const f=cursorPresentation(mx,my,cursor.offsetWidth*mapWidth/r.width,cursor.offsetHeight*mapHeight/r.height);
+ const raw=cursorPresentation(mx,my,cursor.offsetWidth*mapWidth/r.width,cursor.offsetHeight*mapHeight/r.height);
+ phaseGate=advancePhaseGate(phaseGate,raw.mode,performance.now());
+ if(phaseTimer!==null){clearTimeout(phaseTimer);phaseTimer=null;}
+ if(phaseGate.wait>0)phaseTimer=setTimeout(()=>{
+  phaseTimer=null;if(pointerLast&&!cursor.hidden&&!document.hidden)positionCursor(pointerLast.x,pointerLast.y);
+ },Math.max(1,Math.ceil(phaseGate.wait)));
+ const mode=phaseGate.mode,f={...raw,mode,phasing:mode==="phase",hovering:mode==="hover"};
+ cursor.dataset.rawMode=raw.mode;
  cursor.style.left=(x-r.left)+"px";cursor.style.top=(y-r.top)+"px";
  cursor.dataset.mode=f.mode;cursor.dataset.flight=f.mode==="hover"?"hover":f.mode==="phase"?"phase":"ground";cursor.dataset.phasing=String(f.phasing);cursor.dataset.intersections=f.objects.join("|");cursor.dataset.height=String(f.ground.height);cursor.dataset.coverage=f.coverage.toFixed(3);
  // Rail posts and rails always occlude the robot when in front of it, even during phasing.
- depthActor(cursor,mx/mapWidth*100,my/mapHeight*100,f.anchorY,f.phasing);
+ depthActor(cursor,mx/mapWidth*100,my/mapHeight*100,raw.anchorY,raw.phasing);
  // Update the only shadow in the same event as the robot.
  setShadowTarget(mx,my,f);
  glint.style.left=x+"px";glint.style.top=y+"px";glint.hidden=false;
