@@ -471,11 +471,87 @@ function drawActorStairForeground(layer,active,rect){
 
  // Independent artwork from the approved isolated stair candidate. The old plate
  // is repaired only where the registered stair rails occurred; other rooms stay intact.
- const independentStairArt={"floor":"<polygon points=\"428,296 468,318 417,412 377,390\" fill=\"#493c38\"/><polygon points=\"468,318 464,326 464,333 468,325\" fill=\"#51403a\"/><polygon points=\"428,296 468,318 464,322 424,300\" fill=\"#b78e66\"/><polygon points=\"424,300 464,322 464,326 424,304\" fill=\"#705344\"/><path d=\"M424 300 L464 322\" stroke=\"#d5ac7a\" stroke-width=\"1\" fill=\"none\"/><path d=\"M424 302 L464 324\" stroke=\"#88654c\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"464,326 460,334 460,341 464,333\" fill=\"#51403a\"/><polygon points=\"424,304 464,326 460,330 420,308\" fill=\"#ad825c\"/><polygon points=\"420,308 460,330 460,334 420,312\" fill=\"#705344\"/><path d=\"M420 308 L460 330\" stroke=\"#d5ac7a\" stroke-width=\"1\" fill=\"none\"/><path d=\"M420 310 L460 332\" stroke=\"#88654c\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"460,334 455,342 455,349 460,341\" fill=\"#51403a\"/><polygon points=\"420,312 460,334 455,338 415,316\" fill=\"#b78e66\"/><polygon points=\"415,316 455,338 455,342 415,320\" fill=\"#705344\"/><path d=\"M415 316 L455 338\" stroke=\"#d5ac7a\" stroke-width=\"1\" fill=\"none\"/><path d=\"M415 318 L455 340\" stroke=\"#88654c\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"455,342 451,349 451,356 455,349\" fill=\"#51403a\"/><polygon points=\"415,320 455,342 451,345 411,323\" fill=\"#ad825c\"/><polygon points=\"411,323 451,345 451,349 411,327\" fill=\"#705344\"/><path d=\"M411 323 L451 345\" stroke=\"#d5ac7a\" stroke-width=\"1\" fill=\"none\"/><path d=\"M411 325 L451 347\" stroke=\"#88654c\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"451,349 447,357 447,364 451,356\" fill=\"#51403a\"/><polygon points=\"411,327 451,349 447,353 407,331\" fill=\"#b78e66\"/><polygon points=\"407,331 447,353 447,357 407,335\" fill=\"#705344\"/><path d=\"M407 331 L447 353\" stroke=\"#d5ac7a\" stroke-width=\"1\" fill=\"none\"/><path d=\"M407 333 L447 355\" stroke=\"#88654c\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"447,357 443,365 443,372 447,364\" fill=\"#51403a\"/><polygon points=\"407,335 447,357 443,361 403,339\" fill=\"#ad825c\"/><polygon points=\"403,339 443,361 443,365 403,343\" fill=\"#705344\"/><path d=\"M403 339 L443 361\" stroke=\"#d5ac7a\" stroke-width=\"1\" fill=\"none\"/><path d=\"M403 341 L443 363\" stroke=\"#88654c\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"443,365 438,373 438,380 443,372\" fill=\"#51403a\"/><polygon points=\"403,343 443,365 438,369 398,347\" fill=\"#b78e66\"/><polygon points=\"398,347 438,369 438,373 398,351\" fill=\"#705344\"/><path d=\"M398 347 L438 369\" stroke=\"#d5ac7a\" stroke-width=\"1\" fill=\"none\"/><path d=\"M398 349 L438 371\" stroke=\"#88654c\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"438,373 434,381 434,388 438,380\" fill=\"#51403a\"/><polygon points=\"398,351 438,373 434,377 394,355\" fill=\"#ad825c\"/><polygon points=\"394,355 434,377 434,381 394,359\" fill=\"#705344\"/><path d=\"M394 355 L434 377\" stroke=\"#d5ac7a\" stroke-width=\"1\" fill=\"none\"/><path d=\"M394 357 L434 379\" stroke=\"#88654c\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"434,381 430,389 430,396 434,388\" fill=\"#51403a\"/><polygon points=\"394,359 434,381 430,385 390,363\" fill=\"#b78e66\"/><polygon points=\"390,363 430,385 430,389 390,367\" fill=\"#705344\"/><path d=\"M390 363 L430 385\" stroke=\"#d5ac7a\" stroke-width=\"1\" fill=\"none\"/><path d=\"M390 365 L430 387\" stroke=\"#88654c\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"430,389 426,396 426,403 430,396\" fill=\"#51403a\"/><polygon points=\"390,367 430,389 426,392 386,370\" fill=\"#ad825c\"/><polygon points=\"386,370 426,392 426,396 386,374\" fill=\"#705344\"/><path d=\"M386 370 L426 392\" stroke=\"#d5ac7a\" stroke-width=\"1\" fill=\"none\"/><path d=\"M386 372 L426 394\" stroke=\"#88654c\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"426,396 421,404 421,411 426,403\" fill=\"#51403a\"/><polygon points=\"386,374 426,396 421,400 381,378\" fill=\"#b78e66\"/><polygon points=\"381,378 421,400 421,404 381,382\" fill=\"#705344\"/><path d=\"M381 378 L421 400\" stroke=\"#d5ac7a\" stroke-width=\"1\" fill=\"none\"/><path d=\"M381 380 L421 402\" stroke=\"#88654c\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"421,404 417,412 417,419 421,411\" fill=\"#51403a\"/><polygon points=\"381,382 421,404 417,408 377,386\" fill=\"#ad825c\"/><polygon points=\"377,386 417,408 417,412 377,390\" fill=\"#705344\"/><path d=\"M377 386 L417 408\" stroke=\"#d5ac7a\" stroke-width=\"1\" fill=\"none\"/><path d=\"M377 388 L417 410\" stroke=\"#88654c\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"422,282 462,304 468,318 428,296\" fill=\"#b58a61\"/><polygon points=\"377,390 417,412 432,429 392,407\" fill=\"#9c7656\"/>","rear":"<polygon points=\"426,267 430,266 431,295 429,297 426,296\" fill=\"#594b41\"/><path d=\"M427 268 L427 295\" stroke=\"#b59b70\" stroke-width=\"2\" fill=\"none\"/><path d=\"M429 267 L429 296\" stroke=\"#8e714e\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"425,267 428,265 432,267 429,269\" fill=\"#e2c18a\"/><polygon points=\"417,289 421,288 422,311 420,313 417,312\" fill=\"#594b41\"/><path d=\"M418 290 L418 311\" stroke=\"#b59b70\" stroke-width=\"2\" fill=\"none\"/><path d=\"M420 289 L420 312\" stroke=\"#8e714e\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"409,305 413,304 414,327 412,329 409,328\" fill=\"#594b41\"/><path d=\"M410 306 L410 327\" stroke=\"#b59b70\" stroke-width=\"2\" fill=\"none\"/><path d=\"M412 305 L412 328\" stroke=\"#8e714e\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"401,320 405,319 406,342 404,344 401,343\" fill=\"#594b41\"/><path d=\"M402 321 L402 342\" stroke=\"#b59b70\" stroke-width=\"2\" fill=\"none\"/><path d=\"M404 320 L404 343\" stroke=\"#8e714e\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"392,336 396,335 397,358 395,360 392,359\" fill=\"#594b41\"/><path d=\"M393 337 L393 358\" stroke=\"#b59b70\" stroke-width=\"2\" fill=\"none\"/><path d=\"M395 336 L395 359\" stroke=\"#8e714e\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"383,352 387,351 388,374 386,376 383,375\" fill=\"#594b41\"/><path d=\"M384 353 L384 374\" stroke=\"#b59b70\" stroke-width=\"2\" fill=\"none\"/><path d=\"M386 352 L386 375\" stroke=\"#8e714e\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"375,361 379,360 380,389 378,391 375,390\" fill=\"#594b41\"/><path d=\"M376 362 L376 389\" stroke=\"#b59b70\" stroke-width=\"2\" fill=\"none\"/><path d=\"M378 361 L378 390\" stroke=\"#8e714e\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"374,361 377,359 381,361 378,363\" fill=\"#e2c18a\"/><path d=\"M428 272 L377 366\" stroke=\"#4b3c36\" stroke-width=\"5\" fill=\"none\"/><path d=\"M428 271 L377 365\" stroke=\"#a98b60\" stroke-width=\"3\" fill=\"none\"/><path d=\"M428 270 L377 364\" stroke=\"#e4bd82\" stroke-width=\"1\" fill=\"none\"/>","front":"<polygon points=\"466,289 470,288 471,317 469,319 466,318\" fill=\"#594b41\"/><path d=\"M467 290 L467 317\" stroke=\"#b59b70\" stroke-width=\"2\" fill=\"none\"/><path d=\"M469 289 L469 318\" stroke=\"#8e714e\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"465,289 468,287 472,289 469,291\" fill=\"#e2c18a\"/><polygon points=\"457,311 461,310 462,333 460,335 457,334\" fill=\"#594b41\"/><path d=\"M458 312 L458 333\" stroke=\"#b59b70\" stroke-width=\"2\" fill=\"none\"/><path d=\"M460 311 L460 334\" stroke=\"#8e714e\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"449,327 453,326 454,349 452,351 449,350\" fill=\"#594b41\"/><path d=\"M450 328 L450 349\" stroke=\"#b59b70\" stroke-width=\"2\" fill=\"none\"/><path d=\"M452 327 L452 350\" stroke=\"#8e714e\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"441,342 445,341 446,364 444,366 441,365\" fill=\"#594b41\"/><path d=\"M442 343 L442 364\" stroke=\"#b59b70\" stroke-width=\"2\" fill=\"none\"/><path d=\"M444 342 L444 365\" stroke=\"#8e714e\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"432,358 436,357 437,380 435,382 432,381\" fill=\"#594b41\"/><path d=\"M433 359 L433 380\" stroke=\"#b59b70\" stroke-width=\"2\" fill=\"none\"/><path d=\"M435 358 L435 381\" stroke=\"#8e714e\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"423,374 427,373 428,396 426,398 423,397\" fill=\"#594b41\"/><path d=\"M424 375 L424 396\" stroke=\"#b59b70\" stroke-width=\"2\" fill=\"none\"/><path d=\"M426 374 L426 397\" stroke=\"#8e714e\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"415,383 419,382 420,411 418,413 415,412\" fill=\"#594b41\"/><path d=\"M416 384 L416 411\" stroke=\"#b59b70\" stroke-width=\"2\" fill=\"none\"/><path d=\"M418 383 L418 412\" stroke=\"#8e714e\" stroke-width=\"1\" fill=\"none\"/><polygon points=\"414,383 417,381 421,383 418,385\" fill=\"#e2c18a\"/><path d=\"M468 294 L417 388\" stroke=\"#4b3c36\" stroke-width=\"5\" fill=\"none\"/><path d=\"M468 293 L417 387\" stroke=\"#a98b60\" stroke-width=\"3\" fill=\"none\"/><path d=\"M468 292 L417 386\" stroke=\"#e4bd82\" stroke-width=\"1\" fill=\"none\"/>"};
+ // Native-art registration: the upper flight meets the tile landing at (423,311)
+ // and (469,326); the bottom meets the terracotta landing at (367,390)/(413,405).
+ // Horizontal tread run and vertical riser are separate projected vectors.
+ const stairLayout={upper:[423,311],lower:[367,390],across:[46,15],steps:9};
+ function buildIndependentStairArt(layout){
+  const {upper,lower,across,steps}=layout;
+  const fmt=n=>Number(n.toFixed(2)),xy=p=>p.map(fmt).join(",");
+  const add=(p,q)=>[p[0]+q[0],p[1]+q[1]],mix=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
+  const polygon=(pts,fill)=>'<polygon points="'+pts.map(xy).join(" ")+'" fill="'+fill+'"/>';
+  const line=(a,b,color,width=1)=>'<path d="M'+xy(a)+' L'+xy(b)+'" stroke="'+color+'" stroke-width="'+width+'" fill="none"/>';
+  const floor=[],rear=[],front=[];
+  const far=t=>mix(upper,lower,t),near=t=>add(far(t),across);
+  const rise=5.5,run=[(lower[0]-upper[0])/steps,(lower[1]-upper[1])/steps-rise];
+  const at=(a,u)=>add(a,[across[0]*u,across[1]*u]);
+  // Recessed plum stone stringer, with warm coping, matches the basement wall.
+  floor.push(polygon([near(0),near(1),add(near(1),[0,8]),add(near(0),[0,8])],"#514553"));
+  floor.push(line(add(near(0),[0,7]),add(near(1),[0,7]),"#342e3e",1.5));
+  const tops=["#d49a75","#dba180","#ce9573","#d8a07e"];
+  const faces=["#a86c58","#b87860","#a56b58","#b27760"];
+  for(let i=0;i<steps;i++){
+   const a=far(i/steps),b=add(a,run),c=add(b,[0,rise]);
+   // Side blocks have a low-lit face and a narrow stone mortar seam.
+   floor.push(polygon([add(a,across),add(b,across),add(c,across),add(add(c,across),[0,7]),add(add(a,across),[0,7])],i%2?"#645363":"#71606c"));
+   floor.push(line(add(add(c,across),[0,1]),add(add(c,across),[0,7]),"#443846",.75));
+   // Individual tile courses: subtle shade variation and staggered grout.
+   for(let j=0;j<3;j++){
+    const u=j/3,v=(j+1)/3;
+    floor.push(polygon([at(a,u),at(a,v),at(b,v),at(b,u)],tops[(i+j)%tops.length]));
+    floor.push(polygon([at(b,u),at(b,v),at(c,v),at(c,u)],faces[(i+j)%faces.length]));
+    if(j){
+     floor.push(line(at(a,u),at(b,u),"#a66c56",.55));
+     floor.push(line(at(b,u),at(c,u),"#865546",.7));
+    }
+   }
+   floor.push(line(at(b,0),at(b,1),"#f2bd94",1.05));
+   floor.push(line(at(c,0),at(c,1),"#744c49",.7));
+   // Small tile glints run along the grain, never outside the tread.
+   for(let j=0;j<3;j++){
+    const p=at(mix(a,b,.36),j/3+.055),q=at(mix(a,b,.36),j/3+.19);
+    floor.push(line(p,q,"#e7ad87",.65));
+   }
+  }
+  // Keep the original upper and lower landings visible; a narrow mortar/nosing
+  // seam meets the existing tile courses instead of painting a new landing slab.
+  floor.push(line(far(0),near(0),"#b37d69",.8));
+  floor.push(line(far(1),near(1),"#80514b",1));
+  function rail(parts,edge,back){
+   const base=t=>edge(t),railHeight=t=>back?21+3*t:18+11*t;
+   const top=t=>add(base(t),[0,-railHeight(t)]);
+   for(let i=0;i<=6;i++){
+    const t=i/6,p=base(t),terminal=i===0||i===6;
+    const half=terminal?3.6:1.65,hh=railHeight(t)+(terminal?(i===0?12:4):0),x=p[0],y=p[1];
+    const a=[x-half,y-half*.36],b=[x+half,y+half*.36],c=[x+half,y-hh+half*.36],d=[x-half,y-hh-half*.36];
+    parts.push(polygon([a,b,c,d],terminal?"#8e5d45":"#986747"));
+    parts.push(polygon([b,add(b,[half*.6,-half*.38]),add(c,[half*.6,-half*.38]),c],"#594039"));
+    parts.push(line(add(d,[.65,1]),add(a,[.65,-.6]),"#d3a06b",terminal?1.3:.75));
+    if(terminal){
+     const cap=[add(d,[-.7,-1]),add(c,[.8,-1]),add(c,[half*.8,-half*.6-2]),add(d,[half*.7,-half*.6-2])];
+     parts.push(polygon(cap,"#f0c08a"));
+     parts.push(line(cap[0],cap[1],"#d9a16c",1.2));
+     parts.push(line(add(a,[-.55,-1.5]),add(b,[.6,-1.5]),"#d69d67",1.3));
+    }
+   }
+   // Rich shaded handrail with a golden lit top and darker underside.
+   const a=top(0),b=top(1);
+   parts.push(line(add(a,[0,1]),add(b,[0,1]),"#573b35",5.2));
+   parts.push(line(a,b,"#a97549",3.8));
+   parts.push(line(add(a,[0,-1]),add(b,[0,-1]),"#e5b079",1.45));
+   parts.push(line(add(a,[0,1.7]),add(b,[0,1.7]),"#805139",.8));
+  }
+  rail(rear,far,true);rail(front,near,false);
+  return {floor:floor.join(""),rear:rear.join(""),front:front.join("")};
+ }
+ const independentStairArt=buildIndependentStairArt(stairLayout);
  let independentStairs=null;
  function stairSide(x,y){
-  // Cross-flight coordinate, using the same top/bottom centerline as the art.
-  return (94*(x-448)+51*(y-307))/(94*40+51*22);
+  // Cross-flight depth uses the exact same projected axes as the artwork.
+  const {upper,lower,across}=stairLayout;
+  const dx=lower[0]-upper[0],dy=lower[1]-upper[1];
+  const cx=upper[0]+across[0]/2,cy=upper[1]+across[1]/2;
+  return (dy*(x-cx)-dx*(y-cy))/(dy*across[0]-dx*across[1]);
  }
  function stairArtCanvas(markup,w,h){
   const img=new Image();
@@ -1019,7 +1095,7 @@ function painterBaselineId(){
  for(let i=0;i<data.length;i++)hash=Math.imul(hash^data.charCodeAt(i),16777619);
  // Old-layout brush strokes must never silently override the replacement stairs.
  const mode=new URLSearchParams(location.search).get("stairs");
- return (hash>>>0).toString(16)+"-rail-trace-v2"+(mode==="independent"?"-independent-v2":"");
+ return (hash>>>0).toString(16)+"-rail-trace-v2"+(mode==="independent"?"-independent-v3":"");
 }
 // Seat contact regions use the canonical scene coordinates. Middle cushion is
 // derived from the native animation contour; end cushions are conservative estimates.
@@ -1505,7 +1581,7 @@ function installMaskPainter(){
  function redoStroke(){finishStroke();if(redo.length){strokes.push(redo.pop());redraw();persist();}}
  function exportData(){
   finishStroke();
-  return {schema:"site-foreground-mask-review-v1",baselineCommit:"48386b23e4adf80818116aea7bd0115f101f7809",baselineId:baseline,artwork:"assets/environments/house-clean-v1.png",stairArtwork:independentStairs?"independent-v1":"original",referenceSize:{width:mapWidth,height:mapHeight},nativeSize:{width:canvas.width,height:canvas.height},semantics:"Pink is the edited foreground union. Explicit brush strokes override live clipping and phase overlap locally; untouched pixels retain object-specific depth.",baselineObjects:occluderBounds.map(o=>({name:o.name,base:o.base,polygon:o.poly,front:o.front,support:supportProfiles[o.name]||null})),strokes,editedMaskPng:canvas.toDataURL("image/png")};
+  return {schema:"site-foreground-mask-review-v1",baselineCommit:"48386b23e4adf80818116aea7bd0115f101f7809",baselineId:baseline,artwork:"assets/environments/house-clean-v1.png",stairArtwork:independentStairs?"independent-v3":"original",referenceSize:{width:mapWidth,height:mapHeight},nativeSize:{width:canvas.width,height:canvas.height},semantics:"Pink is the edited foreground union. Explicit brush strokes override live clipping and phase overlap locally; untouched pixels retain object-specific depth.",baselineObjects:occluderBounds.map(o=>({name:o.name,base:o.base,polygon:o.poly,front:o.front,support:supportProfiles[o.name]||null})),strokes,editedMaskPng:canvas.toDataURL("image/png")};
  }
  function download(blob,name){
   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
