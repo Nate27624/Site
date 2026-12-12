@@ -376,6 +376,41 @@ function paintSilhouette(g,o){
  const p=silhouette(o);g.beginPath();g.moveTo(...p[0]);for(const v of p.slice(1))g.lineTo(...v);g.closePath();g.fill();
 }
 
+// Rail ownership is deliberately conservative. Terracotta tiles and pale
+// grout must not be copied into the rail alpha just because a trace overlaps
+// them. The warm timber, deep brown edges and gold highlights are retained.
+// A false negative leaves the player visible; a false positive punches a
+// floor-colored hole in the player, which is the more disruptive failure.
+function railMaterialPixel(r,g,b,a=255){
+ if(a<128)return false;
+ const darkTimber=r<170&&r-g>=12&&g-b>=6;
+ const warmTimber=r-g>=18&&g-b>=Math.max(22,g*.18)&&b<=112;
+ const gold=g>=125&&r>=g+12&&g-b>=44;
+ return darkTimber||warmTimber||gold;
+}
+function railMaterialRows(o,rgba,w,h){
+ const rows=new Map();let removed=0;
+ const left=Math.max(0,Math.floor(o.minX*2)-2),right=Math.min(mapWidth*2,Math.ceil(o.maxX*2)+2);
+ const top=Math.max(0,Math.floor(o.minY*2)-2),bottom=Math.min(mapHeight*2,Math.ceil(o.maxY*2)+2);
+ for(let row=top;row<bottom;row++){
+  const y=(row+.5)/2,py=Math.min(h-1,Math.floor(y*h/mapHeight)),spans=[];let start=-1;
+  for(let col=left;col<=right;col++){
+   let owned=false;
+   if(col<right){
+    const x=(col+.5)/2;
+    if(silhouetteContains(o,x,y)){
+     const px=Math.min(w-1,Math.floor(x*w/mapWidth)),k=(py*w+px)*4;
+     owned=railMaterialPixel(rgba[k],rgba[k+1],rgba[k+2],rgba[k+3]);
+     if(!owned)removed++;
+    }
+   }
+   if(owned&&start<0)start=col;
+   if(!owned&&start>=0){spans.push([start/2,col/2]);start=-1;}
+  }
+  if(spans.length)rows.set(row,spans);
+ }
+ return {rows,removed,added:0};
+}
 function refineSceneSilhouettes(rgba,w,h){
  const stats=[];
  for(const [name,spec] of Object.entries(sourceRegistration)){
@@ -390,8 +425,15 @@ function refineSceneSilhouettes(rgba,w,h){
   const radius=isRailing(o)?1:2.5;
   const result=o.sourceFitted||isRailing(o)?{poly:o.poly,changed:o.sourceFitted?o.poly.length:0,score:0}:sourceEdgeRefine(o.poly,rgba,w,h,radius);
   o.refined=result.poly;o.refinedRows=null;
-  const pixel=detailKind(o)&&!o.exactRail?nativeDetailRows(o,rgba,w,h):null;
+  let pixel=detailKind(o)&&!o.exactRail?nativeDetailRows(o,rgba,w,h):null;
   o.detailRows=pixel?.rows||null;
+  if(isRailing(o)){
+   // Even source-registered rails must pass material ownership. An empty
+   // result is intentional: never fall back to a floor-contaminated polygon.
+   const material=railMaterialRows(o,rgba,w,h);
+   pixel={rows:material.rows,added:0,removed:(pixel?.removed||0)+material.removed};
+   o.detailRows=material.rows;o.railMaterialOwned=true;
+  }
   stats.push({name:o.name,adjusted:pixel?pixel.added+pixel.removed:result.changed,gain:Math.round(result.score),nativeMask:!!pixel,added:pixel?.added||0,removed:pixel?.removed||0});
  }
  silhouetteRevision++;cursorClipCache.clear();rasterCache.clear();
@@ -436,6 +478,9 @@ function stairForegroundStrips(o,w,h,rgba){
   for(let j=0;j<sh;j++)for(let i=0;i<sw;i++){
    if(!silhouetteContains(o,(x+i+.5)/sx,(t+j+.5)/sy))continue;
    const k=((t+j)*w+x+i)*4;if(!rgba[k+3])continue;
+   // Native pixels are checked again: half-reference-pixel row rounding
+   // must never reintroduce a tile-colored edge into the extracted sprite.
+   if(isRailing(o)&&!railMaterialPixel(rgba[k],rgba[k+1],rgba[k+2],rgba[k+3]))continue;
    pixels.set(rgba.subarray(k,k+4),(j*sw+i)*4);count++;
   }
   if(count)parts.push({x,y:t,w:sw,h:sh,pixels,count,z:depth(contactDepth(o,(x+sw*.5)/sx))+1});
@@ -475,7 +520,10 @@ function installIndependentRailings(rgba,w,h){
   const family=railFamily(o);
   counts[family]=(counts[family]||0)+parts.reduce((n,p)=>n+p.count,0);
  }
- if(!railFamilies.every(n=>counts[n]>0))throw Error("Incomplete independent railing extraction");
+ // Keep every registered component out of the actor mask even when its
+ // material ownership is empty. Missing wood is preferable to opaque floor.
+ for(const o of occluderBounds.filter(railFamily))if(!next.has(o.name))next.set(o.name,[]);
+ if(!railFamilies.every(n=>counts[n]>0))console.warn("Incomplete railing material extraction",counts);
  for(const [name,parts] of next)independentRailParts.set(name,parts);
  scene.dataset.railArtwork="independent";scene.dataset.railParts=String(next.size);scene.dataset.railPixels=JSON.stringify(counts);
  silhouetteRevision++;cursorClipCache.clear();rasterCache.clear();decodedMasks.clear();
@@ -1239,7 +1287,7 @@ function painterBaselineId(){
  for(let i=0;i<data.length;i++)hash=Math.imul(hash^data.charCodeAt(i),16777619);
  // Old-layout brush strokes must never silently override the replacement stairs.
  const mode=new URLSearchParams(location.search).get("stairs");
- return (hash>>>0).toString(16)+"-rail-trace-v2"+(mode==="independent"?"-independent-v3":"")+(new URLSearchParams(location.search).get("rails")==="independent"?"-rail-sprites-v1":"");
+ return (hash>>>0).toString(16)+"-rail-material-v3"+(mode==="independent"?"-independent-v3":"")+(new URLSearchParams(location.search).get("rails")==="independent"?"-rail-sprites-v1":"");
 }
 // Seat contact regions use the canonical scene coordinates. Middle cushion is
 // derived from the native animation contour; end cushions are conservative estimates.
