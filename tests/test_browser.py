@@ -113,6 +113,28 @@ with sync_playwright() as p:
             drawIndependentStairRails(layer,...xy(.97,.45),rect,'down');
             return !layer.querySelector('canvas').hidden;
         }"""))
+        # The lower landing contact is the wheel, not the mouse anchor.
+        check(candidate.evaluate("""()=>{const x=423-56*.97+46*.95,y=311+79*.97+15*.95;
+            return stairRailVisibility(x,y,'down').showFront &&
+                !stairRailVisibility(x,y,'down',y+4).showFront;
+        }"""))
+        # Selected rail alpha cuts only the actor; the overlay canvas itself
+        # must not repaint pixels over other agents at different depths.
+        check(candidate.evaluate("""()=>{const layer=document.createElement('div');
+            layer.style.cssText='position:absolute;inset:0;pointer-events:none';
+            const el=document.createElement('span');
+            el.style.cssText='position:absolute;left:49%;top:80%;width:40px;height:40px';
+            layer.append(el);scene.append(layer);
+            try{
+                drawIndependentStairRails(layer,422.5,354,{left:365,right:480,top:255,bottom:435});
+                applyActorStairClip(el,layer);
+                const c=layer.querySelector('canvas');
+                if(c.style.visibility!=='hidden'||!el.style.clipPath.startsWith('path('))return false;
+                drawIndependentStairRails(layer,400,425,{left:365,right:480,top:350,bottom:440});
+                applyActorStairClip(el,layer);
+                return c.hidden&&!el.style.clipPath;
+            }finally{layer.remove();}
+        }"""))
         # While Shift is held, erase must immediately affect the independent
         # rail overlay even before the draft is compiled on Shift release.
         check(candidate.evaluate("""()=>{const layer=document.createElement('div');
