@@ -9,6 +9,9 @@ on:
       - tests/test_sprite_review.py
       - tests/sprite-extraction.cjs
       - assets/environments/house-clean-v1.png
+      - assets/objects/desk-chair/clean-backing.svg
+      - assets/objects/desk-chair/swivel.png
+      - assets/objects/desk-chair/sprite.svg
       - assets/characters/orbit/frames/**
       - .github/workflows/homepage-test.yml
 permissions:
