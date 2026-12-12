@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "owner": "architecture-furniture sprite engineer",
+  "reference": {
+    "master": "assets/reference/master-approved.png",
+    "masterBlob": "16496a3c3c8caee391cdae60222c40fefbdec746",
+    "masterVisualReview": "blocked: full resolution image transfer failed",
+    "registrationScene": "assets/environments/house-clean-v1.png",
+    "sceneBlob": "509a091455ee5793f4953cdd67c9f688a36d6a18",
+    "nativeSize": [
+      1670,
+      941
+    ],
+    "comparisonLab": "art-lab/independent.html"
+  },
+  "assets": [
+    {
+      "id": "sofa",
+      "status": "candidate-rejected-for-promotion",
+      "generation": "image generation, standalone L-shaped sectional",
+      "candidateFile": "couch/couch-v1.png",
+      "candidateFileStatus": "local only; not committed",
+      "sha256": "ec49382b7cf67ce228b160b35a6a677af87bcbf58df1828fed23cb7aa59a9eaf",
+      "registration": {
+        "x": 386,
+        "y": 412,
+        "width": 440,
+        "height": 163,
+        "depthProfileHalfResolution": [
+          [
+            193,
+            262
+          ],
+          [
+            213,
+            280
+          ],
+          [
+            230,
+            286
+          ],
+          [
+            247,
+            279
+          ],
+          [
+            270,
+            256
+          ],
+          [
+            300,
+            247
+          ],
+          [
+            333,
+            255
+          ],
+          [
+            354,
+            263
+          ],
+          [
+            389,
+            274
+          ],
+          [
+            411,
+            257
+          ]
+        ],
+        "profileNote": "existing lab profile; must validate after geometry refinement"
+      },
+      "validation": {
+        "rgba": true,
+        "zeroAlphaPixels": 28144,
+        "totalPixels": 71720,
+        "visibleSourcePolygonPixels": 39914,
+        "candidateAlpha128Pixels": 41391,
+        "intersectionPixels": 35289,
+        "iou": 0.7669,
+        "candidateOutsideVisiblePolygonPixels": 6102,
+        "metricCaveat": "source polygon describes visible pixels only, excludes foreground-covered portions; not ground-truth full sofa silhouette",
+        "visual": "no attached floor; corner/arm geometry and cushions visibly differ; original globe must be separately composited above sofa; no live renderer acceptance"
+      },
+      "animation": {
+        "status": "not implemented",
+        "planned": [
+          "idle stationary upholstery",
+          "local cushion compression and spring return on seated interaction"
+        ],
+        "componentSeparation": "pending; avoid moving entire sofa"
+      }
+    },
+    {
+      "id": "railings",
+      "status": "queued"
+    },
+    {
+      "id": "stairs",
+      "status": "queued"
+    },
+    {
+      "id": "chairs-tables",
+      "status": "queued"
+    },
+    {
+      "id": "cabinets-shelves-drawers",
+      "status": "queued"
+    },
+    {
+      "id": "doors-windows",
+      "status": "queued"
+    },
+    {
+      "id": "lamps-accessories",
+      "status": "queued"
+    }
+  ],
+  "next": "Generate closer couch candidate from actual crop; match corner and left/right arm heights, preserve fixed contact profile, separate cushions, compare on independent lab and validate foreground ordering before promotion.",
+  "sharedRenderer": "untouched"
+}
