@@ -90,6 +90,17 @@ with sync_playwright() as p:
     check(page.evaluate("flightState(230,260).phasing && flightState(230,260).objects.includes('sofa')"))
     check(page.evaluate("flightState(20,20).hovering && !flightState(20,20).ground.supported"))
     check(page.evaluate("""()=>{const f=flightState(310,300);return f.ground.supported&&f.ground.y>=300&&f.anchorY<=f.ground.y;}"""))
+    # Receiver coverage is wider than navigation and rejects water, scenery, and void.
+    check(page.evaluate("""()=>{const f=floorProjection(310,319);
+        return f.supported&&f.height===0&&f.surface==='loungeFloor';}"""))
+    check(page.evaluate("visibleReceiver(240,230) && !walkable([240,230])"))
+    check(page.evaluate("!visibleReceiver(230,260) && !visibleReceiver(203,357) && !visibleReceiver(20,20)"))
+    check(page.evaluate("""()=>{const f=floorProjection(310,290);
+        return f.supported&&f.y>=308&&visibleReceiver(f.x,f.y);}"""))
+    check(page.evaluate("""async()=>{const im=new Image();im.src=shadowReceiverMask().slice(5,-2);await im.decode();
+        const c=document.createElement('canvas');c.width=1670;c.height=941;const g=c.getContext('2d');g.drawImage(im,0,0);
+        const a=(x,y)=>g.getImageData(Math.floor(x*1670/835),Math.floor(y*941/471),1,1).data[3];
+        return a(310,319)===255&&a(230,260)===0&&a(203,357)===0&&a(20,20)===0;}"""))
     # Same Y, different sides of the angled couch: independent occlusion decisions.
     check(page.evaluate("occludersAt(230,270).some(o=>o.name==='sofa')"))
     check(page.evaluate("!occludersAt(300,270).some(o=>o.name==='sofa')"))
@@ -172,6 +183,7 @@ with sync_playwright() as p:
     check(frames() == f)
     page.emulate_media(reduced_motion='no-preference')
     page.wait_for_function("!matchMedia('(prefers-reduced-motion: reduce)').matches")
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     for _ in range(5):
         run(100)
         if frames() > f: break
@@ -266,8 +278,12 @@ with sync_playwright() as p:
     pointer_ref(310,319)
     check(page.locator('#cursor-bot').get_attribute('data-phasing')=='false')
     check(page.locator('#cursor-bot').get_attribute('data-flight')=='ground')
+    check(page.locator('#cursor-shadow').is_visible())
+    check(page.locator('#cursor-shadow-layer').get_attribute('data-surface')=='loungeFloor')
     pointer_ref(310,290)
     check(page.locator('#cursor-bot').get_attribute('data-flight')=='hover')
+    check(page.locator('#cursor-shadow').is_visible())
+    check(page.locator('#cursor-shadow-layer').evaluate("e=>e.style.maskImage.includes('data:image/png')"))
     pointer_ref(350,250)
     check(page.locator('#cursor-bot').evaluate("e=>getComputedStyle(e).pointerEvents==='none'"))
     check(page.locator('#scene').evaluate("e=>getComputedStyle(e).cursor==='none'"))
