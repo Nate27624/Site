@@ -82,7 +82,7 @@ main[data-input="mouse"] #visitor{visibility:hidden}
 /* Physical staircase crossings are distinct from furniture phasing. */
 #cursor-bot[data-stair-fade="active"],#cursor-bot[data-world-rail-fade="active"]{opacity:.12!important;transition:opacity 85ms ease-in-out!important}
 #cursor-bot[data-stair-fade="clear"],#cursor-bot[data-world-rail-fade="clear"]{transition:opacity 125ms ease-out!important}
-@media(prefers-reduced-motion:reduce){#cursor-bot[data-stair-fade],#cursor-bot[data-world-rail-fade]{transition:none!important}}
+@media(prefers-reduced-motion:reduce){#cursor-bot[data-stair-fade],#cursor-bot[data-world-rail-fade],#cursor-bot[data-world-furniture-fade]{transition:none!important}}
 #cursor-bot[data-phasing="true"] .bot-trail{opacity:0!important}
 #cursor-shadow-layer{position:absolute;inset:0;z-index:1;pointer-events:none;mask-size:100% 100%;mask-repeat:no-repeat;mask-mode:alpha;-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
 #cursor-shadow{position:absolute;pointer-events:none;width:20px;height:7px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(30,25,35,.64) 0%,rgba(35,29,39,.52) 26%,rgba(41,33,43,.25) 55%,rgba(41,33,43,0) 80%);transform:translate(-50%,-50%);transition:none!important;animation:none!important;z-index:0}
