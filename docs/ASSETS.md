@@ -1,6 +1,6 @@
 # Asset inventory and production pipeline
 
-The following paths are in the local backup; remote binary upload is pending.
+The master reference, clean plate, Orbit manifest and the seven frames used or preloaded by the homepage have been verified in the private repository against the local Git blob identities where available. Remaining inventory entries have not all been rechecked remotely.
 
 | Path | Role/status |
 |---|---|
@@ -13,10 +13,13 @@ The following paths are in the local backup; remote binary upload is pending.
 | assets/characters/orbit/source-sheet-v1.png | RGBA source candidate |
 | assets/characters/orbit/frames/*.png | 12 raw 362x362 cells |
 | assets/characters/orbit/manifest.json | Preliminary timings |
-| preview/index.html | Local sprite smoke-test |
+| preview/index.html | Sprite smoke-test |
 
 ## Generation rules
 Use master reference for consistency. Generate targeted changes to conserve quotas. For sprites specify regular grid, transparency, fixed anchor, scale, direction, perspective, no text, no overlap. Preserve originals. Inspect alpha edges, cell bounds, silhouette, actual display scale, motion consistency and timing. Normalize anchors and separate shadows/occlusion where needed. Clean plates must preserve architecture; manually reconcile deviations. Static objects may use accessible click regions instead of distinct sprites. Do not declare production-ready until validated in context.
 
 ## Orbit
 Cream round hovering bot, dark visor, cyan eyes, gold modules/thruster. Source 1448x1086 RGBA, 4 columns x 3 rows, cells 362x362. Twelve frames extracted without resampling. Idle/talk/blink timing preliminary; source effects baked into some frames. Needs anchor, alpha cleanup, in-scene review and direction coverage. Next asset: cleaner robot.
+
+
+The root `index.html` uses the clean plate and Orbit frames for a first interactive scene. Its 12 hotspots and nine waypoints are approximate; verify them visually before production. Depth sorting, occlusion and independently animated objects are not implemented yet.
