@@ -61,7 +61,7 @@ with sync_playwright() as p:
                contactOccluders(318,290,r).some(o=>o.name==='search-globe');}"""))
     check(page.evaluate("""()=>{const e=document.getElementById('orbit'),r=e.parentElement;
         depthActor(e,230/mapWidth*100,270/mapHeight*100);
-        const behind=r.dataset.occluders.includes('sofa') && r.style.maskImage.includes('data:image/png');
+        const behind=r.dataset.occluders.includes('sofa') && (r.dataset.maskPending==='true'||r.style.maskImage.includes('data:image/png'));
         depthActor(e,300/mapWidth*100,290/mapHeight*100);
         const front=!r.dataset.occluders.includes('sofa');
         depthActor(e,...points.lounge);return behind&&front;}"""))
@@ -70,6 +70,7 @@ with sync_playwright() as p:
         e.id='depth-probe';e.className='actor-layer';e.dataset.actor='probe';e.style.cssText='position:absolute;inset:0;z-index:9999;pointer-events:none';
         const child=document.createElement('div');child.style.cssText='position:absolute;inset:0;background:rgb(255,0,255)';
         e.append(child);s.append(e);liveActorMask(e,contactOccluders(230,270,{left:190,right:420,top:200,bottom:300}));}""")
+    page.wait_for_function("document.getElementById('depth-probe').dataset.maskPending==='false'")
     r=page.locator('#scene').bounding_box()
     pixel=lambda im,x,y: im.getpixel((round(r['x']+x/835*r['width']),round(r['y']+y/471*r['height'])))[:3]
     page.clock.run_for(80)
@@ -81,10 +82,22 @@ with sync_playwright() as p:
     clear=Image.open(BytesIO(page.screenshot()))
     check(pixel(clear,230,260)==(255,0,255))
     page.evaluate("liveActorMask(document.getElementById('depth-probe'),occluderBounds.filter(o=>o.name.startsWith('front-rail-left-')))")
+    page.wait_for_function("document.getElementById('depth-probe').dataset.maskPending==='false'")
     page.clock.run_for(80)
     rail=Image.open(BytesIO(page.screenshot()))
     assert pixel(rail,325,348)!=(255,0,255) and pixel(rail,332,347)==(255,0,255), (pixel(rail,325,348),pixel(rail,332,347))
     check(True)
+    # An undecoded mask must not replace a visible actor's current mask.
+    check(page.evaluate("""async()=>{const e=document.getElementById('depth-probe'),old=e.style.maskImage;
+        const real=Image.prototype.decode;let release;
+        Image.prototype.decode=function(){return new Promise(resolve=>{release=resolve;});};
+        try{
+          liveActorMask(e,[occluderByName.get('lab-reactor')]);
+          if(e.dataset.maskPending!=='true'||e.style.maskImage!==old||!release)return false;
+          liveActorMask(e,[]);release();await Promise.resolve();await Promise.resolve();
+          return e.style.maskImage==='none'&&e.dataset.appliedMaskKey===''&&e.dataset.maskPending==='false';
+        }finally{Image.prototype.decode=real;}
+    }"""))
     page.evaluate("document.getElementById('depth-probe').remove()")
     check(page.evaluate("flightState(...mapPoints.lounge).hovering===false && flightState(...mapPoints.lounge).phasing===false"))
     check(page.evaluate("flightState(230,260).phasing && flightState(230,260).objects.includes('sofa')"))
@@ -291,7 +304,7 @@ with sync_playwright() as p:
       if(s.mode==='phase')return false;
     }s=advancePhaseGate(s,'phase',1000);s=advancePhaseGate(s,'phase',1044);
     if(s.mode!=='hover')return false;s=advancePhaseGate(s,'phase',1045);
-    if(s.mode!=='phase')return false;return advancePhaseGate(s,'normal',1046).mode==='normal';}"""))
+    if(s.mode!=='phase')return false;s=advancePhaseGate(s,'normal',1046);if(s.mode!=='phase')return false;s=advancePhaseGate(s,'phase',1070);if(s.mode!=='phase')return false;s=advancePhaseGate(s,'normal',1080);return advancePhaseGate(s,'normal',1155).mode==='normal';}"""))
     pointer_ref(206,299)
     for _ in range(5):
         pointer_ref(230,260)
@@ -316,6 +329,7 @@ with sync_playwright() as p:
     run(70)
     check(page.locator('#cursor-bot').get_attribute('data-phasing')=='true')
     check('front-rail-left-post-1' in page.locator('#cursor-bot').get_attribute('data-intersections'))
+    page.wait_for_function("document.querySelector('#cursor-bot').parentElement.dataset.maskPending==='false'")
     check(page.locator('#cursor-bot').evaluate("e=>e.parentElement.style.maskImage.includes('data:image/png') && e.parentElement.dataset.occluders.includes('front-rail-left-post-1') && e.querySelectorAll('.bot-shell').length===1"))
     check(page.locator('#cursor-bot').evaluate("e=>Math.abs(Number(getComputedStyle(e).opacity)-.52)<.01"))
     if screenshot_dir:
@@ -336,6 +350,7 @@ with sync_playwright() as p:
         return p.phasing && p.coverage>0 && p.objects.some(n=>n.startsWith('front-rail-left'));}"""))
     page.emulate_media(reduced_motion='no-preference')
     pointer_ref(310,319)
+    run(90)
     check(page.locator('#cursor-bot').get_attribute('data-phasing')=='false')
     check(page.locator('#cursor-bot').get_attribute('data-flight')=='ground')
     check(page.locator('#cursor-shadow').is_visible())
@@ -382,6 +397,7 @@ with sync_playwright() as p:
     check(page.locator('#cursor-shadow-layer').evaluate("e=>e.style.maskImage.includes('data:image/png')"))
     for x,y,mode,shadow_expected in [(20,20,'hover',False),(203,357,'hover',False),(150,239,'hover',True),(748,291,'normal',True),(510,431,'normal',True)]:
         pointer_ref(x,y)
+        run(90)
         check(page.locator('#cursor-bot').get_attribute('data-mode')==mode)
         check(page.locator('#cursor-shadow').is_visible()==shadow_expected)
         run(100)

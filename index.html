@@ -73,7 +73,7 @@ main[data-input="mouse"] #visitor{visibility:hidden}
 /* A single intact sprite, never a cut-out plus a duplicate. Phasing reveals the
    scenery through the entire robot rather than punching opaque holes into it. */
 #cursor-bot{transition:opacity 65ms ease-out}
-#cursor-bot[data-phasing="true"]{opacity:.52;filter:saturate(.55) drop-shadow(0 0 2px #83c8c9)}
+#cursor-bot[data-phasing="true"]{opacity:.52}
 #cursor-bot[data-phasing="true"] .bot-trail{opacity:0!important}
 #cursor-shadow-layer{position:absolute;inset:0;z-index:1;pointer-events:none;mask-size:100% 100%;mask-repeat:no-repeat;mask-mode:alpha;-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
 #cursor-shadow{position:absolute;pointer-events:none;width:20px;height:7px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(30,25,35,.64) 0%,rgba(35,29,39,.52) 26%,rgba(41,33,43,.25) 55%,rgba(41,33,43,0) 80%);transform:translate(-50%,-50%);transition:none!important;animation:none!important;z-index:0}
@@ -144,7 +144,7 @@ function cursorOccluders(x,y,contactY,rect,phasing){
  const others=phasing?[]:contactOccluders(x,contactY,rect).filter(o=>!isRailing(o));
  return [...rails,...others];
 }
-const actorLayers=new WeakMap(),maskCache=new Map(),rasterCache=new Map();
+const actorLayers=new WeakMap(),maskCache=new Map(),rasterCache=new Map(),maskRequests=new WeakMap();
 // Explicit transparent pixels: no dependency on inline SVG fragment/luminance resolution.
 function rasterActorMask(active){
  const key=active.map(o=>o.name).join("|");if(!key)return "none";
@@ -153,11 +153,35 @@ function rasterActorMask(active){
  g.fillStyle="#fff";g.fillRect(0,0,mapWidth,mapHeight);g.globalCompositeOperation="destination-out";
  for(const o of active){g.beginPath();g.moveTo(...o.poly[0]);for(let i=1;i<o.poly.length;i++)g.lineTo(...o.poly[i]);g.closePath();g.fill();}
  const url='url("'+c.toDataURL("image/png")+'")';
- if(rasterCache.size>=64)rasterCache.delete(rasterCache.keys().next().value);rasterCache.set(key,url);return url;
+ if(rasterCache.size>=96)rasterCache.delete(rasterCache.keys().next().value);rasterCache.set(key,url);return url;
+}
+// A CSS mask that has not decoded can temporarily make the entire actor invisible.
+// Keep the old, decoded mask until the newest request is ready; stale requests
+// may finish out of order but must never overwrite a newer selection.
+const decodedMasks=new Map();
+function decodedActorMask(url){
+ if(decodedMasks.has(url))return decodedMasks.get(url);
+ const im=new Image(),entry={image:im,decoded:false,promise:null};im.src=url.slice(5,-2);
+ entry.promise=im.decode().then(()=>{entry.decoded=true;return true;},()=>false);
+ if(decodedMasks.size>=96)decodedMasks.delete(decodedMasks.keys().next().value);
+ decodedMasks.set(url,entry);return entry;
 }
 function liveActorMask(layer,active){
- const key=active.map(o=>o.name).join("|");if(layer.dataset.maskKey===key)return;
- const url=rasterActorMask(active);layer.style.maskImage=url;layer.style.webkitMaskImage=url;layer.dataset.maskKey=key;layer.dataset.occluders=key;
+ const key=active.map(o=>o.name).join("|");
+ if(layer.dataset.maskKey===key&&layer.dataset.maskPending!=="error")return;
+ const request={key};maskRequests.set(layer,request);layer.dataset.maskKey=key;layer.dataset.occluders=key;
+ function apply(url){
+  if(maskRequests.get(layer)!==request)return;
+  layer.style.maskImage=url;layer.style.webkitMaskImage=url;layer.dataset.appliedMaskKey=key;layer.dataset.maskPending="false";
+ }
+ if(!key){apply("none");return;}
+ const url=rasterActorMask(active),entry=decodedActorMask(url);
+ if(entry.decoded){apply(url);return;}
+ layer.dataset.maskPending="true";
+ entry.promise.then(ok=>{
+  if(maskRequests.get(layer)!==request)return;
+  if(ok)apply(url);else layer.dataset.maskPending="error";
+ });
 }
 // Shadow receivers are independent of the cleaner's restricted navigation corridors.
 // Additional polygons approximate the contiguous visible floor around traced furniture.
@@ -295,11 +319,19 @@ function cursorPresentation(x,y,w,h){
  return {...flight,mode,phasing,hovering:mode==='hover',shadow,coverage,objects:[...names]};
 }
 // Keep raw geometry deterministic; only the visual phase entry has a dwell.
-const phaseDwell=45;
+const phaseDwell=45,phaseRelease=75;
 function advancePhaseGate(state,rawMode,now){
- if(rawMode!=="phase")return {since:null,mode:rawMode,wait:0};
- const since=state.since??now,wait=Math.max(0,phaseDwell-(now-since));
- return {since,mode:wait>0?"hover":"phase",wait};
+ if(rawMode==="phase"){
+  if(state.mode==="phase")return {since:state.since??now,release:null,mode:"phase",wait:0};
+  const since=state.since??now,wait=Math.max(0,phaseDwell-(now-since));
+  return {since,release:null,mode:wait>0?"hover":"phase",wait};
+ }
+ // Once phased, tolerate brief gaps between neighboring silhouettes.
+ if(state.mode==="phase"){
+  const release=state.release??now,wait=Math.max(0,phaseRelease-(now-release));
+  if(wait>0)return {since:null,release,mode:"phase",wait};
+ }
+ return {since:null,release:null,mode:rawMode,wait:0};
 }
 function actorMask(occluders,sliced=false){const entries=sliced?occluders:occluders.map(o=>({o,intervals:[[o.minX,o.maxX]]}));const key=entries.map(({o,intervals})=>o.name+":"+intervals.map(([l,r])=>l.toFixed(2)+","+r.toFixed(2)).join(";")).join("|");if(!key)return "none";if(maskCache.has(key))return maskCache.get(key);
 const defs=[],cuts=[];for(let i=0;i<entries.length;i++){const {o,intervals}=entries[i],poly='<polygon points="'+o.poly.map(p=>p.join(",")).join(" ")+'" fill="black"/>';if(intervals.length===1&&intervals[0][0]===o.minX&&intervals[0][1]===o.maxX){cuts.push(poly);continue;}defs.push('<clipPath id="c'+i+'" clipPathUnits="userSpaceOnUse">'+intervals.map(([l,r])=>'<rect x="'+l.toFixed(2)+'" y="0" width="'+(r-l).toFixed(2)+'" height="'+mapHeight+'"/>').join("")+'</clipPath>');cuts.push('<g clip-path="url(#c'+i+')">'+poly+'</g>');}
@@ -363,7 +395,12 @@ const hud=$("hud"),world=$("world-view");
 function centerWorld(){world.scrollLeft=Math.max(0,(scene.offsetWidth-world.clientWidth)/2);world.scrollTop=Math.max(0,(scene.offsetHeight-world.clientHeight)/2);}
 centerWorld();installGeometryDebug(scene);
 $("hud").addEventListener("toggle",()=>{if(hud.open)interact();});
-const prefix="assets/characters/orbit/frames/",idle=["idle-01","idle-02","idle-03","idle-04"],all=[...idle,"joyful","curious","talking"];for(const name of all){const i=new Image();i.src=prefix+name+".png";}
+const prefix="assets/characters/orbit/frames/",idle=["idle-01","idle-02","idle-03","idle-04"],all=[...idle,"joyful","curious","talking"],frameImages=new Map();
+let requestedFrame="idle-01";
+for(const name of all){
+ const i=new Image(),entry={image:i,decoded:false,promise:null};i.src=prefix+name+".png";
+ entry.promise=i.decode().then(()=>{entry.decoded=true;return true;},()=>false);frameImages.set(name,entry);
+}
 const dusty=$("dusty"),cleaner=makeCleaner(points,edges,route);let dustyReaction=0;
 function renderCleaner(){const s=cleaner.state;dusty.style.left=s.pos[0]+"%";dusty.style.top=s.pos[1]+"%";depthActor(dusty,s.pos[0],s.pos[1]);dusty.dataset.phase=s.phase;dusty.dataset.react=String(dustyReaction>0);}
 const visitor=makeVisitor(points,edges,route),avatar=$("visitor"),visitorSelect=$("visitor-select"),visitorStatus=$("visitor-status");
@@ -401,7 +438,7 @@ function setShadowTarget(x,y,f){
  shadowLayer.dataset.renderX=p.x.toFixed(3);shadowLayer.dataset.renderY=p.y.toFixed(3);shadowLayer.dataset.layers=p.surface?"1":"0";shadowLayer.dataset.mode=f.mode;
  if(shadowDebug){
   const dx=(p.x-x)*r.width/mapWidth,dy=(p.y-y)*r.height/mapHeight;
-  shadowDebug.label.textContent=f.mode+(cursor.dataset.rawMode!==f.mode?" (phase pending)":"")+" · "+(p.surface||"no ground")+" · "+(p.surface?distance.toFixed(1)+"px":"unsupported")+" · "+f.objects.join(", ");
+  shadowDebug.label.textContent=f.mode+(cursor.dataset.rawMode!==f.mode?" (phase transition)":"")+" · "+(p.surface||"no ground")+" · "+(p.surface?distance.toFixed(1)+"px":"unsupported")+" · "+f.objects.join(", ");
   shadowDebug.ray.hidden=!p.surface;shadowDebug.ray.style.left=x/mapWidth*100+"%";shadowDebug.ray.style.top=y/mapHeight*100+"%";
   shadowDebug.ray.style.width=Math.hypot(dx,dy)+"px";shadowDebug.ray.style.height="1px";shadowDebug.ray.style.transformOrigin="0 50%";shadowDebug.ray.style.transform="rotate("+Math.atan2(dy,dx)+"rad)";
  }
@@ -546,7 +583,13 @@ pause.addEventListener("click",()=>{paused=!paused;pause.textContent=paused?"Res
 reduce.addEventListener("change",syncMotion);
 document.addEventListener("visibilitychange",()=>{lastInput=performance.now();syncMotion();});
 function moving(){return !document.hidden&&!paused&&!reduce.matches;}
-function setFrame(name){if(frame.dataset.frame!==name){frame.src=prefix+name+".png";frame.dataset.frame=name;}}
+function setFrame(name){
+ if(requestedFrame===name&&frame.dataset.frame===name)return;
+ requestedFrame=name;const entry=frameImages.get(name);
+ if(!entry||frame.dataset.frame===name)return;
+ const apply=()=>{if(requestedFrame===name&&frame.dataset.frame!==name){frame.src=entry.image.src;frame.dataset.frame=name;}};
+ if(entry.decoded)apply();else entry.promise.then(ok=>{if(ok)apply();});
+}
 function syncMotion(){lastTick=null;syncCursor();renderVisitor();if(!moving()){clearEffects();if(raf!==null)cancelAnimationFrame(raf);raf=null;setFrame("idle-01");}else if(raf===null){raf=requestAnimationFrame(tick);}}
 function tick(t){raf=null;if(!moving())return;const dt=lastTick===null?0:Math.max(0,Math.min((t-lastTick)/1000,.05));lastTick=t;
 visitor.advance(dt);renderVisitor();cleaner.advance(dt);dustyReaction=Math.max(0,dustyReaction-dt);renderCleaner();
