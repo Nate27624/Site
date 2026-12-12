@@ -61,6 +61,19 @@ try:
         page.wait_for_function("delta(original,[[1030,345,470,280]]).changed>100")
         page.locator("#workstationInspector summary").click()
         assert page.locator("#deskParts input").count() == 20
+        # Every individual preview must contain both real opaque art and transparent pixels.
+        # This catches rectangular background crops in addition to the assembly hide/show test.
+        ids=page.locator("#deskIsolate option").evaluate_all("els=>els.map(e=>e.value)")
+        for object_id in ids:
+            page.locator("#deskIsolate").select_option(object_id)
+            stats=page.evaluate("""() => {
+                const c=document.querySelector("#deskIsolated"),g=c.getContext("2d"),
+                    d=g.getImageData(0,0,c.width,c.height).data;
+                let empty=0,solid=0;
+                for(let i=3;i<d.length;i+=4){if(d[i]===0)empty++;if(d[i]===255)solid++;}
+                return {empty,solid,total:c.width*c.height};
+            }""")
+            assert stats["empty"] > 0 and stats["solid"] > 0, (object_id,stats)
         page.locator("#deskIsolate").select_option("desk-body")
         alpha=page.evaluate("""() => {const c=document.querySelector("#deskIsolated"),d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;let empty=0,solid=0;for(let i=3;i<d.length;i+=4){if(d[i]===0)empty++;if(d[i]===255)solid++;}return {empty,solid,total:c.width*c.height};}""")
         assert alpha["empty"] > alpha["total"]*.25 and alpha["solid"] > 100, alpha
