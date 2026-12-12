@@ -892,6 +892,7 @@ function makeCleaner(points,edges,route,reservations=makeActivityReservations())
   const jobs=["desk","hall","sofaRear","lounge","landing"];
   const nav=makeNavigator(points,edges,route,"landing",5),state=nav.state;
   Object.assign(state,{phase:"dock",remaining:4,index:0,resource:reservations.claim("dusty","landing")?"landing":null});
+  if(!state.resource){state.phase="wait";state.remaining=2;}
   function release(){if(state.resource!==null){reservations.release("dusty",state.resource);state.resource=null;}}
   function arrive(){state.phase=state.at==="landing"?"dock":"clean";state.remaining=state.phase==="dock"?4:2;state.index=(state.index+1)%jobs.length;}
   function advance(dt){
@@ -925,6 +926,7 @@ function makeOrbit(points,edges,route,reservations=makeActivityReservations()){
   const nav=makeNavigator(points,edges,route,"lounge",8),state=nav.state;
   const routine=[["observatory","stargaze",9],["desk","inspect",12],["terrace","watch-fish",8],["portal","patrol",7],["lounge","recharge",11],["lab","inspect",8]];
   Object.assign(state,{activity:"recharge",remaining:18,index:0,resource:reservations.claim("orbit","lounge")?"lounge":null});
+  if(!state.resource){state.activity="wait";state.remaining=2;}
   function release(){if(state.resource!==null){reservations.release("orbit",state.resource);state.resource=null;}}
   let requested=false;
   function go(target,instant=false){
@@ -1834,7 +1836,9 @@ function syncMotion(){lastTick=null;syncCursor();renderVisitor();if(!moving()){c
 function tick(t){raf=null;if(!moving())return;const dt=lastTick===null?0:Math.max(0,Math.min((t-lastTick)/1000,.05));lastTick=t;
 worldElapsed+=dt*1000;
 updateGroundExhaust(t);updateAmbient(dt);visitor.advance(dt);renderVisitor();cleaner.advance(dt);dustyReaction=Math.max(0,dustyReaction-dt);renderCleaner();orbit.advance(dt);place();
-const cycle=Math.floor(worldElapsed/350)%16;const ix=cycle<10?0:[1,2,3,2,1,0][cycle-10];setFrame(worldElapsed<reactionUntil?"joyful":idle[ix]);raf=requestAnimationFrame(tick);}
+const cycle=Math.floor(worldElapsed/350)%16;const ix=cycle<10?0:[1,2,3,2,1,0][cycle-10];const activity=orbit.state.activity,beat=Math.floor(worldElapsed/700)%6;
+const pose=(activity==="stargaze"||activity==="inspect")&&beat<3?"curious":activity==="watch-fish"&&beat===0?"joyful":activity==="greet"&&beat<2?"talking":idle[ix];
+setFrame(worldElapsed<reactionUntil?"joyful":pose);raf=requestAnimationFrame(tick);}
 place();renderCleaner();renderVisitor();syncMotion();
 $("search-form").addEventListener("submit",e=>{if(!$("query").value.trim())e.preventDefault();});
 })();</script></main></body></html>
