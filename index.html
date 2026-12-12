@@ -147,7 +147,9 @@ main[data-input="mouse"] #visitor{visibility:hidden}
 #mask-painter-tools input[type="range"]{width:110px;min-width:60px;flex:none;padding:0;accent-color:#93d4d0}
 #mask-painter-tools label{display:flex;align-items:center;gap:5px;white-space:nowrap}
 #mask-painter-status{display:block;margin-top:7px;min-height:1.4em;color:#d2dce6;overflow-wrap:anywhere}
-main[data-mask-editor="true"] .actor-layer,main[data-mask-editor="true"] #hud,main[data-mask-editor="true"] #dialogue,main[data-mask-editor="true"] #world-hint,main[data-mask-editor="true"] .geometry-debug,main[data-mask-editor="true"] #state-map,main[data-mask-editor="true"] #receiver-debug,main[data-mask-editor="true"] .object-fx{visibility:hidden!important}
+main[data-mask-editor="true"] .actor-layer:not([data-actor="cursor-bot"]),main[data-mask-editor="true"] #hud,main[data-mask-editor="true"] #dialogue,main[data-mask-editor="true"] #world-hint,main[data-mask-editor="true"] .geometry-debug,main[data-mask-editor="true"] #state-map,main[data-mask-editor="true"] #receiver-debug,main[data-mask-editor="true"] .object-fx,main[data-mask-editor="true"] .ambient-fx{visibility:hidden!important}
+main[data-mask-editor="true"] #cursor-bot{opacity:1!important;transition:none!important}
+main[data-mask-editor="true"] #cursor-bot *{animation:none!important;transition:none!important}
 </style></head><body><main>
 <details id="hud"><summary aria-label="Open menu, search and accessibility controls">Menu</summary><div id="hud-panel"><header><h1>PersonalRealm</h1><form id="search-form" action="https://www.google.com/search" method="get" role="search"><label for="query" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">Search the web</label><input id="query" name="q" type="search" placeholder="Where are we going today?" required><button type="submit">Search</button></form></header>
 <nav id="quicklinks" aria-label="Quick destinations"><a href="https://chatgpt.com/">ChatGPT</a><a href="https://github.com/">GitHub</a><a href="https://mail.google.com/">Gmail</a><a href="https://calendar.google.com/">Calendar</a><a id="projects" href="https://github.com/Nate27624">Projects / GitHub</a><a href="#portfolio">Portfolio</a></nav>
@@ -276,7 +278,45 @@ function cursorClipPath(active,width,height){
  if(cursorClipCache.size>=128)cursorClipCache.delete(cursorClipCache.keys().next().value);
  cursorClipCache.set(key,value);return value;
 }
-function liveCursorClip(layer,active){
+let draftMask=null;
+// Convert only the immediate sprite footprint to a synchronous vector clip.
+// Erasing removes foreground pixels; new pixels are provisional hard occluders.
+function draftClipPath(layer,g,rect,active=null,baseline=null){
+ const width=layer.clientWidth,height=layer.clientHeight,c=g.canvas;
+ const scaleX=c.width/mapWidth,scaleY=c.height/mapHeight;
+ const l=Math.max(0,Math.floor(rect.left*scaleX)),t=Math.max(0,Math.floor(rect.top*scaleY));
+ const r=Math.min(c.width,Math.ceil(rect.right*scaleX)),b=Math.min(c.height,Math.ceil(rect.bottom*scaleY));
+ const fmt=n=>Number(n.toFixed(3)),sx=width/c.width,sy=height/c.height;
+ let path="M0 0H"+fmt(width)+"V"+fmt(height)+"H0Z",count=0;
+ if(r>l&&b>t){
+  const w=r-l,h=b-t,edited=g.getImageData(l,t,w,h).data,original=baseline?baseline.getImageData(l,t,w,h).data:null;
+  for(let j=0;j<h;j++){
+   let start=-1;
+   for(let i=0;i<=w;i++){
+    const k=(j*w+i)*4+3;
+    let cut=i<w&&edited[k]>=128;
+    if(cut&&active&&original&&original[k]>=128){
+     const x=(l+i+.5)/scaleX,y=(t+j+.5)/scaleY;
+     cut=active.some(o=>x>=o.minX&&x<=o.maxX&&y>=o.minY&&y<=o.maxY&&inPolygon([x,y],o.poly));
+    }
+    if(cut){count++;if(start<0)start=i;}
+    else if(start>=0){
+     const x0=fmt((l+start)*sx),x1=fmt((l+i)*sx),y0=fmt((t+j)*sy),y1=fmt((t+j+1)*sy);
+     path+="M"+x0+" "+y0+"H"+x1+"V"+y1+"H"+x0+"Z";start=-1;
+    }
+   }
+  }
+ }
+ layer.dataset.draftCutPixels=String(count);
+ return 'path(evenodd, "'+path+'")';
+}
+function liveCursorClip(layer,active,rect=null){
+ if(rect&&draftMask?.changed&&draftMask.enabled&&!draftMask.editing){
+  const key=active.map(o=>o.name).join("|");
+  layer.style.clipPath=draftClipPath(layer,draftMask.g,rect,active,draftMask.baseline);
+  layer.dataset.clipKey="draft";layer.dataset.occluders=key;layer.dataset.appliedMaskKey=key;layer.dataset.maskPending="false";return;
+ }
+ delete layer.dataset.draftCutPixels;
  const width=layer.clientWidth,height=layer.clientHeight,key=active.map(o=>o.name).join("|");
  const clip=cursorClipPath(active,width,height);
  if(layer.dataset.clipKey===width+"x"+height+":"+key)return;
@@ -491,7 +531,7 @@ const url='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';if(maskCache.s
 function depthActor(el,percentX,percentY,groundY=null,phaseOverride=false){let layer=actorLayers.get(el);if(!layer){layer=document.createElement("div");layer.className="actor-layer";layer.dataset.actor=el.id;el.before(layer);layer.append(el);actorLayers.set(el,layer);}
 const x=percentX*mapWidth/100,y=percentY*mapHeight/100,contactY=groundY??y,z=String(depth(contactY));el.style.zIndex=z;layer.style.zIndex=z;
 const w=el.offsetWidth*mapWidth/(layer.clientWidth||mapWidth),h=el.offsetHeight*mapHeight/(layer.clientHeight||mapHeight),pad=el.id==="visitor"||el.id==="cursor-bot"?Math.max(w,h)*1.6:4;
-const rect={left:x-w/2-pad,right:x+w/2+pad,top:y-h-pad,bottom:y+h*.25+pad};if(el.id==='cursor-bot')liveCursorClip(layer,cursorOccluders(x,y,contactY,rect,phaseOverride));else liveActorMask(layer,contactOccluders(x,contactY,rect));layer.dataset.anchorX=x.toFixed(2);layer.dataset.anchorY=contactY.toFixed(2);layer.dataset.visualY=y.toFixed(2);}
+const rect={left:x-w/2-pad,right:x+w/2+pad,top:y-h-pad,bottom:y+h*.25+pad};if(el.id==='cursor-bot')liveCursorClip(layer,cursorOccluders(x,y,contactY,rect,phaseOverride),{left:x-w*1.4,right:x+w*1.4,top:y-h*1.4,bottom:y+h*.5});else liveActorMask(layer,contactOccluders(x,contactY,rect));layer.dataset.anchorX=x.toFixed(2);layer.dataset.anchorY=contactY.toFixed(2);layer.dataset.visualY=y.toFixed(2);}
 // Painter operates in canonical 835x471 reference coordinates, but exports
 // the full native artwork resolution. The union is the initial foreground
 // silhouette; object-specific depth/front profiles remain unchanged.
@@ -709,7 +749,7 @@ function pointerMove(e){
 }
 cursor.addEventListener("animationend",e=>{if(e.animationName==="cartoonWheelLand"&&cursor.dataset.driveAnim==="land"||e.animationName==="cartoonWheelLaunch"&&cursor.dataset.driveAnim==="launch")delete cursor.dataset.driveAnim;});
 scene.addEventListener("pointermove",pointerMove);
-scene.addEventListener("pointerleave",hideCursor);
+scene.addEventListener("pointerleave",()=>{if(root.dataset.maskEditor!=="true")hideCursor();});
 scene.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"){pointerMove(e);cursor.dataset.pressed="true";}else useDestinationMode();});
 window.addEventListener("pointerup",()=>{cursor.dataset.pressed="false";});
 window.addEventListener("pointercancel",hideCursor);
@@ -719,14 +759,30 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)hideCursor(
 function installMaskPainter(){
  const canvas=document.createElement("canvas");canvas.id="mask-painter";canvas.width=1670;canvas.height=941;canvas.hidden=true;
  canvas.setAttribute("aria-label","Foreground mask painting canvas");scene.append(canvas);
- const g=canvas.getContext("2d");g.scale(canvas.width/mapWidth,canvas.height/mapHeight);
+ const g=canvas.getContext("2d",{willReadFrequently:true});g.scale(canvas.width/mapWidth,canvas.height/mapHeight);
+ const baselineCanvas=document.createElement("canvas");baselineCanvas.width=canvas.width;baselineCanvas.height=canvas.height;
+ const baselineG=baselineCanvas.getContext("2d",{willReadFrequently:true});baselineG.scale(canvas.width/mapWidth,canvas.height/mapHeight);
+ drawPainterBaseline(baselineG);
  const ring=document.createElement("span");ring.id="mask-brush-ring";ring.hidden=true;scene.append(ring);
  const panel=document.createElement("section");panel.id="mask-painter-tools";panel.hidden=true;panel.setAttribute("aria-label","Mask painter");
- panel.innerHTML='<strong>Foreground mask painter</strong><p>Pink = current foreground mask. Hold Shift; drag to paint. Right-drag erases. Release Shift to explore.</p><div class="mask-controls"><button type="button" id="mask-add" aria-pressed="true">Add</button><button type="button" id="mask-erase" aria-pressed="false">Erase</button><label>Brush <input id="mask-size" type="range" min="1" max="60" value="12"><output id="mask-size-value">12 px</output></label></div><div class="mask-controls"><button type="button" id="mask-undo">Undo</button><button type="button" id="mask-redo">Redo</button><button type="button" id="mask-reset">Reset</button><button type="button" id="mask-export">Save / export JSON</button></div><div class="mask-controls"><label>Overlay opacity <input id="mask-opacity" type="range" min="10" max="90" value="46"></label><button type="button" id="mask-png">Export PNG</button></div><span id="mask-painter-status" role="status"></span>';
+ panel.innerHTML='<strong>Foreground mask painter</strong><p>Pink = foreground mask. Drag to paint; right-drag erases. The robot stays in place during each stroke so you can see clipping change instantly. Release Shift to test the draft.</p><div class="mask-controls"><button type="button" id="mask-add" aria-pressed="true">Add</button><button type="button" id="mask-erase" aria-pressed="false">Erase</button><label>Brush <input id="mask-size" type="range" min="1" max="60" value="12"><output id="mask-size-value">12 px</output></label></div><div class="mask-controls"><button type="button" id="mask-undo">Undo</button><button type="button" id="mask-redo">Redo</button><button type="button" id="mask-reset">Reset</button><button type="button" id="mask-export">Save / export JSON</button></div><div class="mask-controls"><label>Overlay opacity <input id="mask-opacity" type="range" min="0" max="90" value="46"></label><button type="button" id="mask-png">Export PNG</button></div><div class="mask-controls"><label><input type="checkbox" id="mask-live" checked> Use draft in normal view</label></div><span id="mask-painter-status" role="status"></span>';
  root.append(panel);
  const get=id=>panel.querySelector("#"+id),size=get("mask-size"),status=get("mask-painter-status");
  const baseline=painterBaselineId(),storageKey="site-mask-painter-v1-"+baseline;
- let strokes=[],redo=[],active=false,painting=null,mode="add",lastMouse=null,storageOK=true,initialized=false;
+ let strokes=[],redo=[],active=false,painting=null,mode="add",lastMouse=null,storageOK=true,initialized=false,previewPoint=null;
+ draftMask={g,baseline:baselineG,changed:false,enabled:true,editing:false};
+ function refreshPreview(){
+  if(!active||!previewPoint)return;
+  cursor.hidden=false;cursor.dataset.phasing="false";cursor.dataset.animate="false";
+  const r=scene.getBoundingClientRect(),w=cursor.offsetWidth*mapWidth/r.width,h=cursor.offsetHeight*mapHeight/r.height;
+  const x=previewPoint[0],y=Math.min(mapHeight,previewPoint[1]+h*.4);
+  cursor.style.left=x/mapWidth*100+"%";cursor.style.top=y/mapHeight*100+"%";
+  depthActor(cursor,x/mapWidth*100,y/mapHeight*100,y,false);
+  const layer=actorLayers.get(cursor);
+  layer.style.clipPath=draftClipPath(layer,g,{left:x-w,right:x+w,top:y-h*1.2,bottom:y+h*.4});
+  layer.dataset.clipKey="painter-preview";
+ }
+ function previewAt(p){previewPoint=p;refreshPreview();}
  function setStatus(message){status.textContent=message;}
  function refreshButtons(){get("mask-undo").disabled=!strokes.length;get("mask-redo").disabled=!redo.length;panel.dataset.strokes=String(strokes.length);}
  function redraw(){
@@ -735,7 +791,7 @@ function installMaskPainter(){
    paintMaskSegment(g,s.mode,s.diameter,s.points[0],s.points[0]);
    for(let i=1;i<s.points.length;i++)paintMaskSegment(g,s.mode,s.diameter,s.points[i-1],s.points[i]);
   }
-  refreshButtons();
+  draftMask.changed=strokes.length>0;refreshButtons();refreshPreview();
  }
  function persist(){
   try{localStorage.setItem(storageKey,JSON.stringify({schema:1,baseline,strokes}));storageOK=true;}
@@ -764,24 +820,26 @@ function installMaskPainter(){
   if(!painting)return;
   const current=painting;painting=null;
   if(canvas.hasPointerCapture(current.pointerId))canvas.releasePointerCapture(current.pointerId);
-  strokes.push({mode:current.mode,diameter:current.diameter,points:current.points});redo=[];persist();
+  strokes.push({mode:current.mode,diameter:current.diameter,points:current.points});draftMask.changed=true;redo=[];persist();refreshPreview();
  }
  function start(e){
   if(!active||painting||![0,2].includes(e.button))return;
   e.preventDefault();e.stopPropagation();const p=point(e);
   painting={pointerId:e.pointerId,mode:e.button===2?"erase":mode,diameter:Number(size.value),points:[p]};
   try{canvas.setPointerCapture(e.pointerId);}catch(_){}
-  paintMaskSegment(g,painting.mode,painting.diameter,p,p);brushRing(e);
+  previewAt(p);paintMaskSegment(g,painting.mode,painting.diameter,p,p);draftMask.changed=true;brushRing(e);refreshPreview();
  }
  function move(e){
   if(!active)return;e.stopPropagation();brushRing(e);
-  if(!painting||painting.pointerId!==e.pointerId)return;
+  if(!painting){previewAt(point(e));return;}
+  if(painting.pointerId!==e.pointerId)return;
   const events=e.getCoalescedEvents?.()||[];const samples=events.length?events:[e];
   for(const sample of samples){
    const p=point(sample),last=painting.points[painting.points.length-1];
    if(p[0]===last[0]&&p[1]===last[1])continue;
    paintMaskSegment(g,painting.mode,painting.diameter,last,p);painting.points.push(p);
   }
+  refreshPreview();
  }
  function end(e){if(painting&&painting.pointerId===e.pointerId){e.stopPropagation();finishStroke();}}
  function undo(){finishStroke();if(strokes.length){redo.push(strokes.pop());redraw();persist();}}
@@ -800,10 +858,11 @@ function installMaskPainter(){
  function show(){
   if(active)return;initialize();
   lastMouse=pointerLast?{x:pointerLast.x,y:pointerLast.y}:lastMouse;
-  hideCursor();active=true;root.dataset.maskEditor="true";canvas.hidden=false;panel.hidden=false;
+  hideCursor();active=true;draftMask.editing=true;root.dataset.maskEditor="true";canvas.hidden=false;panel.hidden=false;
+  previewAt(lastMouse?point({clientX:lastMouse.x,clientY:lastMouse.y}):[mapWidth/2,mapHeight/2]);
  }
  function hide(resume=true){
-  if(!active)return;finishStroke();active=false;delete root.dataset.maskEditor;canvas.hidden=true;panel.hidden=true;ring.hidden=true;
+  if(!active)return;finishStroke();active=false;draftMask.editing=false;delete root.dataset.maskEditor;canvas.hidden=true;panel.hidden=true;ring.hidden=true;hideCursor();
   if(resume&&lastMouse){
    const {x,y}=lastMouse,target=document.elementFromPoint(x,y);
    if(target&&scene.contains(target))pointerMove({pointerType:"mouse",clientX:x,clientY:y,timeStamp:performance.now(),target});
@@ -817,6 +876,7 @@ function installMaskPainter(){
  get("mask-add").onclick=()=>setMode("add");get("mask-erase").onclick=()=>setMode("erase");
  size.oninput=()=>{get("mask-size-value").textContent=size.value+" px";ring.hidden=true;};
  get("mask-opacity").oninput=e=>{canvas.style.opacity=String(Number(e.target.value)/100);};
+ get("mask-live").onchange=e=>{draftMask.enabled=e.target.checked;};
  get("mask-undo").onclick=undo;get("mask-redo").onclick=redoStroke;
  get("mask-reset").onclick=()=>{finishStroke();if(strokes.length&&confirm("Reset the draft to the original foreground mask?")){strokes=[];redo=[];redraw();persist();}};
  get("mask-export").onclick=save;
