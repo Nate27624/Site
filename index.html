@@ -161,6 +161,17 @@ main[data-mask-editor="true"] #cursor-bot *{animation:none!important;transition:
 @keyframes seatBlink{0%,92%,100%{scale:1 1}94%,97%{scale:1 .2}}
 #cursor-bot[data-animate="false"] .bot-face i{animation:none!important}
 @media(prefers-reduced-motion:reduce){#cursor-bot[data-seat] .bot-face i{animation:none!important}}
+/* Hand-drawn rubber-hose wheels: chunky tire, offset highlights and readable
+   rotating hub cels. Keep the existing projected axle and near/far ordering. */
+#cursor-bot .bot-tire{inset:5% -1px 0;border:2px solid #202c39;border-radius:46% 46% 42% 42%;background:linear-gradient(145deg,#879a9d 0 22%,#526771 23% 58%,#344652 59% 100%);box-shadow:inset 1px 1px #b0bdb6,inset -1px -2px #263744;overflow:hidden;transform-origin:50% 95%}
+#cursor-bot .bot-hub{z-index:2;width:8px;height:8px;margin:-4px 0 0 -4px;border:1px solid #243643;background:conic-gradient(#e4dbb7 0deg 39deg,#607d83 40deg 79deg,#c9d6c8 80deg 159deg,#607d83 160deg 199deg,#c9d6c8 200deg 279deg,#607d83 280deg 319deg,#e4dbb7 320deg);box-shadow:0 0 0 1px #778f92;image-rendering:pixelated}
+#cursor-bot .bot-hub::before{left:2px;top:2px;width:2px;height:2px;background:#324a54;border-radius:50%}
+#cursor-bot .bot-hub::after{content:none}
+#cursor-bot .bot-tire::after{z-index:1;inset:0;border-radius:25%;background:repeating-linear-gradient(0deg,#9aada8 0 1px,#3b4e58 1px 3px,#202f3a 3px 4px);background-position:0 var(--tread-y,0px)}
+#cursor-bot[data-dir="n"] .bot-tire,#cursor-bot[data-dir="s"] .bot-tire{border-radius:30% 30% 38% 38%;box-shadow:inset 0 -2px #263744}
+#cursor-bot[data-drive="roll"]:not([data-seat]) .bot-wheel::after{content:"";position:absolute;left:2px;right:2px;bottom:0;height:2px;border-radius:50%;background:#182735;opacity:var(--wheel-contact,.4);pointer-events:none;z-index:-1}
+#cursor-bot[data-drive="roll"]:not([data-seat]) .bot-shell{transform-origin:50% 90%;scale:var(--body-wide,1) var(--body-tall,1)}
+@media(prefers-reduced-motion:reduce){#cursor-bot[data-drive="roll"] .bot-shell{scale:1}#cursor-bot .bot-tire{transform:skewY(var(--wheel-slant,0deg)) scale(var(--wheel-perspective,1),1)}}
 </style></head><body><main>
 <details id="hud"><summary aria-label="Open menu, search and accessibility controls">Menu</summary><div id="hud-panel"><header><h1>PersonalRealm</h1><form id="search-form" action="https://www.google.com/search" method="get" role="search"><label for="query" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">Search the web</label><input id="query" name="q" type="search" placeholder="Where are we going today?" required><button type="submit">Search</button></form></header>
 <nav id="quicklinks" aria-label="Quick destinations"><a href="https://chatgpt.com/">ChatGPT</a><a href="https://github.com/">GitHub</a><a href="https://mail.google.com/">Gmail</a><a href="https://calendar.google.com/">Calendar</a><a id="projects" href="https://github.com/Nate27624">Projects / GitHub</a><a href="#portfolio">Portfolio</a></nav>
@@ -712,8 +723,8 @@ function wheelTravelAngle(angle,dx,dy,radius=4.5){
 function cartoonWheelPose(angle){
  const frame=Math.floor(((angle%360+360)%360)/45);
  const poses=[
-  [0,1,1,0,0],[45,.94,1.08,-1,-1.5],[90,1.12,.89,1,.5],[135,1.04,.96,2,1],
-  [180,1,1,0,0],[225,.94,1.08,-1,-1.5],[270,1.12,.89,1,.5],[315,1.04,.96,2,1]
+  [0,1,1,0,0],[45,.86,1.17,1,-2],[90,1.24,.80,2,1.5],[135,1.08,.94,3,.75],
+  [180,1,1,4,0],[225,.86,1.17,5,-2],[270,1.24,.80,6,1.5],[315,1.08,.94,7,.75]
  ];
  const [rotation,wide,tall,tread,bounce]=poses[frame];
  return {frame,rotation,wide,tall,tread,bounce};
@@ -919,7 +930,7 @@ function applyPlayerFacing(dir){
  for(const [key,value] of Object.entries(props))cursor.style.setProperty(key,String(value));
 }
 applyPlayerFacing("s");
-function clearTrail(){if(trailTimer!==null){clearTimeout(trailTimer);trailTimer=null;}cursor.dataset.dashing="false";cursor.style.setProperty("--wheel-suspension","0px");}
+function clearTrail(){if(trailTimer!==null){clearTimeout(trailTimer);trailTimer=null;}cursor.dataset.dashing="false";cursor.style.setProperty("--wheel-suspension","0px");for(const key of ["--tire-wide","--tire-tall","--body-wide","--body-tall"])cursor.style.setProperty(key,"1");cursor.style.setProperty("--wheel-contact",".4");}
 function hideCursor(){clearSeat();if(phaseTimer!==null)clearTimeout(phaseTimer);phaseTimer=null;phaseGate={since:null,mode:"normal",wait:0};wheelDrive={since:null,mode:"flight",wait:0};wheelAngle=0;facingPoint=null;cursor.dataset.drive="flight";delete cursor.dataset.driveAnim;cursor.dataset.wheelFrame="0";cursor.style.setProperty("--wheel-turn","0deg");cursor.style.setProperty("--wheel-pose","0deg");cursor.style.setProperty("--tire-wide","1");cursor.style.setProperty("--tire-tall","1");cursor.style.setProperty("--tread-y","0px");scene.classList.remove("cursor-active");cursor.hidden=true;resetShadow();if(shadowDebug)shadowDebug.ray.hidden=true;cursor.dataset.phasing="false";glint.hidden=true;pointerLast=null;cursor.dataset.pressed="false";cursor.dataset.hover="false";clearTrail();}
 function useDestinationMode(){delete root.dataset.input;hideCursor();}
 function syncCursor(){cursor.dataset.animate=String(moving());if(!moving())clearTrail();if(seatState)scheduleSeat();}
@@ -1011,10 +1022,15 @@ function pointerMove(e){
     const pose=cartoonWheelPose(wheelAngle);
     cursor.dataset.wheelFrame=String(pose.frame);
     cursor.style.setProperty("--wheel-pose",pose.rotation+"deg");
-    cursor.style.setProperty("--tire-wide",String(pose.wide));
-    cursor.style.setProperty("--tire-tall",String(pose.tall));
+    const speed=Math.hypot(dx,dy)/Math.max(8,e.timeStamp-pointerLast.t);
+    const energy=Math.min(1,.35+speed*.8);
+    cursor.style.setProperty("--tire-wide",String(1+(pose.wide-1)*energy));
+    cursor.style.setProperty("--tire-tall",String(1+(pose.tall-1)*energy));
     cursor.style.setProperty("--tread-y",pose.tread+"px");
-    cursor.style.setProperty("--wheel-suspension",pose.bounce+"px");
+    cursor.style.setProperty("--wheel-suspension",(pose.bounce*energy).toFixed(2)+"px");
+    cursor.style.setProperty("--body-wide",String(1+(pose.wide-1)*energy*.22));
+    cursor.style.setProperty("--body-tall",String(1+(pose.tall-1)*energy*.22));
+    cursor.style.setProperty("--wheel-contact",String(.4+(pose.wide-1)*energy));
     if(trailTimer!==null)clearTimeout(trailTimer);
     trailTimer=setTimeout(clearTrail,100);
   }
