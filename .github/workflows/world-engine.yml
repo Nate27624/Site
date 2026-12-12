@@ -1,0 +1,34 @@
+name: World engine branch acceptance
+on:
+  push:
+    branches: [world-engine/shared-navigation]
+  pull_request:
+    branches: [main]
+    paths: [index.html, tests/world-navigation.cjs, tests/test_browser.py]
+permissions:
+  contents: read
+jobs:
+  simulation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/world-navigation.cjs
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright pillow
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/test_browser.py
+      - run: SITE_REAL_ART=1 SITE_SCREENSHOTS=homepage-screenshots python tests/test_browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-engine-screenshots
+          path: homepage-screenshots/
