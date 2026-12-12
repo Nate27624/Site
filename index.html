@@ -932,8 +932,9 @@ const exhaustCels={
 };
 function exhaustProfile(speed){
  const v=Math.max(0,Number.isFinite(speed)?speed:0);
- if(v<.32)return {fire:0,spacing:Infinity,size:0};
- const fire=Math.max(.25,Math.min(1,(v-.25)/1.35));
+ // Speed is CSS pixels per millisecond: only deliberate fast swipes ignite.
+ if(v<1.2)return {fire:0,spacing:Infinity,size:0};
+ const fire=Math.max(.35,Math.min(1,(v-1.2)/1.6+.35));
  return {fire,spacing:5-1.5*fire,size:1+fire*1.25};
 }
 function wheelTravelAngle(angle,dx,dy,radius=4.5){
@@ -1186,8 +1187,9 @@ function emitGroundExhaust(e,presentation){
  const p=presentation?.shadow;
  if(!p?.surface||p.source==="air"||presentation.phasing||p.height>19||!shadowCoreFits(p.x,p.y)){resetFireAnchor();return;}
  const profile=exhaustProfile(speed),current={x:p.x,y:p.y,surface:p.surface};
+ // Do not connect a fast swipe to a stretch of previously slow movement.
+ if(!profile.fire||distance<1){resetFireAnchor();return;}
  const previous=exhaustAnchor;exhaustAnchor=current;
- if(!profile.fire||distance<1){exhaustCarry=0;return;}
  if(!previous||previous.surface!==current.surface||!shadowSegmentFits(previous,current)){exhaustCarry=0;addExhaustParticle(current.x,current.y,profile,now);return;}
  const vx=current.x-previous.x,vy=current.y-previous.y,d=Math.hypot(vx,vy);
  if(d<.1)return;
