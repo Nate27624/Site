@@ -43,7 +43,10 @@ try:
             if "objects=world" in mode:
                 assert page.locator("#scene").get_attribute("data-world-objects") == "ready"
                 assert page.evaluate("""()=>{const s=document.querySelector('#scene'),n=worldObjectRecords.size;
-                    return n>=5 && worldObjectParts.has('sofa') &&
+                    return n>=15 && ['sofa','coffee-table','search-globe','table-mug-left','table-mug-right','desk-chair','terrace-bench','kitchen-stool-left','kitchen-stool-right'].every(id=>worldObjectRecords.has(id)) &&
+                        worldObjectRecords.get('table-mug-left').parent==='coffee-table' &&
+                        worldObjectRecords.get('table-mug-left').footprint===null &&
+                        worldObjectRecords.get('coffee-table').footprint.length>=3 &&
                         railFamilies.every(f=>[...worldObjectRecords.values()].some(r=>r.family===f)) &&
                         Number(s.dataset.worldObjectPixels)>1000 &&
                         getComputedStyle(s).backgroundImage==='none' &&
@@ -92,7 +95,19 @@ try:
                 print("Player rendered pixels:",mode,x,y,changed,flush=True)
                 assert changed>12, (mode,x,y,changed,bot.evaluate("e=>({mode:e.dataset.mode,fade:e.dataset.stairFade,clip:e.parentElement.style.clipPath.slice(0,120)})"),errors)
             assert not errors,errors
+        # Real animation writes to owned sprites, not duplicated ambient crops.
         page.emulate_media(reduced_motion="no-preference")
+        page.goto(url + "?view=full&stairs=independent&objects=world")
+        page.wait_for_function("document.querySelector('#scene').dataset.worldObjects==='ready' && Number(document.querySelector('#scene').dataset.ambientStep)>2", timeout=30000)
+        page.wait_for_function("""()=>{const c=document.querySelector('[data-world-object="table-mug-left"]');
+            return c && c.dataset.worldFrame!==undefined &&
+                document.querySelector('[data-furniture="desk-chair"]')?.hidden &&
+                document.querySelector('[data-ambient="globe"]')?.hidden;}""", timeout=15000)
+        assert page.evaluate("""()=>{const c=document.querySelector('[data-world-object="desk-chair"]'),p=worldStripBase.get(c),
+            d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+            return d.every((v,i)=>i%4!==3||v===p.pixels[i]);}""")
+        assert not errors, errors
+        page.screenshot(path=str(out / "world-furniture-motion.png"))
         page.goto(url + "?sprites=review")
         assert not errors, errors
         page.wait_for_function("document.querySelector('#scene')?.dataset.spriteMode === 'review' && document.querySelector('#scene')?.dataset.depthRefined === 'true'", timeout=120000)
