@@ -1641,7 +1641,7 @@ function drawPropMotion(ms){
 // their exposed backing from neighboring source pixels, and move the original cel.
 const articulated=new Map();
 const rgbAt=(x,y)=>{const p=(Math.round(y)*artW+Math.round(x))*4;return [nativePixels[p],nativePixels[p+1],nativePixels[p+2]];};
-function buildArticulation(id,rect,predicate,pivot,mode,source){
+function buildArticulation(id,rect,predicate,pivot,mode,source,options={}){
  const [rx,ry,rw,rh]=rect.map(Math.round),x=Math.max(0,rx),y=Math.max(0,ry),w=Math.min(artW,rx+rw)-x,h=Math.min(artH,ry+rh)-y;
  if(w<=0||h<=0)return null;
  const mask=new Uint8Array(w*h);
@@ -1661,17 +1661,27 @@ function buildArticulation(id,rect,predicate,pivot,mode,source){
  canvas.dataset.articulation=id;canvas.style.cssText="left:"+x/artW*100+"%;top:"+y/artH*100+"%;width:"+w/artW*100+"%;height:"+h/artH*100+"%";
  const sg=sprite.getContext("2d"),bg=back.getContext("2d"),g=canvas.getContext("2d");
  const si=sg.createImageData(w,h),bi=bg.createImageData(w,h);
- // Four directional searches give an approximate local background only where
- // original moving pixels must be removed. All unrelated pixels stay transparent.
+ // Source sprite and removal mask are separate. A narrow expanded removal
+ // contour prevents stationary antialiased remnants around moving objects.
+ const removed=mask.slice();
+ if(options.remove)for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(options.remove(x+i,y+j))removed[j*w+i]=1;
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-  const k=j*w+i;if(!mask[k])continue;const p=((y+j)*artW+x+i)*4;
-  si.data.set(nativePixels.subarray(p,p+4),k*4);
-  let rgb=[0,0,0],weight=0;
+  const k=j*w+i,p=((y+j)*artW+x+i)*4;
+  if(mask[k]){
+   si.data.set(nativePixels.subarray(p,p+4),k*4);
+   if(options.spritePixel){const rgb=options.spritePixel(x+i,y+j);if(rgb)for(let c=0;c<3;c++)si.data[k*4+c]=rgb[c];}
+  }
+  if(!removed[k]||mode==="sway")continue;
+  const repaired=options.repair?.(x+i,y+j);
+  if(repaired){for(let c=0;c<3;c++)bi.data[k*4+c]=repaired[c];bi.data[k*4+3]=255;continue;}
+  // Fixed source ring/core geometry needs no speculative background repair.
+  if(mode==="orbit"){bi.data.set(nativePixels.subarray(p,p+4),k*4);continue;}
+  const rgb=[0,0,0];let weight=0;
   for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){
    for(let d=1;d<=90;d++){
     const xx=i+dx*d,yy=j+dy*d;
     if(xx<0||yy<0||xx>=w||yy>=h)break;
-    if(mask[yy*w+xx])continue;
+    if(removed[yy*w+xx])continue;
     const q=((y+yy)*artW+x+xx)*4,z=1/Math.sqrt(d);
     for(let c=0;c<3;c++)rgb[c]+=nativePixels[q+c]*z;
     weight+=z;break;
@@ -1682,6 +1692,7 @@ function buildArticulation(id,rect,predicate,pivot,mode,source){
  sg.putImageData(si,0,0);bg.putImageData(bi,0,0);
  g.imageSmoothingEnabled=false;ambientLayer.insertBefore(canvas,koiLayer);
  const o={id,x,y,w,h,canvas,g,sprite,back,pivot:[pivot[0]-x,pivot[1]-y],mode,source,count};
+ if(mode==="sway")prepareCanopyWarp(o,mask);
  articulated.set(id,o);return o;
 }
 // These traces are measured against the actual 1670×941 clean plate.
@@ -1694,7 +1705,7 @@ const sourcePlanets=[
  {x:1024,y:215,r:12,cx:966,cy:205,tilt:-.22,ratio:.38,period:27000},
  {x:1071,y:175,r:5,cx:966,cy:205,tilt:-.22,ratio:.38,period:27000}
 ];
-function planetIndex(x,y){return sourcePlanets.findIndex(p=>((x-p.x)/p.r)**2+((y-p.y)/p.r)**2<1.04);}
+function planetIndex(x,y,pad=0){return sourcePlanets.findIndex(p=>((x-p.x)/(p.r+pad))**2+((y-p.y)/(p.r+pad))**2<1.04);}
 function inOrreryCore(x,y){return ((x-954)/32)**2+((y-209)/34)**2<1.06||(Math.abs(x-954)<8&&((y>167&&y<179)||(y>239&&y<262)));}
 function nearRing(x,y){
  for(const path of ringPaths)for(let i=1;i<path.length;i++){
@@ -1722,6 +1733,79 @@ function orbitPosition(p,ms){
  const U=u*Math.cos(a)-v*Math.sin(a),V=(u*Math.sin(a)+v*Math.cos(a))*p.ratio;
  return {x:p.cx+U*c-V*s,y:p.cy+U*s+V*c,rear:V<0};
 }
+// Warp an entire locally blended source patch rather than moving thousands of
+// disjoint pink flower pixels. The original backdrop and highlights stay coherent.
+function prepareCanopyWarp(o,mask){
+ const {w,h,x,y}=o,n=w*h,dist=new Uint8Array(n);dist.fill(255);
+ const queue=new Int32Array(n);let head=0,tail=0;
+ for(let k=0;k<n;k++)if(mask[k]){dist[k]=0;queue[tail++]=k;}
+ while(head<tail){const k=queue[head++],d=dist[k]+1;if(d>14)continue;
+  const i=k%w,j=Math.floor(k/w);
+  for(const q of [i?k-1:-1,i<w-1?k+1:-1,j?k-w:-1,j<h-1?k+w:-1])if(q>=0&&dist[q]===255){dist[q]=d;queue[tail++]=q;}
+ }
+ const raw=new Uint8ClampedArray(n*4);
+ for(let j=0;j<h;j++){const p=((y+j)*artW+x)*4;raw.set(nativePixels.subarray(p,p+w*4),j*w*4);}
+ o.warp={dist,raw,out:o.g.createImageData(w,h)};
+}
+function drawCanopy(o,ms){
+ const {w,h,g,pivot:[cx,cy],warp:{dist,raw,out}}=o;out.data.fill(0);
+ for(let j=0;j<h;j++){
+  const f=Math.max(0,Math.min(1,(cy-j)/Math.max(1,cy)));
+  const breeze=(9*Math.sin(ms/1450+j*.008)+3*Math.sin(ms/780-j*.013))*f*f;
+  for(let i=0;i<w;i++){
+   const k=j*w+i;if(dist[k]>14)continue;
+   const t=1-dist[k]/15,weight=t*t*(3-2*t),sx=Math.max(0,Math.min(w-1,i-Math.round(breeze*weight)));
+   out.data.set(raw.subarray((j*w+sx)*4,(j*w+sx)*4+4),k*4);
+  }
+ }
+ g.putImageData(out,0,0);
+}
+function nearBlade(x,y,pad=0){
+ return windmillBlades.some(p=>inPolygon([x,y],p)||p.some((v,i)=>{
+  const q=p[(i+1)%p.length],dx=q[0]-v[0],dy=q[1]-v[1],t=Math.max(0,Math.min(1,((x-v[0])*dx+(y-v[1])*dy)/(dx*dx+dy*dy||1)));
+  return (x-v[0]-t*dx)**2+(y-v[1]-t*dy)**2<=pad*pad;
+ }));
+}
+function skyRepair(x,y){
+ const sum=[0,0,0];let weight=0;
+ for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]]){
+  for(let d=2;d<=64;d++){
+   const xx=x+dx*d,yy=y+dy*d;if(xx<0||yy<0||xx>=artW||yy>=artH)break;
+   const [r,g,b]=rgbAt(xx,yy);
+   if(r>=110||b<=r+20||b<=g+10)continue;
+   const z=1/Math.sqrt(d);sum[0]+=r*z;sum[1]+=g*z;sum[2]+=b*z;weight+=z;break;
+  }
+ }
+ const noise=((x*17+y*29)%7)-3;
+ return weight?sum.map(v=>Math.round(v/weight+noise)):[27,45,97];
+}
+function orreryRepair(x,y){
+ const p=planetIndex(x,y,2.5);if(p<0)return null;
+ if(p===0){
+  // The large purple planet hides the observatory's horizontal timber beam.
+  // Reconstruct that beam from an unobstructed section of the same beam.
+  const rel=y-(134+(x-974)*.065);
+  if(rel>=-1&&rel<=14){
+   const donorX=966+((x-990+80)%8),donorY=Math.round(134+rel);
+   return rgbAt(donorX,donorY);
+  }
+ }
+ return skyRepair(x,y);
+}
+function restoreHiddenRingSegments(o){
+ // Redraw only the missing portions of the orbit tracks that were obscured
+ // by the original planet positions. Never paint across the surrounding sky.
+ const {g,x,y}=o;
+ g.save();g.translate(-x,-y);g.beginPath();
+ for(const p of sourcePlanets){g.moveTo(p.x+p.r+2.5,p.y);g.arc(p.x,p.y,p.r+2.5,0,Math.PI*2);}
+ g.clip();g.lineCap="round";g.lineJoin="round";
+ for(let i=0;i<ringPaths.length;i++){
+  const path=ringPaths[i];g.beginPath();g.moveTo(...path[0]);for(const p of path.slice(1))g.lineTo(...p);
+  g.strokeStyle=i===0?"#ec9b36":"#b99647";g.lineWidth=i===0?2.8:1.4;g.stroke();
+  g.strokeStyle=i===0?"#fff1ac":"#ead59a";g.lineWidth=i===0?1:0.6;g.stroke();
+ }
+ g.restore();
+}
 let articulationReady=false;
 function prepareArticulations(){
  if(articulationReady)return;articulationReady=true;
@@ -1729,28 +1813,28 @@ function prepareArticulations(){
   inPolygon([x,y],canopyTrace)&&((r>95&&r>g+10&&b>g+4&&r>b-25)||(r>220&&g>180&&b>190&&r>g+3)),[144,579],"sway",null);
  const orrery=buildArticulation("gold-orrery",[710,25,500,330],(r,g,b,x,y)=>{
   if(x<840||x>1090||y<115||y>262)return false;
-  if(planetIndex(x,y)>=0)return r>100&&(r>g+6||(r>200&&g>150));
+  if(planetIndex(x,y)>=0)return r>80&&(r>g+3||(r>180&&g>145))&&r>b-65;
   if(inOrreryCore(x,y))return r>135&&((r>g+5&&g>b+9)||(r>222&&g>180));
   return nearRing(x,y)&&((r>150&&g>80&&r>b+35&&g>b+18&&(r>204||g>155))||(r>225&&g>190&&b>120));
- },[954,209],"orbit","Orrery");
+ },[954,209],"orbit","Orrery",{remove:(x,y)=>planetIndex(x,y,2.5)>=0,repair:orreryRepair});
  if(orrery)splitOrrery(orrery);
  // The original background turbine has three pink blades. Keep hub, tower
  // and rear tail fixed; rotate the three traced blades around their axle.
  buildArticulation("windmill",[125,0,115,109],(r,g,b,x,y)=>
-  windmillBlades.some(p=>inPolygon([x,y],p))&&r>100&&(r>g+9||(r>180&&g>145&&b>140)),[180,50],"wind",null);
+  nearBlade(x,y,1.6)&&Math.hypot(x-180,y-50)>5&&r>70&&(r>g+5&&(r>b-25)||r>175&&g>140&&b>130),[180,50],"wind",null,{remove:(x,y)=>nearBlade(x,y,2.6)&&Math.hypot(x-180,y-50)>5,repair:skyRepair});
  scene.dataset.articulationStatus=JSON.stringify({objects:[...articulated.values()].map(o=>({id:o.id,pixels:o.count,rect:[o.x,o.y,o.w,o.h]})),windmill:{x:180,y:50,blades:3},waterfalls:6});
 }
 function drawOrrery(o,ms){
- const {g,parts,x,y,pivot:[cx,cy]}=o;
- const tilt=.085*Math.sin(ms/2400),scale=.96+.04*Math.cos(ms/2200);
- const rock=fn=>{g.save();g.translate(cx,cy);g.rotate(tilt);g.scale(scale,1);g.translate(-cx,-cy);fn();g.restore();};
+ const {g,parts}=o;
+ restoreHiddenRingSegments(o);
  const planets=sourcePlanets.map((p,i)=>({...orbitPosition(p,ms),p,i}));
  const drawPlanet=q=>{g.drawImage(parts[q.i+2],Math.round(q.x-q.p.x),Math.round(q.y-q.p.y));};
- // The actual four baked planetary bodies travel along projected ellipses.
- // Rear bodies are behind the source central sphere; near bodies in front.
- rock(()=>{g.drawImage(parts[0],0,0);for(const q of planets)if(q.rear)drawPlanet(q);});
- g.save();g.translate(cx,cy);g.rotate(.035*Math.sin(ms/1250));g.translate(-cx,-cy);g.drawImage(parts[1],0,0);g.restore();
- rock(()=>{for(const q of planets)if(!q.rear)drawPlanet(q);});
+ // Use the real original ring pixels and original planetary bodies. Keep the
+ // ring support geometry registered to the window, and let light travel along it.
+ g.filter="brightness("+(1+.07*Math.sin(ms/1200))+")";g.drawImage(parts[0],0,0);g.filter="none";
+ for(const q of planets)if(q.rear)drawPlanet(q);
+ g.filter="brightness("+(1+.055*Math.sin(ms/770))+")";g.drawImage(parts[1],0,0);g.filter="none";
+ for(const q of planets)if(!q.rear)drawPlanet(q);
 }
 function drawArticulations(ms){
  prepareArticulations();
@@ -1759,12 +1843,7 @@ function drawArticulations(ms){
   canvas.hidden=!!source&&activeEffects.has(source);if(canvas.hidden)continue;
   g.clearRect(0,0,w,h);g.drawImage(back,0,0);
   if(mode==="sway"){
-   // Scanline deformation: canopy tips follow a slow breeze, trunk stays planted.
-   for(let j=0;j<h;j++){
-    const f=Math.max(0,Math.min(1,(cy-j)/Math.max(1,cy)));
-    const shift=Math.round((10*Math.sin(ms/1450+j*.008)+3*Math.sin(ms/780-j*.013))*f*f);
-    g.drawImage(sprite,0,j,w,1,shift,j,w,1);
-   }
+   drawCanopy(o,ms);
   }else if(mode==="orbit"){
    drawOrrery(o,ms);
   }else{
