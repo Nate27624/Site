@@ -33,9 +33,29 @@ try:
         assert not errors, errors
         page.wait_for_function("document.querySelector('#scene')?.dataset.stairArtwork === 'independent' && Number(document.querySelector('#scene')?.dataset.ambientStep) >= 2", timeout=20000)
         assert not errors, errors
+        # Phase A is now the default, and all its sprites use the shared world toggle.
+        for mode in ["?view=full&worldDebug=1", "?view=full&stairs=independent&objects=world&worldDebug=1"]:
+            page.goto(url + mode)
+            page.wait_for_function("document.querySelector('#scene').dataset.phaseA==='ready' && document.querySelector('#scene').dataset.depthRefined==='true'", timeout=30000)
+            assert page.evaluate("""()=>{const s=document.querySelector('#scene'), parts=[...s.querySelectorAll('[data-phase-a-object]')];
+                return new Set(parts.map(c=>c.dataset.phaseAObject)).size===20 &&
+                    s.dataset.phaseAObjectCount==='20' &&
+                    document.querySelector('#workstation-phase-a-backing')!==null &&
+                    worldObjectRecords.get('workstation-mug').parent==='workstation' &&
+                    parts.every(c=>!c.hidden && c.dataset.worldSource==='authored-sprite');}""")
+            page.emulate_media(reduced_motion="reduce")
+            page.screenshot(path=str(out / ("phase-a-world.png" if "objects=world" in mode else "phase-a-homepage.png")))
+            page.get_by_role("button",name="Hide world objects").click()
+            assert page.evaluate("""()=>[...document.querySelectorAll('[data-world-object]')].every(c=>c.hidden) &&
+                !document.querySelector('#workstation-phase-a-backing').hidden""")
+            page.screenshot(path=str(out / ("phase-a-world-clean.png" if "objects=world" in mode else "phase-a-homepage-clean.png")))
+            page.get_by_role("button",name="Show world objects").click()
+            assert page.evaluate("()=>[...document.querySelectorAll('[data-phase-a-object]')].every(c=>!c.hidden)")
+            assert not errors, errors
+            page.emulate_media(reduced_motion="no-preference")
         # The normal homepage must show the authored chair without enabling
         # the rest of the experimental world renderer.
-        page.goto(url + "?view=full")
+        page.goto(url + "?view=full&phaseA=legacy")
         page.wait_for_function("document.querySelector('#scene').dataset.authoredChair==='ready' && document.querySelector('#scene').dataset.authoredDesk==='ready'", timeout=30000)
         assert page.locator("#scene").get_attribute("data-chair-artwork") == "swivel-atlas"
         assert page.evaluate("""()=>worldObjectRecords.size===2 &&
@@ -77,14 +97,14 @@ try:
         assert not errors, errors
         # A missing atlas must retain the independent static chair and seat.
         page.route("**/assets/objects/desk-chair/swivel.png",lambda route:route.abort())
-        page.goto(url + "?view=full")
+        page.goto(url + "?view=full&phaseA=legacy")
         page.wait_for_function("document.querySelector('#scene').dataset.authoredChair==='ready'",timeout=30000)
         assert page.locator("#scene").get_attribute("data-chair-artwork")=="static-fallback"
         assert page.locator('[data-world-object="desk-chair"]').is_visible()
         page.unroute("**/assets/objects/desk-chair/swivel.png")
         assert not errors, errors
         # The clean repair must have no hard perimeter seam against the source.
-        page.goto(url + "?view=full&chair=hidden&desk=legacy")
+        page.goto(url + "?view=full&phaseA=legacy&chair=hidden&desk=legacy")
         page.wait_for_function("document.querySelector('#scene').dataset.chairInspection==='hidden'", timeout=30000)
         assert not page.locator('[data-world-object="desk-chair"]').is_visible()
         edge = page.evaluate("""async()=>{const c=document.querySelector('#desk-chair-backing'),img=new Image();
@@ -104,13 +124,13 @@ try:
         page.locator("#desk-chair-backing").screenshot(path=str(out / "chair-free-native-repair.png"))
         assert not errors,errors
         # A full-size authored desk is separate from its clean backing and chair.
-        page.goto(url + "?view=full&desk=hidden&chair=hidden")
+        page.goto(url + "?view=full&phaseA=legacy&desk=hidden&chair=hidden")
         page.wait_for_function("document.querySelector('#scene').dataset.deskInspection==='hidden'",timeout=30000)
         assert page.evaluate("""()=>{const parts=[...document.querySelectorAll('[data-world-object="workstation"]')];return parts.length>20&&parts.every(c=>c.hidden)&&Number(document.querySelector('#scene').dataset.authoredDeskPixels)>10000;}""")
         assert not page.locator('[data-world-object="desk-chair"]').is_visible()
         assert page.locator("#workstation-backing").is_visible()
         page.locator("#workstation-backing").screenshot(path=str(out/"workstation-clean-backing.png"))
-        page.goto(url+"?view=full&chair=hidden")
+        page.goto(url+"?view=full&phaseA=legacy&chair=hidden")
         page.wait_for_function("document.querySelector('#scene').dataset.authoredDesk==='ready'",timeout=30000)
         assert page.evaluate("""()=>[...document.querySelectorAll('[data-world-object="workstation"]')].every(c=>!c.hidden)""")
         page.screenshot(path=str(out/"workstation-redesign.png"))
@@ -119,7 +139,7 @@ try:
         # Freeze ambient animation and compare the robot bounding box with and
         # without the robot; DOM visibility alone cannot detect a fully clipped bot.
         page.emulate_media(reduced_motion="reduce")
-        for mode in ["?view=full", "?view=full&stairs=independent", "?view=full&stairs=independent&objects=world&worldDebug=1"]:
+        for mode in ["?view=full&phaseA=legacy", "?view=full&phaseA=legacy&stairs=independent", "?view=full&phaseA=legacy&stairs=independent&objects=world&worldDebug=1"]:
             page.goto(url + mode)
             page.wait_for_function("document.querySelector('#scene')?.dataset.depthRefined === 'true'", timeout=20000)
             if "objects=world" in mode:
@@ -241,7 +261,7 @@ try:
             assert not errors,errors
         # Real animation writes to owned sprites, not duplicated ambient crops.
         page.emulate_media(reduced_motion="no-preference")
-        page.goto(url + "?view=full&stairs=independent&objects=world")
+        page.goto(url + "?view=full&phaseA=legacy&stairs=independent&objects=world")
         page.wait_for_function("document.querySelector('#scene').dataset.worldObjects==='ready' && Number(document.querySelector('#scene').dataset.ambientStep)>2", timeout=30000)
         page.wait_for_function("""()=>{const c=document.querySelector('[data-world-object="table-mug-left"]');
             return c && c.dataset.worldFrame!==undefined &&
