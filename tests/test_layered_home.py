@@ -12,16 +12,27 @@ try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={'width': 1344, 'height': 756})
-        for suffix in ('', '?view=full', '?view=full&v=16'):
+        for suffix in ('', '?view=full', '?view=full&v=18'):
             page.goto(f'http://127.0.0.1:{server.server_port}/index.html{suffix}')
             page.wait_for_function("""() => {
                 const s=document.querySelector('#layered-stage'), h=document.querySelector('#layered-house'), d=document.querySelector('#layered-dome'), sky=document.querySelector('#layered-sky');
                 return s.dataset.foundation==='raw' && h.naturalWidth===1344 && d.naturalWidth===1344 && sky.naturalWidth===1344 && !d.hidden && document.querySelector('#layered-greenhouse').naturalWidth===1344 && !document.querySelector('#layered-greenhouse').hidden && ['sofa','coffee-table','workstation'].every(id=>{const im=document.querySelector('#layered-'+id);return im.naturalWidth>0&&!im.hidden});
             }""")
-            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=16'
+            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=18'
             assert page.locator('#layered-house-select').input_value() == 'raw'
             assert page.evaluate("""() => Number(getComputedStyle(document.querySelector('#layered-house')).zIndex)>Number(getComputedStyle(document.querySelector('#layered-dome')).zIndex)""")
             assert not page.locator('#layered-house').evaluate("(e)=>e.classList.contains('dome-cutout')")
+        # Restore the original explorer in the raw scene, including rolling and flight.
+        stage = page.locator('#layered-stage').bounding_box()
+        def move(x, y):
+            page.mouse.move(stage['x']+x*stage['width']/1344, stage['y']+y*stage['height']/756)
+        move(600, 470)
+        page.wait_for_function("document.querySelector('#layered-player').dataset.drive==='roll' && !document.querySelector('#layered-player').hidden")
+        move(615, 470)
+        page.wait_for_function("document.querySelector('#layered-player').dataset.wheelFrame!==undefined")
+        move(100, 20)
+        page.wait_for_function("document.querySelector('#layered-player').dataset.drive==='flight'")
+        assert page.locator('#layered-player-fx').evaluate("(e)=>Number(e.dataset.fire||0)===0")
         page.locator('#layered-tools summary').click()
         for sprite in ('sofa','coffee-table','workstation'):
             page.locator(f'#layered-{sprite}-toggle').uncheck()
@@ -46,7 +57,7 @@ try:
         page.locator('#layered-tools summary').click()
         out=root/'homepage-screenshots'
         out.mkdir(exist_ok=True)
-        page.screenshot(path=str(out/'raw-foundation-v17.png'))
+        page.screenshot(path=str(out/'raw-foundation-v18.png'))
         browser.close()
 finally:
     server.shutdown()
