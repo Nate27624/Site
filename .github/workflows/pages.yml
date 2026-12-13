@@ -20,6 +20,7 @@ on:
       - assets/objects/lab-parts/**
       - assets/objects/observatory-parts/**
       - assets/objects/outdoor-parts/**
+      - assets/objects/wall-parts/**
       - .github/workflows/pages.yml
 
 permissions:
@@ -104,6 +105,10 @@ jobs:
           mkdir -p _site/assets/objects/outdoor-parts
           for part in manifest.json bench.svg lantern.svg crate.svg portal-plant.svg planter.svg outdoor-backing.svg; do
             cp "assets/objects/outdoor-parts/$part" "_site/assets/objects/outdoor-parts/$part"
+          done
+          mkdir -p _site/assets/objects/wall-parts
+          for part in manifest.json wall-backing.svg console.svg console-screen.svg lab-wall-display-a-frame.svg lab-wall-display-a-screen.svg lab-wall-display-b-frame.svg lab-wall-display-b-screen.svg lab-wall-display-c-frame.svg lab-wall-display-c-screen.svg lab-wall-display-d-frame.svg lab-wall-display-d-screen.svg; do
+            cp "assets/objects/wall-parts/$part" "_site/assets/objects/wall-parts/$part"
           done
           test -s art-lab/parallel-assets/repairs/greenhouse-bed.png
           test -s art-lab/parallel-assets/repairs/lounge.png

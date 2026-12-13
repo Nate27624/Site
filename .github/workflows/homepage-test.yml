@@ -12,6 +12,8 @@ on:
       - assets/objects/lab-parts/**
       - assets/objects/observatory-parts/**
       - assets/objects/outdoor-parts/**
+      - assets/objects/wall-parts/**
+      - tests/test_wall_parts.py
       - tests/test_outdoor_parts.py
       - tests/test_lab_parts.py
       - tests/test_observatory_parts.py
@@ -40,6 +42,7 @@ jobs:
       - run: python tests/test_lab_parts.py
       - run: python tests/test_observatory_parts.py
       - run: python tests/test_outdoor_parts.py
+      - run: python tests/test_wall_parts.py
       - run: node tests/sprite-extraction.cjs
       - run: node tests/engine-foundation.mjs
       - run: python tests/test_sprite_review.py
