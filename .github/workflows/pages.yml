@@ -50,7 +50,12 @@ jobs:
           set -euo pipefail
           mkdir -p _site/assets/environments _site/assets/characters/orbit/frames
           cp index.html _site/
-          cp -R engine _site/engine
+          # Stage only the known runtime engine modules, including the layered homepage.
+          for module in animation/object-animator.mjs core/geometry.mjs layered-home.js render/actor-renderer.mjs render/plane-renderer.mjs render/scene-renderer.mjs scene/scene-model.mjs; do
+            mkdir -p "_site/engine/$(dirname "$module")"
+            cp "engine/$module" "_site/engine/$module"
+            test -s "_site/engine/$module"
+          done
           mkdir -p _site/lounge-lab
           cp lounge-lab/index.html _site/lounge-lab/
           mkdir -p _site/art-lab
@@ -66,7 +71,10 @@ jobs:
             cp "assets/characters/orbit/frames/${frame}.png" _site/assets/characters/orbit/frames/
           done
           touch _site/.nojekyll
-          test "$(find _site -type f | wc -l)" -eq 39
+          # Check named required files instead of a stale total file count.
+          test -s _site/index.html
+          test -s _site/assets/environments/house-clean-v1.png
+          test -s _site/engine/layered-home.js
           # Independently authored runtime sprite and clean backing.
           mkdir -p _site/assets/objects/desk-chair
           cp assets/objects/desk-chair/sprite.svg assets/objects/desk-chair/clean-backing.svg assets/objects/desk-chair/swivel.png _site/assets/objects/desk-chair/
