@@ -12,13 +12,13 @@ try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={'width': 1344, 'height': 756})
-        for suffix in ('', '?view=full', '?view=full&v=24'):
+        for suffix in ('', '?view=full', '?view=full&v=25'):
             page.goto(f'http://127.0.0.1:{server.server_port}/index.html{suffix}')
             page.wait_for_function("""() => {
                 const s=document.querySelector('#layered-stage'), h=document.querySelector('#layered-house'), d=document.querySelector('#layered-dome'), sky=document.querySelector('#layered-sky');
                 return s.dataset.foundation==='raw' && h.naturalWidth===1344 && d.naturalWidth===1344 && sky.naturalWidth===1344 && !d.hidden && document.querySelector('#layered-greenhouse').naturalWidth===1344 && !document.querySelector('#layered-greenhouse').hidden && ['rug','sofa','coffee-table','workstation'].every(id=>{const im=document.querySelector('#layered-'+id);return im.naturalWidth>0&&!im.hidden});
             }""")
-            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=24'
+            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=25'
             assert page.locator('#layered-house-select').input_value() == 'raw'
             assert page.locator('#layered-rug').evaluate('(e)=>e.naturalWidth===490 && e.naturalHeight===159')
             assert page.evaluate("""() => {
@@ -26,14 +26,16 @@ try:
                 return z('house')<z('rug') && z('rug')<z('sofa') && z('rug')<z('coffee-table') && z('rug')<z('player-fx');
             }""")
             # Match the native floor-registered layout at any viewport size.
-            for name, expected in {"sofa":[289,342,340,146],"rug":[305,434,350,114],"coffee-table":[412,419,130,94],"workstation":[857,302,284,160]}.items():
+            for name, expected in {"sofa":[289,342,340,146],"rug":[305,434,350,114],"coffee-table":[412,419,130,94],"workstation":[857,341,284,121]}.items():
                 actual = page.locator('#layered-'+name).evaluate("""e=>{
                     const b=e.getBoundingClientRect(), s=e.parentElement.getBoundingClientRect();
                     return [(b.left-s.left)*1344/s.width,(b.top-s.top)*756/s.height,b.width*1344/s.width,b.height*756/s.height];
                 }""")
                 assert all(abs(a-b)<1 for a,b in zip(actual,expected)), (name,actual,expected)
+            assert page.locator('#layered-workstation').get_attribute('src') == 'assets/layered/desk.webp?v=25'
+            assert page.locator('#layered-workstation').evaluate('(e)=>e.naturalWidth===953 && e.naturalHeight===406')
             assert page.locator('#layered-sofa').evaluate('(e)=>e.naturalWidth===520 && e.naturalHeight===203')
-            assert page.locator('#layered-sofa').get_attribute('src') == 'assets/layered/sofa.webp?v=24'
+            assert page.locator('#layered-sofa').get_attribute('src') == 'assets/layered/sofa.webp?v=25'
             assert page.evaluate("""() => Number(getComputedStyle(document.querySelector('#layered-house')).zIndex)>Number(getComputedStyle(document.querySelector('#layered-dome')).zIndex)""")
             assert not page.locator('#layered-house').evaluate("(e)=>e.classList.contains('dome-cutout')")
         # Restore the original explorer in the raw scene, including rolling and flight.
@@ -71,7 +73,7 @@ try:
         page.locator('#layered-tools summary').click()
         out=root/'homepage-screenshots'
         out.mkdir(exist_ok=True)
-        page.screenshot(path=str(out/'raw-foundation-v24.png'))
+        page.screenshot(path=str(out/'raw-foundation-v25.png'))
         # Editor: drag, resize, save across reload, restore and export.
         page.locator('#layout-edit-toggle').click()
         assert page.locator('#layout-editor').is_visible()
@@ -107,6 +109,16 @@ try:
         page.locator('#layout-reset').click()
         assert page.locator('#layout-x').input_value() == '305'
         page.locator('#layout-done').click()
+        # Migrate a previously saved bundled workstation without disturbing other objects.
+        page.evaluate("""() => localStorage.setItem('personalrealm.raw-furniture.layout.v1',JSON.stringify({version:1,foundation:'raw',canvas:[1344,756],objects:{workstation:[857,302,284,160],rug:[310,434,350,114]}}))""")
+        page.reload()
+        page.wait_for_function("document.querySelector('#layered-stage').dataset.foundation==='raw' && !document.querySelector('#layered-workstation').hidden")
+        page.locator('#layout-edit-toggle').click()
+        page.locator('#layout-object').select_option('workstation')
+        assert page.locator('#layout-y').input_value() == '341'
+        assert page.locator('#layout-h').input_value() == '121'
+        page.locator('#layout-object').select_option('rug')
+        assert page.locator('#layout-x').input_value() == '310'
         browser.close()
 finally:
     server.shutdown()
