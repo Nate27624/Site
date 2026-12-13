@@ -16,13 +16,18 @@ try:
             page.goto(f'http://127.0.0.1:{server.server_port}/index.html{suffix}')
             page.wait_for_function("""() => {
                 const s=document.querySelector('#layered-stage'), h=document.querySelector('#layered-house'), d=document.querySelector('#layered-dome'), sky=document.querySelector('#layered-sky');
-                return s.dataset.foundation==='raw' && h.naturalWidth===1344 && d.naturalWidth===1344 && sky.naturalWidth===1344 && !d.hidden && document.querySelector('#layered-greenhouse').naturalWidth===1344 && !document.querySelector('#layered-greenhouse').hidden;
+                return s.dataset.foundation==='raw' && h.naturalWidth===1344 && d.naturalWidth===1344 && sky.naturalWidth===1344 && !d.hidden && document.querySelector('#layered-greenhouse').naturalWidth===1344 && !document.querySelector('#layered-greenhouse').hidden && ['sofa','coffee-table','workstation'].every(id=>{const im=document.querySelector('#layered-'+id);return im.naturalWidth>0&&!im.hidden});
             }""")
             assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=16'
             assert page.locator('#layered-house-select').input_value() == 'raw'
             assert page.evaluate("""() => Number(getComputedStyle(document.querySelector('#layered-house')).zIndex)>Number(getComputedStyle(document.querySelector('#layered-dome')).zIndex)""")
             assert not page.locator('#layered-house').evaluate("(e)=>e.classList.contains('dome-cutout')")
         page.locator('#layered-tools summary').click()
+        for sprite in ('sofa','coffee-table','workstation'):
+            page.locator(f'#layered-{sprite}-toggle').uncheck()
+            assert page.locator(f'#layered-{sprite}').is_hidden()
+            page.locator(f'#layered-{sprite}-toggle').check()
+            assert page.locator(f'#layered-{sprite}').is_visible()
         page.locator('#layered-greenhouse-toggle').uncheck()
         assert page.locator('#layered-greenhouse').is_hidden()
         page.locator('#layered-greenhouse-toggle').check()
@@ -33,13 +38,15 @@ try:
         page.locator('#layered-house-select').select_option('house')
         page.wait_for_function("document.querySelector('#layered-stage').dataset.foundation==='house'")
         assert page.locator('#layered-greenhouse').is_hidden()
+        for sprite in ('sofa','coffee-table','workstation'):
+            assert page.locator(f'#layered-{sprite}').is_hidden()
         assert not page.locator('#layered-stage').evaluate("(e)=>e.classList.contains('raw-foundation')")
         page.locator('#layered-house-select').select_option('raw')
         page.wait_for_function("document.querySelector('#layered-stage').dataset.foundation==='raw'")
         page.locator('#layered-tools summary').click()
         out=root/'homepage-screenshots'
         out.mkdir(exist_ok=True)
-        page.screenshot(path=str(out/'raw-foundation-v16.png'))
+        page.screenshot(path=str(out/'raw-foundation-v17.png'))
         browser.close()
 finally:
     server.shutdown()
