@@ -12,13 +12,13 @@ try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={'width': 1344, 'height': 756})
-        for suffix in ('', '?view=full', '?view=full&v=21'):
+        for suffix in ('', '?view=full', '?view=full&v=22'):
             page.goto(f'http://127.0.0.1:{server.server_port}/index.html{suffix}')
             page.wait_for_function("""() => {
                 const s=document.querySelector('#layered-stage'), h=document.querySelector('#layered-house'), d=document.querySelector('#layered-dome'), sky=document.querySelector('#layered-sky');
                 return s.dataset.foundation==='raw' && h.naturalWidth===1344 && d.naturalWidth===1344 && sky.naturalWidth===1344 && !d.hidden && document.querySelector('#layered-greenhouse').naturalWidth===1344 && !document.querySelector('#layered-greenhouse').hidden && ['rug','sofa','coffee-table','workstation'].every(id=>{const im=document.querySelector('#layered-'+id);return im.naturalWidth>0&&!im.hidden});
             }""")
-            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=21'
+            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=22'
             assert page.locator('#layered-house-select').input_value() == 'raw'
             assert page.locator('#layered-rug').evaluate('(e)=>e.naturalWidth===490 && e.naturalHeight===159')
             assert page.evaluate("""() => {
@@ -33,7 +33,7 @@ try:
                 }""")
                 assert all(abs(a-b)<1 for a,b in zip(actual,expected)), (name,actual,expected)
             assert page.locator('#layered-sofa').evaluate('(e)=>e.naturalWidth===520 && e.naturalHeight===203')
-            assert page.locator('#layered-sofa').get_attribute('src') == 'assets/layered/sofa.webp?v=21'
+            assert page.locator('#layered-sofa').get_attribute('src') == 'assets/layered/sofa.webp?v=22'
             assert page.evaluate("""() => Number(getComputedStyle(document.querySelector('#layered-house')).zIndex)>Number(getComputedStyle(document.querySelector('#layered-dome')).zIndex)""")
             assert not page.locator('#layered-house').evaluate("(e)=>e.classList.contains('dome-cutout')")
         # Restore the original explorer in the raw scene, including rolling and flight.
@@ -71,7 +71,39 @@ try:
         page.locator('#layered-tools summary').click()
         out=root/'homepage-screenshots'
         out.mkdir(exist_ok=True)
-        page.screenshot(path=str(out/'raw-foundation-v21.png'))
+        page.screenshot(path=str(out/'raw-foundation-v22.png'))
+        # Editor: drag, resize, save across reload, restore and export.
+        page.locator('#layout-edit-toggle').click()
+        assert page.locator('#layout-editor').is_visible()
+        page.locator('#layout-object').select_option('rug')
+        page.locator('#layout-x').fill('330')
+        page.locator('#layout-x').press('Tab')
+        assert page.locator('#layered-rug').evaluate("(e)=>Math.abs(parseFloat(e.style.left)*13.44-330)<1")
+        page.locator('#layout-object').select_option('coffee-table')
+        page.locator('#layout-w').fill('156')
+        page.locator('#layout-w').press('Tab')
+        assert page.locator('#layout-h').input_value() == '113'
+        # Drag sofa via its visible upper-left portion, outside the editor.
+        page.locator('#layout-object').select_option('sofa')
+        b=page.locator('#layered-sofa').bounding_box()
+        page.mouse.move(b['x']+25,b['y']+30)
+        page.mouse.down()
+        page.mouse.move(b['x']+45,b['y']+40,steps=4)
+        page.mouse.up()
+        assert int(page.locator('#layout-x').input_value()) > 312
+        page.locator('#layout-done').click()
+        assert page.locator('#layout-editor').is_hidden()
+        page.reload()
+        page.wait_for_function("document.querySelector('#layered-stage').dataset.foundation==='raw' && !document.querySelector('#layered-sofa').hidden")
+        page.locator('#layout-edit-toggle').click()
+        page.locator('#layout-object').select_option('rug')
+        assert page.locator('#layout-x').input_value() == '330'
+        with page.expect_download() as d:
+            page.locator('#layout-export').click()
+        assert d.value.suggested_filename == 'personalrealm-layout.json'
+        page.locator('#layout-reset').click()
+        assert page.locator('#layout-x').input_value() == '300'
+        page.locator('#layout-done').click()
         browser.close()
 finally:
     server.shutdown()
