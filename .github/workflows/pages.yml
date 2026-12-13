@@ -6,6 +6,7 @@ on:
     paths:
       - index.html
       - v2/**
+      - layer-lab/**
       - engine/**
       - lounge-lab/index.html
       - art-lab/**
@@ -126,6 +127,9 @@ jobs:
           test -s _site/v2/index.html
           test -s _site/v2/house.mjs
           test -s _site/v2/navigation.mjs
+          mkdir -p _site/layer-lab
+          cp layer-lab/index.html _site/layer-lab/
+          test -s _site/layer-lab/index.html
           find _site -type f -print
       - uses: actions/upload-pages-artifact@v3
         with:
