@@ -1,4 +1,5 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {buildNavigation} from './navigation.mjs';
 const $=id=>document.getElementById(id);
 const scene=new T.Scene();scene.background=new T.Color(0x142139);
 const renderer=new T.WebGLRenderer({antialias:false});renderer.setPixelRatio(1);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.domElement.setAttribute('aria-label','Three-dimensional cutaway house');$('world').append(renderer.domElement);
@@ -12,9 +13,11 @@ const mats={};function mat(color){return mats[color]??=new T.MeshStandardMateria
 function box(id,w,h,d,x,y,z,color,parent=groups.structure){const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(color));m.name=id;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function cylinder(id,r1,r2,h,x,y,z,color,parent=groups.furniture,n=12){const m=new T.Mesh(new T.CylinderGeometry(r1,r2,h,n),mat(color));m.name=id;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 const wood='#aa805d',trim='#594c51',stone='#536275',wall='#b4b7b2',cream='#d8c7aa',teal='#4d9296',metal='#667984',glass='#81b8c4',plant='#658e65';
-const floors=[],interactives=[],rooms=new Map();
+const floors=[],interactives=[],rooms=new Map(),surfaces=[];
+function walkable(mesh,y){const b=new T.Box3().setFromObject(mesh);const surface={x0:b.min.x,x1:b.max.x,z0:b.min.z,z1:b.max.z,y};surfaces.push(surface);mesh.userData.walkY=y;return surface;}
+function deck(id,w,d,x,z){const m=box(id,w,.32,d,x,-.16,z,wood);walkable(m,0);return m;}
 function label(name,x,y,z){const c=document.createElement('canvas');c.width=256;c.height=64;const ctx=c.getContext('2d');ctx.fillStyle='#17293de6';ctx.fillRect(0,7,256,50);ctx.font='bold 23px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#f6e6cf';ctx.fillText(name,128,33);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.minFilter=T.NearestFilter;tex.magFilter=T.NearestFilter;const s=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:false}));s.position.set(x,y,z);s.scale.set(3.2,.8,1);s.renderOrder=10;groups.labels.add(s);}
-function room(id,name,x,z,w,d,y,color,spawn){const floor=box(id+'-floor',w,.22,d,x,y-.11,z,color);floor.userData.room=id;floors.push(floor);rooms.set(id,{name,spawn:new T.Vector3(spawn[0],y,spawn[1]),y});label(name,x,y+.12,z);const opt=document.createElement('option');opt.value=id;opt.textContent=name;$('destination').append(opt);return floor;}
+function room(id,name,x,z,w,d,y,color,spawn){const floor=box(id+'-floor',w,.22,d,x,y-.11,z,color);floor.userData.room=id;floors.push(floor);const bounds=walkable(floor,y);rooms.set(id,{name,spawn:new T.Vector3(spawn[0],y,spawn[1]),y,bounds});label(name,x,y+.12,z);const opt=document.createElement('option');opt.value=id;opt.textContent=name;$('destination').append(opt);return floor;}
 function wallBox(id,w,h,d,x,y,z){return box(id,w,h,d,x,y+h/2,z,wall,groups.walls);}
 function item(id,w,h,d,x,y,z,color){return box(id,w,h,d,x,y+h/2,z,color,groups.furniture);}
 function tagged(m,action){m.userData.action=action;interactives.push(m);return m;}
@@ -32,9 +35,9 @@ room('greenhouse','Greenhouse',5.5,2.5,7,5,0,'#8a9d86',[5.5,2.1]);
 room('lab','Basement lab',0,7.7,12,5.4,-2.4,'#83969d',[0,8.9]);
 room('observatory','Observatory',-5.8,-8,6.4,5,0,'#8294a4',[-5.7,-6.9]);
 room('terrace','Pond terrace',5.8,-8,6.4,5,0,'#839980',[4.2,-6.8]);
-box('rear-bridge',5.1,.22,2.6,0,-.11,-6.2,wood);box('rear-left-link',1.4,.22,1, -5.8,-.11,-5,wood);box('rear-right-link',1.4,.22,1,5.8,-.11,-5,wood);
+deck('rear-bridge',5.4,2.6,0,-6.2);
 // Exterior circulation avoids routing through the kitchen counters or wardrobe.
-for(const side of [-1,1]){box('side-walkway',1.6,.32,10.8,side*9.8,-.16,-.4,wood);box('rear-walkway',2.6,.32,1.6,side*9.3,-.16,-5.8,wood);box('side-support',1.1,2.0,1.1,side*9.5,-1.25,-2,stone);box('rear-deck-support',2.4,2.1,2.4,side*5.8,-1.3,-8,stone);}
+for(const side of [-1,1]){deck('side-walkway',1.6,10.8,side*9.8,-.4);deck('rear-walkway',2.6,1.6,side*9.3,-5.8);box('side-support',1.1,2.0,1.1,side*9.5,-1.25,-2,stone);box('rear-deck-support',2.4,2.1,2.4,side*5.8,-1.3,-8,stone);}
 wallBox('back-west',7,2.5,.18,-5.5,0,-4.9);wallBox('back-center',4,2.5,.18,0,0,-4.9);wallBox('back-east',7,2.5,.18,5.5,0,-4.9);wallBox('west-back',.18,2.5,5,-8.9,0,-2.5);wallBox('west-front',.18,1.1,2.6,-8.9,0,3.7);
 wallBox('kitchen-closet-divider',.16,2.2,3.2,-2,0,-3.35);wallBox('closet-office-divider',.16,2.2,3.2,2,0,-3.35);
 // Kitchen: distinct appliance housings, open aisle and unobstructed entry.
@@ -64,23 +67,37 @@ function pot(x,z,y=0){cylinder('pot',.34,.24,.48,x,y+.24,z,'#ab775d');const leaf
 for(const x of [3,4.2,5.4,6.6,7.8])pot(x,4.1);item('plant-bench',3.5,.5,.8,6.6,0,.55,wood);for(const x of [5.5,6.6,7.7])pot(x,.55,.5);
 const pond=box('pond-rim',4.1,.22,2.9,6.4,.11,-8.3,stone);box('pond-water',3.8,.06,2.6,6.4,.24,-8.3,'#4b9ba6');for(const x of [3.4,8.4])pot(x,-9.3);
 // Observatory: raised glass frame; dome is a wire frame study, not a finished material.
-cylinder('observatory-base',2.5,2.5,.24,-5.8,.12,-8.2,metal,groups.structure,32);
-const dome=new T.Mesh(new T.SphereGeometry(2.5,16,8,0,Math.PI*2,0,Math.PI/2),new T.MeshBasicMaterial({color:0x9ac6d2,wireframe:true,transparent:true,opacity:.48}));dome.position.set(-5.8,.24,-8.2);dome.name='observatory-dome';groups.walls.add(dome);
-cylinder('telescope-pedestal',.18,.42,1,-5.8,.74,-8.2,metal);const telescope=cylinder('telescope-tube',.27,.36,1.8,-5.8,1.62,-8.2,cream);telescope.rotation.z=-Math.PI/3;
+cylinder('observatory-base',2.5,2.5,.12,-5.8,-.05,-8.2,metal,groups.structure,32);
+const dome=new T.Mesh(new T.SphereGeometry(2.5,16,8,0,Math.PI*2,0,Math.PI/2),new T.MeshBasicMaterial({color:0x9ac6d2,wireframe:true,transparent:true,opacity:.48}));dome.position.set(-5.8,.02,-8.2);dome.name='observatory-dome';groups.walls.add(dome);
+cylinder('telescope-pedestal',.18,.42,1,-5.8,.51,-8.2,metal);const telescope=cylinder('telescope-tube',.27,.36,1.8,-5.8,1.62,-8.2,cream);telescope.rotation.z=-Math.PI/3;
 // Stair flight connects upper deck edge to lower laboratory platform.
-const steps=12,run=.24,rise=.2;for(let i=0;i<steps;i++){const z=5+(i+.5)*run,y=-(i+1)*rise;box('stair-tread-'+i,2.4,.18,run,0,y-.09,z,wood);}
+const steps=12,run=.24,rise=.2;const stairPoints=[];for(let i=0;i<steps;i++){const z=5+(i+.5)*run,y=-(i+1)*rise;const tread=box('stair-tread-'+i,2.4,.2,run,0,y-.1,z,wood);tread.userData.stair=true;stairPoints.push({x:.125,y:y+.36,z});}
 for(const x of [-1.13,1.13]){for(let i=0;i<steps;i+=3){const y=-(i+1)*rise;box('rail-post',.08,.85,.08,x,y+.425,5+(i+.5)*run,metal);}const rail=box('stair-handrail',.12,.12,Math.hypot(steps*run,steps*rise),x,-.45,5+steps*run/2,metal);rail.rotation.x=Math.atan2(steps*rise,steps*run);}
 item('lab-workbench',3.9,.88,.9,-3.6,-2.4,9.5,metal);item('lab-monitor',1.2,.7,.2,-3.6,-1.52,9.7,teal);for(const x of [3.3,4.3])item('server-rack',.8,2.2,.85,x,-2.4,9.2,trim);
 cylinder('reactor-base',.75,.9,.35,3.6,-2.225,6.6,metal);cylinder('reactor-core',.45,.55,1.2,3.6,-1.45,6.6,teal);
 // Independent test avatar, with true depth testing and persistent cosmetic selection.
 const bot=new T.Group();scene.add(bot);const shell=new T.Mesh(new T.BoxGeometry(.47,.47,.42),new T.MeshStandardMaterial({color:0xeadac1,roughness:.7}));shell.position.y=.49;shell.castShadow=true;bot.add(shell);
 box('bot-body',.4,.24,.33,0,.17,0,teal,bot);box('bot-visor',.34,.19,.035,0,.51,.226,trim,bot);for(const x of [-.085,.085])box('bot-eye',.055,.07,.018,x,.52,.25,'#a5f3ec',bot);
-let selected='hall';function selectRoom(id,point){const r=rooms.get(id);if(!r)return;selected=id;bot.position.copy(point||r.spawn);bot.position.y=r.y;$('room').textContent=r.name;$('destination').value=id;$('wardrobe').hidden=id!=='closet';$('status').textContent=id==='closet'?'Choose a shell color to customize the robot.':'Robot placed on '+r.name.toLowerCase()+'.';}
+// Geometry-derived collision bounds. Hide controls affect visuals, not physical boundaries.
+const blockers=[...groups.walls.children.filter(m=>m!==dome),...groups.furniture.children].map(m=>{const b=new T.Box3().setFromObject(m);return {x0:b.min.x,x1:b.max.x,z0:b.min.z,z1:b.max.z,y0:b.min.y,y1:b.max.y};});
+blockers.push({x0:-1.4,x1:1.4,z0:5,z1:7.88,y0:-2.4,y1:-1.5});
+const nav=buildNavigation(surfaces,blockers,{stairs:[{start:{x:.125,y:0,z:4.625},end:{x:.125,y:-2.4,z:8.375},points:stairPoints}]});
+const destinations=new Map([...rooms].map(([id,r])=>[id,nav.nearest(r.spawn,{bounds:r.bounds})]));
+let current=destinations.get('hall'),path=[],movingTo=null,goalRoom='hall',lastTime=0;
+if(!current)throw Error('Missing hall spawn');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function arrive(){const r=rooms.get(goalRoom);$('room').textContent=r?.name||'Walkway';$('destination').value=goalRoom||'';$('wardrobe').hidden=goalRoom!=='closet';$('status').textContent=goalRoom==='closet'?'Choose a shell color to customize the robot.':'Arrived at '+(r?.name.toLowerCase()||'walkway')+'.';}
+function travel(end,id){if(!end){$('status').textContent='No clear destination here.';return;}const start=movingTo||current;const route=nav.route(start,end);if(!route){$('status').textContent='No connected route to this location.';return;}goalRoom=id||'';$('wardrobe').hidden=true;path=route.slice(1);if(reduced.matches){bot.position.set(end.x,end.y,end.z);current=end;movingTo=null;path=[];arrive();return;}if(!movingTo)movingTo=path.shift()||null;$('status').textContent='Traveling to '+(rooms.get(goalRoom)?.name.toLowerCase()||'walkway')+'…';if(!movingTo)arrive();}
+function selectRoom(id){if(rooms.has(id))travel(destinations.get(id),id);}
+function advance(dt){if(!movingTo)return;let budget=dt*2.6;while(movingTo&&budget>0){const targetPoint=new T.Vector3(movingTo.x,movingTo.y,movingTo.z),delta=targetPoint.clone().sub(bot.position),d=delta.length();if(d>.001&&Math.hypot(delta.x,delta.z)>.001)bot.rotation.y=Math.atan2(delta.x,delta.z);if(d<=budget){bot.position.copy(targetPoint);budget-=d;current=movingTo;movingTo=path.shift()||null;if(!movingTo)arrive();}else{bot.position.addScaledVector(delta,budget/d);budget=0;}}}
+bot.position.set(current.x,current.y,current.z);arrive();
+const routeChecks=[...destinations].map(([id,n])=>({id,reachable:!!nav.route(current,n)}));console.info('V2 navigation',nav.nodes.size,routeChecks);if(routeChecks.some(r=>!r.reachable))console.warn('Disconnected room',routeChecks.filter(r=>!r.reachable));
+
 function setOutfit(color){shell.material.color.set(color);try{localStorage.setItem('realm-v2-shell',color)}catch{}}
 try{const c=localStorage.getItem('realm-v2-shell');if([...$('outfit').options].some(o=>o.value===c)){$('outfit').value=c;setOutfit(c)}}catch{}
 $('outfit').onchange=e=>setOutfit(e.target.value);$('destination').onchange=e=>selectRoom(e.target.value);
 const ray=new T.Raycaster(),pointer=new T.Vector2();
-renderer.domElement.addEventListener('click',e=>{const b=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(pointer,camera);const candidates=[...floors,...groups.structure.children.filter(m=>!floors.includes(m)),...(groups.furniture.visible?groups.furniture.children:[]),...(groups.walls.visible?groups.walls.children:[])];const hit=ray.intersectObjects(candidates,true)[0];if(!hit)return;if(hit.object.userData.action==='wardrobe'){selectRoom('closet');return}const id=hit.object.userData.room;if(id)selectRoom(id,hit.point);});
+renderer.domElement.addEventListener('click',e=>{const b=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(pointer,camera);const candidates=[...floors,...groups.structure.children.filter(m=>!floors.includes(m)),...(groups.furniture.visible?groups.furniture.children:[]),...(groups.walls.visible?groups.walls.children:[])];const hit=ray.intersectObjects(candidates,true)[0];if(!hit)return;if(hit.object.userData.action==='wardrobe'){selectRoom('closet');return}const id=hit.object.userData.room;const y=hit.object.userData.walkY;if(y!==undefined){const bounds=id?rooms.get(id).bounds:null;travel(nav.nearest({x:hit.point.x,y,z:hit.point.z},{max:1.25,bounds}),id);}else if(hit.object.userData.stair){selectRoom(current.y< -1?'hall':'lab');}});
 for(const key of ['furniture','walls','labels'])$(key).onchange=e=>groups[key].visible=e.target.checked;
 $('quality').onchange=e=>{quality=Number(e.target.value);view()};$('rotate').onclick=()=>{azimuth+=Math.PI/2;view()};$('reset').onclick=()=>{azimuth=Math.PI/4;zoom=1;view()};$('zoomIn').onclick=()=>{zoom=Math.min(2.2,zoom*1.2);view()};$('zoomOut').onclick=()=>{zoom=Math.max(.55,zoom/1.2);view()};addEventListener('resize',view);
-selectRoom('hall');view();function frame(){requestAnimationFrame(frame);if(!document.hidden)renderer.render(scene,camera)}frame();
+view();function frame(now){requestAnimationFrame(frame);const dt=lastTime?Math.min(.05,(now-lastTime)/1000):0;lastTime=now;if(!document.hidden){advance(dt);renderer.render(scene,camera);}}requestAnimationFrame(frame);
