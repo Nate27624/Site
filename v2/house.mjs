@@ -33,7 +33,9 @@ room('lab','Basement lab',0,7.7,12,5.4,-2.4,'#83969d',[0,8.9]);
 room('observatory','Observatory',-5.8,-8,6.4,5,0,'#8294a4',[-5.7,-6.9]);
 room('terrace','Pond terrace',5.8,-8,6.4,5,0,'#839980',[4.2,-6.8]);
 box('rear-bridge',5.1,.22,2.6,0,-.11,-6.2,wood);box('rear-left-link',1.4,.22,1, -5.8,-.11,-5,wood);box('rear-right-link',1.4,.22,1,5.8,-.11,-5,wood);
-wallBox('back-west',7,2.5,.18,-5.5,0,-4.9);wallBox('back-center',4,2.5,.18,0,0,-4.9);wallBox('back-east',7,2.5,.18,5.5,0,-4.9);wallBox('west',.18,2.5,10,-8.9,0,0);
+// Exterior circulation avoids routing through the kitchen counters or wardrobe.
+for(const side of [-1,1]){box('side-walkway',1.6,.32,10.8,side*9.8,-.16,-.4,wood);box('rear-walkway',2.6,.32,1.6,side*9.3,-.16,-5.8,wood);box('side-support',1.1,2.0,1.1,side*9.5,-1.25,-2,stone);box('rear-deck-support',2.4,2.1,2.4,side*5.8,-1.3,-8,stone);}
+wallBox('back-west',7,2.5,.18,-5.5,0,-4.9);wallBox('back-center',4,2.5,.18,0,0,-4.9);wallBox('back-east',7,2.5,.18,5.5,0,-4.9);wallBox('west-back',.18,2.5,5,-8.9,0,-2.5);wallBox('west-front',.18,1.1,2.6,-8.9,0,3.7);
 wallBox('kitchen-closet-divider',.16,2.2,3.2,-2,0,-3.35);wallBox('closet-office-divider',.16,2.2,3.2,2,0,-3.35);
 // Kitchen: distinct appliance housings, open aisle and unobstructed entry.
 for(let i=0;i<4;i++){const x=-8+i*1.22;item('base-cabinet-'+i,1.16,.82,.84,x,0,-4.35,teal);item('cabinet-door-'+i,.96,.65,.08,x,.09,-3.89,cream);}
