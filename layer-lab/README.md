@@ -7,3 +7,5 @@ Observatory pass: user's newly generated dome redrawn at incorrect size. Registe
 
 ## Raw foundation
 User supplied `raw.webp` (1344×756, unchanged original RGBA bytes). Default homepage and layer lab now show it over the independent sky, with optional previously registered dome on the homepage (no cutout applied to raw). Previous house versions remain selectable. The new shell has a redesigned stair layout, bare basement, rooftop and rear railing, and no pond basin. Do not reuse legacy collision/prop coordinates. Existing separate rail candidate remains off. Next: greenhouse, pond/basin and stair rails registered to raw shell. Locally inspected sky and dome composites; browser acceptance pending.
+
+Raw foundation alignment v15: explicit raw default, versioned runtime and image URLs, data-foundation marker after successful decode. The original registered dome is widened leftwards by 10 source pixels (right anchor x=989 unchanged); raw architectural corner and rear railing render in front of it. Previous shell retains original dome transform and mask behavior. Local composite inspected; separate browser regression test added.
