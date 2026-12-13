@@ -1,6 +1,6 @@
 (()=>{if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage'),button=$('layout-edit-toggle'),panel=$('layout-editor'),selector=$('layout-object'),lock=$('layout-lock'),message=$('layout-message');
-const W=1344,H=756,KEY='personalrealm.raw-furniture.layout.v1',defaults={"sofa":[312,365,340,146],"rug":[300,466,350,114],"coffee-table":[410,449,130,94],"workstation":[894,322,284,160]},ids=Object.keys(defaults),fields=['x','y','w','h'].map(k=>$('layout-'+k));
+const W=1344,H=756,KEY='personalrealm.raw-furniture.layout.v1',defaults={"sofa":[289,342,340,146],"rug":[305,434,350,114],"coffee-table":[412,419,130,94],"workstation":[857,302,284,160]},ids=Object.keys(defaults),fields=['x','y','w','h'].map(k=>$('layout-'+k));
 const clone=o=>JSON.parse(JSON.stringify(o)),clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 let boxes=clone(defaults),history=[],editing=false,drag=null;
 function clean(a){if(!Array.isArray(a)||a.length!==4||!a.every(Number.isFinite))return null;const w=clamp(Math.round(a[2]),12,W),h=clamp(Math.round(a[3]),12,H);return [clamp(Math.round(a[0]),0,W-w),clamp(Math.round(a[1]),0,H-h),w,h]}

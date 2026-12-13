@@ -209,10 +209,10 @@ main[data-mask-editor="true"] .actor-layer:not([data-actor="cursor-bot"]) .stair
 #layered-stage{position:relative;width:min(100vw,calc(100dvh * 1344 / 756));aspect-ratio:1344/756;isolation:isolate;background:repeating-conic-gradient(#1b2638 0% 25%,#26344a 0% 50%) 0/20px 20px}
 #layered-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 #layered-stage img[hidden]{display:none}
-#layered-stage #layered-sofa{left:23.214285714285715%;top:48.28042328042328%;width:25.297619047619047%;height:19.31216931216931%;z-index:5;object-fit:fill}
-#layered-stage #layered-rug{left:22.321428571428573%;top:61.64021164021164%;width:26.041666666666668%;height:15.079365079365079%;z-index:3;object-fit:fill}
-#layered-stage #layered-coffee-table{left:30.505952380952383%;top:59.39153439153439%;width:9.672619047619047%;height:12.433862433862434%;z-index:6;object-fit:fill}
-#layered-stage #layered-workstation{left:66.51785714285714%;top:42.592592592592595%;width:21.13095238095238%;height:21.164021164021165%;z-index:5}
+#layered-stage #layered-sofa{left:21.502976190476193%;top:45.23809523809524%;width:25.297619047619047%;height:19.31216931216931%;z-index:5;object-fit:fill}
+#layered-stage #layered-rug{left:22.69345238095238%;top:57.407407407407405%;width:26.041666666666668%;height:15.079365079365079%;z-index:3;object-fit:fill}
+#layered-stage #layered-coffee-table{left:30.654761904761905%;top:55.42328042328042%;width:9.672619047619047%;height:12.433862433862434%;z-index:6;object-fit:fill}
+#layered-stage #layered-workstation{left:63.764880952380956%;top:39.94708994708995%;width:21.13095238095238%;height:21.164021164021165%;z-index:5}
 /* Raw house occludes the dome where the stone corner and rear rail meet it. */
 #layered-stage #layered-sky{z-index:0}#layered-stage #layered-house{z-index:1}#layered-stage #layered-dome{z-index:2}#layered-stage #layered-rails{z-index:3}
 #layered-stage.raw-foundation #layered-dome{z-index:1;transform-origin:73.5863095238% 0;transform:scaleX(1.0213219616)}
@@ -3682,4 +3682,4 @@ if(!dest&&!queue.length&&dialog.hidden&&document.activeElement!==$("query")&&t-l
 const cycle=Math.floor(t/350)%16;const ix=cycle<10?0:[1,2,3,2,1,0][cycle-10];setFrame(t<reactionUntil?"joyful":idle[ix]);raf=requestAnimationFrame(tick);}
 place();renderCleaner();renderVisitor();syncMotion();
 $("search-form").addEventListener("submit",e=>{if(!$("query").value.trim())e.preventDefault();});
-})();</script><script src="engine/layered-home.js?v=22"></script><script src="engine/layered-player.js?v=22"></script><script src="engine/layered-editor.js?v=22.1"></script></main></body></html>
+})();</script><script src="engine/layered-home.js?v=24"></script><script src="engine/layered-player.js?v=24"></script><script src="engine/layered-editor.js?v=24"></script></main></body></html>

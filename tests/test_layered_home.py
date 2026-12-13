@@ -12,13 +12,13 @@ try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={'width': 1344, 'height': 756})
-        for suffix in ('', '?view=full', '?view=full&v=22'):
+        for suffix in ('', '?view=full', '?view=full&v=24'):
             page.goto(f'http://127.0.0.1:{server.server_port}/index.html{suffix}')
             page.wait_for_function("""() => {
                 const s=document.querySelector('#layered-stage'), h=document.querySelector('#layered-house'), d=document.querySelector('#layered-dome'), sky=document.querySelector('#layered-sky');
                 return s.dataset.foundation==='raw' && h.naturalWidth===1344 && d.naturalWidth===1344 && sky.naturalWidth===1344 && !d.hidden && document.querySelector('#layered-greenhouse').naturalWidth===1344 && !document.querySelector('#layered-greenhouse').hidden && ['rug','sofa','coffee-table','workstation'].every(id=>{const im=document.querySelector('#layered-'+id);return im.naturalWidth>0&&!im.hidden});
             }""")
-            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=22'
+            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=24'
             assert page.locator('#layered-house-select').input_value() == 'raw'
             assert page.locator('#layered-rug').evaluate('(e)=>e.naturalWidth===490 && e.naturalHeight===159')
             assert page.evaluate("""() => {
@@ -26,14 +26,14 @@ try:
                 return z('house')<z('rug') && z('rug')<z('sofa') && z('rug')<z('coffee-table') && z('rug')<z('player-fx');
             }""")
             # Match the native floor-registered layout at any viewport size.
-            for name, expected in {"sofa":[312,365,340,146],"rug":[300,466,350,114],"coffee-table":[410,449,130,94]}.items():
+            for name, expected in {"sofa":[289,342,340,146],"rug":[305,434,350,114],"coffee-table":[412,419,130,94],"workstation":[857,302,284,160]}.items():
                 actual = page.locator('#layered-'+name).evaluate("""e=>{
                     const b=e.getBoundingClientRect(), s=e.parentElement.getBoundingClientRect();
                     return [(b.left-s.left)*1344/s.width,(b.top-s.top)*756/s.height,b.width*1344/s.width,b.height*756/s.height];
                 }""")
                 assert all(abs(a-b)<1 for a,b in zip(actual,expected)), (name,actual,expected)
             assert page.locator('#layered-sofa').evaluate('(e)=>e.naturalWidth===520 && e.naturalHeight===203')
-            assert page.locator('#layered-sofa').get_attribute('src') == 'assets/layered/sofa.webp?v=22'
+            assert page.locator('#layered-sofa').get_attribute('src') == 'assets/layered/sofa.webp?v=24'
             assert page.evaluate("""() => Number(getComputedStyle(document.querySelector('#layered-house')).zIndex)>Number(getComputedStyle(document.querySelector('#layered-dome')).zIndex)""")
             assert not page.locator('#layered-house').evaluate("(e)=>e.classList.contains('dome-cutout')")
         # Restore the original explorer in the raw scene, including rolling and flight.
@@ -71,7 +71,7 @@ try:
         page.locator('#layered-tools summary').click()
         out=root/'homepage-screenshots'
         out.mkdir(exist_ok=True)
-        page.screenshot(path=str(out/'raw-foundation-v22.png'))
+        page.screenshot(path=str(out/'raw-foundation-v24.png'))
         # Editor: drag, resize, save across reload, restore and export.
         page.locator('#layout-edit-toggle').click()
         assert page.locator('#layout-editor').is_visible()
@@ -90,7 +90,7 @@ try:
         page.mouse.down()
         page.mouse.move(b['x']+45,b['y']+40,steps=4)
         page.mouse.up()
-        assert int(page.locator('#layout-x').input_value()) > 312
+        assert int(page.locator('#layout-x').input_value()) > 289
         before_nudge=int(page.locator('#layout-x').input_value())
         page.keyboard.press('ArrowRight')
         assert int(page.locator('#layout-x').input_value()) == before_nudge+1
@@ -105,7 +105,7 @@ try:
             page.locator('#layout-export').click()
         assert d.value.suggested_filename == 'personalrealm-layout.json'
         page.locator('#layout-reset').click()
-        assert page.locator('#layout-x').input_value() == '300'
+        assert page.locator('#layout-x').input_value() == '305'
         page.locator('#layout-done').click()
         browser.close()
 finally:
