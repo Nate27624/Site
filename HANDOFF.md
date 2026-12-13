@@ -376,3 +376,5 @@ Raw house, sky, independently registered observatory and greenhouse are the new 
 
 ## Layered homepage explorer (v18)
 Raw-house source-art scene is default; engine/layered-player.js restores pointer robot appearance and original movement effects. Floor polygons and furniture depth thresholds are preliminary, source-registered at 1344x756; no legacy collision reuse. Continue per-object depth/true foreground extraction and stair landing checks. See layer-lab/README.md.
+
+V20: user supplied rug; added beneath sofa and table, repositioned coffee table nearer sofa, see layer-lab/README.md. The rug remains walkable.
