@@ -1,0 +1,41 @@
+"""Verify the actual uploaded raw art is selected on normal homepage URLs."""
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from functools import partial
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+server = ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=str(root)))
+Thread(target=server.serve_forever, daemon=True).start()
+try:
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={'width': 1344, 'height': 756})
+        for suffix in ('', '?view=full', '?view=full&v=15'):
+            page.goto(f'http://127.0.0.1:{server.server_port}/index.html{suffix}')
+            page.wait_for_function("""() => {
+                const s=document.querySelector('#layered-stage'), h=document.querySelector('#layered-house'), d=document.querySelector('#layered-dome'), sky=document.querySelector('#layered-sky');
+                return s.dataset.foundation==='raw' && h.naturalWidth===1344 && d.naturalWidth===1344 && sky.naturalWidth===1344 && !d.hidden;
+            }""")
+            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=15'
+            assert page.locator('#layered-house-select').input_value() == 'raw'
+            assert page.evaluate("""() => Number(getComputedStyle(document.querySelector('#layered-house')).zIndex)>Number(getComputedStyle(document.querySelector('#layered-dome')).zIndex)""")
+            assert not page.locator('#layered-house').evaluate("(e)=>e.classList.contains('dome-cutout')")
+        page.locator('#layered-tools summary').click()
+        page.locator('#layered-dome-toggle').uncheck()
+        assert page.locator('#layered-dome').is_hidden()
+        page.locator('#layered-dome-toggle').check()
+        page.locator('#layered-house-select').select_option('house')
+        page.wait_for_function("document.querySelector('#layered-stage').dataset.foundation==='house'")
+        assert not page.locator('#layered-stage').evaluate("(e)=>e.classList.contains('raw-foundation')")
+        page.locator('#layered-house-select').select_option('raw')
+        page.wait_for_function("document.querySelector('#layered-stage').dataset.foundation==='raw'")
+        page.locator('#layered-tools summary').click()
+        out=root/'homepage-screenshots'
+        out.mkdir(exist_ok=True)
+        page.screenshot(path=str(out/'raw-foundation-v15.png'))
+        browser.close()
+finally:
+    server.shutdown()
+print('Raw foundation browser checks passed')
