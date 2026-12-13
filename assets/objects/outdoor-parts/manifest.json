@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "backing": {
+    "asset": "outdoor-backing.svg",
+    "rect": [
+      178,
+      328,
+      448,
+      448
+    ]
+  },
+  "objects": [
+    {
+      "id": "terrace-bench",
+      "asset": "bench.svg",
+      "rect": [
+        184,
+        590,
+        190,
+        96
+      ],
+      "size": [
+        95,
+        48
+      ]
+    },
+    {
+      "id": "terrace-lantern",
+      "asset": "lantern.svg",
+      "rect": [
+        200,
+        646,
+        50,
+        64
+      ],
+      "size": [
+        25,
+        32
+      ]
+    },
+    {
+      "id": "portal-crate",
+      "asset": "crate.svg",
+      "rect": [
+        436,
+        358,
+        58,
+        58
+      ],
+      "size": [
+        29,
+        29
+      ]
+    },
+    {
+      "id": "portal-side-plant",
+      "asset": "portal-plant.svg",
+      "rect": [
+        490,
+        330,
+        68,
+        80
+      ],
+      "size": [
+        34,
+        40
+      ]
+    },
+    {
+      "id": "terrace-planter",
+      "asset": "planter.svg",
+      "rect": [
+        478,
+        648,
+        108,
+        118
+      ],
+      "size": [
+        54,
+        59
+      ]
+    },
+    {
+      "id": "pond-lantern",
+      "asset": "lantern.svg",
+      "rect": [
+        574,
+        676,
+        50,
+        64
+      ],
+      "size": [
+        25,
+        32
+      ]
+    }
+  ]
+}

@@ -1012,7 +1012,18 @@ function animateObservatory(ms){
  const glow=ms?1+.08*Math.sin(ms/750)+boost:1;
  for(const c of worldObjectParts.get("telescope-lens")||[])c.style.filter=glow===1?"":"brightness("+glow.toFixed(3)+")";
 }
-function installWorldObjects(scene,rgba,w,h,chairArt,loungeArt=null,kitchenArt=null,greenhouseArt=null,labArt=null,observatoryArt=null){
+const outdoorBase="assets/objects/outdoor-parts/";
+let outdoorReady=false;
+const outdoorIds=new Set(["terrace-bench","terrace-lantern","portal-crate","portal-side-plant","terrace-planter","pond-lantern"]);
+async function loadOutdoor(w,h){return loadAuthoredRoom(w,h,{base:outdoorBase,label:"outdoor",count:6,tier:"upper"});}
+function finishOutdoor(scene,w,h,art,worldReady){finishAuthoredRoom(scene,w,h,art,worldReady,"outdoor");outdoorReady=true;}
+function animateOutdoor(ms){
+ for(const [i,id] of ["terrace-lantern","pond-lantern"].entries()){
+  const glow=ms?1+.09*Math.sin(ms/340+i*1.7)+.035*Math.sin(ms/123+i):1;
+  for(const c of worldObjectParts.get(id)||[])c.style.filter=glow===1?"":"brightness("+glow.toFixed(3)+")";
+ }
+}
+function installWorldObjects(scene,rgba,w,h,chairArt,loungeArt=null,kitchenArt=null,greenhouseArt=null,labArt=null,observatoryArt=null,outdoorArt=null){
  const sx=w/mapWidth,sy=h/mapHeight,chair=prepareAuthoredChair(rgba,w,h,chairArt);
  // Remove the baked chair before any extraction; the authored chair is never
  // constructed from source silhouette pixels or included in ownership repair.
@@ -1022,6 +1033,7 @@ function installWorldObjects(scene,rgba,w,h,chairArt,loungeArt=null,kitchenArt=n
  if(greenhouseArt)rgba=patchKitchen(rgba,w,h,greenhouseArt);
  if(labArt){rgba=patchKitchen(rgba,w,h,labArt);for(const id of labArt.ids)replaced.add(id);}
  if(observatoryArt){rgba=patchKitchen(rgba,w,h,observatoryArt);for(const id of observatoryArt.ids)replaced.add(id);}
+ if(outdoorArt){rgba=patchKitchen(rgba,w,h,outdoorArt);for(const id of outdoorArt.ids)replaced.add(id);}
  const selected=occluderBounds.filter(o=>o.name!=="desk-chair"&&!replaced.has(o.name)&&(railFamily(o)||worldFurnitureIds.has(o.name)));
  const records=selected.map(worldObjectRecord),owner=new Uint16Array(w*h);
  // Exclusive pixel ownership. Later foreground objects take precedence in
@@ -2703,20 +2715,22 @@ function installSpriteReview(batch,art){
 
 const nativeArt=new Image();let nativePixels=null,artW=0,artH=0;
 nativeArt.onload=async()=>{if(nativeArt.naturalWidth!==1670||nativeArt.naturalHeight!==941)return;const c=document.createElement("canvas");c.width=artW=nativeArt.naturalWidth;c.height=artH=nativeArt.naturalHeight;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(nativeArt,0,0);try{nativePixels=g.getImageData(0,0,artW,artH).data;scene.dataset.artReady="true";}catch(e){scene.dataset.artReady="false";return;}
- try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);const spriteMode=new URLSearchParams(location.search).get("sprites");if(spriteMode==="review"||spriteMode==="preview"){const batch=buildObjectSprites(nativePixels,artW,artH,occluderBounds,[...Object.values(floorZones),...Object.values(shadowSurfaces)]);if(spriteMode==="preview")activateSpriteCandidates(batch);scene.dataset.spriteMode=spriteMode;scene.dataset.spriteCount=String(batch.records.length);installSpriteReview(batch,nativeArt);}const stairsMode=new URLSearchParams(location.search).get("stairs");if(stairsMode==="independent"){try{await installIndependentStairs(nativePixels,artW,artH);}catch(e){scene.dataset.stairArtwork="fallback";console.error("Independent stairs:",e);}}else if(stairsMode==="layers")installStairForeground(scene,nativePixels,artW,artH);
- const params=new URLSearchParams(location.search),phaseAEnabled=spriteMode!=="review"&&spriteMode!=="preview"&&params.get("phaseA")!=="legacy"&&params.get("desk")!=="legacy"&&params.get("chair")!=="legacy";
+ try{const stats=refineSceneSilhouettes(nativePixels,artW,artH);const spriteMode=new URLSearchParams(location.search).get("sprites");if(spriteMode==="review"||spriteMode==="preview"){const batch=buildObjectSprites(nativePixels,artW,artH,occluderBounds,[...Object.values(floorZones),...Object.values(shadowSurfaces)]);if(spriteMode==="preview")activateSpriteCandidates(batch);scene.dataset.spriteMode=spriteMode;scene.dataset.spriteCount=String(batch.records.length);installSpriteReview(batch,nativeArt);}const sceneParams=new URLSearchParams(location.search),allAuthored=sceneParams.get("scene")==="authored",stairsMode=sceneParams.get("stairs")||(allAuthored?"independent":null);if(stairsMode==="independent"){try{await installIndependentStairs(nativePixels,artW,artH);}catch(e){scene.dataset.stairArtwork="fallback";console.error("Independent stairs:",e);}}else if(stairsMode==="layers")installStairForeground(scene,nativePixels,artW,artH);
+ const params=sceneParams,regionEnabled=name=>params.get(name)==="independent"||(allAuthored&&!params.has(name)),phaseAEnabled=spriteMode!=="review"&&spriteMode!=="preview"&&params.get("phaseA")!=="legacy"&&params.get("desk")!=="legacy"&&params.get("chair")!=="legacy";
  let phaseAArt=null;if(phaseAEnabled){try{phaseAArt=await loadPhaseA(artW,artH);}catch(e){scene.dataset.phaseA="fallback";console.warn("Phase A assets:",e);}}
  let loungeArt=null;if(spriteMode!=="review"&&spriteMode!=="preview"&&params.get("phaseA")!=="legacy"&&params.get("lounge")!=="legacy"){try{loungeArt=await prepareAuthoredLounge(artW,artH,worldObjectMode);}catch(e){scene.dataset.authoredLounge="fallback";console.warn("Authored lounge assets:",e);}}
- let kitchenArt=null;if(params.get("kitchen")==="independent"&&spriteMode!=="review"&&spriteMode!=="preview"){try{kitchenArt=await loadKitchen(artW,artH);}catch(e){scene.dataset.kitchenArtwork="fallback";console.warn("Kitchen assets:",e);}}
- let greenhouseArt=null;if(params.get("greenhouse")==="independent"&&spriteMode!=="review"&&spriteMode!=="preview"){try{greenhouseArt=await loadGreenhouse(artW,artH);}catch(e){scene.dataset.greenhouseArtwork="fallback";console.warn("Greenhouse assets:",e);}}
- let labArt=null;if(params.get("lab")==="independent"&&spriteMode!=="review"&&spriteMode!=="preview"){try{labArt=await loadLab(artW,artH);}catch(e){scene.dataset.labArtwork="fallback";console.warn("Lab assets:",e);}}
- let observatoryArt=null;if(params.get("observatory")==="independent"&&spriteMode!=="review"&&spriteMode!=="preview"){try{observatoryArt=await loadObservatory(artW,artH);}catch(e){scene.dataset.observatoryArtwork="fallback";console.warn("Observatory assets:",e);}}
- if(worldObjectMode){try{const chairArt=await loadAuthoredChair();installWorldObjects(scene,nativePixels,artW,artH,chairArt,loungeArt,kitchenArt,greenhouseArt,labArt,observatoryArt);}catch(e){scene.dataset.worldObjects="fallback";console.error("World objects:",e);}}
+ let kitchenArt=null;if(regionEnabled("kitchen")&&spriteMode!=="review"&&spriteMode!=="preview"){try{kitchenArt=await loadKitchen(artW,artH);}catch(e){scene.dataset.kitchenArtwork="fallback";console.warn("Kitchen assets:",e);}}
+ let greenhouseArt=null;if(regionEnabled("greenhouse")&&spriteMode!=="review"&&spriteMode!=="preview"){try{greenhouseArt=await loadGreenhouse(artW,artH);}catch(e){scene.dataset.greenhouseArtwork="fallback";console.warn("Greenhouse assets:",e);}}
+ let labArt=null;if(regionEnabled("lab")&&spriteMode!=="review"&&spriteMode!=="preview"){try{labArt=await loadLab(artW,artH);}catch(e){scene.dataset.labArtwork="fallback";console.warn("Lab assets:",e);}}
+ let observatoryArt=null;if(regionEnabled("observatory")&&spriteMode!=="review"&&spriteMode!=="preview"){try{observatoryArt=await loadObservatory(artW,artH);}catch(e){scene.dataset.observatoryArtwork="fallback";console.warn("Observatory assets:",e);}}
+ let outdoorArt=null;if(regionEnabled("outdoor")&&spriteMode!=="review"&&spriteMode!=="preview"){try{outdoorArt=await loadOutdoor(artW,artH);}catch(e){scene.dataset.outdoorArtwork="fallback";console.warn("Outdoor assets:",e);}}
+ if(worldObjectMode){try{const chairArt=await loadAuthoredChair();installWorldObjects(scene,nativePixels,artW,artH,chairArt,loungeArt,kitchenArt,greenhouseArt,labArt,observatoryArt,outdoorArt);}catch(e){scene.dataset.worldObjects="fallback";console.error("World objects:",e);}}
  if(loungeArt)finishAuthoredLounge(scene,artW,artH,loungeArt,scene.dataset.worldObjects==="ready");
  if(kitchenArt)finishKitchen(scene,artW,artH,kitchenArt,scene.dataset.worldObjects==="ready");
  if(greenhouseArt)finishGreenhouse(scene,artW,artH,greenhouseArt,scene.dataset.worldObjects==="ready");
  if(labArt)finishLab(scene,artW,artH,labArt,scene.dataset.worldObjects==="ready");
  if(observatoryArt)finishObservatory(scene,artW,artH,observatoryArt,scene.dataset.worldObjects==="ready");
+ if(outdoorArt)finishOutdoor(scene,artW,artH,outdoorArt,scene.dataset.worldObjects==="ready");
  if(phaseAArt){try{installPhaseA(scene,artW,artH,phaseAArt);}catch(e){scene.dataset.phaseA="fallback";console.warn("Phase A integration:",e);}}
  if(!phaseAReady&&!worldObjectMode&&spriteMode!=="review"&&spriteMode!=="preview"&&params.get("chair")!=="legacy"){try{installStandaloneChair(scene,nativePixels,artW,artH,await loadAuthoredChair());try{await installAuthoredDesk(scene,artW,artH);}catch(e){scene.dataset.authoredDesk="fallback";console.warn("Independent workstation:",e);}}catch(e){scene.dataset.authoredChair="fallback";console.warn("Independent chair:",e);}}
  if(scene.dataset.worldObjects!=="ready"&&new URLSearchParams(location.search).get("rails")==="independent"){try{installIndependentRailings(nativePixels,artW,artH);}catch(e){scene.dataset.railArtwork="fallback";console.error("Independent railings:",e);}}
@@ -3533,10 +3547,11 @@ function updateAmbient(dt){
  if(authoredLoungeReady)animateAuthoredLounge(ambientElapsed);
  if(labReady)animateLab(ambientElapsed);
  if(observatoryReady)animateObservatory(ambientElapsed);
+ if(outdoorReady)animateOutdoor(ambientElapsed);
  drawMechanicalSprites(ambientElapsed);
  scene.dataset.ambientStep=String(step);
  for(const ch of ambientChannels){
-  if((greenhouseReady&&ch.source==="Greenhouse")||(labReady&&(ch.source==="Lab reactor"||ch.occluder==="lab-right-plant"))||(observatoryReady&&(ch.source==="Telescope"||ch.occluder==="observatory-small-plant"))){const old=ambientPatches.get(ch.name);if(old)old.canvas.hidden=true;continue;}
+  if((greenhouseReady&&ch.source==="Greenhouse")||(labReady&&(ch.source==="Lab reactor"||ch.occluder==="lab-right-plant"))||(observatoryReady&&(ch.source==="Telescope"||ch.occluder==="observatory-small-plant"))||(outdoorReady&&outdoorIds.has(ch.occluder))){const old=ambientPatches.get(ch.name);if(old)old.canvas.hidden=true;continue;}
   const patch=ensureAmbient(ch);if(!patch)continue;
   const owner=worldAmbientOwner(ch),inWorld=worldObjectParts.has(owner);
   const reacting=!!ch.source&&activeEffects.has(ch.source);
@@ -3549,7 +3564,7 @@ function updateAmbient(dt){
   else patch.g.putImageData(new ImageData(data,patch.o.w,patch.o.h),0,0);
  }
 }
-function pauseAmbient(){ambientLayer.hidden=true;ambientStep=-1;antennaScanAt=null;if(authoredLoungeReady)animateAuthoredLounge(0);if(labReady)animateLab(0);if(observatoryReady){focusUntil=0;animateObservatory(0);}
+function pauseAmbient(){ambientLayer.hidden=true;ambientStep=-1;antennaScanAt=null;if(authoredLoungeReady)animateAuthoredLounge(0);if(labReady)animateLab(0);if(observatoryReady){focusUntil=0;animateObservatory(0);}if(outdoorReady)animateOutdoor(0);
  if(worldObjectParts.size){
   for(const id of worldObjectParts.keys()){worldPaintPatch(id);if(id.startsWith("table-mug-"))worldMoveMug(id,0);}
   for(const p of ambientPatches.values())p.last=-1;

@@ -48,6 +48,7 @@ try:
             else:
                 assert page.locator("#authored-lounge-backing").is_visible()
             page.emulate_media(reduced_motion="reduce")
+            page.wait_for_function("document.querySelector('.ambient-fx').hidden && matchMedia('(prefers-reduced-motion: reduce)').matches")
             assert page.evaluate("""async()=>{for(const [id,asset,w,h] of [['sofa','sofa',448,176],['table-mug-left','mug',36,30],['table-mug-right','mug',26,30]]){
                 const parts=worldObjectParts.get(id),a=document.createElement('canvas'),b=document.createElement('canvas');
                 a.width=b.width=w;a.height=b.height=h;
@@ -55,7 +56,7 @@ try:
                 let x=0;for(const c of parts){g.drawImage(c,x,0);x+=c.width;}
                 const im=new Image();im.src='assets/objects/authored-v1/'+asset+'.svg';await im.decode();q.drawImage(im,0,0,w,h);
                 const p=g.getImageData(0,0,w,h).data,e=q.getImageData(0,0,w,h).data;
-                if(!p.every((v,i)=>Math.abs(v-e[i])<=1)||!p.some((v,i)=>i%4===3&&v===0))return false;
+                if(!p.every((v,i)=>Math.abs(v-e[i])<=1)||!p.some((v,i)=>i%4===3&&v===0)){const bad=p.findIndex((v,i)=>Math.abs(v-e[i])>1);throw Error("Lounge mismatch "+id+" pixel="+bad+" actual="+p[bad]+" expected="+e[bad]+" widths="+parts.map(c=>c.width).join(","));}
             }return true;}""")
 
             assert page.evaluate("""()=>{const s=document.querySelector('#scene'), parts=[...s.querySelectorAll('[data-phase-a-object]')];
