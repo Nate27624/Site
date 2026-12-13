@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - index.html
+      - v2/**
       - engine/**
       - lounge-lab/index.html
       - art-lab/**
@@ -119,6 +120,12 @@ jobs:
               cp "art-lab/parallel-assets/repairs/$repair" "_site/art-lab/parallel-assets/repairs/$repair"
             fi
           done
+          # Opt-in 3D architecture lab; V1 homepage remains unchanged.
+          mkdir -p _site/v2
+          cp v2/index.html v2/house.mjs v2/navigation.mjs _site/v2/
+          test -s _site/v2/index.html
+          test -s _site/v2/house.mjs
+          test -s _site/v2/navigation.mjs
           find _site -type f -print
       - uses: actions/upload-pages-artifact@v3
         with:
