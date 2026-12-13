@@ -91,6 +91,9 @@ try:
         page.mouse.move(b['x']+45,b['y']+40,steps=4)
         page.mouse.up()
         assert int(page.locator('#layout-x').input_value()) > 312
+        before_nudge=int(page.locator('#layout-x').input_value())
+        page.keyboard.press('ArrowRight')
+        assert int(page.locator('#layout-x').input_value()) == before_nudge+1
         page.locator('#layout-done').click()
         assert page.locator('#layout-editor').is_hidden()
         page.reload()
