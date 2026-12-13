@@ -960,27 +960,30 @@ function finishGreenhouse(scene,w,h,art,worldReady){
 // Phase D: fully authored basement machines, mounted components and clean backing.
 const labBase="assets/objects/lab-parts/";
 let labReady=false;
-async function loadLab(w,h){
- const res=await fetch(labBase+"manifest.json");if(!res.ok)throw Error("Lab registry unavailable");
+async function loadLab(w,h){return loadAuthoredRoom(w,h,{base:labBase,label:"lab",count:6,tier:"lower"});}
+async function loadAuthoredRoom(w,h,{base,label,count,tier}){
+ const res=await fetch(base+"manifest.json");if(!res.ok)throw Error(label+" registry unavailable");
  const m=await res.json(),seen=new Map(),stages=[];
  const valid=([x,y,sw,sh])=>x>=0&&y>=0&&sw>0&&sh>0&&x+sw<=w&&y+sh<=h;
- if(m.version!==1||m.objects.length!==6||!valid(m.backing.rect))throw Error("Invalid lab registry");
- const [back,...images]=await Promise.all([loadWorldImage(labBase+m.backing.asset),...m.objects.map(o=>loadWorldImage(labBase+o.asset))]);
- if(back.naturalWidth!==m.backing.rect[2]||back.naturalHeight!==m.backing.rect[3])throw Error("Invalid lab backing");
+ if(m.version!==1||m.objects.length!==count||!valid(m.backing.rect))throw Error("Invalid "+label+" registry");
+ const [back,...images]=await Promise.all([loadWorldImage(base+m.backing.asset),...m.objects.map(o=>loadWorldImage(base+o.asset))]);
+ if(back.naturalWidth!==m.backing.rect[2]||back.naturalHeight!==m.backing.rect[3])throw Error("Invalid "+label+" backing");
  for(let i=0;i<m.objects.length;i++){
   const o=m.objects[i],im=images[i],parent=o.parent?seen.get(o.parent):null;
-  if(seen.has(o.id)||!valid(o.rect)||im.naturalWidth!==o.size[0]||im.naturalHeight!==o.size[1]||(o.parent&&!parent))throw Error("Invalid lab object "+o.id);
+  if(seen.has(o.id)||!valid(o.rect)||im.naturalWidth!==o.size[0]||im.naturalHeight!==o.size[1]||(o.parent&&!parent))throw Error("Invalid "+label+" object "+o.id);
   const rec=parent?{...parent.rec,id:o.id,parent:o.parent,kind:"mounted-prop",footprint:null}:worldObjectRecord(occluderByName.get(o.id));
-  rec.tier="lower";rec.depthMode="whole";
-  const st=authoredObjectStage(o.id,{full:im},o.rect,rec,w,h,o.asset);st.rec.asset=labBase+o.asset;st.rec.backing=labBase+m.backing.asset;
-  for(const c of st.parts)c.dataset.labObject=o.id;
+  rec.tier=tier;rec.depthMode="whole";
+  const st=authoredObjectStage(o.id,{full:im},o.rect,rec,w,h,o.asset);st.rec.asset=base+o.asset;st.rec.backing=base+m.backing.asset;
+  for(const c of st.parts)c.dataset[label+"Object"]=o.id;
   stages.push(st);seen.set(o.id,st);
  }
- return {back,rect:m.backing.rect,stages,ids:new Set(stages.map(st=>st.id))};
+ const aliases=m.legacyAliases||[];if(aliases.some(id=>!occluderByName.has(id)||seen.has(id)))throw Error("Invalid "+label+" aliases");
+ return {back,rect:m.backing.rect,stages,aliases,ids:new Set([...stages.map(st=>st.id),...aliases])};
 }
-function finishLab(scene,w,h,art,worldReady){
+function finishLab(scene,w,h,art,worldReady){finishAuthoredRoom(scene,w,h,art,worldReady,"lab");labReady=true;}
+function finishAuthoredRoom(scene,w,h,art,worldReady,label){
  const fragment=document.createDocumentFragment(),counts={};
- if(!worldReady){const [x,y,sw,sh]=art.rect,c=nativeObjectCanvas(sw,sh);c.id="lab-clean-backing";c.getContext("2d").drawImage(art.back,0,0);
+ if(!worldReady){const [x,y,sw,sh]=art.rect,c=nativeObjectCanvas(sw,sh);c.id=label+"-clean-backing";c.getContext("2d").drawImage(art.back,0,0);
  c.style.cssText="position:absolute;pointer-events:none;image-rendering:pixelated;left:"+x/w*100+"%;top:"+y/h*100+"%;width:"+sw/w*100+"%;height:"+sh/h*100+"%;z-index:0";fragment.append(c);}
  for(const st of art.stages){
   for(const c of worldObjectParts.get(st.id)||[])c.remove();
@@ -988,7 +991,8 @@ function finishLab(scene,w,h,art,worldReady){
   for(const c of st.parts)fragment.append(c);
   const legacy=occluderByName.get(st.id);if(legacy)installAuthoredChairGeometry(legacy,st,w,h);
  }
- scene.append(fragment);labReady=true;scene.dataset.labArtwork="ready";scene.dataset.labObjectCount=String(art.stages.length);
+ for(const id of art.aliases){for(const c of worldObjectParts.get(id)||[])c.remove();worldObjectParts.set(id,[]);worldObjectRecords.delete(id);}
+ scene.append(fragment);scene.dataset[label+"Artwork"]="ready";scene.dataset[label+"ObjectCount"]=String(art.stages.length);
  if(worldReady){const inventory=JSON.parse(scene.dataset.worldObjectInventory||"{}");Object.assign(inventory,counts);scene.dataset.worldObjectInventory=JSON.stringify(inventory);scene.dataset.worldObjectCount=String(Object.keys(inventory).length);}
  silhouetteRevision++;cursorClipCache.clear();rasterCache.clear();decodedMasks.clear();
  if(new URLSearchParams(location.search).has("worldDebug"))installWorldVisibilityToggle();
@@ -998,7 +1002,17 @@ function animateLab(ms){
  for(const c of worldObjectParts.get("lab-reactor-core")||[])c.style.filter=light===1?"":"brightness("+light.toFixed(3)+")";
 }
 
-function installWorldObjects(scene,rgba,w,h,chairArt,loungeArt=null,kitchenArt=null,greenhouseArt=null,labArt=null){
+const observatoryBase="assets/objects/observatory-parts/";
+let observatoryReady=false;
+let focusUntil=0;
+async function loadObservatory(w,h){return loadAuthoredRoom(w,h,{base:observatoryBase,label:"observatory",count:7,tier:"upper"});}
+function finishObservatory(scene,w,h,art,worldReady){finishAuthoredRoom(scene,w,h,art,worldReady,"observatory");observatoryReady=true;}
+function animateObservatory(ms){
+ const age=focusUntil-ms,boost=ms&&age>0?Math.sin(Math.PI*Math.min(1,age/1000))*.55:0;
+ const glow=ms?1+.08*Math.sin(ms/750)+boost:1;
+ for(const c of worldObjectParts.get("telescope-lens")||[])c.style.filter=glow===1?"":"brightness("+glow.toFixed(3)+")";
+}
+function installWorldObjects(scene,rgba,w,h,chairArt,loungeArt=null,kitchenArt=null,greenhouseArt=null,labArt=null,observatoryArt=null){
  const sx=w/mapWidth,sy=h/mapHeight,chair=prepareAuthoredChair(rgba,w,h,chairArt);
  // Remove the baked chair before any extraction; the authored chair is never
  // constructed from source silhouette pixels or included in ownership repair.
@@ -1007,6 +1021,7 @@ function installWorldObjects(scene,rgba,w,h,chairArt,loungeArt=null,kitchenArt=n
  if(kitchenArt){rgba=patchKitchen(rgba,w,h,kitchenArt);for(const id of kitchenArt.ids)replaced.add(id);}
  if(greenhouseArt)rgba=patchKitchen(rgba,w,h,greenhouseArt);
  if(labArt){rgba=patchKitchen(rgba,w,h,labArt);for(const id of labArt.ids)replaced.add(id);}
+ if(observatoryArt){rgba=patchKitchen(rgba,w,h,observatoryArt);for(const id of observatoryArt.ids)replaced.add(id);}
  const selected=occluderBounds.filter(o=>o.name!=="desk-chair"&&!replaced.has(o.name)&&(railFamily(o)||worldFurnitureIds.has(o.name)));
  const records=selected.map(worldObjectRecord),owner=new Uint16Array(w*h);
  // Exclusive pixel ownership. Later foreground objects take precedence in
@@ -2695,11 +2710,13 @@ nativeArt.onload=async()=>{if(nativeArt.naturalWidth!==1670||nativeArt.naturalHe
  let kitchenArt=null;if(params.get("kitchen")==="independent"&&spriteMode!=="review"&&spriteMode!=="preview"){try{kitchenArt=await loadKitchen(artW,artH);}catch(e){scene.dataset.kitchenArtwork="fallback";console.warn("Kitchen assets:",e);}}
  let greenhouseArt=null;if(params.get("greenhouse")==="independent"&&spriteMode!=="review"&&spriteMode!=="preview"){try{greenhouseArt=await loadGreenhouse(artW,artH);}catch(e){scene.dataset.greenhouseArtwork="fallback";console.warn("Greenhouse assets:",e);}}
  let labArt=null;if(params.get("lab")==="independent"&&spriteMode!=="review"&&spriteMode!=="preview"){try{labArt=await loadLab(artW,artH);}catch(e){scene.dataset.labArtwork="fallback";console.warn("Lab assets:",e);}}
- if(worldObjectMode){try{const chairArt=await loadAuthoredChair();installWorldObjects(scene,nativePixels,artW,artH,chairArt,loungeArt,kitchenArt,greenhouseArt,labArt);}catch(e){scene.dataset.worldObjects="fallback";console.error("World objects:",e);}}
+ let observatoryArt=null;if(params.get("observatory")==="independent"&&spriteMode!=="review"&&spriteMode!=="preview"){try{observatoryArt=await loadObservatory(artW,artH);}catch(e){scene.dataset.observatoryArtwork="fallback";console.warn("Observatory assets:",e);}}
+ if(worldObjectMode){try{const chairArt=await loadAuthoredChair();installWorldObjects(scene,nativePixels,artW,artH,chairArt,loungeArt,kitchenArt,greenhouseArt,labArt,observatoryArt);}catch(e){scene.dataset.worldObjects="fallback";console.error("World objects:",e);}}
  if(loungeArt)finishAuthoredLounge(scene,artW,artH,loungeArt,scene.dataset.worldObjects==="ready");
  if(kitchenArt)finishKitchen(scene,artW,artH,kitchenArt,scene.dataset.worldObjects==="ready");
  if(greenhouseArt)finishGreenhouse(scene,artW,artH,greenhouseArt,scene.dataset.worldObjects==="ready");
  if(labArt)finishLab(scene,artW,artH,labArt,scene.dataset.worldObjects==="ready");
+ if(observatoryArt)finishObservatory(scene,artW,artH,observatoryArt,scene.dataset.worldObjects==="ready");
  if(phaseAArt){try{installPhaseA(scene,artW,artH,phaseAArt);}catch(e){scene.dataset.phaseA="fallback";console.warn("Phase A integration:",e);}}
  if(!phaseAReady&&!worldObjectMode&&spriteMode!=="review"&&spriteMode!=="preview"&&params.get("chair")!=="legacy"){try{installStandaloneChair(scene,nativePixels,artW,artH,await loadAuthoredChair());try{await installAuthoredDesk(scene,artW,artH);}catch(e){scene.dataset.authoredDesk="fallback";console.warn("Independent workstation:",e);}}catch(e){scene.dataset.authoredChair="fallback";console.warn("Independent chair:",e);}}
  if(scene.dataset.worldObjects!=="ready"&&new URLSearchParams(location.search).get("rails")==="independent"){try{installIndependentRailings(nativePixels,artW,artH);}catch(e){scene.dataset.railArtwork="fallback";console.error("Independent railings:",e);}}
@@ -3482,7 +3499,7 @@ function ensureMechanicalPart(spec){
 }
 function drawMechanicalSprites(ms){
  for(const spec of mechanicalSpecs){
-  if((kitchenReady&&spec.owner==="kitchen-counter")||(labReady&&spec.owner==="lab-workbench")){const old=mechanicalParts.get(spec.id);if(old){old.sprite.hidden=true;old.back.hidden=true;}continue;}
+  if((kitchenReady&&spec.owner==="kitchen-counter")||(labReady&&spec.owner==="lab-workbench")||(observatoryReady&&spec.owner==="telescope-mount")){const old=mechanicalParts.get(spec.id);if(old){old.sprite.hidden=true;old.back.hidden=true;}continue;}
   const p=ensureMechanicalPart(spec);if(!p)continue;
   const frame=mechanicalPose(spec,ms,mechanicalReactions.get(spec.id));
   if(frame===p.last)continue;p.last=frame;
@@ -3515,10 +3532,11 @@ function updateAmbient(dt){
  drawFurnitureMotion(ambientElapsed);
  if(authoredLoungeReady)animateAuthoredLounge(ambientElapsed);
  if(labReady)animateLab(ambientElapsed);
+ if(observatoryReady)animateObservatory(ambientElapsed);
  drawMechanicalSprites(ambientElapsed);
  scene.dataset.ambientStep=String(step);
  for(const ch of ambientChannels){
-  if((greenhouseReady&&ch.source==="Greenhouse")||(labReady&&(ch.source==="Lab reactor"||ch.occluder==="lab-right-plant"))){const old=ambientPatches.get(ch.name);if(old)old.canvas.hidden=true;continue;}
+  if((greenhouseReady&&ch.source==="Greenhouse")||(labReady&&(ch.source==="Lab reactor"||ch.occluder==="lab-right-plant"))||(observatoryReady&&(ch.source==="Telescope"||ch.occluder==="observatory-small-plant"))){const old=ambientPatches.get(ch.name);if(old)old.canvas.hidden=true;continue;}
   const patch=ensureAmbient(ch);if(!patch)continue;
   const owner=worldAmbientOwner(ch),inWorld=worldObjectParts.has(owner);
   const reacting=!!ch.source&&activeEffects.has(ch.source);
@@ -3531,7 +3549,7 @@ function updateAmbient(dt){
   else patch.g.putImageData(new ImageData(data,patch.o.w,patch.o.h),0,0);
  }
 }
-function pauseAmbient(){ambientLayer.hidden=true;ambientStep=-1;antennaScanAt=null;if(authoredLoungeReady)animateAuthoredLounge(0);if(labReady)animateLab(0);
+function pauseAmbient(){ambientLayer.hidden=true;ambientStep=-1;antennaScanAt=null;if(authoredLoungeReady)animateAuthoredLounge(0);if(labReady)animateLab(0);if(observatoryReady){focusUntil=0;animateObservatory(0);}
  if(worldObjectParts.size){
   for(const id of worldObjectParts.keys()){worldPaintPatch(id);if(id.startsWith("table-mug-"))worldMoveMug(id,0);}
   for(const p of ambientPatches.values())p.last=-1;
@@ -3545,7 +3563,7 @@ function finishEffect(name,fx){if(fx.timer)cancelAnimationFrame(fx.timer);fx.el.
 }
 function clearEffects(){for(const [name,fx] of activeEffects)finishEffect(name,fx);}
 function animateObject(s){
- if(!moving())return;const name=s[0],spec=effects[name];if(!spec||(kitchenReady&&name==="Kitchen")||(greenhouseReady&&name==="Greenhouse")||(labReady&&(name==="Lab reactor"||name==="Workbench"))||(phaseAReady&&name==="Workstation")||(authoredLoungeReady&&(name==="Sofa"||name==="Search globe")))return;const old=activeEffects.get(name);if(old)finishEffect(name,old);
+ if(!moving())return;const name=s[0],spec=effects[name];if(observatoryReady&&name==="Telescope"){focusUntil=ambientElapsed+1000;return;}if(!spec||(kitchenReady&&name==="Kitchen")||(greenhouseReady&&name==="Greenhouse")||(labReady&&(name==="Lab reactor"||name==="Workbench"))||(phaseAReady&&name==="Workstation")||(authoredLoungeReady&&(name==="Sofa"||name==="Search globe")))return;const old=activeEffects.get(name);if(old)finishEffect(name,old);
  const el=document.createElement("span");el.className="object-fx fx-"+spec[0];el.dataset.object=name;el.setAttribute("aria-hidden","true");scene.append(el);
  const fx={el,timer:null},start=performance.now(),duration=spec[0]==="pond"?1250:950;activeEffects.set(name,fx);for(const ch of ambientChannels)if(ch.source===name&&ambientPatches.has(ch.name))ambientPatches.get(ch.name).canvas.hidden=true;let prepared=null,canvas=null,g=null,last=-1;
  function draw(t){const progress=Math.min(1,(t-start)/duration);if(progress>=1||!moving()){finishEffect(name,fx);return;}

@@ -10,6 +10,9 @@ on:
       - tests/test_kitchen_parts.py
       - assets/objects/kitchen-parts/**
       - assets/objects/lab-parts/**
+      - assets/objects/observatory-parts/**
+      - tests/test_lab_parts.py
+      - tests/test_observatory_parts.py
       - tests/test_sprite_review.py
       - tests/sprite-extraction.cjs
       - assets/environments/house-clean-v1.png
@@ -33,6 +36,7 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tests/test_kitchen_parts.py
       - run: python tests/test_lab_parts.py
+      - run: python tests/test_observatory_parts.py
       - run: node tests/sprite-extraction.cjs
       - run: node tests/engine-foundation.mjs
       - run: python tests/test_sprite_review.py
