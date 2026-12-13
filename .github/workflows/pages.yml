@@ -17,6 +17,7 @@ on:
       - assets/objects/workstation-parts/**
       - assets/objects/kitchen-parts/**
       - assets/objects/greenhouse-parts/**
+      - assets/objects/lab-parts/**
       - .github/workflows/pages.yml
 
 permissions:
@@ -89,6 +90,10 @@ jobs:
           mkdir -p _site/assets/objects/greenhouse-parts
           for part in manifest.json fern.svg flowers.svg succulent.svg herb.svg; do
             cp "assets/objects/greenhouse-parts/$part" "_site/assets/objects/greenhouse-parts/$part"
+          done
+          mkdir -p _site/assets/objects/lab-parts
+          for part in manifest.json reactor-housing.svg reactor-core.svg workbench.svg instrument.svg tool-tray.svg plant.svg room-backing.svg; do
+            cp "assets/objects/lab-parts/$part" "_site/assets/objects/lab-parts/$part"
           done
           test -s art-lab/parallel-assets/repairs/greenhouse-bed.png
           test -s art-lab/parallel-assets/repairs/lounge.png

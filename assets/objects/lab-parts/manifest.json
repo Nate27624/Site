@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "backing": {
+    "asset": "room-backing.svg",
+    "rect": [
+      970,
+      660,
+      350,
+      240
+    ]
+  },
+  "objects": [
+    {
+      "id": "lab-reactor",
+      "asset": "reactor-housing.svg",
+      "rect": [
+        974,
+        664,
+        152,
+        168
+      ],
+      "size": [
+        76,
+        84
+      ]
+    },
+    {
+      "id": "lab-reactor-core",
+      "asset": "reactor-core.svg",
+      "rect": [
+        1022,
+        704,
+        56,
+        92
+      ],
+      "size": [
+        28,
+        46
+      ],
+      "parent": "lab-reactor"
+    },
+    {
+      "id": "lab-workbench",
+      "asset": "workbench.svg",
+      "rect": [
+        1104,
+        778,
+        184,
+        118
+      ],
+      "size": [
+        92,
+        59
+      ]
+    },
+    {
+      "id": "lab-instrument",
+      "asset": "instrument.svg",
+      "rect": [
+        1140,
+        774,
+        60,
+        40
+      ],
+      "size": [
+        30,
+        20
+      ],
+      "parent": "lab-workbench"
+    },
+    {
+      "id": "lab-workbench-tools",
+      "asset": "tool-tray.svg",
+      "rect": [
+        1200,
+        789,
+        64,
+        32
+      ],
+      "size": [
+        32,
+        16
+      ],
+      "parent": "lab-workbench"
+    },
+    {
+      "id": "lab-right-plant",
+      "asset": "plant.svg",
+      "rect": [
+        1252,
+        808,
+        60,
+        72
+      ],
+      "size": [
+        30,
+        36
+      ]
+    }
+  ]
+}
