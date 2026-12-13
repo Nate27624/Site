@@ -13,12 +13,12 @@ const surfaces=[
  ['basement',[[700,677],[782,624],[855,603],[974,640],[1059,685],[989,728],[904,711],[841,751],[765,733],[648,713]]]
 ];
 const baseFootprints=[
- ['sofa',[[313,459],[333,439],[485,416],[651,440],[650,473],[605,488],[526,462],[492,460],[377,508],[314,486]],508,5],
- ['coffee-table',[[418,507],[515,507],[537,528],[499,543],[418,527]],541,6],
- ['workstation',[[900,406],[1075,421],[1170,455],[1105,481],[975,468],[905,445]],482,5]
+ ['sofa',[[290,436],[310,416],[462,393],[628,417],[627,450],[582,465],[503,439],[469,437],[354,485],[291,463]],485,5],
+ ['coffee-table',[[420,477],[517,477],[539,498],[501,513],[420,497]],511,6],
+ ['workstation',[[863,386],[1038,401],[1133,435],[1068,461],[938,448],[868,425]],462,5]
 ];
 let footprints=baseFootprints;
-const layoutBases={"sofa":[312,365,340,146],"rug":[300,466,350,114],"coffee-table":[410,449,130,94],"workstation":[894,322,284,160]};
+const layoutBases={"sofa":[289,342,340,146],"rug":[305,434,350,114],"coffee-table":[412,419,130,94],"workstation":[857,302,284,160]};
 stage.addEventListener('layered-layout-change',e=>{const boxes=e.detail;footprints=baseFootprints.map(([id,p,front,z])=>{const b=layoutBases[id],q=boxes[id];if(!b||!q)return [id,p,front,z];const sx=q[2]/b[2],sy=q[3]/b[3];return [id,p.map(([x,y])=>[q[0]+(x-b[0])*sx,q[1]+(y-b[1])*sy]),q[1]+(front-b[1])*sy,z]})});
 function inside(x,y,p){let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[i],[c,d]=p[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)yes=!yes}return yes}
 function surface(x,y){for(const [id,p] of surfaces)if(inside(x,y,p))return id;return null}
