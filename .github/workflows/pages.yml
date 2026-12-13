@@ -15,6 +15,7 @@ on:
       - assets/objects/authored-v1/**
       - assets/objects/structural-v1/**
       - assets/objects/workstation-parts/**
+      - assets/objects/kitchen-parts/**
       - .github/workflows/pages.yml
 
 permissions:
@@ -79,6 +80,10 @@ jobs:
           cp assets/objects/workstation-parts/manifest.json _site/assets/objects/workstation-parts/
           for part in wall-picture wall-lamp desk-body left-cabinet right-cabinet monitor-left monitor-center monitor-right keyboard-left keyboard-right mouse mug desk-books side-books pen-cup notebook floor-plant side-shelf side-globe room-backing-v2; do
             cp "assets/objects/workstation-parts/$part.svg" "_site/assets/objects/workstation-parts/"
+          done
+          mkdir -p _site/assets/objects/kitchen-parts
+          for part in manifest.json island.svg sink.svg cooktop.svg kettle.svg cutting-board.svg stool.svg island-backing.svg; do
+            cp "assets/objects/kitchen-parts/$part" "_site/assets/objects/kitchen-parts/"
           done
           test -s art-lab/parallel-assets/repairs/lounge.png
           # Optional, explicitly named reconstruction assets from the scene agent.
