@@ -51,7 +51,7 @@ jobs:
           mkdir -p _site/assets/environments _site/assets/characters/orbit/frames
           cp index.html _site/
           # Stage only the known runtime engine modules, including the layered homepage.
-          for module in animation/object-animator.mjs core/geometry.mjs layered-home.js layered-player.js render/actor-renderer.mjs render/plane-renderer.mjs render/scene-renderer.mjs scene/scene-model.mjs; do
+          for module in animation/object-animator.mjs core/geometry.mjs layered-home.js layered-player.js layered-editor.js render/actor-renderer.mjs render/plane-renderer.mjs render/scene-renderer.mjs scene/scene-model.mjs; do
             mkdir -p "_site/engine/$(dirname "$module")"
             cp "engine/$module" "_site/engine/$module"
             test -s "_site/engine/$module"
