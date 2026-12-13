@@ -27,26 +27,33 @@ function item(id,w,h,d,x,y,z,color){return box(id,w,h,d,x,y+h/2,z,color,groups.f
 function tagged(m,action){m.userData.action=action;interactives.push(m);return m;}
 // V1 source-map anchors: 835 x 471. Provisional volumes, not pixel-perfect tracing.
 room('kitchen','Kitchen',-9,5,7,5,0,'#bcad92',[-8.7,6.85]);
-room('closet','Wardrobe',-9,-1,4,5,0,'#b69d8b',[-9,.8]);
+room('closet','Wardrobe',-9,-1,4,5,0,'#b69d8b',[-8.7,-.8]);
 room('office','Workstation',8,-1,7,5,0,wood,[7.6,.9]);
 room('lounge','Lounge',-1,8.5,7,5,0,wood,[-.5,8.3]);
 room('hall','Hall / stairs',1.5,1.5,6,5,0,'#b3a38c',[0,0]);
 room('greenhouse','Greenhouse',2,-10.5,7,5,0,'#8a9d86',[2,-10.9]);
 room('lab','Basement lab',7.5,10.25,12,5.5,-3.2,'#83969d',[7.5,9.2]);
 room('observatory','Observatory',-3.8,-4,6.4,5,0,'#8294a4',[-3.7,-2.9]);
-room('terrace','Pond terrace',-1.7,14.2,6.4,5,0,'#839980',[-3.85,12.2]);
+room('terrace','Pond terrace',-7.6,10.4,6.4,5,0,'#839980',[-10.1,8.6]);
 deck('hall-observatory-link',2.3,2.9,-.35,-1.05);
 deck('hall-greenhouse-link',2.2,8.2,1.35,-4.75);
 deck('hall-lounge-link',2.5,3.2,.1,5);
 deck('kitchen-hall-link',5.1,1.5,-3.8,3.25);
-deck('kitchen-closet-link',2,2.4,-9,2);
+// Direct wardrobe access from the main hall, without walking behind kitchen appliances.
+const wardrobeApproach=deck('hall-wardrobe-link',6.2,2,-4.25,.2);wardrobeApproach.userData.action='wardrobe';
 deck('kitchen-lounge-link',2.2,1.5,-5,6.65);
-deck('lounge-terrace-link',2.4,2.2,-3.3,11.6);
+deck('lounge-terrace-link',2.3,1.8,-4.5,8.35);
+deck('kitchen-terrace-link',1.8,1.8,-10,7.65);
 for(const [id,r] of rooms){const b=r.bounds,w=b.x1-b.x0,d=b.z1-b.z0,x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2;box(id+'-fascia',w,.65,d,x,r.y-.54,z,trim,groups.terrain);box(id+'-rock',w*.88,.7,d*.84,x,r.y-1.2,z,stone,groups.terrain);}
 wallBox('kitchen-back',7,2.5,.18,-9,0,2.6);
 wallBox('kitchen-side',.18,2.5,3.4,-12.4,0,4.3);
 wallBox('closet-back',4,2.5,.18,-9,0,-3.4);
 wallBox('closet-side',.16,2.2,3.2,-10.9,0,-1.85);
+// Open doorway on the east edge; the full-width opening remains walkable.
+for(const z of [-.78,1.18])tagged(box('wardrobe-doorjamb',.18,2.2,.14,-7.03,1.1,z,wood,groups.walls),'wardrobe');
+tagged(box('wardrobe-lintel',.22,.23,2.1,-7.03,2.18,.2,wood,groups.walls),'wardrobe');
+tagged(box('wardrobe-entry-sign',.08,.36,1.1,-6.88,2.27,.2,teal,groups.walls),'wardrobe');
+const threshold=box('wardrobe-threshold',.7,.025,1.55,-7.03,.014,.2,teal);tagged(threshold,'wardrobe');
 wallBox('office-back',7,2.5,.18,8,0,-3.4);
 wallBox('office-side',.16,2.2,3.2,11.4,0,-1.85);
 offset(-3.5,0,7.5);
@@ -79,11 +86,11 @@ offset(-3.5,0,-13);
 // Greenhouse and terrace plants are independent objects.
 function pot(x,z,y=0){cylinder('pot',.34,.24,.48,x,y+.24,z,'#ab775d');const leaf=new T.Mesh(new T.IcosahedronGeometry(.48,1),mat(plant));leaf.position.set(x+ox,y+.74+oy,z+oz);leaf.castShadow=true;groups.furniture.add(leaf);}
 for(const x of [3,4.2,5.4,6.6,7.8])pot(x,.55);item('plant-bench',3.5,.5,.8,6.6,0,4.1,wood);for(const x of [5.5,6.6,7.7])pot(x,4.1,.5);
-offset(-7.5,0,22.2);
-const pond=box('pond-rim',4.1,.22,2.9,6.4,.11,-8.3,stone);box('pond-water',3.8,.06,2.6,6.4,.24,-8.3,'#4b9ba6');for(const x of [3.4,8.4])pot(x,-6.1);
+offset(-13.4,0,18.4);
+const pond=box('pond-rim',4.1,.22,2.9,6.4,.11,-8.3,stone);box('pond-water',3.8,.06,2.6,6.4,.24,-8.3,'#4b9ba6');pot(3.4,-6.1);
 offset();
-box('pond-outflow',.8,.065,1.65,-1.1,.23,16.17,'#4b9ba6');
-box('waterfall-sheet',.8,2.7,.10,-1.1,-1.12,16.78,'#70b5c1',groups.terrain);
+box('pond-outflow',.8,.065,1.65,-7,.23,12.37,'#4b9ba6');
+box('waterfall-sheet',.8,2.7,.10,-7,-1.12,12.98,'#70b5c1',groups.terrain);
 offset(2,0,4);
 // Observatory: raised glass frame; dome is a wire frame study, not a finished material.
 cylinder('observatory-base',2.5,2.5,.12,-5.8,-.05,-8.2,metal,groups.structure,32);
@@ -103,13 +110,13 @@ const bot=new T.Group();scene.add(bot);const shell=new T.Mesh(new T.BoxGeometry(
 box('bot-body',.4,.24,.33,0,.17,0,teal,bot);box('bot-visor',.34,.19,.035,0,.51,.226,trim,bot);for(const x of [-.085,.085])box('bot-eye',.055,.07,.018,x,.52,.25,'#a5f3ec',bot);
 // Geometry-derived collision bounds. Hide controls affect visuals, not physical boundaries.
 const blockers=[...groups.walls.children.filter(m=>m!==dome),...groups.furniture.children].map(m=>{const b=new T.Box3().setFromObject(m);return {x0:b.min.x,x1:b.max.x,z0:b.min.z,z1:b.max.z,y0:b.min.y,y1:b.max.y};});
-blockers.push({x0:1.6,x1:4.4,z0:4,z1:7.84,y0:-3.2,y1:-2.3},{x0:-3.15,x1:.95,z0:12.45,z1:15.35,y0:0,y1:.4},{x0:-1.5,x1:-.7,z0:15.35,z1:16.7,y0:0,y1:.4});
+blockers.push({x0:1.6,x1:4.4,z0:4,z1:7.84,y0:-3.2,y1:-2.3},{x0:-9.05,x1:-4.95,z0:8.65,z1:11.55,y0:0,y1:.4},{x0:-7.4,x1:-6.6,z0:11.55,z1:12.9,y0:0,y1:.4});
 const nav=buildNavigation(surfaces,blockers,{stairs:[{start:{x:3.125,y:0,z:3.625},end:{x:3.125,y:-3.2,z:8.375},points:stairPoints}]});
 const destinations=new Map([...rooms].map(([id,r])=>[id,nav.nearest(r.spawn,{bounds:r.bounds})]));
 let current=destinations.get('hall'),path=[],movingTo=null,goalRoom='hall',lastTime=0;
 if(!current)throw Error('Missing hall spawn');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-function arrive(){const r=rooms.get(goalRoom);$('room').textContent=r?.name||'Walkway';$('destination').value=goalRoom||'';$('wardrobe').hidden=goalRoom!=='closet';$('status').textContent=goalRoom==='closet'?'Choose a shell color to customize the robot.':'Arrived at '+(r?.name.toLowerCase()||'walkway')+'.';}
+function arrive(){const r=rooms.get(goalRoom);$('room').textContent=r?.name||'Walkway';$('destination').value=goalRoom||'';$('wardrobe').hidden=goalRoom!=='closet';$('goWardrobe').textContent=goalRoom==='closet'?'At wardrobe':'Go to wardrobe';$('status').textContent=goalRoom==='closet'?'Choose a shell color to customize the robot.':'Arrived at '+(r?.name.toLowerCase()||'walkway')+'.';}
 function travel(end,id){if(!end){$('status').textContent='No clear destination here.';return;}const start=movingTo||current;const route=nav.route(start,end);if(!route){$('status').textContent='No connected route to this location.';return;}goalRoom=id||'';$('wardrobe').hidden=true;path=route.slice(1);if(reduced.matches){bot.position.set(end.x,end.y,end.z);current=end;movingTo=null;path=[];arrive();return;}if(!movingTo)movingTo=path.shift()||null;$('status').textContent='Traveling to '+(rooms.get(goalRoom)?.name.toLowerCase()||'walkway')+'…';if(!movingTo)arrive();}
 function selectRoom(id){if(rooms.has(id))travel(destinations.get(id),id);}
 function advance(dt){if(!movingTo)return;let budget=dt*2.6;while(movingTo&&budget>0){const targetPoint=new T.Vector3(movingTo.x,movingTo.y,movingTo.z),delta=targetPoint.clone().sub(bot.position),d=delta.length();if(d>.001&&Math.hypot(delta.x,delta.z)>.001)bot.rotation.y=Math.atan2(delta.x,delta.z);if(d<=budget){bot.position.copy(targetPoint);budget-=d;current=movingTo;movingTo=path.shift()||null;if(!movingTo)arrive();}else{bot.position.addScaledVector(delta,budget/d);budget=0;}}}
@@ -118,7 +125,7 @@ const routeChecks=[...destinations].map(([id,n])=>({id,reachable:!!nav.route(cur
 
 function setOutfit(color){shell.material.color.set(color);try{localStorage.setItem('realm-v2-shell',color)}catch{}}
 try{const c=localStorage.getItem('realm-v2-shell');if([...$('outfit').options].some(o=>o.value===c)){$('outfit').value=c;setOutfit(c)}}catch{}
-$('outfit').onchange=e=>setOutfit(e.target.value);$('destination').onchange=e=>selectRoom(e.target.value);
+$('outfit').onchange=e=>setOutfit(e.target.value);$('destination').onchange=e=>selectRoom(e.target.value);$('goWardrobe').onclick=()=>selectRoom('closet');
 const ray=new T.Raycaster(),pointer=new T.Vector2();
 renderer.domElement.addEventListener('click',e=>{const b=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(pointer,camera);const candidates=[...floors,...groups.structure.children.filter(m=>!floors.includes(m)),...(groups.furniture.visible?groups.furniture.children:[]),...(groups.walls.visible?groups.walls.children.filter(m=>m!==dome):[])];const hit=ray.intersectObjects(candidates,true)[0];if(!hit)return;if(hit.object.userData.action==='wardrobe'){selectRoom('closet');return}const id=hit.object.userData.room;const y=hit.object.userData.walkY;if(y!==undefined){const bounds=id?rooms.get(id).bounds:null;travel(nav.nearest({x:hit.point.x,y,z:hit.point.z},{max:1.25,bounds}),id);}else if(hit.object.userData.stair){selectRoom(current.y< -1?'hall':'lab');}});
 for(const key of ['furniture','walls','labels'])$(key).onchange=e=>groups[key].visible=e.target.checked;
