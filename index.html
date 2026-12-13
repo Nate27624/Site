@@ -209,9 +209,9 @@ main[data-mask-editor="true"] .actor-layer:not([data-actor="cursor-bot"]) .stair
 #layered-stage{position:relative;width:min(100vw,calc(100dvh * 1344 / 756));aspect-ratio:1344/756;isolation:isolate;background:repeating-conic-gradient(#1b2638 0% 25%,#26344a 0% 50%) 0/20px 20px}
 #layered-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 #layered-stage img[hidden]{display:none}
-#layered-stage #layered-sofa{left:20.833333333333332%;top:47.61904761904762%;width:26.041666666666668%;height:18.12169312169312%;z-index:5}
-#layered-stage #layered-rug{left:19.717261904761905%;top:60.18518518518518%;width:26.785714285714285%;height:15.476190476190476%;z-index:3}
-#layered-stage #layered-coffee-table{left:28.273809523809522%;top:59.12698412698413%;width:9.672619047619047%;height:12.433862433862434%;z-index:6}
+#layered-stage #layered-sofa{left:23.214285714285715%;top:48.28042328042328%;width:25.297619047619047%;height:19.31216931216931%;z-index:5;object-fit:fill}
+#layered-stage #layered-rug{left:22.321428571428573%;top:61.64021164021164%;width:26.041666666666668%;height:15.079365079365079%;z-index:3;object-fit:fill}
+#layered-stage #layered-coffee-table{left:30.505952380952383%;top:59.39153439153439%;width:9.672619047619047%;height:12.433862433862434%;z-index:6;object-fit:fill}
 #layered-stage #layered-workstation{left:66.51785714285714%;top:42.592592592592595%;width:21.13095238095238%;height:21.164021164021165%;z-index:5}
 /* Raw house occludes the dome where the stone corner and rear rail meet it. */
 #layered-stage #layered-sky{z-index:0}#layered-stage #layered-house{z-index:1}#layered-stage #layered-dome{z-index:2}#layered-stage #layered-rails{z-index:3}
@@ -3669,4 +3669,4 @@ if(!dest&&!queue.length&&dialog.hidden&&document.activeElement!==$("query")&&t-l
 const cycle=Math.floor(t/350)%16;const ix=cycle<10?0:[1,2,3,2,1,0][cycle-10];setFrame(t<reactionUntil?"joyful":idle[ix]);raf=requestAnimationFrame(tick);}
 place();renderCleaner();renderVisitor();syncMotion();
 $("search-form").addEventListener("submit",e=>{if(!$("query").value.trim())e.preventDefault();});
-})();</script><script src="engine/layered-home.js?v=20"></script><script src="engine/layered-player.js?v=20"></script></main></body></html>
+})();</script><script src="engine/layered-home.js?v=21"></script><script src="engine/layered-player.js?v=21"></script></main></body></html>

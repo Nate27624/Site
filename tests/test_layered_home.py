@@ -12,30 +12,37 @@ try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={'width': 1344, 'height': 756})
-        for suffix in ('', '?view=full', '?view=full&v=20'):
+        for suffix in ('', '?view=full', '?view=full&v=21'):
             page.goto(f'http://127.0.0.1:{server.server_port}/index.html{suffix}')
             page.wait_for_function("""() => {
                 const s=document.querySelector('#layered-stage'), h=document.querySelector('#layered-house'), d=document.querySelector('#layered-dome'), sky=document.querySelector('#layered-sky');
                 return s.dataset.foundation==='raw' && h.naturalWidth===1344 && d.naturalWidth===1344 && sky.naturalWidth===1344 && !d.hidden && document.querySelector('#layered-greenhouse').naturalWidth===1344 && !document.querySelector('#layered-greenhouse').hidden && ['rug','sofa','coffee-table','workstation'].every(id=>{const im=document.querySelector('#layered-'+id);return im.naturalWidth>0&&!im.hidden});
             }""")
-            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=20'
+            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=21'
             assert page.locator('#layered-house-select').input_value() == 'raw'
             assert page.locator('#layered-rug').evaluate('(e)=>e.naturalWidth===490 && e.naturalHeight===159')
             assert page.evaluate("""() => {
                 const z=id=>Number(getComputedStyle(document.querySelector('#layered-'+id)).zIndex);
                 return z('house')<z('rug') && z('rug')<z('sofa') && z('rug')<z('coffee-table') && z('rug')<z('player-fx');
             }""")
+            # Match the native floor-registered layout at any viewport size.
+            for name, expected in {"sofa":[312,365,340,146],"rug":[300,466,350,114],"coffee-table":[410,449,130,94]}.items():
+                actual = page.locator('#layered-'+name).evaluate("""e=>{
+                    const b=e.getBoundingClientRect(), s=e.parentElement.getBoundingClientRect();
+                    return [(b.left-s.left)*1344/s.width,(b.top-s.top)*756/s.height,b.width*1344/s.width,b.height*756/s.height];
+                }""")
+                assert all(abs(a-b)<1 for a,b in zip(actual,expected)), (name,actual,expected)
             assert page.locator('#layered-sofa').evaluate('(e)=>e.naturalWidth===520 && e.naturalHeight===203')
-            assert page.locator('#layered-sofa').get_attribute('src') == 'assets/layered/sofa.webp?v=20'
+            assert page.locator('#layered-sofa').get_attribute('src') == 'assets/layered/sofa.webp?v=21'
             assert page.evaluate("""() => Number(getComputedStyle(document.querySelector('#layered-house')).zIndex)>Number(getComputedStyle(document.querySelector('#layered-dome')).zIndex)""")
             assert not page.locator('#layered-house').evaluate("(e)=>e.classList.contains('dome-cutout')")
         # Restore the original explorer in the raw scene, including rolling and flight.
         stage = page.locator('#layered-stage').bounding_box()
         def move(x, y):
             page.mouse.move(stage['x']+x*stage['width']/1344, stage['y']+y*stage['height']/756)
-        move(550, 550)
+        move(570, 550)
         page.wait_for_function("document.querySelector('#layered-player').dataset.drive==='roll' && !document.querySelector('#layered-player').hidden")
-        move(565, 550)
+        move(585, 550)
         page.wait_for_function("document.querySelector('#layered-player').dataset.wheelFrame!==undefined")
         move(100, 20)
         page.wait_for_function("document.querySelector('#layered-player').dataset.drive==='flight'")
@@ -64,7 +71,7 @@ try:
         page.locator('#layered-tools summary').click()
         out=root/'homepage-screenshots'
         out.mkdir(exist_ok=True)
-        page.screenshot(path=str(out/'raw-foundation-v20.png'))
+        page.screenshot(path=str(out/'raw-foundation-v21.png'))
         browser.close()
 finally:
     server.shutdown()
