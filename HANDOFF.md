@@ -373,3 +373,6 @@ Read root AGENTS.md for the shared delivery and clipping acceptance contract. Th
 
 ### Source-art scene v17
 Raw house, sky, independently registered observatory and greenhouse are the new default at `?view=full`. Added user-extracted sofa, coffee table and grouped workstation, each independently toggleable. Standalone chair and monitor candidates are stored but not rendered to avoid duplicates. See layer-lab/README.md for registration. Next obtain desk-only asset and separate chair/monitor registration; then kitchen and pond. No collision geometry or interactive character registration yet.
+
+## Layered homepage explorer (v18)
+Raw-house source-art scene is default; engine/layered-player.js restores pointer robot appearance and original movement effects. Floor polygons and furniture depth thresholds are preliminary, source-registered at 1344x756; no legacy collision reuse. Continue per-object depth/true foreground extraction and stair landing checks. See layer-lab/README.md.
