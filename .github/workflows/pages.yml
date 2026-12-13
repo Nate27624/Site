@@ -140,7 +140,7 @@ jobs:
           cp layer-lab/index.html _site/layer-lab/
           test -s _site/layer-lab/index.html
           mkdir -p _site/assets/layered
-          for layer in sky raw house previous rails observatory-dome greenhouse sofa coffee-table workstation rug; do
+          for layer in sky raw house previous rails observatory-dome greenhouse sofa coffee-table workstation rug desk; do
             cp "assets/layered/$layer.webp" "_site/assets/layered/$layer.webp"
             test -s "_site/assets/layered/$layer.webp"
           done
