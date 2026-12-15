@@ -48,7 +48,40 @@ function behindRail(x,y,rail){
   return y<edge&&y>edge-rail.height;
  })
 }
-stage.addEventListener('layered-layout-change',e=>{const boxes=e.detail;shadowLayout=boxes;activeRails=railSegments(boxes);footprints=baseFootprints.map(([id,p,front,z])=>{const b=layoutBases[id],q=boxes[id];if(!b||!q)return [id,p,front,z];const sx=q[2]/b[2],sy=q[3]/b[3],cx=q[0]+q[2]/2,cy=q[1]+q[3]/2,a=(boxes.rotations?.[id]||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);const points=p.map(([x,y])=>{const dx=q[0]+(x-b[0])*sx-cx,dy=q[1]+(y-b[1])*sy-cy;return [cx+c*dx-s*dy,cy+s*dx+c*dy]});const delta=(front-Math.max(...p.map(v=>v[1])))*sy;return [id,points,Math.max(...points.map(v=>v[1]))+delta,z]})});
+// Direction-dependent upper near-rail terminal, adapted from the legacy stair
+// renderer. Oblique coordinates separate along-flight movement from lateral
+// movement, so crossing the stair sideways does not reverse the depth decision.
+function stairPosition(x,y){
+ const dx=-96,dy=138.5,ax=89,ay=13,px=x-719.5,py=y-511.5,d=dy*ax-dx*ay;
+ return {t:(ax*py-ay*px)/d,side:(dy*px-dx*py)/d};
+}
+const emptyStairTravel=()=>({point:null,direction:null});
+function advanceStairTravel(state,x,y){
+ const p=stairPosition(x,y),local=p.t>=-.28&&p.t<=1.25&&Math.abs(p.side)<=1.05;
+ if(!local)return emptyStairTravel();
+ if(!state.point)return {point:p,direction:null};
+ const dt=p.t-state.point.t,ds=p.side-state.point.side;
+ const along=dt*Math.hypot(96,138.5),across=ds*Math.hypot(89,13);
+ // Accumulate tiny moves against the last meaningful anchor; retain direction
+ // during pauses and lateral motion. Reset on a teleport across the scene.
+ if(Math.hypot(along,across)>185)return {point:p,direction:null};
+ if(Math.hypot(along,across)<4)return state;
+ const direction=Math.abs(along)>=4&&Math.abs(along)>Math.abs(across)*.75?(dt>0?'down':'up'):state.direction;
+ return {point:p,direction};
+}
+let stairTravel=emptyStairTravel();
+function stairCornerMode(x,y,direction,layout){
+ if(!direction)return null;
+ // Map edited rail placement back to the native artwork coordinates.
+ const b=layoutBases['stair-rail-right'],q=layout['stair-rail-right']||b;
+ const a=-(layout.rotations?.['stair-rail-right']||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),dx=x-q[0]-q[2]/2,dy=y-q[1]-q[3]/2;
+ const nativeX=b[0]+((c*dx-s*dy)/q[2]+.5)*b[2],nativeY=b[1]+((s*dx+c*dy)/q[3]+.5)*b[3];
+ const {t,side}=stairPosition(nativeX,nativeY);
+ // Only the ambiguous upper near-rail corner changes with travel direction.
+ // Everywhere else retain the ordinary segment-based depth test.
+ return t>=-.18&&t<=.22&&side>=.28&&side<=.94?(direction==='up'?'front':'behind'):null;
+}
+stage.addEventListener('layered-layout-change',e=>{const boxes=e.detail;shadowLayout=boxes;activeRails=railSegments(boxes);stairTravel=emptyStairTravel();footprints=baseFootprints.map(([id,p,front,z])=>{const b=layoutBases[id],q=boxes[id];if(!b||!q)return [id,p,front,z];const sx=q[2]/b[2],sy=q[3]/b[3],cx=q[0]+q[2]/2,cy=q[1]+q[3]/2,a=(boxes.rotations?.[id]||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);const points=p.map(([x,y])=>{const dx=q[0]+(x-b[0])*sx-cx,dy=q[1]+(y-b[1])*sy-cy;return [cx+c*dx-s*dy,cy+s*dx+c*dy]});const delta=(front-Math.max(...p.map(v=>v[1])))*sy;return [id,points,Math.max(...points.map(v=>v[1]))+delta,z]})});
 function inside(x,y,p){let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[i],[c,d]=p[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)yes=!yes}return yes}
 function surface(x,y){for(const [id,p] of surfaces)if(inside(x,y,p))return id;return null}
 function intersectingObjects(x,y){return [...footprints.filter(([id,p])=>!$('layered-'+id).hidden&&inside(x,y,p)).map(([id])=>id),...activeRails.filter(r=>!$('layered-'+r.id).hidden&&railContact(x,y,r)).map(r=>r.id)]}
@@ -198,15 +231,19 @@ function drawFrame(now){raf=null;g.clearRect(0,0,W,H);if(!enabled()||cursor.hidd
 particles=particles.filter(p=>now-p.born<p.life);for(const p of particles){const age=Math.max(0,(now-p.born)/p.life),frames=exhaustCels[p.kind],frame=p.kind==='smoke'?Math.min(frames.length-1,Math.floor(age*frames.length)):(Math.floor((now-p.born)/58)+p.seed)%frames.length;drawExhaustCel(g,frames[frame],p.x,p.y-(p.kind==='smoke'?8*age:0),p.kind==='smoke'?(age>.65?2:1):p.scale,p.kind==='smoke'?.4*Math.min(1,age*9)*(1-age):.92*Math.min(1,(1-age)/.32))}
 g.restore();g.globalAlpha=1;canvas.dataset.fire=String(particles.filter(p=>p.kind==='flame').length);canvas.dataset.smoke=String(particles.filter(p=>p.kind==='smoke').length);if(particles.length)requestFrame()}
 function requestFrame(){if(raf===null)raf=requestAnimationFrame(drawFrame)}
-function hide(){clearObjectShadows();delete cursor.dataset.objectOverlap;cursor.hidden=true;stage.classList.remove('player-active');shadow=null;last=null;particles=[];carry=0;lastKind=null;if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;g.clearRect(0,0,W,H);canvas.hidden=true;canvas.dataset.fire=canvas.dataset.smoke='0'}
+function hide(){clearObjectShadows();stairTravel=emptyStairTravel();delete cursor.dataset.stairDirection;delete cursor.dataset.stairCorner;delete cursor.dataset.objectOverlap;cursor.hidden=true;stage.classList.remove('player-active');shadow=null;last=null;particles=[];carry=0;lastKind=null;if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;g.clearRect(0,0,W,H);canvas.hidden=true;canvas.dataset.fire=canvas.dataset.smoke='0'}
 function resetWheel(){for(const k of ['--tire-wide','--tire-tall','--body-wide','--body-tall'])cursor.style.setProperty(k,'1');cursor.style.setProperty('--wheel-suspension','0px');cursor.dataset.dashing='false'}
 function emit(from,to,speed,now){const fire=exhaustProfile(speed),smoke=smokeProfile(speed),kind=fire.fire?'flame':smoke.active?'smoke':null;if(!kind||!from||from.id!==to.id||Math.hypot(to.x-from.x,to.y-from.y)>180){carry=0;lastKind=null;return}if(kind!==lastKind)carry=0;lastKind=kind;const result=trailSamples(from,to,kind==='flame'?fire.spacing:smoke.spacing,carry,48);carry=result.carry;for(const p of result.points){if(receiver(p.x,p.y)!==to.id)continue;particles.push({x:p.x,y:p.y,kind,born:now,life:kind==='flame'?430+fire.fire*180:480+smoke.energy*180,scale:kind==='flame'?Math.round(fire.size):1,seed:serial++%12})}if(particles.length>120)particles.splice(0,particles.length-120)}
 function move(e){if(!enabled()||e.pointerType==='touch'){hide();return}const rect=stage.getBoundingClientRect();if(!rect.width||!rect.height)return;const x=(e.clientX-rect.left)*W/rect.width,y=(e.clientY-rect.top)*H/rect.height;if(x<0||x>W||y<0||y>H){hide();return}const now=performance.now(),id=receiver(x,y),roll=!!id,prior=cursor.dataset.drive;
 cursor.hidden=false;stage.classList.add('player-active');cursor.style.left=x/W*100+'%';cursor.style.top=y/H*100+'%';cursor.dataset.animate=String(animate());cursor.dataset.drive=roll?'roll':'flight';cursor.dataset.flight=roll?'ground':'hover';cursor.dataset.groundSupport=id||'none';
 if(prior!==cursor.dataset.drive)cursor.dataset.driveAnim=roll?'land':'launch';
 shadow=projection(x,y);cursor.dataset.shadowSurface=shadow?.id||'none';
+// Track approach direction before sorting the rails.
+stairTravel=advanceStairTravel(stairTravel,x,y);cursor.dataset.stairDirection=stairTravel.direction||'none';
+const nearRail=activeRails.find(r=>r.id==='stair-rail-right'&&!$('layered-'+r.id).hidden),cornerMode=nearRail?stairCornerMode(x,y,stairTravel.direction,shadowLayout):null;
+if(cornerMode)cursor.dataset.stairCorner=cornerMode;else delete cursor.dataset.stairCorner;
 // Independent furniture layers can conceal the actor when its contact is behind them.
-let depth=12;for(const [name,p,front,z] of footprints){if($('layered-'+name).hidden)continue;const xs=p.map(q=>q[0]),min=Math.min(...xs),max=Math.max(...xs);if(x>=min-12&&x<=max+12&&y<front&&y>Math.min(...p.map(q=>q[1]))-100)depth=Math.min(depth,z-1)}for(const r of activeRails)if(!$('layered-'+r.id).hidden&&behindRail(x,y,r))depth=Math.min(depth,r.z-1);const overlap=intersectingObjects(x,y);if(overlap.length){cursor.dataset.objectOverlap=overlap.join(' ');depth=12;shadow=null;cursor.dataset.shadowSurface='none'}else delete cursor.dataset.objectOverlap;cursor.style.zIndex=String(depth);updateObjectShadows(x,y,roll,overlap.length>0);
+let depth=12;for(const [name,p,front,z] of footprints){if($('layered-'+name).hidden)continue;const xs=p.map(q=>q[0]),min=Math.min(...xs),max=Math.max(...xs);if(x>=min-12&&x<=max+12&&y<front&&y>Math.min(...p.map(q=>q[1]))-100)depth=Math.min(depth,z-1)}for(const r of activeRails){if($('layered-'+r.id).hidden)continue;if(r===nearRail&&cornerMode){if(cornerMode==='behind')depth=Math.min(depth,r.z-1);continue}if(behindRail(x,y,r))depth=Math.min(depth,r.z-1)}const overlap=intersectingObjects(x,y);if(overlap.length){cursor.dataset.objectOverlap=overlap.join(' ');depth=cornerMode==='behind'?Math.min(12,nearRail.z-1):12;shadow=null;cursor.dataset.shadowSurface='none'}else delete cursor.dataset.objectOverlap;cursor.style.zIndex=String(depth);updateObjectShadows(x,y,roll,overlap.length>0);
 if(!roll||!animate()){particles=[];carry=0;lastKind=null;resetWheel()}
 if(last){const dx=e.clientX-last.cx,dy=e.clientY-last.cy,dt=Math.max(8,now-last.t),speed=Math.hypot(dx,dy)/dt;applyPlayerFacing(playerDirection(dx,dy,facingDir));if(roll&&last.id&&animate()){angle=wheelTravelAngle(angle,dx,dy);const pose=cartoonWheelPose(angle),energy=Math.min(1,.35+speed*.8);cursor.dataset.wheelFrame=String(pose.frame);for(const [k,v] of Object.entries({'--wheel-pose':pose.rotation+'deg','--tread-y':pose.tread+'px','--tire-wide':1+(pose.wide-1)*energy,'--tire-tall':1+(pose.tall-1)*energy,'--wheel-suspension':pose.bounce*energy+'px','--body-wide':1+(pose.wide-1)*energy*.22,'--body-tall':1+(pose.tall-1)*energy*.22}))cursor.style.setProperty(k,String(v));emit(last,{x,y,id},speed,now)}}
 last={x,y,id,cx:e.clientX,cy:e.clientY,t:now};if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=setTimeout(resetWheel,100);requestFrame()}
