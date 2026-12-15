@@ -71,15 +71,23 @@ function advanceStairTravel(state,x,y){
 }
 let stairTravel=emptyStairTravel();
 function stairCornerMode(x,y,direction,layout){
- if(!direction)return null;
  // Map edited rail placement back to the native artwork coordinates.
  const b=layoutBases['stair-rail-right'],q=layout['stair-rail-right']||b;
  const a=-(layout.rotations?.['stair-rail-right']||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),dx=x-q[0]-q[2]/2,dy=y-q[1]-q[3]/2;
  const nativeX=b[0]+((c*dx-s*dy)/q[2]+.5)*b[2],nativeY=b[1]+((s*dx+c*dy)/q[3]+.5)*b[3];
  const {t,side}=stairPosition(nativeX,nativeY);
- // Only the ambiguous upper near-rail corner changes with travel direction.
- // Everywhere else retain the ordinary segment-based depth test.
- return t>=-.18&&t<=.22&&side>=.28&&side<=.94?(direction==='up'?'front':'behind'):null;
+ // At the lower right junction the actor's body extends left of the
+ // post. Its contact can be on the stair side even outside the old
+ // segment's horizontal bounds. Never let that post fall behind it.
+ if(t>=.74&&t<=1.015&&side>=.08&&side<.38)return 'behind';
+ // At the actual junction/seam, resolve the ambiguous depth by approach.
+ // Without travel history choose the safe foreground rail.
+ if(t>=.80&&t<=1.065&&side>=.38&&side<=.82)return direction==='up'?'front':'behind';
+ // Once on the landing beyond the lower end plane, no forced occlusion.
+ if(t>=1.09&&side>=.08&&side<=.82)return 'front';
+ // Preserve the previous direction-dependent upper corner.
+ if(direction&&t>=-.18&&t<=.22&&side>=.28&&side<=.94)return direction==='up'?'front':'behind';
+ return null;
 }
 stage.addEventListener('layered-layout-change',e=>{const boxes=e.detail;shadowLayout=boxes;activeRails=railSegments(boxes);stairTravel=emptyStairTravel();footprints=baseFootprints.map(([id,p,front,z])=>{const b=layoutBases[id],q=boxes[id];if(!b||!q)return [id,p,front,z];const sx=q[2]/b[2],sy=q[3]/b[3],cx=q[0]+q[2]/2,cy=q[1]+q[3]/2,a=(boxes.rotations?.[id]||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);const points=p.map(([x,y])=>{const dx=q[0]+(x-b[0])*sx-cx,dy=q[1]+(y-b[1])*sy-cy;return [cx+c*dx-s*dy,cy+s*dx+c*dy]});const delta=(front-Math.max(...p.map(v=>v[1])))*sy;return [id,points,Math.max(...points.map(v=>v[1]))+delta,z]})});
 function inside(x,y,p){let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[i],[c,d]=p[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)yes=!yes}return yes}
@@ -243,7 +251,7 @@ stairTravel=advanceStairTravel(stairTravel,x,y);cursor.dataset.stairDirection=st
 const nearRail=activeRails.find(r=>r.id==='stair-rail-right'&&!$('layered-'+r.id).hidden),cornerMode=nearRail?stairCornerMode(x,y,stairTravel.direction,shadowLayout):null;
 if(cornerMode)cursor.dataset.stairCorner=cornerMode;else delete cursor.dataset.stairCorner;
 // Independent furniture layers can conceal the actor when its contact is behind them.
-let depth=12;for(const [name,p,front,z] of footprints){if($('layered-'+name).hidden)continue;const xs=p.map(q=>q[0]),min=Math.min(...xs),max=Math.max(...xs);if(x>=min-12&&x<=max+12&&y<front&&y>Math.min(...p.map(q=>q[1]))-100)depth=Math.min(depth,z-1)}for(const r of activeRails){if($('layered-'+r.id).hidden)continue;if(r===nearRail&&cornerMode){if(cornerMode==='behind')depth=Math.min(depth,r.z-1);continue}if(behindRail(x,y,r))depth=Math.min(depth,r.z-1)}const overlap=intersectingObjects(x,y);if(overlap.length){cursor.dataset.objectOverlap=overlap.join(' ');depth=cornerMode==='behind'?Math.min(12,nearRail.z-1):12;shadow=null;cursor.dataset.shadowSurface='none'}else delete cursor.dataset.objectOverlap;cursor.style.zIndex=String(depth);updateObjectShadows(x,y,roll,overlap.length>0);
+let depth=12;for(const [name,p,front,z] of footprints){if($('layered-'+name).hidden)continue;const xs=p.map(q=>q[0]),min=Math.min(...xs),max=Math.max(...xs);if(x>=min-12&&x<=max+12&&y<front&&y>Math.min(...p.map(q=>q[1]))-100)depth=Math.min(depth,z-1)}for(const r of activeRails){if($('layered-'+r.id).hidden)continue;if(r===nearRail&&cornerMode){if(cornerMode==='behind')depth=Math.min(depth,r.z-1);continue}if(behindRail(x,y,r))depth=Math.min(depth,r.z-1)}const overlap=intersectingObjects(x,y);if(overlap.length){cursor.dataset.objectOverlap=overlap.join(' ');depth=cornerMode==='behind'?Math.min(depth,nearRail.z-1):12;shadow=null;cursor.dataset.shadowSurface='none'}else delete cursor.dataset.objectOverlap;cursor.style.zIndex=String(depth);updateObjectShadows(x,y,roll,overlap.length>0);
 if(!roll||!animate()){particles=[];carry=0;lastKind=null;resetWheel()}
 if(last){const dx=e.clientX-last.cx,dy=e.clientY-last.cy,dt=Math.max(8,now-last.t),speed=Math.hypot(dx,dy)/dt;applyPlayerFacing(playerDirection(dx,dy,facingDir));if(roll&&last.id&&animate()){angle=wheelTravelAngle(angle,dx,dy);const pose=cartoonWheelPose(angle),energy=Math.min(1,.35+speed*.8);cursor.dataset.wheelFrame=String(pose.frame);for(const [k,v] of Object.entries({'--wheel-pose':pose.rotation+'deg','--tread-y':pose.tread+'px','--tire-wide':1+(pose.wide-1)*energy,'--tire-tall':1+(pose.tall-1)*energy,'--wheel-suspension':pose.bounce*energy+'px','--body-wide':1+(pose.wide-1)*energy*.22,'--body-tall':1+(pose.tall-1)*energy*.22}))cursor.style.setProperty(k,String(v));emit(last,{x,y,id},speed,now)}}
 last={x,y,id,cx:e.clientX,cy:e.clientY,t:now};if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=setTimeout(resetWheel,100);requestFrame()}
