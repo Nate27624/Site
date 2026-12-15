@@ -12,13 +12,13 @@ try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={'width': 1344, 'height': 756})
-        for suffix in ('', '?view=full', '?view=full&v=37'):
+        for suffix in ('', '?view=full', '?view=full&v=38'):
             page.goto(f'http://127.0.0.1:{server.server_port}/index.html{suffix}')
             page.wait_for_function("""() => {
                 const s=document.querySelector('#layered-stage'), h=document.querySelector('#layered-house'), d=document.querySelector('#layered-dome'), sky=document.querySelector('#layered-sky');
                 return s.dataset.foundation==='raw' && h.naturalWidth===1344 && d.naturalWidth===1344 && sky.naturalWidth===1344 && !d.hidden && document.querySelector('#layered-greenhouse').naturalWidth===1344 && !document.querySelector('#layered-greenhouse').hidden && ['rug','sofa','coffee-table','workstation','desk-monitors','desk-chair','potted-plant','blossom-tree','koi-pond','stair-rail-left','stair-rail-right','terrace-fence','rocket'].every(id=>{const im=document.querySelector('#layered-'+id);return im.naturalWidth>0&&!im.hidden});
             }""")
-            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=37'
+            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=38'
             assert page.locator('#layered-house-select').input_value() == 'raw'
             assert page.locator('#layered-rug').evaluate('(e)=>e.naturalWidth===490 && e.naturalHeight===159')
             assert page.evaluate("""() => {
@@ -32,7 +32,7 @@ try:
                     return [(b.left-s.left)*1344/s.width,(b.top-s.top)*756/s.height,b.width*1344/s.width,b.height*756/s.height];
                 }""")
                 assert all(abs(a-b)<1 for a,b in zip(actual,expected)), (name,actual,expected)
-            assert page.locator('#layered-workstation').get_attribute('src') == 'assets/layered/desk.webp?v=37'
+            assert page.locator('#layered-workstation').get_attribute('src') == 'assets/layered/desk.webp?v=38'
             assert page.locator('#layered-workstation').evaluate('(e)=>e.naturalWidth===953 && e.naturalHeight===406')
             assert page.locator('#layered-desk-monitors').evaluate('(e)=>e.naturalWidth===771 && e.naturalHeight===287')
             assert page.locator('#layered-desk-chair').evaluate('(e)=>e.naturalWidth===279 && e.naturalHeight===384')
@@ -46,7 +46,7 @@ try:
             assert page.locator('.layered-object-shadow[data-receiver="rocket"]').count() == 0
             assert page.evaluate("""() => {const z=id=>+getComputedStyle(document.getElementById('layered-'+id)).zIndex;return z('workstation')<z('desk-monitors')&&z('desk-monitors')<z('desk-chair')}""")
             assert page.locator('#layered-sofa').evaluate('(e)=>e.naturalWidth===520 && e.naturalHeight===203')
-            assert page.locator('#layered-sofa').get_attribute('src') == 'assets/layered/sofa.webp?v=37'
+            assert page.locator('#layered-sofa').get_attribute('src') == 'assets/layered/sofa.webp?v=38'
             assert page.evaluate("""() => Number(getComputedStyle(document.querySelector('#layered-house')).zIndex)>Number(getComputedStyle(document.querySelector('#layered-dome')).zIndex)""")
             assert not page.locator('#layered-house').evaluate("(e)=>e.classList.contains('dome-cutout')")
         # Restore the original explorer in the raw scene, including rolling and flight.
@@ -67,7 +67,7 @@ try:
         move(450, 420)
         page.wait_for_function("document.querySelector('#layered-player').dataset.objectOverlap?.includes('sofa')")
         page.wait_for_function("Number(getComputedStyle(document.querySelector('#layered-player')).opacity)<0.3")
-        assert page.locator('#layered-player').evaluate("e=>Number(e.style.zIndex)===12")
+        assert page.locator('#layered-player').evaluate("e=>Number(e.style.zIndex)>Math.max(...Array.from(document.querySelectorAll('#layered-stage img[data-layout-id]'),i=>+getComputedStyle(i).zIndex))")
         sofa_shadow=page.locator('.layered-object-shadow[data-receiver="sofa"]')
         assert sofa_shadow.is_visible()
         assert sofa_shadow.evaluate("""e=>{const s=getComputedStyle(e),im=document.querySelector('#layered-sofa');return s.maskImage.includes('sofa.webp')&&s.maskSize==='100% 100%'&&s.backgroundImage.includes('radial-gradient')&&e.previousElementSibling===im&&s.zIndex===getComputedStyle(im).zIndex}""")
@@ -177,10 +177,27 @@ try:
         page.locator('#layered-tools summary').click()
         out=root/'homepage-screenshots'
         out.mkdir(exist_ok=True)
-        page.screenshot(path=str(out/'raw-foundation-v37.png'))
-        # Editor: drag, resize, save across reload, restore and export.
+        page.screenshot(path=str(out/'raw-foundation-v38.png'))
+        # Editor: layer order, drag, resize, save across reload, restore and export.
         page.locator('#layout-edit-toggle').click()
         assert page.locator('#layout-editor').is_visible()
+        page.locator('#layout-object').select_option('terrace-fence')
+        z=lambda id: page.locator('#layered-'+id).evaluate("e=>+getComputedStyle(e).zIndex")
+        initial_fence=z('terrace-fence')
+        assert initial_fence>z('house')
+        page.locator('#layout-layer-back').click()
+        assert z('terrace-fence')<z('house')
+        page.locator('#layout-undo').click()
+        assert z('terrace-fence')==initial_fence
+        page.locator('#layout-layer-front').click()
+        assert z('terrace-fence')>z('stair-rail-right')
+        page.locator('#layout-layer-backward').click()
+        assert z('terrace-fence')<z('stair-rail-right')
+        page.locator('#layout-layer-forward').click()
+        assert z('terrace-fence')>z('stair-rail-right')
+        page.locator('#layout-layer-back').click()
+        assert z('terrace-fence')<z('house')
+        page.locator('#layout-layer-controls summary').click()
         page.locator('#layout-object').select_option('rug')
         page.locator('#layout-x').fill('330')
         page.locator('#layout-x').press('Tab')
@@ -231,13 +248,17 @@ try:
         page.locator('#layout-object').select_option('rug')
         assert page.locator('#layout-x').input_value() == '330'
         assert page.locator('#layout-angle').input_value() == '32'
+        assert z('terrace-fence')<z('house')
         with page.expect_download() as d:
             page.locator('#layout-export').click()
         assert d.value.suggested_filename == 'personalrealm-layout.json'
         import json
-        assert json.loads(Path(d.value.path()).read_text())['rotations']['rug'] == 32
+        exported=json.loads(Path(d.value.path()).read_text())
+        assert exported['rotations']['rug'] == 32
+        assert exported['layerOrder'].index('terrace-fence') < exported['layerOrder'].index('house')
         page.locator('#layout-reset').click()
         assert page.locator('#layout-x').input_value() == '305'
+        assert z('terrace-fence')>z('house')
         assert page.locator('#layout-angle').input_value() == '0'
         page.locator('#layout-done').click()
         # Migrate a previously saved bundled workstation without disturbing other objects.
