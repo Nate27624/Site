@@ -70,6 +70,18 @@ function advanceStairTravel(state,x,y){
  return {point:p,direction};
 }
 let stairTravel=emptyStairTravel();
+// The left sprite contains both the rear stair/landing rail and the front
+// landing rail. A single z-index cannot represent a player between them.
+// In this finite landing pocket render only the forward portion above the actor.
+function landingRailPocket(x,y,layout){
+ const b=layoutBases['stair-rail-left'],q=layout['stair-rail-left']||b;
+ const a=-(layout.rotations?.['stair-rail-left']||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),dx=x-q[0]-q[2]/2,dy=y-q[1]-q[3]/2;
+ const u=b[0]+((c*dx-s*dy)/q[2]+.5)*b[2],v=b[1]+((s*dx+c*dy)/q[3]+.5)*b[3];
+ if(u<510||u>638)return false;
+ const rear=u<=585?668+(630-668)*(u-508)/77:630+(516-630)*(u-585)/82;
+ const front=668+(707-668)*(u-508)/127;
+ return v>rear-2&&v<front+2;
+}
 function stairCornerMode(x,y,direction,layout){
  // Map edited rail placement back to the native artwork coordinates.
  const b=layoutBases['stair-rail-right'],q=layout['stair-rail-right']||b;
@@ -108,6 +120,36 @@ const objectShadows=Object.keys(layoutBases).filter(id=>id!=='rug').map(id=>{
  el.setAttribute('aria-hidden','true');im.after(el);
  return {id,im,el,z:getComputedStyle(im).zIndex,src:null,geometry:null};
 });
+// Reuse the original artwork, clipped into complementary masks at the
+// shared purple post and the diagonal handrail. The editor still owns ONE
+// left-rail object; this visual split follows its position, scale and angle.
+const landingBase=$('layered-stair-rail-left');
+const landingShadow=objectShadows.find(o=>o.id==='stair-rail-left').el;
+const landingFront=document.createElement('img'),landingFrontShadow=document.createElement('span');
+landingFront.id='layered-landing-foreground';landingFront.alt='';landingFront.setAttribute('aria-hidden','true');landingFront.hidden=true;
+landingFrontShadow.className='layered-object-shadow';landingFrontShadow.dataset.receiver='landing-foreground';landingFrontShadow.setAttribute('aria-hidden','true');landingFrontShadow.hidden=true;
+stage.append(landingFront,landingFrontShadow);
+const clipPolygon=points=>'polygon('+points.map(([x,y])=>x/190*100+'% '+y/236*100+'%').join(',')+')';
+const landingSeam=[[0,149],[20,149],[23,160],[148,190],[190,190]];
+const landingRearClip=clipPolygon([[0,0],[190,0],...landingSeam.slice().reverse()]);
+const landingFrontClip=clipPolygon([...landingSeam,[190,236],[0,236]]);
+let landingForegroundActive=false;
+function syncLandingForeground(on){
+ on=!!on&&!landingBase.hidden&&enabled()&&!cursor.hidden&&!!landingBase.getAttribute('src');
+ if(!on){
+  if(landingForegroundActive){landingBase.style.clipPath='';landingShadow.style.clipPath='';landingFront.hidden=true;landingFrontShadow.hidden=true;delete cursor.dataset.landingDepth}
+  landingForegroundActive=false;return;
+ }
+ landingForegroundActive=true;cursor.dataset.landingDepth='split';
+ const src=landingBase.getAttribute('src');if(landingFront.getAttribute('src')!==src)landingFront.src=src;
+ const [x,y,w,h]=shadowLayout['stair-rail-left']||layoutBases['stair-rail-left'],deg=shadowLayout.rotations?.['stair-rail-left']||0;
+ Object.assign(landingFront.style,{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%',objectFit:'fill',transform:'rotate('+deg+'deg)',transformOrigin:'50% 50%',zIndex:'13',clipPath:landingFrontClip});
+ landingBase.style.clipPath=landingRearClip;landingShadow.style.clipPath=landingRearClip;landingFront.hidden=false;
+ if(landingShadow.hidden){landingFrontShadow.hidden=true}else{
+  landingFrontShadow.style.cssText=landingShadow.style.cssText;
+  landingFrontShadow.style.zIndex='13';landingFrontShadow.style.clipPath=landingFrontClip;landingFrontShadow.hidden=false;
+ }
+}
 function clearObjectShadows(){for(const {el} of objectShadows)el.hidden=true;stage.dataset.shadowReceivers=''}
 function shadowSample(x,y,roll,overlap){
  // Small offset suggests the warm overhead light; hovering broadens and softens.
@@ -137,7 +179,7 @@ function updateObjectShadows(x,y,roll,overlap){
  }
  stage.dataset.shadowReceivers=active.join(' ');
 }
-function refreshObjectShadows(){if(last&&!cursor.hidden)updateObjectShadows(last.x,last.y,!!receiver(last.x,last.y),blocked(last.x,last.y));else clearObjectShadows()}
+function refreshObjectShadows(){if(last&&!cursor.hidden)updateObjectShadows(last.x,last.y,!!receiver(last.x,last.y),blocked(last.x,last.y));else clearObjectShadows();syncLandingForeground(landingForegroundActive)}
 objectShadowToggle.addEventListener('input',refreshObjectShadows);
 const shadowObserver=new MutationObserver(refreshObjectShadows);
 for(const {im} of objectShadows){shadowObserver.observe(im,{attributes:true,attributeFilter:['hidden','src']});im.addEventListener('load',refreshObjectShadows)}
@@ -239,7 +281,7 @@ function drawFrame(now){raf=null;g.clearRect(0,0,W,H);if(!enabled()||cursor.hidd
 particles=particles.filter(p=>now-p.born<p.life);for(const p of particles){const age=Math.max(0,(now-p.born)/p.life),frames=exhaustCels[p.kind],frame=p.kind==='smoke'?Math.min(frames.length-1,Math.floor(age*frames.length)):(Math.floor((now-p.born)/58)+p.seed)%frames.length;drawExhaustCel(g,frames[frame],p.x,p.y-(p.kind==='smoke'?8*age:0),p.kind==='smoke'?(age>.65?2:1):p.scale,p.kind==='smoke'?.4*Math.min(1,age*9)*(1-age):.92*Math.min(1,(1-age)/.32))}
 g.restore();g.globalAlpha=1;canvas.dataset.fire=String(particles.filter(p=>p.kind==='flame').length);canvas.dataset.smoke=String(particles.filter(p=>p.kind==='smoke').length);if(particles.length)requestFrame()}
 function requestFrame(){if(raf===null)raf=requestAnimationFrame(drawFrame)}
-function hide(){clearObjectShadows();stairTravel=emptyStairTravel();delete cursor.dataset.stairDirection;delete cursor.dataset.stairCorner;delete cursor.dataset.objectOverlap;cursor.hidden=true;stage.classList.remove('player-active');shadow=null;last=null;particles=[];carry=0;lastKind=null;if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;g.clearRect(0,0,W,H);canvas.hidden=true;canvas.dataset.fire=canvas.dataset.smoke='0'}
+function hide(){clearObjectShadows();syncLandingForeground(false);stairTravel=emptyStairTravel();delete cursor.dataset.stairDirection;delete cursor.dataset.stairCorner;delete cursor.dataset.objectOverlap;cursor.hidden=true;stage.classList.remove('player-active');shadow=null;last=null;particles=[];carry=0;lastKind=null;if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;g.clearRect(0,0,W,H);canvas.hidden=true;canvas.dataset.fire=canvas.dataset.smoke='0'}
 function resetWheel(){for(const k of ['--tire-wide','--tire-tall','--body-wide','--body-tall'])cursor.style.setProperty(k,'1');cursor.style.setProperty('--wheel-suspension','0px');cursor.dataset.dashing='false'}
 function emit(from,to,speed,now){const fire=exhaustProfile(speed),smoke=smokeProfile(speed),kind=fire.fire?'flame':smoke.active?'smoke':null;if(!kind||!from||from.id!==to.id||Math.hypot(to.x-from.x,to.y-from.y)>180){carry=0;lastKind=null;return}if(kind!==lastKind)carry=0;lastKind=kind;const result=trailSamples(from,to,kind==='flame'?fire.spacing:smoke.spacing,carry,48);carry=result.carry;for(const p of result.points){if(receiver(p.x,p.y)!==to.id)continue;particles.push({x:p.x,y:p.y,kind,born:now,life:kind==='flame'?430+fire.fire*180:480+smoke.energy*180,scale:kind==='flame'?Math.round(fire.size):1,seed:serial++%12})}if(particles.length>120)particles.splice(0,particles.length-120)}
 function move(e){if(!enabled()||e.pointerType==='touch'){hide();return}const rect=stage.getBoundingClientRect();if(!rect.width||!rect.height)return;const x=(e.clientX-rect.left)*W/rect.width,y=(e.clientY-rect.top)*H/rect.height;if(x<0||x>W||y<0||y>H){hide();return}const now=performance.now(),id=receiver(x,y),roll=!!id,prior=cursor.dataset.drive;
@@ -250,8 +292,9 @@ shadow=projection(x,y);cursor.dataset.shadowSurface=shadow?.id||'none';
 stairTravel=advanceStairTravel(stairTravel,x,y);cursor.dataset.stairDirection=stairTravel.direction||'none';
 const nearRail=activeRails.find(r=>r.id==='stair-rail-right'&&!$('layered-'+r.id).hidden),cornerMode=nearRail?stairCornerMode(x,y,stairTravel.direction,shadowLayout):null;
 if(cornerMode)cursor.dataset.stairCorner=cornerMode;else delete cursor.dataset.stairCorner;
+const landingSplit=!landingBase.hidden&&landingRailPocket(x,y,shadowLayout);
 // Independent furniture layers can conceal the actor when its contact is behind them.
-let depth=12;for(const [name,p,front,z] of footprints){if($('layered-'+name).hidden)continue;const xs=p.map(q=>q[0]),min=Math.min(...xs),max=Math.max(...xs);if(x>=min-12&&x<=max+12&&y<front&&y>Math.min(...p.map(q=>q[1]))-100)depth=Math.min(depth,z-1)}for(const r of activeRails){if($('layered-'+r.id).hidden)continue;if(r===nearRail&&cornerMode){if(cornerMode==='behind')depth=Math.min(depth,r.z-1);continue}if(behindRail(x,y,r))depth=Math.min(depth,r.z-1)}const overlap=intersectingObjects(x,y);if(overlap.length){cursor.dataset.objectOverlap=overlap.join(' ');depth=cornerMode==='behind'?Math.min(depth,nearRail.z-1):12;shadow=null;cursor.dataset.shadowSurface='none'}else delete cursor.dataset.objectOverlap;cursor.style.zIndex=String(depth);updateObjectShadows(x,y,roll,overlap.length>0);
+let depth=12;for(const [name,p,front,z] of footprints){if($('layered-'+name).hidden)continue;const xs=p.map(q=>q[0]),min=Math.min(...xs),max=Math.max(...xs);if(x>=min-12&&x<=max+12&&y<front&&y>Math.min(...p.map(q=>q[1]))-100)depth=Math.min(depth,z-1)}for(const r of activeRails){if($('layered-'+r.id).hidden)continue;if(r.id==='stair-rail-left'&&landingSplit)continue;if(r===nearRail&&cornerMode){if(cornerMode==='behind')depth=Math.min(depth,r.z-1);continue}if(behindRail(x,y,r))depth=Math.min(depth,r.z-1)}const overlap=intersectingObjects(x,y);if(overlap.length){cursor.dataset.objectOverlap=overlap.join(' ');depth=cornerMode==='behind'?Math.min(depth,nearRail.z-1):12;shadow=null;cursor.dataset.shadowSurface='none'}else delete cursor.dataset.objectOverlap;cursor.style.zIndex=String(depth);updateObjectShadows(x,y,roll,overlap.length>0);syncLandingForeground(landingSplit);
 if(!roll||!animate()){particles=[];carry=0;lastKind=null;resetWheel()}
 if(last){const dx=e.clientX-last.cx,dy=e.clientY-last.cy,dt=Math.max(8,now-last.t),speed=Math.hypot(dx,dy)/dt;applyPlayerFacing(playerDirection(dx,dy,facingDir));if(roll&&last.id&&animate()){angle=wheelTravelAngle(angle,dx,dy);const pose=cartoonWheelPose(angle),energy=Math.min(1,.35+speed*.8);cursor.dataset.wheelFrame=String(pose.frame);for(const [k,v] of Object.entries({'--wheel-pose':pose.rotation+'deg','--tread-y':pose.tread+'px','--tire-wide':1+(pose.wide-1)*energy,'--tire-tall':1+(pose.tall-1)*energy,'--wheel-suspension':pose.bounce*energy+'px','--body-wide':1+(pose.wide-1)*energy*.22,'--body-tall':1+(pose.tall-1)*energy*.22}))cursor.style.setProperty(k,String(v));emit(last,{x,y,id},speed,now)}}
 last={x,y,id,cx:e.clientX,cy:e.clientY,t:now};if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=setTimeout(resetWheel,100);requestFrame()}
