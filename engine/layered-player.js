@@ -18,10 +18,11 @@ const baseFootprints=[
  ['workstation',[[860,441],[995,393],[1138,441],[1091,461],[1061,448],[1061,428],[997,407],[938,428],[938,448],[905,461]],461,5],
  ['desk-chair',[[976,445],[1007,445],[1017,460],[1003,467],[979,463],[971,454]],467,7],
  ['potted-plant',[[1163,415],[1170,411],[1179,411],[1186,416],[1185,421],[1174,424],[1164,421]],424,7],
- ['blossom-tree',[[132,523],[142,516],[158,516],[176,524],[175,531],[156,531],[145,527],[134,532]],532,7]
+ ['blossom-tree',[[99,496],[139,475],[185,481],[197,489],[172,503],[133,510],[105,506]],510,7],
+ ['koi-pond',[[56,576],[172,520],[309,584],[305,598],[226,613],[151,611],[59,587]],613,8]
 ];
 let footprints=baseFootprints;
-const layoutBases={"sofa":[289,342,340,146],"rug":[305,434,350,114],"coffee-table":[412,419,130,94],"workstation":[857,341,284,121],"desk-monitors":[919,332,150,56],"desk-chair":[969,400,49,67],"potted-plant":[1145,362,55,62],"blossom-tree":[55,390,175,147]};
+const layoutBases={"sofa":[289,342,340,146],"rug":[305,434,350,114],"coffee-table":[412,419,130,94],"workstation":[857,341,284,121],"desk-monitors":[919,332,150,56],"desk-chair":[969,400,49,67],"potted-plant":[1145,362,55,62],"blossom-tree":[42,335,190,176],"koi-pond":[55,520,255,178]};
 stage.addEventListener('layered-layout-change',e=>{const boxes=e.detail;footprints=baseFootprints.map(([id,p,front,z])=>{const b=layoutBases[id],q=boxes[id];if(!b||!q)return [id,p,front,z];const sx=q[2]/b[2],sy=q[3]/b[3],cx=q[0]+q[2]/2,cy=q[1]+q[3]/2,a=(boxes.rotations?.[id]||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);const points=p.map(([x,y])=>{const dx=q[0]+(x-b[0])*sx-cx,dy=q[1]+(y-b[1])*sy-cy;return [cx+c*dx-s*dy,cy+s*dx+c*dy]});const delta=(front-Math.max(...p.map(v=>v[1])))*sy;return [id,points,Math.max(...points.map(v=>v[1]))+delta,z]})});
 function inside(x,y,p){let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[i],[c,d]=p[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)yes=!yes}return yes}
 function surface(x,y){for(const [id,p] of surfaces)if(inside(x,y,p))return id;return null}
