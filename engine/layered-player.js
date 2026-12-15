@@ -23,7 +23,8 @@ const baseFootprints=[
 ];
 let footprints=baseFootprints;
 const layoutBases={"sofa":[289,342,340,146],"rug":[305,434,350,114],"coffee-table":[412,419,130,94],"workstation":[857,341,284,121],"desk-monitors":[919,332,150,56],"desk-chair":[969,400,49,67],"potted-plant":[1145,362,55,62],"blossom-tree":[42,335,190,176],"koi-pond":[55,520,255,178]};
-stage.addEventListener('layered-layout-change',e=>{const boxes=e.detail;footprints=baseFootprints.map(([id,p,front,z])=>{const b=layoutBases[id],q=boxes[id];if(!b||!q)return [id,p,front,z];const sx=q[2]/b[2],sy=q[3]/b[3],cx=q[0]+q[2]/2,cy=q[1]+q[3]/2,a=(boxes.rotations?.[id]||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);const points=p.map(([x,y])=>{const dx=q[0]+(x-b[0])*sx-cx,dy=q[1]+(y-b[1])*sy-cy;return [cx+c*dx-s*dy,cy+s*dx+c*dy]});const delta=(front-Math.max(...p.map(v=>v[1])))*sy;return [id,points,Math.max(...points.map(v=>v[1]))+delta,z]})});
+let shadowLayout=layoutBases;
+stage.addEventListener('layered-layout-change',e=>{const boxes=e.detail;shadowLayout=boxes;footprints=baseFootprints.map(([id,p,front,z])=>{const b=layoutBases[id],q=boxes[id];if(!b||!q)return [id,p,front,z];const sx=q[2]/b[2],sy=q[3]/b[3],cx=q[0]+q[2]/2,cy=q[1]+q[3]/2,a=(boxes.rotations?.[id]||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);const points=p.map(([x,y])=>{const dx=q[0]+(x-b[0])*sx-cx,dy=q[1]+(y-b[1])*sy-cy;return [cx+c*dx-s*dy,cy+s*dx+c*dy]});const delta=(front-Math.max(...p.map(v=>v[1])))*sy;return [id,points,Math.max(...points.map(v=>v[1]))+delta,z]})});
 function inside(x,y,p){let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[i],[c,d]=p[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)yes=!yes}return yes}
 function surface(x,y){for(const [id,p] of surfaces)if(inside(x,y,p))return id;return null}
 function intersectingObjects(x,y){return footprints.filter(([id,p])=>!$('layered-'+id).hidden&&inside(x,y,p)).map(([id])=>id)}
@@ -31,6 +32,50 @@ function blocked(x,y){return intersectingObjects(x,y).length>0}
 function receiver(x,y){return blocked(x,y)?null:surface(x,y)}
 function projection(x,y){const direct=receiver(x,y);if(direct)return {x,y,id:direct,dist:0};for(let dy=3;dy<=112;dy+=3){const id=receiver(x,y+dy);if(id)return {x,y:y+dy,id,dist:dy}}return null}
 const cursor=document.createElement('span');cursor.id='layered-player';cursor.hidden=true;cursor.setAttribute('aria-hidden','true');cursor.dataset.drive='flight';cursor.innerHTML='<span class="bot-trail"></span><span class="bot-wheel bot-wheel-left"><span class="bot-tire"><span class="bot-hub"></span></span></span><span class="bot-wheel bot-wheel-right"><span class="bot-tire"><span class="bot-hub"></span></span></span><span class="bot-shell"></span><span class="bot-face"><i></i><i></i></span><span class="bot-thruster"></span><span class="bot-hat"><span class="bot-hat-pin"></span></span><span class="bot-back"></span>';
+// Each receiving layer is composited immediately after its matching sprite, at the
+// same z-index. Its mask is the exact sprite alpha, not the bounding rectangle.
+// The rug is already a floor receiver, so do not darken it a second time.
+const objectShadowToggle=$('layered-object-shadow-toggle');
+const maskSupported=CSS.supports('mask-image','url("x")')||CSS.supports('-webkit-mask-image','url("x")');
+const objectShadows=Object.keys(layoutBases).filter(id=>id!=='rug').map(id=>{
+ const im=$('layered-'+id),el=document.createElement('span');
+ el.className='layered-object-shadow';el.dataset.receiver=id;el.hidden=true;
+ el.setAttribute('aria-hidden','true');im.after(el);
+ return {id,im,el,z:getComputedStyle(im).zIndex,src:null,geometry:null};
+});
+function clearObjectShadows(){for(const {el} of objectShadows)el.hidden=true;stage.dataset.shadowReceivers=''}
+function shadowSample(x,y,roll,overlap){
+ // Small offset suggests the warm overhead light; hovering broadens and softens.
+ return {x:x+4,y:y+(overlap?4:roll?1:10),rx:overlap?24:roll?21:29,ry:overlap?13:roll?10:14,alpha:overlap?.25:roll?.30:.23};
+}
+function localShadow(sample,box,deg){
+ const [x,y,w,h]=box,cx=x+w/2,cy=y+h/2,a=-deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),dx=sample.x-cx,dy=sample.y-cy;
+ const u=w/2+c*dx-s*dy,v=h/2+s*dx+c*dy;
+ // Conservative bounding radius, only to cull off-object shadows. The alpha mask
+ // performs exact silhouette clipping, including transparent holes.
+ const reach=Math.max(sample.rx,sample.ry);
+ if(u+reach<0||v+reach<0||u-reach>w||v-reach>h)return null;
+ return {u:u/w*100,v:v/h*100,rx:sample.rx/w*100,ry:sample.ry/h*100};
+}
+function updateObjectShadows(x,y,roll,overlap){
+ if(!maskSupported||!objectShadowToggle.checked||!enabled()||cursor.hidden){clearObjectShadows();return}
+ const sample=shadowSample(x,y,roll,overlap),active=[];
+ for(const o of objectShadows){
+  const {id,im,el}=o,box=shadowLayout[id]||layoutBases[id],deg=shadowLayout.rotations?.[id]||0,src=im.getAttribute('src');
+  const p=localShadow(sample,box,deg);
+  if(!p||im.hidden||!src||!im.complete||!im.naturalWidth){el.hidden=true;continue}
+  const key=box.join(',')+':'+deg;
+  if(o.geometry!==key){const [bx,by,bw,bh]=box;Object.assign(el.style,{left:bx/W*100+'%',top:by/H*100+'%',width:bw/W*100+'%',height:bh/H*100+'%',transform:'rotate('+deg+'deg)',zIndex:o.z});o.geometry=key}
+  if(o.src!==src){const url='url("'+src+'")';el.style.maskImage=url;el.style.webkitMaskImage=url;o.src=src}
+  el.style.backgroundImage='radial-gradient(ellipse '+p.rx+'% '+p.ry+'% at '+p.u+'% '+p.v+'%, rgba(25,20,34,'+sample.alpha+') 0%, rgba(32,25,39,'+(sample.alpha*.45)+') 55%, rgba(32,25,39,0) 100%)';
+  el.hidden=false;active.push(id);
+ }
+ stage.dataset.shadowReceivers=active.join(' ');
+}
+function refreshObjectShadows(){if(last&&!cursor.hidden)updateObjectShadows(last.x,last.y,!!receiver(last.x,last.y),blocked(last.x,last.y));else clearObjectShadows()}
+objectShadowToggle.addEventListener('input',refreshObjectShadows);
+const shadowObserver=new MutationObserver(refreshObjectShadows);
+for(const {im} of objectShadows){shadowObserver.observe(im,{attributes:true,attributeFilter:['hidden','src']});im.addEventListener('load',refreshObjectShadows)}
 const canvas=document.createElement('canvas');canvas.id='layered-player-fx';canvas.width=W;canvas.height=H;canvas.hidden=true;canvas.setAttribute('aria-hidden','true');stage.append(canvas,cursor);const g=canvas.getContext('2d');
 let facingDir='s',last=null,shadow=null,particles=[],raf=null,angle=0,carry=0,lastKind=null,idleTimer=null,serial=0;
 const exhaustPalette={r:"#a74736",o:"#f07836",y:"#ffbf51",w:"#fff0a8",d:"#4c5264",s:"#a8aab0",l:"#e6e2db"};
@@ -129,7 +174,7 @@ function drawFrame(now){raf=null;g.clearRect(0,0,W,H);if(!enabled()||cursor.hidd
 particles=particles.filter(p=>now-p.born<p.life);for(const p of particles){const age=Math.max(0,(now-p.born)/p.life),frames=exhaustCels[p.kind],frame=p.kind==='smoke'?Math.min(frames.length-1,Math.floor(age*frames.length)):(Math.floor((now-p.born)/58)+p.seed)%frames.length;drawExhaustCel(g,frames[frame],p.x,p.y-(p.kind==='smoke'?8*age:0),p.kind==='smoke'?(age>.65?2:1):p.scale,p.kind==='smoke'?.4*Math.min(1,age*9)*(1-age):.92*Math.min(1,(1-age)/.32))}
 g.restore();g.globalAlpha=1;canvas.dataset.fire=String(particles.filter(p=>p.kind==='flame').length);canvas.dataset.smoke=String(particles.filter(p=>p.kind==='smoke').length);if(particles.length)requestFrame()}
 function requestFrame(){if(raf===null)raf=requestAnimationFrame(drawFrame)}
-function hide(){delete cursor.dataset.objectOverlap;cursor.hidden=true;stage.classList.remove('player-active');shadow=null;last=null;particles=[];carry=0;lastKind=null;if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;g.clearRect(0,0,W,H);canvas.hidden=true;canvas.dataset.fire=canvas.dataset.smoke='0'}
+function hide(){clearObjectShadows();delete cursor.dataset.objectOverlap;cursor.hidden=true;stage.classList.remove('player-active');shadow=null;last=null;particles=[];carry=0;lastKind=null;if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;g.clearRect(0,0,W,H);canvas.hidden=true;canvas.dataset.fire=canvas.dataset.smoke='0'}
 function resetWheel(){for(const k of ['--tire-wide','--tire-tall','--body-wide','--body-tall'])cursor.style.setProperty(k,'1');cursor.style.setProperty('--wheel-suspension','0px');cursor.dataset.dashing='false'}
 function emit(from,to,speed,now){const fire=exhaustProfile(speed),smoke=smokeProfile(speed),kind=fire.fire?'flame':smoke.active?'smoke':null;if(!kind||!from||from.id!==to.id||Math.hypot(to.x-from.x,to.y-from.y)>180){carry=0;lastKind=null;return}if(kind!==lastKind)carry=0;lastKind=kind;const result=trailSamples(from,to,kind==='flame'?fire.spacing:smoke.spacing,carry,48);carry=result.carry;for(const p of result.points){if(receiver(p.x,p.y)!==to.id)continue;particles.push({x:p.x,y:p.y,kind,born:now,life:kind==='flame'?430+fire.fire*180:480+smoke.energy*180,scale:kind==='flame'?Math.round(fire.size):1,seed:serial++%12})}if(particles.length>120)particles.splice(0,particles.length-120)}
 function move(e){if(!enabled()||e.pointerType==='touch'){hide();return}const rect=stage.getBoundingClientRect();if(!rect.width||!rect.height)return;const x=(e.clientX-rect.left)*W/rect.width,y=(e.clientY-rect.top)*H/rect.height;if(x<0||x>W||y<0||y>H){hide();return}const now=performance.now(),id=receiver(x,y),roll=!!id,prior=cursor.dataset.drive;
@@ -137,7 +182,7 @@ cursor.hidden=false;stage.classList.add('player-active');cursor.style.left=x/W*1
 if(prior!==cursor.dataset.drive)cursor.dataset.driveAnim=roll?'land':'launch';
 shadow=projection(x,y);cursor.dataset.shadowSurface=shadow?.id||'none';
 // Independent furniture layers can conceal the actor when its contact is behind them.
-let depth=12;for(const [name,p,front,z] of footprints){if($('layered-'+name).hidden)continue;const xs=p.map(q=>q[0]),min=Math.min(...xs),max=Math.max(...xs);if(x>=min-12&&x<=max+12&&y<front&&y>Math.min(...p.map(q=>q[1]))-100)depth=Math.min(depth,z-1)}const overlap=intersectingObjects(x,y);if(overlap.length){cursor.dataset.objectOverlap=overlap.join(' ');depth=12;shadow=null;cursor.dataset.shadowSurface='none'}else delete cursor.dataset.objectOverlap;cursor.style.zIndex=String(depth);
+let depth=12;for(const [name,p,front,z] of footprints){if($('layered-'+name).hidden)continue;const xs=p.map(q=>q[0]),min=Math.min(...xs),max=Math.max(...xs);if(x>=min-12&&x<=max+12&&y<front&&y>Math.min(...p.map(q=>q[1]))-100)depth=Math.min(depth,z-1)}const overlap=intersectingObjects(x,y);if(overlap.length){cursor.dataset.objectOverlap=overlap.join(' ');depth=12;shadow=null;cursor.dataset.shadowSurface='none'}else delete cursor.dataset.objectOverlap;cursor.style.zIndex=String(depth);updateObjectShadows(x,y,roll,overlap.length>0);
 if(!roll||!animate()){particles=[];carry=0;lastKind=null;resetWheel()}
 if(last){const dx=e.clientX-last.cx,dy=e.clientY-last.cy,dt=Math.max(8,now-last.t),speed=Math.hypot(dx,dy)/dt;applyPlayerFacing(playerDirection(dx,dy,facingDir));if(roll&&last.id&&animate()){angle=wheelTravelAngle(angle,dx,dy);const pose=cartoonWheelPose(angle),energy=Math.min(1,.35+speed*.8);cursor.dataset.wheelFrame=String(pose.frame);for(const [k,v] of Object.entries({'--wheel-pose':pose.rotation+'deg','--tread-y':pose.tread+'px','--tire-wide':1+(pose.wide-1)*energy,'--tire-tall':1+(pose.tall-1)*energy,'--wheel-suspension':pose.bounce*energy+'px','--body-wide':1+(pose.wide-1)*energy*.22,'--body-tall':1+(pose.tall-1)*energy*.22}))cursor.style.setProperty(k,String(v));emit(last,{x,y,id},speed,now)}}
 last={x,y,id,cx:e.clientX,cy:e.clientY,t:now};if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=setTimeout(resetWheel,100);requestFrame()}

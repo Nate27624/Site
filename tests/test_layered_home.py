@@ -12,13 +12,13 @@ try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={'width': 1344, 'height': 756})
-        for suffix in ('', '?view=full', '?view=full&v=30'):
+        for suffix in ('', '?view=full', '?view=full&v=31'):
             page.goto(f'http://127.0.0.1:{server.server_port}/index.html{suffix}')
             page.wait_for_function("""() => {
                 const s=document.querySelector('#layered-stage'), h=document.querySelector('#layered-house'), d=document.querySelector('#layered-dome'), sky=document.querySelector('#layered-sky');
                 return s.dataset.foundation==='raw' && h.naturalWidth===1344 && d.naturalWidth===1344 && sky.naturalWidth===1344 && !d.hidden && document.querySelector('#layered-greenhouse').naturalWidth===1344 && !document.querySelector('#layered-greenhouse').hidden && ['rug','sofa','coffee-table','workstation','desk-monitors','desk-chair','potted-plant','blossom-tree','koi-pond'].every(id=>{const im=document.querySelector('#layered-'+id);return im.naturalWidth>0&&!im.hidden});
             }""")
-            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=30'
+            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=31'
             assert page.locator('#layered-house-select').input_value() == 'raw'
             assert page.locator('#layered-rug').evaluate('(e)=>e.naturalWidth===490 && e.naturalHeight===159')
             assert page.evaluate("""() => {
@@ -32,7 +32,7 @@ try:
                     return [(b.left-s.left)*1344/s.width,(b.top-s.top)*756/s.height,b.width*1344/s.width,b.height*756/s.height];
                 }""")
                 assert all(abs(a-b)<1 for a,b in zip(actual,expected)), (name,actual,expected)
-            assert page.locator('#layered-workstation').get_attribute('src') == 'assets/layered/desk.webp?v=30'
+            assert page.locator('#layered-workstation').get_attribute('src') == 'assets/layered/desk.webp?v=31'
             assert page.locator('#layered-workstation').evaluate('(e)=>e.naturalWidth===953 && e.naturalHeight===406')
             assert page.locator('#layered-desk-monitors').evaluate('(e)=>e.naturalWidth===771 && e.naturalHeight===287')
             assert page.locator('#layered-desk-chair').evaluate('(e)=>e.naturalWidth===279 && e.naturalHeight===384')
@@ -41,7 +41,7 @@ try:
             assert page.locator('#layered-koi-pond').evaluate('(e)=>e.naturalWidth===330 && e.naturalHeight===230')
             assert page.evaluate("""() => {const z=id=>+getComputedStyle(document.getElementById('layered-'+id)).zIndex;return z('workstation')<z('desk-monitors')&&z('desk-monitors')<z('desk-chair')}""")
             assert page.locator('#layered-sofa').evaluate('(e)=>e.naturalWidth===520 && e.naturalHeight===203')
-            assert page.locator('#layered-sofa').get_attribute('src') == 'assets/layered/sofa.webp?v=30'
+            assert page.locator('#layered-sofa').get_attribute('src') == 'assets/layered/sofa.webp?v=31'
             assert page.evaluate("""() => Number(getComputedStyle(document.querySelector('#layered-house')).zIndex)>Number(getComputedStyle(document.querySelector('#layered-dome')).zIndex)""")
             assert not page.locator('#layered-house').evaluate("(e)=>e.classList.contains('dome-cutout')")
         # Restore the original explorer in the raw scene, including rolling and flight.
@@ -57,19 +57,32 @@ try:
         page.wait_for_function("document.querySelector('#layered-player').dataset.objectOverlap?.includes('sofa')")
         page.wait_for_function("Number(getComputedStyle(document.querySelector('#layered-player')).opacity)<0.3")
         assert page.locator('#layered-player').evaluate("e=>Number(e.style.zIndex)===12")
+        sofa_shadow=page.locator('.layered-object-shadow[data-receiver="sofa"]')
+        assert sofa_shadow.is_visible()
+        assert sofa_shadow.evaluate("""e=>{const s=getComputedStyle(e),im=document.querySelector('#layered-sofa');return s.maskImage.includes('sofa.webp')&&s.maskSize==='100% 100%'&&s.backgroundImage.includes('radial-gradient')&&e.previousElementSibling===im&&s.zIndex===getComputedStyle(im).zIndex}""")
+        page.evaluate("""() => {const t=document.querySelector('#layered-object-shadow-toggle');t.checked=false;t.dispatchEvent(new Event('input'))}""")
+        assert sofa_shadow.is_hidden()
+        page.evaluate("""() => {const t=document.querySelector('#layered-object-shadow-toggle');t.checked=true;t.dispatchEvent(new Event('input'))}""")
+        assert sofa_shadow.is_visible()
         move(150, 497)
         page.wait_for_function("document.querySelector('#layered-player').dataset.objectOverlap?.includes('blossom-tree')")
-        # A hidden tree no longer causes a fade.
+        tree_shadow=page.locator('.layered-object-shadow[data-receiver="blossom-tree"]')
+        assert tree_shadow.is_visible()
+        assert tree_shadow.evaluate("e=>getComputedStyle(e).maskImage.includes('blossom-tree.png')")
+        # A hidden tree no longer causes a fade or receive shadows.
         page.evaluate("""() => {const t=document.querySelector('#layered-blossom-tree-toggle');t.checked=false;t.dispatchEvent(new Event('input'))}""")
+        assert tree_shadow.is_hidden()
         move(151, 498)
         page.wait_for_function("!document.querySelector('#layered-player').dataset.objectOverlap")
         page.wait_for_function("Number(getComputedStyle(document.querySelector('#layered-player')).opacity)>0.95")
         page.evaluate("""() => {const t=document.querySelector('#layered-blossom-tree-toggle');t.checked=true;t.dispatchEvent(new Event('input'))}""")
         move(190, 565)
         page.wait_for_function("document.querySelector('#layered-player').dataset.objectOverlap?.includes('koi-pond')")
+        assert page.locator('.layered-object-shadow[data-receiver="koi-pond"]').is_visible()
         move(100, 20)
         page.wait_for_function("document.querySelector('#layered-player').dataset.drive==='flight'")
         assert page.locator('#layered-player-fx').evaluate("(e)=>Number(e.dataset.fire||0)===0")
+        assert page.locator('.layered-object-shadow:visible').count() == 0
         page.locator('#layered-tools summary').click()
         for sprite in ('rug','sofa','coffee-table','workstation','desk-monitors','desk-chair','potted-plant','blossom-tree','koi-pond'):
             page.locator(f'#layered-{sprite}-toggle').uncheck()
@@ -94,7 +107,7 @@ try:
         page.locator('#layered-tools summary').click()
         out=root/'homepage-screenshots'
         out.mkdir(exist_ok=True)
-        page.screenshot(path=str(out/'raw-foundation-v30.png'))
+        page.screenshot(path=str(out/'raw-foundation-v31.png'))
         # Editor: drag, resize, save across reload, restore and export.
         page.locator('#layout-edit-toggle').click()
         assert page.locator('#layout-editor').is_visible()
