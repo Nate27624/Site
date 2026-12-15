@@ -378,3 +378,6 @@ Raw house, sky, independently registered observatory and greenhouse are the new 
 Raw-house source-art scene is default; engine/layered-player.js restores pointer robot appearance and original movement effects. Floor polygons and furniture depth thresholds are preliminary, source-registered at 1344x756; no legacy collision reuse. Continue per-object depth/true foreground extraction and stair landing checks. See layer-lab/README.md.
 
 V20: user supplied rug; added beneath sofa and table, repositioned coffee table nearer sofa, see layer-lab/README.md. The rug remains walkable.
+
+
+V26 workstation accessories: reused previously extracted transparent chair (279×384) and monitor assembly (771×287) without modifying image bytes. Both appear on the main raw scene, independently toggleable, movable and exportable. Provisional native boxes: monitor assembly (919,332,150,56), chair (969,400,49,67). Monitor assembly is one sprite, not separated screens; no floor collision. Chair has an approximate editable footprint and foreground depth. Existing saved desk placements initialize missing accessories relative to the desk, without overwriting explicit saved accessory positions. Pages allowlist and actual-art regression updated. Image headers confirm alpha and dimensions; real visual alignment and browser acceptance are unverified. No new generated art.
