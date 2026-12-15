@@ -148,6 +148,8 @@ jobs:
           test -s _site/assets/layered/koi-pond.png
           cp assets/layered/blossom-tree.png _site/assets/layered/
           test -s _site/assets/layered/blossom-tree.png
+          cp assets/layered/blossom-sway-sheet.webp _site/assets/layered/
+          test -s _site/assets/layered/blossom-sway-sheet.webp
           cp assets/layered/potted-plant.png _site/assets/layered/
           test -s _site/assets/layered/potted-plant.png
           cp assets/layered/observatory-cutout.svg _site/assets/layered/

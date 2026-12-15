@@ -12,13 +12,13 @@ try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={'width': 1344, 'height': 756})
-        for suffix in ('', '?view=full', '?view=full&v=39'):
+        for suffix in ('', '?view=full', '?view=full&v=40'):
             page.goto(f'http://127.0.0.1:{server.server_port}/index.html{suffix}')
             page.wait_for_function("""() => {
                 const s=document.querySelector('#layered-stage'), h=document.querySelector('#layered-house'), d=document.querySelector('#layered-dome'), sky=document.querySelector('#layered-sky');
                 return s.dataset.foundation==='raw' && h.naturalWidth===1344 && d.naturalWidth===1344 && sky.naturalWidth===1344 && !d.hidden && document.querySelector('#layered-greenhouse').naturalWidth===1344 && !document.querySelector('#layered-greenhouse').hidden && ['rug','sofa','coffee-table','workstation','desk-monitors','desk-chair','potted-plant','blossom-tree','koi-pond','stair-rail-left','stair-rail-right','terrace-fence','rocket'].every(id=>{const im=document.querySelector('#layered-'+id);return im.naturalWidth>0&&!im.hidden});
             }""")
-            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=39'
+            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=40'
             assert page.locator('#layered-house-select').input_value() == 'raw'
             assert page.locator('#layered-rug').evaluate('(e)=>e.naturalWidth===490 && e.naturalHeight===159')
             assert page.evaluate("""() => {
@@ -32,7 +32,7 @@ try:
                     return [(b.left-s.left)*1344/s.width,(b.top-s.top)*756/s.height,b.width*1344/s.width,b.height*756/s.height];
                 }""")
                 assert all(abs(a-b)<1 for a,b in zip(actual,expected)), (name,actual,expected)
-            assert page.locator('#layered-workstation').get_attribute('src') == 'assets/layered/desk.webp?v=39'
+            assert page.locator('#layered-workstation').get_attribute('src') == 'assets/layered/desk.webp?v=40'
             assert page.locator('#layered-workstation').evaluate('(e)=>e.naturalWidth===953 && e.naturalHeight===406')
             assert page.locator('#layered-desk-monitors').evaluate('(e)=>e.naturalWidth===771 && e.naturalHeight===287')
             assert page.locator('#layered-desk-chair').evaluate('(e)=>e.naturalWidth===279 && e.naturalHeight===384')
@@ -46,9 +46,21 @@ try:
             assert page.locator('.layered-object-shadow[data-receiver="rocket"]').count() == 0
             assert page.evaluate("""() => {const z=id=>+getComputedStyle(document.getElementById('layered-'+id)).zIndex;return z('workstation')<z('desk-monitors')&&z('desk-monitors')<z('desk-chair')}""")
             assert page.locator('#layered-sofa').evaluate('(e)=>e.naturalWidth===520 && e.naturalHeight===203')
-            assert page.locator('#layered-sofa').get_attribute('src') == 'assets/layered/sofa.webp?v=39'
+            assert page.locator('#layered-sofa').get_attribute('src') == 'assets/layered/sofa.webp?v=40'
             assert page.evaluate("""() => Number(getComputedStyle(document.querySelector('#layered-house')).zIndex)>Number(getComputedStyle(document.querySelector('#layered-dome')).zIndex)""")
             assert not page.locator('#layered-house').evaluate("(e)=>e.classList.contains('dome-cutout')")
+        # Sway frames advance, keep the original geometry, and pause on demand.
+        tree=page.locator('#layered-blossom-tree')
+        page.wait_for_function("document.querySelector('#layered-blossom-tree').dataset.swayReady==='true' && document.querySelector('#layered-blossom-tree').dataset.swayPlaying==='true'")
+        first=tree.get_attribute('data-sway-frame')
+        page.wait_for_function("(first)=>document.querySelector('#layered-blossom-tree').dataset.swayFrame!==first",arg=first)
+        page.evaluate("""() => {const t=document.querySelector('#layered-tree-sway-toggle');t.checked=false;t.dispatchEvent(new Event('input'))}""")
+        assert tree.get_attribute('data-sway-playing')=='false'
+        assert tree.get_attribute('data-sway-frame')=='0'
+        page.wait_for_timeout(450)
+        assert tree.get_attribute('data-sway-frame')=='0'
+        page.evaluate("""() => {const t=document.querySelector('#layered-tree-sway-toggle');t.checked=true;t.dispatchEvent(new Event('input'))}""")
+        page.wait_for_function("document.querySelector('#layered-blossom-tree').dataset.swayFrame!=='0'")
         # Restore the original explorer in the raw scene, including rolling and flight.
         stage = page.locator('#layered-stage').bounding_box()
         def move(x, y):
@@ -79,10 +91,11 @@ try:
         page.wait_for_function("document.querySelector('#layered-player').dataset.objectOverlap?.includes('blossom-tree')")
         tree_shadow=page.locator('.layered-object-shadow[data-receiver="blossom-tree"]')
         assert tree_shadow.is_visible()
-        assert tree_shadow.evaluate("e=>getComputedStyle(e).maskImage.includes('blossom-tree.png')")
+        page.wait_for_function("() => {const t=document.querySelector('#layered-blossom-tree'),s=document.querySelector('.layered-object-shadow[data-receiver=blossom-tree]');return !s.hidden&&getComputedStyle(s).maskImage.includes(t.getAttribute('src'))}")
         # A hidden tree no longer causes a fade or receive shadows.
         page.evaluate("""() => {const t=document.querySelector('#layered-blossom-tree-toggle');t.checked=false;t.dispatchEvent(new Event('input'))}""")
         assert tree_shadow.is_hidden()
+        page.wait_for_function("document.querySelector('#layered-blossom-tree').dataset.swayPlaying==='false'")
         move(151, 498)
         page.wait_for_function("!document.querySelector('#layered-player').dataset.objectOverlap")
         page.wait_for_function("Number(getComputedStyle(document.querySelector('#layered-player')).opacity)>0.95")
@@ -177,7 +190,7 @@ try:
         page.locator('#layered-tools summary').click()
         out=root/'homepage-screenshots'
         out.mkdir(exist_ok=True)
-        page.screenshot(path=str(out/'raw-foundation-v39.png'))
+        page.screenshot(path=str(out/'raw-foundation-v40.png'))
         # Editor: layer order, drag, resize, save across reload, restore and export.
         page.locator('#layout-edit-toggle').click()
         assert page.locator('#layout-editor').is_visible()
