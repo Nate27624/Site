@@ -12,13 +12,13 @@ try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={'width': 1344, 'height': 756})
-        for suffix in ('', '?view=full', '?view=full&v=27'):
+        for suffix in ('', '?view=full', '?view=full&v=28'):
             page.goto(f'http://127.0.0.1:{server.server_port}/index.html{suffix}')
             page.wait_for_function("""() => {
                 const s=document.querySelector('#layered-stage'), h=document.querySelector('#layered-house'), d=document.querySelector('#layered-dome'), sky=document.querySelector('#layered-sky');
-                return s.dataset.foundation==='raw' && h.naturalWidth===1344 && d.naturalWidth===1344 && sky.naturalWidth===1344 && !d.hidden && document.querySelector('#layered-greenhouse').naturalWidth===1344 && !document.querySelector('#layered-greenhouse').hidden && ['rug','sofa','coffee-table','workstation','desk-monitors','desk-chair'].every(id=>{const im=document.querySelector('#layered-'+id);return im.naturalWidth>0&&!im.hidden});
+                return s.dataset.foundation==='raw' && h.naturalWidth===1344 && d.naturalWidth===1344 && sky.naturalWidth===1344 && !d.hidden && document.querySelector('#layered-greenhouse').naturalWidth===1344 && !document.querySelector('#layered-greenhouse').hidden && ['rug','sofa','coffee-table','workstation','desk-monitors','desk-chair','potted-plant'].every(id=>{const im=document.querySelector('#layered-'+id);return im.naturalWidth>0&&!im.hidden});
             }""")
-            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=27'
+            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=28'
             assert page.locator('#layered-house-select').input_value() == 'raw'
             assert page.locator('#layered-rug').evaluate('(e)=>e.naturalWidth===490 && e.naturalHeight===159')
             assert page.evaluate("""() => {
@@ -26,19 +26,20 @@ try:
                 return z('house')<z('rug') && z('rug')<z('sofa') && z('rug')<z('coffee-table') && z('rug')<z('player-fx');
             }""")
             # Match the native floor-registered layout at any viewport size.
-            for name, expected in {"sofa":[289,342,340,146],"rug":[305,434,350,114],"coffee-table":[412,419,130,94],"workstation":[857,341,284,121],"desk-monitors":[919,332,150,56],"desk-chair":[969,400,49,67]}.items():
+            for name, expected in {"sofa":[289,342,340,146],"rug":[305,434,350,114],"coffee-table":[412,419,130,94],"workstation":[857,341,284,121],"desk-monitors":[919,332,150,56],"desk-chair":[969,400,49,67],"potted-plant":[1145,362,55,62]}.items():
                 actual = page.locator('#layered-'+name).evaluate("""e=>{
                     const b=e.getBoundingClientRect(), s=e.parentElement.getBoundingClientRect();
                     return [(b.left-s.left)*1344/s.width,(b.top-s.top)*756/s.height,b.width*1344/s.width,b.height*756/s.height];
                 }""")
                 assert all(abs(a-b)<1 for a,b in zip(actual,expected)), (name,actual,expected)
-            assert page.locator('#layered-workstation').get_attribute('src') == 'assets/layered/desk.webp?v=27'
+            assert page.locator('#layered-workstation').get_attribute('src') == 'assets/layered/desk.webp?v=28'
             assert page.locator('#layered-workstation').evaluate('(e)=>e.naturalWidth===953 && e.naturalHeight===406')
             assert page.locator('#layered-desk-monitors').evaluate('(e)=>e.naturalWidth===771 && e.naturalHeight===287')
             assert page.locator('#layered-desk-chair').evaluate('(e)=>e.naturalWidth===279 && e.naturalHeight===384')
+            assert page.locator('#layered-potted-plant').evaluate('(e)=>e.naturalWidth===89 && e.naturalHeight===100')
             assert page.evaluate("""() => {const z=id=>+getComputedStyle(document.getElementById('layered-'+id)).zIndex;return z('workstation')<z('desk-monitors')&&z('desk-monitors')<z('desk-chair')}""")
             assert page.locator('#layered-sofa').evaluate('(e)=>e.naturalWidth===520 && e.naturalHeight===203')
-            assert page.locator('#layered-sofa').get_attribute('src') == 'assets/layered/sofa.webp?v=27'
+            assert page.locator('#layered-sofa').get_attribute('src') == 'assets/layered/sofa.webp?v=28'
             assert page.evaluate("""() => Number(getComputedStyle(document.querySelector('#layered-house')).zIndex)>Number(getComputedStyle(document.querySelector('#layered-dome')).zIndex)""")
             assert not page.locator('#layered-house').evaluate("(e)=>e.classList.contains('dome-cutout')")
         # Restore the original explorer in the raw scene, including rolling and flight.
@@ -53,7 +54,7 @@ try:
         page.wait_for_function("document.querySelector('#layered-player').dataset.drive==='flight'")
         assert page.locator('#layered-player-fx').evaluate("(e)=>Number(e.dataset.fire||0)===0")
         page.locator('#layered-tools summary').click()
-        for sprite in ('rug','sofa','coffee-table','workstation','desk-monitors','desk-chair'):
+        for sprite in ('rug','sofa','coffee-table','workstation','desk-monitors','desk-chair','potted-plant'):
             page.locator(f'#layered-{sprite}-toggle').uncheck()
             assert page.locator(f'#layered-{sprite}').is_hidden()
             page.locator(f'#layered-{sprite}-toggle').check()
@@ -68,7 +69,7 @@ try:
         page.locator('#layered-house-select').select_option('house')
         page.wait_for_function("document.querySelector('#layered-stage').dataset.foundation==='house'")
         assert page.locator('#layered-greenhouse').is_hidden()
-        for sprite in ('rug','sofa','coffee-table','workstation','desk-monitors','desk-chair'):
+        for sprite in ('rug','sofa','coffee-table','workstation','desk-monitors','desk-chair','potted-plant'):
             assert page.locator(f'#layered-{sprite}').is_hidden()
         assert not page.locator('#layered-stage').evaluate("(e)=>e.classList.contains('raw-foundation')")
         page.locator('#layered-house-select').select_option('raw')
@@ -76,7 +77,7 @@ try:
         page.locator('#layered-tools summary').click()
         out=root/'homepage-screenshots'
         out.mkdir(exist_ok=True)
-        page.screenshot(path=str(out/'raw-foundation-v27.png'))
+        page.screenshot(path=str(out/'raw-foundation-v28.png'))
         # Editor: drag, resize, save across reload, restore and export.
         page.locator('#layout-edit-toggle').click()
         assert page.locator('#layout-editor').is_visible()
@@ -94,6 +95,12 @@ try:
         assert page.locator('#layered-desk-chair').evaluate("e=>Math.abs(parseFloat(e.style.left)*13.44-980)<1")
         page.locator('#layout-object').select_option('desk-monitors')
         assert page.locator('#layout-x').input_value() == '919'
+        page.locator('#layout-object').select_option('potted-plant')
+        page.locator('#layout-angle').fill('12')
+        page.locator('#layout-angle').press('Tab')
+        assert page.locator('#layered-potted-plant').evaluate("e=>e.style.transform==='rotate(12deg)'")
+        page.locator('#layout-reset-object').click()
+        assert page.locator('#layout-angle').input_value() == '0'
         # Rotation changes one sprite, keeps its native center, supports undo and persists.
         page.locator('#layout-object').select_option('rug')
         page.locator('#layout-angle').fill('32')

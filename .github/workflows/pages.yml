@@ -144,6 +144,8 @@ jobs:
             cp "assets/layered/$layer.webp" "_site/assets/layered/$layer.webp"
             test -s "_site/assets/layered/$layer.webp"
           done
+          cp assets/layered/potted-plant.png _site/assets/layered/
+          test -s _site/assets/layered/potted-plant.png
           cp assets/layered/observatory-cutout.svg _site/assets/layered/
           test -s _site/assets/layered/observatory-cutout.svg
           find _site -type f -print
