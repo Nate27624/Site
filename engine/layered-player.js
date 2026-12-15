@@ -27,8 +27,8 @@ const layoutBases={"sofa":[289,342,340,146],"rug":[305,434,350,114],"coffee-tabl
 const railPaths=[
  {id:'stair-rail-left',z:9,paths:[[[667,516],[585,630],[508,668],[635,707]]]},
  {id:'stair-rail-right',z:10,paths:[[[797,517],[773,512],[668,648],[698,678]]]},
- // Narrow stone base and the attached pot, not the enclosed terrace area.
- {id:'terrace-fence',z:8,paths:[[[536,323],[672,267],[801,323]],[[823,327],[838,327]]]}
+ // Replacement fence: trace the two stone-base branches; the pots are behind the rail.
+ {id:'terrace-fence',z:8,paths:[[[537,316],[681,261],[833,327]]]}
 ];
 let shadowLayout=layoutBases;
 function railSegments(layout){

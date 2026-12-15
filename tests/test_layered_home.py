@@ -12,13 +12,13 @@ try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={'width': 1344, 'height': 756})
-        for suffix in ('', '?view=full', '?view=full&v=38'):
+        for suffix in ('', '?view=full', '?view=full&v=39'):
             page.goto(f'http://127.0.0.1:{server.server_port}/index.html{suffix}')
             page.wait_for_function("""() => {
                 const s=document.querySelector('#layered-stage'), h=document.querySelector('#layered-house'), d=document.querySelector('#layered-dome'), sky=document.querySelector('#layered-sky');
                 return s.dataset.foundation==='raw' && h.naturalWidth===1344 && d.naturalWidth===1344 && sky.naturalWidth===1344 && !d.hidden && document.querySelector('#layered-greenhouse').naturalWidth===1344 && !document.querySelector('#layered-greenhouse').hidden && ['rug','sofa','coffee-table','workstation','desk-monitors','desk-chair','potted-plant','blossom-tree','koi-pond','stair-rail-left','stair-rail-right','terrace-fence','rocket'].every(id=>{const im=document.querySelector('#layered-'+id);return im.naturalWidth>0&&!im.hidden});
             }""")
-            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=38'
+            assert page.locator('#layered-house').get_attribute('src') == 'assets/layered/raw.webp?v=39'
             assert page.locator('#layered-house-select').input_value() == 'raw'
             assert page.locator('#layered-rug').evaluate('(e)=>e.naturalWidth===490 && e.naturalHeight===159')
             assert page.evaluate("""() => {
@@ -32,7 +32,7 @@ try:
                     return [(b.left-s.left)*1344/s.width,(b.top-s.top)*756/s.height,b.width*1344/s.width,b.height*756/s.height];
                 }""")
                 assert all(abs(a-b)<1 for a,b in zip(actual,expected)), (name,actual,expected)
-            assert page.locator('#layered-workstation').get_attribute('src') == 'assets/layered/desk.webp?v=38'
+            assert page.locator('#layered-workstation').get_attribute('src') == 'assets/layered/desk.webp?v=39'
             assert page.locator('#layered-workstation').evaluate('(e)=>e.naturalWidth===953 && e.naturalHeight===406')
             assert page.locator('#layered-desk-monitors').evaluate('(e)=>e.naturalWidth===771 && e.naturalHeight===287')
             assert page.locator('#layered-desk-chair').evaluate('(e)=>e.naturalWidth===279 && e.naturalHeight===384')
@@ -41,12 +41,12 @@ try:
             assert page.locator('#layered-koi-pond').evaluate('(e)=>e.naturalWidth===330 && e.naturalHeight===230')
             assert page.locator('#layered-stair-rail-left').evaluate('(e)=>e.naturalWidth===190 && e.naturalHeight===236')
             assert page.locator('#layered-stair-rail-right').evaluate('(e)=>e.naturalWidth===150 && e.naturalHeight===211')
-            assert page.locator('#layered-terrace-fence').evaluate('(e)=>e.naturalWidth===750 && e.naturalHeight===311')
+            assert page.locator('#layered-terrace-fence').evaluate('(e)=>e.naturalWidth===648 && e.naturalHeight===269')
             assert page.locator('#layered-rocket').evaluate('(e)=>e.naturalWidth===473 && e.naturalHeight===166')
             assert page.locator('.layered-object-shadow[data-receiver="rocket"]').count() == 0
             assert page.evaluate("""() => {const z=id=>+getComputedStyle(document.getElementById('layered-'+id)).zIndex;return z('workstation')<z('desk-monitors')&&z('desk-monitors')<z('desk-chair')}""")
             assert page.locator('#layered-sofa').evaluate('(e)=>e.naturalWidth===520 && e.naturalHeight===203')
-            assert page.locator('#layered-sofa').get_attribute('src') == 'assets/layered/sofa.webp?v=38'
+            assert page.locator('#layered-sofa').get_attribute('src') == 'assets/layered/sofa.webp?v=39'
             assert page.evaluate("""() => Number(getComputedStyle(document.querySelector('#layered-house')).zIndex)>Number(getComputedStyle(document.querySelector('#layered-dome')).zIndex)""")
             assert not page.locator('#layered-house').evaluate("(e)=>e.classList.contains('dome-cutout')")
         # Restore the original explorer in the raw scene, including rolling and flight.
@@ -58,7 +58,7 @@ try:
         move(585, 550)
         page.wait_for_function("document.querySelector('#layered-player').dataset.wheelFrame!==undefined")
         # Fence is a narrow rail contact receiver; the rocket is decorative.
-        move(672, 267)
+        move(681, 261)
         page.wait_for_function("document.querySelector('#layered-player').dataset.objectOverlap?.includes('terrace-fence')")
         assert page.locator('.layered-object-shadow[data-receiver="terrace-fence"]').is_visible()
         move(1050, 80)
@@ -177,7 +177,7 @@ try:
         page.locator('#layered-tools summary').click()
         out=root/'homepage-screenshots'
         out.mkdir(exist_ok=True)
-        page.screenshot(path=str(out/'raw-foundation-v38.png'))
+        page.screenshot(path=str(out/'raw-foundation-v39.png'))
         # Editor: layer order, drag, resize, save across reload, restore and export.
         page.locator('#layout-edit-toggle').click()
         assert page.locator('#layout-editor').is_visible()
