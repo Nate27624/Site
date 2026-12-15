@@ -22,12 +22,36 @@ const baseFootprints=[
  ['koi-pond',[[56,576],[172,520],[309,584],[305,598],[226,613],[151,611],[59,587]],613,8]
 ];
 let footprints=baseFootprints;
-const layoutBases={"sofa":[289,342,340,146],"rug":[305,434,350,114],"coffee-table":[412,419,130,94],"workstation":[857,341,284,121],"desk-monitors":[919,332,150,56],"desk-chair":[969,400,49,67],"potted-plant":[1145,362,55,62],"blossom-tree":[42,335,190,176],"koi-pond":[55,520,255,178]};
+const layoutBases={"sofa":[289,342,340,146],"rug":[305,434,350,114],"coffee-table":[412,419,130,94],"workstation":[857,341,284,121],"desk-monitors":[919,332,150,56],"desk-chair":[969,400,49,67],"potted-plant":[1145,362,55,62],"blossom-tree":[42,335,190,176],"koi-pond":[55,520,255,178],"stair-rail-left":[497,476,190,236],"stair-rail-right":[658,472,150,211]};
+// Traced contact paths follow the feet of the posts, not the full rail bounding boxes.
+const railPaths=[
+ {id:'stair-rail-left',z:9,paths:[[[667,516],[585,630],[508,668],[635,707]]]},
+ {id:'stair-rail-right',z:10,paths:[[[797,517],[773,512],[668,648],[698,678]]]}
+];
 let shadowLayout=layoutBases;
-stage.addEventListener('layered-layout-change',e=>{const boxes=e.detail;shadowLayout=boxes;footprints=baseFootprints.map(([id,p,front,z])=>{const b=layoutBases[id],q=boxes[id];if(!b||!q)return [id,p,front,z];const sx=q[2]/b[2],sy=q[3]/b[3],cx=q[0]+q[2]/2,cy=q[1]+q[3]/2,a=(boxes.rotations?.[id]||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);const points=p.map(([x,y])=>{const dx=q[0]+(x-b[0])*sx-cx,dy=q[1]+(y-b[1])*sy-cy;return [cx+c*dx-s*dy,cy+s*dx+c*dy]});const delta=(front-Math.max(...p.map(v=>v[1])))*sy;return [id,points,Math.max(...points.map(v=>v[1]))+delta,z]})});
+function railSegments(layout){
+ return railPaths.map(({id,z,paths})=>{
+  const b=layoutBases[id],q=layout[id]||b,sx=q[2]/b[2],sy=q[3]/b[3],cx=q[0]+q[2]/2,cy=q[1]+q[3]/2,a=(layout.rotations?.[id]||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+  const project=([x,y])=>{const u=q[0]+(x-b[0])*sx-cx,v=q[1]+(y-b[1])*sy-cy;return [cx+c*u-s*v,cy+s*u+c*v]};
+  return {id,z,width:Math.max(3,6*Math.min(sx,sy)),height:Math.max(15,46*sy),segments:paths.flatMap(path=>{const p=path.map(project);return p.slice(1).map((v,i)=>[p[i],v])})}
+ })
+}
+let activeRails=railSegments(layoutBases);
+function segmentDistance(x,y,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],d=dx*dx+dy*dy,t=d?Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/d)):0;return Math.hypot(x-a[0]-dx*t,y-a[1]-dy*t)}
+function railContact(x,y,rail){return rail.segments.some(([a,b])=>segmentDistance(x,y,a,b)<=rail.width)}
+function behindRail(x,y,rail){
+ // Each post-to-post segment has its own local depth threshold, so the
+ // landing rail does not incorrectly occlude the upper stair flight.
+ return rail.segments.some(([a,b])=>{
+  if(x<Math.min(a[0],b[0])-rail.width||x>Math.max(a[0],b[0])+rail.width)return false;
+  const dx=b[0]-a[0],t=Math.abs(dx)<.001?.5:Math.max(0,Math.min(1,(x-a[0])/dx)),edge=a[1]+(b[1]-a[1])*t;
+  return y<edge&&y>edge-rail.height;
+ })
+}
+stage.addEventListener('layered-layout-change',e=>{const boxes=e.detail;shadowLayout=boxes;activeRails=railSegments(boxes);footprints=baseFootprints.map(([id,p,front,z])=>{const b=layoutBases[id],q=boxes[id];if(!b||!q)return [id,p,front,z];const sx=q[2]/b[2],sy=q[3]/b[3],cx=q[0]+q[2]/2,cy=q[1]+q[3]/2,a=(boxes.rotations?.[id]||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);const points=p.map(([x,y])=>{const dx=q[0]+(x-b[0])*sx-cx,dy=q[1]+(y-b[1])*sy-cy;return [cx+c*dx-s*dy,cy+s*dx+c*dy]});const delta=(front-Math.max(...p.map(v=>v[1])))*sy;return [id,points,Math.max(...points.map(v=>v[1]))+delta,z]})});
 function inside(x,y,p){let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[i],[c,d]=p[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)yes=!yes}return yes}
 function surface(x,y){for(const [id,p] of surfaces)if(inside(x,y,p))return id;return null}
-function intersectingObjects(x,y){return footprints.filter(([id,p])=>!$('layered-'+id).hidden&&inside(x,y,p)).map(([id])=>id)}
+function intersectingObjects(x,y){return [...footprints.filter(([id,p])=>!$('layered-'+id).hidden&&inside(x,y,p)).map(([id])=>id),...activeRails.filter(r=>!$('layered-'+r.id).hidden&&railContact(x,y,r)).map(r=>r.id)]}
 function blocked(x,y){return intersectingObjects(x,y).length>0}
 function receiver(x,y){return blocked(x,y)?null:surface(x,y)}
 function projection(x,y){const direct=receiver(x,y);if(direct)return {x,y,id:direct,dist:0};for(let dy=3;dy<=112;dy+=3){const id=receiver(x,y+dy);if(id)return {x,y:y+dy,id,dist:dy}}return null}
@@ -182,7 +206,7 @@ cursor.hidden=false;stage.classList.add('player-active');cursor.style.left=x/W*1
 if(prior!==cursor.dataset.drive)cursor.dataset.driveAnim=roll?'land':'launch';
 shadow=projection(x,y);cursor.dataset.shadowSurface=shadow?.id||'none';
 // Independent furniture layers can conceal the actor when its contact is behind them.
-let depth=12;for(const [name,p,front,z] of footprints){if($('layered-'+name).hidden)continue;const xs=p.map(q=>q[0]),min=Math.min(...xs),max=Math.max(...xs);if(x>=min-12&&x<=max+12&&y<front&&y>Math.min(...p.map(q=>q[1]))-100)depth=Math.min(depth,z-1)}const overlap=intersectingObjects(x,y);if(overlap.length){cursor.dataset.objectOverlap=overlap.join(' ');depth=12;shadow=null;cursor.dataset.shadowSurface='none'}else delete cursor.dataset.objectOverlap;cursor.style.zIndex=String(depth);updateObjectShadows(x,y,roll,overlap.length>0);
+let depth=12;for(const [name,p,front,z] of footprints){if($('layered-'+name).hidden)continue;const xs=p.map(q=>q[0]),min=Math.min(...xs),max=Math.max(...xs);if(x>=min-12&&x<=max+12&&y<front&&y>Math.min(...p.map(q=>q[1]))-100)depth=Math.min(depth,z-1)}for(const r of activeRails)if(!$('layered-'+r.id).hidden&&behindRail(x,y,r))depth=Math.min(depth,r.z-1);const overlap=intersectingObjects(x,y);if(overlap.length){cursor.dataset.objectOverlap=overlap.join(' ');depth=12;shadow=null;cursor.dataset.shadowSurface='none'}else delete cursor.dataset.objectOverlap;cursor.style.zIndex=String(depth);updateObjectShadows(x,y,roll,overlap.length>0);
 if(!roll||!animate()){particles=[];carry=0;lastKind=null;resetWheel()}
 if(last){const dx=e.clientX-last.cx,dy=e.clientY-last.cy,dt=Math.max(8,now-last.t),speed=Math.hypot(dx,dy)/dt;applyPlayerFacing(playerDirection(dx,dy,facingDir));if(roll&&last.id&&animate()){angle=wheelTravelAngle(angle,dx,dy);const pose=cartoonWheelPose(angle),energy=Math.min(1,.35+speed*.8);cursor.dataset.wheelFrame=String(pose.frame);for(const [k,v] of Object.entries({'--wheel-pose':pose.rotation+'deg','--tread-y':pose.tread+'px','--tire-wide':1+(pose.wide-1)*energy,'--tire-tall':1+(pose.tall-1)*energy,'--wheel-suspension':pose.bounce*energy+'px','--body-wide':1+(pose.wide-1)*energy*.22,'--body-tall':1+(pose.tall-1)*energy*.22}))cursor.style.setProperty(k,String(v));emit(last,{x,y,id},speed,now)}}
 last={x,y,id,cx:e.clientX,cy:e.clientY,t:now};if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=setTimeout(resetWheel,100);requestFrame()}
