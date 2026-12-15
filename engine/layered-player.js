@@ -129,10 +129,19 @@ const landingFront=document.createElement('img'),landingFrontShadow=document.cre
 landingFront.id='layered-landing-foreground';landingFront.alt='';landingFront.setAttribute('aria-hidden','true');landingFront.hidden=true;
 landingFrontShadow.className='layered-object-shadow';landingFrontShadow.dataset.receiver='landing-foreground';landingFrontShadow.setAttribute('aria-hidden','true');landingFrontShadow.hidden=true;
 stage.append(landingFront,landingFrontShadow);
-const clipPolygon=points=>'polygon('+points.map(([x,y])=>x/190*100+'% '+y/236*100+'%').join(',')+')';
-const landingSeam=[[0,149],[20,149],[23,160],[148,190],[190,190]];
-const landingRearClip=clipPolygon([[0,0],[190,0],...landingSeam.slice().reverse()]);
-const landingFrontClip=clipPolygon([...landingSeam,[190,236],[0,236]]);
+// Trace the actual front handrail on the 190 x 236 source. Keep the
+// shared purple post whole. The exposed rear base between the first
+// two foreground balusters is a separate rear island.
+const landingSeam=[[0,149],[18,149],[21,152],[21,159],[17,162],[21,162],[29,164],[40,167],[43,166],[51,168],[56,172],[69,175],[76,171],[190,171]];
+const landingRearIsland=[[30,173],[34,174],[40,176],[44,177],[44,182],[31,185],[30,184]];
+const landingFrontOutline=[...landingSeam,[190,236],[0,236]];
+const landingRearOutline=[[0,0],[190,0],...landingSeam.slice().reverse()];
+function clipPolygon(outline,island){
+ const points=[...outline,outline[0],...island,island[0],outline[0]];
+ return 'polygon(evenodd,'+points.map(([x,y])=>x/190*100+'% '+y/236*100+'%').join(',')+')';
+}
+const landingRearClip=clipPolygon(landingRearOutline,landingRearIsland);
+const landingFrontClip=clipPolygon(landingFrontOutline,landingRearIsland);
 let landingForegroundActive=false;
 function syncLandingForeground(on){
  on=!!on&&!landingBase.hidden&&enabled()&&!cursor.hidden&&!!landingBase.getAttribute('src');
