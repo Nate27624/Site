@@ -22,11 +22,13 @@ const baseFootprints=[
  ['koi-pond',[[56,576],[172,520],[309,584],[305,598],[226,613],[151,611],[59,587]],613,8]
 ];
 let footprints=baseFootprints;
-const layoutBases={"sofa":[289,342,340,146],"rug":[305,434,350,114],"coffee-table":[412,419,130,94],"workstation":[857,341,284,121],"desk-monitors":[919,332,150,56],"desk-chair":[969,400,49,67],"potted-plant":[1145,362,55,62],"blossom-tree":[42,335,190,176],"koi-pond":[55,520,255,178],"stair-rail-left":[497,476,190,236],"stair-rail-right":[658,472,150,211]};
+const layoutBases={"sofa":[289,342,340,146],"rug":[305,434,350,114],"coffee-table":[412,419,130,94],"workstation":[857,341,284,121],"desk-monitors":[919,332,150,56],"desk-chair":[969,400,49,67],"potted-plant":[1145,362,55,62],"blossom-tree":[42,335,190,176],"koi-pond":[55,520,255,178],"stair-rail-left":[497,476,190,236],"stair-rail-right":[658,472,150,211],"terrace-fence":[520,195,330,137],"rocket":[900,40,250,88]};
 // Traced contact paths follow the feet of the posts, not the full rail bounding boxes.
 const railPaths=[
  {id:'stair-rail-left',z:9,paths:[[[667,516],[585,630],[508,668],[635,707]]]},
- {id:'stair-rail-right',z:10,paths:[[[797,517],[773,512],[668,648],[698,678]]]}
+ {id:'stair-rail-right',z:10,paths:[[[797,517],[773,512],[668,648],[698,678]]]},
+ // Narrow stone base and the attached pot, not the enclosed terrace area.
+ {id:'terrace-fence',z:8,paths:[[[536,323],[672,267],[801,323]],[[823,327],[838,327]]]}
 ];
 let shadowLayout=layoutBases;
 function railSegments(layout){
@@ -114,7 +116,7 @@ const cursor=document.createElement('span');cursor.id='layered-player';cursor.hi
 // The rug is already a floor receiver, so do not darken it a second time.
 const objectShadowToggle=$('layered-object-shadow-toggle');
 const maskSupported=CSS.supports('mask-image','url("x")')||CSS.supports('-webkit-mask-image','url("x")');
-const objectShadows=Object.keys(layoutBases).filter(id=>id!=='rug').map(id=>{
+const objectShadows=Object.keys(layoutBases).filter(id=>id!=='rug'&&id!=='rocket').map(id=>{
  const im=$('layered-'+id),el=document.createElement('span');
  el.className='layered-object-shadow';el.dataset.receiver=id;el.hidden=true;
  el.setAttribute('aria-hidden','true');im.after(el);
