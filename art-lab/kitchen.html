@@ -14,7 +14,7 @@
 <footer>Original visible surfaces are preserved. Small moving details have backing colors. Parts behind other objects may be incomplete. The empty room is a reconstructed background.</footer>
 </main>
 <script type="module">
-import {createKitchen,options} from '../engine/kitchen-sprites.js';
+import {createKitchen,options} from '../engine/kitchen-sprites.js?v=48';
 const $=id=>document.getElementById(id),room=$('room'),pick=$('pick');
 function download(blob,name){
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.download=name;a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
@@ -75,10 +75,11 @@ async function start(){
    const manifest={width:900,height:730,origin:[192,18],angleUnit:'radians',parts:parts.map(({id,x,y,w,h,pivot,z,group,parent})=>({id,file:'sprites/'+id+'.png',x,y,w,h,pivot,z,group,parent}))};
    const files=[['kitchen.json',new TextEncoder().encode(JSON.stringify(manifest,null,2))]];
    for(const [name,c] of [['base.png',rig.base],['empty-room.png',rig.room],...parts.map(p=>['sprites/'+p.id+'.png',p.sprite])]){
+    if(files.length%24===0)await new Promise(r=>setTimeout(r,0));
     btn.textContent='Packing '+files.length+' / '+(parts.length+2);
-    files.push([name,new Uint8Array(await (await png(c)).arrayBuffer())]);
+    files.push([name,Uint8Array.from(atob(c.toDataURL().split(',')[1]),ch=>ch.charCodeAt(0))]);
    }
-   download(archive(files),'kitchen-sprites.zip');
+   download(archive(files),'kitchen-sprites-128.zip');
   }finally{btn.textContent='Download PNG set (.zip)';btn.disabled=false}
  };
  choose('chef-hat');
