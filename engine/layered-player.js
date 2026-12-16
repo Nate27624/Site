@@ -25,7 +25,7 @@ let footprints=baseFootprints;
 const layoutBases={...($('layered-kitchen')?{kitchen:[27,0,523,424]}:{}),"sofa":[289,342,340,146],"rug":[305,434,350,114],"coffee-table":[412,419,130,94],"workstation":[857,341,284,121],"desk-monitors":[919,332,150,56],"desk-chair":[969,400,49,67],"potted-plant":[1145,362,55,62],"blossom-tree":[42,335,190,176],"koi-pond":[55,520,255,178],"stair-rail-left":[497,476,190,236],"stair-rail-right":[658,472,150,211],"terrace-fence":[520,195,330,137],"rocket":[900,40,250,88]};
 // Traced contact paths follow the feet of the posts, not the full rail bounding boxes.
 const railPaths=[
- {id:'stair-rail-left',z:9,paths:[[[667,516],[585,630],[508,668],[635,707]]]},
+ {id:'stair-rail-left',z:9,paths:[[[635,533],[585,630],[508,668],[635,707]]]},
  {id:'stair-rail-right',z:10,paths:[[[797,517],[773,512],[668,648],[698,678]]]},
  // Replacement fence: trace the two stone-base branches; the pots are behind the rail.
  {id:'terrace-fence',z:8,paths:[[[537,316],[681,261],[833,327]]]}

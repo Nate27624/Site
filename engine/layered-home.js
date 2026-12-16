@@ -121,11 +121,27 @@ function makePiece(f){
  }
  return canvas.toDataURL();
 }
+// The upper stair flight and the pond fence share the post at (635,533).
+// Preserve the original landing silhouette used by the depth masks. End
+// the rising beam at the joint, leaving the final span to the terrace.
+function joinedStair(source){
+ const canvas=document.createElement('canvas');
+ canvas.width=190;canvas.height=236;
+ const ctx=canvas.getContext('2d');
+ const landing=new Path2D('M0 0H78V103L96 108V153H190V236H0Z');
+ ctx.save();ctx.clip(landing);ctx.drawImage(source,0,0);ctx.restore();
+ ctx.save();
+ // Original ascending handrail runs from (90,109) to (168,16).
+ ctx.translate(90,109);ctx.scale(48/78,90/93);ctx.translate(-90,-109);
+ ctx.clip(new Path2D('M79 13H169V155H96V108L79 103Z'));
+ ctx.drawImage(source,0,0);ctx.restore();
+ return canvas.toDataURL();
+}
 for(const f of furniture){
  if(['sofa','workstation','desk-chair'].includes(f.id)){
   artReady.then(()=>{f.im.src=makePiece(f);return f.im.decode()}).then(()=>{f.ready=true;visibility();report()}).catch(err=>console.error('Furniture artwork unavailable',f.id,err));continue;
  }
- const candidate=new Image();candidate.src=f.im.dataset.src+version;candidate.decode().then(()=>{if(candidate.naturalWidth!==f.width||candidate.naturalHeight!==f.height)throw Error('Unexpected sprite dimensions');f.im.src=f.im.dataset.src+version;f.ready=true;visibility();report()}).catch(()=>{f.toggle.checked=false;f.toggle.disabled=true;visibility();report()})}
+ const candidate=new Image();candidate.src=f.im.dataset.src+version;candidate.decode().then(()=>{if(candidate.naturalWidth!==f.width||candidate.naturalHeight!==f.height)throw Error('Unexpected sprite dimensions');f.im.src=f.id==='stair-rail-left'?joinedStair(candidate):candidate.src;return f.im.decode()}).then(()=>{f.ready=true;visibility();report()}).catch(()=>{f.toggle.checked=false;f.toggle.disabled=true;visibility();report()})}
 decode('assets/layered/observatory-cutout.svg'+version).then(()=>{cutoutReady=true;visibility()}).catch(()=>{cutoutReady=false;visibility()});
 // Blossom clusters pivot at their own branch joints. Keep the original
 // image element so editor bounds, occlusion and shadow sampling stay aligned.
