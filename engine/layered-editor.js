@@ -412,7 +412,7 @@ const fences=stage.terraceSpans={
  'pond-balustrade':{box:[306,428,360,210],paths:[[[338,619],[448,598],[574,546],[654,484]]]},
  // Leave space for the free-standing lantern. The stair already supplies
  // the first newel, so only run the beam into that post.
- 'study-balustrade':{box:[780,414,374,166],paths:[[[797,513],[882,534],[966,553]],[[1022,564],[1060,567],[1137,524]]],sharedStart:true}
+ 'study-balustrade':{box:[780,414,374,166],paths:[[[795,522],[882,537],[966,554]],[[1022,564],[1060,567],[1137,524]]],sharedStart:true}
 };
 function terraceRail(id,label){
  const {box,paths,sharedStart}=fences[id];
@@ -423,7 +423,7 @@ function terraceRail(id,label){
    g.save();g.translate(x,y);
    if(small){
     // Keep a solid foot and inset the spindle into the underside of the beam.
-    g.scale(1.05,1.13);g.translate(-675,-720);
+    g.scale(1.05,1.09);g.translate(-675,-720);
     cut('M671.5 685L679.5 683V710L683 713 681 717 675 720 670 718 670 712 672 710Z');
     path('#ffc17b8c',.85,673,688,673,709);
    }else{
@@ -486,14 +486,14 @@ art('study-palm','Study palm',[822,377,58,70],[300,510,70,81],palm);
 sprite('table-light','',[0,0,300,216],(t,a)=>{
  // Draw a small revolving constellation above the table on activation.
  if(a<3.6){
-  const f=a/3.6,open=Math.sin(PI*f)**.65;
+  const f=a/3.6,open=Math.min(1,a/.48,(3.6-a)/.8);
   g.save();g.globalAlpha=open;
   let prev;
   for(let j=0;j<9;j++){
-   const phase=j*.79+f*3.2,r=33+open*(31+9*sin(j*7));
-   const x=164+r*cos(phase),y=43+(.35*r)*sin(phase)-7*cos(phase);
-   if(prev)path('#92e5ff9c',1.1,...prev,x,y);
-   halo(x,y,10,'#6beaff',.7);star(x,y,j%3?2.4:3.5,j%3?cyan:gold);prev=[x,y];
+   const phase=j*.79+f*3.2,r=38+open*(42+10*sin(j*7));
+   const x=164+r*cos(phase),y=43+(.32*r)*sin(phase)-7*cos(phase);
+   if(prev)path('#92e5ffcb',1.7,...prev,x,y);
+   halo(x,y,10,'#6beaff',.7);star(x,y,j%3?3.5:5,j%3?cyan:gold);prev=[x,y];
   }
   g.restore();
  }
@@ -554,6 +554,13 @@ function frame(ms){
   const wasHidden=c.hidden;
   if(hidden!==wasHidden)c.hidden=hidden;
   if(hidden||(paused&&freeze&&!wasHidden))continue;
+  // Reuse settled rail pixels. Only the clicked object needs fast frames.
+  const age=time-o.at;
+  if(ready&&!wasHidden&&!paused&&!freeze){
+   if(fences[id]&&age>2.5&&o.settled)continue;
+   if(age>2.6&&ms-o.painted<39)continue;
+  }
+  o.settled=ready&&age>2.5;o.painted=ms;
   g=o.ctx;g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,w,h);g.save();
   g.lineJoin='round';g.lineCap='round';o.draw(time,time-o.at);g.restore();
  }
@@ -572,7 +579,7 @@ stage.addEventListener('click',e=>{
   if(o.id==='study-books'&&u>.07&&u<.8&&v>.26&&v<.91)return true;
   return u>=0&&u<=1&&v>=0&&v<=1&&o.ctx.getImageData(Math.floor(u*o.c.width)-6,Math.floor(v*o.c.height)-6,13,13).data.some((a,i)=>i%4===3&&a>20);
  }).sort((a,b)=>Number(b.c.style.zIndex)-Number(a.c.style.zIndex));
- if(matches.length){const hit=matches[0];hit.at=time;toggleShelf(hit.id,time)}
+ if(matches.length){const hit=matches[0];hit.at=time;hit.settled=false;toggleShelf(hit.id,time)}
 });
 requestAnimationFrame(frame);
 })();
