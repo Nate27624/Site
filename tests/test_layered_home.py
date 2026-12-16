@@ -295,6 +295,38 @@ try:
         assert page.locator('#layout-angle').input_value() == '0'
         page.locator('#layout-object').select_option('rug')
         assert page.locator('#layout-x').input_value() == '310'
+        # Drag an opaque part of the awning, leaving both the room and chef fixed.
+        awning=page.locator('[data-kitchen-part="striped-awning"]')
+        chef=page.locator('[data-kitchen-part="chef-hat"]')
+        awning.wait_for(state='visible')
+        assert page.locator('#layout-object optgroup option').count()==128
+        initial=awning.bounding_box()
+        stationary=chef.bounding_box()
+        x,y=initial['x']+initial['width']*.5,initial['y']+initial['height']*.52
+        page.mouse.move(x,y)
+        page.mouse.down()
+        page.mouse.move(x+24,y+10,steps=4)
+        page.mouse.up()
+        assert page.locator('#layout-object').input_value()=='kitchen/striped-awning'
+        moved=awning.bounding_box()
+        assert abs(moved['x']-initial['x']-24)<1
+        assert chef.bounding_box()==stationary
+        page.locator('#layout-undo').click()
+        assert awning.bounding_box()==initial
+        page.locator('#layout-rotate-right').click()
+        page.locator('#layout-layer-front').click()
+        page.reload()
+        awning.wait_for(state='visible')
+        page.locator('#layout-edit-toggle').click()
+        page.locator('#layout-object').select_option('kitchen/striped-awning')
+        assert page.locator('#layout-angle').input_value()=='15'
+        assert page.locator('#layout-layer-front').is_disabled()
+        with page.expect_download() as out:
+            page.locator('#layout-export').click()
+        saved=json.loads(Path(out.value.path()).read_text())['kitchenSprites']
+        assert saved['rotations']['striped-awning']==15 and saved['layerOrder'][-1]=='striped-awning'
+        page.locator('#layout-reset-object').click()
+        assert awning.bounding_box()==initial
         browser.close()
 finally:
     server.shutdown()
