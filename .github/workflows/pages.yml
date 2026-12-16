@@ -165,6 +165,12 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+          name: github-pages-${{ github.run_attempt }}
+      # Give the artifact listing time to reflect the upload before Pages queries it.
+      - name: Wait for artifact indexing
+        run: sleep 20
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
