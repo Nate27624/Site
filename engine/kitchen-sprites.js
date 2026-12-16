@@ -277,7 +277,14 @@ export function options(select,parts){
 async function mount(){
  const im=document.getElementById('layered-kitchen'),panel=document.getElementById('kitchen-controls');
  if(!im||!panel||!document.documentElement.classList.contains('layered-home'))return;
- const rig=await createKitchen(),view=canvas();
+ const rig=await createKitchen(),view=document.createElement('div');
+ rig.base.style.cssText='position:absolute;inset:0;width:100%;height:100%';
+ view.append(rig.base);
+ for(const p of rig.parts){
+  p.sprite.dataset.kitchenPart=p.id;
+  Object.assign(p.sprite.style,{position:'absolute',left:p.x/9+'%',top:p.y/7.3+'%',width:p.w/9+'%',height:p.h/7.3+'%',zIndex:p.z,transformOrigin:p.pivot[0]/p.w*100+'% '+p.pivot[1]/p.h*100+'%'});
+  view.append(p.sprite);
+ }
  view.id='kitchen-sprites';view.setAttribute('aria-hidden','true');view.hidden=true;
  im.after(view);
  function sync(){
@@ -286,7 +293,16 @@ async function mount(){
  }
  const select=panel.querySelector('select'),visible=panel.querySelector('input');
  options(select,rig.parts);select.value='chef-hat';
- function redraw(){rig.render(view);visible.checked=rig.byId.get(select.value).visible}
+ function redraw(){
+  for(const p of rig.parts){
+   p.sprite.hidden=!p.visible;
+   p.sprite.style.opacity=p.alpha;
+   p.sprite.style.translate=(100*p.dx/p.w)+'% '+(100*p.dy/p.h)+'%';
+   p.sprite.style.rotate=p.angle+'rad';
+  }
+  visible.checked=rig.byId.get(select.value).visible;
+  view.dispatchEvent(new Event('kitchen-visibility'));
+ }
  select.onchange=()=>visible.checked=rig.byId.get(select.value).visible;
  visible.onchange=()=>{rig.byId.get(select.value).visible=visible.checked;redraw()};
  panel.querySelector('button').onclick=()=>{for(const p of rig.parts)p.visible=true;redraw()};
@@ -294,6 +310,7 @@ async function mount(){
  new MutationObserver(sync).observe(im,{attributes:true,attributeFilter:['hidden','style']});
  panel.hidden=false;
  // Animation hooks use radians and sprite-space pixels. Redraw only on changes.
- window.kitchenRig={...rig,redraw};
+ window.kitchenRig={...rig,root:view,redraw};
+ window.dispatchEvent(new Event('kitchen-ready'));
 }
 mount().catch(error=>console.error('Kitchen using original artwork',error));
