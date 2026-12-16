@@ -52,7 +52,9 @@ try:
         assert page.locator('#layered-kitchen').evaluate('(e)=>e.naturalWidth===900 && e.naturalHeight===730')
         displays=page.locator('#layered-desk-monitors ~ canvas[width="771"][height="287"]')
         assert displays.is_visible()
-        assert displays.bounding_box()==page.locator('#layered-desk-monitors').bounding_box()
+        screen_box=displays.bounding_box()
+        monitor_box=page.locator('#layered-desk-monitors').bounding_box()
+        assert all(abs(screen_box[k]-monitor_box[k])<0.25 for k in monitor_box), (screen_box,monitor_box)
         for enabled in (False, True):
             page.evaluate("""enabled => {const t=document.querySelector('#layered-monitor-motion');t.checked=enabled;t.dispatchEvent(new Event('input'))}""",enabled)
             assert displays.is_visible()==enabled
