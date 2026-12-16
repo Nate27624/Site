@@ -1,0 +1,87 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kitchen sprites · PersonalRealm</title>
+<style>
+*{box-sizing:border-box}body{background:#111320;color:#fbeddc;margin:0;font:15px/1.5 system-ui}main{max-width:1270px;margin:auto;padding:22px}header,nav,.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}a{color:#9addd7;text-decoration:none}h1{margin:10px 0;font-size:clamp(24px,4vw,36px);letter-spacing:-1px}h2{font:600 19px system-ui;margin:0;text-transform:capitalize}small,output,p{color:#b3bed6;font-size:13px}button,select,input{font:inherit;color:inherit;border:1px solid #464d67;padding:9px 12px;border-radius:8px;background:#242b41;cursor:pointer}button:hover,button[aria-pressed=true]{border-color:#99e6df;color:#a4f5eb}button.primary{background:#ffd49b;color:#232330;font-weight:650;border:none}button:disabled{opacity:.6;cursor:progress}section{display:grid;grid-template-columns:minmax(0,1fr) 315px;gap:18px;margin-top:12px}article,aside{border-radius:16px;background:#191f31;border:1px solid #303951;padding:15px}article{display:flex;flex-direction:column;justify-content:center;position:relative}#room{width:100%;height:auto;cursor:crosshair;display:block}#tile{height:204px;margin:16px 0;display:grid;place-items:center;border-radius:10px;background:repeating-conic-gradient(#273049 0 25%,#1e253b 0 50%) 0 0/22px 22px}#tile canvas{image-rendering:pixelated;max-height:190px;max-width:94%;object-fit:contain}aside select,aside button{width:100%;margin:5px 0}aside select{margin:12px 0}#group{font:12px monospace;color:#f9cda2;text-transform:uppercase;letter-spacing:1.2px}#meta{font:13px/1.8 monospace;color:#c8d6ea}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px;margin-top:14px}#grid button{font-size:12px;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:space-between;padding:10px 4px}#grid canvas{width:100px;height:76px;object-fit:contain;image-rendering:pixelated}#grid button.off{opacity:.45}nav{margin-top:24px}#filter{max-width:100%}article .row{justify-content:center}#status{margin-left:14px}footer{margin:20px 0;color:#abb9d5;font-size:13px}@media(max-width:730px){section{grid-template-columns:1fr}main{padding:12px}#tile{height:150px}#tile canvas{max-height:138px}article{padding:6px}.row{gap:6px}button{font-size:13px}}
+</style></head><body><main>
+<header><a href="../?v=48">← Back to the house</a><button id="pack" class="primary" disabled>Download PNG set (.zip)</button></header>
+<h1>Kitchen sprites <output id="status">Loading artwork…</output></h1>
+<section><article><canvas width="900" height="730" id="room" aria-label="Kitchen preview. Select a sprite by clicking it."></canvas>
+<div class="row"><button id="all">Full kitchen</button><button id="solo">Selected only</button><button id="bare">Empty room</button></div>
+</article><aside><div class="row"><span id="group">Selected sprite</span><small id="num"></small></div>
+<select id="pick" aria-label="Choose sprite"></select><h2 id="name"></h2><div id="tile"></div><div id="meta"></div><p>Pivot coordinates are relative to the sprite’s top left. Positions use the 900 × 730 kitchen canvas.</p>
+<button id="hide">Hide selected</button><button class="primary" id="png">Save transparent PNG</button><p>Click an object in the kitchen or choose a thumbnail below. Hidden parts are dimmed in the gallery.</p></aside></section>
+<nav><h2>Sprite gallery</h2><input type="search" id="filter" placeholder="Search by name or group" aria-label="Filter sprites"></nav><div id="grid"></div>
+<footer>Original visible surfaces are preserved. Small moving details have backing colors. Parts behind other objects may be incomplete. The empty room is a reconstructed background.</footer>
+</main>
+<script type="module">
+import {createKitchen,options} from '../engine/kitchen-sprites.js';
+const $=id=>document.getElementById(id),room=$('room'),pick=$('pick');
+function download(blob,name){
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.download=name;a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+const png=c=>new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('PNG encoding failed')),'image/png'));
+// ZIP store mode. PNGs are already compressed.
+function archive(files){
+ const enc=new TextEncoder(),chunks=[],directory=[];let offset=0;
+ const le=(v,n=4)=>Array.from({length:n},(_,i)=>(v>>>(i*8))&255),u=v=>le(v,2);
+ for(const [file,data] of files){
+  let crc=-1;for(const b of data){crc^=b;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+  const name=enc.encode(file),info=[...u(20),...u(0),...u(0),...u(0),...u(33),...le(~crc),...le(data.length),...le(data.length),...u(name.length),...u(0)];
+  const head=new Uint8Array([...le(0x04034b50),...info,...name]);
+  chunks.push(head,data);
+  directory.push(new Uint8Array([...le(0x02014b50),...u(20),...info,...u(0),...u(0),...u(0),...le(0),...le(offset),...name]));
+  offset+=head.length+data.length;
+ }
+ const end=new Uint8Array([...le(0x06054b50),...u(0),...u(0),...u(files.length),...u(files.length),...le(directory.reduce((s,a)=>s+a.length,0)),...le(offset),...u(0)]);
+ return new Blob([...chunks,...directory,end],{type:'application/zip'});
+}
+async function start(){
+ const rig=await createKitchen(),parts=rig.parts,buttons=new Map();
+ let selected,mode='all';
+ options(pick,parts);
+ function draw(){
+  if(mode==='bare'){const g=room.getContext('2d');g.clearRect(0,0,900,730);g.drawImage(rig.room,0,0)}
+  else rig.render(room,mode==='solo'?selected.id:null);
+  for(const id of ['all','solo','bare'])$(id).setAttribute('aria-pressed',mode===id);
+  for(const p of parts){const b=buttons.get(p.id);b.setAttribute('aria-pressed',p===selected);b.classList.toggle('off',!p.visible)}
+  $('hide').textContent=selected.visible?'Hide selected':'Show selected';
+  $('status').textContent=parts.filter(p=>p.visible).length+' / '+parts.length+' enabled';
+ }
+ function choose(id){
+  selected=rig.byId.get(id);pick.value=id;const p=selected;
+  $('tile').replaceChildren(p.sprite);p.sprite.style.width=Math.min(250,184*p.w/p.h)+'px';
+  $('name').textContent=id.replaceAll('-',' ');$('group').textContent=p.group;$('num').textContent=p.z+' of '+parts.length;
+  $('meta').textContent=p.w+' × '+p.h+' px · Position '+p.x+', '+p.y+' · Pivot '+p.pivot.join(', ');
+  if(mode==='bare')mode='all';draw();
+ }
+ for(const p of parts){
+  const b=document.createElement('button'),c=document.createElement('canvas');
+  c.width=p.w;c.height=p.h;c.getContext('2d').drawImage(p.sprite,0,0);
+  b.append(c,document.createTextNode(p.id.replaceAll('-',' ')));b.onclick=()=>choose(p.id);
+  buttons.set(p.id,b);$('grid').append(b);
+ }
+ $('filter').oninput=e=>{const q=e.target.value.toLowerCase().trim().replaceAll('-',' ');for(const p of parts)buttons.get(p.id).style.display=(p.group+' '+p.id).toLowerCase().replaceAll('-',' ').includes(q)?'':'none'};
+ pick.onchange=()=>choose(pick.value);
+ room.onclick=e=>{if(mode!=='all')return;const b=room.getBoundingClientRect(),p=rig.hit((e.clientX-b.x)*900/b.width,(e.clientY-b.y)*730/b.height);if(p)choose(p.id)};
+ $('all').onclick=()=>{mode='all';for(const p of parts)p.visible=true;draw()};
+ $('solo').onclick=()=>{mode='solo';draw()};
+ $('bare').onclick=()=>{mode='bare';draw()};
+ $('hide').onclick=()=>{mode='all';selected.visible=!selected.visible;draw()};
+ $('png').onclick=async()=>{const p=selected;download(await png(p.sprite),p.id+'.png')};
+ $('pack').disabled=false;
+ $('pack').onclick=async()=>{
+  const btn=$('pack');btn.disabled=true;
+  try{
+   const manifest={width:900,height:730,origin:[192,18],angleUnit:'radians',parts:parts.map(({id,x,y,w,h,pivot,z,group,parent})=>({id,file:'sprites/'+id+'.png',x,y,w,h,pivot,z,group,parent}))};
+   const files=[['kitchen.json',new TextEncoder().encode(JSON.stringify(manifest,null,2))]];
+   for(const [name,c] of [['base.png',rig.base],['empty-room.png',rig.room],...parts.map(p=>['sprites/'+p.id+'.png',p.sprite])]){
+    btn.textContent='Packing '+files.length+' / '+(parts.length+2);
+    files.push([name,new Uint8Array(await (await png(c)).arrayBuffer())]);
+   }
+   download(archive(files),'kitchen-sprites.zip');
+  }finally{btn.textContent='Download PNG set (.zip)';btn.disabled=false}
+ };
+ choose('chef-hat');
+}
+start().catch(e=>{$('status').textContent=e.message;console.error(e)});
+</script></body></html>
