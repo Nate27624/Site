@@ -413,7 +413,7 @@ $('layered-stair-rail-right').addEventListener('load',()=>{
  paused=false;
 });
 const fences=stage.terraceSpans={
- 'pond-balustrade':{box:[306,428,400,220],paths:[[[337,630],[405,625],[464,610],[546,578],[622,545],[635,533],[679,493]]],lanternEnd:true},
+ 'pond-balustrade':{box:[446,428,260,220],paths:[[[464,610],[546,578],[622,545],[635,533],[679,493]]],lanternEnd:true},
  // Leave space for the free-standing lantern. The stair already supplies
  // the first newel, so only run the beam into that post.
  'study-balustrade':{box:[780,414,374,166],paths:[[[795,522],[818,510],[893,529],[966,548]],[[1022,561],[1054,569],[1137,527]]],sharedStart:true}
@@ -477,7 +477,7 @@ function terraceRail(id,label){
   }
  });
 }
-terraceRail('pond-balustrade','Pond terrace railing');
+terraceRail('pond-balustrade','Left terrace railing');
 art('stair-lamp','Stair lantern',[644,418,71,87],[183,620,82,100],terraceLight);
 art('botanical-table','Terrace succulent collection',[1017,424,120,84],[1260,555,165,118],(t,a)=>{
  contact(1341,652,76,15);
@@ -729,6 +729,13 @@ if((saved.realmArt||0)<74&&prior73[id]&&v?.every((n,i)=>n===prior73[id][i])&&!sa
  if(id==='stair-lamp')layerOrder=resetLayer(layerOrder,id,defaultOrder);
  continue;
 }
+// Trim the old pond-side selection area without moving the retained span.
+if(id==='pond-balustrade'&&v&&(saved.realmArt||0)<76){
+ const angle=normalize(saved.rotations?.[id]);rotations[id]=angle;
+ const [x,y,w,h]=v,trim=w*140/400,a=angle*Math.PI/180;
+ boxes[id]=clean([x+trim*(1+Math.cos(a))/2,y+trim*Math.sin(a)/2,w-trim,h]);
+ continue;
+}
 const prior71={'study-balustrade':[786,414,315,161],'balcony-light':[960,464,70,85]};
 if((saved.realmArt||0)<72&&prior71[id]&&v?.every((n,i)=>n===prior71[id][i])&&!saved.rotations?.[id])continue;
 const prior69={"study-books":[900,260,97,65]};
@@ -740,7 +747,7 @@ for(const id of ids){const im=$('layered-'+id);im.dataset.layoutId=id;im.draggab
 stage.tabIndex=-1;
 const outline=document.createElement('div');outline.id='layout-selection';outline.hidden=true;outline.setAttribute('aria-hidden','true');
 const handle=document.createElement('span');handle.id='layout-resize';const rotateHandle=document.createElement('span');rotateHandle.id='layout-rotate';outline.append(handle,rotateHandle);stage.append(outline);
-function packet(){return {version:1,realmArt:75,kitchenMotion:50,foundation:'raw',canvas:[W,H],deskAsset:'desk-v25',treeAsset:'tree-v30',objects:sceneOnly(boxes),rotations:sceneOnly(rotations),kitchenSprites:kitchenPacket(),layerOrder:[...layerOrder]}}
+function packet(){return {version:1,realmArt:76,kitchenMotion:50,foundation:'raw',canvas:[W,H],deskAsset:'desk-v25',treeAsset:'tree-v30',objects:sceneOnly(boxes),rotations:sceneOnly(rotations),kitchenSprites:kitchenPacket(),layerOrder:[...layerOrder]}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(packet()));storageOK=true}catch(e){storageOK=false}message.textContent=storageOK?'Saved in this browser. Export to share.':'Browser storage unavailable; export to keep your layout.'}
 function place(el,b,a){const [x,y,w,h]=b;Object.assign(el.style,{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%',transformOrigin:'50% 50%',transform:`rotate(${a}deg)`})}
 const layerList=$('layout-layer-list');
