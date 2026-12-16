@@ -50,11 +50,30 @@ function star(x,y,r,c){
 // All of these sprites use contours in the original, unscaled 1670 x 941 concept.
 const atlas=new Image(),paths=new Map();
 atlas.src='assets/layered/realm-concept.webp';
+// Keep luminous chart marks as alpha, excluding timber seen through the glass.
+const chart=document.createElement('canvas');
+function extractChart(){
+ chart.width=114;chart.height=54;
+ const ctx=chart.getContext('2d');
+ ctx.drawImage(atlas,906,272,114,54,0,0,114,54);
+ const im=ctx.getImageData(0,0,114,54),p=im.data;
+ for(let i=0;i<p.length;i+=4){
+  p[i+3]=Math.min(225,Math.max(0,(p[i+1]-126)*1.8));
+  p[i]=Math.min(197,p[i]);p[i+1]=240;p[i+2]=255;
+ }
+ ctx.putImageData(im,0,0);
+}
 let ready=false;
-atlas.decode().then(()=>{ready=true;paused=false;$('layered-greenhouse').style.opacity='0'}).catch(e=>console.error('Realm artwork unavailable',e));
+atlas.decode().then(()=>{extractChart();ready=true;paused=false;$('layered-greenhouse').style.opacity='0'}).catch(e=>console.error('Realm artwork unavailable',e));
 function cut(d){
  if(!paths.has(d))paths.set(d,new Path2D(d));
  g.save();g.clip(paths.get(d));g.drawImage(atlas,0,0);g.restore();
+}
+function contact(x,y,w,h){
+ g.save();g.translate(x,y);g.scale(w,h);
+ const shade=g.createRadialGradient(0,0,0,0,0,1);
+ shade.addColorStop(0,'#23132fcc');shade.addColorStop(.68,'#31142e66');shade.addColorStop(1,'#31142e00');
+ g.fillStyle=shade;g.fillRect(-1,-1,2,2);g.restore();
 }
 function pivot(x,y,angle,paint){
  g.save();g.translate(x,y);g.rotate(angle);g.translate(-x,-y);paint();g.restore();
@@ -70,12 +89,12 @@ function gleam(x,y,r,t){
  halo(x,y,r,'#ffb535',.28+.025*sin(t));halo(x,y,r*.37,'#fffacb',.23);
 }
 art('windmill','Rooftop windmill',[56,1,91,119],[126,-4,110,144],(t,a)=>{
- cut('M177 53L185 53 187 114 191 116 190 122 172 123 173 116 176 114Z');
- pivot(181,51,t*.56-tau*Math.exp(-a),()=>cut('M179 53Q164 31 164 9Q173 3 181 44L184 48Q204 45 223 58Q221 66 185 54L179 58Q165 77 148 82Q145 72 173 51Z'));
+ cut('M178 53L182.5 53 186 119Q181 123 175 120Z');
+ pivot(181,51,t*.56-tau*Math.exp(-a),()=>cut('M175.33 45.33Q163.33 38.33 163.33 10.67Q166.67 2.67 178.67 30L179.67 44 185.67 50Q199.33 43.67 221.67 57.67Q222.67 62.67 201.67 60.33L186.33 53 182 55 175.67 55.33Q162.67 72 149.67 81.33Q142 81.33 156.33 63.33L166 55 174 52Z'));
 });
 // The far rim is obscured in the painting. Reuse its visible violet tile
 // texture around the entire ellipse, then inlay the brass markings.
-art('star-dial','Observatory floor dial',[640,293,195,80],[0,0,312,112],(t,a)=>{
+art('star-dial','Observatory floor dial',[650,288,178,80],[0,0,312,112],(t,a)=>{
  g.save();g.translate(156,56);g.scale(1,.318);
  oval(0,0,149,149,'#4b25463b','#552238',2);
  g.save();g.beginPath();g.arc(0,0,148,0,tau);g.arc(0,0,120,0,tau,true);g.clip();
@@ -120,22 +139,28 @@ art('orrery','Celestial orrery',[613,0,252,232],[807,0,296,274],(t,a)=>{
  rings.forEach((o,i)=>arc(o,i,true));
  for(let i=0;i<20;i++)star(955+106*cos(i*5.9+t*.09),202+43*sin(i*2.2+t*.09),1.6+sin(t+i),gold);
 });
-art('star-projector','Star projector',[660,232,152,120],[865,253,180,148],(t,a)=>{
- oval(951,370,74,23,'#401d3480');
- // Mirror the unobstructed brass end where reference foliage crosses the rim.
- g.save();g.translate(1902,0);g.scale(-1,1);cut('M885 352Q886 344 906 338L906 382 885 374Z');g.restore();
- cut('M886 352Q890 330 949 328Q1009 327 1017 347L1010 355 1001 361 1000 379Q950 393 885 374Z');
- halo(952,344,48,'#51eeff',.48);
- g.save();g.translate(0,2*sin(t)-6*Math.exp(-a));g.globalAlpha=.85;
- cut('M905 272L1021 271 1021 329 905 324Z');
- g.globalCompositeOperation='lighter';path('#7bffff8a',1.3,906,274+(t*8)%49,1020,274+(t*8)%49);
- for(let i=0;i<3;i++)star(924+i*34+9*cos(t+i),300+10*sin(t+i),2,cyan);
+art('star-projector','Star projector',[663,232,152,120],[865,253,180,148],(t,a)=>{
+ contact(955,369,86,24);
+ // Mirror only the obscured right flank, keeping the original front panel.
+ g.save();g.translate(1910,0);g.scale(-1,1);
+ cut('M955 328.2C920.6 328.4 897 334.6 888.4 345.4L887.4 365.2Q896.8 382.6 955 383.2Z');g.restore();
+ cut('M955 328.2Q992 327.6 1008 333.4L1006 377.6Q988 383.4 955 383.2Q901 383.2 887.4 365.2L888.4 345.4C897 334.6 920.6 328.4 955 328.2Z');
+ halo(955,345,48,'#51eeff',.48);
+ g.save();g.translate(0,1.4*sin(t)-5*Math.exp(-a));
+ g.fillStyle=ramp(0,298,0,347,'#56edff00','#56edff23','#adffff80');
+ g.fill(new Path2D('M921 301L953 346H958L990 301Z'));
+ g.fillStyle=ramp(0,270,0,327,'#32bdff4f','#1465c788','#285fb15e');
+ g.fillRect(906,272,114,54);
+ g.globalCompositeOperation='lighter';
+ g.drawImage(chart,906,272);
+ path('#7bffff70',.65,906,274+(t*7)%50,1020,274+(t*7)%50);
+ for(let i=0;i<3;i++)star(924+i*34+9*cos(t+i),300+10*sin(t+i),1.6,cyan);
  g.restore();
 });
 art('tea-table','Cherry tree tea table',[160,452,134,91],[210,573,166,112],(t,a)=>{
- oval(295,660,66,12,'#38193255');
- cut('M218 615L285 596 369 614 369 629 357 632 357 658 345 663 340 639 294 654 293 678 280 680 276 656 241 646 241 663 229 662 227 640 218 636Z');
- cut('M250 615L255 594 272 591 276 602 284 594 292 581 297 597 311 594 319 609 314 618 284 624Z');
+ contact(295,660,66,12);
+ cut('M195.33 617L270 588.67 370 613 370 621.33 367 623 367 651.33 360 654.67 351.33 652.33 351.33 628.33 340.67 632.33 340.67 644.67 335.33 647.33 330.33 645 330.33 636.33 287.33 649.33 287.33 677.33 279 681 270.33 678.67 270.33 650.33 213 633 213 644 199.67 639.33 199.67 627.67 195.33 626Z');
+ cut('M255 617L255.67 606.67 260.33 605.33 260.33 601 264.67 599 265.33 592.67 268 592 270.33 599 274.67 601.33 275 607.67 280.67 607 285 601.33 285.33 592.67 291.33 589.67 292.67 581 295.33 590 303 594 307.33 590.67 311 600.67 317 607.33 318.67 617.33 293 624.67 281 625.33Z');
  for(const [x,y] of [[276,607],[293,596],[307,604]]){
   const flicker=.9+.065*sin(t*3+x)+.04*sin(t*5+y);
   halo(x,y,18+6*Math.exp(-a),'#ff9325',.46*flicker);
@@ -143,22 +168,26 @@ art('tea-table','Cherry tree tea table',[160,452,134,91],[210,573,166,112],(t,a)
  }
 });
 function terraceLight(t,a){
- oval(224,699,18,5,'#49222768');
- cut('M220 644L227 644 230 652 243 660 241 668 239 693 243 698 227 707 204 701 205 694 204 669 201 664 219 652Z');
+ contact(224,699,18,5);
+ cut('M220.67 650.67Q219.33 644.67 223.67 644.33Q229 643.67 227.33 650L230.67 657.33 240 663 238.67 668.33 238.67 689.33 241 693.67 237 696.67 237 702.33 222 706.67 207.33 700.33 207 697 205.67 693.67 209.33 689 209.33 666.33 206.33 662.67 218 655.67Z');
  gleam(223,678,41,t);halo(221,695,38,'#ffb74d',.19+.34*Math.exp(-a));
 }
 art('pond-lamp','Pond lantern',[42,457,69,84],[183,620,82,100],terraceLight);
-art('stair-lamp','Stair lantern',[639,400,71,87],[183,620,82,100],terraceLight);
-art('observatory-library','Observatory bookcase',[534,168,69,143],[667,177,83,177],(t,a)=>{
- oval(705,342,34,7,'#37253a55');
- cut('M677 246L735 231 736 335 680 350Z');
- pivot(706,237,.012*sin(t*.86)+.035*sin(a*6)*Math.exp(-a),()=>cut('M680 245L684 226 674 218 681 202 695 206 696 193 703 201 714 187 727 188 722 198 735 202 738 215 731 217 731 234Z'));
+art('stair-lamp','Stair lantern',[658,410,71,87],[183,620,82,100],terraceLight);
+art('observatory-library','Observatory bookcase',[530,160,69,143],[667,177,83,177],(t,a)=>{
+ contact(705,342,34,7);
+ cut('M673.33 242.67L732.33 233.33 732.33 339.33 679.33 353.67 673.33 352Z');
+ pivot(706,237,.012*sin(t*.86)+.035*sin(a*6)*Math.exp(-a),()=>cut('M673.33 243L677.67 231 683 233 682.33 220 688.33 218.67 681.67 212 674 220.33 674.67 208.67 680.67 205 674 195 686.33 185.67 694.33 190.67 702.67 173 708 185 705.67 192Q721 178.67 730.67 190.67L720 197.33Q732 196.33 737 210.67L725.33 204.67 728 214.33 715.67 203.33 719.67 215.67 707.33 205 698 218.67 708.33 219.33 708 234 714 231 712.67 220.67 716.67 219 720.33 231.67 732.33 233.33 732.33 238.33 679.33 251.33Z'));
 });
-art('brass-scope','Brass telescope',[566,199,142,150],[772,216,148,178],(t,a)=>{
- oval(846,376,33,7,'#3c192958');
- cut('M838 286L855 283 853 302 858 311 875 376 868 379 855 331 851 342 850 384 843 385 842 340 834 342 822 378 815 377 835 311 832 307 840 301Z');
- pivot(845,289,-.31*sin(PI*Math.min(1,a/3))+.014*sin(t*.53),()=>{
-  cut('M798 295L821 286 824 279 853 266 858 259 872 254 873 249Q891 245 891 269L885 277 870 284 860 285 835 296 827 295 804 306Z');
+art('brass-scope','Brass telescope',[565,196,128,154],[772,216,148,178],(t,a)=>{
+ contact(845,375,37,9);
+ for(const [x,y] of [[818,375],[847,382],[871,375]])contact(x,y,6,2);
+ // The four struts surround actual openings in the stand.
+ cut('M826.8 347.6L843.6 342.4 843.6 346.2 827.2 350.6Z M848.6 342.4L863.8 347.6 863.8 350.4 848.6 346.2Z M827 350.2L845.2 354.4 845.2 357.8 826.8 353.2Z M848.8 354.6L864.6 350.2 864.6 353.2 848.8 357.8Z');
+ cut('M836.4 313.2L840 314.4 829.4 349.2 828.2 353 820.6 372.8Q821 377.8 815.2 376L815.2 373.2 823 352.4 823.6 348.6Z M843 315L848.6 315.2 849.4 353 849.6 357.4 850 375.6Q852 382.6 846.4 383Q842.8 382.4 843.6 376.4L843.8 357 842.8 352.2Z M850 314.6L854.4 314 866.6 348 867.6 352.4 874.4 371.4Q875.6 376.8 869.8 376L867.6 374.4 861.6 353.6 860.6 349.8Z');
+ cut('M837.6 294.2L849 287Q853.2 289 852.6 296.4L850.2 299.8 851.6 304.8Q856.8 306 854.8 313.2Q847.2 317 835.2 313Q832.2 307 839.8 305.2L840.8 299.8Z');
+ pivot(845,293,-.31*sin(PI*Math.min(1,a/3))+.009*sin(t*.53),()=>{
+  cut('M799.8 300L809.8 294 812 291 814.4 290.2 816.8 285.2 820.6 281.6 823 281.4 828.8 278 831.6 274.6 842.6 269.2 847.8 265.2 852.6 262.8 856.8 262.2 867 255.4Q869 247.8 875.4 248C886.4 249 895.2 269.2 886.2 275.2L882 278 879.6 276.2 866.2 283 862 283.4 858.6 286 853.4 287.8 839.2 294.6 835.6 294.2 829.8 296.8 824.6 297.2 818.6 300.2 810.4 301 802.4 304.4Z');
   halo(884,259,14,'#ffcf77',.3);star(885,257,1+4*Math.exp(-a),'#fff9dd');
  });
 });
@@ -204,8 +233,8 @@ gardenPart('garden-vines','Trailing vines and garden rail',[1205,258,383,177],(t
  pivot(1539,306,-wave,()=>cut('M1522 303L1528 287 1542 278 1546 268 1558 274 1564 266 1578 278 1583 302 1574 308 1566 343 1556 316 1545 350 1542 324 1533 331Z'));
 });
 art('lab-core','Lab reactor',[782,543,132,142],[977,676,155,164],(t,a)=>{
- oval(1053,809,69,18,'#201d3e65');
- cut('M989 798L1004 783 1009 772 1022 764 1025 715 1031 704 1040 700 1040 689 1066 689 1069 700 1082 707 1086 760 1097 767 1104 783 1119 798 1115 810Q1058 847 990 811Z');
+ contact(1053,809,69,18);
+ cut('M990.5 798Q990.5 791.5 1001 788L1001.5 780Q1003.5 774.5 1018.5 770.5L1019 766.5Q1011 763.5 1013 757L1015.5 757Q1018 763 1024.5 761.5L1028 753.5 1028 713Q1028.5 706.5 1043.5 702L1043.5 696.5 1049.5 692.5 1049.5 686 1060 686 1060 692 1065 696.5 1065.5 702.5Q1080.5 706 1081 713L1081 754 1084.5 761Q1091.5 761.5 1089.5 751Q1099 758.5 1089.5 765L1090 769.5Q1109 774 1108 782.5L1108 787.5Q1121 792 1119.5 806C1112.5 834 1000 835 990.5 806Z');
  halo(1054,747,65,'#2fe5ff',.38+.4*Math.exp(-a));
  g.globalCompositeOperation='lighter';
  for(let j=0;j<22;j++){
@@ -213,8 +242,8 @@ art('lab-core','Lab reactor',[782,543,132,142],[977,676,155,164],(t,a)=>{
   g.globalAlpha=sin(f*PI);oval(1054+sin(j*32+f*4)*16,763-f*46,1.15,1.8,cyan);
  }
 });
-art('server-rack','Server rack',[709,563,88,109],[884,690,106,144],(t,a)=>{
- cut('M894 753L913 744 923 748 923 737 941 729 963 736 963 795 920 817 895 826Z');
+art('server-rack','Server rack',[704,557,92,113],[884,690,106,144],(t,a)=>{
+ cut('M894 749.5L919.5 739.5 932 744 932 809 903.5 822.5 893.5 817.5Z M919.5 732L955 719.5 974 725.5 974 794 939.5 810 933.5 807.5 933.5 743.5 919.5 739Z');
  for(let j=0;j<12;j++){
   const x=910+(j%3)*21,y=767+Math.floor(j/3)*12-j%3*10;
   if(sin(j*5+t*1.9+Math.exp(-a)*5)>.2)halo(x,y,4,j%2?'#00efff':'#ffae25',.87);
@@ -229,54 +258,54 @@ function sconce(t,a){
 art('study-lamp','Desk lantern',[858,273,74,87],[1063,326,88,103],sconce);
 art('desk-lamp','Corner lantern',[1090,289,78,92],[1400,379,87,105],(t,a)=>{
  pivot(1444,409,.05*sin(a*6)*Math.exp(-a),()=>{
-  cut('M1440 401L1448 402 1449 411 1459 419 1458 447 1443 455 1428 448 1427 420 1439 411Z');
+  cut('M1440.5 411Q1439.5 404 1445 406L1446.5 411 1445 415 1457.5 422 1456 447.5 1443 455.5 1428.5 450 1428 422 1440.5 415Z');
   gleam(1443,435,43,t);
  });
 });
 art('desk-keys','Keyboard and mouse',[963,366,67,21],[1254,452,86,24],(t,a)=>{
- cut('M1267 455L1311 462 1297 473 1257 465Z M1315 467Q1327 460 1334 470L1327 475 1311 473Z');
+ cut('M1264.5 464.5L1279.5 455 1323.5 465 1312 474Z M1321.5 473Q1326 462.5 1332.5 466.5Q1335.5 471.5 1325.5 475.5Z');
  if(a<1)halo(1268+30*a,462+5*a,5,'#98faff',.65);
 });
 art('study-books','Study bookshelf',[907,267,97,65],[1127,316,112,79],(t,a)=>{
- cut('M1132 385L1139 383 1139 357 1145 355 1146 350 1158 352 1173 344 1185 342 1193 347 1204 340 1217 347 1218 368 1226 365 1228 374 1143 395 1133 390Z');
+ cut('M1132 383L1139 380.5 1139 354 1148.5 351.5 1149 348.5 1159 346.5 1160.5 343 1174 341 1177 338.5 1196 337 1208.5 340 1208.5 348 1219 349 1219 365.5 1226 365.5 1226 371.5 1159 394.5 1132 389Z');
  if(a<1.7)halo(1198,362,27,'#ffcf72',.5*sin(a*PI/1.7));
 });
 art('desk-mug','Steaming desk mug',[1066,349,34,53],[1331,413,43,67],(t,a)=>{
- oval(1349,474,12,4,'#321b3570');
- cut('M1337 453Q1343 448 1355 452L1357 458Q1368 457 1363 469L1356 471 1355 477Q1347 481 1337 476Z');
+ contact(1349,474,12,4);
+ cut('M1338 455.5C1338 449.5 1354.5 450.5 1355 455.5L1355 459.5Q1363 459 1359.5 467L1355.5 468.5 1355 475.5Q1347 480.5 1338.5 475Z M1355 461.5L1355.5 466Q1360.5 462.5 1355 461.5Z');
  for(let j=0;j<18;j++){
   const f=(j/18+t*.37)%1;
   g.globalAlpha=.105*sin(f*PI);oval(1346+sin(t*2-f*6)*4,452-f*(27+8*Math.exp(-a)),2+3*f,3,'#fff1df');
  }
 });
 art('crystal-cabinet','Starlight cabinet',[1123,358,75,115],[1394,457,95,147],(t,a)=>{
- oval(1442,587,37,10,'#35203e66');
- cut('M1407 536L1430 529 1422 523 1424 504Q1403 476 1437 466Q1471 464 1463 500L1457 510 1461 526 1473 530 1474 582 1456 596 1408 588Z');
+ contact(1442,587,37,10);
+ cut('M1409 530.5L1426.5 522 1431.5 522 1431.5 511Q1421 507 1429.5 502.5L1432.5 501.5C1416 485 1431.5 471 1443.5 471C1460.5 470.5 1469 490.5 1455.5 501Q1470 505.5 1457.5 511L1458 520 1464.5 522 1464.5 528.5 1472 530 1472 572.5 1459.5 580 1458.5 585.5 1450.5 585 1449.5 579.5 1416 572.5 1416 575.5 1409.5 575Z');
  halo(1443,494,27,'#c395ff',.28+.45*Math.exp(-a));
  for(let i=0;i<6;i++)star(1442+13*sin(t*.47+i),489+10*cos(t*.8+i*3),1.1+.6*sin(t*2+i),cyan);
 });
 art('lab-displays','Lab instrument screens',[890,551,112,74],[1105,678,167,110],(t,a)=>{
- cut('M1115 687L1161 693 1160 725 1115 718Z M1170 707L1216 716 1216 751 1170 742Z M1221 720L1264 728 1264 765 1221 756Z M1109 736L1146 741 1146 772 1109 767Z');
+ cut('M1113.5 683L1158.5 691.5 1158.5 727 1113.5 716.5Z M1172.5 711L1218.5 720 1218.5 757 1172.5 745.5Z M1221.5 723L1270.5 735.5 1270.5 771 1221.5 759Z M1109.5 738.5L1124 734 1148.5 740.5 1148.5 771 1140.5 778 1109.5 769.5Z');
  for(const [x,y] of [[1119,690],[1174,711],[1224,724],[1112,740]]){
   const f=(t*.25+x*.03+Math.exp(-a))%1;
   path('#6defff69',1.25,x,y+f*20,x+30,y+5+f*20);halo(x+14,y+12,24,'#57dcff',.18);
  }
 });
 art('lab-bench','Lab bench and equipment',[899,616,141,93],[1106,757,193,125],(t,a)=>{
- oval(1197,857,74,14,'#231b3c66');
- cut('M1118 814L1143 800 1144 795 1157 798 1168 789 1165 773 1179 772 1184 790 1195 792 1195 784 1211 778 1242 784 1242 805 1253 808 1260 797 1276 796 1292 811 1283 819 1284 834 1268 840 1255 862 1222 875 1180 866 1168 874 1120 866Z');
+ contact(1197,857,74,14);
+ cut('M1115.5 818.5L1142 805 1142 801 1149 799 1149.5 793 1152 793 1152.5 799 1156.5 802 1173.5 794.5 1178.5 795 1179.5 788.5 1182.5 788 1183 795.5 1193.5 798.5 1194 792 1210 784 1242 792.5 1242 808 1249.5 809.5 1249.5 816.5 1244 820 1244 832 1251.5 827.5 1261 830.5 1261 852.5 1251 860 1238.5 857 1238 862.5 1233 863.5 1213 872.5 1194.5 868.5 1194.5 878.5 1186.5 883 1178 881 1178 857.5 1160.5 877 1129 869 1119 867 1119 828 1115.5 826.5Z');
  halo(1226,803,12,'#ffb53d',.4+.35*sin(t*1.8));if(a<2)star(1169,778,5*sin(a*PI/2),cyan);
 });
 art('lab-lamp','Lab lantern',[993,567,62,78],[1254,717,80,101],(t,a)=>{
  pivot(1295,749,.07*sin(6*a)*Math.exp(-a),()=>{
-  cut('M1290 750H1298V756L1308 761 1307 787 1295 792 1283 785 1282 762 1291 756Z');
+  cut('M1291.5 748.5Q1298 746.5 1295.5 755.5L1304.5 761.5 1303.5 780.5 1293.5 786 1283.5 781 1283 761.5 1291 756Z');
   gleam(1295,775,36,t);
  });
 });
-art('terrace-fern','Terrace fern',[622,419,61,63],[817,465,78,89],(t,a)=>{
- oval(850,542,23,6,'#27132766');
- cut('M828 516L875 512 873 529 866 548 842 549 832 540Z');
- pivot(850,522,.015*sin(t*.8)+.08*sin(a*7)*Math.exp(-a),()=>cut('M828 520L822 505 833 506 825 490 839 494 845 482 852 493 859 480 873 479 865 496 879 490 884 503 876 501 885 516 868 510 867 520Z'));
+art('terrace-fern','Terrace fern',[617,416,61,63],[817,465,78,89],(t,a)=>{
+ contact(850,542,23,6);
+ cut('M835.5 520.25Q852.5 510.75 871.75 520L870.25 528 868.25 539Q872.25 548 853.75 549Q833.75 547.25 839 538.5L836 526.75Z');
+ pivot(850,522,.015*sin(t*.8)+.08*sin(a*7)*Math.exp(-a),()=>cut('M835.5 519L828.75 521.25Q829.75 509.5 843.25 508Q835.25 500.75 821.25 509Q826.75 493.75 847.75 502.75Q841 489 836.25 481.25Q844.75 478.75 851.25 496.25Q857 477.75 863.25 481L856.25 498Q869 483.5 877 491.5Q865.75 494 861.75 504.25Q876.75 495.75 883.5 508L870.25 505Q884.75 514.25 881.5 524.25L869.75 515.5Q867.25 525.25 848.25 523.5Z'));
 });
 sprite('table-light','',[0,0,300,216],(t,a)=>{
  halo(164,58,58,'#49eeff',.24+.42*Math.exp(-a));
@@ -475,6 +504,8 @@ if(!saved.kitchenMotion&&!localStorage.getItem(backup)&&saved.kitchenSprites){
 savedKitchen=saved.kitchenSprites||null;layerOrder=normalizeOrder(saved.layerOrder);for(const id of ids){const v=clean(saved.objects?.[id]);
 const former={'study-books':[895,267,97,65],'desk-mug':[1054,356,34,53],'garden-lamps':[1043,125,137,100],'tomato-bed':[971,177,134,98],'herb-bed':[1084,190,117,96],'orrery':[627,0,252,232],'brass-scope':[562,199,142,150],'potted-plant':[1145,362,55,62],'desk-keys':[937,367,70,21],'lab-core':[780,535,140,148]};
 if(former[id]&&v?.every((n,i)=>n===former[id][i])&&!saved.rotations?.[id]&&!saved.realmArt)continue;
+const prior64={"brass-scope":[566,199,142,150],"star-projector":[660,232,152,120],"star-dial":[640,293,195,80],"stair-lamp":[639,400,71,87],"observatory-library":[534,168,69,143],"server-rack":[709,563,88,109],"terrace-fern":[622,419,61,63]};
+if((saved.realmArt||0)<65&&prior64[id]&&v?.every((n,i)=>n===prior64[id][i])&&!saved.rotations?.[id])continue;
 const prior63={'study-books':[895,267,97,65],'desk-mug':[1054,356,34,53],'desk-keys':[960,370,70,21],'brass-scope':[580,191,124,149]};
 if(saved.realmArt===63&&prior63[id]&&v?.every((n,i)=>n===prior63[id][i])&&!saved.rotations?.[id])continue;
 rotations[id]=normalize(saved.rotations?.[id]);if(v){if(id==='workstation'&&saved.deskAsset!=='desk-v25'){const dh=Math.round(v[2]*406/953);boxes[id]=clean([v[0],v[1]+v[3]-dh,v[2],dh])}else if(id==='blossom-tree'&&saved.treeAsset!=='tree-v30'){if(v.every((n,i)=>n===[55,390,175,147][i]))boxes[id]=[...defaults[id]];else{const nh=Math.round(v[2]*241/260);boxes[id]=clean([v[0],v[1]+v[3]-nh,v[2],nh])}}else boxes[id]=v}}const b=defaults.workstation,q=boxes.workstation,sx=q[2]/b[2],sy=q[3]/b[3];for(const id of ['desk-monitors','desk-chair'])if(!clean(saved.objects?.[id])){const a=defaults[id];boxes[id]=clean([q[0]+(a[0]-b[0])*sx,q[1]+(a[1]-b[1])*sy,a[2]*sx,a[3]*sy])}}}catch(e){storageOK=false}
@@ -482,7 +513,7 @@ for(const id of ids){const im=$('layered-'+id);im.dataset.layoutId=id;im.draggab
 stage.tabIndex=-1;
 const outline=document.createElement('div');outline.id='layout-selection';outline.hidden=true;outline.setAttribute('aria-hidden','true');
 const handle=document.createElement('span');handle.id='layout-resize';const rotateHandle=document.createElement('span');rotateHandle.id='layout-rotate';outline.append(handle,rotateHandle);stage.append(outline);
-function packet(){return {version:1,realmArt:64,kitchenMotion:50,foundation:'raw',canvas:[W,H],deskAsset:'desk-v25',treeAsset:'tree-v30',objects:sceneOnly(boxes),rotations:sceneOnly(rotations),kitchenSprites:kitchenPacket(),layerOrder:[...layerOrder]}}
+function packet(){return {version:1,realmArt:65,kitchenMotion:50,foundation:'raw',canvas:[W,H],deskAsset:'desk-v25',treeAsset:'tree-v30',objects:sceneOnly(boxes),rotations:sceneOnly(rotations),kitchenSprites:kitchenPacket(),layerOrder:[...layerOrder]}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(packet()));storageOK=true}catch(e){storageOK=false}message.textContent=storageOK?'Saved in this browser. Export to share.':'Browser storage unavailable; export to keep your layout.'}
 function place(el,b,a){const [x,y,w,h]=b;Object.assign(el.style,{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%',transformOrigin:'50% 50%',transform:`rotate(${a}deg)`})}
 const layerList=$('layout-layer-list');
