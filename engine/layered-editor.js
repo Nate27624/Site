@@ -75,13 +75,14 @@ art('windmill','Rooftop windmill',[56,1,91,119],[126,-4,110,144],(t,a)=>{
 });
 // The far rim is obscured in the painting. Reuse its visible violet tile
 // texture around the entire ellipse, then inlay the brass markings.
-art('star-dial','Observatory floor dial',[629,272,238,83],[0,0,312,112],(t,a)=>{
+art('star-dial','Observatory floor dial',[640,293,195,80],[0,0,312,112],(t,a)=>{
  g.save();g.translate(156,56);g.scale(1,.318);
  oval(0,0,149,149,'#4b25463b','#552238',2);
  g.save();g.beginPath();g.arc(0,0,148,0,tau);g.arc(0,0,120,0,tau,true);g.clip();
  for(let i=0;i<48;i++){
   g.rotate(tau/48);
-  g.drawImage(atlas,868+(i%4)*10,414,11,9,-11,118,22,33);
+  g.drawImage(atlas,865+(i%4)*9,410,10,5,-11,118,22,33);
+  g.fillStyle='#40295497';g.fillRect(-11,118,22,33);
   path('#52293d',1.8,0,120,0,149);
   path('#ffce8188',1,1.7,121,1.7,149);
  }
@@ -119,9 +120,9 @@ art('orrery','Celestial orrery',[627,0,252,232],[807,0,296,274],(t,a)=>{
  rings.forEach((o,i)=>arc(o,i,true));
  for(let i=0;i<20;i++)star(955+106*cos(i*5.9+t*.09),202+43*sin(i*2.2+t*.09),1.6+sin(t+i),gold);
 });
-art('star-projector','Star projector',[674,214,152,120],[865,253,180,148],(t,a)=>{
+art('star-projector','Star projector',[660,232,152,120],[865,253,180,148],(t,a)=>{
  oval(951,370,74,23,'#401d3480');
- cut('M886 352Q890 330 949 328Q1009 327 1020 347L1016 374Q954 398 885 374Z');
+ cut('M886 352Q890 330 949 328Q1009 327 1017 347L1003 361 1000 379Q950 393 885 374Z');
  halo(952,344,48,'#51eeff',.48);
  g.save();g.translate(0,2*sin(t)-6*Math.exp(-a));g.globalAlpha=.85;
  cut('M905 272L1021 271 1021 329 905 324Z');
