@@ -73,13 +73,24 @@ art('windmill','Rooftop windmill',[56,1,91,119],[126,-4,110,144],(t,a)=>{
  cut('M177 53L185 53 187 114 191 116 190 122 172 123 173 116 176 114Z');
  pivot(181,51,t*.56-tau*Math.exp(-a),()=>cut('M179 53Q164 31 164 9Q173 3 181 44L184 48Q204 45 223 58Q221 66 185 54L179 58Q165 77 148 82Q145 72 173 51Z'));
 });
-art('star-dial','Observatory floor dial',[583,266,246,96],[751,310,300,119],(t,a)=>{
- // The original horseshoe runs under the instrument and behind the foliage.
- cut('M818 333Q785 343 765 362Q746 391 799 411Q871 444 1002 424L1011 418 988 418 984 411 968 406 975 400 998 394 989 388 956 391 929 396 892 389 877 382 871 372 865 377 859 382 847 381 844 367 837 372 825 371 819 364 823 351 834 343 825 342Z');
- g.save();g.translate(911,375);g.scale(1,.335);
- for(let j=0;j<13;j++){
-  const b=.91+j*.215;g.globalAlpha=.32+.3*sin(t*.65+j+a*.01);
-  star(130*cos(b),131*sin(b),3,gold);
+// The far rim is obscured in the painting. Reuse its visible violet tile
+// texture around the entire ellipse, then inlay the brass markings.
+art('star-dial','Observatory floor dial',[629,272,238,83],[0,0,312,112],(t,a)=>{
+ g.save();g.translate(156,56);g.scale(1,.318);
+ oval(0,0,149,149,'#4b25463b','#552238',2);
+ g.save();g.beginPath();g.arc(0,0,148,0,tau);g.arc(0,0,120,0,tau,true);g.clip();
+ for(let i=0;i<48;i++){
+  g.rotate(tau/48);
+  g.drawImage(atlas,868+(i%4)*10,414,11,9,-11,118,22,33);
+  path('#52293d',1.8,0,120,0,149);
+  path('#ffce8188',1,1.7,121,1.7,149);
+ }
+ g.restore();
+ for(const r of [120,145])oval(0,0,r,r,null,'#66343b',3);
+ oval(0,0,138,138,null,'#dc8738',4);oval(0,0,139,139,null,'#ffdc86',2);
+ for(let i=0;i<24;i++){
+  g.rotate(PI/12);path('#ffd376',1.7,0,124,0,i%3?130:138);
+  if(i%3===0){oval(0,139,3.8,5,gold);halo(0,139,13,'#ffb338',.45+.23*sin(t+i)+.3*Math.exp(-a))}
  }
  g.restore();
 });
@@ -108,11 +119,11 @@ art('orrery','Celestial orrery',[627,0,252,232],[807,0,296,274],(t,a)=>{
  rings.forEach((o,i)=>arc(o,i,true));
  for(let i=0;i<20;i++)star(955+106*cos(i*5.9+t*.09),202+43*sin(i*2.2+t*.09),1.6+sin(t+i),gold);
 });
-art('star-projector','Star projector',[670,211,152,120],[865,253,180,148],(t,a)=>{
+art('star-projector','Star projector',[674,214,152,120],[865,253,180,148],(t,a)=>{
  oval(951,370,74,23,'#401d3480');
- cut('M885 354Q889 330 949 328Q1009 327 1021 347L1010 354 1012 368 999 371 995 381 976 386 909 383 884 374Z');
+ cut('M886 352Q890 330 949 328Q1009 327 1020 347L1016 374Q954 398 885 374Z');
  halo(952,344,48,'#51eeff',.48);
- g.save();g.translate(0,2*sin(t)-6*Math.exp(-a));
+ g.save();g.translate(0,2*sin(t)-6*Math.exp(-a));g.globalAlpha=.85;
  cut('M905 272L1021 271 1021 329 905 324Z');
  g.globalCompositeOperation='lighter';path('#7bffff8a',1.3,906,274+(t*8)%49,1020,274+(t*8)%49);
  for(let i=0;i<3;i++)star(924+i*34+9*cos(t+i),300+10*sin(t+i),2,cyan);
@@ -144,7 +155,7 @@ art('herb-bed','Greenhouse window box',[1084,190,117,96],[1365,218,179,140],(t,a
 });
 art('lab-core','Lab reactor',[780,535,140,148],[977,676,155,164],(t,a)=>{
  oval(1053,809,69,18,'#201d3e65');
- cut('M989 798L1004 783 1009 772 1022 764 1025 715 1031 699 1040 695 1040 685 1066 686 1069 698 1082 707 1086 760 1097 767 1104 783 1119 798 1115 810Q1058 847 990 811Z');
+ cut('M989 798L1004 783 1009 772 1022 764 1025 715 1031 704 1040 700 1040 689 1066 689 1069 700 1082 707 1086 760 1097 767 1104 783 1119 798 1115 810Q1058 847 990 811Z');
  halo(1054,747,65,'#2fe5ff',.38+.4*Math.exp(-a));
  g.globalCompositeOperation='lighter';
  for(let j=0;j<22;j++){
@@ -153,7 +164,7 @@ art('lab-core','Lab reactor',[780,535,140,148],[977,676,155,164],(t,a)=>{
  }
 });
 art('server-rack','Server rack',[709,563,88,109],[884,690,106,144],(t,a)=>{
- cut('M891 743L932 723 960 700 985 693 985 784 951 805 895 826Z');
+ cut('M894 753L913 744 923 748 923 737 941 729 963 736 963 795 920 817 895 826Z');
  for(let j=0;j<12;j++){
   const x=910+(j%3)*21,y=767+Math.floor(j/3)*12-j%3*10;
   if(sin(j*5+t*1.9+Math.exp(-a)*5)>.2)halo(x,y,4,j%2?'#00efff':'#ffae25',.87);
@@ -172,7 +183,7 @@ art('desk-lamp','Corner lantern',[1090,289,78,92],[1400,379,87,105],(t,a)=>{
   gleam(1443,435,43,t);
  });
 });
-art('desk-keys','Keyboard and mouse',[942,371,71,22],[1254,452,86,24],(t,a)=>{
+art('desk-keys','Keyboard and mouse',[937,367,70,21],[1254,452,86,24],(t,a)=>{
  cut('M1267 455L1311 462 1297 473 1257 465Z M1315 467Q1327 460 1334 470L1327 475 1311 473Z');
  if(a<1)halo(1268+30*a,462+5*a,5,'#98faff',.65);
 });
