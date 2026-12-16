@@ -312,5 +312,6 @@ async function mount(){
  // Animation hooks use radians and sprite-space pixels. Redraw only on changes.
  window.kitchenRig={...rig,root:view,redraw};
  window.dispatchEvent(new Event('kitchen-ready'));
+ import('./kitchen-motion.js?v=50').then(m=>m.animateKitchen(window.kitchenRig));
 }
 mount().catch(error=>console.error('Kitchen using original artwork',error));
