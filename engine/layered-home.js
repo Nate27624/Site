@@ -38,7 +38,7 @@ function buildBay(){
 house.addEventListener('load',buildBay);
 new MutationObserver(syncBay).observe(house,{attributes:true,attributeFilter:['style','hidden']});
 function visibility(){const selected=select.value,raw=loadedHouse==='raw';stage.classList.toggle('raw-foundation',raw);sky.hidden=!$('layered-sky-toggle').checked;house.hidden=selected==='none'||!loadedHouse||loadedHouse!==selected;rails.hidden=!$('layered-rails-toggle').checked||house.hidden||raw&&furniture.some(f=>f.id.startsWith('stair-rail-')&&f.ready&&f.toggle.checked);rails.style.opacity=Number($('layered-opacity').value)/100;const active=domeReady&&!house.hidden&&(raw||loadedHouse==='house'&&cutoutReady)&&$('layered-dome-toggle').checked;house.classList.toggle('dome-cutout',active&&!raw);dome.hidden=!active;greenhouse.hidden=!(greenhouseReady&&raw&&!house.hidden&&$('layered-greenhouse-toggle').checked);for(const f of furniture)f.im.hidden=!(f.ready&&raw&&!house.hidden&&f.toggle.checked)}
-function report(){if(houseError||skyError)return;status.textContent=select.value==='none'?'Architecture hidden':loadedHouse==='raw'?'Raw architecture · '+(greenhouseReady?'observatory and greenhouse':'observatory · greenhouse loading')+' · '+furniture.filter(f=>f.ready).length+'/'+furniture.length+' scene object layers · '+Object.keys(stage.realmDefaults||{}).length+' animated sprites':'Earlier architecture · preview'}
+function report(){if(houseError||skyError)return;status.textContent=select.value==='none'?'Architecture hidden':loadedHouse==='raw'?'Raw architecture · '+(greenhouseReady?'observatory and greenhouse':'observatory · greenhouse loading')+' · '+furniture.filter(f=>f.ready).length+'/'+furniture.length+' scene object layers · '+Object.keys(stage.realmDefaults||{}).length+' animated sprites · v58':'Earlier architecture · preview'}
 async function selectHouse(){const selected=select.value,t=++ticket;visibility();if(selected==='none'){report();return}try{const src=await decode(urls[selected]);if(t!==ticket)return;house.src=src;loadedHouse=selected;stage.dataset.foundation=selected;houseError=false;visibility();report()}catch(e){if(t===ticket){houseError=true;status.textContent='Could not load selected house: '+e.message;visibility()}}}
 for(const id of ['layered-sky-toggle','layered-rails-toggle','layered-opacity','layered-dome-toggle','layered-greenhouse-toggle'])$(id).addEventListener('input',visibility);select.addEventListener('change',selectHouse);for(const f of furniture){f.toggle.checked=true;f.toggle.addEventListener('input',visibility)}
 // Explicit default on every new navigation: do not inherit a browser-restored older shell.
@@ -47,7 +47,64 @@ load(sky,sky.dataset.src+version).then(visibility).catch(e=>{skyError=true;statu
 load(rails,rails.dataset.src+version).then(visibility).catch(()=>{$('layered-rails-toggle').disabled=true});
 load(dome,dome.dataset.src+version).then(()=>{domeReady=true;visibility();report()}).catch(()=>{$('layered-dome-toggle').checked=false;$('layered-dome-toggle').disabled=true;visibility();report()});
 load(greenhouse,greenhouse.dataset.src+version).then(()=>{greenhouseReady=true;visibility();report()}).catch(()=>{$('layered-greenhouse-toggle').checked=false;$('layered-greenhouse-toggle').disabled=true;visibility();status.textContent='Greenhouse asset unavailable'});
-for(const f of furniture){const candidate=new Image();candidate.src=f.im.dataset.src+version;candidate.decode().then(()=>{if(candidate.naturalWidth!==f.width||candidate.naturalHeight!==f.height)throw Error('Unexpected sprite dimensions');f.im.src=f.im.dataset.src+version;f.ready=true;visibility();report()}).catch(()=>{f.toggle.checked=false;f.toggle.disabled=true;visibility();report()})}
+// Paint each piece once in concept coordinates, then use its own transparent
+// image for both the editor and the player's alpha hit testing.
+const furnitureArt=new Image();
+furnitureArt.src='assets/layered/realm-concept.webp';
+const artReady=furnitureArt.decode();
+function makePiece(f){
+ const canvas=document.createElement('canvas'),c=canvas.getContext('2d');
+ canvas.width=f.width;canvas.height=f.height;
+ const sofa=f.id==='sofa',seat=f.id==='desk-chair';
+ const [x,y,w,h]=sofa?[14,14,878,346]:seat?[418,214,240,322]:[42,141,988,400];
+ c.scale(f.width/w,f.height/h);c.translate(-x,-y);c.lineJoin='round';
+ function sample(d,dx=0,dy=0){
+  c.save();c.clip(new Path2D(d));
+  if(sofa)c.drawImage(furnitureArt,-760+dx,-800+dy,3340,1882);
+  else c.drawImage(furnitureArt,-3240+dx,-1140+dy,5010,2823);
+  c.restore();
+ }
+ function paint(d,fill,stroke='#371b28',width=3){
+  const p=new Path2D(d);if(fill){c.fillStyle=fill;c.fill(p)}
+  if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke(p)}
+ }
+ function shade(y0,y1,...colors){
+  const grad=c.createLinearGradient(0,y0,0,y1);
+  colors.forEach((v,i)=>grad.addColorStop(i/(colors.length-1),v));return grad;
+ }
+ if(sofa){
+  sample('M23 284V210Q24 200 33 198L30 135Q30 118 46 116L140 93Q154 79 212 68L235 69 299 52Q321 38 388 25L410 31Q462 14 519 29L529 39Q543 24 594 40L639 50Q654 52 649 87Q665 74 690 87L714 94 740 97 790 101 804 112Q863 114 865 134V166Q885 169 882 188V239L816 255 813 273 786 282V297L767 298 763 281 578 230 448 227 425 235 243 300 235 327 217 329 183 342 172 352 90 327 88 303 57 295 51 312 39 307 37 288Z');
+  // Reupholster the corner behind the separate table hologram and mugs.
+  paint('M412 199L513 166 599 199 598 234 515 215 412 239Z',shade(187,236,'#7d2534','#43182a'));
+  paint('M419 173L492 146 560 151 597 175 588 204 515 187 421 205Z',shade(151,202,'#cc5545','#8c2935','#6b2033'));
+  paint('M404 160Q436 132 489 130L515 120 604 145 580 172 517 164 421 178Z',shade(123,179,'#e28260','#c95343','#a83636'));
+  paint('M478 134Q513 115 555 131L592 151 576 167 515 159 463 168 446 149Z',shade(124,171,'#de7359','#c44a3c'),null);
+  paint('M515 123L518 160 516 184 516 213',null,'#652034',3);
+  paint('M451 170L517 160 580 169',null,'#f69d71',2);
+  paint('M365 239L428 217 430 235 365 258Z',shade(217,256,'#721f30','#4a1928'),null);
+ }else if(seat){
+  sample('M426 250Q421 221 450 222L525 243Q546 249 549 279L571 347 585 344Q580 335 596 331L630 317Q652 317 649 334L630 347 628 363Q658 368 640 394L575 424 558 427 557 448 597 445Q612 446 606 461L594 464 631 471Q646 480 633 500Q612 507 613 484L558 474 557 493Q574 523 554 527Q530 527 540 493L537 475 479 491Q478 508 460 505Q438 494 462 476L507 464 481 465Q475 442 501 444L535 449 535 429Q496 427 456 397Q445 389 456 360L465 354 443 344Z');
+  c.save();c.globalCompositeOperation='destination-out';paint('M571 350L606 355 605 361 571 362Z M483 467L524 458 536 461 484 474Z M563 460L586 457 603 467Z','#000',null);c.restore();
+  paint('M484 352L503 355 509 414 483 402Z',shade(350,415,'#6e5261','#382638'));
+ }else{
+  // Draw through the space occupied by the chair so the bay stays open.
+  paint('M295 291L441 234 775 306 775 352 441 280 295 337Z',shade(234,350,'#2f1929','#64352d'));
+  sample('M53 290L203 326 427 245 427 399 411 406 391 400 391 279 318 311 318 472 305 479 299 473 218 508 213 514 182 511 179 492 85 465 84 477 59 473 59 319 50 316Z');
+  sample('M560 258L909 328 1016 293 1019 320 1008 327 1008 435 987 448 985 487 972 494 971 341 938 355 938 523 917 534 901 530 901 508 872 527 857 525 851 517 754 501 753 334 563 290Z');
+  paint('M52 291L203 329 451 233 910 329 1016 291 1018 319 910 363 450 268 203 357 52 316Z',shade(245,360,'#8b4831','#59252a','#9c5736'));
+  paint('M52 291L424 176 1016 291 908 330 454 237 203 331Z',shade(179,332,'#965035','#dc8448','#ffc477','#c56d38'));
+  paint('M57 291L203 329 454 235 909 329 1013 292',null,'#ffda91',6);
+  paint('M82 281L208 313 446 224 906 316 986 288M130 269L206 291 434 209 890 303 953 282',null,'#9a4c363f',2);
+  sample('M65 289L65 211 89 200 109 204 129 193 153 198 157 264 182 251 214 271 218 285 242 292 241 301 180 319 119 294 90 299Z');
+  sample('M818 175L842 160 867 164 891 163 892 262 937 153 950 152 948 180 925 236 939 248 944 227 960 222 972 239 978 291 955 302 930 297 924 310 901 319 866 309 866 286 828 276Z');
+ }
+ return canvas.toDataURL();
+}
+for(const f of furniture){
+ if(['sofa','workstation','desk-chair'].includes(f.id)){
+  artReady.then(()=>{f.im.src=makePiece(f);return f.im.decode()}).then(()=>{f.ready=true;visibility();report()}).catch(err=>console.error('Furniture artwork unavailable',f.id,err));continue;
+ }
+ const candidate=new Image();candidate.src=f.im.dataset.src+version;candidate.decode().then(()=>{if(candidate.naturalWidth!==f.width||candidate.naturalHeight!==f.height)throw Error('Unexpected sprite dimensions');f.im.src=f.im.dataset.src+version;f.ready=true;visibility();report()}).catch(()=>{f.toggle.checked=false;f.toggle.disabled=true;visibility();report()})}
 decode('assets/layered/observatory-cutout.svg'+version).then(()=>{cutoutReady=true;visibility()}).catch(()=>{cutoutReady=false;visibility()});
 // Blossom clusters pivot at their own branch joints. Keep the original
 // image element so editor bounds, occlusion and shadow sampling stay aligned.
