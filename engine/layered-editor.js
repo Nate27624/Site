@@ -188,6 +188,14 @@ art('tea-table','Cherry tree tea table',[158,449,148,92],[190,573,186,115],(t,a)
 function terraceLight(t,a){
  contact(224,699,18,5);
  cut('M220.67 650.67Q219.33 644.67 223.67 644.33Q229 643.67 227.33 650L230.67 657.33 240 663 238.67 668.33 238.67 689.33 241 693.67 237 696.67 237 702.33 222 706.67 207.33 700.33 207 697 205.67 693.67 209.33 689 209.33 666.33 206.33 662.67 218 655.67Z');
+ if(a<2.8){
+  for(let i=0;i<7;i++){
+   const f=(a-i*.14)/1.8;if(f<0||f>1)continue;
+   const x=223+(18+12*f)*sin(i*5.4+f*2),y=684-55*f+4*cos(i+f*6);
+   const glow=sin(PI*f);
+   halo(x,y,7,'#ffb038',.8*glow);star(x,y,1.8*glow,'#fff1ae');
+  }
+ }
  gleam(223,678,41,t);halo(221,695,38,'#ffb74d',.19+.34*Math.exp(-a));
 }
 art('pond-lamp','Pond lantern',[45,459,69,84],[183,620,82,100],terraceLight);
@@ -196,7 +204,7 @@ art('stair-lamp','Stair lantern',[662,407,71,87],[183,620,82,100],terraceLight);
 // reversal so a second click during the cascade never snaps a spine.
 const shelves=new Map();
 function rowOfBooks(id,edges,heights,y,slope,delay=0,enclosed=false){
- const row={edges,heights,y,slope,delay,enclosed,angles:heights.map(()=>0)};
+ const row={edges,heights,y,slope,delay,enclosed,angles:heights.map(()=>0),lifts:heights.map(()=>0)};
  if(!shelves.has(id))shelves.set(id,{down:false,start:-10,rows:[]});
  shelves.get(id).rows.push(row);
  return row;
@@ -204,11 +212,14 @@ function rowOfBooks(id,edges,heights,y,slope,delay=0,enclosed=false){
 function toggleShelf(id,now){
  const shelf=shelves.get(id);if(!shelf)return;
  shelf.down=!shelf.down;shelf.start=now;
- for(const row of shelf.rows)row.from=row.angles.slice();
+ for(const row of shelf.rows){row.from=row.angles.slice();row.liftFrom=row.lifts.slice()}
 }
 function books(id,t){
  const shelf=shelves.get(id);
- if(!shelf.down&&t-shelf.start>2.2)return;
+ if(!shelf.down&&t-shelf.start>1.85){
+  for(const row of shelf.rows){row.angles.fill(0);row.lifts.fill(0)}
+  return;
+ }
  for(const row of shelf.rows){
   const {edges,heights,y,slope,delay,enclosed}=row,n=heights.length;
   const base=x=>enclosed?y-(x-left)*slope:386-Math.max(0,x-1159)*.323;
@@ -222,10 +233,13 @@ function books(id,t){
    const x=edges[i],r=edges[i+1],b=base(r),h=heights[i];
    const elapsed=t-shelf.start-delay-(shelf.down?i:n-1-i)*.118;
    const u=Math.min(1,Math.max(0,elapsed/(shelf.down?.39:.57)));
-   const k=shelf.down?u*u*(2-u):1-(1-u)**3;
+   // Accelerate until contact and let the cover rebound once.
+   const impact=Math.min(1,u/.74);
+   const k=shelf.down?impact*impact-.045*Math.sin(PI*Math.max(0,u-.74)/.26)
+                     :1-(1-u)**3+2.2*u*u*(1-u)**2;
    const target=shelf.down? (enclosed?.82:.92+.29*i/(n-1)):0;
    const angle=row.angles[i]=row.from[i]*(1-k)+target*k;
-   const lift=shelf.down?0:Math.sin(PI*u)*3;
+   const lift=row.lifts[i]=row.liftFrom[i]*(1-u)+(shelf.down?0:Math.sin(PI*u)*(enclosed?2.6:4.5));
    g.save();
    if(enclosed){
     const shift=14*Math.sin(angle)*(x-left)/(right-left);
@@ -238,8 +252,8 @@ function books(id,t){
    const d=!enclosed&&i===0?'M1139 383L1139 354 1165 356 1165 385 1159 386Z':'M'+x+' '+base(x)+'L'+x+' '+(top+1)+'L'+r+' '+top+'L'+r+' '+b+'Z';
    g.fillStyle='#2c1529';g.fill(new Path2D(d));cut(d);
    if(!shelf.down&&u>0&&u<1){
-    g.globalAlpha=Math.sin(PI*u);
-    halo(r-2,top+4,8,'#9bfaff',.66);star(r-2,top+2,2.3,gold);
+    g.globalAlpha*=Math.sin(PI*u);
+    halo(r-2,top+4,8,'#9bfaff',.66);star(r-2,top+2,2.3,gold);star(x+1,top+12-12*u,1.25,cyan);
    }
    g.restore();
   }
@@ -346,10 +360,12 @@ art('desk-keys','Keyboard and mouse',[988,359,60,18],[1254,452,86,24],(t,a)=>{
 });
 art('study-books','Study bookshelf',[900,260,115,65],[1127,316,133,79],(t,a)=>{
  const shelf=shelves.get('study-books');
- if(shelf.down||t-shelf.start<=2.2){
+ const reveal=shelf.down?0:Math.min(1,Math.max(0,(t-shelf.start-1.42)/.27));
+ if(reveal<1){
   cut('M1132 383L1139 382 1159 385 1226 365 1226 371.5 1159 394.5 1132 389Z');
   books('study-books',t);
- }else cut('M1132 383L1139 380.5 1139 354 1148.5 351.5 1149 348.5 1159 346.5 1160.5 343 1174 341 1177 338.5 1196 337 1208.5 340 1208.5 348 1219 349 1219 365.5 1226 365.5 1226 371.5 1159 394.5 1132 389Z');
+ }
+ if(reveal>0){g.save();g.globalAlpha=reveal;cut('M1132 383L1139 380.5 1139 354 1148.5 351.5 1149 348.5 1159 346.5 1160.5 343 1174 341 1177 338.5 1196 337 1208.5 340 1208.5 348 1219 349 1219 365.5 1226 365.5 1226 371.5 1159 394.5 1132 389Z');g.restore()}
  if(a<1.7)halo(1198,362,27,'#ffcf72',.5*sin(a*PI/1.7));
 });
 art('desk-mug','Steaming desk mug',[1048,324,34,53],[1331,413,43,67],(t,a)=>{
@@ -393,36 +409,62 @@ art('terrace-fern','Terrace fern',[641,393,54,57],[817,465,78,89],(t,a)=>{
 // Endpoints are post footings in stage coordinates. The player uses these
 // same segments, including after a layout edit.
 const fences=stage.terraceSpans={
- 'pond-balustrade':{box:[306,428,360,210],points:[[337,619],[447,599],[574,546],[656,482]]},
- 'study-balustrade':{box:[786,414,315,161],points:[[807,496],[931,531],[1061,563]]}
+ 'pond-balustrade':{box:[306,428,360,210],paths:[[[338,619],[448,598],[574,546],[654,484]]]},
+ // Leave space for the free-standing lantern. The stair already supplies
+ // the first newel, so only run the beam into that post.
+ 'study-balustrade':{box:[780,414,374,166],paths:[[[797,513],[882,534],[966,553]],[[1022,564],[1060,567],[1137,524]]],sharedStart:true}
 };
 function terraceRail(id,label){
- const {box,points}=fences[id];
- art(id,label,box,box,()=>{
+ const {box,paths,sharedStart}=fences[id];
+ art(id,label,box,box,(t,a)=>{
+  const railHeight=39;
   function post(x,y,small){
-   contact(x,y-2,small?7:14,small?3:5);
-   g.save();g.translate(x,y);g.scale(.84,small?1.24:.84);
+   contact(x,y-2,small?8:15,small?3:5);
+   g.save();g.translate(x,y);
    if(small){
-    g.translate(-675,-720);
-    cut('M671.5 686L679.5 683V710L683 713 681 717 675 720 670 718 670 712 672 710Z');
+    // Keep a solid foot and inset the spindle into the underside of the beam.
+    g.scale(1.05,1.13);g.translate(-675,-720);
+    cut('M671.5 685L679.5 683V710L683 713 681 717 675 720 670 718 670 712 672 710Z');
+    path('#ffc17b8c',.85,673,688,673,709);
    }else{
-    g.translate(-637.5,-736);
+    g.scale(.92,.86);g.translate(-637.5,-736);
     cut('M626 682L637 677 648 681V695L646 698V719L650 722V730L637 736 624 732V725L629 721V699L626 696Z');
+    path('#51232be0',1.2,628,696,637,699,646,696);
+    path('#ffd489ac',1,629,697,637,700,645,697);
+    path('#ffcf8599',1,626,725,637,728,648,724);
    }
    g.restore();
   }
-  for(let i=1;i<points.length;i++){
-   const [x,y]=points[i-1],[u,v]=points[i],dx=u-x,dy=v-y;
-   const count=Math.round(dx/30);
-   for(let j=1;j<count;j++)post(x+dx*j/count,y+dy*j/count,true);
-   // Only the horizontal timber changes pitch.
-   g.save();g.translate(x,y-39);g.transform(1,dy/dx,0,1,0,0);
-   g.save();g.beginPath();g.rect(0,-4,dx,8);g.clip();
-   g.scale(dx/80,.89);g.transform(1,.437,0,1,0,0);
-   g.drawImage(atlas,-652,-694);g.restore();
-   path('#54282c',1.45,0,3.9,dx,3.9);path('#ffd284',1.1,0,-3.3,dx,-3.3);g.restore();
+  const capList=[],runs=[];
+  let distance=0;
+  for(const points of paths){
+   for(let i=1;i<points.length;i++){
+    const [x,y]=points[i-1],[u,v]=points[i],dx=u-x,dy=v-y,length=Math.hypot(dx,dy);
+    const count=Math.max(1,Math.round(length/31));
+    for(let j=1;j<count;j++)post(x+dx*j/count,y+dy*j/count,true);
+    g.save();g.translate(x,y-railHeight);g.transform(1,dy/dx,0,1,0,0);
+    g.save();g.beginPath();g.rect(0,-4.3,dx,8.6);g.clip();
+    g.scale(dx/80,.95);g.transform(1,.437,0,1,0,0);
+    g.drawImage(atlas,-652,-694);g.restore();
+    path('#54282c',1.55,0,4,dx,4);path('#ffd284',1.15,0,-3.3,dx,-3.3);g.restore();
+    runs.push({x,y,dx,dy,length,start:distance});distance+=length;
+   }
+   capList.push(...points.slice(sharedStart&&points===paths[0]?1:0));
+   distance+=30;
   }
-  for(const [x,y] of points)post(x,y,false);
+  for(const [x,y] of capList)post(x,y,false);
+  if(a<2.5){
+   const head=a*185;
+   for(const {x,y,dx,dy,length,start} of runs){
+    for(let j=0;j<9;j++){
+     const f=(head-start-j*4)/length;
+     if(f<0||f>1)continue;
+     const px=x+dx*f,py=y+dy*f-railHeight-3;
+     halo(px,py,11,'#ffb134',.28*(1-j/9));
+     if(j===0)star(px,py,3.4,'#fff6bc');
+    }
+   }
+  }
  });
 }
 terraceRail('pond-balustrade','Pond terrace railing');
@@ -432,7 +474,7 @@ art('botanical-table','Terrace succulent collection',[1025,437,129,90],[1260,555
  gleam(1352,584,23,t);if(a<2)star(1352,582,4*sin(a*PI/2),gold);
 });
 terraceRail('study-balustrade','Study terrace railing');
-art('balcony-light','Terrace lantern',[960,464,70,85],[183,620,82,100],terraceLight);
+art('balcony-light','Terrace lantern',[960,481,70,85],[183,620,82,100],terraceLight);
 function palm(t,a){
  contact(336,587,22,6);
  cut('M317 561.67Q335 549 352.33 561.33L350 571.33 348.33 581.67Q354 590.33 335.67 590.67Q316.33 590 320 581L319 570Z');
@@ -442,6 +484,19 @@ art('lounge-palm','Lounge palm',[251,410,59,65],[300,510,70,81],palm);
 art('lab-palm','Lab palm',[1003,620,54,61],[300,510,70,81],palm);
 art('study-palm','Study palm',[822,377,58,70],[300,510,70,81],palm);
 sprite('table-light','',[0,0,300,216],(t,a)=>{
+ // Draw a small revolving constellation above the table on activation.
+ if(a<3.6){
+  const f=a/3.6,open=Math.sin(PI*f)**.65;
+  g.save();g.globalAlpha=open;
+  let prev;
+  for(let j=0;j<9;j++){
+   const phase=j*.79+f*3.2,r=33+open*(31+9*sin(j*7));
+   const x=164+r*cos(phase),y=43+(.35*r)*sin(phase)-7*cos(phase);
+   if(prev)path('#92e5ff9c',1.1,...prev,x,y);
+   halo(x,y,10,'#6beaff',.7);star(x,y,j%3?2.4:3.5,j%3?cyan:gold);prev=[x,y];
+  }
+  g.restore();
+ }
  halo(164,58,58,'#49eeff',.24+.42*Math.exp(-a));
  for(let i=0;i<3;i++)oval(164,43,Math.abs(39*cos(t*.55+i*PI/3)),39,null,'#d2ffffbf',1.55);
  for(let i=0;i<2;i++){
@@ -486,7 +541,7 @@ sprite('thruster','',[0,0,473,166],(t,a)=>{
 let time=0,last=-1,paused=false;
 function frame(ms){
  requestAnimationFrame(frame);
- if(ms-last<40)return;
+ if(ms-last<(objects.some(o=>time-o.at<2.6)?16:40))return;
  const editing=stage.classList.contains('layout-editing');
  const freeze=editing||reduce.matches||!motion.checked;
  const raw=stage.dataset.foundation==='raw'&&!$('layered-house').hidden;
@@ -514,6 +569,7 @@ stage.addEventListener('click',e=>{
   const angle=-parseFloat(o.c.style.transform.match(/-?[\d.]+/)?.[0]||0)*PI/180;
   const x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
   const u=(x*cos(angle)-y*sin(angle))/o.c.offsetWidth+.5,v=(x*sin(angle)+y*cos(angle))/o.c.offsetHeight+.5;
+  if(o.id==='study-books'&&u>.07&&u<.8&&v>.26&&v<.91)return true;
   return u>=0&&u<=1&&v>=0&&v<=1&&o.ctx.getImageData(Math.floor(u*o.c.width)-6,Math.floor(v*o.c.height)-6,13,13).data.some((a,i)=>i%4===3&&a>20);
  }).sort((a,b)=>Number(b.c.style.zIndex)-Number(a.c.style.zIndex));
  if(matches.length){const hit=matches[0];hit.at=time;toggleShelf(hit.id,time)}
@@ -648,6 +704,8 @@ const prior67={"sofa":[302,328,350,139],"coffee-table":[413,403,158,114],"desk-m
 if((saved.realmArt||0)<68&&prior67[id]&&v?.every((n,i)=>n===prior67[id][i])&&!saved.rotations?.[id])continue;
 const prior68={"lounge-palm":[230,387,59,65],"terrace-fern":[621,404,54,57],"desk-mug":[1048,328,34,53]};
 if((saved.realmArt||0)<69&&prior68[id]&&v?.every((n,i)=>n===prior68[id][i])&&!saved.rotations?.[id])continue;
+const prior71={'study-balustrade':[786,414,315,161],'balcony-light':[960,464,70,85]};
+if((saved.realmArt||0)<72&&prior71[id]&&v?.every((n,i)=>n===prior71[id][i])&&!saved.rotations?.[id])continue;
 const prior69={"study-books":[900,260,97,65]};
 if((saved.realmArt||0)<70&&prior69[id]&&v?.every((n,i)=>n===prior69[id][i])&&!saved.rotations?.[id])continue;
 const prior63={'study-books':[895,267,97,65],'desk-mug':[1054,356,34,53],'desk-keys':[960,370,70,21],'brass-scope':[580,191,124,149]};
@@ -657,7 +715,7 @@ for(const id of ids){const im=$('layered-'+id);im.dataset.layoutId=id;im.draggab
 stage.tabIndex=-1;
 const outline=document.createElement('div');outline.id='layout-selection';outline.hidden=true;outline.setAttribute('aria-hidden','true');
 const handle=document.createElement('span');handle.id='layout-resize';const rotateHandle=document.createElement('span');rotateHandle.id='layout-rotate';outline.append(handle,rotateHandle);stage.append(outline);
-function packet(){return {version:1,realmArt:70,kitchenMotion:50,foundation:'raw',canvas:[W,H],deskAsset:'desk-v25',treeAsset:'tree-v30',objects:sceneOnly(boxes),rotations:sceneOnly(rotations),kitchenSprites:kitchenPacket(),layerOrder:[...layerOrder]}}
+function packet(){return {version:1,realmArt:72,kitchenMotion:50,foundation:'raw',canvas:[W,H],deskAsset:'desk-v25',treeAsset:'tree-v30',objects:sceneOnly(boxes),rotations:sceneOnly(rotations),kitchenSprites:kitchenPacket(),layerOrder:[...layerOrder]}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(packet()));storageOK=true}catch(e){storageOK=false}message.textContent=storageOK?'Saved in this browser. Export to share.':'Browser storage unavailable; export to keep your layout.'}
 function place(el,b,a){const [x,y,w,h]=b;Object.assign(el.style,{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%',transformOrigin:'50% 50%',transform:`rotate(${a}deg)`})}
 const layerList=$('layout-layer-list');
