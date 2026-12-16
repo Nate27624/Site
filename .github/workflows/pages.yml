@@ -156,6 +156,8 @@ jobs:
           test -s _site/assets/layered/blossom-breeze-v42.webp
           cp assets/layered/potted-plant.png _site/assets/layered/
           test -s _site/assets/layered/potted-plant.png
+          cp assets/layered/portal-kitchen.svg _site/assets/layered/
+          test -s _site/assets/layered/portal-kitchen.svg
           cp assets/layered/observatory-cutout.svg _site/assets/layered/
           test -s _site/assets/layered/observatory-cutout.svg
           find _site -type f -print
