@@ -38,7 +38,7 @@ function buildBay(){
 house.addEventListener('load',buildBay);
 new MutationObserver(syncBay).observe(house,{attributes:true,attributeFilter:['style','hidden']});
 function visibility(){const selected=select.value,raw=loadedHouse==='raw';stage.classList.toggle('raw-foundation',raw);sky.hidden=!$('layered-sky-toggle').checked;house.hidden=selected==='none'||!loadedHouse||loadedHouse!==selected;rails.hidden=!$('layered-rails-toggle').checked||house.hidden||raw&&furniture.some(f=>f.id.startsWith('stair-rail-')&&f.ready&&f.toggle.checked);rails.style.opacity=Number($('layered-opacity').value)/100;const active=domeReady&&!house.hidden&&(raw||loadedHouse==='house'&&cutoutReady)&&$('layered-dome-toggle').checked;house.classList.toggle('dome-cutout',active&&!raw);dome.hidden=!active;greenhouse.hidden=!(greenhouseReady&&raw&&!house.hidden&&$('layered-greenhouse-toggle').checked);for(const f of furniture)f.im.hidden=!(f.ready&&raw&&!house.hidden&&f.toggle.checked)}
-function report(){if(houseError||skyError)return;status.textContent=select.value==='none'?'Architecture hidden':loadedHouse==='raw'?'Raw architecture · '+(greenhouseReady?'observatory and greenhouse':'observatory · greenhouse loading')+' · '+furniture.filter(f=>f.ready).length+'/'+furniture.length+' scene object layers · '+Object.keys(stage.realmDefaults||{}).length+' animated sprites · v58':'Earlier architecture · preview'}
+function report(){if(houseError||skyError)return;status.textContent=select.value==='none'?'Architecture hidden':loadedHouse==='raw'?'Raw architecture · '+(greenhouseReady?'observatory and greenhouse':'observatory · greenhouse loading')+' · '+furniture.filter(f=>f.ready).length+'/'+furniture.length+' scene object layers · '+Object.keys(stage.realmDefaults||{}).length+' animated sprites':'Earlier architecture · preview'}
 async function selectHouse(){const selected=select.value,t=++ticket;visibility();if(selected==='none'){report();return}try{const src=await decode(urls[selected]);if(t!==ticket)return;house.src=src;loadedHouse=selected;stage.dataset.foundation=selected;houseError=false;visibility();report()}catch(e){if(t===ticket){houseError=true;status.textContent='Could not load selected house: '+e.message;visibility()}}}
 for(const id of ['layered-sky-toggle','layered-rails-toggle','layered-opacity','layered-dome-toggle','layered-greenhouse-toggle'])$(id).addEventListener('input',visibility);select.addEventListener('change',selectHouse);for(const f of furniture){f.toggle.checked=true;f.toggle.addEventListener('input',visibility)}
 // Explicit default on every new navigation: do not inherit a browser-restored older shell.
@@ -81,6 +81,9 @@ function makePiece(f){
   paint('M478 134Q513 115 555 131L592 151 576 167 515 159 463 168 446 149Z',shade(124,171,'#de7359','#c44a3c'),null);
   paint('M515 123L518 160 516 184 516 213',null,'#652034',3);
   paint('M451 170L517 160 580 169',null,'#f69d71',2);
+  // Continue the lower welt across the cup that occluded it in the concept.
+  paint('M589 214L650 228 650 250 589 232Z',shade(214,250,'#682033','#421526','#301626'),null);
+  paint('M586 231L654 250',null,'#301626',3);
   paint('M365 239L428 217 430 235 365 258Z',shade(217,256,'#721f30','#4a1928'),null);
  }else if(seat){
   sample('M426 250Q421 221 450 222L525 243Q546 249 549 279L571 347 585 344Q580 335 596 331L630 317Q652 317 649 334L630 347 628 363Q658 368 640 394L575 424 558 427 557 448 597 445Q612 446 606 461L594 464 631 471Q646 480 633 500Q612 507 613 484L558 474 557 493Q574 523 554 527Q530 527 540 493L537 475 479 491Q478 508 460 505Q438 494 462 476L507 464 481 465Q475 442 501 444L535 449 535 429Q496 427 456 397Q445 389 456 360L465 354 443 344Z');
