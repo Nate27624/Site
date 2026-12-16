@@ -185,7 +185,9 @@ function updateObjectShadows(x,y,roll,overlap){
  for(const o of objectShadows){
   const {id,im,el}=o,box=shadowLayout[id]||layoutBases[id],deg=shadowLayout.rotations?.[id]||0,src=im.getAttribute('src');
   const p=localShadow(sample,box,deg),z=layerDepth(id);
-  if(!p||(id==='rug'&&z<layerDepth('player-fx'))||im.hidden||!src||!im.complete||!im.naturalWidth){el.hidden=true;continue}
+  // The kitchen's upper-left corner is open sky above the rooftop stairs.
+  const openSky=id==='kitchen'&&p&&p.u+p.rx<22&&p.v+p.ry<15;
+  if(!p||openSky||(id==='rug'&&z<layerDepth('player-fx'))||im.hidden||!src||!im.complete||!im.naturalWidth){el.hidden=true;continue}
   const key=box.join(',')+':'+deg+':'+z;
   if(o.geometry!==key){const [bx,by,bw,bh]=box;Object.assign(el.style,{left:bx/W*100+'%',top:by/H*100+'%',width:bw/W*100+'%',height:bh/H*100+'%',transform:'rotate('+deg+'deg)',zIndex:String(z)});o.geometry=key}
   if(o.src!==src){const url='url("'+src+'")';el.style.maskImage=url;el.style.webkitMaskImage=url;o.src=src}
