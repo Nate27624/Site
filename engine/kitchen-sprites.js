@@ -571,6 +571,7 @@ export function animateKitchen({root,byId}){
    g.beginPath();g.moveTo(940,82);g.lineTo(969,45);g.lineTo(983,54);
    g.lineTo(964,82);g.lineTo(971,96);g.lineTo(953,99);g.fillStyle=enamel;g.fill();
    g.restore();
+   g.beginPath();g.ellipse(0,0,52,Math.max(.6,short),0,0,tau);
    g.lineWidth=2;g.strokeStyle='#ffede0';g.stroke();
   }
   g.restore();
