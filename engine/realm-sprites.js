@@ -61,6 +61,25 @@ function plinth(x,y,r){
  oval(x,y-14,r*.55,r*.14,'#19425b',cyan,1.5);
  for(let i=-2;i<=2;i++)oval(x+r*.34*i,y+Math.sqrt(1-(i*.34)**2)*r*.24-3,2,1.3,cyan);
 }
+sprite('windmill','Rooftop windmill',[41,3,94,113],(t,a)=>{
+ oval(47,106,11,3,'#301830aa');metal(43,40,8,64);metal(40,98,14,6);
+ g.translate(47,43);g.transform(.93,.12,0,1,0,0);g.rotate(t*.61+tau*(1-Math.exp(-a*1.24)));
+ for(let i=0;i<3;i++){
+  g.rotate(tau/3);g.beginPath();g.moveTo(-1,-3);g.bezierCurveTo(-9,-16,-6,-37,0,-42);g.quadraticCurveTo(5,-41,3,-6);g.closePath();
+  g.fillStyle=ramp(-6,0,4,0,'#943556','#f08792','#fff1c9');g.fill();g.strokeStyle=ink;g.lineWidth=1;g.stroke();
+  path('#ffcfaa',.9,0,-7,1,-35);
+ }
+ oval(0,0,5,5,brass(-5,10),ink);
+});
+sprite('star-dial','Observatory floor dial',[617,265,231,89],(t,a)=>{
+ g.save();g.translate(118,42);g.scale(1,.335);
+ oval(0,0,107,107,'#311e4699','#643140',4);
+ for(const r of [84,99,104])oval(0,0,r,r,null,'#edaf5e',2);
+ for(let i=0;i<48;i++){g.rotate(tau/48);path(i%4?'#cc8951':gold,2,0,86,0,i%4?92:99)}
+ g.rotate(t*.08+tau*(1-Math.exp(-a)));
+ for(let i=0;i<8;i++){g.rotate(PI/4);star(0,92,4,cyan)}
+ g.restore();
+});
 sprite('orrery','Celestial orrery',[627,0,252,239],(t,a)=>{
  const boost=1-Math.exp(-a*1.35),spin=t*.17+tau*boost;
  metal(124,-3,4,141);
@@ -190,6 +209,15 @@ function rack(t,a){
 sprite('server-rack','Server rack',[713,557,80,102],rack);
 sprite('study-lamp','Desk lantern',[848,265,84,101],(t,a)=>lamp(42,6,44,t,a));
 sprite('desk-lamp','Corner lantern',[1090,284,84,101],(t,a)=>lamp(42,6,44,t,a));
+sprite('desk-keys','Keyboard and mouse',[934,370,109,39],(t,a)=>{
+ g.transform(1,.06,-.62,.8,18,3);g.fillStyle='#311c2c';g.fillRect(0,0,66,22);
+ g.fillStyle='#ad907f';g.fillRect(1,1,64,18);
+ for(let i=0;i<14;i++)for(let j=0;j<4;j++){
+  g.fillStyle=Math.abs(i-((a*14)%40))<2&&a<1.3?'#74eaff':'#ffeccc';
+  g.fillRect(2+i*4.5,2+j*4,3.6,3);
+ }
+ oval(80,10,6,9,'#edcda8',ink,1.5);path(ink,1,80,2,80,9);
+});
 sprite('table-light','',[0,0,300,216],(t,a)=>{
  halo(164,58,58,'#49eeff',.24+.42*Math.exp(-a));
  for(let i=0;i<3;i++)oval(164,43,Math.abs(39*cos(t*.55+i*PI/3)),39,null,'#d2ffffbf',1.55);

@@ -6,7 +6,7 @@ const angleField=$('layout-angle'),normalize=a=>Number.isFinite(a)?((Math.round(
 const zeroAngles=()=>Object.fromEntries(ids.map(id=>[id,0]));
 // Back-to-front. The architecture anchors are fixed relative to each other,
 // but editable objects can cross them (e.g. behind the house).
-const defaultOrder=['dome','rocket','house','greenhouse',...($('layered-kitchen')?['kitchen']:[]),...Object.keys(stage.realmDefaults||{}),'rug','rails','player-fx','sofa','workstation','coffee-table','desk-monitors','desk-chair','potted-plant','blossom-tree','koi-pond','terrace-fence','stair-rail-left','stair-rail-right'];
+const defaultOrder=['dome','rocket','house','greenhouse',...($('layered-kitchen')?['kitchen']:[]),'rug','rails','player-fx','sofa','workstation','coffee-table','desk-monitors','desk-chair','potted-plant','blossom-tree','koi-pond','terrace-fence',...Object.keys(stage.realmDefaults||{}),'stair-rail-left','stair-rail-right'];
 const anchors=defaultOrder.filter(id=>!ids.includes(id));
 const anchorNames={dome:'Observatory dome',house:'House architecture',greenhouse:'Greenhouse',rails:'Legacy rail overlay', 'player-fx':'Floor shadows / effects'};
 function normalizeOrder(input){
