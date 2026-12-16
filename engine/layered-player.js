@@ -32,8 +32,9 @@ const railPaths=[
 ];
 let shadowLayout=layoutBases;
 function railSegments(layout){
- return railPaths.map(({id,z,paths})=>{
-  const b=layoutBases[id],q=layout[id]||b,sx=q[2]/b[2],sy=q[3]/b[3],cx=q[0]+q[2]/2,cy=q[1]+q[3]/2,a=(layout.rotations?.[id]||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+ const extra=Object.entries(stage.terraceSpans||{}).map(([id,{box,points}])=>({id,box,paths:[points]}));
+ return [...railPaths,...extra].map(({id,z,paths,box})=>{
+  const b=box||layoutBases[id],q=layout[id]||b,sx=q[2]/b[2],sy=q[3]/b[3],cx=q[0]+q[2]/2,cy=q[1]+q[3]/2,a=(layout.rotations?.[id]||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
   const project=([x,y])=>{const u=q[0]+(x-b[0])*sx-cx,v=q[1]+(y-b[1])*sy-cy;return [cx+c*u-s*v,cy+s*u+c*v]};
   return {id,z,width:Math.max(3,6*Math.min(sx,sy)),height:Math.max(15,46*sy),segments:paths.flatMap(path=>{const p=path.map(project);return p.slice(1).map((v,i)=>[p[i],v])})}
  })
@@ -107,7 +108,7 @@ stage.addEventListener('layered-layout-change',e=>{const boxes=e.detail;shadowLa
 function inside(x,y,p){let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[i],[c,d]=p[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)yes=!yes}return yes}
 function surface(x,y){for(const [id,p] of surfaces)if(inside(x,y,p))return id;return null}
 function layerDepth(id){const el=$('layered-'+id);return el?Number(el.style.zIndex||getComputedStyle(el).zIndex)||0:0}
-function actorFront(){return Math.max(12,...Object.keys(layoutBases).map(layerDepth),layerDepth('house'),layerDepth('greenhouse'),layerDepth('player-fx'),layerDepth('rails'),layerDepth('dome'))+2}
+function actorFront(){return Math.max(12,...Object.keys(layoutBases).map(layerDepth),...activeRails.map(r=>layerDepth(r.id)),layerDepth('house'),layerDepth('greenhouse'),layerDepth('player-fx'),layerDepth('rails'),layerDepth('dome'))+2}
 function physicalLayer(id){return !$('layered-'+id).hidden&&layerDepth(id)>layerDepth('house')}
 function intersectingObjects(x,y){return [...footprints.filter(([id,p])=>physicalLayer(id)&&inside(x,y,p)).map(([id])=>id),...activeRails.filter(r=>physicalLayer(r.id)&&railContact(x,y,r)).map(r=>r.id)]}
 function blocked(x,y){return intersectingObjects(x,y).length>0}
