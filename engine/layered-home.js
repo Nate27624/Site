@@ -38,7 +38,7 @@ function buildBay(){
 house.addEventListener('load',buildBay);
 new MutationObserver(syncBay).observe(house,{attributes:true,attributeFilter:['style','hidden']});
 function visibility(){const selected=select.value,raw=loadedHouse==='raw';stage.classList.toggle('raw-foundation',raw);sky.hidden=!$('layered-sky-toggle').checked;house.hidden=selected==='none'||!loadedHouse||loadedHouse!==selected;rails.hidden=!$('layered-rails-toggle').checked||house.hidden||raw&&furniture.some(f=>f.id.startsWith('stair-rail-')&&f.ready&&f.toggle.checked);rails.style.opacity=Number($('layered-opacity').value)/100;const active=domeReady&&!house.hidden&&(raw||loadedHouse==='house'&&cutoutReady)&&$('layered-dome-toggle').checked;house.classList.toggle('dome-cutout',active&&!raw);dome.hidden=!active;greenhouse.hidden=!(greenhouseReady&&raw&&!house.hidden&&$('layered-greenhouse-toggle').checked);for(const f of furniture)f.im.hidden=!(f.ready&&raw&&!house.hidden&&f.toggle.checked)}
-function report(){if(houseError||skyError)return;status.textContent=select.value==='none'?'Architecture hidden':loadedHouse==='raw'?'Raw architecture · '+(greenhouseReady?'observatory and greenhouse':'observatory · greenhouse loading')+' · '+furniture.filter(f=>f.ready).length+'/'+furniture.length+' scene object layers · v47':'Earlier architecture · preview'}
+function report(){if(houseError||skyError)return;status.textContent=select.value==='none'?'Architecture hidden':loadedHouse==='raw'?'Raw architecture · '+(greenhouseReady?'observatory and greenhouse':'observatory · greenhouse loading')+' · '+furniture.filter(f=>f.ready).length+'/'+furniture.length+' scene object layers · '+Object.keys(stage.realmDefaults||{}).length+' animated sprites · v58':'Earlier architecture · preview'}
 async function selectHouse(){const selected=select.value,t=++ticket;visibility();if(selected==='none'){report();return}try{const src=await decode(urls[selected]);if(t!==ticket)return;house.src=src;loadedHouse=selected;stage.dataset.foundation=selected;houseError=false;visibility();report()}catch(e){if(t===ticket){houseError=true;status.textContent='Could not load selected house: '+e.message;visibility()}}}
 for(const id of ['layered-sky-toggle','layered-rails-toggle','layered-opacity','layered-dome-toggle','layered-greenhouse-toggle'])$(id).addEventListener('input',visibility);select.addEventListener('change',selectHouse);for(const f of furniture){f.toggle.checked=true;f.toggle.addEventListener('input',visibility)}
 // Explicit default on every new navigation: do not inherit a browser-restored older shell.
@@ -124,11 +124,16 @@ async function prepareTreeSway(){
  try{
   const original=new Image();original.src=tree.dataset.src+version;await original.decode();
   const base=treeCanvas(),g=treeCanvas(),groups=separateBlossoms(original,base);
+  // Encode small groups concurrently so idle callbacks do not serialize every frame.
+  const pending=[];
   for(let i=0;i<swayFrameCount;i++){
    drawBreeze(g,base,groups,i*2*Math.PI/swayFrameCount);
-   const blob=await new Promise(resolve=>g.canvas.toBlob(resolve,'image/png'));
+   pending.push(new Promise(resolve=>g.canvas.toBlob(resolve,'image/png')));
+   if(pending.length<8&&i+1<swayFrameCount)continue;
+   for(const blob of await Promise.all(pending.splice(0))){
    if(!blob)throw Error('Frame conversion failed');
    urls.push(URL.createObjectURL(blob));
+   }
   }
   await Promise.all(urls.map(async url=>{const im=new Image();im.src=url;await im.decode()}));
   treeFrames=urls;tree.dataset.swayFrameCount=String(swayFrameCount);tree.dataset.swayReady='true';syncTreeSway();

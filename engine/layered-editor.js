@@ -61,7 +61,7 @@ function plinth(x,y,r){
  oval(x,y-14,r*.55,r*.14,'#19425b',cyan,1.5);
  for(let i=-2;i<=2;i++)oval(x+r*.34*i,y+Math.sqrt(1-(i*.34)**2)*r*.24-3,2,1.3,cyan);
 }
-sprite('windmill','Rooftop windmill',[41,3,94,113],(t,a)=>{
+sprite('windmill','Rooftop windmill',[52,5,94,113],(t,a)=>{
  oval(47,106,11,3,'#301830aa');metal(43,40,8,64);metal(40,98,14,6);
  g.translate(47,43);g.transform(.93,.12,0,1,0,0);g.rotate(t*.61+tau*(1-Math.exp(-a*1.24)));
  for(let i=0;i<3;i++){
@@ -71,7 +71,7 @@ sprite('windmill','Rooftop windmill',[41,3,94,113],(t,a)=>{
  }
  oval(0,0,5,5,brass(-5,10),ink);
 });
-sprite('star-dial','Observatory floor dial',[617,265,231,89],(t,a)=>{
+sprite('star-dial','Observatory floor dial',[615,267,212,84],(t,a)=>{
  g.save();g.translate(118,42);g.scale(1,.335);
  oval(0,0,107,107,'#311e4699','#643140',4);
  for(const r of [84,99,104])oval(0,0,r,r,null,'#edaf5e',2);
@@ -110,7 +110,7 @@ sprite('orrery','Celestial orrery',[627,0,252,239],(t,a)=>{
  orbits.forEach((o,i)=>ring(o,i,true));
  for(let j=0;j<15;j++)star(93*cos(j*12.1+t*.11),47*sin(j*3.5+t*.11),1.6+sin(t+j),gold);
 });
-sprite('star-projector','Star projector',[680,189,146,121],(t,a)=>{
+sprite('star-projector','Star projector',[675,218,146,121],(t,a)=>{
  plinth(73,92,54);halo(73,76,46,'#54edff',.7);
  const b=1+Math.exp(-a)*.4;
  g.save();g.translate(73,77);g.scale(b,b);g.transform(1,.04,0,1,0,0);
@@ -123,7 +123,7 @@ sprite('star-projector','Star projector',[680,189,146,121],(t,a)=>{
  }
  path('#bcffff9c',1,-46,-56+(t*9)%39,46,-56+(t*9)%39);g.restore();
 });
-sprite('brass-scope','Brass telescope',[566,177,146,143],(t,a)=>{
+sprite('brass-scope','Brass telescope',[562,199,146,143],(t,a)=>{
  oval(65,124,37,8,'#32162c52');
  for(const [x,y] of [[64,130],[42,120],[89,119]]){
   path(ink,5,65,69,x,y);path('#cd8939',2,65,69,x,y);oval(x,y,3,2,gold,ink);
@@ -206,11 +206,11 @@ function rack(t,a){
  }
  g.restore();
 }
-sprite('server-rack','Server rack',[713,557,80,102],rack);
+sprite('server-rack','Server rack',[713,565,80,102],rack);
 sprite('study-lamp','Desk lantern',[848,265,84,101],(t,a)=>lamp(42,6,44,t,a));
 sprite('desk-lamp','Corner lantern',[1090,284,84,101],(t,a)=>lamp(42,6,44,t,a));
-sprite('desk-keys','Keyboard and mouse',[934,370,109,39],(t,a)=>{
- g.transform(1,.06,-.62,.8,18,3);g.fillStyle='#311c2c';g.fillRect(0,0,66,22);
+sprite('desk-keys','Keyboard and mouse',[940,372,71,25],(t,a)=>{
+ g.transform(1,.09,-.65,.62,18,3);g.fillStyle='#311c2c';g.fillRect(0,0,66,22);
  g.fillStyle='#ad907f';g.fillRect(1,1,64,18);
  for(let i=0;i<14;i++)for(let j=0;j<4;j++){
   g.fillStyle=Math.abs(i-((a*14)%40))<2&&a<1.3?'#74eaff':'#ffeccc';
