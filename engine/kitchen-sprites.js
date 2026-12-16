@@ -539,12 +539,18 @@ export function animateKitchen({root,byId}){
   const tip=[x+29*u/.53,y+46*ny];
   function feed(){
    if(!part('dish-receiver').visible)return;
-   line(g,'#23182e',5,x,y,...tip);line(g,'#beb4d3',2,x,y,...tip);
+   const sx=x-u*9,sy=y-ny*9;
+   dot(g,sx,sy,8,'#3f2741');dot(g,sx,sy,6,'#fff0d9');
+   line(g,'#23182e',5,sx,sy,...tip);line(g,'#beb4d3',2,sx,sy,...tip);
    g.save();g.translate(tip[0]-989,tip[1]-41);
    const p=part('dish-receiver');
    g.drawImage(p.sprite,980-p.x-192,31-p.y-18,18,18,980,31,18,18);
    g.restore();
   }
+  // The cutout includes the top of the mast. Bridge it to the fixed pedestal.
+  line(g,'#291b33',17,946,129,944,108);
+  line(g,'#ad94a8',12,946,129,944,108);
+  line(g,'#fbe4cd',3,951,129,949,110);
   line(g,'#2a203e',18,944,115,x,y);
   line(g,'#877391',11,944,115,x,y);
   dot(g,944,109,10,'#342241');dot(g,944,109,7,'#9586a1');
@@ -558,7 +564,13 @@ export function animateKitchen({root,byId}){
   g.fillStyle=shell;g.fill();g.stroke();
   if(nz>0){
    g.save();g.clip();g.scale(1,short/19.8);g.rotate(-.611);g.translate(-960,-76);
-   stamp(g,'satellite-dish');g.restore();
+   stamp(g,'satellite-dish');
+   // Fill the receiver socket before drawing the independently projected feed.
+   const enamel=g.createLinearGradient(966,50,942,91);
+   enamel.addColorStop(0,'#c59bb6');enamel.addColorStop(.59,'#e2b6c2');enamel.addColorStop(1,'#ffe8c6');
+   g.beginPath();g.moveTo(940,82);g.lineTo(969,45);g.lineTo(983,54);
+   g.lineTo(964,82);g.lineTo(971,96);g.lineTo(953,99);g.fillStyle=enamel;g.fill();
+   g.restore();
    g.lineWidth=2;g.strokeStyle='#ffede0';g.stroke();
   }
   g.restore();
