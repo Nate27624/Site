@@ -81,8 +81,8 @@ function makePiece(f){
    c.drawImage(furnitureArt,380+sx/2,400+sy/2,sw/2,sh/2,x,y,w,h);
    c.restore();
   }
-  velvet('M360 238L509 180 650 217 650 249 511 210 362 264Z',283,239,22,10,357,178,297,90);
-  paint('M359 264L510 209 651 250',null,'#321827',4);
+  velvet('M361 238L509 180 650 217 650 249 511 210 361 256Z',302,236,12,9,357,178,297,90);
+  paint('M359 257L510 209 651 250',null,'#321827',4);
   paint('M359 241L509 183 653 217',null,'#431728',4);
   // A single continuous corner cushion, tucked under the back pillows.
   const corner='M414 173Q423 165 450 157L506 143 574 159 595 171 579 198 510 183 423 208Z';
@@ -94,6 +94,10 @@ function makePiece(f){
   paint('M427 175Q487 158 506 158Q530 161 562 169',null,'#f79a6f',2);
   paint('M427 176L424 207M562 170L560 194',null,'#652132',2);
   paint('M508 185L509 208',null,'#401726',2);
+  // Remove any fringe below the upholstery, leaving just the feet.
+  c.save();c.globalCompositeOperation='destination-out';
+  paint('M248 302L359 260 510 212 650 253 743 280V350H248Z','#000',null);
+  c.restore();
   // Complete the arm where the stack of books hid the lower right corner.
   velvet('M815 246L882 227V244L812 269Z',823,210,23,15,811,226,74,45);
   paint('M811 269L882 245V222',null,'#3c1924',3);

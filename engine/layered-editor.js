@@ -211,7 +211,7 @@ function books(id,t){
  if(!shelf.down&&t-shelf.start>2.2)return;
  for(const row of shelf.rows){
   const {edges,heights,y,slope,delay,enclosed}=row,n=heights.length;
-  const base=x=>y-(x-edges[0])*slope;
+  const base=x=>enclosed?y-(x-left)*slope:386-Math.max(0,x-1159)*.323;
   const left=edges[0],right=edges[n];
   if(enclosed){
    g.save();const bay=new Path2D('M'+left+' '+y+'L'+right+' '+base(right)+'v-24l-'+(right-left)+' '+(y-base(right))+'Z');
@@ -228,12 +228,14 @@ function books(id,t){
    const lift=shelf.down?0:Math.sin(PI*u)*3;
    g.save();
    if(enclosed){
-    const shift=12*Math.sin(angle)*(r-left)/(right-left);
+    const shift=14*Math.sin(angle)*(x-left)/(right-left);
     g.translate(-shift,shift*slope);
    }
-   g.translate(r,b-lift);g.rotate(angle);g.translate(-r,-b);
+   // Settle against the inclined shelf instead of floating above it.
+   const settle=enclosed?0:Math.max(0,angle-.7)*4;
+   g.translate(r,b-lift+settle);g.rotate(angle);g.translate(-r,-b);
    const top=b-h;
-   const d='M'+x+' '+base(x)+'L'+x+' '+(top+1)+'L'+r+' '+top+'L'+r+' '+b+'Z';
+   const d=!enclosed&&i===0?'M1139 383L1139 354 1165 356 1165 385 1159 386Z':'M'+x+' '+base(x)+'L'+x+' '+(top+1)+'L'+r+' '+top+'L'+r+' '+b+'Z';
    g.fillStyle='#2c1529';g.fill(new Path2D(d));cut(d);
    if(!shelf.down&&u>0&&u<1){
     g.globalAlpha=Math.sin(PI*u);
@@ -399,7 +401,7 @@ function terraceRail(id,label){
  art(id,label,box,box,()=>{
   function post(x,y,small){
    contact(x,y-2,small?7:14,small?3:5);
-   g.save();g.translate(x,y);g.scale(.84,.84);
+   g.save();g.translate(x,y);g.scale(.84,small?1.24:.84);
    if(small){
     g.translate(-675,-720);
     cut('M671.5 686L679.5 683V710L683 713 681 717 675 720 670 718 670 712 672 710Z');
