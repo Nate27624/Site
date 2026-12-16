@@ -51,7 +51,7 @@ jobs:
           mkdir -p _site/assets/environments _site/assets/characters/orbit/frames
           cp index.html _site/
           # Stage only the known runtime engine modules, including the layered homepage.
-          for module in animation/object-animator.mjs core/geometry.mjs layered-home.js layered-player.js layered-editor.js render/actor-renderer.mjs render/plane-renderer.mjs render/scene-renderer.mjs scene/scene-model.mjs; do
+          for module in animation/object-animator.mjs core/geometry.mjs kitchen-sprites.js layered-home.js layered-player.js layered-editor.js render/actor-renderer.mjs render/plane-renderer.mjs render/scene-renderer.mjs scene/scene-model.mjs; do
             mkdir -p "_site/engine/$(dirname "$module")"
             cp "engine/$module" "_site/engine/$module"
             test -s "_site/engine/$module"
@@ -59,7 +59,7 @@ jobs:
           mkdir -p _site/lounge-lab
           cp lounge-lab/index.html _site/lounge-lab/
           mkdir -p _site/art-lab
-          cp art-lab/index.html art-lab/animation.html art-lab/objects.json art-lab/independent.html art-lab/parallel.html _site/art-lab/
+          cp art-lab/kitchen.html art-lab/index.html art-lab/animation.html art-lab/objects.json art-lab/independent.html art-lab/parallel.html _site/art-lab/
           mkdir -p _site/art-lab/parallel-assets
           cp art-lab/parallel-assets/tree-atlas.png art-lab/parallel-assets/windmill-mast.png art-lab/parallel-assets/windmill-rotor.png _site/art-lab/parallel-assets/
           mkdir -p _site/art-lab/parallel-assets/tree _site/art-lab/parallel-assets/plants
@@ -156,6 +156,7 @@ jobs:
           test -s _site/assets/layered/blossom-breeze-v42.webp
           cp assets/layered/potted-plant.png _site/assets/layered/
           test -s _site/assets/layered/potted-plant.png
+          cp assets/layered/kitchen-empty.svg _site/assets/layered/
           cp assets/layered/portal-kitchen.svg _site/assets/layered/
           test -s _site/assets/layered/portal-kitchen.svg
           cp assets/layered/observatory-cutout.svg _site/assets/layered/
