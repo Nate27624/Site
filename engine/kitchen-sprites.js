@@ -16,10 +16,10 @@ add('beacon-light',862,64,'M850 65L854 57 858 56 858 39Q848 28 862 22Q875 26 866
 add('roof-fence',653,184,'M525 132L825 163 824 175 524 144Z M535 130L556 132 555 182 538 183Z M591 138L611 139 610 188 593 189Z M647 143L666 144 665 197 649 195Z M707 149L728 151 727 201 708 199Z M751 154L771 155 770 206 750 205Z');
 add('dish-base',946,165,'M922 161L934 151 937 112 952 110 958 151 974 157 975 170 947 175 924 172Z');
 add('satellite-dish',944,109,'M927 98Q906 68 916 47Q928 30 969 53Q1005 73 1007 101Q1003 126 956 114L956 123 943 124 937 117Q922 117 927 98Z');
-add('dish-receiver',956,85,'M942 80L949 73 953 75 982 45Q977 33 989 32Q1001 33 994 46L988 49 964 88 966 93 959 96 955 91 950 92Z');
+add('dish-receiver',956,85,'M943 80L948 74 954 75 983 45Q978 33 989 32Q1001 33 994 46L988 49 963 87 966 93 959 96 955 91 950 92Z');
 add('roof-stairs',310,353,'M287 303L380 181 385 181 385 202 418 200 350 300 350 351 289 359Z');
 add('stair-lantern',382,278,'M379 276L384 276 386 304 401 314 397 338 382 345 367 339 364 314 378 304Z');
-add('left-trailing-ivy',439,207,'M387 229L460 238 448 306 414 331 397 311Z','plant');
+add('left-trailing-ivy',439,207,'M405 231L451 242 439 313 417 327 401 309Z','plant');
 add('left-roof-garden',473,169,'M389 147L438 99 510 113 539 152 530 202 508 211 498 269 484 225 433 215 397 187Z','plant');
 add('left-wisteria-crown',449,137,'M390 133L420 107 459 105 510 116 515 156 486 177 414 181 387 166Z','petal');
 add('left-wisteria-short',427,144,'M407 146L443 146 440 215 427 250 411 212Z','petal');
@@ -37,13 +37,14 @@ add('portal-sconce',931,258,'M905 289L914 270 924 266 926 254 934 254 936 264 96
 add('portal-globe',931,303,oval(930,303,22,25));
 add('wall-lantern',1047,312,'M1043 310L1051 310 1053 321 1068 330 1065 370 1046 380 1028 371 1027 331 1042 321Z');
 add('right-ivy',814,208,'M684 206L728 168 806 151 872 131 918 151 964 197 932 233 930 264 921 239 877 343 869 331 881 266 856 246 842 382 831 316 817 338 803 258 778 285 760 240 699 236Z','plant');
-add('golden-fern',902,190,'M865 155L889 103 923 103 948 167 976 193 946 220 912 190 877 180Z','plant');
+add('golden-fern',902,190,'M867 155L894 108 913 104 935 158 930 178 899 188 877 180Z','plant');
 add('right-wisteria-crown',819,173,'M760 161L822 134 868 149 879 198 813 212 786 186 760 199Z','petal');
 add('right-wisteria-tail',834,177,'M811 176L855 169 866 237 844 327 827 297 826 213Z','petal');
 group='Clock';
 add('grandfather-clock',1051,565,'M1017 414L1024 402Q1038 373 1076 392L1087 405 1084 520 1088 558 1042 574 1017 567Z');
 add('clock-face',1059,429,oval(1059,429,14,20));
-add('clock-hands',1059,429,'M1056 428L1055 418 1059 418 1059 424 1064 416 1066 419 1062 429 1060 433 1056 432Z');
+add('clock-hour-hand',1059,429,'M1056 431L1055 420 1058 420 1060 429 1059 432Z');
+add('clock-minute-hand',1059,429,'M1057 429L1063 417 1065 418 1061 431 1058 432Z');
 add('clock-pendulum',1057,456,box(1054,456,4,41)+oval(1056,497,9,9));
 add('clock-left-weight',1049,458,box(1047,458,3,18)+oval(1049,477,5,8));
 add('clock-right-weight',1065,455,box(1063,455,3,19)+oval(1065,474,5,7));
@@ -105,7 +106,8 @@ add('stove',630,628,'M570 554L629 535 708 554 705 617 631 641 568 619Z');
 add('oven-window',655,611,'M623 588L697 570 695 615 621 630Z');
 add('burner',638,558,'M592 556L628 544 689 553 654 568 615 566Z');
 group='Chef';
-add('chef-feet',555,611,'M529 583L574 575 576 612 585 617 587 627 576 632 556 626 552 613 549 630 525 634 524 624Z');
+add('chef-left-boot',539,588,'M530 586L547 588 547 626 540 633 525 633 524 624 531 617Z');
+add('chef-right-boot',566,589,'M556 586L571 581 575 611 584 615 587 627 577 631 556 626 556 611Z');
 add('chef-body',548,576,'M520 514L569 509 579 537 577 562 582 584 555 596 526 590 527 556 520 549Z');
 add('chef-apron',552,521,'M536 518L565 519 572 533 579 583Q556 597 535 588L538 554 533 534Z');
 add('chef-far-arm',574,532,'M570 527L579 524 591 531 601 524 608 530 598 540 586 544 574 541Z');
@@ -116,18 +118,20 @@ add('chef-visor',564,498,'M539 489Q541 480 569 476Q586 472 588 496Q591 512 551 5
 add('chef-left-eye',555,496,oval(554,496,6,8));
 add('chef-right-eye',576,491,oval(576,491,6,8));
 add('chef-smile',566,506,'M558 503L573 501 573 508 558 511Z');
-add('chef-hat',544,471,'M518 462C488 466 491 425 519 430Q530 411 552 424C579 413 588 451 568 451L572 467 520 476Z');
+add('chef-hat',544,471,'M518 462C488 466 491 425 519 430Q530 411 552 424C579 413 588 451 568 451L570 465 521 474Z');
 add('chef-near-arm',531,538,'M520 539Q526 521 540 536L537 546 554 549 556 562 530 560Q518 556 520 539Z');
 add('chef-utensil',565,555,'M562 553L583 548 591 551 590 556 563 560Z');
 add('chef-near-hand',555,555,'M551 549Q559 545 571 554L569 563 558 565 548 560Z');
 group='Cooking';
 add('soup-pot',638,559,'M606 526L612 521 667 522Q690 516 679 533L669 536 666 553Q654 568 612 559L605 537Q587 535 601 526Z');
 add('soup-surface',638,527,oval(638,527,31,8));
-add('steam',639,529,'M626 528Q605 517 618 510C603 490 633 487 625 476L632 458 646 457 648 472Q677 482 664 495Q684 514 658 524L649 532Z','steam');
+add('steam',639,529,'M630 524Q629 515 619 508C609 491 639 484 630 476L635 462 646 462 648 472Q675 482 661 495Q680 509 653 519L649 525Z','steam');
 group='Balcony';
-add('rail-spindles',490,666,'M306 575L319 577 319 651 306 650Z M365 589L377 590 377 664 365 661Z M420 600L434 602 434 677 420 675Z M542 599L557 596 557 665 542 670Z M592 588L607 584 607 653 592 659Z M644 576L658 573 658 641 644 645Z');
-add('rail-lower-bars',490,673,'M264 605L481 652 481 666 264 618Z M498 660L700 603 700 615 498 672Z');
-add('rail-top',489,619,'M257 554L488 610 702 550 706 565 491 633 257 570Z');
+for(const [n,d] of ['M306 575L319 577 319 651 306 650Z','M365 589L377 590 377 664 365 661Z','M420 600L434 602 434 677 420 675Z','M542 599L557 596 557 665 542 670Z','M592 588L607 584 607 653 592 659Z','M644 576L658 573 658 641 644 645Z'].entries())add('rail-spindle-'+(n+1),[312,370,427,549,600,651][n],[651,664,677,668,655,643][n],d);
+add('rail-lower-left',481,660,'M264 605L481 652 481 666 264 618Z');
+add('rail-lower-right',498,665,'M498 660L700 603 700 615 498 672Z');
+add('rail-top-left',487,618,'M257 554L488 610 491 633 257 570Z');
+add('rail-top-right',491,618,'M488 610L702 550 706 565 491 633Z');
 for(const [id,x,y,h] of [['left',248,553,96],['corner',472,604,101],['right',686,550,96]])add('post-'+id,x+16,y+h,`M${x} ${y+4}l16 -5 16 4v16l-4 2v${h-37}l5 3v13l-16 4 -18 -4v-14l4 -2V${y+22}l-3 -1Z`);
 const W=900,H=730,X=192,Y=18;
 function canvas(w=W,h=H){
@@ -151,16 +155,31 @@ function match(filter,r,g,b){
 const under={
  'chef-left-eye':'#081831','chef-right-eye':'#081831','chef-smile':'#091931',
  'chef-visor':'#ede7d8','chef-ear':'#ba958a','chef-apron':'#343044',
- 'clock-hands':'#f4d19f','clock-pendulum':'#492737','clock-left-weight':'#42232c','clock-right-weight':'#42232c',
+ 'clock-hour-hand':'#f4d19f','clock-minute-hand':'#f4d19f','clock-pendulum':'#492737','clock-left-weight':'#42232c','clock-right-weight':'#42232c',
  'clock-face':'#77402b','dish-receiver':'#dfb6c4','solar-panel':'#554360',
  'portal-globe':'#9d5020','soup-surface':'#69363a','fridge-left-display':'#d09877',
  'fridge-right-display':'#e7b18d','fridge-note':'#dfa580','fridge-left-door':'#704432',
  'fridge-right-door':'#5e372b','fridge-freezer':'#875337','oven-window':'#502a21',
  'cart-drawer':'#55252b','counter-drawer':'#764128','toast':'#48252b','burner':'#965023'
 };
+// Extend occluded object silhouettes behind foreground parts without
+// stealing pixels from them. Colors run from the lit edge to the shadow.
+const backing={
+ 'chef-head':[0xfff6df,0xaa7e76],'chef-body':[0x535063,0x241e30],'chef-apron':[0xfff9e8,0xe1b3ad],
+ 'chef-left-boot':[0x41394c,0x131626],'chef-right-boot':[0x41394c,0x131626],
+ 'chef-far-hand':[0xffc778,0x873517],'chef-far-arm':[0x776873,0x111222],'chef-near-arm':[0x746279,0x171727],
+ 'soup-pot':[0x66403e,0x211e30],'soup-surface':[0xffcb45,0xffef89],
+ 'oven-window':[0x8b4c28,0x3a181a],stove:[0xbc7540,0x63351e],burner:[0x1b1522,0x2a2225],
+ 'counter-drawer':[0xb66632,0x74472b],counter:[0xd6954a,0x633225],toaster:[0x9f5834,0x432532],
+ 'tea-cart':[0xaf6953,0x693031],window:[0x854e34,0x442530],'pan-rack':[0x513344,0x201429],
+ 'solar-hut':[0x56475c,0x372534],'roof-fence':[0xaf7247,0x532524],'rear-fence':[0x865531,0x412223],
+ 'plant-pot':[0x3e221e,0x945134],'striped-awning':[0x914759,0xe5b3a6],
+ 'portal-arch':[0x713a3a,0x2f1b3c],'portal-vortex':[0x291585,0x5235b5],
+ 'rail-top-left':[0x98522b,0x5d3629],'rail-top-right':[0xd39348,0x784432]
+};
 const parents={
  'chef-left-eye':'chef-visor','chef-right-eye':'chef-visor','chef-smile':'chef-visor','chef-visor':'chef-head','chef-ear':'chef-head','chef-apron':'chef-body',
- 'clock-hands':'clock-face','clock-pendulum':'grandfather-clock','clock-left-weight':'grandfather-clock','clock-right-weight':'grandfather-clock','clock-face':'grandfather-clock',
+ 'clock-hour-hand':'clock-face','clock-minute-hand':'clock-face','clock-pendulum':'grandfather-clock','clock-left-weight':'grandfather-clock','clock-right-weight':'grandfather-clock','clock-face':'grandfather-clock',
  'dish-receiver':'satellite-dish','solar-panel':'solar-roof','portal-globe':'portal-sconce','soup-surface':'soup-pot',
  'fridge-left-display':'fridge-left-door','fridge-right-display':'fridge-right-door','fridge-note':'fridge-right-door',
  'fridge-left-door':'fridge','fridge-right-door':'fridge','fridge-freezer':'fridge','oven-window':'stove','cart-drawer':'tea-cart','counter-drawer':'counter','toast':'toaster','burner':'stove'
@@ -206,11 +225,23 @@ export async function createKitchen(){
   p.w=p.right-p.x+1;p.h=p.bottom-p.y+1;p.pivot=[p.anchor[0]-p.x,p.anchor[1]-p.y];
   p.sprite=canvas(p.w,p.h);
   const g=p.sprite.getContext('2d'),pixels=g.createImageData(p.w,p.h);
+  const tones=backing[p.id];
+  if(tones){
+   mask.clearRect(X,Y,W,H);mask.fill(new Path2D(shapes[p.z-1].path));
+  }
+  const coverage=tones&&mask.getImageData(p.x,p.y,p.w,p.h).data;
   for(let y=0;y<p.h;y++)for(let x=0;x<p.w;x++){
    const k=(y+p.y)*W+x+p.x;
    const i=k*4,j=(y*p.w+x)*4;
    if(owner[k]!==p.z){
-    if(layers[p.z-1].includes(owner[k])){
+    if(coverage&&coverage[j+3]>=110&&owner[k]>p.z){
+     const t=y/p.h;
+     for(let c=0;c<3;c++){
+      const shift=(2-c)*8;
+      pixels.data[j+c]=((tones[0]>>shift)&255)*(1-t)+((tones[1]>>shift)&255)*t;
+     }
+     pixels.data[j+3]=255;
+    }else if(layers[p.z-1].includes(owner[k])&&(!tones||coverage[j+3]>=110)){
      let child=parts[owner[k]-1];
      while(child.parent!==p.id)child=parts.find(a=>a.id===child.parent);
      const color=paints[child.z-1];
