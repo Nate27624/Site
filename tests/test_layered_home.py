@@ -26,7 +26,7 @@ try:
                 return z('house')<z('rug') && z('rug')<z('sofa') && z('rug')<z('coffee-table') && z('rug')<z('player-fx');
             }""")
             # Match the native floor-registered layout at any viewport size.
-            for name, expected in {"sofa":[289,342,340,146],"rug":[305,434,350,114],"coffee-table":[412,419,130,94],"workstation":[857,341,284,121],"desk-monitors":[919,332,150,56],"desk-chair":[969,400,49,67],"potted-plant":[1145,362,55,62],"blossom-tree":[42,335,190,176],"koi-pond":[55,520,255,178],"stair-rail-left":[497,476,190,236],"stair-rail-right":[658,472,150,211],"terrace-fence":[520,195,330,137],"rocket":[900,40,250,88]}.items():
+            for name, expected in {"kitchen":[27,0,523,424],"sofa":[289,342,340,146],"rug":[305,434,350,114],"coffee-table":[412,419,130,94],"workstation":[857,341,284,121],"desk-monitors":[919,332,150,56],"desk-chair":[969,400,49,67],"potted-plant":[1145,362,55,62],"blossom-tree":[42,335,190,176],"koi-pond":[55,520,255,178],"stair-rail-left":[497,476,190,236],"stair-rail-right":[658,472,150,211],"terrace-fence":[520,195,330,137],"rocket":[900,40,250,88]}.items():
                 actual = page.locator('#layered-'+name).evaluate("""e=>{
                     const b=e.getBoundingClientRect(), s=e.parentElement.getBoundingClientRect();
                     return [(b.left-s.left)*1344/s.width,(b.top-s.top)*756/s.height,b.width*1344/s.width,b.height*756/s.height];
@@ -49,10 +49,17 @@ try:
             assert page.locator('#layered-sofa').get_attribute('src') == 'assets/layered/sofa.webp?v=42'
             assert page.evaluate("""() => Number(getComputedStyle(document.querySelector('#layered-house')).zIndex)>Number(getComputedStyle(document.querySelector('#layered-dome')).zIndex)""")
             assert not page.locator('#layered-house').evaluate("(e)=>e.classList.contains('dome-cutout')")
+        assert page.locator('#layered-kitchen').evaluate('(e)=>e.naturalWidth===900 && e.naturalHeight===730')
+        displays=page.locator('#layered-desk-monitors + canvas')
+        assert displays.is_visible()
+        assert displays.bounding_box()==page.locator('#layered-desk-monitors').bounding_box()
+        for enabled in (False, True):
+            page.evaluate("""enabled => {const t=document.querySelector('#layered-monitor-motion');t.checked=enabled;t.dispatchEvent(new Event('input'))}""",enabled)
+            assert displays.is_visible()==enabled
         # Sway frames advance, keep the original geometry, and pause on demand.
         tree=page.locator('#layered-blossom-tree')
         page.wait_for_function("document.querySelector('#layered-blossom-tree').dataset.swayReady==='true' && document.querySelector('#layered-blossom-tree').dataset.swayPlaying==='true'")
-        assert tree.get_attribute('data-sway-frame-count')=='96'
+        assert tree.get_attribute('data-sway-frame-count')=='144'
         first=tree.get_attribute('data-sway-frame')
         page.wait_for_function("(first)=>document.querySelector('#layered-blossom-tree').dataset.swayFrame!==first",arg=first)
         page.evaluate("""() => {const t=document.querySelector('#layered-tree-sway-toggle');t.checked=false;t.dispatchEvent(new Event('input'))}""")
@@ -168,7 +175,7 @@ try:
         assert page.locator('#layered-player-fx').evaluate("(e)=>Number(e.dataset.fire||0)===0")
         assert page.locator('.layered-object-shadow:visible').count() == 0
         page.locator('#layered-tools summary').click()
-        for sprite in ('rug','sofa','coffee-table','workstation','desk-monitors','desk-chair','potted-plant','blossom-tree','koi-pond','stair-rail-left','stair-rail-right','terrace-fence','rocket'):
+        for sprite in ('kitchen','rug','sofa','coffee-table','workstation','desk-monitors','desk-chair','potted-plant','blossom-tree','koi-pond','stair-rail-left','stair-rail-right','terrace-fence','rocket'):
             page.locator(f'#layered-{sprite}-toggle').uncheck()
             assert page.locator(f'#layered-{sprite}').is_hidden()
             page.locator(f'#layered-{sprite}-toggle').check()
@@ -183,7 +190,7 @@ try:
         page.locator('#layered-house-select').select_option('house')
         page.wait_for_function("document.querySelector('#layered-stage').dataset.foundation==='house'")
         assert page.locator('#layered-greenhouse').is_hidden()
-        for sprite in ('rug','sofa','coffee-table','workstation','desk-monitors','desk-chair','potted-plant','blossom-tree','koi-pond','stair-rail-left','stair-rail-right','terrace-fence','rocket'):
+        for sprite in ('kitchen','rug','sofa','coffee-table','workstation','desk-monitors','desk-chair','potted-plant','blossom-tree','koi-pond','stair-rail-left','stair-rail-right','terrace-fence','rocket'):
             assert page.locator(f'#layered-{sprite}').is_hidden()
         assert not page.locator('#layered-stage').evaluate("(e)=>e.classList.contains('raw-foundation')")
         page.locator('#layered-house-select').select_option('raw')
