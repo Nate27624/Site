@@ -132,6 +132,28 @@ art('star-projector','Star projector',[660,232,152,120],[865,253,180,148],(t,a)=
  for(let i=0;i<3;i++)star(924+i*34+9*cos(t+i),300+10*sin(t+i),2,cyan);
  g.restore();
 });
+art('tea-table','Cherry tree tea table',[160,452,134,91],[210,573,166,112],(t,a)=>{
+ oval(295,660,66,12,'#38193255');
+ cut('M218 615L285 596 369 614 369 629 357 632 357 658 345 663 340 639 294 654 293 678 280 680 276 656 241 646 241 663 229 662 227 640 218 636Z');
+ cut('M250 615L255 594 272 591 276 602 284 594 292 581 297 597 311 594 319 609 314 618 284 624Z');
+ for(const [x,y] of [[276,607],[293,596],[307,604]]){
+  const flicker=.9+.065*sin(t*3+x)+.04*sin(t*5+y);
+  halo(x,y,18+6*Math.exp(-a),'#ff9325',.46*flicker);
+  oval(x+.5*sin(t*4+x),y,1.4,3*flicker,'#fffddb');
+ }
+});
+function terraceLight(t,a){
+ oval(224,699,18,5,'#49222768');
+ cut('M220 644L227 644 230 652 243 660 241 668 239 693 243 698 227 707 204 701 205 694 204 669 201 664 219 652Z');
+ gleam(223,678,41,t);halo(221,695,38,'#ffb74d',.19+.34*Math.exp(-a));
+}
+art('pond-lamp','Pond lantern',[42,457,69,84],[183,620,82,100],terraceLight);
+art('stair-lamp','Stair lantern',[639,400,71,87],[183,620,82,100],terraceLight);
+art('observatory-library','Observatory bookcase',[534,168,69,143],[667,177,83,177],(t,a)=>{
+ oval(705,342,34,7,'#37253a55');
+ cut('M677 246L735 231 736 335 680 350Z');
+ pivot(706,237,.012*sin(t*.86)+.035*sin(a*6)*Math.exp(-a),()=>cut('M680 245L684 226 674 218 681 202 695 206 696 193 703 201 714 187 727 188 722 198 735 202 738 215 731 217 731 234Z'));
+});
 art('brass-scope','Brass telescope',[566,199,142,150],[772,216,148,178],(t,a)=>{
  oval(846,376,33,7,'#3c192958');
  cut('M838 286L855 283 853 302 858 311 875 376 868 379 855 331 851 342 850 384 843 385 842 340 834 342 822 378 815 377 835 311 832 307 840 301Z');
@@ -211,15 +233,15 @@ art('desk-lamp','Corner lantern',[1090,289,78,92],[1400,379,87,105],(t,a)=>{
   gleam(1443,435,43,t);
  });
 });
-art('desk-keys','Keyboard and mouse',[960,370,70,21],[1254,452,86,24],(t,a)=>{
+art('desk-keys','Keyboard and mouse',[963,366,67,21],[1254,452,86,24],(t,a)=>{
  cut('M1267 455L1311 462 1297 473 1257 465Z M1315 467Q1327 460 1334 470L1327 475 1311 473Z');
  if(a<1)halo(1268+30*a,462+5*a,5,'#98faff',.65);
 });
-art('study-books','Study bookshelf',[895,267,97,65],[1127,316,112,79],(t,a)=>{
+art('study-books','Study bookshelf',[907,267,97,65],[1127,316,112,79],(t,a)=>{
  cut('M1132 385L1139 383 1139 357 1145 355 1146 350 1158 352 1173 344 1185 342 1193 347 1204 340 1217 347 1218 368 1226 365 1228 374 1143 395 1133 390Z');
  if(a<1.7)halo(1198,362,27,'#ffcf72',.5*sin(a*PI/1.7));
 });
-art('desk-mug','Steaming desk mug',[1054,356,34,53],[1331,413,43,67],(t,a)=>{
+art('desk-mug','Steaming desk mug',[1066,349,34,53],[1331,413,43,67],(t,a)=>{
  oval(1349,474,12,4,'#321b3570');
  cut('M1337 453Q1343 448 1355 452L1357 458Q1368 457 1363 469L1356 471 1355 477Q1347 481 1337 476Z');
  for(let j=0;j<18;j++){
@@ -451,14 +473,16 @@ if(!saved.kitchenMotion&&!localStorage.getItem(backup)&&saved.kitchenSprites){
  localStorage.setItem(KEY,JSON.stringify(saved));
 }
 savedKitchen=saved.kitchenSprites||null;layerOrder=normalizeOrder(saved.layerOrder);for(const id of ids){const v=clean(saved.objects?.[id]);
-const former={'garden-lamps':[1043,125,137,100],'tomato-bed':[971,177,134,98],'herb-bed':[1084,190,117,96],'orrery':[627,0,252,232],'brass-scope':[562,199,142,150],'potted-plant':[1145,362,55,62],'desk-keys':[937,367,70,21],'lab-core':[780,535,140,148]};
+const former={'study-books':[895,267,97,65],'desk-mug':[1054,356,34,53],'garden-lamps':[1043,125,137,100],'tomato-bed':[971,177,134,98],'herb-bed':[1084,190,117,96],'orrery':[627,0,252,232],'brass-scope':[562,199,142,150],'potted-plant':[1145,362,55,62],'desk-keys':[937,367,70,21],'lab-core':[780,535,140,148]};
 if(former[id]&&v?.every((n,i)=>n===former[id][i])&&!saved.rotations?.[id]&&!saved.realmArt)continue;
+const prior63={'study-books':[895,267,97,65],'desk-mug':[1054,356,34,53],'desk-keys':[960,370,70,21],'brass-scope':[580,191,124,149]};
+if(saved.realmArt===63&&prior63[id]&&v?.every((n,i)=>n===prior63[id][i])&&!saved.rotations?.[id])continue;
 rotations[id]=normalize(saved.rotations?.[id]);if(v){if(id==='workstation'&&saved.deskAsset!=='desk-v25'){const dh=Math.round(v[2]*406/953);boxes[id]=clean([v[0],v[1]+v[3]-dh,v[2],dh])}else if(id==='blossom-tree'&&saved.treeAsset!=='tree-v30'){if(v.every((n,i)=>n===[55,390,175,147][i]))boxes[id]=[...defaults[id]];else{const nh=Math.round(v[2]*241/260);boxes[id]=clean([v[0],v[1]+v[3]-nh,v[2],nh])}}else boxes[id]=v}}const b=defaults.workstation,q=boxes.workstation,sx=q[2]/b[2],sy=q[3]/b[3];for(const id of ['desk-monitors','desk-chair'])if(!clean(saved.objects?.[id])){const a=defaults[id];boxes[id]=clean([q[0]+(a[0]-b[0])*sx,q[1]+(a[1]-b[1])*sy,a[2]*sx,a[3]*sy])}}}catch(e){storageOK=false}
 for(const id of ids){const im=$('layered-'+id);im.dataset.layoutId=id;im.draggable=false}
 stage.tabIndex=-1;
 const outline=document.createElement('div');outline.id='layout-selection';outline.hidden=true;outline.setAttribute('aria-hidden','true');
 const handle=document.createElement('span');handle.id='layout-resize';const rotateHandle=document.createElement('span');rotateHandle.id='layout-rotate';outline.append(handle,rotateHandle);stage.append(outline);
-function packet(){return {version:1,realmArt:63,kitchenMotion:50,foundation:'raw',canvas:[W,H],deskAsset:'desk-v25',treeAsset:'tree-v30',objects:sceneOnly(boxes),rotations:sceneOnly(rotations),kitchenSprites:kitchenPacket(),layerOrder:[...layerOrder]}}
+function packet(){return {version:1,realmArt:64,kitchenMotion:50,foundation:'raw',canvas:[W,H],deskAsset:'desk-v25',treeAsset:'tree-v30',objects:sceneOnly(boxes),rotations:sceneOnly(rotations),kitchenSprites:kitchenPacket(),layerOrder:[...layerOrder]}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(packet()));storageOK=true}catch(e){storageOK=false}message.textContent=storageOK?'Saved in this browser. Export to share.':'Browser storage unavailable; export to keep your layout.'}
 function place(el,b,a){const [x,y,w,h]=b;Object.assign(el.style,{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%',transformOrigin:'50% 50%',transform:`rotate(${a}deg)`})}
 const layerList=$('layout-layer-list');
