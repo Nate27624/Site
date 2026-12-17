@@ -462,13 +462,12 @@ $('layered-stair-rail-right').addEventListener('load',()=>{
  paused=false;
 });
 const fences=stage.terraceSpans={
- 'pond-balustrade':{box:[446,428,260,220],paths:[[[464,610],[546,578],[624,546],[680,494]]],lanternEnd:false},
- // Leave space for the free-standing lantern. The stair already supplies
- // the first newel, so only run the beam into that post.
- 'study-balustrade':{box:[780,414,374,166],paths:[[[795,522],[818,510],[893,529],[966,548]],[[1022,561],[1054,569],[1137,527]]],sharedStart:true}
+ 'pond-balustrade':{box:[446,428,260,220],paths:[[[464,610],[624,546],[680,494]]],lamp:'stair-lamp'},
+ // Share the existing stair cap. The short return meets the inset tile edge.
+ 'study-balustrade':{box:[780,378,562,218],paths:[[[798,518],[818,507],[974,545],[1054,565],[1310,441]]],sharedStart:true,lamp:'balcony-light'}
 };
 function terraceRail(id,label){
- const {box,paths,sharedStart,lanternEnd}=fences[id];
+ const {box,paths,sharedStart}=fences[id];
  art(id,label,box,box,(t,a)=>{
   const railHeight=38;
   const timber=$('layered-stair-rail-right');
@@ -478,7 +477,7 @@ function terraceRail(id,label){
    g.save();g.translate(x,y);
    // Use the actual stair post, cap and shoe, including their shading.
    if(small){
-    g.scale(.92,1.43);g.translate(-96,-66);
+    g.scale(1,1.43);g.translate(-96,-66);
     g.clip(new Path2D('M92 39L99 38V59L101 61V64L97 66L91 64V61L92 60Z'));
    }else{
     g.translate(-140,-46);
@@ -492,8 +491,9 @@ function terraceRail(id,label){
   for(const points of paths){
    for(let i=1;i<points.length;i++){
     const [x,y]=points[i-1],[u,v]=points[i],dx=u-x,dy=v-y,length=Math.hypot(dx,dy);
-    const count=Math.max(1,Math.round(length/31));
+    const count=Math.max(1,Math.round(length/38));
     for(let j=1;j<count;j++)post(x+dx*j/count,y+dy*j/count,true);
+    if(sharedStart&&i===2)post(x,y,true);
     g.save();g.translate(x,y-railHeight);g.transform(1,dy/dx,0,1,0,0);
     // Match the stair rail's shadowed face, rounded edge and lit crown.
     const oak=ramp(0,-5,0,5,'#421e23','#b56b46','#eba56c','#9c5638','#6b3227','#361923');
@@ -503,17 +503,11 @@ function terraceRail(id,label){
     g.restore();
     runs.push({x,y,dx,dy,length,start:distance});distance+=length;
    }
-   // The last pond post sits inside the lantern plinth.
-   for(const point of points.slice(sharedStart&&points===paths[0]?1:0,lanternEnd?-1:points.length)){
-    // The bend before the stair is too short for a second newel.
-    if(lanternEnd&&point[0]===622)post(...point,true);
-    else capList.push(point);
-   }
-   distance+=30;
+   capList.push(...points.slice(sharedStart?2:0));
   }
   for(const [x,y] of capList)post(x,y,false);
   if(a<2.5){
-   const head=a*185;
+   const head=a*(distance+36)/2.5;
    for(const {x,y,dx,dy,length,start} of runs){
     for(let j=0;j<9;j++){
      const f=(head-start-j*4)/length;
@@ -534,7 +528,7 @@ art('botanical-table','Terrace succulent collection',[1017,424,120,84],[1260,555
  gleam(1352,584,23,t);if(a<2)star(1352,582,4*sin(a*PI/2),gold);
 });
 terraceRail('study-balustrade','Study terrace railing');
-art('balcony-light','Terrace lantern',[960,480,70,85],[183,620,82,100],terraceLight);
+art('balcony-light','Terrace lantern',[944,440,60,74],[183,620,82,100],terraceLight);
 function palm(t,a){
  contact(336,587,22,6);
  cut('M317 561.67Q335 549 352.33 561.33L350 571.33 348.33 581.67Q354 590.33 335.67 590.67Q316.33 590 320 581L319 570Z');
@@ -544,7 +538,7 @@ art('lounge-palm','Lounge palm',[400,535,68,79],[300,510,70,81],palm);
 art('lab-palm','Lab palm',[1012,617,51,58],[300,510,70,81],palm);
 art('study-palm','Study palm',[818,374,52,64],[300,510,70,81],palm);
 // Outer islands float together with their own water and reflected light.
-art('balcony-planter','Terrace • violet flowerpot',[874,471,64,61],[1130,565,70,72],(t,a)=>{
+art('balcony-planter','Terrace • violet flowerpot',[856,435,64,61],[1130,565,70,72],(t,a)=>{
  g.translate(.65*sin(t*.8),0);cut('M1137 614L1148 602.5 1154.5 601.5 1145 592 1149 588.5 1159 593.5 1162 585.5 1158 578 1162.5 572.5 1167 574.5 1166.5 585 1171.5 590.5 1176 586.5 1170.5 575.5 1174.5 572 1179.5 574.5 1178.5 583.5 1184 588.5 1190.5 577 1197.5 574.5 1200 579.5 1190 590 1198.5 588.5 1205.5 595 1194 597 1199.5 601 1205.5 608.5 1197 610.5 1201.5 616.5 1201 634 1190.5 633.5 1190 647 1183.5 656.5 1167 656.5 1153 652.5 1152 645 1189.5 652.5 1191 639.5 1147 629.5 1147 620.5 1157.5 622 1153 609.5 1142 615.5Z');
 });
 art('core-feed','Lab • cyan coolant riser',[764,523,50,85],[940,650,60,112],(t,a)=>{
@@ -975,7 +969,7 @@ if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage');
 const W=1344,H=756,defaults={...stage.realmDefaults,...($('layered-kitchen')?{kitchen:[27,0,523,424]}:{}),"sofa":[315,326,361,139],"rug":[312,426,356,121],"coffee-table":[425,405,158,114],"workstation":[861,333,273,111],"desk-monitors":[909,316,175,65],"desk-chair":[959,378,66,88],"potted-plant":[1257,371,67,76],"blossom-tree":[20,320,211,196],"koi-pond":[12,484,448,256],"stair-rail-left":[497,476,190,236],"stair-rail-right":[658,472,150,211],"terrace-fence":[520,195,330,137],"rocket":[900,40,250,88]},ids=Object.keys(defaults);
 const baseOrder=['dome','rocket','house','greenhouse',...($('layered-kitchen')?['kitchen']:[]),'rug','rails','player-fx','sofa','workstation','coffee-table','desk-monitors','desk-chair','potted-plant','blossom-tree','koi-pond','terrace-fence',...Object.keys(stage.realmDefaults||{}),'stair-rail-left','stair-rail-right'];
-const behind={"garden-vines":["reading-chair"],"coffee-table":["napping-cat"],"player-fx":["lab-lining","lab-ducts","lab-cubby"],"study-balustrade":["balcony-planter"],"server-rack":["core-feed"],"dome":["west-isle","east-isle","sky-city","sakura-isle"],"blossom-tree":["sun-banner"],"terrace-fence":["apothecary","vine-crown"],"workstation":["gallery-print","hanging-pot"],"potted-plant":["supply-box","portrait"],"desk-chair":["desk-keyboard-left"],"lab-displays":["lab-shelf","lab-vials"]};
+const behind={"garden-vines":["reading-chair"],"coffee-table":["napping-cat"],"player-fx":["lab-lining","lab-ducts","lab-cubby"],"study-balustrade":["balcony-planter","footstool"],"server-rack":["core-feed"],"dome":["west-isle","east-isle","sky-city","sakura-isle"],"blossom-tree":["sun-banner"],"terrace-fence":["apothecary","vine-crown"],"workstation":["gallery-print","hanging-pot"],"potted-plant":["supply-box","portrait"],"desk-chair":["desk-keyboard-left"],"lab-displays":["lab-shelf","lab-vials"]};
 const inserted=new Set(Object.values(behind).flat());
 const defaultOrder=baseOrder.filter(id=>!inserted.has(id)).flatMap(id=>[...(behind[id]||[]),id]);
 function place(el,b,a){const [x,y,w,h]=b;Object.assign(el.style,{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%',transformOrigin:'50% 50%',transform:`rotate(${a}deg)`})}

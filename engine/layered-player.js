@@ -39,7 +39,7 @@ function railSegments(layout){
  return [...railPaths,...extra].map(({id,z,paths,box})=>{
   const b=box||layoutBases[id],q=layout[id]||b,sx=q[2]/b[2],sy=q[3]/b[3],cx=q[0]+q[2]/2,cy=q[1]+q[3]/2,a=(layout.rotations?.[id]||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
   const project=([x,y])=>{const u=q[0]+(x-b[0])*sx-cx,v=q[1]+(y-b[1])*sy-cy;return [cx+c*u-s*v,cy+s*u+c*v]};
-  return {id,z,box:b,width:Math.max(3,6*Math.min(sx,sy)),height:Math.max(15,46*sy),segments:paths.flatMap(path=>{const p=path.map(project);return p.slice(1).map((v,i)=>[p[i],v])})}
+  return {id,z,box:b,width:Math.max(3,6*Math.min(sx,sy)),height:Math.max(15,(stage.terraceSpans?.[id]?.lamp?94:46)*sy),segments:paths.flatMap(path=>{const p=path.map(project);return p.slice(1).map((v,i)=>[p[i],v])})}
  })
 }
 let activeRails=railSegments(layoutBases);
@@ -166,6 +166,15 @@ function drawRailWindow(){
    fg.scale(w/150,h/211);fg.clip(stairReturn);fg.drawImage(el,0,0,150,211);
   }else fg.drawImage(el,0,0,w,h);
   fg.restore();foreground.push(r.id);
+  // A mounted lantern shares its post's depth, including above the beam.
+  const lamp=stage.terraceSpans?.[r.id]?.lamp;
+  if(lamp){
+   const light=$('layered-'+lamp),bounds=shadowLayout[lamp];
+   if(bounds&&physicalLayer(lamp)){
+    fg.save();fg.setTransform(2*s,0,0,2*s,-2*left,-2*top);
+    fg.drawImage(light,...bounds);fg.restore();
+   }
+  }
  }
  if(foreground.length){
   railWindow.style.left=left+'px';railWindow.style.top=top+'px';railWindow.hidden=false;
