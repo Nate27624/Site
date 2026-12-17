@@ -100,10 +100,17 @@ function register(){
  sit(chair,[[1214,516]],-1.98);sit(garden,[[1421,293]],-2.25);
  button('Open mailbox',mail);button('Sit on sofa',sofa);button('Sit in desk chair',chair);button('Sit in greenhouse',garden);
  const spin=trigger([83,20,174,124],3);
- part('wind turbine',86,20,89,92,'M90 24Q110 27 120 58L124 60Q148 47 171 57Q159 78 128 70L120 76Q117 99 96 108Q93 84 113 70L115 62Q91 55 90 24',(c,t)=>pivot(c,121,66,t*.34+tau*spin()),c=>{
+ part('wind turbine',86,20,89,92,'M90 24Q115 32 120 58L126 61Q145 47 171 58Q155 79 128 70L120 76Q117 99 96 108Q93 84 113 70L115 62Q91 55 90 24',(c,t)=>pivot(c,121,66,t*.34+tau*spin()),c=>{
  
  c.fillStyle='#061339';c.fillRect(86,20,89,92);c.drawImage(art,118,80,7,26,118,65,7,41)
  });
+ // Blend the rotor's clearance into the aurora and restore the mast behind it.
+ base.save();
+ const sky=base.createRadialGradient(122,65,25,122,65,54);
+ sky.addColorStop(0,'#081037');sky.addColorStop(.82,'#081037');sky.addColorStop(1,'#08103700');
+ base.fillStyle=sky;base.fillRect(69,11,108,108);
+ base.drawImage(art,117,76,10,36,117,66,10,46);
+ base.restore();
  const dish=trigger([538,11,629,111],1.85);
  part('dish',542,10,87,78,'M550 16Q566 12 592 29L600 21Q598 13 609 16Q618 22 605 27L598 34Q635 66 619 78Q599 89 564 59Q541 34 550 16',(c,t)=>pivot(c,581,52,0,cos(tau*(.5-.5*cos(PI*dish())))),'#061034');
  for(const [x,y,r,top] of [[329,292,14,255],[359,293,16,250],[386,273,10,249],[416,277,11,253]]){
@@ -123,11 +130,23 @@ function register(){
  for(const [j,x,y] of [[0,354,710],[1,418,727]]){
  const path=j?'M383 740Q385 721 411 716L421 709L420 716L439 715L451 705L450 716L456 724L440 723L420 741L427 744L403 745Z':'M317 724Q319 709 340 703L355 693L355 700L374 699L389 689L386 700L392 710L375 707L358 723L362 727L339 729Z';
  part('koi '+j,x-40,y-24,82,46,path,(c,t)=>{
- const a=.24*t+j*1.52,dx=-(62+j*2)*sin(a),dy=10*cos(a);
- c.translate(dx,dy-6);
- pivot(c,x,y,.34*Math.tanh(8*cos(a))+.19*sin(a)+.045*sin(4*t+j),Math.tanh(9*cos(a))*(1+.04*cos(t*4)),1)
+ const a=.215*t+j*.52,dx=-(62+j*2)*sin(a),dy=10*cos(a);
+ c.translate(dx,dy-4);
+ pivot(c,x,y,.34+Math.atan2(10*sin(a),62*cos(a))+.046*sin(4*t+j),1+.035*cos(t*4),1)
  })
  }
+ // Restore the water around the former fin positions with a soft edge.
+ base.save();
+ for(const [x,y] of [[354,710],[419,727]]){
+ base.save();base.translate(x,y);base.rotate(-.32);base.scale(1,.43);
+ const w=base.createRadialGradient(0,0,34,0,0,52);
+ w.addColorStop(0,'#074782');w.addColorStop(1,'#07478200');base.fillStyle=w;base.fillRect(-53,-53,106,106);base.restore()
+ }
+ for(let i=0;i<56;i++){
+ const x=315+(i*47)%136,y=710+.25*(x-354)+9*sin(i*7);
+ base.fillStyle=i%3?'#1c92c541':'#15387066';base.fillRect(x,y,3+i%7,1)
+ }
+ base.restore();
  const burst=trigger([804,116,1035,428],5);
  for(const [j,x,y,r] of [[0,992,152,18],[1,993,213,16]]){
  part('planet '+j,x-r-2,y-r-2,2*r+4,2*r+4,'M'+(x-r)+' '+y+'a'+r+' '+r+' 0 1 1 '+2*r+' 0a'+r+' '+r+' 0 1 1 -'+2*r+' 0',(c,t)=>{
@@ -137,6 +156,12 @@ function register(){
  },c=>{c.fillStyle='#130e46';c.fillRect(x-r,y-r,r*2,r*2);
  c.strokeStyle='#ffc455';c.lineWidth=1.4;c.beginPath();c.ellipse(921,183,114,41,j?-.062:.062,0,tau);c.stroke()})
  }
+ // Continue both orbit lines through the original planet locations.
+ base.save();base.translate(1842,0);base.scale(-1,1);
+ for(const [x,y] of [[850,152],[849,213]]){
+ base.save();base.beginPath();base.ellipse(x,y,23,23,0,0,tau);base.clip();base.drawImage(art,0,0);base.restore()
+ }
+ base.restore();
  const turn=trigger([1505,440,1587,510],2);
  part('vault',1513,444,60,68,'M1518 476a25 30 0 1 1 50 0a25 30 0 1 1 -50 0',c=>{c.translate(1543,476);c.scale(.83,1);c.rotate(tau*(.5-.5*cos(turn()*PI)));c.scale(1/.83,1);c.translate(-1543,-476)},'#532116');
  let fallen=false,bookTime=-5;
@@ -234,6 +259,7 @@ function register(){
  for(const s of sprites)s.draw(time);
  ambient(time)
  }
+ stage.dataset.sprites=sprites.map(s=>s.id).join('|');
  requestAnimationFrame(frame)
 }
 art.onload=register;
