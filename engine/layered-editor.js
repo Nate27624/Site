@@ -610,7 +610,16 @@ function addition(id,label,box,rect,path,animate){
   if(!accents.naturalWidth)return;
   if(!prepared){
    const ctx=c.getContext('2d');ctx.translate(-x,-y);ctx.clip(new Path2D(path),'evenodd');
-   ctx.filter='saturate(80%) brightness(104%)';ctx.drawImage(accents,0,0);prepared=true
+   ctx.filter='saturate(80%) brightness(104%)';ctx.drawImage(accents,0,0);
+   if(id==='media-console'){
+    // Trim blossom highlights that crossed the feet in the garden reference.
+    const feet=ctx.getImageData(0,128,70,43),data=feet.data;
+    for(let j=0;j<data.length;j+=4){
+     if(data[j]>155&&data[j+2]>113&&data[j+1]>80){data[j]=94;data[j+1]=51;data[j+2]=41}
+    }
+    ctx.putImageData(feet,0,128)
+   }
+   prepared=true
   }
   const [, ,width,height]=box;
   animate(t,a,width,height);g.drawImage(c,0,0,width,height)

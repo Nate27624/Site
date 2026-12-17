@@ -747,7 +747,7 @@ async function mountBistro({root,parts,base}){
  // through between the stools and beneath the kitchen counter.
  const backing=base.getContext('2d');
  backing.save();backing.globalCompositeOperation='destination-out';
- backing.fill(new Path2D('M32 536L450 487L635 493L642 622L716 636L724 730H25Z'));
+ backing.fill(new Path2D('M32 536L450 487L635 493L642 529L737 529L737 636L724 730H25Z'));
  backing.restore();
  const apron=surface('hearth-landing',143,350,419,201);
  function shadow(x,y,w,h,angle,opacity){
