@@ -56,6 +56,11 @@ try:
                     const part = document.querySelector('[data-kitchen-part="'+name+'"]');
                     return Math.abs(parseFloat(part.style.rotate)) > 0.1
                 }""",arg=name,timeout=3000)
+            door = room.locator('[data-kitchen-part="refrigerator-door"]')
+            assert not door.evaluate("el=>el.getContext('2d').getImageData(100,120,1,1).data[3]")
+            page.mouse.click(r['x']+422*r['width']/488,r['y']+195*r['height']/388)
+            page.wait_for_function("""el=>el.getContext('2d').getImageData(100,120,1,1).data[3]>0""",arg=door.element_handle(),timeout=3000)
+            page.wait_for_function("""el=>!el.getContext('2d').getImageData(100,120,1,1).data[3]""",arg=door.element_handle(),timeout=6000)
             for x,y in [(368,410), (991,420), (1137,211)]:
                 page.mouse.click(*point(x,y))
                 assert player.is_visible() and player.get_attribute('data-seat') == 'seated'

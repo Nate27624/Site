@@ -720,7 +720,7 @@ async function mountBistro({root,parts}){
   layers.push(()=>{g.clearRect(...box);g.save();fn(g);g.restore()})
  }
  function press(box,fn){hits.push({box,fn})}
- function age(box){let start=-50;press(box,()=>start=reduced.matches?(start===-1?-50:-1):t);return ()=>t-start}
+ function age(box,...extra){let start=-50;for(const bounds of [box,...extra])press(bounds,()=>start=reduced.matches?(start===-1?-50:-1):t);return ()=>t-start}
  function pulse(a,len){return a<len?sin(PI*a/len)**2:0}
  function glow(g,x,y,r,tint,a){
   const f=g.createRadialGradient(x,y,0,x,y,r);
@@ -744,12 +744,28 @@ async function mountBistro({root,parts}){
  }
  b.restore();
  // Carry clean tiles through the old post sockets up to the portal threshold.
- const apron=surface('hearth-landing',189,354,365,174);
- apron.save();apron.clip(new Path2D('M191 441L477 389L552 418V477L363 526L194 511Z'));
+ const apron=surface('hearth-landing',189,354,365,191);
+ apron.save();apron.clip(new Path2D('M191 441L477 389L552 418V477L419 507L266 533L194 511Z'));
  apron.drawImage(art,852,434,120,104,188,378,370,151);
  const shade=apron.createLinearGradient(397,420,415,494);
  shade.addColorStop(0,'#361b36b5');shade.addColorStop(1,'#66203c12');
- apron.fillStyle=shade;apron.fillRect(188,378,370,151);apron.restore();
+ apron.fillStyle=shade;apron.fillRect(188,378,370,151);
+ for(let i=0;i<11;i++){
+  apron.lineWidth=1;apron.strokeStyle='#702f3340';apron.beginPath();
+  apron.moveTo(150+i*47,419);apron.lineTo(150+i*47+260,530);apron.stroke()
+ }
+ for(let j=0;j<3;j++){
+  apron.strokeStyle='#48203740';apron.beginPath();apron.moveTo(208,504+j*28);apron.lineTo(562,422+j*28);apron.stroke()
+ }
+ apron.restore();
+ // Continue the top course of the brick wall as far as the couch.
+ for(let i=0;i<7;i++){
+  const x=262+i*27,y=521-i*6.1;
+  apron.save();apron.translate(x,y);apron.transform(1,-.226,0,1,0,0);
+  apron.fillStyle=i%2?'#a5684a':'#b17558';apron.strokeStyle='#5a3233';apron.lineWidth=1.4;
+  apron.fillRect(0,-1,27,11);apron.strokeRect(0,-1,27,11);
+  apron.fillStyle='#dda072';apron.fillRect(1,-2,25,2);apron.restore()
+ }
  // The right pier meets the existing portal wall at its stone base.
  const pier=surface('arch-return',497,220,56,226);
  pier.save();pier.clip(new Path2D('M502 239L535 230L541 388L552 405V440L524 446L501 438Z'));
@@ -765,7 +781,7 @@ async function mountBistro({root,parts}){
   pan.style.filter='drop-shadow(1px 2px 1px #45192270)';
   layers.push(()=>pan.style.rotate=(a()<3?21*sin(a()*10)*Math.exp(-1.55*a()):0)+'deg')
  }
- const fridge=age([431,274,505,426]);
+ const fridge=age([431,274,505,391],[477,391,505,423]);
  piece('enamel-fridge',[428,269,78,162],'M432 275L453 269L499 280L502 416L484 426L432 414Z');
  animate('refrigerator-door',[400,256,153,177],g=>{
   const q=Math.min(1,fridge()*1.9,(4-fridge())*1.9);
