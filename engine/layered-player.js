@@ -25,6 +25,7 @@ let footprints=baseFootprints;
 const layoutBases={...($('layered-kitchen')?{kitchen:[27,0,523,424]}:{}),"sofa":[289,342,340,146],"rug":[305,434,350,114],"coffee-table":[412,419,130,94],"workstation":[857,341,284,121],"desk-monitors":[919,332,150,56],"desk-chair":[969,400,49,67],"potted-plant":[1145,362,55,62],"blossom-tree":[42,335,190,176],"koi-pond":[55,520,255,178],"stair-rail-left":[497,476,190,236],"stair-rail-right":[658,472,150,211],"terrace-fence":[520,195,330,137],"rocket":[900,40,250,88]};
 // Traced contact paths follow the feet of the posts, not the full rail bounding boxes.
 const railPaths=[
+ {id:'garden-vines',box:[961,210,316,146],paths:[[[965,255],[1179,292],[1254,262]]]},
  {id:'stair-rail-left',z:9,paths:[[[585,630],[508,668],[635,707]]]},
  {id:'stair-rail-right',z:10,paths:[[[797,517],[773,512],[668,648],[698,678]]]},
  // Replacement fence: trace the two stone-base branches; the pots are behind the rail.
@@ -36,7 +37,7 @@ function railSegments(layout){
  return [...railPaths,...extra].map(({id,z,paths,box})=>{
   const b=box||layoutBases[id],q=layout[id]||b,sx=q[2]/b[2],sy=q[3]/b[3],cx=q[0]+q[2]/2,cy=q[1]+q[3]/2,a=(layout.rotations?.[id]||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
   const project=([x,y])=>{const u=q[0]+(x-b[0])*sx-cx,v=q[1]+(y-b[1])*sy-cy;return [cx+c*u-s*v,cy+s*u+c*v]};
-  return {id,z,width:Math.max(3,6*Math.min(sx,sy)),height:Math.max(15,46*sy),segments:paths.flatMap(path=>{const p=path.map(project);return p.slice(1).map((v,i)=>[p[i],v])})}
+  return {id,z,box:b,width:Math.max(3,6*Math.min(sx,sy)),height:Math.max(15,46*sy),segments:paths.flatMap(path=>{const p=path.map(project);return p.slice(1).map((v,i)=>[p[i],v])})}
  })
 }
 let activeRails=railSegments(layoutBases);
@@ -46,7 +47,7 @@ stage.addEventListener('layered-layout-change',e=>{const boxes=e.detail;shadowLa
 function inside(x,y,p){let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[i],[c,d]=p[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)yes=!yes}return yes}
 function surface(x,y){for(const [id,p] of surfaces)if(inside(x,y,p))return id;return null}
 function layerDepth(id){const el=$('layered-'+id);return el?Number(el.style.zIndex||getComputedStyle(el).zIndex)||0:0}
-function physicalLayer(id){return !$('layered-'+id).hidden&&layerDepth(id)>layerDepth('house')}
+function physicalLayer(id){return !!$('layered-'+id)&&!$('layered-'+id).hidden&&layerDepth(id)>layerDepth('house')}
 function intersectingObjects(x,y){return [...footprints.filter(([id,p])=>physicalLayer(id)&&inside(x,y,p)).map(([id])=>id),...activeRails.filter(r=>physicalLayer(r.id)&&railContact(x,y,r)).map(r=>r.id)]}
 function blocked(x,y){return intersectingObjects(x,y).length>0}
 function receiver(x,y){return blocked(x,y)?null:surface(x,y)}
@@ -152,7 +153,7 @@ function drawRailWindow(){
    return side<r.width+11/s&&gap>0&&gap<r.height+14/s;
   });
   if(!inBack.some(Boolean))continue;
-  const [bx,by,w,h]=shadowLayout[r.id]||layoutBases[r.id]||stage.terraceSpans[r.id].box;
+  const [bx,by,w,h]=shadowLayout[r.id]||r.box;
   fg.save();fg.setTransform(2*s,0,0,2*s,-2*left,-2*top);
   fg.translate(bx+w/2,by+h/2);fg.rotate((shadowLayout.rotations?.[r.id]||0)*Math.PI/180);
   fg.translate(-w/2,-h/2);
@@ -169,7 +170,7 @@ function drawRailWindow(){
  }
 }
 let travelX=0,travelY=0;
-let facingDir='s',last=null,shadow=null,particles=[],raf=null,angle=0,carry=0,lastKind=null,idleTimer=null,serial=0;
+let last=null,shadow=null,particles=[],raf=null,angle=0,carry=0,lastKind=null,idleTimer=null,serial=0;
 const exhaustPalette={r:"#a74736",o:"#f07836",y:"#ffbf51",w:"#fff0a8",d:"#4c5264",s:"#a8aab0",l:"#e6e2db"};
 const exhaustCels={
  flame:[
@@ -224,40 +225,45 @@ function cartoonWheelPose(angle){
 // Eight screen-space travel poses. N is away (rear), S is toward (front).
 // Wheel faces are perpendicular to the direction of travel in the floor plane.
 // Head-on wheels show their tread edge, not a sideways circular hub.
-const playerDirections=["e","se","s","sw","w","nw","n","ne"];
-const playerPoses={
- e: {heading:0,   axleX:0,  axleY:-6, faceX:8, faceWidth:.33,faceVisible:1,backVisible:0,backX:0,hatX:3,hatAngle:-3,hatPinX:4,jetX:-2,shellShade:-3,wheelPerspective:1,   wheelSlant:0, hub:1,   tread:0,   leftNear:false},
- se:{heading:45,  axleX:10, axleY:-3, faceX:5, faceWidth:.72,faceVisible:1,backVisible:0,backX:0,hatX:2,hatAngle:-5,hatPinX:2,jetX:-1,shellShade:-2,wheelPerspective:.73, wheelSlant:8, hub:.8,  tread:.35,leftNear:false},
- s: {heading:90,  axleX:11, axleY:0,  faceX:0, faceWidth:1,  faceVisible:1,backVisible:0,backX:0,hatX:0,hatAngle:-9,hatPinX:0,jetX:0, shellShade:0, wheelPerspective:.52, wheelSlant:0, hub:0,   tread:1,   leftNear:null},
- sw:{heading:135, axleX:10, axleY:3,  faceX:-5,faceWidth:.72,faceVisible:1,backVisible:0,backX:0,hatX:-2,hatAngle:-13,hatPinX:-2,jetX:1,shellShade:2,wheelPerspective:.73,wheelSlant:-8,hub:.8,tread:.35,leftNear:true},
- w: {heading:180, axleX:0,  axleY:6,  faceX:-8,faceWidth:.33,faceVisible:1,backVisible:0,backX:0,hatX:-3,hatAngle:-15,hatPinX:-4,jetX:2,shellShade:3,wheelPerspective:1,  wheelSlant:0,hub:1,tread:0,leftNear:true},
- nw:{heading:-135,axleX:-10,axleY:3,  faceX:0, faceWidth:.72,faceVisible:0,backVisible:1,backX:-5,hatX:-2,hatAngle:-13,hatPinX:0,jetX:1,shellShade:2,wheelPerspective:.73,wheelSlant:8,hub:.8,tread:.35,leftNear:true},
- n: {heading:-90, axleX:-11,axleY:0,  faceX:0, faceWidth:1,  faceVisible:0,backVisible:1,backX:0,hatX:0,hatAngle:-9,hatPinX:0,jetX:0,shellShade:0,wheelPerspective:.52,wheelSlant:0,hub:0,tread:1,leftNear:null},
- ne:{heading:-45, axleX:-10,axleY:-3, faceX:0, faceWidth:.72,faceVisible:0,backVisible:1,backX:5,hatX:2,hatAngle:-5,hatPinX:0,jetX:-1,shellShade:-2,wheelPerspective:.73,wheelSlant:-8,hub:.8,tread:.35,leftNear:false}
-};
-function playerDirection(dx,dy,previous="s"){
- if(Math.hypot(dx,dy)<1.5)return previous;
- const a=Math.atan2(dy,dx),step=Math.PI/4;
- const prev=playerPoses[previous];
- if(prev){
-  const d=a-prev.heading*Math.PI/180;
-  if(Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))<=step/2+Math.PI/36)return previous;
+// Filter the motion vector over a few pixels so slow diagonal travel
+// doesn't alternate between individual horizontal and vertical samples.
+let heading=-Math.PI*.75,target=heading,turnTime=null;
+function steer(dx,dy,now){
+ const distance=Math.hypot(dx,dy);
+ if(!distance)return;
+ const decay=Math.exp(-distance/3.5);
+ travelX=travelX*decay+dx/distance*(1-decay);
+ travelY=travelY*decay+dy/distance*(1-decay);
+ if(Math.hypot(travelX,travelY)<.14)return;
+ target=Math.atan2(travelY,travelX);
+ if(turnTime===null)turnTime=now;
+}
+function stepTurn(now){
+ const dt=Math.max(0,Math.min(50,now-turnTime));
+ const delta=Math.atan2(Math.sin(target-heading),Math.cos(target-heading));
+ const step=animate()?delta*(1-Math.exp(-dt/45)):delta;
+ if(Math.abs(delta-step)<.003){
+  heading=target;turnTime=null;
+ }else{
+  heading+=step;turnTime=now;
  }
- return playerDirections[(Math.round(a/step)+8)%8];
+ applyPlayerFacing(heading);
 }
-
-function applyPlayerFacing(dir){
- const f=playerPoses[dir];facingDir=dir;
- cursor.style.setProperty('--arrow-turn',(f.heading+90)+'deg');
- const cap=dir==='n'?'translate(5px,-1px)':dir==='ne'?'translate(-10px,-1px) rotate(-46deg)':'translate(0px,-1px)';
- cursor.style.setProperty('--cap-pose',cap);
- cursor.dataset.dir=dir;cursor.dataset.heading=String(f.heading);
- cursor.style.setProperty('--look-x',dir.includes('e')?'.85px':dir.includes('w')?'-.85px':'0px');
- cursor.style.setProperty('--look-y',dir.includes('n')?'-.6px':dir.includes('s')?'.5px':'0px');
- const props={"--axle-x":f.axleX+"px","--axle-y":f.axleY+"px","--face-x":f.faceX+"px","--face-width":f.faceWidth,"--face-visible":f.faceVisible,"--back-visible":f.backVisible,"--back-x":f.backX+"px","--hat-x":f.hatX+"px","--hat-angle":f.hatAngle+"deg","--hat-pin-x":f.hatPinX+"px","--jet-x":f.jetX+"px","--shell-shade":f.shellShade+"px","--wheel-perspective":f.wheelPerspective,"--wheel-slant":f.wheelSlant+"deg","--hub-visible":f.hub,"--tread-visible":f.tread,"--left-wheel-z":f.leftNear===false?0:2,"--right-wheel-z":f.leftNear===true?0:2,"--left-wheel-scale":f.leftNear===false?.84:1,"--right-wheel-scale":f.leftNear===true?.84:1};
- for(const [key,value] of Object.entries(props))cursor.style.setProperty(key,String(value));
+function applyPlayerFacing(angle){
+ const dx=Math.cos(angle),dy=Math.sin(angle),side=Math.abs(dx);
+ const set=(k,v)=>cursor.style.setProperty('--'+k,String(v));
+ cursor.dataset.heading=String(angle*180/Math.PI);
+ set('arrow-turn',(angle+Math.PI/2)+'rad');
+ const lean=-Math.tanh(3*dx);
+ set('cap-pose','translate('+(lean*5-4.5)+'px,'+(-1+Math.min(0,dy))+ 'px) rotate('+(lean*21-23)+'deg)');
+ set('look-x',dx*.85+'px');set('look-y',dy*.55+'px');
+ set('wheel-perspective',.52+.48*side);
+ set('wheel-slant',16*dx*dy+'deg');
+ set('hub-visible',side);set('tread-visible',1-side);
+ set('left-wheel-scale',1-.16*Math.max(0,dx));
+ set('right-wheel-scale',1+.16*Math.min(0,dx));
 }
-applyPlayerFacing('nw');
+applyPlayerFacing(heading);
 
 function drawExhaustCel(g,cel,x,y,scale,alpha){
  g.globalAlpha=alpha;const left=Math.round(x-cel[0].length*scale/2),top=Math.round(y-cel.length*scale);
@@ -267,29 +273,34 @@ function drawExhaustCel(g,cel,x,y,scale,alpha){
 function enabled(){return !stage.classList.contains('layout-editing')&&toggle.checked&&stage.dataset.foundation==='raw'&&!$('layered-house').hidden}
 function animate(){return motion.checked&&!reduce.matches}
 function trace(p){g.moveTo(...p[0]);for(const q of p.slice(1))g.lineTo(...q);g.closePath()}
-function drawFrame(now){raf=null;drawRailWindow();g.clearRect(0,0,W,H);if(!enabled()||cursor.hidden){canvas.hidden=true;return}canvas.hidden=false;g.save();g.beginPath();for(const [,p] of surfaces)trace(p);g.clip();if(shadow){const width=17*(1+shadow.dist/180);g.save();g.translate(shadow.x,shadow.y);g.scale(1,.40);const grad=g.createRadialGradient(0,0,0,0,0,width);grad.addColorStop(0,'rgba(30,25,35,'+Math.max(.25,.7-shadow.dist/190)*(shadow.edge??1)+')');grad.addColorStop(.65,'rgba(35,29,39,.22)');grad.addColorStop(1,'rgba(35,29,39,0)');g.fillStyle=grad;g.fillRect(-width,-width,width*2,width*2);g.restore()}
+function drawFrame(now){
+ raf=null;
+ if(turnTime!==null&&last&&!cursor.hidden){
+  stepTurn(performance.now());
+  const rect=stage.getBoundingClientRect();
+  if(rect.width&&rect.height)Object.assign(last,placePlayer(last.cx-rect.left,last.cy-rect.top,rect));
+  if(turnTime!==null)requestFrame();
+ }
+ drawRailWindow();g.clearRect(0,0,W,H);if(!enabled()||cursor.hidden){canvas.hidden=true;return}canvas.hidden=false;g.save();g.beginPath();for(const [,p] of surfaces)trace(p);g.clip();if(shadow){const width=17*(1+shadow.dist/180);g.save();g.translate(shadow.x,shadow.y);g.scale(1,.40);const grad=g.createRadialGradient(0,0,0,0,0,width);grad.addColorStop(0,'rgba(30,25,35,'+Math.max(.25,.7-shadow.dist/190)*(shadow.edge??1)+')');grad.addColorStop(.65,'rgba(35,29,39,.22)');grad.addColorStop(1,'rgba(35,29,39,0)');g.fillStyle=grad;g.fillRect(-width,-width,width*2,width*2);g.restore()}
 particles=particles.filter(p=>now-p.born<p.life);for(const p of particles){const age=Math.max(0,(now-p.born)/p.life),frames=exhaustCels[p.kind],frame=p.kind==='smoke'?Math.min(frames.length-1,Math.floor(age*frames.length)):(Math.floor((now-p.born)/58)+p.seed)%frames.length;drawExhaustCel(g,frames[frame],p.x,p.y-(p.kind==='smoke'?8*age:0),p.kind==='smoke'?(age>.65?2:1):p.scale,p.kind==='smoke'?.4*Math.min(1,age*9)*(1-age):.92*Math.min(1,(1-age)/.32))}
 g.restore();g.globalAlpha=1;canvas.dataset.fire=String(particles.filter(p=>p.kind==='flame').length);canvas.dataset.smoke=String(particles.filter(p=>p.kind==='smoke').length);if(particles.length||(!railWindow.hidden&&animate()))requestFrame()}
 stage.addEventListener('layered-layout-change',requestFrame);
 const railObserver=new MutationObserver(requestFrame);
-for(const r of railPaths)railObserver.observe($('layered-'+r.id),{attributes:true,attributeFilter:['hidden']});
-document.addEventListener('input',requestFrame);
-function requestFrame(){if(raf===null)raf=requestAnimationFrame(drawFrame)}
-function hide(){stage.classList.remove('behind-chart');travelX=travelY=0;delete cursor.dataset.cheer;railWindow.hidden=true;clearObjectShadows();delete cursor.dataset.stairDirection;delete cursor.dataset.stairCorner;delete cursor.dataset.objectOverlap;cursor.hidden=true;stage.classList.remove('player-active');shadow=null;last=null;particles=[];carry=0;lastKind=null;if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;g.clearRect(0,0,W,H);canvas.hidden=true;canvas.dataset.fire=canvas.dataset.smoke='0'}
-function resetWheel(){for(const k of ['--tire-wide','--tire-tall','--body-wide','--body-tall'])cursor.style.setProperty(k,'1');cursor.style.setProperty('--wheel-suspension','0px');cursor.dataset.dashing='false'}
-function emit(from,to,speed,now){const fire=exhaustProfile(speed),smoke=smokeProfile(speed),kind=fire.fire?'flame':smoke.active?'smoke':null;if(!kind||!from||from.id!==to.id||Math.hypot(to.x-from.x,to.y-from.y)>180){carry=0;lastKind=null;return}if(kind!==lastKind)carry=0;lastKind=kind;const result=trailSamples(from,to,kind==='flame'?fire.spacing:smoke.spacing,carry,48);carry=result.carry;for(const p of result.points){if(receiver(p.x,p.y)!==to.id)continue;particles.push({x:p.x,y:p.y,kind,born:now,life:kind==='flame'?430+fire.fire*180:480+smoke.energy*180,scale:kind==='flame'?Math.round(fire.size):1,seed:serial++%12})}if(particles.length>120)particles.splice(0,particles.length-120)}
-function move(e){if(!enabled()||e.pointerType==='touch'){hide();return}const rect=stage.getBoundingClientRect();if(!rect.width||!rect.height)return;const u=e.clientX-rect.left,v=e.clientY-rect.top;
-if(u<0||v<0||u>rect.width||v>rect.height){hide();return}
-// The tip is the hotspot. Wheels and ground effects follow the axle below it.
-if(last&&e.type==='pointermove'){
- const dx=e.clientX-last.cx,dy=e.clientY-last.cy;
- travelX+=dx;travelY+=dy;
- if(Math.hypot(travelX,travelY)>=3){
-  applyPlayerFacing(playerDirection(travelX,travelY,facingDir));
-  travelX=travelY=0;
+function watchRails(){
+ for(const r of activeRails){
+  const el=$('layered-'+r.id);
+  if(el)railObserver.observe(el,{attributes:true,attributeFilter:['hidden']});
  }
 }
-const heading=playerPoses[facingDir].heading*Math.PI/180;
+watchRails();stage.addEventListener('layered-layout-change',watchRails);
+document.addEventListener('input',requestFrame);
+function requestFrame(){if(raf===null)raf=requestAnimationFrame(drawFrame)}
+function hide(){turnTime=null;target=heading;stage.classList.remove('behind-chart');travelX=travelY=0;delete cursor.dataset.cheer;railWindow.hidden=true;clearObjectShadows();delete cursor.dataset.stairDirection;delete cursor.dataset.stairCorner;delete cursor.dataset.objectOverlap;cursor.hidden=true;stage.classList.remove('player-active');shadow=null;last=null;particles=[];carry=0;lastKind=null;if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;g.clearRect(0,0,W,H);canvas.hidden=true;canvas.dataset.fire=canvas.dataset.smoke='0'}
+function resetWheel(){for(const k of ['--tire-wide','--tire-tall','--body-wide','--body-tall'])cursor.style.setProperty(k,'1');cursor.style.setProperty('--wheel-suspension','0px');cursor.dataset.dashing='false'}
+function emit(from,to,speed,now){const fire=exhaustProfile(speed),smoke=smokeProfile(speed),kind=fire.fire?'flame':smoke.active?'smoke':null;if(!kind||!from||from.id!==to.id||Math.hypot(to.x-from.x,to.y-from.y)>180){carry=0;lastKind=null;return}if(kind!==lastKind)carry=0;lastKind=kind;const result=trailSamples(from,to,kind==='flame'?fire.spacing:smoke.spacing,carry,48);carry=result.carry;for(const p of result.points){if(receiver(p.x,p.y)!==to.id)continue;particles.push({x:p.x,y:p.y,kind,born:now,life:kind==='flame'?430+fire.fire*180:480+smoke.energy*180,scale:kind==='flame'?Math.round(fire.size):1,seed:serial++%12})}if(particles.length>120)particles.splice(0,particles.length-120)}
+// Recompute the axle and all depth tests during turns, even after the
+// mouse stops. Only real pointer movement emits particles.
+function placePlayer(u,v,rect){
 const left=u-15-19*Math.cos(heading),top=v-14-19*Math.sin(heading);
 const x=(left+14)*W/rect.width,y=(top+32)*H/rect.height;
 const box=shadowLayout['star-projector'];
@@ -298,7 +309,7 @@ if(box){
  const localY=(x-bx-w/2)*Math.sin(theta)+(y-by-h/2)*Math.cos(theta);
  stage.classList.toggle('behind-chart',localY<h*.16);
 }
-const now=performance.now(),id=receiver(x,y),roll=!!id,prior=cursor.dataset.drive;
+const id=receiver(x,y),roll=!!id,prior=cursor.dataset.drive;
 cursor.hidden=false;stage.classList.add('player-active');cursor.style.left=left+'px';cursor.style.top=top+'px';cursor.dataset.animate=String(animate());cursor.dataset.drive=roll?'roll':'flight';cursor.dataset.flight=roll?'ground':'hover';cursor.dataset.groundSupport=id||'none';
 if(prior!==cursor.dataset.drive)cursor.dataset.driveAnim=roll?'land':'launch';
 const overlap=blocked(x,y);
@@ -311,6 +322,16 @@ if(shadow&&shadow.y>257&&shadow.y<431&&shadow.x<834){
 }
 cursor.dataset.shadowSurface=shadow?.id||'none';
 if(!roll||!animate()){particles=[];carry=0;lastKind=null;resetWheel()}
+return {x,y,id};
+}
+function move(e){if(!enabled()||e.pointerType==='touch'){hide();return}const rect=stage.getBoundingClientRect();if(!rect.width||!rect.height)return;const u=e.clientX-rect.left,v=e.clientY-rect.top;
+if(u<0||v<0||u>rect.width||v>rect.height){hide();return}
+const now=performance.now();
+if(last&&e.type==='pointermove'){
+ steer(e.clientX-last.cx,e.clientY-last.cy,now);
+ if(turnTime!==null)stepTurn(now);
+}
+const {x,y,id}=placePlayer(u,v,rect),roll=!!id;
 if(last){const dx=e.clientX-last.cx,dy=e.clientY-last.cy,dt=Math.max(8,now-last.t),speed=Math.hypot(dx,dy)/dt;if(roll&&last.id&&animate()){angle=wheelTravelAngle(angle,dx,dy);const pose=cartoonWheelPose(angle),energy=Math.min(1,.35+speed*.8);cursor.dataset.wheelFrame=String(pose.frame);for(const [k,v] of Object.entries({'--wheel-pose':pose.rotation+'deg','--tread-y':pose.tread+'px','--tire-wide':1+(pose.wide-1)*energy,'--tire-tall':1+(pose.tall-1)*energy,'--wheel-suspension':pose.bounce*energy+'px','--body-wide':1+(pose.wide-1)*energy*.22,'--body-tall':1+(pose.tall-1)*energy*.22}))cursor.style.setProperty(k,String(v));emit(last,{x,y,id},speed,now)}}
 last={x,y,id,cx:e.clientX,cy:e.clientY,t:now};if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=setTimeout(()=>{travelX=travelY=0;resetWheel();cursor.style.removeProperty("--look-x");cursor.style.removeProperty("--look-y")},140);requestFrame()}
 stage.addEventListener('open-mailbox',hide);stage.addEventListener('layered-edit-mode',hide);stage.addEventListener('pointermove',move);stage.addEventListener('pointerdown',e=>{
