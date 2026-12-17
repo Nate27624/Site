@@ -150,18 +150,21 @@ function register(){
  const burst=trigger([804,116,1035,428],5);
  for(const [j,x,y,r] of [[0,992,152,18],[1,993,213,16]]){
  part('planet '+j,x-r-2,y-r-2,2*r+4,2*r+4,'M'+(x-r)+' '+y+'a'+r+' '+r+' 0 1 1 '+2*r+' 0a'+r+' '+r+' 0 1 1 -'+2*r+' 0',(c,t)=>{
- const a=(j?.89:-.89)+t*(j?.16:.108)+tau*(.5-.5*cos(PI*burst()));
- const X=921+114*cos(a),Y=183+41*sin(a)+(j?-1:1)*.062*(X-921);
+ const a=(j?.91:-.83)+t*(j?.16:.108)+tau*(.5-.5*cos(PI*burst()));
+ const u=(j?118:111)*cos(a),v=(j?42:40)*sin(a);
+ const X=(j?921:917)+u,Y=(j?181:161)+v-(j?.11:.085)*u;
  c.translate(X-x,Y-y);glow(x,y,29,j?'#ff9a00':'#c88bff',.48);
- },c=>{c.fillStyle='#130e46';c.fillRect(x-r,y-r,r*2,r*2);
- c.strokeStyle='#ffc455';c.lineWidth=1.4;c.beginPath();c.ellipse(921,183,114,41,j?-.062:.062,0,tau);c.stroke()})
+ },()=>{})
  }
- // Continue both orbit lines through the original planet locations.
- base.save();base.translate(1842,0);base.scale(-1,1);
- for(const [x,y] of [[850,152],[849,213]]){
- base.save();base.beginPath();base.ellipse(x,y,23,23,0,0,tau);base.clip();base.drawImage(art,0,0);base.restore()
+ // Reconstruct the gold curves from their entry and exit tangents.
+ for(const [x,y,r,path] of [[992,152,21,'M968 145 Q991 152 1016 171'],[993,213,19,'M970 216 Q992 211 1014 198']]){
+ base.save();base.beginPath();base.arc(x,y,r,0,tau);base.clip();
+ const sky=base.createLinearGradient(x-r,y,x+r,y);
+ sky.addColorStop(0,'#271047');sky.addColorStop(1,'#10093a');
+ base.fillStyle=sky;base.fillRect(x-r,y-r,2*r,2*r);
+ base.shadowColor='#ff8507';base.shadowBlur=5;base.lineWidth=1.8;base.strokeStyle='#ffce4e';
+ base.stroke(new Path2D(path));base.restore()
  }
- base.restore();
  const turn=trigger([1505,440,1587,510],2);
  part('vault',1513,444,60,68,'M1518 476a25 30 0 1 1 50 0a25 30 0 1 1 -50 0',c=>{c.translate(1543,476);c.scale(.83,1);c.rotate(tau*(.5-.5*cos(turn()*PI)));c.scale(1/.83,1);c.translate(-1543,-476)},'#532116');
  let fallen=false,bookTime=-5;
