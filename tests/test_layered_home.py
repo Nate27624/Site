@@ -26,7 +26,7 @@ try:
             assert stage.is_visible()
             assert page.locator('#layout-editor, #layout-edit-toggle').count()==0
             assert not page.locator('#layered-tools').is_visible()
-            for name in ['napping-cat','reading-chair','lab-puppy','portrait','star-projector','orrery','garden-vines','mailbox']:
+            for name in ['napping-cat','reading-chair','lab-puppy','portrait','star-projector','orrery','garden-vines','mailbox','spillway','media-console']:
                 page.locator('#layered-'+name).wait_for(state='visible')
             assert page.evaluate("""() => {
                 const z = id=>+getComputedStyle(document.getElementById('layered-'+id)).zIndex;
@@ -49,6 +49,12 @@ try:
             def point(x, y):
                 return box['x'] + x*box['width']/1344, box['y'] + y*box['height']/756
 
+            page.wait_for_function("""() => {
+                const fall=document.getElementById('layered-spillway');
+                if (!fall || fall.getBoundingClientRect().bottom<innerHeight-1) return false;
+                const g=fall.getContext('2d');
+                return g.getImageData(200, fall.height-4, 1, 1).data[3]>220;
+            }""")
             r = room.bounding_box()
             for name, x, y in [('hanging-pan-0',329,292), ('cherry-stool-2',443,417)]:
                 page.mouse.click(r['x']+(x-42)*r['width']/488, r['y']+(y-118)*r['height']/388)

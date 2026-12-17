@@ -87,7 +87,7 @@ cursor.insertAdjacentHTML('beforeend',`<svg class="pointer-pal" viewBox="0 0 35 
 // The rug is already a floor receiver, so do not darken it a second time.
 const objectShadowToggle=$('layered-object-shadow-toggle');
 const maskSupported=CSS.supports('mask-image','url("x")')||CSS.supports('-webkit-mask-image','url("x")');
-const objectShadows=Object.keys(layoutBases).filter(id=>id!=='rocket').map(id=>{
+const objectShadows=Object.keys(layoutBases).filter(id=>id!=='rocket'&&id!=='koi-pond').map(id=>{
  const im=$('layered-'+id),el=document.createElement('span');
  el.className='layered-object-shadow';el.dataset.receiver=id;el.hidden=true;
  el.setAttribute('aria-hidden','true');im.after(el);

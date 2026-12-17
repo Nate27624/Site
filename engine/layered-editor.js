@@ -29,7 +29,7 @@ function sprite(id,label,box,draw,host=null){
 
    }
   }
-  if(host==='koi-pond')window.addEventListener('resize',follow);
+  if(host==='koi-pond'){c.id='layered-spillway';window.addEventListener('resize',follow)}
   new MutationObserver(follow).observe(parent,{attributes:true,attributeFilter:['style']});follow();
  }else{
   defaults[id]=box;c.id='layered-'+id;c.className='realm-sprite';stage.append(c);
@@ -617,7 +617,7 @@ function addition(id,label,box,rect,path,animate){
  })
 }
 addition('media-console','Lounge • stereo cabinet',[199,377,121,116],[264,473,181,171],
- 'M269 576L279 572V524L304 517V493L387 475L406 478V504L421 497L427 501V550L440 554V565L435 567V603L425 605V601L324 629L319 641H310L307 619L282 612V625L272 623V591L269 589Z',
+ 'M269 576L279 572V524L304 517V493L387 475L406 478V504L421 497L427 501V550L440 554V565L435 567V603L425 605V601L324 629L319 634H310L308 605L283 599V617L272 614V591L269 589Z',
  (t,a)=>{oval(57,101,51,6,'#37162650')});
 sprite('mountain-screen','Lounge • mountain sunset',[239,386,55,50],(t,a)=>{
  g.save();g.clip(new Path2D('M4 10L50 1V36L4 48Z'));
@@ -749,7 +749,7 @@ const waterShape=new Path2D('M76 683L202 684L242 675L391 670L508 697L516 730L477
 function preparePool(){
  const c=bank.getContext('2d');
  c.translate(-15,-605);
- const edge=new Path2D('M24 654L57 643L70 648L88 631L97 647L123 653L136 647L163 659L177 646L199 654L225 638L242 623L251 634L271 625L298 643L309 634L327 639L345 626L362 637L373 629L390 640L406 639L420 652L432 647L449 658L505 671L546 689L521 708L506 742L531 767L559 775L559 793L535 801L533 832L519 853L494 865L451 863L412 888L389 884L373 868L348 874L320 850L298 843L266 831L263 773L55 696L53 774L26 756Z');
+ const edge=new Path2D('M24 654L57 643L70 648L88 631L97 647L123 653L136 647L163 659L177 646L199 654L225 638L242 623L251 634L271 625L298 643L309 634L327 639L345 626L362 637L373 629L390 640L406 639L420 652L432 647L449 658L505 671L546 689L525 706L514 747L537 759L559 775L559 793L535 801L514 821L508 846L499 873L495 883L487 860L480 850L470 916L464 919L458 874L450 866L436 920L427 921L421 878L410 891L395 889L380 872L365 867L350 909L344 914L339 865L329 891L324 896L318 856L312 851L302 876L297 878L291 844L282 852L279 830L266 829L263 773L55 696L53 774L26 756Z');
  c.save();c.clip(edge);
  c.filter='saturate(69%) brightness(97%) contrast(93%)';c.drawImage(accents,0,0);c.filter='none';
  // Recover open water behind both koi. Preserve lily pads around their swim lanes.
@@ -769,12 +769,21 @@ function preparePool(){
  c.fillStyle=tint;c.fillRect(45,663,500,120);c.restore();c.restore();
  // Suppress sky around the individual trailing leaves along the underside.
  const region=c.getImageData(0,0,560,320),d=region.data;
- for(let y=811;y<921;y++)for(let x=276;x<522;x++){
+ for(let y=809;y<923;y++)for(let x=276;x<522;x++){
   const i=((y-605)*560+x-15)*4;
   if(y<835&&x>352&&x<410)continue;
-  if(d[i+2]>d[i]*1.32&&d[i+2]>d[i+1]*1.42)d[i+3]=0
+  if(d[i+2]>d[i]*1.12&&d[i+2]>d[i+1]*1.2)d[i+3]=0
  }
  c.putImageData(region,0,0);
+ // Draw separate saplings in the gap between the old tree roots and the new bank.
+ function borderPlants(x,y,scale){
+  c.save();c.translate(x,y);c.scale(scale,scale);c.translate(-307,-646);
+  c.filter='saturate(75%)';
+  c.clip(new Path2D('M243 653L246 642L254 641L249 633L263 636L261 627L267 632L276 626L276 631L287 629L283 636L295 640L307 638L312 630L320 634L327 623L337 626L341 618L348 625L359 624L355 631L368 636L365 641L383 636L388 644L375 658L349 664L324 658L303 662L277 654L258 666Z'));
+  c.drawImage(accents,0,0);c.restore()
+ }
+ borderPlants(137,645,1.05);borderPlants(78,647,.61);borderPlants(221,648,.55);
+ borderPlants(524,701,.47);
  const paths=['M318 723Q321 711 340 704L355 693L354 700L374 699L388 690L385 700L391 709L376 707L358 721L361 727L344 725Q332 729 318 723Z',
  'M384 740Q387 724 406 719L419 710L417 717L439 715L452 706L449 717L455 725L439 723L419 740L424 744L410 742Q397 746 384 740Z'];
  for(const [i,x,y] of [[0,354,710],[1,419,727]]){
@@ -786,12 +795,12 @@ function preparePool(){
 }
 function swim(t,i){
  const phase=t*(i?.217:.188)+i*1.4+.55;
- const rx=i?65:78,ry=i?15:13;
- const x=(i?392:288)+rx*cos(phase),y=(i?730:704)+ry*sin(phase)+.053*rx*cos(phase);
+ const rx=i?50:64,ry=i?10:9;
+ const x=(i?408:271)+rx*cos(phase),y=(i?726:703)+ry*sin(phase)+.053*rx*cos(phase);
  const dx=-rx*sin(phase),dy=ry*cos(phase)+.053*dx;
  g.save();g.translate(x,y);g.scale(1,.56);
  g.rotate(Math.atan2(dy/.56,dx)+PI+.30);
- const s=i?.88:.98;g.scale(s,s*1.48);
+ const s=i?.86:.92;g.scale(s,s*1.48);
  g.shadowColor='#042e52a0';g.shadowOffsetY=3;g.shadowBlur=3;
  for(let j=0;j<14;j++){
   const q=j/13,tail=q*q*4.1*sin(t*4.5-4*q+i);
@@ -799,7 +808,7 @@ function swim(t,i){
  }
  g.restore();
 }
-function cascade(t,bottom){
+function gardenCascade(t,bottom){
  // Warp the bright strands around a curved crest, then accelerate the flow.
  const sheet=new Path2D('M54 685Q156 719 266 765L263 '+bottom+'H54Z');
  g.save();g.clip(sheet);
@@ -809,8 +818,11 @@ function cascade(t,bottom){
   const x=54+i*2,y=lip(x),u=i/106;
   const offset=sin(t*1.3+u*19)*1.05;
   g.globalAlpha=.88;
-  g.drawImage(accents,x,y-5,2,145,x,y-5,2.3,145);
-  for(let h=y+140;h<bottom;h+=84)g.drawImage(accents,x,783,2,84,x+offset*.3,h,2.6,85);
+  g.drawImage(accents,x,y-5,2,66,x,y-5,2.25,66);
+  const extent=bottom-y-61;
+  if(extent>0)g.drawImage(accents,x,y+61,2,65,x,y+61,2.25,extent+1);
+  g.globalAlpha=.13+.07*sin(t*2+i);
+  path('#b3f8ff',.9,x,y+8,x+offset,y+65,x+.5*offset,bottom)
  }
  g.globalAlpha=1;
  g.fillStyle=ramp(0,690,0,bottom,'#78e4ff10','#57b9d94a','#679fd568');
@@ -853,7 +865,7 @@ sprite('water','',[0,0,560,340],(t,a)=>{
  }
  if(a<2.4)oval(350,721,63*a,24*a,null,'rgba(209,253,255,'+.63*(1-a/2.4)+')',1.6);
  g.restore();
- cascade(t,g.canvas.height/2+605)
+ gardenCascade(t,g.canvas.height/2+605)
 },'koi-pond');
 sprite('petals','',[0,0,260,241],(t,a)=>{
  for(let i=0;i<20;i++){
