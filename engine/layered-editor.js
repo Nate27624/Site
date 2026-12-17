@@ -743,6 +743,24 @@ sprite('table-light','',[0,0,300,216],(t,a)=>{
 // The bank, moving fish and falling sheet all use the same local coordinates.
 const pool=$('layered-koi-pond');
 const bank=document.createElement('canvas'),fish=[];
+const lilyPads=document.createElement('canvas');
+lilyPads.width=360;lilyPads.height=108;
+// Cache leaf and flower silhouettes from the fish-free pond, in bank pixel space.
+function prepareLilyPads(c){
+ const ctx=lilyPads.getContext('2d'),w=lilyPads.width,h=lilyPads.height;
+ const pixels=c.getImageData(160-15,666-605,w,h),d=pixels.data;
+ const mask=new Uint8Array(w*h);
+ for(let p=0;p<mask.length;p++){
+  const r=d[p*4],green=d[p*4+1],b=d[p*4+2];
+  if(green>b+3 || r>b+5 || (r>88 && r>b*.85 && green>60))mask[p]=1;
+ }
+ for(let p=w+1;p<mask.length-w-1;p++){
+  if(mask[p])continue;
+  const adjacent=mask[p-1]+mask[p+1]+mask[p-w]+mask[p+w];
+  d[p*4+3]=adjacent>=2?255:adjacent?145:0;
+ }
+ ctx.putImageData(pixels,0,0)
+}
 bank.width=560;bank.height=320;
 const lip=x=>689+.366*(x-54);
 const waterShape=new Path2D('M76 683L202 684L242 675L391 670L508 697L516 730L477 756L414 767L354 781L292 763Z');
@@ -791,6 +809,7 @@ function preparePool(){
   const ctx=body.getContext('2d');ctx.translate(41-x,23-y);ctx.clip(new Path2D(paths[i]));
   ctx.filter='saturate(82%)';ctx.drawImage(accents,0,0);fish.push(body)
  }
+ prepareLilyPads(c);
  pool.style.opacity='0';paused=false
 }
 function swim(t,i){
@@ -864,6 +883,8 @@ sprite('water','',[0,0,560,340],(t,a)=>{
   oval(x,y,12+f*22,4+f*9,null,'rgba(143,228,234,'+.43*sin(f*PI)+')',1)
  }
  if(a<2.4)oval(350,721,63*a,24*a,null,'rgba(209,253,255,'+.63*(1-a/2.4)+')',1.6);
+ // Keep swimming and surface ripples behind the floating plants.
+ g.drawImage(lilyPads,160,666);
  g.restore();
  gardenCascade(t,g.canvas.height/2+605)
 },'koi-pond');
