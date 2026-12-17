@@ -800,7 +800,7 @@ function swim(t,i){
  const dx=-rx*sin(phase),dy=ry*cos(phase)+.053*dx;
  g.save();g.translate(x,y);g.scale(1,.56);
  g.rotate(Math.atan2(dy/.56,dx)+PI+.30);
- const s=i?.86:.92;g.scale(s,s*1.48);
+ const s=i ? .60 : .64;g.scale(s,s*1.48);
  g.shadowColor='#042e52a0';g.shadowOffsetY=3;g.shadowBlur=3;
  for(let j=0;j<14;j++){
   const q=j/13,tail=q*q*4.1*sin(t*4.5-4*q+i);
