@@ -33,6 +33,15 @@ try:
                 return z('sofa')<z('napping-cat') && z('napping-cat')<z('coffee-table')
                     && z('reading-chair')<z('garden-vines') && z('workstation')<z('desk-monitors') && z('desk-monitors')<z('desk-chair')
             }""")
+        room = page.locator('#arched-kitchen')
+        room.wait_for(state='visible')
+        assert room.locator('[data-kitchen-part^="cherry-stool-"]').count() == 3
+        assert room.locator('[data-kitchen-part^="hanging-pan-"]').count() == 4
+        for name in ('pastry-chef', 'walnut-island', 'simmer', 'enamel-fridge', 'espresso-machine'):
+            assert room.locator(f'[data-kitchen-part="{name}"]').is_visible()
+        for name in ('portal-vortex', 'clock-face', 'satellite-dish'):
+            assert page.locator(f'[data-kitchen-part="{name}"]').is_visible()
+        assert not page.locator('[data-kitchen-part="striped-awning"]').is_visible()
         player = page.locator('#layered-player')
         for width, height in [(1344,756), (1000,760)]:
             page.set_viewport_size(dict(width=width, height=height))
@@ -40,6 +49,13 @@ try:
             def point(x, y):
                 return box['x'] + x*box['width']/1344, box['y'] + y*box['height']/756
 
+            r = room.bounding_box()
+            for name, x, y in [('hanging-pan-0',329,292), ('cherry-stool-2',443,417)]:
+                page.mouse.click(r['x']+(x-42)*r['width']/488, r['y']+(y-118)*r['height']/388)
+                page.wait_for_function("""name => {
+                    const part = document.querySelector('[data-kitchen-part="'+name+'"]');
+                    return Math.abs(parseFloat(part.style.rotate)) > 0.1
+                }""",arg=name,timeout=3000)
             for x,y in [(368,410), (991,420), (1137,211)]:
                 page.mouse.click(*point(x,y))
                 assert player.is_visible() and player.get_attribute('data-seat') == 'seated'

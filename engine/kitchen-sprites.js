@@ -720,7 +720,7 @@ async function mountBistro({root,parts}){
   layers.push(()=>{g.clearRect(...box);g.save();fn(g);g.restore()})
  }
  function press(box,fn){hits.push({box,fn})}
- function age(box){let start=-50;press(box,()=>start=t);return ()=>t-start}
+ function age(box){let start=-50;press(box,()=>start=reduced.matches?(start===-1?-50:-1):t);return ()=>t-start}
  function pulse(a,len){return a<len?sin(PI*a/len)**2:0}
  function glow(g,x,y,r,tint,a){
   const f=g.createRadialGradient(x,y,0,x,y,r);
@@ -743,8 +743,19 @@ async function mountBistro({root,parts}){
   for(let x=314+j%2*17;x<430;x+=34)b.fillRect(x,y+3,1,13)
  }
  b.restore();
+ // Carry clean tiles through the old post sockets up to the portal threshold.
+ const apron=surface('hearth-landing',189,354,365,174);
+ apron.save();apron.clip(new Path2D('M191 441L477 389L552 418V477L363 526L194 511Z'));
+ apron.drawImage(art,852,434,120,104,188,378,370,151);
+ const shade=apron.createLinearGradient(397,420,415,494);
+ shade.addColorStop(0,'#361b36b5');shade.addColorStop(1,'#66203c12');
+ apron.fillStyle=shade;apron.fillRect(188,378,370,151);apron.restore();
+ // The right pier meets the existing portal wall at its stone base.
+ const pier=surface('arch-return',497,220,56,226);
+ pier.save();pier.clip(new Path2D('M502 239L535 230L541 388L552 405V440L524 446L501 438Z'));
+ pier.drawImage(art,500,258,28,167,502,228,50,219);pier.restore();
  const wall=surface('hearth-arches',42,118,488,388);
- const outline='M47 284L93 266L105 248L218 219L242 177L261 152L345 151L435 152L504 163L525 213L525 426L496 421L460 432L471 462L282 497L203 473L100 460L47 441Z';
+ const outline='M47 284L93 266L105 248L218 219L242 177L261 152L345 151L435 152L504 163L525 213L525 426L496 421L460 432L314 484L282 497L203 473L100 460L47 441Z';
  draw(wall,outline,source);
  // Conceal the former pan shadows with the shadows of their independent sprites.
  for(const [i,x,y,r,top] of [[0,329,292,14,258],[1,359,293,16,253],[2,386,273,10,254],[3,416,277,11,256]]){
@@ -810,27 +821,28 @@ async function mountBistro({root,parts}){
    if(p.id.includes('far-')){g.translate(575,530);g.rotate(-.28-.16*sin(t*3)-.7*taste);g.translate(-575,-530)}
    g.drawImage(p.sprite,x,y);g.restore()
   }
-  const x=608-27*taste,y=516-19*taste-5*sin(t*3);
-  g.lineWidth=4;g.strokeStyle='#532f32';g.beginPath();g.moveTo(x,y);g.lineTo(678-90*taste,476+19*taste+4*cos(3*t));g.stroke();
+  const x=606-27*taste,y=516-19*taste-5*sin(t*3);
+  g.lineWidth=4;g.strokeStyle='#532f32';g.beginPath();g.moveTo(x,y);g.lineTo(699-111*taste,470+25*taste+4*cos(3*t));g.stroke();
   g.strokeStyle='#f3c675';g.lineWidth=1.6;g.stroke()
  });
 
- const islandPath='M206 404L254 395L275 393L317 387L366 378L424 368L477 380L478 392L469 396V456L282 496L272 491L247 481L212 468V418L206 414Z';
+ const islandPath='M206 404L254 395L275 393L317 387L366 378L424 368L477 380L478 392L469 396V450L319 482L282 496L272 491L247 481L212 468V418L206 414Z';
  const island=piece('walnut-island',[201,365,282,135],islandPath);
  const face=island.getContext('2d');
- face.save();face.clip(new Path2D('M321 429L467 398V455L319 488Z'));
- for(let i=0;i<30;i++){
-  const x=318+i*5,dy=(x-318)*-.203;
-  face.drawImage(art,288+i%6*5,437,5,39,x,427+dy,5.2,61)
+ face.save();face.clip(new Path2D('M315 424L469 395V454L315 487Z'));
+ for(let i=0;i<31;i++){
+  const x=315+i*5,dy=(x-318)*-.203;
+  face.drawImage(art,288+i%6*5,437,5,39,x,421+dy,5.2,65)
  }
  face.restore();
  // Extend the local tile pattern behind the three stool legs.
- wall.save();wall.clip(new Path2D('M322 437L469 415L469 468L329 497Z'));
- wall.drawImage(art,794,453,155,69,319,433,155,69);wall.restore();
+ wall.save();wall.clip(new Path2D('M314 433L469 402V469L314 499Z'));
+ wall.clearRect(314,402,156,99);wall.restore();
  for(const [i,x,y] of [[0,352,438],[1,397,428],[2,443,417]]){
   const seat=age([x-21,y-10,x+21,y+40]);
+  apron.fillStyle='#451b2f66';apron.beginPath();apron.ellipse(x,y+44,23,6,-.15,0,Math.PI*2);apron.fill();
   const stool=piece('cherry-stool-'+i,[x-25,y-13,50,66],
-   'M'+(x-21)+' '+y+'c0 -14 42 -15 42 -1v7q0 6 -8 7l9 35h-6l-6 -24 -7 3v22h-6v-15l-12 -3 -3 18h-6l8 -36q-8 -3 -7 -13Z',[x,y+45]);
+   'M'+(x-21)+' '+y+'c0 -14 42 -15 42 -1v6q0 5 -8 7l8 33h-5l-4 -15 -9 4v14h-5v-13l-13 -3 -3 15h-5l8 -37q-6 -1 -6 -10Z',[x,y+45]);
   stool.style.filter='drop-shadow(1px 2px 1px #38142d66)';
   layers.push(()=>stool.style.rotate=(seat()<2?6*sin(seat()*12)*Math.exp(-2.5*seat()):0)+'deg')
  }
@@ -879,6 +891,7 @@ async function mountBistro({root,parts}){
   requestAnimationFrame(render);
   if(root.hidden||ms-last<33)return;
   last=ms;t=ms/1000;
+  if(reduced.matches)t=0;
   for(const paint of layers)paint()
  }
  requestAnimationFrame(render)
