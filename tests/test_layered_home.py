@@ -55,6 +55,20 @@ try:
                 const g=fall.getContext('2d');
                 return g.getImageData(200, fall.height-4, 1, 1).data[3]>220;
             }""")
+            # The schematic, puppy and enclosure are independently painted.
+            page.wait_for_function("""() => {
+                const visible=(id,x,y)=>{
+                    const el=document.getElementById('layered-'+id);
+                    return el && !el.hidden && el.getContext('2d')
+                        .getImageData(x*el.width,y*el.height,1,1).data[3]>150;
+                };
+                return ['server-rack','lab-displays','lab-core','lab-gear','lab-bench','lab-mat']
+                    .every(id=>visible(id,.5,.5)) && visible('lab-puppy',.26,.37);
+            }""")
+            dog = page.locator('#layered-lab-puppy').bounding_box()
+            bench = page.locator('#layered-lab-bench').bounding_box()
+            assert bench['x'] < dog['x'] < dog['x']+dog['width'] < bench['x']+bench['width']
+            assert bench['y'] < dog['y']+dog['height'] < bench['y']+bench['height']*.55
             # Check painted pixels on the two cap sockets and the vault hub.
             page.wait_for_function("""() => {
                 const solid=(id,x,y)=>document.getElementById('layered-'+id)

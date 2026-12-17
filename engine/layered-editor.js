@@ -341,55 +341,6 @@ gardenPart('garden-vines','Trailing vines and garden rail',[1205,258,383,177],(t
  pivot(1539,306,-wave,()=>cut('M1522 303L1528 287 1542 278 1546 268 1558 274 1564 266 1578 278 1583 302 1574 308 1566 343 1556 316 1545 350 1542 324 1533 331Z'));
 });
 // The utility bay follows the two planes beneath the upper terrace.
-art('lab-lining','Lab • metal wall panels',[708,517,406,170],[708,517,406,170],(t,a)=>{
- function face(d,x,y,step,count,slant){
-  g.save();g.clip(new Path2D(d));
-  g.fillStyle=ramp(0,519,0,680,'#111724','#224354','#29505b','#322d41');
-  g.fillRect(708,517,406,170);
-  for(let i=0;i<count;i++){
-   const u=x+i*step,v=y+i*slant;
-   g.save();g.translate(u,v);g.transform(1,slant/step,0,1,0,0);
-   g.fillStyle=ramp(0,0,step,0,'#111726','#364d57','#223946','#1d303c','#131827');
-   g.fillRect(0,0,step,125);
-   for(let j=0;j<4;j++){
-    const h=j*32;
-    path('#111826',2,0,h,step,h);path('#73979b88',1,2,h+2,step-2,h+2);
-    oval(4,h+6,1.25,1.25,'#91aaa7');oval(step-5,h+6,1,1,'#bea271');
-   }
-   g.restore();
-  }
-  halo(845,614,139,'#15e5f2',.39);halo(1017,626,69,'#ffad4f',.16);
-  g.restore();
- }
- face('M719 598L779 536 820 526V618L719 660Z',710,562,22,6,-8);
- face('M819 529L1054 589V676L819 618Z',818,525,24,11,6);
- face('M1078 581L1114 562V644L1078 665Z',1076,577,20,3,-10);
-});
-art('lab-ducts','Lab • overhead conduits',[806,514,101,78],[990,650,125,97],(t,a)=>{
- cut('M1045 671L1063 675V684L1060 686V699L1068 705L1065 711L1040 706L1047 699V687L1044 684Z M1078 678L1088 680V687L1106 691V684L1113 686V700L1108 703L1085 697L1078 690Z M998 709L1008 706L1008 684L1015 681L1015 732L1005 735L1005 717L998 720Z');
- halo(1055,707,22,'#45dcff',.2);
-});
-art('lab-cubby','Lab • side instruments',[1070,555,65,105],[1330,690,95,147],(t,a)=>{
- cut('M1360 725L1390 739V772L1360 785Z M1339 759L1375 742V781L1345 799L1339 796Z M1380 709L1407 698L1414 700V730L1385 741L1361 735V719Z M1339 809L1361 801L1373 806V824L1353 832L1339 828Z M1377 793L1399 785L1412 791V807L1389 816L1377 811Z');
- halo(1354,778,20,'#44ddff',.16);
-});
-art('lab-core','Lab reactor',[782,543,132,142],[977,676,155,164],(t,a)=>{
- contact(1053,809,69,18);
- cut('M990.5 798Q990.5 791.5 1001 788L1001.5 780Q1003.5 774.5 1018.5 770.5L1019 766.5Q1011 763.5 1013 757L1015.5 757Q1018 763 1024.5 761.5L1028 753.5 1028 713Q1028.5 706.5 1043.5 702L1043.5 696.5 1049.5 692.5 1049.5 686 1060 686 1060 692 1065 696.5 1065.5 702.5Q1080.5 706 1081 713L1081 754 1084.5 761Q1091.5 761.5 1089.5 751Q1099 758.5 1089.5 765L1090 769.5Q1109 774 1108 782.5L1108 787.5Q1121 792 1119.5 806C1112.5 834 1000 835 990.5 806Z');
- halo(1054,747,65,'#2fe5ff',.38+.4*Math.exp(-a));
- g.globalCompositeOperation='lighter';
- for(let j=0;j<22;j++){
-  const f=(j*.618+t*.32+Math.exp(-a))%1;
-  g.globalAlpha=sin(f*PI);oval(1054+sin(j*32+f*4)*16,763-f*46,1.15,1.8,cyan);
- }
-});
-art('server-rack','Server rack',[704,557,92,113],[884,690,106,144],(t,a)=>{
- cut('M894 749.5L919.5 739.5 932 744 932 809 903.5 822.5 893.5 817.5Z M919.5 732L955 719.5 974 725.5 974 794 939.5 810 933.5 807.5 933.5 743.5 919.5 739Z');
- for(let j=0;j<12;j++){
-  const x=910+(j%3)*21,y=767+Math.floor(j/3)*12-j%3*10;
-  if(sin(j*5+t*1.9+Math.exp(-a)*5)>.2)halo(x,y,4,j%2?'#00efff':'#ffae25',.87);
- }
-});
 function sconce(t,a){
  pivot(1107,352,.05*sin(a*6)*Math.exp(-a),()=>{
   cut('M1104 348H1110V355L1122 363 1120 390 1107 397 1094 392 1093 364 1104 355Z');
@@ -482,24 +433,6 @@ art('crystal-cabinet','Starlight cabinet',[1156,375,63,97],[1394,457,95,147],(t,
  cut('M1409 530.5L1426.5 522 1431.5 522 1431.5 511Q1421 507 1429.5 502.5L1432.5 501.5C1416 485 1431.5 471 1443.5 471C1460.5 470.5 1469 490.5 1455.5 501Q1470 505.5 1457.5 511L1458 520 1464.5 522 1464.5 528.5 1472 530 1472 572.5 1459.5 580 1458.5 585.5 1450.5 585 1449.5 579.5 1416 572.5 1416 575.5 1409.5 575Z');
  halo(1443,494,27,'#c395ff',.28+.45*Math.exp(-a));
  for(let i=0;i<6;i++)star(1442+13*sin(t*.47+i),489+10*cos(t*.8+i*3),1.1+.6*sin(t*2+i),cyan);
-});
-art('lab-displays','Lab instrument screens',[890,556,112,74],[1105,678,167,110],(t,a)=>{
- cut('M1113.5 683L1158.5 691.5 1158.5 727 1113.5 716.5Z M1172.5 711L1218.5 720 1218.5 757 1172.5 745.5Z M1221.5 723L1270.5 735.5 1270.5 771 1221.5 759Z M1109.5 738.5L1124 734 1148.5 740.5 1148.5 771 1140.5 778 1109.5 769.5Z');
- for(const [x,y] of [[1119,690],[1174,711],[1224,724],[1112,740]]){
-  const f=(t*.25+x*.03+Math.exp(-a))%1;
-  path('#6defff69',1.25,x,y+f*20,x+30,y+5+f*20);halo(x+14,y+12,24,'#57dcff',.18);
- }
-});
-art('lab-bench','Lab bench and equipment',[899,616,141,93],[1106,757,193,125],(t,a)=>{
- contact(1197,857,74,14);
- cut('M1115.5 818.5L1142 805 1142 801 1149 799 1149.5 793 1152 793 1152.5 799 1156.5 802 1173.5 794.5 1178.5 795 1179.5 788.5 1182.5 788 1183 795.5 1193.5 798.5 1194 792 1210 784 1242 792.5 1242 808 1249.5 809.5 1249.5 816.5 1244 820 1244 832 1251.5 827.5 1261 830.5 1261 852.5 1251 860 1238.5 857 1238 862.5 1233 863.5 1213 872.5 1194.5 868.5 1194.5 878.5 1186.5 883 1178 881 1178 857.5 1160.5 877 1129 869 1119 867 1119 828 1115.5 826.5Z');
- halo(1226,803,12,'#ffb53d',.4+.35*sin(t*1.8));if(a<2)star(1169,778,5*sin(a*PI/2),cyan);
-});
-art('lab-lamp','Lab lantern',[993,567,62,78],[1254,717,80,101],(t,a)=>{
- pivot(1295,749,.07*sin(6*a)*Math.exp(-a),()=>{
-  cut('M1291.5 748.5Q1298 746.5 1295.5 755.5L1304.5 761.5 1303.5 780.5 1293.5 786 1283.5 781 1283 761.5 1291 756Z');
-  gleam(1295,775,36,t);
- });
 });
 art('terrace-fern','Terrace fern',[838,216,54,57],[817,465,78,89],(t,a)=>{
  contact(850,542,23,6);
@@ -601,15 +534,10 @@ function palm(t,a){
  pivot(335,563,.025*sin(t*.63)+.09*sin(a*5)*Math.exp(-a),()=>cut('M318 561.33L325.33 553 316.33 550.33 306 558Q304.33 541.33 326.67 542.67L313 532.67 325 536.33 320 522.67Q330.67 524 333 539.67Q342.67 522.33 357 529.67L345.33 538.67Q358.33 535.33 362.67 545.33L347 542.33 340 548Q354 544.67 360 559.67L344.67 552.67 350.33 560.33Q338 569.67 318 561.33Z'));
 }
 art('lounge-palm','Lounge palm',[400,535,68,79],[300,510,70,81],palm);
-art('lab-palm','Lab palm',[1012,617,51,58],[300,510,70,81],palm);
 art('study-palm','Study palm',[818,374,52,64],[300,510,70,81],palm);
 // Outer islands float together with their own water and reflected light.
 art('balcony-planter','Terrace • violet flowerpot',[856,435,64,61],[1130,565,70,72],(t,a)=>{
  g.translate(.65*sin(t*.8),0);cut('M1137 614L1148 602.5 1154.5 601.5 1145 592 1149 588.5 1159 593.5 1162 585.5 1158 578 1162.5 572.5 1167 574.5 1166.5 585 1171.5 590.5 1176 586.5 1170.5 575.5 1174.5 572 1179.5 574.5 1178.5 583.5 1184 588.5 1190.5 577 1197.5 574.5 1200 579.5 1190 590 1198.5 588.5 1205.5 595 1194 597 1199.5 601 1205.5 608.5 1197 610.5 1201.5 616.5 1201 634 1190.5 633.5 1190 647 1183.5 656.5 1167 656.5 1153 652.5 1152 645 1189.5 652.5 1191 639.5 1147 629.5 1147 620.5 1157.5 622 1153 609.5 1142 615.5Z');
-});
-art('core-feed','Lab • cyan coolant riser',[764,523,50,85],[940,650,60,112],(t,a)=>{
- cut('M940.5 718L976 705 980 695 980 668 1000 672 1000 718 997 724 987.5 728 940 746Z M1000.5 672.5L1014.5 669.5 1014.5 818 998 818 998 729 1001 723.5Z');
- halo(974,690,15,'#28eeff',.22+.04*sin(t));
 });
 function drift(t,a,phase){
  g.translate(0,1.5*sin(t*.49+phase)-4*Math.exp(-2*a)*sin(a*5));
@@ -715,10 +643,139 @@ addition('napping-cat','Sleeping ginger cat',[429,365,58,30],[547,473,76,37],
   g.translate(w*.5,h*.86);g.rotate(-.045*lift);
   g.scale(1+.008*cos(2*t),1+.028*sin(2*t)+.13*lift);g.translate(-w*.5,-h*.86)
  });
-addition('lab-puppy','Workshop robot dog',[834,664,71,43],[1089,745,80,65],
+// Workshop parts use coordinates relative to the reference's lower-right crop.
+// Keep the masks separate so a moving part never carries wall or floor pixels.
+function labPart(id,label,box,rect,outline,animate,prepare){
+ const [x,y,w,h]=rect;
+ let part;
+ sprite(id,label,box,(t,a)=>{
+  if(!accents.naturalWidth)return;
+  if(!part){
+   part=document.createElement('canvas');part.width=w;part.height=h;
+   const c=part.getContext('2d');
+   c.translate(-x,-y);c.clip(new Path2D(outline),'evenodd');
+   c.filter='saturate(83%) brightness(102%)';
+   c.drawImage(accents,-880,-630);c.filter='none';
+   if(prepare)prepare(c);
+  }
+  g.save();g.scale(box[2]/w,box[3]/h);g.translate(-x,-y);
+  const paint=()=>g.drawImage(part,x,y);
+  if(animate)animate(t,a,paint);else paint();
+  g.restore();
+ });
+}
+sprite('lab-lining','Workshop • slate brickwork',[680,510,510,177],()=>{
+ g.translate(-680,-510);
+ function brick(d,x,y,slope,width){
+  g.save();g.clip(new Path2D(d));g.translate(x,y);g.transform(1,slope,0,1,0,0);
+  g.fillStyle='#1b1526';g.fillRect(0,0,width,170);
+  for(let j=0;j<12;j++)for(let i=-1;i*32<width;i++){
+   const l=i*32+(j%2)*16,h=j*14;
+   g.fillStyle=ramp(l,h,l+4,h+13,'#564860',j%3===0?'#383144':'#383447','#292639');
+   g.fillRect(l+.6,h+.6,30.9,12.9);
+   path('#ab88933d',.8,l+2,h+1,l+28,h+1);
+  }
+  g.fillStyle=ramp(0,0,0,30,'#120f21ef','#17122700');g.fillRect(0,0,width,30);
+  g.restore();
+ }
+ brick('M687 648L777 537 798 530V619L687 665Z',685,575,-.404,115);
+ brick('M798 530L1055 591V677L798 619Z',797,529,.239,260);
+ brick('M1078 584L1150 549V630L1078 665Z',1077,584,-.485,76);
+ for(const [x,y,u,v] of [[692,660,798,617],[798,617,1054,674],[1079,661,1149,628]]){
+  path('#211624',6,x,y,u,v);path('#745052',1.4,x,y-3,u,v-3);
+ }
+ halo(888,592,68,'#2168df',.18);halo(824,570,40,'#ff9127',.21);
+});
+sprite('lab-mat','Workshop • violet mat',[761,632,285,96],()=>{
+ const rim=new Path2D('M9 42L96 2 280 41 190 89Z');
+ g.fillStyle=ramp(40,15,60,90,'#302143','#563876','#493161');g.fill(rim);
+ g.strokeStyle='#281a32';g.lineWidth=2.5;g.stroke(rim);
+ path('#e59242',2.5,16,42,97,5,272,42,189,85,16,42);
+ path('#ffde78',1,17,42,189,84,270,42);
+ halo(195,37,47,'#5136d7',.17);
+});
+labPart('server-rack','Workshop • twin servers',[715,541,98,126],[19,29,124,168],
+ 'M41 90L62 71 86 76 87 180 59 193 42 188Z M80 48L108 35 135 40 135 160 101 176 87 171 87 76 80 74Z',
+ (t,a,paint)=>{
+  oval(92,174,39,8,'#22132955');paint();
+  for(let i=0;i<21;i++){
+   const x=i%2?64+(i%3)*7:106+(i%3)*9,y=(i%2?98:66)+Math.floor(i/2)*8-(x-(i%2?64:106))*.36;
+   halo(x,y,3.8,'#43dfff',.28+.22*sin(t*2+i*5)+.36*Math.exp(-a));
+  }
+ });
+labPart('lab-shelf','Workshop • amber cell rack',[804,540,62,68],[130,15,79,89],
+ 'M135 37L141 29 155 22 173 26 180 24 198 33 202 47 197 61 199 69 194 91 188 95 183 90 147 83 145 73 141 84 138 72 140 60 134 51 139 45Z',
+ (t,a,paint)=>{paint();halo(171,55,34,'#ff921c',.21+.3*Math.exp(-a));});
+labPart('lab-vials','Workshop • plant cabinet',[807,587,55,76],[132,86,68,95],
+ 'M135 115L148 110 148 95 153 87 162 91 161 109 168 110 167 99 175 90 184 98 182 108 198 113 198 120 194 122 194 158 171 177 139 168 139 121 135 120Z');
+labPart('lab-displays','Workshop • robot blueprint',[863,543,93,86],[203,22,115,111],
+ 'M212 28L308 48 308 123 212 101Z',
+ (t,a,paint)=>{
+  paint();const y=39+((t*.16+Math.exp(-a))%1)*54;
+  path('#69eaff54',1.2,218,y,301,y+18);halo(259,74,42,'#29bdff',.14+.29*Math.exp(-a));
+ });
+labPart('lab-scope','Workshop • telemetry',[949,576,31,46],[308,69,40,58],
+ 'M311 72L345 79 345 124 311 116Z',
+ (t,a,paint)=>{
+  paint();const q=t*.5+tau*Math.exp(-a*1.8);
+  path('#93faff99',1,327,98,327+10*cos(q),98+13*sin(q));
+ });
+labPart('lab-core','Workshop • glass fabrication chamber',[975,577,81,105],[340,69,106,148],
+ 'M345 98L375 84 375 76 435 88 435 98 440 100 440 110 437 112 437 197 411 212 345 196Z',
+ (t,a,paint)=>{
+  paint();halo(390,142,38,'#4165ff',.27+.34*Math.exp(-a));
+  for(let j=0;j<14;j++){
+   const f=(j*.618+t*.31+Math.exp(-a))%1;
+   oval(390+sin(j*32+f*4)*14,153-f*36,1,1.25,'rgba(133,255,255,'+sin(PI*f)*.8+')');
+  }
+ });
+labPart('lab-bin','Workshop • parts bin',[1034,636,22,42],[418,160,28,54],
+ 'M421 168L432 163 442 168 442 206 432 211 421 207Z');
+sprite('lab-shadow','Workshop • table shadow',[808,643,210,76],()=>{
+ oval(105,39,86,23,'#1e0d2c50');oval(103,42,72,17,'#1e0d2c50');
+});
+// All bench pieces share one projection. Repair the timber under the moving dog.
+function benchPart(id,label,rect,d,animate,prepare){
+ const [x,y,w,h]=rect;
+ labPart(id,label,[700+x*.8,523+y*.75,w*.8,h*.75],rect,d,animate,prepare);
+}
+benchPart('lab-drawers','Workshop • tool drawers',[184,182,161,61],
+ 'M190 185L339 188 342 218 317 232 301 229 287 225 267 237 234 231 234 218 222 225 191 217Z');
+benchPart('lab-bench','Workshop • oak workbench',[165,141,203,109],
+ 'M171 168L231 146 309 156 359 169 360 177 353 181 353 216 346 220 341 218 341 186 301 204 301 238 295 243 288 240 288 205 189 181 189 212 183 216 177 214 177 178 171 176Z',
+ (t,a,paint)=>{paint();if(a<1.4)halo(270,178,22,'#ffb55c',.25*sin(PI*a/1.4))},
+ c=>{
+  const top=new Path2D('M172 168L231 146 309 156 358 169 295 198Z');
+  c.clip(top);
+  const oak=c.createLinearGradient(241,146,237,195);
+  oak.addColorStop(0,'#b76a37');oak.addColorStop(.47,'#ec9b4e');oak.addColorStop(1,'#ffc474');
+  c.fillStyle=oak;c.fillRect(169,145,192,55);
+  for(let i=0;i<90;i++){
+   c.fillStyle=i%2?'#88322022':'#ffefa53b';
+   c.beginPath();c.ellipse(173+i*47%183,147+i*31%52,2+i%8,.48,.22,0,tau);c.fill();
+  }
+  c.strokeStyle='#ffda83';c.lineWidth=2;c.stroke(top);
+ });
+benchPart('lab-tools','Workshop • instruments',[180,128,164,68],
+ 'M185 162V138L199 131 214 135 214 150 212 151 212 167 202 170 193 167 193 164Z M256 181L264 176 268 178 260 183Z M277 178L294 171 312 175 312 184 295 191 277 187Z M308 168V146L318 141 319 134 322 133 323 142 334 145 334 169 324 174Z M321 184L326 180 329 181 326 185Z',
+ (t,a,paint)=>{paint();halo(324,156,6,'#3ce6ff',.4+.15*sin(t*2)+.4*Math.exp(-a))});
+labPart('lab-ivy','Workshop • hanging fern',[1076,577,29,65],[451,61,40,89],
+ 'M454 72L466 65 477 63 489 66 483 73 489 80 481 82 487 91 481 92 486 105 479 101 481 113 477 114 480 126 474 120 469 131 466 119 461 141 456 136 458 118 453 121 456 109 451 104 456 96 452 89 459 83Z',
+ (t,a,paint)=>pivot(469,67,.017*sin(t*.8)+.09*sin(a*5)*Math.exp(-a),paint));
+labPart('lab-gear','Workshop • copper flywheel',[1096,552,62,83],[488,29,90,108],
+ 'M496 88L504 85 504 78 497 75 497 66 507 65 510 59 504 51 512 45 519 51 526 47 526 37 538 35 538 45 544 45 549 38 558 41 555 49 560 55 567 53 571 61 565 66 565 74 573 76 572 85 564 87 561 95 566 103 559 111 553 105 546 111 546 123 536 128 533 117 527 117 523 130 514 129 515 116 510 111 503 119 497 113 503 102 502 97 495 98Z',
+ (t,a,paint)=>{
+  oval(531,86,36,45,'#1c121ec7');
+  g.save();g.translate(534,82);g.transform(.8,-.25,0,1,0,0);
+  g.rotate(tau*(.5-.5*cos(PI*Math.min(1,a/2.25))));
+  g.transform(1.25,.3125,0,1,0,0);g.translate(-534,-82);paint();g.restore();
+ });
+labPart('lab-planter','Workshop • side planter',[1074,606,49,56],[454,126,65,66],
+ 'M457 148L466 140 480 145 474 135 480 131 492 138 494 134 506 131 514 135 503 139 498 148 509 143 516 149 505 148 496 156 500 164 497 169 496 183 489 187 476 187 471 181 470 169 466 162 472 158 466 149Z');
+addition('lab-puppy','Workshop robot dog',[867.2,609.25,64,48.75],[1089,745,80,65],
  'M1094 769L1101 759L1103 753L1109 751L1112 754L1120 751L1125 756Q1142 751 1152 758Q1160 748 1165 759L1162 761L1158 757L1155 761L1159 771L1158 778L1164 792L1162 798L1156 798L1151 784L1146 784L1142 792L1136 791L1137 782L1132 783L1128 803L1123 808L1118 805L1121 781L1115 780L1106 801L1098 802L1097 797L1106 780Q1092 781 1094 769Z',
  (t,a,w,h)=>{
-  oval(36,37,31,4,'#26163157');
+  oval(32,42,29,4,'#43162465');
   const hop=a<1.4?Math.abs(sin(a*PI/.7))*(1-a/1.4):0;
   g.translate(36,39-10*hop);g.rotate(.085*hop);g.scale(1,1+.014*sin(2.8*t));g.translate(-36,-39)
  });
@@ -738,13 +795,6 @@ art('footstool','Terrace • wooden stool',[1138,460,46,44],[1410,590,54,52],(t,
 });
 art('lounge-books','Lounge • stacked novels',[619,425,52,43],[778,510,67,55],(t,a)=>{
  contact(806,551,28,6);cut('M786.5 524.5L807 519 826.5 524 826 532 829 534 827.5 539 830 541 829.5 549 809 555.5 784.5 549.5 785 542.5 787 541 786 537 787.5 532.5 785.5 529.5Z');
-});
-art('lab-shelf','Lab • instrument shelf',[890,556,112,74],[1105,678,167,110],(t,a)=>{
- cut('M1141.5 758L1149 756.5 1157.5 759 1157 760.5 1171 764 1173 760 1183.5 762 1185.5 766 1200 770 1200.5 766.5 1215.5 769.5 1216 773.5 1228 776 1230.5 773 1240.5 776 1240.5 779 1249.5 780 1257 785 1240.5 787.5 1143.5 763.5Z M1159 767.5L1162 768.5 1161 780 1159 780Z');
-});
-art('lab-vials','Lab • sample bottles',[890,556,112,74],[1105,678,167,110],(t,a)=>{
- cut('M1157.5 759L1158 746 1162.5 743 1162.5 737.5 1167.5 736 1170 741 1167.5 745.5 1167 751 1173.5 748.5 1180.5 752 1178 757 1179.5 762 1173 763.5Z M1214 772.5L1214.5 768.5 1217.5 765 1224.5 767 1223 774.5Z M1229.5 773L1231 766.5 1235 764 1242.5 768 1244.5 776.5Z M1249 780.5L1250.5 774.5 1255 775 1256 780.5Z');
- halo(1165,751,8,'#ffb348',.17+.08*sin(t));
 });
 // Front terrace postbox. All motion is local to the editable sprite.
 sprite('mailbox','Front terrace • mailbox',[739,638,86,107],(t,a)=>{
@@ -981,7 +1031,7 @@ sprite('thruster','',[0,0,473,166],(t,a)=>{
  halo(-12,0,36,'#73f7ff',.6+.35*Math.exp(-a));
 },'rocket');
 let time=0,last=-1,paused=false;
-const staticDecor=new Set(['lab-lining','lab-ducts','lab-cubby','gallery-print','desk-keyboard-left','portrait','supply-box','footstool','lounge-books','lab-shelf']);
+const staticDecor=new Set(['lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','supply-box','footstool','lounge-books','lab-shelf']);
 function frame(ms){
  requestAnimationFrame(frame);
  if(ms-last<(objects.some(o=>time-o.at<2.6)?16:40))return;
@@ -1035,7 +1085,7 @@ if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage');
 const W=1344,H=756,defaults={...stage.realmDefaults,...($('layered-kitchen')?{kitchen:[27,0,523,424]}:{}),"sofa":[315,326,361,139],"rug":[312,426,356,121],"coffee-table":[425,405,158,114],"workstation":[861,333,273,111],"desk-monitors":[909,316,175,65],"desk-chair":[959,378,66,88],"potted-plant":[1273,379,52,60],"blossom-tree":[20,320,211,196],"koi-pond":[12,484,448,256],"stair-rail-left":[497,476,190,236],"stair-rail-right":[658,472,150,211],"terrace-fence":[520,195,330,137],"rocket":[900,40,250,88]},ids=Object.keys(defaults);
 const baseOrder=['dome','rocket','house','greenhouse',...($('layered-kitchen')?['kitchen']:[]),'rug','rails','player-fx','sofa','workstation','coffee-table','desk-monitors','desk-chair','potted-plant','blossom-tree','koi-pond','terrace-fence',...Object.keys(stage.realmDefaults||{}),'stair-rail-left','stair-rail-right'];
-const behind={"garden-vines":["reading-chair"],"coffee-table":["napping-cat"],"player-fx":["lab-lining","lab-ducts","lab-cubby"],"study-balustrade":["balcony-planter","footstool"],"server-rack":["core-feed"],"dome":["west-isle","east-isle","sky-city","sakura-isle"],"blossom-tree":["sun-banner"],"terrace-fence":["apothecary","vine-crown"],"workstation":["gallery-print","hanging-pot"],"potted-plant":["wall-vault","supply-box","portrait"],"desk-chair":["desk-keyboard-left"],"lab-displays":["lab-shelf","lab-vials"]};
+const behind={"garden-vines":["reading-chair"],"coffee-table":["napping-cat"],"study-balustrade":["balcony-planter","footstool"],"dome":["west-isle","east-isle","sky-city","sakura-isle"],"blossom-tree":["sun-banner"],"terrace-fence":["apothecary","vine-crown"],"workstation":["gallery-print","hanging-pot"],"potted-plant":["wall-vault","supply-box","portrait"],"desk-chair":["desk-keyboard-left"]};
 const inserted=new Set(Object.values(behind).flat());
 const defaultOrder=baseOrder.filter(id=>!inserted.has(id)).flatMap(id=>[...(behind[id]||[]),id]);
 function place(el,b,a){const [x,y,w,h]=b;Object.assign(el.style,{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%',transformOrigin:'50% 50%',transform:`rotate(${a}deg)`})}
