@@ -702,12 +702,19 @@ labPart('server-rack','Workshop • twin servers',[715,541,98,126],[19,29,124,16
    const x=i%2?64+(i%3)*7:106+(i%3)*9,y=(i%2?98:66)+Math.floor(i/2)*8-(x-(i%2?64:106))*.36;
    halo(x,y,3.8,'#43dfff',.28+.22*sin(t*2+i*5)+.36*Math.exp(-a));
   }
+ },c=>{
+  // The source rack is partly behind the old mailbox and fern.
+  const steel=c.createLinearGradient(41,0,60,0);
+  steel.addColorStop(0,'#121025');steel.addColorStop(.8,'#282443');steel.addColorStop(1,'#493653');
+  c.fillStyle=steel;c.fillRect(41,100,18,94);
+  c.strokeStyle='#120f21';c.lineWidth=1.6;c.beginPath();c.moveTo(41,187);c.lineTo(59,192);c.stroke();
  });
+art('lab-palm','Workshop • stair fern',[691,619,44,52],[300,510,70,81],palm);
 labPart('lab-shelf','Workshop • amber cell rack',[804,540,62,68],[130,15,79,89],
  'M135 37L141 29 155 22 173 26 180 24 198 33 202 47 197 61 199 69 194 91 188 95 183 90 147 83 145 73 141 84 138 72 140 60 134 51 139 45Z',
  (t,a,paint)=>{paint();halo(171,55,34,'#ff921c',.21+.3*Math.exp(-a));});
 labPart('lab-vials','Workshop • plant cabinet',[807,587,55,76],[132,86,68,95],
- 'M135 115L148 110 148 95 153 87 162 91 161 109 168 110 167 99 175 90 184 98 182 108 198 113 198 120 194 122 194 158 171 177 139 168 139 121 135 120Z');
+ 'M135 115L148 110 148 95 153 87 162 91 161 109 168 110 167 99 175 90 184 98 182 108 198 113 198 120 194 122 194 158 170 170 139 162 139 121 135 120Z');
 labPart('lab-displays','Workshop • robot blueprint',[863,543,93,86],[203,22,115,111],
  'M212 28L308 48 308 123 212 101Z',
  (t,a,paint)=>{
@@ -740,7 +747,7 @@ function benchPart(id,label,rect,d,animate,prepare){
  labPart(id,label,[700+x*.8,523+y*.75,w*.8,h*.75],rect,d,animate,prepare);
 }
 benchPart('lab-drawers','Workshop • tool drawers',[184,182,161,61],
- 'M190 185L339 188 342 218 317 232 301 229 287 225 267 237 234 231 234 218 222 225 191 217Z');
+ 'M191 192L205 185 238 193 238 218 222 225 191 217Z M235 205L253 197 290 205 290 226 267 237 235 231Z M300 206L323 195 342 200 342 220 317 232 301 229Z');
 benchPart('lab-bench','Workshop • oak workbench',[165,141,203,109],
  'M171 168L231 146 309 156 359 169 360 177 353 181 353 216 346 220 341 218 341 186 301 204 301 238 295 243 288 240 288 205 189 181 189 212 183 216 177 214 177 178 171 176Z',
  (t,a,paint)=>{paint();if(a<1.4)halo(270,178,22,'#ffb55c',.25*sin(PI*a/1.4))},
@@ -759,10 +766,10 @@ benchPart('lab-bench','Workshop • oak workbench',[165,141,203,109],
 benchPart('lab-tools','Workshop • instruments',[180,128,164,68],
  'M185 162V138L199 131 214 135 214 150 212 151 212 167 202 170 193 167 193 164Z M256 181L264 176 268 178 260 183Z M277 178L294 171 312 175 312 184 295 191 277 187Z M308 168V146L318 141 319 134 322 133 323 142 334 145 334 169 324 174Z M321 184L326 180 329 181 326 185Z',
  (t,a,paint)=>{paint();halo(324,156,6,'#3ce6ff',.4+.15*sin(t*2)+.4*Math.exp(-a))});
-labPart('lab-ivy','Workshop • hanging fern',[1076,577,29,65],[451,61,40,89],
+labPart('lab-ivy','Workshop • hanging fern',[1077,580,26,57],[451,61,40,89],
  'M454 72L466 65 477 63 489 66 483 73 489 80 481 82 487 91 481 92 486 105 479 101 481 113 477 114 480 126 474 120 469 131 466 119 461 141 456 136 458 118 453 121 456 109 451 104 456 96 452 89 459 83Z',
  (t,a,paint)=>pivot(469,67,.017*sin(t*.8)+.09*sin(a*5)*Math.exp(-a),paint));
-labPart('lab-gear','Workshop • copper flywheel',[1096,552,62,83],[488,29,90,108],
+labPart('lab-gear','Workshop • copper flywheel',[1091,550,62,83],[488,29,90,108],
  'M496 88L504 85 504 78 497 75 497 66 507 65 510 59 504 51 512 45 519 51 526 47 526 37 538 35 538 45 544 45 549 38 558 41 555 49 560 55 567 53 571 61 565 66 565 74 573 76 572 85 564 87 561 95 566 103 559 111 553 105 546 111 546 123 536 128 533 117 527 117 523 130 514 129 515 116 510 111 503 119 497 113 503 102 502 97 495 98Z',
  (t,a,paint)=>{
   oval(531,86,36,45,'#1c121ec7');
