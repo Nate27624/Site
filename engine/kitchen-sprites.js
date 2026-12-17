@@ -259,6 +259,23 @@ export async function createKitchen(){
    for(let c=0;c<4;c++)pixels.data[j+c]=src[i+c];
   }
   g.putImageData(pixels,0,0);
+  // The glass, weights and swinging brass must share a clean recessed case.
+  if(['grandfather-clock','clock-pendulum','clock-left-weight','clock-right-weight'].includes(p.id)){
+   g.save();g.translate(-X-p.x,-Y-p.y);
+   if(p.id==='grandfather-clock'){
+    const wood=g.createLinearGradient(1044,0,1075,0);
+    ['#241322','#4e2e34','#351c29','#21121d'].forEach((c,i)=>wood.addColorStop(i/3,c));
+    g.fillStyle=wood;g.fill(new Path2D('M1044 463L1076 456V517L1044 525Z'));
+   }else{
+    g.clearRect(X+p.x,Y+p.y,p.w,p.h);
+    const bob=p.id==='clock-pendulum',cx=bob?1056:X+p.anchor[0],cy=bob?497: p.id==='clock-left-weight'?477:474,r=bob?7:3.7;
+    const brass=g.createRadialGradient(cx-2,cy-2,.1,cx,cy,r);
+    brass.addColorStop(0,'#fff1a0');brass.addColorStop(.75,'#e99a43');brass.addColorStop(1,'#965237');
+    g.fillStyle='#f5ba66';g.fillRect(cx-.9,461-(cx-1044)*.18,1.8,cy-460+(cx-1044)*.18);
+    g.fillStyle=brass;g.strokeStyle='#ffda81';g.lineWidth=1;g.beginPath();g.ellipse(cx,cy,r,bob?7:5,0,0,Math.PI*2);g.fill();g.stroke();
+   }
+   g.restore();
+  }
  }
  const room=canvas();room.getContext('2d').putImageData(empty,0,0);
  function render(target,solo=null,clean=false){
@@ -651,7 +668,7 @@ export function animateKitchen({root,byId}){
    el.style.rotate=angle+'rad';
   }
   fade('clock-hour-hand',0);fade('clock-minute-hand',0);
-  swing('clock-pendulum',.12*sin(t*Math.PI));
+  swing('clock-pendulum',.105*sin(t*Math.PI));
   fade('steam',.48+.22*sin(3*t));
   const bell=age('bell');
   if(bell<3)swing('brass-bell',.36*sin(14*bell)*Math.exp(-1.5*bell));

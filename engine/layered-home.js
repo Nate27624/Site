@@ -121,21 +121,12 @@ function makePiece(f){
  }
  return canvas.toDataURL();
 }
-// The upper stair flight and the pond fence share the post at (635,533).
-// Preserve the original landing silhouette used by the depth masks. End
-// the rising beam at the joint, leaving the final span to the terrace.
+// Only the short lower landing return remains. Its last post meets the stone cheek.
 function joinedStair(source){
- const canvas=document.createElement('canvas');
- canvas.width=190;canvas.height=236;
- const ctx=canvas.getContext('2d');
- const landing=new Path2D('M0 0H78V103L96 108V153H190V236H0Z');
- ctx.save();ctx.clip(landing);ctx.drawImage(source,0,0);ctx.restore();
- ctx.save();
- // Original ascending handrail runs from (90,109) to (168,16).
- ctx.translate(90,109);ctx.scale(48/78,90/93);ctx.translate(-90,-109);
- ctx.clip(new Path2D('M79 13H169V155H96V108L79 103Z'));
- ctx.drawImage(source,0,0);ctx.restore();
- return canvas.toDataURL();
+ const c=document.createElement('canvas');c.width=190;c.height=236;
+ const ctx=c.getContext('2d');
+ ctx.clip(new Path2D('M0 104H74L79 110 86 106 95 110V153H190V236H0Z'));
+ ctx.drawImage(source,0,0);return c.toDataURL();
 }
 for(const f of furniture){
  if(['sofa','workstation','desk-chair'].includes(f.id)){
