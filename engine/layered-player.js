@@ -333,15 +333,27 @@ stage.addEventListener('sit',({detail})=>{
  if(animate())cursor.animate([{translate:'0 -9px'},{translate:'0 2px',offset:.7},{translate:'0 0'}],{duration:310,easing:'ease-out'});
 });
 
-stage.addEventListener('click',e=>{
- const rect=stage.getBoundingClientRect(),x=(e.clientX-rect.left)*W/rect.width,y=(e.clientY-rect.top)*H/rect.height;
- for(const [area,spots,dir] of [
-  [[324,354,660,437],[[368,413],[418,404],[493,389],[552,385],[616,408]],-.95],
+const seats=[
+  [[324,346,660,437],[[368,413],[418,404],[493,389],[552,385],[616,408]],-.95],
   [[961,381,1023,457],[[991,427]],-2],
   [[1107,184,1172,248],[[1137,224]],-2.3]
- ]){
+ ];
+function focusTarget(label,[l,t,r,b],activate){
+ const el=document.createElement('button');el.type='button';el.setAttribute('aria-label',label);
+ el.style.cssText='position:absolute;pointer-events:none;z-index:2000;background:transparent;border:0;padding:0';
+ Object.assign(el.style,{left:l/W*100+'%',top:t/H*100+'%',width:(r-l)/W*100+'%',height:(b-t)/H*100+'%'});
+ el.addEventListener('click',e=>{e.stopPropagation();activate()});stage.append(el)
+}
+for(const [i,[area,spots,dir]] of seats.entries()){
+ const [x,y]=spots[0];
+ focusTarget(['Sit on sofa','Sit in desk chair','Sit in greenhouse'][i],area,()=>stage.dispatchEvent(new CustomEvent('sit',{detail:{x,y,area,dir}})))
+}
+focusTarget('Open mailbox',[759,658,805,736],()=>stage.dispatchEvent(new Event('open-mailbox')));
+stage.addEventListener('click',e=>{
+ const rect=stage.getBoundingClientRect(),x=(e.clientX-rect.left)*W/rect.width,y=(e.clientY-rect.top)*H/rect.height;
+ for(const [area,spots,dir] of seats){
   if(x<area[0]||x>area[2]||y<area[1]||y>area[3])continue;
-  if((x>430&&x<487&&y>362&&y<398)||(x>476&&x<531&&y>405))return;
+  if((x>426&&x<490&&y>362&&y<398)||(x>422&&x<585&&y>405)||(x>570&&y>428))return;
   const [sx,sy]=spots.reduce((a,b)=>Math.abs(x-a[0])<Math.abs(x-b[0])?a:b);
   stage.dispatchEvent(new CustomEvent('sit',{detail:{x:sx,y:sy,area,dir}}));break
  }
