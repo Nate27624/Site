@@ -337,6 +337,7 @@ async function mount(){
  window.kitchenRig={...rig,root:view,redraw};
  window.dispatchEvent(new Event('kitchen-ready'));
  animateKitchen(window.kitchenRig);
+ await mountBistro(window.kitchenRig);
 }
 mount().catch(error=>console.error('Kitchen using original artwork',error));
 
@@ -684,4 +685,201 @@ export function animateKitchen({root,byId}){
   }
  }
  requestAnimationFrame(tick);
+}
+
+// The kitchen shares the second atlas already decoded for the greenhouse chair.
+// Coordinates below are in that atlas. Only the rear masonry stays on the wall.
+async function mountBistro({root,parts}){
+ const stage=document.getElementById('layered-stage'),art=stage.accentAtlas;
+ await art.decode();
+ const kitchen=document.createElement('div');
+ kitchen.id='arched-kitchen';
+ // Native house span x=41..404, y=98..374. Keep the outer roof and portal.
+ kitchen.style.cssText='position:absolute;left:'+((9+42*.744-27)/523*100)+'%;top:'+((14+118*.714)/424*100)+'%;width:'+(488*.744/523*100)+'%;height:'+(388*.714/424*100)+'%;pointer-events:none;z-index:240;filter:saturate(.76) brightness(.97) contrast(.91)';
+ const source=canvas(530,506),b=source.getContext('2d');
+ b.drawImage(art,0,0);
+ const layers=[],hits=[],reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const {sin,cos,PI}=Math;
+ let t=0,dim=false;
+ function surface(id,x,y,w,h){
+  const c=canvas(w*2,h*2);c.dataset.kitchenPart=id;
+  Object.assign(c.style,{position:'absolute',left:(x-42)/488*100+'%',top:(y-118)/388*100+'%',width:w/488*100+'%',height:h/388*100+'%'});
+  kitchen.append(c);
+  const g=c.getContext('2d');g.setTransform(2,0,0,2,-x*2,-y*2);return g
+ }
+ function draw(g,path,from=art){
+  g.save();g.clip(new Path2D(path));g.drawImage(from,0,0);g.restore()
+ }
+ function piece(id,box,path,origin,from=art){
+  const g=surface(id,...box);draw(g,path,from);
+  if(origin)g.canvas.style.transformOrigin=(origin[0]-box[0])/box[2]*100+'% '+(origin[1]-box[1])/box[3]*100+'%';
+  return g.canvas
+ }
+ function animate(id,box,fn){
+  const g=surface(id,...box);
+  layers.push(()=>{g.clearRect(...box);g.save();fn(g);g.restore()})
+ }
+ function press(box,fn){hits.push({box,fn})}
+ function age(box){let start=-50;press(box,()=>start=t);return ()=>t-start}
+ function pulse(a,len){return a<len?sin(PI*a/len)**2:0}
+ function glow(g,x,y,r,tint,a){
+  const f=g.createRadialGradient(x,y,0,x,y,r);
+  f.addColorStop(0,tint);f.addColorStop(1,tint+'00');g.save();g.globalAlpha=a;g.fillStyle=f;g.fillRect(x-r,y-r,2*r,2*r);g.restore()
+ }
+ // Remove the atlas chef from the counter. The original jointed chef stands here.
+ b.save();b.clip(new Path2D('M249 313Q251 292 295 290L310 305 306 321 315 337 309 358 320 381 308 401H267L257 374 270 359 255 339Z'));
+ b.drawImage(art,311,299,42,43,247,288,70,55);
+ b.drawImage(art,181,349,47,75,249,340,73,69);
+ b.restore();
+ // Continuous firebrick and mortar behind the moving cast iron.
+ const brick=b.createLinearGradient(310,257,389,333);
+ brick.addColorStop(0,'#a44f29');brick.addColorStop(.54,'#e1803c');brick.addColorStop(1,'#a45430');
+ b.save();b.clip(new Path2D('M313 266L350 255 428 262V294L378 292V312L314 311Z'));
+ b.fillStyle=brick;b.fillRect(310,250,120,70);
+ b.strokeStyle='#7e362352';b.lineWidth=1;
+ for(let j=0;j<5;j++){
+  const y=250+j*14;
+  b.beginPath();b.moveTo(311,y+6);b.lineTo(357,y);b.lineTo(431,y+7);b.stroke();
+  for(let x=314+j%2*17;x<430;x+=34)b.fillRect(x,y+3,1,13)
+ }
+ b.restore();
+ const wall=surface('hearth-arches',42,118,488,388);
+ const outline='M47 284L93 266L105 248L218 219L242 177L261 152L345 151L435 152L504 163L525 213L525 426L496 421L460 432L471 462L282 497L203 473L100 460L47 441Z';
+ draw(wall,outline,source);
+ // Conceal the former pan shadows with the shadows of their independent sprites.
+ for(const [i,x,y,r,top] of [[0,329,292,14,258],[1,359,293,16,253],[2,386,273,10,254],[3,416,277,11,256]]){
+  const a=age([x-r-1,top,x+r+1,y+r+3]);
+  const pan=piece('hanging-pan-'+i,[x-r-3,top-1,r*2+6,y+r-top+5],
+   'M'+(x-2.5)+' '+top+'h5V'+(y-r)+'a'+r+' '+r+' 0 1 1 -5 0Z',[x,top]);
+  pan.style.filter='drop-shadow(1px 2px 1px #45192270)';
+  layers.push(()=>pan.style.rotate=(a()<3?21*sin(a()*10)*Math.exp(-1.55*a()):0)+'deg')
+ }
+ const fridge=age([431,274,505,426]);
+ piece('enamel-fridge',[428,269,78,162],'M432 275L453 269L499 280L502 416L484 426L432 414Z');
+ animate('refrigerator-door',[400,256,153,177],g=>{
+  const q=Math.min(1,fridge()*1.9,(4-fridge())*1.9);
+  if(q<=0)return;
+  const f=.5-.5*cos(PI*q),door='M434 277L497 284L497 362L434 352Z';
+  g.save();g.clip(new Path2D(door));
+  g.fillStyle='#68536a';g.fillRect(432,275,69,90);
+  const cool=g.createLinearGradient(438,286,486,352);cool.addColorStop(0,'#91c4d5');cool.addColorStop(1,'#faf6dc');
+  g.fillStyle=cool;g.fillRect(439,286,52,66);
+  g.transform(1,.13,0,1,439,282);
+  for(let j=0;j<2;j++){
+   for(let i=0;i<3;i++){
+    const x=5+i*15,y=29+j*28,h=[15,19,13,16,12,18][3*j+i];
+    g.fillStyle='#6a5269';g.fillRect(x+2,y-h-4,6,5);g.fillRect(x-1,y-h,12,h);
+    g.fillStyle=['#e69359','#8cb387','#ffbe86','#eb8986','#b298d4','#73b3bf'][3*j+i];
+    g.fillRect(x,y-h+1,10,h-2);g.fillStyle='#fff2cd';g.fillRect(x,y-h+5,10,5);
+    g.fillStyle='#ffffff99';g.fillRect(x+1,y-h+1,2,h-3)
+   }
+   g.fillStyle='#657a91';g.fillRect(0,29+j*28,54,3);g.fillStyle='#fff';g.fillRect(0,29+j*28,54,1)
+  }
+  g.restore();glow(g,458,318,62,'#aeefff',.34*f);
+  g.translate(497,284);g.transform(1-1.54*f,-.24*f,0,1,0,0);g.translate(-497,-284);draw(g,door)
+ });
+ const soup=age([364,302,432,355]);
+ const pot=piece('stew-pot',[379,313,51,35],'M382 322L391 319Q404 315 421 320L428 323L423 328L421 342Q404 349 388 342L386 329Z',[405,343]);
+ layers.push(()=>pot.style.rotate=(soup()<2?6*sin(13*soup())*Math.exp(-1.55*soup()):0)+'deg');
+ animate('simmer',[365,256,77,99],g=>{
+  const heat=pulse(soup(),2);
+  glow(g,404,324,24,'#ffae38',.23+.045*sin(4*t)+heat*.26);
+  for(let i=0;i<5;i++){
+   const q=(i*.2+t*.49)%1;
+   g.fillStyle='#ffefa6';g.globalAlpha=sin(q*PI);g.beginPath();g.arc(393+i*5+sin(t*4+i),324-q*(4+heat*6),1.35*sin(q*PI),0,PI*2);g.fill()
+  }
+  for(let j=0;j<3;j++){
+   g.beginPath();g.lineJoin='round';
+   for(let i=0;i<28;i++){
+    const q=i/28;
+    g.lineTo(401+j*2+q*(7*sin(q*8-t*1.7+j*.6)+2),319-q*(37+heat*14))
+   }
+   g.strokeStyle='#fff3dc';g.lineWidth=2.5+j;g.globalAlpha=.11+.045*sin(t*2+j);g.stroke()
+  }
+ });
+ const greet=age([242,284,345,390]);
+ const chef=parts.filter(p=>p.group==='Chef'&&!p.id.endsWith('boot'));
+ animate('pastry-chef',[232,270,157,138],g=>{
+  const taste=pulse(greet(),2),lift=sin(1.9*t);
+  g.translate(282,343+1.2*lift);g.scale(.79,.79);g.translate(-549,-491);
+  for(const p of chef){
+   g.save();const x=p.x+192,y=p.y+18;
+   const head=/head|ear|hat|visor|eye|smile/.test(p.id);
+   if(head){g.translate(550,517);g.rotate(.035*lift-.12*taste);g.translate(-550,-517)}
+   if(p.id.includes('eye')){g.translate(0,y+6);g.scale(1,1-.93*Math.max(0,1-Math.abs(t%4.7-2.4)/.15));g.translate(0,-y-6)}
+   if(p.id.includes('far-')){g.translate(575,530);g.rotate(-.28-.16*sin(t*3)-.7*taste);g.translate(-575,-530)}
+   g.drawImage(p.sprite,x,y);g.restore()
+  }
+  const x=608-27*taste,y=516-19*taste-5*sin(t*3);
+  g.lineWidth=4;g.strokeStyle='#532f32';g.beginPath();g.moveTo(x,y);g.lineTo(678-90*taste,476+19*taste+4*cos(3*t));g.stroke();
+  g.strokeStyle='#f3c675';g.lineWidth=1.6;g.stroke()
+ });
+
+ const islandPath='M206 404L254 395L275 393L317 387L366 378L424 368L477 380L478 392L469 396V456L282 496L272 491L247 481L212 468V418L206 414Z';
+ const island=piece('walnut-island',[201,365,282,135],islandPath);
+ const face=island.getContext('2d');
+ face.save();face.clip(new Path2D('M321 429L467 398V455L319 488Z'));
+ for(let i=0;i<30;i++){
+  const x=318+i*5,dy=(x-318)*-.203;
+  face.drawImage(art,288+i%6*5,437,5,39,x,427+dy,5.2,61)
+ }
+ face.restore();
+ // Extend the local tile pattern behind the three stool legs.
+ wall.save();wall.clip(new Path2D('M322 437L469 415L469 468L329 497Z'));
+ wall.drawImage(art,794,453,155,69,319,433,155,69);wall.restore();
+ for(const [i,x,y] of [[0,352,438],[1,397,428],[2,443,417]]){
+  const seat=age([x-21,y-10,x+21,y+40]);
+  const stool=piece('cherry-stool-'+i,[x-25,y-13,50,66],
+   'M'+(x-21)+' '+y+'c0 -14 42 -15 42 -1v7q0 6 -8 7l9 35h-6l-6 -24 -7 3v22h-6v-15l-12 -3 -3 18h-6l8 -36q-8 -3 -7 -13Z',[x,y+45]);
+  stool.style.filter='drop-shadow(1px 2px 1px #38142d66)';
+  layers.push(()=>stool.style.rotate=(seat()<2?6*sin(seat()*12)*Math.exp(-2.5*seat()):0)+'deg')
+ }
+ piece('cookie-tray',[347,367,70,33],'M351 391L354 383L362 382L363 376L375 370L385 375L395 372L404 376L406 383L413 386L412 390L372 398Z');
+ piece('fruit-bowl',[251,377,66,42],'M254 400L262 396L269 388L280 390L287 382L298 387L306 394L313 396L308 410Q285 421 264 411Z');
+ const fruit=age([252,382,316,416]);
+ animate('tangerine',[260,331,55,80],g=>{
+  if(fruit()>1.4)return;
+  const f=fruit()/1.4;
+  g.translate(10*sin(PI*f),-43*Math.abs(sin(2*PI*f))*(1-f));
+  draw(g,'M279 392a8 8 0 1 1 16 0a8 8 0 1 1 -16 0')
+ });
+ const coffee=age([127,319,185,378]);
+ piece('espresso-machine',[125,314,61,63],'M130 327L167 320L181 325V366L140 374L130 370Z');
+ animate('espresso',[102,273,111,111],g=>{
+  const f=pulse(coffee(),3.3);
+  if(!f)return;
+  glow(g,161,339,15,'#ffc460',.82*f);
+  for(let j=0;j<5;j++){
+   const u=(t*.6+j*.2)%1;glow(g,157+sin(7*u+t)*7,324-u*36,5+7*u,'#ffefdb',.42*f*sin(PI*u))
+  }
+ });
+ const lamps=[[88,342],[366,220],[467,259]];
+ for(const [x,y] of lamps)press([x-19,y-28,x+18,y+17],()=>dim=!dim);
+ animate('lantern-spill',[42,144,486,332],g=>{
+  if(dim){g.fillStyle='#2618384a';g.fill(new Path2D(outline))}
+  for(const [x,y] of lamps){
+   glow(g,x,y,63,'#ffad4f',dim?.04:.18+.016*sin(t*1.6+x)+.007*cos(3*t+y));
+   glow(g,x,y,23,'#fff3a2',dim?.02:.21)
+  }
+ });
+ root.append(kitchen);
+ // Keep the original roof garden, clock, dish, and door. Retire only the old fittings.
+ for(const p of parts){
+  if(['Kitchen','Balcony','Chef','Counter','Cooking'].includes(p.group)||['window','window-glass','awning-support','striped-awning'].includes(p.id)){
+   p.visible=false;p.sprite.hidden=true
+  }else if(/wisteria|right-ivy|ledge-|left-trailing-ivy/.test(p.id))p.sprite.style.zIndex=250
+ }
+ stage.addEventListener('click',e=>{
+  if(root.hidden||e.target.closest('button,input,select,details,a'))return;
+  const r=kitchen.getBoundingClientRect(),x=42+(e.clientX-r.left)*488/r.width,y=118+(e.clientY-r.top)*388/r.height;
+  hits.find(({box:[l,u,r,b]})=>x>=l&&x<=r&&y>=u&&y<=b)?.fn()
+ });
+ let last=-100;
+ function render(ms){
+  requestAnimationFrame(render);
+  if(root.hidden||ms-last<33)return;
+  last=ms;t=ms/1000;
+  for(const paint of layers)paint()
+ }
+ requestAnimationFrame(render)
 }
