@@ -165,6 +165,10 @@ art('orrery','Celestial orrery',[613,0,252,232],[807,0,296,274],(t,a)=>{
  rings.forEach((o,i)=>arc(o,i,true));
  for(let i=0;i<20;i++)star(955+106*cos(i*5.9+t*.09),202+43*sin(i*2.2+t*.09),1.6+sin(t+i),gold);
 });
+// One transform in the editor, two depth planes during play.
+const glass=document.createElement('canvas');
+glass.width=304;glass.height=240;glass.setAttribute('aria-hidden','true');
+const glassPen=glass.getContext('2d');
 art('star-projector','Star projector',[663,232,152,120],[865,253,180,148],(t,a)=>{
  contact(955,369,86,24);
  // Mirror only the obscured right flank, keeping the original front panel.
@@ -175,14 +179,27 @@ art('star-projector','Star projector',[663,232,152,120],[865,253,180,148],(t,a)=
  g.save();g.translate(-4,1.4*sin(t)-5*Math.exp(-a));
  g.fillStyle=ramp(0,298,0,347,'#56edff00','#56edff23','#adffff80');
  g.fill(new Path2D('M925 301L957 346H962L994 301Z'));
+ g.restore();
+ const base=g;
+ g=glassPen;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,304,240);
+ g.save();g.setTransform(base.getTransform());g.translate(-4,1.4*sin(t)-5*Math.exp(-a));
  g.fillStyle=ramp(0,270,0,327,'#32bdff4f','#1465c788','#285fb15e');
  g.fillRect(906,272,114,54);
  g.globalCompositeOperation='lighter';
  g.drawImage(chart,906,272);
  path('#7bffff70',.65,906,274+(t*7)%50,1020,274+(t*7)%50);
  for(let i=0;i<3;i++)star(924+i*34+9*cos(t+i),300+10*sin(t+i),1.6,cyan);
- g.restore();
+ g.restore();g=base;
 });
+const projector=$('layered-star-projector');
+projector.after(glass);
+function syncGlass(){
+ glass.style.cssText=projector.style.cssText;
+ glass.style.pointerEvents='none';
+ glass.hidden=projector.hidden;
+}
+glass.className='chart-glass';
+new MutationObserver(syncGlass).observe(projector,{attributes:true,attributeFilter:['style','hidden']});syncGlass();
 art('tea-table','Cherry tree tea table',[158,449,148,92],[190,573,186,115],(t,a)=>{
  contact(281,658,86,16);
  // The left foot sits behind a foreground rail in the atlas.
@@ -806,7 +823,7 @@ function frame(ms){
  paused=freeze;
 }
 stage.addEventListener('click',e=>{
- if(stage.classList.contains('layout-editing')||e.target.closest('button,details,input,select')||!motion.checked||reduce.matches)return;
+ if(stage.classList.contains('layout-editing')||e.target.closest('button,details,input,select'))return;
  const matches=objects.filter(o=>{
   if(o.c.hidden)return false;
   const r=o.c.getBoundingClientRect();
@@ -815,10 +832,14 @@ stage.addEventListener('click',e=>{
   const angle=-parseFloat(o.c.style.transform.match(/-?[\d.]+/)?.[0]||0)*PI/180;
   const x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
   const u=(x*cos(angle)-y*sin(angle))/o.c.offsetWidth+.5,v=(x*sin(angle)+y*cos(angle))/o.c.offsetHeight+.5;
+  if(o.id==='star-projector'&&u>.2&&u<.85&&v>.09&&v<.51)return true;
   if(o.id==='study-books'&&u>.07&&u<.8&&v>.26&&v<.91)return true;
   return u>=0&&u<=1&&v>=0&&v<=1&&o.ctx.getImageData(Math.floor(u*o.c.width)-6,Math.floor(v*o.c.height)-6,13,13).data.some((a,i)=>i%4===3&&a>20);
  }).sort((a,b)=>Number(b.c.style.zIndex)-Number(a.c.style.zIndex));
- if(matches.length){const hit=matches[0];hit.at=time;hit.settled=false;toggleShelf(hit.id,time)}
+ if(matches.length){const hit=matches[0];
+ if(hit.id==='mailbox')stage.dispatchEvent(new Event('open-mailbox'));
+ if(!motion.checked||reduce.matches)return;
+ hit.at=time;hit.settled=false;toggleShelf(hit.id,time)}
 });
 requestAnimationFrame(frame);
 })();

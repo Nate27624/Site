@@ -3701,7 +3701,7 @@ if(!dest&&!queue.length&&dialog.hidden&&document.activeElement!==$("query")&&t-l
 const cycle=Math.floor(t/350)%16;const ix=cycle<10?0:[1,2,3,2,1,0][cycle-10];setFrame(t<reactionUntil?"joyful":idle[ix]);raf=requestAnimationFrame(tick);}
 place();renderCleaner();renderVisitor();syncMotion();
 $("search-form").addEventListener("submit",e=>{if(!$("query").value.trim())e.preventDefault();});
-})();</script><script src="engine/layered-home.js?v=80"></script><script src="engine/layered-player.js?v=84"></script><style>#layered-stage.layout-editing canvas.realm-sprite[data-layout-id]{pointer-events:auto!important;cursor:grab}</style><script src="engine/layered-editor.js?v=82"></script><script type="module" src="engine/kitchen-sprites.js?v=80"></script><style>
+})();</script><script src="engine/layered-home.js?v=80"></script><script src="engine/layered-player.js?v=85"></script><style>#layered-stage.layout-editing canvas.realm-sprite[data-layout-id]{pointer-events:auto!important;cursor:grab}</style><script src="engine/layered-editor.js?v=85"></script><script type="module" src="engine/kitchen-sprites.js?v=80"></script><style>
 #layered-stage #layered-player{transform:none!important;z-index:2147483646!important;opacity:1!important;width:30px;height:32px;filter:drop-shadow(0 1px 1px #25172866)}
 #layered-stage #layered-player .bot-wheel{width:11px;height:12px;bottom:0;left:2px;z-index:2}
 #layered-stage #layered-player .bot-wheel-right{left:17px}
@@ -3709,19 +3709,17 @@ $("search-form").addEventListener("submit",e=>{if(!$("query").value.trim())e.pre
 </style><style>
 .pointer-gaze{transition:translate .15s ease-out}
 .pointer-eyes{transform-origin:10px 14px}
-.pointer-hat{transform-origin:15px 8px}
+.pointer-hat,.pointer-gaze+g{transform-origin:15px 8px}
+#layered-stage #layered-player .bot-thruster{z-index:1;bottom:-1px}
 @media(prefers-reduced-motion:no-preference){
  #layered-player[data-animate=true] .pointer-gaze{translate:var(--look-x,0px) var(--look-y,0px)}
  #layered-player[data-animate=true] .pointer-eyes{animation:pointerBlink 4.8s infinite}
  #layered-player[data-animate=true] .pointer-hat{animation:hatTip 6s ease-in-out infinite}
- #layered-player[data-animate=true][data-drive=flight] .pointer-tilt{animation:pointerSway 2.6s ease-in-out infinite}
  #layered-player[data-cheer] .pointer-eyes{opacity:0}
  #layered-player[data-cheer] .pointer-happy{opacity:1}
- #layered-player[data-cheer] .pointer-heart{animation:pointerHeart .75s ease-out}
  #layered-player[data-animate=true][data-cheer] .pointer-hat{animation:hatHop .5s ease-out}
 }
 @keyframes pointerBlink{0%,41%,45%,87%,91%,100%{transform:scaleY(1)}43%,89%{transform:scaleY(.08)}}
 @keyframes hatTip{0%,71%,84%,100%{transform:rotate(0)}78%{transform:rotate(-12deg)}}
 @keyframes hatHop{40%{transform:translateY(-4px) rotate(-13deg)}75%{transform:translateY(1px)}}
-@keyframes pointerSway{50%{transform:rotate(-3deg)}}
-@keyframes pointerHeart{0%{opacity:0;transform:translateY(5px)}22%,64%{opacity:1}100%{opacity:0;transform:translate(4px,-12px)}}</style></main></body></html>
+</style><style>#layered-stage.behind-chart .chart-glass{z-index:2147483647!important}</style><script src="engine/mailbox.js?v=85"></script></main></body></html>

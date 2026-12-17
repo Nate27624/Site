@@ -53,9 +53,11 @@ function receiver(x,y){return blocked(x,y)?null:surface(x,y)}
 function projection(x,y){const direct=receiver(x,y);if(direct)return {x,y,id:direct,dist:0};for(let dy=3;dy<=112;dy+=3){const id=receiver(x,y+dy);if(id)return {x,y:y+dy,id,dist:dy}}return null}
 const cursor=document.createElement('span');cursor.id='layered-player';cursor.hidden=true;cursor.setAttribute('aria-hidden','true');cursor.dataset.drive='flight';cursor.innerHTML='<span class="bot-trail"></span><span class="bot-wheel bot-wheel-left"><span class="bot-tire"><span class="bot-hub"></span></span></span><span class="bot-wheel bot-wheel-right"><span class="bot-tire"><span class="bot-hub"></span></span></span><span class="bot-thruster"></span>';
 cursor.insertAdjacentHTML('beforeend',`<svg class="pointer-pal" viewBox="0 0 35 36" width="35" height="36" style="position:absolute;left:0;top:0;overflow:visible;z-index:4" stroke="#241d31" stroke-linejoin="round" stroke-linecap="round" stroke-width="2">
- <g class="pointer-tilt">
-  <path fill="#fffbed" d="M0 0L2 29 10.5 21 17 32 24 28.5 18 19.5 31 19Z"/>
-  <path fill="#86dcd4" stroke="none" d="M3 26.6L3.5 22 10 18.6 17.8 29 22 27.5 17.6 31 10.6 19.6Z M16 18.6L21 15 27.5 18.1Z"/>
+ <g class="pointer-arrow" style="transform-origin:15px 14px;transform:rotate(var(--arrow-turn))">
+  <path fill="#fffbed" d="M15 -5L30 23 19 20 19 30 11 30 11 20 0 23Z"/>
+  <path fill="#86dcd4" stroke="none" d="M2 21L7 13 5 19 12 18 12 28 18 28 18 29 12 29 12 19Z M18 18L25 19 22 10 28 21Z"/>
+ </g>
+ <g transform="translate(4.5 0)">
   <path stroke="#ff9981" d="M4.7 17h1M16.3 16.7h1"/>
   <g class="pointer-gaze">
    <g class="pointer-eyes" fill="#232137" stroke="none">
@@ -66,7 +68,7 @@ cursor.insertAdjacentHTML('beforeend',`<svg class="pointer-pal" viewBox="0 0 35 
    <path class="pointer-happy" opacity="0" d="M5.5 14.5Q7 10.5 9 14.5M12 14.5Q14 10.5 15.5 14.5" fill="none" stroke-width="1.7"/>
    <path d="M9.4 16.8Q10.8 18.6 12.1 16.7" fill="none" stroke-width="1.25"/>
   </g>
-  <g class="pointer-hat" stroke-width="1.45">
+  <g style="transform:var(--cap-pose)"><g class="pointer-hat" stroke-width="1.45">
    <g transform="rotate(23 15 8)">
     <path d="M9 8L10 2Q14 -.8 20 2L21 8Z" fill="#d78949"/>
     <path d="M12 2.8L16 2" stroke="#ffdc8e"/>
@@ -75,7 +77,7 @@ cursor.insertAdjacentHTML('beforeend',`<svg class="pointer-pal" viewBox="0 0 35 
    </g>
   </g>
  </g>
- <path class="pointer-heart" opacity="0" stroke-width="1.3" fill="#ff706b" d="M26 7C16 1 23 -4 26 0C30 -4 36 1 26 7Z"/>
+ </g>
 </svg>`);
 // Each receiving layer is composited immediately after its matching sprite, at the
 // same z-index. Its mask is the exact sprite alpha, not the bounding rectangle.
@@ -166,6 +168,7 @@ function drawRailWindow(){
   railWindow.style.left=left+'px';railWindow.style.top=top+'px';railWindow.hidden=false;
  }
 }
+let travelX=0,travelY=0;
 let facingDir='s',last=null,shadow=null,particles=[],raf=null,angle=0,carry=0,lastKind=null,idleTimer=null,serial=0;
 const exhaustPalette={r:"#a74736",o:"#f07836",y:"#ffbf51",w:"#fff0a8",d:"#4c5264",s:"#a8aab0",l:"#e6e2db"};
 const exhaustCels={
@@ -245,13 +248,16 @@ function playerDirection(dx,dy,previous="s"){
 
 function applyPlayerFacing(dir){
  const f=playerPoses[dir];facingDir=dir;
+ cursor.style.setProperty('--arrow-turn',(f.heading+90)+'deg');
+ const cap=dir==='n'?'translate(5px,-1px)':dir==='ne'?'translate(-10px,-1px) rotate(-46deg)':'translate(0px,-1px)';
+ cursor.style.setProperty('--cap-pose',cap);
  cursor.dataset.dir=dir;cursor.dataset.heading=String(f.heading);
  cursor.style.setProperty('--look-x',dir.includes('e')?'.85px':dir.includes('w')?'-.85px':'0px');
  cursor.style.setProperty('--look-y',dir.includes('n')?'-.6px':dir.includes('s')?'.5px':'0px');
  const props={"--axle-x":f.axleX+"px","--axle-y":f.axleY+"px","--face-x":f.faceX+"px","--face-width":f.faceWidth,"--face-visible":f.faceVisible,"--back-visible":f.backVisible,"--back-x":f.backX+"px","--hat-x":f.hatX+"px","--hat-angle":f.hatAngle+"deg","--hat-pin-x":f.hatPinX+"px","--jet-x":f.jetX+"px","--shell-shade":f.shellShade+"px","--wheel-perspective":f.wheelPerspective,"--wheel-slant":f.wheelSlant+"deg","--hub-visible":f.hub,"--tread-visible":f.tread,"--left-wheel-z":f.leftNear===false?0:2,"--right-wheel-z":f.leftNear===true?0:2,"--left-wheel-scale":f.leftNear===false?.84:1,"--right-wheel-scale":f.leftNear===true?.84:1};
  for(const [key,value] of Object.entries(props))cursor.style.setProperty(key,String(value));
 }
-applyPlayerFacing("s");
+applyPlayerFacing('nw');
 
 function drawExhaustCel(g,cel,x,y,scale,alpha){
  g.globalAlpha=alpha;const left=Math.round(x-cel[0].length*scale/2),top=Math.round(y-cel.length*scale);
@@ -269,15 +275,31 @@ const railObserver=new MutationObserver(requestFrame);
 for(const r of railPaths)railObserver.observe($('layered-'+r.id),{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('input',requestFrame);
 function requestFrame(){if(raf===null)raf=requestAnimationFrame(drawFrame)}
-function hide(){delete cursor.dataset.cheer;railWindow.hidden=true;clearObjectShadows();delete cursor.dataset.stairDirection;delete cursor.dataset.stairCorner;delete cursor.dataset.objectOverlap;cursor.hidden=true;stage.classList.remove('player-active');shadow=null;last=null;particles=[];carry=0;lastKind=null;if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;g.clearRect(0,0,W,H);canvas.hidden=true;canvas.dataset.fire=canvas.dataset.smoke='0'}
-function resetWheel(){cursor.style.removeProperty('--look-x');cursor.style.removeProperty('--look-y');for(const k of ['--tire-wide','--tire-tall','--body-wide','--body-tall'])cursor.style.setProperty(k,'1');cursor.style.setProperty('--wheel-suspension','0px');cursor.dataset.dashing='false'}
+function hide(){stage.classList.remove('behind-chart');travelX=travelY=0;delete cursor.dataset.cheer;railWindow.hidden=true;clearObjectShadows();delete cursor.dataset.stairDirection;delete cursor.dataset.stairCorner;delete cursor.dataset.objectOverlap;cursor.hidden=true;stage.classList.remove('player-active');shadow=null;last=null;particles=[];carry=0;lastKind=null;if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;g.clearRect(0,0,W,H);canvas.hidden=true;canvas.dataset.fire=canvas.dataset.smoke='0'}
+function resetWheel(){for(const k of ['--tire-wide','--tire-tall','--body-wide','--body-tall'])cursor.style.setProperty(k,'1');cursor.style.setProperty('--wheel-suspension','0px');cursor.dataset.dashing='false'}
 function emit(from,to,speed,now){const fire=exhaustProfile(speed),smoke=smokeProfile(speed),kind=fire.fire?'flame':smoke.active?'smoke':null;if(!kind||!from||from.id!==to.id||Math.hypot(to.x-from.x,to.y-from.y)>180){carry=0;lastKind=null;return}if(kind!==lastKind)carry=0;lastKind=kind;const result=trailSamples(from,to,kind==='flame'?fire.spacing:smoke.spacing,carry,48);carry=result.carry;for(const p of result.points){if(receiver(p.x,p.y)!==to.id)continue;particles.push({x:p.x,y:p.y,kind,born:now,life:kind==='flame'?430+fire.fire*180:480+smoke.energy*180,scale:kind==='flame'?Math.round(fire.size):1,seed:serial++%12})}if(particles.length>120)particles.splice(0,particles.length-120)}
 function move(e){if(!enabled()||e.pointerType==='touch'){hide();return}const rect=stage.getBoundingClientRect();if(!rect.width||!rect.height)return;const u=e.clientX-rect.left,v=e.clientY-rect.top;
 if(u<0||v<0||u>rect.width||v>rect.height){hide();return}
 // The tip is the hotspot. Wheels and ground effects follow the axle below it.
-const x=(u+14)*W/rect.width,y=(v+32)*H/rect.height;
+if(last&&e.type==='pointermove'){
+ const dx=e.clientX-last.cx,dy=e.clientY-last.cy;
+ travelX+=dx;travelY+=dy;
+ if(Math.hypot(travelX,travelY)>=3){
+  applyPlayerFacing(playerDirection(travelX,travelY,facingDir));
+  travelX=travelY=0;
+ }
+}
+const heading=playerPoses[facingDir].heading*Math.PI/180;
+const left=u-15-19*Math.cos(heading),top=v-14-19*Math.sin(heading);
+const x=(left+14)*W/rect.width,y=(top+32)*H/rect.height;
+const box=shadowLayout['star-projector'];
+if(box){
+ const [bx,by,w,h]=box,theta=-(shadowLayout.rotations?.['star-projector']||0)*Math.PI/180;
+ const localY=(x-bx-w/2)*Math.sin(theta)+(y-by-h/2)*Math.cos(theta);
+ stage.classList.toggle('behind-chart',localY<h*.16);
+}
 const now=performance.now(),id=receiver(x,y),roll=!!id,prior=cursor.dataset.drive;
-cursor.hidden=false;stage.classList.add('player-active');cursor.style.left=u+'px';cursor.style.top=v+'px';cursor.dataset.animate=String(animate());cursor.dataset.drive=roll?'roll':'flight';cursor.dataset.flight=roll?'ground':'hover';cursor.dataset.groundSupport=id||'none';
+cursor.hidden=false;stage.classList.add('player-active');cursor.style.left=left+'px';cursor.style.top=top+'px';cursor.dataset.animate=String(animate());cursor.dataset.drive=roll?'roll':'flight';cursor.dataset.flight=roll?'ground':'hover';cursor.dataset.groundSupport=id||'none';
 if(prior!==cursor.dataset.drive)cursor.dataset.driveAnim=roll?'land':'launch';
 const overlap=blocked(x,y);
 updateObjectShadows(x,y,roll,overlap);
@@ -289,12 +311,12 @@ if(shadow&&shadow.y>257&&shadow.y<431&&shadow.x<834){
 }
 cursor.dataset.shadowSurface=shadow?.id||'none';
 if(!roll||!animate()){particles=[];carry=0;lastKind=null;resetWheel()}
-if(last){const dx=e.clientX-last.cx,dy=e.clientY-last.cy,dt=Math.max(8,now-last.t),speed=Math.hypot(dx,dy)/dt;applyPlayerFacing(playerDirection(dx,dy,facingDir));if(roll&&last.id&&animate()){angle=wheelTravelAngle(angle,dx,dy);const pose=cartoonWheelPose(angle),energy=Math.min(1,.35+speed*.8);cursor.dataset.wheelFrame=String(pose.frame);for(const [k,v] of Object.entries({'--wheel-pose':pose.rotation+'deg','--tread-y':pose.tread+'px','--tire-wide':1+(pose.wide-1)*energy,'--tire-tall':1+(pose.tall-1)*energy,'--wheel-suspension':pose.bounce*energy+'px','--body-wide':1+(pose.wide-1)*energy*.22,'--body-tall':1+(pose.tall-1)*energy*.22}))cursor.style.setProperty(k,String(v));emit(last,{x,y,id},speed,now)}}
-last={x,y,id,cx:e.clientX,cy:e.clientY,t:now};if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=setTimeout(resetWheel,100);requestFrame()}
-stage.addEventListener('layered-edit-mode',hide);stage.addEventListener('pointermove',move);stage.addEventListener('pointerdown',e=>{
+if(last){const dx=e.clientX-last.cx,dy=e.clientY-last.cy,dt=Math.max(8,now-last.t),speed=Math.hypot(dx,dy)/dt;if(roll&&last.id&&animate()){angle=wheelTravelAngle(angle,dx,dy);const pose=cartoonWheelPose(angle),energy=Math.min(1,.35+speed*.8);cursor.dataset.wheelFrame=String(pose.frame);for(const [k,v] of Object.entries({'--wheel-pose':pose.rotation+'deg','--tread-y':pose.tread+'px','--tire-wide':1+(pose.wide-1)*energy,'--tire-tall':1+(pose.tall-1)*energy,'--wheel-suspension':pose.bounce*energy+'px','--body-wide':1+(pose.wide-1)*energy*.22,'--body-tall':1+(pose.tall-1)*energy*.22}))cursor.style.setProperty(k,String(v));emit(last,{x,y,id},speed,now)}}
+last={x,y,id,cx:e.clientX,cy:e.clientY,t:now};if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=setTimeout(()=>{travelX=travelY=0;resetWheel();cursor.style.removeProperty("--look-x");cursor.style.removeProperty("--look-y")},140);requestFrame()}
+stage.addEventListener('open-mailbox',hide);stage.addEventListener('layered-edit-mode',hide);stage.addEventListener('pointermove',move);stage.addEventListener('pointerdown',e=>{
  move(e);
  if(cursor.hidden||!animate()||e.button!==0)return;
  cursor.dataset.cheer='true';
 });
-cursor.addEventListener('animationend',e=>{if(e.animationName==='pointerHeart')delete cursor.dataset.cheer});stage.addEventListener('pointerleave',hide);window.addEventListener('blur',hide);window.addEventListener('pointercancel',hide);document.addEventListener('visibilitychange',()=>{if(document.hidden)hide()});toggle.addEventListener('input',hide);motion.addEventListener('input',()=>{particles=[];carry=0;lastKind=null;cursor.dataset.animate=String(animate());resetWheel();requestFrame()});reduce.addEventListener('change',()=>{particles=[];cursor.dataset.animate=String(animate());requestFrame()});$('layered-house-select').addEventListener('change',hide);cursor.addEventListener('animationend',e=>{if(e.animationName==='cartoonWheelLand'||e.animationName==='cartoonWheelLaunch')delete cursor.dataset.driveAnim});
+cursor.addEventListener('animationend',e=>{if(e.animationName==='hatHop')delete cursor.dataset.cheer});stage.addEventListener('pointerleave',hide);window.addEventListener('blur',hide);window.addEventListener('pointercancel',hide);document.addEventListener('visibilitychange',()=>{if(document.hidden)hide()});toggle.addEventListener('input',hide);motion.addEventListener('input',()=>{particles=[];carry=0;lastKind=null;cursor.dataset.animate=String(animate());resetWheel();requestFrame()});reduce.addEventListener('change',()=>{particles=[];cursor.dataset.animate=String(animate());requestFrame()});$('layered-house-select').addEventListener('change',hide);cursor.addEventListener('animationend',e=>{if(e.animationName==='cartoonWheelLand'||e.animationName==='cartoonWheelLaunch')delete cursor.dataset.driveAnim});
 })();
