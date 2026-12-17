@@ -20,10 +20,16 @@ function sprite(id,label,box,draw,host=null){
   function follow(){
    for(const k of ['left','top','width','height','transform','transformOrigin','zIndex'])c.style[k]=parent.style[k];
    if(host==='koi-pond'){
-    c.style.height=parseFloat(parent.style.height)*h/230+'%';
-    c.style.transformOrigin='50% '+115/h*100+'%';
+    // Keep the lip fixed to pond space, and size the fall to the visible viewport.
+    const scale=parent.offsetHeight/230;
+    const depth=scale?Math.min(3600,Math.max(h,Math.ceil((innerHeight-stage.getBoundingClientRect().top-parent.offsetTop)/scale)+8)):h;
+    c.style.height=parseFloat(parent.style.height)*depth/230+'%';
+    c.style.transformOrigin='50% '+115/depth*100+'%';
+    if(c.height!==depth*2){c.height=depth*2;c.hidden=true}
+
    }
   }
+  if(host==='koi-pond')window.addEventListener('resize',follow);
   new MutationObserver(follow).observe(parent,{attributes:true,attributeFilter:['style']});follow();
  }else{
   defaults[id]=box;c.id='layered-'+id;c.className='realm-sprite';stage.append(c);
@@ -686,20 +692,21 @@ sprite('water','',[0,0,330,340],(t,a)=>{
  if(a<2)oval(161,74,45*a,18*a,null,'rgba(255,255,255,'+(1-a/2)+')',1.4);
  g.restore();
  // Reuse staggered strips of the original cascade beyond the short painted edge.
- for(let i=0;i<10;i++){
-  const x=185+i*4;
-  g.drawImage(pool,x,177,4,49,x,217,4,123);
+ const bottom=g.canvas.height/2;
+ for(let y=217;y<bottom;y+=77){
+  g.drawImage(pool,185,177,40,49,185,y,40,78);
  }
  g.fillStyle=ramp(0,85,0,340,'#6adfff00','#53b8f877','#418de5cc','#76beffcd');
- g.fill(new Path2D('M166 85L202 85Q223 98 224 118L225 340H185V119Q184 102 166 85Z'));
+ g.fill(new Path2D('M166 85L202 85Q223 98 224 118L225 '+bottom+'H185V119Q184 102 166 85Z'));
  function waterPoint(u,f){
   const turn=Math.min(1,f/.34),drop=Math.max(0,(f-.34)/.66);
-  return [166+u*39+19*(2*turn-turn*turn)+sin(7*f+u*18+t*2)*.8,86+31*turn*turn+235*drop*(.46+.54*drop)];
+  return [166+u*39+19*(2*turn-turn*turn)+sin(7*f+u*18+t*2)*.8,86+31*turn*turn+(bottom-105)*drop*(.46+.54*drop)];
  }
- for(let i=0;i<70;i++){
-  const u=(i*.618)%1,f=(i*.297+t*(.36+.065*sin(i)))%1;
+ const duration=Math.sqrt((bottom-105)/235);
+ for(let i=0;i<70*duration;i++){
+  const u=(i*.618)%1,f=(i*.297+t*(.36+.065*sin(i))/duration)%1;
   g.globalAlpha=Math.min(1,f*6)*(.38+.34*sin(i*8+t*2));
-  path(i%4?'#d4faff':'#86daff',.6+i%3*.44,...waterPoint(u,f),...waterPoint(u,f+.018),...waterPoint(u,f+.038));
+  path(i%4?'#d4faff':'#86daff',.6+i%3*.44,...waterPoint(u,f),...waterPoint(u,f+.018/duration),...waterPoint(u,f+.038/duration));
  }
  g.globalAlpha=1;
  for(let i=0;i<22;i++){
@@ -746,7 +753,7 @@ function frame(ms){
    if(age>2.6&&ms-o.painted<39)continue;
   }
   o.settled=ready&&age>2.5;o.painted=ms;
-  g=o.ctx;g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,w,h);g.save();
+  g=o.ctx;g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,w,c.height/2);g.save();
   g.lineJoin='round';g.lineCap='round';o.draw(time,time-o.at);g.restore();
  }
  paused=freeze;
@@ -757,7 +764,7 @@ stage.addEventListener('click',e=>{
   if(o.c.hidden)return false;
   const r=o.c.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return false;
-  if(o.parent)return o.id!=='water'||e.clientY<r.top+r.height*230/340;
+  if(o.parent)return o.id!=='water'||e.clientY<r.top+r.height*460/o.c.height;
   const angle=-parseFloat(o.c.style.transform.match(/-?[\d.]+/)?.[0]||0)*PI/180;
   const x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
   const u=(x*cos(angle)-y*sin(angle))/o.c.offsetWidth+.5,v=(x*sin(angle)+y*cos(angle))/o.c.offsetHeight+.5;
