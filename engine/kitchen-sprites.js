@@ -689,7 +689,7 @@ export function animateKitchen({root,byId}){
 
 // The kitchen shares the second atlas already decoded for the greenhouse chair.
 // Coordinates below are in that atlas. Only the rear masonry stays on the wall.
-async function mountBistro({root,parts}){
+async function mountBistro({root,parts,base}){
  const stage=document.getElementById('layered-stage'),art=stage.accentAtlas;
  await art.decode();
  const kitchen=document.createElement('div');
@@ -743,21 +743,23 @@ async function mountBistro({root,parts}){
   for(let x=314+j%2*17;x<430;x+=34)b.fillRect(x,y+3,1,13)
  }
  b.restore();
- // Carry clean tiles through the old post sockets up to the portal threshold.
- const apron=surface('hearth-landing',189,354,365,191);
- apron.save();apron.clip(new Path2D('M191 441L477 389L552 418V477L419 507L266 533L194 511Z'));
- apron.drawImage(art,852,434,120,104,188,378,370,151);
- const shade=apron.createLinearGradient(397,420,415,494);
- shade.addColorStop(0,'#361b36b5');shade.addColorStop(1,'#66203c12');
- apron.fillStyle=shade;apron.fillRect(188,378,370,151);
- for(let i=0;i<11;i++){
-  apron.lineWidth=1;apron.strokeStyle='#702f3340';apron.beginPath();
-  apron.moveTo(150+i*47,419);apron.lineTo(150+i*47+260,530);apron.stroke()
+ // Clip the old balcony out of the backing layer so the house floor shows
+ // through between the stools and beneath the kitchen counter.
+ const backing=base.getContext('2d');
+ backing.save();backing.globalCompositeOperation='destination-out';
+ backing.fill(new Path2D('M32 536L450 487L635 493L642 622L716 636L724 730H25Z'));
+ backing.restore();
+ const apron=surface('hearth-landing',143,350,419,201);
+ function shadow(x,y,w,h,angle,opacity){
+  apron.save();apron.translate(x,y);apron.rotate(angle);apron.scale(w,h);
+  const f=apron.createRadialGradient(0,0,0,0,0,1);
+  f.addColorStop(0,'#31162d');f.addColorStop(.53,'#31162d99');f.addColorStop(1,'#31162d00');
+  apron.globalAlpha=opacity;apron.fillStyle=f;apron.fillRect(-1,-1,2,2);apron.restore()
  }
- for(let j=0;j<3;j++){
-  apron.strokeStyle='#48203740';apron.beginPath();apron.moveTo(208,504+j*28);apron.lineTo(562,422+j*28);apron.stroke()
- }
- apron.restore();
+ shadow(364,465,144,32,-.21,.66);
+ shadow(385,464,120,12,-.21,.61);
+ shadow(484,421,65,22,.12,.55);
+ shadow(246,483,61,18,.31,.47);
  // The right pier meets the existing portal wall at its stone base.
  const pier=surface('arch-return',497,220,56,226);
  pier.save();pier.clip(new Path2D('M502 239L535 230L541 388L552 405V440L524 446L501 438Z'));
@@ -848,7 +850,8 @@ async function mountBistro({root,parts}){
  wall.clearRect(314,402,156,99);wall.restore();
  for(const [i,x,y] of [[0,352,438],[1,397,428],[2,443,417]]){
   const seat=age([x-21,y-10,x+21,y+40]);
-  apron.fillStyle='#451b2f66';apron.beginPath();apron.ellipse(x,y+44,23,6,-.15,0,Math.PI*2);apron.fill();
+  shadow(x+1,y+45,31,9,-.17,.58);
+  for(const dx of [-18,0,18])shadow(x+dx,y+(dx?44:48),5,2.5,-.17,.72);
   const stool=piece('cherry-stool-'+i,[x-25,y-13,50,66],
    'M'+(x-21)+' '+y+'c0 -14 42 -15 42 -1v6q0 5 -8 7l8 33h-5l-4 -15 -9 4v14h-5v-13l-13 -3 -3 15h-5l8 -37q-6 -1 -6 -10Z',[x,y+45]);
   stool.style.filter='drop-shadow(1px 2px 1px #38142d66)';

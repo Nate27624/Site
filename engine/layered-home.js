@@ -18,20 +18,33 @@ function buildBay(){
  syncBay();if(bay.hidden)return;
  const g=bay.getContext('2d');g.setTransform(1,0,0,1,-54,-294);
  g.clearRect(54,294,375,223);
- g.save();g.clip(new Path2D('M58 347L128 325L253 295L404 315L428 384V460L338 480L258 508L118 500L69 424Z'));
- // The source tile patch is unobstructed between the rug and the front edge.
- for(let row=0;row<3;row++)for(let col=0;col<3;col++){
-  g.save();g.translate(60+col*162,296+row*80);
-  if(row%2){g.translate(0,80);g.scale(1,-1)}
-  if(col%2){g.translate(162,0);g.scale(-1,1)}
-  g.drawImage(house,384,456,162,80,0,0,162,80);g.restore()
+ // Carry a single run of travertine from the lounge through the breakfast bar.
+ // Keep the outer stone edge intact, feather only over existing floor.
+ g.save();
+ g.clip(new Path2D('M58 346L134 323L246 297L406 310L423 363V463L348 489L151 509L101 473L67 419Z'));
+ g.drawImage(house,334,449,211,107,98,326,303,154);
+ g.drawImage(house,351,448,52,106,54,326,48,154);
+ g.drawImage(house,350,450,204,31,61,289,354,42);
+ const shade=g.createLinearGradient(240,318,267,485);
+ shade.addColorStop(0,'#371d34a0');shade.addColorStop(.39,'#55203655');shade.addColorStop(.77,'#57283b30');shade.addColorStop(1,'#642f2300');
+ g.globalCompositeOperation='source-atop';g.fillStyle=shade;g.fillRect(54,294,375,223);
+ function poolLight(x,y,w,h,color){
+  g.save();g.translate(x,y);g.scale(w,h);
+  const f=g.createRadialGradient(0,0,0,0,0,1);
+  f.addColorStop(0,color);f.addColorStop(1,color.slice(0,7)+'00');
+  g.fillStyle=f;g.fillRect(-1,-1,2,2);g.restore()
  }
- const light=g.createLinearGradient(234,323,224,493);
- light.addColorStop(0,'#412030a0');light.addColorStop(.56,'#53253647');light.addColorStop(1,'#642f2300');
- g.fillStyle=light;g.fillRect(54,294,375,223);
+ poolLight(195,369,110,99,'#35182d5c');
+ poolLight(311,398,70,78,'#3917325d');
+ poolLight(174,470,89,69,'#ffae4657');
+ poolLight(226,438,66,44,'#bc566533');
  g.globalCompositeOperation='destination-in';
- const fade=g.createLinearGradient(0,472,0,506);fade.addColorStop(0,'white');fade.addColorStop(1,'transparent');
- g.fillStyle=fade;g.fillRect(54,294,375,223);g.restore()
+ const fade=g.createLinearGradient(0,451,0,480);
+ fade.addColorStop(0,'white');fade.addColorStop(1,'transparent');
+ g.fillStyle=fade;g.fillRect(54,294,375,223);
+ const east=g.createLinearGradient(355,0,397,0);
+ east.addColorStop(0,'white');east.addColorStop(1,'transparent');
+ g.fillStyle=east;g.fillRect(54,294,375,223);g.restore()
 }
 house.addEventListener('load',buildBay);
 new MutationObserver(syncBay).observe(house,{attributes:true,attributeFilter:['style','hidden']});

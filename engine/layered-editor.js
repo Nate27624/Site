@@ -616,9 +616,17 @@ function addition(id,label,box,rect,path,animate){
   animate(t,a,width,height);g.drawImage(c,0,0,width,height)
  })
 }
+// A lit corner between the cherry canopy and the speaker.
+art('hearth-fern','Kitchen • fern beside the stereo',[168,388,52,62],[300,510,70,81],palm);
+sprite('console-shadow','Lounge • console contact',[178,414,166,89],()=>{
+ g.save();g.translate(79,51);g.rotate(-.24);
+ contact(0,0,69,13);contact(0,-2,55,6);g.restore();
+ for(const [x,y] of [[28,60],[55,72],[132,50]])contact(x,y,7,3);
+ halo(40,43,45,'#ed9450',.095)
+});
 addition('media-console','Lounge • stereo cabinet',[199,377,121,116],[264,473,181,171],
  'M269 576L279 572V524L304 517V493L387 475L406 478V504L421 497L427 501V550L440 554V565L435 567V603L425 605V601L324 629L319 634H310L308 605L283 599V617L272 614V591L269 589Z',
- (t,a)=>{oval(57,101,51,6,'#37162650')});
+ (t,a)=>{g.translate(0,.35*Math.exp(-a*3)*sin(a*9))});
 sprite('mountain-screen','Lounge • mountain sunset',[239,386,55,50],(t,a)=>{
  g.save();g.clip(new Path2D('M4 10L50 1V36L4 48Z'));
  halo(26,22,32,'#ffb870',.1+.035*sin(t*.81));
