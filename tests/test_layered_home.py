@@ -55,6 +55,19 @@ try:
                 const g=fall.getContext('2d');
                 return g.getImageData(200, fall.height-4, 1, 1).data[3]>220;
             }""")
+            # Check painted pixels on the two cap sockets and the vault hub.
+            page.wait_for_function("""() => {
+                const solid=(id,x,y)=>document.getElementById('layered-'+id)
+                    .getContext('2d').getImageData(x*2,y*2,1,1).data[3]>180;
+                return solid('wall-vault',44,82) &&
+                    solid('stair-lamp',38,52) && solid('balcony-light',38,52) &&
+                    solid('pond-balustrade',234,29) && solid('study-balustrade',194,74);
+            }""")
+            vault = page.locator('#layered-wall-vault')
+            initial = vault.evaluate('el=>el.toDataURL()')
+            page.mouse.click(*point(1249,392))
+            page.wait_for_function("""before=>document.getElementById('layered-wall-vault')
+                .toDataURL()!==before""", arg=initial, timeout=5000)
             r = room.bounding_box()
             for name, x, y in [('hanging-pan-0',329,292), ('cherry-stool-2',443,417)]:
                 page.mouse.click(r['x']+(x-42)*r['width']/488, r['y']+(y-118)*r['height']/388)
