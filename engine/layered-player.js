@@ -52,38 +52,30 @@ function blocked(x,y){return intersectingObjects(x,y).length>0}
 function receiver(x,y){return blocked(x,y)?null:surface(x,y)}
 function projection(x,y){const direct=receiver(x,y);if(direct)return {x,y,id:direct,dist:0};for(let dy=3;dy<=112;dy+=3){const id=receiver(x,y+dy);if(id)return {x,y:y+dy,id,dist:dy}}return null}
 const cursor=document.createElement('span');cursor.id='layered-player';cursor.hidden=true;cursor.setAttribute('aria-hidden','true');cursor.dataset.drive='flight';cursor.innerHTML='<span class="bot-trail"></span><span class="bot-wheel bot-wheel-left"><span class="bot-tire"><span class="bot-hub"></span></span></span><span class="bot-wheel bot-wheel-right"><span class="bot-tire"><span class="bot-hub"></span></span></span><span class="bot-thruster"></span>';
-cursor.insertAdjacentHTML('beforeend',`<svg class="courier" viewBox="0 0 40 42" width="40" height="42" style="position:absolute;left:0;top:0;overflow:visible;z-index:4" fill="none" stroke="#2d2030" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6">
- <path fill="#fff7da" d="M0 0L3 27 12 19 30 20Z"/>
- <path fill="#92ded8" stroke="none" d="M4 23L2 5 7 19Z"/>
- <g class="courier-body">
-  <path fill="#e65638" d="M12 17Q7 16 3 13L4 17 1 19Q7 22 14 20Z"/>
-  <path fill="#369d9b" d="M9 18Q15 16 21 18L24 27Q16 30 7 27Z"/>
-  <path stroke="#abede1" stroke-width="1" d="M10 24L10 26 19 27"/>
-  <path fill="#db833f" d="M9 19L20 28 23 26 12 17Z" stroke-width="1"/>
-  <circle cx="17" cy="24" r="1" fill="#ffed9d" stroke="none"/>
-  <path fill="#369d9b" d="M10 18Q6 17 5 23L9 24 12 20"/>
-  <circle fill="#ffe1aa" cx="6" cy="24" r="2.6"/>
-  <g class="courier-hand">
-   <path fill="#369d9b" d="M21 18Q25 21 27 18L29 21Q26 26 21 23"/>
-   <path fill="#ffe1aa" d="M26 19Q23 14 26 15Q27 10 30 13Q33 16 29 20Z"/>
+cursor.insertAdjacentHTML('beforeend',`<svg class="pointer-pal" viewBox="0 0 35 36" width="35" height="36" style="position:absolute;left:0;top:0;overflow:visible;z-index:4" stroke="#241d31" stroke-linejoin="round" stroke-linecap="round" stroke-width="2">
+ <g class="pointer-tilt">
+  <path fill="#fffbed" d="M0 0L2 29 10.5 21 17 32 24 28.5 18 19.5 31 19Z"/>
+  <path fill="#86dcd4" stroke="none" d="M3 26.6L3.5 22 10 18.6 17.8 29 22 27.5 17.6 31 10.6 19.6Z M16 18.6L21 15 27.5 18.1Z"/>
+  <path stroke="#ff9981" d="M4.7 17h1M16.3 16.7h1"/>
+  <g class="pointer-gaze">
+   <g class="pointer-eyes" fill="#232137" stroke="none">
+    <rect x="5.6" y="11.2" width="3.1" height="5.1" rx="1.55"/>
+    <rect x="12.4" y="11.2" width="3.1" height="5.1" rx="1.55"/>
+    <circle fill="white" cx="6.7" cy="12.5" r=".65"/><circle fill="white" cx="13.5" cy="12.5" r=".65"/>
+   </g>
+   <path class="pointer-happy" opacity="0" d="M5.5 14.5Q7 10.5 9 14.5M12 14.5Q14 10.5 15.5 14.5" fill="none" stroke-width="1.7"/>
+   <path d="M9.4 16.8Q10.8 18.6 12.1 16.7" fill="none" stroke-width="1.25"/>
   </g>
-  <path fill="#e5563c" d="M9 17L21 17 22 20Q15 23 9 20Z"/>
-  <g class="courier-head">
-   <path fill="#643934" d="M6 13Q4 5 14 4Q26 1 26 14L24 18 8 18Z"/>
-   <path fill="#ffdaaa" d="M8 11L12 8 14 11 18 8 23 10Q26 19 16 19Q7 19 8 11Z"/>
-   <path d="M10 15h1M21 15h1" stroke="#f59373" stroke-width="1.7"/>
-   <g class="courier-eyes" stroke-width="2.1"><path d="M13 12v1.6M20 12v1.6"/></g>
-   <path stroke-width="1.1" d="M15 15.5Q16.5 17.5 18 15.5"/>
-   <g transform="rotate(-9 16 7)">
-    <path fill="#b8643b" d="M6 7Q5 -2 14 -2Q24 -3 24 7Z"/>
-    <path d="M8 3Q11 -1 16 0" stroke="#ffc272" stroke-width="1.4"/>
-    <path d="M7 5H23" stroke-width="2.6"/>
-    <path fill="#f5b85a" d="M5 6Q16 5 27 6Q28 10 6 9Z"/>
-    <circle cx="18" cy="4" r="1.8" fill="#ffeb91" stroke-width=".9"/>
+  <g class="pointer-hat" stroke-width="1.45">
+   <g transform="rotate(23 15 8)">
+    <path d="M9 8L10 2Q14 -.8 20 2L21 8Z" fill="#d78949"/>
+    <path d="M12 2.8L16 2" stroke="#ffdc8e"/>
+    <path d="M10 5.5H20" stroke="#533348" stroke-width="2.4"/>
+    <path fill="#ffce78" d="M6 7Q15 6 24 7L23 9Q14 10 7 9Z"/>
    </g>
   </g>
  </g>
- <path class="courier-heart" opacity="0" fill="#ff716a" d="M27 5C19 1 23 -5 27 -2C31 -6 36 0 27 5Z"/>
+ <path class="pointer-heart" opacity="0" stroke-width="1.3" fill="#ff706b" d="M26 7C16 1 23 -4 26 0C30 -4 36 1 26 7Z"/>
 </svg>`);
 // Each receiving layer is composited immediately after its matching sprite, at the
 // same z-index. Its mask is the exact sprite alpha, not the bounding rectangle.
@@ -132,7 +124,7 @@ objectShadowToggle.addEventListener('input',refreshObjectShadows);
 const shadowObserver=new MutationObserver(refreshObjectShadows);
 for(const {im} of objectShadows){shadowObserver.observe(im,{attributes:true,attributeFilter:['hidden','src']});im.addEventListener('load',refreshObjectShadows)}
 const canvas=document.createElement('canvas');canvas.id='layered-player-fx';canvas.width=W;canvas.height=H;canvas.hidden=true;canvas.setAttribute('aria-hidden','true');stage.append(canvas,cursor);const g=canvas.getContext('2d');
-// Only rail pixels can cross the courier. Drawing a small window of the
+// Only rail pixels can cross the pointer. Drawing a small window of the
 // original layer preserves open spaces, editable transforms and lit rails.
 const railWindow=document.createElement('canvas');
 railWindow.width=96;railWindow.height=136;railWindow.hidden=true;
@@ -254,6 +246,8 @@ function playerDirection(dx,dy,previous="s"){
 function applyPlayerFacing(dir){
  const f=playerPoses[dir];facingDir=dir;
  cursor.dataset.dir=dir;cursor.dataset.heading=String(f.heading);
+ cursor.style.setProperty('--look-x',dir.includes('e')?'.85px':dir.includes('w')?'-.85px':'0px');
+ cursor.style.setProperty('--look-y',dir.includes('n')?'-.6px':dir.includes('s')?'.5px':'0px');
  const props={"--axle-x":f.axleX+"px","--axle-y":f.axleY+"px","--face-x":f.faceX+"px","--face-width":f.faceWidth,"--face-visible":f.faceVisible,"--back-visible":f.backVisible,"--back-x":f.backX+"px","--hat-x":f.hatX+"px","--hat-angle":f.hatAngle+"deg","--hat-pin-x":f.hatPinX+"px","--jet-x":f.jetX+"px","--shell-shade":f.shellShade+"px","--wheel-perspective":f.wheelPerspective,"--wheel-slant":f.wheelSlant+"deg","--hub-visible":f.hub,"--tread-visible":f.tread,"--left-wheel-z":f.leftNear===false?0:2,"--right-wheel-z":f.leftNear===true?0:2,"--left-wheel-scale":f.leftNear===false?.84:1,"--right-wheel-scale":f.leftNear===true?.84:1};
  for(const [key,value] of Object.entries(props))cursor.style.setProperty(key,String(value));
 }
@@ -275,8 +269,8 @@ const railObserver=new MutationObserver(requestFrame);
 for(const r of railPaths)railObserver.observe($('layered-'+r.id),{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('input',requestFrame);
 function requestFrame(){if(raf===null)raf=requestAnimationFrame(drawFrame)}
-function hide(){railWindow.hidden=true;clearObjectShadows();delete cursor.dataset.stairDirection;delete cursor.dataset.stairCorner;delete cursor.dataset.objectOverlap;cursor.hidden=true;stage.classList.remove('player-active');shadow=null;last=null;particles=[];carry=0;lastKind=null;if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;g.clearRect(0,0,W,H);canvas.hidden=true;canvas.dataset.fire=canvas.dataset.smoke='0'}
-function resetWheel(){for(const k of ['--tire-wide','--tire-tall','--body-wide','--body-tall'])cursor.style.setProperty(k,'1');cursor.style.setProperty('--wheel-suspension','0px');cursor.dataset.dashing='false'}
+function hide(){delete cursor.dataset.cheer;railWindow.hidden=true;clearObjectShadows();delete cursor.dataset.stairDirection;delete cursor.dataset.stairCorner;delete cursor.dataset.objectOverlap;cursor.hidden=true;stage.classList.remove('player-active');shadow=null;last=null;particles=[];carry=0;lastKind=null;if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;g.clearRect(0,0,W,H);canvas.hidden=true;canvas.dataset.fire=canvas.dataset.smoke='0'}
+function resetWheel(){cursor.style.removeProperty('--look-x');cursor.style.removeProperty('--look-y');for(const k of ['--tire-wide','--tire-tall','--body-wide','--body-tall'])cursor.style.setProperty(k,'1');cursor.style.setProperty('--wheel-suspension','0px');cursor.dataset.dashing='false'}
 function emit(from,to,speed,now){const fire=exhaustProfile(speed),smoke=smokeProfile(speed),kind=fire.fire?'flame':smoke.active?'smoke':null;if(!kind||!from||from.id!==to.id||Math.hypot(to.x-from.x,to.y-from.y)>180){carry=0;lastKind=null;return}if(kind!==lastKind)carry=0;lastKind=kind;const result=trailSamples(from,to,kind==='flame'?fire.spacing:smoke.spacing,carry,48);carry=result.carry;for(const p of result.points){if(receiver(p.x,p.y)!==to.id)continue;particles.push({x:p.x,y:p.y,kind,born:now,life:kind==='flame'?430+fire.fire*180:480+smoke.energy*180,scale:kind==='flame'?Math.round(fire.size):1,seed:serial++%12})}if(particles.length>120)particles.splice(0,particles.length-120)}
 function move(e){if(!enabled()||e.pointerType==='touch'){hide();return}const rect=stage.getBoundingClientRect();if(!rect.width||!rect.height)return;const u=e.clientX-rect.left,v=e.clientY-rect.top;
 if(u<0||v<0||u>rect.width||v>rect.height){hide();return}
@@ -302,5 +296,5 @@ stage.addEventListener('layered-edit-mode',hide);stage.addEventListener('pointer
  if(cursor.hidden||!animate()||e.button!==0)return;
  cursor.dataset.cheer='true';
 });
-cursor.addEventListener('animationend',e=>{if(e.animationName==='courierHeart')delete cursor.dataset.cheer});stage.addEventListener('pointerleave',hide);window.addEventListener('blur',hide);window.addEventListener('pointercancel',hide);document.addEventListener('visibilitychange',()=>{if(document.hidden)hide()});toggle.addEventListener('input',hide);motion.addEventListener('input',()=>{particles=[];carry=0;lastKind=null;cursor.dataset.animate=String(animate());resetWheel();requestFrame()});reduce.addEventListener('change',()=>{particles=[];cursor.dataset.animate=String(animate());requestFrame()});$('layered-house-select').addEventListener('change',hide);cursor.addEventListener('animationend',e=>{if(e.animationName==='cartoonWheelLand'||e.animationName==='cartoonWheelLaunch')delete cursor.dataset.driveAnim});
+cursor.addEventListener('animationend',e=>{if(e.animationName==='pointerHeart')delete cursor.dataset.cheer});stage.addEventListener('pointerleave',hide);window.addEventListener('blur',hide);window.addEventListener('pointercancel',hide);document.addEventListener('visibilitychange',()=>{if(document.hidden)hide()});toggle.addEventListener('input',hide);motion.addEventListener('input',()=>{particles=[];carry=0;lastKind=null;cursor.dataset.animate=String(animate());resetWheel();requestFrame()});reduce.addEventListener('change',()=>{particles=[];cursor.dataset.animate=String(animate());requestFrame()});$('layered-house-select').addEventListener('change',hide);cursor.addEventListener('animationend',e=>{if(e.animationName==='cartoonWheelLand'||e.animationName==='cartoonWheelLaunch')delete cursor.dataset.driveAnim});
 })();
