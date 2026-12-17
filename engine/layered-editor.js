@@ -164,7 +164,7 @@ art('star-projector','Star projector',[663,232,152,120],[865,253,180,148],(t,a)=
  // Mirror only the obscured right flank, keeping the original front panel.
  g.save();g.translate(1910,0);g.scale(-1,1);
  cut('M955 328.2C920.6 328.4 897 334.6 888.4 345.4L887.4 365.2Q896.8 382.6 955 383.2Z');g.restore();
- cut('M955 328.2Q980 328 993 330L992 381Q974 383 955 383.2Q901 383.2 887.4 365.2L888.4 345.4C897 334.6 920.6 328.4 955 328.2Z');
+ cut('M955 328.2L956 334Q1008 341 994 359L991 379Q974 383 955 383.2Q901 383.2 887.4 365.2L888.4 345.4C897 334.6 920.6 328.4 955 328.2Z');
  halo(955,345,48,'#51eeff',.48);
  g.save();g.translate(-4,1.4*sin(t)-5*Math.exp(-a));
  g.fillStyle=ramp(0,298,0,347,'#56edff00','#56edff23','#adffff80');
@@ -639,11 +639,13 @@ function preparePool(){
  // Interpolate across the painted fish, retaining the pads at either bank.
  const im=c.getImageData(0,0,330,120),data=im.data;
  for(let y=46;y<89;y++){
-  const l=y<60?107:106,r=y<65?152:y<85?198:150;
+  const l=102,r=y<64?152:y<85?199:151;
   for(let x=l+1;x<r;x++){
-   const f=(x-l)/(r-l),i=4*(330*y+x);
+   const i=4*(330*y+x);
    const noise=2*sin(x*12+y*24)+2*sin(y*2+x*.3);
-   for(let j=0;j<3;j++)data[i+j]=data[4*(330*y+l)+j]*(1-f)+data[4*(330*y+r)+j]*f+noise;
+   const edge=Math.min(1,(x-l)/6,(r-x)/6,(y-45)/5,(89-y)/4);
+   const tone=(y-46)/43,base=[19+tone*8,59+tone*41,86+tone*33];
+   for(let j=0;j<3;j++)data[i+j]+=(base[j]+noise-data[i+j])*edge;
   }
  }
  c.putImageData(im,0,0);pondSource=pool.src;

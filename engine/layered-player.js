@@ -94,7 +94,7 @@ function updateObjectShadows(x,y,roll,overlap){
  }
  stage.dataset.shadowReceivers=active.join(' ');
 }
-function refreshObjectShadows(){if(last&&!cursor.hidden)updateObjectShadows(last.x,last.y,!!receiver(last.x,last.y),blocked(last.x,last.y));else clearObjectShadows();syncLandingForeground(landingForegroundActive)}
+function refreshObjectShadows(){if(last&&!cursor.hidden)updateObjectShadows(last.x,last.y,!!receiver(last.x,last.y),blocked(last.x,last.y));else clearObjectShadows();}
 objectShadowToggle.addEventListener('input',refreshObjectShadows);
 const shadowObserver=new MutationObserver(refreshObjectShadows);
 for(const {im} of objectShadows){shadowObserver.observe(im,{attributes:true,attributeFilter:['hidden','src']});im.addEventListener('load',refreshObjectShadows)}
@@ -199,7 +199,11 @@ function requestFrame(){if(raf===null)raf=requestAnimationFrame(drawFrame)}
 function hide(){clearObjectShadows();delete cursor.dataset.stairDirection;delete cursor.dataset.stairCorner;delete cursor.dataset.objectOverlap;cursor.hidden=true;stage.classList.remove('player-active');shadow=null;last=null;particles=[];carry=0;lastKind=null;if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;g.clearRect(0,0,W,H);canvas.hidden=true;canvas.dataset.fire=canvas.dataset.smoke='0'}
 function resetWheel(){for(const k of ['--tire-wide','--tire-tall','--body-wide','--body-tall'])cursor.style.setProperty(k,'1');cursor.style.setProperty('--wheel-suspension','0px');cursor.dataset.dashing='false'}
 function emit(from,to,speed,now){const fire=exhaustProfile(speed),smoke=smokeProfile(speed),kind=fire.fire?'flame':smoke.active?'smoke':null;if(!kind||!from||from.id!==to.id||Math.hypot(to.x-from.x,to.y-from.y)>180){carry=0;lastKind=null;return}if(kind!==lastKind)carry=0;lastKind=kind;const result=trailSamples(from,to,kind==='flame'?fire.spacing:smoke.spacing,carry,48);carry=result.carry;for(const p of result.points){if(receiver(p.x,p.y)!==to.id)continue;particles.push({x:p.x,y:p.y,kind,born:now,life:kind==='flame'?430+fire.fire*180:480+smoke.energy*180,scale:kind==='flame'?Math.round(fire.size):1,seed:serial++%12})}if(particles.length>120)particles.splice(0,particles.length-120)}
-function move(e){if(!enabled()||e.pointerType==='touch'){hide();return}const rect=stage.getBoundingClientRect();if(!rect.width||!rect.height)return;const x=(e.clientX-rect.left)*W/rect.width,y=(e.clientY-rect.top)*H/rect.height;if(x<0||x>W||y<0||y>H){hide();return}const now=performance.now(),id=receiver(x,y),roll=!!id,prior=cursor.dataset.drive;
+function move(e){if(!enabled()||e.pointerType==='touch'){hide();return}const rect=stage.getBoundingClientRect();if(!rect.width||!rect.height)return;const u=e.clientX-rect.left,v=e.clientY-rect.top;
+if(u<0||v<0||u>rect.width||v>rect.height){hide();return}
+// The tip is the hotspot. Wheels and ground effects follow the axle below it.
+const x=(u+14)*W/rect.width,y=(v+32)*H/rect.height;
+const now=performance.now(),id=receiver(x,y),roll=!!id,prior=cursor.dataset.drive;
 cursor.hidden=false;stage.classList.add('player-active');cursor.style.left=u+'px';cursor.style.top=v+'px';cursor.dataset.animate=String(animate());cursor.dataset.drive=roll?'roll':'flight';cursor.dataset.flight=roll?'ground':'hover';cursor.dataset.groundSupport=id||'none';
 if(prior!==cursor.dataset.drive)cursor.dataset.driveAnim=roll?'land':'launch';
 const overlap=blocked(x,y);
