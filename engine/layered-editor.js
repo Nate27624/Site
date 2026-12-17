@@ -425,7 +425,59 @@ art('desk-mug','Steaming desk mug',[1048,324,34,53],[1331,413,43,67],(t,a)=>{
   g.globalAlpha=.105*sin(f*PI);oval(1346+sin(t*2-f*6)*4,452-f*(27+8*Math.exp(-a)),2+3*f,3,'#fff1df');
  }
 });
-art('crystal-cabinet','Starlight cabinet',[1123,371,75,115],[1394,457,95,147],(t,a)=>{
+// Project the door onto the study's receding brick face. Rotate the wheel
+// in its own plane so its rim stays seated in the bronze socket.
+sprite('wall-vault','Study • brass vault',[1205,310,94,145],(t,a)=>{
+ g.save();g.translate(43,78);g.transform(.73,-.32,0,1,0,0);
+ const ink='#301a26',brass=ramp(-20,-32,16,30,'#a15029','#ffdc84','#ce702e','#743020','#f3a643');
+ function plate(d,fill,stroke=ink,w=1.6){
+  const p=new Path2D(d);g.fillStyle=fill;g.fill(p);g.strokeStyle=stroke;g.lineWidth=w;g.stroke(p);
+ }
+ const arch='M-46 48V-24A46 46 0 0 1 46 -24V48Z';
+ plate(arch,'#271723');
+ for(let j=0;j<9;j++){
+  g.save();g.translate(0,-24);g.rotate((j-4)*PI/9);
+  plate('M-8 -46L8 -46 6 -36H-6Z',ramp(0,-46,0,-36,'#efb373','#a45a41','#663331'));
+  g.restore();
+ }
+ for(const side of [-1,1]){
+  g.save();g.scale(side,1);
+  for(let j=0;j<4;j++){
+   g.save();g.translate(36,-24+j*18);
+   plate('M0 0H10V18H0Z',ramp(0,0,10,16,'#c97f51','#794033','#593036'));
+   path('#e2a263',.9,1,1,9,1);g.restore();
+  }
+  g.restore();
+ }
+ plate('M-35 43V-24A35 35 0 0 1 35 -24V43Z',ramp(-35,-28,35,28,'#48252b','#865043','#482533','#2c1b28'),'#b96a3a');
+ for(let x=-24;x<=24;x+=12)path('#321b25',1,x,-30,x,42);
+ plate('M-47 43H46L51 48V53H-42L-47 49Z','#63332c');
+ path('#ffbe65',2,-44,44,45,44,49,48,-41,48);
+ for(const y of [-16,23]){
+  plate('M-38 '+y+'h16v8h-16Z',brass);
+  path('#281924',8,-35,y-2,-35,y+10);path('#bd6732',5,-35,y-2,-35,y+10);path('#ffd188',1.4,-36,y-2,-36,y+9);
+ }
+ g.translate(2,5);
+ oval(0,2,33,33,'#231526');
+ oval(0,0,32,32,brass,ink,2);
+ oval(0,0,26,26,ramp(0,-27,0,26,'#291826','#733528','#321c28'),'#51221d',2);
+ for(let i=0;i<12;i++){
+  const x=29*cos(i*PI/6),y=29*sin(i*PI/6);
+  oval(x,y,1.6,1.6,'#663022',ink,.6);oval(x-.4,y-.5,.9,.8,'#ffdb86');
+ }
+ const turn=Math.min(1,a/1.45),glint=sin(PI*turn);
+ g.save();g.rotate(tau*turn*turn*(3-2*turn));
+ for(let i=0;i<8;i++){
+  g.rotate(PI/4);path('#2c1521',6,0,0,0,-20);path('#d47731',3.6,0,0,0,-20);path('#ffdc87',1,-1,-5,-1,-19);
+ }
+ g.restore();
+ oval(0,0,20,20,null,ink,7);oval(0,0,20,20,null,brass,4.5);
+ oval(0,0,9,9,brass,ink,1.8);oval(0,0,5,5,'#743022','#ffe094',1);
+ star(0,0,3.5,'#ffdf8c');halo(0,0,22,'#ffa126',.18+.43*glint);
+ if(glint>0)star(20*cos(turn*tau),20*sin(turn*tau),4*glint,'#fff5b7');
+ g.restore();
+});
+art('crystal-cabinet','Starlight cabinet',[1156,375,63,97],[1394,457,95,147],(t,a)=>{
  contact(1442,587,37,10);
  cut('M1409 530.5L1426.5 522 1431.5 522 1431.5 511Q1421 507 1429.5 502.5L1432.5 501.5C1416 485 1431.5 471 1443.5 471C1460.5 470.5 1469 490.5 1455.5 501Q1470 505.5 1457.5 511L1458 520 1464.5 522 1464.5 528.5 1472 530 1472 572.5 1459.5 580 1458.5 585.5 1450.5 585 1449.5 579.5 1416 572.5 1416 575.5 1409.5 575Z');
  halo(1443,494,27,'#c395ff',.28+.45*Math.exp(-a));
@@ -464,7 +516,7 @@ $('layered-stair-rail-right').addEventListener('load',()=>{
 const fences=stage.terraceSpans={
  'pond-balustrade':{box:[446,428,260,220],paths:[[[464,610],[624,546],[680,494]]],lamp:'stair-lamp'},
  // Share the existing stair cap. The short return meets the inset tile edge.
- 'study-balustrade':{box:[780,378,562,218],paths:[[[798,518],[818,507],[974,545],[1054,565],[1310,441]]],sharedStart:true,lamp:'balcony-light'}
+ 'study-balustrade':{box:[780,434,428,162],paths:[[[798,518],[818,507],[974,545],[1054,565],[1188,500]]],sharedStart:true,lamp:'balcony-light'}
 };
 function terraceRail(id,label){
  const {box,paths,sharedStart}=fences[id];
@@ -521,14 +573,28 @@ function terraceRail(id,label){
  });
 }
 terraceRail('pond-balustrade','Left terrace railing');
-art('stair-lamp','Stair lantern',[650,391,60,74],[183,620,82,100],terraceLight);
+// Derive each lantern socket from its post, including the cap thickness.
+function postLight(rail,index,label){
+ const {paths,lamp}=fences[rail], [x,y]=paths[0][index];
+ sprite(lamp,label,[x-38,y-94,76,79],(t,a)=>{
+  if(!ready)return;
+  g.save();g.translate(38,52);
+  halo(0,-12,36,'#ffac42',.27+.015*sin(t*1.2+x));
+  oval(0,1,8.5,2.8,'#381825');
+  path('#a65926',3,-7,-1,0,1,7,-1);
+  path('#ffd27e',1,-7,-2,0,0,7,-2);
+  g.scale(.46,.46);g.translate(-223,-705);
+  terraceLight(t,a);g.restore();
+ });
+}
+postLight('pond-balustrade',2,'Stair lantern');
 art('botanical-table','Terrace succulent collection',[1017,424,120,84],[1260,555,165,118],(t,a)=>{
  contact(1341,652,76,15);
  cut('M1265 598.5L1282.5 590.5 1284 581.5 1289 578 1296.5 579.5 1301 576 1310.5 572.5 1318.5 567.5 1332.5 572.5 1338.5 563.5 1344.5 566.5 1354.5 577.5 1359.5 567 1365 565.5 1369.5 575 1381 564 1390.5 563.5 1388.5 576 1400 580 1399.5 585.5 1417.5 590.5 1417.5 603.5 1414 606 1414 640 1407.5 643 1401 642.5 1400.5 623 1398 625 1398 645 1378.5 656 1362.5 651 1362.5 660 1353 666 1343.5 663.5 1343.5 648 1281 638.5 1281 645.5 1267 642.5 1267 607.5 1264.5 606.5Z');
  gleam(1352,584,23,t);if(a<2)star(1352,582,4*sin(a*PI/2),gold);
 });
 terraceRail('study-balustrade','Study terrace railing');
-art('balcony-light','Terrace lantern',[944,440,60,74],[183,620,82,100],terraceLight);
+postLight('study-balustrade',2,'Terrace lantern');
 function palm(t,a){
  contact(336,587,22,6);
  cut('M317 561.67Q335 549 352.33 561.33L350 571.33 348.33 581.67Q354 590.33 335.67 590.67Q316.33 590 320 581L319 570Z');
@@ -660,11 +726,11 @@ gardenParts.add('reading-chair');
 addition('reading-chair','Greenhouse reading chair',[1105,179,70,73],[1381,234,90,96],
  'M1385 284L1387 270L1404 264Q1412 233 1446 238Q1466 238 1467 253L1466 305L1462 307L1460 283L1453 289L1447 317L1439 324L1402 323L1410 317L1412 301L1399 298L1395 306L1391 303L1394 294L1385 291Z',
  (t,a,w,h)=>{oval(34,65,32,6,'#25163070');g.translate(0,2*Math.exp(-a*3)*sin(13*a))});
-addition('portrait','Sunset easel',[1180,355,69,113],[1345,400,87,161],
+addition('portrait','Sunset easel',[1109,358,57,99],[1345,400,87,161],
  'M1350 480L1355 477L1370 410L1389 413L1392 403L1398 404L1397 414L1429 420L1415 493L1410 495L1404 493L1399 558L1394 557L1395 523L1362 517L1354 549L1348 547L1366 485L1350 483Z M1372 487L1396 492L1396 517L1365 511Z',
  (t,a)=>{oval(29,106,25,4,'#3e18334f');g.translate(34,109);g.rotate(.04*sin(8*a)*Math.exp(-2*a));g.translate(-34,-109)});
 
-art('supply-box','Study • keepsake crates',[1220,408,50,57],[1538,503,67,74],(t,a)=>{
+art('supply-box','Study • keepsake crates',[1196,425,40,46],[1538,503,67,74],(t,a)=>{
  cut('M1543 541.5L1561 535.5 1561.5 518.5 1569.5 514 1571.5 507.5 1575.5 506 1578.5 514 1585.5 517.5 1585.5 534 1598.5 536.5 1599 561 1571 573 1559.5 569 1559.5 556.5 1543 552Z');
 });
 art('footstool','Terrace • wooden stool',[1138,460,46,44],[1410,590,54,52],(t,a)=>{
@@ -967,9 +1033,9 @@ requestAnimationFrame(frame);
 (()=>{
 if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage');
-const W=1344,H=756,defaults={...stage.realmDefaults,...($('layered-kitchen')?{kitchen:[27,0,523,424]}:{}),"sofa":[315,326,361,139],"rug":[312,426,356,121],"coffee-table":[425,405,158,114],"workstation":[861,333,273,111],"desk-monitors":[909,316,175,65],"desk-chair":[959,378,66,88],"potted-plant":[1257,371,67,76],"blossom-tree":[20,320,211,196],"koi-pond":[12,484,448,256],"stair-rail-left":[497,476,190,236],"stair-rail-right":[658,472,150,211],"terrace-fence":[520,195,330,137],"rocket":[900,40,250,88]},ids=Object.keys(defaults);
+const W=1344,H=756,defaults={...stage.realmDefaults,...($('layered-kitchen')?{kitchen:[27,0,523,424]}:{}),"sofa":[315,326,361,139],"rug":[312,426,356,121],"coffee-table":[425,405,158,114],"workstation":[861,333,273,111],"desk-monitors":[909,316,175,65],"desk-chair":[959,378,66,88],"potted-plant":[1273,379,52,60],"blossom-tree":[20,320,211,196],"koi-pond":[12,484,448,256],"stair-rail-left":[497,476,190,236],"stair-rail-right":[658,472,150,211],"terrace-fence":[520,195,330,137],"rocket":[900,40,250,88]},ids=Object.keys(defaults);
 const baseOrder=['dome','rocket','house','greenhouse',...($('layered-kitchen')?['kitchen']:[]),'rug','rails','player-fx','sofa','workstation','coffee-table','desk-monitors','desk-chair','potted-plant','blossom-tree','koi-pond','terrace-fence',...Object.keys(stage.realmDefaults||{}),'stair-rail-left','stair-rail-right'];
-const behind={"garden-vines":["reading-chair"],"coffee-table":["napping-cat"],"player-fx":["lab-lining","lab-ducts","lab-cubby"],"study-balustrade":["balcony-planter","footstool"],"server-rack":["core-feed"],"dome":["west-isle","east-isle","sky-city","sakura-isle"],"blossom-tree":["sun-banner"],"terrace-fence":["apothecary","vine-crown"],"workstation":["gallery-print","hanging-pot"],"potted-plant":["supply-box","portrait"],"desk-chair":["desk-keyboard-left"],"lab-displays":["lab-shelf","lab-vials"]};
+const behind={"garden-vines":["reading-chair"],"coffee-table":["napping-cat"],"player-fx":["lab-lining","lab-ducts","lab-cubby"],"study-balustrade":["balcony-planter","footstool"],"server-rack":["core-feed"],"dome":["west-isle","east-isle","sky-city","sakura-isle"],"blossom-tree":["sun-banner"],"terrace-fence":["apothecary","vine-crown"],"workstation":["gallery-print","hanging-pot"],"potted-plant":["wall-vault","supply-box","portrait"],"desk-chair":["desk-keyboard-left"],"lab-displays":["lab-shelf","lab-vials"]};
 const inserted=new Set(Object.values(behind).flat());
 const defaultOrder=baseOrder.filter(id=>!inserted.has(id)).flatMap(id=>[...(behind[id]||[]),id]);
 function place(el,b,a){const [x,y,w,h]=b;Object.assign(el.style,{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%',transformOrigin:'50% 50%',transform:`rotate(${a}deg)`})}
