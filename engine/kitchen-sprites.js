@@ -758,14 +758,6 @@ async function mountBistro({root,parts}){
   apron.strokeStyle='#48203740';apron.beginPath();apron.moveTo(208,504+j*28);apron.lineTo(562,422+j*28);apron.stroke()
  }
  apron.restore();
- // Continue the top course of the brick wall as far as the couch.
- for(let i=0;i<7;i++){
-  const x=262+i*27,y=521-i*6.1;
-  apron.save();apron.translate(x,y);apron.transform(1,-.226,0,1,0,0);
-  apron.fillStyle=i%2?'#a5684a':'#b17558';apron.strokeStyle='#5a3233';apron.lineWidth=1.4;
-  apron.fillRect(0,-1,27,11);apron.strokeRect(0,-1,27,11);
-  apron.fillStyle='#dda072';apron.fillRect(1,-2,25,2);apron.restore()
- }
  // The right pier meets the existing portal wall at its stone base.
  const pier=surface('arch-return',497,220,56,226);
  pier.save();pier.clip(new Path2D('M502 239L535 230L541 388L552 405V440L524 446L501 438Z'));

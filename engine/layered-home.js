@@ -4,12 +4,11 @@ const version='?v=42',urls={raw:'assets/layered/raw.webp'+version,house:'assets/
 const furniture=[{"id":"kitchen","width":900,"height":730},{"id":"rug","width":490,"height":159},{"id":"sofa","width":520,"height":203},{"id":"coffee-table","width":300,"height":216},{"id":"workstation","width":953,"height":406},{"id":"desk-monitors","width":771,"height":287},{"id":"desk-chair","width":279,"height":384},{"id":"potted-plant","width":89,"height":100},{"id":"blossom-tree","width":260,"height":241},{"id":"koi-pond","width":330,"height":230},{"id":"stair-rail-left","width":190,"height":236},{"id":"stair-rail-right","width":150,"height":211},{"id":"terrace-fence","width":648,"height":269},{"id":"rocket","width":473,"height":166}].filter(f=>$('layered-'+f.id)).map(f=>({...f,im:$('layered-'+f.id),toggle:$('layered-'+f.id+'-toggle'),ready:false}));
 async function decode(src){const candidate=new Image();candidate.src=src;await candidate.decode();if(candidate.naturalWidth!==1344||candidate.naturalHeight!==756)throw Error('Unexpected scene dimensions');return src}
 async function load(im,src){im.src=await decode(src)}
-// Continue the existing masonry bay across the former stair opening.
-// The wall belongs to the raw architecture, independent of the movable tree.
+// Continue the lounge tile plane through the former raised wall and stair bay.
 const bay=document.createElement('canvas');
-bay.width=164;bay.height=164;bay.hidden=true;
+bay.width=375;bay.height=223;bay.hidden=true;
 bay.id='layered-kitchen-foundation';bay.setAttribute('aria-hidden','true');
-Object.assign(bay.style,{position:'absolute',left:64/1344*100+'%',top:334/756*100+'%',width:164/1344*100+'%',height:164/756*100+'%',pointerEvents:'none'});
+Object.assign(bay.style,{position:'absolute',left:54/1344*100+'%',top:294/756*100+'%',width:375/1344*100+'%',height:223/756*100+'%',pointerEvents:'none'});
 house.after(bay);
 function syncBay(){
  bay.style.zIndex=house.style.zIndex||'2';
@@ -17,23 +16,22 @@ function syncBay(){
 }
 function buildBay(){
  syncBay();if(bay.hidden)return;
- const g=bay.getContext('2d');
- g.setTransform(1,0,0,1,-64,-334);
- g.clearRect(64,334,164,164);
- function face(points,mirror=false){
-  g.save();g.beginPath();
-  for(const [x,y] of points)g.lineTo(x,y);
-  g.closePath();g.clip();
-  if(mirror){g.translate(318,0);g.scale(-1,1)}
-  g.drawImage(house,-75,20);
-  if(mirror){g.fillStyle='rgba(37,22,48,.52)';g.fillRect(150,350,100,150)}
-  g.restore();
+ const g=bay.getContext('2d');g.setTransform(1,0,0,1,-54,-294);
+ g.clearRect(54,294,375,223);
+ g.save();g.clip(new Path2D('M58 347L128 325L253 295L404 315L428 384V460L338 480L258 508L118 500L69 424Z'));
+ // The source tile patch is unobstructed between the rug and the front edge.
+ for(let row=0;row<3;row++)for(let col=0;col<3;col++){
+  g.save();g.translate(60+col*162,296+row*80);
+  if(row%2){g.translate(0,80);g.scale(1,-1)}
+  if(col%2){g.translate(162,0);g.scale(-1,1)}
+  g.drawImage(house,384,456,162,80,0,0,162,80);g.restore()
  }
- // End wall in shade, then the lit face and uninterrupted stone cap.
- face([[73,356],[160,378],[160,492],[112,480],[101,444],[73,415]],true);
- face([[157,377],[225,359],[225,474],[160,495],[157,493]]);
- face([[71,357],[148,336],[226,358],[226,375],[159,399],[71,377]]);
-
+ const light=g.createLinearGradient(234,323,224,493);
+ light.addColorStop(0,'#412030a0');light.addColorStop(.56,'#53253647');light.addColorStop(1,'#642f2300');
+ g.fillStyle=light;g.fillRect(54,294,375,223);
+ g.globalCompositeOperation='destination-in';
+ const fade=g.createLinearGradient(0,472,0,506);fade.addColorStop(0,'white');fade.addColorStop(1,'transparent');
+ g.fillStyle=fade;g.fillRect(54,294,375,223);g.restore()
 }
 house.addEventListener('load',buildBay);
 new MutationObserver(syncBay).observe(house,{attributes:true,attributeFilter:['style','hidden']});
