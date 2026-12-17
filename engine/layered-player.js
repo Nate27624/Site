@@ -51,7 +51,40 @@ function intersectingObjects(x,y){return [...footprints.filter(([id,p])=>physica
 function blocked(x,y){return intersectingObjects(x,y).length>0}
 function receiver(x,y){return blocked(x,y)?null:surface(x,y)}
 function projection(x,y){const direct=receiver(x,y);if(direct)return {x,y,id:direct,dist:0};for(let dy=3;dy<=112;dy+=3){const id=receiver(x,y+dy);if(id)return {x,y:y+dy,id,dist:dy}}return null}
-const cursor=document.createElement('span');cursor.id='layered-player';cursor.hidden=true;cursor.setAttribute('aria-hidden','true');cursor.dataset.drive='flight';cursor.innerHTML='<span class="bot-trail"></span><span class="bot-wheel bot-wheel-left"><span class="bot-tire"><span class="bot-hub"></span></span></span><span class="bot-wheel bot-wheel-right"><span class="bot-tire"><span class="bot-hub"></span></span></span><span class="bot-thruster"></span><svg viewBox="0 -7 34 42" width="34" height="42" style="position:absolute;left:-1px;top:-7px;overflow:visible;z-index:4" fill="none" stroke="#211d2b" stroke-width="2" stroke-linejoin="round"><path fill="#fff8df" d="M1 0L3 29 10 22 16 33 22 30 16 19 29 19Z"/><path fill="#7ac6c7" stroke="none" d="M4 25L10 19 17 31 20 30 14 17 25 18 6 5 21 16 10 16Z"/><g transform="rotate(-15 15 9)"><path fill="#a76539" d="M8 8L9 2Q15 -2 21 2L22 9Z"/><path stroke="#ffe297" d="M10 4H20"/><path stroke="#382236" stroke-width="3" d="M10 7H21"/><path fill="#f1b763" d="M5 9Q15 7 25 9L24 12H6Z"/></g></svg>';
+const cursor=document.createElement('span');cursor.id='layered-player';cursor.hidden=true;cursor.setAttribute('aria-hidden','true');cursor.dataset.drive='flight';cursor.innerHTML='<span class="bot-trail"></span><span class="bot-wheel bot-wheel-left"><span class="bot-tire"><span class="bot-hub"></span></span></span><span class="bot-wheel bot-wheel-right"><span class="bot-tire"><span class="bot-hub"></span></span></span><span class="bot-thruster"></span>';
+cursor.insertAdjacentHTML('beforeend',`<svg class="courier" viewBox="0 0 40 42" width="40" height="42" style="position:absolute;left:0;top:0;overflow:visible;z-index:4" fill="none" stroke="#2d2030" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6">
+ <path fill="#fff7da" d="M0 0L3 27 12 19 30 20Z"/>
+ <path fill="#92ded8" stroke="none" d="M4 23L2 5 7 19Z"/>
+ <g class="courier-body">
+  <path fill="#e65638" d="M12 17Q7 16 3 13L4 17 1 19Q7 22 14 20Z"/>
+  <path fill="#369d9b" d="M9 18Q15 16 21 18L24 27Q16 30 7 27Z"/>
+  <path stroke="#abede1" stroke-width="1" d="M10 24L10 26 19 27"/>
+  <path fill="#db833f" d="M9 19L20 28 23 26 12 17Z" stroke-width="1"/>
+  <circle cx="17" cy="24" r="1" fill="#ffed9d" stroke="none"/>
+  <path fill="#369d9b" d="M10 18Q6 17 5 23L9 24 12 20"/>
+  <circle fill="#ffe1aa" cx="6" cy="24" r="2.6"/>
+  <g class="courier-hand">
+   <path fill="#369d9b" d="M21 18Q25 21 27 18L29 21Q26 26 21 23"/>
+   <path fill="#ffe1aa" d="M26 19Q23 14 26 15Q27 10 30 13Q33 16 29 20Z"/>
+  </g>
+  <path fill="#e5563c" d="M9 17L21 17 22 20Q15 23 9 20Z"/>
+  <g class="courier-head">
+   <path fill="#643934" d="M6 13Q4 5 14 4Q26 1 26 14L24 18 8 18Z"/>
+   <path fill="#ffdaaa" d="M8 11L12 8 14 11 18 8 23 10Q26 19 16 19Q7 19 8 11Z"/>
+   <path d="M10 15h1M21 15h1" stroke="#f59373" stroke-width="1.7"/>
+   <g class="courier-eyes" stroke-width="2.1"><path d="M13 12v1.6M20 12v1.6"/></g>
+   <path stroke-width="1.1" d="M15 15.5Q16.5 17.5 18 15.5"/>
+   <g transform="rotate(-9 16 7)">
+    <path fill="#b8643b" d="M6 7Q5 -2 14 -2Q24 -3 24 7Z"/>
+    <path d="M8 3Q11 -1 16 0" stroke="#ffc272" stroke-width="1.4"/>
+    <path d="M7 5H23" stroke-width="2.6"/>
+    <path fill="#f5b85a" d="M5 6Q16 5 27 6Q28 10 6 9Z"/>
+    <circle cx="18" cy="4" r="1.8" fill="#ffeb91" stroke-width=".9"/>
+   </g>
+  </g>
+ </g>
+ <path class="courier-heart" opacity="0" fill="#ff716a" d="M27 5C19 1 23 -5 27 -2C31 -6 36 0 27 5Z"/>
+</svg>`);
 // Each receiving layer is composited immediately after its matching sprite, at the
 // same z-index. Its mask is the exact sprite alpha, not the bounding rectangle.
 // The rug is already a floor receiver, so do not darken it a second time.
@@ -218,5 +251,10 @@ cursor.dataset.shadowSurface=shadow?.id||'none';
 if(!roll||!animate()){particles=[];carry=0;lastKind=null;resetWheel()}
 if(last){const dx=e.clientX-last.cx,dy=e.clientY-last.cy,dt=Math.max(8,now-last.t),speed=Math.hypot(dx,dy)/dt;applyPlayerFacing(playerDirection(dx,dy,facingDir));if(roll&&last.id&&animate()){angle=wheelTravelAngle(angle,dx,dy);const pose=cartoonWheelPose(angle),energy=Math.min(1,.35+speed*.8);cursor.dataset.wheelFrame=String(pose.frame);for(const [k,v] of Object.entries({'--wheel-pose':pose.rotation+'deg','--tread-y':pose.tread+'px','--tire-wide':1+(pose.wide-1)*energy,'--tire-tall':1+(pose.tall-1)*energy,'--wheel-suspension':pose.bounce*energy+'px','--body-wide':1+(pose.wide-1)*energy*.22,'--body-tall':1+(pose.tall-1)*energy*.22}))cursor.style.setProperty(k,String(v));emit(last,{x,y,id},speed,now)}}
 last={x,y,id,cx:e.clientX,cy:e.clientY,t:now};if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=setTimeout(resetWheel,100);requestFrame()}
-stage.addEventListener('layered-edit-mode',hide);stage.addEventListener('pointermove',move);stage.addEventListener('pointerdown',move);stage.addEventListener('pointerleave',hide);window.addEventListener('blur',hide);window.addEventListener('pointercancel',hide);document.addEventListener('visibilitychange',()=>{if(document.hidden)hide()});toggle.addEventListener('input',hide);motion.addEventListener('input',()=>{particles=[];carry=0;lastKind=null;cursor.dataset.animate=String(animate());resetWheel();requestFrame()});reduce.addEventListener('change',()=>{particles=[];cursor.dataset.animate=String(animate());requestFrame()});$('layered-house-select').addEventListener('change',hide);cursor.addEventListener('animationend',e=>{if(e.animationName==='cartoonWheelLand'||e.animationName==='cartoonWheelLaunch')delete cursor.dataset.driveAnim});
+stage.addEventListener('layered-edit-mode',hide);stage.addEventListener('pointermove',move);stage.addEventListener('pointerdown',e=>{
+ move(e);
+ if(cursor.hidden||!animate()||e.button!==0)return;
+ cursor.dataset.cheer='true';
+});
+cursor.addEventListener('animationend',e=>{if(e.animationName==='courierHeart')delete cursor.dataset.cheer});stage.addEventListener('pointerleave',hide);window.addEventListener('blur',hide);window.addEventListener('pointercancel',hide);document.addEventListener('visibilitychange',()=>{if(document.hidden)hide()});toggle.addEventListener('input',hide);motion.addEventListener('input',()=>{particles=[];carry=0;lastKind=null;cursor.dataset.animate=String(animate());resetWheel();requestFrame()});reduce.addEventListener('change',()=>{particles=[];cursor.dataset.animate=String(animate());requestFrame()});$('layered-house-select').addEventListener('change',hide);cursor.addEventListener('animationend',e=>{if(e.animationName==='cartoonWheelLand'||e.animationName==='cartoonWheelLaunch')delete cursor.dataset.driveAnim});
 })();

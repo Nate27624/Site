@@ -612,6 +612,53 @@ art('lab-vials','Lab • sample bottles',[890,556,112,74],[1105,678,167,110],(t,
  cut('M1157.5 759L1158 746 1162.5 743 1162.5 737.5 1167.5 736 1170 741 1167.5 745.5 1167 751 1173.5 748.5 1180.5 752 1178 757 1179.5 762 1173 763.5Z M1214 772.5L1214.5 768.5 1217.5 765 1224.5 767 1223 774.5Z M1229.5 773L1231 766.5 1235 764 1242.5 768 1244.5 776.5Z M1249 780.5L1250.5 774.5 1255 775 1256 780.5Z');
  halo(1165,751,8,'#ffb348',.17+.08*sin(t));
 });
+// Front terrace postbox. All motion is local to the editable sprite.
+sprite('mailbox','Front terrace • mailbox',[739,638,86,107],(t,a)=>{
+ const outline='#321b2a';
+ function paint(d,fill,edge=outline,w=1.35){
+  const shape=new Path2D(d);g.fillStyle=fill;g.fill(shape);
+  if(edge){g.lineWidth=w;g.strokeStyle=edge;g.stroke(shape)}
+ }
+ const ease=x=>.5-.5*cos(PI*Math.max(0,Math.min(1,x)));
+ const opened=ease(a/.33)-ease((a-1.7)/.53);
+ contact(43,96,25,7);
+ paint('M28 91L43 86 57 90V95L42 101 28 97Z','#734039');
+ paint('M28 91L43 86 57 90 42 96Z','#dc9353');
+ paint('M36 59L49 56V92L42 95 36 93Z',ramp(36,0,49,0,'#80422d','#e09855','#99502e','#563037'));
+ path('#542836',1,42,63,42,94);path('#ffd489',.9,38,69,38,90);
+ for(const y of [67,87]){
+  paint('M35 '+y+'l7 2 8 -3v3l-8 3 -7 -2Z','#bf8040',outline,.85);
+  oval(39,y+2.5,.75,.75,gold);
+ }
+ paint('M21 59L46 51 64 55V60L42 68 21 64Z','#77372d');
+ paint('M21 59L45 51 64 55 42 63Z','#f1a85d');
+ // Rounded enamel roof, raised seams and brass door hardware.
+ paint('M23 58V44Q23 36 32 34L50 29Q63 27 63 43V55L42 63Z',ramp(0,29,0,63,'#ffd194','#df5841','#a72f39','#632639'));
+ path('#ffad6a',1.5,33,36,51,31,55,31);path('#58202c',1,44,59,61,53);
+ paint('M23 59V44C23 30 42 33 42 47V63Z',ramp(23,37,38,63,'#f49854','#a13136','#782332'));
+ paint('M25 57V44C25 34 40 36 40 47V60Z','#9b3440','#f2a359',1);
+ paint('M27 43L38 45V48L27 46Z','#381e31','#ffbc67',.85);
+ paint('M27 50L38 52V58L27 56Z','#ffdf9b',outline,.85);
+ path('#9d4837',.85,27,50,32.5,55,38,52);
+ pivot(53,49,-1.12*opened,()=>{
+  path('#4e2330',4,53,49,53,24);path('#ffcd6d',2,53,49,53,24);
+  paint('M53 24L66 20 64 25 67 29 53 33Z','#ed5038');
+  path('#ffb668',1,54,25,64,22);
+ });
+ oval(53,49,3,3,'#d3873d',outline);oval(52.5,48.5,1.5,1.5,gold);
+ if(opened>0){
+  const lift=ease((a-.15)/.6)-ease((a-1.35)/.55);
+  g.save();g.translate(32-11*lift,44-27*lift);g.rotate(.16-.33*lift);
+  g.scale(opened,opened);
+  paint('M-11 -7H11V7H-11Z','#fff1c2','#693436');
+  path('#be7447',1,-10,6,0,-2,10,6);
+  paint('M-11 -7L0 2 11 -7Z','#fff8d7','#c2885b',1);
+  oval(0,1,2.3,2.3,'#c43938');g.restore();
+  for(let i=0;i<4;i++)star(23+17*cos(i*2+t),21+14*sin(i*2+t),2.2*lift,gold);
+ }
+ const shine=Math.max(0,sin(t*.92))**12;
+ star(35,38,2*shine,'#fffac5');
+});
 sprite('table-light','',[0,0,300,216],(t,a)=>{
  // Draw a small revolving constellation above the table on activation.
  if(a<3.6){
