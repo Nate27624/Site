@@ -127,11 +127,53 @@ function updateObjectShadows(x,y,roll,overlap){
  }
  stage.dataset.shadowReceivers=active.join(' ');
 }
-function refreshObjectShadows(){if(last&&!cursor.hidden)updateObjectShadows(last.x,last.y,!!receiver(last.x,last.y),blocked(last.x,last.y));else clearObjectShadows();}
+function refreshObjectShadows(){drawRailWindow();if(last&&!cursor.hidden)updateObjectShadows(last.x,last.y,!!receiver(last.x,last.y),blocked(last.x,last.y));else clearObjectShadows();}
 objectShadowToggle.addEventListener('input',refreshObjectShadows);
 const shadowObserver=new MutationObserver(refreshObjectShadows);
 for(const {im} of objectShadows){shadowObserver.observe(im,{attributes:true,attributeFilter:['hidden','src']});im.addEventListener('load',refreshObjectShadows)}
 const canvas=document.createElement('canvas');canvas.id='layered-player-fx';canvas.width=W;canvas.height=H;canvas.hidden=true;canvas.setAttribute('aria-hidden','true');stage.append(canvas,cursor);const g=canvas.getContext('2d');
+// Only rail pixels can cross the courier. Drawing a small window of the
+// original layer preserves open spaces, editable transforms and lit rails.
+const railWindow=document.createElement('canvas');
+railWindow.width=96;railWindow.height=136;railWindow.hidden=true;
+railWindow.setAttribute('aria-hidden','true');
+railWindow.style.cssText='position:absolute;width:48px;height:68px;pointer-events:none;z-index:2147483647';
+stage.append(railWindow);
+const fg=railWindow.getContext('2d');
+const landingFace=new Path2D('M0 149H18L21 152V159L17 162H21L29 164 40 167 43 166 51 168 56 172 69 175 76 171H190V236H0Z M30 173L44 177V182L31 185Z');
+const stairReturn=new Path2D('M0 127H17V154L34 165 50 163V211H0Z');
+function drawRailWindow(){
+ railWindow.hidden=true;
+ if(!last||cursor.hidden)return;
+ const {x,y}=last,s=stage.getBoundingClientRect().width/W;
+ const left=x*s-20,top=y*s-54;
+ fg.setTransform(1,0,0,1,0,0);fg.clearRect(0,0,96,136);
+ const foreground=[];
+ for(const r of activeRails){
+  const el=$('layered-'+r.id);
+  if(!el||el.hidden||el.complete===false||!physicalLayer(r.id))continue;
+  const inBack=r.segments.map(([a,b])=>{
+   const dx=b[0]-a[0],f=Math.abs(dx)<.001?.5:Math.max(0,Math.min(1,(x-a[0])/dx));
+   const side=Math.abs(x-a[0]-f*dx),gap=a[1]+(b[1]-a[1])*f-y;
+   return side<r.width+11/s&&gap>0&&gap<r.height+14/s;
+  });
+  if(!inBack.some(Boolean))continue;
+  const [bx,by,w,h]=shadowLayout[r.id]||layoutBases[r.id]||stage.terraceSpans[r.id].box;
+  fg.save();fg.setTransform(2*s,0,0,2*s,-2*left,-2*top);
+  fg.translate(bx+w/2,by+h/2);fg.rotate((shadowLayout.rotations?.[r.id]||0)*Math.PI/180);
+  fg.translate(-w/2,-h/2);
+  // In the pocket between two runs, only the near return is in front.
+  if(r.id==='stair-rail-left'&&!inBack[0]){
+   fg.scale(w/190,h/236);fg.clip(landingFace,'evenodd');fg.drawImage(el,0,0,190,236);
+  }else if(r.id==='stair-rail-right'&&!inBack[0]&&!inBack[1]){
+   fg.scale(w/150,h/211);fg.clip(stairReturn);fg.drawImage(el,0,0,150,211);
+  }else fg.drawImage(el,0,0,w,h);
+  fg.restore();foreground.push(r.id);
+ }
+ if(foreground.length){
+  railWindow.style.left=left+'px';railWindow.style.top=top+'px';railWindow.hidden=false;
+ }
+}
 let facingDir='s',last=null,shadow=null,particles=[],raf=null,angle=0,carry=0,lastKind=null,idleTimer=null,serial=0;
 const exhaustPalette={r:"#a74736",o:"#f07836",y:"#ffbf51",w:"#fff0a8",d:"#4c5264",s:"#a8aab0",l:"#e6e2db"};
 const exhaustCels={
@@ -225,11 +267,15 @@ function drawExhaustCel(g,cel,x,y,scale,alpha){
 function enabled(){return !stage.classList.contains('layout-editing')&&toggle.checked&&stage.dataset.foundation==='raw'&&!$('layered-house').hidden}
 function animate(){return motion.checked&&!reduce.matches}
 function trace(p){g.moveTo(...p[0]);for(const q of p.slice(1))g.lineTo(...q);g.closePath()}
-function drawFrame(now){raf=null;g.clearRect(0,0,W,H);if(!enabled()||cursor.hidden){canvas.hidden=true;return}canvas.hidden=false;g.save();g.beginPath();for(const [,p] of surfaces)trace(p);g.clip();if(shadow){const width=17*(1+shadow.dist/180);g.save();g.translate(shadow.x,shadow.y);g.scale(1,.40);const grad=g.createRadialGradient(0,0,0,0,0,width);grad.addColorStop(0,'rgba(30,25,35,'+Math.max(.25,.7-shadow.dist/190)*(shadow.edge??1)+')');grad.addColorStop(.65,'rgba(35,29,39,.22)');grad.addColorStop(1,'rgba(35,29,39,0)');g.fillStyle=grad;g.fillRect(-width,-width,width*2,width*2);g.restore()}
+function drawFrame(now){raf=null;drawRailWindow();g.clearRect(0,0,W,H);if(!enabled()||cursor.hidden){canvas.hidden=true;return}canvas.hidden=false;g.save();g.beginPath();for(const [,p] of surfaces)trace(p);g.clip();if(shadow){const width=17*(1+shadow.dist/180);g.save();g.translate(shadow.x,shadow.y);g.scale(1,.40);const grad=g.createRadialGradient(0,0,0,0,0,width);grad.addColorStop(0,'rgba(30,25,35,'+Math.max(.25,.7-shadow.dist/190)*(shadow.edge??1)+')');grad.addColorStop(.65,'rgba(35,29,39,.22)');grad.addColorStop(1,'rgba(35,29,39,0)');g.fillStyle=grad;g.fillRect(-width,-width,width*2,width*2);g.restore()}
 particles=particles.filter(p=>now-p.born<p.life);for(const p of particles){const age=Math.max(0,(now-p.born)/p.life),frames=exhaustCels[p.kind],frame=p.kind==='smoke'?Math.min(frames.length-1,Math.floor(age*frames.length)):(Math.floor((now-p.born)/58)+p.seed)%frames.length;drawExhaustCel(g,frames[frame],p.x,p.y-(p.kind==='smoke'?8*age:0),p.kind==='smoke'?(age>.65?2:1):p.scale,p.kind==='smoke'?.4*Math.min(1,age*9)*(1-age):.92*Math.min(1,(1-age)/.32))}
-g.restore();g.globalAlpha=1;canvas.dataset.fire=String(particles.filter(p=>p.kind==='flame').length);canvas.dataset.smoke=String(particles.filter(p=>p.kind==='smoke').length);if(particles.length)requestFrame()}
+g.restore();g.globalAlpha=1;canvas.dataset.fire=String(particles.filter(p=>p.kind==='flame').length);canvas.dataset.smoke=String(particles.filter(p=>p.kind==='smoke').length);if(particles.length||(!railWindow.hidden&&animate()))requestFrame()}
+stage.addEventListener('layered-layout-change',requestFrame);
+const railObserver=new MutationObserver(requestFrame);
+for(const r of railPaths)railObserver.observe($('layered-'+r.id),{attributes:true,attributeFilter:['hidden']});
+document.addEventListener('input',requestFrame);
 function requestFrame(){if(raf===null)raf=requestAnimationFrame(drawFrame)}
-function hide(){clearObjectShadows();delete cursor.dataset.stairDirection;delete cursor.dataset.stairCorner;delete cursor.dataset.objectOverlap;cursor.hidden=true;stage.classList.remove('player-active');shadow=null;last=null;particles=[];carry=0;lastKind=null;if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;g.clearRect(0,0,W,H);canvas.hidden=true;canvas.dataset.fire=canvas.dataset.smoke='0'}
+function hide(){railWindow.hidden=true;clearObjectShadows();delete cursor.dataset.stairDirection;delete cursor.dataset.stairCorner;delete cursor.dataset.objectOverlap;cursor.hidden=true;stage.classList.remove('player-active');shadow=null;last=null;particles=[];carry=0;lastKind=null;if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;g.clearRect(0,0,W,H);canvas.hidden=true;canvas.dataset.fire=canvas.dataset.smoke='0'}
 function resetWheel(){for(const k of ['--tire-wide','--tire-tall','--body-wide','--body-tall'])cursor.style.setProperty(k,'1');cursor.style.setProperty('--wheel-suspension','0px');cursor.dataset.dashing='false'}
 function emit(from,to,speed,now){const fire=exhaustProfile(speed),smoke=smokeProfile(speed),kind=fire.fire?'flame':smoke.active?'smoke':null;if(!kind||!from||from.id!==to.id||Math.hypot(to.x-from.x,to.y-from.y)>180){carry=0;lastKind=null;return}if(kind!==lastKind)carry=0;lastKind=kind;const result=trailSamples(from,to,kind==='flame'?fire.spacing:smoke.spacing,carry,48);carry=result.carry;for(const p of result.points){if(receiver(p.x,p.y)!==to.id)continue;particles.push({x:p.x,y:p.y,kind,born:now,life:kind==='flame'?430+fire.fire*180:480+smoke.energy*180,scale:kind==='flame'?Math.round(fire.size):1,seed:serial++%12})}if(particles.length>120)particles.splice(0,particles.length-120)}
 function move(e){if(!enabled()||e.pointerType==='touch'){hide();return}const rect=stage.getBoundingClientRect();if(!rect.width||!rect.height)return;const u=e.clientX-rect.left,v=e.clientY-rect.top;
