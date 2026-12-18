@@ -378,27 +378,17 @@ stage.addEventListener('click',event=>{
  const r=stage.getBoundingClientRect(),x=(event.clientX-r.left)*1344/r.width,y=(event.clientY-r.top)*756/r.height;
  if(x>417&&x<483&&y>200&&y<338)portalAt=time;
 });
+// The kitchen return uses the same textured brick and hanging ivy as the stove arch.
+nookPart('kitchen-jamb','Kitchen • ivy and brick reveal',[378,132,45,202],[30,0,49,241],
+ 'M32 2L48 10 62 4 74 8 69 31 74 34 68 48 72 51 67 67 73 69 72 216 74 218 74 232 60 238 44 234 44 218 46 217 46 73 39 55 41 50 36 46 40 41 34 31 38 27Z',null,455,190);
 sprite('portal-return','Portal • masonry and reflected light',[385,146,128,214],t=>{
  const pulse=Math.max(0,1-Math.abs(t-portalAt-1));
  function stone(d,fill,edge='#492538'){
   const p=new Path2D(d);g.fillStyle=fill;g.fill(p);g.strokeStyle=edge;g.lineWidth=.85;g.stroke(p);
  }
- g.save();g.translate(0,4);
- for(let j=0;j<11;j++){
-  const y=31+j*13;
-  g.save();g.translate(0,y);
-  stone('M12 0L23 2 31 -1V12L23 15 12 13Z',ramp(12,0,31,0,'#a66043','#c47b53','#844737','#553449'));
-  path('#efac736e',.85,13,1,22,3,29,0);path('#572f39',1,23,3,23,14);
-  path('#b393e590',1,30,0,30,11);g.restore();
- }
- for(const y of [27,173]){
-  g.save();g.translate(0,y);
-  stone('M9 0L23 3 34 -1V8L23 12 9 9Z',ramp(9,0,34,0,'#9e5942','#df9564','#814337','#513044'));
-  path('#fabe84',1,10,1,23,4,33,0);g.restore();
- }
- g.restore();
- g.save();g.translate(77,188);g.transform(1,-.2,.55,.28,0,0);
+ g.save();g.translate(78,188);g.transform(1,-.2,.55,.28,0,0);
  halo(0,0,49,'#b388ff',.42+.24*pulse);g.restore();
+ g.translate(3,1);g.transform(1.12,.004,0,1,-4,0);
  stone('M32 188L94 172 104 175V180L42 196 32 193Z','#67445e');
  for(let j=0;j<4;j++){
   g.save();g.translate(32+15.5*j,188-4*j);
@@ -505,7 +495,6 @@ nookPart('open-journal','Library • enchanted journal',[542,240,97,106],[94,217
   }else leaf(idle*.055);
   halo(156,271,42,'#ffaf3b',.09+.22*sin(f*PI));
  });
-art('library-fern','Library • reading nook fern',[616,273,40,51],[300,510,70,81],palm);
 sprite('library-dust','Library • lamplit motes',[532,176,103,158],t=>{
  for(let i=0;i<13;i++){
   const f=(i*.618+t*(.032+i%3*.007))%1;
@@ -663,13 +652,14 @@ sprite('wall-vault','Study • brass vault',[1205,310,94,145],(t,a)=>{
  g.restore();
 });
 // A narrow lapis chest with separate drawer fronts, feet and crystal.
-const chestBox=[1158,395,61,72];
+const chestBox=[1152,417,61,72];
 function chestShape(d,fill,stroke='#361d30'){
  const shape=new Path2D(d);g.fillStyle=fill;g.fill(shape);
  g.strokeStyle=stroke;g.lineWidth=1.15;g.stroke(shape);
 }
 sprite('crystal-cabinet','Study • lapis cabinet',chestBox,()=>{
- contact(31,60,28,7);
+ contact(31,59,30,9);
+ for(const [x,y] of [[15,59],[38,63],[49,59]])contact(x,y,7,2.4);
  for(const [x,y] of [[15,55],[38,59],[49,55]]){
   g.save();g.translate(x,y);chestShape('M-2 -3H2V3L0 5 -2 4Z','#a75a32');
   path('#ffce70',1,-1,2,1,2);g.restore();
@@ -699,7 +689,7 @@ for(let i=0;i<2;i++){
   path('#ffed9e',1,9,7.4,12,7.9);
  });
 }
-art('cabinet-globe','Study • starlight globe',[1159,366,60,94],[1394,457,95,147],(t,a)=>{
+art('cabinet-globe','Study • starlight globe',[1153,388,60,94],[1394,457,95,147],(t,a)=>{
  cut('M1426.5 522L1431.5 522 1431.5 511Q1421 507 1429.5 502.5L1432.5 501.5C1416 485 1431.5 471 1443.5 471C1460.5 470.5 1469 490.5 1455.5 501Q1470 505.5 1457.5 511L1458 520 1464.5 522 1464.5 528.5 1451 534 1426.5 530Z');
  halo(1443,494,27,'#c395ff',.28+.45*Math.exp(-a));
  for(let i=0;i<6;i++)star(1442+13*sin(t*.47+i),489+10*cos(t*.8+i*3),1.1+.6*sin(t*2+i),cyan);
@@ -719,7 +709,7 @@ $('layered-stair-rail-right').addEventListener('load',()=>{
 const fences=stage.terraceSpans={
  'pond-balustrade':{box:[446,428,260,220],paths:[[[464,610],[624,546],[680,494]]],lamp:'stair-lamp'},
  // Share the existing stair cap. The short return meets the inset tile edge.
- 'study-balustrade':{box:[780,434,428,162],paths:[[[798,518],[818,507],[974,545],[1054,565],[1188,500]]],sharedStart:true,lamp:'balcony-light'}
+ 'study-balustrade':{box:[780,434,428,162],paths:[[[798,518],[974,545],[1054,565],[1151,518]]],sharedStart:true,lamp:'balcony-light'}
 };
 function terraceRail(id,label){
  const {box,paths,sharedStart}=fences[id];
@@ -748,7 +738,7 @@ function terraceRail(id,label){
     const [x,y]=points[i-1],[u,v]=points[i],dx=u-x,dy=v-y,length=Math.hypot(dx,dy);
     const count=Math.max(1,Math.round(length/38));
     for(let j=1;j<count;j++)post(x+dx*j/count,y+dy*j/count,true);
-    if(sharedStart&&i===2)post(x,y,true);
+    
     g.save();g.translate(x,y-railHeight);g.transform(1,dy/dx,0,1,0,0);
     // Match the stair rail's shadowed face, rounded edge and lit crown.
     const oak=ramp(0,-5,0,5,'#421e23','#b56b46','#eba56c','#9c5638','#6b3227','#361923');
@@ -758,7 +748,7 @@ function terraceRail(id,label){
     g.restore();
     runs.push({x,y,dx,dy,length,start:distance});distance+=length;
    }
-   capList.push(...points.slice(sharedStart?2:0));
+   capList.push(...points.slice(sharedStart?1:0));
   }
   for(const [x,y] of capList)post(x,y,false);
   if(a<2.5){
@@ -792,7 +782,7 @@ function postLight(rail,index,label){
 }
 postLight('pond-balustrade',2,'Stair lantern');
 terraceRail('study-balustrade','Study terrace railing');
-postLight('study-balustrade',2,'Terrace lantern');
+postLight('study-balustrade',1,'Terrace lantern');
 function palm(t,a){
  contact(336,587,22,6);
  cut('M317 561.67Q335 549 352.33 561.33L350 571.33 348.33 581.67Q354 590.33 335.67 590.67Q316.33 590 320 581L319 570Z');
@@ -801,9 +791,7 @@ function palm(t,a){
 art('lounge-palm','Lounge palm',[400,535,68,79],[300,510,70,81],palm);
 art('study-palm','Study palm',[818,374,52,64],[300,510,70,81],palm);
 // Outer islands float together with their own water and reflected light.
-art('balcony-planter','Terrace • violet flowerpot',[836,438,55,51],[1130,565,70,72],(t,a)=>{
- g.translate(.65*sin(t*.8),0);cut('M1137 614L1148 602.5 1154.5 601.5 1145 592 1149 588.5 1159 593.5 1162 585.5 1158 578 1162.5 572.5 1167 574.5 1166.5 585 1171.5 590.5 1176 586.5 1170.5 575.5 1174.5 572 1179.5 574.5 1178.5 583.5 1184 588.5 1190.5 577 1197.5 574.5 1200 579.5 1190 590 1198.5 588.5 1205.5 595 1194 597 1199.5 601 1205.5 608.5 1197 610.5 1201.5 616.5 1201 634 1190.5 633.5 1190 647 1183.5 656.5 1167 656.5 1153 652.5 1152 645 1189.5 652.5 1191 639.5 1147 629.5 1147 620.5 1157.5 622 1153 609.5 1142 615.5Z');
-});
+
 function drift(t,a,phase){
  g.translate(0,1.5*sin(t*.49+phase)-4*Math.exp(-2*a)*sin(a*5));
 }
@@ -879,7 +867,6 @@ function addition(id,label,box,rect,path,animate){
  })
 }
 // A lit corner between the cherry canopy and the speaker.
-art('hearth-fern','Kitchen • fern beside the stereo',[175,383,46,57],[300,510,70,81],palm);
 sprite('console-shadow','Lounge • console contact',[178,414,166,89],()=>{
  g.save();g.translate(79,51);g.rotate(-.24);
  contact(0,0,69,13);contact(0,-2,55,6);g.restore();
@@ -974,7 +961,6 @@ labPart('server-rack','Workshop • twin servers',[715,541,98,126],[19,29,124,16
   c.fillStyle=steel;c.fillRect(41,100,18,94);
   c.strokeStyle='#120f21';c.lineWidth=1.6;c.beginPath();c.moveTo(41,187);c.lineTo(59,192);c.stroke();
  });
-art('lab-palm','Workshop • stair fern',[691,619,44,52],[300,510,70,81],palm);
 labPart('lab-shelf','Workshop • amber cell rack',[804,540,62,68],[130,15,79,89],
  'M135 37L141 29 155 22 173 26 180 24 198 33 202 47 197 61 199 69 194 91 188 95 183 90 147 83 145 73 141 84 138 72 140 60 134 51 139 45Z',
  (t,a,paint)=>{paint();halo(171,55,34,'#ff921c',.21+.3*Math.exp(-a));});
@@ -1088,7 +1074,7 @@ function studyPart(id,label,box,rect,d,fn){
 studyPart('desk-succulent','Study • succulent',[1093,342,23,34],[282,365,26,38],
  'M287 382L283 374 290 378 289 371 292 373 294 378 297 368 300 371 298 377 305 374 304 378 299 382 304 383 303 396 294 400 287 397Z',
  (t,a,paint)=>{contact(295,397,11,3);pivot(295,398,.013*sin(t*.56)+.09*sin(6*a)*Math.exp(-2*a),paint)});
-art('balcony-palm','Terrace • broadleaf palm',[1041,447,91,91],[300,510,70,81],palm);
+art('balcony-palm','Terrace • broadleaf palm',[1036,442,83,83],[300,510,70,81],palm);
 // The carpet, seat, table and flower bed all stand behind the foreground rail.
 for(const id of ['garden-carpet','garden-table','tea-light','garden-blooms','garden-trail','reading-chair'])gardenParts.add(id);
 sprite('garden-carpet','Greenhouse • berry carpet',[1048,203,150,77],()=>{
@@ -1132,69 +1118,48 @@ art('lounge-books','Lounge • stacked novels',[619,425,52,43],[778,510,67,55],(
 // Share a hinge clock so mouse and keyboard activation move all pieces together.
 let mailAt=-10;
 stage.addEventListener('open-mailbox',()=>{if(motion.checked&&!reduce.matches)mailAt=time});
-function mailLayer(id,label,draw){
- sprite(id,label,[690,628,86,107],t=>{
- const a=t-mailAt;
- const outline='#321b2a';
- function paint(d,fill,edge=outline,w=1.35){
-  const shape=new Path2D(d);g.fillStyle=fill;g.fill(shape);
-  if(edge){g.lineWidth=w;g.strokeStyle=edge;g.stroke(shape)}
- }
- const ease=x=>.5-.5*cos(PI*Math.max(0,Math.min(1,x)));
- const opened=ease(a/.33)-ease((a-1.7)/.53);
- draw(t,a,paint,outline,ease,opened);
- });
+// All four pieces use the same registration point on the proposal sheet.
+const postBox=[687,632,99,99],mailSource=[0,0,120,120];
+function mailPiece(id,label,d,render){
+ nookPart(id,label,postBox,mailSource,d,(t,a,paint)=>{
+  const age=t-mailAt,ease=x=>.5-.5*cos(PI*Math.max(0,Math.min(1,x)));
+  render(paint,ease(age/.36)-ease((age-1.7)/.53),t,age);
+ },855,790);
 }
-mailLayer('mail-post','Front terrace • cedar post',(t,a,paint,outline)=>{
- contact(43,96,32,9);
- paint('M28 91L43 86 57 90V95L42 101 28 97Z','#734039');
- paint('M28 91L43 86 57 90 42 96Z','#dc9353');
- paint('M36 59L49 56V92L42 95 36 93Z',ramp(36,0,49,0,'#80422d','#e09855','#99502e','#563037'));
- path('#542836',1,42,63,42,94);path('#ffd489',.9,38,69,38,90);
- for(const y of [67,87]){
-  paint('M35 '+y+'l7 2 8 -3v3l-8 3 -7 -2Z','#bf8040',outline,.85);
-  oval(39,y+2.5,.75,.75,gold);
+mailPiece('mail-post','Front terrace • timber post','M50 50H65V104H50Z',paint=>{
+ contact(56,108,43,10);paint();
+});
+mailPiece('mail-garden','Front terrace • rock garden',
+ 'M12 104L19 99 16 94 22 94 17 89 25 90 23 83 30 87 30 79 39 87 34 74 45 80 50 91 63 91 67 80 79 74 74 82 82 81 77 89 85 86 88 92 94 91 91 96 99 100 92 102 87 109 78 109 74 115 66 115 60 120 48 120 42 116 32 116 27 111 20 111Z',paint=>paint());
+mailPiece('mailbox','Front terrace • red letterbox',
+ 'M28 52V38Q28 27 39 24L61 16Q78 13 82 31V47L55 59Z',(paint,open)=>{
+ paint();
+ if(open>0){
+  g.globalAlpha=Math.min(1,open*4);
+  chestShape('M30 51V37C31 21 53 24 53 42V56Z','#301429','#ff9672');
  }
- paint('M21 59L46 51 64 55V60L42 68 21 64Z','#77372d');
- paint('M21 59L45 51 64 55 42 63Z','#f1a85d');
 });
-nookPart('mail-garden','Front terrace • flower bed',[700,692,66,44],[0,0,84,56],
- 'M3 35L9 31 6 23 14 26 11 17 19 21 18 11 24 16 30 21 32 29 43 26 50 29 53 21 60 15 62 22 71 17 69 24 78 23 74 30 81 33 74 40 62 43 49 49 41 47 31 50 23 44 13 43Z',null,868,861);
-mailLayer('mailbox','Front terrace • mailbox',(t,a,paint)=>{
- // Rounded enamel roof, raised seams and brass door hardware.
- paint('M23 58V44Q23 36 32 34L50 29Q63 27 63 43V55L42 63Z',ramp(0,29,0,63,'#ffd194','#df5841','#a72f39','#632639'));
- path('#ffad6a',1.5,33,36,51,31,55,31);path('#58202c',1,44,59,61,53);
- paint('M23 59V44C23 30 42 33 42 47V63Z','#321931','#f79c5b');
+mailPiece('mail-door','Mailbox • hinged door',
+ 'M28 52V38C29 20 54 19 55 42V59Z',(paint,open)=>{
+ g.translate(41,55);g.transform(1,0,.44*open,1-1.34*open,0,0);g.translate(-41,-55);paint();
 });
-mailLayer('mail-door','Mailbox • enamel door',(t,a,paint,outline,ease,opened)=>{
- g.save();g.translate(32,61);g.transform(1,0,.35*opened,1-1.32*opened,0,0);g.translate(-32,-61);
- paint('M23 59V44C23 30 42 33 42 47V63Z',ramp(23,37,38,63,'#f49854','#a13136','#782332'));
- paint('M25 57V44C25 34 40 36 40 47V60Z','#9b3440','#f2a359',1);
- paint('M27 43L38 45V48L27 46Z','#381e31','#ffbc67',.85);
- paint('M27 50L38 52V58L27 56Z','#ffdf9b',outline,.85);
- path('#9d4837',.85,27,50,32.5,55,38,52);
- const shine=Math.max(0,sin(t*.92))**12;
- star(35,38,2*shine,'#fffac5');g.restore();
-});
-mailLayer('mail-flag','Mailbox • brass flag',(t,a,paint,outline,ease,opened)=>{
- pivot(53,49,-1.12*opened,()=>{
-  path('#4e2330',4,53,49,53,24);path('#ffcd6d',2,53,49,53,24);
-  paint('M53 24L66 20 64 25 67 29 53 33Z','#ed5038');
-  path('#ffb668',1,54,25,64,22);
+sprite('mail-flag','Mailbox • signal flag',postBox,t=>{
+ const p=Math.max(0,1-Math.abs(t-mailAt-1.1)/1.1);
+ if(!p)return;
+ g.scale(.825,.825);g.globalAlpha=Math.min(1,p*5);
+ pivot(68,21,-1.3*(1-p),()=>{
+  path('#532737',3,68,21,68,5);path('#ffc781',1,68,21,68,5);
+  chestShape('M68 5L82 2 80 7 82 10 68 13Z','#ef4338');
  });
- oval(53,49,3,3,'#d3873d',outline);oval(52.5,48.5,1.5,1.5,gold);
 });
-mailLayer('mail-letter','Mailbox • sealed letter',(t,a,paint,outline,ease,opened)=>{
- if(opened>0){
-  const lift=ease((a-.15)/.6)-ease((a-1.35)/.55);
-  g.save();g.translate(32-11*lift,44-27*lift);g.rotate(.16-.33*lift);
-  g.scale(opened,opened);
-  paint('M-11 -7H11V7H-11Z','#fff1c2','#693436');
-  path('#be7447',1,-10,6,0,-2,10,6);
-  paint('M-11 -7L0 2 11 -7Z','#fff8d7','#c2885b',1);
-  oval(0,1,2.3,2.3,'#c43938');g.restore();
-  for(let i=0;i<4;i++)star(23+17*cos(i*2+t),21+14*sin(i*2+t),2.2*lift,gold);
- }
+sprite('mail-letter','Mailbox • sealed letter',postBox,t=>{
+ const a=t-mailAt;
+ if(a<.15||a>2)return;
+ const lift=Math.min(1,(a-.15)/.6,(2-a)/.5);
+ g.translate(34-12*lift,36-24*lift);g.rotate(.16-.33*lift);g.scale(lift,lift);
+ chestShape('M-11 -7H11V7H-11Z','#fff1c2');
+ chestShape('M-11 -7L0 2 11 -7Z','#fff8d7','#c2885b');
+ oval(0,1,2.3,2.3,'#c43938');star(14,-5,2,gold);
 });
 sprite('table-light','',[0,0,300,216],(t,a)=>{
  // Draw a small revolving constellation above the table on activation.
@@ -1431,7 +1396,7 @@ function frame(ms){
 stage.addEventListener('click',e=>{
  if(stage.classList.contains('layout-editing')||e.target.closest('button,details,input,select'))return;
  const matches=objects.filter(o=>{
-  if(o.c.hidden||['library-dust','portal-return','pond-petals','tree-roots'].includes(o.id))return false;
+  if(o.c.hidden||['library-dust','portal-return','kitchen-jamb','pond-petals','tree-roots'].includes(o.id))return false;
   const r=o.c.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return false;
   if(o.parent)return o.id!=='water'||e.clientY<r.top+r.height*640/o.c.height;
@@ -1456,7 +1421,7 @@ if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage');
 const W=1344,H=756,defaults={...stage.realmDefaults,...($('layered-kitchen')?{kitchen:[27,0,523,424]}:{}),"sofa":[315,326,361,139],"rug":[312,426,356,121],"coffee-table":[425,405,158,114],"workstation":[861,333,273,111],"desk-monitors":[893,304,205,76],"desk-chair":[957,377,73,92],"potted-plant":[1273,379,52,60],"blossom-tree":[20,320,211,196],"koi-pond":[12,484,448,256],"stair-rail-left":[497,476,190,236],"stair-rail-right":[658,472,150,211],"terrace-fence":[520,195,330,137],"rocket":[900,40,250,88]},ids=Object.keys(defaults);
 const baseOrder=['dome','rocket','house','greenhouse',...($('layered-kitchen')?['kitchen']:[]),'rug','rails','player-fx','sofa','workstation','coffee-table','desk-monitors','desk-chair','potted-plant','blossom-tree','koi-pond','terrace-fence',...Object.keys(stage.realmDefaults||{}),'stair-rail-left','stair-rail-right'];
-const behind={"garden-vines":["garden-carpet","reading-chair","garden-table","tea-light","garden-blooms"],"library-fern":["sofa","napping-cat","coffee-table"],"study-balustrade":["balcony-planter","balcony-palm"],"house":["dome-lights"],"dome":["west-isle","east-isle","sky-city","sakura-isle"],"blossom-tree":["sun-banner","hearth-fern"],"terrace-fence":["apothecary","vine-crown"],"workstation":["study-rug","monitor-glow","gallery-print","hanging-pot"],"potted-plant":["wall-vault","portrait"],"desk-chair":["desk-keyboard-left"]};
+const behind={"garden-vines":["garden-carpet","reading-chair","garden-table","tea-light","garden-blooms"],"library-dust":["sofa","napping-cat","coffee-table"],"study-balustrade":["balcony-palm"],"house":["dome-lights"],"dome":["west-isle","east-isle","sky-city","sakura-isle"],"blossom-tree":["sun-banner"],"terrace-fence":["apothecary","vine-crown"],"workstation":["study-rug","monitor-glow","gallery-print","hanging-pot"],"potted-plant":["wall-vault","portrait"],"desk-chair":["desk-keyboard-left"]};
 const inserted=new Set(Object.values(behind).flat());
 const defaultOrder=baseOrder.filter(id=>!inserted.has(id)).flatMap(id=>[...(behind[id]||[]),id]);
 function place(el,b,a){const [x,y,w,h]=b;Object.assign(el.style,{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%',transformOrigin:'50% 50%',transform:`rotate(${a}deg)`})}
