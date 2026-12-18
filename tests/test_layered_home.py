@@ -13,7 +13,7 @@ try:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={'width': 1344, 'height': 756})
         errors = []
-        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.on('pageerror', lambda error: errors.append(error.stack or str(error)))
         for suffix in ('', '?view=full', '?view=full&v=42', '?scene=layered'):
             page.goto(f'http://127.0.0.1:{server.server_port}/index.html{suffix}')
             stage = page.locator('#layered-stage')
