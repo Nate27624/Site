@@ -383,6 +383,15 @@ nookPart('kitchen-jamb','Kitchen • ivy and brick reveal',[378,132,45,202],[30,
  'M32 2L48 10 62 4 74 8 69 31 74 34 68 48 72 51 67 67 73 69 72 216 74 218 74 232 60 238 44 234 44 218 46 217 46 73 39 55 41 50 36 46 40 41 34 31 38 27Z',null,455,190);
 sprite('portal-return','Portal • masonry and reflected light',[385,146,128,214],t=>{
  const pulse=Math.max(0,1-Math.abs(t-portalAt-1));
+ // The kitchen overlay overlaps the original jamb. Finish its exposed
+ // stone edge above both wall layers, all the way down to the sill.
+ if(ready){
+  g.save();
+  g.clip(new Path2D('M25 118L34.6 120V189L24 186Z'));
+  for(const y of [112,132,152,172])g.drawImage(atlas,516,293,10,22,24,y,11,20.3);
+  path('#673e4a',.8,34.4,120,34.4,189);
+  g.restore();
+ }
  function stone(d,fill,edge='#492538'){
   const p=new Path2D(d);g.fillStyle=fill;g.fill(p);g.strokeStyle=edge;g.lineWidth=.85;g.stroke(p);
  }
@@ -706,12 +715,12 @@ $('layered-stair-rail-right').addEventListener('load',()=>{
  for(const o of objects)if(fences[o.id])o.settled=false;
  paused=false;
 });
-$('layered-stair-rail-right').style.clipPath='inset(0 18.67% 0 0)';
+$('layered-stair-rail-right').style.clipPath='inset(0 19.33% 0 0)';
 const fences=stage.terraceSpans={
  'pond-balustrade':{box:[446,428,260,220],paths:[[[464,610],[624,546],[680,494]]],lamp:'stair-lamp'},
  // The stair texture contains a second cap and a short return. Stop at
  // the uphill newel and start the terrace beam inside that same post.
- 'study-balustrade':{box:[758,434,450,162],paths:[[[773,514],[974,545],[1054,565],[1151,518]]],sharedStart:true,lamp:'balcony-light'}
+ 'study-balustrade':{box:[758,434,450,162],paths:[[[773,520],[974,545],[1054,565],[1151,518]]],sharedStart:true,lamp:'balcony-light'}
 };
 function terraceRail(id,label){
  const {box,paths,sharedStart}=fences[id];

@@ -459,7 +459,10 @@ export function animateKitchen({root,byId}){
     const u=i/155,b=phase+u*8.1,r=(3+u*33)*(1+.035*sin(4*b+t*.6));
     g.lineTo(r*cos(b),r*sin(b));
    }
-   const tint=j===0?'#59ceff':j===1?'#b877ff':'#428bff';
+   const color=j===0?'#59ceff':j===1?'#b877ff':'#428bff';
+   const tint=g.createRadialGradient(0,0,0,0,0,38);
+   tint.addColorStop(0,color);tint.addColorStop(.7,color);tint.addColorStop(.91,color+'55');tint.addColorStop(1,color+'00');
+   g.lineCap='round';
    for(const [w,alpha] of [[6,.08],[2.5,.2],[.72,.72]]){
     g.strokeStyle=tint;g.lineWidth=w;g.globalAlpha=alpha;g.stroke();
    }

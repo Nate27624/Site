@@ -165,7 +165,7 @@ function drawRailWindow(){
   }else if(r.id==='stair-rail-right'){
    fg.scale(w/150,h/211);
    if(!inBack[0])fg.clip(stairReturn);
-   fg.drawImage(el,0,0,122,211,0,0,122,211);
+   fg.drawImage(el,0,0,121,211,0,0,121,211);
   }else fg.drawImage(el,0,0,w,h);
   fg.restore();foreground.push(r.id);
   // A mounted lantern shares its post's depth, including above the beam.
