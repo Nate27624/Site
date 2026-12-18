@@ -291,7 +291,7 @@ function toggleShelf(id,now){
 }
 function books(id,t){
  const shelf=shelves.get(id);
- if(!shelf.down&&t-shelf.start>1.85){
+ if(!shelf.box&&!shelf.down&&t-shelf.start>1.85){
   for(const row of shelf.rows){row.angles.fill(0);row.lifts.fill(0)}
   return;
  }
@@ -313,10 +313,19 @@ function books(id,t){
    const k=shelf.down?impact*impact-.045*Math.sin(PI*Math.max(0,u-.74)/.26)
                      :1-(1-u)**3+2.2*u*u*(1-u)**2;
    const target=shelf.down? (enclosed?.82:.92+.29*i/(n-1)):0;
-   const angle=row.angles[i]=row.from[i]*(1-k)+target*k;
-   const lift=row.lifts[i]=row.liftFrom[i]*(1-u)+(shelf.down?0:Math.sin(PI*u)*(enclosed?2.6:4.5));
+   const angle=row.angles[i]=(row.from?.[i]??0)*(1-k)+target*k;
+   const lift=row.lifts[i]=(row.liftFrom?.[i]??0)*(1-u)+(shelf.down?0:Math.sin(PI*u)*(enclosed?2.6:4.5));
    g.save();
    if(enclosed){
+    const [bx,by,bw,bh]=shelf.box;
+    const px=673+(bookPointer.x-bx)*60/bw,py=232+(bookPointer.y-by)*125/bh;
+    const hovered=!shelf.down&&t-shelf.start>1.65&&px>=x&&px<r&&py<=b&&py>=b-h;
+    row.hover??=heights.map(()=>0);
+    const pop=row.hover[i]+=(Number(hovered)-row.hover[i])*.39;
+    if(pop>.005){
+     g.translate(-1.4*pop,-3.6*pop);
+     halo(r-3,b-h+5,7,'#ffca61',pop*.47);
+    }
     const shift=14*Math.sin(angle)*(x-left)/(right-left);
     g.translate(-shift,shift*slope);
    }
@@ -335,18 +344,129 @@ function books(id,t){
   if(enclosed)g.restore();
  }
 }
-const caseId='observatory-library';
-rowOfBooks(caseId,[682,690,696,702,708,714,719,723,727],[21,21,18,22,21,21,20,19],276,.21,0,true);
-rowOfBooks(caseId,[682,690,696,703,709,716,721,727],[18,20,18,21,19,19,18],307,.235,.14,true);
-rowOfBooks(caseId,[682,687,692,697,703,710,716,722,727],[19,19,20,19,20,20,18,18],338,.24,.28,true);
-rowOfBooks('study-books',[1139,1165,1171,1181,1188,1196,1203,1209,1218],[29,30,31,35,35,32,29,19],384,.235);
-art('observatory-library','Observatory bookcase',[517,173,66,140],[667,170,83,190],(t,a)=>{
- contact(705,342,34,7);
- cut('M673.33 242.67L732.33 233.33 732.33 339.33 679.33 353.67 673.33 352Z');
- books(caseId,t);
- pivot(706,237,.012*sin(t*.86)+.035*sin(a*6)*Math.exp(-a),()=>cut('M673.33 243L677.67 231 683 233 682.33 220 688.33 218.67 681.67 212 674 220.33 674.67 208.67 680.67 205 674 195 686.33 185.67 694.33 190.67 702.67 173 708 185 705.67 192Q721 178.67 730.67 190.67L720 197.33Q732 196.33 737 210.67L725.33 204.67 728 214.33 715.67 203.33 719.67 215.67 707.33 205 698 218.67 708.33 219.33 708 234 714 231 712.67 220.67 716.67 219 720.33 231.67 732.33 233.33 732.33 238.33 679.33 251.33Z'));
+// All masks below are relative to the library detail of the refined artwork.
+// Cache the cutouts once so foliage never carries a rectangle of the wall.
+function nookPart(id,label,box,src,d,animate){
+ const [x,y,w,h]=src;
+ let tile;
+ sprite(id,label,box,(t,a)=>{
+  if(!accents.naturalWidth)return;
+  if(!tile){
+   tile=document.createElement('canvas');tile.width=w;tile.height=h;
+   const c=tile.getContext('2d');c.translate(-x,-y);c.clip(new Path2D(d),'evenodd');
+   c.filter='saturate(79%) brightness(102%)';c.drawImage(accents,-480,-78);
+  }
+  g.scale(box[2]/w,box[3]/h);g.translate(-x,-y);
+  const paint=()=>g.drawImage(tile,x,y);
+  if(animate)animate(t,a,paint);else paint();
+ });
+}
+nookPart('library-arch','Library • masonry arch',[503,80,150,222],[0,0,192,300],
+ 'M0 38L11 33 5 26 16 26 22 12 26 23 39 17 38 30 51 27 57 17 64 18 74 6 77 19 89 22 84 32 91 43 116 38 144 38 144 20 100 16 100 11 145 14 153 10 162 15 162 32 187 37V65L180 66 180 80 188 80V98L175 103V248L152 254V178L49 199 47 182 32 179 25 174 10 180 0 192Z',
+ (t,a,paint)=>{
+  paint();
+  // Seat the inner end of the roof rail behind the trailing leaves.
+  g.fillStyle=ramp(94,0,107,0,'#44222a','#b56433','#663324','#321623');
+  g.fillRect(94,12,13,30);path('#38172a',6,94,12,106,12);
+  path('#efa259',3,94,10,106,10);path('#632d20',4,94,40,106,40);
+  halo(64,167,54,'#ff9c32',.16+.014*sin(t*.89));
+ });
+// Fill the alcove under the sill independently of the moving books.
+sprite('library-recess','Library • walnut recess',[544,203,83,119],()=>{
+ const recess=new Path2D('M0 16L82 0V98L0 118Z');
+ g.fillStyle=ramp(0,0,72,93,'#52282a','#241523','#432123');g.fill(recess);
+ path('#321820',5,2,113,79,95);path('#ae6440',1.3,2,111,79,93);
 });
-art('brass-scope','Brass telescope',[551,174,119,151],[772,216,148,178],(t,a)=>{
+nookPart('library-ivy','Library • climbing ivy',[616,163,47,74],[145,112,67,105],
+ 'M151 136L158 132 166 137 171 124 177 128 179 117 184 121 181 132 193 128 190 134 184 138 197 140 193 144 178 142 185 149 174 147 179 154 171 153 176 163 169 161 174 174 168 170 171 186 164 180 164 197 157 207 155 194 159 182 153 188 156 174 151 176 154 161 149 167 149 152 145 150 154 144Z',
+ (t,a,paint)=>pivot(169,135,.025*sin(.64*t)+.09*sin(a*5)*Math.exp(-2*a),paint));
+nookPart('library-vine','Library • hanging vine',[505,124,45,110],[3,59,57,149],
+ 'M6 61L20 66 28 73 38 67 45 77 58 75 53 86 42 90 53 96 48 103 39 101 51 108 46 115 36 111 44 125 38 132 44 142 34 138 43 155 37 153 41 170 37 168 36 186 30 201 28 181 23 174 26 165 20 155 26 149 18 136 22 129 14 120 20 112 8 109 17 98 4 93 15 84Z',
+ (t,a,paint)=>pivot(28,65,.023*sin(.48*t+2)+.07*sin(4*a)*Math.exp(-a),paint));
+nookPart('reading-lamp','Library • amber lantern',[528,163,66,70],[32,112,85,94],
+ 'M67 143L72 134 76 143 88 151 86 155 86 176 90 180 73 185 56 181 59 176 59 155 56 151Z',
+ (t,a,paint)=>{
+  paint();halo(72,164,39,'#ffab35',.29+.016*sin(t*.93)+.3*Math.exp(-a));
+  halo(73,174,16,'#ffcf57',.17);
+ });
+const libraryIds=['observatory-library','library-east'];
+const bookPointer={x:-1,y:-1};
+stage.addEventListener('pointermove',event=>{
+ const rect=stage.getBoundingClientRect();
+ bookPointer.x=(event.clientX-rect.left)*1344/rect.width;
+ bookPointer.y=(event.clientY-rect.top)*756/rect.height;
+});
+stage.addEventListener('pointerleave',()=>{bookPointer.x=bookPointer.y=-1});
+for(const [index,id] of libraryIds.entries()){
+ const box=[547+39*index,217-8*index,40,109];
+ rowOfBooks(id,[682,690,696,702,708,714,719,723,727],[21,21,18,22,21,21,20,19],276,.21,0,true);
+ rowOfBooks(id,[682,690,696,703,709,716,721,727],[18,20,18,21,19,19,18],307,.235,.14,true);
+ rowOfBooks(id,[682,687,692,697,703,710,716,722,727],[19,19,20,19,20,20,18,18],338,.24,.28,true);
+ const shelf=shelves.get(id);
+ shelf.box=box;
+ art(id,index?'Library • east bookcase':'Library • west bookcase',box,[673,232,60,125],(t,a)=>{
+  cut('M673 244L732 233V339L679 354 673 352Z');
+  // Cap the cropped bays below the shared stone sill.
+  g.fillStyle=ramp(673,235,730,245,'#442021','#ab6939','#5c2b28');
+  g.fill(new Path2D('M673 242L733 231V244L673 257Z'));
+  path('#e89851',1.4,674,251,732,239);
+  books(id,t);
+  for(const row of shelf.rows){
+   const y=row.y-23;
+   g.save();g.translate(682,y);g.transform(1,-row.slope,0,1,0,0);
+   g.fillStyle=ramp(0,0,0,18,'#ffbd5447','#ff992000');g.fillRect(0,0,45,18);
+   path('#ffcb7666',.9,1,0,44,0);g.restore();
+  }
+ });
+}
+rowOfBooks('study-books',[1139,1165,1171,1181,1188,1196,1203,1209,1218],[29,30,31,35,35,32,29,19],384,.235);
+// Both pieces share the same coordinates, but the pages move above the stand.
+nookPart('lectern','Library • walnut lectern',[532,257,101,110],[94,217,120,130],
+ 'M109 271L171 254 206 280 206 289 199 291 205 323 201 325 198 317 145 330 145 337 140 338 137 313 119 307 116 329 111 330 113 300 110 287 104 281Z M119 288L135 300 136 311 119 307Z M147 327L195 316 195 313 146 324Z M145 302L194 291 194 300 175 298 146 308Z',
+ (t,a,paint)=>{contact(159,322,60,13);paint()});
+nookPart('open-journal','Library • enchanted journal',[532,257,101,110],[94,217,120,130],
+ 'M109 266L115 263 115 258 137 252Q142 251 147 257Q148 252 153 252L170 248 175 249 199 269 203 277 204 281 169 290 141 297 138 295Z',
+ (t,a,paint)=>{
+  paint();
+  const turning=a<1.65;
+  const idle=Math.max(0,sin(t*.58-1.4))**14;
+  const f=turning?Math.min(1,a/1.65):0;
+  if(!motion.checked||reduce.matches)return;
+  function leaf(progress){
+   if(progress<=0||progress>=1)return;
+   const q=PI*progress,curve=sin(q),w=cos(q);
+   const sheet=new Path2D();
+   // Project a page around the diagonal binding, with a raised outer corner.
+   const x=147+26*w,y=257-6*w-25*curve;
+   const u=170+28*w,v=282-7*w-23*curve;
+   sheet.moveTo(147,257);sheet.quadraticCurveTo((147+x)/2,(257+y)/2-6*curve,x,y);
+   sheet.quadraticCurveTo((x+u)/2+3*curve,(y+v)/2-3*curve,u,v);
+   sheet.quadraticCurveTo((170+u)/2,(282+v)/2-5*curve,170,282);sheet.closePath();
+   g.fillStyle=ramp(148,254,u,v,'#ffdfab','#fff6cb','#ffc779');
+   g.strokeStyle='#ac552d';g.lineWidth=.9;g.fill(sheet);g.stroke(sheet);
+   for(let j=1;j<6;j++){
+    const m=j/7,sx=147+23*m,sy=257+25*m;
+    path('#b75c40aa',.82,sx+4*w,sy-5*curve,sx+21*w,sy-5*w-21*curve);
+   }
+  }
+  if(turning){
+   for(let j=0;j<3;j++)leaf((f-j*.16)/.68);
+   for(let i=0;i<8;i++){
+    const p=(f-i*.052)/.62;if(p<=0||p>=1)continue;
+    star(158+30*sin(i*4+p*2),273-47*p,2.5*sin(p*PI),gold);
+   }
+  }else leaf(idle*.055);
+  halo(156,271,42,'#ffaf3b',.09+.22*sin(f*PI));
+ });
+art('library-fern','Library • reading nook fern',[608,279,42,53],[300,510,70,81],palm);
+sprite('library-dust','Library • lamplit motes',[532,176,103,158],t=>{
+ for(let i=0;i<13;i++){
+  const f=(i*.618+t*(.032+i%3*.007))%1;
+  g.globalAlpha=.56*sin(PI*f);
+  oval(12+(i*17)%80+5*sin(i+t*.53),145-130*f,.7+i%3*.16,.9,'#ffdf8f');
+ }
+});
+art('brass-scope','Brass telescope',[599,151,105,135],[772,216,148,178],(t,a)=>{
  contact(845,375,37,9);
  for(const [x,y] of [[818,375],[847,382],[871,375]])contact(x,y,6,2);
  // The four struts surround actual openings in the stand.
@@ -1129,7 +1249,7 @@ function frame(ms){
 stage.addEventListener('click',e=>{
  if(stage.classList.contains('layout-editing')||e.target.closest('button,details,input,select'))return;
  const matches=objects.filter(o=>{
-  if(o.c.hidden)return false;
+  if(o.c.hidden||o.id==='library-dust')return false;
   const r=o.c.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return false;
   if(o.parent)return o.id!=='water'||e.clientY<r.top+r.height*640/o.c.height;
@@ -1143,7 +1263,9 @@ stage.addEventListener('click',e=>{
  if(matches.length){const hit=matches[0];
  if(hit.id==='mailbox')stage.dispatchEvent(new Event('open-mailbox'));
  if(!motion.checked||reduce.matches)return;
- hit.at=time;hit.settled=false;toggleShelf(hit.id,time)}
+ hit.at=time;hit.settled=false;
+ if(libraryIds.includes(hit.id))for(const id of libraryIds)toggleShelf(id,time);
+ else toggleShelf(hit.id,time)}
 });
 requestAnimationFrame(frame);
 })();

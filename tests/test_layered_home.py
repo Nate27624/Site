@@ -55,6 +55,33 @@ try:
                 const g=fall.getContext('2d');
                 return g.getImageData(200, fall.height-4, 1, 1).data[3]>220;
             }""")
+            # Both library bays cascade together. Hover affects one spine only.
+            west = page.locator('#layered-observatory-library')
+            east = page.locator('#layered-library-east')
+            journal = page.locator('#layered-open-journal')
+            page.wait_for_function("""() => ['open-journal','observatory-library','library-east'].every(id=>{
+                const c=document.getElementById('layered-'+id);
+                return c && c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data[3]>100
+            })""")
+            if width == 1344:
+                def pixels(c):
+                    return c.evaluate("c=>c.toDataURL()")
+                def changed(c, before):
+                    page.wait_for_function("""([id, before])=>document.getElementById(id).toDataURL()!==before""",
+                                           arg=[c.get_attribute('id'),before],timeout=4000)
+                left, right = pixels(west), pixels(east)
+                page.mouse.move(*point(563,242))
+                changed(west,left)
+                assert pixels(east)==right
+                page.mouse.click(*point(563,242))
+                changed(east,right)
+                page.mouse.click(*point(604,235))
+                page.mouse.move(*point(725,380))
+                page.wait_for_function("""before=>document.getElementById('layered-library-east').toDataURL()===before""",
+                                       arg=right,timeout=6500)
+                still=pixels(journal)
+                page.mouse.click(*point(584,302))
+                changed(journal,still)
             # The lantern, beam and floor dial must keep one axis at each scale.
             page.wait_for_function("""() => {
                 const pixel=(id,x,y)=>{
