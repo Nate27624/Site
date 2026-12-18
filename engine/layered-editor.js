@@ -577,7 +577,7 @@ art('desk-lamp','Corner lantern',[1096,283,74,87],[1400,379,87,105],(t,a)=>{
   gleam(1443,435,43,t);
  });
 });
-art('desk-keys','Keyboard and mouse',[988,359,60,18],[1254,452,86,24],(t,a)=>{
+art('desk-keys','Keyboard and mouse',[986,358,60,18],[1254,452,86,24],(t,a)=>{
  cut('M1264.5 464.5L1279.5 455 1323.5 465 1312 474Z M1321.5 473Q1326 462.5 1332.5 466.5Q1335.5 471.5 1325.5 475.5Z');
  if(a<1)halo(1268+30*a,462+5*a,5,'#98faff',.65);
 });
@@ -591,7 +591,7 @@ art('study-books','Study bookshelf',[893,251,115,65],[1127,316,133,79],(t,a)=>{
  if(reveal>0){g.save();g.globalAlpha=reveal;cut('M1132 383L1139 380.5 1139 354 1148.5 351.5 1149 348.5 1159 346.5 1160.5 343 1174 341 1177 338.5 1196 337 1208.5 340 1208.5 348 1219 349 1219 365.5 1226 365.5 1226 371.5 1159 394.5 1132 389Z');g.restore()}
  if(a<1.7)halo(1198,362,27,'#ffcf72',.5*sin(a*PI/1.7));
 });
-art('desk-mug','Steaming desk mug',[1050,327,34,53],[1331,413,43,67],(t,a)=>{
+art('desk-mug','Steaming desk mug',[1066,331,28,45],[1331,413,43,67],(t,a)=>{
  contact(1349,474,12,4);
  cut('M1338 455.5C1338 449.5 1354.5 450.5 1355 455.5L1355 459.5Q1363 459 1359.5 467L1355.5 468.5 1355 475.5Q1347 480.5 1338.5 475Z M1355 461.5L1355.5 466Q1360.5 462.5 1355 461.5Z');
  for(let j=0;j<18;j++){
@@ -837,7 +837,7 @@ art('gallery-print','Study • butterfly print',[863,328,38,35],[1074,395,54,59]
 art('hanging-pot','Study • hanging garden',[1004,271,39,39],[1230,340,46,47],(t,a)=>{
  g.translate(1.1*sin(t*.69),0);cut('M1236 346L1249 349.5 1269.5 351.5 1268 371 1264 367.5 1260.5 381 1249.5 383 1242 380 1240 375.5 1237.5 380 1236.5 370.5 1240 363Z');
 });
-art('desk-keyboard-left','Study • second keyboard',[925,362,36,13],[1157,455,57,20],(t,a)=>{
+art('desk-keyboard-left','Study • second keyboard',[936,357,32,12],[1157,455,57,20],(t,a)=>{
  cut('M1160 470L1194.5 457.5 1210 462.5 1175.5 474.5Z');
 });
 // Only the four cutouts below use the second reference. Bake alpha once at source size.
@@ -1061,10 +1061,10 @@ sprite('study-rug','Study • rose runner',[860,403,254,100],()=>{
  }
  g.restore();contact(132,48,42,10);
 });
-sprite('monitor-glow','Study • reflected screen light',[860,285,266,132],(t,a)=>{
+sprite('monitor-glow','Study • reflected screen light',[860,277,266,132],(t,a)=>{
  halo(126,62,64,'#41aaff',.14+.014*sin(t*.66));
- halo(201,65,51,'#3ecfff',.11);
- halo(59,67,53,'#38ceff',.11);
+ halo(193,65,51,'#3ecfff',.11);
+ halo(68,67,53,'#38ceff',.11);
 });
 // Use the original art for the planters, tea light and flowers. All coordinates
 // are relative to the office detail, including holes underneath the small table.
@@ -1419,7 +1419,7 @@ requestAnimationFrame(frame);
 (()=>{
 if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage');
-const W=1344,H=756,defaults={...stage.realmDefaults,...($('layered-kitchen')?{kitchen:[27,0,523,424]}:{}),"sofa":[315,326,361,139],"rug":[312,426,356,121],"coffee-table":[425,405,158,114],"workstation":[861,333,273,111],"desk-monitors":[893,304,205,76],"desk-chair":[957,377,73,92],"potted-plant":[1273,379,52,60],"blossom-tree":[20,320,211,196],"koi-pond":[12,484,448,256],"stair-rail-left":[497,476,190,236],"stair-rail-right":[658,472,150,211],"terrace-fence":[520,195,330,137],"rocket":[900,40,250,88]},ids=Object.keys(defaults);
+const W=1344,H=756,defaults={...stage.realmDefaults,...($('layered-kitchen')?{kitchen:[27,0,523,424]}:{}),"sofa":[315,326,361,139],"rug":[312,426,356,121],"coffee-table":[425,405,158,114],"workstation":[861,333,273,111],"desk-monitors":[907,301,177,66],"desk-chair":[957,377,73,92],"potted-plant":[1273,379,52,60],"blossom-tree":[20,320,211,196],"koi-pond":[12,484,448,256],"stair-rail-left":[497,476,190,236],"stair-rail-right":[658,472,150,211],"terrace-fence":[520,195,330,137],"rocket":[900,40,250,88]},ids=Object.keys(defaults);
 const baseOrder=['dome','rocket','house','greenhouse',...($('layered-kitchen')?['kitchen']:[]),'rug','rails','player-fx','sofa','workstation','coffee-table','desk-monitors','desk-chair','potted-plant','blossom-tree','koi-pond','terrace-fence',...Object.keys(stage.realmDefaults||{}),'stair-rail-left','stair-rail-right'];
 const behind={"garden-vines":["garden-carpet","reading-chair","garden-table","tea-light","garden-blooms"],"library-dust":["sofa","napping-cat","coffee-table"],"study-balustrade":["balcony-palm"],"house":["dome-lights"],"dome":["west-isle","east-isle","sky-city","sakura-isle"],"blossom-tree":["sun-banner"],"terrace-fence":["apothecary","vine-crown"],"workstation":["study-rug","monitor-glow","gallery-print","hanging-pot"],"potted-plant":["wall-vault","portrait"],"desk-chair":["desk-keyboard-left"]};
 const inserted=new Set(Object.values(behind).flat());

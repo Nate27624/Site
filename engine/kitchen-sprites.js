@@ -32,7 +32,7 @@ add('window-glass',307,538,'M269 628L270 516C276 456 351 452 356 513L356 622Z','
 add('awning-support',812,363,'M811 367L762 295 713 285 714 272 798 282 823 368Z');
 add('striped-awning',658,233,'M462 303Q509 277 552 219L787 240Q740 301 687 334L687 353Q682 379 654 360Q636 370 624 356Q605 365 594 351Q578 360 568 348Q547 357 540 345Q525 355 514 344Q497 352 488 340Q465 349 462 334Z');
 add('portal-arch',924,567,'M849 589L849 418C856 313 998 299 1006 412L1006 570 984 575 968 569 867 595Z');
-add('portal-vortex',916,468,'M868 595V439C868 357 989 333 989 414V566Z');
+add('portal-vortex',916,468,'M868 595V439C868 358 990 328 989 414V566Z');
 add('portal-sconce',931,258,'M905 289L914 270 924 266 926 254 934 254 936 264 967 278 980 292 983 323 967 327 961 296 953 314Q925 344 905 318Z');
 add('portal-globe',931,303,oval(930,303,22,25));
 add('wall-lantern',1047,312,'M1043 310L1051 310 1053 321 1068 330 1065 370 1046 380 1028 371 1027 331 1042 321Z');
@@ -430,7 +430,7 @@ export function animateKitchen({root,byId}){
   const a=age('portal'),pull=a<2?sin(Math.PI*a/2):0;
   glow(g,914,476,92,'#8252ff',.33);
   glow(g,917,570,45,'#64ddff',.29);
-  g.clip(new Path2D('M868 595V439C868 357 989 333 989 414V566Z'));
+  g.clip(new Path2D('M868 595V439C868 358 990 328 989 414V566Z'));
   g.translate(928,475);
   night(g,t);
   g.transform(1.12,-.17,0,1.84,0,0);
@@ -762,7 +762,7 @@ async function mountBistro({root,parts,base}){
  shadow(246,483,61,18,.31,.47);
  // The right pier meets the existing portal wall at its stone base.
  const pier=surface('arch-return',497,220,56,226);
- pier.save();pier.clip(new Path2D('M502 239L535 230L541 388L552 405V440L524 446L501 438Z'));
+ pier.save();pier.clip(new Path2D('M502 239L535 230L541 388L552 405V433L524 438L501 431Z'));
  pier.drawImage(art,500,258,28,167,502,228,50,219);pier.restore();
  const wall=surface('hearth-arches',42,118,488,388);
  const outline='M47 284L93 266L105 248L218 219L242 177L261 152L345 151L435 152L504 163L525 213L525 426L496 421L460 432L314 484L282 497L203 473L100 460L47 441Z';
