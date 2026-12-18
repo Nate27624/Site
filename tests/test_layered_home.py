@@ -55,6 +55,25 @@ try:
                 const g=fall.getContext('2d');
                 return g.getImageData(200, fall.height-4, 1, 1).data[3]>220;
             }""")
+            # The lantern, beam and floor dial must keep one axis at each scale.
+            page.wait_for_function("""() => {
+                const pixel=(id,x,y)=>{
+                    const c=document.getElementById('layered-'+id);
+                    return c && !c.hidden && c.getContext('2d')
+                        .getImageData(x*2,y*2,1,1).data[3]>145;
+                };
+                return pixel('orrery',113,150) && pixel('star-beam',42,40)
+                    && pixel('star-dial',119,47) && pixel('observatory-rail',127,35);
+            }""")
+            centers = []
+            for name in ('orrery','star-beam','star-dial'):
+                rect = page.locator('#layered-'+name).bounding_box()
+                centers.append(rect['x'] + rect['width']/2)
+            assert max(centers)-min(centers)<1
+            page.mouse.move(*point(739,213))
+            page.wait_for_selector('#layered-stage.behind-chart', state='attached', timeout=3000)
+            page.mouse.move(*point(739,345))
+            page.wait_for_selector('#layered-stage.behind-chart', state='detached', timeout=3000)
             # The schematic, puppy and enclosure are independently painted.
             page.wait_for_function("""() => {
                 const visible=(id,x,y)=>{

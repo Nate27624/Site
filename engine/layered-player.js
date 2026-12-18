@@ -30,8 +30,8 @@ const railPaths=[
  {id:'garden-vines',box:[961,210,316,146],paths:[[[965,255],[1179,292],[1254,262]]]},
  {id:'stair-rail-left',z:9,paths:[[[585,630],[508,668],[635,707]]]},
  {id:'stair-rail-right',z:10,paths:[[[797,517],[773,512],[668,648],[698,678]]]},
- // Replacement fence: trace the two stone-base branches; the pots are behind the rail.
- {id:'terrace-fence',z:8,paths:[[[537,316],[681,261],[833,327]]]}
+ // Follow the curved rear sill through the lantern posts.
+ {id:'observatory-rail',box:[543,193,312,90],paths:[[[552,271],[610,260],[670,253],[745,250],[810,253],[845,256]]]}
 ];
 let shadowLayout=layoutBases;
 function railSegments(layout){

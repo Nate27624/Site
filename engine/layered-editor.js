@@ -118,71 +118,131 @@ art('windmill','Rooftop windmill',[56,1,91,119],[126,-4,110,144],(t,a)=>{
  cut('M178 53L182.5 53 186 119Q181 123 175 120Z');
  pivot(181,51,t*.56-tau*Math.exp(-a),()=>cut('M175.33 45.33Q163.33 38.33 163.33 10.67Q166.67 2.67 178.67 30L179.67 44 185.67 50Q199.33 43.67 221.67 57.67Q222.67 62.67 201.67 60.33L186.33 53 182 55 175.67 55.33Q162.67 72 149.67 81.33Q142 81.33 156.33 63.33L166 55 174 52Z'));
 });
-// The far rim is obscured in the painting. Reuse its visible violet tile
-// texture around the entire ellipse, then inlay the brass markings.
-art('star-dial','Observatory floor dial',[650,288,178,80],[0,0,312,112],(t,a)=>{
- g.save();g.translate(156,56);g.scale(1,.318);
- oval(0,0,149,149,'#4b25463b','#552238',2);
- g.save();g.beginPath();g.arc(0,0,148,0,tau);g.arc(0,0,120,0,tau,true);g.clip();
- for(let i=0;i<48;i++){
-  g.rotate(tau/48);
-  g.drawImage(atlas,865+(i%4)*9,410,10,5,-11,118,22,33);
-  g.fillStyle='#40295497';g.fillRect(-11,118,22,33);
-  path('#52293d',1.8,0,120,0,149);
-  path('#ffce8188',1,1.7,121,1.7,149);
+// The outer ribs follow the existing dome. Light the metal without replacing the sky.
+sprite('dome-lights','Observatory • brass ribs and starlight',[515,0,473,280],(t,a)=>{
+ if($('layered-dome').hidden)return;
+ g.translate(-515,0);
+ const roof=new Path2D('M553 264V140Q574 38 669 0H848Q941 47 955 142V228L826 250Q694 237 553 264Z');
+ g.save();g.clip(roof);
+ g.fillStyle=ramp(0,0,0,270,'#10093526','#1009417a','#1209318a');g.fillRect(515,0,473,280);
+ for(let i=1;i<=147;i++){
+  const x=545+(i*173.73)%425,y=(i*53.283)%261;
+  g.globalAlpha=.55+.21*sin(t*.81+i);
+  if(i%13)oval(x,y,.65,.65,i%2?'#a1dcff':'#ffd6ff');
+  else{halo(x,y,10,'#694dff',.7);star(x,y,2.6,'#e6faff')}
  }
  g.restore();
- for(const r of [120,145])oval(0,0,r,r,null,'#66343b',3);
- oval(0,0,138,138,null,'#dc8738',4);oval(0,0,139,139,null,'#ffdc86',2);
- for(let i=0;i<24;i++){
-  g.rotate(PI/12);path('#ffd376',1.7,0,124,0,i%3?130:138);
-  if(i%3===0){oval(0,139,3.8,5,gold);halo(0,139,13,'#ffb338',.45+.23*sin(t+i)+.3*Math.exp(-a))}
+ for(const [i,d] of [
+  'M551 133Q573 41 669 -1','M851 -1Q939 43 956 135',
+  'M580 75Q757 18 936 76','M555 140Q750 82 954 140',
+  'M607 225V138Q619 40 692 -1','M673 219V115Q685 31 729 -1',
+  'M798 -1Q837 36 843 116V226','M851 -1Q902 50 908 136V207'
+ ].entries()){
+  const rib=new Path2D(d);
+  g.strokeStyle='#ff7b2845';g.lineWidth=3.4;g.stroke(rib);
+  g.strokeStyle=i<2?'#ffb056':'#ffb35799';g.lineWidth=i<2?1.7:1;g.stroke(rib);
+  g.save();g.setLineDash([3,22]);g.lineDashOffset=-Math.min(a,2)*50;
+  g.strokeStyle='#fff1b5';g.lineWidth=1.45;g.stroke(rib);g.restore();
  }
- g.restore();
 });
-art('orrery','Celestial orrery',[613,0,252,232],[807,0,296,274],(t,a)=>{
- cut('M949 0H960L957 11 961 16 957 23 958 34Q986 54 959 75L960 82 957 91 959 105 957 151 961 159 959 174 950 174 948 157 953 146 953 111 950 102 953 92 949 79 951 75Q922 53 952 35L953 28 949 18 953 10Z M952 42Q931 56 950 69L952 60Z M958 42L958 60 960 69Q976 57 958 42Z M950 239H960V255L964 261 955 268 947 260 952 254Z');
- const spin=t*.095-tau*Math.exp(-a*1.05);
- const rings=[[121,23,-.34,5.28,1010,141,21],[85,48,.21,3.32,893,186,17],[74,31,-.18,.7,1024,217,12]];
- function arc([r,b,tilt,phase,sx,sy,radius],i,front){
-  g.save();g.translate(955,201);g.rotate(tilt);
+// Trace the fixed rail at the rear of the floor. The old angled insert is retired.
+$('layered-terrace-fence').style.opacity='0';
+sprite('observatory-rail','Observatory • curved balustrade',[543,193,312,90],(t,a)=>{
+ g.translate(-543,-193);
+ const y=x=>226+.00057*(x-745)**2;
+ for(let i=0;i<11;i++){
+  const x=558+28*i,v=y(x),big=i===4||i===9;
+  const w=big?14:6;
+  g.fillStyle=ramp(x-w/2,0,x+w/2,0,'#321722','#a66443','#733522','#29152a');
+  g.fillRect(x-w/2,v,w,24);
+  path('#351927',4,x-w*.55,v+23,x+w*.55,v+23);
+ }
+ const rail=new Path2D('M552 247Q699 214 845 232');
+ for(const [width,color] of [[8,'#261526'],[5.5,'#995034'],[2,'#fbac61']]){
+  g.strokeStyle=color;g.lineWidth=width;g.stroke(rail);
+ }
+ for(const x of [670,810]){
+  const v=y(x);
+  g.fillStyle=ramp(x-8,0,x+8,0,'#4c2127','#cb7739','#44202b');g.fillRect(x-8,v-4,16,10);
+  path('#ffd178',2,x-7,v-4,x+7,v-4);
+  halo(x,v-6,19,'#ff8719',.56+.04*sin(t+x));star(x,v-7,4.4,'#fff6af');
+ }
+});
+sprite('star-dial','Observatory • luminous floor dial',[620,255,238,112],(t,a)=>{
+ if(!accents.naturalWidth)return;
+ g.translate(119,47);g.scale(.806,.805);
+ oval(0,27,116,32,'#180e33a8');
+ halo(0,19,76,'#176fff',.25);
+ g.save();
+ g.clip(new Path2D('M-113 1C-113 -43 109 -41 112 1L112 16C109 67 -112 67 -113 16Z'));
+ g.drawImage(accents,802,338,234,98,-117,-37,234,98);g.restore();
+ for(let j=0;j<9;j++){
+  const f=j*PI/10+PI/10;
+  halo(110*cos(f),17+33*sin(f),9,j===4?'#ff8320':'#3acaff',.42+.17*sin(t*1.25+j));
+ }
+ const f=(t*.23)%1;
+ g.globalAlpha=.55*(1-f);oval(0,0,10+56*f,3+15*f,null,'#75fbff',1.4);
+});
+// The dial, sun, and beam share the same world-space axis at x=739.
+sprite('orrery','Celestial orrery',[626,0,226,229],(t,a)=>{
+ if(!accents.naturalWidth)return;
+ g.translate(113,0);g.scale(.805,.805);
+ function sample(d){
+  g.save();g.clip(new Path2D(d),'evenodd');g.drawImage(accents,878,0,88,257,-44,0,88,257);g.restore();
+ }
+ sample('M-6 0H6V44C23 48 26 78 7 85L6 166H-6V85C-26 78 -23 48 -6 44Z M-5 53Q-20 65 -5 78Z M5 53Q20 65 5 78Z');
+ halo(0,66,34,'#ff7623',.36);
+ const spin=t*.085-tau*Math.exp(-a*1.32);
+ function orbit(i,front){
+  const tilt=i ? .105 : -.235,r=i?117:111,b=i?42:35;
+  g.save();g.translate(0,174);g.rotate(tilt);
   g.beginPath();g.ellipse(0,0,r,b,0,front?0:PI,front?PI:tau);
-  g.strokeStyle='#d36120aa';g.lineWidth=3.3;g.stroke();
-  g.strokeStyle='#ffdf74';g.lineWidth=1.35;g.stroke();
-  const angle=phase+spin*(i+1);
+  for(const [w,c] of [[5,'#ff601e36'],[2.6,'#dd6416'],[1.3,'#ffe46e']]){
+   g.lineWidth=w;g.strokeStyle=c;g.stroke();
+  }
+  const angle=(i?.86:5.52)+spin*(i?1.45:1);
   if((sin(angle)>=0)===front){
    g.translate(r*cos(angle),b*sin(angle));g.rotate(-tilt);
-   halo(0,0,radius*1.65,'#ffab43',.32);
-   g.save();g.beginPath();g.arc(0,0,radius,0,tau);g.clip();g.drawImage(atlas,-sx,-sy);g.restore();
-   if(!i){g.rotate(-.32);g.beginPath();g.ellipse(0,0,32,6,0,0,PI);g.strokeStyle=gold;g.stroke()}
+   const radius=i?14.6:16.6;
+   halo(0,0,30,i?'#ff901f':'#bd79ff',.48);
+   g.beginPath();g.arc(0,0,radius,0,tau);g.clip();
+   g.drawImage(accents,(i?993:992)-18,(i?214:152)-18,36,36,-18,-18,36,36);
   }
   g.restore();
  }
- rings.forEach((o,i)=>arc(o,i,false));
- halo(955,210,78,'#ff9224',.64);
- cut('M948 169L964 169 963 180C1003 193 988 245 955 244C916 244 911 189 947 180Z');
- gleam(955,212,36,t);
- rings.forEach((o,i)=>arc(o,i,true));
- for(let i=0;i<20;i++)star(955+106*cos(i*5.9+t*.09),202+43*sin(i*2.2+t*.09),1.6+sin(t+i),gold);
+ orbit(0,false);orbit(1,false);
+ halo(0,189,90,'#ff7729',.62);
+ sample('M-6 155H6Q24 159 33 181Q47 187 33 194Q30 215 6 223L5 255H-5L-6 223Q-30 216 -33 194Q-48 187 -33 181Q-29 163 -6 155Z');
+ gleam(0,187,42,t);
+ orbit(1,true);orbit(0,true);
+ for(let i=0;i<11;i++)star(108*cos(i*5.9+t*.08),174+48*sin(i*2.2+t*.09),1.15+.65*sin(t+i),gold);
+});
+sprite('star-beam','Observatory • starlight column',[697,192,84,137],(t,a)=>{
+ const flare=Math.exp(-a*2);
+ g.translate(42,110);
+ g.fillStyle=ramp(-13,0,13,0,'#065aff00','#107aff55','#37e4ffb0','#107aff55','#065aff00');
+ g.fillRect(-13,-97,26,97);
+ path('#32caff',3+flare*2,0,-96,0,0);path('#f4ffff',1.25,0,-96,0,0);
+ for(let i=0;i<26;i++){
+  const f=(i*.618+t*.15+flare*.1)%1;
+  g.globalAlpha=sin(PI*f)*.85;
+  const x=sin(i*44+t*.48)*(3+(1-f)*16);
+  star(x,-94*f,.6+(i%5)*.22,'#aafaff');
+ }
+ g.globalAlpha=1;halo(0,0,27,'#1eeaff',.56+.32*flare);
+ oval(0,0,8,2.6,'#e2ffff');
 });
 // One transform in the editor, two depth planes during play.
 const glass=document.createElement('canvas');
 glass.width=304;glass.height=240;glass.setAttribute('aria-hidden','true');
 const glassPen=glass.getContext('2d');
 art('star-projector','Star projector',[663,232,152,120],[865,253,180,148],(t,a)=>{
- contact(955,369,86,24);
- // Mirror only the obscured right flank, keeping the original front panel.
- g.save();g.translate(1910,0);g.scale(-1,1);
- cut('M955 328.2C920.6 328.4 897 334.6 888.4 345.4L887.4 365.2Q896.8 382.6 955 383.2Z');g.restore();
- cut('M955 328.2L956 334Q1008 341 994 359L991 379Q974 383 955 383.2Q901 383.2 887.4 365.2L888.4 345.4C897 334.6 920.6 328.4 955 328.2Z');
- halo(955,345,48,'#51eeff',.48);
- g.save();g.translate(-4,1.4*sin(t)-5*Math.exp(-a));
- g.fillStyle=ramp(0,298,0,347,'#56edff00','#56edff23','#adffff80');
- g.fill(new Path2D('M925 301L957 346H962L994 301Z'));
- g.restore();
+ // Keep the transparent chart in its original depth plane.
+ const reveal=Math.exp(-a*.9);
+ halo(954,316,35,'#56ebff',.08+.28*reveal);
  const base=g;
  g=glassPen;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,304,240);
- g.save();g.setTransform(base.getTransform());g.translate(-4,1.4*sin(t)-5*Math.exp(-a));
+ g.save();g.setTransform(base.getTransform());g.globalAlpha=.48+.52*reveal;g.translate(-8,1.4*sin(t)-5*Math.exp(-a));
  g.fillStyle=ramp(0,270,0,327,'#32bdff4f','#1465c788','#285fb15e');
  g.fillRect(906,272,114,54);
  g.globalCompositeOperation='lighter';
@@ -280,13 +340,13 @@ rowOfBooks(caseId,[682,690,696,702,708,714,719,723,727],[21,21,18,22,21,21,20,19
 rowOfBooks(caseId,[682,690,696,703,709,716,721,727],[18,20,18,21,19,19,18],307,.235,.14,true);
 rowOfBooks(caseId,[682,687,692,697,703,710,716,722,727],[19,19,20,19,20,20,18,18],338,.24,.28,true);
 rowOfBooks('study-books',[1139,1165,1171,1181,1188,1196,1203,1209,1218],[29,30,31,35,35,32,29,19],384,.235);
-art('observatory-library','Observatory bookcase',[534,174,69,143],[667,170,83,190],(t,a)=>{
+art('observatory-library','Observatory bookcase',[517,173,66,140],[667,170,83,190],(t,a)=>{
  contact(705,342,34,7);
  cut('M673.33 242.67L732.33 233.33 732.33 339.33 679.33 353.67 673.33 352Z');
  books(caseId,t);
  pivot(706,237,.012*sin(t*.86)+.035*sin(a*6)*Math.exp(-a),()=>cut('M673.33 243L677.67 231 683 233 682.33 220 688.33 218.67 681.67 212 674 220.33 674.67 208.67 680.67 205 674 195 686.33 185.67 694.33 190.67 702.67 173 708 185 705.67 192Q721 178.67 730.67 190.67L720 197.33Q732 196.33 737 210.67L725.33 204.67 728 214.33 715.67 203.33 719.67 215.67 707.33 205 698 218.67 708.33 219.33 708 234 714 231 712.67 220.67 716.67 219 720.33 231.67 732.33 233.33 732.33 238.33 679.33 251.33Z'));
 });
-art('brass-scope','Brass telescope',[566,196,125,154],[772,216,148,178],(t,a)=>{
+art('brass-scope','Brass telescope',[551,174,119,151],[772,216,148,178],(t,a)=>{
  contact(845,375,37,9);
  for(const [x,y] of [[818,375],[847,382],[871,375]])contact(x,y,6,2);
  // The four struts surround actual openings in the stand.
@@ -1092,7 +1152,7 @@ if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage');
 const W=1344,H=756,defaults={...stage.realmDefaults,...($('layered-kitchen')?{kitchen:[27,0,523,424]}:{}),"sofa":[315,326,361,139],"rug":[312,426,356,121],"coffee-table":[425,405,158,114],"workstation":[861,333,273,111],"desk-monitors":[909,316,175,65],"desk-chair":[959,378,66,88],"potted-plant":[1273,379,52,60],"blossom-tree":[20,320,211,196],"koi-pond":[12,484,448,256],"stair-rail-left":[497,476,190,236],"stair-rail-right":[658,472,150,211],"terrace-fence":[520,195,330,137],"rocket":[900,40,250,88]},ids=Object.keys(defaults);
 const baseOrder=['dome','rocket','house','greenhouse',...($('layered-kitchen')?['kitchen']:[]),'rug','rails','player-fx','sofa','workstation','coffee-table','desk-monitors','desk-chair','potted-plant','blossom-tree','koi-pond','terrace-fence',...Object.keys(stage.realmDefaults||{}),'stair-rail-left','stair-rail-right'];
-const behind={"garden-vines":["reading-chair"],"coffee-table":["napping-cat"],"study-balustrade":["balcony-planter","footstool"],"dome":["west-isle","east-isle","sky-city","sakura-isle"],"blossom-tree":["sun-banner"],"terrace-fence":["apothecary","vine-crown"],"workstation":["gallery-print","hanging-pot"],"potted-plant":["wall-vault","supply-box","portrait"],"desk-chair":["desk-keyboard-left"]};
+const behind={"garden-vines":["reading-chair"],"coffee-table":["napping-cat"],"study-balustrade":["balcony-planter","footstool"],"house":["dome-lights"],"dome":["west-isle","east-isle","sky-city","sakura-isle"],"blossom-tree":["sun-banner"],"terrace-fence":["apothecary","vine-crown"],"workstation":["gallery-print","hanging-pot"],"potted-plant":["wall-vault","supply-box","portrait"],"desk-chair":["desk-keyboard-left"]};
 const inserted=new Set(Object.values(behind).flat());
 const defaultOrder=baseOrder.filter(id=>!inserted.has(id)).flatMap(id=>[...(behind[id]||[]),id]);
 function place(el,b,a){const [x,y,w,h]=b;Object.assign(el.style,{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%',transformOrigin:'50% 50%',transform:`rotate(${a}deg)`})}
