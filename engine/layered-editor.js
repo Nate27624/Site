@@ -346,6 +346,16 @@ function books(id,t){
 }
 // All masks below are relative to the library detail of the refined artwork.
 // Cache the cutouts once so foliage never carries a rectangle of the wall.
+// Remove warm masonry between the hanging leaves once, before any sway.
+function trimVine(tile){
+ const ctx=tile.getContext('2d'),pixels=ctx.getImageData(0,0,tile.width,tile.height);
+ const rgba=pixels.data,clamp=v=>Math.min(1,Math.max(0,v));
+ for(let i=0;i<rgba.length;i+=4){
+  const r=rgba[i],green=rgba[i+1],b=rgba[i+2];
+  rgba[i+3]*=clamp((green-r*.72+3)/11)*clamp((green-b+1)/15);
+ }
+ ctx.putImageData(pixels,0,0);
+}
 function nookPart(id,label,box,src,d,animate,originX=480,originY=78){
  const [x,y,w,h]=src;
  let tile;
@@ -355,6 +365,7 @@ function nookPart(id,label,box,src,d,animate,originX=480,originY=78){
    tile=document.createElement('canvas');tile.width=w;tile.height=h;
    const c=tile.getContext('2d');c.translate(-x,-y);c.clip(new Path2D(d),'evenodd');
    c.filter='saturate(79%) brightness(102%)';c.drawImage(accents,-originX,-originY);
+   if(id==='garden-trail')trimVine(tile);
   }
   g.scale(box[2]/w,box[3]/h);g.translate(-x,-y);
   const paint=()=>g.drawImage(tile,x,y);
@@ -513,11 +524,18 @@ function bed(d,x,y,t,a){
 }
 gardenPart('tomato-bed','Tomato planter',[1220,222,151,105],(t,a)=>bed(leftBed,1307,273,t,a));
 gardenPart('herb-bed','Greenhouse window box',[1369,235,183,111],(t,a)=>bed(rightBed,1444,274,t+1,a));
+let gardenLeaves;
 gardenPart('garden-vines','Trailing vines and garden rail',[1205,258,383,177],(t,a)=>{
  // Keep the entire top beam and uprights on the foreground layer.
  cut('M1204 283L1212 282 1470 320 1481 318 1563 294 1564 302 1484 330 1484 356 1466 356 1466 332 1214 292 1214 313 1205 313Z M1221 290L1230 292 1230 318 1221 317Z M1251 295L1261 296 1261 325 1251 324Z M1284 300L1296 301 1296 331 1284 330Z M1316 305L1328 306 1328 336 1316 335Z M1353 310L1365 311 1365 342 1353 341Z M1391 316L1403 317 1403 347 1391 346Z M1428 321L1440 322 1440 354 1428 353Z M1505 318L1516 315 1516 343 1505 345Z M1529 310L1540 306 1540 334 1529 336Z M1553 302L1563 299 1563 325 1553 327Z');
  const wave=.012*sin(t*.8)+.037*Math.exp(-a)*sin(5*a);
- pivot(1367,328,wave,()=>cut('M1330 322L1356 313 1376 324 1404 319 1425 334 1421 376 1416 353 1407 377 1401 356 1395 364 1383 341 1374 356 1364 344 1355 371 1348 344 1338 352Z'));
+ if(!gardenLeaves){
+  gardenLeaves=document.createElement('canvas');
+  gardenLeaves.width=101;gardenLeaves.height=71;
+  gardenLeaves.getContext('2d').drawImage(atlas,1327,311,101,71,0,0,101,71);
+  trimVine(gardenLeaves);
+ }
+ pivot(1367,328,wave,()=>g.drawImage(gardenLeaves,1327,311));
  pivot(1539,306,-wave,()=>cut('M1522 303L1528 287 1542 278 1546 268 1558 274 1564 266 1578 278 1583 302 1574 308 1566 343 1556 316 1545 350 1542 324 1533 331Z'));
 });
 // The utility bay follows the two planes beneath the upper terrace.
@@ -995,7 +1013,7 @@ sprite('monitor-glow','Study • reflected screen light',[860,285,266,132],(t,a)
 function studyPart(id,label,box,rect,d,fn){
  nookPart(id,label,box,rect,d,fn,1040,80);
 }
-studyPart('desk-succulent','Study • succulent',[1084,340,24,35],[282,365,26,38],
+studyPart('desk-succulent','Study • succulent',[1093,342,23,34],[282,365,26,38],
  'M287 382L283 374 290 378 289 371 292 373 294 378 297 368 300 371 298 377 305 374 304 378 299 382 304 383 303 396 294 400 287 397Z',
  (t,a,paint)=>{contact(295,397,11,3);pivot(295,398,.013*sin(t*.56)+.09*sin(6*a)*Math.exp(-2*a),paint)});
 art('balcony-palm','Terrace • broadleaf palm',[1041,447,91,91],[300,510,70,81],palm);
