@@ -31,7 +31,9 @@ try:
             assert page.evaluate("""() => {
                 const z = id=>+getComputedStyle(document.getElementById('layered-'+id)).zIndex;
                 return z('sofa')<z('napping-cat') && z('napping-cat')<z('coffee-table')
-                    && z('reading-chair')<z('garden-vines') && z('workstation')<z('desk-monitors') && z('desk-monitors')<z('desk-chair')
+                    && z('garden-carpet')<z('reading-chair') && z('reading-chair')<z('garden-vines')
+                    && z('garden-table')<z('tea-light') && z('tea-light')<z('garden-vines')
+                    && z('study-rug')<z('workstation') && z('workstation')<z('desk-monitors') && z('desk-monitors')<z('desk-chair')
             }""")
         room = page.locator('#arched-kitchen')
         room.wait_for(state='visible')
@@ -55,6 +57,15 @@ try:
                 const g=fall.getContext('2d');
                 return g.getImageData(200, fall.height-4, 1, 1).data[3]>220;
             }""")
+            # Verify visible pixels, including the openings below the side table.
+            page.wait_for_function("""() => {
+                const alpha=(id,x,y)=>document.getElementById('layered-'+id)
+                    .getContext('2d').getImageData(2*x,2*y,1,1).data[3];
+                return alpha('study-rug',126,54)>210 && alpha('garden-carpet',73,38)>210
+                    && alpha('garden-table',30,30)>150 && alpha('garden-table',21,47)<15
+                    && alpha('tea-light',30,17)>150 && alpha('garden-blooms',42,39)>150;
+            }""")
+            assert not page.locator('#layered-botanical-table, #layered-footstool').count()
             # Both library bays cascade together. Hover affects one spine only.
             west = page.locator('#layered-observatory-library')
             east = page.locator('#layered-library-east')

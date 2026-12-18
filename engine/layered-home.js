@@ -113,9 +113,11 @@ function makePiece(f){
   velvet('M815 246L882 227V244L812 269Z',823,210,23,15,811,226,74,45);
   paint('M811 269L882 245V222',null,'#3c1924',3);
  }else if(seat){
-  sample('M426 250Q421 221 450 222L525 243Q546 249 549 279L571 347 585 344Q580 335 596 331L630 317Q652 317 649 334L630 347 628 363Q658 368 640 394L575 424 558 427 557 448 597 445Q612 446 606 461L594 464 631 471Q646 480 633 500Q612 507 613 484L558 474 557 493Q574 523 554 527Q530 527 540 493L537 475 479 491Q478 508 460 505Q438 494 462 476L507 464 481 465Q475 442 501 444L535 449 535 429Q496 427 456 397Q445 389 456 360L465 354 443 344Z');
-  c.save();c.globalCompositeOperation='destination-out';paint('M571 350L606 355 605 361 571 362Z M483 467L524 458 536 461 484 474Z M563 460L586 457 603 467Z','#000',null);c.restore();
-  paint('M484 352L503 355 509 414 483 402Z',shade(350,415,'#6e5261','#382638'));
+  // The casters, arm rest and opening below the seat share one silhouette.
+  c.setTransform(f.width/84,0,0,f.height/102,-5*f.width/84,-5*f.height/102);
+  const outline=new Path2D('M8 51L10 49 18 46 18 44 10 41 10 37 16 35 31 39 32 43 39 42 40 35 47 16Q49 9 58 9Q83 4 85 12L85 21 81 36Q88 34 83 42L78 46 77 50 79 51 78 58 69 63 62 69 56 69 53 68 49 69 49 81 57 79Q65 77 64 85L73 87Q78 88 78 97Q77 102 71 99L68 93 48 89 50 97V103Q46 106 43 104L42 98 42 89 21 94 20 99 14 99 14 91 17 88 27 86Q26 78 32 79L42 81 42 73 38 72 37 69 27 67 23 68 19 65 8 60Z M24 45L30 45 26 47 24 48Z M32 84L32 82 38 83Z M55 83L60 82 61 85Z');
+  c.clip(outline,'evenodd');c.filter='saturate(83%) contrast(96%)';
+  c.drawImage(stage.accentAtlas,1170,455,100,110,0,0,100,110);
  }else{
   // Draw through the space occupied by the chair so the bay stays open.
   paint('M295 291L441 234 775 306 775 352 441 280 295 337Z',shade(234,350,'#2f1929','#64352d'));
@@ -141,7 +143,12 @@ function joinedStair(source){
 }
 for(const f of furniture){
  if(['sofa','workstation','desk-chair'].includes(f.id)){
-  artReady.then(()=>{f.im.src=makePiece(f);return f.im.decode()}).then(()=>{f.ready=true;visibility();report()}).catch(err=>console.error('Furniture artwork unavailable',f.id,err));continue;
+  // The scene editor registers the shared concept atlas after this script.
+  const ready=f.id==='desk-chair'?new Promise(resolve=>{
+   const start=()=>resolve(stage.accentAtlas.decode());
+   if(stage.accentAtlas)start();else stage.addEventListener('accent-atlas-ready',start,{once:true});
+  }):artReady;
+  ready.then(()=>{f.im.src=makePiece(f);return f.im.decode()}).then(()=>{f.ready=true;visibility();report()}).catch(err=>console.error('Furniture artwork unavailable',f.id,err));continue;
  }
  const candidate=new Image();candidate.src=f.im.dataset.src+version;candidate.decode().then(()=>{if(candidate.naturalWidth!==f.width||candidate.naturalHeight!==f.height)throw Error('Unexpected sprite dimensions');f.im.src=f.id==='stair-rail-left'?joinedStair(candidate):candidate.src;return f.im.decode()}).then(()=>{f.ready=true;visibility();report()}).catch(()=>{f.toggle.checked=false;f.toggle.disabled=true;visibility();report()})}
 decode('assets/layered/observatory-cutout.svg'+version).then(()=>{cutoutReady=true;visibility()}).catch(()=>{cutoutReady=false;visibility()});
