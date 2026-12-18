@@ -29,7 +29,7 @@ const layoutBases={...($('layered-kitchen')?{kitchen:[27,0,523,424]}:{}),"sofa":
 const railPaths=[
  {id:'garden-vines',box:[961,210,316,146],paths:[[[965,255],[1179,292],[1254,262]]]},
  {id:'stair-rail-left',z:9,paths:[[[585,630],[508,668],[635,707]]]},
- {id:'stair-rail-right',z:10,paths:[[[797,517],[773,512],[668,648],[698,678]]]},
+ {id:'stair-rail-right',z:10,paths:[[[773,514],[668,648],[698,678]]]},
  // Follow the curved rear sill through the lantern posts.
  {id:'observatory-rail',box:[543,193,312,90],paths:[[[552,271],[610,260],[670,253],[745,250],[810,253],[845,256]]]}
 ];
@@ -162,8 +162,10 @@ function drawRailWindow(){
   // In the pocket between two runs, only the near return is in front.
   if(r.id==='stair-rail-left'&&!inBack[0]){
    fg.scale(w/190,h/236);fg.clip(landingFace,'evenodd');fg.drawImage(el,0,0,190,236);
-  }else if(r.id==='stair-rail-right'&&!inBack[0]&&!inBack[1]){
-   fg.scale(w/150,h/211);fg.clip(stairReturn);fg.drawImage(el,0,0,150,211);
+  }else if(r.id==='stair-rail-right'){
+   fg.scale(w/150,h/211);
+   if(!inBack[0])fg.clip(stairReturn);
+   fg.drawImage(el,0,0,122,211,0,0,122,211);
   }else fg.drawImage(el,0,0,w,h);
   fg.restore();foreground.push(r.id);
   // A mounted lantern shares its post's depth, including above the beam.

@@ -426,33 +426,46 @@ export function animateKitchen({root,byId}){
    line(g,i%3?'#b390ff88':'#ffe7edcc',1.1,x-y*.13,y,x+y*.13,y);
   }
  }
+ // Register the stone reveal and the moving sky in a single coordinate
+ // system. The narrow shaded return at the right is part of the arch.
+ const concept=new Image();
+ concept.src=new URL('../assets/layered/realm-concept.webp',import.meta.url);
+ const masonry=new Path2D('M9 177V72C9 39 36 13 61 13C88 11 110 31 110 66V164L101 167 89 164 21 179Z');
+ const opening=new Path2D('M21 179V76C21 49 39 31 58 29C77 28 89 44 89 69V165Z');
  layer('portal-vortex',828,315,185,300,(g,t,age)=>{
   const a=age('portal'),pull=a<2?sin(Math.PI*a/2):0;
-  glow(g,914,476,92,'#8252ff',.33);
-  glow(g,917,570,45,'#64ddff',.29);
-  g.clip(new Path2D('M868 595V439C868 358 990 328 989 414V566Z'));
-  g.translate(928,475);
-  night(g,t);
-  g.transform(1.12,-.17,0,1.84,0,0);
-  const haze=g.createRadialGradient(0,0,14,0,0,65);
-  ['#21104300','#35209288','#7436e6','#210e64'].forEach((v,i)=>haze.addColorStop(i/3,v));
-  g.fillStyle=haze;g.fillRect(-75,-85,150,170);
+  g.translate(834,317);g.scale(1.55,1.55);
+  g.save();g.clip(masonry);
+  if(concept.naturalWidth){
+   g.drawImage(concept,505,200,122,184,0,0,122,184);
+   // Continue the left jamb through the leaves in the reference.
+   for(const y of [133,152,171])g.drawImage(concept,515,303,12,19,9,y,13,19);
+  }
+  g.restore();
+  g.clip(opening);g.translate(55,98);g.transform(1,-.19,0,1.72,0,0);
+  const sky=g.createRadialGradient(0,0,0,0,0,48);
+  ['#d1ffff','#775bf5','#372a9b','#211361','#110c3c'].forEach((c,i)=>sky.addColorStop([0,.09,.32,.75,1][i],c));
+  g.fillStyle=sky;g.fillRect(-48,-60,96,120);
   g.globalCompositeOperation='lighter';
-  for(let j=0;j<10;j++){
-   const f=(j/10+t*.072+pull*.13)%1,r=18+f*f*47;
+  for(let i=0;i<74;i++){
+   const b=i*2.4+t*.09,r=3+(i*17.31+t*.9)%49;
+   g.globalAlpha=.42+.33*sin(t*1.15+i);
+   dot(g,r*cos(b),r*sin(b),i%9?.29:.62,'#bbeaff');
+  }
+  for(let j=0;j<3;j++){
+   const phase=t*.34+j*tau/3+pull*.9;
    g.beginPath();
-   for(let k=0;k<=88;k++){
-    const b=k*tau/88,h=b-t*.52+f*3,d=r*(1+.06*sin(h*3)+.028*cos(h*5+t));
-    g.lineTo(cos(b)*d,sin(b)*d);
+   for(let i=0;i<=155;i++){
+    const u=i/155,b=phase+u*8.1,r=(3+u*33)*(1+.035*sin(4*b+t*.6));
+    g.lineTo(r*cos(b),r*sin(b));
    }
-   g.strokeStyle=j%2?'#55cfff':'#ff72db';
-   g.globalAlpha=.11*sin(f*Math.PI);g.lineWidth=5;g.stroke();
-   g.globalAlpha=.62*sin(f*Math.PI);g.lineWidth=.85;g.stroke();
+   const tint=j===0?'#59ceff':j===1?'#b877ff':'#428bff';
+   for(const [w,alpha] of [[6,.08],[2.5,.2],[.72,.72]]){
+    g.strokeStyle=tint;g.lineWidth=w;g.globalAlpha=alpha;g.stroke();
+   }
   }
-  for(let i=0;i<85;i++){
-   const f=(i*.618+t*.09)%1,b=i*19+t*.61+f*2,r=65-f*48;
-   g.globalAlpha=sin(f*Math.PI);dot(g,r*cos(b),r*sin(b),i%7?.58:1.35,'#d6ffff');
-  }
+  g.globalAlpha=.9;glow(g,0,0,8+pull*14,'#79edff',.65);
+  dot(g,0,0,1.7+pull*4,'#ecffff');
  });
  function enter(){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches||stage.querySelector('.passage'))return;

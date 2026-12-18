@@ -388,7 +388,7 @@ sprite('portal-return','Portal • masonry and reflected light',[385,146,128,214
  }
  g.save();g.translate(78,188);g.transform(1,-.2,.55,.28,0,0);
  halo(0,0,49,'#b388ff',.42+.24*pulse);g.restore();
- g.translate(3,1);g.transform(1.12,.004,0,1,-4,0);
+ g.translate(3,.5);g.transform(1.12,-.005,0,1,-4,0);
  stone('M32 188L94 172 104 175V180L42 196 32 193Z','#67445e');
  for(let j=0;j<4;j++){
   g.save();g.translate(32+15.5*j,188-4*j);
@@ -706,10 +706,12 @@ $('layered-stair-rail-right').addEventListener('load',()=>{
  for(const o of objects)if(fences[o.id])o.settled=false;
  paused=false;
 });
+$('layered-stair-rail-right').style.clipPath='inset(0 18.67% 0 0)';
 const fences=stage.terraceSpans={
  'pond-balustrade':{box:[446,428,260,220],paths:[[[464,610],[624,546],[680,494]]],lamp:'stair-lamp'},
- // Share the existing stair cap. The short return meets the inset tile edge.
- 'study-balustrade':{box:[780,434,428,162],paths:[[[798,518],[974,545],[1054,565],[1151,518]]],sharedStart:true,lamp:'balcony-light'}
+ // The stair texture contains a second cap and a short return. Stop at
+ // the uphill newel and start the terrace beam inside that same post.
+ 'study-balustrade':{box:[758,434,450,162],paths:[[[773,514],[974,545],[1054,565],[1151,518]]],sharedStart:true,lamp:'balcony-light'}
 };
 function terraceRail(id,label){
  const {box,paths,sharedStart}=fences[id];

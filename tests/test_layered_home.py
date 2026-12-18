@@ -143,7 +143,7 @@ try:
                     .getContext('2d').getImageData(x*2,y*2,1,1).data[3]>180;
                 return solid('wall-vault',44,82) &&
                     solid('stair-lamp',38,52) && solid('balcony-light',38,52) &&
-                    solid('pond-balustrade',234,29) && solid('study-balustrade',194,74);
+                    solid('pond-balustrade',234,29) && solid('study-balustrade',216,74) && solid('study-balustrade',26,44);
             }""")
             vault = page.locator('#layered-wall-vault')
             initial = vault.evaluate('el=>el.toDataURL()')
