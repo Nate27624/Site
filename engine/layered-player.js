@@ -364,7 +364,7 @@ for(const [i,[area,spots,dir]] of seats.entries()){
  const [x,y]=spots[0];
  focusTarget(['Sit on sofa','Sit in desk chair','Sit in greenhouse'][i],area,()=>stage.dispatchEvent(new CustomEvent('sit',{detail:{x,y,area,dir}})))
 }
-focusTarget('Open mailbox',[759,658,805,736],()=>stage.dispatchEvent(new Event('open-mailbox')));
+focusTarget('Open mailbox',[701,646,766,735],()=>stage.dispatchEvent(new Event('open-mailbox')));
 stage.addEventListener('click',e=>{
  const rect=stage.getBoundingClientRect(),x=(e.clientX-rect.left)*W/rect.width,y=(e.clientY-rect.top)*H/rect.height;
  for(const [area,spots,dir] of seats){

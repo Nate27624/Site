@@ -91,8 +91,19 @@ try:
                 page.wait_for_function("""before=>document.getElementById('layered-library-east').toDataURL()===before""",
                                        arg=right,timeout=6500)
                 still=pixels(journal)
-                page.mouse.click(*point(584,302))
+                page.mouse.click(*point(594,285))
                 changed(journal,still)
+                for i in range(2):
+                    drawer=page.locator(f'#layered-cabinet-drawer-{i}')
+                    before=pixels(drawer)
+                    page.mouse.click(*point(1184,426+i*15))
+                    changed(drawer,before)
+                assert page.evaluate("""() => {
+                    const z=id=>Number(document.getElementById('layered-'+id).style.zIndex);
+                    return z('open-journal')>z('lectern') && z('sofa')>z('open-journal')
+                        && z('blossom-tree')>z('hearth-fern') && z('tree-roots')>z('koi-pond')
+                        && z('cabinet-globe')>z('crystal-cabinet');
+                }""")
             # The lantern, beam and floor dial must keep one axis at each scale.
             page.wait_for_function("""() => {
                 const pixel=(id,x,y)=>{
@@ -161,7 +172,7 @@ try:
             assert player.get_attribute('data-drive') == 'flight'
             for x,y in [(465,42), (457,383), (950,295), (950,295), (890,670)]:
                 page.mouse.click(*point(x,y))
-            page.mouse.click(*point(782,683))
+            page.mouse.click(*point(733,673))
             page.get_by_role('button', name='Close mailbox').click(timeout=3000)
             assert not page.get_by_role('dialog').is_visible()
         assert not errors, errors
