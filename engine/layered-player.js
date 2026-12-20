@@ -443,25 +443,6 @@ function animate(){return motion.checked&&!reduce.matches}
 function trace(p){g.moveTo(...p[0]);for(const q of p.slice(1))g.lineTo(...q);g.closePath()}
 const perfSamples=[];let lastFrameTime=null;
 stage.playerPerformance=()=>{const a=perfSamples.slice();const sorted=a.map(v=>v.work).sort((a,b)=>a-b);return {samples:a.length,meanWorkMs:a.length?a.reduce((n,v)=>n+v.work,0)/a.length:0,p95WorkMs:sorted[Math.max(0,Math.ceil(sorted.length*.95)-1)]||0,slowFrames:a.filter(v=>v.gap>25&&v.gap<100).length,depthMs:a.length?a.reduce((n,v)=>n+v.depth,0)/a.length:0}};
-// Temporary diagnostic: independent display refresh cadence, including idle.
-const fpsHud=document.createElement('div');
-fpsHud.setAttribute('aria-hidden','true');
-fpsHud.style.cssText='position:fixed;bottom:12px;left:12px;z-index:2147483647;pointer-events:none;background:#171421d9;color:#fff;padding:7px 10px;border-radius:5px;font:12px monospace;white-space:pre';
-document.body.append(fpsHud);
-let fpsStart=0,fpsCount=0;
-function fpsTick(now){
- if(!fpsStart)fpsStart=now;
- fpsCount++;
- if(now-fpsStart>=750){
-  const fps=Math.round(fpsCount*1000/(now-fpsStart)),p=stage.playerPerformance();
-  fpsHud.textContent=fps+' FPS | '+p.meanWorkMs.toFixed(1)+' ms render | '+p.depthMs.toFixed(1)+' ms depth';
-  fpsHud.style.color=fps>=55?'#a8efb7':fps>=30?'#ffe0a0':'#ffaaaa';
-  fpsStart=now;fpsCount=0;
- }
- requestAnimationFrame(fpsTick);
-}
-document.addEventListener('visibilitychange',()=>{fpsStart=0;fpsCount=0});
-requestAnimationFrame(fpsTick);
 function drawFrame(now){
  const begin=performance.now(),gap=lastFrameTime===null?0:now-lastFrameTime;lastFrameTime=now;
  raf=null;
