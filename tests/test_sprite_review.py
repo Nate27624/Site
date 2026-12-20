@@ -27,6 +27,12 @@ try:
         # Catch synchronous startup errors before a long sprite-review timeout.
         page.goto(url + "?view=full")
         assert not errors, errors
+        page.wait_for_function("document.querySelector('#layered-blossom-tree')?.dataset.swayPlaying==='true'", timeout=20000)
+        first = page.locator('#layered-blossom-tree').get_attribute('data-sway-frame')
+        page.wait_for_function("frame=>document.querySelector('#layered-blossom-tree').dataset.swayFrame!==frame", arg=first, timeout=4000)
+        assert not errors, errors
+        # The legacy scene's ambient clock only runs when that renderer is active.
+        page.goto(url + "?view=full&scene=legacy")
         page.wait_for_function("Number(document.querySelector('#scene')?.dataset.ambientStep) >= 2", timeout=20000)
         assert not errors, errors
         page.goto(url + "?view=full&stairs=independent")
