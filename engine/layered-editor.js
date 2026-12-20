@@ -1428,6 +1428,8 @@ sprite('thruster','',[0,0,473,166],(t,a)=>{
  }
  halo(-12,0,36,'#73f7ff',.6+.35*Math.exp(-a));
 },'rocket');
+const gpuPetals=new URLSearchParams(location.search).get('gpu')==='1'&&window.createRealmPetalGPU?.(objects.find(o=>o.id==='petals').c);
+ stage.dataset.gpuPetals=gpuPetals?.active?'webgl':'canvas';
 let time=0,last=-1,paused=false;
 const costs=stage.roomProfile={};
 const staticDecor=new Set(['study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
@@ -1458,8 +1460,9 @@ function frame(ms){
   const age=time-o.at;
   if(ready&&!wasHidden&&!paused&&!freeze){
    if((fences[id]||staticDecor.has(id)||(id==='dome-lights'&&domeCache))&&age>2.5&&o.settled)continue;
-   if(age>2.6&&ms-o.painted<(prominent.has(id)?24:40))continue;
+   if(!(id==='petals'&&gpuPetals?.active)&&age>2.6&&ms-o.painted<(prominent.has(id)?24:40))continue;
   }
+  if(id==='petals'&&gpuPetals?.active){gpuPetals.draw(time,age);continue;}
   due.push({o,age,urgent:wasHidden||!Number.isFinite(o.painted)||age<2.6});
  }
  const count=objects.length;
