@@ -441,7 +441,10 @@ function drawExhaustCel(g,cel,x,y,scale,alpha){
 function enabled(){return !stage.classList.contains('layout-editing')&&toggle.checked&&stage.dataset.foundation==='raw'&&!$('layered-house').hidden}
 function animate(){return motion.checked&&!reduce.matches}
 function trace(p){g.moveTo(...p[0]);for(const q of p.slice(1))g.lineTo(...q);g.closePath()}
+const perfSamples=[];let lastFrameTime=null;
+stage.playerPerformance=()=>{const a=perfSamples.slice();const sorted=a.map(v=>v.work).sort((a,b)=>a-b);return {samples:a.length,meanWorkMs:a.length?a.reduce((n,v)=>n+v.work,0)/a.length:0,p95WorkMs:sorted[Math.max(0,Math.ceil(sorted.length*.95)-1)]||0,slowFrames:a.filter(v=>v.gap>25&&v.gap<100).length,depthMs:a.length?a.reduce((n,v)=>n+v.depth,0)/a.length:0}};
 function drawFrame(now){
+ const begin=performance.now(),gap=lastFrameTime===null?0:now-lastFrameTime;lastFrameTime=now;
  raf=null;
  if(turnTime!==null&&last&&!cursor.hidden){
   stepTurn(performance.now());
@@ -449,14 +452,14 @@ function drawFrame(now){
   if(rect.width&&rect.height)Object.assign(last,placePlayer(last.cx-rect.left,last.cy-rect.top,rect));
   if(turnTime!==null)requestFrame();
  }
- drawObjectDepth();drawRailWindow();g.clearRect(0,0,W,H);if(!enabled()||cursor.hidden){canvas.hidden=true;return}canvas.hidden=false;g.save();g.beginPath();for(const [,p] of surfaces)trace(p);g.clip();if(shadow){const width=17*(1+shadow.dist/180);g.save();g.translate(shadow.x,shadow.y);g.scale(1,.40);const grad=g.createRadialGradient(0,0,0,0,0,width);grad.addColorStop(0,'rgba(30,25,35,'+Math.max(.25,.7-shadow.dist/190)*(shadow.edge??1)+')');grad.addColorStop(.65,'rgba(35,29,39,.22)');grad.addColorStop(1,'rgba(35,29,39,0)');g.fillStyle=grad;g.fillRect(-width,-width,width*2,width*2);g.restore()}
+ const depthStart=performance.now();drawObjectDepth();drawRailWindow();const depthMs=performance.now()-depthStart;g.clearRect(0,0,W,H);if(!enabled()||cursor.hidden){canvas.hidden=true;return}canvas.hidden=false;g.save();g.beginPath();for(const [,p] of surfaces)trace(p);g.clip();if(shadow){const width=17*(1+shadow.dist/180);g.save();g.translate(shadow.x,shadow.y);g.scale(1,.40);const grad=g.createRadialGradient(0,0,0,0,0,width);grad.addColorStop(0,'rgba(30,25,35,'+Math.max(.25,.7-shadow.dist/190)*(shadow.edge??1)+')');grad.addColorStop(.65,'rgba(35,29,39,.22)');grad.addColorStop(1,'rgba(35,29,39,0)');g.fillStyle=grad;g.fillRect(-width,-width,width*2,width*2);g.restore()}
 // A pointer event can arrive after the frame timestamp but before its callback.
 particles=particles.filter(p=>now-p.born<p.life);
 for(const p of particles){
  const elapsed=Math.max(0,now-p.born),age=elapsed/p.life,frames=exhaustCels[p.kind];
  const frame=p.kind==='smoke'?Math.min(frames.length-1,Math.floor(age*frames.length)):(Math.floor(elapsed/58)+p.seed)%frames.length;
  drawExhaustCel(g,frames[frame],p.x,p.y-(p.kind==='smoke'?8*age:0),p.kind==='smoke'?(age>.65?2:1):p.scale,p.kind==='smoke'?.4*Math.min(1,age*9)*(1-age):.92*Math.min(1,(1-age)/.32))}
-g.restore();g.globalAlpha=1;canvas.dataset.fire=String(particles.filter(p=>p.kind==='flame').length);canvas.dataset.smoke=String(particles.filter(p=>p.kind==='smoke').length);if(particles.length||((!railWindow.hidden||liveDepth)&&animate()))requestFrame()}
+g.restore();g.globalAlpha=1;perfSamples.push({work:performance.now()-begin,gap,depth:depthMs});if(perfSamples.length>240)perfSamples.shift();canvas.dataset.fire=String(particles.filter(p=>p.kind==='flame').length);canvas.dataset.smoke=String(particles.filter(p=>p.kind==='smoke').length);if(particles.length||((!railWindow.hidden||liveDepth)&&animate()))requestFrame()}
 stage.addEventListener('layered-layout-change',requestFrame);
 const railObserver=new MutationObserver(requestFrame);
 function watchRails(){
