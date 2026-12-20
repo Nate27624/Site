@@ -126,7 +126,8 @@ try:
             cross(991,431)  # desk chair
             clear_at(991,483)
             cross(211,338)  # kitchen island
-            clear_at(720,380)
+            # Leave space for a right-facing arrow and its mask beside the sofa.
+            clear_at(753,398)
             # Both library bays cascade together. Hover affects one spine only.
             west = page.locator('#layered-observatory-library')
             east = page.locator('#layered-library-east')
