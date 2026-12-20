@@ -1,0 +1,52 @@
+const {chromium}=require('playwright');
+const fs=require('node:fs/promises');
+const url=process.env.SITE_URL||'http://127.0.0.1:8000/?v=150';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const browser=await chromium.launch({headless:process.env.HEADED!=='1'});
+ const results=[];
+ try{
+ const info=await browser.newBrowserCDPSession();
+ const gpu=await info.send('SystemInfo.getInfo');
+ await fs.writeFile('interaction-gpu.json',JSON.stringify(gpu,null,2));
+ for(const scenario of ['idle','movement','dash','sofa']){
+ for(const pass of ['measure','trace']){
+ const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(url,{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>document.getElementById('layered-stage')?.dataset.foundation==='raw'&&!document.getElementById('layered-house').hidden);
+ await page.waitForTimeout(10000);
+ const box=await page.locator('#layered-stage').boundingBox();
+ if(!box)throw Error('Stage not visible');
+ const point=(x,y)=>[box.x+x*box.width/1344,box.y+y*box.height/756];
+ const move=(x,y)=>page.mouse.move(...point(x,y));
+ const cdp=await page.context().newCDPSession(page);
+ await cdp.send('Performance.enable');
+ if(pass==='trace'){
+ await cdp.send('Profiler.enable');await cdp.send('Profiler.start');
+ await cdp.send('Tracing.start',{categories:'devtools.timeline,blink,cc,gpu,viz,disabled-by-default-devtools.timeline.frame',transferMode:'ReturnAsStream'});
+ }
+ const before=await cdp.send('Performance.getMetrics');
+ await page.evaluate(()=>{window.__interactionGaps=[];window.__interactionRunning=true;let last=performance.now();function tick(t){if(!window.__interactionRunning)return;window.__interactionGaps.push(t-last);last=t;requestAnimationFrame(tick)}requestAnimationFrame(tick)});
+ const start=Date.now();let actions=0;
+ while(Date.now()-start<6000){
+ const t=(Date.now()-start)/1000;
+ if(scenario==='idle')await sleep(100);
+ else if(scenario==='movement'){await move(650+350*Math.sin(t*2),390+140*Math.sin(t*3));actions++;await sleep(16)}
+ else if(scenario==='dash'){await move(actions%2?900:350,actions%2?440:400);actions++;await sleep(120)}
+ else {await move(480,395);await page.mouse.click(...point(480,395));await sleep(450);await move(700,480);actions++;await sleep(650)}
+ }
+ const sample=await page.evaluate(()=>{window.__interactionRunning=false;const g=window.__interactionGaps.slice(1),s=g.slice().sort((a,b)=>a-b),q=p=>s[Math.min(s.length-1,Math.floor(s.length*p))];return {fps:1000*g.length/g.reduce((a,b)=>a+b,0),p50:q(.5),p95:q(.95),p99:q(.99),slowFrames:g.filter(x=>x>25).length,frames:g.length,player:document.getElementById('layered-stage')?.playerPerformance?.(),room:document.getElementById('layered-stage')?.roomProfile}});
+ const after=await cdp.send('Performance.getMetrics');
+ if(pass==='trace'){
+ const {profile}=await cdp.send('Profiler.stop');await fs.writeFile('interaction-'+scenario+'.cpuprofile',JSON.stringify(profile));
+ const done=new Promise(resolve=>cdp.once('Tracing.tracingComplete',resolve));await cdp.send('Tracing.end');const {stream}=await done;const file=await fs.open('interaction-'+scenario+'.trace.json','w');try{while(true){const r=await cdp.send('IO.read',{handle:stream});await file.write(r.base64Encoded?Buffer.from(r.data,'base64'):r.data);if(r.eof)break}}finally{await file.close();await cdp.send('IO.close',{handle:stream})}
+ }
+ results.push({scenario,pass,actions,...sample,errors,metrics:after.metrics.map(m=>({name:m.name,delta:m.value-(before.metrics.find(b=>b.name===m.name)?.value||0)}))});
+ await page.close();
+ }}
+ await fs.writeFile('interaction-results.json',JSON.stringify(results,null,2));
+ console.log(JSON.stringify(results.map(({scenario,pass,fps,p95,p99,actions,errors})=>({scenario,pass,fps,p95,p99,actions,errors})),null,2));
+ if(results.some(r=>r.errors.length||!Number.isFinite(r.fps)))process.exitCode=1;
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
