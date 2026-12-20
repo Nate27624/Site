@@ -86,7 +86,7 @@ function behindSprite(id,x,y){
 }
 let shadowLayout=layoutBases;
 function railSegments(layout){
- const extra=Object.entries(stage.terraceSpans||{}).map(([id,{box,paths}])=>({id,box,paths}));
+ const extra=Object.entries(stage.terraceSpans||{}).map(([id,{box,paths,contactPaths}])=>({id,box,paths:contactPaths||paths}));
  return [...railPaths,...extra].map(({id,z,paths,box})=>{
   const b=box||layoutBases[id],q=layout[id]||b,sx=q[2]/b[2],sy=q[3]/b[3],cx=q[0]+q[2]/2,cy=q[1]+q[3]/2,a=(layout.rotations?.[id]||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
   const project=([x,y])=>{const u=q[0]+(x-b[0])*sx-cx,v=q[1]+(y-b[1])*sy-cy;return [cx+c*u-s*v,cy+s*u+c*v]};
@@ -100,10 +100,15 @@ stage.addEventListener('layered-layout-change',e=>{const boxes=e.detail;shadowLa
 function inside(x,y,p){let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[i],[c,d]=p[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)yes=!yes}return yes}
 function surface(x,y){for(const [id,p] of surfaces)if(inside(x,y,p))return id;return null}
 function layerDepth(id){const el=$('layered-'+id);return el?Number(el.style.zIndex||getComputedStyle(el).zIndex)||0:0}
-function physicalLayer(id){return !!$('layered-'+id)&&!$('layered-'+id).hidden&&layerDepth(id)>layerDepth('house')}
-function intersectingObjects(x,y){return [...footprints.filter(([id,p])=>physicalLayer(id)&&inside(x,y,p)).map(([id])=>id),...activeRails.filter(r=>physicalLayer(r.id)&&railContact(x,y,r)).map(r=>r.id)]}
-function blocked(x,y){return intersectingObjects(x,y).length>0}
-function receiver(x,y){return blocked(x,y)?null:surface(x,y)}
+function physicalLayer(id){const el=$('layered-'+id);return !!el&&!el.hidden&&layerDepth(id)>layerDepth('house')}
+// Most probes are nowhere near a prop. Test the geometry first, and stop as
+// soon as an actual foreground blocker is found instead of collecting hits.
+function blocked(x,y){
+ for(const [id,p] of footprints)if(inside(x,y,p)&&physicalLayer(id))return true;
+ for(const rail of activeRails)if(railContact(x,y,rail)&&physicalLayer(rail.id))return true;
+ return false;
+}
+function receiver(x,y){const id=surface(x,y);return id&&!blocked(x,y)?id:null}
 function projection(x,y){const direct=receiver(x,y);if(direct)return {x,y,id:direct,dist:0};for(let dy=3;dy<=112;dy+=3){const id=receiver(x,y+dy);if(id)return {x,y:y+dy,id,dist:dy}}return null}
 const cursor=document.createElement('span');cursor.id='layered-player';cursor.hidden=true;cursor.setAttribute('aria-hidden','true');cursor.dataset.drive='flight';cursor.innerHTML='<span class="bot-trail"></span><span class="bot-wheel bot-wheel-left"><span class="bot-tire"><span class="bot-hub"></span></span></span><span class="bot-wheel bot-wheel-right"><span class="bot-tire"><span class="bot-hub"></span></span></span><span class="bot-thruster"></span>';
 cursor.insertAdjacentHTML('beforeend',`<svg class="pointer-pal" viewBox="0 0 35 36" width="35" height="36" style="position:absolute;left:0;top:0;overflow:visible;z-index:4" stroke="#241d31" stroke-linejoin="round" stroke-linecap="round" stroke-width="2">
@@ -377,21 +382,20 @@ function drawObjectDepth(rect){
 const railWindow=document.createElement('canvas');
 railWindow.width=96;railWindow.height=136;railWindow.hidden=true;
 railWindow.setAttribute('aria-hidden','true');
-railWindow.style.cssText='position:absolute;width:48px;height:68px;pointer-events:none;z-index:2147483647';
+railWindow.style.cssText='position:absolute;left:0;top:0;width:48px;height:68px;pointer-events:none;z-index:2147483647';
 stage.append(railWindow);
 const fg=railWindow.getContext('2d');
 const landingFace=new Path2D('M0 149H18L21 152V159L17 162H21L29 164 40 167 43 166 51 168 56 172 69 175 76 171H190V236H0Z M30 173L44 177V182L31 185Z');
 const stairReturn=new Path2D('M0 127H17V154L34 165 50 163V211H0Z');
+function hideRailWindow(){if(!railWindow.hidden)railWindow.hidden=true}
 function drawRailWindow(rect){
- railWindow.hidden=true;
- if(!last||cursor.hidden)return;
+ if(!last||cursor.hidden){hideRailWindow();return}
  const {x,y}=last,s=rect.width/W;
  // The library/observatory rear wall must never receive a foreground rail window.
  const rear=shadowLayout['observatory-rail']||[543,193,312,90];
- if(x>=rear[0]-24&&x<=rear[0]+rear[2]+24&&y>=rear[1]-30&&y<=rear[1]+rear[3]+70)return;
+ if(x>=rear[0]-24&&x<=rear[0]+rear[2]+24&&y>=rear[1]-30&&y<=rear[1]+rear[3]+70){hideRailWindow();return}
  const left=x*s-20,top=y*s-54;
- fg.setTransform(1,0,0,1,0,0);fg.clearRect(0,0,96,136);
- const foreground=[];
+ let painted=false;
  for(const r of activeRails){
   // The observatory balustrade is the rear sill, not a foreground fence.
   if(r.id==='observatory-rail')continue;
@@ -404,6 +408,9 @@ function drawRailWindow(rect){
   });
   if(!inBack.some(Boolean))continue;
   const [bx,by,w,h]=shadowLayout[r.id]||r.box;
+  if(!painted){
+   fg.resetTransform();fg.clearRect(0,0,96,136);painted=true;
+  }
   fg.save();fg.setTransform(2*s,0,0,2*s,-2*left,-2*top);
   fg.translate(bx+w/2,by+h/2);fg.rotate((shadowLayout.rotations?.[r.id]||0)*Math.PI/180);
   fg.translate(-w/2,-h/2);
@@ -415,7 +422,7 @@ function drawRailWindow(rect){
    if(!inBack[0])fg.clip(stairReturn);
    fg.drawImage(el,0,0,121,211,0,0,121,211);
   }else fg.drawImage(el,0,0,w,h);
-  fg.restore();foreground.push(r.id);
+  fg.restore();
   // A mounted lantern shares its post's depth, including above the beam.
   const lamp=stage.terraceSpans?.[r.id]?.lamp;
   if(lamp){
@@ -426,9 +433,10 @@ function drawRailWindow(rect){
    }
   }
  }
- if(foreground.length){
-  railWindow.style.left=left+'px';railWindow.style.top=top+'px';railWindow.hidden=false;
- }
+ if(painted){
+  railWindow.style.translate=left+'px '+top+'px';
+  if(railWindow.hidden)railWindow.hidden=false;
+ }else hideRailWindow();
 }
 let travelX=0,travelY=0;
 let last=null,shadow=null,particles=[],raf=null,angle=0,carry=0,lastKind=null,idleTimer=null,serial=0;
@@ -635,10 +643,15 @@ if(box){
  const localY=(x-bx-w/2)*Math.sin(theta)+(y-by-h/2)*Math.cos(theta);
  stage.classList.toggle('behind-chart',localY<h*.16);
 }
-const id=receiver(x,y),roll=!!id,prior=cursor.dataset.drive;
-cursor.hidden=false;if(!stage.classList.contains('player-active'))stage.classList.add('player-active');cursor.style.left=left+'px';cursor.style.top=top+'px';cursor.dataset.animate=String(animate());cursor.dataset.drive=roll?'roll':'flight';cursor.dataset.flight=roll?'ground':'hover';cursor.dataset.groundSupport=id||'none';
+const overlap=blocked(x,y),id=overlap?null:surface(x,y),roll=!!id,prior=cursor.dataset.drive;
+cursor.hidden=false;if(!stage.classList.contains('player-active'))stage.classList.add('player-active');
+// Keep pointer coordinates out of positional layout. Seated poses keep their
+// percentage anchors and use the same translate channel for the hop itself.
+if(cursor.style.left)cursor.style.removeProperty('left');
+if(cursor.style.top)cursor.style.removeProperty('top');
+cursor.style.translate=left+'px '+top+'px';
+cursor.dataset.animate=String(animate());cursor.dataset.drive=roll?'roll':'flight';cursor.dataset.flight=roll?'ground':'hover';cursor.dataset.groundSupport=id||'none';
 if(prior!==cursor.dataset.drive)cursor.dataset.driveAnim=roll?'land':'launch';
-const overlap=blocked(x,y);
 updateObjectShadows(x,y,roll,overlap);
 shadow=overlap?null:projection(x,y);
 if(shadow&&shadow.y>257&&shadow.y<431&&shadow.x<834){
@@ -795,6 +808,7 @@ stage.addEventListener('sit',({detail})=>{
  hide(detail.sofa===true);seat=detail;cursor.hidden=false;if(!stage.classList.contains('player-active'))stage.classList.add('player-active');
  cursor.dataset.seat='seated';cursor.dataset.drive='rest';cursor.dataset.animate=String(animate());
  heading=target=seat.dir;applyPlayerFacing(heading);resetWheel();
+ cursor.style.removeProperty('translate');
  cursor.style.left='calc('+seat.x/W*100+'% - 15px)';cursor.style.top='calc('+seat.y/H*100+'% - 28px)';
  if(seat.sofa){
   cursor.dataset.lounge='true';

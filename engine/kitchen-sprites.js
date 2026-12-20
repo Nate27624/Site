@@ -189,23 +189,41 @@ export async function createKitchen(){
  const [source,empty]=await Promise.all([art('portal-kitchen'),art('kitchen-empty')]);
  const mask=canvas().getContext('2d',{willReadFrequently:true});
  const owner=new Uint16Array(W*H),src=source.data;
- const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
- svg.style.cssText='position:absolute;visibility:hidden;pointer-events:none;width:1px;height:1px';svg.append(path);document.body.append(svg);
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.style.cssText='position:absolute;visibility:hidden;pointer-events:none;width:1px;height:1px';
+ const paths=shapes.map(({path:d})=>{const path=document.createElementNS(ns,'path');path.setAttribute('d',d);svg.append(path);return path});
+ document.body.append(svg);
+ let bounds;
+ // All paths are already in the DOM: read their bounds in one layout rather
+ // than invalidating it once per part by changing a single SVG path.
+ try{bounds=paths.map(path=>path.getBBox())}finally{svg.remove()}
  mask.translate(-X,-Y);
- try{
-  shapes.forEach(({path:d,filter},index)=>{
-   path.setAttribute('d',d);
-   const b=path.getBBox(),x=Math.max(0,Math.floor(b.x-X)),y=Math.max(0,Math.floor(b.y-Y));
-   const w=Math.min(W-x,Math.ceil(b.width)+2),h=Math.min(H-y,Math.ceil(b.height)+2);
-   mask.clearRect(X,Y,W,H);mask.fill(new Path2D(d));
-   const a=mask.getImageData(x,y,w,h).data;
-   for(let v=0;v<h;v++)for(let u=0;u<w;u++){
-    if(a[(v*w+u)*4+3]<110)continue;
-    const k=(v+y)*W+u+x,i=4*k;
-    if(src[i+3]&&match(filter,src[i],src[i+1],src[i+2]))owner[k]=index+1;
-   }
+ let slice=performance.now();
+ // Work until our slice is used, then give the house a chance to paint. The
+ // hidden-tab path uses a task instead of waiting for a throttled animation.
+ function nextSlice(){
+  return new Promise(resolve=>{
+   if(document.hidden){setTimeout(resolve,0);return}
+   let tick;
+   const finish=()=>{cancelAnimationFrame(tick);clearTimeout(fallback);resolve()};
+   const fallback=setTimeout(finish,80);
+   tick=requestAnimationFrame(()=>setTimeout(finish,0));
   });
- }finally{svg.remove()}
+ }
+ for(const [index,{path:d,filter}] of shapes.entries()){
+  const b=bounds[index],x=Math.max(0,Math.floor(b.x-X)),y=Math.max(0,Math.floor(b.y-Y));
+  const w=Math.min(W-x,Math.ceil(b.width)+2),h=Math.min(H-y,Math.ceil(b.height)+2);
+  // Only the rectangle we're about to read must be cleared. Stale mask pixels
+  // elsewhere can't change this sprite or the owner map.
+  mask.clearRect(X+x,Y+y,w,h);mask.fill(new Path2D(d));
+  const a=mask.getImageData(x,y,w,h).data;
+  for(let v=0;v<h;v++)for(let u=0;u<w;u++){
+   if(a[(v*w+u)*4+3]<110)continue;
+   const k=(v+y)*W+u+x,i=4*k;
+   if(src[i+3]&&match(filter,src[i],src[i+1],src[i+2]))owner[k]=index+1;
+  }
+  if(performance.now()-slice>=8){await nextSlice();slice=performance.now()}
+ }
  const parts=shapes.map(({id,group,x,y},i)=>({id,group,z:i+1,anchor:[x-X,y-Y],x:W,y:H,right:0,bottom:0,visible:true,dx:0,dy:0,angle:0,alpha:1}));
  const base=canvas(),baseData=new ImageData(new Uint8ClampedArray(src),W,H),bg=baseData.data;
  const layers=parts.map(p=>[p.z]);
@@ -235,7 +253,7 @@ export async function createKitchen(){
   const g=p.sprite.getContext('2d'),pixels=g.createImageData(p.w,p.h);
   const tones=backing[p.id];
   if(tones){
-   mask.clearRect(X,Y,W,H);mask.fill(new Path2D(shapes[p.z-1].path));
+   mask.clearRect(X+p.x,Y+p.y,p.w,p.h);mask.fill(new Path2D(shapes[p.z-1].path));
   }
   const coverage=tones&&mask.getImageData(p.x,p.y,p.w,p.h).data;
   for(let y=0;y<p.h;y++)for(let x=0;x<p.w;x++){
@@ -277,6 +295,7 @@ export async function createKitchen(){
    }
    g.restore();
   }
+  if(performance.now()-slice>=8){await nextSlice();slice=performance.now()}
  }
  const room=canvas();room.getContext('2d').putImageData(empty,0,0);
  function render(target,solo=null,clean=false){

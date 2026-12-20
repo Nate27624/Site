@@ -61,8 +61,35 @@ load(greenhouse,greenhouse.dataset.src+version).then(()=>{greenhouseReady=true;v
 // Paint each piece once in concept coordinates, then use its own transparent
 // image for both the editor and the player's alpha hit testing.
 const furnitureArt=new Image();
-furnitureArt.src='assets/layered/realm-concept.webp';
-const artReady=furnitureArt.decode();
+let artReady;
+function loadFurnitureAtlas(){
+ if(!artReady){furnitureArt.src='assets/layered/realm-concept.webp';artReady=furnitureArt.decode()}
+ return artReady;
+}
+async function preparedPiece(f){
+ const prepared=new Image();
+ prepared.src='assets/layered/ready-v1/'+f.id+'.webp';
+ try{
+  await prepared.decode();
+  if(prepared.naturalWidth!==f.width||prepared.naturalHeight!==f.height)throw Error('Unexpected prepared sprite dimensions');
+  return prepared.src;
+ }catch{
+  // Keep the original authored generator as a fallback for an incomplete
+  // deployment or a browser that couldn't decode the lossless startup art.
+  if(f.id==='desk-chair'&&!stage.accentAtlas)await new Promise(resolve=>stage.addEventListener('accent-atlas-ready',resolve,{once:true}));
+  await (f.id==='desk-chair'?stage.accentAtlas.decode():loadFurnitureAtlas());
+  return makePiece(f);
+ }
+}
+// Keep a generated source URL for the lifetime of this document: it is used
+// by both the image and its exact alpha shadow/mask. Blob encoding can finish
+// asynchronously instead of serializing a large base64 string during startup.
+function spriteSource(canvas){
+ return new Promise((resolve,reject)=>canvas.toBlob(blob=>{
+  if(blob)resolve(URL.createObjectURL(blob));
+  else reject(Error('Could not encode scene sprite'));
+ }));
+}
 function makePiece(f){
  const canvas=document.createElement('canvas'),c=canvas.getContext('2d');
  canvas.width=f.width;canvas.height=f.height;
@@ -153,7 +180,7 @@ function makePiece(f){
   sample('M65 289L65 211 89 200 109 204 129 193 153 198 157 264 182 251 214 271 218 285 242 292 241 301 180 319 119 294 90 299Z');
   sample('M821 175L842 160 867 164 891 163 892 262 937 153 950 152 948 180 925 236 939 248 944 227 960 222 972 239 978 291 955 302 930 297 924 310 901 319 866 309 866 286 828 276Z');
  }
- return canvas.toDataURL();
+ return spriteSource(canvas);
 }
 // Only the short lower landing return remains. Its last post meets the stone cheek.
 function joinedStair(source){
@@ -175,14 +202,9 @@ function cleanCoffeeTable(source){
 }
 for(const f of furniture){
  if(['sofa','workstation','desk-chair'].includes(f.id)){
-  // The scene editor registers the shared concept atlas after this script.
-  const ready=f.id==='desk-chair'?new Promise(resolve=>{
-   const start=()=>resolve(stage.accentAtlas.decode());
-   if(stage.accentAtlas)start();else stage.addEventListener('accent-atlas-ready',start,{once:true});
-  }):artReady;
-  ready.then(()=>{f.im.src=makePiece(f);return f.im.decode()}).then(()=>{f.ready=true;visibility();report()}).catch(err=>console.error('Furniture artwork unavailable',f.id,err));continue;
+  preparedPiece(f).then(src=>{f.im.src=src;return f.im.decode()}).then(()=>{f.ready=true;visibility();report()}).catch(err=>console.error('Furniture artwork unavailable',f.id,err));continue;
  }
- const candidate=new Image();candidate.src=f.im.dataset.src+version;candidate.decode().then(()=>{if(candidate.naturalWidth!==f.width||candidate.naturalHeight!==f.height)throw Error('Unexpected sprite dimensions');f.im.src=f.id==='stair-rail-left'?joinedStair(candidate):f.id==='coffee-table'?cleanCoffeeTable(candidate):candidate.src;return f.im.decode()}).then(()=>{f.ready=true;visibility();report()}).catch(()=>{f.toggle.checked=false;f.toggle.disabled=true;visibility();report()})}
+ const candidate=new Image();candidate.src=f.im.dataset.src+version;candidate.decode().then(()=>{if(candidate.naturalWidth!==f.width||candidate.naturalHeight!==f.height)throw Error('Unexpected sprite dimensions');return f.id==='stair-rail-left'?joinedStair(candidate):f.id==='coffee-table'?cleanCoffeeTable(candidate):candidate.src;}).then(src=>{f.im.src=src;return f.im.decode()}).then(()=>{f.ready=true;visibility();report()}).catch(()=>{f.toggle.checked=false;f.toggle.disabled=true;visibility();report()})}
 let cutoutRequested=false;select.addEventListener('change',()=>{if(select.value!=='house'||cutoutRequested)return;cutoutRequested=true;decode('assets/layered/observatory-cutout.svg'+version).then(()=>{cutoutReady=true;visibility()}).catch(()=>{cutoutReady=false;visibility()})});
 // Blossom clusters pivot at their own branch joints. Keep the original
 // image element so editor bounds, occlusion and shadow sampling stay aligned.

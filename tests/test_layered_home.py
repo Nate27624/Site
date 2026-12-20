@@ -200,14 +200,37 @@ try:
             bench = page.locator('#layered-lab-bench').bounding_box()
             assert bench['x'] < dog['x'] < dog['x']+dog['width'] < bench['x']+bench['width']
             assert bench['y'] < dog['y']+dog['height'] < bench['y']+bench['height']*.55
-            # Check painted pixels on the two cap sockets and the vault hub.
+            # Wait for the actual artwork, then check the railing independently.
             page.wait_for_function("""() => {
                 const solid=(id,x,y)=>document.getElementById('layered-'+id)
                     .getContext('2d').getImageData(x*2,y*2,1,1).data[3]>180;
-                return solid('wall-vault',44,82) &&
-                    solid('stair-lamp',38,52) && solid('balcony-light',38,52) &&
-                    solid('pond-balustrade',234,29) && solid('study-balustrade',216,74) && solid('study-balustrade',26,49);
+                return solid('wall-vault',44,82) && solid('stair-lamp',38,52) &&
+                    solid('balcony-light',38,52) && solid('pond-balustrade',234,29) &&
+                    solid('study-balustrade',26,44);
             }""")
+            # Trace of the top of the stone rim from the raw architecture.
+            # Each shoe must be painted IN the tile, not on the fascia. The
+            # shared uphill newel stays tied to the stair and is tested above.
+            tile_rim = {813:513,853:525,894:535,934:544,974:553,
+                        1016:563,1058:572,1089:557,1120:541,1151:525}
+            rail = stage.evaluate("""s => {
+                const {box:[bx,by],paths:[posts],shoes,contactPaths:[contact]}=s.terraceSpans['study-balustrade'];
+                const c=document.getElementById('layered-study-balustrade'),g=c.getContext('2d');
+                const alpha=(x,y)=>g.getImageData(Math.round((x-bx)*2),Math.round((y-by)*2),1,1).data[3];
+                const caps=posts.slice(1).map(([x,y])=>[alpha(x,y-39),alpha(x,y-18),alpha(x,y-3),alpha(x,y+8)]);
+                const balusters=shoes.flat().map(([x,y])=>[alpha(x,y-4),alpha(x,y),alpha(x,y+5)]);
+                const [a,b]=posts.slice(1,3),open=[a[0]+.24*(b[0]-a[0]),a[1]+.24*(b[1]-a[1])-27];
+                const beam=posts.slice(1).map(([x,y],i)=>alpha((posts[i][0]+x)/2,(posts[i][1]+y)/2-38));
+                return {caps,balusters,contact,beam,open:alpha(...open)};
+            }""")
+            assert rail['contact'][0] == [773,514], rail
+            assert len(rail['contact']) == len(tile_rim)+1, rail
+            assert all(6 <= tile_rim[x]-y <= 16 for x,y in rail['contact'][1:]), rail
+            assert all(cap > 180 and shaft > 180 and shoe > 180 and beneath < 15
+                       for cap, shaft, shoe, beneath in rail['caps']), rail
+            assert all(shaft > 180 and shoe > 180 and beneath < 15
+                       for shaft, shoe, beneath in rail['balusters']), rail
+            assert all(value > 180 for value in rail['beam']) and rail['open'] < 15, rail
             vault = page.locator('#layered-wall-vault')
             initial = vault.evaluate('el=>el.toDataURL()')
             page.mouse.click(*point(1249,392))
