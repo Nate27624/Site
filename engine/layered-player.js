@@ -386,6 +386,9 @@ function drawRailWindow(rect){
  railWindow.hidden=true;
  if(!last||cursor.hidden)return;
  const {x,y}=last,s=rect.width/W;
+ // The library/observatory rear wall must never receive a foreground rail window.
+ const rear=shadowLayout['observatory-rail']||[543,193,312,90];
+ if(x>=rear[0]-24&&x<=rear[0]+rear[2]+24&&y>=rear[1]-30&&y<=rear[1]+rear[3]+70)return;
  const left=x*s-20,top=y*s-54;
  fg.setTransform(1,0,0,1,0,0);fg.clearRect(0,0,96,136);
  const foreground=[];
