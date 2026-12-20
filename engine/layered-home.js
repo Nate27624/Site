@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),stage=$('layered-stage'),sky=$('layered-sky'),house=$('layered-house'),rails=$('layered-rails'),dome=$('layered-dome'),greenhouse=$('layered-greenhouse'),status=$('layered-status'),select=$('layered-house-select');
 const version='?v=42',urls={raw:'assets/layered/raw.webp'+version,house:'assets/layered/house.webp'+version,previous:'assets/layered/previous.webp'+version};let ticket=0,loadedHouse=null,domeReady=false,greenhouseReady=false,houseError=false,skyError=false,cutoutReady=false;
 const furniture=[{"id":"kitchen","width":900,"height":730},{"id":"rug","width":490,"height":159},{"id":"sofa","width":878,"height":346},{"id":"coffee-table","width":300,"height":216},{"id":"workstation","width":953,"height":406},{"id":"desk-monitors","width":771,"height":287},{"id":"desk-chair","width":279,"height":384},{"id":"potted-plant","width":89,"height":100},{"id":"blossom-tree","width":260,"height":241},{"id":"koi-pond","width":330,"height":230},{"id":"stair-rail-left","width":190,"height":236},{"id":"stair-rail-right","width":150,"height":211},{"id":"terrace-fence","width":648,"height":269},{"id":"rocket","width":473,"height":166}].filter(f=>$('layered-'+f.id)).map(f=>({...f,im:$('layered-'+f.id),toggle:$('layered-'+f.id+'-toggle'),ready:false}));
-async function decode(src){const candidate=new Image();candidate.src=src;await candidate.decode();if(candidate.naturalWidth!==1344||candidate.naturalHeight!==756)throw Error('Unexpected scene dimensions');return src}
+async function decode(src){const candidate=new Image();if(src===urls.raw)candidate.fetchPriority='high';candidate.src=src;await candidate.decode();if(candidate.naturalWidth!==1344||candidate.naturalHeight!==756)throw Error('Unexpected scene dimensions');return src}
 async function load(im,src){im.src=await decode(src)}
 // Continue the lounge tile plane through the former raised wall and stair bay.
 const bay=document.createElement('canvas');
@@ -266,7 +266,9 @@ async function prepareTreeSway(){
 new MutationObserver(syncTreeSway).observe(tree,{attributes:true,attributeFilter:['hidden']});
 treeMotion.addEventListener('input',syncTreeSway);reducedMotion.addEventListener('change',syncTreeSway);
 document.addEventListener('visibilitychange',syncTreeSway);stage.addEventListener('layered-edit-mode',syncTreeSway);
-prepareTreeSway();
+// Defer expensive frame preparation until the initial scene has loaded.
+function deferTree(){if('requestIdleCallback' in window)requestIdleCallback(()=>prepareTreeSway(),{timeout:2500});else setTimeout(prepareTreeSway,350)}
+if(document.readyState==='complete')deferTree();else window.addEventListener('load',deferTree,{once:true});
 // Draw only inside the displays, in the original 771 × 287 sprite coordinates.
 function setupMonitorMotion(){
  const im=$('layered-desk-monitors'),toggle=$('layered-monitor-motion');
