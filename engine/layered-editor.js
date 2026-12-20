@@ -749,24 +749,26 @@ $('layered-stair-rail-right').addEventListener('load',()=>{
  paused=false;
 });
 $('layered-stair-rail-right').style.clipPath='inset(0 19.33% 0 0)';
+const studyLandingTurns=[[797,515],[818,504]];
 const fences=stage.terraceSpans={
  'pond-balustrade':{box:[446,428,260,220],paths:[[[464,610],[624,546],[680,494]]],lamp:'stair-lamp'},
- // Keep the uphill newel where the stair meets the terrace. The rest of
- // the rail sits IN the top tile, not on the vertical stone fascia. The
- // first stretch of tile has a jog; trace the shoe positions independently
- // so their tops still meet one straight beam.
+ // Keep the uphill newel and follow the projecting stone block and its
+ // short inward return. The two miter points sit above the actual stair
+ // landing notch, not a straight chord across the floor tiles.
  'study-balustrade':{
   box:[758,434,450,162],
   paths:[[[773,514],[974,545],[1058,558],[1151,515]]],
-  shoes:[[[813,505],[853,516],[894,526],[934,535]],[[1016,553]],[[1089,545],[1120,530]]],
+  shoes:[[...studyLandingTurns,[853,516],[894,526],[934,535]],[[1016,553]],[[1089,545],[1120,530]]],
   sharedStart:true,lamp:'balcony-light'
  }
 };
 const studyRail=fences['study-balustrade'];
 const [studyPosts]=studyRail.paths;
+studyRail.beamPaths=[[studyPosts[0],...studyLandingTurns,...studyPosts.slice(1)]];
 studyRail.contactPaths=[studyPosts.flatMap((post,index)=>[post,...(studyRail.shoes[index]||[])])];
 function terraceRail(id,label){
- const {box,paths,shoes,sharedStart}=fences[id];
+ const {box,paths,beamPaths=paths,shoes,sharedStart}=fences[id];
+ const capList=paths.flatMap(points=>points.slice(sharedStart?1:0)),feet=shoes?.flat();
  art(id,label,box,box,(t,a)=>{
   const railHeight=38;
   const timber=$('layered-stair-rail-right');
@@ -797,13 +799,13 @@ function terraceRail(id,label){
    g.drawImage(timber,0,0);
    g.restore();
   }
-  const capList=[],runs=[];
+  const runs=[];
   let distance=0;
-  for(const points of paths){
+  for(const points of beamPaths){
    for(let i=1;i<points.length;i++){
     const [x,y]=points[i-1],[u,v]=points[i],dx=u-x,dy=v-y,length=Math.hypot(dx,dy);
-    if(shoes){
-     for(const [px,py] of shoes[i-1])post(px,py,true,y+(px-x)/dx*dy-railHeight);
+    if(feet){
+     for(const [px,py] of feet)if(px>=x&&px<u)post(px,py,true,y+(px-x)/dx*dy-railHeight);
     }else{
      const count=Math.max(1,Math.round(length/38));
      for(let j=1;j<count;j++)post(x+dx*j/count,y+dy*j/count,true);
@@ -818,7 +820,6 @@ function terraceRail(id,label){
     g.restore();
     runs.push({x,y,dx,dy,length,start:distance});distance+=length;
    }
-   capList.push(...points.slice(sharedStart?1:0));
   }
   for(const [x,y] of capList)post(x,y,false);
   if(a<2.5){
