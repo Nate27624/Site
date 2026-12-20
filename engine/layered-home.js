@@ -176,7 +176,7 @@ decode('assets/layered/observatory-cutout.svg'+version).then(()=>{cutoutReady=tr
 // Blossom clusters pivot at their own branch joints. Keep the original
 // image element so editor bounds, occlusion and shadow sampling stay aligned.
 const tree=$('layered-blossom-tree'),treeMotion=$('layered-tree-sway-toggle'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const swayFrameCount=144,swayFrameMs=1000/20;
+const swayFrameCount=108,swayFrameMs=1000/15;
 let treeFrames=[],treeTimer=null,treeStep=0,treeStart=0;
 function showTreeFrame(index){
  const url=treeFrames[index];if(!url)return;
@@ -259,7 +259,7 @@ async function prepareTreeSway(){
    urls.push(URL.createObjectURL(blob));
    }
   }
-  await Promise.all(urls.map(async url=>{const im=new Image();im.src=url;await im.decode()}));
+  for(let i=0;i<urls.length;i+=8){await Promise.all(urls.slice(i,i+8).map(async url=>{const im=new Image();im.src=url;await im.decode()}));await new Promise(resolve=>setTimeout(resolve,0));}
   treeFrames=urls;tree.dataset.swayFrameCount=String(swayFrameCount);tree.dataset.swayReady='true';syncTreeSway();
  }catch(e){for(const url of urls)URL.revokeObjectURL(url);tree.dataset.swayReady='false';treeMotion.checked=false;treeMotion.disabled=true;stopTreeSway()}
 }
