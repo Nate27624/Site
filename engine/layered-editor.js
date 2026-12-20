@@ -1435,7 +1435,8 @@ const costs=stage.roomProfile={};
 const staticDecor=new Set(['study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
 // Opt-in experiment: only adjacent, settled, untransformed static layers.
 const batchEnabled=new URLSearchParams(location.search).get('batch')==='1';
-let batches=[],batchKey='';
+let batches=[],batchKey='',batchDirty=true,batchChecked=-Infinity;
+if(batchEnabled){for(const event of ['layered-layout-change','layered-edit-mode','click','input'])stage.addEventListener(event,()=>{batchDirty=true});document.addEventListener('input',()=>{batchDirty=true});new MutationObserver(()=>{batchDirty=true}).observe(stage,{attributes:true,attributeFilter:['class','data-foundation']});}
 function clearStaticBatches(){
  for(const b of batches){b.canvas.remove();for(const o of b.members)o.c.style.removeProperty('visibility')}
  batches=[];batchKey='';
@@ -1505,7 +1506,7 @@ function frame(ms){
   g=o.ctx;g.setTransform(o.density,0,0,o.density,0,0);g.clearRect(0,0,w,c.height/o.density);g.save();
   g.lineJoin='round';g.lineCap='round';const started=performance.now();o.draw(time,time-o.at);g.restore();const elapsed=performance.now()-started;const p=costs[id]||(costs[id]={ms:0,max:0,n:0,pixels:c.width*c.height});p.ms=p.n?p.ms*.9+elapsed*.1:elapsed;p.max=Math.max(p.max,elapsed);p.n++;p.pixels=c.width*c.height;
  }
- if(batchEnabled)syncStaticBatches();
+ if(batchEnabled&&(batchDirty||painted&&ms-batchChecked>1000)){batchDirty=false;batchChecked=ms;syncStaticBatches();}
  stage.roomScheduler={due:due.length,painted,ms:performance.now()-frameStart};
  paused=freeze;
 }
