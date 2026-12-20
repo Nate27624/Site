@@ -11,7 +11,8 @@ function toggle(id,label){
 const motion=toggle('realm-motion','Observatory and room animations');
 function sprite(id,label,box,draw,host=null){
  const c=document.createElement('canvas'),[x,y,w,h]=box;
- c.width=w*2;c.height=h*2;c.setAttribute('aria-hidden','true');
+ const density=host==='koi-pond'?1:2;
+ c.width=w*density;c.height=h*density;c.setAttribute('aria-hidden','true');
  c.style.cssText='position:absolute;pointer-events:none';
  const parent=host&&$('layered-'+host);
  let enabled;
@@ -25,7 +26,7 @@ function sprite(id,label,box,draw,host=null){
     const depth=scale?Math.min(3600,Math.max(h,Math.ceil((innerHeight-stage.getBoundingClientRect().top-parent.offsetTop)/scale)+8)):h;
     c.style.height=parseFloat(parent.style.height)*depth/320+'%';
     c.style.transformOrigin='50% '+160/depth*100+'%';
-    if(c.height!==depth*2){c.height=depth*2;c.hidden=true}
+    if(c.height!==depth*density){c.height=depth*density;c.hidden=true}
 
    }
   }
@@ -35,7 +36,7 @@ function sprite(id,label,box,draw,host=null){
   defaults[id]=box;c.id='layered-'+id;c.className='realm-sprite';stage.append(c);
   enabled=toggle(id,label);
  }
- objects.push({id,c,w,h,enabled,parent,draw,at:-100,ctx:c.getContext('2d')});
+ objects.push({id,c,w,h,density,enabled,parent,draw,at:-100,ctx:c.getContext('2d')});
 }
 function oval(x,y,w,h,fill,stroke=null,l=1){
  g.beginPath();g.ellipse(x,y,w,h,0,0,tau);
@@ -1293,25 +1294,35 @@ function swim(t,i){
  }
  g.restore();
 }
+let cascadeCache;
 function gardenCascade(t,bottom){
  // Warp the bright strands around a curved crest, then accelerate the flow.
- const sheet=new Path2D('M54 685Q156 719 266 765L263 '+bottom+'H54Z');
- g.save();g.clip(sheet);
- const fall=ramp(0,685,0,Math.max(bottom,942),'#8ceaff','#399edb','#467cd0','#65c4e6');
- g.fillStyle=fall;g.fillRect(48,682,225,bottom-682);
- for(let i=0;i<106;i++){
-  const x=54+i*2,y=lip(x),u=i/106;
-  const offset=sin(t*1.3+u*19)*1.05;
+ if(!cascadeCache||cascadeCache.bottom!==bottom){
+  const canvas=document.createElement('canvas');canvas.width=225;canvas.height=Math.ceil(bottom-682);
+  const previous=g;g=canvas.getContext('2d');g.translate(-48,-682);
+  const sheet=new Path2D('M54 685Q156 719 266 765L263 '+bottom+'H54Z');
+  g.save();g.clip(sheet);
+  g.fillStyle=ramp(0,685,0,Math.max(bottom,942),'#8ceaff','#399edb','#467cd0','#65c4e6');
+  g.fillRect(48,682,225,bottom-682);
   g.globalAlpha=.88;
-  g.drawImage(accents,x,y-5,2,66,x,y-5,2.25,66);
-  const extent=bottom-y-61;
-  if(extent>0)g.drawImage(accents,x,y+61,2,65,x,y+61,2.25,extent+1);
+  for(let i=0;i<106;i++){
+   const x=54+i*2,y=lip(x);
+   g.drawImage(accents,x,y-5,2,66,x,y-5,2.25,66);
+   const extent=bottom-y-61;
+   if(extent>0)g.drawImage(accents,x,y+61,2,65,x,y+61,2.25,extent+1);
+  }
+  g.globalAlpha=1;
+  g.fillStyle=ramp(0,690,0,bottom,'#78e4ff10','#57b9d94a','#679fd568');
+  g.fillRect(50,684,218,bottom-684);g.restore();
+  g=previous;cascadeCache={bottom,canvas,sheet};
+ }
+ g.drawImage(cascadeCache.canvas,48,682);
+ g.save();g.clip(cascadeCache.sheet);
+ for(let i=0;i<106;i++){
+  const x=54+i*2,y=lip(x),offset=sin(t*1.3+i/106*19)*1.05;
   g.globalAlpha=.13+.07*sin(t*2+i);
   path('#b3f8ff',.9,x,y+8,x+offset,y+65,x+.5*offset,bottom)
  }
- g.globalAlpha=1;
- g.fillStyle=ramp(0,690,0,bottom,'#78e4ff10','#57b9d94a','#679fd568');
- g.fillRect(50,684,218,bottom-684);
  g.restore();
  function flow(u,v){
   const x=54+208*u,y=lip(x),q=Math.min(1,v/.22);
@@ -1352,7 +1363,7 @@ sprite('water','',[0,0,560,340],(t,a)=>{
  // Keep swimming and surface ripples behind the floating plants.
  g.drawImage(lilyPads,160,666);
  g.restore();
- gardenCascade(t,g.canvas.height/2+605)
+ gardenCascade(t,g.canvas.height+605)
 },'koi-pond');
 // The shoreline stays planted while the overhead branches bend.
 nookPart('tree-roots','Cherry tree • roots and stones',[78,478,94,56],[0,0,118,70],
@@ -1410,7 +1421,7 @@ function frame(ms){
    if(age>2.6&&ms-o.painted<39)continue;
   }
   o.settled=ready&&age>2.5;o.painted=ms;
-  g=o.ctx;g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,w,c.height/2);g.save();
+  g=o.ctx;g.setTransform(o.density,0,0,o.density,0,0);g.clearRect(0,0,w,c.height/o.density);g.save();
   g.lineJoin='round';g.lineCap='round';const started=performance.now();o.draw(time,time-o.at);g.restore();const elapsed=performance.now()-started;const p=costs[id]||(costs[id]={ms:0,max:0,n:0,pixels:c.width*c.height});p.ms=p.n?p.ms*.9+elapsed*.1:elapsed;p.max=Math.max(p.max,elapsed);p.n++;p.pixels=c.width*c.height;
  }
  paused=freeze;
@@ -1421,7 +1432,7 @@ stage.addEventListener('click',e=>{
   if(o.c.hidden||['library-dust','portal-return','pond-petals','tree-roots'].includes(o.id))return false;
   const r=o.c.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return false;
-  if(o.parent)return o.id!=='water'||e.clientY<r.top+r.height*640/o.c.height;
+  if(o.parent)return o.id!=='water'||e.clientY<r.top+r.height*320*o.density/o.c.height;
   const angle=-parseFloat(o.c.style.transform.match(/-?[\d.]+/)?.[0]||0)*PI/180;
   const x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
   const u=(x*cos(angle)-y*sin(angle))/o.c.offsetWidth+.5,v=(x*sin(angle)+y*cos(angle))/o.c.offsetHeight+.5;
