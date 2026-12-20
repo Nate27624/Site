@@ -1433,8 +1433,11 @@ const costs=stage.roomProfile={};
 const staticDecor=new Set(['study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
 let cursor=0;
 const prominent=new Set(['water','orrery','star-dial','garden-glass','thruster','petals']);
+let roomRAF=null;
+function queueRoomFrame(){if(roomRAF===null&&!document.hidden)roomRAF=requestAnimationFrame(frame)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(roomRAF!==null)cancelAnimationFrame(roomRAF);roomRAF=null;}else{last=performance.now();queueRoomFrame()}});
 function frame(ms){
- requestAnimationFrame(frame);
+ roomRAF=null;if(document.hidden)return;queueRoomFrame();
  const frameStart=performance.now();
  const due=[];
  const editing=stage.classList.contains('layout-editing');
@@ -1494,7 +1497,7 @@ stage.addEventListener('click',e=>{
  if(libraryIds.includes(hit.id))for(const id of libraryIds)toggleShelf(id,time);
  else toggleShelf(hit.id,time)}
 });
-requestAnimationFrame(frame);
+queueRoomFrame();
 })();
 (()=>{
 if(!document.documentElement.classList.contains('layered-home'))return;
