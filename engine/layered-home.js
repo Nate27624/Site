@@ -162,6 +162,17 @@ function joinedStair(source){
  ctx.clip(new Path2D('M0 104H74L79 110 86 106 95 110V153H190V236H0Z'));
  ctx.drawImage(source,0,0);return c.toDataURL();
 }
+// Remove neutral white matte below the tabletop once, before alpha hit testing.
+function cleanCoffeeTable(source){
+ const c=document.createElement('canvas');c.width=source.naturalWidth;c.height=source.naturalHeight;
+ const g=c.getContext('2d');g.drawImage(source,0,0);
+ const p=g.getImageData(0,0,c.width,c.height),d=p.data;
+ for(let y=Math.floor(c.height*.56);y<c.height;y++)for(let x=0;x<c.width;x++){
+  const i=(y*c.width+x)*4,r=d[i],b=d[i+2],v=d[i+1];
+  if(Math.min(r,v,b)>=215&&Math.max(r,v,b)-Math.min(r,v,b)<=22)d[i+3]=0;
+ }
+ g.putImageData(p,0,0);return c.toDataURL();
+}
 for(const f of furniture){
  if(['sofa','workstation','desk-chair'].includes(f.id)){
   // The scene editor registers the shared concept atlas after this script.
@@ -171,7 +182,7 @@ for(const f of furniture){
   }):artReady;
   ready.then(()=>{f.im.src=makePiece(f);return f.im.decode()}).then(()=>{f.ready=true;visibility();report()}).catch(err=>console.error('Furniture artwork unavailable',f.id,err));continue;
  }
- const candidate=new Image();candidate.src=f.im.dataset.src+version;candidate.decode().then(()=>{if(candidate.naturalWidth!==f.width||candidate.naturalHeight!==f.height)throw Error('Unexpected sprite dimensions');f.im.src=f.id==='stair-rail-left'?joinedStair(candidate):candidate.src;return f.im.decode()}).then(()=>{f.ready=true;visibility();report()}).catch(()=>{f.toggle.checked=false;f.toggle.disabled=true;visibility();report()})}
+ const candidate=new Image();candidate.src=f.im.dataset.src+version;candidate.decode().then(()=>{if(candidate.naturalWidth!==f.width||candidate.naturalHeight!==f.height)throw Error('Unexpected sprite dimensions');f.im.src=f.id==='stair-rail-left'?joinedStair(candidate):f.id==='coffee-table'?cleanCoffeeTable(candidate):candidate.src;return f.im.decode()}).then(()=>{f.ready=true;visibility();report()}).catch(()=>{f.toggle.checked=false;f.toggle.disabled=true;visibility();report()})}
 let cutoutRequested=false;select.addEventListener('change',()=>{if(select.value!=='house'||cutoutRequested)return;cutoutRequested=true;decode('assets/layered/observatory-cutout.svg'+version).then(()=>{cutoutReady=true;visibility()}).catch(()=>{cutoutReady=false;visibility()})});
 // Blossom clusters pivot at their own branch joints. Keep the original
 // image element so editor bounds, occlusion and shadow sampling stay aligned.
