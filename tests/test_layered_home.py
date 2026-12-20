@@ -241,6 +241,7 @@ try:
                 return !p.getAnimations().length && p.dataset.seat==='seated';
             }""", timeout=4000)
             page.mouse.move(*point(720,382))
+            page.wait_for_function("()=>!document.getElementById('layered-player').hasAttribute('data-lounge')", timeout=3000)
             assert player.get_attribute('data-lounge') is None
             # The cat and the open floor above the sofa remain independent.
             page.wait_for_function("""()=>!document.getElementById('layered-napping-cat').getAnimations().length""")
@@ -253,9 +254,15 @@ try:
                 assert player.get_attribute('data-object-overlap') is None
                 assert player.evaluate("el=>getComputedStyle(el).maskImage==='none'")
                 page.mouse.move(*point(727,381))
+                # The exit hop transitions through rest and flight over 520 ms.
+                page.wait_for_function("""()=>{
+                    const p=document.getElementById('layered-player');
+                    return !p.hasAttribute('data-seat') && p.dataset.drive==='roll' && !p.style.scale;
+                }""",timeout=3000)
                 assert player.get_attribute('data-seat') is None
                 assert player.get_attribute('data-drive') == 'roll'
             page.mouse.move(*point(30,200))
+            page.wait_for_function("()=>document.getElementById('layered-player').dataset.drive==='flight'", timeout=3000)
             assert player.get_attribute('data-drive') == 'flight'
             for x,y in [(465,42), (457,383), (950,295), (950,295), (890,670)]:
                 page.mouse.click(*point(x,y))
