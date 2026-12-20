@@ -131,8 +131,10 @@ art('windmill','Rooftop windmill',[56,1,91,119],[126,-4,110,144],(t,a)=>{
  pivot(181,51,t*.56-tau*Math.exp(-a),()=>cut('M175.33 45.33Q163.33 38.33 163.33 10.67Q166.67 2.67 178.67 30L179.67 44 185.67 50Q199.33 43.67 221.67 57.67Q222.67 62.67 201.67 60.33L186.33 53 182 55 175.67 55.33Q162.67 72 149.67 81.33Q142 81.33 156.33 63.33L166 55 174 52Z'));
 });
 // The outer ribs follow the existing dome. Light the metal without replacing the sky.
+let domeCache;
 sprite('dome-lights','Observatory • brass ribs and starlight',[515,0,473,280],(t,a)=>{
  if($('layered-dome').hidden)return;
+ if(a>2&&domeCache){g.drawImage(domeCache,0,0,473,280);return;}
  g.translate(-515,0);
  const roof=new Path2D('M553 264V140Q574 38 669 0H848Q941 47 955 142V228L826 250Q694 237 553 264Z');
  g.save();g.clip(roof);
@@ -156,6 +158,7 @@ sprite('dome-lights','Observatory • brass ribs and starlight',[515,0,473,280],
   g.save();g.setLineDash([3,22]);g.lineDashOffset=-Math.min(a,2)*50;
   g.strokeStyle='#fff1b5';g.lineWidth=1.45;g.stroke(rib);g.restore();
  }
+ if(a>2&&!domeCache){domeCache=document.createElement('canvas');domeCache.width=g.canvas.width;domeCache.height=g.canvas.height;domeCache.getContext('2d').drawImage(g.canvas,0,0);}
 });
 // Trace the fixed rail at the rear of the floor. The old angled insert is retired.
 $('layered-terrace-fence').style.opacity='0';
@@ -1442,12 +1445,13 @@ function frame(ms){
    (gardenParts.has(id)&&$('layered-greenhouse').hidden);
   const wasHidden=c.hidden;
   if(hidden!==wasHidden)c.hidden=hidden;
-  if(o.fallBody){o.fallBody.hidden=hidden;o.fallFlow.hidden=hidden;o.fallFlow.style.animationPlayState=freeze?'paused':'running';}
+  if(o.fallBody){if(o.fallBody.hidden!==hidden)o.fallBody.hidden=hidden;if(o.fallFlow.hidden!==hidden)o.fallFlow.hidden=hidden;const state=freeze?'paused':'running';if(o.fallFlow.style.animationPlayState!==state)o.fallFlow.style.animationPlayState=state;}
+  if(id==='dome-lights'){const anim=freeze?'none':'realm-dome-twinkle 4s ease-in-out infinite alternate';if(c.style.animation!==anim)c.style.animation=anim;}
   if(hidden||(paused&&freeze&&!wasHidden))continue;
   // Reuse settled rail pixels. Only the clicked object needs fast frames.
   const age=time-o.at;
   if(ready&&!wasHidden&&!paused&&!freeze){
-   if((fences[id]||staticDecor.has(id))&&age>2.5&&o.settled)continue;
+   if((fences[id]||staticDecor.has(id)||(id==='dome-lights'&&domeCache))&&age>2.5&&o.settled)continue;
    if(age>2.6&&ms-o.painted<(id==='water'?55:39))continue;
   }
   o.settled=ready&&age>2.5;o.painted=ms;
