@@ -472,7 +472,9 @@ function watchRails(){
 watchRails();stage.addEventListener('layered-layout-change',watchRails);
 document.addEventListener('input',requestFrame);
 function requestFrame(){if(raf===null)raf=requestAnimationFrame(drawFrame)}
+let exitFrame=0,exitTarget=null;
 function hide(keepCat){
+ cancelAnimationFrame(exitFrame);exitFrame=0;exitTarget=null;cursor.style.scale='';
  if(seat?.sofa){
   clearLanding();
   if(keepCat!==true)makeRoom(null);
@@ -690,17 +692,42 @@ stage.addEventListener('click',e=>{
   break;
  }
 });
+function leaveSofa(e,rect){
+ const b=cursor.getBoundingClientRect(),startX=b.left-rect.left,startY=b.top-rect.top;
+ hide();exitTarget={cx:e.clientX,cy:e.clientY};
+ cursor.hidden=false;stage.classList.add('player-active');
+ cursor.dataset.animate='true';cursor.dataset.drive='rest';
+ const start=performance.now(),duration=520;
+ const smooth=t=>t*t*(3-2*t);
+ function tick(now){
+  if(!exitTarget||!enabled()){hide();return}
+  const r=stage.getBoundingClientRect(),{cx,cy}=exitTarget;
+  const u=cx-r.left,v=cy-r.top,t=Math.max(0,Math.min(1,(now-start)/duration));
+  const tx=u-15-19*Math.cos(heading),ty=v-14-19*Math.sin(heading);
+  const p=smooth(Math.max(0,(t-.13)/.87));
+  const lift=23*Math.sin(Math.PI*p);
+  const squash=t<.16?Math.sin(Math.PI*t/.16):0;
+  const left=startX+(tx-startX)*p,top=startY+(ty-startY)*p-lift+3*squash;
+  const pos=placePlayer(left+15+19*Math.cos(heading),top+14+19*Math.sin(heading),r);
+  cursor.style.scale=(1+.075*squash-.035*Math.sin(Math.PI*p))+' '+(1-.09*squash+.055*Math.sin(Math.PI*p));
+  if(t<.16)cursor.dataset.drive='rest';
+  else if(t<.85){cursor.dataset.drive='flight';cursor.dataset.flight='hover'}
+  last={...pos,cx,cy,t:now};requestFrame();
+  if(t<1)exitFrame=requestAnimationFrame(tick);
+  else{exitFrame=0;exitTarget=null;cursor.style.scale='';resetWheel()}
+ }
+ exitFrame=requestAnimationFrame(tick);
+}
 function move(e){if(!enabled()||e.pointerType==='touch'){hide();return}const rect=stage.getBoundingClientRect();if(!rect.width||!rect.height)return;const u=e.clientX-rect.left,v=e.clientY-rect.top;
 if(u<0||v<0||u>rect.width||v>rect.height){hide();return}
-let departure=null;
-if(seat){const [l,t,r,b]=seat.area,x=u*W/rect.width,y=v*H/rect.height;if(x>=l-5&&x<=r+5&&y>=t-5&&y<=b+5)return;if(seat.sofa&&animate())departure=cursor.getBoundingClientRect();hide()}
+if(exitTarget){exitTarget={cx:e.clientX,cy:e.clientY};return}
+if(seat){const [l,t,r,b]=seat.area,x=u*W/rect.width,y=v*H/rect.height;if(x>=l-5&&x<=r+5&&y>=t-5&&y<=b+5)return;if(seat.sofa&&animate()){leaveSofa(e,rect);return}hide()}
 const now=performance.now();
 if(last&&e.type==='pointermove'){
  steer(e.clientX-last.cx,e.clientY-last.cy,now);
  if(turnTime!==null)stepTurn(now);
 }
 const {x,y,id}=placePlayer(u,v,rect),roll=!!id;
-if(departure){const b=cursor.getBoundingClientRect(),dx=departure.left-b.left,dy=departure.top-b.top;if(Math.hypot(dx,dy)<150)cursor.animate([{translate:dx+'px '+dy+'px',scale:'1.04 .96'},{translate:dx*.45+'px '+(dy*.45-9)+'px',scale:'.98 1.03',offset:.45},{translate:'0px 0px',scale:'1 1'}],{duration:280,easing:'ease-out'});}
 if(last){const dx=e.clientX-last.cx,dy=e.clientY-last.cy,dt=Math.max(8,now-last.t),speed=Math.hypot(dx,dy)/dt;if(roll&&last.id&&animate()){angle=wheelTravelAngle(angle,dx,dy);const pose=cartoonWheelPose(angle),energy=Math.min(1,.35+speed*.8);cursor.dataset.wheelFrame=String(pose.frame);for(const [k,v] of Object.entries({'--wheel-pose':pose.rotation+'deg','--tread-y':pose.tread+'px','--tire-wide':1+(pose.wide-1)*energy,'--tire-tall':1+(pose.tall-1)*energy,'--wheel-suspension':pose.bounce*energy+'px','--body-wide':1+(pose.wide-1)*energy*.22,'--body-tall':1+(pose.tall-1)*energy*.22}))cursor.style.setProperty(k,String(v));emit(last,{x,y,id},speed,now)}}
 last={x,y,id,cx:e.clientX,cy:e.clientY,t:now};if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=setTimeout(()=>{travelX=travelY=0;resetWheel();cursor.style.removeProperty("--look-x");cursor.style.removeProperty("--look-y")},140);requestFrame()}
 stage.addEventListener('open-mailbox',hide);stage.addEventListener('layered-edit-mode',hide);stage.addEventListener('pointermove',move);stage.addEventListener('pointerdown',e=>{
