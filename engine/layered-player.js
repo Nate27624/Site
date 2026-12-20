@@ -519,8 +519,8 @@ const cushionRows=[
 ];
 function cushionAt(x,y){
  const sx=Math.max(340,Math.min(654,x));
- const back=contactY(cushionRows,sx);
- const edge=contactY(cushionRows.map(([u,,v])=>[u,v]),sx);
+ const back=contactY(cushionRows,sx)-2;
+ const edge=contactY(cushionRows.map(([u,,v])=>[u,v]),sx)+2;
  const t=Math.min(1,Math.max(0,(sx-486)/59));
  const dir=-1.03-.97*t*t*(3-2*t);
  return {x:sx,y:Math.min(edge,Math.max(back,y)),area:sofaArea,dir,sofa:true};
@@ -623,7 +623,7 @@ function landOnSofa(from,angle,prev){
  const dx=from?from.left+from.width/2-bounds.left-bounds.width/2:0;
  const dy=from?from.top+from.height/2-bounds.top-bounds.height/2:-12;
  const span=Math.hypot(dx,dy);
- const duration=animate()?Math.round(535+Math.min(210,span*1.12)):0;
+ const duration=animate()?Math.round(640+Math.min(220,span*1.05)):0;
  cursor.style.setProperty('--sit-time',duration+'ms');
  pressCushion(seat,duration);
  if(!duration)return;
@@ -637,8 +637,9 @@ function landOnSofa(from,angle,prev){
  const timing={duration};
  cursor.animate([
   frame(0,dx,dy,0,1,1,'cubic-bezier(.3,0,.36,1)'),
-  frame(.34,dx*.53,Math.min(0,dy*.6)-lift,sign*6,.97,1.04,'cubic-bezier(.44,0,.85,.56)'),
-  frame(.69,0,2.6,-sign*3,1.105,.887,'ease-out'),
+  frame(.30,dx*.65,dy*.65-lift*.8,sign*4,.98,1.035,'ease-in-out'),
+  frame(.46,dx*.32,dy*.32-lift,sign*3,.98,1.035,'cubic-bezier(.42,0,.8,.7)'),
+  frame(.69,0,2.1,-sign*2,1.075,.925,'ease-out'),
   frame(.84,0,-1,sign*1.5,.984,1.02),
   frame(1,0,0,0,1,1)
  ],timing);
@@ -680,9 +681,10 @@ stage.addEventListener('click',e=>{
  const rect=stage.getBoundingClientRect(),x=(e.clientX-rect.left)*W/rect.width,y=(e.clientY-rect.top)*H/rect.height;
  for(const place of seats){
   const [l,t,r,b]=place.area;
-  if(x<l||x>r||y<t||y>b)continue;
+  if(!place.sofa&&(x<l||x>r||y<t||y>b))continue;
   if(place.sofa){
-   if(!onArt('sofa',e)||onArt('napping-cat',e)||onArt('coffee-table',e)||onArt('lounge-books',e))return;
+   if(!onArt('sofa',e))continue;
+   if(onArt('napping-cat',e)||onArt('coffee-table',e)||onArt('lounge-books',e))return;
    sitAt(cushionAt(x,y));
   }else sitAt(place);
   break;
@@ -690,13 +692,15 @@ stage.addEventListener('click',e=>{
 });
 function move(e){if(!enabled()||e.pointerType==='touch'){hide();return}const rect=stage.getBoundingClientRect();if(!rect.width||!rect.height)return;const u=e.clientX-rect.left,v=e.clientY-rect.top;
 if(u<0||v<0||u>rect.width||v>rect.height){hide();return}
-if(seat){const [l,t,r,b]=seat.area,x=u*W/rect.width,y=v*H/rect.height;if(x>=l-5&&x<=r+5&&y>=t-5&&y<=b+5)return;hide()}
+let departure=null;
+if(seat){const [l,t,r,b]=seat.area,x=u*W/rect.width,y=v*H/rect.height;if(x>=l-5&&x<=r+5&&y>=t-5&&y<=b+5)return;if(seat.sofa&&animate())departure=cursor.getBoundingClientRect();hide()}
 const now=performance.now();
 if(last&&e.type==='pointermove'){
  steer(e.clientX-last.cx,e.clientY-last.cy,now);
  if(turnTime!==null)stepTurn(now);
 }
 const {x,y,id}=placePlayer(u,v,rect),roll=!!id;
+if(departure){const b=cursor.getBoundingClientRect(),dx=departure.left-b.left,dy=departure.top-b.top;if(Math.hypot(dx,dy)<150)cursor.animate([{translate:dx+'px '+dy+'px',scale:'1.04 .96'},{translate:dx*.45+'px '+(dy*.45-9)+'px',scale:'.98 1.03',offset:.45},{translate:'0px 0px',scale:'1 1'}],{duration:280,easing:'ease-out'});}
 if(last){const dx=e.clientX-last.cx,dy=e.clientY-last.cy,dt=Math.max(8,now-last.t),speed=Math.hypot(dx,dy)/dt;if(roll&&last.id&&animate()){angle=wheelTravelAngle(angle,dx,dy);const pose=cartoonWheelPose(angle),energy=Math.min(1,.35+speed*.8);cursor.dataset.wheelFrame=String(pose.frame);for(const [k,v] of Object.entries({'--wheel-pose':pose.rotation+'deg','--tread-y':pose.tread+'px','--tire-wide':1+(pose.wide-1)*energy,'--tire-tall':1+(pose.tall-1)*energy,'--wheel-suspension':pose.bounce*energy+'px','--body-wide':1+(pose.wide-1)*energy*.22,'--body-tall':1+(pose.tall-1)*energy*.22}))cursor.style.setProperty(k,String(v));emit(last,{x,y,id},speed,now)}}
 last={x,y,id,cx:e.clientX,cy:e.clientY,t:now};if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=setTimeout(()=>{travelX=travelY=0;resetWheel();cursor.style.removeProperty("--look-x");cursor.style.removeProperty("--look-y")},140);requestFrame()}
 stage.addEventListener('open-mailbox',hide);stage.addEventListener('layered-edit-mode',hide);stage.addEventListener('pointermove',move);stage.addEventListener('pointerdown',e=>{
