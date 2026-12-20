@@ -753,7 +753,7 @@ const fences=stage.terraceSpans={
  'pond-balustrade':{box:[446,428,260,220],paths:[[[464,610],[624,546],[680,494]]],lamp:'stair-lamp'},
  // The stair texture contains a second cap and a short return. Stop at
  // the uphill newel and start the terrace beam inside that same post.
- 'study-balustrade':{box:[758,434,450,162],paths:[[[773,520],[974,549],[1054,561],[1151,518]]],sharedStart:true,lamp:'balcony-light'}
+ 'study-balustrade':{box:[758,434,450,162],paths:[[[773,514],[974,542],[1054,553],[1151,512]]],sharedStart:true,lamp:'balcony-light'}
 };
 function terraceRail(id,label){
  const {box,paths,sharedStart}=fences[id];
