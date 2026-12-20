@@ -742,8 +742,8 @@ art('terrace-fern','Terrace fern',[838,216,54,57],[817,465,78,89],(t,a)=>{
  pivot(850,522,.015*sin(t*.8)+.08*sin(a*7)*Math.exp(-a),()=>cut('M835.5 519L828.75 521.25Q829.75 509.5 843.25 508Q835.25 500.75 821.25 509Q826.75 493.75 847.75 502.75Q841 489 836.25 481.25Q844.75 478.75 851.25 496.25Q857 477.75 863.25 481L856.25 498Q869 483.5 877 491.5Q865.75 494 861.75 504.25Q876.75 495.75 883.5 508L870.25 505Q884.75 514.25 881.5 524.25L869.75 515.5Q867.25 525.25 848.25 523.5Z'));
 });
 
-// Endpoints are post footings in stage coordinates. The player uses these
-// same segments, including after a layout edit.
+// Rail anchors are in native stage coordinates. The player follows the
+// shoe/contact path where it differs from the beam, including after layout edits.
 $('layered-stair-rail-right').addEventListener('load',()=>{
  for(const o of objects)if(fences[o.id])o.settled=false;
  paused=false;
@@ -751,27 +751,40 @@ $('layered-stair-rail-right').addEventListener('load',()=>{
 $('layered-stair-rail-right').style.clipPath='inset(0 19.33% 0 0)';
 const fences=stage.terraceSpans={
  'pond-balustrade':{box:[446,428,260,220],paths:[[[464,610],[624,546],[680,494]]],lamp:'stair-lamp'},
- // The stair texture contains a second cap and a short return. Stop at
- // the uphill newel and start the terrace beam inside that same post.
- 'study-balustrade':{box:[758,434,450,162],paths:[[[773,514],[974,555],[1058,572],[1151,525]]],sharedStart:true,lamp:'balcony-light'}
+ // Keep the uphill newel where the stair meets the terrace. The rest of
+ // the rail sits IN the top tile, not on the vertical stone fascia. The
+ // first stretch of tile has a jog; trace the shoe positions independently
+ // so their tops still meet one straight beam.
+ 'study-balustrade':{
+  box:[758,434,450,162],
+  paths:[[[773,514],[974,545],[1058,558],[1151,515]]],
+  shoes:[[[813,505],[853,516],[894,526],[934,535]],[[1016,553]],[[1089,545],[1120,530]]],
+  sharedStart:true,lamp:'balcony-light'
+ }
 };
+const studyRail=fences['study-balustrade'];
+const [studyPosts]=studyRail.paths;
+studyRail.contactPaths=[studyPosts.flatMap((post,index)=>[post,...(studyRail.shoes[index]||[])])];
 function terraceRail(id,label){
- const {box,paths,sharedStart}=fences[id];
+ const {box,paths,shoes,sharedStart}=fences[id];
  art(id,label,box,box,(t,a)=>{
   const railHeight=38;
   const timber=$('layered-stair-rail-right');
   if(!timber.complete||!timber.naturalWidth)return;
-  function post(x,y,small){
+  function post(x,y,small,top=y-railHeight){
    contact(x,y-2,small?8:15,small?3:5);
    g.save();g.translate(x,y);
    // Use the actual stair post, cap and shoe, including their shading.
-   if(small&&id==='study-balustrade'){
-    // Solid timber from the underside of the beam to a seated stone-floor shoe.
+   if(small&&shoes){
+    // Each baluster runs from the same beam down to its own tile contact.
+    // Shade a small, flat shoe on the tile rather than hanging it over the lip.
+    const h=top-y;
     g.fillStyle=ramp(-3,0,3,0,'#44242a','#a76b46','#75432f','#38202a');
-    g.fillRect(-3,-38,6,35);
-    g.fillStyle='#48272b';g.fill(new Path2D('M-4 -5L3 -5 5 -2 3 0 -3 0 -5 -2Z'));
-    path('#bd8054',.9,-1.8,-34,-1.8,-6);
-    path('#8e553c',.8,-3,-3,3,-3);
+    g.fillRect(-3,h,6,-h-2);
+    g.fillStyle='#43262c';g.fill(new Path2D('M-5 -3L3 -4 6 -1 4 1 -3 1 -6 -1Z'));
+    g.fillStyle='#774631';g.fill(new Path2D('M-5 -4L3 -5 5 -2 -3 -1Z'));
+    path('#ae744a',.8,-4,-3.6,2.6,-4.5);
+    path('#bd8054',.8,-1.7,h+7,-1.7,-6);
     g.restore();return;
    }
    if(small){
@@ -789,9 +802,13 @@ function terraceRail(id,label){
   for(const points of paths){
    for(let i=1;i<points.length;i++){
     const [x,y]=points[i-1],[u,v]=points[i],dx=u-x,dy=v-y,length=Math.hypot(dx,dy);
-    const count=Math.max(1,Math.round(length/38));
-    for(let j=1;j<count;j++)post(x+dx*j/count,y+dy*j/count,true);
-    
+    if(shoes){
+     for(const [px,py] of shoes[i-1])post(px,py,true,y+(px-x)/dx*dy-railHeight);
+    }else{
+     const count=Math.max(1,Math.round(length/38));
+     for(let j=1;j<count;j++)post(x+dx*j/count,y+dy*j/count,true);
+    }
+
     g.save();g.translate(x,y-railHeight);g.transform(1,dy/dx,0,1,0,0);
     // Match the stair rail's shadowed face, rounded edge and lit crown.
     const oak=ramp(0,-5,0,5,'#421e23','#b56b46','#eba56c','#9c5638','#6b3227','#361923');
