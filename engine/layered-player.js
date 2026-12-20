@@ -390,6 +390,8 @@ function drawRailWindow(rect){
  fg.setTransform(1,0,0,1,0,0);fg.clearRect(0,0,96,136);
  const foreground=[];
  for(const r of activeRails){
+  // The observatory balustrade is the rear sill, not a foreground fence.
+  if(r.id==='observatory-rail')continue;
   const el=$('layered-'+r.id);
   if(!el||el.hidden||el.complete===false||!physicalLayer(r.id))continue;
   const inBack=r.segments.map(([a,b])=>{
