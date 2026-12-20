@@ -679,7 +679,7 @@ export function animateKitchen({root,byId}){
  let last=-1;
  function tick(ms){
   requestAnimationFrame(tick);
-  if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static')||ms-last<48)return;last=ms;const started=performance.now();
+  if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static')||ms-last<24)return;last=ms;const started=performance.now();
   for(const el of changed){el.style.opacity='';el.style.scale='';el.style.rotate='';el.style.transformOrigin='50% 50%'}
   changed.clear();
   if(root.hidden)return;
@@ -916,7 +916,7 @@ async function mountBistro({root,parts,base}){
   const g=surface(id,...box);
   let previous,painted=-Infinity;
   layers.push(()=>{const key=id==='lantern-spill'?dim:id==='refrigerator-door'?(fridge()<4?t:0):id==='tangerine'?(fruit()<1.4?t:0):id==='espresso'?(coffee()<3.3?t:0):t;
-   if(key===previous||t-painted<(id==='gateway-ivy'?.06:.032))return;
+   if(key===previous)return;
    previous=key;painted=t;g.clearRect(...box);g.save();fn(g);g.restore();
   });
   if(id==='lantern-spill')g.canvas.style.animation='realm-dome-twinkle 4s ease-in-out infinite alternate';
@@ -1130,13 +1130,13 @@ async function mountBistro({root,parts,base}){
   const r=kitchen.getBoundingClientRect(),x=42+(e.clientX-r.left)*488/r.width,y=118+(e.clientY-r.top)*388/r.height;
   hits.find(({box:[l,u,r,b]})=>x>=l&&x<=r&&y>=u&&y<=b)?.fn()
  });
- let last=-100,layerCursor=0;
+ let last=-100;
  function render(ms){
   requestAnimationFrame(render);
-  if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static')||ms-last<16)return;
+  if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static')||ms-last<24)return;
   last=ms;t=ms/1000;
   if(reduced.matches)t=0;
-  const started=performance.now();for(let i=0;i<Math.ceil(layers.length/2);i++){layers[layerCursor]();layerCursor=(layerCursor+1)%layers.length;if(performance.now()-started>=2)break;}root.dataset.paintMs=(performance.now()-started).toFixed(2)
+  const started=performance.now();for(const paint of layers)paint();root.dataset.paintMs=(performance.now()-started).toFixed(2)
  }
  requestAnimationFrame(render)
 }
