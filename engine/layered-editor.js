@@ -1431,13 +1431,16 @@ sprite('thruster','',[0,0,473,166],(t,a)=>{
 let time=0,last=-1,paused=false;
 const costs=stage.roomProfile={};
 const staticDecor=new Set(['study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
+let cursor=0;
+const prominent=new Set(['water','orrery','star-dial','garden-glass','thruster','petals']);
 function frame(ms){
  requestAnimationFrame(frame);
- if(ms-last<(objects.some(o=>time-o.at<2.6)?16:40))return;
+ const frameStart=performance.now();
+ const due=[];
  const editing=stage.classList.contains('layout-editing');
  const freeze=editing||reduce.matches||!motion.checked||document.hidden||document.documentElement.classList.contains('profile-static');
  const raw=stage.dataset.foundation==='raw'&&!$('layered-house').hidden;
- if(!freeze)time+=Math.min(.12,(ms-last)/1000);
+ if(!freeze)time+=Math.min(.12,Math.max(0,(ms-last)/1000));
  last=ms;
  for(const o of objects){
   const {id,c,w,h,parent}=o;
@@ -1452,12 +1455,22 @@ function frame(ms){
   const age=time-o.at;
   if(ready&&!wasHidden&&!paused&&!freeze){
    if((fences[id]||staticDecor.has(id)||(id==='dome-lights'&&domeCache))&&age>2.5&&o.settled)continue;
-   if(age>2.6&&ms-o.painted<(id==='water'?55:39))continue;
+   if(age>2.6&&ms-o.painted<(prominent.has(id)?33:60))continue;
   }
+  due.push({o,age,urgent:wasHidden||!Number.isFinite(o.painted)||age<2.6});
+ }
+ const count=objects.length;
+ due.sort((a,b)=>Number(b.urgent)-Number(a.urgent)||((objects.indexOf(a.o)-cursor+count)%count)-((objects.indexOf(b.o)-cursor+count)%count));
+ let painted=0;
+ for(const {o,age,urgent} of due){
+  if(painted&&performance.now()-frameStart>=5)break;
+  const {id,c,w}=o;
   o.settled=ready&&age>2.5;o.painted=ms;
+  cursor=(objects.indexOf(o)+1)%count;painted++;
   g=o.ctx;g.setTransform(o.density,0,0,o.density,0,0);g.clearRect(0,0,w,c.height/o.density);g.save();
   g.lineJoin='round';g.lineCap='round';const started=performance.now();o.draw(time,time-o.at);g.restore();const elapsed=performance.now()-started;const p=costs[id]||(costs[id]={ms:0,max:0,n:0,pixels:c.width*c.height});p.ms=p.n?p.ms*.9+elapsed*.1:elapsed;p.max=Math.max(p.max,elapsed);p.n++;p.pixels=c.width*c.height;
  }
+ stage.roomScheduler={due:due.length,painted,ms:performance.now()-frameStart};
  paused=freeze;
 }
 stage.addEventListener('click',e=>{
