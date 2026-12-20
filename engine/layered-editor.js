@@ -786,10 +786,12 @@ function roundedStudyBeam(points,height){
   const end=verts.at(-1);
   out.lineTo(end[0],end[1]+yOffset);
  }
+ // Sample the neighboring stair rail's warm top and dark reddish face.
+ // Use a narrow edge glint, not the broad gold stripe of the first ribbon.
  const bands=[
-  [-5,5,'#44252a'],[-4.18,4.15,'#8f5337'],[-3.55,3.35,'#af7047'],
-  [-2.85,1.55,'#c68956'],[-2.35,-.5,'#dc9e68'],[-1.98,-1.18,'#edb47d'],
-  [1.48,2.62,'#9d603a'],[2.53,3.55,'#7e482e'],[3.45,4.18,'#603426']
+  [-3.65,3.65,'#472623'],[-3.22,.76,'#a66946'],[-2.77,-.18,'#b77a52'],
+  [-2.48,-1.9,'#d19567'],[-.26,2.24,'#7d4b34'],[1.91,3.1,'#673830'],
+  [2.76,3.38,'#552a27']
  ];
  return bands.map(([from,to,color])=>{
   const path=new Path2D();
@@ -812,12 +814,12 @@ function terraceRail(id,label){
     // Each baluster runs from the same beam down to its own tile contact.
     // Shade a small, flat shoe on the tile rather than hanging it over the lip.
     const h=top-y;
-    g.fillStyle=ramp(-3,0,3,0,'#44242a','#a76b46','#75432f','#38202a');
-    g.fillRect(-3,h,6,-h-2);
-    g.fillStyle='#43262c';g.fill(new Path2D('M-5 -3L3 -4 6 -1 4 1 -3 1 -6 -1Z'));
-    g.fillStyle='#774631';g.fill(new Path2D('M-5 -4L3 -5 5 -2 -3 -1Z'));
-    path('#ae744a',.8,-4,-3.6,2.6,-4.5);
-    path('#bd8054',.8,-1.7,h+7,-1.7,-6);
+    g.fillStyle=ramp(-2.5,0,2.5,0,'#391f20','#85533a','#693c2e','#3d2426');
+    g.fillRect(-2.5,h,5,-h-2);
+    g.fillStyle='#43262c';g.fill(new Path2D('M-4 -3L2.6 -4 5 -1 3.5 1 -2.5 1 -5 -1Z'));
+    g.fillStyle='#684031';g.fill(new Path2D('M-4 -4L2.6 -5 4 -2 -2.4 -1Z'));
+    path('#8a573c',.7,-3.2,-3.6,2.2,-4.4);
+    path('#976341',.65,-1.35,h+7,-1.35,-6);
     g.restore();return;
    }
    if(small){
