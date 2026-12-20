@@ -76,6 +76,12 @@ jobs:
           test -s _site/assets/environments/house-clean-v1.png
           test -s _site/engine/layered-home.js
           # Independently authored runtime sprite and clean backing.
+          # Lossless pre-rendered furniture for the raw homepage's startup.
+          mkdir -p _site/assets/layered/ready-v1
+          for asset in sofa workstation desk-chair; do
+            cp "assets/layered/ready-v1/${asset}.webp" "_site/assets/layered/ready-v1/${asset}.webp"
+            test -s "_site/assets/layered/ready-v1/${asset}.webp"
+          done
           mkdir -p _site/assets/objects/desk-chair
           cp assets/objects/desk-chair/sprite.svg assets/objects/desk-chair/clean-backing.svg assets/objects/desk-chair/swivel.png _site/assets/objects/desk-chair/
           test -s _site/assets/objects/desk-chair/swivel.png
