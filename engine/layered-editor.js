@@ -753,7 +753,7 @@ const fences=stage.terraceSpans={
  'pond-balustrade':{box:[446,428,260,220],paths:[[[464,610],[624,546],[680,494]]],lamp:'stair-lamp'},
  // The stair texture contains a second cap and a short return. Stop at
  // the uphill newel and start the terrace beam inside that same post.
- 'study-balustrade':{box:[758,434,450,162],paths:[[[773,520],[974,545],[1054,565],[1151,518]]],sharedStart:true,lamp:'balcony-light'}
+ 'study-balustrade':{box:[758,434,450,162],paths:[[[773,520],[974,549],[1054,561],[1151,518]]],sharedStart:true,lamp:'balcony-light'}
 };
 function terraceRail(id,label){
  const {box,paths,sharedStart}=fences[id];
@@ -765,6 +765,15 @@ function terraceRail(id,label){
    contact(x,y-2,small?8:15,small?3:5);
    g.save();g.translate(x,y);
    // Use the actual stair post, cap and shoe, including their shading.
+   if(small&&id==='study-balustrade'){
+    // Solid timber from the underside of the beam to a seated stone-floor shoe.
+    g.fillStyle=ramp(-3,0,3,0,'#44242a','#a76b46','#75432f','#38202a');
+    g.fillRect(-3,-38,6,35);
+    g.fillStyle='#48272b';g.fill(new Path2D('M-4 -5L3 -5 5 -2 3 0 -3 0 -5 -2Z'));
+    path('#bd8054',.9,-1.8,-34,-1.8,-6);
+    path('#8e553c',.8,-3,-3,3,-3);
+    g.restore();return;
+   }
    if(small){
     g.scale(1,1.43);g.translate(-96,-66);
     g.clip(new Path2D('M92 39L99 38V59L101 61V64L97 66L91 64V61L92 60Z'));
