@@ -15,18 +15,29 @@ function sprite(id,label,box,draw,host=null){
  c.width=w*density;c.height=h*density;c.setAttribute('aria-hidden','true');
  c.style.cssText='position:absolute;pointer-events:none';
  const parent=host&&$('layered-'+host);
- let enabled;
+ let enabled,fallBody,fallFlow,fallDepth;
  if(parent){
   parent.after(c);
+  if(id==='water'){
+   fallBody=document.createElement('canvas');fallFlow=document.createElement('canvas');
+   for(const layer of [fallBody,fallFlow]){layer.setAttribute('aria-hidden','true');layer.style.cssText='position:absolute;pointer-events:none';layer.width=w;}
+   fallBody.id='layered-water-body';fallFlow.id='layered-water-flow';c.after(fallBody,fallFlow);
+  }
   function follow(){
    for(const k of ['left','top','width','height','transform','transformOrigin','zIndex'])c.style[k]=parent.style[k];
    if(host==='koi-pond'){
     // Keep the lip fixed to pond space, and size the fall to the visible viewport.
     const scale=parent.offsetHeight/320;
     const depth=scale?Math.min(3600,Math.max(h,Math.ceil((innerHeight-stage.getBoundingClientRect().top-parent.offsetTop)/scale)+8)):h;
-    c.style.height=parseFloat(parent.style.height)*depth/320+'%';
-    c.style.transformOrigin='50% '+160/depth*100+'%';
-    if(c.height!==depth*density){c.height=depth*density;c.hidden=true}
+    fallDepth=depth;
+    c.style.height=parseFloat(parent.style.height)*h/320+'%';
+    c.style.transformOrigin='50% '+160/h*100+'%';
+    for(const layer of [fallBody,fallFlow]){
+     for(const k of ['left','top','width','transform','zIndex'])layer.style[k]=parent.style[k];
+     layer.style.height=parseFloat(parent.style.height)*depth/320+'%';
+     layer.style.transformOrigin='50% '+160/depth*100+'%';
+     if(layer.height!==depth){layer.height=depth;layer.dataset.ready='';}
+    }
 
    }
   }
@@ -36,7 +47,7 @@ function sprite(id,label,box,draw,host=null){
   defaults[id]=box;c.id='layered-'+id;c.className='realm-sprite';stage.append(c);
   enabled=toggle(id,label);
  }
- objects.push({id,c,w,h,density,enabled,parent,draw,at:-100,ctx:c.getContext('2d')});
+ objects.push({id,c,w,h,density,enabled,parent,draw,at:-100,ctx:c.getContext('2d'),fallBody,fallFlow,get fallDepth(){return fallDepth}});
 }
 function oval(x,y,w,h,fill,stroke=null,l=1){
  g.beginPath();g.ellipse(x,y,w,h,0,0,tau);
@@ -1316,7 +1327,11 @@ function gardenCascade(t,bottom){
   g.fillRect(50,684,218,bottom-684);g.restore();
   g=previous;cascadeCache={bottom,canvas,sheet};
  }
- g.drawImage(cascadeCache.canvas,48,682);
+ const water=objects.find(o=>o.id==='water');
+ const body=water.fallBody,overlay=water.fallFlow;
+ if(body.dataset.ready!==String(bottom)){
+  const ctx=body.getContext('2d');ctx.clearRect(0,0,body.width,body.height);ctx.drawImage(cascadeCache.canvas,33,77);body.dataset.ready=String(bottom);
+ }
  // Animate the long strands as a single cached, repeating texture.
  if(!cascadeCache.strands){
   const frames=[];
@@ -1331,16 +1346,20 @@ function gardenCascade(t,bottom){
   }
   cascadeCache.strands=frames;
  }
- g.save();g.clip(cascadeCache.sheet);
- g.drawImage(cascadeCache.strands[Math.floor(t*12)%12],48,682,225,bottom-682);
- g.restore();
+ if(overlay.dataset.ready!==String(bottom)){
+  const ctx=overlay.getContext('2d');ctx.clearRect(0,0,overlay.width,overlay.height);
+  ctx.save();ctx.translate(-15,-605);ctx.clip(cascadeCache.sheet);
+  ctx.drawImage(cascadeCache.strands[0],48,682,225,bottom-682);ctx.restore();
+  overlay.dataset.ready=String(bottom);
+  overlay.style.animation='realm-water-shimmer 1.7s ease-in-out infinite alternate';
+ }
  function flow(u,v){
   const x=54+208*u,y=lip(x),q=Math.min(1,v/.22);
   const drop=Math.max(0,v-.22);
   return [x+32*(1-q)**2+sin(v*9+t*1.6+u*28)*.9,y-11+12*q*q+drop*(120+drop*250)]
  }
  g.save();g.globalCompositeOperation='lighter';
- const length=.22+(Math.sqrt(14400+1000*(bottom-675))-120)/500;
+ const length=.22+(Math.sqrt(14400+1000*(Math.min(bottom,945)-675))-120)/500;
  for(let i=0;i<Math.min(100,65*length);i++){
   const u=(i*.61803)%1,v=(i*.187+t*(.42+.068*sin(i)))%length;
   const end=v+.019+.016*(i%3);
@@ -1373,7 +1392,7 @@ sprite('water','',[0,0,560,340],(t,a)=>{
  // Keep swimming and surface ripples behind the floating plants.
  g.drawImage(lilyPads,160,666);
  g.restore();
- gardenCascade(t,g.canvas.height+605)
+ gardenCascade(t,objects.find(o=>o.id==='water').fallDepth+605)
 },'koi-pond');
 // The shoreline stays planted while the overhead branches bend.
 nookPart('tree-roots','Cherry tree • roots and stones',[78,478,94,56],[0,0,118,70],
@@ -1423,6 +1442,7 @@ function frame(ms){
    (gardenParts.has(id)&&$('layered-greenhouse').hidden);
   const wasHidden=c.hidden;
   if(hidden!==wasHidden)c.hidden=hidden;
+  if(o.fallBody){o.fallBody.hidden=hidden;o.fallFlow.hidden=hidden;o.fallFlow.style.animationPlayState=freeze?'paused':'running';}
   if(hidden||(paused&&freeze&&!wasHidden))continue;
   // Reuse settled rail pixels. Only the clicked object needs fast frames.
   const age=time-o.at;
