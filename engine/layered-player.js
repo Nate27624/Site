@@ -89,7 +89,18 @@ function surface(x,y){for(const [id,p] of surfaces)if(inside(x,y,p))return id;re
 function layerDepth(id){const el=$('layered-'+id);return el?Number(el.style.zIndex||getComputedStyle(el).zIndex)||0:0}
 function physicalLayer(id){return !!$('layered-'+id)&&!$('layered-'+id).hidden&&layerDepth(id)>layerDepth('house')}
 function intersectingObjects(x,y){return [...footprints.filter(([id,p])=>physicalLayer(id)&&inside(x,y,p)).map(([id])=>id),...activeRails.filter(r=>physicalLayer(r.id)&&railContact(x,y,r)).map(r=>r.id)]}
-function blocked(x,y){return intersectingObjects(x,y).length>0}
+// Geometry-only broad phase: rebuilt when the editor replaces its layout arrays.
+let collisionFootprints=null,collisionRails=null,collisionBoxes=[],collisionRailBoxes=[];
+function refreshCollisionBounds(){
+ if(collisionFootprints!==footprints){collisionFootprints=footprints;collisionBoxes=footprints.map(([id,p])=>{const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);return {id,p,l:Math.min(...xs),r:Math.max(...xs),t:Math.min(...ys),b:Math.max(...ys)}})}
+ if(collisionRails!==activeRails){collisionRails=activeRails;collisionRailBoxes=activeRails.map(rail=>{const points=rail.segments.flat(),xs=points.map(q=>q[0]),ys=points.map(q=>q[1]),w=rail.width;return {rail,l:Math.min(...xs)-w,r:Math.max(...xs)+w,t:Math.min(...ys)-w,b:Math.max(...ys)+w}})}
+}
+function blocked(x,y){
+ refreshCollisionBounds();
+ for(const q of collisionBoxes)if(x>=q.l&&x<=q.r&&y>=q.t&&y<=q.b&&inside(x,y,q.p)&&physicalLayer(q.id))return true;
+ for(const q of collisionRailBoxes)if(x>=q.l&&x<=q.r&&y>=q.t&&y<=q.b&&railContact(x,y,q.rail)&&physicalLayer(q.rail.id))return true;
+ return false;
+}
 function receiver(x,y){return blocked(x,y)?null:surface(x,y)}
 function projection(x,y){const direct=receiver(x,y);if(direct)return {x,y,id:direct,dist:0};for(let dy=3;dy<=112;dy+=3){const id=receiver(x,y+dy);if(id)return {x,y:y+dy,id,dist:dy}}return null}
 const cursor=document.createElement('span');cursor.id='layered-player';cursor.hidden=true;cursor.setAttribute('aria-hidden','true');cursor.dataset.drive='flight';cursor.innerHTML='<span class="bot-trail"></span><span class="bot-wheel bot-wheel-left"><span class="bot-tire"><span class="bot-hub"></span></span></span><span class="bot-wheel bot-wheel-right"><span class="bot-tire"><span class="bot-hub"></span></span></span><span class="bot-thruster"></span>';
@@ -498,12 +509,11 @@ if(box){
  const localY=(x-bx-w/2)*Math.sin(theta)+(y-by-h/2)*Math.cos(theta);
  stage.classList.toggle('behind-chart',localY<h*.16);
 }
-const id=receiver(x,y),roll=!!id,prior=cursor.dataset.drive;
+const overlap=blocked(x,y),id=overlap?null:surface(x,y),roll=!!id,prior=cursor.dataset.drive;
 cursor.hidden=false;stage.classList.add('player-active');cursor.style.left=left+'px';cursor.style.top=top+'px';cursor.dataset.animate=String(animate());cursor.dataset.drive=roll?'roll':'flight';cursor.dataset.flight=roll?'ground':'hover';cursor.dataset.groundSupport=id||'none';
 if(prior!==cursor.dataset.drive)cursor.dataset.driveAnim=roll?'land':'launch';
-const overlap=blocked(x,y);
 updateObjectShadows(x,y,roll,overlap);
-shadow=overlap?null:projection(x,y);
+shadow=overlap?null:id?{x,y,id,dist:0}:projection(x,y);
 if(shadow&&shadow.y>257&&shadow.y<431&&shadow.x<834){
  // Keep the whole penumbra on the floor beside the study pillar.
  shadow.edge=Math.min(1,(834-shadow.x)/20);
