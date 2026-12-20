@@ -2,6 +2,37 @@ const {chromium}=require('playwright');
 const fs=require('node:fs/promises');
 const url=process.env.SITE_URL||'http://127.0.0.1:8000/?v=150';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function checkScene(page,move,point){
+ const counts=()=>page.evaluate(()=>['wall-vault','observatory-library','library-east'].map(id=>document.getElementById('layered-stage').roomProfile[id]?.n));
+ const before=await counts();
+ const frame=()=>page.evaluate(()=>document.getElementById('layered-blossom-tree').dataset.swayFrame);
+ const first=await frame();
+ await sleep(550);
+ const after=await counts();
+ const tree=await page.evaluate(()=>{
+  const im=document.getElementById('layered-blossom-tree'),c=im.swayCanvas;
+  if(!c)return false;
+  const a=im.getBoundingClientRect(),b=c.getBoundingClientRect();
+  return !c.hidden&&getComputedStyle(c).visibility==='visible'&&['left','top','width','height'].every(k=>Math.abs(a[k]-b[k])<1);
+ });
+ const playing=tree&&first!==await frame();
+ await move(130,410);await sleep(300);
+ const mask=await page.evaluate(()=>!!document.getElementById('layered-player').style.maskImage);
+ await move(570,265);await sleep(400);
+ const hover=(await counts())[1]>after[1];
+ await page.mouse.click(...point(1248,390));await sleep(450);
+ const vault=(await counts())[0]>after[0];
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.waitForFunction(()=>!document.getElementById('layered-blossom-tree').swayCanvas);
+ await page.setViewportSize({width:1024,height:720});await sleep(250);
+ const resized=await page.evaluate(()=>{
+  const s=document.getElementById('layered-stage'),a=s.playerBounds(),b=s.getBoundingClientRect();
+  return ['left','top','width','height'].every(k=>Math.abs(a[k]-b[k])<1);
+ });
+ const checks={playing,mask,hover,vault,resized,settled:before.every((n,i)=>n>0&&n===after[i])};
+ console.log('Scene checks',JSON.stringify({checks,before,after}));
+ return checks;
+}
 (async()=>{
  const browser=await chromium.launch({headless:process.env.HEADED!=='1'});
  const results=[];
@@ -16,9 +47,23 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  console.log('Starting',variant,scenario,pass);
  const target=new URL(url);target.searchParams.set('scene','layered');if(variant==='batch')target.searchParams.set('batch','1');else if(variant==='expanded')target.searchParams.set('batch','2');else target.searchParams.delete('batch');
+ await page.addInitScript(()=>{
+  const start=performance.now();
+  window.startup={};
+  function check(t){
+   const stage=document.getElementById('layered-stage');
+   if(stage?.dataset.foundation==='raw'&&!document.getElementById('layered-house')?.hidden)window.startup.houseMs??=t-start;
+   if(document.getElementById('layered-blossom-tree')?.dataset.swayPlaying==='true')window.startup.treeMs??=t-start;
+   if((!window.startup.houseMs||!window.startup.treeMs)&&t-start<15000)requestAnimationFrame(check);
+  }
+  requestAnimationFrame(check);
+ });
  await page.goto(target.href,{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.getElementById('layered-stage')?.dataset.foundation==='raw'&&!document.getElementById('layered-house').hidden);
- await page.waitForTimeout(10000);
+ await page.waitForFunction(()=>window.startup.treeMs>0&&window.startup.houseMs>0,{},{timeout:16000});
+ const startup=await page.evaluate(()=>window.startup);
+ console.log('Startup',JSON.stringify(startup));
+ await page.waitForTimeout(4000);
  const box=await page.locator('#layered-stage').boundingBox();
  if(!box)throw Error('Stage not visible');
  const point=(x,y)=>[box.x+x*box.width/1344,box.y+y*box.height/756];
@@ -45,12 +90,13 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const {profile}=await cdp.send('Profiler.stop');await fs.writeFile('interaction-'+variant+'-'+scenario+'.cpuprofile',JSON.stringify(profile));
  const done=new Promise(resolve=>cdp.once('Tracing.tracingComplete',resolve));await cdp.send('Tracing.end');const {stream}=await done;const file=await fs.open('interaction-'+variant+'-'+scenario+'.trace.json','w');try{while(true){const r=await cdp.send('IO.read',{handle:stream});await file.write(r.base64Encoded?Buffer.from(r.data,'base64'):r.data);if(r.eof)break}}finally{await file.close();await cdp.send('IO.close',{handle:stream})}
  }
- results.push({variant,scenario,pass,actions,...sample,errors,metrics:after.metrics.map(m=>({name:m.name,delta:m.value-(before.metrics.find(b=>b.name===m.name)?.value||0)}))});
+ const checks=variant==='standard'&&scenario==='idle'&&pass==='measure'?await checkScene(page,move,point):null;
+ results.push({variant,scenario,pass,actions,startup,checks,...sample,errors,metrics:after.metrics.map(m=>({name:m.name,delta:m.value-(before.metrics.find(b=>b.name===m.name)?.value||0)}))});
  console.log(JSON.stringify({variant,scenario,pass,fps:sample.fps,p95:sample.p95,batchGroups:sample.batchGroups,batchMembers:sample.batchMembers,errors}));
  await page.close();
  }}}
  await fs.writeFile('interaction-results.json',JSON.stringify(results,null,2));
  console.log(JSON.stringify(results.map(({variant,scenario,pass,fps,p95,p99,actions,errors,batchGroups,batchMembers})=>({variant,scenario,pass,fps,p95,p99,actions,errors,batchGroups,batchMembers})),null,2));
- if(!results.some(r=>r.variant==='expanded'&&r.batchMembers>0)||!results.some(r=>r.variant==='batch'&&r.batchMembers>0)||results.some(r=>r.errors.length||!Number.isFinite(r.fps)))process.exitCode=1;
+ if(!results.some(r=>r.variant==='expanded'&&r.batchMembers>0)||!results.some(r=>r.variant==='batch'&&r.batchMembers>0)||results.some(r=>(r.checks&&Object.values(r.checks).includes(false))||r.errors.length||!Number.isFinite(r.fps)))process.exitCode=1;
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

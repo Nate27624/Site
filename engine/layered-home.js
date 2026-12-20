@@ -177,17 +177,41 @@ let cutoutRequested=false;select.addEventListener('change',()=>{if(select.value!
 // image element so editor bounds, occlusion and shadow sampling stay aligned.
 const tree=$('layered-blossom-tree'),treeMotion=$('layered-tree-sway-toggle'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const swayFrameCount=108,swayFrameMs=1000/15;
-let treeFrames=[],treeTimer=null,treeStep=0,treeStart=0;
-function showTreeFrame(index){
- const url=treeFrames[index];if(!url)return;
- if(tree.getAttribute('src')!==url)tree.src=url;
- tree.dataset.swayFrame=String(index);
+const sway=document.createElement('canvas'),brush=sway.getContext('2d');
+sway.width=260;sway.height=241;sway.hidden=true;
+sway.setAttribute('aria-hidden','true');
+tree.after(sway);
+let treeTimer=null,treeStep=0,treeStart=0,branches=null,loading=false;
+const sheet=new Image();
+function alignTree(){
+ // Editor placement and depth ordering remain owned by the original image.
+ sway.style.cssText=tree.style.cssText;
+ Object.assign(sway.style,{position:'absolute',pointerEvents:'none',visibility:'visible'});
 }
-function stopTreeSway(){if(treeTimer!==null)cancelAnimationFrame(treeTimer);treeTimer=null;tree.dataset.swayPlaying='false'}
+function showTreeFrame(index){
+ brush.clearRect(0,0,260,241);
+ brush.drawImage(sheet,0,0,260,241,0,0,260,241);
+ branches.forEach(([px,py,angles],i)=>{
+  brush.save();brush.translate(px,py);brush.rotate(angles[index]);
+  brush.drawImage(sheet,(i+1)%4*260,Math.floor((i+1)/4)*241,260,241,-px,-py,260,241);
+  brush.restore();
+ });
+ tree.dataset.swayFrame=String(index);
+ tree.dispatchEvent(new Event('sway-frame'));
+}
 function syncTreeSway(){
- if(!treeFrames.length||tree.hidden||document.hidden||stage.classList.contains('layout-editing')){stopTreeSway();return}
- if(!treeMotion.checked||reducedMotion.matches){stopTreeSway();treeStep=0;tree.src=tree.dataset.src+version;tree.dataset.swayFrame="0";return}
+ const active=treeMotion.checked&&!reducedMotion.matches&&!tree.hidden&&!document.hidden&&!stage.classList.contains('layout-editing');
+ if(!active){
+  if(treeTimer!==null){
+   cancelAnimationFrame(treeTimer);treeTimer=null;sway.hidden=true;
+   tree.style.removeProperty('visibility');tree.swayCanvas=null;
+   tree.dispatchEvent(new Event('sway-frame'));
+  }
+  tree.dataset.swayPlaying='false';return;
+ }
+ if(!branches){prepareTreeSway();return}
  if(treeTimer!==null)return;
+ alignTree();tree.style.visibility='hidden';sway.hidden=false;tree.swayCanvas=sway;
  showTreeFrame(treeStep);tree.dataset.swayPlaying='true';
  treeStart=performance.now()-treeStep*swayFrameMs;
  function tick(now){
@@ -197,83 +221,25 @@ function syncTreeSway(){
  }
  treeTimer=requestAnimationFrame(tick);
 }
-function treeCanvas(){
- const c=document.createElement('canvas');c.width=260;c.height=241;
- return c.getContext('2d');
-}
-// Elliptical blossom groups, branch attachment and maximum angle in radians.
-const blossomGroups=[
- [17,116,48,30,71,122,.043],
- [57,144,20,19,71,129,.063],
- [54,71,37,32,89,99,.044],
- [87,45,32,29,109,84,.041],
- [117,19,34,33,132,66,.038],
- [166,12,44,34,153,63,.035],
- [203,23,32,29,179,59,.041],
- [239,61,36,25,203,87,.042],
- [245,96,32,24,207,101,.048],
- [195,120,31,19,169,116,.044],
- [163,86,24,22,143,104,.038],
- [87,94,22,17,102,114,.035]
-];
-function separateBlossoms(original,base){
- base.drawImage(original,0,0);
- return blossomGroups.map(([x,y,rx,ry,px,py,angle],i)=>{
-  const layer=treeCanvas();
-  layer.drawImage(original,0,0);
-  // Leave a narrow overlap at the seam so a turning twig never opens a gap.
-  function mask(ctx,op,inner,outer){
-   ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);
-   const fade=ctx.createRadialGradient(0,0,inner,0,0,outer);
-   fade.addColorStop(0,'black');fade.addColorStop(1,'transparent');
-   ctx.globalCompositeOperation=op;ctx.fillStyle=fade;ctx.fillRect(-20,-20,40,40);
-   ctx.restore();
-  }
-  mask(layer,'destination-in',.78,1.04);
-  mask(base,'destination-out',.58,.77);
-  return {sprite:layer.canvas,px,py,angle,delay:x/280+i%3*.14,phase:i*2.4};
- });
-}
-function drawBreeze(g,base,groups,t){
- g.clearRect(0,0,260,241);g.drawImage(base.canvas,0,0);
- for(const {sprite,px,py,angle,delay,phase} of groups){
-  const u=t-delay;
-  const gust=.66+.34*Math.sin(u);
-  const bend=gust*(.66*Math.sin(2*u)+.23*Math.sin(3*u+phase)+.11*Math.sin(5*u+phase));
-  g.save();g.translate(px,py);g.rotate(angle*bend);g.drawImage(sprite,-px,-py);g.restore();
- }
-}
-let treePreparing=false;
- async function waitVisible(){if(!document.hidden)return;await new Promise(resolve=>{function resume(){if(!document.hidden){document.removeEventListener('visibilitychange',resume);resolve()}}document.addEventListener('visibilitychange',resume)})}
 async function prepareTreeSway(){
- if(treePreparing||treeFrames.length||document.hidden||!treeMotion.checked||reducedMotion.matches)return;
- treePreparing=true;
- const urls=[];
+ if(loading)return;
+ loading=true;
  try{
-  const original=new Image();original.src=tree.dataset.src+version;await original.decode();
-  const base=treeCanvas(),g=treeCanvas(),groups=separateBlossoms(original,base);
-  // Encode small groups concurrently so idle callbacks do not serialize every frame.
-  const pending=[];
-  for(let i=0;i<swayFrameCount;i++){
-   if(i%8===0){await waitVisible();await new Promise(resolve=>setTimeout(resolve,0));}
-   drawBreeze(g,base,groups,i*2*Math.PI/swayFrameCount);
-   pending.push(new Promise(resolve=>g.canvas.toBlob(resolve,'image/png')));
-   if(pending.length<8&&i+1<swayFrameCount)continue;
-   for(const blob of await Promise.all(pending.splice(0))){
-   if(!blob)throw Error('Frame conversion failed');
-   urls.push(URL.createObjectURL(blob));
-   }
-  }
-  for(let i=0;i<urls.length;i+=8){await waitVisible();await Promise.all(urls.slice(i,i+8).map(async url=>{const im=new Image();im.src=url;await im.decode()}));await new Promise(resolve=>setTimeout(resolve,0));}
-  treeFrames=urls;tree.dataset.swayFrameCount=String(swayFrameCount);tree.dataset.swayReady='true';syncTreeSway();
- }catch(e){for(const url of urls)URL.revokeObjectURL(url);tree.dataset.swayReady='false';treeMotion.checked=false;treeMotion.disabled=true;stopTreeSway()}finally{treePreparing=false}
+  sheet.src='assets/layered/blossom-branches.png?v=1';
+  const [data]=await Promise.all([fetch('assets/layered/blossom-motion.json?v=1').then(r=>r.json()),sheet.decode()]);
+  if(sheet.naturalWidth!==1040||sheet.naturalHeight!==964||data.length!==12||!data.every(b=>b[2].length===108))throw Error('Invalid blossom atlas');
+  branches=data;tree.dataset.swayFrameCount=String(swayFrameCount);tree.dataset.swayReady='true';
+ }catch(e){tree.dataset.swayReady='false';console.warn('Using still blossom tree',e);return}
+ finally{loading=false}
+ syncTreeSway();
 }
+new MutationObserver(alignTree).observe(tree,{attributes:true,attributeFilter:['style']});
 new MutationObserver(syncTreeSway).observe(tree,{attributes:true,attributeFilter:['hidden']});
-treeMotion.addEventListener('input',syncTreeSway);reducedMotion.addEventListener('change',syncTreeSway);
-document.addEventListener('visibilitychange',()=>{syncTreeSway();if(!document.hidden&&!treeFrames.length)deferTree()});treeMotion.addEventListener('input',()=>{if(treeMotion.checked&&!treeFrames.length)deferTree()});reducedMotion.addEventListener('change',()=>{if(!reducedMotion.matches&&!treeFrames.length)deferTree()});stage.addEventListener('layered-edit-mode',syncTreeSway);
-// Defer expensive frame preparation until the initial scene has loaded.
-function deferTree(){if('requestIdleCallback' in window)requestIdleCallback(()=>prepareTreeSway(),{timeout:2500});else setTimeout(prepareTreeSway,350)}
-if(document.readyState==='complete')deferTree();else window.addEventListener('load',deferTree,{once:true});
+new MutationObserver(syncTreeSway).observe(stage,{attributes:true,attributeFilter:['class']});
+treeMotion.addEventListener('input',syncTreeSway);
+reducedMotion.addEventListener('change',syncTreeSway);
+document.addEventListener('visibilitychange',syncTreeSway);
+syncTreeSway();
 // Draw only inside the displays, in the original 771 × 287 sprite coordinates.
 function setupMonitorMotion(){
  const im=$('layered-desk-monitors'),toggle=$('layered-monitor-motion');

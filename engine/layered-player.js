@@ -1,6 +1,19 @@
 (()=>{if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage'),toggle=$('layered-player-toggle'),motion=$('layered-motion-toggle'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const W=1344,H=756;
+// The stage is centered in the viewport. Read its bounds once per layout,
+// before pointer placement, masks and rail windows write styles.
+let bounds=null;
+function stageRect(){return bounds??=stage.getBoundingClientRect()}
+stage.playerBounds=stageRect;
+function invalidateBounds(){bounds=null}
+new ResizeObserver(invalidateBounds).observe(stage);
+new MutationObserver(invalidateBounds).observe(stage,{attributes:true,attributeFilter:['class','style']});
+window.addEventListener('resize',invalidateBounds);
+window.addEventListener('scroll',invalidateBounds,true);
+stage.addEventListener('layered-layout-change',invalidateBounds);
+stage.addEventListener('layered-edit-mode',invalidateBounds);
+
 // Manually registered polygons on the approved raw house, in native image coordinates.
 // Narrow stair and roof surfaces have separate receiver IDs to prevent trails bridging tiers.
 const surfaces=[
@@ -170,23 +183,15 @@ const canvas=document.createElement('canvas');canvas.id='layered-player-fx';canv
 // Mask the pointer itself, so a moving branch can pass across its face
 // without copying any floor, glow or furniture back over the scene.
 // Sample only 48 x 56 CSS pixels, including the hat, tip and hover ring.
-// The breeze swaps the image URL at 20 fps. During a swap Chrome can
-// display the previous image but draw an empty one into a canvas. Sample
-// the most recently loaded frame until its replacement is ready.
+// Read the same frame displayed on the stage, including while the pointer is still.
 const blossoms=$('layered-blossom-tree');
-const canopy=document.createElement('canvas');
-canopy.width=0;
-function cacheCanopy(){
- if(!blossoms.complete||!blossoms.naturalWidth)return;
- if(canopy.width!==blossoms.naturalWidth||canopy.height!==blossoms.naturalHeight){
-  canopy.width=blossoms.naturalWidth;canopy.height=blossoms.naturalHeight;
- }
- const ctx=canopy.getContext('2d');
- ctx.globalCompositeOperation='copy';
- ctx.drawImage(blossoms,0,0);
-}
-blossoms.addEventListener('load',cacheCanopy);
-cacheCanopy();
+blossoms.addEventListener('sway-frame',()=>{
+ if(!last||cursor.hidden)return;
+ const box=shadowLayout['blossom-tree'];
+ if(!box)return;
+ const [x,y,w,h]=box,pad=56*W/(stageRect().width||W);
+ if(last.x>=x-pad&&last.x<=x+w+pad&&last.y>=y-pad&&last.y<=y+h+pad)requestFrame();
+});
 const stencil=document.createElement('canvas');
 stencil.width=96;stencil.height=112;
 const ink=stencil.getContext('2d',{willReadFrequently:true});
@@ -238,9 +243,9 @@ function applyDepth(){
  // Give the exposed portion a subtle fade only on a substantial overlap.
  cursor.toggleAttribute('data-object-overlap',covered>600);
 }
-function drawObjectDepth(){
+function drawObjectDepth(rect){
  if(!last||cursor.hidden||!maskSupported){clearDepth();return}
- const {x,y}=last,rect=stage.getBoundingClientRect(),s=rect.width/W;
+ const {x,y}=last,s=rect.width/W;
  if(!s){clearDepth();return}
  const left=x*s-23,top=y*s-44;
  let painted=false;
@@ -249,7 +254,7 @@ function drawObjectDepth(){
   if(!el||el.hidden||!box||gap<=0)return;
   const [bx,by,w,h]=box;
   if(bx*s>=left+48||by*s>=top+56||(bx+w)*s<=left||(by+h)*s<=top)return;
-  if(el===blossoms&&canopy.width)el=canopy;
+  if(el===blossoms&&blossoms.swayCanvas)el=blossoms.swayCanvas;
   else if(el instanceof HTMLImageElement){
    if(!el.naturalWidth)return;
   }else if(el instanceof HTMLCanvasElement)liveDepth=true;
@@ -294,10 +299,10 @@ stage.append(railWindow);
 const fg=railWindow.getContext('2d');
 const landingFace=new Path2D('M0 149H18L21 152V159L17 162H21L29 164 40 167 43 166 51 168 56 172 69 175 76 171H190V236H0Z M30 173L44 177V182L31 185Z');
 const stairReturn=new Path2D('M0 127H17V154L34 165 50 163V211H0Z');
-function drawRailWindow(){
+function drawRailWindow(rect){
  railWindow.hidden=true;
  if(!last||cursor.hidden)return;
- const {x,y}=last,s=stage.getBoundingClientRect().width/W;
+ const {x,y}=last,s=rect.width/W;
  const left=x*s-20,top=y*s-54;
  fg.setTransform(1,0,0,1,0,0);fg.clearRect(0,0,96,136);
  const foreground=[];
@@ -446,13 +451,13 @@ stage.playerPerformance=()=>{const a=perfSamples.slice();const sorted=a.map(v=>v
 function drawFrame(now){
  const begin=performance.now(),gap=lastFrameTime===null?0:now-lastFrameTime;lastFrameTime=now;
  raf=null;
+ const rect=stageRect();
  if(turnTime!==null&&last&&!cursor.hidden){
   stepTurn(performance.now());
-  const rect=stage.getBoundingClientRect();
   if(rect.width&&rect.height)Object.assign(last,placePlayer(last.cx-rect.left,last.cy-rect.top,rect));
   if(turnTime!==null)requestFrame();
  }
- const depthStart=performance.now();drawObjectDepth();drawRailWindow();const depthMs=performance.now()-depthStart;g.clearRect(0,0,W,H);if(!enabled()||cursor.hidden){canvas.hidden=true;return}canvas.hidden=false;g.save();g.beginPath();for(const [,p] of surfaces)trace(p);g.clip();if(shadow){const width=17*(1+shadow.dist/180);g.save();g.translate(shadow.x,shadow.y);g.scale(1,.40);const grad=g.createRadialGradient(0,0,0,0,0,width);grad.addColorStop(0,'rgba(30,25,35,'+Math.max(.25,.7-shadow.dist/190)*(shadow.edge??1)+')');grad.addColorStop(.65,'rgba(35,29,39,.22)');grad.addColorStop(1,'rgba(35,29,39,0)');g.fillStyle=grad;g.fillRect(-width,-width,width*2,width*2);g.restore()}
+ const depthStart=performance.now();drawObjectDepth(rect);drawRailWindow(rect);const depthMs=performance.now()-depthStart;g.clearRect(0,0,W,H);if(!enabled()||cursor.hidden){canvas.hidden=true;return}canvas.hidden=false;g.save();g.beginPath();for(const [,p] of surfaces)trace(p);g.clip();if(shadow){const width=17*(1+shadow.dist/180);g.save();g.translate(shadow.x,shadow.y);g.scale(1,.40);const grad=g.createRadialGradient(0,0,0,0,0,width);grad.addColorStop(0,'rgba(30,25,35,'+Math.max(.25,.7-shadow.dist/190)*(shadow.edge??1)+')');grad.addColorStop(.65,'rgba(35,29,39,.22)');grad.addColorStop(1,'rgba(35,29,39,0)');g.fillStyle=grad;g.fillRect(-width,-width,width*2,width*2);g.restore()}
 // A pointer event can arrive after the frame timestamp but before its callback.
 particles=particles.filter(p=>now-p.born<p.life);
 for(const p of particles){
@@ -577,7 +582,7 @@ function pressCushion(place,ms){
  clearLanding();
  const sofa=$('layered-sofa');
  if(!sofa.naturalWidth||sofa.hidden)return;
- const sr=sofa.getBoundingClientRect(),r=stage.getBoundingClientRect();
+ const sr=sofa.getBoundingClientRect(),r=stageRect();
  const x=place.x/W*r.width,y=place.y/H*r.height;
  Object.assign(dip.style,{left:'calc('+place.x/W*100+'% - 34px)',top:'calc('+place.y/H*100+'% - 25px)',zIndex:layerDepth('sofa')+1});
  fabric.setTransform(2,0,0,2,0,0);fabric.clearRect(0,0,68,42);
@@ -683,7 +688,7 @@ for(const [i,place] of seats.entries()){
 focusTarget('Open mailbox',[701,646,766,735],()=>stage.dispatchEvent(new Event('open-mailbox')));
 stage.addEventListener('click',e=>{
  if(!enabled()||e.target.closest('button,input,select,details'))return;
- const rect=stage.getBoundingClientRect(),x=(e.clientX-rect.left)*W/rect.width,y=(e.clientY-rect.top)*H/rect.height;
+ const rect=stageRect(),x=(e.clientX-rect.left)*W/rect.width,y=(e.clientY-rect.top)*H/rect.height;
  for(const place of seats){
   const [l,t,r,b]=place.area;
   if(!place.sofa&&(x<l||x>r||y<t||y>b))continue;
@@ -704,7 +709,7 @@ function leaveSofa(e,rect){
  const smooth=t=>t*t*(3-2*t);
  function tick(now){
   if(!exitTarget||!enabled()){hide();return}
-  const r=stage.getBoundingClientRect(),{cx,cy}=exitTarget;
+  const r=stageRect(),{cx,cy}=exitTarget;
   const u=cx-r.left,v=cy-r.top,t=Math.max(0,Math.min(1,(now-start)/duration));
   const tx=u-15-19*Math.cos(heading),ty=v-14-19*Math.sin(heading);
   const p=smooth(Math.max(0,(t-.13)/.87));
@@ -721,7 +726,7 @@ function leaveSofa(e,rect){
  }
  exitFrame=requestAnimationFrame(tick);
 }
-function move(e){if(!enabled()||e.pointerType==='touch'){hide();return}const rect=stage.getBoundingClientRect();if(!rect.width||!rect.height)return;const u=e.clientX-rect.left,v=e.clientY-rect.top;
+function move(e){if(!enabled()||e.pointerType==='touch'){hide();return}const rect=stageRect();if(!rect.width||!rect.height)return;const u=e.clientX-rect.left,v=e.clientY-rect.top;
 if(u<0||v<0||u>rect.width||v>rect.height){hide();return}
 if(exitTarget){exitTarget={cx:e.clientX,cy:e.clientY};return}
 if(seat){const [l,t,r,b]=seat.area,x=u*W/rect.width,y=v*H/rect.height;if(seat.sofa){const anchor=seat.pointer||{x:seat.x,y:seat.y};if(Math.hypot((x-anchor.x)*rect.width/W,(y-anchor.y)*rect.height/H)<18)return;if(animate()){leaveSofa(e,rect);return}}else if(x>=l-5&&x<=r+5&&y>=t-5&&y<=b+5)return;hide()}

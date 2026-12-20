@@ -463,11 +463,19 @@ nookPart('reading-lamp','Library • amber lantern',[528,163,66,70],[32,112,85,9
 const libraryIds=['observatory-library','library-east'];
 const bookPointer={x:-1,y:-1};
 stage.addEventListener('pointermove',event=>{
- const rect=stage.getBoundingClientRect();
+ const rect=stage.playerBounds?.()||stage.getBoundingClientRect();
  bookPointer.x=(event.clientX-rect.left)*1344/rect.width;
  bookPointer.y=(event.clientY-rect.top)*756/rect.height;
 });
 stage.addEventListener('pointerleave',()=>{bookPointer.x=bookPointer.y=-1});
+// Keep the final pixels on each shelf canvas. Both bays tip on either click.
+function shelfAtRest(id){
+ const shelf=shelves.get(id);
+ if(time-shelf.start<2.5)return false;
+ const [x,y,w,h]=shelf.box;
+ if(!shelf.down&&bookPointer.x>=x&&bookPointer.x<=x+w&&bookPointer.y>=y&&bookPointer.y<=y+h)return false;
+ return !shelf.rows.some(row=>row.hover?.some(pop=>pop>.005));
+}
 for(const [index,id] of libraryIds.entries()){
  const box=[547+39*index,217-8*index,40,109];
  rowOfBooks(id,[682,690,696,702,708,714,719,723,727],[21,21,18,22,21,21,20,19],276,.21,0,true);
@@ -1509,7 +1517,8 @@ function frame(ms){
   // Reuse settled rail pixels. Only the clicked object needs fast frames.
   const age=time-o.at;
   if(ready&&!wasHidden&&!paused&&!freeze){
-   if((fences[id]||staticDecor.has(id)||(id==='dome-lights'&&domeCache))&&age>2.5&&o.settled)continue;
+   if(o.settled&&libraryIds.includes(id)&&shelfAtRest(id)&&o.lastShelfStart===shelves.get(id).start)continue;
+   if((id==='wall-vault'||fences[id]||staticDecor.has(id)||(id==='dome-lights'&&domeCache))&&age>2.5&&o.settled)continue;
    if(!(id==='petals'&&gpuPetals?.active)&&age>2.6&&ms-o.painted<(prominent.has(id)?24:40))continue;
   }
   if(id==='petals'&&gpuPetals?.active){gpuPetals.draw(time,age);continue;}
@@ -1522,6 +1531,7 @@ function frame(ms){
   if(painted&&!urgent&&performance.now()-frameStart>=7)break;
   const {id,c,w}=o;
   o.settled=ready&&age>2.5;o.painted=ms;
+  if(libraryIds.includes(id))o.lastShelfStart=time-shelves.get(id).start>=2.5?shelves.get(id).start:null;
   cursor=(objects.indexOf(o)+1)%count;painted++;
   g=o.ctx;g.setTransform(o.density,0,0,o.density,0,0);g.clearRect(0,0,w,c.height/o.density);g.save();
   g.lineJoin='round';g.lineCap='round';const started=performance.now();o.draw(time,time-o.at);g.restore();const elapsed=performance.now()-started;const p=costs[id]||(costs[id]={ms:0,max:0,n:0,pixels:c.width*c.height});p.ms=p.n?p.ms*.9+elapsed*.1:elapsed;p.max=Math.max(p.max,elapsed);p.n++;p.pixels=c.width*c.height;
