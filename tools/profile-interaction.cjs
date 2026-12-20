@@ -9,13 +9,13 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const info=await browser.newBrowserCDPSession();
  const gpu=await info.send('SystemInfo.getInfo');
  await fs.writeFile('interaction-gpu.json',JSON.stringify(gpu,null,2));
- for(const variant of ['standard','batch']){
+ for(const variant of ['standard','batch','expanded']){
  for(const scenario of ['idle','movement','dash','sofa']){
  for(const pass of ['measure','trace']){
  const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  console.log('Starting',variant,scenario,pass);
- const target=new URL(url);target.searchParams.set('scene','layered');if(variant==='batch')target.searchParams.set('batch','1');else target.searchParams.delete('batch');
+ const target=new URL(url);target.searchParams.set('scene','layered');if(variant==='batch')target.searchParams.set('batch','1');else if(variant==='expanded')target.searchParams.set('batch','2');else target.searchParams.delete('batch');
  await page.goto(target.href,{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.getElementById('layered-stage')?.dataset.foundation==='raw'&&!document.getElementById('layered-house').hidden);
  await page.waitForTimeout(10000);
@@ -51,6 +51,6 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  }}}
  await fs.writeFile('interaction-results.json',JSON.stringify(results,null,2));
  console.log(JSON.stringify(results.map(({variant,scenario,pass,fps,p95,p99,actions,errors,batchGroups,batchMembers})=>({variant,scenario,pass,fps,p95,p99,actions,errors,batchGroups,batchMembers})),null,2));
- if(!results.some(r=>r.variant==='batch'&&r.batchMembers>0)||results.some(r=>r.errors.length||!Number.isFinite(r.fps)))process.exitCode=1;
+ if(!results.some(r=>r.variant==='expanded'&&r.batchMembers>0)||!results.some(r=>r.variant==='batch'&&r.batchMembers>0)||results.some(r=>r.errors.length||!Number.isFinite(r.fps)))process.exitCode=1;
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
