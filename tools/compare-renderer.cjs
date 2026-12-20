@@ -1,4 +1,4 @@
-// Same browser, viewport, artwork and timed pointer path. Swap only the four
+// Same browser, viewport, artwork and timed pointer path. Swap only the
 // changed runtime files. Reverse order to reduce runner warmup bias.
 const {chromium}=require('playwright');
 const path=require('node:path');
@@ -9,7 +9,7 @@ async function compare(browser,revision,round){
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  try{
-  await page.route(/\/(index\.html|engine\/layered-(home|player|editor)\.js)(\?.*)?$/,route=>{
+  await page.route(/\/(index\.html|engine\/(layered-(home|player|editor)|kitchen-sprites)\.js)(\?.*)?$/,route=>{
    const file=new URL(route.request().url()).pathname.slice(1);
    return route.fulfill({path:path.join(revision==='before'?'_baseline':'.',file)});
   });
@@ -33,8 +33,10 @@ async function compare(browser,revision,round){
   async function sample(scenario){
    const before=await metrics();
    await page.evaluate(()=>{
-    window.gaps=[];let prev;
-    function frame(t){if(prev)window.gaps.push(t-prev);prev=t;window.loop=requestAnimationFrame(frame)}
+    window.gaps=[];window.areas=[];let prev;
+    const fx=document.getElementById('layered-player-fx');
+    function frame(t){if(prev)window.gaps.push(t-prev);
+     if(!fx.hidden)window.areas.push(fx.width*fx.height);prev=t;window.loop=requestAnimationFrame(frame)}
     window.loop=requestAnimationFrame(frame);
    });
    const start=performance.now();
@@ -50,7 +52,9 @@ async function compare(browser,revision,round){
    const result=await stage.evaluate(s=>{
     cancelAnimationFrame(window.loop);
     const gaps=window.gaps.sort((a,b)=>a-b);
-    return {fps:1000*gaps.length/gaps.reduce((a,b)=>a+b,0),frames:gaps.length,p95:gaps[Math.floor(.95*gaps.length)],treeAt:window.treeAt,player:s.playerPerformance()};
+    const fxPixels=window.areas.reduce((a,b)=>a+b,0)/Math.max(1,window.areas.length);
+    const parts=document.querySelectorAll('#arched-kitchen canvas').length;
+    return {fxPixels,parts,fps:1000*gaps.length/gaps.reduce((a,b)=>a+b,0),frames:gaps.length,p95:gaps[Math.floor(.95*gaps.length)],treeAt:window.treeAt,player:s.playerPerformance()};
    });
    const after=await metrics();
    const layouts=(after.LayoutCount-before.LayoutCount)/result.frames;

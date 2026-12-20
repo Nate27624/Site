@@ -16,12 +16,13 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 1fcbe3400afcd38a0e55bcd87d4c7242d3323405
+          ref: ff253239840abad55312404c9dcbfbfa6bbbb48f
           path: _baseline
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /index.html
+            /engine/kitchen-sprites.js
             /engine/layered-home.js
             /engine/layered-player.js
             /engine/layered-editor.js

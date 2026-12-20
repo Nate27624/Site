@@ -364,7 +364,8 @@ export function animateKitchen({root,byId}){
   }
   align();stage.addEventListener('layered-layout-change',align);
   effects.push((t,age)=>{
-   c.hidden=editing()||!p.visible;
+   const hidden=editing()||!p.visible;
+   if(c.hidden!==hidden)c.hidden=hidden;
    if(c.hidden)return;
    g.setTransform(2,0,0,2,-2*x,-2*y);g.clearRect(x,y,w,h);
    g.save();draw(g,t,age);g.restore();
@@ -1109,6 +1110,18 @@ async function mountBistro({root,parts,base}){
    glow(g,x,y,23,'#fff3a2',dim?.02:.21)
   }
  });
+ // All three fixed surfaces precede the moving ivy. Preserve their original
+ // clipping and draw order, then release the temporary construction buffers.
+ const masonry=surface('gateway-stonework',42,118,628,433);
+ kitchen.insertBefore(masonry.canvas,apron.canvas);
+ masonry.drawImage(apron.canvas,143,350,419,201);
+ masonry.drawImage(wall.canvas,42,118,496,388);
+ masonry.drawImage(stone.canvas,466,190,204,285);
+ const pin=stone.canvas.pin;
+ masonry.canvas.pin={...pin,x:pin.x+2*(466-42),y:pin.y+2*(190-118)};
+ for(const ctx of [apron,wall,stone]){
+  ctx.canvas.remove();ctx.canvas.width=0;ctx.canvas.height=0;
+ }
  root.append(kitchen);
  // Keep the original roof garden, clock, dish, and door. Retire only the old fittings.
  for(const p of parts){

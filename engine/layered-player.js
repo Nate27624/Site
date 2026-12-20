@@ -163,7 +163,9 @@ function updateObjectShadows(x,y,roll,overlap){
  const sample=shadowSample(x,y,roll,overlap),active=[];
  for(const o of objectShadows){
   const {id,im,el}=o,box=shadowLayout[id]||layoutBases[id],deg=shadowLayout.rotations?.[id]||0,src=im.getAttribute('src');
-  const p=localShadow(sample,box,deg),z=layerDepth(id);
+  const p=localShadow(sample,box,deg);
+  if(!p){if(!el.hidden)el.hidden=true;continue}
+  const z=layerDepth(id);
   // The kitchen's upper-left corner is open sky above the rooftop stairs.
   const openSky=id==='kitchen'&&p&&p.u+p.rx<22&&p.v+p.ry<15;
   if(!p||openSky||behindSprite(id,x,y)||(id==='rug'&&z<layerDepth('player-fx'))||im.hidden||!src||!im.complete||!im.naturalWidth){el.hidden=true;continue}
@@ -276,7 +278,7 @@ function drawObjectDepth(rect){
  }
  // The island and stools live inside the independently scaled bistro.
  if(x<385+24/s&&x>140-24/s&&y>185&&y<380){
-  const parts=stage.querySelectorAll('#arched-kitchen [data-kitchen-part]');
+  const parts=stage.querySelectorAll('#arched-kitchen :is([data-kitchen-part^="cherry-stool-"],[data-kitchen-part="walnut-island"],[data-kitchen-part="fruit-bowl"],[data-kitchen-part="cookie-tray"],[data-kitchen-part="pastry-chef"],[data-kitchen-part="tangerine"])');
   for(const el of parts){
    const id=el.dataset.kitchenPart,stool=id.startsWith('cherry-stool-');
    if(!stool&&!['walnut-island','fruit-bowl','cookie-tray','pastry-chef','tangerine'].includes(id))continue;
@@ -445,9 +447,47 @@ function drawExhaustCel(g,cel,x,y,scale,alpha){
 
 function enabled(){return !stage.classList.contains('layout-editing')&&toggle.checked&&stage.dataset.foundation==='raw'&&!$('layered-house').hidden}
 function animate(){return motion.checked&&!reduce.matches}
-function trace(p){g.moveTo(...p[0]);for(const q of p.slice(1))g.lineTo(...q);g.closePath()}
+function trace(g,p){g.moveTo(...p[0]);for(const q of p.slice(1))g.lineTo(...q);g.closePath()}
+const floorClip=new Path2D();
+for(const [,points] of surfaces)trace(floorClip,points);
 const perfSamples=[];let lastFrameTime=null;
 stage.playerPerformance=()=>{const a=perfSamples.slice();const sorted=a.map(v=>v.work).sort((a,b)=>a-b);return {samples:a.length,meanWorkMs:a.length?a.reduce((n,v)=>n+v.work,0)/a.length:0,p95WorkMs:sorted[Math.max(0,Math.ceil(sorted.length*.95)-1)]||0,slowFrames:a.filter(v=>v.gap>25&&v.gap<100).length,depthMs:a.length?a.reduce((n,v)=>n+v.depth,0)/a.length:0}};
+// Work in integer scene pixels. Keep a small padded window around the
+// shadow and all living trail cels, including distant particles after a dash.
+let fxLeft=0,fxTop=0;
+function beginEffects(){
+ let l=W,t=H,r=0,b=0;
+ if(shadow){
+  const radius=Math.ceil(18*(1+shadow.dist/180));
+  l=shadow.x-radius;r=shadow.x+radius;t=shadow.y-radius;b=shadow.y+radius;
+ }
+ for(const p of particles){
+  // The largest cel is 7 by 8 at 2x. Smoke also rises by eight pixels.
+  l=Math.min(l,p.x-10);r=Math.max(r,p.x+10);
+  t=Math.min(t,p.y-26);b=Math.max(b,p.y+2);
+ }
+ if(r<=l||b<=t){canvas.hidden=true;return false}
+ l=Math.max(0,Math.floor(l));t=Math.max(0,Math.floor(t));
+ r=Math.min(W,Math.ceil(r));b=Math.min(H,Math.ceil(b));
+ // Grow immediately, shrink only after a wide trail clears.
+ function fit(size,need,limit){
+  if(need<=size&&need>size/3)return size;
+  return Math.min(limit,Math.max(128,Math.ceil((need+32)/128)*128));
+ }
+ const w=fit(canvas.width,r-l,W),h=fit(canvas.height,b-t,H);
+ const resized=w!==canvas.width||h!==canvas.height;
+ if(w!==canvas.width){canvas.width=w;canvas.style.width=w/W*100+'%'}
+ if(h!==canvas.height){canvas.height=h;canvas.style.height=h/H*100+'%'}
+ if(resized||l<fxLeft||r>fxLeft+w||t<fxTop||b>fxTop+h){
+  fxLeft=Math.max(0,Math.min(W-w,Math.floor((l+r-w)/2)));
+  fxTop=Math.max(0,Math.min(H-h,Math.floor((t+b-h)/2)));
+  canvas.style.transform='translate('+fxLeft/w*100+'%,'+fxTop/h*100+'%)';
+ }
+ if(canvas.hidden)canvas.hidden=false;
+ g.setTransform(1,0,0,1,-fxLeft,-fxTop);
+ g.clearRect(fxLeft,fxTop,w,h);
+ return true;
+}
 function drawFrame(now){
  const begin=performance.now(),gap=lastFrameTime===null?0:now-lastFrameTime;lastFrameTime=now;
  raf=null;
@@ -457,14 +497,18 @@ function drawFrame(now){
   if(rect.width&&rect.height)Object.assign(last,placePlayer(last.cx-rect.left,last.cy-rect.top,rect));
   if(turnTime!==null)requestFrame();
  }
- const depthStart=performance.now();drawObjectDepth(rect);drawRailWindow(rect);const depthMs=performance.now()-depthStart;g.clearRect(0,0,W,H);if(!enabled()||cursor.hidden){canvas.hidden=true;return}canvas.hidden=false;g.save();g.beginPath();for(const [,p] of surfaces)trace(p);g.clip();if(shadow){const width=17*(1+shadow.dist/180);g.save();g.translate(shadow.x,shadow.y);g.scale(1,.40);const grad=g.createRadialGradient(0,0,0,0,0,width);grad.addColorStop(0,'rgba(30,25,35,'+Math.max(.25,.7-shadow.dist/190)*(shadow.edge??1)+')');grad.addColorStop(.65,'rgba(35,29,39,.22)');grad.addColorStop(1,'rgba(35,29,39,0)');g.fillStyle=grad;g.fillRect(-width,-width,width*2,width*2);g.restore()}
+ const depthStart=performance.now();drawObjectDepth(rect);drawRailWindow(rect);const depthMs=performance.now()-depthStart;if(!enabled()||cursor.hidden){canvas.hidden=true;return}
+ particles=particles.filter(p=>now-p.born<p.life);
+ if(beginEffects()){
+ g.save();g.clip(floorClip);if(shadow){const width=17*(1+shadow.dist/180);g.save();g.translate(shadow.x,shadow.y);g.scale(1,.40);const grad=g.createRadialGradient(0,0,0,0,0,width);grad.addColorStop(0,'rgba(30,25,35,'+Math.max(.25,.7-shadow.dist/190)*(shadow.edge??1)+')');grad.addColorStop(.65,'rgba(35,29,39,.22)');grad.addColorStop(1,'rgba(35,29,39,0)');g.fillStyle=grad;g.fillRect(-width,-width,width*2,width*2);g.restore()}
 // A pointer event can arrive after the frame timestamp but before its callback.
-particles=particles.filter(p=>now-p.born<p.life);
 for(const p of particles){
  const elapsed=Math.max(0,now-p.born),age=elapsed/p.life,frames=exhaustCels[p.kind];
  const frame=p.kind==='smoke'?Math.min(frames.length-1,Math.floor(age*frames.length)):(Math.floor(elapsed/58)+p.seed)%frames.length;
  drawExhaustCel(g,frames[frame],p.x,p.y-(p.kind==='smoke'?8*age:0),p.kind==='smoke'?(age>.65?2:1):p.scale,p.kind==='smoke'?.4*Math.min(1,age*9)*(1-age):.92*Math.min(1,(1-age)/.32))}
-g.restore();g.globalAlpha=1;perfSamples.push({work:performance.now()-begin,gap,depth:depthMs});if(perfSamples.length>240)perfSamples.shift();canvas.dataset.fire=String(particles.filter(p=>p.kind==='flame').length);canvas.dataset.smoke=String(particles.filter(p=>p.kind==='smoke').length);if(particles.length||((!railWindow.hidden||liveDepth)&&animate()))requestFrame()}
+g.restore();g.globalAlpha=1;
+ }
+ perfSamples.push({work:performance.now()-begin,gap,depth:depthMs});if(perfSamples.length>240)perfSamples.shift();canvas.dataset.fire=String(particles.filter(p=>p.kind==='flame').length);canvas.dataset.smoke=String(particles.filter(p=>p.kind==='smoke').length);if(particles.length||((!railWindow.hidden||liveDepth)&&animate()))requestFrame()}
 stage.addEventListener('layered-layout-change',requestFrame);
 const railObserver=new MutationObserver(requestFrame);
 function watchRails(){

@@ -1440,6 +1440,8 @@ const gpuPetals=new URLSearchParams(location.search).get('gpu')==='1'&&window.cr
  stage.dataset.gpuPetals=gpuPetals?.active?'webgl':'canvas';
 let time=0,last=-1,paused=false;
 const costs=stage.roomProfile={};
+// Repaint on activation, restoration or layout changes, then retain the final pixels.
+const retained=new Set(['wall-vault','library-recess','console-shadow','crystal-cabinet','cabinet-drawer-0','cabinet-drawer-1','study-books','desk-keys','media-console']);
 const staticDecor=new Set(['study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
 // Opt-in experiment: only adjacent, settled, untransformed static layers.
 const batchEnabled=['1','2'].includes(new URLSearchParams(location.search).get('batch'));
@@ -1505,7 +1507,9 @@ function frame(ms){
  const raw=stage.dataset.foundation==='raw'&&!$('layered-house').hidden;
  if(!freeze)time+=Math.min(.12,Math.max(0,(ms-last)/1000));
  last=ms;
- for(const o of objects){
+ const count=objects.length;
+ for(let i=0;i<count;i++){
+  const index=(cursor+i)%count,o=objects[index];
   const {id,c,w,h,parent}=o;
   const hidden=!raw||(parent?parent.hidden||(freeze&&id!=='water'):!o.enabled.checked)||
    (gardenParts.has(id)&&$('layered-greenhouse').hidden);
@@ -1518,21 +1522,21 @@ function frame(ms){
   const age=time-o.at;
   if(ready&&!wasHidden&&!paused&&!freeze){
    if(o.settled&&libraryIds.includes(id)&&shelfAtRest(id)&&o.lastShelfStart===shelves.get(id).start)continue;
-   if((id==='wall-vault'||fences[id]||staticDecor.has(id)||(id==='dome-lights'&&domeCache))&&age>2.5&&o.settled)continue;
+   if((retained.has(id)||fences[id]||staticDecor.has(id)||(id==='dome-lights'&&domeCache))&&age>2.5&&o.settled)continue;
    if(!(id==='petals'&&gpuPetals?.active)&&age>2.6&&ms-o.painted<(prominent.has(id)?24:40))continue;
   }
   if(id==='petals'&&gpuPetals?.active){gpuPetals.draw(time,age);continue;}
-  due.push({o,age,urgent:wasHidden||!Number.isFinite(o.painted)||age<2.6});
+  due.push({o,index,age,urgent:wasHidden||!Number.isFinite(o.painted)||age<2.6});
  }
- const count=objects.length;
- due.sort((a,b)=>Number(b.urgent)-Number(a.urgent)||((objects.indexOf(a.o)-cursor+count)%count)-((objects.indexOf(b.o)-cursor+count)%count));
+ // Stable partition preserves the circular order within each priority.
+ due.sort((a,b)=>Number(b.urgent)-Number(a.urgent));
  let painted=0;
- for(const {o,age,urgent} of due){
+ for(const {o,index,age,urgent} of due){
   if(painted&&!urgent&&performance.now()-frameStart>=7)break;
   const {id,c,w}=o;
   o.settled=ready&&age>2.5;o.painted=ms;
   if(libraryIds.includes(id))o.lastShelfStart=time-shelves.get(id).start>=2.5?shelves.get(id).start:null;
-  cursor=(objects.indexOf(o)+1)%count;painted++;
+  cursor=(index+1)%count;painted++;
   g=o.ctx;g.setTransform(o.density,0,0,o.density,0,0);g.clearRect(0,0,w,c.height/o.density);g.save();
   g.lineJoin='round';g.lineCap='round';const started=performance.now();o.draw(time,time-o.at);g.restore();const elapsed=performance.now()-started;const p=costs[id]||(costs[id]={ms:0,max:0,n:0,pixels:c.width*c.height});p.ms=p.n?p.ms*.9+elapsed*.1:elapsed;p.max=Math.max(p.max,elapsed);p.n++;p.pixels=c.width*c.height;
  }
