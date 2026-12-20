@@ -39,7 +39,8 @@ try:
         room.wait_for(state='visible')
         assert room.locator('[data-kitchen-part^="cherry-stool-"]').count() == 3
         assert room.locator('[data-kitchen-part^="hanging-pan-"]').count() == 4
-        for name in ('pastry-chef', 'walnut-island', 'simmer', 'enamel-fridge', 'espresso-machine'):
+        for name in ('pastry-chef', 'walnut-island', 'simmer', 'enamel-fridge', 'espresso-machine',
+                     'gateway-stonework', 'gateway-ivy'):
             assert room.locator(f'[data-kitchen-part="{name}"]').is_visible()
         for name in ('portal-vortex', 'clock-face', 'satellite-dish'):
             assert page.locator(f'[data-kitchen-part="{name}"]').is_visible()
@@ -66,6 +67,23 @@ try:
                     && alpha('tea-light',30,17)>150 && alpha('garden-blooms',42,39)>150;
             }""")
             assert not page.locator('#layered-botanical-table, #layered-footstool').count()
+            # Follow the shared pier down to its base in on-screen coordinates.
+            # Its sky opening must stay clear so the portal can animate underneath.
+            assert page.evaluate("""() => {
+                const s=document.getElementById('layered-stage').getBoundingClientRect();
+                const c=document.querySelector('[data-kitchen-part="gateway-stonework"]');
+                const b=c.getBoundingClientRect(), g=c.getContext('2d');
+                const alpha=(x,y)=>g.getImageData(
+                    (s.x+x*s.width/1344-b.x)*c.width/b.width,
+                    (s.y+y*s.height/756-b.y)*c.height/b.height,1,1).data[3];
+                return [221,238,246,271,286,304,325].every(y=>alpha(405,y)>180)
+                    && alpha(454,190)>180 && alpha(448,260)<15;
+            }""")
+            # Exercise each portal entrance at a different scale.
+            page.mouse.click(*point(406 if width == 1344 else 447,278))
+            passage=stage.locator('canvas.passage')
+            passage.wait_for(state='attached',timeout=3500)
+            passage.wait_for(state='detached',timeout=8000)
             # Both library bays cascade together. Hover affects one spine only.
             west = page.locator('#layered-observatory-library')
             east = page.locator('#layered-library-east')

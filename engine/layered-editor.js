@@ -372,28 +372,50 @@ function nookPart(id,label,box,src,d,animate,originX=480,originY=78){
   if(animate)animate(t,a,paint);else paint();
  });
 }
-// Portal jamb and sill follow the two different slopes of the wall and floor.
+// Portal jamb and sill share the gateway's floor coordinates. The far
+// corners land on the column bases at (419,334) and (490,318).
 let portalAt=-10;
-stage.addEventListener('click',event=>{
- const r=stage.getBoundingClientRect(),x=(event.clientX-r.left)*1344/r.width,y=(event.clientY-r.top)*756/r.height;
- if(x>417&&x<483&&y>200&&y<338)portalAt=time;
-});
-sprite('portal-return','Portal • masonry and reflected light',[385,146,128,214],t=>{
- const pulse=Math.max(0,1-Math.abs(t-portalAt-1));
- function stone(d,fill,edge='#492538'){
-  const p=new Path2D(d);g.fillStyle=fill;g.fill(p);g.strokeStyle=edge;g.lineWidth=.85;g.stroke(p);
+stage.addEventListener('portal-enter',()=>{if(motion.checked&&!reduce.matches)portalAt=time});
+sprite('portal-return','Portal • threshold and reflected light',[365,151,184,225],t=>{
+ const age=t-portalAt,pulse=age<2.4?sin(PI*age/2.4)**2:0;
+ g.translate(-365,-151);
+ // The arch and stone medallion pick up light from opposite sides.
+ halo(387,222,22,'#ff9839',.21);
+ halo(453,181,24,'#ffb749',.18);
+ halo(405.7,278.5,9,'#94caff',.24+.55*pulse);
+ star(405.7,278.5,1.7+1.5*pulse,'#edffff');
+ // Reflections run along the floor joints and fade into the warm tiles.
+ g.save();g.translate(454,327);g.transform(1,-16/71,1,.28,0,0);
+ contact(6,4,46,10);
+ g.beginPath();g.rect(-37,0,74,57);g.clip();
+ g.fillStyle=ramp(0,0,0,56,'#57418094','#a272ea60','#d394fc25','#9966ff00');
+ g.fillRect(-37,0,74,57);
+ g.globalCompositeOperation='lighter';
+ halo(0,5,39,'#644dad',.37+.36*pulse);
+ halo(-6,12,19,'#498aff',.18+.25*pulse);
+ g.restore();
+ // A low, beveled stoop with a contact shadow under the front lip.
+ g.save();g.translate(419,334);g.transform(1,-16/71,0,1,0,0);
+ contact(46,11,45,5);
+ function stone(d,fill,edge='#482335',width=.9){
+  const p=new Path2D(d);g.fillStyle=fill;g.fill(p);
+  if(edge){g.strokeStyle=edge;g.lineWidth=width;g.stroke(p)}
  }
- g.save();g.translate(78,188);g.transform(1,-.2,.55,.28,0,0);
- halo(0,0,49,'#b388ff',.42+.24*pulse);g.restore();
- g.translate(3,.5);g.transform(1.12,-.005,0,1,-4,0);
- stone('M32 188L94 172 104 175V180L42 196 32 193Z','#67445e');
+ stone('M0 0L10 5.4H81V10L10 10 0 5Z',ramp(0,1,0,10,'#43233d','#845468','#60384a'));
+ stone('M0 0L10 5.4V10L0 5Z','#502a40');
+ const w=71/4;
  for(let j=0;j<4;j++){
-  g.save();g.translate(32+15.5*j,188-4*j);
-  stone('M0 0L15.5 -4 25.5 -1 10 3Z',ramp(8,-4,11,3,'#8668ae','#ecd3fd','#b28299'));
-  path('#ffdaae',.7,11,3,24,-.5);path('#432e4b',.8,10,4,10,7);g.restore();
+  g.save();g.translate(j*w,0);
+  stone('M0 0H17.75L27.75 5.4H10Z',ramp(0,0,0,5.5,'#7354a7','#bb9ee4','#ead5ef','#b89391'));
+  path('#ffe1b7',.8,10.5,5.6,26.6,5.6);
+  path('#452138',.9,10,6,10,9.6);
+  path('#ffc77e61',.65,11,6.4,11,8.7);
+  g.restore();
  }
- path('#c5afff',1.3,36,187,93,172);
- halo(45,179,24,'#9765ff',.22+.3*pulse);
+ path('#dcb4ff',1.1,.5,.1,70,.1);
+ g.restore();
+ halo(435,329,23,'#8647ee',.26+.18*pulse);
+ halo(477,319,20,'#926bff',.22+.18*pulse);
 });
 nookPart('library-arch','Library • masonry arch',[503,80,150,222],[0,0,192,300],
  'M0 38L11 33 5 26 16 26 22 12 26 23 39 17 38 30 51 27 57 17 64 18 74 6 77 19 89 22 84 32 91 43 116 38 144 38 144 20 100 16 100 11 145 14 153 10 162 15 162 32 187 37V65L180 66 180 80 188 80V98L175 103V248L152 254V178L49 199 47 182 32 179 25 174 10 180 0 192Z',
