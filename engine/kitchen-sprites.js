@@ -972,7 +972,9 @@ async function mountBistro({root,parts,base}){
   const x=i/4%47,y=Math.floor(i/188);
   const r=rgba[i],v=rgba[i+1],b=rgba[i+2];
   rgba[i+3]*=Math.min(1,Math.max(0,(v-.72*r+2)/12))*Math.min(1,Math.max(0,(v-b+1)/12));
-  if((y>53&&x>30)||(y>91&&x>25)||(y>76&&x<6))rgba[i+3]=0;
+  // The lamp next to the vine is the same gold as its tips. Follow
+  // the narrowing stem to keep that sliver out of the leaf mask.
+  if((y>53&&x>30)||(y>65&&x>26)||(y>91&&x>24)||(y>76&&x<6))rgba[i+3]=0;
  }
  leaves.putImageData(pixels,0,0);
  animate('gateway-ivy',[490,154,85,183],g=>{
