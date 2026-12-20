@@ -9,11 +9,14 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const info=await browser.newBrowserCDPSession();
  const gpu=await info.send('SystemInfo.getInfo');
  await fs.writeFile('interaction-gpu.json',JSON.stringify(gpu,null,2));
+ for(const variant of ['standard','batch']){
  for(const scenario of ['idle','movement','dash','sofa']){
  for(const pass of ['measure','trace']){
  const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(url,{waitUntil:'domcontentloaded'});
+ console.log('Starting',variant,scenario,pass);
+ const target=new URL(url);target.searchParams.set('scene','layered');if(variant==='batch')target.searchParams.set('batch','1');else target.searchParams.delete('batch');
+ await page.goto(target.href,{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.getElementById('layered-stage')?.dataset.foundation==='raw'&&!document.getElementById('layered-house').hidden);
  await page.waitForTimeout(10000);
  const box=await page.locator('#layered-stage').boundingBox();
@@ -36,17 +39,18 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  else if(scenario==='dash'){await move(actions%2?900:350,actions%2?440:400);actions++;await sleep(120)}
  else {await move(480,395);await page.mouse.click(...point(480,395));await sleep(450);await move(700,480);actions++;await sleep(650)}
  }
- const sample=await page.evaluate(()=>{window.__interactionRunning=false;const g=window.__interactionGaps.slice(1),s=g.slice().sort((a,b)=>a-b),q=p=>s[Math.min(s.length-1,Math.floor(s.length*p))];return {fps:1000*g.length/g.reduce((a,b)=>a+b,0),p50:q(.5),p95:q(.95),p99:q(.99),slowFrames:g.filter(x=>x>25).length,frames:g.length,player:document.getElementById('layered-stage')?.playerPerformance?.(),room:document.getElementById('layered-stage')?.roomProfile}});
+ const sample=await page.evaluate(()=>{window.__interactionRunning=false;const g=window.__interactionGaps.slice(1),s=g.slice().sort((a,b)=>a-b),q=p=>s[Math.min(s.length-1,Math.floor(s.length*p))];return {fps:1000*g.length/g.reduce((a,b)=>a+b,0),p50:q(.5),p95:q(.95),p99:q(.99),slowFrames:g.filter(x=>x>25).length,frames:g.length,player:document.getElementById('layered-stage')?.playerPerformance?.(),batchGroups:Number(document.getElementById('layered-stage')?.dataset.batchGroups||0),batchMembers:Number(document.getElementById('layered-stage')?.dataset.batchMembers||0),room:document.getElementById('layered-stage')?.roomProfile}});
  const after=await cdp.send('Performance.getMetrics');
  if(pass==='trace'){
- const {profile}=await cdp.send('Profiler.stop');await fs.writeFile('interaction-'+scenario+'.cpuprofile',JSON.stringify(profile));
- const done=new Promise(resolve=>cdp.once('Tracing.tracingComplete',resolve));await cdp.send('Tracing.end');const {stream}=await done;const file=await fs.open('interaction-'+scenario+'.trace.json','w');try{while(true){const r=await cdp.send('IO.read',{handle:stream});await file.write(r.base64Encoded?Buffer.from(r.data,'base64'):r.data);if(r.eof)break}}finally{await file.close();await cdp.send('IO.close',{handle:stream})}
+ const {profile}=await cdp.send('Profiler.stop');await fs.writeFile('interaction-'+variant+'-'+scenario+'.cpuprofile',JSON.stringify(profile));
+ const done=new Promise(resolve=>cdp.once('Tracing.tracingComplete',resolve));await cdp.send('Tracing.end');const {stream}=await done;const file=await fs.open('interaction-'+variant+'-'+scenario+'.trace.json','w');try{while(true){const r=await cdp.send('IO.read',{handle:stream});await file.write(r.base64Encoded?Buffer.from(r.data,'base64'):r.data);if(r.eof)break}}finally{await file.close();await cdp.send('IO.close',{handle:stream})}
  }
- results.push({scenario,pass,actions,...sample,errors,metrics:after.metrics.map(m=>({name:m.name,delta:m.value-(before.metrics.find(b=>b.name===m.name)?.value||0)}))});
+ results.push({variant,scenario,pass,actions,...sample,errors,metrics:after.metrics.map(m=>({name:m.name,delta:m.value-(before.metrics.find(b=>b.name===m.name)?.value||0)}))});
+ console.log(JSON.stringify({variant,scenario,pass,fps:sample.fps,p95:sample.p95,batchGroups:sample.batchGroups,batchMembers:sample.batchMembers,errors}));
  await page.close();
- }}
+ }}}
  await fs.writeFile('interaction-results.json',JSON.stringify(results,null,2));
- console.log(JSON.stringify(results.map(({scenario,pass,fps,p95,p99,actions,errors})=>({scenario,pass,fps,p95,p99,actions,errors})),null,2));
+ console.log(JSON.stringify(results.map(({variant,scenario,pass,fps,p95,p99,actions,errors,batchGroups,batchMembers})=>({variant,scenario,pass,fps,p95,p99,actions,errors,batchGroups,batchMembers})),null,2));
  if(results.some(r=>r.errors.length||!Number.isFinite(r.fps)))process.exitCode=1;
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
