@@ -243,7 +243,11 @@ function drawBreeze(g,base,groups,t){
   g.save();g.translate(px,py);g.rotate(angle*bend);g.drawImage(sprite,-px,-py);g.restore();
  }
 }
+let treePreparing=false;
+ async function waitVisible(){if(!document.hidden)return;await new Promise(resolve=>{function resume(){if(!document.hidden){document.removeEventListener('visibilitychange',resume);resolve()}}document.addEventListener('visibilitychange',resume)})}
 async function prepareTreeSway(){
+ if(treePreparing||treeFrames.length||document.hidden||!treeMotion.checked||reducedMotion.matches)return;
+ treePreparing=true;
  const urls=[];
  try{
   const original=new Image();original.src=tree.dataset.src+version;await original.decode();
@@ -251,6 +255,7 @@ async function prepareTreeSway(){
   // Encode small groups concurrently so idle callbacks do not serialize every frame.
   const pending=[];
   for(let i=0;i<swayFrameCount;i++){
+   if(i%8===0){await waitVisible();await new Promise(resolve=>setTimeout(resolve,0));}
    drawBreeze(g,base,groups,i*2*Math.PI/swayFrameCount);
    pending.push(new Promise(resolve=>g.canvas.toBlob(resolve,'image/png')));
    if(pending.length<8&&i+1<swayFrameCount)continue;
@@ -259,13 +264,13 @@ async function prepareTreeSway(){
    urls.push(URL.createObjectURL(blob));
    }
   }
-  for(let i=0;i<urls.length;i+=8){await Promise.all(urls.slice(i,i+8).map(async url=>{const im=new Image();im.src=url;await im.decode()}));await new Promise(resolve=>setTimeout(resolve,0));}
+  for(let i=0;i<urls.length;i+=8){await waitVisible();await Promise.all(urls.slice(i,i+8).map(async url=>{const im=new Image();im.src=url;await im.decode()}));await new Promise(resolve=>setTimeout(resolve,0));}
   treeFrames=urls;tree.dataset.swayFrameCount=String(swayFrameCount);tree.dataset.swayReady='true';syncTreeSway();
- }catch(e){for(const url of urls)URL.revokeObjectURL(url);tree.dataset.swayReady='false';treeMotion.checked=false;treeMotion.disabled=true;stopTreeSway()}
+ }catch(e){for(const url of urls)URL.revokeObjectURL(url);tree.dataset.swayReady='false';treeMotion.checked=false;treeMotion.disabled=true;stopTreeSway()}finally{treePreparing=false}
 }
 new MutationObserver(syncTreeSway).observe(tree,{attributes:true,attributeFilter:['hidden']});
 treeMotion.addEventListener('input',syncTreeSway);reducedMotion.addEventListener('change',syncTreeSway);
-document.addEventListener('visibilitychange',syncTreeSway);stage.addEventListener('layered-edit-mode',syncTreeSway);
+document.addEventListener('visibilitychange',()=>{syncTreeSway();if(!document.hidden&&!treeFrames.length)deferTree()});treeMotion.addEventListener('input',()=>{if(treeMotion.checked&&!treeFrames.length)deferTree()});reducedMotion.addEventListener('change',()=>{if(!reducedMotion.matches&&!treeFrames.length)deferTree()});stage.addEventListener('layered-edit-mode',syncTreeSway);
 // Defer expensive frame preparation until the initial scene has loaded.
 function deferTree(){if('requestIdleCallback' in window)requestIdleCallback(()=>prepareTreeSway(),{timeout:2500});else setTimeout(prepareTreeSway,350)}
 if(document.readyState==='complete')deferTree();else window.addEventListener('load',deferTree,{once:true});
