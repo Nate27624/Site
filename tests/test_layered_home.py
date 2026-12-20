@@ -84,6 +84,40 @@ try:
             passage=stage.locator('canvas.passage')
             passage.wait_for(state='attached',timeout=3500)
             passage.wait_for(state='detached',timeout=8000)
+            # Approach vertically so the pointer's axle settles just above the
+            # mouse. Verify the actual silhouette and the animated opacity.
+            def cross(x, y):
+                page.mouse.move(*point(x,y-60))
+                page.mouse.move(*point(x,y))
+                page.wait_for_function("""() => {
+                    const p=document.getElementById('layered-player');
+                    const style=getComputedStyle(p);
+                    return p.hasAttribute('data-object-overlap')
+                      && style.maskImage.includes('pointer-depth')
+                      && +style.opacity<.95 && +style.opacity>.7
+                      && [...document.querySelectorAll('#pointer-depth path')]
+                          .some(path=>path.getAttribute('d'));
+                }""", timeout=4000)
+
+            def clear_at(x, y):
+                page.mouse.move(*point(x,y))
+                page.wait_for_function("""() => {
+                    const p=document.getElementById('layered-player');
+                    const style=getComputedStyle(p);
+                    return !p.hidden && !p.hasAttribute('data-object-overlap')
+                      && style.maskImage==='none' && +style.opacity===1;
+                }""", timeout=4000)
+
+            cross(365,416)  # sofa
+            clear_at(365,477)
+            cross(122,398)  # blossoms
+            clear_at(122,546)
+            cross(500,485)  # tabletop
+            clear_at(500,532)
+            cross(991,431)  # desk chair
+            clear_at(991,483)
+            cross(211,338)  # kitchen island
+            clear_at(720,380)
             # Both library bays cascade together. Hover affects one spine only.
             west = page.locator('#layered-observatory-library')
             east = page.locator('#layered-library-east')
@@ -183,6 +217,8 @@ try:
             for x,y in [(368,410), (991,420), (1137,211)]:
                 page.mouse.click(*point(x,y))
                 assert player.is_visible() and player.get_attribute('data-seat') == 'seated'
+                assert player.get_attribute('data-object-overlap') is None
+                assert player.evaluate("el=>getComputedStyle(el).maskImage==='none'")
                 page.mouse.move(*point(727,381))
                 assert player.get_attribute('data-seat') is None
                 assert player.get_attribute('data-drive') == 'roll'

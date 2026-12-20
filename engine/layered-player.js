@@ -33,6 +33,44 @@ const railPaths=[
  // Follow the curved rear sill through the lantern posts.
  {id:'observatory-rail',box:[543,193,312,90],paths:[[[552,271],[610,260],[670,253],[745,250],[810,253],[845,256]]]}
 ];
+// Ground contact in local percentages. Sloped fronts can have several feet,
+// particularly the inside corners of the sectional and the study desk.
+// Each row shares one depth line, but uses every part's own live silhouette.
+const depthGroups=[
+ ['sofa napping-cat',[[0,82],[18,99],[27,91],[57,57],[87,82],[100,68]]],
+ ['coffee-table',[[0,66],[47,99],[100,71]]],
+ ['lounge-books',95],
+ ['media-console mountain-screen',[[0,80],[25,98],[100,78]]],
+ ['blossom-tree',96],['tree-roots',94],['pond-lamp',96],
+ ['workstation desk-monitors desk-keys desk-keyboard-left desk-mug desk-succulent',
+  [[0,88],[15,99],[45,70],[85,99],[100,86]]],
+ ['desk-chair',96],['portrait',98],
+ ['crystal-cabinet cabinet-globe cabinet-drawer-0 cabinet-drawer-1',96],
+ ['lectern open-journal',94],['brass-scope',96],
+ ['garden-table tea-light',95],['reading-chair',95],
+ ['lab-bench lab-drawers lab-puppy lab-tools',[[0,74],[58,99],[100,78]]],
+ ['server-rack',98],['lab-vials',96],['lab-core',97],['lab-bin',98],
+ ['mailbox mail-post mail-door mail-letter mail-flag mail-garden',94],
+ ...['lounge-palm','study-palm','potted-plant','balcony-palm','terrace-fern','lab-planter']
+   .map(id=>[id,96])
+].map(([names,front])=>({ids:names.split(' '),front}));
+function contactY(front,u){
+ if(typeof front==='number')return front;
+ for(let i=1;i<front.length;i++){
+  const [x0,y0]=front[i-1],[x1,y1]=front[i];
+  if(u<=x1)return y0+(y1-y0)*Math.max(0,(u-x0)/(x1-x0));
+ }
+ return front[front.length-1][1];
+}
+function frontGap(box,front,x,y){
+ const [l,t,w,h]=box;
+ return t+h*contactY(front,100*(x-l)/w)/100-y;
+}
+function behindSprite(id,x,y){
+ const group=depthGroups.find(row=>row.ids.includes(id));
+ const box=group&&shadowLayout[group.ids[0]];
+ return box&&frontGap(box,group.front,x,y)>0;
+}
 let shadowLayout=layoutBases;
 function railSegments(layout){
  const extra=Object.entries(stage.terraceSpans||{}).map(([id,{box,paths}])=>({id,box,paths}));
@@ -115,7 +153,7 @@ function updateObjectShadows(x,y,roll,overlap){
   const p=localShadow(sample,box,deg),z=layerDepth(id);
   // The kitchen's upper-left corner is open sky above the rooftop stairs.
   const openSky=id==='kitchen'&&p&&p.u+p.rx<22&&p.v+p.ry<15;
-  if(!p||openSky||(id==='rug'&&z<layerDepth('player-fx'))||im.hidden||!src||!im.complete||!im.naturalWidth){el.hidden=true;continue}
+  if(!p||openSky||behindSprite(id,x,y)||(id==='rug'&&z<layerDepth('player-fx'))||im.hidden||!src||!im.complete||!im.naturalWidth){el.hidden=true;continue}
   const key=box.join(',')+':'+deg+':'+z;
   if(o.geometry!==key){const [bx,by,bw,bh]=box;Object.assign(el.style,{left:bx/W*100+'%',top:by/H*100+'%',width:bw/W*100+'%',height:bh/H*100+'%',transform:'rotate('+deg+'deg)',zIndex:String(z)});o.geometry=key}
   if(o.src!==src){const url='url("'+src+'")';el.style.maskImage=url;el.style.webkitMaskImage=url;o.src=src}
@@ -124,12 +162,111 @@ function updateObjectShadows(x,y,roll,overlap){
  }
  stage.dataset.shadowReceivers=active.join(' ');
 }
-function refreshObjectShadows(){drawRailWindow();if(last&&!cursor.hidden)updateObjectShadows(last.x,last.y,!!receiver(last.x,last.y),blocked(last.x,last.y));else clearObjectShadows();}
+function refreshObjectShadows(){if(last)requestFrame();if(last&&!cursor.hidden)updateObjectShadows(last.x,last.y,!!receiver(last.x,last.y),blocked(last.x,last.y));else clearObjectShadows();}
 objectShadowToggle.addEventListener('input',refreshObjectShadows);
 const shadowObserver=new MutationObserver(refreshObjectShadows);
 for(const {im} of objectShadows){shadowObserver.observe(im,{attributes:true,attributeFilter:['hidden','src']});im.addEventListener('load',refreshObjectShadows)}
 const canvas=document.createElement('canvas');canvas.id='layered-player-fx';canvas.width=W;canvas.height=H;canvas.hidden=true;canvas.setAttribute('aria-hidden','true');stage.append(canvas,cursor);const g=canvas.getContext('2d');
-// Only rail pixels can cross the pointer. Drawing a small window of the
+// Mask the pointer itself, so a moving branch can pass across its face
+// without copying any floor, glow or furniture back over the scene.
+// Sample only 48 x 56 CSS pixels, including the hat, tip and hover ring.
+const stencil=document.createElement('canvas');
+stencil.width=96;stencil.height=112;
+const ink=stencil.getContext('2d',{willReadFrequently:true});
+const maskDefs=document.createElementNS('http://www.w3.org/2000/svg','svg');
+maskDefs.setAttribute('aria-hidden','true');
+maskDefs.style.cssText='position:absolute;width:0;height:0;pointer-events:none';
+maskDefs.innerHTML=`<defs>
+ <mask id="pointer-depth" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="-9" y="-12" width="48" height="56" mask-type="luminance">
+  <rect x="-9" y="-12" width="48" height="56" fill="white"/>
+  <g transform="translate(-9 -12) scale(.5)" fill="black">
+   <path opacity=".22"/><path opacity=".49"/><path opacity=".73"/>
+  </g>
+ </mask>
+</defs>`;
+stage.append(maskDefs);
+const maskPaths=[...maskDefs.querySelectorAll('path')];
+let liveDepth=false;
+function clearDepth(){
+ liveDepth=false;
+ if(cursor.style.maskImage||cursor.style.webkitMaskImage){
+  cursor.style.maskImage='';cursor.style.webkitMaskImage='';
+ }
+ delete cursor.dataset.objectOverlap;
+}
+// Ignore soft shadow pixels. Three strengths preserve anti-aliased edges
+// and leave a dim locator when the entire arrow is behind a solid sprite.
+function applyDepth(){
+ const {width:w,height:h}=stencil;
+ const pixels=ink.getImageData(0,0,w,h).data,lines=['','','',''];
+ let covered=0;
+ for(let j=0;j<h;j++){
+  let start=0,level=0;
+  for(let i=0;i<=w;i++){
+   const alpha=i<w?pixels[(j*w+i)*4+3]:0;
+   const k=alpha<78?0:alpha<139?1:alpha<206?2:3;
+   if(k&&(i-48)**2+(j-52)**2<529)covered+=k;
+   if(level===k)continue;
+   if(level)lines[level]+='M'+start+' '+j+'h'+(i-start)+'v1H'+start+'Z';
+   start=i;level=k;
+  }
+ }
+ if(!lines[1]&&!lines[2]&&!lines[3]){
+  cursor.style.maskImage='';cursor.style.webkitMaskImage='';
+ }else{
+  maskPaths.forEach((p,i)=>{if(p.getAttribute('d')!==lines[i+1])p.setAttribute('d',lines[i+1])});
+  const url='url("#pointer-depth")';
+  cursor.style.webkitMaskImage=url;cursor.style.maskImage=url;
+ }
+ // Give the exposed portion a subtle fade only on a substantial overlap.
+ cursor.toggleAttribute('data-object-overlap',covered>600);
+}
+function drawObjectDepth(){
+ if(!last||cursor.hidden||!maskSupported){clearDepth();return}
+ const {x,y}=last,rect=stage.getBoundingClientRect(),s=rect.width/W;
+ if(!s){clearDepth();return}
+ const left=x*s-23,top=y*s-44;
+ let painted=false;
+ liveDepth=false;
+ function paint(el,box,gap){
+  if(!el||el.hidden||!box||gap<=0)return;
+  const [bx,by,w,h]=box;
+  if(bx*s>=left+48||by*s>=top+56||(bx+w)*s<=left||(by+h)*s<=top)return;
+  if(el instanceof HTMLImageElement){
+   if(!el.naturalWidth)return;
+  }else if(el instanceof HTMLCanvasElement)liveDepth=true;
+  else return;
+  if(!painted){
+   ink.resetTransform();ink.clearRect(0,0,96,112);
+   ink.setTransform(2*s,0,0,2*s,-2*left,-2*top);
+   painted=true;
+  }
+  ink.globalAlpha=Math.min(1,gap*s/8);
+  ink.drawImage(el,bx,by,w,h);
+ }
+ for(const {ids,front} of depthGroups){
+  const base=shadowLayout[ids[0]];
+  if(!base)continue;
+  const gap=frontGap(base,front,x,y);
+  if(gap<=0)continue;
+  for(const id of ids)paint($('layered-'+id),shadowLayout[id],gap);
+ }
+ // The island and stools live inside the independently scaled bistro.
+ if(x<385+24/s&&x>140-24/s&&y>185&&y<380){
+  const parts=stage.querySelectorAll('#arched-kitchen [data-kitchen-part]');
+  for(const el of parts){
+   const id=el.dataset.kitchenPart,stool=id.startsWith('cherry-stool-');
+   if(!stool&&!['walnut-island','fruit-bowl','cookie-tray','pastry-chef','tangerine'].includes(id))continue;
+   const r=el.getBoundingClientRect();
+   if(!r.width)continue;
+   const box=[(r.left-rect.left)/s,(r.top-rect.top)/s,r.width/s,r.height/s];
+   const gap=stool?frontGap(box,92,x,y):frontGap([159,275,210,96],[[0,76],[29,98],[100,64]],x,y);
+   paint(el,box,gap);
+  }
+ }
+ if(painted)applyDepth();else clearDepth();
+}
+// Keep the rails fully solid. Drawing a small window of the
 // original layer preserves open spaces, editable transforms and lit rails.
 const railWindow=document.createElement('canvas');
 railWindow.width=96;railWindow.height=136;railWindow.hidden=true;
@@ -294,17 +431,21 @@ function drawFrame(now){
   if(rect.width&&rect.height)Object.assign(last,placePlayer(last.cx-rect.left,last.cy-rect.top,rect));
   if(turnTime!==null)requestFrame();
  }
- drawRailWindow();g.clearRect(0,0,W,H);if(!enabled()||cursor.hidden){canvas.hidden=true;return}canvas.hidden=false;g.save();g.beginPath();for(const [,p] of surfaces)trace(p);g.clip();if(shadow){const width=17*(1+shadow.dist/180);g.save();g.translate(shadow.x,shadow.y);g.scale(1,.40);const grad=g.createRadialGradient(0,0,0,0,0,width);grad.addColorStop(0,'rgba(30,25,35,'+Math.max(.25,.7-shadow.dist/190)*(shadow.edge??1)+')');grad.addColorStop(.65,'rgba(35,29,39,.22)');grad.addColorStop(1,'rgba(35,29,39,0)');g.fillStyle=grad;g.fillRect(-width,-width,width*2,width*2);g.restore()}
+ drawObjectDepth();drawRailWindow();g.clearRect(0,0,W,H);if(!enabled()||cursor.hidden){canvas.hidden=true;return}canvas.hidden=false;g.save();g.beginPath();for(const [,p] of surfaces)trace(p);g.clip();if(shadow){const width=17*(1+shadow.dist/180);g.save();g.translate(shadow.x,shadow.y);g.scale(1,.40);const grad=g.createRadialGradient(0,0,0,0,0,width);grad.addColorStop(0,'rgba(30,25,35,'+Math.max(.25,.7-shadow.dist/190)*(shadow.edge??1)+')');grad.addColorStop(.65,'rgba(35,29,39,.22)');grad.addColorStop(1,'rgba(35,29,39,0)');g.fillStyle=grad;g.fillRect(-width,-width,width*2,width*2);g.restore()}
 // A pointer event can arrive after the frame timestamp but before its callback.
 particles=particles.filter(p=>now-p.born<p.life);
 for(const p of particles){
  const elapsed=Math.max(0,now-p.born),age=elapsed/p.life,frames=exhaustCels[p.kind];
  const frame=p.kind==='smoke'?Math.min(frames.length-1,Math.floor(age*frames.length)):(Math.floor(elapsed/58)+p.seed)%frames.length;
  drawExhaustCel(g,frames[frame],p.x,p.y-(p.kind==='smoke'?8*age:0),p.kind==='smoke'?(age>.65?2:1):p.scale,p.kind==='smoke'?.4*Math.min(1,age*9)*(1-age):.92*Math.min(1,(1-age)/.32))}
-g.restore();g.globalAlpha=1;canvas.dataset.fire=String(particles.filter(p=>p.kind==='flame').length);canvas.dataset.smoke=String(particles.filter(p=>p.kind==='smoke').length);if(particles.length||(!railWindow.hidden&&animate()))requestFrame()}
+g.restore();g.globalAlpha=1;canvas.dataset.fire=String(particles.filter(p=>p.kind==='flame').length);canvas.dataset.smoke=String(particles.filter(p=>p.kind==='smoke').length);if(particles.length||((!railWindow.hidden||liveDepth)&&animate()))requestFrame()}
 stage.addEventListener('layered-layout-change',requestFrame);
 const railObserver=new MutationObserver(requestFrame);
 function watchRails(){
+ for(const {ids} of depthGroups)for(const id of ids){
+  const el=$('layered-'+id);
+  if(el)railObserver.observe(el,{attributes:true,attributeFilter:['hidden']});
+ }
  for(const r of activeRails){
   const el=$('layered-'+r.id);
   if(el)railObserver.observe(el,{attributes:true,attributeFilter:['hidden']});
@@ -313,7 +454,7 @@ function watchRails(){
 watchRails();stage.addEventListener('layered-layout-change',watchRails);
 document.addEventListener('input',requestFrame);
 function requestFrame(){if(raf===null)raf=requestAnimationFrame(drawFrame)}
-function hide(){seat=null;delete cursor.dataset.seat;cursor.getAnimations().forEach(a=>a.cancel());turnTime=null;target=heading;stage.classList.remove('behind-chart');travelX=travelY=0;delete cursor.dataset.cheer;railWindow.hidden=true;clearObjectShadows();delete cursor.dataset.stairDirection;delete cursor.dataset.stairCorner;delete cursor.dataset.objectOverlap;cursor.hidden=true;stage.classList.remove('player-active');shadow=null;last=null;particles=[];carry=0;lastKind=null;if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;g.clearRect(0,0,W,H);canvas.hidden=true;canvas.dataset.fire=canvas.dataset.smoke='0'}
+function hide(){seat=null;delete cursor.dataset.seat;cursor.getAnimations().forEach(a=>a.cancel());turnTime=null;target=heading;stage.classList.remove('behind-chart');travelX=travelY=0;delete cursor.dataset.cheer;railWindow.hidden=true;clearObjectShadows();delete cursor.dataset.stairDirection;delete cursor.dataset.stairCorner;clearDepth();cursor.hidden=true;stage.classList.remove('player-active');shadow=null;last=null;particles=[];carry=0;lastKind=null;if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;g.clearRect(0,0,W,H);canvas.hidden=true;canvas.dataset.fire=canvas.dataset.smoke='0'}
 function resetWheel(){for(const k of ['--tire-wide','--tire-tall','--body-wide','--body-tall'])cursor.style.setProperty(k,'1');cursor.style.setProperty('--wheel-suspension','0px');cursor.dataset.dashing='false'}
 function emit(from,to,speed,now){const fire=exhaustProfile(speed),smoke=smokeProfile(speed),kind=fire.fire?'flame':smoke.active?'smoke':null;if(!kind||!from||from.id!==to.id||Math.hypot(to.x-from.x,to.y-from.y)>180){carry=0;lastKind=null;return}if(kind!==lastKind)carry=0;lastKind=kind;const result=trailSamples(from,to,kind==='flame'?fire.spacing:smoke.spacing,carry,48);carry=result.carry;for(const p of result.points){if(receiver(p.x,p.y)!==to.id)continue;particles.push({x:p.x,y:p.y,kind,born:now,life:kind==='flame'?430+fire.fire*180:480+smoke.energy*180,scale:kind==='flame'?Math.round(fire.size):1,seed:serial++%12})}if(particles.length>120)particles.splice(0,particles.length-120)}
 // Recompute the axle and all depth tests during turns, even after the
