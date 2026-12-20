@@ -1,0 +1,29 @@
+name: Bake scene assets
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8000 >/tmp/site-server.log 2>&1 &
+          sleep 2
+          node tools/bake-assets.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baked-scene-assets
+          path: assets/layered/baked-v1
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/layered/baked-v1
+          git diff --cached --quiet || (git commit -m "Bake lossless scene assets" && git push)
