@@ -63,11 +63,6 @@ load(greenhouse,greenhouse.dataset.src+version).then(()=>{greenhouseReady=true;v
 const furnitureArt=new Image();
 furnitureArt.src='assets/layered/realm-concept.webp';
 const artReady=furnitureArt.decode();
-// Versioned, lossless build outputs; missing files fall back to original generation.
-const bakedRoot='assets/layered/baked-v1/';
-async function bakedImage(name){const im=new Image();im.src=bakedRoot+name+'.png';await im.decode();return im.src;}
-async function assetCache(){try{return await caches.open('realm-generated-v1')}catch{return null}}
-async function cachedPiece(name,generate){const cache=await assetCache(),key=new URL(bakedRoot+name+'.png',location.href).href;try{const hit=await cache?.match(key);if(hit)return URL.createObjectURL(await hit.blob())}catch{}const src=await generate();try{if(cache){const response=await fetch(src);await cache.put(key,response)}}catch{}return src;}
 function makePiece(f){
  const canvas=document.createElement('canvas'),c=canvas.getContext('2d');
  canvas.width=f.width;canvas.height=f.height;
@@ -174,7 +169,7 @@ for(const f of furniture){
    const start=()=>resolve(stage.accentAtlas.decode());
    if(stage.accentAtlas)start();else stage.addEventListener('accent-atlas-ready',start,{once:true});
   }):artReady;
-  (async()=>{try{f.im.src=await bakedImage(f.id)}catch{f.im.src=await cachedPiece(f.id,async()=>{await ready;return makePiece(f)})}await f.im.decode()})().then(()=>{f.ready=true;visibility();report()}).catch(err=>console.error('Furniture artwork unavailable',f.id,err));continue;
+  ready.then(()=>{f.im.src=makePiece(f);return f.im.decode()}).then(()=>{f.ready=true;visibility();report()}).catch(err=>console.error('Furniture artwork unavailable',f.id,err));continue;
  }
  const candidate=new Image();candidate.src=f.im.dataset.src+version;candidate.decode().then(()=>{if(candidate.naturalWidth!==f.width||candidate.naturalHeight!==f.height)throw Error('Unexpected sprite dimensions');f.im.src=f.id==='stair-rail-left'?joinedStair(candidate):candidate.src;return f.im.decode()}).then(()=>{f.ready=true;visibility();report()}).catch(()=>{f.toggle.checked=false;f.toggle.disabled=true;visibility();report()})}
 let cutoutRequested=false;select.addEventListener('change',()=>{if(select.value!=='house'||cutoutRequested)return;cutoutRequested=true;decode('assets/layered/observatory-cutout.svg'+version).then(()=>{cutoutReady=true;visibility()}).catch(()=>{cutoutReady=false;visibility()})});
@@ -255,12 +250,6 @@ async function prepareTreeSway(){
  treePreparing=true;
  const urls=[];
  try{
-  const cache=await assetCache();const key=i=>new URL(bakedRoot+'tree-'+String(i).padStart(3,'0')+'.png',location.href).href;
-  let baked=false;
-  try{const manifest=await fetch(bakedRoot+'tree-manifest.json');if(manifest.ok){const data=await manifest.json();baked=data.frames===swayFrameCount}}catch{}
-  if(baked){for(let i=0;i<swayFrameCount;i++)urls.push(key(i));}
-  else if(cache){const hits=await Promise.all(Array.from({length:swayFrameCount},(_,i)=>cache.match(key(i))));if(hits.every(Boolean)){for(const hit of hits)urls.push(URL.createObjectURL(await hit.blob()))}}
-  if(!urls.length){
   const original=new Image();original.src=tree.dataset.src+version;await original.decode();
   const base=treeCanvas(),g=treeCanvas(),groups=separateBlossoms(original,base);
   // Encode small groups concurrently so idle callbacks do not serialize every frame.
@@ -272,13 +261,11 @@ async function prepareTreeSway(){
    if(pending.length<8&&i+1<swayFrameCount)continue;
    for(const blob of await Promise.all(pending.splice(0))){
    if(!blob)throw Error('Frame conversion failed');
-   if(cache)try{await cache.put(key(urls.length),new Response(blob,{headers:{'Content-Type':'image/png'}}))}catch{}
    urls.push(URL.createObjectURL(blob));
    }
   }
-  }
   for(let i=0;i<urls.length;i+=8){await waitVisible();await Promise.all(urls.slice(i,i+8).map(async url=>{const im=new Image();im.src=url;await im.decode()}));await new Promise(resolve=>setTimeout(resolve,0));}
-  stage.realmBakedFrames=urls;treeFrames=urls;tree.dataset.swayFrameCount=String(swayFrameCount);tree.dataset.swayReady='true';syncTreeSway();
+  treeFrames=urls;tree.dataset.swayFrameCount=String(swayFrameCount);tree.dataset.swayReady='true';syncTreeSway();
  }catch(e){for(const url of urls)URL.revokeObjectURL(url);tree.dataset.swayReady='false';treeMotion.checked=false;treeMotion.disabled=true;stopTreeSway()}finally{treePreparing=false}
 }
 new MutationObserver(syncTreeSway).observe(tree,{attributes:true,attributeFilter:['hidden']});
