@@ -402,7 +402,13 @@ export function animateKitchen({root,byId}){
   dot(g,0,0,2.1,'#832833');
  });
  // A small night landscape is shared by the doorway and the passage beyond it.
+ let nightCache;
  function night(g,t){
+  if(!nightCache){const c=document.createElement('canvas');c.width=460;c.height=270;const ctx=c.getContext('2d');ctx.translate(230,135);nightBase(ctx,0);nightCache=c;}
+  g.drawImage(nightCache,-230,-135);
+  for(let i=0;i<40;i++){const y=26+i*2.4,x=sin(i*78+t)*(.08*y);line(g,i%3?'#b390ff88':'#ffe7edcc',1.1,x-y*.13,y,x+y*.13,y);}
+ }
+ function nightBase(g,t){
   const sky=g.createLinearGradient(0,-120,0,120);
   ['#100937','#32207b','#9880ff','#ffc0ca','#53399c','#15113e'].forEach((c,i)=>sky.addColorStop([0,.32,.51,.59,.62,1][i],c));
   g.fillStyle=sky;g.fillRect(-230,-135,460,270);
@@ -420,10 +426,6 @@ export function animateKitchen({root,byId}){
     g.lineTo(x,h);
    }
    g.lineTo(230,25);g.fillStyle=['#7152b4','#462d91','#201257'][j];g.fill();
-  }
-  for(let i=0;i<40;i++){
-   const y=26+i*2.4,x=sin(i*78+t)*(.08*y);
-   line(g,i%3?'#b390ff88':'#ffe7edcc',1.1,x-y*.13,y,x+y*.13,y);
   }
  }
  // Register the stone reveal and the moving sky in a single coordinate
@@ -679,7 +681,7 @@ export function animateKitchen({root,byId}){
  let last=-1;
  function tick(ms){
   requestAnimationFrame(tick);
-  if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static')||ms-last<24)return;last=ms;const started=performance.now();
+  if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static')||ms-last<15)return;last=ms;const started=performance.now();
   for(const el of changed){el.style.opacity='';el.style.scale='';el.style.rotate='';el.style.transformOrigin='50% 50%'}
   changed.clear();
   if(root.hidden)return;
@@ -1133,7 +1135,7 @@ async function mountBistro({root,parts,base}){
  let last=-100;
  function render(ms){
   requestAnimationFrame(render);
-  if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static')||ms-last<24)return;
+  if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static')||ms-last<15)return;
   last=ms;t=ms/1000;
   if(reduced.matches)t=0;
   const started=performance.now();for(const paint of layers)paint();root.dataset.paintMs=(performance.now()-started).toFixed(2)
