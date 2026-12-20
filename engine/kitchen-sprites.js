@@ -679,12 +679,12 @@ export function animateKitchen({root,byId}){
  let last=-1;
  function tick(ms){
   requestAnimationFrame(tick);
-  if(ms-last<24)return;last=ms;
+  if(document.hidden||document.documentElement.classList.contains('profile-static')||ms-last<33)return;last=ms;const started=performance.now();
   for(const el of changed){el.style.opacity='';el.style.scale='';el.style.rotate='';el.style.transformOrigin='50% 50%'}
   changed.clear();
   if(root.hidden)return;
   const t=ms/1000,age=id=>t-(starts.get(id)??-Infinity);
-  for(const effect of effects)effect(t,age);
+  for(const effect of effects)effect(t,age);root.dataset.effectMs=(performance.now()-started).toFixed(2);
   if(editing()){starts.clear();return}
   function swing(id,angle){
    const p=part(id),el=p.sprite;changed.add(el);
@@ -1128,10 +1128,10 @@ async function mountBistro({root,parts,base}){
  let last=-100;
  function render(ms){
   requestAnimationFrame(render);
-  if(root.hidden||ms-last<33)return;
+  if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static')||ms-last<40)return;
   last=ms;t=ms/1000;
   if(reduced.matches)t=0;
-  for(const paint of layers)paint()
+  const started=performance.now();for(const paint of layers)paint();root.dataset.paintMs=(performance.now()-started).toFixed(2)
  }
  requestAnimationFrame(render)
 }
