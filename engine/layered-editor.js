@@ -766,11 +766,42 @@ const studyRail=fences['study-balustrade'];
 const [studyPosts]=studyRail.paths;
 studyRail.beamPaths=[[studyPosts[0],...studyLandingTurns,...studyPosts.slice(1)]];
 studyRail.contactPaths=[studyPosts.flatMap((post,index)=>[post,...(studyRail.shoes[index]||[])])];
+// Shape the handrail as a single ribbon. Both its outer edge and its grain
+// follow the same tangent curves, so there are no seams at the landing bends.
+function roundedStudyBeam(points,height){
+ function side(out,offset,reverse){
+  const verts=reverse?points.slice().reverse():points;
+  const yOffset=offset-height;
+  const start=verts[0];
+  if(reverse)out.lineTo(start[0],start[1]+yOffset);
+  else out.moveTo(start[0],start[1]+yOffset);
+  for(let i=1;i<verts.length-1;i++){
+   const [x,y]=verts[i],a=verts[i-1],b=verts[i+1];
+   const before=Math.hypot(a[0]-x,a[1]-y),after=Math.hypot(b[0]-x,b[1]-y);
+   const index=reverse?verts.length-1-i:i;
+   const trim=Math.min(index<=2?7.5:3.5,before*.38,after*.38);
+   out.lineTo(x+(a[0]-x)*trim/before,y+yOffset+(a[1]-y)*trim/before);
+   out.quadraticCurveTo(x,y+yOffset,x+(b[0]-x)*trim/after,y+yOffset+(b[1]-y)*trim/after);
+  }
+  const end=verts.at(-1);
+  out.lineTo(end[0],end[1]+yOffset);
+ }
+ const bands=[
+  [-5,5,'#44252a'],[-4.18,4.15,'#8f5337'],[-3.55,3.35,'#af7047'],
+  [-2.85,1.55,'#c68956'],[-2.35,-.5,'#dc9e68'],[-1.98,-1.18,'#edb47d'],
+  [1.48,2.62,'#9d603a'],[2.53,3.55,'#7e482e'],[3.45,4.18,'#603426']
+ ];
+ return bands.map(([from,to,color])=>{
+  const path=new Path2D();
+  side(path,from,false);side(path,to,true);path.closePath();
+  return [path,color];
+ });
+}
 function terraceRail(id,label){
  const {box,paths,beamPaths=paths,shoes,sharedStart}=fences[id];
  const capList=paths.flatMap(points=>points.slice(sharedStart?1:0)),feet=shoes?.flat();
+ const railHeight=38,rounded=feet&&roundedStudyBeam(beamPaths[0],railHeight);
  art(id,label,box,box,(t,a)=>{
-  const railHeight=38;
   const timber=$('layered-stair-rail-right');
   if(!timber.complete||!timber.naturalWidth)return;
   function post(x,y,small,top=y-railHeight){
@@ -811,16 +842,19 @@ function terraceRail(id,label){
      for(let j=1;j<count;j++)post(x+dx*j/count,y+dy*j/count,true);
     }
 
-    g.save();g.translate(x,y-railHeight);g.transform(1,dy/dx,0,1,0,0);
-    // Match the stair rail's shadowed face, rounded edge and lit crown.
-    const oak=ramp(0,-5,0,5,'#421e23','#b56b46','#eba56c','#9c5638','#6b3227','#361923');
-    g.fillStyle=oak;g.fillRect(-.5,-5,dx+1,10);
-    path('#381c24',1.3,0,4.8,dx,4.8);
-    path('#ffd39796',.85,0,-2.1,dx,-2.1);
-    g.restore();
+    if(!rounded){
+     g.save();g.translate(x,y-railHeight);g.transform(1,dy/dx,0,1,0,0);
+     // Match the stair rail's shadowed face, rounded edge and lit crown.
+     const oak=ramp(0,-5,0,5,'#421e23','#b56b46','#eba56c','#9c5638','#6b3227','#361923');
+     g.fillStyle=oak;g.fillRect(-.5,-5,dx+1,10);
+     path('#381c24',1.3,0,4.8,dx,4.8);
+     path('#ffd39796',.85,0,-2.1,dx,-2.1);
+     g.restore();
+    }
     runs.push({x,y,dx,dy,length,start:distance});distance+=length;
    }
   }
+  if(rounded)for(const [profile,color] of rounded){g.fillStyle=color;g.fill(profile)}
   for(const [x,y] of capList)post(x,y,false);
   if(a<2.5){
    const head=a*(distance+36)/2.5;

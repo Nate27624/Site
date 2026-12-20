@@ -221,7 +221,8 @@ try:
                 const balusters=shoes.flat().map(([x,y])=>[alpha(x,y-4),alpha(x,y),alpha(x,y+5)]);
                 const [a,b]=posts.slice(1,3),open=[a[0]+.24*(b[0]-a[0]),a[1]+.24*(b[1]-a[1])-27];
                 const beam=edges.slice(1).map(([x,y],i)=>alpha((edges[i][0]+x)/2,(edges[i][1]+y)/2-38));
-                return {caps,balusters,contact,edges,beam,open:alpha(...open),oldStraight:alpha(808,481)};
+                return {caps,balusters,contact,edges,beam,open:alpha(...open),
+                    oldStraight:alpha(808,481),sharpPeak:alpha(818,461),roundedCore:alpha(818,466)};
             }""")
             assert rail['contact'][0] == [773,514], rail
             assert len(rail['contact']) == len(tile_rim)+1, rail
@@ -230,6 +231,9 @@ try:
             # A straight crosscut samples opaque at (808,481); it must be open.
             assert rail['edges'][:3] == [[773,514],[797,515],[818,504]], rail
             assert rail['oldStraight'] < 15, rail
+            # Softening the point should remove the sharp tip, not cut a
+            # gap through the handrail or move the foot at the same corner.
+            assert rail['sharpPeak'] < 15 and rail['roundedCore'] > 180, rail
             assert all(cap > 180 and shaft > 180 and shoe > 180 and beneath < 15
                        for cap, shaft, shoe, beneath in rail['caps']), rail
             assert all(shaft > 180 and shoe > 180 and beneath < 15
