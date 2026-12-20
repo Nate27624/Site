@@ -224,6 +224,28 @@ try:
             page.mouse.click(r['x']+422*r['width']/488,r['y']+195*r['height']/388)
             page.wait_for_function("""el=>el.getContext('2d').getImageData(100,120,1,1).data[3]>0""",arg=door.element_handle(),timeout=3000)
             page.wait_for_function("""el=>!el.getContext('2d').getImageData(100,120,1,1).data[3]""",arg=door.element_handle(),timeout=6000)
+            # Keep the exact click along both arms and across the corner,
+            # including successive clicks before the previous hop finishes.
+            for sx,sy in [(393,402),(401,402),(502,381),(519,380),(545,384),(592,394),(629,396)]:
+                page.mouse.click(*point(sx,sy))
+                assert player.get_attribute('data-lounge') == 'true', (sx,sy)
+                anchor=player.evaluate("""p=>{
+                    const r=p.parentElement.getBoundingClientRect();
+                    return [(parseFloat(getComputedStyle(p).left)+15)*1344/r.width,
+                            (parseFloat(getComputedStyle(p).top)+28)*756/r.height];
+                }""")
+                assert abs(anchor[0]-sx)<1.6 and abs(anchor[1]-sy)<2, (sx,sy,anchor)
+            page.wait_for_function("""() => {
+                const p=document.getElementById('layered-player');
+                return !p.getAnimations().length && p.dataset.seat==='seated';
+            }""", timeout=4000)
+            page.mouse.move(*point(720,382))
+            assert player.get_attribute('data-lounge') is None
+            # The cat and the open floor above the sofa remain independent.
+            page.wait_for_function("""()=>!document.getElementById('layered-napping-cat').getAnimations().length""")
+            for sx,sy in [(458,383),(330,345),(502,424)]:
+                page.mouse.click(*point(sx,sy))
+                assert player.get_attribute('data-seat') is None, (sx,sy)
             for x,y in [(368,410), (991,420), (1137,211)]:
                 page.mouse.click(*point(x,y))
                 assert player.is_visible() and player.get_attribute('data-seat') == 'seated'

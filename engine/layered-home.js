@@ -1,7 +1,7 @@
 (()=>{if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage'),sky=$('layered-sky'),house=$('layered-house'),rails=$('layered-rails'),dome=$('layered-dome'),greenhouse=$('layered-greenhouse'),status=$('layered-status'),select=$('layered-house-select');
 const version='?v=42',urls={raw:'assets/layered/raw.webp'+version,house:'assets/layered/house.webp'+version,previous:'assets/layered/previous.webp'+version};let ticket=0,loadedHouse=null,domeReady=false,greenhouseReady=false,houseError=false,skyError=false,cutoutReady=false;
-const furniture=[{"id":"kitchen","width":900,"height":730},{"id":"rug","width":490,"height":159},{"id":"sofa","width":520,"height":203},{"id":"coffee-table","width":300,"height":216},{"id":"workstation","width":953,"height":406},{"id":"desk-monitors","width":771,"height":287},{"id":"desk-chair","width":279,"height":384},{"id":"potted-plant","width":89,"height":100},{"id":"blossom-tree","width":260,"height":241},{"id":"koi-pond","width":330,"height":230},{"id":"stair-rail-left","width":190,"height":236},{"id":"stair-rail-right","width":150,"height":211},{"id":"terrace-fence","width":648,"height":269},{"id":"rocket","width":473,"height":166}].filter(f=>$('layered-'+f.id)).map(f=>({...f,im:$('layered-'+f.id),toggle:$('layered-'+f.id+'-toggle'),ready:false}));
+const furniture=[{"id":"kitchen","width":900,"height":730},{"id":"rug","width":490,"height":159},{"id":"sofa","width":878,"height":346},{"id":"coffee-table","width":300,"height":216},{"id":"workstation","width":953,"height":406},{"id":"desk-monitors","width":771,"height":287},{"id":"desk-chair","width":279,"height":384},{"id":"potted-plant","width":89,"height":100},{"id":"blossom-tree","width":260,"height":241},{"id":"koi-pond","width":330,"height":230},{"id":"stair-rail-left","width":190,"height":236},{"id":"stair-rail-right","width":150,"height":211},{"id":"terrace-fence","width":648,"height":269},{"id":"rocket","width":473,"height":166}].filter(f=>$('layered-'+f.id)).map(f=>({...f,im:$('layered-'+f.id),toggle:$('layered-'+f.id+'-toggle'),ready:false}));
 async function decode(src){const candidate=new Image();candidate.src=src;await candidate.decode();if(candidate.naturalWidth!==1344||candidate.naturalHeight!==756)throw Error('Unexpected scene dimensions');return src}
 async function load(im,src){im.src=await decode(src)}
 // Continue the lounge tile plane through the former raised wall and stair bay.
@@ -85,33 +85,54 @@ function makePiece(f){
  }
  if(sofa){
   sample('M23 284V210Q24 200 33 198L30 135Q30 118 46 116L140 93Q154 79 212 68L235 69 299 52Q321 38 388 25L410 31Q462 14 519 29L529 39Q543 24 594 40L639 50Q654 52 649 87Q665 74 690 87L714 94 740 97 790 101 804 112Q863 114 865 134V166Q885 169 882 188V239L816 255 813 273 786 282V297L767 298 763 281 650 250 592 232 515 211 448 223 425 235 243 300 235 327 217 329 183 342 172 352 90 327 88 303 57 295 51 312 39 307 37 288Z');
-  // Borrow unoccluded velvet from the adjacent seats. Preserve the
-  // continuous seat seams and the dark underside behind the coffee table.
-  function velvet(d,sx,sy,sw,sh,x,y,w,h){
+  // Rebuild the bend in the same atlas coordinates as the two wings. The
+  // original globe covers the piping, the seat faces and the lower rail.
+  const wine='#431827';
+  function velvet(d,swatch,dest,glaze,outline,width=2.6){
+   const [u,v,sw,sh]=swatch;
    c.save();c.clip(new Path2D(d));
-   c.drawImage(furnitureArt,380+sx/2,400+sy/2,sw/2,sh/2,x,y,w,h);
+   c.drawImage(furnitureArt,380+u/2,400+v/2,sw/2,sh/2,...dest);
    c.restore();
+   paint(d,glaze,outline,width);
   }
-  velvet('M361 238L509 180 650 217 650 249 511 210 361 256Z',302,236,12,9,357,178,297,90);
-  paint('M359 257L510 209 651 250',null,'#321827',4);
-  paint('M359 241L509 183 653 217',null,'#431728',4);
-  // A single continuous corner cushion, tucked under the back pillows.
-  const corner='M414 173Q423 165 450 157L506 143 574 159 595 171 579 198 510 183 423 208Z';
-  velvet(corner,363,184,25,21,410,141,192,70);
-  paint(corner,shade(159,207,'#be4045bf','#871f32a1','#681c32cd'),'#491b28',3);
-  const top='M403 163Q435 138 493 131Q538 120 603 145L575 162Q567 170 561 170L508 158 427 176Q419 177 403 163Z';
-  velvet(top,305,181,31,12,400,119,208,60);
-  paint(top,shade(127,177,'#7d2333c9','#cc4b4038','#f882505e'),'#702530',2);
-  paint('M427 175Q487 158 506 158Q530 161 562 169',null,'#f79a6f',2);
-  paint('M427 176L424 207M562 170L560 194',null,'#652132',2);
-  paint('M508 185L509 208',null,'#401726',2);
-  // Remove any fringe below the upholstery, leaving just the feet.
+  // Trim the baked floor at the far end and behind the table. Keep both feet.
   c.save();c.globalCompositeOperation='destination-out';
-  paint('M248 302L359 260 510 212 650 253 743 280V350H248Z','#000',null);
+  paint('M244 301L376 252 508 208 760 277 784 277 888 238V362H244Z','#000',null);
+  paint('M767 270H892V340H767Z','#000',null);
   c.restore();
-  // Complete the arm where the stack of books hid the lower right corner.
-  velvet('M815 246L882 227V244L812 269Z',823,210,23,15,811,226,74,45);
-  paint('M811 269L882 245V222',null,'#3c1924',3);
+  const base='M342 233L506 180 665 222 665 255Q661 257 652 253L512 215Q506 213 498 216L349 262Z';
+  velvet(base,[318,236,9,12],[340,178,328,88],shade(195,253,'#41152bea','#651d32da','#4e182bcc'),wine,3);
+  paint('M348 257L501 209Q507 207 514 209L662 250',null,'#912c4066',2);
+  paint('M505 184L505 211Q511 215 517 215V186Z','#30132388',null);
+  // The return is a pair of upholstered panels, each with its own rounded
+  // welt. Follow the adjoining seams and the light from the left window.
+  const faceL='M410 169L495 147Q505 146 507 157L508 181Q508 185 503 186L430 209Q421 211 420 203Z';
+  const faceR='M507 157Q509 148 517 150L594 169 585 201 513 186Q508 185 508 180Z';
+  velvet(faceL,[370,194,27,14],[406,145,104,69],shade(153,206,'#d1494580','#a4354270','#671c31ac'),wine);
+  velvet(faceR,[601,192,26,14],[503,148,93,57],shade(155,203,'#bf3e40a0','#8b253381','#681831c9'),wine);
+  paint('M505 160Q503 168 505 180M512 162L512 179',null,'#f87b5b71',1.6);
+  const cornerSeat='M382 146Q405 136 431 132L482 126Q513 112 546 122L610 145Q601 153 584 166L574 171Q570 172 563 170L518 160Q507 158 497 160L430 176Q423 178 417 174Q406 161 382 146Z';
+  velvet(cornerSeat,[317,166,37,13],[380,113,233,68],shade(121,178,'#62192ee8','#be403caa','#e85d4991','#db5642cb'),'#692132',2.5);
+  // Soft contact beneath the star pillow and backrest. Cover the last
+  // blue fleck of the old globe without touching the pillow embroidery.
+  paint('M392 143Q408 139 428 132L478 127 492 124Q512 110 534 116L613 138 596 148Q548 131 518 128Q487 127 453 145Q416 144 392 151Z',shade(116,148,'#481424','#6c2230c9','#78233200'),null);
+  paint('M431 134L482 128Q512 114 530 119L608 140',null,'#401625',3);
+  paint('M423 174Q430 175 445 171L496 158Q506 155 519 158L567 168',null,'#ff9770',2);
+  paint('M450 169L475 163M518 157L532 160',null,'#ffc285aa',1.5);
+  paint('M425 179L421 201M574 173L569 195',null,'#58192b',2);
+  paint('M488 128Q495 128 500 138L495 130 508 123Z','#78253883',null);
+  paint('M590 138Q554 143 549 147Q567 142 581 143Z','#8b26358c',null);
+  // One continuous rounded arm down to the turned foot. The source art
+  // ends behind a stack of books, so complete the end panel in perspective.
+  const armEnd='M784 226Q784 212 795 207L866 181Q882 175 884 193V238Q884 245 876 247L793 279Q784 281 784 274Z';
+  velvet(armEnd,[795,213,22,35],[781,175,106,108],shade(187,278,'#ce53455a','#96293855','#601a30ac'),'#451928',3);
+  paint('M789 249Q826 237 881 215',null,'#611c2d82',2);
+  paint('M787 231Q786 213 797 210L866 184Q877 180 880 189',null,'#f776555e',2.8);
+  paint('M810 204Q814 211 813 226M850 189Q854 198 853 209',null,'#641c2f88',2);
+  paint('M781 281L881 241 880 249 785 286 763 283 762 277Z','#311729','#261423',2);
+  paint('M766 282L786 285 785 298 778 301 767 298Z',shade(282,300,'#401b28','#87503b'),'#261423',2.5);
+  paint('M779 286V297',null,'#bc7951',2);
+  paint('M865 255L879 250V263L867 268Z','#44232b','#2c1925',2);
  }else if(seat){
   // The casters, arm rest and opening below the seat share one silhouette.
   c.setTransform(f.width/84,0,0,f.height/102,-5*f.width/84,-5*f.height/102);

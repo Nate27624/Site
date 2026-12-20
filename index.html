@@ -3685,12 +3685,26 @@ if(!dest&&!queue.length&&dialog.hidden&&document.activeElement!==$("query")&&t-l
 const cycle=Math.floor(t/350)%16;const ix=cycle<10?0:[1,2,3,2,1,0][cycle-10];setFrame(t<reactionUntil?"joyful":idle[ix]);raf=requestAnimationFrame(tick);}
 place();renderCleaner();renderVisitor();syncMotion();
 $("search-form").addEventListener("submit",e=>{if(!$("query").value.trim())e.preventDefault();});
-})();</script><script src="engine/layered-home.js?v=109"></script><script src="engine/layered-player.js?v=121"></script><style>#layered-stage.layout-editing canvas.realm-sprite[data-layout-id]{pointer-events:auto!important;cursor:grab}</style><script src="engine/layered-editor.js?v=119"></script><script type="module" src="engine/kitchen-sprites.js?v=119"></script><style>
+})();</script><script src="engine/layered-home.js?v=122"></script><script src="engine/layered-player.js?v=122"></script><style>#layered-stage.layout-editing canvas.realm-sprite[data-layout-id]{pointer-events:auto!important;cursor:grab}</style><script src="engine/layered-editor.js?v=119"></script><script type="module" src="engine/kitchen-sprites.js?v=119"></script><style>
 #layered-stage #layered-player{transform:none!important;z-index:2147483646!important;opacity:1!important;width:30px;height:32px;filter:drop-shadow(0 1px 1px #25172866)}
 #layered-stage #layered-player .bot-wheel{width:11px;height:12px;bottom:0;left:2px;z-index:2}
 #layered-stage #layered-player .bot-wheel-right{left:17px}
 #layered-stage #layered-player .bot-thruster{left:6px;right:3px;bottom:0;height:6px;z-index:5;border-radius:5px;background:#98ffef}
 </style><style>
+/* Sitting in the lounge: pressure and contact shadow are drawn on the sofa. */
+#layered-stage #layered-player[data-lounge]{transform-origin:15px 28px;cursor:default}
+#layered-stage #layered-player[data-lounge]::after{display:none}
+#layered-player[data-lounge] .pointer-pal{transform-origin:15px 28px}
+@media(prefers-reduced-motion:no-preference){
+ #layered-player[data-lounge][data-animate=true] .pointer-pal{animation:loungeBreathe 4.8s .8s ease-in-out infinite}
+ #layered-player[data-lounge][data-animate=true] .pointer-hat{animation:loungeHat var(--sit-time) ease-in-out,hatTip 8.5s var(--sit-time) ease-in-out infinite}
+ #layered-player[data-lounge][data-animate=true] .pointer-eyes{animation:loungeBlink var(--sit-time) ease-out,pointerBlink 6.2s var(--sit-time) infinite}
+ #layered-player[data-lounge][data-animate=true] .pointer-happy{animation:loungeSmile var(--sit-time) ease-out}
+}
+@keyframes loungeBreathe{0%,100%{scale:1 1}48%{scale:.993 1.033}}
+@keyframes loungeHat{0%,100%{transform:translateY(0) rotate(0)}38%{transform:translateY(-2px) rotate(-8deg)}63%{transform:translateY(-3.5px) rotate(-4deg)}76%{transform:translateY(1.2px) rotate(5deg)}89%{transform:translateY(-.7px) rotate(-2deg)}}
+@keyframes loungeBlink{0%,53%,100%{opacity:1}60%,93%{opacity:0}}
+@keyframes loungeSmile{0%,53%,100%{opacity:0}60%,93%{opacity:1}}
 .pointer-gaze{transition:translate .15s ease-out}
 .pointer-eyes{transform-origin:10px 14px}
 .pointer-hat,.pointer-gaze+g{transform-origin:15px 8px}

@@ -472,7 +472,14 @@ function watchRails(){
 watchRails();stage.addEventListener('layered-layout-change',watchRails);
 document.addEventListener('input',requestFrame);
 function requestFrame(){if(raf===null)raf=requestAnimationFrame(drawFrame)}
-function hide(){seat=null;delete cursor.dataset.seat;cursor.getAnimations().forEach(a=>a.cancel());turnTime=null;target=heading;stage.classList.remove('behind-chart');travelX=travelY=0;delete cursor.dataset.cheer;railWindow.hidden=true;clearObjectShadows();delete cursor.dataset.stairDirection;delete cursor.dataset.stairCorner;clearDepth();cursor.hidden=true;stage.classList.remove('player-active');shadow=null;last=null;particles=[];carry=0;lastKind=null;if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;g.clearRect(0,0,W,H);canvas.hidden=true;canvas.dataset.fire=canvas.dataset.smoke='0'}
+function hide(keepCat){
+ if(seat?.sofa){
+  clearLanding();
+  if(keepCat!==true)makeRoom(null);
+  delete cursor.dataset.lounge;
+  cursor.querySelector('.pointer-arrow').getAnimations().forEach(a=>a.cancel());
+ }
+ seat=null;delete cursor.dataset.seat;cursor.getAnimations().forEach(a=>a.cancel());turnTime=null;target=heading;stage.classList.remove('behind-chart');travelX=travelY=0;delete cursor.dataset.cheer;railWindow.hidden=true;clearObjectShadows();delete cursor.dataset.stairDirection;delete cursor.dataset.stairCorner;clearDepth();cursor.hidden=true;stage.classList.remove('player-active');shadow=null;last=null;particles=[];carry=0;lastKind=null;if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;g.clearRect(0,0,W,H);canvas.hidden=true;canvas.dataset.fire=canvas.dataset.smoke='0'}
 function resetWheel(){for(const k of ['--tire-wide','--tire-tall','--body-wide','--body-tall'])cursor.style.setProperty(k,'1');cursor.style.setProperty('--wheel-suspension','0px');cursor.dataset.dashing='false'}
 function emit(from,to,speed,now){const fire=exhaustProfile(speed),smoke=smokeProfile(speed),kind=fire.fire?'flame':smoke.active?'smoke':null;if(!kind||!from||from.id!==to.id||Math.hypot(to.x-from.x,to.y-from.y)>180){carry=0;lastKind=null;return}if(kind!==lastKind)carry=0;lastKind=kind;const result=trailSamples(from,to,kind==='flame'?fire.spacing:smoke.spacing,carry,48);carry=result.carry;for(const p of result.points){if(receiver(p.x,p.y)!==to.id)continue;particles.push({x:p.x,y:p.y,kind,born:now,life:kind==='flame'?430+fire.fire*180:480+smoke.energy*180,scale:kind==='flame'?Math.round(fire.size):1,seed:serial++%12})}if(particles.length>120)particles.splice(0,particles.length-120)}
 // Recompute the axle and all depth tests during turns, even after the
@@ -501,38 +508,184 @@ cursor.dataset.shadowSurface=shadow?.id||'none';
 if(!roll||!animate()){particles=[];carry=0;lastKind=null;resetWheel()}
 return {x,y,id};
 }
+// Continuous seat bands in native scene coordinates, from the blanket
+// across the inside bend to the far arm. Backrest clicks use the same x.
+const sofaArea=[317,328,674,464];
+const cushionRows=[
+ [340,404,409],[357,400,413],[382,395,415],[404,394,409],
+ [430,387,402],[463,379,394],[486,376,388],[513,372,383],
+ [524,372,383],[547,377,388],[576,383,395],[606,389,401],
+ [621,392,402],[638,390,398],[654,386,393]
+];
+function cushionAt(x,y){
+ const sx=Math.max(340,Math.min(654,x));
+ const back=contactY(cushionRows,sx);
+ const edge=contactY(cushionRows.map(([u,,v])=>[u,v]),sx);
+ const t=Math.min(1,Math.max(0,(sx-486)/59));
+ const dir=-1.03-.97*t*t*(3-2*t);
+ return {x:sx,y:Math.min(edge,Math.max(back,y)),area:sofaArea,dir,sofa:true};
+}
+const hitPixel=document.createElement('canvas');
+hitPixel.width=hitPixel.height=1;
+const hitCtx=hitPixel.getContext('2d',{willReadFrequently:true});
+function onArt(id,e){
+ const image=$('layered-'+id);
+ if(!image||image.hidden||image.complete===false)return false;
+ const r=image.getBoundingClientRect();
+ if(!r.width||!r.height||e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom)return false;
+ const sx=(e.clientX-r.left)*(image.naturalWidth||image.width)/r.width;
+ const sy=(e.clientY-r.top)*(image.naturalHeight||image.height)/r.height;
+ hitCtx.clearRect(0,0,1,1);hitCtx.drawImage(image,Math.floor(sx),Math.floor(sy),1,1,0,0,1,1);
+ return hitCtx.getImageData(0,0,1,1).data[3]>70;
+}
+// The cat keeps its own click. If the player chooses the fabric just
+// beside it, let it nestle into the next empty cushion.
+let catStep=null;
+function makeRoom(x){
+ const cat=$('layered-napping-cat');
+ if(!cat)return;
+ const side=(x>414&&x<502)?(x<458?1:-1):0;
+ if((cat.dataset.perch||'0')===String(side))return;
+ const a=getComputedStyle(cat).translate;
+ if(catStep)catStep.cancel();
+ cat.dataset.perch=String(side);
+ cat.style.translate=side===1?'99% -33%':side===-1?'-91% 43%':'';
+ if(!animate()||cat.hidden)return;
+ const final=cat.style.translate||'0px 0px';
+ catStep=cat.animate({
+  translate:[a==='none'?'0px 0px':a,final],
+  transform:['translateY(0) rotate(0)','translateY(-5px) rotate(-3deg)','translateY(0) rotate(0)']
+ },{duration:510,easing:'cubic-bezier(.36,.02,.23,1)'});
+}
+// Press just the fabric under the player. Work from the isolated sofa
+// once per landing, so the nearby cat, pillows and rug stay independent.
+const dip=document.createElement('canvas');
+dip.width=136;dip.height=84;dip.hidden=true;dip.setAttribute('aria-hidden','true');
+dip.style.cssText='position:absolute;width:68px;height:42px;pointer-events:none';
+stage.append(dip);
+const fabric=dip.getContext('2d',{willReadFrequently:true});
+let landingFrame=0;
+function clearLanding(){
+ cancelAnimationFrame(landingFrame);landingFrame=0;dip.hidden=true;
+}
+function pressCushion(place,ms){
+ clearLanding();
+ const sofa=$('layered-sofa');
+ if(!sofa.naturalWidth||sofa.hidden)return;
+ const sr=sofa.getBoundingClientRect(),r=stage.getBoundingClientRect();
+ const x=place.x/W*r.width,y=place.y/H*r.height;
+ Object.assign(dip.style,{left:'calc('+place.x/W*100+'% - 34px)',top:'calc('+place.y/H*100+'% - 25px)',zIndex:layerDepth('sofa')+1});
+ fabric.setTransform(2,0,0,2,0,0);fabric.clearRect(0,0,68,42);
+ fabric.drawImage(sofa,sr.left-r.left-x+34,sr.top-r.top-y+25,sr.width,sr.height);
+ const source=fabric.getImageData(0,0,136,84).data,patch=fabric.createImageData(136,84);
+ const start=performance.now();
+ const clamp=u=>Math.max(0,Math.min(1,u));
+ function render(now){
+  const time=ms&&animate()?(now-start)/ms:2;
+  const load=clamp((time-.48)/.21);
+  const spring=Math.max(0,time-.69);
+  const pressure=load*(1+.65*Math.cos(18*spring)*Math.exp(-8*spring));
+  // Bilinear vertical displacement falls to zero along the ellipse.
+  const dst=patch.data;
+  for(let j=30;j<=70;j++)for(let i=22;i<=114;i++){
+   const weight=1-((i-68)/46)**2-((j-50)/20)**2;
+   if(weight<=0)continue;
+   const k=(j*136+i)*4,v=j-3.8*pressure*weight*weight;
+   const row=Math.floor(v),a=(row*136+i)*4,b=a+544;
+   if(source[k+3]<252||source[a+3]<252||source[b+3]<252)continue;
+   for(let c=0;c<3;c++)dst[k+c]=source[a+c]+(source[b+c]-source[a+c])*(v-row);
+   dst[k+3]=255;
+  }
+  fabric.putImageData(patch,0,0);
+  fabric.save();fabric.translate(34,25.5);
+  fabric.scale(15+pressure*3,4.2+pressure);
+  const shade=fabric.createRadialGradient(0,0,0,0,0,1);
+  shade.addColorStop(0,'#320f27d4');shade.addColorStop(.48,'#4c102986');shade.addColorStop(1,'#450c1a00');
+  fabric.globalAlpha=clamp((time-.2)*2);fabric.fillStyle=shade;fabric.fillRect(-1,-1,2,2);fabric.restore();
+  // Two flecks of warm light lift with the rebound, then disappear.
+  for(const side of [-1,1]){
+   const p=clamp((time-.65-(side+1)*.05)/.63);
+   if(p<=0||p>=1)continue;
+   fabric.save();fabric.translate(34+side*(14+10*p),24-11*Math.sin(1.9*p));
+   const size=Math.sin(Math.PI*p)*(side===1?1.9:1.35);
+   fabric.scale(size,size);fabric.fillStyle='#ffe6ab';fabric.shadowColor='#f59353';fabric.shadowBlur=3;
+   fabric.fill(new Path2D('M0 -1.6Q.1 -.15 1.2 0Q.1 .15 0 1.6Q-.1 .15 -1.2 0Q-.1 -.15 0 -1.6'));
+   fabric.restore();
+  }
+  dip.hidden=false;
+  if(time<1.4)landingFrame=requestAnimationFrame(render);
+ }
+ render(start);
+}
 let seat=null;
+function landOnSofa(from,angle,prev){
+ const bounds=cursor.getBoundingClientRect();
+ const dx=from?from.left+from.width/2-bounds.left-bounds.width/2:0;
+ const dy=from?from.top+from.height/2-bounds.top-bounds.height/2:-12;
+ const span=Math.hypot(dx,dy);
+ const duration=animate()?Math.round(535+Math.min(210,span*1.12)):0;
+ cursor.style.setProperty('--sit-time',duration+'ms');
+ pressCushion(seat,duration);
+ if(!duration)return;
+ const lift=prev?Math.min(28,8+span*.14):Math.min(22,11+span*.09);
+ const sign=dx>0?-1:1;
+ // Use the displayed position on each click, even halfway through a hop.
+ // Arrive at 69% of the motion, in sync with the cushion compression.
+ const frame=(offset,x,y,turn,sx,sy,easing='ease-in-out')=>({
+  offset,translate:x+'px '+y+'px',rotate:turn+'deg',scale:sx+' '+sy,easing
+ });
+ const timing={duration};
+ cursor.animate([
+  frame(0,dx,dy,0,1,1,'cubic-bezier(.3,0,.36,1)'),
+  frame(.34,dx*.53,Math.min(0,dy*.6)-lift,sign*6,.97,1.04,'cubic-bezier(.44,0,.85,.56)'),
+  frame(.69,0,2.6,-sign*3,1.105,.887,'ease-out'),
+  frame(.84,0,-1,sign*1.5,.984,1.02),
+  frame(1,0,0,0,1,1)
+ ],timing);
+ const arrow=cursor.querySelector('.pointer-arrow');
+ const delta=Math.atan2(Math.sin(angle-seat.dir),Math.cos(angle-seat.dir));
+ arrow.animate([{transform:'rotate('+(seat.dir+Math.PI/2+delta)+'rad)'},{transform:'rotate('+(seat.dir+Math.PI/2)+'rad)'}],
+  {duration:duration*.72,easing:'cubic-bezier(.21,.59,.29,1)'});
+}
 stage.addEventListener('sit',({detail})=>{
- hide();seat=detail;cursor.hidden=false;stage.classList.add('player-active');
+ const from=!cursor.hidden?cursor.getBoundingClientRect():null,prev=seat?.sofa,angle=heading;
+ hide(detail.sofa===true);seat=detail;cursor.hidden=false;stage.classList.add('player-active');
  cursor.dataset.seat='seated';cursor.dataset.drive='rest';cursor.dataset.animate=String(animate());
  heading=target=seat.dir;applyPlayerFacing(heading);resetWheel();
  cursor.style.left='calc('+seat.x/W*100+'% - 15px)';cursor.style.top='calc('+seat.y/H*100+'% - 28px)';
- if(animate())cursor.animate([{translate:'0 -9px'},{translate:'0 2px',offset:.7},{translate:'0 0'}],{duration:310,easing:'ease-out'});
+ if(seat.sofa){
+  cursor.dataset.lounge='true';
+  makeRoom(seat.x);landOnSofa(from,angle,prev);
+ }else if(animate())cursor.animate([{translate:'0 -9px'},{translate:'0 2px',offset:.7},{translate:'0 0'}],{duration:310,easing:'ease-out'});
 });
-
+new ResizeObserver(()=>{if(seat?.sofa)pressCushion(seat,0)}).observe(stage);
 const seats=[
-  [[324,346,660,437],[[368,413],[418,404],[493,389],[552,385],[616,408]],-.95],
-  [[961,381,1023,457],[[991,427]],-2],
-  [[1107,184,1172,248],[[1137,224]],-2.3]
- ];
+ {area:sofaArea,x:393,y:402,dir:-1.03,sofa:true},
+ {area:[961,381,1023,457],x:991,y:427,dir:-2},
+ {area:[1107,184,1172,248],x:1137,y:224,dir:-2.3}
+];
+function sitAt(detail){stage.dispatchEvent(new CustomEvent('sit',{detail}))}
 function focusTarget(label,[l,t,r,b],activate){
  const el=document.createElement('button');el.type='button';el.setAttribute('aria-label',label);
  el.style.cssText='position:absolute;pointer-events:none;z-index:2000;background:transparent;border:0;padding:0';
  Object.assign(el.style,{left:l/W*100+'%',top:t/H*100+'%',width:(r-l)/W*100+'%',height:(b-t)/H*100+'%'});
  el.addEventListener('click',e=>{e.stopPropagation();activate()});stage.append(el)
 }
-for(const [i,[area,spots,dir]] of seats.entries()){
- const [x,y]=spots[0];
- focusTarget(['Sit on sofa','Sit in desk chair','Sit in greenhouse'][i],area,()=>stage.dispatchEvent(new CustomEvent('sit',{detail:{x,y,area,dir}})))
+for(const [i,place] of seats.entries()){
+ focusTarget(['Sit on sofa','Sit in desk chair','Sit in greenhouse'][i],place.area,()=>sitAt(place));
 }
 focusTarget('Open mailbox',[701,646,766,735],()=>stage.dispatchEvent(new Event('open-mailbox')));
 stage.addEventListener('click',e=>{
+ if(!enabled()||e.target.closest('button,input,select,details'))return;
  const rect=stage.getBoundingClientRect(),x=(e.clientX-rect.left)*W/rect.width,y=(e.clientY-rect.top)*H/rect.height;
- for(const [area,spots,dir] of seats){
-  if(x<area[0]||x>area[2]||y<area[1]||y>area[3])continue;
-  if((x>426&&x<490&&y>362&&y<398)||(x>422&&x<585&&y>405)||(x>570&&y>428))return;
-  const [sx,sy]=spots.reduce((a,b)=>Math.abs(x-a[0])<Math.abs(x-b[0])?a:b);
-  stage.dispatchEvent(new CustomEvent('sit',{detail:{x:sx,y:sy,area,dir}}));break
+ for(const place of seats){
+  const [l,t,r,b]=place.area;
+  if(x<l||x>r||y<t||y>b)continue;
+  if(place.sofa){
+   if(!onArt('sofa',e)||onArt('napping-cat',e)||onArt('coffee-table',e)||onArt('lounge-books',e))return;
+   sitAt(cushionAt(x,y));
+  }else sitAt(place);
+  break;
  }
 });
 function move(e){if(!enabled()||e.pointerType==='touch'){hide();return}const rect=stage.getBoundingClientRect();if(!rect.width||!rect.height)return;const u=e.clientX-rect.left,v=e.clientY-rect.top;
@@ -549,7 +702,7 @@ last={x,y,id,cx:e.clientX,cy:e.clientY,t:now};if(idleTimer!==null)clearTimeout(i
 stage.addEventListener('open-mailbox',hide);stage.addEventListener('layered-edit-mode',hide);stage.addEventListener('pointermove',move);stage.addEventListener('pointerdown',e=>{
  move(e);
  if(cursor.hidden||!animate()||e.button!==0)return;
- cursor.dataset.cheer='true';
+ if(!seat?.sofa)cursor.dataset.cheer='true';
 });
 cursor.addEventListener('animationend',e=>{if(e.animationName==='hatHop')delete cursor.dataset.cheer});stage.addEventListener('pointerleave',hide);window.addEventListener('blur',hide);window.addEventListener('pointercancel',hide);document.addEventListener('visibilitychange',()=>{if(document.hidden)hide()});toggle.addEventListener('input',hide);motion.addEventListener('input',()=>{particles=[];carry=0;lastKind=null;cursor.dataset.animate=String(animate());resetWheel();requestFrame()});reduce.addEventListener('change',()=>{particles=[];cursor.dataset.animate=String(animate());requestFrame()});$('layered-house-select').addEventListener('change',hide);cursor.addEventListener('animationend',e=>{if(e.animationName==='cartoonWheelLand'||e.animationName==='cartoonWheelLaunch')delete cursor.dataset.driveAnim});
 })();
