@@ -86,7 +86,7 @@ function behindSprite(id,x,y){
 }
 let shadowLayout=layoutBases;
 function railSegments(layout){
- const extra=Object.entries(stage.terraceSpans||{}).map(([id,{box,paths}])=>({id,box,paths}));
+ const extra=Object.entries(stage.terraceSpans||{}).map(([id,{box,paths,contactPaths}])=>({id,box,paths:contactPaths||paths}));
  return [...railPaths,...extra].map(({id,z,paths,box})=>{
   const b=box||layoutBases[id],q=layout[id]||b,sx=q[2]/b[2],sy=q[3]/b[3],cx=q[0]+q[2]/2,cy=q[1]+q[3]/2,a=(layout.rotations?.[id]||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
   const project=([x,y])=>{const u=q[0]+(x-b[0])*sx-cx,v=q[1]+(y-b[1])*sy-cy;return [cx+c*u-s*v,cy+s*u+c*v]};
