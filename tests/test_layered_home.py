@@ -26,6 +26,10 @@ try:
             assert stage.is_visible()
             assert page.locator('#layout-editor, #layout-edit-toggle').count()==0
             assert not page.locator('#layered-tools').is_visible()
+            # These three independent props looked unsupported on the observatory edge.
+            assert page.locator('#layered-apothecary, #layered-vine-crown, #layered-terrace-fern').count() == 0
+            for name in ('orrery', 'observatory-rail', 'study-books', 'study-lamp', 'garden-vines'):
+                assert page.locator('#layered-'+name).is_visible()
             for name in ['napping-cat','reading-chair','lab-puppy','portrait','star-projector','orrery','garden-vines','mailbox','spillway','media-console']:
                 page.locator('#layered-'+name).wait_for(state='visible')
             assert page.evaluate("""() => {

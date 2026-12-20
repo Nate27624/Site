@@ -64,7 +64,7 @@ const depthGroups=[
  ['lab-bench lab-drawers lab-puppy lab-tools',[[0,74],[58,99],[100,78]]],
  ['server-rack',98],['lab-vials',96],['lab-core',97],['lab-bin',98],
  ['mailbox mail-post mail-door mail-letter mail-flag mail-garden',94],
- ...['lounge-palm','study-palm','potted-plant','balcony-palm','terrace-fern','lab-planter']
+ ...['lounge-palm','study-palm','potted-plant','balcony-palm','lab-planter']
    .map(id=>[id,96])
 ].map(([names,front])=>({ids:names.split(' '),front}));
 function contactY(front,u){
