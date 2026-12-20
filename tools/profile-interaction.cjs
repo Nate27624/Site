@@ -51,6 +51,6 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  }}}
  await fs.writeFile('interaction-results.json',JSON.stringify(results,null,2));
  console.log(JSON.stringify(results.map(({variant,scenario,pass,fps,p95,p99,actions,errors,batchGroups,batchMembers})=>({variant,scenario,pass,fps,p95,p99,actions,errors,batchGroups,batchMembers})),null,2));
- if(results.some(r=>r.errors.length||!Number.isFinite(r.fps)))process.exitCode=1;
+ if(!results.some(r=>r.variant==='batch'&&r.batchMembers>0)||results.some(r=>r.errors.length||!Number.isFinite(r.fps)))process.exitCode=1;
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
