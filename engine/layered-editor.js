@@ -1442,6 +1442,7 @@ function clearStaticBatches(){
  batches=[];batchKey='';
 }
 function syncStaticBatches(){
+ const W=1344,H=756;
  if(stage.classList.contains('layout-editing')||stage.dataset.foundation!=='raw'){clearStaticBatches();return}
  const layers=[...stage.children].filter(e=>e.style.zIndex!==''&&!e.hidden&&!e.dataset.staticBatch).sort((a,b)=>Number(a.style.zIndex)-Number(b.style.zIndex));
  const eligible=new Map(objects.filter(o=>staticDecor.has(o.id)&&o.settled&&!o.parent&&!o.c.hidden&&(!o.c.style.transform||o.c.style.transform==='rotate(0deg)')).map(o=>[o.c,o]));
