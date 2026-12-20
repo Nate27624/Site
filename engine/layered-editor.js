@@ -1433,6 +1433,35 @@ const gpuPetals=new URLSearchParams(location.search).get('gpu')==='1'&&window.cr
 let time=0,last=-1,paused=false;
 const costs=stage.roomProfile={};
 const staticDecor=new Set(['study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
+// Opt-in experiment: only adjacent, settled, untransformed static layers.
+const batchEnabled=new URLSearchParams(location.search).get('batch')==='1';
+let batches=[],batchKey='';
+function clearStaticBatches(){
+ for(const b of batches){b.canvas.remove();for(const o of b.members)o.c.style.removeProperty('visibility')}
+ batches=[];batchKey='';
+}
+function syncStaticBatches(){
+ if(stage.classList.contains('layout-editing')||stage.dataset.foundation!=='raw'){clearStaticBatches();return}
+ const layers=[...stage.children].filter(e=>e.style.zIndex!==''&&!e.hidden&&!e.dataset.staticBatch).sort((a,b)=>Number(a.style.zIndex)-Number(b.style.zIndex));
+ const eligible=new Map(objects.filter(o=>staticDecor.has(o.id)&&o.settled&&!o.parent&&!o.c.hidden&&(!o.c.style.transform||o.c.style.transform==='rotate(0deg)')).map(o=>[o.c,o]));
+ const groups=[];let group=[];
+ for(const el of layers){const o=eligible.get(el);if(o)group.push(o);else{if(group.length>1)groups.push(group);group=[]}}
+ if(group.length>1)groups.push(group);
+ const key=JSON.stringify(groups.map(g=>g.map(o=>[o.id,o.painted,o.c.style.left,o.c.style.top,o.c.style.width,o.c.style.height,o.c.style.zIndex])));
+ if(key===batchKey)return;
+ clearStaticBatches();batchKey=key;
+ for(const members of groups){
+ const boxes=members.map(o=>[parseFloat(o.c.style.left)*W/100,parseFloat(o.c.style.top)*H/100,parseFloat(o.c.style.width)*W/100,parseFloat(o.c.style.height)*H/100]);
+ if(boxes.some(b=>b.some(v=>!Number.isFinite(v))))continue;
+ const x=Math.floor(Math.min(...boxes.map(b=>b[0]))),y=Math.floor(Math.min(...boxes.map(b=>b[1]))),w=Math.ceil(Math.max(...boxes.map(b=>b[0]+b[2])))-x,h=Math.ceil(Math.max(...boxes.map(b=>b[1]+b[3])))-y;
+ if(w<=0||h<=0||w*h>boxes.reduce((n,b)=>n+b[2]*b[3],0)*1.5)continue;
+ const canvas=document.createElement('canvas');canvas.dataset.staticBatch='true';canvas.width=w*2;canvas.height=h*2;canvas.style.cssText='position:absolute;pointer-events:none;left:'+x/W*100+'%;top:'+y/H*100+'%;width:'+w/W*100+'%;height:'+h/H*100+'%;z-index:'+members[0].c.style.zIndex;
+ const ctx=canvas.getContext('2d');ctx.scale(2,2);
+ members.forEach((o,i)=>{const [bx,by,bw,bh]=boxes[i];ctx.drawImage(o.c,bx-x,by-y,bw,bh)});
+ stage.append(canvas);for(const o of members)o.c.style.visibility='hidden';batches.push({canvas,members});
+ }
+ stage.dataset.batchGroups=String(batches.length);stage.dataset.batchMembers=String(batches.reduce((n,b)=>n+b.members.length,0));
+}
 let cursor=0;
 const prominent=new Set(['water','orrery','star-dial','garden-glass','thruster','petals']);
 let roomRAF=null;
@@ -1476,6 +1505,7 @@ function frame(ms){
   g=o.ctx;g.setTransform(o.density,0,0,o.density,0,0);g.clearRect(0,0,w,c.height/o.density);g.save();
   g.lineJoin='round';g.lineCap='round';const started=performance.now();o.draw(time,time-o.at);g.restore();const elapsed=performance.now()-started;const p=costs[id]||(costs[id]={ms:0,max:0,n:0,pixels:c.width*c.height});p.ms=p.n?p.ms*.9+elapsed*.1:elapsed;p.max=Math.max(p.max,elapsed);p.n++;p.pixels=c.width*c.height;
  }
+ if(batchEnabled)syncStaticBatches();
  stage.roomScheduler={due:due.length,painted,ms:performance.now()-frameStart};
  paused=freeze;
 }
