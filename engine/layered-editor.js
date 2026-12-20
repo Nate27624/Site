@@ -160,27 +160,73 @@ sprite('dome-lights','Observatory • brass ribs and starlight',[515,0,473,280],
  }
  if(a>2&&!domeCache){domeCache=document.createElement('canvas');domeCache.width=g.canvas.width;domeCache.height=g.canvas.height;domeCache.getContext('2d').drawImage(g.canvas,0,0);}
 });
-// Trace the fixed rail at the rear of the floor. The old angled insert is retired.
+// The timber rail kit uses the main stair's actual posts and the same satin
+// reddish finish. Every rail keeps its own scale and floor registration.
+const timberCapCut=new Path2D('M132 5L140 2 148 5V17L147 19V34L149 35V43L141 46 131 43V36L132 34Z');
+const timberBalusterCut=new Path2D('M92 39L99 38V59L101 61V64L97 66L91 64V61L92 60Z');
+function timberPost(x,y,top,{major=false,scale=1,height}={}){
+ const timber=$('layered-stair-rail-right');
+ if(!timber.complete||!timber.naturalWidth)return;
+ g.save();g.translate(x,y);
+ if(major){
+  g.scale(scale,height===undefined?scale:height/44);
+  g.translate(-140,-46);
+  g.clip(timberCapCut);
+ }else{
+  g.scale(.72*scale,Math.max(1,y-top+1.2)/28);
+  g.translate(-96,-66);
+  g.clip(timberBalusterCut);
+ }
+ g.drawImage(timber,0,0);g.restore();
+}
+function paintTimberBeam(profiles){
+ for(const [profile,color] of profiles){g.fillStyle=color;g.fill(profile)}
+}
+// Retain the rail pixels while the lanterns and vines animate separately.
+function staticTimber([x,y,w,h],paint){
+ let cache,source;
+ return ()=>{
+  const timber=$('layered-stair-rail-right');
+  if(!timber.complete||!timber.naturalWidth)return;
+  if(!cache||source!==timber.currentSrc){
+   cache=document.createElement('canvas');cache.width=w*2;cache.height=h*2;
+   source=timber.currentSrc;
+   const previous=g;g=cache.getContext('2d');
+   g.setTransform(2,0,0,2,-x*2,-y*2);
+   try{paint()}finally{g=previous}
+  }
+  g.drawImage(cache,x,y,w,h);
+ };
+}
+// The curved rear railing keeps its lower, foreshortened height and lanterns.
 $('layered-terrace-fence').style.opacity='0';
-sprite('observatory-rail','Observatory • curved balustrade',[543,193,312,90],(t,a)=>{
- g.translate(-543,-193);
- const y=x=>226+.00057*(x-745)**2;
+const observatoryFoot=x=>250+.00057*(x-745)**2;
+function observatoryBeamY(x){
+ const t=(x-552)/293,u=1-t;
+ return 247*u*u+428*u*t+232*t*t;
+}
+const observatoryBeam=timberBeam(
+ Array.from({length:15},(_,i)=>{const x=552+i*293/14;return [x,observatoryBeamY(x)]}),0,.91
+);
+const observatoryRailBox=[543,193,312,90],observatoryRailLights=[670,810];
+const paintObservatoryRail=staticTimber(observatoryRailBox,()=>{
  for(let i=0;i<11;i++){
-  const x=558+28*i,v=y(x),big=i===4||i===9;
-  const w=big?14:6;
-  g.fillStyle=ramp(x-w/2,0,x+w/2,0,'#321722','#a66443','#733522','#29152a');
-  g.fillRect(x-w/2,v,w,24);
-  path('#351927',4,x-w*.55,v+23,x+w*.55,v+23);
+  const x=558+28*i,y=observatoryFoot(x),top=observatoryBeamY(x);
+  if(observatoryRailLights.includes(x))continue;
+  timberPost(x,y,top,{scale:.88});
  }
- const rail=new Path2D('M552 247Q699 214 845 232');
- for(const [width,color] of [[8,'#261526'],[5.5,'#995034'],[2,'#fbac61']]){
-  g.strokeStyle=color;g.lineWidth=width;g.stroke(rail);
+ paintTimberBeam(observatoryBeam);
+ for(const x of observatoryRailLights){
+  const y=observatoryFoot(x),top=observatoryBeamY(x);
+  timberPost(x,y,top,{major:true,scale:.78,height:y-top+5});
  }
- for(const x of [670,810]){
-  const v=y(x);
-  g.fillStyle=ramp(x-8,0,x+8,0,'#4c2127','#cb7739','#44202b');g.fillRect(x-8,v-4,16,10);
-  path('#ffd178',2,x-7,v-4,x+7,v-4);
-  halo(x,v-6,19,'#ff8719',.56+.04*sin(t+x));star(x,v-7,4.4,'#fff6af');
+});
+sprite('observatory-rail','Observatory • curved balustrade',observatoryRailBox,(t,a)=>{
+ g.translate(-543,-193);
+ paintObservatoryRail();
+ for(const x of observatoryRailLights){
+  const top=observatoryBeamY(x);
+  halo(x,top-4,19,'#ff8719',.56+.04*sin(t+x));star(x,top-5,4.4,'#fff6af');
  }
 });
 sprite('star-dial','Observatory • luminous floor dial',[620,255,238,112],(t,a)=>{
@@ -592,9 +638,24 @@ function bed(d,x,y,t,a){
 gardenPart('tomato-bed','Tomato planter',[1220,222,151,105],(t,a)=>bed(leftBed,1307,273,t,a));
 gardenPart('herb-bed','Greenhouse window box',[1369,235,183,111],(t,a)=>bed(rightBed,1444,274,t+1,a));
 let gardenLeaves;
-gardenPart('garden-vines','Trailing vines and garden rail',[1205,258,383,177],(t,a)=>{
- // Keep the entire top beam and uprights on the foreground layer.
- cut('M1204 283L1212 282 1470 320 1481 318 1563 294 1564 302 1484 330 1484 356 1466 356 1466 332 1214 292 1214 313 1205 313Z M1221 290L1230 292 1230 318 1221 317Z M1251 295L1261 296 1261 325 1251 324Z M1284 300L1296 301 1296 331 1284 330Z M1316 305L1328 306 1328 336 1316 335Z M1353 310L1365 311 1365 342 1353 341Z M1391 316L1403 317 1403 347 1391 346Z M1428 321L1440 322 1440 354 1428 353Z M1505 318L1516 315 1516 343 1505 345Z M1529 310L1540 306 1540 334 1529 336Z M1553 302L1563 299 1563 325 1553 327Z');
+const gardenRailPoints=[[1209,287],[1475,325],[1563,298]];
+const gardenRailBeam=timberBeam(gardenRailPoints,0,1.13);
+const gardenRailShoes=[[1225,318],[1256,325],[1290,331],[1322,336],[1359,342],[1397,347],[1434,354],[1510,345],[1535,336],[1558,327]];
+function gardenBeamY(x){
+ const [a,b]=x<=1475?gardenRailPoints.slice(0,2):gardenRailPoints.slice(1);
+ return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]);
+}
+const gardenRailBox=[1205,258,383,177];
+const paintGardenRail=staticTimber(gardenRailBox,()=>{
+ for(const [x,y] of gardenRailShoes)timberPost(x,y,gardenBeamY(x),{scale:1.08});
+ paintTimberBeam(gardenRailBeam);
+ for(const [x,y] of [[1211,313],[1475,356],[1560,326]]){
+  const top=gardenBeamY(x);
+  timberPost(x,y,top,{major:true,scale:.92,height:y-top+5});
+ }
+});
+gardenPart('garden-vines','Trailing vines and garden rail',gardenRailBox,(t,a)=>{
+ paintGardenRail();
  const wave=.012*sin(t*.8)+.037*Math.exp(-a)*sin(5*a);
  if(!gardenLeaves){
   gardenLeaves=document.createElement('canvas');
@@ -745,7 +806,7 @@ art('terrace-fern','Terrace fern',[838,216,54,57],[817,465,78,89],(t,a)=>{
 // Rail anchors are in native stage coordinates. The player follows the
 // shoe/contact path where it differs from the beam, including after layout edits.
 $('layered-stair-rail-right').addEventListener('load',()=>{
- for(const o of objects)if(fences[o.id])o.settled=false;
+ for(const o of objects)if(fences[o.id]||o.id==='observatory-rail'||o.id==='garden-vines')o.settled=false;
  paused=false;
 });
 $('layered-stair-rail-right').style.clipPath='inset(0 19.33% 0 0)';
@@ -768,10 +829,10 @@ studyRail.beamPaths=[[studyPosts[0],...studyLandingTurns,...studyPosts.slice(1)]
 studyRail.contactPaths=[studyPosts.flatMap((post,index)=>[post,...(studyRail.shoes[index]||[])])];
 // Shape the handrail as a single ribbon. Both its outer edge and its grain
 // follow the same tangent curves, so there are no seams at the landing bends.
-function roundedStudyBeam(points,height){
+function timberBeam(points,height,scale=1){
  function side(out,offset,reverse){
   const verts=reverse?points.slice().reverse():points;
-  const yOffset=offset-height;
+  const yOffset=offset*scale-height;
   const start=verts[0];
   if(reverse)out.lineTo(start[0],start[1]+yOffset);
   else out.moveTo(start[0],start[1]+yOffset);
@@ -802,35 +863,13 @@ function roundedStudyBeam(points,height){
 function terraceRail(id,label){
  const {box,paths,beamPaths=paths,shoes,sharedStart}=fences[id];
  const capList=paths.flatMap(points=>points.slice(sharedStart?1:0)),feet=shoes?.flat();
- const railHeight=38,rounded=feet&&roundedStudyBeam(beamPaths[0],railHeight);
+ const railHeight=38,profiles=beamPaths.map(points=>timberBeam(points,railHeight));
  art(id,label,box,box,(t,a)=>{
   const timber=$('layered-stair-rail-right');
   if(!timber.complete||!timber.naturalWidth)return;
   function post(x,y,small,top=y-railHeight){
    contact(x,y-2,small?8:15,small?3:5);
-   g.save();g.translate(x,y);
-   // Use the actual stair post, cap and shoe, including their shading.
-   if(small&&shoes){
-    // Each baluster runs from the same beam down to its own tile contact.
-    // Shade a small, flat shoe on the tile rather than hanging it over the lip.
-    const h=top-y;
-    g.fillStyle=ramp(-2.5,0,2.5,0,'#391f20','#85533a','#693c2e','#3d2426');
-    g.fillRect(-2.5,h,5,-h-2);
-    g.fillStyle='#43262c';g.fill(new Path2D('M-4 -3L2.6 -4 5 -1 3.5 1 -2.5 1 -5 -1Z'));
-    g.fillStyle='#684031';g.fill(new Path2D('M-4 -4L2.6 -5 4 -2 -2.4 -1Z'));
-    path('#8a573c',.7,-3.2,-3.6,2.2,-4.4);
-    path('#976341',.65,-1.35,h+7,-1.35,-6);
-    g.restore();return;
-   }
-   if(small){
-    g.scale(1,1.43);g.translate(-96,-66);
-    g.clip(new Path2D('M92 39L99 38V59L101 61V64L97 66L91 64V61L92 60Z'));
-   }else{
-    g.translate(-140,-46);
-    g.clip(new Path2D('M132 5L140 2 148 5V17L147 19V34L149 35V43L141 46 131 43V36L132 34Z'));
-   }
-   g.drawImage(timber,0,0);
-   g.restore();
+   timberPost(x,y,top,{major:!small});
   }
   const runs=[];
   let distance=0;
@@ -844,19 +883,10 @@ function terraceRail(id,label){
      for(let j=1;j<count;j++)post(x+dx*j/count,y+dy*j/count,true);
     }
 
-    if(!rounded){
-     g.save();g.translate(x,y-railHeight);g.transform(1,dy/dx,0,1,0,0);
-     // Match the stair rail's shadowed face, rounded edge and lit crown.
-     const oak=ramp(0,-5,0,5,'#421e23','#b56b46','#eba56c','#9c5638','#6b3227','#361923');
-     g.fillStyle=oak;g.fillRect(-.5,-5,dx+1,10);
-     path('#381c24',1.3,0,4.8,dx,4.8);
-     path('#ffd39796',.85,0,-2.1,dx,-2.1);
-     g.restore();
-    }
     runs.push({x,y,dx,dy,length,start:distance});distance+=length;
    }
   }
-  if(rounded)for(const [profile,color] of rounded){g.fillStyle=color;g.fill(profile)}
+  profiles.forEach(paintTimberBeam);
   for(const [x,y] of capList)post(x,y,false);
   if(a<2.5){
    const head=a*(distance+36)/2.5;

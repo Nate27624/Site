@@ -220,7 +220,7 @@ try:
                 const alpha=(x,y)=>pixel(x,y)[3];
                 const profile=Array.from({length:29},(_,i)=>pixel(875,474+i*.5)).filter(p=>p[3]>180);
                 const caps=posts.slice(1).map(([x,y])=>[alpha(x,y-39),alpha(x,y-18),alpha(x,y-3),alpha(x,y+8)]);
-                const balusters=shoes.flat().map(([x,y])=>[alpha(x,y-4),alpha(x,y),alpha(x,y+5)]);
+                const balusters=shoes.flat().map(([x,y])=>[alpha(x,y-4),alpha(x,y-1),alpha(x,y+5)]);
                 const [a,b]=posts.slice(1,3),open=[a[0]+.24*(b[0]-a[0]),a[1]+.24*(b[1]-a[1])-27];
                 const beam=edges.slice(1).map(([x,y],i)=>alpha((edges[i][0]+x)/2,(edges[i][1]+y)/2-38));
                 return {caps,balusters,contact,edges,beam,open:alpha(...open),
@@ -240,6 +240,19 @@ try:
             # Keep the rail as slim as the adjoining stair timber. Sample an
             # open span away from posts; a wide bright stripe reads as metal.
             assert 12 <= rail['beamWeight'] <= 16 and rail['beamGlint'] <= 158, rail
+            # An open run on the pond rail shares the study wood profile.
+            # The upper rails still paint into their registered scene layers.
+            materials = stage.evaluate("""s => {
+                const pixel=(id,x,y)=>document.getElementById('layered-'+id).getContext('2d')
+                    .getImageData(Math.round(x*2),Math.round(y*2),1,1).data;
+                const pond=Array.from({length:27},(_,i)=>pixel('pond-balustrade',98,106+i*.5))
+                    .filter(p=>p[3]>180);
+                return {pondWeight:pond.length,pondGlint:Math.max(...pond.map(p=>p[1])),
+                    observatory:pixel('observatory-rail',126.5,42)[3],garden:pixel('garden-vines',45,30)[3]};
+            }""")
+            assert abs(materials['pondWeight']-rail['beamWeight']) <= 1, materials
+            assert abs(materials['pondGlint']-rail['beamGlint']) <= 4, materials
+            assert materials['observatory'] > 180 and materials['garden'] > 180, materials
             assert all(cap > 180 and shaft > 180 and shoe > 180 and beneath < 15
                        for cap, shaft, shoe, beneath in rail['caps']), rail
             assert all(shaft > 180 and shoe > 180 and beneath < 15

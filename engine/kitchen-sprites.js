@@ -185,7 +185,21 @@ const parents={
  'fridge-left-display':'fridge-left-door','fridge-right-display':'fridge-right-door','fridge-note':'fridge-right-door',
  'fridge-left-door':'fridge','fridge-right-door':'fridge','fridge-freezer':'fridge','oven-window':'stove','cart-drawer':'tea-cart','counter-drawer':'counter','toast':'toaster','burner':'stove'
 };
-export async function createKitchen(){
+// The rooftop rails are extracted against the existing art, including the
+// overlapping leaves. Match the terrace rail's stain without disturbing
+// that alpha, the source texture, or the footprint of the roof fence.
+function stainRoofTimber(pixels){
+ const d=pixels.data;
+ for(let i=0;i<d.length;i+=4){
+  const r=d[i],g=d[i+1],b=d[i+2];
+  if(!d[i+3]||r<g+6||r<b+8)continue;
+  const t=Math.min(1,(.5*r+.36*g+.14*b)/215);
+  d[i]=.46*r+.54*(47+162*t);
+  d[i+1]=.46*g+.54*(27+117*t);
+  d[i+2]=.46*b+.54*(25+79*t);
+ }
+}
+export async function createKitchen({matchTerrace=false}={}){
  const [source,empty]=await Promise.all([art('portal-kitchen'),art('kitchen-empty')]);
  const mask=canvas().getContext('2d',{willReadFrequently:true});
  const owner=new Uint16Array(W*H),src=source.data;
@@ -259,6 +273,7 @@ export async function createKitchen(){
    }
    for(let c=0;c<4;c++)pixels.data[j+c]=src[i+c];
   }
+  if(matchTerrace&&(p.id==='roof-fence'||p.id==='rear-fence'))stainRoofTimber(pixels);
   g.putImageData(pixels,0,0);
   // The glass, weights and swinging brass must share a clean recessed case.
   if(['grandfather-clock','clock-pendulum','clock-left-weight','clock-right-weight'].includes(p.id)){
@@ -302,7 +317,7 @@ export function options(select,parts){
 async function mount(){
  const im=document.getElementById('layered-kitchen'),panel=document.getElementById('kitchen-controls');
  if(!im||!panel||!document.documentElement.classList.contains('layered-home'))return;
- const rig=await createKitchen(),view=document.createElement('div');
+ const rig=await createKitchen({matchTerrace:true}),view=document.createElement('div');
  rig.base.style.cssText='position:absolute;inset:0;width:100%;height:100%';
  view.append(rig.base);
  for(const p of rig.parts){
