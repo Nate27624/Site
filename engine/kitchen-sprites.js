@@ -439,7 +439,7 @@ export function animateKitchen({root,byId}){
   if(concept.naturalWidth){
    g.drawImage(concept,505,200,122,184,0,0,122,184);
    // Continue the left jamb through the leaves in the reference.
-   for(const y of [133,152,171])g.drawImage(concept,515,303,12,19,9,y,13,19);
+   g.drawImage(concept,515,282,11,50,9,132,12.5,47);
   }
   g.restore();
   g.clip(opening);g.translate(55,98);g.transform(1,-.19,0,1.72,0,0);
@@ -776,13 +776,18 @@ async function mountBistro({root,parts,base}){
  shadow(385,464,120,12,-.21,.61);
  shadow(484,421,65,22,.12,.55);
  shadow(246,483,61,18,.31,.47);
- // The right pier meets the existing portal wall at its stone base.
- const pier=surface('arch-return',497,220,56,226);
- pier.save();pier.clip(new Path2D('M502 239L535 230L541 388L552 405V433L524 438L501 431Z'));
- pier.drawImage(art,500,258,28,167,502,228,50,219);pier.restore();
- const wall=surface('hearth-arches',42,118,488,388);
+ // Keep the arch, ivy and pier continuous. The left edge of the portal
+ // surround is x=408 in stage coordinates, or x=536.3 on this wall.
+ const wall=surface('hearth-arches',42,118,496,388);
  const outline='M47 284L93 266L105 248L218 219L242 177L261 152L345 151L435 152L504 163L525 213L525 426L496 421L460 432L314 484L282 497L203 473L100 460L47 441Z';
- draw(wall,outline,source);
+ wall.save();wall.beginPath();wall.rect(42,118,459,388);wall.clip();
+ draw(wall,outline,source);wall.restore();
+ // Use the complete corner from the stove artwork, including its foot.
+ // Keep its inside edge tucked beneath the refrigerator door.
+ wall.save();
+ wall.clip(new Path2D('M500 162L506 164 537 211V440L520 446 500 441Z'));
+ wall.drawImage(art,500,162,27,266,500,162,37,284);
+ wall.restore();
  // Conceal the former pan shadows with the shadows of their independent sprites.
  for(const [i,x,y,r,top] of [[0,329,292,14,258],[1,359,293,16,253],[2,386,273,10,254],[3,416,277,11,256]]){
   const a=age([x-r-1,top,x+r+1,y+r+3]);

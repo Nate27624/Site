@@ -378,13 +378,8 @@ stage.addEventListener('click',event=>{
  const r=stage.getBoundingClientRect(),x=(event.clientX-r.left)*1344/r.width,y=(event.clientY-r.top)*756/r.height;
  if(x>417&&x<483&&y>200&&y<338)portalAt=time;
 });
-// The kitchen return uses the same textured brick and hanging ivy as the stove arch.
-nookPart('kitchen-jamb','Kitchen • ivy and brick reveal',[375,132,52,207],[30,0,49,241],
- 'M32 2L48 10 62 4 74 8 69 31 74 34 68 48 72 51 67 67 72 69 72 216 72 218 72 236 60 238 44 234 44 218 46 217 46 73 39 55 41 50 36 46 40 41 34 31 38 27Z',null,455,190);
 sprite('portal-return','Portal • masonry and reflected light',[385,146,128,214],t=>{
  const pulse=Math.max(0,1-Math.abs(t-portalAt-1));
- // Shade the continuous inner edge where brick meets the recessed sky.
- path('#462544',.95,34.1,87,34.1,188);
  function stone(d,fill,edge='#492538'){
   const p=new Path2D(d);g.fillStyle=fill;g.fill(p);g.strokeStyle=edge;g.lineWidth=.85;g.stroke(p);
  }
@@ -1400,7 +1395,7 @@ function frame(ms){
 stage.addEventListener('click',e=>{
  if(stage.classList.contains('layout-editing')||e.target.closest('button,details,input,select'))return;
  const matches=objects.filter(o=>{
-  if(o.c.hidden||['library-dust','portal-return','kitchen-jamb','pond-petals','tree-roots'].includes(o.id))return false;
+  if(o.c.hidden||['library-dust','portal-return','pond-petals','tree-roots'].includes(o.id))return false;
   const r=o.c.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return false;
   if(o.parent)return o.id!=='water'||e.clientY<r.top+r.height*640/o.c.height;
