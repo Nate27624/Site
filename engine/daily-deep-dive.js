@@ -9,9 +9,17 @@ root.innerHTML=`<style>
 const trigger=root.querySelector('.trigger'),panel=root.querySelector('.panel'),splash=root.querySelector('.splash');let timer,animation;
 function close(){clearTimeout(timer);panel.hidden=true;trigger.setAttribute('aria-expanded','false');animation?.cancel();splash.replaceChildren()}
 trigger.setAttribute('aria-expanded','false');
-trigger.addEventListener('click',e=>{e.stopPropagation();if(!panel.hidden){close();return}clearTimeout(timer);const player=document.getElementById('layered-player');const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-if(player&&!player.hidden&&!reduced){animation=player.animate([{translate:'0 0',scale:'1'},{translate:'0 -35px',scale:'.85',offset:.38},{translate:'0 12px',scale:'.2',opacity:0}],{duration:440,easing:'ease-in-out'});}
+function openDive(e){e.stopPropagation();if(!panel.hidden){close();return}clearTimeout(timer);const player=document.getElementById('layered-player');const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(player&&!player.hidden&&!reduced&&player.animate){try{animation=player.animate([{translate:'0 0',scale:'1'},{translate:'0 -35px',scale:'.85',offset:.38},{translate:'0 12px',scale:'.2',opacity:0}],{duration:440,easing:'ease-in-out'});}catch(err){console.warn('Dive animation unavailable',err);}}
 timer=setTimeout(()=>{if(!reduced){for(let i=0;i<12;i++){const p=document.createElement('i');p.style.setProperty('--x',((i-5.5)*9)+'px');p.style.setProperty('--y',(-18-25*Math.sin(i*Math.PI/11))+'px');splash.append(p)}const ring=document.createElement('b');ring.className='ring';splash.append(ring);setTimeout(()=>splash.replaceChildren(),700)}panel.hidden=false;trigger.setAttribute('aria-expanded','true')},reduced?0:440);
-});
+}
+trigger.addEventListener('click',openDive);
+// Capture the actual waterfall bounds, including the portion extending below the stage.
+document.addEventListener('click',e=>{
+ if(e.composedPath().includes(host))return;
+ const water=document.getElementById('layered-spillway'),pond=document.getElementById('layered-koi-pond');
+ const hit=el=>{if(!el||el.hidden)return false;const r=el.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom};
+ if(hit(water)||hit(pond))openDive(e);
+},true);
 panel.querySelector('.close').onclick=close;panel.addEventListener('click',e=>e.stopPropagation());document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});document.addEventListener('pointerdown',e=>{if(!e.composedPath().includes(host))close()},true);
 })();
