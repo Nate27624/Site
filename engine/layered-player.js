@@ -687,7 +687,7 @@ stage.addEventListener('click',e=>{
   if(place.sofa){
    if(!onArt('sofa',e))continue;
    if(onArt('napping-cat',e)||onArt('coffee-table',e)||onArt('lounge-books',e))return;
-   sitAt(cushionAt(x,y));
+   sitAt({...cushionAt(x,y),pointer:{x,y}});
   }else sitAt(place);
   break;
  }
@@ -721,7 +721,7 @@ function leaveSofa(e,rect){
 function move(e){if(!enabled()||e.pointerType==='touch'){hide();return}const rect=stage.getBoundingClientRect();if(!rect.width||!rect.height)return;const u=e.clientX-rect.left,v=e.clientY-rect.top;
 if(u<0||v<0||u>rect.width||v>rect.height){hide();return}
 if(exitTarget){exitTarget={cx:e.clientX,cy:e.clientY};return}
-if(seat){const [l,t,r,b]=seat.area,x=u*W/rect.width,y=v*H/rect.height;if(x>=l-5&&x<=r+5&&y>=t-5&&y<=b+5)return;if(seat.sofa&&animate()){leaveSofa(e,rect);return}hide()}
+if(seat){const [l,t,r,b]=seat.area,x=u*W/rect.width,y=v*H/rect.height;if(seat.sofa){const anchor=seat.pointer||{x:seat.x,y:seat.y};if(Math.hypot((x-anchor.x)*rect.width/W,(y-anchor.y)*rect.height/H)<18)return;if(animate()){leaveSofa(e,rect);return}}else if(x>=l-5&&x<=r+5&&y>=t-5&&y<=b+5)return;hide()}
 const now=performance.now();
 if(last&&e.type==='pointermove'){
  steer(e.clientX-last.cx,e.clientY-last.cy,now);
