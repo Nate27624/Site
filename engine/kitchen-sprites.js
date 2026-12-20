@@ -677,8 +677,11 @@ export function animateKitchen({root,byId}){
   starts.set(id,now);
  });
  let last=-1;
+ let tickRAF=null;
+ function queuetick(){if(tickRAF===null&&!document.hidden)tickRAF=requestAnimationFrame(tick)}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(tickRAF!==null)cancelAnimationFrame(tickRAF);tickRAF=null}else queuetick()});
  function tick(ms){
-  requestAnimationFrame(tick);
+  tickRAF=null;if(document.hidden)return;queuetick();
   if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static')||ms-last<24)return;last=ms;const started=performance.now();
   for(const el of changed){el.style.opacity='';el.style.scale='';el.style.rotate='';el.style.transformOrigin='50% 50%'}
   changed.clear();
@@ -707,7 +710,7 @@ export function animateKitchen({root,byId}){
    const a=age(id);if(a<2.8)swing(id,.275*sin(a*10)*Math.exp(-1.53*a));
   }
  }
- requestAnimationFrame(tick);
+ queuetick();
 }
 
 // Sample the library's brick arch once at load. Each pair follows a joint
@@ -1131,12 +1134,15 @@ async function mountBistro({root,parts,base}){
   hits.find(({box:[l,u,r,b]})=>x>=l&&x<=r&&y>=u&&y<=b)?.fn()
  });
  let last=-100;
+ let renderRAF=null;
+ function queuerender(){if(renderRAF===null&&!document.hidden)renderRAF=requestAnimationFrame(render)}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(renderRAF!==null)cancelAnimationFrame(renderRAF);renderRAF=null}else queuerender()});
  function render(ms){
-  requestAnimationFrame(render);
+  renderRAF=null;if(document.hidden)return;queuerender();
   if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static')||ms-last<24)return;
   last=ms;t=ms/1000;
   if(reduced.matches)t=0;
   const started=performance.now();for(const paint of layers)paint();root.dataset.paintMs=(performance.now()-started).toFixed(2)
  }
- requestAnimationFrame(render)
+ queuerender();
 }
