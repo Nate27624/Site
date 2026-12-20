@@ -1317,12 +1317,22 @@ function gardenCascade(t,bottom){
   g=previous;cascadeCache={bottom,canvas,sheet};
  }
  g.drawImage(cascadeCache.canvas,48,682);
- g.save();g.clip(cascadeCache.sheet);
- for(let i=0;i<106;i++){
-  const x=54+i*2,y=lip(x),offset=sin(t*1.3+i/106*19)*1.05;
-  g.globalAlpha=.13+.07*sin(t*2+i);
-  path('#b3f8ff',.9,x,y+8,x+offset,y+65,x+.5*offset,bottom)
+ // Animate the long strands as a single cached, repeating texture.
+ if(!cascadeCache.strands){
+  const frames=[];
+  for(let f=0;f<12;f++){
+   const c=document.createElement('canvas');c.width=225;c.height=128;
+   const prev=g;g=c.getContext('2d');
+   for(let i=0;i<106;i++){
+    const x=6+i*2;g.globalAlpha=.13+.07*sin(f*tau/12+i);
+    path('#b3f8ff',.9,x,0,x,128);
+   }
+   g=prev;frames.push(c);
+  }
+  cascadeCache.strands=frames;
  }
+ g.save();g.clip(cascadeCache.sheet);
+ g.drawImage(cascadeCache.strands[Math.floor(t*12)%12],48,682,225,bottom-682);
  g.restore();
  function flow(u,v){
   const x=54+208*u,y=lip(x),q=Math.min(1,v/.22);
@@ -1331,7 +1341,7 @@ function gardenCascade(t,bottom){
  }
  g.save();g.globalCompositeOperation='lighter';
  const length=.22+(Math.sqrt(14400+1000*(bottom-675))-120)/500;
- for(let i=0;i<115*length;i++){
+ for(let i=0;i<Math.min(100,65*length);i++){
   const u=(i*.61803)%1,v=(i*.187+t*(.42+.068*sin(i)))%length;
   const end=v+.019+.016*(i%3);
   g.globalAlpha=Math.min(1,v*5)*(.13+.25*(1+sin(i*42+t*2))*.5);
@@ -1418,7 +1428,7 @@ function frame(ms){
   const age=time-o.at;
   if(ready&&!wasHidden&&!paused&&!freeze){
    if((fences[id]||staticDecor.has(id))&&age>2.5&&o.settled)continue;
-   if(age>2.6&&ms-o.painted<39)continue;
+   if(age>2.6&&ms-o.painted<(id==='water'?55:39))continue;
   }
   o.settled=ready&&age>2.5;o.painted=ms;
   g=o.ctx;g.setTransform(o.density,0,0,o.density,0,0);g.clearRect(0,0,w,c.height/o.density);g.save();
