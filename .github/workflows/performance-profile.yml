@@ -26,5 +26,6 @@ jobs:
         with:
           name: browser-performance
           path: |
+            profile-lifecycle.json
             profile-results.json
             *.cpuprofile
