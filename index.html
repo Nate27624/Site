@@ -3685,7 +3685,7 @@ if(!dest&&!queue.length&&dialog.hidden&&document.activeElement!==$("query")&&t-l
 const cycle=Math.floor(t/350)%16;const ix=cycle<10?0:[1,2,3,2,1,0][cycle-10];setFrame(t<reactionUntil?"joyful":idle[ix]);raf=requestAnimationFrame(tick);}
 place();renderCleaner();renderVisitor();syncMotion();
 $("search-form").addEventListener("submit",e=>{if(!$("query").value.trim())e.preventDefault();});
-})();</script><script src="engine/layered-home.js?v=127"></script><script src="engine/layered-player.js?v=128"></script><style>#layered-stage.layout-editing canvas.realm-sprite[data-layout-id]{pointer-events:auto!important;cursor:grab}</style><script src="engine/layered-editor.js?v=119"></script><script type="module" src="engine/kitchen-sprites.js?v=119"></script><style>
+})();</script><script src="engine/layered-home.js?v=129"></script><script src="engine/layered-player.js?v=129"></script><style>#layered-stage.layout-editing canvas.realm-sprite[data-layout-id]{pointer-events:auto!important;cursor:grab}</style><script src="engine/layered-editor.js?v=119"></script><script type="module" src="engine/kitchen-sprites.js?v=119"></script><style>
 #layered-stage #layered-player{transform:none!important;z-index:2147483646!important;opacity:1!important;width:30px;height:32px;filter:drop-shadow(0 1px 1px #25172866)}
 #layered-stage #layered-player .bot-wheel{width:11px;height:12px;bottom:0;left:2px;z-index:2}
 #layered-stage #layered-player .bot-wheel-right{left:17px}
@@ -3720,4 +3720,6 @@ $("search-form").addEventListener("submit",e=>{if(!$("query").value.trim())e.pre
 @keyframes pointerBlink{0%,41%,45%,87%,91%,100%{transform:scaleY(1)}43%,89%{transform:scaleY(.08)}}
 @keyframes hatTip{0%,71%,84%,100%{transform:rotate(0)}78%{transform:rotate(-12deg)}}
 @keyframes hatHop{40%{transform:translateY(-4px) rotate(-13deg)}75%{transform:translateY(1px)}}
-</style><style>#layered-stage.behind-chart .chart-glass{z-index:2147483647!important}</style></main></body></html>
+</style><style>#layered-stage.behind-chart .chart-glass{z-index:2147483647!important}</style></main><script>
+(()=>{const h=document.createElement('div');h.id='temporary-fps';h.style.cssText='position:fixed!important;left:12px!important;bottom:12px!important;display:block!important;visibility:visible!important;z-index:2147483647!important;background:#171421;color:#fff;padding:8px 12px;font:12px monospace;pointer-events:none';h.textContent='FPS: measuring…';document.documentElement.appendChild(h);let start=0,n=0,slow=0,last=0;function tick(t){if(!start){start=t;last=t}if(t-last>25)slow++;last=t;n++;if(t-start>=750){const fps=Math.round((n-1)*1000/(t-start));const p=document.getElementById('layered-stage')?.playerPerformance?.();h.textContent=fps+' FPS | '+slow+' slow frames'+(p?' | render '+p.meanWorkMs.toFixed(1)+' ms | depth '+p.depthMs.toFixed(1)+' ms':' | player stats unavailable');h.style.color=fps>=55?'#a8efb7':fps>=30?'#ffe0a0':'#ffaaaa';start=t;n=1;slow=0}requestAnimationFrame(tick)}document.addEventListener('visibilitychange',()=>{start=0;n=0;slow=0});requestAnimationFrame(tick)})();
+</script></body></html>
