@@ -730,8 +730,20 @@ if(last&&e.type==='pointermove'){
 const {x,y,id}=placePlayer(u,v,rect),roll=!!id;
 if(last){const dx=e.clientX-last.cx,dy=e.clientY-last.cy,dt=Math.max(8,now-last.t),speed=Math.hypot(dx,dy)/dt;if(roll&&last.id&&animate()){angle=wheelTravelAngle(angle,dx,dy);const pose=cartoonWheelPose(angle),energy=Math.min(1,.35+speed*.8);cursor.dataset.wheelFrame=String(pose.frame);for(const [k,v] of Object.entries({'--wheel-pose':pose.rotation+'deg','--tread-y':pose.tread+'px','--tire-wide':1+(pose.wide-1)*energy,'--tire-tall':1+(pose.tall-1)*energy,'--wheel-suspension':pose.bounce*energy+'px','--body-wide':1+(pose.wide-1)*energy*.22,'--body-tall':1+(pose.tall-1)*energy*.22}))cursor.style.setProperty(k,String(v));emit(last,{x,y,id},speed,now)}}
 last={x,y,id,cx:e.clientX,cy:e.clientY,t:now};if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=setTimeout(()=>{travelX=travelY=0;resetWheel();cursor.style.removeProperty("--look-x");cursor.style.removeProperty("--look-y")},140);requestFrame()}
-stage.addEventListener('open-mailbox',hide);stage.addEventListener('layered-edit-mode',hide);stage.addEventListener('pointermove',move);stage.addEventListener('pointerdown',e=>{
- move(e);
+stage.addEventListener('open-mailbox',hide);stage.addEventListener('layered-edit-mode',hide);let pendingMove=null,moveFrame=0;
+function queueMove(e){
+ pendingMove=e;
+ if(!moveFrame)moveFrame=requestAnimationFrame(()=>{
+  moveFrame=0;const event=pendingMove;pendingMove=null;
+  if(event)move(event);
+ });
+}
+function cancelMove(){cancelAnimationFrame(moveFrame);moveFrame=0;pendingMove=null}
+stage.addEventListener('pointerleave',cancelMove);
+window.addEventListener('blur',cancelMove);
+window.addEventListener('pointercancel',cancelMove);
+stage.addEventListener('pointermove',queueMove);stage.addEventListener('pointerdown',e=>{
+ cancelMove();move(e);
  if(cursor.hidden||!animate()||e.button!==0)return;
  if(!seat?.sofa)cursor.dataset.cheer='true';
 });
