@@ -1434,7 +1434,7 @@ let time=0,last=-1,paused=false;
 const costs=stage.roomProfile={};
 const staticDecor=new Set(['study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
 // Opt-in experiment: only adjacent, settled, untransformed static layers.
-const batchEnabled=new URLSearchParams(location.search).get('batch')==='1';
+const batchEnabled=['1','2'].includes(new URLSearchParams(location.search).get('batch'));
 let batches=[],batchKey='',batchDirty=true,batchChecked=-Infinity;
 if(batchEnabled){for(const event of ['layered-layout-change','layered-edit-mode','click','input'])stage.addEventListener(event,()=>{batchDirty=true});document.addEventListener('input',()=>{batchDirty=true});new MutationObserver(()=>{batchDirty=true}).observe(stage,{attributes:true,attributeFilter:['class','data-foundation']});}
 function clearStaticBatches(){
@@ -1446,9 +1446,28 @@ function syncStaticBatches(){
  if(stage.classList.contains('layout-editing')||stage.dataset.foundation!=='raw'){clearStaticBatches();return}
  const layers=[...stage.children].filter(e=>e.style.zIndex!==''&&!e.hidden&&!e.dataset.staticBatch).sort((a,b)=>Number(a.style.zIndex)-Number(b.style.zIndex));
  const eligible=new Map(objects.filter(o=>staticDecor.has(o.id)&&o.settled&&!o.parent&&!o.c.hidden&&(!o.c.style.transform||o.c.style.transform==='rotate(0deg)')).map(o=>[o.c,o]));
- const groups=[];let group=[];
- for(const el of layers){const o=eligible.get(el);if(o)group.push(o);else{if(group.length>1)groups.push(group);group=[]}}
- if(group.length>1)groups.push(group);
+ const groups=[];
+ const expanded=new URLSearchParams(location.search).get('batch')==='2';
+ if(!expanded){let group=[];for(const el of layers){const o=eligible.get(el);if(o)group.push(o);else{if(group.length>1)groups.push(group);group=[]}}if(group.length>1)groups.push(group);}
+ else{
+ const bounds=new Map(layers.map(el=>[el,el.getBoundingClientRect()]));
+ const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+ const used=new Set();
+ for(let i=0;i<layers.length;i++){
+ const first=eligible.get(layers[i]);if(!first||used.has(first))continue;
+ const group=[first];
+ for(let j=i+1;j<layers.length;j++){
+ const next=eligible.get(layers[j]);if(!next||used.has(next))continue;
+ const b=bounds.get(next.c);
+ if(layers.slice(i,j).some(el=>!group.some(o=>o.c===el)&&overlaps(bounds.get(el),b)))continue;
+ const rects=[...group,next].map(o=>bounds.get(o.c));
+ const area=(Math.max(...rects.map(r=>r.right))-Math.min(...rects.map(r=>r.left)))*(Math.max(...rects.map(r=>r.bottom))-Math.min(...rects.map(r=>r.top)));
+ if(area>1.5*rects.reduce((n,r)=>n+r.width*r.height,0))continue;
+ group.push(next);
+ }
+ if(group.length>1){groups.push(group);group.forEach(o=>used.add(o));}
+ }
+ }
  const key=JSON.stringify(groups.map(g=>g.map(o=>[o.id,o.painted,o.c.style.left,o.c.style.top,o.c.style.width,o.c.style.height,o.c.style.zIndex])));
  if(key===batchKey)return;
  clearStaticBatches();batchKey=key;
