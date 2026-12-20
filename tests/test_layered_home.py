@@ -72,6 +72,28 @@ try:
                     && alpha('tea-light',30,17)>150 && alpha('garden-blooms',42,39)>150;
             }""")
             assert not page.locator('#layered-botanical-table, #layered-footstool').count()
+            # The far books lean left onto the bookend while the shelf lip stays fixed.
+            # Read the painted pixels in source coordinates so this also works on mobile.
+            shelf_pose = '''() => {
+                const books = document.getElementById('layered-study-books');
+                const lamp = document.getElementById('layered-study-lamp');
+                const paint = books.getContext('2d');
+                const pixel = (x,y) => paint.getImageData(
+                    (x-1127)*books.width/133,(y-316)*books.height/79,1,1).data;
+                const lampBottom = lamp.getBoundingClientRect().top + lamp.getBoundingClientRect().height*71/103;
+                const leftTop = books.getBoundingClientRect().top + books.getBoundingClientRect().height*36/79;
+                const [r,g,b] = pixel(1189,347);
+                return {mountedAbove: lampBottom<leftTop,
+                        nearLip: pixel(1155,389)[3], farLip: pixel(1218,370)[3],
+                        farBook: pixel(1216,351)[3], blueMovedLeft: b>r+15 && b>g};
+            }'''
+            page.wait_for_function('() => { const p = ('+shelf_pose+')(); return p.farBook>230 && p.nearLip>230 && p.farLip>230 && p.mountedAbove; }')
+            page.mouse.click(*point(925,288))
+            page.mouse.move(*point(825,220))
+            page.wait_for_function('() => { const p = ('+shelf_pose+')(); return p.farBook<20 && p.blueMovedLeft && p.nearLip>230 && p.farLip>230; }')
+            page.mouse.click(*point(925,288))
+            page.mouse.move(*point(825,220))
+            page.wait_for_function('() => { const p = ('+shelf_pose+')(); return p.farBook>230 && !p.blueMovedLeft; }')
             # Follow the shared pier down to its base in on-screen coordinates.
             # Its sky opening must stay clear so the portal can animate underneath.
             assert page.evaluate("""() => {

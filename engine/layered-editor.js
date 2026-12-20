@@ -346,6 +346,11 @@ function rowOfBooks(id,edges,heights,y,slope,delay=0,enclosed=false){
  return row;
 }
 function toggleShelf(id,now){
+ if(id==='study-books'){
+  studyBookMotion.from=studyBookMotion.poses.slice();
+  studyBookMotion.down=!studyBookMotion.down;studyBookMotion.start=now;
+  return;
+ }
  const shelf=shelves.get(id);if(!shelf)return;
  shelf.down=!shelf.down;shelf.start=now;
  for(const row of shelf.rows){row.from=row.angles.slice();row.liftFrom=row.lifts.slice()}
@@ -544,7 +549,7 @@ for(const [index,id] of libraryIds.entries()){
   }
  });
 }
-rowOfBooks('study-books',[1139,1165,1171,1181,1188,1196,1203,1209,1218],[29,30,31,35,35,32,29,19],384,.235);
+
 // Both pieces share the same coordinates, but the pages move above the stand.
 nookPart('lectern','Library • walnut lectern',[542,240,97,106],[94,217,120,130],
  'M109 271L171 254 206 280 206 289 199 291 205 323 201 325 198 317 145 330 145 337 140 338 137 313 119 307 116 329 111 330 113 300 110 287 104 281Z M119 288L135 300 136 311 119 307Z M147 327L195 316 195 313 146 324Z M145 302L194 291 194 300 175 298 146 308Z',
@@ -668,12 +673,17 @@ gardenPart('garden-vines','Trailing vines and garden rail',gardenRailBox,(t,a)=>
 });
 // The utility bay follows the two planes beneath the upper terrace.
 function sconce(t,a){
- pivot(1107,352,.05*sin(a*6)*Math.exp(-a),()=>{
+ // The backplate is fixed to the stone face; only the lamp swings on the hook.
+ g.fillStyle=ramp(1102,341,1111,348,'#321f25','#9c6035','#553025');
+ g.fill(new Path2D('M1102 339L1110 336V348L1102 351Z'));
+ path('#3d2422',3.4,1107,342,1109,345,1107,352);
+ path('#d28a46',.95,1107,341,1109,345,1107,350);
+ pivot(1107,352,.036*sin(a*6)*Math.exp(-a),()=>{
   cut('M1104 348H1110V355L1122 363 1120 390 1107 397 1094 392 1093 364 1104 355Z');
-  gleam(1107,377,45,t);
+  gleam(1107,377,39,t);
  });
 }
-art('study-lamp','Desk lantern',[858,273,74,87],[1063,326,88,103],sconce);
+art('study-lamp','Desk lantern',[893,237,48,56],[1063,326,88,103],sconce);
 art('desk-lamp','Corner lantern',[1096,283,74,87],[1400,379,87,105],(t,a)=>{
  pivot(1444,409,.05*sin(a*6)*Math.exp(-a),()=>{
   cut('M1440.5 411Q1439.5 404 1445 406L1446.5 411 1445 415 1457.5 422 1456 447.5 1443 455.5 1428.5 450 1428 422 1440.5 415Z');
@@ -684,15 +694,40 @@ art('desk-keys','Keyboard and mouse',[986,358,60,18],[1254,452,86,24],(t,a)=>{
  cut('M1264.5 464.5L1279.5 455 1323.5 465 1312 474Z M1321.5 473Q1326 462.5 1332.5 466.5Q1335.5 471.5 1325.5 475.5Z');
  if(a<1)halo(1268+30*a,462+5*a,5,'#98faff',.65);
 });
+// Exclusive source silhouettes: the page edges belong to their own book, not the wall.
+const studyBookCuts=[
+ [1139,382,0,'M1139 354L1142 352 1156 353 1165 356 1165 384 1159 386 1139 382Z'],
+ [1165,384,.17,'M1149 352L1150 350 1159 350 1169 352 1172 354 1171 382 1165 384V356Z'],
+ [1171,382,.24,'M1159 349L1161 346 1169 346 1179 348 1181 350 1181 378 1171 382V354Z'],
+ [1181,378,.29,'M1168 346L1176 341 1187 343 1189 346V375L1181 378V350Z'],
+ [1189,375,.33,'M1175 342L1180 338 1193 339 1198 342V372L1189 375V346Z'],
+ [1198,372,.37,'M1185 338L1190 336 1203 337 1205 340V369L1198 372V342Z'],
+ [1205,369,.39,'M1199 337L1204 337 1210 339V367L1205 369Z'],
+ [1210,367,.43,'M1209 350L1213 348 1219 350V364L1210 367Z']
+];
+const studyBookScale=.32;
+const studyBookMotion={down:false,start:-10,poses:studyBookCuts.map(()=>0),from:studyBookCuts.map(()=>0)};
+const studyBookRest='M1139 380.5V354L1148.5 351.5 1149 348.5 1159 346.5 1160.5 343 1174 341 1177 338.5 1196 337 1208.5 340 1208.5 348 1219 349 1219 366 1159 386 1139 384Z';
 art('study-books','Study bookshelf',[893,251,115,65],[1127,316,133,79],(t,a)=>{
- const shelf=shelves.get('study-books');
- const reveal=shelf.down?0:Math.min(1,Math.max(0,(t-shelf.start-1.42)/.27));
- if(reveal<1){
-  cut('M1132 383L1139 382 1159 385 1226 365 1226 371.5 1159 394.5 1132 389Z');
-  books('study-books',t);
+ const {down,start,from,poses}=studyBookMotion,age=t-start;
+ const fixed=!down&&age>1.22;
+ if(fixed)cut(studyBookRest);
+ else for(let i=studyBookCuts.length-1;i>=0;i--){
+  const [x,y,lean,d]=studyBookCuts[i];
+  // The ripple travels from the far end toward the heavy near-side bookend.
+  const u=Math.min(1,Math.max(0,(age-(down?7-i:i)*.082)/(down?.38:.55)));
+  const impact=Math.min(1,u/.76);
+  const k=down?impact**2-.045*sin(PI*Math.max(0,u-.76)/.24):1-(1-u)**3;
+  const angle=poses[i]=from[i]*(1-k)-(down?lean:0)*k;
+  // Flatten the shelf slope, rotate about the planted edge, then project onto the wall.
+  g.save();g.translate(x,y);g.transform(1,-studyBookScale,0,1,0,0);
+  g.rotate(angle);g.transform(1,studyBookScale,0,1,0,0);g.translate(-x,-y);
+  cut(d);g.restore();
  }
- if(reveal>0){g.save();g.globalAlpha=reveal;cut('M1132 383L1139 380.5 1139 354 1148.5 351.5 1149 348.5 1159 346.5 1160.5 343 1174 341 1177 338.5 1196 337 1208.5 340 1208.5 348 1219 349 1219 365.5 1226 365.5 1226 371.5 1159 394.5 1132 389Z');g.restore()}
- if(a<1.7)halo(1198,362,27,'#ffcf72',.5*sin(a*PI/1.7));
+ if(fixed)poses.fill(0);
+ // The shelf lip is foreground: covers stay behind it in every pose.
+ cut('M1132 383L1139 382 1159 385 1226 365 1226 371.5 1159 394.5 1132 389Z');
+ if(a<1.35)halo(1192,361,23,'#ffcf72',.26*sin(a*PI/1.35));
 });
 art('desk-mug','Steaming desk mug',[1066,331,28,45],[1331,413,43,67],(t,a)=>{
  contact(1349,474,12,4);
