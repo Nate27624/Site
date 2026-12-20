@@ -1455,7 +1455,7 @@ function frame(ms){
   const age=time-o.at;
   if(ready&&!wasHidden&&!paused&&!freeze){
    if((fences[id]||staticDecor.has(id)||(id==='dome-lights'&&domeCache))&&age>2.5&&o.settled)continue;
-   if(age>2.6&&ms-o.painted<(prominent.has(id)?33:60))continue;
+   if(age>2.6&&ms-o.painted<(prominent.has(id)?24:40))continue;
   }
   due.push({o,age,urgent:wasHidden||!Number.isFinite(o.painted)||age<2.6});
  }
@@ -1463,7 +1463,7 @@ function frame(ms){
  due.sort((a,b)=>Number(b.urgent)-Number(a.urgent)||((objects.indexOf(a.o)-cursor+count)%count)-((objects.indexOf(b.o)-cursor+count)%count));
  let painted=0;
  for(const {o,age,urgent} of due){
-  if(painted&&performance.now()-frameStart>=5)break;
+  if(painted&&!urgent&&performance.now()-frameStart>=7)break;
   const {id,c,w}=o;
   o.settled=ready&&age>2.5;o.painted=ms;
   cursor=(objects.indexOf(o)+1)%count;painted++;
