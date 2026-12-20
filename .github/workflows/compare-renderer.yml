@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: ff253239840abad55312404c9dcbfbfa6bbbb48f
+          ref: 7d57b1f63c29a1ec6707b4f1cfde8050d749bbd8
           path: _baseline
           persist-credentials: false
           sparse-checkout-cone-mode: false

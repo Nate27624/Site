@@ -1439,7 +1439,7 @@ sprite('thruster','',[0,0,473,166],(t,a)=>{
 const gpuPetals=new URLSearchParams(location.search).get('gpu')==='1'&&window.createRealmPetalGPU?.(objects.find(o=>o.id==='petals').c);
  stage.dataset.gpuPetals=gpuPetals?.active?'webgl':'canvas';
 let time=0,last=-1,paused=false;
-const costs=stage.roomProfile={};
+const costs={};
 // Repaint on activation, restoration or layout changes, then retain the final pixels.
 const retained=new Set(['wall-vault','library-recess','console-shadow','crystal-cabinet','cabinet-drawer-0','cabinet-drawer-1','study-books','desk-keys','media-console']);
 const staticDecor=new Set(['study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
@@ -1494,13 +1494,37 @@ function syncStaticBatches(){
  stage.dataset.batchGroups=String(batches.length);stage.dataset.batchMembers=String(batches.reduce((n,b)=>n+b.members.length,0));
 }
 let cursor=0;
-const prominent=new Set(['water','orrery','star-dial','garden-glass','thruster','petals']);
+// Keep a fixed phase per sprite. Advancing to the next wall-clock slot skips
+// missed work without synchronizing all the sprites on the recovery frame.
+const prominent=new Set(['water','orrery','star-dial','garden-glass','thruster','petals','pond-petals','lab-puppy','windmill','star-projector','napping-cat','open-journal']);
+const lighting=new Set(['monitor-glow','table-light','tea-light','desk-lamp','reading-lamp','pond-lamp','star-beam','library-dust']);
+const distant=new Set(['west-isle','east-isle','sky-city','sakura-isle']);
+const phases=new Map();
+for(const o of objects){
+ const slots=prominent.has(o.id)?2:lighting.has(o.id)?6:distant.has(o.id)?4:3;
+ o.period=slots*1000/60;
+ const phase=phases.get(slots)||0;
+ o.offset=phase*1000/60;
+ phases.set(slots,(phase+1)%slots);
+ o.next=0;
+}
+const profiling=new URLSearchParams(location.search).get('debug')==='1';
+if(profiling)stage.roomProfile=costs;
+let budget=4,healthy=0;
+function adjustBudget(delta){
+ // Only background paints are deferrable. Drop quickly on misses and
+ // recover gradually to avoid oscillation. Ignore suspended tabs.
+ if(delta<=0||delta>250){healthy=0;budget=4;return}
+ if(delta>20){healthy=0;budget=Math.max(1.5,budget-.5)}
+ else if(++healthy>=12){healthy=0;budget=Math.min(5,budget+.25)}
+}
 let roomRAF=null;
 function queueRoomFrame(){if(roomRAF===null&&!document.hidden)roomRAF=requestAnimationFrame(frame)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(roomRAF!==null)cancelAnimationFrame(roomRAF);roomRAF=null;}else{last=performance.now();queueRoomFrame()}});
 function frame(ms){
  roomRAF=null;if(document.hidden)return;queueRoomFrame();
  const frameStart=performance.now();
+ adjustBudget(ms-last);
  const due=[];
  const editing=stage.classList.contains('layout-editing');
  const freeze=editing||reduce.matches||!motion.checked||document.hidden||document.documentElement.classList.contains('profile-static');
@@ -1520,28 +1544,35 @@ function frame(ms){
   if(hidden||(paused&&freeze&&!wasHidden))continue;
   // Reuse settled rail pixels. Only the clicked object needs fast frames.
   const age=time-o.at;
+  const activating=age<2.6||(id.startsWith('mail')&&time-mailAt<2.4)||
+   (libraryIds.includes(id)&&time-shelves.get(id).start<2.5)||(id==='portal-return'&&time-portalAt<3);
   if(ready&&!wasHidden&&!paused&&!freeze){
    if(o.settled&&libraryIds.includes(id)&&shelfAtRest(id)&&o.lastShelfStart===shelves.get(id).start)continue;
    if((retained.has(id)||fences[id]||staticDecor.has(id)||(id==='dome-lights'&&domeCache))&&age>2.5&&o.settled)continue;
-   if(!(id==='petals'&&gpuPetals?.active)&&age>2.6&&ms-o.painted<(prominent.has(id)?24:40))continue;
+   if(!activating&&ms+.4<o.next)continue;
   }
-  if(id==='petals'&&gpuPetals?.active){gpuPetals.draw(time,age);continue;}
-  due.push({o,index,age,urgent:wasHidden||!Number.isFinite(o.painted)||age<2.6});
+  const urgent=wasHidden||!Number.isFinite(o.painted)||activating||freeze||paused;
+  due.push({o,index,age,urgent,late:ms-o.next});
  }
- // Stable partition preserves the circular order within each priority.
- due.sort((a,b)=>Number(b.urgent)-Number(a.urgent));
+ // Overdue items go first. Equal deadlines retain circular order.
+ due.sort((a,b)=>Number(b.urgent)-Number(a.urgent)||b.late-a.late);
  let painted=0;
  for(const {o,index,age,urgent} of due){
-  if(painted&&!urgent&&performance.now()-frameStart>=7)break;
+  if(painted&&!urgent&&performance.now()-frameStart>=budget)break;
   const {id,c,w}=o;
   o.settled=ready&&age>2.5;o.painted=ms;
   if(libraryIds.includes(id))o.lastShelfStart=time-shelves.get(id).start>=2.5?shelves.get(id).start:null;
   cursor=(index+1)%count;painted++;
+  o.next=o.offset+(Math.floor((ms+.4-o.offset)/o.period)+1)*o.period;
+  if(id==='petals'&&gpuPetals?.active){gpuPetals.draw(time,age);continue}
   g=o.ctx;g.setTransform(o.density,0,0,o.density,0,0);g.clearRect(0,0,w,c.height/o.density);g.save();
-  g.lineJoin='round';g.lineCap='round';const started=performance.now();o.draw(time,time-o.at);g.restore();const elapsed=performance.now()-started;const p=costs[id]||(costs[id]={ms:0,max:0,n:0,pixels:c.width*c.height});p.ms=p.n?p.ms*.9+elapsed*.1:elapsed;p.max=Math.max(p.max,elapsed);p.n++;p.pixels=c.width*c.height;
+  g.lineJoin='round';g.lineCap='round';const started=profiling?performance.now():0;
+  o.draw(time,age);g.restore();
+  if(!profiling)continue;
+  const elapsed=performance.now()-started;const p=costs[id]||(costs[id]={ms:0,max:0,n:0,pixels:c.width*c.height});p.ms=p.n?p.ms*.9+elapsed*.1:elapsed;p.max=Math.max(p.max,elapsed);p.n++;p.pixels=c.width*c.height;
  }
  if(batchEnabled&&(batchDirty||painted&&ms-batchChecked>1000)){batchDirty=false;batchChecked=ms;syncStaticBatches();}
- stage.roomScheduler={due:due.length,painted,ms:performance.now()-frameStart};
+ if(profiling)stage.roomScheduler={budget,due:due.length,painted,ms:performance.now()-frameStart};
  paused=freeze;
 }
 stage.addEventListener('click',e=>{

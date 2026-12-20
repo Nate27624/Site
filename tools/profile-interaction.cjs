@@ -46,7 +46,7 @@ async function checkScene(page,move,point){
  const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  console.log('Starting',variant,scenario,pass);
- const target=new URL(url);target.searchParams.set('scene','layered');if(variant==='batch')target.searchParams.set('batch','1');else if(variant==='expanded')target.searchParams.set('batch','2');else target.searchParams.delete('batch');
+ const target=new URL(url);target.searchParams.set('scene','layered');target.searchParams.set('debug','1');if(variant==='batch')target.searchParams.set('batch','1');else if(variant==='expanded')target.searchParams.set('batch','2');else target.searchParams.delete('batch');
  await page.addInitScript(()=>{
   const start=performance.now();
   window.startup={};

@@ -1,3 +1,4 @@
+const profiling=new URLSearchParams(location.search).get('debug')==='1';
 // Silhouettes in original 1344 x 756 artwork coordinates, back to front.
 // [animation group, sprite id, pivot x/y, SVG contours, optional pigment filter]
 const shapes=[];
@@ -347,7 +348,15 @@ export function animateKitchen({root,byId}){
  const tau=2*Math.PI,{sin,cos}=Math, clamp=x=>Math.max(0,Math.min(1,x));
  const ease=x=>(1-cos(Math.PI*clamp(x)))/2;
  const pans=['small-skillet','black-skillet','copper-skillet','brass-skillet'];
- const starts=new Map(),effects=[],changed=new Set();
+ const starts=new Map(),effects=[];
+ let changed=new Set(),previous=new Set();
+ function restoreInactive(){
+  for(const el of previous){
+   if(changed.has(el))continue;
+   el.style.opacity='';el.style.scale='';el.style.rotate='';el.style.transformOrigin='50% 50%';
+  }
+  previous.clear();
+ }
  const editing=()=>stage.classList.contains('layout-editing');
  function layer(id,x,y,w,h,draw){
   const c=document.createElement('canvas'),p=part(id);
@@ -385,7 +394,9 @@ export function animateKitchen({root,byId}){
   g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,tau);g.fill();
  }
  function fade(id,a){
-  const el=part(id).sprite;changed.add(el);el.style.opacity=a;
+  const p=part(id);if(!p.visible)return;
+  const el=p.sprite;changed.add(el);
+  if(el.style.opacity!==String(a))el.style.opacity=a;
  }
  layer('clock-face',1042,406,34,46,g=>{
   const now=new Date(),seconds=now.getSeconds()+now.getMilliseconds()/1000;
@@ -659,7 +670,8 @@ export function animateKitchen({root,byId}){
    if(Math.abs(x-stone.pin.x)<stone.pin.w&&Math.abs(y-stone.pin.y)<stone.pin.h)return 'portal';
   }
   for(const id of [...pans,'toast','toaster','brass-bell','chime-frame','chef-head','chef-body','satellite-dish','dish-receiver','dish-base','fridge','soup-pot','steam','portal-vortex']){
-   const p=part(id),b=p.sprite.getBoundingClientRect();
+   const p=part(id);if(!p.visible)continue;
+   const b=p.sprite.getBoundingClientRect();
    if(!p.visible||e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)continue;
    if(id.startsWith('toast'))return 'toast';
    if(id.startsWith('chef'))return 'chef';
@@ -683,15 +695,17 @@ export function animateKitchen({root,byId}){
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(tickRAF!==null)cancelAnimationFrame(tickRAF);tickRAF=null}else queuetick()});
  function tick(ms){
   tickRAF=null;if(document.hidden)return;queuetick();
-  if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static')||ms-last<24)return;last=ms;const started=performance.now();
-  for(const el of changed){el.style.opacity='';el.style.scale='';el.style.rotate='';el.style.transformOrigin='50% 50%'}
-  changed.clear();
-  if(root.hidden)return;
+  if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static'))return;
+  // Offset the two kitchen passes by one 60 Hz frame.
+  const slot=Math.floor(ms*.03);
+  if(last===slot)return;
+  last=slot;const started=profiling?performance.now():0;
+  [changed,previous]=[previous,changed];
   const t=ms/1000,age=id=>t-(starts.get(id)??-Infinity);
-  for(const effect of effects)effect(t,age);root.dataset.effectMs=(performance.now()-started).toFixed(2);
-  if(editing()){starts.clear();return}
+  for(const effect of effects)effect(t,age);if(profiling)root.dataset.effectMs=(performance.now()-started).toFixed(2);
+  if(editing()){starts.clear();restoreInactive();return}
   function swing(id,angle){
-   const p=part(id),el=p.sprite;changed.add(el);
+   const p=part(id),el=p.sprite;if(!p.visible)return;changed.add(el);
    el.style.transformOrigin=p.pivot[0]*100/p.w+'% '+p.pivot[1]*100/p.h+'%';
    el.style.rotate=angle+'rad';
   }
@@ -701,6 +715,7 @@ export function animateKitchen({root,byId}){
   const bell=age('bell');
   if(bell<3)swing('brass-bell',.36*sin(14*bell)*Math.exp(-1.5*bell));
   for(const id of ['chef-left-eye','chef-right-eye']){
+   if(!part(id).visible)continue;
    const el=part(id).sprite;changed.add(el);
    el.style.scale='1 '+(1-.94*Math.max(0,1-Math.abs(t%4.7-2.4)/.14));
   }
@@ -710,6 +725,7 @@ export function animateKitchen({root,byId}){
   for(const id of pans){
    const a=age(id);if(a<2.8)swing(id,.275*sin(a*10)*Math.exp(-1.53*a));
   }
+  restoreInactive();
  }
  queuetick();
 }
@@ -903,7 +919,7 @@ async function mountBistro({root,parts,base}){
  const {sin,cos,PI}=Math;
  let t=0,dim=false;
  function surface(id,x,y,w,h){
-  const c=canvas(w*2,h*2);c.dataset.kitchenPart=id;
+  const c=canvas(w*2,h*2);c.dataset.kitchenPart=id;c.atlasBox=[x,y,w,h];
   Object.assign(c.style,{position:'absolute',left:(x-42)/488*100+'%',top:(y-118)/388*100+'%',width:w/488*100+'%',height:h/388*100+'%'});
   kitchen.append(c);
   const g=c.getContext('2d');g.setTransform(2,0,0,2,-x*2,-y*2);return g
@@ -911,8 +927,21 @@ async function mountBistro({root,parts,base}){
  function draw(g,path,from=art){
   g.save();g.clip(new Path2D(path));g.drawImage(from,0,0);g.restore()
  }
+ // Bake the seven pan/stool shadows once. Padding is in atlas units,
+ // and the pivot remains registered to the original artwork.
  function piece(id,box,path,origin,from=art){
+  const pan=id.startsWith('hanging-pan-'),stool=id.startsWith('cherry-stool-');
+  if(pan||stool)box=[box[0]-5,box[1]-5,box[2]+10,box[3]+12];
   const g=surface(id,...box);draw(g,path,from);
+  if(pan||stool){
+   const c=g.canvas,source=canvas(c.width,c.height);
+   source.getContext('2d').drawImage(c,0,0);
+   if(stool)c.depthSprite=source;
+   g.save();g.resetTransform();g.clearRect(0,0,c.width,c.height);
+   g.shadowColor=pan?'#45192270':'#38142d66';
+   g.shadowOffsetX=2.5;g.shadowOffsetY=5;g.shadowBlur=5;
+   g.drawImage(source,0,0);g.restore();
+  }
   if(origin)g.canvas.style.transformOrigin=(origin[0]-box[0])/box[2]*100+'% '+(origin[1]-box[1])/box[3]*100+'%';
   return g.canvas
  }
@@ -924,6 +953,10 @@ async function mountBistro({root,parts,base}){
    previous=key;painted=t;g.clearRect(...box);g.save();fn(g);g.restore();
   });
   if(id==='lantern-spill')g.canvas.style.animation='realm-dome-twinkle 4s ease-in-out infinite alternate';
+ }
+ function rotate(el,degrees){
+  const angle=degrees+'deg';
+  if(el.style.rotate!==angle)el.style.rotate=angle;
  }
  function press(box,fn){hits.push({box,fn})}
  function age(box,...extra){let start=-50;for(const bounds of [box,...extra])press(bounds,()=>start=reduced.matches?(start===-1?-50:-1):t);return ()=>t-start}
@@ -997,8 +1030,7 @@ async function mountBistro({root,parts,base}){
   const a=age([x-r-1,top,x+r+1,y+r+3]);
   const pan=piece('hanging-pan-'+i,[x-r-3,top-1,r*2+6,y+r-top+5],
    'M'+(x-2.5)+' '+top+'h5V'+(y-r)+'a'+r+' '+r+' 0 1 1 -5 0Z',[x,top]);
-  pan.style.filter='drop-shadow(1px 2px 1px #45192270)';
-  layers.push(()=>pan.style.rotate=(a()<3?21*sin(a()*10)*Math.exp(-1.55*a()):0)+'deg')
+  layers.push(()=>rotate(pan,a()<3?21*sin(a()*10)*Math.exp(-1.55*a()):0))
  }
  const fridge=age([431,274,505,391],[477,391,505,423]);
  piece('enamel-fridge',[428,269,78,162],'M432 275L453 269L499 280L502 416L484 426L432 414Z');
@@ -1026,7 +1058,7 @@ async function mountBistro({root,parts,base}){
  });
  const soup=age([364,302,432,355]);
  const pot=piece('stew-pot',[379,313,51,35],'M382 322L391 319Q404 315 421 320L428 323L423 328L421 342Q404 349 388 342L386 329Z',[405,343]);
- layers.push(()=>pot.style.rotate=(soup()<2?6*sin(13*soup())*Math.exp(-1.55*soup()):0)+'deg');
+ layers.push(()=>rotate(pot,soup()<2?6*sin(13*soup())*Math.exp(-1.55*soup()):0));
  animate('simmer',[365,256,77,99],g=>{
   const heat=pulse(soup(),2);
   glow(g,404,324,24,'#ffae38',.23+.045*sin(4*t)+heat*.26);
@@ -1079,8 +1111,7 @@ async function mountBistro({root,parts,base}){
   for(const dx of [-18,0,18])shadow(x+dx,y+(dx?44:48),5,2.5,-.17,.72);
   const stool=piece('cherry-stool-'+i,[x-25,y-13,50,66],
    'M'+(x-21)+' '+y+'c0 -14 42 -15 42 -1v6q0 5 -8 7l8 33h-5l-4 -15 -9 4v14h-5v-13l-13 -3 -3 15h-5l8 -37q-6 -1 -6 -10Z',[x,y+45]);
-  stool.style.filter='drop-shadow(1px 2px 1px #38142d66)';
-  layers.push(()=>stool.style.rotate=(seat()<2?6*sin(seat()*12)*Math.exp(-2.5*seat()):0)+'deg')
+  layers.push(()=>rotate(stool,seat()<2?6*sin(seat()*12)*Math.exp(-2.5*seat()):0))
  }
  piece('cookie-tray',[347,367,70,33],'M351 391L354 383L362 382L363 376L375 370L385 375L395 372L404 376L406 383L413 386L412 390L372 398Z');
  piece('fruit-bowl',[251,377,66,42],'M254 400L262 396L269 388L280 390L287 382L298 387L306 394L313 396L308 410Q285 421 264 411Z');
@@ -1152,10 +1183,12 @@ async function mountBistro({root,parts,base}){
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(renderRAF!==null)cancelAnimationFrame(renderRAF);renderRAF=null}else queuerender()});
  function render(ms){
   renderRAF=null;if(document.hidden)return;queuerender();
-  if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static')||ms-last<24)return;
-  last=ms;t=ms/1000;
+  if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static'))return;
+  const slot=Math.floor(ms*.03+.5);
+  if(last===slot)return;
+  last=slot;t=ms/1000;
   if(reduced.matches)t=0;
-  const started=performance.now();for(const paint of layers)paint();root.dataset.paintMs=(performance.now()-started).toFixed(2)
+  const started=profiling?performance.now():0;for(const paint of layers)paint();if(profiling)root.dataset.paintMs=(performance.now()-started).toFixed(2)
  }
  queuerender();
 }

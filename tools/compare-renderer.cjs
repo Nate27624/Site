@@ -25,7 +25,9 @@ async function compare(browser,revision,round){
   await page.goto('http://127.0.0.1:8000/index.html?scene=layered');
   const stage=page.locator('#layered-stage');
   await page.waitForFunction(()=>document.getElementById('layered-stage').dataset.foundation==='raw');
-  // Capture early interaction while the old renderer is still encoding.
+  if(revision==='after'&&await page.evaluate(()=>!!document.querySelector('#temporary-fps')||
+   !!document.querySelector('#layered-stage').roomProfile||!!document.querySelector('#layered-stage').playerPerformance))
+   throw Error('Diagnostics active during production comparison');
   const box=await stage.boundingBox();
   const cdp=await page.context().newCDPSession(page);
   await cdp.send('Performance.enable');
@@ -54,12 +56,14 @@ async function compare(browser,revision,round){
     const gaps=window.gaps.sort((a,b)=>a-b);
     const fxPixels=window.areas.reduce((a,b)=>a+b,0)/Math.max(1,window.areas.length);
     const parts=document.querySelectorAll('#arched-kitchen canvas').length;
-    return {fxPixels,parts,fps:1000*gaps.length/gaps.reduce((a,b)=>a+b,0),frames:gaps.length,p95:gaps[Math.floor(.95*gaps.length)],treeAt:window.treeAt,player:s.playerPerformance()};
+    const missed=gaps.reduce((n,dt)=>n+Math.max(0,Math.round(dt*60/1000)-1),0);
+    const low=f=>{const n=Math.ceil(gaps.length*f);return gaps.length<1/f?null:1000*n/gaps.slice(-n).reduce((a,b)=>a+b,0)};
+    return {missed,worst:gaps.at(-1),low1:low(.01),low01:low(.001),active:!document.querySelector('#layered-player').hidden,fxPixels,parts,fps:1000*gaps.length/gaps.reduce((a,b)=>a+b,0),frames:gaps.length,p95:gaps[Math.floor(.95*gaps.length)],treeAt:window.treeAt,player:s.playerPerformance?.()};
    });
    const after=await metrics();
    const layouts=(after.LayoutCount-before.LayoutCount)/result.frames;
    console.log('RESULT '+JSON.stringify({revision,round,scenario,layouts,...result}));
-   if(!Number.isFinite(result.fps)||errors.length||count&&!result.player.samples)throw Error(JSON.stringify(errors));
+   if(!Number.isFinite(result.fps)||errors.length||count&&!result.active)throw Error(JSON.stringify(errors));
   }
   await sleep(1500);
   await sample('early');
@@ -69,6 +73,21 @@ async function compare(browser,revision,round){
   await sample('idle');
   await sample('movement');
   await sample('dash');
+  if(revision==='after'&&round===2){
+   await page.goto('http://127.0.0.1:8000/index.html?debug=1');
+   await page.waitForFunction(()=>document.querySelector('#temporary-fps')?.textContent.includes('missed @60')&&
+    document.querySelector('#layered-stage')?.roomScheduler?.budget>0&&
+    document.querySelector('#layered-stage').roomProfile?.water?.n>0);
+   await page.mouse.move(500,450);
+   await page.waitForFunction(()=>document.querySelector('#layered-stage').playerPerformance().samples>0);
+   const control=page.getByRole('button',{name:/^Profile:/});
+   for(const mode of ['motion off','static scene','scene hidden','normal']){
+    await control.click();
+    if((await control.textContent())!=='Profile: '+mode)throw Error('Profile controls did not cycle');
+   }
+   if(errors.length)throw Error(JSON.stringify(errors));
+   console.log('Debug controls and telemetry passed');
+  }
  }finally{await page.close()}
 }
 (async()=>{
