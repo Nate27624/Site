@@ -111,6 +111,15 @@ try:
             cross(365,416)  # sofa
             clear_at(365,477)
             cross(122,398)  # blossoms
+            # Stay still across image swaps. A pending tree frame must
+            # never expose the entire cursor in the middle of the canopy.
+            assert player.evaluate("""async p=>{
+                for(let i=0;i<10;i++){
+                    await new Promise(requestAnimationFrame);
+                    if(getComputedStyle(p).maskImage==='none' || !p.hasAttribute('data-object-overlap'))return false;
+                }
+                return true;
+            }""")
             clear_at(122,546)
             cross(500,485)  # tabletop
             clear_at(500,532)

@@ -170,6 +170,23 @@ const canvas=document.createElement('canvas');canvas.id='layered-player-fx';canv
 // Mask the pointer itself, so a moving branch can pass across its face
 // without copying any floor, glow or furniture back over the scene.
 // Sample only 48 x 56 CSS pixels, including the hat, tip and hover ring.
+// The breeze swaps the image URL at 20 fps. During a swap Chrome can
+// display the previous image but draw an empty one into a canvas. Sample
+// the most recently loaded frame until its replacement is ready.
+const blossoms=$('layered-blossom-tree');
+const canopy=document.createElement('canvas');
+canopy.width=0;
+function cacheCanopy(){
+ if(!blossoms.complete||!blossoms.naturalWidth)return;
+ if(canopy.width!==blossoms.naturalWidth||canopy.height!==blossoms.naturalHeight){
+  canopy.width=blossoms.naturalWidth;canopy.height=blossoms.naturalHeight;
+ }
+ const ctx=canopy.getContext('2d');
+ ctx.globalCompositeOperation='copy';
+ ctx.drawImage(blossoms,0,0);
+}
+blossoms.addEventListener('load',cacheCanopy);
+cacheCanopy();
 const stencil=document.createElement('canvas');
 stencil.width=96;stencil.height=112;
 const ink=stencil.getContext('2d',{willReadFrequently:true});
@@ -180,7 +197,7 @@ maskDefs.innerHTML=`<defs>
  <mask id="pointer-depth" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="-9" y="-12" width="48" height="56" mask-type="luminance">
   <rect x="-9" y="-12" width="48" height="56" fill="white"/>
   <g transform="translate(-9 -12) scale(.5)" fill="black">
-   <path opacity=".22"/><path opacity=".49"/><path opacity=".73"/>
+   <path opacity=".20"/><path opacity=".43"/><path opacity=".62"/>
   </g>
  </mask>
 </defs>`;
@@ -232,7 +249,8 @@ function drawObjectDepth(){
   if(!el||el.hidden||!box||gap<=0)return;
   const [bx,by,w,h]=box;
   if(bx*s>=left+48||by*s>=top+56||(bx+w)*s<=left||(by+h)*s<=top)return;
-  if(el instanceof HTMLImageElement){
+  if(el===blossoms&&canopy.width)el=canopy;
+  else if(el instanceof HTMLImageElement){
    if(!el.naturalWidth)return;
   }else if(el instanceof HTMLCanvasElement)liveDepth=true;
   else return;
