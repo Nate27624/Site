@@ -51,7 +51,7 @@ jobs:
           mkdir -p _site/assets/environments _site/assets/characters/orbit/frames
           cp index.html _site/
           # Stage only the known runtime engine modules, including the layered homepage.
-          for module in animation/object-animator.mjs core/geometry.mjs kitchen-sprites.js layered-home.js layered-player.js layered-editor.js render/actor-renderer.mjs render/plane-renderer.mjs render/scene-renderer.mjs scene/scene-model.mjs; do
+          for module in animation/object-animator.mjs core/geometry.mjs kitchen-sprites.js gpu-petals.js layered-home.js layered-player.js layered-editor.js render/actor-renderer.mjs render/plane-renderer.mjs render/scene-renderer.mjs scene/scene-model.mjs; do
             mkdir -p "_site/engine/$(dirname "$module")"
             cp "engine/$module" "_site/engine/$module"
             test -s "_site/engine/$module"
@@ -148,6 +148,10 @@ jobs:
           test -s _site/assets/layered/koi-pond.png
           cp assets/layered/blossom-tree.png _site/assets/layered/
           test -s _site/assets/layered/blossom-tree.png
+          for part in blossom-branches.png blossom-motion.json; do
+            cp "assets/layered/$part" "_site/assets/layered/$part"
+            test -s "_site/assets/layered/$part"
+          done
           cp assets/layered/blossom-sway-sheet.webp _site/assets/layered/
           test -s _site/assets/layered/blossom-sway-sheet.webp
           cp assets/layered/blossom-sway-smooth-v41.webp _site/assets/layered/

@@ -53,7 +53,8 @@ try:
                 return box['x'] + x*box['width']/1344, box['y'] + y*box['height']/756
 
             page.wait_for_function("""() => {
-                const fall=document.getElementById('layered-spillway');
+                // The lower sheet is cached separately from the animated lip.
+                const fall=document.getElementById('layered-water-body');
                 if (!fall || fall.getBoundingClientRect().bottom<innerHeight-1) return false;
                 const g=fall.getContext('2d');
                 return g.getImageData(200, fall.height-4, 1, 1).data[3]>220;
@@ -111,7 +112,7 @@ try:
             cross(365,416)  # sofa
             clear_at(365,477)
             cross(122,398)  # blossoms
-            # Stay still across image swaps. A pending tree frame must
+            # Stay still across sway frames. A pending tree frame must
             # never expose the entire cursor in the middle of the canopy.
             assert player.evaluate("""async p=>{
                 for(let i=0;i<10;i++){

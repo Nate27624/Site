@@ -8,7 +8,7 @@ function stageRect(){return bounds??=stage.getBoundingClientRect()}
 stage.playerBounds=stageRect;
 function invalidateBounds(){bounds=null}
 new ResizeObserver(invalidateBounds).observe(stage);
-new MutationObserver(invalidateBounds).observe(stage,{attributes:true,attributeFilter:['class','style']});
+new MutationObserver(invalidateBounds).observe(stage,{attributes:true,attributeFilter:['style']});
 window.addEventListener('resize',invalidateBounds);
 window.addEventListener('scroll',invalidateBounds,true);
 stage.addEventListener('layered-layout-change',invalidateBounds);
@@ -504,7 +504,7 @@ if(box){
  stage.classList.toggle('behind-chart',localY<h*.16);
 }
 const id=receiver(x,y),roll=!!id,prior=cursor.dataset.drive;
-cursor.hidden=false;stage.classList.add('player-active');cursor.style.left=left+'px';cursor.style.top=top+'px';cursor.dataset.animate=String(animate());cursor.dataset.drive=roll?'roll':'flight';cursor.dataset.flight=roll?'ground':'hover';cursor.dataset.groundSupport=id||'none';
+cursor.hidden=false;if(!stage.classList.contains('player-active'))stage.classList.add('player-active');cursor.style.left=left+'px';cursor.style.top=top+'px';cursor.dataset.animate=String(animate());cursor.dataset.drive=roll?'roll':'flight';cursor.dataset.flight=roll?'ground':'hover';cursor.dataset.groundSupport=id||'none';
 if(prior!==cursor.dataset.drive)cursor.dataset.driveAnim=roll?'land':'launch';
 const overlap=blocked(x,y);
 updateObjectShadows(x,y,roll,overlap);
@@ -660,7 +660,7 @@ function landOnSofa(from,angle,prev){
 }
 stage.addEventListener('sit',({detail})=>{
  const from=!cursor.hidden?cursor.getBoundingClientRect():null,prev=seat?.sofa,angle=heading;
- hide(detail.sofa===true);seat=detail;cursor.hidden=false;stage.classList.add('player-active');
+ hide(detail.sofa===true);seat=detail;cursor.hidden=false;if(!stage.classList.contains('player-active'))stage.classList.add('player-active');
  cursor.dataset.seat='seated';cursor.dataset.drive='rest';cursor.dataset.animate=String(animate());
  heading=target=seat.dir;applyPlayerFacing(heading);resetWheel();
  cursor.style.left='calc('+seat.x/W*100+'% - 15px)';cursor.style.top='calc('+seat.y/H*100+'% - 28px)';
@@ -703,7 +703,7 @@ stage.addEventListener('click',e=>{
 function leaveSofa(e,rect){
  const b=cursor.getBoundingClientRect(),startX=b.left-rect.left,startY=b.top-rect.top;
  hide();exitTarget={cx:e.clientX,cy:e.clientY};
- cursor.hidden=false;stage.classList.add('player-active');
+ cursor.hidden=false;if(!stage.classList.contains('player-active'))stage.classList.add('player-active');
  cursor.dataset.animate='true';cursor.dataset.drive='rest';
  const start=performance.now(),duration=520;
  const smooth=t=>t*t*(3-2*t);
