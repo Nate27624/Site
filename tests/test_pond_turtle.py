@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=210'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=212'
 try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -53,8 +53,19 @@ try:
             anchor=turtle.bounding_box()
             stage.evaluate("""s=>{
                 window.turtleStates=[];
-                new MutationObserver(()=>window.turtleStates.push(s.dataset.pondTurtle))
-                    .observe(s,{attributes:true,attributeFilter:['data-pond-turtle']});
+                window.turtleFrames=new Set();
+                new MutationObserver(()=>{
+                    window.turtleStates.push(s.dataset.pondTurtle);
+                    if(s.dataset.pondTurtle==='posing'){
+                        const c=document.getElementById('layered-pond-turtle');
+                        const sample=()=>{
+                            if(s.dataset.pondTurtle!=='posing')return;
+                            window.turtleFrames.add(c.toDataURL());
+                            requestAnimationFrame(sample);
+                        };
+                        requestAnimationFrame(sample);
+                    }
+                }).observe(s,{attributes:true,attributeFilter:['data-pond-turtle']});
             }""")
             if touch:
                 button.tap()
@@ -65,14 +76,15 @@ try:
             expect(turtle).to_be_visible()
             assert turtle.bounding_box()==anchor
             assert turtle.evaluate("""c=>{
-                const g=c.getContext('2d'),a=(x,y)=>g.getImageData(x*2,y*2,1,1).data[3];
-                return a(10,8)>200&&a(18,22)>200;
+                const g=c.getContext('2d'),p=(x,y)=>g.getImageData(x*2,y*2,1,1).data;
+                const cane=p(5,12);
+                return p(10,8)[3]>200&&p(18,22)[3]>200&&cane[3]>180&&cane[0]>cane[1];
             }"""), 'The turtle raises its head and keeps its feet on the bank.'
             assert turtle.evaluate('c=>c.toDataURL()')!=before
             assert page.locator('#layered-pond-turtle-flight').count()==0
             states=page.evaluate('window.turtleStates')
             if not touch:
-                assert 'posing' in states
+                assert 'posing' in states and page.evaluate('window.turtleFrames.size')>=5
             raw_button.dispatch_event('click')
             assert page.evaluate('window.turtleStates')==states
             expect(stage).to_have_attribute('data-pond-turtle', 'posed')
