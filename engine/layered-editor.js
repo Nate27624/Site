@@ -19,8 +19,12 @@ function sprite(id,label,box,draw,host=null){
  if(parent){
   parent.after(c);
   if(id==='water'){
-   fallBody=document.createElement('canvas');fallFlow=document.createElement('canvas');
-   for(const layer of [fallBody,fallFlow]){layer.setAttribute('aria-hidden','true');layer.style.cssText='position:absolute;pointer-events:none';layer.width=w;}
+   fallBody=document.createElement('canvas');fallFlow=document.createElement('div');
+   for(const layer of [fallBody,fallFlow]){layer.setAttribute('aria-hidden','true');layer.style.cssText='position:absolute;pointer-events:none';}
+   fallBody.width=w;
+   for(const name of ['veils','streaks']){
+    const layer=document.createElement('span');layer.className='waterfall-'+name;fallFlow.append(layer);
+   }
    fallBody.id='layered-water-body';fallFlow.id='layered-water-flow';c.after(fallBody,fallFlow);
   }
   function follow(){
@@ -36,8 +40,18 @@ function sprite(id,label,box,draw,host=null){
      for(const k of ['left','top','width','transform','zIndex'])layer.style[k]=parent.style[k];
      layer.style.height=parseFloat(parent.style.height)*depth/320+'%';
      layer.style.transformOrigin='50% '+160/depth*100+'%';
-     if(layer.height!==depth){layer.height=depth;layer.dataset.ready='';}
     }
+    if(fallBody.height!==depth){fallBody.height=depth;fallBody.dataset.ready='';}
+    // Clip a narrow ribbon strip to the same curved crest as the static
+    // sheet. Each child slides exactly one tile before it wraps.
+    const width=parseFloat(parent.style.width);
+    fallFlow.style.left='calc('+parent.style.left+' + '+(width*33/560)+'%)';
+    fallFlow.style.width=(width*225/560)+'%';
+    fallFlow.style.transformOrigin=(247/225*100)+'% '+(160/depth*100)+'%';
+    fallFlow.style.clipPath='polygon(2.65% '+80/depth*100+'%, 25% '+98/depth*100+'%, 50% '+119/depth*100+'%, 75% '+140/depth*100+'%, 96.9% '+160/depth*100+'%, 95.55% 100%, 2.65% 100%)';
+    fallFlow.style.setProperty('--fall-veil-step',186*(scale||1)+'px');
+    fallFlow.style.setProperty('--fall-streak-step',142*(scale||1)+'px');
+    if(fallBody.dataset.ready==='')requestAnimationFrame(()=>{paused=false});
 
    }
   }
@@ -2342,6 +2356,31 @@ function drawPondFeed(t,flying){
   if(f<.6)oval(x+4*f,y-6*f,.82,1.05,'rgba(225,255,240,'+(.58*(1-f))+')');
  }
 }
+function fallRibbonTile(veil){
+ const c=document.createElement('canvas'),w=225,h=veil?186:142;c.width=w;c.height=h;
+ const ctx=c.getContext('2d');
+ const count=veil?45:87;
+ for(let i=0;i<count;i++){
+  const x=7+(i*57.617)%209,y=(i*31.781)%h;
+  const len=veil?42+(i*31)%87:17+(i*57)%52;
+  const spread=veil?1.7+(i%5)*.47:.31+(i%5)*.19;
+  const lean=sin(i*8.4)*(veil?1.8:1.2);
+  const tone=veil?(i%4===0?'#163d8462':'#8ddbfa58'):(i%6===0?'#f0feffb0':'#bbf6ff80');
+  for(const shift of [-h,0,h]){
+   const top=y+shift,bottom=top+len;
+   if(bottom<0||top>h)continue;
+   const strand=ctx.createLinearGradient(0,top,0,bottom);
+   strand.addColorStop(0,'#90eaff00');strand.addColorStop(.20,tone);
+   strand.addColorStop(.64,tone);strand.addColorStop(1,'#90eaff00');
+   ctx.fillStyle=strand;ctx.beginPath();
+   ctx.moveTo(x,top);
+   ctx.bezierCurveTo(x+spread,top+len*.23,x+spread+lean,bottom-len*.25,x+lean,bottom);
+   ctx.bezierCurveTo(x-spread+lean,bottom-len*.19,x-spread,top+len*.15,x,top);
+   ctx.fill();
+  }
+ }
+ return c.toDataURL();
+}
 let cascadeCache;
 function gardenCascade(t,bottom){
  // Warp the bright strands around a curved crest, then accelerate the flow.
@@ -2350,17 +2389,18 @@ function gardenCascade(t,bottom){
   const previous=g;g=canvas.getContext('2d');g.translate(-48,-682);
   const sheet=new Path2D('M54 685Q156 719 266 765L263 '+bottom+'H54Z');
   g.save();g.clip(sheet);
-  g.fillStyle=ramp(0,685,0,Math.max(bottom,942),'#8ceaff','#399edb','#467cd0','#65c4e6');
+  g.fillStyle=ramp(0,685,0,Math.max(bottom,942),'#78d3ee','#2d87ad','#356e9c','#558da8');
   g.fillRect(48,682,225,bottom-682);
-  g.globalAlpha=.88;
   for(let i=0;i<106;i++){
    const x=54+i*2,y=lip(x);
-   g.drawImage(accents,x,y-5,2,66,x,y-5,2.25,66);
+   g.globalAlpha=.79;g.drawImage(accents,x,y-5,2,66,x,y-5,2.25,66);
    const extent=bottom-y-61;
+   g.globalAlpha=.39;
    if(extent>0)g.drawImage(accents,x,y+61,2,65,x,y+61,2.25,extent+1);
   }
+  // Blend down the baked bright lines as the flow fans and breaks up.
   g.globalAlpha=1;
-  g.fillStyle=ramp(0,690,0,bottom,'#78e4ff10','#57b9d94a','#679fd568');
+  g.fillStyle=ramp(0,690,0,bottom,'#78e4ff09','#479ebc39','#7eacc74b');
   g.fillRect(50,684,218,bottom-684);g.restore();
   g=previous;cascadeCache={bottom,canvas,sheet};
  }
@@ -2369,44 +2409,19 @@ function gardenCascade(t,bottom){
  if(body.dataset.ready!==String(bottom)){
   const ctx=body.getContext('2d');ctx.clearRect(0,0,body.width,body.height);ctx.drawImage(cascadeCache.canvas,33,77);body.dataset.ready=String(bottom);
  }
- // Animate the long strands as a single cached, repeating texture.
- if(!cascadeCache.strands){
-  const frames=[];
-  for(let f=0;f<12;f++){
-   const c=document.createElement('canvas');c.width=225;c.height=128;
-   const prev=g;g=c.getContext('2d');
-   for(let i=0;i<106;i++){
-    const x=6+i*2;g.globalAlpha=.13+.07*sin(f*tau/12+i);
-    path('#b3f8ff',.9,x,0,x,128);
-   }
-   g=prev;frames.push(c);
+ if(!overlay.dataset.ready){
+  for(const [i,layer] of [...overlay.children].entries()){
+   layer.style.backgroundImage='url('+fallRibbonTile(i===0)+')';
   }
-  cascadeCache.strands=frames;
+  overlay.dataset.ready='true';
  }
- if(overlay.dataset.ready!==String(bottom)){
-  const ctx=overlay.getContext('2d');ctx.clearRect(0,0,overlay.width,overlay.height);
-  ctx.save();ctx.translate(-15,-605);ctx.clip(cascadeCache.sheet);
-  ctx.drawImage(cascadeCache.strands[0],48,682,225,bottom-682);ctx.restore();
-  overlay.dataset.ready=String(bottom);
-  overlay.style.animation='realm-water-shimmer 1.7s ease-in-out infinite alternate';
- }
- function flow(u,v){
-  const x=54+208*u,y=lip(x),q=Math.min(1,v/.22);
-  const drop=Math.max(0,v-.22);
-  return [x+32*(1-q)**2+sin(v*9+t*1.6+u*28)*.9,y-11+12*q*q+drop*(120+drop*250)]
- }
- g.save();g.globalCompositeOperation='lighter';
- const length=.22+(Math.sqrt(14400+1000*(Math.min(bottom,945)-675))-120)/500;
- for(let i=0;i<Math.min(100,65*length);i++){
-  const u=(i*.61803)%1,v=(i*.187+t*(.42+.068*sin(i)))%length;
-  const end=v+.019+.016*(i%3);
-  g.globalAlpha=Math.min(1,v*5)*(.13+.25*(1+sin(i*42+t*2))*.5);
-  path(i%3?'#80e4ff':'#e5fcff',.8+.44*(i%3),...flow(u,v),...flow(u,(v+end)*.5),...flow(u,end))
- }
- g.globalAlpha=1;
- for(let i=0;i<38;i++){
-  const x=56+i*5.5,f=(t*.57+i*.312)%1;
-  oval(x+7*(1-f),lip(x)+f*4-3,.6+f*1.2,.95,'rgba(208,255,253,'+.54*sin(f*PI)+')')
+ // A handful of small highlights cross the actual lip; the entire falling
+ // column below it is on its own compositor-driven layers.
+ g.save();
+ for(let i=0;i<12;i++){
+  const x=59+i*17.8,f=(t*.50+i*.312)%1;
+  path('rgba(210,250,255,'+(.10+.46*sin(f*PI))+')',1.15,
+   x+5*(1-f),lip(x)+f*5-4,x+3*(1-f),lip(x)+f*6-2);
  }
  g.restore()
 }
@@ -2809,7 +2824,7 @@ function frame(ms){
    (gardenParts.has(id)&&$('layered-greenhouse').hidden);
   const wasHidden=c.hidden;
   if(hidden!==wasHidden)c.hidden=hidden;
-  if(o.fallBody){if(o.fallBody.hidden!==hidden)o.fallBody.hidden=hidden;if(o.fallFlow.hidden!==hidden)o.fallFlow.hidden=hidden;const state=freeze?'paused':'running';if(o.fallFlow.style.animationPlayState!==state)o.fallFlow.style.animationPlayState=state;}
+  if(o.fallBody){if(o.fallBody.hidden!==hidden)o.fallBody.hidden=hidden;if(o.fallFlow.hidden!==hidden)o.fallFlow.hidden=hidden;const state=freeze?'paused':'running';if(o.fallFlow.dataset.motion!==state)o.fallFlow.dataset.motion=state;}
   if(id==='dome-lights'){const anim=freeze?'none':'realm-dome-twinkle 4s ease-in-out infinite alternate';if(c.style.animation!==anim)c.style.animation=anim;}
   if(hidden||(paused&&freeze&&!wasHidden))continue;
   // Reuse settled rail pixels. Only the clicked object needs fast frames.
