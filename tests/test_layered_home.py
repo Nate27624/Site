@@ -187,7 +187,8 @@ try:
                 }""", timeout=4000)
 
             cross(365,416)  # sofa
-            clear_at(365,477)
+            # The beanbag is now an intentional depth layer; use open floor.
+            clear_at(395,484)
             cross(122,398)  # blossoms
             # Stay still across sway frames. A pending tree frame must
             # never expose the entire cursor in the middle of the canopy.

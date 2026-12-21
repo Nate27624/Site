@@ -964,10 +964,10 @@ async function mountBistro({root,parts,base}){
   if(origin)g.canvas.style.transformOrigin=(origin[0]-box[0])/box[2]*100+'% '+(origin[1]-box[1])/box[3]*100+'%';
   return g.canvas
  }
- function animate(id,box,fn){
+ function animate(id,box,fn,phase){
   const g=surface(id,...box);
   let previous,painted=-Infinity;
-  layers.push(()=>{const key=id==='lantern-spill'?dim:id==='refrigerator-door'?(fridge()<4?t:0):id==='tangerine'?(fruit()<1.4?t:0):id==='espresso'?(coffee()<3.3?t:0):t;
+  layers.push(()=>{const key=phase?phase():id==='lantern-spill'?dim:id==='tangerine'?(fruit()<1.4?t:0):id==='espresso'?(coffee()<3.3?t:0):t;
    if(key===previous)return;
    previous=key;painted=t;g.clearRect(...box);g.save();fn(g);g.restore();
   });
@@ -1041,39 +1041,69 @@ async function mountBistro({root,parts,base}){
  mask.fill(new Path2D('M239 350Q258 345 276 348Q301 348 307 361Q322 373 306 384L310 392Q321 399 319 412L309 427Q325 437 313 451L269 454 255 447 258 422Q252 414 250 405L254 387 247 376Q240 368 239 350Z'));
  material.globalCompositeOperation='destination-in';material.drawImage(stencil,0,0);
  b.save();b.transform(1,-slope,0,1,0,0);b.drawImage(finish,0,0);b.restore();
- // Restore the brick within the original cookware silhouettes only.
- // This keeps the existing hooks and untouched brick courses around
- // each animated pan, without a rectangular fill showing on the wall.
- const pansBacking=canvas(132,82),panWall=pansBacking.getContext('2d');
- const plate=registered.getImageData(0,0,376,470).data;
- const wallTile=panWall.createImageData(132,82);
- const panMasks=[
-  [328.5,292.8,14.6,14.7],[359.5,293.5,16.6,15.8],
-  [386.1,272.3,11,10.8],[416.5,276.4,11.9,11.7]
+ // Lift the actual handles and cookware without carrying a ring of the
+ // backsplash with them. Repair only the original silhouettes and their
+ // painted shadows; borrow from nearby pixels along the same brick course.
+ const panSpecs=[
+  [328.7,291.8,13.8,14.1,258,328.4],
+  [359.4,293.2,15.8,15.2,254,357.9],
+  [386.2,272.1,10.1,10.3,254,386.8],
+  [416.2,276.7,11,11.1,256,416.4]
  ];
- for(let j=0;j<82;j++)for(let i=0;i<132;i++){
-  const x=i+305,y=j+242,k=(j*132+i)*4;
-  const pan=panMasks.find(([cx,cy,rx,ry])=>((x-cx)/rx)**2+((y-cy)/ry)**2<1.13);
-  if(!pan)continue;
-  const [cx,cy,rx,ry]=pan,f=Math.hypot((x-cx)/rx,(y-cy)/ry);
-  const u=Math.min(1,Math.max(0,(1.065-f)*12)),a=u*u*(3-2*u);
-  // The lowest course wraps at the actual masonry corner.
-  const brickBand=y-(cx<332 ? -.22*(x-330) : .14*(x-330));
-  const grout=Math.exp(-(((brickBand-311)/1.2)**2))+Math.exp(-(((brickBand-293)/1.1)**2));
-  const amber=1-0.0045*Math.abs(x-359);
-  const sampleX=cx<332?314:cx<375?373:Math.min(375,372+(i%5));
-  const sampleY=Math.round(y+(cx<332?-.22:.14)*(sampleX-x)+slope*sampleX);
-  const b=(sampleY*376+sampleX)*4;
-  const neutral=[235*amber,126*amber,64*amber];
-  for(let c=0;c<3;c++){
-   const observed=plate[b+c],inRange=plate[b]>160&&plate[b+1]>80&&plate[b+1]<193;
-   const sample=inRange?observed:neutral[c];
-   wallTile.data[k+c]=neutral[c]*.78+sample*.22-grout*(c?13:24)+2*sin(x*1.8+y*.74);
+ const tex=canvas(143,82),panWall=tex.getContext('2d'),region=[299,241,143,82];
+ panWall.drawImage(art,...region,0,0,143,82);
+ const nearby=panWall.getImageData(0,0,143,82),repair=panWall.createImageData(143,82);
+ const course=x=>(x-345)*(x<345?-.195:.155);
+ const masked=(x,y)=>{
+  let coverage=0;
+  for(const [cx,cy,rx,ry,hinge,hx] of panSpecs){
+   const basin=1.6-Math.hypot((x-cx-.75)/(rx+1.2),(y-cy-2.7)/(ry+1.2))*1.27;
+   const lever=y>hinge+4&&y<cy-ry+2?(4.2-Math.abs(x-hx-.72))*.38:0;
+   coverage=Math.max(coverage,basin,lever);
   }
-  wallTile.data[k+3]=255*a;
+  return Math.min(1,Math.max(0,coverage));
+ };
+ function sample(x,y){
+  const i=Math.round(x-region[0]),j=Math.round(y-region[1]);
+  if(i<0||i>=143||j<0||j>=82)return null;
+  const idx=(j*143+i)*4,a=nearby.data;
+  if(a[idx]<98||a[idx+1]>a[idx]*.85||a[idx+2]>a[idx]*.57)return null;
+  return [a[idx],a[idx+1],a[idx+2]];
  }
- panWall.putImageData(wallTile,0,0);
- b.drawImage(pansBacking,305,242);
+ for(let j=0;j<82;j++)for(let i=0;i<143;i++){
+  const x=region[0]+i,y=region[1]+j,k=(j*143+i)*4;
+  const f=masked(x,y);
+  if(f<.025)continue;
+  const values=[];
+  // Interpolate along both sides of the same mortar horizon. Filtering
+  // excludes the steam already painted into the stove side of the atlas.
+  for(const dir of [-1,1]){
+   for(let d=3;d<61;d+=2){
+    const sx=x+d*dir,sy=y+course(sx)-course(x);
+    if(masked(sx,sy)>.025||(sx>=397&&sx<=408&&sy>279)||(sx>=357&&sy>310))continue;
+    const c=sample(sx,sy);
+    if(c){values.push([c,1/(5+d),sx]);break}
+   }
+  }
+  if(!values.length)continue;
+  const grain=1.1*sin(x*1.04+y*.27)+.8*sin(x*.625-y*.8);
+  const total=values.reduce((sum,v)=>sum+v[1],0);
+  for(let c=0;c<3;c++)repair.data[k+c]=values.reduce((sum,[rgb,w,sx])=>sum+(rgb[c]+(sx-x)*(.34-c*.05))*w,0)/total+grain;
+  const edge=Math.min(1,f*1.55);
+  repair.data[k+3]=255*edge*edge*(3-2*edge);
+ }
+ panWall.putImageData(repair,0,0);
+ // Soften tiny interpolation transitions while retaining the exact stencil
+ // at the original rack and circular shadows.
+ const softened=canvas(143,82),soft=softened.getContext('2d');
+ soft.filter='blur(1.15px)';soft.drawImage(tex,0,0);
+ const blurred=soft.getImageData(0,0,143,82).data;
+ for(let i=0;i<repair.data.length;i+=4){
+  if(repair.data[i+3]<4||blurred[i+3]<6)continue;
+  for(let c=0;c<3;c++)repair.data[i+c]=.18*repair.data[i+c]+.82*blurred[i+c];
+ }
+ panWall.putImageData(repair,0,0);
+ b.drawImage(tex,region[0],region[1]);
  // Clip the old balcony out of the backing layer so the house floor shows
  // through between the stools and beneath the kitchen counter.
  const backing=base.getContext('2d');
@@ -1117,40 +1147,101 @@ async function mountBistro({root,parts,base}){
   g.shadowColor='#1a0e1ccc';g.shadowBlur=4;g.shadowOffsetY=3;
   g.drawImage(ivy,-11,0);
  });
- // Conceal the former pan shadows with the shadows of their independent sprites.
- for(const [i,x,y,r,top] of [[0,329,292,14,258],[1,359,293,16,253],[2,386,273,10,254],[3,416,277,11,256]]){
-  const a=age([x-r-1,top,x+r+1,y+r+3]);
-  const pan=piece('hanging-pan-'+i,[x-r-3,top-1,r*2+6,y+r-top+5],
-   'M'+(x-2.5)+' '+top+'h5V'+(y-r)+'a'+r+' '+r+' 0 1 1 -5 0Z',[x,top]);
-  layers.push(()=>rotate(pan,a()<3?21*sin(a()*10)*Math.exp(-1.55*a()):0))
+ // Fit each path to the original cookware, then pivot at its fixed hook
+ // instead of importing the old shadow or part of the wall into the motion.
+ const pendulum=(a,sign)=>a>0&&a<3?sign*14.2*sin(a*9.2)*Math.exp(-1.57*a):0;
+ for(const [i,[x,y,rx,ry,top,hx]] of panSpecs.entries()){
+  const a=age([x-rx-2,top,x+rx+2,y+ry+3]),Y=y-ry+2;
+  const shape='M'+(hx-2)+' '+top+'L'+(hx+1.9)+' '+top+
+    'L'+(x+2.1)+' '+(Y+1)+'L'+(x-2.1)+' '+(Y+1)+'Z M'+(x-rx)+' '+y+
+    'a'+rx+' '+ry+' 0 1 0 '+(2*rx)+' 0a'+rx+' '+ry+' 0 1 0 '+(-2*rx)+' 0Z';
+  const pan=piece('hanging-pan-'+i,[x-rx-3,top-1,rx*2+6,y+ry-top+5],shape,[hx,top]);
+  layers.push(()=>rotate(pan,reduced.matches?0:pendulum(a(),i%2?-1:1)))
  }
- const fridge=age([431,274,505,391],[477,391,505,423]);
+ const easeDoor=q=>{const u=Math.max(0,Math.min(1,q));return u*u*(3-2*u)};
+ let action={at:-50,from:0,to:0};
+ const fridge=()=>{
+  const age=t-action.at;
+  if(reduced.matches)return action.to;
+  if(action.to===1&&age>3.3)return 1-easeDoor((age-3.3)/.72);
+  return action.from+(action.to-action.from)*easeDoor(age/(action.to?.65:.55))
+ };
+ function toggleFridge(){
+  const from=fridge(),closing=action.to===1&&(reduced.matches||t-action.at<3.3);
+  action={at:t,from,to:closing?0:1};
+ }
+ press([431,274,505,391],toggleFridge);
+ press([477,391,505,423],toggleFridge);
+ press([505,284,521,379],()=>{if(fridge()>.7)toggleFridge()});
  piece('enamel-fridge',[428,269,78,162],'M432 275L453 269L499 280L502 416L484 426L432 414Z');
- animate('refrigerator-door',[400,256,153,177],g=>{
-  const q=Math.min(1,fridge()*1.9,(4-fridge())*1.9);
-  if(q<=0)return;
-  const f=.5-.5*cos(PI*q),door='M434 277L497 284L497 362L434 352Z';
-  g.save();g.clip(new Path2D(door));
-  g.fillStyle='#68536a';g.fillRect(432,275,69,90);
-  const cool=g.createLinearGradient(438,286,486,352);cool.addColorStop(0,'#91c4d5');cool.addColorStop(1,'#faf6dc');
-  g.fillStyle=cool;g.fillRect(439,286,52,66);
-  g.transform(1,.13,0,1,439,282);
-  for(let j=0;j<2;j++){
-   for(let i=0;i<3;i++){
-    const x=5+i*15,y=29+j*28,h=[15,19,13,16,12,18][3*j+i];
-    g.fillStyle='#6a5269';g.fillRect(x+2,y-h-4,6,5);g.fillRect(x-1,y-h,12,h);
-    g.fillStyle=['#e69359','#8cb387','#ffbe86','#eb8986','#b298d4','#73b3bf'][3*j+i];
-    g.fillRect(x,y-h+1,10,h-2);g.fillStyle='#fff2cd';g.fillRect(x,y-h+5,10,5);
-    g.fillStyle='#ffffff99';g.fillRect(x+1,y-h+1,2,h-3)
+ const fridgeDoor=new Path2D('M434 277L497 284V362L434 352Z');
+ const shelfPlate=canvas(126,170),shelfPen=shelfPlate.getContext('2d');
+ const fridgeFace=(g,d,fill,edge,wide=.72)=>{
+  const p=typeof d==='string'?new Path2D(d):d;g.fillStyle=fill;g.fill(p);
+  if(edge){g.strokeStyle=edge;g.lineWidth=wide;g.stroke(p)}
+ };
+ const tint=(g,x0,y0,x1,y1,stops)=>{
+  const s=g.createLinearGradient(x0,y0,x1,y1);
+  stops.forEach((c,i)=>s.addColorStop(i/(stops.length-1),c));return s
+ };
+ shelfPen.scale(2,2);shelfPen.translate(-434,-277);
+ shelfPen.clip(fridgeDoor);
+ fridgeFace(shelfPen,'M434 277L497 284V363L434 353Z','#5b4856');
+ fridgeFace(shelfPen,'M438 282L493 288V357L438 348Z','#d3bbad','#7b6171',1.4);
+ fridgeFace(shelfPen,'M439 284L490 289V352L440 344Z',tint(shelfPen,440,284,489,351,['#9fb7bc','#ded4c0','#afaaae']));
+ fridgeFace(shelfPen,'M439 284L445 289V342L440 344Z','#788694');
+ fridgeFace(shelfPen,'M490 289L493 288V357L490 351Z','#71697b');
+ fridgeFace(shelfPen,'M449 288L474 291V292.6L449 289.6Z','#fff3c5');
+ shelfPen.save();shelfPen.transform(1,.122,0,1,440,286);
+ function jar(g,x,y,w,h,c0,c1){
+  const cap=Math.min(3,w*.29);
+  fridgeFace(g,`M${x+cap} ${y-h-2}h${w-2*cap}v3l${cap} 2v${h-2}q${-w*.5} 2 ${-w} 0v${2-h}l${cap} -2Z`,
+   tint(g,x,y,x+w,y,[c0,c1,c0]),'#59465688');
+  fridgeFace(g,`M${x+cap-.45} ${y-h-3}h${w-2*cap+.9}v2.75h${2*cap-w-.9}Z`,'#c6a27b');
+  fridgeFace(g,`M${x+1} ${y-h+5}h${w-2}v${h*.29}h${2-w}Z`,'#fae1b9bb');
+  g.fillStyle='#f9ece286';g.fillRect(x+1.35,y-h+4,.8,h-4.5);
+ }
+ jar(shelfPen,3,25,10.5,14,'#8e594d','#ddb282');
+ jar(shelfPen,18,25,12,17,'#687159','#a9b997');
+ jar(shelfPen,36,25,11,10,'#93715c','#d6ac7d');
+ jar(shelfPen,7,53,9,12.8,'#83586d','#d6a6a4');
+ jar(shelfPen,21,53,12,9.7,'#8e6372','#cfa7b6');
+ fridgeFace(shelfPen,'M35 48L44 45 48 47V54H35Z','#b49964','#735d59');
+ for(const y of [26,54]) {
+  fridgeFace(shelfPen,`M2 ${y-1.5}H48L51 ${y+.5}H1Z`,'#eee2c8');
+  fridgeFace(shelfPen,`M1 ${y+.5}H51V${y+3}H1Z`,'#9f99a6','#675d72');
+  fridgeFace(shelfPen,`M2 ${y+.25}H50V${y+.9}H2Z`,'#f2e9d2');
+ }
+ shelfPen.restore();
+ const hingeX=497,hingeY=284;
+ animate('refrigerator-door',[426,264,106,119],g=>{
+  const progress=fridge();
+  if(progress<.001)return;
+  g.drawImage(shelfPlate,434,277,63,85);
+  const theta=1.88*progress,c=cos(theta),swing=sin(theta);
+  // Face and liner share a hinge. Camera foreshortening changes width;
+  // skew gives the free edge the same depth direction as the upper sill.
+  g.save();g.translate(hingeX,hingeY);g.transform(c,-.23*swing,0,1,0,0);g.translate(-hingeX,-hingeY);
+  if(c>0){
+   g.save();g.clip(fridgeDoor);g.drawImage(art,0,0);g.restore();
+  }else{
+   fridgeFace(g,fridgeDoor,tint(g,434,352,498,284,['#a58e87','#d6c9b0','#e3cfb2']),'#836d70',1.7);
+   fridgeFace(g,'M439 284L491 290V354L439 346Z','#b4aba7','#f3d9b6',1.4);
+   for(const y of [305,327,346]){
+    fridgeFace(g,`M441 ${y-2}L490 ${y+3}V${y+8}L441 ${y+2}Z`,
+     tint(g,438,y,438,y+7,['#ded1ba','#92838b']),'#887583');
    }
-   g.fillStyle='#657a91';g.fillRect(0,29+j*28,54,3);g.fillStyle='#fff';g.fillRect(0,29+j*28,54,1)
   }
-  g.restore();glow(g,458,318,62,'#aeefff',.34*f);
-  g.translate(497,284);g.transform(1-1.54*f,-.24*f,0,1,0,0);g.translate(-497,-284);draw(g,door)
- });
+  g.restore();
+  // A slim enamel edge stays visible when the panel passes edge-on.
+  const edgeX=hingeX-63*c,upper=277+14.49*swing,lower=upper+75;
+  fridgeFace(g,`M${edgeX} ${upper}l${2.8*swing} -.8v75l${-2.8*swing} .8Z`,
+   tint(g,edgeX,upper,edgeX+3,upper,['#836473','#d9b4aa','#a58291']));
+  g.strokeStyle='#efc4a5a6';g.lineWidth=.58;g.beginPath();g.moveTo(edgeX,upper+.5);g.lineTo(edgeX,lower-.35);g.stroke();
+ },fridge);
  const soup=age([364,302,432,355]);
  const pot=piece('stew-pot',[379,313,51,35],'M382 322L391 319Q404 315 421 320L428 323L423 328L421 342Q404 349 388 342L386 329Z',[405,343]);
- layers.push(()=>rotate(pot,soup()<2?6*sin(13*soup())*Math.exp(-1.55*soup()):0));
+ layers.push(()=>rotate(pot,reduced.matches?0:soup()<2?2.7*sin(10*soup())*Math.exp(-1.7*soup()):0));
  animate('simmer',[365,256,77,99],g=>{
   const heat=pulse(soup(),2);
   glow(g,404,324,24,'#ffae38',.23+.045*sin(4*t)+heat*.26);

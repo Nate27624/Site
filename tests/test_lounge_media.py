@@ -1,4 +1,5 @@
 """The beanbag is retained and the mini TV loop stays in its screen."""
+from datetime import datetime, timezone
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -20,6 +21,7 @@ try:
         browser = p.chromium.launch()
         for reduced in ('no-preference', 'reduce'):
             page = browser.new_page(viewport={'width': 1344, 'height': 756}, reduced_motion=reduced)
+            page.clock.install()
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
             page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=222&debug=1')
@@ -92,8 +94,12 @@ try:
             expect(remote).to_be_hidden()
             # Follow the same short push-off as the sofa, rather than snapping
             # from the cushion to the mouse, and keep following a moving target.
-            frames=player.evaluate('''p=>new Promise(done=>{
-                const frames=[],start=performance.now(),box=p.parentElement.getBoundingClientRect();
+            # Step the same animation timestamps deterministically: a loaded
+            # host can supply fewer physical frames even when the path is sound.
+            now=page.evaluate('Date.now()')
+            page.clock.pause_at(datetime.fromtimestamp((now+1000)/1000,timezone.utc))
+            player.evaluate('''p=>{
+                const frames=window.beanbagFrames=[],start=performance.now(),box=p.parentElement.getBoundingClientRect();
                 const move=(x,y)=>window.dispatchEvent(new PointerEvent('pointermove',{
                     clientX:box.left+x*box.width/1344,clientY:box.top+y*box.height/756,pointerType:'mouse'
                 }));
@@ -104,10 +110,12 @@ try:
                     frames.push({x:r.x,y:r.y,visible:!p.hidden,exiting:p.style.scale!==''});
                     if(!retarget&&now-start>170){move(547,490);retarget=true}
                     if(now-start<800)requestAnimationFrame(sample);
-                    else done(frames);
                 }
                 requestAnimationFrame(sample);
-            })''')
+            }''')
+            page.clock.run_for(830)
+            frames=page.evaluate('window.beanbagFrames')
+            page.clock.resume()
             assert all(frame['visible'] for frame in frames)
             assert frames[-1]['x']>480 and not frames[-1]['exiting']
             if reduced=='reduce':

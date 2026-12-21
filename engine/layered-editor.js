@@ -166,9 +166,26 @@ function art(id,label,box,source,draw){
 function gleam(x,y,r,t){
  halo(x,y,r,'#ffb535',.28+.025*sin(t));halo(x,y,r*.37,'#fffacb',.23);
 }
-art('windmill','Rooftop windmill',[56,1,91,119],[126,-4,110,144],(t,a)=>{
- cut('M178 53L182.5 53 186 119Q181 123 175 120Z');
- pivot(181,51,t*.56-tau*Math.exp(-a),()=>cut('M175.33 45.33Q163.33 38.33 163.33 10.67Q166.67 2.67 178.67 30L179.67 44 185.67 50Q199.33 43.67 221.67 57.67Q222.67 62.67 201.67 60.33L186.33 53 182 55 175.67 55.33Q162.67 72 149.67 81.33Q142 81.33 156.33 63.33L166 55 174 52Z'));
+// Keep the rooftop mast and its painted hub fixed while rotating only
+// the blades. Capture these little tiles once, not the atlas every paint.
+function exteriorTile(x,y,w,h,paint){
+ const c=document.createElement('canvas');c.width=w*2;c.height=h*2;
+ const outer=g;g=c.getContext('2d');g.setTransform(2,0,0,2,-x*2,-y*2);
+ try{paint()}finally{g=outer}
+ return c;
+}
+let windmillMast,windmillBlades,windmillHub;
+art('windmill','Rooftop windmill',[56,1,91,119],[126,-4,110,144],t=>{
+ if(!windmillBlades){
+  windmillMast=exteriorTile(173,49,15,75,()=>cut('M178 53L182.5 53 186 119Q181 123 175 120Z'));
+  windmillBlades=exteriorTile(141,4,86,81,()=>cut('M175.33 45.33Q163.33 38.33 163.33 10.67Q166.67 2.67 178.67 30L179.67 44 185.67 50Q199.33 43.67 221.67 57.67Q222.67 62.67 201.67 60.33L186.33 53 182 55 175.67 55.33Q162.67 72 149.67 81.33Q142 81.33 156.33 63.33L166 55 174 52Z'));
+  windmillHub=exteriorTile(175,45,12,12,()=>{
+   g.beginPath();g.arc(181,51,4.5,0,tau);g.clip();g.drawImage(atlas,0,0);
+  });
+ }
+ g.drawImage(windmillMast,173,49,15,75);
+ pivot(181,51,t*.56+.18*sin(t*.58),()=>g.drawImage(windmillBlades,141,4,86,81));
+ g.drawImage(windmillHub,175,45,12,12);
 });
 // The outer ribs follow the existing dome. Light the metal without replacing the sky.
 let domeCache;
@@ -624,6 +641,16 @@ sprite('star-dial','Observatory • luminous floor dial',starDialBox,(t,a)=>{
   g.lineWidth=w;g.strokeStyle=falloff;g.stroke(dialShadow);
  }
 });
+// Each click contributes one complete turn starting at rest. Even another
+// click mid-turn adds a smooth increment rather than resetting a planet.
+const orreryTurns=[];
+function orrerySweep(t){
+ while(orreryTurns.length&&t-orreryTurns[0]>=3.15)orreryTurns.shift();
+ return orreryTurns.reduce((sum,at)=>{
+  const p=Math.max(0,(t-at)/3.15);
+  return sum+tau*p*p*(3-2*p);
+ },0);
+}
 // The dial, sun, and beam share the brass crown's world-space axis.
 sprite('orrery','Celestial orrery',[domeAxis-113,0,226,229],(t,a)=>{
  if(!accents.naturalWidth)return;
@@ -633,7 +660,7 @@ sprite('orrery','Celestial orrery',[domeAxis-113,0,226,229],(t,a)=>{
  }
  sample('M-6 0H6V44C23 48 26 78 7 85L6 166H-6V85C-26 78 -23 48 -6 44Z M-5 53Q-20 65 -5 78Z M5 53Q20 65 5 78Z');
  halo(0,66,34,'#ff7623',.36);
- const spin=t*.085-tau*Math.exp(-a*1.32);
+ const sweep=orrerySweep(t);
  function orbit(i,front){
   const tilt=i ? .105 : -.235,r=i?117:111,b=i?42:35;
   g.save();g.translate(0,174);g.rotate(tilt);
@@ -641,7 +668,7 @@ sprite('orrery','Celestial orrery',[domeAxis-113,0,226,229],(t,a)=>{
   for(const [w,c] of [[5,'#ff601e36'],[2.6,'#dd6416'],[1.3,'#ffe46e']]){
    g.lineWidth=w;g.strokeStyle=c;g.stroke();
   }
-  const angle=(i?.86:5.52)+spin*(i?1.45:1);
+  const angle=(i?.86:5.52)+t*.085*(i?1.45:1)+sweep;
   if((sin(angle)>=0)===front){
    g.translate(r*cos(angle),b*sin(angle));g.rotate(-tilt);
    const radius=i?14.6:16.6;
@@ -661,9 +688,16 @@ sprite('orrery','Celestial orrery',[domeAxis-113,0,226,229],(t,a)=>{
 sprite('star-beam','Observatory • starlight column',[domeAxis-42,192,84,137],(t,a)=>{
  const flare=Math.exp(-a*2);
  g.translate(42,110);
- g.fillStyle=ramp(-13,0,13,0,'#065aff00','#107aff55','#37e4ffb0','#107aff55','#065aff00');
- g.fillRect(-13,-97,26,97);
- path('#32caff',3+flare*2,0,-96,0,0);path('#f4ffff',1.25,0,-96,0,0);
+ // A warm contact at the brass tip ionizes into the blue column. Both
+ // the outer sheath and narrow core soften into the coupler at the top.
+ const emission=new Path2D('M0 -102C4 -96 3 -89 5 -83L11 0H-11L-5 -83C-3 -89 -4 -96 0 -102Z');
+ const glow=ramp(-11,0,11,0,'#1264ff00','#218fff58','#7ce9ffc0','#218fff58','#1264ff00');
+ g.save();g.clip(emission);g.fillStyle=glow;g.fillRect(-11,-103,22,103);g.restore();
+ const conductor=ramp(0,-102,0,-77,'#ffc98100','#ffdb98','#8eefff','#f4ffff');
+ const connection=new Path2D('M0 -101V0');
+ g.strokeStyle=conductor;g.lineWidth=1.55+flare*.9;g.stroke(connection);
+ halo(0,-97,8,'#ffb64a',.26);
+ halo(0,-93,9,'#59ceff',.19);
  for(let i=0;i<26;i++){
   const f=(i*.618+t*.15+flare*.1)%1;
   g.globalAlpha=sin(PI*f)*.85;
@@ -993,14 +1027,23 @@ const journalFlat=(u,v)=>[0,1].map(i=>{
  const bottom=journalEdge[2][i]+(journalEdge[3][i]-journalEdge[2][i])*u;
  return top+(bottom-top)*v;
 });
-function journalProject(u,v,bend){
- const [x,y]=journalFlat(u,v),curl=bend*u*u*(.62+.38*(1-v));
+function journalProject(u,v,bend,turn){
+ const [x,y]=journalFlat(u,v);
+ if(turn!==null){
+  const [bx,by]=journalFlat(0,v),angle=PI*turn;
+  const yaw=cos(angle),lift=sin(angle)*u;
+  return [bx+(x-bx)*yaw-2.5*lift*u,by+(y-by)*yaw-(17.5+3.8*(1-v))*lift-2.2*lift*u];
+ }
+ const curl=bend*u*u*(.62+.38*(1-v));
  return [x-3.4*curl,y-8.3*curl];
 }
-function journalSheet(amount){
- // Reuse the discrete page poses after the first idle cycle.
- const key=Math.round(amount*32);
- if(!key)return;
+function journalSheet(amount,turn=null){
+ // Idle and turned pages share the original paper texture and separate
+ // small pose caches. Endpoint poses exactly coincide with the stock book.
+ const turning=turn!==null,step=Math.round((turning?turn:amount)*32);
+ if(!step||(turning&&step>=32))return;
+ const key=step+(turning?32:0),pose=turning?step/32:null;
+ const [left,top,width,height]=turning?[118,226,84,62]:[147,240,56,48];
  if(!journalPaper){
   journalPaper=document.createElement('canvas');journalPaper.width=56;journalPaper.height=38;
   const c=journalPaper.getContext('2d');c.filter='saturate(79%) brightness(102%)';
@@ -1008,10 +1051,10 @@ function journalSheet(amount){
  }
  let tile=journalCurlFrames.get(key);
  if(!tile){
-  tile=document.createElement('canvas');tile.width=112;tile.height=96;
+  tile=document.createElement('canvas');tile.width=width*2;tile.height=height*2;
   journalCurlFrames.set(key,tile);
-  const c=tile.getContext('2d'),bend=key/32;
-  c.scale(2,2);c.translate(-147,-240);
+  const c=tile.getContext('2d'),bend=turning?0:step/32;
+  c.scale(2,2);c.translate(-left,-top);
   const triangle=(S,D)=>{
    const [s,p,q]=S,[d,r,t]=D;
    const u=p[0]-s[0],v=p[1]-s[1],w=q[0]-s[0],z=q[1]-s[1],det=u*z-v*w;
@@ -1026,29 +1069,34 @@ function journalSheet(amount){
   };
   const outline=new Path2D();
   const segments=7;
-  outline.moveTo(...journalProject(0,0,bend));
-  for(let i=1;i<=segments;i++)outline.lineTo(...journalProject(i/segments,0,bend));
-  outline.lineTo(...journalProject(1,1,bend));
-  for(let i=segments-1;i>=0;i--)outline.lineTo(...journalProject(i/segments,1,bend));
+  outline.moveTo(...journalProject(0,0,bend,pose));
+  for(let i=1;i<=segments;i++)outline.lineTo(...journalProject(i/segments,0,bend,pose));
+  outline.lineTo(...journalProject(1,1,bend,pose));
+  for(let i=segments-1;i>=0;i--)outline.lineTo(...journalProject(i/segments,1,bend,pose));
   outline.closePath();
   // Underpaint only the tiny antialias overlap between mesh cells.
   c.fillStyle='#e8ba82';c.fill(outline);
   for(let i=0;i<segments;i++){
    const u=i/segments,v=(i+1)/segments,uv=[[u,0],[v,0],[u,1],[v,1]];
-   const src=uv.map(p=>journalFlat(...p)),dst=uv.map(p=>journalProject(...p,bend));
+   const src=uv.map(p=>journalFlat(...p)),dst=uv.map(p=>journalProject(...p,bend,pose));
    for(const face of [[0,1,2],[2,1,3]])triangle(face.map(j=>src[j]),face.map(j=>dst[j]));
   }
-  c.strokeStyle='rgba(255,234,185,'+(.47*bend)+')';c.lineWidth=.65;
-  c.beginPath();c.moveTo(...journalProject(.39,0,bend));
-  for(let i=3;i<=7;i++)c.lineTo(...journalProject(i/7,0,bend));
-  c.lineTo(...journalProject(1,1,bend));c.stroke();
+  if(turning&&pose>.5){
+   c.fillStyle='rgba(249,211,155,'+(Math.min(.37,(pose-.5)*2.7))+')';c.fill(outline);
+  }
+  c.strokeStyle='rgba(255,234,185,'+(turning?.38*Math.sin(PI*pose):.47*bend)+')';c.lineWidth=.65;
+  c.beginPath();c.moveTo(...journalProject(.39,0,bend,pose));
+  for(let i=3;i<=7;i++)c.lineTo(...journalProject(i/7,0,bend,pose));
+  c.lineTo(...journalProject(1,1,bend,pose));c.stroke();
  }
- g.save();
- // Depth: the shadow falls on the underlying leaf, never on the lectern.
- const under=new Path2D('M169 250L175 250 198 274 194 276Z');
- g.clip(under);g.globalAlpha=.16*key/32;g.fillStyle='#753a39';g.fill(under);
- g.restore();
- g.drawImage(tile,147,240,56,48);
+ if(!turning){
+  // The idle fold casts its shadow onto the underlying leaf only.
+  g.save();
+  const under=new Path2D('M169 250L175 250 198 274 194 276Z');
+  g.clip(under);g.globalAlpha=.16*step/32;g.fillStyle='#753a39';g.fill(under);
+  g.restore();
+ }
+ g.drawImage(tile,left,top,width,height);
 }
 nookPart('open-journal','Library • enchanted journal',[542,240,97,106],[94,217,120,130],
  'M109 266L115 263 115 258 137 252Q142 251 147 257Q148 252 153 252L170 248 175 249 199 269 203 277 204 281 169 290 141 297 138 295Z',
@@ -1060,25 +1108,13 @@ nookPart('open-journal','Library • enchanted journal',[542,240,97,106],[94,217
   const idle=envelope(.85,3.9)+.13*envelope(3.9,4.6);
   const f=turning?Math.min(1,a/1.65):0;
   if(!motion.checked||reduce.matches)return;
-  function leaf(progress){
-   if(progress<=0||progress>=1)return;
-   const q=PI*progress,curve=sin(q),w=cos(q);
-   const sheet=new Path2D();
-   // Project a page around the diagonal binding, with a raised outer corner.
-   const x=147+26*w,y=257-6*w-25*curve;
-   const u=170+28*w,v=282-7*w-23*curve;
-   sheet.moveTo(147,257);sheet.quadraticCurveTo((147+x)/2,(257+y)/2-6*curve,x,y);
-   sheet.quadraticCurveTo((x+u)/2+3*curve,(y+v)/2-3*curve,u,v);
-   sheet.quadraticCurveTo((170+u)/2,(282+v)/2-5*curve,170,282);sheet.closePath();
-   g.fillStyle=ramp(148,254,u,v,'#ffdfab','#fff6cb','#ffc779');
-   g.strokeStyle='#ac552d';g.lineWidth=.9;g.fill(sheet);g.stroke(sheet);
-   for(let j=1;j<6;j++){
-    const m=j/7,sx=147+23*m,sy=257+25*m;
-    path('#b75c40aa',.82,sx+4*w,sy-5*curve,sx+21*w,sy-5*w-21*curve);
-   }
-  }
   if(turning){
-   for(let j=0;j<3;j++)leaf((f-j*.16)/.68);
+   // Stagger the paper, not the binding. Once each leaf lands it merges
+   // back into the stock open spread at the same position.
+   for(let j=0;j<3;j++){
+    const progress=Math.max(0,Math.min(1,(f-j*.15)/.7));
+    if(progress>0&&progress<1)journalSheet(0,progress);
+   }
    for(let i=0;i<8;i++){
     const p=(f-i*.052)/.62;if(p<=0||p>=1)continue;
     star(158+30*sin(i*4+p*2),273-47*p,2.5*sin(p*PI),gold);
@@ -1109,9 +1145,11 @@ art('brass-scope','Brass telescope',[607,177,105,135],[772,216,148,178],(t,a)=>{
   oval(x,y-.5,2.95,1.05,'#9c735b');
   path('#c49a7170',.58,x-2.3,y-.9,x+.7,y-1.15);
  }
- pivot(845,293,-.31*sin(PI*Math.min(1,a/3))+.009*sin(t*.53),()=>{
+ const focus=sin(PI*Math.min(1,a/3.3));
+ pivot(845,293,-.34*focus*focus+.004*sin(t*.53),()=>{
   cut('M799.8 300L809.8 294 812 291 814.4 290.2 816.8 285.2 820.6 281.6 823 281.4 828.8 278 831.6 274.6 842.6 269.2 847.8 265.2 852.6 262.8 856.8 262.2 867 255.4Q869 247.8 875.4 248C886.4 249 895.2 269.2 886.2 275.2L882 278 879.6 276.2 866.2 283 862 283.4 858.6 286 853.4 287.8 839.2 294.6 835.6 294.2 829.8 296.8 824.6 297.2 818.6 300.2 810.4 301 802.4 304.4Z');
-  halo(884,259,13,'#ffcf77',.23);star(885,257,.85+3.4*Math.exp(-a),'#fff9dd');
+  halo(884,259,12,'#b2ddff',.15+.13*focus);
+  star(885,257,.7+2.9*focus,'#e7f7ff');
  });
 });
 // Derive all glasshouse pieces from a single registration. Only the leaves and
@@ -1126,18 +1164,43 @@ function gardenPart(id,name,rect,draw){
 const arch='M1221 296L1221 209Q1226 170 1290 151L1292 137 1300 147 1311 130 1316 141 1331 132 1334 145 1356 141 1363 127 1371 132 1373 119 1383 124 1390 114 1396 122 1408 117 1409 132 1423 128 1425 143 1469 152 1473 135 1483 146 1493 132 1494 144 1513 150 1505 157 1521 168 1517 175Q1549 196 1549 217L1549 308 1454 340Z';
 const leftBed='M1222 307V267L1230 262 1235 243 1254 251 1253 234 1266 239 1277 228 1290 235 1301 224 1310 231 1324 228 1333 235 1346 232 1355 245 1359 263 1370 266 1370 325Z';
 const rightBed='M1370 325V266L1381 257 1385 242 1398 248 1403 238 1411 243 1422 243 1427 253 1441 249 1454 258 1468 251 1478 257 1490 245 1500 254 1516 239 1523 252 1548 247 1548 307 1454 341Z';
-const pendants=[[1372,223,'M1369 202H1373V214L1379 218 1379 229 1370 231 1364 227 1364 217 1369 214Z'],[1395,208,'M1392 164H1396V198L1406 204 1406 228 1395 231 1384 228 1384 204 1392 198Z'],[1439,221,'M1439 188H1442V208L1450 213 1450 235 1441 239 1431 235 1431 213 1439 208Z']];
+const pendants=[
+ {x:1394,y:164,l:34,cx:1395,cy:215,tilt:0,body:'M1394 197L1406 204 1406 228 1395 231 1384 228 1384 204Z'},
+ {x:1440.5,y:187.7,l:20.3,cx:1441,cy:224,tilt:1.2,body:'M1441 208L1450 213 1450 235 1441 239 1431 235 1431 213Z'}
+];
+const lampKnockout=new Path2D('M1200 100H1560V350H1200Z '+[leftBed,rightBed,...pendants.map(p=>p.body)].join(' '));
+let greenhousePane;
 gardenPart('garden-glass','Greenhouse glass and roof',[1215,110,340,238],(t,a)=>{
- g.save();g.clip(new Path2D(arch));
- g.fillStyle=ramp(0,172,0,321,'#454268ba','#71513cbb','#422e3c');g.fill(new Path2D("M1225 211C1250 111 1505 116 1545 211L1545 305 1454 335 1225 295Z"));
- // Knock out the independently movable pendants and beds.
- g.clip(new Path2D('M1200 100H1560V350H1200Z '+[leftBed,rightBed,...pendants.map(p=>p[2])].join(' ')),'evenodd');
- g.drawImage(canopy,1210,110);g.restore();
+ if(!greenhousePane){
+  greenhousePane=document.createElement('canvas');greenhousePane.width=340*2;greenhousePane.height=238*2;
+  const outer=g;g=greenhousePane.getContext('2d');g.setTransform(2,0,0,2,-1215*2,-110*2);
+  g.save();g.clip(new Path2D(arch));
+  g.fillStyle=ramp(0,172,0,321,'#454268ba','#71513cbb','#422e3c');
+  g.fill(new Path2D('M1225 211C1250 111 1505 116 1545 211L1545 305 1454 335 1225 295Z'));
+  // Only bodies move away from the painted rib. Keep the original pane and
+  // upper rail uninterrupted around each attachment.
+  g.clip(lampKnockout,'evenodd');g.drawImage(canopy,1210,110);g.restore();g=outer;
+ }
+ g.drawImage(greenhousePane,1215,110,340,238);
  const f=Math.min(a/1.2,1);
  if(f<1){g.save();g.clip(new Path2D(arch));g.globalAlpha=.2*sin(f*PI);path('#fff8cd',16,1190+460*f,114,1100+460*f,306);g.restore()}
 });
-gardenPart('garden-lamps','Greenhouse lanterns',[1346,159,125,100],(t,a)=>{
- for(const [x,y,d] of pendants)pivot(x,185,.009*sin(t*.65+x)+.085*sin(6*a)*Math.exp(-a),()=>{cut(d);gleam(x,y,34,t+x)});
+gardenPart('garden-lamps','Greenhouse lanterns',[1338,151,146,105],(t,a)=>{
+ for(const [i,{x,y,l,cx,cy,tilt,body}] of pendants.entries()){
+  // Distinct cord lengths have distinct, damped swing phases. The top pin
+  // never moves; no ceiling gap or clipped shadow at either extreme.
+  const swing=.019*sin(t*(.8+i*.105)+tilt)+.116*sin((5.8+i*.32)*a)*Math.exp(-a*1.85);
+  oval(x,y+.1,2.35,1.35,'#745039','#4b3440',.66);
+  oval(x-.34,y-.4,1.12,.48,'#e6b375');
+  pivot(x,y,swing,()=>{
+   path('#5f3e32',2.35,x,y,x,y+l+.75);
+   path('#bc8658',.79,x-.38,y+.65,x-.38,y+l+.75);
+   cut(body);
+   const flicker=.92+.08*sin(t*1.31+i*.8);
+   halo(cx,cy,23,'#ffb334',.25*flicker);
+   halo(cx,cy+3,33,'#ff9c32',.13*flicker);
+  });
+ }
 });
 function bed(d,x,y,t,a){
  cut(d);
@@ -1149,7 +1212,7 @@ function bed(d,x,y,t,a){
 }
 gardenPart('tomato-bed','Tomato planter',[1220,222,151,105],(t,a)=>bed(leftBed,1307,273,t,a));
 gardenPart('herb-bed','Greenhouse window box',[1369,235,183,111],(t,a)=>bed(rightBed,1444,274,t+1,a));
-let gardenLeaves;
+let gardenLeaves,gardenCornerLeaves;
 const gardenRailPoints=[[1209,287],[1475,325],[1563,298]];
 const gardenRailBeam=timberBeam(gardenRailPoints,0,1.13);
 const gardenRailShoes=[[1225,318],[1256,325],[1290,331],[1322,336],[1359,342],[1397,347],[1434,354],[1510,345],[1535,336],[1558,327]];
@@ -1176,23 +1239,44 @@ gardenPart('garden-vines','Trailing vines and garden rail',gardenRailBox,(t,a)=>
   trimVine(gardenLeaves);
  }
  pivot(1367,328,wave,()=>g.drawImage(gardenLeaves,1327,311));
- pivot(1539,306,-wave,()=>cut('M1522 303L1528 287 1542 278 1546 268 1558 274 1564 266 1578 278 1583 302 1574 308 1566 343 1556 316 1545 350 1542 324 1533 331Z'));
+ if(!gardenCornerLeaves){
+  gardenCornerLeaves=document.createElement('canvas');gardenCornerLeaves.width=68;gardenCornerLeaves.height=90;
+  const ctx=gardenCornerLeaves.getContext('2d');ctx.translate(-1518,-263);
+  ctx.clip(new Path2D('M1522 303L1528 287 1542 278 1546 268 1558 274 1564 266 1578 278 1583 302 1574 308 1566 343 1556 316 1545 350 1542 324 1533 331Z'));
+  ctx.drawImage(atlas,0,0);
+  // Separate the hanging leaf silhouette from the orange ledge underneath.
+  // Only the dangling section needs a key; retain warm gloss on top.
+  const im=ctx.getImageData(0,40,68,50),rgba=im.data;
+  for(let j=0;j<rgba.length;j+=4){
+   const r=rgba[j],v=rgba[j+1],b=rgba[j+2],tone=v-.77*r;
+   rgba[j+3]*=Math.min(1,Math.max(0,(tone+2)/13))*Math.min(1,Math.max(0,(v-b+2)/10));
+  }
+  ctx.putImageData(im,0,40);
+ }
+ pivot(1539,306,-wave,()=>g.drawImage(gardenCornerLeaves,1518,263));
 });
 // The utility bay follows the two planes beneath the upper terrace.
+function deskLanternSwing(age,strength){
+ const t=Math.max(0,Math.min(1,age/1.55));
+ return strength*sin(t*3*PI)*sin(t*PI)**2;
+}
 function sconce(t,a){
  // The backplate is fixed to the stone face; only the lamp swings on the hook.
  g.fillStyle=ramp(1102,341,1111,348,'#321f25','#9c6035','#553025');
  g.fill(new Path2D('M1102 339L1110 336V348L1102 351Z'));
  path('#3d2422',3.4,1107,342,1109,345,1107,352);
  path('#d28a46',.95,1107,341,1109,345,1107,350);
- pivot(1107,352,.036*sin(a*6)*Math.exp(-a),()=>{
+ pivot(1107,352,deskLanternSwing(a,.045),()=>{
   cut('M1104 348H1110V355L1122 363 1120 390 1107 397 1094 392 1093 364 1104 355Z');
   gleam(1107,377,39,t);
  });
 }
 art('study-lamp','Desk lantern',[893,237,48,56],[1063,326,88,103],sconce);
 art('desk-lamp','Corner lantern',[1096,283,74,87],[1400,379,87,105],(t,a)=>{
- pivot(1444,409,.05*sin(a*6)*Math.exp(-a),()=>{
+ // A stationary chain takes the load; the lantern moves about its loop.
+ path('#422b2c',2.8,1444,392,1444,408);
+ for(let y=395;y<408;y+=4)path('#bf864b',.9,1443,y,1445,y+1.2);
+ pivot(1444,409,deskLanternSwing(a,.058),()=>{
   cut('M1440.5 411Q1439.5 404 1445 406L1446.5 411 1445 415 1457.5 422 1456 447.5 1443 455.5 1428.5 450 1428 422 1440.5 415Z');
   gleam(1443,435,43,t);
  });
@@ -1572,14 +1656,23 @@ function paintFrogFlight(phase){
  g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,110,85);g.save();g.translate(-349,-526);
  const [x,y]=divePoint;
  if(phase<.7){
-  const q=Math.max(0,(phase-.09)/.61);
-  if(q===0){
-   const crouch=sin(Math.min(1,phase/.09)*PI/2);
-   g.translate(415,577+2*crouch);g.scale(1,.96-.12*crouch);
+  const crouchEnd=.12,originX=435,originY=594;
+  if(phase<crouchEnd){
+   // Compress around the feet. The first frame is the exact perch pose.
+   const u=phase/crouchEnd,p=u*u*(3-2*u);
+   g.translate(originX,originY+2*p);g.scale(1+.10*p,1-.13*p);g.translate(-20,-17);
   }else{
-   const launchX=434-56*q,launchY=594+(y-594)*q-24*4*q*(1-q);
-   g.translate(launchX,launchY);g.rotate(.35*(1-2*q));g.scale(1+.23*sin(q*PI),.99-.17*sin(q*PI));
-   g.translate(-19,-17);
+   const q=Math.max(0,Math.min(1,(phase-crouchEnd)/(.7-crouchEnd)));
+   const pop=Math.min(1,q/.21),release=pop*pop*(3-2*pop),arch=sin(PI*q);
+   const progress=q*(.80+.34*q-.14*q*q);
+   const launchX=originX+(x-originX)*progress;
+   const launchY=originY+2+(y-originY-2)*q-25*4*q*(1-q);
+   // Take the spring out of the same pose rather than jumping to a new
+   // scale or rotation on the contact frame.
+   g.translate(launchX,launchY);
+   g.rotate(.33*arch-.35*q*q*(3-2*q));
+   g.scale(1+.10*(1-release)+.15*arch,1-.13*(1-release)-.11*arch);
+   g.translate(-20,-17);
   }
   drawPondFrog(false);
  }else{
@@ -1588,7 +1681,7 @@ function paintFrogFlight(phase){
    // Follow the body briefly below the surface, then leave only the splash.
    const sink=t/.18;
    g.save();g.globalAlpha=(1-sink)*.68;
-   g.translate(x,y+6*sink);g.rotate(-.35);g.scale(1,.99-.25*sink);g.translate(-19,-17);
+   g.translate(x,y+6*sink);g.rotate(-.35);g.scale(1,1-.25*sink);g.translate(-20,-17);
    drawPondFrog(false);g.restore();
   }
   drawShoreSplash(x,y,t);
@@ -1622,13 +1715,30 @@ art('study-palm','Study palm',[818,374,52,64],[300,510,70,81],palm);
 function drift(t,a,phase){
  g.translate(0,1.5*sin(t*.49+phase)-4*Math.exp(-2*a)*sin(a*5));
 }
+// Soft banks and short traveling highlights leave the distant falls
+// attached to their painted crests without making them hard blue strips.
+const skyWater=new Map();
 function cascade(x,y,w,h,t){
- const fade=ramp(x,y,x,y+h,'#90efffa8','#639cff85','#768dff00');
- g.fillStyle=fade;g.fillRect(x,y,w,h);
- for(let i=0;i<14;i++){
-  const f=(i*.618+t*(.42+i%3*.08))%1,u=x+1+(w-2)*(i*7%15)/15;
-  g.globalAlpha=.63*(1-f);
-  path(cyan,i%2?.85:1.3,u,y+h*f,u,y+h*f+4+i%6);
+ const key=x+':'+y;
+ if(!skyWater.has(key))skyWater.set(key,exteriorTile(0,0,w,h,()=>{
+  const side=g.createLinearGradient(0,0,w,0);
+  side.addColorStop(0,'#77d6ff00');side.addColorStop(.19,'#77d6ff88');
+  side.addColorStop(.45,'#aef5ffa8');side.addColorStop(.72,'#6e90e780');
+  side.addColorStop(1,'#6485ee00');
+  g.fillStyle=side;g.fillRect(0,0,w,h);
+  g.globalCompositeOperation='destination-in';
+  const fade=g.createLinearGradient(0,0,0,h);
+  fade.addColorStop(0,'#ffffffff');fade.addColorStop(.39,'#ffffffcf');
+  fade.addColorStop(.83,'#ffffff38');fade.addColorStop(1,'#ffffff00');
+  g.fillStyle=fade;g.fillRect(0,0,w,h);
+ }));
+ g.drawImage(skyWater.get(key),x,y,w,h);
+ for(let i=0;i<10;i++){
+  const f=(i*.618+t*(.39+i%3*.07))%1;
+  const u=x+w*(.21+.54*(i*7%11)/10),v=y+h*f;
+  const streak=Math.min(4+i%6,h*.24)*(1-f*.48);
+  g.globalAlpha=Math.min(1,f*15)*Math.pow(1-f,1.55)*.64;
+  path(i%3?'#99e0ff':'#cdfbff',i%2?.68:1.1,u,v,u+.35*f,v+streak);
  }
  g.globalAlpha=1;
 }
@@ -1715,10 +1825,11 @@ const leftDeskContact=bakedGroundLight(57,22,()=>{
  g.fillStyle='#5c3a2dcc';
  g.fill(new Path2D('M1160 470L1175.5 474.5 1210 462.5 1209.5 464.5 1176 476.2 1160 472.2Z'));
 });
-art('desk-keyboard-left','Study • second keyboard',[932,352,32,13],[1157,455,57,22],()=>{
+art('desk-keyboard-left','Study • second keyboard',[932,352,32,13],[1157,455,57,22],(t,a)=>{
  leftDeskContact(1157,455);
  cut('M1160 470L1194.5 457.5 1210 462.5 1175.5 474.5Z');
  path('#876250',.7,1160.8,471.8,1176,475.8,1209.4,464.1);
+ if(a<.7)halo(1182+14*a,467-5*a,2.9,'#99eeff',.38*sin(PI*a/.7));
 });
 // Only the four cutouts below use the second reference. Bake alpha once at source size.
 const accents=stage.accentAtlas=new Image();
@@ -1748,7 +1859,7 @@ function addition(id,label,box,rect,path,animate){
    prepared=true
   }
   const [, ,width,height]=box;
-  animate(t,a,width,height);g.drawImage(c,0,0,width,height)
+  if(animate(t,a,width,height,c)!==true)g.drawImage(c,0,0,width,height)
  })
 }
 // A lit corner between the cherry canopy and the speaker.
@@ -1823,6 +1934,22 @@ function paintWiiBowling(now){
  path('#e4f2c0a0',.65,16,10,5,38);path('#e4f2c0a0',.65,30,10,41,38);
  g.fillStyle='#b7f7fa';g.font='bold 4.8px monospace';g.fillText('Wii',2,5.6);
  g.fillStyle='#fcf6d6';g.fillText(hit>.48?shot.label:'BOWLING',16,5.6);
+ const rollDistance=roll*roll,follow=clamp(hit/.64),carry=follow*(2-follow);
+ // Continue past the front pin into the rack or gutter; fade behind the
+ // back sweep instead of blinking the ball out at first contact.
+ function drawBall(){
+  if(follow>=1)return;
+  const x=gutter?23+14*rollDistance+3*sin(rollDistance*PI)+2.5*carry
+    :19.5+(shot.aim-19.5)*rollDistance+sin(rollDistance*PI)*1.6+(shot.aim-23)*carry*.30;
+  const y=34-19*rollDistance-6.5*carry,r=3.25-2.24*rollDistance-.34*carry;
+  g.save();g.globalAlpha=1-follow*follow;
+  oval(x+.6,y+1,r,Math.max(.45,r*.34),'#5336637d');
+  oval(x,y,r,r,'#5143a7','#292657',.45);
+  oval(x-r*.3,y-r*.37,r*.48,r*.36,'#9a98ef');
+  oval(x+.45*r,y-r*.28,.57*r,.44*r,'#302751');
+  g.restore();
+ }
+ if(hit>0)drawBall();
  for(let i=pinsInRack.length-1;i>=0;i--){
   if(!(shot.before&(1<<i)))continue;
   const [x,y]=pinsInRack[i],falls=!!(shot.down&(1<<i));
@@ -1834,15 +1961,8 @@ function paintWiiBowling(now){
   g.fillStyle='#fff4d7';g.fill(new Path2D('M-.8 1.25Q-1.2 .2-.39-.85V-2.2Q0-2.7 .39-2.2V-.85Q1.2 .2 .8 1.25Z'));
   path('#b94765',.5,-.42,-1.1,.42,-1.1);g.restore();
  }
- if(hit===0){
-  const d=roll*roll;
-  const x=gutter?23+14*d+3*sin(d*PI):19.5+(shot.aim-19.5)*d+sin(d*PI)*1.6;
-  const y=34-19*d,r=3.25-2.24*d;
-  oval(x+.6,y+1,r,Math.max(.55,r*.34),'#5336637d');
-  oval(x,y,r,r,'#5143a7','#292657',.45);
-  oval(x-r*.3,y-r*.37,r*.48,r*.36,'#9a98ef');
-  oval(x+.45*r,y-r*.28,.57,.44,'#302751');
- }else if(hit>.48&&(shot.label==='STRIKE!'||shot.label==='SPARE!')){
+ if(hit===0)drawBall();
+ if(hit>.48&&(shot.label==='STRIKE!'||shot.label==='SPARE!')){
   for(const [i,x] of [9,13,32,36,40].entries()){
    const y=13-6*hit+i%2*3;g.fillStyle=i%2?'#ffc26d':'#baf7ff';
    g.fillRect(x,y,1.1,1.6);
@@ -2220,11 +2340,23 @@ labPart('lab-shelf','Workshop • amber cell rack',[804,540,62,68],[130,15,79,89
  });
 labPart('lab-vials','Workshop • plant cabinet',[807,587,55,76],[132,86,68,95],
  'M135 115L148 110 148 95 153 87 162 91 161 109 168 110 167 99 175 90 184 98 182 108 198 113 198 120 194 122 194 158 170 170 139 162 139 121 135 120Z');
+// Glints are impulses, not a reset of the running simulation. Ease a touch
+// response in as well as out, so an object does not flash white on click.
+function labPulse(a,duration){
+ if(a<=0||a>=duration)return 0;
+ return sin(PI*a/duration)**2;
+}
+const labDisplayGlass=new Path2D('M216 33L304 51V117L216 98Z');
 labPart('lab-displays','Workshop • robot blueprint',[863,543,93,86],[203,22,115,111],
  'M212 28L308 48 308 123 212 101Z',
  (t,a,paint)=>{
-  paint();const y=39+((t*.16+Math.exp(-a))%1)*54;
-  path('#69eaff3f',.85,218,y,301,y+18);halo(259,74,39,'#4acdc7',.1+.23*Math.exp(-a));
+  paint();
+  const phase=t*.16%1,y=39+phase*54;
+  g.save();g.clip(labDisplayGlass);
+  g.globalAlpha=sin(PI*phase)**2;
+  path('#69eaff54',.85,218,y,301,y+18);
+  g.globalAlpha=1;
+  halo(259,74,37,'#4acdc7',.10+.21*labPulse(a,1.35));g.restore();
  },c=>{
   // Recessed matte bezel and mounting screws; the existing blueprint stays legible.
   c.strokeStyle='#202231';c.lineWidth=3;
@@ -2237,8 +2369,13 @@ labPart('lab-displays','Workshop • robot blueprint',[863,543,93,86],[203,22,11
 labPart('lab-scope','Workshop • telemetry',[949,576,31,46],[308,69,40,58],
  'M311 72L345 79 345 124 311 116Z',
  (t,a,paint)=>{
-  paint();const q=t*.5+tau*Math.exp(-a*1.8);
-  path('#93faff99',1,327,98,327+10*cos(q),98+13*sin(q));
+  paint();
+  // The sweep keeps its phase; touching the gauge just gives the mounted
+  // needle a small kick before it settles back to the measured position.
+  const q=t*.5+.76*labPulse(a,1.25),x=327+8.6*cos(q),y=98+11*sin(q)+1.9*cos(q);
+  path('#23495c',1.55,327,98,x,y);
+  path('#93faffae',.77,327,98,x,y);
+  oval(327,98,1.1,1.1,'#cbffff');
  });
 // Miniature filament prints in the original chamber's glass aperture.
 function printShape(d,fill,stroke='#1f203d',line=.8){
@@ -2511,13 +2648,16 @@ benchPart('lab-tools','Workshop • task lamp and instruments',[175,110,169,88],
   g.fillStyle=ramp(212,130,208,137,'#e4b374','#fff0b7','#ffda8f');g.fill(lip);
   g.strokeStyle='#b98552';g.lineWidth=.56;g.stroke(lip);
   path('#ffe4a8',.72,199,125,204,124,211,128);
-  halo(212,135,8,'#ffc874',.24+.17*Math.exp(-Math.max(0,a)));
-  halo(324,156,6,'#3ce6ff',.33+.14*sin(t*2)+.32*Math.exp(-Math.max(0,a)));
+  halo(212,135,8,'#ffc874',.24+.13*labPulse(a,.95));
+  halo(324,156,6,'#3ce6ff',.32+.11*sin(t*2)+.22*labPulse(a,1.16));
  });
 labPart('lab-ivy','Workshop • hanging fern',[1077,580,26,57],[451,61,40,89],
  'M454 72L466 65 477 63 489 66 483 73 489 80 481 82 487 91 481 92 486 105 479 101 481 113 477 114 480 126 474 120 469 131 466 119 461 141 456 136 458 118 453 121 456 109 451 104 456 96 452 89 459 83Z',
  (t,a,paint)=>pivot(469,67,.017*sin(t*.8)+.09*sin(a*5)*Math.exp(-a),paint));
-labPart('lab-gear','Workshop • copper flywheel',[1091,550,62,83],[488,29,90,108],
+// Keep the same projection and axle but leave space for rotated teeth.
+const labWheelScale=[62/90,83/108];
+labPart('lab-gear','Workshop • copper flywheel',
+ [1091-4*labWheelScale[0],550-6*labWheelScale[1],98*labWheelScale[0],119*labWheelScale[1]],[484,23,98,119],
  'M496 88L504 85 504 78 497 75 497 66 507 65 510 59 504 51 512 45 519 51 526 47 526 37 538 35 538 45 544 45 549 38 558 41 555 49 560 55 567 53 571 61 565 66 565 74 573 76 572 85 564 87 561 95 566 103 559 111 553 105 546 111 546 123 536 128 533 117 527 117 523 130 514 129 515 116 510 111 503 119 497 113 503 102 502 97 495 98Z',
  (t,a,paint)=>{
   oval(531,86,36,45,'#1c121ec7');
@@ -2533,15 +2673,21 @@ labPart('lab-planter','Workshop • side planter',[1074,606,49,56],[454,126,65,6
 addition('lab-puppy','Workshop robot dog',[867.2,609.25,64,48.75],[1089,745,80,65],
  'M1094 769L1101 759L1103 753L1109 751L1112 754L1120 751L1125 756Q1142 751 1152 758Q1160 748 1165 759L1162 761L1158 757L1155 761L1159 771L1158 778L1164 792L1162 798L1156 798L1151 784L1146 784L1142 792L1136 791L1137 782L1132 783L1128 803L1123 808L1118 805L1121 781L1115 780L1106 801L1098 802L1097 797L1106 780Q1092 781 1094 769Z',
  (t,a,w,h)=>{
-  const hop=a<1.4?Math.abs(sin(a*PI/.7))*(1-a/1.4):0;
-  // Body shade is diffuse. Paws cast the tight shadows only as they
-  // meet the worktop; the tabletop shadows never hop with the sprite.
-  g.save();g.globalAlpha=1-.66*hop;
-  oval(32,38.5,24,4.1,'#54322d52');
+  // One clear motion: anticipation, hop, then a soft, foot-planted landing.
+  // All three envelopes start/end at rest, even at a deferred paint.
+  const jump=Math.max(0,Math.min(1,(a-.15)/.56));
+  const hop=16*jump*jump*(1-jump)*(1-jump);
+  const tuck=labPulse(a,.15),land=labPulse(a-.71,.20);
+  const compression=tuck*.05+land*.065;
+  g.save();
+  g.globalAlpha=1-.42*hop;
+  oval(32,38.5,24+hop*1.1,4.1+.6*hop,'#54322d52');
+  g.globalAlpha=(1-hop)**3;
   for(const [x,y,w] of [[9.7,41.8,4.6],[27,46.2,5.3],[41.1,34.8,3.6],[55.3,39.4,3.9]])
-   oval(x,y,w+1.5*hop,1.25+hop,'#41273178');
+   oval(x,y,w+.7*land,1.25+.25*land,'#41273178');
   g.restore();
-  g.translate(36,39-10*hop);g.rotate(.085*hop);g.scale(1,1+.014*sin(2.8*t));g.translate(-36,-39)
+  g.translate(32,45-8.4*hop);g.rotate(.058*hop*cos(PI*jump));
+  g.scale(1+compression*.38,1-compression+.011*sin(2.8*t));g.translate(-32,-45);
  });
 // Project the woven border onto the floor. Keep the chair's shadow above it.
 sprite('study-rug','Study • rose runner',[860,403,254,100],()=>{
@@ -2603,6 +2749,12 @@ sprite('garden-carpet','Greenhouse • berry carpet',[1048,203,150,77],()=>{
  g.strokeStyle='#572338';g.lineWidth=1.6;g.stroke(mat);
  path('#fb936c',1.5,9,34,79,9,140,25,105,60,9,44,9,34);
  g.save();g.clip(mat);
+ g.lineWidth=.36;g.strokeStyle='#e87b6459';
+ for(let j=0;j<10;j++)for(let i=0;i<30;i++){
+  const x=8+4.7*i,y=16+j*4.25+(i%2)*1.1;
+  const length=1.0+(34*j+17*i)%7*.33;
+  path((i+j)%5?'#ffad7d25':'#431c3743',.45,x,y,x+length,y-.4);
+ }
  // The tabletop lantern warms only the nearby pile. The west side fades
  // naturally under the chair rather than flattening the rug's colours.
  groundStain(56,29,45,19,.06,[[0,'#ffca765c'],[.56,'#ffb05227'],[1,'#ffb05200']]);
@@ -2629,7 +2781,7 @@ studyPart('tea-light','Greenhouse • reading lantern',[1061,191,58,69],[292,187
  });
 studyPart('garden-blooms','Greenhouse • pink cosmos',[1167,186,97,69],[416,166,144,86],
  'M419 239L422 231 432 232 424 225 430 221 442 224 438 213 445 211 450 217 456 203 465 213 475 211 476 204 485 205 481 195 490 198 499 191 502 182 509 191 516 176 520 181 517 193 531 188 527 197 543 199 532 207 550 214 539 217 527 214 518 225 493 232 466 242 444 247Z',
- (t,a,paint)=>pivot(484,236,.014*sin(.58*t)+.045*sin(4*a)*Math.exp(-1.45*a),paint));
+ (t,a,paint)=>pivot(484,236,.011*sin(.58*t)+.029*sin(4*a)*Math.exp(-1.45*a),paint));
 studyPart('garden-trail','Greenhouse • trailing vines',[973,240,101,71],[206,236,124,91],
  'M216 244L232 243 239 248 254 248 260 253 273 251 288 258 302 254 322 262 320 269 313 265 317 279 313 276 309 306 305 302 303 282 299 273 294 268 285 272 278 263 273 273 277 284 271 298 274 310 268 322 263 305 266 282 260 277 257 294 250 310 246 294 249 275 239 266 232 277 231 291 225 312 220 295 224 272 216 267Z',
  (t,a,paint)=>pivot(264,252,.014*sin(.6*t+1.5)+.026*sin(a*6)*Math.exp(-a),paint));
@@ -2642,9 +2794,22 @@ const easelLight=bakedGroundLight(62,105,()=>{
  g.save();g.translate(22,99);g.rotate(.19);contact(0,0,21,4);g.restore();
  contact(6,97,6,2.4);contact(36,102,7,2.7);
 });
+const easelPainting=new Path2D('M19 10L56 16L48 57L9 51Z');
 addition('portrait','Sunset easel',[1106,351,62,105],[1345,400,87,161],
  'M1350 480L1355 477L1370 410L1389 413L1392 403L1398 404L1397 414L1429 420L1415 493L1410 495L1404 493L1399 558L1394 557L1395 523L1362 517L1354 549L1348 547L1366 485L1350 483Z M1372 487L1396 492L1396 517L1365 511Z',
- (t,a)=>{easelLight();g.translate(34,109);g.rotate(.04*sin(8*a)*Math.exp(-2*a));g.translate(-34,-109)});
+ (t,a,w,h,source)=>{
+  easelLight();
+  g.drawImage(source,0,0,w,h);
+  // Stay on both feet. A short reflected glint moves over the paint, not
+  // the wooden frame or the room behind it.
+  if(a>0&&a<1.28){
+   const p=a/1.28;
+   g.save();g.clip(easelPainting);
+   groundStain(10+43*p,43-25*p,16,6,-.24,[[0,'rgba(255,219,155,'+(.28*sin(PI*p))+')'],[1,'#ffdb9b00']]);
+   g.restore();
+  }
+  return true;
+ });
 
 art('lounge-books','Lounge • stacked novels',[619,425,52,43],[778,510,67,55],(t,a)=>{
  contact(806,551,28,6);cut('M786.5 524.5L807 519 826.5 524 826 532 829 534 827.5 539 830 541 829.5 549 809 555.5 784.5 549.5 785 542.5 787 541 786 537 787.5 532.5 785.5 529.5Z');
@@ -3078,8 +3243,14 @@ function swim(t,i){
  g.scale(s*(1+.04*chew),s*1.48*(1-.06*chew));
  g.shadowColor='#042e52a0';g.shadowOffsetY=3;g.shadowBlur=3;
  const segments=i===1?15:14;
+ const swimState=koiChase[i],tailTarget=mode==='linger'?1.55:4.1;
+ // Keep the same undulation phase and ease its amplitude after a bite.
+ // Previously the aft half kinked abruptly when switching to linger.
+ if(swimState)swimState.tailAmplitude=(swimState.tailAmplitude??4.1)+
+  (tailTarget-(swimState.tailAmplitude??4.1))*(1-Math.exp(-5.6*pondStep));
+ const tailAmplitude=swimState?.tailAmplitude??4.1;
  for(let j=0;j<segments;j++){
-  const q=j/(segments-1),tail=q*q*(mode==='linger'?1.55:4.1)*sin(t*4.5+.25*sin(t*.9+i)-4*q+i);
+  const q=j/(segments-1),tail=q*q*tailAmplitude*sin(t*4.5+.25*sin(t*.9+i)-4*q+i);
   g.drawImage(fish[i],j*6,0,6,47,j*6-41,tail-23,6.55,47);
  }
  g.restore();
@@ -3343,7 +3514,7 @@ sprite('cherry-soil-apron','Cherry tree • soil at the root flare',[90,483,100,
 // duplicated broken trunk rather than taking pixels from the live tree.
 nookPart('tree-roots','Cherry tree • shore plants and stones',[78,478,94,56],[0,0,118,70],
  'M1 46L9 39 18 41 25 32 31 33 35 39 38 43 46 42 54 39 60 38 66 42 74 46 85 49 94 42 104 41 116 47 109 53 87 51 75 60 62 55 51 64 32 58 24 53 10 55Z',null,104,617);
-let turtleState='bank',turtlePose=0,turtleTarget=0,turtleFrame=0;
+let turtleState='bank',turtlePose=0,turtleTarget=0,turtleFrame=0,turtleVelocity=0;
 stage.dataset.pondTurtle=turtleState;
 stage.dataset.pondTurtleFacing='waterfall';
 function renderPondTurtle(){
@@ -3452,28 +3623,38 @@ turtleHit.addEventListener('click',event=>{
  cancelAnimationFrame(turtleFrame);
  const from=turtlePose,to=turtleTarget,end=to?'posed':'bank';
  if(!motion.checked||reduce.matches||Math.abs(to-from)<.001){
-  paintTurtlePose(to);setTurtleState(end);return;
+  turtleVelocity=0;paintTurtlePose(to);setTurtleState(end);return;
  }
  setTurtleState(to?'posing':'resting');
- const start=performance.now(),duration=Math.max(160,980*Math.abs(to-from));
+ const start=performance.now(),distance=to-from,duration=Math.max(180,980*Math.abs(distance));
+ const carry=Math.max(-.23,Math.min(.23,turtleVelocity*duration));
  function settle(now){
-  const p=Math.min(1,Math.max(0,(now-start)/duration));
-  paintTurtlePose(from+(to-from)*p*p*(3-2*p));
+  const p=Math.min(1,Math.max(0,(now-start)/duration)),q=1-p;
+  const next=from+distance*p*p*(3-2*p)+carry*p*q*q;
+  turtleVelocity=(distance*6*p*q+carry*q*(1-3*p))/duration;
+  paintTurtlePose(Math.max(0,Math.min(1,next)));
   if(p<1)turtleFrame=requestAnimationFrame(settle);
-  else setTurtleState(end);
+  else{turtleVelocity=0;setTurtleState(end)}
  }
  turtleFrame=requestAnimationFrame(settle);
 });
 sprite('pond-petals','Cherry tree • drifting petals',[152,393,123,186],t=>{
  for(let i=0;i<5;i++){
   const phase=(t/(10+i*.7)+i*.39)%1,p=Math.min(phase/.82,1);
-  const x=14+i*16+23*p+6*sin(8*p+i),y=12+i*5+(145-i*3)*p;
-  g.save();g.globalAlpha=Math.min(1,phase*12,(1-phase)*7);
-  if(phase>.82){
-   const r=1+(phase-.82)*48;
-   oval(x,y,r,r*.37,null,'#fff0ff99',.65);
+  // Decelerate into the pond over the last part of the fall. Keep the
+  // same position on either side of water contact and let the curl relax.
+  const u=Math.max(0,(p-.78)/.22),fall=p<.78?p:.78+.22*(u+u*u-u*u*u);
+  const x=14+i*16+23*fall+6*sin(8*fall+i),y=12+i*5+(145-i*3)*fall;
+  const wet=Math.max(0,(phase-.82)/.18),opacity=Math.min(1,phase*12,(1-phase)*7);
+  g.save();
+  if(wet>0){
+   const r=1+8*wet;
+   g.globalAlpha=.54*Math.sin(PI*wet)*(1-.22*wet);
+   oval(x,y,r,r*.37,null,'#fff0ff',.65);
   }
-  pivot(x,y,phase>.82?-.22:sin(13*p+i),()=>oval(x,y,2.6,1.1,'#ffb9d8','#cf5795',.45));
+  const settle=Math.min(1,wet*3),a=sin(13*fall+i)*(1-settle)-.22*settle;
+  g.globalAlpha=opacity*(1-.35*wet);
+  pivot(x+.7*wet,y+.42*sin(PI*wet),a,()=>oval(x+.7*wet,y+.42*sin(PI*wet),2.6,1.1,'#ffb9d8','#cf5795',.45));
   g.restore();
  }
 });
@@ -3484,13 +3665,22 @@ sprite('petals','',[0,0,260,241],(t,a)=>{
   g.globalAlpha=sin(f*PI);g.save();g.translate(25+i*31%190+18*sin(i+5*f),54+i%3*13+f*149);g.rotate(t+i);oval(0,0,3,1.5,'#ffd4ec');g.restore();
  }
 },'blossom-tree');
-sprite('thruster','',[0,0,473,166],(t,a)=>{
- g.translate(274,79);g.rotate(-.23);
- for(let j=0;j<12;j++){
-  const f=(t*.65+j*.618)%1;
-  g.globalAlpha=sin(f*PI);path(j%2?'#94faff':'#c282ff',1.5,-f*219,6*sin(j),-f*219-18,6*sin(j));
+// The original rocket also contains a long painted plume at the left.
+// Feather only that empty-body portion so the outer ribs stay in front.
+$('layered-rocket').style.maskImage='linear-gradient(to right, transparent 18%, #000 34%)';
+sprite('thruster','',[0,0,473,166],(t)=>{
+ // Nozzle space in the registered rocket sprite. Existing painted
+ // exhaust supplies the wider haze; animate only within that wake so
+ // particles never draw across the nearby brass observatory frame.
+ g.translate(274,79);g.rotate(-.25);
+ for(let j=0;j<10;j++){
+  const f=(t*(.48+j%3*.04)+j*.618)%1;
+  const u=-8-f*127,v=(4.6+3.3*f)*sin(j*2.4+t*.7);
+  g.globalAlpha=Math.min(1,f*16)*Math.pow(1-f,1.25)*.76;
+  path(j%3?'#a7feff':'#c9a2ff',j%2?.72:1.3,u,v,u-5-(j%4)*1.8,v+f*.65);
  }
- halo(-12,0,36,'#73f7ff',.6+.35*Math.exp(-a));
+ g.globalAlpha=1;
+ halo(-10,0,24,'#73f7ff',.40+.08*sin(t*3.6));
 },'rocket');
 const gpuPetals=new URLSearchParams(location.search).get('gpu')==='1'&&window.createRealmPetalGPU?.(objects.find(o=>o.id==='petals').c);
  stage.dataset.gpuPetals=gpuPetals?.active?'webgl':'canvas';
@@ -3501,8 +3691,8 @@ for(const event of ['lounge-wii-change','lounge-tv-change'])stage.addEventListen
 });
 const costs={};
 // Repaint on activation, restoration or layout changes, then retain the final pixels.
-const retained=new Set(['pond-turtle','pond-frog','wall-vault','library-recess','console-shadow','crystal-cabinet','cabinet-drawer-0','cabinet-drawer-1','study-books','desk-keys','media-console']);
-const staticDecor=new Set(['dome-crown','dome-harness','deck-underside','lounge-media-bay','lounge-wii-console','lounge-snes-console','lounge-beanbag','cherry-soil','cherry-soil-apron','pond-bank-weathering','study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
+const retained=new Set(['pond-turtle','pond-frog','wall-vault','library-recess','console-shadow','crystal-cabinet','cabinet-drawer-0','cabinet-drawer-1','study-books','desk-keys','desk-keyboard-left','portrait','media-console','lounge-beanbag']);
+const staticDecor=new Set(['dome-crown','dome-harness','deck-underside','lounge-media-bay','lounge-wii-console','lounge-snes-console','cherry-soil','cherry-soil-apron','pond-bank-weathering','study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
 // Opt-in experiment: only adjacent, settled, untransformed static layers.
 const batchEnabled=['1','2'].includes(new URLSearchParams(location.search).get('batch'));
 let batches=[],batchKey='',batchDirty=true,batchChecked=-Infinity;
@@ -3561,7 +3751,7 @@ const lighting=new Set(['mountain-screen','monitor-glow','table-light','tea-ligh
 const distant=new Set(['west-isle','east-isle','sky-city','sakura-isle']);
 const phases=new Map();
 for(const o of objects){
- const slots=prominent.has(o.id)?2:lighting.has(o.id)?6:o.id==='sky-city'?3:distant.has(o.id)?4:3;
+ const slots=prominent.has(o.id)?2:o.id==='mountain-screen'?3:lighting.has(o.id)?6:o.id==='sky-city'?3:distant.has(o.id)?4:3;
  o.period=slots*1000/60;
  const phase=phases.get(slots)||0;
  o.offset=phase*1000/60;
@@ -3624,7 +3814,8 @@ function frame(ms){
   o.settled=ready&&age>2.5;o.painted=ms;
   if(libraryIds.includes(id))o.lastShelfStart=time-shelves.get(id).start>=2.5?shelves.get(id).start:null;
   cursor=(index+1)%count;painted++;
-  o.next=o.offset+(Math.floor((ms+.4-o.offset)/o.period)+1)*o.period;
+  const period=id==='mountain-screen'&&(stage.dataset.loungeWii==='playing'||stage.wiiBootAt!=null)?1000/30:o.period;
+  o.next=o.offset+(Math.floor((ms+.4-o.offset)/period)+1)*period;
   if(id==='petals'&&gpuPetals?.active){gpuPetals.draw(time,age);continue}
   g=o.ctx;g.setTransform(o.density,0,0,o.density,0,0);g.clearRect(0,0,w,c.height/o.density);g.save();
   g.lineJoin='round';g.lineCap='round';const started=profiling?performance.now():0;
@@ -3659,7 +3850,14 @@ stage.addEventListener('click',e=>{
  if(hit.id==='water'){feedThePond(e,hit);return}
  if(hit.id==='mailbox'||hit.id.startsWith('mail-'))stage.dispatchEvent(new Event('open-mailbox'));
  if(hit.id==='lab-core')togglePrinterStatus();
+ if(hit.id==='desk-keys'||hit.id==='desk-keyboard-left')stage.dispatchEvent(new Event('study-keyboard'));
  if(!motion.checked||reduce.matches)return;
+ // These interactions have a visible physical return. A double click
+ // should not teleport a wheel or mascot back to the start of its pose.
+ const returnTime=hit.id==='lab-puppy'?.92:hit.id==='lab-gear'?2.25:
+  hit.id==='lab-scope'?1.25:hit.id==='lab-displays'?1.35:hit.id==='lab-tools'?1.16:0;
+ if(time-hit.at<returnTime)return;
+ if(hit.id==='orrery')orreryTurns.push(time);
  hit.at=time;hit.settled=false;
  if(libraryIds.includes(hit.id))for(const id of libraryIds)toggleShelf(id,time);
  else toggleShelf(hit.id,time)}

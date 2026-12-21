@@ -53,6 +53,7 @@ const depthGroups=[
  ['sofa napping-cat',[[0,82],[18,99],[27,91],[57,57],[87,82],[100,68]]],
  ['coffee-table',[[0,66],[47,99],[100,71]]],
  ['lounge-books',95],
+ ['lounge-beanbag',[[0,71],[22,81],[50,91],[76,88],[100,72]]],
  ['media-console mountain-screen',[[0,80],[25,98],[100,78]]],
  ['blossom-tree',96],['tree-roots',94],['pond-turtle',78],['pond-lamp',96],['pond-frog',91],
  ['workstation desk-monitors desk-keys desk-keyboard-left desk-mug desk-succulent',
@@ -399,6 +400,7 @@ function drawObjectDepth(rect){
  for(const {ids,front} of depthGroups){
   // A seated departure moves out from the cushion, not through its backrest.
   if(cursor.hasAttribute('data-greenhouse-exit')&&ids[0]==='reading-chair')continue;
+  if(ids[0]==='lounge-beanbag'&&(seat?.beanbag||cursor.hasAttribute('data-beanbag-pushoff')))continue;
   // The desk mesh supplies its own current foreground surfaces. Never mask
   // the rider or the push-off using the (now invisible) old chair silhouette.
   if(cursor.hasAttribute('data-desk-motion')&&ids[0]==='desk-chair')continue;
@@ -718,6 +720,8 @@ function requestFrame(){if(raf===null)raf=requestAnimationFrame(drawFrame)}
 let exitFrame=0,exitTarget=null,pointerLocation=null,viewportPoint=null,viewportFrame=0;
 function hide(preserveDesk=false){
  stopPetting();stopSip();leaveViewport();pointerLocation=null;delete cursor.dataset.greenhouseExit;
+ if(seat?.beanbag)releaseBeanbag();
+ delete cursor.dataset.beanbagPushoff;
  seat?.release?.();
  cancelAnimationFrame(exitFrame);exitFrame=0;exitTarget=null;cursor.style.scale='';
  if(preserveDesk===true){cancelAnimationFrame(deskSwivel);deskSwivel=0;deskModel?.canvas.classList.remove('desk-chair-swivel')}
@@ -1107,10 +1111,56 @@ function landOnSofa(from,angle,prev){
   {duration:duration*.72,easing:'cubic-bezier(.21,.59,.29,1)'});
  return duration;
 }
+// Keep the bag rooted on its floor shadow while its loose fill gives under
+// the rider's weight. Only compositor properties move the tiny cached sprite.
+let bagMotion=null,bagOrigin=null;
+function compressBeanbag(landingDelay=0){
+ const bag=$('layered-lounge-beanbag');
+ if(!animate()||!bag||bag.hidden)return;
+ if(bagOrigin===null)bagOrigin=bag.style.transformOrigin;
+ bagMotion?.cancel();
+ bag.style.transformOrigin='54% 86%';
+ const duration=landingDelay+240;
+ const start=(landingDelay+.01)/duration;
+ bagMotion=bag.animate([
+  {scale:'1 1',offset:0},{scale:'1 1',offset:start,easing:'ease-out'},
+  {scale:'1.075 .91',offset:(landingDelay+104)/duration,easing:'ease-in-out'},
+  {scale:'1.047 .94',offset:1}
+ ],{duration,fill:'forwards'});
+}
+function releaseBeanbag(){
+ if(!bagMotion)return;
+ const bag=$('layered-lounge-beanbag');
+ const start=getComputedStyle(bag).scale;
+ bagMotion.cancel();bagMotion=null;
+ if(!animate()||start==='none'||start==='1'||start==='1 1'){
+  bag.style.transformOrigin=bagOrigin;bagOrigin=null;return;
+ }
+ const out=bag.animate([
+  {scale:start,easing:'ease-out'},{scale:'1.017 .984',offset:.62,easing:'ease-in-out'},{scale:'1 1'}
+ ],{duration:420});
+ bagMotion=out;
+ out.onfinish=()=>{if(bagMotion!==out)return;bagMotion=null;bag.style.transformOrigin=bagOrigin;bagOrigin=null;};
+}
+function landOnBeanbag(from){
+ if(!animate())return;
+ const box=cursor.getBoundingClientRect();
+ const dx=from?from.left-box.left:0,dy=from?from.top-box.top:-5;
+ const span=Math.hypot(dx,dy);
+ const duration=360+Math.min(155,span*.63),land=duration*.73;
+ const lift=Math.min(16,9+span*.043);
+ cursor.animate([
+  {translate:dx+'px '+dy+'px',easing:'cubic-bezier(.25,.02,.40,1)'},
+  {translate:dx*.44+'px '+(dy*.44-lift)+'px',scale:'.99 1.035',offset:.38,easing:'ease-in'},
+  {translate:'0px 2.9px',scale:'1.06 .94',offset:.73,easing:'ease-out'},
+  {translate:'0px 1.6px',scale:'1 1',offset:1}
+ ],{duration,fill:'forwards'});
+ compressBeanbag(land);
+}
 function startWiiLoad(from,place){
  const settle=()=>{
   clearWiiLoad();
-  cursor.dataset.seat='seated';cursor.dataset.wii='playing';setWii(true);
+  cursor.dataset.seat='seated';cursor.dataset.wii='playing';setWii(true);compressBeanbag();
  };
  if(!animate()){settle();return}
  const base=cursor.getBoundingClientRect(),room=stageRect();
@@ -1498,6 +1548,7 @@ stage.addEventListener('sit',({detail})=>{
  cursor.style.left='calc('+seat.x/W*100+'% - 15px)';cursor.style.top='calc('+seat.y/H*100+'% - 28px)';
  if(seat.desk){startDeskSwivel(seat,from,angle,travel,resume);return}
  if(seat.wii){startWiiLoad(from,seat);return}
+ if(seat.beanbag){landOnBeanbag(from);return}
  if(seat.kitchenStool!=null){
   if(animate()){
    const box=cursor.getBoundingClientRect(),dx=from?from.left-box.left:0,dy=from?from.top-box.top:-8;
@@ -1669,13 +1720,15 @@ stage.addEventListener('click',e=>{
 });
 function leaveCushion(e,rect){
  const b=cursor.getBoundingClientRect(),startX=b.left-rect.left,startY=b.top-rect.top;
- const lowSeat=seat?.beanbag===true||seat?.kitchenStool!=null;
+ const loungeBag=seat?.beanbag===true;
+ const lowSeat=loungeBag||seat?.kitchenStool!=null;
  const greenhouse=seat?.greenhouse===true;
  const face=heading;
  hide();exitTarget={cx:e.clientX,cy:e.clientY};
  cursor.hidden=false;if(!stage.classList.contains('player-active'))stage.classList.add('player-active');
  cursor.dataset.animate='true';cursor.dataset.drive='rest';
  if(greenhouse){cursor.dataset.seat='seated';cursor.dataset.greenhouseExit='seat';}
+ if(loungeBag)cursor.dataset.beanbagPushoff='';
  cursor.style.left=startX+'px';cursor.style.top=startY+'px';
  const start=performance.now(),duration=greenhouse?660:lowSeat?480:520;
  const smooth=t=>t*t*(3-2*t);
@@ -1703,6 +1756,7 @@ function leaveCushion(e,rect){
    else{exitFrame=0;exitTarget=null;cursor.style.scale='';delete cursor.dataset.greenhouseExit;resetWheel()}
    return;
   }
+  if(loungeBag&&t>=.32)delete cursor.dataset.beanbagPushoff;
   const tx=u-15-19*Math.cos(heading),ty=v-14-19*Math.sin(heading);
   const p=smooth(Math.max(0,(t-.13)/.87));
   const lift=(lowSeat?18:23)*Math.sin(Math.PI*p);
