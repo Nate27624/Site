@@ -1169,15 +1169,25 @@ const deskTurnDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 function newDeskModel(chair){
  const canvas=document.createElement('canvas'),foreground=document.createElement('canvas');
  canvas.id='desk-chair-pose';foreground.id='desk-chair-foreground';
+ // Allow corners of the chair to swing beyond the still sprite's box.
+ // This keeps the top and both armrests from being cut off mid-turn.
+ const padX=13,padTop=15,paddedWidth=80+2*padX,paddedHeight=92+padTop;
  for(const layer of [canvas,foreground]){
-  layer.width=240;layer.height=276;
+  layer.width=paddedWidth*3;layer.height=paddedHeight*3;
   layer.setAttribute('aria-hidden','true');
   Object.assign(layer.style,{position:'absolute',pointerEvents:'none'});
  }
  chair.after(canvas);stage.append(foreground);
  const sync=()=>{
   for(const layer of [canvas,foreground]){
-   for(const k of ['left','top','width','height','transform','transformOrigin'])layer.style[k]=chair.style[k];
+   const {left,top,width,height,transform}=chair.style;
+   layer.style.left=`calc(${left} - (${width}) * ${padX/80})`;
+   layer.style.top=`calc(${top} - (${height}) * ${padTop/92})`;
+   layer.style.width=`calc((${width}) * ${paddedWidth/80})`;
+   layer.style.height=`calc((${height}) * ${paddedHeight/92})`;
+   layer.style.transform=transform;
+   // Remain centered on the same pivot when the layout editor rotates it.
+   layer.style.transformOrigin=`50% ${(padTop+46)*100/paddedHeight}%`;
   }
   canvas.style.zIndex=chair.style.zIndex;
   foreground.style.zIndex='2147483647';
@@ -1185,7 +1195,7 @@ function newDeskModel(chair){
  };
  new MutationObserver(sync).observe(chair,{attributes:true,attributeFilter:['style','hidden']});sync();
  const rear=canvas.getContext('2d'),front=foreground.getContext('2d');
- for(const context of [rear,front]){context.scale(3,3);context.lineJoin='round'}
+ for(const context of [rear,front]){context.scale(3,3);context.translate(padX,padTop);context.lineJoin='round'}
  let ctx=rear;
  // Unskew the chair's painted panels once into surface maps. A tiny
  // square from the cushion won't carry the lip highlight or worn leather
@@ -1238,13 +1248,18 @@ function newDeskModel(chair){
   [0,23,122,80,130],[.32,20,123,84,132],[.79,21,130,83,138],[1,24,134,81,140]],48,32);
  const armSteel=unskew([
   [0,46,148,57,147],[.43,46,159,61,163],[1,49,200,62,207]],20,48);
+ const backBracket=unskew([
+  [0,193,134,211,129],[.15,191,145,212,140],[.43,191,159,210,157],
+  [.78,186,187,207,183],[1,179,210,200,213]],25,64);
  function paint(yaw,rider){
   const sn=Math.sin(yaw),cs=Math.cos(yaw),faces=[];
-  const point=([x,y,h])=>[38+x*cs-y*sn,54+.42*(x*sn+y*cs)-h];
+  // Match the original painted chair's shoulder span and seat height
+  // in world space, not with a silhouette keyed to the current angle.
+  const point=([x,y,h])=>[38.3+1.29*(x*cs-y*sn),47.3+.43*(x*sn+y*cs)-h];
   const depth=([x,y,h])=>x*sn+y*cs+h*.24;
-  const shape=(coords,material,base,origin,ux,uy,shade=0,span=null)=>{
+  const shape=(coords,material,base,origin,ux,uy,shade=0,span=null,depthBias=0)=>{
    faces.push({coords,material,base,origin,ux,uy,shade,span,
-    depth:coords.reduce((s,p)=>s+depth(p),0)/coords.length});
+    depth:coords.reduce((s,p)=>s+depth(p),0)/coords.length+depthBias});
   };
   function edge(p,q,r,s,material,tint,shade,span){
    shape([p,q,s,r],material,tint,p,q,r,shade,span);
@@ -1263,13 +1278,13 @@ function newDeskModel(chair){
    edge(mid[i],mid[j],upper[i],upper[j],seatRoll,'#853d47',.04+side*.055,[i/rim.length,(i+1)/rim.length]);
   }
   shape(upper,cushionSurface,'#b74a48',[-21,-20,4],[21,-20,4],[-21,17,4]);
-  const outside=smoothLoop([[-17,5],[-19,11],[-20,34],[-19,42],[-15,47],[-9,49],[10,49],
+  const outside=smoothLoop([[-17,5],[-19,11],[-20,34],[-19,42],[-16,47],[-12,49],[13,49],
    [16,46],[20,40],[20,23],[18,11],[14,5],[9,3],[-8,3]]);
-  const inset=smoothLoop([[-16,8],[-17,13],[-18,34],[-17,41],[-14,45],[-8,47],[9,47],
+  const inset=smoothLoop([[-16,8],[-17,13],[-18,34],[-17,41],[-15,45],[-11,47],[12,47],
    [15,44],[18,39],[18,23],[16,12],[12,8],[8,6],[-7,6]]);
-  const back=(pts,d)=>pts.map(([x,h])=>[x,11+.23*h+d,h]);
+  const back=(pts,d)=>pts.map(([x,h])=>[x,12+.25*h+d,h]);
   const padded=back(outside,1),outer=back(inset,4),inner=back(inset,-3);
-  const backCorners=(d)=>[[-20,11+.23*50+d,50],[20,11+.23*50+d,50],[-20,11+.23*3+d,3]];
+  const backCorners=(d)=>[[-20,12+.25*50+d,50],[20,12+.25*50+d,50],[-20,12+.25*3+d,3]];
   for(let i=0;i<outside.length;i++){
    const j=(i+1)%outside.length,h=(outside[i][1]+outside[j][1])/98;
    const span=[i/outside.length,(i+1)/outside.length];
@@ -1278,24 +1293,33 @@ function newDeskModel(chair){
   }
   // Draw the visible face only; both are painted from the original textile
   // highlights and the thin bevel occupies a real three-dimensional width.
-  if(cs+.42*sn*.23>=0)shape(outer,shellSurface,'#57445d',...backCorners(4));
-  else shape(inner,frontLeather,'#aa4745',...backCorners(-3),.085);
+  if(cs+.43*sn*.25>=0){
+   shape(outer,shellSurface,'#57445d',...backCorners(4));
+   // The original back has an exposed dark lift bracket and a painted
+   // silver shoulder. Model that part as a narrow curved back fitting,
+   // separate from the armrest and visible on the same half-turn.
+   const bracket=(x,h)=>[x,16.5+.25*h,h];
+   const spine=[[5,-4],[11,-4],[14,1],[14.8,20],[14,23],[11,24],
+    [7.5,23.4],[6,21.6],[6.2,7], [5,2]];
+   shape(spine.map(([x,h])=>bracket(x,h)),backBracket,'#463646',
+    bracket(4,25),bracket(15.6,25),bracket(4,-5),.02,null,18);
+  }else shape(inner,frontLeather,'#aa4745',...backCorners(-3),.085);
   for(const x of [-20,20]){
    const postY=-2, l=x-1.6,r=x+1.6;
    const post=(h,d)=>[[l,postY-2+d,h],[r,postY-2+d,h],[r,postY+2+d,h],[l,postY+2+d,h]];
-   const bottom=post(-1,4),top=post(13,0);
+   const bottom=post(-1,4),top=post(17.5,0);
    for(let i=0;i<4;i++){
     const j=(i+1)%4;
     edge(bottom[i],bottom[j],top[i],top[j],armSteel,'#463a47',i===1?.14:0);
    }
    const pad=(h)=>[[x-2.8,-11,h],[x+2.8,-11,h],[x+4,-8,h],[x+4,5,h],
     [x+2.8,8,h],[x-2.8,8,h],[x-4,5,h],[x-4,-8,h]];
-   const bot=pad(12),cap=pad(14.8);
+   const bot=pad(16.4),cap=pad(19.2);
    for(let i=0;i<cap.length;i++){
     const j=(i+1)%cap.length;
     edge(bot[i],bot[j],cap[i],cap[j],darkTrim,'#503a43',.08);
    }
-   shape(cap,armTrim,'#947364',[x-4,-11,14.8],[x+4,-11,14.8],[x-4,8,14.8]);
+   shape(cap,armTrim,'#947364',[x-4,-11,19.2],[x+4,-11,19.2],[x-4,8,19.2]);
   }
   for(const {coords,material,base,origin,ux,uy,shade,span} of faces.sort((a,b)=>a.depth-b.depth)){
    ctx=rider&&coords.reduce((sum,p)=>sum+p[0]*sn+p[1]*cs,0)/coords.length>7?front:rear;
@@ -1317,122 +1341,16 @@ function newDeskModel(chair){
    }
   }
  }
- // At the home angle use the exact painted chair, including the rounded
- // shoulder, stitched rim, specular arm detail and original silhouette.
- // For the first/last degrees, register the two outlines before replacing
- // the material sample. There are never two cards fading over one another.
- const width=canvas.width,height=canvas.height,split=200;
- const plate=(w=width,h=height)=>{
-  const node=document.createElement('canvas');node.width=w;node.height=h;
-  return node.getContext('2d',{willReadFrequently:true});
- };
- const original=plate();
- original.drawImage(chair,0,0,width,height);
- const originalPixels=original.getImageData(0,0,width,split);
- const originalFront=plate(width,split);
- originalFront.scale(3,3);originalFront.fillStyle='#fff';
- originalFront.fill(new Path2D('M33 34Q37 10 44 6Q51 3 67 1Q79 1 78 13L78 38Q76 46 70 50L65 57 54 60 49 57 52 47Q41 47 33 42Z'));
- const frontSource=originalFront.getImageData(0,0,width,split).data;
- const combined=plate(width,split),nearFace=plate(width,split);
- const aligned=combined.createImageData(width,split),occluding=nearFace.createImageData(width,split);
- const index=(x,y)=>(Math.max(0,Math.min(split-1,y))*width+Math.max(0,Math.min(width-1,x)))*4;
- function contour(pixels){
-  const left=new Int16Array(split),right=new Int16Array(split);
-  left.fill(width);right.fill(-1);
-  let top=0;
-  for(let y=0;y<split;y++){
-   const row=y*width*4;
-   for(let x=0;x<width;x++)if(pixels[row+4*x+3]>10){
-    left[y]=Math.min(left[y],x);right[y]=x;
-   }
-   if(right[y]<0&&top===y)top++;
-  }
-  const softLeft=new Float32Array(left),softRight=new Float32Array(right);
-  // Feather the registration coordinates, not the pixels. A pad or arm
-  // ending on one raster row must not shear the back behind it.
-  for(let y=top;y<split;y++){
-   let w=0,l=0,r=0;
-   for(let dy=-9;dy<=9;dy++){
-    const j=y+dy;
-    if(j<top||j>=split||left[j]>right[j])continue;
-    const q=10-Math.abs(dy);
-    w+=q;l+=left[j]*q;r+=right[j]*q;
-   }
-   if(w){softLeft[y]=l/w;softRight[y]=r/w}
-  }
-  return {left,right,softLeft,softRight,top};
- }
- const paintedBorder=contour(originalPixels.data);
- function registerHome(signedDistance,rider){
-  const t=deskEase(deskClamp(Math.abs(signedDistance)/.64));
-  if(!t){
-   rear.clearRect(0,0,80,92);front.clearRect(0,0,80,92);
-   rear.drawImage(original.canvas,0,0,80,92);
-   if(!rider)return;
-   aligned.data.set(originalPixels.data);occluding.data.fill(0);
-   for(let i=3;i<frontSource.length;i+=4)if(frontSource[i]>112){
-    for(let c=i-3;c<=i;c++)occluding.data[c]=aligned.data[c];
-    aligned.data[i]=0;
-   }
-   rear.putImageData(aligned,0,0);front.putImageData(occluding,0,0);
-   return;
-  }
-  combined.clearRect(0,0,width,split);
-  nearFace.clearRect(0,0,width,split);
-  combined.drawImage(canvas,0,0);
-  if(rider){combined.drawImage(foreground,0,0);nearFace.drawImage(foreground,0,0)}
-  const next=combined.getImageData(0,0,width,split).data;
-  const fore=rider?nearFace.getImageData(0,0,width,split).data:null;
-  const nextBorder=contour(next);
-  const start=Math.round(deskMix(paintedBorder.top,nextBorder.top,t));
-  const older=originalPixels.data,dest=aligned.data,over=occluding.data;
-  dest.fill(0);if(rider)over.fill(0);
-  for(let y=start;y<split;y++){
-   // Register along the silhouette from upper edge to fixed seat column.
-   const progress=(y-start)/Math.max(1,split-1-start);
-   const pin=1-deskEase(deskClamp((y-145)/46));
-   const aY=Math.round(deskMix(y,deskMix(paintedBorder.top,split-1,progress),pin));
-   const bY=Math.round(deskMix(y,deskMix(nextBorder.top,split-1,progress),pin));
-   const noA=paintedBorder.left[aY]>paintedBorder.right[aY];
-   const noB=nextBorder.left[bY]>nextBorder.right[bY];
-   if((noA&&t<.48)||(noB&&t>.52)||(noA&&noB))continue;
-   const aL=paintedBorder.softLeft[aY],aR=paintedBorder.softRight[aY];
-   const bL=nextBorder.softLeft[bY],bR=nextBorder.softRight[bY];
-   const l=noA?bL:noB?aL:deskMix(aL,bL,t),r=noA?bR:noB?aR:deskMix(aR,bR,t);
-   const rowLeft=Math.max(0,Math.min(paintedBorder.left[aY],nextBorder.left[bY])-14);
-   const rowRight=Math.min(width-1,Math.max(paintedBorder.right[aY],nextBorder.right[bY])+14);
-   for(let x=rowLeft;x<=rowRight;x++){
-    const u=(x-l)/Math.max(1,r-l);
-    const a=index(Math.round(deskMix(aL,aR,u)),aY);
-    const b=index(Math.round(deskMix(bL,bR,u)),bY);
-    // Hand off registered texels along the turning surface instead of
-    // compositing translucent arms from two poses. The handoff follows
-    // the leading edge; the old and new geometry never share a pixel.
-    const lead=deskClamp(signedDistance>0?1-u:u);
-    const contact=y>104&&y<168;
-    const strip=(x*13+y*7)%11*.0024;
-    const threshold=(contact?.30:.37)+.22*lead+.12*y/split+strip;
-    const useNew=t>=threshold||noA;
-    const src=useNew?next:older,k=useNew?b:a;
-    if((useNew&&noB)||!src[k+3])continue;
-    const inFront=rider&&(useNew?fore?.[b+3]:frontSource[a+3])>112;
-    const out=inFront?over:dest,i=(y*width+x)*4;
-    for(let c=0;c<4;c++)out[i+c]=src[k+c];
-   }
-  }
-  rear.putImageData(aligned,0,0);
-  if(rider)front.putImageData(occluding,0,0);
- }
+ // Idle, landing, swivel and settle all use the same projected
+ // geometry. No angle can swap in an alternate painted rest frame.
  let paintedAngle=null,paintedRider=null;
  return {canvas,draw(angle,rider=false){
   if(paintedAngle===angle&&paintedRider===rider)return;
   paintedAngle=angle;paintedRider=rider;
-  rear.clearRect(0,0,80,92);front.clearRect(0,0,80,92);
+  rear.clearRect(-padX,-padTop,paddedWidth,paddedHeight);front.clearRect(-padX,-padTop,paddedWidth,paddedHeight);
   rear.drawImage(chair,0,originalH*.635,originalW,originalH*.365,0,58.42,80,33.58);
   foreground.hidden=chair.hidden||!rider;
-  const signedDistance=Math.atan2(Math.sin(angle),Math.cos(angle)),distance=Math.abs(signedDistance);
-  if(distance>1e-7)paint(angle+deskHomeYaw,rider);
-  if(distance<.64)registerHome(distance<1e-7?0:signedDistance,rider);
+  paint(Math.atan2(Math.sin(angle),Math.cos(angle))+deskHomeYaw,rider);
  }};
 }
 function ensureDeskModel(){

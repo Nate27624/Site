@@ -16,6 +16,14 @@ try:
             page = browser.new_page(viewport={'width': 1344, 'height': 756}, reduced_motion=reduced)
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
+            if reduced=='no-preference':
+                # Expose the actual renderer to sample fixed angles without
+                # adding a test hook to the published bundle.
+                player_js = (root / 'engine/layered-player.js').read_text()
+                source = player_js.replace('function stopDeskSwivel(){',
+                    'window.testRenderDesk=deskPose;function stopDeskSwivel(){',1)
+                page.route('**/engine/layered-player.js*',lambda route:
+                    route.fulfill(body=source,content_type='text/javascript'))
             page.goto(f'http://127.0.0.1:{server.server_port}/')
             page.wait_for_function("document.getElementById('layered-desk-chair').naturalWidth > 0")
             stage = page.locator('#layered-stage').bounding_box()
@@ -37,13 +45,50 @@ try:
             model = page.locator('#desk-chair-pose')
             model.wait_for(state='visible')
             idle = model.evaluate('(e) => e.toDataURL()')
-            assert model.evaluate("""art=>{
-                const source = document.getElementById('layered-desk-chair');
+            fit = model.evaluate("""art=>{
+                const source=document.getElementById('layered-desk-chair');
                 const sample=document.createElement('canvas');
-                sample.width=art.width;sample.height=art.height;
-                sample.getContext('2d').drawImage(source,0,0,art.width,art.height);
-                return art.toDataURL()===sample.toDataURL();
-            }"""), 'The resting canvas must preserve the original painted chair exactly'
+                sample.width=240;sample.height=276;
+                const g=sample.getContext('2d');g.drawImage(source,0,0,240,276);
+                const original=g.getImageData(0,0,240,276).data;
+                const rendered=art.getContext('2d').getImageData(39,45,240,276).data;
+                let both=0,either=0;
+                for(let i=3;i<original.length;i+=4){
+                    const a=original[i]>110,b=rendered[i]>110;
+                    both+=a&&b;either+=a||b;
+                }
+                return both/either;
+            }""")
+            assert fit>.83, fit
+            if reduced=='no-preference':
+                sweep=page.evaluate("""()=>{
+                    const c=document.getElementById('desk-chair-pose'),g=c.getContext('2d'),{width,height}=c;
+                    let prior=null,minOverlap=1,maxColorStep=0,touchesEdge=false;
+                    for(let angle=0;angle<=360;angle+=2){
+                        testRenderDesk(angle*Math.PI/180);
+                        const pixels=g.getImageData(0,0,width,height).data;
+                        let both=0,either=0,surface=0,delta=0;
+                        for(let i=3;i<pixels.length;i+=4){
+                            const offset=(i-3)/4,x=offset%width,y=Math.floor(offset/width);
+                            const visible=pixels[i]>110,p=prior?.[i]>110;
+                            if(visible&&(x<2||x>width-3||y<2||y>height-3))touchesEdge=true;
+                            both+=visible&&p;either+=visible||p;
+                            if(visible&&p&&y<height*.73){
+                                surface++;
+                                for(let c=1;c<=3;c++)delta+=Math.abs(pixels[i-c]-prior[i-c]);
+                            }
+                        }
+                        if(prior){
+                            minOverlap=Math.min(minOverlap,both/either);
+                            maxColorStep=Math.max(maxColorStep,delta/(surface*3));
+                        }
+                        prior=pixels;
+                    }
+                    testRenderDesk(0);
+                    return {minOverlap,maxColorStep,touchesEdge};
+                }""")
+                assert sweep['minOverlap']>.944 and sweep['maxColorStep']<16, sweep
+                assert not sweep['touchesEdge'], sweep
             cursor = page.locator('#layered-player')
             page.mouse.move(*point(952, 443))
             page.evaluate("""()=>{
@@ -78,7 +123,7 @@ try:
                     let paintedHighlights=0;
                     for(const id of layers){
                         const g=document.getElementById(id).getContext('2d');
-                        const pixels=g.getImageData(30,8,185,160).data;
+                        const pixels=g.getImageData(69,39,210,188).data;
                         for(let i=0;i<pixels.length;i+=4){
                             const [r,g,b,a]=[pixels[i],pixels[i+1],pixels[i+2],pixels[i+3]];
                             if(a>215 && r>110 && r>1.5*g && r>1.2*b){
