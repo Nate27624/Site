@@ -711,17 +711,105 @@ watchRails();stage.addEventListener('layered-layout-change',watchRails);
 document.addEventListener('input',requestFrame);
 function requestFrame(){if(raf===null)raf=requestAnimationFrame(drawFrame)}
 let exitFrame=0,exitTarget=null,pointerLocation=null,viewportPoint=null,viewportFrame=0;
-function hide(keepCat){
- leaveViewport();pointerLocation=null;
+function hide(){
+ stopPetting();stopSip();leaveViewport();pointerLocation=null;
  cancelAnimationFrame(exitFrame);exitFrame=0;exitTarget=null;cursor.style.scale='';
+ if(seat?.desk)stopDeskSwivel();
  if(seat?.wii){clearWiiLoad();setWii(false);delete cursor.dataset.wii}
  if(seat?.sofa){
   clearLanding();
-  if(keepCat!==true)makeRoom(null);
   delete cursor.dataset.lounge;
   cursor.querySelector('.pointer-arrow').getAnimations().forEach(a=>a.cancel());
  }
  seat=null;delete cursor.dataset.seat;cursor.getAnimations().forEach(a=>a.cancel());turnTime=null;target=heading;stage.classList.remove('behind-chart');travelX=travelY=0;delete cursor.dataset.cheer;railWindow.hidden=true;clearObjectShadows();delete cursor.dataset.stairDirection;delete cursor.dataset.stairCorner;clearDepth();cursor.hidden=true;stage.classList.remove('player-active');document.documentElement.classList.remove('realm-mouse');shadow=null;last=null;particles=[];carry=0;lastKind=null;if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;g.clearRect(0,0,W,H);canvas.hidden=true;canvas.dataset.fire=canvas.dataset.smoke='0'}
+// Lift the actual painted mugs, leaving a matching patch of table underneath.
+const loungeMugs=[
+ {name:'left',box:[449,435,478,463],source:[44,57,59,51],path:'M46 70L56 66L58 60L84 59 91 63 92 68 99 69 102 75 100 87 91 94 86 104 62 105 56 98 53 92 47 88 45 82Z',x:463.5,y:450},
+ {name:'right',box:[541,438,560,460],source:[220,62,40,39],path:'M223 74L226 66 232 63 246 64 251 68 256 69 258 73 258 85 251 94 247 99 230 99 224 95Z',x:550.5,y:450}
+];
+const sipArt=document.createElementNS('http://www.w3.org/2000/svg','svg');
+sipArt.setAttribute('viewBox','0 0 35 36');sipArt.setAttribute('aria-hidden','true');
+sipArt.style.cssText='display:none;position:absolute;left:0;top:0;width:35px;height:36px;overflow:visible;pointer-events:none;z-index:5';
+sipArt.innerHTML=`<path class="sip-arm" fill="none" stroke="#282033" stroke-width="2" stroke-linecap="round"/>
+ <g class="sip-mug"><image preserveAspectRatio="none"/>
+ <path d="M-1.8 2Q-2.4.5-.4.4Q1.5.1 2.1 1.4L2 3.7Q.7 5-1.1 4Z" fill="#fff9eb" stroke="#39283d" stroke-width=".7"/></g>`;
+cursor.append(sipArt);
+const sipArm=sipArt.querySelector('.sip-arm'),sipMug=sipArt.querySelector('.sip-mug'),sipMugImage=sipMug.querySelector('image');
+const clearedTable=document.createElement('canvas');clearedTable.setAttribute('aria-hidden','true');
+const mugImages=new Map();
+let sip=null,sipFrame=0;
+function stopSip(){
+ if(!sip)return;
+ cancelAnimationFrame(sipFrame);sipFrame=0;
+ sip.table.style.opacity=sip.opacity;clearedTable.remove();sipArt.style.display='none';
+ delete cursor.dataset.loungeDrink;delete stage.dataset.loungeLiftedMug;sip=null;
+}
+function mugAssets(table,mug){
+ const previous=mugImages.get(mug);
+ if(previous&&previous.src===table.src)return previous;
+ const [x,y,w,h]=mug.source,art=new Path2D(mug.path);
+ const cup=document.createElement('canvas');cup.width=w;cup.height=h;
+ const c=cup.getContext('2d');c.translate(-x,-y);c.clip(art);c.drawImage(table,0,0);
+ const clean=document.createElement('canvas');clean.width=table.naturalWidth;clean.height=table.naturalHeight;
+ const g=clean.getContext('2d');g.drawImage(table,0,0);
+ g.save();g.clip(art);g.clearRect(x,y,w,h);
+ // Re-register the sloping back edge, painting wood only inside the same plane.
+ g.clip(new Path2D('M0 97L116 63 156 54 300 92 162 150Z'));
+ const tan=g.createLinearGradient(x,y,x,y+h);
+ for(const [f,col] of [[0,'#8a503d'],[.31,'#b6794c'],[.8,'#db9f69'],[1,'#cf935e']])tan.addColorStop(f,col);
+ g.fillStyle=tan;g.fillRect(x,y,w,h);
+ for(let i=0;i<34;i++){
+  g.fillStyle=i%3?'#e2ac7440':'#965c413c';
+  g.fillRect(x+i*13%w,y+i*21%h,1+i%4,.65+i%2*.55);
+ }
+ g.restore();
+ const result={src:table.src,cup:cup.toDataURL(),clean};mugImages.set(mug,result);return result;
+}
+function drinkLoungeMug(mug){
+ const table=$('layered-coffee-table');
+ if(!enabled()||!table?.naturalWidth||table.hidden)return;
+ const assets=mugAssets(table,mug),box=stageRect(),x=mug.x,y=mug.y+23;
+ hide();
+ const token={table,opacity:table.style.opacity,x:mug.x,y:mug.y};
+ sip=token;
+ cursor.hidden=false;stage.classList.add('player-active');
+ cursor.dataset.drive='rest';cursor.dataset.animate=String(animate());cursor.dataset.loungeDrink=mug.name;
+ heading=target=-Math.PI/2;applyPlayerFacing(heading);resetWheel();
+ cursor.style.left=(x/W*box.width-15)+'px';cursor.style.top=(y/H*box.height-28)+'px';
+ const b=cursor.getBoundingClientRect(),originX=box.left+mug.x/W*box.width-b.left,
+   originY=box.top+mug.y/H*box.height-b.top;
+ const start=performance.now();
+ let holding=false;
+ function hold(value){
+  if(holding===value)return;
+  holding=value;
+  if(!value){table.style.opacity=token.opacity;clearedTable.remove();sipArt.style.display='none';delete stage.dataset.loungeLiftedMug;return}
+  clearedTable.width=assets.clean.width;clearedTable.height=assets.clean.height;
+  const frame=table.getBoundingClientRect();
+  clearedTable.style.cssText='position:absolute;pointer-events:none;left:'+(frame.left-box.left)+'px;top:'+(frame.top-box.top)+'px;width:'+frame.width+'px;height:'+frame.height+'px;z-index:'+getComputedStyle(table).zIndex;
+  clearedTable.getContext('2d').drawImage(assets.clean,0,0);
+  table.after(clearedTable);table.style.opacity='0';sipArt.style.display='';stage.dataset.loungeLiftedMug=mug.name;
+  sipMugImage.setAttribute('href',assets.cup);
+  const w=mug.name==='left'?12.5:10.5,h=11;
+  sipMugImage.setAttribute('x',-w/2);sipMugImage.setAttribute('y',-h*.52);
+  sipMugImage.setAttribute('width',w);sipMugImage.setAttribute('height',h);
+ }
+ const ease=x=>Math.max(0,Math.min(1,x))**2*(3-2*Math.max(0,Math.min(1,x)));
+ function draw(now){
+  if(sip!==token)return;
+  const elapsed=now-start,moving=animate();
+  if(elapsed>(moving?1730:750)){stopSip();return}
+  if(moving&&elapsed<145){sipFrame=requestAnimationFrame(draw);return}
+  const lift=moving?(elapsed<570?ease((elapsed-145)/425):elapsed<1110?1:1-ease((elapsed-1110)/480)):1;
+  if(moving&&elapsed>1590){hold(false);sipFrame=requestAnimationFrame(draw);return}
+  hold(true);
+  const xm=originX+(18-originX)*lift,ym=originY+(18-originY)*lift;
+  sipArm.setAttribute('d','M22 25Q'+(27+lift*2)+' '+(22-lift*6)+' '+xm+' '+ym);
+  sipMug.setAttribute('transform','translate('+xm+' '+ym+') rotate('+(-32*lift) +')');
+  sipFrame=requestAnimationFrame(draw);
+ }
+ draw(start);
+}
 function resetWheel(){for(const k of ['--tire-wide','--tire-tall','--body-wide','--body-tall'])cursor.style.setProperty(k,'1');cursor.style.setProperty('--wheel-suspension','0px');cursor.dataset.dashing='false'}
 function emit(from,to,speed,now){const fire=exhaustProfile(speed),smoke=smokeProfile(speed),kind=fire.fire?'flame':smoke.active?'smoke':null;if(!kind||!from||from.id!==to.id||Math.hypot(to.x-from.x,to.y-from.y)>180){carry=0;lastKind=null;return}if(kind!==lastKind)carry=0;lastKind=kind;const result=trailSamples(from,to,kind==='flame'?fire.spacing:smoke.spacing,carry,48);carry=result.carry;for(const p of result.points){if(receiver(p.x,p.y)!==to.id)continue;particles.push({x:p.x,y:p.y,kind,born:now,life:kind==='flame'?430+fire.fire*180:480+smoke.energy*180,scale:kind==='flame'?Math.round(fire.size):1,seed:serial++%12})}if(particles.length>120)particles.splice(0,particles.length-120)}
 // Recompute the axle and all depth tests during turns, even after the
@@ -780,24 +868,44 @@ function onArt(id,e){
  hitCtx.clearRect(0,0,1,1);hitCtx.drawImage(image,Math.floor(sx),Math.floor(sy),1,1,0,0,1,1);
  return hitCtx.getImageData(0,0,1,1).data[3]>70;
 }
-// The cat keeps its own click. If the player chooses the fabric just
-// beside it, let it nestle into the next empty cushion.
-let catStep=null;
-function makeRoom(x){
- const cat=$('layered-napping-cat');
- if(!cat)return;
- const side=(x>414&&x<502)?(x<458?1:-1):0;
- if((cat.dataset.perch||'0')===String(side))return;
- const a=getComputedStyle(cat).translate;
- if(catStep)catStep.cancel();
- cat.dataset.perch=String(side);
- cat.style.translate=side===1?'99% -33%':side===-1?'-91% 43%':'';
- if(!animate()||cat.hidden)return;
- const final=cat.style.translate||'0px 0px';
- catStep=cat.animate({
-  translate:[a==='none'?'0px 0px':a,final],
-  transform:['translateY(0) rotate(0)','translateY(-5px) rotate(-3deg)','translateY(0) rotate(0)']
- },{duration:510,easing:'cubic-bezier(.36,.02,.23,1)'});
+// Pet the cat in its nap spot. The cursor lands first, then the hand moves
+// from its owner to the cat, without displacing the cat or pulling the sofa.
+const petHandArt=document.createElementNS('http://www.w3.org/2000/svg','svg');
+petHandArt.setAttribute('viewBox','0 0 35 36');petHandArt.setAttribute('aria-hidden','true');
+petHandArt.style.cssText='display:none;position:absolute;left:0;top:0;width:35px;height:36px;overflow:visible;z-index:5;pointer-events:none';
+petHandArt.innerHTML=`<path class="pet-arm" fill="none" stroke="#261d2e" stroke-linecap="round" stroke-width="2.1"/>
+ <g class="pet-glove"><path d="M-4 1Q-4-1.3-2.4-1.7L0-1.1 2.2-2.7Q3.4-3.2 3.6-2.15L2.95-.75 4.8-1.1Q6.1-.55 5.25.4L3.9 1.45Q5.2 1.5 4.5 2.45L2.9 3.1-1.75 3.25Q-3.7 3.05-4 1Z" fill="#fff6e7" stroke="#39283a" stroke-width=".85"/></g>
+ <path class="pet-heart" d="M0 1.9C-4-.7-2.9-3.4-1.4-2.6Q-.65-2.4 0-1.45Q.75-2.55 1.7-2.55C3.45-2.55 3.55-.35 0 1.9Z" fill="#f7aec0" stroke="#7b4e69" stroke-width=".65" opacity="0"/>`;
+cursor.append(petHandArt);
+const petArm=petHandArt.querySelector('.pet-arm'),petGlove=petHandArt.querySelector('.pet-glove'),petHeart=petHandArt.querySelector('.pet-heart');
+let petFrame=0;
+function stopPetting(){
+ cancelAnimationFrame(petFrame);petFrame=0;petHandArt.style.display='none';
+ delete cursor.dataset.petCat;delete stage.dataset.loungePet;
+}
+function startPetting(place,delay){
+ const cat=$('layered-napping-cat'),start=performance.now();
+ if(!cat||cat.hidden)return;
+ const left=place.x<455;
+ function render(now){
+  if(seat!==place||cat.hidden){stopPetting();return}
+  if(now-start<delay){petFrame=requestAnimationFrame(render);return}
+  const moving=animate(),elapsed=now-start-delay,phase=(elapsed%730)/730;
+  const b=cursor.getBoundingClientRect(),k=cat.getBoundingClientRect();
+  const reach=moving?Math.min(1,elapsed/255):1,stroke=moving?Math.sin(phase*Math.PI*2):0;
+  const ax=left?22:8,ay=23;
+  const targetX=k.left+k.width*(left?.40:.72)-b.left;
+  const targetY=k.top+k.height*(left?.38:.43)-b.top;
+  const x=ax+(targetX-ax)*reach+stroke*2.8*reach,y=ay+(targetY-ay)*reach+Math.sin(phase*2*Math.PI-.8)*1.05*reach*(moving?1:0);
+  cursor.dataset.petCat='';stage.dataset.loungePet=left?'left':'right';petHandArt.style.display='';
+  petArm.setAttribute('d','M'+ax+' '+ay+' Q'+(ax+(x-ax)*.63)+' '+(Math.min(y,ay)-4)+' '+x+' '+y);
+  petGlove.setAttribute('transform','translate('+x+' '+y+') scale('+(left?1:-1)+' 1)');
+  const heart=(elapsed%2520)/2520;
+  petHeart.setAttribute('transform','translate('+(targetX+4*heart)+' '+(targetY-6-19*heart)+')');
+  petHeart.setAttribute('opacity',moving?Math.max(0,.80*Math.sin(Math.PI*heart)*Math.min(1,elapsed/550)):0);
+  if(moving)petFrame=requestAnimationFrame(render);
+ }
+ render(start);
 }
 // Press just the fabric under the player. Work from the isolated sofa
 // once per landing, so the nearby cat, pillows and rug stay independent.
@@ -868,7 +976,7 @@ function landOnSofa(from,angle,prev){
  const duration=animate()?Math.round(640+Math.min(220,span*1.05)):0;
  cursor.style.setProperty('--sit-time',duration+'ms');
  pressCushion(seat,duration);
- if(!duration)return;
+ if(!duration)return 0;
  const lift=prev?Math.min(28,8+span*.14):Math.min(22,11+span*.09);
  const sign=dx>0?-1:1;
  // Use the displayed position on each click, even halfway through a hop.
@@ -889,6 +997,7 @@ function landOnSofa(from,angle,prev){
  const delta=Math.atan2(Math.sin(angle-seat.dir),Math.cos(angle-seat.dir));
  arrow.animate([{transform:'rotate('+(seat.dir+Math.PI/2+delta)+'rad)'},{transform:'rotate('+(seat.dir+Math.PI/2)+'rad)'}],
   {duration:duration*.72,easing:'cubic-bezier(.21,.59,.29,1)'});
+ return duration;
 }
 function startWiiLoad(from,place){
  const settle=()=>{
@@ -940,14 +1049,86 @@ function startWiiLoad(from,place){
  }
  run(start);
 }
+// The office chair turns around its gas lift, not in the plane of the screen.
+let deskSwivel=0,deskTurn=null;
+function stopDeskSwivel(){
+ cancelAnimationFrame(deskSwivel);deskSwivel=0;
+ if(!deskTurn)return;
+ applyPlayerFacing(heading);
+ const {chair,canvas,oldOpacity}=deskTurn;
+ chair.style.opacity=oldOpacity;canvas.remove();deskTurn=null;
+}
+function startDeskSwivel(place){
+ const chair=$('layered-desk-chair');
+ if(!animate()||!chair?.naturalWidth||chair.hidden)return;
+ const canvas=document.createElement('canvas');canvas.width=240;canvas.height=276;
+ canvas.className='desk-chair-swivel';canvas.setAttribute('aria-hidden','true');
+ for(const k of ['left','top','width','height','transform','transformOrigin','zIndex'])canvas.style[k]=chair.style[k];
+ Object.assign(canvas.style,{position:'absolute',pointerEvents:'none'});
+ chair.after(canvas);
+ deskTurn={chair,canvas,oldOpacity:chair.style.opacity};
+ const ctx=canvas.getContext('2d'),at=performance.now();
+ ctx.scale(3,3);ctx.lineJoin='round';
+ function paint(yaw){
+  const sn=Math.sin(yaw),cs=Math.cos(yaw);
+  // Project the turning upholstery into the same shallow isometric view as the desk.
+  const point=([x,y,h])=>[36+x*cs-y*sn,52+.43*(x*sn+y*cs)-h];
+  const poly=(pts,fill,ink='#311d33',stroke=1.3)=>{
+   ctx.beginPath();
+   pts.map(point).forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+   ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=stroke;ctx.stroke();
+  };
+  const cushion=(h)=>[[-19,-13,h],[-14,-17,h],[15,-17,h],[20,-12,h],[20,11,h],[15,16,h],[-14,16,h],[-20,10,h]];
+  const back=(y)=>[[-18,y,3],[-18,y,41],[-14,y,47],[13,y,49],[18,y,44],[18,y,11],[14,y,4]];
+  const arm=(x)=>{
+   poly([[x,-10,-3],[x,-10,9],[x,8,10],[x,8,-3]],'#56364a','#392239',2);
+   poly([[x-2,-11,9],[x+2,-11,10],[x+2,8,11],[x-2,9,10]],'#715068','#392239');
+  };
+  function paddedBack(){
+   const near=back(14),far=back(20);
+   // The upholstered shell has actual side thickness and a rounded bevel.
+   for(const i of [0,1,2,3,4,5,6]){
+    const j=(i+1)%near.length;
+    poly([near[i],near[j],far[j],far[i]],i<3?'#79404a':'#533448','#33233b',.85);
+   }
+   const away=cs>=0;
+   poly(away?far:near,away?'#574258':'#a24e4b');
+   poly([[-15,away?20.1:13.9,39],[-12,away?20.1:13.9,44],[13,away?20.1:13.9,46],[14,away?20.1:13.9,42]],away?'#77586b':'#d37b66',away?'#77586b':'#d37b66',.5);
+  }
+  if(cs<0)paddedBack();
+  arm(sn>=0?-21:21);
+  poly(cushion(-2),'#56364c');poly(cushion(2),'#9b4b4a');
+  poly([[-15,-13,2.2],[14,-13,2.2],[15,-10,2.2],[-16,-10,2.2]],'#c67462','#c67462',.5);
+  if(cs>=0)paddedBack();
+  arm(sn>=0?21:-21);
+ }
+ function frame(now){
+  if(!deskTurn)return;
+  if(seat!==place||!animate()||chair.hidden){stopDeskSwivel();heading=target=place.dir;applyPlayerFacing(heading);return}
+  const p=Math.min(1,Math.max(0,(now-at-180)/1180));
+  const t=p*p*(3-2*p),angle=t*2*Math.PI;
+  if(p>=1){stopDeskSwivel();heading=target=place.dir;applyPlayerFacing(heading);return}
+  const blend=Math.min(1,t*22,(1-t)*22);
+  ctx.clearRect(0,0,80,92);
+  // Keep the painted casters and column completely stationary during the turn.
+  ctx.drawImage(chair,0,chair.naturalHeight*.7,chair.naturalWidth,chair.naturalHeight*.3,0,64.4,80,27.6);
+  paint(angle-.72);
+  chair.style.opacity=String(1-blend);canvas.style.opacity=String(blend);
+  applyPlayerFacing(place.dir+angle);
+  deskSwivel=requestAnimationFrame(frame);
+ }
+ deskSwivel=requestAnimationFrame(frame);
+}
 stage.addEventListener('sit',({detail})=>{
  if(detail.kitchenStool!=null&&seat?.kitchenStool===detail.kitchenStool)return;
+ if(detail.desk&&seat?.desk)return;
  if(detail.beanbag&&seat?.beanbag&&Boolean(detail.wii)===Boolean(seat.wii))return;
  const from=!cursor.hidden?cursor.getBoundingClientRect():null,prev=seat?.sofa,angle=heading;
- hide(detail.sofa===true);seat=detail;cursor.hidden=false;if(!stage.classList.contains('player-active'))stage.classList.add('player-active');
+ hide();seat=detail;cursor.hidden=false;if(!stage.classList.contains('player-active'))stage.classList.add('player-active');
  cursor.dataset.seat='seated';cursor.dataset.drive='rest';cursor.dataset.animate=String(animate());
  heading=target=seat.dir;applyPlayerFacing(heading);resetWheel();
  cursor.style.left='calc('+seat.x/W*100+'% - 15px)';cursor.style.top='calc('+seat.y/H*100+'% - 28px)';
+ if(seat.desk)startDeskSwivel(seat);
  if(seat.wii){startWiiLoad(from,seat);return}
  if(seat.kitchenStool!=null){
   if(animate()){
@@ -964,16 +1145,19 @@ stage.addEventListener('sit',({detail})=>{
  }
  if(seat.sofa){
   cursor.dataset.lounge='true';
-  makeRoom(seat.x);landOnSofa(from,angle,prev);
+  const cat=$('layered-napping-cat');
+  const byCat=cat&&!cat.hidden&&seat.x>=406&&seat.x<=507;
+  const delay=landOnSofa(from,angle,prev);
+  if(byCat)startPetting(seat,delay||0);
  }else if(animate())cursor.animate([{translate:'0 -9px'},{translate:'0 2px',offset:.7},{translate:'0 0'}],{duration:310,easing:'ease-out'});
 });
-new ResizeObserver(()=>{if(seat?.sofa)pressCushion(seat,0)}).observe(stage);
+new ResizeObserver(()=>{if(sip)stopSip();if(seat?.sofa){pressCushion(seat,0);if(stage.dataset.loungePet&&!animate())startPetting(seat,0)}}).observe(stage);
 const beanbagSeat={area:[306,449,367,492],x:328,y:466,dir:Math.atan2(410-466,266-328),beanbag:true};
 const wiiConsoleArea=[242,452,273,471];
 const seats=[
  beanbagSeat,
  {area:sofaArea,x:393,y:402,dir:-1.03,sofa:true},
- {area:[961,381,1023,457],x:991,y:427,dir:-2},
+ {area:[961,381,1023,457],x:991,y:427,dir:-2,desk:true},
  {area:[1107,184,1172,248],x:1137,y:224,dir:-2.3}
 ];
 function sitAt(detail){stage.dispatchEvent(new CustomEvent('sit',{detail}))}
@@ -1083,6 +1267,8 @@ for(const [i,x,y] of [[0,271,327],[1,304,320],[2,339,312]]){
   const place=stage.kitchenStoolSeat?.(i);if(place)sitAt(place);
  });
 }
+for(const mug of loungeMugs)focusTarget('Drink from the '+mug.name+' coffee mug',mug.box,()=>drinkLoungeMug(mug));
+focusTarget('Sit beside and pet the cat',[403,365,425,410],()=>sitAt(cushionAt(412,402)));
 focusTarget('Open mailbox',[701,646,766,735],()=>stage.dispatchEvent(new Event('open-mailbox')));
 stage.addEventListener('click',e=>{
  if(e.target.closest('button,input,select,details'))return;
@@ -1096,6 +1282,8 @@ stage.addEventListener('click',e=>{
   }
  }
  if(!enabled())return;
+ const mug=loungeMugs.find(m=>within(m.box,x,y));
+ if(mug&&onArt('coffee-table',e)){e.stopImmediatePropagation();drinkLoungeMug(mug);return}
  if(onArt('lounge-wii-console',e)){playWii(x,y);return}
  const stool=stage.kitchenStoolSeat?.(e);
  if(stool){sitAt(stool);return}
@@ -1172,6 +1360,10 @@ if(u<0||v<0||u>rect.width||v>rect.height||e.target?.closest?.('#hud')){
 }
 leaveViewport();
 if(exitTarget){exitTarget={cx:e.clientX,cy:e.clientY};return}
+if(sip){
+ if(Math.hypot(u-sip.x*rect.width/W,v-sip.y*rect.height/H)<19)return;
+ hide();
+}
 if(seat){
  const [l,t,r,b]=seat.area,x=u*W/rect.width,y=v*H/rect.height;
  if(seat.sofa){

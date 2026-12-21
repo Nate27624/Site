@@ -244,6 +244,30 @@ sprite('dome-crown','Observatory • complete arch',[606,-42,310,52],()=>{
   }
  }
  draw.putImageData(pixels,0,0);g.drawImage(cap,inset,-42,w,52);
+ // The chain loads a crown yoke, not the glazing. The yoke spreads
+ // its weight out to the paired arches through the riveted saddle plates.
+ g.save();g.translate(domeAxis,0);
+ const rear=new Path2D('M-56-24Q0-39 56-24');
+ g.lineCap='round';g.lineWidth=4.8;g.strokeStyle='#3d2738';g.stroke(rear);
+ g.lineWidth=2.65;g.strokeStyle='#97614d';g.stroke(rear);
+ for(const side of [-1,1]){
+  g.save();g.scale(side,1);
+  const strut=new Path2D('M3-33L28-27 47-24');
+  g.lineWidth=5;g.strokeStyle='#463043';g.stroke(strut);
+  g.lineWidth=2.65;g.strokeStyle='#b87b55';g.stroke(strut);
+  path('#ecc2949e',.68,4,-34.2,27,-28.2,46,-25.2);
+  const plate=new Path2D('M40-26L48-29 55-26 54-21 46-20 40-23Z');
+  g.fillStyle=ramp(45,-29,49,-20,'#c28862','#916049','#503243');g.fill(plate);
+  g.strokeStyle='#482c3c';g.lineWidth=.72;g.stroke(plate);
+  oval(45.3,-24,1.3,1.0,'#e5bb88','#523843',.45);
+  oval(51,-24.6,1.15,.9,'#ddab7a','#523843',.45);
+  g.restore();
+ }
+ const front=new Path2D('M-54-24Q0-16 54-24');
+ g.lineWidth=4.5;g.strokeStyle='#493143';g.stroke(front);
+ g.lineWidth=2.5;g.strokeStyle='#ac704f';g.stroke(front);
+ path('#e6b482a8',.62,-35,-22.3,-17,-20.8,0,-20.25,17,-20.8,35,-22.3);
+ g.restore();
  // The dome crown, hanging chain, rings and floor dial share one axis.
  // Copy the chain across the cut with a short overlap behind the rig.
  if(accents.naturalWidth){
@@ -255,8 +279,15 @@ sprite('dome-crown','Observatory • complete arch',[606,-42,310,52],()=>{
   }
   g.globalAlpha=1;
  }
- oval(domeAxis,-36,4.2,2.25,'#8e5544','#3e2b40',.75);
- oval(domeAxis,-36.4,2.6,1,'#c58b65');
+ // The paired ceiling members close around an octagonal forged hub.
+ g.save();g.translate(domeAxis,-32.6);
+ const hub=new Path2D('M-7.1-1.1L-4.6-4.4H4.6L7.1-1.1V1.4L4.25 4.35H-4.25L-7.1 1.4Z');
+ g.fillStyle=ramp(0,-4.4,0,4.5,'#dfa576','#ab704d','#69443f');g.fill(hub);
+ g.strokeStyle='#4a3040';g.lineWidth=.95;g.stroke(hub);
+ path('#efd3a0',.73,-4.4,-3.4,4.3,-3.4,6.15,-1.0);
+ for(const x of [-4.25,4.25])oval(x,.5,1.0,.9,'#d9aa74','#684642',.45);
+ oval(0,3.8,2.4,1.45,'#986347','#51333a',.68);
+ g.restore();
 });
 sprite('deck-underside','Basement • finished lower stone edge',[605,751,377,46],()=>{
  const original=$('layered-house');
@@ -666,10 +697,10 @@ nookPart('library-arch','Library • masonry arch',[503,80,150,222],[0,0,192,300
   halo(64,167,54,'#ff9c32',.16+.014*sin(t*.89));
  });
 // Fill the alcove under the sill independently of the moving books.
-sprite('library-recess','Library • walnut recess',[544,203,83,119],()=>{
- const recess=new Path2D('M0 16L82 0V98L0 118Z');
+sprite('library-recess','Library • walnut recess',[544,203,83,111],()=>{
+ const recess=new Path2D('M0 16L82 0V91L0 110Z');
  g.fillStyle=ramp(0,0,72,93,'#52282a','#241523','#432123');g.fill(recess);
- path('#321820',5,2,113,79,95);path('#ae6440',1.3,2,111,79,93);
+ path('#321820',4,2,107,79,89);path('#ae6440',1.3,2,105,79,87);
 });
 nookPart('library-ivy','Library • climbing ivy',[616,163,47,74],[145,112,67,105],
  'M151 136L158 132 166 137 171 124 177 128 179 117 184 121 181 132 193 128 190 134 184 138 197 140 193 144 178 142 185 149 174 147 179 154 171 153 176 163 169 161 174 174 168 170 171 186 164 180 164 197 157 207 155 194 159 182 153 188 156 174 151 176 154 161 149 167 149 152 145 150 154 144Z',
@@ -700,7 +731,9 @@ function shelfAtRest(id){
  return !shelf.rows.some(row=>row.hover?.some(pop=>pop>.005));
 }
 for(const [index,id] of libraryIds.entries()){
- const box=[547+39*index,217-8*index,40,109];
+ // Keep the shared countertop fixed. Bring the floor contacts up to the
+ // receding line of the grandfather clock's plinth, not the canvas edge.
+ const box=[547+39*index,217-8*index,40,101];
  rowOfBooks(id,[682,690,696,702,708,714,719,723,727],[21,21,18,22,21,21,20,19],276,.21,0,true);
  rowOfBooks(id,[682,690,696,703,709,716,721,727],[18,20,18,21,19,19,18],307,.235,.14,true);
  rowOfBooks(id,[682,687,692,697,703,710,716,722,727],[19,19,20,19,20,20,18,18],338,.24,.28,true);
@@ -731,7 +764,9 @@ nookPart('open-journal','Library • enchanted journal',[542,240,97,106],[94,217
  (t,a,paint)=>{
   paint();
   const turning=a<1.65;
-  const idle=Math.max(0,sin(t*.58-1.4))**14;
+  const idlePhase=t%8.6;
+  const idle=idlePhase>1.1&&idlePhase<4.2
+   ?sin(PI*(idlePhase-1.1)/3.1)**2:0;
   const f=turning?Math.min(1,a/1.65):0;
   if(!motion.checked||reduce.matches)return;
   function leaf(progress){
@@ -757,7 +792,26 @@ nookPart('open-journal','Library • enchanted journal',[542,240,97,106],[94,217
     const p=(f-i*.052)/.62;if(p<=0||p>=1)continue;
     star(158+30*sin(i*4+p*2),273-47*p,2.5*sin(p*PI),gold);
    }
-  }else leaf(idle*.055);
+  }else if(idle>.002){
+   // In the quiet cycle only the loose outer edge rises. The text, spine
+   // and stand do not translate, and the paper eases flat without popping.
+   const h=4.15*idle;
+   const corner=new Path2D();
+   corner.moveTo(170,248.5);
+   corner.bezierCurveTo(177,247.5-h*.15,186,256-h,195,265-h*.78);
+   corner.quadraticCurveTo(203,272-h*.58,203,277.6);
+   corner.quadraticCurveTo(198,270.6,193,269.3);
+   corner.quadraticCurveTo(182,255,170,248.5);
+   corner.closePath();
+   g.save();g.globalAlpha=.68*idle;
+   g.fillStyle=ramp(178,250,197,276,'#fff2cd','#f3c68b','#af6547');
+   g.fill(corner);
+   g.beginPath();g.moveTo(171,249-h*.11);
+   g.bezierCurveTo(178,248-h*.18,186,256-h,195,265-h*.78);
+   g.quadraticCurveTo(202,272-h*.58,203,277.6);
+   g.strokeStyle='#fff0c2';g.lineWidth=.7;g.stroke();
+   g.restore();
+  }
   halo(156,271,42,'#ffaf3b',.09+.22*sin(f*PI));
  });
 sprite('library-dust','Library • lamplit motes',[532,176,103,158],t=>{
@@ -862,7 +916,8 @@ art('desk-lamp','Corner lantern',[1096,283,74,87],[1400,379,87,105],(t,a)=>{
   gleam(1443,435,43,t);
  });
 });
-art('desk-keys','Keyboard and mouse',[986,358,60,18],[1254,452,86,24],(t,a)=>{
+art('desk-keys','Keyboard and mouse',[995,354,60,18],[1254,452,86,24],(t,a)=>{
+ contact(1294,470,27,3);contact(1328,473,7,2);
  cut('M1264.5 464.5L1279.5 455 1323.5 465 1312 474Z M1321.5 473Q1326 462.5 1332.5 466.5Q1335.5 471.5 1325.5 475.5Z');
  if(a<1)halo(1268+30*a,462+5*a,5,'#98faff',.65);
 });
@@ -901,7 +956,7 @@ art('study-books','Study bookshelf',[893,251,115,65],[1127,316,133,79],(t,a)=>{
  cut('M1132 383L1139 382 1159 385 1226 365 1226 371.5 1159 394.5 1132 389Z');
  if(a<1.35)halo(1192,361,23,'#ffcf72',.26*sin(a*PI/1.35));
 });
-art('desk-mug','Steaming desk mug',[1066,331,28,45],[1331,413,43,67],(t,a)=>{
+art('desk-mug','Steaming desk mug',[1065,329,28,45],[1331,413,43,67],(t,a)=>{
  contact(1349,474,12,4);
  cut('M1338 455.5C1338 449.5 1354.5 450.5 1355 455.5L1355 459.5Q1363 459 1359.5 467L1355.5 468.5 1355 475.5Q1347 480.5 1338.5 475Z M1355 461.5L1355.5 466Q1360.5 462.5 1355 461.5Z');
  for(let j=0;j<18;j++){
@@ -1300,7 +1355,8 @@ art('gallery-print','Study • butterfly print',[863,328,38,35],[1074,395,54,59]
 art('hanging-pot','Study • hanging garden',[1004,271,39,39],[1230,340,46,47],(t,a)=>{
  g.translate(1.1*sin(t*.69),0);cut('M1236 346L1249 349.5 1269.5 351.5 1268 371 1264 367.5 1260.5 381 1249.5 383 1242 380 1240 375.5 1237.5 380 1236.5 370.5 1240 363Z');
 });
-art('desk-keyboard-left','Study • second keyboard',[936,357,32,12],[1157,455,57,20],(t,a)=>{
+art('desk-keyboard-left','Study • second keyboard',[931,353,32,12],[1157,455,57,20],(t,a)=>{
+ contact(1188,470,22,3);
  cut('M1160 470L1194.5 457.5 1210 462.5 1175.5 474.5Z');
 });
 // Only the four cutouts below use the second reference. Bake alpha once at source size.
@@ -1610,9 +1666,11 @@ addition('napping-cat','Sleeping ginger cat',[429,365,58,30],[547,473,76,37],
  'M551 501Q549 486 560 480Q569 473 585 479L591 481L595 477L600 481L606 479L610 487L613 495L620 497L619 501L610 501Q605 507 591 503L584 504Q582 509 575 505Q570 509 565 504Q554 505 551 501Z',
  (t,a,w,h)=>{
   oval(w*.48,h*.83,w*.43,3,'#48152866');
-  const lift=a<2?sin(a*PI/2)**2:0;
+  const pet=stage.dataset.loungePet;
+  const lift=!pet&&a<2?sin(a*PI/2)**2:0;
+  const purr=pet&&!reduce.matches ? .012*(1+sin(t*7)):0;
   g.translate(w*.5,h*.86);g.rotate(-.045*lift);
-  g.scale(1+.008*cos(2*t),1+.028*sin(2*t)+.13*lift);g.translate(-w*.5,-h*.86)
+  g.scale(1+.008*cos(2*t),1+.028*sin(2*t)+.13*lift+purr);g.translate(-w*.5,-h*.86)
  });
 // Workshop parts use coordinates relative to the reference's lower-right crop.
 // Keep the masks separate so a moving part never carries wall or floor pixels.
@@ -2012,7 +2070,7 @@ sprite('monitor-glow','Study • reflected screen light',[860,277,266,132],(t,a)
 function studyPart(id,label,box,rect,d,fn){
  nookPart(id,label,box,rect,d,fn,1040,80);
 }
-studyPart('desk-succulent','Study • succulent',[1093,342,23,34],[282,365,26,38],
+studyPart('desk-succulent','Study • succulent',[1092,340,23,34],[282,365,26,38],
  'M287 382L283 374 290 378 289 371 292 373 294 378 297 368 300 371 298 377 305 374 304 378 299 382 304 383 303 396 294 400 287 397Z',
  (t,a,paint)=>{contact(295,397,11,3);pivot(295,398,.013*sin(t*.56)+.09*sin(6*a)*Math.exp(-2*a),paint)});
 art('balcony-palm','Terrace • broadleaf palm',[1036,442,83,83],[300,510,70,81],palm);
@@ -2119,6 +2177,7 @@ sprite('table-light','',[0,0,300,216],(t,a)=>{
  halo(164,58,58,'#49eeff',.24+.42*Math.exp(-a));
  for(let i=0;i<3;i++)oval(164,43,Math.abs(39*cos(t*.55+i*PI/3)),39,null,'#d2ffffbf',1.55);
  for(let i=0;i<2;i++){
+  if(stage.dataset.loungeLiftedMug===(i?'right':'left'))continue;
   const x=i?239:74;
   for(let k=0;k<19;k++){
    const f=(k/19+t*.36+i*.35)%1;

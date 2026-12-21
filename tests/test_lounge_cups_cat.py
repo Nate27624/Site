@@ -1,0 +1,75 @@
+"""Drink both table mugs and pet the cat without moving its nap spot."""
+import re
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import expect, sync_playwright
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+root = Path(__file__).resolve().parents[1]
+server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(root)))
+Thread(target=server.serve_forever, daemon=True).start()
+
+try:
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for motion in ['no-preference', 'reduce']:
+            page = browser.new_page(viewport={'width': 1344, 'height': 756}, reduced_motion=motion)
+            errors = []
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full')
+            stage = page.locator('#layered-stage')
+            player = stage.locator('#layered-player')
+            cup_table = stage.locator('#layered-coffee-table')
+            cat = stage.locator('#layered-napping-cat')
+            page.wait_for_function("""()=> {
+                const cat=document.getElementById('layered-napping-cat');
+                return !cat.hidden&&cat.getContext('2d').getImageData(70,31,1,1).data[3]>80
+                 &&document.getElementById('layered-coffee-table').naturalWidth>0;
+            }""")
+            box = stage.bounding_box()
+            def point(x, y):
+                return box['x'] + x * box['width'] / 1344, box['y'] + y * box['height'] / 756
+
+            cat_before = cat.bounding_box()
+            for side, x in [('left', 464), ('right', 550)]:
+                page.mouse.click(*point(x, 448))
+                expect(player).to_have_attribute('data-lounge-drink', side)
+                expect(cup_table).to_have_css('opacity', '0')
+                expect(player.locator('.sip-mug image')).to_have_attribute('href', re.compile('^data:image/png'))
+                expect(cup_table).not_to_have_css('opacity', '0', timeout=3000)
+                expect(player).not_to_have_attribute('data-lounge-drink', side)
+
+            page.get_by_role('button', name='Drink from the left coffee mug').press('Enter')
+            expect(player).to_have_attribute('data-lounge-drink', 'left')
+            page.mouse.move(*point(780, 474))
+            expect(player).not_to_have_attribute('data-lounge-drink', 'left')
+            expect(cup_table).not_to_have_css('opacity', '0')
+
+            page.mouse.click(*point(416, 397))
+            expect(player).to_have_attribute('data-seat', 'seated')
+            expect(stage).to_have_attribute('data-lounge-pet', 'left')
+            assert cat.bounding_box() == cat_before
+            assert cat.evaluate("(node)=>node.style.translate===''"), 'the cat must not switch cushions'
+            pose_a = player.locator('.pet-glove').get_attribute('transform')
+            page.wait_for_timeout(230)
+            pose_b = player.locator('.pet-glove').get_attribute('transform')
+            assert (pose_a == pose_b) == (motion == 'reduce')
+            page.mouse.move(*point(605, 487))
+            expect(stage).not_to_have_attribute('data-lounge-pet', 'left')
+            assert cat.bounding_box() == cat_before
+
+            page.get_by_role('button', name='Sit beside and pet the cat').press('Enter')
+            expect(stage).to_have_attribute('data-lounge-pet', 'left')
+            assert not errors, errors
+            page.close()
+        browser.close()
+finally:
+    server.shutdown()
+print('Both original cups can be lifted and replaced, and the cat stays put during petting')
