@@ -22,7 +22,7 @@ try:
             page = browser.new_page(viewport={'width': 1344, 'height': 756}, reduced_motion=reduced)
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
-            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=220&debug=1')
+            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=221&debug=1')
             screen = page.locator('#layered-mountain-screen')
             seat = page.locator('#layered-lounge-beanbag')
             expect(screen).to_be_visible()
@@ -44,6 +44,14 @@ try:
                 }
                 return true;
             }'''), 'The seat is softly shaded fabric, not a dark cutout.'
+            assert screen.evaluate('''c=>{
+                const g=c.getContext('2d'),lit=(x,y)=>{
+                    const [r,gg,b,a]=g.getImageData((4+x)*2,(10+y-.21*x)*2,1,1).data;
+                    return r>120&&r>b*1.5&&a===255;
+                };
+                return [11,16,20,25,30,35].filter(x=>lit(x,24)).length>=5
+                    && [14,20,25,31].some(x=>lit(x,13));
+            }'''), 'The close-up fire fills a wide area of the TV.'
             chair_before = seat.evaluate('c=>c.toDataURL()')
             assert screen.bounding_box()['y'] < seat.bounding_box()['y']
             result = screen.evaluate("""async c=>{
@@ -72,9 +80,20 @@ try:
                         .every(id=>alpha(id,237,469)===0&&alpha(id,262,472)===0);
             }''')
             if reduced=='reduce':
-                page.get_by_role('button',name='Sit on beanbag and play Wii').press('Enter')
+                page.get_by_role('button',name='Sit on beanbag').press('Enter')
+            else:
+                page.mouse.click(328,466)
+            expect(player).to_have_attribute('data-seat','seated')
+            expect(stage).not_to_have_attribute('data-lounge-wii','playing')
+            expect(player.locator('.wii-disc')).to_be_hidden()
+            expect(remote).to_be_hidden()
+            if reduced=='reduce':
+                page.get_by_role('button',name='Load Wii disc and play bowling').press('Enter')
                 expect(stage).not_to_have_attribute('data-wii-loading','approach')
             else:
+                # Tapping the neighboring SNES must not start the Wii.
+                page.mouse.click(286,454)
+                expect(stage).not_to_have_attribute('data-wii-loading','approach')
                 stage.evaluate('''s=>{
                     window.loadSteps=[];
                     window.sawBoot=false;
@@ -89,7 +108,8 @@ try:
                     }).observe(s,{attributes:true,attributeFilter:['data-wii-loading']});
                 }''')
                 disc=player.locator('.wii-disc')
-                page.mouse.click(328,466)
+                page.mouse.click(255,463)
+                page.mouse.move(257,464)
                 expect(disc).to_be_visible()
                 expect(player).to_have_attribute('data-seat','loading')
                 expect(remote).to_be_hidden()
@@ -147,7 +167,7 @@ try:
                 return r>b*.7;
             }''')
             if reduced!='reduce':
-                page.mouse.click(328,466)
+                page.mouse.click(255,463)
                 expect(player).to_have_attribute('data-seat','loading')
                 page.mouse.move(567,505)
                 expect(player.locator('.wii-disc')).to_be_hidden()
@@ -159,7 +179,24 @@ try:
             expect(player).to_have_attribute('data-lounge','true')
             assert not errors, errors
             page.close()
+        # Use actual touch events on a letterboxed mobile scene.
+        phone=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,reduced_motion='reduce')
+        phone.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=221')
+        stage=phone.locator('#layered-stage')
+        expect(phone.locator('#layered-lounge-wii-console')).to_be_visible()
+        phone.wait_for_function('''() => document.getElementById('layered-lounge-wii-console')
+            .getContext('2d').getImageData(38,52,1,1).data[3]===255''')
+        def tap(x,y):
+            bounds=stage.bounding_box()
+            phone.touchscreen.tap(bounds['x']+bounds['width']*x/1344,
+                                  bounds['y']+bounds['height']*y/756)
+        tap(328,466)
+        expect(phone.locator('#layered-player')).to_have_attribute('data-seat','seated')
+        expect(stage).not_to_have_attribute('data-lounge-wii','playing')
+        tap(255,463)
+        expect(stage).to_have_attribute('data-lounge-wii','playing')
+        phone.close()
         browser.close()
 finally:
     server.shutdown()
-print('The Wii and SNES render, the pointer loads the disc before Wii bowling, and standing restores the fireplace')
+print('The close-up hearth, separate Wii and beanbag controls, disc loading, and touch all pass')

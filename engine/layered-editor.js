@@ -1328,53 +1328,67 @@ sprite('mountain-screen','Lounge • fireside television',[239,386,55,50],t=>{
  const playing=stage.dataset.loungeWii==='playing';
  if(stage.wiiBootAt!=null&&(!playing||now<stage.wiiStartedAt)&&!frozen){paintWiiBoot(now);g.restore();return}
  if(playing){paintWiiBowling(now);g.restore();return}
- g.fillStyle='#342037';g.fillRect(-1,-1,48,41);
- for(let y=3;y<29;y+=5)path('#582b40',.5,0,y,46,y);
- g.fillStyle='#5d3434';g.fillRect(0,29,46,10);
- path('#3d2634',.7,0,30,46,30);path('#784440',.7,0,34,46,34);
- // Little moonlit window to the right of the hearth.
- g.fillStyle='#a46553';g.fillRect(31,5,11,15);
- g.fillStyle='#211c45';g.fillRect(32,6,9,13);
- oval(38,8.8,1.55,1.5,'#efe4ba');
- g.fillStyle='#57658a';g.fill(new Path2D('M32 15L34 11L37 15L39 12L42 16V19H32Z'));
- g.fillStyle='#a8bfd1';g.fill(new Path2D('M32 15L34 11L35.6 13.5L34.5 13L33.6 14.3ZM37 15L39 12L40.4 14L39.3 13.8Z'));
- path('#a46553',.7,36.9,6,36.9,19);path('#a46553',.7,32,12.5,41,12.5);
- // Masonry and firelight within the set.
- const hearth=new Path2D('M4 29V17Q4 10 12 9H21Q28 10 28 17V29Z');
- g.fillStyle='#895054';g.fill(hearth);
- g.save();g.clip(hearth);
- for(let y=13;y<30;y+=4){
-  path('#4c303d',.65,4,y,28,y);
-  for(let x=7+y%3;x<27;x+=6)path('#55313c',.55,x,y,x,y+4);
+ // Close-up: a dark firebox frames the flames without competing with them.
+ g.fillStyle=ramp(0,1,46,39,'#392026','#211521','#301824');g.fillRect(-1,-1,48,41);
+ for(let y=2;y<31;y+=4.8){
+  path('#70403848',.45,0,y,46,y);
+  for(let x=-3+(Math.floor(y/4)%2)*5;x<46;x+=10)path('#73504849',.42,x,y,x,y+4.8);
  }
- g.restore();
- g.fillStyle='#251929';g.fill(new Path2D('M8 27V18Q8 12 14 12H19Q24 12 24 18V27Z'));
- g.fillStyle='#b67764';g.fillRect(3,28,26,2.4);
- g.fillStyle='#a35d49';g.fillRect(5,10,22,1);
- halo(16,24,13,'#ff793a',.33+.055*sin(t*2.5));
- for(const [x,y,r,w] of [[11.8,25.7,-.16,6.1],[17.4,26.3,.16,6.3]]){
-  g.save();g.translate(x,y);g.rotate(r);g.fillStyle='#783f30';g.fillRect(-1,-.8,w,1.7);
-  g.fillStyle='#d48349';g.fillRect(-.6,-1,w-1,.6);g.restore();
+ g.fillStyle=ramp(0,28,0,39,'#512a2b','#261923','#4e2b2a');
+ g.fillRect(0,28,46,12);
+ halo(23,29,28,'#f86b27',.55+.035*sin(t*1.4));
+ halo(23,23,25,'#c53b24',.24+.025*sin(t*1.08+1));
+ // Ash and little ember beds between the crossed logs.
+ for(let i=0;i<35;i++){
+  const x=3+(i*17.23)%40,y=30+(i*7.81)%6;
+  g.fillStyle=i%5?'#6b3731':'#ad5740';
+  g.fillRect(x,y,.63+i%3*.42,.38+i%2*.43);
  }
- const tongue=(x,base,w,h,lean,color)=>{
-  const f=new Path2D();
-  f.moveTo(x-w,base);
-  f.bezierCurveTo(x-w*1.12,base-h*.23,x+lean*.05,base-h*.53,x+lean,base-h);
-  f.bezierCurveTo(x+w*.4+lean,base-h*.57,x+w*1.1,base-h*.36,x+w,base);
-  f.closePath();g.fillStyle=color;g.fill(f);
- };
- tongue(16.3,25.4,5.9,9.4+1.25*sin(t*4.4),-1.25+1.45*cos(t*3.5),'#f46a38');
- tongue(18.6,25.1,3.45,7.3+1.3*sin(t*5.1+1),1.8+sin(t*4.2),'#ff9d45');
- tongue(14.7,25.2,2.9,6.3+sin(t*5.7),-.38+sin(t*3.9),'#ffbd58');
- tongue(16.2,25.4,2.6,4.1+sin(t*4.7),.5,'#ffe49d');
- for(let i=0;i<4;i++){
-  const p=(t*(.58+i*.045)+i*.253)%1;
-  g.globalAlpha=sin(p*PI)*.85;g.fillStyle=i%2?'#ff9e63':'#ffdd9b';
-  g.fillRect(12+i*2+1.3*sin(p*4+i),24-p*(9+i*.5),.62,.69);
+ function tongue(x,base,w,h,lean,colors){
+  const flame=new Path2D();
+  flame.moveTo(x-w,base);
+  flame.bezierCurveTo(x-w*1.22,base-h*.36,x+lean*.63-w*.25,base-h*.55,x+lean,base-h);
+  flame.bezierCurveTo(x+lean+w*.63,base-h*.69,x+w*.27,base-h*.46,x+w*.78,base-h*.32);
+  flame.bezierCurveTo(x+w*1.08,base-h*.14,x+w*.82,base-h*.06,x+w,base);
+  flame.closePath();
+  g.fillStyle=ramp(x,base,x+lean,base-h,...colors);g.fill(flame);
+ }
+ // A few broad, slow flames bend and breathe at different rates.
+ tongue(13.5,31,9.5,24+2.7*sin(t*1.8),-4+2.7*sin(t*2.05),
+  ['#e64c22','#ec692a','#b74623bd','#9e3d3408']);
+ tongue(31.5,31.8,10.2,24+2.4*sin(t*1.51+1),5+2.2*cos(t*1.72),
+  ['#f36a26','#eb7427','#e3682dc2','#a33f2908']);
+ tongue(22.7,32.2,10.4,29.5+2.5*sin(t*1.44+2),-2+2.8*sin(t*1.74+.45),
+  ['#f3872c','#ffaf4a','#fc8d3ed8','#de541b16']);
+ tongue(18.6,31.6,6.7,18+2.05*sin(t*2.12+1),-2.9+sin(t*2.25),
+  ['#ffc951','#ffc360','#ffa44dab','#f4722a15']);
+ tongue(29.1,32,6.9,20.2+1.8*sin(t*1.86+3),3.7+1.6*cos(t*1.55),
+  ['#ffc345','#ffd374','#ffb3519c','#fc8c4411']);
+ tongue(23.7,31.7,5.4,19+1.7*cos(t*2.2),-.35+sin(t*1.7),
+  ['#fff2a3','#ffde80','#ffd771b8','#ffaf4111']);
+ for(const [x,y,a,w] of [[8.5,30.7,-.11,23],[21,34.8,-.13,19.5],[11,36.1,.06,18]]){
+  g.save();g.translate(x,y);g.rotate(a);
+  g.fillStyle=ramp(0,-2,0,3,'#af5633','#64372c','#392327');g.fillRect(0,-1.7,w,4);
+  oval(w, .3,2.05,2.15,'#9c553e','#d3884a',.47);
+  oval(w+.13,.18,1.12,1.22,'#733a32','#d18554',.4);
+  path('#e87c40b8',.63,1,-1.1,w*.7,-1.42,w-2,-1.2);
+  path('#42252d',.58,2,.35,6.2,.08,11,.65,w-2,.28);g.restore();
+ }
+ for(let i=0;i<14;i++){
+  const x=4.1+(i*13.53)%37,y=32.2+(i*3.7)%6;
+  g.globalAlpha=.4+.28*sin(t*2.15+i*1.81);
+  g.fillStyle=i%3?'#ed6738':'#ffbd53';g.fillRect(x,y,.75+i%4*.38,.55+i%2*.42);
+ }
+ for(let i=0;i<8;i++){
+  const f=(t*(.20+i*.011)+i*.241)%1;
+  const x=11+(i*7.1)%23+3.2*sin(f*3.7+i),y=32-f*(24+i%4);
+  g.globalAlpha=sin(f*PI)**1.3*.92;
+  g.fillStyle=i%3?'#ff9b53':'#ffdd89';
+  g.fillRect(x,y,.47+i%3*.24,.53+i%2*.42);
  }
  g.globalAlpha=1;
- for(let y=1;y<40;y+=2.8){g.fillStyle='#26163924';g.fillRect(0,y,46,.34)}
- path('#e7b69565',.6,1,1.4,44,1.4);
+ for(let y=1;y<40;y+=2.8){g.fillStyle='#35182b25';g.fillRect(0,y,46,.31)}
+ path('#efad7766',.48,1,1.4,44,1.4);
  g.restore();
 });
 sprite('lounge-beanbag','Lounge • black beanbag',[294,441,81,59],()=>{

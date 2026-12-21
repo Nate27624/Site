@@ -941,7 +941,7 @@ function startWiiLoad(from,place){
  run(start);
 }
 stage.addEventListener('sit',({detail})=>{
- if(detail.wii&&seat?.wii)return;
+ if(detail.beanbag&&seat?.beanbag&&Boolean(detail.wii)===Boolean(seat.wii))return;
  const from=!cursor.hidden?cursor.getBoundingClientRect():null,prev=seat?.sofa,angle=heading;
  hide(detail.sofa===true);seat=detail;cursor.hidden=false;if(!stage.classList.contains('player-active'))stage.classList.add('player-active');
  cursor.dataset.seat='seated';cursor.dataset.drive='rest';cursor.dataset.animate=String(animate());
@@ -954,8 +954,10 @@ stage.addEventListener('sit',({detail})=>{
  }else if(animate())cursor.animate([{translate:'0 -9px'},{translate:'0 2px',offset:.7},{translate:'0 0'}],{duration:310,easing:'ease-out'});
 });
 new ResizeObserver(()=>{if(seat?.sofa)pressCushion(seat,0)}).observe(stage);
+const beanbagSeat={area:[306,449,367,492],x:328,y:466,dir:Math.atan2(410-466,266-328),beanbag:true};
+const wiiConsoleArea=[242,452,273,471];
 const seats=[
- {area:[306,449,367,492],x:328,y:466,dir:Math.atan2(410-466,266-328),wii:true},
+ beanbagSeat,
  {area:sofaArea,x:393,y:402,dir:-1.03,sofa:true},
  {area:[961,381,1023,457],x:991,y:427,dir:-2},
  {area:[1107,184,1172,248],x:1137,y:224,dir:-2.3}
@@ -968,16 +970,19 @@ function focusTarget(label,[l,t,r,b],activate){
  el.addEventListener('click',e=>{e.stopPropagation();activate()});stage.append(el)
 }
 for(const [i,place] of seats.entries()){
- focusTarget(['Sit on beanbag and play Wii','Sit on sofa','Sit in desk chair','Sit in greenhouse'][i],place.area,()=>sitAt(place));
+ focusTarget(['Sit on beanbag','Sit on sofa','Sit in desk chair','Sit in greenhouse'][i],place.area,()=>sitAt(place));
 }
+const playWii=(x=258,y=463)=>sitAt({...beanbagSeat,wii:true,pointer:{x,y}});
+focusTarget('Load Wii disc and play bowling',wiiConsoleArea,()=>playWii());
 focusTarget('Open mailbox',[701,646,766,735],()=>stage.dispatchEvent(new Event('open-mailbox')));
 stage.addEventListener('click',e=>{
  if(!enabled()||e.target.closest('button,input,select,details'))return;
  const rect=stageRect(),x=(e.clientX-rect.left)*W/rect.width,y=(e.clientY-rect.top)*H/rect.height;
+ if(onArt('lounge-wii-console',e)){playWii(x,y);return}
  for(const place of seats){
   const [l,t,r,b]=place.area;
   if(!place.sofa&&(x<l||x>r||y<t||y>b))continue;
-  if(place.wii&&!onArt('lounge-beanbag',e))continue;
+  if(place.beanbag&&!onArt('lounge-beanbag',e))continue;
   if(place.sofa){
    if(!onArt('sofa',e))continue;
    if(onArt('napping-cat',e)||onArt('coffee-table',e)||onArt('lounge-books',e))return;
@@ -1046,7 +1051,20 @@ if(u<0||v<0||u>rect.width||v>rect.height||e.target?.closest?.('#hud')){
 }
 leaveViewport();
 if(exitTarget){exitTarget={cx:e.clientX,cy:e.clientY};return}
-if(seat){const [l,t,r,b]=seat.area,x=u*W/rect.width,y=v*H/rect.height;if(seat.sofa){const anchor=seat.pointer||{x:seat.x,y:seat.y};if(Math.hypot((x-anchor.x)*rect.width/W,(y-anchor.y)*rect.height/H)<18)return;if(animate()){leaveSofa(e,rect);return}}else if(x>=l-5&&x<=r+5&&y>=t-5&&y<=b+5)return;hide()}
+if(seat){
+ const [l,t,r,b]=seat.area,x=u*W/rect.width,y=v*H/rect.height;
+ if(seat.sofa){
+  const anchor=seat.pointer||{x:seat.x,y:seat.y};
+  if(Math.hypot((x-anchor.x)*rect.width/W,(y-anchor.y)*rect.height/H)<18)return;
+  if(animate()){leaveSofa(e,rect);return}
+ }else{
+  // Keep the sequence running if the mouse stays where the Wii was
+  // clicked, even though the character ends up sitting across the room.
+  if(seat.wii&&Math.hypot(u-seat.pointer.x*rect.width/W,v-seat.pointer.y*rect.height/H)<18)return;
+  if(x>=l-5&&x<=r+5&&y>=t-5&&y<=b+5)return;
+ }
+ hide();
+}
 const now=performance.now();
 if(last&&e.type==='pointermove'){
  steer(e.clientX-last.cx,e.clientY-last.cy,now);
