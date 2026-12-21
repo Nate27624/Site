@@ -454,7 +454,7 @@ menu.addEventListener('keydown',event=>{
  choices[target].focus();queueGuide();
 });
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-let sprayEnd=0,hoverTimer=0,hoverBlocked=false;
+let sprayEnd=0,hoverTimer=0,gameCloseTimer=0,hoverBlocked=false;
 function positionMenu(){
  const b=trigger.getBoundingClientRect();
  const mx=b.left+b.width/2,my=b.top+b.height/2;
@@ -517,12 +517,12 @@ function handoffMouse(){
  stage.removeAttribute('data-daily-dive-open');
 }
 function closeMenu(reason){
- clearSceneSpray();handoffMouse();menu.close(reason);
+ clearTimeout(gameCloseTimer);clearSceneSpray();handoffMouse();menu.close(reason);
 }
 function open(origin){
  if(menu.open)return;
  lastMenuMouse=origin||null;
- clearTimeout(hoverTimer);
+ clearTimeout(hoverTimer);clearTimeout(gameCloseTimer);
  hoverBlocked=true;enteredMenu=false;hideGuide();
  trigger.setAttribute('aria-expanded','true');
  menu.classList.remove('settled','splash-live');
@@ -554,6 +554,13 @@ trigger.addEventListener('click',clickWater);
 shadow.querySelector('.tail').addEventListener('click',clickWater);
 menu.addEventListener('click',event=>{
  event.stopPropagation();
+ if(event.defaultPrevented)return;
+ if(event.target.closest('a.game[href]')){
+  // Let the browser follow the link while the anchor is still visible.
+  clearTimeout(gameCloseTimer);
+  gameCloseTimer=setTimeout(()=>{if(menu.open)closeMenu('game-link')},0);
+  return;
+ }
  if(event.target!==menu)return;
  const r=menu.getBoundingClientRect();
  if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeMenu('backdrop');

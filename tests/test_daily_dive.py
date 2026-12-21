@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=197'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=198'
 links = [
     ('Krillion', 'https://krillion.io/'),
     ('Worldle', 'https://worldle.teuteuf.fr/'),
@@ -290,21 +290,40 @@ try:
                 expect(guide).not_to_have_attribute('data-idle','')
             # The guide cannot steal a mouse/touch click from a game.
             expect(guide).to_have_css('pointer-events', 'none')
-            if not opts.get('has_touch'):
-                # Verify a real game-link click launches a new tab and leaves the house open.
-                page.context.route(links[0][1], lambda route: route.fulfill(status=200, body='Link destination'))
-                with page.expect_popup() as popup:
-                    menu.get_by_role('link', name='Krillion', exact=False).click()
-                expect(popup.value.locator('body')).to_have_text('Link destination')
-                popup.value.close()
-                page.keyboard.press('Escape')
-            else:
-                tap(opts['viewport']['width']-6, 16)  # Touch dismisses on the backdrop.
+            # Game links open in a new tab and reset Daily Dive in the original tab.
+            page.context.route(links[0][1], lambda route: route.fulfill(status=200, body='Link destination'))
+            with page.expect_popup() as popup:
+                game=menu.get_by_role('link', name='Krillion', exact=True)
+                if opts.get('has_touch'):
+                    game.tap()
+                else:
+                    game.click()
+            expect(popup.value.locator('body')).to_have_text('Link destination')
+            expect(menu).to_be_hidden()
+            expect(guide).to_be_hidden()
+            expect(host.locator('.scene-spray i, .is-pointed')).to_have_count(0)
+            assert host.locator('dialog').evaluate("d=>d.returnValue")== 'game-link'
+            popup.value.close()
+            expect(menu).to_be_hidden()  # Returning does not reopen the old splash.
             expect(menu).to_be_hidden()
             expect(trigger).to_be_focused()
             expect(trigger).to_have_attribute('aria-expanded', 'false')
             expect(page.locator('#layered-stage')).not_to_have_attribute('data-daily-dive-open', '')
-            if not opts.get('has_touch'):
+            if opts.get('has_touch'):
+                x, bottom = point(75, 756)
+                tap(x,bottom+45)
+                expect(menu).to_be_visible()
+                tap(opts['viewport']['width']-6,16)
+                expect(menu).to_be_hidden()
+            else:
+                trigger.press('Enter')
+                expect(menu).to_be_visible()
+                with page.expect_popup() as keyboard_tab:
+                    menu.get_by_role('link',name='Krillion',exact=True).press('Enter')
+                expect(keyboard_tab.value.locator('body')).to_have_text('Link destination')
+                keyboard_tab.value.close()
+                expect(menu).to_be_hidden()
+                expect(trigger).to_be_focused()
                 page.mouse.move(*point(77, 710))
                 expect(menu).to_be_visible()
                 page.keyboard.press('Escape')
