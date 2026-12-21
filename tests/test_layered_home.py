@@ -39,6 +39,26 @@ try:
                     && z('garden-table')<z('tea-light') && z('tea-light')<z('garden-vines')
                     && z('study-rug')<z('workstation') && z('workstation')<z('desk-monitors') && z('desk-monitors')<z('desk-chair')
             }""")
+        # The exact pot beside the pond is replaced, but the rail and bank remain.
+        assert page.locator('#layered-lounge-palm').count()==0
+        assert page.locator('#layered-study-palm').is_visible()
+        assert page.locator('#layered-pond-balustrade').is_visible()
+        page.wait_for_function("""() => {
+            const frog=document.getElementById('layered-pond-frog');
+            if(!frog||frog.hidden)return false;
+            const g=frog.getContext('2d'),p=(x,y)=>g.getImageData(2*x,2*y,1,1).data;
+            const eye=p(14,10),skin=p(20,16),stone=p(27,40);
+            return eye[3]>200&&skin[3]>200&&skin[1]>skin[0]&&skin[1]>skin[2]
+                &&stone[3]>200&&stone[2]>stone[1]&&p(1,1)[3]===0;
+        }""")
+        assert page.evaluate("""()=>{
+            const box=id=>document.getElementById('layered-'+id).getBoundingClientRect();
+            const frog=box('pond-frog'),stage=box('stage');
+            return Math.abs(frog.x-stage.x-stage.width*407/1344)<1
+                && Math.abs(frog.bottom-stage.y-stage.height*586/756)<1
+                && +getComputedStyle(document.getElementById('layered-pond-frog')).zIndex
+                    > +getComputedStyle(document.getElementById('layered-koi-pond')).zIndex;
+        }""")
         room = page.locator('#arched-kitchen')
         room.wait_for(state='visible')
         assert room.locator('[data-kitchen-part^="cherry-stool-"]').count() == 3

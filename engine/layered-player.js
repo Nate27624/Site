@@ -54,7 +54,7 @@ const depthGroups=[
  ['coffee-table',[[0,66],[47,99],[100,71]]],
  ['lounge-books',95],
  ['media-console mountain-screen',[[0,80],[25,98],[100,78]]],
- ['blossom-tree',96],['tree-roots',94],['pond-lamp',96],
+ ['blossom-tree',96],['tree-roots',94],['pond-lamp',96],['pond-frog',92],
  ['workstation desk-monitors desk-keys desk-keyboard-left desk-mug desk-succulent',
   [[0,88],[15,99],[45,70],[85,99],[100,86]]],
  ['desk-chair',96],['portrait',98],
@@ -64,7 +64,7 @@ const depthGroups=[
  ['lab-bench lab-drawers lab-puppy lab-tools',[[0,74],[58,99],[100,78]]],
  ['server-rack',98],['lab-vials',96],['lab-core',97],['lab-bin',98],
  ['mailbox mail-post mail-door mail-letter mail-flag mail-garden',94],
- ...['lounge-palm','study-palm','potted-plant','balcony-palm','lab-planter']
+ ...['study-palm','potted-plant','balcony-palm','lab-planter']
    .map(id=>[id,96])
 ].map(([names,front])=>({ids:names.split(' '),front}));
 function contactY(front,u){

@@ -955,7 +955,39 @@ function palm(t,a){
  cut('M317 561.67Q335 549 352.33 561.33L350 571.33 348.33 581.67Q354 590.33 335.67 590.67Q316.33 590 320 581L319 570Z');
  pivot(335,563,.025*sin(t*.63)+.09*sin(a*5)*Math.exp(-a),()=>cut('M318 561.33L325.33 553 316.33 550.33 306 558Q304.33 541.33 326.67 542.67L313 532.67 325 536.33 320 522.67Q330.67 524 333 539.67Q342.67 522.33 357 529.67L345.33 538.67Q358.33 535.33 362.67 545.33L347 542.33 340 548Q354 544.67 360 559.67L344.67 552.67 350.33 560.33Q338 569.67 318 561.33Z'));
 }
-art('lounge-palm','Lounge palm',[400,535,68,79],[300,510,70,81],palm);
+// Independent foreground prop on the old pot's contact point, not painted into
+// the pond. The rail, bank plants and fish remain in their own layers.
+sprite('pond-frog','Pond • frog on a stone',[407,539,47,47],()=>{
+ function facet(d,color){g.fillStyle=color;g.fill(new Path2D(d))}
+ oval(24,42,20,4.5,'#28182f68');
+ // Warm upper faces and cool plum shadows match the neighboring bank stones.
+ facet('M3 36L7 29 14 25 27 23 35 26 42 31 44 37 40 42 30 44 14 43 6 41Z','#382e49');
+ facet('M5 36L9 30 16 26 28 24 35 27 40 31 42 36 36 38 22 39 12 38Z','#8b7785');
+ facet('M9 30L16 26 27 24 34 26 29 30 18 32 10 35 6 35Z','#bea69a');
+ facet('M18 32L29 30 34 26 40 31 36 35 24 37 12 36Z','#a49091');
+ facet('M4 36L12 38 14 43 7 41Z','#655368');
+ facet('M12 38L22 39 36 38 42 36 42 39 37 42 29 43 14 42Z','#65566d');
+ facet('M22 39L29 38 36 38 33 40 29 41 17 41Z','#77637b');
+ facet('M9 31L13 29 16 29 16 31 20 31 18 33 11 34 8 35Z','#757b48');
+ facet('M9 32L12 30 16 30 14 32 11 33Z','#a7aa61');
+ facet('M32 31L36 29 38 31 40 31 41 33 36 34 32 33Z','#6b7447');
+ g.fillStyle='#d4b8a4';g.fillRect(17,35,3,1);g.fillRect(25,36,2,1);g.fillRect(14,27,3,1);
+ oval(23,27.5,13,3,'#38334770');
+ // A compact crouch: the eyes and toes face the water, the folded leg faces us.
+ facet('M8 20L9 15 11 13 11 9 14 6 18 7 20 10 23 8 27 9 29 12 29 15 34 17 37 21 37 25 34 28 28 29 24 28 21 31 15 31 13 29 9 29 7 26 9 24Z','#2b3730');
+ facet('M10 20L11 15 13 13 13 9 16 8 18 10 18 13 22 12 24 10 27 11 27 15 31 17 34 20 35 24 32 27 26 27 20 25 14 25 10 23Z','#6d944b');
+ facet('M12 15L14 12 18 13 23 12 26 14 28 17 23 20 16 20 10 20Z','#94b45d');
+ facet('M26 19L31 18 34 20 36 23 34 26 29 27 25 25 24 22Z','#527745');
+ facet('M27 19L31 19 34 21 33 23 29 24 26 23 26 21Z','#809c58');
+ facet('M10 20L15 21 22 20 24 22 22 24 16 25 11 23Z','#b7b676');
+ facet('M13 24L16 24 16 27 13 28 9 27 10 25ZM21 25L23 25 22 28 20 30 15 30 16 28 19 28Z','#9cb260');
+ facet('M30 25L34 24 34 26 31 28 26 28 26 27Z','#92a75e');
+ g.fillStyle='#556c3d';g.fillRect(28,19,2,1);g.fillRect(31,21,2,1);g.fillRect(21,15,2,1);
+ facet('M13 13V10L15 9 17 10V13L16 14 14 14ZM23 13L24 11 26 11 27 13 26 15 24 15Z','#e0c777');
+ g.fillStyle='#252f32';g.fillRect(14,10,2,3);g.fillRect(24,12,2,2);g.fillRect(11,18,1,1);
+ g.fillStyle='#fff0b9';g.fillRect(14,10,1,1);g.fillRect(24,12,1,1);
+ path('#48543a',.8,10,21,14,22,19,22);
+});
 art('study-palm','Study palm',[818,374,52,64],[300,510,70,81],palm);
 // Outer islands float together with their own water and reflected light.
 
@@ -1779,7 +1811,7 @@ const gpuPetals=new URLSearchParams(location.search).get('gpu')==='1'&&window.cr
 let time=0,last=-1,paused=false;
 const costs={};
 // Repaint on activation, restoration or layout changes, then retain the final pixels.
-const retained=new Set(['wall-vault','library-recess','console-shadow','crystal-cabinet','cabinet-drawer-0','cabinet-drawer-1','study-books','desk-keys','media-console']);
+const retained=new Set(['pond-frog','wall-vault','library-recess','console-shadow','crystal-cabinet','cabinet-drawer-0','cabinet-drawer-1','study-books','desk-keys','media-console']);
 const staticDecor=new Set(['study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
 // Opt-in experiment: only adjacent, settled, untransformed static layers.
 const batchEnabled=['1','2'].includes(new URLSearchParams(location.search).get('batch'));
@@ -1916,7 +1948,7 @@ function frame(ms){
 stage.addEventListener('click',e=>{
  if(stage.classList.contains('layout-editing')||e.target.closest('button,details,input,select'))return;
  const matches=objects.filter(o=>{
-  if(o.c.hidden||['library-dust','portal-return','pond-petals','tree-roots'].includes(o.id))return false;
+  if(o.c.hidden||['library-dust','portal-return','pond-petals','tree-roots','pond-frog'].includes(o.id))return false;
   const r=o.c.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return false;
   if(o.parent)return o.id!=='water'||e.clientY<r.top+r.height*320*o.density/o.c.height;
