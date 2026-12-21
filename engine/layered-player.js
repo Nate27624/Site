@@ -453,15 +453,14 @@ const fg=railWindow.getContext('2d');
 const landingFace=new Path2D('M0 149H18L21 152V159L17 162H21L29 164 40 167 43 166 51 168 56 172 69 175 76 171H190V236H0Z M30 173L44 177V182L31 185Z');
 const stairReturn=new Path2D('M0 127H17V154L34 165 50 163V211H0Z');
 function drawRailWindow(rect){
- railWindow.hidden=true;
- if(!last||cursor.hidden)return;
+ const hideWindow=()=>{if(!railWindow.hidden)railWindow.hidden=true};
+ if(!last||cursor.hidden){hideWindow();return}
  const {x,y}=last,s=rect.width/W;
  // The library/observatory rear wall must never receive a foreground rail window.
  const rear=shadowLayout['observatory-rail']||[543,193,312,90];
- if(x>=rear[0]-24&&x<=rear[0]+rear[2]+24&&y>=rear[1]-30&&y<=rear[1]+rear[3]+70)return;
+ if(x>=rear[0]-24&&x<=rear[0]+rear[2]+24&&y>=rear[1]-30&&y<=rear[1]+rear[3]+70){hideWindow();return}
  const left=x*s-20,top=y*s-54;
- fg.setTransform(1,0,0,1,0,0);fg.clearRect(0,0,96,136);
- const foreground=[];
+ let painted=false;
  for(const r of activeRails){
   // The observatory balustrade is the rear sill, not a foreground fence.
   if(r.id==='observatory-rail')continue;
@@ -473,6 +472,9 @@ function drawRailWindow(rect){
    return side<r.width+11/s&&gap>0&&gap<r.height+14/s;
   });
   if(!inBack.some(Boolean))continue;
+  // Most cursor positions have nothing in front. Don't dirty a blank
+  // canvas, or hide and re-show a visible layer on every animation frame.
+  if(!painted){fg.resetTransform();fg.clearRect(0,0,96,136);painted=true}
   const [bx,by,w,h]=shadowLayout[r.id]||r.box;
   fg.save();fg.setTransform(2*s,0,0,2*s,-2*left,-2*top);
   fg.translate(bx+w/2,by+h/2);fg.rotate((shadowLayout.rotations?.[r.id]||0)*Math.PI/180);
@@ -485,7 +487,7 @@ function drawRailWindow(rect){
    if(!inBack[0])fg.clip(stairReturn);
    fg.drawImage(el,0,0,121,211,0,0,121,211);
   }else fg.drawImage(el,0,0,w,h);
-  fg.restore();foreground.push(r.id);
+  fg.restore();
   // A mounted lantern shares its post's depth, including above the beam.
   const lamp=stage.terraceSpans?.[r.id]?.lamp;
   if(lamp){
@@ -496,9 +498,12 @@ function drawRailWindow(rect){
    }
   }
  }
- if(foreground.length){
-  railWindow.style.left=left+'px';railWindow.style.top=top+'px';railWindow.hidden=false;
- }
+ if(painted){
+  const px=left+'px',py=top+'px';
+  if(railWindow.style.left!==px)railWindow.style.left=px;
+  if(railWindow.style.top!==py)railWindow.style.top=py;
+  if(railWindow.hidden)railWindow.hidden=false;
+ }else hideWindow();
 }
 let travelX=0,travelY=0;
 let last=null,shadow=null,particles=[],raf=null,angle=0,carry=0,lastKind=null,idleTimer=null,serial=0;
@@ -719,6 +724,7 @@ document.addEventListener('input',requestFrame);
 function requestFrame(){if(raf===null)raf=requestAnimationFrame(drawFrame)}
 let exitFrame=0,exitTarget=null,pointerLocation=null,viewportPoint=null,viewportFrame=0;
 function hide(preserveDesk=false){
+ delete cursor.dataset.compositedFlight;
  stopPetting();stopSip();leaveViewport();pointerLocation=null;delete cursor.dataset.greenhouseExit;
  if(seat?.beanbag)releaseBeanbag();
  delete cursor.dataset.beanbagPushoff;
@@ -900,7 +906,19 @@ if(box){
  stage.classList.toggle('behind-chart',localY<h*.16);
 }
 const id=receiver(x,y),roll=!!id,prior=cursor.dataset.drive;
-cursor.hidden=false;if(!stage.classList.contains('player-active'))stage.classList.add('player-active');cursor.style.left=left+'px';cursor.style.top=top+'px';cursor.dataset.animate=String(animate());cursor.dataset.drive=roll?'roll':'flight';cursor.dataset.flight=roll?'ground':'hover';cursor.dataset.groundSupport=id||'none';
+cursor.hidden=false;if(!stage.classList.contains('player-active'))stage.classList.add('player-active');
+if(document.documentElement.dataset.sceneRender==='light'&&!exitTarget&&!seat){
+ // Keep free-pointer motion on a composited transform. Seat/exit poses
+ // still use layout coordinates so their independent scale doesn't drift.
+ if(!cursor.hasAttribute('data-composited-flight')){
+  cursor.style.left=cursor.style.top='0px';cursor.dataset.compositedFlight='';
+ }
+ cursor.style.setProperty('--flight-x',left+'px');cursor.style.setProperty('--flight-y',top+'px');
+}else{
+ delete cursor.dataset.compositedFlight;
+ cursor.style.left=left+'px';cursor.style.top=top+'px';
+}
+cursor.dataset.animate=String(animate());cursor.dataset.drive=roll?'roll':'flight';cursor.dataset.flight=roll?'ground':'hover';cursor.dataset.groundSupport=id||'none';
 if(prior!==cursor.dataset.drive)cursor.dataset.driveAnim=roll?'land':'launch';
 const overlap=blocked(x,y);
 updateObjectShadows(x,y,roll,overlap);
@@ -1789,6 +1807,7 @@ function drawViewportFacing(now){
 function placeViewport(x,y,e){
  if(cursor.parentElement!==document.body){
   if(seat||exitTarget)hide();
+  delete cursor.dataset.compositedFlight;
   last=null;particles=[];carry=0;shadow=null;clearDepth();clearObjectShadows();railWindow.hidden=true;canvas.hidden=true;
   cursor.dataset.animate=String(animate());cursor.dataset.drive='flight';cursor.dataset.flight='hover';
   delete cursor.dataset.driveAnim;delete cursor.dataset.cheer;

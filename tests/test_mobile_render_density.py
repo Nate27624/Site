@@ -1,4 +1,4 @@
-"""Small touch screens should not carry the desktop canvas backing sizes."""
+"""Phone and Windows profiles use lighter backing stores without changing hit geometry."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -26,16 +26,20 @@ class Context:
 
 with Context() as url, sync_playwright() as playwright:
     browser = playwright.chromium.launch()
-    for mobile in (True, False):
+    for device,scale in (("phone",1),("desktop",2),("windows",1),("windows-detail",2)):
+        mobile=device=="phone"
         page = browser.new_page(
             viewport={"width": 390 if mobile else 1366, "height": 844},
             is_mobile=mobile, has_touch=mobile, device_scale_factor=3 if mobile else 1,
             reduced_motion="reduce")
+        if device.startswith("windows"):
+            page.add_init_script("""Object.defineProperty(navigator,'platform',{value:'Win32'});
+                if(navigator.userAgentData)Object.defineProperty(navigator.userAgentData,'platform',{value:'Windows'});""")
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(url)
+        page.goto(url+("&render=detail" if device=="windows-detail" else ""))
         page.wait_for_selector("#arched-kitchen [data-kitchen-part='refrigerator-door']")
-        scale=1 if mobile else 2
+        assert page.locator("html").get_attribute("data-scene-render")==("light" if scale==1 else "detail")
         assert page.evaluate("""scale => {
             const $=s=>document.querySelector(s);
             return $('#layered-dome-crown').width===310*scale
@@ -43,7 +47,7 @@ with Context() as url, sync_playwright() as playwright:
                 && $('[data-kitchen-part="refrigerator-door"]').width===106*scale
                 && $('[data-motion="clock-face"]').width===34*scale;
         }""", scale)
-        if mobile:
+        if scale==1:
             page.evaluate("""() => {
                 const stage=document.querySelector('#layered-stage');
                 const kitchen=document.querySelector('#arched-kitchen');
@@ -71,7 +75,20 @@ with Context() as url, sync_playwright() as playwright:
                 }));
             }""")
             assert page.evaluate("portalFired"), "Raster density must not move the portal hit target"
+        if scale==1:
+            page.wait_for_function("""() => [...document.querySelectorAll(
+                '#kitchen-sprites img[data-kitchen-part]')].some(img=>img.complete&&img.naturalWidth>0)""")
+        if device=="windows":
+            stage=page.locator("#layered-stage").bounding_box()
+            x,y=stage["x"]+stage["width"]*.54,stage["y"]+stage["height"]*.63
+            page.mouse.move(x,y)
+            page.wait_for_selector("#layered-player[data-composited-flight]")
+            b=page.locator("#layered-player").bounding_box()
+            assert abs(b["x"]+15-x)<22 and abs(b["y"]+14-y)<22,b
+            page.mouse.move(1,1)
+            page.wait_for_selector("body > #layered-player[data-viewport-only]")
+            assert page.locator("#layered-player").get_attribute("data-composited-flight") is None
         assert not errors, errors
         page.close()
     browser.close()
-print("Compact and desktop backing sizes, phone fridge, and portal click verified.")
+print("Phone, Windows, and detail backing sizes; lighter-profile fridge and portal clicks verified.")

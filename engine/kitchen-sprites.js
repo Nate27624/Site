@@ -135,7 +135,7 @@ add('rail-top-left',487,618,'M257 554L488 610 491 633 257 570Z');
 add('rail-top-right',491,618,'M488 610L702 550 706 565 491 633Z');
 for(const [id,x,y,h] of [['left',248,553,96],['corner',472,604,101],['right',686,550,96]])add('post-'+id,x+16,y+h,`M${x} ${y+4}l16 -5 16 4v16l-4 2v${h-37}l5 3v13l-16 4 -18 -4v-14l4 -2V${y+22}l-3 -1Z`);
 const W=900,H=730,X=192,Y=18;
-const rasterScale=matchMedia('(pointer: coarse) and (max-width: 540px)').matches?1:2;
+const rasterScale=document.documentElement.dataset.sceneRender==='light'?1:2;
 
 function canvas(w=W,h=H){
  const c=document.createElement('canvas');c.width=w;c.height=h;return c;
@@ -371,6 +371,36 @@ async function mount(){
  animateKitchen(window.kitchenRig);
  await yieldKitchen();
  await mountBistro(window.kitchenRig);
+ if(rasterScale===1)settleKitchenArtwork(window.kitchenRig).catch(()=>{});
+}
+// These older kitchen pieces already have fixed painted pixels: their
+// movement is CSS only. Release their composited canvas backing stores
+// once an identical decoded image is ready, one piece at a time.
+async function settleKitchenArtwork({parts,root}){
+ if(!root.isConnected||!('toBlob' in HTMLCanvasElement.prototype))return;
+ const visible=parts.filter(p=>p.visible).sort((a,b)=>b.w*b.h-a.w*a.h);
+ const idle=()=>new Promise(resolve=>{
+  if(globalThis.requestIdleCallback)requestIdleCallback(resolve,{timeout:400});
+  else setTimeout(resolve,60);
+ });
+ for(const p of visible){
+  await idle();
+  if(!root.isConnected)return;
+  const c=p.sprite;
+  if(document.hidden||c.hidden||!(c instanceof HTMLCanvasElement))continue;
+  const blob=await new Promise(resolve=>c.toBlob(resolve));
+  if(!blob)continue;
+  const image=new Image(),url=URL.createObjectURL(blob);
+  image.src=url;
+  try{await image.decode()}catch{URL.revokeObjectURL(url);continue}
+  if(p.sprite!==c||!c.isConnected){URL.revokeObjectURL(url);continue}
+  image.width=c.width;image.height=c.height;image.alt='';image.draggable=false;
+  image.dataset.kitchenPart=p.id;image.hidden=c.hidden;image.style.cssText=c.style.cssText;image.style.objectFit='fill';
+  c.replaceWith(image);p.sprite=image;
+  // Pending style restores still reference the old node for one tick.
+  // A decoded blob no longer needs its object URL to stay renderable.
+  URL.revokeObjectURL(url);c.width=c.height=0;
+ }
 }
 mount().catch(error=>console.error('Kitchen using original artwork',error));
 

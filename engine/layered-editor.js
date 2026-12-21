@@ -3,9 +3,9 @@ if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const controls=$('layered-monitor-motion').parentElement,objects=[],defaults=stage.realmDefaults={};
 const {sin,cos,PI}=Math,tau=2*PI,ink='#301930',gold='#ffe58a',cyan='#a5fbff';
-// At phone scale a 1x art pixel already covers a physical screen pixel.
-// Keep desktop and large landscape artwork at the original 2x backing size.
-const compactRaster=matchMedia('(pointer: coarse) and (max-width: 540px)').matches;
+// One art pixel per backing pixel avoids uploading four times as many
+// pixels on Windows and phone-sized touch screens. Layout stays unchanged.
+const compactRaster=document.documentElement.dataset.sceneRender==='light';
 let g;
 function toggle(id,label){
  const l=document.createElement('label'),b=document.createElement('input');
@@ -3770,7 +3770,10 @@ const lighting=new Set(['mountain-screen','monitor-glow','table-light','tea-ligh
 const distant=new Set(['west-isle','east-isle','sky-city','sakura-isle']);
 const phases=new Map();
 for(const o of objects){
- const slots=prominent.has(o.id)?2:o.id==='mountain-screen'?3:lighting.has(o.id)?6:o.id==='sky-city'?3:distant.has(o.id)?4:3;
+ const slots=compactRaster
+  ? o.id==='water'||o.id==='orrery'||o.id==='mountain-screen'?2
+   : prominent.has(o.id)?3:lighting.has(o.id)||distant.has(o.id)?7:4
+  : prominent.has(o.id)?2:o.id==='mountain-screen'?3:lighting.has(o.id)?6:o.id==='sky-city'?3:distant.has(o.id)?4:3;
  o.period=slots*1000/60;
  const phase=phases.get(slots)||0;
  o.offset=phase*1000/60;
