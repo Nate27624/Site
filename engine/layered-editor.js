@@ -1706,7 +1706,7 @@ const pondPellets=[],pondNips=[],koiChase=[null,null],pondClaims=new Set();
 const biteCount=[0,0];
 // Pellets can float for a while. A koi can notice, turn, glide and linger
 // over a bite without needing to sprint across the pond.
-const koiFeeding={notice:.32,stagger:.36,topSpeed:32,turn:2.4,betweenBites:.72,foodLife:28};
+const koiFeeding={notice:.32,stagger:.36,topSpeed:32,turn:2.4,betweenBites:.72,rest:1.9,foodLife:28};
 let pondToken=0,pondStep=0,pondQuietFeed=[],pondQuietTimer=0;
 const lilyPads=document.createElement('canvas');
 lilyPads.width=360;lilyPads.height=108;
@@ -1963,12 +1963,26 @@ function pondRoute(t,i){
  const dx=-rx*sin(phase),dy=ry*cos(phase)+.053*dx;
  return {x,y,angle:Math.atan2(dy/.56,dx)};
 }
+function nearbyKoiWaypoint(s,i){
+ // Begin at the actual resting point. Prefer the fish's current heading,
+ // and turn inward only when its next small glide would reach the bank.
+ const bend=(i?1:-1)*(.28+.21*sin(++s.roamStep*1.29+i));
+ for(const distance of [40,30,19]){
+  for(const turn of [bend,bend+.53,bend-.59,1.08,-1.08,1.74,-1.74,2.38,-2.38,PI]){
+   const a=s.angle+turn,x=s.x+cos(a)*distance,y=s.y+sin(a)*distance*.56;
+   if(inPondPath(feedSpace,x,y))return {x,y};
+  }
+ }
+ // A bite near a tight corner can leave the fish just outside the inset.
+ // A short glide toward the middle returns it to deeper water.
+ const a=Math.atan2((721-s.y)/.56,348-s.x);
+ return {x:s.x+cos(a)*22,y:s.y+sin(a)*22*.56};
+}
 function steerKoi(t,i){
- const route=pondRoute(t,i);
  let s=koiChase[i];
  const noticed=p=>t>=p.land+koiFeeding.notice+i*koiFeeding.stagger;
- if(!s&&!pondPellets.some(noticed))return route;
- if(!s)s=koiChase[i]={...route,goal:null,bite:-99,pace:13};
+ if(!s&&!pondPellets.some(noticed))return pondRoute(t,i);
+ if(!s)s=koiChase[i]={...pondRoute(t,i),goal:null,bite:-99,pace:13,lingerUntil:t+koiFeeding.rest,roamStep:0,roam:null,mode:'feeding'};
  const d2=p=>(p.x-s.x)**2+((p.y-s.y)/.56)**2;
  const available=p=>pondPellets.includes(p)&&!pondClaims.has(p)&&noticed(p);
  if(!s.goal||!available(s.goal)){
@@ -1976,12 +1990,19 @@ function steerKoi(t,i){
   let best=Infinity;
   for(const p of pondPellets)if(!pondClaims.has(p)&&noticed(p)){const d=d2(p);if(d<best){best=d;s.goal=p}}
  }
- const target=s.goal||route,dx=target.x-s.x,dy=(target.y-s.y)/.56,d=Math.hypot(dx,dy);
+ if(s.goal){s.roam=null;s.mode='feeding'}
+ else if(t<s.lingerUntil){
+  s.pace=0;s.mode='linger';return s;
+ }else{
+  if(!s.roam||d2(s.roam)<19)s.roam=nearbyKoiWaypoint(s,i);
+  s.mode='cruise';
+ }
+ const target=s.goal||s.roam,dx=target.x-s.x,dy=(target.y-s.y)/.56,d=Math.hypot(dx,dy);
  const diff=Math.atan2(dy,dx)-s.angle,err=Math.atan2(sin(diff),cos(diff));
- const turnStep=koiFeeding.turn*pondStep;
+ const turnStep=(s.goal?koiFeeding.turn:1.9)*pondStep;
  s.angle+=Math.max(-turnStep,Math.min(turnStep,err));
  const mouth=s.goal?18:0;
- const wanted=s.goal?Math.max(0,Math.min(koiFeeding.topSpeed,(d-mouth)*2.4)):Math.min(25,d*3);
+ const wanted=s.goal?Math.max(0,Math.min(koiFeeding.topSpeed,(d-mouth)*2.4)):Math.min(17,d*1.7);
  s.pace+=(wanted-s.pace)*(1-Math.exp(-3.4*pondStep));
  const turn=Math.max(.14,(1+cos(err))*.5);
  // Move toward the mouth's target without overshooting. Turning and tail
@@ -1990,6 +2011,7 @@ function steerKoi(t,i){
   const step=Math.min(d,s.pace*turn*pondStep);
   const nx=s.x+dx/d*step,ny=s.y+dy/d*step*.56;
   if(inPondPath(waterShape,nx,ny)){s.x=nx;s.y=ny}
+  else if(!s.goal)s.roam=null;
  }
  if(s.goal){
   const pellet=s.goal;
@@ -1998,15 +2020,21 @@ function steerKoi(t,i){
   if(t-s.bite>=koiFeeding.betweenBites&&Math.hypot(pellet.x-headX,(pellet.y-headY)/.56)<8.8){
    pondPellets.splice(pondPellets.indexOf(pellet),1);
    pondNips.push({x:pellet.x,y:pellet.y,t});
-   s.goal=null;s.bite=t;biteCount[i]++;
+   s.goal=null;s.bite=t;s.lingerUntil=t+koiFeeding.rest+i*.22;biteCount[i]++;
    stage.dataset.pondPellets=String(pondPellets.length);
    stage.dataset.koiBites=biteCount.join(',');
   }
- }else if(d<2.8&&Math.abs(err)<.55){koiChase[i]=null;return route}
+ }
  return s;
 }
+if(new URLSearchParams(location.search).get('debug')==='1'){
+ stage.koiSwimState=()=>[0,1].map(i=>{
+  const s=koiChase[i]||{...pondRoute(time,i),mode:'initial'};
+  return {x:s.x,y:s.y,mode:s.mode,restRemaining:Math.max(0,(s.lingerUntil||0)-time)};
+ });
+}
 function swim(t,i){
- const {x,y,angle,bite=-99}=steerKoi(t,i);
+ const {x,y,angle,bite=-99,mode}=steerKoi(t,i);
  g.save();g.translate(x,y);g.scale(1,.56);
  g.rotate(angle+PI+.30);
  const s=i?.60:.64,chew=Math.max(0,1-(t-bite)*4.8);
@@ -2014,7 +2042,7 @@ function swim(t,i){
  g.shadowColor='#042e52a0';g.shadowOffsetY=3;g.shadowBlur=3;
  const segments=i===1?15:14;
  for(let j=0;j<segments;j++){
-  const q=j/(segments-1),tail=q*q*4.1*sin(t*4.5+.25*sin(t*.9+i)-4*q+i);
+  const q=j/(segments-1),tail=q*q*(mode==='linger'?1.55:4.1)*sin(t*4.5+.25*sin(t*.9+i)-4*q+i);
   g.drawImage(fish[i],j*6,0,6,47,j*6-41,tail-23,6.55,47);
  }
  g.restore();
