@@ -51,7 +51,7 @@ jobs:
           mkdir -p _site/assets/environments _site/assets/characters/orbit/frames
           cp index.html _site/
           # Stage only the known runtime engine modules, including the layered homepage.
-          for module in animation/object-animator.mjs core/geometry.mjs kitchen-sprites.js gpu-petals.js layered-home.js layered-player.js layered-editor.js render/actor-renderer.mjs render/plane-renderer.mjs render/scene-renderer.mjs scene/scene-model.mjs; do
+          for module in animation/object-animator.mjs core/geometry.mjs kitchen-sprites.js gpu-petals.js layered-home.js layered-player.js layered-editor.js daily-deep-dive.js render/actor-renderer.mjs render/plane-renderer.mjs render/scene-renderer.mjs scene/scene-model.mjs; do
             mkdir -p "_site/engine/$(dirname "$module")"
             cp "engine/$module" "_site/engine/$module"
             test -s "_site/engine/$module"
@@ -75,6 +75,7 @@ jobs:
           test -s _site/index.html
           test -s _site/assets/environments/house-clean-v1.png
           test -s _site/engine/layered-home.js
+          test -s _site/engine/daily-deep-dive.js
           # Independently authored runtime sprite and clean backing.
           mkdir -p _site/assets/objects/desk-chair
           cp assets/objects/desk-chair/sprite.svg assets/objects/desk-chair/clean-backing.svg assets/objects/desk-chair/swivel.png _site/assets/objects/desk-chair/
