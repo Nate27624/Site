@@ -19,7 +19,7 @@ try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={'width':1344,'height':756})
-        page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=231')
+        page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=232')
         sky=page.locator('#layered-sky')
         page.wait_for_function("document.querySelector('#layered-sky').naturalWidth>0")
         for w,h in [(1344,756),(1920,540),(390,844),(844,390),(768,1024),(360,360)]:
@@ -52,6 +52,19 @@ try:
                     &&skin('deck-underside',130,18)>230
                     &&waterfall.bottom>=innerHeight-1;
             }''')
+            assert page.evaluate('''()=>{
+                const cap=document.getElementById('layered-dome-crown').getContext('2d');
+                const old=document.getElementById('layered-orrery').getContext('2d');
+                let count=0,difference=0;
+                for(let x=735;x<=742;x++){
+                    const a=cap.getImageData((x-606)*2,83,1,1).data;
+                    const b=old.getImageData((x-626)*2,0,1,1).data;
+                    if(a[3]<175||b[3]<175)continue;
+                    count++;
+                    difference+=Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2]);
+                }
+                return count>=4&&difference/count<42;
+            }'''), 'The joined chain should carry the original chain texture at the cut.'
             expect(page.get_by_role('button',name='Sit on beanbag')).to_be_in_viewport()
             expect(page.locator('#hud summary')).to_be_in_viewport()
             if w==390:
