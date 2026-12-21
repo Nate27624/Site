@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=181'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=182'
 links = [
     ('Krillion', 'https://krillion.io/'),
     ('Worldle', 'https://worldle.teuteuf.fr/'),
@@ -27,6 +27,7 @@ try:
         browser = p.chromium.launch()
         for opts in (
             {'viewport': {'width': 1344, 'height': 756}},
+            {'viewport': {'width': 700, 'height': 240}},
             {'viewport': {'width': 390, 'height': 844}, 'is_mobile': True, 'has_touch': True,
              'reduced_motion': 'reduce'},
         ):
@@ -53,7 +54,8 @@ try:
                 x, bottom = point(75, 756)
                 tap(x, bottom + 45)  # The curtain continues below the letterboxed house.
             else:
-                tap(*point(75, 710))
+                # Open on mouseover without pressing any mouse button.
+                page.mouse.move(*point(75, 710))
             if not opts.get('has_touch'):
                 expect(host.locator('.crest')).to_be_attached()
             menu = host.get_by_role('dialog', name='Daily Dive')
@@ -62,7 +64,20 @@ try:
             expect(trigger).to_have_attribute('aria-expanded', 'true')
             if opts.get('has_touch'):
                 expect(host.locator('.crest')).to_have_count(0)
+            # Check the composed layout after the visual splash transition.
+            page.wait_for_function("""() => {
+                const d=document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog');
+                return d.open && d.getAnimations().every(a=>a.playState==='finished');
+            }""")
             menu_box = menu.bounding_box()
+            expect(menu).to_have_css('overflow-y', 'visible')
+            # Keep the left-side placement on wide screens, not viewport-center.
+            if opts['viewport']['width'] >= 700:
+                marker=trigger.bounding_box()
+                target=max(14,min(opts['viewport']['width']-menu_box['width']-14,marker['x']+marker['width']/2-78))
+                assert abs(menu_box['x']-target)<2, (menu_box,target)
+            clip = menu.evaluate('d => d.clientHeight >= d.querySelector("nav").offsetTop + d.querySelector("nav").offsetHeight')
+            assert clip, menu_box
             assert menu_box['x'] >= 0 and menu_box['x'] + menu_box['width'] <= opts['viewport']['width']
             assert menu_box['y'] >= 0 and menu_box['y'] + menu_box['height'] <= opts['viewport']['height']
             for name, href in links:
@@ -84,9 +99,22 @@ try:
             expect(trigger).to_be_focused()
             expect(trigger).to_have_attribute('aria-expanded', 'false')
             if not opts.get('has_touch'):
+                page.mouse.move(*point(77, 710))
+                expect(menu).to_be_visible()
+                page.keyboard.press('Escape')
+                expect(menu).to_be_hidden()
+                # Escape over the hover target must not immediately reopen it.
+                page.wait_for_timeout(460)
+                expect(menu).to_be_hidden()
+                outside=(opts['viewport']['width']-6,opts['viewport']['height']-6)
+                page.mouse.move(*outside)
+                page.mouse.move(*point(77, 710))
+                expect(menu).to_be_visible()
+                tap(*outside)  # Backdrop
+                expect(menu).to_be_hidden()
                 trigger.press('Enter')
                 expect(menu).to_be_visible()
-                tap(*point(1050, 650))  # Backdrop
+                page.keyboard.press('Escape')
                 expect(menu).to_be_hidden()
             assert not errors, errors
             page.close()

@@ -84,8 +84,8 @@ shadow.innerHTML=`<style>
  @keyframes ripple{0%{opacity:.92;transform:scale(.2)}100%{opacity:0;transform:scale(2.2,1.9)}}
  @keyframes drop{0%{opacity:1;transform:translate(0,0) scale(.6)}48%{opacity:.94;transform:translate(var(--x),var(--lift)) scale(1)}100%{opacity:0;transform:translate(var(--drift),5px) scale(.35)}}
  dialog{pointer-events:auto;position:fixed;inset:auto auto var(--bottom,1.25rem) var(--left,1.25rem);margin:0;
-  isolation:isolate;width:min(478px,calc(100vw - 18px));max-width:none;max-height:calc(100dvh - 25px);
-  overflow:auto;color:#eafff9;padding:31px 31px 27px;border:none;background:transparent;
+  isolation:isolate;width:min(478px,calc(100vw - 18px));max-width:none;max-height:none;
+  overflow:visible;color:#eafff9;padding:31px 31px 27px;border:none;background:transparent;
   filter:drop-shadow(0 12px 13px #0c1e33a6)}
  .water-sheet{position:absolute;inset:-7px -1px -4px;width:calc(100% + 2px);height:calc(100% + 11px);z-index:-1;pointer-events:none;overflow:visible}
  dialog[open]{animation:resurface .47s cubic-bezier(.15,.61,.27,1) both}
@@ -127,6 +127,27 @@ shadow.innerHTML=`<style>
  small{font-size:10px;color:#d2ebe9;line-height:1.17;margin-top:4px}
  @media(max-width:600px){dialog{inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0;margin-inline:auto;padding:28px 20px 23px}.water-sheet{inset:-4px -1px -4px;height:calc(100% + 8px)}}
  @media(max-width:355px){dialog{padding-inline:17px}nav{gap:5px}.glyph{width:24px;height:25px}.game{gap:5px;padding:5px 7px}}
+ @media(max-height:335px){
+  dialog{padding-block:20px 16px}
+  header{padding-bottom:4px}
+  header p{margin-top:3px}
+  nav{gap:6px;margin-top:6px}
+  .game{min-height:49px;padding-block:5px}
+ }
+ @media(max-height:540px) and (max-width:600px){
+  dialog{bottom:max(8px,env(safe-area-inset-bottom))}
+ }
+ @media(max-height:220px){
+  dialog{padding-block:13px 12px}
+  h2{font-size:22px}
+  header>span{width:28px;height:29px}
+  header p{display:none}
+  .close{width:38px;height:38px}
+  .game{min-height:42px}
+  .glyph{width:25px;height:25px}
+  .game small{display:none}
+ }
+
  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
  </style>
  <button class="trigger" type="button" aria-label="Open Daily Dive at the waterfall" aria-expanded="false" aria-haspopup="dialog" aria-controls="dive-menu"><span>${ripples} Daily Dive</span></button>
@@ -139,13 +160,19 @@ shadow.innerHTML=`<style>
 
 const trigger=shadow.querySelector('.trigger'),menu=shadow.querySelector('dialog'),splash=shadow.querySelector('.splash');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-let opening=0,splashEnd=0;
-function position(){
- const b=trigger.getBoundingClientRect(),stageBounds=stage.getBoundingClientRect();
+let opening=0,splashEnd=0,hoverTimer=0,hoverBlocked=false;
+function positionSplash(){
+ const b=trigger.getBoundingClientRect(),r=stage.getBoundingClientRect();
+ splash.style.left=(b.left+b.width/2-r.left)+'px';
+ splash.style.top=(b.top+b.height/2-r.top)+'px';
+}
+function positionMenu(){
+ const b=trigger.getBoundingClientRect();
  const mx=b.left+b.width/2,my=b.top+b.height/2;
- menu.style.setProperty('--left',Math.max(14,Math.min(innerWidth-492,mx-78))+'px');
- menu.style.setProperty('--bottom',Math.max(14,Math.min(innerHeight-313,innerHeight-my+26))+'px');
- splash.style.left=(mx-stageBounds.left)+'px';splash.style.top=(my-stageBounds.top)+'px';
+ const verticalMargin=innerHeight<=220?8:14;
+ const fitBottom=Math.max(verticalMargin,innerHeight-menu.offsetHeight-verticalMargin);
+ menu.style.setProperty('--left',Math.max(14,Math.min(innerWidth-menu.offsetWidth-14,mx-78))+'px');
+ menu.style.setProperty('--bottom',Math.min(fitBottom,Math.max(verticalMargin,innerHeight-my+26))+'px');
 }
 function burst(){
  splash.innerHTML='<svg class="crest" viewBox="0 0 104 54" aria-hidden="true"><path d="M3 43Q17 42 17 34 9 26 13 19 23 20 31 34 39 37 43 29 44 23 40 12 39 4 45 2 54 6 55 22 56 35 64 30 69 25 73 13 80 9 83 16 85 23 77 32 76 38 89 35 96 32 102 39 95 45 77 46 66 52 54 51 33 46 19 48Z" fill="#73d9d9" stroke="#d4fff0" stroke-width="2"/><path d="M12 41Q26 39 34 43 43 47 54 43 60 40 71 42 83 43 93 39" fill="none" stroke="#e7fff0" stroke-width="2" stroke-linecap="round"/></svg><i class="ring"></i><i class="ring echo"></i>';
@@ -160,15 +187,32 @@ function burst(){
  }
  clearTimeout(splashEnd);splashEnd=setTimeout(()=>splash.replaceChildren(),700);
 }
+function reveal(){
+ opening=0;
+ menu.showModal();
+ positionMenu();
+}
 function open(){
  if(menu.open||opening)return;
- position();trigger.setAttribute('aria-expanded','true');
- if(reduce.matches)menu.showModal();
+ clearTimeout(hoverTimer);
+ hoverBlocked=true;
+ positionSplash();trigger.setAttribute('aria-expanded','true');
+ if(reduce.matches)reveal();
  else{
   burst();
-  opening=setTimeout(()=>{opening=0;position();menu.showModal()},210);
+  opening=setTimeout(reveal,210);
  }
 }
+trigger.addEventListener('pointerenter',event=>{
+ if(event.pointerType!=='mouse'||hoverBlocked)return;
+ clearTimeout(hoverTimer);
+ // Ignore a mouse passing over the waterfall on its way to another room.
+ hoverTimer=setTimeout(()=>{if(trigger.matches(':hover'))open()},125);
+});
+trigger.addEventListener('pointerleave',()=>{
+ clearTimeout(hoverTimer);
+ if(!menu.open&&!opening)hoverBlocked=false;
+});
 trigger.addEventListener('click',event=>{event.stopPropagation();open()});
 shadow.querySelector('.tail').addEventListener('click',event=>{
  event.stopPropagation();open();
@@ -185,11 +229,14 @@ menu.addEventListener('click',event=>{
 menu.addEventListener('close',()=>{
  trigger.setAttribute('aria-expanded','false');trigger.focus({preventScroll:true});
  clearTimeout(splashEnd);splash.replaceChildren();
+ // Escape leaves the pointer where it was. Wait for a genuine exit before opening again.
+ requestAnimationFrame(()=>{if(!menu.open&&!trigger.matches(':hover'))hoverBlocked=false});
 });
 trigger.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&opening){
   clearTimeout(opening);opening=0;clearTimeout(splashEnd);splash.replaceChildren();trigger.setAttribute('aria-expanded','false');
+  if(!trigger.matches(':hover'))hoverBlocked=false;
  }
 });
-window.addEventListener('resize',()=>{if(menu.open||opening)position()},{passive:true});
+window.addEventListener('resize',()=>{if(menu.open)positionMenu();if(opening)positionSplash()},{passive:true});
 })();
