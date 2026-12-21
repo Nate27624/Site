@@ -126,12 +126,27 @@ shadow.innerHTML=`<style>
  /* The tip of the existing arrow is (15,-5) in the expanded SVG viewBox. */
  .menu-bot{display:block;width:100%;height:100%;overflow:visible;--arrow-turn:0deg;
   transform:translate(-50%,-4.255319%);filter:drop-shadow(0 2px 2px #10263ba5)}
- .menu-bot .arm-point{display:none}
+ .menu-bot .arm-point,.menu-bot .arm-wave{display:none}
  .dive-guide[data-side=left] .arm-left .arm-rest,.dive-guide[data-side=right] .arm-right .arm-rest{display:none}
  .dive-guide[data-side=left] .arm-left .arm-point,.dive-guide[data-side=right] .arm-right .arm-point{display:inline}
+ .dive-guide[data-gesture] .arm-wave{display:inline}
+ .dive-guide[data-gesture] .arm-rest{display:none}
+ .dive-guide[data-gesture][data-side=left] .arm-left .arm-wave,
+ .dive-guide[data-gesture][data-side=right] .arm-right .arm-wave{display:none}
+ .menu-bot .arm-point,.menu-bot .arm-wave{transform-box:fill-box;transform-origin:88% 57%}
  .menu-bot .pointer-gaze{transition:translate .15s ease-out}
  .dive-guide[data-side=left] .pointer-gaze{translate:-1.3px 0}
  .dive-guide[data-side=right] .pointer-gaze{translate:1.3px 0}
+ .dive-guide[data-gesture] .pointer-eyes{opacity:0}
+ .dive-guide[data-gesture] .pointer-happy{opacity:1}
+ .menu-bot .show-mouth{opacity:0;transition:opacity .12s}
+ .dive-guide[data-gesture] .show-mouth{opacity:1}
+ .menu-bot .pointer-hat{transform-box:fill-box;transform-origin:58% 75%}
+ .menu-bot .guide-spray{opacity:0;transform-box:fill-box;transform-origin:center}
+ .game.is-pointed::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(ellipse at 40% 45%,#caffec55,transparent 68%);
+  animation:present-water .55s ease-out both}
+ @keyframes present-water{from{opacity:0}33%{opacity:.9}to{opacity:0}}
  .glyph{width:31px;height:32px}
  .glyph svg{width:19px;height:19px;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
  .krill .glyph{color:#ffe0b5}.globe .glyph{color:#dbeeca}.note .glyph{color:#ffcfbf}
@@ -189,19 +204,55 @@ if(playerSVG){
   <path d="M8 17l-4 4 2 5" fill="none" stroke="#a0dcd0" stroke-width="2.15"/>
   <path d="M4.5 24.5q1-.9 2.6 0l1 2q-.6 2-2.7 1.5L4 26.6Z" fill="#ffe6a7" stroke-width="1.1"/>
   </g><g class="arm-point">
-  <path d="M8 17 3 20-2 17" fill="none" stroke="#241d31" stroke-width="4.4"/>
-  <path d="M8 17 3 20-2 17" fill="none" stroke="#9fe5d6" stroke-width="2.2"/>
-  <path d="M-2 18q-.3 1.4-1.8 1.6q-2 .5-3-1.6l-2.3-1.5q-.8-.8-.2-1.4q.5-.6 1.3-.1l2.1 1.1q.1-1.25 1.2-1.2q1.5-.2 2.5 1Z" fill="#ffe5a8" stroke-width="1.15"/>
+  <path d="M8 17 3 20-2 16" fill="none" stroke="#241d31" stroke-width="4.6"/>
+  <path d="M8 17 3 20-2 16" fill="none" stroke="#9fe5d6" stroke-width="2.3"/>
+  <circle cx="3" cy="20" r="1.4" fill="#649ca2" stroke-width=".65"/>
+  <path d="M-2 17Q-4 19-6 17L-9 15Q-10.5 14-9.6 13.2L-8 13.5Q-10.2 11.7-9.2 10.9L-6.5 12.8Q-7.1 10.4-6 10.4L-4.1 13.1Q-2.6 12-1.6 13.7Z" fill="#ffe5a8" stroke-width="1.05"/>
+  </g><g class="arm-wave">
+  <path d="M8 17Q2 19 1 15L.4 10" fill="none" stroke="#241d31" stroke-width="4.35"/>
+  <path d="M8 17Q2 19 1 15L.4 10" fill="none" stroke="#a0dcd0" stroke-width="2.15"/>
+  <path d="M-.9 10Q-2 9-2 6.2Q-1.8 4.9-.9 5.6L-.4 7 .1 4Q1 3.2 1.5 4.3L1.7 7 3 5.2Q4 4.9 4 6.3L2.9 9.5Q1 11.4-.9 10Z" fill="#ffe6a7" stroke-width="1"/>
   </g>`;
  arms.innerHTML=`<g class="arm-left">${arm}</g><g class="arm-right" transform="translate(30 0) scale(-1 1)">${arm}</g>`;
- avatar.prepend(arms);guide.append(avatar);menu.append(guide);
+ const face=avatar.querySelector('.pointer-gaze');
+ face?.insertAdjacentHTML('beforeend','<path class="show-mouth" d="M8.8 16.1Q11 17.1 13.6 16Q12.4 20.9 10.6 19.2Z" fill="#42263c" stroke="#42263c" stroke-width=".55"/><path class="show-mouth" d="M10.8 18.8Q11.8 18.1 12.5 18.5" fill="none" stroke="#ffad92" stroke-width=".8"/>');
+ const spray=document.createElementNS('http://www.w3.org/2000/svg','g');
+ spray.setAttribute('class','guide-spray');
+ spray.innerHTML='<path d="M-4 1L-3 4 0 5-3 6-4 9-5 6-8 5-5 4Z M34-3L35 0 38 1 35 2 34 5 33 2 30 1 33 0Z" fill="#fff5c8" stroke="#476a7d" stroke-width=".65"/><circle cx="-8" cy="13" r="1.7" fill="#b6fff0" stroke="none"/><circle cx="34.9" cy="10.7" r="1.8" fill="#b6fff0" stroke="none"/><path d="M1-1 2-3M27-3 27-6" stroke="#caffef" stroke-width="1.1"/>';
+ avatar.prepend(arms);avatar.append(spray);guide.append(avatar);menu.append(guide);
 }
-let pointed=null,guideInput='',guideFrame=0,lastPointer=null;
+let pointed=null,guideInput='',guideFrame=0,lastPointer=null,gestureAnimations=[];
+function perform(gesture){
+ for(const animation of gestureAnimations)animation.cancel();
+ gestureAnimations=[];
+ if(!gesture){guide.removeAttribute('data-gesture');return}
+ guide.dataset.gesture=gesture;
+ if(reduce.matches)return;
+ const big=gesture==='celebrate';
+ function cue(selector,frames,duration){
+  for(const node of guide.querySelectorAll(selector))
+   gestureAnimations.push(node.animate(frames,{duration,easing:'ease-out'}));
+ }
+ // Animate the arms and hat only: the arrow tip stays on the mouse throughout.
+ cue('.arm-point',[
+  {transform:'rotate(23deg) scaleX(.77)'},{offset:.43,transform:'rotate(-15deg) scaleX(1.11)'},
+  {offset:.72,transform:'rotate(6deg)'},{transform:'rotate(0deg)'}],big?410:365);
+ cue('.arm-wave',[
+  {transform:'rotate(-37deg)'},{offset:.34,transform:'rotate(19deg)'},
+  {offset:.63,transform:'rotate(-13deg)'},{offset:.82,transform:'rotate(8deg)'},{transform:'rotate(0deg)'}],big?500:435);
+ cue('.pointer-hat',[
+  {transform:'rotate(-10deg)'},{offset:.39,transform:'translateY(-2px) rotate(17deg)'},
+  {offset:.7,transform:'rotate(-5deg)'},{transform:'rotate(0deg)'}],big?475:400);
+ cue('.guide-spray',[
+  {opacity:0,transform:'translateY(4px) scale(.48)'},{offset:.28,opacity:1,transform:'translateY(-2px) scale(1)'},
+  {offset:.63,opacity:.88,transform:'translateY(-5px) scale(1.08)'},{opacity:0,transform:'translateY(-10px) scale(1.18)'}],big?680:485);
+}
 function highlight(choice){
  if(pointed===choice)return;
  pointed?.classList.remove('is-pointed');
  pointed=choice;
  pointed?.classList.add('is-pointed');
+ perform(choice?'present':'');
 }
 function hideGuide(){
  cancelAnimationFrame(guideFrame);guideFrame=0;
@@ -252,7 +303,10 @@ function moveGuide(event){
 }
 menu.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')moveGuide(event)});
 menu.addEventListener('pointermove',event=>{if(event.pointerType==='mouse')moveGuide(event)});
-menu.addEventListener('pointerdown',moveGuide);
+menu.addEventListener('pointerdown',event=>{
+ moveGuide(event);
+ if(event.isPrimary&&event.button===0&&pointed)perform('celebrate');
+});
 menu.addEventListener('pointerleave',()=>{if(guideInput==='mouse')hideGuide()});
 menu.addEventListener('animationend',event=>{
  if(event.target===menu&&event.animationName==='resurface'){menu.classList.add('settled');queueGuide()}
@@ -265,6 +319,7 @@ for(const choice of choices){
 }
 menu.querySelector('.close').addEventListener('focus',()=>{if(guideInput==='keyboard')hideGuide()});
 menu.addEventListener('keydown',event=>{
+ if(event.key==='Enter'&&choices.includes(shadow.activeElement)&&!event.repeat)perform('celebrate');
  const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[event.key];
  if(!delta||event.altKey||event.metaKey||event.ctrlKey)return;
  const current=choices.indexOf(shadow.activeElement);

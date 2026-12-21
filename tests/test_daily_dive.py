@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=184'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=185'
 links = [
     ('Krillion', 'https://krillion.io/'),
     ('Worldle', 'https://worldle.teuteuf.fr/'),
@@ -96,9 +96,12 @@ try:
                 page.mouse.move(x, y)
                 expect(guide).to_have_attribute('data-side', 'left')
                 expect(guide.locator('.arm-left .arm-point')).to_be_visible()
-                expect(guide.locator('.arm-right .arm-rest')).to_be_visible()
+                expect(guide.locator('.arm-right .arm-wave')).to_be_visible()
                 expect(globe).to_have_class('game globe is-pointed')
                 expect(globe).to_have_css('cursor','none')
+                expect(guide).to_have_attribute('data-gesture','present')
+                expect(guide.locator('.pointer-happy')).to_have_css('opacity','1')
+                assert guide.evaluate('g => g.getAnimations({subtree:true}).length')>0
 
                 def expect_hotspot(px, py):
                     page.wait_for_function("""([x,y]) => {
@@ -117,7 +120,7 @@ try:
                 expect(menu.get_by_role('link', name='Worldle', exact=False)).to_be_focused()
                 expect(guide).to_have_attribute('data-side', 'right')
                 expect(guide.locator('.arm-right .arm-point')).to_be_visible()
-                expect(guide.locator('.arm-left .arm-rest')).to_be_visible()
+                expect(guide.locator('.arm-left .arm-wave')).to_be_visible()
                 page.keyboard.press('ArrowDown')
                 expect(menu.get_by_role('link', name='Mario Heardle', exact=False)).to_be_focused()
                 expect(menu.locator('.game.note')).to_have_class('game note is-pointed')
@@ -127,6 +130,8 @@ try:
                 game.dispatch_event('pointerdown', {'pointerType':'touch', 'clientX':rect['x']+rect['width']*.3, 'clientY':rect['y']+rect['height']*.5})
                 expect(guide).to_have_attribute('data-side', 'right')
                 expect(guide.locator('.arm-right .arm-point')).to_be_visible()
+                expect(guide).to_have_attribute('data-gesture','present')
+                assert guide.evaluate('g => g.getAnimations({subtree:true}).length') == 0
             # The guide cannot steal a mouse/touch click from a game.
             expect(guide).to_have_css('pointer-events', 'none')
             if not opts.get('has_touch'):
@@ -135,6 +140,7 @@ try:
                 with page.expect_popup() as popup:
                     menu.get_by_role('link', name='Krillion', exact=False).click()
                 expect(popup.value.locator('body')).to_have_text('Link destination')
+                expect(guide).to_have_attribute('data-gesture','celebrate')
                 popup.value.close()
                 page.keyboard.press('Escape')
             else:
