@@ -787,11 +787,11 @@ function mugAssets(table,mug){
   }
  }
  g.putImageData(out,0,0);
- // Sample the visible rear contour once, including the unlifted cup.
- // The empty wedges outside that slanted contour are usable floor.
+ // Sample the tabletop after removing the lifted cup. The cup protrudes
+ // behind the slanted tabletop, but is not an obstacle to approaching it.
  const rearEdge=new Uint16Array(width);
  for(let i=0;i<width;i++){
-  let j=0;while(j<height&&base.data[(j*width+i)*4+3]<96)j++;
+  let j=0;while(j<height&&out.data[(j*width+i)*4+3]<96)j++;
   rearEdge[i]=j;
  }
  const result={src:table.src,cup:cup.toDataURL(),clean,rearEdge};
@@ -807,7 +807,7 @@ function drinkLoungeMug(mug){
  // Stand beside the mug at the rear diagonal, not all the way outside
  // the tabletop's bounding box. Fit the whole body above the real edge;
  // the arm can then take a short reach down to the handle.
- const bodyWidth=35,bodyHeight=36,gap=3;
+ const bodyWidth=35,bodyHeight=35,gap=2.25;
  const tableLeft=frame.left-box.left,tableTop=frame.top-box.top;
  const clearTop=left=>{
   const lo=Math.max(0,Math.floor((left-tableLeft-1)*assets.clean.width/frame.width));
@@ -816,7 +816,7 @@ function drinkLoungeMug(mug){
   for(let col=lo;col<=hi;col++)edge=Math.min(edge,assets.rearEdge[col]);
   return tableTop+edge*frame.height/assets.clean.height-bodyHeight-gap;
  };
- const step=Math.max(20,Math.min(30,frame.width*.17));
+ const step=Math.max(11,Math.min(16,frame.width*.088));
  const restingX=mugX-side*step-15;
  const restingY=Math.min(mugY-18,clearTop(restingX));
  const previous=cursor.hidden||cursor.parentElement!==stage?null:cursor.getBoundingClientRect();
@@ -832,7 +832,7 @@ function drinkLoungeMug(mug){
  const previousX=previous?previous.left-box.left:restingX;
  const adjacent=previous&&Math.abs(previousX-restingX)<8&&Math.abs(previous.top-box.top-restingY)<16&&
   previous.top-box.top<=clearTop(previousX);
- const fromX=adjacent?previousX:restingX-4*side;
+ const fromX=adjacent?previousX:restingX-2.5*side;
  const fromY=adjacent?previous.top-box.top:restingY-5;
  let holding=false;
  function hold(value){
@@ -874,7 +874,7 @@ function drinkLoungeMug(mug){
   const gx=ax+(x+gripX*cosA-gripY*sinA-ax)*reach;
   const gy=ay+(y+gripX*sinA+gripY*cosA-ay)*reach;
   const elbowX=ax+(gx-ax)*.56;
-  const elbowY=ay+(gy-ay)*.38+5.5*reach;
+  const elbowY=ay+(gy-ay)*.45+3.2*reach;
   sipArm.setAttribute('d','M'+ax+' '+ay+' Q'+elbowX+' '+elbowY+' '+gx+' '+gy);
   sipGrip.setAttribute('transform','translate('+gx+' '+gy+') rotate('+(angle*180/Math.PI)+') scale('+(reach*.92)+')');
   faceEyes.style.scale='1 '+(1-.68*contact);

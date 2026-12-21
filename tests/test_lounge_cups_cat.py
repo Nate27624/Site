@@ -41,26 +41,26 @@ try:
             for side, x in [('left', 464), ('right', 550)]:
                 player.evaluate('''(cursor,side)=>{
                     const table=document.getElementById('layered-coffee-table');
-                    window.drinkFrames=[];
+                    window.drinkFrames=[];window.drinkRim=null;
                     const started=performance.now();
-                    const c=document.createElement('canvas');
-                    c.width=table.naturalWidth;c.height=table.naturalHeight;
-                    const g=c.getContext('2d');g.drawImage(table,0,0);
-                    const image=g.getImageData(0,0,c.width,c.height).data;
-                    const rim=Array.from({length:c.width},(_,i)=>{
-                        for(let j=0;j<c.height;j++)if(image[(j*c.width+i)*4+3]>=96)return j;
-                        return c.height;
-                    });
                     function sample(){
                         if(cursor.dataset.loungeDrink===side){
                             const a=cursor.getBoundingClientRect(),b=table.getBoundingClientRect();
-                            const x0=Math.max(0,Math.floor((a.left-b.left)*c.width/b.width));
-                            const x1=Math.min(c.width,Math.ceil((a.right-b.left)*c.width/b.width));
-                            const edge=b.top+Math.min(...rim.slice(x0,x1))*b.height/c.height;
-                            const mugX=b.left+(side==='left'?73.5:240)*b.width/c.width;
-                            drinkFrames.push([edge-a.bottom,Math.abs(mugX-(a.left+15))]);
+                            const s=table.parentElement;
+                            if(s.dataset.loungeLiftedMug===side&&!window.drinkRim){
+                                const c=table.nextElementSibling;
+                                const image=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+                                window.drinkRim=Array.from({length:c.width},(_,i)=>{
+                                    for(let j=0;j<c.height;j++)if(image[(j*c.width+i)*4+3]>=96)return j*b.height/c.height;
+                                    return b.height;
+                                });
+                            }
+                            const x0=Math.max(0,Math.floor((a.left-b.left)*table.naturalWidth/b.width));
+                            const x1=Math.min(table.naturalWidth,Math.ceil((a.right-b.left)*table.naturalWidth/b.width));
+                            const mugX=b.left+(side==='left'?73.5:240)*b.width/table.naturalWidth;
+                            drinkFrames.push([x0,x1,a.bottom-b.top,Math.abs(mugX-(a.left+15))]);
                         }else if(drinkFrames.length||performance.now()-started>4000)return;
-                        requestAnimationFrame(sample);
+                    requestAnimationFrame(sample);
                     }
                     requestAnimationFrame(sample);
                 }''',side)
@@ -79,9 +79,10 @@ try:
                 expect(cup_table).not_to_have_css('opacity', '0', timeout=3500)
                 expect(stage).not_to_have_attribute('data-lounge-lifted-mug', side)
                 expect(player).not_to_have_attribute('data-lounge-drink', side)
-                frames=page.evaluate('drinkFrames')
-                assert len(frames)>6 and min(f[0] for f in frames)>=1.75,(side,width,height,frames)
-                assert max(f[1] for f in frames)<=37,(side,width,height,frames)
+                frames=page.evaluate('''()=>drinkFrames.map(([l,r,bottom,d])=>
+                    [Math.min(...drinkRim.slice(l,r))-bottom,d])''')
+                assert len(frames)>6 and min(f[0] for f in frames)>=1.15,(side,width,height,frames)
+                assert max(f[1] for f in frames)<=22,(side,width,height,frames)
 
             page.get_by_role('button', name='Drink from the left coffee mug').press('Enter')
             expect(player).to_have_attribute('data-lounge-drink', 'left')
