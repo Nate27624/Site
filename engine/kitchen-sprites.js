@@ -980,10 +980,33 @@ async function mountBistro({root,parts,base}){
   const f=g.createRadialGradient(x,y,0,x,y,r);
   f.addColorStop(0,tint);f.addColorStop(1,tint+'00');g.save();g.globalAlpha=a;g.fillStyle=f;g.fillRect(x-r,y-r,2*r,2*r);g.restore()
  }
- // Remove the atlas chef from the counter. The original jointed chef stands here.
+ // Mend the figure silhouette with neighboring backsplash and cabinet
+ // material. Extend across the mortar direction, not in a flat rectangle.
+ const wallFill='M243 298L259 291 284 286 311 294 318 309V335L292 342 248 348Z';
  b.save();b.clip(new Path2D('M249 313Q251 292 295 290L310 305 306 321 315 337 309 358 320 381 308 401H267L257 374 270 359 255 339Z'));
  b.drawImage(art,311,299,42,43,247,288,70,55);
  b.drawImage(art,181,349,47,75,249,340,73,69);
+ b.restore();
+ const brickMend=canvas(96,79),m=brickMend.getContext('2d'),fade=canvas(96,79),f=fade.getContext('2d');
+ m.save();m.translate(-232,-273);m.drawImage(art,309,311,21,21,232,273,96,79);
+ m.fillStyle='#b0624534';m.fillRect(232,273,96,79);
+ for(const y of [300,316,332]){
+  m.strokeStyle='#874c3678';m.lineWidth=.88;m.beginPath();
+  m.moveTo(239,y+13);m.lineTo(286,y+3);m.lineTo(325,y-6);m.stroke();
+  m.strokeStyle='#ffc08b49';m.lineWidth=.65;m.beginPath();
+  m.moveTo(239,y+14.2);m.lineTo(286,y+4.2);m.lineTo(325,y-4.7);m.stroke();
+  const x=y%3?266:278;
+  m.fillStyle='#86513767';m.fillRect(x,y+7,.85,14);
+ }
+ m.restore();
+ f.filter='blur(4px)';f.translate(-232,-273);f.fillStyle='black';f.fill(new Path2D(wallFill));
+ m.globalCompositeOperation='destination-in';m.drawImage(fade,0,0);
+ b.drawImage(brickMend,232,273);
+ b.save();b.clip(new Path2D('M250 335L277 329L310 333L315 376 306 398H268L257 374 266 360 255 348Z'));
+ b.drawImage(art,177,349,63,76,246,336,75,69);
+ b.fillStyle='#d2a07c';
+ b.fill(new Path2D('M251 345L281 336L316 340L318 346L284 343L253 351Z'));
+ b.strokeStyle='#ffd5a6';b.lineWidth=.8;b.stroke(new Path2D('M253 345L281 337L315 341'));
  b.restore();
  // Continuous firebrick and mortar behind the moving cast iron.
  const brick=b.createLinearGradient(310,257,389,333);
@@ -1090,6 +1113,9 @@ async function mountBistro({root,parts,base}){
    g.strokeStyle='#fff3dc';g.lineWidth=2.5+j;g.globalAlpha=.11+.045*sin(t*2+j);g.stroke()
   }
  });
+ // The chef is on a break; retain the rig so it can be restored.
+ const showBistroChef=false;
+ if(showBistroChef){
  const greet=age([242,284,345,390]);
  const chef=parts.filter(p=>p.group==='Chef'&&!p.id.endsWith('boot'));
  animate('pastry-chef',[232,270,157,138],g=>{
@@ -1107,7 +1133,21 @@ async function mountBistro({root,parts,base}){
   g.lineWidth=4;g.strokeStyle='#532f32';g.beginPath();g.moveTo(x,y);g.lineTo(699-111*taste,470+25*taste+4*cos(3*t));g.stroke();
   g.strokeStyle='#f3c675';g.lineWidth=1.6;g.stroke()
  });
+ }
 
+ // Reuse a copper crock from this room to give the clear corner some
+ // life without putting another character silhouette at the counter.
+ const crock=surface('corner-utensil-crock',267,302,32,47);
+ crock.save();crock.translate(282,334);
+ crock.fillStyle='#502b2f73';crock.beginPath();crock.ellipse(0,4,12,3,-.16,0,PI*2);crock.fill();
+ crock.restore();
+ crock.save();
+ crock.clip(new Path2D('M275 318Q282 315 289 318L288 333Q282 338 275 334Z'));
+ crock.drawImage(art,230,330,27,31,273,316,18,21);
+ crock.restore();
+ for(const [x,y,xx] of [[277,311,280],[282,307,282],[286,313,284]]){
+  crock.strokeStyle='#6f3f32';crock.lineWidth=1.35;crock.beginPath();crock.moveTo(x,y);crock.lineTo(xx,321);crock.stroke();
+ }
  const islandPath='M206 404L254 395L275 393L317 387L366 378L424 368L477 380L478 392L469 396V450L319 482L282 496L272 491L247 481L212 468V418L206 414Z';
  const island=piece('walnut-island',[201,365,282,135],islandPath);
  const face=island.getContext('2d');
@@ -1120,14 +1160,38 @@ async function mountBistro({root,parts,base}){
  // Extend the local tile pattern behind the three stool legs.
  wall.save();wall.clip(new Path2D('M314 433L469 402V469L314 499Z'));
  wall.clearRect(314,402,156,99);wall.restore();
+ const kitchenStools=[];
  for(const [i,x,y] of [[0,352,438],[1,397,428],[2,443,417]]){
-  const seat=age([x-21,y-10,x+21,y+40]);
+  let sat=-100;
   shadow(x+1,y+45,31,9,-.17,.58);
   for(const dx of [-18,0,18])shadow(x+dx,y+(dx?44:48),5,2.5,-.17,.72);
   const stool=piece('cherry-stool-'+i,[x-25,y-13,50,66],
    'M'+(x-21)+' '+y+'c0 -14 42 -15 42 -1v6q0 5 -8 7l8 33h-5l-4 -15 -9 4v14h-5v-13l-13 -3 -3 15h-5l8 -37q-6 -1 -6 -10Z',[x,y+45]);
-  layers.push(()=>rotate(stool,seat()<2?6*sin(seat()*12)*Math.exp(-2.5*seat()):0))
+  kitchenStools.push({stool,x,y,settle:()=>{sat=t}});
+  layers.push(()=>{
+   const p=t-sat-.33;
+   const spring=p>0&&p<.8?sin(p*16)*Math.exp(-p*5):0;
+   rotate(stool,(i%2?-1:1)*3.5*spring);
+   const flex=spring?'1 '+(1-.045*spring):'';
+   if(stool.style.scale!==flex)stool.style.scale=flex;
+  });
  }
+ stage.kitchenStoolSeat=(choice)=>{
+  if(root.hidden||stage.classList.contains('layout-editing'))return null;
+  const room=kitchen.getBoundingClientRect(),view=stage.getBoundingClientRect();
+  if(!room.width||!view.width)return null;
+  const px=typeof choice==='number'?NaN:42+(choice.clientX-room.left)*488/room.width;
+  const py=typeof choice==='number'?NaN:118+(choice.clientY-room.top)*388/room.height;
+  const i=typeof choice==='number'?choice:kitchenStools.findIndex(({x,y})=>{
+   const dx=(px-x)/22,dy=(py-y-3)/11;
+   return dx*dx+dy*dy<=1||(Math.abs(px-x)<15&&py>y+4&&py<y+30);
+  });
+  const entry=kitchenStools[i];
+  if(!entry)return null;
+  const x=(room.left+(entry.x-42)*room.width/488-view.left)*1344/view.width;
+  const y=(room.top+(entry.y-118+3)*room.height/388-view.top)*756/view.height;
+  return {x,y,area:[x-19,y-13,x+19,y+21],dir:-1.9,kitchenStool:i,settle:entry.settle};
+ };
  piece('cookie-tray',[347,367,70,33],'M351 391L354 383L362 382L363 376L375 370L385 375L395 372L404 376L406 383L413 386L412 390L372 398Z');
  piece('fruit-bowl',[251,377,66,42],'M254 400L262 396L269 388L280 390L287 382L298 387L306 394L313 396L308 410Q285 421 264 411Z');
  const fruit=age([252,382,316,416]);

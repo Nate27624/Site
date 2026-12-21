@@ -21,9 +21,10 @@ function buildBay(){
  // Carry a single run of travertine from the lounge through the breakfast bar.
  // Keep the outer stone edge intact, feather only over existing floor.
  g.save();
- g.clip(new Path2D('M58 346L134 323L246 297L406 310L423 363V463L348 489L151 509L101 473L67 419Z'));
- g.drawImage(house,334,449,211,107,98,326,303,154);
- g.drawImage(house,351,448,52,106,54,326,48,154);
+ g.clip(new Path2D('M57 346L134 323L246 297L406 310L423 363V463L348 489L151 509L109 480L96 468L84 450L73 432L67 419L62 388Z'));
+ // One registered tile plane across the old stair bay; the prior
+ // west-side strip terminated in a visible straight seam behind the tree.
+ g.drawImage(house,334,449,211,107,53,326,348,154);
  g.drawImage(house,350,450,204,31,61,289,354,42);
  const shade=g.createLinearGradient(240,318,267,485);
  shade.addColorStop(0,'#371d34a0');shade.addColorStop(.39,'#55203655');shade.addColorStop(.77,'#57283b30');shade.addColorStop(1,'#642f2300');

@@ -941,6 +941,7 @@ function startWiiLoad(from,place){
  run(start);
 }
 stage.addEventListener('sit',({detail})=>{
+ if(detail.kitchenStool!=null&&seat?.kitchenStool===detail.kitchenStool)return;
  if(detail.beanbag&&seat?.beanbag&&Boolean(detail.wii)===Boolean(seat.wii))return;
  const from=!cursor.hidden?cursor.getBoundingClientRect():null,prev=seat?.sofa,angle=heading;
  hide(detail.sofa===true);seat=detail;cursor.hidden=false;if(!stage.classList.contains('player-active'))stage.classList.add('player-active');
@@ -948,6 +949,19 @@ stage.addEventListener('sit',({detail})=>{
  heading=target=seat.dir;applyPlayerFacing(heading);resetWheel();
  cursor.style.left='calc('+seat.x/W*100+'% - 15px)';cursor.style.top='calc('+seat.y/H*100+'% - 28px)';
  if(seat.wii){startWiiLoad(from,seat);return}
+ if(seat.kitchenStool!=null){
+  if(animate()){
+   const box=cursor.getBoundingClientRect(),dx=from?from.left-box.left:0,dy=from?from.top-box.top:-8;
+   cursor.animate([
+    {translate:dx+'px '+dy+'px',easing:'cubic-bezier(.24,.2,.44,1)'},
+    {translate:dx*.29+'px '+(dy*.29-12)+'px',offset:.43,easing:'cubic-bezier(.5,0,.9,.8)'},
+    {translate:'0 2px',scale:'1.05 .94',offset:.78,easing:'ease-out'},
+    {translate:'0 0',scale:'1 1'}
+   ],{duration:440});
+   seat.settle();
+  }
+  return;
+ }
  if(seat.sofa){
   cursor.dataset.lounge='true';
   makeRoom(seat.x);landOnSofa(from,angle,prev);
@@ -1064,6 +1078,11 @@ const playWii=(x=258,y=463)=>{
  sitAt({...beanbagSeat,wii:true,pointer:{x,y}});
 };
 focusTarget('Load Wii disc and play bowling',wiiConsoleArea,()=>playWii());
+for(const [i,x,y] of [[0,271,327],[1,304,320],[2,339,312]]){
+ focusTarget('Sit on kitchen stool '+(i+1),[x-17,y-11,x+17,y+20],()=>{
+  const place=stage.kitchenStoolSeat?.(i);if(place)sitAt(place);
+ });
+}
 focusTarget('Open mailbox',[701,646,766,735],()=>stage.dispatchEvent(new Event('open-mailbox')));
 stage.addEventListener('click',e=>{
  if(e.target.closest('button,input,select,details'))return;
@@ -1078,6 +1097,8 @@ stage.addEventListener('click',e=>{
  }
  if(!enabled())return;
  if(onArt('lounge-wii-console',e)){playWii(x,y);return}
+ const stool=stage.kitchenStoolSeat?.(e);
+ if(stool){sitAt(stool);return}
  for(const place of seats){
   const [l,t,r,b]=place.area;
   if(!place.sofa&&(x<l||x>r||y<t||y>b))continue;
@@ -1092,7 +1113,7 @@ stage.addEventListener('click',e=>{
 });
 function leaveCushion(e,rect){
  const b=cursor.getBoundingClientRect(),startX=b.left-rect.left,startY=b.top-rect.top;
- const lowSeat=seat?.beanbag===true;
+ const lowSeat=seat?.beanbag===true||seat?.kitchenStool!=null;
  hide();exitTarget={cx:e.clientX,cy:e.clientY};
  cursor.hidden=false;if(!stage.classList.contains('player-active'))stage.classList.add('player-active');
  cursor.dataset.animate='true';cursor.dataset.drive='rest';
@@ -1162,7 +1183,7 @@ if(seat){
   // clicked, even though the character ends up sitting across the room.
   if(seat.wii&&Math.hypot(u-seat.pointer.x*rect.width/W,v-seat.pointer.y*rect.height/H)<18)return;
   if(x>=l-5&&x<=r+5&&y>=t-5&&y<=b+5)return;
-  if(seat.beanbag&&cursor.dataset.seat==='seated'&&animate()){
+  if((seat.beanbag||seat.kitchenStool!=null)&&cursor.dataset.seat==='seated'&&animate()){
    leaveCushion(e,rect);return;
   }
  }

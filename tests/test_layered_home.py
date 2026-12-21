@@ -93,7 +93,8 @@ try:
         room.wait_for(state='visible')
         assert room.locator('[data-kitchen-part^="cherry-stool-"]').count() == 3
         assert room.locator('[data-kitchen-part^="hanging-pan-"]').count() == 4
-        for name in ('pastry-chef', 'walnut-island', 'simmer', 'enamel-fridge', 'espresso-machine',
+        assert room.locator('[data-kitchen-part="pastry-chef"]').count() == 0
+        for name in ('walnut-island', 'simmer', 'enamel-fridge', 'espresso-machine',
                      'gateway-stonework', 'gateway-ivy'):
             assert room.locator(f'[data-kitchen-part="{name}"]').is_visible()
         for name in ('portal-vortex', 'clock-face', 'satellite-dish'):
