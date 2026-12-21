@@ -24,8 +24,16 @@ function buildBay(){
  g.clip(new Path2D('M57 346L134 323L246 297L406 310L423 363V463L348 489L151 509L109 480L96 468L84 450L73 432L67 419L62 388Z'));
  // One registered tile plane across the old stair bay; the prior
  // west-side strip terminated in a visible straight seam behind the tree.
- g.drawImage(house,334,449,211,107,53,326,348,154);
- g.drawImage(house,350,450,204,31,61,289,354,42);
+ // Blend the back row across the join in the same perspective as its grout.
+ const topRow=document.createElement('canvas');topRow.width=354;topRow.height=46;
+ const tile=topRow.getContext('2d');
+ tile.drawImage(house,350,450,204,31,0,0,354,46);
+ tile.globalCompositeOperation='destination-in';
+ const overlap=tile.createLinearGradient(0,36,0,46);
+ overlap.addColorStop(0,'white');overlap.addColorStop(1,'transparent');
+ tile.fillStyle=overlap;tile.fillRect(0,0,354,46);
+ g.drawImage(house,334,449,211,107,53,324,348,156);
+ g.drawImage(topRow,61,289);
  const shade=g.createLinearGradient(240,318,267,485);
  shade.addColorStop(0,'#371d34a0');shade.addColorStop(.39,'#55203655');shade.addColorStop(.77,'#57283b30');shade.addColorStop(1,'#642f2300');
  g.globalCompositeOperation='source-atop';g.fillStyle=shade;g.fillRect(54,294,375,223);
@@ -43,7 +51,7 @@ function buildBay(){
  const fade=g.createLinearGradient(0,451,0,480);
  fade.addColorStop(0,'white');fade.addColorStop(1,'transparent');
  g.fillStyle=fade;g.fillRect(54,294,375,223);
- const east=g.createLinearGradient(355,0,397,0);
+ const east=g.createLinearGradient(340,0,400,0);
  east.addColorStop(0,'white');east.addColorStop(1,'transparent');
  g.fillStyle=east;g.fillRect(54,294,375,223);g.restore()
 }

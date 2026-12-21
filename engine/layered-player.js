@@ -713,6 +713,7 @@ function requestFrame(){if(raf===null)raf=requestAnimationFrame(drawFrame)}
 let exitFrame=0,exitTarget=null,pointerLocation=null,viewportPoint=null,viewportFrame=0;
 function hide(){
  stopPetting();stopSip();leaveViewport();pointerLocation=null;
+ seat?.release?.();
  cancelAnimationFrame(exitFrame);exitFrame=0;exitTarget=null;cursor.style.scale='';
  if(seat?.desk)stopDeskSwivel();
  if(seat?.wii){clearWiiLoad();setWii(false);delete cursor.dataset.wii}
@@ -752,17 +753,29 @@ function mugAssets(table,mug){
  const c=cup.getContext('2d');c.translate(-x,-y);c.clip(art);c.drawImage(table,0,0);
  const clean=document.createElement('canvas');clean.width=table.naturalWidth;clean.height=table.naturalHeight;
  const g=clean.getContext('2d');g.drawImage(table,0,0);
- g.save();g.clip(art);g.clearRect(x,y,w,h);
- // Re-register the sloping back edge, painting wood only inside the same plane.
- g.clip(new Path2D('M0 97L116 63 156 54 300 92 162 150Z'));
- const tan=g.createLinearGradient(x,y,x,y+h);
- for(const [f,col] of [[0,'#8a503d'],[.31,'#b6794c'],[.8,'#db9f69'],[1,'#cf935e']])tan.addColorStop(f,col);
- g.fillStyle=tan;g.fillRect(x,y,w,h);
- for(let i=0;i<34;i++){
-  g.fillStyle=i%3?'#e2ac7440':'#965c413c';
-  g.fillRect(x+i*13%w,y+i*21%h,1+i%4,.65+i%2*.55);
+ // Rebuild the table edge AND the footprint. Match the raster between
+ // the two intact shoulders of each mug instead of leaving a cutout or
+ // painting a new straight silhouette across the whole table.
+ const {width,height}=clean,base=g.getImageData(0,0,width,height),out=g.getImageData(0,0,width,height);
+ const [left,right,y0,y1]=mug.name==='left'?[40,109,55,114]:[216,266,59,109];
+ const rim=px=>{
+  for(let py=y0;py<103;py++)if(base.data[(py*width+px)*4+3]>145)return py;
+  return 82;
+ };
+ const edgeLeft=rim(left),edgeRight=rim(right);
+ const smooth=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
+ for(let i=left+1;i<right;i++){
+  const f=(i-left)/(right-left),edge=edgeLeft+(edgeRight-edgeLeft)*f;
+  for(let j=y0;j<y1;j++){
+   const k=(j*width+i)*4,row=j-Math.round(edge),l=((row+edgeLeft)*width+left)*4,r=((row+edgeRight)*width+right)*4;
+   const alpha=smooth(Math.min(i-left,right-i)/4)*smooth((y1-j)/14);
+   for(let c=0;c<4;c++){
+    const replacement=base.data[l+c]*(1-f)+base.data[r+c]*f;
+    out.data[k+c]+=alpha*(replacement-base.data[k+c]);
+   }
+  }
  }
- g.restore();
+ g.putImageData(out,0,0);
  const result={src:table.src,cup:cup.toDataURL(),clean};mugImages.set(mug,result);return result;
 }
 function drinkLoungeMug(mug){
@@ -790,7 +803,8 @@ function drinkLoungeMug(mug){
   clearedTable.getContext('2d').drawImage(assets.clean,0,0);
   table.after(clearedTable);table.style.opacity='0';sipArt.style.display='';stage.dataset.loungeLiftedMug=mug.name;
   sipMugImage.setAttribute('href',assets.cup);
-  const w=mug.name==='left'?12.5:10.5,h=11;
+  const w=mug.source[2]*frame.width/assets.clean.width;
+  const h=mug.source[3]*frame.height/assets.clean.height;
   sipMugImage.setAttribute('x',-w/2);sipMugImage.setAttribute('y',-h*.52);
   sipMugImage.setAttribute('width',w);sipMugImage.setAttribute('height',h);
  }
@@ -803,9 +817,10 @@ function drinkLoungeMug(mug){
   const lift=moving?(elapsed<570?ease((elapsed-145)/425):elapsed<1110?1:1-ease((elapsed-1110)/480)):1;
   if(moving&&elapsed>1590){hold(false);sipFrame=requestAnimationFrame(draw);return}
   hold(true);
-  const xm=originX+(18-originX)*lift,ym=originY+(18-originY)*lift;
+  const xm=originX+(23-originX)*lift,ym=originY+(20-originY)*lift-3.5*Math.sin(Math.PI*lift);
   sipArm.setAttribute('d','M22 25Q'+(27+lift*2)+' '+(22-lift*6)+' '+xm+' '+ym);
-  sipMug.setAttribute('transform','translate('+xm+' '+ym+') rotate('+(-32*lift) +')');
+  const tilt=lift*lift*(moving?35+5*Math.sin(elapsed/135):28);
+  sipMug.setAttribute('transform','translate('+xm+' '+ym+') rotate('+(-tilt)+') scale('+(1-.18*lift)+')');
   sipFrame=requestAnimationFrame(draw);
  }
  draw(start);
@@ -892,11 +907,12 @@ function startPetting(place,delay){
   if(now-start<delay){petFrame=requestAnimationFrame(render);return}
   const moving=animate(),elapsed=now-start-delay,phase=(elapsed%730)/730;
   const b=cursor.getBoundingClientRect(),k=cat.getBoundingClientRect();
-  const reach=moving?Math.min(1,elapsed/255):1,stroke=moving?Math.sin(phase*Math.PI*2):0;
-  const ax=left?22:8,ay=23;
+  const u=Math.min(1,elapsed/280);
+  const reach=moving?u*u*(3-2*u):1,stroke=moving?Math.sin(phase*Math.PI*2):0;
+  const ax=left?22:8,ay=22;
   const targetX=k.left+k.width*(left?.40:.72)-b.left;
   const targetY=k.top+k.height*(left?.38:.43)-b.top;
-  const x=ax+(targetX-ax)*reach+stroke*2.8*reach,y=ay+(targetY-ay)*reach+Math.sin(phase*2*Math.PI-.8)*1.05*reach*(moving?1:0);
+  const x=ax+(targetX-ax)*reach+stroke*4.2*reach,y=ay+(targetY-ay)*reach+Math.sin(phase*2*Math.PI-.8)*1.45*reach*(moving?1:0);
   cursor.dataset.petCat='';stage.dataset.loungePet=left?'left':'right';petHandArt.style.display='';
   petArm.setAttribute('d','M'+ax+' '+ay+' Q'+(ax+(x-ax)*.63)+' '+(Math.min(y,ay)-4)+' '+x+' '+y);
   petGlove.setAttribute('transform','translate('+x+' '+y+') scale('+(left?1:-1)+' 1)');
@@ -1055,7 +1071,8 @@ function stopDeskSwivel(){
  cancelAnimationFrame(deskSwivel);deskSwivel=0;
  if(!deskTurn)return;
  applyPlayerFacing(heading);
- const {chair,canvas,oldOpacity}=deskTurn;
+ const {chair,canvas,oldOpacity,left}=deskTurn;
+ cursor.style.left=left;
  chair.style.opacity=oldOpacity;canvas.remove();deskTurn=null;
 }
 function startDeskSwivel(place){
@@ -1066,7 +1083,7 @@ function startDeskSwivel(place){
  for(const k of ['left','top','width','height','transform','transformOrigin','zIndex'])canvas.style[k]=chair.style[k];
  Object.assign(canvas.style,{position:'absolute',pointerEvents:'none'});
  chair.after(canvas);
- deskTurn={chair,canvas,oldOpacity:chair.style.opacity};
+ deskTurn={chair,canvas,oldOpacity:chair.style.opacity,left:cursor.style.left};
  const ctx=canvas.getContext('2d'),at=performance.now();
  ctx.scale(3,3);ctx.lineJoin='round';
  function paint(yaw){
@@ -1105,8 +1122,8 @@ function startDeskSwivel(place){
  function frame(now){
   if(!deskTurn)return;
   if(seat!==place||!animate()||chair.hidden){stopDeskSwivel();heading=target=place.dir;applyPlayerFacing(heading);return}
-  const p=Math.min(1,Math.max(0,(now-at-180)/1180));
-  const t=p*p*(3-2*p),angle=t*2*Math.PI;
+  const p=Math.min(1,Math.max(0,(now-at-180)/1360));
+  const t=p*p*p*(10+p*(-15+6*p)),angle=t*2*Math.PI;
   if(p>=1){stopDeskSwivel();heading=target=place.dir;applyPlayerFacing(heading);return}
   const blend=Math.min(1,t*22,(1-t)*22);
   ctx.clearRect(0,0,80,92);
@@ -1114,6 +1131,8 @@ function startDeskSwivel(place){
   ctx.drawImage(chair,0,chair.naturalHeight*.7,chair.naturalWidth,chair.naturalHeight*.3,0,64.4,80,27.6);
   paint(angle-.72);
   chair.style.opacity=String(1-blend);canvas.style.opacity=String(blend);
+  const shift=Math.sin(angle)*3.8;
+  cursor.style.left='calc('+place.x/W*100+'% - '+(15-shift)+'px)';
   applyPlayerFacing(place.dir+angle);
   deskSwivel=requestAnimationFrame(frame);
  }
@@ -1302,10 +1321,11 @@ stage.addEventListener('click',e=>{
 function leaveCushion(e,rect){
  const b=cursor.getBoundingClientRect(),startX=b.left-rect.left,startY=b.top-rect.top;
  const lowSeat=seat?.beanbag===true||seat?.kitchenStool!=null;
+ const greenhouse=seat?.greenhouse===true;
  hide();exitTarget={cx:e.clientX,cy:e.clientY};
  cursor.hidden=false;if(!stage.classList.contains('player-active'))stage.classList.add('player-active');
  cursor.dataset.animate='true';cursor.dataset.drive='rest';
- const start=performance.now(),duration=lowSeat?480:520;
+ const start=performance.now(),duration=greenhouse?575:lowSeat?480:520;
  const smooth=t=>t*t*(3-2*t);
  function tick(now){
   if(!exitTarget||!enabled()){hide();return}
@@ -1313,7 +1333,7 @@ function leaveCushion(e,rect){
   const u=cx-r.left,v=cy-r.top,t=animate()?Math.max(0,Math.min(1,(now-start)/duration)):1;
   const tx=u-15-19*Math.cos(heading),ty=v-14-19*Math.sin(heading);
   const p=smooth(Math.max(0,(t-.13)/.87));
-  const lift=(lowSeat?18:23)*Math.sin(Math.PI*p);
+  const lift=(greenhouse?17:lowSeat?18:23)*Math.sin(Math.PI*p);
   const squash=t<.16?Math.sin(Math.PI*t/.16):0;
   const left=startX+(tx-startX)*p,top=startY+(ty-startY)*p-lift+3*squash;
   const pos=placePlayer(left+15+19*Math.cos(heading),top+14+19*Math.sin(heading),r);

@@ -38,12 +38,20 @@ try:
                 expect(player).to_have_attribute('data-seat','seated')
                 assert abs(player.evaluate("p=>(parseFloat(getComputedStyle(p).left)+15)*1344/p.parentElement.getBoundingClientRect().width")-anchor['x'])<1
                 if mode=='no-preference':
+                    stool=room.locator(f'[data-kitchen-part="cherry-stool-{i}"]')
                     page.wait_for_function('''i=>Math.abs(parseFloat(document.querySelector(
                       '[data-kitchen-part="cherry-stool-'+i+'"]').style.rotate))>.1''',arg=i)
                 else:
                     assert not player.evaluate('p=>p.getAnimations().some(a=>a.effect?.target===p)')
+                if mode=='no-preference':
+                    page.wait_for_function('''i=>{
+                        const s=document.querySelector('[data-kitchen-part="cherry-stool-'+i+'"]');
+                        return Math.abs(parseFloat(s.style.rotate))<.12 && s.style.scale!=='';
+                    }''',arg=i)
                 page.mouse.move(*point(480,382))
                 expect(player).not_to_have_attribute('data-seat','seated')
+                if mode=='no-preference':
+                    expect(stool).to_have_css('scale','none')
             assert not errors,errors
             page.close()
         browser.close()

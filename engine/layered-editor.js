@@ -199,6 +199,12 @@ sprite('dome-lights','Observatory • brass ribs and starlight',[515,0,473,280],
   g.save();g.setLineDash([3,22]);g.lineDashOffset=-Math.min(a,2)*50;
   g.strokeStyle='#fff1b5';g.lineWidth=1.45;g.stroke(rib);g.restore();
  }
+ // Fade the extra lamp highlights into the crown instead of clipping
+ // a bright horizontal band at the old top of the dome.
+ g.save();g.globalCompositeOperation='destination-in';g.globalAlpha=1;
+ const lightFade=g.createLinearGradient(0,0,0,15);
+ lightFade.addColorStop(0,'transparent');lightFade.addColorStop(1,'white');
+ g.fillStyle=lightFade;g.fillRect(515,0,473,280);g.restore();
  if(a>2&&!domeCache){domeCache=document.createElement('canvas');domeCache.width=g.canvas.width;domeCache.height=g.canvas.height;domeCache.getContext('2d').drawImage(g.canvas,0,0);}
 });
 // Continue the registered dome image itself over the crop. Sampling its
@@ -239,7 +245,10 @@ sprite('dome-crown','Observatory • complete arch',[606,-42,310,52],()=>{
   const anchors=y>=0?rx0:ribEdges.map(([x,slope])=>
     domeAxis+(x-domeAxis)*span+(slope-(domeAxis-x)/(2*riseHeight))*bend
   );
-  const sy=Math.max(0,iy-84),opacity=y<0?1:(1-y/6)**1.6;
+  // Keep the warp tangent at the join. The independent highlights
+  // fade above, so the first texel here carries the natural brass.
+  const sy=Math.max(0,iy-84);
+  const opacity=y<0?1:(1-y/6)**1.6;
   let seg=0;
   for(let ix=0;ix<spanW;ix++){
    const x=inset+(ix+.5)/density;
@@ -298,6 +307,15 @@ sprite('dome-crown','Observatory • complete arch',[606,-42,310,52],()=>{
  g.strokeStyle='#4a3040';g.lineWidth=.95;g.stroke(hub);
  path('#efd3a0',.73,-4.4,-3.4,4.3,-3.4,6.15,-1.0);
  for(const x of [-4.25,4.25])oval(x,.5,1.0,.9,'#d9aa74','#684642',.45);
+ // Riveted gussets connect the hub to the rib-facing sides of the yoke.
+ for(const side of [-1,1]){
+  g.save();g.scale(side,1);
+  const gusset=new Path2D('M5.5-1L17 2.7 26 6.2 16.2 5.9 6.2 2.8Z');
+  g.fillStyle=ramp(10,0,14,6,'#ad744e','#5f3d38');g.fill(gusset);
+  g.strokeStyle='#4a3040';g.lineWidth=.58;g.stroke(gusset);
+  path('#dfab7175',.58,8,.45,17,3.4,22,5.1);
+  oval(13.5,3.25,.75,.63,'#deb07b','#583837',.42);g.restore();
+ }
  oval(0,3.8,2.4,1.45,'#986347','#51333a',.68);
  g.restore();
 });
@@ -406,8 +424,21 @@ function timberPost(x,y,top,{major=false,scale=1,height}={}){
  }
  g.drawImage(timber,0,0);g.restore();
 }
+const timberPatterns=new WeakMap();
+const timberWear=document.createElement('canvas');timberWear.width=72;timberWear.height=8;
+const wear=timberWear.getContext('2d');
+wear.fillStyle='#f0b58c46';
+for(let i=0;i<11;i++)wear.fillRect(i*17%71,i*13%7,1+i%4,.9);
 function paintTimberBeam(profiles){
  for(const [profile,color] of profiles){g.fillStyle=color;g.fill(profile)}
+ // Natural wear along the upper edge: reuse the scuffed stair timber
+ // highlight, and keep the projected silhouette entirely unchanged.
+ const profile=profiles[3]?.[0];
+ if(!profile)return;
+ g.save();g.clip(profile);
+ if(!timberPatterns.has(g))timberPatterns.set(g,g.createPattern(timberWear,'repeat'));
+ g.fillStyle=timberPatterns.get(g);
+ g.fillRect(0,0,1344,756);g.restore();
 }
 // Retain the rail pixels while the lanterns and vines animate separately.
 function staticTimber([x,y,w,h],paint){
@@ -472,10 +503,15 @@ sprite('star-dial','Observatory • luminous floor dial',starDialBox,(t,a)=>{
  g.clip(starDialFromBehindWall);
  g.translate(119,47);g.scale(.806,.805);
  oval(0,27,116,32,'#180e33a8');
+ // Contact darkens against the wall, reinforcing the occlusion without
+ // relocating the plinth or painting over the stone upright.
+ const againstWall=ramp(69,0,111,0,'#211b3000','#211b304e');
  halo(0,19,76,'#176fff',.25);
  g.save();
  g.clip(new Path2D('M-113 1C-113 -43 109 -41 112 1L112 16C109 67 -112 67 -113 16Z'));
  g.drawImage(accents,802,338,234,98,-117,-37,234,98);g.restore();
+ g.save();g.clip(new Path2D('M-113 1C-113 -43 109 -41 112 1L112 16C109 67 -112 67 -113 16Z'));
+ g.fillStyle=againstWall;g.fillRect(70,-38,44,99);g.restore();
  for(let j=0;j<9;j++){
   const f=j*PI/10+PI/10;
   halo(110*cos(f),17+33*sin(f),9,j===4?'#ff8320':'#3acaff',.42+.17*sin(t*1.25+j));
@@ -778,9 +814,15 @@ for(const [index,id] of libraryIds.entries()){
  art(id,index?'Library • east bookcase':'Library • west bookcase',box,[673,232,60,125],(t,a)=>{
   cut('M673 244L732 233V339L679 354 673 352Z');
   // Cap the cropped bays below the shared stone sill.
-  g.fillStyle=ramp(673,235,730,245,'#442021','#ab6939','#5c2b28');
+  g.fillStyle=ramp(673,235,730,245,'#442021','#925937','#5c2b28');
   g.fill(new Path2D('M673 242L733 231V244L673 257Z'));
-  path('#e89851',1.4,674,251,732,239);
+  path('#e89851',1.05,674,251,732,239);
+  // Follow the same receding plinth as the clock, with the end grain
+  // joining the side boards instead of exposing their cropped base.
+  const kick=new Path2D('M674 346L731 332L731 340L679 354 674 351Z');
+  g.fillStyle=ramp(675,346,705,350,'#654032','#a46e49','#6a4431');g.fill(kick);
+  path('#d29b66a8',.84,675,347,679,349,730,335);
+  path('#382533ab',.75,676,351,679,353,729,339);
   books(id,t);
   for(const row of shelf.rows){
    const y=row.y-23;
@@ -804,9 +846,9 @@ nookPart('open-journal','Library • enchanted journal',[542,240,97,106],[94,217
  (t,a,paint)=>{
   paint();
   const turning=a<1.65;
-  const idlePhase=t%8.6;
-  const idle=idlePhase>1.1&&idlePhase<4.2
-   ?sin(PI*(idlePhase-1.1)/3.1)**2:0;
+  const idlePhase=t%10.1;
+  const idle=idlePhase>.85&&idlePhase<5.25
+   ?sin(PI*(idlePhase-.85)/4.4)**2:0;
   const f=turning?Math.min(1,a/1.65):0;
   if(!motion.checked||reduce.matches)return;
   function leaf(progress){
@@ -835,7 +877,7 @@ nookPart('open-journal','Library • enchanted journal',[542,240,97,106],[94,217
   }else if(idle>.002){
    // In the quiet cycle only the loose outer edge rises. The text, spine
    // and stand do not translate, and the paper eases flat without popping.
-   const h=4.15*idle;
+   const h=3.15*idle;
    const corner=new Path2D();
    corner.moveTo(170,248.5);
    corner.bezierCurveTo(177,247.5-h*.15,186,256-h,195,265-h*.78);
@@ -843,7 +885,7 @@ nookPart('open-journal','Library • enchanted journal',[542,240,97,106],[94,217
    corner.quadraticCurveTo(198,270.6,193,269.3);
    corner.quadraticCurveTo(182,255,170,248.5);
    corner.closePath();
-   g.save();g.globalAlpha=.68*idle;
+   g.save();g.globalAlpha=.56*idle;
    g.fillStyle=ramp(178,250,197,276,'#fff2cd','#f3c68b','#af6547');
    g.fill(corner);
    g.beginPath();g.moveTo(171,249-h*.11);
@@ -861,8 +903,9 @@ sprite('library-dust','Library • lamplit motes',[532,176,103,158],t=>{
   oval(12+(i*17)%80+5*sin(i+t*.53),145-130*f,.7+i%3*.16,.9,'#ffdf8f');
  }
 });
-art('brass-scope','Brass telescope',[620,161,105,135],[772,216,148,178],(t,a)=>{
- contact(845,375,37,9);
+art('brass-scope','Brass telescope',[618,165,105,135],[772,216,148,178],(t,a)=>{
+ contact(845,378,38,8);
+ contact(847,374,20,6);
  for(const [x,y] of [[818,375],[847,382],[871,375]])contact(x,y,6,2);
  // The four struts surround actual openings in the stand.
  cut('M826.8 347.6L843.6 342.4 843.6 346.2 827.2 350.6Z M848.6 342.4L863.8 347.6 863.8 350.4 848.6 346.2Z M827 350.2L845.2 354.4 845.2 357.8 826.8 353.2Z M848.8 354.6L864.6 350.2 864.6 353.2 848.8 357.8Z');
@@ -870,7 +913,7 @@ art('brass-scope','Brass telescope',[620,161,105,135],[772,216,148,178],(t,a)=>{
  cut('M837.6 294.2L849 287Q853.2 289 852.6 296.4L850.2 299.8 851.6 304.8Q856.8 306 854.8 313.2Q847.2 317 835.2 313Q832.2 307 839.8 305.2L840.8 299.8Z');
  pivot(845,293,-.31*sin(PI*Math.min(1,a/3))+.009*sin(t*.53),()=>{
   cut('M799.8 300L809.8 294 812 291 814.4 290.2 816.8 285.2 820.6 281.6 823 281.4 828.8 278 831.6 274.6 842.6 269.2 847.8 265.2 852.6 262.8 856.8 262.2 867 255.4Q869 247.8 875.4 248C886.4 249 895.2 269.2 886.2 275.2L882 278 879.6 276.2 866.2 283 862 283.4 858.6 286 853.4 287.8 839.2 294.6 835.6 294.2 829.8 296.8 824.6 297.2 818.6 300.2 810.4 301 802.4 304.4Z');
-  halo(884,259,14,'#ffcf77',.3);star(885,257,1+4*Math.exp(-a),'#fff9dd');
+  halo(884,259,13,'#ffcf77',.23);star(885,257,.85+3.4*Math.exp(-a),'#fff9dd');
  });
 });
 // Derive all glasshouse pieces from a single registration. Only the leaves and
@@ -959,7 +1002,9 @@ art('desk-lamp','Corner lantern',[1096,283,74,87],[1400,379,87,105],(t,a)=>{
 art('desk-keys','Keyboard and mouse',[995,354,60,18],[1254,452,86,24],(t,a)=>{
  contact(1294,470,27,3);contact(1328,473,7,2);
  cut('M1264.5 464.5L1279.5 455 1323.5 465 1312 474Z M1321.5 473Q1326 462.5 1332.5 466.5Q1335.5 471.5 1325.5 475.5Z');
- if(a<1)halo(1268+30*a,462+5*a,5,'#98faff',.65);
+ // Tiny cool screen bounce on the rear bevel, not a floating glow.
+ path('#a8e0e683',.74,1266.3,463.8,1280.3,456,1314,463.7);
+ if(a<1)halo(1268+30*a,462+5*a,4,'#98faff',.54);
 });
 // Exclusive source silhouettes: the page edges belong to their own book, not the wall.
 const studyBookCuts=[
@@ -1387,10 +1432,14 @@ function citadelRipple(t,front){
   a.beginPath();a.ellipse(0,0,73,10,-.018,near?0:PI,near?PI:tau);
   a.strokeStyle='#715cf63c';a.lineWidth=4.3;a.stroke();
   a.strokeStyle=grad;a.lineWidth=1.05;a.stroke();
+  // A fine refracted edge travels with the wave, rather than flashing
+  // in place. Both strokes share the same cached composite.
+  a.beginPath();a.ellipse(0,.85,72.5,9.35,-.018,near?0:PI,near?PI:tau);
+  a.strokeStyle=near?'#aeb9ff55':'#aeb9ff32';a.lineWidth=.55;a.stroke();
   return c;
  });
  for(let i=0;i<2;i++){
-  const f=(t/8.8+i*.5+.12)%1,k=.94+.47*f;
+  const f=(t/9.7+i*.5+.12)%1,k=.94+.52*f;
   // Smoothly surface at the quay, then disperse into the sky. The loop
   // wraps only at zero alpha, so both bands always travel outwards.
   g.globalAlpha=(front ? .78 : .50)*Math.pow(sin(PI*f),1.25);
@@ -1422,7 +1471,8 @@ art('hanging-pot','Study • hanging garden',[1004,271,39,39],[1230,340,46,47],(
  g.translate(1.1*sin(t*.69),0);cut('M1236 346L1249 349.5 1269.5 351.5 1268 371 1264 367.5 1260.5 381 1249.5 383 1242 380 1240 375.5 1237.5 380 1236.5 370.5 1240 363Z');
 });
 art('desk-keyboard-left','Study • second keyboard',[931,353,32,12],[1157,455,57,20],(t,a)=>{
- contact(1188,470,22,3);
+ contact(1187,471,24,3.6);
+ contact(1189,473,14,1.65);
  cut('M1160 470L1194.5 457.5 1210 462.5 1175.5 474.5Z');
 });
 // Only the four cutouts below use the second reference. Bake alpha once at source size.
@@ -2102,7 +2152,15 @@ benchPart('lab-bench','Workshop • oak workbench',[165,141,203,109],
   for(const d of ['M176 174L289 201','M197 178L271 196','M300 201L353 177'])c.stroke(new Path2D(d));
   c.fillStyle='#bb916a';
   for(const [x,y] of [[180,174.5],[240,190],[292,201.5],[350,175.5]])c.fillRect(x,y,1.25,1.1);
-  c.clip(top);
+  // Small brass joinery and directional grain make the pieces read as
+ // one oak frame under the cool lab light.
+ c.save();c.clip(fascia);
+ c.strokeStyle='#dfac775a';c.lineWidth=.7;
+ c.stroke(new Path2D('M174 169L295 199 355 171'));
+ c.restore();
+ c.clip(top);
+ c.strokeStyle='#71493633';c.lineWidth=.75;
+ for(const y of [151,157,165,174,183])c.stroke(new Path2D(`M178 ${y-6}Q239 ${y+4} 298 ${y+14}L353 ${y+25}`));
   const oak=c.createLinearGradient(241,146,237,195);
   oak.addColorStop(0,'#986347');oak.addColorStop(.47,'#c18b53');oak.addColorStop(1,'#e4aa65');
   c.fillStyle=oak;c.fillRect(169,145,192,55);

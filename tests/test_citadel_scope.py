@@ -24,7 +24,7 @@ try:
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(f"http://127.0.0.1:{server.server_port}/?view=full")
             page.wait_for_function("document.querySelector('#layered-water-flow')?.dataset.ready==='true'")
-            assert page.evaluate("document.querySelector('#layered-stage').realmDefaults['brass-scope']") == [620, 161, 105, 135]
+            assert page.evaluate("document.querySelector('#layered-stage').realmDefaults['brass-scope']") == [618, 165, 105, 135]
             city = page.locator("#layered-sky-city")
             # Scan the far-left wing, outside the whole painted island. Its
             # changing silhouette must be an outward ripple, not city bob.
