@@ -53,13 +53,15 @@ try:
             for(let i=0;i<top.length/4;i++)if(top[i*4+3]>140)xs.push(i%frog.width);
             return eye[3]>200&&skin[3]>200&&skin[1]>skin[0]&&skin[1]>skin[2]
                 &&stone[3]>200&&stone[2]>stone[1]&&p(1,1)[3]===0
-                && xs.length>0&&(Math.max(...xs)-Math.min(...xs))/2<17;
+                && xs.length>0&&(Math.max(...xs)-Math.min(...xs))/2<17
+                // Full stone contact at scene y=611, where the old pot rested.
+                && p(14,32)[3]>180&&p(22,32)[3]>180;
         }""")
         assert page.evaluate("""()=>{
             const box=id=>document.getElementById('layered-'+id).getBoundingClientRect();
             const frog=box('pond-frog'),stage=box('stage');
-            return Math.abs(frog.x-stage.x-stage.width*411/1344)<1
-                && Math.abs(frog.bottom-stage.y-stage.height*586/756)<1
+            return Math.abs(frog.x-stage.x-stage.width*415/1344)<1
+                && Math.abs(frog.bottom-stage.y-stage.height*615/756)<1
                 && +getComputedStyle(document.getElementById('layered-pond-frog')).zIndex
                     > +getComputedStyle(document.getElementById('layered-koi-pond')).zIndex;
         }""")

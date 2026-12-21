@@ -955,13 +955,16 @@ function palm(t,a){
  cut('M317 561.67Q335 549 352.33 561.33L350 571.33 348.33 581.67Q354 590.33 335.67 590.67Q316.33 590 320 581L319 570Z');
  pivot(335,563,.025*sin(t*.63)+.09*sin(a*5)*Math.exp(-a),()=>cut('M318 561.33L325.33 553 316.33 550.33 306 558Q304.33 541.33 326.67 542.67L313 532.67 325 536.33 320 522.67Q330.67 524 333 539.67Q342.67 522.33 357 529.67L345.33 538.67Q358.33 535.33 362.67 545.33L347 542.33 340 548Q354 544.67 360 559.67L344.67 552.67 350.33 560.33Q338 569.67 318 561.33Z'));
 }
-// Reuse a mirrored crop of the actual pond rocks, with the same color grade.
+// Reuse a mirrored crop of the actual pond rocks. Keep its weight on the
+// old pot's foot at (435, 612), just inside the terrace's sloped front lip.
 const pondStone=new Path2D('M371 659L375 655 381 652 387 650.5 393 650.5 400 652.5 404 655 407 660 409 664.5 407 669.5 403 672.5 395 674.5 387 674.5 380 673 376 670 373 666Z');
-sprite('pond-frog','Pond • frog on a stone',[411,550,39,36],()=>{
+sprite('pond-frog','Pond • frog on a stone',[415,579,40,36],()=>{
  if(!accents.naturalWidth)return;
- oval(20,32.5,16,3,'#2a203648');
+ g.save();g.translate(20,32);g.rotate(-.26);
+ oval(0,0,15.8,2.6,'#36243669');
+ oval(-1,-.25,9,1.35,'#2d1e3293');g.restore();
  g.save();
- g.translate(34,16);g.scale(-.76,.7);g.translate(-371,-650);
+ g.translate(35.5,16);g.scale(-.84,.7);g.translate(-371,-650);
  g.clip(pondStone);g.filter='saturate(69%) brightness(97%) contrast(93%)';
  g.drawImage(accents,0,0);
  g.restore();
