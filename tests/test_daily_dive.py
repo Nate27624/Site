@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=190'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=191'
 links = [
     ('Krillion', 'https://krillion.io/'),
     ('Worldle', 'https://worldle.teuteuf.fr/'),
@@ -36,6 +36,11 @@ try:
             page.on('pageerror', lambda e: errors.append(str(e)))
             page.goto(url)
             expect(page.locator('#layered-stage')).to_be_visible()
+            header=page.locator('#hud-panel')
+            expect(header.locator('header h1')).to_have_text('PersonalRealm')
+            expect(header.locator('header p, #portfolio p, .note, footer')).to_have_count(0)
+            expect(header.locator('#search-form #query')).to_have_attribute('placeholder','Search the web')
+            expect(header.locator('#quicklinks #projects')).to_have_attribute('href','https://github.com/Nate27624')
             host = page.locator('#daily-deep-dive')
             trigger = host.get_by_role('button', name='Open Daily Dive at the waterfall')
             expect(trigger).to_be_visible()
@@ -61,6 +66,8 @@ try:
             menu = host.get_by_role('dialog', name='Daily Dive')
             expect(menu).to_be_visible()
             expect(menu.locator('svg.water-sheet')).to_be_visible()
+            expect(menu.locator('header p, nav small')).to_have_count(0)
+            expect(menu.locator('svg .splash-spray path')).to_have_count(8)
             expect(menu.get_by_role('button')).to_have_count(0)
             expect(host.locator('.splash .ring')).to_have_count(0)
             expect(trigger).to_have_attribute('aria-expanded', 'true')

@@ -5,13 +5,13 @@ const stage=document.getElementById('layered-stage');
 if(!stage||document.getElementById('daily-deep-dive'))return;
 
 const games=[
- ['krill','Krillion','Find the rare answer','https://krillion.io/',
+ ['krill','Krillion','https://krillion.io/',
   '<path d="M5 15c0-4 5-8 10-7 4 1 5 5 2 7-2 2-6 3-8 1m8-2 4 2-2 4h-5m-2-9-3 4m-2-7L4 5m6 3V4"/><circle cx="8" cy="11" r=".8" fill="currentColor"/>'],
- ['map','Worldle','Guess the silhouette','https://worldle.teuteuf.fr/',
+ ['map','Worldle','https://worldle.teuteuf.fr/',
   '<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zm6-2v14m6-12v14"/><path d="m5 10 2 1m5-1 1 3m4 0 2-3"/>'],
- ['globe','Globle','Follow the warmer guesses','https://globle-game.com/',
+ ['globe','Globle','https://globle-game.com/',
   '<circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.7" ry="8"/><path d="M4 12h16M6 8h12M6 16h12"/>'],
- ['note','Mario Heardle','Name that Mario tune','https://ninjigalaxy.github.io/mario-heardle/',
+ ['note','Mario Heardle','https://ninjigalaxy.github.io/mario-heardle/',
   '<path d="M9 17V6l11-2v11m-11-5 11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/>']
 ];
 const host=document.createElement('div');
@@ -20,39 +20,54 @@ host.style.cssText='position:absolute;inset:0;z-index:2147483647;pointer-events:
 stage.append(host);
 const shadow=host.attachShadow({mode:'open'});
 const ripples='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3c-2 3-4 5-4 7a4 4 0 0 0 8 0c0-2-2-4-4-7ZM6 14c-2 1-3 2-3 3 0 2 4 3 9 3s9-1 9-3c0-1-1-2-3-3m-11 2c1 1 3 1 5 1s4 0 5-1"/></svg>';
-// A single translucent sheet, with foam and suspended droplets painted into it.
+// Build the frame out of one uneven crown, sweeping sheets and falling droplets.
 const surface=`<svg class="water-sheet" viewBox="0 0 460 310" preserveAspectRatio="none" aria-hidden="true" focusable="false">
  <defs>
-  <linearGradient id="pool-gradient" x1="0" x2=".62" y1="0" y2="1" gradientUnits="objectBoundingBox">
-   <stop offset="0" stop-color="#377c88" stop-opacity=".9"/><stop offset=".33" stop-color="#1e5670" stop-opacity=".97"/>
-   <stop offset=".72" stop-color="#12364f" stop-opacity=".98"/><stop offset="1" stop-color="#205669" stop-opacity=".96"/>
+  <linearGradient id="splash-pool" x1=".1" x2=".65" y1="0" y2="1">
+   <stop stop-color="#64c8d4" stop-opacity=".93"/><stop offset=".22" stop-color="#29839c" stop-opacity=".96"/>
+   <stop offset=".51" stop-color="#1b526e" stop-opacity=".985"/><stop offset=".84" stop-color="#11364f" stop-opacity=".985"/>
+   <stop offset="1" stop-color="#29798c" stop-opacity=".96"/>
   </linearGradient>
-  <linearGradient id="foam-edge" x1="0" x2="1" y1=".2" y2=".72">
-   <stop offset="0" stop-color="#69bdce"/><stop offset=".31" stop-color="#dcfff6"/>
-   <stop offset=".56" stop-color="#73c8dc"/><stop offset=".8" stop-color="#abf4ea"/><stop offset="1" stop-color="#438ba9"/>
+  <linearGradient id="splash-rim" x1="0" x2="1" y1=".05" y2=".92">
+   <stop stop-color="#7bdee2"/><stop offset=".24" stop-color="#e6fff7"/>
+   <stop offset=".51" stop-color="#80d8e5"/><stop offset=".73" stop-color="#bffcef"/><stop offset="1" stop-color="#61aebe"/>
   </linearGradient>
-  <path id="pool-shape" d="M7 76C8 50 24 27 56 23C77 21 83 4 100 10C117 15 105 30 135 25C160 20 186 19 209 24C248 43 276 35 309 22C344 8 362 20 377 27C402 36 396 12 417 18C434 23 425 42 442 58C452 67 456 78 453 100C450 133 460 152 454 185C448 213 465 233 450 259C440 278 420 290 396 288C367 285 350 299 312 295C285 293 284 309 261 304C249 302 241 297 226 300C201 307 196 297 176 296C139 294 115 309 86 297C60 287 31 297 15 275C8 262 6 253 9 229C13 189 0 177 5 140C9 111 4 95 7 76Z"/>
-  <clipPath id="pool-clip"><use href="#pool-shape"/></clipPath>
+  <linearGradient id="splash-drops" x1=".03" x2=".7" y1="0" y2="1">
+   <stop stop-color="#ddfff6"/><stop offset=".38" stop-color="#91e4eb"/><stop offset="1" stop-color="#4098b8"/>
+  </linearGradient>
+  <path id="splash-outline" d="
+   M7 180C15 153 22 119 16 99C12 81 3 74 3 64C4 54 12 57 19 66C33 83 38 79 34 63
+   C30 47 16 25 25 12C34 0 45 24 57 35C75 52 92 57 88 36C86 22 93 9 103 11C116 12 112 38 126 49
+   C141 62 155 53 166 45C177 37 181 19 193 20C207 22 199 43 214 53C228 63 251 63 274 55
+   C299 46 314 33 328 20C342 9 362 2 369 12C376 23 355 30 358 45C360 59 378 51 393 32
+   C402 18 417 11 423 20C430 32 410 49 415 64C422 80 437 59 447 64C459 70 447 83 442 98
+   C435 118 451 137 451 165C452 183 442 210 452 229C459 243 468 250 456 257C448 263 438 250 431 258
+   C422 270 408 282 390 283C369 283 358 278 350 286C345 292 353 298 342 302C330 306 325 295 312 297
+   C288 299 273 307 253 302C222 291 212 299 195 301C166 305 158 290 136 291C108 285 85 302 66 287
+   C48 271 40 281 30 285C18 290 14 283 22 272C27 264 32 261 26 249C18 233 3 226 4 209
+   C6 195 2 195 7 180Z"/>
+  <clipPath id="splash-cut"><use href="#splash-outline"/></clipPath>
  </defs>
- <use href="#pool-shape" fill="url(#pool-gradient)" stroke="#16374b" stroke-width="5" vector-effect="non-scaling-stroke"/>
- <use href="#pool-shape" fill="none" stroke="url(#foam-edge)" stroke-width="1.65" vector-effect="non-scaling-stroke"/>
- <g clip-path="url(#pool-clip)" fill="none" stroke-linecap="round">
-  <path d="M-12 52C45 53 66 26 105 34S162 21 202 31S247 58 294 39S347 20 381 34S408 31 473 78" stroke="#b0fcf0" stroke-width="2.2" opacity=".71"/>
-  <path d="M-20 61C25 75 49 39 98 42S160 32 200 40S246 59 286 47S346 31 382 44S429 51 474 84" stroke="#75d6dc" stroke-width="5" opacity=".22"/>
-  <path d="M-10 85C36 61 63 66 97 55S181 45 222 61S264 81 303 66S382 62 415 85S453 97 472 90" stroke="#abf8ec" stroke-width="1" opacity=".24"/>
-  <path d="M-15 257C40 269 61 258 97 267S141 289 179 277S232 269 270 279S323 269 358 266S415 280 473 237" stroke="#8be5e3" stroke-width="3" opacity=".25"/>
-  <path d="M-7 271C42 277 61 270 95 277S142 295 181 284S237 276 263 285S319 277 354 275S425 282 470 254" stroke="#adeee8" stroke-width="1.2" opacity=".44"/>
-  <path d="M14 147Q31 145 31 130M448 139Q428 160 443 190M9 205Q24 225 25 240" stroke="#81dbe0" stroke-width="1.2" opacity=".42"/>
-  <g stroke="#a4f2e9" opacity=".55">
-   <circle cx="30" cy="77" r="4"/><circle cx="37" cy="65" r="1.6"/><circle cx="427" cy="82" r="3.2"/><circle cx="412" cy="72" r="1.8"/>
-   <circle cx="26" cy="248" r="2.8"/><circle cx="37" cy="258" r="1.2"/><circle cx="407" cy="273" r="4"/><circle cx="418" cy="258" r="2"/>
-  </g>
+ <use href="#splash-outline" fill="url(#splash-pool)" stroke="#153b54" stroke-width="4" vector-effect="non-scaling-stroke"/>
+ <use href="#splash-outline" fill="none" stroke="url(#splash-rim)" stroke-width="1.55" vector-effect="non-scaling-stroke"/>
+ <g clip-path="url(#splash-cut)" fill="none" stroke-linecap="round">
+  <path d="M20 24C26 36 31 60 48 73C75 94 93 67 89 46M97 21C103 39 98 52 118 64C141 76 175 58 187 32M321 30C303 49 280 62 258 66M359 16C341 30 332 57 357 64C379 70 397 45 411 24M442 75C427 87 427 99 437 126" stroke="#dcfff5" stroke-width="2.4" opacity=".83"/>
+  <path d="M-8 106C22 113 46 86 58 85C83 86 97 79 113 73C146 80 162 69 189 59S226 76 262 76 329 61 351 68 403 70 437 95 465 103 470 97" stroke="#b4faff" stroke-width="3.6" opacity=".34"/>
+  <path d="M18 144C22 125 31 117 44 114M25 190C20 212 31 250 64 264M418 143C428 171 419 182 427 193M418 253C400 274 386 267 369 269" stroke="#b4f5ec" stroke-width="2" opacity=".47"/>
+  <path d="M-8 238C31 261 51 259 81 271S124 282 157 276S222 277 255 286S300 282 320 282S373 263 397 267S432 260 466 230" stroke="#70cee1" stroke-width="6.2" opacity=".33"/>
+  <path d="M19 256C42 266 71 273 100 280S147 279 165 282S193 291 224 286S260 294 300 291S354 276 383 279S421 264 440 251" stroke="#c7fff5" stroke-width="1.6" opacity=".56"/>
  </g>
- <g fill="#90dce1" stroke="#c9fff2" stroke-width="1">
-  <path d="M63 11Q55 8 58 3Q61-2 71 8Q72 11 63 11Z" opacity=".69"/>
-  <path d="M375 15Q363 11 368 2Q372 0 381 11Q383 16 375 15Z" opacity=".77"/>
-  <path d="M440 27Q444 15 450 16Q455 20 449 25Q443 31 440 27Z" opacity=".73"/>
-  <circle cx="447" cy="284" r="2.6" opacity=".7"/>
+ <g class="splash-spray" fill="url(#splash-drops)" stroke="#c9fff3" stroke-width="1.08">
+  <path d="M62 22C51 16 41 2 48-4C55-9 64 3 66 15C68 20 67 23 62 22Z"/>
+  <path d="M76 11C68 8 65-3 70-5C75-7 81 2 80 8C80 11 78 12 76 11Z" opacity=".75"/>
+  <path d="M8 45C2 43-3 34 1 31C6 29 13 38 12 42C12 45 10 46 8 45Z"/>
+  <path d="M295 25C291 21 300 9 311 6C321 3 323 9 315 14C307 18 300 28 295 25Z"/>
+  <path d="M397 7C394 3 402-5 411-7C417-8 418-4 413 0C407 4 400 11 397 7Z" opacity=".84"/>
+  <path d="M442 46C441 41 450 31 458 32C463 32 464 37 459 39C452 42 444 52 442 46Z"/>
+  <path d="M454 274C456 267 465 262 468 268C471 273 460 280 455 279C453 279 453 277 454 274Z" opacity=".85"/>
+  <path d="M77 306C70 306 67 311 70 314C74 318 81 312 83 309C84 307 81 306 77 306Z" opacity=".7"/>
+  <circle cx="119" cy="23" r="2.7" opacity=".76"/><circle cx="430" cy="8" r="3" opacity=".78"/>
+  <circle cx="7" cy="266" r="2.4" opacity=".8"/><circle cx="440" cy="295" r="2.2" opacity=".74"/>
  </g>
 </svg>`;
 shadow.innerHTML=`<style>
@@ -83,14 +98,14 @@ shadow.innerHTML=`<style>
  dialog{pointer-events:auto;position:fixed;inset:auto auto var(--bottom,1.25rem) var(--left,1.25rem);margin:0;
   isolation:isolate;width:min(478px,calc(100vw - 18px));max-width:none;max-height:none;
   overflow:visible;color:#eafff9;padding:0;border:none;background:transparent}
- .dive-panel{position:relative;padding:31px 31px 27px}
- .water-sheet{position:absolute;inset:-7px -1px -4px;width:calc(100% + 2px);height:calc(100% + 11px);z-index:-1;pointer-events:none;overflow:visible;filter:drop-shadow(0 12px 13px #0c1e33a6)}
- dialog[open]:not(.settled) .dive-panel{animation:resurface .47s cubic-bezier(.15,.61,.27,1) both}
+ .dive-panel{position:relative;padding:43px 31px 29px}
+ .water-sheet{position:absolute;inset:-13px -1px -4px;width:calc(100% + 2px);height:calc(100% + 17px);z-index:-1;pointer-events:none;overflow:visible;filter:drop-shadow(0 12px 13px #0c1e33a6)}
+ dialog[open]:not(.settled) .dive-panel{transform-origin:28% 93%;animation:resurface .53s cubic-bezier(.16,.61,.27,1) both}
  dialog::backdrop{background:radial-gradient(ellipse at 18% 85%,#123b4d26,#07152252 72%)}
  @keyframes resurface{
-  0%{transform:translateY(25px) scale(.9,.72);clip-path:ellipse(21% 16% at 34% 100%);opacity:0}
-  45%{opacity:1;clip-path:ellipse(66% 66% at 39% 58%);transform:translateY(-4px) scale(1.014,1.035)}
-  100%{transform:translateY(0) scale(1);clip-path:ellipse(80% 80% at 50% 50%);opacity:1}
+  0%{transform:translateY(32px) rotate(-4deg) scale(.79,.44);clip-path:ellipse(23% 17% at 28% 99%);opacity:0}
+  43%{opacity:1;clip-path:ellipse(77% 73% at 43% 52%);transform:translateY(-5px) rotate(.8deg) scale(1.018,1.06)}
+  100%{transform:translateY(0) scale(1);clip-path:ellipse(87% 87% at 50% 50%);opacity:1}
  }
  header{position:relative;display:flex;align-items:center;gap:10px;padding:0 0 7px;
   background:radial-gradient(ellipse at 42% 98%,#a2eff257 0%,transparent 65%) bottom left/100% 1px no-repeat}
@@ -102,9 +117,8 @@ shadow.innerHTML=`<style>
  header svg{width:24px;height:24px}
  h2:focus{outline:none}
  h2{margin:0;font:600 clamp(26px,4.2vw,33px)/1 Georgia,serif;letter-spacing:.25px;color:#f4fff7;text-shadow:0 2px 2px #21394c,0 0 14px #8be9e861}
- header p{color:#d2f2ee;font-size:12px;margin:5px 0 0;text-shadow:0 1px #194258}
  nav{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:9px}
- .game{position:relative;display:flex;align-items:center;gap:8px;min-height:63px;padding:7px 11px;text-decoration:none;color:#f4fff7;
+ .game{position:relative;display:flex;align-items:center;gap:9px;min-height:57px;padding:7px 11px;text-decoration:none;color:#f4fff7;
   border:1px solid #8fd8daac;border-radius:23px 17px 23px 18px/27px 26px 24px 26px;
   background:radial-gradient(ellipse at 30% 0%,#78d3e363,transparent 63%),radial-gradient(ellipse at 85% 105%,#6ec4cc6c,transparent 53%),
    linear-gradient(140deg,#22637e,#1f4c67 52%,#265a73);
@@ -139,14 +153,13 @@ shadow.innerHTML=`<style>
  .glyph{width:31px;height:32px}
  .glyph svg{width:19px;height:19px;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
  .krill .glyph{color:#ffe0b5}.globe .glyph{color:#dbeeca}.note .glyph{color:#ffcfbf}
- strong,small{display:block;text-shadow:0 1px #173a55}strong{font-size:13px;line-height:1.12}
- small{font-size:10px;color:#d2ebe9;line-height:1.17;margin-top:4px}
- @media(max-width:600px){dialog{inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0;margin-inline:auto}.dive-panel{padding:28px 20px 23px}.water-sheet{inset:-4px -1px -4px;height:calc(100% + 8px)}}
+ strong{display:block;text-shadow:0 1px #173a55;font-size:14px;line-height:1.12}
+ @media(max-width:600px){dialog{inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0;margin-inline:auto}.dive-panel{padding:39px 22px 25px}.water-sheet{inset:-10px -1px -4px;height:calc(100% + 14px)}}
+ @media(max-width:450px){.game{padding-inline:9px;gap:7px}.glyph{width:28px;height:29px}}
  @media(max-width:355px){.dive-panel{padding-inline:17px}nav{gap:5px}.glyph{width:24px;height:25px}.game{gap:5px;padding:5px 7px}}
  @media(max-height:335px){
-  .dive-panel{padding-block:20px 16px}
+  .dive-panel{padding-block:28px 19px}
   header{padding-bottom:4px}
-  header p{margin-top:3px}
   nav{row-gap:6px;margin-top:6px}
   .game{min-height:49px;padding-block:5px}
  }
@@ -154,13 +167,11 @@ shadow.innerHTML=`<style>
   dialog{bottom:max(8px,env(safe-area-inset-bottom))}
  }
  @media(max-height:220px){
-  .dive-panel{padding-block:13px 12px}
+  .dive-panel{padding-block:21px 16px}
   h2{font-size:22px}
   header>span{width:28px;height:29px}
-  header p{display:none}
   .game{min-height:42px}
   .glyph{width:25px;height:25px}
-  .game small{display:none}
  }
 
  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -169,8 +180,8 @@ shadow.innerHTML=`<style>
  <div class="tail" aria-hidden="true"></div><div class="splash" aria-hidden="true"></div>
  <dialog id="dive-menu" aria-labelledby="dive-title"><div class="dive-panel">
   ${surface}
-  <header><span>${ripples}</span><div><h2 id="dive-title" tabindex="-1" autofocus>Daily Dive</h2><p>Four daily games by the falls</p></div></header>
-  <nav aria-label="Daily games">${games.map(([kind,name,desc,url,icon])=>`<a class="game ${kind}" href="${url}" target="_blank" rel="noopener noreferrer"><span class="glyph"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor">${icon}</svg></span><span><strong>${name}</strong><small>${desc}</small></span></a>`).join('')}</nav>
+  <header><span>${ripples}</span><div><h2 id="dive-title" tabindex="-1" autofocus>Daily Dive</h2></div></header>
+  <nav aria-label="Daily games">${games.map(([kind,name,url,icon])=>`<a class="game ${kind}" href="${url}" target="_blank" rel="noopener noreferrer"><span class="glyph"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor">${icon}</svg></span><strong>${name}</strong></a>`).join('')}</nav>
  </div></dialog>`;
 
 const trigger=shadow.querySelector('.trigger'),menu=shadow.querySelector('dialog'),splash=shadow.querySelector('.splash');
