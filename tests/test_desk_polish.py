@@ -37,6 +37,13 @@ try:
             model = page.locator('#desk-chair-pose')
             model.wait_for(state='visible')
             idle = model.evaluate('(e) => e.toDataURL()')
+            assert model.evaluate("""art=>{
+                const source = document.getElementById('layered-desk-chair');
+                const sample=document.createElement('canvas');
+                sample.width=art.width;sample.height=art.height;
+                sample.getContext('2d').drawImage(source,0,0,art.width,art.height);
+                return art.toDataURL()===sample.toDataURL();
+            }"""), 'The resting canvas must preserve the original painted chair exactly'
             cursor = page.locator('#layered-player')
             page.mouse.move(*point(952, 443))
             page.evaluate("""()=>{

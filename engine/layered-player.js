@@ -1263,11 +1263,121 @@ function newDeskModel(chair){
     ctx.save();ctx.clip();
     ctx.transform(ax,ay,bx,by,o[0],o[1]);
     const [sx,sy,w,h]=material;
+    // Maroon rather than bright tomato red on the padded surface as it
+    // turns away from the warm desk light.
+    if(material===cushionSurface||material===velvetEdge)ctx.filter='saturate(79%) brightness(92%)';
     ctx.drawImage(chair,sx*originalW,sy*originalH,w*originalW,h*originalH,0,0,1,1);
+    ctx.filter='none';
     if(shade){ctx.fillStyle=shade>0?'rgba(35,22,38,'+shade+')':'rgba(251,165,103,'+(-shade)+')';ctx.fillRect(0,0,1,1)}
     ctx.restore();
    }
   }
+ }
+ // At the home angle use the exact painted chair, including the rounded
+ // shoulder, stitched rim, specular arm detail and original silhouette.
+ // For the first/last degrees, register the two outlines before replacing
+ // the material sample. There are never two cards fading over one another.
+ const width=canvas.width,height=canvas.height,split=200;
+ const plate=(w=width,h=height)=>{
+  const node=document.createElement('canvas');node.width=w;node.height=h;
+  return node.getContext('2d',{willReadFrequently:true});
+ };
+ const original=plate();
+ original.drawImage(chair,0,0,width,height);
+ const originalPixels=original.getImageData(0,0,width,split);
+ const originalFront=plate(width,split);
+ originalFront.scale(3,3);originalFront.fillStyle='#fff';
+ originalFront.fill(new Path2D('M33 34Q37 10 44 6Q51 3 67 1Q79 1 78 13L78 38Q76 46 70 50L65 57 54 60 49 57 52 47Q41 47 33 42Z'));
+ const frontSource=originalFront.getImageData(0,0,width,split).data;
+ const combined=plate(width,split),nearFace=plate(width,split);
+ const aligned=combined.createImageData(width,split),occluding=nearFace.createImageData(width,split);
+ const index=(x,y)=>(Math.max(0,Math.min(split-1,y))*width+Math.max(0,Math.min(width-1,x)))*4;
+ function contour(pixels){
+  const left=new Int16Array(split),right=new Int16Array(split);
+  left.fill(width);right.fill(-1);
+  let top=0;
+  for(let y=0;y<split;y++){
+   const row=y*width*4;
+   for(let x=0;x<width;x++)if(pixels[row+4*x+3]>10){
+    left[y]=Math.min(left[y],x);right[y]=x;
+   }
+   if(right[y]<0&&top===y)top++;
+  }
+  const softLeft=new Float32Array(left),softRight=new Float32Array(right);
+  // Feather the registration coordinates, not the pixels. A pad or arm
+  // ending on one raster row must not shear the back behind it.
+  for(let y=top;y<split;y++){
+   let w=0,l=0,r=0;
+   for(let dy=-9;dy<=9;dy++){
+    const j=y+dy;
+    if(j<top||j>=split||left[j]>right[j])continue;
+    const q=10-Math.abs(dy);
+    w+=q;l+=left[j]*q;r+=right[j]*q;
+   }
+   if(w){softLeft[y]=l/w;softRight[y]=r/w}
+  }
+  return {left,right,softLeft,softRight,top};
+ }
+ const paintedBorder=contour(originalPixels.data);
+ function registerHome(signedDistance,rider){
+  const t=deskEase(deskClamp(Math.abs(signedDistance)/.64));
+  if(!t){
+   rear.clearRect(0,0,80,92);front.clearRect(0,0,80,92);
+   rear.drawImage(original.canvas,0,0,80,92);
+   if(!rider)return;
+   aligned.data.set(originalPixels.data);occluding.data.fill(0);
+   for(let i=3;i<frontSource.length;i+=4)if(frontSource[i]>112){
+    for(let c=i-3;c<=i;c++)occluding.data[c]=aligned.data[c];
+    aligned.data[i]=0;
+   }
+   rear.putImageData(aligned,0,0);front.putImageData(occluding,0,0);
+   return;
+  }
+  combined.clearRect(0,0,width,split);
+  nearFace.clearRect(0,0,width,split);
+  combined.drawImage(canvas,0,0);
+  if(rider){combined.drawImage(foreground,0,0);nearFace.drawImage(foreground,0,0)}
+  const next=combined.getImageData(0,0,width,split).data;
+  const fore=rider?nearFace.getImageData(0,0,width,split).data:null;
+  const nextBorder=contour(next);
+  const start=Math.round(deskMix(paintedBorder.top,nextBorder.top,t));
+  const older=originalPixels.data,dest=aligned.data,over=occluding.data;
+  dest.fill(0);if(rider)over.fill(0);
+  for(let y=start;y<split;y++){
+   // Register along the silhouette from upper edge to fixed seat column.
+   const progress=(y-start)/Math.max(1,split-1-start);
+   const pin=1-deskEase(deskClamp((y-145)/46));
+   const aY=Math.round(deskMix(y,deskMix(paintedBorder.top,split-1,progress),pin));
+   const bY=Math.round(deskMix(y,deskMix(nextBorder.top,split-1,progress),pin));
+   const noA=paintedBorder.left[aY]>paintedBorder.right[aY];
+   const noB=nextBorder.left[bY]>nextBorder.right[bY];
+   if((noA&&t<.48)||(noB&&t>.52)||(noA&&noB))continue;
+   const aL=paintedBorder.softLeft[aY],aR=paintedBorder.softRight[aY];
+   const bL=nextBorder.softLeft[bY],bR=nextBorder.softRight[bY];
+   const l=noA?bL:noB?aL:deskMix(aL,bL,t),r=noA?bR:noB?aR:deskMix(aR,bR,t);
+   const rowLeft=Math.max(0,Math.min(paintedBorder.left[aY],nextBorder.left[bY])-14);
+   const rowRight=Math.min(width-1,Math.max(paintedBorder.right[aY],nextBorder.right[bY])+14);
+   for(let x=rowLeft;x<=rowRight;x++){
+    const u=(x-l)/Math.max(1,r-l);
+    const a=index(Math.round(deskMix(aL,aR,u)),aY);
+    const b=index(Math.round(deskMix(bL,bR,u)),bY);
+    // Hand off registered texels along the turning surface instead of
+    // compositing translucent arms from two poses. The handoff follows
+    // the leading edge; the old and new geometry never share a pixel.
+    const lead=deskClamp(signedDistance>0?1-u:u);
+    const contact=y>104&&y<168;
+    const strip=(x*13+y*7)%11*.0024;
+    const threshold=(contact?.30:.37)+.22*lead+.12*y/split+strip;
+    const useNew=t>=threshold||noA;
+    const src=useNew?next:older,k=useNew?b:a;
+    if((useNew&&noB)||!src[k+3])continue;
+    const inFront=rider&&(useNew?fore?.[b+3]:frontSource[a+3])>112;
+    const out=inFront?over:dest,i=(y*width+x)*4;
+    for(let c=0;c<4;c++)out[i+c]=src[k+c];
+   }
+  }
+  rear.putImageData(aligned,0,0);
+  if(rider)front.putImageData(occluding,0,0);
  }
  let paintedAngle=null,paintedRider=null;
  return {canvas,draw(angle,rider=false){
@@ -1276,7 +1386,9 @@ function newDeskModel(chair){
   rear.clearRect(0,0,80,92);front.clearRect(0,0,80,92);
   rear.drawImage(chair,0,originalH*.635,originalW,originalH*.365,0,58.42,80,33.58);
   foreground.hidden=chair.hidden||!rider;
-  paint(angle+deskHomeYaw,rider);
+  const signedDistance=Math.atan2(Math.sin(angle),Math.cos(angle)),distance=Math.abs(signedDistance);
+  if(distance>1e-7)paint(angle+deskHomeYaw,rider);
+  if(distance<.64)registerHome(distance<1e-7?0:signedDistance,rider);
  }};
 }
 function ensureDeskModel(){
