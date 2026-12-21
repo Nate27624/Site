@@ -40,6 +40,9 @@ try:
         })();''')
         page.goto(url)
         stage = page.locator('#layered-stage')
+        def point(x,y):
+            box=stage.bounding_box()
+            return box['x']+box['width']*x/1344,box['y']+box['height']*y/756
         tv = page.locator('#layered-mountain-screen')
         power = page.get_by_role('button', name='Toggle TV power')
         expect(power).to_have_attribute('aria-pressed', 'true')
@@ -49,7 +52,7 @@ try:
         }''')
         assert page.evaluate('window.riffSources') == 0
 
-        page.mouse.click(263,408)
+        page.mouse.click(*point(263,408))
         expect(power).to_have_attribute('aria-pressed', 'false')
         expect(stage).to_have_attribute('data-lounge-tv', 'off')
         page.wait_for_function('''() => {
@@ -62,7 +65,7 @@ try:
         assert tv.evaluate('c=>c.toDataURL()') == glass
         assert page.evaluate('window.riffSources') == 0
 
-        page.mouse.click(223,430)
+        page.mouse.click(*point(223,430))
         expect(stage).to_have_attribute('data-lounge-riff', 'playing')
         assert page.evaluate('window.riffSources') == 21
         page.wait_for_function('''() => {
@@ -73,7 +76,7 @@ try:
                 &&wave.every(x=>Math.abs(x)<.6);
         }''')
         expect(power).to_have_attribute('aria-pressed', 'false')
-        page.mouse.click(300,412)  # A second tap doesn't stack another track.
+        page.mouse.click(*point(300,412))  # A second tap doesn't stack another track.
         assert page.evaluate('window.riffSources') == 21
 
         power.press('Enter')
@@ -81,7 +84,7 @@ try:
         expect(stage).to_have_attribute('data-lounge-tv', 'on')
         page.wait_for_function('old => document.querySelector("#layered-mountain-screen").toDataURL()!==old', arg=glass)
         expect(stage).not_to_have_attribute('data-lounge-riff', 'playing', timeout=6500)
-        page.mouse.click(300,411)
+        page.mouse.click(*point(300,411))
         expect(stage).to_have_attribute('data-lounge-riff', 'playing')
         assert page.evaluate('window.riffSources') == 42
         expect(power).to_have_attribute('aria-pressed', 'true')
@@ -89,7 +92,7 @@ try:
         # An intentional console tap can wake the TV for bowling.
         power.press('Enter')
         expect(power).to_have_attribute('aria-pressed', 'false')
-        page.mouse.click(255,463)
+        page.mouse.click(*point(255,463))
         expect(power).to_have_attribute('aria-pressed', 'true')
         expect(stage).to_have_attribute('data-wii-loading', 'insert')
         # Waking the TV for Wii is temporary; reopening the world still

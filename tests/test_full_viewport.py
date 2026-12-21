@@ -19,7 +19,7 @@ try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={'width':1344,'height':756})
-        page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=229')
+        page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=230')
         sky=page.locator('#layered-sky')
         page.wait_for_function("document.querySelector('#layered-sky').naturalWidth>0")
         for w,h in [(1344,756),(1920,540),(390,844),(844,390),(768,1024),(360,360)]:
@@ -39,11 +39,40 @@ try:
                     &&document.documentElement.scrollWidth===innerWidth
                     &&document.documentElement.scrollHeight===innerHeight;
             }''')
+            page.wait_for_function('''() => {
+                const skin=(name,x,y)=>document.getElementById('layered-'+name)
+                    .getContext('2d').getImageData(2*x,2*y,1,1).data[3];
+                const crown=document.getElementById('layered-dome-crown').getBoundingClientRect();
+                const base=document.getElementById('layered-deck-underside').getBoundingClientRect();
+                const stage=document.getElementById('layered-stage').getBoundingClientRect();
+                const waterfall=document.getElementById('layered-water-body').getBoundingClientRect();
+                return crown.top>=2&&base.bottom<=innerHeight-2
+                    &&crown.top<stage.top&&base.bottom>stage.bottom
+                    &&skin('dome-crown',140,10)>110&&skin('deck-underside',130,18)>230
+                    &&waterfall.bottom>=innerHeight-1;
+            }''')
             expect(page.get_by_role('button',name='Sit on beanbag')).to_be_in_viewport()
             expect(page.locator('#hud summary')).to_be_in_viewport()
             if w==390:
                 page.mouse.move(220,83)
                 expect(page.locator('#layered-player')).to_have_attribute('data-viewport-only','')
+        # On a short window the menu still fits with all four game choices.
+        for width in [700,390]:
+            page.set_viewport_size({'width':width,'height':175})
+            trigger=page.get_by_role('button',name='Open Daily Dive at the waterfall')
+            trigger.press('Enter')
+            dialog=page.get_by_role('dialog',name='Daily Dive')
+            expect(dialog).to_be_visible()
+            assert dialog.evaluate('''d=>{
+                const bounds=d.getBoundingClientRect();
+                return bounds.top>=0&&bounds.bottom<=innerHeight&&bounds.left>=0&&bounds.right<=innerWidth
+                    &&[...d.querySelectorAll('a')].every(a=>{
+                      const r=a.getBoundingClientRect();
+                      return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;
+                    });
+            }''')
+            page.keyboard.press('Escape')
+            expect(dialog).to_be_hidden()
         browser.close()
 finally:
     server.shutdown()

@@ -32,8 +32,9 @@ function sprite(id,label,box,draw,host=null){
    for(const k of ['left','top','width','height','transform','transformOrigin','zIndex'])c.style[k]=parent.style[k];
    if(host==='koi-pond'){
     // Keep the lip fixed to pond space, and size the fall to the visible viewport.
-    const scale=parent.offsetHeight/320;
-    const depth=scale?Math.min(3600,Math.max(h,Math.ceil((innerHeight-stage.getBoundingClientRect().top-parent.offsetTop)/scale)+8)):h;
+    const layout=getComputedStyle(parent),scale=parseFloat(layout.height)/320;
+    const top=parseFloat(layout.top)||parent.offsetTop;
+    const depth=scale?Math.min(4800,Math.max(h,Math.ceil((innerHeight+8-stage.getBoundingClientRect().top-top)/scale))):h;
     fallDepth=depth;
     c.style.height=parseFloat(parent.style.height)*h/320+'%';
     c.style.transformOrigin='50% '+160/h*100+'%';
@@ -42,7 +43,6 @@ function sprite(id,label,box,draw,host=null){
      layer.style.height=parseFloat(parent.style.height)*depth/320+'%';
      layer.style.transformOrigin='50% '+160/depth*100+'%';
     }
-    if(fallBody.height!==depth){fallBody.height=depth;fallBody.dataset.ready='';}
     // Clip a narrow ribbon strip to the same curved crest as the static
     // sheet. Each child slides exactly one tile before it wraps.
     const width=parseFloat(parent.style.width);
@@ -63,7 +63,9 @@ function sprite(id,label,box,draw,host=null){
     fallCrest.style.width=(width*240/560)+'%';
     fallCrest.style.height=(ph*140/320)+'%';
     fallCrest.style.transformOrigin=(251/240*100)+'% '+(95/140*100)+'%';
-    if(fallBody.dataset.ready==='')requestAnimationFrame(()=>{paused=false});
+    // Keep showing the previous sheet while a resize settles. The next
+    // water paint swaps the resized surface in one pass, with no blank frame.
+    if(fallBody.height!==depth)requestAnimationFrame(()=>{paused=false});
 
    }
   }
@@ -185,6 +187,60 @@ sprite('dome-lights','Observatory • brass ribs and starlight',[515,0,473,280],
   g.strokeStyle='#fff1b5';g.lineWidth=1.45;g.stroke(rib);g.restore();
  }
  if(a>2&&!domeCache){domeCache=document.createElement('canvas');domeCache.width=g.canvas.width;domeCache.height=g.canvas.height;domeCache.getContext('2d').drawImage(g.canvas,0,0);}
+});
+// Finish the roof above the old illustration crop so resizing can show a
+// complete silhouette without pushing the observatory into the window edge.
+sprite('dome-crown','Observatory • complete arch',[616,-42,290,52],()=>{
+ g.translate(-616,42);
+ const glass=new Path2D('M630 4Q657-19 700-31Q725-38 753-37Q826-37 892 4Z');
+ g.fillStyle=ramp(750,-38,750,8,'#25234d5e','#28224d63','#2a255055');
+ g.fill(glass);
+ const jacket=new Path2D('M629 5C670-24 710-36 754-36C805-37 850-23 892 5');
+ g.lineWidth=5.1;g.strokeStyle='#49324c';g.stroke(jacket);
+ g.strokeStyle='#a76348';g.lineWidth=2.8;g.stroke(jacket);
+ g.strokeStyle='#de9967';g.lineWidth=.76;g.stroke(jacket);
+ const joints=[
+  ['M653 2C688-18 723-28 755-29C797-29 827-17 860 2',2.9],
+  ['M665 4Q714-29 756-33',1.55],['M694 3Q722-21 756-33',2.6],
+  ['M726 3Q736-20 756-33',2.1],['M800 3Q788-21 756-33',2.25],
+  ['M849 3Q813-27 756-33',2.6]
+ ];
+ for(const [d,w] of joints){
+  const beam=new Path2D(d);
+  g.lineWidth=w+1.3;g.strokeStyle='#402c47';g.stroke(beam);
+  g.lineWidth=w;g.strokeStyle='#b3714e';g.stroke(beam);
+  g.lineWidth=.55;g.strokeStyle='#f7c093aa';g.stroke(beam);
+ }
+ oval(756,-33,5.7,3.2,'#995842','#3e2c3d',1);
+ oval(755,-34,3.35,1.4,'#e5a368');
+ path('#684232',3.4,752,-30,745,-12,741,4);
+ path('#f0a459',.8,752,-30,745,-12,741,4);
+ for(let i=0;i<6;i++)oval(750.5-i*1.52,-26+i*5.5,1.22,1.9,null,'#e7a66b',.65);
+});
+sprite('deck-underside','Basement • finished lower stone edge',[605,751,377,46],()=>{
+ const original=$('layered-house');
+ if(!original?.naturalWidth||original.hidden)return;
+ g.translate(-605,-751);
+ const outline=new Path2D('M608 754H876L874 761 863 763 851 771 836 772 827 778 815 779 805 787 789 788 778 793 761 791 741 794 729 790 711 790 701 783 686 783 680 777 665 776 657 771 642 770 635 765 622 765 613 760Z M910 754H978L977 761 967 765 959 770 943 770 931 766 920 766 916 762Z');
+ g.save();g.clip(outline);
+ g.fillStyle=ramp(650,753,790,795,'#51404a','#392d3b','#2e2836','#272538');g.fillRect(605,751,377,46);
+ g.globalAlpha=.93;
+ g.drawImage(original,605,748,377,8,605,751,377,19);
+ g.globalAlpha=1;
+ g.fillStyle=ramp(0,753,0,792,'#2c263500','#2b263665','#2c2735a3');g.fillRect(605,751,377,46);
+ for(const [i,x] of [617,640,662,684,707,732,756,781,805,830,856,920,943,964].entries()){
+  const yy=763+i%4*2;
+  path('#16182699',1.3,x,yy,x+10,yy+4,x+25,yy+1);
+  path('#825e5884',.65,x+1,yy+.5,x+10,yy+3.9,x+20,yy+2.1);
+  path('#1d1b27a0',1,x+11,yy+4,x+11,yy+10);
+ }
+ g.restore();
+ g.strokeStyle='#242333a8';g.lineWidth=1;g.stroke(outline);
+});
+$('layered-house').addEventListener('load',()=>{
+ const trim=objects.find(o=>o.id==='deck-underside');
+ trim.settled=false;trim.painted=NaN;trim.next=0;
+ paused=false;
 });
 // The timber rail kit uses the main stair's actual posts and the same satin
 // reddish finish. Every rail keeps its own scale and floor registration.
@@ -2422,6 +2478,7 @@ function gardenCascade(t,bottom){
  const water=objects.find(o=>o.id==='water');
  const body=water.fallBody,overlay=water.fallFlow;
  if(body.dataset.ready!==String(bottom)){
+  if(body.height!==water.fallDepth)body.height=water.fallDepth;
   const ctx=body.getContext('2d');ctx.clearRect(0,0,body.width,body.height);ctx.drawImage(cascadeCache.canvas,33,77);body.dataset.ready=String(bottom);
  }
  if(!overlay.dataset.ready){
@@ -2756,7 +2813,7 @@ for(const event of ['lounge-wii-change','lounge-tv-change'])stage.addEventListen
 const costs={};
 // Repaint on activation, restoration or layout changes, then retain the final pixels.
 const retained=new Set(['pond-turtle','pond-frog','wall-vault','library-recess','console-shadow','crystal-cabinet','cabinet-drawer-0','cabinet-drawer-1','study-books','desk-keys','media-console']);
-const staticDecor=new Set(['lounge-media-bay','lounge-wii-console','lounge-snes-console','lounge-beanbag','cherry-soil','cherry-soil-apron','pond-bank-weathering','study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
+const staticDecor=new Set(['dome-crown','deck-underside','lounge-media-bay','lounge-wii-console','lounge-snes-console','lounge-beanbag','cherry-soil','cherry-soil-apron','pond-bank-weathering','study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
 // Opt-in experiment: only adjacent, settled, untransformed static layers.
 const batchEnabled=['1','2'].includes(new URLSearchParams(location.search).get('batch'));
 let batches=[],batchKey='',batchDirty=true,batchChecked=-Infinity;
@@ -2893,7 +2950,7 @@ function frame(ms){
 stage.addEventListener('click',e=>{
  if(stage.classList.contains('layout-editing')||e.target.closest('button,details,input,select'))return;
  const matches=objects.filter(o=>{
-  if(o.c.hidden||['library-dust','portal-return','pond-petals','tree-roots','pond-frog','pond-turtle','lounge-beanbag','lounge-media-bay','lounge-wii-console','lounge-snes-console','cherry-soil','cherry-soil-apron','pond-bank-weathering'].includes(o.id))return false;
+  if(o.c.hidden||['library-dust','portal-return','pond-petals','tree-roots','pond-frog','pond-turtle','dome-crown','deck-underside','lounge-beanbag','lounge-media-bay','lounge-wii-console','lounge-snes-console','cherry-soil','cherry-soil-apron','pond-bank-weathering'].includes(o.id))return false;
   const r=o.c.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return false;
   if(o.id==='water'){
@@ -2924,7 +2981,7 @@ if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage');
 const W=1344,H=756,defaults={...stage.realmDefaults,...($('layered-kitchen')?{kitchen:[27,0,523,424]}:{}),"sofa":[315,326,361,139],"rug":[312,426,356,121],"coffee-table":[425,405,158,114],"workstation":[861,333,273,111],"desk-monitors":[907,301,177,66],"desk-chair":[957,377,73,92],"potted-plant":[1273,379,52,60],"blossom-tree":[20,320,211,196],"koi-pond":[12,484,448,256],"stair-rail-left":[497,476,190,236],"stair-rail-right":[658,472,150,211],"terrace-fence":[520,195,330,137],"rocket":[900,40,250,88]},ids=Object.keys(defaults);
 const baseOrder=['dome','rocket','house','greenhouse',...($('layered-kitchen')?['kitchen']:[]),'rug','rails','player-fx','sofa','workstation','coffee-table','desk-monitors','desk-chair','potted-plant','blossom-tree','koi-pond','terrace-fence',...Object.keys(stage.realmDefaults||{}),'stair-rail-left','stair-rail-right'];
-const behind={"garden-vines":["garden-carpet","reading-chair","garden-table","tea-light","garden-blooms"],"library-dust":["sofa","napping-cat","coffee-table"],"study-balustrade":["balcony-palm"],"house":["dome-lights"],"dome":["west-isle","east-isle","sky-city","sakura-isle"],"blossom-tree":["sun-banner","pond-bank-weathering","cherry-soil"],"koi-pond":["cherry-soil-apron"],"workstation":["study-rug","monitor-glow","gallery-print","hanging-pot"],"potted-plant":["wall-vault","portrait"],"desk-chair":["desk-keyboard-left"]};
+const behind={"garden-vines":["garden-carpet","reading-chair","garden-table","tea-light","garden-blooms"],"library-dust":["sofa","napping-cat","coffee-table"],"study-balustrade":["balcony-palm"],"house":["dome-lights","deck-underside"],"dome":["west-isle","east-isle","sky-city","sakura-isle","dome-crown"],"blossom-tree":["sun-banner","pond-bank-weathering","cherry-soil"],"koi-pond":["cherry-soil-apron"],"workstation":["study-rug","monitor-glow","gallery-print","hanging-pot"],"potted-plant":["wall-vault","portrait"],"desk-chair":["desk-keyboard-left"]};
 const inserted=new Set(Object.values(behind).flat());
 const defaultOrder=baseOrder.filter(id=>!inserted.has(id)).flatMap(id=>[...(behind[id]||[]),id]);
 function place(el,b,a){const [x,y,w,h]=b;Object.assign(el.style,{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%',transformOrigin:'50% 50%',transform:`rotate(${a}deg)`})}

@@ -205,6 +205,16 @@ shadow.innerHTML=`<style>
   .glyph{width:25px;height:25px}
  }
 
+ @media(max-height:190px){
+  .dive-panel{padding-block:16px 11px}
+  header{min-height:26px;padding-bottom:3px}
+  h2{font-size:19px}
+  nav{margin-top:4px;gap:4px 9px}
+  .game{min-height:34px;padding-block:3px}
+  .glyph{width:23px;height:23px}
+  .game strong{font-size:12px}
+ }
+
  @media(prefers-reduced-motion:reduce){*,*::before,*::after,dialog::backdrop{animation:none!important;transition:none!important}}
  </style>
  <button class="trigger" type="button" aria-label="Open Daily Dive at the waterfall" aria-expanded="false" aria-haspopup="dialog" aria-controls="dive-menu"><span>${ripples} Daily Dive</span></button>

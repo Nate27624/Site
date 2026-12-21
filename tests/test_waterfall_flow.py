@@ -23,18 +23,24 @@ try:
             page = browser.new_page(viewport=viewport, reduced_motion=reduced)
             errors=[]
             page.on('pageerror',lambda error:errors.append(str(error)))
-            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=229')
+            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=230')
             flow=page.locator('#layered-water-flow')
             body=page.locator('#layered-water-body')
             expect(flow).to_have_attribute('data-ready','true')
             expect(flow.locator('span')).to_have_count(2)
-            assert flow.evaluate('''f=>{
+            flow.evaluate('''f=>new Promise((resolve,reject)=>{
+                const begin=performance.now();
+                const check=()=>{
                 const b=document.getElementById('layered-water-body'),r=f.getBoundingClientRect();
-                return r.bottom>=innerHeight-1&&r.width<b.getBoundingClientRect().width*.45
+                if(r.bottom>=innerHeight-1&&r.width<b.getBoundingClientRect().width*.45
                     &&getComputedStyle(f).clipPath.startsWith('polygon')
                     &&[...f.children].every(el=>getComputedStyle(el).backgroundImage.startsWith('url("data:image/png'))
-                    &&b.getContext('2d').getImageData(180,b.height-4,1,1).data[3]>220;
-            }''')
+                    &&b.getContext('2d').getImageData(180,b.height-4,1,1).data[3]>220){resolve(true);return}
+                if(performance.now()-begin>3000){reject(Error('Waterfall did not fill the viewport'));return}
+                requestAnimationFrame(check);
+                };
+                check();
+            })''')
             crest=page.locator('#layered-water-crest')
             expect(crest).to_be_visible()
             assert flow.evaluate("el=>getComputedStyle(el).maskImage.startsWith('linear-gradient')")

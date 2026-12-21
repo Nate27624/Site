@@ -65,6 +65,9 @@ try:
             assert (result >= 4 if reduced == 'no-preference' else result == 1), result
             assert seat.evaluate('c=>c.toDataURL()') == chair_before
             stage=page.locator('#layered-stage')
+            def point(x,y):
+                box=stage.bounding_box()
+                return box['x']+box['width']*x/1344,box['y']+box['height']*y/756
             player=page.locator('#layered-player')
             remote=player.locator('.wii-remote')
             for name in ('lounge-wii-console','lounge-snes-console'):
@@ -82,7 +85,7 @@ try:
             if reduced=='reduce':
                 page.get_by_role('button',name='Sit on beanbag').press('Enter')
             else:
-                page.mouse.click(328,466)
+                page.mouse.click(*point(328,466))
             expect(player).to_have_attribute('data-seat','seated')
             expect(stage).not_to_have_attribute('data-lounge-wii','playing')
             expect(player.locator('.wii-disc')).to_be_hidden()
@@ -90,9 +93,9 @@ try:
             # Follow the same short push-off as the sofa, rather than snapping
             # from the cushion to the mouse, and keep following a moving target.
             frames=player.evaluate('''p=>new Promise(done=>{
-                const frames=[],start=performance.now();
+                const frames=[],start=performance.now(),box=p.parentElement.getBoundingClientRect();
                 const move=(x,y)=>window.dispatchEvent(new PointerEvent('pointermove',{
-                    clientX:x,clientY:y,pointerType:'mouse'
+                    clientX:box.left+x*box.width/1344,clientY:box.top+y*box.height/756,pointerType:'mouse'
                 }));
                 move(453,488);
                 let retarget=false;
@@ -118,7 +121,7 @@ try:
                 expect(stage).not_to_have_attribute('data-wii-loading','approach')
             else:
                 # Tapping the neighboring SNES must not start the Wii.
-                page.mouse.click(286,454)
+                page.mouse.click(*point(286,454))
                 expect(stage).not_to_have_attribute('data-wii-loading','approach')
                 stage.evaluate('''s=>{
                     window.loadSteps=[];
@@ -134,8 +137,8 @@ try:
                     }).observe(s,{attributes:true,attributeFilter:['data-wii-loading']});
                 }''')
                 disc=player.locator('.wii-disc')
-                page.mouse.click(255,463)
-                page.mouse.move(257,464)
+                page.mouse.click(*point(255,463))
+                page.mouse.move(*point(257,464))
                 expect(disc).to_be_visible()
                 expect(player).to_have_attribute('data-seat','loading')
                 expect(remote).to_be_hidden()
@@ -184,7 +187,7 @@ try:
                 const [r,g,b]=c.getImageData(63,22,1,1).data;
                 return b>r+35 && g>r+12 && performance.now()>=document.querySelector('#layered-stage').wiiStartedAt;
             }''')
-            page.mouse.move(568,503)
+            page.mouse.move(*point(568,503))
             expect(stage).to_have_attribute('data-lounge-wii','idle')
             expect(remote).to_be_hidden()
             page.wait_for_function('''() => {
@@ -193,9 +196,9 @@ try:
                 return r>b*.7;
             }''')
             if reduced!='reduce':
-                page.mouse.click(255,463)
+                page.mouse.click(*point(255,463))
                 expect(player).to_have_attribute('data-seat','loading')
-                page.mouse.move(567,505)
+                page.mouse.move(*point(567,505))
                 expect(player.locator('.wii-disc')).to_be_hidden()
                 page.wait_for_timeout(1650)
                 expect(stage).to_have_attribute('data-lounge-wii','idle')
