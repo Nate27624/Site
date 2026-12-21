@@ -2391,15 +2391,18 @@ function gardenCascade(t,bottom){
   g.save();g.clip(sheet);
   g.fillStyle=ramp(0,685,0,Math.max(bottom,942),'#78d3ee','#2d87ad','#356e9c','#558da8');
   g.fillRect(48,682,225,bottom-682);
+  g.globalAlpha=.49;
   for(let i=0;i<106;i++){
    const x=54+i*2,y=lip(x);
-   g.globalAlpha=.79;g.drawImage(accents,x,y-5,2,66,x,y-5,2.25,66);
+   g.drawImage(accents,x,y-5,2,66,x,y-5,2.25,66);
    const extent=bottom-y-61;
-   g.globalAlpha=.39;
    if(extent>0)g.drawImage(accents,x,y+61,2,65,x,y+61,2.25,extent+1);
   }
-  // Blend down the baked bright lines as the flow fans and breaks up.
+  // Fade the lip glow along the slope, without a hard edge between the
+  // source crest and the stretched rock-face portion below it.
   g.globalAlpha=1;
+  g.fillStyle=ramp(88,698,58,779,'#c8f8ff4a','#84ddfa20','#84ddfa00');
+  g.fillRect(50,684,218,bottom-684);
   g.fillStyle=ramp(0,690,0,bottom,'#78e4ff09','#479ebc39','#7eacc74b');
   g.fillRect(50,684,218,bottom-684);g.restore();
   g=previous;cascadeCache={bottom,canvas,sheet};

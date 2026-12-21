@@ -23,7 +23,7 @@ try:
             page = browser.new_page(viewport=viewport, reduced_motion=reduced)
             errors=[]
             page.on('pageerror',lambda error:errors.append(str(error)))
-            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=225')
+            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=226')
             flow=page.locator('#layered-water-flow')
             body=page.locator('#layered-water-body')
             expect(flow).to_have_attribute('data-ready','true')
