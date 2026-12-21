@@ -1324,6 +1324,13 @@ sprite('lounge-snes-console','Lounge • Super Nintendo',[236,437,73,42],()=>{
 });
 sprite('mountain-screen','Lounge • fireside television',[239,386,55,50],t=>{
  g.save();g.clip(crtGlass);g.transform(1,-.21,0,1,4,10);
+ if(stage.dataset.loungeTv==='off'){
+  g.fillStyle=ramp(3,0,33,39,'#34303b','#201e2b','#1c1a25','#22202a');g.fillRect(-1,-1,48,41);
+  g.fillStyle=ramp(0,0,29,18,'#a297a533','#7e738d17','#71607e00');
+  g.fill(new Path2D('M0 0H35L0 24Z'));
+  path('#b9a0a448',.54,1,1.3,44,1.3);
+  g.restore();return;
+ }
  const now=performance.now(),frozen=!motion.checked||reduce.matches;
  const playing=stage.dataset.loungeWii==='playing';
  if(stage.wiiBootAt!=null&&(!playing||now<stage.wiiStartedAt)&&!frozen){paintWiiBoot(now);g.restore();return}
@@ -2698,7 +2705,10 @@ sprite('thruster','',[0,0,473,166],(t,a)=>{
 const gpuPetals=new URLSearchParams(location.search).get('gpu')==='1'&&window.createRealmPetalGPU?.(objects.find(o=>o.id==='petals').c);
  stage.dataset.gpuPetals=gpuPetals?.active?'webgl':'canvas';
 let time=0,last=-1,paused=false;
-stage.addEventListener('lounge-wii-change',()=>{paused=false;const tv=objects.find(o=>o.id==='mountain-screen');tv.next=0;});
+for(const event of ['lounge-wii-change','lounge-tv-change'])stage.addEventListener(event,()=>{
+ paused=false;const tv=objects.find(o=>o.id==='mountain-screen');
+ tv.next=0;tv.settled=false;tv.painted=NaN;
+});
 const costs={};
 // Repaint on activation, restoration or layout changes, then retain the final pixels.
 const retained=new Set(['pond-turtle','pond-frog','wall-vault','library-recess','console-shadow','crystal-cabinet','cabinet-drawer-0','cabinet-drawer-1','study-books','desk-keys','media-console']);
@@ -2808,6 +2818,7 @@ function frame(ms){
    (libraryIds.includes(id)&&time-shelves.get(id).start<2.5)||(id==='portal-return'&&time-portalAt<3);
   if(ready&&!wasHidden&&!paused&&!freeze){
    if(o.settled&&libraryIds.includes(id)&&shelfAtRest(id)&&o.lastShelfStart===shelves.get(id).start)continue;
+   if(id==='mountain-screen'&&stage.dataset.loungeTv==='off'&&o.settled)continue;
    if((retained.has(id)||fences[id]||staticDecor.has(id)||(id==='dome-lights'&&domeCache))&&age>2.5&&o.settled)continue;
    if(!activating&&ms+.4<o.next)continue;
   }

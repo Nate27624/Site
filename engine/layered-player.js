@@ -967,17 +967,107 @@ function focusTarget(label,[l,t,r,b],activate){
  const el=document.createElement('button');el.type='button';el.setAttribute('aria-label',label);
  el.style.cssText='position:absolute;pointer-events:none;z-index:2000;background:transparent;border:0;padding:0';
  Object.assign(el.style,{left:l/W*100+'%',top:t/H*100+'%',width:(r-l)/W*100+'%',height:(b-t)/H*100+'%'});
- el.addEventListener('click',e=>{e.stopPropagation();activate()});stage.append(el)
+ el.addEventListener('click',e=>{e.stopPropagation();activate()});stage.append(el);return el
 }
 for(const [i,place] of seats.entries()){
  focusTarget(['Sit on beanbag','Sit on sofa','Sit in desk chair','Sit in greenhouse'][i],place.area,()=>sitAt(place));
 }
-const playWii=(x=258,y=463)=>sitAt({...beanbagSeat,wii:true,pointer:{x,y}});
+// Audio is created only within the player's first speaker click/tap.
+const riffNotes=[
+ [0,43,.65],[.15,55,.38],[.30,59,.48],[.47,62,.46],[.65,66,.58],[.92,62,.39],
+ [1.10,48,.63],[1.23,55,.39],[1.39,60,.49],[1.57,64,.48],[1.74,67,.63],[2.02,64,.39],
+ [2.23,50,.55],[2.38,57,.43],[2.53,62,.51],[2.73,66,.54],
+ [3,43,.58],[3.04,55,.52],[3.08,59,.40],[3.12,62,.36],[3.16,67,.43]
+];
+const leftSpeaker=[207,409,237,453],rightSpeaker=[293,394,312,437],tvBox=[227,381,293,440];
+const within=(box,x,y)=>x>=box[0]&&x<=box[2]&&y>=box[1]&&y<=box[3];
+const cabinetVisible=()=>!stage.classList.contains('layout-editing')&&!$('layered-media-console')?.hidden;
+let riffContext,activeRiff=null;
+const strings=new Map();
+function guitarString(ctx,midi){
+ if(strings.has(midi))return strings.get(midi);
+ const rate=ctx.sampleRate,hz=440*2**((midi-69)/12),delay=rate/hz-.5;
+ const length=Math.ceil(delay)+2,wire=new Float32Array(length);
+ let seed=midi*9689,prev=0;
+ for(let i=0;i<length;i++){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  prev=.56*prev+.44*(seed/2147483648-1);
+  wire[i]=prev;
+ }
+ const channel=ctx.createBuffer(1,Math.round(rate*(midi<53?1.64:1.48)),rate),data=channel.getChannelData(0);
+ let body=0,prior=0;
+ for(let i=0;i<data.length;i++){
+  const head=i%length,read=(head+length-delay)%length,k=Math.floor(read),f=read-k;
+  const vibration=wire[k]*(1-f)+wire[(k+1)%length]*f;
+  wire[head]=(.57*vibration+.43*prior)*(midi<53?.996:.994);prior=vibration;
+  body=.965*body+.035*vibration;
+  const attack=Math.min(1,i/(rate*.003)),tail=Math.min(1,(data.length-i)/(rate*.14));
+  data[i]=(vibration*.72+body*.32)*attack*tail;
+ }
+ strings.set(midi,channel);return channel;
+}
+function endRiff(run,cancel=false){
+ if(activeRiff!==run)return;
+ activeRiff=null;delete stage.dataset.loungeRiff;
+ if(cancel)for(const source of run.notes)source.stop();
+}
+function playGuitarRiff(){
+ if(activeRiff||!cabinetVisible())return;
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)return;
+ try{riffContext??=new AC()}catch{return}
+ const ctx=riffContext,run={notes:[]};
+ activeRiff=run;
+ ctx.resume().then(()=>{
+  if(activeRiff!==run||document.hidden){endRiff(run);return}
+  const volume=ctx.createGain(),warmth=ctx.createBiquadFilter();
+  volume.gain.value=.34;
+  warmth.type='lowpass';warmth.frequency.value=3950;warmth.Q.value=.3;
+  warmth.connect(volume);volume.connect(ctx.destination);
+  const start=ctx.currentTime+.018;
+  stage.dataset.loungeRiff='playing';
+  for(const [i,[at,midi,velocity]] of riffNotes.entries()){
+   const note=ctx.createBufferSource(),touch=ctx.createGain();
+   note.buffer=guitarString(ctx,midi);touch.gain.value=velocity;
+   note.connect(touch);touch.connect(warmth);run.notes.push(note);
+   note.onended=()=>{
+    note.disconnect();touch.disconnect();
+    if(i===riffNotes.length-1){
+     warmth.disconnect();volume.disconnect();endRiff(run);
+    }
+   };
+   note.start(start+at);
+  }
+ }).catch(()=>endRiff(run,true));
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&activeRiff)endRiff(activeRiff,true)});
+const tvControl=focusTarget('Toggle TV power',tvBox,()=>{if(cabinetVisible())setLoungeTv(stage.dataset.loungeTv==='off')});
+tvControl.setAttribute('aria-pressed','true');
+focusTarget('Play guitar riff on left speaker',leftSpeaker,playGuitarRiff);
+focusTarget('Play guitar riff on right speaker',rightSpeaker,playGuitarRiff);
+function setLoungeTv(on){
+ stage.dataset.loungeTv=on?'on':'off';
+ tvControl.setAttribute('aria-pressed',String(on));
+ stage.dispatchEvent(new Event('lounge-tv-change'));
+}
+const playWii=(x=258,y=463)=>{
+ if(stage.dataset.loungeTv==='off')setLoungeTv(true);
+ sitAt({...beanbagSeat,wii:true,pointer:{x,y}});
+};
 focusTarget('Load Wii disc and play bowling',wiiConsoleArea,()=>playWii());
 focusTarget('Open mailbox',[701,646,766,735],()=>stage.dispatchEvent(new Event('open-mailbox')));
 stage.addEventListener('click',e=>{
- if(!enabled()||e.target.closest('button,input,select,details'))return;
+ if(e.target.closest('button,input,select,details'))return;
  const rect=stageRect(),x=(e.clientX-rect.left)*W/rect.width,y=(e.clientY-rect.top)*H/rect.height;
+ if(cabinetVisible()){
+  if((within(leftSpeaker,x,y)||within(rightSpeaker,x,y))&&onArt('media-console',e)){
+   playGuitarRiff();return;
+  }
+  if(within(tvBox,x,y)&&(onArt('mountain-screen',e)||onArt('media-console',e))){
+   setLoungeTv(stage.dataset.loungeTv==='off');return;
+  }
+ }
+ if(!enabled())return;
  if(onArt('lounge-wii-console',e)){playWii(x,y);return}
  for(const place of seats){
   const [l,t,r,b]=place.area;
