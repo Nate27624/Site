@@ -34,48 +34,82 @@ try:
                 const deck=px(1269,469), edge=px(1310,475);
                 return px(1288,462)[3] > 240 && edge[3] > 100 && deck[3] < edge[3];
             }""")
-            idle = page.locator('#layered-desk-chair').evaluate('(e) => e.style.opacity')
-            cursor = page.locator('[data-seat=seated]')
-            page.mouse.click(*point(991, 427))
-            assert cursor.count() == 1
+            model = page.locator('#desk-chair-pose')
+            model.wait_for(state='visible')
+            idle = model.evaluate('(e) => e.toDataURL()')
+            cursor = page.locator('#layered-player')
+            page.mouse.move(*point(952, 443))
+            page.evaluate("""()=>{
+                window.deskFrames=[];
+                function sample(){
+                    const p=document.querySelector('#layered-player'), b=p.getBoundingClientRect();
+                    if(p.dataset.deskMotion){
+                        const old=document.getElementById('layered-desk-chair');
+                        const chair=document.getElementById('desk-chair-pose');
+                        deskFrames.push({phase:p.dataset.deskMotion,x:b.x,y:b.y,time:performance.now(),
+                          heading:Number(p.dataset.heading),oldOpacity:old.style.opacity,
+                          opacity:getComputedStyle(chair).opacity,hidden:p.hidden,
+                          anchor:p.style.left,mask:p.style.maskImage});
+                    }
+                    requestAnimationFrame(sample);
+                }
+                requestAnimationFrame(sample);
+            }""")
+            page.mouse.click(*point(970, 442))
             final_heading = -2 * 180 / 3.141592653589793
             swivel = page.locator('.desk-chair-swivel')
 
             if reduced == 'no-preference':
                 assert swivel.count() == 1
                 page.wait_for_function("""()=>{
-                    const cursor = document.querySelector('[data-seat=seated]');
-                    const chair = document.querySelector('.desk-chair-swivel');
-                    if (Number(cursor?.dataset.heading) < 20 || Number(cursor?.dataset.heading)>140
-                        || !chair || Number(chair.style.opacity)<.95) return false;
-                    const g=chair.getContext('2d');
-                    const cushion=g.getImageData(37,12,160,146).data;
-                    let textured=0;
+                    const cursor = document.querySelector('#layered-player');
+                    if (cursor.dataset.deskMotion !== 'swivel') return false;
+                    const h=Number(cursor.dataset.heading);
+                    if(Math.cos(h*Math.PI/180)<0.15)return false;
+                    const layers=['desk-chair-pose','desk-chair-foreground'];
                     const shades=new Set();
-                    for(let i=0;i<cushion.length;i+=4){
-                        const [r,green,b,a]=[cushion[i],cushion[i+1],cushion[i+2],cushion[i+3]];
-                        if(a>215 && r>120 && r>1.6*green && r>1.3*b){
-                            textured++;
-                            shades.add(r+' '+green+' '+b);
+                    for(const id of layers){
+                        const g=document.getElementById(id).getContext('2d');
+                        const pixels=g.getImageData(30,8,185,160).data;
+                        for(let i=0;i<pixels.length;i+=4){
+                            const [r,g,b,a]=[pixels[i],pixels[i+1],pixels[i+2],pixels[i+3]];
+                            if(a>215 && r>110 && r>1.5*g && r>1.2*b)shades.add(r+' '+g+' '+b);
                         }
                     }
-                    // A real material sample carries many close variations,
-                    // unlike a flat fill or a couple of hand-painted bands.
-                    return textured>170 && shades.size>80;
+                    return shades.size>80;
                 }""")
-                page.wait_for_function("Number(document.querySelector('[data-seat=seated]').dataset.heading) > 200")
                 swivel.wait_for(state='detached')
                 assert abs(float(cursor.get_attribute('data-heading')) - final_heading) < .01
-                page.mouse.move(*point(920, 430))
-                assert cursor.count() == 0
+                page.mouse.move(*point(920, 450))
+                page.wait_for_function("document.querySelector('#layered-player').dataset.deskMotion==='depart'")
+                page.wait_for_function("!document.querySelector('#layered-player').dataset.deskMotion")
+                for required in ('approach','contact','swivel','settled','push','depart'):
+                    assert page.evaluate("(phase)=>deskFrames.some(f=>f.phase===phase)", required), required
+                turn = page.evaluate("deskFrames.filter(f=>['contact','swivel','settled'].includes(f.phase))")
+                turn = [f['heading'] for f in turn]
+                total = sum((b-a+180) % 360-180 for a,b in zip(turn,turn[1:]))
+                assert 352 < total < 362, total
+                frames = page.evaluate("deskFrames")
+                assert all(f['oldOpacity']=='0' and f['opacity']=='1' and not f['hidden'] for f in frames)
+                for a,b in zip(frames, frames[1:]):
+                    # Bound displacement by elapsed time so a throttled CI
+                    # frame doesn't look like an animation discontinuity.
+                    assert abs(a['y']-b['y']) < 5+.45*(b['time']-a['time']), (a,b)
+                assert not any(f['mask'] for f in frames if f['phase'] in ('push','depart'))
+                # Exit halfway through the turn: take the current pose, keep
+                # the same model mounted, and let it coast to its home angle.
                 page.mouse.click(*point(991, 427))
-                assert swivel.count() == 1
-                page.mouse.move(*point(920, 430))
-                swivel.wait_for(state='detached')
+                page.wait_for_function("document.querySelector('#layered-player').dataset.deskMotion==='swivel'&&Number(document.querySelector('#layered-player').dataset.heading)>25")
+                page.mouse.move(*point(925, 458))
+                page.wait_for_function("document.querySelector('#layered-player').dataset.deskMotion==='push'")
+                page.wait_for_function("!document.querySelector('#layered-player').dataset.deskMotion")
+                page.wait_for_function("(idle)=>document.querySelector('#desk-chair-pose').toDataURL()===idle", arg=idle)
             else:
                 assert swivel.count() == 0
                 assert abs(float(cursor.get_attribute('data-heading')) - final_heading) < .01
-            assert page.locator('#layered-desk-chair').evaluate('(e) => e.style.opacity') == idle
+                page.mouse.move(*point(920, 450))
+                page.wait_for_function("!document.querySelector('#layered-player').dataset.deskMotion")
+            assert model.evaluate('(e) => e.toDataURL()') == idle
             assert not errors, errors
         browser.close()
 finally:

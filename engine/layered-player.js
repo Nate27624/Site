@@ -399,6 +399,9 @@ function drawObjectDepth(rect){
  for(const {ids,front} of depthGroups){
   // A seated departure moves out from the cushion, not through its backrest.
   if(cursor.hasAttribute('data-greenhouse-exit')&&ids[0]==='reading-chair')continue;
+  // The desk mesh supplies its own current foreground surfaces. Never mask
+  // the rider or the push-off using the (now invisible) old chair silhouette.
+  if(cursor.hasAttribute('data-desk-motion')&&ids[0]==='desk-chair')continue;
   const base=shadowLayout[ids[0]];
   if(!base)continue;
   const gap=frontGap(base,front,x,y);
@@ -713,11 +716,12 @@ watchRails();stage.addEventListener('layered-layout-change',watchRails);
 document.addEventListener('input',requestFrame);
 function requestFrame(){if(raf===null)raf=requestAnimationFrame(drawFrame)}
 let exitFrame=0,exitTarget=null,pointerLocation=null,viewportPoint=null,viewportFrame=0;
-function hide(){
+function hide(preserveDesk=false){
  stopPetting();stopSip();leaveViewport();pointerLocation=null;delete cursor.dataset.greenhouseExit;
  seat?.release?.();
  cancelAnimationFrame(exitFrame);exitFrame=0;exitTarget=null;cursor.style.scale='';
- if(seat?.desk)stopDeskSwivel();
+ if(preserveDesk===true){cancelAnimationFrame(deskSwivel);deskSwivel=0;deskModel?.canvas.classList.remove('desk-chair-swivel')}
+ else if(deskRider||deskSwivel)stopDeskSwivel();
  if(seat?.wii){clearWiiLoad();setWii(false);delete cursor.dataset.wii}
  if(seat?.sofa){
   clearLanding();
@@ -783,7 +787,15 @@ function mugAssets(table,mug){
   }
  }
  g.putImageData(out,0,0);
- const result={src:table.src,cup:cup.toDataURL(),clean};mugImages.set(mug,result);return result;
+ // Sample the visible rear contour once, including the unlifted cup.
+ // The empty wedges outside that slanted contour are usable floor.
+ const rearEdge=new Uint16Array(width);
+ for(let i=0;i<width;i++){
+  let j=0;while(j<height&&base.data[(j*width+i)*4+3]<96)j++;
+  rearEdge[i]=j;
+ }
+ const result={src:table.src,cup:cup.toDataURL(),clean,rearEdge};
+ mugImages.set(mug,result);return result;
 }
 function drinkLoungeMug(mug){
  const table=$('layered-coffee-table');
@@ -792,12 +804,21 @@ function drinkLoungeMug(mug){
  const frame=table.getBoundingClientRect(),w=mug.source[2]*frame.width/assets.clean.width,h=mug.source[3]*frame.height/assets.clean.height;
  const mugX=frame.left-box.left+(mug.source[0]+mug.source[2]/2)*frame.width/assets.clean.width;
  const mugY=frame.top-box.top+(mug.source[1]+mug.source[3]/2)*frame.height/assets.clean.height;
- // Stop on the floor beside the matching end, not over the tabletop.
- // Register against its rendered bounds so this also holds after scaling.
- // Only the arm and cup may cross the edge as the player reaches.
- const bodyWidth=35,gap=6;
- const restingX=side===1?frame.left-box.left-bodyWidth-gap:frame.right-box.left+gap;
- const restingY=mugY-18;
+ // Stand beside the mug at the rear diagonal, not all the way outside
+ // the tabletop's bounding box. Fit the whole body above the real edge;
+ // the arm can then take a short reach down to the handle.
+ const bodyWidth=35,bodyHeight=36,gap=3;
+ const tableLeft=frame.left-box.left,tableTop=frame.top-box.top;
+ const clearTop=left=>{
+  const lo=Math.max(0,Math.floor((left-tableLeft-1)*assets.clean.width/frame.width));
+  const hi=Math.min(assets.clean.width-1,Math.ceil((left+bodyWidth-tableLeft+1)*assets.clean.width/frame.width));
+  let edge=assets.clean.height;
+  for(let col=lo;col<=hi;col++)edge=Math.min(edge,assets.rearEdge[col]);
+  return tableTop+edge*frame.height/assets.clean.height-bodyHeight-gap;
+ };
+ const step=Math.max(20,Math.min(30,frame.width*.17));
+ const restingX=mugX-side*step-15;
+ const restingY=Math.min(mugY-18,clearTop(restingX));
  const previous=cursor.hidden||cursor.parentElement!==stage?null:cursor.getBoundingClientRect();
  hide();
  const token={table,opacity:table.style.opacity,x:mug.x,y:mug.y};
@@ -807,12 +828,12 @@ function drinkLoungeMug(mug){
  heading=target=-Math.PI/2+.16*side;applyPlayerFacing(heading);resetWheel();
  faceEyes.style.transformBox='fill-box';faceEyes.style.transformOrigin='center';
  const start=performance.now(),moving=animate();
- // A pointer already over the mug must not interpolate through the
- // furniture. Blend from its last pose only if it's already on this side.
- const adjacent=previous&&Math.abs(previous.left-box.left-restingX)<42&&Math.abs(previous.top-box.top-restingY)<22&&
-  (side===1?previous.right<=frame.left-gap:previous.left>=frame.right+gap);
- const fromX=adjacent?previous.left-box.left:restingX-7*side;
- const fromY=adjacent?previous.top-box.top:restingY+5;
+ // A pointer over the tabletop can't be used as an approach origin.
+ const previousX=previous?previous.left-box.left:restingX;
+ const adjacent=previous&&Math.abs(previousX-restingX)<8&&Math.abs(previous.top-box.top-restingY)<16&&
+  previous.top-box.top<=clearTop(previousX);
+ const fromX=adjacent?previousX:restingX-4*side;
+ const fromY=adjacent?previous.top-box.top:restingY-5;
  let holding=false;
  function hold(value){
   if(holding===value)return;
@@ -835,7 +856,7 @@ function drinkLoungeMug(mug){
   const lift=moving?(t<310?0:t<795?ease((t-310)/485):t<1280?1:1-ease((t-1280)/465)):1;
   const reach=moving?(t<310?ease((t-150)/160):t<1745?1:1-ease((t-1745)/235)):1;
   const left=fromX+(restingX-fromX)*approach+side*1.7*lift;
-  const top=fromY+(restingY-fromY)*approach-.7*lift;
+  const top=Math.min(fromY+(restingY-fromY)*approach-.7*lift,clearTop(left));
   cursor.style.left=left+'px';cursor.style.top=top+'px';
   const contact=moving?ease((t-640)/155)*(1-ease((t-1260)/135)):1;
   const angle=-side*(.50*lift+.12*contact);
@@ -929,9 +950,33 @@ petHandArt.innerHTML=`<path class="pet-arm" fill="none" stroke="#261d2e" stroke-
  <path class="pet-heart" d="M0 1.9C-4-.7-2.9-3.4-1.4-2.6Q-.65-2.4 0-1.45Q.75-2.55 1.7-2.55C3.45-2.55 3.55-.35 0 1.9Z" fill="#f7aec0" stroke="#7b4e69" stroke-width=".65" opacity="0"/>`;
 cursor.append(petHandArt);
 const petArm=petHandArt.querySelector('.pet-arm'),petGlove=petHandArt.querySelector('.pet-glove'),petHeart=petHandArt.querySelector('.pet-heart');
-let petFrame=0;
+const petShoulderArt=petHandArt.cloneNode(false);
+petShoulderArt.setAttribute('class','pet-shoulder-layer');
+cursor.append(petShoulderArt);
+let petFrame=0,catInFront=null;
+function setCatInFront(cat){
+ if(catInFront?.cat===cat)return;
+ if(catInFront)restoreCatDepth();
+ catInFront={cat,z:cat.style.getPropertyValue('z-index'),priority:cat.style.getPropertyPriority('z-index')};
+ // Use the live cat canvas, not a rectangular depth patch. Its silhouette
+ // covers the body and arm. Only the hand at the fur is painted on top.
+ cat.style.setProperty('z-index','2147483647','important');
+ petShoulderArt.append(petArm);
+ cat.after(petHandArt);
+ petHandArt.style.zIndex='2147483647';
+}
+function restoreCatDepth(){
+ if(!catInFront)return;
+ const {cat,z,priority}=catInFront;
+ cat.style.setProperty('z-index',z,priority);
+ catInFront=null;
+ cursor.append(petHandArt);
+ petHandArt.prepend(petArm);petShoulderArt.style.display='none';
+ Object.assign(petHandArt.style,{left:'0px',top:'0px',zIndex:'5'});
+}
 function stopPetting(){
  cancelAnimationFrame(petFrame);petFrame=0;petHandArt.style.display='none';
+ restoreCatDepth();
  delete cursor.dataset.petCat;delete stage.dataset.loungePet;
 }
 function startPetting(place,delay){
@@ -940,20 +985,27 @@ function startPetting(place,delay){
  const left=place.x<455;
  function render(now){
   if(seat!==place||cat.hidden){stopPetting();return}
+  if(!left&&now-start>=delay*.68)setCatInFront(cat);
   if(now-start<delay){petFrame=requestAnimationFrame(render);return}
   const moving=animate(),elapsed=now-start-delay,phase=(elapsed%1080)/1080;
   const b=cursor.getBoundingClientRect(),k=cat.getBoundingClientRect(),side=left?1:-1;
+  if(!left){
+   const rect=stageRect();
+   petHandArt.style.left=(b.left-rect.left)+'px';
+   petHandArt.style.top=(b.top-rect.top)+'px';
+  }
   const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
   const reach=moving?smooth(elapsed/315):1;
   // Plant the glove, brush along the crown/back and quietly clear the fur on the return.
   const brush=smooth(phase/.64)-smooth((phase-.69)/.31),release=smooth((phase-.64)/.10)*(1-smooth((phase-.82)/.18));
   const turn=place.dir+Math.PI/2,baseX=side*8.2,baseY=5.2;
   const ax=15+baseX*Math.cos(turn)-baseY*Math.sin(turn),ay=14+baseX*Math.sin(turn)+baseY*Math.cos(turn);
-  const targetX=k.left+k.width*(left?.47:.71)-b.left;
-  const targetY=k.top+k.height*(left?.40:.43)-b.top-1.2;
+  const targetX=k.left+k.width*(left?.47:.68)-b.left;
+  const targetY=k.top+k.height*(left?.40:.33)-b.top-1.2;
   const x=ax+(targetX-ax)*reach+(moving?side*6*(brush-.42)*reach:0);
   const y=ay+(targetY-ay)*reach-(moving?2.8*release+1.15*Math.sin(Math.PI*reach):0);
   cursor.dataset.petCat='';stage.dataset.loungePet=left?'left':'right';petHandArt.style.display=reach?'':'none';
+  if(!left)petShoulderArt.style.display=reach?'':'none';
   petArm.setAttribute('d','M'+ax+' '+ay+' Q'+(ax+(x-ax)*.51)+' '+(ay+2.8*reach-release)+' '+(x-side*1.5*reach)+' '+y);
   petGlove.setAttribute('transform','translate('+x+' '+y+') rotate('+side*(7-7*release)+') scale('+(side*reach)+' '+reach+')');
   const heart=(elapsed%3240-1350)/810;
@@ -1105,34 +1157,43 @@ function startWiiLoad(from,place){
  }
  run(start);
 }
-// The office chair turns around its gas lift, not in the plane of the screen.
-let deskSwivel=0,deskTurn=null;
-function stopDeskSwivel(){
- cancelAnimationFrame(deskSwivel);deskSwivel=0;
- if(!deskTurn)return;
- applyPlayerFacing(heading);
- const {chair,canvas,oldOpacity,left}=deskTurn;
- cursor.style.left=left;
- chair.style.opacity=oldOpacity;canvas.remove();deskTurn=null;
-}
-function startDeskSwivel(place){
- const chair=$('layered-desk-chair');
- if(!animate()||!chair?.naturalWidth||chair.hidden)return;
- const canvas=document.createElement('canvas');canvas.width=240;canvas.height=276;
- canvas.className='desk-chair-swivel';canvas.setAttribute('aria-hidden','true');
- for(const k of ['left','top','width','height','transform','transformOrigin','zIndex'])canvas.style[k]=chair.style[k];
- Object.assign(canvas.style,{position:'absolute',pointerEvents:'none'});
- chair.after(canvas);
- deskTurn={chair,canvas,oldOpacity:chair.style.opacity,left:cursor.style.left};
- const ctx=canvas.getContext('2d'),at=performance.now();
- ctx.scale(3,3);ctx.lineJoin='round';
+// One permanently mounted chair, with the same upholstery at home and at
+// every point of the swivel. Keep the original image as its material atlas.
+const deskModelChair=$('layered-desk-chair');
+const deskHomeYaw=-.72,deskCircle=2*Math.PI;
+let deskSwivel=0,deskModel=null,deskAngle=0,deskAngularSpeed=0,deskRider=null;
+const deskClamp=n=>Math.max(0,Math.min(1,n));
+const deskEase=t=>t*t*(3-2*t);
+const deskMix=(a,b,t)=>a+(b-a)*t;
+const deskTurnDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+function newDeskModel(chair){
+ const canvas=document.createElement('canvas'),foreground=document.createElement('canvas');
+ canvas.id='desk-chair-pose';foreground.id='desk-chair-foreground';
+ for(const layer of [canvas,foreground]){
+  layer.width=240;layer.height=276;
+  layer.setAttribute('aria-hidden','true');
+  Object.assign(layer.style,{position:'absolute',pointerEvents:'none'});
+ }
+ chair.after(canvas);stage.append(foreground);
+ const sync=()=>{
+  for(const layer of [canvas,foreground]){
+   for(const k of ['left','top','width','height','transform','transformOrigin'])layer.style[k]=chair.style[k];
+  }
+  canvas.style.zIndex=chair.style.zIndex;
+  foreground.style.zIndex='2147483647';
+  canvas.hidden=chair.hidden;foreground.hidden=chair.hidden||!deskRider?.occlude;
+ };
+ new MutationObserver(sync).observe(chair,{attributes:true,attributeFilter:['style','hidden']});sync();
+ const rear=canvas.getContext('2d'),front=foreground.getContext('2d');
+ for(const context of [rear,front]){context.scale(3,3);context.lineJoin='round'}
+ let ctx=rear;
  // A padded mesh uses the chair sprite itself as its materials. All
  // surfaces turn through the same orthographic projection as the armrests.
  const originalW=chair.naturalWidth,originalH=chair.naturalHeight;
  const cushionSurface=[.29,.433,.191,.079], shellSurface=[.527,.135,.253,.244];
  const velvetEdge=[.473,.215,.026,.147], seam=[.53,.158,.082,.241], darkTrim=[.39,.547,.204,.057];
  const armTrim=[.135,.319,.122,.029], armSteel=[.184,.393,.022,.16];
- function paint(yaw){
+ function paint(yaw,rider){
   const sn=Math.sin(yaw),cs=Math.cos(yaw),faces=[];
   const point=([x,y,h])=>[38+x*cs-y*sn,54+.42*(x*sn+y*cs)-h];
   const depth=([x,y,h])=>x*sn+y*cs+h*.24;
@@ -1191,6 +1252,7 @@ function startDeskSwivel(place){
    shape(cap,armTrim,'#947364',[x-4,-11,14.8],[x+4,-11,14.8],[x-4,8,14.8]);
   }
   for(const {coords,material,base,origin,ux,uy,shade} of faces.sort((a,b)=>a.depth-b.depth)){
+   ctx=rider&&coords.reduce((sum,p)=>sum+p[0]*sn+p[1]*cs,0)/coords.length>7?front:rear;
    const points=coords.map(point),[o,u,v]=[origin,ux,uy].map(point);
    const [ax,ay]=[u[0]-o[0],u[1]-o[1]], [bx,by]=[v[0]-o[0],v[1]-o[1]];
    ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
@@ -1207,35 +1269,160 @@ function startDeskSwivel(place){
    }
   }
  }
- function frame(now){
-  if(!deskTurn)return;
-  if(seat!==place||!animate()||chair.hidden){stopDeskSwivel();heading=target=place.dir;applyPlayerFacing(heading);return}
-  const p=Math.min(1,Math.max(0,(now-at-180)/1360));
-  const t=p*p*p*(10+p*(-15+6*p)),angle=t*2*Math.PI;
-  if(p>=1){stopDeskSwivel();heading=target=place.dir;applyPlayerFacing(heading);return}
-  const blend=Math.min(1,t*22,(1-t)*22);
-  ctx.clearRect(0,0,80,92);
-  // Keep the painted casters and column completely stationary during the turn.
-  ctx.drawImage(chair,0,chair.naturalHeight*.635,chair.naturalWidth,chair.naturalHeight*.365,0,58.42,80,33.58);
-  paint(angle-.72);
-  chair.style.opacity=String(1-blend);canvas.style.opacity=String(blend);
-  const shift=Math.sin(angle)*3.8;
-  cursor.style.left='calc('+place.x/W*100+'% - '+(15-shift)+'px)';
-  applyPlayerFacing(place.dir+angle);
-  deskSwivel=requestAnimationFrame(frame);
+ let paintedAngle=null,paintedRider=null;
+ return {canvas,draw(angle,rider=false){
+  if(paintedAngle===angle&&paintedRider===rider)return;
+  paintedAngle=angle;paintedRider=rider;
+  rear.clearRect(0,0,80,92);front.clearRect(0,0,80,92);
+  rear.drawImage(chair,0,originalH*.635,originalW,originalH*.365,0,58.42,80,33.58);
+  foreground.hidden=chair.hidden||!rider;
+  paint(angle+deskHomeYaw,rider);
+ }};
+}
+function ensureDeskModel(){
+ if(deskModel||!deskModelChair?.naturalWidth)return deskModel;
+ deskModel=newDeskModel(deskModelChair);
+ deskModel.draw(0);
+ deskModelChair.style.opacity='0';
+ return deskModel;
+}
+deskModelChair?.addEventListener('load',ensureDeskModel);
+if(deskModelChair?.complete)ensureDeskModel();
+function deskPose(angle,speed=0,occlude=false){
+ deskAngle=angle;deskAngularSpeed=speed;
+ if(deskRider)deskRider.occlude=occlude;
+ deskModel?.draw(angle,occlude);
+}
+function stopDeskSwivel(){
+ cancelAnimationFrame(deskSwivel);deskSwivel=0;deskRider=null;
+ if(deskModel){
+  deskModel.canvas.classList.remove('desk-chair-swivel');
+  deskPose(0);
  }
- deskSwivel=requestAnimationFrame(frame);
+ delete cursor.dataset.deskMotion;
+}
+function startDeskSwivel(place,from,approach,travel,resume){
+ const model=ensureDeskModel();
+ if(!model||deskModelChair.hidden)return;
+ const bounds=stageRect(),ox=place.x/W*bounds.width-19,oy=place.y/H*bounds.height-30;
+ if(!animate()){
+  cursor.style.left=ox+'px';cursor.style.top=oy+'px';
+  cursor.dataset.deskMotion='settled';deskRider={occlude:true};deskPose(0,0,true);return;
+ }
+ const sx=from?from.left-bounds.left:ox,sy=from?from.top-bounds.top:oy-9,span=Math.hypot(ox-sx,oy-sy);
+ const land=430+Math.min(140,span*.75),turn=1420,start=performance.now();
+ const lift=12+Math.min(11,span*.105),absorb=132;
+ const early=resume?.angle||0,earlyEnd=early>deskCircle/2?deskCircle:0;
+ const earlyImpulse=Math.min(1.65,(resume?.speed||0)*land);
+ const ingress=(p,from,to,velocity)=>{
+  const d=to-from,m=Math.sign(d)===Math.sign(velocity)?Math.sign(d)*Math.min(Math.abs(d)*1.25,Math.abs(velocity)):0;
+  return from+d*deskEase(p)+m*p*(1-p)*(1-p);
+ };
+ const landFacing=approach+deskTurnDelta(approach,place.dir);
+ model.canvas.classList.add('desk-chair-swivel');
+ deskRider={occlude:false};
+ // Mutate position, facing and chair together: there is no second landing
+ // animation to restart when momentum is handed to the swivel.
+ function frame(now){
+  if(!deskRider||seat!==place)return;
+  if(!animate()||deskModelChair.hidden){
+   stopDeskSwivel();heading=target=place.dir;applyPlayerFacing(heading);
+   cursor.style.left=ox+'px';cursor.style.top=oy+'px';cursor.style.scale='';
+   cursor.dataset.deskMotion='settled';deskRider={occlude:true};deskPose(0,0,true);return;
+  }
+  const elapsed=Math.max(0,now-start),p=deskClamp(elapsed/land),v=Math.max(0,elapsed-land),q=deskClamp(v/turn);
+  const phase=q*q*(3-2*q)+.23*q*(1-q)*(1-q);
+  const omega=deskCircle*(6*q*(1-q)+.23*(1-q)*(1-3*q))/turn;
+  const angle=deskCircle*phase,hop=4*lift*p*(1-p);
+  const compression=(4*lift/land)*v*(1-deskClamp(v/absorb))**2;
+  const x=ingress(p,sx,ox,travel.x)+2.6*Math.sin(angle)+3.6*(1-Math.cos(angle));
+  const y=ingress(p,sy,oy,travel.y)-hop+compression+.9*(1-Math.cos(angle));
+  const priorX=deskRider.x??x,priorY=deskRider.y??y,dt=Math.max(1,now-(deskRider.time??now));
+  deskRider={x,y,time:now,vx:(x-priorX)/dt,vy:(y-priorY)/dt,occlude:p>.87};
+  cursor.style.left=x+'px';cursor.style.top=y+'px';
+  cursor.style.scale=(1+.028*compression-.024*hop/lift)+' '+(1-.034*compression+.041*hop/lift);
+  cursor.dataset.deskMotion=p<.83?'approach':p<1||v<absorb?'contact':q<1?'swivel':'settled';
+  cursor.dataset.drive=p<.83?'flight':'rest';
+  if(p<.83)cursor.dataset.flight='hover';
+  heading=target=deskMix(approach,landFacing,deskEase(p))+angle;applyPlayerFacing(heading);
+  if(p<1&&early){
+   const coast=deskMix(early,earlyEnd,deskEase(p))+earlyImpulse*p*(1-p)**2;
+   deskPose(coast,0,p>.87);
+  }else if(p>.87)deskPose(q<1?angle:0,q<1?omega:0,true);
+  if(q<1)deskSwivel=requestAnimationFrame(frame);
+  else{
+   deskSwivel=0;model.canvas.classList.remove('desk-chair-swivel');
+   heading=target=place.dir;applyPlayerFacing(heading);cursor.style.scale='';
+  }
+ }
+ frame(start);
+}
+function leaveDesk(e,rect){
+ const bounds=cursor.getBoundingClientRect(),sx=parseFloat(cursor.style.left),sy=parseFloat(cursor.style.top);
+ const startX=Number.isFinite(sx)&&!cursor.style.left.includes('calc')?sx:bounds.left-rect.left;
+ const startY=Number.isFinite(sy)&&!cursor.style.top.includes('calc')?sy:bounds.top-rect.top;
+ const [scaleX=1,scaleY=1]=cursor.style.scale.split(' ').map(Number).filter(Boolean);
+ const face=heading,a=deskAngle,w=Math.max(0,deskAngularSpeed),prior=deskRider;
+ const exitAngle=a<.46&&w<.003?0:deskCircle;
+ const distance=exitAngle-a;
+ const settle=Math.min(900,Math.max(340,Math.abs(distance)/Math.max(.003,w)*1.1));
+ const angularIn=distance>0?Math.min(distance*2.8,w*settle):0;
+ hide(true);exitTarget={cx:e.clientX,cy:e.clientY};
+ cursor.hidden=false;stage.classList.add('player-active');
+ cursor.dataset.seat='seated';cursor.dataset.deskMotion='push';
+ cursor.dataset.drive='rest';
+ deskRider={occlude:true};
+ const start=performance.now(),duration=650;
+ const initialDX=e.clientX-rect.left-startX-15,sign=Math.sign(initialDX)||1;
+ const driftX=Math.max(-5,Math.min(5,(prior?.vx||0)*78));
+ const driftY=Math.max(-4,Math.min(4,(prior?.vy||0)*68));
+ function tick(now){
+  if(!exitTarget||!enabled()){hide();return}
+  const r=stageRect(),{cx,cy}=exitTarget,elapsed=Math.max(0,now-start);
+  const p=animate()?deskClamp(elapsed/duration):1,s=animate()?deskClamp(elapsed/settle):1;
+  const q=deskEase(p),hold=1-p,push=4*p*hold;
+  const targetFacing=Math.atan2(cy-r.top-startY-14,cx-r.left-startX-15);
+  heading=target=face+deskTurnDelta(face,targetFacing)*deskEase(deskClamp((p-.10)/.70));
+  applyPlayerFacing(heading);
+  const tx=cx-r.left-15-19*Math.cos(heading),ty=cy-r.top-14-19*Math.sin(heading);
+  const x=deskMix(startX,tx,q)+driftX*p*hold**2+sign*8*push*hold;
+  const lift=Math.sin(Math.PI*p)*10;
+  const y=deskMix(startY,ty,q)+driftY*p*hold**2+(17*hold-3)*push-lift;
+  if(p>=.22){delete cursor.dataset.seat;cursor.dataset.deskMotion='depart'}
+  {
+   const pos=placePlayer(x+15+19*Math.cos(heading),y+14+19*Math.sin(heading),r);
+   if(p<.22)cursor.dataset.drive='rest';
+   else if(p<.75){cursor.dataset.drive='flight';cursor.dataset.flight='hover'}
+   cursor.style.scale=(deskMix(scaleX,1,q)+.052*push*hold)+' '+(deskMix(scaleY,1,q)-.065*push*hold);
+   last={...pos,cx,cy,t:now};requestFrame();
+  }
+  deskPose(s<1?deskMix(a,exitAngle,deskEase(s))+angularIn*s*(1-s)**2:0,0,p<.24);
+  if(p<1)exitFrame=requestAnimationFrame(tick);
+  else{
+   exitFrame=0;exitTarget=null;cursor.style.scale='';delete cursor.dataset.deskMotion;resetWheel();
+   function rollOut(time){
+    if(!animate()||!deskRider){stopDeskSwivel();return}
+    const f=deskClamp((time-start)/settle);
+    deskPose(f<1?deskMix(a,exitAngle,deskEase(f))+angularIn*f*(1-f)**2:0);
+    if(f<1)deskSwivel=requestAnimationFrame(rollOut);else stopDeskSwivel();
+   }
+   if(s<1)deskSwivel=requestAnimationFrame(rollOut);else stopDeskSwivel();
+  }
+ }
+ tick(start);
 }
 stage.addEventListener('sit',({detail})=>{
  if(detail.kitchenStool!=null&&seat?.kitchenStool===detail.kitchenStool)return;
  if(detail.desk&&seat?.desk)return;
  if(detail.beanbag&&seat?.beanbag&&Boolean(detail.wii)===Boolean(seat.wii))return;
  const from=!cursor.hidden?cursor.getBoundingClientRect():null,prev=seat?.sofa,angle=heading;
- hide();seat=detail;cursor.hidden=false;if(!stage.classList.contains('player-active'))stage.classList.add('player-active');
+ const travel={x:travelX*26,y:travelY*24};
+ const resume=detail.desk&&deskAngle!==0?{angle:deskAngle,speed:deskAngularSpeed}:null;
+ hide(resume!==null);seat=detail;cursor.hidden=false;if(!stage.classList.contains('player-active'))stage.classList.add('player-active');
  cursor.dataset.seat='seated';cursor.dataset.drive='rest';cursor.dataset.animate=String(animate());
  heading=target=seat.dir;applyPlayerFacing(heading);resetWheel();
  cursor.style.left='calc('+seat.x/W*100+'% - 15px)';cursor.style.top='calc('+seat.y/H*100+'% - 28px)';
- if(seat.desk)startDeskSwivel(seat);
+ if(seat.desk){startDeskSwivel(seat,from,angle,travel,resume);return}
  if(seat.wii){startWiiLoad(from,seat);return}
  if(seat.kitchenStool!=null){
   if(animate()){
@@ -1506,6 +1693,7 @@ if(seat){
   // clicked, even though the character ends up sitting across the room.
   if(seat.wii&&Math.hypot(u-seat.pointer.x*rect.width/W,v-seat.pointer.y*rect.height/H)<18)return;
   if(x>=l-5&&x<=r+5&&y>=t-5&&y<=b+5)return;
+  if(seat.desk&&animate()){leaveDesk(e,rect);return}
   if((seat.beanbag||seat.kitchenStool!=null||seat.greenhouse)&&cursor.dataset.seat==='seated'&&animate()){
    leaveCushion(e,rect);return;
   }
