@@ -23,7 +23,7 @@ try:
             page = browser.new_page(viewport=viewport, reduced_motion=reduced)
             errors=[]
             page.on('pageerror',lambda error:errors.append(str(error)))
-            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=228')
+            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=229')
             flow=page.locator('#layered-water-flow')
             body=page.locator('#layered-water-body')
             expect(flow).to_have_attribute('data-ready','true')
@@ -58,7 +58,7 @@ try:
                 await new Promise(r=>setTimeout(r,137));
                 return {before,after:read(),continuous:a.every(el=>{
                    const anim=el.getAnimations()[0],timing=anim.effect.getTiming();
-                   return timing.iterations===Infinity&&timing.easing==='linear'&&[1180,2040].includes(timing.duration)
+                   return timing.iterations===Infinity&&timing.easing==='linear'&&[1640,2840].includes(timing.duration)
                        &&anim.effect.getKeyframes().every(k=>typeof k.transform==='string');
                 })};
             }''')

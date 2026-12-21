@@ -2438,7 +2438,7 @@ function gardenCascade(t,bottom){
  g.lineCap='round';g.lineJoin='round';
  for(let i=0;i<20;i++){
   const x=58+i*10.6+2.3*sin(i*2.4),edge=lip(x);
-  const f=(t*.86*(.43+.046*cos(i*.9))+i*.618034)%1;
+  const f=(t*.62*(.43+.046*cos(i*.9))+i*.618034)%1;
   const stroke=.075+(i%4)*.013;
   function roll(p){
    const v=Math.min(1,Math.max(0,p)),bend=Math.max(0,1-v/.62);

@@ -229,7 +229,11 @@ main[data-mask-editor="true"] .actor-layer:not([data-actor="cursor-bot"]) .stair
 #layered-stage #layered-desk-chair{left:72.0982142857%;top:52.9100529101%;width:3.6458333333%;height:8.8624338624%;z-index:7;object-fit:fill}
 #layered-stage #layered-workstation{left:63.764880952380956%;top:45.10582010582011%;width:21.13095238095238%;height:16.005291005291006%;z-index:5;object-fit:fill}
 /* Raw house occludes the dome where the stone corner and rear rail meet it. */
-#layered-stage #layered-sky{z-index:0}#layered-stage #layered-house{z-index:1}#layered-stage #layered-dome{z-index:2}#layered-stage #layered-rails{z-index:3}
+/* Fill the viewport with a single sky layer. Only the house and its hit
+   coordinates stay fitted to the original aspect ratio. */
+#layered-stage #layered-sky{z-index:0;inset:auto;left:50%;top:50%;width:100vw;height:100dvh;
+ transform:translate(-50%,-50%);object-fit:cover;object-position:center}
+#layered-stage #layered-house{z-index:1}#layered-stage #layered-dome{z-index:2}#layered-stage #layered-rails{z-index:3}
 #layered-stage.raw-foundation #layered-dome{z-index:1;transform-origin:73.5863095238% 0;transform:scaleX(1.0213219616)}
 #layered-stage.raw-foundation #layered-house{z-index:2}
 #layered-stage #layered-greenhouse{z-index:3}#layered-stage #layered-rails{z-index:4}
@@ -3694,7 +3698,7 @@ if(!dest&&!queue.length&&dialog.hidden&&document.activeElement!==$("query")&&t-l
 const cycle=Math.floor(t/350)%16;const ix=cycle<10?0:[1,2,3,2,1,0][cycle-10];setFrame(t<reactionUntil?"joyful":idle[ix]);raf=requestAnimationFrame(tick);}
 place();renderCleaner();renderVisitor();syncMotion();
 $("search-form").addEventListener("submit",e=>{if(!$("query").value.trim())e.preventDefault();});
-})();</script><script src="engine/layered-home.js?v=160"></script><script src="engine/layered-player.js?v=180"></script><style>#layered-stage.layout-editing canvas.realm-sprite[data-layout-id]{pointer-events:auto!important;cursor:grab}</style><script src="engine/gpu-petals.js?v=144"></script><script src="engine/layered-editor.js?v=200"></script><script type="module" src="engine/kitchen-sprites.js?v=160"></script><style>
+})();</script><script src="engine/layered-home.js?v=160"></script><script src="engine/layered-player.js?v=180"></script><style>#layered-stage.layout-editing canvas.realm-sprite[data-layout-id]{pointer-events:auto!important;cursor:grab}</style><script src="engine/gpu-petals.js?v=144"></script><script src="engine/layered-editor.js?v=201"></script><script type="module" src="engine/kitchen-sprites.js?v=160"></script><style>
 #layered-stage #layered-observatory-rail{z-index:100!important}
 #layered-stage #layered-player{transform:none!important;z-index:2147483646!important;opacity:1!important;width:30px;height:32px;filter:drop-shadow(0 1px 1px #25172866)}
 #layered-stage #layered-player .bot-wheel{width:11px;height:12px;bottom:0;left:2px;z-index:2}
@@ -3752,8 +3756,8 @@ let start=0,n=0,slow=0,last=0;function tick(t){if(last&&t>last){gaps.push(t-last
 #layered-water-flow span{display:block;position:absolute;inset:0 0 auto;height:calc(100% + var(--fall-step));
  background-repeat:repeat-y;background-size:100% var(--fall-step);will-change:transform;
  animation:realm-water-fall var(--fall-time) linear infinite}
-#layered-water-flow .waterfall-veils{--fall-step:var(--fall-veil-step);--fall-time:2.04s;opacity:.72}
-#layered-water-flow .waterfall-streaks{--fall-step:var(--fall-streak-step);--fall-time:1.18s;animation-delay:-.393s;opacity:.86}
+#layered-water-flow .waterfall-veils{--fall-step:var(--fall-veil-step);--fall-time:2.84s;opacity:.72}
+#layered-water-flow .waterfall-streaks{--fall-step:var(--fall-streak-step);--fall-time:1.64s;animation-delay:-.546s;opacity:.86}
 #layered-water-flow[data-motion="paused"] span,html.realm-background #layered-water-flow span{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){#layered-water-flow span{animation-play-state:paused!important}}
 @keyframes realm-water-fall{from{transform:translate3d(0,calc(-1 * var(--fall-step)),0)}to{transform:translate3d(0,0,0)}}
