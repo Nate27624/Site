@@ -1628,51 +1628,64 @@ function prepareLilyPads(c){
 bank.width=560;bank.height=320;
 const lip=x=>689+.366*(x-54);
 const waterShape=new Path2D('M76 683L202 684L242 675L391 670L508 697L516 730L477 756L414 767L354 781L292 763Z');
-// Screen-reference coordinates for the short return of the water-side rim.
-// The top courses follow the visible curve, not the railing or outer terrace.
-const pondCoping=[[417,555.5],[413.1,563.8],[409.5,571.8],[405.4,579.8],[402,587.5]];
-const pondCopingOffset=[[7.5,2.3],[9.2,2.9],[9,3.2],[8.4,3.3],[6.8,3.2]];
-const pondCopingFace=[2.7,3.5,3.9,4.1,3.1];
+// Follow the waterline in screen space. Each slab recedes into the
+// terrace, with its shallow face leaning into the water.
+const rimFootprint=[
+ [[420,554.5],[427,551.6],2.8],
+ [[415.4,562],[424.4,559.4],5.1],
+ [[411.2,569.8],[421.9,567.2],5],
+ [[407.4,577.8],[419.2,575],4.5],
+ [[404.2,584.2],[416.4,582.5],3.9],
+ [[400.7,590],[411,589.7],2.2]
+];
 const rimSpace=[15,605,560/448,320/256,12,484];
+const rimWaterFeet=rimFootprint.map(([[x,y],_,drop])=>[x-.65,y+drop]);
+const rimSwatches=[
+ {top:[[434,659],[453,663],[445,655]],face:[[434,661],[456,666],[434,669]]},
+ {top:[[464,663.7],[478,667.4],[474,660.8]],face:[[465,667],[477,670],[465,673.8]]},
+ {top:[[438,659.7],[453,663],[449,655.4]],face:[[437,662],[452,666],[437,669.6]]}
+];
 function rimPath(c,points){
  c.beginPath();
  points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
  c.closePath();
 }
+function rimTexture(c,source,to){
+ // Register the three source corners to the water-front, following edge and
+ // inner/back corners, then clip out everything outside this stone face.
+ const [[sx,sy],[tx,ty],[ux,uy]]=source,[a,b,,d]=to;
+ const u=tx-sx,v=ty-sy,w=ux-sx,z=uy-sy,det=u*z-v*w;
+ const X=b[0]-a[0],Y=b[1]-a[1],U=d[0]-a[0],V=d[1]-a[1];
+ const m=(X*z-U*v)/det,n=(Y*z-V*v)/det,o=(U*u-X*w)/det,p=(V*u-Y*w)/det;
+ c.save();rimPath(c,to);c.clip();
+ c.transform(m,n,o,p,a[0]-m*sx-o*sy,a[1]-n*sx-p*sy);
+ c.filter='saturate(69%) brightness(97%) contrast(93%)';
+ c.drawImage(accents,0,0);c.restore();
+}
 function fitPondRim(c){
  const [u,v,sx,sy,x,y]=rimSpace;
  c.save();c.translate(u,v);c.scale(sx,sy);c.translate(-x,-y);
- function edge(i){const [x,y]=pondCoping[i],[dx,dy]=pondCopingOffset[i];return [x+dx,y+dy]}
- function foot(i){const [x,y]=pondCoping[i];return [x-.62,y+pondCopingFace[i]]}
- function fill(points,color){
-  rimPath(c,points);c.fillStyle=color;c.fill();
- }
- const topColors=[['#c7b7a6','#94858a'],['#bcb2aa','#8e858e'],['#bdb1a4','#93858b'],['#b9aca3','#887983']];
- const faceColors=[['#766874','#434350'],['#716775','#404756'],['#6e6371','#414652'],['#756672','#464653']];
- const grad=(a,b,colors)=>{
-  const f=c.createLinearGradient(...a,...b);f.addColorStop(0,colors[0]);f.addColorStop(1,colors[1]);return f;
- };
- for(let i=0;i<pondCoping.length-1;i++){
-  const a=pondCoping[i],b=pondCoping[i+1],ra=edge(i),rb=edge(i+1),fa=foot(i),fb=foot(i+1);
-  fill([a,b,fb,fa],grad(a,fa,faceColors[i]));
-  fill([a,ra,rb,b],grad(a,rb,topColors[i]));
-  // Keep the beveled top short and break it at each mortar joint.
-  c.lineCap='round';c.beginPath();
-  c.moveTo(a[0]+1.3,a[1]+.5);c.lineTo(ra[0]-1.1,ra[1]+.1);
-  c.strokeStyle='#eee0c3b0';c.lineWidth=.8;c.stroke();
-  c.beginPath();c.moveTo(b[0],b[1]);c.lineTo(rb[0],rb[1]);
-  c.moveTo(b[0],b[1]);c.lineTo(fb[0],fb[1]);
-  c.strokeStyle='#403847c4';c.lineWidth=.8;c.stroke();
-  c.fillStyle=i%2?'#554d611f':'#ffe9bd55';c.fillRect((a[0]+ra[0])/2,(a[1]+ra[1])/2+2,2.1,.8);
+ for(let i=0;i<rimFootprint.length-1;i++){
+  const [a,d]=rimFootprint[i],[b,e]=rimFootprint[i+1],f=rimWaterFeet[i],g=rimWaterFeet[i+1];
+  const tex=rimSwatches[i%rimSwatches.length];
+  c.beginPath();c.moveTo(d[0]-.3,d[1]+.2);c.lineTo(e[0]-.3,e[1]+.2);
+  c.strokeStyle='#49374658';c.lineWidth=1.5;c.stroke();
+  rimTexture(c,tex.face,[a,b,g,f]);
+  rimTexture(c,tex.top,[a,b,e,d]);
+  // Slightly broken bevels and dark recessed joints, like the far rim.
+  c.lineCap='round';c.beginPath();c.moveTo(a[0]+.25,a[1]+.7);c.lineTo(b[0]+.15,b[1]-.75);
+  c.strokeStyle='#dbcccda0';c.lineWidth=.75;c.stroke();
+  c.beginPath();c.moveTo(e[0]-.45,e[1]+.18);c.lineTo(b[0],b[1]);c.lineTo(g[0],g[1]-.25);
+  c.strokeStyle='#30283ca6';c.lineWidth=.95;c.stroke();
+  c.beginPath();c.moveTo(f[0]+.1,f[1]-.1);c.lineTo(g[0]+.1,g[1]-.4);
+  c.strokeStyle='#304e6780';c.lineWidth=.65;c.stroke();
  }
  c.restore();
 }
-// Prevent water glints from drawing over the new coping. Its faces are
-// part of the shore, even where they project into the existing water mask.
+// Keep moving water behind the stone face, including along the angled joint.
 const pondWaterGap=new Path2D();
 pondWaterGap.rect(0,0,1670,942);
-const rimLoop=[...pondCoping.map(([x,y],i)=>[x-.72,y+pondCopingFace[i]]),
- ...pondCoping.map(([x,y],i)=>[x+pondCopingOffset[i][0],y+pondCopingOffset[i][1]]).reverse()];
+const rimLoop=[...rimWaterFeet,...rimFootprint.map(([,land])=>land).reverse()];
 rimLoop.forEach(([x,y],i)=>{
  const [u,v,sx,sy,rx,ry]=rimSpace;
  pondWaterGap[i?'lineTo':'moveTo'](u+(x-rx)*sx,v+(y-ry)*sy);

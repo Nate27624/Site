@@ -71,8 +71,9 @@ try:
             if(!bank)return false;
             const ctx=bank.getContext('2d');
             const pixel=(x,y)=>ctx.getImageData(Math.round((x-12)*1.25),Math.round((y-484)*1.25),1,1).data;
-            const mid=pixel(415,573),lower=pixel(408,585),water=pixel(405,575);
-            return [mid,lower].every(([r,g,b,a])=>a>240&&g>100&&Math.abs(r-b)<24)
+            const top=pixel(417,577),face=pixel(409,577),join=pixel(415,582),water=pixel(400,576);
+            return top[3]>240&&face[3]>240&&top[0]>face[0]+75
+                && join[3]>225&&join[0]>join[2] // No blue gap behind the coping.
                 && water[3]>240&&water[2]>water[1]&&water[1]>water[0];
         }""")
         room = page.locator('#arched-kitchen')
