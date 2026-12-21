@@ -317,9 +317,14 @@ try:
                 const balusters=shoes.flat().map(([x,y])=>[alpha(x,y-4),alpha(x,y-1),alpha(x,y+5)]);
                 const [a,b]=posts.slice(1,3),open=[a[0]+.24*(b[0]-a[0]),a[1]+.24*(b[1]-a[1])-27];
                 const beam=edges.slice(1).map(([x,y],i)=>alpha((edges[i][0]+x)/2,(edges[i][1]+y)/2-38));
+                const studyY=x=>edges[2][1]+(x-edges[2][0])*(edges[3][1]-edges[2][1])/(edges[3][0]-edges[2][0])-38;
+                const face=Array.from({length:44},(_,i)=>{const x=828+i*3;return pixel(x,studyY(x)+1)});
+                const peak=Math.max(...Array.from({length:18},(_,i)=>855+2*i).flatMap(x=>
+                    Array.from({length:17},(_,y)=>pixel(x,studyY(x)+(y-8)/2)).filter(p=>p[3]>180).map(p=>p[1])));
                 return {caps,balusters,contact,edges,beam,open:alpha(...open),
                     oldStraight:alpha(808,481),sharpPeak:alpha(818,461),roundedCore:alpha(818,466),
-                    beamWeight:profile.length,beamGlint:Math.max(...profile.map(p=>p[1]))};
+                    grainColors:new Set(face.map(p=>[...p].slice(0,3).join(','))).size,
+                    faceSolid:face.every(p=>p[3]>230),beamWeight:profile.length,beamGlint:peak};
             }""")
             assert rail['contact'][0] == [773,514], rail
             assert len(rail['contact']) == len(tile_rim)+1, rail
@@ -334,6 +339,9 @@ try:
             # Keep the rail as slim as the adjoining stair timber. Sample an
             # open span away from posts; a wide bright stripe reads as metal.
             assert 12 <= rail['beamWeight'] <= 16 and rail['beamGlint'] <= 158, rail
+            # The face, not only its glint, varies like wood along the run.
+            # Earlier flat RGB bands returned one face color throughout.
+            assert rail['faceSolid'] and rail['grainColors'] >= 8, rail
             # An open run on the pond rail shares the study wood profile.
             # The upper rails still paint into their registered scene layers.
             materials = stage.evaluate("""s => {
@@ -341,7 +349,12 @@ try:
                     .getImageData(Math.round(x*2),Math.round(y*2),1,1).data;
                 const pond=Array.from({length:27},(_,i)=>pixel('pond-balustrade',98,106+i*.5))
                     .filter(p=>p[3]>180);
-                return {pondWeight:pond.length,pondGlint:Math.max(...pond.map(p=>p[1])),
+                const pondPeak=Math.max(...Array.from({length:22},(_,i)=>80+2*i).flatMap(x=>{
+                    const center=610+(446+x-464)*(-64)/160-38-428;
+                    return Array.from({length:17},(_,y)=>pixel('pond-balustrade',x,center+(y-8)/2))
+                        .filter(p=>p[3]>180).map(p=>p[1]);
+                }));
+                return {pondWeight:pond.length,pondGlint:pondPeak,
                     observatory:pixel('observatory-rail',126.5,42)[3],garden:pixel('garden-vines',45,30)[3]};
             }""")
             assert abs(materials['pondWeight']-rail['beamWeight']) <= 1, materials
@@ -378,7 +391,9 @@ try:
                 page.mouse.click(r['x']+(x-42)*r['width']/488, r['y']+(y-118)*r['height']/388)
                 page.wait_for_function("""name => {
                     const part = document.querySelector('[data-kitchen-part="'+name+'"]');
-                    return Math.abs(parseFloat(part.style.rotate)) > 0.1
+                    return name.startsWith('cherry-stool')
+                        ? Number(part.dataset.compression) > .5
+                        : Math.abs(parseFloat(part.style.rotate)) > .1
                 }""",arg=name,timeout=3000)
             door = room.locator('[data-kitchen-part="refrigerator-door"]')
             assert not door.evaluate("el=>el.getContext('2d').getImageData(100,120,1,1).data[3]")

@@ -87,6 +87,18 @@ try:
                 }
                 return brass>=20&&stone>=113;
             }'''), 'The original textures overlap and the hanging assembly shares the crown axis.'
+            assert page.evaluate('''()=>{
+                const harness=document.getElementById('layered-dome-harness');
+                const orrery=document.getElementById('layered-orrery');
+                const h=harness.getBoundingClientRect(),o=orrery.getBoundingClientRect();
+                if(Math.abs(h.x+h.width/2-o.x-o.width/2)>.5)return false;
+                const ctx=harness.getContext('2d');
+                const brass=(x,y)=>ctx.getImageData((x+124)*2-.5,(y+31)*2,1,1).data;
+                return [[0,-25],[-104,26],[104,26],[-56,26],[56,26],[36,34],[-36,34]].every(([x,y])=>{
+                    const [red,green,blue,alpha]=brass(x,y);
+                    return alpha>170&&red>blue*1.15;
+                });
+            }'''), 'The collar, both saddle plates and central eye remain physically joined and centered.'
             expect(page.get_by_role('button',name='Sit on beanbag')).to_be_in_viewport()
             expect(page.locator('#hud summary')).to_be_in_viewport()
             if w==390:

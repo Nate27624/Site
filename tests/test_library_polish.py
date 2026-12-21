@@ -28,15 +28,27 @@ try:
             })""")
             foot = page.evaluate("""() => {
                 const world=document.getElementById('layered-stage').getBoundingClientRect();
-                return ['observatory-library','library-east'].map(id=>{
-                    const c=document.getElementById('layered-'+id),r=c.getBoundingClientRect();
-                    const pixels=c.getContext('2d').getImageData(6,0,1,c.height).data;
+                function bottom(c,x,alpha=176){
+                    const r=c.getBoundingClientRect();
+                    const px=Math.round((world.left+x*world.width/1344-r.left)*c.width/r.width);
+                    const pixels=c.getContext('2d').getImageData(px,0,1,c.height).data;
                     let last=-1;
-                    for(let i=0;i<c.height;i++)if(pixels[4*i+3]>150)last=i;
+                    for(let i=0;i<c.height;i++)if(pixels[4*i+3]>alpha)last=i;
                     return (r.top+last*r.height/c.height-world.top)*756/world.height;
-                });
+                }
+                const clock=document.querySelector('[data-kitchen-part="grandfather-clock"]');
+                const hinge=document.getElementById('layered-library-recess');
+                const west=document.getElementById('layered-observatory-library');
+                const east=document.getElementById('layered-library-east');
+                return {
+                    clock:bottom(clock,541),
+                    datum:[548,562,585.5,605,622].map(x=>[x,bottom(hinge,x,248)]),
+                    legPair:[bottom(west,549),bottom(east,588.25)],
+                };
             }""")
-            assert 313 <= foot[0] <= 318 and abs(foot[0]-foot[1]-8) < .6, foot
+            for x, y in foot['datum']:
+                assert abs(y-(foot['clock']-(x-541)*.226)) < 1.25, foot
+            assert abs(foot['legPair'][0]-foot['legPair'][1]-39.25*.226) < .6, foot
             journal = page.locator('#layered-open-journal')
             frames = journal.evaluate("""async c=>{
                 const g=c.getContext('2d'),left=()=>[...g.getImageData(31,66,20,24).data].join(',');
@@ -52,7 +64,21 @@ try:
             if motion == 'reduce':
                 assert frames['frames'] == 1, frames
             else:
-                assert frames['frames'] > 3, frames
+                assert frames['frames'] > 5, frames
+                # A click in either library bay must still cascade both sets.
+                shelves = page.evaluate("""async ()=>{
+                    const stage=document.getElementById('layered-stage');
+                    const west=document.getElementById('layered-observatory-library');
+                    const east=document.getElementById('layered-library-east');
+                    const hash=c=>c.toDataURL();
+                    const first=[hash(west),hash(east)];
+                    const r=west.getBoundingClientRect();
+                    stage.dispatchEvent(new MouseEvent('click',{bubbles:true,
+                        clientX:r.left+r.width*.49,clientY:r.top+r.height*.34}));
+                    await new Promise(r=>setTimeout(r,900));
+                    return [hash(west)!==first[0],hash(east)!==first[1]];
+                }""")
+                assert shelves == [True, True], shelves
             page.close()
         browser.close()
 finally:

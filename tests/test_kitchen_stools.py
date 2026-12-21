@@ -23,7 +23,23 @@ try:
             room=page.locator('#arched-kitchen')
             expect(room).to_be_visible()
             expect(room.locator('[data-kitchen-part="pastry-chef"]')).to_have_count(0)
-            expect(room.locator('[data-kitchen-part="corner-utensil-crock"]')).to_be_visible()
+            expect(room.locator('[data-kitchen-part="corner-utensil-crock"]')).to_have_count(0)
+            wall=room.locator('[data-kitchen-part="gateway-stonework"]')
+            expect(wall).to_be_visible()
+            # The robot-free plate contains warm masonry behind both the
+            # chef's former head and the layered pans, not baked duplicates.
+            samples=wall.evaluate('''c=>{
+                const g=c.getContext('2d');
+                return [[275,322],[329,292],[359,293]].map(([x,y])=>
+                    [...g.getImageData((x-42)*2,(y-118)*2,1,1).data]);
+            }''')
+            assert all(r>150 and r>g+30 and g>b+18 and a>230 for r,g,b,a in samples), samples
+            if mode=='no-preference':
+                pan=room.locator('[data-kitchen-part="hanging-pan-0"]')
+                rr=pan.bounding_box()
+                page.mouse.click(rr['x']+rr['width']*.5,rr['y']+rr['height']*.67)
+                page.wait_for_function('''()=>Math.abs(parseFloat(document.querySelector(
+                    '[data-kitchen-part="hanging-pan-0"]').style.rotate))>2''')
             player=page.locator('#layered-player')
             stage=page.locator('#layered-stage')
             def point(x,y):
@@ -39,19 +55,16 @@ try:
                 assert abs(player.evaluate("p=>(parseFloat(getComputedStyle(p).left)+15)*1344/p.parentElement.getBoundingClientRect().width")-anchor['x'])<1
                 if mode=='no-preference':
                     stool=room.locator(f'[data-kitchen-part="cherry-stool-{i}"]')
-                    page.wait_for_function('''i=>Math.abs(parseFloat(document.querySelector(
-                      '[data-kitchen-part="cherry-stool-'+i+'"]').style.rotate))>.1''',arg=i)
+                    feet_before=stool.evaluate("c=>[...c.getContext('2d').getImageData(0,105,c.width,20).data].join()")
+                    page.wait_for_function('''i=>Number(document.querySelector(
+                      '[data-kitchen-part="cherry-stool-'+i+'"]').dataset.compression)>.5''',arg=i)
+                    assert stool.evaluate("c=>[...c.getContext('2d').getImageData(0,105,c.width,20).data].join()")==feet_before
                 else:
                     assert not player.evaluate('p=>p.getAnimations().some(a=>a.effect?.target===p)')
-                if mode=='no-preference':
-                    page.wait_for_function('''i=>{
-                        const s=document.querySelector('[data-kitchen-part="cherry-stool-'+i+'"]');
-                        return Math.abs(parseFloat(s.style.rotate))<.12 && s.style.scale!=='';
-                    }''',arg=i)
                 page.mouse.move(*point(480,382))
                 expect(player).not_to_have_attribute('data-seat','seated')
                 if mode=='no-preference':
-                    expect(stool).to_have_css('scale','none')
+                    expect(stool).to_have_attribute('data-compression','0')
             assert not errors,errors
             page.close()
         browser.close()

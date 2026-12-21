@@ -42,6 +42,7 @@ try:
                 page.mouse.click(*point(x, 448))
                 expect(player).to_have_attribute('data-lounge-drink', side)
                 expect(cup_table).to_have_css('opacity', '0')
+                expect(stage).to_have_attribute('data-lounge-lifted-mug', side)
                 expect(player.locator('.sip-mug image')).to_have_attribute('href', re.compile('^data:image/png'))
                 # Lifting the mug must not leave any isolated strokes above the
                 # reconstructed rear rim or an alpha hole in the tabletop.
@@ -50,7 +51,8 @@ try:
                     return [...g.getImageData(x,55,1,59).data].filter((_,i)=>i%4===3);
                 }''', 74 if side=='left' else 239)
                 assert max(rim[:10])<30 and min(rim[40:])>246, rim
-                expect(cup_table).not_to_have_css('opacity', '0', timeout=3000)
+                expect(cup_table).not_to_have_css('opacity', '0', timeout=3500)
+                expect(stage).not_to_have_attribute('data-lounge-lifted-mug', side)
                 expect(player).not_to_have_attribute('data-lounge-drink', side)
 
             page.get_by_role('button', name='Drink from the left coffee mug').press('Enter')

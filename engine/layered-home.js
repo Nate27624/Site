@@ -22,20 +22,43 @@ function buildBay(){
  // Keep the outer stone edge intact, feather only over existing floor.
  g.save();
  g.clip(new Path2D('M57 346L134 323L246 297L406 310L423 363V463L348 489L151 509L109 480L96 468L84 450L73 432L67 419L62 388Z'));
- // One registered tile plane across the old stair bay; the prior
- // west-side strip terminated in a visible straight seam behind the tree.
- // Blend the back row across the join in the same perspective as its grout.
- const topRow=document.createElement('canvas');topRow.width=354;topRow.height=46;
- const tile=topRow.getContext('2d');
- tile.drawImage(house,350,450,204,31,0,0,354,46);
- tile.globalCompositeOperation='destination-in';
- const overlap=tile.createLinearGradient(0,36,0,46);
- overlap.addColorStop(0,'white');overlap.addColorStop(1,'transparent');
- tile.fillStyle=overlap;tile.fillRect(0,0,354,46);
- g.drawImage(house,334,449,211,107,53,324,348,156);
- g.drawImage(topRow,61,289);
+ // Rebuild the missing course in the house's own two-axis projection.
+ // Every row shares the same grout plane. Sample stone interiors from
+ // the untouched floor instead of stretching whole tiles across the bay.
+ const tileColors=[[187,130,97],[184,125,96],[180,121,94],[194,137,103],
+  [176,122,93],[183,133,104],[191,133,99],[176,125,102]];
+ const stoneSamples=[[408,469],[443,454],[473,463],[427,500],[497,483],[346,499],[385,506],[456,490]];
+ g.save();
+ g.transform(39,-13.2,24,9.6,302,489);
+ g.fillStyle='#9f6957';g.fillRect(-17,-20,33,38);
+ for(let row=-18;row<=13;row++){
+  for(let col=-15;col<=11;col++){
+   const seed=(col*73+row*109+col*row*13)>>>0;
+   const n=(seed>>>3)%tileColors.length,[r,v,b]=tileColors[n], [sx,sy]=stoneSamples[n];
+   const u=col+(row%2? .49 : 0),w=row;
+   const tx=302+39*u+24*w,ty=489-13.2*u+9.6*w;
+   if(tx+63<54||tx>429||ty+10<294||ty-14>517)continue;
+   // Short breaks in the grout are chips, not jumps in tile position.
+   const chip=(seed%5)*.009;
+   const outline=new Path2D(`M${u+.02} ${w+.035}L${u+.95} ${w+.025}
+    L${u+.985} ${w+.15+chip}L${u+.983} ${w+.94}
+    L${u+.92} ${w+.973}L${u+.047} ${w+.975}
+    L${u+.018} ${w+.86}Z`);
+   g.save();g.clip(outline);
+   g.fillStyle=`rgb(${r},${v},${b})`;g.fillRect(u,w,1,1);
+   g.globalAlpha=.38;
+   g.drawImage(house,sx,sy,13,6,u,w,1,1);
+   g.globalAlpha=1;
+   const face=g.createLinearGradient(u,w,u+.2,w+.8);
+   face.addColorStop(0,'#efbd963c');face.addColorStop(.22,'#e1aa7411');
+   face.addColorStop(.7,'#80443d0c');face.addColorStop(1,'#75413538');
+   g.fillStyle=face;g.fillRect(u,w,1,1);
+   g.restore();
+  }
+ }
+ g.restore();
  const shade=g.createLinearGradient(240,318,267,485);
- shade.addColorStop(0,'#371d34a0');shade.addColorStop(.39,'#55203655');shade.addColorStop(.77,'#57283b30');shade.addColorStop(1,'#642f2300');
+ shade.addColorStop(0,'#351e38a8');shade.addColorStop(.34,'#492d4162');shade.addColorStop(.72,'#4828362d');shade.addColorStop(1,'#3f292700');
  g.globalCompositeOperation='source-atop';g.fillStyle=shade;g.fillRect(54,294,375,223);
  function poolLight(x,y,w,h,color){
   g.save();g.translate(x,y);g.scale(w,h);
@@ -43,15 +66,17 @@ function buildBay(){
   f.addColorStop(0,color);f.addColorStop(1,color.slice(0,7)+'00');
   g.fillStyle=f;g.fillRect(-1,-1,2,2);g.restore()
  }
- poolLight(195,369,110,99,'#35182d5c');
- poolLight(311,398,70,78,'#3917325d');
- poolLight(174,470,89,69,'#ffae4657');
- poolLight(226,438,66,44,'#bc566533');
+ // The lantern lights the nearby floor; the island and canopy interrupt it.
+ poolLight(203,377,114,99,'#37203444');
+ poolLight(289,405,117,51,'#39173250');
+ poolLight(176,472,85,39,'#ffb86535');
+ poolLight(125,449,51,31,'#6d3f4a27');
+ poolLight(237,436,81,37,'#75495529');
  g.globalCompositeOperation='destination-in';
- const fade=g.createLinearGradient(0,451,0,480);
+ const fade=g.createLinearGradient(230,452,227,490);
  fade.addColorStop(0,'white');fade.addColorStop(1,'transparent');
  g.fillStyle=fade;g.fillRect(54,294,375,223);
- const east=g.createLinearGradient(340,0,400,0);
+ const east=g.createLinearGradient(329,400,406,400);
  east.addColorStop(0,'white');east.addColorStop(1,'transparent');
  g.fillStyle=east;g.fillRect(54,294,375,223);g.restore()
 }
