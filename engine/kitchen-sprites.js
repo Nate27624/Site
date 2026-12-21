@@ -135,6 +135,8 @@ add('rail-top-left',487,618,'M257 554L488 610 491 633 257 570Z');
 add('rail-top-right',491,618,'M488 610L702 550 706 565 491 633Z');
 for(const [id,x,y,h] of [['left',248,553,96],['corner',472,604,101],['right',686,550,96]])add('post-'+id,x+16,y+h,`M${x} ${y+4}l16 -5 16 4v16l-4 2v${h-37}l5 3v13l-16 4 -18 -4v-14l4 -2V${y+22}l-3 -1Z`);
 const W=900,H=730,X=192,Y=18;
+const rasterScale=matchMedia('(pointer: coarse) and (max-width: 540px)').matches?1:2;
+
 function canvas(w=W,h=H){
  const c=document.createElement('canvas');c.width=w;c.height=h;return c;
 }
@@ -379,7 +381,8 @@ export function animateKitchen({root,byId}){
  const editing=()=>stage.classList.contains('layout-editing');
  function layer(id,x,y,w,h,draw){
   const c=document.createElement('canvas'),p=part(id);
-  c.width=w*2;c.height=h*2;c.dataset.motion=id;
+  const scale=rasterScale;
+  c.width=w*scale;c.height=h*scale;c.dataset.motion=id;
   p.sprite.after(c);
   const g=c.getContext('2d');
   function align(){
@@ -395,7 +398,7 @@ export function animateKitchen({root,byId}){
    const hidden=editing()||!p.visible;
    if(c.hidden!==hidden)c.hidden=hidden;
    if(c.hidden)return;
-   g.setTransform(2,0,0,2,-2*x,-2*y);g.clearRect(x,y,w,h);
+   g.setTransform(scale,0,0,scale,-scale*x,-scale*y);g.clearRect(x,y,w,h);
    g.save();draw(g,t,age);g.restore();
   });
  }
@@ -938,10 +941,11 @@ async function mountBistro({root,parts,base}){
  const {sin,cos,PI}=Math;
  let t=0,dim=false;
  function surface(id,x,y,w,h){
-  const c=canvas(w*2,h*2);c.dataset.kitchenPart=id;c.atlasBox=[x,y,w,h];
+  const scale=rasterScale;
+  const c=canvas(w*scale,h*scale);c.dataset.kitchenPart=id;c.atlasBox=[x,y,w,h];
   Object.assign(c.style,{position:'absolute',left:(x-42)/488*100+'%',top:(y-118)/388*100+'%',width:w/488*100+'%',height:h/388*100+'%'});
   kitchen.append(c);
-  const g=c.getContext('2d');g.setTransform(2,0,0,2,-x*2,-y*2);return g
+  const g=c.getContext('2d');g.setTransform(scale,0,0,scale,-x*scale,-y*scale);return g
  }
  function draw(g,path,from=art){
   g.save();g.clip(new Path2D(path));g.drawImage(from,0,0);g.restore()
@@ -958,7 +962,8 @@ async function mountBistro({root,parts,base}){
    if(stool)c.depthSprite=source;
    g.save();g.resetTransform();g.clearRect(0,0,c.width,c.height);
    g.shadowColor=pan?'#45192270':'#38142d66';
-   g.shadowOffsetX=2.5;g.shadowOffsetY=5;g.shadowBlur=5;
+   const shadowDensity=rasterScale/2;
+   g.shadowOffsetX=2.5*shadowDensity;g.shadowOffsetY=5*shadowDensity;g.shadowBlur=5*shadowDensity;
    g.drawImage(source,0,0);g.restore();
   }
   if(origin)g.canvas.style.transformOrigin=(origin[0]-box[0])/box[2]*100+'% '+(origin[1]-box[1])/box[3]*100+'%';
@@ -1315,10 +1320,10 @@ async function mountBistro({root,parts,base}){
    ctx.save();ctx.resetTransform();
    // The hardwood legs remain fixed. Absorb the landing in the
    // upholstery by redistributing just its upper pixel rows.
-   const width=stool.width,foot=61;
+   const width=stool.width,foot=Math.round(61*rasterScale/2);
    ctx.clearRect(0,0,width,foot);
    for(let row=0;row<foot;row++){
-    const edge=Math.sin(PI*row/foot),source=row-pressure*edge*edge;
+    const edge=Math.sin(PI*row/foot),source=row-pressure*rasterScale/2*edge*edge;
     if(source>=0)ctx.drawImage(still,0,source,width,1,0,row,width,1);
    }
    ctx.restore();
@@ -1376,7 +1381,7 @@ async function mountBistro({root,parts,base}){
  masonry.drawImage(wall.canvas,42,118,496,388);
  masonry.drawImage(stone.canvas,466,190,204,285);
  const pin=stone.canvas.pin;
- masonry.canvas.pin={...pin,x:pin.x+2*(466-42),y:pin.y+2*(190-118)};
+ masonry.canvas.pin={...pin,x:pin.x+rasterScale*(466-42),y:pin.y+rasterScale*(190-118)};
  for(const ctx of [apron,wall,stone]){
   ctx.canvas.remove();ctx.canvas.width=0;ctx.canvas.height=0;
  }

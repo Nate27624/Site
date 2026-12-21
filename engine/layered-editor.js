@@ -3,6 +3,9 @@ if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const controls=$('layered-monitor-motion').parentElement,objects=[],defaults=stage.realmDefaults={};
 const {sin,cos,PI}=Math,tau=2*PI,ink='#301930',gold='#ffe58a',cyan='#a5fbff';
+// At phone scale a 1x art pixel already covers a physical screen pixel.
+// Keep desktop and large landscape artwork at the original 2x backing size.
+const compactRaster=matchMedia('(pointer: coarse) and (max-width: 540px)').matches;
 let g;
 function toggle(id,label){
  const l=document.createElement('label'),b=document.createElement('input');
@@ -11,7 +14,7 @@ function toggle(id,label){
 const motion=toggle('realm-motion','Observatory and room animations');
 function sprite(id,label,box,draw,host=null){
  const c=document.createElement('canvas'),[x,y,w,h]=box;
- const density=host==='koi-pond'?1:2;
+ const density=host==='koi-pond'||compactRaster?1:2;
  c.width=w*density;c.height=h*density;c.setAttribute('aria-hidden','true');
  c.style.cssText='position:absolute;pointer-events:none';
  const parent=host&&$('layered-'+host);
@@ -3844,7 +3847,9 @@ stage.addEventListener('click',e=>{
   if(o.id==='sky-city'&&(u<.36||u>.81||v<.05||v>.88))return false;
   if(o.id==='star-projector'&&u>.2&&u<.85&&v>.09&&v<.51)return true;
   if(o.id==='study-books'&&u>.07&&u<.8&&v>.26&&v<.91)return true;
-  return u>=0&&u<=1&&v>=0&&v<=1&&o.ctx.getImageData(Math.floor(u*o.c.width)-6,Math.floor(v*o.c.height)-6,13,13).data.some((a,i)=>i%4===3&&a>20);
+  // Keep the contact tolerance in art coordinates at either raster density.
+  const radius=3*o.density,size=radius*2+1;
+  return u>=0&&u<=1&&v>=0&&v<=1&&o.ctx.getImageData(Math.floor(u*o.c.width)-radius,Math.floor(v*o.c.height)-radius,size,size).data.some((a,i)=>i%4===3&&a>20);
  }).sort((a,b)=>Number(b.c.style.zIndex)-Number(a.c.style.zIndex));
  if(matches.length){const hit=matches[0];
  if(hit.id==='water'){feedThePond(e,hit);return}
