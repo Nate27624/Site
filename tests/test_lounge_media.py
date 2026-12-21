@@ -22,7 +22,7 @@ try:
             page = browser.new_page(viewport={'width': 1344, 'height': 756}, reduced_motion=reduced)
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
-            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=218')
+            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=219&debug=1')
             screen = page.locator('#layered-mountain-screen')
             seat = page.locator('#layered-lounge-beanbag')
             expect(screen).to_be_visible()
@@ -69,9 +69,15 @@ try:
             else:
                 stage.evaluate('''s=>{
                     window.loadSteps=[];
+                    window.sawBoot=false;
+                    const tv=document.getElementById('layered-mountain-screen').getContext('2d');
                     new MutationObserver(()=>{
                         const phase=s.dataset.wiiLoading;
                         if(phase)window.loadSteps.push(phase);
+                        if(phase==='return'){
+                            const [r,g,b]=tv.getImageData(29,43,1,1).data;
+                            window.sawBoot=performance.now()<s.wiiStartedAt&&b>r+25&&g>r+15;
+                        }
                     }).observe(s,{attributes:true,attributeFilter:['data-wii-loading']});
                 }''')
                 disc=player.locator('.wii-disc')
@@ -93,6 +99,17 @@ try:
             expect(remote).to_be_visible()
             if reduced!='reduce':
                 assert page.evaluate('window.loadSteps')==['approach','insert','return']
+                assert page.evaluate('window.sawBoot'), 'The TV shows its boot screen on the way back.'
+                assert stage.evaluate('''s=>{
+                    const plays=Array.from({length:8},(_,i)=>s.wiiShot(s.wiiStartedAt+4400*i+3600).shot);
+                    const todo=plays.slice(0,7),labels=todo.map(p=>p.label);
+                    const spare=labels.indexOf('SPARE!'),gutter=labels.indexOf('GUTTER');
+                    return new Set(labels).size===7&&todo.some(p=>p.label==='STRIKE!'&&p.down===1023)
+                        &&todo[spare].before===(1023^todo[spare-1].down)
+                        &&todo[spare].down===todo[spare].before
+                        &&todo[gutter].down===0&&todo[gutter+1].label==='6 PINS'
+                        &&plays[0]===plays[7];
+                }''')
                 expect(player.locator('.wii-disc')).to_be_hidden()
 
             assert player.evaluate('''p=>{
@@ -111,7 +128,7 @@ try:
             page.wait_for_function('''() => {
                 const c=document.getElementById('layered-mountain-screen').getContext('2d');
                 const [r,g,b]=c.getImageData(63,22,1,1).data;
-                return b>r+35 && g>r+12;
+                return b>r+35 && g>r+12 && performance.now()>=document.querySelector('#layered-stage').wiiStartedAt;
             }''')
             page.mouse.move(568,503)
             expect(stage).to_have_attribute('data-lounge-wii','idle')

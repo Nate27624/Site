@@ -177,11 +177,23 @@ function clearWiiLoad(){
   wiiDisc.style.display='none';cursor.style.translate='';
  }
 }
+function bootWii(now){
+ if(stage.wiiBootAt!=null)return;
+ stage.wiiBootAt=now;stage.wiiStartedAt=now+1380;
+ stage.dispatchEvent(new Event('lounge-wii-change'));
+}
 function setWii(playing){
- if((stage.dataset.loungeWii==='playing')===playing)return;
+ if((stage.dataset.loungeWii==='playing')===playing&&stage.wiiBootAt==null)return;
  stage.dataset.loungeWii=playing?'playing':'idle';
  wiiRemote.style.display=playing?'':'none';wiiRemote.hidden=!playing;
- if(playing)stage.wiiStartedAt=performance.now();
+ if(playing){
+  const now=performance.now();
+  if(stage.wiiBootAt==null||!animate()){stage.wiiBootAt=null;stage.wiiStartedAt=now}
+  cursor.style.setProperty('--wii-wait',Math.max(0,stage.wiiStartedAt-now)+'ms');
+ }else{
+  stage.wiiBootAt=null;
+  cursor.style.removeProperty('--wii-wait');
+ }
  stage.dispatchEvent(new Event('lounge-wii-change'));
 }
 // Each receiving layer is composited immediately after its matching sprite, at the
@@ -898,6 +910,7 @@ function startWiiLoad(from,place){
   if(seat!==place)return;
   if(!animate()){settle();return}
   const elapsed=now-start;
+  if(elapsed>=880)bootWii(now);
   if(elapsed>=1640){settle();return}
   let x=dockX,y=dockY,slide=0,show=1,pulse=0;
   const phase=elapsed<600?'approach':elapsed<1060?'insert':'return';
