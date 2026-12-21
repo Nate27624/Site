@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=179'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=181'
 links = [
     ('Krillion', 'https://krillion.io/'),
     ('Worldle', 'https://worldle.teuteuf.fr/'),
@@ -39,6 +39,7 @@ try:
             trigger = host.get_by_role('button', name='Open Daily Dive at the waterfall')
             expect(trigger).to_be_visible()
             expect(trigger).to_have_attribute('aria-expanded', 'false')
+            expect(trigger.locator('span')).to_have_css('opacity', '0.62')
             # The opt-in splash is never active on unrelated scenery clicks.
             def point(x, y):
                 r = page.locator('#layered-stage').bounding_box()
@@ -57,6 +58,7 @@ try:
                 expect(host.locator('.crest')).to_be_attached()
             menu = host.get_by_role('dialog', name='Daily Dive')
             expect(menu).to_be_visible()
+            expect(menu.locator('svg.water-sheet')).to_be_visible()
             expect(trigger).to_have_attribute('aria-expanded', 'true')
             if opts.get('has_touch'):
                 expect(host.locator('.crest')).to_have_count(0)

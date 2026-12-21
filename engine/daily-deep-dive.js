@@ -20,6 +20,41 @@ host.style.cssText='position:absolute;inset:0;z-index:2147483647;pointer-events:
 stage.append(host);
 const shadow=host.attachShadow({mode:'open'});
 const ripples='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3c-2 3-4 5-4 7a4 4 0 0 0 8 0c0-2-2-4-4-7ZM6 14c-2 1-3 2-3 3 0 2 4 3 9 3s9-1 9-3c0-1-1-2-3-3m-11 2c1 1 3 1 5 1s4 0 5-1"/></svg>';
+// A single translucent sheet, with foam and suspended droplets painted into it.
+const surface=`<svg class="water-sheet" viewBox="0 0 460 310" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+ <defs>
+  <linearGradient id="pool-gradient" x1="0" x2=".62" y1="0" y2="1" gradientUnits="objectBoundingBox">
+   <stop offset="0" stop-color="#377c88" stop-opacity=".9"/><stop offset=".33" stop-color="#1e5670" stop-opacity=".97"/>
+   <stop offset=".72" stop-color="#12364f" stop-opacity=".98"/><stop offset="1" stop-color="#205669" stop-opacity=".96"/>
+  </linearGradient>
+  <linearGradient id="foam-edge" x1="0" x2="1" y1=".2" y2=".72">
+   <stop offset="0" stop-color="#69bdce"/><stop offset=".31" stop-color="#dcfff6"/>
+   <stop offset=".56" stop-color="#73c8dc"/><stop offset=".8" stop-color="#abf4ea"/><stop offset="1" stop-color="#438ba9"/>
+  </linearGradient>
+  <path id="pool-shape" d="M7 76C8 50 24 27 56 23C77 21 83 4 100 10C117 15 105 30 135 25C160 20 186 19 209 24C248 43 276 35 309 22C344 8 362 20 377 27C402 36 396 12 417 18C434 23 425 42 442 58C452 67 456 78 453 100C450 133 460 152 454 185C448 213 465 233 450 259C440 278 420 290 396 288C367 285 350 299 312 295C285 293 284 309 261 304C249 302 241 297 226 300C201 307 196 297 176 296C139 294 115 309 86 297C60 287 31 297 15 275C8 262 6 253 9 229C13 189 0 177 5 140C9 111 4 95 7 76Z"/>
+  <clipPath id="pool-clip"><use href="#pool-shape"/></clipPath>
+ </defs>
+ <use href="#pool-shape" fill="url(#pool-gradient)" stroke="#16374b" stroke-width="5" vector-effect="non-scaling-stroke"/>
+ <use href="#pool-shape" fill="none" stroke="url(#foam-edge)" stroke-width="1.65" vector-effect="non-scaling-stroke"/>
+ <g clip-path="url(#pool-clip)" fill="none" stroke-linecap="round">
+  <path d="M-12 52C45 53 66 26 105 34S162 21 202 31S247 58 294 39S347 20 381 34S408 31 473 78" stroke="#b0fcf0" stroke-width="2.2" opacity=".71"/>
+  <path d="M-20 61C25 75 49 39 98 42S160 32 200 40S246 59 286 47S346 31 382 44S429 51 474 84" stroke="#75d6dc" stroke-width="5" opacity=".22"/>
+  <path d="M-10 85C36 61 63 66 97 55S181 45 222 61S264 81 303 66S382 62 415 85S453 97 472 90" stroke="#abf8ec" stroke-width="1" opacity=".24"/>
+  <path d="M-15 257C40 269 61 258 97 267S141 289 179 277S232 269 270 279S323 269 358 266S415 280 473 237" stroke="#8be5e3" stroke-width="3" opacity=".25"/>
+  <path d="M-7 271C42 277 61 270 95 277S142 295 181 284S237 276 263 285S319 277 354 275S425 282 470 254" stroke="#adeee8" stroke-width="1.2" opacity=".44"/>
+  <path d="M14 147Q31 145 31 130M448 139Q428 160 443 190M9 205Q24 225 25 240" stroke="#81dbe0" stroke-width="1.2" opacity=".42"/>
+  <g stroke="#a4f2e9" opacity=".55">
+   <circle cx="30" cy="77" r="4"/><circle cx="37" cy="65" r="1.6"/><circle cx="427" cy="82" r="3.2"/><circle cx="412" cy="72" r="1.8"/>
+   <circle cx="26" cy="248" r="2.8"/><circle cx="37" cy="258" r="1.2"/><circle cx="407" cy="273" r="4"/><circle cx="418" cy="258" r="2"/>
+  </g>
+ </g>
+ <g fill="#90dce1" stroke="#c9fff2" stroke-width="1">
+  <path d="M63 11Q55 8 58 3Q61-2 71 8Q72 11 63 11Z" opacity=".69"/>
+  <path d="M375 15Q363 11 368 2Q372 0 381 11Q383 16 375 15Z" opacity=".77"/>
+  <path d="M440 27Q444 15 450 16Q455 20 449 25Q443 31 440 27Z" opacity=".73"/>
+  <circle cx="447" cy="284" r="2.6" opacity=".7"/>
+ </g>
+</svg>`;
 shadow.innerHTML=`<style>
  :host{--cream:#fff2cd;--aqua:#b4eee7;color:var(--cream);font:500 14px/1.4 system-ui,sans-serif}
  *,*::after,*::before{box-sizing:border-box}
@@ -30,11 +65,13 @@ shadow.innerHTML=`<style>
   min-height:44px;min-width:44px;transform:translate(-50%,-50%);border:0;border-radius:45%;
   color:var(--cream);background:transparent;display:grid;place-items:center;padding:0;touch-action:manipulation}
  .tail{position:absolute;left:3.45%;top:100%;width:12.1%;height:max(0px,calc(50dvh - 50%));pointer-events:auto;cursor:pointer;touch-action:manipulation}
- .trigger span{display:inline-flex;align-items:center;gap:5px;border:1px solid #70afa5;border-radius:7px;background:#17333bef;
-  box-shadow:0 2px 0 #091e2c,0 4px 13px #142133a0,inset 0 1px #bad9bc28;padding:3px 8px;font-size:clamp(9px,1.18vw,13px);
-  font-weight:700;white-space:nowrap;transition:background-color .18s,transform .18s,color .18s}
- .trigger svg{width:1.22em;height:1.22em;color:#a9f6e8}
- .trigger:hover span,.trigger:focus-visible span,.trigger[aria-expanded="true"] span{background:#255358;color:#fffcee;transform:translateY(-2px)}
+ .trigger span{position:relative;display:grid;justify-items:center;gap:0;color:#e4fff9;
+  opacity:.62;transition:opacity .2s,transform .2s;text-shadow:0 1px 3px #143c77,0 0 5px #143c77;
+  letter-spacing:.065em;font-size:clamp(9px,1.05vw,12px);font-weight:650;line-height:1.06;white-space:nowrap}
+ .trigger span::after{content:'';position:absolute;top:.37em;left:50%;width:3.35em;height:1.25em;transform:translateX(-50%);
+  border:1px solid #dcfff4a0;border-radius:50%;box-shadow:0 0 5px #a4f4e949;z-index:-1}
+ .trigger svg{width:1.5em;height:1.5em;color:#d2fff6}
+ .trigger:hover span,.trigger:focus-visible span,.trigger[aria-expanded="true"] span{opacity:1;transform:translateY(-2px)}
  .splash{position:absolute;z-index:1;pointer-events:none;width:0;height:0}
  .crest{position:absolute;left:-52px;top:-41px;width:104px;height:54px;overflow:visible;transform-origin:50% 81%;
   filter:drop-shadow(0 0 7px #5bdede80);animation:crest .54s ease-out both}
@@ -47,37 +84,55 @@ shadow.innerHTML=`<style>
  @keyframes ripple{0%{opacity:.92;transform:scale(.2)}100%{opacity:0;transform:scale(2.2,1.9)}}
  @keyframes drop{0%{opacity:1;transform:translate(0,0) scale(.6)}48%{opacity:.94;transform:translate(var(--x),var(--lift)) scale(1)}100%{opacity:0;transform:translate(var(--drift),5px) scale(.35)}}
  dialog{pointer-events:auto;position:fixed;inset:auto auto var(--bottom,1.25rem) var(--left,1.25rem);margin:0;
-  width:min(454px,calc(100vw - 28px));max-width:none;max-height:calc(100dvh - 32px);overflow:auto;color:var(--cream);
-  padding:21px;border:1px solid #78a99a;border-radius:17px;
-  background:radial-gradient(ellipse at 10% 0%,#2c666657,transparent 56%),linear-gradient(160deg,#1b4348,#142937 64%,#1f303a);
-  box-shadow:0 20px 52px #070d25ba,inset 0 0 0 3px #21383b,inset 0 0 0 4px #9bc0b237}
- dialog[open]{animation:resurface .32s cubic-bezier(.17,.7,.25,1) both}
- dialog::backdrop{background:#09162472}
- @keyframes resurface{from{transform:translateY(13px) scale(.97);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
- header{position:relative;display:flex;align-items:center;gap:10px;padding:0 44px 11px 0;border-bottom:1px solid #9ebcaa43}
- header>span{display:grid;place-items:center;width:36px;height:36px;flex:none;border:1px solid #85b6aa;border-radius:10px;background:#284d51;color:#c2efe4}
+  isolation:isolate;width:min(478px,calc(100vw - 18px));max-width:none;max-height:calc(100dvh - 25px);
+  overflow:auto;color:#eafff9;padding:31px 31px 27px;border:none;background:transparent;
+  filter:drop-shadow(0 12px 13px #0c1e33a6)}
+ .water-sheet{position:absolute;inset:-7px -1px -4px;width:calc(100% + 2px);height:calc(100% + 11px);z-index:-1;pointer-events:none;overflow:visible}
+ dialog[open]{animation:resurface .47s cubic-bezier(.15,.61,.27,1) both}
+ dialog::backdrop{background:radial-gradient(ellipse at 18% 85%,#123b4d26,#07152252 72%)}
+ @keyframes resurface{
+  0%{transform:translateY(25px) scale(.9,.72);clip-path:ellipse(21% 16% at 34% 100%);opacity:0}
+  45%{opacity:1;clip-path:ellipse(66% 66% at 39% 58%);transform:translateY(-4px) scale(1.014,1.035)}
+  100%{transform:translateY(0) scale(1);clip-path:ellipse(80% 80% at 50% 50%);opacity:1}
+ }
+ header{position:relative;display:flex;align-items:center;gap:10px;padding:0 39px 7px 0;
+  background:radial-gradient(ellipse at 42% 98%,#a2eff257 0%,transparent 65%) bottom left/100% 1px no-repeat}
+ header>span,.glyph{display:grid;place-items:center;flex:none;color:#d1fff5;
+  background:radial-gradient(ellipse at 32% 22%,#b2ffef64,#57c0d05c 35%,#4c9db84a 59%,#1d5f7d92 81%,#9de8ee70 99%);
+  border:1px solid #b5fff381;border-radius:57% 43% 52% 48% / 50% 58% 42% 50%;
+  box-shadow:inset 1px 1px #e0fef669,inset -1px -2px #4facc962}
+ header>span{width:37px;height:39px}
  header svg{width:24px;height:24px}
- h2{margin:0;font:600 clamp(24px,4.2vw,31px)/1 Georgia,serif;letter-spacing:.2px;color:#fff1cb}
- header p{color:#c5ddd6;font-size:12px;margin:5px 0 0}
- .close{position:absolute;right:-5px;top:-5px;display:grid;place-items:center;width:44px;height:44px;background:#203940;
-  border:1px solid #85aaa085;border-radius:9px;color:#e7eed7;font-size:25px;line-height:1}
- .close:hover{background:#325653}
- nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:11px}
- .game{display:flex;align-items:center;gap:8px;min-height:60px;padding:7px;text-decoration:none;color:#fff2cd;
-  border:1px solid #7aa59f70;border-radius:9px;background:linear-gradient(145deg,#295056,#203941);
-  box-shadow:inset 0 1px #dae6d425;transition:transform .15s,background-color .15s,border-color .15s}
- .game:hover,.game:focus-visible{border-color:#b1d6c4;background:#315b5e;transform:translateY(-1px)}
- .glyph{width:30px;height:30px;display:grid;place-items:center;flex:none;border:1px solid #bed6c261;border-radius:7px;color:#b8ece1;background:#18383f}
- .glyph svg{width:20px;height:20px;stroke-width:1.45;stroke-linejoin:round;stroke-linecap:round}
- .krill .glyph{color:#ffd39e}.globe .glyph{color:#dbe5af}.note .glyph{color:#fdbda5}
- strong,small{display:block}strong{font-size:13px;line-height:1.12}small{font-size:10px;color:#c1cfc9;line-height:1.17;margin-top:4px}
- @media(max-width:600px){dialog{inset:auto 0 max(14px,env(safe-area-inset-bottom)) 0;margin-inline:auto;padding:15px}}
- @media(max-width:355px){nav{gap:5px}.glyph{width:25px;height:25px}.game{gap:5px;padding:5px}}
+ h2{margin:0;font:600 clamp(26px,4.2vw,33px)/1 Georgia,serif;letter-spacing:.25px;color:#f4fff7;text-shadow:0 2px 2px #21394c,0 0 14px #8be9e861}
+ header p{color:#d2f2ee;font-size:12px;margin:5px 0 0;text-shadow:0 1px #194258}
+ .close{position:absolute;right:-6px;top:-6px;display:grid;place-items:center;width:44px;height:44px;
+  color:#ebfff7;font-size:25px;line-height:1;background:radial-gradient(ellipse at 34% 15%,#a1f4f16b,#3f849ca6 50%,#27627c 80%,#61c1c89e);
+  border:1px solid #a6e1df;border-radius:53% 47% 47% 53% / 52% 46% 54% 48%;box-shadow:inset 0 2px #d8fff855}
+ .close:hover{background-color:#66babc}
+ nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:9px}
+ .game{position:relative;display:flex;align-items:center;gap:8px;min-height:63px;padding:7px 11px;text-decoration:none;color:#f4fff7;
+  border:1px solid #8fd8daac;border-radius:23px 17px 23px 18px/27px 26px 24px 26px;
+  background:radial-gradient(ellipse at 30% 0%,#78d3e363,transparent 63%),radial-gradient(ellipse at 85% 105%,#6ec4cc6c,transparent 53%),
+   linear-gradient(140deg,#22637e,#1f4c67 52%,#265a73);
+  box-shadow:inset 1px 1px #d5f8f760,inset -1px -3px #83e6ed22,0 3px 7px #132e4459;
+  transition:transform .18s,border-color .18s,filter .18s}
+ .game:nth-child(even){border-radius:18px 24px 17px 22px/24px 29px 25px 26px}
+ .game::after{content:'';position:absolute;pointer-events:none;left:12%;top:5px;width:19%;height:3px;border-radius:90% 20% 80% 0%;
+  border-top:1px solid #e4fff3a3;rotate:-3deg}
+ .game:hover,.game:focus-visible{border-color:#c6fff0;transform:translateY(-2px);filter:brightness(1.12)}
+ .glyph{width:31px;height:32px}
+ .glyph svg{width:19px;height:19px;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+ .krill .glyph{color:#ffe0b5}.globe .glyph{color:#dbeeca}.note .glyph{color:#ffcfbf}
+ strong,small{display:block;text-shadow:0 1px #173a55}strong{font-size:13px;line-height:1.12}
+ small{font-size:10px;color:#d2ebe9;line-height:1.17;margin-top:4px}
+ @media(max-width:600px){dialog{inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0;margin-inline:auto;padding:28px 20px 23px}.water-sheet{inset:-4px -1px -4px;height:calc(100% + 8px)}}
+ @media(max-width:355px){dialog{padding-inline:17px}nav{gap:5px}.glyph{width:24px;height:25px}.game{gap:5px;padding:5px 7px}}
  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
  </style>
  <button class="trigger" type="button" aria-label="Open Daily Dive at the waterfall" aria-expanded="false" aria-haspopup="dialog" aria-controls="dive-menu"><span>${ripples} Daily Dive</span></button>
  <div class="tail" aria-hidden="true"></div><div class="splash" aria-hidden="true"></div>
  <dialog id="dive-menu" aria-labelledby="dive-title">
+  ${surface}
   <header><span>${ripples}</span><div><h2 id="dive-title">Daily Dive</h2><p>Four daily games by the falls</p></div><button type="button" class="close" aria-label="Close Daily Dive" autofocus>×</button></header>
   <nav aria-label="Daily games">${games.map(([kind,name,desc,url,icon])=>`<a class="game ${kind}" href="${url}" target="_blank" rel="noopener noreferrer"><span class="glyph"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor">${icon}</svg></span><span><strong>${name}</strong><small>${desc}</small></span></a>`).join('')}</nav>
  </dialog>`;
@@ -88,8 +143,8 @@ let opening=0,splashEnd=0;
 function position(){
  const b=trigger.getBoundingClientRect(),stageBounds=stage.getBoundingClientRect();
  const mx=b.left+b.width/2,my=b.top+b.height/2;
- menu.style.setProperty('--left',Math.max(14,Math.min(innerWidth-468,mx-67))+'px');
- menu.style.setProperty('--bottom',Math.max(14,Math.min(innerHeight-286,innerHeight-my+26))+'px');
+ menu.style.setProperty('--left',Math.max(14,Math.min(innerWidth-492,mx-78))+'px');
+ menu.style.setProperty('--bottom',Math.max(14,Math.min(innerHeight-313,innerHeight-my+26))+'px');
  splash.style.left=(mx-stageBounds.left)+'px';splash.style.top=(my-stageBounds.top)+'px';
 }
 function burst(){
