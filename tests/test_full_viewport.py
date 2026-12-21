@@ -19,7 +19,7 @@ try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={'width':1344,'height':756})
-        page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=232')
+        page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=233')
         sky=page.locator('#layered-sky')
         page.wait_for_function("document.querySelector('#layered-sky').naturalWidth>0")
         for w,h in [(1344,756),(1920,540),(390,844),(844,390),(768,1024),(360,360)]:
@@ -56,15 +56,37 @@ try:
                 const cap=document.getElementById('layered-dome-crown').getContext('2d');
                 const old=document.getElementById('layered-orrery').getContext('2d');
                 let count=0,difference=0;
-                for(let x=735;x<=742;x++){
+                for(let x=750;x<=757;x++){
                     const a=cap.getImageData((x-606)*2,83,1,1).data;
-                    const b=old.getImageData((x-626)*2,0,1,1).data;
+                    const b=old.getImageData((x-641)*2,0,1,1).data;
                     if(a[3]<175||b[3]<175)continue;
                     count++;
                     difference+=Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2]);
                 }
                 return count>=4&&difference/count<42;
             }'''), 'The joined chain should carry the original chain texture at the cut.'
+            assert page.evaluate('''()=>{
+                const cx=id=>{
+                    const r=document.getElementById('layered-'+id).getBoundingClientRect();
+                    return r.left+r.width/2;
+                };
+                const d=document.getElementById('layered-dome-crown');
+                const r=d.getBoundingClientRect(),hub=r.left+(754-606)*r.width/310;
+                if(['orrery','star-beam','star-dial'].some(id=>Math.abs(cx(id)-hub)>.65))return false;
+                const g=d.getContext('2d'),base=document.getElementById('layered-deck-underside').getContext('2d');
+                // Both sides of the old cuts have real coverage at the original scale.
+                let brass=0;
+                for(let x=630;x<886;x++){
+                    const a=g.getImageData((x-606)*2,83,1,1).data;
+                    const b=g.getImageData((x-606)*2,87,1,1).data;
+                    if(a[0]>125&&a[0]>a[2]*1.35&&a[3]>150&&b[3]>60)brass++;
+                }
+                let stone=0;
+                for(let x=620;x<864;x+=2){
+                    if([6,9,11].every(y=>base.getImageData((x-605)*2,y,1,1).data[3]>245))stone++;
+                }
+                return brass>=20&&stone>=113;
+            }'''), 'The original textures overlap and the hanging assembly shares the crown axis.'
             expect(page.get_by_role('button',name='Sit on beanbag')).to_be_in_viewport()
             expect(page.locator('#hud summary')).to_be_in_viewport()
             if w==390:

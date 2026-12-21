@@ -160,6 +160,7 @@ art('windmill','Rooftop windmill',[56,1,91,119],[126,-4,110,144],(t,a)=>{
 });
 // The outer ribs follow the existing dome. Light the metal without replacing the sky.
 let domeCache;
+const domeAxis=754;
 sprite('dome-lights','Observatory • brass ribs and starlight',[515,0,473,280],(t,a)=>{
  if($('layered-dome').hidden)return;
  if(a>2&&domeCache){g.drawImage(domeCache,0,0,473,280);return;}
@@ -211,33 +212,51 @@ sprite('dome-crown','Observatory • complete arch',[606,-42,310,52],()=>{
   [726,1.02],[742,.32],[756,-.13],[799,-.91],[839,-1.32],
   [856,-1.86],[878,-1.96],[894,-1.78],[916,-1.74]
  ];
- const crownX=754,riseHeight=38;
- for(let y=-riseHeight;y<0;y+=.5){
-  const u=-y/riseHeight,span=Math.sqrt(1-u);
-  const tangentBlend=riseHeight*u*(1-u)**2;
-  let previous;
-  for(const [idx,[x,slope]] of ribEdges.entries()){
-   const naturalSlope=(crownX-x)/(2*riseHeight);
-   const dstX=crownX+(x-crownX)*span+(slope-naturalSlope)*tangentBlend;
-   if(idx){
-    const from=ribEdges[idx-1][0];
-    const start=(from-inset)*2,run=(x-from)*2;
-    if(dstX>previous)g.drawImage(roof,start,0,run,1.0,previous,y,dstX-previous+.09,.52);
-   }
-   previous=dstX;
+ const riseHeight=38,density=2,spanW=w*density,spanH=104;
+ const source=r.getImageData(0,0,spanW,roof.height).data;
+ const cap=document.createElement('canvas');cap.width=spanW;cap.height=spanH;
+ const draw=cap.getContext('2d'),pixels=draw.createImageData(spanW,spanH);
+ const rx0=ribEdges.map(([x])=>x);
+ // Build one continuous surface, not individually filtered strips. The
+ // first rows below the cut register on top of the same source pixels
+ // and fade behind the old dome, leaving no subpixel gap on resize.
+ for(let iy=0;iy<spanH;iy++){
+  const y=(iy+.5)/density-42;
+  if(y< -riseHeight||y>=6)continue;
+  const u=Math.max(0,-y/riseHeight),span=Math.sqrt(1-u),bend=riseHeight*u*(1-u)**2;
+  const anchors=y>=0?rx0:ribEdges.map(([x,slope])=>
+    domeAxis+(x-domeAxis)*span+(slope-(domeAxis-x)/(2*riseHeight))*bend
+  );
+  const sy=Math.max(0,iy-84),opacity=y<0?1:(1-y/6)**1.6;
+  let seg=0;
+  for(let ix=0;ix<spanW;ix++){
+   const x=inset+(ix+.5)/density;
+   while(seg+1<anchors.length&&x>=anchors[seg+1])seg++;
+   if(seg+1>=anchors.length||x<anchors[seg])continue;
+   const u=(x-anchors[seg])/(anchors[seg+1]-anchors[seg]);
+   const sx=(rx0[seg]+(rx0[seg+1]-rx0[seg])*u-inset)*2-.5;
+   const l=Math.max(0,Math.min(spanW-1,Math.floor(sx))),r=Math.min(l+1,spanW-1);
+   const f=Math.max(0,Math.min(1,sx-l)),i=(sy*spanW+l)*4,j=(sy*spanW+r)*4,o=(iy*spanW+ix)*4;
+   const a=source[i+3]*(1-f),b=source[j+3]*f,total=a+b;
+   if(total<=0)continue;
+   for(let k=0;k<3;k++)pixels.data[o+k]=(source[i+k]*a+source[j+k]*b)/total;
+   pixels.data[o+3]=total*opacity;
   }
  }
- // Extend the actual orrery chain from the same stamped brass texels.
- // Mirroring its upper section meets the original first row exactly.
+ draw.putImageData(pixels,0,0);g.drawImage(cap,inset,-42,w,52);
+ // The dome crown, hanging chain, rings and floor dial share one axis.
+ // Copy the chain across the cut with a short overlap behind the rig.
  if(accents.naturalWidth){
-  for(let y=-34;y<0;y+=.5){
-   const t=-y/34,x=739+15*t**3.6,w=12*.805*(1-.18*t*t);
-   const sourceY=Math.min(42.65,-(y+.25)/.805);
-   g.drawImage(accents,916,sourceY,12,.63,x-w/2,y,w,.52);
+  for(let y=-34;y<2;y+=.5){
+   const t=Math.max(0,-y/34),w=12*.805*(1-.18*t*t);
+   const sourceY=Math.min(42.65,Math.abs(y+.25)/.805);
+   g.globalAlpha=y<0?1:Math.max(0,1-y/2);
+   g.drawImage(accents,916,sourceY,12,.68,domeAxis-w/2,y,w,.56);
   }
+  g.globalAlpha=1;
  }
- oval(754,-36,4.2,2.25,'#8e5544','#3e2b40',.75);
- oval(753.6,-36.4,2.6,1,'#c58b65');
+ oval(domeAxis,-36,4.2,2.25,'#8e5544','#3e2b40',.75);
+ oval(domeAxis,-36.4,2.6,1,'#c58b65');
 });
 sprite('deck-underside','Basement • finished lower stone edge',[605,751,377,46],()=>{
  const original=$('layered-house');
@@ -267,6 +286,11 @@ sprite('deck-underside','Basement • finished lower stone edge',[605,751,377,46
  ];
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const d=Math.max(0,y-4),worldX=x+x0;
+  if(y<5){
+   const row=y+15,i=(y*W+x)*4,j=(row*W+x)*4;
+   for(let c=0;c<4;c++)data[i+c]=stone[j+c];
+   continue;
+  }
   const index=Math.max(0,faces.findIndex((face,i)=>i===faces.length-1||worldX<faces[i+1][0]));
   const [left,shear,shade]=faces[index],right=faces[index+1]?.[0]||982;
   const onPipe=worldX>763&&worldX<780;
@@ -286,7 +310,7 @@ sprite('deck-underside','Basement • finished lower stone edge',[605,751,377,46
  }
  painter.putImageData(ext,0,0);
  g.translate(-x0,-y0);
- const outline=new Path2D('M608 753H876L874 760 866 763 850 770 837 771 828 775 816 776 804 782 789 783 779 787 763 785 744 788 731 784 713 784 700 779 685 778 677 773 662 773 656 769 642 768 632 764 620 763 611 760Z M909 753H978L977 759 968 763 958 768 944 768 931 764 920 765 915 761Z');
+ const outline=new Path2D('M608 751H876L874 760 866 763 850 770 837 771 828 775 816 776 804 782 789 783 779 787 763 785 744 788 731 784 713 784 700 779 685 778 677 773 662 773 656 769 642 768 632 764 620 763 611 760Z M909 751H978L977 759 968 763 958 768 944 768 931 764 920 765 915 761Z');
  g.save();g.clip(outline);
  g.drawImage(tile,x0,y0);
  // Follow the same stone silhouette with a sparse lower-edge bevel,
@@ -296,7 +320,7 @@ sprite('deck-underside','Basement • finished lower stone edge',[605,751,377,46
   path('#6e596a56',.65,x,y,x+dx,y+dy);
  }
  g.restore();
- g.strokeStyle='#2824335e';g.lineWidth=.7;g.stroke(outline);
+
 });
 $('layered-dome').addEventListener('load',()=>{
  const crown=objects.find(o=>o.id==='dome-crown');
@@ -377,7 +401,7 @@ sprite('observatory-rail','Observatory • curved balustrade',observatoryRailBox
   halo(x,top-4,19,'#ff8719',.56+.04*sin(t+x));star(x,top-5,4.4,'#fff6af');
  }
 });
-sprite('star-dial','Observatory • luminous floor dial',[620,255,238,112],(t,a)=>{
+sprite('star-dial','Observatory • luminous floor dial',[domeAxis-119,255,238,112],(t,a)=>{
  if(!accents.naturalWidth)return;
  g.translate(119,47);g.scale(.806,.805);
  oval(0,27,116,32,'#180e33a8');
@@ -392,8 +416,8 @@ sprite('star-dial','Observatory • luminous floor dial',[620,255,238,112],(t,a)
  const f=(t*.23)%1;
  g.globalAlpha=.55*(1-f);oval(0,0,10+56*f,3+15*f,null,'#75fbff',1.4);
 });
-// The dial, sun, and beam share the same world-space axis at x=739.
-sprite('orrery','Celestial orrery',[626,0,226,229],(t,a)=>{
+// The dial, sun, and beam share the brass crown's world-space axis.
+sprite('orrery','Celestial orrery',[domeAxis-113,0,226,229],(t,a)=>{
  if(!accents.naturalWidth)return;
  g.translate(113,0);g.scale(.805,.805);
  function sample(d){
@@ -426,7 +450,7 @@ sprite('orrery','Celestial orrery',[626,0,226,229],(t,a)=>{
  orbit(1,true);orbit(0,true);
  for(let i=0;i<11;i++)star(108*cos(i*5.9+t*.08),174+48*sin(i*2.2+t*.09),1.15+.65*sin(t+i),gold);
 });
-sprite('star-beam','Observatory • starlight column',[697,192,84,137],(t,a)=>{
+sprite('star-beam','Observatory • starlight column',[domeAxis-42,192,84,137],(t,a)=>{
  const flare=Math.exp(-a*2);
  g.translate(42,110);
  g.fillStyle=ramp(-13,0,13,0,'#065aff00','#107aff55','#37e4ffb0','#107aff55','#065aff00');
