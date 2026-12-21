@@ -116,7 +116,8 @@ shadow.innerHTML=`<style>
  dialog[data-guide-input=mouse],dialog[data-guide-input=mouse] *{cursor:none!important}
  .dive-guide{position:absolute;z-index:2;left:0;top:0;width:52px;height:47px;pointer-events:none}
  .menu-bot{position:absolute;display:block;width:52px;height:47px;overflow:visible;shape-rendering:geometricPrecision}
- .menu-bot .arm-point{display:none}
+ .menu-bot .arm-aim,.menu-bot .arm-point{display:none}
+ .dive-guide[data-side=left] .arm-left .arm-aim,.dive-guide[data-side=right] .arm-right .arm-aim{display:inline}
  .dive-guide[data-side=left] .arm-left .arm-rest,.dive-guide[data-side=right] .arm-right .arm-rest{display:none}
  .dive-guide[data-side=left] .arm-left .arm-point,.dive-guide[data-side=right] .arm-right .arm-point{display:inline}
  .menu-bot .arm-invite{display:none}
@@ -174,30 +175,47 @@ const tray=menu.querySelector('nav');
 const guide=document.createElement('span');
 guide.className='dive-guide';guide.hidden=true;guide.setAttribute('aria-hidden','true');
 const playerSVG=stage.querySelector('#layered-player .pointer-pal'),facing=stage.playerMenuFacing;
-let avatar,arrow;
+let avatar,arrow,head,gaze,aimArms,artX=0,artY=0,headX=0,headY=0;
+const shoulders={left:9,right:21},shoulderY=16;
 if(playerSVG){
+ const svgNS='http://www.w3.org/2000/svg';
  avatar=playerSVG.cloneNode(true);
  avatar.classList.add('menu-bot');avatar.removeAttribute('style');
  avatar.setAttribute('viewBox','-11 -7 52 47');
  arrow=avatar.querySelector('.pointer-arrow');arrow.removeAttribute('style');
- const arms=document.createElementNS('http://www.w3.org/2000/svg','g');
+ // Register the cap to the same face plane as the eyes, not to the turn angle.
+ head=document.createElementNS(svgNS,'g');head.setAttribute('class','menu-head');
+ const face=avatar.querySelector('.pointer-gaze').parentElement;
+ face.querySelector('.pointer-hat').parentElement.remove();
+ gaze=face.querySelector('.pointer-gaze');
  const arm=`<g class="arm-rest">
-  <path d="M8 17l-4 4 2 5" fill="none" stroke="#241d31" stroke-width="4.4"/>
-  <path d="M8 17l-4 4 2 5" fill="none" stroke="#a0dcd0" stroke-width="2.15"/>
-  <path d="M4.5 24.5q1-.9 2.6 0l1 2q-.6 2-2.7 1.5L4 26.6Z" fill="#ffe6a7" stroke-width="1.1"/>
-  </g><g class="arm-point">
-  <path d="M8 17 3 20-2 17" fill="none" stroke="#241d31" stroke-width="4.4"/>
-  <path d="M8 17 3 20-2 17" fill="none" stroke="#9fe5d6" stroke-width="2.2"/>
-  <path d="M-2 18q-.3 1.4-1.8 1.6q-2 .5-3-1.6l-2.3-1.5q-.8-.8-.2-1.4q.5-.6 1.3-.1l2.1 1.1q.1-1.25 1.2-1.2q1.5-.2 2.5 1Z" fill="#ffe5a8" stroke-width="1.15"/>
-  </g><g class="arm-invite">
-  <path d="M8 17 3 21-2 18" fill="none" stroke="#241d31" stroke-width="4.35"/>
-  <path d="M8 17 3 21-2 18" fill="none" stroke="#a0dcd0" stroke-width="2.15"/>
-  <circle cx="3" cy="21" r="1.1" fill="#6ea1a7" stroke-width=".6"/>
-  <path class="hand-a" d="M-1.7 17Q-2.8 19.7-5.7 19L-8.2 17.6Q-9.7 16.7-9.1 15.8Q-8.6 15.2-7.8 15.6L-5.8 16.4Q-6.7 14.3-5.8 14.1Q-5 13.8-3.6 16Q-2.5 15.7-1.7 17Z" fill="#ffe6a7" stroke-width="1.05"/>
-  <path class="hand-b" d="M-1.7 17Q-2.3 19.3-5.4 18.4L-8.7 16Q-10.1 14.8-9.2 14.1Q-8.8 13.7-7.8 14.4L-5.8 15.5Q-6.1 13.2-5.3 13.2Q-4.5 13.2-3.5 15.5Q-2 15.6-1.7 17Z" fill="#ffe6a7" stroke-width="1.05"/>
+  <path d="M0 0Q3 3 4 7L3.5 9" fill="none" stroke="#241d31" stroke-width="3.8"/>
+  <path d="M0 0Q3 3 4 7L3.5 9" fill="none" stroke="#94cbbf" stroke-width="1.9"/>
+  <path d="M2 8Q3 7 4.6 8L5.1 9.7Q4.4 11 2.8 10.5L1.9 9.4Z" fill="#ffe6a7" stroke-width="1"/>
+  </g><g class="arm-aim">
+   <path d="M0 0Q3 2.7 5.6 2.5L10.5 .3" fill="none" stroke="#241d31" stroke-width="3.8"/>
+   <path d="M0 0Q3 2.7 5.6 2.5L10.5 .3" fill="none" stroke="#9fe5d6" stroke-width="1.9"/>
+   <circle cx="5.5" cy="2.5" r=".95" fill="#6aa2a2" stroke="#304050" stroke-width=".6"/>
+   <g class="arm-point">
+    <path d="M9-.5 10.5-1.7 12.4-1.4 13-.8 16.8-.8Q18.1-.8 18 .15Q18 .9 16.8 1L13.1 1 12 2.2 9.6 1.8Z" fill="#ffe6a7" stroke-width=".95"/>
+    <path d="M10.6 .6 12.3 .8" fill="none" stroke="#c38854" stroke-width=".6"/>
+   </g>
+   <g class="arm-invite">
+    <path class="hand-a" d="M9.3.5Q10.5-1.7 12-1.6L13.7-.5 15.4-.7Q17-.9 17 .1L15.1 1 12.4 2.4 9.7 1.9Z" fill="#ffe6a7" stroke-width=".95"/>
+    <path class="hand-b" d="M9.4.4Q10.5-1.9 12.1-1.6L13.9-.3 15.7-1.2Q17.2-1.3 17.1-.3L15.3.7 12.5 2.4 9.7 1.9Z" fill="#ffe6a7" stroke-width=".95"/>
+   </g>
   </g>`;
- arms.innerHTML=`<g class="arm-left">${arm}</g><g class="arm-right" transform="translate(30 0) scale(-1 1)">${arm}</g>`;
- avatar.prepend(arms);guide.append(avatar);menu.append(guide);
+ head.innerHTML=`<g class="arm-left" transform="translate(${shoulders.left} ${shoulderY}) scale(-1 1)">${arm}</g>
+ <g class="arm-right" transform="translate(${shoulders.right} ${shoulderY})">${arm}</g>`;
+ head.append(face);
+ head.insertAdjacentHTML('beforeend',`<g class="menu-hat" transform="rotate(-9 15 8.5)" stroke-width="1.25">
+  <path d="M9.4 8.2 10.6 2.7Q14.7 .5 19.2 2.6L20.4 8.2Z" fill="#d78949"/>
+  <path d="M11.7 3.4 15.5 2.6" stroke="#ffdc8e" stroke-width=".8"/>
+  <path d="M10.5 6.6Q15 6 19.4 6.5" fill="none" stroke="#533348" stroke-width="1.6"/>
+  <path d="M6.8 8Q14.8 6.9 23 8L22.4 9.6Q15 10.2 7.5 9.6Z" fill="#ffce78"/>
+ </g>`);
+ aimArms={left:head.querySelector('.arm-left .arm-aim'),right:head.querySelector('.arm-right .arm-aim')};
+ avatar.append(head);guide.append(avatar);menu.append(guide);
 }
 let pointed=null,guideInput='',guideFrame=0,lastPointer=null,idleTimer=0,idleOrigin=null,headingOrigin=null;
 let enteredMenu=false,deliberateMove=false,leaveTimer=0;
@@ -255,40 +273,51 @@ function applyGuideFacing(now){
  arrow.setAttribute('transform','rotate('+turn+' 15 14)');
  // Align the rotated SVG tip with the mouse; render the art at its native size.
  const dpr=devicePixelRatio,snap=value=>Math.round(value*dpr)/dpr;
- avatar.style.left=snap(-26-19*Math.cos(heading))+'px';
- avatar.style.top=snap(-21-19*Math.sin(heading))+'px';
- avatar.style.setProperty('--cap-pose',current?.cap||'none');
- const gaze=avatar.querySelector('.pointer-gaze');
+ artX=snap(-26-19*Math.cos(heading));artY=snap(-21-19*Math.sin(heading));
+ avatar.style.left=artX+'px';avatar.style.top=artY+'px';
+ headX=snap(3*Math.cos(heading));headY=snap(3*Math.sin(heading));
+ head.setAttribute('transform','translate('+headX+' '+headY+')');
  gaze.style.translate=(current?.lookX||'0px')+' '+(current?.lookY||'0px');
  if(current?.turning)queueGuide();
+}
+function aimAtTile(choice,x,y,menuBox,scaleX,scaleY){
+ if(!choice)return '';
+ const r=choice.getBoundingClientRect();
+ // Express the center of the tile in the anchored, unrotated face's space.
+ const tx=(r.left+r.width/2-menuBox.left)*scaleX-x-artX-11-headX;
+ const ty=(r.top+r.height/2-menuBox.top)*scaleY-y-artY-7-headY;
+ const side=Math.abs(tx-15)>2?(tx>15?'right':'left'):(guide.dataset.side||(choices.indexOf(choice)%2?'right':'left'));
+ const mirror=side==='left'?-1:1;
+ const dx=(tx-shoulders[side])*mirror,dy=ty-shoulderY;
+ const angle=Math.atan2(dy,dx)*180/Math.PI;
+ const reach=Math.max(.48,Math.min(1.1,Math.hypot(dx,dy)/18));
+ // The index finger lies on the shoulder-to-tile axis in both poses.
+ aimArms[side].setAttribute('transform','rotate('+angle+') scale('+reach+' 1)');
+ return side;
 }
 function drawGuide(now){
  guideFrame=0;
  if(!menu.open||!playerSVG)return;
  applyGuideFacing(now);
+ const box=menu.getBoundingClientRect();
+ const scaleX=menu.offsetWidth/box.width,scaleY=menu.offsetHeight/box.height;
  if(guideInput==='keyboard'&&pointed){
   const right=choices.indexOf(pointed)%2!==0;
   const x=tray.offsetLeft+pointed.offsetLeft+(right?8:pointed.offsetWidth-8);
-  placeGuide(x,tray.offsetTop+pointed.offsetTop+pointed.offsetHeight/2-12,right?'right':'left');
+  const y=tray.offsetTop+pointed.offsetTop+pointed.offsetHeight/2-12;
+  placeGuide(x,y,aimAtTile(pointed,x,y,box,scaleX,scaleY));
   return;
  }
  if(!lastPointer)return;
  const {x,y}=lastPointer;
- const box=menu.getBoundingClientRect();
  // A modal dialog also receives backdrop pointer events. Leave that cursor alone.
  if(x<box.left||x>box.right||y<box.top||y>box.bottom){
   if(guideInput==='mouse'&&mayDismiss()&&(enteredMenu||!approaching(x,y,box)))closeAfterExit();
   hideGuide();return;
  }
  if(guideInput==='mouse'){if(mayDismiss())enteredMenu=true;clearDeparture()}
- const scaleX=menu.offsetWidth/box.width,scaleY=menu.offsetHeight/box.height;
- let direction='';
- if(pointed){
-  const r=pointed.getBoundingClientRect(),target=r.left+r.width/2;
-  const distance=target-x;
-  direction=Math.abs(distance)>5?(distance>0?'right':'left'):(guide.dataset.side||(choices.indexOf(pointed)%2?'right':'left'));
- }
- placeGuide((x-box.left)*scaleX,(y-box.top)*scaleY,direction);
+ const localX=(x-box.left)*scaleX,localY=(y-box.top)*scaleY;
+ placeGuide(localX,localY,aimAtTile(pointed,localX,localY,box,scaleX,scaleY));
 }
 function queueGuide(){
  if(!guideFrame)guideFrame=requestAnimationFrame(drawGuide);

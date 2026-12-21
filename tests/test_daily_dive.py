@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=187'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=188'
 links = [
     ('Krillion', 'https://krillion.io/'),
     ('Worldle', 'https://worldle.teuteuf.fr/'),
@@ -116,6 +116,22 @@ try:
                 expect(guide).to_have_attribute('data-side', 'right')
                 expect(guide).not_to_have_attribute('data-idle','')
                 arrow=guide.locator('.pointer-arrow')
+                def expect_aim():
+                    page.wait_for_function("""() => {
+                       const root=document.getElementById('daily-deep-dive').shadowRoot;
+                       const guide=root.querySelector('.dive-guide');
+                       const tile=root.querySelector('.game.is-pointed')?.getBoundingClientRect();
+                       const aim=guide.querySelector('.arm-'+guide.dataset.side+' .arm-aim');
+                       if(!tile||!aim||getComputedStyle(aim).display==='none')return false;
+                       const matrix=aim.getScreenCTM();
+                       const p=new DOMPoint(0,0).matrixTransform(matrix),q=new DOMPoint(18,0).matrixTransform(matrix);
+                       const sx=q.x-p.x,sy=q.y-p.y,tx=tile.left+tile.width/2-p.x,ty=tile.top+tile.height/2-p.y;
+                       const line=(sx*tx+sy*ty)/(Math.hypot(sx,sy)*Math.hypot(tx,ty));
+                       const eyes=new DOMPoint(10.55,13.4).matrixTransform(guide.querySelector('.pointer-eyes').getScreenCTM());
+                       const brim=new DOMPoint(15,8.8).matrixTransform(guide.querySelector('.menu-hat').getScreenCTM());
+                       return line>.995 && Math.abs(eyes.x-brim.x)<2 && eyes.y-brim.y>3 && eyes.y-brim.y<6;
+                    }""",timeout=2500)
+                expect_aim()
                 # The menu uses the original house steering and the arrow's actual tip.
                 page.wait_for_function("""([x,y]) => {
                   const d=document.getElementById('daily-deep-dive').shadowRoot;
@@ -139,6 +155,9 @@ try:
                 page.mouse.move(x2+8,y2)
                 expect(guide).not_to_have_attribute('data-idle','')
                 expect(guide.locator('.arm-right .arm-point')).to_be_visible()
+                # Close to the bottom edge, the hand must turn up toward the tile.
+                page.mouse.move(box['x']+box['width']*.48,box['y']+box['height']*.84)
+                expect_aim()
                 # Resting over the title is not a choice and does not play the cue.
                 menu.get_by_role('heading',name='Daily Dive').hover()
                 page.wait_for_timeout(970)
