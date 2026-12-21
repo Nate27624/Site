@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=193'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=194'
 links = [
     ('Krillion', 'https://krillion.io/'),
     ('Worldle', 'https://worldle.teuteuf.fr/'),
@@ -115,7 +115,7 @@ try:
             menu = host.get_by_role('dialog', name='Daily Dive')
             expect(menu).to_be_visible()
             expect(menu.locator('svg.water-sheet')).to_be_visible()
-            expect(menu.locator('header p, nav small')).to_have_count(0)
+            expect(menu.locator('header > :not(h2), nav small')).to_have_count(0)
             expect(menu.locator('svg .splash-spray path')).to_have_count(8)
             expect(menu.get_by_role('button')).to_have_count(0)
             expect(host.locator('.splash .ring')).to_have_count(0)
@@ -143,12 +143,12 @@ try:
                 expect(game).to_be_visible()
                 expect(game).to_have_attribute('href', href)
                 expect(game).to_have_attribute('target', '_blank')
-            for gamename, icon in [('Krillion','krillion'), ('Worldle','worldle')]:
+            for gamename, icon in [('Krillion','krillion.png'), ('Worldle','worldle.png'),
+                                   ('Globle','globle.svg'), ('Mario Heardle','mario-heardle.svg')]:
                 badge=menu.get_by_role('link',name=gamename,exact=True).locator('img')
                 expect(badge).to_be_visible()
-                expect(badge).to_have_attribute('src',f'assets/game-icons/{icon}.png')
-                assert badge.evaluate('img=>img.complete && img.naturalWidth===64'), gamename
-            expect(menu.get_by_role('link',name='Globle',exact=True).locator('.glyph svg')).to_be_visible()
+                expect(badge).to_have_attribute('src',f'assets/game-icons/{icon}')
+                assert badge.evaluate('img=>img.complete && img.naturalWidth>0'), gamename
             guide = menu.locator('.dive-guide')
             expect(guide.locator('svg.pointer-pal')).to_be_attached()
             expect(page.locator('#layered-stage')).to_have_attribute('data-daily-dive-open', '')

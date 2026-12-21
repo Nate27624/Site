@@ -5,12 +5,10 @@ const stage=document.getElementById('layered-stage');
 if(!stage||document.getElementById('daily-deep-dive'))return;
 
 const games=[
- ['krill','Krillion','https://krillion.io/','<img src="assets/game-icons/krillion.png" alt="" width="24" height="24">'],
- ['map','Worldle','https://worldle.teuteuf.fr/','<img src="assets/game-icons/worldle.png" alt="" width="24" height="24">'],
- ['globe','Globle','https://globle-game.com/',
-  '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.7" ry="8"/><path d="M4 12h16M6 8h12M6 16h12"/></svg>'],
- ['note','Mario Heardle','https://ninjigalaxy.github.io/mario-heardle/',
-  '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 17V6l11-2v11m-11-5 11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg>']
+ ['krill','Krillion','https://krillion.io/','krillion.png'],
+ ['map','Worldle','https://worldle.teuteuf.fr/','worldle.png'],
+ ['globe','Globle','https://globle-game.com/','globle.svg'],
+ ['note','Mario Heardle','https://ninjigalaxy.github.io/mario-heardle/','mario-heardle.svg']
 ];
 const host=document.createElement('div');
 host.id='daily-deep-dive';
@@ -106,14 +104,12 @@ shadow.innerHTML=`<style>
   43%{opacity:1;clip-path:ellipse(77% 73% at 43% 52%);transform:translateY(-5px) rotate(.8deg) scale(1.018,1.06)}
   100%{transform:translateY(0) scale(1);clip-path:ellipse(87% 87% at 50% 50%);opacity:1}
  }
- header{position:relative;display:flex;align-items:center;gap:10px;padding:0 0 7px;
+ header{position:relative;padding:0 0 7px;
   background:radial-gradient(ellipse at 42% 98%,#a2eff257 0%,transparent 65%) bottom left/100% 1px no-repeat}
- header>span,.glyph{display:grid;place-items:center;flex:none;color:#d1fff5;
+ .glyph{display:grid;place-items:center;flex:none;
   background:radial-gradient(ellipse at 32% 22%,#b2ffef64,#57c0d05c 35%,#4c9db84a 59%,#1d5f7d92 81%,#9de8ee70 99%);
   border:1px solid #b5fff381;border-radius:57% 43% 52% 48% / 50% 58% 42% 50%;
   box-shadow:inset 1px 1px #e0fef669,inset -1px -2px #4facc962}
- header>span{width:37px;height:39px}
- header svg{width:24px;height:24px}
  .glyph img{display:block;width:78%;height:78%;object-fit:contain;border-radius:20%}
  h2:focus{outline:none}
  h2{margin:0;font:600 clamp(26px,4.2vw,33px)/1 Georgia,serif;letter-spacing:.25px;color:#f4fff7;text-shadow:0 2px 2px #21394c,0 0 14px #8be9e861}
@@ -151,8 +147,6 @@ shadow.innerHTML=`<style>
  @keyframes invite-hand-a{0%{opacity:0}62%,100%{opacity:1}}
  @keyframes invite-hand-b{0%{opacity:1}62%,100%{opacity:0}}
  .glyph{width:31px;height:32px}
- .glyph svg{width:19px;height:19px;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
- .krill .glyph{color:#ffe0b5}.globe .glyph{color:#dbeeca}.note .glyph{color:#ffcfbf}
  strong{display:block;text-shadow:0 1px #173a55;font-size:14px;line-height:1.12}
  @media(max-width:600px){dialog{inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0;margin-inline:auto}.dive-panel{padding:39px 22px 25px}.water-sheet{inset:-10px -1px -4px;height:calc(100% + 14px)}}
  @media(max-width:450px){.game{padding-inline:9px;gap:7px}.glyph{width:28px;height:29px}}
@@ -169,7 +163,6 @@ shadow.innerHTML=`<style>
  @media(max-height:220px){
   .dive-panel{padding-block:21px 16px}
   h2{font-size:22px}
-  header>span{width:28px;height:29px}
   .game{min-height:42px}
   .glyph{width:25px;height:25px}
  }
@@ -180,8 +173,8 @@ shadow.innerHTML=`<style>
  <div class="tail" aria-hidden="true"></div><div class="splash" aria-hidden="true"></div>
  <dialog id="dive-menu" aria-labelledby="dive-title"><div class="dive-panel">
   ${surface}
-  <header><span>${ripples}</span><div><h2 id="dive-title" tabindex="-1" autofocus>Daily Dive</h2></div></header>
-  <nav aria-label="Daily games">${games.map(([kind,name,url,icon])=>`<a class="game ${kind}" href="${url}" target="_blank" rel="noopener noreferrer"><span class="glyph">${icon}</span><strong>${name}</strong></a>`).join('')}</nav>
+  <header><h2 id="dive-title" tabindex="-1" autofocus>Daily Dive</h2></header>
+  <nav aria-label="Daily games">${games.map(([kind,name,url,icon])=>`<a class="game ${kind}" href="${url}" target="_blank" rel="noopener noreferrer"><span class="glyph"><img src="assets/game-icons/${icon}" alt="" width="24" height="24"></span><strong>${name}</strong></a>`).join('')}</nav>
  </div></dialog>`;
 
 const trigger=shadow.querySelector('.trigger'),menu=shadow.querySelector('dialog'),splash=shadow.querySelector('.splash');

@@ -55,9 +55,9 @@ jobs:
           cp assets/favicon.svg _site/assets/
           test -s _site/assets/favicon.svg
           mkdir -p _site/assets/game-icons
-          for icon in krillion worldle; do
-            cp "assets/game-icons/$icon.png" "_site/assets/game-icons/$icon.png"
-            test -s "_site/assets/game-icons/$icon.png"
+          for icon in krillion.png worldle.png globle.svg mario-heardle.svg; do
+            cp "assets/game-icons/$icon" "_site/assets/game-icons/$icon"
+            test -s "_site/assets/game-icons/$icon"
           done
           # Stage only the known runtime engine modules, including the layered homepage.
           for module in animation/object-animator.mjs core/geometry.mjs kitchen-sprites.js gpu-petals.js layered-home.js layered-player.js layered-editor.js daily-deep-dive.js render/actor-renderer.mjs render/plane-renderer.mjs render/scene-renderer.mjs scene/scene-model.mjs; do
