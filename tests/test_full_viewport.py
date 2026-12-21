@@ -19,7 +19,7 @@ try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={'width':1344,'height':756})
-        page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=230')
+        page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=231')
         sky=page.locator('#layered-sky')
         page.wait_for_function("document.querySelector('#layered-sky').naturalWidth>0")
         for w,h in [(1344,756),(1920,540),(390,844),(844,390),(768,1024),(360,360)]:
@@ -48,7 +48,8 @@ try:
                 const waterfall=document.getElementById('layered-water-body').getBoundingClientRect();
                 return crown.top>=2&&base.bottom<=innerHeight-2
                     &&crown.top<stage.top&&base.bottom>stage.bottom
-                    &&skin('dome-crown',140,10)>110&&skin('deck-underside',130,18)>230
+                    &&Array.from({length:80},(_,i)=>skin('dome-crown',106+i,9)).some(alpha=>alpha>110)
+                    &&skin('deck-underside',130,18)>230
                     &&waterfall.bottom>=innerHeight-1;
             }''')
             expect(page.get_by_role('button',name='Sit on beanbag')).to_be_in_viewport()

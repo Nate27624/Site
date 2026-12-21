@@ -188,54 +188,100 @@ sprite('dome-lights','Observatory • brass ribs and starlight',[515,0,473,280],
  }
  if(a>2&&!domeCache){domeCache=document.createElement('canvas');domeCache.width=g.canvas.width;domeCache.height=g.canvas.height;domeCache.getContext('2d').drawImage(g.canvas,0,0);}
 });
-// Finish the roof above the old illustration crop so resizing can show a
-// complete silhouette without pushing the observatory into the window edge.
-sprite('dome-crown','Observatory • complete arch',[616,-42,290,52],()=>{
- g.translate(-616,42);
- const glass=new Path2D('M630 4Q657-19 700-31Q725-38 753-37Q826-37 892 4Z');
- g.fillStyle=ramp(750,-38,750,8,'#25234d5e','#28224d63','#2a255055');
- g.fill(glass);
- const jacket=new Path2D('M629 5C670-24 710-36 754-36C805-37 850-23 892 5');
- g.lineWidth=5.1;g.strokeStyle='#49324c';g.stroke(jacket);
- g.strokeStyle='#a76348';g.lineWidth=2.8;g.stroke(jacket);
- g.strokeStyle='#de9967';g.lineWidth=.76;g.stroke(jacket);
- const joints=[
-  ['M653 2C688-18 723-28 755-29C797-29 827-17 860 2',2.9],
-  ['M665 4Q714-29 756-33',1.55],['M694 3Q722-21 756-33',2.6],
-  ['M726 3Q736-20 756-33',2.1],['M800 3Q788-21 756-33',2.25],
-  ['M849 3Q813-27 756-33',2.6]
- ];
- for(const [d,w] of joints){
-  const beam=new Path2D(d);
-  g.lineWidth=w+1.3;g.strokeStyle='#402c47';g.stroke(beam);
-  g.lineWidth=w;g.strokeStyle='#b3714e';g.stroke(beam);
-  g.lineWidth=.55;g.strokeStyle='#f7c093aa';g.stroke(beam);
+// Continue the registered dome image itself over the crop. Sampling its
+// glass and brass together keeps the widths, colors and spacing of every
+// existing rib at the join, rather than tracing a new set of spokes.
+sprite('dome-crown','Observatory • complete arch',[606,-42,310,52],()=>{
+ const dome=$('layered-dome');
+ if(!dome?.naturalWidth||dome.hidden)return;
+ const inset=606,w=310,roof=document.createElement('canvas');
+ roof.width=w*2;roof.height=24;
+ const r=roof.getContext('2d');
+ r.scale(2,2);r.translate(-inset,0);
+ const box=dome.getBoundingClientRect(),view=stage.getBoundingClientRect();
+ const left=(box.left-view.left)*1344/view.width,width=box.width*1344/view.width;
+ r.drawImage(dome,left,0,width,756);
+ if(domeCache)r.drawImage(domeCache,515,0,473,280);
+ g.translate(-inset,42);
+ // More of the original width is held near the seam. Above it the
+ // registered ribs converge around the shallow crown.
+ for(let y=-38;y<0;y+=.5){
+  const rise=-y/38,span=Math.sqrt(1-rise)*(1-.04*rise),center=754+rise;
+  const sampleY=1.8*rise;
+  g.drawImage(roof,0,sampleY,w*2,1.35,center+(inset-754)*span,y,w*span,.52);
  }
- oval(756,-33,5.7,3.2,'#995842','#3e2c3d',1);
- oval(755,-34,3.35,1.4,'#e5a368');
- path('#684232',3.4,752,-30,745,-12,741,4);
- path('#f0a459',.8,752,-30,745,-12,741,4);
- for(let i=0;i<6;i++)oval(750.5-i*1.52,-26+i*5.5,1.22,1.9,null,'#e7a66b',.65);
+ // The hanging chain isn't part of the roof texture. Give it the
+ // original copper links and let the lower link disappear behind the rig.
+ const chain=new Path2D('M754-35C745-26 741-15 741 2');
+ g.lineWidth=4.65;g.strokeStyle='#472b3b';g.stroke(chain);
+ for(let i=0;i<8;i++){
+  const t=i/7,x=741+13*(1-t)**2.8,y=-34+35*t;
+  g.save();g.translate(x,y);g.rotate(.42*(1-t)**1.65);
+  const w=1.04+t*.94,h=2.08+t*.75;
+  const link=new Path2D();
+  link.moveTo(-w,-h*.64);link.quadraticCurveTo(-w,-h,0,-h);
+  link.quadraticCurveTo(w,-h,w,-h*.64);link.lineTo(w,h*.67);
+  link.quadraticCurveTo(w,h,0,h);link.quadraticCurveTo(-w,h,-w,h*.67);link.closePath();
+  g.strokeStyle='#a4563c';g.lineWidth=1.1+t*.32;g.stroke(link);
+  path('#e9a36e',.55,-w*.83,-h*.6,-w*.87,h*.22,-w*.48,h*.72);
+  g.restore();
+ }
+ oval(754,-36,4.2,2.25,'#8e5544','#3e2b40',.75);
+ oval(753.6,-36.4,2.6,1,'#c58b65');
 });
 sprite('deck-underside','Basement • finished lower stone edge',[605,751,377,46],()=>{
  const original=$('layered-house');
  if(!original?.naturalWidth||original.hidden)return;
- g.translate(-605,-751);
- const outline=new Path2D('M608 754H876L874 761 863 763 851 771 836 772 827 778 815 779 805 787 789 788 778 793 761 791 741 794 729 790 711 790 701 783 686 783 680 777 665 776 657 771 642 770 635 765 622 765 613 760Z M910 754H978L977 761 967 765 959 770 943 770 931 766 920 766 916 762Z');
+ const W=377,H=46,x0=605,y0=751,edgeRow=19;
+ const tile=document.createElement('canvas');tile.width=W;tile.height=20;
+ const painter=tile.getContext('2d',{willReadFrequently:true});
+ painter.drawImage(original,x0,736,W,20,0,0,W,20);
+ const stone=painter.getImageData(0,0,W,20).data;
+ const sample=(x,row,ch)=>{
+  const u=Math.max(0,Math.min(W-1,x)),v=Math.max(0,Math.min(edgeRow,row));
+  const l=Math.floor(u),r=Math.min(W-1,l+1),t=Math.floor(v),b=Math.min(edgeRow,t+1);
+  const i=(t*W+l)*4,j=(t*W+r)*4,k=(b*W+l)*4,m=(b*W+r)*4;
+  const read=(pixel)=>stone[pixel+3]>100?stone[pixel+ch]:[48,40,49][ch];
+  const fx=u-l,fy=v-t;
+  return (read(i)*(1-fx)+read(j)*fx)*(1-fy)+(read(k)*(1-fx)+read(m)*fx)*fy;
+ };
+ tile.height=H;
+ const ext=painter.createImageData(W,H),data=ext.data;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const d=Math.max(0,y-4),worldX=x+x0;
+  const onPipe=Math.abs(worldX-771)<13;
+  const shear=onPipe?0:worldX<728?.16:worldX<883?-.13:worldX<943?.18:-.15;
+  const xx=x+d*shear,i=(y*W+x)*4;
+  const blend=Math.min(.36,d*.016),texture=Math.min(.13,d*.012);
+  const warm=onPipe&&sample(xx,edgeRow,0)-sample(xx,edgeRow,2)>42;
+  const value=1-Math.min(warm?.57:.25,d*(warm?.019:.007));
+  for(let ch=0;ch<3;ch++){
+   const last=sample(xx,edgeRow,ch),above=sample(xx,edgeRow-Math.min(17,d*.43),ch);
+   const detail=sample(xx+1.8*Math.sin(x*.29),16+1.5*Math.sin(y*.63+x*.11),ch);
+   data[i+ch]=(last*(1-blend)+above*blend+(detail-above)*texture)*value;
+  }
+  data[i+3]=255;
+ }
+ painter.putImageData(ext,0,0);
+ g.translate(-x0,-y0);
+ const outline=new Path2D('M608 753H876L874 760 866 763 850 770 837 771 828 775 816 776 804 782 789 783 779 787 763 785 744 788 731 784 713 784 700 779 685 778 677 773 662 773 656 769 642 768 632 764 620 763 611 760Z M909 753H978L977 759 968 763 958 768 944 768 931 764 920 765 915 761Z');
  g.save();g.clip(outline);
- g.fillStyle=ramp(650,753,790,795,'#51404a','#392d3b','#2e2836','#272538');g.fillRect(605,751,377,46);
- g.globalAlpha=.93;
- g.drawImage(original,605,748,377,8,605,751,377,19);
- g.globalAlpha=1;
- g.fillStyle=ramp(0,753,0,792,'#2c263500','#2b263665','#2c2735a3');g.fillRect(605,751,377,46);
- for(const [i,x] of [617,640,662,684,707,732,756,781,805,830,856,920,943,964].entries()){
-  const yy=763+i%4*2;
-  path('#16182699',1.3,x,yy,x+10,yy+4,x+25,yy+1);
-  path('#825e5884',.65,x+1,yy+.5,x+10,yy+3.9,x+20,yy+2.1);
-  path('#1d1b27a0',1,x+11,yy+4,x+11,yy+10);
+ g.drawImage(tile,x0,y0);
+ // Put the smaller mortar cuts on the underside only; the texture at
+ // the join stays registered with the original stone faces.
+ for(const [i,x] of [620,644,665,690,714,737,764,786,807,829,853,922,943,964].entries()){
+  const yy=765+i%3*2;
+  path('#26202d91',.72,x,yy,x+8,yy+3,x+19,yy+(x<732?5:-.5));
+  path('#73596453',.6,x+2,yy+.9,x+8,yy+3.5,x+16,yy+(x<732?4.1:.15));
+  path('#201b2898',.72,x+9,yy+3.5,x+9,yy+7.3);
  }
  g.restore();
- g.strokeStyle='#242333a8';g.lineWidth=1;g.stroke(outline);
+ g.strokeStyle='#2824335e';g.lineWidth=.7;g.stroke(outline);
+});
+$('layered-dome').addEventListener('load',()=>{
+ const crown=objects.find(o=>o.id==='dome-crown');
+ crown.settled=false;crown.painted=NaN;crown.next=0;
+ paused=false;
 });
 $('layered-house').addEventListener('load',()=>{
  const trim=objects.find(o=>o.id==='deck-underside');
