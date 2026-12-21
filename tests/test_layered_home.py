@@ -220,12 +220,31 @@ try:
                         .getImageData(x*el.width,y*el.height,1,1).data[3]>150;
                 };
                 return ['server-rack','lab-displays','lab-core','lab-gear','lab-bench','lab-mat']
-                    .every(id=>visible(id,.5,.5)) && visible('lab-puppy',.26,.37);
+                    .every(id=>visible(id,.5,.5)) && visible('lab-puppy',.26,.37)
+                    // Lamp shade and foot are both solid on the workbench layer.
+                    && visible('lab-tools',.18,.22) && visible('lab-tools',.095,.59)
+                    && !visible('lab-mat',.02,.02);
             }""")
             dog = page.locator('#layered-lab-puppy').bounding_box()
             bench = page.locator('#layered-lab-bench').bounding_box()
             assert bench['x'] < dog['x'] < dog['x']+dog['width'] < bench['x']+bench['width']
             assert bench['y'] < dog['y']+dog['height'] < bench['y']+bench['height']*.55
+            # The lamp foot is on the left of the mascot's standing area.
+            lamp = page.locator('#layered-lab-tools').bounding_box()
+            assert bench['x'] < lamp['x'] + lamp['width']*.095 < dog['x']
+            printer = page.locator('#layered-lab-core')
+            page.wait_for_function("() => document.getElementById('layered-lab-core').dataset.printModel")
+            first = printer.get_attribute('data-print-model')
+            # Clicking queues a new model, then the deposited layer count climbs.
+            page.mouse.click(*point(1011,638))
+            page.wait_for_function("old => document.getElementById('layered-lab-core').dataset.printModel !== old", arg=first)
+            model = printer.get_attribute('data-print-model')
+            layer = int(printer.get_attribute('data-print-layer'))
+            page.wait_for_function(
+                "([model,layer]) => { const p=document.getElementById('layered-lab-core').dataset; return p.printModel===model && +p.printLayer > layer; }",
+                arg=[model,layer])
+            printer.press('Enter')
+            page.wait_for_function("old => document.getElementById('layered-lab-core').dataset.printModel !== old", arg=model)
             # Wait for the actual artwork, then check the railing independently.
             page.wait_for_function("""() => {
                 const solid=(id,x,y)=>document.getElementById('layered-'+id)

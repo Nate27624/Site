@@ -1096,15 +1096,59 @@ sprite('lab-lining','Workshop • slate brickwork',[680,510,510,177],()=>{
  for(const [x,y,u,v] of [[692,660,798,617],[798,617,1054,674],[1079,661,1149,628]]){
   path('#211624',6,x,y,u,v);path('#745052',1.4,x,y-3,u,v-3);
  }
- halo(888,592,68,'#2168df',.18);halo(824,570,40,'#ff9127',.21);
+ const conduit=[799,542,851,554,860,551,1035,592,1041,597,1041,618];
+ path('#1c1526',4, ...conduit);
+ path('#71514a',1.5,...conduit);
+ path('#bc89603b',.75,800,541,851,553,860,550,1036,592);
+ for(const [x,y] of [[823,547],[973,578],[1020,588]]){
+  path('#39303e',4,x,y-2,x-1,y+2);path('#b78461',1.2,x,y-2,x-1,y+2);
+ }
+ halo(903,592,70,'#326add',.15);halo(824,570,40,'#ff9127',.21);
+ halo(851,616,35,'#eb9a52',.21);
+
 });
-sprite('lab-mat','Workshop • violet mat',[761,632,285,96],()=>{
+function paintWorkshopMat(){
  const rim=new Path2D('M9 42L96 2 280 41 190 89Z');
- g.fillStyle=ramp(40,15,60,90,'#302143','#563876','#493161');g.fill(rim);
- g.strokeStyle='#281a32';g.lineWidth=2.5;g.stroke(rim);
- path('#e59242',2.5,16,42,97,5,272,42,189,85,16,42);
- path('#ffde78',1,17,42,189,84,270,42);
- halo(195,37,47,'#5136d7',.17);
+ g.fillStyle='#231727';g.fill(new Path2D('M8 44L96 3 281 42 191 92Z'));
+ g.save();g.clip(rim);
+ g.fillStyle=ramp(60,12,99,92,'#241e39','#493453','#583b51','#35283f');g.fill(rim);
+ // Weave and embroidery are painted once in the floor plane, not in screen space.
+ const project=(u,v)=>[9+87*v+181*u+3*u*v,42-40*v+47*u-8*u*v];
+ const stitch=(color,width,points)=>path(color,width,...points.flatMap(([u,v])=>project(u,v)));
+ for(const [offset,step,color] of [[0,3,'#1c152e40'],[1,3,'#e5a28f22'],[2,3,'#e5a28f22']]){
+  g.strokeStyle=color;g.lineWidth=.5;g.beginPath();
+  for(let i=offset;i<1700;i+=step){
+   const u=(i*151%1709)/1709,v=(i*541%1699)/1699;
+   g.moveTo(...project(u,v));g.lineTo(...project(u+.008+i%4*.004,v));
+  }
+  g.stroke();
+ }
+ for(const [inset,color,width] of [[.045,'#bd7858',1.6],[.078,'#e8bc77',.9],[.112,'#8f5969',.65]]){
+  const v=inset*1.57;
+  stitch(color,width,[[inset,v],[1-inset,v],[1-inset,1-v],[inset,1-v],[inset,v]]);
+ }
+ for(let k=0;k<4;k++){
+  const u=k===0||k===3?.155:.845,v=k<2?.23:.77;
+  const sign=k===0||k===3?1:-1,side=k<2?1:-1;
+  for(const [reach,c] of [[.109,'#d5a06a'],[.075,'#a4656a']])
+   stitch(c,.75,[[u,v+side*reach],[u+sign*reach*.65,v+side*reach],[u+sign*reach*.65,v],[u+sign*reach,v],[u+sign*reach,v-side*reach*.5]]);
+  stitch('#e9bb7c',.65,[[u-.014,v],[u,v-.041],[u+.014,v],[u,v+.041],[u-.014,v]]);
+ }
+ for(const [u,v] of [[.34,.34],[.53,.47],[.72,.60]]){
+  stitch('#b886752e',.9,[[u-.10,v],[u,v-.18],[u+.10,v],[u,v+.18],[u-.10,v]]);
+ }
+ g.restore();
+ g.strokeStyle='#532e41';g.lineWidth=1.3;g.stroke(rim);
+}
+let workshopMat;
+sprite('lab-mat','Workshop • woven floor rug',[761,632,285,96],()=>{
+ if(!workshopMat){
+  workshopMat=document.createElement('canvas');workshopMat.width=570;workshopMat.height=192;
+  const previous=g;g=workshopMat.getContext('2d');g.scale(2,2);
+  g.lineCap=g.lineJoin='round';
+  try{paintWorkshopMat()}finally{g=previous}
+ }
+ g.drawImage(workshopMat,0,0,285,96);
 });
 labPart('server-rack','Workshop • twin servers',[715,541,98,126],[19,29,124,168],
  'M41 90L62 71 86 76 87 180 59 193 42 188Z M80 48L108 35 135 40 135 160 101 176 87 171 87 76 80 74Z',
@@ -1138,15 +1182,122 @@ labPart('lab-scope','Workshop • telemetry',[949,576,31,46],[308,69,40,58],
   paint();const q=t*.5+tau*Math.exp(-a*1.8);
   path('#93faff99',1,327,98,327+10*cos(q),98+13*sin(q));
  });
-labPart('lab-core','Workshop • glass fabrication chamber',[975,577,81,105],[340,69,106,148],
+// Miniature filament prints in the original chamber's glass aperture.
+function printShape(d,fill,stroke='#1f203d',line=.8){
+ if(!paths.has(d))paths.set(d,new Path2D(d));
+ const p=paths.get(d);g.fillStyle=fill;g.fill(p);
+ if(stroke){g.lineWidth=line;g.strokeStyle=stroke;g.stroke(p)}
+}
+const workshopPrints=[
+ ['Robot',23,10,'#8de6df',()=>{
+  printShape('M-8-15L3-18 9-14 8-5 2-2-9-5Z','#5cb8b8');
+  printShape('M-8-15L2-13 9-14 3-18Z','#bcf1e6');
+  printShape('M2-13L9-14 8-5 2-2Z','#3a8b9d');
+  printShape('M-8-13L2-11V-6L-8-8Z','#244262');
+  path('#d3fff1',1.4,-5,-10,-4.5,-9.8,-1,-9,-.5,-8.8);
+  path('#a1e6d5',.9,0,-16,0,-21,3,-22);oval(3,-22,1.4,1.4,'#ffd799');
+  printShape('M-8-5L2-2 7-3 6 0-1 2-9 0Z','#55969a');
+ }],
+ ['Rocket',26,9,'#fbd5a4',()=>{
+  printShape('M-5-8Q-6-16-1-22L1-26Q8-20 7-8L6-5 0-3-5-5Z','#f6ca9f');
+  printShape('M1-26Q8-20 7-8L6-5 3-5 3-17Z','#ce926d',null);
+  printShape('M-3-19L1-26 5-21 6-18 1-17Z','#f08f74');
+  printShape('M-5-11L-9-4V0L-4-3-1-6 2-5 7 0 8-4 6-11 4-7 0-6Z','#d86966');
+  oval(.5,-14,2.7,3.3,'#385b80','#ffe5bf',.85);
+ }],
+ ['Koi',18,15,'#ffbc88',()=>{
+  printShape('M-13-11Q-8-16-1-14Q5-14 8-9L14-14 13-8 16-5 8-5Q4 0-3-1Q-10-2-13-7Z','#f3b474');
+  printShape('M-10-10L-7-14-2-14Q4-13 1-10L-4-8Z','#fcdfb5',null);
+  printShape('M-6-10Q-3-14 1-14L4-10Q2-6-3-7Z','#e97d58',null);
+  printShape('M-1-7L3-4 0-2-4-3Z','#f9d2a2',null);
+  oval(-9,-9,.85,.85,'#312039');
+  oval(-1,0,5.2,1.8,'#5d7f9b','#283758',.65);
+ }],
+ ['Planter',24,10,'#bae0aa',()=>{
+  printShape('M-7-10L7-10 5 0 0 2-5 0Z','#e59577');
+  oval(0,-10,7.7,2.8,'#645064','#ffc197',1);
+  printShape('M-1-10L-5-17-10-19-10-15-4-11-2-10-3-20 1-24 4-21 2-13 6-18 10-19 9-14 3-10Z','#a2d391');
+  path('#d7eda8',.85,-1,-10,1,-20);path('#6d9f86',.9,0,-10,7,-16);
+ }],
+ ['Gem',25,11,'#dec6ff',()=>{
+  printShape('M-10-12L-4-22 1-25 8-19 11-9 5 0-5 0Z','#ad91e5');
+  printShape('M1-25L4-16 8-19Z','#e5cdff',null);
+  printShape('M-10-12L-5-13 4-16 1-25-4-22Z','#d2a9f2',null);
+  printShape('M4-16L8-19 11-9 5 0Z','#796abe',null);
+  path('#f7e1ff',1,-5,-13,4,-16,4,-4);
+ }],
+ ['Planet',25,13,'#b5c0ff',()=>{
+  printShape('M-1.6-8H1.6L2.6-2 4 0 0 2-4 0-2.6-2Z','#7590bb');
+  oval(0,-14,8,9,ramp(-6,-22,6,-6,'#b7d3ff','#7a96e7','#5568a3'),'#344575',.85);
+  g.save();g.rotate(-.27);oval(3.6,-13.5,13,3.2,null,'#eec896',1.8);g.restore();
+  oval(-3,-16,1.5,2.7,'#c5d9eb');
+ }]
+];
+const printDuration=10.8,printCycle=13.4,printerRun={start:0,index:0};
+function printerJob(t){
+ const elapsed=Math.max(0,t-printerRun.start);
+ return {index:(printerRun.index+Math.floor(elapsed/printCycle))%workshopPrints.length,progress:Math.min(1,(elapsed%printCycle)/printDuration)};
+}
+function advancePrinter(t){
+ printerRun.index=(printerJob(t).index+1)%workshopPrints.length;printerRun.start=t;paused=false;
+}
+const printerWindow=new Path2D('M352 110L404 122V157L352 146Z');
+labPart('lab-core','Workshop • 3D printer',[975,577,81,105],[340,69,106,148],
  'M345 98L375 84 375 76 435 88 435 98 440 100 440 110 437 112 437 197 411 212 345 196Z',
  (t,a,paint)=>{
-  paint();halo(390,142,38,'#4165ff',.27+.34*Math.exp(-a));
-  for(let j=0;j<14;j++){
-   const f=(j*.618+t*.31+Math.exp(-a))%1;
-   oval(390+sin(j*32+f*4)*14,153-f*36,1,1.25,'rgba(133,255,255,'+sin(PI*f)*.8+')');
+  paint();
+  const {index,progress}=printerJob(t),still=reduce.matches||!motion.checked;
+  const [name,height,width,color,model]=workshopPrints[index];
+  const done=still||progress===1,steps=height*1.4|0,layer=done?steps:Math.floor(progress*steps);
+  const printer=$('layered-lab-core');
+  if(printer.dataset.printModel!==name){
+   printer.dataset.printModel=name;printer.setAttribute('aria-label','Print next model. Current model: '+name);
   }
+  if(printer.dataset.printLayer!==String(layer))printer.dataset.printLayer=layer;
+  g.save();g.clip(printerWindow);
+  g.fillStyle=ramp(352,108,400,160,'#202748','#171e3f','#384f8a');g.fillRect(351,109,55,50);
+  // Rails, print bed, and cooler reflections remain behind the filament.
+  path('#617ab28c',1.45,356,114,356,143);path('#7b98dba8',1,401,122,401,154);
+  printShape('M356 143L379 136 402 144 396 154 369 149 356 146Z','#334967','#627da5');
+  printShape('M357 143L379 136 402 144 392 151 368 148Z','#657d9d','#8998b8',.65);
+  for(let i=0;i<4;i++)path('#9cb8cd42',.4,361+i*3,144+i*.8,380+i*4,138+i*1.45);
+  const x=379,y=146,reveal=layer/steps*height;
+  if(layer){
+   g.save();g.translate(x,y);
+   if(!done){
+    g.beginPath();g.rect(-18,-reveal,36,reveal+4);g.clip();
+   }
+   model();
+   g.restore();
+  }
+  const headX=done?397:x+width*.64*sin(progress*tau*17);
+  const headY=done?126:Math.max(124,y-reveal-1.6);
+  const barY=headY-3.7-(headX-356)*.13;
+  path('#242e54',2.9,356,barY,401,barY+5.85);
+  path('#91abc7',.9,356,barY-.45,401,barY+5.4);
+  oval(headX,headY-3.3,3.2,2.15,'#272a47','#a0b6d1',.6);
+  path(done?'#7696bb':color,1.35,headX,headY-3,headX,headY);
+  if(!done){
+   halo(headX,headY,5.2,color,.5);oval(headX,headY,.7,.62,'#fff3d1');
+  }
+  path('#a5b9fa20',1.2,353,111,353,146,404,154);
+  g.restore();
+  path('#242345',2.3,361,160,396,169);
+  path('#6392c3',.7,361,160.4,396,169.4);
+  if(layer){
+   const dx=35*layer/steps;path(color,.75,361,160.2,361+dx,160.2+dx*9/35);
+  }
+  for(let j=0;j<3;j++)oval(399+j*4,187+j*.85,.9,.65,j===0?(done?'#b3efc3':'#ffba75'):'#7fd8c7');
  });
+const printerControl=$('layered-lab-core');
+printerControl.tabIndex=0;
+printerControl.removeAttribute('aria-hidden');
+printerControl.setAttribute('role','button');
+printerControl.setAttribute('aria-label','Print next model');
+printerControl.addEventListener('keydown',event=>{
+ if(event.repeat||(event.key!=='Enter'&&event.key!==' '))return;
+ event.preventDefault();event.stopPropagation();advancePrinter(time);
+});
 labPart('lab-bin','Workshop • parts bin',[1034,636,22,42],[418,160,28,54],
  'M421 168L432 163 442 168 442 206 432 211 421 207Z');
 sprite('lab-shadow','Workshop • table shadow',[808,643,210,76],()=>{
@@ -1172,11 +1323,35 @@ benchPart('lab-bench','Workshop • oak workbench',[165,141,203,109],
    c.fillStyle=i%2?'#88322022':'#ffefa53b';
    c.beginPath();c.ellipse(173+i*47%183,147+i*31%52,2+i%8,.48,.22,0,tau);c.fill();
   }
-  c.strokeStyle='#ffda83';c.lineWidth=2;c.stroke(top);
+  c.strokeStyle='#a1503260';c.lineWidth=.8;
+  for(const [x,y,u,v] of [[190,162,308,189],[207,155,326,182],[228,150,342,177]]){
+   c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x+37,y+7,u-28,v-8,u,v);c.stroke();
+  }
+  c.strokeStyle='#ffd584';c.lineWidth=1.35;c.stroke(top);
+  const pool=c.createRadialGradient(201,169,0,201,169,46);
+  pool.addColorStop(0,'#ffe3a55c');pool.addColorStop(1,'#ffca7800');
+  c.fillStyle=pool;c.fillRect(169,145,188,53);
  });
-benchPart('lab-tools','Workshop • instruments',[180,128,164,68],
- 'M185 162V138L199 131 214 135 214 150 212 151 212 167 202 170 193 167 193 164Z M256 181L264 176 268 178 260 183Z M277 178L294 171 312 175 312 184 295 191 277 187Z M308 168V146L318 141 319 134 322 133 323 142 334 145 334 169 324 174Z M321 184L326 180 329 181 326 185Z',
- (t,a,paint)=>{paint();halo(324,156,6,'#3ce6ff',.4+.15*sin(t*2)+.4*Math.exp(-a))});
+benchPart('lab-tools','Workshop • task lamp and instruments',[175,110,169,88],
+ 'M193 151L212 153 212 167 202 170 193 167Z M256 181L264 176 268 178 260 183Z M277 178L294 171 312 175 312 184 295 191 277 187Z M308 168V146L318 141 319 134 322 133 323 142 334 145 334 169 324 174Z M321 184L326 180 329 181 326 185Z',
+ (t,a,paint)=>{
+  contact(189,164,14,3);paint();
+  // Feet and hinge are aligned to the same projected oak as the dog.
+  oval(191,162,9,3.9,'#4b2931','#311c27',1);
+  oval(191,161,8,2.5,ramp(185,159,196,162,'#a7613c','#f0b571','#8a4835'),'#57302b',.85);
+  path('#422435',3.4,190,160,185,136,199,125);
+  path('#c48659',1.6,190,159,185,136,199,125);
+  oval(185,136,1.95,1.95,'#dcaa6c','#583033',.65);
+  oval(198.8,125.1,2.6,2.1,'#e5ab67','#5d3435',.8);
+  const shade=new Path2D('M197 127Q199 121 205 124L215 131 207 138 197 131Z');
+  g.fillStyle=ramp(199,124,212,136,'#9f5940','#d9985d','#6f3c39');g.fill(shade);
+  g.strokeStyle='#4e2b31';g.lineWidth=1;g.stroke(shade);
+  const lip=new Path2D('M207 138Q206 134 215 131Q216 134 211 137Z');
+  g.fillStyle='#ffe2a3';g.fill(lip);
+  path('#ffce81',.65,199,126,205,125,213,130);
+  halo(211,135,13,'#ffc274',.17+.13*Math.exp(-Math.max(0,a)));
+  halo(324,156,6,'#3ce6ff',.33+.14*sin(t*2)+.32*Math.exp(-Math.max(0,a)));
+ });
 labPart('lab-ivy','Workshop • hanging fern',[1077,580,26,57],[451,61,40,89],
  'M454 72L466 65 477 63 489 66 483 73 489 80 481 82 487 91 481 92 486 105 479 101 481 113 477 114 480 126 474 120 469 131 466 119 461 141 456 136 458 118 453 121 456 109 451 104 456 96 452 89 459 83Z',
  (t,a,paint)=>pivot(469,67,.017*sin(t*.8)+.09*sin(a*5)*Math.exp(-a),paint));
@@ -1707,6 +1882,7 @@ stage.addEventListener('click',e=>{
  }).sort((a,b)=>Number(b.c.style.zIndex)-Number(a.c.style.zIndex));
  if(matches.length){const hit=matches[0];
  if(hit.id==='mailbox'||hit.id.startsWith('mail-'))stage.dispatchEvent(new Event('open-mailbox'));
+ if(hit.id==='lab-core')advancePrinter(time);
  if(!motion.checked||reduce.matches)return;
  hit.at=time;hit.settled=false;
  if(libraryIds.includes(hit.id))for(const id of libraryIds)toggleShelf(id,time);
