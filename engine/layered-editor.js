@@ -958,8 +958,11 @@ function palm(t,a){
 // Reuse a mirrored crop of the actual pond rocks. Keep its weight on the
 // old pot's foot at (435, 612), just inside the terrace's sloped front lip.
 const pondStone=new Path2D('M371 659L375 655 381 652 387 650.5 393 650.5 400 652.5 404 655 407 660 409 664.5 407 669.5 403 672.5 395 674.5 387 674.5 380 673 376 670 373 666Z');
-sprite('pond-frog','Pond • frog on a stone',[415,579,40,36],()=>{
+let frogState='perched';
+stage.dataset.pondFrog=frogState;
+function paintFrogRock(){
  if(!accents.naturalWidth)return;
+ g.save();
  g.save();g.translate(20,32);g.rotate(-.26);
  oval(0,0,17.2,2.7,'#36243669');
  oval(-1,-.25,9,1.35,'#2d1e3293');g.restore();
@@ -969,11 +972,16 @@ sprite('pond-frog','Pond • frog on a stone',[415,579,40,36],()=>{
  g.drawImage(accents,0,0);
  g.restore();
 
- g.translate(0,-2);
+ if(frogState==='perched'){
+  g.translate(0,-2);drawPondFrog();
+ }
+ g.restore();
+}
+function drawPondFrog(grounded=true){
  // Small, low profile frog facing the pond. Soft moss tones, mottled back,
  // and one eye glint use the same scale as the other shoreline details.
  function facet(d,color){g.fillStyle=color;g.fill(new Path2D(d))}
- oval(20.3,19.3,8.2,2.2,'#392e304f');
+ if(grounded)oval(20.3,19.3,8.2,2.2,'#392e304f');
  facet('M12 15.4L13.5 13.6 13.9 11 15.1 9.7 17.1 9.8 18.4 11.5 20.7 11.4 23.3 12.3 26.1 14.1 27.8 16.8 27.3 18.7 25.3 19.5 21.3 19.2 19.5 20.6 16.8 20.6 17.4 18.7 14.2 18 12.6 17.2Z',
   ramp(15,10,21,20,'#6f7943','#4c6840','#394a38'));
  facet('M12.3 15.7L14.2 13.7 14.6 11.1 15.8 10.3 17.1 10.6 17.8 12.4 20 12.4 22.8 13.2 23.7 14.1 20.7 15 16 15.2 14.5 16.5Z',
@@ -988,11 +996,98 @@ sprite('pond-frog','Pond • frog on a stone',[415,579,40,36],()=>{
  oval(15.25,12.1,.69,.89,'#2a342b');
  g.fillStyle='#e4cb92';g.fillRect(14.9,11.35,.52,.4);
  path('#5e6344',.6,12.7,16.45,14.3,16.9,16.3,16.7);
-});
+}
+sprite('pond-frog','Pond • frog on a stone',[415,579,40,36],paintFrogRock);
+const frogRock=objects.at(-1),frogFlight=document.createElement('canvas'),frogHit=document.createElement('button');
+frogFlight.id='layered-pond-frog-flight';frogFlight.setAttribute('aria-hidden','true');
+frogFlight.hidden=true;frogFlight.width=220;frogFlight.height=170;
+frogHit.id='layered-pond-frog-hit';frogHit.type='button';frogHit.hidden=true;
+frogHit.setAttribute('aria-label','Make the pond frog jump into the water');
+frogHit.style.cssText='background:none;border:0;padding:0;border-radius:40%;cursor:pointer;touch-action:manipulation';
+frogFlight.style.pointerEvents='none';
+function placeFrogLayer(el,x,y,w,h){
+ Object.assign(el.style,{position:'absolute',left:x/1344*100+'%',top:y/756*100+'%',width:w/1344*100+'%',height:h/756*100+'%'});
+}
+placeFrogLayer(frogFlight,349,526,110,85);
+placeFrogLayer(frogHit,421,582,25,22);
+stage.append(frogFlight,frogHit);
+function syncFrogLayers(){
+ const visible=!frogRock.c.hidden&&!!accents.naturalWidth;
+ frogHit.hidden=!visible||frogState!=='perched';
+ frogFlight.hidden=!visible||frogState==='perched';
+ frogHit.style.zIndex=String(Number(frogRock.c.style.zIndex)+2);
+ const splashLayer=$('layered-spillway'),pondDepth=Number(splashLayer?.style.zIndex)||270;
+ frogFlight.style.zIndex=String(frogState==='water'?pondDepth+1:Number(frogRock.c.style.zIndex)+1);
+}
+new MutationObserver(syncFrogLayers).observe(frogRock.c,{attributes:true,attributeFilter:['hidden','style']});
 stage.addEventListener('accent-atlas-ready',()=>{
- const frog=objects.find(o=>o.id==='pond-frog');
- frog.settled=false;frog.next=0;
+ frogRock.settled=false;frogRock.next=0;syncFrogLayers();
 },{once:true});
+function setFrogState(state){
+ frogState=state;stage.dataset.pondFrog=state;syncFrogLayers();
+}
+const divePoint=[378,572];
+function paintFrogFlight(phase){
+ const old=g;g=frogFlight.getContext('2d');
+ g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,110,85);g.save();g.translate(-349,-526);
+ const [x,y]=divePoint;
+ if(phase<.7){
+  const q=Math.max(0,(phase-.09)/.61);
+  if(q===0){
+   const crouch=sin(Math.min(1,phase/.09)*PI/2);
+   g.translate(415,577+2*crouch);g.scale(1,.96-.12*crouch);
+  }else{
+   const launchX=434-56*q,launchY=594+(y-594)*q-24*4*q*(1-q);
+   g.translate(launchX,launchY);g.rotate(.35*(1-2*q));g.scale(1+.23*sin(q*PI),.99-.17*sin(q*PI));
+   g.translate(-19,-17);
+  }
+  drawPondFrog(false);
+ }else{
+  const t=Math.min(1,(phase-.7)/.58);
+  if(t<1){
+   for(let j=0;j<2;j++){
+    const f=Math.max(0,Math.min(1,t*1.28-j*.22));
+    if(f>0&&f<1)oval(x,y,3+18*f,1.3+5.4*f,null,'rgba(179,239,238,'+(.6*(1-f))+')',.8);
+   }
+   for(let j=0;j<7;j++){
+    const lifespan=Math.min(1,t*1.65),dir=(j-3)/3,h=3+(j*3)%8;
+    if(lifespan<1)oval(x+dir*(4+12*lifespan),y-4*h*lifespan*(1-lifespan),.65,.8,
+     'rgba(188,244,244,'+(.72*(1-lifespan))+')');
+   }
+  }
+  // Only the head stays above the waterline. This is the new resting state.
+  if(t>.25){
+   const lift=Math.min(1,(t-.25)*2.9);
+   g.globalAlpha=lift;
+   oval(x+.8,y+1.35,6,2,'#22585087');
+   oval(x,y-.4,4.1,1.8,'#60764f');
+   oval(x-1.9,y-1.65,1.2,1.05,'#9d9c62');oval(x+1.4,y-1.8,1.15,1,'#9d9c62');
+   oval(x-1.94,y-1.76,.45,.49,'#2b3732');oval(x+1.35,y-1.9,.42,.46,'#2b3732');
+   path('#87c9c487',.63,x-5,y+1.65,x-2.8,y+2.1,x+2.6,y+2.17,x+4.95,y+1.59);
+  }
+ }
+ g.restore();g=old;
+}
+frogHit.addEventListener('click',event=>{
+ if(frogState!=='perched'||!accents.naturalWidth||stage.classList.contains('layout-editing'))return;
+ event.stopPropagation();
+ // Lock immediately so rapid clicks cannot restart the same frog.
+ setFrogState('jumping');
+ const old=g;g=frogRock.ctx;
+ g.setTransform(frogRock.density,0,0,frogRock.density,0,0);
+ g.clearRect(0,0,frogRock.w,frogRock.h);paintFrogRock();g=old;
+ if(reduce.matches||!motion.checked){
+  setFrogState('water');paintFrogFlight(1.28);return;
+ }
+ const start=performance.now();
+ function hop(now){
+  const elapsed=(now-start)/1000;
+  if(elapsed>=1.28){setFrogState('water');paintFrogFlight(1.28);return}
+  if(elapsed>=.7&&frogState!=='water')setFrogState('water');
+  paintFrogFlight(elapsed);requestAnimationFrame(hop);
+ }
+ paintFrogFlight(0);requestAnimationFrame(hop);
+});
 art('study-palm','Study palm',[818,374,52,64],[300,510,70,81],palm);
 // Outer islands float together with their own water and reflected light.
 
@@ -1679,6 +1774,24 @@ function fitPondRim(c){
   c.strokeStyle='#30283ca6';c.lineWidth=.95;c.stroke();
   c.beginPath();c.moveTo(f[0]+.1,f[1]-.1);c.lineTo(g[0]+.1,g[1]-.4);
   c.strokeStyle='#304e6780';c.lineWidth=.65;c.stroke();
+ }
+ // The new shoots grow from the landward joints, leaving the stone tops
+ // and water faces readable. All foliage is painted into the cached bank.
+ for(const [x,y,scale,turn] of [[424.8,561.8,.89,-.24],[419.4,574.8,.95,.17],[412.9,585.2,.78,-.23]]){
+  c.save();c.translate(x,y);c.rotate(turn);c.scale(scale,scale);
+  const blades=[
+   ['M0 0Q-3-4-6-3Q-5-1 0 0Z','#5d6841'],
+   ['M0 0Q-4-7-6-6Q-5-3 0 0Z','#899154'],
+   ['M0 0Q-1-6 0-8Q2-6 0 0Z','#697849'],
+   ['M0 0Q1-7 4-7Q4-4 0 0Z','#a4a96a'],
+   ['M0 0Q3-4 6-3Q4-.7 0 0Z','#697848'],
+   ['M0 0Q3-2 5-1Q4 .8 0 0Z','#52613c']
+  ];
+  c.fillStyle='#49334072';c.beginPath();c.ellipse(.5,.5,4,1,0,0,2*Math.PI);c.fill();
+  for(const [outline,color] of blades){c.fillStyle=color;c.fill(new Path2D(outline))}
+  c.fillStyle='#c2bb78';c.fillRect(2.9,-6.2,1,.85);
+  c.fillStyle='#ac836b';c.fillRect(-5,-4.7,.9,.78);
+  c.restore();
  }
  c.restore();
 }
