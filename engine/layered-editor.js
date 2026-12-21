@@ -1780,6 +1780,22 @@ function fitPondRim(c){
   c.beginPath();c.moveTo(f[0]+.1,f[1]-.1);c.lineTo(g[0]+.1,g[1]-.4);
   c.strokeStyle='#304e6780';c.lineWidth=.65;c.stroke();
  }
+ // Low moss follows the top bevels, not the vertical water faces.
+ // Staggering these patches softens the join from the round boulders to the coping.
+ for(const [i,[x,y,w,h]] of [[347,526,4.8,1.9],[355,527,3.4,1.5],
+    [366,528,3,1.3],[375,532,4.6,1.55],[390,537,3.4,1.2],[401,540,4.6,1.45],
+    [413,545,3.6,1.3],[419,553,2.8,1.1],[420,559,3.1,1.2],[417,568,3.0,1.3],
+    [413,576,2.7,1.15],[409,584,2.9,1.35]].entries()){
+  c.fillStyle='#55563eb5';
+  rimPath(c,[[x-w,y],[x-w*.53,y-h],[x+w*.21,y-h*.76],[x+w,y+.1],
+   [x+w*.48,y+h],[x-w*.4,y+h*.7]]);
+  c.fill();
+  for(let j=0;j<9;j++){
+   const dx=(((j*13+i*7)%19)/18-.5)*w*1.36,dy=(((j*11+i*3)%17)/16-.5)*h;
+   c.fillStyle=['#899053c7','#acac69b3','#71814bdb','#b7aa738a'][j%4];
+   c.fillRect(x+dx,y+dy,.55+(j%3)*.25,.55+(j%2)*.23);
+  }
+ }
  // The new shoots grow from the landward joints, leaving the stone tops
  // and water faces readable. All foliage is painted into the cached bank.
  for(const [x,y,scale,turn] of [[425.3,561.9,1.05,-.29],[422.4,567.9,.84,.36],[419.4,574.8,1.12,.17],[416.2,580.7,.85,-.39],[412.9,585.2,.99,-.23],[409.7,589.6,.57,.51]]){
@@ -2184,8 +2200,37 @@ function shoreChip(x,y,w,h,turn,cool){
  path(cool?'#a19b9aaf':'#ceb295ad',.55,-.38*w,-.19*h,-.17*w,-.37*h,.15*w,-.34*h);
  g.restore();
 }
-sprite('pond-bank-weathering','Shoreline • damp stones and moss',[150,485,296,111],()=>{
+sprite('pond-bank-weathering','Shoreline • damp stones and moss',[150,485,306,123],()=>{
  g.translate(-150,-485);
+ // A shallow gravel shoulder tapers inland past the rounded right corner.
+ const shoulder=[
+  [346,519,15,6,.25],[362,523,12,6,.26],[378,527,13,6,.28],
+  [395,533,14,6,.32],[411,540,13,6,.34],[424,549,10,6,.52],
+  [431,558,10,7,-.62],[430,569,11,6,-.49],[425,579,10,5,-.55],
+  [423,590,11,6,-.46],[418,597,10,5,-.27]
+ ];
+ for(const [i,[x,y,w,h,a]] of shoulder.entries()){
+  groundStain(x,y,w,h,a,[[0,'#655944bc'],[.48,'#82704c94'],[.77,'#947a543a'],[1,'#a5835b00']]);
+  for(const [j,dx,dy,k] of (i%3===1?[[0,-3,.8,1],[2,5,1,.56]]:[[1,2,-1.8,.72]])){
+   shoreChip(x+dx,y+dy,(3.8+i%3)*k,2.25*k,a+(j%2?.38:-.25),(i+j)%4!==0);
+  }
+ }
+ // Several creeping, horizontal moss mats bridge the coping and the tiles.
+ for(const [i,[x,y,w,h,a]] of [[352,525,13,3.2,.22],[381,533,10,2.9,.28],
+    [410,543,12,3.4,.32],[430,556,8,3.1,-.71],[424,575,9,3.7,-.82],
+    [419,589,12,4.2,-.61]].entries()){
+  g.save();g.translate(x,y);g.rotate(a);
+  groundStain(0,0,w,h*1.5,0,[[0,'#4d5234dd'],[.51,'#60613bcc'],[.76,'#77774972'],[1,'#8c7a4c00']]);
+  for(let j=0;j<30;j++){
+   const u=(((j*37+i*11)%97)/48-1)*w,v=(((j*19+i*13)%83)/41-1)*h;
+   const r=Math.hypot(u/w,v/h);
+   if(r>.91)continue;
+   g.globalAlpha=Math.min(1,(1-r)*2.7);
+   g.fillStyle=['#525d36','#727c43','#858e4b','#a0a261','#6b693e'][j%5];
+   g.fillRect(u,v,1+(j%4)*.56,.62+(j%3)*.54);
+  }
+  g.restore();
+ }
  const samples=[
   [168,504,18,7,.10],[188,505,16,7,.18],[209,504,17,7,-.08],
   [228,509,16,7,.19],[251,510,20,8,.13],[271,512,16,6,.16],
@@ -2257,7 +2302,7 @@ sprite('cherry-soil-apron','Cherry tree • soil at the root flare',[90,483,100,
 // duplicated broken trunk rather than taking pixels from the live tree.
 nookPart('tree-roots','Cherry tree • shore plants and stones',[78,478,94,56],[0,0,118,70],
  'M1 46L9 39 18 41 25 32 31 33 35 39 38 43 46 42 54 39 60 38 66 42 74 46 85 49 94 42 104 41 116 47 109 53 87 51 75 60 62 55 51 64 32 58 24 53 10 55Z',null,104,617);
-let turtleState='bank',turtlePose=0;
+let turtleState='bank',turtlePose=0,turtleTarget=0,turtleFrame=0;
 stage.dataset.pondTurtle=turtleState;
 stage.dataset.pondTurtleFacing='waterfall';
 function renderPondTurtle(){
@@ -2338,11 +2383,12 @@ function renderPondTurtle(){
 sprite('pond-turtle','Pond • waterfall turtle',[109,483,40,29],renderPondTurtle);
 const turtlePerch=objects.at(-1),turtleHit=document.createElement('button');
 turtleHit.id='layered-pond-turtle-hit';turtleHit.type='button';turtleHit.hidden=true;
-turtleHit.setAttribute('aria-label','Make the pond turtle meditate');
+turtleHit.setAttribute('aria-label','Toggle pond turtle meditation');
 turtleHit.style.cssText='background:none;border:0;padding:0;border-radius:40%;cursor:pointer;touch-action:manipulation';
 placePondLayer(turtleHit,111,487,35,24);stage.append(turtleHit);
+turtleHit.setAttribute('aria-pressed','false');
 function syncTurtleHit(){
- turtleHit.hidden=turtlePerch.c.hidden||turtleState!=='bank';
+ turtleHit.hidden=turtlePerch.c.hidden;
  turtleHit.style.zIndex=String(Number(turtlePerch.c.style.zIndex)+2);
 }
 new MutationObserver(syncTurtleHit).observe(turtlePerch.c,{attributes:true,attributeFilter:['style','hidden']});
@@ -2358,18 +2404,24 @@ function paintTurtlePose(p){
  g=prev;
 }
 turtleHit.addEventListener('click',event=>{
- if(turtleState!=='bank'||stage.classList.contains('layout-editing'))return;
+ if(stage.classList.contains('layout-editing'))return;
  event.stopPropagation();
- if(!motion.checked||reduce.matches){setTurtleState('posed');paintTurtlePose(1);return}
- setTurtleState('posing');
- const start=performance.now();
- function settle(now){
-  const p=Math.min(1,(now-start)/980);
-  paintTurtlePose(p*p*(3-2*p));
-  if(p<1)requestAnimationFrame(settle);
-  else setTurtleState('posed');
+ turtleTarget=1-turtleTarget;
+ turtleHit.setAttribute('aria-pressed',String(turtleTarget===1));
+ cancelAnimationFrame(turtleFrame);
+ const from=turtlePose,to=turtleTarget,end=to?'posed':'bank';
+ if(!motion.checked||reduce.matches||Math.abs(to-from)<.001){
+  paintTurtlePose(to);setTurtleState(end);return;
  }
- requestAnimationFrame(settle);
+ setTurtleState(to?'posing':'resting');
+ const start=performance.now(),duration=Math.max(160,980*Math.abs(to-from));
+ function settle(now){
+  const p=Math.min(1,Math.max(0,(now-start)/duration));
+  paintTurtlePose(from+(to-from)*p*p*(3-2*p));
+  if(p<1)turtleFrame=requestAnimationFrame(settle);
+  else setTurtleState(end);
+ }
+ turtleFrame=requestAnimationFrame(settle);
 });
 sprite('pond-petals','Cherry tree • drifting petals',[152,393,123,186],t=>{
  for(let i=0;i<5;i++){

@@ -204,6 +204,10 @@ main[data-view="full"] #world-hint{max-width:calc(100% - 24px)}
 main[data-mask-editor="true"] .actor-layer:not([data-actor="cursor-bot"]) .stair-foreground,main[data-mask-editor="true"] :is(#cursor-bot,#layered-player)[hidden]~.stair-foreground{visibility:hidden!important}
 
 /* The source-art homepage is separate from the legacy source coordinates. */
+.layered-home body{-webkit-user-select:none;user-select:none}
+.layered-home :is(input,textarea,[contenteditable]:not([contenteditable="false"])){
+ -webkit-user-select:text;user-select:text
+}
 #layered-world{display:none}
 .layered-home #layered-world{margin:0;display:grid;position:absolute;inset:0;place-items:center;background:#101829;overflow:hidden}
 .layered-home #world-view,.layered-home #world-hint,.layered-home #dialogue,.layered-home #hud .controls,.layered-home #hud .note,.layered-home #view-toggle{display:none!important}
@@ -3690,7 +3694,7 @@ if(!dest&&!queue.length&&dialog.hidden&&document.activeElement!==$("query")&&t-l
 const cycle=Math.floor(t/350)%16;const ix=cycle<10?0:[1,2,3,2,1,0][cycle-10];setFrame(t<reactionUntil?"joyful":idle[ix]);raf=requestAnimationFrame(tick);}
 place();renderCleaner();renderVisitor();syncMotion();
 $("search-form").addEventListener("submit",e=>{if(!$("query").value.trim())e.preventDefault();});
-})();</script><script src="engine/layered-home.js?v=160"></script><script src="engine/layered-player.js?v=172"></script><style>#layered-stage.layout-editing canvas.realm-sprite[data-layout-id]{pointer-events:auto!important;cursor:grab}</style><script src="engine/gpu-petals.js?v=144"></script><script src="engine/layered-editor.js?v=188"></script><script type="module" src="engine/kitchen-sprites.js?v=160"></script><style>
+})();</script><script src="engine/layered-home.js?v=160"></script><script src="engine/layered-player.js?v=172"></script><style>#layered-stage.layout-editing canvas.realm-sprite[data-layout-id]{pointer-events:auto!important;cursor:grab}</style><script src="engine/gpu-petals.js?v=144"></script><script src="engine/layered-editor.js?v=189"></script><script type="module" src="engine/kitchen-sprites.js?v=160"></script><style>
 #layered-stage #layered-observatory-rail{z-index:100!important}
 #layered-stage #layered-player{transform:none!important;z-index:2147483646!important;opacity:1!important;width:30px;height:32px;filter:drop-shadow(0 1px 1px #25172866)}
 #layered-stage #layered-player .bot-wheel{width:11px;height:12px;bottom:0;left:2px;z-index:2}
@@ -3740,6 +3744,13 @@ let start=0,n=0,slow=0,last=0;function tick(t){if(last&&t>last){gaps.push(t-last
 (()=>{const h=document.getElementById('temporary-fps');if(!h)return;const panel=document.createElement('div');panel.style.cssText='position:fixed;bottom:45px;left:12px;z-index:2147483647;background:#171421;color:white;padding:6px;font:12px monospace;display:flex;gap:5px';const saved=new Map(),ids=['layered-motion-toggle','layered-tree-sway-toggle','layered-monitor-motion'];let mode=0;const button=document.createElement('button');button.textContent='Profile: normal';button.onclick=()=>{mode=(mode+1)%4;for(const id of ids){const e=document.getElementById(id);if(!e)continue;if(!saved.has(id))saved.set(id,e.checked);e.checked=mode===0?saved.get(id):false;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));}document.documentElement.classList.toggle('profile-static',mode>=2);document.documentElement.classList.toggle('profile-hidden',mode===3);button.textContent=['Profile: normal','Profile: motion off','Profile: static scene','Profile: scene hidden'][mode]};panel.append(button);document.documentElement.append(panel)})();
 </script><style>html.profile-static #layered-stage,html.profile-static #layered-stage *{animation-play-state:paused!important;transition:none!important;filter:none!important;backdrop-filter:none!important}</style><style>html.profile-hidden #layered-stage{visibility:hidden!important}</style><script>
 (()=>{if(!document.getElementById('temporary-fps'))return;const panel=document.createElement('pre');panel.style.cssText='position:fixed;right:12px;bottom:12px;z-index:2147483647;background:#171421ed;color:white;padding:10px;font:11px monospace;pointer-events:none;max-width:45vw';document.documentElement.append(panel);let long=0;try{new PerformanceObserver(l=>{long+=l.getEntries().length}).observe({type:'longtask',buffered:true})}catch{}setInterval(()=>{if(document.hidden)return;const stage=document.getElementById('layered-stage');if(!stage)return;const a=[...stage.querySelectorAll('canvas')].filter(c=>!c.hidden),p=Object.entries(stage.roomProfile||{}).sort((a,b)=>b[1].ms-a[1].ms).slice(0,6);const k=[...stage.querySelectorAll('[data-effect-ms],[data-paint-ms]')].map(e=>(e.id||'kitchen')+' '+(e.dataset.effectMs||'')+' / '+(e.dataset.paintMs||'')+' ms');panel.textContent=['RENDER PROFILE','Canvas: '+a.length+' | '+(a.reduce((n,c)=>n+c.width*c.height,0)/1e6).toFixed(1)+' MP','Long tasks: '+long,'Budget: '+(stage.roomScheduler?.budget??0).toFixed(2)+' ms','Scheduler: '+(stage.roomScheduler?.painted??0)+'/'+(stage.roomScheduler?.due??0)+' | '+(stage.roomScheduler?.ms??0).toFixed(1)+' ms','Petal renderer: '+(stage.dataset.gpuPetals||'canvas'),'Top room draw costs:',...p.map(([id,v])=>id+' '+v.ms.toFixed(2)+' ms | '+(v.pixels/1e6).toFixed(2)+' MP'),...k].join('\n')},1000)})();
-</script><style>@keyframes realm-water-shimmer{from{opacity:.35}to{opacity:1}}</style><style>@keyframes realm-dome-twinkle{from{opacity:.94}to{opacity:1}}</style><script src="engine/daily-deep-dive.js?v=189"></script></body></html>
+</script><style>@keyframes realm-water-shimmer{from{opacity:.35}to{opacity:1}}</style><style>@keyframes realm-dome-twinkle{from{opacity:.94}to{opacity:1}}</style><script src="engine/daily-deep-dive.js?v=190"></script><script>
+if(document.documentElement.classList.contains('layered-home')){
+ document.addEventListener('dragstart',event=>{
+  if(!event.composedPath().some(node=>node instanceof HTMLElement&&
+     (node.matches('input,textarea')||node.isContentEditable)))event.preventDefault();
+ },true);
+}
+</script></body></html>
 
 <style>html.realm-background #layered-stage,html.realm-background #layered-stage *{animation-play-state:paused!important}</style><script>document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('realm-background',document.hidden));document.documentElement.classList.toggle('realm-background',document.hidden);</script>

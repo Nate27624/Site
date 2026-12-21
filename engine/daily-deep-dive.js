@@ -67,6 +67,7 @@ const surface=`<svg class="water-sheet" viewBox="0 0 460 310" preserveAspectRati
  </g>
 </svg>`;
 shadow.innerHTML=`<style>
+ :host,*{-webkit-user-select:none;user-select:none}
  :host{--cream:#fff2cd;--aqua:#b4eee7;color:var(--cream);font:500 14px/1.4 system-ui,sans-serif}
  *,*::after,*::before{box-sizing:border-box}
  [hidden]{display:none!important}

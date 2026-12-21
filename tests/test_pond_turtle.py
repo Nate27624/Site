@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=212'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=213'
 try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -29,7 +29,7 @@ try:
             stage = page.locator('#layered-stage')
             shore = page.locator('#layered-tree-roots')
             turtle = page.locator('#layered-pond-turtle')
-            button = page.get_by_role('button', name='Make the pond turtle meditate')
+            button = page.get_by_role('button', name='Toggle pond turtle meditation')
             raw_button = page.locator('#layered-pond-turtle-hit')
             expect(button).to_be_visible()
             page.wait_for_function("""()=>{
@@ -56,10 +56,11 @@ try:
                 window.turtleFrames=new Set();
                 new MutationObserver(()=>{
                     window.turtleStates.push(s.dataset.pondTurtle);
-                    if(s.dataset.pondTurtle==='posing'){
+                    if(['posing','resting'].includes(s.dataset.pondTurtle)){
+                        const direction=s.dataset.pondTurtle;
                         const c=document.getElementById('layered-pond-turtle');
                         const sample=()=>{
-                            if(s.dataset.pondTurtle!=='posing')return;
+                            if(s.dataset.pondTurtle!==direction)return;
                             window.turtleFrames.add(c.toDataURL());
                             requestAnimationFrame(sample);
                         };
@@ -72,7 +73,8 @@ try:
             else:
                 button.click()
             expect(stage).to_have_attribute('data-pond-turtle', 'posed')
-            expect(raw_button).to_be_hidden()
+            expect(raw_button).to_be_visible()
+            expect(raw_button).to_have_attribute('aria-pressed', 'true')
             expect(turtle).to_be_visible()
             assert turtle.bounding_box()==anchor
             assert turtle.evaluate("""c=>{
@@ -85,8 +87,26 @@ try:
             states=page.evaluate('window.turtleStates')
             if not touch:
                 assert 'posing' in states and page.evaluate('window.turtleFrames.size')>=5
+            page.evaluate('window.turtleFrames.clear()')
+            if touch:
+                button.tap()
+            else:
+                button.press('Enter')
+            expect(stage).to_have_attribute('data-pond-turtle', 'bank')
+            expect(raw_button).to_have_attribute('aria-pressed', 'false')
+            assert turtle.evaluate('c=>c.toDataURL()')==before
+            if not touch:
+                assert 'resting' in page.evaluate('window.turtleStates')
+                assert page.evaluate('window.turtleFrames.size')>=5
+                # Interrupt a rise, then make sure the cancelled animation cannot
+                # leave a queued frame that changes the turtle after it rests.
+                raw_button.dispatch_event('click')
+                page.wait_for_timeout(280)
+                raw_button.dispatch_event('click')
+                expect(stage).to_have_attribute('data-pond-turtle', 'bank')
+                page.wait_for_timeout(850)
+                assert turtle.evaluate('c=>c.toDataURL()')==before
             raw_button.dispatch_event('click')
-            assert page.evaluate('window.turtleStates')==states
             expect(stage).to_have_attribute('data-pond-turtle', 'posed')
             expect(stage).to_have_attribute('data-pond-frog', 'perched')
             assert not errors,errors
@@ -94,4 +114,4 @@ try:
         browser.close()
 finally:
     server.shutdown()
-print('The turtle faces the waterfall and holds its meditation pose after mouse or touch')
+print('The turtle faces the waterfall and toggles meditation without jumping or losing its hit area')
