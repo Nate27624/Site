@@ -864,7 +864,7 @@ stage.addEventListener('sit',({detail})=>{
 });
 new ResizeObserver(()=>{if(seat?.sofa)pressCushion(seat,0)}).observe(stage);
 const seats=[
- {area:[306,447,367,492],x:336,y:476,dir:-2.44,wii:true},
+ {area:[306,449,367,492],x:328,y:466,dir:Math.atan2(410-466,266-328),wii:true},
  {area:sofaArea,x:393,y:402,dir:-1.03,sofa:true},
  {area:[961,381,1023,457],x:991,y:427,dir:-2},
  {area:[1107,184,1172,248],x:1137,y:224,dir:-2.3}

@@ -22,7 +22,7 @@ try:
             page = browser.new_page(viewport={'width': 1344, 'height': 756}, reduced_motion=reduced)
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
-            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=216')
+            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=217')
             screen = page.locator('#layered-mountain-screen')
             seat = page.locator('#layered-lounge-beanbag')
             expect(screen).to_be_visible()
@@ -53,13 +53,34 @@ try:
             remote=player.locator('.wii-remote')
             for name in ('lounge-wii-console','lounge-snes-console'):
                 expect(page.locator('#layered-'+name)).to_be_visible()
+            assert stage.evaluate('''s=>{
+                // Both consoles have opaque faces on the same recessed shelf,
+                // not outside the uprights or across the exposed front lip.
+                const alpha=(id,x,y)=>document.getElementById('layered-'+id)
+                    .getContext('2d').getImageData((x-236)*2,(y-437)*2,1,1).data[3];
+                return alpha('lounge-wii-console',250,465)>240
+                    && alpha('lounge-snes-console',283,455)>240
+                    && ['lounge-wii-console','lounge-snes-console','lounge-media-bay']
+                        .every(id=>alpha(id,237,469)===0&&alpha(id,262,472)===0);
+            }''')
             if reduced=='reduce':
                 page.get_by_role('button',name='Sit on beanbag and play Wii').press('Enter')
             else:
-                page.mouse.click(336,471)
+                page.mouse.click(328,466)
             expect(stage).to_have_attribute('data-lounge-wii','playing')
             expect(player).to_have_attribute('data-seat','seated')
             expect(remote).to_be_visible()
+            assert player.evaluate('''p=>{
+                const arrow=p.querySelector('.pointer-arrow');
+                const m=arrow.getScreenCTM();
+                const tip=new DOMPoint(15,-5).matrixTransform(m);
+                const base=new DOMPoint(15,14).matrixTransform(m);
+                const tv=document.getElementById('layered-mountain-screen').getBoundingClientRect();
+                const dx=tv.x+tv.width/2-base.x, dy=tv.y+tv.height/2-base.y;
+                const ax=tip.x-base.x, ay=tip.y-base.y;
+                return (dx*ax+dy*ay)/(Math.hypot(dx,dy)*Math.hypot(ax,ay))>.95;
+            }'''), 'The seated avatar should aim toward the TV'
+
             expect(remote.locator('.wii-swing')).to_have_css('animation-name',
                 'none' if reduced=='reduce' else 'wiiBowl')
             page.wait_for_function('''() => {

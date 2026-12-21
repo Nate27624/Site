@@ -1206,30 +1206,47 @@ function paintWiiBowling(){
   }
  }
 }
-// Consoles flank the CRT and stay grounded on their own surfaces.
-sprite('lounge-wii-console','Lounge • Wii',[181,438,31,44],()=>{
- contact(16,37,13,4);
- g.fillStyle='#676f91';g.fill(new Path2D('M5 34L18 30L27 33L26 37L12 41L4 39Z'));
- path('#a4acc4',1,5,35,12,38,25,34);
- g.fillStyle='#d9def2';g.fill(new Path2D('M8 6L19 2L24 5V32L12 37L8 34Z'));
- g.fillStyle='#8792b1';g.fill(new Path2D('M19 3L24 5V32L20 34V7Z'));
- g.fillStyle='#f0ebff';g.fill(new Path2D('M8 6L19 3L20 33L12 36L8 33Z'));
- path('#737b9f',.85,16.8,9,17.3,26);
- path('#425274',.65,16,9,16.5,26);
- path('#8bdcff',.8,17.4,13,17.7,19);
- oval(11.1,9,.82,.75,'#86c8ca');path('#9e98b6',.65,10.5,29.7,13,28.8);
+// All three layers share the opening's perspective. The mask keeps the
+// console art behind the original cabinet posts and the front shelf lip.
+const consoleBay=new Path2D('M238.4 459.6L306 440.1L305.5 457.4L240 476.1Z');
+function inConsoleBay(){
+ g.translate(-236,-437);
+ g.clip(consoleBay);
+}
+sprite('lounge-media-bay','Lounge • cabinet shelf interior',[236,437,73,42],()=>{
+ inConsoleBay();
+ g.fillStyle=ramp(264,450,267,475,'#2c1a28','#42282d','#523037');g.fillRect(236,437,73,42);
+ g.fillStyle='#633e35';g.fill(new Path2D('M234 472L301 453L308 457L237 477Z'));
+ path('#92654b',.7,239,475.2,305.5,456.8);
+ path('#271622b3',1.9,238.2,460,305.8,440.5);
+ path('#a76b4645',.55,240,463,305,444.3);
 });
-sprite('lounge-snes-console','Lounge • Super Nintendo',[270,443,34,26],()=>{
- contact(16,21,15,3);
- g.fillStyle='#645a76';g.fill(new Path2D('M2 12L18 7L31 11V18L14 24L3 20Z'));
- g.fillStyle='#a1a0b8';g.fill(new Path2D('M2 12L14 17V23L3 20Z'));
- g.fillStyle='#c2bfd1';g.fill(new Path2D('M2 12L18 7L31 11L14 17Z'));
- path('#e1d7de',.75,3,12,14,16.3,30,11.5);
- path('#776b96',1.3,10,12.8,14,14.3);path('#8168ac',1.4,20,10.1,24,11.6);
- g.fillStyle='#7b748d';g.fill(new Path2D('M12 6L22 3L25 4V10L15 13L12 12Z'));
- path('#b5aebf',.8,13,7,15.1,8,25,4.5);
- path('#423850',.65,7,17,9.4,18,9.4,19.4,7,18.7,7,17);
- oval(12,18.9,.74,.78,'#925aa6');oval(5.6,16.9,.5,.48,'#db7885');
+sprite('lounge-wii-console','Lounge • Wii',[236,437,73,42],()=>{
+ inConsoleBay();g.translate(244,469.5);g.transform(1,-.29,0,1,0,0);
+ g.fillStyle='#1e1422a0';g.fill(new Path2D('M-1 0H25L30-4H3Z'));
+ g.fillStyle='#a6a5ba';g.fill(new Path2D('M0-6L5-10H28L24-6Z'));
+ g.fillStyle='#85859e';g.fill(new Path2D('M24-6L28-10V-4L24 0Z'));
+ g.fillStyle=ramp(0,-6,0,0,'#eeebf0','#c6c5d3','#a4a3b9');
+ g.fill(new Path2D('M0-6H24V0H0Z'));
+ path('#f6ecf3',.65,1,-5.6,23,-5.6);
+ path('#515570',.77,7,-3.4,21,-3.4);
+ path('#72bce2',.55,16,-2.7,21,-2.7);
+ oval(2.6,-3.8,.71,.68,'#88c0b5');
+ path('#6e687d',.52,3.1,-1.6,4.8,-1.6);
+});
+sprite('lounge-snes-console','Lounge • Super Nintendo',[236,437,73,42],()=>{
+ inConsoleBay();g.translate(276,460.1);g.transform(1,-.29,0,1,0,0);
+ g.fillStyle='#211520ae';g.fill(new Path2D('M-1 1H22L29-4H4Z'));
+ g.fillStyle='#928ba5';g.fill(new Path2D('M0-6L6-10H26L21-6Z'));
+ g.fillStyle='#736b88';g.fill(new Path2D('M21-6L26-10V-3L21 0Z'));
+ g.fillStyle=ramp(0,-7,0,0,'#c8c0cc','#a39aad','#8f849b');
+ g.fill(new Path2D('M0-6H21V0H0Z'));
+ path('#ddd1dc',.7,.9,-5.7,20.2,-5.7);
+ path('#59546d',.75,7,-8,19,-8);
+ path('#746097',1.25,4,-6.8,7.5,-6.8);
+ path('#8169a7',1.25,14,-6.8,17.5,-6.8);
+ path('#544861',1,4.6,-2.5,7.1,-2.5);path('#544861',1,10,-2.5,12.5,-2.5);
+ oval(2.1,-2,.5,.48,'#d98883');
 });
 sprite('mountain-screen','Lounge • fireside television',[239,386,55,50],t=>{
  g.save();g.clip(crtGlass);g.transform(1,-.21,0,1,4,10);
@@ -1284,32 +1301,36 @@ sprite('mountain-screen','Lounge • fireside television',[239,386,55,50],t=>{
  g.restore();
 });
 sprite('lounge-beanbag','Lounge • black beanbag',[294,441,81,59],()=>{
- contact(42,46,36,9);contact(43,45,28,6);
- const cover=new Path2D('M11 40Q8 36 11 29Q14 20 20 17Q24 12 28 8Q35 2 44 5Q54 7 60 14Q65 18 70 24Q76 31 75 39Q75 46 67 48Q55 54 38 52Q19 52 12 45Q9 43 11 40Z');
+ contact(42,46,36,9);contact(44,46,26,5);
+ // Three-quarter rear view: the bowl opens up-left toward the TV. The high,
+ // soft back wraps around the seat on the rug-facing side.
+ const cover=new Path2D('M10 33Q9 25 17 20Q23 15 31 15Q36 9 45 7Q55 3 63 12Q68 18 69 24Q77 31 75 41Q74 48 64 51Q52 56 34 52Q17 51 12 44Q8 40 10 33Z');
  g.save();g.clip(cover);
- const fabric=g.createLinearGradient(20,7,53,55);
- for(const [f,color] of [[0,'#595460'],[.19,'#38333f'],[.48,'#26242d'],[.73,'#191821'],[1,'#24212a']])fabric.addColorStop(f,color);
+ const fabric=g.createLinearGradient(22,9,57,56);
+ for(const [f,color] of [[0,'#524b57'],[.25,'#36313e'],[.56,'#2a2731'],[.78,'#1e1b24'],[1,'#26212b']])fabric.addColorStop(f,color);
  g.fillStyle=fabric;g.fillRect(0,0,81,59);
- groundStain(28,16,25,19,-.4,[[0,'#a497a347'],[.55,'#77687130'],[1,'#83718200']]);
- groundStain(49,32,26,13,.19,[[0,'#121019ce'],[.58,'#17152092'],[1,'#17152000']]);
- groundStain(56,40,23,10,-.12,[[0,'#6255638e'],[.58,'#5b50585c'],[1,'#5b505800']]);
- groundStain(15,33,12,16,.25,[[0,'#73615d92'],[.58,'#64525742'],[1,'#64525700']]);
+ groundStain(29,25,24,13,-.34,[[0,'#100e17e8'],[.56,'#18151fbd'],[1,'#17152000']]);
+ groundStain(20,26,18,10,-.30,[[0,'#75606c6f'],[.53,'#6c5d6b46'],[1,'#786a7600']]);
+ const ridge=new Path2D('M38 16Q45 8 54 9Q62 10 66 21Q74 28 71 37Q67 45 57 45Q48 46 37 41Q31 38 29 35Q40 36 46 30Q49 23 38 16Z');
+ g.fillStyle=ramp(43,9,57,47,'#60545e','#49404d','#282430');g.fill(ridge);
+ groundStain(59,24,12,18,-.35,[[0,'#8d78845d'],[.53,'#7363713b'],[1,'#6b586600']]);
+ groundStain(41,44,27,7,.16,[[0,'#79667951'],[.65,'#68566726'],[1,'#63526900']]);
  for(let i=0;i<220;i++){
   const x=8+i*23.719%68,y=5+i*13.677%49;
-  g.fillStyle=i%3?'#a89bad14':'#0e0a162d';
+  g.fillStyle=i%3?'#a89bad16':'#0e0a162e';
   g.fillRect(x,y,.68+(i%3)*.25,.57+i%2*.2);
  }
  g.restore();
- g.lineWidth=1.15;g.strokeStyle='#1b1723';g.stroke(cover);
+ g.lineWidth=1.1;g.strokeStyle='#1b1723';g.stroke(cover);
  function seam(outline,color,width){
   g.lineWidth=width;g.strokeStyle=color;g.stroke(new Path2D(outline));
  }
- seam('M13 40Q20 45 28 46Q46 52 66 45Q72 43 74 40','#101019b0',1.25);
- seam('M14 39Q20 43 29 44Q45 51 66 44','#83737e78',.7);
- seam('M22 18Q23 28 31 33Q36 37 47 38Q56 40 64 34','#130f1db5',1.18);
- seam('M22 20Q26 28 32 31Q41 36 48 35','#6a626f91',.9);
- seam('M28 12Q35 7 44 9Q53 10 58 16','#9c8b9863',.82);
- seam('M64 21Q68 25 69 30Q70 33 69 35','#78697955',.7);
+ seam('M12 34Q15 42 27 45Q48 54 65 47Q72 44 74 41','#15111d9f',1.15);
+ seam('M13 34Q16 40 28 44Q48 51 65 46','#9580876b',.7);
+ seam('M17 25Q25 21 33 22Q41 22 44 25','#a48c8d5b',.74);
+ seam('M21 27Q21 32 29 34Q40 37 47 30Q50 24 44 19','#17121fa9',1.05);
+ seam('M43 14Q51 9 56 12Q62 16 63 21Q69 25 68 31','#9e849270',.88);
+ seam('M68 33Q66 39 58 41Q50 43 43 41','#91818b70',.7);
 });
 addition('napping-cat','Sleeping ginger cat',[429,365,58,30],[547,473,76,37],
  'M551 501Q549 486 560 480Q569 473 585 479L591 481L595 477L600 481L606 479L610 487L613 495L620 497L619 501L610 501Q605 507 591 503L584 504Q582 509 575 505Q570 509 565 504Q554 505 551 501Z',
@@ -2591,7 +2612,7 @@ stage.addEventListener('lounge-wii-change',()=>{paused=false;const tv=objects.fi
 const costs={};
 // Repaint on activation, restoration or layout changes, then retain the final pixels.
 const retained=new Set(['pond-turtle','pond-frog','wall-vault','library-recess','console-shadow','crystal-cabinet','cabinet-drawer-0','cabinet-drawer-1','study-books','desk-keys','media-console']);
-const staticDecor=new Set(['lounge-wii-console','lounge-snes-console','lounge-beanbag','cherry-soil','cherry-soil-apron','pond-bank-weathering','study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
+const staticDecor=new Set(['lounge-media-bay','lounge-wii-console','lounge-snes-console','lounge-beanbag','cherry-soil','cherry-soil-apron','pond-bank-weathering','study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
 // Opt-in experiment: only adjacent, settled, untransformed static layers.
 const batchEnabled=['1','2'].includes(new URLSearchParams(location.search).get('batch'));
 let batches=[],batchKey='',batchDirty=true,batchChecked=-Infinity;
@@ -2727,7 +2748,7 @@ function frame(ms){
 stage.addEventListener('click',e=>{
  if(stage.classList.contains('layout-editing')||e.target.closest('button,details,input,select'))return;
  const matches=objects.filter(o=>{
-  if(o.c.hidden||['library-dust','portal-return','pond-petals','tree-roots','pond-frog','pond-turtle','lounge-beanbag','lounge-wii-console','lounge-snes-console','cherry-soil','cherry-soil-apron','pond-bank-weathering'].includes(o.id))return false;
+  if(o.c.hidden||['library-dust','portal-return','pond-petals','tree-roots','pond-frog','pond-turtle','lounge-beanbag','lounge-media-bay','lounge-wii-console','lounge-snes-console','cherry-soil','cherry-soil-apron','pond-bank-weathering'].includes(o.id))return false;
   const r=o.c.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return false;
   if(o.id==='water'){
