@@ -1170,8 +1170,70 @@ addition('media-console','Lounge • stereo cabinet',[199,377,121,116],[264,473,
 // Keep the CRT bezel from the reference. This little cabin is painted only
 // inside the angled glass and samples the room clock, with no media requests.
 const crtGlass=new Path2D('M4 10L50 1V36L4 48Z');
+function paintWiiBowling(){
+ const active=motion.checked&&!reduce.matches;
+ const phase=active?((performance.now()-stage.wiiStartedAt)/4400)%1:.12;
+ const roll=Math.max(0,Math.min(1,(phase-.21)/.43));
+ const hit=Math.max(0,Math.min(1,(phase-.64)/.18));
+ g.fillStyle='#183f63';g.fillRect(-1,-1,48,41);
+ g.fillStyle='#127796';g.fillRect(0,8,46,5);
+ g.fillStyle='#b77b56';g.fill(new Path2D('M15 10H31L46 38H0Z'));
+ g.fillStyle='#e9b678';g.fill(new Path2D('M16 10H30L41 38H5Z'));
+ for(const x of [17,20,23,26,29])path('#a96748a6',.55,x,11,23+(x-23)*3,38);
+ path('#e4f2c0a0',.65,16,10,5,38);path('#e4f2c0a0',.65,30,10,41,38);
+ g.fillStyle='#b7f7fa';g.font='bold 5px monospace';g.fillText('Wii',2,5.6);
+ g.fillStyle='#fcf6d6';g.fillText(hit>.72?'SPARE!':'BOWLING',17,6);
+ if(hit<1){
+  for(const [x,y] of [[18,12],[22,11],[26,11.5],[29,12.7],[20,14],[24,15],[27,14.2]]){
+   const angle=(x-23)*.16*hit;
+   g.save();g.translate(x+(x-23)*.5*hit,y-3*hit);g.rotate(angle);
+   g.globalAlpha=1-hit;
+   g.fillStyle='#fff4c4';g.fill(new Path2D('M-1 1.5Q-1.5 .3-.45-1V-2.3Q0-3 .45-2.3V-1Q1.5 .3 1 1.5Z'));
+   path('#b94765',.55,-.49,-1,.49,-1);g.restore();
+  }
+ }
+ if(hit===0){
+  const d=roll*roll;
+  const x=23-5*(1-d)+sin(d*PI)*2,y=34-19*d,r=3.25-2.2*d;
+  oval(x+.6,y+1,r,Math.max(.55,r*.34),'#5336637d');
+  oval(x,y,r,r,'#5143a7','#292657',.45);
+  oval(x-r*.3,y-r*.37,r*.48,r*.36,'#9a98ef');
+  oval(x+.45*r,y-r*.28,.57,.44,'#302751');
+ }else if(hit>.48){
+  for(const [i,x] of [9,13,32,36,40].entries()){
+   const y=13-6*hit+i%2*3;g.fillStyle=i%2?'#ffc26d':'#baf7ff';
+   g.fillRect(x,y,1.1,1.6);
+  }
+ }
+}
+// Consoles flank the CRT and stay grounded on their own surfaces.
+sprite('lounge-wii-console','Lounge • Wii',[181,438,31,44],()=>{
+ contact(16,37,13,4);
+ g.fillStyle='#676f91';g.fill(new Path2D('M5 34L18 30L27 33L26 37L12 41L4 39Z'));
+ path('#a4acc4',1,5,35,12,38,25,34);
+ g.fillStyle='#d9def2';g.fill(new Path2D('M8 6L19 2L24 5V32L12 37L8 34Z'));
+ g.fillStyle='#8792b1';g.fill(new Path2D('M19 3L24 5V32L20 34V7Z'));
+ g.fillStyle='#f0ebff';g.fill(new Path2D('M8 6L19 3L20 33L12 36L8 33Z'));
+ path('#737b9f',.85,16.8,9,17.3,26);
+ path('#425274',.65,16,9,16.5,26);
+ path('#8bdcff',.8,17.4,13,17.7,19);
+ oval(11.1,9,.82,.75,'#86c8ca');path('#9e98b6',.65,10.5,29.7,13,28.8);
+});
+sprite('lounge-snes-console','Lounge • Super Nintendo',[270,443,34,26],()=>{
+ contact(16,21,15,3);
+ g.fillStyle='#645a76';g.fill(new Path2D('M2 12L18 7L31 11V18L14 24L3 20Z'));
+ g.fillStyle='#a1a0b8';g.fill(new Path2D('M2 12L14 17V23L3 20Z'));
+ g.fillStyle='#c2bfd1';g.fill(new Path2D('M2 12L18 7L31 11L14 17Z'));
+ path('#e1d7de',.75,3,12,14,16.3,30,11.5);
+ path('#776b96',1.3,10,12.8,14,14.3);path('#8168ac',1.4,20,10.1,24,11.6);
+ g.fillStyle='#7b748d';g.fill(new Path2D('M12 6L22 3L25 4V10L15 13L12 12Z'));
+ path('#b5aebf',.8,13,7,15.1,8,25,4.5);
+ path('#423850',.65,7,17,9.4,18,9.4,19.4,7,18.7,7,17);
+ oval(12,18.9,.74,.78,'#925aa6');oval(5.6,16.9,.5,.48,'#db7885');
+});
 sprite('mountain-screen','Lounge • fireside television',[239,386,55,50],t=>{
  g.save();g.clip(crtGlass);g.transform(1,-.21,0,1,4,10);
+ if(stage.dataset.loungeWii==='playing'){paintWiiBowling();g.restore();return}
  g.fillStyle='#342037';g.fillRect(-1,-1,48,41);
  for(let y=3;y<29;y+=5)path('#582b40',.5,0,y,46,y);
  g.fillStyle='#5d3434';g.fillRect(0,29,46,10);
@@ -2525,10 +2587,11 @@ sprite('thruster','',[0,0,473,166],(t,a)=>{
 const gpuPetals=new URLSearchParams(location.search).get('gpu')==='1'&&window.createRealmPetalGPU?.(objects.find(o=>o.id==='petals').c);
  stage.dataset.gpuPetals=gpuPetals?.active?'webgl':'canvas';
 let time=0,last=-1,paused=false;
+stage.addEventListener('lounge-wii-change',()=>{paused=false;const tv=objects.find(o=>o.id==='mountain-screen');tv.next=0;});
 const costs={};
 // Repaint on activation, restoration or layout changes, then retain the final pixels.
 const retained=new Set(['pond-turtle','pond-frog','wall-vault','library-recess','console-shadow','crystal-cabinet','cabinet-drawer-0','cabinet-drawer-1','study-books','desk-keys','media-console']);
-const staticDecor=new Set(['lounge-beanbag','cherry-soil','cherry-soil-apron','pond-bank-weathering','study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
+const staticDecor=new Set(['lounge-wii-console','lounge-snes-console','lounge-beanbag','cherry-soil','cherry-soil-apron','pond-bank-weathering','study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
 // Opt-in experiment: only adjacent, settled, untransformed static layers.
 const batchEnabled=['1','2'].includes(new URLSearchParams(location.search).get('batch'));
 let batches=[],batchKey='',batchDirty=true,batchChecked=-Infinity;
@@ -2664,7 +2727,7 @@ function frame(ms){
 stage.addEventListener('click',e=>{
  if(stage.classList.contains('layout-editing')||e.target.closest('button,details,input,select'))return;
  const matches=objects.filter(o=>{
-  if(o.c.hidden||['library-dust','portal-return','pond-petals','tree-roots','pond-frog','pond-turtle','lounge-beanbag','cherry-soil','cherry-soil-apron','pond-bank-weathering'].includes(o.id))return false;
+  if(o.c.hidden||['library-dust','portal-return','pond-petals','tree-roots','pond-frog','pond-turtle','lounge-beanbag','lounge-wii-console','lounge-snes-console','cherry-soil','cherry-soil-apron','pond-bank-weathering'].includes(o.id))return false;
   const r=o.c.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return false;
   if(o.id==='water'){

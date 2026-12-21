@@ -22,7 +22,7 @@ try:
             page = browser.new_page(viewport={'width': 1344, 'height': 756}, reduced_motion=reduced)
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
-            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=215')
+            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=216')
             screen = page.locator('#layered-mountain-screen')
             seat = page.locator('#layered-lounge-beanbag')
             expect(screen).to_be_visible()
@@ -48,9 +48,39 @@ try:
             }""")
             assert (result >= 4 if reduced == 'no-preference' else result == 1), result
             assert seat.evaluate('c=>c.toDataURL()') == chair_before
+            stage=page.locator('#layered-stage')
+            player=page.locator('#layered-player')
+            remote=player.locator('.wii-remote')
+            for name in ('lounge-wii-console','lounge-snes-console'):
+                expect(page.locator('#layered-'+name)).to_be_visible()
+            if reduced=='reduce':
+                page.get_by_role('button',name='Sit on beanbag and play Wii').press('Enter')
+            else:
+                page.mouse.click(336,471)
+            expect(stage).to_have_attribute('data-lounge-wii','playing')
+            expect(player).to_have_attribute('data-seat','seated')
+            expect(remote).to_be_visible()
+            expect(remote.locator('.wii-swing')).to_have_css('animation-name',
+                'none' if reduced=='reduce' else 'wiiBowl')
+            page.wait_for_function('''() => {
+                const c=document.getElementById('layered-mountain-screen').getContext('2d');
+                const [r,g,b]=c.getImageData(63,22,1,1).data;
+                return b>r+35 && g>r+12;
+            }''')
+            page.mouse.move(568,503)
+            expect(stage).to_have_attribute('data-lounge-wii','idle')
+            expect(remote).to_be_hidden()
+            page.wait_for_function('''() => {
+                const c=document.getElementById('layered-mountain-screen').getContext('2d');
+                const [r,g,b]=c.getImageData(63,22,1,1).data;
+                return r>b*.7;
+            }''')
+            page.get_by_role('button',name='Sit on sofa').press('Enter')
+            expect(stage).to_have_attribute('data-lounge-wii','idle')
+            expect(player).to_have_attribute('data-lounge','true')
             assert not errors, errors
             page.close()
         browser.close()
 finally:
     server.shutdown()
-print('The beanbag stays grounded and the clipped fireside loop respects reduced motion')
+print('The Wii and SNES render, the beanbag starts Wii bowling, and standing restores the fireplace')

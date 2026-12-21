@@ -3694,7 +3694,7 @@ if(!dest&&!queue.length&&dialog.hidden&&document.activeElement!==$("query")&&t-l
 const cycle=Math.floor(t/350)%16;const ix=cycle<10?0:[1,2,3,2,1,0][cycle-10];setFrame(t<reactionUntil?"joyful":idle[ix]);raf=requestAnimationFrame(tick);}
 place();renderCleaner();renderVisitor();syncMotion();
 $("search-form").addEventListener("submit",e=>{if(!$("query").value.trim())e.preventDefault();});
-})();</script><script src="engine/layered-home.js?v=160"></script><script src="engine/layered-player.js?v=172"></script><style>#layered-stage.layout-editing canvas.realm-sprite[data-layout-id]{pointer-events:auto!important;cursor:grab}</style><script src="engine/gpu-petals.js?v=144"></script><script src="engine/layered-editor.js?v=190"></script><script type="module" src="engine/kitchen-sprites.js?v=160"></script><style>
+})();</script><script src="engine/layered-home.js?v=160"></script><script src="engine/layered-player.js?v=173"></script><style>#layered-stage.layout-editing canvas.realm-sprite[data-layout-id]{pointer-events:auto!important;cursor:grab}</style><script src="engine/gpu-petals.js?v=144"></script><script src="engine/layered-editor.js?v=191"></script><script type="module" src="engine/kitchen-sprites.js?v=160"></script><style>
 #layered-stage #layered-observatory-rail{z-index:100!important}
 #layered-stage #layered-player{transform:none!important;z-index:2147483646!important;opacity:1!important;width:30px;height:32px;filter:drop-shadow(0 1px 1px #25172866)}
 #layered-stage #layered-player .bot-wheel{width:11px;height:12px;bottom:0;left:2px;z-index:2}
@@ -3729,6 +3729,9 @@ $("search-form").addEventListener("submit",e=>{if(!$("query").value.trim())e.pre
 }
 @keyframes pointerBlink{0%,41%,45%,87%,91%,100%{transform:scaleY(1)}43%,89%{transform:scaleY(.08)}}
 @keyframes hatTip{0%,71%,84%,100%{transform:rotate(0)}78%{transform:rotate(-12deg)}}
+#layered-player[data-wii="playing"] .wii-swing{transform-origin:8px 24px}
+#layered-player[data-wii="playing"][data-animate="true"] .wii-swing{animation:wiiBowl 4.4s ease-in-out infinite}
+@keyframes wiiBowl{0%,5%,42%,100%{transform:rotate(0deg)}13%{transform:rotate(-29deg)}23%{transform:rotate(37deg)}31%{transform:rotate(11deg)}}
 @keyframes hatHop{40%{transform:translateY(-4px) rotate(-13deg)}75%{transform:translateY(1px)}}
 </style><style>#layered-stage.behind-chart .chart-glass{z-index:2147483647!important}</style></main><script>
 (()=>{if(!document.documentElement.classList.contains('layered-home')||new URLSearchParams(location.search).get('debug')!=='1')return;const h=document.createElement('div');h.id='temporary-fps';h.style.cssText='position:fixed!important;left:12px!important;bottom:12px!important;display:block!important;visibility:visible!important;z-index:2147483647!important;background:#171421;color:#fff;padding:8px 12px;font:12px monospace;pointer-events:none';h.textContent='FPS: measuring…';document.documentElement.appendChild(h);// Report the slowest 1% and 0.1% as reciprocal mean frame times.

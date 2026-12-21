@@ -133,6 +133,29 @@ cursor.insertAdjacentHTML('beforeend',`<svg class="pointer-pal" viewBox="0 0 35 
  </g>
  </g>
 </svg>`);
+const wiiRemote=document.createElementNS('http://www.w3.org/2000/svg','svg');
+wiiRemote.classList.add('wii-remote');wiiRemote.setAttribute('viewBox','0 0 35 36');
+wiiRemote.setAttribute('aria-hidden','true');wiiRemote.style.cssText='position:absolute;left:0;top:0;width:35px;height:36px;overflow:visible;pointer-events:none;z-index:5';
+wiiRemote.hidden=true;wiiRemote.style.display='none';
+wiiRemote.innerHTML=`<g class="wii-swing">
+ <path d="M8 24Q2 25-2 19" fill="none" stroke="#1b1724" stroke-width="2.1" stroke-linecap="round"/>
+ <g transform="translate(-4 16) rotate(-36)">
+  <path d="M-2 9Q-8 12-5 15" fill="none" stroke="#b5b3c8" stroke-width=".75"/>
+  <rect x="-3.3" y="-8.5" width="6.6" height="18" rx="2" fill="#fbfaff" stroke="#423c5a" stroke-width="1"/>
+  <path d="M-.1-6v3m-1.5-1.5h3" stroke="#636080" stroke-width="1" stroke-linecap="round"/>
+  <circle cy="-1.4" r=".76" fill="#8194ad"/><circle cy="4.8" r=".61" fill="#7e7298"/>
+  <circle cx="-1.55" cy="7.1" r=".63" fill="#20a5ff"/>
+  <path d="M-4.6 2Q-3.9 .9-2.9 1.3L-1.6 2.8Q-.4 3.7-1 4.8Q-1.6 6.1-3.6 6.2Q-5.8 6-5.6 3.9Z" fill="#fffbed" stroke="#38253d" stroke-width="1"/>
+ </g>
+ </g>`;
+cursor.append(wiiRemote);
+function setWii(playing){
+ if((stage.dataset.loungeWii==='playing')===playing)return;
+ stage.dataset.loungeWii=playing?'playing':'idle';
+ wiiRemote.style.display=playing?'':'none';wiiRemote.hidden=!playing;
+ if(playing)stage.wiiStartedAt=performance.now();
+ stage.dispatchEvent(new Event('lounge-wii-change'));
+}
 // Each receiving layer is composited immediately after its matching sprite, at the
 // same z-index. Its mask is the exact sprite alpha, not the bounding rectangle.
 // The rug is already a floor receiver, so do not darken it a second time.
@@ -651,6 +674,7 @@ let exitFrame=0,exitTarget=null,pointerLocation=null,viewportPoint=null,viewport
 function hide(keepCat){
  leaveViewport();pointerLocation=null;
  cancelAnimationFrame(exitFrame);exitFrame=0;exitTarget=null;cursor.style.scale='';
+ if(seat?.wii){setWii(false);delete cursor.dataset.wii}
  if(seat?.sofa){
   clearLanding();
   if(keepCat!==true)makeRoom(null);
@@ -832,6 +856,7 @@ stage.addEventListener('sit',({detail})=>{
  cursor.dataset.seat='seated';cursor.dataset.drive='rest';cursor.dataset.animate=String(animate());
  heading=target=seat.dir;applyPlayerFacing(heading);resetWheel();
  cursor.style.left='calc('+seat.x/W*100+'% - 15px)';cursor.style.top='calc('+seat.y/H*100+'% - 28px)';
+ if(seat.wii){cursor.dataset.wii='playing';setWii(true)}
  if(seat.sofa){
   cursor.dataset.lounge='true';
   makeRoom(seat.x);landOnSofa(from,angle,prev);
@@ -839,6 +864,7 @@ stage.addEventListener('sit',({detail})=>{
 });
 new ResizeObserver(()=>{if(seat?.sofa)pressCushion(seat,0)}).observe(stage);
 const seats=[
+ {area:[306,447,367,492],x:336,y:476,dir:-2.44,wii:true},
  {area:sofaArea,x:393,y:402,dir:-1.03,sofa:true},
  {area:[961,381,1023,457],x:991,y:427,dir:-2},
  {area:[1107,184,1172,248],x:1137,y:224,dir:-2.3}
@@ -851,7 +877,7 @@ function focusTarget(label,[l,t,r,b],activate){
  el.addEventListener('click',e=>{e.stopPropagation();activate()});stage.append(el)
 }
 for(const [i,place] of seats.entries()){
- focusTarget(['Sit on sofa','Sit in desk chair','Sit in greenhouse'][i],place.area,()=>sitAt(place));
+ focusTarget(['Sit on beanbag and play Wii','Sit on sofa','Sit in desk chair','Sit in greenhouse'][i],place.area,()=>sitAt(place));
 }
 focusTarget('Open mailbox',[701,646,766,735],()=>stage.dispatchEvent(new Event('open-mailbox')));
 stage.addEventListener('click',e=>{
@@ -860,6 +886,7 @@ stage.addEventListener('click',e=>{
  for(const place of seats){
   const [l,t,r,b]=place.area;
   if(!place.sofa&&(x<l||x>r||y<t||y>b))continue;
+  if(place.wii&&!onArt('lounge-beanbag',e))continue;
   if(place.sofa){
    if(!onArt('sofa',e))continue;
    if(onArt('napping-cat',e)||onArt('coffee-table',e)||onArt('lounge-books',e))return;
