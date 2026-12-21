@@ -95,7 +95,31 @@ shadow.innerHTML=`<style>
   isolation:isolate;width:min(478px,calc(100vw - 18px));max-width:none;max-height:none;
   overflow:visible;color:#eafff9;padding:0;border:none;background:transparent}
  dialog.measure:not([open]){display:block;visibility:hidden;pointer-events:none}
- .dive-panel{position:relative;padding:43px 31px 29px}
+ .scene-spray{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+ .scene-drop,.scene-ripple{position:absolute;display:block;opacity:0;left:var(--x);top:var(--y)}
+ .scene-drop{width:var(--size);height:calc(var(--size) * 1.55);margin:calc(var(--size) * -.75) 0 0 calc(var(--size) * -.5);
+  border-radius:74% 34% 70% 49% / 83% 51% 55% 31%;
+  background:radial-gradient(ellipse at 36% 24%,#f7ffff 0%,#cafff1 14%,#82dcf4a6 34%,#3ca8d26e 67%,#166a988f 100%);
+  box-shadow:inset 0 0 0 1px #d0ffff66,0 1px 3px #123f68ac;
+  animation:scene-bead var(--flight) var(--delay) cubic-bezier(.14,.55,.26,.99) both}
+ .scene-ripple{width:var(--ring);height:var(--ring);margin:calc(var(--ring) * -.5) 0 0 calc(var(--ring) * -.5);
+  border-radius:50%;border:1.5px solid #bbfaffb8;box-shadow:0 0 3px #4ba9d480,inset 0 0 2px #e0fff388;
+  animation:scene-ring .96s var(--delay) ease-out both}
+ @keyframes scene-bead{
+  0%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--tilt)) scale(.28,1.35)}
+  12%{opacity:.88}
+  44%{opacity:.92;transform:translate(var(--mid-x),var(--mid-y)) rotate(var(--tilt)) scale(.8,1.18)}
+  69%{opacity:.86;transform:translate(0,0) rotate(var(--tilt)) scale(1.06,.76)}
+  83%{opacity:.72;transform:translate(0,2px) rotate(var(--tilt)) scale(.83,.97)}
+  100%{opacity:0;transform:translate(0,17px) rotate(var(--tilt)) scale(.66,1.09)}
+ }
+ @keyframes scene-ring{
+  0%{opacity:0;transform:scale(.13,.075)}
+  16%{opacity:.73}
+  72%{opacity:.31}
+  100%{opacity:0;transform:scale(1,.52)}
+ }
+ .dive-panel{position:relative;z-index:1;padding:43px 31px 29px}
  .water-sheet{position:absolute;inset:-13px -1px -4px;width:calc(100% + 2px);height:calc(100% + 17px);z-index:-1;pointer-events:none;overflow:visible;filter:drop-shadow(0 12px 13px #0c1e33a6)}
  dialog[open]:not(.settled) .dive-panel{transform-origin:28% 93%;animation:resurface .53s cubic-bezier(.16,.61,.27,1) both}
  dialog::backdrop{background:radial-gradient(ellipse at 18% 85%,#123b4d26,#07152252 72%)}
@@ -104,7 +128,7 @@ shadow.innerHTML=`<style>
   43%{opacity:1;clip-path:ellipse(77% 73% at 43% 52%);transform:translateY(-5px) rotate(.8deg) scale(1.018,1.06)}
   100%{transform:translateY(0) scale(1);clip-path:ellipse(87% 87% at 50% 50%);opacity:1}
  }
- header{position:relative;padding:0 0 7px;
+ header{position:relative;display:flex;align-items:center;min-height:46px;padding:0 0 7px 47px;
   background:radial-gradient(ellipse at 42% 98%,#a2eff257 0%,transparent 65%) bottom left/100% 1px no-repeat}
  .glyph{display:grid;place-items:center;flex:none;
   background:radial-gradient(ellipse at 32% 22%,#b2ffef64,#57c0d05c 35%,#4c9db84a 59%,#1d5f7d92 81%,#9de8ee70 99%);
@@ -153,7 +177,7 @@ shadow.innerHTML=`<style>
  @media(max-width:355px){.dive-panel{padding-inline:17px}nav{gap:5px}.glyph{width:24px;height:25px}.game{gap:5px;padding:5px 7px}}
  @media(max-height:335px){
   .dive-panel{padding-block:28px 19px}
-  header{padding-bottom:4px}
+  header{min-height:43px;padding-bottom:4px}
   nav{row-gap:6px;margin-top:6px}
   .game{min-height:49px;padding-block:5px}
  }
@@ -162,6 +186,7 @@ shadow.innerHTML=`<style>
  }
  @media(max-height:220px){
   .dive-panel{padding-block:21px 16px}
+  header{min-height:33px;padding-left:38px}
   h2{font-size:22px}
   .game{min-height:42px}
   .glyph{width:25px;height:25px}
@@ -171,7 +196,7 @@ shadow.innerHTML=`<style>
  </style>
  <button class="trigger" type="button" aria-label="Open Daily Dive at the waterfall" aria-expanded="false" aria-haspopup="dialog" aria-controls="dive-menu"><span>${ripples} Daily Dive</span></button>
  <div class="tail" aria-hidden="true"></div><div class="splash" aria-hidden="true"></div>
- <dialog id="dive-menu" aria-labelledby="dive-title"><div class="dive-panel">
+ <dialog id="dive-menu" aria-labelledby="dive-title"><div class="scene-spray" aria-hidden="true"></div><div class="dive-panel">
   ${surface}
   <header><h2 id="dive-title" tabindex="-1" autofocus>Daily Dive</h2></header>
   <nav aria-label="Daily games">${games.map(([kind,name,url,icon])=>`<a class="game ${kind}" href="${url}" target="_blank" rel="noopener noreferrer"><span class="glyph"><img src="assets/game-icons/${icon}" alt="" width="24" height="24"></span><strong>${name}</strong></a>`).join('')}</nav>
@@ -180,7 +205,7 @@ shadow.innerHTML=`<style>
 const trigger=shadow.querySelector('.trigger'),menu=shadow.querySelector('dialog'),splash=shadow.querySelector('.splash');
 // Bring the real player sprite above the modal backdrop, not a second cursor.
 const choices=Array.from(menu.querySelectorAll('.game'));
-const tray=menu.querySelector('nav'),pane=menu.querySelector('.dive-panel');
+const tray=menu.querySelector('nav'),pane=menu.querySelector('.dive-panel'),sceneSpray=menu.querySelector('.scene-spray');
 const guide=document.createElement('span');
 guide.className='dive-guide';guide.hidden=true;guide.setAttribute('aria-hidden','true');
 const playerSVG=stage.querySelector('#layered-player .pointer-pal'),facing=stage.playerMenuFacing;
@@ -423,7 +448,7 @@ menu.addEventListener('keydown',event=>{
  choices[target].focus();queueGuide();
 });
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-let opening=0,splashEnd=0,hoverTimer=0,hoverBlocked=false;
+let opening=0,splashEnd=0,sprayEnd=0,hoverTimer=0,hoverBlocked=false;
 function positionSplash(){
  const b=trigger.getBoundingClientRect(),r=stage.getBoundingClientRect();
  splash.style.left=(b.left+b.width/2-r.left)+'px';
@@ -450,10 +475,49 @@ function burst(){
  }
  clearTimeout(splashEnd);splashEnd=setTimeout(()=>splash.replaceChildren(),700);
 }
+function clearSceneSpray(){
+ clearTimeout(sprayEnd);sprayEnd=0;
+ if(sceneSpray.firstChild)sceneSpray.replaceChildren();
+}
+function splashAcrossScene(){
+ clearSceneSpray();
+ if(reduce.matches)return;
+ const start=trigger.getBoundingClientRect(),width=innerWidth,height=innerHeight;
+ const ox=start.left+start.width/2,oy=Math.min(height,start.top+start.height/2);
+ const columns=width<600?4:6,rows=3;
+ const pieces=document.createDocumentFragment(),random=(min,max)=>min+Math.random()*(max-min);
+ const px=n=>Math.round(n)+'px',ms=n=>Math.round(n)+'ms';
+ function waterspot(type,x,y){
+  const el=document.createElement('i');
+  el.className=type;
+  el.style.setProperty('--x',(x/width*100).toFixed(2)+'%');
+  el.style.setProperty('--y',(y/height*100).toFixed(2)+'%');
+  pieces.append(el);
+  return el.style;
+ }
+ // Jitter each landing point inside a different cell so the whole scene
+ // gets wet without arranging the spray into a visible grid.
+ for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
+  const x=(col+random(.13,.87))*width/columns,y=(row+random(.13,.87))*height/rows;
+  const lead=random(0,190),flight=random(810,1310),dx=ox-x,dy=oy-y;
+  const drop=waterspot('scene-drop',x,y);
+  drop.setProperty('--size',px(random(5,width<600?13:21)));
+  drop.setProperty('--delay',ms(lead));drop.setProperty('--flight',ms(flight));
+  drop.setProperty('--dx',px(dx));drop.setProperty('--dy',px(dy));
+  drop.setProperty('--mid-x',px(dx*.41));drop.setProperty('--mid-y',px(dy*.47-random(24,92)));
+  drop.setProperty('--tilt',Math.round(random(-37,37))+'deg');
+  if((row+col)%2===0||Math.random()>.69){
+   const ring=waterspot('scene-ripple',x,y);
+   ring.setProperty('--ring',px(random(19,49)));ring.setProperty('--delay',ms(lead+flight*.63));
+  }
+ }
+ sceneSpray.append(pieces);
+ sprayEnd=setTimeout(clearSceneSpray,2200);
+}
 function reveal(){
  const mouse=lastMenuMouse||null;opening=0;entryBounds=null;
  menu.classList.remove('settled');hideGuide();enteredMenu=false;
- menu.showModal();positionMenu();
+ menu.showModal();positionMenu();splashAcrossScene();
  if(mouse&&playerSVG){
   guideInput='mouse';lastPointer=mouse;drawGuide(performance.now());
  }
@@ -466,7 +530,7 @@ function handoffMouse(){
  stage.removeAttribute('data-daily-dive-open');
 }
 function closeMenu(reason){
- handoffMouse();menu.close(reason);
+ clearSceneSpray();handoffMouse();menu.close(reason);
 }
 function open(origin){
  if(menu.open||opening)return;
@@ -524,7 +588,7 @@ menu.addEventListener('click',event=>{
 menu.addEventListener('cancel',event=>{event.preventDefault();closeMenu('escape')});
 menu.addEventListener('close',()=>{
  trigger.setAttribute('aria-expanded','false');trigger.focus({preventScroll:true});
- clearTimeout(splashEnd);splash.replaceChildren();enteredMenu=false;if(stage.hasAttribute('data-daily-dive-open'))handoffMouse();hideGuide();lastMenuMouse=null;
+ clearTimeout(splashEnd);splash.replaceChildren();clearSceneSpray();enteredMenu=false;if(stage.hasAttribute('data-daily-dive-open'))handoffMouse();hideGuide();lastMenuMouse=null;
  // Escape leaves the pointer where it was. Wait for a genuine exit before opening again.
  requestAnimationFrame(()=>{if(!menu.open&&!trigger.matches(':hover'))hoverBlocked=false});
 });

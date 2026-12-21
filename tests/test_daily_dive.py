@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=194'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=195'
 links = [
     ('Krillion', 'https://krillion.io/'),
     ('Worldle', 'https://worldle.teuteuf.fr/'),
@@ -97,6 +97,20 @@ try:
                 page.mouse.move(*point(75, 710))
                 expect(panel).to_be_visible()
                 assert not panel.evaluate("d=>d.classList.contains('settled')")
+                spray=panel.locator('.scene-spray')
+                expect(spray).to_have_attribute('aria-hidden','true')
+                expect(spray).to_have_css('pointer-events','none')
+                expect(spray.locator('.scene-drop')).to_have_count(18)
+                assert spray.evaluate("""fx=>{
+                    const box=fx.getBoundingClientRect();
+                    const dots=[...fx.querySelectorAll('.scene-drop')].map(el=>[
+                      parseFloat(el.style.getPropertyValue('--x')),
+                      parseFloat(el.style.getPropertyValue('--y'))]);
+                    return box.x===0&&box.y===0&&box.width===innerWidth&&box.height===innerHeight
+                      && [...fx.querySelectorAll('.scene-ripple')].length>=9
+                      && [[0,0],[0,1],[1,0],[1,1]].every(([a,b])=>
+                          dots.some(([x,y])=>Number(x>50)===a&&Number(y>50)===b));
+                }""")
                 bounds=panel.bounding_box()
                 edge=bounds['x']+bounds['width']
                 mid=bounds['y']+bounds['height']/2
@@ -106,6 +120,7 @@ try:
                 page.mouse.move(*outside)
                 assert not panel.evaluate('d=>d.open'), 'exit must interrupt the entrance animation'
                 expect(host.locator('.crest')).to_have_count(0)
+                expect(spray.locator('i')).to_have_count(0)
                 panel.evaluate("d=>d.getRootNode().getElementById('slow-splash-for-test').remove()")
 
                 # Open on mouseover without pressing any mouse button.
@@ -116,12 +131,14 @@ try:
             expect(menu).to_be_visible()
             expect(menu.locator('svg.water-sheet')).to_be_visible()
             expect(menu.locator('header > :not(h2), nav small')).to_have_count(0)
+            expect(menu.locator('header')).to_have_css('padding-left','47px')
             expect(menu.locator('svg .splash-spray path')).to_have_count(8)
             expect(menu.get_by_role('button')).to_have_count(0)
             expect(host.locator('.splash .ring')).to_have_count(0)
             expect(trigger).to_have_attribute('aria-expanded', 'true')
             if opts.get('has_touch'):
                 expect(host.locator('.crest')).to_have_count(0)
+                expect(menu.locator('.scene-spray i')).to_have_count(0)
             # Check the composed layout after the visual splash transition.
             page.wait_for_function("""() => {
                 const d=document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog');
@@ -244,6 +261,7 @@ try:
                 menu.get_by_role('heading',name='Daily Dive').hover()
                 page.wait_for_timeout(970)
                 expect(guide).not_to_have_attribute('data-idle','')
+                expect(menu.locator('.scene-spray i')).to_have_count(0)
                 expect(menu.locator('.is-pointed')).to_have_count(0)
                 menu.get_by_role('link', name='Krillion', exact=False).focus()
                 page.keyboard.press('ArrowRight')
