@@ -1704,6 +1704,9 @@ const pool=$('layered-koi-pond');
 const bank=document.createElement('canvas'),fish=[];
 const pondPellets=[],pondNips=[],koiChase=[null,null],pondClaims=new Set();
 const biteCount=[0,0];
+// Pellets can float for a while. A koi can notice, turn, glide and linger
+// over a bite without needing to sprint across the pond.
+const koiFeeding={notice:.32,stagger:.36,topSpeed:32,turn:2.4,betweenBites:.72,foodLife:28};
 let pondToken=0,pondStep=0,pondQuietFeed=[],pondQuietTimer=0;
 const lilyPads=document.createElement('canvas');
 lilyPads.width=360;lilyPads.height=108;
@@ -1849,10 +1852,13 @@ function preparePool(){
  const paths=['M318 723Q321 711 340 704L355 693L354 700L374 699L388 690L385 700L391 709L376 707L358 721L361 727L344 725Q332 729 318 723Z',
  'M384 740Q387 724 406 719L419 710L417 717L439 715L452 706L449 717L455 725L439 723L419 740L424 744L410 742Q397 746 384 740Z'];
  for(const [i,x,y] of [[0,354,710],[1,419,727]]){
-  const body=document.createElement('canvas');body.width=82;body.height=47;
-  const ctx=body.getContext('2d');ctx.translate(41-x,23-y);ctx.clip(new Path2D(paths[i]));
-  ctx.filter='saturate(82%)';ctx.drawImage(accents,0,0);
-  if(i===1)tintSapphireKoi(ctx,body.width,body.height);
+  const body=document.createElement('canvas');body.width=i===1?88:82;body.height=47;
+  const ctx=body.getContext('2d');ctx.save();ctx.translate(41-x,23-y);ctx.clip(new Path2D(paths[i]));
+  ctx.filter='saturate(82%)';ctx.drawImage(accents,0,0);ctx.restore();
+  if(i===1){
+   tintSapphireKoi(ctx,body.width,body.height);
+   paintRibbonKoi(ctx);
+  }
   fish.push(body);
  }
  prepareLilyPads(c);
@@ -1870,6 +1876,33 @@ function tintSapphireKoi(ctx,w,h){
   d[i]=mix(r,swatch[0]*l+flash,m);d[i+1]=mix(g,swatch[1]*l+flash,m);d[i+2]=mix(b,swatch[2]*l+flash,m);
  }
  ctx.putImageData(im,0,0);
+}
+function paintRibbonKoi(ctx){
+ // The blue koi has a forked ribbon tail and pearl markings rather than
+ // the orange koi's compact fins and original stripe pattern.
+ ctx.setTransform(1,0,0,1,0,0);
+ ctx.filter='none';
+ ctx.save();
+ ctx.globalCompositeOperation='destination-out';
+ ctx.fillRect(64,0,25,47);
+ ctx.globalCompositeOperation='destination-over';
+ const fin=ctx.createLinearGradient(56,18,87,10);
+ fin.addColorStop(0,'#48aeb9');fin.addColorStop(.5,'#7286c6');fin.addColorStop(1,'#ac81bd');
+ const tail=new Path2D('M58 13Q68 15 74 7Q79 2 86 2 79 10 78 15 76 19 72 21 79 21 86 29 88 32 87 36 79 32 74 29 65 25 58 21Z');
+ ctx.fillStyle=fin;ctx.strokeStyle='#3c567c';ctx.lineWidth=1.1;ctx.stroke(tail);ctx.fill(tail);
+ const lower=new Path2D('M28 29Q36 33 41 43 32 41 25 35L24 32Z');
+ ctx.fillStyle='#5e9db9';ctx.strokeStyle='#355a79';ctx.stroke(lower);ctx.fill(lower);
+ const dorsal=new Path2D('M30 14Q41 8 48 7 44 13 39 16Z');
+ ctx.fillStyle='#76bfc6';ctx.strokeStyle='#365879';ctx.stroke(dorsal);ctx.fill(dorsal);
+ ctx.globalCompositeOperation='source-atop';
+ ctx.lineWidth=1.05;ctx.lineCap='round';ctx.strokeStyle='#c9f4dcba';
+ ctx.stroke(new Path2D('M64 17Q71 16 76 9Q80 5 84 4 M65 21Q73 24 78 28L85 33 M28 32Q33 37 38 41 M34 13L43 9'));
+ for(const [x,y,r] of [[25,22,2.8],[32,20,2.25],[39,19,1.78],[46,18,1.14]]){
+  const mark=new Path2D('M'+(x-r)+' '+y+'L'+x+' '+(y-r*.72)+' '+(x+r)+' '+y+' '+x+' '+(y+r*.77)+'Z');
+  ctx.fillStyle='#21557db0';ctx.lineWidth=2.5;ctx.strokeStyle='#21557da0';ctx.stroke(mark);
+  ctx.fillStyle='#d0f7d9';ctx.fill(mark);
+ }
+ ctx.restore();
 }
 const feedSpace=new Path2D('M121 694L244 689L389 682L484 703L493 723L468 744L417 756L355 766L290 746Z');
 function inPondPath(shape,x,y){
@@ -1933,25 +1966,28 @@ function pondRoute(t,i){
 function steerKoi(t,i){
  const route=pondRoute(t,i);
  let s=koiChase[i];
- if(!s&&!pondPellets.length)return route;
- if(!s)s=koiChase[i]={...route,goal:null,bite:-99};
+ const noticed=p=>t>=p.land+koiFeeding.notice+i*koiFeeding.stagger;
+ if(!s&&!pondPellets.some(noticed))return route;
+ if(!s)s=koiChase[i]={...route,goal:null,bite:-99,pace:13};
  const d2=p=>(p.x-s.x)**2+((p.y-s.y)/.56)**2;
- const available=p=>pondPellets.includes(p)&&!pondClaims.has(p);
+ const available=p=>pondPellets.includes(p)&&!pondClaims.has(p)&&noticed(p);
  if(!s.goal||!available(s.goal)){
   s.goal=null;
   let best=Infinity;
-  for(const p of pondPellets)if(!pondClaims.has(p)){const d=d2(p);if(d<best){best=d;s.goal=p}}
+  for(const p of pondPellets)if(!pondClaims.has(p)&&noticed(p)){const d=d2(p);if(d<best){best=d;s.goal=p}}
  }
  const target=s.goal||route,dx=target.x-s.x,dy=(target.y-s.y)/.56,d=Math.hypot(dx,dy);
  const diff=Math.atan2(dy,dx)-s.angle,err=Math.atan2(sin(diff),cos(diff));
- s.angle+=Math.max(-3.9*pondStep,Math.min(3.9*pondStep,err));
+ const turnStep=koiFeeding.turn*pondStep;
+ s.angle+=Math.max(-turnStep,Math.min(turnStep,err));
  const mouth=s.goal?18:0;
- const pace=s.goal?Math.max(0,Math.min(74,(d-mouth)*5)):Math.min(48,d*4);
+ const wanted=s.goal?Math.max(0,Math.min(koiFeeding.topSpeed,(d-mouth)*2.4)):Math.min(25,d*3);
+ s.pace+=(wanted-s.pace)*(1-Math.exp(-3.4*pondStep));
  const turn=Math.max(.14,(1+cos(err))*.5);
  // Move toward the mouth's target without overshooting. Turning and tail
  // motion remain independent so the fish can slow down and nibble.
  if(d>.1){
-  const step=Math.min(d,pace*turn*pondStep);
+  const step=Math.min(d,s.pace*turn*pondStep);
   const nx=s.x+dx/d*step,ny=s.y+dy/d*step*.56;
   if(inPondPath(waterShape,nx,ny)){s.x=nx;s.y=ny}
  }
@@ -1959,7 +1995,7 @@ function steerKoi(t,i){
   const pellet=s.goal;
   pondClaims.add(pellet);
   const headX=s.x+cos(s.angle)*18,headY=s.y+sin(s.angle)*10;
-  if(t>=pellet.land&&Math.hypot(pellet.x-headX,(pellet.y-headY)/.56)<8.8){
+  if(t-s.bite>=koiFeeding.betweenBites&&Math.hypot(pellet.x-headX,(pellet.y-headY)/.56)<8.8){
    pondPellets.splice(pondPellets.indexOf(pellet),1);
    pondNips.push({x:pellet.x,y:pellet.y,t});
    s.goal=null;s.bite=t;biteCount[i]++;
@@ -1976,8 +2012,9 @@ function swim(t,i){
  const s=i?.60:.64,chew=Math.max(0,1-(t-bite)*4.8);
  g.scale(s*(1+.04*chew),s*1.48*(1-.06*chew));
  g.shadowColor='#042e52a0';g.shadowOffsetY=3;g.shadowBlur=3;
- for(let j=0;j<14;j++){
-  const q=j/13,tail=q*q*4.1*sin(t*(pondPellets.length?7.2:4.5)-4*q+i);
+ const segments=i===1?15:14;
+ for(let j=0;j<segments;j++){
+  const q=j/(segments-1),tail=q*q*4.1*sin(t*4.5+.25*sin(t*.9+i)-4*q+i);
   g.drawImage(fish[i],j*6,0,6,47,j*6-41,tail-23,6.55,47);
  }
  g.restore();
@@ -1987,7 +2024,7 @@ function stepPond(t){
  pondStep=lastPondFrame===null?0:Math.max(0,Math.min(.075,t-lastPondFrame));lastPondFrame=t;
  pondClaims.clear();
  let expired=false;
- for(let i=pondPellets.length-1;i>=0;i--)if(t-pondPellets[i].land>15){pondPellets.splice(i,1);expired=true}
+ for(let i=pondPellets.length-1;i>=0;i--)if(t-pondPellets[i].land>koiFeeding.foodLife){pondPellets.splice(i,1);expired=true}
  if(expired)stage.dataset.pondPellets=String(pondPellets.length);
  while(pondNips.length&&t-pondNips[0].t>.62)pondNips.shift();
 }
@@ -2079,7 +2116,7 @@ function gardenCascade(t,bottom){
  }
  g.restore()
 }
-sprite('water','',[0,0,560,340],(t,a)=>{
+sprite('water','',[0,0,560,340],t=>{
  if(!accents.complete||!accents.naturalWidth)return;
  if(!fish.length)preparePool();
  g.translate(-15,-605);
@@ -2095,7 +2132,6 @@ sprite('water','',[0,0,560,340],(t,a)=>{
   const f=(t*.18+x*.3)%1;
   oval(x,y,12+f*22,4+f*9,null,'rgba(143,228,234,'+.43*sin(f*PI)+')',1)
  }
- if(a<2.4)oval(350,721,63*a,24*a,null,'rgba(209,253,255,'+.63*(1-a/2.4)+')',1.6);
  // Keep swimming and surface ripples behind the floating plants.
  drawPondFeed(t,false);
  g.drawImage(lilyPads,160,666);

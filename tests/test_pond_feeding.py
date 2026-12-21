@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=205'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=206'
 
 try:
     with sync_playwright() as p:
@@ -41,11 +41,24 @@ try:
                         .some(e=>e.tagName.toLowerCase()==='svg'&&e.getAnimations().length>0);
                 })""")
                 page.mouse.move(*point(298,574))
+            page.locator('#layered-spillway').evaluate("""canvas=>{
+                const ctx=canvas.getContext('2d'),ellipse=ctx.ellipse.bind(ctx);
+                window.largestPondRing=0;
+                ctx.ellipse=(x,y,rx,ry,...rest)=>{
+                    if(x>=76&&x<=520&&y>=670&&y<=780){
+                        window.largestPondRing=Math.max(window.largestPondRing,rx);
+                    }
+                    return ellipse(x,y,rx,ry,...rest);
+                };
+            }""")
             tap(*point(298,574))
             expect(stage).to_have_attribute('data-pond-feeds','1')
             if not touch:
                 assert page.evaluate('window.playerThrewFood'), 'The cursor should flick food into the pond.'
-            expect(stage).to_have_attribute('data-pond-pellets','0',timeout=10000)
+            page.wait_for_timeout(1700)
+            assert int(stage.get_attribute('data-pond-pellets'))>0, 'Feeding should not be over at once.'
+            expect(stage).to_have_attribute('data-pond-pellets','0',timeout=18000)
+            assert 0<page.evaluate('window.largestPondRing')<=35, 'Clicks must not create a pond-wide ring.'
             bites=[int(n) for n in stage.get_attribute('data-koi-bites').split(',')]
             assert sum(bites)==5 and all(bites), bites
             assert not errors,errors
