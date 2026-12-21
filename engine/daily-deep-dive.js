@@ -135,7 +135,12 @@ shadow.innerHTML=`<style>
   box-shadow:inset 1px 1px #e0fef669,inset -1px -2px #4facc962}
  .glyph img{display:block;width:78%;height:78%;object-fit:contain;border-radius:20%}
  h2:focus{outline:none}
- h2{margin:0;font:600 clamp(26px,4.2vw,33px)/1 Georgia,serif;letter-spacing:.25px;color:#f4fff7;text-shadow:0 2px 2px #21394c,0 0 14px #8be9e861}
+ h2{margin:0;font:650 clamp(25px,4.35vw,35px)/1 "DynaPuff","Trebuchet MS",sans-serif;
+  letter-spacing:-.018em;color:#d9fffa;filter:drop-shadow(0 2px 0 #194861)}
+ @supports (background-clip:text){
+  h2{background:linear-gradient(179deg,#f7fff5 22%,#ddfff3 45%,#9ce6eb 90%);background-clip:text;color:transparent}
+ }
+ @media(forced-colors:active){h2{background:none;color:CanvasText;filter:none}}
  nav{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:9px}
  .game{position:relative;display:flex;align-items:center;gap:9px;min-height:57px;padding:7px 11px;text-decoration:none;color:#f4fff7;
   border:1px solid #8fd8daac;border-radius:23px 17px 23px 18px/27px 26px 24px 26px;
@@ -143,6 +148,8 @@ shadow.innerHTML=`<style>
    linear-gradient(140deg,#22637e,#1f4c67 52%,#265a73);
   box-shadow:inset 1px 1px #d5f8f760,inset -1px -3px #83e6ed22,0 3px 7px #132e4459;
   transition:transform .18s,border-color .18s,filter .18s}
+ .game strong{font:530 clamp(12px,1.55vw,14px)/1.17 "DynaPuff","Trebuchet MS",sans-serif;
+  letter-spacing:.012em;color:#ecfffa;text-shadow:0 1px 1px #173751}
  .game:nth-child(even){border-radius:18px 24px 17px 22px/24px 29px 25px 26px}
  .game::after{content:'';position:absolute;pointer-events:none;left:12%;top:5px;width:19%;height:3px;border-radius:90% 20% 80% 0%;
   border-top:1px solid #e4fff3a3;rotate:-3deg}
@@ -173,7 +180,7 @@ shadow.innerHTML=`<style>
  strong{display:block;text-shadow:0 1px #173a55;font-size:14px;line-height:1.12}
  @media(max-width:600px){dialog{inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0;margin-inline:auto}.dive-panel{padding:39px 22px 25px}.water-sheet{inset:-10px -1px -4px;height:calc(100% + 14px)}}
  @media(max-width:450px){.game{padding-inline:9px;gap:7px}.glyph{width:28px;height:29px}}
- @media(max-width:355px){.dive-panel{padding-inline:17px}nav{gap:5px}.glyph{width:24px;height:25px}.game{gap:5px;padding:5px 7px}}
+ @media(max-width:355px){.dive-panel{padding-inline:17px}nav{gap:5px}.glyph{width:24px;height:25px}.game{gap:5px;padding:5px 7px}.game strong{font-size:11px}}
  @media(max-height:335px){
   .dive-panel{padding-block:28px 19px}
   header{min-height:43px;padding-bottom:4px}

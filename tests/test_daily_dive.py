@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=196'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=197'
 links = [
     ('Krillion', 'https://krillion.io/'),
     ('Worldle', 'https://worldle.teuteuf.fr/'),
@@ -132,6 +132,15 @@ try:
             expect(menu.locator('svg.water-sheet')).to_be_visible()
             expect(menu.locator('header > :not(h2), nav small')).to_have_count(0)
             expect(menu.locator('header')).to_have_css('padding-left','47px')
+            title=menu.get_by_role('heading',name='Daily Dive')
+            assert 'DynaPuff' in title.evaluate('e=>getComputedStyle(e).fontFamily')
+            assert 'DynaPuff' in menu.locator('.game strong').first.evaluate('e=>getComputedStyle(e).fontFamily')
+            assert page.evaluate("""async()=>{
+                const type=await document.fonts.load('650 35px DynaPuff','Daily Dive');
+                return type.length===1&&type[0].status==='loaded';
+            }""")
+            expect(title).to_have_css('background-clip','text')
+
             expect(menu.locator('svg .splash-spray path')).to_have_count(8)
             expect(menu.get_by_role('button')).to_have_count(0)
             expect(host.locator('.splash .ring')).to_have_count(0)

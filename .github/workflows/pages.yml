@@ -6,6 +6,7 @@ on:
     paths:
       - index.html
       - assets/favicon.svg
+      - assets/fonts/dynapuff-*
       - assets/game-icons/**
       - v2/**
       - layer-lab/**
@@ -54,6 +55,9 @@ jobs:
           cp index.html _site/
           cp assets/favicon.svg _site/assets/
           test -s _site/assets/favicon.svg
+          mkdir -p _site/assets/fonts
+          cp assets/fonts/dynapuff-latin.woff2 assets/fonts/dynapuff-OFL.txt _site/assets/fonts/
+          test -s _site/assets/fonts/dynapuff-latin.woff2
           mkdir -p _site/assets/game-icons
           for icon in krillion.png worldle.png globle.svg mario-heardle.svg; do
             cp "assets/game-icons/$icon" "_site/assets/game-icons/$icon"
