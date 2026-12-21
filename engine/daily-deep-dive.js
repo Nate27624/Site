@@ -161,6 +161,7 @@ shadow.innerHTML=`<style>
  .game::after{content:'';position:absolute;pointer-events:none;left:12%;top:5px;width:19%;height:3px;border-radius:90% 20% 80% 0%;
   border-top:1px solid #e4fff3a3;rotate:-3deg}
  .game:hover,.game:focus-visible,.game.is-pointed{border-color:#c6fff0;transform:translateY(-2px);filter:brightness(1.12)}
+ dialog:not([data-guide-input=mouse]),dialog:not([data-guide-input=mouse])::backdrop{cursor:default!important}
  dialog[data-guide-input=mouse],dialog[data-guide-input=mouse] *{cursor:none!important}
  dialog[data-guide-input=mouse]::backdrop{cursor:none}
  .dive-guide{position:absolute;z-index:2;left:0;top:0;width:52px;height:47px;pointer-events:none}
@@ -231,10 +232,17 @@ const choices=Array.from(menu.querySelectorAll('.game'));
 const tray=menu.querySelector('nav'),pane=menu.querySelector('.dive-panel'),sceneSpray=menu.querySelector('.scene-spray');
 const guide=document.createElement('span');
 guide.className='dive-guide';guide.hidden=true;guide.setAttribute('aria-hidden','true');
-const playerSVG=stage.querySelector('#layered-player .pointer-pal'),facing=stage.playerMenuFacing;
+let facing=stage.playerMenuFacing,guideMountObserver=null;
 let avatar,arrow,head,armRig,frontReach,armGroups,gaze,aimArms,artX=0,artY=0,headX=0,headY=0,viewHeading=-Math.PI/2;
 const shoulders={left:9.5,right:20.5},shoulderY=20;
-if(playerSVG){
+function ensureGuide(){
+ facing=stage.playerMenuFacing;
+ if(avatar)return true;
+ // The main pointer travels between the stage and body. It can also
+ // finish loading after this menu, so never cache a failed lookup.
+ const playerSVG=document.querySelector('#layered-player .pointer-pal');
+ if(!playerSVG)return false;
+ guideMountObserver?.disconnect();guideMountObserver=null;
  const svgNS='http://www.w3.org/2000/svg';
  avatar=playerSVG.cloneNode(true);
  avatar.classList.add('menu-bot');avatar.removeAttribute('style');
@@ -289,9 +297,17 @@ if(playerSVG){
  frontReach.setAttribute('class','front-reach');
  frontReach.setAttribute('clip-path','url(#dive-reach-cut)');
  avatar.insertBefore(armRig,arrow);avatar.append(frontReach,head);guide.append(avatar);menu.append(guide);
+ return true;
+}
+function waitForGuide(){
+ if(guideMountObserver||ensureGuide())return;
+ guideMountObserver=new MutationObserver(()=>{
+  if(menu.open&&ensureGuide())queueGuide();
+ });
+ guideMountObserver.observe(document.body,{childList:true,subtree:true});
 }
 let pointed=null,guideInput='',guideFrame=0,lastPointer=null,idleTimer=0,idleOrigin=null,headingOrigin=null;
-let enteredMenu=false,lastMenuMouse=null;
+let enteredMenu=false,lastMenuMouse=null,hoverPoint=null,priorSceneMouse=null;
 // A clear exit still interrupts the opening splash. After it settles,
 // give the pointer a chance to return before the water recedes.
 const splashSlop=38,edgeSlop=8,exitGrace=240,exitFade=220;
@@ -330,6 +346,7 @@ function hideGuide(){
  cancelIdle();cancelAnimationFrame(guideFrame);guideFrame=0;
  guideInput='';lastPointer=null;headingOrigin=null;
  guide.hidden=true;guide.removeAttribute('data-side');layerReach('',false);
+ guideMountObserver?.disconnect();guideMountObserver=null;
  menu.removeAttribute('data-guide-input');
  highlight(null);
 }
@@ -391,9 +408,11 @@ function aimAtTile(choice,x,y,menuBox,scaleX,scaleY){
 }
 function drawGuide(now){
  guideFrame=0;
- if(!menu.open||!playerSVG)return;
- applyGuideFacing(now);
+ if(!menu.open)return;
+ if(!ensureGuide()){waitForGuide();return}
  const box=menu.getBoundingClientRect();
+ if(!box.width||!box.height){queueGuide();return}
+ applyGuideFacing(now);
  const scaleX=menu.offsetWidth/box.width,scaleY=menu.offsetHeight/box.height;
  if(guideInput==='keyboard'&&pointed){
   const right=choices.indexOf(pointed)%2!==0;
@@ -419,7 +438,7 @@ function queueGuide(){
  if(!guideFrame)guideFrame=requestAnimationFrame(drawGuide);
 }
 function moveGuide(event){
- if(!playerSVG||!menu.open)return;
+ if(!menu.open)return;
  const current=event.target.closest('.game');
  const input=event.pointerType==='mouse'?'mouse':'touch';
  const x=event.clientX,y=event.clientY,choice=choices.includes(current)?current:null;
@@ -555,7 +574,9 @@ function splashAcrossScene({x:ox,y:oy}){
  sprayEnd=setTimeout(clearSceneSpray,1870);
 }
 function handoffMouse(){
- if(lastMenuMouse)facing?.resumeMouse(lastMenuMouse.x,lastMenuMouse.y);
+ const point=lastMenuMouse||priorSceneMouse;
+ if(point)(stage.playerMenuFacing||facing)?.resumeMouse(point.x,point.y);
+ priorSceneMouse=null;
  document.documentElement.removeAttribute('data-daily-dive-open');
  stage.removeAttribute('data-daily-dive-open');
 }
@@ -566,6 +587,8 @@ function closeMenu(reason){
 }
 function open(origin){
  if(menu.open)return;
+ priorSceneMouse=document.documentElement.classList.contains('realm-mouse')
+  ?stage.playerMenuFacing?.location():null;
  cancelHoverExit();lastMenuMouse=origin||null;
  clearTimeout(hoverTimer);clearTimeout(gameCloseTimer);
  hoverBlocked=true;enteredMenu=false;hideGuide();
@@ -577,24 +600,33 @@ function open(origin){
  // The crest, backdrop and spray all begin with this one style change.
  menu.classList.add('splash-live');
  if(reduce.matches)menu.classList.add('settled');
- if(origin&&playerSVG){
-  guideInput='mouse';lastPointer=origin;drawGuide(performance.now());
- }
- if(playerSVG)document.documentElement.setAttribute('data-daily-dive-open','');
+ if(origin){
+  guideInput='mouse';lastPointer=origin;headingOrigin=origin;drawGuide(performance.now());
+ }else waitForGuide();
+ // Suppress the scene sprite in the modal; suppress the native pointer
+ // only once placeGuide has put a visible avatar at the latest mouse point.
+ document.documentElement.classList.remove('realm-mouse');
+ document.documentElement.setAttribute('data-daily-dive-open','');
  stage.setAttribute('data-daily-dive-open','');
 }
 trigger.addEventListener('pointerenter',event=>{
  if(event.pointerType!=='mouse'||hoverBlocked)return;
  clearTimeout(hoverTimer);
+ hoverPoint={x:event.clientX,y:event.clientY};
  // Ignore a mouse passing over the waterfall on its way to another room.
- hoverTimer=setTimeout(()=>{if(trigger.matches(':hover'))open(facing?.location()||{x:event.clientX,y:event.clientY})},125);
+ hoverTimer=setTimeout(()=>{if(hoverPoint&&trigger.matches(':hover'))open(hoverPoint)},125);
+});
+trigger.addEventListener('pointermove',event=>{
+ if(event.pointerType==='mouse')hoverPoint={x:event.clientX,y:event.clientY};
 });
 trigger.addEventListener('pointerleave',()=>{
- clearTimeout(hoverTimer);
+ clearTimeout(hoverTimer);hoverPoint=null;
  if(!menu.open)hoverBlocked=false;
 });
 function clickWater(event){
- event.stopPropagation();open(event.pointerType==='mouse'?{x:event.clientX,y:event.clientY}:null);
+ event.stopPropagation();
+ const mouse=event.pointerType==='mouse'||(!event.pointerType&&event.detail>0);
+ open(mouse?{x:event.clientX,y:event.clientY}:null);
 }
 trigger.addEventListener('click',clickWater);
 shadow.querySelector('.tail').addEventListener('click',clickWater);
