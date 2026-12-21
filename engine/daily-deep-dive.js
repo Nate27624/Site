@@ -109,7 +109,7 @@ shadow.innerHTML=`<style>
   color:#ebfff7;font-size:25px;line-height:1;background:radial-gradient(ellipse at 34% 15%,#a1f4f16b,#3f849ca6 50%,#27627c 80%,#61c1c89e);
   border:1px solid #a6e1df;border-radius:53% 47% 47% 53% / 52% 46% 54% 48%;box-shadow:inset 0 2px #d8fff855}
  .close:hover{background-color:#66babc}
- nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:9px}
+ nav{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px clamp(24px,8vw,41px);margin-top:9px}
  .game{position:relative;display:flex;align-items:center;gap:8px;min-height:63px;padding:7px 11px;text-decoration:none;color:#f4fff7;
   border:1px solid #8fd8daac;border-radius:23px 17px 23px 18px/27px 26px 24px 26px;
   background:radial-gradient(ellipse at 30% 0%,#78d3e363,transparent 63%),radial-gradient(ellipse at 85% 105%,#6ec4cc6c,transparent 53%),
@@ -119,19 +119,34 @@ shadow.innerHTML=`<style>
  .game:nth-child(even){border-radius:18px 24px 17px 22px/24px 29px 25px 26px}
  .game::after{content:'';position:absolute;pointer-events:none;left:12%;top:5px;width:19%;height:3px;border-radius:90% 20% 80% 0%;
   border-top:1px solid #e4fff3a3;rotate:-3deg}
- .game:hover,.game:focus-visible{border-color:#c6fff0;transform:translateY(-2px);filter:brightness(1.12)}
+ .game:hover,.game:focus-visible,.game.is-pointed{border-color:#c6fff0;transform:translateY(-2px);filter:brightness(1.12)}
+ .dive-guide{position:absolute;z-index:2;left:50%;top:var(--guide-y,50%);width:54px;height:48px;
+  transform:translate(-50%,-51%);pointer-events:none;transition:top .23s cubic-bezier(.23,.8,.32,1)}
+ .dive-guide::before{content:'';position:absolute;left:50%;bottom:2px;width:36%;height:12%;translate:-50% 0;
+  border-radius:50%;background:#70d7e154;box-shadow:0 0 8px #9ee9ea91}
+ .menu-bot{display:block;width:100%;height:100%;overflow:visible;--arrow-turn:0deg;
+  filter:drop-shadow(0 2px 2px #10263b9e);animation:guide-float 3.5s ease-in-out infinite}
+ .menu-bot .arm-point{display:none}
+ .dive-guide[data-side=left] .arm-left .arm-rest,.dive-guide[data-side=right] .arm-right .arm-rest{display:none}
+ .dive-guide[data-side=left] .arm-left .arm-point,.dive-guide[data-side=right] .arm-right .arm-point{display:inline}
+ .menu-bot .pointer-gaze{transition:translate .15s ease-out}
+ .dive-guide[data-side=left] .pointer-gaze{translate:-1.3px 0}
+ .dive-guide[data-side=right] .pointer-gaze{translate:1.3px 0}
+ @keyframes guide-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
  .glyph{width:31px;height:32px}
  .glyph svg{width:19px;height:19px;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
  .krill .glyph{color:#ffe0b5}.globe .glyph{color:#dbeeca}.note .glyph{color:#ffcfbf}
  strong,small{display:block;text-shadow:0 1px #173a55}strong{font-size:13px;line-height:1.12}
  small{font-size:10px;color:#d2ebe9;line-height:1.17;margin-top:4px}
  @media(max-width:600px){dialog{inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0;margin-inline:auto;padding:28px 20px 23px}.water-sheet{inset:-4px -1px -4px;height:calc(100% + 8px)}}
- @media(max-width:355px){dialog{padding-inline:17px}nav{gap:5px}.glyph{width:24px;height:25px}.game{gap:5px;padding:5px 7px}}
+ @media(max-width:470px){.dive-guide{width:43px;height:41px}}
+ @media(max-width:355px){dialog{padding-inline:17px}nav{gap:5px 22px}.glyph{width:24px;height:25px}.game{gap:5px;padding:5px 7px}}
  @media(max-height:335px){
   dialog{padding-block:20px 16px}
   header{padding-bottom:4px}
   header p{margin-top:3px}
-  nav{gap:6px;margin-top:6px}
+  nav{row-gap:6px;margin-top:6px}
+  .dive-guide{width:43px;height:39px}
   .game{min-height:49px;padding-block:5px}
  }
  @media(max-height:540px) and (max-width:600px){
@@ -159,6 +174,54 @@ shadow.innerHTML=`<style>
  </dialog>`;
 
 const trigger=shadow.querySelector('.trigger'),menu=shadow.querySelector('dialog'),splash=shadow.querySelector('.splash');
+// Bring the real player sprite above the modal backdrop, not a second cursor.
+const choices=Array.from(menu.querySelectorAll('.game'));
+const tray=menu.querySelector('nav');
+const guide=document.createElement('span');
+guide.className='dive-guide';guide.setAttribute('aria-hidden','true');
+const playerSVG=stage.querySelector('#layered-player .pointer-pal');
+if(playerSVG){
+ const avatar=playerSVG.cloneNode(true);
+ avatar.classList.add('menu-bot');avatar.removeAttribute('style');
+ avatar.setAttribute('viewBox','-11 -7 52 47');
+ const arms=document.createElementNS('http://www.w3.org/2000/svg','g');
+ const arm=`<g class="arm-rest">
+  <path d="M8 17l-4 4 2 5" fill="none" stroke="#241d31" stroke-width="4.4"/>
+  <path d="M8 17l-4 4 2 5" fill="none" stroke="#a0dcd0" stroke-width="2.15"/>
+  <path d="M4.5 24.5q1-.9 2.6 0l1 2q-.6 2-2.7 1.5L4 26.6Z" fill="#ffe6a7" stroke-width="1.1"/>
+  </g><g class="arm-point">
+  <path d="M8 17 3 20-2 17" fill="none" stroke="#241d31" stroke-width="4.4"/>
+  <path d="M8 17 3 20-2 17" fill="none" stroke="#9fe5d6" stroke-width="2.2"/>
+  <path d="M-2 18q-.3 1.4-1.8 1.6q-2 .5-3-1.6l-2.3-1.5q-.8-.8-.2-1.4q.5-.6 1.3-.1l2.1 1.1q.1-1.25 1.2-1.2q1.5-.2 2.5 1Z" fill="#ffe5a8" stroke-width="1.15"/>
+  </g>`;
+ arms.innerHTML=`<g class="arm-left">${arm}</g><g class="arm-right" transform="translate(30 0) scale(-1 1)">${arm}</g>`;
+ avatar.prepend(arms);guide.append(avatar);tray.append(guide);
+}
+let pointed=null;
+function pointAt(choice){
+ if(pointed!==choice){
+  pointed?.classList.remove('is-pointed');
+  pointed=choice;
+  if(choice)choice.classList.add('is-pointed');
+ }
+ if(!choice){
+  guide.removeAttribute('data-side');guide.style.removeProperty('--guide-y');return;
+ }
+ guide.dataset.side=choices.indexOf(choice)%2?'right':'left';
+ guide.style.setProperty('--guide-y',(choice.offsetTop+choice.offsetHeight/2)+'px');
+}
+for(const choice of choices){
+ choice.addEventListener('pointerenter',()=>pointAt(choice));
+ choice.addEventListener('pointerdown',()=>pointAt(choice));
+ choice.addEventListener('focus',()=>pointAt(choice));
+}
+menu.addEventListener('keydown',event=>{
+ const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[event.key];
+ if(!delta||event.altKey||event.metaKey||event.ctrlKey)return;
+ const current=choices.indexOf(shadow.activeElement);
+ const target=current<0?(pointed?choices.indexOf(pointed):0):(current+delta+choices.length)%choices.length;
+ event.preventDefault();choices[target].focus();
+});
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let opening=0,splashEnd=0,hoverTimer=0,hoverBlocked=false;
 function positionSplash(){
@@ -191,6 +254,7 @@ function reveal(){
  opening=0;
  menu.showModal();
  positionMenu();
+ pointAt(null);
 }
 function open(){
  if(menu.open||opening)return;
@@ -228,7 +292,7 @@ menu.addEventListener('click',event=>{
 });
 menu.addEventListener('close',()=>{
  trigger.setAttribute('aria-expanded','false');trigger.focus({preventScroll:true});
- clearTimeout(splashEnd);splash.replaceChildren();
+ clearTimeout(splashEnd);splash.replaceChildren();pointAt(null);
  // Escape leaves the pointer where it was. Wait for a genuine exit before opening again.
  requestAnimationFrame(()=>{if(!menu.open&&!trigger.matches(':hover'))hoverBlocked=false});
 });
@@ -238,5 +302,5 @@ trigger.addEventListener('keydown',event=>{
   if(!trigger.matches(':hover'))hoverBlocked=false;
  }
 });
-window.addEventListener('resize',()=>{if(menu.open)positionMenu();if(opening)positionSplash()},{passive:true});
+window.addEventListener('resize',()=>{if(menu.open){positionMenu();pointAt(pointed)}if(opening)positionSplash()},{passive:true});
 })();

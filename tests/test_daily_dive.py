@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=182'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=183'
 links = [
     ('Krillion', 'https://krillion.io/'),
     ('Worldle', 'https://worldle.teuteuf.fr/'),
@@ -85,6 +85,30 @@ try:
                 expect(game).to_be_visible()
                 expect(game).to_have_attribute('href', href)
                 expect(game).to_have_attribute('target', '_blank')
+            guide = menu.locator('.dive-guide')
+            expect(guide.locator('svg.pointer-pal')).to_be_visible()
+            # Keep both arms visible while using the near one to indicate the tile.
+            if not opts.get('has_touch'):
+                menu.get_by_role('link', name='Globle', exact=False).hover()
+                expect(guide).to_have_attribute('data-side', 'left')
+                expect(guide.locator('.arm-left .arm-point')).to_be_visible()
+                expect(guide.locator('.arm-right .arm-rest')).to_be_visible()
+                expect(menu.locator('.game.globe')).to_have_class('game globe is-pointed')
+                menu.get_by_role('link', name='Krillion', exact=False).focus()
+                page.keyboard.press('ArrowRight')
+                expect(menu.get_by_role('link', name='Worldle', exact=False)).to_be_focused()
+                expect(guide).to_have_attribute('data-side', 'right')
+                expect(guide.locator('.arm-right .arm-point')).to_be_visible()
+                expect(guide.locator('.arm-left .arm-rest')).to_be_visible()
+                page.keyboard.press('ArrowDown')
+                expect(menu.get_by_role('link', name='Mario Heardle', exact=False)).to_be_focused()
+                expect(menu.locator('.game.note')).to_have_class('game note is-pointed')
+            else:
+                menu.locator('.game.note').dispatch_event('pointerdown', {'pointerType': 'touch'})
+                expect(guide).to_have_attribute('data-side', 'right')
+                expect(guide.locator('.arm-right .arm-point')).to_be_visible()
+            # The guide cannot steal a mouse/touch click from a game.
+            expect(guide).to_have_css('pointer-events', 'none')
             if not opts.get('has_touch'):
                 # Verify a real game-link click launches a new tab and leaves the house open.
                 page.context.route(links[0][1], lambda route: route.fulfill(status=200, body='Link destination'))
