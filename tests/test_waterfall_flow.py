@@ -23,7 +23,7 @@ try:
             page = browser.new_page(viewport=viewport, reduced_motion=reduced)
             errors=[]
             page.on('pageerror',lambda error:errors.append(str(error)))
-            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=226')
+            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=227')
             flow=page.locator('#layered-water-flow')
             body=page.locator('#layered-water-body')
             expect(flow).to_have_attribute('data-ready','true')
@@ -35,6 +35,21 @@ try:
                     &&[...f.children].every(el=>getComputedStyle(el).backgroundImage.startsWith('url("data:image/png'))
                     &&b.getContext('2d').getImageData(180,b.height-4,1,1).data[3]>220;
             }''')
+            crest=page.locator('#layered-water-crest')
+            expect(crest).to_be_visible()
+            assert flow.evaluate("el=>getComputedStyle(el).maskImage.startsWith('linear-gradient')")
+            assert crest.evaluate('''c=>{
+                const g=c.getContext('2d'),pixels=g.getImageData(0,0,c.width,c.height).data;
+                let pond=0,fall=0;
+                for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
+                    if(pixels[(y*c.width+x)*4+3]<18)continue;
+                    const below=y+670-(689+.366*(x+44-54));
+                    if(below< -3)pond++;
+                    if(below>7)fall++;
+                }
+                return pond>3&&fall>8;
+            }'''), 'Crest highlights should travel from the pond surface down across the lip.'
+            crest_before=crest.evaluate('c=>c.toDataURL()')
             body_before=body.evaluate('b=>b.toDataURL()')
             # Read the composed transforms (not just the animation declarations).
             result=flow.evaluate('''async f=>{
@@ -43,16 +58,18 @@ try:
                 await new Promise(r=>setTimeout(r,137));
                 return {before,after:read(),continuous:a.every(el=>{
                    const anim=el.getAnimations()[0],timing=anim.effect.getTiming();
-                   return timing.iterations===Infinity&&timing.easing==='linear'
+                   return timing.iterations===Infinity&&timing.easing==='linear'&&timing.duration>=1000
                        &&anim.effect.getKeyframes().every(k=>typeof k.transform==='string');
                 })};
             }''')
             assert result['continuous']
             if reduced=='reduce':
                 assert result['before']==result['after']
+                assert crest.evaluate('c=>c.toDataURL()')==crest_before
             else:
                 assert all(abs(a-b)>1 for a,b in zip(result['before'],result['after'])),result
                 assert body.evaluate('b=>b.toDataURL()')==body_before
+                assert crest.evaluate('c=>c.toDataURL()')!=crest_before
                 page.set_viewport_size({'width':1060,'height':1070})
                 page.wait_for_function('''() => {
                     const f=document.getElementById('layered-water-body');

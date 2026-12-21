@@ -15,17 +15,18 @@ function sprite(id,label,box,draw,host=null){
  c.width=w*density;c.height=h*density;c.setAttribute('aria-hidden','true');
  c.style.cssText='position:absolute;pointer-events:none';
  const parent=host&&$('layered-'+host);
- let enabled,fallBody,fallFlow,fallDepth;
+ let enabled,fallBody,fallFlow,fallCrest,fallDepth;
  if(parent){
   parent.after(c);
   if(id==='water'){
-   fallBody=document.createElement('canvas');fallFlow=document.createElement('div');
-   for(const layer of [fallBody,fallFlow]){layer.setAttribute('aria-hidden','true');layer.style.cssText='position:absolute;pointer-events:none';}
+   fallBody=document.createElement('canvas');fallFlow=document.createElement('div');fallCrest=document.createElement('canvas');
+   fallCrest.width=240;fallCrest.height=140;
+   for(const layer of [fallBody,fallFlow,fallCrest]){layer.setAttribute('aria-hidden','true');layer.style.cssText='position:absolute;pointer-events:none';}
    fallBody.width=w;
    for(const name of ['veils','streaks']){
     const layer=document.createElement('span');layer.className='waterfall-'+name;fallFlow.append(layer);
    }
-   fallBody.id='layered-water-body';fallFlow.id='layered-water-flow';c.after(fallBody,fallFlow);
+   fallBody.id='layered-water-body';fallFlow.id='layered-water-flow';fallCrest.id='layered-water-crest';c.after(fallBody,fallFlow,fallCrest);
   }
   function follow(){
    for(const k of ['left','top','width','height','transform','transformOrigin','zIndex'])c.style[k]=parent.style[k];
@@ -51,6 +52,17 @@ function sprite(id,label,box,draw,host=null){
     fallFlow.style.clipPath='polygon(2.65% '+80/depth*100+'%, 25% '+98/depth*100+'%, 50% '+119/depth*100+'%, 75% '+140/depth*100+'%, 96.9% '+160/depth*100+'%, 95.55% 100%, 2.65% 100%)';
     fallFlow.style.setProperty('--fall-veil-step',186*(scale||1)+'px');
     fallFlow.style.setProperty('--fall-streak-step',142*(scale||1)+'px');
+    // Start the falling texture gently below the sloping edge. The curved
+    // streaks on the small crest canvas bridge the pond and this feather.
+    const feather=150*(scale||1),blend=29*(scale||1);
+    fallFlow.style.maskImage='linear-gradient(200deg, transparent '+feather+'px, #000 '+(feather+blend)+'px)';
+    const ph=parseFloat(parent.style.height);
+    for(const k of ['transform','zIndex'])fallCrest.style[k]=parent.style[k];
+    fallCrest.style.left='calc('+parent.style.left+' + '+(width*29/560)+'%)';
+    fallCrest.style.top='calc('+parent.style.top+' + '+(ph*65/320)+'%)';
+    fallCrest.style.width=(width*240/560)+'%';
+    fallCrest.style.height=(ph*140/320)+'%';
+    fallCrest.style.transformOrigin=(251/240*100)+'% '+(95/140*100)+'%';
     if(fallBody.dataset.ready==='')requestAnimationFrame(()=>{paused=false});
 
    }
@@ -61,7 +73,7 @@ function sprite(id,label,box,draw,host=null){
   defaults[id]=box;c.id='layered-'+id;c.className='realm-sprite';stage.append(c);
   enabled=toggle(id,label);
  }
- objects.push({id,c,w,h,density,enabled,parent,draw,at:-100,ctx:c.getContext('2d'),fallBody,fallFlow,get fallDepth(){return fallDepth}});
+ objects.push({id,c,w,h,density,enabled,parent,draw,at:-100,ctx:c.getContext('2d'),fallBody,fallFlow,fallCrest,get fallDepth(){return fallDepth}});
 }
 function oval(x,y,w,h,fill,stroke=null,l=1){
  g.beginPath();g.ellipse(x,y,w,h,0,0,tau);
@@ -2418,15 +2430,29 @@ function gardenCascade(t,bottom){
   }
   overlay.dataset.ready='true';
  }
- // A handful of small highlights cross the actual lip; the entire falling
- // column below it is on its own compositor-driven layers.
- g.save();
- for(let i=0;i<12;i++){
-  const x=59+i*17.8,f=(t*.50+i*.312)%1;
-  path('rgba(210,250,255,'+(.10+.46*sin(f*PI))+')',1.15,
-   x+5*(1-f),lip(x)+f*5-4,x+3*(1-f),lip(x)+f*6-2);
+ // Bend the short surface streaks over the edge before handing them
+ // off to the faster straight ribbons. Only this narrow crop is repainted.
+ const crest=water.fallCrest,ctx=crest.getContext('2d');
+ ctx.clearRect(0,0,crest.width,crest.height);
+ const prev=g;g=ctx;g.save();g.translate(-44,-670);
+ g.lineCap='round';g.lineJoin='round';
+ for(let i=0;i<20;i++){
+  const x=58+i*10.6+2.3*sin(i*2.4),edge=lip(x);
+  const f=(t*(.43+.046*cos(i*.9))+i*.618034)%1;
+  const stroke=.075+(i%4)*.013;
+  function roll(p){
+   const v=Math.min(1,Math.max(0,p)),bend=Math.max(0,1-v/.62);
+   return [x+18*bend*bend+sin(i+v*2.4)*.72,edge-13+14*v+31*v*v];
+  }
+  if(f>.98)continue;
+  const a=roll(f),m=roll(f+stroke*.52),b=roll(f+stroke);
+  const opacity=Math.sin(PI*f)**.8*(i%3?.35:.53);
+  g.globalAlpha=opacity*.34;
+  path('#82dfff',2.8,...a,...m,...b);
+  g.globalAlpha=opacity;
+  path(i%3?'#a9eaf1':'#e5fdff',.65+i%3*.25,...a,...m,...b);
  }
- g.restore()
+ g.restore();g=prev;
 }
 sprite('water','',[0,0,560,340],t=>{
  if(!accents.complete||!accents.naturalWidth)return;
@@ -2827,7 +2853,7 @@ function frame(ms){
    (gardenParts.has(id)&&$('layered-greenhouse').hidden);
   const wasHidden=c.hidden;
   if(hidden!==wasHidden)c.hidden=hidden;
-  if(o.fallBody){if(o.fallBody.hidden!==hidden)o.fallBody.hidden=hidden;if(o.fallFlow.hidden!==hidden)o.fallFlow.hidden=hidden;const state=freeze?'paused':'running';if(o.fallFlow.dataset.motion!==state)o.fallFlow.dataset.motion=state;}
+  if(o.fallBody){if(o.fallBody.hidden!==hidden)o.fallBody.hidden=hidden;if(o.fallFlow.hidden!==hidden)o.fallFlow.hidden=hidden;if(o.fallCrest.hidden!==hidden)o.fallCrest.hidden=hidden;const state=freeze?'paused':'running';if(o.fallFlow.dataset.motion!==state)o.fallFlow.dataset.motion=state;}
   if(id==='dome-lights'){const anim=freeze?'none':'realm-dome-twinkle 4s ease-in-out infinite alternate';if(c.style.animation!==anim)c.style.animation=anim;}
   if(hidden||(paused&&freeze&&!wasHidden))continue;
   // Reuse settled rail pixels. Only the clicked object needs fast frames.
