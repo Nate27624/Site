@@ -744,6 +744,7 @@ const faceEyes=cursor.querySelector('.pointer-eyes');
 const clearedTable=document.createElement('canvas');clearedTable.setAttribute('aria-hidden','true');
 const mugImages=new Map();
 let sip=null,sipFrame=0;
+window.addEventListener("resize",()=>{if(sip)hide()},{passive:true});
 function stopSip(){
  if(!sip)return;
  cancelAnimationFrame(sipFrame);sipFrame=0;
@@ -791,7 +792,12 @@ function drinkLoungeMug(mug){
  const frame=table.getBoundingClientRect(),w=mug.source[2]*frame.width/assets.clean.width,h=mug.source[3]*frame.height/assets.clean.height;
  const mugX=frame.left-box.left+(mug.source[0]+mug.source[2]/2)*frame.width/assets.clean.width;
  const mugY=frame.top-box.top+(mug.source[1]+mug.source[3]/2)*frame.height/assets.clean.height;
- const restingX=mugX-16*side-15,restingY=mugY-11;
+ // Stop on the floor beside the matching end, not over the tabletop.
+ // Register against its rendered bounds so this also holds after scaling.
+ // Only the arm and cup may cross the edge as the player reaches.
+ const bodyWidth=35,gap=6;
+ const restingX=side===1?frame.left-box.left-bodyWidth-gap:frame.right-box.left+gap;
+ const restingY=mugY-18;
  const previous=cursor.hidden||cursor.parentElement!==stage?null:cursor.getBoundingClientRect();
  hide();
  const token={table,opacity:table.style.opacity,x:mug.x,y:mug.y};
@@ -801,8 +807,12 @@ function drinkLoungeMug(mug){
  heading=target=-Math.PI/2+.16*side;applyPlayerFacing(heading);resetWheel();
  faceEyes.style.transformBox='fill-box';faceEyes.style.transformOrigin='center';
  const start=performance.now(),moving=animate();
- const fromX=previous&&Math.abs(previous.left-box.left-restingX)<60?previous.left-box.left:restingX-4*side;
- const fromY=previous&&Math.abs(previous.top-box.top-restingY)<60?previous.top-box.top:restingY+6;
+ // A pointer already over the mug must not interpolate through the
+ // furniture. Blend from its last pose only if it's already on this side.
+ const adjacent=previous&&Math.abs(previous.left-box.left-restingX)<42&&Math.abs(previous.top-box.top-restingY)<22&&
+  (side===1?previous.right<=frame.left-gap:previous.left>=frame.right+gap);
+ const fromX=adjacent?previous.left-box.left:restingX-7*side;
+ const fromY=adjacent?previous.top-box.top:restingY+5;
  let holding=false;
  function hold(value){
   if(holding===value)return;
@@ -839,10 +849,12 @@ function drinkLoungeMug(mug){
   sipArt.style.display=reach>0?'':'none';
   sipMug.style.display=holding?'':'none';
   sipMug.setAttribute('transform','translate('+x+' '+y+') rotate('+(angle*180/Math.PI)+')');
-  const ax=15+side*7.8,ay=20.2,gripX=w*.34,gripY=h*.17;
+  const ax=15+side*7.8,ay=20.2,gripX=-side*w*.34,gripY=h*.17;
   const gx=ax+(x+gripX*cosA-gripY*sinA-ax)*reach;
   const gy=ay+(y+gripX*sinA+gripY*cosA-ay)*reach;
-  sipArm.setAttribute('d','M'+ax+' '+ay+' Q'+(ax+side*(5.7+lift*2.4)*reach)+' '+(ay+4.4*reach)+' '+gx+' '+gy);
+  const elbowX=ax+(gx-ax)*.56;
+  const elbowY=ay+(gy-ay)*.38+5.5*reach;
+  sipArm.setAttribute('d','M'+ax+' '+ay+' Q'+elbowX+' '+elbowY+' '+gx+' '+gy);
   sipGrip.setAttribute('transform','translate('+gx+' '+gy+') rotate('+(angle*180/Math.PI)+') scale('+(reach*.92)+')');
   faceEyes.style.scale='1 '+(1-.68*contact);
   sipFrame=requestAnimationFrame(draw);

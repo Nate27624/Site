@@ -19,8 +19,8 @@ Thread(target=server.serve_forever, daemon=True).start()
 try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        for motion in ['no-preference', 'reduce']:
-            page = browser.new_page(viewport={'width': 1344, 'height': 756}, reduced_motion=motion)
+        for motion, width, height in [('no-preference', 1344, 756), ('reduce', 1180, 850), ('no-preference', 1600, 750)]:
+            page = browser.new_page(viewport={'width': width, 'height': height}, reduced_motion=motion)
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
             page.goto(f'http://127.0.0.1:{server.server_port}/?view=full')
@@ -39,6 +39,19 @@ try:
 
             cat_before = cat.bounding_box()
             for side, x in [('left', 464), ('right', 550)]:
+                player.evaluate('''(cursor,side)=>{
+                    const table=document.getElementById('layered-coffee-table');
+                    window.drinkFrames=[];
+                    const started=performance.now();
+                    function sample(){
+                        if(cursor.dataset.loungeDrink===side){
+                            const a=cursor.getBoundingClientRect(),b=table.getBoundingClientRect();
+                            drinkFrames.push(side==='left'?b.left-a.right:a.left-b.right);
+                        }else if(drinkFrames.length||performance.now()-started>4000)return;
+                        requestAnimationFrame(sample);
+                    }
+                    requestAnimationFrame(sample);
+                }''',side)
                 page.mouse.click(*point(x, 448))
                 expect(player).to_have_attribute('data-lounge-drink', side)
                 expect(cup_table).to_have_css('opacity', '0')
@@ -54,6 +67,8 @@ try:
                 expect(cup_table).not_to_have_css('opacity', '0', timeout=3500)
                 expect(stage).not_to_have_attribute('data-lounge-lifted-mug', side)
                 expect(player).not_to_have_attribute('data-lounge-drink', side)
+                frames=page.evaluate('drinkFrames')
+                assert len(frames)>6 and min(frames)>=3,(side,width,height,frames)
 
             page.get_by_role('button', name='Drink from the left coffee mug').press('Enter')
             expect(player).to_have_attribute('data-lounge-drink', 'left')
