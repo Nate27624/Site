@@ -75,15 +75,21 @@ try:
                     if(Math.cos(h*Math.PI/180)<0.15)return false;
                     const layers=['desk-chair-pose','desk-chair-foreground'];
                     const shades=new Set();
+                    let paintedHighlights=0;
                     for(const id of layers){
                         const g=document.getElementById(id).getContext('2d');
                         const pixels=g.getImageData(30,8,185,160).data;
                         for(let i=0;i<pixels.length;i+=4){
                             const [r,g,b,a]=[pixels[i],pixels[i+1],pixels[i+2],pixels[i+3]];
-                            if(a>215 && r>110 && r>1.5*g && r>1.2*b)shades.add(r+' '+g+' '+b);
+                            if(a>215 && r>110 && r>1.5*g && r>1.2*b){
+                                shades.add(r+' '+g+' '+b);
+                                if(r>211)paintedHighlights++;
+                            }
                         }
                     }
-                    return shades.size>80;
+                    // The original leather's warm highlights must survive
+                    // in painted turns, not just in the home pose.
+                    return shades.size>80 && paintedHighlights>=25;
                 }""")
                 swivel.wait_for(state='detached')
                 assert abs(float(cursor.get_attribute('data-heading')) - final_heading) < .01
