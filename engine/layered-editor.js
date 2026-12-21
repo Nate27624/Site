@@ -2166,6 +2166,93 @@ sprite('water','',[0,0,560,340],t=>{
  gardenCascade(t,objects.find(o=>o.id==='water').fallDepth+605);
  drawPondFeed(t,true);
 },'koi-pond');
+// Paint the shore on the terrain plane below the roots and pond bank.
+// Break the landward border into damp joints and scattered flat chips.
+function groundStain(x,y,rx,ry,angle,stops){
+ g.save();g.translate(x,y);g.rotate(angle);g.scale(rx,ry);
+ const dirt=g.createRadialGradient(-.12,-.12,.08,0,0,1);
+ stops.forEach(([f,color])=>dirt.addColorStop(f,color));
+ g.fillStyle=dirt;g.fillRect(-1,-1,2,2);g.restore();
+}
+function shoreChip(x,y,w,h,turn,cool){
+ g.save();g.translate(x,y);g.rotate(turn);
+ const chip=new Path2D();
+ [[-.58,-.2],[-.27,-.53],[.31,-.48],[.49,0],[.28,.46],[-.48,.35]].forEach(([x,y],i)=>i?chip.lineTo(x*w,y*h):chip.moveTo(x*w,y*h));
+ chip.closePath();
+ g.fillStyle=cool?'#706878b3':'#a9876cc2';g.fill(chip);
+ g.strokeStyle='#59434b85';g.lineWidth=.55;g.stroke(chip);
+ path(cool?'#a19b9aaf':'#ceb295ad',.55,-.38*w,-.19*h,-.17*w,-.37*h,.15*w,-.34*h);
+ g.restore();
+}
+sprite('pond-bank-weathering','Shoreline • damp stones and moss',[150,485,296,111],()=>{
+ g.translate(-150,-485);
+ const samples=[
+  [168,504,18,7,.10],[188,505,16,7,.18],[209,504,17,7,-.08],
+  [228,509,16,7,.19],[251,510,20,8,.13],[271,512,16,6,.16],
+  [289,514,20,7,.18],[312,516,19,6,.18],[332,520,18,7,.22],
+  [349,522,13,6,.12],[367,528,13,6,.19],[385,533,13,6,.23],
+  [404,540,13,6,.24],[417,547,12,6,.31],[426,555,10,5,.47],
+  [425,569,8,5,-.44],[421,582,9,5,-.55],[416,589,8,5,-.48]
+ ];
+ for(let i=0;i<samples.length;i++){
+  const [x,y,w,h,a]=samples[i];
+  groundStain(x,y,w,h,a,[[0,'#5d563dc0'],[.38,'#6d6448a8'],[.68,'#80735948'],[1,'#977d5f00']]);
+  shoreChip(x+(i%2?1.5:3),y-2.3,2.6+i%4*.46,1.65+i%3*.3,a+.12,i%3!==0);
+  for(let j=0;j<7;j++){
+   const dx=((j*7.13+i*3.17)%(w*.97))-.49*w,dy=((j*1.57+i*.83)%(h*.82))-.5*h;
+   g.fillStyle=j%3?'#a89c6259':'#6e793f8f';
+   g.fillRect(x+dx,y+dy,1.1+(i+j)%3*.48,.68+(j%2)*.43);
+  }
+ }
+});
+sprite('cherry-soil','Cherry tree • exposed root bed',[82,459,124,70],()=>{
+ g.translate(-82,-459);
+ // Broken, granular soil with an irregular boundary. Roots are drawn on
+ // top of this bed, while the existing stonework still reads beyond it.
+ const bed=new Path2D('M92 506Q97 499 108 496L110 491 120 486 123 480 135 478 142 471 154 470 165 474 173 476 179 482 190 485 194 493 199 497 196 503 186 507 176 507 166 512 154 510 146 515 133 513 121 517 110 514 101 516 94 512Z');
+ g.save();g.clip(bed);
+ const earth=g.createRadialGradient(146,489,9,146,493,56);
+ for(const [f,color] of [[0,'#453136f4'],[.44,'#614639ed'],[.7,'#735442d9'],[.88,'#86654c9d'],[1,'#9d7b5500']])earth.addColorStop(f,color);
+ g.fillStyle=earth;g.fillRect(82,459,124,70);
+ groundStain(140,495,39,18,-.13,[[0,'#382735b8'],[.6,'#5a3c3d65'],[1,'#53333300']]);
+ groundStain(169,487,24,12,.24,[[0,'#a1774b85'],[.68,'#8c644436'],[1,'#96694500']]);
+ const flecks=['#b28459a0','#a17750a8','#c49c6c82','#463039a0','#66533cb8','#7d603fd0','#80805485'];
+ for(let i=0;i<250;i++){
+  const x=93+i*29.391%106,y=470+i*17.719%49;
+  const rr=Math.hypot((x-147)/56,(y-493)/24);
+  if(rr>1)continue;
+  g.globalAlpha=Math.min(.94,(1-rr)*2.8);
+  g.fillStyle=flecks[i%flecks.length];g.fillRect(x,y,.6+(i%5)*.43,.5+i%3*.45);
+ }
+ g.globalAlpha=1;
+ for(const o of [[107,503,4.3,2.45,.25,1],[117,496,3.2,1.7,.3,0],[125,505,4,2,.17,0],
+  [151,505,3.8,1.8,.27,1],[164,500,3.35,1.9,.11,0],[177,489,4.1,2.5,.22,0],[184,496,3,1.65,.33,1]])shoreChip(...o);
+ g.restore();
+ for(const [x,y,w,h] of [[105,507,11,4],[115,512,10,4],[151,511,8,4],[174,506,11,5],[190,498,8,4]]){
+  groundStain(x,y,w,h,.16,[[0,'#7971477a'],[.59,'#80754950'],[1,'#8b7b4a00']]);
+ }
+});
+// The original trunk sprite includes a sliver of paving around its cutout.
+// Cover that paving at the very front, never the trunk or exposed roots.
+sprite('cherry-soil-apron','Cherry tree • soil at the root flare',[90,483,100,35],()=>{
+ g.translate(-90,-483);
+ const apron=new Path2D('M95 506Q99 501 108 499Q110 495 116 493L122 487 125 488 123 494 128 499Q140 501 151 496L158 494 163 492 168 495 177 493 180 497 174 501 163 504 158 510 142 508 133 512 124 510 113 514 105 511 100 512Z');
+ g.save();g.clip(apron);
+ groundStain(125,501,32,11,-.18,[[0,'#745038f1'],[.65,'#6c4e3cd6'],[1,'#775d4b00']]);
+ groundStain(157,500,26,9,-.22,[[0,'#6b4738ed'],[.65,'#79583fbc'],[1,'#90704e00']]);
+ groundStain(115,505,21,7,-.08,[[0,'#997750a8'],[.71,'#8769456c'],[1,'#8c724b00']]);
+ const grains=['#39263786','#bc8e5a9f','#9d784dbb','#937c5a94','#d0a77785'];
+ for(let i=0;i<109;i++){
+  const x=95+i*13.349%84,y=487+i*3.103%25;
+  const rr=Math.hypot((x-137)/49,(y-502)/14);
+  if(rr>=.97)continue;
+  g.globalAlpha=Math.min(.89,(1-rr)*2.5);
+  g.fillStyle=grains[i%grains.length];g.fillRect(x,y,1+i%4*.57,.62+i%3*.41);
+ }
+ g.globalAlpha=1;
+ for(const o of [[110,502,3.8,1.85,.22,1],[124,505,3.5,2.2,.02,0],[143,505,4,2.1,.19,0],[166,500,3,1.6,.16,1]])shoreChip(...o);
+ g.restore();
+});
 // Keep the original low bank plants and stones, but cut around the
 // duplicated broken trunk rather than taking pixels from the live tree.
 nookPart('tree-roots','Cherry tree • shore plants and stones',[78,478,94,56],[0,0,118,70],
@@ -2319,7 +2406,7 @@ let time=0,last=-1,paused=false;
 const costs={};
 // Repaint on activation, restoration or layout changes, then retain the final pixels.
 const retained=new Set(['pond-turtle','pond-frog','wall-vault','library-recess','console-shadow','crystal-cabinet','cabinet-drawer-0','cabinet-drawer-1','study-books','desk-keys','media-console']);
-const staticDecor=new Set(['study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
+const staticDecor=new Set(['cherry-soil','cherry-soil-apron','pond-bank-weathering','study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
 // Opt-in experiment: only adjacent, settled, untransformed static layers.
 const batchEnabled=['1','2'].includes(new URLSearchParams(location.search).get('batch'));
 let batches=[],batchKey='',batchDirty=true,batchChecked=-Infinity;
@@ -2455,7 +2542,7 @@ function frame(ms){
 stage.addEventListener('click',e=>{
  if(stage.classList.contains('layout-editing')||e.target.closest('button,details,input,select'))return;
  const matches=objects.filter(o=>{
-  if(o.c.hidden||['library-dust','portal-return','pond-petals','tree-roots','pond-frog','pond-turtle'].includes(o.id))return false;
+  if(o.c.hidden||['library-dust','portal-return','pond-petals','tree-roots','pond-frog','pond-turtle','cherry-soil','cherry-soil-apron','pond-bank-weathering'].includes(o.id))return false;
   const r=o.c.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return false;
   if(o.id==='water'){
@@ -2486,7 +2573,7 @@ if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage');
 const W=1344,H=756,defaults={...stage.realmDefaults,...($('layered-kitchen')?{kitchen:[27,0,523,424]}:{}),"sofa":[315,326,361,139],"rug":[312,426,356,121],"coffee-table":[425,405,158,114],"workstation":[861,333,273,111],"desk-monitors":[907,301,177,66],"desk-chair":[957,377,73,92],"potted-plant":[1273,379,52,60],"blossom-tree":[20,320,211,196],"koi-pond":[12,484,448,256],"stair-rail-left":[497,476,190,236],"stair-rail-right":[658,472,150,211],"terrace-fence":[520,195,330,137],"rocket":[900,40,250,88]},ids=Object.keys(defaults);
 const baseOrder=['dome','rocket','house','greenhouse',...($('layered-kitchen')?['kitchen']:[]),'rug','rails','player-fx','sofa','workstation','coffee-table','desk-monitors','desk-chair','potted-plant','blossom-tree','koi-pond','terrace-fence',...Object.keys(stage.realmDefaults||{}),'stair-rail-left','stair-rail-right'];
-const behind={"garden-vines":["garden-carpet","reading-chair","garden-table","tea-light","garden-blooms"],"library-dust":["sofa","napping-cat","coffee-table"],"study-balustrade":["balcony-palm"],"house":["dome-lights"],"dome":["west-isle","east-isle","sky-city","sakura-isle"],"blossom-tree":["sun-banner"],"workstation":["study-rug","monitor-glow","gallery-print","hanging-pot"],"potted-plant":["wall-vault","portrait"],"desk-chair":["desk-keyboard-left"]};
+const behind={"garden-vines":["garden-carpet","reading-chair","garden-table","tea-light","garden-blooms"],"library-dust":["sofa","napping-cat","coffee-table"],"study-balustrade":["balcony-palm"],"house":["dome-lights"],"dome":["west-isle","east-isle","sky-city","sakura-isle"],"blossom-tree":["sun-banner","pond-bank-weathering","cherry-soil"],"koi-pond":["cherry-soil-apron"],"workstation":["study-rug","monitor-glow","gallery-print","hanging-pot"],"potted-plant":["wall-vault","portrait"],"desk-chair":["desk-keyboard-left"]};
 const inserted=new Set(Object.values(behind).flat());
 const defaultOrder=baseOrder.filter(id=>!inserted.has(id)).flatMap(id=>[...(behind[id]||[]),id]);
 function place(el,b,a){const [x,y,w,h]=b;Object.assign(el.style,{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%',transformOrigin:'50% 50%',transform:`rotate(${a}deg)`})}

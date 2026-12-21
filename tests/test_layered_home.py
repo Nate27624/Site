@@ -39,6 +39,19 @@ try:
                     && z('garden-table')<z('tea-light') && z('tea-light')<z('garden-vines')
                     && z('study-rug')<z('workstation') && z('workstation')<z('desk-monitors') && z('desk-monitors')<z('desk-chair')
             }""")
+        # Both terrain passes sit against the roots without covering them or the water.
+        page.wait_for_function("""() => {
+            const layer=id=>document.getElementById('layered-'+id);
+            const color=(id,x,y)=>{
+                const c=layer(id);return c?.getContext('2d').getImageData(x*2,y*2,1,1).data;
+            };
+            const z=id=>Number(layer(id).style.zIndex),bed=color('cherry-soil',64,31),
+              apron=color('cherry-soil-apron',34,17),edge=color('pond-bank-weathering',179,34);
+            return bed?.[3]>150&&bed[0]>bed[2]&&apron?.[3]>100&&apron[0]>apron[2]
+                && edge?.[3]>30&&edge[3]<250&&color('pond-bank-weathering',22,0)?.[3]===0
+                && z('house')<z('pond-bank-weathering')&&z('cherry-soil')<z('blossom-tree')
+                && z('blossom-tree')<z('cherry-soil-apron')&&z('cherry-soil-apron')<z('koi-pond');
+        }""")
         # The exact pot beside the pond is replaced, but the rail and bank remain.
         assert page.locator('#layered-lounge-palm').count()==0
         assert page.locator('#layered-study-palm').is_visible()
