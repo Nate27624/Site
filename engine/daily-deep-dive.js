@@ -180,7 +180,7 @@ const tray=menu.querySelector('nav'),pane=menu.querySelector('.dive-panel');
 const guide=document.createElement('span');
 guide.className='dive-guide';guide.hidden=true;guide.setAttribute('aria-hidden','true');
 const playerSVG=stage.querySelector('#layered-player .pointer-pal'),facing=stage.playerMenuFacing;
-let avatar,arrow,head,armRig,gaze,aimArms,artX=0,artY=0,headX=0,headY=0;
+let avatar,arrow,head,armRig,frontReach,armGroups,gaze,aimArms,artX=0,artY=0,headX=0,headY=0,viewHeading=-Math.PI/2;
 const shoulders={left:9.5,right:20.5},shoulderY=20;
 if(playerSVG){
  const svgNS='http://www.w3.org/2000/svg';
@@ -229,7 +229,14 @@ if(playerSVG){
   <path d="M6.8 8Q14.8 6.9 23 8L22.4 9.6Q15 10.2 7.5 9.6Z" fill="#ffce78"/>
  </g>`);
  aimArms={left:armRig.querySelector('.arm-left .arm-aim'),right:armRig.querySelector('.arm-right .arm-aim')};
- avatar.prepend(armRig);avatar.append(head);guide.append(avatar);menu.append(guide);
+ // The far reach may cross the white body, but not the eyes. Reuse the
+ // same limb in front of the arrow rather than drawing a second pose.
+ avatar.insertAdjacentHTML('afterbegin','<defs><clipPath id="dive-reach-cut"><path clip-rule="evenodd" d="M-48-45H82V72H-48Z M6 8H24V19H6Z"/></clipPath></defs>');
+ armGroups={left:armRig.querySelector('.arm-left'),right:armRig.querySelector('.arm-right')};
+ frontReach=document.createElementNS(svgNS,'g');
+ frontReach.setAttribute('class','front-reach');
+ frontReach.setAttribute('clip-path','url(#dive-reach-cut)');
+ avatar.insertBefore(armRig,arrow);avatar.append(frontReach,head);guide.append(avatar);menu.append(guide);
 }
 let pointed=null,guideInput='',guideFrame=0,lastPointer=null,idleTimer=0,idleOrigin=null,headingOrigin=null;
 let enteredMenu=false,deliberateMove=false,leaveTimer=0,lastMenuMouse=null;
@@ -271,18 +278,28 @@ function highlight(choice){
 function hideGuide(){
  cancelIdle();cancelAnimationFrame(guideFrame);guideFrame=0;
  guideInput='';lastPointer=null;headingOrigin=null;
- guide.hidden=true;guide.removeAttribute('data-side');
+ guide.hidden=true;guide.removeAttribute('data-side');layerReach('',false);
  menu.removeAttribute('data-guide-input');
  highlight(null);
 }
+function layerReach(side,front){
+ if(!frontReach)return;
+ const active=side&&front?armGroups[side]:null;
+ const previous=frontReach.firstElementChild;
+ if(previous!==active){
+  if(previous)armRig.append(previous);
+  if(active)frontReach.append(active);
+ }
+ if(side)guide.dataset.reachLayer=front?'front':'back';else guide.removeAttribute('data-reach-layer');
+}
 function placeGuide(x,y,direction){
  guide.style.left=x+'px';guide.style.top=y+'px';
- if(direction)guide.dataset.side=direction;else guide.removeAttribute('data-side');
+ if(direction)guide.dataset.side=direction;else{guide.removeAttribute('data-side');layerReach('',false)}
  guide.hidden=false;
  if(guideInput==='mouse')menu.dataset.guideInput='mouse';else menu.removeAttribute('data-guide-input');
 }
 function applyGuideFacing(now){
- const current=facing?.step(now),heading=current?.heading??-Math.PI/2;
+ const current=facing?.step(now),heading=current?.heading??-Math.PI/2;viewHeading=heading;
  const turn=(heading+Math.PI/2)*180/Math.PI;
  arrow.setAttribute('transform','rotate('+turn+' 15 14)');
  // Align the rotated SVG tip with the mouse; render the art at its native size.
@@ -291,7 +308,7 @@ function applyGuideFacing(now){
  avatar.style.left=artX+'px';avatar.style.top=artY+'px';
  headX=snap(3*Math.cos(heading));headY=snap(3*Math.sin(heading));
  const pose='translate('+headX+' '+headY+')';
- head.setAttribute('transform',pose);armRig.setAttribute('transform',pose);
+ head.setAttribute('transform',pose);armRig.setAttribute('transform',pose);frontReach.setAttribute('transform',pose);
  gaze.style.translate=(current?.lookX||'0px')+' '+(current?.lookY||'0px');
  if(current?.turning)queueGuide();
 }
@@ -305,6 +322,10 @@ function aimAtTile(choice,x,y,menuBox,scaleX,scaleY){
  const mirror=side==='left'?-1:1;
  const dx=(tx-shoulders[side])*mirror,dy=ty-shoulderY;
  const angle=Math.atan2(dy,dx)*180/Math.PI;
+ const distance=Math.hypot(dx,dy);
+ const alignment=distance?(dx*mirror*Math.cos(viewHeading)+dy*Math.sin(viewHeading))/distance:0;
+ const alreadyFront=guide.dataset.side===side&&guide.dataset.reachLayer==='front';
+ layerReach(side,distance>4&&alignment<(alreadyFront?-.08:-.22));
  const arm=aimArms[side],reach=Math.max(2,Math.min(8,Math.round(Math.hypot(dx,dy)-12)));
  // Extend the narrow arm, not the glove. This lets the finger clear the
  // arrow's silhouette while still staying on the shoulder-to-tile axis.

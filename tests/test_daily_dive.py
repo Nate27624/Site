@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=189'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=190'
 links = [
     ('Krillion', 'https://krillion.io/'),
     ('Worldle', 'https://worldle.teuteuf.fr/'),
@@ -103,7 +103,7 @@ try:
                 expect(guide.locator('.arm-right .arm-rest .cartoon-arm')).to_have_css('stroke','rgb(23, 20, 28)')
                 assert guide.evaluate("""g => {
                     const rig=g.querySelector('.menu-arms'),arrow=g.querySelector('.pointer-arrow');
-                    const face=g.querySelector('.pointer-eyes'),arm=rig.querySelector('.arm-left');
+                    const face=g.querySelector('.pointer-eyes'),arm=g.querySelector('.arm-left');
                     const root=new DOMPoint(0,0).matrixTransform(arm.getScreenCTM());
                     const eyes=new DOMPoint(10.55,13.4).matrixTransform(face.getScreenCTM());
                     return root.y-eyes.y>5 && !!(rig.compareDocumentPosition(arrow)&Node.DOCUMENT_POSITION_FOLLOWING);
@@ -111,6 +111,16 @@ try:
 
                 expect(globe).to_have_class('game globe is-pointed')
                 expect(globe).to_have_css('cursor','none')
+                far=box['x']+box['width']*.83
+                page.mouse.move(far,y) # Facing right while indicating a target to the left.
+                expect(guide).to_have_attribute('data-reach-layer','front')
+                front=guide.locator('.front-reach')
+                expect(front.locator('.arm-left')).to_be_visible()
+                expect(front).to_have_attribute('clip-path','url(#dive-reach-cut)')
+                assert front.evaluate("u=>!!(u.compareDocumentPosition(u.parentElement.querySelector('.menu-head'))&Node.DOCUMENT_POSITION_FOLLOWING)")
+                page.mouse.move(x,y) # Facing the target again: the arm goes behind.
+                expect(guide).to_have_attribute('data-reach-layer','back')
+                expect(front.locator('.arm-left')).to_have_count(0)
 
                 def expect_hotspot(px, py):
                     page.wait_for_function("""([x,y]) => {
