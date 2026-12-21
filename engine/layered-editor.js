@@ -955,39 +955,40 @@ function palm(t,a){
  cut('M317 561.67Q335 549 352.33 561.33L350 571.33 348.33 581.67Q354 590.33 335.67 590.67Q316.33 590 320 581L319 570Z');
  pivot(335,563,.025*sin(t*.63)+.09*sin(a*5)*Math.exp(-a),()=>cut('M318 561.33L325.33 553 316.33 550.33 306 558Q304.33 541.33 326.67 542.67L313 532.67 325 536.33 320 522.67Q330.67 524 333 539.67Q342.67 522.33 357 529.67L345.33 538.67Q358.33 535.33 362.67 545.33L347 542.33 340 548Q354 544.67 360 559.67L344.67 552.67 350.33 560.33Q338 569.67 318 561.33Z'));
 }
-// Independent foreground prop on the old pot's contact point, not painted into
-// the pond. The rail, bank plants and fish remain in their own layers.
-sprite('pond-frog','Pond • frog on a stone',[407,539,47,47],()=>{
+// Reuse a mirrored crop of the actual pond rocks, with the same color grade.
+const pondStone=new Path2D('M371 659L375 655 381 652 387 650.5 393 650.5 400 652.5 404 655 407 660 409 664.5 407 669.5 403 672.5 395 674.5 387 674.5 380 673 376 670 373 666Z');
+sprite('pond-frog','Pond • frog on a stone',[411,550,39,36],()=>{
+ if(!accents.naturalWidth)return;
+ oval(20,32.5,16,3,'#2a203648');
+ g.save();
+ g.translate(34,16);g.scale(-.76,.7);g.translate(-371,-650);
+ g.clip(pondStone);g.filter='saturate(69%) brightness(97%) contrast(93%)';
+ g.drawImage(accents,0,0);
+ g.restore();
+
+ // Small, low profile frog facing the pond. Soft moss tones, mottled back,
+ // and one eye glint use the same scale as the other shoreline details.
  function facet(d,color){g.fillStyle=color;g.fill(new Path2D(d))}
- oval(24,42,20,4.5,'#28182f68');
- // Warm upper faces and cool plum shadows match the neighboring bank stones.
- facet('M3 36L7 29 14 25 27 23 35 26 42 31 44 37 40 42 30 44 14 43 6 41Z','#382e49');
- facet('M5 36L9 30 16 26 28 24 35 27 40 31 42 36 36 38 22 39 12 38Z','#8b7785');
- facet('M9 30L16 26 27 24 34 26 29 30 18 32 10 35 6 35Z','#bea69a');
- facet('M18 32L29 30 34 26 40 31 36 35 24 37 12 36Z','#a49091');
- facet('M4 36L12 38 14 43 7 41Z','#655368');
- facet('M12 38L22 39 36 38 42 36 42 39 37 42 29 43 14 42Z','#65566d');
- facet('M22 39L29 38 36 38 33 40 29 41 17 41Z','#77637b');
- facet('M9 31L13 29 16 29 16 31 20 31 18 33 11 34 8 35Z','#757b48');
- facet('M9 32L12 30 16 30 14 32 11 33Z','#a7aa61');
- facet('M32 31L36 29 38 31 40 31 41 33 36 34 32 33Z','#6b7447');
- g.fillStyle='#d4b8a4';g.fillRect(17,35,3,1);g.fillRect(25,36,2,1);g.fillRect(14,27,3,1);
- oval(23,27.5,13,3,'#38334770');
- // A compact crouch: the eyes and toes face the water, the folded leg faces us.
- facet('M8 20L9 15 11 13 11 9 14 6 18 7 20 10 23 8 27 9 29 12 29 15 34 17 37 21 37 25 34 28 28 29 24 28 21 31 15 31 13 29 9 29 7 26 9 24Z','#2b3730');
- facet('M10 20L11 15 13 13 13 9 16 8 18 10 18 13 22 12 24 10 27 11 27 15 31 17 34 20 35 24 32 27 26 27 20 25 14 25 10 23Z','#6d944b');
- facet('M12 15L14 12 18 13 23 12 26 14 28 17 23 20 16 20 10 20Z','#94b45d');
- facet('M26 19L31 18 34 20 36 23 34 26 29 27 25 25 24 22Z','#527745');
- facet('M27 19L31 19 34 21 33 23 29 24 26 23 26 21Z','#809c58');
- facet('M10 20L15 21 22 20 24 22 22 24 16 25 11 23Z','#b7b676');
- facet('M13 24L16 24 16 27 13 28 9 27 10 25ZM21 25L23 25 22 28 20 30 15 30 16 28 19 28Z','#9cb260');
- facet('M30 25L34 24 34 26 31 28 26 28 26 27Z','#92a75e');
- g.fillStyle='#556c3d';g.fillRect(28,19,2,1);g.fillRect(31,21,2,1);g.fillRect(21,15,2,1);
- facet('M13 13V10L15 9 17 10V13L16 14 14 14ZM23 13L24 11 26 11 27 13 26 15 24 15Z','#e0c777');
- g.fillStyle='#252f32';g.fillRect(14,10,2,3);g.fillRect(24,12,2,2);g.fillRect(11,18,1,1);
- g.fillStyle='#fff0b9';g.fillRect(14,10,1,1);g.fillRect(24,12,1,1);
- path('#48543a',.8,10,21,14,22,19,22);
+ oval(20.3,19.3,8.2,2.2,'#392e304f');
+ facet('M12 15.4L13.5 13.6 13.9 11 15.1 9.7 17.1 9.8 18.4 11.5 20.7 11.4 23.3 12.3 26.1 14.1 27.8 16.8 27.3 18.7 25.3 19.5 21.3 19.2 19.5 20.6 16.8 20.6 17.4 18.7 14.2 18 12.6 17.2Z',
+  ramp(15,10,21,20,'#6f7943','#4c6840','#394a38'));
+ facet('M12.3 15.7L14.2 13.7 14.6 11.1 15.8 10.3 17.1 10.6 17.8 12.4 20 12.4 22.8 13.2 23.7 14.1 20.7 15 16 15.2 14.5 16.5Z',
+  ramp(14,10,20,16,'#a4a865','#81914e','#68834c'));
+ facet('M12.6 16L16 16.5 19.4 15.4 20.4 16.2 19.4 17.6 16.2 18 13.7 17.5Z','#9a9460');
+ facet('M22 14.4L24.9 14.9 26.6 16.6 25.4 18.1 22.5 18.5 21.3 17.6 21.4 16.1Z','#6d7b49');
+ facet('M18.2 17.5L19.4 17.1 19.2 18.7 18.3 20 16.9 20.2 17.2 19.4Z','#777e4c');
+ facet('M24 17.8L26.4 17.1 26.9 18 25.7 19 23.2 19Z','#858955');
+ g.fillStyle='#4d603a';g.fillRect(19.3,13,1.35,.8);g.fillRect(21.8,13.7,1.2,.85);g.fillRect(24,15.5,.8,.75);
+ g.fillStyle='#a1a365';g.fillRect(20.9,13.2,.7,.58);g.fillRect(22.5,15,.7,.65);
+ oval(15.5,11.95,1.45,1.28,'#baa269');
+ oval(15.25,12.1,.69,.89,'#2a342b');
+ g.fillStyle='#e4cb92';g.fillRect(14.9,11.35,.52,.4);
+ path('#5e6344',.6,12.7,16.45,14.3,16.9,16.3,16.7);
 });
+stage.addEventListener('accent-atlas-ready',()=>{
+ const frog=objects.find(o=>o.id==='pond-frog');
+ frog.settled=false;frog.next=0;
+},{once:true});
 art('study-palm','Study palm',[818,374,52,64],[300,510,70,81],palm);
 // Outer islands float together with their own water and reflected light.
 

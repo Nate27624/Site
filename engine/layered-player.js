@@ -54,7 +54,7 @@ const depthGroups=[
  ['coffee-table',[[0,66],[47,99],[100,71]]],
  ['lounge-books',95],
  ['media-console mountain-screen',[[0,80],[25,98],[100,78]]],
- ['blossom-tree',96],['tree-roots',94],['pond-lamp',96],['pond-frog',92],
+ ['blossom-tree',96],['tree-roots',94],['pond-lamp',96],['pond-frog',91],
  ['workstation desk-monitors desk-keys desk-keyboard-left desk-mug desk-succulent',
   [[0,88],[15,99],[45,70],[85,99],[100,86]]],
  ['desk-chair',96],['portrait',98],

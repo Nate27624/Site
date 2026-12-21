@@ -47,14 +47,18 @@ try:
             const frog=document.getElementById('layered-pond-frog');
             if(!frog||frog.hidden)return false;
             const g=frog.getContext('2d'),p=(x,y)=>g.getImageData(2*x,2*y,1,1).data;
-            const eye=p(14,10),skin=p(20,16),stone=p(27,40);
+            const eye=p(15,12),skin=p(18,14),stone=p(27,31);
+            const top=g.getImageData(0,0,frog.width,31).data;
+            const xs=[];
+            for(let i=0;i<top.length/4;i++)if(top[i*4+3]>140)xs.push(i%frog.width);
             return eye[3]>200&&skin[3]>200&&skin[1]>skin[0]&&skin[1]>skin[2]
-                &&stone[3]>200&&stone[2]>stone[1]&&p(1,1)[3]===0;
+                &&stone[3]>200&&stone[2]>stone[1]&&p(1,1)[3]===0
+                && xs.length>0&&(Math.max(...xs)-Math.min(...xs))/2<17;
         }""")
         assert page.evaluate("""()=>{
             const box=id=>document.getElementById('layered-'+id).getBoundingClientRect();
             const frog=box('pond-frog'),stage=box('stage');
-            return Math.abs(frog.x-stage.x-stage.width*407/1344)<1
+            return Math.abs(frog.x-stage.x-stage.width*411/1344)<1
                 && Math.abs(frog.bottom-stage.y-stage.height*586/756)<1
                 && +getComputedStyle(document.getElementById('layered-pond-frog')).zIndex
                     > +getComputedStyle(document.getElementById('layered-koi-pond')).zIndex;
