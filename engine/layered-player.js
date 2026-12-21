@@ -1158,7 +1158,7 @@ const seats=[
  beanbagSeat,
  {area:sofaArea,x:393,y:402,dir:-1.03,sofa:true},
  {area:[961,381,1023,457],x:991,y:427,dir:-2,desk:true},
- {area:[1107,184,1172,248],x:1137,y:224,dir:-2.3}
+ {area:[1107,184,1172,248],x:1137,y:224,dir:-2.3,greenhouse:true}
 ];
 function sitAt(detail){stage.dispatchEvent(new CustomEvent('sit',{detail}))}
 function focusTarget(label,[l,t,r,b],activate){
@@ -1375,7 +1375,7 @@ if(seat){
   // clicked, even though the character ends up sitting across the room.
   if(seat.wii&&Math.hypot(u-seat.pointer.x*rect.width/W,v-seat.pointer.y*rect.height/H)<18)return;
   if(x>=l-5&&x<=r+5&&y>=t-5&&y<=b+5)return;
-  if((seat.beanbag||seat.kitchenStool!=null)&&cursor.dataset.seat==='seated'&&animate()){
+  if((seat.beanbag||seat.kitchenStool!=null||seat.greenhouse)&&cursor.dataset.seat==='seated'&&animate()){
    leaveCushion(e,rect);return;
   }
  }

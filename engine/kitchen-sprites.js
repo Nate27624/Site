@@ -186,20 +186,24 @@ const parents={
  'fridge-left-door':'fridge','fridge-right-door':'fridge','fridge-freezer':'fridge','oven-window':'stove','cart-drawer':'tea-cart','counter-drawer':'counter','toast':'toaster','burner':'stove'
 };
 // The rooftop rails are extracted against the existing art, including the
-// overlapping leaves. Match the terrace rail's stain without disturbing
+// overlapping leaves. Match the landing rail's stain without disturbing
 // that alpha, the source texture, or the footprint of the roof fence.
-function stainRoofTimber(pixels){
+function stainRoofTimber(pixels,material){
  const d=pixels.data;
+ const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+ const shade=rgb(material.outline), face=rgb(material.face), light=rgb(material.glint);
  for(let i=0;i<d.length;i+=4){
   const r=d[i],g=d[i+1],b=d[i+2];
   if(!d[i+3]||r<g+6||r<b+8)continue;
   const t=Math.min(1,(.5*r+.36*g+.14*b)/215);
-  d[i]=.46*r+.54*(47+162*t);
-  d[i+1]=.46*g+.54*(27+117*t);
-  d[i+2]=.46*b+.54*(25+79*t);
+  const dark=t<.52, fraction=dark?t/.52:(t-.52)/.48;
+  const a=dark?shade:face, c=dark?face:light;
+  d[i]=.46*r+.54*(a[0]+(c[0]-a[0])*fraction);
+  d[i+1]=.46*g+.54*(a[1]+(c[1]-a[1])*fraction);
+  d[i+2]=.46*b+.54*(a[2]+(c[2]-a[2])*fraction);
  }
 }
-export async function createKitchen({matchTerrace=false}={}){
+export async function createKitchen({railMaterial=null}={}){
  const [source,empty]=await Promise.all([art('portal-kitchen'),art('kitchen-empty')]);
  const mask=canvas().getContext('2d',{willReadFrequently:true});
  const owner=new Uint16Array(W*H),src=source.data;
@@ -273,7 +277,7 @@ export async function createKitchen({matchTerrace=false}={}){
    }
    for(let c=0;c<4;c++)pixels.data[j+c]=src[i+c];
   }
-  if(matchTerrace&&(p.id==='roof-fence'||p.id==='rear-fence'))stainRoofTimber(pixels);
+  if(railMaterial&&(p.id==='roof-fence'||p.id==='rear-fence'))stainRoofTimber(pixels,railMaterial);
   g.putImageData(pixels,0,0);
   // The glass, weights and swinging brass must share a clean recessed case.
   if(['grandfather-clock','clock-pendulum','clock-left-weight','clock-right-weight'].includes(p.id)){
@@ -317,7 +321,7 @@ export function options(select,parts){
 async function mount(){
  const im=document.getElementById('layered-kitchen'),panel=document.getElementById('kitchen-controls');
  if(!im||!panel||!document.documentElement.classList.contains('layered-home'))return;
- const rig=await createKitchen({matchTerrace:true}),view=document.createElement('div');
+ const rig=await createKitchen({railMaterial:im.parentElement.landingRailMaterial}),view=document.createElement('div');
  rig.base.style.cssText='position:absolute;inset:0;width:100%;height:100%';
  view.append(rig.base);
  for(const p of rig.parts){

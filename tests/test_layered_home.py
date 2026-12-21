@@ -347,6 +347,22 @@ try:
             assert abs(materials['pondWeight']-rail['beamWeight']) <= 1, materials
             assert abs(materials['pondGlint']-rail['beamGlint']) <= 4, materials
             assert materials['observatory'] > 180 and materials['garden'] > 180, materials
+            # The scene-wide beam colors are direct swatches of the original
+            # lower stair landing, not another brown tint or a new silhouette.
+            timber = stage.evaluate("""s => {
+                const original=new Image();
+                original.src='assets/layered/stair-rail-left.webp?v=42';
+                return original.decode().then(()=>{
+                    const c=document.createElement('canvas');c.width=190;c.height=236;
+                    const g=c.getContext('2d');g.drawImage(original,0,0);
+                    return Object.fromEntries([
+                        ['outline',56,179],['crown',56,175],['light',56,174],
+                        ['glint',66,177],['face',66,179],['shade',66,180],['edge',56,177],
+                    ].map(([name,x,y])=>[name,[s.landingRailMaterial[name],
+                        '#'+[...g.getImageData(x,y,1,1).data.slice(0,3)].map(n=>n.toString(16).padStart(2,'0')).join('')]]));
+                });
+            }""")
+            assert all(chosen == source for chosen, source in timber.values()), timber
             assert all(cap > 180 and shaft > 180 and shoe > 180 and beneath < 15
                        for cap, shaft, shoe, beneath in rail['caps']), rail
             assert all(shaft > 180 and shoe > 180 and beneath < 15
