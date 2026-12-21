@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=204'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=208'
 
 try:
     with sync_playwright() as p:
@@ -51,18 +51,17 @@ try:
                 button.press('Enter')
             expect(stage).to_have_attribute('data-pond-frog', 'water')
             expect(raw_hit).to_be_hidden()
-            expect(flight).to_be_visible()
             if reduced != 'reduce':
                 assert 'jumping' in page.evaluate('window.frogStates')
-                page.wait_for_timeout(700)  # The landing ripples settle after the hop.
+            expect(flight).to_be_hidden()  # Temporary ripples leave no foreground layer.
             assert perch.evaluate("""c=>{
                 const g=c.getContext('2d');
                 return g.getImageData(30,20,1,1).data[3]===0&&g.getImageData(28,64,1,1).data[3]>180;
             }"""), 'Frog leaves the rock, not the other way around.'
             assert flight.evaluate("""c=>{
                 const g=c.getContext('2d');
-                return g.getImageData((378-349)*2,(572-526)*2,1,1).data[3]>150;
-            }"""), 'The submerged frog is visible at the waterline.'
+                return !g.getImageData(0,0,c.width,c.height).data.some((n,i)=>i%4===3&&n>0);
+            }"""), 'No frog or splash pixels remain above the waterline.'
 
             before = flight.evaluate('c=>c.toDataURL()')
             n = len(page.evaluate('window.frogStates'))

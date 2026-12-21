@@ -958,7 +958,7 @@ function palm(t,a){
 // Reuse a mirrored crop of the actual pond rocks. Keep its weight on the
 // old pot's foot at (435, 612), just inside the terrace's sloped front lip.
 const pondStone=new Path2D('M371 659L375 655 381 652 387 650.5 393 650.5 400 652.5 404 655 407 660 409 664.5 407 669.5 403 672.5 395 674.5 387 674.5 380 673 376 670 373 666Z');
-let frogState='perched';
+let frogState='perched',frogSplash=false;
 stage.dataset.pondFrog=frogState;
 function paintFrogRock(){
  if(!accents.naturalWidth)return;
@@ -1014,7 +1014,7 @@ stage.append(frogFlight,frogHit);
 function syncFrogLayers(){
  const visible=!frogRock.c.hidden&&!!accents.naturalWidth;
  frogHit.hidden=!visible||frogState!=='perched';
- frogFlight.hidden=!visible||frogState==='perched';
+ frogFlight.hidden=!visible||(frogState!=='jumping'&&!frogSplash);
  frogHit.style.zIndex=String(Number(frogRock.c.style.zIndex)+2);
  const splashLayer=$('layered-spillway'),pondDepth=Number(splashLayer?.style.zIndex)||270;
  frogFlight.style.zIndex=String(frogState==='water'?pondDepth+1:Number(frogRock.c.style.zIndex)+1);
@@ -1044,6 +1044,13 @@ function paintFrogFlight(phase){
   drawPondFrog(false);
  }else{
   const t=Math.min(1,(phase-.7)/.58);
+  if(t<.18){
+   // Follow the body briefly below the surface, then leave only the splash.
+   const sink=t/.18;
+   g.save();g.globalAlpha=(1-sink)*.68;
+   g.translate(x,y+6*sink);g.rotate(-.35);g.scale(1,.99-.25*sink);g.translate(-19,-17);
+   drawPondFrog(false);g.restore();
+  }
   if(t<1){
    for(let j=0;j<2;j++){
     const f=Math.max(0,Math.min(1,t*1.28-j*.22));
@@ -1055,16 +1062,7 @@ function paintFrogFlight(phase){
      'rgba(188,244,244,'+(.72*(1-lifespan))+')');
    }
   }
-  // Only the head stays above the waterline. This is the new resting state.
-  if(t>.25){
-   const lift=Math.min(1,(t-.25)*2.9);
-   g.globalAlpha=lift;
-   oval(x+.8,y+1.35,6,2,'#22585087');
-   oval(x,y-.4,4.1,1.8,'#60764f');
-   oval(x-1.9,y-1.65,1.2,1.05,'#9d9c62');oval(x+1.4,y-1.8,1.15,1,'#9d9c62');
-   oval(x-1.94,y-1.76,.45,.49,'#2b3732');oval(x+1.35,y-1.9,.42,.46,'#2b3732');
-   path('#87c9c487',.63,x-5,y+1.65,x-2.8,y+2.1,x+2.6,y+2.17,x+4.95,y+1.59);
-  }
+
  }
  g.restore();g=old;
 }
@@ -1072,17 +1070,16 @@ frogHit.addEventListener('click',event=>{
  if(frogState!=='perched'||!accents.naturalWidth||stage.classList.contains('layout-editing'))return;
  event.stopPropagation();
  // Lock immediately so rapid clicks cannot restart the same frog.
- setFrogState('jumping');
+ frogSplash=!reduce.matches&&motion.checked;
+ setFrogState(frogSplash?'jumping':'water');
  const old=g;g=frogRock.ctx;
  g.setTransform(frogRock.density,0,0,frogRock.density,0,0);
  g.clearRect(0,0,frogRock.w,frogRock.h);paintFrogRock();g=old;
- if(reduce.matches||!motion.checked){
-  setFrogState('water');paintFrogFlight(1.28);return;
- }
+ if(!frogSplash)return;
  const start=performance.now();
  function hop(now){
   const elapsed=(now-start)/1000;
-  if(elapsed>=1.28){setFrogState('water');paintFrogFlight(1.28);return}
+  if(elapsed>=1.28){frogSplash=false;paintFrogFlight(1.28);setFrogState('water');return}
   if(elapsed>=.7&&frogState!=='water')setFrogState('water');
   paintFrogFlight(elapsed);requestAnimationFrame(hop);
  }
