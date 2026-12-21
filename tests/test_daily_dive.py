@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=191'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=192'
 links = [
     ('Krillion', 'https://krillion.io/'),
     ('Worldle', 'https://worldle.teuteuf.fr/'),
@@ -37,7 +37,13 @@ try:
             page.goto(url)
             expect(page.locator('#layered-stage')).to_be_visible()
             header=page.locator('#hud-panel')
-            expect(header.locator('header h1')).to_have_text('PersonalRealm')
+            name = header.locator('header h1')
+            expect(name).to_have_text('PersonalRealm')
+            assert name.evaluate("""h => {
+                const image=h.querySelector('img');
+                const tab=document.querySelector('link[rel=icon]');
+                return image?.src===tab?.href && image.alt==='' && image.complete && image.naturalWidth>0;
+            }""")
             expect(header.locator('header p, #portfolio p, .note, footer')).to_have_count(0)
             expect(header.locator('#search-form #query')).to_have_attribute('placeholder','Search the web')
             expect(header.locator('#quicklinks #projects')).to_have_attribute('href','https://github.com/Nate27624')
@@ -59,6 +65,33 @@ try:
                 x, bottom = point(75, 756)
                 tap(x, bottom + 45)  # The curtain continues below the letterboxed house.
             else:
+                # Bolting across the house during the burst cancels the pending open.
+                outside=(opts['viewport']['width']-6,opts['viewport']['height']-6)
+                panel=host.locator('dialog')
+                page.mouse.move(*point(75, 710))
+                expect(host.locator('.crest')).to_be_attached()
+                assert not panel.evaluate('d=>d.open')
+                page.mouse.move(*outside)
+                assert trigger.get_attribute('aria-expanded') == 'false'
+                expect(host.locator('.crest')).to_have_count(0)
+                page.wait_for_timeout(280)
+                assert not panel.evaluate('d=>d.open'), 'leaving the burst must not open the menu later'
+
+                # A far move also closes immediately after reveal, during the opening animation.
+                panel.evaluate("""d=>{
+                    const style=document.createElement('style');
+                    style.id='slow-splash-for-test';
+                    style.textContent='.dive-panel { animation-duration: 20s !important; }';
+                    d.getRootNode().append(style);
+                }""")
+                page.mouse.move(*point(75, 710))
+                expect(panel).to_be_visible()
+                assert not panel.evaluate("d=>d.classList.contains('settled')")
+                page.mouse.move(*outside)
+                assert not panel.evaluate('d=>d.open'), 'exit must interrupt the entrance animation'
+                expect(host.locator('.crest')).to_have_count(0)
+                panel.evaluate("d=>d.getRootNode().getElementById('slow-splash-for-test').remove()")
+
                 # Open on mouseover without pressing any mouse button.
                 page.mouse.move(*point(75, 710))
             if not opts.get('has_touch'):
@@ -251,10 +284,10 @@ try:
                        window.cursorFrames.push({onGuide,onMain});
                        if(window.cursorFrames.length<34)requestAnimationFrame(sample);
                     }
-                    requestAnimationFrame(sample);
+                    sample();
                 }""")
                 page.mouse.move(*outside)  # No click: simply leaving closes it.
-                expect(menu).to_be_hidden(timeout=1500)
+                assert not host.locator('dialog').evaluate('d=>d.open'), 'settled menu still closed too slowly'
                 page.wait_for_function("() => window.cursorFrames.length===34")
                 frames=page.evaluate("() => window.cursorFrames")
                 assert any(x['onGuide'] for x in frames) and frames[-1]['onMain'], frames

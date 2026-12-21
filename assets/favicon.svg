@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+  <rect width="36" height="36" rx="8" fill="#18263c"/>
+  <!-- PersonalRealm's cursor character, simplified for the browser tab. -->
+  <g stroke="#241d31" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#fffbed" d="M18 5 31 27l-9-2v7h-8v-7l-9 2Z"/>
+    <path fill="#86dcd4" stroke="none" d="m7 25 5-8-2 6 6-1v8h4v1h-5v-7Z"/>
+    <path fill="#d78949" d="m12.5 10 2-5.3q3.4-2 7 0l2 5.3Z"/>
+    <path fill="#ffce78" d="M10 10q8-2.4 16 0l-.7 2H10.7Z"/>
+    <path d="M15 15.5v4m6-4v4m-4.2 1.8q1.2 1.4 2.4 0" fill="none"/>
+    <path d="M12.4 21h1m9.2 0h1" stroke="#ff9981"/>
+  </g>
+</svg>

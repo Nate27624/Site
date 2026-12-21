@@ -98,6 +98,7 @@ shadow.innerHTML=`<style>
  dialog{pointer-events:auto;position:fixed;inset:auto auto var(--bottom,1.25rem) var(--left,1.25rem);margin:0;
   isolation:isolate;width:min(478px,calc(100vw - 18px));max-width:none;max-height:none;
   overflow:visible;color:#eafff9;padding:0;border:none;background:transparent}
+ dialog.measure:not([open]){display:block;visibility:hidden;pointer-events:none}
  .dive-panel{position:relative;padding:43px 31px 29px}
  .water-sheet{position:absolute;inset:-13px -1px -4px;width:calc(100% + 2px);height:calc(100% + 17px);z-index:-1;pointer-events:none;overflow:visible;filter:drop-shadow(0 12px 13px #0c1e33a6)}
  dialog[open]:not(.settled) .dive-panel{transform-origin:28% 93%;animation:resurface .53s cubic-bezier(.16,.61,.27,1) both}
@@ -250,20 +251,16 @@ if(playerSVG){
  avatar.insertBefore(armRig,arrow);avatar.append(frontReach,head);guide.append(avatar);menu.append(guide);
 }
 let pointed=null,guideInput='',guideFrame=0,lastPointer=null,idleTimer=0,idleOrigin=null,headingOrigin=null;
-let enteredMenu=false,deliberateMove=false,leaveTimer=0,lastMenuMouse=null;
-const mayDismiss=()=>deliberateMove&&(menu.classList.contains('settled')||reduce.matches);
-function clearDeparture(){
- clearTimeout(leaveTimer);leaveTimer=0;
+let enteredMenu=false,lastMenuMouse=null,entryBounds=null;
+function contains(box,x,y){
+ return x>=box.left&&x<=box.right&&y>=box.top&&y<=box.bottom;
 }
-function closeAfterExit(){
- if(leaveTimer||!menu.open)return;
- leaveTimer=setTimeout(()=>{leaveTimer=0;if(menu.open)closeMenu('pointer-exit')},200);
-}
-function approaching(x,y,box){
- // The menu opens above the entrance. Let the mouse travel between them.
- const button=trigger.getBoundingClientRect(),pad=12;
- return x>=Math.min(button.left,box.left)-pad&&x<=Math.max(button.right,box.right)+pad
-  &&y>=Math.min(button.top,box.top)-pad&&y<=Math.max(button.bottom,box.bottom)+pad;
+function inApproach(x,y,box){
+ // Bridge only the gap directly above the waterfall, not the whole area
+ // below the menu. Moving sideways into the house is an exit.
+ const button=trigger.getBoundingClientRect();
+ return contains(button,x,y)||(x>=Math.max(button.left,box.left)-8
+  &&x<=Math.min(button.right,box.right)+8&&y>=box.bottom&&y<=button.top);
 }
 const idleDelay=820;
 function cancelIdle(){
@@ -365,15 +362,13 @@ function drawGuide(now){
  if(!lastPointer)return;
  const {x,y}=lastPointer;
  // A modal receives pointer events on its backdrop too. Keep the avatar
- // there until the scene cursor is ready, even during the exit grace period.
+ // there until the scene cursor is ready.
  if(x<box.left||x>box.right||y<box.top||y>box.bottom){
   if(guideInput==='mouse'){
-   if(mayDismiss()&&(enteredMenu||!approaching(x,y,box)))closeAfterExit();
    cancelIdle();highlight(null);placeGuide((x-box.left)*scaleX,(y-box.top)*scaleY,'');
   }
   return;
  }
- if(guideInput==='mouse'){if(mayDismiss())enteredMenu=true;clearDeparture()}
  const localX=(x-box.left)*scaleX,localY=(y-box.top)*scaleY;
  placeGuide(localX,localY,aimAtTile(pointed,localX,localY,box,scaleX,scaleY));
 }
@@ -397,13 +392,13 @@ function moveGuide(event){
 menu.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')moveGuide(event)});
 menu.addEventListener('pointermove',event=>{
  event.stopPropagation();
- if(event.pointerType==='mouse'){deliberateMove=true;moveGuide(event)}
+ if(event.pointerType!=='mouse')return;
+ moveGuide(event);
+ const {clientX:x,clientY:y}=event,box=menu.getBoundingClientRect();
+ if(contains(box,x,y))enteredMenu=true;
+ else if(enteredMenu||!inApproach(x,y,box))closeMenu('pointer-exit');
 });
 menu.addEventListener('pointerdown',event=>{event.stopPropagation();moveGuide(event)});
-menu.addEventListener('pointerleave',event=>{
- if(event.pointerType!=='mouse')return;
- if(enteredMenu&&mayDismiss())closeAfterExit();
-});
 menu.addEventListener('animationend',event=>{
  if(event.target===pane&&event.animationName==='resurface'){menu.classList.add('settled');queueGuide()}
 });
@@ -451,8 +446,8 @@ function burst(){
  clearTimeout(splashEnd);splashEnd=setTimeout(()=>splash.replaceChildren(),700);
 }
 function reveal(){
- const mouse=lastMenuMouse||null;opening=0;
- menu.classList.remove('settled');hideGuide();enteredMenu=false;deliberateMove=false;clearDeparture();
+ const mouse=lastMenuMouse||null;opening=0;entryBounds=null;
+ menu.classList.remove('settled');hideGuide();enteredMenu=false;
  menu.showModal();positionMenu();
  if(mouse&&playerSVG){
   guideInput='mouse';lastPointer=mouse;drawGuide(performance.now());
@@ -476,10 +471,29 @@ function open(origin){
  positionSplash();trigger.setAttribute('aria-expanded','true');
  if(reduce.matches)reveal();
  else{
+  if(origin)measureEntry();
   burst();
   opening=setTimeout(reveal,210);
  }
 }
+function measureEntry(){
+ menu.classList.add('measure');positionMenu();
+ entryBounds=menu.getBoundingClientRect();
+ menu.classList.remove('measure');
+}
+function cancelOpening(){
+ clearTimeout(opening);opening=0;entryBounds=null;lastMenuMouse=null;
+ clearTimeout(splashEnd);splash.replaceChildren();
+ trigger.setAttribute('aria-expanded','false');
+ hoverBlocked=trigger.matches(':hover');
+}
+// The dialog isn't in the top layer yet during the initial water burst.
+window.addEventListener('pointermove',event=>{
+ if(!opening||!entryBounds||event.pointerType!=='mouse')return;
+ const {clientX:x,clientY:y}=event;
+ if(contains(entryBounds,x,y)||inApproach(x,y,entryBounds))lastMenuMouse={x,y};
+ else cancelOpening();
+},{capture:true,passive:true});
 trigger.addEventListener('pointerenter',event=>{
  if(event.pointerType!=='mouse'||hoverBlocked)return;
  clearTimeout(hoverTimer);
@@ -505,16 +519,13 @@ menu.addEventListener('click',event=>{
 menu.addEventListener('cancel',event=>{event.preventDefault();closeMenu('escape')});
 menu.addEventListener('close',()=>{
  trigger.setAttribute('aria-expanded','false');trigger.focus({preventScroll:true});
- clearTimeout(splashEnd);splash.replaceChildren();clearDeparture();enteredMenu=false;deliberateMove=false;if(stage.hasAttribute('data-daily-dive-open'))handoffMouse();hideGuide();lastMenuMouse=null;
+ clearTimeout(splashEnd);splash.replaceChildren();enteredMenu=false;if(stage.hasAttribute('data-daily-dive-open'))handoffMouse();hideGuide();lastMenuMouse=null;
  // Escape leaves the pointer where it was. Wait for a genuine exit before opening again.
  requestAnimationFrame(()=>{if(!menu.open&&!trigger.matches(':hover'))hoverBlocked=false});
 });
 trigger.addEventListener('keydown',event=>{
- if(event.key==='Escape'&&opening){
-  clearTimeout(opening);opening=0;clearTimeout(splashEnd);splash.replaceChildren();trigger.setAttribute('aria-expanded','false');
-  if(!trigger.matches(':hover'))hoverBlocked=false;
- }
+ if(event.key==='Escape'&&opening)cancelOpening();
 });
-window.addEventListener('resize',()=>{if(menu.open){positionMenu();queueGuide()}if(opening)positionSplash()},{passive:true});
+window.addEventListener('resize',()=>{if(menu.open){positionMenu();queueGuide()}if(opening){positionSplash();if(entryBounds)measureEntry()}},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&menu.open){cancelIdle();queueGuide()}});
 })();
