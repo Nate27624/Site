@@ -1,4 +1,4 @@
-"""The clipped root is gone, and the turtle can dive once per visit."""
+"""The waterfall-facing turtle settles into a grounded meditation pose."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=209'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=210'
 try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -29,8 +29,7 @@ try:
             stage = page.locator('#layered-stage')
             shore = page.locator('#layered-tree-roots')
             turtle = page.locator('#layered-pond-turtle')
-            flight = page.locator('#layered-pond-turtle-flight')
-            button = page.get_by_role('button', name='Make the pond turtle dive')
+            button = page.get_by_role('button', name='Make the pond turtle meditate')
             raw_button = page.locator('#layered-pond-turtle-hit')
             expect(button).to_be_visible()
             page.wait_for_function("""()=>{
@@ -43,11 +42,15 @@ try:
                 return g.getImageData(72,26,1,1).data[3]===0 &&
                        g.getImageData(48,74,1,1).data[3]>160;
             }""")
-            before = turtle.evaluate("c=>c.getContext('2d').getImageData(36,24,1,1).data[3]")
-            assert before>200
             expect(shore).to_be_visible()
             expect(stage).to_have_attribute('data-pond-turtle', 'bank')
-            expect(flight).to_be_hidden()
+            expect(stage).to_have_attribute('data-pond-turtle-facing', 'waterfall')
+            assert turtle.evaluate("""c=>{
+                const g=c.getContext('2d'),a=(x,y)=>g.getImageData(x*2,y*2,1,1).data[3];
+                return a(6,15)>150&&a(10,8)===0;
+            }"""), 'The low head should be on the waterfall-facing left.'
+            before=turtle.evaluate('c=>c.toDataURL()')
+            anchor=turtle.bounding_box()
             stage.evaluate("""s=>{
                 window.turtleStates=[];
                 new MutationObserver(()=>window.turtleStates.push(s.dataset.pondTurtle))
@@ -57,22 +60,26 @@ try:
                 button.tap()
             else:
                 button.click()
-            expect(stage).to_have_attribute('data-pond-turtle', 'water')
-            expect(flight).to_be_hidden()
+            expect(stage).to_have_attribute('data-pond-turtle', 'posed')
             expect(raw_button).to_be_hidden()
-            assert turtle.evaluate("c=>c.getContext('2d').getImageData(36,24,1,1).data[3]")==0
-            assert flight.evaluate("""c=>!c.getContext('2d').getImageData(0,0,c.width,c.height)
-                   .data.some((n,i)=>i%4===3&&n>0)""")
-            if not touch:
-                assert page.evaluate('window.turtleStates.includes("diving")')
+            expect(turtle).to_be_visible()
+            assert turtle.bounding_box()==anchor
+            assert turtle.evaluate("""c=>{
+                const g=c.getContext('2d'),a=(x,y)=>g.getImageData(x*2,y*2,1,1).data[3];
+                return a(10,8)>200&&a(18,22)>200;
+            }"""), 'The turtle raises its head and keeps its feet on the bank.'
+            assert turtle.evaluate('c=>c.toDataURL()')!=before
+            assert page.locator('#layered-pond-turtle-flight').count()==0
             states=page.evaluate('window.turtleStates')
+            if not touch:
+                assert 'posing' in states
             raw_button.dispatch_event('click')
             assert page.evaluate('window.turtleStates')==states
-            expect(stage).to_have_attribute('data-pond-turtle', 'water')
+            expect(stage).to_have_attribute('data-pond-turtle', 'posed')
             expect(stage).to_have_attribute('data-pond-frog', 'perched')
             assert not errors,errors
             page.close()
         browser.close()
 finally:
     server.shutdown()
-print('The clipped root is gone and the turtle dives once with mouse or touch')
+print('The turtle faces the waterfall and holds its meditation pose after mouse or touch')

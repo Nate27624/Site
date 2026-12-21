@@ -2170,16 +2170,11 @@ sprite('water','',[0,0,560,340],t=>{
 // duplicated broken trunk rather than taking pixels from the live tree.
 nookPart('tree-roots','Cherry tree • shore plants and stones',[78,478,94,56],[0,0,118,70],
  'M1 46L9 39 18 41 25 32 31 33 35 39 38 43 46 42 54 39 60 38 66 42 74 46 85 49 94 42 104 41 116 47 109 53 87 51 75 60 62 55 51 64 32 58 24 53 10 55Z',null,104,617);
-let turtleState='bank',turtleWake=false;
+let turtleState='bank',turtlePose=0;
 stage.dataset.pondTurtle=turtleState;
-function paintPondTurtle(resting=true,strokeFrame=0){
+stage.dataset.pondTurtleFacing='waterfall';
+function paintPondTurtle(){
  const fill=(d,color)=>{g.fillStyle=color;g.fill(new Path2D(d))};
- if(resting)oval(18,20.1,13.2,3,'#3b29395e');
- if(!resting){
-  const sweep=sin(strokeFrame*PI*4);
-  g.save();g.translate(20,18);g.rotate(.18+sweep*.32);
-  fill('M0 0Q4.4 1 7.6 4.7L6.2 6.5 3.8 6 1.6 3Z','#6d784e');g.restore();
- }
  // Upper, warm-lit shell and tucked olive limbs. The large rear plate and
  // little gold seams keep the shell readable at the scene's native scale.
  fill('M4 16L7 13 10 13 13 19 8 22 4 21 3 19 6 17Z','#566043');
@@ -2210,63 +2205,85 @@ function paintPondTurtle(resting=true,strokeFrame=0){
  oval(33,15,1.1,.98,'#b8ab69');oval(33.12,15.06,.54,.66,'#2a3733');
  g.fillStyle='#e3d29d';g.fillRect(33.03,14.63,.31,.32);
 }
-sprite('pond-turtle','Pond • bank turtle',[109,484,40,27],()=>{
- if(turtleState==='bank')paintPondTurtle();
-});
-const turtlePerch=objects.at(-1),turtleFlight=document.createElement('canvas'),turtleHit=document.createElement('button');
-turtleFlight.id='layered-pond-turtle-flight';turtleFlight.setAttribute('aria-hidden','true');
-turtleFlight.width=210;turtleFlight.height=202;turtleFlight.hidden=true;turtleFlight.style.pointerEvents='none';
-placePondLayer(turtleFlight,96,475,105,101);
-turtleHit.id='layered-pond-turtle-hit';turtleHit.type='button';turtleHit.hidden=true;
-turtleHit.setAttribute('aria-label','Make the pond turtle dive');
-turtleHit.style.cssText='background:none;border:0;padding:0;border-radius:40%;cursor:pointer;touch-action:manipulation';
-placePondLayer(turtleHit,112,488,34,22);stage.append(turtleFlight,turtleHit);
-function syncTurtleLayers(){
- const visible=!turtlePerch.c.hidden;
- turtleHit.hidden=!visible||turtleState!=='bank';
- turtleFlight.hidden=!visible||!turtleWake;
- const z=Number(turtlePerch.c.style.zIndex),waterZ=Number($('layered-spillway')?.style.zIndex)||270;
- turtleHit.style.zIndex=String(z+2);turtleFlight.style.zIndex=String(turtleState==='water'?waterZ+1:z+1);
+function paintWiseTurtle(){
+ const fill=(d,color)=>{g.fillStyle=color;g.fill(new Path2D(d))};
+ // A tall shell, rooted hind feet, bowed head and palms meeting in front.
+ // Muted moss and warm shell highlights match the resting turtle.
+ fill('M8.6 21.5L10.5 18.5 15.8 17.5 20.9 17.9 26 20.3 28.9 21.6 27.6 23.7 22.6 24.6 11.1 24.4 7.4 23.5Z','#464b38');
+ fill('M9.3 21.7L12.2 20 16.1 20.3 19.1 22.5 15.2 23.8 10.3 23.6Z','#748052');
+ fill('M19.5 20.7L24.5 20.4 28.1 22.4 26.5 23.7 21.2 24 17.7 23Z','#8d9560');
+ fill('M9.4 20.8Q6.9 18 7.9 12.4 8.3 8.2 11.6 5.6 14 4.6 17.2 6.3 21.8 8.4 23 14.6L22.2 18.7 18.5 21.8 12.9 22.4Z','#453e3c');
+ fill('M9.5 18.9Q8.6 16.2 9.1 12.4 9.8 8.9 12.4 6.7 16.5 6.8 19.1 9.4L20.8 12.2 20 17.4 17.4 20.6 12.8 21.2Z',
+  ramp(10,7,18,21,'#b3a272','#897953','#5b513f'));
+ fill('M10.6 13.4L13.4 9.8 16.6 10.2 18.4 13.3 17.6 17.9 13.1 18.9 10.8 17.5Z','#97835b');
+ path('#b7a273',.7,9.8,16.1,11.8,18.7,15.2,19.2,18.2,17.4);
+ path('#685940',.72,12.9,9.3,15.1,10.1,17,12.6,17.6,15.6);
+ // Lift the neck, then tuck the chin. A gold brow reads at scene scale.
+ fill('M15.5 18.9Q15.4 15.7 17.4 12.7L20.7 8.1 20.4 5.8 22.5 3.1 27.2 2.9 30.1 4.6 31.9 7.3 31.7 9.6 28.9 11.4 25.8 11 24.1 13.6 24.7 17.8 22.3 21.8 17.1 21.6Z','#4c5b40');
+ fill('M19.2 16.4L21.2 11.9 22.7 8.7 22 6.3 23.2 4.5 27.6 4.2 29.9 5.8 30.7 8.4 29.4 9.7 26.1 9.5 24.1 11 22.4 14.9 23 17.2 21 20 17.2 20.8Z',
+  ramp(24,4,19,21,'#a9ad71','#889155','#636b48'));
+ fill('M24.6 9.5L27.8 10 30.2 9.1 29.1 10.4 25.5 10.9 23.4 14.9 22.1 16 22.5 12.6Z','#b1a473');
+ path('#434b38',.82,26.1,7.6,27.45,8.05,28.45,7.4);
+ path('#d1c185',.67,25.8,6.4,27.3,5.95,28.5,6.2);
+ path('#66724d',.58,28.3,9.3,29.7,9.1,30.3,8.8);
+ // Both forelimbs curl up to the same point instead of a waving gesture.
+ fill('M17.2 16.1L18.6 14.6 20.7 15.3 23.1 17.1 24.2 14.5 25.5 13.6 26.7 14.6 26.1 17 25.05 19 22.1 19.45 19 18.8 17.4 18Z','#4a5c40');
+ fill('M18.2 16.1L19.4 15.9 23.1 18 24.9 17 25.2 14.8 26 14.5 26.15 15.8 25.25 18.5 22.7 19.1 20.1 18.4 18.7 17.9Z','#8b9861');
+ path('#b2be7d',.62,24,17.35,25.45,16.3,25.6,14.8);
+ g.fillStyle='#c4b681';g.fillRect(11.1,22.5,1.3,.55);g.fillRect(23.2,22.8,1.4,.55);
 }
-new MutationObserver(syncTurtleLayers).observe(turtlePerch.c,{attributes:true,attributeFilter:['style','hidden']});
-function setTurtleState(state){
- turtleState=state;stage.dataset.pondTurtle=state;syncTurtleLayers();
-}
-function paintTurtleDive(seconds){
- const old=g;g=turtleFlight.getContext('2d');
- g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,105,101);g.save();g.translate(-96,-475);
- const x=176,y=551,impact=.86,end=1.48;
- if(seconds<impact){
-  const q=Math.min(1,seconds/impact),f=q*q*(2.65-1.65*q);
-  g.translate(109+(x-127)*f,484+(y-499)*f-17*4*q*(1-q));
-  g.translate(18,15);g.rotate(.27*sin(q*PI*.85));g.translate(-18,-15);
-  paintPondTurtle(false,q);
- }else{
-  const t=Math.min(1,(seconds-impact)/(end-impact));
-  if(t<.18){
-   const sink=t/.18;g.save();g.globalAlpha=.67*(1-sink);
-   g.translate(x-18,y-15+6*sink);g.scale(1,1-.27*sink);paintPondTurtle(false);g.restore();
-  }
-  drawShoreSplash(x,y,t);
+function renderPondTurtle(){
+ const p=turtlePose,stand=Math.max(0,Math.min(1,(p-.36)/.42));
+ const bend=Math.sin(Math.PI*Math.min(1,p*2.1));
+ g.save();g.translate(40,0);g.scale(-1,1); // Head points left, toward the falls.
+ oval(18,21.6+p*2.3,13.2-p*2.7,2.6,'#3b293954');
+ if(stand<1){
+  g.save();g.globalAlpha*=1-stand;
+  g.translate(18,20.9);g.rotate(-.65*p);g.scale(1-.15*p,1-.12*bend);g.translate(-18,-20.9);
+  paintPondTurtle();g.restore();
  }
- g.restore();g=old;
+ if(stand>0){
+  g.save();g.globalAlpha*=stand;
+  g.translate(18,24);g.scale(1+.045*(1-p),.82+.18*p);g.translate(-18,-24);
+  paintWiseTurtle();g.restore();
+ }
+ g.restore();
+}
+sprite('pond-turtle','Pond • waterfall turtle',[109,483,40,28],renderPondTurtle);
+const turtlePerch=objects.at(-1),turtleHit=document.createElement('button');
+turtleHit.id='layered-pond-turtle-hit';turtleHit.type='button';turtleHit.hidden=true;
+turtleHit.setAttribute('aria-label','Make the pond turtle meditate');
+turtleHit.style.cssText='background:none;border:0;padding:0;border-radius:40%;cursor:pointer;touch-action:manipulation';
+placePondLayer(turtleHit,111,487,35,24);stage.append(turtleHit);
+function syncTurtleHit(){
+ turtleHit.hidden=turtlePerch.c.hidden||turtleState!=='bank';
+ turtleHit.style.zIndex=String(Number(turtlePerch.c.style.zIndex)+2);
+}
+new MutationObserver(syncTurtleHit).observe(turtlePerch.c,{attributes:true,attributeFilter:['style','hidden']});
+function setTurtleState(state){
+ turtleState=state;stage.dataset.pondTurtle=state;syncTurtleHit();
+}
+function paintTurtlePose(p){
+ turtlePose=p;
+ const prev=g;g=turtlePerch.ctx;
+ g.setTransform(turtlePerch.density,0,0,turtlePerch.density,0,0);
+ g.clearRect(0,0,turtlePerch.w,turtlePerch.h);
+ g.save();g.lineJoin='round';g.lineCap='round';renderPondTurtle();g.restore();
+ g=prev;
 }
 turtleHit.addEventListener('click',event=>{
  if(turtleState!=='bank'||stage.classList.contains('layout-editing'))return;
  event.stopPropagation();
- turtleWake=motion.checked&&!reduce.matches;
- setTurtleState(turtleWake?'diving':'water');
- const c=turtlePerch.ctx;
- c.save();c.resetTransform();c.clearRect(0,0,turtlePerch.c.width,turtlePerch.c.height);c.restore();
- if(!turtleWake)return;
+ if(!motion.checked||reduce.matches){setTurtleState('posed');paintTurtlePose(1);return}
+ setTurtleState('posing');
  const start=performance.now();
- function dive(now){
-  const t=(now-start)/1000;
-  if(t>=1.48){turtleWake=false;paintTurtleDive(1.48);setTurtleState('water');return}
-  if(t>=.86&&turtleState!=='water')setTurtleState('water');
-  paintTurtleDive(t);requestAnimationFrame(dive);
+ function settle(now){
+  const p=Math.min(1,(now-start)/760);
+  paintTurtlePose(p*p*(3-2*p));
+  if(p<1)requestAnimationFrame(settle);
+  else setTurtleState('posed');
  }
- paintTurtleDive(0);requestAnimationFrame(dive);
+ requestAnimationFrame(settle);
 });
 sprite('pond-petals','Cherry tree • drifting petals',[152,393,123,186],t=>{
  for(let i=0;i<5;i++){
