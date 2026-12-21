@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=192'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=193'
 links = [
     ('Krillion', 'https://krillion.io/'),
     ('Worldle', 'https://worldle.teuteuf.fr/'),
@@ -68,13 +68,23 @@ try:
                 # Bolting across the house during the burst cancels the pending open.
                 outside=(opts['viewport']['width']-6,opts['viewport']['height']-6)
                 panel=host.locator('dialog')
-                page.mouse.move(*point(75, 710))
+                page.evaluate("""() => {
+                    window.savedDiveSetTimeout=window.setTimeout;
+                    window.setTimeout=(fn,delay,...args)=>window.savedDiveSetTimeout(
+                        fn,fn.name==='reveal'&&delay===210?1200:delay,...args);
+                }""")
+                marker=trigger.bounding_box()
+                marker_y=marker['y']+marker['height']/2
+                page.mouse.move(marker['x']+marker['width']-6,marker_y)
                 expect(host.locator('.crest')).to_be_attached()
                 assert not panel.evaluate('d=>d.open')
+                page.mouse.move(marker['x']+marker['width']+17,marker_y)
+                assert trigger.get_attribute('aria-expanded') == 'true', 'a small shift past the waterfall edge must not cancel'
                 page.mouse.move(*outside)
                 assert trigger.get_attribute('aria-expanded') == 'false'
                 expect(host.locator('.crest')).to_have_count(0)
-                page.wait_for_timeout(280)
+                page.evaluate('() => {window.setTimeout=window.savedDiveSetTimeout}')
+                page.wait_for_timeout(1300)
                 assert not panel.evaluate('d=>d.open'), 'leaving the burst must not open the menu later'
 
                 # A far move also closes immediately after reveal, during the opening animation.
@@ -87,6 +97,12 @@ try:
                 page.mouse.move(*point(75, 710))
                 expect(panel).to_be_visible()
                 assert not panel.evaluate("d=>d.classList.contains('settled')")
+                bounds=panel.bounding_box()
+                edge=bounds['x']+bounds['width']
+                mid=bounds['y']+bounds['height']/2
+                page.mouse.move(edge-4,mid)
+                page.mouse.move(edge+22,mid,steps=4)
+                assert panel.evaluate('d=>d.open'), 'a small overshoot during the animation is not leaving'
                 page.mouse.move(*outside)
                 assert not panel.evaluate('d=>d.open'), 'exit must interrupt the entrance animation'
                 expect(host.locator('.crest')).to_have_count(0)
@@ -127,6 +143,12 @@ try:
                 expect(game).to_be_visible()
                 expect(game).to_have_attribute('href', href)
                 expect(game).to_have_attribute('target', '_blank')
+            for gamename, icon in [('Krillion','krillion'), ('Worldle','worldle')]:
+                badge=menu.get_by_role('link',name=gamename,exact=True).locator('img')
+                expect(badge).to_be_visible()
+                expect(badge).to_have_attribute('src',f'assets/game-icons/{icon}.png')
+                assert badge.evaluate('img=>img.complete && img.naturalWidth===64'), gamename
+            expect(menu.get_by_role('link',name='Globle',exact=True).locator('.glyph svg')).to_be_visible()
             guide = menu.locator('.dive-guide')
             expect(guide.locator('svg.pointer-pal')).to_be_attached()
             expect(page.locator('#layered-stage')).to_have_attribute('data-daily-dive-open', '')

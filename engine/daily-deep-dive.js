@@ -5,14 +5,12 @@ const stage=document.getElementById('layered-stage');
 if(!stage||document.getElementById('daily-deep-dive'))return;
 
 const games=[
- ['krill','Krillion','https://krillion.io/',
-  '<path d="M5 15c0-4 5-8 10-7 4 1 5 5 2 7-2 2-6 3-8 1m8-2 4 2-2 4h-5m-2-9-3 4m-2-7L4 5m6 3V4"/><circle cx="8" cy="11" r=".8" fill="currentColor"/>'],
- ['map','Worldle','https://worldle.teuteuf.fr/',
-  '<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zm6-2v14m6-12v14"/><path d="m5 10 2 1m5-1 1 3m4 0 2-3"/>'],
+ ['krill','Krillion','https://krillion.io/','<img src="assets/game-icons/krillion.png" alt="" width="24" height="24">'],
+ ['map','Worldle','https://worldle.teuteuf.fr/','<img src="assets/game-icons/worldle.png" alt="" width="24" height="24">'],
  ['globe','Globle','https://globle-game.com/',
-  '<circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.7" ry="8"/><path d="M4 12h16M6 8h12M6 16h12"/>'],
+  '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.7" ry="8"/><path d="M4 12h16M6 8h12M6 16h12"/></svg>'],
  ['note','Mario Heardle','https://ninjigalaxy.github.io/mario-heardle/',
-  '<path d="M9 17V6l11-2v11m-11-5 11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/>']
+  '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 17V6l11-2v11m-11-5 11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg>']
 ];
 const host=document.createElement('div');
 host.id='daily-deep-dive';
@@ -116,6 +114,7 @@ shadow.innerHTML=`<style>
   box-shadow:inset 1px 1px #e0fef669,inset -1px -2px #4facc962}
  header>span{width:37px;height:39px}
  header svg{width:24px;height:24px}
+ .glyph img{display:block;width:78%;height:78%;object-fit:contain;border-radius:20%}
  h2:focus{outline:none}
  h2{margin:0;font:600 clamp(26px,4.2vw,33px)/1 Georgia,serif;letter-spacing:.25px;color:#f4fff7;text-shadow:0 2px 2px #21394c,0 0 14px #8be9e861}
  nav{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:9px}
@@ -182,7 +181,7 @@ shadow.innerHTML=`<style>
  <dialog id="dive-menu" aria-labelledby="dive-title"><div class="dive-panel">
   ${surface}
   <header><span>${ripples}</span><div><h2 id="dive-title" tabindex="-1" autofocus>Daily Dive</h2></div></header>
-  <nav aria-label="Daily games">${games.map(([kind,name,url,icon])=>`<a class="game ${kind}" href="${url}" target="_blank" rel="noopener noreferrer"><span class="glyph"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor">${icon}</svg></span><strong>${name}</strong></a>`).join('')}</nav>
+  <nav aria-label="Daily games">${games.map(([kind,name,url,icon])=>`<a class="game ${kind}" href="${url}" target="_blank" rel="noopener noreferrer"><span class="glyph">${icon}</span><strong>${name}</strong></a>`).join('')}</nav>
  </div></dialog>`;
 
 const trigger=shadow.querySelector('.trigger'),menu=shadow.querySelector('dialog'),splash=shadow.querySelector('.splash');
@@ -252,15 +251,18 @@ if(playerSVG){
 }
 let pointed=null,guideInput='',guideFrame=0,lastPointer=null,idleTimer=0,idleOrigin=null,headingOrigin=null;
 let enteredMenu=false,lastMenuMouse=null,entryBounds=null;
-function contains(box,x,y){
- return x>=box.left&&x<=box.right&&y>=box.top&&y<=box.bottom;
+// Allow more leeway while the water is still expanding. A large move
+// cancels immediately in either state; there is no exit timer.
+const splashSlop=38,edgeSlop=14;
+function contains(box,x,y,pad=0){
+ return x>=box.left-pad&&x<=box.right+pad&&y>=box.top-pad&&y<=box.bottom+pad;
 }
-function inApproach(x,y,box){
+function inApproach(x,y,box,pad){
  // Bridge only the gap directly above the waterfall, not the whole area
  // below the menu. Moving sideways into the house is an exit.
  const button=trigger.getBoundingClientRect();
- return contains(button,x,y)||(x>=Math.max(button.left,box.left)-8
-  &&x<=Math.min(button.right,box.right)+8&&y>=box.bottom&&y<=button.top);
+ return contains(button,x,y,pad)||(x>=Math.max(button.left,box.left)-pad
+  &&x<=Math.min(button.right,box.right)+pad&&y>=box.bottom&&y<=button.top);
 }
 const idleDelay=820;
 function cancelIdle(){
@@ -395,12 +397,22 @@ menu.addEventListener('pointermove',event=>{
  if(event.pointerType!=='mouse')return;
  moveGuide(event);
  const {clientX:x,clientY:y}=event,box=menu.getBoundingClientRect();
- if(contains(box,x,y))enteredMenu=true;
- else if(enteredMenu||!inApproach(x,y,box))closeMenu('pointer-exit');
+ const animating=!reduce.matches&&!menu.classList.contains('settled');
+ const pad=animating?splashSlop:edgeSlop;
+ if(contains(box,x,y)){if(!animating)enteredMenu=true;return}
+ if(contains(box,x,y,pad))return;
+ if((animating||!enteredMenu)&&inApproach(x,y,box,pad))return;
+ closeMenu('pointer-exit');
 });
 menu.addEventListener('pointerdown',event=>{event.stopPropagation();moveGuide(event)});
 menu.addEventListener('animationend',event=>{
- if(event.target===pane&&event.animationName==='resurface'){menu.classList.add('settled');queueGuide()}
+ if(event.target!==pane||event.animationName!=='resurface')return;
+ menu.classList.add('settled');
+ if(lastMenuMouse){
+  const {x,y}=lastMenuMouse;
+  enteredMenu=contains(menu.getBoundingClientRect(),x,y);
+ }
+ queueGuide();
 });
 for(const choice of choices){
  choice.addEventListener('focus',()=>{
@@ -491,7 +503,7 @@ function cancelOpening(){
 window.addEventListener('pointermove',event=>{
  if(!opening||!entryBounds||event.pointerType!=='mouse')return;
  const {clientX:x,clientY:y}=event;
- if(contains(entryBounds,x,y)||inApproach(x,y,entryBounds))lastMenuMouse={x,y};
+ if(contains(entryBounds,x,y,splashSlop)||inApproach(x,y,entryBounds,splashSlop))lastMenuMouse={x,y};
  else cancelOpening();
 },{capture:true,passive:true});
 trigger.addEventListener('pointerenter',event=>{
