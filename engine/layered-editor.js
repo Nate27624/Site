@@ -961,14 +961,15 @@ const pondStone=new Path2D('M371 659L375 655 381 652 387 650.5 393 650.5 400 652
 sprite('pond-frog','Pond • frog on a stone',[415,579,40,36],()=>{
  if(!accents.naturalWidth)return;
  g.save();g.translate(20,32);g.rotate(-.26);
- oval(0,0,15.8,2.6,'#36243669');
+ oval(0,0,17.2,2.7,'#36243669');
  oval(-1,-.25,9,1.35,'#2d1e3293');g.restore();
  g.save();
- g.translate(35.5,16);g.scale(-.84,.7);g.translate(-371,-650);
+ g.translate(38,14);g.scale(-.96,.79);g.translate(-371,-650);
  g.clip(pondStone);g.filter='saturate(69%) brightness(97%) contrast(93%)';
  g.drawImage(accents,0,0);
  g.restore();
 
+ g.translate(0,-2);
  // Small, low profile frog facing the pond. Soft moss tones, mottled back,
  // and one eye glint use the same scale as the other shoreline details.
  function facet(d,color){g.fillStyle=color;g.fill(new Path2D(d))}
@@ -1627,6 +1628,56 @@ function prepareLilyPads(c){
 bank.width=560;bank.height=320;
 const lip=x=>689+.366*(x-54);
 const waterShape=new Path2D('M76 683L202 684L242 675L391 670L508 697L516 730L477 756L414 767L354 781L292 763Z');
+// Screen-reference coordinates for the short return of the water-side rim.
+// The top courses follow the visible curve, not the railing or outer terrace.
+const pondCoping=[[417,555.5],[413.1,563.8],[409.5,571.8],[405.4,579.8],[402,587.5]];
+const pondCopingOffset=[[7.5,2.3],[9.2,2.9],[9,3.2],[8.4,3.3],[6.8,3.2]];
+const pondCopingFace=[2.7,3.5,3.9,4.1,3.1];
+const rimSpace=[15,605,560/448,320/256,12,484];
+function rimPath(c,points){
+ c.beginPath();
+ points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+ c.closePath();
+}
+function fitPondRim(c){
+ const [u,v,sx,sy,x,y]=rimSpace;
+ c.save();c.translate(u,v);c.scale(sx,sy);c.translate(-x,-y);
+ function edge(i){const [x,y]=pondCoping[i],[dx,dy]=pondCopingOffset[i];return [x+dx,y+dy]}
+ function foot(i){const [x,y]=pondCoping[i];return [x-.62,y+pondCopingFace[i]]}
+ function fill(points,color){
+  rimPath(c,points);c.fillStyle=color;c.fill();
+ }
+ const topColors=[['#c7b7a6','#94858a'],['#bcb2aa','#8e858e'],['#bdb1a4','#93858b'],['#b9aca3','#887983']];
+ const faceColors=[['#766874','#434350'],['#716775','#404756'],['#6e6371','#414652'],['#756672','#464653']];
+ const grad=(a,b,colors)=>{
+  const f=c.createLinearGradient(...a,...b);f.addColorStop(0,colors[0]);f.addColorStop(1,colors[1]);return f;
+ };
+ for(let i=0;i<pondCoping.length-1;i++){
+  const a=pondCoping[i],b=pondCoping[i+1],ra=edge(i),rb=edge(i+1),fa=foot(i),fb=foot(i+1);
+  fill([a,b,fb,fa],grad(a,fa,faceColors[i]));
+  fill([a,ra,rb,b],grad(a,rb,topColors[i]));
+  // Keep the beveled top short and break it at each mortar joint.
+  c.lineCap='round';c.beginPath();
+  c.moveTo(a[0]+1.3,a[1]+.5);c.lineTo(ra[0]-1.1,ra[1]+.1);
+  c.strokeStyle='#eee0c3b0';c.lineWidth=.8;c.stroke();
+  c.beginPath();c.moveTo(b[0],b[1]);c.lineTo(rb[0],rb[1]);
+  c.moveTo(b[0],b[1]);c.lineTo(fb[0],fb[1]);
+  c.strokeStyle='#403847c4';c.lineWidth=.8;c.stroke();
+  c.fillStyle=i%2?'#554d611f':'#ffe9bd55';c.fillRect((a[0]+ra[0])/2,(a[1]+ra[1])/2+2,2.1,.8);
+ }
+ c.restore();
+}
+// Prevent water glints from drawing over the new coping. Its faces are
+// part of the shore, even where they project into the existing water mask.
+const pondWaterGap=new Path2D();
+pondWaterGap.rect(0,0,1670,942);
+const rimLoop=[...pondCoping.map(([x,y],i)=>[x-.72,y+pondCopingFace[i]]),
+ ...pondCoping.map(([x,y],i)=>[x+pondCopingOffset[i][0],y+pondCopingOffset[i][1]]).reverse()];
+rimLoop.forEach(([x,y],i)=>{
+ const [u,v,sx,sy,rx,ry]=rimSpace;
+ pondWaterGap[i?'lineTo':'moveTo'](u+(x-rx)*sx,v+(y-ry)*sy);
+});
+pondWaterGap.closePath();
 function preparePool(){
  const c=bank.getContext('2d');
  c.translate(-15,-605);
@@ -1663,6 +1714,7 @@ function preparePool(){
   c.clip(new Path2D('M243 653L246 642L254 641L249 633L263 636L261 627L267 632L276 626L276 631L287 629L283 636L295 640L307 638L312 630L320 634L327 623L337 626L341 618L348 625L359 624L355 631L368 636L365 641L383 636L388 644L375 658L349 664L324 658L303 662L277 654L258 666Z'));
   c.drawImage(accents,0,0);c.restore()
  }
+ fitPondRim(c);
  borderPlants(137,645,1.05);borderPlants(78,647,.61);borderPlants(221,648,.55);
  borderPlants(524,701,.47);
  const paths=['M318 723Q321 711 340 704L355 693L354 700L374 699L388 690L385 700L391 709L376 707L358 721L361 727L344 725Q332 729 318 723Z',
@@ -1763,7 +1815,7 @@ sprite('water','',[0,0,560,340],(t,a)=>{
  if(!fish.length)preparePool();
  g.translate(-15,-605);
  g.drawImage(bank,15,605);
- g.save();g.clip(waterShape);
+ g.save();g.clip(waterShape);g.clip(pondWaterGap,'evenodd');
  for(let j=0;j<76;j++){
   const x=94+j*73%423+sin(j+t)*3,y=675+j*37%101;
   path('rgba(155,247,255,'+(.15+.135*sin(j+t*1.65))+')',1,x,y,x+3+j%6,y-.65)

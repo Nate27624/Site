@@ -47,8 +47,8 @@ try:
             const frog=document.getElementById('layered-pond-frog');
             if(!frog||frog.hidden)return false;
             const g=frog.getContext('2d'),p=(x,y)=>g.getImageData(2*x,2*y,1,1).data;
-            const eye=p(15,12),skin=p(18,14),stone=p(27,31);
-            const top=g.getImageData(0,0,frog.width,31).data;
+            const eye=p(15,10),skin=p(18,12),stone=p(27,31);
+            const top=g.getImageData(0,0,frog.width,26).data;
             const xs=[];
             for(let i=0;i<top.length/4;i++)if(top[i*4+3]>140)xs.push(i%frog.width);
             return eye[3]>200&&skin[3]>200&&skin[1]>skin[0]&&skin[1]>skin[2]
@@ -64,6 +64,16 @@ try:
                 && Math.abs(frog.bottom-stage.y-stage.height*615/756)<1
                 && +getComputedStyle(document.getElementById('layered-pond-frog')).zIndex
                     > +getComputedStyle(document.getElementById('layered-koi-pond')).zIndex;
+        }""")
+        # The right shoreline has a stone top in perspective, with water beside it.
+        page.wait_for_function("""()=>{
+            const bank=document.getElementById('layered-spillway');
+            if(!bank)return false;
+            const ctx=bank.getContext('2d');
+            const pixel=(x,y)=>ctx.getImageData(Math.round((x-12)*1.25),Math.round((y-484)*1.25),1,1).data;
+            const mid=pixel(415,573),lower=pixel(408,585),water=pixel(405,575);
+            return [mid,lower].every(([r,g,b,a])=>a>240&&g>100&&Math.abs(r-b)<24)
+                && water[3]>240&&water[2]>water[1]&&water[1]>water[0];
         }""")
         room = page.locator('#arched-kitchen')
         room.wait_for(state='visible')
