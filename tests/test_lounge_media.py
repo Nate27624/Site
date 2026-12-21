@@ -22,7 +22,7 @@ try:
             page = browser.new_page(viewport={'width': 1344, 'height': 756}, reduced_motion=reduced)
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
-            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=217')
+            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=218')
             screen = page.locator('#layered-mountain-screen')
             seat = page.locator('#layered-lounge-beanbag')
             expect(screen).to_be_visible()
@@ -65,11 +65,36 @@ try:
             }''')
             if reduced=='reduce':
                 page.get_by_role('button',name='Sit on beanbag and play Wii').press('Enter')
+                expect(stage).not_to_have_attribute('data-wii-loading','approach')
             else:
+                stage.evaluate('''s=>{
+                    window.loadSteps=[];
+                    new MutationObserver(()=>{
+                        const phase=s.dataset.wiiLoading;
+                        if(phase)window.loadSteps.push(phase);
+                    }).observe(s,{attributes:true,attributeFilter:['data-wii-loading']});
+                }''')
+                disc=player.locator('.wii-disc')
                 page.mouse.click(328,466)
+                expect(disc).to_be_visible()
+                expect(player).to_have_attribute('data-seat','loading')
+                expect(remote).to_be_hidden()
+                expect(stage).to_have_attribute('data-wii-loading','insert')
+                assert disc.evaluate('''d=>{
+                    const m=d.querySelector('.disc-platter').getScreenCTM();
+                    const point=new DOMPoint(0,0).matrixTransform(m);
+                    const room=document.getElementById('layered-stage').getBoundingClientRect();
+                    return Math.abs(point.x-(room.left+259*room.width/1344))<8
+                        && Math.abs(point.y-(room.top+462*room.height/756))<6;
+                }''')
+                expect(stage).not_to_have_attribute('data-lounge-wii','playing')
             expect(stage).to_have_attribute('data-lounge-wii','playing')
             expect(player).to_have_attribute('data-seat','seated')
             expect(remote).to_be_visible()
+            if reduced!='reduce':
+                assert page.evaluate('window.loadSteps')==['approach','insert','return']
+                expect(player.locator('.wii-disc')).to_be_hidden()
+
             assert player.evaluate('''p=>{
                 const arrow=p.querySelector('.pointer-arrow');
                 const m=arrow.getScreenCTM();
@@ -96,6 +121,14 @@ try:
                 const [r,g,b]=c.getImageData(63,22,1,1).data;
                 return r>b*.7;
             }''')
+            if reduced!='reduce':
+                page.mouse.click(328,466)
+                expect(player).to_have_attribute('data-seat','loading')
+                page.mouse.move(567,505)
+                expect(player.locator('.wii-disc')).to_be_hidden()
+                page.wait_for_timeout(1650)
+                expect(stage).to_have_attribute('data-lounge-wii','idle')
+                expect(remote).to_be_hidden()
             page.get_by_role('button',name='Sit on sofa').press('Enter')
             expect(stage).to_have_attribute('data-lounge-wii','idle')
             expect(player).to_have_attribute('data-lounge','true')
@@ -104,4 +137,4 @@ try:
         browser.close()
 finally:
     server.shutdown()
-print('The Wii and SNES render, the beanbag starts Wii bowling, and standing restores the fireplace')
+print('The Wii and SNES render, the pointer loads the disc before Wii bowling, and standing restores the fireplace')
