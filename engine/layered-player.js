@@ -991,20 +991,21 @@ stage.addEventListener('click',e=>{
   break;
  }
 });
-function leaveSofa(e,rect){
+function leaveCushion(e,rect){
  const b=cursor.getBoundingClientRect(),startX=b.left-rect.left,startY=b.top-rect.top;
+ const lowSeat=seat?.beanbag===true;
  hide();exitTarget={cx:e.clientX,cy:e.clientY};
  cursor.hidden=false;if(!stage.classList.contains('player-active'))stage.classList.add('player-active');
  cursor.dataset.animate='true';cursor.dataset.drive='rest';
- const start=performance.now(),duration=520;
+ const start=performance.now(),duration=lowSeat?480:520;
  const smooth=t=>t*t*(3-2*t);
  function tick(now){
   if(!exitTarget||!enabled()){hide();return}
   const r=stageRect(),{cx,cy}=exitTarget;
-  const u=cx-r.left,v=cy-r.top,t=Math.max(0,Math.min(1,(now-start)/duration));
+  const u=cx-r.left,v=cy-r.top,t=animate()?Math.max(0,Math.min(1,(now-start)/duration)):1;
   const tx=u-15-19*Math.cos(heading),ty=v-14-19*Math.sin(heading);
   const p=smooth(Math.max(0,(t-.13)/.87));
-  const lift=23*Math.sin(Math.PI*p);
+  const lift=(lowSeat?18:23)*Math.sin(Math.PI*p);
   const squash=t<.16?Math.sin(Math.PI*t/.16):0;
   const left=startX+(tx-startX)*p,top=startY+(ty-startY)*p-lift+3*squash;
   const pos=placePlayer(left+15+19*Math.cos(heading),top+14+19*Math.sin(heading),r);
@@ -1056,12 +1057,15 @@ if(seat){
  if(seat.sofa){
   const anchor=seat.pointer||{x:seat.x,y:seat.y};
   if(Math.hypot((x-anchor.x)*rect.width/W,(y-anchor.y)*rect.height/H)<18)return;
-  if(animate()){leaveSofa(e,rect);return}
+  if(animate()){leaveCushion(e,rect);return}
  }else{
   // Keep the sequence running if the mouse stays where the Wii was
   // clicked, even though the character ends up sitting across the room.
   if(seat.wii&&Math.hypot(u-seat.pointer.x*rect.width/W,v-seat.pointer.y*rect.height/H)<18)return;
   if(x>=l-5&&x<=r+5&&y>=t-5&&y<=b+5)return;
+  if(seat.beanbag&&cursor.dataset.seat==='seated'&&animate()){
+   leaveCushion(e,rect);return;
+  }
  }
  hide();
 }

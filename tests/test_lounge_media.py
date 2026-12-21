@@ -22,7 +22,7 @@ try:
             page = browser.new_page(viewport={'width': 1344, 'height': 756}, reduced_motion=reduced)
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
-            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=221&debug=1')
+            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=222&debug=1')
             screen = page.locator('#layered-mountain-screen')
             seat = page.locator('#layered-lounge-beanbag')
             expect(screen).to_be_visible()
@@ -87,6 +87,32 @@ try:
             expect(stage).not_to_have_attribute('data-lounge-wii','playing')
             expect(player.locator('.wii-disc')).to_be_hidden()
             expect(remote).to_be_hidden()
+            # Follow the same short push-off as the sofa, rather than snapping
+            # from the cushion to the mouse, and keep following a moving target.
+            frames=player.evaluate('''p=>new Promise(done=>{
+                const frames=[],start=performance.now();
+                const move=(x,y)=>window.dispatchEvent(new PointerEvent('pointermove',{
+                    clientX:x,clientY:y,pointerType:'mouse'
+                }));
+                move(453,488);
+                let retarget=false;
+                function sample(now){
+                    const r=p.getBoundingClientRect();
+                    frames.push({x:r.x,y:r.y,visible:!p.hidden,exiting:p.style.scale!==''});
+                    if(!retarget&&now-start>170){move(547,490);retarget=true}
+                    if(now-start<800)requestAnimationFrame(sample);
+                    else done(frames);
+                }
+                requestAnimationFrame(sample);
+            })''')
+            assert all(frame['visible'] for frame in frames)
+            assert frames[-1]['x']>480 and not frames[-1]['exiting']
+            if reduced=='reduce':
+                assert not any(frame['exiting'] for frame in frames)
+            else:
+                flight=[frame for frame in frames if frame['exiting']]
+                assert len(flight)>=7 and any(340<frame['x']<435 for frame in flight)
+            expect(player).not_to_have_attribute('data-seat','seated')
             if reduced=='reduce':
                 page.get_by_role('button',name='Load Wii disc and play bowling').press('Enter')
                 expect(stage).not_to_have_attribute('data-wii-loading','approach')
@@ -181,7 +207,7 @@ try:
             page.close()
         # Use actual touch events on a letterboxed mobile scene.
         phone=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,reduced_motion='reduce')
-        phone.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=221')
+        phone.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=222')
         stage=phone.locator('#layered-stage')
         expect(phone.locator('#layered-lounge-wii-console')).to_be_visible()
         phone.wait_for_function('''() => document.getElementById('layered-lounge-wii-console')
