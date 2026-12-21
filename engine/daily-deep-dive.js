@@ -82,9 +82,10 @@ shadow.innerHTML=`<style>
  @keyframes drop{0%{opacity:1;transform:translate(0,0) scale(.6)}48%{opacity:.94;transform:translate(var(--x),var(--lift)) scale(1)}100%{opacity:0;transform:translate(var(--drift),5px) scale(.35)}}
  dialog{pointer-events:auto;position:fixed;inset:auto auto var(--bottom,1.25rem) var(--left,1.25rem);margin:0;
   isolation:isolate;width:min(478px,calc(100vw - 18px));max-width:none;max-height:none;
-  overflow:visible;color:#eafff9;padding:31px 31px 27px;border:none;background:transparent}
+  overflow:visible;color:#eafff9;padding:0;border:none;background:transparent}
+ .dive-panel{position:relative;padding:31px 31px 27px}
  .water-sheet{position:absolute;inset:-7px -1px -4px;width:calc(100% + 2px);height:calc(100% + 11px);z-index:-1;pointer-events:none;overflow:visible;filter:drop-shadow(0 12px 13px #0c1e33a6)}
- dialog[open]:not(.settled){animation:resurface .47s cubic-bezier(.15,.61,.27,1) both}
+ dialog[open]:not(.settled) .dive-panel{animation:resurface .47s cubic-bezier(.15,.61,.27,1) both}
  dialog::backdrop{background:radial-gradient(ellipse at 18% 85%,#123b4d26,#07152252 72%)}
  @keyframes resurface{
   0%{transform:translateY(25px) scale(.9,.72);clip-path:ellipse(21% 16% at 34% 100%);opacity:0}
@@ -114,8 +115,12 @@ shadow.innerHTML=`<style>
   border-top:1px solid #e4fff3a3;rotate:-3deg}
  .game:hover,.game:focus-visible,.game.is-pointed{border-color:#c6fff0;transform:translateY(-2px);filter:brightness(1.12)}
  dialog[data-guide-input=mouse],dialog[data-guide-input=mouse] *{cursor:none!important}
+ dialog[data-guide-input=mouse]::backdrop{cursor:none}
  .dive-guide{position:absolute;z-index:2;left:0;top:0;width:52px;height:47px;pointer-events:none}
  .menu-bot{position:absolute;display:block;width:52px;height:47px;overflow:visible;shape-rendering:geometricPrecision}
+ .menu-bot .cartoon-arm{fill:none;stroke:#17141c;stroke-width:2.25}
+ .menu-bot .cartoon-glove,.menu-bot .glove-cuff{fill:#fffefa;stroke:#17141c;stroke-width:.88}
+ .menu-bot .glove-seam{fill:none;stroke:#574c5a;stroke-width:.6}
  .menu-bot .arm-aim,.menu-bot .arm-point{display:none}
  .dive-guide[data-side=left] .arm-left .arm-aim,.dive-guide[data-side=right] .arm-right .arm-aim{display:inline}
  .dive-guide[data-side=left] .arm-left .arm-rest,.dive-guide[data-side=right] .arm-right .arm-rest{display:none}
@@ -136,10 +141,10 @@ shadow.innerHTML=`<style>
  .krill .glyph{color:#ffe0b5}.globe .glyph{color:#dbeeca}.note .glyph{color:#ffcfbf}
  strong,small{display:block;text-shadow:0 1px #173a55}strong{font-size:13px;line-height:1.12}
  small{font-size:10px;color:#d2ebe9;line-height:1.17;margin-top:4px}
- @media(max-width:600px){dialog{inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0;margin-inline:auto;padding:28px 20px 23px}.water-sheet{inset:-4px -1px -4px;height:calc(100% + 8px)}}
- @media(max-width:355px){dialog{padding-inline:17px}nav{gap:5px}.glyph{width:24px;height:25px}.game{gap:5px;padding:5px 7px}}
+ @media(max-width:600px){dialog{inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0;margin-inline:auto}.dive-panel{padding:28px 20px 23px}.water-sheet{inset:-4px -1px -4px;height:calc(100% + 8px)}}
+ @media(max-width:355px){.dive-panel{padding-inline:17px}nav{gap:5px}.glyph{width:24px;height:25px}.game{gap:5px;padding:5px 7px}}
  @media(max-height:335px){
-  dialog{padding-block:20px 16px}
+  .dive-panel{padding-block:20px 16px}
   header{padding-bottom:4px}
   header p{margin-top:3px}
   nav{row-gap:6px;margin-top:6px}
@@ -149,7 +154,7 @@ shadow.innerHTML=`<style>
   dialog{bottom:max(8px,env(safe-area-inset-bottom))}
  }
  @media(max-height:220px){
-  dialog{padding-block:13px 12px}
+  .dive-panel{padding-block:13px 12px}
   h2{font-size:22px}
   header>span{width:28px;height:29px}
   header p{display:none}
@@ -162,21 +167,21 @@ shadow.innerHTML=`<style>
  </style>
  <button class="trigger" type="button" aria-label="Open Daily Dive at the waterfall" aria-expanded="false" aria-haspopup="dialog" aria-controls="dive-menu"><span>${ripples} Daily Dive</span></button>
  <div class="tail" aria-hidden="true"></div><div class="splash" aria-hidden="true"></div>
- <dialog id="dive-menu" aria-labelledby="dive-title">
+ <dialog id="dive-menu" aria-labelledby="dive-title"><div class="dive-panel">
   ${surface}
   <header><span>${ripples}</span><div><h2 id="dive-title" tabindex="-1" autofocus>Daily Dive</h2><p>Four daily games by the falls</p></div></header>
   <nav aria-label="Daily games">${games.map(([kind,name,desc,url,icon])=>`<a class="game ${kind}" href="${url}" target="_blank" rel="noopener noreferrer"><span class="glyph"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor">${icon}</svg></span><span><strong>${name}</strong><small>${desc}</small></span></a>`).join('')}</nav>
- </dialog>`;
+ </div></dialog>`;
 
 const trigger=shadow.querySelector('.trigger'),menu=shadow.querySelector('dialog'),splash=shadow.querySelector('.splash');
 // Bring the real player sprite above the modal backdrop, not a second cursor.
 const choices=Array.from(menu.querySelectorAll('.game'));
-const tray=menu.querySelector('nav');
+const tray=menu.querySelector('nav'),pane=menu.querySelector('.dive-panel');
 const guide=document.createElement('span');
 guide.className='dive-guide';guide.hidden=true;guide.setAttribute('aria-hidden','true');
 const playerSVG=stage.querySelector('#layered-player .pointer-pal'),facing=stage.playerMenuFacing;
-let avatar,arrow,head,gaze,aimArms,artX=0,artY=0,headX=0,headY=0;
-const shoulders={left:9,right:21},shoulderY=16;
+let avatar,arrow,head,armRig,gaze,aimArms,artX=0,artY=0,headX=0,headY=0;
+const shoulders={left:9.5,right:20.5},shoulderY=20;
 if(playerSVG){
  const svgNS='http://www.w3.org/2000/svg';
  avatar=playerSVG.cloneNode(true);
@@ -188,24 +193,33 @@ if(playerSVG){
  const face=avatar.querySelector('.pointer-gaze').parentElement;
  face.querySelector('.pointer-hat').parentElement.remove();
  gaze=face.querySelector('.pointer-gaze');
+ // Mount the shoulders inside the lower body so the moving limbs pass behind
+ // the white arrow silhouette, never on top of the eyes or mouth.
+ armRig=document.createElementNS(svgNS,'g');armRig.setAttribute('class','menu-arms');
  const arm=`<g class="arm-rest">
-  <path d="M0 0Q3 3 4 7L3.5 9" fill="none" stroke="#241d31" stroke-width="3.8"/>
-  <path d="M0 0Q3 3 4 7L3.5 9" fill="none" stroke="#94cbbf" stroke-width="1.9"/>
-  <path d="M2 8Q3 7 4.6 8L5.1 9.7Q4.4 11 2.8 10.5L1.9 9.4Z" fill="#ffe6a7" stroke-width="1"/>
-  </g><g class="arm-aim">
-   <path d="M0 0Q3 2.7 5.6 2.5L10.5 .3" fill="none" stroke="#241d31" stroke-width="3.8"/>
-   <path d="M0 0Q3 2.7 5.6 2.5L10.5 .3" fill="none" stroke="#9fe5d6" stroke-width="1.9"/>
-   <circle cx="5.5" cy="2.5" r=".95" fill="#6aa2a2" stroke="#304050" stroke-width=".6"/>
-   <g class="arm-point">
-    <path d="M9-.5 10.5-1.7 12.4-1.4 13-.8 16.8-.8Q18.1-.8 18 .15Q18 .9 16.8 1L13.1 1 12 2.2 9.6 1.8Z" fill="#ffe6a7" stroke-width=".95"/>
-    <path d="M10.6 .6 12.3 .8" fill="none" stroke="#c38854" stroke-width=".6"/>
+  <path class="cartoon-arm" d="M0 0Q3.2 2.2 4.3 7.3"/>
+  <path class="cartoon-glove" d="M2.8 7.2Q2.2 7.9 2.1 8.7L1.5 9.6Q1.1 10.3 2 10.7L3 10.4Q2.9 11.8 3.8 12.1Q4.7 12.4 4.9 11.5Q5.6 12.4 6.2 11.4Q7.2 11.6 7.5 10.8Q8.2 10.4 7.8 9.6Q7.4 8.1 5.6 7.4Z"/>
+  <path class="glove-cuff" d="M2.7 7.5 2.9 6.2Q4.5 6 5.7 6.9L5.5 8.1Q4 7.5 2.7 7.5Z"/>
+  <path class="glove-seam" d="M3.8 8.8l.1 1M5.1 8.8l.3.9"/>
+ </g><g class="arm-aim">
+  <path class="cartoon-arm" d="M0 0Q4.1 3.1 7.2 1.6Q8.6 1 10.3 .1"/>
+  <g class="arm-point">
+   <path class="cartoon-glove" d="M9.5-1.2Q10.4-2.6 12.3-2.4Q13.4-2.3 14.1-1.3L17.6-1.2Q19-1.2 19-.2Q19 .7 17.7 .8L14.6 .9Q15.2 1.6 14.3 2.1Q14.2 3.1 13.2 3Q12.4 3.6 11.5 2.8Q10 2.5 9.5 1.6Z"/>
+   <path class="glove-seam" d="M11.1-.7l1.1 1M12.5-.9l.9.9M13.1 1.4l1.1.1"/>
+  </g>
+  <g class="arm-invite">
+   <g class="hand-a">
+    <path class="cartoon-glove" d="M9.7.6Q10.3-1.4 11.7-1.5L13.2-.7 15-2.3Q16-2.9 16.4-2.1Q16.6-1.5 15.9-.9L17.2-1.5Q18.2-1.9 18.5-1.1Q18.7-.4 17.6 .1L16.7 .7Q17.6 .6 17.8 1.2Q17.9 1.8 17 2.2L15.1 2.7Q12.4 4.1 10.6 2.4Z"/>
+    <path class="glove-seam" d="M12.1 .1q1 .2 1.8 1.2M13.1-.2l1.4.9"/>
    </g>
-   <g class="arm-invite">
-    <path class="hand-a" d="M9.3.5Q10.5-1.7 12-1.6L13.7-.5 15.4-.7Q17-.9 17 .1L15.1 1 12.4 2.4 9.7 1.9Z" fill="#ffe6a7" stroke-width=".95"/>
-    <path class="hand-b" d="M9.4.4Q10.5-1.9 12.1-1.6L13.9-.3 15.7-1.2Q17.2-1.3 17.1-.3L15.3.7 12.5 2.4 9.7 1.9Z" fill="#ffe6a7" stroke-width=".95"/>
+   <g class="hand-b" transform="rotate(-9 10 1)">
+    <path class="cartoon-glove" d="M9.7.6Q10.3-1.4 11.7-1.5L13.2-.7 15-2.3Q16-2.9 16.4-2.1Q16.6-1.5 15.9-.9L17.2-1.5Q18.2-1.9 18.5-1.1Q18.7-.4 17.6 .1L16.7 .7Q17.6 .6 17.8 1.2Q17.9 1.8 17 2.2L15.1 2.7Q12.4 4.1 10.6 2.4Z"/>
+    <path class="glove-seam" d="M12.1 .1q1 .2 1.8 1.2M13.1-.2l1.4.9"/>
    </g>
-  </g>`;
- head.innerHTML=`<g class="arm-left" transform="translate(${shoulders.left} ${shoulderY}) scale(-1 1)">${arm}</g>
+  </g>
+  <path class="glove-cuff" d="M9.1-1.2Q9.8-1.7 10.7-1.3L10.9 2Q10 2.3 9.2 1.8Z"/>
+ </g>`;
+ armRig.innerHTML=`<g class="arm-left" transform="translate(${shoulders.left} ${shoulderY}) scale(-1 1)">${arm}</g>
  <g class="arm-right" transform="translate(${shoulders.right} ${shoulderY})">${arm}</g>`;
  head.append(face);
  head.insertAdjacentHTML('beforeend',`<g class="menu-hat" transform="rotate(-9 15 8.5)" stroke-width="1.25">
@@ -214,18 +228,18 @@ if(playerSVG){
   <path d="M10.5 6.6Q15 6 19.4 6.5" fill="none" stroke="#533348" stroke-width="1.6"/>
   <path d="M6.8 8Q14.8 6.9 23 8L22.4 9.6Q15 10.2 7.5 9.6Z" fill="#ffce78"/>
  </g>`);
- aimArms={left:head.querySelector('.arm-left .arm-aim'),right:head.querySelector('.arm-right .arm-aim')};
- avatar.append(head);guide.append(avatar);menu.append(guide);
+ aimArms={left:armRig.querySelector('.arm-left .arm-aim'),right:armRig.querySelector('.arm-right .arm-aim')};
+ avatar.prepend(armRig);avatar.append(head);guide.append(avatar);menu.append(guide);
 }
 let pointed=null,guideInput='',guideFrame=0,lastPointer=null,idleTimer=0,idleOrigin=null,headingOrigin=null;
-let enteredMenu=false,deliberateMove=false,leaveTimer=0;
+let enteredMenu=false,deliberateMove=false,leaveTimer=0,lastMenuMouse=null;
 const mayDismiss=()=>deliberateMove&&(menu.classList.contains('settled')||reduce.matches);
 function clearDeparture(){
  clearTimeout(leaveTimer);leaveTimer=0;
 }
 function closeAfterExit(){
  if(leaveTimer||!menu.open)return;
- leaveTimer=setTimeout(()=>{leaveTimer=0;if(menu.open)menu.close('pointer-exit')},200);
+ leaveTimer=setTimeout(()=>{leaveTimer=0;if(menu.open)closeMenu('pointer-exit')},200);
 }
 function approaching(x,y,box){
  // The menu opens above the entrance. Let the mouse travel between them.
@@ -276,7 +290,8 @@ function applyGuideFacing(now){
  artX=snap(-26-19*Math.cos(heading));artY=snap(-21-19*Math.sin(heading));
  avatar.style.left=artX+'px';avatar.style.top=artY+'px';
  headX=snap(3*Math.cos(heading));headY=snap(3*Math.sin(heading));
- head.setAttribute('transform','translate('+headX+' '+headY+')');
+ const pose='translate('+headX+' '+headY+')';
+ head.setAttribute('transform',pose);armRig.setAttribute('transform',pose);
  gaze.style.translate=(current?.lookX||'0px')+' '+(current?.lookY||'0px');
  if(current?.turning)queueGuide();
 }
@@ -290,9 +305,16 @@ function aimAtTile(choice,x,y,menuBox,scaleX,scaleY){
  const mirror=side==='left'?-1:1;
  const dx=(tx-shoulders[side])*mirror,dy=ty-shoulderY;
  const angle=Math.atan2(dy,dx)*180/Math.PI;
- const reach=Math.max(.48,Math.min(1.1,Math.hypot(dx,dy)/18));
- // The index finger lies on the shoulder-to-tile axis in both poses.
- aimArms[side].setAttribute('transform','rotate('+angle+') scale('+reach+' 1)');
+ const arm=aimArms[side],reach=Math.max(2,Math.min(8,Math.round(Math.hypot(dx,dy)-12)));
+ // Extend the narrow arm, not the glove. This lets the finger clear the
+ // arrow's silhouette while still staying on the shoulder-to-tile axis.
+ arm.setAttribute('transform','rotate('+angle+')');
+ if(arm.dataset.reach!==String(reach)){
+  arm.dataset.reach=reach;
+  arm.querySelector('.cartoon-arm').setAttribute('d','M0 0Q'+(4.1+reach*.22)+' 3.1 '+(7.2+reach*.46)+' 1.6Q'+(8.6+reach*.7)+' 1 '+(10.3+reach)+' .1');
+  for(const part of arm.querySelectorAll('.arm-point,.arm-invite,.glove-cuff'))
+   part.setAttribute('transform','translate('+reach+' 0)');
+ }
  return side;
 }
 function drawGuide(now){
@@ -310,10 +332,14 @@ function drawGuide(now){
  }
  if(!lastPointer)return;
  const {x,y}=lastPointer;
- // A modal dialog also receives backdrop pointer events. Leave that cursor alone.
+ // A modal receives pointer events on its backdrop too. Keep the avatar
+ // there until the scene cursor is ready, even during the exit grace period.
  if(x<box.left||x>box.right||y<box.top||y>box.bottom){
-  if(guideInput==='mouse'&&mayDismiss()&&(enteredMenu||!approaching(x,y,box)))closeAfterExit();
-  hideGuide();return;
+  if(guideInput==='mouse'){
+   if(mayDismiss()&&(enteredMenu||!approaching(x,y,box)))closeAfterExit();
+   cancelIdle();highlight(null);placeGuide((x-box.left)*scaleX,(y-box.top)*scaleY,'');
+  }
+  return;
  }
  if(guideInput==='mouse'){if(mayDismiss())enteredMenu=true;clearDeparture()}
  const localX=(x-box.left)*scaleX,localY=(y-box.top)*scaleY;
@@ -332,7 +358,7 @@ function moveGuide(event){
   facing?.steer(x-headingOrigin.x,y-headingOrigin.y,performance.now());
   headingOrigin={x,y};
  }
- guideInput=input;lastPointer={x,y};
+ guideInput=input;lastPointer={x,y};if(input==='mouse')lastMenuMouse=lastPointer;
  highlight(choice);trackIdle(choice,x,y,event.type==='pointerdown');
  queueGuide();
 }
@@ -345,10 +371,9 @@ menu.addEventListener('pointerdown',event=>{event.stopPropagation();moveGuide(ev
 menu.addEventListener('pointerleave',event=>{
  if(event.pointerType!=='mouse')return;
  if(enteredMenu&&mayDismiss())closeAfterExit();
- if(guideInput==='mouse')hideGuide();
 });
 menu.addEventListener('animationend',event=>{
- if(event.target===menu&&event.animationName==='resurface'){menu.classList.add('settled');queueGuide()}
+ if(event.target===pane&&event.animationName==='resurface'){menu.classList.add('settled');queueGuide()}
 });
 for(const choice of choices){
  choice.addEventListener('focus',()=>{
@@ -394,14 +419,26 @@ function burst(){
  clearTimeout(splashEnd);splashEnd=setTimeout(()=>splash.replaceChildren(),700);
 }
 function reveal(){
- opening=0;
+ const mouse=lastMenuMouse||null;opening=0;
  menu.classList.remove('settled');hideGuide();enteredMenu=false;deliberateMove=false;clearDeparture();
- menu.showModal();
- if(playerSVG)stage.setAttribute('data-daily-dive-open','');
- positionMenu();
+ menu.showModal();positionMenu();
+ if(mouse&&playerSVG){
+  guideInput='mouse';lastPointer=mouse;drawGuide(performance.now());
+ }
+ if(playerSVG)document.documentElement.setAttribute('data-daily-dive-open','');
+ stage.setAttribute('data-daily-dive-open','');
 }
-function open(){
+function handoffMouse(){
+ if(lastMenuMouse)facing?.resumeMouse(lastMenuMouse.x,lastMenuMouse.y);
+ document.documentElement.removeAttribute('data-daily-dive-open');
+ stage.removeAttribute('data-daily-dive-open');
+}
+function closeMenu(reason){
+ handoffMouse();menu.close(reason);
+}
+function open(origin){
  if(menu.open||opening)return;
+ lastMenuMouse=origin||null;
  clearTimeout(hoverTimer);
  hoverBlocked=true;
  positionSplash();trigger.setAttribute('aria-expanded','true');
@@ -415,15 +452,15 @@ trigger.addEventListener('pointerenter',event=>{
  if(event.pointerType!=='mouse'||hoverBlocked)return;
  clearTimeout(hoverTimer);
  // Ignore a mouse passing over the waterfall on its way to another room.
- hoverTimer=setTimeout(()=>{if(trigger.matches(':hover'))open()},125);
+ hoverTimer=setTimeout(()=>{if(trigger.matches(':hover'))open(facing?.location()||{x:event.clientX,y:event.clientY})},125);
 });
 trigger.addEventListener('pointerleave',()=>{
  clearTimeout(hoverTimer);
  if(!menu.open&&!opening)hoverBlocked=false;
 });
-trigger.addEventListener('click',event=>{event.stopPropagation();open()});
+trigger.addEventListener('click',event=>{event.stopPropagation();open(event.pointerType==='mouse'?{x:event.clientX,y:event.clientY}:null)});
 shadow.querySelector('.tail').addEventListener('click',event=>{
- event.stopPropagation();open();
+ event.stopPropagation();open(event.pointerType==='mouse'?{x:event.clientX,y:event.clientY}:null);
  const r=stage.getBoundingClientRect();
  splash.style.left=(event.clientX-r.left)+'px';splash.style.top=(event.clientY-r.top)+'px';
 });
@@ -431,11 +468,12 @@ menu.addEventListener('click',event=>{
  event.stopPropagation();
  if(event.target!==menu)return;
  const r=menu.getBoundingClientRect();
- if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)menu.close();
+ if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeMenu('backdrop');
 });
+menu.addEventListener('cancel',event=>{event.preventDefault();closeMenu('escape')});
 menu.addEventListener('close',()=>{
  trigger.setAttribute('aria-expanded','false');trigger.focus({preventScroll:true});
- clearTimeout(splashEnd);splash.replaceChildren();clearDeparture();enteredMenu=false;deliberateMove=false;hideGuide();stage.removeAttribute('data-daily-dive-open');
+ clearTimeout(splashEnd);splash.replaceChildren();clearDeparture();enteredMenu=false;deliberateMove=false;if(stage.hasAttribute('data-daily-dive-open'))handoffMouse();hideGuide();lastMenuMouse=null;
  // Escape leaves the pointer where it was. Wait for a genuine exit before opening again.
  requestAnimationFrame(()=>{if(!menu.open&&!trigger.matches(':hover'))hoverBlocked=false});
 });

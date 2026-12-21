@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=188'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=189'
 links = [
     ('Krillion', 'https://krillion.io/'),
     ('Worldle', 'https://worldle.teuteuf.fr/'),
@@ -99,6 +99,16 @@ try:
                 expect(guide).to_have_attribute('data-side', 'left')
                 expect(guide.locator('.arm-left .arm-point')).to_be_visible()
                 expect(guide.locator('.arm-right .arm-rest')).to_be_visible()
+                expect(guide.locator('.arm-left .arm-point .cartoon-glove')).to_have_css('fill','rgb(255, 254, 250)')
+                expect(guide.locator('.arm-right .arm-rest .cartoon-arm')).to_have_css('stroke','rgb(23, 20, 28)')
+                assert guide.evaluate("""g => {
+                    const rig=g.querySelector('.menu-arms'),arrow=g.querySelector('.pointer-arrow');
+                    const face=g.querySelector('.pointer-eyes'),arm=rig.querySelector('.arm-left');
+                    const root=new DOMPoint(0,0).matrixTransform(arm.getScreenCTM());
+                    const eyes=new DOMPoint(10.55,13.4).matrixTransform(face.getScreenCTM());
+                    return root.y-eyes.y>5 && !!(rig.compareDocumentPosition(arrow)&Node.DOCUMENT_POSITION_FOLLOWING);
+                }""")
+
                 expect(globe).to_have_class('game globe is-pointed')
                 expect(globe).to_have_css('cursor','none')
 
@@ -211,8 +221,36 @@ try:
                 expect(menu).to_be_visible()
                 menu.get_by_role('heading',name='Daily Dive').hover()
                 expect(guide).to_be_visible()
+                # Sample every frame across the menu-to-house handoff.
+                page.evaluate("""() => {
+                    const menu=document.getElementById('daily-deep-dive').shadowRoot.querySelector('dialog');
+                    const guide=menu.querySelector('.dive-guide');
+                    const main=document.getElementById('layered-player');
+                    const visible=node=>!node.hidden && node.getClientRects().length>0 &&
+                       getComputedStyle(node).visibility!=='hidden';
+                    window.cursorFrames=[];
+                    function sample(){
+                       const onGuide=menu.open&&visible(guide),onMain=visible(main);
+                       window.cursorFrames.push({onGuide,onMain});
+                       if(window.cursorFrames.length<34)requestAnimationFrame(sample);
+                    }
+                    requestAnimationFrame(sample);
+                }""")
                 page.mouse.move(*outside)  # No click: simply leaving closes it.
                 expect(menu).to_be_hidden(timeout=1500)
+                page.wait_for_function("() => window.cursorFrames.length===34")
+                frames=page.evaluate("() => window.cursorFrames")
+                assert any(x['onGuide'] for x in frames) and frames[-1]['onMain'], frames
+                assert all(x['onGuide'] or x['onMain'] for x in frames), frames
+                main=page.locator('#layered-player')
+                expect(main).to_be_visible()
+                # The scene pointer is already at the departure position, with no extra move.
+                tip=main.evaluate("""p => {
+                    const path=p.querySelector('.pointer-arrow path');
+                    const t=new DOMPoint(15,-5).matrixTransform(path.getScreenCTM());
+                    return [t.x,t.y];
+                }""")
+                assert abs(tip[0]-outside[0])<1 and abs(tip[1]-outside[1])<1,(tip,outside)
                 trigger.press('Enter')
                 expect(menu).to_be_visible()
                 page.keyboard.press('Escape')
