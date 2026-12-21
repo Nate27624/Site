@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=186'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=187'
 links = [
     ('Krillion', 'https://krillion.io/'),
     ('Worldle', 'https://worldle.teuteuf.fr/'),
@@ -116,21 +116,33 @@ try:
                 expect(guide).to_have_attribute('data-side', 'right')
                 expect(guide).not_to_have_attribute('data-idle','')
                 arrow=guide.locator('.pointer-arrow')
-                angle=arrow.evaluate('node => getComputedStyle(node).transform')
-                # A pause changes the hand only. The tip, angle and tile stay put.
+                # The menu uses the original house steering and the arrow's actual tip.
+                page.wait_for_function("""([x,y]) => {
+                  const d=document.getElementById('daily-deep-dive').shadowRoot;
+                  const arrow=d.querySelector('.menu-bot .pointer-arrow');
+                  const path=arrow.querySelector('path');
+                  const tip=new DOMPoint(15,-5).matrixTransform(path.getScreenCTM());
+                  const a=arrow.transform.baseVal.getItem(0).angle;
+                  const house=Number(document.getElementById('layered-player').dataset.heading)+90;
+                  return Math.abs(tip.x-x)<1.6 && Math.abs(tip.y-y)<1.6
+                     && Math.abs(((a-house+540)%360)-180)<1 && Math.sin(a*Math.PI/180)<-.94;
+                }""", arg=[x2,y2])
+                # A pause changes the hand only; the arrow settles and stays on the mouse.
                 expect(guide).to_have_attribute('data-idle','',timeout=2300)
+                angle=arrow.get_attribute('transform')
                 expect(guide.locator('.arm-right .arm-invite')).to_be_visible()
                 expect(guide.locator('.arm-left .arm-rest')).to_be_visible()
                 expect_hotspot(x2,y2)
-                expect(arrow).to_have_css('transform',angle)
-                page.mouse.move(x2+6,y2)
+                page.mouse.move(x2+1,y2) # Single-pixel sensor noise is not a new movement.
+                expect(guide).to_have_attribute('data-idle','')
+                expect(arrow).to_have_attribute('transform',angle)
+                page.mouse.move(x2+8,y2)
                 expect(guide).not_to_have_attribute('data-idle','')
                 expect(guide.locator('.arm-right .arm-point')).to_be_visible()
-                # A pause over the title offers the nearest game without selecting it.
+                # Resting over the title is not a choice and does not play the cue.
                 menu.get_by_role('heading',name='Daily Dive').hover()
-                expect(menu.locator('.is-pointed')).to_have_count(0)
-                expect(guide).to_have_attribute('data-idle','',timeout=2300)
-                expect(guide.locator('.arm-invite:visible')).to_have_count(1)
+                page.wait_for_timeout(970)
+                expect(guide).not_to_have_attribute('data-idle','')
                 expect(menu.locator('.is-pointed')).to_have_count(0)
                 menu.get_by_role('link', name='Krillion', exact=False).focus()
                 page.keyboard.press('ArrowRight')

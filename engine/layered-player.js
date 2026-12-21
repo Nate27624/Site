@@ -525,6 +525,16 @@ function applyPlayerFacing(angle){
  set('right-wheel-scale',1+.16*Math.min(0,dx));
 }
 applyPlayerFacing(heading);
+// The overlay uses the same filtered heading and cap pose as the scene cursor.
+stage.playerMenuFacing={
+ steer,
+ step(now){
+  if(turnTime!==null)stepTurn(now);
+  return {heading,turning:turnTime!==null,cap:cursor.style.getPropertyValue('--cap-pose'),
+          lookX:cursor.style.getPropertyValue('--look-x'),lookY:cursor.style.getPropertyValue('--look-y')};
+ },
+ rest(){travelX=travelY=0}
+};
 
 function drawExhaustCel(g,cel,x,y,scale,alpha){
  g.globalAlpha=alpha;const left=Math.round(x-cel[0].length*scale/2),top=Math.round(y-cel.length*scale);
