@@ -1379,19 +1379,20 @@ sprite('mountain-screen','Lounge • fireside television',[239,386,55,50],t=>{
 });
 sprite('lounge-beanbag','Lounge • black beanbag',[294,441,81,59],()=>{
  contact(42,46,36,9);contact(44,46,26,5);
- // Three-quarter rear view: the bowl opens up-left toward the TV. The high,
- // soft back wraps around the seat on the rug-facing side.
- const cover=new Path2D('M10 33Q9 25 17 20Q23 15 31 15Q36 9 45 7Q55 3 63 12Q68 18 69 24Q77 31 75 41Q74 48 64 51Q52 56 34 52Q17 51 12 44Q8 40 10 33Z');
+ // One continuous fabric shell. The back is taller on the rug side and
+ // the seat falls toward the TV, without an outlined bowl or a cutout.
+ const cover=new Path2D('M10 33Q10 24 19 20Q25 17 31 15C39 10 41 7 50 7Q60 6 65 15Q67 21 71 26Q76 32 75 41Q74 47 64 51Q53 55 34 52Q17 51 12 44Q8 40 10 33Z');
  g.save();g.clip(cover);
- const fabric=g.createLinearGradient(22,9,57,56);
- for(const [f,color] of [[0,'#524b57'],[.25,'#36313e'],[.56,'#2a2731'],[.78,'#1e1b24'],[1,'#26212b']])fabric.addColorStop(f,color);
- g.fillStyle=fabric;g.fillRect(0,0,81,59);
- groundStain(29,25,24,13,-.34,[[0,'#100e17e8'],[.56,'#18151fbd'],[1,'#17152000']]);
- groundStain(20,26,18,10,-.30,[[0,'#75606c6f'],[.53,'#6c5d6b46'],[1,'#786a7600']]);
- const ridge=new Path2D('M38 16Q45 8 54 9Q62 10 66 21Q74 28 71 37Q67 45 57 45Q48 46 37 41Q31 38 29 35Q40 36 46 30Q49 23 38 16Z');
- g.fillStyle=ramp(43,9,57,47,'#60545e','#49404d','#282430');g.fill(ridge);
- groundStain(59,24,12,18,-.35,[[0,'#8d78845d'],[.53,'#7363713b'],[1,'#6b586600']]);
- groundStain(41,44,27,7,.16,[[0,'#79667951'],[.65,'#68566726'],[1,'#63526900']]);
+ g.fillStyle=ramp(28,11,44,54,'#514954','#43404b','#38333e','#2c2833','#231f2c');
+ g.fillRect(0,0,81,59);
+ groundStain(52,16,25,22,-.28,[[0,'#81707f84'],[.53,'#7566754c'],[1,'#76677800']]);
+ groundStain(14,30,23,13,-.40,[[0,'#6e5b6587'],[.55,'#66566448'],[1,'#63506700']]);
+ groundStain(36,24,19,10,-.27,[[0,'#29243175'],[.5,'#312b373a'],[1,'#312b3700']]);
+ groundStain(58,41,22,11,.17,[[0,'#66566e55'],[.51,'#63546b38'],[1,'#65556d00']]);
+ groundStain(33,33,22,11,.12,[[0,'#64556439'],[.54,'#5f4f6324'],[1,'#5f506400']]);
+ // Short fabric creases near the edge, fading into the body.
+ groundStain(20,35,12,2,.34,[[0,'#201b2a58'],[1,'#201b2a00']]);
+ groundStain(62,32,8,1.8,-.53,[[0,'#211c2a62'],[1,'#211c2a00']]);
  for(let i=0;i<220;i++){
   const x=8+i*23.719%68,y=5+i*13.677%49;
   g.fillStyle=i%3?'#a89bad16':'#0e0a162e';
@@ -1403,11 +1404,9 @@ sprite('lounge-beanbag','Lounge • black beanbag',[294,441,81,59],()=>{
   g.lineWidth=width;g.strokeStyle=color;g.stroke(new Path2D(outline));
  }
  seam('M12 34Q15 42 27 45Q48 54 65 47Q72 44 74 41','#15111d9f',1.15);
- seam('M13 34Q16 40 28 44Q48 51 65 46','#9580876b',.7);
- seam('M17 25Q25 21 33 22Q41 22 44 25','#a48c8d5b',.74);
- seam('M21 27Q21 32 29 34Q40 37 47 30Q50 24 44 19','#17121fa9',1.05);
- seam('M43 14Q51 9 56 12Q62 16 63 21Q69 25 68 31','#9e849270',.88);
- seam('M68 33Q66 39 58 41Q50 43 43 41','#91818b70',.7);
+ seam('M13 34Q16 40 28 44Q48 51 65 46','#95808756',.68);
+ seam('M44 11Q53 8 59 13Q62 15 63 18','#b09aa266',.77);
+ seam('M66 22Q69 26 70 31','#a7959d40',.67);
 });
 addition('napping-cat','Sleeping ginger cat',[429,365,58,30],[547,473,76,37],
  'M551 501Q549 486 560 480Q569 473 585 479L591 481L595 477L600 481L606 479L610 487L613 495L620 497L619 501L610 501Q605 507 591 503L584 504Q582 509 575 505Q570 509 565 504Q554 505 551 501Z',

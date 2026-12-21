@@ -22,7 +22,7 @@ try:
             page = browser.new_page(viewport={'width': 1344, 'height': 756}, reduced_motion=reduced)
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
-            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=219&debug=1')
+            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=220&debug=1')
             screen = page.locator('#layered-mountain-screen')
             seat = page.locator('#layered-lounge-beanbag')
             expect(screen).to_be_visible()
@@ -36,6 +36,14 @@ try:
                 return seat[3]===255&&seat[0]<100&&seat[1]<100&&seat[2]<100
                     &&flame[3]===255&&flame[0]>140&&flame[0]>flame[2]*1.4&&bezel[3]===0;
             }""")
+            assert seat.evaluate('''c=>{
+                const g=c.getContext('2d');
+                for(let y=23;y<=31;y+=2)for(let x=25;x<=46;x+=2){
+                    const [r,gc,b,a]=g.getImageData(x*2,y*2,1,1).data;
+                    if(a!==255||Math.min(r,gc,b)<44)return false;
+                }
+                return true;
+            }'''), 'The seat is softly shaded fabric, not a dark cutout.'
             chair_before = seat.evaluate('c=>c.toDataURL()')
             assert screen.bounding_box()['y'] < seat.bounding_box()['y']
             result = screen.evaluate("""async c=>{
