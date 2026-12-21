@@ -1167,16 +1167,87 @@ sprite('console-shadow','Lounge • console contact',[178,414,166,89],()=>{
 addition('media-console','Lounge • stereo cabinet',[199,377,121,116],[264,473,181,171],
  'M269 576L279 572V524L304 517V493L387 475L406 478V504L421 497L427 501V550L440 554V565L435 567V603L425 605V601L324 629L319 634H310L308 605L283 599V617L272 614V591L269 589Z',
  (t,a)=>{g.translate(0,.35*Math.exp(-a*3)*sin(a*9))});
-sprite('mountain-screen','Lounge • mountain sunset',[239,386,55,50],(t,a)=>{
- g.save();g.clip(new Path2D('M4 10L50 1V36L4 48Z'));
- halo(26,22,32,'#ffb870',.1+.035*sin(t*.81));
- if(a<5){
-  for(let i=0;i<6;i++){
-   const x=(a*12+19*i)%64,y=9+i*4+sin(t+i);
-   halo(x,y,5,'#ffed9a',.85*sin(a*PI/5))
-  }
+// Keep the CRT bezel from the reference. This little cabin is painted only
+// inside the angled glass and samples the room clock, with no media requests.
+const crtGlass=new Path2D('M4 10L50 1V36L4 48Z');
+sprite('mountain-screen','Lounge • fireside television',[239,386,55,50],t=>{
+ g.save();g.clip(crtGlass);g.transform(1,-.21,0,1,4,10);
+ g.fillStyle='#342037';g.fillRect(-1,-1,48,41);
+ for(let y=3;y<29;y+=5)path('#582b40',.5,0,y,46,y);
+ g.fillStyle='#5d3434';g.fillRect(0,29,46,10);
+ path('#3d2634',.7,0,30,46,30);path('#784440',.7,0,34,46,34);
+ // Little moonlit window to the right of the hearth.
+ g.fillStyle='#a46553';g.fillRect(31,5,11,15);
+ g.fillStyle='#211c45';g.fillRect(32,6,9,13);
+ oval(38,8.8,1.55,1.5,'#efe4ba');
+ g.fillStyle='#57658a';g.fill(new Path2D('M32 15L34 11L37 15L39 12L42 16V19H32Z'));
+ g.fillStyle='#a8bfd1';g.fill(new Path2D('M32 15L34 11L35.6 13.5L34.5 13L33.6 14.3ZM37 15L39 12L40.4 14L39.3 13.8Z'));
+ path('#a46553',.7,36.9,6,36.9,19);path('#a46553',.7,32,12.5,41,12.5);
+ // Masonry and firelight within the set.
+ const hearth=new Path2D('M4 29V17Q4 10 12 9H21Q28 10 28 17V29Z');
+ g.fillStyle='#895054';g.fill(hearth);
+ g.save();g.clip(hearth);
+ for(let y=13;y<30;y+=4){
+  path('#4c303d',.65,4,y,28,y);
+  for(let x=7+y%3;x<27;x+=6)path('#55313c',.55,x,y,x,y+4);
  }
- g.restore()
+ g.restore();
+ g.fillStyle='#251929';g.fill(new Path2D('M8 27V18Q8 12 14 12H19Q24 12 24 18V27Z'));
+ g.fillStyle='#b67764';g.fillRect(3,28,26,2.4);
+ g.fillStyle='#a35d49';g.fillRect(5,10,22,1);
+ halo(16,24,13,'#ff793a',.33+.055*sin(t*2.5));
+ for(const [x,y,r,w] of [[11.8,25.7,-.16,6.1],[17.4,26.3,.16,6.3]]){
+  g.save();g.translate(x,y);g.rotate(r);g.fillStyle='#783f30';g.fillRect(-1,-.8,w,1.7);
+  g.fillStyle='#d48349';g.fillRect(-.6,-1,w-1,.6);g.restore();
+ }
+ const tongue=(x,base,w,h,lean,color)=>{
+  const f=new Path2D();
+  f.moveTo(x-w,base);
+  f.bezierCurveTo(x-w*1.12,base-h*.23,x+lean*.05,base-h*.53,x+lean,base-h);
+  f.bezierCurveTo(x+w*.4+lean,base-h*.57,x+w*1.1,base-h*.36,x+w,base);
+  f.closePath();g.fillStyle=color;g.fill(f);
+ };
+ tongue(16.3,25.4,5.9,9.4+1.25*sin(t*4.4),-1.25+1.45*cos(t*3.5),'#f46a38');
+ tongue(18.6,25.1,3.45,7.3+1.3*sin(t*5.1+1),1.8+sin(t*4.2),'#ff9d45');
+ tongue(14.7,25.2,2.9,6.3+sin(t*5.7),-.38+sin(t*3.9),'#ffbd58');
+ tongue(16.2,25.4,2.6,4.1+sin(t*4.7),.5,'#ffe49d');
+ for(let i=0;i<4;i++){
+  const p=(t*(.58+i*.045)+i*.253)%1;
+  g.globalAlpha=sin(p*PI)*.85;g.fillStyle=i%2?'#ff9e63':'#ffdd9b';
+  g.fillRect(12+i*2+1.3*sin(p*4+i),24-p*(9+i*.5),.62,.69);
+ }
+ g.globalAlpha=1;
+ for(let y=1;y<40;y+=2.8){g.fillStyle='#26163924';g.fillRect(0,y,46,.34)}
+ path('#e7b69565',.6,1,1.4,44,1.4);
+ g.restore();
+});
+sprite('lounge-beanbag','Lounge • black beanbag',[294,441,81,59],()=>{
+ contact(42,46,36,9);contact(43,45,28,6);
+ const cover=new Path2D('M11 40Q8 36 11 29Q14 20 20 17Q24 12 28 8Q35 2 44 5Q54 7 60 14Q65 18 70 24Q76 31 75 39Q75 46 67 48Q55 54 38 52Q19 52 12 45Q9 43 11 40Z');
+ g.save();g.clip(cover);
+ const fabric=g.createLinearGradient(20,7,53,55);
+ for(const [f,color] of [[0,'#595460'],[.19,'#38333f'],[.48,'#26242d'],[.73,'#191821'],[1,'#24212a']])fabric.addColorStop(f,color);
+ g.fillStyle=fabric;g.fillRect(0,0,81,59);
+ groundStain(28,16,25,19,-.4,[[0,'#a497a347'],[.55,'#77687130'],[1,'#83718200']]);
+ groundStain(49,32,26,13,.19,[[0,'#121019ce'],[.58,'#17152092'],[1,'#17152000']]);
+ groundStain(56,40,23,10,-.12,[[0,'#6255638e'],[.58,'#5b50585c'],[1,'#5b505800']]);
+ groundStain(15,33,12,16,.25,[[0,'#73615d92'],[.58,'#64525742'],[1,'#64525700']]);
+ for(let i=0;i<220;i++){
+  const x=8+i*23.719%68,y=5+i*13.677%49;
+  g.fillStyle=i%3?'#a89bad14':'#0e0a162d';
+  g.fillRect(x,y,.68+(i%3)*.25,.57+i%2*.2);
+ }
+ g.restore();
+ g.lineWidth=1.15;g.strokeStyle='#1b1723';g.stroke(cover);
+ function seam(outline,color,width){
+  g.lineWidth=width;g.strokeStyle=color;g.stroke(new Path2D(outline));
+ }
+ seam('M13 40Q20 45 28 46Q46 52 66 45Q72 43 74 40','#101019b0',1.25);
+ seam('M14 39Q20 43 29 44Q45 51 66 44','#83737e78',.7);
+ seam('M22 18Q23 28 31 33Q36 37 47 38Q56 40 64 34','#130f1db5',1.18);
+ seam('M22 20Q26 28 32 31Q41 36 48 35','#6a626f91',.9);
+ seam('M28 12Q35 7 44 9Q53 10 58 16','#9c8b9863',.82);
+ seam('M64 21Q68 25 69 30Q70 33 69 35','#78697955',.7);
 });
 addition('napping-cat','Sleeping ginger cat',[429,365,58,30],[547,473,76,37],
  'M551 501Q549 486 560 480Q569 473 585 479L591 481L595 477L600 481L606 479L610 487L613 495L620 497L619 501L610 501Q605 507 591 503L584 504Q582 509 575 505Q570 509 565 504Q554 505 551 501Z',
@@ -2457,7 +2528,7 @@ let time=0,last=-1,paused=false;
 const costs={};
 // Repaint on activation, restoration or layout changes, then retain the final pixels.
 const retained=new Set(['pond-turtle','pond-frog','wall-vault','library-recess','console-shadow','crystal-cabinet','cabinet-drawer-0','cabinet-drawer-1','study-books','desk-keys','media-console']);
-const staticDecor=new Set(['cherry-soil','cherry-soil-apron','pond-bank-weathering','study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
+const staticDecor=new Set(['lounge-beanbag','cherry-soil','cherry-soil-apron','pond-bank-weathering','study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
 // Opt-in experiment: only adjacent, settled, untransformed static layers.
 const batchEnabled=['1','2'].includes(new URLSearchParams(location.search).get('batch'));
 let batches=[],batchKey='',batchDirty=true,batchChecked=-Infinity;
@@ -2512,7 +2583,7 @@ let cursor=0;
 // Keep a fixed phase per sprite. Advancing to the next wall-clock slot skips
 // missed work without synchronizing all the sprites on the recovery frame.
 const prominent=new Set(['water','orrery','star-dial','garden-glass','thruster','petals','pond-petals','lab-puppy','windmill','star-projector','napping-cat','open-journal']);
-const lighting=new Set(['monitor-glow','table-light','tea-light','desk-lamp','reading-lamp','pond-lamp','star-beam','library-dust']);
+const lighting=new Set(['mountain-screen','monitor-glow','table-light','tea-light','desk-lamp','reading-lamp','pond-lamp','star-beam','library-dust']);
 const distant=new Set(['west-isle','east-isle','sky-city','sakura-isle']);
 const phases=new Map();
 for(const o of objects){
@@ -2593,7 +2664,7 @@ function frame(ms){
 stage.addEventListener('click',e=>{
  if(stage.classList.contains('layout-editing')||e.target.closest('button,details,input,select'))return;
  const matches=objects.filter(o=>{
-  if(o.c.hidden||['library-dust','portal-return','pond-petals','tree-roots','pond-frog','pond-turtle','cherry-soil','cherry-soil-apron','pond-bank-weathering'].includes(o.id))return false;
+  if(o.c.hidden||['library-dust','portal-return','pond-petals','tree-roots','pond-frog','pond-turtle','lounge-beanbag','cherry-soil','cherry-soil-apron','pond-bank-weathering'].includes(o.id))return false;
   const r=o.c.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return false;
   if(o.id==='water'){

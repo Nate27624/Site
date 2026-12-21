@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=198'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=215'
 links = [
     ('Krillion', 'https://krillion.io/'),
     ('Worldle', 'https://worldle.teuteuf.fr/'),
@@ -339,6 +339,40 @@ try:
                 expect(menu).to_be_visible()
                 menu.get_by_role('heading',name='Daily Dive').hover()
                 expect(guide).to_be_visible()
+                panel=host.locator('dialog')
+                pane=panel.locator('.dive-panel')
+                expect(panel).to_have_class('splash-live settled')
+                # The grace period can be cancelled by a quick return.
+                assert panel.evaluate('''async (d,[x,y])=>{
+                    const send=(clientX,clientY)=>d.dispatchEvent(new PointerEvent('pointermove',{
+                        pointerType:'mouse',clientX,clientY,bubbles:true}));
+                    const box=d.getBoundingClientRect();
+                    send(x,y);
+                    await new Promise(resolve=>setTimeout(resolve,65));
+                    const pending=d.open&&!d.classList.contains('receding');
+                    send(box.left+40,box.top+35);
+                    await new Promise(resolve=>setTimeout(resolve,310));
+                    return pending&&d.open&&!d.classList.contains('receding');
+                }''',outside)
+                # Returning during the fade reverses it without replaying the splash.
+                panel.evaluate('''d=>{
+                    window.returnedDuringExit=false;
+                    const watcher=new MutationObserver(()=>{
+                        if(!d.classList.contains('receding'))return;
+                        watcher.disconnect();
+                        const box=d.getBoundingClientRect();
+                        window.returnedDuringExit=true;
+                        d.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',
+                            clientX:box.left+20,clientY:box.top+32,bubbles:true}));
+                    });
+                    watcher.observe(d,{attributes:true,attributeFilter:['class']});
+                }''')
+                panel.evaluate('''(d,[clientX,clientY])=>d.dispatchEvent(new PointerEvent('pointermove',{
+                    pointerType:'mouse',clientX,clientY,bubbles:true}))''',outside)
+                page.wait_for_function('() => window.returnedDuringExit')
+                expect(panel).to_have_class('splash-live settled')
+                expect(pane).to_have_css('opacity','1')
+                expect(menu).to_be_visible()
                 # Sample every frame across the menu-to-house handoff.
                 page.evaluate("""() => {
                     const menu=document.getElementById('daily-deep-dive').shadowRoot.querySelector('dialog');
@@ -350,13 +384,14 @@ try:
                     function sample(){
                        const onGuide=menu.open&&visible(guide),onMain=visible(main);
                        window.cursorFrames.push({onGuide,onMain});
-                       if(window.cursorFrames.length<34)requestAnimationFrame(sample);
+                       if(window.cursorFrames.length<45)requestAnimationFrame(sample);
                     }
                     sample();
                 }""")
                 page.mouse.move(*outside)  # No click: simply leaving closes it.
-                assert not host.locator('dialog').evaluate('d=>d.open'), 'settled menu still closed too slowly'
-                page.wait_for_function("() => window.cursorFrames.length===34")
+                expect(panel).to_have_class('splash-live settled receding')
+                expect(menu).to_be_hidden(timeout=900)
+                page.wait_for_function("() => window.cursorFrames.length===45")
                 frames=page.evaluate("() => window.cursorFrames")
                 assert any(x['onGuide'] for x in frames) and frames[-1]['onMain'], frames
                 assert all(x['onGuide'] or x['onMain'] for x in frames), frames

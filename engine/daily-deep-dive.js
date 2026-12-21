@@ -121,7 +121,13 @@ shadow.innerHTML=`<style>
   transform-origin:var(--source-x) var(--source-y);animation:resurface 650ms cubic-bezier(.26,.54,.34,1) both}
  dialog.splash-live:not(.settled) :is(header,nav){animation:read-splash 650ms ease-out both}
  dialog::backdrop{background:radial-gradient(ellipse at 18% 85%,#123b4d26,#07152252 72%)}
- dialog.splash-live::backdrop{animation:shade-splash 650ms ease-out both}
+ dialog.splash-live:not(.settled)::backdrop{animation:shade-splash 650ms ease-out both}
+ dialog.settled :is(.dive-panel,.scene-spray),dialog.settled::backdrop{
+  opacity:1;transition:opacity 220ms ease-out
+ }
+ dialog.settled .dive-panel{translate:0 0;transition:opacity 220ms ease-out,translate 220ms ease-out}
+ dialog.settled.receding :is(.dive-panel,.scene-spray),dialog.settled.receding::backdrop{opacity:0}
+ dialog.settled.receding .dive-panel{translate:0 7px}
  @keyframes resurface{
   from{transform:scale(.065,.085)}
   to{transform:scale(1)}
@@ -276,9 +282,9 @@ if(playerSVG){
 }
 let pointed=null,guideInput='',guideFrame=0,lastPointer=null,idleTimer=0,idleOrigin=null,headingOrigin=null;
 let enteredMenu=false,lastMenuMouse=null;
-// Allow more leeway while the water is still expanding. A large move
-// cancels immediately in either state; there is no exit timer.
-const splashSlop=38,edgeSlop=14;
+// A clear exit still interrupts the opening splash. After it settles,
+// give the pointer a chance to return before the water recedes.
+const splashSlop=38,edgeSlop=8,exitGrace=240,exitFade=220;
 function contains(box,x,y,pad=0){
  return x>=box.left-pad&&x<=box.right+pad&&y>=box.top-pad&&y<=box.bottom+pad;
 }
@@ -416,18 +422,26 @@ function moveGuide(event){
  highlight(choice);trackIdle(choice,x,y,event.type==='pointerdown');
  queueGuide();
 }
-menu.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')moveGuide(event)});
+function nearMenu(x,y,box,animating){
+ const pad=animating?splashSlop:edgeSlop;
+ if(contains(box,x,y)){if(!animating)enteredMenu=true;return true}
+ return contains(box,x,y,pad)||((animating||!enteredMenu)&&inApproach(x,y,box,pad));
+}
+menu.addEventListener('pointerenter',event=>{
+ if(event.pointerType!=='mouse')return;
+ moveGuide(event);
+ if(nearMenu(event.clientX,event.clientY,menu.getBoundingClientRect(),
+    !reduce.matches&&!menu.classList.contains('settled')))cancelHoverExit();
+});
 menu.addEventListener('pointermove',event=>{
  event.stopPropagation();
  if(event.pointerType!=='mouse')return;
  moveGuide(event);
  const {clientX:x,clientY:y}=event,box=menu.getBoundingClientRect();
  const animating=!reduce.matches&&!menu.classList.contains('settled');
- const pad=animating?splashSlop:edgeSlop;
- if(contains(box,x,y)){if(!animating)enteredMenu=true;return}
- if(contains(box,x,y,pad))return;
- if((animating||!enteredMenu)&&inApproach(x,y,box,pad))return;
- closeMenu('pointer-exit');
+ if(nearMenu(x,y,box,animating)){cancelHoverExit();return}
+ if(animating)closeMenu('pointer-exit');
+ else scheduleHoverExit();
 });
 menu.addEventListener('pointerdown',event=>{event.stopPropagation();moveGuide(event)});
 menu.addEventListener('animationend',event=>{
@@ -446,6 +460,7 @@ for(const choice of choices){
  });
 }
 menu.addEventListener('keydown',event=>{
+ cancelHoverExit();
  const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[event.key];
  if(!delta||event.altKey||event.metaKey||event.ctrlKey)return;
  const current=choices.indexOf(shadow.activeElement);
@@ -455,7 +470,24 @@ menu.addEventListener('keydown',event=>{
  choices[target].focus();queueGuide();
 });
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-let sprayEnd=0,hoverTimer=0,gameCloseTimer=0,hoverBlocked=false;
+let sprayEnd=0,hoverTimer=0,gameCloseTimer=0,exitTimer=0,fadeTimer=0,hoverBlocked=false;
+function cancelHoverExit(){
+ clearTimeout(exitTimer);clearTimeout(fadeTimer);exitTimer=0;fadeTimer=0;
+ menu.classList.remove('receding');
+}
+function scheduleHoverExit(){
+ if(exitTimer||fadeTimer)return;
+ exitTimer=setTimeout(()=>{
+  exitTimer=0;
+  if(!menu.open)return;
+  if(reduce.matches){closeMenu('pointer-exit');return}
+  menu.classList.add('receding');
+  fadeTimer=setTimeout(()=>closeMenu('pointer-exit'),exitFade+34);
+ },exitGrace);
+}
+pane.addEventListener('transitionend',event=>{
+ if(event.target===pane&&event.propertyName==='opacity'&&menu.classList.contains('receding'))closeMenu('pointer-exit');
+});
 function positionMenu(){
  const b=trigger.getBoundingClientRect();
  const mx=b.left+b.width/2,my=b.top+b.height/2;
@@ -518,11 +550,13 @@ function handoffMouse(){
  stage.removeAttribute('data-daily-dive-open');
 }
 function closeMenu(reason){
- clearTimeout(gameCloseTimer);clearSceneSpray();handoffMouse();menu.close(reason);
+ const p=lastMenuMouse;
+ hoverBlocked=!!p&&contains(trigger.getBoundingClientRect(),p.x,p.y);
+ cancelHoverExit();clearTimeout(gameCloseTimer);clearSceneSpray();handoffMouse();menu.close(reason);
 }
 function open(origin){
  if(menu.open)return;
- lastMenuMouse=origin||null;
+ cancelHoverExit();lastMenuMouse=origin||null;
  clearTimeout(hoverTimer);clearTimeout(gameCloseTimer);
  hoverBlocked=true;enteredMenu=false;hideGuide();
  trigger.setAttribute('aria-expanded','true');
@@ -532,6 +566,7 @@ function open(origin){
  splashAcrossScene(source);
  // The crest, backdrop and spray all begin with this one style change.
  menu.classList.add('splash-live');
+ if(reduce.matches)menu.classList.add('settled');
  if(origin&&playerSVG){
   guideInput='mouse';lastPointer=origin;drawGuide(performance.now());
  }
@@ -569,7 +604,7 @@ menu.addEventListener('click',event=>{
 menu.addEventListener('cancel',event=>{event.preventDefault();closeMenu('escape')});
 menu.addEventListener('close',()=>{
  if(menu.open)return;
- trigger.setAttribute('aria-expanded','false');trigger.focus({preventScroll:true});
+ cancelHoverExit();trigger.setAttribute('aria-expanded','false');trigger.focus({preventScroll:true});
  menu.classList.remove('splash-live');clearSceneSpray();enteredMenu=false;if(stage.hasAttribute('data-daily-dive-open'))handoffMouse();hideGuide();lastMenuMouse=null;
  // Escape leaves the pointer where it was. Wait for a genuine exit before opening again.
  requestAnimationFrame(()=>{if(!menu.open&&!trigger.matches(':hover'))hoverBlocked=false});
