@@ -1005,11 +1005,11 @@ frogHit.id='layered-pond-frog-hit';frogHit.type='button';frogHit.hidden=true;
 frogHit.setAttribute('aria-label','Make the pond frog jump into the water');
 frogHit.style.cssText='background:none;border:0;padding:0;border-radius:40%;cursor:pointer;touch-action:manipulation';
 frogFlight.style.pointerEvents='none';
-function placeFrogLayer(el,x,y,w,h){
+function placePondLayer(el,x,y,w,h){
  Object.assign(el.style,{position:'absolute',left:x/1344*100+'%',top:y/756*100+'%',width:w/1344*100+'%',height:h/756*100+'%'});
 }
-placeFrogLayer(frogFlight,349,526,110,85);
-placeFrogLayer(frogHit,421,582,25,22);
+placePondLayer(frogFlight,349,526,110,85);
+placePondLayer(frogHit,421,582,25,22);
 stage.append(frogFlight,frogHit);
 function syncFrogLayers(){
  const visible=!frogRock.c.hidden&&!!accents.naturalWidth;
@@ -1027,6 +1027,17 @@ function setFrogState(state){
  frogState=state;stage.dataset.pondFrog=state;syncFrogLayers();
 }
 const divePoint=[378,572];
+function drawShoreSplash(x,y,t){
+ if(t>=1)return;
+ for(let j=0;j<2;j++){
+  const f=Math.max(0,Math.min(1,t*1.28-j*.22));
+  if(f>0&&f<1)oval(x,y,3+18*f,1.3+5.4*f,null,'rgba(179,239,238,'+(.6*(1-f))+')',.8);
+ }
+ for(let j=0;j<7;j++){
+  const life=Math.min(1,t*1.65),dir=(j-3)/3,h=3+(j*3)%8;
+  if(life<1)oval(x+dir*(4+12*life),y-4*h*life*(1-life),.65,.8,'rgba(188,244,244,'+(.72*(1-life))+')');
+ }
+}
 function paintFrogFlight(phase){
  const old=g;g=frogFlight.getContext('2d');
  g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,110,85);g.save();g.translate(-349,-526);
@@ -1051,17 +1062,8 @@ function paintFrogFlight(phase){
    g.translate(x,y+6*sink);g.rotate(-.35);g.scale(1,.99-.25*sink);g.translate(-19,-17);
    drawPondFrog(false);g.restore();
   }
-  if(t<1){
-   for(let j=0;j<2;j++){
-    const f=Math.max(0,Math.min(1,t*1.28-j*.22));
-    if(f>0&&f<1)oval(x,y,3+18*f,1.3+5.4*f,null,'rgba(179,239,238,'+(.6*(1-f))+')',.8);
-   }
-   for(let j=0;j<7;j++){
-    const lifespan=Math.min(1,t*1.65),dir=(j-3)/3,h=3+(j*3)%8;
-    if(lifespan<1)oval(x+dir*(4+12*lifespan),y-4*h*lifespan*(1-lifespan),.65,.8,
-     'rgba(188,244,244,'+(.72*(1-lifespan))+')');
-   }
-  }
+  drawShoreSplash(x,y,t);
+
 
  }
  g.restore();g=old;
@@ -2164,9 +2166,108 @@ sprite('water','',[0,0,560,340],t=>{
  gardenCascade(t,objects.find(o=>o.id==='water').fallDepth+605);
  drawPondFeed(t,true);
 },'koi-pond');
-// The shoreline stays planted while the overhead branches bend.
-nookPart('tree-roots','Cherry tree • roots and stones',[78,478,94,56],[0,0,118,70],
- 'M1 46L9 39 18 41 25 32 35 36 42 28 45 10 55 14 66 31 82 37 94 30 104 35 116 47 109 53 87 51 75 60 62 55 51 64 32 58 24 53 10 55Z',null,104,617);
+// Keep the original low bank plants and stones, but cut around the
+// duplicated broken trunk rather than taking pixels from the live tree.
+nookPart('tree-roots','Cherry tree • shore plants and stones',[78,478,94,56],[0,0,118,70],
+ 'M1 46L9 39 18 41 25 32 31 33 35 39 38 43 46 42 54 39 60 38 66 42 74 46 85 49 94 42 104 41 116 47 109 53 87 51 75 60 62 55 51 64 32 58 24 53 10 55Z',null,104,617);
+let turtleState='bank',turtleWake=false;
+stage.dataset.pondTurtle=turtleState;
+function paintPondTurtle(resting=true,strokeFrame=0){
+ const fill=(d,color)=>{g.fillStyle=color;g.fill(new Path2D(d))};
+ if(resting)oval(18,20.1,13.2,3,'#3b29395e');
+ if(!resting){
+  const sweep=sin(strokeFrame*PI*4);
+  g.save();g.translate(20,18);g.rotate(.18+sweep*.32);
+  fill('M0 0Q4.4 1 7.6 4.7L6.2 6.5 3.8 6 1.6 3Z','#6d784e');g.restore();
+ }
+ // Upper, warm-lit shell and tucked olive limbs. The large rear plate and
+ // little gold seams keep the shell readable at the scene's native scale.
+ fill('M4 16L7 13 10 13 13 19 8 22 4 21 3 19 6 17Z','#566043');
+ fill('M15 17L21 16 22 20 20 23 15 22 12 20Z','#5e6540');
+ fill('M24 16Q28 15 31 12.5L34 13 36 15.4 35 17.7 32 19 28 18 26 20 23 19Z','#465640');
+ fill('M25 17L30 14 33 13.8 35 15.1 34 17 31.5 17.8 29 17.1 26 18.5Z','#889458');
+ fill('M6 17Q6 12 10 8 14.5 4.6 20.5 5.3 26 6.3 28.5 10.8 30.1 14.1 28 18.4 23.5 21.1 14 20.3 8.5 20 6 17Z','#443b3e');
+ fill('M7.5 15.6Q8 11 12 8.3 16 5.8 20.6 6.1 26 7 28 12.1L28.1 16Q24.3 18.7 16 18.9 11 18.8 7.5 15.6Z',
+  ramp(10,7,22,19,'#b5a471','#89794e','#625642','#514442'));
+ fill('M8.1 15.3Q12 17.5 17 17.6 23.4 17.8 28 14.5L28.1 16.8 24.5 19 17 20 11 19.2 8.5 18Z','#84714f');
+ fill('M12 11L15 8.8 20 8.3 23.8 10.5 22.1 14.3 18.2 16 14.1 14.3Z',
+  ramp(13,9,21,15,'#b5a46d','#9a8657','#79704d'));
+ fill('M8.7 12.4L11.4 11.2 13.4 14.7 12 16.4 8.1 15.2Z','#9c8a63');
+ fill('M23.8 11.1L25.7 10.1 27.5 12.9 27.5 15.3 24.1 16.9 22.5 14.3Z','#6d6546');
+ fill('M14.6 15.1L18.2 16.3 19.6 18 16.8 18.5 12.8 17.6Z','#92805b');
+ g.save();g.clip(new Path2D('M8 15Q9 10 13 8.5 17 6 22 7.3 26.5 8.1 27.7 12.5L27.4 16.3Q20 19.2 11 17.4Z'));
+ for(let k=0;k<31;k++){
+  const x=8.5+(k*7.37)%19,y=7.3+(k*3.83)%11.9;
+  g.fillStyle=k%5===0?'#ecce8a80':k%3===0?'#4d49335a':'#ddbc794a';
+  g.fillRect(x,y,k%5===0?.82:.48,k%7===0?.86:.6);
+ }
+ g.restore();
+ path('#65583c',.65,10.6,10.6,13,11,14.7,14.1,18.2,16,22.2,14.2,23.8,10.8,26.1,9.8);
+ path('#b3a774',.62,13.5,10.1,16.2,8.9,20.2,8.7,21.9,9.2);
+ path('#9a875d',.62,9.5,16.2,13.1,17.8,18.2,18.1,24.7,16.9);
+ g.fillStyle='#b49d68';g.fillRect(7.1,18.5,1.45,.65);g.fillRect(16,20,.9,1.1);
+ g.fillStyle='#c3bb83';g.fillRect(30,14.9,.75,.75);g.fillRect(28.5,15.9,.7,.65);
+ oval(33,15,1.1,.98,'#b8ab69');oval(33.12,15.06,.54,.66,'#2a3733');
+ g.fillStyle='#e3d29d';g.fillRect(33.03,14.63,.31,.32);
+}
+sprite('pond-turtle','Pond • bank turtle',[109,484,40,27],()=>{
+ if(turtleState==='bank')paintPondTurtle();
+});
+const turtlePerch=objects.at(-1),turtleFlight=document.createElement('canvas'),turtleHit=document.createElement('button');
+turtleFlight.id='layered-pond-turtle-flight';turtleFlight.setAttribute('aria-hidden','true');
+turtleFlight.width=210;turtleFlight.height=202;turtleFlight.hidden=true;turtleFlight.style.pointerEvents='none';
+placePondLayer(turtleFlight,96,475,105,101);
+turtleHit.id='layered-pond-turtle-hit';turtleHit.type='button';turtleHit.hidden=true;
+turtleHit.setAttribute('aria-label','Make the pond turtle dive');
+turtleHit.style.cssText='background:none;border:0;padding:0;border-radius:40%;cursor:pointer;touch-action:manipulation';
+placePondLayer(turtleHit,112,488,34,22);stage.append(turtleFlight,turtleHit);
+function syncTurtleLayers(){
+ const visible=!turtlePerch.c.hidden;
+ turtleHit.hidden=!visible||turtleState!=='bank';
+ turtleFlight.hidden=!visible||!turtleWake;
+ const z=Number(turtlePerch.c.style.zIndex),waterZ=Number($('layered-spillway')?.style.zIndex)||270;
+ turtleHit.style.zIndex=String(z+2);turtleFlight.style.zIndex=String(turtleState==='water'?waterZ+1:z+1);
+}
+new MutationObserver(syncTurtleLayers).observe(turtlePerch.c,{attributes:true,attributeFilter:['style','hidden']});
+function setTurtleState(state){
+ turtleState=state;stage.dataset.pondTurtle=state;syncTurtleLayers();
+}
+function paintTurtleDive(seconds){
+ const old=g;g=turtleFlight.getContext('2d');
+ g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,105,101);g.save();g.translate(-96,-475);
+ const x=176,y=551,impact=.86,end=1.48;
+ if(seconds<impact){
+  const q=Math.min(1,seconds/impact),f=q*q*(2.65-1.65*q);
+  g.translate(109+(x-127)*f,484+(y-499)*f-17*4*q*(1-q));
+  g.translate(18,15);g.rotate(.27*sin(q*PI*.85));g.translate(-18,-15);
+  paintPondTurtle(false,q);
+ }else{
+  const t=Math.min(1,(seconds-impact)/(end-impact));
+  if(t<.18){
+   const sink=t/.18;g.save();g.globalAlpha=.67*(1-sink);
+   g.translate(x-18,y-15+6*sink);g.scale(1,1-.27*sink);paintPondTurtle(false);g.restore();
+  }
+  drawShoreSplash(x,y,t);
+ }
+ g.restore();g=old;
+}
+turtleHit.addEventListener('click',event=>{
+ if(turtleState!=='bank'||stage.classList.contains('layout-editing'))return;
+ event.stopPropagation();
+ turtleWake=motion.checked&&!reduce.matches;
+ setTurtleState(turtleWake?'diving':'water');
+ const c=turtlePerch.ctx;
+ c.save();c.resetTransform();c.clearRect(0,0,turtlePerch.c.width,turtlePerch.c.height);c.restore();
+ if(!turtleWake)return;
+ const start=performance.now();
+ function dive(now){
+  const t=(now-start)/1000;
+  if(t>=1.48){turtleWake=false;paintTurtleDive(1.48);setTurtleState('water');return}
+  if(t>=.86&&turtleState!=='water')setTurtleState('water');
+  paintTurtleDive(t);requestAnimationFrame(dive);
+ }
+ paintTurtleDive(0);requestAnimationFrame(dive);
+});
 sprite('pond-petals','Cherry tree • drifting petals',[152,393,123,186],t=>{
  for(let i=0;i<5;i++){
   const phase=(t/(10+i*.7)+i*.39)%1,p=Math.min(phase/.82,1);
@@ -2200,7 +2301,7 @@ const gpuPetals=new URLSearchParams(location.search).get('gpu')==='1'&&window.cr
 let time=0,last=-1,paused=false;
 const costs={};
 // Repaint on activation, restoration or layout changes, then retain the final pixels.
-const retained=new Set(['pond-frog','wall-vault','library-recess','console-shadow','crystal-cabinet','cabinet-drawer-0','cabinet-drawer-1','study-books','desk-keys','media-console']);
+const retained=new Set(['pond-turtle','pond-frog','wall-vault','library-recess','console-shadow','crystal-cabinet','cabinet-drawer-0','cabinet-drawer-1','study-books','desk-keys','media-console']);
 const staticDecor=new Set(['study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
 // Opt-in experiment: only adjacent, settled, untransformed static layers.
 const batchEnabled=['1','2'].includes(new URLSearchParams(location.search).get('batch'));
@@ -2337,7 +2438,7 @@ function frame(ms){
 stage.addEventListener('click',e=>{
  if(stage.classList.contains('layout-editing')||e.target.closest('button,details,input,select'))return;
  const matches=objects.filter(o=>{
-  if(o.c.hidden||['library-dust','portal-return','pond-petals','tree-roots','pond-frog'].includes(o.id))return false;
+  if(o.c.hidden||['library-dust','portal-return','pond-petals','tree-roots','pond-frog','pond-turtle'].includes(o.id))return false;
   const r=o.c.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return false;
   if(o.id==='water'){
