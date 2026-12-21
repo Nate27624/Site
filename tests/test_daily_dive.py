@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=195'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=196'
 links = [
     ('Krillion', 'https://krillion.io/'),
     ('Worldle', 'https://worldle.teuteuf.fr/'),
@@ -65,27 +65,14 @@ try:
                 x, bottom = point(75, 756)
                 tap(x, bottom + 45)  # The curtain continues below the letterboxed house.
             else:
-                # Bolting across the house during the burst cancels the pending open.
+                # Passing across the waterfall without dwelling should not launch the splash.
                 outside=(opts['viewport']['width']-6,opts['viewport']['height']-6)
                 panel=host.locator('dialog')
-                page.evaluate("""() => {
-                    window.savedDiveSetTimeout=window.setTimeout;
-                    window.setTimeout=(fn,delay,...args)=>window.savedDiveSetTimeout(
-                        fn,fn.name==='reveal'&&delay===210?1200:delay,...args);
-                }""")
-                marker=trigger.bounding_box()
-                marker_y=marker['y']+marker['height']/2
-                page.mouse.move(marker['x']+marker['width']-6,marker_y)
-                expect(host.locator('.crest')).to_be_attached()
-                assert not panel.evaluate('d=>d.open')
-                page.mouse.move(marker['x']+marker['width']+17,marker_y)
-                assert trigger.get_attribute('aria-expanded') == 'true', 'a small shift past the waterfall edge must not cancel'
+                page.mouse.move(*point(75, 710))
                 page.mouse.move(*outside)
-                assert trigger.get_attribute('aria-expanded') == 'false'
+                page.wait_for_timeout(185)
+                assert not panel.evaluate('d=>d.open')
                 expect(host.locator('.crest')).to_have_count(0)
-                page.evaluate('() => {window.setTimeout=window.savedDiveSetTimeout}')
-                page.wait_for_timeout(1300)
-                assert not panel.evaluate('d=>d.open'), 'leaving the burst must not open the menu later'
 
                 # A far move also closes immediately after reveal, during the opening animation.
                 panel.evaluate("""d=>{
@@ -101,6 +88,20 @@ try:
                 expect(spray).to_have_attribute('aria-hidden','true')
                 expect(spray).to_have_css('pointer-events','none')
                 expect(spray.locator('.scene-drop')).to_have_count(18)
+                page.wait_for_function("""() => {
+                    const host=document.querySelector('#daily-deep-dive').shadowRoot;
+                    const menu=host.querySelector('dialog'),pane=menu.querySelector('.dive-panel');
+                    const grow=pane.getAnimations().find(a=>a.animationName==='resurface');
+                    const bead=[...menu.querySelectorAll('.scene-drop')].flatMap(e=>e.getAnimations())
+                        .find(a=>a.animationName==='scene-bead'&&a.effect.getTiming().delay===0);
+                    if(!grow||!bead||grow.startTime==null||bead.startTime==null)return false;
+                    const rect=menu.getBoundingClientRect(),button=host.querySelector('.trigger').getBoundingClientRect();
+                    const [x,y]=getComputedStyle(pane).transformOrigin.split(' ').map(parseFloat);
+                    return Math.abs(grow.startTime-bead.startTime)<=16
+                        && Math.abs(rect.left+x-button.left-button.width/2)<1.5
+                        && Math.abs(rect.top+y-Math.min(innerHeight,button.top+button.height/2))<1.5
+                        && grow.effect.getKeyframes().every(frame=>!('clipPath' in frame));
+                }""",timeout=2600)
                 assert spray.evaluate("""fx=>{
                     const box=fx.getBoundingClientRect();
                     const dots=[...fx.querySelectorAll('.scene-drop')].map(el=>[
@@ -125,8 +126,7 @@ try:
 
                 # Open on mouseover without pressing any mouse button.
                 page.mouse.move(*point(75, 710))
-            if not opts.get('has_touch'):
-                expect(host.locator('.crest')).to_be_attached()
+            expect(host.locator('.crest')).to_have_count(0)
             menu = host.get_by_role('dialog', name='Daily Dive')
             expect(menu).to_be_visible()
             expect(menu.locator('svg.water-sheet')).to_be_visible()
@@ -142,7 +142,7 @@ try:
             # Check the composed layout after the visual splash transition.
             page.wait_for_function("""() => {
                 const d=document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog');
-                return d.open && d.getAnimations().every(a=>a.playState==='finished');
+                return d.open && (d.classList.contains('settled') || matchMedia('(prefers-reduced-motion: reduce)').matches);
             }""")
             menu_box = menu.bounding_box()
             expect(menu).to_have_css('overflow-y', 'visible')
