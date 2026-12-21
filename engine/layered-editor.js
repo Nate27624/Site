@@ -1702,6 +1702,9 @@ sprite('table-light','',[0,0,300,216],(t,a)=>{
 // The bank, moving fish and falling sheet all use the same local coordinates.
 const pool=$('layered-koi-pond');
 const bank=document.createElement('canvas'),fish=[];
+const pondPellets=[],pondNips=[],koiChase=[null,null],pondClaims=new Set();
+const biteCount=[0,0];
+let pondToken=0,pondStep=0,pondQuietFeed=[],pondQuietTimer=0;
 const lilyPads=document.createElement('canvas');
 lilyPads.width=360;lilyPads.height=108;
 // Cache leaf and flower silhouettes from the fish-free pond, in bank pixel space.
@@ -1777,7 +1780,7 @@ function fitPondRim(c){
  }
  // The new shoots grow from the landward joints, leaving the stone tops
  // and water faces readable. All foliage is painted into the cached bank.
- for(const [x,y,scale,turn] of [[424.8,561.8,.89,-.24],[419.4,574.8,.95,.17],[412.9,585.2,.78,-.23]]){
+ for(const [x,y,scale,turn] of [[425.3,561.9,1.05,-.29],[422.4,567.9,.84,.36],[419.4,574.8,1.12,.17],[416.2,580.7,.85,-.39],[412.9,585.2,.99,-.23],[409.7,589.6,.57,.51]]){
   c.save();c.translate(x,y);c.rotate(turn);c.scale(scale,scale);
   const blades=[
    ['M0 0Q-3-4-6-3Q-5-1 0 0Z','#5d6841'],
@@ -1848,25 +1851,165 @@ function preparePool(){
  for(const [i,x,y] of [[0,354,710],[1,419,727]]){
   const body=document.createElement('canvas');body.width=82;body.height=47;
   const ctx=body.getContext('2d');ctx.translate(41-x,23-y);ctx.clip(new Path2D(paths[i]));
-  ctx.filter='saturate(82%)';ctx.drawImage(accents,0,0);fish.push(body)
+  ctx.filter='saturate(82%)';ctx.drawImage(accents,0,0);
+  if(i===1)tintSapphireKoi(ctx,body.width,body.height);
+  fish.push(body);
  }
  prepareLilyPads(c);
  pool.style.opacity='0';paused=false
 }
-function swim(t,i){
+function tintSapphireKoi(ctx,w,h){
+ const im=ctx.getImageData(0,0,w,h),d=im.data;
+ const mix=(a,b,t)=>a+(b-a)*t;
+ for(let i=0;i<d.length;i+=4){
+  const r=d[i],g=d[i+1],b=d[i+2];
+  if(!d[i+3]||r<g*1.09||r<b*1.28)continue; // Keep the white fins, black eye and gold sheen.
+  const x=i/4%w,f=x/(w-1),swatch=f<.56?[56,157,210]:[111,101,199];
+  const m=Math.min(1,Math.max(0,(r-g)/56)),l=.24+.86*(.24*r+.53*g+.23*b)/185;
+  const flash=Math.sin(x*.37+Math.floor(i/4/w)*.26)*4;
+  d[i]=mix(r,swatch[0]*l+flash,m);d[i+1]=mix(g,swatch[1]*l+flash,m);d[i+2]=mix(b,swatch[2]*l+flash,m);
+ }
+ ctx.putImageData(im,0,0);
+}
+const feedSpace=new Path2D('M121 694L244 689L389 682L484 703L493 723L468 744L417 756L355 766L290 746Z');
+function inPondPath(shape,x,y){
+ // The bank context is translated back to the atlas origin during preparation.
+ return bank.getContext('2d').isPointInPath(shape,x-15,y-605);
+}
+function openPondWater(x,y){
+ if(!inPondPath(waterShape,x,y))return false;
+ const [r,g,b,a]=bank.getContext('2d').getImageData(Math.floor(x-15),Math.floor(y-605),1,1).data;
+ return a>190&&b>r+15&&g>r+7; // Stones, lily leaves, and the patio are not feeding targets.
+}
+function pondPoint(e,water){
+ const r=water.c.getBoundingClientRect();
+ return [15+(e.clientX-r.left)*water.c.width/r.width,605+(e.clientY-r.top)*water.c.height/r.height,r];
+}
+function feedThePond(e,water){
+ if(!fish.length)return;
+ const [x,y,r]=pondPoint(e,water);
+ if(!openPondWater(x,y))return;
+ const now=time;
+ const id=++pondToken;
+ stage.dataset.pondFeeds=String(id);
+ if(reduce.matches||!motion.checked){
+  // Give the same result without moving the fish when animations are off.
+  pondQuietFeed=[0,1].map(i=>{
+   const p=koiChase[i]||pondRoute(now,i);
+   biteCount[i]+=i?2:3;
+   return [p.x+cos(p.angle)*18,p.y+sin(p.angle)*10];
+  });
+  stage.dataset.pondPellets=String(pondPellets.length);
+  stage.dataset.koiBites=biteCount.join(',');
+  clearTimeout(pondQuietTimer);
+  pondQuietTimer=setTimeout(()=>{pondQuietFeed=[];paused=false},1350);
+  paused=false;return;
+ }
+ let dx=x,dy=y;
+ for(let i=0;i<11&&(!inPondPath(feedSpace,dx,dy)||!openPondWater(dx,dy));i++){
+  dx+=(348-dx)*.23;dy+=(721-dy)*.23;
+ }
+ const scaleX=r.width/water.c.width,scaleY=r.height/water.c.height;
+ const launch=stage.tossPondFood?.(e,r.left+(dx-15)*scaleX,r.top+(dy-605)*scaleY);
+ const sx=launch?15+(launch.x-r.left)/scaleX:x;
+ const sy=launch?605+(launch.y-r.top)/scaleY:y-9;
+ const scatter=[[-12,-3],[9,3],[0,-8],[17,-3],[-7,8]];
+ for(let i=0;i<scatter.length;i++){
+  let [ox,oy]=scatter[i],fx=dx+ox,fy=dy+oy;
+  if(!inPondPath(feedSpace,fx,fy)||!openPondWater(fx,fy)){fx=dx+ox*.27;fy=dy+oy*.27}
+  pondPellets.push({x:fx,y:fy,sx,sy,start:now+i*.033,land:now+.35+i*.052,size:1.6+i%3*.19});
+ }
+ if(pondPellets.length>20)pondPellets.splice(0,pondPellets.length-20);
+ stage.dataset.pondPellets=String(pondPellets.length);
+ water.at=now;water.next=0;paused=false;
+}
+function pondRoute(t,i){
  const phase=t*(i?.217:.188)+i*1.4+.55;
  const rx=i?50:64,ry=i?10:9;
  const x=(i?408:271)+rx*cos(phase),y=(i?726:703)+ry*sin(phase)+.053*rx*cos(phase);
  const dx=-rx*sin(phase),dy=ry*cos(phase)+.053*dx;
+ return {x,y,angle:Math.atan2(dy/.56,dx)};
+}
+function steerKoi(t,i){
+ const route=pondRoute(t,i);
+ let s=koiChase[i];
+ if(!s&&!pondPellets.length)return route;
+ if(!s)s=koiChase[i]={...route,goal:null,bite:-99};
+ const d2=p=>(p.x-s.x)**2+((p.y-s.y)/.56)**2;
+ const available=p=>pondPellets.includes(p)&&!pondClaims.has(p);
+ if(!s.goal||!available(s.goal)){
+  s.goal=null;
+  let best=Infinity;
+  for(const p of pondPellets)if(!pondClaims.has(p)){const d=d2(p);if(d<best){best=d;s.goal=p}}
+ }
+ const target=s.goal||route,dx=target.x-s.x,dy=(target.y-s.y)/.56,d=Math.hypot(dx,dy);
+ const diff=Math.atan2(dy,dx)-s.angle,err=Math.atan2(sin(diff),cos(diff));
+ s.angle+=Math.max(-3.9*pondStep,Math.min(3.9*pondStep,err));
+ const mouth=s.goal?18:0;
+ const pace=s.goal?Math.max(0,Math.min(74,(d-mouth)*5)):Math.min(48,d*4);
+ const turn=Math.max(.14,(1+cos(err))*.5);
+ // Move toward the mouth's target without overshooting. Turning and tail
+ // motion remain independent so the fish can slow down and nibble.
+ if(d>.1){
+  const step=Math.min(d,pace*turn*pondStep);
+  const nx=s.x+dx/d*step,ny=s.y+dy/d*step*.56;
+  if(inPondPath(waterShape,nx,ny)){s.x=nx;s.y=ny}
+ }
+ if(s.goal){
+  const pellet=s.goal;
+  pondClaims.add(pellet);
+  const headX=s.x+cos(s.angle)*18,headY=s.y+sin(s.angle)*10;
+  if(t>=pellet.land&&Math.hypot(pellet.x-headX,(pellet.y-headY)/.56)<8.8){
+   pondPellets.splice(pondPellets.indexOf(pellet),1);
+   pondNips.push({x:pellet.x,y:pellet.y,t});
+   s.goal=null;s.bite=t;biteCount[i]++;
+   stage.dataset.pondPellets=String(pondPellets.length);
+   stage.dataset.koiBites=biteCount.join(',');
+  }
+ }else if(d<2.8&&Math.abs(err)<.55){koiChase[i]=null;return route}
+ return s;
+}
+function swim(t,i){
+ const {x,y,angle,bite=-99}=steerKoi(t,i);
  g.save();g.translate(x,y);g.scale(1,.56);
- g.rotate(Math.atan2(dy/.56,dx)+PI+.30);
- const s=i ? .60 : .64;g.scale(s,s*1.48);
+ g.rotate(angle+PI+.30);
+ const s=i?.60:.64,chew=Math.max(0,1-(t-bite)*4.8);
+ g.scale(s*(1+.04*chew),s*1.48*(1-.06*chew));
  g.shadowColor='#042e52a0';g.shadowOffsetY=3;g.shadowBlur=3;
  for(let j=0;j<14;j++){
-  const q=j/13,tail=q*q*4.1*sin(t*4.5-4*q+i);
-  g.drawImage(fish[i],j*6,0,6,47,j*6-41,tail-23,6.55,47)
+  const q=j/13,tail=q*q*4.1*sin(t*(pondPellets.length?7.2:4.5)-4*q+i);
+  g.drawImage(fish[i],j*6,0,6,47,j*6-41,tail-23,6.55,47);
  }
  g.restore();
+}
+let lastPondFrame=null;
+function stepPond(t){
+ pondStep=lastPondFrame===null?0:Math.max(0,Math.min(.075,t-lastPondFrame));lastPondFrame=t;
+ pondClaims.clear();
+ let expired=false;
+ for(let i=pondPellets.length-1;i>=0;i--)if(t-pondPellets[i].land>15){pondPellets.splice(i,1);expired=true}
+ if(expired)stage.dataset.pondPellets=String(pondPellets.length);
+ while(pondNips.length&&t-pondNips[0].t>.62)pondNips.shift();
+}
+function drawPondFeed(t,flying){
+ for(const p of pondPellets){
+  if(flying!==(t<p.land)||t<p.start)continue;
+  const q=Math.max(0,Math.min(1,(t-p.start)/(p.land-p.start))),s=1-q;
+  const x=p.x+(p.sx-p.x)*s,y=p.y+(p.sy-p.y)*s-15*4*q*s+(flying?0:sin(t*4+p.x)*.6);
+  oval(x,y,p.size,flying?p.size*.94:1.1,'#cfaa6d','#644c43',.58);
+  g.fillStyle='#f1d394';g.fillRect(x-.7,y-.68,.9,.7);
+  if(!flying&&t-p.land<.5){
+   const age=(t-p.land)*2;
+   oval(x,y,2+7*age,.9+2.4*age,null,'rgba(184,239,225,'+(.45*(1-age))+')',.68);
+  }
+ }
+ if(flying)return;
+ for(const [x,y] of pondQuietFeed)oval(x,y,7,2.6,null,'#b0ebda80',.7);
+ for(const {x,y,t:at} of pondNips){
+  const f=(t-at)/.62;
+  oval(x,y,3+13*f,1.2+4*f,null,'rgba(183,241,230,'+(.62*(1-f))+')',.78);
+  if(f<.6)oval(x+4*f,y-6*f,.82,1.05,'rgba(225,255,240,'+(.58*(1-f))+')');
+ }
 }
 let cascadeCache;
 function gardenCascade(t,bottom){
@@ -1941,6 +2084,7 @@ sprite('water','',[0,0,560,340],(t,a)=>{
  if(!fish.length)preparePool();
  g.translate(-15,-605);
  g.drawImage(bank,15,605);
+ stepPond(t);
  g.save();g.clip(waterShape);g.clip(pondWaterGap,'evenodd');
  for(let j=0;j<76;j++){
   const x=94+j*73%423+sin(j+t)*3,y=675+j*37%101;
@@ -1953,9 +2097,11 @@ sprite('water','',[0,0,560,340],(t,a)=>{
  }
  if(a<2.4)oval(350,721,63*a,24*a,null,'rgba(209,253,255,'+.63*(1-a/2.4)+')',1.6);
  // Keep swimming and surface ripples behind the floating plants.
+ drawPondFeed(t,false);
  g.drawImage(lilyPads,160,666);
  g.restore();
- gardenCascade(t,objects.find(o=>o.id==='water').fallDepth+605)
+ gardenCascade(t,objects.find(o=>o.id==='water').fallDepth+605);
+ drawPondFeed(t,true);
 },'koi-pond');
 // The shoreline stays planted while the overhead branches bend.
 nookPart('tree-roots','Cherry tree • roots and stones',[78,478,94,56],[0,0,118,70],
@@ -2133,7 +2279,11 @@ stage.addEventListener('click',e=>{
   if(o.c.hidden||['library-dust','portal-return','pond-petals','tree-roots','pond-frog'].includes(o.id))return false;
   const r=o.c.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return false;
-  if(o.parent)return o.id!=='water'||e.clientY<r.top+r.height*320*o.density/o.c.height;
+  if(o.id==='water'){
+   if(!fish.length)return false;
+   const [x,y]=pondPoint(e,o);return openPondWater(x,y);
+  }
+  if(o.parent)return true;
   const angle=-parseFloat(o.c.style.transform.match(/-?[\d.]+/)?.[0]||0)*PI/180;
   const x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
   const u=(x*cos(angle)-y*sin(angle))/o.c.offsetWidth+.5,v=(x*sin(angle)+y*cos(angle))/o.c.offsetHeight+.5;
@@ -2142,6 +2292,7 @@ stage.addEventListener('click',e=>{
   return u>=0&&u<=1&&v>=0&&v<=1&&o.ctx.getImageData(Math.floor(u*o.c.width)-6,Math.floor(v*o.c.height)-6,13,13).data.some((a,i)=>i%4===3&&a>20);
  }).sort((a,b)=>Number(b.c.style.zIndex)-Number(a.c.style.zIndex));
  if(matches.length){const hit=matches[0];
+ if(hit.id==='water'){feedThePond(e,hit);return}
  if(hit.id==='mailbox'||hit.id.startsWith('mail-'))stage.dispatchEvent(new Event('open-mailbox'));
  if(hit.id==='lab-core')togglePrinterStatus();
  if(!motion.checked||reduce.matches)return;
