@@ -1041,10 +1041,19 @@ function playGuitarRiff(){
  }).catch(()=>endRiff(run,true));
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&activeRiff)endRiff(activeRiff,true)});
-const tvControl=focusTarget('Toggle TV power',tvBox,()=>{if(cabinetVisible())setLoungeTv(stage.dataset.loungeTv==='off')});
-tvControl.setAttribute('aria-pressed','true');
+const tvPowerKey='personalRealm.loungeTvPower';
+const tvControl=focusTarget('Toggle TV power',tvBox,()=>{if(cabinetVisible())toggleLoungeTv()});
+let tvInitiallyOn=true;
+try{tvInitiallyOn=localStorage.getItem(tvPowerKey)!=='off'}catch{}
+setLoungeTv(tvInitiallyOn);
 focusTarget('Play guitar riff on left speaker',leftSpeaker,playGuitarRiff);
 focusTarget('Play guitar riff on right speaker',rightSpeaker,playGuitarRiff);
+function toggleLoungeTv(){
+ const on=stage.dataset.loungeTv==='off';
+ setLoungeTv(on);
+ // Waking the TV for the Wii does not change the player's saved choice.
+ try{localStorage.setItem(tvPowerKey,on?'on':'off')}catch{}
+}
 function setLoungeTv(on){
  stage.dataset.loungeTv=on?'on':'off';
  tvControl.setAttribute('aria-pressed',String(on));
@@ -1064,7 +1073,7 @@ stage.addEventListener('click',e=>{
    playGuitarRiff();return;
   }
   if(within(tvBox,x,y)&&(onArt('mountain-screen',e)||onArt('media-console',e))){
-   setLoungeTv(stage.dataset.loungeTv==='off');return;
+   toggleLoungeTv();return;
   }
  }
  if(!enabled())return;

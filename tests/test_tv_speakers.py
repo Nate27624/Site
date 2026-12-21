@@ -15,11 +15,12 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=223'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=224'
 try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(viewport={'width': 1344, 'height': 756})
+        context = browser.new_context(viewport={'width': 1344, 'height': 756})
+        page = context.new_page()
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.add_init_script('''(() => {
@@ -91,6 +92,25 @@ try:
         page.mouse.click(255,463)
         expect(power).to_have_attribute('aria-pressed', 'true')
         expect(stage).to_have_attribute('data-wii-loading', 'insert')
+        # Waking the TV for Wii is temporary; reopening the world still
+        # uses the last choice made directly on the TV.
+        page.reload()
+        expect(power).to_have_attribute('aria-pressed','false')
+        expect(stage).to_have_attribute('data-lounge-tv','off')
+        page.wait_for_function('''() => {
+            const c=document.querySelector('#layered-mountain-screen').getContext('2d');
+            const [r,g,b,a]=c.getImageData(45,53,1,1).data;
+            return a===255&&r<70&&g<70&&b<70;
+        }''')
+        next_visit=page.context.new_page()
+        next_visit.goto(url)
+        expect(next_visit.get_by_role('button',name='Toggle TV power')).to_have_attribute('aria-pressed','false')
+        next_visit.close()
+        power.press('Enter')
+        expect(power).to_have_attribute('aria-pressed','true')
+        page.reload()
+        expect(power).to_have_attribute('aria-pressed','true')
+        expect(stage).to_have_attribute('data-lounge-tv','on')
         assert not errors, errors
         page.close()
 
@@ -110,7 +130,29 @@ try:
         tap(223,430)
         expect(stage).to_have_attribute('data-lounge-riff','playing')
         expect(stage).to_have_attribute('data-lounge-tv','off')
+        phone.reload()
+        expect(stage).to_have_attribute('data-lounge-tv','off')
+        phone.close()
+
+        blocked=browser.new_page(viewport={'width':1344,'height':756})
+        blocked.add_init_script('''(() => {
+            const key='personalRealm.loungeTvPower';
+            for(const name of ['getItem','setItem']){
+                const real=Storage.prototype[name];
+                Storage.prototype[name]=function(item,...args){
+                    if(item===key)throw new DOMException('Storage unavailable','SecurityError');
+                    return real.call(this,item,...args);
+                };
+            }
+        })();''')
+        blocked.goto(url)
+        power=blocked.get_by_role('button',name='Toggle TV power')
+        expect(power).to_have_attribute('aria-pressed','true')
+        power.press('Enter')
+        expect(power).to_have_attribute('aria-pressed','false')
+        blocked.reload()
+        expect(power).to_have_attribute('aria-pressed','true')
         browser.close()
 finally:
     server.shutdown()
-print('The TV toggle and real guitar audio work independently with mouse, keyboard, and touch')
+print('TV power survives reloads and new tabs without interrupting the independent guitar riff')
