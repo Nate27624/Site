@@ -2,8 +2,8 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
-const s=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
-new Function(s.match(/<script>([\s\S]*?)<\/script>/)[1]);
+const s=fs.readFileSync(path.join(__dirname,"..","engine","legacy-home.js"),"utf8");
+new Function(s);
 const detail=s.slice(s.indexOf("function detailKind("),s.indexOf("function refineSceneSilhouettes("));
 const run=new Function("const mapWidth=40,mapHeight=40,floorZones={stairFloor:[]};"+s.match(/function inPolygon\([^\n]+/)[0]+detail+
 String.raw`

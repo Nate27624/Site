@@ -8,6 +8,7 @@ on:
       - engine/**
       - tests/test_browser.py
       - tests/test_layered_home.py
+      - tests/test_startup_layers.py
       - assets/layered/**
       - tests/test_kitchen_parts.py
       - assets/objects/kitchen-parts/**
@@ -40,6 +41,7 @@ jobs:
           python-version: '3.12'
       - run: pip install playwright pillow
       - run: python -m playwright install --with-deps chromium
+      - run: python tests/test_startup_layers.py
       - run: python tests/test_layered_home.py
       - run: python tests/test_kitchen_parts.py
       - run: python tests/test_lab_parts.py

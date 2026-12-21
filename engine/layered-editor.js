@@ -116,8 +116,8 @@ function extractChart(){
  }
  ctx.putImageData(im,0,0);
 }
-let ready=false;
-atlas.decode().then(()=>{extractChart();isolateCanopy();ready=true;paused=false;$('layered-greenhouse').style.opacity='0'}).catch(e=>console.error('Realm artwork unavailable',e));
+let ready=false,atlasSettled=false;
+atlas.decode().then(()=>{extractChart();isolateCanopy();ready=true;paused=false;$('layered-greenhouse').style.opacity='0'}).catch(e=>console.error('Realm artwork unavailable',e)).finally(()=>atlasSettled=true);
 // The canopy crosses open sky. Fade blue only above the glass roofline.
 const canopy=document.createElement('canvas');
 function isolateCanopy(){
@@ -2916,6 +2916,8 @@ function prepareLilyPads(c){
  ctx.putImageData(pixels,0,0)
 }
 bank.width=560;bank.height=320;
+const pondStartup=new Image();
+pondStartup.src='assets/layered/pond-startup-v1.webp';
 const lip=x=>689+.366*(x-54);
 const waterShape=new Path2D('M76 683L202 684L242 675L391 670L508 697L516 730L477 756L414 767L354 781L292 763Z');
 // Follow the waterline in screen space. Each slab recedes into the
@@ -3017,6 +3019,20 @@ rimLoop.forEach(([x,y],i)=>{
 pondWaterGap.closePath();
 function preparePool(){
  const c=bank.getContext('2d');
+ // The bank retouch, lily cutouts, and koi cel geometry are invariant.
+ // Restore the lossless bake and keep all movement/hit logic live.
+ if(pondStartup.naturalWidth===560&&pondStartup.naturalHeight===448){
+  c.drawImage(pondStartup,0,0,560,320,0,0,560,320);
+  c.translate(-15,-605);
+  lilyPads.getContext('2d').drawImage(pondStartup,0,340,360,108,0,0,360,108);
+  for(const [top,width] of [[340,82],[387,88]]){
+   const body=document.createElement('canvas');body.width=width;body.height=47;
+   body.getContext('2d').drawImage(pondStartup,362,top,width,47,0,0,width,47);
+   fish.push(body);
+  }
+  pool.style.opacity='0';
+  return;
+ }
  c.translate(-15,-605);
  const edge=new Path2D('M24 654L57 643L70 648L88 631L97 647L123 653L136 647L163 659L177 646L199 654L225 638L242 623L251 634L271 625L298 643L309 634L327 639L345 626L362 637L373 629L390 640L406 639L420 652L432 647L449 658L505 671L546 689L525 706L514 747L537 759L559 775L559 793L535 801L514 821L508 846L499 873L495 883L487 860L480 850L470 916L464 919L458 874L450 866L436 920L427 921L421 878L410 891L395 889L380 872L365 867L350 909L344 914L339 865L329 891L324 896L318 856L312 851L302 876L297 878L291 844L282 852L279 830L266 829L263 773L55 696L53 774L26 756Z');
  c.save();c.clip(edge);
@@ -3776,6 +3792,9 @@ function queueRoomFrame(){if(roomRAF===null&&!document.hidden)roomRAF=requestAni
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(roomRAF!==null)cancelAnimationFrame(roomRAF);roomRAF=null;}else{last=performance.now();queueRoomFrame()}});
 function frame(ms){
  roomRAF=null;if(document.hidden)return;queueRoomFrame();
+ // An empty canvas paint still allocates compositor resources. Wait for
+ // the atlases instead of painting blank placeholders and immediately repainting.
+ if(!atlasSettled||!accents.complete){last=ms;return}
  const frameStart=performance.now();
  adjustBudget(ms-last);
  const due=[];
@@ -3789,12 +3808,14 @@ function frame(ms){
   const index=(cursor+i)%count,o=objects[index];
   const {id,c,w,h,parent}=o;
   const hidden=!raw||(parent?parent.hidden||(freeze&&id!=='water'):!o.enabled.checked)||
+   (id==='water'&&!pondStartup.complete)||
    (gardenParts.has(id)&&$('layered-greenhouse').hidden)||(id==='dome-harness'&&$('layered-dome').hidden);
   const wasHidden=c.hidden;
   if(hidden!==wasHidden)c.hidden=hidden;
   if(o.fallBody){if(o.fallBody.hidden!==hidden)o.fallBody.hidden=hidden;if(o.fallFlow.hidden!==hidden)o.fallFlow.hidden=hidden;if(o.fallCrest.hidden!==hidden)o.fallCrest.hidden=hidden;const state=freeze?'paused':'running';if(o.fallFlow.dataset.motion!==state)o.fallFlow.dataset.motion=state;}
   if(id==='dome-lights'){const anim=freeze?'none':'realm-dome-twinkle 4s ease-in-out infinite alternate';if(c.style.animation!==anim)c.style.animation=anim;}
-  if(hidden||(paused&&freeze&&!wasHidden))continue;
+  const firstPaint=!Number.isFinite(o.painted);
+  if(hidden||(paused&&freeze&&!wasHidden&&!firstPaint))continue;
   // Reuse settled rail pixels. Only the clicked object needs fast frames.
   const age=time-o.at;
   const activating=age<2.6||(id.startsWith('mail')&&time-mailAt<2.4)||
@@ -3805,14 +3826,23 @@ function frame(ms){
    if((retained.has(id)||fences[id]||staticDecor.has(id)||(id==='dome-lights'&&domeCache))&&age>2.5&&o.settled)continue;
    if(!activating&&ms+.4<o.next)continue;
   }
-  const urgent=wasHidden||!Number.isFinite(o.painted)||activating||freeze||paused;
-  due.push({o,index,age,urgent,late:ms-o.next});
+  const urgent=wasHidden||firstPaint||activating||freeze||paused;
+  due.push({o,index,age,urgent,firstPaint,activating,late:ms-o.next});
  }
  // Overdue items go first. Equal deadlines retain circular order.
- due.sort((a,b)=>Number(b.urgent)-Number(a.urgent)||b.late-a.late);
- let painted=0;
- for(const {o,index,age,urgent} of due){
-  if(painted&&!urgent&&performance.now()-frameStart>=budget)break;
+ const priming=due.some(item=>item.firstPaint);
+ if(priming)due.sort((a,b)=>Number(b.activating)-Number(a.activating)
+  ||Number(b.o.id==='water')-Number(a.o.id==='water')
+  ||Number(b.firstPaint)-Number(a.firstPaint)||b.late-a.late);
+ else due.sort((a,b)=>Number(b.urgent)-Number(a.urgent)||b.late-a.late);
+ let painted=0,initialPainted=0;
+ for(const {o,index,age,urgent,firstPaint,activating} of due){
+  // First paints used to bypass the normal budget for all ~100 layers.
+  // Keep input reactions responsive and reveal scenery over several frames.
+  if(priming&&!firstPaint&&!activating&&o.id!=='water')continue;
+  if((priming?initialPainted&&!activating:painted&&!urgent)
+    &&performance.now()-frameStart>=(priming?6:budget))break;
+  if(firstPaint&&o.id!=='water')initialPainted++;
   const {id,c,w}=o;
   o.settled=ready&&age>2.5;o.painted=ms;
   if(libraryIds.includes(id))o.lastShelfStart=time-shelves.get(id).start>=2.5?shelves.get(id).start:null;
@@ -3825,6 +3855,9 @@ function frame(ms){
   o.draw(time,age);g.restore();
   if(!profiling)continue;
   const elapsed=performance.now()-started;const p=costs[id]||(costs[id]={ms:0,max:0,n:0,pixels:c.width*c.height});p.ms=p.n?p.ms*.9+elapsed*.1:elapsed;p.max=Math.max(p.max,elapsed);p.n++;p.pixels=c.width*c.height;
+ }
+ if(!stage.hasAttribute('data-room-painted')&&raw&&pondStartup.complete&&objects.every(o=>o.c.hidden||Number.isFinite(o.painted))){
+  stage.dataset.roomPainted='true';performance.mark('realm-room-painted');
  }
  if(batchEnabled&&(batchDirty||painted&&ms-batchChecked>1000)){batchDirty=false;batchChecked=ms;syncStaticBatches();}
  if(profiling)stage.roomScheduler={budget,due:due.length,painted,ms:performance.now()-frameStart};

@@ -205,6 +205,10 @@ function stainRoofTimber(pixels,material){
   d[i+2]=.46*b+.54*(a[2]+(c[2]-a[2])*fraction);
  }
 }
+// Raster preparation is synchronous per piece. Yield between pieces so
+// initializing the stovetop doesn't block pointer input or the first scene paint.
+const yieldKitchen=()=>globalThis.scheduler?.yield?.()??new Promise(resolve=>setTimeout(resolve,0));
+
 export async function createKitchen({railMaterial=null}={}){
  const [source,empty]=await Promise.all([art('portal-kitchen'),art('kitchen-empty')]);
  const mask=canvas().getContext('2d',{willReadFrequently:true});
@@ -213,7 +217,8 @@ export async function createKitchen({railMaterial=null}={}){
  svg.style.cssText='position:absolute;visibility:hidden;pointer-events:none;width:1px;height:1px';svg.append(path);document.body.append(svg);
  mask.translate(-X,-Y);
  try{
-  shapes.forEach(({path:d,filter},index)=>{
+  let slice=performance.now();
+  for(const [index,{path:d,filter}] of shapes.entries()){
    path.setAttribute('d',d);
    const b=path.getBBox(),x=Math.max(0,Math.floor(b.x-X)),y=Math.max(0,Math.floor(b.y-Y));
    const w=Math.min(W-x,Math.ceil(b.width)+2),h=Math.min(H-y,Math.ceil(b.height)+2);
@@ -224,8 +229,10 @@ export async function createKitchen({railMaterial=null}={}){
     const k=(v+y)*W+u+x,i=4*k;
     if(src[i+3]&&match(filter,src[i],src[i+1],src[i+2]))owner[k]=index+1;
    }
-  });
+   if(performance.now()-slice>=8){await yieldKitchen();slice=performance.now()}
+  }
  }finally{svg.remove()}
+ await yieldKitchen();
  const parts=shapes.map(({id,group,x,y},i)=>({id,group,z:i+1,anchor:[x-X,y-Y],x:W,y:H,right:0,bottom:0,visible:true,dx:0,dy:0,angle:0,alpha:1}));
  const base=canvas(),baseData=new ImageData(new Uint8ClampedArray(src),W,H),bg=baseData.data;
  const layers=parts.map(p=>[p.z]);
@@ -248,6 +255,8 @@ export async function createKitchen({railMaterial=null}={}){
   for(let c=0;c<3;c++)bg[k*4+c]+=blend*(empty.data[k*4+c]-bg[k*4+c]);
  }
  base.getContext('2d').putImageData(baseData,0,0);
+ await yieldKitchen();
+ let pixelSlice=performance.now();
  for(const p of parts){
   if(p.right<p.x||p.bottom<p.y)throw Error('Empty kitchen sprite: '+p.id);
   p.w=p.right-p.x+1;p.h=p.bottom-p.y+1;p.pivot=[p.anchor[0]-p.x,p.anchor[1]-p.y];
@@ -281,6 +290,7 @@ export async function createKitchen({railMaterial=null}={}){
   }
   if(railMaterial&&(p.id==='roof-fence'||p.id==='rear-fence'))stainRoofTimber(pixels,railMaterial);
   g.putImageData(pixels,0,0);
+  if(performance.now()-pixelSlice>=8){await yieldKitchen();pixelSlice=performance.now()}
   // The glass, weights and swinging brass must share a clean recessed case.
   if(['grandfather-clock','clock-pendulum','clock-left-weight','clock-right-weight'].includes(p.id)){
    g.save();g.translate(-X-p.x,-Y-p.y);
@@ -359,6 +369,7 @@ async function mount(){
  window.kitchenRig={...rig,root:view,redraw};
  window.dispatchEvent(new Event('kitchen-ready'));
  animateKitchen(window.kitchenRig);
+ await yieldKitchen();
  await mountBistro(window.kitchenRig);
 }
 mount().catch(error=>console.error('Kitchen using original artwork',error));
