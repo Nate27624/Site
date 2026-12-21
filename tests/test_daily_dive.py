@@ -15,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}/?view=full&v=185'
+url = f'http://127.0.0.1:{server.server_port}/?view=full&v=186'
 links = [
     ('Krillion', 'https://krillion.io/'),
     ('Worldle', 'https://worldle.teuteuf.fr/'),
@@ -61,6 +61,8 @@ try:
             menu = host.get_by_role('dialog', name='Daily Dive')
             expect(menu).to_be_visible()
             expect(menu.locator('svg.water-sheet')).to_be_visible()
+            expect(menu.get_by_role('button')).to_have_count(0)
+            expect(host.locator('.splash .ring')).to_have_count(0)
             expect(trigger).to_have_attribute('aria-expanded', 'true')
             if opts.get('has_touch'):
                 expect(host.locator('.crest')).to_have_count(0)
@@ -96,12 +98,9 @@ try:
                 page.mouse.move(x, y)
                 expect(guide).to_have_attribute('data-side', 'left')
                 expect(guide.locator('.arm-left .arm-point')).to_be_visible()
-                expect(guide.locator('.arm-right .arm-wave')).to_be_visible()
+                expect(guide.locator('.arm-right .arm-rest')).to_be_visible()
                 expect(globe).to_have_class('game globe is-pointed')
                 expect(globe).to_have_css('cursor','none')
-                expect(guide).to_have_attribute('data-gesture','present')
-                expect(guide.locator('.pointer-happy')).to_have_css('opacity','1')
-                assert guide.evaluate('g => g.getAnimations({subtree:true}).length')>0
 
                 def expect_hotspot(px, py):
                     page.wait_for_function("""([x,y]) => {
@@ -115,12 +114,30 @@ try:
                 page.mouse.move(x2,y2)
                 expect_hotspot(x2,y2)
                 expect(guide).to_have_attribute('data-side', 'right')
+                expect(guide).not_to_have_attribute('data-idle','')
+                arrow=guide.locator('.pointer-arrow')
+                angle=arrow.evaluate('node => getComputedStyle(node).transform')
+                # A pause changes the hand only. The tip, angle and tile stay put.
+                expect(guide).to_have_attribute('data-idle','',timeout=2300)
+                expect(guide.locator('.arm-right .arm-invite')).to_be_visible()
+                expect(guide.locator('.arm-left .arm-rest')).to_be_visible()
+                expect_hotspot(x2,y2)
+                expect(arrow).to_have_css('transform',angle)
+                page.mouse.move(x2+6,y2)
+                expect(guide).not_to_have_attribute('data-idle','')
+                expect(guide.locator('.arm-right .arm-point')).to_be_visible()
+                # A pause over the title offers the nearest game without selecting it.
+                menu.get_by_role('heading',name='Daily Dive').hover()
+                expect(menu.locator('.is-pointed')).to_have_count(0)
+                expect(guide).to_have_attribute('data-idle','',timeout=2300)
+                expect(guide.locator('.arm-invite:visible')).to_have_count(1)
+                expect(menu.locator('.is-pointed')).to_have_count(0)
                 menu.get_by_role('link', name='Krillion', exact=False).focus()
                 page.keyboard.press('ArrowRight')
                 expect(menu.get_by_role('link', name='Worldle', exact=False)).to_be_focused()
                 expect(guide).to_have_attribute('data-side', 'right')
                 expect(guide.locator('.arm-right .arm-point')).to_be_visible()
-                expect(guide.locator('.arm-left .arm-wave')).to_be_visible()
+                expect(guide.locator('.arm-left .arm-rest')).to_be_visible()
                 page.keyboard.press('ArrowDown')
                 expect(menu.get_by_role('link', name='Mario Heardle', exact=False)).to_be_focused()
                 expect(menu.locator('.game.note')).to_have_class('game note is-pointed')
@@ -130,8 +147,7 @@ try:
                 game.dispatch_event('pointerdown', {'pointerType':'touch', 'clientX':rect['x']+rect['width']*.3, 'clientY':rect['y']+rect['height']*.5})
                 expect(guide).to_have_attribute('data-side', 'right')
                 expect(guide.locator('.arm-right .arm-point')).to_be_visible()
-                expect(guide).to_have_attribute('data-gesture','present')
-                assert guide.evaluate('g => g.getAnimations({subtree:true}).length') == 0
+                expect(guide).not_to_have_attribute('data-idle','')
             # The guide cannot steal a mouse/touch click from a game.
             expect(guide).to_have_css('pointer-events', 'none')
             if not opts.get('has_touch'):
@@ -140,11 +156,10 @@ try:
                 with page.expect_popup() as popup:
                     menu.get_by_role('link', name='Krillion', exact=False).click()
                 expect(popup.value.locator('body')).to_have_text('Link destination')
-                expect(guide).to_have_attribute('data-gesture','celebrate')
                 popup.value.close()
                 page.keyboard.press('Escape')
             else:
-                menu.get_by_role('button', name='Close Daily Dive').tap()
+                tap(opts['viewport']['width']-6, 16)  # Touch dismisses on the backdrop.
             expect(menu).to_be_hidden()
             expect(trigger).to_be_focused()
             expect(trigger).to_have_attribute('aria-expanded', 'false')
@@ -161,8 +176,12 @@ try:
                 page.mouse.move(*outside)
                 page.mouse.move(*point(77, 710))
                 expect(menu).to_be_visible()
-                tap(*outside)  # Backdrop
-                expect(menu).to_be_hidden()
+                # The gap from the opening hotspot to the menu isn't an exit.
+                expect(menu).to_be_visible()
+                menu.get_by_role('heading',name='Daily Dive').hover()
+                expect(guide).to_be_visible()
+                page.mouse.move(*outside)  # No click: simply leaving closes it.
+                expect(menu).to_be_hidden(timeout=1500)
                 trigger.press('Enter')
                 expect(menu).to_be_visible()
                 page.keyboard.press('Escape')

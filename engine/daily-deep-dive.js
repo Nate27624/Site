@@ -68,20 +68,17 @@ shadow.innerHTML=`<style>
  .trigger span{position:relative;display:grid;justify-items:center;gap:0;color:#e4fff9;
   opacity:.62;transition:opacity .2s,transform .2s;text-shadow:0 1px 3px #143c77,0 0 5px #143c77;
   letter-spacing:.065em;font-size:clamp(9px,1.05vw,12px);font-weight:650;line-height:1.06;white-space:nowrap}
- .trigger span::after{content:'';position:absolute;top:.37em;left:50%;width:3.35em;height:1.25em;transform:translateX(-50%);
-  border:1px solid #dcfff4a0;border-radius:50%;box-shadow:0 0 5px #a4f4e949;z-index:-1}
+ .trigger:focus-visible{outline:none}
+ .trigger:focus-visible span{text-decoration:underline;text-underline-offset:3px}
  .trigger svg{width:1.5em;height:1.5em;color:#d2fff6}
  .trigger:hover span,.trigger:focus-visible span,.trigger[aria-expanded="true"] span{opacity:1;transform:translateY(-2px)}
  .splash{position:absolute;z-index:1;pointer-events:none;width:0;height:0}
  .crest{position:absolute;left:-52px;top:-41px;width:104px;height:54px;overflow:visible;transform-origin:50% 81%;
   filter:drop-shadow(0 0 7px #5bdede80);animation:crest .54s ease-out both}
- .ring,.drop{position:absolute;display:block;pointer-events:none}
- .ring{width:66px;height:20px;left:-33px;top:-10px;border:2px solid #c5fff2;border-radius:50%;animation:ripple .64s .05s ease-out both}
- .ring.echo{scale:.66;animation-delay:.13s;border-color:#6addd6}
+ .drop{position:absolute;display:block;pointer-events:none}
  .drop{width:var(--size);height:calc(var(--size)*1.4);border-radius:65% 30% 65% 45%;background:linear-gradient(#effff5,#66d5d7);
   animation:drop .58s ease-out both}
  @keyframes crest{0%{opacity:0;transform:translateY(9px) scale(.1,.25)}25%{opacity:1}65%{opacity:.72}100%{opacity:0;transform:translateY(-8px) scale(1.3,.82)}}
- @keyframes ripple{0%{opacity:.92;transform:scale(.2)}100%{opacity:0;transform:scale(2.2,1.9)}}
  @keyframes drop{0%{opacity:1;transform:translate(0,0) scale(.6)}48%{opacity:.94;transform:translate(var(--x),var(--lift)) scale(1)}100%{opacity:0;transform:translate(var(--drift),5px) scale(.35)}}
  dialog{pointer-events:auto;position:fixed;inset:auto auto var(--bottom,1.25rem) var(--left,1.25rem);margin:0;
   isolation:isolate;width:min(478px,calc(100vw - 18px));max-width:none;max-height:none;
@@ -95,7 +92,7 @@ shadow.innerHTML=`<style>
   45%{opacity:1;clip-path:ellipse(66% 66% at 39% 58%);transform:translateY(-4px) scale(1.014,1.035)}
   100%{transform:translateY(0) scale(1);clip-path:ellipse(80% 80% at 50% 50%);opacity:1}
  }
- header{position:relative;display:flex;align-items:center;gap:10px;padding:0 39px 7px 0;
+ header{position:relative;display:flex;align-items:center;gap:10px;padding:0 0 7px;
   background:radial-gradient(ellipse at 42% 98%,#a2eff257 0%,transparent 65%) bottom left/100% 1px no-repeat}
  header>span,.glyph{display:grid;place-items:center;flex:none;color:#d1fff5;
   background:radial-gradient(ellipse at 32% 22%,#b2ffef64,#57c0d05c 35%,#4c9db84a 59%,#1d5f7d92 81%,#9de8ee70 99%);
@@ -103,12 +100,9 @@ shadow.innerHTML=`<style>
   box-shadow:inset 1px 1px #e0fef669,inset -1px -2px #4facc962}
  header>span{width:37px;height:39px}
  header svg{width:24px;height:24px}
+ h2:focus{outline:none}
  h2{margin:0;font:600 clamp(26px,4.2vw,33px)/1 Georgia,serif;letter-spacing:.25px;color:#f4fff7;text-shadow:0 2px 2px #21394c,0 0 14px #8be9e861}
  header p{color:#d2f2ee;font-size:12px;margin:5px 0 0;text-shadow:0 1px #194258}
- .close{position:absolute;right:-6px;top:-6px;display:grid;place-items:center;width:44px;height:44px;
-  color:#ebfff7;font-size:25px;line-height:1;background:radial-gradient(ellipse at 34% 15%,#a1f4f16b,#3f849ca6 50%,#27627c 80%,#61c1c89e);
-  border:1px solid #a6e1df;border-radius:53% 47% 47% 53% / 52% 46% 54% 48%;box-shadow:inset 0 2px #d8fff855}
- .close:hover{background-color:#66babc}
  nav{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:9px}
  .game{position:relative;display:flex;align-items:center;gap:8px;min-height:63px;padding:7px 11px;text-decoration:none;color:#f4fff7;
   border:1px solid #8fd8daac;border-radius:23px 17px 23px 18px/27px 26px 24px 26px;
@@ -126,27 +120,23 @@ shadow.innerHTML=`<style>
  /* The tip of the existing arrow is (15,-5) in the expanded SVG viewBox. */
  .menu-bot{display:block;width:100%;height:100%;overflow:visible;--arrow-turn:0deg;
   transform:translate(-50%,-4.255319%);filter:drop-shadow(0 2px 2px #10263ba5)}
- .menu-bot .arm-point,.menu-bot .arm-wave{display:none}
+ .menu-bot .arm-point{display:none}
  .dive-guide[data-side=left] .arm-left .arm-rest,.dive-guide[data-side=right] .arm-right .arm-rest{display:none}
  .dive-guide[data-side=left] .arm-left .arm-point,.dive-guide[data-side=right] .arm-right .arm-point{display:inline}
- .dive-guide[data-gesture] .arm-wave{display:inline}
- .dive-guide[data-gesture] .arm-rest{display:none}
- .dive-guide[data-gesture][data-side=left] .arm-left .arm-wave,
- .dive-guide[data-gesture][data-side=right] .arm-right .arm-wave{display:none}
- .menu-bot .arm-point,.menu-bot .arm-wave{transform-box:fill-box;transform-origin:88% 57%}
+ .menu-bot .arm-invite{display:none;transform-box:fill-box;transform-origin:88% 46%}
+ .dive-guide[data-idle][data-side=left] .arm-left .arm-point,
+ .dive-guide[data-idle][data-side=right] .arm-right .arm-point{display:none}
+ .dive-guide[data-idle][data-side=left] .arm-left .arm-invite,
+ .dive-guide[data-idle][data-side=right] .arm-right .arm-invite{
+  display:inline;animation:gentle-invite .86s ease-in-out both}
+ @keyframes gentle-invite{
+  0%{transform:rotate(6deg) translateX(1px)}
+  44%{transform:rotate(-9deg) translateX(-1.5px)}
+  100%{transform:rotate(0deg) translateX(0)}
+ }
  .menu-bot .pointer-gaze{transition:translate .15s ease-out}
  .dive-guide[data-side=left] .pointer-gaze{translate:-1.3px 0}
  .dive-guide[data-side=right] .pointer-gaze{translate:1.3px 0}
- .dive-guide[data-gesture] .pointer-eyes{opacity:0}
- .dive-guide[data-gesture] .pointer-happy{opacity:1}
- .menu-bot .show-mouth{opacity:0;transition:opacity .12s}
- .dive-guide[data-gesture] .show-mouth{opacity:1}
- .menu-bot .pointer-hat{transform-box:fill-box;transform-origin:58% 75%}
- .menu-bot .guide-spray{opacity:0;transform-box:fill-box;transform-origin:center}
- .game.is-pointed::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:radial-gradient(ellipse at 40% 45%,#caffec55,transparent 68%);
-  animation:present-water .55s ease-out both}
- @keyframes present-water{from{opacity:0}33%{opacity:.9}to{opacity:0}}
  .glyph{width:31px;height:32px}
  .glyph svg{width:19px;height:19px;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
  .krill .glyph{color:#ffe0b5}.globe .glyph{color:#dbeeca}.note .glyph{color:#ffcfbf}
@@ -171,7 +161,6 @@ shadow.innerHTML=`<style>
   h2{font-size:22px}
   header>span{width:28px;height:29px}
   header p{display:none}
-  .close{width:38px;height:38px}
   .game{min-height:42px}
   .glyph{width:25px;height:25px}
   .game small{display:none}
@@ -183,7 +172,7 @@ shadow.innerHTML=`<style>
  <div class="tail" aria-hidden="true"></div><div class="splash" aria-hidden="true"></div>
  <dialog id="dive-menu" aria-labelledby="dive-title">
   ${surface}
-  <header><span>${ripples}</span><div><h2 id="dive-title">Daily Dive</h2><p>Four daily games by the falls</p></div><button type="button" class="close" aria-label="Close Daily Dive" autofocus>×</button></header>
+  <header><span>${ripples}</span><div><h2 id="dive-title" tabindex="-1" autofocus>Daily Dive</h2><p>Four daily games by the falls</p></div></header>
   <nav aria-label="Daily games">${games.map(([kind,name,desc,url,icon])=>`<a class="game ${kind}" href="${url}" target="_blank" rel="noopener noreferrer"><span class="glyph"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor">${icon}</svg></span><span><strong>${name}</strong><small>${desc}</small></span></a>`).join('')}</nav>
  </dialog>`;
 
@@ -204,58 +193,64 @@ if(playerSVG){
   <path d="M8 17l-4 4 2 5" fill="none" stroke="#a0dcd0" stroke-width="2.15"/>
   <path d="M4.5 24.5q1-.9 2.6 0l1 2q-.6 2-2.7 1.5L4 26.6Z" fill="#ffe6a7" stroke-width="1.1"/>
   </g><g class="arm-point">
-  <path d="M8 17 3 20-2 16" fill="none" stroke="#241d31" stroke-width="4.6"/>
-  <path d="M8 17 3 20-2 16" fill="none" stroke="#9fe5d6" stroke-width="2.3"/>
-  <circle cx="3" cy="20" r="1.4" fill="#649ca2" stroke-width=".65"/>
-  <path d="M-2 17Q-4 19-6 17L-9 15Q-10.5 14-9.6 13.2L-8 13.5Q-10.2 11.7-9.2 10.9L-6.5 12.8Q-7.1 10.4-6 10.4L-4.1 13.1Q-2.6 12-1.6 13.7Z" fill="#ffe5a8" stroke-width="1.05"/>
-  </g><g class="arm-wave">
-  <path d="M8 17Q2 19 1 15L.4 10" fill="none" stroke="#241d31" stroke-width="4.35"/>
-  <path d="M8 17Q2 19 1 15L.4 10" fill="none" stroke="#a0dcd0" stroke-width="2.15"/>
-  <path d="M-.9 10Q-2 9-2 6.2Q-1.8 4.9-.9 5.6L-.4 7 .1 4Q1 3.2 1.5 4.3L1.7 7 3 5.2Q4 4.9 4 6.3L2.9 9.5Q1 11.4-.9 10Z" fill="#ffe6a7" stroke-width="1"/>
+  <path d="M8 17 3 20-2 17" fill="none" stroke="#241d31" stroke-width="4.4"/>
+  <path d="M8 17 3 20-2 17" fill="none" stroke="#9fe5d6" stroke-width="2.2"/>
+  <path d="M-2 18q-.3 1.4-1.8 1.6q-2 .5-3-1.6l-2.3-1.5q-.8-.8-.2-1.4q.5-.6 1.3-.1l2.1 1.1q.1-1.25 1.2-1.2q1.5-.2 2.5 1Z" fill="#ffe5a8" stroke-width="1.15"/>
+  </g><g class="arm-invite">
+  <path d="M8 17 3 21-2 18" fill="none" stroke="#241d31" stroke-width="4.35"/>
+  <path d="M8 17 3 21-2 18" fill="none" stroke="#a0dcd0" stroke-width="2.15"/>
+  <circle cx="3" cy="21" r="1.1" fill="#6ea1a7" stroke-width=".6"/>
+  <path d="M-1.7 17Q-2.8 19.7-5.7 19L-8.2 17.6Q-9.7 16.7-9.1 15.8Q-8.6 15.2-7.8 15.6L-5.8 16.4Q-6.7 14.3-5.8 14.1Q-5 13.8-3.6 16Q-2.5 15.7-1.7 17Z" fill="#ffe6a7" stroke-width="1.05"/>
   </g>`;
  arms.innerHTML=`<g class="arm-left">${arm}</g><g class="arm-right" transform="translate(30 0) scale(-1 1)">${arm}</g>`;
- const face=avatar.querySelector('.pointer-gaze');
- face?.insertAdjacentHTML('beforeend','<path class="show-mouth" d="M8.8 16.1Q11 17.1 13.6 16Q12.4 20.9 10.6 19.2Z" fill="#42263c" stroke="#42263c" stroke-width=".55"/><path class="show-mouth" d="M10.8 18.8Q11.8 18.1 12.5 18.5" fill="none" stroke="#ffad92" stroke-width=".8"/>');
- const spray=document.createElementNS('http://www.w3.org/2000/svg','g');
- spray.setAttribute('class','guide-spray');
- spray.innerHTML='<path d="M-4 1L-3 4 0 5-3 6-4 9-5 6-8 5-5 4Z M34-3L35 0 38 1 35 2 34 5 33 2 30 1 33 0Z" fill="#fff5c8" stroke="#476a7d" stroke-width=".65"/><circle cx="-8" cy="13" r="1.7" fill="#b6fff0" stroke="none"/><circle cx="34.9" cy="10.7" r="1.8" fill="#b6fff0" stroke="none"/><path d="M1-1 2-3M27-3 27-6" stroke="#caffef" stroke-width="1.1"/>';
- avatar.prepend(arms);avatar.append(spray);guide.append(avatar);menu.append(guide);
+ avatar.prepend(arms);guide.append(avatar);menu.append(guide);
 }
-let pointed=null,guideInput='',guideFrame=0,lastPointer=null,gestureAnimations=[];
-function perform(gesture){
- for(const animation of gestureAnimations)animation.cancel();
- gestureAnimations=[];
- if(!gesture){guide.removeAttribute('data-gesture');return}
- guide.dataset.gesture=gesture;
- if(reduce.matches)return;
- const big=gesture==='celebrate';
- function cue(selector,frames,duration){
-  for(const node of guide.querySelectorAll(selector))
-   gestureAnimations.push(node.animate(frames,{duration,easing:'ease-out'}));
+let pointed=null,guideInput='',guideFrame=0,lastPointer=null,idleTimer=0;
+let enteredMenu=false,deliberateMove=false,leaveTimer=0;
+const mayDismiss=()=>deliberateMove&&(menu.classList.contains('settled')||reduce.matches);
+function clearDeparture(){
+ clearTimeout(leaveTimer);leaveTimer=0;
+}
+function closeAfterExit(){
+ if(leaveTimer||!menu.open)return;
+ leaveTimer=setTimeout(()=>{leaveTimer=0;if(menu.open)menu.close('pointer-exit')},200);
+}
+function approaching(x,y,box){
+ // The menu opens above the entrance. Let the mouse travel between them.
+ const button=trigger.getBoundingClientRect(),pad=12;
+ return x>=Math.min(button.left,box.left)-pad&&x<=Math.max(button.right,box.right)+pad
+  &&y>=Math.min(button.top,box.top)-pad&&y<=Math.max(button.bottom,box.bottom)+pad;
+}
+const idleDelay=925;
+function cancelIdle(){
+ clearTimeout(idleTimer);idleTimer=0;guide.removeAttribute('data-idle');
+}
+function startIdleCountdown(){
+ cancelIdle();
+ if(guideInput!=='mouse')return;
+ idleTimer=setTimeout(()=>{
+  if(!menu.open||guideInput!=='mouse'||!lastPointer||guide.hidden||document.hidden)return;
+  guide.dataset.idle='';queueGuide();
+ },idleDelay);
+}
+function nearestChoice(x,y){
+ let best=null,distance=Infinity;
+ for(const choice of choices){
+  const b=choice.getBoundingClientRect();
+  const dx=x-Math.max(b.left,Math.min(b.right,x)),dy=y-Math.max(b.top,Math.min(b.bottom,y));
+  const d=dx*dx+dy*dy;
+  if(d<distance){best=choice;distance=d}
  }
- // Animate the arms and hat only: the arrow tip stays on the mouse throughout.
- cue('.arm-point',[
-  {transform:'rotate(23deg) scaleX(.77)'},{offset:.43,transform:'rotate(-15deg) scaleX(1.11)'},
-  {offset:.72,transform:'rotate(6deg)'},{transform:'rotate(0deg)'}],big?410:365);
- cue('.arm-wave',[
-  {transform:'rotate(-37deg)'},{offset:.34,transform:'rotate(19deg)'},
-  {offset:.63,transform:'rotate(-13deg)'},{offset:.82,transform:'rotate(8deg)'},{transform:'rotate(0deg)'}],big?500:435);
- cue('.pointer-hat',[
-  {transform:'rotate(-10deg)'},{offset:.39,transform:'translateY(-2px) rotate(17deg)'},
-  {offset:.7,transform:'rotate(-5deg)'},{transform:'rotate(0deg)'}],big?475:400);
- cue('.guide-spray',[
-  {opacity:0,transform:'translateY(4px) scale(.48)'},{offset:.28,opacity:1,transform:'translateY(-2px) scale(1)'},
-  {offset:.63,opacity:.88,transform:'translateY(-5px) scale(1.08)'},{opacity:0,transform:'translateY(-10px) scale(1.18)'}],big?680:485);
+ return best;
 }
 function highlight(choice){
  if(pointed===choice)return;
  pointed?.classList.remove('is-pointed');
  pointed=choice;
  pointed?.classList.add('is-pointed');
- perform(choice?'present':'');
 }
 function hideGuide(){
- cancelAnimationFrame(guideFrame);guideFrame=0;
+ cancelIdle();cancelAnimationFrame(guideFrame);guideFrame=0;
  guideInput='';lastPointer=null;
  guide.hidden=true;guide.removeAttribute('data-side');
  menu.removeAttribute('data-guide-input');
@@ -281,12 +276,19 @@ function drawGuide(){
  const {x,y}=lastPointer;
  const box=menu.getBoundingClientRect();
  // A modal dialog also receives backdrop pointer events. Leave that cursor alone.
- if(x<box.left||x>box.right||y<box.top||y>box.bottom){hideGuide();return}
+ if(x<box.left||x>box.right||y<box.top||y>box.bottom){
+  if(guideInput==='mouse'&&mayDismiss()&&(enteredMenu||!approaching(x,y,box)))closeAfterExit();
+  hideGuide();return;
+ }
+ if(guideInput==='mouse'){if(mayDismiss())enteredMenu=true;clearDeparture()}
  const scaleX=menu.offsetWidth/box.width,scaleY=menu.offsetHeight/box.height;
  let direction='';
- if(pointed){
-  const r=pointed.getBoundingClientRect(),target=r.left+r.width/2;
-  direction=Math.abs(target-x)>5?(target>x?'right':'left'):(choices.indexOf(pointed)%2?'right':'left');
+ // During a pause in the space between cards, invite the nearest game
+ // without marking any option selected. The arrow shape itself never moves.
+ const offered=pointed||(guide.hasAttribute('data-idle')?nearestChoice(x,y):null);
+ if(offered){
+  const r=offered.getBoundingClientRect(),target=r.left+r.width/2;
+  direction=Math.abs(target-x)>5?(target>x?'right':'left'):(choices.indexOf(offered)%2?'right':'left');
  }
  placeGuide((x-box.left)*scaleX,(y-box.top)*scaleY,direction);
 }
@@ -296,36 +298,37 @@ function queueGuide(){
 function moveGuide(event){
  if(!playerSVG||!menu.open)return;
  const current=event.target.closest('.game');
- guideInput=event.pointerType==='mouse'?'mouse':'touch';
- lastPointer={x:event.clientX,y:event.clientY};
+ const input=event.pointerType==='mouse'?'mouse':'touch';
+ const moved=guideInput!==input||lastPointer?.x!==event.clientX||lastPointer?.y!==event.clientY;
+ guideInput=input;lastPointer={x:event.clientX,y:event.clientY};
  highlight(choices.includes(current)?current:null);
+ if(moved||event.type==='pointerdown')startIdleCountdown();
  queueGuide();
 }
 menu.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')moveGuide(event)});
-menu.addEventListener('pointermove',event=>{if(event.pointerType==='mouse')moveGuide(event)});
-menu.addEventListener('pointerdown',event=>{
- moveGuide(event);
- if(event.isPrimary&&event.button===0&&pointed)perform('celebrate');
+menu.addEventListener('pointermove',event=>{if(event.pointerType==='mouse'){deliberateMove=true;moveGuide(event)}});
+menu.addEventListener('pointerdown',moveGuide);
+menu.addEventListener('pointerleave',event=>{
+ if(event.pointerType!=='mouse')return;
+ if(enteredMenu&&mayDismiss())closeAfterExit();
+ if(guideInput==='mouse')hideGuide();
 });
-menu.addEventListener('pointerleave',()=>{if(guideInput==='mouse')hideGuide()});
 menu.addEventListener('animationend',event=>{
  if(event.target===menu&&event.animationName==='resurface'){menu.classList.add('settled');queueGuide()}
 });
 for(const choice of choices){
  choice.addEventListener('focus',()=>{
   if(!choice.matches(':focus-visible')&&guideInput!=='keyboard')return;
-  guideInput='keyboard';lastPointer=null;highlight(choice);queueGuide();
+  cancelIdle();guideInput='keyboard';lastPointer=null;highlight(choice);queueGuide();
  });
 }
-menu.querySelector('.close').addEventListener('focus',()=>{if(guideInput==='keyboard')hideGuide()});
 menu.addEventListener('keydown',event=>{
- if(event.key==='Enter'&&choices.includes(shadow.activeElement)&&!event.repeat)perform('celebrate');
  const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-2,ArrowDown:2}[event.key];
  if(!delta||event.altKey||event.metaKey||event.ctrlKey)return;
  const current=choices.indexOf(shadow.activeElement);
  const target=current<0?(pointed?choices.indexOf(pointed):0):(current+delta+choices.length)%choices.length;
  event.preventDefault();
- guideInput='keyboard';lastPointer=null;highlight(choices[target]);
+ cancelIdle();guideInput='keyboard';lastPointer=null;highlight(choices[target]);
  choices[target].focus();queueGuide();
 });
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -344,7 +347,7 @@ function positionMenu(){
  menu.style.setProperty('--bottom',Math.min(fitBottom,Math.max(verticalMargin,innerHeight-my+26))+'px');
 }
 function burst(){
- splash.innerHTML='<svg class="crest" viewBox="0 0 104 54" aria-hidden="true"><path d="M3 43Q17 42 17 34 9 26 13 19 23 20 31 34 39 37 43 29 44 23 40 12 39 4 45 2 54 6 55 22 56 35 64 30 69 25 73 13 80 9 83 16 85 23 77 32 76 38 89 35 96 32 102 39 95 45 77 46 66 52 54 51 33 46 19 48Z" fill="#73d9d9" stroke="#d4fff0" stroke-width="2"/><path d="M12 41Q26 39 34 43 43 47 54 43 60 40 71 42 83 43 93 39" fill="none" stroke="#e7fff0" stroke-width="2" stroke-linecap="round"/></svg><i class="ring"></i><i class="ring echo"></i>';
+ splash.innerHTML='<svg class="crest" viewBox="0 0 104 54" aria-hidden="true"><path d="M3 43Q17 42 17 34 9 26 13 19 23 20 31 34 39 37 43 29 44 23 40 12 39 4 45 2 54 6 55 22 56 35 64 30 69 25 73 13 80 9 83 16 85 23 77 32 76 38 89 35 96 32 102 39 95 45 77 46 66 52 54 51 33 46 19 48Z" fill="#73d9d9" stroke="#d4fff0" stroke-width="2"/><path d="M12 41Q26 39 34 43 43 47 54 43 60 40 71 42 83 43 93 39" fill="none" stroke="#e7fff0" stroke-width="2" stroke-linecap="round"/></svg>';
  for(let i=0;i<13;i++){
   const drop=document.createElement('i'),offset=i-6;
   drop.className='drop';
@@ -358,7 +361,7 @@ function burst(){
 }
 function reveal(){
  opening=0;
- menu.classList.remove('settled');hideGuide();
+ menu.classList.remove('settled');hideGuide();enteredMenu=false;deliberateMove=false;clearDeparture();
  menu.showModal();
  if(playerSVG)stage.setAttribute('data-daily-dive-open','');
  positionMenu();
@@ -390,7 +393,6 @@ shadow.querySelector('.tail').addEventListener('click',event=>{
  const r=stage.getBoundingClientRect();
  splash.style.left=(event.clientX-r.left)+'px';splash.style.top=(event.clientY-r.top)+'px';
 });
-menu.querySelector('button').addEventListener('click',()=>menu.close());
 menu.addEventListener('click',event=>{
  event.stopPropagation();
  if(event.target!==menu)return;
@@ -399,7 +401,7 @@ menu.addEventListener('click',event=>{
 });
 menu.addEventListener('close',()=>{
  trigger.setAttribute('aria-expanded','false');trigger.focus({preventScroll:true});
- clearTimeout(splashEnd);splash.replaceChildren();hideGuide();stage.removeAttribute('data-daily-dive-open');
+ clearTimeout(splashEnd);splash.replaceChildren();clearDeparture();enteredMenu=false;deliberateMove=false;hideGuide();stage.removeAttribute('data-daily-dive-open');
  // Escape leaves the pointer where it was. Wait for a genuine exit before opening again.
  requestAnimationFrame(()=>{if(!menu.open&&!trigger.matches(':hover'))hoverBlocked=false});
 });
@@ -410,4 +412,5 @@ trigger.addEventListener('keydown',event=>{
  }
 });
 window.addEventListener('resize',()=>{if(menu.open){positionMenu();queueGuide()}if(opening)positionSplash()},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&menu.open){cancelIdle();queueGuide()}});
 })();
