@@ -235,16 +235,14 @@ try:
             printer = page.locator('#layered-lab-core')
             page.wait_for_function("() => document.getElementById('layered-lab-core').dataset.printModel")
             first = printer.get_attribute('data-print-model')
-            # Clicking queues a new model, then the deposited layer count climbs.
+            # Click and keyboard reveal print progress without replacing the model.
             page.mouse.click(*point(1011,638))
-            page.wait_for_function("old => document.getElementById('layered-lab-core').dataset.printModel !== old", arg=first)
-            model = printer.get_attribute('data-print-model')
-            layer = int(printer.get_attribute('data-print-layer'))
-            page.wait_for_function(
-                "([model,layer]) => { const p=document.getElementById('layered-lab-core').dataset; return p.printModel===model && +p.printLayer > layer; }",
-                arg=[model,layer])
+            status=page.locator('#printer-status')
+            status.wait_for(state='visible')
+            assert first in status.inner_text()
             printer.press('Enter')
-            page.wait_for_function("old => document.getElementById('layered-lab-core').dataset.printModel !== old", arg=model)
+            status.wait_for(state='hidden')
+            assert first == printer.get_attribute('data-print-model')
             # Wait for the actual artwork, then check the railing independently.
             page.wait_for_function("""() => {
                 const solid=(id,x,y)=>document.getElementById('layered-'+id)

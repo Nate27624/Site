@@ -1233,27 +1233,43 @@ const workshopPrints=[
   oval(-3,-16,1.5,2.7,'#c5d9eb');
  }]
 ];
-const printDuration=10.8,printCycle=13.4,printerRun={start:0,index:0};
-function printerJob(t){
- const elapsed=Math.max(0,t-printerRun.start);
- return {index:(printerRun.index+Math.floor(elapsed/printCycle))%workshopPrints.length,progress:Math.min(1,(elapsed%printCycle)/printDuration)};
-}
-function advancePrinter(t){
- printerRun.index=(printerJob(t).index+1)%workshopPrints.length;printerRun.start=t;paused=false;
+const printerStorageKey='personalrealm.workshop-print.v1';
+const printMinutes=[34,42,28,37,39,41];
+const printDuration=index=>printMinutes[index]*60_000;
+let activePrint;
+function printerJob(now=Date.now()){
+ if(!activePrint){
+  let saved;
+  try{saved=JSON.parse(localStorage.getItem(printerStorageKey))}catch{}
+  const valid=saved&&Number.isInteger(saved.index)&&saved.index>=0&&saved.index<workshopPrints.length
+     &&Number.isFinite(saved.start)&&saved.start>0&&saved.start<=now;
+  // A navigation can start a new job if the old one finished. Once picked,
+  // this document keeps its own job even if another tab comes or goes.
+  activePrint=valid&&now-saved.start<printDuration(saved.index)
+   ? saved : {index:valid?(saved.index+1)%workshopPrints.length:0,start:now};
+  try{localStorage.setItem(printerStorageKey,JSON.stringify(activePrint))}catch{}
+ }
+ const elapsed=Math.max(0,now-activePrint.start),duration=printDuration(activePrint.index);
+ return {index:activePrint.index,progress:Math.min(1,elapsed/duration),remaining:Math.max(0,duration-elapsed)};
 }
 const printerWindow=new Path2D('M352 110L404 122V157L352 146Z');
 labPart('lab-core','Workshop • 3D printer',[975,577,81,105],[340,69,106,148],
  'M345 98L375 84 375 76 435 88 435 98 440 100 440 110 437 112 437 197 411 212 345 196Z',
  (t,a,paint)=>{
   paint();
-  const {index,progress}=printerJob(t),still=reduce.matches||!motion.checked;
+  const {index,progress,remaining}=printerJob(),still=reduce.matches||!motion.checked;
   const [name,height,width,color,model]=workshopPrints[index];
-  const done=still||progress===1,steps=height*1.4|0,layer=done?steps:Math.floor(progress*steps);
+  const done=progress===1,steps=height*1.4|0,layer=done?steps:Math.max(1,Math.floor(progress*steps));
   const printer=$('layered-lab-core');
   if(printer.dataset.printModel!==name){
-   printer.dataset.printModel=name;printer.setAttribute('aria-label','Print next model. Current model: '+name);
+   printer.dataset.printModel=name;
   }
   if(printer.dataset.printLayer!==String(layer))printer.dataset.printLayer=layer;
+  const state=done?'complete':'printing';
+  if(printer.dataset.printState!==state)printer.dataset.printState=state;
+  if(!printerStatus.hidden)renderPrintStatus(name,progress,remaining);
+  const label='3D printer status: '+name+(done?' finished':' printing');
+  if(printer.getAttribute('aria-label')!==label)printer.setAttribute('aria-label',label);
   g.save();g.clip(printerWindow);
   g.fillStyle=ramp(352,108,400,160,'#202748','#171e3f','#384f8a');g.fillRect(351,109,55,50);
   // Rails, print bed, and cooler reflections remain behind the filament.
@@ -1270,7 +1286,7 @@ labPart('lab-core','Workshop • 3D printer',[975,577,81,105],[340,69,106,148],
    model();
    g.restore();
   }
-  const headX=done?397:x+width*.64*sin(progress*tau*17);
+  const headX=done?397:still?x:x+width*.58*sin(t*tau*.62);
   const headY=done?126:Math.max(124,y-reveal-1.6);
   const barY=headY-3.7-(headX-356)*.13;
   path('#242e54',2.9,356,barY,401,barY+5.85);
@@ -1293,11 +1309,42 @@ const printerControl=$('layered-lab-core');
 printerControl.tabIndex=0;
 printerControl.removeAttribute('aria-hidden');
 printerControl.setAttribute('role','button');
-printerControl.setAttribute('aria-label','Print next model');
+printerControl.setAttribute('aria-label','3D printer status');
+printerControl.setAttribute('aria-expanded','false');
+printerControl.setAttribute('aria-controls','printer-status');
+const printerStatus=document.createElement('output');
+printerStatus.id='printer-status';printerStatus.hidden=true;
+printerStatus.style.cssText='position:fixed;z-index:1040;pointer-events:none;padding:8px 11px;border:1px solid #88b6ae;border-radius:8px;background:#173142;color:#fff0cb;font:600 12px/1.3 system-ui,sans-serif;box-shadow:0 5px 18px #10152ca0;white-space:nowrap;max-width:calc(100vw - 20px)';
+document.body.append(printerStatus);
+let printerStatusTimer;
+function renderPrintStatus(name,progress,remaining){
+ const pct=Math.floor(progress*100);
+ const detail=remaining===0?'finished · on the plate':Math.ceil(remaining/60_000)+' min left';
+ const value=name+' · '+pct+'% · '+detail;
+ if(printerStatus.value!==value)printerStatus.value=value;
+}
+function closePrinterStatus(){
+ clearTimeout(printerStatusTimer);printerStatus.hidden=true;
+ printerControl.setAttribute('aria-expanded','false');
+}
+function togglePrinterStatus(){
+ if(!printerStatus.hidden){closePrinterStatus();return}
+ const {index,progress,remaining}=printerJob();
+ renderPrintStatus(workshopPrints[index][0],progress,remaining);
+ printerStatus.hidden=false;
+ printerControl.setAttribute('aria-expanded','true');
+ const r=printerControl.getBoundingClientRect(), box=printerStatus.getBoundingClientRect();
+ printerStatus.style.left=Math.max(10,Math.min(innerWidth-box.width-10,r.left+(r.width-box.width)*.5))+'px';
+ printerStatus.style.top=Math.max(8,r.top-box.height-7)+'px';
+ printerStatusTimer=setTimeout(closePrinterStatus,5500);
+ paused=false;
+}
 printerControl.addEventListener('keydown',event=>{
+ if(event.key==='Escape'){closePrinterStatus();return}
  if(event.repeat||(event.key!=='Enter'&&event.key!==' '))return;
- event.preventDefault();event.stopPropagation();advancePrinter(time);
+ event.preventDefault();event.stopPropagation();togglePrinterStatus();
 });
+window.addEventListener('resize',closePrinterStatus,{passive:true});
 labPart('lab-bin','Workshop • parts bin',[1034,636,22,42],[418,160,28,54],
  'M421 168L432 163 442 168 442 206 432 211 421 207Z');
 sprite('lab-shadow','Workshop • table shadow',[808,643,210,76],()=>{
@@ -1882,7 +1929,7 @@ stage.addEventListener('click',e=>{
  }).sort((a,b)=>Number(b.c.style.zIndex)-Number(a.c.style.zIndex));
  if(matches.length){const hit=matches[0];
  if(hit.id==='mailbox'||hit.id.startsWith('mail-'))stage.dispatchEvent(new Event('open-mailbox'));
- if(hit.id==='lab-core')advancePrinter(time);
+ if(hit.id==='lab-core')togglePrinterStatus();
  if(!motion.checked||reduce.matches)return;
  hit.at=time;hit.settled=false;
  if(libraryIds.includes(hit.id))for(const id of libraryIds)toggleShelf(id,time);
