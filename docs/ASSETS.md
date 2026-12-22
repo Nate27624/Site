@@ -1,5 +1,7 @@
 # Asset inventory and production pipeline
 
+For the current layered homepage and production layout, see [ARCHITECTURE.md](ARCHITECTURE.md). The inventory below includes historical prototype notes; the explicit current production asset list is `tools/runtime-files.json`.
+
 The master reference, clean plate, Orbit manifest and the seven frames used or preloaded by the homepage have been verified in the private repository against the local Git blob identities where available. Remaining inventory entries have not all been rechecked remotely.
 
 | Path | Role/status |

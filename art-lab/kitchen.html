@@ -14,7 +14,7 @@
 <footer>Original visible surfaces are preserved. Small moving details have backing colors. Parts behind other objects may be incomplete. The empty room is a reconstructed background.</footer>
 </main>
 <script type="module">
-import {createKitchen,options} from '../engine/kitchen-sprites.js?v=48';
+import {createKitchen,options} from '../src/rooms/kitchen/kitchen-sprites.js?v=48';
 const $=id=>document.getElementById(id),room=$('room'),pick=$('pick');
 function download(blob,name){
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.download=name;a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);

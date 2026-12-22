@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {createVisualRegistry} from "../src/engine/scene/visual-registry.js";
+const registry=createVisualRegistry();
+const bounds=[0,0,40,20];
+const a=registry.register({id:"pond",label:"Pond",bounds,host:null},{painted:0});
+const b=registry.register({id:"frog",label:"Frog",bounds:[20,5,7,8],host:"pond"},{painted:1});
+bounds[0]=7;
+assert.equal(a.definition.bounds[0],0);
+assert.equal(registry.get("pond"),a);
+assert.equal(registry.get("frog"),b);
+assert.deepEqual(registry.ordered,[a,b]);
+assert.throws(()=>registry.register({id:"pond",bounds},{}),/Duplicate/);
+assert.throws(()=>registry.register({id:"empty",bounds:[0,0,0,10]},{}),/Invalid/);
+console.log("Visual entity registry contracts passed.");

@@ -1,0 +1,14 @@
+{
+  "name": "personal-realm",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "python -m http.server 8000",
+    "build": "python tools/build_site.py",
+    "test": "python tools/run_tests.py",
+    "test:unit": "python tools/run_tests.py --group unit",
+    "test:smoke": "python tools/run_tests.py --group smoke",
+    "profile": "python tools/benchmark_scene.py"
+  }
+}

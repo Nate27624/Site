@@ -1,0 +1,6 @@
+#layered-stage #layered-observatory-rail{z-index:100!important}
+#layered-stage #layered-player{transform:none!important;z-index:2147483646!important;opacity:1!important;width:30px;height:32px;filter:drop-shadow(0 1px 1px #25172866)}
+#layered-stage #layered-player[data-composited-flight]{transform:translate3d(var(--flight-x,0px),var(--flight-y,0px),0)!important}
+#layered-stage #layered-player .bot-wheel{width:11px;height:12px;bottom:0;left:2px;z-index:2}
+#layered-stage #layered-player .bot-wheel-right{left:17px}
+#layered-stage #layered-player .bot-thruster{left:6px;right:3px;bottom:0;height:6px;z-index:5;border-radius:5px;background:#98ffef}

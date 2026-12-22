@@ -1,7 +1,13 @@
+import { createVisualRegistry } from "../scene/visual-registry.js";
+import { createPrinterJob } from "../../rooms/workshop/printer.js";
+import { drawPondTurtle } from "../../rooms/pond/turtle.js";
+import { SCENE_WIDTH, SCENE_HEIGHT } from "../core/scene-space.js";
+import { assignPaintCadence, createFrameBudget, nextPaintTime } from "../animation/paint-scheduler.js";
 (()=>{
 if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
-const controls=$('layered-monitor-motion').parentElement,objects=[],defaults=stage.realmDefaults={};
+const visuals=createVisualRegistry(),objects=visuals.ordered;
+const controls=$('layered-monitor-motion').parentElement,defaults=stage.realmDefaults={};
 const {sin,cos,PI}=Math,tau=2*PI,ink='#301930',gold='#ffe58a',cyan='#a5fbff';
 // One art pixel per backing pixel avoids uploading four times as many
 // pixels on Windows and phone-sized touch screens. Layout stays unchanged.
@@ -78,7 +84,7 @@ function sprite(id,label,box,draw,host=null){
   defaults[id]=box;c.id='layered-'+id;c.className='realm-sprite';stage.append(c);
   enabled=toggle(id,label);
  }
- objects.push({id,c,w,h,density,enabled,parent,draw,at:-100,ctx:c.getContext('2d'),fallBody,fallFlow,fallCrest,get fallDepth(){return fallDepth}});
+ visuals.register({id,label,bounds:box,host},{c,w,h,density,enabled,parent,draw,at:-100,ctx:c.getContext('2d'),fallBody,fallFlow,fallCrest,get fallDepth(){return fallDepth}});
 }
 function oval(x,y,w,h,fill,stroke=null,l=1){
  g.beginPath();g.ellipse(x,y,w,h,0,0,tau);
@@ -447,12 +453,12 @@ sprite('deck-underside','Basement • finished lower stone edge',[605,751,377,46
 
 });
 $('layered-dome').addEventListener('load',()=>{
- const crown=objects.find(o=>o.id==='dome-crown');
+ const crown=visuals.get('dome-crown');
  crown.settled=false;crown.painted=NaN;crown.next=0;
  paused=false;
 });
 $('layered-house').addEventListener('load',()=>{
- const trim=objects.find(o=>o.id==='deck-underside');
+ const trim=visuals.get('deck-underside');
  trim.settled=false;trim.painted=NaN;trim.next=0;
  paused=false;
 });
@@ -1838,7 +1844,7 @@ art('desk-keyboard-left','Study • second keyboard',[932,352,32,13],[1157,455,5
 const accents=stage.accentAtlas=new Image();
 accents.onload=()=>{
  paused=false;
- const crown=objects.find(o=>o.id==='dome-crown');
+ const crown=visuals.get('dome-crown');
  if(crown){crown.settled=false;crown.painted=NaN;crown.next=0}
  stage.dispatchEvent(new Event("accent-atlas-ready"));
 };
@@ -2431,25 +2437,7 @@ const workshopPrints=[
   oval(-3,-16,1.5,2.7,'#c5d9eb');
  }]
 ];
-const printerStorageKey='personalrealm.workshop-print.v1';
-const printMinutes=[34,42,28,37,39,41];
-const printDuration=index=>printMinutes[index]*60_000;
-let activePrint;
-function printerJob(now=Date.now()){
- if(!activePrint){
-  let saved;
-  try{saved=JSON.parse(localStorage.getItem(printerStorageKey))}catch{}
-  const valid=saved&&Number.isInteger(saved.index)&&saved.index>=0&&saved.index<workshopPrints.length
-     &&Number.isFinite(saved.start)&&saved.start>0&&saved.start<=now;
-  // A navigation can start a new job if the old one finished. Once picked,
-  // this document keeps its own job even if another tab comes or goes.
-  activePrint=valid&&now-saved.start<printDuration(saved.index)
-   ? saved : {index:valid?(saved.index+1)%workshopPrints.length:0,start:now};
-  try{localStorage.setItem(printerStorageKey,JSON.stringify(activePrint))}catch{}
- }
- const elapsed=Math.max(0,now-activePrint.start),duration=printDuration(activePrint.index);
- return {index:activePrint.index,progress:Math.min(1,elapsed/duration),remaining:Math.max(0,duration-elapsed)};
-}
+const printerJob=createPrinterJob({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)},workshopPrints.length);
 const printerWindow=new Path2D('M352 110L404 122V157L352 146Z');
 labPart('lab-core','Workshop • 3D printer',[975,577,81,105],[340,69,106,148],
  'M345 98L375 84 375 76 435 88 435 98 440 100 440 110 437 112 437 197 411 212 345 196Z',
@@ -3354,7 +3342,7 @@ function gardenCascade(t,bottom){
   g.fillRect(50,684,218,bottom-684);g.restore();
   g=previous;cascadeCache={bottom,canvas,sheet};
  }
- const water=objects.find(o=>o.id==='water');
+ const water=visuals.get('water');
  const body=water.fallBody,overlay=water.fallFlow;
  if(body.dataset.ready!==String(bottom)){
   if(body.height!==water.fallDepth)body.height=water.fallDepth;
@@ -3410,7 +3398,7 @@ sprite('water','',[0,0,560,340],t=>{
  drawPondFeed(t,false);
  g.drawImage(lilyPads,160,666);
  g.restore();
- gardenCascade(t,objects.find(o=>o.id==='water').fallDepth+605);
+ gardenCascade(t,visuals.get('water').fallDepth+605);
  drawPondFeed(t,true);
 },'koi-pond');
 // Paint the shore on the terrain plane below the roots and pond bank.
@@ -3536,81 +3524,7 @@ nookPart('tree-roots','Cherry tree • shore plants and stones',[78,478,94,56],[
 let turtleState='bank',turtlePose=0,turtleTarget=0,turtleFrame=0,turtleVelocity=0;
 stage.dataset.pondTurtle=turtleState;
 stage.dataset.pondTurtleFacing='waterfall';
-function renderPondTurtle(){
- const p=turtlePose,mix=(a,b,t=p)=>a+(b-a)*t;
- const rise=p*p*(3-2*p),dip=.65*sin(p*PI)*Math.max(0,1-p*2);
- const fill=(d,c)=>{g.fillStyle=c;g.fill(new Path2D(d))};
- g.save();g.translate(40,0);g.scale(-1,1); // Left faces the waterfall.
- oval(mix(18,17),mix(21.6,24.1),mix(13.2,10.6),2.5,'#3b29395e');
- // Draw the cane behind the moving arm. It starts tucked beside the shell
- // and rises into the grip, rather than popping into the finished pose.
- if(p>.12){
-  const lift=Math.min(1,(p-.12)/.72);
-  g.save();g.globalAlpha*=Math.min(1,lift*4);g.translate(mix(27.2,35.3,lift),24.8);
-  g.rotate(mix(-1.16,-.055,lift));g.scale(1,mix(.53,1,lift));
-  const curl=new Path2D('M.3 0Q-.9-6.6 .1-13.2Q.9-17.8 .2-20.3Q-.65-23.4-3.2-22.8Q-5-22.1-4.8-20.5');
-  g.strokeStyle='#4b302c';g.lineWidth=2.6;g.stroke(curl);
-  g.strokeStyle='#b28750';g.lineWidth=1.35;g.stroke(curl);
-  path('#d4b078',.55,.23,-18.6,.18,-16.2,.01,-14.5);
-  g.restore();
- }
- // The same root points hold the feet while the shell pivots over them.
- const knee=mix(9,13,rise),heel=mix(19,22.4,rise),footY=mix(19.7,23,rise);
- fill('M'+(knee-5)+' '+(footY-1.5)+'L'+(knee-2)+' '+(footY-5.4)+' '+(knee+4.4)+' '+(footY-5.6)+' '+(knee+5.2)+' '+(footY-.85)+' '+(knee+1)+' '+(footY+1.9)+' '+(knee-4)+' '+(footY+1.25)+'Z','#626d46');
- fill('M'+(heel-6)+' '+(footY-3.2)+'L'+(heel-.8)+' '+(footY-4.25)+' '+(heel+4)+' '+(footY-.45)+' '+(heel+2)+' '+(footY+1.4)+' '+(heel-4.5)+' '+(footY+1.2)+'Z','#788050');
- // The shell is a single articulated piece from the low stance to the pose.
- g.save();g.translate(17,19+dip);g.rotate(-.79*rise);g.scale(mix(1,.9,rise),mix(1,1.13,rise));g.translate(-17,-19);
- fill('M6 17Q6 12 10 8 14.5 4.6 20.5 5.3 26 6.3 28.5 10.8 30.1 14.1 28 18.4 23.5 21.1 14 20.3 8.5 20 6 17Z','#443b3e');
- fill('M7.5 15.6Q8 11 12 8.3 16 5.8 20.6 6.1 26 7 28 12.1L28.1 16Q24.3 18.7 16 18.9 11 18.8 7.5 15.6Z',
-  ramp(10,7,22,19,'#b5a471','#89794e','#625642','#514442'));
- fill('M8.1 15.3Q12 17.5 17 17.6 23.4 17.8 28 14.5L28.1 16.8 24.5 19 17 20 11 19.2 8.5 18Z','#84714f');
- fill('M12 11L15 8.8 20 8.3 23.8 10.5 22.1 14.3 18.2 16 14.1 14.3Z',
-  ramp(13,9,21,15,'#b5a46d','#9a8657','#79704d'));
- fill('M8.7 12.4L11.4 11.2 13.4 14.7 12 16.4 8.1 15.2Z','#9c8a63');
- fill('M23.8 11.1L25.7 10.1 27.5 12.9 27.5 15.3 24.1 16.9 22.5 14.3Z','#6d6546');
- fill('M14.6 15.1L18.2 16.3 19.6 18 16.8 18.5 12.8 17.6Z','#92805b');
- path('#65583c',.65,10.6,10.6,13,11,14.7,14.1,18.2,16,22.2,14.2,23.8,10.8,26.1,9.8);
- path('#b3a774',.62,13.5,10.1,16.2,8.9,20.2,8.7,21.9,9.2);
- path('#9a875d',.62,9.5,16.2,13.1,17.8,18.2,18.1,24.7,16.9);
- for(let k=0;k<20;k++){
-  g.fillStyle=k%5===0?'#d9b98383':'#5a4e3d6b';
-  g.fillRect(11+(k*7.37)%14,10+(k*3.83)%6,.48,k%4?.55:.75);
- }
- g.restore();
- const hx=mix(31.4,27.6,rise),hy=mix(15.1,7.25,rise)+dip;
- const shX=mix(24.8,20,rise),shY=mix(17,16.15,rise)+dip;
- // The long neck uncurls as the elder rises, then the head bows a touch.
- g.beginPath();g.moveTo(shX,shY);g.quadraticCurveTo(mix(29,23.1,rise),mix(15.1,12.9,rise),hx-1.6,hy+.6);
- g.lineCap='round';g.strokeStyle='#46543e';g.lineWidth=mix(5.2,5.7,rise);g.stroke();
- g.strokeStyle='#85904f';g.lineWidth=mix(3.85,4.3,rise);g.stroke();
- if(p>.27){
-  g.save();g.globalAlpha*=Math.min(1,(p-.27)*2.8);
-  fill('M17.1 17.8Q19.25 14 23.05 13.7L27.4 17.6 26.5 22.8 19.1 24.05 16.4 21.75Z','#6d6048');
-  fill('M18.1 18.0L21.8 15.4 25.9 17.9 25.5 21.6 21.2 22.8 17.6 21.1Z',
-   ramp(19,15,24,23,'#c3ac79','#af9866','#89714e'));
-  path('#6e6147',.65,20,17,23,18.25,25.1,18.4);
-  path('#8e7951',.55,19.6,19.7,22,20.75,25,20.2);
-  g.restore();
- }
- // A continuous hand path settles into the staff grip.
- const handX=mix(27.3,34.8,rise),handY=mix(19.4,15.9,rise);
- const arm=new Path2D('M'+(shX+.5)+' '+(shY-1.4)+'Q'+mix(24,26.1,rise)+' '+mix(19,20,rise)+' '+handX+' '+handY);
- g.strokeStyle='#47563c';g.lineWidth=2.95;g.stroke(arm);
- g.strokeStyle='#8f9a60';g.lineWidth=1.95;g.stroke(arm);
- oval(handX,handY,1.2,.87,'#a2a870');
- g.save();g.translate(hx,hy);g.rotate(mix(.075,-.14,rise)+.19*rise*rise);
- fill('M-4.2 .7Q-4.9-2.4-2.35-3.65 0-4.75 2.3-3 4-1.85 5-.1L4.2 1.9 1.2 3.05-2.4 2.55Z','#4b5a3c');
- fill('M-3.3 .25Q-3.45-2.15-1.65-3.05.35-3.8 2.05-2.35L4.2-.12 3.68 1.42 1 2.25-1.85 1.74Z',
-  ramp(0,-3,0,3,'#aeb271','#949c5f','#7e8b54'));
- if(p<.59){
-  oval(1.55,-.95,1.02,mix(.93,.32,p/.59),'#c5b779');oval(1.68,-.98,.47,mix(.66,.19,p/.59),'#354135');
- }else{
-  path('#454e37',.72,.5,-.84,1.6,-.43,2.53,-.82);
-  path('#d2c58b',.67,.45,-1.95,1.6,-2.35,2.52,-1.94);
- }
- path('#636c45',.58,1.75,1.45,2.55,1.53,3.23,1.12);
- g.restore();g.restore();
-}
+function renderPondTurtle(){drawPondTurtle(g,turtlePose,{oval,ramp,path});}
 sprite('pond-turtle','Pond • waterfall turtle',[109,483,40,29],renderPondTurtle);
 const turtlePerch=objects.at(-1),turtleHit=document.createElement('button');
 turtleHit.id='layered-pond-turtle-hit';turtleHit.type='button';turtleHit.hidden=true;
@@ -3701,11 +3615,11 @@ sprite('thruster','',[0,0,473,166],(t)=>{
  g.globalAlpha=1;
  halo(-10,0,24,'#73f7ff',.40+.08*sin(t*3.6));
 },'rocket');
-const gpuPetals=new URLSearchParams(location.search).get('gpu')==='1'&&window.createRealmPetalGPU?.(objects.find(o=>o.id==='petals').c);
+const gpuPetals=new URLSearchParams(location.search).get('gpu')==='1'&&window.createRealmPetalGPU?.(visuals.get('petals').c);
  stage.dataset.gpuPetals=gpuPetals?.active?'webgl':'canvas';
 let time=0,last=-1,paused=false;
 for(const event of ['lounge-wii-change','lounge-tv-change'])stage.addEventListener(event,()=>{
- paused=false;const tv=objects.find(o=>o.id==='mountain-screen');
+ paused=false;const tv=visuals.get('mountain-screen');
  tv.next=0;tv.settled=false;tv.painted=NaN;
 });
 const costs={};
@@ -3721,7 +3635,7 @@ function clearStaticBatches(){
  batches=[];batchKey='';
 }
 function syncStaticBatches(){
- const W=1344,H=756;
+ const W=SCENE_WIDTH,H=SCENE_HEIGHT;
  if(stage.classList.contains('layout-editing')||stage.dataset.foundation!=='raw'){clearStaticBatches();return}
  const layers=[...stage.children].filter(e=>e.style.zIndex!==''&&!e.hidden&&!e.dataset.staticBatch).sort((a,b)=>Number(a.style.zIndex)-Number(b.style.zIndex));
  const eligible=new Map(objects.filter(o=>staticDecor.has(o.id)&&o.settled&&!o.parent&&!o.c.hidden&&(!o.c.style.transform||o.c.style.transform==='rotate(0deg)')).map(o=>[o.c,o]));
@@ -3765,31 +3679,10 @@ function syncStaticBatches(){
 let cursor=0;
 // Keep a fixed phase per sprite. Advancing to the next wall-clock slot skips
 // missed work without synchronizing all the sprites on the recovery frame.
-const prominent=new Set(['water','orrery','star-dial','garden-glass','thruster','petals','pond-petals','lab-puppy','windmill','star-projector','napping-cat','open-journal']);
-const lighting=new Set(['mountain-screen','monitor-glow','table-light','tea-light','desk-lamp','reading-lamp','pond-lamp','star-beam','library-dust']);
-const distant=new Set(['west-isle','east-isle','sky-city','sakura-isle']);
-const phases=new Map();
-for(const o of objects){
- const slots=compactRaster
-  ? o.id==='water'||o.id==='orrery'||o.id==='mountain-screen'?2
-   : prominent.has(o.id)?3:lighting.has(o.id)||distant.has(o.id)?7:4
-  : prominent.has(o.id)?2:o.id==='mountain-screen'?3:lighting.has(o.id)?6:o.id==='sky-city'?3:distant.has(o.id)?4:3;
- o.period=slots*1000/60;
- const phase=phases.get(slots)||0;
- o.offset=phase*1000/60;
- phases.set(slots,(phase+1)%slots);
- o.next=0;
-}
+assignPaintCadence(objects,compactRaster);
 const profiling=new URLSearchParams(location.search).get('debug')==='1';
 if(profiling)stage.roomProfile=costs;
-let budget=4,healthy=0;
-function adjustBudget(delta){
- // Only background paints are deferrable. Drop quickly on misses and
- // recover gradually to avoid oscillation. Ignore suspended tabs.
- if(delta<=0||delta>250){healthy=0;budget=4;return}
- if(delta>20){healthy=0;budget=Math.max(1.5,budget-.5)}
- else if(++healthy>=12){healthy=0;budget=Math.min(5,budget+.25)}
-}
+const frameBudget=createFrameBudget();
 let roomRAF=null;
 function queueRoomFrame(){if(roomRAF===null&&!document.hidden)roomRAF=requestAnimationFrame(frame)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(roomRAF!==null)cancelAnimationFrame(roomRAF);roomRAF=null;}else{last=performance.now();queueRoomFrame()}});
@@ -3799,7 +3692,8 @@ function frame(ms){
  // the atlases instead of painting blank placeholders and immediately repainting.
  if(!atlasSettled||!accents.complete){last=ms;return}
  const frameStart=performance.now();
- adjustBudget(ms-last);
+ frameBudget.adjust(ms-last);
+ const budget=frameBudget.value;
  const due=[];
  const editing=stage.classList.contains('layout-editing');
  const freeze=editing||reduce.matches||!motion.checked||document.hidden||document.documentElement.classList.contains('profile-static');
@@ -3851,7 +3745,7 @@ function frame(ms){
   if(libraryIds.includes(id))o.lastShelfStart=time-shelves.get(id).start>=2.5?shelves.get(id).start:null;
   cursor=(index+1)%count;painted++;
   const period=id==='mountain-screen'&&(stage.dataset.loungeWii==='playing'||stage.wiiBootAt!=null)?1000/30:o.period;
-  o.next=o.offset+(Math.floor((ms+.4-o.offset)/period)+1)*period;
+  o.next=nextPaintTime(o.offset,period,ms);
   if(id==='petals'&&gpuPetals?.active){gpuPetals.draw(time,age);continue}
   g=o.ctx;g.setTransform(o.density,0,0,o.density,0,0);g.clearRect(0,0,w,c.height/o.density);g.save();
   g.lineJoin='round';g.lineCap='round';const started=profiling?performance.now():0;
@@ -3904,121 +3798,4 @@ stage.addEventListener('click',e=>{
  else toggleShelf(hit.id,time)}
 });
 queueRoomFrame();
-})();
-(()=>{
-if(!document.documentElement.classList.contains('layered-home'))return;
-const $=id=>document.getElementById(id),stage=$('layered-stage');
-const W=1344,H=756,defaults={...stage.realmDefaults,...($('layered-kitchen')?{kitchen:[27,0,523,424]}:{}),"sofa":[315,326,361,139],"rug":[312,426,356,121],"coffee-table":[425,405,158,114],"workstation":[861,333,273,111],"desk-monitors":[907,301,177,66],"desk-chair":[957,377,73,92],"potted-plant":[1273,379,52,60],"blossom-tree":[20,320,211,196],"koi-pond":[12,484,448,256],"stair-rail-left":[497,476,190,236],"stair-rail-right":[658,472,150,211],"terrace-fence":[520,195,330,137],"rocket":[900,40,250,88]},ids=Object.keys(defaults);
-const baseOrder=['dome','rocket','house','greenhouse',...($('layered-kitchen')?['kitchen']:[]),'rug','rails','player-fx','sofa','workstation','coffee-table','desk-monitors','desk-chair','potted-plant','blossom-tree','koi-pond','terrace-fence',...Object.keys(stage.realmDefaults||{}),'stair-rail-left','stair-rail-right'];
-const behind={"garden-vines":["garden-carpet","reading-chair","garden-table","tea-light","garden-blooms"],"library-dust":["sofa","napping-cat","coffee-table"],"study-balustrade":["balcony-palm"],"house":["dome-lights","deck-underside"],"dome":["west-isle","east-isle","sky-city","sakura-isle","dome-crown"],"blossom-tree":["sun-banner","pond-bank-weathering","cherry-soil"],"koi-pond":["cherry-soil-apron"],"workstation":["study-rug","monitor-glow","gallery-print","hanging-pot"],"potted-plant":["wall-vault","portrait"],"orrery":["dome-harness"],"desk-chair":["desk-keyboard-left"]};
-const inserted=new Set(Object.values(behind).flat());
-const defaultOrder=baseOrder.filter(id=>!inserted.has(id)).flatMap(id=>[...(behind[id]||[]),id]);
-function place(el,b,a){const [x,y,w,h]=b;Object.assign(el.style,{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%',transformOrigin:'50% 50%',transform:`rotate(${a}deg)`})}
-for(const id of ids){const el=$('layered-'+id);el.draggable=false;place(el,defaults[id],0)}
-for(const [index,id] of defaultOrder.entries()){
- const el=$('layered-'+id);if(el)el.style.zIndex=String((index+1)*10)
-}
-stage.dispatchEvent(new CustomEvent('layered-layout-change',{detail:{...defaults,rotations:{},layerOrder:defaultOrder}}));
-})();
-(()=>{
- const stage=document.getElementById('layered-stage');
- if(!stage||!document.documentElement.classList.contains('layered-home'))return;
- const host=document.createElement('div');document.body.append(host);
- const root=host.attachShadow({mode:'open'});
- root.innerHTML=`<style>
- *{box-sizing:border-box}
- dialog{width:min(790px,95vw);max-width:95vw;max-height:94dvh;padding:0;border:2px solid #ffca82;border-radius:24px;background:#282440;color:#fff1d1;font:15px/1.4 system-ui,sans-serif;box-shadow:0 20px 90px #0e082fa6;overflow:auto;color-scheme:light}
- dialog::backdrop{background:#110e29a8;backdrop-filter:blur(5px)}
- header,footer,nav,.brand,.tools{display:flex;align-items:center;gap:10px}
- header{padding:16px 20px;border-bottom:1px solid #ffffff1a;justify-content:space-between}
- h1,h2,p{margin:0}h1{font: bold 25px Georgia,serif}
- button{border:none;font:inherit;font-weight:650;color:inherit;cursor:pointer;background:#ffffff10;border-radius:12px;padding:10px 14px}
- button:hover{filter:brightness(1.1);background-color:#ffffff23}
- button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #54bbcb;outline-offset:1px}
- #write{background:#ffca85;color:#40263a}#close{font:24px/1 system-ui;padding:7px 12px}
- .layout{display:grid;grid-template-columns:230px minmax(0,1fr);padding:18px;gap:16px}
- aside{min-width:0}nav{gap:3px;margin-bottom:12px}nav button{flex:1;font-size:14px;padding:8px}
- nav [aria-pressed=true]{background:#514669;color:#ffe09e}
- #list{display:grid;gap:8px;max-height:354px;overflow:auto;padding:3px}
- #list button{display:flex;text-align:left;min-width:0;align-items:center;gap:11px;padding:13px 9px;border:1px solid transparent}
- #list [aria-current=true]{border-color:#d7a05f;background:#483650}
- #list span,#list b,#list small{min-width:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- small{color:#d9c7d8;font-size:12px;font-weight:500;margin-top:4px}
- #list i{font:25px Georgia;color:#ffcf91}#list p{font-size:14px;color:#d9c7d8;padding:8px}
- article{position:relative;min-height:370px;display:flex;flex-direction:column;background:linear-gradient(120deg,#fff8dc,#f9e6ba);color:#472d38;padding:26px 30px 18px;border-radius:13px;box-shadow:inset 0 0 0 5px #fff3d4,inset 0 0 0 6px #cf975876,0 6px 0 #17142e}
- article h2{font: bold 24px/1.2 Georgia;margin:8px 65px 18px 0}
- .stamp{position:absolute;top:24px;right:22px;transform:rotate(8deg);background:#473460;border:3px dotted #fff1cd;box-shadow:0 0 0 1px #bd9155;padding:4px}
- .eyebrow{font-size:11px;letter-spacing:1.7px;text-transform:uppercase;font-weight:800;color:#995333}
- .lines{font:18px/30px Georgia,serif;background:repeating-linear-gradient(transparent 0 29px,#86694133 29px 30px);white-space:pre-wrap;overflow-wrap:anywhere}
- footer{margin-top:auto;padding-top:20px;justify-content:space-between;font-size:12px;color:#815541}
- footer button{background:#e3c39066;color:#603843}footer button:hover{background:#e3c390}
- input,textarea{border:0;background:transparent;color:inherit;width:100%;padding:0;display:block}
- input{font:18px Georgia;border-bottom:1px solid #c8aa80;padding:6px 0;margin:0 0 12px}
- input[name=title]{font-weight:bold;font-size:22px}
- textarea{resize:vertical;min-height:180px}
- [hidden]{display:none!important}
- @media(max-width:650px){
- .layout{grid-template-columns:1fr;padding:12px;gap:10px}#list{display:flex;max-height:90px}#list button{flex:0 0 175px;padding:7px}nav{margin:0}header{padding:10px}h1{font-size:20px}.brand svg{display:none}article{padding:18px;min-height:310px}.lines{font-size:16px}.tools{gap:5px}#write{font-size:13px}
- }
- @media(prefers-reduced-motion:no-preference){dialog[open]{animation:appear .25s ease-out}@keyframes appear{from{opacity:0;transform:translateY(12px) scale(.97)}}}
- </style>
- <dialog aria-labelledby="title">
- <header><div class="brand"><svg width="34" height="30" viewBox="0 0 34 30" fill="#ffda91" stroke="#543045" stroke-width="1.5"><path d="M2 9L17 1 32 9V27H2Z"/><path fill="#fff4cd" d="M6 4H28V21H6Z"/><path d="M2 9L17 20 32 9V27H2Z"/><circle cx="17" cy="19" r="4" fill="#d85340"/></svg><h1 id="title">Mailbox</h1></div><div class="tools"><button id="write">✎ Write a letter</button><button id="close" aria-label="Close mailbox">×</button></div></header>
- <div class="layout"><aside><nav aria-label="Folders"><button id="inbox">Inbox</button><button id="drafts">Drafts</button></nav><div id="list"></div></aside>
- <article><div id="read"><div class="stamp"><svg width="42" height="46" viewBox="0 0 42 46"><circle cx="21" cy="22" r="11" fill="#f4ae7e"/><path fill="#e58778" d="M10 21Q21 23 31 17Q28 10 18 12Z"/><ellipse cx="21" cy="22" rx="20" ry="4" fill="none" stroke="#fff1ab" stroke-width="2" transform="rotate(-25 21 22)"/><path fill="#fffbc5" d="M7 3l1 4 4 1-4 1-1 4-1-4-4-1 4-1ZM35 33l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/></svg></div><div class="eyebrow">From the observatory</div><h2>Welcome aboard</h2><p class="lines">Dear explorer,
-
-The kettle’s on, the koi are awake, and the telescope is yours for the evening.
-
-When you have a minute, try tipping the books on the shelf. A little magic puts them back in order.
-
-Until next time,
-The Observatory Keeper</p></div>
- <div id="compose" hidden><div class="eyebrow">Unsent letter</div><input name="to" aria-label="Recipient" placeholder="To…" maxlength="120"><input name="title" aria-label="Subject" placeholder="Subject" maxlength="100"><textarea class="lines" aria-label="Letter" placeholder="Dear…" maxlength="12000"></textarea></div>
- <footer><span id="status" role="status"></span><button id="save" hidden>Save draft</button></footer>
- </article></div></dialog>`;
- const $=s=>root.querySelector(s),dialog=$('dialog'),list=$('#list'),status=$('#status');
- const key='personalrealm.mail.drafts.v1',fields=Array.from(root.querySelectorAll('input,textarea'));
- let drafts=[],active=null,folder='inbox';
- try{const data=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(data))drafts=data.filter(d=>d&&typeof d.title==='string')}catch{}
- function renderList(){
-  $('#inbox').setAttribute('aria-pressed',String(folder==='inbox'));
-  $('#drafts').setAttribute('aria-pressed',String(folder==='drafts'));
-  list.replaceChildren();
-  const letters=folder==='inbox'?[{title:'Welcome aboard',to:'Observatory Keeper'}]:drafts;
-  for(const d of letters){
-   const b=document.createElement('button');
-   b.innerHTML='<i aria-hidden="true">✉</i><span><b></b><small></small></span>';
-   b.querySelector('b').textContent=d.title||'Untitled letter';
-   b.querySelector('small').textContent=folder==='inbox'?d.to:'To '+(d.to||'…');
-   b.setAttribute('aria-current',String(folder==='inbox'||active===d));
-   b.onclick=()=>show(folder==='inbox'?null:d);list.append(b);
-  }
-  if(!letters.length){const p=document.createElement('p');p.textContent='No saved drafts yet.';list.append(p)}
- }
- function show(d){
-  active=d;folder=d?'drafts':'inbox';
-  $('#read').hidden=!!d;$('#compose').hidden=$('#save').hidden=!d;
-  if(d)fields.forEach((f,i)=>f.value=[d.to,d.title,d.body][i]||'');
-  status.textContent=d?'Drafts stay in this browser. Sending is not available yet.':'✦   Observatory Post';
-  renderList();
- }
- function save(){
-  if(!active)return;
-  [active.to,active.title,active.body]=fields.map(f=>f.value);
-  const empty=!fields.some(f=>f.value.trim());
-  if(empty)drafts=drafts.filter(d=>d!==active);
-  else if(!drafts.includes(active))drafts.unshift(active);
-  try{localStorage.setItem(key,JSON.stringify(drafts));status.textContent=empty?'Empty draft · Unsent':'Saved in this browser · Unsent'}
-  catch{status.textContent='Storage unavailable. This draft is only in memory.'}
-  renderList();
- }
- function write(){show({to:'',title:'',body:''});fields[0].focus()}
- $('#compose').addEventListener('input',save);$('#save').onclick=save;
- $('#write').onclick=write;$('#inbox').onclick=()=>show(null);
- $('#drafts').onclick=()=>drafts.length?show(drafts[0]):write();
- $('#close').onclick=()=>dialog.close();
- dialog.addEventListener('click',e=>{if(e.target===dialog){
-  const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
- }});
- stage.addEventListener('open-mailbox',()=>{show(null);dialog.showModal()});
 })();

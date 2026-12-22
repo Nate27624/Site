@@ -17,7 +17,7 @@ with sync_playwright() as p:
  b=p.chromium.launch()
  page=b.new_page(viewport={'width':1366,'height':900})
  def inject(route):
-  script=(root/'engine/layered-editor.js').read_text()
+  script=(root/'src/engine/render/layered-editor.js').read_text()
   needle=" prepareLilyPads(c);\n pool.style.opacity"
   assert needle in script
   script=script.replace(needle,""" prepareLilyPads(c);
@@ -29,7 +29,7 @@ with sync_playwright() as p:
  pool.style.opacity""",1)
   route.fulfill(body=script, content_type='application/javascript')
  page.route('**/assets/layered/pond-startup-v1.webp',lambda r:r.fulfill(status=404,body=''))
- page.route('**/engine/layered-editor.js?*',inject)
+ page.route('**/src/engine/render/layered-editor.js?*',inject)
  page.goto(f'http://127.0.0.1:{server.server_port}/?view=full',wait_until='domcontentloaded')
  page.wait_for_function("window.pondStartupBake",timeout=60000)
  data=page.evaluate("window.pondStartupBake.split(',')[1]")

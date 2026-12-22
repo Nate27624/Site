@@ -1,6 +1,6 @@
 # Site agent instructions — December 12, 2026
 
-Read HANDOFF.md, docs/DESIGN.md and docs/ASSETS.md. Preserve the approved master art. User priorities: one unified live interactive website, visible progress, and correct clipping at stairs/railings.
+Read docs/ARCHITECTURE.md, docs/DESIGN.md and docs/ASSETS.md. HANDOFF.md is historical context. Preserve the approved master art. User priorities: one unified live interactive website, visible progress, and correct clipping at stairs/railings.
 
 ## Shared delivery contract
 
@@ -8,7 +8,7 @@ Read HANDOFF.md, docs/DESIGN.md and docs/ASSETS.md. Preserve the approved master
 - Shared combined candidate preview: https://nate27624.github.io/Site/art-lab/parallel.html?preset=combined
 - Separate labs are useful for diagnostics, not a completed user-facing deliverable. Prefer wiring usable work into the shared combined preview and then the interactive homepage as soon as it is safe.
 - If working on a branch, open or update a PR with exact asset paths, anchors, dependencies, and preview integration instructions. Coordinate with the integration engineer; never overwrite unrelated concurrent work, force-push, or merge unreviewed conflicts. Re-fetch main before editing shared files.
-- Pages publishes from main only and uses an explicit runtime asset allowlist. For each new runtime asset ensure it is staged by .github/workflows/pages.yml. Do not publish private content, original development files, or secrets.
+- Pages publishes from main only and uses tools/build_site.py and tools/runtime-files.json as the explicit runtime allowlist. Add each new runtime asset to the manifest and exercise the generated build. Do not publish private content, original development files, or secrets.
 - Every handoff must state commit/PR, exact live preview URL, Pages run status, tests and remaining visual limitations. A branch commit alone is NOT a live update. Do not claim deployed until the relevant Pages run succeeds; distinguish deployed from visually accepted.
 - Prioritize usable integrated work over more isolated sprite batches. Keep homepage functional; incomplete replacements can be opt-in on the shared combined preview.
 

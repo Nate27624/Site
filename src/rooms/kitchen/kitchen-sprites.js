@@ -141,7 +141,7 @@ function canvas(w=W,h=H){
  const c=document.createElement('canvas');c.width=w;c.height=h;return c;
 }
 async function art(name){
- const im=new Image();im.src=new URL('../assets/layered/'+name+'.svg',import.meta.url);
+ const im=new Image();im.src=new URL('../../../assets/layered/'+name+'.svg',import.meta.url);
  await im.decode();const c=canvas(),g=c.getContext('2d',{willReadFrequently:true});
  g.drawImage(im,0,0);return g.getImageData(0,0,W,H);
 }
@@ -504,7 +504,7 @@ export function animateKitchen({root,byId}){
  // Register the stone reveal and the moving sky in a single coordinate
  // system. The narrow shaded return at the right is part of the arch.
  const concept=new Image();
- concept.src=new URL('../assets/layered/realm-concept.webp',import.meta.url);
+ concept.src=new URL('../../../assets/layered/realm-concept.webp',import.meta.url);
  const masonry=new Path2D('M9 177V72C9 39 36 13 61 13C88 11 110 31 110 66V164L101 167 89 164 21 179Z');
  const opening=new Path2D('M21 179V76C21 49 39 31 58 29C77 28 89 44 89 69V165Z');
  layer('portal-vortex',828,315,185,300,(g,t,age)=>{

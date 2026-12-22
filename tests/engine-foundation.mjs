@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { clearSegment, inPolygon, interpolateProfile, pointSegmentDistance, routeGraph } from "../engine/core/geometry.mjs";
-import { createSceneModel, PlaneRole, SurfaceTier } from "../engine/scene/scene-model.mjs";
-import { PlaneRenderer } from "../engine/render/plane-renderer.mjs";
-import { ObjectAnimator, AnimationPolicy } from "../engine/animation/object-animator.mjs";
+import { clearSegment, inPolygon, interpolateProfile, pointSegmentDistance, routeGraph } from "../legacy/engine/core/geometry.mjs";
+import { createSceneModel, PlaneRole, SurfaceTier } from "../legacy/engine/scene/scene-model.mjs";
+import { PlaneRenderer } from "../legacy/engine/render/plane-renderer.mjs";
+import { ObjectAnimator, AnimationPolicy } from "../legacy/engine/animation/object-animator.mjs";
 
 assert.equal(inPolygon([5, 5], [[0, 0], [10, 0], [10, 10], [0, 10]]), true);
 assert.equal(inPolygon([15, 5], [[0, 0], [10, 0], [10, 10], [0, 10]]), false);

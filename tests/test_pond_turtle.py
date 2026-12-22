@@ -39,14 +39,14 @@ try:
             }""")
             page.wait_for_function("""() => {
                 const c=document.getElementById('layered-tree-roots'),g=c.getContext('2d');
-                return g.getImageData(72,26,1,1).data[3]===0 &&
-                       g.getImageData(48,74,1,1).data[3]>160;
+                const d=c.width/94,a=(x,y)=>g.getImageData(Math.floor(x*d),Math.floor(y*d),1,1).data[3];
+                return a(36,13)===0 && a(24,37)>160;
             }""")
             expect(shore).to_be_visible()
             expect(stage).to_have_attribute('data-pond-turtle', 'bank')
             expect(stage).to_have_attribute('data-pond-turtle-facing', 'waterfall')
             assert turtle.evaluate("""c=>{
-                const g=c.getContext('2d'),a=(x,y)=>g.getImageData(x*2,y*2,1,1).data[3];
+                const g=c.getContext('2d'),a=(x,y)=>g.getImageData(Math.floor(x*c.width/40),Math.floor(y*c.height/29),1,1).data[3];
                 return a(6,15)>150&&a(10,8)===0;
             }"""), 'The low head should be on the waterfall-facing left.'
             before=turtle.evaluate('c=>c.toDataURL()')
@@ -78,7 +78,7 @@ try:
             expect(turtle).to_be_visible()
             assert turtle.bounding_box()==anchor
             assert turtle.evaluate("""c=>{
-                const g=c.getContext('2d'),p=(x,y)=>g.getImageData(x*2,y*2,1,1).data;
+                const g=c.getContext('2d'),p=(x,y)=>g.getImageData(Math.floor(x*c.width/40),Math.floor(y*c.height/29),1,1).data;
                 const cane=p(5,12);
                 return p(10,8)[3]>200&&p(18,22)[3]>200&&cane[3]>180&&cane[0]>cane[1];
             }"""), 'The turtle raises its head and keeps its feet on the bank.'

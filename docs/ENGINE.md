@@ -1,4 +1,6 @@
-# Game engine boundaries
+# Legacy engine boundaries (historical)
+
+**Current architecture:** see [ARCHITECTURE.md](ARCHITECTURE.md). This document describes the older modular diagnostic renderer now under `legacy/engine/`.
 
 The live homepage keeps its dependency-free static deployment, but rendering is now divided into browser ES modules under `engine/`.
 

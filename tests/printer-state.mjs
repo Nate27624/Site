@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { createPrinterJob } from "../src/rooms/workshop/printer.js";
+const values=new Map();
+const storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
+const start=1_000_000;
+const first=createPrinterJob(storage,6);
+assert.deepEqual(first(start),{index:0,progress:0,remaining:34*60_000});
+assert.equal(first(start+17*60_000).progress,.5);
+assert.equal(first(start+35*60_000).progress,1);
+assert.equal(first(start+90*60_000).index,0);
+const second=createPrinterJob(storage,6);
+assert.equal(second(start+90*60_000).index,1);
+assert.equal(second(start+90*60_000).remaining,42*60_000);
+assert.equal(first(start+90*60_000).index,0);
+console.log("Printer persistence and completed-job lifecycle passed.");

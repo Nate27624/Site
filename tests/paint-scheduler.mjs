@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import { assignPaintCadence, createFrameBudget, nextPaintTime } from "../src/engine/animation/paint-scheduler.js";
+import { SCENE_WIDTH, SCENE_HEIGHT, inside, segmentDistance } from "../src/engine/core/scene-space.js";
+
+assert.equal(SCENE_WIDTH / SCENE_HEIGHT, 16 / 9);
+assert.equal(inside(5,5,[[0,0],[10,0],[10,10],[0,10]]),true);
+assert.equal(inside(20,5,[[0,0],[10,0],[10,10],[0,10]]),false);
+assert.equal(segmentDistance(5,3,[0,0],[10,0]),3);
+assert.equal(segmentDistance(3,4,[0,0],[0,0]),5);
+const layers = ["water","orrery","mountain-screen","west-isle","desk-lamp","foo"].map(id=>({id}));
+assignPaintCadence(layers,true);
+assert.deepEqual(layers.map(o=>Math.round(o.period*60/1000)),[2,2,2,7,7,4]);
+assert.equal(layers[1].offset,1000/60);
+assignPaintCadence(layers,false);
+assert.deepEqual(layers.map(o=>Math.round(o.period*60/1000)),[2,2,3,4,6,3]);
+const budget = createFrameBudget();
+assert.equal(budget.value,4);
+for(let i=0;i<20;i++) budget.adjust(30);
+assert.equal(budget.value,1.5);
+for(let i=0;i<12;i++) budget.adjust(16);
+assert.equal(budget.value,1.75);
+budget.adjust(500);
+assert.equal(budget.value,4);
+assert.equal(nextPaintTime(0,1000/30,0),1000/30);
+console.log("Scene coordinate and paint scheduling contracts passed.");

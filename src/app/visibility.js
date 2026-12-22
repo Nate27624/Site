@@ -1,0 +1,1 @@
+document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('realm-background',document.hidden));document.documentElement.classList.toggle('realm-background',document.hidden);

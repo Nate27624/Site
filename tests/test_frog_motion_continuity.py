@@ -19,10 +19,10 @@ try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(reduced_motion='reduce')
-        code = (root / 'engine/layered-editor.js').read_text()
+        code = (root / 'src/engine/render/layered-editor.js').read_text()
         code = code.replace("frogHit.addEventListener('click',event=>{",
                             "window.frogMotionTest=paintFrogFlight;frogHit.addEventListener('click',event=>{", 1)
-        page.route('**/engine/layered-editor.js*', lambda route:
+        page.route('**/src/engine/render/layered-editor.js*', lambda route:
                    route.fulfill(body=code, content_type='text/javascript'))
         page.goto(f'http://127.0.0.1:{server.server_port}/?view=full')
         page.locator('#layered-pond-frog-hit').wait_for(state='visible')

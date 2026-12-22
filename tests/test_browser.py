@@ -43,18 +43,28 @@ with sync_playwright() as p:
             route.fulfill(path=path, headers={'Access-Control-Allow-Origin':'*'})
     def engine_module(route):
         path = (root / unquote(urlsplit(route.request.url).path).lstrip('/')).resolve()
-        if not path.is_relative_to(root / 'engine') or not path.is_file():
+        if not (path.is_relative_to(root / 'legacy/engine') or path.is_relative_to(root / 'src')) or not path.is_file():
             route.fulfill(status=404)
         else:
-            route.fulfill(path=path, content_type='text/javascript', headers={'Access-Control-Allow-Origin':'*'})
-    page.context.route('**/engine/**', engine_module)
+            route.fulfill(path=path, content_type='text/css' if path.suffix=='.css' else 'text/javascript', headers={'Access-Control-Allow-Origin':'*'})
+    def lab_file(route):
+        path=(root / unquote(urlsplit(route.request.url).path).lstrip('/')).resolve()
+        if not path.is_relative_to(root/'art-lab') or not path.is_file():
+            route.fulfill(status=404)
+        else:
+            route.fulfill(path=path, headers={'Access-Control-Allow-Origin':'*'})
+    page.context.route('**/art-lab/**',lab_file)
+    page.context.route('**/legacy/engine/**', engine_module)
+    page.context.route('**/src/**', engine_module)
     page.route('**/assets/**', asset)
     if real_art:
         # Exercise the actual homepage URL, not the standalone stair demo.
         candidate = browser.new_page(viewport={'width': 1200, 'height': 900})
         candidate_errors = []
         candidate.on('pageerror', lambda e: candidate_errors.append(e.stack or str(e)))
-        candidate.route('**/engine/**', engine_module)
+        candidate.route('**/art-lab/**',lab_file)
+        candidate.route('**/legacy/engine/**', engine_module)
+        candidate.route('**/src/**', engine_module)
         candidate.route('**/assets/**', asset)
         candidate.route('https://site.test/?view=full&stairs=independent',
                         lambda route: route.fulfill(path=root/'index.html', content_type='text/html'))
@@ -170,7 +180,9 @@ with sync_playwright() as p:
         rails = browser.new_page(viewport={'width': 1200, 'height': 900})
         rail_errors = []
         rails.on('pageerror', lambda e: rail_errors.append(str(e)))
-        rails.route('**/engine/**', engine_module)
+        rails.route('**/art-lab/**',lab_file)
+        rails.route('**/legacy/engine/**', engine_module)
+        rails.route('**/src/**', engine_module)
         rails.route('**/assets/**', asset)
         rail_url = 'https://site.test/?view=full&stairs=independent&rails=independent'
         rails.route(rail_url, lambda route: route.fulfill(path=root/'index.html', content_type='text/html'))
@@ -211,10 +223,16 @@ with sync_playwright() as p:
         check(not rail_errors)
         rails.close()
     page.clock.install()
-    page.evaluate('''window.framesRun=0; const orig=requestAnimationFrame;
+    page.add_init_script('''window.framesRun=0; const orig=requestAnimationFrame;
         window.requestAnimationFrame=cb=>orig(t=>{window.framesRun++;cb(t)});''')
-    page.set_content((root / 'index.html').read_text(encoding='utf-8').replace('<head>', '<head><base href="https://site.test/">'))
+    legacy_url = 'https://site.test/?scene=legacy'
+    page.route(legacy_url, lambda route: route.fulfill(path=root/'index.html', content_type='text/html'))
+    page.route('**/art-lab/authored-lounge.js',
+               lambda route: route.fulfill(path=root/'art-lab/authored-lounge.js',
+                                           content_type='text/javascript'))
+    page.goto(legacy_url, wait_until="domcontentloaded")
     page.wait_for_function("document.getElementById('scene').dataset.engineLayers === 'modular'")
+    page.clock.pause_at(page.evaluate("Date.now()")+1)
     check(page.evaluate("engineSceneModel.objects.length===spots.length && engineObjectAnimator.list().every(o=>o.animation.idle&&o.animation.reaction)"))
     pos = lambda: page.locator('#orbit').evaluate('(e)=>[e.style.left,e.style.top]')
     point = lambda name: page.evaluate("(name)=>{const e=document.createElement('span');e.style.left=points[name][0]+'%';e.style.top=points[name][1]+'%';return [e.style.left,e.style.top]}", name)

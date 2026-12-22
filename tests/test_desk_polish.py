@@ -19,10 +19,10 @@ try:
             if reduced=='no-preference':
                 # Expose the actual renderer to sample fixed angles without
                 # adding a test hook to the published bundle.
-                player_js = (root / 'engine/layered-player.js').read_text()
+                player_js = (root / 'src/player/layered-player.js').read_text()
                 source = player_js.replace('function stopDeskSwivel(){',
                     'window.testRenderDesk=deskPose;function stopDeskSwivel(){',1)
-                page.route('**/engine/layered-player.js*',lambda route:
+                page.route('**/src/player/layered-player.js*',lambda route:
                     route.fulfill(body=source,content_type='text/javascript'))
             page.goto(f'http://127.0.0.1:{server.server_port}/')
             page.wait_for_function("document.getElementById('layered-desk-chair').naturalWidth > 0")

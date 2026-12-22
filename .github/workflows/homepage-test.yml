@@ -1,61 +1,56 @@
 name: Homepage browser acceptance
 on:
   workflow_dispatch:
+  pull_request:
+    paths: ['index.html', 'src/**', 'legacy/**', 'assets/**', 'tests/**', 'tools/**', 'art-lab/**', 'requirements-dev.txt', 'package.json', '.github/workflows/homepage-test.yml']
   push:
     branches: [main]
-    paths:
-      - index.html
-      - engine/**
-      - tests/test_browser.py
-      - tests/test_layered_home.py
-      - tests/test_startup_layers.py
-      - assets/layered/**
-      - tests/test_kitchen_parts.py
-      - assets/objects/kitchen-parts/**
-      - assets/objects/lab-parts/**
-      - assets/objects/observatory-parts/**
-      - assets/objects/outdoor-parts/**
-      - assets/objects/wall-parts/**
-      - tests/test_wall_parts.py
-      - tests/test_outdoor_parts.py
-      - tests/test_lab_parts.py
-      - tests/test_observatory_parts.py
-      - tests/test_sprite_review.py
-      - tests/sprite-extraction.cjs
-      - assets/environments/house-clean-v1.png
-      - assets/objects/desk-chair/clean-backing.svg
-      - assets/objects/desk-chair/swivel.png
-      - assets/objects/desk-chair/sprite.svg
-      - assets/characters/orbit/frames/**
-      - .github/workflows/homepage-test.yml
+    paths: ['index.html', 'src/**', 'legacy/**', 'assets/**', 'tests/**', 'tools/**', 'art-lab/**', 'requirements-dev.txt', 'package.json', '.github/workflows/homepage-test.yml']
 permissions:
   contents: read
 jobs:
-  browser:
+  unit:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/run_tests.py --group unit
+      - run: python tools/build_site.py
+  modern:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/4', '2/4', '3/4', '4/4']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install playwright pillow
+      - run: pip install -r requirements-dev.txt
       - run: python -m playwright install --with-deps chromium
-      - run: python tests/test_startup_layers.py
-      - run: python tests/test_layered_home.py
-      - run: python tests/test_kitchen_parts.py
-      - run: python tests/test_lab_parts.py
-      - run: python tests/test_observatory_parts.py
-      - run: python tests/test_outdoor_parts.py
-      - run: python tests/test_wall_parts.py
-      - run: node tests/sprite-extraction.cjs
-      - run: node tests/engine-foundation.mjs
-      - run: python tests/test_sprite_review.py
-      - run: python tests/test_browser.py
+      - run: python tools/run_tests.py --group interaction --shard ${{ matrix.shard }}
+  legacy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python tools/run_tests.py --group legacy
       - run: SITE_REAL_ART=1 SITE_SCREENSHOTS=homepage-screenshots python tests/test_browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: homepage-browser-screenshots
+          name: legacy-browser-screenshots
           path: homepage-screenshots/
           if-no-files-found: ignore

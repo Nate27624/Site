@@ -1,0 +1,1 @@
+(()=>{const p=new URLSearchParams(location.search);if(p.get('scene')==='layered'||((location.protocol==='https:'||location.protocol==='http:')&&[...p.keys()].every(k=>k==='view'||k==='v'||k==='gpu'||k==='batch'||k==='debug'||k==='render')&&(!p.has('view')||p.get('view')==='full')))document.documentElement.classList.add('layered-home')})();
