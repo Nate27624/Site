@@ -62,3 +62,58 @@ varies. The repeated tests and exact paint counts support avoiding
 redundant stationary canvas work, not a claim of faster startup or a
 uniform improvement in every movement percentile. Physical Windows
 verification remains outstanding.
+
+## Warm cache-only kitchen preparation (not retained)
+
+An HTTP-cache-only probe reused the exact 35 prepared PNGs on a later visit.
+The cold miss remained the ordinary editable atlas path: 131 acquired
+extraction contexts, 128 part crops, then the normal low-priority
+presentation pack fetch after first scene readiness. On a cache hit,
+four initial extraction contexts sufficed: 35 decoded PNGs, one edited
+ivy canvas, and 92 retired sources that could still be materialized on
+demand. A real HTTP server confirmed zero pack requests on the warm
+navigation and exactly one normal fetch of each pack file on the cold
+navigation, after scene readiness. Missing and malformed cached packs
+fell back atomically. Both paths preserved all 128 source rasters after
+materialization and all sampled owner hits. Full native art rebake changed
+only the atlas provenance JSON, not the prepared binary assets.
+
+The restored host's two alternating cold/warm trusted-pointer pairs at a
+1.5× CPU slowdown showed both cold cache misses and both warm hits:
+
+| Median | Baseline / warm-cache trial |
+| --- | --- |
+| Cold scene-ready time | 2695 / 2411 ms |
+| Warm scene-ready time | 2162 / 1827 ms |
+| Warm kitchen presentation | 19641 / 912 ms |
+| Settled warm moving FPS | 21.95 / 19.75 |
+| Settled warm moving p95 | 66.7 / 75.0 ms |
+| Settled warm moving long tasks | 19 / 35 |
+
+A second candidate converted the one remaining runtime-edited ivy using
+the original low-pressure post-ready encoding policy, so the completed
+visible kitchen again had all 36 image-backed legacy pieces. Actual
+staged tests verified presentation, exact source art, hit ownership, cache
+miss/malformed fallback, editor materialization and refrigerator/stool
+interaction. No additional warm pack transfer occurred.
+
+In two fresh alternating pairs, the full visible warm kitchen mark was
+approximately 0.92 s, completion with all 36 converted was 4.28 s rather
+than the matching baseline's 19.34 s. Cold scene-ready improved from 3202
+to 2534 ms, but warm scene-ready was 1820 versus 1998 ms. Warm moving FPS
+was 21.85 versus 20.80, p95 66.7 versus 74.95 ms, and long tasks 12.5
+versus 25. The host's absolute startup timings vary between trials, and
+the two held candidates are not interchangeable.
+
+Neither approach is shipped. Exact source-art retention and a noticeably
+shorter kitchen presentation window are useful findings, but do not
+justify a sustained frame-pacing regression on the comparison route.
+The engineering candidate continues using ordinary idle presentation.
+
+The revised settled warm route also matched the actual kitchen close-up
+and all 36 visible source RGBA hashes and authored registration values.
+At 1536 × 791 DPR 2.5 the source bounds and crop were byte-identical; at
+1344 × 756 DPR 1 the maximum CSS-bound difference was 1/64 pixel and the
+largest mean screenshot channel difference was 0.000036/255. No visible
+art change was identified. This reinforces the decision to hold for
+performance, not a source fidelity failure.
