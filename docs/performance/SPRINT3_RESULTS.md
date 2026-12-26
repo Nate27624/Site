@@ -211,3 +211,37 @@ The isolated smaller backing does not reproduce the striking early
 probe improvement from the combined scratch experiment. Cold
 accelerated readiness and warm frame gaps regress, so the trial is
 held and the exact previous renderer remains in the candidate.
+
+### Detached retired kitchen authoring sources (held)
+
+The prepared kitchen still owns all 128 original parts. In the
+experimental detached variant, 92 retired parts and eight adjacent
+legacy motion surfaces remain in detached fragments until required.
+Revealing a part or entering the editor materializes its source and
+restores its original sprite/motion order. No legacy art is lost.
+Source and owner-hit parity, editor restoration, and all 36 visible
+source rasters and bounds passed. Reduced-motion kitchen crops were
+pixel-identical at both tested densities. Normal-motion crops still
+had small phase-dependent differences (maximum mean channel
+difference 0.099/255 between lazy and detached); do not claim complete
+normal-motion screenshot identity.
+
+Both existing lazy and detached acquisition paths reported 297
+context acquisitions instead of the baseline 397, but only detached
+reduced mounted legacy parts from 128 to 36. Two alternating pairs
+per cache condition, 1.5× synthetic CPU slowdown, settled kitchen,
+parked and trusted moving cursor:
+
+| Metric | Baseline cold / warm | Lazy cold / warm | Detached cold / warm |
+| --- | --- | --- | --- |
+| Scene-ready (ms) | 2939 / 1978 | 3106 / 2296 | 2408 / 2302 |
+| Worst startup gap (ms) | 450 / 317 | 408 / 325 | 358 / 317 |
+| Parked FPS | 23.9 / 25.35 | 23.35 / 25.5 | 26.95 / 23.8 |
+| Moving FPS | 20.35 / 19.4 | 17.75 / 20.65 | 20.55 / 19.2 |
+| Moving p95 (ms) | 66.75 / 75.05 | 83.35 / 66.8 | 75.05 / 83.3 |
+| Moving long tasks | 23 / 48.5 | 54.5 / 25.5 | 27.5 / 36.5 |
+
+Detachment improves cold readiness and parked cold cadence, but the
+warm readiness, parked cadence, and moving tails are worse than the
+existing default. Neither trial replaces the candidate. Raw source
+counts alone do not predict the Windows compositor's performance.
