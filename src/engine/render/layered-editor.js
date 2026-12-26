@@ -23,7 +23,9 @@ import { registerPondShore } from "../../rooms/pond/shore.js";
 import { SCENE_WIDTH, SCENE_HEIGHT } from "../core/scene-space.js";
 import {createRoomClock} from '../animation/room-clock.js';
 import {createRoomPaintPolicy} from '../animation/room-paint-policy.js';
+import {sceneFrameStats} from '../animation/frame-dispatcher.js';
 import {createRoomFrameLoop} from '../animation/room-frame-loop.js';
+import {sceneV2Profile} from './scene-v2/profile.js';
 import {pickRoomVisual} from '../scene/room-hit-testing.js';
 import {createRoomVisualPainter} from './paint-room-visual.js';
 export function initializeRoomRenderer(){
@@ -357,14 +359,14 @@ for(const event of ['lounge-wii-change','lounge-tv-change'])stage.addEventListen
 });
 const policy=createRoomPaintPolicy({stage,lookup:$,motion,reduce,gardenParts,pond,library,mailbox,
  observatoryRoof,fences,getPortalAt:()=>portalAt,retainMore:runtimeOptions.paint==='retain',isReady:()=>ready});
-const presentation=createSurfacePresentation({stage,batch:runtimeOptions.batch,surface:runtimeOptions.surface});
+const presentation=createSurfacePresentation({stage,batch:runtimeOptions.batch,surface:runtimeOptions.surface,objects});
 const profiling=runtimeOptions.debug==='1',costs={};
-if(profiling)stage.roomProfile=costs;
+if(profiling){stage.roomProfile=costs;stage.sceneFrameStats=sceneFrameStats;}
 const overridePaints=new Map();
 if(gpuPetals?.active)overridePaints.set('petals',(time,age)=>gpuPetals.draw(time,age));
 const paint=createRoomVisualPainter({setContext:context=>{g=context},revealVisual,overridePaints,profiling,costs});
 const frameLoop=createRoomFrameLoop({stage,objects,clock,compactRaster,presentation,policy,paint,
- assetsSettled:()=>atlasSettled&&accents.complete,adaptivePriming,getRecentInput:()=>recentInputAt,profiling});
+ assetsSettled:()=>atlasSettled&&accents.complete,adaptivePriming,getRecentInput:()=>recentInputAt,profiling,sceneBudget:sceneV2Profile(runtimeOptions.batch)});
 stage.addEventListener('click',e=>{
  if(stage.classList.contains('layout-editing')||e.target.closest('button,details,input,select'))return;
  const hit=pickRoomVisual(objects,e,pond.canFeed);

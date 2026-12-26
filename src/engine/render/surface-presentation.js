@@ -1,3 +1,5 @@
+import {createSceneV2Presentation} from './scene-v2/presentation.js';
+import {isSceneV2} from './scene-v2/profile.js';
 // Retain a minimal presentation boundary for the canonical room compositor.
 // The rejected cache/grouping experiments are reproducible at the recorded
 // sprint checkpoint, not shipped as competing runtime backends.
@@ -13,7 +15,8 @@ export function retiredPresentationMode(batch,surface){
  if(retiredSurface.has(surface))return 'surface='+surface;
  return null;
 }
-export function createSurfacePresentation({stage,batch,surface}){
+export function createSurfacePresentation({stage,batch,surface,objects=[]}){
+ if(isSceneV2(batch)){stage.dataset.surfacePresentation='scene-v2';return createSceneV2Presentation({stage,mode:batch});}
  stage.dataset.surfacePresentation='native';
  const retired=retiredPresentationMode(batch,surface);
  if(retired)stage.dataset.retiredPresentation=retired;

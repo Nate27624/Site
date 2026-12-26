@@ -1,3 +1,4 @@
+import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 // Own the lifted cup, cleaned table patch and sip timing. The player only
 // supplies current presentation, movement eligibility and facing updates.
@@ -25,7 +26,7 @@ let sip=null,sipFrame=0;
 window.addEventListener("resize",()=>{if(sip)hide()},{passive:true});
 function stopSip(){
  if(!sip)return;
- cancelAnimationFrame(sipFrame);sipFrame=0;
+ cancelSceneFrame(sipFrame);sipFrame=0;
  sip.table.style.opacity=sip.opacity;clearedTable.remove();sipArt.style.display='none';
  faceEyes.style.scale='';faceEyes.style.transformBox='';faceEyes.style.transformOrigin='';
  delete cursor.dataset.loungeDrink;delete stage.dataset.loungeLiftedMug;sip=null;
@@ -152,7 +153,7 @@ function drinkLoungeMug(mug){
   sipArm.setAttribute('d','M'+ax+' '+ay+' Q'+elbowX+' '+elbowY+' '+gx+' '+gy);
   sipGrip.setAttribute('transform','translate('+gx+' '+gy+') rotate('+(angle*180/Math.PI)+') scale('+(reach*.92)+')');
   faceEyes.style.scale='1 '+(1-.68*contact);
-  sipFrame=requestAnimationFrame(draw);
+  sipFrame=requestSceneFrame(draw);
  }
  draw(start);
 }

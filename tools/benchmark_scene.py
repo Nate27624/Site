@@ -225,13 +225,14 @@ def run(root, output, profiles, trials, duration, query="", latency_ms=0, downlo
                         idle=page.evaluate(WINDOW,{"duration":duration,"move":False})
                         moving=trusted_window(page,duration) if pointer_mode=='trusted' else page.evaluate(WINDOW,{"duration":duration,"move":True})
                         surfaces=page.evaluate("""()=>{const cs=[...document.querySelectorAll('#layered-stage canvas')].filter(
-                            c=>!c.hidden&&getComputedStyle(c).visibility!=='hidden'&&getComputedStyle(c).display!=='none');
+                            c=>!c.hidden&&c.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})&&c.getBoundingClientRect().width>0&&c.getBoundingClientRect().height>0);
                             return {count:cs.length,pixels:cs.reduce((n,c)=>n+c.width*c.height,0),
                             profile:document.documentElement.dataset.sceneRender,
                             images:[...document.querySelectorAll('#layered-stage img')].filter(i=>!i.hidden&&getComputedStyle(i).visibility!=='hidden'&&getComputedStyle(i).display!=='none').length,
                             static_snapshots:Number(document.querySelector('#layered-stage').dataset.staticSnapshots||0),
                             live_batch_members:Number(document.querySelector('#layered-stage').dataset.liveBatchMembers||0),
                             kitchen_presentation:document.querySelector('#layered-stage').dataset.kitchenPresentation??null,
+                            coherent:document.querySelector('#layered-stage').coherentPresentationStats?.()??null,
                             kitchen_progress:document.querySelector('#layered-stage').kitchenPresentationProgress??null}}""")
                         sample={"trial":trial+1,"cache":mode,"startup":initial,"settled":settled,
                                 "idle":stats(idle["gaps"],idle["elapsed"]),

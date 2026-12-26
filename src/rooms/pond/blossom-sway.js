@@ -1,3 +1,4 @@
+import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {assetUrl} from "../../app/asset-url.js";
 export function mountBlossomSway({stage,lookup,reducedMotion}){
@@ -32,7 +33,7 @@ function syncTreeSway(){
  const active=treeMotion.checked&&!reducedMotion.matches&&!tree.hidden&&!document.hidden&&!stage.classList.contains('layout-editing');
  if(!active){
   if(treeTimer!==null){
-   cancelAnimationFrame(treeTimer);treeTimer=null;sway.hidden=true;
+   cancelSceneFrame(treeTimer);treeTimer=null;sway.hidden=true;
    tree.style.removeProperty('visibility');tree.swayCanvas=null;
    tree.dispatchEvent(new Event('sway-frame'));
   }
@@ -46,9 +47,9 @@ function syncTreeSway(){
  function tick(now){
   const step=Math.floor(Math.max(0,now-treeStart)/swayFrameMs)%swayFrameCount;
   if(step!==treeStep){treeStep=step;showTreeFrame(step)}
-  treeTimer=requestAnimationFrame(tick);
+  treeTimer=requestSceneFrame(tick);
  }
- treeTimer=requestAnimationFrame(tick);
+ treeTimer=requestSceneFrame(tick);
 }
 async function prepareTreeSway(){
  if(loading)return;

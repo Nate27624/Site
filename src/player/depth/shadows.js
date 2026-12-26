@@ -1,5 +1,6 @@
 import {SCENE_WIDTH,SCENE_HEIGHT} from "../../engine/core/scene-space.js";
 import {runtimeOptions} from '../../app/runtime-options.js';
+import {isSceneV2} from '../../engine/render/scene-v2/profile.js';
 
 // Clip to the gradient's nontransparent footprint in receiver coordinates.
 // The original full-image mask retains its exact scale and registration.
@@ -21,6 +22,10 @@ export function cropShadowGeometry(box,p,deg){
 // controller consumes movement and depth decisions without owning them.
 export function createObjectShadows({stage,lookup,cursor,layoutBases,maskSupported,
  getLayout,getLast,enabled,layerDepth,behindSprite,getContacts,requestFrame}) {
+ // In the performance-first low-resolution scene, the independent CSS
+ // receiver masks are no longer part of the presentation. Keep the
+ // floor/player shadow and depth response; avoid invisible mask work.
+ if(isSceneV2(runtimeOptions.batch))return {clearObjectShadows:()=>{},updateObjectShadows:()=>{}};
  const $=lookup,W=SCENE_WIDTH,H=SCENE_HEIGHT;
 // Each receiving layer is composited immediately after its matching sprite, at the
 // same z-index. Its mask is the exact sprite alpha, not the bounding rectangle.

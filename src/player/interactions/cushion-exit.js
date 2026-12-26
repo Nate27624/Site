@@ -1,3 +1,4 @@
+import {requestSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 // Shared sofa, beanbag, stool and greenhouse departure animation. The
 // player controller supplies its live target, facing and placement callbacks;
 // this module owns only the continuous pose trajectory and departure timing.
@@ -39,7 +40,7 @@ function leaveCushion(e,rect){
    else if(t<.69){cursor.dataset.drive='flight';cursor.dataset.flight='hover'}
    cursor.style.scale=(1+.067*squash-.033*release)+' '+(1-.075*squash+.064*release);
    setLast({...pos,cx,cy,t:now});requestFrame();
-   if(t<1)setExitFrame(requestAnimationFrame(tick));
+   if(t<1)setExitFrame(requestSceneFrame(tick));
    else{setExitFrame(0);setExitTarget(null);cursor.style.scale='';delete cursor.dataset.greenhouseExit;resetWheel()}
    return;
   }
@@ -54,10 +55,10 @@ function leaveCushion(e,rect){
   if(t<.16)cursor.dataset.drive='rest';
   else if(t<.85){cursor.dataset.drive='flight';cursor.dataset.flight='hover'}
   setLast({...pos,cx,cy,t:now});requestFrame();
-  if(t<1)setExitFrame(requestAnimationFrame(tick));
+  if(t<1)setExitFrame(requestSceneFrame(tick));
   else{setExitFrame(0);setExitTarget(null);cursor.style.scale='';resetWheel()}
  }
- setExitFrame(requestAnimationFrame(tick));
+ setExitFrame(requestSceneFrame(tick));
 }
  return {leaveCushion};
 }

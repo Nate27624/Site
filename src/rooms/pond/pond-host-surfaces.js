@@ -1,3 +1,4 @@
+import {requestSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {waterfallGeometry} from './waterfall-geometry.js';
 
 // The pond owns its extra presentation surfaces. The scene registry owns the
@@ -73,7 +74,7 @@ export function createPondHostSurfaces({stage,c,parent,w,h,splitPond,cropFallBod
     fallCrest.style.transformOrigin=(251/240*100)+'% '+(95/140*100)+'%';
     // Keep showing the previous sheet while a resize settles. The next
     // water paint swaps the resized surface in one pass, with no blank frame.
-    if(fallBody.height!==(cropFallBody?depth-77:depth))requestAnimationFrame(requestRepaint);
+    if(fallBody.height!==(cropFallBody?depth-77:depth))requestSceneFrame(requestRepaint);
  }
  function syncPresentation(hidden,freeze){
   if(pondSurface){

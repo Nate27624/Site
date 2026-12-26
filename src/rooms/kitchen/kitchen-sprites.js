@@ -1,3 +1,4 @@
+import {requestSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
 // Canonical kitchen composition root; public lab imports remain compatible.
 import {createKitchen,options} from "./kitchen-extraction.js";
@@ -117,7 +118,7 @@ async function settleKitchenArtwork({parts,root,preparation},{defer=false}={}){
   // Do not encode legacy artwork while the original room is first loading.
   while(root.isConnected&&!document.hidden&&
     stage.dataset.scenePainted!=='true')
-   await new Promise(resolve=>requestAnimationFrame(resolve));
+   await new Promise(resolve=>requestSceneFrame(resolve));
   if(!root.isConnected||document.hidden)return false;
  }
  const visible=parts.filter(p=>p.visible).sort((a,b)=>b.w*b.h-a.w*a.h);

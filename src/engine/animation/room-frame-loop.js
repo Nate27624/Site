@@ -1,3 +1,4 @@
+import {requestSceneFrame,cancelSceneFrame} from './frame-dispatcher.js';
 import {primingLimits,primingShouldYield} from './priming-policy.js';
 import {assignPaintCadence,createFrameBudget,nextPaintTime} from './paint-scheduler.js';
 
@@ -5,20 +6,24 @@ import {assignPaintCadence,createFrameBudget,nextPaintTime} from './paint-schedu
 // artwork itself. A policy classifies changed/active visuals, the painter
 // owns source pixels, and the presentation backend publishes the result.
 export function createRoomFrameLoop({stage,objects,clock,compactRaster,presentation,policy,paint,
- assetsSettled,adaptivePriming,getRecentInput,profiling}){
- let cursor=0,roomRAF=null;
+ assetsSettled,adaptivePriming,getRecentInput,profiling,sceneBudget=null}){
+ let cursor=0,roomRAF=null,lastFrame=-Infinity,lastRoomTick=-Infinity;
  assignPaintCadence(objects,compactRaster);
  const frameBudget=createFrameBudget();
- function queueRoomFrame(){if(roomRAF===null&&!document.hidden)roomRAF=requestAnimationFrame(frame);}
+ function queueRoomFrame(){if(roomRAF===null&&!document.hidden)roomRAF=requestSceneFrame(frame);}
  document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){if(roomRAF!==null)cancelAnimationFrame(roomRAF);roomRAF=null;}
-  else{clock.resetLast(performance.now());queueRoomFrame();}
+  if(document.hidden){if(roomRAF!==null)cancelSceneFrame(roomRAF);roomRAF=null;}
+  else{lastFrame=lastRoomTick=-Infinity;clock.resetLast(performance.now());queueRoomFrame();}
  });
  function frame(ms){
   roomRAF=null;if(document.hidden)return;queueRoomFrame();
   if(!assetsSettled()){clock.resetLast(ms);return;}
+  const nativeGap=ms-lastFrame;lastFrame=ms;
+  const settled=stage.dataset.scenePainted==='true';
+  if(sceneBudget?.roomHz&&settled&&!clock.paused&&ms-lastRoomTick<1000/sceneBudget.roomHz-.4)return;
+  lastRoomTick=ms;
   const frameStart=performance.now(),frameGap=ms-clock.last;
-  frameBudget.adjust(frameGap);
+  frameBudget.adjust(sceneBudget?.roomHz?nativeGap:frameGap);
   const budget=frameBudget.value,due=[],state=policy.frameState();
   const {freeze,raw,ready}=state,time=clock.advance(ms,freeze),paused=clock.paused,count=objects.length;
   for(let i=0;i<count;i++){
@@ -49,7 +54,9 @@ export function createRoomFrameLoop({stage,objects,clock,compactRaster,presentat
    }else if(painted&&!urgent&&performance.now()-frameStart>=budget)break;
    if(firstPaint&&!priority){initialPainted++;initialPixels+=o.c.width*o.c.height;}
    presentation.beforePaint(o);policy.markPainted(o,{ready,age,activating,time,ms});
-   cursor=(index+1)%count;painted++;o.next=nextPaintTime(o.offset,policy.period(o),ms);
+   cursor=(index+1)%count;painted++;
+   const ambientFactor=settled&&!urgent&&!firstPaint&&!activating&&o.id!=='water'&&!(o.id==='mountain-screen'&&stage.dataset.loungeWii==='playing')?(sceneBudget?.ambientFactor??1):1;
+   o.next=nextPaintTime(o.offset,policy.period(o)*ambientFactor,ms);
    paint(o,time,age);
   }
   const needsFirstRoom=!stage.hasAttribute('data-room-painted');

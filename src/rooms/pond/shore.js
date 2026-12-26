@@ -1,3 +1,4 @@
+import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {notifyVisualPaint} from "../../engine/render/visual-paint-signal.js";
 import { placeSceneBox } from "../../engine/core/scene-space.js";
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
@@ -153,7 +154,7 @@ turtleHit.addEventListener('click',event=>{
  event.stopPropagation();
  turtleTarget=1-turtleTarget;
  turtleHit.setAttribute('aria-pressed',String(turtleTarget===1));
- cancelAnimationFrame(turtleFrame);
+ cancelSceneFrame(turtleFrame);
  const from=turtlePose,to=turtleTarget,end=to?'posed':'bank';
  if(!motion.checked||reduce.matches||Math.abs(to-from)<.001){
   turtleVelocity=0;paintTurtlePose(to);setTurtleState(end);return;
@@ -166,10 +167,10 @@ turtleHit.addEventListener('click',event=>{
   const next=from+distance*p*p*(3-2*p)+carry*p*q*q;
   turtleVelocity=(distance*6*p*q+carry*q*(1-3*p))/duration;
   paintTurtlePose(Math.max(0,Math.min(1,next)));
-  if(p<1)turtleFrame=requestAnimationFrame(settle);
+  if(p<1)turtleFrame=requestSceneFrame(settle);
   else{turtleVelocity=0;setTurtleState(end)}
  }
- turtleFrame=requestAnimationFrame(settle);
+ turtleFrame=requestSceneFrame(settle);
 });
 sprite('pond-petals','Cherry tree • drifting petals',[152,393,123,186],t=>{
  for(let i=0;i<5;i++){
