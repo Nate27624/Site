@@ -1,3 +1,4 @@
+import {notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {makeWaterfallSheet,waterfallLip as lip} from './waterfall-sheet.js';
 import {paintFallRibbonTile} from './fall-ribbon-texture.js';
@@ -6,7 +7,21 @@ import {paintFallRibbonTile} from './fall-ribbon-texture.js';
 // moving crest. The koi renderer provides the current source context.
 export function createGardenCascade({getContext,setContext,getVisual,accents,path}){
  const {sin,cos,PI}=Math;let g;
-let cascadeCache;
+let cascadeCache,ribbonTiles;
+function paintRibbonCanvas(overlay,t){
+ ribbonTiles??=[paintFallRibbonTile(true),paintFallRibbonTile(false)];
+ const ctx=canvas2D(overlay),depth=overlay.height;
+ ctx.resetTransform();ctx.clearRect(0,0,225,depth);ctx.save();
+ ctx.beginPath();ctx.moveTo(6,80);ctx.lineTo(56.25,98);ctx.lineTo(112.5,119);ctx.lineTo(168.75,140);ctx.lineTo(218,160);ctx.lineTo(215,depth);ctx.lineTo(6,depth);ctx.closePath();ctx.clip();
+ for(const [i,tile] of ribbonTiles.entries()){
+  const duration=i===0?2.84:1.64,period=tile.height,phase=(((t+(i?.546:0))/duration)%1+1)%1*period;
+  ctx.globalAlpha=i===0?.72:.86;
+  for(let y=phase-period;y<depth;y+=period)ctx.drawImage(tile,0,y);
+ }
+ ctx.restore();ctx.save();ctx.globalCompositeOperation='destination-in';
+ const fade=ctx.createLinearGradient(6,80,-6,113);fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000');
+ ctx.fillStyle=fade;ctx.fillRect(0,0,225,depth);ctx.restore();notifyVisualPaint(overlay);
+}
 function gardenCascade(t,bottom){
  g=getContext();
  // Warp the bright strands around a curved crest, then accelerate the flow.
@@ -22,9 +37,11 @@ function gardenCascade(t,bottom){
   ctx.drawImage(cascadeCache.canvas,crop?0:33,crop?0:77);body.dataset.ready=String(bottom);
   body.dataset.waterPreparation='native';
   body.dataset.initialWaterPreparation??=body.dataset.waterPreparation;
-  body.dataset.initialWaterBottom??=String(bottom);
+  body.dataset.initialWaterBottom??=String(bottom);notifyVisualPaint(body);
  }
- if(!overlay.dataset.ready){
+ if(overlay instanceof HTMLCanvasElement){
+  paintRibbonCanvas(overlay,t);overlay.dataset.ribbonPreparation='atlas-canvas';overlay.dataset.ready='true';
+ }else if(!overlay.dataset.ready){
   for(const [i,layer] of [...overlay.children].entries())layer.style.backgroundImage='url('+paintFallRibbonTile(i===0).toDataURL()+')';
   overlay.dataset.ribbonPreparation='native';
   overlay.dataset.ready='true';
@@ -51,7 +68,7 @@ function gardenCascade(t,bottom){
   g.globalAlpha=opacity;
   path(i%3?'#a9eaf1':'#e5fdff',.65+i%3*.25,...a,...m,...b);
  }
- g.restore();g=prev;setContext(prev);
+ g.restore();notifyVisualPaint(crest);g=prev;setContext(prev);
 }
 
  return gardenCascade;

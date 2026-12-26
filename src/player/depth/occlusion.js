@@ -1,5 +1,7 @@
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {runtimeOptions} from '../../app/runtime-options.js';
+import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
+import {sceneInputPriority} from '../../engine/render/scene-v2/input-budget.js';
 import {alphaPlaneMayBuild} from './alpha-plane-policy.js';
 import {depthMaskRectangles} from "./mask-rectangles.js";
 import {isRegisteredVisual,onVisualPaint} from "../../engine/render/visual-paint-signal.js";
@@ -12,7 +14,7 @@ import {matchesStationaryPose,rememberStationaryPose} from "./stationary-pose.js
 // layout and pointer state via getters instead of mutating movement state.
 export function createPlayerDepth({stage,lookup,cursor,maskSupported,stageRect,depthGroups,
  getLayout,getRails,getLast,getSeat,requestFrame,physicalLayer}) {
- const $=lookup,W=SCENE_WIDTH;
+ const $=lookup,W=SCENE_WIDTH,fastProfile=sceneV2Profile(runtimeOptions.batch);
 // Mask the pointer itself, so a moving branch can pass across its face
 // without copying any floor, glow or furniture back over the scene.
 // Sample only 48 x 56 CSS pixels, including the hat, tip and hover ring.
@@ -52,7 +54,7 @@ const compactMask=runtimeOptions.depthmask==='rect';
 const watchedDepth=new Set();
 const depthCache={dirty:true};
 const profiling=runtimeOptions.debug==='1';
-let depthSkipped=0,depthPasses=0;
+let depthSkipped=0,depthPasses=0,fastDepthFrames=0,wasFastDepth=false,fastRestoreTimer=null;
 // A paint from a watched rail does not also invalidate a separate object
 // mask, and vice versa. Geometry/source visibility invalidate both.
 function invalidate(){depthCache.dirty=true;rail.invalidate();}
@@ -62,6 +64,7 @@ function trackDepthSource(el){
  liveDepth=true;
 }
 function clearDepth(){
+ if(fastRestoreTimer!==null){clearTimeout(fastRestoreTimer);fastRestoreTimer=null;}wasFastDepth=false;
  invalidate();
  liveDepth=false;watchedDepth.clear();
  if(cursor.style.maskImage||cursor.style.webkitMaskImage){
@@ -132,7 +135,7 @@ if(deferPlanes){
      !['settled','partial','fallback','canvas','direct'].includes(stage.dataset.kitchenPresentation))return;
   planeReadyAt=performance.now();
   observer.disconnect();
-  warmPlanes();
+  if(!fastProfile?.fastDepth)warmPlanes();
  };
  const observer=new MutationObserver(ready);
  observer.observe(stage,{attributes:true,attributeFilter:['data-scene-painted','data-furniture-ready','data-kitchen-presentation']});
@@ -184,6 +187,27 @@ function drawObjectDepth(rect){
  if(!last||cursor.hidden||!maskSupported||cursor.dataset.greenhouseExit==='seat'){clearDepth();return}
  const {x,y}=last,s=rect.width/W;
  if(!s){clearDepth();return}
+ const priority=sceneInputPriority(stage,fastProfile);
+ if(fastProfile?.fastDepth&&priority.holdAmbient&&!priority.acting&&!seat){
+  // During free cursor motion avoid reading dynamic source pixels back
+  // across canvas contexts. Retain the solid foreground rail window,
+  // and use a geometry-based soft overlap until the cursor settles.
+  if(!wasFastDepth){
+   cursor.style.maskImage='';cursor.style.webkitMaskImage='';
+   watchedDepth.clear();liveDepth=false;wasFastDepth=true;
+  }
+  depthCache.dirty=true;fastDepthFrames++;
+  let overlap=false;
+  for(const {ids,front} of depthGroups){
+   const box=shadowLayout[ids[0]];if(!box)continue;
+   const [bx,by,w,h]=box,pad=12/s;
+   if(x>=bx-pad&&x<=bx+w+pad&&y>=by-pad&&y<=by+h+pad&&frontGap(box,front,x,y)>3/s){overlap=true;break;}
+  }
+  cursor.toggleAttribute('data-object-overlap',overlap);
+  if(fastRestoreTimer!==null)clearTimeout(fastRestoreTimer);
+  fastRestoreTimer=setTimeout(()=>{fastRestoreTimer=null;requestFrame();},Math.max(220,priority.holdRemaining+50));return;
+ }
+ if(wasFastDepth){wasFastDepth=false;depthCache.dirty=true;if(fastRestoreTimer!==null){clearTimeout(fastRestoreTimer);fastRestoreTimer=null;}}
  // The independently animated/unregistered bistro poses do not have
  // registered visual paint signals. Keep its original sampling path.
  const inKitchen=x<385+24/s&&x>140-24/s&&y>185&&y<380;
@@ -281,7 +305,7 @@ function drawObjectDepth(rect){
 const rail=createForegroundRailWindow({stage,lookup,cursor,getLayout,getRails,getLast,
  requestFrame,physicalLayer,watchPaint,profiling});
 if(profiling)stage.playerDepthProfile=()=>({liveDepth,depthSources:[...watchedDepth].map(c=>c.id),
- depthSkipped,depthPasses,...rail.profile()});
+ depthSkipped,depthPasses,fastDepthFrames,...rail.profile()});
 if(watchPaint)onVisualPaint(canvas=>{
  const depth=watchedDepth.has(canvas),railPaint=rail.onSourcePaint(canvas);
  if(depth)depthCache.dirty=true;

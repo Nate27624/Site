@@ -1,11 +1,16 @@
+import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
+import {registerVisualSurface,notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
+import {runtimeOptions} from '../../app/runtime-options.js';
+import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
+import {sceneInputPriority} from '../../engine/render/scene-v2/input-budget.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 // Animate the emissive surfaces, not the monitor frame or the desk.
 // The smaller backing still carries nearly three samples per scene pixel.
 export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
- const $=lookup;
+ const $=lookup,profile=sceneV2Profile(runtimeOptions.batch);
  const im=$('layered-desk-monitors'),toggle=$('layered-monitor-motion');
  const overlay=document.createElement('canvas');
- overlay.id='layered-desk-monitor-ink';overlay.width=514;overlay.height=191;overlay.hidden=true;
+ overlay.id='layered-desk-monitor-ink';registerVisualSurface(overlay);overlay.width=514;overlay.height=191;overlay.hidden=true;
  overlay.setAttribute('aria-hidden','true');
  const ctx=canvas2D(overlay);
  if(!ctx)return;
@@ -18,7 +23,8 @@ export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
  const terminalFrame=new Path2D('M311 39H433V159H311Z');
  const mascotFrame=new Path2D('M562 57H683V183H562Z');
  const animationMs=1000/15;
- let timer=null,sessionTime=0,resumedAt=0,activation=-10,chartFill=null,chartBG=null;
+ let timer=null,sessionTime=0,resumedAt=0,activation=-10,chartFill=null,chartBG=null,
+  previousTick=-Infinity,lastPaint=-Infinity,lastResponse=-Infinity;
  const now=()=>sessionTime+(timer===null?0:(performance.now()-resumedAt)/1000);
  function chart(t,response){
   ctx.save();
@@ -91,12 +97,23 @@ export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
   chart(t,response);terminal(t,response);mascot(t);
   const phase=response>.025?'typing':'idle';
   if(overlay.dataset.deskActivity!==phase)overlay.dataset.deskActivity=phase;
+  notifyVisualPaint(overlay);
+ }
+ function tick(ms){
+  timer=requestSceneFrame(tick);
+  const priority=sceneInputPriority(stage,profile,ms);
+  if(priority.holdAmbient&&ms-lastResponse>1500){
+   resumedAt+=Math.max(0,ms-previousTick);previousTick=ms;return;
+  }
+  previousTick=ms;
+  const period=profile?.priority&&ms-lastResponse>1500?100:animationMs;
+  if(ms-lastPaint>=period-.4){lastPaint=ms;paint();}
  }
  function sync(){
   const active=toggle.checked&&!reducedMotion.matches&&!document.hidden&&!im.hidden&&im.complete&&im.naturalWidth===771;
   overlay.hidden=!active;
   if(!active){
-   if(timer!==null){sessionTime=now();clearInterval(timer);timer=null}
+   if(timer!==null){sessionTime=now();cancelSceneFrame(timer);timer=null}
    return;
   }
   const style=getComputedStyle(im);
@@ -104,9 +121,9 @@ export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
    left:im.style.left||'68.3779761905%',top:im.style.top||'43.9153439153%',
    width:im.style.width||'11.1607142857%',height:im.style.height||'7.4074074074%',
    transform:im.style.transform,transformOrigin:im.style.transformOrigin||'50% 50%'});
-  if(timer===null){resumedAt=performance.now();timer=setInterval(paint,animationMs);paint()}
+  if(timer===null){resumedAt=performance.now();previousTick=resumedAt;lastPaint=resumedAt;timer=requestSceneFrame(tick);paint()}
  }
- function respond(){if(timer!==null){activation=now();paint()}}
+ function respond(){if(timer!==null){lastResponse=performance.now();activation=now();paint()}}
  stage.addEventListener('study-keyboard',respond);
  stage.addEventListener('click',event=>{
   if(overlay.hidden||stage.classList.contains('layout-editing')||event.target.closest('button,details,input,select'))return;

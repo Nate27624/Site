@@ -1,9 +1,10 @@
+import {registerVisualSurface,notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 export function mountKitchenFoundation({stage,house}){
 // Continue the lounge tile plane through the former raised wall and stair bay.
 const bay=document.createElement('canvas');
 bay.width=375;bay.height=223;bay.hidden=true;
-bay.id='layered-kitchen-foundation';bay.setAttribute('aria-hidden','true');
+bay.id='layered-kitchen-foundation';registerVisualSurface(bay);bay.setAttribute('aria-hidden','true');
 Object.assign(bay.style,{position:'absolute',left:54/1344*100+'%',top:294/756*100+'%',width:375/1344*100+'%',height:223/756*100+'%',pointerEvents:'none'});
 house.after(bay);
 function syncBay(){
@@ -75,7 +76,7 @@ function buildBay(){
  g.fillStyle=fade;g.fillRect(54,294,375,223);
  const east=g.createLinearGradient(329,400,406,400);
  east.addColorStop(0,'white');east.addColorStop(1,'transparent');
- g.fillStyle=east;g.fillRect(54,294,375,223);g.restore();baySource=house.src
+ g.fillStyle=east;g.fillRect(54,294,375,223);g.restore();baySource=house.src;notifyVisualPaint(bay)
 }
 house.addEventListener('load',buildBay);
 new MutationObserver(syncBay).observe(house,{attributes:true,attributeFilter:['style','hidden']});

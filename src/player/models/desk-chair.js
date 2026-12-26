@@ -1,3 +1,4 @@
+import {registerVisualSurface,notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {deskClamp,deskMix} from "../motion/math.js";
 const deskHomeYaw=-.72;
@@ -5,7 +6,7 @@ const deskHomeYaw=-.72;
 // A live rider query determines foreground visibility without owning seat state.
 export function newDeskModel(chair,{stage,getRider}){
  const canvas=document.createElement('canvas'),foreground=document.createElement('canvas');
- canvas.id='desk-chair-pose';foreground.id='desk-chair-foreground';
+ canvas.id='desk-chair-pose';foreground.id='desk-chair-foreground';registerVisualSurface(canvas);registerVisualSurface(foreground);
  // Allow corners of the chair to swing beyond the still sprite's box.
  // This keeps the top and both armrests from being cut off mid-turn.
  const padX=13,padTop=15,paddedWidth=80+2*padX,paddedHeight=92+padTop;
@@ -187,6 +188,6 @@ export function newDeskModel(chair,{stage,getRider}){
   rear.clearRect(-padX,-padTop,paddedWidth,paddedHeight);front.clearRect(-padX,-padTop,paddedWidth,paddedHeight);
   rear.drawImage(chair,0,originalH*.635,originalW,originalH*.365,0,58.42,80,33.58);
   foreground.hidden=chair.hidden||!rider;
-  paint(Math.atan2(Math.sin(angle),Math.cos(angle))+deskHomeYaw,rider);
+  paint(Math.atan2(Math.sin(angle),Math.cos(angle))+deskHomeYaw,rider);notifyVisualPaint(canvas);notifyVisualPaint(foreground);
  }};
 }

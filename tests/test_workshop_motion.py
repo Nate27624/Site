@@ -35,14 +35,15 @@ try:
             window.dogTop = function () {
                 const c = document.getElementById('layered-lab-puppy');
                 const g = c.getContext('2d');
-                const p = g.getImageData(0, 0, c.width, 62).data;
-                for (let y=0;y<62;y++) {
+                const scale=c.width/64,rows=Math.floor(31*scale);
+                const p = g.getImageData(0, 0, c.width, rows).data;
+                for (let y=0;y<rows;y++) {
                     let solid = 0;
-                    for (let x=12;x<112;x++) {
+                    for (let x=Math.floor(6*scale);x<Math.floor(56*scale);x++) {
                         const i=(y*c.width+x)*4;
                         if (p[i+3]>190 && p[i]+p[i+1]+p[i+2]>250) solid++;
                     }
-                    if (solid>8) return y / 2;
+                    if (solid>4*scale) return y / scale;
                 }
                 return -1;
             };

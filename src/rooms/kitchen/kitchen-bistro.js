@@ -1,5 +1,6 @@
 import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
+import {sceneInputPriority} from '../../engine/render/scene-v2/input-budget.js';
 import {isRetiredKitchenPart} from "./kitchen-retirement.js";
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {buildBistroMasonry} from './bistro-masonry-art.js';
@@ -293,13 +294,16 @@ export async function mountBistro({root,parts,base,preparedMasonry=null}){
   hits.find(({box:[l,u,r,b]})=>x>=l&&x<=r&&y>=u&&y<=b)?.fn()
  });
  let last=-100;
- let renderRAF=null;
+ let renderRAF=null,resumeAmbientAt=-Infinity;
  function queuerender(){if(renderRAF===null&&!document.hidden)renderRAF=requestSceneFrame(render)}
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(renderRAF!==null)cancelSceneFrame(renderRAF);renderRAF=null}else queuerender()});
  function render(ms){
   renderRAF=null;if(document.hidden)return;queuerender();
   if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static'))return;
-  const slot=Math.floor(ms*((sceneV2Profile(runtimeOptions.batch)?.kitchenHz??30)/1000)+.5);
+  const priority=sceneInputPriority(stage,sceneV2Profile(runtimeOptions.batch));
+  if(priority.holdAmbient&&!priority.kitchenActing){resumeAmbientAt=ms+550;return;}
+  if(!priority.kitchenActing&&ms<resumeAmbientAt)return;
+  const slot=Math.floor(ms*((priority.kitchenActing?24:sceneV2Profile(runtimeOptions.batch)?.kitchenHz??30)/1000)+.5);
   if(last===slot)return;
   last=slot;t=ms/1000;
   if(reduced.matches)t=0;

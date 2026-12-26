@@ -102,6 +102,43 @@ with TemporaryDirectory() as temp:
                 assert not errors,(url,errors)
                 assert not missing,(url,missing)
                 page.close()
+            # The short opt-in preview is the actual test entry point. Keep
+            # the public homepage's default backend independently covered above.
+            page=browser.new_page(viewport={"width":1536,"height":791},device_scale_factor=2.5)
+            errors=[];missing=[]
+            page.on("pageerror",lambda e:errors.append(str(e)))
+            page.on("response",lambda r:missing.append(r.url) if r.status>=400 else None)
+            page.goto(f"http://127.0.0.1:{server.server_port}/try/")
+            page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active",timeout=120000)
+            assert parse_qs(urlparse(page.url).query)["batch"]==["scene-v2-full-responsive-2d"],page.url
+            for width,height in [(1536,791),(1920,540),(390,844),(1344,756)]:
+                page.set_viewport_size({"width":width,"height":height})
+                page.wait_for_function("""()=> {
+                    const s=document.querySelector('#layered-stage'),c=document.querySelector('#realm-v2-scene');
+                    if(!s?.sceneV2Stats?.().active||!c)return false;
+                    const r=c.getBoundingClientRect();
+                    return Math.abs(r.left)<1&&Math.abs(r.top)<1&&Math.abs(r.width-innerWidth)<1
+                      &&Math.abs(r.height-innerHeight)<1&&c.width===800&&c.height===Math.round(800*innerHeight/innerWidth);
+                }""",timeout=60000)
+                stats=page.evaluate("document.querySelector('#layered-stage').sceneV2Stats()")
+                assert stats["scope"]=="full" and stats["sourceCount"]>200 and stats["visibleSources"]>100 and not stats["failure"],stats
+            stage=page.locator("#layered-stage").bounding_box()
+            page.mouse.move(stage["x"]+.5*stage["width"],stage["y"]+.55*stage["height"])
+            page.wait_for_function("!document.querySelector('#layered-player').hidden")
+            trigger=page.locator("#daily-deep-dive").locator(".trigger")
+            trigger.hover()
+            page.wait_for_function("document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open",timeout=10000)
+            page.mouse.move(stage["x"]+.8*stage["width"],stage["y"]+.72*stage["height"])
+            page.wait_for_function("!document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open",timeout=10000)
+            # A graphics context failure must show the original interactive
+            # sources rather than leaving a blank canvas.
+            page.locator("#realm-v2-scene").dispatch_event("contextlost")
+            page.wait_for_function("document.querySelector('#layered-stage').dataset.sceneV2==='native-fallback'")
+            assert page.locator("[data-scene-v2-source]").count()==0
+            assert page.locator("#realm-v2-scene").count()==0
+            assert not errors,errors
+            assert not missing,missing
+            page.close()
             browser.close()
     finally:
         server.shutdown()

@@ -1,3 +1,4 @@
+import {notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {stoolSpecs} from './bistro-art-data.js';
 import {rasterScale,canvas} from './kitchen-art.js';
@@ -34,7 +35,7 @@ export function mountBistroStools({root,stage,kitchen,piece,layers,dynamicSource
     const edge=Math.sin(PI*row/foot),source=row-pressure*rasterScale/2*edge*edge;
     if(source>=0)ctx.drawImage(still,0,source,width,1,0,row,width,1);
    }
-   ctx.restore();
+   ctx.restore();notifyVisualPaint(stool);
   });
  }
  stage.kitchenStoolSeat=(choice)=>{

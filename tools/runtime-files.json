@@ -226,6 +226,7 @@
   "src/engine/render/scene-v2/atlas-pack.js",
   "src/engine/render/scene-v2/canvas-backend.js",
   "src/engine/render/scene-v2/gpu-backend.js",
+  "src/engine/render/scene-v2/input-budget.js",
   "src/engine/render/scene-v2/presentation.js",
   "src/engine/render/scene-v2/profile.js",
   "src/engine/render/scene-v2/source-registry.js",

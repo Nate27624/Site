@@ -112,7 +112,7 @@ try:
                         const chair=document.getElementById('desk-chair-pose');
                         deskFrames.push({phase:p.dataset.deskMotion,x:b.x,y:b.y,time:performance.now(),
                           heading:Number(p.dataset.heading),oldOpacity:old.style.opacity,
-                          opacity:getComputedStyle(chair).opacity,hidden:p.hidden,
+                          opacity:chair.hasAttribute('data-scene-v2-source')?(chair.style.opacity||'1'):getComputedStyle(chair).opacity,hidden:p.hidden,
                           anchor:p.style.left,mask:p.style.maskImage});
                     }
                     requestAnimationFrame(sample);

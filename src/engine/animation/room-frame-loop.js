@@ -1,4 +1,5 @@
 import {requestSceneFrame,cancelSceneFrame} from './frame-dispatcher.js';
+import {sceneInputPriority} from '../render/scene-v2/input-budget.js';
 import {primingLimits,primingShouldYield} from './priming-policy.js';
 import {assignPaintCadence,createFrameBudget,nextPaintTime} from './paint-scheduler.js';
 
@@ -20,7 +21,14 @@ export function createRoomFrameLoop({stage,objects,clock,compactRaster,presentat
   if(!assetsSettled()){clock.resetLast(ms);return;}
   const nativeGap=ms-lastFrame;lastFrame=ms;
   const settled=stage.dataset.scenePainted==='true';
-  if(sceneBudget?.roomHz&&settled&&!clock.paused&&ms-lastRoomTick<1000/sceneBudget.roomHz-.4)return;
+  const priority=settled?sceneInputPriority(stage,sceneBudget):{moving:false,acting:false};
+  // The environment and responsive cursor have independent work budgets.
+  // While moving without a click reaction, retain the already-rendered
+  // environment instead of spending every input frame on decorative art.
+  // Freeze the ambient clock at its last pose; resume without a jump.
+  if(sceneBudget?.freezeAmbientOnMove&&priority.holdAmbient&&!priority.acting&&!priority.interactive&&!clock.paused){clock.resetLast(ms);return;}
+  const worldRate=(priority.acting||priority.interactive)&&sceneBudget?.priority?30:priority.ramping?10:priority.moving&&!priority.acting?10:sceneBudget?.roomHz;
+  if(worldRate&&settled&&!clock.paused&&ms-lastRoomTick<1000/worldRate-.4)return;
   lastRoomTick=ms;
   const frameStart=performance.now(),frameGap=ms-clock.last;
   frameBudget.adjust(sceneBudget?.roomHz?nativeGap:frameGap);
@@ -33,9 +41,21 @@ export function createRoomFrameLoop({stage,objects,clock,compactRaster,presentat
    const firstPaint=!Number.isFinite(o.painted);
    if(hidden||(paused&&freeze&&!wasHidden&&!firstPaint))continue;
    const age=time-o.at,activating=policy.activating(o.id,age,time);
-   if(ready&&!wasHidden&&!paused&&!freeze&&policy.shouldSkip(o,{age,activating,time,ms}))continue;
-   const urgent=wasHidden||firstPaint||activating||freeze||paused;
-   due.push({o,index,age,urgent,firstPaint,activating,late:ms-o.next});
+   // Keep a responsive character during active mouse movement. Decorative
+   // ambient redraws wait for a quiet interval; direct click reactions and
+   // the water surface still receive their own update deadline.
+   const interactive=sceneBudget?.priority&&((o.id==='water'&&priority.pondActing)||
+    (o.id==='mountain-screen'&&priority.mediaActing)||(o.id==='napping-cat'&&priority.catActing));
+   const essential=interactive||o.id==='water'||o.id==='mountain-screen'&&stage.dataset.loungeWii==='playing';
+   if(priority.holdAmbient&&!priority.acting&&!interactive&&!firstPaint&&!wasHidden&&!activating&&!freeze&&!paused)continue;
+   if(priority.moving&&!firstPaint&&!wasHidden&&!activating&&!essential&&!freeze&&!paused){
+    o.next=nextPaintTime(o.offset,policy.period(o)*(sceneBudget?.ambientFactor??1),ms);continue;
+   }
+   if(!interactive&&ready&&!wasHidden&&!paused&&!freeze&&policy.shouldSkip(o,{age,activating,time,ms}))continue;
+   const priorityAmbient=sceneBudget?.priority&&settled&&!priority.holdAmbient&&!freeze&&!paused&&
+    (o.id==='water'||o.id==='mountain-screen'&&stage.dataset.loungeTv!=='off'||o.id==='napping-cat')&&ms+.4>=o.next;
+   const urgent=wasHidden||firstPaint||activating||freeze||paused||interactive||priorityAmbient;
+   due.push({o,index,age,urgent,firstPaint,activating,priorityAmbient,late:ms-o.next});
   }
   // Same first-paint and overdue priority, independent of room artwork.
   const priming=due.some(item=>item.firstPaint);
@@ -43,20 +63,26 @@ export function createRoomFrameLoop({stage,objects,clock,compactRaster,presentat
    ||Number(policy.firstPaintPriority(b.o))-Number(policy.firstPaintPriority(a.o))
    ||Number(b.firstPaint)-Number(a.firstPaint)||b.late-a.late);
   else due.sort((a,b)=>Number(b.urgent)-Number(a.urgent)||b.late-a.late);
-  let painted=0,initialPainted=0,initialPixels=0;
+  let painted=0,initialPainted=0,initialPixels=0,ambientPainted=0;
+  const maxAmbient=sceneBudget?.priority&&settled?Math.min(priority.ramping?1:sceneBudget.maxAmbient??5,Math.max(1,Math.floor(frameBudget.value))):Infinity;
   const limits=priming?primingLimits({adaptive:adaptivePriming,frameGap,recentInput:frameStart-getRecentInput()<250,density:compactRaster?1:2}):null;
-  for(const {o,index,age,urgent,firstPaint,activating} of due){
+  for(const {o,index,age,urgent,firstPaint,activating,priorityAmbient} of due){
    const priority=policy.firstPaintPriority(o);
    if(priming&&!firstPaint&&!activating&&!priority)continue;
    if(priming){
     if(primingShouldYield({limits,elapsed:performance.now()-frameStart,layers:initialPainted,
      pixels:initialPixels,nextPixels:o.c.width*o.c.height,activating}))break;
    }else if(painted&&!urgent&&performance.now()-frameStart>=budget)break;
+   if(!urgent&&o.id!=='water'){
+    if(ambientPainted>=maxAmbient)break;
+    ambientPainted++;
+   }
    if(firstPaint&&!priority){initialPainted++;initialPixels+=o.c.width*o.c.height;}
    presentation.beforePaint(o);policy.markPainted(o,{ready,age,activating,time,ms});
    cursor=(index+1)%count;painted++;
    const ambientFactor=settled&&!urgent&&!firstPaint&&!activating&&o.id!=='water'&&!(o.id==='mountain-screen'&&stage.dataset.loungeWii==='playing')?(sceneBudget?.ambientFactor??1):1;
-   o.next=nextPaintTime(o.offset,policy.period(o)*ambientFactor,ms);
+   const period=priorityAmbient&&!activating?(o.id==='napping-cat'?160:100):policy.period(o)*ambientFactor;
+   o.next=nextPaintTime(o.offset,period,ms);
    paint(o,time,age);
   }
   const needsFirstRoom=!stage.hasAttribute('data-room-painted');

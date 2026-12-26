@@ -30,8 +30,10 @@ try:
             expect(screen).to_be_visible()
             expect(seat).to_be_visible()
             page.wait_for_function("""() => {
-                const art=(id,x,y)=>document.getElementById(id)
-                    .getContext('2d').getImageData(x*2,y*2,1,1).data;
+                const art=(id,x,y)=>{
+                    const c=document.getElementById(id),d=c.width/(id==='layered-lounge-beanbag'?81:55);
+                    return c.getContext('2d').getImageData(Math.floor(x*d),Math.floor(y*d),1,1).data;
+                };
                 const seat=art('layered-lounge-beanbag',43,27);
                 const flame=art('layered-mountain-screen',20,30);
                 const bezel=art('layered-mountain-screen',52,25);
@@ -41,14 +43,14 @@ try:
             assert seat.evaluate('''c=>{
                 const g=c.getContext('2d');
                 for(let y=23;y<=31;y+=2)for(let x=25;x<=46;x+=2){
-                    const [r,gc,b,a]=g.getImageData(x*2,y*2,1,1).data;
+                    const [r,gc,b,a]=g.getImageData(Math.floor(x*c.width/81),Math.floor(y*c.height/59),1,1).data;
                     if(a!==255||Math.min(r,gc,b)<44)return false;
                 }
                 return true;
             }'''), 'The seat is softly shaded fabric, not a dark cutout.'
             assert screen.evaluate('''c=>{
                 const g=c.getContext('2d'),lit=(x,y)=>{
-                    const [r,gg,b,a]=g.getImageData((4+x)*2,(10+y-.21*x)*2,1,1).data;
+                    const [r,gg,b,a]=g.getImageData(Math.floor((4+x)*c.width/55),Math.floor((10+y-.21*x)*c.height/50),1,1).data;
                     return r>120&&r>b*1.5&&a===255;
                 };
                 return [11,16,20,25,30,35].filter(x=>lit(x,24)).length>=5
@@ -77,8 +79,10 @@ try:
             assert stage.evaluate('''s=>{
                 // Both consoles have opaque faces on the same recessed shelf,
                 // not outside the uprights or across the exposed front lip.
-                const alpha=(id,x,y)=>document.getElementById('layered-'+id)
-                    .getContext('2d').getImageData((x-236)*2,(y-437)*2,1,1).data[3];
+                const alpha=(id,x,y)=>{
+                  const c=document.getElementById('layered-'+id);
+                  return c.getContext('2d').getImageData(Math.floor((x-236)*c.width/73),Math.floor((y-437)*c.height/42),1,1).data[3];
+                };
                 return alpha('lounge-wii-console',250,465)>240
                     && alpha('lounge-snes-console',283,455)>240
                     && ['lounge-wii-console','lounge-snes-console','lounge-media-bay']
@@ -139,7 +143,7 @@ try:
                         const phase=s.dataset.wiiLoading;
                         if(phase)window.loadSteps.push(phase);
                         if(phase==='return'){
-                            const [r,g,b]=tv.getImageData(29,43,1,1).data;
+                            const [r,g,b]=tv.getImageData(Math.floor(29*tv.canvas.width/110),Math.floor(43*tv.canvas.height/100),1,1).data;
                             window.sawBoot=performance.now()<s.wiiStartedAt&&b>r+25&&g>r+15;
                         }
                     }).observe(s,{attributes:true,attributeFilter:['data-wii-loading']});
@@ -197,7 +201,7 @@ try:
                 'none' if reduced=='reduce' else 'wiiBowl')
             page.wait_for_function('''() => {
                 const c=document.getElementById('layered-mountain-screen').getContext('2d');
-                const [r,g,b]=c.getImageData(63,22,1,1).data;
+                const [r,g,b]=c.getImageData(Math.floor(63*c.canvas.width/110),Math.floor(22*c.canvas.height/100),1,1).data;
                 return b>r+35 && g>r+12 && performance.now()>=document.querySelector('#layered-stage').wiiStartedAt;
             }''')
             page.mouse.move(*point(568,503))
@@ -205,7 +209,7 @@ try:
             expect(remote).to_be_hidden()
             page.wait_for_function('''() => {
                 const c=document.getElementById('layered-mountain-screen').getContext('2d');
-                const [r,g,b]=c.getImageData(63,22,1,1).data;
+                const [r,g,b]=c.getImageData(Math.floor(63*c.canvas.width/110),Math.floor(22*c.canvas.height/100),1,1).data;
                 return r>b*.7;
             }''')
             if reduced!='reduce':

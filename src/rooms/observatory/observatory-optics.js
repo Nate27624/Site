@@ -1,3 +1,4 @@
+import {registerVisualSurface,notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {bindDrawRegistration} from "../../engine/render/room-drawing.js";
 
@@ -8,7 +9,7 @@ export function registerObservatoryProjector({registerArt,getContext,setContext,
  const enter=context=>{g=context;};
  const art=bindDrawRegistration(registerArt,4,getContext,enter);
 // One transform in the editor, two depth planes during play.
-const glass=document.createElement('canvas');
+const glass=document.createElement('canvas');glass.id='layered-star-projector-glass';registerVisualSurface(glass);
 glass.width=304;glass.height=240;glass.setAttribute('aria-hidden','true');
 const glassPen=canvas2D(glass);
 art('star-projector','Star projector',[663,232,152,120],[865,253,180,148],(t,a)=>{
@@ -24,7 +25,7 @@ art('star-projector','Star projector',[663,232,152,120],[865,253,180,148],(t,a)=
  g.drawImage(chart,906,272);
  path('#7bffff70',.65,906,274+(t*7)%50,1020,274+(t*7)%50);
  for(let i=0;i<3;i++)star(924+i*34+9*cos(t+i),300+10*sin(t+i),1.6,cyan);
- g.restore();g=base;setContext(g);
+ g.restore();g=base;setContext(g);notifyVisualPaint(glass);
 });
 const projector=$('layered-star-projector');
 projector.after(glass);

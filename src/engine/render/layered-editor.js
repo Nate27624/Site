@@ -43,10 +43,10 @@ const {sin,cos,PI}=Math,tau=2*PI,ink='#301930',gold='#ffe58a',cyan='#a5fbff';
 const compactRaster=document.documentElement.dataset.sceneRender==='light';
 const splitPond=runtimeOptions.pond==='split';
 const cropFallBody=runtimeOptions.fallbody==='crop';
-const primingMode=runtimeOptions.prime;
-const revealOnPaint=primingMode==='visible'||primingMode==='adaptive'||primingMode==='lazyvisible';
-const lazyContext=primingMode==='lazy'||primingMode==='lazyvisible';
-const adaptivePriming=primingMode==='budget'||primingMode==='adaptive';
+const primingMode=runtimeOptions.prime,performanceFirst=!!sceneV2Profile(runtimeOptions.batch)?.freezeAmbientOnMove;
+const revealOnPaint=performanceFirst||primingMode==='visible'||primingMode==='adaptive'||primingMode==='lazyvisible';
+const lazyContext=performanceFirst||primingMode==='lazy'||primingMode==='lazyvisible';
+const adaptivePriming=performanceFirst||primingMode==='budget'||primingMode==='adaptive';
 let recentInputAt=-Infinity;
 if(adaptivePriming)for(const event of ['pointermove','pointerdown','keydown'])
  stage.addEventListener(event,()=>recentInputAt=performance.now(),{passive:true});

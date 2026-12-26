@@ -1,7 +1,9 @@
 import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
+import {sceneInputPriority} from '../../engine/render/scene-v2/input-budget.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
 import {isRetiredKitchenPart} from "./kitchen-retirement.js";
+import {registerVisualSurface,notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {W,H,X,Y,rasterScale,canvas,profiling} from "./kitchen-art.js";
 import {assetUrl} from "../../app/asset-url.js";
@@ -24,7 +26,7 @@ export function animateKitchen({root,byId,deferredStats}){
  function layer(id,x,y,w,h,draw){
   const c=document.createElement('canvas'),p=part(id);
   const scale=rasterScale;
-  c.width=w*scale;c.height=h*scale;c.dataset.motion=id;
+  c.width=w*scale;c.height=h*scale;c.dataset.motion=id;registerVisualSurface(c);
   p.sprite.after(c);
   let g=deferredStats&&isRetiredKitchenPart(p)?null:canvas2D(c);
   function align(){
@@ -42,7 +44,7 @@ export function animateKitchen({root,byId,deferredStats}){
    if(c.hidden)return;
    g??=canvas2D(c);
    g.setTransform(scale,0,0,scale,-scale*x,-scale*y);g.clearRect(x,y,w,h);
-   g.save();draw(g,t,age);g.restore();
+   g.save();draw(g,t,age);g.restore();notifyVisualPaint(c);
   });
  }
  function glow(g,x,y,r,color,strength){
@@ -355,14 +357,17 @@ export function animateKitchen({root,byId,deferredStats}){
   starts.set(id,now);
  });
  let last=-1;
- let tickRAF=null;
+ let tickRAF=null,resumeAmbientAt=-Infinity;
  function queuetick(){if(tickRAF===null&&!document.hidden)tickRAF=requestSceneFrame(tick)}
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(tickRAF!==null)cancelSceneFrame(tickRAF);tickRAF=null}else queuetick()});
  function tick(ms){
   tickRAF=null;if(document.hidden)return;queuetick();
   if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static'))return;
+  const priority=sceneInputPriority(stage,sceneV2Profile(runtimeOptions.batch));
+  if(priority.holdAmbient&&!priority.kitchenActing){resumeAmbientAt=ms+350;return;}
+  if(!priority.kitchenActing&&ms<resumeAmbientAt)return;
   // Offset the two kitchen passes by one 60 Hz frame.
-  const slot=Math.floor(ms*((sceneV2Profile(runtimeOptions.batch)?.kitchenHz??30)/1000));
+  const slot=Math.floor(ms*((priority.kitchenActing?24:sceneV2Profile(runtimeOptions.batch)?.kitchenHz??30)/1000));
   if(last===slot)return;
   last=slot;const started=profiling?performance.now():0;
   [changed,previous]=[previous,changed];

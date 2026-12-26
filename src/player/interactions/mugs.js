@@ -1,4 +1,5 @@
 import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
+import {registerVisualSurface,notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 // Own the lifted cup, cleaned table patch and sip timing. The player only
 // supplies current presentation, movement eligibility and facing updates.
@@ -20,14 +21,29 @@ sipArt.innerHTML=`<path class="sip-arm" fill="none" stroke="#282033" stroke-widt
 cursor.append(sipArt);
 const sipArm=sipArt.querySelector('.sip-arm'),sipMug=sipArt.querySelector('.sip-mug'),sipMugImage=sipMug.querySelector('image'),sipGrip=sipArt.querySelector('.sip-grip');
 const faceEyes=cursor.querySelector('.pointer-eyes');
-const clearedTable=document.createElement('canvas');clearedTable.setAttribute('aria-hidden','true');
+// Reserve the lifted-table surface at startup. Showing an existing source
+// changes only its pixels and visibility, never the scene compositor graph.
+const clearedTable=document.createElement('canvas'),tableSource=$('layered-coffee-table');
+clearedTable.id='realm-coffee-table-clear';clearedTable.hidden=true;clearedTable.setAttribute('aria-hidden','true');
+clearedTable.width=300;clearedTable.height=216;registerVisualSurface(clearedTable);
+function syncClearedTable(){
+ if(!clearedTable.hidden)return;
+ if(tableSource.naturalWidth&&(clearedTable.width!==tableSource.naturalWidth||clearedTable.height!==tableSource.naturalHeight)){
+  clearedTable.width=tableSource.naturalWidth;clearedTable.height=tableSource.naturalHeight;
+ }
+ Object.assign(clearedTable.style,{position:'absolute',pointerEvents:'none',zIndex:getComputedStyle(tableSource).zIndex,
+  left:tableSource.style.left,top:tableSource.style.top,width:tableSource.style.width,height:tableSource.style.height});
+}
+tableSource.after(clearedTable);syncClearedTable();
+tableSource.addEventListener('load',syncClearedTable);
+new MutationObserver(syncClearedTable).observe(tableSource,{attributes:true,attributeFilter:['style','hidden']});
 const mugImages=new Map();
 let sip=null,sipFrame=0;
 window.addEventListener("resize",()=>{if(sip)hide()},{passive:true});
 function stopSip(){
  if(!sip)return;
  cancelSceneFrame(sipFrame);sipFrame=0;
- sip.table.style.opacity=sip.opacity;clearedTable.remove();sipArt.style.display='none';
+ sip.table.style.opacity=sip.opacity;clearedTable.hidden=true;sipArt.style.display='none';
  faceEyes.style.scale='';faceEyes.style.transformBox='';faceEyes.style.transformOrigin='';
  delete cursor.dataset.loungeDrink;delete stage.dataset.loungeLiftedMug;sip=null;
 }
@@ -113,11 +129,14 @@ function drinkLoungeMug(mug){
  function hold(value){
   if(holding===value)return;
   holding=value;
-  if(!value){table.style.opacity=token.opacity;clearedTable.remove();delete stage.dataset.loungeLiftedMug;return}
-  clearedTable.width=assets.clean.width;clearedTable.height=assets.clean.height;
+  if(!value){table.style.opacity=token.opacity;clearedTable.hidden=true;delete stage.dataset.loungeLiftedMug;return}
+  if(clearedTable.width!==assets.clean.width||clearedTable.height!==assets.clean.height){
+   clearedTable.width=assets.clean.width;clearedTable.height=assets.clean.height;
+  }
   clearedTable.style.cssText='position:absolute;pointer-events:none;left:'+(frame.left-box.left)+'px;top:'+(frame.top-box.top)+'px;width:'+frame.width+'px;height:'+frame.height+'px;z-index:'+getComputedStyle(table).zIndex;
-  canvas2D(clearedTable).drawImage(assets.clean,0,0);
-  table.after(clearedTable);table.style.opacity='0';stage.dataset.loungeLiftedMug=mug.name;
+  const clean=canvas2D(clearedTable);clean.clearRect(0,0,clearedTable.width,clearedTable.height);
+  clean.drawImage(assets.clean,0,0);notifyVisualPaint(clearedTable);
+  clearedTable.hidden=false;table.style.opacity='0';stage.dataset.loungeLiftedMug=mug.name;
   sipMugImage.setAttribute('href',assets.cup);
   sipMugImage.setAttribute('x',-w/2);sipMugImage.setAttribute('y',-h/2);
   sipMugImage.setAttribute('width',w);sipMugImage.setAttribute('height',h);

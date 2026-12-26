@@ -1,4 +1,5 @@
 import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
+import {registerVisualSurface,notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import { SCENE_WIDTH,SCENE_HEIGHT } from "../../engine/core/scene-space.js";
 
@@ -8,7 +9,7 @@ export function createCushionEffects({stage,lookup,stageRect,animate,layerDepth}
  const $=lookup,W=SCENE_WIDTH,H=SCENE_HEIGHT;
 // Press just the fabric under the player. Work from the isolated sofa
 // once per landing, so the nearby cat, pillows and rug stay independent.
-const dip=document.createElement('canvas');dip.id='realm-cushion-deformation';
+const dip=document.createElement('canvas');dip.id='realm-cushion-deformation';registerVisualSurface(dip);
 dip.width=136;dip.height=84;dip.hidden=true;dip.setAttribute('aria-hidden','true');
 dip.style.cssText='position:absolute;width:68px;height:42px;pointer-events:none';
 stage.append(dip);
@@ -61,7 +62,7 @@ function pressCushion(place,ms){
    fabric.fill(new Path2D('M0 -1.6Q.1 -.15 1.2 0Q.1 .15 0 1.6Q-.1 .15 -1.2 0Q-.1 -.15 0 -1.6'));
    fabric.restore();
   }
-  dip.hidden=false;
+  dip.hidden=false;notifyVisualPaint(dip);
   if(time<1.4)landingFrame=requestSceneFrame(render);
  }
  render(start);

@@ -25,7 +25,7 @@ export async function initializeKitchen(){
  // sequential asset request on the kitchen's critical startup path.
  const preparedMasonry=rasterScale===1&&runtimeOptions.kitchenMasonry==='baked'?loadBistroMasonry():null;
  const rig=await createKitchen({railMaterial:im.parentElement.landingRailMaterial,bakedOwner:kitchenMode==='owner',prepared:kitchenMode==='prepared',
-  deferRetired:kitchenMode==='prepared'&&!directPresentation&&runtimeOptions.kitchenRetired==='lazy'}),view=document.createElement('div');
+  deferRetired:kitchenMode==='prepared'&&runtimeOptions.kitchenRetired==='lazy'}),view=document.createElement('div');
  const lazy=!!rig.deferredStats;let bistroReady=!lazy;
  if(lazy)im.parentElement.kitchenDeferredStats=rig.deferredStats;
  let directCount=0;

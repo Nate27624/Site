@@ -1,4 +1,7 @@
 import {requestSceneFrame} from '../../engine/animation/frame-dispatcher.js';
+import {runtimeOptions} from '../../app/runtime-options.js';
+import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
+import {registerVisualSurface} from '../../engine/render/visual-paint-signal.js';
 import {waterfallGeometry} from './waterfall-geometry.js';
 
 // The pond owns its extra presentation surfaces. The scene registry owns the
@@ -6,7 +9,9 @@ import {waterfallGeometry} from './waterfall-geometry.js';
 // Preserve authored offsets, z-order, pivot and the resize/repaint contract.
 export function createPondHostSurfaces({stage,c,parent,w,h,splitPond,cropFallBody,holdSurface,requestRepaint}){
  let fallBody,fallFlow,fallCrest,fallDepth,pondSurface,pondFlight;
-   fallBody=document.createElement('canvas');fallFlow=document.createElement('div');fallCrest=document.createElement('canvas');
+   const v2Profile=sceneV2Profile(runtimeOptions.batch);
+   const fullScene=v2Profile?.scope==='full'&&!v2Profile.nativeFlow;
+   fallBody=document.createElement('canvas');fallFlow=document.createElement(fullScene?'canvas':'div');fallCrest=document.createElement('canvas');
    if(splitPond){
     // All swimming, ripples and lily occlusion are clipped to this smaller
     // crop. The full-bank canvas remains the original static hit-space.
@@ -19,10 +24,12 @@ export function createPondHostSurfaces({stage,c,parent,w,h,splitPond,cropFallBod
    fallCrest.width=240;fallCrest.height=140;
    for(const layer of [fallBody,fallFlow,fallCrest]){layer.setAttribute('aria-hidden','true');layer.style.cssText='position:absolute;pointer-events:none';holdSurface(layer);}
    fallBody.width=cropFallBody?225:w;
+   if(fullScene)fallFlow.width=225;
    for(const name of ['veils','streaks']){
-    const layer=document.createElement('span');layer.className='waterfall-'+name;fallFlow.append(layer);
+    if(!fullScene){const layer=document.createElement('span');layer.className='waterfall-'+name;fallFlow.append(layer);}
    }
    fallBody.id='layered-water-body';fallFlow.id='layered-water-flow';fallCrest.id='layered-water-crest';c.after(...(pondSurface?[pondSurface,pondFlight]:[]),fallBody,fallFlow,fallCrest);
+   for(const layer of [pondSurface,pondFlight,fallBody,fallCrest,fullScene?fallFlow:null].filter(Boolean))registerVisualSurface(layer);
  function follow(){
     // Keep the lip fixed to pond space, and size the fall to the visible viewport.
     const layout=getComputedStyle(parent),view=stage.getBoundingClientRect();
@@ -59,6 +66,7 @@ export function createPondHostSurfaces({stage,c,parent,w,h,splitPond,cropFallBod
     fallFlow.style.left='calc('+parent.style.left+' + '+(width*33/560)+'%)';
     fallFlow.style.width=(width*225/560)+'%';
     fallFlow.style.transformOrigin=(247/225*100)+'% '+(160/depth*100)+'%';
+    if(fullScene){if(fallFlow.height!==depth)fallFlow.height=depth;}else{
     fallFlow.style.clipPath='polygon(2.65% '+80/depth*100+'%, 25% '+98/depth*100+'%, 50% '+119/depth*100+'%, 75% '+140/depth*100+'%, 96.9% '+160/depth*100+'%, 95.55% 100%, 2.65% 100%)';
     fallFlow.style.setProperty('--fall-veil-step',186*(scale||1)+'px');
     fallFlow.style.setProperty('--fall-streak-step',142*(scale||1)+'px');
@@ -66,6 +74,7 @@ export function createPondHostSurfaces({stage,c,parent,w,h,splitPond,cropFallBod
     // streaks on the small crest canvas bridge the pond and this feather.
     const feather=150*(scale||1),blend=29*(scale||1);
     fallFlow.style.maskImage='linear-gradient(200deg, transparent '+feather+'px, #000 '+(feather+blend)+'px)';
+    }
     for(const k of ['transform','zIndex'])fallCrest.style[k]=parent.style[k];
     fallCrest.style.left='calc('+parent.style.left+' + '+(width*29/560)+'%)';
     fallCrest.style.top='calc('+parent.style.top+' + '+(ph*65/320)+'%)';

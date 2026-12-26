@@ -1,3 +1,4 @@
+import {registerVisualSurface,notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {canvas,rasterScale} from './kitchen-art.js';
 
@@ -7,7 +8,7 @@ import {canvas,rasterScale} from './kitchen-art.js';
 export function createBistroSurfaces({kitchen,art,clock}){
  const layers=[],dynamicSources=new Set(),rotatingSources=new Set();
  function adopt(id,[x,y,w,h],c){
-  c.dataset.kitchenPart=id;c.atlasBox=[x,y,w,h];
+  registerVisualSurface(c);c.dataset.kitchenPart=id;c.atlasBox=[x,y,w,h];
   Object.assign(c.style,{position:'absolute',left:(x-42)/488*100+'%',top:(y-118)/388*100+'%',width:w/488*100+'%',height:h/388*100+'%'});
   kitchen.append(c);return c;
  }
@@ -42,7 +43,7 @@ export function createBistroSurfaces({kitchen,art,clock}){
   let previous;
   layers.push(()=>{const key=phase();
    if(key===previous)return;
-   previous=key;g.clearRect(...box);g.save();fn(g);g.restore();
+   previous=key;g.clearRect(...box);g.save();fn(g);g.restore();notifyVisualPaint(g.canvas);
   });
   return g.canvas;
  }

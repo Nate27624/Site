@@ -33,7 +33,7 @@ try:
             cat = stage.locator('#layered-napping-cat')
             page.wait_for_function("""()=> {
                 const cat=document.getElementById('layered-napping-cat');
-                return !cat.hidden&&cat.getContext('2d').getImageData(70,31,1,1).data[3]>80
+                return !cat.hidden&&cat.getContext('2d').getImageData(Math.floor(35*cat.width/58),Math.floor(15.5*cat.height/30),1,1).data[3]>80
                  &&document.getElementById('layered-coffee-table').naturalWidth>0;
             }""")
             page.wait_for_function("document.querySelector('#layered-stage').dataset.roomPainted==='true'",timeout=90000)
@@ -72,7 +72,7 @@ try:
                 page.mouse.click(*point(x, 448))
                 page.clock.run_for(420)
                 expect(player).to_have_attribute('data-lounge-drink', side)
-                expect(cup_table).to_have_css('opacity', '0')
+                assert cup_table.evaluate("c=>c.style.opacity==='0'")
                 expect(stage).to_have_attribute('data-lounge-lifted-mug', side)
                 expect(player.locator('.sip-mug image')).to_have_attribute('href', re.compile('^data:image/png'))
                 # Lifting the mug must not leave any isolated strokes above the
@@ -83,7 +83,7 @@ try:
                 }''', 74 if side=='left' else 239)
                 assert max(rim[:10])<30 and min(rim[40:])>246, rim
                 page.clock.run_for(1800 if motion=='no-preference' else 560)
-                expect(cup_table).not_to_have_css('opacity', '0', timeout=3500)
+                page.wait_for_function("document.getElementById('layered-coffee-table').style.opacity!=='0'",timeout=3500)
                 expect(stage).not_to_have_attribute('data-lounge-lifted-mug', side)
                 expect(player).not_to_have_attribute('data-lounge-drink', side)
                 frames=page.evaluate('''()=>drinkFrames.map(([l,r,bottom,d])=>
@@ -96,7 +96,7 @@ try:
             page.mouse.move(*point(780, 474))
             page.clock.run_for(80)
             expect(player).not_to_have_attribute('data-lounge-drink', 'left')
-            expect(cup_table).not_to_have_css('opacity', '0')
+            assert cup_table.evaluate("c=>c.style.opacity!=='0'")
 
             page.mouse.click(*point(416, 397))
             page.clock.run_for(950)

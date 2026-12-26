@@ -1,3 +1,4 @@
+import {notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {runtimeOptions} from '../../app/runtime-options.js';
 import {createPondArt} from "./pond-art.js";
@@ -70,6 +71,7 @@ function feedThePond(e,water){
  }
  if(pondPellets.length>20)pondPellets.splice(0,pondPellets.length-20);
  stage.dataset.pondPellets=String(pondPellets.length);
+ stage.dataset.pondFeeding='true';
  water.at=now;water.next=0;requestRepaint();
 }
 function pondRoute(t,i){
@@ -219,6 +221,10 @@ sprite('water','',[0,0,560,340],t=>{
   path('rgba(155,247,255,'+(.15+.135*sin(j+t*1.65))+')',1,x,y,x+3+j%6,y-.65)
  }
  for(let i=0;i<2;i++)swim(t,i);
+ const feeding=pondPellets.length>0||pondNips.length>0||koiChase.some(s=>s&&t<s.lingerUntil+2);
+ if(feeding!== (stage.dataset.pondFeeding==='true')){
+  if(feeding)stage.dataset.pondFeeding='true';else delete stage.dataset.pondFeeding;
+ }
  for(const [x,y] of [[227,708],[283,720],[442,691],[354,747],[172,684],[489,730]]){
   const f=(t*.18+x*.3)%1;
   oval(x,y,12+f*22,4+f*9,null,'rgba(143,228,234,'+.43*sin(f*PI)+')',1)
@@ -229,12 +235,12 @@ sprite('water','',[0,0,560,340],t=>{
  g.restore();
  gardenCascade(t,water.fallDepth+605);
  if(water.pondSurface){
-  g.restore();
+  g.restore();notifyVisualPaint(water.pondSurface);
   const flying=pondPellets.some(p=>t>=p.start&&t<p.land);
   if(flying){
    g=canvas2D(water.pondFlight);setContext(g);
    g.resetTransform();g.clearRect(0,0,water.w,water.h);g.save();g.translate(-15,-605);
-   g.lineJoin='round';g.lineCap='round';drawPondFeed(t,true);g.restore();
+   g.lineJoin='round';g.lineCap='round';drawPondFeed(t,true);g.restore();notifyVisualPaint(water.pondFlight);
   }
   if(water.pondFlight.hidden===flying)water.pondFlight.hidden=!flying;
   g=original;setContext(original);

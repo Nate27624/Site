@@ -1,6 +1,6 @@
 import {requestSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
-import {notifyVisualPaint} from "../../engine/render/visual-paint-signal.js";
+import {registerVisualSurface,notifyVisualPaint} from "../../engine/render/visual-paint-signal.js";
 import { placeSceneBox } from "../../engine/core/scene-space.js";
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 
@@ -54,7 +54,7 @@ function drawPondFrog(grounded=true){
 }
 sprite('pond-frog','Pond • frog on a stone',[415,579,40,36],paintFrogRock);
 const frogRock=getVisual('pond-frog'),frogFlight=document.createElement('canvas'),frogHit=document.createElement('button');
-frogFlight.id='layered-pond-frog-flight';frogFlight.setAttribute('aria-hidden','true');
+frogFlight.id='layered-pond-frog-flight';registerVisualSurface(frogFlight);frogFlight.setAttribute('aria-hidden','true');
 frogFlight.hidden=true;frogFlight.width=220;frogFlight.height=170;
 frogHit.id='layered-pond-frog-hit';frogHit.type='button';frogHit.hidden=true;
 frogHit.setAttribute('aria-label','Make the pond frog jump into the water');
@@ -127,7 +127,7 @@ function paintFrogFlight(phase){
 
 
  }
- g.restore();g=old;setContext(old);
+ g.restore();g=old;setContext(old);notifyVisualPaint(frogFlight);
 }
 frogHit.addEventListener('click',event=>{
  if(frogState!=='perched'||!getAccents().naturalWidth||stage.classList.contains('layout-editing'))return;

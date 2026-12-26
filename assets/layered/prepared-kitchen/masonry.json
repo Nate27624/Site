@@ -15,10 +15,10 @@
     "src/rooms/kitchen/bistro-art-data.js": "aa5e3c01334ffaaa96639bd642d0e62b25f6cc86924bca012464b03754b36d63",
     "src/rooms/kitchen/bistro-hearth-art.js": "17f7d0fc9ab17fd315f96a2cad8034683908b7590f7b9a622a12f7d8d90ae020",
     "src/rooms/kitchen/bistro-masonry-art.js": "8c9ec3001d3d36cbab2eedaccb258a3e5f99952aaa1e11614219e04950b83ac7",
-    "src/rooms/kitchen/bistro-stools.js": "e8fdc05cea3d30e8d852d5fa1c14aefca80d1e608a69e296c007db792096d033",
-    "src/rooms/kitchen/bistro-surfaces.js": "57345e1e5c6f8b2e235b6750036f5db5561be9e4b93f3ab8fafd691fd1fa2d32",
+    "src/rooms/kitchen/bistro-stools.js": "95fd35c03ff85e61aa5b88deec0416c070d075fd1fca42493e5e93a75ba8dee2",
+    "src/rooms/kitchen/bistro-surfaces.js": "ad2306b858e18b6966f209e2881250e801ffecdc79a822f3f967f07353eccce7",
     "src/rooms/kitchen/kitchen-art.js": "44676fb52c54b01ed279054107b3aa0a6a82f698ff8ede11257efca46ce5cb1b",
-    "src/rooms/kitchen/kitchen-bistro.js": "3e1d5f738d35c3cc1693e4d90c7c23928dfbb209ce31401db141f451df43d5bc",
+    "src/rooms/kitchen/kitchen-bistro.js": "d1a62eb9521db5a0921e3858b2b850a51de5e14558097c83d77f394cc55a2e06",
     "src/rooms/kitchen/kitchen-retirement.js": "a04726a0d4a3f99fdf53bfa6cfbc23402438427bff74d747bcbef1784254b383"
   },
   "version": 1,

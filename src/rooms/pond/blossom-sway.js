@@ -1,14 +1,18 @@
 import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
+import {registerVisualSurface,notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
+import {runtimeOptions} from '../../app/runtime-options.js';
+import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
+import {sceneInputPriority} from '../../engine/render/scene-v2/input-budget.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {assetUrl} from "../../app/asset-url.js";
 export function mountBlossomSway({stage,lookup,reducedMotion}){
 // Blossom clusters pivot at their own branch joints. Keep the original
 // image element so editor bounds, occlusion and shadow sampling stay aligned.
-const $=lookup;
+const $=lookup,profile=sceneV2Profile(runtimeOptions.batch);
 const tree=$('layered-blossom-tree'),treeMotion=$('layered-tree-sway-toggle');
 const swayFrameCount=108,swayFrameMs=1000/15;
 const sway=document.createElement('canvas'),brush=canvas2D(sway);
-sway.width=260;sway.height=241;sway.hidden=true;
+sway.id='layered-blossom-sway';registerVisualSurface(sway);sway.width=260;sway.height=241;sway.hidden=true;
 sway.setAttribute('aria-hidden','true');
 tree.after(sway);
 let treeTimer=null,treeStep=0,treeStart=0,branches=null,loading=false;
@@ -27,7 +31,7 @@ function showTreeFrame(index){
   brush.restore();
  });
  tree.dataset.swayFrame=String(index);
- tree.dispatchEvent(new Event('sway-frame'));
+ tree.dispatchEvent(new Event('sway-frame'));notifyVisualPaint(sway);
 }
 function syncTreeSway(){
  const active=treeMotion.checked&&!reducedMotion.matches&&!tree.hidden&&!document.hidden&&!stage.classList.contains('layout-editing');
@@ -44,7 +48,11 @@ function syncTreeSway(){
  alignTree();tree.style.visibility='hidden';sway.hidden=false;tree.swayCanvas=sway;
  showTreeFrame(treeStep);tree.dataset.swayPlaying='true';
  treeStart=performance.now()-treeStep*swayFrameMs;
+ let lastTick=performance.now();
  function tick(now){
+  const priority=sceneInputPriority(stage,profile,now);
+  if(priority.holdAmbient){treeStart+=Math.max(0,now-lastTick);lastTick=now;treeTimer=requestSceneFrame(tick);return;}
+  lastTick=now;
   const step=Math.floor(Math.max(0,now-treeStart)/swayFrameMs)%swayFrameCount;
   if(step!==treeStep){treeStep=step;showTreeFrame(step)}
   treeTimer=requestSceneFrame(tick);
