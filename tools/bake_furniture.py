@@ -5,13 +5,14 @@ from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 from playwright.sync_api import sync_playwright
-from furniture_bake_integrity import ROOT,IDS,FOLDER,make_provenance
+from furniture_bake_integrity import ROOT,prepared_ids,FOLDER,make_provenance
 from optimize_cache_png import recompress
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*_):pass
 
 def bake(root=ROOT):
+    ids=prepared_ids(root)
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(root)))
     Thread(target=server.serve_forever,daemon=True).start()
     try:
@@ -21,7 +22,7 @@ def bake(root=ROOT):
             errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&perf=native&furniture=native',wait_until='domcontentloaded')
             page.wait_for_function("document.querySelector('#layered-stage').dataset.furnitureReady==='true'",timeout=120000)
-            result=page.evaluate("""ids=>Object.fromEntries(ids.map(id=>[id,document.getElementById('layered-'+id).src]))""",list(IDS))
+            result=page.evaluate("""ids=>Object.fromEntries(ids.map(id=>[id,document.getElementById('layered-'+id).src]))""",list(ids))
             assert not errors,errors
             browser.close()
         folder=root/FOLDER;folder.mkdir(parents=True,exist_ok=True)
@@ -34,7 +35,7 @@ def bake(root=ROOT):
             print(id,len(data))
         (folder/'provenance.json').write_text(json.dumps(make_provenance(root),indent=2,sort_keys=True)+'\n')
         manifest=root/'tools/runtime-files.json';files=set(json.loads(manifest.read_text()))
-        files.update(f'{FOLDER}/{id}.png' for id in IDS)
+        files.update(f'{FOLDER}/{id}.png' for id in ids)
         manifest.write_text(json.dumps(sorted(files),indent=2)+'\n')
     finally:
         server.shutdown();server.server_close()

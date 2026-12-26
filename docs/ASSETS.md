@@ -69,3 +69,21 @@ The source chair was inspected at native resolution. The new backing extends pas
 ## Layered runtime atlas
 
 `assets/layered/accent-atlas.webp` is the byte-identical image previously embedded as a data URI in the layered room renderer. It is independently cacheable and its registration and pixel dimensions are unchanged.
+
+
+### Registered furniture source validation
+
+`src/engine/scene/furniture-catalog.js` owns the source dimensions,
+prepared-PNG eligibility and fallback artwork strategy for the fourteen
+house furniture images. The browser and cache bake/provenance tools consume
+that same catalog. The provenance fingerprint uses the canonical data
+rather than a text slice from the house loader; unrelated loader or
+formatting changes no longer invalidate identical prepared pixels.
+
+A prepared PNG is decoded and dimension-checked while detached before
+its URL is installed on the registered image. This boundary is intentional:
+the desk chair builds its permanent upholstery atlas from the first
+registered image load. An invalid-dimension prepared image must never
+reach that consumer, even while hidden. The missing and malformed
+prepared-image regression tests check both registered pixels and the
+resulting chair model, alongside the original native artwork.

@@ -225,6 +225,7 @@
   "src/engine/render/surface-presentation.js",
   "src/engine/render/visual-paint-signal.js",
   "src/engine/scene/contact-query.js",
+  "src/engine/scene/furniture-catalog.js",
   "src/engine/scene/house.js",
   "src/engine/scene/placement-data.js",
   "src/engine/scene/room-catalog.js",

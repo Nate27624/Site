@@ -1,3 +1,4 @@
+import {FURNITURE_SPECS,PREPARED_FURNITURE} from './furniture-catalog.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
 import {makePiece,joinedStair,cleanCoffeeTable} from "../../rooms/architecture/furniture-art.js";
 import { assetUrl } from "../../app/asset-url.js";
@@ -7,7 +8,7 @@ import {mountStudyMonitorMotion} from "../../rooms/study/monitor-motion.js";
 export function initializeHouse(){if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage'),sky=$('layered-sky'),house=$('layered-house'),rails=$('layered-rails'),dome=$('layered-dome'),greenhouse=$('layered-greenhouse'),status=$('layered-status'),select=$('layered-house-select');
 const sceneAsset=name=>assetUrl(name,'42'),urls={raw:sceneAsset('layered/raw.webp'),house:sceneAsset('layered/house.webp'),previous:sceneAsset('layered/previous.webp')};let ticket=0,loadedHouse=null,domeReady=false,greenhouseReady=false,houseError=false,skyError=false,cutoutReady=false;
-const furniture=[{"id":"kitchen","width":900,"height":730},{"id":"rug","width":490,"height":159},{"id":"sofa","width":878,"height":346},{"id":"coffee-table","width":300,"height":216},{"id":"workstation","width":953,"height":406},{"id":"desk-monitors","width":771,"height":287},{"id":"desk-chair","width":279,"height":384},{"id":"potted-plant","width":89,"height":100},{"id":"blossom-tree","width":260,"height":241},{"id":"koi-pond","width":330,"height":230},{"id":"stair-rail-left","width":190,"height":236},{"id":"stair-rail-right","width":150,"height":211},{"id":"terrace-fence","width":648,"height":269},{"id":"rocket","width":473,"height":166}].filter(f=>$('layered-'+f.id)).map(f=>({...f,im:$('layered-'+f.id),toggle:$('layered-'+f.id+'-toggle'),ready:false}));
+const furniture=FURNITURE_SPECS.filter(f=>$('layered-'+f.id)).map(f=>({...f,im:$('layered-'+f.id),toggle:$('layered-'+f.id+'-toggle'),ready:false}));
 async function decode(src){const candidate=new Image();if(src===urls.raw)candidate.fetchPriority='high';candidate.src=src;await candidate.decode();if(candidate.naturalWidth!==1344||candidate.naturalHeight!==756)throw Error('Unexpected scene dimensions');return src}
 async function load(im,src){im.src=await decode(src)}
 const buildBay=mountKitchenFoundation({stage,house});
@@ -60,7 +61,6 @@ const artReady=furnitureArt.decode();
 // alive for later CSS alpha masks and the independently painted interactions.
 const furnitureMode=runtimeOptions.furniture;
 const bakedFurniture=furnitureMode==='baked',asyncFurniture=bakedFurniture||furnitureMode==='async';
-const bakedIds=new Set(['sofa','workstation','desk-chair','stair-rail-left','coffee-table']);
 let bakedUsed=0;
 const furnitureURLs=new Set();
 async function encodeFurniture(canvas){
@@ -77,12 +77,12 @@ stage.dataset.furnitureEncoding=bakedFurniture?'baked-pending':asyncFurniture?'a
 function furnitureReady(f){
  f.ready=true;visibility();report();
  if(!stage.hasAttribute('data-furniture-ready')&&furniture.every(piece=>piece.ready)){
-  if(bakedFurniture)stage.dataset.furnitureEncoding=bakedUsed===bakedIds.size?'baked':'baked-fallback';
+  if(bakedFurniture)stage.dataset.furnitureEncoding=bakedUsed===PREPARED_FURNITURE.length?'baked':'baked-fallback';
   stage.dataset.furnitureReady='true';performance.mark('realm-furniture-ready');
  }
 }
 async function prepareFurniture(f){
- if(bakedFurniture&&bakedIds.has(f.id)){
+ if(bakedFurniture&&f.prepared){
   try{
    const candidate=new Image();
    candidate.src=assetUrl('layered/prepared-furniture/'+f.id+'.png');
@@ -91,9 +91,9 @@ async function prepareFurniture(f){
    bakedUsed++;return candidate.src;
   }catch{ /* Preserve the authored runtime fallback. */ }
  }
- if(['sofa','workstation','desk-chair'].includes(f.id)){
+ if(f.source==='concept'||f.source==='accent'){
   // The scene editor registers the shared concept atlas after this script.
-  const ready=f.id==='desk-chair'?new Promise(resolve=>{
+  const ready=f.source==='accent'?new Promise(resolve=>{
    const start=()=>resolve(stage.accentAtlas.decode());
    if(stage.accentAtlas)start();else stage.addEventListener('accent-atlas-ready',start,{once:true});
   }):artReady;
@@ -103,7 +103,7 @@ async function prepareFurniture(f){
  const candidate=new Image();candidate.src=sceneAsset(f.im.dataset.src);
  await candidate.decode();
  if(candidate.naturalWidth!==f.width||candidate.naturalHeight!==f.height)throw Error('Unexpected sprite dimensions');
- return f.id==='stair-rail-left'?encodeFurniture(joinedStair(candidate)):f.id==='coffee-table'?encodeFurniture(cleanCoffeeTable(candidate)):candidate.src;
+ return f.source==='joined-stair'?encodeFurniture(joinedStair(candidate)):f.source==='clean-table'?encodeFurniture(cleanCoffeeTable(candidate)):candidate.src;
 }
 for(const f of furniture)prepareFurniture(f).then(src=>{
  f.im.src=src;return f.im.decode();

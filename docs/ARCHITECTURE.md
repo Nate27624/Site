@@ -11,6 +11,7 @@ Baseline: v249, commit b294d75c0cb589d8d582451f84668310933d7167.
 | src/styles/ | Existing stylesheet cascade in named files. |
 | src/engine/core/scene-space.js | Canonical 1344 × 756 scene coordinates and pure geometry helpers. |
 | src/engine/scene/house.js | Architecture loading, source readiness and foundation registration; room-owned art and motion mount separately. |
+| src/engine/scene/furniture-catalog.js | Authoritative immutable source dimensions and fallback preparation strategy; consumed by house registration and prepared-art provenance. Placement and depth remain independently authored. |
 | src/engine/scene/visual-registry.js | Stable visual IDs, bounds, host, room, registration order and lookup; runtime paint state remains mutable. |
 | src/engine/scene/contact-query.js | Reusable authored geometry model; synchronous visibility snapshot for each pointer placement. |
 | src/engine/scene/placement-data.js | Authored source-space floor, footprint, rail and contact-depth geometry. |

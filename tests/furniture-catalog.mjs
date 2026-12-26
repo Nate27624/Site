@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {FURNITURE_SPECS,PREPARED_FURNITURE} from '../src/engine/scene/furniture-catalog.js';
+import {createSceneGeometry} from '../src/engine/scene/placement-data.js';
+const model=createSceneGeometry(true);
+assert.deepEqual(new Set(FURNITURE_SPECS.map(f=>f.id)),new Set(Object.keys(model.layoutBases)));
+assert.deepEqual(new Set(PREPARED_FURNITURE),new Set(['sofa','workstation','desk-chair','stair-rail-left','coffee-table']));
+assert(Object.isFrozen(FURNITURE_SPECS)&&FURNITURE_SPECS.every(Object.isFrozen));
+assert.equal(FURNITURE_SPECS.find(f=>f.id==='desk-chair').source,'accent');
+assert.equal(FURNITURE_SPECS.find(f=>f.id==='stair-rail-left').source,'joined-stair');
+assert.equal(FURNITURE_SPECS.find(f=>f.id==='coffee-table').source,'clean-table');
+console.log('Registered source catalog matches authored placement inventory and prepared artwork policy.');
