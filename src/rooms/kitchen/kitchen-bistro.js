@@ -51,7 +51,16 @@ export async function mountBistro({root,parts,base,preparedMasonry=null}){
   kitchen.dataset.masonryPreparation='native';
  }
  function press(box,fn){hits.push({box,fn})}
- function age(box,...extra){let start=-50;for(const bounds of [box,...extra])press(bounds,()=>start=reduced.matches?(start===-1?-50:-1):t);return ()=>t-start}
+ function age(box,...extra){
+  let start=-50,stillActive=false;
+  for(const bounds of [box,...extra])press(bounds,()=>{if(reduced.matches)stillActive=!stillActive;else start=t;});
+  // Reduced motion intentionally freezes the clock, but its interactive
+  // still frame must not inherit a moving animation's elapsed timestamp.
+  return ()=>reduced.matches?(stillActive?1:50):t-start;
+ }
+ // A frozen clock cannot be the only paint key for an interactive effect.
+ // Keep the normal time key and a separate reduced-motion toggle key.
+ const effectPhase=(elapsed,duration=Infinity)=>()=>reduced.matches?'still:'+elapsed():elapsed()<duration?t:0;
  function pulse(a,len){return a<len?sin(PI*a/len)**2:0}
  function glow(g,x,y,r,tint,a){
   const f=g.createRadialGradient(x,y,0,x,y,r);
@@ -193,7 +202,7 @@ export async function mountBistro({root,parts,base,preparedMasonry=null}){
    }
    g.strokeStyle='#fff3dc';g.lineWidth=2.5+j;g.globalAlpha=.11+.045*sin(t*2+j);g.stroke()
   }
- });
+ },effectPhase(soup));
  // The chef is on a break; retain the rig so it can be restored.
  const showBistroChef=false;
  if(showBistroChef){
@@ -234,7 +243,7 @@ export async function mountBistro({root,parts,base,preparedMasonry=null}){
   const f=fruit()/1.4;
   g.translate(10*sin(PI*f),-43*Math.abs(sin(2*PI*f))*(1-f));
   draw(g,'M279 392a8 8 0 1 1 16 0a8 8 0 1 1 -16 0')
- },()=>fruit()<1.4?t:0);
+ },effectPhase(fruit,1.4));
  const coffee=age([127,319,185,378]);
  piece('espresso-machine',[125,314,61,63],'M130 327L167 320L181 325V366L140 374L130 370Z');
  animate('espresso',[102,273,111,111],g=>{
@@ -244,7 +253,7 @@ export async function mountBistro({root,parts,base,preparedMasonry=null}){
   for(let j=0;j<5;j++){
    const u=(t*.6+j*.2)%1;glow(g,157+sin(7*u+t)*7,324-u*36,5+7*u,'#ffefdb',.42*f*sin(PI*u))
   }
- },()=>coffee()<3.3?t:0);
+ },effectPhase(coffee,3.3));
  const lamps=[[88,342],[366,220],[467,259]];
  for(const [x,y] of lamps)press([x-19,y-28,x+18,y+17],()=>dim=!dim);
  const spill=animate('lantern-spill',[42,144,486,332],g=>{

@@ -648,3 +648,29 @@ At 1344×756 DPR 1, 1536×791 DPR 2.5 and 1440×900 detail DPR 2, 11
 observatory source rasters, their bounds and layer registration matched
 exactly, and the actual cropped observatory screenshots had zero RGB
 pixel difference. Build b12f794df196. This is a structure-only change.
+
+### Reduced-motion kitchen feedback correctness
+
+The bistro clock is intentionally fixed in reduced-motion mode. The
+fruit, espresso and simmer effects formerly keyed their paint cache only
+on that frozen clock, so a clicked interactable could fail to show its
+intended static feedback. A focused browser test reproduced the
+unresponsive tangerine on the preceding candidate. The fixed controller
+keeps a separate still-event state and phase key, preserving the original
+normal-motion animation timeline. Repeated clicks show and clear each
+static response. Switching from an active moving espresso animation to
+reduced motion no longer reuses its elapsed timestamp.
+
+The reduced-motion regression, normal/reduced fridge/lantern and cookware
+checks, kitchen stool/chef interaction suite, and exact prepared PNG
+presentation passed. Native masonry and display-pack rebakes produced
+byte-identical binaries; only their provenance changed. Across compact
+DPR1, compact DPR2.5 and detail DPR2, seven deterministic normal-motion
+idle/click/end frames for each of the three effects reproduced all 63
+source PNG hashes exactly. This fixes accessibility without disabling or
+retiming the ordinary scene's animation.
+
+The combined candidate (including the separately verified observatory
+module migration) passed 119-module lint, 45 unit programs, the new
+reduced-motion regression, the held-load dome test and staged production
+smoke. The user-facing main branch is unchanged.
