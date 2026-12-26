@@ -14,9 +14,16 @@ Baseline: v249, commit b294d75c0cb589d8d582451f84668310933d7167.
 | src/engine/scene/visual-registry.js | Stable visual IDs, bounds, host, room, registration order and lookup; runtime paint state remains mutable. |
 | src/engine/scene/contact-query.js | Reusable authored geometry model; synchronous visibility snapshot for each pointer placement. |
 | src/engine/scene/placement-data.js | Authored source-space floor, footprint, rail and contact-depth geometry. |
-| src/engine/scene/room-catalog.js | Explicit ownership of the 105 currently registered visuals. |
-| src/engine/render/ | Canvas compositor, room draw adapter, shared rail materials, a single selectable surface presentation backend (native/static/image/bitmap/live/live-dirty/live-screen), paint notifications/GPU petals. |
-| src/engine/animation/paint-scheduler.js | Pure paint cadence, deadline and frame budget policy; reviewed idle-paint and first-paint experiments use separate policy modules. |
+| src/engine/scene/room-catalog.js | Explicit ownership of the registered room visuals. |
+| src/engine/scene/scene-layout-model.js | Canonical foundation geometry and validated back-to-front constraints; renderer and layout DOM only consume resolved order. |
+| src/engine/render/ | Primary source registration, canvas compositor, room draw adapter, shared rail materials, a single selectable surface presentation backend, paint notifications/GPU petals. |
+| src/engine/render/scene-surfaces.js | Independent source-canvas creation and host placement; preserves visual registry identity and DOM source order. |
+| src/rooms/pond/pond-host-surfaces.js | Explicit pond-owned multi-surface layout, clipped waterfall, split water and flight presentation. |
+| src/engine/animation/paint-scheduler.js | Pure paint cadence, deadline and frame budget policy. |
+| src/engine/animation/room-clock.js | Single scene motion clock, bounded elapsed time and explicit freeze/repaint state. |
+| src/engine/animation/room-frame-loop.js | Generic source lifecycle, due-work ordering, first-paint budget and presentation dispatch. |
+| src/engine/animation/room-paint-policy.js | Authoritative room-specific activity, retention, visibility and cadence constraints. |
+| src/engine/render/paint-room-visual.js | Prepare and draw one registered source, including crop and retained buffer policy, then publish paint notification. |
 | src/player/ | Input, player presentation, depth, seating orchestration and interaction state. |
 | src/player/presentation/ | Original pointer character, reusable view and facing pose. |
 | src/player/effects/ | Speed-sensitive particle trails and wheel pose math. |
@@ -40,6 +47,8 @@ Baseline: v249, commit b294d75c0cb589d8d582451f84668310933d7167.
 | legacy/engine/ | Old diagnostic renderer and legacy-only engine contracts, unchanged in behavior. |
 | tools/ | Build manifest, asset baking, testing and profiling scripts. |
 | tests/ | Unit, browser interaction, visual and startup checks; grouped by the runner. |
+
+A single source visual has three distinct roles: its authored ID/room/bounds, its independent paint buffer, and a presentation backend that may aggregate it. The explicit layer model orders the authored geometry before presentation. Room-owned extra surfaces, such as the waterfall, follow the same host layer rather than inventing a second unrelated layout. The frame loop does not contain room artwork or click handlers.
 
 The active engine is not a framework. ES modules make initialization dependencies
 explicit; the parser establishes the scene profile before rendering. The legacy

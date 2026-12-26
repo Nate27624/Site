@@ -1,7 +1,5 @@
-import {hostCropStyle,rocketExhaustCrop} from './host-crop.js';
+import {createSceneSurfaceRegistry} from './scene-surfaces.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
-import {extraIdleRetained,idleRetainReady} from "../animation/idle-paint-policy.js";
-import {registerVisualSurface,notifyVisualPaint} from "./visual-paint-signal.js";
 import {createSurfacePresentation} from "./surface-presentation.js";
 import { assetUrl } from "../../app/asset-url.js";
 import { registerWindmill, registerSky, registerRocket } from "../../rooms/exterior/exterior.js";
@@ -15,19 +13,21 @@ import { registerObservatoryRoof, registerObservatoryInstruments, registerObserv
 import { registerGreenhouseStructure, registerGreenhouseFurniture } from "../../rooms/greenhouse/greenhouse.js";
 import { registerLibrary } from "../../rooms/library/library.js";
 import { registerLoungeMedia, registerLoungeBooks, registerLoungeTable } from "../../rooms/lounge/media.js";
-import { roomForVisual } from "../scene/room-catalog.js";
 import { createVisualRegistry } from "../scene/visual-registry.js";
 import { registerWorkshop } from "../../rooms/workshop/workshop.js";
 import { registerPondFrog } from "../../rooms/pond/frog.js";
 import { registerPondWater } from "../../rooms/pond/pond.js";
 import { registerPondShore } from "../../rooms/pond/shore.js";
 import { SCENE_WIDTH, SCENE_HEIGHT } from "../core/scene-space.js";
-import {primingLimits,primingShouldYield} from "../animation/priming-policy.js";
-import { assignPaintCadence, createFrameBudget, nextPaintTime } from "../animation/paint-scheduler.js";
+import {createRoomClock} from '../animation/room-clock.js';
+import {createRoomPaintPolicy} from '../animation/room-paint-policy.js';
+import {createRoomFrameLoop} from '../animation/room-frame-loop.js';
+import {createRoomVisualPainter} from './paint-room-visual.js';
 (()=>{
 if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const visuals=createVisualRegistry(),objects=visuals.ordered;
+const clock=createRoomClock();
 // Per-source readiness is independent of the initial room mark: a host
 // image may become visible after the first scene frame.
 stage.realmVisualReady=id=>Number.isFinite(visuals.get(id)?.painted);
@@ -47,118 +47,15 @@ if(adaptivePriming)for(const event of ['pointermove','pointerdown','keydown'])
  stage.addEventListener(event,()=>recentInputAt=performance.now(),{passive:true});
 function holdSurface(c){if(revealOnPaint){c.dataset.awaitingPaint='true';c.style.visibility='hidden';}}
 function revealSurface(c){if(c?.dataset.awaitingPaint){delete c.dataset.awaitingPaint;c.style.removeProperty('visibility');}}
-function revealVisual(o){if(!revealOnPaint)return;for(const c of [o.c,o.pondSurface,o.pondFlight,o.fallBody,o.fallFlow,o.fallCrest])revealSurface(c);}
+function revealVisual(o){if(!revealOnPaint)return;for(const c of o.presentationSurfaces)revealSurface(c);}
 let g;
 function toggle(id,label){
  const l=document.createElement('label'),b=document.createElement('input');
  b.type='checkbox';b.checked=true;b.id='layered-'+id+'-toggle';l.append(b,' '+label);controls.before(l);return b;
 }
 const motion=toggle('realm-motion','Observatory and room animations');
-function sprite(id,label,box,draw,host=null){
- const c=document.createElement('canvas'),[x,y,w,h]=box;
- registerVisualSurface(c);
- const density=host==='koi-pond'||compactRaster?1:2;
- // Detail retains the native full canvas; the compact crop passed the
- // strict one-level source-over comparison at every sampled phase.
- const hostCrop=id==='thruster'&&compactRaster&&runtimeOptions.effects==='rocket-crop'?rocketExhaustCrop:null;
- c.width=(hostCrop?.[2]??w)*density;c.height=(hostCrop?.[3]??h)*density;
- c.setAttribute('aria-hidden','true');
- if(hostCrop)c.dataset.hostCrop=hostCrop.join(' ');
- c.style.cssText='position:absolute;pointer-events:none';holdSurface(c);
- const parent=host&&$('layered-'+host);
- let enabled,fallBody,fallFlow,fallCrest,fallDepth,pondSurface,pondFlight;
- if(parent){
-  parent.after(c);
-  if(id==='water'){
-   fallBody=document.createElement('canvas');fallFlow=document.createElement('div');fallCrest=document.createElement('canvas');
-   if(splitPond){
-    // All swimming, ripples and lily occlusion are clipped to this smaller
-    // crop. The full-bank canvas remains the original static hit-space.
-    pondSurface=document.createElement('canvas');pondSurface.id='layered-pond-surface';
-    pondSurface.width=470;pondSurface.height=130;
-    pondFlight=document.createElement('canvas');pondFlight.id='layered-pond-flight';
-    pondFlight.width=w;pondFlight.height=h;pondFlight.hidden=true;
-    for(const layer of [pondSurface,pondFlight]){layer.setAttribute('aria-hidden','true');layer.style.cssText='position:absolute;pointer-events:none';holdSurface(layer);}
-   }
-   fallCrest.width=240;fallCrest.height=140;
-   for(const layer of [fallBody,fallFlow,fallCrest]){layer.setAttribute('aria-hidden','true');layer.style.cssText='position:absolute;pointer-events:none';holdSurface(layer);}
-   fallBody.width=cropFallBody?225:w;
-   for(const name of ['veils','streaks']){
-    const layer=document.createElement('span');layer.className='waterfall-'+name;fallFlow.append(layer);
-   }
-   fallBody.id='layered-water-body';fallFlow.id='layered-water-flow';fallCrest.id='layered-water-crest';c.after(...(pondSurface?[pondSurface,pondFlight]:[]),fallBody,fallFlow,fallCrest);
-  }
-  function follow(){
-   for(const k of ['left','top','width','height','transform','transformOrigin','zIndex'])c.style[k]=parent.style[k];
-   if(hostCrop)Object.assign(c.style,hostCropStyle(parent.style,w,h,hostCrop));
-   if(host==='koi-pond'){
-    // Keep the lip fixed to pond space, and size the fall to the visible viewport.
-    const layout=getComputedStyle(parent),scale=parseFloat(layout.height)/320;
-    const top=parseFloat(layout.top)||parent.offsetTop;
-    const depth=scale?Math.min(4800,Math.max(h,Math.ceil((innerHeight+8-stage.getBoundingClientRect().top-top)/scale))):h;
-    fallDepth=depth;
-    c.style.height=parseFloat(parent.style.height)*h/320+'%';
-    c.style.transformOrigin='50% '+160/h*100+'%';
-    for(const layer of [fallBody,fallFlow]){
-     for(const k of ['left','top','width','transform','zIndex'])layer.style[k]=parent.style[k];
-     layer.style.height=parseFloat(parent.style.height)*depth/320+'%';
-     layer.style.transformOrigin='50% '+160/depth*100+'%';
-    }
-    // Clip a narrow ribbon strip to the same curved crest as the static
-    // sheet. Each child slides exactly one tile before it wraps.
-    const width=parseFloat(parent.style.width);
-    const ph=parseFloat(parent.style.height);
-    if(cropFallBody){
-     // Cascade art occupies only x=33..258 and y=77..depth. Preserve
-     // its full-layer pivot when displaying that exact smaller rectangle.
-     Object.assign(fallBody.style,{left:'calc('+parent.style.left+' + '+(width*33/560)+'%)',
-      top:'calc('+parent.style.top+' + '+(ph*77/320)+'%)',width:(width*225/560)+'%',
-      height:(ph*(depth-77)/320)+'%',transformOrigin:(247/225*100)+'% '+(83/(depth-77)*100)+'%'});
-    }
-    if(pondSurface){
-     for(const k of ['transform','zIndex'])pondSurface.style[k]=parent.style[k];
-     pondSurface.style.left='calc('+parent.style.left+' + '+(width*60/560)+'%)';
-     pondSurface.style.top='calc('+parent.style.top+' + '+(ph*60/320)+'%)';
-     pondSurface.style.width=(width*470/560)+'%';
-     pondSurface.style.height=(ph*130/320)+'%';
-     pondSurface.style.transformOrigin=(220/470*100)+'% '+(100/130*100)+'%';
-     for(const k of ['left','top','width','height','transform','transformOrigin','zIndex'])pondFlight.style[k]=c.style[k];
-    }
-    fallFlow.style.left='calc('+parent.style.left+' + '+(width*33/560)+'%)';
-    fallFlow.style.width=(width*225/560)+'%';
-    fallFlow.style.transformOrigin=(247/225*100)+'% '+(160/depth*100)+'%';
-    fallFlow.style.clipPath='polygon(2.65% '+80/depth*100+'%, 25% '+98/depth*100+'%, 50% '+119/depth*100+'%, 75% '+140/depth*100+'%, 96.9% '+160/depth*100+'%, 95.55% 100%, 2.65% 100%)';
-    fallFlow.style.setProperty('--fall-veil-step',186*(scale||1)+'px');
-    fallFlow.style.setProperty('--fall-streak-step',142*(scale||1)+'px');
-    // Start the falling texture gently below the sloping edge. The curved
-    // streaks on the small crest canvas bridge the pond and this feather.
-    const feather=150*(scale||1),blend=29*(scale||1);
-    fallFlow.style.maskImage='linear-gradient(200deg, transparent '+feather+'px, #000 '+(feather+blend)+'px)';
-    for(const k of ['transform','zIndex'])fallCrest.style[k]=parent.style[k];
-    fallCrest.style.left='calc('+parent.style.left+' + '+(width*29/560)+'%)';
-    fallCrest.style.top='calc('+parent.style.top+' + '+(ph*65/320)+'%)';
-    fallCrest.style.width=(width*240/560)+'%';
-    fallCrest.style.height=(ph*140/320)+'%';
-    fallCrest.style.transformOrigin=(251/240*100)+'% '+(95/140*100)+'%';
-    // Keep showing the previous sheet while a resize settles. The next
-    // water paint swaps the resized surface in one pass, with no blank frame.
-    if(fallBody.height!==(cropFallBody?depth-77:depth))requestAnimationFrame(()=>{paused=false});
-
-   }
-  }
-  if(host==='koi-pond'){c.id='layered-spillway';window.addEventListener('resize',follow)}
-  new MutationObserver(follow).observe(parent,{attributes:true,attributeFilter:['style']});follow();
- }else{
-  defaults[id]=box;c.id='layered-'+id;c.className='realm-sprite';stage.append(c);
-  enabled=toggle(id,label);
- }
- // Optional first-use context creation spreads allocating 100+ native
- // surfaces across the same original first-paint work instead of doing
- // them all during DOM registration. Hit/interaction access is still valid.
- let context=lazyContext?null:c.getContext('2d');
- visuals.register({id,label,bounds:box,host,room:roomForVisual(id)},{c,w,h,density,enabled,parent,draw,at:-100,
-  get ctx(){return context??=c.getContext('2d');},hostCrop,fallBody,fallFlow,fallCrest,pondSurface,pondFlight,cropFallBody,get fallDepth(){return fallDepth}});
-}
+const sprite=createSceneSurfaceRegistry({stage,lookup:$,visuals,defaults,toggle,compactRaster,
+ splitPond,cropFallBody,lazyContext,holdSurface,requestRepaint:clock.invalidate,effects:runtimeOptions.effects});
 function oval(x,y,w,h,fill,stroke=null,l=1){
  g.beginPath();g.ellipse(x,y,w,h,0,0,tau);
  if(fill){g.fillStyle=fill;g.fill()}
@@ -196,7 +93,7 @@ function extractChart(){
  ctx.putImageData(im,0,0);
 }
 let ready=false,atlasSettled=false;
-atlas.decode().then(()=>{extractChart();isolateCanopy();ready=true;paused=false;$('layered-greenhouse').style.opacity='0'}).catch(e=>console.error('Realm artwork unavailable',e)).finally(()=>atlasSettled=true);
+atlas.decode().then(()=>{extractChart();isolateCanopy();ready=true;clock.invalidate();$('layered-greenhouse').style.opacity='0'}).catch(e=>console.error('Realm artwork unavailable',e)).finally(()=>atlasSettled=true);
 // The canopy crosses open sky. Fade blue only above the glass roofline.
 const canopy=document.createElement('canvas');
 function isolateCanopy(){
@@ -253,7 +150,7 @@ registerWindmill({registerArt:art,getContext:()=>g,setContext:context=>{g=contex
 const observatoryRoof=registerObservatoryRoof({registerSprite:sprite,getContext:()=>g,
  lookup:$,stage,getAccents:()=>accents,cut,halo,oval,path,ramp,star});
 registerDeck({registerSprite:sprite,getContext:()=>g,getVisual:id=>visuals.get(id),
- requestRepaint:()=>{paused=false},lookup:$,path});
+ requestRepaint:clock.invalidate,lookup:$,path});
 const railMaterial=createRailMaterial({stage,lookup:$,getContext:()=>g,setContext:context=>{g=context}});
 const {timberBeam,timberPost,paintTimberBeam,staticTimber}=railMaterial;
 const observatory=registerObservatoryInstruments({registerSprite:sprite,getContext:()=>g,
@@ -307,7 +204,7 @@ function nookPart(id,label,box,src,d,animate,originX=480,originY=78){
 // Portal jamb and sill share the gateway's floor coordinates. The far
 // corners land on the column bases at (419,334) and (490,318).
 let portalAt=-10;
-stage.addEventListener('portal-enter',()=>{if(motion.checked&&!reduce.matches)portalAt=time});
+stage.addEventListener('portal-enter',()=>{if(motion.checked&&!reduce.matches)portalAt=clock.time});
 sprite('portal-return','Portal • threshold and reflected light',[365,151,184,225],t=>{
  const age=t-portalAt,pulse=age<2.4?sin(PI*age/2.4)**2:0;
  g.translate(-365,-151);
@@ -350,7 +247,7 @@ sprite('portal-return','Portal • threshold and reflected light',[365,151,184,2
  halo(477,319,20,'#926bff',.22+.18*pulse);
 });
 const library=registerLibrary({registerSprite:sprite,registerArt:art,registerNook:nookPart,
- getContext:()=>g,getTime:()=>time,stage,getAccents:()=>accents,motion,reduce,gold,cyan,
+ getContext:()=>g,getTime:()=>clock.time,stage,getAccents:()=>accents,motion,reduce,gold,cyan,
  contact,halo,oval,path,ramp,cut,pivot,star,bakedGroundLight});
 const {libraryIds,shelves,shelfAtRest}=library;
 function toggleShelf(id,now){
@@ -368,7 +265,7 @@ function chestShape(d,fill,stroke='#361d30'){
 const study=registerStudyWall({registerSprite:sprite,registerArt:art,getContext:()=>g,
  bakeLight:bakedGroundLight,chestShape,contact,cut,gleam,groundStain,halo,oval,path,pivot,ramp,star,ink,cyan});
 const fences=registerTerraceRails({registerSprite:sprite,registerArt:art,getContext:()=>g,
- lookup:$,stage,railMaterial,isReady:()=>ready,requestRepaint:()=>{paused=false},
+ lookup:$,stage,railMaterial,isReady:()=>ready,requestRepaint:clock.invalidate,
  invalidateVisuals:fences=>{for(const o of objects)if(fences[o.id]||o.id==='observatory-rail'||o.id==='garden-vines')o.settled=false;},
  contact,halo,oval,path,star,terraceLight});
 function palm(t,a){
@@ -386,7 +283,7 @@ registerStudyDeskDetails({registerArt:art,getContext:()=>g,bakeLight:bakedGround
 // Only the four cutouts below use the second reference. Bake alpha once at source size.
 const accents=stage.accentAtlas=new Image();
 accents.onload=()=>{
- paused=false;
+ clock.invalidate();
  const crown=visuals.get('dome-crown');
  if(crown){crown.settled=false;crown.painted=NaN;crown.next=0}
  stage.dispatchEvent(new Event("accent-atlas-ready"));
@@ -417,7 +314,7 @@ function addition(id,label,box,rect,path,animate){
 registerLoungeMedia({registerSprite:sprite,registerAddition:addition,getContext:()=>g,
  stage,motion,reduce,contact,halo,oval,path,ramp,groundStain});
 const {togglePrinterStatus}=registerWorkshop({registerSprite:sprite,registerAddition:addition,
- getContext:()=>g,setContext:context=>{g=context},requestRepaint:()=>{paused=false},
+ getContext:()=>g,setContext:context=>{g=context},requestRepaint:clock.invalidate,
  accents,motion,reduce,lookup:$,contact,halo,oval,path,ramp,pivot});
 registerStudyFloor({registerSprite:sprite,getContext:()=>g,contact,groundStain,halo,path,ramp,star});
 // Use the original art for the planters, tea light and flowers. All coordinates
@@ -432,11 +329,11 @@ registerGreenhouseFurniture({registerSprite:sprite,registerStudyPart:studyPart,
  contact,groundStain,halo,path,pivot,ramp,star});
 registerStudyEasel({registerAddition:addition,getContext:()=>g,bakeLight:bakedGroundLight,contact,groundStain});
 registerLoungeBooks({registerArt:art,contact,cut});
-const mailbox=registerMailbox({registerSprite:sprite,registerNook:nookPart,getContext:()=>g,getTime:()=>time,
+const mailbox=registerMailbox({registerSprite:sprite,registerNook:nookPart,getContext:()=>g,getTime:()=>clock.time,
  stage,motion,reduce,chestShape,contact,pivot,path,oval,star,gold});
 registerLoungeTable({registerSprite:sprite,getContext:()=>g,stage,cyan,gold,path,halo,star,oval});
 const pond=registerPondWater({registerSprite:sprite,getContext:()=>g,setContext:context=>{g=context},
- getVisual:id=>visuals.get(id),getTime:()=>time,requestRepaint:()=>{paused=false},
+ getVisual:id=>visuals.get(id),getTime:()=>clock.time,requestRepaint:clock.invalidate,
  lookup:$,stage,motion,reduce,accents,gold,oval,path,ramp});
 // Paint the shore on the terrain plane below the roots and pond bank.
 // Break the landward border into damp joints and scattered flat chips.
@@ -451,121 +348,21 @@ registerPondShore({registerSprite:sprite,registerNook:nookPart,getContext:()=>g,
 registerRocket({registerSprite:sprite,getContext:()=>g,lookup:$,path,halo});
 const gpuPetals=runtimeOptions.gpu==='1'&&window.createRealmPetalGPU?.(visuals.get('petals').c);
  stage.dataset.gpuPetals=gpuPetals?.active?'webgl':'canvas';
-let time=0,last=-1,paused=false;
 for(const event of ['lounge-wii-change','lounge-tv-change'])stage.addEventListener(event,()=>{
- paused=false;const tv=visuals.get('mountain-screen');
+ clock.invalidate();const tv=visuals.get('mountain-screen');
  tv.next=0;tv.settled=false;tv.painted=NaN;
 });
-const costs={};
-// Repaint on activation, restoration or layout changes, then retain the final pixels.
-const retained=new Set(['pond-turtle','pond-frog','wall-vault','library-recess','console-shadow','crystal-cabinet','cabinet-drawer-0','cabinet-drawer-1','study-books','desk-keys','desk-keyboard-left','portrait','media-console','lounge-beanbag']);
-const retainMore=runtimeOptions.paint==='retain';
-const staticDecor=new Set(['dome-crown','dome-harness','deck-underside','lounge-media-bay','lounge-wii-console','lounge-snes-console','cherry-soil','cherry-soil-apron','pond-bank-weathering','study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
-// Opt-in compositor experiment; authored source surfaces remain available.
-const presentation=createSurfacePresentation({stage,objects,staticIds:staticDecor,retainedIds:retained,compactRaster,
+const policy=createRoomPaintPolicy({stage,lookup:$,motion,reduce,gardenParts,pond,library,mailbox,
+ observatoryRoof,fences,getPortalAt:()=>portalAt,retainMore:runtimeOptions.paint==='retain',isReady:()=>ready});
+const presentation=createSurfacePresentation({stage,objects,staticIds:policy.staticIds,retainedIds:policy.retainedIds,compactRaster,
  batch:runtimeOptions.batch,surface:runtimeOptions.surface});
-let cursor=0;
-// Keep a fixed phase per sprite. Advancing to the next wall-clock slot skips
-// missed work without synchronizing all the sprites on the recovery frame.
-assignPaintCadence(objects,compactRaster);
-const profiling=runtimeOptions.debug==='1';
+const profiling=runtimeOptions.debug==='1',costs={};
 if(profiling)stage.roomProfile=costs;
-const frameBudget=createFrameBudget();
-let roomRAF=null;
-function queueRoomFrame(){if(roomRAF===null&&!document.hidden)roomRAF=requestAnimationFrame(frame)}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(roomRAF!==null)cancelAnimationFrame(roomRAF);roomRAF=null;}else{last=performance.now();queueRoomFrame()}});
-function frame(ms){
- roomRAF=null;if(document.hidden)return;queueRoomFrame();
- // An empty canvas paint still allocates compositor resources. Wait for
- // the atlases instead of painting blank placeholders and immediately repainting.
- if(!atlasSettled||!accents.complete){last=ms;return}
- const frameStart=performance.now(),frameGap=ms-last;
- frameBudget.adjust(frameGap);
- const budget=frameBudget.value;
- const due=[];
- const editing=stage.classList.contains('layout-editing');
- const freeze=editing||reduce.matches||!motion.checked||document.hidden||document.documentElement.classList.contains('profile-static');
- const raw=stage.dataset.foundation==='raw'&&!$('layered-house').hidden;
- if(!freeze)time+=Math.min(.12,Math.max(0,(ms-last)/1000));
- last=ms;
- const count=objects.length;
- for(let i=0;i<count;i++){
-  const index=(cursor+i)%count,o=objects[index];
-  const {id,c,w,h,parent}=o;
-  const hidden=!raw||(parent?parent.hidden||(freeze&&id!=='water'):!o.enabled.checked)||
-   (id==='water'&&!pond.startupReady())||
-   (gardenParts.has(id)&&$('layered-greenhouse').hidden)||(id==='dome-harness'&&$('layered-dome').hidden);
-  const wasHidden=c.hidden;
-  if(hidden!==wasHidden){presentation.beforeHide(o);c.hidden=hidden;}
-  if(o.pondSurface){if(o.pondSurface.hidden!==hidden)o.pondSurface.hidden=hidden;if(hidden&&!o.pondFlight.hidden)o.pondFlight.hidden=true;}
-  if(o.fallBody){if(o.fallBody.hidden!==hidden)o.fallBody.hidden=hidden;if(o.fallFlow.hidden!==hidden)o.fallFlow.hidden=hidden;if(o.fallCrest.hidden!==hidden)o.fallCrest.hidden=hidden;const state=freeze?'paused':'running';if(o.fallFlow.dataset.motion!==state)o.fallFlow.dataset.motion=state;}
-  if(id==='dome-lights'){const anim=freeze?'none':'realm-dome-twinkle 4s ease-in-out infinite alternate';if(c.style.animation!==anim)c.style.animation=anim;}
-  const firstPaint=!Number.isFinite(o.painted);
-  if(hidden||(paused&&freeze&&!wasHidden&&!firstPaint))continue;
-  // Reuse settled rail pixels. Only the clicked object needs fast frames.
-  const age=time-o.at;
-  const activating=age<2.6||(id.startsWith('mail')&&mailbox.isAnimating(time))||
-   (libraryIds.includes(id)&&time-shelves.get(id).start<2.5)||(id==='portal-return'&&time-portalAt<3);
-  if(ready&&!wasHidden&&!paused&&!freeze){
-   if(o.settled&&libraryIds.includes(id)&&shelfAtRest(id)&&o.lastShelfStart===shelves.get(id).start)continue;
-   if(id==='mountain-screen'&&stage.dataset.loungeTv==='off'&&o.settled)continue;
-   if((retained.has(id)||fences[id]||staticDecor.has(id)||(id==='dome-lights'&&observatoryRoof.hasCache()))&&age>2.5&&o.settled)continue;
-   if(retainMore&&extraIdleRetained.has(id)&&o.settled&&idleRetainReady(id,age,activating))continue;
-   if(!activating&&ms+.4<o.next)continue;
-  }
-  const urgent=wasHidden||firstPaint||activating||freeze||paused;
-  due.push({o,index,age,urgent,firstPaint,activating,late:ms-o.next});
- }
- // Overdue items go first. Equal deadlines retain circular order.
- const priming=due.some(item=>item.firstPaint);
- if(priming)due.sort((a,b)=>Number(b.activating)-Number(a.activating)
-  ||Number(b.o.id==='water')-Number(a.o.id==='water')
-  ||Number(b.firstPaint)-Number(a.firstPaint)||b.late-a.late);
- else due.sort((a,b)=>Number(b.urgent)-Number(a.urgent)||b.late-a.late);
- let painted=0,initialPainted=0,initialPixels=0;
- const limits=priming?primingLimits({adaptive:adaptivePriming,frameGap,recentInput:frameStart-recentInputAt<250,density:compactRaster?1:2}):null;
- for(const {o,index,age,urgent,firstPaint,activating} of due){
-  // First paints used to bypass the normal budget for all ~100 layers.
-  // Keep input reactions responsive and reveal scenery over several frames.
-  if(priming&&!firstPaint&&!activating&&o.id!=='water')continue;
-  if(priming){
-   if(primingShouldYield({limits,elapsed:performance.now()-frameStart,layers:initialPainted,
-       pixels:initialPixels,nextPixels:o.c.width*o.c.height,activating}))break;
-  }else if(painted&&!urgent&&performance.now()-frameStart>=budget)break;
-  if(firstPaint&&o.id!=='water'){initialPainted++;initialPixels+=o.c.width*o.c.height;}
-  const {id,c,w}=o;
-  presentation.beforePaint(o);
-  o.settled=ready&&(retainMore&&extraIdleRetained.has(id)?idleRetainReady(id,age,activating):age>2.5);o.painted=ms;
-  if(libraryIds.includes(id))o.lastShelfStart=time-shelves.get(id).start>=2.5?shelves.get(id).start:null;
-  cursor=(index+1)%count;painted++;
-  const period=id==='mountain-screen'&&(stage.dataset.loungeWii==='playing'||stage.wiiBootAt!=null)?1000/30:o.period;
-  o.next=nextPaintTime(o.offset,period,ms);
-  if(id==='petals'&&gpuPetals?.active){gpuPetals.draw(time,age);revealVisual(o);notifyVisualPaint(c);continue}
-  g=o.ctx;
-  if(o.hostCrop){
-   g.resetTransform();g.clearRect(0,0,c.width,c.height);
-   g.setTransform(o.density,0,0,o.density,-o.hostCrop[0]*o.density,-o.hostCrop[1]*o.density);
-  }else{
-   g.setTransform(o.density,0,0,o.density,0,0);
-   if(!o.pondSurface||!o.bankPainted)g.clearRect(0,0,w,c.height/o.density);
-  }
-  g.save();
-  g.lineJoin='round';g.lineCap='round';const started=profiling?performance.now():0;
-  o.draw(time,age);g.restore();revealVisual(o);notifyVisualPaint(c);
-  if(!profiling)continue;
-  const elapsed=performance.now()-started;const p=costs[id]||(costs[id]={ms:0,max:0,n:0,pixels:c.width*c.height});p.ms=p.n?p.ms*.9+elapsed*.1:elapsed;p.max=Math.max(p.max,elapsed);p.n++;p.totalMs=(p.totalMs||0)+elapsed;p.pixels=c.width*c.height;
- }
- const needsFirstRoom=!stage.hasAttribute('data-room-painted');
- const needsCompleteScene=!stage.hasAttribute('data-scene-painted')&&stage.dataset.furnitureReady==='true'&&
-  stage.dataset.kitchenReady==='true'&&stage.realmFoundationPartsReady?.();
- if((needsFirstRoom||needsCompleteScene)&&raw&&pond.startupReady()&&objects.every(o=>o.c.hidden||Number.isFinite(o.painted))){
-  if(needsFirstRoom){stage.dataset.roomPainted='true';performance.mark('realm-room-painted');}
-  if(needsCompleteScene){stage.dataset.scenePainted='true';performance.mark('realm-scene-painted');}
- }
- presentation.update(ms,painted);
- if(profiling)stage.roomScheduler={budget,due:due.length,painted,ms:performance.now()-frameStart};
- paused=freeze;
-}
+const overridePaints=new Map();
+if(gpuPetals?.active)overridePaints.set('petals',(time,age)=>gpuPetals.draw(time,age));
+const paint=createRoomVisualPainter({setContext:context=>{g=context},revealVisual,overridePaints,profiling,costs});
+const frameLoop=createRoomFrameLoop({stage,objects,clock,compactRaster,presentation,policy,paint,
+ assetsSettled:()=>atlasSettled&&accents.complete,adaptivePriming,getRecentInput:()=>recentInputAt,profiling});
 stage.addEventListener('click',e=>{
  if(stage.classList.contains('layout-editing')||e.target.closest('button,details,input,select'))return;
  const matches=objects.filter(o=>{
@@ -594,11 +391,12 @@ stage.addEventListener('click',e=>{
  // should not teleport a wheel or mascot back to the start of its pose.
  const returnTime=hit.id==='lab-puppy'?.92:hit.id==='lab-gear'?2.25:
   hit.id==='lab-scope'?1.25:hit.id==='lab-displays'?1.35:hit.id==='lab-tools'?1.16:0;
+ const time=clock.time;
  if(time-hit.at<returnTime)return;
  if(hit.id==='orrery')observatory.activateOrrery(time);
  hit.at=time;hit.settled=false;
  if(libraryIds.includes(hit.id))for(const id of libraryIds)toggleShelf(id,time);
  else toggleShelf(hit.id,time)}
 });
-queueRoomFrame();
+frameLoop.start();
 })();

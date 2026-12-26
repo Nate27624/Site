@@ -23,9 +23,9 @@ try:
             page = browser.new_page(viewport={'width': 1344, 'height': 756},
                                     reduced_motion=motion)
             source=(root/'src/engine/render/layered-editor.js').read_text()
-            needle="let time=0,last=-1,paused=false;"
+            needle="const clock=createRoomClock();"
             assert needle in source
-            source=source.replace(needle,needle+"window.testRoomTime=t=>{time=t;paused=false;};",1)
+            source=source.replace(needle,needle+"window.testRoomTime=t=>{clock.time=t;clock.invalidate();};",1)
             page.route("**/src/engine/render/layered-editor.js*",lambda route:
                        route.fulfill(body=source,content_type="text/javascript"))
             page.clock.install(time=datetime(2026,12,21,12,tzinfo=timezone.utc))

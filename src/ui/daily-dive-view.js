@@ -1,5 +1,6 @@
 import {assetUrl} from "../app/asset-url.js";
 // Shadow-root presentation, scoped styles and link catalog.
+export const DIVE_RECEDING_MS=220;
 const games=[
  ['krill','Krillion','https://krillion.io/','krillion.png'],
  ['map','Worldle','https://worldle.teuteuf.fr/','worldle.png'],
@@ -60,7 +61,7 @@ const surface=`<svg class="water-sheet" viewBox="0 0 460 310" preserveAspectRati
 </svg>`;
 shadow.innerHTML=`<style>
  :host,*{-webkit-user-select:none;user-select:none}
- :host{--cream:#fff2cd;--aqua:#b4eee7;color:var(--cream);font:500 14px/1.4 system-ui,sans-serif}
+ :host{--cream:#fff2cd;--aqua:#b4eee7;--dive-recede:${DIVE_RECEDING_MS}ms;--dive-recede-ease:ease-out;color:var(--cream);font:500 14px/1.4 system-ui,sans-serif}
  *,*::after,*::before{box-sizing:border-box}
  [hidden]{display:none!important}
  button,a{font:inherit;cursor:pointer}
@@ -70,12 +71,14 @@ shadow.innerHTML=`<style>
   color:var(--cream);background:transparent;display:grid;place-items:center;padding:0;touch-action:manipulation}
  .tail{position:absolute;left:3.45%;top:100%;width:12.1%;height:max(0px,calc(50dvh - 50%));pointer-events:auto;cursor:pointer;touch-action:manipulation}
  .trigger span{position:relative;display:grid;justify-items:center;gap:0;color:#e4fff9;
-  opacity:.62;transition:opacity .2s,transform .2s;text-shadow:0 1px 3px #143c77,0 0 5px #143c77;
+  opacity:.62;transform:translateY(0);transition:opacity var(--dive-recede) var(--dive-recede-ease),transform var(--dive-recede) var(--dive-recede-ease);text-shadow:0 1px 3px #143c77,0 0 5px #143c77;
   letter-spacing:.065em;font-size:clamp(9px,1.05vw,12px);font-weight:650;line-height:1.06;white-space:nowrap}
  .trigger:focus-visible{outline:none}
  .trigger:focus-visible span{text-decoration:underline;text-underline-offset:3px}
  .trigger svg{width:1.5em;height:1.5em;color:#d2fff6}
  .trigger:hover span,.trigger:focus-visible span,.trigger[aria-expanded="true"] span{opacity:1;transform:translateY(-2px)}
+ /* Recede together with the panel while the modal is still semantically open. */
+ .trigger[data-receding] span{opacity:.62;transform:translateY(0)}
  dialog{pointer-events:auto;position:fixed;inset:auto auto var(--bottom,1.25rem) var(--left,1.25rem);margin:0;
   isolation:isolate;width:min(478px,calc(100vw - 18px));max-width:none;max-height:none;
   overflow:visible;color:#eafff9;padding:0;border:none;background:transparent}
@@ -115,9 +118,9 @@ shadow.innerHTML=`<style>
  dialog::backdrop{background:radial-gradient(ellipse at 18% 85%,#123b4d26,#07152252 72%)}
  dialog.splash-live:not(.settled)::backdrop{animation:shade-splash 650ms ease-out both}
  dialog.settled :is(.dive-panel,.scene-spray),dialog.settled::backdrop{
-  opacity:1;transition:opacity 220ms ease-out
+  opacity:1;transition:opacity var(--dive-recede) var(--dive-recede-ease)
  }
- dialog.settled .dive-panel{translate:0 0;transition:opacity 220ms ease-out,translate 220ms ease-out}
+ dialog.settled .dive-panel{translate:0 0;transition:opacity var(--dive-recede) var(--dive-recede-ease),translate var(--dive-recede) var(--dive-recede-ease)}
  dialog.settled.receding :is(.dive-panel,.scene-spray),dialog.settled.receding::backdrop{opacity:0}
  dialog.settled.receding .dive-panel{translate:0 7px}
  @keyframes resurface{

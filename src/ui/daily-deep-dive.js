@@ -1,4 +1,4 @@
-import {renderDailyDive} from "./daily-dive-view.js";
+import {renderDailyDive,DIVE_RECEDING_MS} from "./daily-dive-view.js";
 (()=>{
 'use strict';
 if(!document.documentElement.classList.contains('layered-home'))return;
@@ -96,7 +96,7 @@ let pointed=null,guideInput='',guideFrame=0,lastPointer=null,idleTimer=0,idleOri
 let enteredMenu=false,lastMenuMouse=null,hoverPoint=null,priorSceneMouse=null;
 // A clear exit still interrupts the opening splash. After it settles,
 // give the pointer a chance to return before the water recedes.
-const splashSlop=38,edgeSlop=8,exitGrace=240,exitFade=220;
+const splashSlop=38,edgeSlop=8,exitGrace=240,exitFade=DIVE_RECEDING_MS;
 function contains(box,x,y,pad=0){
  return x>=box.left-pad&&x<=box.right+pad&&y>=box.top-pad&&y<=box.bottom+pad;
 }
@@ -286,9 +286,15 @@ menu.addEventListener('keydown',event=>{
 });
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let sprayEnd=0,hoverTimer=0,gameCloseTimer=0,exitTimer=0,fadeTimer=0,hoverBlocked=false;
-function cancelHoverExit(){
+function setReceding(active){
+ menu.classList.toggle('receding',active);
+ trigger.toggleAttribute('data-receding',active);
+}
+function clearHoverExitTimers(){
  clearTimeout(exitTimer);clearTimeout(fadeTimer);exitTimer=0;fadeTimer=0;
- menu.classList.remove('receding');
+}
+function cancelHoverExit(){
+ clearHoverExitTimers();setReceding(false);
 }
 function scheduleHoverExit(){
  if(exitTimer||fadeTimer)return;
@@ -296,7 +302,7 @@ function scheduleHoverExit(){
   exitTimer=0;
   if(!menu.open)return;
   if(reduce.matches){closeMenu('pointer-exit');return}
-  menu.classList.add('receding');
+  setReceding(true);
   fadeTimer=setTimeout(()=>closeMenu('pointer-exit'),exitFade+34);
  },exitGrace);
 }
@@ -369,7 +375,10 @@ function handoffMouse(){
 function closeMenu(reason){
  const p=lastMenuMouse;
  hoverBlocked=!!p&&contains(trigger.getBoundingClientRect(),p.x,p.y);
- cancelHoverExit();clearTimeout(gameCloseTimer);clearSceneSpray();handoffMouse();menu.close(reason);
+ clearHoverExitTimers();clearTimeout(gameCloseTimer);clearSceneSpray();handoffMouse();
+ // Leave the receding state in place until aria-expanded has been cleared.
+ // Otherwise the title can briefly rise again as the modal finishes closing.
+ trigger.setAttribute('aria-expanded','false');menu.close(reason);
 }
 function open(origin){
  if(menu.open)return;
@@ -432,7 +441,7 @@ menu.addEventListener('click',event=>{
 menu.addEventListener('cancel',event=>{event.preventDefault();closeMenu('escape')});
 menu.addEventListener('close',()=>{
  if(menu.open)return;
- cancelHoverExit();trigger.setAttribute('aria-expanded','false');trigger.focus({preventScroll:true});
+ trigger.setAttribute('aria-expanded','false');cancelHoverExit();trigger.focus({preventScroll:true});
  menu.classList.remove('splash-live');clearSceneSpray();enteredMenu=false;if(stage.hasAttribute('data-daily-dive-open'))handoffMouse();hideGuide();lastMenuMouse=null;
  // Escape leaves the pointer where it was. Wait for a genuine exit before opening again.
  requestAnimationFrame(()=>{if(!menu.open&&!trigger.matches(':hover'))hoverBlocked=false});

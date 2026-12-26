@@ -19,12 +19,12 @@ try:
             for mode in ('native','rocket-crop'):
                 page=browser.new_page(viewport={'width':width,'height':height})
                 errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-                source=(ROOT/'src/engine/render/layered-editor.js').read_text()
+                source=(ROOT/'src/engine/render/paint-room-visual.js').read_text()
                 needle='o.draw(time,age);g.restore();'
                 assert source.count(needle)==1
                 source=source.replace(needle,"o.draw(id==='thruster'?window.testRocketTime:time,age);if(id==='thruster')c.dataset.testPhase=String(window.testRocketTime);g.restore();")
                 page.add_init_script('window.testRocketTime=0')
-                page.route('**/src/engine/render/layered-editor.js*',lambda route:route.fulfill(body=source,content_type='text/javascript'))
+                page.route('**/src/engine/render/paint-room-visual.js*',lambda route:route.fulfill(body=source,content_type='text/javascript'))
                 page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&render={render}&effects={mode}',wait_until='domcontentloaded')
                 page.wait_for_function("document.querySelector('#layered-rocket + canvas')?.dataset.testPhase==='0'&&!document.querySelector('#layered-rocket + canvas').hidden",timeout=120000)
                 rows=[]

@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {createRoomClock} from '../src/engine/animation/room-clock.js';
+const clock=createRoomClock();
+assert.equal(clock.time,0);clock.resetLast(100);
+assert.equal(clock.advance(116,false),.016);
+assert.equal(clock.advance(5000,true),.016);clock.settle(true);assert(clock.paused);
+clock.invalidate();assert(!clock.paused);
+assert(Math.abs(clock.advance(8000,false)-.136)<1e-12,'long frame must not teleport scene time');
+clock.resetLast(10000);assert(Math.abs(clock.advance(10016,false)-.152)<1e-12,'suspended tab time is excluded');
+assert.equal(clock.advance(10000,false),clock.time);
+console.log('Room clock excludes frozen/suspended time, bounds catch-up and explicitly invalidates retained state.');

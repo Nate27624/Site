@@ -15,9 +15,9 @@ try:
         browser=p.chromium.launch()
         page=browser.new_page(viewport={'width':1344,'height':756})
         source=(ROOT/'src/engine/render/layered-editor.js').read_text()
-        needle='let time=0,last=-1,paused=false;'
+        needle='const clock=createRoomClock();'
         assert needle in source
-        source=source.replace(needle,needle+"window.testRoomTime=t=>{if(t!==undefined){time=t;paused=false;}return time;};",1)
+        source=source.replace(needle,needle+"window.testRoomTime=t=>{if(t!==undefined){clock.time=t;clock.invalidate();}return clock.time;};",1)
         page.route('**/src/engine/render/layered-editor.js*',lambda route:route.fulfill(body=source,content_type='text/javascript'))
         errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
