@@ -32,7 +32,7 @@ const same=(a,b)=>a&&b&&a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<.00
 // actual drawable leaf sprites; its nested stack becomes a local z key,
 // rather than a separate browser compositor. The player and accessibility
 // controls remain native above the scene output.
-export function createSceneSourceRegistry({stage,width,height,scope='upper'}){
+export function createSceneSourceRegistry({stage,width,height,scope='upper',progressive=false}){
  const full=scope==='full',low=full?10:330,high=full?1210:1190;
  const records=[],byElement=new Map(),pending=new Set(),unregistered=[],animations=new Set();
  const kitchen=full?stage.querySelector('#kitchen-sprites'):null;
@@ -43,14 +43,18 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper'}){
   const z=numericZ(root?getComputedStyle(root):style),localZ=root?numericZ(getComputedStyle(section||el)):0;
   const nestedZ=section?numericZ(style):0,inRange=Number.isFinite(z)&&z>=low&&z<=high;
   const alpha=initial?Number(style.opacity):el.style.opacity!==''?Number(el.style.opacity):r.originalAlpha;
-  const visible=inRange&&!el.hidden&&!root?.hidden&&!section?.hidden&&ready(el)&&style.display!=='none'&&style.visibility!=='hidden'&&alpha>0;
+  // The old kitchen image contains retired decorations. During the
+  // partial startup world, leave that part of the shell empty until the
+  // actual prepared kitchen is installed.
+  const retiredLoadingArt=progressive&&el.id==='layered-kitchen'&&stage.dataset.kitchenReady!=='true';
+  const visible=!retiredLoadingArt&&inRange&&!el.hidden&&!root?.hidden&&!section?.hidden&&ready(el)&&style.display!=='none'&&style.visibility!=='hidden'&&alpha>0;
   return {z,localZ,nestedZ,inRange,visible,alpha:Number.isFinite(alpha)?Math.max(0,Math.min(1,alpha)):1,
    geometry:quad(el.getBoundingClientRect(),view,width,height,style,el),w,h};
  }
  function add(el,root=null,section=null){
   if(!drawable(el)||el.id==='layered-player-fx'||el.id==='layered-sky')return;
   const z=numericZ(getComputedStyle(root||el)),[w,h]=dimensions(el);
-  if((z<low||z>high)&&el.id!=='realm-cushion-deformation'||!w||!h)return;
+  if((z<low||z>high)&&el.id!=='realm-cushion-deformation'||((!w||!h)&&!(progressive&&el.tagName==='IMG')))return;
   const r={element:el,root,section,grade:section?.id==='arched-kitchen',id:el.id||'scene-v2-'+order,
    order:order++,revision:0,geometryRevision:0,registered:isRegisteredVisual(el),originalAlpha:Number(getComputedStyle(el).opacity)};
   Object.assign(r,read(r,true));records.push(r);byElement.set(el,r);
@@ -73,8 +77,10 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper'}){
  }
  function remeasure(r){
   const next=read(r,false);
-  if(next.w!==r.w||next.h!==r.h){rebuild=true;return;}
-  if(next.z!==r.z||next.localZ!==r.localZ||next.nestedZ!==r.nestedZ||next.visible!==r.visible||next.alpha!==r.alpha||next.inRange!==r.inRange||!same(next.geometry,r.geometry)){
+  const sizeChanged=next.w!==r.w||next.h!==r.h;
+  if(sizeChanged&&!progressive){rebuild=true;return;}
+  if(sizeChanged){r.revision++;serial++;}
+  if(sizeChanged||next.z!==r.z||next.localZ!==r.localZ||next.nestedZ!==r.nestedZ||next.visible!==r.visible||next.alpha!==r.alpha||next.inRange!==r.inRange||!same(next.geometry,r.geometry)){
    const changedRange=next.inRange!==r.inRange;
    Object.assign(r,next);r.geometryRevision++;serial++;geometrySerial++;
    if(changedRange)nativeVisibility(r);
@@ -100,6 +106,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper'}){
  const stopPaint=onVisualPaint(el=>{const r=byElement.get(el);if(r){r.revision++;serial++;}});
  const children=new MutationObserver(changes=>{
   for(const m of changes)for(const el of [...m.addedNodes,...m.removedNodes]){
+   if(el.nodeType===1&&el.id==='kitchen-sprites'&&progressive){rebuild=true;continue;}
    if(el.nodeType!==1||!drawable(el)||el.id==='realm-v2-scene'||el.id==='layered-player-fx')continue;
    if(byElement.has(el)){rebuild=true;continue;}
    if(kitchen?.contains(el)){rebuild=true;continue;}

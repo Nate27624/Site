@@ -33,7 +33,11 @@ export function createRoomFrameLoop({stage,objects,clock,compactRaster,presentat
   const frameStart=performance.now(),frameGap=ms-clock.last;
   frameBudget.adjust(sceneBudget?.roomHz?nativeGap:frameGap);
   const budget=frameBudget.value,due=[],state=policy.frameState();
-  const {freeze,raw,ready}=state,time=clock.advance(ms,freeze),paused=clock.paused,count=objects.length;
+  const {freeze,raw,ready}=state;
+  // Bootstrap every authored surface from one consistent resting instant.
+  // Movement and interactive reactions keep their own input clock.
+  const bootstrapHold=sceneBudget?.progressiveStartup&&!settled&&!sceneInputPriority(stage,sceneBudget,ms).acting;
+  const time=clock.advance(ms,freeze||bootstrapHold),paused=clock.paused,count=objects.length;
   for(let i=0;i<count;i++){
    const index=(cursor+i)%count,o=objects[index],hidden=policy.hidden(o,state),wasHidden=o.c.hidden;
    if(hidden!==wasHidden){presentation.beforeHide(o);o.c.hidden=hidden;}
@@ -70,7 +74,9 @@ export function createRoomFrameLoop({stage,objects,clock,compactRaster,presentat
   const limits=priming?primingLimits({adaptive:adaptivePriming,frameGap,recentInput:frameStart-getRecentInput()<250,density:compactRaster?1:2}):null;
   for(const {o,index,age,urgent,firstPaint,activating,priorityAmbient,petCadence} of due){
    const priority=policy.firstPaintPriority(o);
-   if(priming&&!firstPaint&&!activating&&!priority)continue;
+   // The water is first for readiness, not a license to repaint an
+   // already prepared pond on every frame while other rooms initialize.
+   if(priming&&!firstPaint&&!activating&&(!priority||sceneBudget?.progressiveStartup))continue;
    if(priming){
     if(primingShouldYield({limits,elapsed:performance.now()-frameStart,layers:initialPainted,
      pixels:initialPixels,nextPixels:o.c.width*o.c.height,activating}))break;

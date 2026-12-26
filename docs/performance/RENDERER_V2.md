@@ -169,3 +169,31 @@ density-aware interaction suite passed at this development checkpoint.
 A more aggressive plan is recorded in
 [RENDERER_NEXT_PHASE.md](RENDERER_NEXT_PHASE.md). Keep testing and
 improving rather than deploying solely to meet an arbitrary time.
+
+### Progressive startup checkpoint
+
+Build `3faff905368c` presents the available authored source pixels on
+the same shared scene canvas during preparation, rather than briefly
+displaying the independent native layer stack. The backing target is
+reused during startup. The retired kitchen artwork is suppressed
+until the current kitchen is ready, and initial room paints share a
+resting clock without repeatedly repainting the pond while other
+rooms initialize.
+
+Across two cold/warm release-route pairs at 1536 × 791 CSS pixels and
+DPR 2.5, the earlier build reached full scene presentation at 1271,
+1098, 1415 and 1745 ms. This checkpoint reached it at 957, 1098, 1274
+and 888 ms (about 24% lower median). Immediate startup input averaged
+about 49 FPS rather than 45 FPS. Worst individual startup gaps remain
+variable and can still exceed 150 ms. Post-load moving FPS was
+58.5, 58.4, 55.3 and 58.2, so there is not yet a claim of stronger
+steady-state performance or guaranteed 60 FPS. All routes completed
+with zero page errors.
+
+Matched reduced-motion screenshots at the desktop and portrait
+sizes differ by less than 0.05 per RGB channel on average (out of
+255). Resizing and graphics-context loss recover correctly. All 52
+unit programs, production smoke, and focused pond, lounge, desk,
+kitchen, study, workshop and Daily Dive interaction checks passed.
+No new binary artwork was required. Physical Windows acceptance
+remains open.
