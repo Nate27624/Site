@@ -471,3 +471,67 @@ policy decision in a **software GPU emulator**, not a reproduction of the
 physical Windows user's driver/compositor, and the severe native emulator
 remains pathological. The software visit stayed native as intended.
 No default promotion, remote sampling or deployment.
+
+### Bounded workshop presentation proof (not retained)
+
+A five-surface workshop subset (server rack, lab shelf, vials, displays,
+scope; no printer or interaction ownership changes) was directly drawn to
+a shared surface rather than composing the already-painted member canvases.
+The raw logical artwork nearly matched the original isolated composition
+(mean maximum channel difference 0.075/255 at 1×, 0.021/255 at 2×; no
+pixels differed by more than 10). Actual browser placement and filtering,
+however, failed the whole-crop visual gate. Logical grouping was 2.64/255
+at 1× and 2.08/255 at 2× (gate 1.6); screen-space alternatives were worse.
+The logical variant removed only four visible canvases, reducing estimated
+paint damage by about 5%; screen-space variants increased it. Click and
+materialization, printer isolation, independent toggles, and editor fallback
+passed. Do not ship a different visual/compositor path to save a handful
+of contexts. No benchmark-based default claim or runtime integration.
+
+### Direct-first prepared kitchen proof (not retained)
+
+The prepared atlas includes every original source. The explicit
+`kitchenPresent=direct-first` prototype decodes all 35 immutable visible
+pieces directly from the existing exact PNG pack, keeps the separately
+edited ivy canvas, and defers the 92 retired source contexts until a reveal,
+solo, or authoring operation. The original kitchen remains until the bistro
+mount is atomic. A missing pack falls back to the standard editable native
+atlas rather than partially installing a claimed complete image presentation.
+
+Prepared extraction acquired four contexts instead of 131. All 128 original
+RGBA rasters were identical after authoring materialization, all sampled
+owner hits matched, and fridge/stool/editor paths passed. Native cache rebake
+reproduced binary assets byte-for-byte. On the staged prototype, 397→262
+total acquired contexts compared with the former direct presentation.
+After freezing wall-clock and frame phase, the actual kitchen screenshot
+was byte-identical at 1344×756 DPR 1 and 1536×791 DPR 2.5, with exact
+visible-source pixels, metadata and bounding rectangles.
+
+Three alternating startup pairs at 1536×791 DPR 2.5, 25 ms simulated
+latency and 20 Mbps:
+
+| Synthetic compositor | Default idle, cold→warm scene ready | Direct-first, cold→warm scene ready |
+|---|---:|---:|
+| Software | 2926 / 1155 ms | 3117 / 1089 ms |
+| SwiftShader GPU emulator | 9177 / 3713 ms | 10972 / 3188 ms |
+
+The direct path transfers about 390 KB more before the complete scene.
+Software cold maximum frame gap improves 150→117 ms, but warm is flat;
+the emulated GPU cold gap regresses (1833→1917 ms), warm remains 1050 ms.
+Early pointer-state response improves notably in the emulated warm visit
+(243→13 ms), while software warm response slightly regresses. With fully
+settled normal-motion software samples (two alternating cold/warm pairs),
+moving FPS is 32.5→29.35 cold and 27.85→28.85 warm. Complete kitchen
+presentation occurs at 1.5–2.0 s rather than 21.6–30.3 s in that test.
+The one intentionally retained editable ivy source means one additional
+visible canvas despite fewer acquired contexts. This is a useful proof
+of reduced allocation and preserved artwork, not a uniform startup or
+steady-state win. Default remains native idle presentation.
+
+The paired fully-settled GPU-emulator runs were all error-free but failed
+the benchmark's sample-length reliability gate under extreme stalls.
+Their observed moving medians were 3.35→4.55 FPS cold and 4.30→3.40 warm;
+p95 gaps 325→217 ms cold and 208→242 ms warm. These are descriptive
+observations of the emulator's pathological stalls, not reliable FPS
+improvements or physical-device results. The experiment is archived rather
+than retained as another competing runtime flag.
