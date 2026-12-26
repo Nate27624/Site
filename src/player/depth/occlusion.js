@@ -4,6 +4,8 @@ import {alphaPlaneMayBuild} from './alpha-plane-policy.js';
 import {depthMaskRectangles} from "./mask-rectangles.js";
 import {isRegisteredVisual,onVisualPaint} from "../../engine/render/visual-paint-signal.js";
 import {SCENE_WIDTH,frontGap} from "../../engine/core/scene-space.js";
+import {createForegroundRailWindow} from "./foreground-rail.js";
+import {matchesStationaryPose,rememberStationaryPose} from "./stationary-pose.js";
 
 // Player silhouette masks and foreground rail windows are one explicit
 // rendering subsystem. It owns its alpha caches and samples the current
@@ -40,43 +42,24 @@ maskDefs.innerHTML=`<defs>
 </defs>`;
 stage.append(maskDefs);
 const maskPaths=[...maskDefs.querySelectorAll('path')];
-let liveDepth=false,liveRails=false;
+let liveDepth=false;
 const deferPlanes=runtimeOptions.depth==='watch-idle';
 const watchPaint=runtimeOptions.depth==='watch'||deferPlanes;
 let planeInputAt=-Infinity,planeReadyAt=null;
 if(deferPlanes)for(const event of ['pointermove','pointerdown','keydown'])
  stage.addEventListener(event,()=>planeInputAt=performance.now(),{passive:true});
 const compactMask=runtimeOptions.depthmask==='rect';
-const watchedDepth=new Set(),watchedRails=new Set();
-const depthCache={dirty:true},railCache={dirty:true};
+const watchedDepth=new Set();
+const depthCache={dirty:true};
 const profiling=runtimeOptions.debug==='1';
-let depthSkipped=0,railSkipped=0,depthPasses=0,railPasses=0;
+let depthSkipped=0,depthPasses=0;
 // A paint from a watched rail does not also invalidate a separate object
 // mask, and vice versa. Geometry/source visibility invalidate both.
-function invalidate(){depthCache.dirty=railCache.dirty=true;}
+function invalidate(){depthCache.dirty=true;rail.invalidate();}
 stencil.addEventListener('contextrestored',()=>{depthCache.dirty=true;requestFrame()});
-function unchanged(cache,x,y,s,layout){
- return watchPaint&&!cache.dirty&&cache.x===x&&cache.y===y&&cache.s===s&&cache.layout===layout;
-}
-function remember(cache,x,y,s,layout){
- cache.dirty=false;cache.x=x;cache.y=y;cache.s=s;cache.layout=layout;
-}
-if(profiling)stage.playerDepthProfile=()=>({liveDepth,liveRails,depthSources:[...watchedDepth].map(c=>c.id),railSources:[...watchedRails].map(c=>c.id),
- depthSkipped,railSkipped,depthPasses,railPasses});
-if(watchPaint)onVisualPaint(canvas=>{
- const depth=watchedDepth.has(canvas),rail=watchedRails.has(canvas);
- if(depth)depthCache.dirty=true;
- if(rail)railCache.dirty=true;
- if(!cursor.hidden&&(depth||rail))requestFrame();
-});
 function trackDepthSource(el){
  if(isRegisteredVisual(el)){watchedDepth.add(el);if(watchPaint)return;}
  liveDepth=true;
-}
-function trackRailSource(el){
- if(isRegisteredVisual(el)){watchedRails.add(el);if(watchPaint)return;}
- if(!watchPaint){liveRails=true;return;}
- if(el instanceof HTMLCanvasElement)liveRails=true;
 }
 function clearDepth(){
  invalidate();
@@ -206,12 +189,12 @@ function drawObjectDepth(rect){
  const inKitchen=x<385+24/s&&x>140-24/s&&y>185&&y<380;
  const greenhouseExit=cursor.hasAttribute('data-greenhouse-exit'),beanbag=!!seat?.beanbag||cursor.hasAttribute('data-beanbag-pushoff'),
   deskMotion=cursor.hasAttribute('data-desk-motion');
- if(!inKitchen&&!liveDepth&&unchanged(depthCache,x,y,s,shadowLayout)&&
+ if(!inKitchen&&!liveDepth&&matchesStationaryPose(watchPaint,depthCache,x,y,s,shadowLayout)&&
     depthCache.greenhouseExit===greenhouseExit&&depthCache.beanbag===beanbag&&depthCache.deskMotion===deskMotion){
   if(profiling)depthSkipped++;
   return;
  }
- remember(depthCache,x,y,s,shadowLayout);
+ rememberStationaryPose(depthCache,x,y,s,shadowLayout);
  depthCache.greenhouseExit=greenhouseExit;depthCache.beanbag=beanbag;depthCache.deskMotion=deskMotion;
  if(profiling)depthPasses++;
  const left=x*s-23,top=y*s-44;
@@ -286,79 +269,15 @@ function drawObjectDepth(rect){
   else if(cursor.style.maskImage||cursor.hasAttribute('data-object-overlap'))clearDepth();
  }
 }
-// Keep the rails fully solid. Drawing a small window of the
-// original layer preserves open spaces, editable transforms and lit rails.
-const railWindow=document.createElement('canvas');
-railWindow.width=96;railWindow.height=136;railWindow.hidden=true;
-railWindow.setAttribute('aria-hidden','true');
-railWindow.style.cssText='position:absolute;width:48px;height:68px;pointer-events:none;z-index:2147483647';
-stage.append(railWindow);
-const fg=canvas2D(railWindow);
-railWindow.addEventListener('contextrestored',()=>{railCache.dirty=true;requestFrame()});
-const landingFace=new Path2D('M0 149H18L21 152V159L17 162H21L29 164 40 167 43 166 51 168 56 172 69 175 76 171H190V236H0Z M30 173L44 177V182L31 185Z');
-const stairReturn=new Path2D('M0 127H17V154L34 165 50 163V211H0Z');
-function drawRailWindow(rect){
- const last=getLast(),shadowLayout=getLayout(),activeRails=getRails();
- const hideWindow=()=>{if(!railWindow.hidden)railWindow.hidden=true;railCache.hidden=true};
- if(!last||cursor.hidden){railCache.dirty=true;liveRails=false;watchedRails.clear();hideWindow();return}
- const {x,y}=last,s=rect.width/W;
- if(!liveRails&&unchanged(railCache,x,y,s,shadowLayout)&&railCache.rails===activeRails&&railCache.hidden===railWindow.hidden){
-  if(profiling)railSkipped++;
-  return;
- }
- remember(railCache,x,y,s,shadowLayout);railCache.rails=activeRails;
- if(profiling)railPasses++;
- liveRails=false;watchedRails.clear();
- // The library/observatory rear wall must never receive a foreground rail window.
- const rear=shadowLayout['observatory-rail']||[543,193,312,90];
- if(x>=rear[0]-24&&x<=rear[0]+rear[2]+24&&y>=rear[1]-30&&y<=rear[1]+rear[3]+70){hideWindow();return}
- const left=x*s-20,top=y*s-54;
- let painted=false;
- for(const r of activeRails){
-  // The observatory balustrade is the rear sill, not a foreground fence.
-  if(r.id==='observatory-rail')continue;
-  const el=$('layered-'+r.id);
-  if(!el||el.hidden||el.complete===false||!physicalLayer(r.id))continue;
-  const inBack=r.segments.map(([a,b])=>{
-   const dx=b[0]-a[0],f=Math.abs(dx)<.001?.5:Math.max(0,Math.min(1,(x-a[0])/dx));
-   const side=Math.abs(x-a[0]-f*dx),gap=a[1]+(b[1]-a[1])*f-y;
-   return side<r.width+11/s&&gap>0&&gap<r.height+14/s;
-  });
-  if(!inBack.some(Boolean))continue;
-  trackRailSource(el);
-  // Most cursor positions have nothing in front. Don't dirty a blank
-  // canvas, or hide and re-show a visible layer on every animation frame.
-  if(!painted){fg.resetTransform();fg.clearRect(0,0,96,136);painted=true}
-  const [bx,by,w,h]=shadowLayout[r.id]||r.box;
-  fg.save();fg.setTransform(2*s,0,0,2*s,-2*left,-2*top);
-  fg.translate(bx+w/2,by+h/2);fg.rotate((shadowLayout.rotations?.[r.id]||0)*Math.PI/180);
-  fg.translate(-w/2,-h/2);
-  // In the pocket between two runs, only the near return is in front.
-  if(r.id==='stair-rail-left'&&!inBack[0]){
-   fg.scale(w/190,h/236);fg.clip(landingFace,'evenodd');fg.drawImage(el,0,0,190,236);
-  }else if(r.id==='stair-rail-right'){
-   fg.scale(w/150,h/211);
-   if(!inBack[0])fg.clip(stairReturn);
-   fg.drawImage(el,0,0,121,211,0,0,121,211);
-  }else fg.drawImage(el,0,0,w,h);
-  fg.restore();
-  // A mounted lantern shares its post's depth, including above the beam.
-  const lamp=stage.terraceSpans?.[r.id]?.lamp;
-  if(lamp){
-   const light=$('layered-'+lamp),bounds=shadowLayout[lamp];
-   if(bounds&&physicalLayer(lamp)){
-    trackRailSource(light);
-    fg.save();fg.setTransform(2*s,0,0,2*s,-2*left,-2*top);
-    fg.drawImage(light,...bounds);fg.restore();
-   }
-  }
- }
- if(painted){
-  const px=left+'px',py=top+'px';
-  if(railWindow.style.left!==px)railWindow.style.left=px;
-  if(railWindow.style.top!==py)railWindow.style.top=py;
-  if(railWindow.hidden)railWindow.hidden=false;railCache.hidden=false;
- }else hideWindow();
-}
- return {clearDepth,drawObjectDepth,drawRailWindow,railWindow,invalidate,hasLiveDepth:()=>liveDepth,hasLiveRails:()=>liveRails};
+const rail=createForegroundRailWindow({stage,lookup,cursor,getLayout,getRails,getLast,
+ requestFrame,physicalLayer,watchPaint,profiling});
+if(profiling)stage.playerDepthProfile=()=>({liveDepth,depthSources:[...watchedDepth].map(c=>c.id),
+ depthSkipped,depthPasses,...rail.profile()});
+if(watchPaint)onVisualPaint(canvas=>{
+ const depth=watchedDepth.has(canvas),railPaint=rail.onSourcePaint(canvas);
+ if(depth)depthCache.dirty=true;
+ if(!cursor.hidden&&(depth||railPaint))requestFrame();
+});
+return {clearDepth,drawObjectDepth,drawRailWindow:rail.drawRailWindow,railWindow:rail.railWindow,
+ invalidate,hasLiveDepth:()=>liveDepth,hasLiveRails:rail.hasLiveRails};
 }

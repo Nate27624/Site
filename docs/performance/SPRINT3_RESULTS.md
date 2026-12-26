@@ -270,3 +270,26 @@ independent startup-only software pairs did not reproduce the cold
 regression (1178→1126 ms) and warm readiness was 1201→863 ms, with
 worst gaps 167→167 / 200→167 ms. This is an architecture change,
 not a claimed performance improvement. Candidate only.
+
+### Independent foreground-rail module
+
+Moved the foreground rail window (source tracking, lamp, stair clips,
+retention, and diagnostics) out of the object silhouette mask, sharing
+only the stationary-pose equality contract and one paint notification
+subscriber. The occlusion controller shrinks from 363 to 283 lines;
+the rail renderer and pure cache contract are independently testable.
+No draw-order or cadence change.
+
+At both tested densities, 18 fixed poses and five invalidation
+comparisons matched exactly. Natural stationary testing preserved the
+same readback counts and yielded 30 exact held-mask and 18 exact
+held-rail comparisons against forced fresh draws. The cache unit,
+six focused interaction/smoke tests, and lint passed.
+
+Two independently alternated, settled CPU 1.5× comparisons were
+variable. The first showed cold moving FPS 21.45→19.8 but warm
+19.75→20.65, and warm readiness 2181→2634 ms. A second comparison
+did not reproduce those regressions: moving FPS 20.05→21.5 /
+21.15→21.35 (cold / warm), p95 75→66.75 / 75→75 ms, and scene
+readiness 2841→2631 / 1905→1874 ms. Accepted as an architectural
+boundary with exact source behavior, not a measured universal speedup.

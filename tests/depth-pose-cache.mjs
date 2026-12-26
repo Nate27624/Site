@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {matchesStationaryPose,rememberStationaryPose} from '../src/player/depth/stationary-pose.js';
+
+const layout={},nextLayout={},mask={dirty:true},rail={dirty:true};
+assert.equal(matchesStationaryPose(true,mask,10,20,2,layout),false);
+rememberStationaryPose(mask,10,20,2,layout);
+rememberStationaryPose(rail,10,20,2,layout);
+assert.equal(matchesStationaryPose(true,mask,10,20,2,layout),true);
+assert.equal(matchesStationaryPose(false,mask,10,20,2,layout),false);
+assert.equal(matchesStationaryPose(true,mask,11,20,2,layout),false);
+assert.equal(matchesStationaryPose(true,mask,10,21,2,layout),false);
+assert.equal(matchesStationaryPose(true,mask,10,20,1,layout),false);
+assert.equal(matchesStationaryPose(true,mask,10,20,2,nextLayout),false);
+rail.dirty=true;
+assert.equal(matchesStationaryPose(true,rail,10,20,2,layout),false);
+assert.equal(matchesStationaryPose(true,mask,10,20,2,layout),true);
+rememberStationaryPose(rail,10,20,2,nextLayout);
+assert.equal(matchesStationaryPose(true,rail,10,20,2,nextLayout),true);
+assert.equal(matchesStationaryPose(true,rail,10,20,2,layout),false);
+console.log('Stationary pose equality includes exact coordinates, density, layout identity and independent dirty state.');
