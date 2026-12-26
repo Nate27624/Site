@@ -1,9 +1,10 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 
 function createExteriorTile(getContext,setContext,enter) {
  return (x,y,w,h,paint)=>{
   const c=document.createElement("canvas");c.width=w*2;c.height=h*2;
-  const outer=getContext(),ctx=c.getContext("2d");
+  const outer=getContext(),ctx=canvas2D(c);
   enter(ctx);setContext(ctx);ctx.setTransform(2,0,0,2,-x*2,-y*2);
   try{paint()}finally{enter(outer);setContext(outer)}
   return c;
@@ -79,7 +80,7 @@ let citadelRim,citadelBody;
 function citadelRipple(t,front){
  if(!citadelRim)citadelRim=[false,true].map(near=>{
   const c=document.createElement('canvas');c.width=340;c.height=70;
-  const a=c.getContext('2d');a.scale(2,2);a.translate(85,17.5);
+  const a=canvas2D(c);a.scale(2,2);a.translate(85,17.5);
   a.lineJoin='round';a.lineCap='round';
   const half=(shift,detail=false)=>{
    a.beginPath();const n=48;
@@ -120,7 +121,7 @@ function citadelRipple(t,front){
 art('sky-city','Sky • ringed citadel',[1152,53,222,110],[1422,20,296,154],(t,a)=>{
  if(!citadelBody){
   citadelBody=document.createElement('canvas');citadelBody.width=200*2;citadelBody.height=154*2;
-  const outer=g;g=citadelBody.getContext('2d');setContext(g);g.setTransform(2,0,0,2,-1470*2,-20*2);
+  const outer=g;g=canvas2D(citadelBody);setContext(g);g.setTransform(2,0,0,2,-1470*2,-20*2);
   cut('M1540 91.5Q1540 85.2 1560 79.5L1562.5 70.5 1565.5 63.5 1569.5 77.5 1573 70 1577.5 77.5 1580 55 1583 45.5 1587.5 75.5 1592.5 56.5 1596.5 71.5 1598 44 1603.5 26.5 1609.5 44.5 1610.5 71 1614.5 66 1617.5 75 1620 54 1623 46 1626.5 77.5 1633 64.5 1637 80.5 1640 68 1644 79.5Q1667 85.5 1648.5 97.5L1637.5 119.5 1630 116.5 1626 132.5 1619.5 131.5 1607 149.5 1596.5 139.5 1594 128.5 1587.5 134 1574.5 112.5 1568 117.5 1558.5 102.5 1548.5 100.5 1548.5 127.5 1565 133 1558.5 149.5 1552.5 149.5 1545 160.5 1537 149 1530 149.5 1524 133.5 1539 130 1539 97.5Q1538 94.5 1540 91.5Z M1481.5 102.5L1493 96 1499.5 101 1491 118.5Z M1497.5 114.5L1512.5 113.5 1504.5 129Z M1573 151L1585 150 1579.5 163.5Z');
   g=outer;setContext(outer);
  }

@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import {notifyVisualPaint} from "../../engine/render/visual-paint-signal.js";
 import { placeSceneBox } from "../../engine/core/scene-space.js";
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
@@ -89,7 +90,7 @@ function drawShoreSplash(x,y,t){
  }
 }
 function paintFrogFlight(phase){
- const old=getContext();g=frogFlight.getContext('2d');setContext(g);
+ const old=getContext();g=canvas2D(frogFlight);setContext(g);
  g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,110,85);g.save();g.translate(-349,-526);
  const [x,y]=divePoint;
  if(phase<.7){

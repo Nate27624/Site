@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import {makeWaterfallSheet,waterfallLip as lip} from './waterfall-sheet.js';
 import {paintFallRibbonTile} from './fall-ribbon-texture.js';
 
@@ -17,7 +18,7 @@ function gardenCascade(t,bottom){
  if(body.dataset.ready!==String(bottom)){
   const crop=water.cropFallBody,height=crop?water.fallDepth-77:water.fallDepth;
   if(body.height!==height)body.height=height;
-  const ctx=body.getContext('2d');ctx.clearRect(0,0,body.width,body.height);
+  const ctx=canvas2D(body);ctx.clearRect(0,0,body.width,body.height);
   ctx.drawImage(cascadeCache.canvas,crop?0:33,crop?0:77);body.dataset.ready=String(bottom);
   body.dataset.waterPreparation='native';
   body.dataset.initialWaterPreparation??=body.dataset.waterPreparation;
@@ -30,7 +31,7 @@ function gardenCascade(t,bottom){
  }
  // Bend the short surface streaks over the edge before handing them
  // off to the faster straight ribbons. Only this narrow crop is repainted.
- const crest=water.fallCrest,ctx=crest.getContext('2d');
+ const crest=water.fallCrest,ctx=canvas2D(crest);
  ctx.clearRect(0,0,crest.width,crest.height);
  const prev=g;g=ctx;setContext(g);g.save();g.translate(-44,-670);
  g.lineCap='round';g.lineJoin='round';

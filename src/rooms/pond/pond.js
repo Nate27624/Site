@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import {runtimeOptions} from '../../app/runtime-options.js';
 import {createPondArt} from "./pond-art.js";
 import {createGardenCascade} from "./waterfall-visual.js";
@@ -22,11 +23,11 @@ let pondToken=0,pondStep=0,pondQuietFeed=[],pondQuietTimer=0;
 const feedSpace=new Path2D('M121 694L244 689L389 682L484 703L493 723L468 744L417 756L355 766L290 746Z');
 function inPondPath(shape,x,y){
  // The bank context is translated back to the atlas origin during preparation.
- return bank.getContext('2d').isPointInPath(shape,x-15,y-605);
+ return canvas2D(bank).isPointInPath(shape,x-15,y-605);
 }
 function openPondWater(x,y){
  if(!inPondPath(waterShape,x,y))return false;
- const [r,g,b,a]=bank.getContext('2d').getImageData(Math.floor(x-15),Math.floor(y-605),1,1).data;
+ const [r,g,b,a]=canvas2D(bank).getImageData(Math.floor(x-15),Math.floor(y-605),1,1).data;
  return a>190&&b>r+15&&g>r+7; // Stones, lily leaves, and the patio are not feeding targets.
 }
 function pondPoint(e,water){
@@ -205,7 +206,7 @@ sprite('water','',[0,0,560,340],t=>{
  const water=getVisual('water'),original=g;
  if(water.pondSurface){
   if(!water.bankPainted){g.drawImage(bank,0,0);water.bankPainted=true;}
-  g=water.pondSurface.getContext('2d');setContext(g);
+  g=canvas2D(water.pondSurface);setContext(g);
   g.resetTransform();g.clearRect(0,0,470,130);g.save();
   g.translate(-15-60,-605-60);g.lineJoin='round';g.lineCap='round';
  }else{
@@ -231,7 +232,7 @@ sprite('water','',[0,0,560,340],t=>{
   g.restore();
   const flying=pondPellets.some(p=>t>=p.start&&t<p.land);
   if(flying){
-   g=water.pondFlight.getContext('2d');setContext(g);
+   g=canvas2D(water.pondFlight);setContext(g);
    g.resetTransform();g.clearRect(0,0,water.w,water.h);g.save();g.translate(-15,-605);
    g.lineJoin='round';g.lineCap='round';drawPondFeed(t,true);g.restore();
   }

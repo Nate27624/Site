@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import {assetUrl} from '../../app/asset-url.js';
 
 // Static source preparation owns the illustrated bank, koi cels, plant
@@ -9,7 +10,7 @@ const lilyPads=document.createElement('canvas');
 lilyPads.width=360;lilyPads.height=108;
 // Cache leaf and flower silhouettes from the fish-free pond, in bank pixel space.
 function prepareLilyPads(c){
- const ctx=lilyPads.getContext('2d'),w=lilyPads.width,h=lilyPads.height;
+ const ctx=canvas2D(lilyPads),w=lilyPads.width,h=lilyPads.height;
  const pixels=c.getImageData(160-15,666-605,w,h),d=pixels.data;
  const mask=new Uint8Array(w*h);
  for(let p=0;p<mask.length;p++){
@@ -125,16 +126,16 @@ rimLoop.forEach(([x,y],i)=>{
 });
 pondWaterGap.closePath();
 function preparePool(){
- const c=bank.getContext('2d');
+ const c=canvas2D(bank);
  // The bank retouch, lily cutouts, and koi cel geometry are invariant.
  // Restore the lossless bake and keep all movement/hit logic live.
  if(pondStartup.naturalWidth===560&&pondStartup.naturalHeight===448){
   c.drawImage(pondStartup,0,0,560,320,0,0,560,320);
   c.translate(-15,-605);
-  lilyPads.getContext('2d').drawImage(pondStartup,0,340,360,108,0,0,360,108);
+  canvas2D(lilyPads).drawImage(pondStartup,0,340,360,108,0,0,360,108);
   for(const [top,width] of [[340,82],[387,88]]){
    const body=document.createElement('canvas');body.width=width;body.height=47;
-   body.getContext('2d').drawImage(pondStartup,362,top,width,47,0,0,width,47);
+   canvas2D(body).drawImage(pondStartup,362,top,width,47,0,0,width,47);
    fish.push(body);
   }
   pool.style.opacity='0';
@@ -181,7 +182,7 @@ function preparePool(){
  'M384 740Q387 724 406 719L419 710L417 717L439 715L452 706L449 717L455 725L439 723L419 740L424 744L410 742Q397 746 384 740Z'];
  for(const [i,x,y] of [[0,354,710],[1,419,727]]){
   const body=document.createElement('canvas');body.width=i===1?88:82;body.height=47;
-  const ctx=body.getContext('2d');ctx.save();ctx.translate(41-x,23-y);ctx.clip(new Path2D(paths[i]));
+  const ctx=canvas2D(body);ctx.save();ctx.translate(41-x,23-y);ctx.clip(new Path2D(paths[i]));
   ctx.filter='saturate(82%)';ctx.drawImage(accents,0,0);ctx.restore();
   if(i===1){
    tintSapphireKoi(ctx,body.width,body.height);

@@ -1,3 +1,4 @@
+import {canvas2D} from "./canvas-context.js";
 import {hostCropStyle,rocketExhaustCrop} from './host-crop.js';
 import {registerVisualSurface} from './visual-paint-signal.js';
 import {roomForVisual} from '../scene/room-catalog.js';
@@ -35,9 +36,9 @@ export function createSceneSurfaceRegistry({stage,lookup,visuals,defaults,toggle
    enabled=toggle(id,label);
   }
   // Create on first use when the startup policy requests lazy contexts.
-  let context=lazyContext?null:c.getContext('2d');
+  let context=lazyContext?null:canvas2D(c);
   visuals.register({id,label,bounds:box,host,room:roomForVisual(id)},{c,w,h,density,enabled,parent,draw,at:-100,
-   get ctx(){return context??=c.getContext('2d');},hostCrop,fallBody:pond?.fallBody,fallFlow:pond?.fallFlow,
+   get ctx(){return context??=canvas2D(c);},hostCrop,fallBody:pond?.fallBody,fallFlow:pond?.fallFlow,
    fallCrest:pond?.fallCrest,pondSurface:pond?.pondSurface,pondFlight:pond?.pondFlight,cropFallBody,
    presentationSurfaces:[c,...(pond?.surfaces||[])],syncPresentation:pond?.syncPresentation,
    preservePrimary:pond?.preservePrimary,get fallDepth(){return pond?.fallDepth}});

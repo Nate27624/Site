@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 
 // Greenhouse is registered in two passes to preserve exact existing depth order.
@@ -35,7 +36,7 @@ let greenhousePane;
 gardenPart('garden-glass','Greenhouse glass and roof',[1215,110,340,238],(t,a)=>{
  if(!greenhousePane){
   greenhousePane=document.createElement('canvas');greenhousePane.width=340*2;greenhousePane.height=238*2;
-  const outer=g;g=greenhousePane.getContext('2d');setContext(g);g.setTransform(2,0,0,2,-1215*2,-110*2);
+  const outer=g;g=canvas2D(greenhousePane);setContext(g);g.setTransform(2,0,0,2,-1215*2,-110*2);
   g.save();g.clip(new Path2D(arch));
   g.fillStyle=ramp(0,172,0,321,'#454268ba','#71513cbb','#422e3c');
   g.fill(new Path2D('M1225 211C1250 111 1505 116 1545 211L1545 305 1454 335 1225 295Z'));
@@ -97,13 +98,13 @@ gardenPart('garden-vines','Trailing vines and garden rail',gardenRailBox,(t,a)=>
  if(!gardenLeaves){
   gardenLeaves=document.createElement('canvas');
   gardenLeaves.width=101;gardenLeaves.height=71;
-  gardenLeaves.getContext('2d').drawImage(atlas,1327,311,101,71,0,0,101,71);
+  canvas2D(gardenLeaves).drawImage(atlas,1327,311,101,71,0,0,101,71);
   trimVine(gardenLeaves);
  }
  pivot(1367,328,wave,()=>g.drawImage(gardenLeaves,1327,311));
  if(!gardenCornerLeaves){
   gardenCornerLeaves=document.createElement('canvas');gardenCornerLeaves.width=68;gardenCornerLeaves.height=90;
-  const ctx=gardenCornerLeaves.getContext('2d');ctx.translate(-1518,-263);
+  const ctx=canvas2D(gardenCornerLeaves);ctx.translate(-1518,-263);
   ctx.clip(new Path2D('M1522 303L1528 287 1542 278 1546 268 1558 274 1564 266 1578 278 1583 302 1574 308 1566 343 1556 316 1545 350 1542 324 1533 331Z'));
   ctx.drawImage(atlas,0,0);
   // Separate the hanging leaf silhouette from the orange ledge underneath.

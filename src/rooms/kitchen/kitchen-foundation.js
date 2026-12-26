@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 export function mountKitchenFoundation({stage,house}){
 // Continue the lounge tile plane through the former raised wall and stair bay.
 const bay=document.createElement('canvas');
@@ -12,7 +13,7 @@ function syncBay(){
 let baySource=null;
 function buildBay(){
  syncBay();if(bay.hidden||baySource===house.src)return;
- const g=bay.getContext('2d');g.setTransform(1,0,0,1,-54,-294);
+ const g=canvas2D(bay);g.setTransform(1,0,0,1,-54,-294);
  g.clearRect(54,294,375,223);
  // Carry a single run of travertine from the lounge through the breakfast bar.
  // Keep the outer stone edge intact, feather only over existing floor.

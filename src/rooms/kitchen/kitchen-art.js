@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import {runtimeOptions} from '../../app/runtime-options.js';
 // Shared authored source geometry and raster preparation primitives.
 import { assetUrl } from "../../app/asset-url.js";
@@ -145,7 +146,7 @@ function canvas(w=W,h=H){
 }
 async function art(name){
  const im=new Image();im.src=assetUrl('layered/'+name+'.svg','42');
- await im.decode();const c=canvas(),g=c.getContext('2d',{willReadFrequently:true});
+ await im.decode();const c=canvas(),g=canvas2D(c,{willReadFrequently:true});
  g.drawImage(im,0,0);return g.getImageData(0,0,W,H);
 }
 function match(filter,r,g,b){

@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import {buildBistroMasonry} from './bistro-masonry-art.js';
 import {panSpecs,outline} from './bistro-art-data.js';
 import {createBistroSurfaces} from './bistro-surfaces.js';
@@ -57,13 +58,13 @@ export async function mountBistro({root,parts,base,preparedMasonry=null}){
  }
  // Clip the old balcony out of the backing layer so the house floor shows
  // through between the stools and beneath the kitchen counter.
- const backing=base.getContext('2d');
+ const backing=canvas2D(base);
  backing.save();backing.globalCompositeOperation='destination-out';
  backing.fill(new Path2D('M32 536L450 487L635 493L642 529L737 529L737 636L724 730H25Z'));
  backing.restore();
  // Extract the trailing ivy by pigment so gaps between pairs of leaves
  // stay open over both the bricks and the violet return.
- const ivy=canvas(47,168),leaves=ivy.getContext('2d');
+ const ivy=canvas(47,168),leaves=canvas2D(ivy);
  leaves.drawImage(art,499,162,47,168,0,0,47,168);
  const pixels=leaves.getImageData(0,0,47,168),rgba=pixels.data;
  for(let i=0;i<rgba.length;i+=4){
@@ -109,7 +110,7 @@ export async function mountBistro({root,parts,base,preparedMasonry=null}){
  press([505,284,521,379],()=>{if(fridge()>.7)toggleFridge()});
  piece('enamel-fridge',[428,269,78,162],'M432 275L453 269L499 280L502 416L484 426L432 414Z');
  const fridgeDoor=new Path2D('M434 277L497 284V362L434 352Z');
- const shelfPlate=canvas(126,170),shelfPen=shelfPlate.getContext('2d');
+ const shelfPlate=canvas(126,170),shelfPen=canvas2D(shelfPlate);
  const fridgeFace=(g,d,fill,edge,wide=.72)=>{
   const p=typeof d==='string'?new Path2D(d):d;g.fillStyle=fill;g.fill(p);
   if(edge){g.strokeStyle=edge;g.lineWidth=wide;g.stroke(p)}
@@ -216,7 +217,7 @@ export async function mountBistro({root,parts,base,preparedMasonry=null}){
 
  const islandPath='M206 404L254 395L275 393L317 387L366 378L424 368L477 380L478 392L469 396V450L319 482L282 496L272 491L247 481L212 468V418L206 414Z';
  const island=piece('walnut-island',[201,365,282,135],islandPath);
- const face=island.getContext('2d');
+ const face=canvas2D(island);
  face.save();face.clip(new Path2D('M315 424L469 395V454L315 487Z'));
  for(let i=0;i<31;i++){
   const x=315+i*5,dy=(x-318)*-.203;
@@ -265,7 +266,7 @@ export async function mountBistro({root,parts,base,preparedMasonry=null}){
    if(p.id==='right-ivy'){
     // The former awning shares a few dark pixels with the rooftop leaves.
     // Taper those remnants behind the new, independently moving sprig.
-    const ctx=p.sprite.getContext('2d');
+    const ctx=canvas2D(p.sprite);
     ctx.save();ctx.translate(-X-p.x,-Y-p.y);
     ctx.globalCompositeOperation='destination-out';
     const fade=ctx.createLinearGradient(0,267,0,319);

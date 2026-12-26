@@ -1,3 +1,4 @@
+import {canvas2D} from "./canvas-context.js";
 import {SCENE_WIDTH as W,SCENE_HEIGHT as H} from '../core/scene-space.js';
 import {planStaticBatches} from './static-batch-plan.js';
 import {onVisualPaint} from './visual-paint-signal.js';
@@ -127,7 +128,7 @@ export function createLiveBatches({stage,objects,compactRaster,enabled,sparse=fa
    }
    const area=box.w*box.h*drawDensity*drawDensity;
    if(area>(gpu?1000000:500000)||gpu&&gpuPixels+area>2000000)continue;
-   const canvas=document.createElement('canvas'),ctx=gpu?null:canvas.getContext('2d');
+   const canvas=document.createElement('canvas'),ctx=gpu?null:canvas2D(canvas);
    canvas.width=box.w*drawDensity;canvas.height=box.h*drawDensity;
    canvas.dataset.liveBatch='true';canvas.dataset.members=members.map(m=>m.o.id).join(' ');
    canvas.setAttribute('aria-hidden','true');

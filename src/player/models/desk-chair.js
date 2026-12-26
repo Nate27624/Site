@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import {deskClamp,deskMix} from "../motion/math.js";
 const deskHomeYaw=-.72;
 // One continuous projected chair model with the original painted upholstery.
@@ -30,7 +31,7 @@ export function newDeskModel(chair,{stage,getRider}){
   canvas.hidden=chair.hidden;foreground.hidden=chair.hidden||!getRider()?.occlude;
  };
  new MutationObserver(sync).observe(chair,{attributes:true,attributeFilter:['style','hidden']});sync();
- const rear=canvas.getContext('2d'),front=foreground.getContext('2d');
+ const rear=canvas2D(canvas),front=canvas2D(foreground);
  for(const context of [rear,front]){context.scale(3,3);context.translate(padX,padTop);context.lineJoin='round'}
  let ctx=rear;
  // Unskew the chair's painted panels once into surface maps. A tiny
@@ -38,11 +39,11 @@ export function newDeskModel(chair,{stage,getRider}){
  // through a turn, and repeating one swatch on each face draws false seams.
  const originalW=chair.naturalWidth,originalH=chair.naturalHeight;
  const atlas=document.createElement('canvas');atlas.width=originalW;atlas.height=originalH;
- const atlasCtx=atlas.getContext('2d',{willReadFrequently:true});atlasCtx.drawImage(chair,0,0);
+ const atlasCtx=canvas2D(atlas,{willReadFrequently:true});atlasCtx.drawImage(chair,0,0);
  const pigment=atlasCtx.getImageData(0,0,originalW,originalH).data;
  function unskew(rows,w=96,h=96){
   const tile=document.createElement('canvas');tile.width=w;tile.height=h;
-  const painter=tile.getContext('2d'),data=painter.createImageData(w,h);
+  const painter=canvas2D(tile),data=painter.createImageData(w,h);
   for(let y=0;y<h;y++){
    const v=(y+.5)/h;
    let n=1;while(n<rows.length-1&&v>rows[n][0])n++;

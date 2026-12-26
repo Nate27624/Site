@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import { SCENE_WIDTH,SCENE_HEIGHT } from "../../engine/core/scene-space.js";
 
 // Surface deformation stays attached to the furniture. The seat controller
@@ -10,7 +11,7 @@ const dip=document.createElement('canvas');
 dip.width=136;dip.height=84;dip.hidden=true;dip.setAttribute('aria-hidden','true');
 dip.style.cssText='position:absolute;width:68px;height:42px;pointer-events:none';
 stage.append(dip);
-const fabric=dip.getContext('2d',{willReadFrequently:true});
+const fabric=canvas2D(dip,{willReadFrequently:true});
 let landingFrame=0;
 function clearLanding(){
  cancelAnimationFrame(landingFrame);landingFrame=0;dip.hidden=true;

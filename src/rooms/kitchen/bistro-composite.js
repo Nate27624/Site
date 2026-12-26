@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import {unionBoxes,planBistroRuns,artRotation,rotationEnvelope} from './bistro-composite-plan.js';
 
 // One logical-pixel presentation surface for the bistro. The independent
@@ -48,14 +49,14 @@ export function createBistroComposite({kitchen,stage,dynamic,rotating}){
   }
   box=unionBoxes(sources.map(c=>rotating.has(c)?rotationEnvelope(c.atlasBox,sourcePivot(c),scaleX,scaleY):c.atlasBox));
   if(box[2]*box[3]>500000||box[2]<=0||box[3]<=0){failed=true;return;}
-  surface=makeCanvas(box);ctx=surface.getContext('2d');
+  surface=makeCanvas(box);ctx=canvas2D(surface);
   if(!ctx){surface=null;failed=true;return;}
   const owned=surface;owned.addEventListener('contextlost',()=>{if(surface===owned){failed=true;restore();}},{once:true});
   surface.dataset.bistroComposite='true';surface.setAttribute('aria-hidden','true');
   Object.assign(surface.style,{position:'absolute',pointerEvents:'none',left:(box[0]-42)/488*100+'%',top:(box[1]-118)/388*100+'%',width:box[2]/488*100+'%',height:box[3]/388*100+'%'});
   runs=planBistroRuns(sources,dynamic).map(run=>{
    if(!run.retained)return run;
-   const b=unionBoxes(run.sources.map(c=>c.atlasBox)),tile=makeCanvas(b),g=tile.getContext('2d');
+   const b=unionBoxes(run.sources.map(c=>c.atlasBox)),tile=makeCanvas(b),g=canvas2D(tile);
    for(const c of run.sources)drawSource(g,c,b[0],b[1]);
    return {...run,box:b,tile};
   });

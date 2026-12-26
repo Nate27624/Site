@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import {extendDeckStone} from './deck-stone-texture.js';
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 export function registerDeck({registerSprite,getContext,getVisual,requestRepaint,lookup,path}) {
@@ -9,7 +10,7 @@ sprite('deck-underside','Basement • finished lower stone edge',[605,751,377,46
  if(!original?.naturalWidth||original.hidden)return;
  const W=377,H=46,x0=605,y0=751;
  const tile=document.createElement('canvas');tile.width=W;tile.height=20;
- const painter=tile.getContext('2d',{willReadFrequently:true});
+ const painter=canvas2D(tile,{willReadFrequently:true});
  painter.drawImage(original,x0,736,W,20,0,0,W,20);
  const stone=painter.getImageData(0,0,W,20).data;
  tile.height=H;

@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import { SCENE_WIDTH,SCENE_HEIGHT } from "../../engine/core/scene-space.js";
 export const within=(box,x,y)=>x>=box[0]&&x<=box[2]&&y>=box[1]&&y<=box[3];
 // Reuse one pixel target per scene for artwork alpha hit testing.
@@ -5,7 +6,7 @@ export function createArtworkHitTester(lookup) {
  const $=lookup;
 const hitPixel=document.createElement('canvas');
 hitPixel.width=hitPixel.height=1;
-const hitCtx=hitPixel.getContext('2d',{willReadFrequently:true});
+const hitCtx=canvas2D(hitPixel,{willReadFrequently:true});
 return function onArt(id,e){
  const image=$('layered-'+id);
  if(!image||image.hidden||image.complete===false)return false;

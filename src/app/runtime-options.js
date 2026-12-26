@@ -2,7 +2,7 @@
 // values separate from the effective rendering profile so an ordinary URL
 // and its local measurement report describe exactly the same behavior.
 export const runtimeOptionKeys=Object.freeze([
- 'batch','debug','depth','depthmask','effects','fallbody','furniture','gpu','input','kitchen',
+ 'batch','canvas2d','debug','depth','depthmask','effects','fallbody','furniture','gpu','input','kitchen',
  'kitchenComposite','kitchenFilter','kitchenMasonry','kitchenPresent','measure','paint','perf','pond','preload','prime','render','shadow','surface'
 ]);
 export function parseRuntimeOptions(search=''){

@@ -43,7 +43,7 @@ with TemporaryDirectory() as temp:
     try:
         with sync_playwright() as p:
             browser=p.chromium.launch()
-            for url in ["?view=full","?view=full&render=light","?view=full&render=light&perf=native","?view=full&preload=accent","?view=full&kitchen=owner&preload=art","?view=full&kitchen=prepared&furniture=baked&prime=adaptive","?scene=legacy","art-lab/kitchen.html"]:
+            for url in ["?view=full","?view=full&render=light","?view=full&render=light&perf=native","?view=full&render=light&canvas2d=cpu","?view=full&preload=accent","?view=full&kitchen=owner&preload=art","?view=full&kitchen=prepared&furniture=baked&prime=adaptive","?scene=legacy","art-lab/kitchen.html"]:
                 page=browser.new_page(reduced_motion="reduce",viewport={"width":1344,"height":756})
                 errors=[]
                 missing=[]
@@ -62,6 +62,9 @@ with TemporaryDirectory() as temp:
                     expected="baked-owner" if "kitchen=owner" in url else "prepared-atlas" if "kitchen=prepared" in url or compact_default else "native"
                     assert preparation==expected,(url,preparation,expected)
                     assert page.evaluate("globalThis.realmMeasurement===undefined")
+                    if "canvas2d=cpu" in url:
+                        stats=page.evaluate("document.querySelector('#layered-stage').canvasContextStats()")
+                        assert stats['mode']=='cpu' and stats['total']==stats['actual']==stats['requested'] and stats['total']>100,stats
                     assert any(info["main"] in request for request in requested)
                     assert any(info["style"] in request for request in requested)
                     assert not any("/src/engine/render/layered-editor.js" in request for request in requested),requested

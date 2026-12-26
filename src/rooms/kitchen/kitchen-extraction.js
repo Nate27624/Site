@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import {shapes,W,H,X,Y,canvas,art,match,under,backing,parents,stainRoofTimber,yieldKitchen} from "./kitchen-art.js";
 import {assetUrl} from "../../app/asset-url.js";
 // An optional baked ownership map bypasses the expensive per-shape SVG
@@ -7,7 +8,7 @@ async function readKitchenOwner(){
  const im=new Image();im.src=assetUrl('layered/kitchen-rig-owner.png');
  await im.decode();
  if(im.naturalWidth!==W||im.naturalHeight!==H)throw Error('Invalid kitchen owner dimensions');
- const c=canvas(),g=c.getContext('2d',{willReadFrequently:true});
+ const c=canvas(),g=canvas2D(c,{willReadFrequently:true});
  g.drawImage(im,0,0);
  const data=g.getImageData(0,0,W,H).data,owner=new Uint16Array(W*H),used=new Set();
  for(let k=0;k<owner.length;k++){
@@ -35,7 +36,7 @@ async function loadPreparedKitchen(railMaterial){
   const b=metadata.tiles[id];
   if(!Array.isArray(b)||b.length!==4||!b.every(Number.isInteger)||b[0]<0||b[1]<0||
      b[2]!==w||b[3]!==h||b[0]+w>image.naturalWidth||b[1]+h>image.naturalHeight)throw Error('Invalid prepared tile: '+id);
-  const c=canvas(w,h),g=c.getContext('2d');
+  const c=canvas(w,h),g=canvas2D(c);
   g.imageSmoothingEnabled=false;g.drawImage(image,...b,0,0,w,h);
   // Keep ordinary interaction drawing settings from native extraction.
   g.imageSmoothingEnabled=true;
@@ -61,7 +62,7 @@ export async function createKitchen({railMaterial=null,bakedOwner=false,prepared
  }
  const [source,empty,cachedOwner]=await Promise.all([art('portal-kitchen'),art('kitchen-empty'),
   bakedOwner?readKitchenOwner().catch(()=>null):null]);
- const mask=canvas().getContext('2d',{willReadFrequently:true});
+ const mask=canvas2D(canvas(),{willReadFrequently:true});
  const owner=cachedOwner||new Uint16Array(W*H),src=source.data;
  mask.translate(-X,-Y);
  if(!cachedOwner){
@@ -106,14 +107,14 @@ export async function createKitchen({railMaterial=null,bakedOwner=false,prepared
   const blend=Math.min(1,Math.max(0,Math.min(x-335,486-x,509-y,y-388+(x-477)*.23,x-342-(y-448)*.47))/11);
   for(let c=0;c<3;c++)bg[k*4+c]+=blend*(empty.data[k*4+c]-bg[k*4+c]);
  }
- base.getContext('2d').putImageData(baseData,0,0);
+ canvas2D(base).putImageData(baseData,0,0);
  await yieldKitchen();
  let pixelSlice=performance.now();
  for(const p of parts){
   if(p.right<p.x||p.bottom<p.y)throw Error('Empty kitchen sprite: '+p.id);
   p.w=p.right-p.x+1;p.h=p.bottom-p.y+1;p.pivot=[p.anchor[0]-p.x,p.anchor[1]-p.y];
   p.sprite=canvas(p.w,p.h);
-  const g=p.sprite.getContext('2d'),pixels=g.createImageData(p.w,p.h);
+  const g=canvas2D(p.sprite),pixels=g.createImageData(p.w,p.h);
   const tones=backing[p.id];
   if(tones){
    mask.clearRect(X,Y,W,H);mask.fill(new Path2D(shapes[p.z-1].path));
@@ -161,12 +162,12 @@ export async function createKitchen({railMaterial=null,bakedOwner=false,prepared
    g.restore();
   }
  }
- const room=canvas();room.getContext('2d').putImageData(empty,0,0);
+ const room=canvas();canvas2D(room).putImageData(empty,0,0);
  return assembleKitchenRig(parts,base,room,owner,cachedOwner?'baked-owner':'native');
 }
 function assembleKitchenRig(parts,base,room,owner,preparation){
  function render(target,solo=null,clean=false){
-  const g=target.getContext('2d');g.clearRect(0,0,W,H);
+  const g=canvas2D(target);g.clearRect(0,0,W,H);
   if(!solo)g.drawImage(clean?room:base,0,0);
   for(const p of parts){
    if(solo?p.id!==solo:!p.visible)continue;

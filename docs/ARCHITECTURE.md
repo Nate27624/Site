@@ -17,6 +17,7 @@ Baseline: v249, commit b294d75c0cb589d8d582451f84668310933d7167.
 | src/engine/scene/room-catalog.js | Explicit ownership of the registered room visuals. |
 | src/engine/scene/scene-layout-model.js | Canonical foundation geometry and validated back-to-front constraints; renderer and layout DOM only consume resolved order. |
 | src/engine/render/ | Primary source registration, canvas compositor, room draw adapter, shared rail materials, a single selectable surface presentation backend, paint notifications/GPU petals. |
+| src/engine/render/canvas-context.js | One explicit first-acquisition Canvas2D policy and diagnostic context counts; the default preserves original browser options. |
 | src/engine/render/scene-surfaces.js | Independent source-canvas creation and host placement; preserves visual registry identity and DOM source order. |
 | src/rooms/pond/pond-host-surfaces.js | Explicit pond-owned multi-surface layout, clipped waterfall, split water and flight presentation. |
 | src/engine/animation/paint-scheduler.js | Pure paint cadence, deadline and frame budget policy. |

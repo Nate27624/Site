@@ -1,3 +1,4 @@
+import {canvas2D} from "./canvas-context.js";
 import {SCENE_WIDTH as W,SCENE_HEIGHT as H} from '../core/scene-space.js';
 import {planStaticBatches} from './static-batch-plan.js';
 import {isControlSurface} from './presentation-safety.js';
@@ -51,7 +52,7 @@ export function createStaticBatches({stage,objects,staticIds,compactRaster,mode}
    const canvas=document.createElement('canvas');canvas.dataset.staticBatch='true';canvas.setAttribute('aria-hidden','true');
    canvas.width=w*density;canvas.height=h*density;
    canvas.style.cssText='position:absolute;pointer-events:none;left:'+x/W*100+'%;top:'+y/H*100+'%;width:'+w/W*100+'%;height:'+h/H*100+'%;z-index:'+members[0].c.style.zIndex;
-   const ctx=canvas.getContext('2d');ctx.scale(density,density);
+   const ctx=canvas2D(canvas);ctx.scale(density,density);
    members.forEach((o,i)=>{const [bx,by,bw,bh]=boxes[i];ctx.drawImage(o.c,bx-x,by-y,bw,bh)});
    // Same-stack ties must remain at exactly the original first position.
    stage.insertBefore(canvas,members[0].c);

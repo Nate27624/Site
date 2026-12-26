@@ -65,6 +65,16 @@ available even when their presentation is cached.
    before an upload. The wider browser test matrix is still the review gate.
    For an already built artifact: `REALM_BUILD_DIR=dist python tests/test_production_build.py`.
 
+The optional device-neutral Canvas2D policy is selected before context
+allocation: `canvas2d=native` records the original context attributes,
+`canvas2d=scene` requests CPU-friendly backing for registered room and
+bistro canvases, and `canvas2d=cpu` requests it across all 2D allocations.
+Existing explicit readback hints are preserved. The normal route has no
+policy instrumentation or custom backing choice. Context attributes describe
+the request, not verified GPU residency. WebGL is untouched. These are
+diagnostic routes, not separate operating-system builds or established
+physical-device optimizations.
+
 Experimental flags `batch=1/2/live/live-dirty/live-screen`, `kitchen=owner/prepared`, `depth=watch`,
 `depthmask=rect`, `paint=retain`, `pond=split`, `preload=art` and
 `furniture=async/baked`, `surface=image/bitmap`, `kitchenPresent=canvas/idle`, `fallbody=crop`, and `prime=visible/budget/adaptive/parserraw/lazy/lazyvisible` are diagnostic, not promised production speedups. Report

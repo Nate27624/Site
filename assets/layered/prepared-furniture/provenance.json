@@ -12,8 +12,10 @@
     "assets/layered/realm-concept.webp": "9259ddd173fd6cd80aa5cbba6a811a7193b599c8fcd78f0a0afd493540cbdbc8",
     "assets/layered/stair-rail-left.webp": "5ebcddad6a548c593c27e036f1496674a34e543e69327c283e44f6bff01bc564",
     "coffee-table-data-source": "assets/layered/coffee-table.webp",
+    "context_policy": "3f04e088e29e5bac8285171b5b344d775db598031cb94e44e81d29f7822f430d",
     "dimensions": "a729c475727ac330f444b58654ba306765fbdebc48dac4e468a633078a0c84e0",
-    "generation": "2a365cc387544ce45d0c1093b4031473ec4dea80f241088e65ba0ca164d5d047",
+    "generation": "b1bb136439783d0205e310fd2f1b77fcd4ff35ee19bafe13eccfde392274caa3",
+    "runtime_options": "d9e2f6b7604874689d876e55e687bf8a01a037e3c0f42544c8431c9d4ada72f1",
     "stair-rail-left-data-source": "assets/layered/stair-rail-left.webp"
   }
 }

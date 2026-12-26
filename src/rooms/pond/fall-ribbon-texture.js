@@ -1,8 +1,9 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 // Procedural transparent waterfall tile; deterministic and independent of room timing.
 export function paintFallRibbonTile(veil,makeCanvas=()=>document.createElement('canvas')){
  const {sin}=Math;
  const c=makeCanvas(),w=225,h=veil?186:142;c.width=w;c.height=h;
- const ctx=c.getContext('2d');
+ const ctx=canvas2D(c);
  const count=veil?45:87;
  for(let i=0;i<count;i++){
   const x=7+(i*57.617)%209,y=(i*31.781)%h;

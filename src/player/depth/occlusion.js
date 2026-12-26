@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import {runtimeOptions} from '../../app/runtime-options.js';
 import {alphaPlaneMayBuild} from './alpha-plane-policy.js';
 import {depthMaskRectangles} from "./mask-rectangles.js";
@@ -25,7 +26,7 @@ blossoms.addEventListener('sway-frame',()=>{
 });
 const stencil=document.createElement('canvas');
 stencil.width=96;stencil.height=112;
-const ink=stencil.getContext('2d',{willReadFrequently:true});
+const ink=canvas2D(stencil,{willReadFrequently:true});
 const maskDefs=document.createElementNS('http://www.w3.org/2000/svg','svg');
 maskDefs.setAttribute('aria-hidden','true');
 maskDefs.style.cssText='position:absolute;width:0;height:0;pointer-events:none';
@@ -91,7 +92,7 @@ function buildPlane(deadline){
  pendingPlanes.delete(el);
  if(el.complete&&el.naturalWidth&&el.src===src){
   const c=document.createElement('canvas');c.width=w;c.height=h;
-  const ctx=c.getContext('2d',{willReadFrequently:true});
+  const ctx=canvas2D(c,{willReadFrequently:true});
   ctx.drawImage(el,0,0,w,h);
   const data=ctx.getImageData(0,0,w,h).data,alpha=new Uint8Array(w*h);
   for(let i=0;i<alpha.length;i++)alpha[i]=data[4*i+3];
@@ -261,7 +262,7 @@ railWindow.width=96;railWindow.height=136;railWindow.hidden=true;
 railWindow.setAttribute('aria-hidden','true');
 railWindow.style.cssText='position:absolute;width:48px;height:68px;pointer-events:none;z-index:2147483647';
 stage.append(railWindow);
-const fg=railWindow.getContext('2d');
+const fg=canvas2D(railWindow);
 const landingFace=new Path2D('M0 149H18L21 152V159L17 162H21L29 164 40 167 43 166 51 168 56 172 69 175 76 171H190V236H0Z M30 173L44 177V182L31 185Z');
 const stairReturn=new Path2D('M0 127H17V154L34 165 50 163V211H0Z');
 function drawRailWindow(rect){

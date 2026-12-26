@@ -1,9 +1,10 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 // The static waterfall body is a deterministic, viewport-height-dependent
 // source independent of the room clock and host presentation.
 export const waterfallLip=x=>689+.366*(x-54);
 export function makeWaterfallSheet(accents,bottom,makeCanvas=()=>document.createElement('canvas')){
  const canvas=makeCanvas();canvas.width=225;canvas.height=Math.ceil(bottom-682);
- const g=canvas.getContext('2d');g.translate(-48,-682);
+ const g=canvas2D(canvas);g.translate(-48,-682);
  const ramp=(x,y,u,v,...colors)=>{
   const a=g.createLinearGradient(x,y,u,v);colors.forEach((c,i)=>a.addColorStop(i/(colors.length-1),c));return a;
  };

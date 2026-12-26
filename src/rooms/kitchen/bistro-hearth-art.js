@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 // Sample the library's brick arch once at load. Each pair follows a joint
 // from the outside of the course to the inside. Warp only the masonry,
 // leaving the original lamp, hearth and portal on their own layers.
@@ -9,10 +10,10 @@ function archBand(art,canvas){
   [627,198,618,207],[631,210,624,219]
  ];
  const joints=stones.concat(stones.slice(0,-1).reverse());
- const sample=canvas(132,94),s=sample.getContext('2d');
+ const sample=canvas(132,94),s=canvas2D(sample);
  s.drawImage(art,505,167,132,94,0,0,132,94);
  const data=s.getImageData(0,0,132,94).data;
- const band=canvas(360,204),ctx=band.getContext('2d'),out=ctx.createImageData(360,204);
+ const band=canvas(360,204),ctx=canvas2D(band),out=ctx.createImageData(360,204);
  for(let j=0;j<band.height;j++)for(let i=0;i<band.width;i++){
   const x=(i+.5)/3-60,y=(j+.5)/3-60+x*.135;
   if(y>0)continue;

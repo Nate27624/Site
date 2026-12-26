@@ -1,3 +1,4 @@
+import {canvas2D} from "../engine/render/canvas-context.js";
 import {runtimeOptions} from '../app/runtime-options.js';
 import {createCursorView,applyCursorFacing} from "./presentation/cursor-view.js";
 import {bindPondFeedGesture} from "./interactions/feed-gesture.js";
@@ -41,7 +42,7 @@ const maskSupported=CSS.supports('mask-image','url("x")')||CSS.supports('-webkit
 const {clearObjectShadows,updateObjectShadows}=createObjectShadows({stage,lookup:$,cursor,
  layoutBases,maskSupported,getLayout,getLast:()=>last,enabled,layerDepth,
  behindSprite,getContacts:contacts,requestFrame});
-const canvas=document.createElement('canvas');canvas.id='layered-player-fx';canvas.width=W;canvas.height=H;canvas.hidden=true;canvas.setAttribute('aria-hidden','true');stage.append(canvas,cursor);const g=canvas.getContext('2d');
+const canvas=document.createElement('canvas');canvas.id='layered-player-fx';canvas.width=W;canvas.height=H;canvas.hidden=true;canvas.setAttribute('aria-hidden','true');stage.append(canvas,cursor);const g=canvas2D(canvas);
 const playerDepth=createPlayerDepth({stage,lookup:$,cursor,maskSupported,stageRect,depthGroups,
  getLayout,getRails,getLast:()=>last,getSeat:()=>seat,requestFrame,physicalLayer});
 const {clearDepth,drawObjectDepth,drawRailWindow,railWindow}=playerDepth;

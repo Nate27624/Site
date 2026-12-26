@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import {W,H,X,Y,rasterScale,canvas,profiling} from "./kitchen-art.js";
 import {assetUrl} from "../../app/asset-url.js";
 // Effects stay in artwork coordinates. The layout editor owns the sprite transforms.
@@ -21,7 +22,7 @@ export function animateKitchen({root,byId}){
   const scale=rasterScale;
   c.width=w*scale;c.height=h*scale;c.dataset.motion=id;
   p.sprite.after(c);
-  const g=c.getContext('2d');
+  const g=canvas2D(c);
   function align(){
    const s=p.sprite.style,sx=parseFloat(s.width)*9/p.w,sy=parseFloat(s.height)*7.3/p.h;
    const dx=(x-192-p.x)*sx,dy=(y-18-p.y)*sy;
@@ -152,7 +153,7 @@ export function animateKitchen({root,byId}){
   const c=document.createElement('canvas');c.className='passage';c.width=1344;c.height=756;
   c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999';
   stage.append(c);
-  const g=c.getContext('2d'),start=performance.now(),cx=(x-box.left)*1344/box.width,cy=(y-box.top)*756/box.height;
+  const g=canvas2D(c),start=performance.now(),cx=(x-box.left)*1344/box.width,cy=(y-box.top)*756/box.height;
   function travel(now){
    const t=(now-start)/1000;
    if(t>=3.4||editing()||root.hidden){c.remove();flight?.cancel();return}

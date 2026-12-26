@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import {joinHearth} from './bistro-hearth-art.js';
 import {panCoverage,stoolSpecs,outline} from './bistro-art-data.js';
 
@@ -6,17 +7,17 @@ import {panCoverage,stoolSpecs,outline} from './bistro-art-data.js';
 // an OffscreenCanvas factory; no mounting, interaction or timing state.
 export function buildBistroMasonry(art,scale,canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;}){
  const {sin,cos,PI}=Math;
- const source=canvas(530,506),b=source.getContext('2d');b.drawImage(art,0,0);
+ const source=canvas(530,506),b=canvas2D(source);b.drawImage(art,0,0);
  function surface(id,x,y,w,h){
-  const c=canvas(w*scale,h*scale),g=c.getContext('2d');
+  const c=canvas(w*scale,h*scale),g=canvas2D(c);
   g.setTransform(scale,0,0,scale,-x*scale,-y*scale);return g;
  }
  function draw(g,path,from){g.save();g.clip(new Path2D(path));g.drawImage(from,0,0);g.restore();}
- const rectified=canvas(376,470),registered=rectified.getContext('2d',{willReadFrequently:true});
+ const rectified=canvas(376,470),registered=canvas2D(rectified,{willReadFrequently:true});
  const slope=.22;
  registered.setTransform(1,slope,0,1,0,0);
  registered.drawImage(art,0,0);
- const finish=canvas(376,470),material=finish.getContext('2d',{willReadFrequently:true});
+ const finish=canvas(376,470),material=canvas2D(finish,{willReadFrequently:true});
  // Copy two uninterrupted drawers and the countertop nosing at their
  // existing pitch. The final joint follows the intact corner drawer.
  material.drawImage(rectified,191,401,68,54,246,401,68,54);
@@ -61,7 +62,7 @@ export function buildBistroMasonry(art,scale,canvas=(w,h)=>{const c=document.cre
  material.putImageData(tile,239,343);
  // The blend just covers the old character, retaining original shelves,
  // other objects, and intact corners around the cleaned area.
- const stencil=canvas(376,470),mask=stencil.getContext('2d');
+ const stencil=canvas(376,470),mask=canvas2D(stencil);
  mask.filter='blur(3px)';
  mask.fill(new Path2D('M239 350Q258 345 276 348Q301 348 307 361Q322 373 306 384L310 392Q321 399 319 412L309 427Q325 437 313 451L269 454 255 447 258 422Q252 414 250 405L254 387 247 376Q240 368 239 350Z'));
  material.globalCompositeOperation='destination-in';material.drawImage(stencil,0,0);
@@ -70,7 +71,7 @@ export function buildBistroMasonry(art,scale,canvas=(w,h)=>{const c=document.cre
  // backsplash with them. Repair only the original silhouettes and their
  // painted shadows; borrow from nearby pixels along the same brick course.
 
- const tex=canvas(143,82),panWall=tex.getContext('2d'),region=[299,241,143,82];
+ const tex=canvas(143,82),panWall=canvas2D(tex),region=[299,241,143,82];
  panWall.drawImage(art,...region,0,0,143,82);
  const nearby=panWall.getImageData(0,0,143,82),repair=panWall.createImageData(143,82);
  const course=x=>(x-345)*(x<345?-.195:.155);
@@ -107,7 +108,7 @@ export function buildBistroMasonry(art,scale,canvas=(w,h)=>{const c=document.cre
  panWall.putImageData(repair,0,0);
  // Soften tiny interpolation transitions while retaining the exact stencil
  // at the original rack and circular shadows.
- const softened=canvas(143,82),soft=softened.getContext('2d');
+ const softened=canvas(143,82),soft=canvas2D(softened);
  soft.filter='blur(1.15px)';soft.drawImage(tex,0,0);
  const blurred=soft.getImageData(0,0,143,82).data;
  for(let i=0;i<repair.data.length;i+=4){

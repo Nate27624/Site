@@ -1,3 +1,4 @@
+import {canvas2D} from "./canvas-context.js";
 import {createRealmPetalGPU} from './gpu-petals.js';
 import {createSceneSurfaceRegistry} from './scene-surfaces.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
@@ -84,7 +85,7 @@ atlas.src=assetUrl('layered/realm-concept.webp');
 const chart=document.createElement('canvas');
 function extractChart(){
  chart.width=114;chart.height=54;
- const ctx=chart.getContext('2d');
+ const ctx=canvas2D(chart);
  ctx.drawImage(atlas,906,272,114,54,0,0,114,54);
  const im=ctx.getImageData(0,0,114,54),p=im.data;
  for(let i=0;i<p.length;i+=4){
@@ -99,7 +100,7 @@ atlas.decode().then(()=>{extractChart();isolateCanopy();ready=true;clock.invalid
 const canopy=document.createElement('canvas');
 function isolateCanopy(){
  canopy.width=350;canopy.height=240;
- const ctx=canopy.getContext('2d');
+ const ctx=canvas2D(canopy);
  ctx.drawImage(atlas,1210,110,350,240,0,0,350,240);
  const im=ctx.getImageData(0,0,350,240),p=im.data;
  for(let x=0;x<350;x++){
@@ -127,7 +128,7 @@ function bakedGroundLight(width,height,paint){
  return (x=0,y=0)=>{
   if(!layer){
    layer=document.createElement('canvas');layer.width=width*2;layer.height=height*2;
-   const previous=g;g=layer.getContext('2d');g.scale(2,2);
+   const previous=g;g=canvas2D(layer);g.scale(2,2);
    try{paint()}finally{g=previous}
   }
   g.drawImage(layer,x,y,width,height);
@@ -178,7 +179,7 @@ art('pond-lamp','Pond lantern',[144,433,69,84],[183,620,82,100],terraceLight);
 // Cache the cutouts once so foliage never carries a rectangle of the wall.
 // Remove warm masonry between the hanging leaves once, before any sway.
 function trimVine(tile){
- const ctx=tile.getContext('2d'),pixels=ctx.getImageData(0,0,tile.width,tile.height);
+ const ctx=canvas2D(tile),pixels=ctx.getImageData(0,0,tile.width,tile.height);
  const rgba=pixels.data,clamp=v=>Math.min(1,Math.max(0,v));
  for(let i=0;i<rgba.length;i+=4){
   const r=rgba[i],green=rgba[i+1],b=rgba[i+2];
@@ -193,7 +194,7 @@ function nookPart(id,label,box,src,d,animate,originX=480,originY=78){
   if(!accents.naturalWidth)return;
   if(!tile){
    tile=document.createElement('canvas');tile.width=w;tile.height=h;
-   const c=tile.getContext('2d');c.translate(-x,-y);c.clip(new Path2D(d),'evenodd');
+   const c=canvas2D(tile);c.translate(-x,-y);c.clip(new Path2D(d),'evenodd');
    c.filter='saturate(79%) brightness(102%)';c.drawImage(accents,-originX,-originY);
    if(id==='garden-trail')trimVine(tile);
   }
@@ -296,7 +297,7 @@ function addition(id,label,box,rect,path,animate){
  sprite(id,label,box,(t,a)=>{
   if(!accents.naturalWidth)return;
   if(!prepared){
-   const ctx=c.getContext('2d');ctx.translate(-x,-y);ctx.clip(new Path2D(path),'evenodd');
+   const ctx=canvas2D(c);ctx.translate(-x,-y);ctx.clip(new Path2D(path),'evenodd');
    ctx.filter='saturate(80%) brightness(104%)';ctx.drawImage(accents,0,0);
    if(id==='media-console'){
     // Trim blossom highlights that crossed the feet in the garden reference.

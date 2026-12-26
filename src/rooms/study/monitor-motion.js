@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 // Animate the emissive surfaces, not the monitor frame or the desk.
 // The smaller backing still carries nearly three samples per scene pixel.
 export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
@@ -6,7 +7,7 @@ export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
  const overlay=document.createElement('canvas');
  overlay.id='layered-desk-monitor-ink';overlay.width=514;overlay.height=191;overlay.hidden=true;
  overlay.setAttribute('aria-hidden','true');
- const ctx=overlay.getContext('2d');
+ const ctx=canvas2D(overlay);
  if(!ctx)return;
  im.after(overlay);
  const kx=overlay.width/771,ky=overlay.height/287;

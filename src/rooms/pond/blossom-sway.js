@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import {assetUrl} from "../../app/asset-url.js";
 export function mountBlossomSway({stage,lookup,reducedMotion}){
 // Blossom clusters pivot at their own branch joints. Keep the original
@@ -5,7 +6,7 @@ export function mountBlossomSway({stage,lookup,reducedMotion}){
 const $=lookup;
 const tree=$('layered-blossom-tree'),treeMotion=$('layered-tree-sway-toggle');
 const swayFrameCount=108,swayFrameMs=1000/15;
-const sway=document.createElement('canvas'),brush=sway.getContext('2d');
+const sway=document.createElement('canvas'),brush=canvas2D(sway);
 sway.width=260;sway.height=241;sway.hidden=true;
 sway.setAttribute('aria-hidden','true');
 tree.after(sway);

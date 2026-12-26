@@ -1,3 +1,4 @@
+import {canvas2D} from "./canvas-context.js";
 // Shared source-sampled stair rail material and geometry cache.
 export function createRailMaterial({stage,lookup,getContext,setContext}) {
  const $=lookup;
@@ -27,7 +28,7 @@ function landingRailStock(){
  const runs=[[27,42],[54,71],[87,101]],h=8;
  const strip=document.createElement('canvas');
  strip.width=runs.reduce((w,[a,b])=>w+b-a,0);strip.height=h;
- const grain=strip.getContext('2d');
+ const grain=canvas2D(strip);
  let u=0;
  for(const [a,b] of runs)for(let x=a;x<b;x++,u++){
   const y=157.05+.28*x;
@@ -45,7 +46,7 @@ function landingRailStock(){
  // Overlay samples of the little spindle and square end newel onto the
  // old atlas. Source-atop retains every alpha edge in the old pieces.
  const posts=document.createElement('canvas');posts.width=right.naturalWidth;posts.height=right.naturalHeight;
- const skin=posts.getContext('2d');skin.drawImage(right,0,0);
+ const skin=canvas2D(posts);skin.drawImage(right,0,0);
  skin.globalCompositeOperation='source-atop';skin.globalAlpha=.72;
  skin.drawImage(left,74,178,10,30,90,37,12,30);
  skin.drawImage(left,128,191,20,45,130,1,20,46);
@@ -81,7 +82,7 @@ function paintTimberBeam(beam){
   const l=Math.floor(Math.min(...points.map(p=>p[0])))-1,r=Math.ceil(Math.max(...points.map(p=>p[0])))+1;
   const t=Math.floor(Math.min(...points.map(p=>p[1]))-height-4*scale)-1,b=Math.ceil(Math.max(...points.map(p=>p[1]))-height+4*scale)+1;
   const sheet=document.createElement('canvas');sheet.width=(r-l)*2;sheet.height=(b-t)*2;
-  const brush=sheet.getContext('2d');brush.setTransform(2,0,0,2,-2*l,-2*t);
+  const brush=canvas2D(sheet);brush.setTransform(2,0,0,2,-2*l,-2*t);
   for(const [profile,color] of beam.bands){brush.fillStyle=color;brush.fill(profile)}
   // Apply the real grain along each existing segment. The entire ribbon
   // stays the mask: join rounding and its thin edge alpha remain intact.
@@ -109,7 +110,7 @@ function staticTimber([x,y,w,h],paint){
   if(!cache||revision!==timberMaterialRevision){
    cache=document.createElement('canvas');cache.width=w*2;cache.height=h*2;
    revision=timberMaterialRevision;
-   const previous=getContext(),g=cache.getContext('2d');setContext(g);
+   const previous=getContext(),g=canvas2D(cache);setContext(g);
    g.setTransform(2,0,0,2,-x*2,-y*2);
    try{paint()}finally{setContext(previous)}
   }

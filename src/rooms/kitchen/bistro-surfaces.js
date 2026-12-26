@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import {canvas,rasterScale} from './kitchen-art.js';
 
 // Source creation, atlas registration and per-source animation are
@@ -12,7 +13,7 @@ export function createBistroSurfaces({kitchen,art,clock}){
  }
  function surface(id,x,y,w,h){
   const scale=rasterScale,c=adopt(id,[x,y,w,h],canvas(w*scale,h*scale));
-  const g=c.getContext('2d');g.setTransform(scale,0,0,scale,-x*scale,-y*scale);return g
+  const g=canvas2D(c);g.setTransform(scale,0,0,scale,-x*scale,-y*scale);return g
  }
  function draw(g,path,from=art){
   g.save();g.clip(new Path2D(path));g.drawImage(from,0,0);g.restore()
@@ -25,7 +26,7 @@ export function createBistroSurfaces({kitchen,art,clock}){
   const g=surface(id,...box);draw(g,path,from);
   if(pan||stool){
    const c=g.canvas,source=canvas(c.width,c.height);
-   source.getContext('2d').drawImage(c,0,0);
+   canvas2D(source).drawImage(c,0,0);
    if(stool)c.depthSprite=source;
    g.save();g.resetTransform();g.clearRect(0,0,c.width,c.height);
    g.shadowColor=pan?'#45192270':'#38142d66';

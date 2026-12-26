@@ -15,7 +15,9 @@ def source_fingerprint(root=ROOT):
     house=(root/'src/engine/scene/house.js').read_text()
     dimensions=house.split('const furniture=',1)[1].split(';',1)[0]
     generation=(root/'src/rooms/architecture/furniture-art.js').read_text()
-    values={'dimensions':sha(dimensions.encode()),'generation':sha(generation.encode())}
+    values={'dimensions':sha(dimensions.encode()),'generation':sha(generation.encode()),
+            'context_policy':sha((root/'src/engine/render/canvas-context.js').read_bytes()),
+            'runtime_options':sha((root/'src/app/runtime-options.js').read_bytes())}
     html=(root/'index.html').read_text()
     for id in ('stair-rail-left','coffee-table'):
         tag=re.search(r'<img[^>]+id="layered-'+id+r'"[^>]*>',html).group()

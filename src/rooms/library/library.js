@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 
 // Bookshelf and journal art and reactions. Library owns its book pointer,
@@ -228,14 +229,14 @@ function journalSheet(amount,turn=null){
  const [left,top,width,height]=turning?[118,226,84,62]:[147,240,56,48];
  if(!journalPaper){
   journalPaper=document.createElement('canvas');journalPaper.width=56;journalPaper.height=38;
-  const c=journalPaper.getContext('2d');c.filter='saturate(79%) brightness(102%)';
+  const c=canvas2D(journalPaper);c.filter='saturate(79%) brightness(102%)';
   c.drawImage(accents,627,325,56,38,0,0,56,38);
  }
  let tile=journalCurlFrames.get(key);
  if(!tile){
   tile=document.createElement('canvas');tile.width=width*2;tile.height=height*2;
   journalCurlFrames.set(key,tile);
-  const c=tile.getContext('2d'),bend=turning?0:step/32;
+  const c=canvas2D(tile),bend=turning?0:step/32;
   c.scale(2,2);c.translate(-left,-top);
   const triangle=(S,D)=>{
    const [s,p,q]=S,[d,r,t]=D;

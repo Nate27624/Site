@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import {warpDomeCrown} from './dome-crown-warp.js';
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 
@@ -42,7 +43,7 @@ sprite('dome-lights','Observatory • brass ribs and starlight',[515,0,473,280],
  const lightFade=g.createLinearGradient(0,0,0,15);
  lightFade.addColorStop(0,'transparent');lightFade.addColorStop(1,'white');
  g.fillStyle=lightFade;g.fillRect(515,0,473,280);g.restore();
- if(a>2&&!domeCache){domeCache=document.createElement('canvas');domeCache.width=g.canvas.width;domeCache.height=g.canvas.height;domeCache.getContext('2d').drawImage(g.canvas,0,0);}
+ if(a>2&&!domeCache){domeCache=document.createElement('canvas');domeCache.width=g.canvas.width;domeCache.height=g.canvas.height;canvas2D(domeCache).drawImage(g.canvas,0,0);}
 });
 // Continue the registered dome image itself over the crop. Sampling its
 // glass and brass together keeps the widths, colors and spacing of every
@@ -52,7 +53,7 @@ sprite('dome-crown','Observatory • complete arch',[606,-42,310,52],()=>{
  if(!dome?.naturalWidth||dome.hidden)return;
  const inset=606,w=310,roof=document.createElement('canvas');
  roof.width=w*2;roof.height=24;
- const r=roof.getContext('2d');
+ const r=canvas2D(roof);
  r.scale(2,2);r.translate(-inset,0);
  const box=dome.getBoundingClientRect(),view=stage.getBoundingClientRect();
  const left=(box.left-view.left)*1344/view.width,width=box.width*1344/view.width;
@@ -64,7 +65,7 @@ sprite('dome-crown','Observatory • complete arch',[606,-42,310,52],()=>{
  const spanW=620,spanH=104;
  const source=r.getImageData(0,0,spanW,roof.height).data;
  const cap=document.createElement('canvas');cap.width=spanW;cap.height=spanH;
- const draw=cap.getContext('2d'),pixels=draw.createImageData(spanW,spanH);
+ const draw=canvas2D(cap),pixels=draw.createImageData(spanW,spanH);
  warpDomeCrown(source,pixels.data);
  draw.putImageData(pixels,0,0);g.drawImage(cap,inset,-42,w,52);
  // The chain loads a crown yoke, not the glazing. The yoke spreads
@@ -329,7 +330,7 @@ export function registerObservatoryProjector({registerArt,getContext,setContext,
 // One transform in the editor, two depth planes during play.
 const glass=document.createElement('canvas');
 glass.width=304;glass.height=240;glass.setAttribute('aria-hidden','true');
-const glassPen=glass.getContext('2d');
+const glassPen=canvas2D(glass);
 art('star-projector','Star projector',[663,232,152,120],[865,253,180,148],(t,a)=>{
  // Keep the transparent chart in its original depth plane.
  const reveal=Math.exp(-a*.9);

@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 // Own the lifted cup, cleaned table patch and sip timing. The player only
 // supplies current presentation, movement eligibility and facing updates.
 export function createMugInteraction({stage,lookup,cursor,stageRect,enabled,hide,animate,setFacing,resetWheel}) {
@@ -34,9 +35,9 @@ function mugAssets(table,mug){
  if(previous&&previous.src===table.src)return previous;
  const [x,y,w,h]=mug.source,art=new Path2D(mug.path);
  const cup=document.createElement('canvas');cup.width=w;cup.height=h;
- const c=cup.getContext('2d');c.translate(-x,-y);c.clip(art);c.drawImage(table,0,0);
+ const c=canvas2D(cup);c.translate(-x,-y);c.clip(art);c.drawImage(table,0,0);
  const clean=document.createElement('canvas');clean.width=table.naturalWidth;clean.height=table.naturalHeight;
- const g=clean.getContext('2d');g.drawImage(table,0,0);
+ const g=canvas2D(clean);g.drawImage(table,0,0);
  // Rebuild the table edge AND the footprint. Match the raster between
  // the two intact shoulders of each mug instead of leaving a cutout or
  // painting a new straight silhouette across the whole table.
@@ -114,7 +115,7 @@ function drinkLoungeMug(mug){
   if(!value){table.style.opacity=token.opacity;clearedTable.remove();delete stage.dataset.loungeLiftedMug;return}
   clearedTable.width=assets.clean.width;clearedTable.height=assets.clean.height;
   clearedTable.style.cssText='position:absolute;pointer-events:none;left:'+(frame.left-box.left)+'px;top:'+(frame.top-box.top)+'px;width:'+frame.width+'px;height:'+frame.height+'px;z-index:'+getComputedStyle(table).zIndex;
-  clearedTable.getContext('2d').drawImage(assets.clean,0,0);
+  canvas2D(clearedTable).drawImage(assets.clean,0,0);
   table.after(clearedTable);table.style.opacity='0';stage.dataset.loungeLiftedMug=mug.name;
   sipMugImage.setAttribute('href',assets.cup);
   sipMugImage.setAttribute('x',-w/2);sipMugImage.setAttribute('y',-h/2);

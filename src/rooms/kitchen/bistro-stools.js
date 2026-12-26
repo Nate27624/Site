@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import {stoolSpecs} from './bistro-art-data.js';
 import {rasterScale,canvas} from './kitchen-art.js';
 
@@ -12,8 +13,8 @@ export function mountBistroStools({root,stage,kitchen,piece,layers,dynamicSource
   const stool=piece('cherry-stool-'+i,[x-25,y-13,50,66],
    'M'+(x-21)+' '+y+'c0 -14 42 -15 42 -1v6q0 5 -8 7l8 33h-5l-4 -15 -9 4v14h-5v-13l-13 -3 -3 15h-5l8 -37q-6 -1 -6 -10Z',[x,y+45]);
   kitchenStools.push({stool,x,y,settle:()=>{sat=clock();released=Infinity},release:()=>{released=clock()}});
-  const ctx=stool.getContext('2d'),still=canvas(stool.width,stool.height);
-  still.getContext('2d').drawImage(stool,0,0);
+  const ctx=canvas2D(stool),still=canvas(stool.width,stool.height);
+  canvas2D(still).drawImage(stool,0,0);
   let painted=0;dynamicSources.add(stool);
   layers.push(()=>{
    const t=clock(),p=t-sat-.32,q=t-released;

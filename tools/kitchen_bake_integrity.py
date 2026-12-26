@@ -15,7 +15,7 @@ def owner_source_digest():
     match=source[source.index('function match('):source.index('// Local underpaint')]
     loop=extraction[extraction.index('for(const [index,{path:d,filter}] of shapes.entries())'):extraction.index('}finally{svg.remove()}')]
     svg=(ROOT/'assets/layered/portal-kitchen.svg').read_bytes()
-    return sha((geometry+'\0'+match+'\0'+loop+'\0').encode()+svg)
+    return sha((geometry+'\0'+match+'\0'+loop+'\0').encode()+svg+b'\0'+(ROOT/'src/engine/render/canvas-context.js').read_bytes()+b'\0'+(ROOT/'src/app/runtime-options.js').read_bytes())
 
 def write_provenance(output):
     owner=output/'kitchen-rig-owner.png'
@@ -33,6 +33,8 @@ FULL_INPUTS=(
     'src/rooms/kitchen/kitchen-art.js',
     'src/rooms/kitchen/kitchen-extraction.js',
     'src/engine/render/rail-material.js',
+    'src/engine/render/canvas-context.js',
+    'src/app/runtime-options.js',
     'assets/layered/portal-kitchen.svg',
     'assets/layered/kitchen-empty.svg',
 )
@@ -92,7 +94,7 @@ def verify_presentation_pack(output):
     if not all('assets/layered/'+name in allowlist for name in (PRESENT_PACK,PRESENT_META)):
         raise ValueError('Kitchen presentation pack must be allowlisted')
 
-BISTRO_INPUTS=('src/rooms/kitchen/kitchen-bistro.js','src/rooms/kitchen/bistro-art-data.js','src/rooms/kitchen/bistro-hearth-art.js','src/rooms/kitchen/bistro-masonry-art.js','src/rooms/kitchen/bistro-stools.js','src/rooms/kitchen/bistro-surfaces.js','src/rooms/kitchen/kitchen-art.js','assets/layered/accent-atlas.webp')
+BISTRO_INPUTS=('src/rooms/kitchen/kitchen-bistro.js','src/rooms/kitchen/bistro-art-data.js','src/rooms/kitchen/bistro-hearth-art.js','src/rooms/kitchen/bistro-masonry-art.js','src/rooms/kitchen/bistro-stools.js','src/rooms/kitchen/bistro-surfaces.js','src/rooms/kitchen/kitchen-art.js','src/engine/render/canvas-context.js','src/app/runtime-options.js','assets/layered/accent-atlas.webp')
 def bistro_sources():
     return {name:sha((ROOT/name).read_bytes()) for name in BISTRO_INPUTS}
 

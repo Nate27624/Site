@@ -1,6 +1,7 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 // Authored static furniture artwork. Original pixel masks, pigments, and dimensions.
 export function makePiece(f,furnitureArt,accentAtlas){
- const canvas=document.createElement('canvas'),c=canvas.getContext('2d');
+ const canvas=document.createElement('canvas'),c=canvas2D(canvas);
  canvas.width=f.width;canvas.height=f.height;
  const sofa=f.id==='sofa',seat=f.id==='desk-chair';
  const [x,y,w,h]=sofa?[14,14,878,346]:seat?[418,214,240,322]:[42,141,988,400];
@@ -106,14 +107,14 @@ export function makePiece(f,furnitureArt,accentAtlas){
 // Only the short lower landing return remains. Its last post meets the stone cheek.
 export function joinedStair(source){
  const c=document.createElement('canvas');c.width=190;c.height=236;
- const ctx=c.getContext('2d');
+ const ctx=canvas2D(c);
  ctx.clip(new Path2D('M0 104H74L79 110 86 106 95 110V153H190V236H0Z'));
  ctx.drawImage(source,0,0);return c;
 }
 // Remove neutral white matte below the tabletop once, before alpha hit testing.
 export function cleanCoffeeTable(source){
  const c=document.createElement('canvas');c.width=source.naturalWidth;c.height=source.naturalHeight;
- const g=c.getContext('2d');g.drawImage(source,0,0);
+ const g=canvas2D(c);g.drawImage(source,0,0);
  const p=g.getImageData(0,0,c.width,c.height),d=p.data;
  for(let y=Math.floor(c.height*.56);y<c.height;y++)for(let x=0;x<c.width;x++){
   const i=(y*c.width+x)*4,r=d[i],b=d[i+2],v=d[i+1];

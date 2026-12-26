@@ -1,3 +1,4 @@
+import {canvas2D} from "../../engine/render/canvas-context.js";
 import {paintWorkshopLining,paintWorkshopMat} from './workshop-static-art.js';
 import {registerWorkshopPrinter} from './workshop-printer-view.js';
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
@@ -20,7 +21,7 @@ function labPart(id,label,box,rect,outline,animate,prepare){
   if(!accents.naturalWidth)return;
   if(!part){
    part=document.createElement('canvas');part.width=w;part.height=h;
-   const c=part.getContext('2d');
+   const c=canvas2D(part);
    c.translate(-x,-y);c.clip(new Path2D(outline),'evenodd');
    c.filter='saturate(83%) brightness(102%)';
    c.drawImage(accents,-880,-630);c.filter='none';
@@ -38,7 +39,7 @@ let workshopMat;
 sprite('lab-mat','Workshop • woven floor rug',[761,632,285,96],()=>{
  if(!workshopMat){
   workshopMat=document.createElement('canvas');workshopMat.width=570;workshopMat.height=192;
-  const previous=g;g=workshopMat.getContext('2d');setContext(g);g.scale(2,2);
+  const previous=g;g=canvas2D(workshopMat);setContext(g);g.scale(2,2);
   g.lineCap=g.lineJoin='round';
   try{paintWorkshopMat(g,{path,ramp})}finally{g=previous;setContext(g)}
  }

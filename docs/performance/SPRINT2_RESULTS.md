@@ -213,6 +213,84 @@ task metrics are mixed. Reducing bundle bytes alone is not the bottleneck;
 retain the simpler single production entry and preserve both experiments
 outside the release runtime rather than adding more build machinery.
 
+## Canvas2D backing and compositor command pressure
+
+The cloud test host has no physical GPU. In addition to the established
+software-compositor fixture, an isolated ANGLE/SwiftShader software-emulated
+GPU path exposes the browser's accelerated Canvas2D and GPU-compositor
+command scheduling. The instrumented 6-second high-density sample spent
+roughly 8.9 seconds stalled in Canvas2D finalization / shared context rate
+limiting. Disabling accelerated Canvas2D while retaining the GPU compositor
+removed this dominant event in a matched trace. This is an emulated
+diagnostic, not Intel D3D11 hardware evidence or a frame-rate claim.
+
+Two alternating 15-second fully settled pairs of the same exact artifact
+used a temporary browser context-creation fixture. Every sample had all
+36 kitchen pieces converted, the requested attributes were observed, and
+all were error-free. Under this software GPU emulator:
+
+| Median | Native attributes | Room/bistro hints | All 2D CPU-friendly hints |
+| --- | ---: | ---: | ---: |
+| Full scene, cold | 8678 ms | 6715 ms | 1691 ms |
+| Full scene, warm | 8042 ms | 6034 ms | 894 ms |
+| Moving FPS, cold | 5.55 | 7.75 | 17.5 |
+| Moving FPS, warm | 5.75 | 9.45 | 18.9 |
+| Moving p95, cold | 666.65 ms | 308.3 ms | 158.35 ms |
+| Moving p95, warm | 225.0 ms | 216.65 ms | 133.3 ms |
+
+The explicit all-context hint can avoid a pathological emulated command
+submission bottleneck; limiting hints to registered display sources alone
+leaves hundreds of detached preparation contexts unchanged. Actual
+emulated GPU vs CPU-backed antialiasing and color computation differ:
+compact screenshot mean maximum channel difference 0.89/255 at 2.5 DPR,
+1.37% of pixels >10; at standard DPR 0.965/255 and 1.71%. Twenty compact
+source RGBA rasters have small differences and the same receiver/depth
+state; detailed mode differs more (1.97/255 mean, 5.89% >10). Thus this
+remains explicit, not a default for either compact or detail. Do not
+extrapolate the software emulator's rate limiter to physical Windows.
+
+The candidate replaces distributed Canvas2D acquisition with a small
+explicit policy module; the existing default path calls the original
+browser method, the opt-in route requests CPU-friendly backing at first
+acquisition, and diagnostics record actual reported context attributes.
+All native prepared asset binaries were reproduced exactly before
+refreshing their context-dependent provenance. The original display
+surfaces, authored geometry, depth masks, animations and settings remain
+independent from the backing hint. Continue measuring the candidate using
+both software paths and evaluate real-device feedback only when the owner
+chooses to retest; no new profiling request.
+
+The actual staged context-policy build 7eaf5b99c806 reproduced the
+diagnostic all-context behavior, rather than relying on monkey-patching
+the browser. Two alternating cold/warm 15-second pairs per compositor:
+
+| Median | Emulated GPU native | Emulated GPU CPU hint | Software native | Software CPU hint |
+| --- | ---: | ---: | ---: | ---: |
+| Full scene, cold | 8541 ms | 1440 ms | 1064 ms | 963 ms |
+| Full scene, warm | 2401 ms | 969 ms | 1241 ms | 1072 ms |
+| Moving FPS, cold | 5.5 | 19.65 | 33.95 | 36.45 |
+| Moving FPS, warm | 5.9 | 21.65 | 37.7 | 35.0 |
+| Moving p95, cold | 208.3 ms | 141.6 ms | 50 ms | 50 ms |
+| Moving p95, warm | 166.65 ms | 108.3 ms | 50 ms | 50 ms |
+
+All samples completed all 36 kitchen presentation conversions; native
+reported the existing 14 readback hints while the CPU route reported its
+actual hint on all 433–436 acquired contexts. The GPU emulator's worst
+movement gaps fell from approximately 6–7 seconds to below 434 ms. Its
+pathological rate limiter is not the user's physical Intel GPU. The normal
+software compositor's sustained timings were mixed, and the Mac default
+must remain untouched. Keep this mode explicitly opt-in.
+
+Paired software-compositor visual check compared the previous exact build
+f198c92fcf4d to the new default and CPU hint. 59 selected source RGBA rasters
+across compact 1×/2.5× and detail were byte-identical in both candidate
+modes; sampled pointer receiver/depth state and visible registration
+matched. Full-scene screenshot maximum mean channel difference below
+0.093/255 (independent portal phase and other transient pixels). Original
+cache binaries, 45 unit programs, dedicated policy/geometry checks, eleven
+focused modern browser programs, and staged production smoke passed.
+This verifies the refactor and diagnostic route, not actual Windows speed.
+
 ## Verification gate
 
 Keep actual interaction and geometry tests, exact staged production smoke and
