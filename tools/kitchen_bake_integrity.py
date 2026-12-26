@@ -92,7 +92,7 @@ def verify_presentation_pack(output):
     if not all('assets/layered/'+name in allowlist for name in (PRESENT_PACK,PRESENT_META)):
         raise ValueError('Kitchen presentation pack must be allowlisted')
 
-BISTRO_INPUTS=('src/rooms/kitchen/kitchen-bistro.js','src/rooms/kitchen/bistro-hearth-art.js','src/rooms/kitchen/bistro-stools.js','src/rooms/kitchen/bistro-surfaces.js','src/rooms/kitchen/kitchen-art.js','assets/layered/accent-atlas.webp')
+BISTRO_INPUTS=('src/rooms/kitchen/kitchen-bistro.js','src/rooms/kitchen/bistro-art-data.js','src/rooms/kitchen/bistro-hearth-art.js','src/rooms/kitchen/bistro-masonry-art.js','src/rooms/kitchen/bistro-stools.js','src/rooms/kitchen/bistro-surfaces.js','src/rooms/kitchen/kitchen-art.js','assets/layered/accent-atlas.webp')
 def bistro_sources():
     return {name:sha((ROOT/name).read_bytes()) for name in BISTRO_INPUTS}
 

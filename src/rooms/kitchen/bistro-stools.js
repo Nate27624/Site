@@ -1,15 +1,14 @@
+import {stoolSpecs} from './bistro-art-data.js';
 import {rasterScale,canvas} from './kitchen-art.js';
 
 // The stool controller owns the seat hit regions, pressure state and
 // landing/release motion. All surfaces remain registered to the same
 // bistro artwork and render in their original insertion position.
-export function mountBistroStools({root,stage,kitchen,shadow,piece,layers,dynamicSources,clock}){
+export function mountBistroStools({root,stage,kitchen,piece,layers,dynamicSources,clock}){
  const {sin,PI}=Math;
  const kitchenStools=[];
- for(const [i,x,y] of [[0,352,438],[1,397,428],[2,443,417]]){
+ for(const [i,x,y] of stoolSpecs){
   let sat=-100,released=Infinity;
-  shadow(x+1,y+45,26,7,-.17,.46);
-  for(const dx of [-18,0,18])shadow(x+dx,y+(dx?44:48),5,2.5,-.17,.72);
   const stool=piece('cherry-stool-'+i,[x-25,y-13,50,66],
    'M'+(x-21)+' '+y+'c0 -14 42 -15 42 -1v6q0 5 -8 7l8 33h-5l-4 -15 -9 4v14h-5v-13l-13 -3 -3 15h-5l8 -37q-6 -1 -6 -10Z',[x,y+45]);
   kitchenStools.push({stool,x,y,settle:()=>{sat=clock();released=Infinity},release:()=>{released=clock()}});

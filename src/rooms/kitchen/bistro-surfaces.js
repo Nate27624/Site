@@ -5,11 +5,13 @@ import {canvas,rasterScale} from './kitchen-art.js';
 // ordered canvas tree is the presentation contract for depth and batching.
 export function createBistroSurfaces({kitchen,art,clock}){
  const layers=[],dynamicSources=new Set(),rotatingSources=new Set();
- function surface(id,x,y,w,h){
-  const scale=rasterScale;
-  const c=canvas(w*scale,h*scale);c.dataset.kitchenPart=id;c.atlasBox=[x,y,w,h];
+ function adopt(id,[x,y,w,h],c){
+  c.dataset.kitchenPart=id;c.atlasBox=[x,y,w,h];
   Object.assign(c.style,{position:'absolute',left:(x-42)/488*100+'%',top:(y-118)/388*100+'%',width:w/488*100+'%',height:h/388*100+'%'});
-  kitchen.append(c);
+  kitchen.append(c);return c;
+ }
+ function surface(id,x,y,w,h){
+  const scale=rasterScale,c=adopt(id,[x,y,w,h],canvas(w*scale,h*scale));
   const g=c.getContext('2d');g.setTransform(scale,0,0,scale,-x*scale,-y*scale);return g
  }
  function draw(g,path,from=art){
@@ -51,5 +53,5 @@ export function createBistroSurfaces({kitchen,art,clock}){
   dynamicSources.add(el);rotatingSources.add(el);
   layers.push(()=>rotate(el,angle()));
  }
- return {surface,draw,piece,animate,spin,layers,dynamicSources,rotatingSources};
+ return {surface,adopt,draw,piece,animate,spin,layers,dynamicSources,rotatingSources};
 }

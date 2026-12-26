@@ -34,8 +34,13 @@ Windows FPS or a promise of real-device performance.
   side effects, and separates static pond art, waterfall presentation and fish
   state. The pure dome-crown pixel warp matches the original reference bytes.
 - The bistro now separates static hearth artwork and stool seating/pressure
-  controls and source registration from its room mount (712→452 lines), preserving ordered surfaces
-  and source fingerprints.
+  controls and source registration from its room mount (712→294 lines),
+  including a deterministic detached masonry painter with shared pan/stool
+  geometry. The workshop registration fell from 532→283 lines by separating
+  static artwork and the existing printer model/status view from job state.
+  Both original prepared kitchen binaries and 24 selected source/depth RGBA
+  rasters (including the seeded printer) matched exactly at compact and detail
+  densities; all focused room interactions and staged production smoke passed.
 
 ## Bounded experimental comparisons
 
@@ -71,6 +76,10 @@ Three alternating cold/warm debug comparisons at 1536×791, DPR 2.5:
 | Max startup gap, cold | 167 ms | 183 ms | 117 ms |
 | Max startup gap, warm | 200 ms | 217 ms | 200 ms |
 
+A separate non-debug three-pair comparison of the exact staged checkpoint
+found warm scene-painted median 1074→823 ms, longest task 147→91 ms and
+max gap 183→150 ms. Cold scene-painted median 2880→2943 ms and max gap
+150→183 ms were mixed while the longest task fell 120→111 ms.
 The native change removes a large unnecessary allocation and preserves
 the existing artwork, but whole-startup pacing remained mixed. A worker
 further reduces main-thread water paint, yet actual final worker output

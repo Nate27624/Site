@@ -1,4 +1,5 @@
-import { createPrinterJob } from "./printer.js";
+import {paintWorkshopLining,paintWorkshopMat} from './workshop-static-art.js';
+import {registerWorkshopPrinter} from './workshop-printer-view.js';
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 
 // Workshop artwork and its real-time print job. The compositor still controls
@@ -6,7 +7,6 @@ import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 export function registerWorkshop({registerSprite, registerAddition, getContext, setContext, requestRepaint,
  accents, motion, reduce, lookup, contact, halo, oval, path, ramp, pivot}) {
  const {sin,cos,PI}=Math,tau=2*PI;
- const $=lookup,paths=new Map();
  let g;
  const enter=context=>{g=context;};
  const sprite=bindDrawRegistration(registerSprite,3,getContext,enter);
@@ -32,120 +32,15 @@ function labPart(id,label,box,rect,outline,animate,prepare){
   g.restore();
  });
 }
-sprite('lab-lining','Workshop • slate brickwork',[680,510,510,177],()=>{
- g.translate(-680,-510);
- // Slate is laid and lit in wall space. Keep the dividing corner dark,
- // the sawn ridges a little uneven, and the amber light local to the cell rack.
- function brick(d,x,y,slope,width){
-  g.save();g.clip(new Path2D(d));g.translate(x,y);g.transform(1,slope,0,1,0,0);
-  g.fillStyle='#221e2d';g.fillRect(0,0,width,170);
-  for(let j=0;j<12;j++)for(let i=-1;i*32<width;i++){
-   const seed=(i*79+j*43+917)%59;
-   const l=i*32+(j%2)*15.7+(seed%5-2)*.43,h=j*14+(seed%3-1)*.4,w=30.7;
-   const slab=new Path2D(`M${l+1.6} ${h+.65}L${l+w-2.7} ${h+.18}L${l+w} ${h+1.55}L${l+w-.32} ${h+11.9}L${l+w-2.1} ${h+13.2}L${l+1.4} ${h+12.85}L${l+.3} ${h+11.45}L${l+.45} ${h+2}Z`);
-   g.fillStyle=j%3===0?ramp(l,h,l+3,h+13,'#575061','#454051','#353041'):
-    seed%3===0?ramp(l,h,l+3,h+13,'#534b53','#403b48','#332e3b'):
-    ramp(l,h,l+3,h+13,'#4b485a','#38384a','#2c293a');
-   g.fill(slab);
-   path('#a6929d38',.65,l+2.2,h+1.25,l+9,h+1,l+19,h+.86,l+w-2.8,h+1.03);
-   g.save();g.clip(slab);
-   for(let k=0;k<19;k++){
-    const q=l+1+(seed+k*47)%280/10,r=h+.8+(seed*3+k*29)%111/10;
-    g.fillStyle=k%3?'#27283b35':'#beaba020';
-    g.fillRect(q,r,.6+k%8*.28,.47+k%3*.25);
-   }
-   path('#23233534',.65,l+7,h+9.6,l+12,h+8.9,l+21,h+9.5);
-   g.restore();
-  }
-  g.fillStyle=ramp(0,0,0,28,'#151021ed','#1915267a','#21182a00');g.fillRect(0,0,width,28);
-  g.restore();
- }
- brick('M687 648L777 537 798 530V619L687 665Z',685,575,-.404,115);
- brick('M798 530L1055 591V677L798 619Z',797,529,.239,260);
- brick('M1078 584L1150 549V630L1078 665Z',1077,584,-.485,76);
- for(const [x,y,u,v] of [[692,660,798,617],[798,617,1054,674],[1079,661,1149,628]]){
-  path('#211624',6,x,y,u,v);path('#745052',1.4,x,y-3,u,v-3);
- }
- const conduit=[799,542,851,554,860,551,1035,592,1041,597,1041,618];
- path('#1c1526',4, ...conduit);
- path('#71514a',1.5,...conduit);
- path('#bc89603b',.75,800,541,851,553,860,550,1036,592);
- for(const [x,y] of [[823,547],[973,578],[1020,588]]){
-  path('#39303e',4,x,y-2,x-1,y+2);path('#b78461',1.2,x,y-2,x-1,y+2);
- }
- // Screen leads share the copper conduit and meet the tabletop below.
- path('#161623',3,938,596,938,616,945,623,945,633);
- path('#715952',.8,937,598,937,617,944,624,944,633);
- for(const [x,y] of [[938,613],[945,628]]){
-  path('#241d2a',2.75,x-2,y,x+2,y+.7);path('#af8765',.8,x-2,y-.6,x+2,y+.1);
- }
- // The blueprint and cell rack reflect off the stone, not the workshop air.
- g.save();g.clip(new Path2D('M798 530L1055 591V677L798 619Z'));
- halo(901,590,54,'#3478c7',.24);halo(824,572,44,'#f39855',.30);
- halo(848,619,36,'#f4ac68',.23);
- g.fillStyle=ramp(799,0,814,0,'#171526ac','#20182a00');g.fillRect(798,535,16,96);
- g.restore();
- // A small copper pot and fern are restored from the workroom concept.
- // The foot sits on the back apron: the rack and the mailbox layer in
- // front of it, and the stair fascia protects the leaves at the top.
- if(accents.naturalWidth){
-  contact(727,654,13,3.8);
-  g.save();g.translate(705.7,558.8);g.scale(.69,.53);
-  const leaf=new Path2D('M8 143Q17 139 25 140Q23 133 17 131Q24 129 29 135L31 123 34 118 36 111 42 108 37 114 35 121 37 126 39 120 43 117 51 118 44 120 40 125 37 133 42 132Q50 128 58 134Q52 134 45 136L41 139Q49 139 55 148L57 153 50 148 43 146 39 146 35 151 34 158 40 154 45 155 49 160 46 162 44 171 39 176 26 179 20 175 16 166 13 162 13 158 19 154 23 154 26 157 27 151 25 145 21 143 17 146 11 148 4 149Z');
-  g.clip(leaf);
-  g.filter='saturate(.76) brightness(.84)';
-  g.drawImage(accents,-880,-630);
-  g.restore();
- }
-
-});
-function paintWorkshopMat(){
- const rim=new Path2D('M9 42L96 2 280 41 190 89Z');
- // The bound edge sits on the tile rather than reading as a raised panel.
- path('#24182730',4,10,44,191,93,279,44);
- g.fillStyle='#231727';g.fill(new Path2D('M8 44L96 3 281 42 191 92Z'));
- g.save();g.clip(rim);
- g.fillStyle=ramp(60,12,99,92,'#241e39','#493453','#583b51','#35283f');g.fill(rim);
- // Weave and embroidery are painted once in the floor plane, not in screen space.
- const project=(u,v)=>[9+87*v+181*u+3*u*v,42-40*v+47*u-8*u*v];
- const stitch=(color,width,points)=>path(color,width,...points.flatMap(([u,v])=>project(u,v)));
- for(const [offset,step,color] of [[0,3,'#1c152e40'],[1,3,'#e5a28f22'],[2,3,'#e5a28f22']]){
-  g.strokeStyle=color;g.lineWidth=.5;g.beginPath();
-  for(let i=offset;i<1700;i+=step){
-   const u=(i*151%1709)/1709,v=(i*541%1699)/1699;
-   g.moveTo(...project(u,v));g.lineTo(...project(u+.008+i%4*.004,v));
-  }
-  g.stroke();
- }
- for(const [inset,color,width] of [[.045,'#bd7858',1.6],[.078,'#e8bc77',.9],[.112,'#8f5969',.65]]){
-  const v=inset*1.57;
-  stitch(color,width,[[inset,v],[1-inset,v],[1-inset,1-v],[inset,1-v],[inset,v]]);
- }
- for(let k=0;k<4;k++){
-  const u=k===0||k===3?.155:.845,v=k<2?.23:.77;
-  const sign=k===0||k===3?1:-1,side=k<2?1:-1;
-  for(const [reach,c] of [[.109,'#d5a06a'],[.075,'#a4656a']])
-   stitch(c,.75,[[u,v+side*reach],[u+sign*reach*.65,v+side*reach],[u+sign*reach*.65,v],[u+sign*reach,v],[u+sign*reach,v-side*reach*.5]]);
-  stitch('#e9bb7c',.65,[[u-.014,v],[u,v-.041],[u+.014,v],[u,v+.041],[u-.014,v]]);
- }
- for(const [u,v] of [[.34,.34],[.53,.47],[.72,.60]]){
-  stitch('#b886752e',.9,[[u-.10,v],[u,v-.18],[u+.10,v],[u,v+.18],[u-.10,v]]);
- }
- g.restore();
- // The fringe threads follow the side edge and pick up the warm apron light.
- g.strokeStyle='#695062';g.lineWidth=.9;g.stroke(rim);
- for(let i=2;i<57;i++){
-  const u=i/59,[x,y]=project(u,0),len=.9+(i*19%6)*.31;
-  path(i%4===0?'#b7846d92':'#4e3a4cb9',.53,x,y,x-.12*len,y+len);
- }
-}
+sprite('lab-lining','Workshop • slate brickwork',[680,510,510,177],
+ ()=>paintWorkshopLining(g,{accents,contact,halo,path,ramp}));
 let workshopMat;
 sprite('lab-mat','Workshop • woven floor rug',[761,632,285,96],()=>{
  if(!workshopMat){
   workshopMat=document.createElement('canvas');workshopMat.width=570;workshopMat.height=192;
   const previous=g;g=workshopMat.getContext('2d');setContext(g);g.scale(2,2);
   g.lineCap=g.lineJoin='round';
-  try{paintWorkshopMat()}finally{g=previous;setContext(g)}
+  try{paintWorkshopMat(g,{path,ramp})}finally{g=previous;setContext(g)}
  }
  g.drawImage(workshopMat,0,0,285,96);
 });
@@ -234,151 +129,7 @@ labPart('lab-scope','Workshop • telemetry',[949,576,31,46],[308,69,40,58],
   path('#93faffae',.77,327,98,x,y);
   oval(327,98,1.1,1.1,'#cbffff');
  });
-// Miniature filament prints in the original chamber's glass aperture.
-function printShape(d,fill,stroke='#1f203d',line=.8){
- if(!paths.has(d))paths.set(d,new Path2D(d));
- const p=paths.get(d);g.fillStyle=fill;g.fill(p);
- if(stroke){g.lineWidth=line;g.strokeStyle=stroke;g.stroke(p)}
-}
-const workshopPrints=[
- ['Robot',23,10,'#8de6df',()=>{
-  printShape('M-8-15L3-18 9-14 8-5 2-2-9-5Z','#5cb8b8');
-  printShape('M-8-15L2-13 9-14 3-18Z','#bcf1e6');
-  printShape('M2-13L9-14 8-5 2-2Z','#3a8b9d');
-  printShape('M-8-13L2-11V-6L-8-8Z','#244262');
-  path('#d3fff1',1.4,-5,-10,-4.5,-9.8,-1,-9,-.5,-8.8);
-  path('#a1e6d5',.9,0,-16,0,-21,3,-22);oval(3,-22,1.4,1.4,'#ffd799');
-  printShape('M-8-5L2-2 7-3 6 0-1 2-9 0Z','#55969a');
- }],
- ['Rocket',26,9,'#fbd5a4',()=>{
-  printShape('M-5-8Q-6-16-1-22L1-26Q8-20 7-8L6-5 0-3-5-5Z','#f6ca9f');
-  printShape('M1-26Q8-20 7-8L6-5 3-5 3-17Z','#ce926d',null);
-  printShape('M-3-19L1-26 5-21 6-18 1-17Z','#f08f74');
-  printShape('M-5-11L-9-4V0L-4-3-1-6 2-5 7 0 8-4 6-11 4-7 0-6Z','#d86966');
-  oval(.5,-14,2.7,3.3,'#385b80','#ffe5bf',.85);
- }],
- ['Koi',18,15,'#ffbc88',()=>{
-  printShape('M-13-11Q-8-16-1-14Q5-14 8-9L14-14 13-8 16-5 8-5Q4 0-3-1Q-10-2-13-7Z','#f3b474');
-  printShape('M-10-10L-7-14-2-14Q4-13 1-10L-4-8Z','#fcdfb5',null);
-  printShape('M-6-10Q-3-14 1-14L4-10Q2-6-3-7Z','#e97d58',null);
-  printShape('M-1-7L3-4 0-2-4-3Z','#f9d2a2',null);
-  oval(-9,-9,.85,.85,'#312039');
-  oval(-1,0,5.2,1.8,'#5d7f9b','#283758',.65);
- }],
- ['Planter',24,10,'#bae0aa',()=>{
-  printShape('M-7-10L7-10 5 0 0 2-5 0Z','#e59577');
-  oval(0,-10,7.7,2.8,'#645064','#ffc197',1);
-  printShape('M-1-10L-5-17-10-19-10-15-4-11-2-10-3-20 1-24 4-21 2-13 6-18 10-19 9-14 3-10Z','#a2d391');
-  path('#d7eda8',.85,-1,-10,1,-20);path('#6d9f86',.9,0,-10,7,-16);
- }],
- ['Gem',25,11,'#dec6ff',()=>{
-  printShape('M-10-12L-4-22 1-25 8-19 11-9 5 0-5 0Z','#ad91e5');
-  printShape('M1-25L4-16 8-19Z','#e5cdff',null);
-  printShape('M-10-12L-5-13 4-16 1-25-4-22Z','#d2a9f2',null);
-  printShape('M4-16L8-19 11-9 5 0Z','#796abe',null);
-  path('#f7e1ff',1,-5,-13,4,-16,4,-4);
- }],
- ['Planet',25,13,'#b5c0ff',()=>{
-  printShape('M-1.6-8H1.6L2.6-2 4 0 0 2-4 0-2.6-2Z','#7590bb');
-  oval(0,-14,8,9,ramp(-6,-22,6,-6,'#b7d3ff','#7a96e7','#5568a3'),'#344575',.85);
-  g.save();g.rotate(-.27);oval(3.6,-13.5,13,3.2,null,'#eec896',1.8);g.restore();
-  oval(-3,-16,1.5,2.7,'#c5d9eb');
- }]
-];
-const printerJob=createPrinterJob({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)},workshopPrints.length);
-const printerWindow=new Path2D('M352 110L404 122V157L352 146Z');
-labPart('lab-core','Workshop • 3D printer',[975,577,81,105],[340,69,106,148],
- 'M345 98L375 84 375 76 435 88 435 98 440 100 440 110 437 112 437 197 411 212 345 196Z',
- (t,a,paint)=>{
-  paint();
-  const {index,progress,remaining}=printerJob(),still=reduce.matches||!motion.checked;
-  const [name,height,width,color,model]=workshopPrints[index];
-  const done=progress===1,steps=height*1.4|0,layer=done?steps:Math.max(1,Math.floor(progress*steps));
-  const printer=$('layered-lab-core');
-  if(printer.dataset.printModel!==name){
-   printer.dataset.printModel=name;
-  }
-  if(printer.dataset.printLayer!==String(layer))printer.dataset.printLayer=layer;
-  const state=done?'complete':'printing';
-  if(printer.dataset.printState!==state)printer.dataset.printState=state;
-  if(!printerStatus.hidden)renderPrintStatus(name,progress,remaining);
-  const label='3D printer status: '+name+(done?' finished':' printing');
-  if(printer.getAttribute('aria-label')!==label)printer.setAttribute('aria-label',label);
-  g.save();g.clip(printerWindow);
-  g.fillStyle=ramp(352,108,400,160,'#202748','#171e3f','#384f8a');g.fillRect(351,109,55,50);
-  // Rails, print bed, and cooler reflections remain behind the filament.
-  path('#617ab28c',1.45,356,114,356,143);path('#7b98dba8',1,401,122,401,154);
-  printShape('M356 143L379 136 402 144 396 154 369 149 356 146Z','#334967','#627da5');
-  printShape('M357 143L379 136 402 144 392 151 368 148Z','#657d9d','#8998b8',.65);
-  for(let i=0;i<4;i++)path('#9cb8cd42',.4,361+i*3,144+i*.8,380+i*4,138+i*1.45);
-  const x=379,y=146,reveal=layer/steps*height;
-  if(layer){
-   g.save();g.translate(x,y);
-   if(!done){
-    g.beginPath();g.rect(-18,-reveal,36,reveal+4);g.clip();
-   }
-   model();
-   g.restore();
-  }
-  const headX=done?397:still?x:x+width*.58*sin(t*tau*.62);
-  const headY=done?126:Math.max(124,y-reveal-1.6);
-  const barY=headY-3.7-(headX-356)*.13;
-  path('#242e54',2.9,356,barY,401,barY+5.85);
-  path('#91abc7',.9,356,barY-.45,401,barY+5.4);
-  oval(headX,headY-3.3,3.2,2.15,'#272a47','#a0b6d1',.6);
-  path(done?'#7696bb':color,1.35,headX,headY-3,headX,headY);
-  if(!done){
-   halo(headX,headY,5.2,color,.5);oval(headX,headY,.7,.62,'#fff3d1');
-  }
-  path('#a5b9fa20',1.2,353,111,353,146,404,154);
-  g.restore();
-  path('#242345',2.3,361,160,396,169);
-  path('#6392c3',.7,361,160.4,396,169.4);
-  if(layer){
-   const dx=35*layer/steps;path(color,.75,361,160.2,361+dx,160.2+dx*9/35);
-  }
-  for(let j=0;j<3;j++)oval(399+j*4,187+j*.85,.9,.65,j===0?(done?'#b3efc3':'#ffba75'):'#7fd8c7');
- });
-const printerControl=$('layered-lab-core');
-printerControl.tabIndex=0;
-printerControl.removeAttribute('aria-hidden');
-printerControl.setAttribute('role','button');
-printerControl.setAttribute('aria-label','3D printer status');
-printerControl.setAttribute('aria-expanded','false');
-printerControl.setAttribute('aria-controls','printer-status');
-const printerStatus=document.createElement('output');
-printerStatus.id='printer-status';printerStatus.hidden=true;
-printerStatus.style.cssText='position:fixed;z-index:1040;pointer-events:none;padding:8px 11px;border:1px solid #88b6ae;border-radius:8px;background:#173142;color:#fff0cb;font:600 12px/1.3 system-ui,sans-serif;box-shadow:0 5px 18px #10152ca0;white-space:nowrap;max-width:calc(100vw - 20px)';
-document.body.append(printerStatus);
-let printerStatusTimer;
-function renderPrintStatus(name,progress,remaining){
- const pct=Math.floor(progress*100);
- const detail=remaining===0?'finished · on the plate':Math.ceil(remaining/60_000)+' min left';
- const value=name+' · '+pct+'% · '+detail;
- if(printerStatus.value!==value)printerStatus.value=value;
-}
-function closePrinterStatus(){
- clearTimeout(printerStatusTimer);printerStatus.hidden=true;
- printerControl.setAttribute('aria-expanded','false');
-}
-function togglePrinterStatus(){
- if(!printerStatus.hidden){closePrinterStatus();return}
- const {index,progress,remaining}=printerJob();
- renderPrintStatus(workshopPrints[index][0],progress,remaining);
- printerStatus.hidden=false;
- printerControl.setAttribute('aria-expanded','true');
- const r=printerControl.getBoundingClientRect(), box=printerStatus.getBoundingClientRect();
- printerStatus.style.left=Math.max(10,Math.min(innerWidth-box.width-10,r.left+(r.width-box.width)*.5))+'px';
- printerStatus.style.top=Math.max(8,r.top-box.height-7)+'px';
- printerStatusTimer=setTimeout(closePrinterStatus,5500);
- requestRepaint();
-}
-printerControl.addEventListener('keydown',event=>{
- if(event.key==='Escape'){closePrinterStatus();return}
- if(event.repeat||(event.key!=='Enter'&&event.key!==' '))return;
- event.preventDefault();event.stopPropagation();togglePrinterStatus();
-});
-window.addEventListener('resize',closePrinterStatus,{passive:true});
+const {togglePrinterStatus}=registerWorkshopPrinter({labPart,getContext,lookup,motion,reduce,requestRepaint,halo,oval,path,ramp});
 labPart('lab-bin','Workshop • parts bin',[1034,636,22,42],[418,160,28,54],
  'M421 168L432 163 442 168 442 206 432 211 421 207Z',
  (t,a,paint)=>{contact(431.5,210,12,3);paint()},c=>{

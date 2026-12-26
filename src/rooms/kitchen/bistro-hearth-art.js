@@ -1,9 +1,7 @@
-import {canvas} from './kitchen-art.js';
-
 // Sample the library's brick arch once at load. Each pair follows a joint
 // from the outside of the course to the inside. Warp only the masonry,
 // leaving the original lamp, hearth and portal on their own layers.
-function archBand(art){
+function archBand(art,canvas){
  // Reuse intact stones where leaves or books obscure the donor arch.
  const stones=[
   [549,184,557,197],[561,176,566,192],[574,171,575,187],
@@ -41,7 +39,7 @@ function archBand(art){
 }
 // Work in the same 1344 x 756 floor coordinates as the hearth and sill.
 // These details are painted once and are behind the refrigerator door.
-export function joinHearth(g,art){
+export function joinHearth(g,art,canvas){
  const {PI}=Math;
  g.save();g.scale(1/.744,1/.714);g.translate(-9,-14);
  g.lineJoin='round';g.lineCap='round';
@@ -115,7 +113,7 @@ export function joinHearth(g,art){
  g.drawImage(art,516,301,11,122,0,-1,10,91);
  g.fillStyle=shade(0,0,10,0,'#e5a5fc87','#9f66472c','#4e20377d');g.fillRect(0,-1,10,91);
  g.restore();
- g.drawImage(archBand(art),394.5,177.5,120,68);
+ g.drawImage(archBand(art,canvas),394.5,177.5,120,68);
  pool(413,229,22,38,'#ff942f52');
  pool(454,184,42,30,'#ffb34f74');
  g.save();g.translate(454.5,237.5);g.transform(1,-.135,0,1,0,0);

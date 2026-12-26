@@ -32,9 +32,9 @@ Baseline: v249, commit b294d75c0cb589d8d582451f84668310933d7167.
 | src/player/input/ | Artwork-alpha hit testing and keyboard-accessible targets. |
 | src/player/models/ | Continuous textured desk-chair renderer, independent of the seat controller. |
 | src/player/motion/ | Pure interpolation and facing helpers for the player and chair model. |
-| src/rooms/kitchen/ | Native extraction and authored data, bistro surface mount, separate hearth art and stool interaction/pressure controller, thin public composition root. |
+| src/rooms/kitchen/ | Native extraction and authored data, bistro surface mount, shared pan/stool art-space coordinates, detached masonry painter, separate hearth art and stool interaction/pressure controller, thin public composition root. |
 | src/rooms/pond/ | Separate static pond art, waterfall visual/pure painter and stage-length geometry, feeding, frog and turtle state. |
-| src/rooms/workshop/ | Workshop art, printer timeline and status controls. |
+| src/rooms/workshop/ | Workshop art registration, independent static scene painters, printer job state, and separate printer view/status controls. |
 | src/rooms/lounge/ | Media cabinet, consoles, CRT, beanbag and cat presentation. |
 | src/rooms/library/ | Bookshelf state, journal rendering, library art. |
 | src/rooms/greenhouse/ | Glasshouse, timber railing, planters and interior furniture. |
