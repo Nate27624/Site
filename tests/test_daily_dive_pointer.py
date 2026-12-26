@@ -1,5 +1,6 @@
 """An off-stage or late-mounted scene pointer must not disappear in Daily Dive."""
 from functools import partial
+import os
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -30,7 +31,7 @@ try:
                     window.delayedSceneCursor=cursor;
                     ''' + arrange + ';}'+source, content_type='text/javascript')
             page.route('**/src/ui/daily-deep-dive.js*', boot)
-            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full')
+            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full'+os.environ.get('SITE_QUERY',''))
             host = page.locator('#daily-deep-dive')
             trigger = host.locator('.trigger')
             menu = host.locator('dialog')

@@ -120,8 +120,10 @@ function trace(g,p){g.moveTo(...p[0]);for(const q of p.slice(1))g.lineTo(...q);g
 const floorClip=new Path2D();
 for(const [,points] of surfaces)trace(floorClip,points);
 const profiling=runtimeOptions.debug==='1';
-const perfSamples=[];let lastFrameTime=null,perfFrameCount=0;
-if(profiling)stage.playerPerformance=()=>{const a=perfSamples.slice();const sorted=a.map(v=>v.work).sort((a,b)=>a-b);return {samples:a.length,framesTotal:perfFrameCount,meanWorkMs:a.length?a.reduce((n,v)=>n+v.work,0)/a.length:0,p95WorkMs:sorted[Math.max(0,Math.ceil(sorted.length*.95)-1)]||0,slowFrames:a.filter(v=>v.gap>25&&v.gap<100).length,depthMs:a.length?a.reduce((n,v)=>n+v.depth,0)/a.length:0}};
+const coalesceInput=runtimeOptions.input==='frame'&&document.documentElement.dataset.sceneRender==='light';
+const perfSamples=[];let lastFrameTime=null,perfFrameCount=0,perfPlacements=0,perfMoves=0,perfQueuedMoves=0,perfMovementMs=0;
+let pendingMove=null,moveFrame=0,processingMove=false,placementSerial=0;
+if(profiling)stage.playerPerformance=()=>{const a=perfSamples.slice();const sorted=a.map(v=>v.work).sort((a,b)=>a-b);return {samples:a.length,framesTotal:perfFrameCount,placementsTotal:perfPlacements,movesTotal:perfMoves,queuedMovesTotal:perfQueuedMoves,meanMoveMs:perfMoves?perfMovementMs/perfMoves:0,coalesced:coalesceInput,meanWorkMs:a.length?a.reduce((n,v)=>n+v.work,0)/a.length:0,p95WorkMs:sorted[Math.max(0,Math.ceil(sorted.length*.95)-1)]||0,slowFrames:a.filter(v=>v.gap>25&&v.gap<100).length,depthMs:a.length?a.reduce((n,v)=>n+v.depth,0)/a.length:0}};
 // Work in integer scene pixels. Keep a small padded window around the
 // shadow and all living trail cels, including distant particles after a dash.
 let fxLeft=0,fxTop=0;
@@ -161,12 +163,24 @@ function beginEffects(){
 function drawFrame(now){
  const begin=profiling?performance.now():0,gap=lastFrameTime===null?0:now-lastFrameTime;lastFrameTime=now;
  raf=null;
+ // Apply the newest pointer sample before depth and effects in the same
+ // frame. Do not place the turning cursor a second time on that frame.
+ let moved=false;
+ if(coalesceInput&&pendingMove){
+  const event=pendingMove;pendingMove=null;
+  if(!stage.hasAttribute('data-daily-dive-open')){
+   processingMove=true;
+   const before=placementSerial;
+   try{timedMove(event);moved=placementSerial!==before;}finally{processingMove=false;}
+  }
+ }
  const rect=stageRect();
- if(turnTime!==null&&last&&!cursor.hidden){
+ if(!moved&&turnTime!==null&&last&&!cursor.hidden){
   stepTurn(performance.now());
   if(rect.width&&rect.height)Object.assign(last,placePlayer(last.cx-rect.left,last.cy-rect.top,rect));
   if(turnTime!==null)requestFrame();
  }
+ if(moved&&turnTime!==null&&last&&!cursor.hidden)requestFrame();
  const depthStart=profiling?performance.now():0;drawObjectDepth(rect);drawRailWindow(rect);const depthMs=profiling?performance.now()-depthStart:0;if(!enabled()||cursor.hidden){canvas.hidden=true;return}
  particles=particles.filter(p=>now-p.born<p.life);
  if(beginEffects()){
@@ -194,9 +208,10 @@ function watchRails(){
 }
 watchRails();stage.addEventListener('layered-layout-change',watchRails);
 document.addEventListener('input',requestFrame);
-function requestFrame(){if(raf===null)raf=requestAnimationFrame(drawFrame)}
+function requestFrame(){if(!processingMove&&raf===null)raf=requestAnimationFrame(drawFrame)}
 let exitFrame=0,exitTarget=null,pointerLocation=null,viewportPoint=null,viewportFrame=0;
 function hide(preserveDesk=false){
+ if(coalesceInput)pendingMove=null;
  delete cursor.dataset.compositedFlight;
  stopPetting();stopSip();leaveViewport();pointerLocation=null;delete cursor.dataset.greenhouseExit;
  if(seat?.beanbag)releaseBeanbag();
@@ -220,6 +235,8 @@ function emit(from,to,speed,now,receiver){const fire=exhaustProfile(speed),smoke
 // Recompute the axle and all depth tests during turns, even after the
 // mouse stops. Only real pointer movement emits particles.
 function placePlayer(u,v,rect,contact=contacts()){
+ placementSerial++;
+ if(profiling)perfPlacements++;
 const left=u-15-19*Math.cos(heading),top=v-14-19*Math.sin(heading);
 const x=(left+14)*W/rect.width,y=(top+32)*H/rect.height;
 const box=shadowLayout['star-projector'];
@@ -460,12 +477,19 @@ pointerLocation={x:e.clientX,y:e.clientY};document.documentElement.classList.add
 const contact=contacts(),{x,y,id}=placePlayer(u,v,rect,contact),roll=!!id;
 if(last){const dx=e.clientX-last.cx,dy=e.clientY-last.cy,dt=Math.max(8,now-last.t),speed=Math.hypot(dx,dy)/dt;if(roll&&last.id&&animate()){angle=wheelTravelAngle(angle,dx,dy);const pose=cartoonWheelPose(angle),energy=Math.min(1,.35+speed*.8);cursor.dataset.wheelFrame=String(pose.frame);for(const [k,v] of Object.entries({'--wheel-pose':pose.rotation+'deg','--tread-y':pose.tread+'px','--tire-wide':1+(pose.wide-1)*energy,'--tire-tall':1+(pose.tall-1)*energy,'--wheel-suspension':pose.bounce*energy+'px','--body-wide':1+(pose.wide-1)*energy*.22,'--body-tall':1+(pose.tall-1)*energy*.22}))cursor.style.setProperty(k,String(v));emit(last,{x,y,id},speed,now,contact.receiver)}}
 last={x,y,id,cx:e.clientX,cy:e.clientY,t:now};if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=setTimeout(()=>{travelX=travelY=0;resetWheel();cursor.style.removeProperty("--look-x");cursor.style.removeProperty("--look-y")},140);requestFrame()}
-stage.addEventListener('open-mailbox',hide);stage.addEventListener('layered-edit-mode',hide);let pendingMove=null,moveFrame=0;
+stage.addEventListener('open-mailbox',hide);stage.addEventListener('layered-edit-mode',hide);
+function timedMove(event){
+ if(!profiling)return move(event);
+ const start=performance.now();perfMoves++;
+ try{return move(event);}finally{perfMovementMs+=performance.now()-start;}
+}
 function queueMove(e){
+ if(profiling)perfQueuedMoves++;
  pendingMove=e;
+ if(coalesceInput){requestFrame();return;}
  if(!moveFrame)moveFrame=requestAnimationFrame(()=>{
   moveFrame=0;const event=pendingMove;pendingMove=null;
-  if(event)move(event);
+  if(event)timedMove(event);
  });
 }
 function cancelMove(){cancelAnimationFrame(moveFrame);moveFrame=0;pendingMove=null}
@@ -473,7 +497,7 @@ document.documentElement.addEventListener('pointerleave',event=>{if(event.pointe
 window.addEventListener('blur',cancelMove);
 window.addEventListener('pointercancel',cancelMove);
 window.addEventListener('pointermove',event=>{if(!stage.hasAttribute('data-daily-dive-open'))queueMove(event)},{passive:true});stage.addEventListener('pointerdown',e=>{
- cancelMove();move(e);
+ cancelMove();timedMove(e);
  if(cursor.hidden||!animate()||e.button!==0)return;
  if(!seat?.sofa)cursor.dataset.cheer='true';
 });
