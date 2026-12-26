@@ -377,3 +377,12 @@ oracle in 450 real browser test frames. This is the base for expanding
 coherent groups; it does not yet establish complete world compositor
 equivalence or a physical FPS gain. The shared-frame and five-stack
 pilot remains separate from this ordinary candidate pending comparison.
+
+The combined ordinary candidate built as `5b1d725feb4f` and passed all
+50 unit programs and the eight focused browser programs: Daily Dive
+pointer, desk swivel, layered home, library, lounge mugs/cat, pond
+feeding, workshop, and exact allowlisted production build. The default
+presentation remains the tested native path. The shared scene
+dispatcher/five coherent-stack experiment is available on the separate
+[`performance/shared-renderer-pilot` development branch](https://github.com/Nate27624/Site/tree/performance/shared-renderer-pilot),
+not deployed and not a separate OS-specific site.
