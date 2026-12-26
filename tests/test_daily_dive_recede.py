@@ -3,7 +3,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright,expect
 ROOT=Path(__file__).resolve().parents[1]
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*_):pass
@@ -53,8 +53,15 @@ try:
         assert abs(r['paneY']/7-progress)<.015 and abs((r['titleY']+2)/2-progress)<.015,r
         page.wait_for_function("""()=>{const r=document.querySelector('#daily-deep-dive').shadowRoot,d=r.querySelector('dialog');return d.open&&!d.classList.contains('receding')&&!r.querySelector('.trigger').hasAttribute('data-receding')&&Number(getComputedStyle(r.querySelector('.trigger span')).opacity)>.995;}""",timeout=10000)
         # After the reversal finishes the same menu can settle and leave.
-        page.mouse.move(300,550);page.mouse.move(1305,725)
+        # Keyboard navigation before a pointer-only exit can restore
+        # focus-visible on the trigger. The title must not brighten again.
+        menu.locator('.game').first.focus();page.keyboard.press('ArrowRight')
+        box=menu.bounding_box();page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2);page.mouse.move(1305,725)
         page.wait_for_function("""()=>{const r=document.querySelector('#daily-deep-dive').shadowRoot,d=r.querySelector('dialog'),b=r.querySelector('.trigger'),s=b.querySelector('span');return !d.open&&b.getAttribute('aria-expanded')==='false'&&!b.hasAttribute('data-receding')&&Math.abs(Number(getComputedStyle(s).opacity)-.62)<.001&&Math.abs(new DOMMatrix(getComputedStyle(s).transform).m42)<.001;}""",timeout=10000)
+        # Focus remains keyboard-accessible; an actual key should restore
+        # the keyboard highlight and Enter should still reopen the dialog.
+        trigger.press('Enter');expect(menu).to_be_visible()
+        page.keyboard.press('Escape');expect(menu).to_be_hidden()
         assert not errors,errors
         page.close();browser.close()
 finally:server.shutdown();server.server_close()
