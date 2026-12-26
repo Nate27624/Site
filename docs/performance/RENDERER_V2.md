@@ -197,3 +197,46 @@ unit programs, production smoke, and focused pond, lounge, desk,
 kitchen, study, workshop and Daily Dive interaction checks passed.
 No new binary artwork was required. Physical Windows acceptance
 remains open.
+
+### Actual compositor presentation and targeted readback reductions
+
+The next pass measures browser presentation events as well as callback
+cadence. In matched software Chromium at the supplied Windows viewport,
+six seconds of browser-delivered pointer movement produced:
+
+| Trace metric | Previously deployed native build | Shared progressive build | Startup-dependency pass |
+| --- | ---: | ---: | ---: |
+| `AnimationFrame::Presentation` events/sec | 28.25 | 56.41 | 55.72 |
+| Presented-frame interval p95 | 59.33 ms | 20.71 ms | 18.84 ms |
+| Stationary presentation events/sec | 32.15 | 51.06 | 48.91 |
+
+The trace means the improvement is visible in Chromium's compositor
+events, not only in JavaScript callback counts. These remain single
+controlled software-browser runs, not physical Windows validation.
+Idle variance and long frame gaps still need work.
+
+The startup-dependency pass also waits for both landing rail materials
+before revealing dependent rails, builds the dome light before its
+sampled crown, and color-grades only the actual atlas tile. At rest the
+matched original canvas samples were unchanged. Four release-route
+runs averaged about 50.5 FPS during initial input, 58.7 FPS moving,
+and full scene readiness at 916, 973, 1118 and 998 ms. The alternate
+comparison build reached readiness at 1255 and 1015 ms. Startup
+outliers have not disappeared.
+
+The exact merged build `a43553468724` adds a further interaction
+improvement without changing the world artwork:
+
+- Eight actual pond feeds used 64 synchronous one-pixel bank reads
+  previously. They now use a tiny cached hit plane and zero reads
+  after loading. Desktop/touch feed and koi motion tests passed.
+- The two coffee mug interactions share one copy of the exact painted
+  table instead of reading the full table four times. Both cleared
+  table images were pixel-identical to the older implementation. The
+  first two lifts used one read rather than four and the complete
+  mug/cat interaction regression passed.
+
+All 54 unit programs passed on the preceding dependency/hit-mask build;
+the two new browser readback assertions, Daily Dive pointer/recede,
+desk polish and staged production smoke also passed on the exact
+merged version. The candidate remains isolated from the live homepage.

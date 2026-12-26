@@ -38,6 +38,7 @@ tableSource.after(clearedTable);syncClearedTable();
 tableSource.addEventListener('load',syncClearedTable);
 new MutationObserver(syncClearedTable).observe(tableSource,{attributes:true,attributeFilter:['style','hidden']});
 const mugImages=new Map();
+let tablePixelCache=null;
 let sip=null,sipFrame=0;
 window.addEventListener("resize",()=>{if(sip)hide()},{passive:true});
 function stopSip(){
@@ -54,11 +55,20 @@ function mugAssets(table,mug){
  const cup=document.createElement('canvas');cup.width=w;cup.height=h;
  const c=canvas2D(cup);c.translate(-x,-y);c.clip(art);c.drawImage(table,0,0);
  const clean=document.createElement('canvas');clean.width=table.naturalWidth;clean.height=table.naturalHeight;
- const g=canvas2D(clean);g.drawImage(table,0,0);
+ const g=canvas2D(clean,{willReadFrequently:true});
+ const {width,height}=clean;
+ // Both cups come from the same immutable table pixels. Preserve one
+ // exact CPU copy instead of reading the graphics pipeline twice for
+ // each mug on its first lift. A new source always invalidates it.
+ if(!tablePixelCache||tablePixelCache.src!==table.src||tablePixelCache.width!==width||tablePixelCache.height!==height){
+  g.drawImage(table,0,0);
+  tablePixelCache={src:table.src,width,height,base:g.getImageData(0,0,width,height)};
+ }
+ const base=tablePixelCache.base,out=g.createImageData(width,height);out.data.set(base.data);
  // Rebuild the table edge AND the footprint. Match the raster between
  // the two intact shoulders of each mug instead of leaving a cutout or
  // painting a new straight silhouette across the whole table.
- const {width,height}=clean,base=g.getImageData(0,0,width,height),out=g.getImageData(0,0,width,height);
+
  const [left,right,y0,y1]=mug.name==='left'?[40,109,55,114]:[216,266,59,109];
  const rim=px=>{
   for(let py=y0;py<103;py++)if(base.data[(py*width+px)*4+3]>145)return py;

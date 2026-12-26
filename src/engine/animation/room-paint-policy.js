@@ -45,6 +45,16 @@ export function createRoomPaintPolicy({stage,lookup,motion,reduce,gardenParts,po
   },
   period(o){return o.id==='mountain-screen'&&(stage.dataset.loungeWii==='playing'||stage.wiiBootAt!=null)?1000/30:o.period;},
   firstPaintPriority(o){return o.id==='water';},
+  firstPaintRank(o){return o.id==='water'?3:o.id==='dome-lights'?2:o.id==='dome-crown'?1:0;},
+  canFirstPaint(o){
+   if(!(fences[o.id]||o.id==='observatory-rail'||o.id==='garden-vines'))return true;
+   // Do not reveal a half-textured rail during progressive startup.
+   // The art-based grain and post samples need both landing sprites.
+   return ['left','right'].every(side=>{
+    const im=lookup('layered-stair-rail-'+side),toggle=lookup('layered-stair-rail-'+side+'-toggle');
+    return !!im?.naturalWidth||!!toggle?.disabled;
+   });
+  },
   canMarkSceneReady(){return pond.startupReady();}
  };
 }

@@ -38,6 +38,14 @@ try:
                     if result:return result
                     page.clock.run_for(step)
                 raise AssertionError("Pond condition not met in simulation: "+script[:180])
+            page.evaluate("""()=>{
+                window.bankHitReads=0;
+                const read=CanvasRenderingContext2D.prototype.getImageData;
+                CanvasRenderingContext2D.prototype.getImageData=function(...args){
+                    if(this.canvas.width===560&&this.canvas.height===320&&args[2]===1&&args[3]===1)window.bankHitReads++;
+                    return read.apply(this,args);
+                };
+            }""")
             r=stage.bounding_box()
             def point(x,y):
                 return r['x']+x*r['width']/1344,r['y']+y*r['height']/756
@@ -89,6 +97,7 @@ try:
                 const d=(p.x-a.x)**2+(p.y-a.y)**2;
                 return p.mode==='cruise'&&d>20&&d<420;
             }""",arg=resting,limit=3000)
+            assert page.evaluate('window.bankHitReads')==0, 'Pond hits must use the cached water mask.'
             assert not errors,errors
             page.close()
         browser.close()

@@ -198,7 +198,8 @@ function nookPart(id,label,box,src,d,animate,originX=480,originY=78){
   if(!tile){
    tile=document.createElement('canvas');tile.width=w;tile.height=h;
    const c=canvas2D(tile);c.translate(-x,-y);c.clip(new Path2D(d),'evenodd');
-   c.filter='saturate(79%) brightness(102%)';c.drawImage(accents,-originX,-originY);
+   // Color grading is pixel-local: filter the actual tile, not the entire atlas.
+   c.filter='saturate(79%) brightness(102%)';c.drawImage(accents,x+originX,y+originY,w,h,x,y,w,h);
    if(id==='garden-trail')trimVine(tile);
   }
   g.scale(box[2]/w,box[3]/h);g.translate(-x,-y);
@@ -301,7 +302,7 @@ function addition(id,label,box,rect,path,animate){
   if(!accents.naturalWidth)return;
   if(!prepared){
    const ctx=canvas2D(c);ctx.translate(-x,-y);ctx.clip(new Path2D(path),'evenodd');
-   ctx.filter='saturate(80%) brightness(104%)';ctx.drawImage(accents,0,0);
+   ctx.filter='saturate(80%) brightness(104%)';ctx.drawImage(accents,x,y,w,h,x,y,w,h);
    if(id==='media-console'){
     // Trim blossom highlights that crossed the feet in the garden reference.
     const feet=ctx.getImageData(0,128,70,43),data=feet.data;

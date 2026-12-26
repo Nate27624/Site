@@ -44,6 +44,7 @@ export function createRoomFrameLoop({stage,objects,clock,compactRaster,presentat
    o.syncPresentation?.(hidden,freeze);policy.synchronizeEffects(o,freeze);
    const firstPaint=!Number.isFinite(o.painted);
    if(hidden||(paused&&freeze&&!wasHidden&&!firstPaint))continue;
+   if(firstPaint&&sceneBudget?.progressiveStartup&&!policy.canFirstPaint(o))continue;
    const age=time-o.at,activating=policy.activating(o.id,age,time);
    // Keep a responsive character during active mouse movement. Decorative
    // ambient redraws wait for a quiet interval; direct click reactions and
@@ -65,8 +66,9 @@ export function createRoomFrameLoop({stage,objects,clock,compactRaster,presentat
   }
   // Same first-paint and overdue priority, independent of room artwork.
   const priming=due.some(item=>item.firstPaint);
+  const initialRank=item=>sceneBudget?.progressiveStartup?Number(item.firstPaint)*policy.firstPaintRank(item.o):Number(policy.firstPaintPriority(item.o));
   if(priming)due.sort((a,b)=>Number(b.activating)-Number(a.activating)
-   ||Number(policy.firstPaintPriority(b.o))-Number(policy.firstPaintPriority(a.o))
+   ||initialRank(b)-initialRank(a)
    ||Number(b.firstPaint)-Number(a.firstPaint)||b.late-a.late);
   else due.sort((a,b)=>Number(b.urgent)-Number(a.urgent)||b.late-a.late);
   let painted=0,initialPainted=0,initialPixels=0,ambientPainted=0;

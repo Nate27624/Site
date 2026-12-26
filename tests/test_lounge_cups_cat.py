@@ -43,6 +43,16 @@ try:
                 return box['x'] + x * box['width'] / 1344, box['y'] + y * box['height'] / 756
 
             cat_before = cat.bounding_box()
+            page.evaluate("""()=>{
+                window.tableArtReads=0;
+                const read=CanvasRenderingContext2D.prototype.getImageData;
+                CanvasRenderingContext2D.prototype.getImageData=function(...args){
+                    const table=document.getElementById('layered-coffee-table'),c=this.canvas;
+                    if(!c.id&&c.width===table.naturalWidth&&c.height===table.naturalHeight
+                      &&args[0]===0&&args[1]===0&&args[2]===c.width&&args[3]===c.height)window.tableArtReads++;
+                    return read.apply(this,args);
+                };
+            }""")
             for side, x in [('left', 464), ('right', 550)]:
                 player.evaluate('''(cursor,side)=>{
                     const table=document.getElementById('layered-coffee-table');
@@ -93,6 +103,7 @@ try:
                 assert len(frames)>6 and min(f[0] for f in frames)>=1.15,(side,width,height,frames)
                 assert max(f[1] for f in frames)<=22,(side,width,height,frames)
 
+            assert page.evaluate('window.tableArtReads')==1, 'Both mugs must share one original-table pixel readback.'
             page.get_by_role('button', name='Drink from the left coffee mug').press('Enter')
             expect(player).to_have_attribute('data-lounge-drink', 'left')
             page.mouse.move(*point(780, 474))

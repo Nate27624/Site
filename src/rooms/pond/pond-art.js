@@ -1,11 +1,32 @@
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {assetUrl} from '../../app/asset-url.js';
 
+// Preserve the exact former RGBA hit test in a compact one-byte plane.
+export function createWaterHitMask(rgba){
+ const mask=new Uint8Array(rgba.length/4);
+ for(let i=0,p=0;i<rgba.length;i+=4,p++)mask[p]=Number(rgba[i+3]>190&&rgba[i+2]>rgba[i]+15&&rgba[i+1]>rgba[i]+7);
+ return mask;
+}
+export function waterHitAt(mask,width,height,x,y){
+ x=Math.floor(x);y=Math.floor(y);
+ return !!mask&&x>=0&&y>=0&&x<width&&y<height&&mask[y*width+x]===1;
+}
+
 // Static source preparation owns the illustrated bank, koi cels, plant
 // silhouettes and their authored hit/occlusion paths. Motion and feeding
 // never rebuild this artwork.
 export function createPondArt({accents,pool,requestRepaint}){
  const bank=document.createElement('canvas'),fish=[];
+ let bankBrush,waterMask;
+ const bankContext=()=>bankBrush??=canvas2D(bank,{willReadFrequently:true});
+ function prepareWaterMask(){
+  const [x,y,width,height]=waterMaskBox,rgba=bankContext().getImageData(x,y,width,height).data;
+  waterMask=createWaterHitMask(rgba);
+ }
+ function isOpenPixel(x,y){
+  const [left,top,width,height]=waterMaskBox;
+  return waterHitAt(waterMask,width,height,x-left,y-top);
+ }
 const lilyPads=document.createElement('canvas');
 lilyPads.width=360;lilyPads.height=108;
 // Cache leaf and flower silhouettes from the fish-free pond, in bank pixel space.
@@ -27,7 +48,12 @@ function prepareLilyPads(c){
 bank.width=560;bank.height=320;
 const pondStartup=new Image();
 pondStartup.src=assetUrl('layered/pond-startup-v1.webp');
-const waterShape=new Path2D('M76 683L202 684L242 675L391 670L508 697L516 730L477 756L414 767L354 781L292 763Z');
+const waterVertices=[[76,683],[202,684],[242,675],[391,670],[508,697],[516,730],[477,756],[414,767],[354,781],[292,763]];
+const waterShape=new Path2D(waterVertices.map(([x,y],i)=>(i?'L':'M')+x+' '+y).join('')+'Z');
+const waterX=waterVertices.map(([x])=>x-15),waterY=waterVertices.map(([,y])=>y-605);
+// Only points inside the water path reach the pixel test. Include both
+// endpoint pixels so every former lookup keeps precisely the same result.
+const waterMaskBox=[Math.min(...waterX),Math.min(...waterY),Math.max(...waterX)-Math.min(...waterX)+1,Math.max(...waterY)-Math.min(...waterY)+1];
 // Follow the waterline in screen space. Each slab recedes into the
 // terrace, with its shallow face leaning into the water.
 const rimFootprint=[
@@ -126,7 +152,7 @@ rimLoop.forEach(([x,y],i)=>{
 });
 pondWaterGap.closePath();
 function preparePool(){
- const c=canvas2D(bank);
+ const c=bankContext();
  // The bank retouch, lily cutouts, and koi cel geometry are invariant.
  // Restore the lossless bake and keep all movement/hit logic live.
  if(pondStartup.naturalWidth===560&&pondStartup.naturalHeight===448){
@@ -138,7 +164,7 @@ function preparePool(){
    canvas2D(body).drawImage(pondStartup,362,top,width,47,0,0,width,47);
    fish.push(body);
   }
-  pool.style.opacity='0';
+  pool.style.opacity='0';prepareWaterMask();
   return;
  }
  c.translate(-15,-605);
@@ -191,7 +217,7 @@ function preparePool(){
   fish.push(body);
  }
  prepareLilyPads(c);
- pool.style.opacity='0';requestRepaint()
+ pool.style.opacity='0';prepareWaterMask();requestRepaint()
 }
 function tintSapphireKoi(ctx,w,h){
  const im=ctx.getImageData(0,0,w,h),d=im.data;
@@ -234,5 +260,5 @@ function paintRibbonKoi(ctx){
  ctx.restore();
 }
 
- return {bank,fish,lilyPads,pondStartup,waterShape,pondWaterGap,preparePool};
+ return {bank,bankContext,isOpenPixel,fish,lilyPads,pondStartup,waterShape,pondWaterGap,preparePool};
 }

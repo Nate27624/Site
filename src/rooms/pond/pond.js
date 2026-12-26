@@ -14,7 +14,7 @@ export function registerPondWater({registerSprite,getContext,setContext,getVisua
  const sprite=bindDrawRegistration(registerSprite,3,getContext,enter);
 // The bank, moving fish and falling sheet all use the same local coordinates.
 const pool=$('layered-koi-pond');
-const {bank,fish,lilyPads,pondStartup,waterShape,pondWaterGap,preparePool}=createPondArt({accents,pool,requestRepaint});
+const {bank,bankContext,isOpenPixel,fish,lilyPads,pondStartup,waterShape,pondWaterGap,preparePool}=createPondArt({accents,pool,requestRepaint});
 const pondPellets=[],pondNips=[],koiChase=[null,null],pondClaims=new Set();
 const biteCount=[0,0];
 // Pellets can float for a while. A koi can notice, turn, glide and linger
@@ -24,12 +24,11 @@ let pondToken=0,pondStep=0,pondQuietFeed=[],pondQuietTimer=0;
 const feedSpace=new Path2D('M121 694L244 689L389 682L484 703L493 723L468 744L417 756L355 766L290 746Z');
 function inPondPath(shape,x,y){
  // The bank context is translated back to the atlas origin during preparation.
- return canvas2D(bank).isPointInPath(shape,x-15,y-605);
+ return bankContext().isPointInPath(shape,x-15,y-605);
 }
 function openPondWater(x,y){
  if(!inPondPath(waterShape,x,y))return false;
- const [r,g,b,a]=canvas2D(bank).getImageData(Math.floor(x-15),Math.floor(y-605),1,1).data;
- return a>190&&b>r+15&&g>r+7; // Stones, lily leaves, and the patio are not feeding targets.
+ return isOpenPixel(x-15,y-605); // Stones, lily leaves, and the patio are not feeding targets.
 }
 function pondPoint(e,water){
  const r=water.c.getBoundingClientRect();
