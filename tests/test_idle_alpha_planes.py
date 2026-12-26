@@ -15,14 +15,15 @@ try:
         browser=p.chromium.launch()
         page=browser.new_page(viewport={'width':1344,'height':756})
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-        # Input starts as soon as the stage exists, before source preparation.
+        # Input starts over the sofa (an actual fixed depth receiver) as soon
+        # as the stage exists, before source preparation.
         page.add_init_script("""(()=>{
           window.idlePlaneEvents=0;const tick=()=>{
             const s=document.querySelector('#layered-stage');
             if(!s)return;
             const r=s.getBoundingClientRect();
             s.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',bubbles:true,
-              clientX:r.left+r.width*.48,clientY:r.top+r.height*.59+Math.sin(window.idlePlaneEvents)*2}));
+              clientX:r.left+r.width*.32,clientY:r.top+r.height*.47+Math.sin(window.idlePlaneEvents)*2}));
             window.idlePlaneEvents++;
           };window.idlePlaneTimer=setInterval(tick,50);
         })()""")
