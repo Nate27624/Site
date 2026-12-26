@@ -757,3 +757,24 @@ simulation of a physical Windows driver's graphics or proof of a speedup.
 The lower throttle offers a reproducible additional pressure test for
 small pointer optimizations; keep normal and accelerated emulator
 comparisons separate from it.
+
+### Conservative foreground broad-phase (archived)
+
+A separate prototype precomputed rail envelopes, preserved the original
+per-segment front mask, and deferred irrelevant DOM lookups until a source
+could actually intersect the pointer. The pure oracle matched 273,534
+segment-mask comparisons including near-vertical, edited and edge cases.
+Both compact DPR1 and DPR2.5 fixtures matched all 18 actual pointer poses
+exactly (including foreground rail rasters, object mask paths, receiver
+identity/geometry and pointer bounds). The same 120-step pointer path
+made 10,388→4,911 and 10,405→4,880 layered DOM lookups, respectively.
+The 60,000-query pure rail test matched all masks and took 2.59→1.73 ms
+median in isolation. This does not imply a frame-rate improvement.
+
+In two alternating fully settled warm pairs at 1.5× CPU throttling,
+native/prototype moving medians were 20.75/20.20 FPS, p95 75.00/75.05 ms,
+and 21/21 long tasks; worst movement gap 141.7/216.65 ms. All samples
+met the frame-count gate. The measurable lookup reduction did not
+meaningfully improve wall-clock frame pacing under the workload. The
+prototype is archived rather than defaulted, and the cycle's full
+regression-gated runtime remains unchanged.
