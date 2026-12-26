@@ -1,0 +1,64 @@
+# Sprint 3: source lifetime and stationary player rendering
+
+Changes here are in the engineering candidate, not a deployed Windows fix.
+All timings below are from Linux headless Chromium at a Windows-shaped
+1536 × 791 CSS viewport and DPR 2.5. They do not establish the frame rate
+on a physical Windows laptop.
+
+## Completed engineering changes
+
+- Canonical furniture source dimensions, prepared eligibility and fallback
+  generation strategy are shared by runtime and cache provenance. The
+  five prepared PNGs retained their exact bytes. All 14 registered
+  furniture source rasters and whole fixed-frame screenshots matched
+  across compact, detail and malformed prepared-image fallback fixtures.
+- Benchmark tooling now accepts an explicit CPU slowdown and separates
+  trusted CDP mouse input from synthetic DOM dispatch. It records actual
+  delivered events, issued calls, maximum/p95 frame gaps, long tasks and
+  cumulative readiness-check observations. The parked-pointer protocol
+  records a visible settled player and its shadow receiver. Comparing
+  reports requires the same protocol and artifact identity.
+
+## Trial decisions
+
+| Trial | Exact source or geometry evidence | Decision |
+| --- | --- | --- |
+| Shared concept image | Three image instances to one; two decode calls to one; identical source pixels and composition in three layouts | Not retained: warm startup and CPU-limited movement results mixed. |
+| Direct furniture element decode | Normally exact 14 source rasters | Rejected: invalid-dimension prepared chair briefly reached a permanent texture consumer. The regression now checks the modeled chair as well as its registered image. |
+| Guarded redundant player DOM writes | 2,814 to 1,685 observed mutations in each of two 120-placement fixtures; exact depth/rail geometry | Rejected: two settled CPU-limited warm pairs worsened movement p95 66.8 to 83.3 ms and long tasks 19 to 44. |
+
+## Retaining an unchanged floor shadow
+
+When an animated foreground source requests a new depth pass, the
+stationary player's floor shadow is independent of that source. If
+its coordinates, projection distance, edge attenuation and receiver
+are unchanged and there are no trail particles, the existing visible
+shadow backing is already the correct raster. Retain it rather than
+clear the canvas and recreate the gradient. Hidden/revealed canvases,
+context restoration, movement and every exhaust-containing frame still
+use the native drawing path.
+
+Three actual staged comparisons (1344 × 756 DPR 1 compact, 1536 × 791
+DPR 2.5 compact, 1440 × 900 DPR 2 detail) matched 30 stationary and 62
+movement/trail frames at each layout, including context restoration,
+hide and reveal. The fixed-clock test includes 14–15 genuine particle
+frames per layout. A separate natural one-second stationary sample at
+each of 18 positions preserved the same foreground frame counts and
+watched sources while reducing actual floor-effect clear calls from
+171 to zero. No source animation cadence was reduced.
+
+Two alternating cold/warm trusted-input pairs per artifact at each CPU rate:
+
+| Metric | 1.5× CPU, baseline → retained (cold / warm) | Unthrottled, baseline → retained (cold / warm) |
+| --- | --- | --- |
+| Parked idle FPS | 26.35→25.45 / 27.30→28.95 | 33.80→38.45 / 34.45→33.75 |
+| Parked idle p95 ms | 66.70→66.70 / 58.40→58.35 | 50.00→49.95 / 50.05→50.00 |
+| Moving FPS | 20.90→21.45 / 20.10→21.15 | 27.55→31.75 / 30.15→30.15 |
+| Moving p95 ms | 75.00→66.70 / 75.05→66.70 | 66.65→50.05 / 50.10→58.35 |
+| Moving long tasks | 21.5→16 / 36.5→15.5 | 7.5→4 / 5→5.5 |
+
+All input and frame-count gates passed. Round-to-round host timing
+varies. The repeated tests and exact paint counts support avoiding
+redundant stationary canvas work, not a claim of faster startup or a
+uniform improvement in every movement percentile. Physical Windows
+verification remains outstanding.

@@ -95,7 +95,17 @@ let pendingMove=null,moveFrame=0,processingMove=false,placementSerial=0;
 if(profiling)stage.playerPerformance=()=>{const a=perfSamples.slice();const sorted=a.map(v=>v.work).sort((a,b)=>a-b);return {samples:a.length,framesTotal:perfFrameCount,placementsTotal:perfPlacements,movesTotal:perfMoves,queuedMovesTotal:perfQueuedMoves,meanMoveMs:perfMoves?perfMovementMs/perfMoves:0,coalesced:coalesceInput,meanWorkMs:a.length?a.reduce((n,v)=>n+v.work,0)/a.length:0,p95WorkMs:sorted[Math.max(0,Math.ceil(sorted.length*.95)-1)]||0,slowFrames:a.filter(v=>v.gap>25&&v.gap<100).length,depthMs:a.length?a.reduce((n,v)=>n+v.depth,0)/a.length:0}};
 // Work in integer scene pixels. Keep a small padded window around the
 // shadow and all living trail cels, including distant particles after a dash.
-let fxLeft=0,fxTop=0;
+let fxLeft=0,fxTop=0,paintedStaticShadow=null;
+canvas.addEventListener('contextrestored',()=>{paintedStaticShadow=null;requestFrame()});
+function staticShadowUnchanged(){
+ // Live foreground occlusion may request a frame without changing the
+ // independent floor-shadow raster. Keep that existing backing store;
+ // never retain a frame containing an exhaust particle.
+ return particles.length===0&&shadow&&paintedStaticShadow&&!canvas.hidden&&
+  shadow.x===paintedStaticShadow.x&&shadow.y===paintedStaticShadow.y&&
+  shadow.dist===paintedStaticShadow.dist&&shadow.edge===paintedStaticShadow.edge&&
+  shadow.id===paintedStaticShadow.id;
+}
 function beginEffects(){
  let l=W,t=H,r=0,b=0;
  if(shadow){
@@ -152,6 +162,8 @@ function drawFrame(now){
  if(moved&&turnTime!==null&&last&&!cursor.hidden)requestFrame();
  const depthStart=profiling?performance.now():0;drawObjectDepth(rect);drawRailWindow(rect);const depthMs=profiling?performance.now()-depthStart:0;if(!enabled()||cursor.hidden){canvas.hidden=true;return}
  particles=particles.filter(p=>now-p.born<p.life);
+ if(!staticShadowUnchanged()){
+ paintedStaticShadow=null;
  if(beginEffects()){
  g.save();g.clip(floorClip);if(shadow){const width=17*(1+shadow.dist/180);g.save();g.translate(shadow.x,shadow.y);g.scale(1,.40);const grad=g.createRadialGradient(0,0,0,0,0,width);grad.addColorStop(0,'rgba(30,25,35,'+Math.max(.25,.7-shadow.dist/190)*(shadow.edge??1)+')');grad.addColorStop(.65,'rgba(35,29,39,.22)');grad.addColorStop(1,'rgba(35,29,39,0)');g.fillStyle=grad;g.fillRect(-width,-width,width*2,width*2);g.restore()}
 // A pointer event can arrive after the frame timestamp but before its callback.
@@ -160,6 +172,8 @@ for(const p of particles){
  const frame=p.kind==='smoke'?Math.min(frames.length-1,Math.floor(age*frames.length)):(Math.floor(elapsed/58)+p.seed)%frames.length;
  drawExhaustCel(g,frames[frame],p.x,p.y-(p.kind==='smoke'?8*age:0),p.kind==='smoke'?(age>.65?2:1):p.scale,p.kind==='smoke'?.4*Math.min(1,age*9)*(1-age):.92*Math.min(1,(1-age)/.32))}
 g.restore();g.globalAlpha=1;
+ if(!particles.length&&shadow)paintedStaticShadow={...shadow};
+ }
  }
  if(profiling){perfFrameCount++;perfSamples.push({work:performance.now()-begin,gap,depth:depthMs});if(perfSamples.length>240)perfSamples.shift();canvas.dataset.fire=String(particles.filter(p=>p.kind==='flame').length);canvas.dataset.smoke=String(particles.filter(p=>p.kind==='smoke').length)}
  if(particles.length||((playerDepth.hasLiveRails()||playerDepth.hasLiveDepth())&&animate()))requestFrame()}
