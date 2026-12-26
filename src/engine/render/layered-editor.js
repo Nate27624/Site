@@ -569,7 +569,7 @@ function frame(ms){
 stage.addEventListener('click',e=>{
  if(stage.classList.contains('layout-editing')||e.target.closest('button,details,input,select'))return;
  const matches=objects.filter(o=>{
-  if(o.c.hidden||['library-dust','portal-return','pond-petals','tree-roots','pond-frog','pond-turtle','dome-crown','dome-harness','deck-underside','lounge-beanbag','lounge-media-bay','lounge-wii-console','lounge-snes-console','cherry-soil','cherry-soil-apron','pond-bank-weathering'].includes(o.id))return false;
+  if(o.c.hidden||['library-dust','napping-cat','cat-dreams','portal-return','pond-petals','tree-roots','pond-frog','pond-turtle','dome-crown','dome-harness','deck-underside','lounge-beanbag','lounge-media-bay','lounge-wii-console','lounge-snes-console','cherry-soil','cherry-soil-apron','pond-bank-weathering'].includes(o.id))return false;
   const r=o.c.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return false;
   if(o.id==='water')return pond.canFeed(e,o);

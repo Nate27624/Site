@@ -266,6 +266,7 @@
   "src/rooms/kitchen/kitchen-sprites.js",
   "src/rooms/library/library.js",
   "src/rooms/lounge/media.js",
+  "src/rooms/lounge/cat-sleep.js",
   "src/rooms/mailbox/mailbox.js",
   "src/rooms/observatory/observatory.js",
   "src/rooms/pond/frog.js",
