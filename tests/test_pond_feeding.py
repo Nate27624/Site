@@ -4,6 +4,7 @@ from datetime import datetime, timezone, timedelta
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from browser_fixture import release_root, visit, reload_home, assert_release
 from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
@@ -14,7 +15,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
-root = Path(__file__).resolve().parents[1]
+root = release_root(Path(__file__).resolve().parents[1])
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{server.server_port}/?view=full&v=207&debug=1'+os.environ.get('SITE_QUERY','')
@@ -28,7 +29,7 @@ try:
             errors=[]
             page.on('pageerror',lambda e:errors.append(str(e)))
             page.clock.install(time=datetime(2026,12,21,12,tzinfo=timezone.utc))
-            page.goto(url)
+            visit(page,url)
             stage=page.locator('#layered-stage')
             page.wait_for_function("document.querySelector('#layered-koi-pond').style.opacity==='0'")
             page.clock.pause_at(datetime.fromtimestamp(page.evaluate("Date.now()")/1000,tz=timezone.utc)+timedelta(seconds=2))
@@ -99,7 +100,7 @@ try:
             }""",arg=resting,limit=3000)
             assert page.evaluate('window.bankHitReads')==0, 'Pond hits must use the cached water mask.'
             assert not errors,errors
-            page.close()
+            assert_release(page);page.close()
         browser.close()
 finally:
     server.shutdown()

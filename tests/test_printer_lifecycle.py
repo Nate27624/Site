@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from browser_fixture import release_root, visit, reload_home, assert_release
 from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
@@ -13,7 +14,7 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
-root = Path(__file__).resolve().parents[1]
+root = release_root(Path(__file__).resolve().parents[1])
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{server.server_port}/?view=full&v=180'
@@ -24,7 +25,7 @@ try:
         context = browser.new_context(viewport={'width': 1344, 'height': 756})
         page = context.new_page()
         page.clock.set_fixed_time(start)
-        page.goto(url)
+        visit(page,url)
         page.wait_for_function("document.querySelector('#layered-stage')?.dataset.roomPainted==='true'", timeout=90000)
         printer = page.locator('#layered-lab-core')
         status = page.locator('#printer-status')
@@ -38,7 +39,7 @@ try:
         page.clock.set_fixed_time(start + timedelta(minutes=17))
         expect(status).to_contain_text('50%')
         assert 13 <= int(printer.get_attribute('data-print-layer')) <= 18
-        page.reload()
+        reload_home(page,)
         page.wait_for_function("document.querySelector('#layered-stage')?.dataset.roomPainted==='true'", timeout=90000)
         # An unfinished print is resumed, not erased by a reload.
         expect(printer).to_have_attribute('data-print-model', 'Robot')
@@ -58,7 +59,7 @@ try:
         # A separate visit may pick up the completed print and start the next one.
         later = context.new_page()
         later.clock.set_fixed_time(start + timedelta(hours=3))
-        later.goto(url)
+        visit(later,url)
         later.wait_for_function("document.querySelector('#layered-stage')?.dataset.roomPainted==='true'", timeout=90000)
         next_printer = later.locator('#layered-lab-core')
         expect(next_printer).to_have_attribute('data-print-model', 'Rocket')
@@ -67,7 +68,7 @@ try:
         page.bring_to_front()
         expect(printer).to_have_attribute('data-print-model', 'Robot')
         expect(printer).to_have_attribute('data-print-layer', final_layer)
-        browser.close()
+        assert_release(page);assert_release(later);browser.close()
 finally:
     server.shutdown()
 

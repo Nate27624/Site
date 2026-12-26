@@ -5,6 +5,7 @@ from datetime import datetime,timezone,timedelta
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from browser_fixture import release_root, visit, reload_home, assert_release
 from threading import Thread
 from playwright.sync_api import expect, sync_playwright
 
@@ -14,7 +15,7 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
-root = Path(__file__).resolve().parents[1]
+root = release_root(Path(__file__).resolve().parents[1])
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
 
@@ -26,7 +27,7 @@ try:
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
             page.clock.install(time=datetime(2026,12,21,12,tzinfo=timezone.utc))
-            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full'+os.environ.get('SITE_QUERY',''))
+            visit(page,f'http://127.0.0.1:{server.server_port}/?view=full'+os.environ.get('SITE_QUERY',''))
             stage = page.locator('#layered-stage')
             player = stage.locator('#layered-player')
             cup_table = stage.locator('#layered-coffee-table')
@@ -131,7 +132,7 @@ try:
             expect(stage).to_have_attribute('data-lounge-pet', 'left')
             assert not errors, errors
             assert stage.evaluate("s=>!s.sceneV2Stats||s.sceneV2Stats().active")
-            page.close()
+            assert_release(page);page.close()
         browser.close()
 finally:
     server.shutdown()

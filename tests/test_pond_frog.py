@@ -2,6 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from browser_fixture import release_root, visit, reload_home, assert_release
 from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
@@ -12,7 +13,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
-root = Path(__file__).resolve().parents[1]
+root = release_root(Path(__file__).resolve().parents[1])
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{server.server_port}/?view=full&v=208'
@@ -26,7 +27,7 @@ try:
             page = browser.new_page(viewport=viewport, reduced_motion=reduced, has_touch=touch, is_mobile=touch)
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
-            page.goto(url)
+            visit(page,url)
             stage = page.locator('#layered-stage')
             raw_hit = page.locator('#layered-pond-frog-hit')
             button = page.get_by_role('button', name='Make the pond frog jump into the water')
@@ -73,11 +74,11 @@ try:
             assert len(page.evaluate('window.frogStates')) == n
             assert flight.evaluate('c=>c.toDataURL()') == before
             if via == 'mouse':
-                page.reload()
+                reload_home(page,)
                 expect(stage).to_have_attribute('data-pond-frog', 'perched')
                 expect(button).to_be_visible()
             assert not errors, errors
-            page.close()
+            assert_release(page);page.close()
         browser.close()
 finally:
     server.shutdown()

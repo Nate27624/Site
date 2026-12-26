@@ -23,12 +23,14 @@ assert parsed["move"]["presentation"]["fps"]==60
 assert parsed["move"]["input_next_presentation_proxy"]["p95_ms"]==15.67
 assert frame_metrics([0,16666,16666,33000,200000],0,250000)["over_100ms"]==1
 row={"trial":0,"cache":"cold","errors":[],"candidate_active":True,"fallbacks":[],
-     "interactions":{"feed":True,"menu_close":True},"startup":{"ready_ms":900,"first_pointer_ms":45},"trace":parsed}
+     "interactions":dict.fromkeys(("trusted_motion","pond_feed","menu_open","menu_close","mug_lift","mug_return"),True),"startup":{"ready_ms":900,"first_pointer_ms":45},"trace":parsed}
 row["lab_failures"]=lab_checks(row)
 assert not row["lab_failures"]
 assert not aggregate([row],5)["lab_gate_pass"]
 rows=[dict(row,trial=i,cache=c) for i in range(5) for c in ("cold","warm")]
 assert aggregate(rows,5)["lab_gate_pass"]
+assert not aggregate([row]*10,5)["lab_gate_pass"]
+assert lab_checks(dict(row,interactions={}))
 rows[3]=dict(rows[3],lab_failures=["move: worst gap"])
 assert not aggregate(rows,5)["lab_gate_pass"]
 row["trace"]["move"]["presentation"]["worst_ms"]=180

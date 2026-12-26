@@ -2,11 +2,12 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from browser_fixture import release_root, visit, reload_home, assert_release
 from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
 
-root=Path(__file__).resolve().parents[1]
+root=release_root(Path(__file__).resolve().parents[1])
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*_): pass
 
@@ -19,7 +20,7 @@ try:
             page=browser.new_page(viewport={'width':1344,'height':756},reduced_motion=mode)
             errors=[]
             page.on('pageerror',lambda e:errors.append(str(e)))
-            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=234')
+            visit(page,f'http://127.0.0.1:{server.server_port}/?view=full&v=234')
             room=page.locator('#arched-kitchen')
             expect(room).to_be_visible()
             expect(room.locator('[data-kitchen-part="pastry-chef"]')).to_have_count(0)
@@ -66,7 +67,7 @@ try:
                 if mode=='no-preference':
                     expect(stool).to_have_attribute('data-compression','0')
             assert not errors,errors
-            page.close()
+            assert_release(page);page.close()
         browser.close()
 finally:
     server.shutdown()

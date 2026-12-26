@@ -3,6 +3,7 @@ from datetime import datetime, timezone, timedelta
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from browser_fixture import release_root, visit, reload_home, assert_release
 from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
@@ -13,7 +14,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
-root = Path(__file__).resolve().parents[1]
+root = release_root(Path(__file__).resolve().parents[1])
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{server.server_port}/?view=full&v=213'
@@ -27,7 +28,7 @@ try:
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
             page.clock.install(time=datetime(2026,12,21,12,tzinfo=timezone.utc))
-            page.goto(url)
+            visit(page,url)
             stage = page.locator('#layered-stage')
             shore = page.locator('#layered-tree-roots')
             turtle = page.locator('#layered-pond-turtle')
@@ -120,7 +121,7 @@ try:
             expect(stage).to_have_attribute('data-pond-turtle', 'posed')
             expect(stage).to_have_attribute('data-pond-frog', 'perched')
             assert not errors,errors
-            page.close()
+            assert_release(page);page.close()
         browser.close()
 finally:
     server.shutdown()

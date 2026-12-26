@@ -12,10 +12,11 @@ def percentile(values, q):
 
 def frame_metrics(timestamps, start, stop):
     """Chrome presentation ticks, not JS callback counts; timestamps are µs."""
+    if stop<=start:raise ValueError("Invalid phase duration")
     ticks = sorted(set(t for t in timestamps if start <= t < stop))
     gaps = [(b - a) / 1000 for a, b in zip(ticks, ticks[1:])]
     return {
-        "frames": len(ticks), "fps": round(len(ticks) * 1e6 / (stop-start), 2),
+        "frames": len(ticks), "first_present_ms": round((ticks[0]-start)/1000,2) if ticks else None, "fps": round(len(ticks) * 1e6 / (stop-start), 2),
         "p50_ms": percentile(gaps, .5), "p95_ms": percentile(gaps, .95),
         "p99_ms": percentile(gaps, .99), "worst_ms": round(max(gaps), 2) if gaps else None,
         "over_100ms": sum(g > 100 for g in gaps),
@@ -88,11 +89,13 @@ def lab_checks(run):
     if run["errors"]:fail.append("Page errors or asset failures")
     if not run["candidate_active"]:fail.append("Shared scene compositor not active at end")
     if run["fallbacks"]:fail.append("Scene returned to native fallback during real input")
-    if not all(run["interactions"].values()):fail.append("One or more interaction checks failed")
+    required={"trusted_motion","pond_feed","menu_open","menu_close","mug_lift","mug_return"}
+    if not required<=run["interactions"].keys() or not all(run["interactions"].values()):fail.append("One or more interaction checks missing or failed")
     startup=run["startup"]
     at_most("Full presentation readiness (ms)",startup["ready_ms"],2000 if run["cache"]=="cold" else 1500)
     at_most("First visible pointer after dispatch (ms)",startup["first_pointer_ms"],150)
     p=run["trace"]["startup"]["presentation"]
+    at_most("Startup first presentation (ms)",p["first_present_ms"],500)
     at_most("Startup >100ms gaps",p["over_100ms"],1)
     at_most("Startup worst presented gap (ms)",p["worst_ms"],150)
     for phase,min_fps,max_p95,max_p99 in [("move",58,20,33.4),("quiet",None,33.4,50),("idle",55,33.4,50),("overlap",55,33.4,50)]:
@@ -112,7 +115,7 @@ def aggregate(rows,runs):
             failures.append({"trial":row["trial"],"cache":row["cache"],"reason":problem})
     required=runs*2
     complete = len(rows)==required and runs>=5 and all(
-        sum(row["cache"]==mode for row in rows)==runs for mode in ("cold","warm"))
+        {row["trial"] for row in rows if row["cache"]==mode}==set(range(runs)) for mode in ("cold","warm"))
     def safe_median(values):
         values=[v for v in values if v is not None]
         return median(values) if values else None

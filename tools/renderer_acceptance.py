@@ -100,9 +100,11 @@ def run(page, url, trial, cache, candidate, output, duration, keep):
     cdp.on('Tracing.tracingComplete',lambda e:done.append(e['stream']))
     cdp.send('Tracing.start',{'categories':CATEGORIES,'transferMode':'ReturnAsStream'})
     try:
+        navigation_started=time.monotonic()
         page.goto(url,wait_until='domcontentloaded',timeout=90000)
         if '/try/' in url:page.wait_for_url('**/?*batch=*',timeout=30000)
         stage=page.locator('#layered-stage');rect=stage.bounding_box(timeout=30000)
+        first_input_wall_ms=round((time.monotonic()-navigation_started)*1000,2)
         if not rect:raise RuntimeError('No stage')
         initial_issued=travel(page,rect,[(.49,.6),(.59,.55),(.45,.66),(.25,.78)],3.2)
         page.wait_for_function("document.querySelector('#layered-stage')?.dataset.scenePainted==='true'",timeout=90000)
@@ -114,6 +116,7 @@ def run(page, url, trial, cache, candidate, output, duration, keep):
          new MutationObserver(()=>{if(s.dataset.sceneV2==='native-fallback')t.fallback.push(performance.now())})
            .observe(s,{attributes:true,attributeFilter:['data-scene-v2']});
          return {ready_ms:ready?.startTime??null,first_pointer_ms:t.firstVisible===null?null:t.firstVisible-t.firstMove,moves:t.moves};}""",candidate)
+        startup['navigation_to_first_input_ms']=first_input_wall_ms
         rect=stage.bounding_box()
         mark(page,'move-start')
         issued=travel(page,rect,[(.18,.72),(.44,.61),(.68,.54),(.83,.73),(.52,.76),(.23,.42),(.50,.54)],duration)
@@ -166,6 +169,7 @@ def main():
     p.add_argument('--chrome-channel')
     p.add_argument('--keep-traces',action='store_true')
     a=p.parse_args()
+    if a.runs<1 or a.duration<=0 or a.runs>=5 and a.duration<10:p.error("Formal sampling requires ten seconds of movement and at least five pairs")
     a.output.mkdir(parents=True,exist_ok=True)
     roots={'baseline':a.baseline.resolve(),'candidate':a.candidate.resolve()}
     servers={k:server_for(v) for k,v in roots.items()}

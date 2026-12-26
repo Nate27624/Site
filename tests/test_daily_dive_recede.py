@@ -2,9 +2,10 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
+from browser_fixture import release_root, visit, reload_home, assert_release
 from threading import Thread
 from playwright.sync_api import sync_playwright,expect
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=release_root(Path(__file__).resolve().parents[1])
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*_):pass
 server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT)))
@@ -14,7 +15,7 @@ try:
         browser=p.chromium.launch()
         page=browser.new_page(viewport={'width':1344,'height':756})
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-        page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&render=light',wait_until='domcontentloaded')
+        visit(page,f'http://127.0.0.1:{server.server_port}/?view=full&render=light',wait_until='domcontentloaded')
         host=page.locator('#daily-deep-dive');trigger=host.locator('.trigger');menu=host.locator('dialog')
         trigger.hover();page.wait_for_function("document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').classList.contains('settled')")
         # Actual pointer movement away after visiting the body of the menu.
@@ -63,6 +64,6 @@ try:
         trigger.press('Enter');expect(menu).to_be_visible()
         page.keyboard.press('Escape');expect(menu).to_be_hidden()
         assert not errors,errors
-        page.close();browser.close()
+        assert_release(page);page.close();browser.close()
 finally:server.shutdown();server.server_close()
 print('Daily Dive title and splash descend together, reverse together, and return to the original background state.')

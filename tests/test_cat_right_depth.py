@@ -2,6 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from browser_fixture import release_root, visit, reload_home, assert_release
 from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
@@ -12,7 +13,7 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
-root = Path(__file__).resolve().parents[1]
+root = release_root(Path(__file__).resolve().parents[1])
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
 
@@ -30,7 +31,7 @@ try:
             page = browser.new_page(viewport={'width': 1344, 'height': 756}, reduced_motion=motion)
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
-            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full')
+            visit(page,f'http://127.0.0.1:{server.server_port}/?view=full')
             stage = page.locator('#layered-stage')
             player = stage.locator('#layered-player')
             cat = stage.locator('#layered-napping-cat')
@@ -82,7 +83,7 @@ try:
             assert cat.bounding_box() == original_cat
             assert stage.evaluate("s=>!s.sceneV2Stats||s.sceneV2Stats().active")
             assert not errors, errors
-            page.close()
+            assert_release(page);page.close()
         browser.close()
 finally:
     server.shutdown()

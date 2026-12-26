@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from browser_fixture import release_root, visit, reload_home, assert_release
 from threading import Thread
 
 from playwright.sync_api import sync_playwright
@@ -13,7 +14,7 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
-root = Path(__file__).resolve().parents[1]
+root = release_root(Path(__file__).resolve().parents[1])
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
 
@@ -25,7 +26,7 @@ try:
             now = datetime(2025, 1, 1, 12)
             page.clock.install(time=now)
             page.clock.pause_at(now+timedelta(seconds=1))
-            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full')
+            visit(page,f'http://127.0.0.1:{server.server_port}/?view=full')
             page.clock.run_for(650)
             stage = page.locator('#layered-stage')
             player = stage.locator('#layered-player')
@@ -60,7 +61,7 @@ try:
             assert player.is_visible()
             assert player.evaluate("(player) => player.style.scale") == ''
             assert player.bounding_box()['x'] > seated['x'] + 36
-            page.close()
+            assert_release(page);page.close()
         browser.close()
 finally:
     server.shutdown()

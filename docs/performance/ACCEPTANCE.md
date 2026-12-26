@@ -180,3 +180,20 @@ down, where, and what functionality could regress), paired evidence,
 and a decision: keep, revise, or revert. Prioritize real startup and
 sustained smoothness over new cosmetic features while this problem is
 unresolved.
+
+### Exact-build interaction group
+
+The first eleven existing interaction tests now have an explicit staged
+release mode (no module rewriting). For a candidate that uses the
+current /try/ policy, run:
+
+```sh
+REALM_BUILD_DIR=/path/to/staged-candidate python tools/run_tests.py --group release
+```
+
+This mode verifies the actual versioned JS/CSS and shared renderer on
+each visit, observes native fallback after readiness, and fails if the
+renderer is no longer active at the end of each scenario. The original
+source/hook tests remain separate; they cannot count as this release
+check. More interactions will migrate to this mode as their actual
+production-facing assertions are established.

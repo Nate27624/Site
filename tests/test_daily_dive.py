@@ -2,6 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from browser_fixture import release_root, visit, reload_home, assert_release
 from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
@@ -12,7 +13,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
-root = Path(__file__).resolve().parents[1]
+root = release_root(Path(__file__).resolve().parents[1])
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(root)))
 Thread(target=server.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{server.server_port}/?view=full&v=215'
@@ -34,7 +35,7 @@ try:
             page = browser.new_page(**opts)
             errors = []
             page.on('pageerror', lambda e: errors.append(str(e)))
-            page.goto(url)
+            visit(page,url)
             expect(page.locator('#layered-stage')).to_be_visible()
             header=page.locator('#hud-panel')
             name = header.locator('header h1')
@@ -409,7 +410,7 @@ try:
                 page.keyboard.press('Escape')
                 expect(menu).to_be_hidden()
             assert not errors, errors
-            page.close()
+            assert_release(page);page.close()
         browser.close()
 finally:
     server.shutdown()
