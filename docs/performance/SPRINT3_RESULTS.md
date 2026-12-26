@@ -188,3 +188,26 @@ tail latency improved in three of four conditions with no increase in
 the fourth. Median FPS, especially cold unthrottled and warm slowed,
 is mixed rather than universally faster. Do not infer physical Windows
 performance or deploy solely on these results.
+
+### Isolated invisible player-effect backing (held)
+
+Tested only the 128×128 initial hidden effect canvas against the
+combined independent-depth candidate. First visible effect pixels,
+dimensions, registration, and shadow state matched exactly in three
+layouts in both software and accelerated SwiftShader. The retained
+floor-shadow/exhaust regression also passed. The requested initial
+context area falls by 999,680 logical pixels, not measured GPU
+residency.
+
+Three alternating cold/warm startup pairs per compositor:
+
+| Metric, baseline → trial (cold / warm) | Software | Accelerated SwiftShader |
+| --- | --- | --- |
+| Scene-ready (ms) | 1064→1078 / 945→972 | 8904→9744 / 3410→3332 |
+| Worst startup gap (ms) | 150→167 / 150→150 | 2433→2217 / 767→900 |
+| Early pointer delay (ms) | 14.9→14.1 / 3.7→8.4 | 13.5→11.9 / 17.7→18.0 |
+
+The isolated smaller backing does not reproduce the striking early
+probe improvement from the combined scratch experiment. Cold
+accelerated readiness and warm frame gaps regress, so the trial is
+held and the exact previous renderer remains in the candidate.
