@@ -215,6 +215,8 @@
   "src/engine/render/host-crop.js",
   "src/engine/render/layered-editor.js",
   "src/engine/render/live-batches.js",
+  "src/engine/render/gpu-batch-surface.js",
+  "src/engine/render/dom-batches.js",
   "src/engine/render/presentation-safety.js",
   "src/engine/render/rail-material.js",
   "src/engine/render/room-drawing.js",

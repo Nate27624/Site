@@ -41,7 +41,7 @@ def fingerprint():
 
 def configuration():
     # Exact execution modes matter when resuming real-art or opt-in tests.
-    config={name:os.environ.get(name) for name in ('SITE_REAL_ART','REALM_SNAPSHOT_MODE','REALM_TEST_FALLBODY','REALM_BATCH_MODE','SITE_QUERY')}
+    config={name:os.environ.get(name) for name in ('SITE_REAL_ART','REALM_SNAPSHOT_MODE','REALM_TEST_FALLBODY','REALM_BATCH_MODE','SITE_QUERY','REALM_TEST_NO_WEBGL','REALM_GPU_HIGH_DPI','REALM_GPU_BATCH_MODE')}
     output=os.environ.get('REALM_BUILD_DIR')
     if output:
         from compare_scene import build_digest

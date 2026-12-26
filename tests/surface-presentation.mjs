@@ -10,6 +10,8 @@ assert.equal(presentationMode(null,'bitmap'),'bitmap');
 assert.equal(presentationMode('live','bitmap'),'live');
 assert.equal(presentationMode('live-dirty','bitmap'),'live-dirty');
 assert.equal(presentationMode('live-screen','image'),'live-screen');
+assert.equal(presentationMode('gpu-screen','bitmap'),'gpu-screen');
+assert.equal(presentationMode('dom','image'),'dom');
 const a=createSurfacePresentation({batch:null,surface:null}),b=createSurfacePresentation({batch:'invalid',surface:'invalid'});
 assert.equal(a,b,'normal presentation should reuse a single no-op backend');
 assert.doesNotThrow(()=>{a.beforeHide();a.beforePaint();a.update()});

@@ -3,6 +3,7 @@ import {planStaticBatches} from './static-batch-plan.js';
 import {onVisualPaint} from './visual-paint-signal.js';
 import {intersectRect,unionRect,addDirtyRegion} from './dirty-regions.js';
 import {isControlSurface} from './presentation-safety.js';
+import {createGpuBatchSurface} from './gpu-batch-surface.js';
 
 // Experimental retained source + dirty-region display compositor. Original
 // canvases remain in their original positions for hit/depth testing. Only
@@ -19,11 +20,12 @@ const visualStyleKey=c=>[c.hidden,c.style.left,c.style.top,c.style.width,c.style
  c.style.transform,c.style.transformOrigin,c.style.scale,c.style.rotate,c.style.opacity,c.style.filter,
  c.style.clipPath,c.style.maskImage,c.style.animation].join('|');
 
-export function createLiveBatches({stage,objects,compactRaster,enabled,sparse=false,screenSpace=false}){
+export function createLiveBatches({stage,objects,compactRaster,enabled,sparse=false,screenSpace=false,gpu=false,gpuSnap=false}){
  const noop={beforeHide(){},update(){}};
  if(!enabled)return noop;
- const records=new Map(objects.map(o=>[o.c,o])),bySource=new Map(),dirty=new Map();
- let groups=[],planned=false,retryAt=0,firstReady=null,queued=false,observer=null,copies=0,paints=0,copiedPixels=0,paintedPixels=0,eligibleCount=0,candidateCount=0;
+ const records=new Map(objects.map(o=>[o.c,o])),bySource=new Map(),dirty=new Map(),changed=new Map();
+ let groups=[],planned=false,gpuFailed=false,retryAt=0,firstReady=null,queued=false,observer=null,copies=0,paints=0,copiedPixels=0,paintedPixels=0,eligibleCount=0,candidateCount=0,lastInput=-Infinity;
+ if(gpu)for(const event of ['pointermove','pointerdown','keydown'])window.addEventListener(event,()=>{lastInput=performance.now();},{passive:true});
  const density=compactRaster?1:2;let deviceDensity=globalThis.devicePixelRatio||1;
  const drawDensity=screenSpace?1:density;
  function stats(){
@@ -34,16 +36,22 @@ export function createLiveBatches({stage,objects,compactRaster,enabled,sparse=fa
  function restore(){
   observer?.disconnect();observer=null;
   for(const group of groups){
+   group.gpuSurface?.dispose();
    group.canvas.remove();
    for(const {o,visibility} of group.members){
     if(visibility)o.c.style.visibility=visibility;else o.c.style.removeProperty('visibility');
    }
   }
-  groups=[];bySource.clear();dirty.clear();planned=false;firstReady=null;retryAt=performance.now()+800;stats();
+  groups=[];bySource.clear();dirty.clear();changed.clear();planned=false;firstReady=null;retryAt=performance.now()+800;stats();
  }
- function render(group,rect){
+ function render(group,rect,dirtySources=null){
   const {ctx,box,members}=group;
   const region=rect||box;
+  if(group.gpuSurface){
+   if(!group.gpuSurface.draw(region,dirtySources))return false;
+   paints++;paintedPixels+=region.w*region.h;
+   return true;
+  }
   ctx.save();ctx.setTransform(drawDensity,0,0,drawDensity,-box.x*drawDensity,-box.y*drawDensity);
   ctx.clearRect(region.x,region.y,region.w,region.h);
   ctx.beginPath();ctx.rect(region.x,region.y,region.w,region.h);ctx.clip();
@@ -61,15 +69,19 @@ export function createLiveBatches({stage,objects,compactRaster,enabled,sparse=fa
    copies++;
   }
   ctx.restore();paints++;paintedPixels+=region.w*region.h*drawDensity*drawDensity;
+  return true;
  }
  function flush(){
   queued=false;
-  for(const [group,regions] of dirty)if(groups.includes(group))for(const rect of regions)render(group,rect);
-  dirty.clear();
+  for(const [group,regions] of dirty)if(groups.includes(group))for(const [index,rect] of regions.entries()){
+   if(!render(group,rect,index===0?changed.get(group):null)){if(gpu)gpuFailed=true;restore();return;}
+  }
+  dirty.clear();changed.clear();
  }
  onVisualPaint(canvas=>{
   const item=bySource.get(canvas);if(!item)return;
   const previous=dirty.get(item.group);
+  if(gpu){const sources=changed.get(item.group)||new Set();sources.add(canvas);changed.set(item.group,sources);}
   const b=item.box,rect=screenSpace?{x:Math.floor(b.x),y:Math.floor(b.y),
    w:Math.ceil(b.x+b.w)-Math.floor(b.x),h:Math.ceil(b.y+b.h)-Math.floor(b.y)}:b;
   dirty.set(item.group,sparse?addDirtyRegion(previous,rect):[unionRect(previous?.[0],rect)]);
@@ -88,7 +100,11 @@ export function createLiveBatches({stage,objects,compactRaster,enabled,sparse=fa
     (style.transform==='none'||style.transform==='matrix(1, 0, 0, 1, 0, 0)')&&
     (style.scale==='none'||style.scale==='1')&&style.rotate==='none'&&el.getAnimations().length===0);
    const r=screenSpace&&eligible?el.getBoundingClientRect():null;
-   const displayBox=r?{x:r.left*deviceDensity,y:r.top*deviceDensity,w:r.width*deviceDensity,h:r.height*deviceDensity}:box;
+   let displayBox=r?{x:r.left*deviceDensity,y:r.top*deviceDensity,w:r.width*deviceDensity,h:r.height*deviceDensity}:box;
+   if(r&&gpuSnap){
+    const x=Math.round(r.left*deviceDensity),y=Math.round(r.top*deviceDensity);
+    displayBox={x,y,w:Math.round(r.right*deviceDensity)-x,h:Math.round(r.bottom*deviceDensity)-y};
+   }
    return {el,o,box,displayBox,z,order,eligible,rect:box?{left:box.x,top:box.y,right:box.x+box.w,bottom:box.y+box.h}:null};
   });
   // Hidden shadow and landing/dive surfaces have known future receiver
@@ -99,15 +115,19 @@ export function createLiveBatches({stage,objects,compactRaster,enabled,sparse=fa
   for(const z of barriers)layers.push({z,order:Infinity,eligible:false,rect:null});
   layers.sort((a,b)=>a.z-b.z||a.order-b.order);
   eligibleCount=layers.filter(l=>l.eligible).length;
-  const candidates=planStaticBatches(layers,{expanded:false,areaRatio:1.7});candidateCount=candidates.length;
+  let candidates=planStaticBatches(layers,{expanded:false,areaRatio:1.7});candidateCount=candidates.length;
+  // Bound GPU context count and prioritize groups removing most surfaces.
+  if(gpu)candidates=[...candidates].sort((a,b)=>b.length-a.length).slice(0,4);
+  let gpuPixels=0;
   for(const members of candidates){
    let box=members.reduce((r,m)=>unionRect(r,m.displayBox),null);
    if(screenSpace){
     const x=Math.floor(box.x),y=Math.floor(box.y);
     box={x,y,w:Math.ceil(box.x+box.w)-x,h:Math.ceil(box.y+box.h)-y};
    }
-   if(box.w*box.h*drawDensity*drawDensity>500000)continue;
-   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+   const area=box.w*box.h*drawDensity*drawDensity;
+   if(area>(gpu?1000000:500000)||gpu&&gpuPixels+area>2000000)continue;
+   const canvas=document.createElement('canvas'),ctx=gpu?null:canvas.getContext('2d');
    canvas.width=box.w*drawDensity;canvas.height=box.h*drawDensity;
    canvas.dataset.liveBatch='true';canvas.dataset.members=members.map(m=>m.o.id).join(' ');
    canvas.setAttribute('aria-hidden','true');
@@ -117,7 +137,13 @@ export function createLiveBatches({stage,objects,compactRaster,enabled,sparse=fa
    Object.assign(canvas.style,{position:'absolute',pointerEvents:'none',...display,zIndex:String(members[0].z)});
    if(screenSpace){canvas.dataset.screenOrigin=box.x+' '+box.y;canvas.dataset.screenDensity=String(deviceDensity);}
    const group={canvas,ctx,box,members:members.map(m=>({o:m.o,box:m.displayBox,visibility:m.el.style.visibility,imageRendering:getComputedStyle(m.el).imageRendering}))};
-   render(group);
+   if(gpu){
+    group.gpuSurface=createGpuBatchSurface(canvas,group.members,box,()=>{gpuFailed=true;restore();});
+    if(!group.gpuSurface)continue;
+    canvas.dataset.gpuBatch='true';if(gpuSnap)canvas.dataset.gpuSnap='true';
+   }
+   if(!render(group)){group.gpuSurface?.dispose();continue;}
+   if(gpu)gpuPixels+=area;
    members[0].el.before(canvas);
    for(const member of group.members){member.o.c.style.visibility='hidden';bySource.set(member.o.c,{group,box:member.box});}
    groups.push(group);
@@ -140,12 +166,12 @@ export function createLiveBatches({stage,objects,compactRaster,enabled,sparse=fa
  document.addEventListener('input',restore);
  window.addEventListener('resize',restore);
  if(screenSpace)window.addEventListener('scroll',restore,true);
- stage.liveBatchStats=()=>({groups:groups.length,members:bySource.size,paints,copies,copiedPixels,paintedPixels,sparse,screenSpace,eligible:eligibleCount,candidates:candidateCount,planned});
+ stage.liveBatchStats=()=>({groups:groups.length,members:bySource.size,paints,copies,copiedPixels,paintedPixels,sparse,screenSpace,gpu,gpuSnap,eligible:eligibleCount,candidates:candidateCount,planned,gpuStats:groups.map(g=>g.gpuSurface?.stats()).filter(Boolean)});
  stats();
  return {
   beforeHide(o){if(bySource.has(o.c))restore();},
   update(ms){
-   if(planned||document.hidden||stage.classList.contains('layout-editing')||
+   if(planned||gpuFailed||document.hidden||gpu&&performance.now()-lastInput<350||stage.classList.contains('layout-editing')||
      stage.dataset.foundation!=='raw'||!stage.hasAttribute('data-room-painted')||
      stage.dataset.furnitureReady!=='true'||!stage.querySelector('#arched-kitchen'))return;
    if(firstReady===null)firstReady=ms;

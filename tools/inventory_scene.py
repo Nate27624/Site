@@ -18,13 +18,13 @@ class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
-def inventory(root, output, query="", width=1344, height=756, render="detail", freeze_css=False):
+def inventory(root, output, query="", width=1344, height=756, render="detail", freeze_css=False, dpr=1):
     server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(root)))
     Thread(target=server.serve_forever,daemon=True).start()
     try:
         with sync_playwright() as p:
             browser=p.chromium.launch()
-            page=browser.new_page(viewport={"width":width,"height":height},reduced_motion="reduce")
+            page=browser.new_page(viewport={"width":width,"height":height},device_scale_factor=dpr,reduced_motion="reduce")
             page.clock.set_fixed_time(datetime(2026,12,21,19,0,tzinfo=timezone.utc))
             page.add_init_script("(()=>{let s=20261221;Math.random=()=>{s=(1664525*s+1013904223)>>>0;return s/4294967296}})()")
             errors=[]
@@ -51,8 +51,10 @@ def inventory(root, output, query="", width=1344, height=756, render="detail", f
             # Fixed-clock visual fixtures need the readiness signal, not
             # a wall-clock PerformanceEntry (the virtual clock may omit it).
             complete_scene(page,timestamp=False)
-            if 'batch=live' in query:
+            if 'batch=live' in query or 'batch=gpu-screen' in query or 'batch=gpu-snap' in query:
                 page.wait_for_function("document.querySelector('#layered-stage').liveBatchStats?.().planned===true",timeout=90000)
+            if 'batch=dom' in query:
+                page.wait_for_function("document.querySelector('#layered-stage').domBatchStats?.().planned===true",timeout=90000)
             if freeze_css:
                 page.evaluate("()=>document.getAnimations().forEach(a=>{a.currentTime=0;a.pause()})")
             data=page.evaluate("""()=>{const stage=document.querySelector('#layered-stage');
@@ -71,7 +73,7 @@ def inventory(root, output, query="", width=1344, height=756, render="detail", f
                   kitchenParts:Array.from(window.kitchenRig?.parts||[]).map(p=>({id:p.id,group:p.group,x:p.x,y:p.y,visible:p.visible}))||[]};
             }""")
             assert not errors,errors
-            data["fixture"]={"query":query,"width":width,"height":height,"render":render,"cssNormalized":freeze_css}
+            data["fixture"]={"query":query,"width":width,"height":height,"dpr":dpr,"render":render,"cssNormalized":freeze_css}
             output.parent.mkdir(parents=True,exist_ok=True)
             output.write_text(json.dumps(data,indent=2)+"\n")
             print(f"Recorded {len(data['visuals'])} visuals, {len(data['controls'])} stage controls, {len(data['kitchenParts'])} kitchen parts")
@@ -88,7 +90,9 @@ if __name__=="__main__":
     parser.add_argument("--query",default="")
     parser.add_argument("--width",type=int,default=1344)
     parser.add_argument("--height",type=int,default=756)
+    parser.add_argument("--dpr",type=float,default=1)
     parser.add_argument("--render",choices=["light","detail"],default="detail")
     parser.add_argument("--freeze-css",action="store_true",help="Normalize CSS animations at capture, never in live runtime")
     args=parser.parse_args()
-    inventory(args.root.resolve(),args.output,args.query,args.width,args.height,args.render,args.freeze_css)
+    if not 0<args.dpr<float('inf'):parser.error('DPR must be finite and positive')
+    inventory(args.root.resolve(),args.output,args.query,args.width,args.height,args.render,args.freeze_css,args.dpr)

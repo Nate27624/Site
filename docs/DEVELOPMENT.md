@@ -123,6 +123,18 @@ out of the default profile unless matched visual, interaction and frame-time
 checks justify adopting it. `tools/trace_scene.py --viewport 1536x791 --dpr 2.5`
 supports a high-density synthetic profile; it does not claim a hardware test.
 
+`batch=gpu-screen` tests texture-retained WebGL2 grouping of eligible
+compact scene surfaces in device pixels. Original source canvases retain
+editing, depth and hit-test ownership. The renderer bounds context and
+physical texture allocation, uploads only changed source textures, and
+restores originals on unsupported or lost contexts. This option is not a
+production preset. `tests/test_gpu_batch_surface.py` and
+`tests/test_gpu_live_batches.py` check source-over, dirty updates and fallback;
+`REALM_TEST_NO_WEBGL=1` exercises unavailable-context restoration. Software
+SwiftShader can validate WebGL correctness but is not an integrated-GPU
+performance measurement. Compare actual displayed pixels, not merely source
+texture equality, before considering any default.
+
 
 
 For a long unattended validation, keep one JSON report and per-test logs:
