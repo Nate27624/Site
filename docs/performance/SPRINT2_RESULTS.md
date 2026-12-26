@@ -130,6 +130,16 @@ forced readback fell 64.75→43.95 and 63.9→42.7 ms respectively. This is an
 isolated native software-Chromium microbenchmark, not a whole-scene or
 physical-device result.
 
+The next three-pair whole-startup comparison measured the actual staged
+pre-masonry room checkpoint (0f14f9cf9b4f) against the exact masonry/player
+checkpoint (c24d5bb8cf53), with 25 ms simulated latency and 20 Mbps. Cold
+complete-scene median fell from 2872 to 2828 ms, longest task 107→95 ms and
+max gap stayed 150 ms. Warm complete scene was slower (955→1162 ms), but
+largest frame gap fell 216→150 ms and early input delay 9.8→6.8 ms; longest
+task 109→116 ms. The older build did not instrument the masonry phase, so
+the isolated exact-byte microbenchmark remains the evidence for its
+renderer improvement, not this mixed whole-startup comparison.
+
 ## Expanded mixed surface bands
 
 An experimental renderer grouped 90 independent logical sources while
@@ -173,6 +183,35 @@ native masks already have no explicit canvas. This small software-compositor
 gain does not establish substantially smoother real-device interaction or
 startup. Archive the experiment, retain native receiver shadows, and avoid
 adding a second unproven default or another experimental runtime path.
+
+## Deferred experimental backend loading
+
+The ordinary route has no use for the experimental presentation factories.
+Two staged prototypes successfully removed approximately 22 KB of diagnostic
+JavaScript from the initial evaluation graph (about 5.5% of the 400 KB
+native entry). The first used content-hashed split chunks and introduced
+one small required shared request. The second used an explicit deferred
+bundle with the existing visual-paint subscription injected, preserving a
+single normal-route request. Both verified zero optional requests on native
+and detail-only routes, actual opt-in batch activation, missing-bundle native
+fallback, and the exact staged production smoke suite.
+
+Three alternating cold/warm startup pairs per experiment, 25 ms simulated
+latency and 20 Mbps at 1536×791, DPR 2.5:
+
+| Median | Native (split comparison) | Split | Native (single comparison) | Single deferred |
+| --- | ---: | ---: | ---: | ---: |
+| Full scene, cold | 2920 ms | 2881 ms | 2824 ms | 2840 ms |
+| Full scene, warm | 788 ms | 1005 ms | 862 ms | 912 ms |
+| Max startup gap, cold | 167 ms | 167 ms | 83 ms | 117 ms |
+| Max startup gap, warm | 117 ms | 100 ms | 133 ms | 133 ms |
+| Longest task, warm | 68 ms | 64 ms | 100 ms | 72 ms |
+
+The same-request alternative removes the extra static dependency but still
+does not reliably improve complete scene readiness. Early-input and longest
+task metrics are mixed. Reducing bundle bytes alone is not the bottleneck;
+retain the simpler single production entry and preserve both experiments
+outside the release runtime rather than adding more build machinery.
 
 ## Verification gate
 
