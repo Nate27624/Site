@@ -1,3 +1,4 @@
+import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {isRetiredKitchenPart} from "./kitchen-retirement.js";
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {W,H,X,Y,rasterScale,canvas,profiling} from "./kitchen-art.js";
@@ -173,9 +174,9 @@ export function animateKitchen({root,byId,deferredStats}){
     }
     g.restore();
    }
-   requestAnimationFrame(travel);
+   requestSceneFrame(travel);
   }
-  requestAnimationFrame(travel);
+  requestSceneFrame(travel);
  }
  for(const [id,x,y,r] of [['stair-lantern',382,324,63],['portal-globe',931,303,85],['wall-lantern',1047,353,72],['range-light',745,359,88],['shelf-lamp',582,401,51],['left-wall-light',498,447,49],['beacon-light',862,32,26]]){
   layer(id,x-r,y-r,r*2,r*2,(g,t)=>{
@@ -353,8 +354,8 @@ export function animateKitchen({root,byId,deferredStats}){
  });
  let last=-1;
  let tickRAF=null;
- function queuetick(){if(tickRAF===null&&!document.hidden)tickRAF=requestAnimationFrame(tick)}
- document.addEventListener('visibilitychange',()=>{if(document.hidden){if(tickRAF!==null)cancelAnimationFrame(tickRAF);tickRAF=null}else queuetick()});
+ function queuetick(){if(tickRAF===null&&!document.hidden)tickRAF=requestSceneFrame(tick)}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(tickRAF!==null)cancelSceneFrame(tickRAF);tickRAF=null}else queuetick()});
  function tick(ms){
   tickRAF=null;if(document.hidden)return;queuetick();
   if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static'))return;

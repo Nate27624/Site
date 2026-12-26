@@ -1,3 +1,4 @@
+import {requestSceneFrame,cancelSceneFrame} from '../engine/animation/frame-dispatcher.js';
 // The menu guide owns the original pointer clone, arm rig, reach depth and
 // invitation timer. Modal open/close and scene pointer handoff stay in the
 // menu controller, so neither controller needs to mutate the other's state.
@@ -101,7 +102,7 @@ function highlight(choice){
  pointed?.classList.add('is-pointed');
 }
 function hideGuide(){
- cancelIdle();cancelAnimationFrame(guideFrame);guideFrame=0;
+ cancelIdle();cancelSceneFrame(guideFrame);guideFrame=0;
  guideInput='';lastPointer=null;headingOrigin=null;
  guide.hidden=true;guide.removeAttribute('data-side');layerReach('',false);
  guideMountObserver?.disconnect();guideMountObserver=null;
@@ -193,7 +194,7 @@ function drawGuide(now){
  placeGuide(localX,localY,aimAtTile(pointed,localX,localY,box,scaleX,scaleY));
 }
 function queueGuide(){
- if(!guideFrame)guideFrame=requestAnimationFrame(drawGuide);
+ if(!guideFrame)guideFrame=requestSceneFrame(drawGuide);
 }
 function moveGuide(event){
  if(!menu.open)return;

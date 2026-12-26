@@ -1,3 +1,4 @@
+import {requestSceneFrame,cancelSceneFrame} from '../engine/animation/frame-dispatcher.js';
 import {runtimeOptions} from '../app/runtime-options.js';
 import {createCursorView,applyCursorFacing} from "./presentation/cursor-view.js";
 import {bindPondFeedGesture} from "./interactions/feed-gesture.js";
@@ -130,7 +131,7 @@ function watchRails(){
 }
 watchRails();stage.addEventListener('layered-layout-change',watchRails);
 document.addEventListener('input',invalidateDepthFrame);
-function requestFrame(){if(!processingMove&&raf===null)raf=requestAnimationFrame(drawFrame)}
+function requestFrame(){if(!processingMove&&raf===null)raf=requestSceneFrame(drawFrame)}
 let exitFrame=0,exitTarget=null,pointerLocation=null,viewportPoint=null,viewportFrame=0;
 function hide(preserveDesk=false){
  if(coalesceInput)pendingMove=null;
@@ -139,7 +140,7 @@ function hide(preserveDesk=false){
  if(seat?.beanbag)releaseBeanbag();
  delete cursor.dataset.beanbagPushoff;
  seat?.release?.();
- cancelAnimationFrame(exitFrame);exitFrame=0;exitTarget=null;cursor.style.scale='';
+ cancelSceneFrame(exitFrame);exitFrame=0;exitTarget=null;cursor.style.scale='';
  if(preserveDesk===true)deskInteraction.suspend();
  else if(deskInteraction.active)deskInteraction.stopDeskSwivel();
  if(seat?.wii){clearWiiLoad();setWii(false);delete cursor.dataset.wii}
@@ -148,7 +149,7 @@ function hide(preserveDesk=false){
   delete cursor.dataset.lounge;
   cursor.querySelector('.pointer-arrow').getAnimations().forEach(a=>a.cancel());
  }
- seat=null;delete cursor.dataset.seat;cursor.getAnimations().forEach(a=>a.cancel());turnTime=null;target=heading;stage.classList.remove('behind-chart');travelX=travelY=0;delete cursor.dataset.cheer;railWindow.hidden=true;clearObjectShadows();delete cursor.dataset.stairDirection;delete cursor.dataset.stairCorner;clearDepth();cursor.hidden=true;stage.classList.remove('player-active');document.documentElement.classList.remove('realm-mouse');shadow=null;last=null;effects.resetTrail();if(raf!==null)cancelAnimationFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;effects.clearSurface()}
+ seat=null;delete cursor.dataset.seat;cursor.getAnimations().forEach(a=>a.cancel());turnTime=null;target=heading;stage.classList.remove('behind-chart');travelX=travelY=0;delete cursor.dataset.cheer;railWindow.hidden=true;clearObjectShadows();delete cursor.dataset.stairDirection;delete cursor.dataset.stairCorner;clearDepth();cursor.hidden=true;stage.classList.remove('player-active');document.documentElement.classList.remove('realm-mouse');shadow=null;last=null;effects.resetTrail();if(raf!==null)cancelSceneFrame(raf);raf=null;if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=null;effects.clearSurface()}
 const mugs=createMugInteraction({stage,lookup:$,cursor,stageRect,enabled,hide,animate,resetWheel,
  setFacing:angle=>{heading=target=angle;applyPlayerFacing(heading)}});
 const {loungeMugs,drinkLoungeMug,stopSip}=mugs;
@@ -240,7 +241,7 @@ const {leaveCushion}=createCushionExit({stage,cursor,stageRect,enabled,animate,h
 function leaveViewport(){
  if(cursor.parentElement!==document.body)return;
  stage.append(cursor);delete cursor.dataset.viewportOnly;
- cancelAnimationFrame(viewportFrame);viewportFrame=0;viewportPoint=null;
+ cancelSceneFrame(viewportFrame);viewportFrame=0;viewportPoint=null;
 }
 function drawViewportFacing(now){
  viewportFrame=0;
@@ -249,7 +250,7 @@ function drawViewportFacing(now){
  const {x,y}=viewportPoint;
  cursor.style.left=(x-15-19*Math.cos(heading))+'px';
  cursor.style.top=(y-14-19*Math.sin(heading))+'px';
- if(turnTime!==null)viewportFrame=requestAnimationFrame(drawViewportFacing);
+ if(turnTime!==null)viewportFrame=requestSceneFrame(drawViewportFacing);
 }
 function placeViewport(x,y,e){
  if(cursor.parentElement!==document.body){
@@ -263,7 +264,7 @@ function placeViewport(x,y,e){
  const now=performance.now();
  if(viewportPoint&&e.type==='pointermove')steer(x-viewportPoint.x,y-viewportPoint.y,now);
  viewportPoint={x,y};pointerLocation={x,y};cursor.hidden=false;document.documentElement.classList.add('realm-mouse');
- cancelAnimationFrame(viewportFrame);drawViewportFacing(now);
+ cancelSceneFrame(viewportFrame);drawViewportFacing(now);
 }
 function move(e){if(!enabled()||e.pointerType==='touch'){hide();return}const rect=stageRect();if(!rect.width||!rect.height)return;const u=e.clientX-rect.left,v=e.clientY-rect.top;
 pointerLocation={x:e.clientX,y:e.clientY};document.documentElement.classList.add('realm-mouse');
@@ -314,12 +315,12 @@ function queueMove(e){
  if(profiling)perfQueuedMoves++;
  pendingMove=e;
  if(coalesceInput){requestFrame();return;}
- if(!moveFrame)moveFrame=requestAnimationFrame(()=>{
+ if(!moveFrame)moveFrame=requestSceneFrame(()=>{
   moveFrame=0;const event=pendingMove;pendingMove=null;
   if(event)timedMove(event);
  });
 }
-function cancelMove(){cancelAnimationFrame(moveFrame);moveFrame=0;pendingMove=null}
+function cancelMove(){cancelSceneFrame(moveFrame);moveFrame=0;pendingMove=null}
 document.documentElement.addEventListener('pointerleave',event=>{if(event.pointerType==='mouse'&&!stage.hasAttribute('data-daily-dive-open')){cancelMove();hide()}});
 window.addEventListener('blur',cancelMove);
 window.addEventListener('pointercancel',cancelMove);

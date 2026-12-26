@@ -1,3 +1,4 @@
+import {requestSceneFrame,cancelSceneFrame} from './frame-dispatcher.js';
 import {primingLimits,primingShouldYield} from './priming-policy.js';
 import {assignPaintCadence,createFrameBudget,nextPaintTime} from './paint-scheduler.js';
 
@@ -9,9 +10,9 @@ export function createRoomFrameLoop({stage,objects,clock,compactRaster,presentat
  let cursor=0,roomRAF=null;
  assignPaintCadence(objects,compactRaster);
  const frameBudget=createFrameBudget();
- function queueRoomFrame(){if(roomRAF===null&&!document.hidden)roomRAF=requestAnimationFrame(frame);}
+ function queueRoomFrame(){if(roomRAF===null&&!document.hidden)roomRAF=requestSceneFrame(frame);}
  document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){if(roomRAF!==null)cancelAnimationFrame(roomRAF);roomRAF=null;}
+  if(document.hidden){if(roomRAF!==null)cancelSceneFrame(roomRAF);roomRAF=null;}
   else{clock.resetLast(performance.now());queueRoomFrame();}
  });
  function frame(ms){

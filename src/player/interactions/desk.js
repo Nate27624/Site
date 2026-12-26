@@ -1,3 +1,4 @@
+import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import { SCENE_WIDTH,SCENE_HEIGHT } from "../../engine/core/scene-space.js";
 import { newDeskModel } from "../models/desk-chair.js";
 import { deskClamp,deskEase,deskMix,deskTurnDelta } from "../motion/math.js";
@@ -28,7 +29,7 @@ function deskPose(angle,speed=0,occlude=false){
  deskModel?.draw(angle,occlude);
 }
 function stopDeskSwivel(){
- cancelAnimationFrame(deskSwivel);deskSwivel=0;deskRider=null;
+ cancelSceneFrame(deskSwivel);deskSwivel=0;deskRider=null;
  if(deskModel){
   deskModel.canvas.classList.remove('desk-chair-swivel');
   deskPose(0);
@@ -83,7 +84,7 @@ function startDeskSwivel(place,from,approach,travel,resume){
    const coast=deskMix(early,earlyEnd,deskEase(p))+earlyImpulse*p*(1-p)**2;
    deskPose(coast,0,p>.87);
   }else if(p>.87)deskPose(q<1?angle:0,q<1?omega:0,true);
-  if(q<1)deskSwivel=requestAnimationFrame(frame);
+  if(q<1)deskSwivel=requestSceneFrame(frame);
   else{
    deskSwivel=0;model.canvas.classList.remove('desk-chair-swivel');
    setFacing(place.dir);cursor.style.scale='';
@@ -131,16 +132,16 @@ function leaveDesk(e,rect){
    setLast({...pos,cx,cy,t:now});requestFrame();
   }
   deskPose(s<1?deskMix(a,exitAngle,deskEase(s))+angularIn*s*(1-s)**2:0,0,p<.24);
-  if(p<1)setExitFrame(requestAnimationFrame(tick));
+  if(p<1)setExitFrame(requestSceneFrame(tick));
   else{
    setExitFrame(0);setExitTarget(null);cursor.style.scale='';delete cursor.dataset.deskMotion;resetWheel();
    function rollOut(time){
     if(!animate()||!deskRider){stopDeskSwivel();return}
     const f=deskClamp((time-start)/settle);
     deskPose(f<1?deskMix(a,exitAngle,deskEase(f))+angularIn*f*(1-f)**2:0);
-    if(f<1)deskSwivel=requestAnimationFrame(rollOut);else stopDeskSwivel();
+    if(f<1)deskSwivel=requestSceneFrame(rollOut);else stopDeskSwivel();
    }
-   if(s<1)deskSwivel=requestAnimationFrame(rollOut);else stopDeskSwivel();
+   if(s<1)deskSwivel=requestSceneFrame(rollOut);else stopDeskSwivel();
   }
  }
  tick(start);
@@ -150,7 +151,7 @@ function leaveDesk(e,rect){
   get active(){return !!(deskRider||deskSwivel)},
   resumeState:()=>deskAngle!==0?{angle:deskAngle,speed:deskAngularSpeed}:null,
   suspend:()=>{
-   cancelAnimationFrame(deskSwivel);deskSwivel=0;
+   cancelSceneFrame(deskSwivel);deskSwivel=0;
    deskModel?.canvas.classList.remove('desk-chair-swivel');
   }
  };

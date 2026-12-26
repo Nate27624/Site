@@ -1,3 +1,4 @@
+import {requestSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {notifyVisualPaint} from "../../engine/render/visual-paint-signal.js";
 import { placeSceneBox } from "../../engine/core/scene-space.js";
@@ -143,8 +144,8 @@ frogHit.addEventListener('click',event=>{
   const elapsed=(now-start)/1000;
   if(elapsed>=1.28){frogSplash=false;paintFrogFlight(1.28);setFrogState('water');return}
   if(elapsed>=.7&&frogState!=='water')setFrogState('water');
-  paintFrogFlight(elapsed);requestAnimationFrame(hop);
+  paintFrogFlight(elapsed);requestSceneFrame(hop);
  }
- paintFrogFlight(0);requestAnimationFrame(hop);
+ paintFrogFlight(0);requestSceneFrame(hop);
 });
 }

@@ -1,3 +1,4 @@
+import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import { SCENE_WIDTH,SCENE_HEIGHT } from "../../engine/core/scene-space.js";
 
 // Authored disc-loading, remote and bowling handoff. Seating owns the player
@@ -42,7 +43,7 @@ const discArm=wiiDisc.querySelector('.disc-arm'),discHand=wiiDisc.querySelector(
  discPlatter=wiiDisc.querySelector('.disc-platter'),discReady=wiiDisc.querySelector('.disc-ready');
 let wiiLoadFrame=0;
 function clearWiiLoad(){
- cancelAnimationFrame(wiiLoadFrame);wiiLoadFrame=0;
+ cancelSceneFrame(wiiLoadFrame);wiiLoadFrame=0;
  if(stage.dataset.wiiLoading){
   delete stage.dataset.wiiLoading;
   wiiDisc.style.display='none';cursor.style.translate='';
@@ -113,7 +114,7 @@ function startWiiLoad(from,place){
   discArm.setAttribute('opacity',String(phase==='return'?0:1));
   discPlatter.setAttribute('opacity',String(show));
   discReady.setAttribute('opacity',String(Math.max(0,pulse)));
-  wiiLoadFrame=requestAnimationFrame(run);
+  wiiLoadFrame=requestSceneFrame(run);
  }
  run(start);
 }

@@ -1,3 +1,4 @@
+import {requestSceneFrame} from '../engine/animation/frame-dispatcher.js';
 import {renderDailyDive,DIVE_RECEDING_MS} from "./daily-dive-view.js";
 import {createDailyDiveGuide} from "./daily-dive-guide.js";
 import {createDailyDiveSpray} from "./daily-dive-spray.js";
@@ -190,7 +191,7 @@ menu.addEventListener('close',()=>{
  trigger.setAttribute('aria-expanded','false');cancelHoverExit();trigger.focus({preventScroll:true});
  menu.classList.remove('splash-live');spray.clear();enteredMenu=false;if(stage.hasAttribute('data-daily-dive-open'))handoffMouse();guide.hide();lastMenuMouse=null;
  // Escape leaves the pointer where it was. Wait for a genuine exit before opening again.
- requestAnimationFrame(()=>{if(!menu.open&&!trigger.matches(':hover'))hoverBlocked=false});
+ requestSceneFrame(()=>{if(!menu.open&&!trigger.matches(':hover'))hoverBlocked=false});
 });
 trigger.addEventListener('blur',()=>trigger.removeAttribute('data-pointer-return'));
 trigger.addEventListener('keydown',event=>{
