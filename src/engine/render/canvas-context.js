@@ -1,4 +1,5 @@
 import {runtimeOptions} from '../../app/runtime-options.js';
+import {selectAdaptiveContext,installAdaptiveObserver} from './adaptive-context.js';
 
 // A context's backing policy is selected on first acquisition, not while
 // drawing a frame: changing it later cannot migrate an existing canvas.
@@ -33,7 +34,10 @@ export function createCanvasContextPolicy({mode='native',collect=false}={}){
  return {get,stats:()=>({...record,groups:Object.fromEntries(Object.entries(groups).map(([key,value])=>[key,{...value}]))})};
 }
 const requested=runtimeOptions.canvas2d;
-const mode=requested==='cpu'||requested==='scene'?requested:'native';
+const selection=requested==='adaptive'?selectAdaptiveContext():null;
+const mode=selection?.mode??(requested==='cpu'||requested==='scene'?requested:'native');
 const policy=createCanvasContextPolicy({mode,collect:requested!==null||runtimeOptions.debug==='1'});
 export const canvas2D=policy.get;
 export const canvasContextStats=policy.stats;
+
+export function observeAdaptiveCanvasContext(stage){if(selection)installAdaptiveObserver(stage,selection);}

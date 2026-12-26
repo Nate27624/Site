@@ -17,6 +17,7 @@ def source_fingerprint(root=ROOT):
     generation=(root/'src/rooms/architecture/furniture-art.js').read_text()
     values={'dimensions':sha(dimensions.encode()),'generation':sha(generation.encode()),
             'context_policy':sha((root/'src/engine/render/canvas-context.js').read_bytes()),
+            'adaptive_context':sha((root/'src/engine/render/adaptive-context.js').read_bytes()),
             'runtime_options':sha((root/'src/app/runtime-options.js').read_bytes())}
     html=(root/'index.html').read_text()
     for id in ('stair-rail-left','coffee-table'):

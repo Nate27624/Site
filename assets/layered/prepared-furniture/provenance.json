@@ -7,12 +7,13 @@
     "workstation": "39f99f28050164a41df9efafd80914bafb1fef1fef8aa68946c29dd5397ef87c"
   },
   "source": {
+    "adaptive_context": "0c3f52e248dafdc24d5617d60eb17b45c849236af6b2cf74574e9bc8c9fe39c1",
     "assets/layered/accent-atlas.webp": "f5330f13a577c13fe7fc22ce17226c49d07456efd6320d8b47291fc850a8bfa6",
     "assets/layered/coffee-table.webp": "d4789b26cce175236e93712a1a15d63250dab168535d98772806af3891be6291",
     "assets/layered/realm-concept.webp": "9259ddd173fd6cd80aa5cbba6a811a7193b599c8fcd78f0a0afd493540cbdbc8",
     "assets/layered/stair-rail-left.webp": "5ebcddad6a548c593c27e036f1496674a34e543e69327c283e44f6bff01bc564",
     "coffee-table-data-source": "assets/layered/coffee-table.webp",
-    "context_policy": "3f04e088e29e5bac8285171b5b344d775db598031cb94e44e81d29f7822f430d",
+    "context_policy": "c1af432a0dae31b90cb71562d8550463f9c2ba4ae76357de98af03a7e3f7acd9",
     "dimensions": "a729c475727ac330f444b58654ba306765fbdebc48dac4e468a633078a0c84e0",
     "generation": "b1bb136439783d0205e310fd2f1b77fcd4ff35ee19bafe13eccfde392274caa3",
     "runtime_options": "9ad43ee246478e1d5f00c827998d7c23982546f67cdeedab758f991ae3541a7c",

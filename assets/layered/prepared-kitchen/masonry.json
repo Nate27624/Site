@@ -10,7 +10,8 @@
   "source": {
     "assets/layered/accent-atlas.webp": "f5330f13a577c13fe7fc22ce17226c49d07456efd6320d8b47291fc850a8bfa6",
     "src/app/runtime-options.js": "9ad43ee246478e1d5f00c827998d7c23982546f67cdeedab758f991ae3541a7c",
-    "src/engine/render/canvas-context.js": "3f04e088e29e5bac8285171b5b344d775db598031cb94e44e81d29f7822f430d",
+    "src/engine/render/adaptive-context.js": "0c3f52e248dafdc24d5617d60eb17b45c849236af6b2cf74574e9bc8c9fe39c1",
+    "src/engine/render/canvas-context.js": "c1af432a0dae31b90cb71562d8550463f9c2ba4ae76357de98af03a7e3f7acd9",
     "src/rooms/kitchen/bistro-art-data.js": "aa5e3c01334ffaaa96639bd642d0e62b25f6cc86924bca012464b03754b36d63",
     "src/rooms/kitchen/bistro-hearth-art.js": "17f7d0fc9ab17fd315f96a2cad8034683908b7590f7b9a622a12f7d8d90ae020",
     "src/rooms/kitchen/bistro-masonry-art.js": "8c9ec3001d3d36cbab2eedaccb258a3e5f99952aaa1e11614219e04950b83ac7",

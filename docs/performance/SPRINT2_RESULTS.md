@@ -421,3 +421,25 @@ geometry, colors, motion, layout and asset binaries are unchanged.
 
 The targeted regression plus full-viewport, layered-home, and staged
 production smoke programs all pass, alongside all 42 active unit checks.
+
+### Device-neutral local adaptive backing experiment
+
+`canvas2d=adaptive` is explicit and disabled on ordinary URLs. Choose
+context attributes before allocation using a local, coarse viewport/profile
+record; never reallocate a live scene to switch backing. After scene and
+kitchen readiness, only trusted mouse movement with motion enabled is
+eligible. Two consecutive severely slow windows schedule a CPU-friendly
+trial on the next navigation. Two materially improved trial samples accept
+it; failed improvement or subsequent severe regression reverts to native
+with a seven-day cooldown. Sampling is bounded to three windows per visit
+and invalidated by resize, blur, hidden tab or edit/menu state. No network,
+telemetry or request for manual profiling; normal routes never access the
+adaptive storage key. This is a proposed adaptive mechanism, not measured
+hardware improvement or a production default.
+
+Native asset rebakes reproduced all binary files exactly, refreshing only
+five provenance JSONs. 43 unit checks, source and exact staged seeded-trial
+tests, and staged production smoke passed. Normal route performed zero
+adaptive key reads; seeded explicit trial read once and requested/observed
+CPU-friendly attributes on all 399 acquired contexts. This verifies
+selection and isolation, not performance or physical GPU residency.

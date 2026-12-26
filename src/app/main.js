@@ -1,5 +1,5 @@
 import {runtimeOptions} from './runtime-options.js';
-import {canvasContextStats} from '../engine/render/canvas-context.js';
+import {canvasContextStats,observeAdaptiveCanvasContext} from '../engine/render/canvas-context.js';
 import {initializeHouse} from '../engine/scene/house.js';
 import {initializePlayer} from '../player/layered-player.js';
 import {initializeRoomRenderer} from '../engine/render/layered-editor.js';
@@ -20,4 +20,5 @@ if(document.documentElement.classList.contains('layered-home')){
  initializeMailbox();
  initializeKitchen().catch(error=>console.error('Kitchen using original artwork',error));
  initializeDailyDive();
+ observeAdaptiveCanvasContext(document.getElementById('layered-stage'));
 }

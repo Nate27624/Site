@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {freshState,advanceAdaptiveState,adaptiveMode,summarizeMovement,profileKey,readAdaptiveState,ADAPTIVE_KEY} from '../src/engine/render/adaptive-context.js';
+const key=profileKey({render:'light',revision:'x',width:1536,height:791,dpr:2.5});
+const poor={fps:12,p95:120},okay={fps:45,p95:30},better={fps:22,p95:70};
+let r=freshState(key,100);
+assert.equal(adaptiveMode(r),'native');
+r=advanceAdaptiveState(r,poor,101);assert.equal(r.phase,'native');
+r=advanceAdaptiveState(r,okay,102);assert.equal(r.bad.length,0);
+r=advanceAdaptiveState(r,poor,103);r=advanceAdaptiveState(r,poor,104);
+assert.equal(r.phase,'trial');assert.equal(adaptiveMode(r),'cpu');
+const trial=r;
+r=advanceAdaptiveState(r,better,105);assert.equal(r.phase,'trial');
+r=advanceAdaptiveState(r,better,106);assert.equal(r.phase,'accepted');
+// A severe-but-still-substantially-improved sample does not undo the trial.
+const improvedButSlow={fps:17,p95:90};r=advanceAdaptiveState(r,improvedButSlow,107);r=advanceAdaptiveState(r,improvedButSlow,108);assert.equal(r.phase,'accepted');
+r=advanceAdaptiveState(r,poor,109);r=advanceAdaptiveState(r,poor,110);
+assert.equal(r.phase,'cooldown');assert.equal(adaptiveMode(r),'native');
+let failed=advanceAdaptiveState(trial,poor,105);failed=advanceAdaptiveState(failed,poor,106);
+assert.equal(failed.phase,'cooldown');
+assert.equal(summarizeMovement([100,200],4000,10),null);
+assert.equal(summarizeMovement(Array(40).fill(100),4000,50).fps,10);
+const storage={getItem(name){assert.equal(name,ADAPTIVE_KEY);return JSON.stringify(trial)}};
+assert.deepEqual(readAdaptiveState(storage,key,107),trial);
+assert.equal(readAdaptiveState(storage,'different',107).phase,'native');
+assert.equal(readAdaptiveState({getItem(){throw Error('blocked')}},key,107).phase,'native');
+assert.equal(readAdaptiveState(storage,key,20*86400000).phase,'native');
+console.log('Local adaptive trial requires persistent severe movement, accepts only meaningful paired improvement, reverts on regression; default routes do not observe.');
