@@ -78,7 +78,10 @@ shadow.innerHTML=`<style>
  .trigger svg{width:1.5em;height:1.5em;color:#d2fff6}
  .trigger:hover span,.trigger:focus-visible span,.trigger[aria-expanded="true"] span{opacity:1;transform:translateY(-2px)}
  /* Recede together with the panel while the modal is still semantically open. */
- .trigger[data-receding] span{opacity:.62;transform:translateY(0)}
+ .trigger[data-receding] span,
+ .trigger[data-pointer-return]:not(:hover):not([aria-expanded="true"]) span{
+  opacity:.62;transform:translateY(0);text-decoration:none
+ }
  dialog{pointer-events:auto;position:fixed;inset:auto auto var(--bottom,1.25rem) var(--left,1.25rem);margin:0;
   isolation:isolate;width:min(478px,calc(100vw - 18px));max-width:none;max-height:none;
   overflow:visible;color:#eafff9;padding:0;border:none;background:transparent}

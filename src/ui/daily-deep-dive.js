@@ -376,6 +376,10 @@ function closeMenu(reason){
  const p=lastMenuMouse;
  hoverBlocked=!!p&&contains(trigger.getBoundingClientRect(),p.x,p.y);
  clearHoverExitTimers();clearTimeout(gameCloseTimer);clearSceneSpray();handoffMouse();
+ // A pointer-driven modal dismissal can restore DOM focus with :focus-visible
+ // still set from keyboard navigation. Do not let that trigger a second rise.
+ const pointerClose=reason==='pointer-exit'||reason==='backdrop'||(reason==='game-link'&&guideInput==='mouse');
+ trigger.toggleAttribute('data-pointer-return',pointerClose);
  // Leave the receding state in place until aria-expanded has been cleared.
  // Otherwise the title can briefly rise again as the modal finishes closing.
  trigger.setAttribute('aria-expanded','false');menu.close(reason);
@@ -387,6 +391,7 @@ function open(origin){
  cancelHoverExit();lastMenuMouse=origin||null;
  clearTimeout(hoverTimer);clearTimeout(gameCloseTimer);
  hoverBlocked=true;enteredMenu=false;hideGuide();
+ trigger.removeAttribute('data-pointer-return');
  trigger.setAttribute('aria-expanded','true');
  menu.classList.remove('settled','splash-live');
  menu.showModal();
@@ -405,6 +410,7 @@ function open(origin){
  stage.setAttribute('data-daily-dive-open','');
 }
 trigger.addEventListener('pointerenter',event=>{
+ trigger.removeAttribute('data-pointer-return');
  if(event.pointerType!=='mouse'||hoverBlocked)return;
  clearTimeout(hoverTimer);
  hoverPoint={x:event.clientX,y:event.clientY};
@@ -446,7 +452,9 @@ menu.addEventListener('close',()=>{
  // Escape leaves the pointer where it was. Wait for a genuine exit before opening again.
  requestAnimationFrame(()=>{if(!menu.open&&!trigger.matches(':hover'))hoverBlocked=false});
 });
+trigger.addEventListener('blur',()=>trigger.removeAttribute('data-pointer-return'));
 trigger.addEventListener('keydown',event=>{
+ trigger.removeAttribute('data-pointer-return');
  if(event.key==='Escape')clearTimeout(hoverTimer);
 });
 window.addEventListener('resize',()=>{if(menu.open){positionMenu();queueGuide()}},{passive:true});

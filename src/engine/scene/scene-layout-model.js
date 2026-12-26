@@ -15,7 +15,7 @@ for(const b of Object.values(BASE_BOXES))Object.freeze(b);
 // visuals. The list order is also authored and significant within each anchor.
 export const BEFORE_ANCHOR=Object.freeze({
  'garden-vines':['garden-carpet','reading-chair','garden-table','tea-light','garden-blooms'],
- 'library-dust':['sofa','napping-cat','coffee-table'],
+ 'library-dust':['sofa','napping-cat','cat-dreams','coffee-table'],
  'study-balustrade':['balcony-palm'],house:['dome-lights','deck-underside'],
  dome:['west-isle','east-isle','sky-city','sakura-isle','dome-crown'],
  'blossom-tree':['sun-banner','pond-bank-weathering','cherry-soil'],

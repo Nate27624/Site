@@ -325,7 +325,14 @@ for(const [i,x,y] of [[0,271,327],[1,304,320],[2,339,312]]){
  });
 }
 for(const mug of loungeMugs)focusTarget('Drink from the '+mug.name+' coffee mug',mug.box,()=>drinkLoungeMug(mug));
-focusTarget('Sit beside and pet the cat',[403,365,425,410],()=>sitAt(cushionAt(412,402)));
+function sitBesideCat(side='left',pointer=null){
+ const cat=$('layered-napping-cat');
+ if(!cat||cat.hidden)return;
+ if(seat?.catPet===side)return;
+ const place=cushionAt(side==='right'?494:412,side==='right'?385:402);
+ sitAt({...place,catPet:side,...(pointer?{pointer}:{})});
+}
+focusTarget('Sit beside and pet the cat',[403,365,425,410],()=>sitBesideCat());
 focusTarget('Open mailbox',[701,646,766,735],()=>stage.dispatchEvent(new Event('open-mailbox')));
 stage.addEventListener('click',e=>{
  if(e.target.closest('button,input,select,details'))return;
@@ -341,6 +348,10 @@ stage.addEventListener('click',e=>{
  if(!enabled())return;
  const mug=loungeMugs.find(m=>within(m.box,x,y));
  if(mug&&onArt('coffee-table',e)){e.stopImmediatePropagation();drinkLoungeMug(mug);return}
+ if(onArt('napping-cat',e)){
+  const cat=$('layered-napping-cat').getBoundingClientRect();
+  sitBesideCat(e.clientX<cat.left+cat.width/2?'left':'right',{x,y});return;
+ }
  if(onArt('lounge-wii-console',e)){playWii(x,y);return}
  const stool=stage.kitchenStoolSeat?.(e);
  if(stool){sitAt(stool);return}
@@ -350,7 +361,7 @@ stage.addEventListener('click',e=>{
   if(place.beanbag&&!onArt('lounge-beanbag',e))continue;
   if(place.sofa){
    if(!onArt('sofa',e))continue;
-   if(onArt('napping-cat',e)||onArt('coffee-table',e)||onArt('lounge-books',e))return;
+   if(onArt('coffee-table',e)||onArt('lounge-books',e))return;
    sitAt({...cushionAt(x,y),pointer:{x,y}});
   }else sitAt(place);
   break;

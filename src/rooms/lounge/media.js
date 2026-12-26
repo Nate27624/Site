@@ -1,3 +1,4 @@
+import {drawCatSleepMarks,sleepBreath} from './cat-sleep.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 
@@ -301,8 +302,16 @@ addition('napping-cat','Sleeping ginger cat',[429,365,58,30],[547,473,76,37],
   const lift=!pet&&a<2?sin(a*PI/2)**2:0;
   const purr=pet&&!reduce.matches ? .012*(1+sin(t*7)):0;
   g.translate(w*.5,h*.86);g.rotate(-.045*lift);
-  g.scale(1+.008*cos(2*t),1+.028*sin(2*t)+.13*lift+purr);g.translate(-w*.5,-h*.86)
+  const breath=reduce.matches||!motion.checked?0:sleepBreath(t);
+  g.scale(1+.008*breath,1+.034*breath+.13*lift+purr);g.translate(-w*.5,-h*.86)
  });
+// Keep the cat's body canvas and exact hit silhouette unchanged. Sleep marks
+// occupy a tiny independent plane above the nose, never a selectable target.
+sprite('cat-dreams','Cat • sleepy snoring',[461,338,48,55],t=>{
+ const cat=document.getElementById('layered-napping-cat');
+ if(!cat||cat.hidden)return;
+ drawCatSleepMarks(g,t,{still:reduce.matches||!motion.checked,petting:!!stage.dataset.loungePet});
+});
 }
 
 export function registerLoungeBooks({registerArt,contact,cut}) {
