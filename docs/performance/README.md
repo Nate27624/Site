@@ -40,3 +40,5 @@ Compared baseline architecture branch and room-module candidate with identical
 This is a close static-scene comparison, not proof of animation parity or a
 release gate by itself. Functional browser interaction and normal-motion checks
 are still required for every changed room. Do not publish if those fail.
+
+See [the renderer acceptance plan](ACCEPTANCE.md) for the exact-artifact release gate and architecture simplification roadmap.

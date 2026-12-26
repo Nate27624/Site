@@ -1,0 +1,129 @@
+"""Trace metrics and explicit lab gates. Pure helpers, separately testable."""
+from bisect import bisect_right
+from collections import Counter
+from math import ceil
+from statistics import median
+
+PHASES = ("startup", "move", "quiet", "idle", "overlap")
+
+def percentile(values, q):
+    values = sorted(values)
+    return round(values[max(0, ceil(len(values) * q) - 1)], 2) if values else None
+
+def frame_metrics(timestamps, start, stop):
+    """Chrome presentation ticks, not JS callback counts; timestamps are µs."""
+    ticks = sorted(set(t for t in timestamps if start <= t < stop))
+    gaps = [(b - a) / 1000 for a, b in zip(ticks, ticks[1:])]
+    return {
+        "frames": len(ticks), "fps": round(len(ticks) * 1e6 / (stop-start), 2),
+        "p50_ms": percentile(gaps, .5), "p95_ms": percentile(gaps, .95),
+        "p99_ms": percentile(gaps, .99), "worst_ms": round(max(gaps), 2) if gaps else None,
+        "over_100ms": sum(g > 100 for g in gaps),
+        "under_20ms_fraction": round(sum(g <= 20 for g in gaps)/len(gaps), 4) if gaps else None,
+    }
+
+def parse_trace(events, phases=PHASES):
+    """Use the target document's renderer process and dominant scene layer tree."""
+    marks = {e["name"].removeprefix("realm-accept-"):e for e in events
+             if e.get("name","").startswith("realm-accept-") and e.get("ph")=="I"}
+    required = [f"{p}-{part}" for p in phases for part in ("start","stop")]
+    if any(k not in marks for k in required):
+        raise ValueError("Missing phase trace marks")
+    primary = marks["move-start"]
+    pid,tid=primary["pid"],primary["tid"]
+    renderer=[e for e in events if e.get("pid")==pid]
+    move_start,move_stop=primary["ts"],marks["move-stop"]["ts"]
+    trees=Counter(e.get("args",{}).get("layerTreeId") for e in renderer
+                  if e.get("name")=="DrawFrame" and move_start<=e["ts"]<move_stop)
+    layer=trees.most_common(1)[0][0] if trees else None
+    presentation=sorted(set(e["ts"] for e in renderer if e.get("name")=="AnimationFrame::Presentation"))
+    if not presentation:
+        raise ValueError("No browser presentation events; this trace cannot establish presented-frame rate")
+    frame_kinds=("BeginFrame","DrawFrame","DroppedFrame")
+    frame_events={name:[e["ts"] for e in renderer if e.get("name")==name and
+                 e.get("args",{}).get("layerTreeId")==layer] for name in frame_kinds}
+    input_types={"pointermove","pointerdown","pointerup","click"}
+    # Time from a main-thread dispatch to the next presentation event is
+    # a scheduling proxy. It does NOT identify the exact frame carrying
+    # every input or measure physical input-to-photon latency.
+    dispatches=sorted(e["ts"] for e in renderer if e.get("tid")==tid and
+        e.get("name")=="EventDispatch" and e.get("args",{}).get("data",{}).get("type") in input_types)
+    tasks=[e for e in renderer if e.get("tid")==tid and e.get("name")=="RunTask"
+           and e.get("ph")=="X" and e.get("dur",0)>50000]
+    cost_names={"Commit","Layerize","Layout","UpdateLayoutTree","Paint","Decode Image","FunctionCall","RasterTask"}
+    costs=[e for e in renderer if e.get("ph")=="X" and e.get("name") in cost_names]
+    results={}
+    for phase in phases:
+        start,stop=marks[f"{phase}-start"]["ts"],marks[f"{phase}-stop"]["ts"]
+        phase_present=frame_metrics(presentation,start,stop)
+        phase_inputs=[]
+        for t in dispatches:
+            if not start<=t<stop:continue
+            i=bisect_right(presentation,t)
+            if i<len(presentation) and presentation[i]<stop:
+                phase_inputs.append((presentation[i]-t)/1000)
+        inclusive=Counter()
+        for e in costs:
+            if e["name"]!="RasterTask" and e.get("tid")!=tid:continue
+            t=e["ts"];overlap=max(0,min(t+e.get("dur",0),stop)-max(t,start))
+            if overlap:inclusive[e["name"]]+=overlap/1000
+        long=[e["dur"]/1000 for e in tasks if e["ts"]<stop and e["ts"]+e["dur"]>start]
+        results[phase]={
+          "presentation":phase_present,
+          "compositor_events":{k:sum(start<=t<stop for t in v) for k,v in frame_events.items()},
+          "input_next_presentation_proxy":{"samples":len(phase_inputs),"p95_ms":percentile(phase_inputs,.95)},
+          "main_long_tasks":len(long),"main_longest_task_ms":round(max(long,default=0),2),
+          # Durations are inclusive and can overlap; never sum them as a CPU budget.
+          "trace_inclusive_cost_ms":{k:round(v,2) for k,v in inclusive.most_common()},
+        }
+    return results
+
+def lab_checks(run):
+    """Strict per-run target; no averaging away individual bad frame gaps."""
+    fail=[]
+    def at_most(label,value,limit):
+        if value is None or value>limit:fail.append(f"{label}: {value} > {limit}")
+    def at_least(label,value,limit):
+        if value is None or value<limit:fail.append(f"{label}: {value} < {limit}")
+    if run["errors"]:fail.append("Page errors or asset failures")
+    if not run["candidate_active"]:fail.append("Shared scene compositor not active at end")
+    if run["fallbacks"]:fail.append("Scene returned to native fallback during real input")
+    if not all(run["interactions"].values()):fail.append("One or more interaction checks failed")
+    startup=run["startup"]
+    at_most("Full presentation readiness (ms)",startup["ready_ms"],2000 if run["cache"]=="cold" else 1500)
+    at_most("First visible pointer after dispatch (ms)",startup["first_pointer_ms"],150)
+    p=run["trace"]["startup"]["presentation"]
+    at_most("Startup >100ms gaps",p["over_100ms"],1)
+    at_most("Startup worst presented gap (ms)",p["worst_ms"],150)
+    for phase,min_fps,max_p95,max_p99 in [("move",58,20,33.4),("quiet",None,33.4,50),("idle",55,33.4,50),("overlap",55,33.4,50)]:
+        p=run["trace"][phase]["presentation"]
+        if min_fps is not None:at_least(f"{phase}: presented FPS",p["fps"],min_fps)
+        at_most(f"{phase}: p95 (ms)",p["p95_ms"],max_p95)
+        at_most(f"{phase}: p99 (ms)",p["p99_ms"],max_p99)
+        at_most(f"{phase}: worst (ms)",p["worst_ms"],100)
+    at_most("Movement dispatch-to-next-presentation proxy p95 (ms)",run["trace"]["move"]["input_next_presentation_proxy"]["p95_ms"],50)
+    return fail
+
+def aggregate(rows,runs):
+    """Keep cold and warm distributions, plus each failed run."""
+    failures=[]
+    for row in rows:
+        for problem in row["lab_failures"]:
+            failures.append({"trial":row["trial"],"cache":row["cache"],"reason":problem})
+    required=runs*2
+    complete = len(rows)==required and runs>=5 and all(
+        sum(row["cache"]==mode for row in rows)==runs for mode in ("cold","warm"))
+    def safe_median(values):
+        values=[v for v in values if v is not None]
+        return median(values) if values else None
+    summaries={}
+    for cache in ("cold","warm"):
+        subset=[r for r in rows if r["cache"]==cache]
+        if not subset:continue
+        summaries[cache]={"runs":len(subset),
+            "ready_median_ms":median(r["startup"]["ready_ms"] for r in subset if r["startup"]["ready_ms"] is not None) if any(r["startup"]["ready_ms"] is not None for r in subset) else None,
+            "move":{k:safe_median(r["trace"]["move"]["presentation"][k] for r in subset) for k in ("fps","p95_ms","p99_ms","worst_ms")},
+            "idle":{k:safe_median(r["trace"]["idle"]["presentation"][k] for r in subset) for k in ("fps","p95_ms","worst_ms")},
+            "overlap":{k:safe_median(r["trace"]["overlap"]["presentation"][k] for r in subset) for k in ("fps","p95_ms","worst_ms")}}
+    return {"complete_five_pair_sample":complete,"lab_gate_pass":complete and not failures,
+            "physical_windows_acceptance":"not established by this lab harness","failures":failures,"summary":summaries}
