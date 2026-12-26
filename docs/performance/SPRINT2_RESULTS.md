@@ -535,3 +535,55 @@ p95 gaps 325→217 ms cold and 208→242 ms warm. These are descriptive
 observations of the emulator's pathological stalls, not reliable FPS
 improvements or physical-device results. The experiment is archived rather
 than retained as another competing runtime flag.
+
+### Adaptive background paint pressure proof (rejected)
+
+The room driver's JS-time budget does not account for command submission
+that stalls later in Canvas2D finalization. A bounded diagnostic capped
+background draw source count and estimated backing area only during
+severe visible frame pressure. Existing deadlines, urgent interactions,
+first paint, frozen frames and source art were preserved. Pure tests
+verified that every background surface still progresses, direct reactions
+remain urgent, and hidden-tab resume resets the policy.
+
+The first policy required consecutive slow frames and barely activated:
+0% and 6.7% of sampled frames under the severely stalling SwiftShader
+software GPU emulator. Two alternating actual trusted mouse trials per
+mode observed 3.89→3.25 moving FPS; no reliable improvement.
+
+A revised policy responded immediately to a major visible stall or
+accumulated severe gaps. It was active during 100% and 93.8% of candidate
+frames. Two alternating trusted-input pairs observed 3.95→4.40 moving FPS,
+p95 1583→542 ms, but actual room source refresh collapsed from 108.73 to
+17.32 paints/sec (84% reduction). Waterfall refresh fell from 2.83 to
+0.37 per second, orrery from 2.78 to 0.35. All 52 sampled source identities
+were still present, but the motion cost makes this unacceptable. The
+emulator measurements are highly variable and are not real Windows data.
+Reject the prototype rather than achieving a higher pointer frame count
+by visibly starving world animation.
+
+### Production build graph integrity
+
+The pressure proof also exposed a real repository build bug: a newly
+imported source file omitted from the allowlist was flagged by standalone
+lint but silently included by the standalone build's checkout-based
+bundler. Updating that file changed the bundle without changing its
+content-versioned filename.
+
+The corrected build validates the source graph before staging, copies and
+hashes the same bytes, and passes the exact staged allowlist to esbuild.
+Bundling begins from the staged entry rather than the checkout and checks
+actual esbuild inputs before emitting output. The test-report fingerprint
+also includes all modern source files, so an undeclared new module cannot
+resume a stale validation report. A regression fixture verifies omitted
+and unlisted imports fail; missing staged source cannot resolve from the
+checkout; valid builds consume exact staged bytes; and an undeclared
+source edit invalidates the test-report identity.
+
+All 115 modern modules / 201 imports passed lint, all 44 unit tests passed,
+and the staged production smoke suite booted the modern homepage (including
+diagnostic routes), preserved legacy view, and kitchen lab. The new
+build identifier 80c25de3e618 produces byte-identical main JavaScript and
+compiled stylesheet relative to 36007f36abc3. No runtime code, scene art,
+asset cache, or animation changed. This is build correctness, not a claim
+of faster physical Windows performance.

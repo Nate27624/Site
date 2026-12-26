@@ -11,6 +11,9 @@ from furniture_bake_integrity import verify_furniture_bake
 ROOT = Path(__file__).resolve().parents[1]
 
 def build(output):
+    # Enforce the module allowlist for standalone builds as well as CI lint.
+    # The build identifier must account for every input that can enter the bundle.
+    subprocess.run(["node", str(ROOT / "tools/check_module_graph.mjs")], cwd=ROOT, check=True)
     verify_provenance(ROOT / "assets/layered")
     verify_full_provenance(ROOT / "assets/layered")
     verify_presentation_pack(ROOT / "assets/layered")
@@ -37,15 +40,18 @@ def build(output):
             raise ValueError(f"Development or private file in production manifest: {name}")
         destination = output / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, destination)
+        # Write and hash the same bytes; a changed checkout file must never
+        # leave a copied source whose fingerprint describes a second read.
         data=source.read_bytes()
+        destination.write_bytes(data)
         fingerprint.update(name.encode()+b"\0"+data+b"\0")
         if name.startswith("assets/"):asset_versions[name[7:]]=hashlib.sha256(data).hexdigest()[:12]
-    for name in ("tools/build_site.py","tools/build_runtime.mjs","package-lock.json"):
+    for name in ("tools/build_site.py","tools/build_runtime.mjs","tools/check_module_graph.mjs","package-lock.json"):
         fingerprint.update((ROOT/name).read_bytes())
     revision=fingerprint.hexdigest()[:12]
     (output/"asset-versions.json").write_text(json.dumps(asset_versions,sort_keys=True,separators=(",",":"))+"\n")
-    subprocess.run(["node",str(ROOT/"tools/build_runtime.mjs"),str(output),revision],cwd=ROOT,check=True)
+    subprocess.run(["node",str(ROOT/"tools/build_runtime.mjs"),str(output),revision,"--manifest-stdin"],
+                   input=json.dumps(paths),text=True,cwd=ROOT,check=True)
     (output / ".nojekyll").touch()
     (output / ".realm-build").write_text("Generated from tools/runtime-files.json.\n")
     print(f"Staged {len(paths)} approved runtime files in {output}")

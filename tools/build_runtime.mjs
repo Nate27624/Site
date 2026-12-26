@@ -6,14 +6,32 @@ import {readFile,writeFile} from "node:fs/promises";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
-const [output,revision]=process.argv.slice(2);
+const [output,revision,manifestSource]=process.argv.slice(2);
 if(!output||!/^[a-f0-9]{12}$/.test(revision||""))throw new Error("Expected output directory and build identifier");
 const dest=path.resolve(output),main=`src/app/main.${revision}.js`,style=`src/styles/site.${revision}.css`;
-await build({
- entryPoints:[path.join(root,"src/app/main.js")],outfile:path.join(dest,main),
+// Bundle the staged, fingerprinted files rather than silently importing
+// an unlisted checkout module. Independently validate the actual graph
+// before writing any output, including imports outside the staged tree.
+let manifestText;
+if(manifestSource==="--manifest-stdin"){
+ process.stdin.setEncoding("utf8");manifestText="";
+ for await(const chunk of process.stdin)manifestText+=chunk;
+}else{
+ if(manifestSource)throw new Error("Unknown manifest source: "+manifestSource);
+ manifestText=await readFile(path.join(root,"tools/runtime-files.json"),"utf8");
+}
+const allowlist=new Set(JSON.parse(manifestText));
+const bundle=await build({
+ absWorkingDir:dest,entryPoints:["src/app/main.js"],outfile:path.join(dest,main),
  bundle:true,format:"esm",target:"es2022",platform:"browser",
- minify:true,legalComments:"eof",sourcemap:false,logLevel:"warning"
+ minify:true,legalComments:"eof",sourcemap:false,logLevel:"warning",
+ metafile:true,write:false
 });
+for(const input of Object.keys(bundle.metafile.inputs)){
+ const relative=path.relative(dest,path.resolve(dest,input)).split(path.sep).join("/");
+ if(!allowlist.has(relative))throw new Error("Unlisted staged bundle input: "+relative);
+}
+for(const file of bundle.outputFiles)await writeFile(file.path,file.contents);
 const page=path.join(dest,"index.html");
 let html=await readFile(page,"utf8");
 const assetVersions=JSON.parse(await readFile(path.join(dest,"asset-versions.json"),"utf8"));

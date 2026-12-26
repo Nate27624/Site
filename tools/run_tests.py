@@ -30,6 +30,9 @@ def select_tests(group,patterns,shard):
 
 def fingerprint():
     paths=set(json.loads((ROOT/"tools/runtime-files.json").read_text()))
+    # Unlisted new runtime sources are an integrity failure, not an excuse
+    # to continue a stale validation report from a different source graph.
+    paths.update(str(p.relative_to(ROOT)) for p in (ROOT/"src").rglob("*") if p.is_file())
     paths.update(str(p.relative_to(ROOT)) for directory in ("tests","tools") for p in (ROOT/directory).iterdir() if p.is_file())
     paths.update(str(p.relative_to(ROOT)) for p in (ROOT/"tools/device_preview").glob("*") if p.is_file())
     paths.update(("package.json","package-lock.json","requirements-dev.txt",".github/workflows/homepage-test.yml",".github/workflows/pages.yml","assets/layered/kitchen-rig-owner.provenance.json","assets/layered/kitchen-rig-atlas.provenance.json","assets/layered/prepared-furniture/provenance.json"))

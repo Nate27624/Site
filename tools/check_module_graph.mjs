@@ -3,7 +3,10 @@ import {readFile,readdir} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parse} from 'acorn';
-const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const defaultRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const [flag,alternate]=process.argv.slice(2);
+if(flag&&(flag!=='--root'||!alternate||process.argv.length!==4))throw new Error('Usage: check_module_graph.mjs [--root DIRECTORY]');
+const root=alternate?path.resolve(alternate):defaultRoot;
 const manifest=new Set(JSON.parse(await readFile(path.join(root,'tools/runtime-files.json'),'utf8')));
 async function files(dir){
  const entries=await readdir(path.join(root,dir),{withFileTypes:true});
