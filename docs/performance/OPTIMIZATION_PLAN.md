@@ -541,3 +541,18 @@ while a later packed diagnostic had 27 converted after its 30-second
 sample. These are individual variable headless observations, not a
 controlled speed comparison. Final steady benchmarks will measure the
 exact promoted artifact again.
+
+### Device-neutral presentation policy (experimental)
+
+The early renderer currently uses the same codebase and artwork but selects the
+compact preset for Windows and narrow coarse-pointer touch devices. The
+`render=adaptive` opt-in instead chooses once per visit using the initial
+physical viewport pixel budget (`innerWidth * innerHeight * devicePixelRatio²`)
+and the existing narrow-touch criterion, irrespective of the OS string.
+The provisional 5.5-million-pixel boundary is a hypothesis, not a measured
+universal performance threshold. It is deliberately off by default. Explicit
+`render=detail` and `render=light` overrides and existing default behavior remain
+unchanged. The decision is exposed through `data-scene-render-reason` and
+`data-scene-render-pixels` for local inspection. Resizing never remounts or
+reinitializes the scene in the middle of an interaction. Native device results,
+visual fidelity and measured frame pacing must justify any eventual promotion.
