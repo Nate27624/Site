@@ -10,7 +10,7 @@ Baseline: v249, commit b294d75c0cb589d8d582451f84668310933d7167.
 | src/app/ | Route, profile, ordered module entry point, asset-resolver, immutable requested/effective runtime-option catalog and profile policy, debug overlays, local device diagnostic and layout registration. |
 | src/styles/ | Existing stylesheet cascade in named files. |
 | src/engine/core/scene-space.js | Canonical 1344 × 756 scene coordinates and pure geometry helpers. |
-| src/engine/scene/house.js | Architecture loading and authored floor/house registration. |
+| src/engine/scene/house.js | Architecture loading, source readiness and foundation registration; room-owned art and motion mount separately. |
 | src/engine/scene/visual-registry.js | Stable visual IDs, bounds, host, room, registration order and lookup; runtime paint state remains mutable. |
 | src/engine/scene/contact-query.js | Reusable authored geometry model; synchronous visibility snapshot for each pointer placement. |
 | src/engine/scene/placement-data.js | Authored source-space floor, footprint, rail and contact-depth geometry. |
@@ -32,18 +32,18 @@ Baseline: v249, commit b294d75c0cb589d8d582451f84668310933d7167.
 | src/player/input/ | Artwork-alpha hit testing, keyboard-accessible targets, and explicit interaction routing in authored priority. |
 | src/player/models/ | Continuous textured desk-chair renderer, independent of the seat controller. |
 | src/player/motion/ | Pure interpolation and facing helpers for the player and chair model. |
-| src/rooms/kitchen/ | Native extraction and authored data, bistro surface mount, shared pan/stool art-space coordinates, detached masonry painter, separate hearth art and stool interaction/pressure controller, thin public composition root. |
-| src/rooms/pond/ | Separate static pond art, waterfall visual/pure painter and stage-length geometry, feeding, frog and turtle state. |
+| src/rooms/kitchen/ | Native extraction and authored data, kitchen floor foundation, bistro surface mount, shared pan/stool art-space coordinates, detached masonry painter, separate hearth art and stool interaction/pressure controller, thin public composition root. |
+| src/rooms/pond/ | Blossom sway controller, separate static pond art, waterfall visual/pure painter and stage-length geometry, feeding, frog and turtle state. |
 | src/rooms/workshop/ | Workshop art registration, independent static scene painters, printer job state, and separate printer view/status controls. |
 | src/rooms/lounge/ | Media cabinet, consoles, CRT, beanbag and cat presentation. |
 | src/rooms/library/ | Bookshelf state, journal rendering, library art. |
 | src/rooms/greenhouse/ | Glasshouse, timber railing, planters and interior furniture. |
 | src/rooms/observatory/ | Dome, instruments, projected chart and telescope. |
-| src/rooms/study/ | Desk art, books, lanterns, vault, cabinet and easel. |
+| src/rooms/study/ | Desk art and monitor motion controller, books, lanterns, vault, cabinet and easel. |
 | src/rooms/architecture/ | Stair-sourced rail visuals, registered terrace contacts and deck trim. |
 | src/rooms/exterior/ | Windmill, sky islands/citadel and rocket effects. |
 | src/rooms/mailbox/ | Front-terrace mailbox art and synchronized door/flag/letter state. |
-| src/ui/ | Daily Dive and mailbox controllers, separate scoped presentation modules. |
+| src/ui/ | Daily Dive modal lifecycle, separate pointer guide and scene-spray controller, mailbox and scoped views. |
 | legacy/engine/ | Old diagnostic renderer and legacy-only engine contracts, unchanged in behavior. |
 | tools/ | Build manifest, asset baking, testing and profiling scripts. |
 | tests/ | Unit, browser interaction, visual and startup checks; grouped by the runner. |

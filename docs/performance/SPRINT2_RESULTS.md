@@ -45,6 +45,16 @@ Windows FPS or a promise of real-device performance.
   layout/contact service, accessible interaction routing and shared continuous
   cushion-exit trajectory modules.
 
+- The house bootstrap is now 118 lines (previously 376): kitchen foundation,
+  blossom sway, and study monitor motion are in explicit room-owned modules.
+  The Daily Dive lifecycle is now 202 lines (previously 462), with independent
+  original pointer guide/arm rig and scene-spray controllers. Paired staged
+  builds produced identical kitchen foundation PNG data and registration,
+  identical guide target/anchor state, and exact Daily Dive panel screenshot
+  pixels at three choices each at standard and 2.5× DPR. Full-scene mean
+  channel differences were below 0.075/255; independent scene animation
+  phases were not forced to match. No change to interaction timing or artwork.
+
 ## Bounded experimental comparisons
 
 High-DPI synthetic Chromium (1536x791, DPR 2.5), alternating cold/warm trials:
@@ -143,6 +153,26 @@ frame pacing. Neither result justifies production promotion. The important
 finding is that reducing the count of surfaces alone does not reduce total
 presentation work if their union bounds increase the actual raster area.
 Retain the native renderer and prefer area-reducing, exact-grid candidates.
+
+## Bounded receiver-shadow raster experiment
+
+A compact canvas prototype rasterizes the original elliptical penumbra and
+receiver image alpha in a tiny receiver-local crop, preserving source depth,
+rotation and mask registration. Five standalone high-DPI position/rotation
+fixtures passed the shape and shading check; paired normal/high-DPI scene
+closeups showed the same active receiver IDs and z-orders. The largest
+standard-density screenshot difference was an independently animated portal,
+not the receiver shadow. The shadow control also cleared each active canvas.
+
+All 12 alternating 15-second settled samples converted all 36 kitchen
+pieces, with actual raster paints on every moving raster run. Native versus
+raster moving median FPS was 31.3/32.4 cold and 31.0/33.1 warm; p95 remained
+about 50 ms, and worst gaps and readiness were mixed (cold full-scene
+1188/1344 ms). The visible backing area did not materially decrease, since
+native masks already have no explicit canvas. This small software-compositor
+gain does not establish substantially smoother real-device interaction or
+startup. Archive the experiment, retain native receiver shadows, and avoid
+adding a second unproven default or another experimental runtime path.
 
 ## Verification gate
 
