@@ -89,3 +89,48 @@ of the entire DOM or a second OS-specific renderer.
    Stop expanding if the extra raster copies or backing allocation
    offset the reduced browser presentation overhead. Keep one renderer
    codebase and the normal path safe.
+
+## Focused interaction and steady-frame checks
+
+All 48 unit programs pass. Six actual source-scene interaction programs
+also pass with `batch=shared-bands`: Daily Dive pointer, desk swivel,
+kitchen stools, lounge cups and cat, Wii/media, and pond feeding. In the
+production artifact proof, independent source canvases remained available
+through group visibility/edit/context restoration.
+
+Two alternating, fully settled, 12-second trusted-pointer software
+Chromium pairs at 1536×791 CSS and DPR2.5 compared the same staged build
+with native and shared-band queries:
+
+| Median | Native cold / warm | Shared bands cold / warm |
+|---|---:|---:|
+| Scene ready (ms) | 1186 / 1273 | 1175 / 1263 |
+| Worst startup gap (ms) | 183 / 183 | 242 / 217 |
+| Parked FPS | 35.5 / 33.2 | 34.1 / 34.6 |
+| Moving FPS | 29.3 / 29.3 | 31.05 / 29.65 |
+| Moving p95 (ms) | 50.1 / 58.35 | 50.1 / 50.1 |
+| Worst moving frame (ms) | 100 / 133.35 | 91.75 / 116.7 |
+| Visible canvas count | 145.5 / 146 | 134 / 135 |
+
+All samples delivered trusted input and settled the kitchen. All five
+coherent bands remained active with zero restorations during the timed
+samples. Small file/build work overlapped a portion of round two; the
+numbers are directional and should be repeated under isolated conditions.
+Fewer actual visible canvases and improved moving tails are encouraging,
+but worst startup gaps are worse. A separate progressive band-activation
+prototype spreads group setup after initial scene and kitchen readiness.
+Do not treat the current pilot as an appropriate production default
+without the startup and broader renderer gate.
+
+One exploratory accelerated software-GPU pair (same high-DPI viewport,
+trusted 20-second input, settled kitchen) was also completed. All four
+samples delivered at least 90 trusted mouse events without errors.
+Native/shared scene ready was 10,730/9,330 ms cold and 3,412/3,168 ms
+warm. Moving cadence was 4.6/4.4 FPS cold and 3.7/5.9 FPS warm. The
+largest moving gap fell from 6.93/7.27 s to 1.70/3.13 s, but p95 gaps
+worsened from 300/267 ms to 1000/800 ms. This pathological software GPU
+is useful for diagnosing synchronization, not predicting a real Intel
+GPU. In particular the FPS increase in the warm sample does not
+establish consistently smooth frame pacing. Do not switch the default
+or publish on this evidence; broaden coherent dirty bands and address
+startup plus GPU stalls further.
