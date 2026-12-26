@@ -8,7 +8,7 @@ const staticIds=new Set(['dome-crown','dome-harness','deck-underside','lounge-me
 export function createRoomPaintPolicy({stage,lookup,motion,reduce,gardenParts,pond,library,mailbox,
  observatoryRoof,fences,getPortalAt,retainMore,isReady}){
  const {libraryIds,shelves,shelfAtRest}=library;
- return {retainedIds,staticIds,
+ return {
   frameState(){
    const editing=stage.classList.contains('layout-editing');
    const freeze=editing||reduce.matches||!motion.checked||document.hidden||document.documentElement.classList.contains('profile-static');

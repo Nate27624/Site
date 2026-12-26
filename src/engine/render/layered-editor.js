@@ -356,8 +356,7 @@ for(const event of ['lounge-wii-change','lounge-tv-change'])stage.addEventListen
 });
 const policy=createRoomPaintPolicy({stage,lookup:$,motion,reduce,gardenParts,pond,library,mailbox,
  observatoryRoof,fences,getPortalAt:()=>portalAt,retainMore:runtimeOptions.paint==='retain',isReady:()=>ready});
-const presentation=createSurfacePresentation({stage,objects,staticIds:policy.staticIds,retainedIds:policy.retainedIds,compactRaster,
- batch:runtimeOptions.batch,surface:runtimeOptions.surface});
+const presentation=createSurfacePresentation({stage,batch:runtimeOptions.batch,surface:runtimeOptions.surface});
 const profiling=runtimeOptions.debug==='1',costs={};
 if(profiling)stage.roomProfile=costs;
 const overridePaints=new Map();

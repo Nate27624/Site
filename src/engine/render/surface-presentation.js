@@ -1,31 +1,22 @@
-import {createStaticBatches} from './static-batches.js';
-import {createStaticSnapshots} from './static-snapshots.js';
-import {createLiveBatches} from './live-batches.js';
-import {createDomBatches} from './dom-batches.js';
-
+// Retain a minimal presentation boundary for the canonical room compositor.
+// The rejected cache/grouping experiments are reproducible at the recorded
+// sprint checkpoint, not shipped as competing runtime backends.
 const nothing=()=>{};
 const native=Object.freeze({beforeHide:nothing,beforePaint:nothing,update:nothing});
 
-// Choose one presentation backend. Source paint/state remains in the
-// canonical compositor, so diagnostic backends never stack or hide each
-// other's surfaces. The normal route allocates no presentation caches.
-export function presentationMode(batch,surface){
- if(batch==='live'||batch==='live-dirty'||batch==='live-screen'||batch==='gpu-screen'||batch==='gpu-snap'||batch==='dom')return batch;
- if(batch==='1'||batch==='2')return 'static';
- if(surface==='image'||surface==='bitmap')return surface;
- return 'native';
+// Compatibility: old comparison links still open the modern house but do
+// not silently report an unshipped experimental renderer as active.
+const retiredBatch=new Set(['1','2','live','live-dirty','live-screen','gpu-screen','gpu-snap','dom']);
+const retiredSurface=new Set(['image','bitmap']);
+export function retiredPresentationMode(batch,surface){
+ if(retiredBatch.has(batch))return 'batch='+batch;
+ if(retiredSurface.has(surface))return 'surface='+surface;
+ return null;
 }
-export function createSurfacePresentation({stage,objects,compactRaster,staticIds,retainedIds,batch,surface}){
- const mode=presentationMode(batch,surface);
- if(mode==='static')return createStaticBatches({stage,objects,compactRaster,staticIds,mode:batch});
- if(mode==='image'||mode==='bitmap'){
-  const eligibleIds=new Set([...staticIds,...retainedIds]);
-  // The bag compresses via Web Animations (not source canvas paint).
-  eligibleIds.delete('lounge-beanbag');
-  return createStaticSnapshots({stage,objects,eligibleIds,enabled:true,mode});
- }
- if(mode==='live'||mode==='live-dirty'||mode==='live-screen')return {beforePaint:nothing,...createLiveBatches({stage,objects,compactRaster,enabled:true,sparse:mode==='live-dirty',screenSpace:mode==='live-screen'})};
- if((mode==='gpu-screen'||mode==='gpu-snap')&&compactRaster)return {beforePaint:nothing,...createLiveBatches({stage,objects,compactRaster,enabled:true,sparse:true,screenSpace:true,gpu:true,gpuSnap:mode==='gpu-snap'})};
- if(mode==='dom'&&compactRaster)return createDomBatches({stage,objects,enabled:true});
+export function createSurfacePresentation({stage,batch,surface}){
+ stage.dataset.surfacePresentation='native';
+ const retired=retiredPresentationMode(batch,surface);
+ if(retired)stage.dataset.retiredPresentation=retired;
+ else delete stage.dataset.retiredPresentation;
  return native;
 }

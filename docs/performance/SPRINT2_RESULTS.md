@@ -339,3 +339,40 @@ full-scene RGB mean absolute differences (0.117, 0.142, 0.145)/255 and kitchen
 crop (0.675, 0.824, 0.852)/255, with independent animated effects still varying.
 The rendered kitchen close-ups were visually consistent, and isolated source
 rasters and visible composition were exact.
+
+### Retire rejected presentation backends from the release candidate
+
+The old static/image/bitmap, DOM grouping, live logical/screen/dirty, and
+WebGL2 screen/snapshot presentation experiments did not establish a robust
+visual and performance advantage. Remove their eight modules and eight
+experiment-specific tests from the active release runtime and default test
+suite. They remain reproducible from the exact checkpoint
+`64db33539bca43fafbbd09ed25b39eee2963afde`; this is not a deletion of authored
+room behavior or its regression coverage. The native compositor boundary,
+visual-paint subscription for player depth, and all original source rasters
+are retained. Old comparison URLs still open the shared modern route,
+explicitly reporting their retired presentation mode and using native
+presentation. No second OS-specific build.
+
+Production entry 400,946 → 378,546 bytes (−22,400, −5.59%; gzip
+167,457 → 159,688 bytes), approved runtime files 328 → 320, validated modern
+modules 122 → 114. 42 active unit tests, six staged smoke programs and seven
+focused interaction programs passed, including old comparison URL fallback,
+cat/depth, kitchen lifecycle, Daily Dive and full viewport. A larger suite
+was interrupted by a cloud reset; do not represent it as a completed run.
+Matched light captures at 1344×756 DPR 1 and 1536×791 DPR 2.5 preserved all
+23 static source raster hashes, original geometry, controls and kitchen
+presentation; RGB channel mean deltas were below 0.13/255. Initial detail
+capture had one varying dome crown source and mean channel delta up to
+1.46/255; three further alternating detail pairs reproduced identical
+dome-light, crown, orrery, and floor-dial hashes in all six runs. Geometry
+was unchanged. Record the initial variation rather than claiming
+independently animated screenshots are pixel-perfect.
+
+Three alternating cold/warm high-DPI synthetic software startup pairs, 25 ms
+latency / 20 Mbps: cold scene 2892→2818 ms, warm 1131→1196; cold maximum
+startup gap 133→117 ms, warm 150→183. Cold input delay 14.5→13.5 ms, warm
+8.1→9.8; cold transfer 5,997,825→5,975,425 bytes. Mixed timing does not
+establish a performance improvement, especially on physical Windows Chrome.
+This is a maintainability and bundle-footprint cleanup only. No production
+deployment or hardware claim.

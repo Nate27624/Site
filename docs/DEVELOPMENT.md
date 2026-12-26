@@ -75,9 +75,9 @@ the request, not verified GPU residency. WebGL is untouched. These are
 diagnostic routes, not separate operating-system builds or established
 physical-device optimizations.
 
-Experimental flags `batch=1/2/live/live-dirty/live-screen`, `kitchen=owner/prepared`, `depth=watch`,
+Experimental flags `kitchen=owner/prepared`, `depth=watch`,
 `depthmask=rect`, `paint=retain`, `pond=split`, `preload=art` and
-`furniture=async/baked`, `surface=image/bitmap`, `kitchenPresent=canvas/idle`, `fallbody=crop`, and `prime=visible/budget/adaptive/parserraw/lazy/lazyvisible` are diagnostic, not promised production speedups. Report
+`furniture=async/baked`, `kitchenPresent=canvas/idle`, `fallbody=crop`, and `prime=visible/budget/adaptive/parserraw/lazy/lazyvisible` are diagnostic, not promised production speedups. Report
 normal-motion Windows hardware separately from synthetic Windows-profile
 headless Chromium results.
 
@@ -133,17 +133,7 @@ out of the default profile unless matched visual, interaction and frame-time
 checks justify adopting it. `tools/trace_scene.py --viewport 1536x791 --dpr 2.5`
 supports a high-density synthetic profile; it does not claim a hardware test.
 
-`batch=gpu-screen` tests texture-retained WebGL2 grouping of eligible
-compact scene surfaces in device pixels. Original source canvases retain
-editing, depth and hit-test ownership. The renderer bounds context and
-physical texture allocation, uploads only changed source textures, and
-restores originals on unsupported or lost contexts. This option is not a
-production preset. `tests/test_gpu_batch_surface.py` and
-`tests/test_gpu_live_batches.py` check source-over, dirty updates and fallback;
-`REALM_TEST_NO_WEBGL=1` exercises unavailable-context restoration. Software
-SwiftShader can validate WebGL correctness but is not an integrated-GPU
-performance measurement. Compare actual displayed pixels, not merely source
-texture equality, before considering any default.
+The previous `batch=1/2/live/live-dirty/live-screen/gpu-screen/gpu-snap/dom` and `surface=image/bitmap` comparison modes are retired from the release candidate. Old links stay on the native modern route and expose an explicit `data-retired-presentation` marker. Their source and test fixtures remain reproducible at commit `64db33539bca43fafbbd09ed25b39eee2963afde`; see the recorded sprint comparisons rather than treating the aliases as active speedups.
 
 
 
