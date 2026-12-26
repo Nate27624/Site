@@ -376,3 +376,48 @@ startup gap 133→117 ms, warm 150→183. Cold input delay 14.5→13.5 ms, warm
 establish a performance improvement, especially on physical Windows Chrome.
 This is a maintainability and bundle-footprint cleanup only. No production
 deployment or hardware claim.
+
+### Orrery source damage experiment (not shipped)
+
+A room-owned conservative damage rectangle covers the lower 226×165 pixels
+of the 226×229 orrery. Naively clipping the existing draw introduced
+antialiasing changes around the seam (up to 41/77 channel values at 1×/2×).
+A separate cache of the unchanged upper shaft/halo, retaining its original
+horizontal raster origin and cropped only below y=138, eliminated every
+source difference across 12 fixed time/sweep samples at each density.
+Actual registered 12-paint area fell 621,048→461,944 logical pixels (25.6%)
+with the original bounds/backing dimensions, source alpha, and all motion
+preserved. The additional static source cache is 226×138 per density.
+42 unit and three focused browser programs passed.
+
+Under two matched settled synthetic software-compositor pairs at 1536×791,
+DPR 2.5, cold moving median 28.85→26.85 FPS and p95 58.4→66.7 ms; warm
+28.5→30.0 FPS and p95 58.35→50.05 ms. Cold/warm scene readiness
+1520→1559 / 1275→1518 ms. All samples valid/error-free, all 36 kitchen
+conversions complete. This is not a uniform improvement. The software-GPU
+suite was stopped before a meaningful sample to prioritize a reproduced
+readiness bug. Archive the pixel-exact prototype outside the active
+release runtime, rather than reintroduce an unproven presentation path.
+No physical Windows confirmation.
+
+### Deterministic dome readiness
+
+A reproduced delayed-image race could mark the dome lights as painted
+while the underlying dome was still hidden, and reduced-motion freeze
+then retained the blank source. Under a deliberately held dome request,
+the prior candidate's supposed visible light canvas had **zero** alpha
+pixels above 100 after scene readiness; its sibling crown differed from
+normal immediate-load art. The attached harness already followed dome
+visibility. Make lights, crown and harness share that same prerequisite;
+if the light cache is prepared after an earlier crown paint, explicitly
+invalidate the crown once so it samples the correct seam.
+
+Under the identical held asset request, all three attached layers are
+hidden before the image is released, and the completed source now has
+248,684 light alpha pixels above 100. The delayed-load test compares
+all three full frozen source PNGs to the immediate-load case exactly,
+checks the scene-ready barrier, and verifies hide/reveal. The authored
+geometry, colors, motion, layout and asset binaries are unchanged.
+
+The targeted regression plus full-viewport, layered-home, and staged
+production smoke programs all pass, alongside all 42 active unit checks.

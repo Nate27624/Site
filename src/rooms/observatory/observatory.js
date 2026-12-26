@@ -4,7 +4,7 @@ import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 
 const domeAxis=754;
 // Four registration passes keep the original compositor insertion order.
-export function registerObservatoryRoof({registerSprite,getContext,lookup,stage,getAccents,
+export function registerObservatoryRoof({registerSprite,getContext,lookup,stage,getAccents,getVisual,requestRepaint,
  cut,halo,oval,path,ramp,star}) {
  const $=lookup,{sin}=Math;
  let g,accents;
@@ -43,7 +43,15 @@ sprite('dome-lights','Observatory • brass ribs and starlight',[515,0,473,280],
  const lightFade=g.createLinearGradient(0,0,0,15);
  lightFade.addColorStop(0,'transparent');lightFade.addColorStop(1,'white');
  g.fillStyle=lightFade;g.fillRect(515,0,473,280);g.restore();
- if(a>2&&!domeCache){domeCache=document.createElement('canvas');domeCache.width=g.canvas.width;domeCache.height=g.canvas.height;canvas2D(domeCache).drawImage(g.canvas,0,0);}
+ if(a>2&&!domeCache){
+  domeCache=document.createElement('canvas');domeCache.width=g.canvas.width;domeCache.height=g.canvas.height;canvas2D(domeCache).drawImage(g.canvas,0,0);
+  // If the scheduler painted the static cap before this illumination
+  // source was ready, invalidate that sampled join exactly once.
+  const crown=getVisual('dome-crown');
+  if(crown&&Number.isFinite(crown.painted)){
+   crown.painted=NaN;crown.settled=false;crown.next=0;requestRepaint();
+  }
+ }
 });
 // Continue the registered dome image itself over the crop. Sampling its
 // glass and brass together keeps the widths, colors and spacing of every

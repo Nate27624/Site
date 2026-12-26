@@ -4,6 +4,7 @@ import {extraIdleRetained,idleRetainReady} from './idle-paint-policy.js';
 // driver and source presentation backend. IDs describe authored behaviors,
 // not browser layering or paint order.
 const retainedIds=new Set(['pond-turtle','pond-frog','wall-vault','library-recess','console-shadow','crystal-cabinet','cabinet-drawer-0','cabinet-drawer-1','study-books','desk-keys','desk-keyboard-left','portrait','media-console','lounge-beanbag']);
+const domeAttached=new Set(['dome-lights','dome-crown','dome-harness']);
 const staticIds=new Set(['dome-crown','dome-harness','deck-underside','lounge-media-bay','lounge-wii-console','lounge-snes-console','cherry-soil','cherry-soil-apron','pond-bank-weathering','study-rug','garden-carpet','garden-table','lab-lining','lab-mat','lab-shadow','lab-drawers','lab-bin','lab-planter','gallery-print','desk-keyboard-left','portrait','lounge-books','lab-shelf']);
 export function createRoomPaintPolicy({stage,lookup,motion,reduce,gardenParts,pond,library,mailbox,
  observatoryRoof,fences,getPortalAt,retainMore,isReady}){
@@ -17,7 +18,7 @@ export function createRoomPaintPolicy({stage,lookup,motion,reduce,gardenParts,po
   hidden(o,{raw,freeze}){
    return !raw||(o.parent?o.parent.hidden||(freeze&&o.id!=='water'):!o.enabled.checked)||
     (o.id==='water'&&!pond.startupReady())||
-    (gardenParts.has(o.id)&&lookup('layered-greenhouse').hidden)||(o.id==='dome-harness'&&lookup('layered-dome').hidden);
+    (gardenParts.has(o.id)&&lookup('layered-greenhouse').hidden)||(domeAttached.has(o.id)&&lookup('layered-dome').hidden);
   },
   synchronizeEffects(o,freeze){
    if(o.id==='dome-lights'){

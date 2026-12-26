@@ -150,7 +150,7 @@ function gleam(x,y,r,t){
 registerWindmill({registerArt:art,getContext:()=>g,setContext:context=>{g=context},atlas,cut,pivot});
 // The outer ribs follow the existing dome. Light the metal without replacing the sky.
 const observatoryRoof=registerObservatoryRoof({registerSprite:sprite,getContext:()=>g,
- lookup:$,stage,getAccents:()=>accents,cut,halo,oval,path,ramp,star});
+ lookup:$,stage,getAccents:()=>accents,getVisual:id=>visuals.get(id),requestRepaint:clock.invalidate,cut,halo,oval,path,ramp,star});
 registerDeck({registerSprite:sprite,getContext:()=>g,getVisual:id=>visuals.get(id),
  requestRepaint:clock.invalidate,lookup:$,path});
 const railMaterial=createRailMaterial({stage,lookup:$,getContext:()=>g,setContext:context=>{g=context}});
