@@ -587,3 +587,64 @@ build identifier 80c25de3e618 produces byte-identical main JavaScript and
 compiled stylesheet relative to 36007f36abc3. No runtime code, scene art,
 asset cache, or animation changed. This is build correctness, not a claim
 of faster physical Windows performance.
+
+### Detached-at-acquisition context policy (archived)
+
+An intermediate backing policy requested CPU-friendly attributes only for
+contexts classified as detached on first acquisition. This role is not a
+guarantee that their eventual output remains offscreen. Real context
+attribute tests verified 269/397 acquired compact contexts and 278/405
+detail contexts selected with all other roles left native. Native cache
+rebakes changed only provenance. Frozen actual screenshots, geometry and
+108 compact/107 detail source rasters were identical in the software
+compositor. On SwiftShader GPU emulation, the whole-scene maximum mean
+channel difference from native was 0.192/0.245/0.173 at compact 1×/2.5×
+and detail 2×, better than the all-CPU route (0.764/0.735/0.688).
+Some individual compact desk texture sources still differed, however.
+
+Three alternating startup pairs at 1536×791, DPR 2.5, latency 25 ms and
+20 Mbps:
+
+| Synthetic compositor | Native cold / warm | Detached cold / warm | All CPU cold / warm |
+| --- | ---: | ---: | ---: |
+| Software | 3017 / 1166 ms | 2966 / 1221 ms | 2964 / 1302 ms |
+| SwiftShader GPU emulator | 9847 / 3699 ms | 6718 / 2274 ms | 2914 / 776 ms |
+
+In the GPU emulator, detached lowered complete-startup time but left
+the longest warm frame gap around 1050 ms (native 1033 ms; all CPU
+150 ms). The software-compositor warm startup regressed modestly.
+
+Actual trusted pointer movement after full kitchen settlement, two
+alternating pairs; all 52 moving source identities were observed:
+
+| Synthetic compositor | Native | Detached | All CPU |
+| --- | ---: | ---: | ---: |
+| Software moving FPS | 33.54 | 29.95 | 29.65 |
+| Software p95 / total room-source refresh per second | 50.0 ms / 605.93 | 58.35 ms / 522.37 | 58.3 ms / 519.92 |
+| SwiftShader observed moving FPS | 3.73 | 7.03 | 18.68 |
+| SwiftShader observed p95 / total room-source refresh per second | 983 ms / 81.05 | 275 ms / 135.12 | 158 ms / 326.72 |
+
+The native emulator baseline included an under-length sample, so treat
+the comparisons as descriptive. Detached improves emulated command
+pressure but not sufficiently to justify another general runtime policy;
+software cadence worsens and the all-CPU diagnostic remains a stronger
+escape from the emulator's pathological rate limiter. Keep the existing
+opt-in adaptive policy and original normal defaults. Do not interpret
+either software backend as the physical Windows user's GPU.
+
+### Observatory room module boundaries
+
+The 396-line observatory registration source now has a five-line public
+facade, 176-line roof/crown module, 155-line instrument and rail module,
+68-line projector/telescope optics module, and one shared authored dome
+axis. All four original registration function bodies were extracted
+verbatim, ignoring only file-separating whitespace; the compositor still
+calls them in the same order. The new files are all explicitly allowlisted.
+
+The candidate passed 119-module lint, 45/45 unit programs, held-load dome
+readiness, active telescope/pendants, star dial depth, full-screen
+portrait/square/ultrawide geometry, and all staged production smoke routes.
+At 1344×756 DPR 1, 1536×791 DPR 2.5 and 1440×900 detail DPR 2, 11
+observatory source rasters, their bounds and layer registration matched
+exactly, and the actual cropped observatory screenshots had zero RGB
+pixel difference. Build b12f794df196. This is a structure-only change.

@@ -70,7 +70,8 @@ deploy either comparison wrapper. See the performance validation record.
 - [Design and art direction](docs/DESIGN.md)
 - [Asset inventory and provenance](docs/ASSETS.md)
 - [Performance experiments and gates](docs/performance/OPTIMIZATION_PLAN.md)
-- [Final refactor and performance sprint results](docs/performance/SPRINT_RESULTS.md)
+- [First refactor and performance sprint results](docs/performance/SPRINT_RESULTS.md)
+- [Current sprint evidence and decisions](docs/performance/SPRINT2_RESULTS.md)
 - [Historical handoff](HANDOFF.md)
 
 Keep all approved artwork, interactions, accessibility and depth registrations

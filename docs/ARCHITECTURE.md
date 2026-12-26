@@ -16,7 +16,7 @@ Baseline: v249, commit b294d75c0cb589d8d582451f84668310933d7167.
 | src/engine/scene/placement-data.js | Authored source-space floor, footprint, rail and contact-depth geometry. |
 | src/engine/scene/room-catalog.js | Explicit ownership of the registered room visuals. |
 | src/engine/scene/scene-layout-model.js | Canonical foundation geometry and validated back-to-front constraints; renderer and layout DOM only consume resolved order. |
-| src/engine/render/ | Primary source registration, canvas compositor, room draw adapter, shared rail materials, a single selectable surface presentation backend, paint notifications/GPU petals. |
+| src/engine/render/ | Primary source registration, canvas compositor, room draw adapter, shared rail materials, native surface presentation with retired comparison aliases, paint notifications/GPU petals. |
 | src/engine/render/canvas-context.js | One explicit first-acquisition Canvas2D policy and diagnostic context counts; the default preserves original browser options. |
 | src/engine/render/scene-surfaces.js | Independent source-canvas creation and host placement; preserves visual registry identity and DOM source order. |
 | src/rooms/pond/pond-host-surfaces.js | Explicit pond-owned multi-surface layout, clipped waterfall, split water and flight presentation. |
@@ -39,7 +39,7 @@ Baseline: v249, commit b294d75c0cb589d8d582451f84668310933d7167.
 | src/rooms/lounge/ | Media cabinet, consoles, CRT, beanbag and cat presentation. |
 | src/rooms/library/ | Bookshelf state, journal rendering, library art. |
 | src/rooms/greenhouse/ | Glasshouse, timber railing, planters and interior furniture. |
-| src/rooms/observatory/ | Dome, instruments, projected chart and telescope. |
+| src/rooms/observatory/ | Public registration facade; separate roof/crown and load-bearing support art, instruments/orrery/rail, projector/telescope optics, and shared authored dome axis. |
 | src/rooms/study/ | Desk art and monitor motion controller, books, lanterns, vault, cabinet and easel. |
 | src/rooms/architecture/ | Stair-sourced rail visuals, registered terrace contacts and deck trim. |
 | src/rooms/exterior/ | Windmill, sky islands/citadel and rocket effects. |
@@ -72,7 +72,7 @@ The [scene inventory](SCENE_INVENTORY.md) records the verified baseline room own
 
 ## Release process
 
-Build with `npm ci` and `python tools/build_site.py`. esbuild is a dev-only compiler. The modern homepage production output consists of a revision-tagged module bundle, a consolidated stylesheet and small parser-ordered boot code. The build revision includes approved source and assets, while each modern artwork request uses its own content fingerprint, so identical art is reusable across code releases. The kitchen lab still uses native source modules. The browser never executes the development-wide tree as the modern homepage. `tools/runtime-files.json` is the
+Build with `npm ci` and `python tools/build_site.py`. esbuild is a dev-only compiler. The modern homepage production output consists of a revision-tagged module bundle, a consolidated stylesheet and small parser-ordered boot code. The build validates the complete modern import graph before staging, hashes the same bytes it stages, and bundles only declared staged inputs. The build revision includes approved source and assets, while each modern artwork request uses its own content fingerprint, so identical art is reusable across code releases. The kitchen lab still uses native source modules. The browser never executes the development-wide tree as the modern homepage. `tools/runtime-files.json` is the
 explicit allowlist; update it with a new required runtime asset. No raw reference
 art, development code, secrets or test output should ship. Public lab URLs are
 currently preserved for compatibility. The build must be exercised through
@@ -93,7 +93,7 @@ test machine, not the user's laptop.
 | Room ownership | Implemented in candidate | Room-specific artwork and state now live under their own modules; the compositor remains the registration/paint root. |
 | Player boundaries | Implemented in candidate | Depth, physical contacts, motion, seat geometry, media, desk, mug/cat/Wii and fabric controllers separated. The movement/seat orchestration is intentionally still centralized. |
 | Build and asset standardization | Implemented in candidate | Revisioned JS/CSS, content-versioned artwork, allowlisted deployment, kitchen owner/rig and furniture cache provenance and real-art production smoke. |
-| Performance experiments | In evaluation | Static/dirty-region compositing, prepared kitchen/furniture, first-paint policy, signal-driven mask refresh and finite-idle retention remain opt-in until measured release acceptance. |
+| Performance experiments | In evaluation | The compact candidate uses reviewed prepared caches, signal-driven depth and finite-idle retention. Further canvas backing, adaptive local calibration and alternative presentation remain explicit diagnostics until measured release acceptance. |
 | Final release | Pending | Full functional suite and comparable cold/warm measurements must pass before merging to the live branch. Matched default art captures across four viewport ratios preserve all original visual geometry/depth and control geometry. |
 
 See [development guide](DEVELOPMENT.md) for the module-addition and quality-gate

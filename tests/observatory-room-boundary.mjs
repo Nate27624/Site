@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import * as room from '../src/rooms/observatory/observatory.js';
+import {registerObservatoryRoof} from '../src/rooms/observatory/observatory-roof.js';
+import {registerObservatoryInstruments} from '../src/rooms/observatory/observatory-instruments.js';
+import {registerObservatoryProjector,registerObservatoryTelescope} from '../src/rooms/observatory/observatory-optics.js';
+import {domeAxis} from '../src/rooms/observatory/observatory-geometry.js';
+assert.deepEqual({...room},{registerObservatoryRoof,registerObservatoryInstruments,registerObservatoryProjector,registerObservatoryTelescope});
+assert.deepEqual(Object.keys(room).sort(),['registerObservatoryInstruments','registerObservatoryProjector','registerObservatoryRoof','registerObservatoryTelescope']);
+assert.equal(domeAxis,754);
+console.log('Observatory public registration boundary and shared authored dome axis preserved.');

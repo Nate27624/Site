@@ -52,7 +52,7 @@ available even when their presentation is cached.
 3. `npm run test:smoke`, `python tools/run_tests.py --group interaction` and
    `python tools/run_tests.py --group legacy`. The legacy diagnostics also
    support `SITE_REAL_ART=1`.
-4. `npm run build`, then serve the generated `dist/` and verify actual runtime
+4. `npm run build` (also enforces the complete import graph and exact staged input allowlist), then serve the generated `dist/` and verify actual runtime
    requests and scene behavior. A source-checkout pass alone is insufficient.
 5. For visual changes, compare captures at the same scale, pose, viewport,
    clock and reduced-motion settings. Inspect seams, contact and occlusion
@@ -73,7 +73,10 @@ Existing explicit readback hints are preserved. The normal route has no
 policy instrumentation or custom backing choice. Context attributes describe
 the request, not verified GPU residency. WebGL is untouched. These are
 diagnostic routes, not separate operating-system builds or established
-physical-device optimizations.
+physical-device optimizations. The explicit `canvas2d=adaptive` route samples
+trusted movement locally after scene readiness and can trial CPU backing on
+a later navigation only after repeated severe frame gaps. It sends nothing
+remotely and normal URLs do not access its calibration record.
 
 Experimental flags `kitchen=owner/prepared`, `depth=watch`,
 `depthmask=rect`, `paint=retain`, `pond=split`, `preload=art` and
