@@ -1,4 +1,5 @@
 """Exercise the authored desk swivel including the reduced-motion fallback."""
+from datetime import datetime, timezone, timedelta
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -19,11 +20,12 @@ try:
             if reduced=='no-preference':
                 # Expose the actual renderer to sample fixed angles without
                 # adding a test hook to the published bundle.
-                player_js = (root / 'src/player/layered-player.js').read_text()
+                player_js = (root / 'src/player/interactions/desk.js').read_text()
                 source = player_js.replace('function stopDeskSwivel(){',
                     'window.testRenderDesk=deskPose;function stopDeskSwivel(){',1)
-                page.route('**/src/player/layered-player.js*',lambda route:
+                page.route('**/src/player/interactions/desk.js*',lambda route:
                     route.fulfill(body=source,content_type='text/javascript'))
+            page.clock.install(time=datetime(2026,12,21,12,tzinfo=timezone.utc))
             page.goto(f'http://127.0.0.1:{server.server_port}/')
             page.wait_for_function("document.getElementById('layered-desk-chair').naturalWidth > 0")
             stage = page.locator('#layered-stage').bounding_box()
@@ -89,6 +91,16 @@ try:
                 }""")
                 assert sweep['minOverlap']>.944 and sweep['maxColorStep']<16, sweep
                 assert not sweep['touchesEdge'], sweep
+            # Sample authored motion at deterministic virtual frame times;
+            # frame-rate measurement is handled by the benchmark, not this test.
+            if reduced=='no-preference':
+                page.clock.pause_at(datetime.fromtimestamp(page.evaluate("Date.now()")/1000,tz=timezone.utc)+timedelta(seconds=2))
+            def wait_virtual(script, arg=None, limit=5000):
+                for _ in range(limit//50+1):
+                    value=page.evaluate(script) if arg is None else page.evaluate(script,arg)
+                    if value:return
+                    page.clock.run_for(50)
+                raise AssertionError("Condition did not settle within virtual duration: "+script[:200])
             cursor = page.locator('#layered-player')
             page.mouse.move(*point(952, 443))
             page.evaluate("""()=>{
@@ -113,7 +125,7 @@ try:
 
             if reduced == 'no-preference':
                 assert swivel.count() == 1
-                page.wait_for_function("""()=>{
+                wait_virtual("""()=>{
                     const cursor = document.querySelector('#layered-player');
                     if (cursor.dataset.deskMotion !== 'swivel') return false;
                     const h=Number(cursor.dataset.heading);
@@ -136,11 +148,11 @@ try:
                     // in painted turns, not just in the home pose.
                     return shades.size>80 && paintedHighlights>=25;
                 }""")
-                swivel.wait_for(state='detached')
+                wait_virtual("!document.querySelector('.desk-chair-swivel')")
                 assert abs(float(cursor.get_attribute('data-heading')) - final_heading) < .01
                 page.mouse.move(*point(920, 450))
-                page.wait_for_function("document.querySelector('#layered-player').dataset.deskMotion==='depart'")
-                page.wait_for_function("!document.querySelector('#layered-player').dataset.deskMotion")
+                wait_virtual("document.querySelector('#layered-player').dataset.deskMotion==='depart'")
+                wait_virtual("!document.querySelector('#layered-player').dataset.deskMotion")
                 for required in ('approach','contact','swivel','settled','push','depart'):
                     assert page.evaluate("(phase)=>deskFrames.some(f=>f.phase===phase)", required), required
                 turn = page.evaluate("deskFrames.filter(f=>['contact','swivel','settled'].includes(f.phase))")
@@ -157,11 +169,11 @@ try:
                 # Exit halfway through the turn: take the current pose, keep
                 # the same model mounted, and let it coast to its home angle.
                 page.mouse.click(*point(991, 427))
-                page.wait_for_function("document.querySelector('#layered-player').dataset.deskMotion==='swivel'&&Number(document.querySelector('#layered-player').dataset.heading)>25")
+                wait_virtual("document.querySelector('#layered-player').dataset.deskMotion==='swivel'&&Number(document.querySelector('#layered-player').dataset.heading)>25")
                 page.mouse.move(*point(925, 458))
-                page.wait_for_function("document.querySelector('#layered-player').dataset.deskMotion==='push'")
-                page.wait_for_function("!document.querySelector('#layered-player').dataset.deskMotion")
-                page.wait_for_function("(idle)=>document.querySelector('#desk-chair-pose').toDataURL()===idle", arg=idle)
+                wait_virtual("document.querySelector('#layered-player').dataset.deskMotion==='push'")
+                wait_virtual("!document.querySelector('#layered-player').dataset.deskMotion")
+                wait_virtual("(idle)=>document.querySelector('#desk-chair-pose').toDataURL()===idle", arg=idle)
             else:
                 assert swivel.count() == 0
                 assert abs(float(cursor.get_attribute('data-heading')) - final_heading) < .01

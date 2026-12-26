@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import { cushionAt, beanbagSeat, wiiConsoleArea, seats } from "../src/player/interactions/seats.js";
+import { within } from "../src/player/input/hit-testing.js";
+assert.equal(seats.length,4);
+assert.equal(seats[0],beanbagSeat);
+assert.ok(within(beanbagSeat.area,beanbagSeat.x,beanbagSeat.y));
+assert.ok(within(wiiConsoleArea,258,463));
+assert.equal(within(beanbagSeat.area,258,463),false);
+const left=cushionAt(200,500),right=cushionAt(800,100);
+assert.equal(left.x,340);assert.equal(left.y,411);
+assert.equal(right.x,654);assert.equal(right.y,384);
+assert.notEqual(left.dir,right.dir);
+assert.ok(cushionAt(464,390).sofa);
+console.log("Seat hit rectangles and continuous cushion contact passed.");

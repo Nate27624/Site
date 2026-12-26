@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {isControlSurface} from '../src/engine/render/presentation-safety.js';
+const node=attrs=>({hasAttribute:k=>Object.hasOwn(attrs,k),getAttribute:k=>attrs[k]??null});
+assert(!isControlSurface(node({'aria-hidden':'true'})));
+assert(isControlSurface(node({role:'button'})));
+assert(isControlSurface(node({tabindex:'0'})));
+assert(isControlSurface(node({'aria-controls':'printer-status'})));
+assert(isControlSurface(node({'aria-label':'named art'})));
+assert(!isControlSurface(node({'aria-label':'hidden art','aria-hidden':'true'})));
+assert(!isControlSurface(node({role:'presentation'})));
+console.log('Presentation caches exclude focusable and semantic source controls.');

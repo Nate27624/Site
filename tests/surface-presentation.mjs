@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {presentationMode,createSurfacePresentation} from '../src/engine/render/surface-presentation.js';
+assert.equal(presentationMode(null,null),'native');
+assert.equal(presentationMode('1','image'),'static');
+assert.equal(presentationMode('2',null),'static');
+assert.equal(presentationMode('live','image'),'live');
+assert.equal(presentationMode('invalid','image'),'image');
+assert.equal(presentationMode(null,'image'),'image');
+assert.equal(presentationMode(null,'bitmap'),'bitmap');
+assert.equal(presentationMode('live','bitmap'),'live');
+assert.equal(presentationMode('live-dirty','bitmap'),'live-dirty');
+assert.equal(presentationMode('live-screen','image'),'live-screen');
+const a=createSurfacePresentation({batch:null,surface:null}),b=createSurfacePresentation({batch:'invalid',surface:'invalid'});
+assert.equal(a,b,'normal presentation should reuse a single no-op backend');
+assert.doesNotThrow(()=>{a.beforeHide();a.beforePaint();a.update()});
+console.log('Surface presentation chooses exactly one backend; native route has no cache allocation.');

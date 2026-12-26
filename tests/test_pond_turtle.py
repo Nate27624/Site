@@ -1,4 +1,5 @@
 """The waterfall-facing turtle settles into a grounded meditation pose."""
+from datetime import datetime, timezone, timedelta
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -25,6 +26,7 @@ try:
                                     reduced_motion='reduce' if touch else 'no-preference')
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
+            page.clock.install(time=datetime(2026,12,21,12,tzinfo=timezone.utc))
             page.goto(url)
             stage = page.locator('#layered-stage')
             shore = page.locator('#layered-tree-roots')
@@ -49,6 +51,10 @@ try:
                 const g=c.getContext('2d'),a=(x,y)=>g.getImageData(Math.floor(x*c.width/40),Math.floor(y*c.height/29),1,1).data[3];
                 return a(6,15)>150&&a(10,8)===0;
             }"""), 'The low head should be on the waterfall-facing left.'
+            # Exercise the full pose transition on a controlled clock rather
+            # than treating the headless machine's frame scheduling as the pose.
+            if not touch:
+                page.clock.pause_at(datetime.fromtimestamp(page.evaluate("Date.now()")/1000,tz=timezone.utc)+timedelta(seconds=2))
             before=turtle.evaluate('c=>c.toDataURL()')
             anchor=turtle.bounding_box()
             stage.evaluate("""s=>{
@@ -72,6 +78,7 @@ try:
                 button.tap()
             else:
                 button.click()
+                page.clock.run_for(1100)
             expect(stage).to_have_attribute('data-pond-turtle', 'posed')
             expect(raw_button).to_be_visible()
             expect(raw_button).to_have_attribute('aria-pressed', 'true')
@@ -92,6 +99,7 @@ try:
                 button.tap()
             else:
                 button.press('Enter')
+                page.clock.run_for(1100)
             expect(stage).to_have_attribute('data-pond-turtle', 'bank')
             expect(raw_button).to_have_attribute('aria-pressed', 'false')
             assert turtle.evaluate('c=>c.toDataURL()')==before
@@ -101,12 +109,14 @@ try:
                 # Interrupt a rise, then make sure the cancelled animation cannot
                 # leave a queued frame that changes the turtle after it rests.
                 raw_button.dispatch_event('click')
-                page.wait_for_timeout(280)
+                page.clock.run_for(280)
                 raw_button.dispatch_event('click')
+                page.clock.run_for(1100)
                 expect(stage).to_have_attribute('data-pond-turtle', 'bank')
-                page.wait_for_timeout(850)
+                page.clock.run_for(850)
                 assert turtle.evaluate('c=>c.toDataURL()')==before
             raw_button.dispatch_event('click')
+            if not touch:page.clock.run_for(1100)
             expect(stage).to_have_attribute('data-pond-turtle', 'posed')
             expect(stage).to_have_attribute('data-pond-frog', 'perched')
             assert not errors,errors

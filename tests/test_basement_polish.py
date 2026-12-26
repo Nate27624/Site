@@ -16,7 +16,7 @@ try:
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(f"http://127.0.0.1:{server.server_port}/?view=full")
-        page.wait_for_function("document.querySelector('#layered-lab-core')?.dataset.printModel")
+        page.wait_for_function("document.querySelector('#layered-stage')?.dataset.roomPainted==='true' && document.querySelector('#layered-lab-core')?.dataset.printModel && ['lab-bench','server-rack','lab-shadow','lab-mat','lab-lining','lab-bin'].every(id=>document.querySelector('#layered-stage').realmVisualReady(id))",timeout=120000)
         result = page.evaluate("""async () => {
             const at = (id, x, y) => {
                 const [left, top, w, h] = document.querySelector('#layered-stage').realmDefaults[id];

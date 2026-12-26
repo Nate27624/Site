@@ -2,10 +2,10 @@ name: Homepage browser acceptance
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['index.html', 'src/**', 'legacy/**', 'assets/**', 'tests/**', 'tools/**', 'art-lab/**', 'requirements-dev.txt', 'package.json', '.github/workflows/homepage-test.yml']
+    paths: ['index.html', 'src/**', 'legacy/**', 'assets/**', 'tests/**', 'tools/**', 'art-lab/**', 'requirements-dev.txt', 'package.json', 'package-lock.json', '.github/workflows/homepage-test.yml']
   push:
     branches: [main]
-    paths: ['index.html', 'src/**', 'legacy/**', 'assets/**', 'tests/**', 'tools/**', 'art-lab/**', 'requirements-dev.txt', 'package.json', '.github/workflows/homepage-test.yml']
+    paths: ['index.html', 'src/**', 'legacy/**', 'assets/**', 'tests/**', 'tools/**', 'art-lab/**', 'requirements-dev.txt', 'package.json', 'package-lock.json', '.github/workflows/homepage-test.yml']
 permissions:
   contents: read
 jobs:
@@ -19,6 +19,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
       - run: python tools/run_tests.py --group unit
       - run: python tools/build_site.py
   modern:
@@ -33,6 +35,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci --ignore-scripts
       - run: pip install -r requirements-dev.txt
       - run: python -m playwright install --with-deps chromium
       - run: python tools/run_tests.py --group interaction --shard ${{ matrix.shard }}

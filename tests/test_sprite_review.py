@@ -1,5 +1,6 @@
 """Real-art sprite review smoke test and downloadable comparison screenshots."""
 from pathlib import Path
+from datetime import datetime,timezone,timedelta
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
@@ -18,6 +19,26 @@ try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={"width": 1600, "height": 1000}, accept_downloads=True)
+        page.clock.install()
+        def pause_clock():
+            now=datetime.fromtimestamp(page.evaluate('Date.now()')/1000,tz=timezone.utc)
+            page.clock.pause_at(now+timedelta(seconds=.25))
+        def spin_chair(hit):
+            # The legacy animation is wall-time based; software-rendered CI
+            # can skip a whole 1.6s spin between frame observations. Step its
+            # real browser RAF at deterministic timestamps, not fixed sleeps.
+            pause_clock()
+            try:
+                page.mouse.move(*hit);page.mouse.click(*hit)
+                page.clock.fast_forward(450)
+                assert page.locator('#scene').get_attribute('data-player-seat')=='spin'
+                page.clock.fast_forward(400)
+                assert int(page.locator('#scene').get_attribute('data-chair-frame'))>0
+                page.clock.fast_forward(1300)
+                assert page.locator('#scene').get_attribute('data-player-seat')=='seated'
+                assert page.locator('#scene').get_attribute('data-chair-frame')=='0'
+                assert page.locator('#cursor-bot').get_attribute('data-dir')=='ne'
+            finally:page.clock.resume()
         errors = []
         def record_error(error):
             errors.append(str(error))
@@ -110,19 +131,17 @@ try:
         hit=page.evaluate("""()=>{const c=document.querySelector('[data-world-object="desk-chair"]'),r=c.getBoundingClientRect(),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
             for(let y=8;y<c.height/2;y++)for(let x=8;x<c.width-8;x++)if(d[(y*c.width+x)*4+3]>=128)return [r.left+(x+.5)/c.width*r.width,r.top+(y+.5)/c.height*r.height];return null;}""")
         assert hit
-        page.mouse.move(*hit)
-        page.mouse.click(*hit)
-        page.wait_for_function("document.querySelector('#scene').dataset.playerSeat==='spin'",timeout=5000)
-        page.wait_for_function("Number(document.querySelector('#scene').dataset.chairFrame)>0",timeout=5000)
-        page.wait_for_function("document.querySelector('#scene').dataset.playerSeat==='seated'",timeout=5000)
-        assert page.locator("#scene").get_attribute("data-chair-frame")=="0"
-        assert page.locator("#cursor-bot").get_attribute("data-dir")=="ne"
+        spin_chair(hit)
         page.screenshot(path=str(out / "homepage-chair-seated.png"))
-        page.mouse.click(*hit)
-        page.wait_for_function("document.querySelector('#scene').dataset.playerSeat==='spin'",timeout=5000)
-        page.mouse.move(hit[0]-90,hit[1]+60)
-        page.wait_for_function("!document.querySelector('#scene').dataset.playerSeat",timeout=5000)
-        assert page.locator("#scene").get_attribute("data-chair-frame")=="0"
+        pause_clock()
+        try:
+            page.mouse.click(*hit);page.clock.fast_forward(450)
+            assert page.locator('#scene').get_attribute('data-player-seat')=='spin'
+            page.mouse.move(hit[0]-90,hit[1]+60)
+            page.clock.fast_forward(1700);page.clock.fast_forward(350)
+            assert page.locator('#scene').get_attribute('data-player-seat') is None
+            assert page.locator('#scene').get_attribute('data-chair-frame')=='0'
+        finally:page.clock.resume()
         assert not errors, errors
         # A missing atlas must retain the independent static chair and seat.
         page.route("**/assets/objects/desk-chair/swivel.png",lambda route:route.abort())
@@ -305,16 +324,10 @@ try:
         hit=page.evaluate("""()=>{const c=document.querySelector('[data-world-object="desk-chair"]'),r=c.getBoundingClientRect(),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
             for(let y=8;y<c.height/2;y++)for(let x=8;x<c.width-8;x++)if(d[(y*c.width+x)*4+3]>=128)return [r.left+(x+.5)/c.width*r.width,r.top+(y+.5)/c.height*r.height];return null;}""")
         assert hit, "No clickable chair pixels"
-        page.mouse.move(*hit)
-        page.mouse.click(*hit)
-        page.wait_for_function("document.querySelector('#scene').dataset.playerSeat==='spin'",timeout=5000)
-        page.wait_for_function("Number(document.querySelector('#scene').dataset.chairFrame)>0",timeout=5000)
-        page.wait_for_function("document.querySelector('#scene').dataset.playerSeat==='seated'",timeout=5000)
-        assert page.locator("#scene").get_attribute("data-chair-frame")=="0"
-        assert page.locator("#cursor-bot").get_attribute("data-dir")=="ne"
+        spin_chair(hit)
         assert not errors,errors
         page.screenshot(path=str(out / "chair-seated.png"))
-        page.goto(url + "?sprites=review")
+        page.goto(url + "?sprites=review",wait_until="domcontentloaded",timeout=120000)
         assert not errors, errors
         page.wait_for_function("document.querySelector('#scene')?.dataset.spriteMode === 'review' && document.querySelector('#scene')?.dataset.depthRefined === 'true'", timeout=120000)
         cards = page.locator("#sprite-review [data-cards] article")
@@ -331,7 +344,7 @@ try:
         for name in ["sofa", "stair-near-rail-top", "stair-near-rail-post-0", "desk-front-rail-top", "desk-front-planter"]:
             page.locator("#sprite-" + name).scroll_into_view_if_needed()
             page.locator("#sprite-" + name).screenshot(path=str(out / (name + ".png")))
-        page.goto(url + "?sprites=preview")
+        page.goto(url + "?sprites=preview",wait_until="domcontentloaded",timeout=120000)
         page.wait_for_function("document.querySelector('#scene')?.dataset.spriteMode === 'preview' && document.querySelector('#scene')?.dataset.depthRefined === 'true'", timeout=120000)
         page.locator("#sprite-review [data-close]").click()
         page.screenshot(path=str(out / "candidate-scene.png"))

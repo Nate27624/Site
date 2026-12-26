@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {hostCropStyle,rocketExhaustCrop} from '../src/engine/render/host-crop.js';
+const full={left:'40%',top:'5%',width:'25%',height:'10%',transformOrigin:'50% 50%'};
+const s=hostCropStyle(full,473,166,rocketExhaustCrop);
+const [ox,oy]=s.transformOrigin.split(' ').map(parseFloat);
+assert(Math.abs(ox/100*180+120-473/2)<1e-9);
+assert(Math.abs(oy/100*92+44-166/2)<1e-9);
+assert(Math.abs(parseFloat(s.width)*473/25-180)<1e-9);
+assert(Math.abs(parseFloat(s.height)*166/10-92)<1e-9);
+assert(180*92<473*166*.22);
+console.log('Host crop preserves the original percentage geometry and source-space pivot.');

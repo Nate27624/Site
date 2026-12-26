@@ -24,7 +24,7 @@ try:
         modern.on("request", lambda r: requests.append(r.url))
         modern.on("pageerror", lambda e: errors.append(str(e)))
         modern.goto(base + "?view=full")
-        modern.wait_for_selector('#layered-stage[data-room-painted="true"]')
+        modern.wait_for_selector('#layered-stage[data-room-painted="true"][data-furniture-ready="true"]',timeout=120000)
         modern.wait_for_function("document.querySelector('#layered-water-flow')?.dataset.ready==='true'")
         assert modern.evaluate("""() => performance.getEntriesByName('realm-room-painted').length===1
             && document.querySelector('#layered-sofa').naturalWidth>0

@@ -56,14 +56,14 @@ try:
             }'''), 'The close-up fire fills a wide area of the TV.'
             chair_before = seat.evaluate('c=>c.toDataURL()')
             assert screen.bounding_box()['y'] < seat.bounding_box()['y']
-            result = screen.evaluate("""async c=>{
-                const frames=new Set();
-                for(let i=0;i<10;i++){
-                    frames.add(c.toDataURL());
-                    await new Promise(r=>setTimeout(r,85));
-                }
-                return frames.size;
-            }""")
+            now=page.evaluate("Date.now()")
+            page.clock.pause_at(datetime.fromtimestamp((now+3000)/1000,timezone.utc))
+            tv_frames=set()
+            for _ in range(10):
+                tv_frames.add(screen.evaluate("c=>c.toDataURL()"))
+                page.clock.run_for(85)
+            result=len(tv_frames)
+            page.clock.resume()
             assert (result >= 4 if reduced == 'no-preference' else result == 1), result
             assert seat.evaluate('c=>c.toDataURL()') == chair_before
             stage=page.locator('#layered-stage')
@@ -97,7 +97,7 @@ try:
             # Step the same animation timestamps deterministically: a loaded
             # host can supply fewer physical frames even when the path is sound.
             now=page.evaluate('Date.now()')
-            page.clock.pause_at(datetime.fromtimestamp((now+1000)/1000,timezone.utc))
+            page.clock.pause_at(datetime.fromtimestamp((now+3000)/1000,timezone.utc))
             player.evaluate('''p=>{
                 const frames=window.beanbagFrames=[],start=performance.now(),box=p.parentElement.getBoundingClientRect();
                 const move=(x,y)=>window.dispatchEvent(new PointerEvent('pointermove',{
@@ -145,11 +145,14 @@ try:
                     }).observe(s,{attributes:true,attributeFilter:['data-wii-loading']});
                 }''')
                 disc=player.locator('.wii-disc')
+                now=page.evaluate("Date.now()")
+                page.clock.pause_at(datetime.fromtimestamp((now+3000)/1000,timezone.utc))
                 page.mouse.click(*point(255,463))
                 page.mouse.move(*point(257,464))
                 expect(disc).to_be_visible()
                 expect(player).to_have_attribute('data-seat','loading')
                 expect(remote).to_be_hidden()
+                page.clock.run_for(650)
                 expect(stage).to_have_attribute('data-wii-loading','insert')
                 assert disc.evaluate('''d=>{
                     const m=d.querySelector('.disc-platter').getScreenCTM();
@@ -159,6 +162,8 @@ try:
                         && Math.abs(point.y-(room.top+462*room.height/756))<6;
                 }''')
                 expect(stage).not_to_have_attribute('data-lounge-wii','playing')
+                page.clock.run_for(1100)
+                page.clock.resume()
             expect(stage).to_have_attribute('data-lounge-wii','playing')
             expect(player).to_have_attribute('data-seat','seated')
             expect(remote).to_be_visible()
@@ -221,8 +226,10 @@ try:
         phone.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=222')
         stage=phone.locator('#layered-stage')
         expect(phone.locator('#layered-lounge-wii-console')).to_be_visible()
-        phone.wait_for_function('''() => document.getElementById('layered-lounge-wii-console')
-            .getContext('2d').getImageData(38,52,1,1).data[3]===255''')
+        phone.wait_for_function('''() => {
+            const c=document.getElementById('layered-lounge-wii-console');
+            return c.getContext('2d').getImageData(Math.floor(38*c.width/146),Math.floor(52*c.height/84),1,1).data[3]===255;
+        }''')
         def tap(x,y):
             bounds=stage.bounding_box()
             phone.touchscreen.tap(bounds['x']+bounds['width']*x/1344,

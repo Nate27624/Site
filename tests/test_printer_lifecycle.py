@@ -25,6 +25,7 @@ try:
         page = context.new_page()
         page.clock.set_fixed_time(start)
         page.goto(url)
+        page.wait_for_function("document.querySelector('#layered-stage')?.dataset.roomPainted==='true'", timeout=90000)
         printer = page.locator('#layered-lab-core')
         status = page.locator('#printer-status')
         expect(printer).to_have_attribute('data-print-model', 'Robot')
@@ -38,6 +39,7 @@ try:
         expect(status).to_contain_text('50%')
         assert 13 <= int(printer.get_attribute('data-print-layer')) <= 18
         page.reload()
+        page.wait_for_function("document.querySelector('#layered-stage')?.dataset.roomPainted==='true'", timeout=90000)
         # An unfinished print is resumed, not erased by a reload.
         expect(printer).to_have_attribute('data-print-model', 'Robot')
         expect(printer).to_have_attribute('data-print-state', 'printing')
@@ -57,6 +59,7 @@ try:
         later = context.new_page()
         later.clock.set_fixed_time(start + timedelta(hours=3))
         later.goto(url)
+        later.wait_for_function("document.querySelector('#layered-stage')?.dataset.roomPainted==='true'", timeout=90000)
         next_printer = later.locator('#layered-lab-core')
         expect(next_printer).to_have_attribute('data-print-model', 'Rocket')
         expect(next_printer).to_have_attribute('data-print-state', 'printing')

@@ -1,5 +1,6 @@
 """The pond waterfall flows continuously from lip to bottom without repaints."""
 from functools import partial
+import os
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -23,7 +24,7 @@ try:
             page = browser.new_page(viewport=viewport, reduced_motion=reduced)
             errors=[]
             page.on('pageerror',lambda error:errors.append(str(error)))
-            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=230')
+            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&v=230'+('&fallbody=crop' if os.environ.get('REALM_TEST_FALLBODY')=='crop' else ''))
             flow=page.locator('#layered-water-flow')
             body=page.locator('#layered-water-body')
             expect(flow).to_have_attribute('data-ready','true')
@@ -32,10 +33,11 @@ try:
                 const begin=performance.now();
                 const check=()=>{
                 const b=document.getElementById('layered-water-body'),r=f.getBoundingClientRect();
-                if(r.bottom>=innerHeight-1&&r.width<b.getBoundingClientRect().width*.45
+                const crop=b.width===225,bodyRect=b.getBoundingClientRect();
+                if(r.bottom>=innerHeight-1&&(crop?Math.abs(r.width-bodyRect.width)<1:r.width<bodyRect.width*.45)
                     &&getComputedStyle(f).clipPath.startsWith('polygon')
                     &&[...f.children].every(el=>getComputedStyle(el).backgroundImage.startsWith('url("data:image/png'))
-                    &&b.getContext('2d').getImageData(180,b.height-4,1,1).data[3]>220){resolve(true);return}
+                    &&b.getContext('2d').getImageData(crop?147:180,b.height-4,1,1).data[3]>220){resolve(true);return}
                 if(performance.now()-begin>3000){reject(Error('Waterfall did not fill the viewport'));return}
                 requestAnimationFrame(check);
                 };
@@ -76,12 +78,13 @@ try:
                 assert all(abs(a-b)>1 for a,b in zip(result['before'],result['after'])),result
                 assert body.evaluate('b=>b.toDataURL()')==body_before
                 assert crest.evaluate('c=>c.toDataURL()')!=crest_before
+                before_depth=body.get_attribute('data-ready')
                 page.set_viewport_size({'width':1060,'height':1070})
-                page.wait_for_function('''() => {
+                page.wait_for_function('''before => {
                     const f=document.getElementById('layered-water-body');
-                    return f.getBoundingClientRect().bottom>=innerHeight-1
-                        && f.getContext('2d').getImageData(180,f.height-4,1,1).data[3]>220;
-                }''')
+                    return f.dataset.ready!==before&&f.getBoundingClientRect().bottom>=innerHeight-1
+                        && f.getContext('2d').getImageData(f.width===225?147:180,f.height-4,1,1).data[3]>220;
+                }''',arg=before_depth)
                 assert body.evaluate('b=>b.toDataURL()')!=body_before
             assert not errors,errors
             page.close()

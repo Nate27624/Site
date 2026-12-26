@@ -1,0 +1,38 @@
+{
+  "old_v249": {
+    "html": {
+      "raw_bytes": 57868,
+      "gzip_bytes": 15322
+    },
+    "canonical_js": {
+      "raw_bytes": 1061805,
+      "gzip_bytes": 635082
+    },
+    "js_requests": 6
+  },
+  "candidate_p": {
+    "html": {
+      "raw_bytes": 22872,
+      "gzip_bytes": 7744
+    },
+    "canonical_js": {
+      "raw_bytes": 354387,
+      "gzip_bytes": 149313
+    },
+    "stylesheet": {
+      "raw_bytes": 42528,
+      "gzip_bytes": 10273
+    },
+    "external_accent_atlas": {
+      "raw_bytes": 450722,
+      "gzip_bytes": 450714
+    },
+    "js_requests": 1,
+    "revision": "06ad89a39540"
+  },
+  "notes": [
+    "Gzip is calculated locally, not a measured GitHub Pages response.",
+    "Old canonical JS includes the embedded accent atlas. Candidate JS is minified and loads that same image separately.",
+    "Raw bytes measure artifact size, not elapsed startup performance."
+  ]
+}

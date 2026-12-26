@@ -12,30 +12,40 @@ with sync_playwright() as p:
     page.wait_for_function("window.roomLab && roomLab.vertexCount > 1000")
     result = page.evaluate("""() => {
       const lab = roomLab, gl = lab.gl;
-      function pixel(x,y,z) {
-        const [sx,sy]=lab.projected(x,y,z);
-        const buf=new Uint8Array(4);
-        gl.readPixels(Math.floor((sx+1)*gl.drawingBufferWidth/2),
-          Math.floor((sy+1)*gl.drawingBufferHeight/2),1,1,gl.RGBA,gl.UNSIGNED_BYTE,buf);
-        return [...buf];
-      }
       const rear=[4.9,2.7], front=[4,5.15];
-      lab.position(1,2);
-      const rearWithout=pixel(rear[0],.30,rear[1]);
-      const frontWithout=pixel(front[0],.30,front[1]);
-      lab.position(...rear);
-      const rearWith=pixel(rear[0],.30,rear[1]);
-      lab.position(...front);
-      const frontWith=pixel(front[0],.30,front[1]);
+      // Sample the full projected robot footprint instead of only its
+      // center, which falls behind the original globe at the front location.
+      function area([x,z]){
+        const points=[];
+        for(const dx of [-.28,.28])for(const y of [.04,.44])for(const dz of [-.28,.28]){
+          const [sx,sy]=lab.projected(x+dx,y,z+dz);
+          points.push([(sx+1)*gl.drawingBufferWidth/2,(sy+1)*gl.drawingBufferHeight/2]);
+        }
+        const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+        return [Math.floor(Math.min(...xs)),Math.floor(Math.min(...ys)),Math.ceil(Math.max(...xs)),Math.ceil(Math.max(...ys))];
+      }
+      function capture([x1,y1,x2,y2]){
+        const w=x2-x1+1,h=y2-y1+1,bytes=new Uint8Array(w*h*4);
+        gl.readPixels(x1,y1,w,h,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
+        return bytes;
+      }
+      function compare(pos){
+        const box=area(pos);lab.position(1,2);const old=capture(box);
+        lab.position(...pos);const next=capture(box);
+        let altered=0;for(let i=0;i<old.length;i+=4)
+          if(old[i]!==next[i]||old[i+1]!==next[i+1]||old[i+2]!==next[i+2]||old[i+3]!==next[i+3])altered++;
+        return {pixels:old.length/4,altered};
+      }
+      const rearResult=compare(rear),frontResult=compare(front);
       const route=lab.world.path(rear,front);
-      return {rearWithout,rearWith,frontWithout,frontWith,route,
+      return {rear:rearResult,front:frontResult,route,
         depthBits:gl.getParameter(gl.DEPTH_BITS), glError:gl.getError()};
     }""")
     print(result)
     assert result["depthBits"] >= 16, result
     assert result["glError"] == 0, result
-    assert result["rearWithout"] == result["rearWith"], "Robot must be hidden by sofa at rear sample"
-    assert result["frontWithout"] != result["frontWith"], "Robot must be visible in front"
+    assert result["rear"]["altered"] == 0, "Robot must be hidden throughout its rear footprint"
+    assert result["front"]["altered"] >= 30, "Robot must have a visible area in front"
     assert len(result["route"]) > 1, "Navigation must route around furniture"
     page.get_by_role("button", name="Behind sofa").click()
     assert page.evaluate("[roomLab.robot.x, roomLab.robot.z]") == [4.9, 2.7]

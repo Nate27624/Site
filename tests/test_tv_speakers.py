@@ -48,7 +48,7 @@ try:
         expect(power).to_have_attribute('aria-pressed', 'true')
         page.wait_for_function('''() => {
             const c=document.querySelector('#layered-mountain-screen').getContext('2d');
-            return c.getImageData(45,53,1,1).data[0]>120;
+            return c.getImageData(Math.floor(45*c.canvas.width/110),Math.floor(53*c.canvas.height/100),1,1).data[0]>120;
         }''')
         assert page.evaluate('window.riffSources') == 0
 
@@ -57,7 +57,7 @@ try:
         expect(stage).to_have_attribute('data-lounge-tv', 'off')
         page.wait_for_function('''() => {
             const c=document.querySelector('#layered-mountain-screen').getContext('2d');
-            const [r,g,b,a]=c.getImageData(45,53,1,1).data;
+            const [r,g,b,a]=c.getImageData(Math.floor(45*c.canvas.width/110),Math.floor(53*c.canvas.height/100),1,1).data;
             return a===255&&r<70&&g<70&&b<70;
         }''')
         glass=tv.evaluate('c=>c.toDataURL()')
@@ -102,7 +102,7 @@ try:
         expect(stage).to_have_attribute('data-lounge-tv','off')
         page.wait_for_function('''() => {
             const c=document.querySelector('#layered-mountain-screen').getContext('2d');
-            const [r,g,b,a]=c.getImageData(45,53,1,1).data;
+            const [r,g,b,a]=c.getImageData(Math.floor(45*c.canvas.width/110),Math.floor(53*c.canvas.height/100),1,1).data;
             return a===255&&r<70&&g<70&&b<70;
         }''')
         next_visit=page.context.new_page()
@@ -123,7 +123,7 @@ try:
         stage=phone.locator('#layered-stage')
         phone.wait_for_function('''() => {
             const c=document.querySelector('#layered-mountain-screen').getContext('2d');
-            return c.getImageData(45,53,1,1).data[0]>120;
+            return c.getImageData(Math.floor(45*c.canvas.width/110),Math.floor(53*c.canvas.height/100),1,1).data[0]>120;
         }''')
         box=stage.bounding_box()
         def tap(x,y):

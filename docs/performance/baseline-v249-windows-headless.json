@@ -1,0 +1,272 @@
+{
+  "environment": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "duration_ms": 5000,
+    "trials": 3,
+    "chromium": "151.0.7922.34",
+    "revision": "b294d75c0cb589d8d582451f84668310933d7167",
+    "note": "Headless Chromium on cloud Linux with Windows renderer profile, not physical Windows hardware.",
+    "root": "v249 Pages build (local fixture)"
+  },
+  "profiles": {
+    "windows": [
+      {
+        "trial": 1,
+        "cache": "cold",
+        "startup": {
+          "room_ms": 8602,
+          "all_ready_ms": 8672.19999999972,
+          "fcp_ms": 864,
+          "max_gap_ms": 600,
+          "long_tasks": 50,
+          "transfer_bytes": 4076954,
+          "resources": 32
+        },
+        "idle": {
+          "frames": 62,
+          "elapsed_ms": 5000.5,
+          "fps": 12.4,
+          "p50_ms": 66.6,
+          "p95_ms": 166.7,
+          "max_ms": 599.9,
+          "missed_60hz": 234,
+          "sample_ok": true
+        },
+        "pointer": {
+          "frames": 38,
+          "elapsed_ms": 5124.7,
+          "fps": 7.4,
+          "p50_ms": 66.7,
+          "p95_ms": 500,
+          "max_ms": 649.9,
+          "missed_60hz": 259,
+          "sample_ok": false
+        },
+        "pointer_events": 95,
+        "canvases": {
+          "count": 172,
+          "pixels": 4122103,
+          "profile": "light"
+        },
+        "errors": []
+      },
+      {
+        "trial": 1,
+        "cache": "warm",
+        "startup": {
+          "room_ms": 8073.899999999907,
+          "all_ready_ms": 8251.399999999907,
+          "fcp_ms": 544,
+          "max_gap_ms": 1216.5,
+          "long_tasks": 37,
+          "transfer_bytes": 0,
+          "resources": 32
+        },
+        "idle": {
+          "frames": 46,
+          "elapsed_ms": 5126.1,
+          "fps": 9.0,
+          "p50_ms": 83.4,
+          "p95_ms": 183.3,
+          "max_ms": 650,
+          "missed_60hz": 252,
+          "sample_ok": false
+        },
+        "pointer": {
+          "frames": 37,
+          "elapsed_ms": 5074.1,
+          "fps": 7.3,
+          "p50_ms": 133.3,
+          "p95_ms": 233.3,
+          "max_ms": 266.7,
+          "missed_60hz": 259,
+          "sample_ok": false
+        },
+        "pointer_events": 112,
+        "canvases": {
+          "count": 173,
+          "pixels": 4161093,
+          "profile": "light"
+        },
+        "errors": []
+      },
+      {
+        "trial": 2,
+        "cache": "cold",
+        "startup": {
+          "room_ms": 7159.399999999907,
+          "all_ready_ms": 7366.600000000093,
+          "fcp_ms": 196,
+          "max_gap_ms": 566.6999999999998,
+          "long_tasks": 43,
+          "transfer_bytes": 4076954,
+          "resources": 32
+        },
+        "idle": {
+          "frames": 30,
+          "elapsed_ms": 5074,
+          "fps": 5.9,
+          "p50_ms": 133.3,
+          "p95_ms": 366.6,
+          "max_ms": 450,
+          "missed_60hz": 255,
+          "sample_ok": false
+        },
+        "pointer": {
+          "frames": 43,
+          "elapsed_ms": 5011.9,
+          "fps": 8.6,
+          "p50_ms": 99.9,
+          "p95_ms": 233.3,
+          "max_ms": 333.3,
+          "missed_60hz": 248,
+          "sample_ok": false
+        },
+        "pointer_events": 116,
+        "canvases": {
+          "count": 171,
+          "pixels": 4109047,
+          "profile": "light"
+        },
+        "errors": []
+      },
+      {
+        "trial": 2,
+        "cache": "warm",
+        "startup": {
+          "room_ms": 4387.700000000186,
+          "all_ready_ms": 4492.4000000003725,
+          "fcp_ms": 580,
+          "max_gap_ms": 533.4000000000001,
+          "long_tasks": 27,
+          "transfer_bytes": 0,
+          "resources": 32
+        },
+        "idle": {
+          "frames": 82,
+          "elapsed_ms": 5017.7,
+          "fps": 16.3,
+          "p50_ms": 50,
+          "p95_ms": 116.7,
+          "max_ms": 300,
+          "missed_60hz": 216,
+          "sample_ok": true
+        },
+        "pointer": {
+          "frames": 34,
+          "elapsed_ms": 5002.8,
+          "fps": 6.8,
+          "p50_ms": 149.9,
+          "p95_ms": 266.7,
+          "max_ms": 383.3,
+          "missed_60hz": 257,
+          "sample_ok": false
+        },
+        "pointer_events": 84,
+        "canvases": {
+          "count": 173,
+          "pixels": 4161093,
+          "profile": "light"
+        },
+        "errors": []
+      },
+      {
+        "trial": 3,
+        "cache": "cold",
+        "startup": {
+          "room_ms": 7454.399999999907,
+          "all_ready_ms": 7517.399999999907,
+          "fcp_ms": 356,
+          "max_gap_ms": 800,
+          "long_tasks": 39,
+          "transfer_bytes": 4076954,
+          "resources": 32
+        },
+        "idle": {
+          "frames": 90,
+          "elapsed_ms": 5106,
+          "fps": 17.6,
+          "p50_ms": 50,
+          "p95_ms": 100.1,
+          "max_ms": 216.7,
+          "missed_60hz": 203,
+          "sample_ok": true
+        },
+        "pointer": {
+          "frames": 36,
+          "elapsed_ms": 5030.3,
+          "fps": 7.2,
+          "p50_ms": 100,
+          "p95_ms": 233.4,
+          "max_ms": 516.6,
+          "missed_60hz": 213,
+          "sample_ok": false
+        },
+        "pointer_events": 89,
+        "canvases": {
+          "count": 173,
+          "pixels": 4153129,
+          "profile": "light"
+        },
+        "errors": []
+      },
+      {
+        "trial": 3,
+        "cache": "warm",
+        "startup": {
+          "room_ms": 19094.200000000186,
+          "all_ready_ms": 19212.200000000186,
+          "fcp_ms": 540,
+          "max_gap_ms": 2733.2000000000007,
+          "long_tasks": 65,
+          "transfer_bytes": 0,
+          "resources": 32
+        },
+        "idle": {
+          "frames": 48,
+          "elapsed_ms": 5004.4,
+          "fps": 9.6,
+          "p50_ms": 50,
+          "p95_ms": 383.3,
+          "max_ms": 983.3,
+          "missed_60hz": 233,
+          "sample_ok": false
+        },
+        "pointer": {
+          "frames": 33,
+          "elapsed_ms": 5267.2,
+          "fps": 6.3,
+          "p50_ms": 116.7,
+          "p95_ms": 383.3,
+          "max_ms": 533.3,
+          "missed_60hz": 263,
+          "sample_ok": false
+        },
+        "pointer_events": 87,
+        "canvases": {
+          "count": 172,
+          "pixels": 4122103,
+          "profile": "light"
+        },
+        "errors": []
+      }
+    ]
+  },
+  "medians": {
+    "windows": {
+      "cold": {
+        "room_ms": 7454.399999999907,
+        "idle_fps": 12.4,
+        "pointer_fps": 7.4,
+        "all_samples_ok": false
+      },
+      "warm": {
+        "room_ms": 8073.899999999907,
+        "idle_fps": 9.6,
+        "pointer_fps": 6.8,
+        "all_samples_ok": false
+      }
+    }
+  }
+}

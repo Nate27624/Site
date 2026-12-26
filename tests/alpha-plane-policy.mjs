@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {alphaPlaneMayBuild} from '../src/player/depth/alpha-plane-policy.js';
+const t=(params={})=>alphaPlaneMayBuild({enabled:true,sceneReady:true,inputSilence:500,idleTime:7,timedOut:false,...params});
+assert(t());
+assert(!t({sceneReady:false,inputSilence:2000,timedOut:true}));
+assert(!t({inputSilence:349,idleTime:50}));
+assert(!t({idleTime:2,timedOut:true,inputSilence:500}));
+assert(t({idleTime:0,timedOut:true,inputSilence:1200}));
+assert(t({enabled:false,sceneReady:false,inputSilence:1,idleTime:0}));
+console.log('Static depth-plane warming stays behind scene readiness and user input; native behavior is unchanged.');

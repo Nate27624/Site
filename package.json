@@ -9,6 +9,13 @@
     "test": "python tools/run_tests.py",
     "test:unit": "python tools/run_tests.py --group unit",
     "test:smoke": "python tools/run_tests.py --group smoke",
-    "profile": "python tools/benchmark_scene.py"
+    "profile": "python tools/benchmark_scene.py",
+    "lint": "node tools/check_scope.cjs && node tools/check_module_graph.mjs",
+    "inventory": "python tools/inventory_scene.py"
+  },
+  "devDependencies": {
+    "acorn": "8.19.2",
+    "esbuild": "0.28.2",
+    "eslint-scope": "9.1.3"
   }
 }

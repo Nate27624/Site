@@ -1,0 +1,19 @@
+{
+  "assets": {
+    "coffee-table": "26f6b35ceb8b14330e9b8461b23090013567cca9f28dcb449de16a6c295191f8",
+    "desk-chair": "2227814c0f7994a3ba31960ef02fd97943ea7e540028a12fdb91b80408bddb11",
+    "sofa": "aeb0f450798f65c3d2390edcb5862c4149bd6a3985140d43dc750a78cc2008a2",
+    "stair-rail-left": "7579a2c6c03128c63b79a637111c24e4e78320100eb5082839fa6d331ec85bd9",
+    "workstation": "39f99f28050164a41df9efafd80914bafb1fef1fef8aa68946c29dd5397ef87c"
+  },
+  "source": {
+    "assets/layered/accent-atlas.webp": "f5330f13a577c13fe7fc22ce17226c49d07456efd6320d8b47291fc850a8bfa6",
+    "assets/layered/coffee-table.webp": "d4789b26cce175236e93712a1a15d63250dab168535d98772806af3891be6291",
+    "assets/layered/realm-concept.webp": "9259ddd173fd6cd80aa5cbba6a811a7193b599c8fcd78f0a0afd493540cbdbc8",
+    "assets/layered/stair-rail-left.webp": "5ebcddad6a548c593c27e036f1496674a34e543e69327c283e44f6bff01bc564",
+    "coffee-table-data-source": "assets/layered/coffee-table.webp",
+    "dimensions": "a729c475727ac330f444b58654ba306765fbdebc48dac4e468a633078a0c84e0",
+    "generation": "2a365cc387544ce45d0c1093b4031473ec4dea80f241088e65ba0ca164d5d047",
+    "stair-rail-left-data-source": "assets/layered/stair-rail-left.webp"
+  }
+}

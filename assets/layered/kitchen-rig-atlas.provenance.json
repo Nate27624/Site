@@ -1,0 +1,15 @@
+{
+  "algorithm": "chromium-native-rig-atlas-v1",
+  "assets": {
+    "kitchen-rig-atlas.png": "4a22e75820c18224c8eac7f6b2a6b34c0ea65e48dd7d3e4ed6855cbbd3d3dcbe",
+    "kitchen-rig-owner.png": "05dcb89793df2ec1c1474f797b77e75537e42a729c115b5b957f64b54fd8c111",
+    "kitchen-rig.json": "c340874696139b3f890fcd4807ae030ba4ae7c6ab6c74da6296157b8571f98f9"
+  },
+  "source": {
+    "assets/layered/kitchen-empty.svg": "d2487fcf863d14ce9772ee07a4a76ae7b7c6aa26c7f7f3212e3c68d68b76fdeb",
+    "assets/layered/portal-kitchen.svg": "863ad72b4238c146060f1e29e75b9ff1a23eb23cb431a809aff6ce821f76b21f",
+    "src/engine/render/rail-material.js": "6fa46bd69225009e53a48a3b048e8d51a09af1eadb68b5d69dfe8e1b3627fb69",
+    "src/rooms/kitchen/kitchen-art.js": "abd9e89fdbc7a151be2798751abc0094c189470deae8af1dc0ffc3ae495efb41",
+    "src/rooms/kitchen/kitchen-extraction.js": "8ad070e0baadd5d4e0c666310d8a2c78c2d92b1f69b75c30030d57cd9b27f176"
+  }
+}

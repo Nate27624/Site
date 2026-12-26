@@ -25,10 +25,10 @@ try:
             page.on("pageerror", lambda err: errors.append(str(err)))
             now = datetime(2025, 1, 1, 12)
             page.clock.install(time=now)
-            page.clock.pause_at(now + timedelta(seconds=1))
             page.goto(f"http://127.0.0.1:{server.server_port}/?view=full")
-            page.clock.run_for(900)
-            page.wait_for_function("document.querySelector('#layered-water-flow')?.dataset.ready==='true'")
+            page.wait_for_function("document.querySelector('#layered-stage')?.dataset.roomPainted==='true'&&document.querySelector('#layered-stage').dataset.furnitureReady==='true'&&['windmill','sky-city','west-isle','thruster'].every(id=>document.querySelector(id==='thruster'?'#layered-rocket + canvas':'#layered-'+id)?.hidden||document.querySelector('#layered-stage').realmVisualReady(id))&&document.querySelector('#layered-water-flow')?.dataset.ready==='true'",timeout=120000)
+            page.clock.pause_at(datetime.fromtimestamp(page.evaluate('Date.now()')/1000)+timedelta(seconds=1))
+            page.clock.run_for(100)
             page.evaluate("""window.exteriorFrame = () => {
                 const rotor=document.querySelector('#layered-windmill');
                 const hub=[(181-126)*rotor.width/110,(51+4)*rotor.height/144];

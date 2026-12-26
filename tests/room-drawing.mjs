@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import { bindDrawRegistration } from "../src/engine/render/room-drawing.js";
+let registered,context="first",current;
+const register=(id,paint)=>{registered=[id,paint];return id};
+const bound=bindDrawRegistration(register,1,()=>context,v=>current=v);
+assert.equal(bound("lounge",(time)=>[current,time]),"lounge");
+assert.equal(registered[0],"lounge");
+assert.equal(current,undefined);
+assert.deepEqual(registered[1](3),["first",3]);
+context="second";
+assert.deepEqual(registered[1](4),["second",4]);
+assert.throws(()=>bound("missing",null),/draw callback/);
+console.log("Room draw binding supplies live context without changing paint values.");

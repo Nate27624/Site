@@ -85,9 +85,10 @@ try:
                 expect(panel).to_be_visible()
                 assert not panel.evaluate("d=>d.classList.contains('settled')")
                 spray=panel.locator('.scene-spray')
-                expect(spray).to_have_attribute('aria-hidden','true')
-                expect(spray).to_have_css('pointer-events','none')
-                expect(spray.locator('.scene-drop')).to_have_count(18)
+                # The spray intentionally cleans itself up after 1.87s.
+                # Check all transient properties atomically in the same
+                # sampled frame, rather than waiting across tool round trips
+                # that may exceed the lifetime on a slower software renderer.
                 page.wait_for_function("""() => {
                     const host=document.querySelector('#daily-deep-dive').shadowRoot;
                     const menu=host.querySelector('dialog'),pane=menu.querySelector('.dive-panel');
@@ -97,21 +98,20 @@ try:
                     if(!grow||!bead||grow.startTime==null||bead.startTime==null)return false;
                     const rect=menu.getBoundingClientRect(),button=host.querySelector('.trigger').getBoundingClientRect();
                     const [x,y]=getComputedStyle(pane).transformOrigin.split(' ').map(parseFloat);
-                    return Math.abs(grow.startTime-bead.startTime)<=16
-                        && Math.abs(rect.left+x-button.left-button.width/2)<1.5
-                        && Math.abs(rect.top+y-Math.min(innerHeight,button.top+button.height/2))<1.5
-                        && grow.effect.getKeyframes().every(frame=>!('clipPath' in frame));
-                }""",timeout=2600)
-                assert spray.evaluate("""fx=>{
-                    const box=fx.getBoundingClientRect();
+                    const fx=menu.querySelector('.scene-spray'),box=fx.getBoundingClientRect();
                     const dots=[...fx.querySelectorAll('.scene-drop')].map(el=>[
                       parseFloat(el.style.getPropertyValue('--x')),
                       parseFloat(el.style.getPropertyValue('--y'))]);
-                    return box.x===0&&box.y===0&&box.width===innerWidth&&box.height===innerHeight
-                      && [...fx.querySelectorAll('.scene-ripple')].length>=9
-                      && [[0,0],[0,1],[1,0],[1,1]].every(([a,b])=>
-                          dots.some(([x,y])=>Number(x>50)===a&&Number(y>50)===b));
-                }""")
+                    return Math.abs(grow.startTime-bead.startTime)<=16
+                        && Math.abs(rect.left+x-button.left-button.width/2)<1.5
+                        && Math.abs(rect.top+y-Math.min(innerHeight,button.top+button.height/2))<1.5
+                        && grow.effect.getKeyframes().every(frame=>!('clipPath' in frame))
+                        && fx.getAttribute('aria-hidden')==='true' && getComputedStyle(fx).pointerEvents==='none'
+                        && box.x===0&&box.y===0&&box.width===innerWidth&&box.height===innerHeight
+                        && dots.length===18&&fx.querySelectorAll('.scene-ripple').length>=9
+                        && [[0,0],[0,1],[1,0],[1,1]].every(([a,b])=>
+                            dots.some(([x,y])=>Number(x>50)===a&&Number(y>50)===b));
+                }""",timeout=2600)
                 bounds=panel.bounding_box()
                 edge=bounds['x']+bounds['width']
                 mid=bounds['y']+bounds['height']/2
@@ -173,7 +173,7 @@ try:
                                    ('Globle','globle.svg'), ('Mario Heardle','mario-heardle.svg')]:
                 badge=menu.get_by_role('link',name=gamename,exact=True).locator('img')
                 expect(badge).to_be_visible()
-                expect(badge).to_have_attribute('src',f'assets/game-icons/{icon}')
+                assert badge.evaluate('img=>new URL(img.src).origin===location.origin && new URL(img.src).pathname.endsWith("/assets/game-icons/'+icon+'")'), gamename
                 assert badge.evaluate('img=>img.complete && img.naturalWidth>0'), gamename
             guide = menu.locator('.dive-guide')
             expect(guide.locator('svg.pointer-pal')).to_be_attached()

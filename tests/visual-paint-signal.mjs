@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {registerVisualSurface,isRegisteredVisual,onVisualPaint,notifyVisualPaint} from '../src/engine/render/visual-paint-signal.js';
+const a={},b={},calls=[];
+registerVisualSurface(a);
+const cancel=onVisualPaint(c=>calls.push(c));
+notifyVisualPaint(b);
+assert.deepEqual(calls,[]);
+notifyVisualPaint(a);
+assert.equal(isRegisteredVisual(a),true);
+assert.equal(isRegisteredVisual(b),false);
+assert.deepEqual(calls,[a]);
+cancel();
+notifyVisualPaint(a);
+assert.deepEqual(calls,[a]);
+console.log('Only registered source paint notifications reach subscribers.');

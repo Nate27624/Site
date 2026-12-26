@@ -1,1 +1,1 @@
-export {animateKitchen} from './kitchen-sprites.js?v=54';
+export {animateKitchen} from './kitchen-legacy-motion.js';

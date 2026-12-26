@@ -4,6 +4,10 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
+import json
+import os
+import hashlib
+from urllib.parse import urlparse,parse_qs
 import subprocess
 import sys
 from playwright.sync_api import sync_playwright
@@ -14,26 +18,71 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 with TemporaryDirectory() as temp:
-    output = Path(temp)/"site"
-    subprocess.run([sys.executable,str(root/"tools/build_site.py"),"--output",str(output)],check=True)
+    supplied=os.environ.get("REALM_BUILD_DIR")
+    output = Path(supplied).resolve() if supplied else Path(temp)/"site"
+    if not supplied:
+        subprocess.run([sys.executable,str(root/"tools/build_site.py"),"--output",str(output)],check=True)
+    assert (output/".realm-build").is_file(),"Expected a staged Realm build"
     assert not (output/"assets/reference").exists()
     assert not (output/"tests").exists()
+    info=json.loads((output/"build-info.json").read_text())
+    html=(output/"index.html").read_text()
+    assert html.rstrip().endswith("</body></html>"),"Runtime scripts/styles must be inside the document"
+    allowed=set(json.loads((root/"tools/runtime-files.json").read_text()))
+    allowed.update((".nojekyll",".realm-build","build-info.json","asset-versions.json",info["main"],info["style"]))
+    actual={p.relative_to(output).as_posix() for p in output.rglob("*") if p.is_file()}
+    assert actual==allowed,({"unexpected":sorted(actual-allowed),"missing":sorted(allowed-actual)})
+    hashes=json.loads((output/"asset-versions.json").read_text())
+    assert all(hashlib.sha256((root/"assets"/name).read_bytes()).hexdigest()[:12]==value for name,value in hashes.items())
+    assert (output/info["main"]).is_file() and (output/info["style"]).is_file()
+    assert info["main"] in html and info["style"] in html
+    assert 'src/app/main.js?v=' not in html
+    assert html.count('rel="stylesheet"')==1
     server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(output)))
     Thread(target=server.serve_forever,daemon=True).start()
     try:
         with sync_playwright() as p:
             browser=p.chromium.launch()
-            for url in ["?view=full","?scene=legacy","art-lab/kitchen.html"]:
+            for url in ["?view=full","?view=full&render=light","?view=full&render=light&perf=native","?view=full&preload=accent","?view=full&kitchen=owner&preload=art","?view=full&kitchen=prepared&furniture=baked&prime=adaptive","?scene=legacy","art-lab/kitchen.html"]:
                 page=browser.new_page(reduced_motion="reduce",viewport={"width":1344,"height":756})
                 errors=[]
                 missing=[]
+                requested=[]
+                page.on("request",lambda req:requested.append(req.url))
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 page.on("response",lambda r: missing.append(r.url) if r.status>=400 else None)
                 page.goto(f"http://127.0.0.1:{server.server_port}/{url}")
-                if url=="?view=full":
-                    page.wait_for_function("document.querySelector('#layered-stage')?.dataset.roomPainted==='true'",timeout=90000)
+                if url.startswith("?view=full"):
+                    page.wait_for_function("document.querySelector('#layered-stage')?.dataset.scenePainted==='true'",timeout=120000)
                     page.wait_for_function("!!window.kitchenRig",timeout=60000)
                     page.wait_for_selector("#daily-deep-dive")
+                    page.wait_for_function("!!document.querySelector('#arched-kitchen [data-kitchen-part=gateway-stonework]')",timeout=90000)
+                    preparation=page.locator("#layered-stage").get_attribute("data-kitchen-preparation")
+                    compact_default="render=light" in url and "perf=native" not in url
+                    expected="baked-owner" if "kitchen=owner" in url else "prepared-atlas" if "kitchen=prepared" in url or compact_default else "native"
+                    assert preparation==expected,(url,preparation,expected)
+                    assert page.evaluate("globalThis.realmMeasurement===undefined")
+                    assert any(info["main"] in request for request in requested)
+                    assert any(info["style"] in request for request in requested)
+                    assert not any("/src/engine/render/layered-editor.js" in request for request in requested),requested
+                    for name in ("layered/raw.webp","layered/realm-concept.webp","layered/accent-atlas.webp","layered/portal-kitchen.svg"):
+                        urls={req for req in requested if urlparse(req).path.endswith("/assets/"+name)}
+                        assert len(urls)==1,(name,urls)
+                        assert parse_qs(urlparse(next(iter(urls))).query).get("v")==[hashes[name]],(name,urls)
+                    if expected=="prepared-atlas":
+                        page.wait_for_function("document.querySelector('#layered-stage').dataset.furnitureReady==='true'",timeout=90000)
+                        assert any(req.endswith("kitchen-rig-atlas.png?v="+hashes["layered/kitchen-rig-atlas.png"]) for req in requested)
+                        assert page.locator("#layered-stage").get_attribute("data-furniture-encoding")=="baked"
+                    if "perf=native" in url:
+                        assert page.locator("#layered-stage").get_attribute("data-furniture-encoding")=="native"
+                        assert not any("kitchen-rig-atlas.png" in req or "prepared-furniture/" in req for req in requested),requested
+                    if "preload=accent" in url:
+                        links=page.locator("link[rel=preload][as=image]")
+                        assert links.count()==1
+                        assert links.first.get_attribute("href")=="assets/layered/accent-atlas.webp?v="+hashes["layered/accent-atlas.webp"]
+                    if "kitchen=owner" in url:
+                        assert page.locator("link[rel=preload][as=image]").count()==4
+                        assert any(req.endswith("kitchen-rig-owner.png?v="+hashes["layered/kitchen-rig-owner.png"]) for req in requested)
                 elif url=="?scene=legacy":
                     page.wait_for_function("document.querySelector('#scene')?.dataset.engineLayers==='modular'")
                 else:

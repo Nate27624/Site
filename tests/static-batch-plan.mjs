@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {planStaticBatches} from '../src/engine/render/static-batch-plan.js';
+const layer=(name,x,y,w,h,eligible=true)=>({name,rect:{left:x,top:y,right:x+w,bottom:y+h},eligible});
+const ids=groups=>groups.map(g=>g.map(x=>x.name));
+const first=layer('first',0,0,10,10),next=layer('next',10,0,10,10);
+const unrelated=layer('live',0,20,10,10,false);
+const overlap=layer('live-foreground',12,0,5,5,false);
+assert.deepEqual(ids(planStaticBatches([first,next])),[['first','next']]);
+assert.deepEqual(ids(planStaticBatches([first,unrelated,next])),[]);
+assert.deepEqual(ids(planStaticBatches([first,unrelated,next],{expanded:true})),[['first','next']]);
+assert.deepEqual(ids(planStaticBatches([first,overlap,next],{expanded:true})),[]);
+assert.deepEqual(ids(planStaticBatches([first,layer('far',100,0,10,10)],{expanded:true})),[]);
+assert.deepEqual(ids(planStaticBatches([first,{name:'unknown',eligible:false},next],{expanded:true})),[]);
+console.log('Static group planner preserves order, overlap, and bounded texture allocation.');

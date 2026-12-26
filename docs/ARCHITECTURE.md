@@ -7,18 +7,36 @@ Baseline: v249, commit b294d75c0cb589d8d582451f84668310933d7167.
 | Location | Responsibility |
 | --- | --- |
 | index.html | Document shell and accessible markup. No scene drawing. |
-| src/app/ | Route, profile, ordered module entry point, debug overlays, layout registration. |
+| src/app/ | Route, profile, ordered module entry point, asset-resolver, immutable requested/effective runtime-option catalog and profile policy, debug overlays, local device diagnostic and layout registration. |
 | src/styles/ | Existing stylesheet cascade in named files. |
 | src/engine/core/scene-space.js | Canonical 1344 × 756 scene coordinates and pure geometry helpers. |
 | src/engine/scene/house.js | Architecture loading and authored floor/house registration. |
-| src/engine/scene/visual-registry.js | Stable visual IDs, bounds, host, registration order and lookup; runtime paint state remains mutable. |
-| src/engine/render/ | Room-level canvas compositor and optional GPU petals. |
-| src/engine/animation/paint-scheduler.js | Pure paint cadence, deadline and frame budget policy. |
-| src/player/ | Input, player presentation, depth, seating and interaction state. |
-| src/rooms/kitchen/ | Kitchen artwork, effects and sprite interactions. |
-| src/rooms/pond/ | Extracted turtle renderer; pond simulator remains in the room compositor. |
-| src/rooms/workshop/ | Extracted print lifecycle; workshop artwork remains in the room compositor. |
-| src/ui/ | Daily Dive and mailbox. |
+| src/engine/scene/visual-registry.js | Stable visual IDs, bounds, host, room, registration order and lookup; runtime paint state remains mutable. |
+| src/engine/scene/contact-query.js | Reusable authored geometry model; synchronous visibility snapshot for each pointer placement. |
+| src/engine/scene/placement-data.js | Authored source-space floor, footprint, rail and contact-depth geometry. |
+| src/engine/scene/room-catalog.js | Explicit ownership of the 105 currently registered visuals. |
+| src/engine/render/ | Canvas compositor, room draw adapter, shared rail materials, a single selectable surface presentation backend (native/static/image/bitmap/live/live-dirty/live-screen), paint notifications/GPU petals. |
+| src/engine/animation/paint-scheduler.js | Pure paint cadence, deadline and frame budget policy; reviewed idle-paint and first-paint experiments use separate policy modules. |
+| src/player/ | Input, player presentation, depth, seating orchestration and interaction state. |
+| src/player/presentation/ | Original pointer character, reusable view and facing pose. |
+| src/player/effects/ | Speed-sensitive particle trails and wheel pose math. |
+| src/player/interactions/ | Guitar/TV, Wii loading, mug sipping, cat petting, desk swivel/exit, fabric compression, food-toss gesture, seat/landing geometry and their own state. |
+| src/player/depth/ | Receiver shadows, exact alpha masks, cached depth planes, foreground rail windows and optional equivalent rectangle encoding. |
+| src/player/input/ | Artwork-alpha hit testing and keyboard-accessible targets. |
+| src/player/models/ | Continuous textured desk-chair renderer, independent of the seat controller. |
+| src/player/motion/ | Pure interpolation and facing helpers for the player and chair model. |
+| src/rooms/kitchen/ | Native extraction and authored data, legacy-motion and bistro submodules, thin public composition root. |
+| src/rooms/pond/ | Waterfall/pond simulation, feeding, frog and turtle interactions, shoreline art. |
+| src/rooms/workshop/ | Workshop art, printer timeline and status controls. |
+| src/rooms/lounge/ | Media cabinet, consoles, CRT, beanbag and cat presentation. |
+| src/rooms/library/ | Bookshelf state, journal rendering, library art. |
+| src/rooms/greenhouse/ | Glasshouse, timber railing, planters and interior furniture. |
+| src/rooms/observatory/ | Dome, instruments, projected chart and telescope. |
+| src/rooms/study/ | Desk art, books, lanterns, vault, cabinet and easel. |
+| src/rooms/architecture/ | Stair-sourced rail visuals, registered terrace contacts and deck trim. |
+| src/rooms/exterior/ | Windmill, sky islands/citadel and rocket effects. |
+| src/rooms/mailbox/ | Front-terrace mailbox art and synchronized door/flag/letter state. |
+| src/ui/ | Daily Dive and mailbox controllers, separate scoped presentation modules. |
 | legacy/engine/ | Old diagnostic renderer and legacy-only engine contracts, unchanged in behavior. |
 | tools/ | Build manifest, asset baking, testing and profiling scripts. |
 | tests/ | Unit, browser interaction, visual and startup checks; grouped by the runner. |
@@ -33,18 +51,19 @@ expose global test functions.
 Register the original art-space ID, bounds and contact geometry before changing
 artwork. A room module should accept explicit draw/context, clock and state
 dependencies; avoid reaching across rooms through globals or incidental markup.
-Keep interaction state separate from drawing code. Retain the existing renderer
+Keep interaction state separate from drawing code. Room modules receive the current paint context at draw time via the room-drawing adapter. Shared helpers must switch to cached or auxiliary canvas contexts explicitly and restore the compositor context afterward. Atlas references initialized after room registration must be passed as getters, not eagerly evaluated. Retain the existing renderer
 and data attributes until every consumer is migrated and regression-tested.
-The scene layout and player depth registrations are not yet unified; moving their
-values without comparing the exact artwork is prohibited.
+Authored placement and contact data have explicit shared contracts; the original source-space and edited render-space values remain distinct where they serve different purposes. Moving a value without comparing exact artwork and contact geometry is prohibited.
 
 Prefer pure unit-testable animation math and controllers. Preserve the existing
 reduced-motion behavior, artwork registration, render cadence and persistence
 keys. Do not introduce frame-rate claims without measuring actual hardware.
 
+The [scene inventory](SCENE_INVENTORY.md) records the verified baseline room ownership. The development-only `npm run lint` scope check catches unresolved identifiers after module extraction. No parser is shipped with the website.
+
 ## Release process
 
-Build with `python tools/build_site.py`. `tools/runtime-files.json` is the
+Build with `npm ci` and `python tools/build_site.py`. esbuild is a dev-only compiler. The modern homepage production output consists of a revision-tagged module bundle, a consolidated stylesheet and small parser-ordered boot code. The build revision includes approved source and assets, while each modern artwork request uses its own content fingerprint, so identical art is reusable across code releases. The kitchen lab still uses native source modules. The browser never executes the development-wide tree as the modern homepage. `tools/runtime-files.json` is the
 explicit allowlist; update it with a new required runtime asset. No raw reference
 art, development code, secrets or test output should ship. Public lab URLs are
 currently preserved for compatibility. The build must be exercised through
@@ -56,24 +75,20 @@ without suppressing modern results. Capture benchmark and screenshot artifacts
 before and after any renderer change. Headless Chromium results describe that
 test machine, not the user's laptop.
 
-## Staged migration (do not combine into a single visual rewrite)
+## Migration status
 
-1. Inventory the baseline and repair/record test gaps.
-2. Separate code, styles, shell, source and legacy; establish reproducible build
-   and test commands.
-3. Extract shared pure contracts; room scheduler and artwork coordinates are
-   the first active consumers. Remaining registry, depth and input contracts
-   need incremental migration.
-4. Extract complete room controllers and art one at a time. Kitchen is already
-   a standalone module; pond turtle and workshop printer are initial slices.
-5. Introduce a complete typed-in-documentation object definition and link
-   bounds, contact, layers, animation and action to the same ID. Keep existing
-   placements until independently checked.
-6. Profile and optimize compositor surface count, static bands and invalidation.
-   No removal of authored motion to meet a synthetic FPS benchmark.
-7. Complete manifest-backed asset organization, content cache versioning, and
-   release gates. Preserve public routes and document intentionally retained
-   diagnostic tools.
+| Stage | Candidate status | Verification |
+| --- | --- | --- |
+| Inventory and baseline | Recorded | 105 visual definitions and 18 stage controls matched the foundation. |
+| Shared engine | Implemented | Coordinate, registry, cadence, contact snapshot and historical depth contracts have focused tests. |
+| Room ownership | Implemented in candidate | Room-specific artwork and state now live under their own modules; the compositor remains the registration/paint root. |
+| Player boundaries | Implemented in candidate | Depth, physical contacts, motion, seat geometry, media, desk, mug/cat/Wii and fabric controllers separated. The movement/seat orchestration is intentionally still centralized. |
+| Build and asset standardization | Implemented in candidate | Revisioned JS/CSS, content-versioned artwork, allowlisted deployment, kitchen owner/rig and furniture cache provenance and real-art production smoke. |
+| Performance experiments | In evaluation | Static/dirty-region compositing, prepared kitchen/furniture, first-paint policy, signal-driven mask refresh and finite-idle retention remain opt-in until measured release acceptance. |
+| Final release | Pending | Full functional suite and comparable cold/warm measurements must pass before merging to the live branch. Matched default art captures across four viewport ratios preserve all original visual geometry/depth and control geometry. |
 
-Phases 2–3 are foundational changes, not completion of the room migration. The
-live renderer remains the reference until candidate validation succeeds.
+See [development guide](DEVELOPMENT.md) for the module-addition and quality-gate
+workflow. See [performance work](performance/OPTIMIZATION_PLAN.md) for the
+current hypothesis and measurements. Keep the independently reviewed visual
+registration and interaction state transitions intact; this is a code-structure
+and performance migration, not an art redesign.

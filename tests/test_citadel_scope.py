@@ -1,5 +1,6 @@
 """The citadel ripples spread continuously; the telescope reacts at its new location."""
 from functools import partial
+from datetime import datetime,timedelta,timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -20,10 +21,18 @@ try:
         browser = p.chromium.launch()
         for reduced in ("no-preference", "reduce"):
             page = browser.new_page(viewport={"width": 1344, "height": 756}, reduced_motion=reduced)
+            page.clock.install()
+            source=(root/'src/engine/render/layered-editor.js').read_text()
+            needle='let time=0,last=-1,paused=false;'
+            assert source.count(needle)==1
+            source=source.replace(needle,needle+"window.testRoomTime=t=>{time=t;paused=false;};",1)
+            page.route('**/src/engine/render/layered-editor.js*',lambda route:route.fulfill(body=source,content_type='text/javascript'))
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(f"http://127.0.0.1:{server.server_port}/?view=full")
-            page.wait_for_function("document.querySelector('#layered-water-flow')?.dataset.ready==='true'")
+            page.wait_for_function("document.querySelector('#layered-stage')?.dataset.roomPainted==='true' && ['sky-city','brass-scope'].every(id=>document.querySelector('#layered-stage').realmVisualReady(id)) && document.querySelector('#layered-water-flow')?.dataset.ready==='true'",timeout=120000)
+            page.clock.pause_at(datetime.fromtimestamp(page.evaluate('Date.now()')/1000,tz=timezone.utc)+timedelta(seconds=2))
+            page.evaluate('testRoomTime(0)');page.clock.run_for(160)
             assert page.evaluate("document.querySelector('#layered-stage').realmDefaults['brass-scope']") == [607, 177, 105, 135]
             city = page.locator("#layered-sky-city")
             # Scan the far-left wing, outside the whole painted island. Its
@@ -38,13 +47,14 @@ try:
             edge = page.evaluate("rippleEdge()")
             assert edge < 178, edge
             frame = city.evaluate("c=>c.toDataURL()")
-            page.wait_for_timeout(850)
+            page.clock.run_for(850)
             current = page.evaluate("rippleEdge()")
             if reduced == "reduce":
                 assert frame == city.evaluate("c=>c.toDataURL()")
                 assert edge == current
             else:
                 assert current < edge, (edge, current)
+                page.clock.resume()
                 scope = page.locator("#layered-brass-scope")
                 # Click a brass pixel on the new barrel. The projected
                 # pivot lifts the objective noticeably, not just its glow.

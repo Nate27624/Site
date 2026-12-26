@@ -17,7 +17,11 @@ try:
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
             page.set_default_timeout(7000)
-            page.goto(f'http://127.0.0.1:{server.server_port}/')
+            page.goto(f'http://127.0.0.1:{server.server_port}/',wait_until='domcontentloaded',timeout=90000)
+            # The async module entry, atlas, and first full scene paint can
+            # take longer on software rendering or a cold cache. Anchor
+            # interaction timings only after the actual scene exists.
+            page.wait_for_function("document.querySelector('#layered-stage')?.dataset.scenePainted==='true'",timeout=90000)
             display = page.locator('#layered-desk-monitor-ink')
             stage = page.locator('#layered-stage').bounding_box()
             sx, sy = stage['width'] / 1344, stage['height'] / 756
@@ -29,7 +33,7 @@ try:
                 const im=document.querySelector('#layered-desk-monitors');
                 const board=document.querySelector('#layered-portrait');
                 return im?.naturalWidth&&board?.getContext('2d').getImageData(68,62,1,1).data[3]>180;
-            }""")
+            }""",timeout=90000)
             if motion == 'reduce':
                 assert not display.is_visible()
                 click(1017, 361)

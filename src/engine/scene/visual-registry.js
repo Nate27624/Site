@@ -3,10 +3,11 @@
 export function createVisualRegistry() {
   const ordered = [];
   const byId = new Map();
+  const byRoom = new Map();
   return {
     ordered,
     register(definition, runtime) {
-      const {id, label, bounds, host} = definition;
+      const {id, label, bounds, host, room = "unassigned"} = definition;
       if (typeof id !== "string" || !id || byId.has(id)) {
         throw new Error("Duplicate or invalid scene visual: " + id);
       }
@@ -16,11 +17,16 @@ export function createVisualRegistry() {
       }
       const record = Object.assign(runtime, {
         id,
-        definition: Object.freeze({id, label, bounds: Object.freeze([...bounds]), host})
+        definition: Object.freeze({id, label, bounds: Object.freeze([...bounds]), host, room})
       });
       ordered.push(record);
       byId.set(id, record);
+      if(!byRoom.has(room))byRoom.set(room,[]);
+      byRoom.get(room).push(record);
       return record;
+    },
+    forRoom(room) {
+      return [...(byRoom.get(room)||[])];
     },
     get(id) {
       return byId.get(id);

@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "source": {
+    "atlas_sha256": "4a22e75820c18224c8eac7f6b2a6b34c0ea65e48dd7d3e4ed6855cbbd3d3dcbe",
+    "metadata_sha256": "c340874696139b3f890fcd4807ae030ba4ae7c6ab6c74da6296157b8571f98f9",
+    "bistro_sha256": "48bf4af384bdb06794fbaea0dc2431a33e0b5c4ca28c0080bdb1c054935c8626"
+  },
+  "pack_sha256": "4324d38b7061dee60ba28aaaa10c5e9a6131d97816edbc9e3e40e21bc367c4a1",
+  "entries": {
+    "roof-trees": [
+      0,
+      33312,
+      202,
+      155
+    ],
+    "rear-fence": [
+      33312,
+      5856,
+      222,
+      76
+    ],
+    "solar-hut": [
+      39168,
+      19229,
+      212,
+      117
+    ],
+    "solar-roof": [
+      58397,
+      16899,
+      245,
+      102
+    ],
+    "solar-panel": [
+      75296,
+      25430,
+      184,
+      84
+    ],
+    "beacon-tower": [
+      100726,
+      12270,
+      74,
+      110
+    ],
+    "beacon-light": [
+      112996,
+      1870,
+      24,
+      43
+    ],
+    "roof-fence": [
+      114866,
+      14264,
+      301,
+      70
+    ],
+    "dish-base": [
+      129130,
+      3936,
+      46,
+      57
+    ],
+    "satellite-dish": [
+      133066,
+      12709,
+      92,
+      83
+    ],
+    "dish-receiver": [
+      145775,
+      3522,
+      54,
+      63
+    ],
+    "roof-stairs": [
+      149297,
+      23548,
+      127,
+      178
+    ],
+    "stair-lantern": [
+      172845,
+      3844,
+      37,
+      69
+    ],
+    "left-trailing-ivy": [
+      176689,
+      4116,
+      38,
+      92
+    ],
+    "left-roof-garden": [
+      180805,
+      16142,
+      149,
+      169
+    ],
+    "left-wisteria-crown": [
+      196947,
+      8843,
+      118,
+      69
+    ],
+    "left-wisteria-short": [
+      205790,
+      7185,
+      36,
+      100
+    ],
+    "left-wisteria-long": [
+      212975,
+      11061,
+      46,
+      144
+    ],
+    "ledge-garden": [
+      224036,
+      14887,
+      134,
+      106
+    ],
+    "ledge-flowers": [
+      238923,
+      6083,
+      89,
+      53
+    ],
+    "portal-arch": [
+      245006,
+      24274,
+      157,
+      242
+    ],
+    "portal-vortex": [
+      269280,
+      51577,
+      121,
+      227
+    ],
+    "portal-sconce": [
+      320857,
+      6645,
+      78,
+      76
+    ],
+    "portal-globe": [
+      327502,
+      4553,
+      44,
+      50
+    ],
+    "wall-lantern": [
+      332055,
+      5268,
+      41,
+      70
+    ],
+    "golden-fern": [
+      337323,
+      10523,
+      67,
+      81
+    ],
+    "right-wisteria-crown": [
+      347846,
+      6989,
+      112,
+      68
+    ],
+    "right-wisteria-tail": [
+      354835,
+      10688,
+      48,
+      150
+    ],
+    "grandfather-clock": [
+      365523,
+      19195,
+      70,
+      190
+    ],
+    "clock-face": [
+      384718,
+      2697,
+      28,
+      40
+    ],
+    "clock-hour-hand": [
+      387415,
+      215,
+      4,
+      12
+    ],
+    "clock-minute-hand": [
+      387630,
+      317,
+      8,
+      15
+    ],
+    "clock-pendulum": [
+      387947,
+      806,
+      18,
+      50
+    ],
+    "clock-left-weight": [
+      388753,
+      491,
+      10,
+      27
+    ],
+    "clock-right-weight": [
+      389244,
+      494,
+      10,
+      26
+    ]
+  }
+}

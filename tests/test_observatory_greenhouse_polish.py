@@ -22,7 +22,8 @@ try:
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(f"http://127.0.0.1:{server.server_port}/?view=full")
         page.wait_for_function("""()=>document.querySelector('#layered-water-flow')?.dataset.ready==='true'
-            && document.querySelector('#layered-stage')?.accentAtlas.complete""")
+            && document.querySelector('#layered-stage')?.accentAtlas.complete && document.querySelector('#layered-stage').dataset.roomPainted==='true'
+            && !document.querySelector('#layered-greenhouse').hidden && ['star-beam','garden-lamps','reading-chair'].every(id=>document.querySelector('#layered-stage').realmVisualReady(id))""",timeout=120000)
         assert page.evaluate("""()=>{
             const c=document.querySelector('#layered-star-beam');
             const ctx=c.getContext('2d');

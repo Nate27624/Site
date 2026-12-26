@@ -14,7 +14,17 @@ on:
       - src/**
       - legacy/**
       - tools/build_site.py
+      - tools/build_runtime.mjs
+      - tools/kitchen_bake_integrity.py
+      - tools/furniture_bake_integrity.py
+      - package.json
+      - package-lock.json
       - tools/runtime-files.json
+      - requirements-dev.txt
+      - tests/test_production_build.py
+      - tools/check_scope.cjs
+      - tools/check_module_graph.mjs
+      - tools/run_tests.py
       - lounge-lab/index.html
       - art-lab/**
       - assets/environments/house-clean-v1.png
@@ -53,8 +63,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci --ignore-scripts
+      - name: Validate module boundaries and pure scene contracts
+        run: |
+          npm run lint
+          npm run test:unit
       - name: Stage allowlisted runtime files only
         run: python tools/build_site.py --output _site
+      - name: Install Chromium for the staged artifact smoke test
+        run: |
+          pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+      - name: Boot staged Pages artifact before publishing
+        env:
+          REALM_BUILD_DIR: _site
+        run: python tests/test_production_build.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

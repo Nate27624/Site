@@ -54,10 +54,12 @@ try:
             if reduced != 'reduce':
                 assert 'jumping' in page.evaluate('window.frogStates')
             expect(flight).to_be_hidden()  # Temporary ripples leave no foreground layer.
-            assert perch.evaluate("""c=>{
-                const g=c.getContext('2d');
-                return g.getImageData(30,20,1,1).data[3]===0&&g.getImageData(28,64,1,1).data[3]>180;
-            }"""), 'Frog leaves the rock, not the other way around.'
+            pixels=perch.evaluate("""c=>{
+                const g=c.getContext('2d'),d=c.width/40;
+                const alpha=(x,y)=>g.getImageData(Math.floor(x*d),Math.floor(y*d),1,1).data[3];
+                return {density:d,frog:alpha(15,10),rock:alpha(14,32)};
+            }""")
+            assert pixels['frog']==0 and pixels['rock']>180, ('Frog leaves the rock, not the other way around.',via,pixels)
             assert flight.evaluate("""c=>{
                 const g=c.getContext('2d');
                 return !g.getImageData(0,0,c.width,c.height).data.some((n,i)=>i%4===3&&n>0);

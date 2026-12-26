@@ -1,12 +1,20 @@
 """Stage a production build using an explicit allowlist, never the checkout."""
 import argparse
 import json
+import hashlib
+import subprocess
 import shutil
 from pathlib import Path
+from kitchen_bake_integrity import verify_provenance,verify_full_provenance,verify_presentation_pack
+from furniture_bake_integrity import verify_furniture_bake
 
 ROOT = Path(__file__).resolve().parents[1]
 
 def build(output):
+    verify_provenance(ROOT / "assets/layered")
+    verify_full_provenance(ROOT / "assets/layered")
+    verify_presentation_pack(ROOT / "assets/layered")
+    verify_furniture_bake(ROOT)
     output = output.resolve()
     if output == ROOT or output in ROOT.parents:
         raise ValueError("Refusing to use the repository or an ancestor as output")
@@ -17,6 +25,8 @@ def build(output):
     output.mkdir(parents=True, exist_ok=True)
     paths = json.loads((ROOT / "tools/runtime-files.json").read_text())
     assert len(paths) == len(set(paths)), "Duplicate runtime file"
+    fingerprint=hashlib.sha256()
+    asset_versions={}
     for name in paths:
         relative = Path(name)
         source = (ROOT / relative).resolve()
@@ -27,6 +37,14 @@ def build(output):
         destination = output / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, destination)
+        data=source.read_bytes()
+        fingerprint.update(name.encode()+b"\0"+data+b"\0")
+        if name.startswith("assets/"):asset_versions[name[7:]]=hashlib.sha256(data).hexdigest()[:12]
+    for name in ("tools/build_site.py","tools/build_runtime.mjs","package-lock.json"):
+        fingerprint.update((ROOT/name).read_bytes())
+    revision=fingerprint.hexdigest()[:12]
+    (output/"asset-versions.json").write_text(json.dumps(asset_versions,sort_keys=True,separators=(",",":"))+"\n")
+    subprocess.run(["node",str(ROOT/"tools/build_runtime.mjs"),str(output),revision],cwd=ROOT,check=True)
     (output / ".nojekyll").touch()
     (output / ".realm-build").write_text("Generated from tools/runtime-files.json.\n")
     print(f"Staged {len(paths)} approved runtime files in {output}")

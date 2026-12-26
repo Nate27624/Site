@@ -1,5 +1,7 @@
 """Drink both table mugs and pet the cat without moving its nap spot."""
 import re
+import os
+from datetime import datetime,timezone,timedelta
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -23,7 +25,8 @@ try:
             page = browser.new_page(viewport={'width': width, 'height': height}, reduced_motion=motion)
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
-            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full')
+            page.clock.install(time=datetime(2026,12,21,12,tzinfo=timezone.utc))
+            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full'+os.environ.get('SITE_QUERY',''))
             stage = page.locator('#layered-stage')
             player = stage.locator('#layered-player')
             cup_table = stage.locator('#layered-coffee-table')
@@ -33,6 +36,8 @@ try:
                 return !cat.hidden&&cat.getContext('2d').getImageData(70,31,1,1).data[3]>80
                  &&document.getElementById('layered-coffee-table').naturalWidth>0;
             }""")
+            page.wait_for_function("document.querySelector('#layered-stage').dataset.roomPainted==='true'",timeout=90000)
+            page.clock.pause_at(datetime.fromtimestamp(page.evaluate("Date.now()")/1000,tz=timezone.utc)+timedelta(seconds=2))
             box = stage.bounding_box()
             def point(x, y):
                 return box['x'] + x * box['width'] / 1344, box['y'] + y * box['height'] / 756
@@ -65,6 +70,7 @@ try:
                     requestAnimationFrame(sample);
                 }''',side)
                 page.mouse.click(*point(x, 448))
+                page.clock.run_for(420)
                 expect(player).to_have_attribute('data-lounge-drink', side)
                 expect(cup_table).to_have_css('opacity', '0')
                 expect(stage).to_have_attribute('data-lounge-lifted-mug', side)
@@ -76,6 +82,7 @@ try:
                     return [...g.getImageData(x,55,1,59).data].filter((_,i)=>i%4===3);
                 }''', 74 if side=='left' else 239)
                 assert max(rim[:10])<30 and min(rim[40:])>246, rim
+                page.clock.run_for(1800 if motion=='no-preference' else 560)
                 expect(cup_table).not_to_have_css('opacity', '0', timeout=3500)
                 expect(stage).not_to_have_attribute('data-lounge-lifted-mug', side)
                 expect(player).not_to_have_attribute('data-lounge-drink', side)
@@ -87,23 +94,27 @@ try:
             page.get_by_role('button', name='Drink from the left coffee mug').press('Enter')
             expect(player).to_have_attribute('data-lounge-drink', 'left')
             page.mouse.move(*point(780, 474))
+            page.clock.run_for(80)
             expect(player).not_to_have_attribute('data-lounge-drink', 'left')
             expect(cup_table).not_to_have_css('opacity', '0')
 
             page.mouse.click(*point(416, 397))
+            page.clock.run_for(950)
             expect(player).to_have_attribute('data-seat', 'seated')
             expect(stage).to_have_attribute('data-lounge-pet', 'left')
             assert cat.bounding_box() == cat_before
             assert cat.evaluate("(node)=>node.style.translate===''"), 'the cat must not switch cushions'
             pose_a = player.locator('.pet-glove').get_attribute('transform')
-            page.wait_for_timeout(230)
+            page.clock.run_for(230)
             pose_b = player.locator('.pet-glove').get_attribute('transform')
             assert (pose_a == pose_b) == (motion == 'reduce')
             page.mouse.move(*point(605, 487))
+            page.clock.run_for(80)
             expect(stage).not_to_have_attribute('data-lounge-pet', 'left')
             assert cat.bounding_box() == cat_before
 
             page.get_by_role('button', name='Sit beside and pet the cat').press('Enter')
+            page.clock.run_for(950)
             expect(stage).to_have_attribute('data-lounge-pet', 'left')
             assert not errors, errors
             page.close()

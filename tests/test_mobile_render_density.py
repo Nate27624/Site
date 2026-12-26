@@ -39,7 +39,10 @@ with Context() as url, sync_playwright() as playwright:
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(url+("&render=detail" if device=="windows-detail" else ""))
         page.wait_for_selector("#arched-kitchen [data-kitchen-part='refrigerator-door']")
+        page.wait_for_function("document.querySelector('#layered-stage').dataset.scenePainted==='true'",timeout=120000)
         assert page.locator("html").get_attribute("data-scene-render")==("light" if scale==1 else "detail")
+        assert page.locator("#layered-stage").get_attribute("data-kitchen-preparation")==("prepared-atlas" if scale==1 else "native")
+        assert page.locator("#layered-stage").get_attribute("data-furniture-encoding")==("baked" if scale==1 else "native")
         assert page.evaluate("""scale => {
             const $=s=>document.querySelector(s);
             return $('#layered-dome-crown').width===310*scale
