@@ -1,4 +1,21 @@
 import {SCENE_WIDTH,SCENE_HEIGHT} from "../../engine/core/scene-space.js";
+import {runtimeOptions} from '../../app/runtime-options.js';
+
+// Clip to the gradient's nontransparent footprint in receiver coordinates.
+// The original full-image mask retains its exact scale and registration.
+// Keep a two scene-pixel transparent guard around each gradient edge.
+export function cropShadowGeometry(box,p,deg){
+ const [x,y,w,h]=box;
+ if(!(w>0&&h>0))return null;
+ const u=p.u*w/100,v=p.v*h/100,rx=p.rx*w/100,ry=p.ry*h/100;
+ const cw=Math.min(w,Math.ceil(2*rx+4)),ch=Math.min(h,Math.ceil(2*ry+4));
+ const l=Math.max(0,Math.min(w-cw,Math.floor(u-cw/2))),t=Math.max(0,Math.min(h-ch,Math.floor(v-ch/2)));
+ const percent=(a,b)=>100*a/b;
+ const mx=w===cw?0:percent(l,w-cw),my=h===ch?0:percent(t,h-ch);
+ return {box:[x+l,y+t,cw,ch],origin:[percent(w/2-l,cw),percent(h/2-t,ch)],
+  maskSize:[percent(w,cw),percent(h,ch)],maskPosition:[mx,my],
+  gradient:{u:percent(u-l,cw),v:percent(v-t,ch),rx:percent(rx,cw),ry:percent(ry,ch)},deg};
+}
 
 // Shadows have their own receiver geometry and source-alpha masks; the
 // controller consumes movement and depth decisions without owning them.
@@ -9,6 +26,7 @@ export function createObjectShadows({stage,lookup,cursor,layoutBases,maskSupport
 // same z-index. Its mask is the exact sprite alpha, not the bounding rectangle.
 // The rug is already a floor receiver, so do not darken it a second time.
 const objectShadowToggle=$('layered-object-shadow-toggle');
+const cropShadows=runtimeOptions.shadow==='crop'&&document.documentElement.dataset.sceneRender==='light';
 const objectShadows=Object.keys(layoutBases).filter(id=>id!=='rocket'&&id!=='koi-pond').map(id=>{
  const im=$('layered-'+id),el=document.createElement('span');
  el.className='layered-object-shadow';el.dataset.receiver=id;el.hidden=true;
@@ -41,10 +59,21 @@ function updateObjectShadows(x,y,roll,overlap){
   // The kitchen's upper-left corner is open sky above the rooftop stairs.
   const openSky=id==='kitchen'&&p&&p.u+p.rx<22&&p.v+p.ry<15;
   if(!p||openSky||behindSprite(id,x,y)||(id==='rug'&&z<layerDepth('player-fx'))||im.hidden||!src||!im.complete||!im.naturalWidth){el.hidden=true;continue}
-  const key=box.join(',')+':'+deg+':'+z;
-  if(o.geometry!==key){const [bx,by,bw,bh]=box;Object.assign(el.style,{left:bx/W*100+'%',top:by/H*100+'%',width:bw/W*100+'%',height:bh/H*100+'%',transform:'rotate('+deg+'deg)',zIndex:String(z)});o.geometry=key}
+  const crop=cropShadows?cropShadowGeometry(box,p,deg):null;
+  const geometry=crop?.box||box;
+  const key=geometry.join(',')+':'+deg+':'+z+':'+(crop?.origin.join(',')||'');
+  if(o.geometry!==key){
+   const [bx,by,bw,bh]=geometry;Object.assign(el.style,{left:bx/W*100+'%',top:by/H*100+'%',width:bw/W*100+'%',height:bh/H*100+'%',transform:'rotate('+deg+'deg)',zIndex:String(z)});
+   if(crop){
+    const pair=a=>a.map(v=>v+'%').join(' ');
+    Object.assign(el.style,{transformOrigin:pair(crop.origin),maskSize:pair(crop.maskSize),webkitMaskSize:pair(crop.maskSize),maskPosition:pair(crop.maskPosition),webkitMaskPosition:pair(crop.maskPosition)});
+   }
+   o.geometry=key;
+  }
   if(o.src!==src){const url='url("'+src+'")';el.style.maskImage=url;el.style.webkitMaskImage=url;o.src=src}
-  el.style.backgroundImage='radial-gradient(ellipse '+p.rx+'% '+p.ry+'% at '+p.u+'% '+p.v+'%, rgba(25,20,34,'+sample.alpha+') 0%, rgba(32,25,39,'+(sample.alpha*.45)+') 55%, rgba(32,25,39,0) 100%)';
+  const gradient=crop?.gradient||p;
+  const background='radial-gradient(ellipse '+gradient.rx+'% '+gradient.ry+'% at '+gradient.u+'% '+gradient.v+'%, rgba(25,20,34,'+sample.alpha+') 0%, rgba(32,25,39,'+(sample.alpha*.45)+') 55%, rgba(32,25,39,0) 100%)';
+  if(el.style.backgroundImage!==background)el.style.backgroundImage=background;
   el.hidden=false;active.push(id);
  }
  stage.dataset.shadowReceivers=active.join(' ');

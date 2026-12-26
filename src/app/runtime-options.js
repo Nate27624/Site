@@ -3,7 +3,7 @@
 // and its local measurement report describe exactly the same behavior.
 export const runtimeOptionKeys=Object.freeze([
  'batch','debug','depth','depthmask','effects','fallbody','furniture','gpu','kitchen',
- 'kitchenPresent','measure','paint','perf','pond','preload','prime','render','surface'
+ 'kitchenPresent','measure','paint','perf','pond','preload','prime','render','shadow','surface'
 ]);
 export function parseRuntimeOptions(search=''){
  const params=new URLSearchParams(search);

@@ -55,7 +55,7 @@ def startup_phase_summary(marks, tasks, elapsed):
              'long_task_overlap_ms':round(sum(max(0,min(end,t['start']+t['duration'])-max(start,t['start'])) for t in tasks),2)}
             for (start,name),(end,end_name) in zip(boundaries,boundaries[1:])]
 
-def run(root,output,query,profile,scenario,duration,cache='cold'):
+def run(root,output,query,profile,scenario,duration,cache='cold',viewport=None,dpr=None):
     output.mkdir(parents=True,exist_ok=True)
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(root)))
     Thread(target=server.serve_forever,daemon=True).start()
@@ -64,8 +64,10 @@ def run(root,output,query,profile,scenario,duration,cache='cold'):
             browser=p.chromium.launch()
             info=browser.new_browser_cdp_session().send('SystemInfo.getInfo')
             mobile=profile=='phone'
-            context=browser.new_context(viewport={'width':390,'height':844} if mobile else {'width':1366,'height':768},
-                                        is_mobile=mobile,has_touch=mobile,device_scale_factor=2 if mobile else 1)
+            viewport=viewport or ({'width':390,'height':844} if mobile else {'width':1366,'height':768})
+            dpr=dpr if dpr is not None else (2 if mobile else 1)
+            context=browser.new_context(viewport=viewport,
+                                        is_mobile=mobile,has_touch=mobile,device_scale_factor=dpr)
             if profile=='windows':context.add_init_script("Object.defineProperty(navigator,'platform',{value:'Win32'})")
             context.add_init_script('('+INIT+')()')
             page=context.new_page();errors=[]
@@ -124,7 +126,7 @@ def run(root,output,query,profile,scenario,duration,cache='cold'):
                     kitchenPaintMs:document.querySelector('#kitchen-sprites')?.dataset.paintMs,
                     canvases:cs.length,pixels:cs.reduce((n,c)=>n+c.width*c.height,0)};}""")
             prior={m['name']:m['value'] for m in before['metrics']}
-            report={'revision_root':str(root),'profile':profile,'query':query,'scenario':scenario,'cache':cache,'duration_ms':sample['elapsed'] if scenario=='startup' else duration,
+            report={'revision_root':str(root),'profile':profile,'query':query,'scenario':scenario,'cache':cache,'viewport':viewport,'dpr':dpr,'physical_pixels':round(viewport['width']*viewport['height']*dpr*dpr),'duration_ms':sample['elapsed'] if scenario=='startup' else duration,
                     'chromium':browser.version,'gpu':info.get('gpu',{}).get('featureStatus'),
                     'instrumented_frame_stats':stats(sample['gaps'],sample['elapsed']),
                     'details':detail,'metrics_delta':None if scenario=='startup' else {m['name']:m['value']-prior.get(m['name'],0) for m in metrics['metrics']},
@@ -147,4 +149,13 @@ if __name__=='__main__':
     p.add_argument('--scenario',choices=['idle','movement','startup'],default='movement')
     p.add_argument('--duration-ms',type=int,default=6000);p.add_argument('--query',default='')
     p.add_argument('--cache',choices=['cold','warm'],default='cold',help='Warm primes the exact same URL in the same context first')
-    a=p.parse_args();run(a.root.resolve(),a.output,a.query,a.profile,a.scenario,a.duration_ms,a.cache)
+    p.add_argument('--viewport',help='CSS WIDTHxHEIGHT to match a device report')
+    p.add_argument('--dpr',type=float,help='Device pixel ratio for synthetic reproduction')
+    a=p.parse_args();viewport=None
+    if a.viewport:
+        try:width,height=map(int,a.viewport.lower().split('x'))
+        except ValueError:p.error('Viewport must be WIDTHxHEIGHT')
+        if min(width,height)<1:p.error('Viewport dimensions must be positive')
+        viewport={'width':width,'height':height}
+    if a.dpr is not None and (not a.dpr>0 or a.dpr==float('inf')):p.error('DPR must be finite and positive')
+    run(a.root.resolve(),a.output,a.query,a.profile,a.scenario,a.duration_ms,a.cache,viewport,a.dpr)
