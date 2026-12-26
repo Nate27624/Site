@@ -245,3 +245,28 @@ Detachment improves cold readiness and parked cold cadence, but the
 warm readiness, parked cadence, and moving tails are worse than the
 existing default. Neither trial replaces the candidate. Raw source
 counts alone do not predict the Windows compositor's performance.
+
+### Explicit player floor-effects controller
+
+Separated floor-shadow raster ownership and trail emission/lifetime
+from the movement/interaction controller. The effect module owns the
+crop, draw/retain decision, reset/hide lifecycle, context restore and
+diagnostic particle counts; the scene controller supplies pose and
+frame time. The main player controller shrinks from 392 to 328 lines.
+No visual cadence, layer ordering, footprint, or input policy changed.
+
+Across three layouts, 84 timed frames each (252 total) matched exact
+effect PNG hashes, presentation dimensions, cursor geometry/heading,
+particle counts, and visibility, including stationary shadow, dash,
+decay, flight, motion toggles, blur/reveal and restored context.
+All 46 unit tests and eleven focused interaction/production programs
+passed.
+
+Two alternating CPU-limited settled cold/warm pairs showed moving
+FPS 20.15→20.25 / 18.8→19.3, p95 75→75.05 / 75.05→75.05 ms.
+Cold scene readiness 2089→2449 ms and worst gap 283→342 ms were
+slower in that run, while warm readiness was 2041→2016 ms. Three
+independent startup-only software pairs did not reproduce the cold
+regression (1178→1126 ms) and warm readiness was 1201→863 ms, with
+worst gaps 167→167 / 200→167 ms. This is an architecture change,
+not a claimed performance improvement. Candidate only.

@@ -236,6 +236,7 @@
   "src/player/depth/occlusion.js",
   "src/player/depth/scene-contacts.js",
   "src/player/depth/shadows.js",
+  "src/player/effects/player-effects.js",
   "src/player/effects/trails.js",
   "src/player/input/hit-testing.js",
   "src/player/input/interaction-router.js",
