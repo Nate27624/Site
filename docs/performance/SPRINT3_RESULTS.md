@@ -149,3 +149,42 @@ worst gaps regressed in both synthetic environments. The combined
 trial is held. Repeated crown-toggle allocation does not represent
 ordinary startup work; any independent smaller effect backing trial
 needs its own matched evidence. No physical Windows conclusion.
+
+### Independent stationary object-mask and rail invalidation
+
+Previously, one watched paint requested both foreground passes. The
+registered object mask and rail window now retain their own stationary
+pose and invalidate independently. Native/unregistered bistro motion
+continues to sample live; visibility, input, alpha-plane completion,
+layout changes, and restored contexts invalidate retained state.
+There is no frame-cadence change.
+
+On the combined candidate against the retained-floor baseline, 18
+matched poses and five invalidation checks passed at each of two
+densities. At 13 natural parked positions, 184→181 player frames
+produced 109→64 stencil readbacks and 120→117 rail clears. The 29
+retained-depth and 15 retained-rail comparisons against forced fresh
+draws were exact with unchanged sampled source hashes and pose.
+The independent retention regression, floor shadow, depth watch,
+Daily Dive pointer, cat-right layering, and four-aspect-ratio viewport
+checks passed.
+
+Two alternating pairs per cache condition, trusted input, parked
+visible cursor, settled kitchen, 1536×791 at DPR 2.5, synthetic
+Chromium software compositor. Compared against the retained-floor build:
+
+| Metric, baseline → combined | CPU 1.5× cold / warm | CPU 1× cold / warm |
+| --- | --- | --- |
+| Scene-ready (ms) | 2206→2196 / 2304→2163 | 1244→1192 / 1191→1187 |
+| Worst startup gap (ms) | 375→325 / 350→283 | 200→192 / 200→200 |
+| Parked FPS | 24.5→24.7 / 26.35→25.4 | 36.35→34.5 / 35.4→37.3 |
+| Moving FPS | 19.65→20.6 / 21.0→20.25 | 33.55→31.45 / 29.1→33.35 |
+| Moving p95 gap (ms) | 75.1→66.7 / 75.0→66.7 | 50.05→50.05 / 58.35→50.05 |
+| Moving long tasks | 40.5→22.5 / 25.5→30 | 3→4.5 / 4.5→3.5 |
+
+Accepted into the **candidate only** because the pixels, motion,
+invalidation, and underlying work reduction are verified, and moving
+tail latency improved in three of four conditions with no increase in
+the fourth. Median FPS, especially cold unthrottled and warm slowed,
+is mixed rather than universally faster. Do not infer physical Windows
+performance or deploy solely on these results.

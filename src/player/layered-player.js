@@ -177,20 +177,21 @@ g.restore();g.globalAlpha=1;
  }
  if(profiling){perfFrameCount++;perfSamples.push({work:performance.now()-begin,gap,depth:depthMs});if(perfSamples.length>240)perfSamples.shift();canvas.dataset.fire=String(particles.filter(p=>p.kind==='flame').length);canvas.dataset.smoke=String(particles.filter(p=>p.kind==='smoke').length)}
  if(particles.length||((playerDepth.hasLiveRails()||playerDepth.hasLiveDepth())&&animate()))requestFrame()}
-stage.addEventListener('layered-layout-change',requestFrame);
-const railObserver=new MutationObserver(requestFrame);
+function invalidateDepthFrame(){playerDepth.invalidate();requestFrame()}
+stage.addEventListener('layered-layout-change',invalidateDepthFrame);
+const railObserver=new MutationObserver(invalidateDepthFrame);
 function watchRails(){
  for(const {ids} of depthGroups)for(const id of ids){
   const el=$('layered-'+id);
-  if(el){railObserver.observe(el,{attributes:true,attributeFilter:['hidden','src']});el.addEventListener('load',requestFrame);}
+  if(el){railObserver.observe(el,{attributes:true,attributeFilter:['hidden','src']});el.addEventListener('load',invalidateDepthFrame);}
  }
  for(const r of getRails()){
   const el=$('layered-'+r.id);
-  if(el){railObserver.observe(el,{attributes:true,attributeFilter:['hidden','src']});el.addEventListener('load',requestFrame);}
+  if(el){railObserver.observe(el,{attributes:true,attributeFilter:['hidden','src']});el.addEventListener('load',invalidateDepthFrame);}
  }
 }
 watchRails();stage.addEventListener('layered-layout-change',watchRails);
-document.addEventListener('input',requestFrame);
+document.addEventListener('input',invalidateDepthFrame);
 function requestFrame(){if(!processingMove&&raf===null)raf=requestAnimationFrame(drawFrame)}
 let exitFrame=0,exitTarget=null,pointerLocation=null,viewportPoint=null,viewportFrame=0;
 function hide(preserveDesk=false){
