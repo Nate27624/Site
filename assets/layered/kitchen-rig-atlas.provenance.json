@@ -8,10 +8,11 @@
   "source": {
     "assets/layered/kitchen-empty.svg": "d2487fcf863d14ce9772ee07a4a76ae7b7c6aa26c7f7f3212e3c68d68b76fdeb",
     "assets/layered/portal-kitchen.svg": "863ad72b4238c146060f1e29e75b9ff1a23eb23cb431a809aff6ce821f76b21f",
-    "src/app/runtime-options.js": "d9e2f6b7604874689d876e55e687bf8a01a037e3c0f42544c8431c9d4ada72f1",
+    "src/app/runtime-options.js": "9ad43ee246478e1d5f00c827998d7c23982546f67cdeedab758f991ae3541a7c",
     "src/engine/render/canvas-context.js": "3f04e088e29e5bac8285171b5b344d775db598031cb94e44e81d29f7822f430d",
     "src/engine/render/rail-material.js": "a37ac4405299d3fe8ae8ca83a30a3c07dcf5ec2e819c1aece590e2137d4f549f",
     "src/rooms/kitchen/kitchen-art.js": "44676fb52c54b01ed279054107b3aa0a6a82f698ff8ede11257efca46ce5cb1b",
-    "src/rooms/kitchen/kitchen-extraction.js": "786c7038fa93e415c11426ae0777a8a112d486ed95896a94e0805ff093f46888"
+    "src/rooms/kitchen/kitchen-extraction.js": "843dd25cfb98eaf60ee5ab66bab0b64d62c8138e1c3d8a00d29e029642cc3ee5",
+    "src/rooms/kitchen/kitchen-retirement.js": "a04726a0d4a3f99fdf53bfa6cfbc23402438427bff74d747bcbef1784254b383"
   }
 }

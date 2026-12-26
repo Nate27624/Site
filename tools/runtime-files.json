@@ -278,6 +278,7 @@
   "src/rooms/kitchen/bistro-composite.js",
   "src/rooms/kitchen/bistro-composite-plan.js",
   "src/rooms/kitchen/kitchen-extraction.js",
+  "src/rooms/kitchen/kitchen-retirement.js",
   "src/rooms/kitchen/kitchen-legacy-motion.js",
   "src/rooms/kitchen/kitchen-motion.js",
   "src/rooms/kitchen/kitchen-prepared-presentation.js",

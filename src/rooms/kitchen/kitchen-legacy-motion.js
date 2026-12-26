@@ -1,8 +1,9 @@
+import {isRetiredKitchenPart} from "./kitchen-retirement.js";
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {W,H,X,Y,rasterScale,canvas,profiling} from "./kitchen-art.js";
 import {assetUrl} from "../../app/asset-url.js";
 // Effects stay in artwork coordinates. The layout editor owns the sprite transforms.
-export function animateKitchen({root,byId}){
+export function animateKitchen({root,byId,deferredStats}){
  const stage=document.getElementById('layered-stage'), part=id=>byId.get(id);
  const tau=2*Math.PI,{sin,cos}=Math, clamp=x=>Math.max(0,Math.min(1,x));
  const ease=x=>(1-cos(Math.PI*clamp(x)))/2;
@@ -22,7 +23,7 @@ export function animateKitchen({root,byId}){
   const scale=rasterScale;
   c.width=w*scale;c.height=h*scale;c.dataset.motion=id;
   p.sprite.after(c);
-  const g=canvas2D(c);
+  let g=deferredStats&&isRetiredKitchenPart(p)?null:canvas2D(c);
   function align(){
    const s=p.sprite.style,sx=parseFloat(s.width)*9/p.w,sy=parseFloat(s.height)*7.3/p.h;
    const dx=(x-192-p.x)*sx,dy=(y-18-p.y)*sy;
@@ -36,6 +37,7 @@ export function animateKitchen({root,byId}){
    const hidden=editing()||!p.visible;
    if(c.hidden!==hidden)c.hidden=hidden;
    if(c.hidden)return;
+   g??=canvas2D(c);
    g.setTransform(scale,0,0,scale,-scale*x,-scale*y);g.clearRect(x,y,w,h);
    g.save();draw(g,t,age);g.restore();
   });

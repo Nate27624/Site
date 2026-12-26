@@ -297,3 +297,45 @@ Keep actual interaction and geometry tests, exact staged production smoke and
 cold/warm as well as steady movement measurements. Do not claim physical
 Windows smoothness until meaningful device feedback supports it. Prefer a
 smaller, maintainable candidate over a collection of inconclusive experiments.
+
+### Deferred retired kitchen source canvases (diagnostic only)
+
+The prepared atlas includes every source sprite for editing, although the modern
+bistro retires 92 of 128 legacy parts. `kitchenRetired=lazy` validates every atlas
+tile and preserves independent canvas elements, metadata, owner hits and original
+art, but only materializes the 36 visible source rasters on initial load. Individual
+reveal, solo render and layout editing materialize the original exact crop before
+it can be shown. The original kitchen remains visible until the bistro mounts.
+Native extraction and direct prepared presentation are unchanged.
+
+Focused tests verified **all 128 raster PNGs byte-identical** after materialization,
+visible composition and solo rendering exact, owner-grid hits identical, 92
+remaining deferred after settled load, and 36/36 presentation conversions. Canvas
+context inventory in the light test dropped 397→298 (92 sprite contexts and 7
+retired motion contexts); allocated context pixels 11,291,016→10,686,611. The
+visible scene and bistro context counts remained unchanged. Native rebakes of
+prepared artifacts are byte-exact; production smoke passed.
+
+Matched staged artifact (1536×791, DPR 2.5, 25 ms latency / 20 Mbps; 3 alternating
+cold/warm pairs) yielded:
+
+| Synthetic renderer | Cold scene native → lazy | Warm scene native → lazy | Warm kitchen rig native → lazy |
+|---|---:|---:|---:|
+| SwiftShader GPU emulation | 15,412 → 15,450 ms | 6,822 → 5,745 ms | 2,383 → 1,671 ms |
+| Software compositor | 2,566 → 2,506 ms | 1,124 → 981 ms | 262 → 195 ms |
+
+Warm maximum frame gap improved (SwiftShader 2,116→1,717 ms, software
+150→117 ms), but cold worst gap increased (2,733→2,850 and 167→217 ms).
+Fully-settled SwiftShader two-pair scene comparison was too variable to support
+a sustained-FPS claim: cold moving medians were 3.0→3.0 FPS, warm 4.1→5.2,
+several trials failed timing-sample quality, and warm readiness was worse in this
+second suite (3,154→7,352 ms). No physical Windows result. Retain this as an
+explicit opt-in experiment, not a default: cold/input tails and sustained
+performance lack convincing evidence. The main/live build is unchanged.
+
+Staged reduced-motion visual review at 1344×756 found identical kitchen viewport
+bounds and original part geometry/depth/visibility; matched screenshots had
+full-scene RGB mean absolute differences (0.117, 0.142, 0.145)/255 and kitchen
+crop (0.675, 0.824, 0.852)/255, with independent animated effects still varying.
+The rendered kitchen close-ups were visually consistent, and isolated source
+rasters and visible composition were exact.

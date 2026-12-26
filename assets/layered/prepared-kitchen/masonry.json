@@ -9,7 +9,7 @@
   "png_sha256": "a0ff0605d44da810b1018e986beb60e3a548496057d8f361c1a56856b6d21096",
   "source": {
     "assets/layered/accent-atlas.webp": "f5330f13a577c13fe7fc22ce17226c49d07456efd6320d8b47291fc850a8bfa6",
-    "src/app/runtime-options.js": "d9e2f6b7604874689d876e55e687bf8a01a037e3c0f42544c8431c9d4ada72f1",
+    "src/app/runtime-options.js": "9ad43ee246478e1d5f00c827998d7c23982546f67cdeedab758f991ae3541a7c",
     "src/engine/render/canvas-context.js": "3f04e088e29e5bac8285171b5b344d775db598031cb94e44e81d29f7822f430d",
     "src/rooms/kitchen/bistro-art-data.js": "aa5e3c01334ffaaa96639bd642d0e62b25f6cc86924bca012464b03754b36d63",
     "src/rooms/kitchen/bistro-hearth-art.js": "17f7d0fc9ab17fd315f96a2cad8034683908b7590f7b9a622a12f7d8d90ae020",
@@ -17,7 +17,8 @@
     "src/rooms/kitchen/bistro-stools.js": "e8fdc05cea3d30e8d852d5fa1c14aefca80d1e608a69e296c007db792096d033",
     "src/rooms/kitchen/bistro-surfaces.js": "57345e1e5c6f8b2e235b6750036f5db5561be9e4b93f3ab8fafd691fd1fa2d32",
     "src/rooms/kitchen/kitchen-art.js": "44676fb52c54b01ed279054107b3aa0a6a82f698ff8ede11257efca46ce5cb1b",
-    "src/rooms/kitchen/kitchen-bistro.js": "cc0b68d5a9d112af03517d5fe565bc66c801bae845c376df30bc14a8938d64dc"
+    "src/rooms/kitchen/kitchen-bistro.js": "4e4d229a23aa626e91181b6af2e70c54eb670e8b17ef7ec96b7ff9549ea898be",
+    "src/rooms/kitchen/kitchen-retirement.js": "a04726a0d4a3f99fdf53bfa6cfbc23402438427bff74d747bcbef1784254b383"
   },
   "version": 1,
   "width": 628

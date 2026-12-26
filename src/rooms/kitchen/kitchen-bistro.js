@@ -1,3 +1,4 @@
+import {isRetiredKitchenPart} from "./kitchen-retirement.js";
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {buildBistroMasonry} from './bistro-masonry-art.js';
 import {panSpecs,outline} from './bistro-art-data.js';
@@ -259,7 +260,7 @@ export async function mountBistro({root,parts,base,preparedMasonry=null}){
   ?createBistroComposite({kitchen,stage,dynamic:dynamicSources,rotating:rotatingSources}):null;
  // Keep the original roof garden, clock, dish, and door. Retire only the old fittings.
  for(const p of parts){
-  if(['Kitchen','Balcony','Chef','Counter','Cooking'].includes(p.group)||['window','window-glass','awning-support','striped-awning'].includes(p.id)){
+  if(isRetiredKitchenPart(p)){
    p.visible=false;p.sprite.hidden=true
   }else if(/wisteria|right-ivy|ledge-|left-trailing-ivy/.test(p.id)){
    p.sprite.style.zIndex=250;

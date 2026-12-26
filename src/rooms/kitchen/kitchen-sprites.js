@@ -23,7 +23,10 @@ export async function initializeKitchen(){
  // Start the optional cache alongside the legacy rig rather than placing a
  // sequential asset request on the kitchen's critical startup path.
  const preparedMasonry=rasterScale===1&&runtimeOptions.kitchenMasonry==='baked'?loadBistroMasonry():null;
- const rig=await createKitchen({railMaterial:im.parentElement.landingRailMaterial,bakedOwner:kitchenMode==='owner',prepared:kitchenMode==='prepared'}),view=document.createElement('div');
+ const rig=await createKitchen({railMaterial:im.parentElement.landingRailMaterial,bakedOwner:kitchenMode==='owner',prepared:kitchenMode==='prepared',
+  deferRetired:kitchenMode==='prepared'&&!directPresentation&&runtimeOptions.kitchenRetired==='lazy'}),view=document.createElement('div');
+ const lazy=!!rig.deferredStats;let bistroReady=!lazy;
+ if(lazy)im.parentElement.kitchenDeferredStats=rig.deferredStats;
  let directCount=0;
  // Install the exact prepared PNGs before a source canvas is attached to
  // the compositor. The native rig and all authoring pixels are untouched.
@@ -48,13 +51,14 @@ export async function initializeKitchen(){
  view.id='kitchen-sprites';view.setAttribute('aria-hidden','true');view.hidden=true;
  im.after(view);
  function sync(){
-  view.hidden=im.hidden;
+  view.hidden=im.hidden||!bistroReady;
   Object.assign(view.style,{pointerEvents:'none',position:'absolute',left:im.style.left||'2.00893%',top:im.style.top||'0',width:im.style.width||'38.91369%',height:im.style.height||'56.08466%',transform:im.style.transform,zIndex:getComputedStyle(im).zIndex});
  }
  const select=panel.querySelector('select'),visible=panel.querySelector('input');
  options(select,rig.parts);select.value='chef-hat';
  function redraw(){
   for(const p of rig.parts){
+   if(p.visible&&lazy)rig.materialize(p);
    p.sprite.hidden=!p.visible;
    p.sprite.style.opacity=p.alpha;
    p.sprite.style.translate=(100*p.dx/p.w)+'% '+(100*p.dy/p.h)+'%';
@@ -66,15 +70,19 @@ export async function initializeKitchen(){
  select.onchange=()=>visible.checked=rig.byId.get(select.value).visible;
  visible.onchange=()=>{rig.byId.get(select.value).visible=visible.checked;redraw()};
  panel.querySelector('button').onclick=()=>{for(const p of rig.parts)p.visible=true;redraw()};
- redraw();sync();im.style.opacity='0';
+ redraw();sync();if(!lazy)im.style.opacity='0';
  new MutationObserver(sync).observe(im,{attributes:true,attributeFilter:['hidden','style']});
  panel.hidden=false;
+ if(lazy)new MutationObserver(()=>{
+  if(im.parentElement.classList.contains('layout-editing'))rig.materializeAll();
+ }).observe(im.parentElement,{attributes:true,attributeFilter:['class']});
  // Animation hooks use radians and sprite-space pixels. Redraw only on changes.
  window.kitchenRig={...rig,root:view,redraw};
  window.dispatchEvent(new Event('kitchen-ready'));
  animateKitchen(window.kitchenRig);
  await yieldKitchen();
  await mountBistro({...window.kitchenRig,preparedMasonry});
+ if(lazy){bistroReady=true;sync();im.style.opacity='0';}
  // The authored kitchen grade is a bounded affine RGB transform. Test
  // whether grading individual stable surfaces lets the browser retain them
  // instead of recreating one large filtered offscreen room on every frame.

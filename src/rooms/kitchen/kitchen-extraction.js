@@ -1,3 +1,4 @@
+import {isRetiredKitchenPart} from "./kitchen-retirement.js";
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {shapes,W,H,X,Y,canvas,art,match,under,backing,parents,stainRoofTimber,yieldKitchen} from "./kitchen-art.js";
 import {assetUrl} from "../../app/asset-url.js";
@@ -22,7 +23,7 @@ async function readKitchenOwner(){
 // The atlas is an optional lossless cache of the native extraction, never
 // the source of authored shapes. Validate dimensions and each original part
 // before reconstructing independent editable canvases and owner hit queries.
-async function loadPreparedKitchen(railMaterial){
+async function loadPreparedKitchen(railMaterial,{deferRetired=false}={}){
  const image=new Image();
  image.src=assetUrl('layered/kitchen-rig-atlas.png');
  const [metadata,owner]=await Promise.all([
@@ -32,17 +33,19 @@ async function loadPreparedKitchen(railMaterial){
  if(metadata.version!==1||metadata.width!==W||metadata.height!==H||
     metadata.parts?.length!==shapes.length||Object.keys(metadata.tiles||{}).length!==shapes.length+2||
     ['outline','face','glint'].some(k=>metadata.material?.[k]!==railMaterial?.[k]))throw Error('Prepared kitchen metadata mismatch');
- function crop(id,w,h){
+ function tileBox(id,w,h){
   const b=metadata.tiles[id];
   if(!Array.isArray(b)||b.length!==4||!b.every(Number.isInteger)||b[0]<0||b[1]<0||
      b[2]!==w||b[3]!==h||b[0]+w>image.naturalWidth||b[1]+h>image.naturalHeight)throw Error('Invalid prepared tile: '+id);
-  const c=canvas(w,h),g=canvas2D(c);
-  g.imageSmoothingEnabled=false;g.drawImage(image,...b,0,0,w,h);
-  // Keep ordinary interaction drawing settings from native extraction.
-  g.imageSmoothingEnabled=true;
-  return c;
+  return b;
  }
- const parts=[];
+ function paintCrop(c,b){
+  const g=canvas2D(c);g.imageSmoothingEnabled=false;g.drawImage(image,...b,0,0,c.width,c.height);
+  // Keep ordinary interaction drawing settings from native extraction.
+  g.imageSmoothingEnabled=true;return c;
+ }
+ function crop(id,w,h){return paintCrop(canvas(w,h),tileBox(id,w,h))}
+ const parts=[],deferred=new Map();
  for(const [i,p] of metadata.parts.entries()){
   const shape=shapes[i];
   if(p.id!==shape.id||p.group!==shape.group||p.z!==i+1||p.parent!==(parents[p.id]||null)||
@@ -51,14 +54,27 @@ async function loadPreparedKitchen(railMaterial){
      p.right!==p.x+p.w-1||p.bottom!==p.y+p.h-1||p.right>=W||p.bottom>=H||
      p.pivot?.[0]!==p.anchor[0]-p.x||p.pivot?.[1]!==p.anchor[1]-p.y||
      p.visible!==true||p.dx!==0||p.dy!==0||p.angle!==0||p.alpha!==1)throw Error('Invalid prepared part: '+p.id);
-  p.sprite=crop(p.id,p.w,p.h);parts.push(p);
+  const tile=tileBox(p.id,p.w,p.h);
+  if(deferRetired&&isRetiredKitchenPart(p)){
+   p.sprite=canvas(p.w,p.h);p.visible=false;deferred.set(p,tile);
+  }else p.sprite=paintCrop(canvas(p.w,p.h),tile);
+  parts.push(p);
  }
- return assembleKitchenRig(parts,crop('$base',W,H),crop('$room',W,H),owner,'prepared-atlas');
+ const initialDeferred=deferred.size;
+ function materialize(p){
+  const tile=deferred.get(p);if(!tile)return p.sprite;
+  paintCrop(p.sprite,tile);deferred.delete(p);return p.sprite;
+ }
+ const deferredPolicy=initialDeferred?{
+  materialize,materializeAll:()=>{for(const p of deferred.keys())materialize(p)},
+  deferredStats:()=>({initial:initialDeferred,remaining:deferred.size,materialized:initialDeferred-deferred.size})
+ }:null;
+ return assembleKitchenRig(parts,crop('$base',W,H),crop('$room',W,H),owner,'prepared-atlas',deferredPolicy);
 }
 
-export async function createKitchen({railMaterial=null,bakedOwner=false,prepared=false}={}){
+export async function createKitchen({railMaterial=null,bakedOwner=false,prepared=false,deferRetired=false}={}){
  if(prepared&&railMaterial){
-  try{return await loadPreparedKitchen(railMaterial)}catch{bakedOwner=true;}
+  try{return await loadPreparedKitchen(railMaterial,{deferRetired})}catch{bakedOwner=true;}
  }
  const [source,empty,cachedOwner]=await Promise.all([art('portal-kitchen'),art('kitchen-empty'),
   bakedOwner?readKitchenOwner().catch(()=>null):null]);
@@ -165,7 +181,7 @@ export async function createKitchen({railMaterial=null,bakedOwner=false,prepared
  const room=canvas();canvas2D(room).putImageData(empty,0,0);
  return assembleKitchenRig(parts,base,room,owner,cachedOwner?'baked-owner':'native');
 }
-function assembleKitchenRig(parts,base,room,owner,preparation){
+function assembleKitchenRig(parts,base,room,owner,preparation,deferredPolicy=null){
  function render(target,solo=null,clean=false){
   const g=canvas2D(target);g.clearRect(0,0,W,H);
   if(!solo)g.drawImage(clean?room:base,0,0);
@@ -173,11 +189,11 @@ function assembleKitchenRig(parts,base,room,owner,preparation){
    if(solo?p.id!==solo:!p.visible)continue;
    g.save();g.globalAlpha=p.alpha;
    g.translate(p.anchor[0]+p.dx,p.anchor[1]+p.dy);g.rotate(p.angle);
-   g.drawImage(p.sprite,-p.pivot[0],-p.pivot[1]);g.restore();
+   g.drawImage(deferredPolicy?.materialize(p)||p.sprite,-p.pivot[0],-p.pivot[1]);g.restore();
   }
  }
  const byId=new Map(parts.map(p=>[p.id,p]));
- return {parts,byId,base,room,render,preparation,hit:(x,y)=>parts[owner[Math.floor(y)*W+Math.floor(x)]-1]};
+ return {parts,byId,base,room,render,preparation,...deferredPolicy,hit:(x,y)=>parts[owner[Math.floor(y)*W+Math.floor(x)]-1]};
 }
 export function options(select,parts){
  for(const group of new Set(parts.map(p=>p.group))){
