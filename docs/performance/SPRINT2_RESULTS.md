@@ -720,3 +720,40 @@ A low-risk visual difference is not sufficient if the measured warm
 experience gets worse. Do not ship this diagnostic or change normal
 context allocation. These are synthetic results; no physical Windows
 improvement is established.
+
+### Receiver CSS crop revisit
+
+The existing independent `shadow=crop` diagnostic constrains the CSS
+receiver mask to the penumbra rather than introducing another raster
+renderer. Its high-DPI positional/rotated visual fixture passed in the
+full regression gate. The verified staged build was then used to compare
+the exact same in-page movement route at 1536×791 DPR 2.5, software
+composition, two alternating fully-settled cold/warm pairs:
+
+| Moving median | Native cold / warm | CSS crop cold / warm |
+| --- | ---: | ---: |
+| FPS | 34.30 / 29.35 | 30.15 / 30.20 |
+| p95 frame gap | 50.00 / 66.60 ms | 50.05 / 50.10 ms |
+| Worst gap | 125.0 / 133.35 ms | 108.3 / 116.7 ms |
+| Long tasks per 15 s | 2.0 / 5.0 | 4.5 / 2.5 |
+
+All samples met the frame-count reliability gate and were error-free.
+Warm tail latency and long tasks improved, but cold FPS and idle timing
+were worse. The result is mixed; retain the native default rather than
+interpreting a synthetic improvement in one condition as a fix for the
+owner's physical Windows machine.
+
+### CPU-limited pointer sensitivity fixture
+
+A separate warm-cache software Chromium test exercised the same 15-second
+in-page pointer route with CDP CPU throttling, rather than treating the
+pathological SwiftShader command rate limiter as representative hardware.
+At 1.5× CPU throttling the native candidate observed 28.6 idle / 21.6
+moving FPS, p95 frame gaps 50.1 / 66.7 ms, and 7 / 11 long tasks. At 2×
+throttling it observed 19.7 / 15.5 FPS, p95 83.3 / 100 ms and 49 / 164
+long tasks. Both samples passed the frame-count gate and completed the
+kitchen presentation. These are workload-sensitivity checks, not a
+simulation of a physical Windows driver's graphics or proof of a speedup.
+The lower throttle offers a reproducible additional pressure test for
+small pointer optimizations; keep normal and accelerated emulator
+comparisons separate from it.
