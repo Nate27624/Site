@@ -1,5 +1,5 @@
 import {joinHearth} from './bistro-hearth-art.js';
-import {panSpecs,stoolSpecs,outline} from './bistro-art-data.js';
+import {panCoverage,stoolSpecs,outline} from './bistro-art-data.js';
 
 // The original authored masonry and contact shadows are built in one
 // deterministic off-DOM raster. The same painter accepts an HTML canvas or
@@ -74,15 +74,6 @@ export function buildBistroMasonry(art,scale,canvas=(w,h)=>{const c=document.cre
  panWall.drawImage(art,...region,0,0,143,82);
  const nearby=panWall.getImageData(0,0,143,82),repair=panWall.createImageData(143,82);
  const course=x=>(x-345)*(x<345?-.195:.155);
- const masked=(x,y)=>{
-  let coverage=0;
-  for(const [cx,cy,rx,ry,hinge,hx] of panSpecs){
-   const basin=1.6-Math.hypot((x-cx-.75)/(rx+1.2),(y-cy-2.7)/(ry+1.2))*1.27;
-   const lever=y>hinge+4&&y<cy-ry+2?(4.2-Math.abs(x-hx-.72))*.38:0;
-   coverage=Math.max(coverage,basin,lever);
-  }
-  return Math.min(1,Math.max(0,coverage));
- };
  function sample(x,y){
   const i=Math.round(x-region[0]),j=Math.round(y-region[1]);
   if(i<0||i>=143||j<0||j>=82)return null;
@@ -92,7 +83,7 @@ export function buildBistroMasonry(art,scale,canvas=(w,h)=>{const c=document.cre
  }
  for(let j=0;j<82;j++)for(let i=0;i<143;i++){
   const x=region[0]+i,y=region[1]+j,k=(j*143+i)*4;
-  const f=masked(x,y);
+  const f=panCoverage(x,y);
   if(f<.025)continue;
   const values=[];
   // Interpolate along both sides of the same mortar horizon. Filtering
@@ -100,9 +91,10 @@ export function buildBistroMasonry(art,scale,canvas=(w,h)=>{const c=document.cre
   for(const dir of [-1,1]){
    for(let d=3;d<61;d+=2){
     const sx=x+d*dir,sy=y+course(sx)-course(x);
-    if(masked(sx,sy)>.025||(sx>=397&&sx<=408&&sy>279)||(sx>=357&&sy>310))continue;
+    if((sx>=397&&sx<=408&&sy>279)||(sx>=357&&sy>310))continue;
+    // Cheap pigment and bounds rejection precedes the silhouette calculation.
     const c=sample(sx,sy);
-    if(c){values.push([c,1/(5+d),sx]);break}
+    if(c&&panCoverage(sx,sy)<=.025){values.push([c,1/(5+d),sx]);break}
    }
   }
   if(!values.length)continue;

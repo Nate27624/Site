@@ -2,21 +2,20 @@ import {runtimeOptions} from '../app/runtime-options.js';
 import {createCursorView,applyCursorFacing} from "./presentation/cursor-view.js";
 import {bindPondFeedGesture} from "./interactions/feed-gesture.js";
 import {createSeatLanding} from "./interactions/seat-landing.js";
+import {createCushionExit} from "./interactions/cushion-exit.js";
 import {filterTravel,stepFacing} from "./motion/facing.js";
-import {createContactModel} from "../engine/scene/contact-query.js";
+import {createPlayerSceneContacts} from "./depth/scene-contacts.js";
 import { createDeskInteraction } from "./interactions/desk.js";
 import { createCushionEffects,createBeanbagEffects } from "./interactions/fabric.js";
 import { createWiiInteraction } from "./interactions/wii.js";
 import { createCatInteraction } from "./interactions/cat.js";
 import { createMugInteraction } from "./interactions/mugs.js";
-import { cushionAt,beanbagSeat,wiiConsoleArea,seats } from "./interactions/seats.js";
-import { createArtworkHitTester,createFocusTarget,within } from "./input/hit-testing.js";
+import {createArtworkHitTester} from "./input/hit-testing.js";
+import {bindPlayerInteractionRouter} from "./input/interaction-router.js";
 import { createObjectShadows } from "./depth/shadows.js";
 import { createPlayerDepth } from "./depth/occlusion.js";
-import { createLoungeMediaControls } from "./interactions/lounge-media.js";
 import { exhaustCels, exhaustProfile, smokeProfile, trailSamples, wheelTravelAngle, cartoonWheelPose, drawExhaustCel } from "./effects/trails.js";
-import { createSceneGeometry } from "../engine/scene/placement-data.js";
-import { SCENE_WIDTH, SCENE_HEIGHT, frontGap, createBoxProjection } from "../engine/core/scene-space.js";
+import { SCENE_WIDTH, SCENE_HEIGHT } from "../engine/core/scene-space.js";
 export function initializePlayer(){if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage'),toggle=$('layered-player-toggle'),motion=$('layered-motion-toggle'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const W=SCENE_WIDTH,H=SCENE_HEIGHT;
@@ -33,49 +32,18 @@ window.addEventListener('scroll',invalidateBounds,true);
 stage.addEventListener('layered-layout-change',invalidateBounds);
 stage.addEventListener('layered-edit-mode',invalidateBounds);
 
-// Contacts and visual depth profiles share one source of model-space geometry.
-const {surfaces,baseFootprints,layoutBases,railPaths,depthGroups}=createSceneGeometry(!!$('layered-kitchen'));
-let footprints=baseFootprints;
-function behindSprite(id,x,y){
- const group=depthGroups.find(row=>row.ids.includes(id));
- const box=group&&shadowLayout[group.ids[0]];
- return box&&frontGap(box,group.front,x,y)>0;
-}
-let shadowLayout=layoutBases;
-function railSegments(layout){
- const extra=Object.entries(stage.terraceSpans||{}).map(([id,{box,paths,contactPaths}])=>({id,box,paths:contactPaths||paths}));
- return [...railPaths,...extra].map(({id,z,paths,box})=>{
-  const b=box||layoutBases[id],q=layout[id]||b;
-  const {sx,sy,project}=createBoxProjection(b,q,layout.rotations?.[id]||0);
-  return {id,z,box:b,width:Math.max(3,6*Math.min(sx,sy)),height:Math.max(15,(stage.terraceSpans?.[id]?.lamp?94:46)*sy),segments:paths.flatMap(path=>{const p=path.map(project);return p.slice(1).map((v,i)=>[p[i],v])})}
- })
-}
-let activeRails=railSegments(layoutBases);
-stage.addEventListener('layered-layout-change',e=>{const boxes=e.detail;shadowLayout=boxes;activeRails=railSegments(boxes);footprints=baseFootprints.map(([id,p,front,z])=>{const b=layoutBases[id],q=boxes[id];if(!b||!q)return [id,p,front,z];const {sy,project}=createBoxProjection(b,q,boxes.rotations?.[id]||0);const points=p.map(project);const delta=(front-Math.max(...p.map(v=>v[1])))*sy;return [id,points,Math.max(...points.map(v=>v[1]))+delta,z]})});
-function layerDepth(id){const el=$('layered-'+id);return el?Number(el.style.zIndex||getComputedStyle(el).zIndex)||0:0}
-function physicalLayer(id){return !!$('layered-'+id)&&!$('layered-'+id).hidden&&layerDepth(id)>layerDepth('house')}
-let contactModel,contactFootprints,contactRails;
-function contacts(){
- if(!contactModel||contactFootprints!==footprints||contactRails!==activeRails){
-  contactFootprints=footprints;contactRails=activeRails;
-  contactModel=createContactModel({surfaces,footprints,rails:activeRails});
- }
- const houseDepth=layerDepth('house');
- return contactModel.snapshot(id=>{
-  const el=$('layered-'+id);
-  return !!el&&!el.hidden&&(Number(el.style.zIndex||getComputedStyle(el).zIndex)||0)>houseDepth;
- });
-}
+const {surfaces,layoutBases,depthGroups,behindSprite,layerDepth,physicalLayer,contacts,getLayout,getRails}
+ =createPlayerSceneContacts({stage,lookup:$});
 const cursor=createCursorView();
 const {clearWiiLoad,setWii,startWiiLoad}=createWiiInteraction({stage,cursor,stageRect,
  animate,getSeat:()=>seat,compressBeanbag:(...args)=>compressBeanbag(...args)});
 const maskSupported=CSS.supports('mask-image','url("x")')||CSS.supports('-webkit-mask-image','url("x")');
 const {clearObjectShadows,updateObjectShadows}=createObjectShadows({stage,lookup:$,cursor,
- layoutBases,maskSupported,getLayout:()=>shadowLayout,getLast:()=>last,enabled,layerDepth,
+ layoutBases,maskSupported,getLayout,getLast:()=>last,enabled,layerDepth,
  behindSprite,getContacts:contacts,requestFrame});
 const canvas=document.createElement('canvas');canvas.id='layered-player-fx';canvas.width=W;canvas.height=H;canvas.hidden=true;canvas.setAttribute('aria-hidden','true');stage.append(canvas,cursor);const g=canvas.getContext('2d');
 const playerDepth=createPlayerDepth({stage,lookup:$,cursor,maskSupported,stageRect,depthGroups,
- getLayout:()=>shadowLayout,getRails:()=>activeRails,getLast:()=>last,getSeat:()=>seat,requestFrame,physicalLayer});
+ getLayout,getRails,getLast:()=>last,getSeat:()=>seat,requestFrame,physicalLayer});
 const {clearDepth,drawObjectDepth,drawRailWindow,railWindow}=playerDepth;
 let travelX=0,travelY=0;
 let last=null,shadow=null,particles=[],raf=null,angle=0,carry=0,lastKind=null,idleTimer=null,serial=0;
@@ -201,7 +169,7 @@ function watchRails(){
   const el=$('layered-'+id);
   if(el){railObserver.observe(el,{attributes:true,attributeFilter:['hidden','src']});el.addEventListener('load',requestFrame);}
  }
- for(const r of activeRails){
+ for(const r of getRails()){
   const el=$('layered-'+r.id);
   if(el){railObserver.observe(el,{attributes:true,attributeFilter:['hidden','src']});el.addEventListener('load',requestFrame);}
  }
@@ -239,7 +207,7 @@ function placePlayer(u,v,rect,contact=contacts()){
  if(profiling)perfPlacements++;
 const left=u-15-19*Math.cos(heading),top=v-14-19*Math.sin(heading);
 const x=(left+14)*W/rect.width,y=(top+32)*H/rect.height;
-const box=shadowLayout['star-projector'];
+const shadowLayout=getLayout(),box=shadowLayout['star-projector'];
 if(box){
  const [bx,by,w,h]=box,theta=-(shadowLayout.rotations?.['star-projector']||0)*Math.PI/180;
  const localY=(x-bx-w/2)*Math.sin(theta)+(y-by-h/2)*Math.cos(theta);
@@ -308,119 +276,10 @@ stage.addEventListener('sit',({detail})=>{
 });
 new ResizeObserver(()=>{if(mugs.activeSip)stopSip();if(seat?.sofa){pressCushion(seat,0);if(stage.dataset.loungePet&&!animate())startPetting(seat,0)}}).observe(stage);
 function sitAt(detail){stage.dispatchEvent(new CustomEvent('sit',{detail}))}
-const focusTarget=createFocusTarget(stage);
-for(const [i,place] of seats.entries()){
- focusTarget(['Sit on beanbag','Sit on sofa','Sit in desk chair','Sit in greenhouse'][i],place.area,()=>sitAt(place));
-}
-const {leftSpeaker,rightSpeaker,tvBox,cabinetVisible,playGuitarRiff,toggleLoungeTv,setLoungeTv}
- =createLoungeMediaControls({stage,lookup:$,focusTarget});
-const playWii=(x=258,y=463)=>{
- if(stage.dataset.loungeTv==='off')setLoungeTv(true);
- sitAt({...beanbagSeat,wii:true,pointer:{x,y}});
-};
-focusTarget('Load Wii disc and play bowling',wiiConsoleArea,()=>playWii());
-for(const [i,x,y] of [[0,271,327],[1,304,320],[2,339,312]]){
- focusTarget('Sit on kitchen stool '+(i+1),[x-17,y-11,x+17,y+20],()=>{
-  const place=stage.kitchenStoolSeat?.(i);if(place)sitAt(place);
- });
-}
-for(const mug of loungeMugs)focusTarget('Drink from the '+mug.name+' coffee mug',mug.box,()=>drinkLoungeMug(mug));
-function sitBesideCat(side='left',pointer=null){
- const cat=$('layered-napping-cat');
- if(!cat||cat.hidden)return;
- if(seat?.catPet===side)return;
- const place=cushionAt(side==='right'?494:412,side==='right'?385:402);
- sitAt({...place,catPet:side,...(pointer?{pointer}:{})});
-}
-focusTarget('Sit beside and pet the cat',[403,365,425,410],()=>sitBesideCat());
-focusTarget('Open mailbox',[701,646,766,735],()=>stage.dispatchEvent(new Event('open-mailbox')));
-stage.addEventListener('click',e=>{
- if(e.target.closest('button,input,select,details'))return;
- const rect=stageRect(),x=(e.clientX-rect.left)*W/rect.width,y=(e.clientY-rect.top)*H/rect.height;
- if(cabinetVisible()){
-  if((within(leftSpeaker,x,y)||within(rightSpeaker,x,y))&&onArt('media-console',e)){
-   playGuitarRiff();return;
-  }
-  if(within(tvBox,x,y)&&(onArt('mountain-screen',e)||onArt('media-console',e))){
-   toggleLoungeTv();return;
-  }
- }
- if(!enabled())return;
- const mug=loungeMugs.find(m=>within(m.box,x,y));
- if(mug&&onArt('coffee-table',e)){e.stopImmediatePropagation();drinkLoungeMug(mug);return}
- if(onArt('napping-cat',e)){
-  const cat=$('layered-napping-cat').getBoundingClientRect();
-  sitBesideCat(e.clientX<cat.left+cat.width/2?'left':'right',{x,y});return;
- }
- if(onArt('lounge-wii-console',e)){playWii(x,y);return}
- const stool=stage.kitchenStoolSeat?.(e);
- if(stool){sitAt(stool);return}
- for(const place of seats){
-  const [l,t,r,b]=place.area;
-  if(!place.sofa&&(x<l||x>r||y<t||y>b))continue;
-  if(place.beanbag&&!onArt('lounge-beanbag',e))continue;
-  if(place.sofa){
-   if(!onArt('sofa',e))continue;
-   if(onArt('coffee-table',e)||onArt('lounge-books',e))return;
-   sitAt({...cushionAt(x,y),pointer:{x,y}});
-  }else sitAt(place);
-  break;
- }
-});
-function leaveCushion(e,rect){
- const b=cursor.getBoundingClientRect(),startX=b.left-rect.left,startY=b.top-rect.top;
- const loungeBag=seat?.beanbag===true;
- const lowSeat=loungeBag||seat?.kitchenStool!=null;
- const greenhouse=seat?.greenhouse===true;
- const face=heading;
- hide();exitTarget={cx:e.clientX,cy:e.clientY};
- cursor.hidden=false;if(!stage.classList.contains('player-active'))stage.classList.add('player-active');
- cursor.dataset.animate='true';cursor.dataset.drive='rest';
- if(greenhouse){cursor.dataset.seat='seated';cursor.dataset.greenhouseExit='seat';}
- if(loungeBag)cursor.dataset.beanbagPushoff='';
- cursor.style.left=startX+'px';cursor.style.top=startY+'px';
- const start=performance.now(),duration=greenhouse?660:lowSeat?480:520;
- const smooth=t=>t*t*(3-2*t);
- function tick(now){
-  if(!exitTarget||!enabled()){hide();return}
-  const r=stageRect(),{cx,cy}=exitTarget;
-  const u=cx-r.left,v=cy-r.top,t=animate()?Math.max(0,Math.min(1,(now-start)/duration)):1;
-  if(greenhouse){
-   // Gather on the cushion, push forward past the chair arms, then steer to
-   // the pointer. Keep the seated silhouette until the actual push-off.
-   const push=Math.min(1,t/.24),p=smooth(Math.max(0,(t-.15)/.85));
-   const tx=u-15-19*Math.cos(face),ty=v-14-19*Math.sin(face);
-   const front=Math.sign(tx-startX)||1,release=Math.sin(Math.PI*p);
-   const squash=t<.24?Math.sin(Math.PI*push):0;
-   const left=startX+(tx-startX)*p+front*3.5*release;
-   const top=startY+(ty-startY)*p+3.6*squash+Math.sin(Math.PI*p)*(10*(1-p)-7*p);
-   if(t>=.18)delete cursor.dataset.seat;
-   if(t>=.34)cursor.dataset.greenhouseExit='depart';
-   const pos=placePlayer(left+15+19*Math.cos(heading),top+14+19*Math.sin(heading),r);
-   if(t<.18)cursor.dataset.drive='rest';
-   else if(t<.69){cursor.dataset.drive='flight';cursor.dataset.flight='hover'}
-   cursor.style.scale=(1+.067*squash-.033*release)+' '+(1-.075*squash+.064*release);
-   last={...pos,cx,cy,t:now};requestFrame();
-   if(t<1)exitFrame=requestAnimationFrame(tick);
-   else{exitFrame=0;exitTarget=null;cursor.style.scale='';delete cursor.dataset.greenhouseExit;resetWheel()}
-   return;
-  }
-  if(loungeBag&&t>=.32)delete cursor.dataset.beanbagPushoff;
-  const tx=u-15-19*Math.cos(heading),ty=v-14-19*Math.sin(heading);
-  const p=smooth(Math.max(0,(t-.13)/.87));
-  const lift=(lowSeat?18:23)*Math.sin(Math.PI*p);
-  const squash=t<.16?Math.sin(Math.PI*t/.16):0;
-  const left=startX+(tx-startX)*p,top=startY+(ty-startY)*p-lift+3*squash;
-  const pos=placePlayer(left+15+19*Math.cos(heading),top+14+19*Math.sin(heading),r);
-  cursor.style.scale=(1+.075*squash-.035*Math.sin(Math.PI*p))+' '+(1-.09*squash+.055*Math.sin(Math.PI*p));
-  if(t<.16)cursor.dataset.drive='rest';
-  else if(t<.85){cursor.dataset.drive='flight';cursor.dataset.flight='hover'}
-  last={...pos,cx,cy,t:now};requestFrame();
-  if(t<1)exitFrame=requestAnimationFrame(tick);
-  else{exitFrame=0;exitTarget=null;cursor.style.scale='';resetWheel()}
- }
- exitFrame=requestAnimationFrame(tick);
-}
+bindPlayerInteractionRouter({stage,lookup:$,stageRect,enabled,onArt,sitAt,getSeat:()=>seat,drinkLoungeMug,loungeMugs});
+const {leaveCushion}=createCushionExit({stage,cursor,stageRect,enabled,animate,hide,placePlayer,requestFrame,resetWheel,
+ getSeat:()=>seat,getHeading:()=>heading,getExitTarget:()=>exitTarget,setExitTarget:value=>{exitTarget=value},
+ setExitFrame:value=>{exitFrame=value},setLast:value=>{last=value}});
 function leaveViewport(){
  if(cursor.parentElement!==document.body)return;
  stage.append(cursor);delete cursor.dataset.viewportOnly;

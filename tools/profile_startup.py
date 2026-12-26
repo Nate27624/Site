@@ -77,6 +77,7 @@ def run(root,output,query,trials,latency_ms=0,download_kbps=0,viewport=None,dpr=
                         const mark=name=>performance.getEntriesByName(name)[0]?.startTime??null;
                         return {house_ms:mark('realm-house-ready'),room_ms:mark('realm-room-painted'),
                             kitchen_rig_ms:mark('realm-kitchen-rig-ready'),kitchen_ready_ms:mark('realm-kitchen-ready'),
+                            bistro_masonry_ms:mark('realm-bistro-masonry-ready')===null?null:mark('realm-bistro-masonry-ready')-mark('realm-bistro-masonry-start'),
                             furniture_ms:mark('realm-furniture-ready'),all_ready_ms:performance.now(),
                             first_content_ms:mark('first-contentful-paint'),probe_dispatch_ms:p.dispatch,
                             probe_state_response_ms:p.response,probe_delay_ms:p.response-p.dispatch,

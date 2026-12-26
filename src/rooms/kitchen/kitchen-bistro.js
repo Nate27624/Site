@@ -42,7 +42,9 @@ export async function mountBistro({root,parts,base,preparedMasonry=null}){
   cachedMasonry.canvas.pin={...prepared.pin};
   kitchen.dataset.masonryPreparation='baked';
  }else{
+  performance.mark('realm-bistro-masonry-start');
   const native=buildBistroMasonry(art,rasterScale,canvas);
+  performance.mark('realm-bistro-masonry-ready');
   adopt('gateway-stonework',[42,118,628,433],native.canvas);
   kitchen.dataset.masonryPreparation='native';
  }

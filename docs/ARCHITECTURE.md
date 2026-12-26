@@ -24,12 +24,12 @@ Baseline: v249, commit b294d75c0cb589d8d582451f84668310933d7167.
 | src/engine/animation/room-frame-loop.js | Generic source lifecycle, due-work ordering, first-paint budget and presentation dispatch. |
 | src/engine/animation/room-paint-policy.js | Authoritative room-specific activity, retention, visibility and cadence constraints. |
 | src/engine/render/paint-room-visual.js | Prepare and draw one registered source, including crop and retained buffer policy, then publish paint notification. |
-| src/player/ | Input, player presentation, depth, seating orchestration and interaction state. |
+| src/player/ | Player movement and seating orchestration; layout-aware contact snapshots, click/accessibility routing, source-depth presentation and pose trajectories are separately owned. |
 | src/player/presentation/ | Original pointer character, reusable view and facing pose. |
 | src/player/effects/ | Speed-sensitive particle trails and wheel pose math. |
-| src/player/interactions/ | Guitar/TV, Wii loading, mug sipping, cat petting, desk swivel/exit, fabric compression, food-toss gesture, seat/landing geometry and their own state. |
-| src/player/depth/ | Receiver shadows, exact alpha masks, cached depth planes, foreground rail windows and optional equivalent rectangle encoding. |
-| src/player/input/ | Artwork-alpha hit testing and keyboard-accessible targets. |
+| src/player/interactions/ | Guitar/TV, Wii loading, mug sipping, cat petting, desk swivel/exit, fabric compression, food-toss gesture, seat/landing geometry, shared cushion exit animation and their own state. |
+| src/player/depth/ | Layout-aware physical contact snapshots, receiver shadows, exact alpha masks, cached depth planes, foreground rail windows and optional equivalent rectangle encoding. |
+| src/player/input/ | Artwork-alpha hit testing, keyboard-accessible targets, and explicit interaction routing in authored priority. |
 | src/player/models/ | Continuous textured desk-chair renderer, independent of the seat controller. |
 | src/player/motion/ | Pure interpolation and facing helpers for the player and chair model. |
 | src/rooms/kitchen/ | Native extraction and authored data, bistro surface mount, shared pan/stool art-space coordinates, detached masonry painter, separate hearth art and stool interaction/pressure controller, thin public composition root. |

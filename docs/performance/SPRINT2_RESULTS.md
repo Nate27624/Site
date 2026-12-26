@@ -41,6 +41,9 @@ Windows FPS or a promise of real-device performance.
   Both original prepared kitchen binaries and 24 selected source/depth RGBA
   rasters (including the seeded printer) matched exactly at compact and detail
   densities; all focused room interactions and staged production smoke passed.
+- The player composition root is now 375 lines (from 516), with explicit
+  layout/contact service, accessible interaction routing and shared continuous
+  cushion-exit trajectory modules.
 
 ## Bounded experimental comparisons
 
@@ -102,6 +105,44 @@ or production rollout.
 The detached deck stone texture painter also preserves the original RGBA
 output across four numerical oracle fixtures while sharing the per-pixel
 bilinear weights. Whole-scene visual gates remain necessary.
+
+## Native masonry source computation
+
+The original arch and cookware masks evaluated geometry even for pixels that
+provably could not contribute. Conservatively reject impossible radii and
+negative pan-basin contributions, and check bounds/pigment before the pan
+mask during local searches. All candidate pixels retain the original numeric
+formulas. Eight alternating old/new calls on one decoded source atlas per
+density produced identical complete RGBA hashes and portal pins, including
+the exact prepared compact PNG. Median synchronous painter time fell
+61.95→42.7 ms at density 1 and 59.4→38.05 ms at density 2; total including
+forced readback fell 64.75→43.95 and 63.9→42.7 ms respectively. This is an
+isolated native software-Chromium microbenchmark, not a whole-scene or
+physical-device result.
+
+## Expanded mixed surface bands
+
+An experimental renderer grouped 90 independent logical sources while
+retaining original hit/depth buffers and accessible image semantics. Partial
+restoration avoided losing all groups during pointer motion. Two alternating
+fully settled kitchen cold/warm pairs at 1536×791, DPR 2.5:
+
+| Median | Native | Logical expanded bands | Screen-aligned bands |
+| --- | ---: | ---: | ---: |
+| Moving FPS, cold | 31.5 | 31.9 | 21.05 |
+| Moving FPS, warm | 29.0 | 32.95 | 20.7 |
+| Moving p95, cold | 50.05 ms | 50.05 ms | 66.7 ms |
+| Moving p95, warm | 58.35 ms | 50.0 ms | 75.05 ms |
+| Visible canvases | 145 | 69 | 71 |
+| Visible backing pixels | 3.86m | 5.25m | 11.05m |
+
+All active grouped sources remained active throughout the movement samples.
+Logical rendering slightly softens some original high-resolution textures;
+screen-aligned rendering retains more desk detail but regresses steady
+frame pacing. Neither result justifies production promotion. The important
+finding is that reducing the count of surfaces alone does not reduce total
+presentation work if their union bounds increase the actual raster area.
+Retain the native renderer and prefer area-reducing, exact-grid candidates.
 
 ## Verification gate
 

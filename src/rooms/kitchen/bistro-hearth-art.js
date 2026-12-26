@@ -16,11 +16,16 @@ function archBand(art,canvas){
  for(let j=0;j<band.height;j++)for(let i=0;i<band.width;i++){
   const x=(i+.5)/3-60,y=(j+.5)/3-60+x*.135;
   if(y>0)continue;
+  // Every inner ellipse radius is at least 35.5 and every outer one
+  // at most 54. Outside that conservative ring no pixel can contribute.
+  // Keep the original exact calculation for every candidate on the band.
+  const radius=Math.hypot(x,y);
+  if(radius<35.5-1e-9||radius>54+1e-9)continue;
   const angle=Math.atan2(-y,-x),u=angle/Math.PI*(joints.length-1);
   const n=Math.min(joints.length-2,Math.floor(u)),a=joints[n],b=joints[n+1],f=u-n;
   const ca=Math.cos(angle),sa=Math.sin(angle);
   const inner=1/Math.hypot(ca/35.5,sa/38),outer=1/Math.hypot(ca/(x<0?52:46),sa/54);
-  const v=(outer-Math.hypot(x,y))/(outer-inner);
+  const v=(outer-radius)/(outer-inner);
   if(v<0||v>1)continue;
   const pos=k=>a[k]+(b[k]-a[k])*f;
   const sx=pos(0)*(1-v)+pos(2)*v-505.5,sy=pos(1)*(1-v)+pos(3)*v-167.5;

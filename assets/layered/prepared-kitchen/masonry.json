@@ -9,13 +9,13 @@
   "png_sha256": "a0ff0605d44da810b1018e986beb60e3a548496057d8f361c1a56856b6d21096",
   "source": {
     "assets/layered/accent-atlas.webp": "f5330f13a577c13fe7fc22ce17226c49d07456efd6320d8b47291fc850a8bfa6",
-    "src/rooms/kitchen/bistro-art-data.js": "bdb3f8bcdf77cd4899c1ac061a3eb46c9c13b525f7ffd46989c0cfddd8ddab3d",
-    "src/rooms/kitchen/bistro-hearth-art.js": "647ea8034a0cfadecd13d4ba60e3449c3938145ff718230485f1050ada2ca4d4",
-    "src/rooms/kitchen/bistro-masonry-art.js": "710f54f4a9f416c27b2f92f4877061de6e44aaf8fe97e0c7aa14d75d7233509e",
+    "src/rooms/kitchen/bistro-art-data.js": "aa5e3c01334ffaaa96639bd642d0e62b25f6cc86924bca012464b03754b36d63",
+    "src/rooms/kitchen/bistro-hearth-art.js": "70941a07ecf6eb2f87997db49a6d243d15821e5694a5948fecf306ca0d50db20",
+    "src/rooms/kitchen/bistro-masonry-art.js": "7ed1baa7151056cb3572a6d932dade0b3faa4187555ab26a0c94ef0a80195b79",
     "src/rooms/kitchen/bistro-stools.js": "48e744d6d472afd09f4b47d7097265eb501587393dca03464673b1f640ed9e2c",
     "src/rooms/kitchen/bistro-surfaces.js": "690015ca18d4c1fb06340f07b8b661c8bbbd630364b6b580e838a2413eddfa4f",
     "src/rooms/kitchen/kitchen-art.js": "abd9e89fdbc7a151be2798751abc0094c189470deae8af1dc0ffc3ae495efb41",
-    "src/rooms/kitchen/kitchen-bistro.js": "cbf7747da0f52f1c69fa991e1a9ed4c1921fe994b2e68bb1b469bacf2baebfd3"
+    "src/rooms/kitchen/kitchen-bistro.js": "432678af98cf8d7943c0763ff338e94b545a16860a12a978d3c2916766c629bc"
   },
   "version": 1,
   "width": 628
