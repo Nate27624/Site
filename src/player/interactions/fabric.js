@@ -1,3 +1,4 @@
+import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import { SCENE_WIDTH,SCENE_HEIGHT } from "../../engine/core/scene-space.js";
 
@@ -14,7 +15,7 @@ stage.append(dip);
 const fabric=canvas2D(dip,{willReadFrequently:true});
 let landingFrame=0;
 function clearLanding(){
- cancelAnimationFrame(landingFrame);landingFrame=0;dip.hidden=true;
+ cancelSceneFrame(landingFrame);landingFrame=0;dip.hidden=true;
 }
 function pressCushion(place,ms){
  clearLanding();
@@ -61,7 +62,7 @@ function pressCushion(place,ms){
    fabric.restore();
   }
   dip.hidden=false;
-  if(time<1.4)landingFrame=requestAnimationFrame(render);
+  if(time<1.4)landingFrame=requestSceneFrame(render);
  }
  render(start);
 }

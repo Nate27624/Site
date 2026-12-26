@@ -1,3 +1,4 @@
+import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {isRetiredKitchenPart} from "./kitchen-retirement.js";
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {buildBistroMasonry} from './bistro-masonry-art.js';
@@ -292,8 +293,8 @@ export async function mountBistro({root,parts,base,preparedMasonry=null}){
  });
  let last=-100;
  let renderRAF=null;
- function queuerender(){if(renderRAF===null&&!document.hidden)renderRAF=requestAnimationFrame(render)}
- document.addEventListener('visibilitychange',()=>{if(document.hidden){if(renderRAF!==null)cancelAnimationFrame(renderRAF);renderRAF=null}else queuerender()});
+ function queuerender(){if(renderRAF===null&&!document.hidden)renderRAF=requestSceneFrame(render)}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(renderRAF!==null)cancelSceneFrame(renderRAF);renderRAF=null}else queuerender()});
  function render(ms){
   renderRAF=null;if(document.hidden)return;queuerender();
   if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static'))return;

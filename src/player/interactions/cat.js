@@ -1,3 +1,4 @@
+import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 // The petting controller owns hand animations and restores the cat's original
 // foreground depth. It never moves the cat or changes the player's seat.
 export function createCatInteraction({stage,lookup,cursor,stageRect,getSeat,animate}) {
@@ -37,7 +38,7 @@ function restoreCatDepth(){
  Object.assign(petHandArt.style,{left:'0px',top:'0px',zIndex:'5'});
 }
 function stopPetting(){
- cancelAnimationFrame(petFrame);petFrame=0;petHandArt.style.display='none';
+ cancelSceneFrame(petFrame);petFrame=0;petHandArt.style.display='none';
  restoreCatDepth();
  delete cursor.dataset.petCat;delete stage.dataset.loungePet;
 }
@@ -48,7 +49,7 @@ function startPetting(place,delay){
  function render(now){
   if(getSeat()!==place||cat.hidden){stopPetting();return}
   if(!left&&now-start>=delay*.68)setCatInFront(cat);
-  if(now-start<delay){petFrame=requestAnimationFrame(render);return}
+  if(now-start<delay){petFrame=requestSceneFrame(render);return}
   const moving=animate(),elapsed=now-start-delay,phase=(elapsed%1080)/1080;
   const b=cursor.getBoundingClientRect(),k=cat.getBoundingClientRect(),side=left?1:-1;
   if(!left){
@@ -73,7 +74,7 @@ function startPetting(place,delay){
   const heart=(elapsed%3240-1350)/810;
   petHeart.setAttribute('transform','translate('+(targetX+3*heart)+' '+(targetY-5-12*heart)+') scale(.78)');
   petHeart.setAttribute('opacity',moving&&heart>0&&heart<1?.65*Math.sin(Math.PI*heart):0);
-  if(moving)petFrame=requestAnimationFrame(render);
+  if(moving)petFrame=requestSceneFrame(render);
  }
  render(start);
 }

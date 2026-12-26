@@ -1,3 +1,4 @@
+import {createCoherentPresentation} from './coherent-presentation.js';
 // Retain a minimal presentation boundary for the canonical room compositor.
 // The rejected cache/grouping experiments are reproducible at the recorded
 // sprint checkpoint, not shipped as competing runtime backends.
@@ -13,7 +14,8 @@ export function retiredPresentationMode(batch,surface){
  if(retiredSurface.has(surface))return 'surface='+surface;
  return null;
 }
-export function createSurfacePresentation({stage,batch,surface}){
+export function createSurfacePresentation({stage,batch,surface,objects=[]}){
+ if(batch==='shared-bands'){stage.dataset.surfacePresentation='coherent';return createCoherentPresentation({stage,objects});}
  stage.dataset.surfacePresentation='native';
  const retired=retiredPresentationMode(batch,surface);
  if(retired)stage.dataset.retiredPresentation=retired;
