@@ -1,10 +1,24 @@
-# Sprint 2: engineering evidence (in progress)
+# Sprint 2: engineering evidence (verified candidate)
 
 Scope: preserve the portfolio's original illustrated scene, interactions and
 cozy animation cadence while simplifying the renderer and improving startup
 and sustained frame pacing. One shared site; no operating-system-specific
 fork. Headless measurements below are synthetic comparisons, not physical
 Windows FPS or a promise of real-device performance.
+
+
+## Candidate release state
+
+The integrated candidate source is commit
+`31de67df0cc69ae9562c6c8177e52b879da1a712`, build `f4f22a222ad7`.
+All **126 of 126** programs passed in the full sequential suite (45 unit
+programs and 81 browser programs), including the actual staged artifact,
+legacy diagnostic routes, full viewport, authored depth, room interactions,
+animation and startup geometry. The local synthetic Chromium 152 run
+completed in one test segment with no failures. The normal public site is
+still build `1f060814b201`; the candidate has not been deployed and actual
+Windows performance remains unverified. The full test suite establishes
+functional and visual regression coverage, not 60 FPS on physical hardware.
 
 ## Real-device feedback and release decisions
 
@@ -674,3 +688,35 @@ The combined candidate (including the separately verified observatory
 module migration) passed 119-module lint, 45 unit programs, the new
 reduced-motion regression, the held-load dome test and staged production
 smoke. The user-facing main branch is unchanged.
+
+### CPU hint for exact prepared kitchen atlas crops (archived)
+
+A more narrowly scoped context experiment requested CPU-friendly backing
+only for the 130 one-to-one prepared PNG crop contexts. No other context
+policy, scene cadence, geometry, or binary asset was changed. Native
+rebakes were exact; light-profile tests observed exactly 130 requested
+and reported hints, and the unprepared detail route requested zero new
+hints. An isolated extraction and render comparison matched geometry and
+owner hits; 131/131 software source rasters were exact, while 111/131
+SwiftShader source rasters matched exactly, with worst mean per-source
+channel difference just 0.00385/255. Frozen staged full screenshots and
+164/164 sampled visible canvas rasters at compact DPR1/2.5 were exact in
+software composition. SwiftShader maximum mean screen channel differences
+were 0.006 and 0.059/255; the art was much closer to native than the broad
+detached/all-CPU policies.
+
+Despite that quality result, three alternating cold/warm startup pairs
+at 1536×791 DPR2.5, 25 ms and 20 Mbps did not establish a useful performance
+improvement:
+
+| Synthetic compositor | Native cold / warm | Scoped PNG crop hint cold / warm |
+| --- | ---: | ---: |
+| Software | 2919 / 857 ms | 2898 / 1150 ms |
+| SwiftShader GPU emulator | 10702 / 3562 ms | 10233 / 3817 ms |
+
+Warm frame gaps also regressed (software 117→183 ms; emulator 950→1100 ms),
+as did early pointer response (software 5→18 ms; emulator 166→1056 ms).
+A low-risk visual difference is not sufficient if the measured warm
+experience gets worse. Do not ship this diagnostic or change normal
+context allocation. These are synthetic results; no physical Windows
+improvement is established.
