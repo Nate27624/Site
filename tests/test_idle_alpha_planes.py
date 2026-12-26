@@ -15,14 +15,15 @@ try:
         browser=p.chromium.launch()
         page=browser.new_page(viewport={'width':1344,'height':756})
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-        # Input starts as soon as the stage exists, before source preparation.
+        # Input starts over the sofa (an actual fixed depth receiver) as soon
+        # as the stage exists, before source preparation.
         page.add_init_script("""(()=>{
           window.idlePlaneEvents=0;const tick=()=>{
             const s=document.querySelector('#layered-stage');
             if(!s)return;
             const r=s.getBoundingClientRect();
             s.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',bubbles:true,
-              clientX:r.left+r.width*.48,clientY:r.top+r.height*.59+Math.sin(window.idlePlaneEvents)*2}));
+              clientX:r.left+r.width*.32,clientY:r.top+r.height*.47+Math.sin(window.idlePlaneEvents)*2}));
             window.idlePlaneEvents++;
           };window.idlePlaneTimer=setInterval(tick,50);
         })()""")
@@ -40,6 +41,15 @@ try:
         assert result['after']['deferred']>0,result
         page.wait_for_function("document.querySelector('#layered-stage').alphaPlaneStats().built>0",timeout=45000)
         assert page.evaluate("!document.querySelector('#layered-player').hidden")
+        assert not errors,errors
+        # No pointer activity: asynchronous furniture must be warmed after
+        # actual readiness, not only by window.load or later cursor movement.
+        page.close()
+        idle=browser.new_page(viewport={'width':1344,'height':756})
+        idle.on('pageerror',lambda e:errors.append(str(e)))
+        idle.goto(f'http://127.0.0.1:{server.server_port}/?view=full&render=light&debug=1&depth=watch-idle&kitchenPresent=canvas',wait_until='domcontentloaded')
+        idle.wait_for_function("document.querySelector('#layered-stage')?.dataset.scenePainted==='true'",timeout=120000)
+        idle.wait_for_function("document.querySelector('#layered-stage')?.alphaPlaneStats?.().built>0",timeout=45000)
         assert not errors,errors
         browser.close()
 finally:

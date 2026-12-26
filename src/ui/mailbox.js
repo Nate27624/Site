@@ -1,5 +1,5 @@
 import {renderMailbox} from "./mailbox-view.js";
-(()=>{
+export function initializeMailbox(){
  const stage=document.getElementById('layered-stage');
  if(!stage||!document.documentElement.classList.contains('layered-home'))return;
  const host=document.createElement('div');document.body.append(host);
@@ -50,4 +50,4 @@ import {renderMailbox} from "./mailbox-view.js";
   const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
  }});
  stage.addEventListener('open-mailbox',()=>{show(null);dialog.showModal()});
-})();
+}

@@ -3417,7 +3417,12 @@ function setFrame(name){
  if(entry.decoded)apply();else entry.promise.then(ok=>{if(ok)apply();});
 }
 function syncMotion(){lastTick=null;syncCursor();renderVisitor();if(!moving()){clearGroundExhaust();clearEffects();pauseAmbient();if(raf!==null)cancelAnimationFrame(raf);raf=null;setFrame("idle-01");}else if(raf===null){raf=requestAnimationFrame(tick);}}
-function tick(t){raf=null;if(!moving())return;const dt=lastTick===null?0:Math.max(0,Math.min((t-lastTick)/1000,.05));lastTick=t;
+function tick(t){raf=null;
+ // A preference can change before the asynchronous media-query event.
+ // Settle the same visual state rather than leaving the last ambient frame
+ // visible when this scheduled tick notices reduced or paused motion.
+ if(!moving()){syncMotion();return;}
+ const dt=lastTick===null?0:Math.max(0,Math.min((t-lastTick)/1000,.05));lastTick=t;
 updateAmbient(dt);visitor.advance(dt);renderVisitor();cleaner.advance(dt);dustyReaction=Math.max(0,dustyReaction-dt);renderCleaner();
 if(!dest&&queue.length)dest=queue.shift();
 if(dest){const p=points[dest],dx=p[0]-pos[0],dy=p[1]-pos[1],d=Math.hypot(dx,dy),step=8*dt;if(d<=step){pos=[...p];at=dest;dest=null;}else if(d){pos[0]+=dx/d*step;pos[1]+=dy/d*step;}place();}

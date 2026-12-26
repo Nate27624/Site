@@ -17,7 +17,7 @@ import { createLoungeMediaControls } from "./interactions/lounge-media.js";
 import { exhaustCels, exhaustProfile, smokeProfile, trailSamples, wheelTravelAngle, cartoonWheelPose, drawExhaustCel } from "./effects/trails.js";
 import { createSceneGeometry } from "../engine/scene/placement-data.js";
 import { SCENE_WIDTH, SCENE_HEIGHT, frontGap, createBoxProjection } from "../engine/core/scene-space.js";
-(()=>{if(!document.documentElement.classList.contains('layered-home'))return;
+export function initializePlayer(){if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage'),toggle=$('layered-player-toggle'),motion=$('layered-motion-toggle'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const W=SCENE_WIDTH,H=SCENE_HEIGHT;
 // The stage is centered in the viewport. Read its bounds once per layout,
@@ -513,4 +513,4 @@ window.addEventListener('pointermove',event=>{if(!stage.hasAttribute('data-daily
  if(!seat?.sofa)cursor.dataset.cheer='true';
 });
 cursor.addEventListener('animationend',e=>{if(e.animationName==='hatHop')delete cursor.dataset.cheer});window.addEventListener('blur',hide);window.addEventListener('pointercancel',hide);document.addEventListener('visibilitychange',()=>{if(document.hidden)hide()});toggle.addEventListener('input',hide);motion.addEventListener('input',()=>{particles=[];carry=0;lastKind=null;cursor.dataset.animate=String(animate());resetWheel();requestFrame()});reduce.addEventListener('change',()=>{particles=[];cursor.dataset.animate=String(animate());requestFrame()});$('layered-house-select').addEventListener('change',hide);cursor.addEventListener('animationend',e=>{if(e.animationName==='cartoonWheelLand'||e.animationName==='cartoonWheelLaunch')delete cursor.dataset.driveAnim});
-})();
+}

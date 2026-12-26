@@ -42,7 +42,7 @@ const maskPaths=[...maskDefs.querySelectorAll('path')];
 let liveDepth=false,liveRails=false;
 const deferPlanes=runtimeOptions.depth==='watch-idle';
 const watchPaint=runtimeOptions.depth==='watch'||deferPlanes;
-let planeInputAt=-Infinity;
+let planeInputAt=-Infinity,planeReadyAt=null;
 if(deferPlanes)for(const event of ['pointermove','pointerdown','keydown'])
  stage.addEventListener(event,()=>planeInputAt=performance.now(),{passive:true});
 const compactMask=runtimeOptions.depthmask==='rect';
@@ -79,7 +79,7 @@ function buildPlane(deadline){
  planeTask=false;
  if(document.hidden)return;
  if(!alphaPlaneMayBuild({enabled:deferPlanes,
-   sceneReady:stage.dataset.scenePainted==='true'&&['settled','partial','fallback','canvas','direct'].includes(stage.dataset.kitchenPresentation),
+   sceneReady:planeReadyAt!==null&&performance.now()-planeReadyAt>=350,
    inputSilence:performance.now()-planeInputAt,idleTime:deadline?.timeRemaining?.()??0,
    timedOut:deadline?.didTimeout??true})){
   if(pendingPlanes.size){deferredPlanes++;planeTask=true;setTimeout(()=>{planeTask=false;schedulePlane()},300);}
@@ -121,7 +121,21 @@ function warmPlanes(){
   if(el instanceof HTMLImageElement&&el!==blossoms&&box&&el.complete&&el.naturalWidth)staticPlane(el,box,scale);
  }
 }
-window.addEventListener('load',warmPlanes,{once:true});
+if(deferPlanes){
+ // Window load can precede asynchronously installed furniture. Wait for
+ // actual scene and kitchen presentation readiness; never warm in the
+ // initial paint frame or in response to ongoing input.
+ const ready=()=>{
+  if(stage.dataset.scenePainted!=='true'||stage.dataset.furnitureReady!=='true'||
+     !['settled','partial','fallback','canvas','direct'].includes(stage.dataset.kitchenPresentation))return;
+  planeReadyAt=performance.now();
+  observer.disconnect();
+  warmPlanes();
+ };
+ const observer=new MutationObserver(ready);
+ observer.observe(stage,{attributes:true,attributeFilter:['data-scene-painted','data-furniture-ready','data-kitchen-presentation']});
+ ready();
+}else window.addEventListener('load',warmPlanes,{once:true});
 document.addEventListener('visibilitychange',schedulePlane);
 function addPlane({alpha,w,h},x,y,opacity){
  const x0=Math.max(0,x),x1=Math.min(96,x+w),y1=Math.min(112,y+h);

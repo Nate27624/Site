@@ -1,5 +1,5 @@
 // Opt-in GPU experiment: one texture-free draw call for the tree's petals.
-window.createRealmPetalGPU=function(source){
+export function createRealmPetalGPU(source){
  const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;
  const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false});
  if(!gl)return null;
@@ -16,4 +16,4 @@ window.createRealmPetalGPU=function(source){
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;observer.disconnect();canvas.hidden=true;source.style.visibility='';});
  return {get active(){return !lost},draw(time,a){gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(t,time);gl.uniform1f(age,a);gl.drawArrays(gl.POINTS,0,20)}};
  }catch(e){console.warn('GPU petal fallback',e);canvas.remove();return null}
-};
+}

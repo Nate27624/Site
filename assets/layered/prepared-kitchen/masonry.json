@@ -9,8 +9,11 @@
   "png_sha256": "a0ff0605d44da810b1018e986beb60e3a548496057d8f361c1a56856b6d21096",
   "source": {
     "assets/layered/accent-atlas.webp": "f5330f13a577c13fe7fc22ce17226c49d07456efd6320d8b47291fc850a8bfa6",
+    "src/rooms/kitchen/bistro-hearth-art.js": "754e720dec28aa30e5e576061a155fab8ced46f8da68b3b6e4b5b52c85ac05b1",
+    "src/rooms/kitchen/bistro-stools.js": "dfbd6d17c384254615b0e7c4ddf3f75b72e1a048ed5b0289141eea5fb5417f55",
+    "src/rooms/kitchen/bistro-surfaces.js": "02f3f182b50d85a60cfa2603afb6892428927a8723f23889944dab8c9af15516",
     "src/rooms/kitchen/kitchen-art.js": "abd9e89fdbc7a151be2798751abc0094c189470deae8af1dc0ffc3ae495efb41",
-    "src/rooms/kitchen/kitchen-bistro.js": "0a3443677a2b935da35d23f0156d1bf26696723fb28a402e3482c3d140608d9a"
+    "src/rooms/kitchen/kitchen-bistro.js": "77c4394232cfb146fa495133bd185077f4b06259106ddcfd333add7ffa374892"
   },
   "version": 1,
   "width": 628

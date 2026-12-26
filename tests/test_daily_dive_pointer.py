@@ -26,10 +26,13 @@ try:
             def boot(route):
                 source = (root / 'src/ui/daily-deep-dive.js').read_text()
                 arrange = 'cursor.remove()' if late else 'document.body.append(cursor)'
-                route.fulfill(body='''{
+                needle='export function initializeDailyDive(){'
+                assert needle in source
+                seam='''{
                     const cursor=document.getElementById("layered-player");
                     window.delayedSceneCursor=cursor;
-                    ''' + arrange + ';}'+source, content_type='text/javascript')
+                    ''' + arrange + ';}'
+                route.fulfill(body=source.replace(needle,needle+seam,1), content_type='text/javascript')
             page.route('**/src/ui/daily-deep-dive.js*', boot)
             page.goto(f'http://127.0.0.1:{server.server_port}/?view=full'+os.environ.get('SITE_QUERY',''))
             host = page.locator('#daily-deep-dive')

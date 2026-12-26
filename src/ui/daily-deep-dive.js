@@ -1,5 +1,5 @@
 import {renderDailyDive,DIVE_RECEDING_MS} from "./daily-dive-view.js";
-(()=>{
+export function initializeDailyDive(){
 'use strict';
 if(!document.documentElement.classList.contains('layered-home'))return;
 const stage=document.getElementById('layered-stage');
@@ -459,4 +459,4 @@ trigger.addEventListener('keydown',event=>{
 });
 window.addEventListener('resize',()=>{if(menu.open){positionMenu();queueGuide()}},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&menu.open){cancelIdle();queueGuide()}});
-})();
+}

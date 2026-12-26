@@ -419,9 +419,15 @@ try:
             page.mouse.move(*point(720,382))
             page.wait_for_function("()=>!document.getElementById('layered-player').hasAttribute('data-lounge')", timeout=3000)
             assert player.get_attribute('data-lounge') is None
-            # The cat and the open floor above the sofa remain independent.
+            # Clicking the sleeping cat itself now lands on a nearby cushion
+            # and starts petting; transparent floor regions still do not sit.
             page.wait_for_function("""()=>!document.getElementById('layered-napping-cat').getAnimations().length""")
-            for sx,sy in [(458,383),(330,345),(502,424)]:
+            page.mouse.click(*point(458,383))
+            page.wait_for_function("['left','right'].includes(document.querySelector('#layered-stage').dataset.loungePet)",timeout=4000)
+            assert player.get_attribute('data-seat')=='seated'
+            page.mouse.move(*point(720,382))
+            page.wait_for_function("()=>!document.getElementById('layered-player').hasAttribute('data-seat')",timeout=3000)
+            for sx,sy in [(330,345),(502,424)]:
                 page.mouse.click(*point(sx,sy))
                 assert player.get_attribute('data-seat') is None, (sx,sy)
             for x,y in [(368,410), (991,420), (1137,211)]:

@@ -1,3 +1,5 @@
+import {waterfallGeometry} from './waterfall-geometry.js';
+
 // The pond owns its extra presentation surfaces. The scene registry owns the
 // primary visual, and invokes this adapter only when the host layout changes.
 // Preserve authored offsets, z-order, pivot and the resize/repaint contract.
@@ -22,9 +24,9 @@ export function createPondHostSurfaces({stage,c,parent,w,h,splitPond,cropFallBod
    fallBody.id='layered-water-body';fallFlow.id='layered-water-flow';fallCrest.id='layered-water-crest';c.after(...(pondSurface?[pondSurface,pondFlight]:[]),fallBody,fallFlow,fallCrest);
  function follow(){
     // Keep the lip fixed to pond space, and size the fall to the visible viewport.
-    const layout=getComputedStyle(parent),scale=parseFloat(layout.height)/320;
-    const top=parseFloat(layout.top)||parent.offsetTop;
-    const depth=scale?Math.min(4800,Math.max(h,Math.ceil((innerHeight+8-stage.getBoundingClientRect().top-top)/scale))):h;
+    const layout=getComputedStyle(parent),view=stage.getBoundingClientRect();
+    const {scale,depth}=waterfallGeometry({stageTop:view.top,stageHeight:view.height,viewportHeight:innerHeight,
+     hostTop:layout.top==='auto'?parent.style.top:layout.top,hostHeight:layout.height==='auto'?parent.style.height:layout.height,minDepth:h});
     fallDepth=depth;
     c.style.height=parseFloat(parent.style.height)*h/320+'%';
     c.style.transformOrigin='50% '+160/h*100+'%';

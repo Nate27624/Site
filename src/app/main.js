@@ -1,8 +1,20 @@
-import "../engine/scene/house.js";
-import "../player/layered-player.js";
-import "../engine/render/gpu-petals.js";
-import "../engine/render/layered-editor.js";
-import "./layout.js";
-import "../ui/mailbox.js";
-import "../rooms/kitchen/kitchen-sprites.js";
-import "../ui/daily-deep-dive.js";
+import {initializeHouse} from '../engine/scene/house.js';
+import {initializePlayer} from '../player/layered-player.js';
+import {initializeRoomRenderer} from '../engine/render/layered-editor.js';
+import {initializeLayout} from './layout.js';
+import {initializeMailbox} from '../ui/mailbox.js';
+import {initializeKitchen} from '../rooms/kitchen/kitchen-sprites.js';
+import {initializeDailyDive} from '../ui/daily-deep-dive.js';
+
+// Explicit, ordered scene bootstrap. Imports define modules but do not mount
+// the world as a side effect. Start layout/controls synchronously, and allow
+// the kitchen's asset preparation to overlap the rest of room readiness.
+if(document.documentElement.classList.contains('layered-home')){
+ initializeHouse();
+ initializePlayer();
+ const renderer=initializeRoomRenderer();
+ initializeLayout(renderer.defaults);
+ initializeMailbox();
+ initializeKitchen().catch(error=>console.error('Kitchen using original artwork',error));
+ initializeDailyDive();
+}

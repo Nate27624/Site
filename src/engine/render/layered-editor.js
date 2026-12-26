@@ -1,3 +1,4 @@
+import {createRealmPetalGPU} from './gpu-petals.js';
 import {createSceneSurfaceRegistry} from './scene-surfaces.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
 import {createSurfacePresentation} from "./surface-presentation.js";
@@ -23,7 +24,7 @@ import {createRoomClock} from '../animation/room-clock.js';
 import {createRoomPaintPolicy} from '../animation/room-paint-policy.js';
 import {createRoomFrameLoop} from '../animation/room-frame-loop.js';
 import {createRoomVisualPainter} from './paint-room-visual.js';
-(()=>{
+export function initializeRoomRenderer(){
 if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const visuals=createVisualRegistry(),objects=visuals.ordered;
@@ -346,7 +347,7 @@ function groundStain(x,y,rx,ry,angle,stops){
 registerPondShore({registerSprite:sprite,registerNook:nookPart,getContext:()=>g,setContext:context=>{g=context},
  getVisual:id=>visuals.get(id),stage,motion,reduce,cut,contact,groundStain,oval,path,pivot,ramp});
 registerRocket({registerSprite:sprite,getContext:()=>g,lookup:$,path,halo});
-const gpuPetals=runtimeOptions.gpu==='1'&&window.createRealmPetalGPU?.(visuals.get('petals').c);
+const gpuPetals=runtimeOptions.gpu==='1'&&createRealmPetalGPU(visuals.get('petals').c);
  stage.dataset.gpuPetals=gpuPetals?.active?'webgl':'canvas';
 for(const event of ['lounge-wii-change','lounge-tv-change'])stage.addEventListener(event,()=>{
  clock.invalidate();const tv=visuals.get('mountain-screen');
@@ -399,4 +400,5 @@ stage.addEventListener('click',e=>{
  else toggleShelf(hit.id,time)}
 });
 frameLoop.start();
-})();
+return {defaults,visuals,clock};
+}

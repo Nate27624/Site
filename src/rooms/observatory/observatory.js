@@ -1,3 +1,4 @@
+import {warpDomeCrown} from './dome-crown-warp.js';
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 
 const domeAxis=754;
@@ -58,48 +59,13 @@ sprite('dome-crown','Observatory • complete arch',[606,-42,310,52],()=>{
  r.drawImage(dome,left,0,width,756);
  if(domeCache)r.drawImage(domeCache,515,0,473,280);
  g.translate(-inset,42);
- // Use the rising tangents of the actual ribs at the cut, not a
- // uniform squeeze. The correction has zero slope at the crown and its
- // value is zero at the join, where it supplies the measured slope.
- const ribEdges=[
-  [606,1.98],[632,2.02],[652,1.90],[666,1.82],[686,1.51],
-  [726,1.02],[742,.32],[756,-.13],[799,-.91],[839,-1.32],
-  [856,-1.86],[878,-1.96],[894,-1.78],[916,-1.74]
- ];
- const riseHeight=38,density=2,spanW=w*density,spanH=104;
+ // The pure art-space warp is independent of rendering contexts and can
+ // be verified byte-for-byte without opening the entire scene.
+ const spanW=620,spanH=104;
  const source=r.getImageData(0,0,spanW,roof.height).data;
  const cap=document.createElement('canvas');cap.width=spanW;cap.height=spanH;
  const draw=cap.getContext('2d'),pixels=draw.createImageData(spanW,spanH);
- const rx0=ribEdges.map(([x])=>x);
- // Build one continuous surface, not individually filtered strips. The
- // first rows below the cut register on top of the same source pixels
- // and fade behind the old dome, leaving no subpixel gap on resize.
- for(let iy=0;iy<spanH;iy++){
-  const y=(iy+.5)/density-42;
-  if(y< -riseHeight||y>=6)continue;
-  const u=Math.max(0,-y/riseHeight),span=Math.sqrt(1-u),bend=riseHeight*u*(1-u)**2;
-  const anchors=y>=0?rx0:ribEdges.map(([x,slope])=>
-    domeAxis+(x-domeAxis)*span+(slope-(domeAxis-x)/(2*riseHeight))*bend
-  );
-  // Keep the warp tangent at the join. The independent highlights
-  // fade above, so the first texel here carries the natural brass.
-  const sy=Math.max(0,iy-84);
-  const opacity=y<0?1:(1-y/6)**1.6;
-  let seg=0;
-  for(let ix=0;ix<spanW;ix++){
-   const x=inset+(ix+.5)/density;
-   while(seg+1<anchors.length&&x>=anchors[seg+1])seg++;
-   if(seg+1>=anchors.length||x<anchors[seg])continue;
-   const u=(x-anchors[seg])/(anchors[seg+1]-anchors[seg]);
-   const sx=(rx0[seg]+(rx0[seg+1]-rx0[seg])*u-inset)*2-.5;
-   const l=Math.max(0,Math.min(spanW-1,Math.floor(sx))),r=Math.min(l+1,spanW-1);
-   const f=Math.max(0,Math.min(1,sx-l)),i=(sy*spanW+l)*4,j=(sy*spanW+r)*4,o=(iy*spanW+ix)*4;
-   const a=source[i+3]*(1-f),b=source[j+3]*f,total=a+b;
-   if(total<=0)continue;
-   for(let k=0;k<3;k++)pixels.data[o+k]=(source[i+k]*a+source[j+k]*b)/total;
-   pixels.data[o+3]=total*opacity;
-  }
- }
+ warpDomeCrown(source,pixels.data);
  draw.putImageData(pixels,0,0);g.drawImage(cap,inset,-42,w,52);
  // The chain loads a crown yoke, not the glazing. The yoke spreads
  // its weight out to the paired arches through the riveted saddle plates.

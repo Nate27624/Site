@@ -996,8 +996,15 @@ with sync_playwright() as p:
         check(falls.count()==6)
         check(falls.evaluate_all("cs=>cs.every(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>0))"))
         fall_before=falls.evaluate_all("cs=>cs.map(c=>c.toDataURL())")
-        run(500)
-        check(all(a!=b for a,b in zip(fall_before,falls.evaluate_all("cs=>cs.map(c=>c.toDataURL())"))))
+        # A single sample can coincide with a periodic ribbon phase. Each
+        # separate surface must still visibly animate at some sampled phase.
+        changed=[False]*len(fall_before)
+        for elapsed in (500,137,263):
+            run(elapsed)
+            current=falls.evaluate_all("cs=>cs.map(c=>c.toDataURL())")
+            changed=[prior or a!=b for prior,a,b in zip(changed,fall_before,current)]
+        assert all(changed),('waterfall surfaces did not animate',changed)
+        check(True)
         props=page.locator('.ambient-fx canvas[data-ambient-motion]:not([data-ambient-motion="koi"])')
         check(props.count()==4)
         check(props.evaluate_all("cs=>cs.every(c=>c.width<350&&c.height<250&&getComputedStyle(c).pointerEvents==='none')"))
@@ -1049,11 +1056,13 @@ with sync_playwright() as p:
         page.wait_for_function("document.getElementById('scene').dataset.artReady==='true'")
         check(not missing)
         check(page.locator('#orbit-image').evaluate('e=>e.complete && e.naturalWidth > 1'))
-    # Media-query change callbacks can arrive after the first virtual
-    # clock increment; wait deterministically for the same hidden state.
-    for _ in range(15):
-        if not page.locator('.ambient-fx').is_visible():break
-        run(100)
+    # Resume the real event loop so a matchMedia change can be dispatched
+    # by the browser. Animation frames are otherwise under the virtual clock.
+    page.clock.resume()
+    try:page.locator('.ambient-fx').wait_for(state='hidden',timeout=5000)
+    except Exception:
+        print('reduced-motion ambient diagnostics',page.evaluate("()=>({matches:matchMedia('(prefers-reduced-motion: reduce)').matches,hidden:document.querySelector('.ambient-fx').hidden,frames:window.framesRun})"),'page errors',errors,flush=True)
+        raise
     check(not page.locator('.ambient-fx').is_visible())
     if screenshot_dir:
         page.screenshot(path=str(Path(screenshot_dir) / 'mobile.png'))

@@ -86,6 +86,9 @@ def run(root,output,query,trials,latency_ms=0,download_kbps=0,viewport=None,dpr=
                             transfer_bytes:performance.getEntriesByType('resource').reduce((n,e)=>n+e.transferSize,0)};
                     }""")
                     data['scene_painted_ms']=complete_scene(page)
+                    data.update(page.evaluate("""()=>{const s=document.querySelector('#layered-stage'),body=document.querySelector('#layered-water-body'),flow=document.querySelector('#layered-water-flow');
+                        return {water_preparation:body?.dataset.initialWaterPreparation??null,
+                                ribbon_preparation:flow?.dataset.ribbonPreparation??null,water_initial_bottom:body?.dataset.initialWaterBottom?Number(body.dataset.initialWaterBottom):null,water_final_bottom:body?.dataset.ready?Number(body.dataset.ready):null,water_first_paint_max_ms:s?.roomProfile?.water?.max??null};}"""))
                     data.update({'trial':trial+1,'cache':cache,'errors':list(errors)})
                     report['trials'].append(data);path.write_text(json.dumps(report,indent=2)+'\n')
                     print(json.dumps(data),flush=True);assert not errors,errors

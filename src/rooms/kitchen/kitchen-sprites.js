@@ -15,7 +15,7 @@ export function splitKitchenFilter(view){
  for(const c of layers)c.style.filter=filter;
  room.style.filter='none';room.dataset.filterPresentation='split';return true;
 }
-async function mount(){
+export async function initializeKitchen(){
  const im=document.getElementById('layered-kitchen'),panel=document.getElementById('kitchen-controls');
  if(!im||!panel||!document.documentElement.classList.contains('layered-home'))return;
  const kitchenMode=runtimeOptions.kitchen;
@@ -172,4 +172,3 @@ async function settleKitchenArtwork({parts,root,preparation},{defer=false}={}){
  return complete;
  }finally{if(defer)for(const event of inputEvents)window.removeEventListener(event,track);}
 }
-mount().catch(error=>console.error('Kitchen using original artwork',error));

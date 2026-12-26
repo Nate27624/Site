@@ -77,13 +77,13 @@ WINDOW="""({duration,move})=>new Promise(resolve=>{
     },duration);
 })"""
 
-def run(root, output, profiles, trials, duration, query="", latency_ms=0, download_kbps=0, viewport_size=None, dpr=None, settle_ms=0):
+def run(root, output, profiles, trials, duration, query="", latency_ms=0, download_kbps=0, viewport_size=None, dpr=None, settle_ms=0, settle_kitchen=False):
     output.mkdir(parents=True, exist_ok=True)
     server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(root)))
     Thread(target=server.serve_forever,daemon=True).start()
     url=f"http://127.0.0.1:{server.server_port}/?view=full"+("&"+query.lstrip("&?") if query else "")
     data={"environment":{"system":platform.system(),"machine":platform.machine(),
-                         "root":str(root),"duration_ms":duration,"trials":trials,"query":query,"latency_ms":latency_ms,"download_kbps":download_kbps,"viewport":viewport_size,"dpr":dpr,"settle_ms":settle_ms,"cpu_count":os.cpu_count()},"profiles":{}}
+                         "root":str(root),"duration_ms":duration,"trials":trials,"query":query,"latency_ms":latency_ms,"download_kbps":download_kbps,"viewport":viewport_size,"dpr":dpr,"settle_ms":settle_ms,"settle_kitchen":settle_kitchen,"cpu_count":os.cpu_count()},"profiles":{}}
     try:
         with sync_playwright() as p:
             browser=p.chromium.launch()
@@ -137,12 +137,17 @@ def run(root, output, profiles, trials, duration, query="", latency_ms=0, downlo
                             transfer_bytes:performance.getEntriesByType('resource').reduce((n,e)=>n+e.transferSize,0),
                             resources:performance.getEntriesByType('resource').length})""")
                         initial['scene_painted_ms']=complete_scene(page)
+                        if settle_kitchen:
+                            page.wait_for_function("""()=>{const s=document.querySelector('#layered-stage'),p=s.kitchenPresentationProgress;
+                                return ['canvas','direct','settled'].includes(s.dataset.kitchenPresentation) &&
+                                  (!p||p.converted===p.total&&p.skipped===0);}""",timeout=120000)
                         if settle_ms:page.wait_for_timeout(settle_ms)
                         settled=page.evaluate("""()=>{const s=document.querySelector('#layered-stage');
                             return {elapsed_ms:performance.now(),kitchen_presentation:s.dataset.kitchenPresentation??null,
                               kitchen_presented_ms:performance.getEntriesByName('realm-kitchen-presented')[0]?.startTime??null,
                               kitchen_progress:s.kitchenPresentationProgress??null,
-                              snapshots:s.dataset.staticSnapshots??null,live_batches:s.dataset.liveBatchMembers??null}}""")
+                              snapshots:s.dataset.staticSnapshots??null,live_batches:s.dataset.liveBatchMembers??null,
+                              bistro_composite:document.querySelector('#arched-kitchen')?.bistroCompositeStats?.()??null}}""")
                         idle=page.evaluate(WINDOW,{"duration":duration,"move":False})
                         moving=page.evaluate(WINDOW,{"duration":duration,"move":True})
                         surfaces=page.evaluate("""()=>{const cs=[...document.querySelectorAll('#layered-stage canvas')].filter(
@@ -199,6 +204,7 @@ if __name__=="__main__":
     p.add_argument("--viewport",help="CSS viewport WIDTHxHEIGHT, defaults to 1366x768 desktop")
     p.add_argument("--dpr",type=float,help="Optional device scale factor")
     p.add_argument("--settle-ms",type=int,default=0,help="Wait this long after initial readiness before idle/movement windows")
+    p.add_argument("--settle-kitchen",action="store_true",help="Wait for the exact finished kitchen presentation before measuring steady frames")
     args=p.parse_args()
     if args.trials<1 or args.duration_ms<1000 or args.latency_ms<0 or args.download_kbps<0 or args.settle_ms<0:p.error("positive trials and at least 1000 ms required")
     viewport=None
@@ -208,4 +214,4 @@ if __name__=="__main__":
             if len(viewport)!=2 or min(viewport)<300:raise ValueError()
         except ValueError:p.error("viewport must be WIDTHxHEIGHT with both dimensions >=300")
     if args.dpr is not None and not .5<=args.dpr<=4:p.error("DPR must be .5–4")
-    run(args.root.resolve(),args.output,args.profile or ["desktop","windows","phone"],args.trials,args.duration_ms,args.query,args.latency_ms,args.download_kbps,viewport,args.dpr,args.settle_ms)
+    run(args.root.resolve(),args.output,args.profile or ["desktop","windows","phone"],args.trials,args.duration_ms,args.query,args.latency_ms,args.download_kbps,viewport,args.dpr,args.settle_ms,args.settle_kitchen)

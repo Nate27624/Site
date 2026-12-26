@@ -1,7 +1,7 @@
 import {runtimeOptions} from '../../app/runtime-options.js';
 import {makePiece,joinedStair,cleanCoffeeTable} from "../../rooms/architecture/furniture-art.js";
 import { assetUrl } from "../../app/asset-url.js";
-(()=>{if(!document.documentElement.classList.contains('layered-home'))return;
+export function initializeHouse(){if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage'),sky=$('layered-sky'),house=$('layered-house'),rails=$('layered-rails'),dome=$('layered-dome'),greenhouse=$('layered-greenhouse'),status=$('layered-status'),select=$('layered-house-select');
 const sceneAsset=name=>assetUrl(name,'42'),urls={raw:sceneAsset('layered/raw.webp'),house:sceneAsset('layered/house.webp'),previous:sceneAsset('layered/previous.webp')};let ticket=0,loadedHouse=null,domeReady=false,greenhouseReady=false,houseError=false,skyError=false,cutoutReady=false;
 const furniture=[{"id":"kitchen","width":900,"height":730},{"id":"rug","width":490,"height":159},{"id":"sofa","width":878,"height":346},{"id":"coffee-table","width":300,"height":216},{"id":"workstation","width":953,"height":406},{"id":"desk-monitors","width":771,"height":287},{"id":"desk-chair","width":279,"height":384},{"id":"potted-plant","width":89,"height":100},{"id":"blossom-tree","width":260,"height":241},{"id":"koi-pond","width":330,"height":230},{"id":"stair-rail-left","width":190,"height":236},{"id":"stair-rail-right","width":150,"height":211},{"id":"terrace-fence","width":648,"height":269},{"id":"rocket","width":473,"height":166}].filter(f=>$('layered-'+f.id)).map(f=>({...f,im:$('layered-'+f.id),toggle:$('layered-'+f.id+'-toggle'),ready:false}));
@@ -373,4 +373,4 @@ function setupMonitorMotion(){
 }
 if($('layered-monitor-motion'))setupMonitorMotion();
 const pause=$('pause');if(pause&&pause.getAttribute('aria-pressed')==='false')pause.click();
-})();
+}

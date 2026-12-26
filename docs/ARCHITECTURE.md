@@ -32,8 +32,8 @@ Baseline: v249, commit b294d75c0cb589d8d582451f84668310933d7167.
 | src/player/input/ | Artwork-alpha hit testing and keyboard-accessible targets. |
 | src/player/models/ | Continuous textured desk-chair renderer, independent of the seat controller. |
 | src/player/motion/ | Pure interpolation and facing helpers for the player and chair model. |
-| src/rooms/kitchen/ | Native extraction and authored data, legacy-motion and bistro submodules, thin public composition root. |
-| src/rooms/pond/ | Waterfall/pond simulation, feeding, frog and turtle interactions, shoreline art. |
+| src/rooms/kitchen/ | Native extraction and authored data, bistro surface mount, separate hearth art and stool interaction/pressure controller, thin public composition root. |
+| src/rooms/pond/ | Separate static pond art, waterfall visual/pure painter and stage-length geometry, feeding, frog and turtle state. |
 | src/rooms/workshop/ | Workshop art, printer timeline and status controls. |
 | src/rooms/lounge/ | Media cabinet, consoles, CRT, beanbag and cat presentation. |
 | src/rooms/library/ | Bookshelf state, journal rendering, library art. |
@@ -50,8 +50,7 @@ Baseline: v249, commit b294d75c0cb589d8d582451f84668310933d7167.
 
 A single source visual has three distinct roles: its authored ID/room/bounds, its independent paint buffer, and a presentation backend that may aggregate it. The explicit layer model orders the authored geometry before presentation. Room-owned extra surfaces, such as the waterfall, follow the same host layer rather than inventing a second unrelated layout. The frame loop does not contain room artwork or click handlers.
 
-The active engine is not a framework. ES modules make initialization dependencies
-explicit; the parser establishes the scene profile before rendering. The legacy
+The active engine is not a framework. `src/app/main.js` is the explicit, ordered bootstrap: foundation, player, registered room renderer, canonical layout, mailbox, async kitchen, and Daily Dive. Imports define services rather than implicitly mounting the active world. The parser establishes the scene profile before rendering. The legacy
 renderer is deliberately still a classic script because its diagnostic routes
 expose global test functions.
 

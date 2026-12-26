@@ -70,7 +70,7 @@ def kitchen_present_parts(metadata):
 def presentation_sources(output):
     return {'atlas_sha256':sha((output/'kitchen-rig-atlas.png').read_bytes()),
             'metadata_sha256':sha((output/'kitchen-rig.json').read_bytes()),
-            'bistro_sha256':sha((ROOT/'src/rooms/kitchen/kitchen-bistro.js').read_bytes())}
+            'bistro_sha256':sha(b'\0'.join((ROOT/name).read_bytes() for name in BISTRO_INPUTS[:-1]))}
 
 def verify_presentation_pack(output):
     pack=output/PRESENT_PACK
@@ -92,7 +92,7 @@ def verify_presentation_pack(output):
     if not all('assets/layered/'+name in allowlist for name in (PRESENT_PACK,PRESENT_META)):
         raise ValueError('Kitchen presentation pack must be allowlisted')
 
-BISTRO_INPUTS=('src/rooms/kitchen/kitchen-bistro.js','src/rooms/kitchen/kitchen-art.js','assets/layered/accent-atlas.webp')
+BISTRO_INPUTS=('src/rooms/kitchen/kitchen-bistro.js','src/rooms/kitchen/bistro-hearth-art.js','src/rooms/kitchen/bistro-stools.js','src/rooms/kitchen/bistro-surfaces.js','src/rooms/kitchen/kitchen-art.js','assets/layered/accent-atlas.webp')
 def bistro_sources():
     return {name:sha((ROOT/name).read_bytes()) for name in BISTRO_INPUTS}
 

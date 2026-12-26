@@ -50,16 +50,16 @@ def summarize(results):
                 'all_error_free':all(not r['errors'] for r in rows)}
     return groups
 
-def compare(variants,output,profile,rounds,duration,latency_ms=0,download_kbps=0,resume=False,viewport=None,dpr=None,settle_ms=0):
+def compare(variants,output,profile,rounds,duration,latency_ms=0,download_kbps=0,resume=False,viewport=None,dpr=None,settle_ms=0,settle_kitchen=False):
     output.mkdir(parents=True,exist_ok=True)
     variants=[dict(v,digest=build_digest(v['root'])) for v in variants]
-    report={'profile':profile,'rounds_requested':rounds,'duration_ms':duration,'latency_ms':latency_ms,'download_kbps':download_kbps,'viewport':viewport,'dpr':dpr,'settle_ms':settle_ms,'variants':variants,
+    report={'profile':profile,'rounds_requested':rounds,'duration_ms':duration,'latency_ms':latency_ms,'download_kbps':download_kbps,'viewport':viewport,'dpr':dpr,'settle_ms':settle_ms,'settle_kitchen':settle_kitchen,'variants':variants,
             'results':{v['label']:[] for v in variants},'complete':False}
     path=output/'comparison.json'
     if resume:
         old=json.loads(path.read_text())
-        for key in ('profile','rounds_requested','duration_ms','latency_ms','download_kbps','viewport','dpr','settle_ms'):
-            if old.get(key,0 if key=='settle_ms' else None)!=report[key]:raise ValueError(f'Cannot resume: {key} changed')
+        for key in ('profile','rounds_requested','duration_ms','latency_ms','download_kbps','viewport','dpr','settle_ms','settle_kitchen'):
+            if old.get(key,0 if key=='settle_ms' else False if key=='settle_kitchen' else None)!=report[key]:raise ValueError(f'Cannot resume: {key} changed')
         def identity(v):return (v['label'],v['query'],v['digest'])
         if [identity(v) for v in old['variants']]!=[identity(v) for v in variants]:
             raise ValueError('Cannot resume: artifact or query changed')
@@ -79,6 +79,7 @@ def compare(variants,output,profile,rounds,duration,latency_ms=0,download_kbps=0
             command=[sys.executable,str(TOOLS/'benchmark_scene.py'),'--root',v['root'],'--output',str(folder),
                      '--profile',profile,'--trials','1','--duration-ms',str(duration),'--query',v['query'],
                      '--latency-ms',str(latency_ms),'--download-kbps',str(download_kbps),'--settle-ms',str(settle_ms)]
+            if settle_kitchen:command.append('--settle-kitchen')
             if viewport:command.extend(['--viewport',viewport])
             if dpr is not None:command.extend(['--dpr',str(dpr)])
             print(f"Round {round_index+1}: {v['label']}",flush=True)
@@ -110,9 +111,10 @@ if __name__=='__main__':
     p.add_argument("--viewport")
     p.add_argument("--dpr",type=float)
     p.add_argument("--settle-ms",type=int,default=0)
+    p.add_argument("--settle-kitchen",action="store_true",help="Compare only fully settled kitchen presentations")
     args=p.parse_args()
     labels=[v['label'] for v in args.variant]
     if len(labels)<2 or len(labels)!=len(set(labels)) or any(not l.replace('-','').replace('_','').isalnum() for l in labels):
         p.error('Use at least two unique simple variant labels')
     if args.rounds<1 or args.duration_ms<1000 or args.settle_ms<0:p.error('Positive rounds and duration >= 1000ms required')
-    compare(args.variant,args.output,args.profile,args.rounds,args.duration_ms,args.latency_ms,args.download_kbps,args.resume,args.viewport,args.dpr,args.settle_ms)
+    compare(args.variant,args.output,args.profile,args.rounds,args.duration_ms,args.latency_ms,args.download_kbps,args.resume,args.viewport,args.dpr,args.settle_ms,args.settle_kitchen)
