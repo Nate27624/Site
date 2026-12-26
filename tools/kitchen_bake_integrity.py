@@ -91,3 +91,24 @@ def verify_presentation_pack(output):
     allowlist=set(json.loads((ROOT/'tools/runtime-files.json').read_text()))
     if not all('assets/layered/'+name in allowlist for name in (PRESENT_PACK,PRESENT_META)):
         raise ValueError('Kitchen presentation pack must be allowlisted')
+
+BISTRO_INPUTS=('src/rooms/kitchen/kitchen-bistro.js','src/rooms/kitchen/kitchen-art.js','assets/layered/accent-atlas.webp')
+def bistro_sources():
+    return {name:sha((ROOT/name).read_bytes()) for name in BISTRO_INPUTS}
+
+def verify_bistro_masonry(output):
+    """The compact cache is generated from the original native canvas."""
+    folder=output/'prepared-kitchen'
+    meta=json.loads((folder/'masonry.json').read_text());data=(folder/'masonry.png').read_bytes()
+    from math import isfinite
+    import struct
+    if (meta.get('version')!=1 or meta.get('source')!=bistro_sources() or meta.get('png_sha256')!=sha(data)
+        or (meta.get('width'),meta.get('height'))!=(628,433) or data[:8]!=b'\x89PNG\r\n\x1a\n'
+        or struct.unpack('>II',data[16:24])!=(628,433)):
+        raise ValueError('Stale compact bistro masonry; regenerate with tools/bake_bistro_masonry.py')
+    pin=meta.get('pin',{})
+    if set(pin)!=set(('x','y','w','h')) or not all(isinstance(v,(int,float)) and isfinite(v) for v in pin.values()) or not (0<=pin['x']<=628 and 0<=pin['y']<=433 and pin['w']>0 and pin['h']>0):
+        raise ValueError('Invalid compact masonry portal pin')
+    allowlist=set(json.loads((ROOT/'tools/runtime-files.json').read_text()))
+    if not all('assets/layered/prepared-kitchen/'+name in allowlist for name in ('masonry.json','masonry.png')):
+        raise ValueError('Compact bistro masonry must be allowlisted')

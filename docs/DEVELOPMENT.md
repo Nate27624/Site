@@ -104,6 +104,25 @@ or native extraction if any required cache is missing. Rebuild with
 render and hits with `tests/test_kitchen_prepared_atlas.py`. Full atlas
 source/output provenance is distinct from owner-only geometry provenance.
 
+`kitchenMasonry=baked` is a compact-only experiment for the later bistro
+construction. `tools/bake_bistro_masonry.py` captures the exact 628×433
+native masonry before presentation filtering and records the registered
+portal pin. The cached path retains the original canvas type, placement,
+layer order and interactive parts, and falls back on missing/invalid assets.
+After changes to the bistro renderer, regenerate both the masonry cache and
+the kitchen presentation manifest:
+
+```sh
+python tools/bake_bistro_masonry.py
+python tools/bake_kitchen_presentation.py
+```
+
+`kitchenFilter=split`, `kitchenPresent=direct`, `shadow=crop` and
+`input=frame` are independently selectable experiments. Keep any experiment
+out of the default profile unless matched visual, interaction and frame-time
+checks justify adopting it. `tools/trace_scene.py --viewport 1536x791 --dpr 2.5`
+supports a high-density synthetic profile; it does not claim a hardware test.
+
 
 
 For a long unattended validation, keep one JSON report and per-test logs:

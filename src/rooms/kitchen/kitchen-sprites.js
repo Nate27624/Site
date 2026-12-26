@@ -2,16 +2,27 @@ import {runtimeOptions} from '../../app/runtime-options.js';
 // Canonical kitchen composition root; public lab imports remain compatible.
 import {createKitchen,options} from "./kitchen-extraction.js";
 import {animateKitchen} from "./kitchen-legacy-motion.js";
-import {mountBistro} from "./kitchen-bistro.js";
+import {mountBistro,loadBistroMasonry} from "./kitchen-bistro.js";
 import {rasterScale,yieldKitchen} from "./kitchen-art.js";
 import {loadKitchenPresentationPack,decodeKitchenPart} from './kitchen-prepared-presentation.js';
 import {canPresentKitchenImage,canInstallDecodedKitchenImage} from "./kitchen-presentation-policy.js";
 export {createKitchen,options,animateKitchen};
+export function splitKitchenFilter(view){
+ const room=view.querySelector('#arched-kitchen');
+ const filter=room?.style.filter;
+ const layers=room?[...room.children]:[];
+ if(!filter||filter==='none'||!layers.length||!layers.every(c=>c instanceof HTMLCanvasElement&&!c.style.filter))return false;
+ for(const c of layers)c.style.filter=filter;
+ room.style.filter='none';room.dataset.filterPresentation='split';return true;
+}
 async function mount(){
  const im=document.getElementById('layered-kitchen'),panel=document.getElementById('kitchen-controls');
  if(!im||!panel||!document.documentElement.classList.contains('layered-home'))return;
  const kitchenMode=runtimeOptions.kitchen;
  const directPresentation=rasterScale===1&&runtimeOptions.kitchenPresent==='direct';
+ // Start the optional cache alongside the legacy rig rather than placing a
+ // sequential asset request on the kitchen's critical startup path.
+ const preparedMasonry=rasterScale===1&&runtimeOptions.kitchenMasonry==='baked'?loadBistroMasonry():null;
  const rig=await createKitchen({railMaterial:im.parentElement.landingRailMaterial,bakedOwner:kitchenMode==='owner',prepared:kitchenMode==='prepared'}),view=document.createElement('div');
  let directCount=0;
  // Install the exact prepared PNGs before a source canvas is attached to
@@ -63,7 +74,12 @@ async function mount(){
  window.dispatchEvent(new Event('kitchen-ready'));
  animateKitchen(window.kitchenRig);
  await yieldKitchen();
- await mountBistro(window.kitchenRig);
+ await mountBistro({...window.kitchenRig,preparedMasonry});
+ // The authored kitchen grade is a bounded affine RGB transform. Test
+ // whether grading individual stable surfaces lets the browser retain them
+ // instead of recreating one large filtered offscreen room on every frame.
+ // Keep this strictly opt-in until matched pixel and frame-time gates pass.
+ if(rasterScale===1&&runtimeOptions.kitchenFilter==='split')splitKitchenFilter(view);
  performance.mark('realm-kitchen-ready');
  const stage=im.parentElement,presentationMode=runtimeOptions.kitchenPresent,canvasPresentation=presentationMode==='canvas';
  stage.dataset.kitchenReady='true';

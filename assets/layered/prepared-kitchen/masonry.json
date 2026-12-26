@@ -1,0 +1,17 @@
+{
+  "height": 433,
+  "pin": {
+    "h": 33.61344623565674,
+    "w": 10.080645382404327,
+    "x": 491.19893642663953,
+    "y": 252.44818872213364
+  },
+  "png_sha256": "a0ff0605d44da810b1018e986beb60e3a548496057d8f361c1a56856b6d21096",
+  "source": {
+    "assets/layered/accent-atlas.webp": "f5330f13a577c13fe7fc22ce17226c49d07456efd6320d8b47291fc850a8bfa6",
+    "src/rooms/kitchen/kitchen-art.js": "abd9e89fdbc7a151be2798751abc0094c189470deae8af1dc0ffc3ae495efb41",
+    "src/rooms/kitchen/kitchen-bistro.js": "0a3443677a2b935da35d23f0156d1bf26696723fb28a402e3482c3d140608d9a"
+  },
+  "version": 1,
+  "width": 628
+}

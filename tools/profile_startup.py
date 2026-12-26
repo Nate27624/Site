@@ -37,7 +37,8 @@ PROBE="""()=>{
  requestAnimationFrame(tick);
 }"""
 
-def run(root,output,query,trials,latency_ms=0,download_kbps=0):
+def run(root,output,query,trials,latency_ms=0,download_kbps=0,viewport=None,dpr=1):
+    viewport=viewport or {'width':1366,'height':768}
     output.mkdir(parents=True,exist_ok=True)
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(root)))
     Thread(target=server.serve_forever,daemon=True).start()
@@ -47,11 +48,13 @@ def run(root,output,query,trials,latency_ms=0,download_kbps=0):
         with sync_playwright() as p:
             browser=p.chromium.launch()
             report['chromium']=browser.version
-            report['environment']={'system':platform.system(),'machine':platform.machine(),'cpu_count':os.cpu_count(),'chromium':browser.version}
-            try:report['environment']['gpu']=browser.new_browser_cdp_session().send('SystemInfo.getInfo')['gpu'].get('featureStatus',{})
+            report['environment']={'system':platform.system(),'machine':platform.machine(),'cpu_count':os.cpu_count(),'chromium':browser.version,'viewport':viewport,'dpr':dpr}
+            try:
+                gpu=browser.new_browser_cdp_session().send('SystemInfo.getInfo')['gpu']
+                report['environment']['gpu']=gpu.get('featureStatus',{});report['environment']['gpu_devices']=gpu.get('devices',[])
             except Exception:pass
             for trial in range(trials):
-                context=browser.new_context(viewport={'width':1366,'height':768})
+                context=browser.new_context(viewport=viewport,device_scale_factor=dpr)
                 context.add_init_script("Object.defineProperty(navigator,'platform',{value:'Win32'})")
                 context.add_init_script('('+INIT+')();('+PROBE+')()')
                 page=context.new_page();errors=[]
@@ -103,6 +106,10 @@ if __name__=='__main__':
     p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
     p.add_argument('--query',default='');p.add_argument('--trials',type=int,default=3)
     p.add_argument('--latency-ms',type=int,default=0);p.add_argument('--download-kbps',type=int,default=0)
+    p.add_argument('--viewport',default='1366x768');p.add_argument('--dpr',type=float,default=1)
     a=p.parse_args()
     if a.trials<1 or a.latency_ms<0 or a.download_kbps<0:p.error('positive trials and nonnegative network settings required')
-    run(a.root.resolve(),a.output,a.query,a.trials,a.latency_ms,a.download_kbps)
+    try:w,h=map(int,a.viewport.lower().split('x'))
+    except ValueError:p.error('Viewport must be WIDTHxHEIGHT')
+    if min(w,h)<1 or not 0<a.dpr<float('inf'):p.error('Positive viewport and finite positive DPR required')
+    run(a.root.resolve(),a.output,a.query,a.trials,a.latency_ms,a.download_kbps,{'width':w,'height':h},a.dpr)

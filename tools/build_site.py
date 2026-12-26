@@ -5,7 +5,7 @@ import hashlib
 import subprocess
 import shutil
 from pathlib import Path
-from kitchen_bake_integrity import verify_provenance,verify_full_provenance,verify_presentation_pack
+from kitchen_bake_integrity import verify_provenance,verify_full_provenance,verify_presentation_pack,verify_bistro_masonry
 from furniture_bake_integrity import verify_furniture_bake
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,6 +14,7 @@ def build(output):
     verify_provenance(ROOT / "assets/layered")
     verify_full_provenance(ROOT / "assets/layered")
     verify_presentation_pack(ROOT / "assets/layered")
+    verify_bistro_masonry(ROOT / "assets/layered")
     verify_furniture_bake(ROOT)
     output = output.resolve()
     if output == ROOT or output in ROOT.parents:

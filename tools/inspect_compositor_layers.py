@@ -1,0 +1,62 @@
+"""Inspect Chromium compositing layers without conflating the inspection with FPS."""
+import argparse,json
+from functools import partial
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright
+from benchmark_scene import Quiet,complete_scene
+
+
+def inspect(root,output,query,width,height,dpr):
+    server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(root)))
+    Thread(target=server.serve_forever,daemon=True).start()
+    try:
+        with sync_playwright() as p:
+            browser=p.chromium.launch();context=browser.new_context(viewport={'width':width,'height':height},device_scale_factor=dpr)
+            context.add_init_script("Object.defineProperty(navigator,'platform',{value:'Win32'})")
+            page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+            cdp=page.context.new_cdp_session(page);latest=[]
+            def on_layers(event):
+                nonlocal latest
+                latest=event.get('layers',[])
+            cdp.on('LayerTree.layerTreeDidChange',on_layers);cdp.send('DOM.enable');cdp.send('LayerTree.enable')
+            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&render=light'+('&'+query.lstrip('?&') if query else ''),wait_until='domcontentloaded',timeout=90000)
+            complete_scene(page)
+            page.wait_for_function("['settled','partial','fallback','canvas','direct'].includes(document.querySelector('#layered-stage')?.dataset.kitchenPresentation)",timeout=120000)
+            page.wait_for_timeout(1000)
+            def snapshot(label):
+                # Copy immediately. Node/reason lookup can trigger more updates;
+                # a detached live layer may no longer return a reason.
+                layers=list(latest);rows=[]
+                for layer in layers:
+                    row={k:layer.get(k) for k in ('layerId','parentLayerId','backendNodeId','offsetX','offsetY','width','height','paintCount','drawsContent','transform')}
+                    node=layer.get('backendNodeId')
+                    if node:
+                        try:
+                            detail=cdp.send('DOM.describeNode',{'backendNodeId':node})['node'];attrs=detail.get('attributes',[])
+                            attributes=dict(zip(attrs[::2],attrs[1::2]));row['node']={'tag':detail['nodeName'],'id':attributes.get('id'),'class':attributes.get('class'),'kitchenPart':attributes.get('data-kitchen-part')}
+                        except Exception as e:row['nodeUnavailable']=True
+                    try:row['reasons']=cdp.send('LayerTree.compositingReasons',{'layerId':layer['layerId']}).get('compositingReasons',[])
+                    except Exception:row['reasonsUnavailable']=True
+                    rows.append(row)
+                drawn=[r for r in rows if r['drawsContent']]
+                return {'label':label,'totalLayers':len(rows),'drawnLayers':len(drawn),'sumLayerArea':sum((r['width'] or 0)*(r['height'] or 0) for r in drawn),'layers':rows}
+            snapshots=[snapshot('idle')]
+            stage=page.locator('#layered-stage').bounding_box()
+            for x,y in [(650,450),(500,475),(560,625)]:
+                page.mouse.move(stage['x']+stage['width']*x/1344,stage['y']+stage['height']*y/756)
+                page.wait_for_timeout(450)
+                snapshots.append(snapshot(f'pointer-{x}-{y}'))
+            gpu=browser.new_browser_cdp_session().send('SystemInfo.getInfo')['gpu']
+            result={'query':query,'viewport':{'width':width,'height':height},'dpr':dpr,'browser':browser.version,'gpu':{'featureStatus':gpu.get('featureStatus',{}),'devices':gpu.get('devices',[])},'layerTreeAvailable':any(s['totalLayers'] for s in snapshots),'snapshots':snapshots,'errors':errors}
+            output.parent.mkdir(parents=True,exist_ok=True);output.write_text(json.dumps(result,indent=2)+'\n')
+            for s in snapshots:print(s['label'],s['totalLayers'],s['drawnLayers'],s['sumLayerArea'],flush=True)
+            assert not errors,errors
+            browser.close()
+    finally:
+        server.shutdown();server.server_close()
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--query',default='');p.add_argument('--viewport',default='1536x791');p.add_argument('--dpr',type=float,default=2.5)
+    a=p.parse_args();w,h=map(int,a.viewport.split('x'));inspect(a.root.resolve(),a.output,a.query,w,h,a.dpr)

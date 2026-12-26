@@ -1,4 +1,22 @@
 import {W,H,X,Y,rasterScale,canvas,profiling} from "./kitchen-art.js";
+import {runtimeOptions} from "../../app/runtime-options.js";
+import {assetUrl} from "../../app/asset-url.js";
+
+// Load only an exact cached compact masonry canvas. The native path is
+// authoritative and remains available if any asset or metadata is missing.
+export async function loadBistroMasonry(){
+ if(rasterScale!==1||runtimeOptions.kitchenMasonry!=='baked')return null;
+ try{
+  const metadata=fetch(assetUrl('layered/prepared-kitchen/masonry.json')).then(r=>{if(!r.ok)throw Error('Missing masonry metadata');return r.json()});
+  const image=new Image();image.src=assetUrl('layered/prepared-kitchen/masonry.png');
+  const [meta]=await Promise.all([metadata,image.decode()]);
+  const pin=meta.pin;
+  if(meta.version!==1||meta.width!==628||meta.height!==433||image.naturalWidth!==628||image.naturalHeight!==433||
+   !pin||![pin.x,pin.y,pin.w,pin.h].every(Number.isFinite)||pin.x<0||pin.y<0||pin.x>628||pin.y>433||pin.w<=0||pin.h<=0)throw Error('Invalid masonry cache');
+  return {image,pin};
+ }catch{return null;}
+}
+
 // Sample the library's brick arch once at load. Each pair follows a joint
 // from the outside of the course to the inside. Warp only the masonry,
 // leaving the original lamp, hearth and portal on their own layers.
@@ -175,15 +193,16 @@ function joinHearth(g,art){
 
 // The kitchen shares the second atlas already decoded for the greenhouse chair.
 // Coordinates below are in that atlas. Only the rear masonry stays on the wall.
-export async function mountBistro({root,parts,base}){
+export async function mountBistro({root,parts,base,preparedMasonry=null}){
  const stage=document.getElementById('layered-stage'),art=stage.accentAtlas;
  await art.decode();
+ const prepared=preparedMasonry?await preparedMasonry:null;
  const kitchen=document.createElement('div');
  kitchen.id='arched-kitchen';
  // Native house span x=41..404, y=98..374. Keep the outer roof and portal.
  kitchen.style.cssText='position:absolute;left:'+((9+42*.744-27)/523*100)+'%;top:'+((14+118*.714)/424*100)+'%;width:'+(488*.744/523*100)+'%;height:'+(388*.714/424*100)+'%;pointer-events:none;z-index:240;filter:saturate(.76) brightness(.97) contrast(.91)';
- const source=canvas(530,506),b=source.getContext('2d');
- b.drawImage(art,0,0);
+ const source=prepared?null:canvas(530,506),b=source?.getContext('2d');
+ if(b)b.drawImage(art,0,0);
  const layers=[],hits=[],reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const {sin,cos,PI}=Math;
  let t=0,dim=false;
@@ -194,6 +213,13 @@ export async function mountBistro({root,parts,base}){
   kitchen.append(c);
   const g=c.getContext('2d');g.setTransform(scale,0,0,scale,-x*scale,-y*scale);return g
  }
+ let cachedMasonry=null;
+ if(prepared){
+  cachedMasonry=surface('gateway-stonework',42,118,628,433);
+  cachedMasonry.drawImage(prepared.image,42,118);
+  cachedMasonry.canvas.pin={...prepared.pin};
+  kitchen.dataset.masonryPreparation='baked';
+ }else kitchen.dataset.masonryPreparation='native';
  function draw(g,path,from=art){
   g.save();g.clip(new Path2D(path));g.drawImage(from,0,0);g.restore()
  }
@@ -239,6 +265,13 @@ export async function mountBistro({root,parts,base}){
  // Unwrap the left cabinet run so its stone lip, mortar courses and
  // drawer rails line up horizontally. Restore the missing timber and stone
  // from the original artwork in this plane, not with screen-space patches.
+ const panSpecs=[
+  [328.7,291.8,13.8,14.1,258,328.4],
+  [359.4,293.2,15.8,15.2,254,357.9],
+  [386.2,272.1,10.1,10.3,254,386.8],
+  [416.2,276.7,11,11.1,256,416.4]
+ ];
+ if(!prepared){
  const rectified=canvas(376,470),registered=rectified.getContext('2d',{willReadFrequently:true});
  const slope=.22;
  registered.setTransform(1,slope,0,1,0,0);
@@ -296,12 +329,7 @@ export async function mountBistro({root,parts,base}){
  // Lift the actual handles and cookware without carrying a ring of the
  // backsplash with them. Repair only the original silhouettes and their
  // painted shadows; borrow from nearby pixels along the same brick course.
- const panSpecs=[
-  [328.7,291.8,13.8,14.1,258,328.4],
-  [359.4,293.2,15.8,15.2,254,357.9],
-  [386.2,272.1,10.1,10.3,254,386.8],
-  [416.2,276.7,11,11.1,256,416.4]
- ];
+
  const tex=canvas(143,82),panWall=tex.getContext('2d'),region=[299,241,143,82];
  panWall.drawImage(art,...region,0,0,143,82);
  const nearby=panWall.getImageData(0,0,143,82),repair=panWall.createImageData(143,82);
@@ -356,14 +384,16 @@ export async function mountBistro({root,parts,base}){
  }
  panWall.putImageData(repair,0,0);
  b.drawImage(tex,region[0],region[1]);
+ }
  // Clip the old balcony out of the backing layer so the house floor shows
  // through between the stools and beneath the kitchen counter.
  const backing=base.getContext('2d');
  backing.save();backing.globalCompositeOperation='destination-out';
  backing.fill(new Path2D('M32 536L450 487L635 493L642 529L737 529L737 636L724 730H25Z'));
  backing.restore();
- const apron=surface('hearth-landing',143,350,419,201);
+ const apron=prepared?null:surface('hearth-landing',143,350,419,201);
  function shadow(x,y,w,h,angle,opacity){
+  if(!apron)return;
   apron.save();apron.translate(x,y);apron.rotate(angle);apron.scale(w,h);
   const f=apron.createRadialGradient(0,0,0,0,0,1);
   f.addColorStop(0,'#31162d');f.addColorStop(.53,'#31162d99');f.addColorStop(1,'#31162d00');
@@ -374,11 +404,11 @@ export async function mountBistro({root,parts,base}){
  shadow(484,421,65,22,.12,.55);
  shadow(246,483,61,18,.31,.47);
  // Keep the whole stove arch in a single texture through the shared pier.
- const wall=surface('hearth-arches',42,118,496,388);
+ const wall=prepared?null:surface('hearth-arches',42,118,496,388);
  const outline='M47 284L93 266L105 248L218 219L242 177L261 152L345 151L435 152L504 163L527 197L527 245L515 259V422L496 421L460 432L314 484L282 497L203 473L100 460L47 441Z';
- draw(wall,outline,source);
- const stone=surface('gateway-stonework',466,190,204,285);
- joinHearth(stone,art);
+ if(wall)draw(wall,outline,source);
+ const stone=prepared?null:surface('gateway-stonework',466,190,204,285);
+ if(stone)joinHearth(stone,art);
  // Extract the trailing ivy by pigment so gaps between pairs of leaves
  // stay open over both the bricks and the violet return.
  const ivy=canvas(47,168),leaves=ivy.getContext('2d');
@@ -542,8 +572,10 @@ export async function mountBistro({root,parts,base}){
  }
  face.restore();
  // Extend the local tile pattern behind the three stool legs.
- wall.save();wall.clip(new Path2D('M314 433L469 402V469L314 499Z'));
- wall.clearRect(314,402,156,99);wall.restore();
+ if(wall){
+  wall.save();wall.clip(new Path2D('M314 433L469 402V469L314 499Z'));
+  wall.clearRect(314,402,156,99);wall.restore();
+ }
  const kitchenStools=[];
  for(const [i,x,y] of [[0,352,438],[1,397,428],[2,443,417]]){
   let sat=-100,released=Infinity;
@@ -622,6 +654,7 @@ export async function mountBistro({root,parts,base}){
  });
  // All three fixed surfaces precede the moving ivy. Preserve their original
  // clipping and draw order, then release the temporary construction buffers.
+ if(!cachedMasonry){
  const masonry=surface('gateway-stonework',42,118,628,433);
  kitchen.insertBefore(masonry.canvas,apron.canvas);
  masonry.drawImage(apron.canvas,143,350,419,201);
@@ -631,6 +664,7 @@ export async function mountBistro({root,parts,base}){
  masonry.canvas.pin={...pin,x:pin.x+rasterScale*(466-42),y:pin.y+rasterScale*(190-118)};
  for(const ctx of [apron,wall,stone]){
   ctx.canvas.remove();ctx.canvas.width=0;ctx.canvas.height=0;
+ }
  }
  root.append(kitchen);
  // Keep the original roof garden, clock, dish, and door. Retire only the old fittings.
