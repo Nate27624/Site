@@ -79,7 +79,7 @@ function buildPlane(deadline){
  planeTask=false;
  if(document.hidden)return;
  if(!alphaPlaneMayBuild({enabled:deferPlanes,
-   sceneReady:stage.dataset.scenePainted==='true'&&['settled','partial','fallback','canvas'].includes(stage.dataset.kitchenPresentation),
+   sceneReady:stage.dataset.scenePainted==='true'&&['settled','partial','fallback','canvas','direct'].includes(stage.dataset.kitchenPresentation),
    inputSilence:performance.now()-planeInputAt,idleTime:deadline?.timeRemaining?.()??0,
    timedOut:deadline?.didTimeout??true})){
   if(pendingPlanes.size){deferredPlanes++;planeTask=true;setTimeout(()=>{planeTask=false;schedulePlane()},300);}

@@ -29,3 +29,17 @@ export async function loadKitchenPresentationPack(parts){
   }};
  }catch{return null;}
 }
+
+// Optional direct presentation: the PNG bytes are identical to the prepared
+// atlas crop. The fallback is always the normal editable source canvas.
+export async function decodeKitchenPart(pack,part){
+ const blob=pack?.blobFor(part);if(!blob)return null;
+ const image=new Image(),url=URL.createObjectURL(blob);
+ try{
+  image.src=url;await image.decode();
+  if(image.naturalWidth!==part.w||image.naturalHeight!==part.h)return null;
+  image.width=part.w;image.height=part.h;image.alt='';image.draggable=false;image.style.objectFit='fill';
+  return image;
+ }catch{return null;}
+ finally{URL.revokeObjectURL(url);}
+}

@@ -4,14 +4,27 @@ import {createKitchen,options} from "./kitchen-extraction.js";
 import {animateKitchen} from "./kitchen-legacy-motion.js";
 import {mountBistro} from "./kitchen-bistro.js";
 import {rasterScale,yieldKitchen} from "./kitchen-art.js";
-import {loadKitchenPresentationPack} from './kitchen-prepared-presentation.js';
+import {loadKitchenPresentationPack,decodeKitchenPart} from './kitchen-prepared-presentation.js';
 import {canPresentKitchenImage,canInstallDecodedKitchenImage} from "./kitchen-presentation-policy.js";
 export {createKitchen,options,animateKitchen};
 async function mount(){
  const im=document.getElementById('layered-kitchen'),panel=document.getElementById('kitchen-controls');
  if(!im||!panel||!document.documentElement.classList.contains('layered-home'))return;
  const kitchenMode=runtimeOptions.kitchen;
+ const directPresentation=rasterScale===1&&runtimeOptions.kitchenPresent==='direct';
  const rig=await createKitchen({railMaterial:im.parentElement.landingRailMaterial,bakedOwner:kitchenMode==='owner',prepared:kitchenMode==='prepared'}),view=document.createElement('div');
+ let directCount=0;
+ // Install the exact prepared PNGs before a source canvas is attached to
+ // the compositor. The native rig and all authoring pixels are untouched.
+ if(directPresentation&&rig.preparation==='prepared-atlas'){
+  const pack=await loadKitchenPresentationPack(rig.parts);
+  if(pack)await Promise.all(rig.parts.map(async part=>{
+   const decoded=await decodeKitchenPart(pack,part);
+   if(!decoded)return;
+   const source=part.sprite;part.sprite=decoded;directCount++;
+   source.width=source.height=0;
+  }));
+ }
  im.parentElement.dataset.kitchenPreparation=rig.preparation;
  performance.mark('realm-kitchen-rig-ready');
  rig.base.style.cssText='position:absolute;inset:0;width:100%;height:100%';
@@ -55,9 +68,14 @@ async function mount(){
  const stage=im.parentElement,presentationMode=runtimeOptions.kitchenPresent,canvasPresentation=presentationMode==='canvas';
  stage.dataset.kitchenReady='true';
  const markPresentation=state=>{stage.dataset.kitchenPresentation=state;performance.mark('realm-kitchen-presented');};
- if(rasterScale===1&&!canvasPresentation){
+ if(directPresentation&&directCount>0){
+  stage.dataset.kitchenPresentationSource='prepared-png-pack-direct';
+  const total=rig.parts.filter(p=>p.visible).length;
+  stage.kitchenPresentationProgress={total,converted:directCount,skipped:total-directCount,packed:directCount,encoded:0};
+  markPresentation('direct');
+ }else if(rasterScale===1&&!canvasPresentation){
   stage.dataset.kitchenPresentation='settling';
-  settleKitchenArtwork(window.kitchenRig,{defer:presentationMode==='idle'}).then(complete=>markPresentation(complete?'settled':'partial')).catch(()=>markPresentation('fallback'));
+  settleKitchenArtwork(window.kitchenRig,{defer:presentationMode==='idle'||directPresentation}).then(complete=>markPresentation(complete?'settled':'partial')).catch(()=>markPresentation('fallback'));
  }else markPresentation('canvas');
 }
 // These older kitchen pieces already have fixed painted pixels: their
