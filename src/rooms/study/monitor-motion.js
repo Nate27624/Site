@@ -23,9 +23,9 @@ export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
  const terminalFrame=new Path2D('M311 39H433V159H311Z');
  const mascotFrame=new Path2D('M562 57H683V183H562Z');
  const animationMs=1000/15;
- let timer=null,sessionTime=0,resumedAt=0,activation=-10,chartFill=null,chartBG=null,
+ let timer=null,sessionTime=0,activation=-10,chartFill=null,chartBG=null,
   previousTick=-Infinity,lastPaint=-Infinity,lastResponse=-Infinity;
- const now=()=>sessionTime+(timer===null?0:(performance.now()-resumedAt)/1000);
+ const now=()=>sessionTime;
  function chart(t,response){
   ctx.save();
   ctx.transform(1,-.31,0,1,78,212);ctx.clip(chartFrame);
@@ -102,10 +102,13 @@ export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
  function tick(ms){
   timer=requestSceneFrame(tick);
   const priority=sceneInputPriority(stage,profile,ms);
-  if(priority.holdAmbient&&ms-lastResponse>1500){
-   resumedAt+=Math.max(0,ms-previousTick);previousTick=ms;return;
-  }
-  previousTick=ms;
+  // Frame timestamps can precede the performance.now() used to mount
+  // the monitor. Integrate a monotonic active clock instead of moving a
+  // wall-clock origin forward during holds; its phase can never go negative.
+  const dt=Math.min(100,Math.max(0,ms-previousTick));
+  previousTick=Math.max(previousTick,ms);
+  if(priority.holdAmbient&&ms-lastResponse>1500)return;
+  sessionTime+=dt/1000;
   const period=profile?.priority&&ms-lastResponse>1500?100:animationMs;
   if(ms-lastPaint>=period-.4){lastPaint=ms;paint();}
  }
@@ -113,7 +116,7 @@ export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
   const active=toggle.checked&&!reducedMotion.matches&&!document.hidden&&!im.hidden&&im.complete&&im.naturalWidth===771;
   overlay.hidden=!active;
   if(!active){
-   if(timer!==null){sessionTime=now();cancelSceneFrame(timer);timer=null}
+   if(timer!==null){cancelSceneFrame(timer);timer=null}
    return;
   }
   const style=getComputedStyle(im);
@@ -121,7 +124,7 @@ export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
    left:im.style.left||'68.3779761905%',top:im.style.top||'43.9153439153%',
    width:im.style.width||'11.1607142857%',height:im.style.height||'7.4074074074%',
    transform:im.style.transform,transformOrigin:im.style.transformOrigin||'50% 50%'});
-  if(timer===null){resumedAt=performance.now();previousTick=resumedAt;lastPaint=resumedAt;timer=requestSceneFrame(tick);paint()}
+  if(timer===null){previousTick=performance.now();lastPaint=previousTick;timer=requestSceneFrame(tick);paint()}
  }
  function respond(){if(timer!==null){lastResponse=performance.now();activation=now();paint()}}
  stage.addEventListener('study-keyboard',respond);

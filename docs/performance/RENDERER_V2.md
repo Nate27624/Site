@@ -147,3 +147,25 @@ are byte-identical to the previously verified binaries.
 The next actual Windows test should simply use the preview in Chrome,
 note how startup and movement feel, and try the usual interactions.
 There is no need to collect another user-side profiling report.
+
+### Verified interim checkpoint
+
+Build `a04e0e855cb9` preserves the interaction-priority changes and
+fixes a monitor phase bug exposed by a longer idle/movement run. The
+monitor now advances a monotonic active clock and cannot acquire a
+negative animation phase after a held frame.
+
+Two cold/warm pairs at the same reported Windows viewport, with real
+Chromium mouse events, gave stationary FPS of 55.6, 57.0, 55.5 and
+52.9; moving FPS of 59.3, 58.4, 58.5 and 57.1. Moving p95 was
+16.7–16.8 ms on all four. No page errors occurred. First full scene paint
+ranged from 902 to 1640 ms. The separate immediate-input route was
+46.4/48.9 FPS cold/warm through startup and 58.3/59.6 after loading;
+its first idle second was 59.7/60.6 FPS. The Daily Dive transition
+still needs more headroom (a cold interruption reached a 117 ms gap).
+Production smoke passed. All 52 unit programs and the focused
+density-aware interaction suite passed at this development checkpoint.
+
+A more aggressive plan is recorded in
+[RENDERER_NEXT_PHASE.md](RENDERER_NEXT_PHASE.md). Keep testing and
+improving rather than deploying solely to meet an arbitrary time.
