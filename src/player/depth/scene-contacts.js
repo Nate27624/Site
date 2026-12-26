@@ -1,4 +1,4 @@
-import {createContactModel} from '../../engine/scene/contact-query.js';
+import {createContactModel,contactPlacementRegion} from '../../engine/scene/contact-query.js';
 import {createSceneGeometry} from '../../engine/scene/placement-data.js';
 import {frontGap,createBoxProjection} from '../../engine/core/scene-space.js';
 
@@ -27,9 +27,9 @@ function railSegments(layout){
 let activeRails=railSegments(layoutBases);
 stage.addEventListener('layered-layout-change',e=>{const boxes=e.detail;shadowLayout=boxes;activeRails=railSegments(boxes);footprints=baseFootprints.map(([id,p,front,z])=>{const b=layoutBases[id],q=boxes[id];if(!b||!q)return [id,p,front,z];const {sy,project}=createBoxProjection(b,q,boxes.rotations?.[id]||0);const points=p.map(project);const delta=(front-Math.max(...p.map(v=>v[1])))*sy;return [id,points,Math.max(...points.map(v=>v[1]))+delta,z]})});
 function layerDepth(id){const el=$('layered-'+id);return el?Number(el.style.zIndex||getComputedStyle(el).zIndex)||0:0}
-function physicalLayer(id){return !!$('layered-'+id)&&!$('layered-'+id).hidden&&layerDepth(id)>layerDepth('house')}
+function physicalLayer(id){const el=$('layered-'+id);return !!el&&!el.hidden&&(Number(el.style.zIndex||getComputedStyle(el).zIndex)||0)>layerDepth('house')}
 let contactModel,contactFootprints,contactRails;
-function contacts(){
+function contacts(x,y,from=null){
  if(!contactModel||contactFootprints!==footprints||contactRails!==activeRails){
   contactFootprints=footprints;contactRails=activeRails;
   contactModel=createContactModel({surfaces,footprints,rails:activeRails});
@@ -38,7 +38,7 @@ function contacts(){
  return contactModel.snapshot(id=>{
   const el=$('layered-'+id);
   return !!el&&!el.hidden&&(Number(el.style.zIndex||getComputedStyle(el).zIndex)||0)>houseDepth;
- });
+ },contactPlacementRegion(x,y,from));
 }
  return {surfaces,layoutBases,depthGroups,behindSprite,layerDepth,physicalLayer,contacts,
   getLayout:()=>shadowLayout,getRails:()=>activeRails};

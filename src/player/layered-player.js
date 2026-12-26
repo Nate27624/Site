@@ -155,11 +155,15 @@ const {loungeMugs,drinkLoungeMug,stopSip}=mugs;
 function resetWheel(){for(const k of ['--tire-wide','--tire-tall','--body-wide','--body-tall'])cursor.style.setProperty(k,'1');cursor.style.setProperty('--wheel-suspension','0px');cursor.dataset.dashing='false'}
 // Recompute the axle and all depth tests during turns, even after the
 // mouse stops. Only real pointer movement emits particles.
-function placePlayer(u,v,rect,contact=contacts()){
+function placementGeometry(u,v,rect){
+ const left=u-15-19*Math.cos(heading),top=v-14-19*Math.sin(heading);
+ return {left,top,x:(left+14)*W/rect.width,y:(top+32)*H/rect.height};
+}
+function placePlayer(u,v,rect,contact=null,pose=placementGeometry(u,v,rect)){
  placementSerial++;
  if(profiling)perfPlacements++;
-const left=u-15-19*Math.cos(heading),top=v-14-19*Math.sin(heading);
-const x=(left+14)*W/rect.width,y=(top+32)*H/rect.height;
+const {left,top,x,y}=pose;
+contact??=contacts(x,y);
 const shadowLayout=getLayout(),box=shadowLayout['star-projector'];
 if(box){
  const [bx,by,w,h]=box,theta=-(shadowLayout.rotations?.['star-projector']||0)*Math.PI/180;
@@ -297,7 +301,7 @@ if(last&&e.type==='pointermove'){
  if(turnTime!==null)stepTurn(now);
 }
 pointerLocation={x:e.clientX,y:e.clientY};document.documentElement.classList.add('realm-mouse');
-const contact=contacts(),{x,y,id}=placePlayer(u,v,rect,contact),roll=!!id;
+const pose=placementGeometry(u,v,rect),contact=contacts(pose.x,pose.y,last),{x,y,id}=placePlayer(u,v,rect,contact,pose),roll=!!id;
 if(last){const dx=e.clientX-last.cx,dy=e.clientY-last.cy,dt=Math.max(8,now-last.t),speed=Math.hypot(dx,dy)/dt;if(roll&&last.id&&animate()){angle=wheelTravelAngle(angle,dx,dy);const pose=cartoonWheelPose(angle),energy=Math.min(1,.35+speed*.8);cursor.dataset.wheelFrame=String(pose.frame);for(const [k,v] of Object.entries({'--wheel-pose':pose.rotation+'deg','--tread-y':pose.tread+'px','--tire-wide':1+(pose.wide-1)*energy,'--tire-tall':1+(pose.tall-1)*energy,'--wheel-suspension':pose.bounce*energy+'px','--body-wide':1+(pose.wide-1)*energy*.22,'--body-tall':1+(pose.tall-1)*energy*.22}))cursor.style.setProperty(k,String(v));effects.emit(last,{x,y,id},speed,now,contact.receiver)}}
 last={x,y,id,cx:e.clientX,cy:e.clientY,t:now};if(idleTimer!==null)clearTimeout(idleTimer);idleTimer=setTimeout(()=>{travelX=travelY=0;resetWheel();cursor.style.removeProperty("--look-x");cursor.style.removeProperty("--look-y")},140);requestFrame()}
 stage.addEventListener('open-mailbox',hide);stage.addEventListener('layered-edit-mode',hide);

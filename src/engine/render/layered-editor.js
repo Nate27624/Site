@@ -24,6 +24,7 @@ import { SCENE_WIDTH, SCENE_HEIGHT } from "../core/scene-space.js";
 import {createRoomClock} from '../animation/room-clock.js';
 import {createRoomPaintPolicy} from '../animation/room-paint-policy.js';
 import {createRoomFrameLoop} from '../animation/room-frame-loop.js';
+import {pickRoomVisual} from '../scene/room-hit-testing.js';
 import {createRoomVisualPainter} from './paint-room-visual.js';
 export function initializeRoomRenderer(){
 if(!document.documentElement.classList.contains('layered-home'))return;
@@ -366,23 +367,8 @@ const frameLoop=createRoomFrameLoop({stage,objects,clock,compactRaster,presentat
  assetsSettled:()=>atlasSettled&&accents.complete,adaptivePriming,getRecentInput:()=>recentInputAt,profiling});
 stage.addEventListener('click',e=>{
  if(stage.classList.contains('layout-editing')||e.target.closest('button,details,input,select'))return;
- const matches=objects.filter(o=>{
-  if(o.c.hidden||['library-dust','napping-cat','cat-dreams','portal-return','pond-petals','tree-roots','pond-frog','pond-turtle','dome-crown','dome-harness','deck-underside','lounge-beanbag','lounge-media-bay','lounge-wii-console','lounge-snes-console','cherry-soil','cherry-soil-apron','pond-bank-weathering'].includes(o.id))return false;
-  const r=o.c.getBoundingClientRect();
-  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return false;
-  if(o.id==='water')return pond.canFeed(e,o);
-  if(o.parent)return true;
-  const angle=-parseFloat(o.c.style.transform.match(/-?[\d.]+/)?.[0]||0)*PI/180;
-  const x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
-  const u=(x*cos(angle)-y*sin(angle))/o.c.offsetWidth+.5,v=(x*sin(angle)+y*cos(angle))/o.c.offsetHeight+.5;
-  if(o.id==='sky-city'&&(u<.36||u>.81||v<.05||v>.88))return false;
-  if(o.id==='star-projector'&&u>.2&&u<.85&&v>.09&&v<.51)return true;
-  if(o.id==='study-books'&&u>.07&&u<.8&&v>.26&&v<.91)return true;
-  // Keep the contact tolerance in art coordinates at either raster density.
-  const radius=3*o.density,size=radius*2+1;
-  return u>=0&&u<=1&&v>=0&&v<=1&&o.ctx.getImageData(Math.floor(u*o.c.width)-radius,Math.floor(v*o.c.height)-radius,size,size).data.some((a,i)=>i%4===3&&a>20);
- }).sort((a,b)=>Number(b.c.style.zIndex)-Number(a.c.style.zIndex));
- if(matches.length){const hit=matches[0];
+ const hit=pickRoomVisual(objects,e,pond.canFeed);
+ if(hit){
  if(hit.id==='water'){pond.feed(e,hit);return}
  if(hit.id==='mailbox'||hit.id.startsWith('mail-'))stage.dispatchEvent(new Event('open-mailbox'));
  if(hit.id==='lab-core')togglePrinterStatus();

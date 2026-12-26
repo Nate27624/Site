@@ -7,6 +7,7 @@ from threading import Thread
 from playwright.sync_api import sync_playwright
 from furniture_bake_integrity import ROOT,prepared_ids,FOLDER,make_provenance
 from optimize_cache_png import recompress
+from hit_alpha_integrity import generate as generate_hit_alpha,DEST as HIT_ALPHA_DEST
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*_):pass
@@ -37,6 +38,7 @@ def bake(root=ROOT):
         manifest=root/'tools/runtime-files.json';files=set(json.loads(manifest.read_text()))
         files.update(f'{FOLDER}/{id}.png' for id in ids)
         manifest.write_text(json.dumps(sorted(files),indent=2)+'\n')
+        (root/HIT_ALPHA_DEST).write_text(generate_hit_alpha(root))
     finally:
         server.shutdown();server.server_close()
 

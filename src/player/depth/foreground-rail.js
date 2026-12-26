@@ -46,14 +46,14 @@ function drawRailWindow(rect){
  for(const r of activeRails){
   // The observatory balustrade is the rear sill, not a foreground fence.
   if(r.id==='observatory-rail')continue;
-  const el=$('layered-'+r.id);
-  if(!el||el.hidden||el.complete===false||!physicalLayer(r.id))continue;
   const inBack=r.segments.map(([a,b])=>{
    const dx=b[0]-a[0],f=Math.abs(dx)<.001?.5:Math.max(0,Math.min(1,(x-a[0])/dx));
    const side=Math.abs(x-a[0]-f*dx),gap=a[1]+(b[1]-a[1])*f-y;
    return side<r.width+11/s&&gap>0&&gap<r.height+14/s;
   });
   if(!inBack.some(Boolean))continue;
+  const el=$('layered-'+r.id);
+  if(!el||el.hidden||el.complete===false||!physicalLayer(r.id))continue;
   trackRailSource(el);
   // Most cursor positions have nothing in front. Don't dirty a blank
   // canvas, or hide and re-show a visible layer on every animation frame.

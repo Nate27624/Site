@@ -293,3 +293,87 @@ did not reproduce those regressions: moving FPS 20.05→21.5 /
 21.15→21.35 (cold / warm), p95 75→66.75 / 75→75 ms, and scene
 readiness 2841→2631 / 1905→1874 ms. Accepted as an architectural
 boundary with exact source behavior, not a measured universal speedup.
+
+## Readback and geometry review: late cycle 3
+
+The exact live revision was published at the user's specific request earlier
+in this cycle; subsequent work is on candidates, not automatic production
+updates. See [renderer pipeline audit](RENDER_PIPELINE_AUDIT.md) for the
+measured compositor and synchronous-readback bottlenecks. Synthetic tests
+are not a physical Windows result.
+
+### Geometry work outside the pointer's contact region
+
+Reject depth-mask sources and rail segments in model geometry before DOM
+lookup, capture the visibility of candidate contact solids only within the
+bounded cursor/shadow/trail query region, and read shadow source URLs only
+when spatially relevant. An out-of-region contact query still obtains the
+full native contact snapshot. Same authored geometry, source art and
+placement; no change in animation cadence or receiver depth.
+
+Across 120 placements at high DPI, layered ID lookups fell from 10,454 to
+3,290 and image source attribute reads from 1,440 to 263. Thirty-six fixed
+poses, ten invalidation scenarios and 252 timed source/pose/effect frames
+matched exactly. Previous focused interactions and production checks passed.
+
+Two alternating settled trusted-pointer software-compositor pairs at
+1536×791 CSS pixels, DPR 2.5, unthrottled:
+
+| Metric | Prior rail candidate cold / warm | Scoped contact cold / warm |
+|---|---|---|
+| Full scene ready (ms) | 1497 / 1214 | 1228 / 1237 |
+| Worst startup gap (ms) | 217 / 208 | 208 / 183 |
+| Parked FPS | 35.8 / 34.9 | 34.25 / 33.9 |
+| Moving FPS | 31.65 / 28.55 | 29.55 / 29.1 |
+| Moving p95 (ms) | 50.05 / 66.6 | 50.1 / 58.35 |
+| Moving long tasks | 6.5 / 6.0 | 7.5 / 5.5 |
+
+All samples valid; cold cadence mixed and warm tails improved. The first
+cold prior trial overlapped small unrelated file preparation operations,
+so the startup comparison is not a clean causal claim. The earlier
+CPU-throttled paired test also had mixed cold/warm timing. Retain the
+measured work reduction and exact geometry behavior on the candidate;
+do not claim that the Windows FPS problem is solved.
+
+### Avoid reading unnecessary artwork during clicks
+
+Room click selection now tests eligible source bounds front-to-back using
+the original z order, and stops after the first visible hit. It preserves
+hosted water behavior, special authored hit regions and stable z ties.
+Unknown numeric z order falls back to the original scan. Explicitly clip
+the pixel tolerance region to canvas bounds: out-of-canvas alpha is
+transparent, and an accelerated browser test showed inconsistent repeated
+readback values at negative origins. Four thousand randomized source
+stacks selected the same target with 16,879 → 5,069 pixel reads.
+
+The immutable, versioned prepared coffee-table and sofa source PNGs now
+have exact lossless source-alpha indexes, generated and checked against
+their actual PNG pixels. The browser decodes the tiny index only on its
+first matching click. Unversioned, edited, missing, or fallback artwork
+continues to use the original pixel read. This is **source hit**, not
+the moving pointer's scaled depth stencil, so the alpha value is exact
+rather than an approximate resampling algorithm.
+
+Both software and accelerated-emulator source probes matched all 368,588
+source alpha bytes and 80/80 native single-pixel samples each. Actual
+registered room-stack probes selected 354/354 software targets in the
+initial run and 68/68 accelerated targets after explicit negative-origin
+clipping (115 → 70 reads). Actual staged click traces selected the same
+12/12 visible states in software (31 → 6 reads) and 8/8 accelerated (20 → 3);
+the latter traces were taken before the final bounds-only clipping
+refinement. These are interaction workload measurements, not a
+whole-scene FPS claim.
+
+### Rendering consolidation direction
+
+The next renderer should have a shared scene frame dispatcher, explicit
+source art/depth ownership, and a few coherent presentation bands. See
+[labs/render-bands](../../labs/render-bands/README.md) for the independent
+partial-order and dirty-region proof rather than relying on broad DOM
+batching. The first clip-based browser prototype did not preserve the
+software renderer's transformed sampling. A clip-free scratch replay
+that updates only disjoint dirty rectangles matched the full Canvas2D
+oracle in 450 real browser test frames. This is the base for expanding
+coherent groups; it does not yet establish complete world compositor
+equivalence or a physical FPS gain. The shared-frame and five-stack
+pilot remains separate from this ordinary candidate pending comparison.

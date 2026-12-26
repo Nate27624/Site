@@ -52,10 +52,10 @@ function updateObjectShadows(x,y,roll,overlap){
  if(!maskSupported||!objectShadowToggle.checked||!enabled()||cursor.hidden){clearObjectShadows();return}
  const sample=shadowSample(x,y,roll,overlap),active=[];
  for(const o of objectShadows){
-  const {id,im,el}=o,box=shadowLayout[id]||layoutBases[id],deg=shadowLayout.rotations?.[id]||0,src=im.getAttribute('src');
+  const {id,im,el}=o,box=shadowLayout[id]||layoutBases[id],deg=shadowLayout.rotations?.[id]||0;
   const p=localShadow(sample,box,deg);
   if(!p){if(!el.hidden)el.hidden=true;continue}
-  const z=layerDepth(id);
+  const src=im.getAttribute('src'),z=layerDepth(id);
   // The kitchen's upper-left corner is open sky above the rooftop stairs.
   const openSky=id==='kitchen'&&p&&p.u+p.rx<22&&p.v+p.ry<15;
   if(!p||openSky||behindSprite(id,x,y)||(id==='rug'&&z<layerDepth('player-fx'))||im.hidden||!src||!im.complete||!im.naturalWidth){el.hidden=true;continue}
@@ -78,7 +78,7 @@ function updateObjectShadows(x,y,roll,overlap){
  }
  stage.dataset.shadowReceivers=active.join(' ');
 }
-function refreshObjectShadows(){const last=getLast();if(last)requestFrame();if(last&&!cursor.hidden){const contact=getContacts(),overlap=contact.blocked(last.x,last.y);updateObjectShadows(last.x,last.y,!overlap&&!!contact.surface(last.x,last.y),overlap)}else clearObjectShadows();}
+function refreshObjectShadows(){const last=getLast();if(last)requestFrame();if(last&&!cursor.hidden){const contact=getContacts(last.x,last.y),overlap=contact.blocked(last.x,last.y);updateObjectShadows(last.x,last.y,!overlap&&!!contact.surface(last.x,last.y),overlap)}else clearObjectShadows();}
 objectShadowToggle.addEventListener('input',refreshObjectShadows);
 const shadowObserver=new MutationObserver(refreshObjectShadows);
 for(const {im} of objectShadows){shadowObserver.observe(im,{attributes:true,attributeFilter:['hidden','src']});im.addEventListener('load',refreshObjectShadows)}

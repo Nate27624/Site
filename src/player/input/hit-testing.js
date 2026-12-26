@@ -1,3 +1,4 @@
+import {preparedAlphaAt} from './source-hit-alpha.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import { SCENE_WIDTH,SCENE_HEIGHT } from "../../engine/core/scene-space.js";
 export const within=(box,x,y)=>x>=box[0]&&x<=box[2]&&y>=box[1]&&y<=box[3];
@@ -14,7 +15,9 @@ return function onArt(id,e){
  if(!r.width||!r.height||e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom)return false;
  const sx=(e.clientX-r.left)*(image.naturalWidth||image.width)/r.width;
  const sy=(e.clientY-r.top)*(image.naturalHeight||image.height)/r.height;
- hitCtx.clearRect(0,0,1,1);hitCtx.drawImage(image,Math.floor(sx),Math.floor(sy),1,1,0,0,1,1);
+ const x=Math.floor(sx),y=Math.floor(sy),prepared=preparedAlphaAt(id,image,x,y);
+ if(prepared!==null)return prepared>70;
+ hitCtx.clearRect(0,0,1,1);hitCtx.drawImage(image,x,y,1,1,0,0,1,1);
  return hitCtx.getImageData(0,0,1,1).data[3]>70;
 }
 }

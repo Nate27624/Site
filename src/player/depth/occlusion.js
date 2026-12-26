@@ -200,10 +200,16 @@ function drawObjectDepth(rect){
  const left=x*s-23,top=y*s-44;
  let painted=false,fixed=false;
  liveDepth=false;watchedDepth.clear();
- function paint(el,box,gap){
-  if(!el||el.hidden||!box||gap<=0)return;
+ // Geometry rejection needs no DOM lookup. Use the identical stencil
+ // intersection before resolving a source; the bistro uses it too.
+ function overlapsMask(box){
+  if(!box)return false;
   const [bx,by,w,h]=box;
-  if(bx*s>=left+48||by*s>=top+56||(bx+w)*s<=left||(by+h)*s<=top)return;
+  return !(bx*s>=left+48||by*s>=top+56||(bx+w)*s<=left||(by+h)*s<=top);
+ }
+ function paint(el,box,gap){
+  if(!el||el.hidden)return;
+  const [bx,by,w,h]=box;
   if(el===blossoms&&blossoms.swayCanvas)el=blossoms.swayCanvas;
   else if(el instanceof HTMLImageElement){
    if(!el.complete||!el.naturalWidth)return;
@@ -235,7 +241,10 @@ function drawObjectDepth(rect){
   if(!base)continue;
   const gap=frontGap(base,front,x,y);
   if(gap<=0)continue;
-  for(const id of ids)paint($('layered-'+id),shadowLayout[id],gap);
+  for(const id of ids){
+   const box=shadowLayout[id];
+   if(overlapsMask(box))paint($('layered-'+id),box,gap);
+  }
  }
  // The island and stools live inside the independently scaled bistro.
  if(inKitchen){
@@ -260,7 +269,7 @@ function drawObjectDepth(rect){
     box=[(r.left-rect.left)/s,(r.top-rect.top)/s,r.width/s,r.height/s];
    }
    const gap=stool?frontGap(box,100*(5+66*.92)/78,x,y):frontGap([159,275,210,96],[[0,76],[29,98],[100,64]],x,y);
-   paint(el,box,gap);
+   if(!(gap<=0)&&overlapsMask(box))paint(el,box,gap);
   }
  }
  finishDepth();

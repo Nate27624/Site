@@ -7,6 +7,7 @@ import shutil
 from pathlib import Path
 from kitchen_bake_integrity import verify_provenance,verify_full_provenance,verify_presentation_pack,verify_bistro_masonry
 from furniture_bake_integrity import verify_furniture_bake
+from hit_alpha_integrity import verify_hit_alpha
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -19,6 +20,7 @@ def build(output):
     verify_presentation_pack(ROOT / "assets/layered")
     verify_bistro_masonry(ROOT / "assets/layered")
     verify_furniture_bake(ROOT)
+    verify_hit_alpha(ROOT)
     output = output.resolve()
     if output == ROOT or output in ROOT.parents:
         raise ValueError("Refusing to use the repository or an ancestor as output")
