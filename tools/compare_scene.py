@@ -47,6 +47,14 @@ def summarize(results):
                 'idle_max_ms':median('idle','max_ms'),'pointer_max_ms':median('pointer','max_ms'),
                 'startup_max_gap_ms':median('startup','max_gap_ms'),
                 'pointer_events':median_values([r['pointer_events'] for r in rows if 'pointer_events' in r]),
+                'pointer_issued':median_values([r['pointer_issued'] for r in rows if isinstance(r.get('pointer_issued'),(int,float))]),
+                'pointer_untrusted':median_values([r['pointer_untrusted'] for r in rows if isinstance(r.get('pointer_untrusted'),(int,float))]),
+                'scene_check_ms':median_values([r['startup']['scene_check']['check_ms'] for r in rows if r.get('startup',{}).get('scene_check')]),
+                'scene_check_max_gap_ms':median_values([r['startup']['scene_check']['max_gap_ms'] for r in rows if r.get('startup',{}).get('scene_check')]),
+                'scene_check_long_tasks':median_values([r['startup']['scene_check']['long_tasks'] for r in rows if r.get('startup',{}).get('scene_check')]),
+                'scene_check_longest_task_ms':median_values([r['startup']['scene_check']['longest_task_ms'] for r in rows if r.get('startup',{}).get('scene_check')]),
+                'settle_check_ms':median_values([r['settled']['check']['check_ms'] for r in rows if r.get('settled',{}).get('check')]),
+                'settle_check_max_gap_ms':median_values([r['settled']['check']['max_gap_ms'] for r in rows if r.get('settled',{}).get('check')]),
                 'idle_long_tasks':median_values([len(r['idle_long_tasks']) for r in rows if 'idle_long_tasks' in r]),
                 'pointer_long_tasks':median_values([len(r['pointer_long_tasks']) for r in rows if 'pointer_long_tasks' in r]),
                 'kitchen_presented_ms':median_values(values('settled','kitchen_presented_ms')),
@@ -54,22 +62,24 @@ def summarize(results):
                 'visible_images':median('canvases','images'),'static_snapshots':median('canvases','static_snapshots'),
                 'live_batch_members':median('canvases','live_batch_members'),
                 'presentation_states':[r.get('canvases',{}).get('kitchen_presentation') for r in rows],
-                'all_samples_ok':all(r['idle']['sample_ok'] and r['pointer']['sample_ok'] for r in rows),
+                'parked_pointer_states':[r.get('settled',{}).get('parked_pointer') for r in rows],
+                'all_samples_ok':all(r['idle']['sample_ok'] and r['pointer']['sample_ok'] and r.get('pointer_input_ok',True) for r in rows),
                 'all_error_free':all(not r['errors'] for r in rows)}
     return groups
 
-def compare(variants,output,profile,rounds,duration,latency_ms=0,download_kbps=0,resume=False,viewport=None,dpr=None,settle_ms=0,settle_kitchen=False,cpu_throttle=1.0):
-    from benchmark_scene import cpu_rate
+def compare(variants,output,profile,rounds,duration,latency_ms=0,download_kbps=0,resume=False,viewport=None,dpr=None,settle_ms=0,settle_kitchen=False,cpu_throttle=1.0,pointer_mode="synthetic",idle_pointer="hidden"):
+    from benchmark_scene import cpu_rate,validate_input_protocol
     cpu_throttle=cpu_rate(cpu_throttle)
+    validate_input_protocol(pointer_mode,idle_pointer,[profile])
     output.mkdir(parents=True,exist_ok=True)
     variants=[dict(v,digest=build_digest(v['root'])) for v in variants]
-    report={'profile':profile,'rounds_requested':rounds,'duration_ms':duration,'latency_ms':latency_ms,'download_kbps':download_kbps,'viewport':viewport,'dpr':dpr,'settle_ms':settle_ms,'settle_kitchen':settle_kitchen,'cpu_throttle':cpu_throttle,'variants':variants,
+    report={'profile':profile,'rounds_requested':rounds,'duration_ms':duration,'latency_ms':latency_ms,'download_kbps':download_kbps,'viewport':viewport,'dpr':dpr,'settle_ms':settle_ms,'settle_kitchen':settle_kitchen,'cpu_throttle':cpu_throttle,'pointer_mode':pointer_mode,'idle_pointer':idle_pointer,'variants':variants,
             'results':{v['label']:[] for v in variants},'complete':False}
     path=output/'comparison.json'
     if resume:
         old=json.loads(path.read_text())
-        for key in ('profile','rounds_requested','duration_ms','latency_ms','download_kbps','viewport','dpr','settle_ms','settle_kitchen','cpu_throttle'):
-            if old.get(key,{'settle_ms':0,'settle_kitchen':False,'cpu_throttle':1.0}.get(key))!=report[key]:raise ValueError(f'Cannot resume: {key} changed')
+        for key in ('profile','rounds_requested','duration_ms','latency_ms','download_kbps','viewport','dpr','settle_ms','settle_kitchen','cpu_throttle','pointer_mode','idle_pointer'):
+            if old.get(key,{'settle_ms':0,'settle_kitchen':False,'cpu_throttle':1.0,'pointer_mode':'synthetic','idle_pointer':'hidden'}.get(key))!=report[key]:raise ValueError(f'Cannot resume: {key} changed')
         def identity(v):return (v['label'],v['query'],v['digest'])
         if [identity(v) for v in old['variants']]!=[identity(v) for v in variants]:
             raise ValueError('Cannot resume: artifact or query changed')
@@ -88,7 +98,7 @@ def compare(variants,output,profile,rounds,duration,latency_ms=0,download_kbps=0
             folder=output/f"round-{round_index+1}"/v['label']
             command=[sys.executable,str(TOOLS/'benchmark_scene.py'),'--root',v['root'],'--output',str(folder),
                      '--profile',profile,'--trials','1','--duration-ms',str(duration),'--query',v['query'],
-                     '--latency-ms',str(latency_ms),'--download-kbps',str(download_kbps),'--settle-ms',str(settle_ms),'--cpu-throttle',str(cpu_throttle)]
+                     '--latency-ms',str(latency_ms),'--download-kbps',str(download_kbps),'--settle-ms',str(settle_ms),'--cpu-throttle',str(cpu_throttle),'--pointer-mode',pointer_mode,'--idle-pointer',idle_pointer]
             if settle_kitchen:command.append('--settle-kitchen')
             if viewport:command.extend(['--viewport',viewport])
             if dpr is not None:command.extend(['--dpr',str(dpr)])
@@ -125,9 +135,14 @@ if __name__=='__main__':
     p.add_argument("--settle-ms",type=int,default=0)
     p.add_argument("--settle-kitchen",action="store_true",help="Compare only fully settled kitchen presentations")
     p.add_argument("--cpu-throttle",type=cpu_rate,default=1.0,help="Synthetic CDP CPU slowdown; not physical-device emulation")
+    p.add_argument("--pointer-mode",choices=["synthetic","trusted"],default="synthetic")
+    p.add_argument("--idle-pointer",choices=["hidden","parked"],default="hidden")
     args=p.parse_args()
     labels=[v['label'] for v in args.variant]
     if len(labels)<2 or len(labels)!=len(set(labels)) or any(not l.replace('-','').replace('_','').isalnum() for l in labels):
         p.error('Use at least two unique simple variant labels')
     if args.rounds<1 or args.duration_ms<1000 or args.settle_ms<0:p.error('Positive rounds and duration >= 1000ms required')
-    compare(args.variant,args.output,args.profile,args.rounds,args.duration_ms,args.latency_ms,args.download_kbps,args.resume,args.viewport,args.dpr,args.settle_ms,args.settle_kitchen,args.cpu_throttle)
+    from benchmark_scene import validate_input_protocol
+    try:validate_input_protocol(args.pointer_mode,args.idle_pointer,[args.profile])
+    except ValueError as exc:p.error(str(exc))
+    compare(args.variant,args.output,args.profile,args.rounds,args.duration_ms,args.latency_ms,args.download_kbps,args.resume,args.viewport,args.dpr,args.settle_ms,args.settle_kitchen,args.cpu_throttle,args.pointer_mode,args.idle_pointer)

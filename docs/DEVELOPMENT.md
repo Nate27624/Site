@@ -198,6 +198,34 @@ delivered pointer events and the completed kitchen presentation timestamp.
 Missing historical measurements remain unknown rather than zero.
 The CPU rate is identical for all variants in one comparison.
 
+For input-path sensitivity, use `--pointer-mode trusted` on a desktop or
+Windows-shaped Chromium profile. The host sends real CDP mouse moves along
+the same time-driven route as the default synthetic DOM dispatch, at most
+60 calls per second and without catch-up bursts. The report separates issued
+calls from delivered trusted events; a window with fewer than sixty
+delivered events or with unexpected untrusted events is not a valid
+trusted-input comparison. CDP transport latency and headless compositor
+behavior are part of this measurement. Don't mix trusted and synthetic
+reports, or infer physical mouse/device behavior.
+
+The default idle window measures no visible player. Use
+`--idle-pointer parked` to measure a visible, settled pointer over the
+central landing before the movement window. The report records whether
+that pointer is visible, its drive mode and shadow receiver. Keep both
+input flags identical across variants; resuming with different flags is
+rejected. The two flags can be combined:
+
+```sh
+python tools/compare_scene.py --variant before=/path/to/before --variant after=/path/to/after --profile windows --viewport 1536x791 --dpr 2.5 --settle-kitchen --pointer-mode trusted --idle-pointer parked --rounds 3 --duration-ms 15000 --output test-results/trusted-parked
+```
+
+Startup reports also record cumulative gap/long-task snapshots at the
+scene-ready check and at the settled presentation check. Each snapshot
+includes its actual observation time; the browser readiness mark remains
+separate. Polling can lag a readiness mark, so these snapshots do not
+pretend to delimit frames at that exact timestamp.
+
+
 
 ### Physical-device A/B preview
 

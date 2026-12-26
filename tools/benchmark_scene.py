@@ -13,6 +13,7 @@ import math
 import platform
 import os
 import statistics
+import time
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *_):
@@ -76,6 +77,64 @@ WINDOW="""({duration,move})=>new Promise(resolve=>{
     },duration);
 })"""
 
+def validate_input_protocol(pointer_mode, idle_pointer, profiles):
+    if pointer_mode not in ('synthetic','trusted') or idle_pointer not in ('hidden','parked'):
+        raise ValueError("Unknown pointer measurement protocol")
+    if (pointer_mode=='trusted' or idle_pointer=='parked') and 'phone' in profiles:
+        raise ValueError("Trusted or parked mouse windows require a desktop/windows profile")
+
+def pointer_route(rect,elapsed):
+    """Shared analytic route; host dispatch is deliberately not a hardware emulator."""
+    return (rect['x']+rect['width']*(.48+.13*math.sin(elapsed*2.6)),
+            rect['y']+rect['height']*(.63+.05*math.sin(elapsed*3.7)))
+
+def trusted_window(page,duration):
+    # Mouse movement goes through Chromium's input path rather than DOM
+    # dispatch. Count actual trusted events and host-issued calls separately;
+    # a saturated browser may coalesce events or delay the next call.
+    rect=page.locator('#layered-stage').bounding_box()
+    if not rect:raise RuntimeError("Cannot measure pointer without visible stage")
+    page.evaluate("""()=>{const t=window.__realmTrace;t.gaps=[];t.last=0;
+        const w={start:performance.now(),delivered:0,untrusted:0,listener:null};
+        w.listener=e=>{if(e.pointerType==='mouse'){if(e.isTrusted)w.delivered++;else w.untrusted++}};
+        window.addEventListener('pointermove',w.listener,true);window.__realmTrustedWindow=w;
+    }""")
+    started=time.monotonic();deadline=started+duration/1000;issued=0
+    while time.monotonic()<deadline:
+        now=time.monotonic()
+        page.mouse.move(*pointer_route(rect,now-started))
+        issued+=1
+        time.sleep(max(0,min(deadline,now+1/60)-time.monotonic()))
+    result=page.evaluate("""()=>{const w=window.__realmTrustedWindow,t=window.__realmTrace,end=performance.now();
+        window.removeEventListener('pointermove',w.listener,true);delete window.__realmTrustedWindow;
+        return {gaps:t.gaps.slice(),elapsed:end-w.start,delivered:w.delivered,untrusted:w.untrusted,
+                long:t.long.filter(e=>e.start>=w.start&&e.start<end)};
+    }""")
+    result['issued']=issued
+    return result
+
+def park_pointer(page):
+    rect=page.locator('#layered-stage').bounding_box()
+    if not rect:raise RuntimeError("Cannot park pointer without visible stage")
+    # Move toward the central landing so heading and floor shadow settle.
+    for y in (.532,.591):
+        page.mouse.move(rect['x']+.481*rect['width'],rect['y']+y*rect['height'])
+        page.wait_for_timeout(100)
+    page.wait_for_timeout(1200)
+    state=page.evaluate("""()=>{const c=document.querySelector('#layered-player');
+        return {visible:!!c&&!c.hidden,drive:c?.dataset.drive??null,shadow:c?.dataset.shadowSurface??null};
+    }""")
+    if not state['visible']:raise RuntimeError("Parked pointer did not become visible")
+    return state
+
+def startup_check(page):
+    # Record the actual observation time, not pretend all included frames
+    # ended exactly on the readiness mark. Polling can lag the mark.
+    return page.evaluate("""()=>{const t=window.__realmTrace;
+      return {check_ms:performance.now(),max_gap_ms:Math.max(0,...t.gaps),
+              long_tasks:t.long.length,longest_task_ms:Math.max(0,...t.long.map(e=>e.duration))};
+    }""")
+
 def cpu_rate(value):
     """CDP slowdown factor for synthetic CPU sensitivity testing."""
     try:rate=float(value)
@@ -83,15 +142,16 @@ def cpu_rate(value):
     if not 1<=rate<=10:raise argparse.ArgumentTypeError("CPU rate must be between 1 and 10")
     return rate
 
-def run(root, output, profiles, trials, duration, query="", latency_ms=0, download_kbps=0, viewport_size=None, dpr=None, settle_ms=0, settle_kitchen=False, cpu_throttle=1.0):
+def run(root, output, profiles, trials, duration, query="", latency_ms=0, download_kbps=0, viewport_size=None, dpr=None, settle_ms=0, settle_kitchen=False, cpu_throttle=1.0, pointer_mode="synthetic", idle_pointer="hidden"):
     from playwright.sync_api import sync_playwright
     cpu_throttle=cpu_rate(cpu_throttle)
+    validate_input_protocol(pointer_mode,idle_pointer,profiles)
     output.mkdir(parents=True, exist_ok=True)
     server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(root)))
     Thread(target=server.serve_forever,daemon=True).start()
     url=f"http://127.0.0.1:{server.server_port}/?view=full"+("&"+query.lstrip("&?") if query else "")
     data={"environment":{"system":platform.system(),"machine":platform.machine(),
-                         "root":str(root),"duration_ms":duration,"trials":trials,"query":query,"latency_ms":latency_ms,"download_kbps":download_kbps,"viewport":viewport_size,"dpr":dpr,"settle_ms":settle_ms,"settle_kitchen":settle_kitchen,"cpu_throttle":cpu_throttle,"cpu_count":os.cpu_count()},"profiles":{}}
+                         "root":str(root),"duration_ms":duration,"trials":trials,"query":query,"latency_ms":latency_ms,"download_kbps":download_kbps,"viewport":viewport_size,"dpr":dpr,"settle_ms":settle_ms,"settle_kitchen":settle_kitchen,"cpu_throttle":cpu_throttle,"pointer_mode":pointer_mode,"idle_pointer":idle_pointer,"cpu_count":os.cpu_count()},"profiles":{}}
     try:
         with sync_playwright() as p:
             browser=p.chromium.launch()
@@ -148,6 +208,7 @@ def run(root, output, profiles, trials, duration, query="", latency_ms=0, downlo
                             transfer_bytes:performance.getEntriesByType('resource').reduce((n,e)=>n+e.transferSize,0),
                             resources:performance.getEntriesByType('resource').length})""")
                         initial['scene_painted_ms']=complete_scene(page)
+                        initial['scene_check']=startup_check(page)
                         if settle_kitchen:
                             page.wait_for_function("""()=>{const s=document.querySelector('#layered-stage'),p=s.kitchenPresentationProgress;
                                 return ['canvas','direct','settled'].includes(s.dataset.kitchenPresentation) &&
@@ -159,8 +220,10 @@ def run(root, output, profiles, trials, duration, query="", latency_ms=0, downlo
                               kitchen_progress:s.kitchenPresentationProgress??null,
                               snapshots:s.dataset.staticSnapshots??null,live_batches:s.dataset.liveBatchMembers??null,
                               bistro_composite:document.querySelector('#arched-kitchen')?.bistroCompositeStats?.()??null}}""")
+                        settled['check']=startup_check(page)
+                        if idle_pointer=='parked':settled['parked_pointer']=park_pointer(page)
                         idle=page.evaluate(WINDOW,{"duration":duration,"move":False})
-                        moving=page.evaluate(WINDOW,{"duration":duration,"move":True})
+                        moving=trusted_window(page,duration) if pointer_mode=='trusted' else page.evaluate(WINDOW,{"duration":duration,"move":True})
                         surfaces=page.evaluate("""()=>{const cs=[...document.querySelectorAll('#layered-stage canvas')].filter(
                             c=>!c.hidden&&getComputedStyle(c).visibility!=='hidden'&&getComputedStyle(c).display!=='none');
                             return {count:cs.length,pixels:cs.reduce((n,c)=>n+c.width*c.height,0),
@@ -173,7 +236,8 @@ def run(root, output, profiles, trials, duration, query="", latency_ms=0, downlo
                         sample={"trial":trial+1,"cache":mode,"startup":initial,"settled":settled,
                                 "idle":stats(idle["gaps"],idle["elapsed"]),
                                 "pointer":stats(moving["gaps"],moving["elapsed"]),
-                                "pointer_events":moving["delivered"],"canvases":surfaces,"errors":list(errors),
+                                "pointer_events":moving["delivered"],"pointer_issued":moving.get("issued"),"pointer_untrusted":moving.get("untrusted"),
+                                "pointer_input_ok":pointer_mode=='synthetic' or (moving["issued"]>=60 and moving["delivered"]>=60 and moving["untrusted"]==0),"canvases":surfaces,"errors":list(errors),
                                 "idle_gaps_ms":[round(g,2) for g in idle["gaps"]],
                                 "pointer_gaps_ms":[round(g,2) for g in moving["gaps"]],
                                 "idle_long_tasks":idle["long"],"pointer_long_tasks":moving["long"]}
@@ -199,7 +263,7 @@ def run(root, output, profiles, trials, duration, query="", latency_ms=0, downlo
                 "room_ms":statistics.median(s["startup"]["room_ms"] for s in group),
                 "idle_fps":statistics.median(s["idle"].get("fps",0) for s in group),
                 "pointer_fps":statistics.median(s["pointer"].get("fps",0) for s in group),
-                "all_samples_ok":all(s["idle"]["sample_ok"] and s["pointer"]["sample_ok"] for s in group)}
+                "all_samples_ok":all(s["idle"]["sample_ok"] and s["pointer"]["sample_ok"] and s["pointer_input_ok"] for s in group)}
     (output/"metrics.json").write_text(json.dumps(data,indent=2)+"\n")
 
 if __name__=="__main__":
@@ -217,6 +281,8 @@ if __name__=="__main__":
     p.add_argument("--settle-ms",type=int,default=0,help="Wait this long after initial readiness before idle/movement windows")
     p.add_argument("--settle-kitchen",action="store_true",help="Wait for the exact finished kitchen presentation before measuring steady frames")
     p.add_argument("--cpu-throttle",type=cpu_rate,default=1.0,help="Synthetic CDP CPU slowdown (1 = unthrottled; not a physical device emulation)")
+    p.add_argument("--pointer-mode",choices=["synthetic","trusted"],default="synthetic",help="In-page dispatch or trusted CDP mouse movement; protocols are not interchangeable")
+    p.add_argument("--idle-pointer",choices=["hidden","parked"],default="hidden",help="Measure initial idle with no cursor, or a visible parked cursor after settling")
     args=p.parse_args()
     if args.trials<1 or args.duration_ms<1000 or args.latency_ms<0 or args.download_kbps<0 or args.settle_ms<0:p.error("positive trials and at least 1000 ms required")
     viewport=None
@@ -226,4 +292,7 @@ if __name__=="__main__":
             if len(viewport)!=2 or min(viewport)<300:raise ValueError()
         except ValueError:p.error("viewport must be WIDTHxHEIGHT with both dimensions >=300")
     if args.dpr is not None and not .5<=args.dpr<=4:p.error("DPR must be .5–4")
-    run(args.root.resolve(),args.output,args.profile or ["desktop","windows","phone"],args.trials,args.duration_ms,args.query,args.latency_ms,args.download_kbps,viewport,args.dpr,args.settle_ms,args.settle_kitchen,args.cpu_throttle)
+    profiles=args.profile or ["desktop","windows","phone"]
+    try:validate_input_protocol(args.pointer_mode,args.idle_pointer,profiles)
+    except ValueError as exc:p.error(str(exc))
+    run(args.root.resolve(),args.output,profiles,args.trials,args.duration_ms,args.query,args.latency_ms,args.download_kbps,viewport,args.dpr,args.settle_ms,args.settle_kitchen,args.cpu_throttle,args.pointer_mode,args.idle_pointer)
