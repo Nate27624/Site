@@ -117,3 +117,35 @@ At 1536 × 791 DPR 2.5 the source bounds and crop were byte-identical; at
 largest mean screenshot channel difference was 0.000036/255. No visible
 art change was identified. This reinforces the decision to hold for
 performance, not a source fidelity failure.
+
+## Startup scratch allocation trial (not retained as a combined change)
+
+Reused the two dome-crown scratch contexts and started the invisible
+player effect canvas at 128 × 128, preserving the prior full-stage
+logical first sizing calculation. Chromium's automatic repeated-readback
+backing migration changed crown pixels in the accelerated software
+emulator, so an explicit native readback choice was tested. The revised
+trial matched six crown hide/reveal rasters and first-player shadow
+pixels, layout and bounds exactly at all three tested densities in the
+software compositor and accelerated SwiftShader emulation.
+
+Six deliberate crown re-paints acquired one roof/cap context each rather
+than six. An ordinary startup diagnostic, however, showed the existing
+crown and light policy already painting once each at scene readiness
+and still once after 3.5 seconds. The invisible effect surface did
+reduce reported initial context acquisition area by 999,680 logical
+pixels, not a claim of GPU-resident memory.
+
+Three alternating startup-only cold/warm pairs per compositor:
+
+| Scene-ready and frame-gap medians | Software baseline → trial (cold / warm) | SwiftShader baseline → trial (cold / warm) |
+| --- | --- | --- |
+| Complete scene (ms) | 1391→1307 / 1078→1185 | 11375→11056 / 4409→4868 |
+| Worst startup frame gap (ms) | 167→200 / 167→200 | 2517→2750 / 1183→1250 |
+| Early pointer response (ms) | 17.2→17.7 / 8.4→13.5 | 1086→27.9 / 287.4→11.1 |
+
+The emulated GPU pointer probe improved, but warm total readiness and
+worst gaps regressed in both synthetic environments. The combined
+trial is held. Repeated crown-toggle allocation does not represent
+ordinary startup work; any independent smaller effect backing trial
+needs its own matched evidence. No physical Windows conclusion.
