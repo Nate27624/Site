@@ -452,3 +452,22 @@ current context policy; a faster next-visit trial is accepted; regressed
 CPU movement schedules native cooldown on the following navigation.
 The fixture explicitly verifies no remote requests. This establishes
 the observer state transitions and reload boundary, not real-device benefit.
+
+The identical staged build 36007f36abc3 was then exercised with **trusted
+mouse input on the actual full scene**, not a forced synthetic DOM
+measurement. At 1536×791 DPR 2.5, the software-compositor visit observed
+29.24 moving FPS / p95 66.6 ms and remained native. One initial SwiftShader
+GPU-emulator visit observed 3.78 FPS / p95 666.6 ms and recorded one severe
+window (not enough to switch). A subsequent independent multi-visit
+emulator comparison:
+* Native visit: scene ready 13,447 ms, 4.30 moving FPS, p95 983.3 ms;
+  two qualifying severe windows automatically stored the trial.
+* Next visit: selected CPU context attributes before allocation (425/425
+  requested and observed), scene ready 1542 ms, 19.16 moving FPS,
+  p95 150 ms; two qualifying improved windows accepted the trial.
+All captured runs retained the normal scene and 36/36 kitchen presentation,
+with no page errors or external requests. This is an observed natural-input
+policy decision in a **software GPU emulator**, not a reproduction of the
+physical Windows user's driver/compositor, and the severe native emulator
+remains pathological. The software visit stayed native as intended.
+No default promotion, remote sampling or deployment.
