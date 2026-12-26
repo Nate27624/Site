@@ -25,6 +25,8 @@ def build_digest(root):
     return h.hexdigest()
 
 def summarize(results):
+    def median_values(v):
+        return statistics.median(v) if v else None
     groups={}
     for label,samples in results.items():
         groups[label]={}
@@ -32,9 +34,9 @@ def summarize(results):
             rows=[r for r in samples if r['cache']==cache]
             if not rows:continue
             def values(section,key):
-                return [r[section][key] for r in rows if isinstance(r[section].get(key),(int,float))]
+                return [r[section][key] for r in rows if isinstance(r.get(section,{}).get(key),(int,float))]
             def median(section,key):
-                v=values(section,key);return statistics.median(v) if v else None
+                return median_values(values(section,key))
             groups[label][cache]={'trials':len(rows),'room_ms':median('startup','room_ms'),
                 'all_ready_ms':median('startup','all_ready_ms'),'scene_painted_ms':median('startup','scene_painted_ms'),'fcp_ms':median('startup','fcp_ms'),
                 'kitchen_rig_ms':median('startup','kitchen_rig_ms'),'kitchen_ready_ms':median('startup','kitchen_ready_ms'),
@@ -42,6 +44,12 @@ def summarize(results):
                 'resources':median('startup','resources'),'transfer_bytes':median('startup','transfer_bytes'),
                 'idle_fps':median('idle','fps'),'idle_p95_ms':median('idle','p95_ms'),
                 'pointer_fps':median('pointer','fps'),'pointer_p95_ms':median('pointer','p95_ms'),
+                'idle_max_ms':median('idle','max_ms'),'pointer_max_ms':median('pointer','max_ms'),
+                'startup_max_gap_ms':median('startup','max_gap_ms'),
+                'pointer_events':median_values([r['pointer_events'] for r in rows if 'pointer_events' in r]),
+                'idle_long_tasks':median_values([len(r['idle_long_tasks']) for r in rows if 'idle_long_tasks' in r]),
+                'pointer_long_tasks':median_values([len(r['pointer_long_tasks']) for r in rows if 'pointer_long_tasks' in r]),
+                'kitchen_presented_ms':median_values(values('settled','kitchen_presented_ms')),
                 'canvas_count':median('canvases','count'),'visible_pixels':median('canvases','pixels'),
                 'visible_images':median('canvases','images'),'static_snapshots':median('canvases','static_snapshots'),
                 'live_batch_members':median('canvases','live_batch_members'),
@@ -50,16 +58,18 @@ def summarize(results):
                 'all_error_free':all(not r['errors'] for r in rows)}
     return groups
 
-def compare(variants,output,profile,rounds,duration,latency_ms=0,download_kbps=0,resume=False,viewport=None,dpr=None,settle_ms=0,settle_kitchen=False):
+def compare(variants,output,profile,rounds,duration,latency_ms=0,download_kbps=0,resume=False,viewport=None,dpr=None,settle_ms=0,settle_kitchen=False,cpu_throttle=1.0):
+    from benchmark_scene import cpu_rate
+    cpu_throttle=cpu_rate(cpu_throttle)
     output.mkdir(parents=True,exist_ok=True)
     variants=[dict(v,digest=build_digest(v['root'])) for v in variants]
-    report={'profile':profile,'rounds_requested':rounds,'duration_ms':duration,'latency_ms':latency_ms,'download_kbps':download_kbps,'viewport':viewport,'dpr':dpr,'settle_ms':settle_ms,'settle_kitchen':settle_kitchen,'variants':variants,
+    report={'profile':profile,'rounds_requested':rounds,'duration_ms':duration,'latency_ms':latency_ms,'download_kbps':download_kbps,'viewport':viewport,'dpr':dpr,'settle_ms':settle_ms,'settle_kitchen':settle_kitchen,'cpu_throttle':cpu_throttle,'variants':variants,
             'results':{v['label']:[] for v in variants},'complete':False}
     path=output/'comparison.json'
     if resume:
         old=json.loads(path.read_text())
-        for key in ('profile','rounds_requested','duration_ms','latency_ms','download_kbps','viewport','dpr','settle_ms','settle_kitchen'):
-            if old.get(key,0 if key=='settle_ms' else False if key=='settle_kitchen' else None)!=report[key]:raise ValueError(f'Cannot resume: {key} changed')
+        for key in ('profile','rounds_requested','duration_ms','latency_ms','download_kbps','viewport','dpr','settle_ms','settle_kitchen','cpu_throttle'):
+            if old.get(key,{'settle_ms':0,'settle_kitchen':False,'cpu_throttle':1.0}.get(key))!=report[key]:raise ValueError(f'Cannot resume: {key} changed')
         def identity(v):return (v['label'],v['query'],v['digest'])
         if [identity(v) for v in old['variants']]!=[identity(v) for v in variants]:
             raise ValueError('Cannot resume: artifact or query changed')
@@ -78,7 +88,7 @@ def compare(variants,output,profile,rounds,duration,latency_ms=0,download_kbps=0
             folder=output/f"round-{round_index+1}"/v['label']
             command=[sys.executable,str(TOOLS/'benchmark_scene.py'),'--root',v['root'],'--output',str(folder),
                      '--profile',profile,'--trials','1','--duration-ms',str(duration),'--query',v['query'],
-                     '--latency-ms',str(latency_ms),'--download-kbps',str(download_kbps),'--settle-ms',str(settle_ms)]
+                     '--latency-ms',str(latency_ms),'--download-kbps',str(download_kbps),'--settle-ms',str(settle_ms),'--cpu-throttle',str(cpu_throttle)]
             if settle_kitchen:command.append('--settle-kitchen')
             if viewport:command.extend(['--viewport',viewport])
             if dpr is not None:command.extend(['--dpr',str(dpr)])
@@ -94,11 +104,13 @@ def compare(variants,output,profile,rounds,duration,latency_ms=0,download_kbps=0
             report['medians']=summarize(report['results'])
             path.write_text(json.dumps(report,indent=2)+'\n')
             if result.returncode:raise SystemExit(result.returncode)
+    report['medians']=summarize(report['results'])
     report['complete']=True
     path.write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps(report['medians'],indent=2))
 
 if __name__=='__main__':
+    from benchmark_scene import cpu_rate
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--variant',action='append',required=True,type=variant)
     p.add_argument('--output',type=Path,required=True)
@@ -112,9 +124,10 @@ if __name__=='__main__':
     p.add_argument("--dpr",type=float)
     p.add_argument("--settle-ms",type=int,default=0)
     p.add_argument("--settle-kitchen",action="store_true",help="Compare only fully settled kitchen presentations")
+    p.add_argument("--cpu-throttle",type=cpu_rate,default=1.0,help="Synthetic CDP CPU slowdown; not physical-device emulation")
     args=p.parse_args()
     labels=[v['label'] for v in args.variant]
     if len(labels)<2 or len(labels)!=len(set(labels)) or any(not l.replace('-','').replace('_','').isalnum() for l in labels):
         p.error('Use at least two unique simple variant labels')
     if args.rounds<1 or args.duration_ms<1000 or args.settle_ms<0:p.error('Positive rounds and duration >= 1000ms required')
-    compare(args.variant,args.output,args.profile,args.rounds,args.duration_ms,args.latency_ms,args.download_kbps,args.resume,args.viewport,args.dpr,args.settle_ms,args.settle_kitchen)
+    compare(args.variant,args.output,args.profile,args.rounds,args.duration_ms,args.latency_ms,args.download_kbps,args.resume,args.viewport,args.dpr,args.settle_ms,args.settle_kitchen,args.cpu_throttle)

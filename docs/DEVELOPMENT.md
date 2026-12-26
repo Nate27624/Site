@@ -181,6 +181,23 @@ legacy kitchen presentation had settled, static snapshot/member counts,
 and visible image/canvas surfaces. A fixed wait is not a claim that each
 variant has finished all background jobs; inspect the reported state.
 
+For a CPU-sensitivity comparison, pass `--cpu-throttle 1.5` (or another
+factor from 1 to 10) to either benchmark or comparison tool. This applies
+Chromium CDP's CPU slowdown to the page before navigation; it is **not**
+an emulation of any specific CPU, GPU or Windows device. The report records
+the rate and the resume guard rejects different rates. Older reports with
+no rate were unthrottled. For example:
+
+```sh
+python tools/compare_scene.py --variant before=/path/to/before --variant after=/path/to/after --profile windows --viewport 1536x791 --dpr 2.5 --cpu-throttle 1.5 --settle-kitchen --rounds 3 --duration-ms 15000 --output test-results/cpu-sensitivity
+```
+
+Compare the cold and warm medians separately, including maximum startup
+frame gap, idle and moving maximum/p95 frame gap, long-task counts,
+delivered pointer events and the completed kitchen presentation timestamp.
+Missing historical measurements remain unknown rather than zero.
+The CPU rate is identical for all variants in one comparison.
+
 
 ### Physical-device A/B preview
 

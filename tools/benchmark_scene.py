@@ -13,7 +13,6 @@ import math
 import platform
 import os
 import statistics
-from playwright.sync_api import sync_playwright
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *_):
@@ -77,13 +76,22 @@ WINDOW="""({duration,move})=>new Promise(resolve=>{
     },duration);
 })"""
 
-def run(root, output, profiles, trials, duration, query="", latency_ms=0, download_kbps=0, viewport_size=None, dpr=None, settle_ms=0, settle_kitchen=False):
+def cpu_rate(value):
+    """CDP slowdown factor for synthetic CPU sensitivity testing."""
+    try:rate=float(value)
+    except (ValueError,TypeError):raise argparse.ArgumentTypeError("CPU rate must be between 1 and 10")
+    if not 1<=rate<=10:raise argparse.ArgumentTypeError("CPU rate must be between 1 and 10")
+    return rate
+
+def run(root, output, profiles, trials, duration, query="", latency_ms=0, download_kbps=0, viewport_size=None, dpr=None, settle_ms=0, settle_kitchen=False, cpu_throttle=1.0):
+    from playwright.sync_api import sync_playwright
+    cpu_throttle=cpu_rate(cpu_throttle)
     output.mkdir(parents=True, exist_ok=True)
     server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(root)))
     Thread(target=server.serve_forever,daemon=True).start()
     url=f"http://127.0.0.1:{server.server_port}/?view=full"+("&"+query.lstrip("&?") if query else "")
     data={"environment":{"system":platform.system(),"machine":platform.machine(),
-                         "root":str(root),"duration_ms":duration,"trials":trials,"query":query,"latency_ms":latency_ms,"download_kbps":download_kbps,"viewport":viewport_size,"dpr":dpr,"settle_ms":settle_ms,"settle_kitchen":settle_kitchen,"cpu_count":os.cpu_count()},"profiles":{}}
+                         "root":str(root),"duration_ms":duration,"trials":trials,"query":query,"latency_ms":latency_ms,"download_kbps":download_kbps,"viewport":viewport_size,"dpr":dpr,"settle_ms":settle_ms,"settle_kitchen":settle_kitchen,"cpu_throttle":cpu_throttle,"cpu_count":os.cpu_count()},"profiles":{}}
     try:
         with sync_playwright() as p:
             browser=p.chromium.launch()
@@ -108,8 +116,11 @@ def run(root, output, profiles, trials, duration, query="", latency_ms=0, downlo
                         ctx.add_init_script("Object.defineProperty(navigator,'platform',{value:'Win32'})")
                     ctx.add_init_script("("+INIT+")()")
                     page=ctx.new_page()
-                    if latency_ms or download_kbps:
+                    if cpu_throttle!=1 or latency_ms or download_kbps:
                         cdp=ctx.new_cdp_session(page)
+                    if cpu_throttle!=1:
+                        cdp.send("Emulation.setCPUThrottlingRate",{"rate":cpu_throttle})
+                    if latency_ms or download_kbps:
                         cdp.send("Network.enable")
                         throughput=download_kbps*1000/8 if download_kbps else -1
                         cdp.send("Network.emulateNetworkConditions",{"offline":False,
@@ -205,6 +216,7 @@ if __name__=="__main__":
     p.add_argument("--dpr",type=float,help="Optional device scale factor")
     p.add_argument("--settle-ms",type=int,default=0,help="Wait this long after initial readiness before idle/movement windows")
     p.add_argument("--settle-kitchen",action="store_true",help="Wait for the exact finished kitchen presentation before measuring steady frames")
+    p.add_argument("--cpu-throttle",type=cpu_rate,default=1.0,help="Synthetic CDP CPU slowdown (1 = unthrottled; not a physical device emulation)")
     args=p.parse_args()
     if args.trials<1 or args.duration_ms<1000 or args.latency_ms<0 or args.download_kbps<0 or args.settle_ms<0:p.error("positive trials and at least 1000 ms required")
     viewport=None
@@ -214,4 +226,4 @@ if __name__=="__main__":
             if len(viewport)!=2 or min(viewport)<300:raise ValueError()
         except ValueError:p.error("viewport must be WIDTHxHEIGHT with both dimensions >=300")
     if args.dpr is not None and not .5<=args.dpr<=4:p.error("DPR must be .5–4")
-    run(args.root.resolve(),args.output,args.profile or ["desktop","windows","phone"],args.trials,args.duration_ms,args.query,args.latency_ms,args.download_kbps,viewport,args.dpr,args.settle_ms,args.settle_kitchen)
+    run(args.root.resolve(),args.output,args.profile or ["desktop","windows","phone"],args.trials,args.duration_ms,args.query,args.latency_ms,args.download_kbps,viewport,args.dpr,args.settle_ms,args.settle_kitchen,args.cpu_throttle)
