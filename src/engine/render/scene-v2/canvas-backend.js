@@ -16,26 +16,88 @@ function extent(records,width,height){
  const w=Math.min(width,Math.ceil(Math.max(...xs))+1)-x,h=Math.min(height,Math.ceil(Math.max(...ys))+1)-y;
  return w>0&&h>0?{x,y,w,h}:null;
 }
+// New sources can join after two unchanged publications. Once a source
+// changes, keep drawing it directly until it has stayed quiet for about
+// four seconds at 15 Hz. This keeps intermittent animations from repeatedly
+// splitting and rejoining the retained draws on either side.
+const quietPublications=60;
 function orderedRuns(records,history){
  const runs=[];
  for(const r of records){
-  const key=signature(r),previous=history.get(r.id),stable=previous?.key===key?previous.stable+1:0;
-  history.set(r.id,{key,stable});
+  const key=signature(r),previous=history.get(r.id);
+  const remaining=!previous?2:previous.key!==key?quietPublications:Math.max(0,previous.remaining-1);
+  const retained=remaining===0;
+  history.set(r.id,{key,remaining});
   // Build contiguous retained runs only. A changing source always
   // remains in its original position between immutable neighbours.
   const last=runs.at(-1);
-  if(stable>=2&&last?.retained&&last.records.length<16){last.records.push(r);continue;}
-  runs.push({retained:stable>=2,records:[r]});
+  if(retained&&last?.retained&&last.records.length<16){last.records.push(r);continue;}
+  runs.push({retained,records:[r]});
  }
  return runs.map(r=>({...r,key:r.records.map(signature).join('|')}));
 }
 // The software fallback uses the same scene graph, geometry and display
 // resolution. Retained runs are detached low-resolution caches, not
-// additional browser layers. At most one small run is built per frame.
+// additional browser layers. The normal path builds one run per frame.
+// A localized reaction can build up to four runs in its small bounds,
+// preserving the same overall cache budget.
 export function createCanvasSceneBackend(canvas,registry){
  const ctx=canvas2D(canvas);if(!ctx)return null;
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';
  const history=new Map(),caches=new Map();let cachedPixels=0;
+ // During a held interaction the same few sources often repaint for
+ // dozens of frames. Reuse a single ordered replay list only while the
+ // visible set and geometry are unchanged. A revision outside the current
+ // source set replaces the whole replay plan. Returning to normal rendering
+ // releases its entries via the existing cache-key sweep.
+ let replay=null;
+ function localDraw(records){
+  if(!replay||replay.items.length!==records.length){
+   replay={items:records.map(r=>({r,geometry:r.geometryRevision,revision:r.revision}))};
+   return 0;
+  }
+  const changed=[];
+  for(let i=0;i<records.length;i++){
+   const item=replay.items[i],r=records[i];
+   if(r!==item.r||r.geometryRevision!==item.geometry){replay=null;return 0;}
+   if(r.revision!==item.revision){changed.push(r);item.revision=r.revision;}
+  }
+  if(!changed.length||changed.length>3){replay=null;return null;}
+  let cacheBuildDraws=0;
+  if(!replay.sources||changed.length!==replay.sources.length||changed.some((r,i)=>r!==replay.sources[i])){
+   const box=extent(changed,canvas.width,canvas.height);
+   if(!box||box.w*box.h>canvas.width*canvas.height*.1){replay=null;return null;}
+   const {x,y,w,h}=box;
+   for(const run of replay.runs??[])if(run.key)release(run.key);
+   const runs=[];
+   for(const r of records){
+    if(changed.includes(r)){runs.push({source:r});continue;}
+    const b=extent([r],canvas.width,canvas.height);
+    if(!b||b.x>=x+w||b.y>=y+h||b.x+b.w<=x||b.y+b.h<=y)continue;
+    if(!runs.at(-1)?.records)runs.push({key:'reaction-'+runs.length,records:[]});
+    runs.at(-1).records.push(r);
+   }
+   for(const run of runs)if(run.records){
+    // Borrow space from ordinary runs without growing the pixel budget.
+    while(cachedPixels+w*h>canvas.width*canvas.height*2)release(caches.keys().next().value);
+    const n=build(run,box);
+    if(!n){replay=null;return null;}
+    cacheBuildDraws+=n;
+   }
+   Object.assign(replay,{sources:changed,box,runs});
+  }
+  const {x,y,w,h}=replay.box;
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.clearRect(x,y,w,h);
+  for(const run of replay.runs){
+   if(run.source)drawSource(ctx,run.source);
+   else{
+    ctx.resetTransform();ctx.globalAlpha=1;ctx.filter='none';
+    ctx.drawImage(caches.get(run.key).canvas,x,y);
+   }
+  }
+  ctx.restore();
+  return {drawCalls:replay.runs.length,uploads:0,cacheBuildDraws};
+ }
  function release(key){
   const c=caches.get(key);if(!c)return;
   cachedPixels-=c.w*c.h;c.canvas.width=c.canvas.height=0;caches.delete(key);
@@ -50,9 +112,13 @@ export function createCanvasSceneBackend(canvas,registry){
  return {
   kind:'canvas2d',prime:()=>true,progress:()=>({loaded:registry.count,total:registry.count}),
   cacheStats:()=>({runs:caches.size,pixels:cachedPixels}),
-  render({cache=false}={}){
-   ctx.resetTransform();ctx.globalAlpha=1;ctx.filter='none';ctx.clearRect(0,0,canvas.width,canvas.height);
+  render({cache=false,localized=false}={}){
+   ctx.resetTransform();ctx.globalAlpha=1;ctx.filter='none';
    const records=registry.records.filter(r=>r.visible).sort(sceneOrder);
+   if(!localized)replay=null;
+   const local=localized&&localDraw(records);
+   if(local)return local;
+   ctx.clearRect(0,0,canvas.width,canvas.height);
    let draws=0,cacheBuildDraws=0;
    if(!cache){for(const r of records){drawSource(ctx,r);draws++;}}
    else{

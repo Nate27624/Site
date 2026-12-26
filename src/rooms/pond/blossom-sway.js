@@ -22,12 +22,16 @@ function alignTree(){
  sway.style.cssText=tree.style.cssText;
  Object.assign(sway.style,{position:'absolute',pointerEvents:'none',visibility:'visible'});
 }
+// Alpha bounds in blossom-branches.png, padded for bilinear sampling.
+// Keep pivots in cell coordinates even when drawing only the painted area.
+const branchBounds=[[0, 83, 69, 63], [39, 122, 41, 34], [16, 37, 78, 69], [53, 14, 69, 63], [81, 1, 73, 54], [118, 0, 94, 49], [168, 0, 62, 55], [200, 35, 59, 54], [210, 69, 50, 49], [161, 98, 65, 37], [136, 61, 54, 50], [62, 74, 50, 40]];
 function showTreeFrame(index){
  brush.clearRect(0,0,260,241);
  brush.drawImage(sheet,0,0,260,241,0,0,260,241);
  branches.forEach(([px,py,angles],i)=>{
   brush.save();brush.translate(px,py);brush.rotate(angles[index]);
-  brush.drawImage(sheet,(i+1)%4*260,Math.floor((i+1)/4)*241,260,241,-px,-py,260,241);
+  const [x,y,w,h]=branchBounds[i];
+  brush.drawImage(sheet,(i+1)%4*260+x,Math.floor((i+1)/4)*241+y,w,h,x-px,y-py,w,h);
   brush.restore();
  });
  tree.dataset.swayFrame=String(index);

@@ -240,3 +240,42 @@ All 54 unit programs passed on the preceding dependency/hit-mask build;
 the two new browser readback assertions, Daily Dive pointer/recede,
 desk polish and staged production smoke also passed on the exact
 merged version. The candidate remains isolated from the live homepage.
+
+### Localized reaction replay
+
+Build `6fa8f5d50a72` retains the neighboring world pixels during a
+held pond/menu interaction. When at most three overlapping sources
+change in a small stationary region, only those sources and the
+cached ordered layers intersecting them are replayed. A geometry,
+visibility, source-set, or larger change falls back to the normal
+compositor. The total cache pixel budget is unchanged. Intermittently
+changing sources also stay out of ordinary retained groups until they
+have been quiet for 60 publications. Blossom sway draws only each
+branch's padded alpha bounds, using the same pivots and animation.
+
+Four alternating matched Chrome software-browser trials measured
+the overlapping pond feed and Daily Dive interaction at the same
+high-density viewport (current candidate versus preceding candidate):
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| Mean animation-callback FPS | 47.03 | 54.07 |
+| Mean trial p95 gap | 33.40 ms | 25.08 ms |
+| Mean trial worst gap | 120.83 ms | 58.35 ms |
+| World draws per published frame | 61 | 6 |
+
+A separate real-input Chromium presentation trace measured stationary
+presentation events at 53.87 versus 57.04 FPS (p95 59.27 versus
+50.35 ms), moving at 58.52 versus 58.39 FPS. Cold/warm release-route
+moving FPS was 57.9/58.0, with Daily Dive interruption 54.0/55.0.
+Startup readiness was 1320/1128 ms versus 1323/956 ms in that pair;
+this pass does not claim a startup improvement. All observed runs
+were on software Chromium rather than the user's physical machine.
+
+The 55 unit programs, pond feed, lounge mug/cat interaction, Daily Dive
+recede and pointer, desk polish, 108-pose blossom visual comparison,
+and staged production smoke passed. The independent real Canvas2D
+replay fixture also checked 112 frames of translucent overlapping
+layers, source changes, movement, visibility, alpha, ordering and
+return to normal composition; maximum mean absolute premultiplied
+channel difference was 0.012 out of 255 (76 localized frames).

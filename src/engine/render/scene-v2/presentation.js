@@ -93,7 +93,7 @@ export function createSceneV2Presentation({stage,mode}){
    if(!priority.holdAmbient||priority.acting)registry.touchUnregistered();
    if(active&&registry.serial===lastSerial&&(!ready||complete))return;
    const start=performance.now();canvas.hidden=false;
-   const result=backend.render({cache:!!profile.priority});
+   const result=backend.render({cache:!!profile.priority,localized:priority.holdAmbient&&priority.pondActing});
    lastSerial=registry.serial;lastPaint=ms;frames++;uploads+=result.uploads;drawCalls+=result.drawCalls;cacheBuildDraws+=result.cacheBuildDraws??0;
    const elapsed=performance.now()-start;totalMs+=elapsed;maxMs=Math.max(maxMs,elapsed);
    if(!active){registry.activate();active=true;}
