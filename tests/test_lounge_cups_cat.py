@@ -53,7 +53,7 @@ try:
                             const a=cursor.getBoundingClientRect(),b=table.getBoundingClientRect();
                             const s=table.parentElement;
                             if(s.dataset.loungeLiftedMug===side&&!window.drinkRim){
-                                const c=table.nextElementSibling;
+                                const c=document.getElementById('realm-coffee-table-clear');
                                 const image=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
                                 window.drinkRim=Array.from({length:c.width},(_,i)=>{
                                     for(let j=0;j<c.height;j++)if(image[(j*c.width+i)*4+3]>=96)return j*b.height/c.height;
@@ -74,11 +74,13 @@ try:
                 expect(player).to_have_attribute('data-lounge-drink', side)
                 assert cup_table.evaluate("c=>c.style.opacity==='0'")
                 expect(stage).to_have_attribute('data-lounge-lifted-mug', side)
+                assert stage.evaluate("s=>!s.sceneV2Stats||s.sceneV2Stats().active"), "A sip must not restore the legacy stack"
+                assert page.locator('#realm-coffee-table-clear').is_visible()
                 expect(player.locator('.sip-mug image')).to_have_attribute('href', re.compile('^data:image/png'))
                 # Lifting the mug must not leave any isolated strokes above the
                 # reconstructed rear rim or an alpha hole in the tabletop.
                 rim = cup_table.evaluate('''(table,x)=>{
-                    const c=table.nextElementSibling,g=c.getContext('2d');
+                    const c=document.getElementById('realm-coffee-table-clear'),g=c.getContext('2d');
                     return [...g.getImageData(x,55,1,59).data].filter((_,i)=>i%4===3);
                 }''', 74 if side=='left' else 239)
                 assert max(rim[:10])<30 and min(rim[40:])>246, rim
@@ -117,6 +119,7 @@ try:
             page.clock.run_for(950)
             expect(stage).to_have_attribute('data-lounge-pet', 'left')
             assert not errors, errors
+            assert stage.evaluate("s=>!s.sceneV2Stats||s.sceneV2Stats().active")
             page.close()
         browser.close()
 finally:

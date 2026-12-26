@@ -46,14 +46,18 @@ function startPetting(place,delay){
  const cat=$('layered-napping-cat'),start=performance.now();
  if(!cat||cat.hidden)return;
  const left=place.x<455;
+ let geometry=null;
  function render(now){
   if(getSeat()!==place||cat.hidden){stopPetting();return}
   if(!left&&now-start>=delay*.68)setCatInFront(cat);
   if(now-start<delay){petFrame=requestSceneFrame(render);return}
   const moving=animate(),elapsed=now-start-delay,phase=(elapsed%1080)/1080;
-  const b=cursor.getBoundingClientRect(),k=cat.getBoundingClientRect(),side=left?1:-1;
+  const rect=stageRect();
+  // Once landed the sitter and the cat's nap spot are stationary. Read
+  // actual bounds after layout/resize, not on every SVG hand stroke.
+  if(!geometry||geometry.rect!==rect)geometry={rect,b:cursor.getBoundingClientRect(),k:cat.getBoundingClientRect()};
+  const {b,k}=geometry,side=left?1:-1;
   if(!left){
-   const rect=stageRect();
    petHandArt.style.left=(b.left-rect.left)+'px';
    petHandArt.style.top=(b.top-rect.top)+'px';
   }
@@ -67,8 +71,11 @@ function startPetting(place,delay){
   const targetY=k.top+k.height*(left?.40:.33)-b.top-1.2;
   const x=ax+(targetX-ax)*reach+(moving?side*6*(brush-.42)*reach:0);
   const y=ay+(targetY-ay)*reach-(moving?2.8*release+1.15*Math.sin(Math.PI*reach):0);
-  cursor.dataset.petCat='';stage.dataset.loungePet=left?'left':'right';petHandArt.style.display=reach?'':'none';
-  if(!left)petShoulderArt.style.display=reach?'':'none';
+  if(!cursor.hasAttribute('data-pet-cat'))cursor.dataset.petCat='';
+  const petSide=left?'left':'right',display=reach?'':'none';
+  if(stage.dataset.loungePet!==petSide)stage.dataset.loungePet=petSide;
+  if(petHandArt.style.display!==display)petHandArt.style.display=display;
+  if(!left&&petShoulderArt.style.display!==display)petShoulderArt.style.display=display;
   petArm.setAttribute('d','M'+ax+' '+ay+' Q'+(ax+(x-ax)*.51)+' '+(ay+2.8*reach-release)+' '+(x-side*1.5*reach)+' '+y);
   petGlove.setAttribute('transform','translate('+x+' '+y+') rotate('+side*(7-7*release)+') scale('+(side*reach)+' '+reach+')');
   const heart=(elapsed%3240-1350)/810;

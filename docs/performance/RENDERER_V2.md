@@ -62,3 +62,88 @@ atlas at build time to avoid painting every source during startup.
 Use real browser frame gaps and input fidelity to judge each candidate;
 visual quality can be traded for smoothness, but not silently remove
 core interactions. Keep the verified live site unchanged until requested.
+
+## Full-scene candidate, December 26
+
+The upper-scene prototype has now been extended to the entire authored
+house, including nested kitchen artwork. The preview uses a shared
+renderer and the same assets across operating systems:
+
+```
+?view=full&render=light&input=frame&kitchenPresent=direct&kitchenMasonry=baked&kitchenRetired=lazy&batch=scene-v2-full-responsive-2d
+```
+
+`/try/` is the opt-in route; the normal homepage's native default remains
+independently covered by the production smoke tests.
+
+The renderer composites about 300 source records (roughly 190–200
+visible in a typical frame) into **one 800-pixel-wide scene canvas**.
+The height follows the actual viewport; at the reported Windows
+viewport (1536×791 CSS pixels, DPR 2.5), that is 800×412 internal pixels
+rather than 3840×1978 physical pixels. Native sky, continuous waterfall
+flow, character, UI, compact player effects and the exact foreground
+rail/seat depth overlays remain independent deliberately: these are
+responsive presentation exceptions, not separate room render loops.
+
+- The canonical source graph handles nested ordering, transform and
+  visibility changes, and registered pixel revisions. Stable adjacent
+  draws are cached in detached, bounded canvases; authoring surfaces
+  are not independently composited by the browser after activation.
+- Scene publication and pointer response have separate work budgets.
+  Free motion retains the already composed scene while decorative
+  animation waits for a quiet interval; the waterfall still flows.
+  A click animates the affected object instead of waking unrelated
+  rooms. Fish feeding, Wii playback, cat petting, seats, and direct
+  player reactions preserve their own lifecycles and receive bounded
+  updates. A 1.5-second motion hold and staggered recovery avoid a
+  surge of work immediately after movement stops.
+- The player uses coarse overlap while freely moving; exact silhouette
+  depth resumes when settled or interacting. Foreground rails are
+  preserved. This and the lower resolution are deliberate performance
+  trade-offs, not a separate Windows implementation.
+- The lifted mug table patch and all dynamic room/interaction sources
+  have stable registration with paint notifications, including monitor
+  and blossom animation. This avoids rebuilding the scene graph for
+  a temporary drink animation. Scene resizing and graphics context
+  failure restore the native interactive sources safely.
+
+### Measured behavior and caveats
+
+Tests use real browser-delivered pointer events in software Chromium
+at the dimensions and DPR of the supplied Windows report. These are
+controlled comparative measurements, **not a physical Windows result**.
+The exact previously deployed native build measured approximately
+26 FPS in motion (moving p95 about 66.7 ms). The full responsive
+candidate has repeatedly measured about 58–60 FPS moving, p95 about
+16.7–16.8 ms. The earlier upper-only prototype did not achieve this.
+
+Candidate build `1a3a3162f944` (before the final cat-specific source
+cadence adjustment) measured:
+
+| Route | Cold | Warm |
+|---|---:|---:|
+| Immediate startup input, first ~3 seconds | 50.0 FPS | 48.0 FPS |
+| Post-load 6-second trusted movement | 59.0 FPS | 59.1 FPS |
+| First idle second | 59.5 FPS | 60.6 FPS |
+| Daily Dive open and interrupt | 56.8 FPS | 56.2 FPS |
+| Resumed movement | 58.5 FPS | 59.2 FPS |
+
+Longer stationary samples remain less consistent (~46–52 FPS in this
+build); cold immediate input still has occasional >100ms gaps. A
+startup trace shows the largest stalls in browser compositor commits,
+not a single application JS call. Keep both startup and steady idle
+work open. A complete dirty-tile compositor experiment lost steady
+performance versus retained runs, so it is not shipped. A static
+startup raster and native-loading-plate experiments showed mixed
+results and are not selected for this preview.
+
+The key interaction regressions use original scene art and exact
+density-aware samples. Production smoke checks cover the real preview
+route, standard/ultrawide/portrait layouts, Daily Dive open/close,
+graphics context fallback, the native default, legacy route, and
+kitchen lab. The underlying static artwork pack and baked masonry PNG
+are byte-identical to the previously verified binaries.
+
+The next actual Windows test should simply use the preview in Chrome,
+note how startup and movement feel, and try the usual interactions.
+There is no need to collect another user-side profiling report.

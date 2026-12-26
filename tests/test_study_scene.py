@@ -32,7 +32,7 @@ try:
             page.wait_for_function("""()=>{
                 const im=document.querySelector('#layered-desk-monitors');
                 const board=document.querySelector('#layered-portrait');
-                return im?.naturalWidth&&board?.getContext('2d').getImageData(68,62,1,1).data[3]>180;
+                return im?.naturalWidth&&board?.getContext('2d').getImageData(Math.floor(34*board.width/62),Math.floor(31*board.height/105),1,1).data[3]>180;
             }""",timeout=90000)
             if motion == 'reduce':
                 assert not display.is_visible()
@@ -56,7 +56,7 @@ try:
                 page.wait_for_function("document.querySelector('#layered-desk-monitor-ink').dataset.deskActivity==='idle'")
 
             easel = page.locator('#layered-portrait')
-            foot = "(e) => Array.from(e.getContext('2d').getImageData(0,180,e.width,30).data)"
+            foot = "(e) => Array.from(e.getContext('2d').getImageData(0,Math.floor(90*e.height/105),e.width,Math.ceil(15*e.height/105)).data)"
             baseline = easel.evaluate(foot)
             static_portrait = easel.evaluate('(e) => e.toDataURL()')
             click(1142, 380)

@@ -188,7 +188,7 @@ function drawObjectDepth(rect){
  const {x,y}=last,s=rect.width/W;
  if(!s){clearDepth();return}
  const priority=sceneInputPriority(stage,fastProfile);
- if(fastProfile?.fastDepth&&priority.holdAmbient&&!priority.acting&&!seat){
+ if(fastProfile?.fastDepth&&priority.holdAmbient&&(!priority.acting||priority.moving)&&!seat&&!cursor.dataset.loungeDrink){
   // During free cursor motion avoid reading dynamic source pixels back
   // across canvas contexts. Retain the solid foreground rail window,
   // and use a geometry-based soft overlap until the cursor settles.

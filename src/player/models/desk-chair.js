@@ -1,5 +1,7 @@
 import {registerVisualSurface,notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
+import {runtimeOptions} from '../../app/runtime-options.js';
+import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
 import {deskClamp,deskMix} from "../motion/math.js";
 const deskHomeYaw=-.72;
 // One continuous projected chair model with the original painted upholstery.
@@ -10,8 +12,11 @@ export function newDeskModel(chair,{stage,getRider}){
  // Allow corners of the chair to swing beyond the still sprite's box.
  // This keeps the top and both armrests from being cut off mid-turn.
  const padX=13,padTop=15,paddedWidth=80+2*padX,paddedHeight=92+padTop;
+ // The projected upholstery is identical. Match its raster to the scene
+ // target instead of drawing a large 3x model to downsample to a tiny chair.
+ const density=sceneV2Profile(runtimeOptions.batch)?.fastDepth?1.5:3;
  for(const layer of [canvas,foreground]){
-  layer.width=paddedWidth*3;layer.height=paddedHeight*3;
+  layer.width=Math.round(paddedWidth*density);layer.height=Math.round(paddedHeight*density);
   layer.setAttribute('aria-hidden','true');
   Object.assign(layer.style,{position:'absolute',pointerEvents:'none'});
  }
@@ -33,7 +38,7 @@ export function newDeskModel(chair,{stage,getRider}){
  };
  new MutationObserver(sync).observe(chair,{attributes:true,attributeFilter:['style','hidden']});sync();
  const rear=canvas2D(canvas),front=canvas2D(foreground);
- for(const context of [rear,front]){context.scale(3,3);context.translate(padX,padTop);context.lineJoin='round'}
+ for(const context of [rear,front]){context.scale(density,density);context.translate(padX,padTop);context.lineJoin='round'}
  let ctx=rear;
  // Unskew the chair's painted panels once into surface maps. A tiny
  // square from the cushion won't carry the lip highlight or worn leather

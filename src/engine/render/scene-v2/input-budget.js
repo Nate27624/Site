@@ -21,9 +21,10 @@ export function interactionClock(stage){
 export function sceneInputPriority(stage,profile,now=performance.now()){
  if(!profile?.priority)return {moving:false,holdAmbient:false,ramping:false,holdRemaining:0,acting:false,kitchenActing:false,pondActing:false,mediaActing:false,catActing:false,interactive:false};
  const clock=interactionClock(stage);
- const elapsed=now-clock.move,menu=stage.hasAttribute('data-daily-dive-open'),hold=profile.holdMs??180;
+ const elapsed=now-clock.move,menu=stage.hasAttribute('data-daily-dive-open'),hold=profile.holdMs??180,
+  acting=now-clock.action<3000,releaseAt=Math.max(clock.move+hold,clock.action+3000);
  const pondActing=stage.dataset.pondFeeding==='true',mediaActing=stage.dataset.loungeWii==='playing'||stage.wiiBootAt!=null,
   catActing=!!stage.dataset.loungePet;
- return {pondActing,mediaActing,catActing,interactive:pondActing||mediaActing||catActing,moving:elapsed<180||menu,holdAmbient:elapsed<hold||menu,ramping:elapsed>=hold&&elapsed<hold+800,
-  holdRemaining:Math.max(0,hold-elapsed),acting:now-clock.action<3000,kitchenActing:now-clock.kitchenAction<3500};
+ return {pondActing,mediaActing,catActing,interactive:pondActing||mediaActing||catActing,moving:elapsed<180||menu,holdAmbient:now<releaseAt||menu,ramping:now>=releaseAt&&now<releaseAt+800,
+  holdRemaining:Math.max(0,releaseAt-now),acting,kitchenActing:now-clock.kitchenAction<3500};
 }

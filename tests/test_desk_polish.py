@@ -53,7 +53,9 @@ try:
                 sample.width=240;sample.height=276;
                 const g=sample.getContext('2d');g.drawImage(source,0,0,240,276);
                 const original=g.getImageData(0,0,240,276).data;
-                const rendered=art.getContext('2d').getImageData(39,45,240,276).data;
+                const projection=document.createElement('canvas');projection.width=318;projection.height=321;
+                const projected=projection.getContext('2d');projected.drawImage(art,0,0,318,321);
+                const rendered=projected.getImageData(39,45,240,276).data;
                 let both=0,either=0;
                 for(let i=3;i<original.length;i+=4){
                     const a=original[i]>110,b=rendered[i]>110;
@@ -135,7 +137,8 @@ try:
                     let paintedHighlights=0;
                     for(const id of layers){
                         const g=document.getElementById(id).getContext('2d');
-                        const pixels=g.getImageData(69,39,210,188).data;
+                        const d=g.canvas.width/318;
+                        const pixels=g.getImageData(Math.floor(69*d),Math.floor(39*d),Math.ceil(210*d),Math.ceil(188*d)).data;
                         for(let i=0;i<pixels.length;i+=4){
                             const [r,g,b,a]=[pixels[i],pixels[i+1],pixels[i+2],pixels[i+3]];
                             if(a>215 && r>110 && r>1.5*g && r>1.2*b){

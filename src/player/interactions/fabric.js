@@ -1,4 +1,6 @@
 import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
+import {runtimeOptions} from '../../app/runtime-options.js';
+import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
 import {registerVisualSurface,notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import { SCENE_WIDTH,SCENE_HEIGHT } from "../../engine/core/scene-space.js";
@@ -28,10 +30,13 @@ function pressCushion(place,ms){
  fabric.setTransform(2,0,0,2,0,0);fabric.clearRect(0,0,68,42);
  fabric.drawImage(sofa,sr.left-r.left-x+34,sr.top-r.top-y+25,sr.width,sr.height);
  const source=fabric.getImageData(0,0,136,84).data,patch=fabric.createImageData(136,84);
- const start=performance.now();
+ const start=performance.now(),bounded=sceneV2Profile(runtimeOptions.batch)?.priority;
+ let lastPaint=-Infinity;
  const clamp=u=>Math.max(0,Math.min(1,u));
  function render(now){
   const time=ms&&animate()?(now-start)/ms:2;
+  if(bounded&&time<1.4&&now-lastPaint<50){landingFrame=requestSceneFrame(render);return;}
+  lastPaint=now;
   const load=clamp((time-.48)/.21);
   const spring=Math.max(0,time-.69);
   const pressure=load*(1+.65*Math.cos(18*spring)*Math.exp(-8*spring));
