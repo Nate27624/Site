@@ -10,7 +10,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 from playwright.sync_api import sync_playwright
-from benchmark_scene import Quiet,INIT,WINDOW,stats
+from benchmark_scene import Quiet,INIT,WINDOW,stats,complete_scene
 
 def trace_summary(data):
     thread_names={}
@@ -44,7 +44,18 @@ def cpu_summary(profile):
     return [{'function':f,'url':url,'line':line,'self_ms':round(total,2)}
             for (f,url,line),total in sorted(cost.items(),key=lambda x:-x[1])[:40]]
 
-def run(root,output,query,profile,scenario,duration):
+def startup_phase_summary(marks, tasks, elapsed):
+    """Attribute long-task overlap without counting one task twice."""
+    boundaries=[(0.0,'navigation')]
+    boundaries.extend(sorted((mark['time'],mark['name']) for mark in marks
+                             if 0 < mark['time'] < elapsed))
+    boundaries.append((elapsed,'sample-end'))
+    return [{'from':name,'to':end_name,'start_ms':start,'end_ms':end,
+             'duration_ms':round(end-start,2),
+             'long_task_overlap_ms':round(sum(max(0,min(end,t['start']+t['duration'])-max(start,t['start'])) for t in tasks),2)}
+            for (start,name),(end,end_name) in zip(boundaries,boundaries[1:])]
+
+def run(root,output,query,profile,scenario,duration,cache='cold'):
     output.mkdir(parents=True,exist_ok=True)
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(root)))
     Thread(target=server.serve_forever,daemon=True).start()
@@ -67,13 +78,24 @@ def run(root,output,query,profile,scenario,duration):
                 cdp.send('Profiler.enable');cdp.send('Profiler.start')
                 cdp.send('Tracing.start',{'categories':'devtools.timeline,blink,cc,gpu,viz,disabled-by-default-devtools.timeline.frame','transferMode':'ReturnAsStream'})
                 return cdp.send('Performance.getMetrics')
+            url=f'http://127.0.0.1:{server.server_port}/?view=full&debug=1'+('&'+query.lstrip('&?') if query else '')
+            def navigate_ready():
+                page.goto(url,wait_until='domcontentloaded',timeout=90000)
+                page.wait_for_function("document.querySelector('#layered-stage')?.dataset.roomPainted==='true' && !!document.querySelector('#arched-kitchen [data-kitchen-part=gateway-stonework]')",timeout=120000)
+                page.wait_for_function("""()=>document.querySelector('#layered-stage')?.dataset.furnitureReady==='true'||
+                    (document.querySelector('#layered-status')?.textContent||'').includes('14/14 scene object layers')""",timeout=120000)
+                complete_scene(page)
+            if cache=='warm':
+                navigate_ready()
+                page.goto('about:blank')
             if scenario=='startup':before=begin_trace()
-            page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&debug=1'+('&'+query.lstrip('&?') if query else ''),wait_until='domcontentloaded')
-            page.wait_for_function("document.querySelector('#layered-stage')?.dataset.roomPainted==='true' && !!document.querySelector('#arched-kitchen [data-kitchen-part=gateway-stonework]')",timeout=120000)
-            page.wait_for_function("""()=>document.querySelector('#layered-stage')?.dataset.furnitureReady==='true'||
-                (document.querySelector('#layered-status')?.textContent||'').includes('14/14 scene object layers')""",timeout=120000)
+            navigate_ready()
             if scenario=='startup':
-                sample=page.evaluate("()=>({gaps:window.__realmTrace.gaps.slice(),elapsed:performance.now()})")
+                sample=page.evaluate("""()=>({gaps:window.__realmTrace.gaps.slice(),elapsed:performance.now(),
+                    tasks:window.__realmTrace.long.slice(),
+                    marks:performance.getEntriesByType('mark').filter(m=>m.name.startsWith('realm-')).map(m=>({name:m.name,time:m.startTime})),
+                    resources:performance.getEntriesByType('resource').map(r=>({name:new URL(r.name).pathname,initiator:r.initiatorType,
+                        start:r.startTime,end:r.responseEnd,transfer:r.transferSize,encoded:r.encodedBodySize,decoded:r.decodedBodySize}))})""")
             else:
                 page.wait_for_timeout(1000)
                 page.evaluate("()=>{const profile=document.querySelector('#layered-stage')?.roomProfile;if(profile)Object.keys(profile).forEach(k=>delete profile[k])}")
@@ -102,12 +124,15 @@ def run(root,output,query,profile,scenario,duration):
                     kitchenPaintMs:document.querySelector('#kitchen-sprites')?.dataset.paintMs,
                     canvases:cs.length,pixels:cs.reduce((n,c)=>n+c.width*c.height,0)};}""")
             prior={m['name']:m['value'] for m in before['metrics']}
-            report={'revision_root':str(root),'profile':profile,'query':query,'scenario':scenario,'duration_ms':sample['elapsed'] if scenario=='startup' else duration,
+            report={'revision_root':str(root),'profile':profile,'query':query,'scenario':scenario,'cache':cache,'duration_ms':sample['elapsed'] if scenario=='startup' else duration,
                     'chromium':browser.version,'gpu':info.get('gpu',{}).get('featureStatus'),
                     'instrumented_frame_stats':stats(sample['gaps'],sample['elapsed']),
                     'details':detail,'metrics_delta':None if scenario=='startup' else {m['name']:m['value']-prior.get(m['name'],0) for m in metrics['metrics']},
                     'startup_metrics':{m['name']:m['value'] for m in metrics['metrics']} if scenario=='startup' else None,
                     'trace_top_inclusive':trace_summary(json.loads(trace)),'javascript_top_self':cpu_summary(cpu),'errors':errors}
+            if scenario=='startup':
+                report['startup_marks']=sample['marks'];report['startup_long_tasks']=sample['tasks'];report['startup_resources']=sample['resources']
+                report['startup_phases']=startup_phase_summary(sample['marks'],sample['tasks'],sample['elapsed'])
             (output/'report.json').write_text(json.dumps(report,indent=2)+'\n')
             print(json.dumps(report,indent=2))
             assert not errors,errors
@@ -121,4 +146,5 @@ if __name__=='__main__':
     p.add_argument('--profile',choices=['desktop','windows','phone'],default='windows')
     p.add_argument('--scenario',choices=['idle','movement','startup'],default='movement')
     p.add_argument('--duration-ms',type=int,default=6000);p.add_argument('--query',default='')
-    a=p.parse_args();run(a.root.resolve(),a.output,a.query,a.profile,a.scenario,a.duration_ms)
+    p.add_argument('--cache',choices=['cold','warm'],default='cold',help='Warm primes the exact same URL in the same context first')
+    a=p.parse_args();run(a.root.resolve(),a.output,a.query,a.profile,a.scenario,a.duration_ms,a.cache)
