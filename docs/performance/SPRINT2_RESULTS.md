@@ -443,3 +443,12 @@ tests, and staged production smoke passed. Normal route performed zero
 adaptive key reads; seeded explicit trial read once and requested/observed
 CPU-friendly attributes on all 399 acquired contexts. This verifies
 selection and isolation, not performance or physical GPU residency.
+
+A controlled browser lifecycle fixture also exercises real trusted mouse
+events (with synthetic rAF cadence, not a hardware benchmark): untrusted
+events and pre-ready movement leave storage untouched; two slow native
+windows (9.37 FPS, p95 105.85 ms) schedule a trial without changing the
+current context policy; a faster next-visit trial is accepted; regressed
+CPU movement schedules native cooldown on the following navigation.
+The fixture explicitly verifies no remote requests. This establishes
+the observer state transitions and reload boundary, not real-device benefit.
