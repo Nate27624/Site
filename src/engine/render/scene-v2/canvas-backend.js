@@ -41,8 +41,27 @@ function orderedRuns(records,history){
 // additional browser layers. The normal path builds one run per frame.
 // A localized reaction can build up to four runs in its small bounds,
 // preserving the same overall cache budget.
-export function createCanvasSceneBackend(canvas,registry){
- const ctx=canvas2D(canvas);if(!ctx)return null;
+export function createCanvasSceneBackend(canvas,registry,{buffered=false}={}){
+ const output=canvas;
+ const presenter=canvas2D(output);if(!presenter)return null;
+ // One visible publication per world update. Keep incremental replay and
+ // retained tiles on a detached work surface rather than issuing the
+ // compositing canvas's drawing commands individually.
+ let buffer=null;
+ if(buffered){
+  buffer=typeof OffscreenCanvas==='function'?new OffscreenCanvas(output.width,output.height):document.createElement('canvas');
+  buffer.width=output.width;buffer.height=output.height;
+  if(canvas2D(buffer))canvas=buffer;else buffer=null;
+ }
+ const ctx=buffer?canvas2D(buffer):presenter;
+ function publish(result){
+  if(buffer){
+   presenter.resetTransform();presenter.globalAlpha=1;presenter.filter='none';
+   presenter.globalCompositeOperation='copy';presenter.drawImage(buffer,0,0);
+   presenter.globalCompositeOperation='source-over';
+  }
+  return result;
+ }
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';
  const history=new Map(),caches=new Map();let cachedPixels=0;
  // During a held interaction the same few sources often repaint for
@@ -117,7 +136,7 @@ export function createCanvasSceneBackend(canvas,registry){
    const records=registry.records.filter(r=>r.visible).sort(sceneOrder);
    if(!localized)replay=null;
    const local=localized&&localDraw(records);
-   if(local)return local;
+   if(local)return publish(local);
    ctx.clearRect(0,0,canvas.width,canvas.height);
    let draws=0,cacheBuildDraws=0;
    if(!cache){for(const r of records){drawSource(ctx,r);draws++;}}
@@ -137,8 +156,8 @@ export function createCanvasSceneBackend(canvas,registry){
     }
    }
    ctx.resetTransform();ctx.globalAlpha=1;ctx.filter='none';
-   return {drawCalls:draws,uploads:0,cacheBuildDraws};
+   return publish({drawCalls:draws,uploads:0,cacheBuildDraws});
   },
-  dispose(){for(const key of caches.keys())release(key);history.clear();}
+  dispose(){for(const key of caches.keys())release(key);history.clear();if(buffer)buffer.width=buffer.height=0;}
  };
 }
