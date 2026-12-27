@@ -1,0 +1,113 @@
+{
+  "artifact": {
+    "revision": "d24ae11f2402",
+    "main": "src/app/main.d24ae11f2402.js",
+    "style": "src/styles/site.d24ae11f2402.css",
+    "main_sha256": "bb75604e32266c66cf314d999d7dc6636927d4669653629c2e35efc51ea7b936",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "softwareGL": true,
+  "rawSha256": "6824134c36744fcc021fbb87ac3a362571adaa8b7f138a4e05dd0d448a5ae3ea",
+  "samples": [
+    {
+      "shape": "windows",
+      "world": [
+        2203,
+        1134
+      ],
+      "frames": 50,
+      "rebuilds": 0,
+      "allBounds": [
+        216,
+        14,
+        2030,
+        1134
+      ],
+      "guardedBounds": [
+        105,
+        0,
+        2141,
+        1134
+      ],
+      "guardedPixelSavings": 189378,
+      "errors": [],
+      "guardedSavingsPercent": 7.58057194734453,
+      "entryCount": 391
+    },
+    {
+      "shape": "mac-narrow",
+      "world": [
+        1418,
+        1550
+      ],
+      "frames": 58,
+      "rebuilds": 0,
+      "allBounds": [
+        18,
+        342,
+        1418,
+        1550
+      ],
+      "guardedBounds": [
+        0,
+        264,
+        1418,
+        1550
+      ],
+      "guardedPixelSavings": 374352,
+      "errors": [],
+      "guardedSavingsPercent": 17.032258064516128,
+      "entryCount": 391
+    },
+    {
+      "shape": "mobile",
+      "world": [
+        1074,
+        2325
+      ],
+      "frames": 75,
+      "rebuilds": 0,
+      "allBounds": [
+        22,
+        840,
+        1074,
+        2325
+      ],
+      "guardedBounds": [
+        0,
+        723,
+        1074,
+        2325
+      ],
+      "guardedPixelSavings": 776502,
+      "errors": [],
+      "guardedSavingsPercent": 31.096774193548388,
+      "entryCount": 391
+    },
+    {
+      "shape": "ultrawide",
+      "world": [
+        2434,
+        1026
+      ],
+      "frames": 50,
+      "rebuilds": 0,
+      "allBounds": [
+        416,
+        13,
+        2059,
+        1026
+      ],
+      "guardedBounds": [
+        294,
+        0,
+        2181,
+        1026
+      ],
+      "guardedPixelSavings": 561222,
+      "errors": [],
+      "guardedSavingsPercent": 22.47329498767461,
+      "entryCount": 391
+    }
+  ]
+}

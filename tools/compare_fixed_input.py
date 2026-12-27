@@ -9,6 +9,7 @@ import argparse
 import asyncio
 import json
 import math
+import platform
 import statistics
 import time
 from pathlib import Path
@@ -17,12 +18,13 @@ from renderer_acceptance import artifact,server_for
 
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument("--baseline",type=Path,required=True);p.add_argument("--candidate",type=Path,required=True);p.add_argument("--out",type=Path,required=True)
+p.add_argument("--chrome-channel",help="Explicit installed browser channel, e.g. chrome")
 p.add_argument("--rounds",type=int,default=3);p.add_argument("--seconds",type=float,default=6);p.add_argument("--hz",type=int,default=30)
 p.add_argument("--baseline-mode",default="scene-v2-sharp-gpu-composite-lab");p.add_argument("--candidate-mode",default="scene-v2-sharp-gpu-composite-lab")
 p.add_argument("--baseline-query",default="canvas2d=scene");p.add_argument("--candidate-query",default="canvas2d=scene")
 a=p.parse_args();assert a.hz>0 and a.seconds>0 and a.rounds>0
 servers={k:server_for(v.resolve()) for k,v in [("baseline",a.baseline),("candidate",a.candidate)]}
-result={"artifacts":{"baseline":artifact(a.baseline),"candidate":artifact(a.candidate)},"softwareGL":True,"viewport":[1536,791],"dpr":2.5,"scheduledHz":a.hz,"scheduledSeconds":a.seconds,"samples":[]}
+result={"artifacts":{"baseline":artifact(a.baseline),"candidate":artifact(a.candidate)},"softwareGL":True,"viewport":[1536,791],"dpr":2.5,"scheduledHz":a.hz,"scheduledSeconds":a.seconds,"samples":[],"host":{"platform":platform.platform(),"machine":platform.machine(),"browserChannel":a.chrome_channel}}
 INIT="""(()=>{const trace=window.fixedInputTrace={enabled:false,start:0,events:[],frames:[]};
 addEventListener('pointermove',e=>{if(!trace.enabled||!e.isTrusted)return;const coalesced=e.getCoalescedEvents?.()??[];trace.events.push({at:performance.now(),timestamp:e.timeStamp,x:e.clientX,y:e.clientY,coalesced:coalesced.length,coalescedTimestamps:coalesced.map(v=>v.timeStamp)});},true);
 let prev;requestAnimationFrame(function tick(t){if(trace.enabled&&prev!==undefined)trace.frames.push({at:t,gap:t-prev});prev=t;requestAnimationFrame(tick);});
@@ -33,8 +35,13 @@ def percentile(values,p=.95):
 async def state(page):
     return await page.evaluate("document.querySelector('#layered-stage').sceneV2Stats()")
 async def run_arm(pw,name,trial):
-    browser=await pw.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
+    browser=await pw.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"],**({"channel":a.chrome_channel} if a.chrome_channel else {}))
     try:
+        gpu={"version":browser.version}
+        try:
+            g=(await (await browser.new_browser_cdp_session()).send("SystemInfo.getInfo"))["gpu"]
+            gpu.update(renderer=g.get("auxAttributes",{}).get("glRenderer"),features=g.get("featureStatus"),devices=g.get("devices"))
+        except Exception as e:gpu["metadataError"]=str(e)
         page=await browser.new_page(viewport={"width":1536,"height":791},device_scale_factor=2.5)
         await page.add_init_script(INIT);errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
         mode=a.baseline_mode if name=="baseline" else a.candidate_mode;query=a.baseline_query if name=="baseline" else a.candidate_query
@@ -63,7 +70,7 @@ async def run_arm(pw,name,trial):
              "lastDeliveryMs":max([r["at"]-trace["start"] for r in trace["events"]] or [0]),"inputDelayP50Ms":statistics.median(delays) if delays else None,"inputDelayP95Ms":percentile(delays),"coalescedSourceCount":len(source_delays),"coalescedSourceDelayP95Ms":percentile(source_delays),
              "scheduledCallbackCount":len(frames),"scheduledCallbackP95Ms":percentile(frames),"scheduledCallbackMaxMs":max(frames or [0]),
              "drainElapsedMs":trace["stop"]-trace["start"],"drainWorldDraws":after["drawCalls"]-before["drawCalls"],"uploadPixels":after["uploadPixels"]-before["uploadPixels"],
-             "active":after["active"],"errors":errors,"events":trace["events"]}
+             "active":after["active"],"errors":errors,"browser":gpu,"events":trace["events"]}
         assert row["active"] and not errors and row["delivered"]>0,row
         return row
     finally:await browser.close()

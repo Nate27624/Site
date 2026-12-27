@@ -810,3 +810,46 @@ cache canvases across viewport/profile cases. Only create a
 prepared raw cache if source RGBA is exact; leave current original
 source and animation pipeline untouched. Syntax checked, actual
 capture pending.
+
+### Four-shape guarded world envelope opportunity
+
+The exact instance observer sampled 50–75 ordinary parked/moving
+frames per shape. Union of all visible clipped quads plus a 5%
+world-pixel guard leaves 7.58% empty on Windows 1536×791 DPR2.5,
+17.03% on narrow Mac, 31.10% on portrait phone, and 22.47% on
+ultrawide. These are geometric potential savings, not measured
+speed gains or proof of coverage for all future interactions.
+The complete raw 391-entry-per-shape evidence is preserved; its
+SHA-256 is recorded with the summary.
+
+An isolated `tools/build_world_envelope_lab.py` uses a more
+conservative envelope from all finite authored source box geometry,
+not the sampled alpha bounds. Keep the exact full logical coordinate
+system and raster density; the smaller transparent target is chosen
+only for ≥10% theoretical empty area. Native sky stays fullscreen.
+Before drawing newly visible geometry outside this guard, restore the
+native sources and rebuild the original full target. No silent clipping.
+Test `tools/check_world_envelope.py` compares the same frozen scene
+with and without the crop across four shapes and exercises overflow
+rebuild. Lab not integrated; prove visible equivalence and actual
+workload before considering any change.
+
+Raw summary:
+`results/retained-world-bounds-summary-20261227.json`.
+
+### Real Windows OS build portability and hosted Chrome verification
+
+A pinned three-build diagnostic was triggered on a separate read-only
+workflow branch. The first hosted Windows run 52078582307 built the
+prior shared artifact exactly, then exposed a Windows-specific path
+separator assertion in `waterfall_bake_integrity.py` on CPU cutouts.
+The verifier compared the OS-native string against the repository's
+POSIX manifest path. Fix to `relative_to(root).as_posix()`, preserving
+every original SHA, dimension and channel validation. A regression
+test checks both PureWindowsPath and PurePosixPath and actual original
+provenance. Applied to clean, CPU and table candidate branches.
+No runtime file changed. The second hosted run 52078959958 built all
+three exact JavaScript artifacts and passed the new path checks on real
+Windows. Chrome paired software-GL diagnostics, fixed-count coalesced
+input, and the unforced production route remain underway.
+This is Windows OS verification, not the user's physical Intel laptop.
