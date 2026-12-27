@@ -3,6 +3,7 @@
 The fixture deliberately overlaps translucent layers and exercises geometry,
 visibility, ordering, reaction-source changes, and the end of the interaction.
 """
+import os
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -20,7 +21,7 @@ Thread(target=server.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{server.server_port}/replay-fixture'
 try:
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = getattr(p,os.environ.get("REALM_BROWSER","chromium")).launch()
         page = browser.new_page()
         page.route(url, lambda r: r.fulfill(status=200, content_type='text/html', body='<!doctype html><title>Replay fixture</title>'))
         page.goto(url)
@@ -62,7 +63,7 @@ try:
             const output=canvas(W,H),reference=canvas(W,H);
             const registry={records};
             const optimized=createCanvasSceneBackend(output,registry);
-            const exact=createCanvasSceneBackend(reference,registry);
+            const exact=createCanvasSceneBackend(reference,registry,{sourceGradeCache:false});
             let misses=0,largestMean=0,largestDelta=0,localFrames=0,localDraws=0;
             function compare(frame,localized) {
                 const draw=optimized.render({cache:true,localized});
@@ -91,16 +92,18 @@ try:
                 if(frame===51){foreground.alpha=.41;foreground.geometryRevision++;}
                 if(frame===56){foreground.z=1.5;foreground.geometryRevision++;}
                 if(frame===63){paint(records[8],frame);}
+                if(frame===80||frame===96){paint(records[1],frame);paint(records[3],frame);}
                 if(frame>=75&&frame<=95)localized=false;
                 compare(frame,localized);
             }
-            const pixels=optimized.cacheStats().pixels;
+            const pixels=optimized.cacheStats().pixels,grade=optimized.cacheStats().grade;
             optimized.dispose();exact.dispose();
-            return {misses,largestMean,largestDelta,localFrames,localDraws,pixels,released:optimized.cacheStats().pixels};
+            return {misses,largestMean,largestDelta,localFrames,localDraws,pixels,grade,released:optimized.cacheStats().pixels,gradeReleased:optimized.cacheStats().grade.pixels};
         }""")
         assert result['misses'] == 0, result
         assert result['localFrames'] >= 45, result
         assert result['pixels'] <= 160*96*2 and result['released'] == 0, result
+        assert result['grade']['builds'] >= 6 and result['grade']['hits'] > 0 and result['gradeReleased'] == 0, result
         print('Localized replay preserves full composition through source changes:', result)
         browser.close()
 finally:

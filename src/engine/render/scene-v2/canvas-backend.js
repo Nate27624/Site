@@ -1,14 +1,15 @@
 import {canvas2D} from '../canvas-context.js';
+import {createSourceGradeCache} from './grade-cache.js';
 
 export const sceneOrder=(a,b)=>a.z-b.z||a.localZ-b.localZ||a.nestedZ-b.nestedZ||a.order-b.order;
 const signature=r=>r.id+':'+(r.generation??0)+':'+r.revision+':'+r.geometryRevision;
-function drawSource(ctx,r,ox=0,oy=0){
+function drawSource(ctx,r,ox=0,oy=0,graded=null){
  const [x0,y0,x1,y1,x2,y2]=r.geometry;
  ctx.setTransform((x1-x0)/r.w,(y1-y0)/r.w,(x2-x0)/r.h,(y2-y0)/r.h,x0-ox,y0-oy);
  ctx.globalAlpha=r.alpha;
- const filter=r.grade?'saturate(.76) brightness(.97) contrast(.91)':'none';
+ const filter=r.grade&&!graded?'saturate(.76) brightness(.97) contrast(.91)':'none';
  if(ctx.filter!==filter)ctx.filter=filter;
- ctx.drawImage(r.element,0,0);
+ ctx.drawImage(graded||r.element,0,0);
 }
 function extent(records,width,height){
  const xs=records.flatMap(r=>r.geometry.filter((_,i)=>i%2===0)),ys=records.flatMap(r=>r.geometry.filter((_,i)=>i%2===1));
@@ -41,10 +42,12 @@ function orderedRuns(records,history){
 // additional browser layers. The normal path builds one run per frame.
 // A localized reaction can build up to four runs in its small bounds,
 // preserving the same overall cache budget.
-export function createCanvasSceneBackend(canvas,registry){
+export function createCanvasSceneBackend(canvas,registry,{sourceGradeCache=true}={}){
  const ctx=canvas2D(canvas);if(!ctx)return null;
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';
  const history=new Map(),caches=new Map();let cachedPixels=0;
+ const gradeCache=sourceGradeCache?createSourceGradeCache(canvas.width*canvas.height*4):null;
+ const draw=(ctx,r,x=0,y=0)=>drawSource(ctx,r,x,y,r.grade?gradeCache?.get(r):null);
  // During a held interaction the same few sources often repaint for
  // dozens of frames. Reuse a single ordered replay list only while the
  // visible set and geometry are unchanged. A revision outside the current
@@ -89,7 +92,7 @@ export function createCanvasSceneBackend(canvas,registry){
   const {x,y,w,h}=replay.box;
   ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.clearRect(x,y,w,h);
   for(const run of replay.runs){
-   if(run.source)drawSource(ctx,run.source);
+   if(run.source)draw(ctx,run.source);
    else{
     ctx.resetTransform();ctx.globalAlpha=1;ctx.filter='none';
     ctx.drawImage(caches.get(run.key).canvas,x,y);
@@ -105,22 +108,23 @@ export function createCanvasSceneBackend(canvas,registry){
  function build(run,box){
   const cache=document.createElement('canvas');cache.width=box.w;cache.height=box.h;
   const g=canvas2D(cache);if(!g)return 0;
-  for(const r of run.records)drawSource(g,r,box.x,box.y);
+  for(const r of run.records)draw(g,r,box.x,box.y);
   caches.set(run.key,{...box,canvas:cache});cachedPixels+=box.w*box.h;
   return run.records.length;
  }
  return {
   kind:'canvas2d',prime:()=>true,progress:()=>({loaded:registry.count,total:registry.count}),
-  cacheStats:()=>({runs:caches.size,pixels:cachedPixels}),
+  cacheStats:()=>({runs:caches.size,pixels:cachedPixels,grade:gradeCache?.stats()??null}),
   render({cache=false,localized=false}={}){
    ctx.resetTransform();ctx.globalAlpha=1;ctx.filter='none';
    const records=registry.records.filter(r=>r.visible).sort(sceneOrder);
+   gradeCache?.retain(records);
    if(!localized)replay=null;
    const local=localized&&localDraw(records);
    if(local)return local;
    ctx.clearRect(0,0,canvas.width,canvas.height);
    let draws=0,cacheBuildDraws=0;
-   if(!cache){for(const r of records){drawSource(ctx,r);draws++;}}
+   if(!cache){for(const r of records){draw(ctx,r);draws++;}}
    else{
     const runs=orderedRuns(records,history);
     const keys=new Set(runs.filter(r=>r.retained&&r.records.length>1).map(r=>r.key));
@@ -133,12 +137,12 @@ export function createCanvasSceneBackend(canvas,registry){
      const retained=caches.get(run.key);
      if(retained){
       ctx.resetTransform();ctx.globalAlpha=1;ctx.filter='none';ctx.drawImage(retained.canvas,retained.x,retained.y);draws++;
-     }else for(const r of run.records){drawSource(ctx,r);draws++;}
+     }else for(const r of run.records){draw(ctx,r);draws++;}
     }
    }
    ctx.resetTransform();ctx.globalAlpha=1;ctx.filter='none';
    return {drawCalls:draws,uploads:0,cacheBuildDraws};
   },
-  dispose(){for(const key of caches.keys())release(key);history.clear();}
+  dispose(){for(const key of caches.keys())release(key);history.clear();gradeCache?.dispose();}
  };
 }
