@@ -1,0 +1,165 @@
+diff --git a/src/engine/render/layered-editor.js b/src/engine/render/layered-editor.js
+index e199eb9..7d39d6c 100644
+--- a/src/engine/render/layered-editor.js
++++ b/src/engine/render/layered-editor.js
+@@ -4,6 +4,7 @@ import {canvas2D} from "./canvas-context.js";
+ import {createRealmPetalGPU} from './gpu-petals.js';
+ import {createSceneSurfaceRegistry} from './scene-surfaces.js';
+ import {runtimeOptions} from '../../app/runtime-options.js';
++import {createNativeCoRegisteredPresentation} from './native-coregistered.js';
+ import {createSurfacePresentation} from "./surface-presentation.js";
+ import { assetUrl } from "../../app/asset-url.js";
+ import { registerWindmill, registerSky, registerRocket } from "../../rooms/exterior/exterior.js";
+@@ -323,6 +324,7 @@ const retainIdle=runtimeOptions.paint==='retain';stage.dataset.roomIdleRetention
+ const policy=createRoomPaintPolicy({stage,lookup:$,motion,reduce,gardenParts,pond,library,mailbox,
+  observatoryRoof,fences,getPortalAt:()=>portalAt,retainMore:retainIdle,isReady:()=>ready});
+ const presentation=createSurfacePresentation({stage,batch:runtimeOptions.batch,surface:runtimeOptions.surface,objects});
++if(runtimeOptions.measure==='native-coreg')createNativeCoRegisteredPresentation(stage);
+ const profiling=runtimeOptions.debug==='1',costs={};
+ if(profiling){stage.roomProfile=costs;stage.sceneFrameStats=sceneFrameStats;}
+ const overridePaints=new Map();
+diff --git a/src/engine/render/native-coregistered.js b/src/engine/render/native-coregistered.js
+new file mode 100644
+index 0000000..f292b27
+--- /dev/null
++++ b/src/engine/render/native-coregistered.js
+@@ -0,0 +1,111 @@
++import {canvas2D} from './canvas-context.js';
++import {onVisualPaint,isRegisteredVisual} from './visual-paint-signal.js';
++import {onSceneFrameComplete} from '../animation/frame-dispatcher.js';
++
++// These authored sub-parts share one logical box, backing density and
++// contiguous painter order. One native target per group, not a new clock.
++export const nativeCoRegisteredGroups=Object.freeze([
++ ['mail-post','mail-garden','mailbox','mail-door','mail-flag','mail-letter'],
++ ['lounge-media-bay','lounge-wii-console','lounge-snes-console'],
++ ['crystal-cabinet','cabinet-drawer-0','cabinet-drawer-1']
++]);
++export function sameCoregistration(rows){
++ return rows.length>1&&rows.every((r,i)=>r.eligible&&r.width===rows[0].width&&r.height===rows[0].height&&
++  r.geometry===rows[0].geometry&&r.index===rows[0].index+i);
++}
++const geometryKeys=['left','top','width','height','transform','transformOrigin'];
++const geometry=el=>geometryKeys.map(k=>el.style[k]).join('|');
++const signature=el=>[el.hidden,geometry(el),el.width,el.height,el.style.zIndex,el.style.opacity,el.style.rotate,el.style.scale,el.style.translate,el.style.filter,el.style.animation,el.style.clipPath,el.style.maskImage,el.style.display].join('|');
++function visible(el){
++ const s=getComputedStyle(el);
++ return !el.hidden&&s.visibility==='visible'&&s.display!=='none'&&s.opacity==='1'&&s.position==='absolute'&&
++  s.mixBlendMode==='normal'&&['filter','maskImage','clipPath','animationName','boxShadow','rotate','scale','translate'].every(k=>!s[k]||s[k]==='none');
++}
++export function createNativeCoRegisteredPresentation(stage){
++ const groups=nativeCoRegisteredGroups.map(ids=>({ids,members:[],surface:null,ctx:null,dirty:false,paints:0,copies:0,disabled:false}));
++ let pending=false,lastInput=-Infinity,terminal=false;
++ const owners=new WeakMap();
++ const permitted=()=>terminal&&!document.hidden&&!stage.classList.contains('layout-editing')&&stage.dataset.scenePainted==='true'&&stage.dataset.sceneV2==='native-fallback'&&stage.dataset.kitchenPresentation==='settled';
++ const memberObserver=new MutationObserver(records=>{
++  for(const group of groups)if(group.surface&&records.some(r=>group.members.some(m=>m.el===r.target))&&group.members.some(m=>signature(m.el)!==m.signature||m.el.style.visibility!=='hidden'))restore(group);
++  pending=true;
++ });
++ function restore(group){
++  if(!group.surface)return;
++  group.surface.remove();group.surface.width=group.surface.height=0;
++  for(const m of group.members){if(m.visibility)m.el.style.visibility=m.visibility;else m.el.style.removeProperty('visibility');}
++  for(const m of group.members)owners.delete(m.el);
++  group.surface=null;group.ctx=null;group.members=[];group.dirty=false;
++  refreshObservation();
++ }
++ function refreshObservation(){
++  memberObserver.disconnect();
++  for(const group of groups)for(const m of group.members)memberObserver.observe(m.el,{attributes:true,attributeFilter:['style','hidden','width','height']});
++ }
++ function order(){
++  return [...stage.children].filter(el=>!el.dataset.nativeCoregistered).map((el,i)=>{
++   const raw=getComputedStyle(el).zIndex,z=raw==='auto'?0:Number(raw);
++   return {el,i,z:Number.isFinite(z)?z:0};
++  }).sort((a,b)=>a.z-b.z||a.i-b.i);
++ }
++ function paint(group){
++  const g=group.ctx;if(!g)return;
++  g.clearRect(0,0,group.surface.width,group.surface.height);
++  for(const m of group.members){g.drawImage(m.el,0,0);group.copies++;}
++  group.paints++;group.dirty=false;
++ }
++ function build(group,ordered){
++  if(group.surface||group.disabled)return;
++  const rows=group.ids.map(id=>{
++   const el=document.getElementById('layered-'+id),index=ordered.findIndex(r=>r.el===el);
++   const eligible=el instanceof HTMLCanvasElement&&el.parentElement===stage&&isRegisteredVisual(el)&&stage.realmVisualReady?.(id)&&visible(el);
++   return {el,index,eligible,width:el?.width,height:el?.height,geometry:eligible?geometry(el):''};
++  }).sort((a,b)=>a.index-b.index);
++  if(!sameCoregistration(rows)||!rows[0].width||!rows[0].height||rows[0].width*rows[0].height>500000)return;
++  try{
++   const first=rows[0].el,tail=rows.at(-1).el,surface=document.createElement('canvas');
++   surface.width=first.width;surface.height=first.height;
++   const g=canvas2D(surface);if(!g)throw Error('Native group context unavailable');
++   surface.dataset.nativeCoregistered=group.ids[0];surface.setAttribute('aria-hidden','true');
++   Object.assign(surface.style,{position:'absolute',pointerEvents:'none',...Object.fromEntries(geometryKeys.map(k=>[k,first.style[k]])),zIndex:tail.style.zIndex});
++   group.surface=surface;group.ctx=g;group.members=rows.map(({el})=>({el,signature:signature(el),visibility:el.style.visibility}));
++   surface.addEventListener('contextlost',()=>{group.disabled=true;restore(group);},{once:true});
++   paint(group);tail.after(surface);
++   for(const m of group.members){m.el.style.visibility='hidden';owners.set(m.el,group);}
++   refreshObservation();
++  }catch(error){group.disabled=true;restore(group);}
++ }
++ function check(records=[]){
++  terminal=stage.dataset.sceneV2==='native-fallback'&&!!stage.sceneV2Stats?.().failure;
++  if(!permitted()){for(const group of groups)restore(group);pending=false;return;}
++  // An inserted sibling must not interleave a currently hidden run,
++  // even while the pointer is moving. Validate structure immediately.
++  if(records.some?.(r=>r.type==='childList')&&groups.some(g=>g.surface)){
++   const ordered=order();
++   for(const group of groups)if(group.surface){
++    const indexes=group.members.map(m=>ordered.findIndex(r=>r.el===m.el));
++    if(indexes[0]<0||indexes.some((v,i)=>v!==indexes[0]+i))restore(group);
++   }
++  }
++  pending=groups.some(g=>!g.surface&&!g.disabled);
++ }
++ onVisualPaint(el=>{const group=owners.get(el);if(group)group.dirty=true;});
++ onSceneFrameComplete(now=>{
++  if(!permitted()){if(groups.some(g=>g.surface))for(const group of groups)restore(group);return;}
++  if(pending&&now-lastInput>=350){
++   pending=false;const ordered=order();
++   for(const group of groups){
++    if(group.surface){const indexes=group.members.map(m=>ordered.findIndex(r=>r.el===m.el));if(indexes.some((v,i)=>v!==indexes[0]+i))restore(group);}
++    build(group,ordered);
++   }
++  }
++  for(const group of groups)if(group.dirty)try{paint(group);}catch(error){group.disabled=true;restore(group);}
++ });
++ for(const name of ['pointermove','pointerdown','keydown'])window.addEventListener(name,()=>{lastInput=performance.now();},{passive:true});
++ new MutationObserver(check).observe(stage,{attributes:true,attributeFilter:['class','data-scene-v2','data-scene-painted','data-kitchen-presentation'],childList:true});
++ stage.addEventListener('layered-layout-change',()=>{for(const group of groups)restore(group);check();});
++ document.addEventListener('visibilitychange',check);
++ stage.nativeCoregisteredStats=()=>groups.map(g=>({id:g.ids[0],members:g.members.length,paints:g.paints,copies:g.copies,disabled:g.disabled}));
++ stage.nativeCoregisteredInspectNative=()=>{for(const group of groups){group.disabled=true;restore(group);}};
++ check();
++}
+diff --git a/tests/native-coregistered.mjs b/tests/native-coregistered.mjs
+new file mode 100644
+index 0000000..aff555a
+--- /dev/null
++++ b/tests/native-coregistered.mjs
+@@ -0,0 +1,10 @@
++import assert from 'node:assert/strict';
++import {sameCoregistration,nativeCoRegisteredGroups} from '../src/engine/render/native-coregistered.js';
++const row=(index,geometry='box',width=99,height=99,eligible=true)=>({index,geometry,width,height,eligible});
++assert(sameCoregistration([row(1),row(2),row(3)]));
++assert(!sameCoregistration([row(1),row(3)]));
++assert(!sameCoregistration([row(1),row(2,'different')]));
++assert(!sameCoregistration([row(1),row(2,'box',100)]));
++assert(!sameCoregistration([row(1),row(2,'box',99,99,false)]));
++assert(nativeCoRegisteredGroups.flat().length===new Set(nativeCoRegisteredGroups.flat()).size);
++console.log('Native groups require identical backing/registration, contiguous order, no duplicate owners.');
+diff --git a/tools/runtime-files.json b/tools/runtime-files.json
+index 9e0c1a0..fc9a533 100644
+--- a/tools/runtime-files.json
++++ b/tools/runtime-files.json
+@@ -225,6 +225,7 @@
+   "src/engine/render/gpu-petals.js",
+   "src/engine/render/host-crop.js",
+   "src/engine/render/layered-editor.js",
++  "src/engine/render/native-coregistered.js",
+   "src/engine/render/paint-room-visual.js",
+   "src/engine/render/rail-material.js",
+   "src/engine/render/prepared-cutout-art.js",
