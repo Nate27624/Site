@@ -1,3 +1,5 @@
+> Historical planning record, not the current release gate. The earlier low-resolution full-scene result was rejected by the user on actual Mac hardware; it is not the selected renderer. See [current selected renderer and evidence](SELECTED_RENDERER.md) and [current sprint plan](NEXT_SPRINT_PLAN.md).
+
 # Renderer consolidation: next performance phase
 
 **Outcome:** the whole house should feel responsive on the reported

@@ -352,8 +352,9 @@ for(const event of ['lounge-wii-change','lounge-tv-change'])stage.addEventListen
  clock.invalidate();const tv=visuals.get('mountain-screen');
  tv.next=0;tv.settled=false;tv.painted=NaN;
 });
+const retainIdle=runtimeOptions.paint==='retain';stage.dataset.roomIdleRetention=retainIdle?'retained':'native';
 const policy=createRoomPaintPolicy({stage,lookup:$,motion,reduce,gardenParts,pond,library,mailbox,
- observatoryRoof,fences,getPortalAt:()=>portalAt,retainMore:runtimeOptions.paint==='retain',isReady:()=>ready});
+ observatoryRoof,fences,getPortalAt:()=>portalAt,retainMore:retainIdle,isReady:()=>ready});
 const presentation=createSurfacePresentation({stage,batch:runtimeOptions.batch,surface:runtimeOptions.surface,objects});
 const profiling=runtimeOptions.debug==='1',costs={};
 if(profiling){stage.roomProfile=costs;stage.sceneFrameStats=sceneFrameStats;}

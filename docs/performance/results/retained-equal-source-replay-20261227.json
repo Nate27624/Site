@@ -1,0 +1,1648 @@
+{
+  "baseline": {
+    "revision": "b3bda47230b4",
+    "main": "src/app/main.b3bda47230b4.js",
+    "style": "src/styles/site.b3bda47230b4.css",
+    "main_sha256": "82804766f47d9bdc562ec2695c7f8f604f5e55c11fcf73a4341556a59e26e7b2",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "candidate": {
+    "revision": "212297398c22",
+    "main": "src/app/main.212297398c22.js",
+    "style": "src/styles/site.212297398c22.css",
+    "main_sha256": "25224cf3f7317913747cec0001eeb64ab1a15e560cc89ac7536e3e6fae274012",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "softwareGL": true,
+  "profile": "same-pose source replay, scheduler held",
+  "samples": [
+    {
+      "artifact": "baseline",
+      "data": {
+        "groups": [
+          {
+            "ids": [
+              "sky-city"
+            ],
+            "samples": [
+              {
+                "t": 1,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.137,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.274,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.411,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.548,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.685,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.822,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.959,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.096,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.233,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.37,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.507,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.644,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.781,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.918,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.055,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.192,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.329,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.466,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.603,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.74,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.8770000000000002,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 4.014,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 4.151,
+                "uploads": 1,
+                "uploadPixels": 24420,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              }
+            ]
+          },
+          {
+            "ids": [
+              "star-dial"
+            ],
+            "samples": [
+              {
+                "t": 1,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.137,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.274,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.411,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.548,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.685,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.822,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.959,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.096,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.233,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.37,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.507,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.644,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.781,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.918,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.055,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.192,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.329,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.466,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.603,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.74,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.8770000000000002,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 4.014,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 4.151,
+                "uploads": 1,
+                "uploadPixels": 26656,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              }
+            ]
+          },
+          {
+            "ids": [
+              "west-isle",
+              "east-isle",
+              "sakura-isle"
+            ],
+            "samples": [
+              {
+                "t": 1,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.137,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.274,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.411,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.548,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.685,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.822,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.959,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.096,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.233,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.37,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.507,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.644,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.781,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.918,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.055,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.192,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.329,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.466,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.603,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.74,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.8770000000000002,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 4.014,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              },
+              {
+                "t": 4.151,
+                "uploads": 3,
+                "uploadPixels": 43877,
+                "vertexBytes": 0,
+                "vertexUpdates": 0,
+                "drawCalls": 1
+              }
+            ]
+          },
+          {
+            "ids": [
+              "sky-city",
+              "star-dial",
+              "west-isle",
+              "east-isle",
+              "sakura-isle",
+              "windmill",
+              "orrery"
+            ],
+            "samples": [
+              {
+                "t": 1,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.137,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.274,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.411,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.548,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.685,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.822,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.959,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.096,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.233,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.37,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.507,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.644,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.781,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.918,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.055,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.192,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.329,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.466,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.603,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.74,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.8770000000000002,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 4.014,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              },
+              {
+                "t": 4.151,
+                "uploads": 5,
+                "uploadPixels": 94953,
+                "vertexBytes": 17952,
+                "vertexUpdates": 6,
+                "drawCalls": 1
+              }
+            ]
+          }
+        ],
+        "active": true,
+        "failure": null
+      },
+      "errors": []
+    },
+    {
+      "artifact": "candidate",
+      "data": {
+        "groups": [
+          {
+            "ids": [
+              "sky-city"
+            ],
+            "samples": [
+              {
+                "t": 1,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.137,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.274,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.411,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.548,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.685,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.822,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.959,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.096,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.233,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.37,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.507,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.644,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.781,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.918,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.055,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.192,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.329,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.466,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.603,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.74,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.8770000000000002,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 4.014,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 4.151,
+                "uploads": 2,
+                "uploadPixels": 2700,
+                "vertexBytes": 10560,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              }
+            ]
+          },
+          {
+            "ids": [
+              "star-dial"
+            ],
+            "samples": [
+              {
+                "t": 1,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.137,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.274,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.411,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.548,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.685,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.822,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.959,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.096,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.233,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.37,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.507,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.644,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.781,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.918,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.055,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.192,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.329,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.466,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.603,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.74,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.8770000000000002,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 4.014,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              },
+              {
+                "t": 4.151,
+                "uploads": 1,
+                "uploadPixels": 3808,
+                "vertexBytes": 9504,
+                "vertexUpdates": 1,
+                "drawCalls": 1
+              }
+            ]
+          },
+          {
+            "ids": [
+              "west-isle",
+              "east-isle",
+              "sakura-isle"
+            ],
+            "samples": [
+              {
+                "t": 1,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.137,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.274,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.411,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.548,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.685,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.822,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.959,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.096,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.233,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.37,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.507,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.644,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.781,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.918,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.055,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.192,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.329,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.466,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.603,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.74,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.8770000000000002,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 4.014,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              },
+              {
+                "t": 4.151,
+                "uploads": 3,
+                "uploadPixels": 5009,
+                "vertexBytes": 6336,
+                "vertexUpdates": 2,
+                "drawCalls": 1
+              }
+            ]
+          },
+          {
+            "ids": [
+              "sky-city",
+              "star-dial",
+              "west-isle",
+              "east-isle",
+              "sakura-isle",
+              "windmill",
+              "orrery"
+            ],
+            "samples": [
+              {
+                "t": 1,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.137,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.274,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.411,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.548,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.685,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.822,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 1.959,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.096,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.233,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.37,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.507,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.644,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.781,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 2.918,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.055,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.192,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.329,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.466,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.603,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.74,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 3.8770000000000002,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 4.014,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              },
+              {
+                "t": 4.151,
+                "uploads": 6,
+                "uploadPixels": 11517,
+                "vertexBytes": 44352,
+                "vertexUpdates": 8,
+                "drawCalls": 1
+              }
+            ]
+          }
+        ],
+        "active": true,
+        "failure": null
+      },
+      "errors": []
+    }
+  ]
+}

@@ -1,4 +1,6 @@
-# Next eight-hour PersonalRealm performance sprint
+# Eight-hour PersonalRealm performance sprint
+
+Current evidence and progress: [SPRINT5_EVIDENCE.md](SPRINT5_EVIDENCE.md). This plan records the starting baseline and gates; completed experiments supersede its initial hypotheses.
 
 ## Starting point and release gate
 

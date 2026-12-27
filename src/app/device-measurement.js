@@ -17,6 +17,7 @@ function environment(){
  return {revision:root.dataset.realmBuild||'development',platform:navigator.userAgentData?.platform||navigator.platform,
   brands:navigator.userAgentData?.brands??null,logicalProcessors:navigator.hardwareConcurrency??null,
   viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},renderProfile:root.dataset.sceneRender,
+  roomIdleRetention:document.getElementById('layered-stage')?.dataset.roomIdleRetention??null,
   reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,visibility:document.visibilityState,
   preset:runtimePreset(requestedRuntimeOptions,root.dataset.sceneRender),flags,requestedFlags:selectedRuntimeOptions(requestedRuntimeOptions)};
 }

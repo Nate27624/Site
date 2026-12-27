@@ -1,0 +1,390 @@
+# Current sprint: source traffic and startup refinement
+
+Detailed engineering record for the clean retained candidate. See [selected renderer](SELECTED_RENDERER.md) for current production and physical-device gates. No main deployment is implied.
+
+### Next sprint: prepared waterfall ribbon implementation
+
+The deterministic veil and streak tiles are now loaded as original
+versioned lossless PNG assets instead of synchronously encoding a
+Canvas2D tile during first paint. Their decoded RGBA matches the exact
+procedural source; the prepared path requests them as soon as the room
+registers, reuses the same CSS animation and keeps its original
+duration/phase/crest. An explicit native diagnostic and a failed asset
+request still use the identical procedural fallback. The build validates
+source and tile hashes, sizes, and provenance.
+
+Exact paired startup A/B (baseline 33479cd5074f, prepared candidate
+8ab40b163b16, three cold and three warm visits each, Windows-shaped
+1536×791 CSS/DPR 2.5, hosted software GL):
+
+| Median | Cold baseline | Cold prepared | Warm baseline | Warm prepared |
+| --- | ---: | ---: | ---: | ---: |
+| First water paint max | 565 ms | 14 ms | 207 ms | 8 ms |
+| Synchronous ribbon encoding | 550 ms | 0 ms | 200 ms | 0 ms |
+| Scene painted | 8.46 s | 8.25 s | 3.23 s | 2.66 s |
+| GPU candidate active | 12.43 s | 11.67 s | 6.19 s | 5.94 s |
+| Kitchen presented | 3.03 s | 2.82 s | 1.92 s | 1.27 s |
+| Worst startup frame gap | 2.10 s | 2.12 s | 0.67 s | 0.52 s |
+
+The targeted waterfall stall disappeared across all six prepared visits
+(no tile PNG encoding); cold overall tail remains mixed, so other
+startup work remains. These are matched hosted diagnostics, not a
+physical Windows certification. The source and staged waterfall flow,
+resize, reduced-motion, PNG parity and forced-network-fallback tests
+passed on the exact artwork. Unchanged actual interaction and
+release-artifact validation is required before any public update.
+
+Raw: `results/retained-waterfall-prebake-startup-20261227.json`.
+
+### Actual texture command tradeoff (multi-region, union, full)
+
+Identical artwork and source scheduling, isolated instrumented builds,
+three alternating six-second visits per variant at the recorded Windows
+viewport and DPR, hosted software GL. These count real texSubImage2D
+calls and synchronous CPU submission time, not GPU completion.
+
+| Paired median | Multi (union pair) | Union | Multi (full pair) | Full |
+| --- | ---: | ---: | ---: | ---: |
+| Parked texture commands/draw | 40.96 | 30.40 | 41.18 | 30.05 |
+| Parked logical upload pixels/draw | 284,272 | 312,873 | 283,970 | 489,270 |
+| Parked world submissions/s | 5.88 | 6.32 | 5.56 | 6.26 |
+| Moving texture commands/draw | 42.11 | 33.64 | 45.46 | 31.14 |
+| Moving logical upload pixels/draw | 292,866 | 347,976 | 317,599 | 501,984 |
+| Moving world submissions/s | 4.97 | 5.05 | 5.00 | 4.45 |
+| Moving callback p95 | 683 ms | 567 ms | 617 ms | 1,017 ms |
+| Moving input p95 | 695 ms | 609 ms | 974 ms | 1,000 ms |
+| Moving synchronous upload submit/draw | 1.27 ms | 1.39 ms | 1.66 ms | 1.35 ms |
+
+Union reduces command count by ~20% moving but increases logical
+traffic by ~19%. Its improvement in hosted moving throughput is only
+1.6%, with mixed submission cost; full-source writes worsen moving
+throughput and long tails despite fewer calls. Neither warrants replacing
+the existing multi-region policy. Focus on eliminating unnecessary
+texture updates rather than choosing a blanket larger upload rectangle.
+Do not interpret this software renderer as physical Windows FPS.
+
+Reproduce with `tools/build_upload_policy_lab.py` and
+`tools/compare_retained_workload.py`. Exact results:
+`results/retained-upload-union-20261227.json`,
+`results/retained-upload-full-20261227.json`.
+
+### Citadel ripple mesh
+
+Original body and both cached wave-half textures are retained; six
+independent ripple quads keep the exact authored time, fade, painter
+order and island drift. The moving cascade and star use only two tiny
+exclusive mutable child textures; the static halo is retained. This
+extends the existing compositor rather than introducing another scene
+renderer or an extra visible canvas. Native context-loss restoration
+returns immediately to the same authored painter.
+
+At density 1, a changed citadel source previously transferred
+222×110 = 24,420 pixels. The new two detail tiles transfer at most
+2,700 pixels (89% lower); an unchanged pose transfers zero. At density 2
+the old source transferred 97,680 pixels (97% lower). The actual GPU vs
+native local framebuffer comparison across 12 poses plus a repeated
+pose, both densities, has worst mean premultiplied RGB error 0.036/255
+and at most 0.033% pixels over 10/255. Native frames remain unchanged
+while retained motion advances; forced context loss resumes native
+painting. Whole-world workload, interaction, and visual validation
+remain necessary.
+
+Raw: `results/retained-citadel-pixels-20261227.json`.
+
+The matched whole-world A/B uses the **same composite profile** for both
+artifacts (8ab40b163b16 vs 9f8b6d5c29d6). Three alternating six-second
+Windows-shaped software GL visits yielded parked world submissions
+6.12→5.23/s and moving 3.63→4.98/s; moving callback p95 1,017→667 ms,
+input p95 1,421→728 ms. Moving logical transfers fell 311,442→289,043
+pixels/draw, parked 269,897→290,455, and vertex bytes increased. The
+parked throughput regression and variable lab environment mean this is
+mixed whole-world timing, not a broad FPS fix, although the isolated
+source transfer saving is repeatable. All 17 actual interaction checks
+passed with 13 direct providers / 90 children, and same-pose device-size
+native fallback remained comparable (1.428/255 mean, 3.740% >10,
+strict whole-image gate still open).
+
+Raw: `results/retained-citadel-workload-20261227.json`.
+
+### Fragment policy lab: transparent fragments and receiver shadow crop
+
+An isolated experiment discarded exactly alpha-zero atlas samples and
+restricted receiver-shadow quads to the original nonzero elliptical
+footprint. A 16-pose actual GL fixture (rotated alpha art, grade, ramp,
+clip and moving shadows) differed by at most 1/255 per channel,
+worst mean 0.00318/255. That missed the fixture's strict mean threshold
+of 0.001; it was not byte-exact. The numerical change is small but no
+performance gate is waived. Three matching software-GL pairs:
+parked submissions 5.65→6.02/s, moving 4.93→5.03/s, moving
+callback p95 533→567 ms, input p95 645→751 ms. The moving tails
+worsen despite slightly higher world submissions; reject the combined
+policy as a default. Retain existing original shader and geometry.
+Reproduce with `tools/build_fragment_policy_lab.py` and
+`tools/check_fragment_policy_pixels.py`.
+
+Raw: `results/retained-fragment-both-pixels-20261227.json`,
+`results/retained-fragment-both-workload-20261227.json`.
+
+### Observatory floor-dial retained artwork
+
+The original floor-dial plinth, nine clipped lamp textures, and wall
+shadow remain immutable; lamp brightness changes are alpha-only. Only
+the expanding ellipse uses a small exclusive mutable child texture, with
+the original stroke and timing. Native rendering shares the same drawing
+operations with retained motion. A shared raster helper now handles both
+static and mutable source pixel registration, eliminating the citadel's
+bespoke detail-tile code.
+
+A real GL local pose fixture found worst mean premultiplied RGB error
+0.0381/255 at density 1, 0.0358/255 at density 2; at most 0.0863% of
+pixels exceeded 10/255. Repeated Canvas2D readbacks in an earlier version
+of the fixture switched the reference backend mid-test and inflated its
+error; using a fresh native surface per pose isolated the authored
+difference. Mutable uploads are 3,808 of 26,656 pixels at density 1
+(85.7% lower) and 14,080 of 106,624 at density 2 (86.8% lower), zero
+for an unchanged pose. Actual native painting stops while retained
+motion progresses and resumes immediately on forced context loss.
+
+Three matched whole-world software-GL pairs (city 9f8b6d5c29d6 vs dial
+dd4631e9d645) yielded parked submissions 4.41→6.62/s and moving
+4.19→5.14/s. Parked logical transfers fell 285,688→247,242
+pixels/draw; moving 306,709→291,267. Moving input p95 improved
+843→716 ms while callback p95 was 600→650 ms. These are noisy hosted
+workload measurements, not physical-device FPS. The staged artifact
+passed 65 units and all 17 trusted interactions with 14 direct sources
+and 102 children. Same-pose native fallback remained comparable to the
+previous build (mean 1.428/255, 3.740% >10); strict global gate is open.
+
+Raw: `results/retained-star-dial-pixels-20261227.json`,
+`results/retained-star-dial-workload-20261227.json`.
+
+### Native startup trace after removing waterfall encoding
+
+A separate Chromium CDP trace of the dial artifact used the native
+software compositor (not accelerated WebGL). The trace ended after the
+native scene-painted mark, not GPU activation: kitchen presented 585ms,
+scene painted 1,252ms, worst callback gap 166.6ms. First water paint
+max 23.5ms, dome crown 20.6ms, deck underside 12.7ms. Browser
+compositing remained a major cost (BeginMainFrame 992ms inclusive over
+33 calls, software DrawQuad 801ms over 9,921 calls), and nested timings
+must not be summed. This reinforces both preparation of exact static
+source art and reducing the number of native layers composited during
+boot; it does not certify the physical Windows GPU. The crown depends
+on viewport registration and the sampled light join; keep it native
+unless exact visual matching is demonstrated. The fixed deck extension
+is a candidate for an exact offline bake.
+
+### Distant islands: shared narrow-cascade descriptor
+
+West, east and cherry islands keep their original native path and
+drift. A common retained descriptor caches each original high-density
+body crop and updates only the narrow authored cascade at host density.
+At density 1 the changed texture area goes from 16,150→2,125 pixels
+(west), 9,401→1,144 (east), and 18,326→1,740 (cherry); density 2
+reductions are similarly 88–91%. An unchanged pose uploads nothing.
+All 6 source/density pose series passed, worst local mean 0.642/255,
+maximum >10 fraction 2.202%. The whole-world screenshot crops were
+examined at device scale: trees, island contours, cascade origins and
+depth order remain intact, with small edge-sampling differences;
+retained body art is slightly sharper in some places. All three
+sources resume native painting on forced context loss.
+
+Matched whole-world software GL (dd4631e9d645 vs 37a92827673e,
+three alternating pairs): parked submissions5.61→6.41/s and
+logical upload282,816→231,864 pixels/draw; moving submissions
+4.86→4.86/s, logical transfer275,726→277,875. Moving callback
+p95583→567 ms but input p95623→743 ms. No broad frame-rate win
+is claimed. All 17 trusted interactions with 17 providers/108
+children passed; the physical-sized same-pose mean was 1.450/255
+and 3.826% >10, slightly above the previous candidate (1.428,
+3.740%). The original native reference and strict global quality
+gate remain in place; no public promotion.
+
+Raw: `results/retained-distant-islands-pixels-20261227.json`,
+`results/retained-distant-islands-workload-20261227.json`.
+
+### Exact staged candidate provenance
+
+The clean integration branch stores the exact verified source trees;
+the connector-created commit identifiers differ from locally authored
+commits but their Git tree IDs match. No main deployment is implied.
+
+| Staged runtime | Verified branch commit | Exact source tree |
+| --- | --- | --- |
+| 8ab40b163b16 (prepared waterfall) | b3f0e3e17cfba9f06aa925831bfc8011d13d38b8 | fa629650759d260ddc6f0ca7435385d8147d10ce |
+| 9f8b6d5c29d6 (citadel) | 00ab1cebecbc33d3c41a6b9ab20a3f03eef38ac1 | 301fa71c9016c5565727311f9dc55744314f04bb |
+| dd4631e9d645 (floor dial) | c14580bbdb0bd4a67f3ab4aaa8b62b4701954d15 | 9723d4259ee26b8baa02167d31914d0be60b0630 |
+| 37a92827673e (distant islands) | 812835dbbe043ead941b23a2a947119e17b409d1 | b96a6ef2b38911b16e7f86718827f2d222317b9f |
+
+### Exact equal-pose source replay (no elapsed-time inference)
+
+The scheduler is held in a development-only fixture after actual scene
+startup. Each version is instructed to paint precisely the same visual
+IDs at the same 24 simulation times, then issues one real GL replay.
+This isolates resource traffic from different wall-clock callback counts
+and source cadence. Prepared waterfall baseline 49cf9ce (tree
+fa629650...) vs island candidate 888c32a (tree b96a6ef2...):
+
+| Source group | Baseline pixels/draw | Retained pixels/draw |
+| --- | ---: | ---: |
+| Citadel | 24,420 | 2,700 |
+| Floor dial | 26,656 | 3,808 |
+| Three distant islands | 43,877 | 5,009 |
+| All five + unchanged windmill and orrery | 94,953 | 11,517 |
+
+The identical source/pose sequence therefore transfers **87.9% fewer
+logical texture pixels**, from the same original art. One GL draw in
+both paths. Geometry bytes increase 17,952→44,352 per draw for the
+combined group because moving quads replace repeated rasterization.
+That makes a compact geometry representation the next structural
+target. No physical FPS is inferred from this deliberately held
+scheduler. Raw: `results/retained-equal-source-replay-20261227.json`.
+
+### Instanced quad representation lab
+
+For the city build, a single WebGL2 drawArraysInstanced sends two
+34-float descriptors per node instead of 12 duplicated 22-float
+vertices (272 vs 1,056 bytes). Original painter order, UV, masks,
+receiver shadow and grading are unchanged. Actual 16-pose GL fixture
+with parent clipping, rotation and moving shadows passed (max 1/255,
+worst mean 0.000014/255); all 17 actual trusted input steps passed
+with 13 providers / 90 children. Three paired software-GL windows
+showed parked geometry bytes49,749→13,088/draw, moving58,940→14,276
+(74–76% lower), backend submission2.46→1.95ms parked and
+1.92→1.66ms moving. But parked throughput5.97→5.31/s, moving
+4.57→4.69/s, moving callback p95533→583 and input705→829ms.
+No default switch from this mixed timing; repeat with the larger
+retained source graph, where the deterministic geometry tradeoff
+is more substantial. Keep exact visual and real-device gates.
+
+Raw: `results/retained-instance-lab-pixels-20261227.json`,
+`results/retained-instance-lab-workload-20261227.json`.
+
+### Exact original native source replay
+
+The isolated prepared-waterfall and island candidate artifacts were
+also run through the original native renderer, with normal frame
+scheduling held. At eight identical poses for each of the five changed
+sources (citadel, floor dial and three distant islands), every original
+Canvas2D RGBA SHA-256 matched exactly: **40/40 compact and 40/40 detail**.
+This confirms the actual refactored native fallback preserves its
+original art, independently of the GPU/native comparison.
+Raw: `results/retained-native-source-replay-20261227.json`.
+
+### Detail-profile idle retention experiment
+
+The existing compact policy's fourteen reviewed finite/settled sources
+were tested as the default on the detail route too, with a device-neutral
+exact policy. Actual browser checks verified no idle paints, identical
+final pose, and intermediate portal/mailbox/gear animation in both
+profiles. In three alternating matched native detail visits
+(1280×720 DPR2, hosted compositor), the fourteen sources fell from
+about 100 parked / 93 moving refreshes per second to zero. Parked
+callback rate improved 27.07→28.48 and p95 66.6→50.1ms.
+However, moving callback rate regressed in all three pairs:
+23.09→21.39, 21.35→21.03, 23.79→21.57; moving p95 was unchanged
+or worse. Total moving authored paints fell approximately 19%, but
+the physical-user experience is the real gate. Do **not** enable
+default detail retention solely from reduced paint counts. Restore
+the previous detail default; the exact opt-in `paint=retain` and
+compact policy remain, and diagnostics now explicitly report the
+effective idle retention state.
+
+Raw: `results/retained-detail-idle-policy-20261227.json`.
+
+### Canvas backing on the retained path (diagnostic)
+
+Same island artifact, same GPU composite profile and scene, the only
+change `canvas2d=native` versus `canvas2d=scene` before allocation.
+Three paired hosted software-GL runs at the recorded Windows viewport:
+
+- GPU active median 11.78→8.00s; each paired candidate was faster.
+- Parked submissions6.38→7.61/s, callback p95517→350ms.
+- Moving submissions5.45→6.50/s, callback p95483→417ms, input
+  p95589→554ms. Moving submissions improved in all three pairs.
+- Synchronous backend submit increased from1.71→6.21ms moving;
+  logical transfers remained similar. This is a backing/submission
+  tradeoff, not a texture resolution or animation-cadence change.
+
+The measured context attributes confirmed 140–142 CPU-friendly scene
+contexts, compared with 10–12 intentionally readback-oriented native
+contexts. Prior detached/all-CPU experiments in a different renderer
+also showed strong emulator-specific effects and native software
+regressions. This test suggests a real device-neutral hypothesis on the
+current retained path, but **does not certify Intel/Windows behavior**
+or justify changing the normal context defaults without visual and
+physical review. Pixel/interaction verification is pending.
+
+Raw: `results/retained-scene-backing-workload-20261227.json`.
+
+### Two-ribbon waterfall material proof (isolated)
+
+A real standalone WebGL quad composites the same two immutable
+prepared tiles with the exact CSS periods, negative phase offset,
+layer alpha, sloping clip, and 200° feather. Unlike multiplying
+the mask into each child separately, it first alpha-composites the
+two ribbons and masks the combined output. Compared to the actual
+CSS overlay at three depth/scale/DPR shapes and five phases each,
+worst full-overlay mean 0.1011/255 and 0.0352% of pixels >10.
+The close-up shows matching streak shape, density, crest feather and
+flow. This is an isolated material proof, not another visible
+production renderer. Before integrating, measure whether the original
+CSS flow contributes meaningful compositor cost; it currently
+continues smoothly even when world draws are delayed.
+
+Raw: `results/retained-waterfall-material-pixels-20261227.json`.
+
+The subsequent diagnostic hid only the native CSS flow (not the crest)
+without changing the GPU world. This is **never a release variant**.
+Three paired software-GL visits showed parked6.03→5.65 submissions/s,
+moving5.08→5.17/s, moving callback p95517→567ms and input569→716ms.
+No meaningful compositor win was observed. Therefore keep the original
+CSS flow; the near-exact GL material proof is archived for future
+consolidation only, and no animation is disabled.
+
+Raw: `results/retained-flow-overlay-diagnostic-20261227.json`.
+
+### Renderer-independent koi pose groundwork
+
+The original koi route, tail easing and segment painter now accept an
+explicit completed simulation pose. Steering, food claims, bites and
+linger timing remain in the room; painting no longer mutates those
+states. A real native raster proof used the original baked cels and the
+actual water/stone clip. Across 64 regular and edge/feeding poses, two
+moving 100×72 tiles reproduced the original full-surface koi painting
+with worst mean premultiplied RGB error 0.00097/255 and zero pixels
+above 10. Total raw tile area14,400 vs full470×130=61,100.
+This validates a possible future moving-source representation, not an
+integrated pond renderer or a claim of texture savings for the entire
+water surface (glints, rings, food, lily occlusion still matter).
+
+Raw: `results/retained-koi-tile-pixels-20261227.json`.
+
+### Repeat instancing on the larger retained graph
+
+The exact island artifact 37a92827673e and instanced lab
+4b0658370bbe contain identical art and source ownership (17 providers,
+108 child nodes). Three matching pairs:
+
+| Median | Existing vertices | Instanced quads |
+| --- | ---: | ---: |
+| Parked geometry bytes/draw | 59,443 | 14,976 |
+| Moving geometry bytes/draw | 61,578 | 16,032 |
+| Parked world submissions/s | 5.52 | 5.61 |
+| Moving world submissions/s | 4.74 | 5.42 |
+| Moving main callback p95 | 667 ms | 600 ms |
+| Moving trusted input p95 | 815 ms | 720 ms |
+
+The larger graph makes the compact representation materially useful:
+roughly 74% less geometry traffic, 14% higher moving world submission
+rate in this hosted pair, with better moving tails. Parked callback p95
+slightly worsened (517→533ms), and physical Windows remains unverified.
+All 17 trusted interactions passed. Same-pose comparison to native
+mean1.45074/255, 3.82918% >10, essentially unchanged relative to the
+original island candidate (1.44980 and 3.82554%); strict global visual
+gate remains open. The clean implementation now uses instance-oriented
+names and the same one draw, retaining the statistics contract. Final
+combined artifact validation remains required before any branch or
+preview promotion.
+
+Raw: `results/retained-islands-instance-workload-20261227.json`.

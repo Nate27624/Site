@@ -4,8 +4,8 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for,artifact
 
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--reduced',action='store_true');p.add_argument('--composite',action='store_true');p.add_argument('--mode',help='Override the experimental renderer profile');p.add_argument('--composite-sources',type=int,default=14);p.add_argument('--composite-nodes',type=int,default=102);a=p.parse_args();a.output.parent.mkdir(parents=True,exist_ok=True)
-server=server_for(a.root.resolve());result={'artifact':artifact(a.root),'softwareGL':True,'steps':[],'errors':[]}
+p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--reduced',action='store_true');p.add_argument('--composite',action='store_true');p.add_argument('--mode',help='Override the experimental renderer profile');p.add_argument('--query',default='',help='Explicit additional route flags for diagnostic validation');p.add_argument('--composite-sources',type=int,default=14);p.add_argument('--composite-nodes',type=int,default=102);a=p.parse_args();a.output.parent.mkdir(parents=True,exist_ok=True)
+server=server_for(a.root.resolve());result={'artifact':artifact(a.root),'softwareGL':True,'steps':[],'errors':[],'extraQuery':a.query}
 def save():a.output.write_text(json.dumps(result,indent=2)+'\n')
 try:
  with sync_playwright() as pw:
@@ -13,7 +13,7 @@ try:
   page=browser.new_page(viewport={'width':1024,'height':576},device_scale_factor=1,reduced_motion='reduce' if a.reduced else 'no-preference')
   page.on('pageerror',lambda e:result['errors'].append(str(e)))
   mode=a.mode or ('scene-v2-sharp-gpu-composite-lab' if a.composite else 'scene-v2-sharp-gpu-lab')
-  page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&render=light&input=frame&kitchenMasonry=baked&batch={mode}',wait_until='domcontentloaded',timeout=90000)
+  page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&render=light&input=frame&kitchenMasonry=baked&batch={mode}'+('&'+a.query.lstrip('&?') if a.query else ''),wait_until='domcontentloaded',timeout=90000)
   page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=90000)
   page.evaluate("""()=>{const s=document.querySelector('#layered-stage');window.gpuFallback=[];new MutationObserver(()=>{if(s.dataset.sceneV2==='native-fallback')window.gpuFallback.push(s.sceneV2Stats())}).observe(s,{attributes:true,attributeFilter:['data-scene-v2']});}""")
   stage=page.locator('#layered-stage');rect=stage.bounding_box()

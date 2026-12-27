@@ -1,0 +1,1636 @@
+{
+  "revision_root": "/workspace/scratch/f08db84ea4c1/realm-star-dial-candidate-dist",
+  "profile": "windows",
+  "query": "render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite-lab",
+  "scenario": "startup",
+  "cache": "cold",
+  "viewport": {
+    "width": 1536,
+    "height": 791
+  },
+  "dpr": 2.5,
+  "physical_pixels": 7593600,
+  "duration_ms": 1486.1999999997206,
+  "chromium": "156.0.8078.159",
+  "gpu": {
+    "2d_canvas": "unavailable_software",
+    "direct_rendering_display_compositor": "disabled_off_ok",
+    "gpu_compositing": "disabled_software",
+    "multiple_raster_threads": "enabled_on",
+    "opengl": "disabled_off",
+    "rasterization": "disabled_software",
+    "raw_draw": "disabled_off_ok",
+    "skia_graphite": "disabled_off",
+    "trees_in_viz": "disabled_off",
+    "video_decode": "disabled_software",
+    "video_encode": "disabled_software",
+    "vulkan": "disabled_off",
+    "webgl": "unavailable_software",
+    "webgpu": "unavailable_software",
+    "webgpu_on_vk_via_gl_interop": "disabled_off",
+    "webnn": "unavailable_software"
+  },
+  "instrumented_frame_stats": {
+    "frames": 31,
+    "elapsed_ms": 1486.2,
+    "fps": 20.9,
+    "p50_ms": 33.4,
+    "p95_ms": 83.3,
+    "max_ms": 166.6,
+    "under_20ms_fraction": 0.1613,
+    "over_100ms_fraction": 0.0323,
+    "missed_60hz": 54,
+    "sample_ok": false
+  },
+  "details": {
+    "profile": {
+      "windmill": {
+        "ms": 0.7089760630066859,
+        "max": 1.5,
+        "n": 9,
+        "pixels": 10829,
+        "totalMs": 2.3999999999068677
+      },
+      "dome-lights": {
+        "ms": 5.800000000279397,
+        "max": 5.800000000279397,
+        "n": 1,
+        "pixels": 132440,
+        "totalMs": 5.800000000279397
+      },
+      "dome-crown": {
+        "ms": 20.59999999962747,
+        "max": 20.59999999962747,
+        "n": 1,
+        "pixels": 16120,
+        "totalMs": 20.59999999962747
+      },
+      "water": {
+        "ms": 1.4721883899030328,
+        "max": 23.5,
+        "n": 32,
+        "pixels": 190400,
+        "totalMs": 44.80000000074506
+      },
+      "dome-harness": {
+        "ms": 0.6000000000931323,
+        "max": 0.6000000000931323,
+        "n": 1,
+        "pixels": 19592,
+        "totalMs": 0.6000000000931323
+      },
+      "deck-underside": {
+        "ms": 12.700000000186265,
+        "max": 12.700000000186265,
+        "n": 1,
+        "pixels": 17342,
+        "totalMs": 12.700000000186265
+      },
+      "observatory-rail": {
+        "ms": 1.7166031971150353,
+        "max": 3.7000000001862645,
+        "n": 9,
+        "pixels": 28080,
+        "totalMs": 5.300000000745058
+      },
+      "star-dial": {
+        "ms": 0.496039641098529,
+        "max": 0.7000000001862645,
+        "n": 9,
+        "pixels": 26656,
+        "totalMs": 4.000000000931323
+      },
+      "orrery": {
+        "ms": 0.3968146830606475,
+        "max": 0.5,
+        "n": 9,
+        "pixels": 51754,
+        "totalMs": 3.1000000005587935
+      },
+      "star-beam": {
+        "ms": 0.28439914303942176,
+        "max": 0.7999999998137355,
+        "n": 12,
+        "pixels": 11508,
+        "totalMs": 2.7999999998137355
+      },
+      "star-projector": {
+        "ms": 0.26285731075685864,
+        "max": 0.6000000000931323,
+        "n": 13,
+        "pixels": 18240,
+        "totalMs": 1.9999999990686774
+      },
+      "pond-lamp": {
+        "ms": 0.20323810256440372,
+        "max": 0.5,
+        "n": 12,
+        "pixels": 5796,
+        "totalMs": 1.3000000002793968
+      },
+      "portal-return": {
+        "ms": 0.39999999990686774,
+        "max": 0.39999999990686774,
+        "n": 1,
+        "pixels": 41400,
+        "totalMs": 0.39999999990686774
+      },
+      "library-arch": {
+        "ms": 0.5796654590827327,
+        "max": 1.2000000001862645,
+        "n": 9,
+        "pixels": 33300,
+        "totalMs": 2.1000000000931323
+      },
+      "library-recess": {
+        "ms": 0.5,
+        "max": 0.5,
+        "n": 1,
+        "pixels": 11036,
+        "totalMs": 0.5
+      },
+      "library-ivy": {
+        "ms": 0.14163868107374963,
+        "max": 0.39999999990686774,
+        "n": 13,
+        "pixels": 3478,
+        "totalMs": 0.8999999999068677
+      },
+      "library-vine": {
+        "ms": 0.21170445366324875,
+        "max": 0.7000000001862645,
+        "n": 13,
+        "pixels": 4950,
+        "totalMs": 1.0000000004656613
+      },
+      "reading-lamp": {
+        "ms": 0.2054390890566917,
+        "max": 0.5,
+        "n": 11,
+        "pixels": 4620,
+        "totalMs": 1
+      },
+      "observatory-library": {
+        "ms": 1.7000000001862645,
+        "max": 1.7000000001862645,
+        "n": 1,
+        "pixels": 4000,
+        "totalMs": 1.7000000001862645
+      },
+      "library-east": {
+        "ms": 0.39999999990686774,
+        "max": 0.39999999990686774,
+        "n": 1,
+        "pixels": 4000,
+        "totalMs": 0.39999999990686774
+      },
+      "lectern": {
+        "ms": 1.599999999627471,
+        "max": 1.599999999627471,
+        "n": 1,
+        "pixels": 10282,
+        "totalMs": 1.599999999627471
+      },
+      "open-journal": {
+        "ms": 1.155799931629085,
+        "max": 2.1999999997206032,
+        "n": 14,
+        "pixels": 10282,
+        "totalMs": 18.19999999832362
+      },
+      "library-dust": {
+        "ms": 0.047930663816598246,
+        "max": 0.19999999972060323,
+        "n": 11,
+        "pixels": 16274,
+        "totalMs": 0.39999999990686774
+      },
+      "brass-scope": {
+        "ms": 0.21447550193538095,
+        "max": 0.39999999990686774,
+        "n": 13,
+        "pixels": 14175,
+        "totalMs": 2.299999999348074
+      },
+      "garden-glass": {
+        "ms": 6.100000000093132,
+        "max": 6.100000000093132,
+        "n": 1,
+        "pixels": 55076,
+        "totalMs": 6.100000000093132
+      },
+      "garden-lamps": {
+        "ms": 0.15464945564241292,
+        "max": 0.3000000002793968,
+        "n": 13,
+        "pixels": 10320,
+        "totalMs": 1.5
+      },
+      "tomato-bed": {
+        "ms": 0.10400875333246846,
+        "max": 0.20000000018626451,
+        "n": 13,
+        "pixels": 10875,
+        "totalMs": 0.8999999999068677
+      },
+      "herb-bed": {
+        "ms": 0.06924125782876739,
+        "max": 0.20000000018626451,
+        "n": 12,
+        "pixels": 13741,
+        "totalMs": 1.1000000005587935
+      },
+      "garden-vines": {
+        "ms": 4.043476891104823,
+        "max": 9.300000000279397,
+        "n": 9,
+        "pixels": 46136,
+        "totalMs": 9.899999999906868
+      },
+      "study-lamp": {
+        "ms": 0.0897579397532968,
+        "max": 0.20000000018626451,
+        "n": 13,
+        "pixels": 2688,
+        "totalMs": 0.8000000002793968
+      },
+      "desk-lamp": {
+        "ms": 0.08463752915069542,
+        "max": 0.19999999972060323,
+        "n": 12,
+        "pixels": 6438,
+        "totalMs": 0.5
+      },
+      "desk-keys": {
+        "ms": 0.5,
+        "max": 0.5,
+        "n": 1,
+        "pixels": 1080,
+        "totalMs": 0.5
+      },
+      "study-books": {
+        "ms": 0.19999999972060323,
+        "max": 0.19999999972060323,
+        "n": 1,
+        "pixels": 7475,
+        "totalMs": 0.19999999972060323
+      },
+      "desk-mug": {
+        "ms": 0.1730578325220562,
+        "max": 0.5,
+        "n": 13,
+        "pixels": 1260,
+        "totalMs": 1.1000000005587935
+      },
+      "wall-vault": {
+        "ms": 0.8999999999068677,
+        "max": 0.8999999999068677,
+        "n": 1,
+        "pixels": 13630,
+        "totalMs": 0.8999999999068677
+      },
+      "crystal-cabinet": {
+        "ms": 0.2999999998137355,
+        "max": 0.2999999998137355,
+        "n": 1,
+        "pixels": 4392,
+        "totalMs": 0.2999999998137355
+      },
+      "cabinet-drawer-0": {
+        "ms": 0.10000000009313226,
+        "max": 0.10000000009313226,
+        "n": 1,
+        "pixels": 4392,
+        "totalMs": 0.10000000009313226
+      },
+      "cabinet-drawer-1": {
+        "ms": 0,
+        "max": 0,
+        "n": 1,
+        "pixels": 4392,
+        "totalMs": 0
+      },
+      "cabinet-globe": {
+        "ms": 0.11446879012452217,
+        "max": 0.19999999972060323,
+        "n": 13,
+        "pixels": 5640,
+        "totalMs": 1.0999999991618097
+      },
+      "pond-balustrade": {
+        "ms": 2.5,
+        "max": 2.5,
+        "n": 1,
+        "pixels": 57200,
+        "totalMs": 2.5
+      },
+      "stair-lamp": {
+        "ms": 0.1838514945201069,
+        "max": 0.40000000037252903,
+        "n": 12,
+        "pixels": 6004,
+        "totalMs": 1.3000000002793968
+      },
+      "study-balustrade": {
+        "ms": 3.6999999997206032,
+        "max": 3.6999999997206032,
+        "n": 1,
+        "pixels": 72900,
+        "totalMs": 3.6999999997206032
+      },
+      "balcony-light": {
+        "ms": 0.059628858312587005,
+        "max": 0.3000000002793968,
+        "n": 12,
+        "pixels": 6004,
+        "totalMs": 0.900000000372529
+      },
+      "pond-frog": {
+        "ms": 0.7999999998137355,
+        "max": 0.7999999998137355,
+        "n": 1,
+        "pixels": 1440,
+        "totalMs": 0.7999999998137355
+      },
+      "study-palm": {
+        "ms": 0.042625425502979465,
+        "max": 0.19999999972060323,
+        "n": 12,
+        "pixels": 3328,
+        "totalMs": 0.7000000001862645
+      },
+      "west-isle": {
+        "ms": 0.3501882373072061,
+        "max": 0.900000000372529,
+        "n": 11,
+        "pixels": 16150,
+        "totalMs": 1.400000000372529
+      },
+      "sky-city": {
+        "ms": 2.0940484000611876,
+        "max": 3.7000000001862645,
+        "n": 7,
+        "pixels": 24420,
+        "totalMs": 5.2999999998137355
+      },
+      "east-isle": {
+        "ms": 0.2752621623765606,
+        "max": 0.6000000000931323,
+        "n": 10,
+        "pixels": 9401,
+        "totalMs": 1.199999999254942
+      },
+      "sakura-isle": {
+        "ms": 0.12087714777117377,
+        "max": 0.2999999998137355,
+        "n": 12,
+        "pixels": 18326,
+        "totalMs": 0.6999999997206032
+      },
+      "sun-banner": {
+        "ms": 0.055741140690012986,
+        "max": 0.10000000009313226,
+        "n": 13,
+        "pixels": 11218,
+        "totalMs": 0.6000000005587935
+      },
+      "gallery-print": {
+        "ms": 0,
+        "max": 0,
+        "n": 1,
+        "pixels": 1330,
+        "totalMs": 0
+      },
+      "hanging-pot": {
+        "ms": 0.021294900019832422,
+        "max": 0.10000000009313226,
+        "n": 12,
+        "pixels": 1521,
+        "totalMs": 0.3000000002793968
+      },
+      "desk-keyboard-left": {
+        "ms": 0.40000000037252903,
+        "max": 0.40000000037252903,
+        "n": 1,
+        "pixels": 416,
+        "totalMs": 0.40000000037252903
+      },
+      "console-shadow": {
+        "ms": 0,
+        "max": 0,
+        "n": 1,
+        "pixels": 14774,
+        "totalMs": 0
+      },
+      "media-console": {
+        "ms": 1.1999999997206032,
+        "max": 1.1999999997206032,
+        "n": 1,
+        "pixels": 14036,
+        "totalMs": 1.1999999997206032
+      },
+      "lounge-media-bay": {
+        "ms": 0.10000000009313226,
+        "max": 0.10000000009313226,
+        "n": 1,
+        "pixels": 3066,
+        "totalMs": 0.10000000009313226
+      },
+      "lounge-wii-console": {
+        "ms": 0.2999999998137355,
+        "max": 0.2999999998137355,
+        "n": 1,
+        "pixels": 3066,
+        "totalMs": 0.2999999998137355
+      },
+      "lounge-snes-console": {
+        "ms": 0.3000000002793968,
+        "max": 0.3000000002793968,
+        "n": 1,
+        "pixels": 3066,
+        "totalMs": 0.3000000002793968
+      },
+      "mountain-screen": {
+        "ms": 0.47753618750549337,
+        "max": 1,
+        "n": 14,
+        "pixels": 2750,
+        "totalMs": 5.099999999627471
+      },
+      "lounge-beanbag": {
+        "ms": 0.40000000037252903,
+        "max": 0.40000000037252903,
+        "n": 1,
+        "pixels": 4779,
+        "totalMs": 0.40000000037252903
+      },
+      "napping-cat": {
+        "ms": 0.1366019196096205,
+        "max": 0.40000000037252903,
+        "n": 13,
+        "pixels": 1740,
+        "totalMs": 0.8000000007450581
+      },
+      "cat-dreams": {
+        "ms": 0.1672957072263363,
+        "max": 0.2999999998137355,
+        "n": 13,
+        "pixels": 2640,
+        "totalMs": 1.6999999997206032
+      },
+      "lab-lining": {
+        "ms": 4.100000000093132,
+        "max": 4.100000000093132,
+        "n": 1,
+        "pixels": 90270,
+        "totalMs": 4.100000000093132
+      },
+      "lab-mat": {
+        "ms": 5.199999999720603,
+        "max": 5.199999999720603,
+        "n": 1,
+        "pixels": 27360,
+        "totalMs": 5.199999999720603
+      },
+      "server-rack": {
+        "ms": 0.3958723384436428,
+        "max": 1.1999999997206032,
+        "n": 13,
+        "pixels": 12348,
+        "totalMs": 2.1999999997206032
+      },
+      "lab-shelf": {
+        "ms": 0.2999999998137355,
+        "max": 0.2999999998137355,
+        "n": 1,
+        "pixels": 4216,
+        "totalMs": 0.2999999998137355
+      },
+      "lab-vials": {
+        "ms": 0.3000000002793968,
+        "max": 0.3000000002793968,
+        "n": 1,
+        "pixels": 4180,
+        "totalMs": 0.3000000002793968
+      },
+      "lab-displays": {
+        "ms": 0.21257256259584423,
+        "max": 0.6000000000931323,
+        "n": 12,
+        "pixels": 7998,
+        "totalMs": 1.0000000004656613
+      },
+      "lab-scope": {
+        "ms": 0.07204690723178245,
+        "max": 0.19999999972060323,
+        "n": 13,
+        "pixels": 1426,
+        "totalMs": 0.39999999990686774
+      },
+      "lab-core": {
+        "ms": 0.38382957186482997,
+        "max": 0.8999999999068677,
+        "n": 13,
+        "pixels": 8505,
+        "totalMs": 3.400000000372529
+      },
+      "lab-bin": {
+        "ms": 0.19999999972060323,
+        "max": 0.19999999972060323,
+        "n": 1,
+        "pixels": 924,
+        "totalMs": 0.19999999972060323
+      },
+      "lab-shadow": {
+        "ms": 0,
+        "max": 0,
+        "n": 1,
+        "pixels": 15960,
+        "totalMs": 0
+      },
+      "lab-drawers": {
+        "ms": 0.2999999998137355,
+        "max": 0.2999999998137355,
+        "n": 1,
+        "pixels": 5760,
+        "totalMs": 0.2999999998137355
+      },
+      "lab-bench": {
+        "ms": 2.2999999998137355,
+        "max": 2.2999999998137355,
+        "n": 1,
+        "pixels": 13122,
+        "totalMs": 2.2999999998137355
+      },
+      "lab-tools": {
+        "ms": 0.4012252931885417,
+        "max": 1,
+        "n": 12,
+        "pixels": 8910,
+        "totalMs": 2.3999999999068677
+      },
+      "lab-ivy": {
+        "ms": 0.14900622474875638,
+        "max": 0.5,
+        "n": 13,
+        "pixels": 1482,
+        "totalMs": 0.7000000001862645
+      },
+      "lab-gear": {
+        "ms": 0.6000000000931323,
+        "max": 0.6000000000931323,
+        "n": 1,
+        "pixels": 6097,
+        "totalMs": 0.6000000000931323
+      },
+      "lab-planter": {
+        "ms": 0.39999999990686774,
+        "max": 0.39999999990686774,
+        "n": 1,
+        "pixels": 2744,
+        "totalMs": 0.39999999990686774
+      },
+      "lab-puppy": {
+        "ms": 0.17748884713412483,
+        "max": 0.5,
+        "n": 12,
+        "pixels": 3072,
+        "totalMs": 0.8999999999068677
+      },
+      "study-rug": {
+        "ms": 0.6000000000931323,
+        "max": 0.6000000000931323,
+        "n": 1,
+        "pixels": 25400,
+        "totalMs": 0.6000000000931323
+      },
+      "monitor-glow": {
+        "ms": 0.1050949000312206,
+        "max": 0.20000000018626451,
+        "n": 8,
+        "pixels": 35112,
+        "totalMs": 0.8999999999068677
+      },
+      "desk-succulent": {
+        "ms": 0.12197181457447862,
+        "max": 0.39999999990686774,
+        "n": 13,
+        "pixels": 782,
+        "totalMs": 0.5
+      },
+      "balcony-palm": {
+        "ms": 0.03543258738489918,
+        "max": 0.20000000018626451,
+        "n": 13,
+        "pixels": 6889,
+        "totalMs": 0.7000000006519258
+      },
+      "garden-carpet": {
+        "ms": 0.5,
+        "max": 0.5,
+        "n": 1,
+        "pixels": 11550,
+        "totalMs": 0.5
+      },
+      "garden-table": {
+        "ms": 0.2999999998137355,
+        "max": 0.2999999998137355,
+        "n": 1,
+        "pixels": 4002,
+        "totalMs": 0.2999999998137355
+      },
+      "tea-light": {
+        "ms": 0.1983441200723564,
+        "max": 0.5,
+        "n": 11,
+        "pixels": 4002,
+        "totalMs": 0.8000000002793968
+      },
+      "garden-blooms": {
+        "ms": 0.17858181456609673,
+        "max": 1,
+        "n": 13,
+        "pixels": 6693,
+        "totalMs": 1.3999999999068677
+      },
+      "garden-trail": {
+        "ms": 0.4609302642190959,
+        "max": 1.599999999627471,
+        "n": 13,
+        "pixels": 7171,
+        "totalMs": 1.7999999993480742
+      },
+      "reading-chair": {
+        "ms": 0.8000000002793968,
+        "max": 0.8000000002793968,
+        "n": 1,
+        "pixels": 5772,
+        "totalMs": 0.8000000002793968
+      },
+      "portrait": {
+        "ms": 1.3999999999068677,
+        "max": 1.3999999999068677,
+        "n": 1,
+        "pixels": 6510,
+        "totalMs": 1.3999999999068677
+      },
+      "lounge-books": {
+        "ms": 0.10000000009313226,
+        "max": 0.10000000009313226,
+        "n": 1,
+        "pixels": 2236,
+        "totalMs": 0.10000000009313226
+      },
+      "mail-post": {
+        "ms": 0.39999999990686774,
+        "max": 0.39999999990686774,
+        "n": 1,
+        "pixels": 9801,
+        "totalMs": 0.39999999990686774
+      },
+      "mail-garden": {
+        "ms": 0.6000000000931323,
+        "max": 0.6000000000931323,
+        "n": 1,
+        "pixels": 9801,
+        "totalMs": 0.6000000000931323
+      },
+      "mailbox": {
+        "ms": 0.39999999990686774,
+        "max": 0.39999999990686774,
+        "n": 1,
+        "pixels": 9801,
+        "totalMs": 0.39999999990686774
+      },
+      "mail-door": {
+        "ms": 0.20000000018626451,
+        "max": 0.20000000018626451,
+        "n": 1,
+        "pixels": 9801,
+        "totalMs": 0.20000000018626451
+      },
+      "mail-flag": {
+        "ms": 0.10000000009313226,
+        "max": 0.10000000009313226,
+        "n": 1,
+        "pixels": 9801,
+        "totalMs": 0.10000000009313226
+      },
+      "mail-letter": {
+        "ms": 0,
+        "max": 0,
+        "n": 1,
+        "pixels": 9801,
+        "totalMs": 0
+      },
+      "table-light": {
+        "ms": 0.2647852751057421,
+        "max": 0.7999999998137355,
+        "n": 12,
+        "pixels": 64800,
+        "totalMs": 3.1000000005587935
+      },
+      "pond-bank-weathering": {
+        "ms": 1.1000000000931323,
+        "max": 1.1000000000931323,
+        "n": 1,
+        "pixels": 37638,
+        "totalMs": 1.1000000000931323
+      },
+      "cherry-soil": {
+        "ms": 0.5,
+        "max": 0.5,
+        "n": 1,
+        "pixels": 8680,
+        "totalMs": 0.5
+      },
+      "cherry-soil-apron": {
+        "ms": 0.5,
+        "max": 0.5,
+        "n": 1,
+        "pixels": 3500,
+        "totalMs": 0.5
+      },
+      "tree-roots": {
+        "ms": 1.2000000001862645,
+        "max": 1.2000000001862645,
+        "n": 1,
+        "pixels": 5264,
+        "totalMs": 1.2000000001862645
+      },
+      "pond-turtle": {
+        "ms": 1.2000000001862645,
+        "max": 1.2000000001862645,
+        "n": 1,
+        "pixels": 1160,
+        "totalMs": 1.2000000001862645
+      },
+      "pond-petals": {
+        "ms": 0.9325372185724177,
+        "max": 2.6999999997206032,
+        "n": 12,
+        "pixels": 22878,
+        "totalMs": 4.100000000093132
+      },
+      "petals": {
+        "ms": 0.2574939700865383,
+        "max": 2.1999999997206032,
+        "n": 9,
+        "pixels": 62660,
+        "totalMs": 3.3000000002793968
+      },
+      "thruster": {
+        "ms": 0.10087666030733373,
+        "max": 0.20000000018626451,
+        "n": 12,
+        "pixels": 78518,
+        "totalMs": 0.7999999993480742
+      }
+    },
+    "roomScheduler": {
+      "budget": 1.5,
+      "due": 51,
+      "painted": 13,
+      "ms": 1.5
+    },
+    "player": {
+      "samples": 0,
+      "framesTotal": 0,
+      "placementsTotal": 0,
+      "movesTotal": 0,
+      "queuedMovesTotal": 0,
+      "meanMoveMs": 0,
+      "coalesced": true,
+      "meanWorkMs": 0,
+      "p95WorkMs": 0,
+      "slowFrames": 0,
+      "depthMs": 0
+    },
+    "kitchenEffectsMs": "0.40",
+    "kitchenPaintMs": "0.10",
+    "canvases": 181,
+    "pixels": 6759712
+  },
+  "metrics_delta": null,
+  "startup_metrics": {
+    "Timestamp": 2159.802523,
+    "AudioHandlers": 0,
+    "AudioWorkletProcessors": 0,
+    "Documents": 5,
+    "Frames": 5,
+    "JSEventListeners": 274,
+    "LayoutObjects": 289,
+    "MediaKeySessions": 0,
+    "MediaKeys": 0,
+    "Nodes": 2388,
+    "Resources": 33,
+    "ContextLifecycleStateObservers": 35,
+    "V8PerContextDatas": 2,
+    "WorkerGlobalScopes": 0,
+    "UACSSResources": 0,
+    "RTCPeerConnections": 0,
+    "ResourceFetchers": 5,
+    "AdSubframes": 0,
+    "DetachedScriptStates": 0,
+    "ArrayBufferContents": 4,
+    "LayoutCount": 16,
+    "RecalcStyleCount": 68,
+    "LayoutDuration": 0.025843,
+    "RecalcStyleDuration": 0.03448,
+    "DevToolsCommandDuration": 0.020605,
+    "ScriptDuration": 0.414886,
+    "V8CompileDuration": 0.00574,
+    "TaskDuration": 1.301043,
+    "TaskOtherDuration": 0.799489,
+    "ThreadTime": 1.223834,
+    "ProcessTime": 2.11,
+    "JSHeapUsedSize": 6821180,
+    "JSHeapTotalSize": 11853824,
+    "FirstMeaningfulPaint": 0,
+    "DomContentLoaded": 2158.467221,
+    "NavigationStart": 2158.30915
+  },
+  "trace_top_inclusive": [
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "ProxyMain::BeginMainFrame",
+      "inclusive_ms": 992.41,
+      "count": 33
+    },
+    {
+      "process": "GPU Process",
+      "thread": "VizCompositorThread",
+      "event": "Graphics.Pipeline",
+      "inclusive_ms": 879.93,
+      "count": 600
+    },
+    {
+      "process": "GPU Process",
+      "thread": "VizCompositorThread",
+      "event": "DisplayScheduler::OnBeginFrameDeadline",
+      "inclusive_ms": 849.84,
+      "count": 81
+    },
+    {
+      "process": "GPU Process",
+      "thread": "VizCompositorThread",
+      "event": "DisplayScheduler::DrawAndSwap",
+      "inclusive_ms": 849.57,
+      "count": 69
+    },
+    {
+      "process": "GPU Process",
+      "thread": "VizCompositorThread",
+      "event": "Display::DrawAndSwap",
+      "inclusive_ms": 849.48,
+      "count": 69
+    },
+    {
+      "process": "GPU Process",
+      "thread": "VizCompositorThread",
+      "event": "DirectRenderer::DrawFrame",
+      "inclusive_ms": 822.77,
+      "count": 69
+    },
+    {
+      "process": "GPU Process",
+      "thread": "VizCompositorThread",
+      "event": "DirectRenderer::DrawRenderPass",
+      "inclusive_ms": 820.75,
+      "count": 457
+    },
+    {
+      "process": "GPU Process",
+      "thread": "VizCompositorThread",
+      "event": "SoftwareRenderer::DoDrawQuad",
+      "inclusive_ms": 800.62,
+      "count": 9921
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "LayerTreeHost::DoUpdateLayers",
+      "inclusive_ms": 491.85,
+      "count": 32
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "AsyncTask Run",
+      "inclusive_ms": 440.34,
+      "count": 239
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "FunctionCall",
+      "inclusive_ms": 386.55,
+      "count": 233
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "WebFrameWidgetImpl::BeginMainFrame",
+      "inclusive_ms": 375.56,
+      "count": 33
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Blink.Animate.UpdateTime",
+      "inclusive_ms": 355.07,
+      "count": 33
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "PageAnimator::serviceScriptedAnimations",
+      "inclusive_ms": 354.82,
+      "count": 34
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "FrameRequestCallbackCollection::ExecuteFrameCallbacks",
+      "inclusive_ms": 352.81,
+      "count": 34
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "FireAnimationFrame",
+      "inclusive_ms": 352.79,
+      "count": 117
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "SoftwareImageDecodeTaskImpl::RunOnWorkerThread",
+      "inclusive_ms": 270.14,
+      "count": 100
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "SoftwareImageDecodeCache::DecodeImageInTask",
+      "inclusive_ms": 267.79,
+      "count": 100
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "DecodingImageGenerator::getPixels",
+      "inclusive_ms": 248.83,
+      "count": 26
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "ImageFrameGenerator::decodeAndScale",
+      "inclusive_ms": 248.63,
+      "count": 26
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Canvas2DResourceProvider::ProduceCanvasResource",
+      "inclusive_ms": 247.75,
+      "count": 3304
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "ImageFrameGenerator::decode",
+      "inclusive_ms": 247.64,
+      "count": 26
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "ImageDecoder::DecodeFrameBufferAtIndex",
+      "inclusive_ms": 247.46,
+      "count": 26
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "ImageController::ProcessNextImageDecodeOnWorkerThread",
+      "inclusive_ms": 221.0,
+      "count": 37
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "RasterizerTaskImpl::RunOnWorkerThread",
+      "inclusive_ms": 166.48,
+      "count": 348
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "RasterTask",
+      "inclusive_ms": 164.3,
+      "count": 348
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "Graphics.Pipeline",
+      "inclusive_ms": 163.56,
+      "count": 243
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "ZeroCopyRasterBuffer::Playback",
+      "inclusive_ms": 162.91,
+      "count": 348
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "ImageDecoder::DecodeFrameBufferAtIndex",
+      "inclusive_ms": 152.33,
+      "count": 15
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "CanvasRenderingContext2D::FinalizeFrame",
+      "inclusive_ms": 149.2,
+      "count": 634
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "DisplayItemList::Raster",
+      "inclusive_ms": 144.37,
+      "count": 348
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "DecodingImageGenerator::getPixels",
+      "inclusive_ms": 142.74,
+      "count": 13
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "ImageFrameGenerator::decodeAndScale",
+      "inclusive_ms": 142.61,
+      "count": 13
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "ImageFrameGenerator::decode",
+      "inclusive_ms": 141.89,
+      "count": 13
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "GpuChannelHost::VerifyFlush",
+      "inclusive_ms": 112.02,
+      "count": 804
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "ProxyImpl::ScheduledActionDraw",
+      "inclusive_ms": 100.36,
+      "count": 74
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "MainFrame.Draw",
+      "inclusive_ms": 100.22,
+      "count": 74
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "WebFrameWidgetImpl::UpdateLifecycle",
+      "inclusive_ms": 80.72,
+      "count": 33
+    },
+    {
+      "process": "GPU Process",
+      "thread": "VizCompositorThread",
+      "event": "DelayBasedBeginFrameSource::OnTimerTick",
+      "inclusive_ms": 71.73,
+      "count": 86
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "PendingScript::ExecuteScriptBlock",
+      "inclusive_ms": 65.82,
+      "count": 12
+    },
+    {
+      "process": "GPU Process",
+      "thread": "VizCompositorThread",
+      "event": "DisplayScheduler::BeginFrame",
+      "inclusive_ms": 65.74,
+      "count": 85
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "GetImageData",
+      "inclusive_ms": 63.38,
+      "count": 13
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "HTMLParserScriptRunner ExecuteScript",
+      "inclusive_ms": 61.02,
+      "count": 2
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "HTMLDocumentParser::NotifyScriptLoaded",
+      "inclusive_ms": 58.91,
+      "count": 1
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "HTMLParserScriptRunner::executeScriptsWaitingForParsing",
+      "inclusive_ms": 58.02,
+      "count": 5
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "ResponseBodyLoader::OnStateChange",
+      "inclusive_ms": 54.71,
+      "count": 107
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "LocalFrameView::UpdateStyleAndLayout",
+      "inclusive_ms": 54.32,
+      "count": 1069
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "v8.evaluateModule",
+      "inclusive_ms": 48.66,
+      "count": 1
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "LocalFrameView::RunPaintLifecyclePhase",
+      "inclusive_ms": 48.12,
+      "count": 35
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "LocalFrameView::RunStyleAndLayoutLifecyclePhases",
+      "inclusive_ms": 39.2,
+      "count": 48
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Blink.Style.UpdateTime",
+      "inclusive_ms": 37.22,
+      "count": 69
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "UpdateLayoutTree",
+      "inclusive_ms": 36.3,
+      "count": 74
+    },
+    {
+      "process": "GPU Process",
+      "thread": "CrGpuMain",
+      "event": "Scheduler::RunTask",
+      "inclusive_ms": 34.94,
+      "count": 1397
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "ProxyMain::BeginMainFrame::commit",
+      "inclusive_ms": 32.79,
+      "count": 32
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "ImageResourceContent::updateImage",
+      "inclusive_ms": 31.84,
+      "count": 67
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "LayerTreeHost::WaitForCommitCompletion",
+      "inclusive_ms": 31.82,
+      "count": 33
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Document::updateStyle",
+      "inclusive_ms": 31.67,
+      "count": 74
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "ResponseBodyLoader::DidFinishLoadingBody",
+      "inclusive_ms": 31.39,
+      "count": 36
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "BackgroundJSStreamManager::RunScriptStreamingTask",
+      "inclusive_ms": 31.14,
+      "count": 1
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "v8.parseOnBackground",
+      "inclusive_ms": 31.11,
+      "count": 1
+    }
+  ],
+  "javascript_top_self": [
+    {
+      "function": "(program)",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 814.9
+    },
+    {
+      "function": "(idle)",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 171.56
+    },
+    {
+      "function": "(anonymous)",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 126,
+      "self_ms": 62.7
+    },
+    {
+      "function": "D",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 126,
+      "self_ms": 49.0
+    },
+    {
+      "function": "(garbage collector)",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 21.09
+    },
+    {
+      "function": "s",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 126,
+      "self_ms": 20.93
+    },
+    {
+      "function": "Ns",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 176,
+      "self_ms": 17.45
+    },
+    {
+      "function": "y",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 126,
+      "self_ms": 14.24
+    },
+    {
+      "function": "s",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 0,
+      "self_ms": 12.04
+    },
+    {
+      "function": "(anonymous)",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 65,
+      "self_ms": 11.89
+    },
+    {
+      "function": "l",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 176,
+      "self_ms": 8.95
+    },
+    {
+      "function": "xi",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 126,
+      "self_ms": 8.89
+    },
+    {
+      "function": "$",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 65,
+      "self_ms": 8.76
+    },
+    {
+      "function": "s.<computed>",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 126,
+      "self_ms": 7.94
+    },
+    {
+      "function": "(anonymous)",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 0,
+      "self_ms": 7.73
+    },
+    {
+      "function": "Pa",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 126,
+      "self_ms": 7.09
+    },
+    {
+      "function": "P",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 126,
+      "self_ms": 6.78
+    },
+    {
+      "function": "c",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 176,
+      "self_ms": 5.75
+    },
+    {
+      "function": "Qi",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 126,
+      "self_ms": 5.64
+    },
+    {
+      "function": "w",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 65,
+      "self_ms": 5.52
+    },
+    {
+      "function": "pn",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 65,
+      "self_ms": 5.49
+    },
+    {
+      "function": "no",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 29,
+      "self_ms": 5.36
+    },
+    {
+      "function": "r",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 126,
+      "self_ms": 5.27
+    },
+    {
+      "function": "f",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 29,
+      "self_ms": 4.79
+    },
+    {
+      "function": "dl",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 176,
+      "self_ms": 4.56
+    },
+    {
+      "function": "ni",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 65,
+      "self_ms": 4.38
+    },
+    {
+      "function": "oe",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 65,
+      "self_ms": 4.34
+    },
+    {
+      "function": "jo",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 65,
+      "self_ms": 4.32
+    },
+    {
+      "function": "w.dirtyRegion",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 176,
+      "self_ms": 3.61
+    },
+    {
+      "function": "c",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 65,
+      "self_ms": 3.6
+    },
+    {
+      "function": "sr",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 176,
+      "self_ms": 3.53
+    },
+    {
+      "function": "h",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 3,
+      "self_ms": 3.5
+    },
+    {
+      "function": "Z",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 126,
+      "self_ms": 3.32
+    },
+    {
+      "function": "U",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 3,
+      "self_ms": 3.28
+    },
+    {
+      "function": "ii",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 126,
+      "self_ms": 3.28
+    },
+    {
+      "function": "bl",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 176,
+      "self_ms": 3.26
+    },
+    {
+      "function": "U",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 126,
+      "self_ms": 3.25
+    },
+    {
+      "function": "M",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 176,
+      "self_ms": 3.24
+    },
+    {
+      "function": "l",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 126,
+      "self_ms": 3.24
+    },
+    {
+      "function": "Nl",
+      "url": "http://127.0.0.1:45381/src/app/main.dd4631e9d645.js",
+      "line": 65,
+      "self_ms": 3.16
+    }
+  ],
+  "errors": [],
+  "startup_marks": [
+    {
+      "name": "realm-house-ready",
+      "time": 171.1999999997206
+    },
+    {
+      "name": "realm-kitchen-rig-ready",
+      "time": 446.59999999962747
+    },
+    {
+      "name": "realm-furniture-ready",
+      "time": 492.89999999990687
+    },
+    {
+      "name": "realm-kitchen-ready",
+      "time": 585
+    },
+    {
+      "name": "realm-kitchen-presented",
+      "time": 585.0999999996275
+    },
+    {
+      "name": "realm-room-painted",
+      "time": 1252.1999999997206
+    },
+    {
+      "name": "realm-scene-painted",
+      "time": 1252.2999999998137
+    }
+  ],
+  "startup_long_tasks": [
+    {
+      "start": 100,
+      "duration": 58
+    },
+    {
+      "start": 349.29999999981374,
+      "duration": 57
+    },
+    {
+      "start": 493,
+      "duration": 76
+    },
+    {
+      "start": 591.0999999996275,
+      "duration": 51
+    },
+    {
+      "start": 1285.2999999998137,
+      "duration": 74
+    }
+  ],
+  "startup_phases": [
+    {
+      "from": "navigation",
+      "to": "realm-house-ready",
+      "start_ms": 0.0,
+      "end_ms": 171.1999999997206,
+      "duration_ms": 171.2,
+      "long_task_overlap_ms": 58
+    },
+    {
+      "from": "realm-house-ready",
+      "to": "realm-kitchen-rig-ready",
+      "start_ms": 171.1999999997206,
+      "end_ms": 446.59999999962747,
+      "duration_ms": 275.4,
+      "long_task_overlap_ms": 57.0
+    },
+    {
+      "from": "realm-kitchen-rig-ready",
+      "to": "realm-furniture-ready",
+      "start_ms": 446.59999999962747,
+      "end_ms": 492.89999999990687,
+      "duration_ms": 46.3,
+      "long_task_overlap_ms": 0
+    },
+    {
+      "from": "realm-furniture-ready",
+      "to": "realm-kitchen-ready",
+      "start_ms": 492.89999999990687,
+      "end_ms": 585,
+      "duration_ms": 92.1,
+      "long_task_overlap_ms": 76
+    },
+    {
+      "from": "realm-kitchen-ready",
+      "to": "realm-kitchen-presented",
+      "start_ms": 585,
+      "end_ms": 585.0999999996275,
+      "duration_ms": 0.1,
+      "long_task_overlap_ms": 0
+    },
+    {
+      "from": "realm-kitchen-presented",
+      "to": "realm-room-painted",
+      "start_ms": 585.0999999996275,
+      "end_ms": 1252.1999999997206,
+      "duration_ms": 667.1,
+      "long_task_overlap_ms": 51.0
+    },
+    {
+      "from": "realm-room-painted",
+      "to": "realm-scene-painted",
+      "start_ms": 1252.1999999997206,
+      "end_ms": 1252.2999999998137,
+      "duration_ms": 0.1,
+      "long_task_overlap_ms": 0
+    },
+    {
+      "from": "realm-scene-painted",
+      "to": "sample-end",
+      "start_ms": 1252.2999999998137,
+      "end_ms": 1486.1999999997206,
+      "duration_ms": 233.9,
+      "long_task_overlap_ms": 74.0
+    }
+  ]
+}

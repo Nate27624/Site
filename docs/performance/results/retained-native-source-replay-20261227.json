@@ -1,0 +1,752 @@
+{
+  "baseline": {
+    "revision": "b3bda47230b4",
+    "main": "src/app/main.b3bda47230b4.js",
+    "style": "src/styles/site.b3bda47230b4.css",
+    "main_sha256": "82804766f47d9bdc562ec2695c7f8f604f5e55c11fcf73a4341556a59e26e7b2",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "candidate": {
+    "revision": "212297398c22",
+    "main": "src/app/main.212297398c22.js",
+    "style": "src/styles/site.212297398c22.css",
+    "main_sha256": "25224cf3f7317913747cec0001eeb64ab1a15e560cc89ac7536e3e6fae274012",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "samples": [
+    {
+      "profile": "light",
+      "rows": [
+        {
+          "id": "sky-city",
+          "time": 0,
+          "width": 222,
+          "height": 110,
+          "sha": "7d2d919776ebaeec1c4696d90979fe9bb13ac979cc34886237f9a72751bf9e69",
+          "candidateSHA": "7d2d919776ebaeec1c4696d90979fe9bb13ac979cc34886237f9a72751bf9e69",
+          "exact": true
+        },
+        {
+          "id": "star-dial",
+          "time": 0,
+          "width": 238,
+          "height": 112,
+          "sha": "e9ef81f88a025937942f61fd538db4533fcb915e393da94152c3f1f447557c24",
+          "candidateSHA": "e9ef81f88a025937942f61fd538db4533fcb915e393da94152c3f1f447557c24",
+          "exact": true
+        },
+        {
+          "id": "west-isle",
+          "time": 0,
+          "width": 95,
+          "height": 170,
+          "sha": "9885d2f2d2face9bac106b48707c6b0caa9c6faa66442d84c16b6927249764e0",
+          "candidateSHA": "9885d2f2d2face9bac106b48707c6b0caa9c6faa66442d84c16b6927249764e0",
+          "exact": true
+        },
+        {
+          "id": "east-isle",
+          "time": 0,
+          "width": 79,
+          "height": 119,
+          "sha": "cddd892e300d90eb07b2dabecb5fb24cebbb65457661e9c6abfe6664f673a5ed",
+          "candidateSHA": "cddd892e300d90eb07b2dabecb5fb24cebbb65457661e9c6abfe6664f673a5ed",
+          "exact": true
+        },
+        {
+          "id": "sakura-isle",
+          "time": 0,
+          "width": 119,
+          "height": 154,
+          "sha": "d387eb7ebc631448a72a378949d9fb63a934221b67898ece5c867c5630df23fe",
+          "candidateSHA": "d387eb7ebc631448a72a378949d9fb63a934221b67898ece5c867c5630df23fe",
+          "exact": true
+        },
+        {
+          "id": "sky-city",
+          "time": 0.27,
+          "width": 222,
+          "height": 110,
+          "sha": "61db11ad3429b8c582a78be32aea378e24b0243ee8b8afb51a4dbf63771d173c",
+          "candidateSHA": "61db11ad3429b8c582a78be32aea378e24b0243ee8b8afb51a4dbf63771d173c",
+          "exact": true
+        },
+        {
+          "id": "star-dial",
+          "time": 0.27,
+          "width": 238,
+          "height": 112,
+          "sha": "31abbb07996bd4c18efdcc161866e1ba813aa716ada3ec649fba36850dcca607",
+          "candidateSHA": "31abbb07996bd4c18efdcc161866e1ba813aa716ada3ec649fba36850dcca607",
+          "exact": true
+        },
+        {
+          "id": "west-isle",
+          "time": 0.27,
+          "width": 95,
+          "height": 170,
+          "sha": "6213f73bbdb068c0a9e5ba7492c480bec8e24e5742ed106add46abf5c5a26415",
+          "candidateSHA": "6213f73bbdb068c0a9e5ba7492c480bec8e24e5742ed106add46abf5c5a26415",
+          "exact": true
+        },
+        {
+          "id": "east-isle",
+          "time": 0.27,
+          "width": 79,
+          "height": 119,
+          "sha": "8ee4d48dfc1c9c265413ad097650cc5e3d31ab1cd05b69629e36d075f6f2cec5",
+          "candidateSHA": "8ee4d48dfc1c9c265413ad097650cc5e3d31ab1cd05b69629e36d075f6f2cec5",
+          "exact": true
+        },
+        {
+          "id": "sakura-isle",
+          "time": 0.27,
+          "width": 119,
+          "height": 154,
+          "sha": "d17357fb1d6dd336bbb123e32e4e9e73bb29f215b51435aed6a2850485aabb99",
+          "candidateSHA": "d17357fb1d6dd336bbb123e32e4e9e73bb29f215b51435aed6a2850485aabb99",
+          "exact": true
+        },
+        {
+          "id": "sky-city",
+          "time": 1.2,
+          "width": 222,
+          "height": 110,
+          "sha": "e3aed3dab6a206cd58953b6fdc27b93dc67ae2fa3d99bd38bacb2c355e14cb11",
+          "candidateSHA": "e3aed3dab6a206cd58953b6fdc27b93dc67ae2fa3d99bd38bacb2c355e14cb11",
+          "exact": true
+        },
+        {
+          "id": "star-dial",
+          "time": 1.2,
+          "width": 238,
+          "height": 112,
+          "sha": "d35e093ae5624011270c13ed3f5db546b8de5c39cd2aab3f4f690157b5a3eb7a",
+          "candidateSHA": "d35e093ae5624011270c13ed3f5db546b8de5c39cd2aab3f4f690157b5a3eb7a",
+          "exact": true
+        },
+        {
+          "id": "west-isle",
+          "time": 1.2,
+          "width": 95,
+          "height": 170,
+          "sha": "e9b9987d8f7fc1d9ea64fcd03be2da6cea9c289d1756d4bc814e26d113226c42",
+          "candidateSHA": "e9b9987d8f7fc1d9ea64fcd03be2da6cea9c289d1756d4bc814e26d113226c42",
+          "exact": true
+        },
+        {
+          "id": "east-isle",
+          "time": 1.2,
+          "width": 79,
+          "height": 119,
+          "sha": "c38fc02fb17022f37f9b92d0a53ff486e7d5dc3df715ac781f0720cccb78e4ce",
+          "candidateSHA": "c38fc02fb17022f37f9b92d0a53ff486e7d5dc3df715ac781f0720cccb78e4ce",
+          "exact": true
+        },
+        {
+          "id": "sakura-isle",
+          "time": 1.2,
+          "width": 119,
+          "height": 154,
+          "sha": "71558f78b94811cab174dd355cdf6a6a4955affeb22a21c47724335d5eafbcf5",
+          "candidateSHA": "71558f78b94811cab174dd355cdf6a6a4955affeb22a21c47724335d5eafbcf5",
+          "exact": true
+        },
+        {
+          "id": "sky-city",
+          "time": 3.4,
+          "width": 222,
+          "height": 110,
+          "sha": "6746e3f5e75491d93232a46d9f8182848167264d4839296fba0b166b55619514",
+          "candidateSHA": "6746e3f5e75491d93232a46d9f8182848167264d4839296fba0b166b55619514",
+          "exact": true
+        },
+        {
+          "id": "star-dial",
+          "time": 3.4,
+          "width": 238,
+          "height": 112,
+          "sha": "4a249035b3ce026c240537f5ee47efeb5d0b6380388d40d20dda971701f1ca24",
+          "candidateSHA": "4a249035b3ce026c240537f5ee47efeb5d0b6380388d40d20dda971701f1ca24",
+          "exact": true
+        },
+        {
+          "id": "west-isle",
+          "time": 3.4,
+          "width": 95,
+          "height": 170,
+          "sha": "ffc87cc8df65418b05e43aeea378629991c02dd9ede40cfd211c375e2aec0e7f",
+          "candidateSHA": "ffc87cc8df65418b05e43aeea378629991c02dd9ede40cfd211c375e2aec0e7f",
+          "exact": true
+        },
+        {
+          "id": "east-isle",
+          "time": 3.4,
+          "width": 79,
+          "height": 119,
+          "sha": "30eeb757800b49de1433ef8b04dff7e7591fb4e6038ef78a91d93fa44aa02bf0",
+          "candidateSHA": "30eeb757800b49de1433ef8b04dff7e7591fb4e6038ef78a91d93fa44aa02bf0",
+          "exact": true
+        },
+        {
+          "id": "sakura-isle",
+          "time": 3.4,
+          "width": 119,
+          "height": 154,
+          "sha": "dfb098734746590bc209ec5259f021b21cc53e7ec01aec4dc01b5a0d29b7d300",
+          "candidateSHA": "dfb098734746590bc209ec5259f021b21cc53e7ec01aec4dc01b5a0d29b7d300",
+          "exact": true
+        },
+        {
+          "id": "sky-city",
+          "time": 7.5,
+          "width": 222,
+          "height": 110,
+          "sha": "4e70cf3b3fd44d2b4f8c4a4faf2f16c241562073410b962e85df9ea086fa0dec",
+          "candidateSHA": "4e70cf3b3fd44d2b4f8c4a4faf2f16c241562073410b962e85df9ea086fa0dec",
+          "exact": true
+        },
+        {
+          "id": "star-dial",
+          "time": 7.5,
+          "width": 238,
+          "height": 112,
+          "sha": "ef46592c056d71e8c61390849e782186e8050b078c3fd7fbafce9cae797dcd64",
+          "candidateSHA": "ef46592c056d71e8c61390849e782186e8050b078c3fd7fbafce9cae797dcd64",
+          "exact": true
+        },
+        {
+          "id": "west-isle",
+          "time": 7.5,
+          "width": 95,
+          "height": 170,
+          "sha": "3f24b6d6dee390dd39eb9725724b01802a0ce8f7abd68691c6e969f6b2662cf6",
+          "candidateSHA": "3f24b6d6dee390dd39eb9725724b01802a0ce8f7abd68691c6e969f6b2662cf6",
+          "exact": true
+        },
+        {
+          "id": "east-isle",
+          "time": 7.5,
+          "width": 79,
+          "height": 119,
+          "sha": "7a373dc8452df72c3856d9ba7642f0f40a2d60e3fc1ab3e3373db85c7bb782ad",
+          "candidateSHA": "7a373dc8452df72c3856d9ba7642f0f40a2d60e3fc1ab3e3373db85c7bb782ad",
+          "exact": true
+        },
+        {
+          "id": "sakura-isle",
+          "time": 7.5,
+          "width": 119,
+          "height": 154,
+          "sha": "657c4220e187559fa6ebfb93a92f1b8d3a38702e6011ee303349937d92045027",
+          "candidateSHA": "657c4220e187559fa6ebfb93a92f1b8d3a38702e6011ee303349937d92045027",
+          "exact": true
+        },
+        {
+          "id": "sky-city",
+          "time": 15.7,
+          "width": 222,
+          "height": 110,
+          "sha": "5015e62991b0b69bba269ff284bddcabd161953295babb9fef854297699fccbb",
+          "candidateSHA": "5015e62991b0b69bba269ff284bddcabd161953295babb9fef854297699fccbb",
+          "exact": true
+        },
+        {
+          "id": "star-dial",
+          "time": 15.7,
+          "width": 238,
+          "height": 112,
+          "sha": "bfbaf5a2f7e98fb8aa09791626646b61cdeacc798f7d642cfc82a1165ed72414",
+          "candidateSHA": "bfbaf5a2f7e98fb8aa09791626646b61cdeacc798f7d642cfc82a1165ed72414",
+          "exact": true
+        },
+        {
+          "id": "west-isle",
+          "time": 15.7,
+          "width": 95,
+          "height": 170,
+          "sha": "a71178ea9458f6d4ab7d8474db667ca0f44b60ddfe0589db7889f2c9fb1c68d0",
+          "candidateSHA": "a71178ea9458f6d4ab7d8474db667ca0f44b60ddfe0589db7889f2c9fb1c68d0",
+          "exact": true
+        },
+        {
+          "id": "east-isle",
+          "time": 15.7,
+          "width": 79,
+          "height": 119,
+          "sha": "7e905ac81f01d13ec076e4e66105ca1c65729a8c01cf8d855fa6ba925a22f9ea",
+          "candidateSHA": "7e905ac81f01d13ec076e4e66105ca1c65729a8c01cf8d855fa6ba925a22f9ea",
+          "exact": true
+        },
+        {
+          "id": "sakura-isle",
+          "time": 15.7,
+          "width": 119,
+          "height": 154,
+          "sha": "b2bee0a7f38bd9d8589fa925c318e1744cab648cb56ba9a496e8ecc36adb3347",
+          "candidateSHA": "b2bee0a7f38bd9d8589fa925c318e1744cab648cb56ba9a496e8ecc36adb3347",
+          "exact": true
+        },
+        {
+          "id": "sky-city",
+          "time": 21.1,
+          "width": 222,
+          "height": 110,
+          "sha": "cd66a0d7edb1c6097adbcb02d97fa1e84bd3e14a17ea2bb3f8071be38b87c4f8",
+          "candidateSHA": "cd66a0d7edb1c6097adbcb02d97fa1e84bd3e14a17ea2bb3f8071be38b87c4f8",
+          "exact": true
+        },
+        {
+          "id": "star-dial",
+          "time": 21.1,
+          "width": 238,
+          "height": 112,
+          "sha": "52f1e1d886d39e6c6393ea72beab0b88661c4b7c022b130be754e04c2a4dc081",
+          "candidateSHA": "52f1e1d886d39e6c6393ea72beab0b88661c4b7c022b130be754e04c2a4dc081",
+          "exact": true
+        },
+        {
+          "id": "west-isle",
+          "time": 21.1,
+          "width": 95,
+          "height": 170,
+          "sha": "04636516ca628c767974546d70788bd5f892b69d6f9e80bf5a55b6bf7d389f3b",
+          "candidateSHA": "04636516ca628c767974546d70788bd5f892b69d6f9e80bf5a55b6bf7d389f3b",
+          "exact": true
+        },
+        {
+          "id": "east-isle",
+          "time": 21.1,
+          "width": 79,
+          "height": 119,
+          "sha": "6cc14052915ef5ba5b231996ba98ca1b87ed5d32be1c632897a3047791c32b70",
+          "candidateSHA": "6cc14052915ef5ba5b231996ba98ca1b87ed5d32be1c632897a3047791c32b70",
+          "exact": true
+        },
+        {
+          "id": "sakura-isle",
+          "time": 21.1,
+          "width": 119,
+          "height": 154,
+          "sha": "1e868f70bbbf26dd252ccda0dd831d5b6bd3367ab10221fe7e1bbc7a307ab613",
+          "candidateSHA": "1e868f70bbbf26dd252ccda0dd831d5b6bd3367ab10221fe7e1bbc7a307ab613",
+          "exact": true
+        },
+        {
+          "id": "sky-city",
+          "time": 40,
+          "width": 222,
+          "height": 110,
+          "sha": "6b37530404c281e9e81ed643495a1a11801da15b4607ab9e747186d91ef14420",
+          "candidateSHA": "6b37530404c281e9e81ed643495a1a11801da15b4607ab9e747186d91ef14420",
+          "exact": true
+        },
+        {
+          "id": "star-dial",
+          "time": 40,
+          "width": 238,
+          "height": 112,
+          "sha": "b24c9d0a4be3d71d782aed93900d9aa3623d8574717ea65e3317d28a4b9d15c4",
+          "candidateSHA": "b24c9d0a4be3d71d782aed93900d9aa3623d8574717ea65e3317d28a4b9d15c4",
+          "exact": true
+        },
+        {
+          "id": "west-isle",
+          "time": 40,
+          "width": 95,
+          "height": 170,
+          "sha": "1c1a31f7dd69b10a45940e00aad923b3f8c29e15451db69c9615fec7ebd403ca",
+          "candidateSHA": "1c1a31f7dd69b10a45940e00aad923b3f8c29e15451db69c9615fec7ebd403ca",
+          "exact": true
+        },
+        {
+          "id": "east-isle",
+          "time": 40,
+          "width": 79,
+          "height": 119,
+          "sha": "764b4e0dfbe229cc272704955f2926aa54053f0aec20591ec1c1af98f3d3a74d",
+          "candidateSHA": "764b4e0dfbe229cc272704955f2926aa54053f0aec20591ec1c1af98f3d3a74d",
+          "exact": true
+        },
+        {
+          "id": "sakura-isle",
+          "time": 40,
+          "width": 119,
+          "height": 154,
+          "sha": "7089bc93b84bc347409f24e31e7ae32d082c983a72931b32a335e4b2a07e7248",
+          "candidateSHA": "7089bc93b84bc347409f24e31e7ae32d082c983a72931b32a335e4b2a07e7248",
+          "exact": true
+        }
+      ],
+      "exact": 40,
+      "total": 40
+    },
+    {
+      "profile": "detail",
+      "rows": [
+        {
+          "id": "sky-city",
+          "time": 0,
+          "width": 444,
+          "height": 220,
+          "sha": "ca4421ac71aee3efe7516ecfdddad189603d99c48f46a98cec573b1d58c7411e",
+          "candidateSHA": "ca4421ac71aee3efe7516ecfdddad189603d99c48f46a98cec573b1d58c7411e",
+          "exact": true
+        },
+        {
+          "id": "star-dial",
+          "time": 0,
+          "width": 476,
+          "height": 224,
+          "sha": "7ffbbe38f1ab0d706b66539e6e5a2a730ca4397bb267c00c4857cf3060f3cbef",
+          "candidateSHA": "7ffbbe38f1ab0d706b66539e6e5a2a730ca4397bb267c00c4857cf3060f3cbef",
+          "exact": true
+        },
+        {
+          "id": "west-isle",
+          "time": 0,
+          "width": 190,
+          "height": 340,
+          "sha": "dd08c1b98a37f0e0a8502d079313a97793cbd836930ab4744e83746664095ceb",
+          "candidateSHA": "dd08c1b98a37f0e0a8502d079313a97793cbd836930ab4744e83746664095ceb",
+          "exact": true
+        },
+        {
+          "id": "east-isle",
+          "time": 0,
+          "width": 158,
+          "height": 238,
+          "sha": "071aa75855b726ee6ea522d768eff4300987e9a9bcb0894584a53c9c85cf26b1",
+          "candidateSHA": "071aa75855b726ee6ea522d768eff4300987e9a9bcb0894584a53c9c85cf26b1",
+          "exact": true
+        },
+        {
+          "id": "sakura-isle",
+          "time": 0,
+          "width": 238,
+          "height": 308,
+          "sha": "d6cfd2e5c0ddde33d4984a3c4ed02a8a1a73f701286289479c35cd5ebe3d3d18",
+          "candidateSHA": "d6cfd2e5c0ddde33d4984a3c4ed02a8a1a73f701286289479c35cd5ebe3d3d18",
+          "exact": true
+        },
+        {
+          "id": "sky-city",
+          "time": 0.27,
+          "width": 444,
+          "height": 220,
+          "sha": "e54d027bdfc7e6228814b9e49792d4b648fd9eb2248a7e23ac8f5207b20373c6",
+          "candidateSHA": "e54d027bdfc7e6228814b9e49792d4b648fd9eb2248a7e23ac8f5207b20373c6",
+          "exact": true
+        },
+        {
+          "id": "star-dial",
+          "time": 0.27,
+          "width": 476,
+          "height": 224,
+          "sha": "14a326b945c2bebc3cdbe9b258dfca1026c5b0c88d329a712d96186169e1a528",
+          "candidateSHA": "14a326b945c2bebc3cdbe9b258dfca1026c5b0c88d329a712d96186169e1a528",
+          "exact": true
+        },
+        {
+          "id": "west-isle",
+          "time": 0.27,
+          "width": 190,
+          "height": 340,
+          "sha": "7fac01ba29f22566c87ab8ec137d415b4600a4f45e635ab0243c424af5a6d9fb",
+          "candidateSHA": "7fac01ba29f22566c87ab8ec137d415b4600a4f45e635ab0243c424af5a6d9fb",
+          "exact": true
+        },
+        {
+          "id": "east-isle",
+          "time": 0.27,
+          "width": 158,
+          "height": 238,
+          "sha": "db4abfebe764a6c5a906cb0c738870878f0b49fec19b231571d2e6f4608a9e03",
+          "candidateSHA": "db4abfebe764a6c5a906cb0c738870878f0b49fec19b231571d2e6f4608a9e03",
+          "exact": true
+        },
+        {
+          "id": "sakura-isle",
+          "time": 0.27,
+          "width": 238,
+          "height": 308,
+          "sha": "860c27c8acfdd7c9c11cde594c43fc3826570dfde84b89faccabb4f43031085c",
+          "candidateSHA": "860c27c8acfdd7c9c11cde594c43fc3826570dfde84b89faccabb4f43031085c",
+          "exact": true
+        },
+        {
+          "id": "sky-city",
+          "time": 1.2,
+          "width": 444,
+          "height": 220,
+          "sha": "e75e395747709675f1ef6a9a64da43772820a7d75447e6d8361107e4e594c9c4",
+          "candidateSHA": "e75e395747709675f1ef6a9a64da43772820a7d75447e6d8361107e4e594c9c4",
+          "exact": true
+        },
+        {
+          "id": "star-dial",
+          "time": 1.2,
+          "width": 476,
+          "height": 224,
+          "sha": "decf587e3ef56aeb5ebb1259c87ebc0f5fe49c21937fb3ec205771b776e02f0c",
+          "candidateSHA": "decf587e3ef56aeb5ebb1259c87ebc0f5fe49c21937fb3ec205771b776e02f0c",
+          "exact": true
+        },
+        {
+          "id": "west-isle",
+          "time": 1.2,
+          "width": 190,
+          "height": 340,
+          "sha": "52973abdaac76557a9573da9a6b84b2c9eb86c5e3e8752dccef5f68407070312",
+          "candidateSHA": "52973abdaac76557a9573da9a6b84b2c9eb86c5e3e8752dccef5f68407070312",
+          "exact": true
+        },
+        {
+          "id": "east-isle",
+          "time": 1.2,
+          "width": 158,
+          "height": 238,
+          "sha": "6b3cf04b6422128b9102635304d6add95d2f678f398025c6b0502e8c0007cde3",
+          "candidateSHA": "6b3cf04b6422128b9102635304d6add95d2f678f398025c6b0502e8c0007cde3",
+          "exact": true
+        },
+        {
+          "id": "sakura-isle",
+          "time": 1.2,
+          "width": 238,
+          "height": 308,
+          "sha": "917b6c7dcb012b5bbe444defc8ac498aa7a9df715826220bc9b235674d643a73",
+          "candidateSHA": "917b6c7dcb012b5bbe444defc8ac498aa7a9df715826220bc9b235674d643a73",
+          "exact": true
+        },
+        {
+          "id": "sky-city",
+          "time": 3.4,
+          "width": 444,
+          "height": 220,
+          "sha": "fa7ccf41625bf4578e1c1d81fc462d44735fb18d408f9a66684cc5d0c53c2c54",
+          "candidateSHA": "fa7ccf41625bf4578e1c1d81fc462d44735fb18d408f9a66684cc5d0c53c2c54",
+          "exact": true
+        },
+        {
+          "id": "star-dial",
+          "time": 3.4,
+          "width": 476,
+          "height": 224,
+          "sha": "61c79721ba8e14d29fc23fb1f1ed401e42c00b62bc8c45fd70f00eb399278ff8",
+          "candidateSHA": "61c79721ba8e14d29fc23fb1f1ed401e42c00b62bc8c45fd70f00eb399278ff8",
+          "exact": true
+        },
+        {
+          "id": "west-isle",
+          "time": 3.4,
+          "width": 190,
+          "height": 340,
+          "sha": "1a39a4d376e9acd4af65c99789ef6c51c1ee1f9a1347d68e2ca832c3b357c4c2",
+          "candidateSHA": "1a39a4d376e9acd4af65c99789ef6c51c1ee1f9a1347d68e2ca832c3b357c4c2",
+          "exact": true
+        },
+        {
+          "id": "east-isle",
+          "time": 3.4,
+          "width": 158,
+          "height": 238,
+          "sha": "03aa58811e86c8d63bcc3b76fe3eecb2259d66d884719b82561b643fa6d514ef",
+          "candidateSHA": "03aa58811e86c8d63bcc3b76fe3eecb2259d66d884719b82561b643fa6d514ef",
+          "exact": true
+        },
+        {
+          "id": "sakura-isle",
+          "time": 3.4,
+          "width": 238,
+          "height": 308,
+          "sha": "b057dd326bd58fdfa9a6930017a5675e560f77a4b197a02792566b83ed944d9f",
+          "candidateSHA": "b057dd326bd58fdfa9a6930017a5675e560f77a4b197a02792566b83ed944d9f",
+          "exact": true
+        },
+        {
+          "id": "sky-city",
+          "time": 7.5,
+          "width": 444,
+          "height": 220,
+          "sha": "cccac9a88526450c334deefad3bedf80bfc9555e9baa7d2b8805f58ff92022e5",
+          "candidateSHA": "cccac9a88526450c334deefad3bedf80bfc9555e9baa7d2b8805f58ff92022e5",
+          "exact": true
+        },
+        {
+          "id": "star-dial",
+          "time": 7.5,
+          "width": 476,
+          "height": 224,
+          "sha": "a1b09f6b0f3250e3e0453dddc864082c4c6aa82fdc08e7441a02c9dce9d036d4",
+          "candidateSHA": "a1b09f6b0f3250e3e0453dddc864082c4c6aa82fdc08e7441a02c9dce9d036d4",
+          "exact": true
+        },
+        {
+          "id": "west-isle",
+          "time": 7.5,
+          "width": 190,
+          "height": 340,
+          "sha": "6c370e0616f7d21900d41cce2dd40e03245aa42ba43aa4a9a9e8ec6be653ae2d",
+          "candidateSHA": "6c370e0616f7d21900d41cce2dd40e03245aa42ba43aa4a9a9e8ec6be653ae2d",
+          "exact": true
+        },
+        {
+          "id": "east-isle",
+          "time": 7.5,
+          "width": 158,
+          "height": 238,
+          "sha": "2d745ca6550b026b4777c1b0fb7783700b29ab79c32ac46eee8188078ca02b53",
+          "candidateSHA": "2d745ca6550b026b4777c1b0fb7783700b29ab79c32ac46eee8188078ca02b53",
+          "exact": true
+        },
+        {
+          "id": "sakura-isle",
+          "time": 7.5,
+          "width": 238,
+          "height": 308,
+          "sha": "54485b70f0262372b208d1d79511d958c016fbf43fefcca79fe5d2f092b57894",
+          "candidateSHA": "54485b70f0262372b208d1d79511d958c016fbf43fefcca79fe5d2f092b57894",
+          "exact": true
+        },
+        {
+          "id": "sky-city",
+          "time": 15.7,
+          "width": 444,
+          "height": 220,
+          "sha": "6ad357b150d4024b07b4c5f7a9a88fe5054ff09cdf11fe852ef4425620c8a7d2",
+          "candidateSHA": "6ad357b150d4024b07b4c5f7a9a88fe5054ff09cdf11fe852ef4425620c8a7d2",
+          "exact": true
+        },
+        {
+          "id": "star-dial",
+          "time": 15.7,
+          "width": 476,
+          "height": 224,
+          "sha": "0fd4300a8dd37f3de72afbc6a6aec8bb7bf0c25170e14d6da77eeeb1b6d65cf5",
+          "candidateSHA": "0fd4300a8dd37f3de72afbc6a6aec8bb7bf0c25170e14d6da77eeeb1b6d65cf5",
+          "exact": true
+        },
+        {
+          "id": "west-isle",
+          "time": 15.7,
+          "width": 190,
+          "height": 340,
+          "sha": "cc5047cdd977e11362b860ec99cf45d4a23a9c492e049d9ac9753878a07b7465",
+          "candidateSHA": "cc5047cdd977e11362b860ec99cf45d4a23a9c492e049d9ac9753878a07b7465",
+          "exact": true
+        },
+        {
+          "id": "east-isle",
+          "time": 15.7,
+          "width": 158,
+          "height": 238,
+          "sha": "693a593c7d56f654129b0b5a993090aafa502c41609bfbe468002d8b06d99799",
+          "candidateSHA": "693a593c7d56f654129b0b5a993090aafa502c41609bfbe468002d8b06d99799",
+          "exact": true
+        },
+        {
+          "id": "sakura-isle",
+          "time": 15.7,
+          "width": 238,
+          "height": 308,
+          "sha": "cafbdaccb8608a749b5726e61868cbca42fbe96f4ee997d4d322b5a8750fc9e1",
+          "candidateSHA": "cafbdaccb8608a749b5726e61868cbca42fbe96f4ee997d4d322b5a8750fc9e1",
+          "exact": true
+        },
+        {
+          "id": "sky-city",
+          "time": 21.1,
+          "width": 444,
+          "height": 220,
+          "sha": "d06dfc346c90505d5226ae2b0b55c72a19dd0ac562dd4fa3c32d0ebcd4c613c1",
+          "candidateSHA": "d06dfc346c90505d5226ae2b0b55c72a19dd0ac562dd4fa3c32d0ebcd4c613c1",
+          "exact": true
+        },
+        {
+          "id": "star-dial",
+          "time": 21.1,
+          "width": 476,
+          "height": 224,
+          "sha": "42fa6c0cad96f27d892b0a148d79a845939f76f8ded855e1a35f5872a39edcbd",
+          "candidateSHA": "42fa6c0cad96f27d892b0a148d79a845939f76f8ded855e1a35f5872a39edcbd",
+          "exact": true
+        },
+        {
+          "id": "west-isle",
+          "time": 21.1,
+          "width": 190,
+          "height": 340,
+          "sha": "e624a5ab6789b450985690fbba2fd44c81c7c1a52e94224d574f5c74275081c3",
+          "candidateSHA": "e624a5ab6789b450985690fbba2fd44c81c7c1a52e94224d574f5c74275081c3",
+          "exact": true
+        },
+        {
+          "id": "east-isle",
+          "time": 21.1,
+          "width": 158,
+          "height": 238,
+          "sha": "f44eca1292d3fad27ed758432bd118c676945f5c81b9ff3c781fb49b77ddd995",
+          "candidateSHA": "f44eca1292d3fad27ed758432bd118c676945f5c81b9ff3c781fb49b77ddd995",
+          "exact": true
+        },
+        {
+          "id": "sakura-isle",
+          "time": 21.1,
+          "width": 238,
+          "height": 308,
+          "sha": "d6a5f34497339dba8db8129ca7b70df42f4ac2c30d9ba92fef87c255d93eac86",
+          "candidateSHA": "d6a5f34497339dba8db8129ca7b70df42f4ac2c30d9ba92fef87c255d93eac86",
+          "exact": true
+        },
+        {
+          "id": "sky-city",
+          "time": 40,
+          "width": 444,
+          "height": 220,
+          "sha": "ca2c09c0cbcebde9f174818e568715652b6f74255d249543afef2a517a9a2f5c",
+          "candidateSHA": "ca2c09c0cbcebde9f174818e568715652b6f74255d249543afef2a517a9a2f5c",
+          "exact": true
+        },
+        {
+          "id": "star-dial",
+          "time": 40,
+          "width": 476,
+          "height": 224,
+          "sha": "6a15f890a39df5387124a9144cf383da7fc3858c8e4a60b46e339bfa7fb37e57",
+          "candidateSHA": "6a15f890a39df5387124a9144cf383da7fc3858c8e4a60b46e339bfa7fb37e57",
+          "exact": true
+        },
+        {
+          "id": "west-isle",
+          "time": 40,
+          "width": 190,
+          "height": 340,
+          "sha": "d12e0570904cbe935c27b10ff75df2c36303022288b02bbd32f6b5c1de5c346a",
+          "candidateSHA": "d12e0570904cbe935c27b10ff75df2c36303022288b02bbd32f6b5c1de5c346a",
+          "exact": true
+        },
+        {
+          "id": "east-isle",
+          "time": 40,
+          "width": 158,
+          "height": 238,
+          "sha": "bc976d2deae33613cd0505536699f3e8592a6e4fd65f41f5b1d8155d78e4d0bd",
+          "candidateSHA": "bc976d2deae33613cd0505536699f3e8592a6e4fd65f41f5b1d8155d78e4d0bd",
+          "exact": true
+        },
+        {
+          "id": "sakura-isle",
+          "time": 40,
+          "width": 238,
+          "height": 308,
+          "sha": "685d6bc8fd622995fe89b7ff242be93f3d89786be3df52d0306f537c801d45b3",
+          "candidateSHA": "685d6bc8fd622995fe89b7ff242be93f3d89786be3df52d0306f537c801d45b3",
+          "exact": true
+        }
+      ],
+      "exact": 40,
+      "total": 40
+    }
+  ]
+}

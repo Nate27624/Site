@@ -1,6 +1,8 @@
 import {notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {runtimeOptions} from '../../app/runtime-options.js';
+import {forEachPondGlint,forEachPondRing,pondPelletPose,createPondFlightDirtyBounds} from './pond-surface-motion.js';
+import {pondRoute,easedKoiTail,koiPose,paintKoi} from './koi-motion.js';
 import {createPondArt,pondSurfaceDirtyRegions} from "./pond-art.js";
 import {createGardenCascade} from "./waterfall-visual.js";
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
@@ -73,13 +75,6 @@ function feedThePond(e,water){
  stage.dataset.pondFeeding='true';
  water.at=now;water.next=0;requestRepaint();
 }
-function pondRoute(t,i){
- const phase=t*(i?.217:.188)+i*1.4+.55;
- const rx=i?50:64,ry=i?10:9;
- const x=(i?408:271)+rx*cos(phase),y=(i?726:703)+ry*sin(phase)+.053*rx*cos(phase);
- const dx=-rx*sin(phase),dy=ry*cos(phase)+.053*dx;
- return {x,y,angle:Math.atan2(dy/.56,dx)};
-}
 function nearbyKoiWaypoint(s,i){
  // Begin at the actual resting point. Prefer the fish's current heading,
  // and turn inward only when its next small glide would reach the bank.
@@ -151,25 +146,11 @@ if(runtimeOptions.debug==='1'){
   return {x:s.x,y:s.y,mode:s.mode,restRemaining:Math.max(0,(s.lingerUntil||0)-time)};
  });
 }
-function swim(t,i){
- const {x,y,angle,bite=-99,mode}=steerKoi(t,i);
- g.save();g.translate(x,y);g.scale(1,.56);
- g.rotate(angle+PI+.30);
- const s=i?.60:.64,chew=Math.max(0,1-(t-bite)*4.8);
- g.scale(s*(1+.04*chew),s*1.48*(1-.06*chew));
- g.shadowColor='#042e52a0';g.shadowOffsetY=3;g.shadowBlur=3;
- const segments=i===1?15:14;
- const swimState=koiChase[i],tailTarget=mode==='linger'?1.55:4.1;
+function advanceKoi(t,i){
+ const state=steerKoi(t,i),chase=koiChase[i];
  // Keep the same undulation phase and ease its amplitude after a bite.
- // Previously the aft half kinked abruptly when switching to linger.
- if(swimState)swimState.tailAmplitude=(swimState.tailAmplitude??4.1)+
-  (tailTarget-(swimState.tailAmplitude??4.1))*(1-Math.exp(-5.6*pondStep));
- const tailAmplitude=swimState?.tailAmplitude??4.1;
- for(let j=0;j<segments;j++){
-  const q=j/(segments-1),tail=q*q*tailAmplitude*sin(t*4.5+.25*sin(t*.9+i)-4*q+i);
-  g.drawImage(fish[i],j*6,0,6,47,j*6-41,tail-23,6.55,47);
- }
- g.restore();
+ if(chase)chase.tailAmplitude=easedKoiTail(chase.tailAmplitude,state.mode,pondStep);
+ return koiPose(t,i,state,chase?.tailAmplitude??4.1);
 }
 let lastPondFrame=null;
 function stepPond(t){
@@ -182,9 +163,8 @@ function stepPond(t){
 }
 function drawPondFeed(t,flying){
  for(const p of pondPellets){
-  if(flying!==(t<p.land)||t<p.start)continue;
-  const q=Math.max(0,Math.min(1,(t-p.start)/(p.land-p.start))),s=1-q;
-  const x=p.x+(p.sx-p.x)*s,y=p.y+(p.sy-p.y)*s-15*4*q*s+(flying?0:sin(t*4+p.x)*.6);
+  const pose=pondPelletPose(p,t,flying);if(!pose)continue;
+  const {x,y}=pose;
   oval(x,y,p.size,flying?p.size*.94:1.1,'#cfaa6d','#644c43',.58);
   g.fillStyle='#f1d394';g.fillRect(x-.7,y-.68,.9,.7);
   if(!flying&&t-p.land<.5){
@@ -200,6 +180,7 @@ function drawPondFeed(t,flying){
   if(f<.6)oval(x+4*f,y-6*f,.82,1.05,'rgba(225,255,240,'+(.58*(1-f))+')');
  }
 }
+const flightDirtyBounds=createPondFlightDirtyBounds();
 const gardenCascade=createGardenCascade({getContext,setContext,getVisual,accents,path});
 sprite('water','',[0,0,560,340],t=>{
  if(!accents.complete||!accents.naturalWidth)return;
@@ -215,19 +196,13 @@ sprite('water','',[0,0,560,340],t=>{
  }
  stepPond(t);
  g.save();g.clip(waterShape);g.clip(pondWaterGap,'evenodd');
- for(let j=0;j<76;j++){
-  const x=94+j*73%423+sin(j+t)*3,y=675+j*37%101;
-  path('rgba(155,247,255,'+(.15+.135*sin(j+t*1.65))+')',1,x,y,x+3+j%6,y-.65)
- }
- for(let i=0;i<2;i++)swim(t,i);
+ forEachPondGlint(t,(x,y,xx,yy,alpha)=>path('rgba(155,247,255,'+alpha+')',1,x,y,xx,yy));
+ for(let i=0;i<2;i++)paintKoi(g,fish[i],advanceKoi(t,i));
  const feeding=pondPellets.length>0||pondNips.length>0||koiChase.some(s=>s&&t<s.lingerUntil+2);
  if(feeding!== (stage.dataset.pondFeeding==='true')){
   if(feeding)stage.dataset.pondFeeding='true';else delete stage.dataset.pondFeeding;
  }
- for(const [x,y] of [[227,708],[283,720],[442,691],[354,747],[172,684],[489,730]]){
-  const f=(t*.18+x*.3)%1;
-  oval(x,y,12+f*22,4+f*9,null,'rgba(143,228,234,'+.43*sin(f*PI)+')',1)
- }
+ forEachPondRing(t,(x,y,rx,ry,alpha)=>oval(x,y,rx,ry,null,'rgba(143,228,234,'+alpha+')',1));
  // Keep swimming and surface ripples behind the floating plants.
  drawPondFeed(t,false);
  g.drawImage(lilyPads,160,666);
@@ -239,7 +214,9 @@ sprite('water','',[0,0,560,340],t=>{
   if(flying){
    g=canvas2D(water.pondFlight);setContext(g);
    g.resetTransform();g.clearRect(0,0,water.w,water.h);g.save();g.translate(-15,-605);
-   g.lineJoin='round';g.lineCap='round';drawPondFeed(t,true);g.restore();notifyVisualPaint(water.pondFlight);
+   g.lineJoin='round';g.lineCap='round';drawPondFeed(t,true);g.restore();
+   const dirty=flightDirtyBounds(pondPellets,t,water.w,water.h);
+   if(dirty)notifyVisualPaint(water.pondFlight,dirty);
   }
   if(water.pondFlight.hidden===flying)water.pondFlight.hidden=!flying;
   g=original;setContext(original);

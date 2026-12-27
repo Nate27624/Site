@@ -11,6 +11,7 @@ from kitchen_bake_integrity import verify_provenance,verify_full_provenance,veri
 from furniture_bake_integrity import verify_furniture_bake
 from hit_alpha_integrity import verify_hit_alpha
 from waterfall_bake_integrity import verify_waterfall_ribbons
+from deck_bake_integrity import verify_deck_extension
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -25,6 +26,7 @@ def build(output):
     verify_furniture_bake(ROOT)
     verify_hit_alpha(ROOT)
     verify_waterfall_ribbons(ROOT)
+    verify_deck_extension(ROOT)
     output = output.resolve()
     if output == ROOT or output in ROOT.parents:
         raise ValueError("Refusing to use the repository or an ancestor as output")

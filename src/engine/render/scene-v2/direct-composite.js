@@ -8,12 +8,16 @@ export function projectPartQuad(parentGeometry,local){
 const same=(a,b)=>a?.length===b?.length&&a.every((v,i)=>Math.abs(v-b[i])<1e-5);
 export function createDirectComposite(parent,provider,graph){
  const parts=provider?.parts?.();if(!parts?.length||parts.some(p=>!p.source?.width||!p.source?.height||typeof p.quad!=='function'))return null;
- // A mutable child owns its texture exclusively; shared tiles stay immutable.
- if(parts.some(p=>p.update&&parts.filter(q=>q.source===p.source).length!==1))return null;
- const sourceRevision=provider.revision?.();
- const textureKeys=new Map();
- const children=parts.map((part,i)=>{
+ // Establish texture identity in one pass. Mutable children own exclusive
+ // handles; immutable artwork may be shared by any number of ordered quads.
+ const textureKeys=new Map(),mutable=new Set(),partIds=new Set();
+ for(const [i,part] of parts.entries()){
+  if(typeof part.id!=='string'||partIds.has(part.id)||part.update&&typeof part.update!=='function'||mutable.has(part.source)||part.update&&textureKeys.has(part.source))return null;
+  partIds.add(part.id);if(part.update)mutable.add(part.source);
   if(!textureKeys.has(part.source))textureKeys.set(part.source,parent.id+'/texture-'+i);
+ }
+ const sourceRevision=provider.revision?.();
+ const children=parts.map((part,i)=>{
   return {id:parent.id+'#'+part.id,textureId:textureKeys.get(part.source),element:part.source,definition:parent.definition,root:null,registered:true,
   w:part.source.width,h:part.source.height,revision:0,geometryRevision:0,partOrder:i,part,visible:false};});
  function synchronize(){

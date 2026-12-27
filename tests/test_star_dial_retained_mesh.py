@@ -36,7 +36,7 @@ try:
   }''')
   for r in result:
    assert r['parts']==12 and r['atlasMembers']==12 and all(s['uploadPixels']<=4000*r['density']**2 for s in r['samples']) and r['samples'][-1]['uploadPixels']==0,r
-   assert max(s['mean'] for s in r['samples'])<1 and max(s['fraction'] for s in r['samples'])<.025 and all(.97<s['alphaRatio']<1.03 for s in r['samples']),r
+   assert max(s['mean'] for s in r['samples'])<.1 and max(s['fraction'] for s in r['samples'])<.005 and all(.99<s['alphaRatio']<1.01 for s in r['samples']),r
   print('Actual star dial retained pixels:',result,flush=True)
   page.close()
   page=browser.new_page(viewport={'width':1024,'height':576});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))

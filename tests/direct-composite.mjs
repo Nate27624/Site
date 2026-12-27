@@ -22,4 +22,6 @@ revision++;assert.equal(dynamic.synchronize(),true);assert.equal(mutableGraph.ta
 mutableParent.visible=false;dynamic.synchronize();const before=paints;revision++;dynamic.synchronize();assert.equal(paints,before);
 mutableParent.visible=true;dynamic.synchronize();assert.equal(mutableGraph.takeTextures().length,1);assert.equal(dynamic.children[0].paintRevision,revision);
 assert.equal(createDirectComposite(mutableParent,{parts:()=>[part,{...part,id:'shared'}],frame:()=>frame},mutableGraph),null);
+assert.equal(createDirectComposite(mutableParent,{parts:()=>[{...part,update:undefined},{...part,id:'later-writer'}],frame:()=>frame},mutableGraph),null);
+assert.equal(createDirectComposite(mutableParent,{parts:()=>[{...part,update:undefined},{...part,source:{width:3,height:4},update:undefined}],frame:()=>frame},mutableGraph),null);
 console.log('Mutable child is exclusively owned, publishes only a changed revision, and resumes its latest pose after hidden.');

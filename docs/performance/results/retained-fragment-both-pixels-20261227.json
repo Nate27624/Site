@@ -1,0 +1,114 @@
+{
+  "baseline": {
+    "revision": "9f8b6d5c29d6",
+    "main": "src/app/main.9f8b6d5c29d6.js",
+    "style": "src/styles/site.9f8b6d5c29d6.css",
+    "main_sha256": "fcb59175b8240c4a4d356e6007b51fc5c0b8a1687c780fb8286cc1ce04b9e491",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "candidate": {
+    "revision": "af06220de437",
+    "main": "src/app/main.af06220de437.js",
+    "style": "src/styles/site.af06220de437.css",
+    "main_sha256": "9d22d524fbc6cef638f850fbf567aeebabd0d9e6cb34c2c91934a6b6c39a79b8",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "samples": [
+    {
+      "pose": 0,
+      "differentChannels": 5,
+      "maxDelta": 1,
+      "mean": 6.957199309845829e-05
+    },
+    {
+      "pose": 1,
+      "differentChannels": 35,
+      "maxDelta": 1,
+      "mean": 0.000487003951689208
+    },
+    {
+      "pose": 2,
+      "differentChannels": 64,
+      "maxDelta": 1,
+      "mean": 0.000890521511660266
+    },
+    {
+      "pose": 3,
+      "differentChannels": 80,
+      "maxDelta": 1,
+      "mean": 0.0011131518895753326
+    },
+    {
+      "pose": 4,
+      "differentChannels": 82,
+      "maxDelta": 1,
+      "mean": 0.0011409806868147158
+    },
+    {
+      "pose": 5,
+      "differentChannels": 228,
+      "maxDelta": 1,
+      "mean": 0.003172482885289698
+    },
+    {
+      "pose": 6,
+      "differentChannels": 119,
+      "maxDelta": 1,
+      "mean": 0.0016558134357433072
+    },
+    {
+      "pose": 7,
+      "differentChannels": 71,
+      "maxDelta": 1,
+      "mean": 0.0009879223019981077
+    },
+    {
+      "pose": 8,
+      "differentChannels": 55,
+      "maxDelta": 1,
+      "mean": 0.0007652919240830412
+    },
+    {
+      "pose": 9,
+      "differentChannels": 168,
+      "maxDelta": 1,
+      "mean": 0.0023376189681081983
+    },
+    {
+      "pose": 10,
+      "differentChannels": 120,
+      "maxDelta": 1,
+      "mean": 0.0016697278343629988
+    },
+    {
+      "pose": 11,
+      "differentChannels": 49,
+      "maxDelta": 1,
+      "mean": 0.0006818055323648912
+    },
+    {
+      "pose": 12,
+      "differentChannels": 45,
+      "maxDelta": 1,
+      "mean": 0.0006261479378861245
+    },
+    {
+      "pose": 13,
+      "differentChannels": 4,
+      "maxDelta": 1,
+      "mean": 5.565759447876663e-05
+    },
+    {
+      "pose": 14,
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "mean": 0.0
+    },
+    {
+      "pose": 15,
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "mean": 0.0
+    }
+  ]
+}

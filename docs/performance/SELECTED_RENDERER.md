@@ -14,7 +14,7 @@ code and workload budget apply regardless of operating system.
   and direct cropped texture uploads, rather than destructive resampling.
 - Canonical source placement where independently verified, style caching,
   staged atlas preparation, and native source restoration.
-- Retained original-texture animation meshes (12 sources, 80 child nodes)
+- Retained original-texture animation meshes (17 sources, 108 child nodes)
   and bounded multi-region uploads for only the changed painted source
   pixels; retain the original authored motion clocks and interactions.
 - The sharper 2.5M world-pixel budget. The lower 1.8M/1.6M experiments
@@ -48,10 +48,20 @@ Chrome user test of a verified preview, without asking for another
 manual profiling report. The production homepage and already shared
 Windows trial remain pinned.
 
-Next engineering focus: first-time pond/height-dependent waterfall
-preparation (water had a large startup paint spike), and the largest
-remaining animated source transfers, using original cached art and
-retained geometry rather than more display paths.
+Current verified clean branch: [performance/retained-clean-candidate](https://github.com/Nate27624/Site/tree/performance/retained-clean-candidate),
+runtime 37a92827673e (commit 812835dbbe043ead941b23a2a947119e17b409d1).
+Since the previous sprint, the exact prepared waterfall ribbons removed
+the first-paint PNG encoding stall, and the citadel, observatory floor
+dial and three distant islands now retain original art. Equal-pose
+source replay transfers 87.9% fewer logical texture pixels for those
+five sources; the original native fallback reproduced all 80 checked
+pose hashes exactly. Whole-world software-GL timing remains mixed and
+the strict screenshot/device-quality gate is not waived.
+
+Next focus: the large pond surface and active food effects, additional
+deterministic startup art, and testing compact quad geometry/source
+backing without introducing an alternate product. See the
+[ongoing sprint evidence](SPRINT5_EVIDENCE.md).
 
 ## Candidate evidence at this handoff
 
@@ -170,91 +180,7 @@ The next step is to use these exact versioned files in the scene and
 test cold startup, continuous waterfall animation and native fallback.
 They are not yet incorporated into or deployed with the clean runtime.
 
-### Next sprint: prepared waterfall ribbon implementation
 
-The deterministic veil and streak tiles are now loaded as original
-versioned lossless PNG assets instead of synchronously encoding a
-Canvas2D tile during first paint. Their decoded RGBA matches the exact
-procedural source; the prepared path requests them as soon as the room
-registers, reuses the same CSS animation and keeps its original
-duration/phase/crest. An explicit native diagnostic and a failed asset
-request still use the identical procedural fallback. The build validates
-source and tile hashes, sizes, and provenance.
+## Current sprint evidence
 
-Exact paired startup A/B (baseline 33479cd5074f, prepared candidate
-8ab40b163b16, three cold and three warm visits each, Windows-shaped
-1536×791 CSS/DPR 2.5, hosted software GL):
-
-| Median | Cold baseline | Cold prepared | Warm baseline | Warm prepared |
-| --- | ---: | ---: | ---: | ---: |
-| First water paint max | 565 ms | 14 ms | 207 ms | 8 ms |
-| Synchronous ribbon encoding | 550 ms | 0 ms | 200 ms | 0 ms |
-| Scene painted | 8.46 s | 8.25 s | 3.23 s | 2.66 s |
-| GPU candidate active | 12.43 s | 11.67 s | 6.19 s | 5.94 s |
-| Kitchen presented | 3.03 s | 2.82 s | 1.92 s | 1.27 s |
-| Worst startup frame gap | 2.10 s | 2.12 s | 0.67 s | 0.52 s |
-
-The targeted waterfall stall disappeared across all six prepared visits
-(no tile PNG encoding); cold overall tail remains mixed, so other
-startup work remains. These are matched hosted diagnostics, not a
-physical Windows certification. The source and staged waterfall flow,
-resize, reduced-motion, PNG parity and forced-network-fallback tests
-passed on the exact artwork. Unchanged actual interaction and
-release-artifact validation is required before any public update.
-
-Raw: `results/retained-waterfall-prebake-startup-20261227.json`.
-
-### Actual texture command tradeoff (multi-region, union, full)
-
-Identical artwork and source scheduling, isolated instrumented builds,
-three alternating six-second visits per variant at the recorded Windows
-viewport and DPR, hosted software GL. These count real texSubImage2D
-calls and synchronous CPU submission time, not GPU completion.
-
-| Paired median | Multi (union pair) | Union | Multi (full pair) | Full |
-| --- | ---: | ---: | ---: | ---: |
-| Parked texture commands/draw | 40.96 | 30.40 | 41.18 | 30.05 |
-| Parked logical upload pixels/draw | 284,272 | 312,873 | 283,970 | 489,270 |
-| Parked world submissions/s | 5.88 | 6.32 | 5.56 | 6.26 |
-| Moving texture commands/draw | 42.11 | 33.64 | 45.46 | 31.14 |
-| Moving logical upload pixels/draw | 292,866 | 347,976 | 317,599 | 501,984 |
-| Moving world submissions/s | 4.97 | 5.05 | 5.00 | 4.45 |
-| Moving callback p95 | 683 ms | 567 ms | 617 ms | 1,017 ms |
-| Moving input p95 | 695 ms | 609 ms | 974 ms | 1,000 ms |
-| Moving synchronous upload submit/draw | 1.27 ms | 1.39 ms | 1.66 ms | 1.35 ms |
-
-Union reduces command count by ~20% moving but increases logical
-traffic by ~19%. Its improvement in hosted moving throughput is only
-1.6%, with mixed submission cost; full-source writes worsen moving
-throughput and long tails despite fewer calls. Neither warrants replacing
-the existing multi-region policy. Focus on eliminating unnecessary
-texture updates rather than choosing a blanket larger upload rectangle.
-Do not interpret this software renderer as physical Windows FPS.
-
-Reproduce with `tools/build_upload_policy_lab.py` and
-`tools/compare_retained_workload.py`. Exact results:
-`results/retained-upload-union-20261227.json`,
-`results/retained-upload-full-20261227.json`.
-
-### Citadel ripple mesh
-
-Original body and both cached wave-half textures are retained; six
-independent ripple quads keep the exact authored time, fade, painter
-order and island drift. The moving cascade and star use only two tiny
-exclusive mutable child textures; the static halo is retained. This
-extends the existing compositor rather than introducing another scene
-renderer or an extra visible canvas. Native context-loss restoration
-returns immediately to the same authored painter.
-
-At density 1, a changed citadel source previously transferred
-222×110 = 24,420 pixels. The new two detail tiles transfer at most
-2,700 pixels (89% lower); an unchanged pose transfers zero. At density 2
-the old source transferred 97,680 pixels (97% lower). The actual GPU vs
-native local framebuffer comparison across 12 poses plus a repeated
-pose, both densities, has worst mean premultiplied RGB error 0.036/255
-and at most 0.033% pixels over 10/255. Native frames remain unchanged
-while retained motion advances; forced context loss resumes native
-painting. Whole-world workload, interaction, and visual validation
-remain necessary.
-
-Raw: `results/retained-citadel-pixels-20261227.json`.
+The current detailed experiments, exact artifact IDs, visual proof, and rejected alternatives live in [SPRINT5_EVIDENCE.md](SPRINT5_EVIDENCE.md). The raw JSON files remain under results/.
