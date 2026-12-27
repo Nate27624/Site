@@ -20,9 +20,9 @@ The exact release interaction group passed eleven distinct tests. An executor re
 | test_printer_lifecycle.py | pass | 9.56 |
 | test_waterfall_flow.py | pass | 4.84 |
 
-Pending: cold/warm actual presentation tests on phone/tablet, the cross-browser smoke matrix and desktop warm-idle budget. The persistent parent regressed warm-idle performance; no live deployment or cross-device performance certification is warranted by these correctness passes.
+Desktop warm-idle budget and browser-engine diversity remain pending; see the completed Chromium touch study below. The persistent parent regressed warm-idle performance; no live deployment or cross-device performance certification is warranted by these correctness passes.
 
-A separate cross-device Chromium smoke attempt passed ten cold/warm visits: low-DPR laptop, high-DPR laptop, ultrawide, portrait tablet and portrait phone, including orientation changes for touch profiles. The phone reduced-motion test initially waited for the animated feeding chase, but reduced motion deliberately delivers five bites immediately without a chase. The fixture now verifies the same five bites and accepted tap in reduced-motion mode; rerunning the two reduced-motion profiles is pending. Firefox and WebKit remain untested.
+A separate cross-device Chromium smoke attempt passed ten cold/warm visits: low-DPR laptop, high-DPR laptop, ultrawide, portrait tablet and portrait phone, including orientation changes for touch profiles. The phone reduced-motion test initially waited for the animated feeding chase, but reduced motion deliberately delivers five bites immediately without a chase. The fixture now verifies the same five bites and accepted tap in reduced-motion mode; both reduced-motion profiles then passed cold and warm (four additional visits). All fourteen Chromium profile/cache visits therefore passed with the corrected fixture, not one uninterrupted run. Firefox and WebKit remain untested.
 
 ## Real-touch presentation study (Chromium 156 software lab)
 
