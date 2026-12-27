@@ -639,3 +639,13 @@ calls, median 34→59 pixels, in addition to doubled atlas memory.
 Only consider if actual whole-scene pacing improves materially
 enough to justify transfer and memory. Workload pending.
 Raw `results/retained-double-atlas-pixels-20261227.json`.
+
+Three counterbalanced actual whole-scene software GL pairs completed:
+moving draws/s median 5.18→5.54; moving callback p95 650→567 ms,
+input p95 778→657 ms (two of three input pairs improve). However
+parked draws/s 6.23→6.11, parked p95 callback 383→517 ms, moving
+upload pixels/draw 261,658→376,479 (+44%), and atlas memory doubles.
+The modest moving benefit is insufficient to justify poorer parked
+pacing and substantially more pressure on integrated memory. Hold
+the current single-bank renderer; preserve the exact negative control.
+Raw `results/retained-double-atlas-workload-20261227.json`.
