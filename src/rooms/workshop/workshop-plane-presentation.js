@@ -13,16 +13,19 @@ export function installWorkshopPlanePresentation(stage){
  const rows=spec.sourceGeometry.map(r=>({...r,el:document.getElementById('layered-'+r.id)}));
  if(rows.some(r=>!r.el))return;
  const byElement=new Map(rows.map(r=>[r.el,r])),members=new Set(rows.map(r=>r.el));
+ // A focusable source must remain in the accessibility tree. Its native
+ // appearance is restored immediately on focus so the focus ring remains visible.
+ const controls=new Set(rows.filter(r=>r.el.tabIndex>=0).map(r=>r.el));
  const platesByStart=new Map(spec.plates.map(p=>[p.ids[0],p])),fixed=new Set(spec.plates.flatMap(p=>p.ids));
- let images=null,loading=false,failed=null,surface=null,ctx=null,commands=[],dirty=[],readyAt=null,previousVisibility=[],bounds=null,dpr=0,lastInput=-Infinity;
+ let images=null,loading=false,failed=null,surface=null,ctx=null,commands=[],dirty=[],readyAt=null,previousPresentation=[],bounds=null,dpr=0,lastInput=-Infinity;
  let frames=0,draws=0,dirtyPixels=0,fullFrames=0,installs=0;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const allowed=()=>stage.dataset.sceneV2==='native-fallback'&&!!stage.sceneV2Stats?.().failure&&stage.dataset.scenePainted==='true'&&stage.dataset.kitchenPresentation==='settled'&&!stage.classList.contains('layout-editing')&&!reduced.matches&&innerWidth>=900&&!document.hidden;
+ const allowed=()=>stage.dataset.sceneV2==='native-fallback'&&!!stage.sceneV2Stats?.().failure&&stage.dataset.scenePainted==='true'&&stage.dataset.kitchenPresentation==='settled'&&!stage.classList.contains('layout-editing')&&!reduced.matches&&innerWidth>=900&&!document.hidden&&!controls.has(document.activeElement);
  const boxKey=e=>['left','top','width','height','transform','transformOrigin','zIndex','opacity','display','filter','mixBlendMode','rotate','scale','translate','clipPath','maskImage'].map(k=>e.style[k]).join('|');
  let mountedKeys=null;
  function restore(){
-  if(surface){surface.remove();for(const [el,value] of previousVisibility){if(value)el.style.visibility=value;else el.style.removeProperty('visibility');}}
-  surface=null;ctx=null;commands=[];dirty=[];bounds=null;mountedKeys=null;previousVisibility=[];stage.dataset.workshopPlaneMembers='0';readyAt=null;
+  if(surface){surface.remove();for(const [el,visibility,opacity] of previousPresentation){if(visibility)el.style.visibility=visibility;else el.style.removeProperty('visibility');if(opacity)el.style.opacity=opacity;else el.style.removeProperty('opacity');}}
+  surface=null;ctx=null;commands=[];dirty=[];bounds=null;mountedKeys=null;previousPresentation=[];stage.dataset.workshopPlaneMembers='0';readyAt=null;
  }
  function fail(reason){failed=String(reason);restore();}
  function load(){
@@ -62,8 +65,9 @@ export function installWorkshopPlanePresentation(stage){
   cv.id='offline-workshop-plane';cv.setAttribute('aria-hidden','true');
   Object.assign(cv.style,{position:'absolute',left:l-s.left+'px',top:t-s.top+'px',width:r-l+'px',height:b-t+'px',zIndex:String(max),pointerEvents:'none'});
   cv.addEventListener('contextlost',()=>{if(surface===cv)fail('contextlost');},{once:true});
-  surface=cv;ctx=g;bounds=[l,t,r,b];mountedKeys=rows.map(row=>boxKey(row.el));previousVisibility=rows.map(row=>[row.el,row.el.style.visibility]);
-  draw(null);rows.at(-1).el.after(cv);for(const row of rows)row.el.style.visibility='hidden';
+  surface=cv;ctx=g;bounds=[l,t,r,b];previousPresentation=rows.map(row=>[row.el,row.el.style.visibility,row.el.style.opacity]);
+  draw(null);rows.at(-1).el.after(cv);for(const row of rows){if(controls.has(row.el))row.el.style.opacity='0';else row.el.style.visibility='hidden';}
+  mountedKeys=rows.map(row=>boxKey(row.el));
   installs++;stage.dataset.workshopPlaneMembers=String(rows.length);return true;
  }
  function draw(regions){
@@ -77,7 +81,8 @@ export function installWorkshopPlanePresentation(stage){
   }
   frames++;
  }
- const memberObserver=new MutationObserver(()=>{if(surface&&rows.some((r,i)=>r.el.hidden||r.el.style.visibility!=='hidden'||boxKey(r.el)!==mountedKeys[i]))restore();});
+ const presentationHidden=el=>controls.has(el)?el.style.opacity==='0'&&el.style.visibility!=='hidden':el.style.visibility==='hidden';
+ const memberObserver=new MutationObserver(()=>{if(surface&&rows.some((r,i)=>r.el.hidden||!presentationHidden(r.el)||boxKey(r.el)!==mountedKeys[i]))restore();});
  for(const r of rows)memberObserver.observe(r.el,{attributes:true,attributeFilter:['style','hidden','width','height']});
  onVisualPaint((el,region)=>{
   if(!surface||!byElement.has(el))return;
@@ -95,7 +100,7 @@ export function installWorkshopPlanePresentation(stage){
   if(failed)return;
   if(!allowed()){if(surface)restore();readyAt=null;return;}
   if(surface){
-   if(dpr!==devicePixelRatio||rows.some(row=>row.el.hidden||row.el.parentElement!==stage||row.el.style.visibility!=='hidden')){restore();return;}
+   if(dpr!==devicePixelRatio||rows.some(row=>row.el.hidden||row.el.parentElement!==stage||!presentationHidden(row.el))){restore();return;}
    if(dirty.length){const regions=dirty;dirty=[];try{draw(regions);}catch(error){fail(error);}}return;
   }
   readyAt??=now;
@@ -106,6 +111,7 @@ export function installWorkshopPlanePresentation(stage){
  for(const type of ['pointermove','pointerdown','keydown'])window.addEventListener(type,()=>{lastInput=performance.now();},{passive:true});
  const invalidate=()=>{if(surface)restore();else readyAt=null;};
  window.addEventListener('resize',invalidate);window.visualViewport?.addEventListener('resize',invalidate);
+ stage.addEventListener('focusin',e=>{if(controls.has(e.target))invalidate();});
  stage.addEventListener('layered-layout-change',invalidate);new ResizeObserver(invalidate).observe(stage);
  new MutationObserver(()=>{if(surface&&!allowed())restore();}).observe(stage,{attributes:true,attributeFilter:['class','data-scene-v2','data-kitchen-presentation']});
  stage.workshopPlaneStats=()=>({members:surface?rows.length:0,commands:commands.length,images:images?.size??0,frames,draws,dirtyPixels,fullFrames,installs,failed,bounds});
