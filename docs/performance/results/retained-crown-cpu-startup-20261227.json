@@ -1,0 +1,271 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "5d023d8770bc",
+      "main": "src/app/main.5d023d8770bc.js",
+      "style": "src/styles/site.5d023d8770bc.css",
+      "main_sha256": "7b76065ce5e1249ae2f278aecb7e7aba285ba75c33d2bf1ab97d9cbb77b41d74",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "d1b932781956",
+      "main": "src/app/main.d1b932781956.js",
+      "style": "src/styles/site.d1b932781956.css",
+      "main_sha256": "c845b0cee54b958a2b79b9da7076f2d4ba697293a77f944f50d2edcd7e00c11b",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "softwareGL": true,
+  "viewport": [
+    1536,
+    791
+  ],
+  "dpr": 2.5,
+  "samples": [
+    {
+      "gpuReady": 8412.6,
+      "scenePainted": 3651.5,
+      "kitchen": 2156.7000000000116,
+      "active": true,
+      "fallback": null,
+      "crownMax": 721.3000000000466,
+      "reads": [
+        {
+          "at": 355,
+          "ms": 712.5,
+          "cpu": false
+        }
+      ],
+      "worstGap": 1083.3,
+      "trial": 1,
+      "artifact": "baseline",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReady": 4255.2,
+      "scenePainted": 727.5999999999767,
+      "kitchen": 563.5,
+      "active": true,
+      "fallback": null,
+      "crownMax": 138.09999999997672,
+      "reads": [
+        {
+          "at": 185.20000000001164,
+          "ms": 123.29999999998836,
+          "cpu": false
+        }
+      ],
+      "worstGap": 1383.3,
+      "trial": 1,
+      "artifact": "baseline",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "gpuReady": 9903.3,
+      "scenePainted": 3444.5999999999767,
+      "kitchen": 2217.4000000000233,
+      "active": true,
+      "fallback": null,
+      "crownMax": 743.6000000000349,
+      "reads": [
+        {
+          "at": 337,
+          "ms": 727.0999999999767,
+          "cpu": true
+        }
+      ],
+      "worstGap": 1149.8999999999999,
+      "trial": 1,
+      "artifact": "candidate",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReady": 6214.7,
+      "scenePainted": 2385.5999999999767,
+      "kitchen": 731.8999999999651,
+      "active": true,
+      "fallback": null,
+      "crownMax": 335.19999999995343,
+      "reads": [
+        {
+          "at": 163.20000000001164,
+          "ms": 328.3999999999651,
+          "cpu": true
+        }
+      ],
+      "worstGap": 1399.8999999999999,
+      "trial": 1,
+      "artifact": "candidate",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "gpuReady": 9334.6,
+      "scenePainted": 6543.599999999977,
+      "kitchen": 2652.2999999999884,
+      "active": true,
+      "fallback": null,
+      "crownMax": 2703,
+      "reads": [
+        {
+          "at": 333.0999999999767,
+          "ms": 736.7999999999884,
+          "cpu": true
+        },
+        {
+          "at": 3841.0999999999767,
+          "ms": 2697.7999999999884,
+          "cpu": true
+        }
+      ],
+      "worstGap": 2749.8999999999996,
+      "trial": 2,
+      "artifact": "candidate",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReady": 5290.6,
+      "scenePainted": 828.5,
+      "kitchen": 659.2999999999884,
+      "active": true,
+      "fallback": null,
+      "crownMax": 84.09999999997672,
+      "reads": [
+        {
+          "at": 161.79999999998836,
+          "ms": 76.60000000003492,
+          "cpu": true
+        }
+      ],
+      "worstGap": 1233.1999999999998,
+      "trial": 2,
+      "artifact": "candidate",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "gpuReady": 11164.6,
+      "scenePainted": 4794.899999999965,
+      "kitchen": 2537.7999999999884,
+      "active": true,
+      "fallback": null,
+      "crownMax": 566.2999999999884,
+      "reads": [
+        {
+          "at": 2549.2999999999884,
+          "ms": 553.7999999999884,
+          "cpu": false
+        }
+      ],
+      "worstGap": 2583.3,
+      "trial": 2,
+      "artifact": "baseline",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReady": 4725.7,
+      "scenePainted": 1983.5999999999767,
+      "kitchen": 679,
+      "active": true,
+      "fallback": null,
+      "crownMax": 113.40000000002328,
+      "reads": [
+        {
+          "at": 175.30000000004657,
+          "ms": 108.5,
+          "cpu": false
+        }
+      ],
+      "worstGap": 866.7,
+      "trial": 2,
+      "artifact": "baseline",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "gpuReady": 14194.9,
+      "scenePainted": 6357.5,
+      "kitchen": 3642.5,
+      "active": true,
+      "fallback": null,
+      "crownMax": 2469.5,
+      "reads": [
+        {
+          "at": 615.2000000000698,
+          "ms": 2452.5999999999767,
+          "cpu": false
+        }
+      ],
+      "worstGap": 2633.2000000000003,
+      "trial": 3,
+      "artifact": "baseline",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReady": 5143,
+      "scenePainted": 928.4000000000233,
+      "kitchen": 789.0999999999767,
+      "active": true,
+      "fallback": null,
+      "crownMax": 201.10000000009313,
+      "reads": [
+        {
+          "at": 171.59999999997672,
+          "ms": 195.09999999997672,
+          "cpu": false
+        }
+      ],
+      "worstGap": 1250,
+      "trial": 3,
+      "artifact": "baseline",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "gpuReady": 9749.4,
+      "scenePainted": 4226.699999999953,
+      "kitchen": 2193.6999999999534,
+      "active": true,
+      "fallback": null,
+      "crownMax": 849.6999999999534,
+      "reads": [
+        {
+          "at": 2213.79999999993,
+          "ms": 828.2000000000698,
+          "cpu": true
+        }
+      ],
+      "worstGap": 2099.8,
+      "trial": 3,
+      "artifact": "candidate",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReady": 4131.3,
+      "scenePainted": 702.8999999999069,
+      "kitchen": 598.1999999999534,
+      "active": true,
+      "fallback": null,
+      "crownMax": 118.40000000002328,
+      "reads": [
+        {
+          "at": 142.59999999997672,
+          "ms": 112.79999999993015,
+          "cpu": true
+        }
+      ],
+      "worstGap": 1333.4,
+      "trial": 3,
+      "artifact": "candidate",
+      "cache": "warm",
+      "errors": []
+    }
+  ]
+}

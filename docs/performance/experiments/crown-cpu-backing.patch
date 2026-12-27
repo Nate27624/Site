@@ -1,0 +1,14 @@
+diff --git a/src/rooms/observatory/observatory-roof.js b/src/rooms/observatory/observatory-roof.js
+index c7e8191..b7c8f98 100644
+--- a/src/rooms/observatory/observatory-roof.js
++++ b/src/rooms/observatory/observatory-roof.js
+@@ -60,7 +60,8 @@ sprite('dome-crown','Observatory • complete arch',[606,-42,310,52],()=>{
+  if(!dome?.naturalWidth||dome.hidden)return;
+  const inset=606,w=310,roof=document.createElement('canvas');
+  roof.width=w*2;roof.height=24;
+- const r=canvas2D(roof);
++ // The one-shot extraction immediately reads the complete roof strip.
++ const r=canvas2D(roof,{willReadFrequently:true});
+  r.scale(2,2);r.translate(-inset,0);
+  const box=dome.getBoundingClientRect(),view=stage.getBoundingClientRect();
+  const left=(box.left-view.left)*1344/view.width,width=box.width*1344/view.width;

@@ -604,3 +604,57 @@ Neither metric replaces human close-up judgment or releases the raw
 strict gate. Keep the sharper selected budget and user preferences.
 Raw `results/retained-display-scale-art-diagnostics-20261227.json`,
 reproduce with `tools/inspect_pose_quality.py` and isolated raster labs.
+
+### CPU-backed prepared copies and shifted crown hotspot
+
+The small immutable cutout tiles were tested with explicit CPU backing
+(`willReadFrequently:true`) to avoid repeated cross-context transfer.
+The atlas rebake reproduced the exact same encoded PNG SHA256 and all
+8 zero-difference tiles. Actual stable native room pixels match the
+original staged baseline and missing-resource/native fallback in light
+and detail. Runtime `383e47980e0d`; isolated patch in
+`experiments/cutout-cpu-backing.patch`.
+
+Three matched scene-backing software GL pairs against the held combined
+candidate: median moving5.30→5.15 draws/s, p95 callback667→683ms,
+trusted input683→703ms, host contention extreme in one pair. Against
+the verified rotation-only clean runtime, median moving5.90→6.00/s,
+callback483→517ms, input557→608ms; parked6.48→6.56/s and p95417→400ms.
+Moving throughput is broadly comparable, but latency improvement not
+robust. CPU backing does not conclusively fix the previous regression.
+Startup qualification and full release-candidate correctness follow;
+do not present as physical Windows readiness.
+Raw `results/retained-cutout-cpu-vs-combined-20261227.json` and
+`results/retained-cutout-cpu-vs-clean-20261227.json`.
+
+The remaining dome crown one-shot 620×24 readback was independently
+tested with explicit CPU backing. Actual native light/detail crown
+canvases (310×52,620×104) zero differing decoded channels. However,
+three paired cold/warm software runs show cold median readback
+712.5→828.2ms (worse), warm123.3→112.8ms (slightly better), actual
+cold GPU active11165→9749ms but warm4726→5291ms. Tail effects mixed.
+The readback still appears to wait for queued source work; a CPU
+hint alone is insufficient. Hold isolated patch
+`experiments/crown-cpu-backing.patch`. Raw
+`results/retained-crown-cpu-{art,startup}-20261227.json`.
+
+### Independent Codex fresh-source synchronization investigation
+
+On verified clean source, wisteria updates consumed ~8 of27–29
+texture commands but only .09–.11ms combined; a single shared sheet
+expanded transfer from ~4.7KB to131KB/update, no consistent timing win,
+1 channel difference by1 across100 poses. Reject shared sheet.
+
+Fresh portal upload averaged4.76ms idle and5.04ms moving in the
+hosted diagnosis, compared to .035ms reupload of unchanged source;
+CPU hint alone inconsistent. Follow-up GPU-native portal producer
+using original mask/masonry, analytic spiral/stars/glow, and hybrid
+native stars/glow both lowered median isolated synchronized work
+but failed local quality and 1× pacing. Native/GPU/hybrid medians
+5.5/2.2/3.55ms at1×, p95 9.3/13.4/15.9ms. At2× native9.2/17.3,
+GPU4.35/8.5, hybrid4.55/9.0ms median/p95. Up to1.62%/1.18% opening
+pixels >10, max85; 207KiB/829KiB extra source allocation. No pixels
+outside actual opening, context loss restores source visibility.
+These are isolated hosted SwiftShader proof and completion timings,
+not whole-world physical Windows measurements. Reject default,
+preserve original art. No deployment.

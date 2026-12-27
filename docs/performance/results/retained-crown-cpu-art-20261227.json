@@ -1,0 +1,48 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "5d023d8770bc",
+      "main": "src/app/main.5d023d8770bc.js",
+      "style": "src/styles/site.5d023d8770bc.css",
+      "main_sha256": "7b76065ce5e1249ae2f278aecb7e7aba285ba75c33d2bf1ab97d9cbb77b41d74",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "d1b932781956",
+      "main": "src/app/main.d1b932781956.js",
+      "style": "src/styles/site.d1b932781956.css",
+      "main_sha256": "c845b0cee54b958a2b79b9da7076f2d4ba697293a77f944f50d2edcd7e00c11b",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "samples": [
+    {
+      "profile": "light",
+      "size": [
+        310,
+        52
+      ],
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "meanRgba": 0.0,
+      "crownPaintMaxMs": {
+        "baseline": 17.900000000023283,
+        "candidate": 16.79999999998836
+      }
+    },
+    {
+      "profile": "detail",
+      "size": [
+        620,
+        104
+      ],
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "meanRgba": 0.0,
+      "crownPaintMaxMs": {
+        "baseline": 15.5,
+        "candidate": 18.099999999976717
+      }
+    }
+  ]
+}
