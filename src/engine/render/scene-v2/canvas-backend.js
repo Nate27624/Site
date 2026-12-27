@@ -1,7 +1,7 @@
 import {canvas2D} from '../canvas-context.js';
 
 export const sceneOrder=(a,b)=>a.z-b.z||a.localZ-b.localZ||a.nestedZ-b.nestedZ||a.order-b.order;
-const signature=r=>r.id+':'+r.revision+':'+r.geometryRevision;
+const signature=r=>r.id+':'+(r.generation??0)+':'+r.revision+':'+r.geometryRevision;
 function drawSource(ctx,r,ox=0,oy=0){
  const [x0,y0,x1,y1,x2,y2]=r.geometry;
  ctx.setTransform((x1-x0)/r.w,(y1-y0)/r.w,(x2-x0)/r.h,(y2-y0)/r.h,x0-ox,y0-oy);

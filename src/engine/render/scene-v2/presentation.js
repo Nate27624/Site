@@ -7,10 +7,11 @@ import {sceneV2Profile} from './profile.js';
 import {interactionClock,sceneInputPriority} from './input-budget.js';
 const noOp=()=>{};
 export function createSceneV2Presentation({stage,mode}){
- const profile=sceneV2Profile(mode),width=profile.width,full=profile.scope==='full',progressive=!!profile.progressiveStartup;
+ const profile=sceneV2Profile(mode),width=profile.width,full=profile.scope==='full',progressive=!!profile.progressiveStartup,incremental=progressive&&profile.backend==='2d';
  if(profile.priority)interactionClock(stage);
  let height=Math.round(width*9/16),resized=false;
  let registry=null,canvas=null,backend=null,active=false,complete=false,finalPrepared=false,failed=false,lastSerial=-1,lastPaint=-Infinity,lastRebuild=-Infinity;
+ let graphPrepares=0,graphResizes=0;
  let frames=0,drawCalls=0,uploads=0,cacheBuildDraws=0,maxMs=0,totalMs=0,setupMs=0,readyAt=null,failure=null;
  const style=document.createElement('style');
  style.textContent='[data-scene-v2-source]{opacity:0!important} #layered-pond-frog-hit:focus-visible,#layered-pond-turtle-hit:focus-visible{z-index:2001!important} [data-scene-v2-scope=full][data-scene-v2=active] #layered-player-fx{z-index:1212!important}';
@@ -43,7 +44,7 @@ export function createSceneV2Presentation({stage,mode}){
   if(full)height=Math.max(1,Math.round(width*innerHeight/innerWidth));
   const booting=stage.hasAttribute('data-scene-v2-booting');
   if(booting)delete stage.dataset.sceneV2Booting;
-  try{registry=createSceneSourceRegistry({stage,width,height,scope:profile.scope,progressive:progressive&&!finalPrepared});}
+  try{registry=createSceneSourceRegistry({stage,width,height,scope:profile.scope,progressive:progressive&&!finalPrepared,incremental});graphPrepares++;}
   finally{if(booting)stage.dataset.sceneV2Booting='true';}
   // Refuse a partial migration if the required upper-scene art hasn't
   // initialized. Native sources safely stay on screen.
@@ -71,12 +72,22 @@ export function createSceneV2Presentation({stage,mode}){
   if(!ready&&!progressive)return;
   if(!ready&&progressive&&!stage.querySelector('#layered-house')?.naturalWidth)return;
   if(full){
-   if(resized){resized=false;if(registry){restore();lastRebuild=ms;return;}}
+   if(resized){resized=false;if(registry){
+    if(incremental&&canvas){
+     const rect=stage.getBoundingClientRect();
+     height=Math.max(1,Math.round(width*innerHeight/innerWidth));
+     Object.assign(canvas.style,{left:-rect.left+'px',top:-rect.top+'px',width:innerWidth+'px',height:innerHeight+'px'});
+     backend.dispose();canvas.width=width;canvas.height=height;registry.resize(width,height);
+     backend=createCanvasSceneBackend(canvas,registry);if(!backend){fail('Canvas resize failed');return;}
+     lastPaint=-Infinity;lastSerial=-1;graphResizes++;
+    }else{restore();lastRebuild=ms;return;}
+   }}
    if(!progressive&&!['settled','canvas','direct','partial','fallback'].includes(stage.dataset.kitchenPresentation))return;
   }
   if(!registry){if(ms-lastRebuild<250)return;if(progressive&&ready)finalPrepared=true;prepare(ms);if(!registry)return;}
+  if(incremental&&ready&&!finalPrepared){finalPrepared=true;registry.seal();}
   const changed=registry.poll(ms)||backend.needsRebuild?.();
-  if(progressive&&!complete&&(changed||(ready&&!finalPrepared))){
+  if(!incremental&&progressive&&!complete&&(changed||(ready&&!finalPrepared))){
    if(!ready&&ms-lastRebuild<180)return;
    registry.dispose();registry=null;backend.dispose();backend=null;
    if(ready)finalPrepared=true;
@@ -96,7 +107,7 @@ export function createSceneV2Presentation({stage,mode}){
    const result=backend.render({cache:!!profile.priority,localized:priority.holdAmbient&&priority.pondActing});
    lastSerial=registry.serial;lastPaint=ms;frames++;uploads+=result.uploads;drawCalls+=result.drawCalls;cacheBuildDraws+=result.cacheBuildDraws??0;
    const elapsed=performance.now()-start;totalMs+=elapsed;maxMs=Math.max(maxMs,elapsed);
-   if(!active){registry.activate();active=true;}
+   if(!active||registry.needsActivation){registry.activate();active=true;}
    if(ready&&!complete){
     complete=true;delete stage.dataset.sceneV2Booting;readyAt=ms;performance.mark('realm-v2-presented');
     stage.dataset.sceneV2='active';if(profile.ceiling)document.documentElement.classList.add('profile-static');
@@ -105,7 +116,7 @@ export function createSceneV2Presentation({stage,mode}){
  }
  onSceneFrameComplete(frame);
  stage.sceneV2Stats=()=>({mode,scope:profile.scope??'upper',backend:backend?.kind??null,active:complete,internalWidth:width,internalHeight:height,worldHz:profile.hz,
-  sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,prime:backend?.progress()??null,
+  graphPrepares,graphResizes,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,prime:backend?.progress()??null,
   frames,drawCalls,uploads,cacheBuildDraws,cache:backend?.cacheStats?.()??null,maxMs,meanMs:frames?totalMs/frames:0,setupMs,readyAt,failure});
  return {beforeHide:noOp,beforePaint:noOp,update:noOp};
 }
