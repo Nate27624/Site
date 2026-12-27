@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 from playwright.async_api import async_playwright
 from renderer_acceptance import artifact,server_for
+from startup_input_metrics import match_scheduled_inputs
 
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--baseline',type=Path,required=True);p.add_argument('--candidate',type=Path,required=True)
@@ -81,6 +82,7 @@ async def arm(pw,name,trial):
             row.update(round=trial,artifact=name,cache=cache,scheduled=count,commitAtMs=scheduledTime,
                        dispatchDriftP95Ms=pct(drift),delivered=len(eventDelays),sourceCount=len(sourceDelays),
                        inputP95Ms=pct(eventDelays),sourceP95Ms=pct(sourceDelays),
+                       **match_scheduled_inputs(row['events'],scheduledTime,count,a.hz),
                        firstPlayerAfterCommitMs=None if row['firstPlayer'] is None else row['firstPlayer']-scheduledTime,
                        worstGap=max([r[1] for r in row['gaps']] or [0]),gapP95Ms=pct([r[1] for r in row['gaps']]),
                        errors=errors.copy())

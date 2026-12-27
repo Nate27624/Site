@@ -43,6 +43,13 @@ and forced WebGL2 route passed. The held table experiment timed
 out on its second ordinary run and regressed fixed-count tails,
 so overall diagnostic status is failure; CPU comparisons completed.
 These are not physical-laptop FPS measurements.
+A fixed early-input replay on the hosted Linux proxy improved first
+visible player cold 1.83→0.32 s and warm 0.44→0.13 s, but boot
+source-event p95 worsened (cold 1.47→2.77 s, warm 0.57→1.41 s).
+Do not claim smooth initial loading until these intermittent blocks
+are addressed. The new Windows early-input run is separate from the
+completed steady-state measurement; prioritize source initialization
+and nonblocking shader setup, and retain native-safe fallback.
 Prefer an isolated ordinary-use test of
 this candidate rather than publishing an unmeasured default.
 

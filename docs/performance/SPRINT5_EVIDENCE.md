@@ -975,3 +975,88 @@ a9e320ef177959b40ee27b2c06145114c7ad1bbc94b38a56806e012f82d2dfbf.
 Full raw output is preserved; summary
 `results/retained-hosted-windows-20261227.json`.
 Only CPU-cutouts is preferred for an ordinary-use test, not released.
+
+Prepared timber follow-up: three cold/warm pairs completed with exact
+prepared raw modes. Median local paint, garden 653→1.3 ms and
+observatory 105→0.5 ms cold; 263→1 and 155→0.4 warm. Cold scene
+paint 5142→4963 ms, worst gap 2333→1633, but activation 9167→9609
+and callback p95 550→683. Warm activation 4533→5225, worst gap
+283→400, callback p95 183→300. Three ordinary workloads: moving
+5.39→5.64/s, input p95 535→563 (two pairs worse), callback p95
+517→500, parked 5.8→5.9/s. Three fixed-count pairs (all 120
+source events accounted per arm) improve source p95 526→479 ms in
+all pairs, aggregate callback p95 600→550, delivery 22→23 and
+draws 37→38; individual callback p95 worsens in two pairs.
+Hold isolated pending stronger first-usable-input evidence: local
+paint and source-event improvements are real but warm startup
+and ordinary input regressions prevent selection. Preserve exact
+candidate patch and test archive for any follow-up. Raw
+`results/retained-timber-cache-{startup,workload,fixed}-20261227.json`.
+
+### Fixed-schedule input through initial load: explicit remaining hitch
+
+New startup replay sends 80 trusted CDP moves beginning at navigation
+commit, without waiting for DOMContentLoaded or synchronous mouse-move
+acknowledgements. Two counterbalanced cold/warm pairs compare the
+exact prior pinned artifact and CPU-cutout. First visible player
+(observed in RAF, not measured scanout) improves in both pairs:
+cold median 1828→325 ms, warm 440→129. Kitchen paint cold 12032→2865,
+warm 16264→762; GPU activation cold 18093→15353, warm 22951→5434.
+Warm worst callback gap improves 5975→1733 ms; cold worst gap
+2117→3042 worsens, although p95 gap 1317→1125 improves.
+Importantly, original source-event p95 during loading is worse:
+cold 1466→2774, warm 566→1406 ms. Both cold prior arms miss the
+initial event before the page listener; all candidate arms match
+all 80 scheduled timestamps, and one candidate warm sample has two
+duplicate coalesced copies. New timestamp-deduplication helper reports
+unique matches, duplicates and missing inputs; corrected raw rows
+preserve original event arrays and report matched source p95.
+This means the first usable pointer and steady-state candidate are
+substantially improved, but intermittent boot-time input blockage is
+not solved. Do not describe startup as hitch-free.
+Raw `results/retained-pinned-cpu-startup-inputs-20261227.json`.
+
+### Mobile envelope workload (same density, exact same artifact)
+
+Three paired software-GL visits at 390×844 DPR3 compare the guarded
+same-density 30.92% crop with the full framebuffer. Parked median
+8.08→9.53 draws/s, moving 6.69→7.18/s, moving source-pointer input
+p95 473→395 ms, callback p95 400→350 ms. Two moving pairs improve,
+one regresses (8.29→6.33/s and 295→395 ms input). No crop overruns
+in actual movement. The earlier forced overflow restores the full
+target. Fixed-count mobile replay and separate ultrawide workload
+are needed to establish any broader benefit; no primary Windows
+target improvement, no selected runtime change.
+Raw `results/retained-world-envelope-mobile-workload-20261227.json`.
+
+### New shader experiments (isolated)
+
+Flat interpolation for the eight per-instance constants (UV clamps,
+alpha, grade, ramp, shadow and parent clip) preserves all actual 16
+rotated/effect WebGL fixture captures byte-identically; candidate
+b2ba8ed6dbfe has exact same source art and motion, no extra draw.
+The whole-scene paired test is pending. Separate parallel compile
+prototype starts the exact existing shader program via KHR extension
+while native startup remains visible, polls completion before linked
+status, transfers program ownership once, disposes on resize/context
+loss/timeout, and preserves synchronous path when unsupported.
+Mocked GL tests pass cleanup and link/error scenarios; actual
+extension and staged route proof queued. No runtime selected.
+The role-partition canvas build failed the unchanged-kitchen-payload
+gate after genuine full rebakes, so no benchmark ran; hold (not
+permission to rewrite authored assets). 
+
+Mobile envelope fixed-count follow-up: all 120 source timestamps
+accounted for in all six arms. Median original-source p95 296→279 ms,
+latest dispatch 53→51, callback p95 unchanged 350, delivered events
+36→39, world draws 49→57 (+16%). Every pair increases draws; two
+improve source p95, one regresses slightly. Broader shape and
+interaction validation still required before integrating into the
+common renderer. Windows full-frame behavior is unchanged.
+Flat-varying ordinary workload three pairs: moving throughput
+5.58→5.93/s improves each pair, input p95 696→598 ms (2/3 improve),
+callback p95 600→450 (2/3 improve), parked 6.44→6.70/s.
+One baseline arm was notably slower, so independent fixed-count
+replay remains necessary; no selected runtime change.
+Raw `results/retained-world-envelope-mobile-fixed-20261227.json`
+and `results/retained-flat-varying-workload-20261227.json`.

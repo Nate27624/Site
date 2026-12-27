@@ -1,7 +1,7 @@
 """Compare exact artifacts by equal presented draw counts, not simulator FPS claims."""
 import argparse,json,math,statistics,time,platform
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright,TimeoutError as BrowserTimeout
 from renderer_acceptance import server_for,artifact
 p=argparse.ArgumentParser();p.add_argument('--baseline',type=Path,required=True);p.add_argument('--candidate',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--rounds',type=int,default=2);p.add_argument('--draws',type=int,default=40);p.add_argument('--seconds',type=float,help='Use matched wall-time windows instead of equal GPU draw counts');p.add_argument('--baseline-mode',default='scene-v2-sharp-gpu-composite-lab');p.add_argument('--candidate-mode',default='scene-v2-sharp-gpu-composite-lab');p.add_argument('--baseline-query',default='');p.add_argument('--candidate-query',default='');p.add_argument('--candidate-hide-native-flow',action='store_true',help='Diagnostic only: isolate native CSS overlay compositor cost; never a release variant');p.add_argument('--viewport',nargs=2,type=int,default=[1536,791]);p.add_argument('--dpr',type=float,default=2.5);p.add_argument('--chrome-channel',help='Explicit installed browser channel, e.g. chrome');p.add_argument('--room-counts',action='store_true',help='Record independent source-paint cadence under matched debug routes');a=p.parse_args();servers={k:server_for(v.resolve()) for k,v in [('baseline',a.baseline),('candidate',a.candidate)]};result={'artifacts':{'baseline':artifact(a.baseline),'candidate':artifact(a.candidate)},'softwareGL':True,'viewport':a.viewport,'dpr':a.dpr,'drawsTarget':None if a.seconds else a.draws,'seconds':a.seconds,'modes':{'baseline':a.baseline_mode,'candidate':a.candidate_mode},'extraQueries':{'baseline':a.baseline_query,'candidate':a.candidate_query},'candidateHideNativeFlowDiagnostic':a.candidate_hide_native_flow,'samples':[],'host':{'platform':platform.platform(),'machine':platform.machine(),'browserChannel':a.chrome_channel},'browserSamples':[]}
 init='''(()=>{window.__workloadFrames={gaps:[],last:0,input:[]};window.addEventListener('pointermove',e=>{if(e.isTrusted)__workloadFrames.input.push(Math.max(0,performance.now()-e.timeStamp));},true);requestAnimationFrame(function tick(t){if(__workloadFrames.last)__workloadFrames.gaps.push(t-__workloadFrames.last);__workloadFrames.last=t;requestAnimationFrame(tick)});})()'''
@@ -35,7 +35,23 @@ try:
      g=b.new_browser_cdp_session().send('SystemInfo.getInfo')['gpu'];info.update(renderer=g.get('auxAttributes',{}).get('glRenderer'),features=g.get('featureStatus'),devices=g.get('devices'))
     except Exception as e:info['metadataError']=str(e)
     result['browserSamples'].append(info);page=b.new_page(viewport={'width':a.viewport[0],'height':a.viewport[1]},device_scale_factor=a.dpr);page.add_init_script(init);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-    mode=a.baseline_mode if name=='baseline' else a.candidate_mode;query=a.baseline_query if name=='baseline' else a.candidate_query;query+=('&' if query else '')+'debug=1' if a.room_counts else '';page.goto(f'http://127.0.0.1:{servers[name].server_port}/?view=full&render=light&input=frame&kitchenMasonry=baked&batch={mode}'+('&'+query.lstrip('&?') if query else ''),wait_until='domcontentloaded',timeout=120000);page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=120000)
+    mode=a.baseline_mode if name=='baseline' else a.candidate_mode;query=a.baseline_query if name=='baseline' else a.candidate_query;query+=('&' if query else '')+'debug=1' if a.room_counts else ''
+    console=[];failed=[]
+    page.on('console',lambda m:console.append({'type':m.type,'text':m.text[:1000]}) if m.type in ('error','warning') and len(console)<30 else None)
+    page.on('requestfailed',lambda r:failed.append({'url':r.url,'failure':r.failure}) if len(failed)<30 else None)
+    try:
+     page.goto(f'http://127.0.0.1:{servers[name].server_port}/?view=full&render=light&input=frame&kitchenMasonry=baked&batch={mode}'+('&'+query.lstrip('&?') if query else ''),wait_until='domcontentloaded',timeout=120000)
+     page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=120000)
+    except BrowserTimeout as exc:
+     # Preserve failure evidence, never count this as a measured arm.
+     failure={'round':round_+1,'artifact':name,'error':str(exc),'pageErrors':errors.copy(),'console':console.copy(),'failedRequests':failed.copy(),'url':page.url}
+     result.setdefault('startupFailures',[]).append(failure)
+     a.out.parent.mkdir(parents=True,exist_ok=True);a.out.write_text(json.dumps(result,indent=2))
+     try:
+      failure['state']=page.locator('#layered-stage').evaluate("""s=>({dataset:{...s.dataset},stats:s.sceneV2Stats?.()??null,now:performance.now(),marks:performance.getEntriesByType('mark').map(m=>[m.name,m.startTime]),readyState:document.readyState})""",timeout=2500)
+     except Exception as state_error:failure['stateError']=str(state_error)
+     a.out.write_text(json.dumps(result,indent=2));print(failure,flush=True)
+     raise
     if name=='candidate' and a.candidate_hide_native_flow:page.evaluate("document.querySelector('#layered-water-flow').style.visibility='hidden'")
     startup=page.evaluate("()=>{const s=document.querySelector('#layered-stage'),mark=n=>performance.getEntriesByName(n).at(-1)?.startTime??null;return {gpuReady:s.sceneV2Stats().readyAt,scenePainted:mark('realm-scene-painted'),kitchenPresented:mark('realm-kitchen-presented'),kitchenState:s.dataset.kitchenPresentation,setupPhases:s.sceneV2Stats().setupPhases??null,contexts:s.canvasContextStats?.()??null}}");r=page.locator('#layered-stage').bounding_box();page.mouse.move(r['x']+r['width']*.59,r['y']+r['height']*.64);page.wait_for_timeout(500)
     for phase in ('parked','moving'):

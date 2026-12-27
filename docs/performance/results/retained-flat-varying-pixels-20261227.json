@@ -1,0 +1,114 @@
+{
+  "baseline": {
+    "revision": "383e47980e0d",
+    "main": "src/app/main.383e47980e0d.js",
+    "style": "src/styles/site.383e47980e0d.css",
+    "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "candidate": {
+    "revision": "b2ba8ed6dbfe",
+    "main": "src/app/main.b2ba8ed6dbfe.js",
+    "style": "src/styles/site.b2ba8ed6dbfe.css",
+    "main_sha256": "de126dc95d22d1153e8596a9deadad70b1ced83628bc338b23c58f23e7259bfc",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "samples": [
+    {
+      "pose": 0,
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "mean": 0.0
+    },
+    {
+      "pose": 1,
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "mean": 0.0
+    },
+    {
+      "pose": 2,
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "mean": 0.0
+    },
+    {
+      "pose": 3,
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "mean": 0.0
+    },
+    {
+      "pose": 4,
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "mean": 0.0
+    },
+    {
+      "pose": 5,
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "mean": 0.0
+    },
+    {
+      "pose": 6,
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "mean": 0.0
+    },
+    {
+      "pose": 7,
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "mean": 0.0
+    },
+    {
+      "pose": 8,
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "mean": 0.0
+    },
+    {
+      "pose": 9,
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "mean": 0.0
+    },
+    {
+      "pose": 10,
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "mean": 0.0
+    },
+    {
+      "pose": 11,
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "mean": 0.0
+    },
+    {
+      "pose": 12,
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "mean": 0.0
+    },
+    {
+      "pose": 13,
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "mean": 0.0
+    },
+    {
+      "pose": 14,
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "mean": 0.0
+    },
+    {
+      "pose": 15,
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "mean": 0.0
+    }
+  ]
+}

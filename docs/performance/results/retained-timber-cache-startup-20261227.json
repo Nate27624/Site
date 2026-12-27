@@ -1,0 +1,441 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "383e47980e0d",
+      "main": "src/app/main.383e47980e0d.js",
+      "style": "src/styles/site.383e47980e0d.css",
+      "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "b302df9c2029",
+      "main": "src/app/main.b302df9c2029.js",
+      "style": "src/styles/site.b302df9c2029.css",
+      "main_sha256": "6ade05becab770fdc45c8d04a623b82088a449e10967c9838e4b44746421f27d",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "softwareGL": true,
+  "viewport": [
+    1536,
+    791
+  ],
+  "dpr": 2.5,
+  "sourceBacking": "scene",
+  "samples": [
+    {
+      "gpuReady": 12481.6,
+      "scenePainted": 7339.799999999814,
+      "kitchen": 3759.7000000001863,
+      "active": true,
+      "failure": null,
+      "modes": {},
+      "cutouts": {
+        "chart": "prepared-png",
+        "canopy": "prepared-png",
+        "rail-strip": "prepared-png",
+        "rail-posts": "prepared-png",
+        "garden-middle": "prepared-png",
+        "garden-corner": "prepared-png",
+        "media-console": "prepared-png",
+        "garden-trail": "prepared-png"
+      },
+      "reads": [],
+      "hot": {
+        "garden-trail": 0.7000000001862645,
+        "garden-vines": 700.5,
+        "media-console": 0.40000000037252903,
+        "observatory-rail": 74.79999999981374,
+        "dome-crown": 748
+      },
+      "worstGap": 2333.2000000000003,
+      "p95Gap": 716.5999999999995,
+      "longestTask": 2739,
+      "trial": 1,
+      "artifact": "baseline",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReady": 4533.2,
+      "scenePainted": 1572.7000000001863,
+      "kitchen": 697.7999999998137,
+      "active": true,
+      "failure": null,
+      "modes": {},
+      "cutouts": {
+        "chart": "prepared-png",
+        "canopy": "prepared-png",
+        "rail-strip": "prepared-png",
+        "rail-posts": "prepared-png",
+        "garden-middle": "prepared-png",
+        "garden-corner": "prepared-png",
+        "media-console": "prepared-png",
+        "garden-trail": "prepared-png"
+      },
+      "reads": [],
+      "hot": {
+        "garden-trail": 0.2999999998137355,
+        "garden-vines": 262.8999999994412,
+        "media-console": 0.40000000037252903,
+        "observatory-rail": 171.40000000037253,
+        "dome-crown": 117.20000000018626
+      },
+      "worstGap": 283.29999999999995,
+      "p95Gap": 200,
+      "longestTask": 289,
+      "trial": 1,
+      "artifact": "baseline",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "gpuReady": 9476.8,
+      "scenePainted": 4962.5999999996275,
+      "kitchen": 2355.899999999441,
+      "active": true,
+      "failure": null,
+      "modes": {
+        "observatory": "prepared-raw",
+        "garden": "prepared-raw"
+      },
+      "cutouts": {
+        "chart": "prepared-png",
+        "canopy": "prepared-png",
+        "garden-middle": "prepared-png",
+        "garden-corner": "prepared-png",
+        "rail-strip": "prepared-png",
+        "rail-posts": "prepared-png",
+        "media-console": "prepared-png",
+        "garden-trail": "prepared-png"
+      },
+      "reads": [],
+      "hot": {
+        "garden-trail": 0.30000000074505806,
+        "garden-vines": 1.2999999998137355,
+        "media-console": 0.40000000037252903,
+        "observatory-rail": 0.5,
+        "dome-crown": 1569.2999999998137
+      },
+      "worstGap": 1633.2,
+      "p95Gap": 533.3999999999996,
+      "longestTask": 1624,
+      "trial": 1,
+      "artifact": "candidate",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReady": 4300.4,
+      "scenePainted": 1779.5999999996275,
+      "kitchen": 795.2999999998137,
+      "active": true,
+      "failure": null,
+      "modes": {
+        "observatory": "prepared-raw",
+        "garden": "prepared-raw"
+      },
+      "cutouts": {
+        "chart": "prepared-png",
+        "canopy": "prepared-png",
+        "garden-middle": "prepared-png",
+        "garden-corner": "prepared-png",
+        "rail-strip": "prepared-png",
+        "rail-posts": "prepared-png",
+        "media-console": "prepared-png",
+        "garden-trail": "prepared-png"
+      },
+      "reads": [],
+      "hot": {
+        "garden-trail": 0.40000000037252903,
+        "garden-vines": 1,
+        "media-console": 0.2999999998137355,
+        "observatory-rail": 1.199999999254942,
+        "dome-crown": 145
+      },
+      "worstGap": 450.1,
+      "p95Gap": 199.9000000000001,
+      "longestTask": 352,
+      "trial": 1,
+      "artifact": "candidate",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "gpuReady": 9608.5,
+      "scenePainted": 4738.5,
+      "kitchen": 2251.0999999996275,
+      "active": true,
+      "failure": null,
+      "modes": {
+        "observatory": "prepared-raw",
+        "garden": "prepared-raw"
+      },
+      "cutouts": {
+        "chart": "prepared-png",
+        "canopy": "prepared-png",
+        "garden-middle": "prepared-png",
+        "garden-corner": "prepared-png",
+        "rail-strip": "prepared-png",
+        "rail-posts": "prepared-png",
+        "media-console": "prepared-png",
+        "garden-trail": "prepared-png"
+      },
+      "reads": [],
+      "hot": {
+        "garden-trail": 0.2999999998137355,
+        "garden-vines": 1,
+        "media-console": 1.2000000001862645,
+        "observatory-rail": 0.5,
+        "dome-crown": 648.2999999998137
+      },
+      "worstGap": 1266.6000000000001,
+      "p95Gap": 683.2999999999993,
+      "longestTask": 1202,
+      "trial": 2,
+      "artifact": "candidate",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReady": 5708.1,
+      "scenePainted": 1564,
+      "kitchen": 716.6000000005588,
+      "active": true,
+      "failure": null,
+      "modes": {
+        "observatory": "prepared-raw",
+        "garden": "prepared-raw"
+      },
+      "cutouts": {
+        "chart": "prepared-png",
+        "canopy": "prepared-png",
+        "garden-middle": "prepared-png",
+        "garden-corner": "prepared-png",
+        "rail-strip": "prepared-png",
+        "rail-posts": "prepared-png",
+        "media-console": "prepared-png",
+        "garden-trail": "prepared-png"
+      },
+      "reads": [],
+      "hot": {
+        "garden-trail": 0.30000000074505806,
+        "garden-vines": 1.3999999994412065,
+        "media-console": 0.2999999998137355,
+        "observatory-rail": 0.39999999944120646,
+        "dome-crown": 191
+      },
+      "worstGap": 400,
+      "p95Gap": 316.60000000000036,
+      "longestTask": 315,
+      "trial": 2,
+      "artifact": "candidate",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "gpuReady": 8968.4,
+      "scenePainted": 4861.199999999255,
+      "kitchen": 2569.399999999441,
+      "active": true,
+      "failure": null,
+      "modes": {},
+      "cutouts": {
+        "chart": "prepared-png",
+        "canopy": "prepared-png",
+        "rail-strip": "prepared-png",
+        "rail-posts": "prepared-png",
+        "garden-middle": "prepared-png",
+        "garden-corner": "prepared-png",
+        "media-console": "prepared-png",
+        "garden-trail": "prepared-png"
+      },
+      "reads": [],
+      "hot": {
+        "garden-trail": 0.20000000018626451,
+        "garden-vines": 653.2999999998137,
+        "media-console": 0.30000000074505806,
+        "observatory-rail": 536.2000000001863,
+        "dome-crown": 1752.7000000001863
+      },
+      "worstGap": 1866.5,
+      "p95Gap": 549.9000000000005,
+      "longestTask": 1824,
+      "trial": 2,
+      "artifact": "baseline",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReady": 4036.7,
+      "scenePainted": 1431.2999999998137,
+      "kitchen": 717,
+      "active": true,
+      "failure": null,
+      "modes": {},
+      "cutouts": {
+        "chart": "prepared-png",
+        "canopy": "prepared-png",
+        "rail-strip": "prepared-png",
+        "rail-posts": "prepared-png",
+        "garden-middle": "prepared-png",
+        "garden-corner": "prepared-png",
+        "media-console": "prepared-png",
+        "garden-trail": "prepared-png"
+      },
+      "reads": [],
+      "hot": {
+        "garden-trail": 0.30000000074505806,
+        "garden-vines": 299,
+        "media-console": 0.30000000074505806,
+        "observatory-rail": 133.09999999962747,
+        "dome-crown": 140.79999999981374
+      },
+      "worstGap": 300.0000000000001,
+      "p95Gap": 166.5999999999999,
+      "longestTask": 305,
+      "trial": 2,
+      "artifact": "baseline",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "gpuReady": 9166.8,
+      "scenePainted": 5141.5999999996275,
+      "kitchen": 2297,
+      "active": true,
+      "failure": null,
+      "modes": {},
+      "cutouts": {
+        "chart": "prepared-png",
+        "canopy": "prepared-png",
+        "rail-strip": "prepared-png",
+        "rail-posts": "prepared-png",
+        "garden-middle": "prepared-png",
+        "garden-corner": "prepared-png",
+        "media-console": "prepared-png",
+        "garden-trail": "prepared-png"
+      },
+      "reads": [],
+      "hot": {
+        "garden-trail": 0.20000000018626451,
+        "garden-vines": 444,
+        "media-console": 0.5,
+        "observatory-rail": 105.20000000018626,
+        "dome-crown": 693.2000000001863
+      },
+      "worstGap": 2449.9,
+      "p95Gap": 450,
+      "longestTask": 1731,
+      "trial": 3,
+      "artifact": "baseline",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReady": 4700.3,
+      "scenePainted": 1731.0999999996275,
+      "kitchen": 658.6999999992549,
+      "active": true,
+      "failure": null,
+      "modes": {},
+      "cutouts": {
+        "chart": "prepared-png",
+        "canopy": "prepared-png",
+        "rail-strip": "prepared-png",
+        "rail-posts": "prepared-png",
+        "garden-middle": "prepared-png",
+        "garden-corner": "prepared-png",
+        "media-console": "prepared-png",
+        "garden-trail": "prepared-png"
+      },
+      "reads": [],
+      "hot": {
+        "garden-trail": 0.2999999998137355,
+        "garden-vines": 222.70000000018626,
+        "media-console": 0.5,
+        "observatory-rail": 154.5,
+        "dome-crown": 129.1000000005588
+      },
+      "worstGap": 233.19999999999993,
+      "p95Gap": 183.4000000000001,
+      "longestTask": 231,
+      "trial": 3,
+      "artifact": "baseline",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "gpuReady": 11916.2,
+      "scenePainted": 5968.4000000003725,
+      "kitchen": 2599.5,
+      "active": true,
+      "failure": null,
+      "modes": {
+        "observatory": "prepared-raw",
+        "garden": "prepared-raw"
+      },
+      "cutouts": {
+        "chart": "prepared-png",
+        "canopy": "prepared-png",
+        "garden-middle": "prepared-png",
+        "garden-corner": "prepared-png",
+        "rail-strip": "prepared-png",
+        "rail-posts": "prepared-png",
+        "media-console": "prepared-png",
+        "garden-trail": "prepared-png"
+      },
+      "reads": [],
+      "hot": {
+        "garden-trail": 0.6000000005587935,
+        "garden-vines": 1.7000000001862645,
+        "media-console": 0.5,
+        "observatory-rail": 0.8999999994412065,
+        "dome-crown": 763.0999999996275
+      },
+      "worstGap": 2916.6,
+      "p95Gap": 733.1999999999998,
+      "longestTask": 2132,
+      "trial": 3,
+      "artifact": "candidate",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReady": 5224.8,
+      "scenePainted": 1546.4000000003725,
+      "kitchen": 644.3000000007451,
+      "active": true,
+      "failure": null,
+      "modes": {
+        "observatory": "prepared-raw",
+        "garden": "prepared-raw"
+      },
+      "cutouts": {
+        "chart": "prepared-png",
+        "canopy": "prepared-png",
+        "garden-middle": "prepared-png",
+        "garden-corner": "prepared-png",
+        "rail-strip": "prepared-png",
+        "rail-posts": "prepared-png",
+        "media-console": "prepared-png",
+        "garden-trail": "prepared-png"
+      },
+      "reads": [],
+      "hot": {
+        "garden-trail": 0.20000000018626451,
+        "garden-vines": 0.7999999998137355,
+        "media-console": 0.20000000018626451,
+        "observatory-rail": 0.2999999998137355,
+        "dome-crown": 127.59999999962747
+      },
+      "worstGap": 350,
+      "p95Gap": 299.9000000000001,
+      "longestTask": 323,
+      "trial": 3,
+      "artifact": "candidate",
+      "cache": "warm",
+      "errors": []
+    }
+  ]
+}
