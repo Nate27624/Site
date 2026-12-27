@@ -1,3 +1,4 @@
+import {registerEarlyStaticSource} from './early-static-source.js';
 import {assetUrl} from '../../app/asset-url.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
 import {onVisualPaint} from './visual-paint-signal.js';
@@ -17,13 +18,15 @@ const union=boxes=>{
 function createStaticEffectRegion(stage,descriptor){
  const {id,spec,fixedIds,controllerFor,regionsFor}=descriptor;
  const atlas=spec.atlas;
- const direct=!!atlas&&runtimeOptions.measure==="static-atlas-direct";
+ const early=!!atlas&&runtimeOptions.measure==="static-atlas-early";
+ const direct=!!atlas&&["static-atlas-direct","static-atlas-direct-pair","static-atlas-early"].includes(runtimeOptions.measure);
  const bodyById=new Map(spec.bodies.map(b=>[b.id,b])),frontById=new Map(spec.fronts.map(b=>[b.id,b]));
  const rows=spec.sourceGeometry.map(r=>({...r,el:document.getElementById('layered-'+r.id)}));
  if(rows.some(r=>!r.el))return;
  const members=new Set(rows.map(r=>r.el)),controls=new Set(rows.filter(r=>r.el.tabIndex>=0).map(r=>r.el));
  const byElement=new Map(rows.map(r=>[r.el,r]));
- let assets=null,loading=false,failed=null,presentation=null,readyAt=null;
+ const assetsFor=source=>byElement.has(source)&&(fixedIds.has(byElement.get(source).id)||bodyById.has(byElement.get(source).id));
+ let assets=null,loading=false,failed=null,presentation=null,readyAt=null,requestedAt=null,decodedAt=null,earlyInstalledAt=null,firstFixedSkipped=0,firstSplitSkipped=0;
  let installs=0,frames=0,draws=0,corrections=0,dirtyPixels=0,fullFrames=0,sourcePaints=0,correctedPixels=0,staticImageInstalls=0;
  const allowed=eligible=>eligible&&!controls.has(document.activeElement);
  const key=el=>['left','top','width','height','transform','transformOrigin','zIndex','opacity','display','filter','mixBlendMode','rotate','scale','translate','clipPath','maskImage'].map(k=>el.style[k]).join('|');
@@ -31,6 +34,7 @@ function createStaticEffectRegion(stage,descriptor){
   const p=presentation;presentation=null;readyAt=null;stage.dataset[id+'StaticEffectsMembers']='0';
   if(!p)return;
   // Restore all source artwork before any native source becomes visible.
+  for(const release of p.earlyReleases??[])try{release();}catch(error){failed??=String(error);}
   for(const c of p.controllers)try{c.restore();}catch(error){failed??=String(error);}
   for(const restoreSource of p.restoreSources??[])try{restoreSource();}catch(error){failed??=String(error);}
   for(const [el,visibility,opacity] of p.previous){
@@ -44,7 +48,7 @@ function createStaticEffectRegion(stage,descriptor){
  function fail(error){failed=String(error);restore();}
  function load(){
   if(loading||assets||failed)return;
-  loading=true;
+  loading=true;requestedAt=performance.now();
   if(atlas){
    (async()=>{const im=new Image();im.src=assetUrl(atlas.url);await im.decode();
     if(im.naturalWidth!==atlas.size[0]||im.naturalHeight!==atlas.size[1])throw Error("Static atlas dimensions");
@@ -52,7 +56,7 @@ function createStaticEffectRegion(stage,descriptor){
     try{for(const entry of atlas.bodies)slices.set(entry.id,await window.createImageBitmap(im,...entry.rect));}
     catch(error){for(const bitmap of slices.values())bitmap.close();throw error;}
     return slices;
-   })().then(result=>{assets=result;loading=false;},fail);return;
+   })().then(result=>{assets=result;loading=false;decodedAt=performance.now();},fail);return;
   }
   Promise.all([spec.base,...spec.fronts,...spec.bodies].map(async r=>{
    const im=new Image();im.src=assetUrl(r.url);await im.decode();
@@ -104,7 +108,7 @@ function createStaticEffectRegion(stage,descriptor){
   finally{g.restore();}
   corrections++;correctedPixels+=c.width*c.height;draws++;
  }
- function installDirect(s,rs,l,t,r,b,min){
+ function installDirect(s,rs,l,t,r,b,min,earlyInstall){
   const base=document.createElement('canvas');base.width=Math.round((r-l)*devicePixelRatio);base.height=Math.round((b-t)*devicePixelRatio);
   if(!base.width||!base.height||base.width*base.height>2000000)return false;
   const g=base.getContext('2d');if(!g)return false;
@@ -117,7 +121,7 @@ function createStaticEffectRegion(stage,descriptor){
   }
   base.id='offline-'+id+'-static-base';base.setAttribute('aria-hidden','true');
   Object.assign(base.style,{position:'absolute',left:l-s.left+'px',top:t-s.top+'px',width:r-l+'px',height:b-t+'px',zIndex:String(min),pointerEvents:'none'});
-  const p={base,dynamic:null,commands:[],byElement:new Map(),controllers:[],restoreSources:[],scratch:[],previous:rows.map(row=>[row.el,row.el.style.visibility,row.el.style.opacity]),keys:null,dpr:devicePixelRatio,bounds:[l,t,r,b],activating:true,directPainted:false};
+  const p={base,dynamic:null,commands:[],byElement:new Map(),controllers:[],restoreSources:[],earlyReleases:[],scratch:[],previous:rows.map(row=>[row.el,row.el.style.visibility,row.el.style.opacity]),keys:null,dpr:devicePixelRatio,bounds:[l,t,r,b],activating:true,directPainted:false};
   presentation=p;
   base.addEventListener('contextlost',()=>{if(presentation===p)fail('static atlas context lost');},{once:true});
   for(let i=0;i<rows.length;i++){
@@ -133,21 +137,31 @@ function createStaticEffectRegion(stage,descriptor){
     command.front=front;p.scratch.push(front);
     front.addEventListener('contextlost',()=>{if(presentation===p)fail('direct foreground context lost');},{once:true});
     if(!bodyById.has(row.id)){
-     if(typeof row.el.restoreStaticEffectSource!=='function')throw Error('No native restore for '+row.id);
-     p.restoreSources.push(()=>row.el.restoreStaticEffectSource());
+     if(!earlyInstall&&typeof row.el.restoreStaticEffectSource!=='function')throw Error('No native restore for '+row.id);
+     p.restoreSources.push(()=>row.el.restoreStaticEffectSource?.());
     }
    }
    p.commands.push(command);p.byElement.set(row.el,command);
   }
-  for(const row of rows){if(!bodyById.has(row.id))continue;const c=controllerFor(row.el);p.controllers.push(c);c.activate(assets.get(row.id));}
+  for(const row of rows){
+   const body=assets.get(row.id);if(!body)continue;
+   const c=controllerFor(row.el);
+   const first=earlyInstall&&!stage.realmVisualReady?.(row.id);
+   if(first){
+    p.earlyReleases.push(registerEarlyStaticSource(row.el,{body,fixed:fixedIds.has(row.id),onFailure:fail,onClaim(type,controller){
+     if(type==='fixed')firstFixedSkipped++;
+     else{firstSplitSkipped++;p.controllers.push(controller);}
+    }}));
+   }else if(bodyById.has(row.id)){p.controllers.push(c);c.activate(body);}
+  }
   for(const command of p.commands)correctDirect(command);
   rows[0].el.before(base);
   for(const row of rows)if(fixedIds.has(row.id))row.el.style.visibility='hidden';
-  p.keys=rows.map(row=>key(row.el));p.activating=false;installs++;staticImageInstalls++;stage.dataset[id+'StaticEffectsMembers']=String(rows.length);return true;
+  p.keys=rows.map(row=>key(row.el));p.activating=false;installs++;staticImageInstalls++;if(earlyInstall)earlyInstalledAt=performance.now();stage.dataset[id+'StaticEffectsMembers']=String(rows.length);return true;
  }
- function install(){
+ function install(earlyInstall=false){
   const s=stage.getBoundingClientRect(),rs=rows.map(row=>cssBox(row,s));
-  if(rs.some(r=>!r)||rows.some(r=>bodyById.has(r.id)&&!controllerFor(r.el)))return false;
+  if(rs.some(r=>!r)||rows.some(r=>bodyById.has(r.id)&&!controllerFor(r.el)&&!(earlyInstall&&!stage.realmVisualReady?.(r.id))))return false;
   const l=Math.floor(Math.min(...rs.map(r=>r.left))),t=Math.floor(Math.min(...rs.map(r=>r.top))),r=Math.ceil(Math.max(...rs.map(r=>r.right))),b=Math.ceil(Math.max(...rs.map(r=>r.bottom))),min=rows[0].z,max=rows.at(-1).z;
   // No external scene object may cross the collapsed painter interval.
   for(const el of stage.children){
@@ -156,7 +170,7 @@ function createStaticEffectRegion(stage,descriptor){
    if(!Number.isFinite(z)||z<min||z>max||el.hidden||c.visibility!=='visible'||c.display==='none'||Number(c.opacity)<=0||!(el.matches('canvas,img,svg')||el.querySelector('canvas,img,svg')||c.backgroundImage!=='none'))continue;
    const q=el.getBoundingClientRect();if(q.width>0&&q.height>0&&q.left<r&&q.right>l&&q.top<b&&q.bottom>t)return false;
   }
-  if(direct)return installDirect(s,rs,l,t,r,b,min);
+  if(direct)return installDirect(s,rs,l,t,r,b,min,earlyInstall);
   const dynamic=document.createElement('canvas'),dpr=devicePixelRatio;
   dynamic.width=Math.round((r-l)*dpr);dynamic.height=Math.round((b-t)*dpr);
   if(!dynamic.width||!dynamic.height||dynamic.width*dynamic.height>2000000)return false;
@@ -226,7 +240,7 @@ function createStaticEffectRegion(stage,descriptor){
   // authored support. The static base is absent from the dirty plan.
   p.changed.add(c);p.dirty.push(...c.support);sourcePaints++;
  }
- function frame(now,lastInput,eligible,mayInstall){
+ function frame(now,lastInput,eligible,mayInstall,earlyReady=false){
   if(failed)return;
   if(!allowed(eligible)){if(presentation)restore();readyAt=null;return;}
   const p=presentation;
@@ -239,6 +253,7 @@ function createStaticEffectRegion(stage,descriptor){
    }catch(error){fail(error);}
    return;
   }
+  if(early&&earlyReady&&assets&&mayInstall){try{if(install(true))return true;}catch(error){fail(error);}return false;}
   readyAt??=now;if(!mayInstall||now-readyAt<600||now-lastInput<350)return;
   if(!assets){load();return;}
   try{if(install())return true;readyAt=now;}catch(error){fail(error);}
@@ -246,11 +261,11 @@ function createStaticEffectRegion(stage,descriptor){
  }
 
  function invalidate(){if(presentation)restore();else readyAt=null;}
- const stats=()=>({members:presentation?rows.length:0,controllers:presentation?.controllers.length??0,commands:presentation?.commands.length??0,assets:assets?.size??0,frames,draws,corrections,dirtyPixels,correctedPixels,sourcePaints,fullFrames,installs,staticImageInstalls,atlas:!!atlas,direct,presentedSurfaces:presentation?(direct?1+presentation.commands.length:2):0,failed,bounds:presentation?.bounds??null});
+ const stats=()=>({members:presentation?rows.length:0,controllers:presentation?.controllers.length??0,commands:presentation?.commands.length??0,assets:assets?.size??0,frames,draws,corrections,dirtyPixels,correctedPixels,sourcePaints,fullFrames,installs,staticImageInstalls,atlas:!!atlas,direct,earlyInstalledAt,requestedAt,decodedAt,firstFixedSkipped,firstSplitSkipped,presentedSurfaces:presentation?(direct?1+presentation.commands.length:2):0,failed,bounds:presentation?.bounds??null});
  stage[id+'StaticEffectsStats']=stats;
  stage[id+'StaticEffectsInspectNative']=()=>fail('diagnostic native inspection');
  if(runtimeOptions.measure==='workshop-bodies'||runtimeOptions.measure==='study-bodies'||runtimeOptions.measure==='static-atlas')stage[id+'StaticEffectsFullPaintProof']=()=>{if(!presentation)throw Error('Immutable effects inactive');draw(presentation,null);};
- return {id,members,controls,sourcePaint,frame,invalidate,stats,allowed};
+ return {id,members,controls,sourcePaint,frame,invalidate,stats,allowed,load,shouldDefer(source,now){return early&&!failed&&!presentation&&requestedAt!==null&&now-requestedAt<220&&!!assetsFor(source);}};
 }
 
 // Exactly one paint subscriber and one scene frame finalizer for all
@@ -264,11 +279,17 @@ export function installStaticEffectRooms(stage,descriptors){
  for(const region of regions)for(const source of region.members){if(owner.has(source))throw Error('Static region source has two owners');owner.set(source,region);}
  let lastInput=-Infinity;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const eligible=()=>stage.dataset.sceneV2==='native-fallback'&&!!stage.sceneV2Stats?.().failure&&stage.dataset.scenePainted==='true'&&stage.dataset.kitchenPresentation==='settled'&&!stage.classList.contains('layout-editing')&&!reduced.matches&&innerWidth>=900&&!document.hidden;
+ const early=runtimeOptions.measure==='static-atlas-early';
+ const nativeEligible=()=>stage.dataset.sceneV2==='native-fallback'&&!!stage.sceneV2Stats?.().failure&&!stage.classList.contains('layout-editing')&&!reduced.matches&&innerWidth>=900&&!document.hidden;
+ const earlyReady=()=>early&&nativeEligible()&&stage.dataset.foundation==='raw'&&!!stage.querySelector('#layered-house')?.naturalWidth&&stage.dataset.scenePainted!=='true';
+ const eligible=()=>nativeEligible()&&(early&&stage.dataset.foundation==='raw'||stage.dataset.scenePainted==='true'&&stage.dataset.kitchenPresentation==='settled');
+ if(early&&nativeEligible())for(const region of regions)region.load();
+ if(early)stage.staticEffectsShouldDefer=(source,now)=>nativeEligible()&&!!owner.get(source)?.shouldDefer(source,now);
  onVisualPaint(source=>owner.get(source)?.sourcePaint(source));
  onSceneFrameComplete(now=>{
-  const ready=eligible();let installed=false;
-  for(const region of regions)if(region.frame(now,lastInput,ready,!installed))installed=true;
+  if(early&&nativeEligible())for(const region of regions)region.load();
+  const ready=eligible(),first=earlyReady();let installed=false;
+  for(const region of regions)if(region.frame(now,lastInput,ready,!installed,first))installed=true;
  });
  const invalidate=()=>{for(const region of regions)region.invalidate();};
  for(const type of ['pointermove','pointerdown','keydown'])window.addEventListener(type,()=>{lastInput=performance.now();},{passive:true});

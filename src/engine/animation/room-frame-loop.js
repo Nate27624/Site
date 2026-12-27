@@ -45,6 +45,7 @@ export function createRoomFrameLoop({stage,objects,clock,compactRaster,presentat
    o.syncPresentation?.(hidden,freeze);policy.synchronizeEffects(o,freeze);
    const firstPaint=!Number.isFinite(o.painted);
    if(hidden||(paused&&freeze&&!wasHidden&&!firstPaint))continue;
+   if(firstPaint&&stage.staticEffectsShouldDefer?.(o.c,ms))continue;
    if(firstPaint&&sceneBudget?.progressiveStartup&&!policy.canFirstPaint(o))continue;
    const age=time-o.at,activating=policy.activating(o.id,age,time);
    // Keep a responsive character during active mouse movement. Decorative

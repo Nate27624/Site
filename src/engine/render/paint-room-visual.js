@@ -1,3 +1,4 @@
+import {skipEarlyFixedBody} from './early-static-source.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
 import {retainedRoomMotionFor} from './scene-v2/direct-motion.js';
 import {notifyVisualPaint,notifyVisualCompositeTransform} from './visual-paint-signal.js';
@@ -12,6 +13,7 @@ const directRestoreIds=new Set(['library-ivy','library-vine','garden-lamps','rea
 export function createRoomVisualPainter({setContext,revealVisual,overridePaints=new Map(),profiling,costs}){
  return function paint(o,time,age,forceNative=false){
   const {id,c,w}=o;
+  if(!forceNative&&skipEarlyFixedBody(c)){revealVisual(o);return;}
   const motion=o.retainedMotion??retainedRoomMotionFor(c);
   if(motion){
    motion.update(time,age);motion.restore??=()=>paint(o,motion.time,motion.age,true);
@@ -33,7 +35,7 @@ export function createRoomVisualPainter({setContext,revealVisual,overridePaints=
   }
   g.save();g.lineJoin='round';g.lineCap='round';const started=profiling?performance.now():0;
   o.draw(time,age);g.restore();motion?.markNative();revealVisual(o);
-  if(runtimeOptions.measure==='static-atlas-direct'&&directRestoreIds.has(id))c.restoreStaticEffectSource=()=>paint(o,time,age,true);
+  if(['static-atlas-direct','static-atlas-direct-pair','static-atlas-early'].includes(runtimeOptions.measure)&&directRestoreIds.has(id))c.restoreStaticEffectSource=()=>paint(o,time,age,true);
   if(!preservePrimary)notifyVisualPaint(c,o.paintDirtyRegions?.(time,age)??o.paintDirtyRect);
   if(!profiling)return;
   const elapsed=performance.now()-started;
