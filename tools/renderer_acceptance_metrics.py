@@ -23,17 +23,17 @@ def frame_metrics(timestamps, start, stop):
         "under_20ms_fraction": round(sum(g <= 20 for g in gaps)/len(gaps), 4) if gaps else None,
     }
 
-def parse_trace(events, phases=PHASES):
+def parse_trace(events, phases=PHASES, primary_phase='move'):
     """Use the target document's renderer process and dominant scene layer tree."""
     marks = {e["name"].removeprefix("realm-accept-"):e for e in events
              if e.get("name","").startswith("realm-accept-") and e.get("ph")=="I"}
     required = [f"{p}-{part}" for p in phases for part in ("start","stop")]
     if any(k not in marks for k in required):
         raise ValueError("Missing phase trace marks")
-    primary = marks["move-start"]
+    primary = marks[f"{primary_phase}-start"]
     pid,tid=primary["pid"],primary["tid"]
     renderer=[e for e in events if e.get("pid")==pid]
-    move_start,move_stop=primary["ts"],marks["move-stop"]["ts"]
+    move_start,move_stop=primary["ts"],marks[f"{primary_phase}-stop"]["ts"]
     trees=Counter(e.get("args",{}).get("layerTreeId") for e in renderer
                   if e.get("name")=="DrawFrame" and move_start<=e["ts"]<move_stop)
     layer=trees.most_common(1)[0][0] if trees else None
@@ -43,7 +43,7 @@ def parse_trace(events, phases=PHASES):
     frame_kinds=("BeginFrame","DrawFrame","DroppedFrame")
     frame_events={name:[e["ts"] for e in renderer if e.get("name")==name and
                  e.get("args",{}).get("layerTreeId")==layer] for name in frame_kinds}
-    input_types={"pointermove","pointerdown","pointerup","click"}
+    input_types={"pointermove","pointerdown","pointerup","click","touchstart","touchend"}
     # Time from a main-thread dispatch to the next presentation event is
     # a scheduling proxy. It does NOT identify the exact frame carrying
     # every input or measure physical input-to-photon latency.

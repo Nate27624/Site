@@ -20,6 +20,7 @@ for i,phase in enumerate(phases):
         trace.append(dict(event("AnimationFrame::Presentation",t+7000),pid=9))
 parsed=parse_trace(trace)
 assert parsed["move"]["presentation"]["fps"]==60
+assert parse_trace(trace,phases,primary_phase="idle")["idle"]["presentation"]["fps"]==60
 assert parsed["move"]["input_next_presentation_proxy"]["p95_ms"]==15.67
 assert frame_metrics([0,16666,16666,33000,200000],0,250000)["over_100ms"]==1
 row={"trial":0,"cache":"cold","errors":[],"candidate_active":True,"fallbacks":[],
