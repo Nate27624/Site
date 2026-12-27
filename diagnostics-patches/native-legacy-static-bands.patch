@@ -1,0 +1,150 @@
+diff --git a/src/rooms/kitchen/kitchen-sprites.js b/src/rooms/kitchen/kitchen-sprites.js
+index 9d91641..e99b537 100644
+--- a/src/rooms/kitchen/kitchen-sprites.js
++++ b/src/rooms/kitchen/kitchen-sprites.js
+@@ -4,6 +4,7 @@ import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
+ // Canonical kitchen composition root; public lab imports remain compatible.
+ import {createKitchen,options} from "./kitchen-extraction.js";
+ import {animateKitchen} from "./kitchen-legacy-motion.js";
++import {mountLegacyKitchenStaticBands} from './legacy-static-bands.js';
+ import {mountBistro,loadBistroMasonry} from "./kitchen-bistro.js";
+ import {rasterScale,yieldKitchen} from "./kitchen-art.js";
+ import {loadKitchenPresentationPack,decodeKitchenPart} from './kitchen-prepared-presentation.js';
+@@ -93,6 +94,7 @@ export async function initializeKitchen(){
+  performance.mark('realm-kitchen-ready');
+  const stage=im.parentElement,presentationMode=runtimeOptions.kitchenPresent,canvasPresentation=presentationMode==='canvas';
+  stage.dataset.kitchenReady='true';
++ if(rasterScale===1&&runtimeOptions.kitchenComposite==='flat'&&runtimeOptions.measure==='legacy-bands')mountLegacyKitchenStaticBands({root:view,stage,parts:rig.parts});
+  const markPresentation=state=>{stage.dataset.kitchenPresentation=state;performance.mark('realm-kitchen-presented');};
+  const preferGpuCanvas=shouldRetainGpuKitchen({rasterScale,profile:sceneV2Profile(runtimeOptions.batch),requestedPresentation:requestedRuntimeOptions.kitchenPresent});
+  if(directPresentation&&directCount>0){
+diff --git a/src/rooms/kitchen/legacy-static-bands.js b/src/rooms/kitchen/legacy-static-bands.js
+new file mode 100644
+index 0000000..56f337d
+--- /dev/null
++++ b/src/rooms/kitchen/legacy-static-bands.js
+@@ -0,0 +1,98 @@
++import {canvas2D} from '../../engine/render/canvas-context.js';
++import {shouldUseNativeBistro} from './bistro-composite.js';
++
++// No animated, fading or rotating source belongs here. Dynamic paint
++// overlays and hidden authoring parts remain ordering barriers.
++const immutable=new Set(['roof-trees','rear-fence','solar-hut','solar-roof','solar-panel','beacon-tower','beacon-light','roof-fence','dish-base','roof-stairs','stair-lantern','left-trailing-ivy','left-roof-garden','left-wisteria-crown','ledge-garden','ledge-flowers','portal-arch','portal-sconce','portal-globe','wall-lantern','golden-fern','right-wisteria-crown','grandfather-clock','clock-face','clock-left-weight','clock-right-weight']);
++const area=([,,w,h])=>w*h;
++function union(a,b){
++ const x=Math.min(a[0],b[0]),y=Math.min(a[1],b[1]);
++ return [x,y,Math.max(a[0]+a[2],b[0]+b[2])-x,Math.max(a[1]+a[3],b[1]+b[3])-y];
++}
++// Preserve the exact contiguous CSS paint order. Noneligible rows always
++// flush the run; a sparse combined backing is rejected, not reordered.
++export function planLegacyStaticBands(rows,maxRatio=1.15){
++ const result=[];let members=[];
++ function flush(){
++  if(members.length>1){
++   const box=members.map(r=>r.box).reduce(union),sum=members.reduce((n,r)=>n+area(r.box),0);
++   if(area(box)<=maxRatio*sum&&area(box)<=500000)result.push({members,box});
++  }
++  members=[];
++ }
++ for(const row of rows){if(!row.eligible)flush();else members.push(row);}
++ flush();return result;
++}
++function identity(style){
++ return ['filter','maskImage','clipPath','animationName','boxShadow'].every(k=>!style[k]||style[k]==='none')&&style.mixBlendMode==='normal'&&
++  (style.transform==='none'||new globalThis.DOMMatrixReadOnly(style.transform).isIdentity)&&
++  (style.rotate==='none'||parseFloat(style.rotate)===0)&&
++  (style.scale==='none'||style.scale.split(' ').every(v=>Number(v)===1))&&
++  (style.translate==='none'||style.translate.split(' ').every(v=>parseFloat(v)===0));
++}
++function registered(el,p){
++ return ['left','top','width','height'].every((k,i)=>{
++  const v=el.style[k];
++  return v.endsWith('%')&&Math.abs(parseFloat(v)-[p.x/9,p.y/7.3,p.w/9,p.h/7.3][i])<.0001;
++ });
++}
++function signature(el){const s=el.style;return [el.hidden,s.left,s.top,s.width,s.height,s.zIndex,s.opacity,s.transform,s.transformOrigin,s.rotate,s.translate,s.scale,s.filter,s.clipPath,s.maskImage,s.mixBlendMode,s.animation,s.display].join('|');}
++
++// One-shot post-settlement presentation only; original source nodes stay
++// authoritative for editor and interactions. No new animation loop.
++export function mountLegacyKitchenStaticBands({root,stage,parts}){
++ const byId=new Map(parts.map(p=>[p.id,p]));
++ let bands=[],timer=null,lastInput=-Infinity,disabled=false;
++ const permitted=()=>!disabled&&root.isConnected&&!root.hidden&&!document.hidden&&!stage.classList.contains('layout-editing')&&
++  shouldUseNativeBistro(stage.dataset.sceneV2,stage.sceneV2Stats?.().failure,stage.dataset.kitchenPresentation);
++ const sourceObserver=new MutationObserver(()=>{
++  if(bands.some(b=>b.members.some(m=>signature(m.el)!==m.signature||m.el.style.visibility!=='hidden'))){restore();schedule();}
++ });
++ function restore(){
++  sourceObserver.disconnect();
++  for(const b of bands){
++   b.surface.remove();b.surface.width=b.surface.height=0;
++   for(const m of b.members){if(m.visibility)m.el.style.visibility=m.visibility;else m.el.style.removeProperty('visibility');}
++  }
++  bands=[];
++ }
++ function build(){
++  timer=null;
++  if(!permitted())return;
++  if(performance.now()-lastInput<350){schedule();return;}
++  try{
++   const rows=[...root.children].map((el,i)=>{
++    const p=byId.get(el.dataset.kitchenPart),style=getComputedStyle(el),z=style.zIndex==='auto'?0:Number(style.zIndex);
++    const eligible=!!p&&p.visible&&p.sprite===el&&el instanceof HTMLImageElement&&immutable.has(p.id)&&!el.hidden&&
++     style.visibility==='visible'&&style.display!=='none'&&style.opacity==='1'&&identity(style)&&registered(el,p)&&
++     el.naturalWidth===p.w&&el.naturalHeight===p.h;
++    return {el,i,z:Number.isFinite(z)?z:0,eligible,box:p?[p.x,p.y,p.w,p.h]:null};
++   }).sort((a,b)=>a.z-b.z||a.i-b.i);
++   for(const run of planLegacyStaticBands(rows)){
++    const [x,y,w,h]=run.box,surface=document.createElement('canvas');surface.width=w;surface.height=h;
++    const g=canvas2D(surface);if(!g)throw Error('Legacy band canvas unavailable');
++    for(const m of run.members)g.drawImage(m.el,m.box[0]-x,m.box[1]-y);
++    const tail=run.members.at(-1);surface.dataset.legacyKitchenBand='true';surface.setAttribute('aria-hidden','true');
++    Object.assign(surface.style,{position:'absolute',pointerEvents:'none',left:x/9+'%',top:y/7.3+'%',width:w/9+'%',height:h/7.3+'%',zIndex:String(tail.z)});
++    const members=run.members.map(m=>({el:m.el,visibility:m.el.style.visibility,signature:signature(m.el)}));
++    bands.push({surface,members});
++    surface.addEventListener('contextlost',()=>{disabled=true;restore();},{once:true});
++    tail.el.after(surface);
++    for(const m of members){m.el.style.visibility='hidden';sourceObserver.observe(m.el,{attributes:true,attributeFilter:['style','hidden']});}
++   }
++  }catch(error){disabled=true;restore();}
++ }
++ function schedule(){
++  if(timer!==null)clearTimeout(timer);timer=null;
++  if(permitted()&&!bands.length)timer=setTimeout(build,Math.max(50,350-(performance.now()-lastInput)));
++ }
++ function check(){if(!permitted())restore();schedule();}
++ for(const event of ['pointermove','pointerdown','keydown'])window.addEventListener(event,()=>{lastInput=performance.now();if(timer!==null)schedule();},{passive:true});
++ new MutationObserver(check).observe(stage,{attributes:true,attributeFilter:['class','data-scene-v2','data-kitchen-presentation']});
++ new MutationObserver(check).observe(root,{attributes:true,attributeFilter:['hidden','style']});
++ stage.addEventListener('layered-layout-change',()=>{restore();schedule();});
++ document.addEventListener('visibilitychange',check);
++ root.legacyKitchenBandStats=()=>({bands:bands.length,members:bands.reduce((n,b)=>n+b.members.length,0),disabled});
++ root.legacyKitchenBandInspectNative=()=>{disabled=true;restore();};
++ schedule();
++}
+diff --git a/tests/legacy-static-bands.mjs b/tests/legacy-static-bands.mjs
+new file mode 100644
+index 0000000..91f737d
+--- /dev/null
++++ b/tests/legacy-static-bands.mjs
+@@ -0,0 +1,8 @@
++import assert from 'node:assert/strict';
++import {planLegacyStaticBands} from '../src/rooms/kitchen/legacy-static-bands.js';
++const r=(id,box,eligible=true)=>({id,box,eligible});
++const runs=planLegacyStaticBands([r('a',[0,0,10,10]),r('b',[7,0,10,10]),r('barrier',null,false),r('c',[20,0,4,4]),r('d',[22,0,4,4]),r('hidden',null,false),r('sparse-a',[0,0,10,10]),r('sparse-b',[100,100,10,10])]);
++assert.deepEqual(runs.map(x=>x.members.map(v=>v.id)),[['a','b'],['c','d']]);
++assert.deepEqual(runs.map(x=>x.box),[[0,0,17,10],[20,0,6,4]]);
++assert.deepEqual(planLegacyStaticBands([r('a',[0,0,1000,1000]),r('b',[0,0,1000,1000])]),[]);
++console.log('Legacy bands retain contiguous paint ordering and reject sparse/large backing.');
+diff --git a/tools/runtime-files.json b/tools/runtime-files.json
+index 9e0c1a0..b2294d3 100644
+--- a/tools/runtime-files.json
++++ b/tools/runtime-files.json
+@@ -314,6 +314,7 @@
+   "src/rooms/kitchen/kitchen-presentation-policy.js",
+   "src/rooms/kitchen/kitchen-retirement.js",
+   "src/rooms/kitchen/kitchen-sprites.js",
++  "src/rooms/kitchen/legacy-static-bands.js",
+   "src/rooms/library/library.js",
+   "src/rooms/lounge/cat-sleep.js",
+   "src/rooms/lounge/media.js",

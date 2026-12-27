@@ -83,7 +83,7 @@ async def run(a,out,servers):
                             await page.goto(url,wait_until='commit',timeout=120000)
                             early=await replay(cdp,a.viewport,a.hz,a.seconds)
                             await page.wait_for_function("""()=>{const s=document.querySelector('#layered-stage');return s?.dataset.scenePainted==='true'&&['active','native-fallback'].includes(s.dataset.sceneV2)}""",timeout=120000)
-                            state_expr="""()=>{const s=document.querySelector('#layered-stage'),mark=n=>performance.getEntriesByName(n).at(-1)?.startTime??null;return {mode:s.dataset.sceneV2,hidden:s.querySelectorAll('[data-scene-v2-source]').length,kitchen:s.dataset.kitchenPresentation,scenePainted:mark('realm-scene-painted'),kitchenReady:mark('realm-kitchen-ready'),kitchenPresented:mark('realm-kitchen-presented'),nativeFallbackSettled:mark('realm-kitchen-native-fallback-settled'),progress:s.kitchenPresentationProgress??null,failure:s.sceneV2Stats?.().failure??null,bistro:document.querySelector('#arched-kitchen')?.bistroCompositeStats?.()??null,revision:document.documentElement.dataset.realmBuild}}"""
+                            state_expr="""()=>{const s=document.querySelector('#layered-stage'),mark=n=>performance.getEntriesByName(n).at(-1)?.startTime??null;return {mode:s.dataset.sceneV2,hidden:s.querySelectorAll('[data-scene-v2-source]').length,kitchen:s.dataset.kitchenPresentation,scenePainted:mark('realm-scene-painted'),kitchenReady:mark('realm-kitchen-ready'),kitchenPresented:mark('realm-kitchen-presented'),nativeFallbackSettled:mark('realm-kitchen-native-fallback-settled'),progress:s.kitchenPresentationProgress??null,failure:s.sceneV2Stats?.().failure??null,bistro:document.querySelector('#arched-kitchen')?.bistroCompositeStats?.()??null,legacyBands:document.querySelector('#kitchen-sprites')?.legacyKitchenBandStats?.()??null,revision:document.documentElement.dataset.realmBuild}}"""
                             state=await page.evaluate(state_expr)
                             # Never silently compare retained with native.
                             row['state']=state
@@ -97,6 +97,9 @@ async def run(a,out,servers):
                             settled=await page.evaluate(state_expr)
                             if a.require_bistro_both or (a.require_bistro and role=='candidate'):
                                 await page.wait_for_function("document.querySelector('#arched-kitchen')?.bistroCompositeStats?.().members>=15",timeout=30000)
+                                settled=await page.evaluate(state_expr)
+                            if a.require_legacy_bands and role=='candidate':
+                                await page.wait_for_function("document.querySelector('#kitchen-sprites')?.legacyKitchenBandStats?.().bands>=4",timeout=30000)
                                 settled=await page.evaluate(state_expr)
                             row['settled']=settled
                             assert settled['mode']=='native-fallback' and settled['hidden']==0 and settled['kitchen']=='settled',settled
@@ -113,6 +116,8 @@ async def run(a,out,servers):
                                 assert endstate['bistro'] is not None and endstate['bistro']['members']==20 and not endstate['bistro']['failed'],endstate
                             elif a.require_bistro:
                                 assert (endstate['bistro'] is not None and endstate['bistro']['members']>=15 and not endstate['bistro']['failed']) if role=='candidate' else endstate['bistro'] is None,endstate
+                            if a.require_legacy_bands:
+                                assert (endstate['legacyBands'] and endstate['legacyBands']['bands']>=4 and not endstate['legacyBands']['disabled']) if role=='candidate' else endstate['legacyBands'] is None,endstate
                             row['endstate']=endstate
                             row.update(firstVisibleAfterCommitMs=None if trace['firstVisible'] is None else trace['firstVisible']-(early['epoch']*1000-trace['timeOrigin']),
                                        early=phase_metrics(trace,'startup',early,a.hz),parked=phase_metrics(trace,'parked',None,a.hz),
@@ -160,7 +165,7 @@ if __name__=='__main__':
     p.add_argument('--viewport',type=int,nargs=2,default=[1536,791]);p.add_argument('--dpr',type=float,default=2.5);p.add_argument('--rounds',type=int,default=3);p.add_argument('--hz',type=int,default=12);p.add_argument('--seconds',type=float,default=6)
     p.add_argument('--baseline-query',default='batch=scene-v2-sharp-gpu&canvas2d=native')
     p.add_argument('--candidate-query',default='batch=scene-v2-sharp-gpu-composite&canvas2d=scene')
-    p.add_argument('--require-bistro',action='store_true');p.add_argument('--require-bistro-both',action='store_true')
+    p.add_argument('--require-bistro',action='store_true');p.add_argument('--require-bistro-both',action='store_true');p.add_argument('--require-legacy-bands',action='store_true')
     a=p.parse_args();assert min(a.viewport)>0 and a.dpr>0 and a.rounds>0 and a.hz>0 and a.seconds>0
     roots={'baseline':a.baseline.resolve(),'candidate':a.candidate.resolve()}
     out={'artifacts':{k:artifact(v) for k,v in roots.items()},'queries':{'baseline':a.baseline_query,'candidate':a.candidate_query},'rounds':a.rounds,'hz':a.hz,'seconds':a.seconds,'viewport':a.viewport,'dpr':a.dpr,'host':platform.platform(),'forcedSoftwareGL':False,'physicalDeviceVerified':False,'settledBeforeSteady':True,'samples':[]}
