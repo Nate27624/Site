@@ -1,0 +1,57 @@
+name: Early static ownership capability and asset decode cross-platform proof
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/early-static-ownership.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+          - os: macos-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          ref: 309869c771a2fa1fe54fa5952e108f7a0d4500c7
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage exact early static candidate
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+          (cd candidate && npm ci --ignore-scripts && python tools/build_site.py --output ../candidate-site) | tee _validation/build.log
+      - name: Verify early static ownership and trusted interactions
+        run: |
+          set -eo pipefail
+          python diagnostics/tools/prove_early_static_ownership.py --root candidate-site --out _validation/smoke 2>&1 | tee _validation/smoke.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: early-static-ownership-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
