@@ -22,6 +22,9 @@ on:
       - tools/runtime-files.json
       - requirements-dev.txt
       - tests/test_production_build.py
+      - tests/browser_fixture.py
+      - tests/test_*.py
+      - try/**
       - tools/check_scope.cjs
       - tools/check_module_graph.mjs
       - tools/run_tests.py
@@ -81,6 +84,27 @@ jobs:
         env:
           REALM_BUILD_DIR: _site
         run: python tests/test_production_build.py
+      # Verify the same staged bytes which the upload step consumes.
+      # Correctness is not physical-device performance certification.
+      - name: Gate Pages upload on exact staged interactions
+        env:
+          REALM_BUILD_DIR: _site
+        run: |
+          python tools/run_tests.py --group release --report _validation/release.json --log-dir _validation/logs --timeout-seconds 120
+      - name: Verify the staged Chromium device matrix
+        env:
+          REALM_BUILD_DIR: _site
+          REALM_BROWSER: chromium
+        run: |
+          set -o pipefail
+          python tests/test_cross_device_smoke.py | tee _validation/device-matrix.log
+      - name: Preserve exact-release evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exact-release-evidence-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
