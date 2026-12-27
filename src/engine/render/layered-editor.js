@@ -19,6 +19,7 @@ import { registerLibrary } from "../../rooms/library/library.js";
 import { registerLoungeMedia, registerLoungeBooks, registerLoungeTable } from "../../rooms/lounge/media.js";
 import { createVisualRegistry } from "../scene/visual-registry.js";
 import { registerWorkshop } from "../../rooms/workshop/workshop.js";
+import {installWorkshopPlanePresentation} from '../../rooms/workshop/workshop-plane-presentation.js';
 import { registerPondFrog } from "../../rooms/pond/frog.js";
 import { registerPondWater } from "../../rooms/pond/pond.js";
 import { registerPondShore } from "../../rooms/pond/shore.js";
@@ -323,6 +324,7 @@ const retainIdle=runtimeOptions.paint==='retain';stage.dataset.roomIdleRetention
 const policy=createRoomPaintPolicy({stage,lookup:$,motion,reduce,gardenParts,pond,library,mailbox,
  observatoryRoof,fences,getPortalAt:()=>portalAt,retainMore:retainIdle,isReady:()=>ready});
 const presentation=createSurfacePresentation({stage,batch:runtimeOptions.batch,surface:runtimeOptions.surface,objects});
+installWorkshopPlanePresentation(stage);
 const profiling=runtimeOptions.debug==='1',costs={};
 if(profiling){stage.roomProfile=costs;stage.sceneFrameStats=sceneFrameStats;}
 const overridePaints=new Map();

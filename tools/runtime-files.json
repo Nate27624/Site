@@ -368,5 +368,12 @@
   "try/index.html",
   "v2/house.mjs",
   "v2/index.html",
-  "v2/navigation.mjs"
+  "v2/navigation.mjs",
+  "src/rooms/workshop/workshop-plane-assets.js",
+  "src/rooms/workshop/workshop-plane-presentation.js",
+  "assets/layered/workshop-static/plate-1.webp",
+  "assets/layered/workshop-static/plate-0.webp",
+  "assets/layered/workshop-static/plate-2.webp",
+  "assets/layered/workshop-static/plate-3.webp",
+  "assets/layered/workshop-static/provenance.json"
 ]

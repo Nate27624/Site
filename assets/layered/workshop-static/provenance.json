@@ -1,0 +1,294 @@
+{
+  "artifact": {
+    "revision": "e48ddd3732e8",
+    "main": "src/app/main.e48ddd3732e8.js",
+    "style": "src/styles/site.e48ddd3732e8.css",
+    "main_sha256": "3818c29e7269dd859c8da089c992381417cff35cad22a907e47fcadc753a4b1d",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "fixedSourceFingerprints": {
+    "lab-bin": "94766f79c798af9df1dc16137384bf7ca704a5e2b700b77e2178703ff13aeb50",
+    "lab-drawers": "eb5ac3bf84760e4e09e6737d84f90d67afddd50ac0ea4ae8073859bb523919d1",
+    "lab-lining": "11f3965fe624b15aa63afd3eb74b920ac6fb6753b6815bcdb259aa3d6932f024",
+    "lab-mat": "4a2633db624f31ea345bef526a94dbe75790a1913d6bd8485fc6163165aa78b1",
+    "lab-planter": "596df007c5ad9167c81a40861ca522260e45ad551e748a86e158dbd8edc2d6da",
+    "lab-shadow": "afa990c63de87a1b521c4d12cba974557c6c1da802520ad6b0ed7a8d4b5d83b6",
+    "lab-vials": "b5cb177cf2d3ba3010f30a51faff31dca6207c1566d26096c24f00420f684fb3"
+  },
+  "sourceGeometry": [
+    {
+      "id": "lab-lining",
+      "box": [
+        679.9994879999999,
+        509.99986800000005,
+        509.99961599999995,
+        177.00001200000003
+      ],
+      "z": 910,
+      "width": 510,
+      "height": 177
+    },
+    {
+      "id": "lab-mat",
+      "box": [
+        760.9996799999999,
+        632.000124,
+        285.000576,
+        95.99990399999999
+      ],
+      "z": 920,
+      "width": 285,
+      "height": 96
+    },
+    {
+      "id": "server-rack",
+      "box": [
+        714.999936,
+        540.999648,
+        98.0000448,
+        126.00025199999999
+      ],
+      "z": 930,
+      "width": 98,
+      "height": 126
+    },
+    {
+      "id": "lab-shelf",
+      "box": [
+        803.999616,
+        540.000216,
+        62.000064,
+        68.0000076
+      ],
+      "z": 940,
+      "width": 62,
+      "height": 68
+    },
+    {
+      "id": "lab-vials",
+      "box": [
+        806.999424,
+        586.99998,
+        54.99997439999999,
+        75.999924
+      ],
+      "z": 950,
+      "width": 55,
+      "height": 76
+    },
+    {
+      "id": "lab-displays",
+      "box": [
+        862.9998719999999,
+        543.000024,
+        92.9999616,
+        86.000292
+      ],
+      "z": 960,
+      "width": 93,
+      "height": 86
+    },
+    {
+      "id": "lab-scope",
+      "box": [
+        948.9997440000001,
+        576.00018,
+        31.000032,
+        46.000029600000005
+      ],
+      "z": 970,
+      "width": 31,
+      "height": 46
+    },
+    {
+      "id": "lab-core",
+      "box": [
+        974.999424,
+        577.000368,
+        81.0000576,
+        105.00008399999999
+      ],
+      "z": 980,
+      "width": 81,
+      "height": 105
+    },
+    {
+      "id": "lab-bin",
+      "box": [
+        1033.99968,
+        636.0001199999999,
+        21.999936,
+        42.000033599999995
+      ],
+      "z": 990,
+      "width": 22,
+      "height": 42
+    },
+    {
+      "id": "lab-shadow",
+      "box": [
+        807.99936,
+        642.999924,
+        210,
+        75.999924
+      ],
+      "z": 1000,
+      "width": 210,
+      "height": 76
+    },
+    {
+      "id": "lab-drawers",
+      "box": [
+        847.1998080000001,
+        659.499624,
+        128.7999552,
+        45.750020400000004
+      ],
+      "z": 1010,
+      "width": 128,
+      "height": 45
+    },
+    {
+      "id": "lab-bench",
+      "box": [
+        832.0005120000001,
+        628.75008,
+        162.39955199999997,
+        81.75005999999999
+      ],
+      "z": 1020,
+      "width": 162,
+      "height": 81
+    },
+    {
+      "id": "lab-tools",
+      "box": [
+        840,
+        605.5000560000001,
+        135.19968,
+        66.0000096
+      ],
+      "z": 1030,
+      "width": 135,
+      "height": 66
+    },
+    {
+      "id": "lab-ivy",
+      "box": [
+        1076.999616,
+        580.000176,
+        25.999948800000002,
+        56.999980799999996
+      ],
+      "z": 1040,
+      "width": 26,
+      "height": 57
+    },
+    {
+      "id": "lab-gear",
+      "box": [
+        1088.244864,
+        545.388984,
+        67.51113600000001,
+        91.45407599999999
+      ],
+      "z": 1050,
+      "width": 67,
+      "height": 91
+    },
+    {
+      "id": "lab-planter",
+      "box": [
+        1073.999808,
+        605.9997719999999,
+        48.9999552,
+        56.000019599999995
+      ],
+      "z": 1060,
+      "width": 49,
+      "height": 56
+    },
+    {
+      "id": "lab-puppy",
+      "box": [
+        867.1998719999999,
+        609.249816,
+        63.999936,
+        48.749979599999996
+      ],
+      "z": 1070,
+      "width": 64,
+      "height": 48
+    }
+  ],
+  "plates": [
+    {
+      "ids": [
+        "lab-lining",
+        "lab-mat"
+      ],
+      "box": [
+        679,
+        509,
+        511,
+        220
+      ],
+      "url": "layered/workshop-static/plate-0.webp",
+      "sha256": "bffd32d16373ef0de1f541a271fb4c36bad8b3a694594832dbc349d09a6cb44b",
+      "bytes": 329428
+    },
+    {
+      "ids": [
+        "lab-vials"
+      ],
+      "box": [
+        806,
+        586,
+        56,
+        77
+      ],
+      "url": "layered/workshop-static/plate-1.webp",
+      "sha256": "b08116ad0fef20aa3a4c3b584c7af68cc495faad9f3ba67430e888a6d68a7129",
+      "bytes": 26472
+    },
+    {
+      "ids": [
+        "lab-bin",
+        "lab-shadow",
+        "lab-drawers"
+      ],
+      "box": [
+        807,
+        636,
+        249,
+        83
+      ],
+      "url": "layered/workshop-static/plate-2.webp",
+      "sha256": "f1df883af8e2629de22938807d63363d26944531cbdd1a63978f6cc542e58b53",
+      "bytes": 71080
+    },
+    {
+      "ids": [
+        "lab-planter"
+      ],
+      "box": [
+        1073,
+        605,
+        50,
+        57
+      ],
+      "url": "layered/workshop-static/plate-3.webp",
+      "sha256": "3ed5e81bee64508e5baf60fa87f8a6b5519752921b59becff92957ac26679185",
+      "bytes": 18304
+    }
+  ],
+  "proofRun": 52163467448,
+  "bakeScale": 3,
+  "format": "lossless WebP, RGBA exact to PNG",
+  "sourceHashes": {
+    "src/rooms/workshop/workshop.js": "25f5b8b40773cacd9fc441faf6db14ba0b36963e6cce89364368ca1fb74ad710",
+    "src/rooms/workshop/workshop-static-art.js": "f8b5e94d2ebcfda44d80164458f8d32118174589c2f2151c8146579735db4864",
+    "src/engine/render/radial-light.js": "b7ed0f0db6390d3f8d5853525bb747742cfa27136b1993027d4b7aea469afaa9",
+    "assets/layered/accent-atlas.webp": "f5330f13a577c13fe7fc22ce17226c49d07456efd6320d8b47291fc850a8bfa6"
+  }
+}
