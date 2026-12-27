@@ -1328,3 +1328,13 @@ It is not a measured optimization until that proof and paired input
 tests pass on a real browser. Local browser launch is presently
 unavailable after cloud restart; hosted Windows diagnostics are the
 current verification environment.
+
+The ephemeral crown is now recoverable from a **text-only** source
+and deterministic generator patch as well:
+`experiments/crown-ephemeral-reproducible-source.patch`. It contains
+no prepared binary or generated provenance; testing on another OS
+must freshly capture the authoritative original cap and verify its
+raw RGBA against the eight-visit original proof before producing
+an ephemeral test artifact. Existing binary Library archive remains
+the exact reconstructed local source. Nothing is uploaded to the
+public runtime or deployed by a generator test.

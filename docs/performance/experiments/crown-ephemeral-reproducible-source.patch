@@ -1,0 +1,438 @@
+diff --git a/src/rooms/observatory/observatory-roof.js b/src/rooms/observatory/observatory-roof.js
+index c7e8191..568ac1c 100644
+--- a/src/rooms/observatory/observatory-roof.js
++++ b/src/rooms/observatory/observatory-roof.js
+@@ -1,5 +1,6 @@
+ import {canvas2D} from "../../engine/render/canvas-context.js";
+ import {warpDomeCrown} from "./dome-crown-warp.js";
++import {createPreparedCrownCap} from "./prepared-crown-cap.js";
+ import {bindDrawRegistration} from "../../engine/render/room-drawing.js";
+ import {domeAxis} from "./observatory-geometry.js";
+ 
+@@ -10,6 +11,7 @@ export function registerObservatoryRoof({registerSprite,getContext,lookup,stage,
+  const enter=context=>{g=context;accents=getAccents();};
+  const sprite=bindDrawRegistration(registerSprite,3,getContext,enter);
+ let domeCache;
++const preparedCap=createPreparedCrownCap(stage);
+ sprite('dome-lights','Observatory • brass ribs and starlight',[515,0,473,280],(t,a)=>{
+  if($('layered-dome').hidden)return;
+  if(a>2&&domeCache){g.drawImage(domeCache,0,0,473,280);return;}
+@@ -58,23 +60,26 @@ sprite('dome-lights','Observatory • brass ribs and starlight',[515,0,473,280],
+ sprite('dome-crown','Observatory • complete arch',[606,-42,310,52],()=>{
+  const dome=$('layered-dome');
+  if(!dome?.naturalWidth||dome.hidden)return;
+- const inset=606,w=310,roof=document.createElement('canvas');
+- roof.width=w*2;roof.height=24;
+- const r=canvas2D(roof);
+- r.scale(2,2);r.translate(-inset,0);
++ const inset=606,w=310;
+  const box=dome.getBoundingClientRect(),view=stage.getBoundingClientRect();
+  const left=(box.left-view.left)*1344/view.width,width=box.width*1344/view.width;
+- r.drawImage(dome,left,0,width,756);
+- if(domeCache)r.drawImage(domeCache,515,0,473,280);
+  g.translate(-inset,42);
+- // The pure art-space warp is independent of rendering contexts and can
+- // be verified byte-for-byte without opening the entire scene.
+- const spanW=620,spanH=104;
+- const source=r.getImageData(0,0,spanW,roof.height).data;
+- const cap=document.createElement('canvas');cap.width=spanW;cap.height=spanH;
+- const draw=canvas2D(cap),pixels=draw.createImageData(spanW,spanH);
+- warpDomeCrown(source,pixels.data);
+- draw.putImageData(pixels,0,0);g.drawImage(cap,inset,-42,w,52);
++ const prepared=preparedCap.get(dome,domeCache,g.canvas,left,width);
++ if(prepared)g.drawImage(prepared,inset,-42,w,52);
++ else{
++  // Native authoring remains authoritative for a noncanonical layout,
++  // stale/missing art, an unready cache, or the explicit native route.
++  const roof=document.createElement('canvas');roof.width=w*2;roof.height=24;
++  const r=canvas2D(roof);r.scale(2,2);r.translate(-inset,0);
++  r.drawImage(dome,left,0,width,756);
++  if(domeCache)r.drawImage(domeCache,515,0,473,280);
++  const spanW=620,spanH=104;
++  const source=r.getImageData(0,0,spanW,roof.height).data;
++  const cap=document.createElement('canvas');cap.width=spanW;cap.height=spanH;
++  const draw=canvas2D(cap),pixels=draw.createImageData(spanW,spanH);
++  warpDomeCrown(source,pixels.data);
++  draw.putImageData(pixels,0,0);g.drawImage(cap,inset,-42,w,52);
++ }
+  // The chain loads a crown yoke, not the glazing. The yoke spreads
+  // its weight out to the paired arches through the riveted saddle plates.
+  g.save();g.translate(domeAxis,0);
+diff --git a/src/rooms/observatory/prepared-crown-cap.js b/src/rooms/observatory/prepared-crown-cap.js
+new file mode 100644
+index 0000000..80405a0
+--- /dev/null
++++ b/src/rooms/observatory/prepared-crown-cap.js
+@@ -0,0 +1,47 @@
++import {assetUrl} from '../../app/asset-url.js';
++import {runtimeOptions} from '../../app/runtime-options.js';
++import {canvas2D} from '../../engine/render/canvas-context.js';
++
++// The original roof strip is invariant at the canonical registered source
++// pose (proved in both art densities and motion preferences). Only this
++// warped glass/brass cap is cached; its exact ImageData and the original
++// canvas sampling path are preserved, while the hub, chain, and lights
++// remain authored at runtime.
++export const crownCapRegistration=Object.freeze({left:-21.08745,width:1372.65678,tolerance:.001});
++export function canonicalCrownCap({left,width,sourceMatches,cacheWidth,cacheHeight,crownWidth,crownHeight,profile}){
++ const density=profile==='light'?1:profile==='detail'?2:0,r=crownCapRegistration;
++ return density>0&&sourceMatches&&Number.isFinite(left)&&Number.isFinite(width)&&
++  Math.abs(left-r.left)<r.tolerance&&Math.abs(width-r.width)<r.tolerance&&
++  cacheWidth===473*density&&cacheHeight===280*density&&crownWidth===310*density&&crownHeight===52*density;
++}
++export function createPreparedCrownCap(stage){
++ const profile=document.documentElement.dataset.sceneRender;
++ const enabled=runtimeOptions.perf!=='native'&&['light','detail'].includes(profile)&&typeof DecompressionStream==='function';
++ let raw=null;
++ if(enabled){
++  // A decoded PNG used directly as a source does not reproduce native
++  // Canvas2D downsampling. Restore the original straight ImageData bytes
++  // into the same source type, without a GPU readback or CPU extrapolation.
++  fetch(assetUrl('layered/prepared-crown/'+profile+'.rgba.deflate')).then(response=>{
++   if(!response.ok||!response.body)throw Error('Prepared crown unavailable');
++   return new Response(response.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
++  }).then(buffer=>{if(buffer.byteLength===620*104*4)raw=new Uint8ClampedArray(buffer);}).catch(()=>{});
++ }
++ function get(dome,cache,canvas,left,width){
++  const valid=raw&&stage.dataset.foundation==='raw'&&canonicalCrownCap({left,width,profile,
++   sourceMatches:dome.currentSrc===assetUrl('layered/observatory-dome.webp'),
++   cacheWidth:cache?.width,cacheHeight:cache?.height,crownWidth:canvas.width,crownHeight:canvas.height});
++  let cap=null;
++  if(valid){
++   const prepared=document.createElement('canvas');prepared.width=620;prepared.height=104;
++   const draw=canvas2D(prepared);
++   if(draw){draw.putImageData(new ImageData(raw,620,104),0,0);cap=prepared;}
++  }
++  // The native cap is ephemeral. Retain only the CPU source bytes, not
++  // another live canvas/driver allocation after the static draw.
++  const mode=valid&&cap?'prepared-raw':enabled?'native-fallback':'native';
++  if(stage.dataset.crownCapMode!==mode)stage.dataset.crownCapMode=mode;
++  return valid?cap:null;
++ }
++ return {get};
++}
+diff --git a/tests/prepared-crown-cap.mjs b/tests/prepared-crown-cap.mjs
+new file mode 100644
+index 0000000..bd99a03
+--- /dev/null
++++ b/tests/prepared-crown-cap.mjs
+@@ -0,0 +1,8 @@
++import assert from 'node:assert/strict';
++import {canonicalCrownCap} from '../src/rooms/observatory/prepared-crown-cap.js';
++const light={left:-21.087465634541562,width:1372.6568015101798,sourceMatches:true,cacheWidth:473,cacheHeight:280,crownWidth:310,crownHeight:52,profile:'light'};
++assert.equal(canonicalCrownCap(light),true);
++assert.equal(canonicalCrownCap({...light,left:-21.087428871426635,width:1372.6567538273946}),true);
++assert.equal(canonicalCrownCap({...light,profile:'detail',cacheWidth:946,cacheHeight:560,crownWidth:620,crownHeight:104}),true);
++for(const bad of [{left:-20},{width:1373},{left:NaN},{width:Infinity},{sourceMatches:false},{cacheWidth:0},{cacheHeight:560},{crownWidth:620},{profile:'other'}])assert.equal(canonicalCrownCap({...light,...bad}),false,JSON.stringify(bad));
++console.log('Prepared crown guard preserves exact registration and native fallback.');
+diff --git a/tests/test_prepared_crown_integrity.py b/tests/test_prepared_crown_integrity.py
+new file mode 100644
+index 0000000..4f7ff23
+--- /dev/null
++++ b/tests/test_prepared_crown_integrity.py
+@@ -0,0 +1,22 @@
++"""Reject stale crown authoring or corrupted compressed ImageData."""
++import shutil
++import sys
++from pathlib import Path
++from tempfile import TemporaryDirectory
++ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/"tools"))
++from prepared_crown_integrity import verify_prepared_crown
++manifest=verify_prepared_crown(ROOT)
++with TemporaryDirectory() as temp:
++    root=Path(temp)
++    paths=list(manifest["sources"])+["tools/runtime-files.json","assets/layered/prepared-crown/provenance.json"]+["assets/layered/prepared-crown/"+v["file"] for v in manifest["tiles"].values()]
++    for name in paths:
++        dst=root/name;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,dst)
++    assert verify_prepared_crown(root)==manifest
++    source=root/"src/rooms/observatory/dome-crown-warp.js";source.write_bytes(source.read_bytes()+b"\n")
++    try:verify_prepared_crown(root);raise RuntimeError("Accepted stale warp source")
++    except AssertionError:pass
++    shutil.copyfile(ROOT/source.relative_to(root),source)
++    tile=root/"assets/layered/prepared-crown/light.rgba.deflate";tile.write_bytes(tile.read_bytes()+b"x")
++    try:verify_prepared_crown(root);raise RuntimeError("Accepted stale compressed art")
++    except AssertionError:pass
++print("Original crown source and exact compressed ImageData provenance reject changed bytes.")
+diff --git a/tools/bake_prepared_crown.py b/tools/bake_prepared_crown.py
+new file mode 100644
+index 0000000..ccd27b9
+--- /dev/null
++++ b/tools/bake_prepared_crown.py
+@@ -0,0 +1,61 @@
++"""Capture the original authored observatory crown cap, verifying exact source pixels.
++
++A bake succeeds only if stable warped cap RGBA is byte-identical for each density
++across two viewport shapes and both motion preferences. This is a source
++capture, not a screenshot or reimplementation of the artwork.
++"""
++import argparse
++import base64
++import hashlib
++import json
++import zlib
++from pathlib import Path
++from PIL import Image
++from playwright.sync_api import sync_playwright
++from renderer_acceptance import server_for,artifact
++
++p=argparse.ArgumentParser(description=__doc__)
++p.add_argument("--root",type=Path,required=True)
++p.add_argument("--out",type=Path,required=True)
++p.add_argument("--tiles",type=Path,required=True)
++p.add_argument("--force-native",action="store_true",help="Bypass prepared runtime art when rebaking a candidate")
++a=p.parse_args()
++server=server_for(a.root.resolve());result={"artifact":artifact(a.root),"samples":[]}
++captures={};full_captures={}
++INIT="""(()=>{const put=CanvasRenderingContext2D.prototype.putImageData;window.crownCapCapture=null;CanvasRenderingContext2D.prototype.putImageData=function(data,...args){if(this.canvas.width===620&&this.canvas.height===104&&data.width===620&&data.height===104){window.crownCapCapture=new Uint8ClampedArray(data.data);}return put.call(this,data,...args);};})()"""
++try:
++    with sync_playwright() as pw:
++        b=pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
++        for w,h,dpr in [(1536,791,2.5),(709,775,2)]:
++            for profile in ("light","detail"):
++                for motion in ("reduce","no-preference"):
++                    page=b.new_page(viewport={"width":w,"height":h},device_scale_factor=dpr,reduced_motion=motion)
++                    errors=[];page.on("pageerror",lambda e:errors.append(str(e)));page.add_init_script(INIT)
++                    page.goto(f"http://127.0.0.1:{server.server_port}/?view=full&render={profile}&canvas2d=scene&input=frame&debug=1"+("&perf=native" if a.force_native else ""),wait_until="domcontentloaded",timeout=120000)
++                    page.wait_for_function("""()=>{const s=document.querySelector('#layered-stage');return s?.dataset.scenePainted==='true'&&s.realmVisualReady('dome-crown')&&s.accentAtlas?.complete&&s.accentAtlas.naturalWidth&&crownCapCapture}""",timeout=120000)
++                    page.wait_for_timeout(300)
++                    data=page.evaluate("""()=>{const s=document.querySelector('#layered-stage'),d=document.querySelector('#layered-dome'),c=document.querySelector('#layered-dome-crown'),r=d.getBoundingClientRect(),v=s.getBoundingClientRect(),l=document.querySelector('#layered-dome-lights');
++                      const whole=c.getContext('2d').getImageData(0,0,c.width,c.height).data,encode=bytes=>{let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(str);};
++                      return {bytes:encode(crownCapCapture),whole:encode(whole),size:[620,104],crownSize:[c.width,c.height],lightSize:[l.width,l.height],registration:[(r.left-v.left)*1344/v.width,r.width*1344/v.width],dome:d.currentSrc,accent:s.accentAtlas.currentSrc};}""")
++                    raw=base64.b64decode(data.pop("bytes"));whole=base64.b64decode(data.pop("whole"));assert len(raw)==data["size"][0]*data["size"][1]*4
++                    data.update(viewport=[w,h,dpr],profile=profile,motion=motion,errors=errors.copy(),rgbaSha256=hashlib.sha256(raw).hexdigest())
++                    assert not errors,errors
++                    old_full=full_captures.setdefault(profile,whole)
++                    data.update(fullCrownRgbaSha256=hashlib.sha256(whole).hexdigest(),fullCrownDifferentChannels=sum(x!=y for x,y in zip(old_full,whole)),fullCrownMaxDelta=max(abs(x-y) for x,y in zip(old_full,whole)))
++                    if profile in captures:
++                        previous=captures[profile]
++                        assert previous==raw,(profile, motion, w, sum(x!=y for x,y in zip(previous,raw)))
++                    else:captures[profile]=raw
++                    result["samples"].append(data);a.out.parent.mkdir(parents=True,exist_ok=True);a.out.write_text(json.dumps(result,indent=2));print(data,flush=True);page.close()
++        b.close()
++    a.tiles.mkdir(parents=True,exist_ok=True)
++    for profile,raw in captures.items():
++        size=next(r["size"] for r in result["samples"] if r["profile"]==profile)
++        image=Image.frombytes("RGBA",tuple(size),raw)
++        path=a.tiles/(profile+".png");image.save(path,optimize=True)
++        assert Image.open(path).convert("RGBA").tobytes()==raw
++        payload=zlib.compress(raw,9);payload_path=a.tiles/(profile+".rgba.deflate");payload_path.write_bytes(payload);assert zlib.decompress(payload)==raw
++        result.setdefault("tiles",{})[profile]={"file":path.name,"pngSha256":hashlib.sha256(path.read_bytes()).hexdigest(),"rgbaSha256":hashlib.sha256(raw).hexdigest(),"size":size,"payload":payload_path.name,"payloadSha256":hashlib.sha256(payload).hexdigest()}
++    a.out.write_text(json.dumps(result,indent=2))
++finally:
++    server.shutdown();server.server_close()
+diff --git a/tools/build_site.py b/tools/build_site.py
+index 5f74c4c..6bee78e 100644
+--- a/tools/build_site.py
++++ b/tools/build_site.py
+@@ -13,6 +13,7 @@ from hit_alpha_integrity import verify_hit_alpha
+ from waterfall_bake_integrity import verify_waterfall_ribbons
+ from deck_bake_integrity import verify_deck_extension
+ from prepared_cutout_integrity import verify_prepared_cutouts
++from prepared_crown_integrity import verify_prepared_crown
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+ 
+@@ -29,6 +30,7 @@ def build(output):
+     verify_waterfall_ribbons(ROOT)
+     verify_deck_extension(ROOT)
+     verify_prepared_cutouts(ROOT)
++    verify_prepared_crown(ROOT)
+     output = output.resolve()
+     if output == ROOT or output in ROOT.parents:
+         raise ValueError("Refusing to use the repository or an ancestor as output")
+diff --git a/tools/check_nested_trial.py b/tools/check_nested_trial.py
+index 0adb9d4..049d44c 100644
+--- a/tools/check_nested_trial.py
++++ b/tools/check_nested_trial.py
+@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
+ from playwright.sync_api import sync_playwright
+ from renderer_acceptance import server_for,artifact
+ 
+-p=argparse.ArgumentParser(description=__doc__);p.add_argument("--root",type=Path,required=True);p.add_argument("--out",type=Path,required=True);a=p.parse_args()
++p=argparse.ArgumentParser(description=__doc__);p.add_argument("--root",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--require-crown",action="store_true");a=p.parse_args()
+ query="view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite&canvas2d=scene"
+ info=artifact(a.root);result={"artifact":info,"samples":[]}
+ with TemporaryDirectory(prefix="realm-nested-trial-") as d:
+@@ -29,8 +29,9 @@ with TemporaryDirectory(prefix="realm-nested-trial-") as d:
+                 assert "canvas2d=scene" in page.url and "/Site/next/" in page.url,page.url
+                 rect=page.locator("#layered-stage").bounding_box();page.mouse.move(rect["x"]+rect["width"]*.5,rect["y"]+rect["height"]*.63)
+                 page.wait_for_function("!document.querySelector('#layered-player').hidden",timeout=30000)
+-                state=page.evaluate("""()=>{const s=document.querySelector('#layered-stage');return {revision:document.documentElement.dataset.realmBuild,scene:s.dataset.sceneV2,stats:s.sceneV2Stats().backend,preparedCutouts:globalThis.realmAssetVersions?.['layered/prepared-cutouts/atlas.png']??null}}""")
++                state=page.evaluate("""()=>{const s=document.querySelector('#layered-stage');return {revision:document.documentElement.dataset.realmBuild,scene:s.dataset.sceneV2,stats:s.sceneV2Stats().backend,preparedCutouts:globalThis.realmAssetVersions?.['layered/prepared-cutouts/atlas.png']??null,crownAsset:globalThis.realmAssetVersions?.['layered/prepared-crown/light.rgba.deflate']??null,crownMode:s.dataset.crownCapMode??null}}""")
+                 assert state["revision"]==info["revision"] and not errors and state["preparedCutouts"],(state,errors)
++                if a.require_crown:assert state["crownAsset"] and state["crownMode"]=="prepared-raw",state
+                 if lab:assert state["scene"]=="active" and state["stats"]=="webgl2",state
+                 result["samples"].append({"lab":lab,"url":page.url,"state":state,"errors":errors})
+                 print(result["samples"][-1],flush=True);b.close()
+diff --git a/tools/check_prepared_crown.py b/tools/check_prepared_crown.py
+new file mode 100644
+index 0000000..e3abfaa
+--- /dev/null
++++ b/tools/check_prepared_crown.py
+@@ -0,0 +1,57 @@
++"""Check actual original crown pixels and native fallbacks for both densities."""
++import argparse
++import base64
++import json
++from pathlib import Path
++import numpy as np
++from playwright.sync_api import sync_playwright
++from renderer_acceptance import server_for,artifact
++
++p=argparse.ArgumentParser(description=__doc__)
++p.add_argument("--baseline",type=Path,required=True);p.add_argument("--candidate",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--resume",action="store_true")
++a=p.parse_args();servers={k:server_for(v.resolve()) for k,v in [("baseline",a.baseline),("candidate",a.candidate)]}
++result={"artifacts":{k:artifact(v) for k,v in [("baseline",a.baseline),("candidate",a.candidate)]},"samples":[]}
++if a.resume:
++    prior=json.loads(a.out.read_text());assert prior["artifacts"]==result["artifacts"]
++    result["samples"]=prior["samples"]
++INIT="""(()=>{window.crownStripReads=0;const get=CanvasRenderingContext2D.prototype.getImageData;CanvasRenderingContext2D.prototype.getImageData=function(...args){if(this.canvas.width===620&&this.canvas.height===24&&args[2]===620&&args[3]===24)crownStripReads++;return get.apply(this,args);};})()"""
++def visit(browser,name,w,h,dpr,profile,motion,case):
++    page=browser.new_page(viewport={"width":w,"height":h},device_scale_factor=dpr,reduced_motion=motion)
++    page.add_init_script(INIT);errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
++    if case=="missing" and name=="candidate": page.route("**/assets/layered/prepared-crown/*.rgba.deflate*",lambda r:r.abort())
++    if case=="noncanonical":
++        page.add_init_script("""(()=>{const get=Element.prototype.getBoundingClientRect;Element.prototype.getBoundingClientRect=function(){const r=get.call(this);return this.id==='layered-dome'?new DOMRect(r.x+1,r.y,r.width,r.height):r;};})()""")
++    query="&perf=native" if case=="native" else ""
++    page.goto(f"http://127.0.0.1:{servers[name].server_port}/?view=full&render={profile}&canvas2d=scene&input=frame&debug=1{query}",wait_until="domcontentloaded",timeout=120000)
++    page.wait_for_function("""()=>{const s=document.querySelector('#layered-stage');return s?.dataset.scenePainted==='true'&&s.realmVisualReady('dome-crown')&&s.accentAtlas?.complete&&s.accentAtlas.naturalWidth}""",timeout=120000)
++    page.wait_for_timeout(300)
++    data=page.evaluate("""()=>{const s=document.querySelector('#layered-stage'),c=document.querySelector('#layered-dome-crown'),bytes=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));return {raw:btoa(str),width:c.width,height:c.height,mode:s.dataset.crownCapMode??'original',reads:crownStripReads,paint:s.roomProfile?.['dome-crown']};}""")
++    image=np.frombuffer(base64.b64decode(data.pop("raw")),dtype=np.uint8).reshape(data["height"],data["width"],4)
++    assert not errors,errors;data["errors"]=errors;page.close();return image,data
++try:
++    with sync_playwright() as pw:
++        b=pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
++        cases=[(1536,791,2.5,profile,motion,"normal") for profile in ("light","detail") for motion in ("reduce","no-preference")]
++        cases += [(709,775,2,profile,motion,"normal") for profile in ("light","detail") for motion in ("reduce","no-preference")]
++        cases += [(1536,791,2.5,"light","reduce",case) for case in ("missing","native","noncanonical")]
++        for w,h,dpr,profile,motion,case in cases[len(result["samples"]):]:
++            x,xmeta=visit(b,"baseline",w,h,dpr,profile,motion,case);y,ymeta=visit(b,"candidate",w,h,dpr,profile,motion,case)
++            assert x.shape==y.shape
++            delta=np.abs(x.astype(int)-y.astype(int));premul=lambda v:np.concatenate((v[:,:,:3].astype(float)*v[:,:,3:4]/255,v[:,:,3:4]),axis=2)
++            pd=np.abs(premul(x)-premul(y))
++            row={"viewport":[w,h,dpr],"profile":profile,"motion":motion,"case":case,"baseline":xmeta,"candidate":ymeta,
++              "differentChannels":int(np.count_nonzero(delta)),"maxDelta":int(delta.max()),"premulMean":float(pd.mean()),"premulOver10":float(np.any(pd>10,axis=2).mean())}
++            result["samples"].append(row);a.out.parent.mkdir(parents=True,exist_ok=True);a.out.write_text(json.dumps(result,indent=2));print(row,flush=True)
++            expected="prepared-raw" if case=="normal" else "native" if case=="native" else "native-fallback"
++            assert ymeta["mode"]==expected,row
++            assert xmeta["reads"]>=1,row
++            if case=="normal":
++                # If the asset isn't ready at first paint, native fallback
++                # is deliberate; never delay a visible crown for the cache.
++                assert ymeta["reads"]==0 if (w==1536 and profile=="light") else ymeta["reads"]<=1,row
++            else: assert ymeta["reads"]>=1,row
++            # Transparent RGB is not a visual difference; assess actual premultiplied pixels.
++            assert row["premulOver10"]==0 and row["premulMean"]<.06,row
++        b.close()
++finally:
++    for server in servers.values():server.shutdown();server.server_close()
+diff --git a/tools/check_scope.cjs b/tools/check_scope.cjs
+index 4a1cfeb..66dc4e6 100644
+--- a/tools/check_scope.cjs
++++ b/tools/check_scope.cjs
+@@ -8,7 +8,7 @@ const acorn = require("acorn");
+ const scope = require("eslint-scope");
+ 
+ const allowed = new Set((
+-  "Array ArrayBuffer Blob Boolean CSS Date DOMMatrix DOMPoint Error Event EventTarget " +
++  "Array ArrayBuffer Blob Boolean CSS Date DecompressionStream Response DOMMatrix DOMPoint Error Event EventTarget " +
+   "CustomEvent Float32Array HTMLElement HTMLCanvasElement HTMLImageElement HTMLInputElement " +
+   "Image ImageData JSON Map Math MutationObserver Number Object Option Path2D PerformanceObserver " +
+   "Promise RegExp ResizeObserver Set String Symbol TextDecoder TextEncoder TypeError URL URLSearchParams " +
+diff --git a/tools/prepared_crown_integrity.py b/tools/prepared_crown_integrity.py
+new file mode 100644
+index 0000000..8b9b2a2
+--- /dev/null
++++ b/tools/prepared_crown_integrity.py
+@@ -0,0 +1,55 @@
++"""Verify the lossless prepared cap and the original authoring inputs."""
++import hashlib
++import json
++from pathlib import Path
++import zlib
++
++SOURCES=(
++    "src/rooms/observatory/observatory-roof.js",
++    "src/rooms/observatory/dome-crown-warp.js",
++    "src/rooms/observatory/observatory-geometry.js",
++    "src/engine/render/scene-surfaces.js",
++    "src/engine/render/paint-room-visual.js",
++    "src/engine/animation/room-paint-policy.js",
++    "src/styles/foundation.css",
++    "assets/layered/observatory-dome.webp",
++)
++PROFILES=("light","detail")
++def sha(data):
++    return hashlib.sha256(data).hexdigest()
++def fingerprints(root):
++    return {name:sha((root/name).read_bytes()) for name in SOURCES}
++def verify_prepared_crown(root: Path):
++    path=root/"assets/layered/prepared-crown"
++    m=json.loads((path/"provenance.json").read_text())
++    assert m["version"]==1 and m["sources"]==fingerprints(root),"Stale prepared crown authoring inputs"
++    assert set(m["tiles"])==set(PROFILES)
++    for name in PROFILES:
++        item=m["tiles"][name];p=path/(name+".rgba.deflate")
++        assert item["file"]==p.name and item["size"]==[620,104]
++        assert sha(p.read_bytes())==item["payloadSha256"],"Prepared crown payload changed"
++        raw=zlib.decompress(p.read_bytes());assert len(raw)==620*104*4
++        assert sha(raw)==item["rgbaSha256"],"Prepared crown source pixels changed"
++    allowlist=set(json.loads((root/"tools/runtime-files.json").read_text()))
++    assert all("assets/layered/prepared-crown/"+n in allowlist for n in ("light.rgba.deflate","detail.rgba.deflate","provenance.json"))
++    return m
++
++if __name__=="__main__":
++    import argparse
++    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--proof",type=Path,help="Verified original cap capture JSON")
++    a=p.parse_args();root=Path(__file__).resolve().parents[1]
++    if a.proof:
++        proof=json.loads(a.proof.read_text())
++        assert len(proof["samples"])==8 and set(proof["tiles"])==set(PROFILES)
++        for name in PROFILES:
++            rows=[r for r in proof["samples"] if r["profile"]==name]
++            assert len(rows)==4 and len({r["rgbaSha256"] for r in rows})==1
++            assert rows[0]["rgbaSha256"]==proof["tiles"][name]["rgbaSha256"] and not any(r["errors"] for r in rows)
++        tiles={}
++        for name in PROFILES:
++            p=root/"assets/layered/prepared-crown"/(name+".rgba.deflate")
++            data=p.read_bytes();raw=zlib.decompress(data);assert sha(raw)==proof["tiles"][name]["rgbaSha256"]
++            tiles[name]={"file":p.name,"size":[620,104],"rgbaSha256":sha(raw),"payloadSha256":sha(data)}
++        out={"version":1,"sources":fingerprints(root),"sourceArtifact":proof["artifact"],"tiles":tiles}
++        (root/"assets/layered/prepared-crown/provenance.json").write_text(json.dumps(out,indent=2,sort_keys=True)+"\n")
++    verify_prepared_crown(root);print("Verified prepared crown cap provenance.")
+diff --git a/tools/run_tests.py b/tools/run_tests.py
+index 593d7f1..b88e6e7 100644
+--- a/tools/run_tests.py
++++ b/tools/run_tests.py
+@@ -13,7 +13,7 @@ import platform
+ ROOT=Path(__file__).resolve().parents[1]
+ SMOKE={"test_startup_layers.py","test_layered_home.py","test_daily_dive_pointer.py",
+        "test_mobile_render_density.py","test_waterfall_flow.py","test_production_build.py"}
+-PYTHON_UNITS={"test_waterfall_manifest_paths.py","test_renderer_acceptance_metrics.py","test_renderer_touch_gate.py","test_deck_bake_integrity.py","test_grade_device.py","test_prepared_cutout_integrity.py"}
++PYTHON_UNITS={"test_waterfall_manifest_paths.py","test_renderer_acceptance_metrics.py","test_renderer_touch_gate.py","test_deck_bake_integrity.py","test_grade_device.py","test_prepared_cutout_integrity.py","test_prepared_crown_integrity.py"}
+ STAGED_ONLY={"test_cross_device_smoke.py"}
+ RELEASE={'test_daily_dive.py','test_daily_dive_recede.py','test_cat_right_depth.py','test_lounge_cups_cat.py','test_pond_feeding.py','test_pond_frog.py','test_pond_turtle.py','test_printer_lifecycle.py','test_greenhouse_exit.py','test_kitchen_stools.py','test_waterfall_flow.py'}
+ LEGACY={"test_browser.py","test_art_lab.py","test_authored_lounge.py","test_sprite_review.py",
+diff --git a/tools/runtime-files.json b/tools/runtime-files.json
+index 9e0c1a0..a2acf5c 100644
+--- a/tools/runtime-files.json
++++ b/tools/runtime-files.json
+@@ -82,6 +82,9 @@
+   "assets/layered/potted-plant.png",
+   "assets/layered/prepared-deck/deck-extension.png",
+   "assets/layered/prepared-deck/provenance.json",
++  "assets/layered/prepared-crown/detail.rgba.deflate",
++  "assets/layered/prepared-crown/light.rgba.deflate",
++  "assets/layered/prepared-crown/provenance.json",
+   "assets/layered/prepared-cutouts/atlas.png",
+   "assets/layered/prepared-cutouts/provenance.json",
+   "assets/layered/prepared-furniture/coffee-table.png",
+@@ -324,6 +327,7 @@
+   "src/rooms/observatory/observatory-optics.js",
+   "src/rooms/observatory/observatory-roof.js",
+   "src/rooms/observatory/orrery-motion.js",
++  "src/rooms/observatory/prepared-crown-cap.js",
+   "src/rooms/observatory/star-dial-motion.js",
+   "src/rooms/observatory/observatory.js",
+   "src/rooms/pond/blossom-composite.js",
