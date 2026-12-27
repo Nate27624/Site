@@ -373,3 +373,21 @@ passed 15 trusted interactions including a real pan swing, with 154 kitchen
 geometry reads bypassing the individual bounding rectangle; 149 other room
 reads were direct, only one parent rectangle, 950 measured leaf reads.
 No error/fallback or physical Windows FPS claim. The public test is pinned.
+
+## Idle click-only kitchen effects
+
+The existing satellite, toast and legacy fridge callbacks cleared and
+published their complete effect canvases on every kitchen tick, even when
+their original painter returned without drawing. They now paint only
+inside the original action window, clear once on exit, and retain empty
+pixels thereafter. The original sprite fade/restoration, action durations
+and artwork remain unchanged. For the 176×157 satellite surface this
+avoids 27,632 source pixels per idle upload (up to 828,960/sec at 30 Hz).
+A native browser fixture confirmed zero satellite writes during 800 ms
+idle while the portal continued 23 updates; two real clicks drew the
+rotating dish, restored original opacity, cleared once, and kept the exact
+same 75/149 cumulative update counts through subsequent 900 ms idle windows.
+Exact staged `2c18eb96033f` passed 17 trusted interactions including the
+actual satellite swing/return, 65/65 unit tests, no runtime errors or
+fallback. The previously recurring satellite texture was absent from
+idle top uploads. No claim about the user's hardware FPS or publication.

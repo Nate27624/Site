@@ -24,7 +24,7 @@ export function animateKitchen({root,byId,deferredStats}){
   previous.clear();
  }
  const editing=()=>stage.classList.contains('layout-editing');
- function layer(id,x,y,w,h,draw,dirtyRegion=null){
+ function layer(id,x,y,w,h,draw,dirtyRegion=null,activeWhen=null){
   const c=document.createElement('canvas'),p=part(id);
   const scale=rasterScale;
   c.width=w*scale;c.height=h*scale;c.dataset.motion=id;registerVisualSurface(c);
@@ -39,13 +39,20 @@ export function animateKitchen({root,byId,deferredStats}){
     transformOrigin:(p.w*sx/2-dx)*100/(w*sx)+'% '+(p.h*sy/2-dy)*100/(h*sy)+'%'});
   }
   align();stage.addEventListener('layered-layout-change',align);
+  let hasPaint=false;
   effects.push((t,age)=>{
    const hidden=editing()||!p.visible;
    if(c.hidden!==hidden)c.hidden=hidden;
    if(c.hidden)return;
+   // Click-only effects are transparent outside their interaction window.
+   // Clear once on completion, then leave the empty canvas and texture
+   // immutable. The original sprite fade/restoration remains in tick().
+   const active=activeWhen?activeWhen(age,t):true;
+   if(!active&&!hasPaint)return;
    g??=canvas2D(c);
    g.setTransform(scale,0,0,scale,-scale*x,-scale*y);g.clearRect(x,y,w,h);
-   g.save();draw(g,t,age);g.restore();notifyVisualPaint(c,dirtyRegion?.(scale)??null);
+   if(active){g.save();draw(g,t,age);g.restore();}
+   hasPaint=active;notifyVisualPaint(c,dirtyRegion?.(scale)??null);
   });
  }
  function glow(g,x,y,r,color,strength){
@@ -243,7 +250,7 @@ export function animateKitchen({root,byId,deferredStats}){
    const f=(t*.69+i*.23)%1,x=696+i*8,y=532-75*f;
    g.globalAlpha=open*sin(f*Math.PI);line(g,'white',1.6,x-3,y,x+3,y);line(g,'white',1.6,x,y-4,x,y+4);
   }
- });
+ },null,age=>age('fridge')<3.6);
  // Rotate the original rim and feed around the mast. The rim's short axis
  // is the foreshortened normal of the dish, measured from the source art.
  layer('satellite-dish',861,-12,176,157,(g,t,age)=>{
@@ -296,7 +303,7 @@ export function animateKitchen({root,byId,deferredStats}){
   }
   g.restore();
   if(nz>=0)feed();
- });
+ },null,age=>age('dish')<2.65);
  layer('chef-far-hand',546,446,134,114,(g,t,age)=>{
   const cycle=Math.min(age('chef'),t%14);
   const taste=ease(cycle/.85)*ease((2.1-cycle)/.75);
@@ -319,7 +326,7 @@ export function animateKitchen({root,byId,deferredStats}){
   g.fillStyle='#f1a64c';g.strokeStyle='#602b21';g.lineWidth=2.5;
   g.beginPath();g.moveTo(-13,12);g.lineTo(-13,-4);g.bezierCurveTo(-25,-21,25,-21,13,-4);g.lineTo(13,12);g.closePath();g.fill();g.stroke();
   g.fillStyle='#ffdd86';g.fillRect(-9,-9,18,18);g.fillStyle='#fffaaf';g.fillRect(-4,-5,9,8);
- });
+ },null,age=>age('toast')<1.3);
  for(const [id,x,y] of [['left-wisteria-long',465,236],['right-wisteria-tail',838,277]]){
   layer(id,x-51,y-28,105,155,(g,t)=>{
    for(let i=0;i<4;i++){

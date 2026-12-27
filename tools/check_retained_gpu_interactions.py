@@ -44,6 +44,11 @@ try:
    pan=page.locator('#arched-kitchen [data-kitchen-part="hanging-pan-0"]');box=pan.bounding_box()
    page.mouse.click(box['x']+box['width']*.5,box['y']+box['height']*.67)
    step('kitchen pan swing',"Math.abs(parseFloat(document.querySelector('#arched-kitchen [data-kitchen-part=hanging-pan-0]').style.rotate))>2")
+  if a.composite and not a.reduced:
+   dish=page.locator('[data-kitchen-part=satellite-dish]');box=dish.bounding_box()
+   page.mouse.click(box['x']+box['width']*.5,box['y']+box['height']*.5)
+   step('satellite rotates',"Number(document.querySelector('[data-kitchen-part=satellite-dish]').style.opacity||1)<.8")
+   step('satellite returns',"Number(document.querySelector('[data-kitchen-part=satellite-dish]').style.opacity||1)===1")
   page.mouse.move(*point(782,470));step('pointer still active',"!document.querySelector('#layered-player').hidden")
   assert not result['errors'],result['errors'];browser.close()
  excepted=False
