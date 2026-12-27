@@ -26,7 +26,7 @@ function createStaticEffectRegion(stage,descriptor){
  const members=new Set(rows.map(r=>r.el)),controls=new Set(rows.filter(r=>r.el.tabIndex>=0).map(r=>r.el));
  const byElement=new Map(rows.map(r=>[r.el,r]));
  const assetsFor=source=>byElement.has(source)&&(fixedIds.has(byElement.get(source).id)||bodyById.has(byElement.get(source).id));
- let assets=null,loading=false,failed=null,presentation=null,readyAt=null,requestedAt=null,decodedAt=null,earlyInstalledAt=null,firstFixedSkipped=0,firstSplitSkipped=0;
+ let deferAt=null,assets=null,loading=false,failed=null,presentation=null,readyAt=null,requestedAt=null,decodedAt=null,earlyInstalledAt=null,firstFixedSkipped=0,firstSplitSkipped=0;
  let installs=0,frames=0,draws=0,corrections=0,dirtyPixels=0,fullFrames=0,sourcePaints=0,correctedPixels=0,staticImageInstalls=0;
  const allowed=eligible=>eligible&&!controls.has(document.activeElement);
  const key=el=>['left','top','width','height','transform','transformOrigin','zIndex','opacity','display','filter','mixBlendMode','rotate','scale','translate','clipPath','maskImage'].map(k=>el.style[k]).join('|');
@@ -53,8 +53,14 @@ function createStaticEffectRegion(stage,descriptor){
    (async()=>{const im=new Image();im.src=assetUrl(atlas.url);await im.decode();
     if(im.naturalWidth!==atlas.size[0]||im.naturalHeight!==atlas.size[1])throw Error("Static atlas dimensions");
     const slices=new Map();
-    try{for(const entry of atlas.bodies)slices.set(entry.id,await window.createImageBitmap(im,...entry.rect));}
-    catch(error){for(const bitmap of slices.values())bitmap.close();throw error;}
+    // Crop independent sprites concurrently rather than placing dozens of
+    // serial bitmap promises on the first-paint critical path. Await all
+    // outcomes so successful allocations can be released on any failure.
+    const results=await Promise.allSettled(atlas.bodies.map(async entry=>{
+     const bitmap=await window.createImageBitmap(im,...entry.rect);slices.set(entry.id,bitmap);
+    }));
+    const rejected=results.find(result=>result.status==='rejected');
+    if(rejected){for(const bitmap of slices.values())bitmap.close();throw rejected.reason;}
     return slices;
    })().then(result=>{assets=result;loading=false;decodedAt=performance.now();},fail);return;
   }
@@ -261,11 +267,16 @@ function createStaticEffectRegion(stage,descriptor){
  }
 
  function invalidate(){if(presentation)restore();else readyAt=null;}
- const stats=()=>({members:presentation?rows.length:0,controllers:presentation?.controllers.length??0,commands:presentation?.commands.length??0,assets:assets?.size??0,frames,draws,corrections,dirtyPixels,correctedPixels,sourcePaints,fullFrames,installs,staticImageInstalls,atlas:!!atlas,direct,earlyInstalledAt,requestedAt,decodedAt,firstFixedSkipped,firstSplitSkipped,presentedSurfaces:presentation?(direct?1+presentation.commands.length:2):0,failed,bounds:presentation?.bounds??null});
+ const stats=()=>({members:presentation?rows.length:0,controllers:presentation?.controllers.length??0,commands:presentation?.commands.length??0,assets:assets?.size??0,frames,draws,corrections,dirtyPixels,correctedPixels,sourcePaints,fullFrames,installs,staticImageInstalls,atlas:!!atlas,direct,earlyInstalledAt,requestedAt,decodedAt,firstFixedSkipped,firstSplitSkipped,deferAt,presentedSurfaces:presentation?(direct?1+presentation.commands.length:2):0,failed,bounds:presentation?.bounds??null});
  stage[id+'StaticEffectsStats']=stats;
  stage[id+'StaticEffectsInspectNative']=()=>fail('diagnostic native inspection');
  if(runtimeOptions.measure==='workshop-bodies'||runtimeOptions.measure==='study-bodies'||runtimeOptions.measure==='static-atlas')stage[id+'StaticEffectsFullPaintProof']=()=>{if(!presentation)throw Error('Immutable effects inactive');draw(presentation,null);};
- return {id,members,controls,sourcePaint,frame,invalidate,stats,allowed,load,shouldDefer(source,now){return early&&!failed&&!presentation&&requestedAt!==null&&now-requestedAt<220&&!!assetsFor(source);}};
+ return {id,members,controls,sourcePaint,frame,invalidate,stats,allowed,load,shouldDefer(source,now){if(!early||failed||presentation||requestedAt===null||!assetsFor(source))return false;
+  // An early fetch may spend its entire old deadline while unrelated
+  // foundations are loading. Allow the same bounded 220ms grace from
+  // the first eligible authored-body paint for this region, never from
+  // each deferred source. Other regions and the pointer keep painting.
+  deferAt??=now;return now-deferAt<220;}};
 }
 
 // Exactly one paint subscriber and one scene frame finalizer for all

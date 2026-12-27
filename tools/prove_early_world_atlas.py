@@ -9,7 +9,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 from renderer_acceptance import artifact,server_for
 p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True);a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
-info=artifact(a.root);assert info['revision']=='7fc76bdf14a8',info
+info=artifact(a.root);assert info['revision']=='a5a1cf3622c8',info
 server=server_for(a.root.resolve())
 query='view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite&canvas2d=scene&kitchenComposite=flat&surface=offline-static-effects'
 result={'artifact':info,'os':platform.platform(),'physicalDeviceVerified':False,'samples':[]}
