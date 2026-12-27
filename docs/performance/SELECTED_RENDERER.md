@@ -74,6 +74,19 @@ submissions in all three hosted pairs (median 4.84→5.60/s), plus startup
 and input tails. It is explicitly opt-in and merits physical feedback,
 not an assumed universal default.
 
+### Qualified isolated startup candidate
+
+[Prepared native cutouts](https://github.com/Nate27624/Site/commit/92d107cd037996d956d6fdfe40810647f97ad737)
+(runtime 383e47980e0d) replaces seven compact-scene synchronous source readbacks
+with a lossless, verified prepared image set and CPU-backed copy surfaces.
+It is a separate candidate, not the clean default. Cold scene ready median
+7.02→4.50 s, GPU active 10.57→8.65 s on matched software GL; warm numbers
+are mixed. Steady draw rates are similar; moving input p95 worsened about 9%
+vs the clean candidate. Exact native tile/channel comparisons, 71 unit
+checks, trusted interactions, context loss, and staged smoke pass. Full same
+pose mean 1.3627/255, 3.5023% >10, strict visual gate remains open.
+Use a candidate preview only, pending ordinary physical Windows feedback.
+
 ## Release gate
 
 No physical Windows claim from hosted software GL. Actual reference device

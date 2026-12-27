@@ -8,12 +8,26 @@ software GL, no repeat profiling requested from Nate, no separate OS product.
 
 Original physical Windows: 1536×791 CSS at DPR 2.5 (3840×1978 physical),
 Intel UHD accelerated ANGLE D3D11 WebGL2, 29 FPS idle and 22 moving,
-300 ms startup hitch, kitchen presentation 5.8 s. The exact current verified
-candidate is 8e39e39b5518e2ce8ed6828dbf813fd3d4e86b11 (runtime
-9e637e1a0b70). Current homepage and previous pinned trial stay unchanged.
-Its 68 unit checks, production smoke, 17 trusted interactions, four viewport
-profiles, and native fallback succeeded; strict global GPU/native visual
-gate is still open. Actual Windows remains unverified.
+300 ms startup hitch, kitchen presentation 5.8 s. The clean rotation-corrected candidate is
+22667edadc5f7e03e6e6933168d09577210bb047 (runtime f16ed062daf1).
+It has 70 passing unit checks. An isolated CPU-backed prepared-cutout
+candidate 92d107cd037996d956d6fdfe40810647f97ad737 (runtime 383e47980e0d)
+increases that to 71 and eliminates seven targeted compact-scene source
+readbacks; exact prepared native tiles and original native fallback survive.
+On both candidates, staged production smoke, 17 trusted interactions,
+four viewport profiles and actual context-loss/native fallback succeeded.
+Clean→CPU cutouts in matched software-GL cold tests reduced the scene
+first-paint median from 7.02 s to 4.50 s and retained GPU activation from
+10.57 s to 8.65 s. Steady moving pacing versus the clean candidate remained
+mixed, and strict global GPU/native visual qualification remains open.
+Current homepage and previous pinned trial stay unchanged. Physical
+Windows remains unverified. Compared with the exact previously shared GPU trial
+(runtime 57afa6454963), the CPU candidate improves moving world draws in all
+three counterbalanced hosted visits, median 3.98→5.65/s, input p95
+1032→668 ms, startup activation 17.41→9.46 s and source uploads
+671,838→238,499 pixels/draw. These are encouraging software-GL deltas,
+not physical Windows FPS. Prefer an isolated ordinary-use test of this
+qualified runtime rather than publishing an unmeasured default.
 
 Use [the paired device gate](DEVICE_GATE.md) from an authorized physical
 operator environment. Do not ask Nate to repeat the trace; normal-use
@@ -38,5 +52,7 @@ even when a patch reduces logical GPU work.
 
 Codex workstreams: release engineering produced draft PR #27, paired trusted
 inputs, present trace and renderer metrics. Portal/ivy optimization was held
-after worse software whole-scene pacing despite reduced source work. Integrate
+after worse software whole-scene pacing despite reduced source work. Subsequent
+portal-native/GPU/hybrid and shared-sheet Codex diagnostics are likewise held
+for tail pacing, memory or pixel correctness; all three Codex tasks completed. Integrate
 only reviewed independent tooling or experimentally verified improvements.

@@ -576,3 +576,32 @@ Two of three moving pairs regress. Parked 5.59→5.19 draws/s;
 no compelling startup advantage. Reject the opaque sky strategy.
 The diagnostic remains reproducible and fallback was confirmed.
 Raw `results/retained-opaque-sky-{proof,workload,same-pose}-20261227.json`.
+
+### End-to-end comparison against the previously shared GPU preview
+
+Actual pinned public trial source 0210bac1556cf3db1362cfd2700a9db8b404b3dd
+(runtime 57afa6454963, original sharp GPU profile/native backing)
+against isolated CPU-backed cutout candidate 92d107cd037996d956d6fdfe40810647f97ad737
+(runtime 383e47980e0d, composite scene backing). Same software GL,
+1536×791 CSS / DPR2.5, three counterbalanced visits with equal six-second
+parked and trusted movement phases. All candidate visits active, no errors.
+
+| Median | Previous pinned preview | CPU candidate |
+| --- | ---: | ---: |
+| Parked draws/s | 5.33 | 6.24 |
+| Moving draws/s | 3.98 | 5.65 |
+| Moving callback p95 (ms) | 683 | 500 |
+| Moving trusted input p95 (ms) | 1032 | 668 |
+| Moving upload pixels/draw | 671,838 | 238,499 |
+| GPU active mark (ms) | 17,406 | 9,461 |
+| Native scene paint mark (ms) | 9,270 | 4,703 |
+
+Moving draw throughput improved in all 3 pairs (3.63→5.65,
+3.98→5.29, 4.44→6.46); startup and both moving tail metrics
+improved in every pair. Parked median improves, but one pair
+slightly regresses (5.77→5.45). This is real end-to-end evidence
+that work since the previous preview materially improved the same
+hosted workload; it is not a measurement of Windows hardware or
+proof of 60 FPS. The native control/fallback and actual visual
+qualified candidate remain separated from the public release.
+Raw `results/retained-pinned-vs-cpu-20261227.json`.
