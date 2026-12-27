@@ -1,0 +1,59 @@
+name: Windows native nested legacy static band compositor trace
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-native-legacy-bands-trace.yml']
+permissions:
+  contents: read
+jobs:
+  bistro:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - name: Preserve exact checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: cpu
+          ref: 49b146855b46e4364dac669805eacc8071db0b95
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage exact preferred artifact
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+          (cd cpu && git apply --check ../diagnostics/diagnostics-patches/native-legacy-static-bands.patch && git apply ../diagnostics/diagnostics-patches/native-legacy-static-bands.patch && npm ci --ignore-scripts && python tools/build_site.py --output ../cpu-site) | tee _validation/build.log
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path('cpu-site');info=json.loads((root/'build-info.json').read_text())
+          assert info['revision']=='48204353bb72' and hashlib.sha256((root/info['main']).read_bytes()).hexdigest()=='a7fa81ceea10415609ef79ba93a5c7984c4e5ca59f88c10dede345fec89a9a78'
+          PY
+      - name: Structural trace, same host and exact workload
+        run: |
+          set -eo pipefail
+          python diagnostics/tools/trace_selected_cpu_path.py --root cpu-site --out _validation/native --mode native --extra-query kitchenComposite=flat --require-bistro --seconds 6 --hz 12 2>&1 | tee _validation/native.log
+          python diagnostics/tools/trace_selected_cpu_path.py --root cpu-site --out _validation/flat --mode native --extra-query "kitchenComposite=flat&measure=legacy-bands" --require-bistro --require-legacy-bands --seconds 6 --hz 12 2>&1 | tee _validation/flat.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-native-legacy-bands-trace-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore

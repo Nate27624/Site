@@ -13,7 +13,7 @@ from trace_scene import trace_summary,cpu_summary
 
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
-p.add_argument('--mode',choices=['native','retained'],required=True);p.add_argument('--extra-query',default='');p.add_argument('--require-bistro',action='store_true');p.add_argument('--seconds',type=float,default=6);p.add_argument('--hz',type=int,default=12);a=p.parse_args()
+p.add_argument('--mode',choices=['native','retained'],required=True);p.add_argument('--extra-query',default='');p.add_argument('--require-bistro',action='store_true');p.add_argument('--require-legacy-bands',action='store_true');p.add_argument('--seconds',type=float,default=6);p.add_argument('--hz',type=int,default=12);a=p.parse_args()
 assert a.seconds>0 and a.hz>0
 a.out.mkdir(parents=True,exist_ok=True)
 server=server_for(a.root.resolve())
@@ -42,8 +42,9 @@ async def run():
             if gl:await page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='active'",timeout=120000)
             else:await page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='native-fallback'&&document.querySelector('#layered-stage')?.dataset.kitchenPresentation==='settled'",timeout=120000)
             if a.require_bistro:await page.wait_for_function("document.querySelector('#arched-kitchen')?.bistroCompositeStats?.().members===20",timeout=30000)
+            if a.require_legacy_bands:await page.wait_for_function("document.querySelector('#kitchen-sprites')?.legacyKitchenBandStats?.().bands===5",timeout=30000)
             await page.mouse.move(780,485);await page.wait_for_timeout(500)
-            state="""()=>{const s=document.querySelector('#layered-stage');return {mode:s.dataset.sceneV2,kitchen:s.dataset.kitchenPresentation,stats:s.sceneV2Stats?.(),hidden:s.querySelectorAll('[data-scene-v2-source]').length,player:s.playerPerformance?.(),roomProfile:s.roomProfile??null,bistro:document.querySelector('#arched-kitchen')?.bistroCompositeStats?.()??null,revision:document.documentElement.dataset.realmBuild}}"""
+            state="""()=>{const s=document.querySelector('#layered-stage');return {mode:s.dataset.sceneV2,kitchen:s.dataset.kitchenPresentation,stats:s.sceneV2Stats?.(),hidden:s.querySelectorAll('[data-scene-v2-source]').length,player:s.playerPerformance?.(),roomProfile:s.roomProfile??null,bistro:document.querySelector('#arched-kitchen')?.bistroCompositeStats?.()??null,legacyBands:document.querySelector('#kitchen-sprites')?.legacyKitchenBandStats?.()??null,revision:document.documentElement.dataset.realmBuild}}"""
             report['before']=await page.evaluate(state)
             assert report['before']['revision']==report['artifact']['revision']
             done=asyncio.get_running_loop().create_future()
@@ -81,6 +82,7 @@ async def run():
             report['traceTopInclusive']=trace_summary(json.loads(data));report['javascriptTopSelf']=cpu_summary(cpu)
             assert report['after']['mode']==report['before']['mode'] and not report['errors'],report
             if a.require_bistro:assert report['before']['bistro']['members']==report['after']['bistro']['members']==20 and not report['after']['bistro']['failed'],report
+            if a.require_legacy_bands:assert report['before']['legacyBands']['bands']==report['after']['legacyBands']['bands']==5 and not report['after']['legacyBands']['disabled'],report
             assert report['input']['matchedSourceCount']==count and report['input']['duplicateSourceCount']==0,report['input']
         finally:await browser.close()
 try:asyncio.run(run())
