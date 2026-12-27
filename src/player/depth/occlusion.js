@@ -1,3 +1,4 @@
+import {visualHitSurface} from '../../engine/render/static-effect-hit-surface.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {runtimeOptions} from '../../app/runtime-options.js';
 import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
@@ -252,7 +253,7 @@ function drawObjectDepth(rect){
    painted=true;
   }
   ink.globalAlpha=Math.min(1,gap*s/8);
-  ink.drawImage(el.depthSprite||el,bx,by,w,h);
+  ink.drawImage(el.depthSprite||visualHitSurface(el),bx,by,w,h);
  }
  for(const {ids,front} of depthGroups){
   // A seated departure moves out from the cushion, not through its backrest.

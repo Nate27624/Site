@@ -1,3 +1,4 @@
+import {visualHitSurface} from '../render/static-effect-hit-surface.js';
 // The ordered visible sprite list owns artwork click precedence. Bounds are
 // cheap; pixel readback may synchronize the browser's rendering pipeline.
 // Test front-to-back, and do not sample hidden lower art after a valid hit.
@@ -29,7 +30,9 @@ export function pickRoomVisual(objects,e,canFeed){
   // Out-of-canvas samples are transparent per Canvas2D. Explicit clipping
   // also avoids inconsistent accelerated readbacks observed at negative
   // read origins, without changing the intended 3-art-pixel hit tolerance.
-  return right>l&&bottom>t&&o.ctx.getImageData(l,t,right-l,bottom-t).data.some((a,i)=>i%4===3&&a>20);
+  if(right<=l||bottom<=t)return false;
+  const surface=visualHitSurface(o.c),ctx=surface===o.c?o.ctx:surface.getContext('2d');
+  return ctx.getImageData(l,t,right-l,bottom-t).data.some((a,i)=>i%4===3&&a>20);
  }
  // NaN is treated as zero by the old sort comparator. Preserve its exact
  // historical filter-then-sort semantics if an unexpected z-index appears.
