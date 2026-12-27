@@ -35,6 +35,11 @@ jobs:
           ref: a6eb4aba6e295b34c78b93bffa7011c01f146dcd
           path: candidate
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0210bac1556cf3db1362cfd2700a9db8b404b3dd
+          path: gpu-candidate
+          persist-credentials: false
       - uses: actions/configure-pages@v5
       - uses: actions/setup-python@v5
         with:
@@ -42,25 +47,43 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Build unchanged live root and exact beta artifact
+      - name: Build unchanged live root, native beta, and GPU trial
         run: |
           (cd production && npm ci --ignore-scripts && python tools/build_site.py --output ../_site)
           (cd candidate && npm ci --ignore-scripts && python tools/build_site.py --output ../_preview)
+          (cd gpu-candidate && npm ci --ignore-scripts && python tools/build_site.py --output ../_gpu)
           python - <<'PY'
           from pathlib import Path
           import hashlib,json,shutil
-          root=Path('_site');preview=Path('_preview')
+          root=Path('_site');preview=Path('_preview');gpu=Path('_gpu')
           a=json.loads((root/'build-info.json').read_text())
           b=json.loads((preview/'build-info.json').read_text())
           assert a['revision']=='7a362467cfc5',a
           assert hashlib.sha256((root/a['main']).read_bytes()).hexdigest()=='6d49fbceac81110bca5126256d5a97cd44007e20ee679882fbd1dceddea7b390'
           assert hashlib.sha256((root/a['style']).read_bytes()).hexdigest()=='b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969'
           assert b['revision']=='ef6faca7a12d',b
+          assert hashlib.sha256((preview/b['main']).read_bytes()).hexdigest()=='6374ec23fc2dde1d0dd1198c216d3d6ee694dec74c197bee069c92780b055b72'
+          g=json.loads((gpu/'build-info.json').read_text())
+          assert g['revision']=='57afa6454963',g
+          assert hashlib.sha256((gpu/g['main']).read_bytes()).hexdigest()=='459cf8e4baf3c9d6cbb75b9d61fea8512c1e528964cf2b2f7212577fd8623f00'
+          assert hashlib.sha256((gpu/g['style']).read_bytes()).hexdigest()=='b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969'
           assert not (root/'beta').exists()
           shutil.copytree(preview,root/'beta')
           assert json.loads((root/'build-info.json').read_text())==a
           assert json.loads((root/'beta/build-info.json').read_text())==b
-          print('Root is unchanged; isolated beta is',b['revision'])
+          assert not (root/'gpu').exists()
+          shutil.copytree(gpu,root/'gpu')
+          # An opt-in trial only; the original homepage and native beta are unchanged.
+          route='../?view=full&amp;render=light&amp;input=frame&amp;kitchenMasonry=baked&amp;batch=scene-v2-sharp-gpu'
+          (root/'gpu/try/index.html').write_text(f'<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url={route}"><title>GPU trial</title><a href="{route}">Open GPU trial</a>')
+          # One tiny state-only badge makes a software/native fallback obvious;
+          # no profiling, telemetry, or animation added. Runtime JS/CSS bytes stay exact.
+          index=root/'gpu/index.html';html=index.read_text();assert '</body>' in html
+          badge='''<script>if(new URLSearchParams(location.search).get('batch')?.startsWith('scene-v2-sharp-gpu')){const stage=document.querySelector('#layered-stage');if(stage){const badge=document.createElement('output');badge.id='gpu-trial-status';badge.setAttribute('aria-live','polite');Object.assign(badge.style,{position:'fixed',bottom:'8px',right:'8px',font:'12px system-ui',padding:'4px 8px',borderRadius:'6px',background:'#152037cc',color:'#e4efff',pointerEvents:'none',zIndex:'2147483647'});const sync=()=>{const state=stage.dataset.sceneV2;badge.textContent=state==='active'?'GPU active':state==='native-fallback'?'Native fallback':'Preparing GPU';};document.body.append(badge);new MutationObserver(sync).observe(stage,{attributes:true,attributeFilter:['data-scene-v2']});sync();}}</script>'''
+          index.write_text(html.replace('</body>',badge+'</body>',1))
+          assert json.loads((root/'gpu/build-info.json').read_text())==g
+          assert hashlib.sha256((root/'gpu'/g['main']).read_bytes()).hexdigest()=='459cf8e4baf3c9d6cbb75b9d61fea8512c1e528964cf2b2f7212577fd8623f00'
+          print('Root and native beta unchanged; isolated GPU trial is',g['revision'])
           PY
       - name: Verify exact beta in the nested live path
         run: |
@@ -89,6 +112,28 @@ jobs:
               page.wait_for_function("!document.querySelector('#layered-player').hidden")
               assert not errors,errors
               print('Sharp native beta nested route ready, player visible, no asset/page errors:',page.url)
+              page.close()
+              page=browser.new_page(viewport={'width':1536,'height':791},device_scale_factor=2.5)
+              errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+              page.on('response',lambda r:errors.append(str(r.status)+' '+r.url) if r.status>=400 and not r.url.endswith('favicon.ico') else None)
+              page.goto(f'http://127.0.0.1:{server.server_port}/gpu/try/',wait_until='domcontentloaded')
+              page.wait_for_function("['active','native-fallback'].includes(document.querySelector('#layered-stage')?.dataset.sceneV2)",timeout=90000)
+              assert 'batch=scene-v2-sharp-gpu' in page.url,page.url
+              assert page.evaluate("document.documentElement.dataset.realmBuild")=='57afa6454963'
+              assert page.locator('#gpu-trial-status').inner_text() in ('GPU active','Native fallback')
+              page.mouse.move(550,400);page.wait_for_function("!document.querySelector('#layered-player').hidden")
+              assert not errors,errors
+              print('Real opt-in GPU route boots, including safe fallback:',page.locator('#gpu-trial-status').inner_text())
+              browser.close()
+              # Explicit software GL is only a correctness fixture, never the trial route.
+              browser=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+              page=browser.new_page(viewport={'width':1024,'height':576});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+              page.goto(f'http://127.0.0.1:{server.server_port}/gpu/?view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-lab',wait_until='domcontentloaded')
+              page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=90000)
+              assert page.evaluate("document.querySelector('#layered-stage').sceneV2Stats().backend")=='webgl2'
+              assert page.locator('#gpu-trial-status').inner_text()=='GPU active'
+              assert not errors,errors
+              print('Nested retained GPU atlas correctness fixture passed; not a hardware FPS claim.')
               browser.close()
           finally:
             server.shutdown();server.server_close()
@@ -101,7 +146,7 @@ jobs:
           path: _site
           name: github-pages-${{ github.run_attempt }}
       - run: sleep 20
-      - name: Deploy exact root plus isolated beta
+      - name: Deploy exact root plus native beta and isolated GPU trial
         id: deployment
         uses: actions/deploy-pages@v4
         with:
