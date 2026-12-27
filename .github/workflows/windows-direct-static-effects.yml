@@ -1,0 +1,51 @@
+name: Direct native moving effects with immutable room images
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-direct-static-effects.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          ref: bc7da15bb9dcbbb43ee2fda35a67ef7b4026b103
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage direct native-effect experiment
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+          (cd candidate && npm ci --ignore-scripts && npm run lint && npm run test:unit && python tools/build_site.py --output ../candidate-site) | tee _validation/build.log
+      - name: Verify direct effects, trusted source hits and independent recovery
+        run: |
+          set -eo pipefail
+          python diagnostics/tools/check_direct_static_effects.py --root candidate-site --out _validation/proof 2>&1 | tee _validation/proof.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: direct-static-effects-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
