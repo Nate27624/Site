@@ -1,0 +1,53 @@
+name: Kitchen grade cache correctness experiment
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/kitchen-grade-cache-experiment]
+    paths: [.github/workflows/kitchen-grade-experiment.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: python tools/build_site.py --output _site
+      - run: |
+          pip install -r requirements-dev.txt
+          python -m playwright install --with-deps "${{ matrix.browser }}"
+      - name: Verify graded pixels against direct filter reference
+        env:
+          REALM_BROWSER: ${{ matrix.browser }}
+        run: python tests/test_scene_v2_replay_pixels.py
+      - name: Check staged preview readiness and interactions
+        if: success() || failure()
+        env:
+          REALM_BUILD_DIR: _site
+          REALM_BROWSER: ${{ matrix.browser }}
+        run: |
+          set -o pipefail
+          mkdir -p _validation
+          python tests/test_cross_device_smoke.py | tee _validation/smoke.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grade-cache-${{ matrix.browser }}
+          path: _validation/
+          if-no-files-found: ignore
