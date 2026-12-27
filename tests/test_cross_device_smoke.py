@@ -1,0 +1,107 @@
+"""Exact-build interaction and geometry checks across browsers and viewports.
+
+This is correctness coverage, not a performance benchmark or physical-device
+certification. CDP presented-frame timing is Chromium-specific. Choose
+REALM_BROWSER=chromium, firefox or webkit with the corresponding installed
+Playwright browser. Browser emulation does not reproduce the physical GPU.
+"""
+import json
+import os
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self,*_):pass
+
+root=Path(os.environ['REALM_BUILD_DIR']).resolve()
+assert (root/'.realm-build').is_file(), 'Run against tools/build_site.py output.'
+artifact=json.loads((root/'build-info.json').read_text())
+engine=os.environ.get('REALM_BROWSER','chromium')
+assert engine in ('chromium','firefox','webkit')
+server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(root)))
+Thread(target=server.serve_forever,daemon=True).start()
+
+SCENARIOS=[
+ ('laptop-low-dpr',1280,720,1,False,'no-preference'),
+ ('laptop-high-dpr',1536,791,2.5,False,'no-preference'),
+ ('ultrawide',2560,1080,1,False,'no-preference'),
+ ('tablet-portrait',768,1024,2,True,'no-preference'),
+ ('phone-portrait',390,844,3,True,'no-preference'),
+ ('phone-reduced',390,844,2,True,'reduce'),
+ ('desktop-reduced',1280,720,1,False,'reduce'),
+]
+WATCH="""(()=>{window.__crossDeviceFallbacks=[];let active=false;
+ new MutationObserver(()=>{const s=document.querySelector('#layered-stage');
+ if(s?.dataset.sceneV2==='active')active=true;
+ if(active&&s?.dataset.sceneV2==='native-fallback')window.__crossDeviceFallbacks.push(performance.now());
+ }).observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['data-scene-v2']});
+})()"""
+
+def state(page):
+    return page.evaluate("""()=>{const w=document.querySelector('#realm-v2-scene'),r=w?.getBoundingClientRect(),s=document.querySelector('#layered-stage');
+      const sample=document.createElement('canvas');sample.width=sample.height=32;
+      const g=sample.getContext('2d');if(w)g.drawImage(w,0,0,32,32);
+      const pixels=g.getImageData(0,0,32,32).data;
+      const ink=[...pixels].filter((n,i)=>i%4===3&&n>32).length;
+      return {stats:s?.sceneV2Stats?.(),viewport:[innerWidth,innerHeight],rect:r?[r.x,r.y,r.width,r.height]:null,
+        ink,script:[...document.scripts].filter(el=>el.type==='module').map(el=>new URL(el.src).pathname),
+        styles:[...document.querySelectorAll('link[rel=stylesheet]')].map(el=>new URL(el.href).pathname),fallbacks:window.__crossDeviceFallbacks??[]};
+    }""")
+
+def verify(page):
+    s=state(page);v=s['viewport'];r=s['rect'];stats=s['stats']
+    assert stats and stats['active'] and not stats['failure'] and not s['fallbacks'],s
+    assert stats['internalWidth']<=min(v[0],800) and stats['internalWidth']*stats['internalHeight']<=360000,stats
+    assert r and abs(r[0])<2 and abs(r[1])<2 and abs(r[2]-v[0])<2 and abs(r[3]-v[1])<2,s
+    assert s['ink']>20,s
+    assert '/'+artifact['main'] in s['script'] and '/'+artifact['style'] in s['styles'],s
+    return stats
+
+def run(browser,name,w,h,dpr,touch,reduced):
+    options=dict(viewport={'width':w,'height':h},device_scale_factor=dpr,has_touch=touch,reduced_motion=reduced)
+    # Playwright's mobile emulation flag is unsupported by Firefox.
+    if touch and engine!='firefox':options['is_mobile']=True
+    context=browser.new_context(**options);context.add_init_script(WATCH)
+    try:
+        page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        for cache in ('cold','warm'):
+            page.goto(f'http://127.0.0.1:{server.server_port}/try/',wait_until='domcontentloaded',timeout=90000)
+            page.wait_for_url('**/?*batch=*',timeout=30000)
+            page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=90000)
+            page.wait_for_timeout(250)
+            verify(page)
+            b=page.locator('#layered-stage').bounding_box()
+            point=lambda x,y:(b['x']+b['width']*x/1344,b['y']+b['height']*y/756)
+            tap=page.touchscreen.tap if touch else page.mouse.click
+            if not touch:
+                page.mouse.move(*point(610,410))
+                page.wait_for_function("!document.querySelector('#layered-player').hidden")
+            tap(*point(298,574))
+            page.wait_for_function("document.querySelector('#layered-stage').dataset.pondFeeding==='true'",timeout=10000)
+            trigger=page.locator('#daily-deep-dive').locator('.trigger').bounding_box()
+            tap(trigger['x']+trigger['width']/2,trigger['y']+trigger['height']/2)
+            page.wait_for_function("document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open",timeout=10000)
+            if touch:tap(*point(1020,550))
+            else:page.mouse.move(*point(1020,550))
+            page.wait_for_function("!document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open",timeout=10000)
+            verify(page)
+            if touch:
+                page.set_viewport_size({'width':h,'height':w})
+                page.wait_for_timeout(450)
+                verify(page)
+                page.set_viewport_size({'width':w,'height':h})
+                page.wait_for_timeout(450)
+                verify(page)
+            assert not errors,errors
+            print(engine,name,cache,'active; bounded full viewport; feed/menu passed',flush=True)
+    finally:context.close()
+try:
+    with sync_playwright() as pw:
+        browser=getattr(pw,engine).launch()
+        for scenario in SCENARIOS:run(browser,*scenario)
+        browser.close()
+finally:
+    server.shutdown();server.server_close()
