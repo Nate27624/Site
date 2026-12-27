@@ -1,0 +1,96 @@
+{
+  "artifact": {
+    "revision": "a816c9473640",
+    "main": "src/app/main.a816c9473640.js",
+    "style": "src/styles/site.a816c9473640.css",
+    "main_sha256": "3fd150eebec6e3d1793537f25adaf458d87b784f1c30244c5fcd13111f1b7639",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "softwareGL": true,
+  "rows": [
+    {
+      "trial": 1,
+      "setupMs": 282,
+      "setupWallMs": 321.59999999962747,
+      "setupPhases": {
+        "probeMs": 201.90000000037253,
+        "graphMs": 27.5,
+        "backendMs": 52.59999999962747,
+        "primeCalls": 41,
+        "primeSubmitMs": 109.90000000130385,
+        "maxPrimeSubmitMs": 45.5,
+        "backend": {
+          "inventoryMs": 1.6000000005587935,
+          "packingMs": 8.200000000186265,
+          "programMs": 41.59999999962747,
+          "textureMs": 0.09999999962747097,
+          "bindingsMs": 0.5
+        }
+      },
+      "prime": {
+        "loaded": 366,
+        "total": 366
+      },
+      "gpuReadyAt": 13588.9,
+      "atlasPixels": 9117108,
+      "active": true,
+      "errors": []
+    },
+    {
+      "trial": 2,
+      "setupMs": 67.80000000074506,
+      "setupWallMs": 107.90000000037253,
+      "setupPhases": {
+        "probeMs": 19.90000000037253,
+        "graphMs": 31,
+        "backendMs": 16.90000000037253,
+        "primeCalls": 41,
+        "primeSubmitMs": 95.90000000223517,
+        "maxPrimeSubmitMs": 31.700000000186265,
+        "backend": {
+          "inventoryMs": 1.400000000372529,
+          "packingMs": 11.599999999627471,
+          "programMs": 2.900000000372529,
+          "textureMs": 0.09999999962747097,
+          "bindingsMs": 0.2999999998137355
+        }
+      },
+      "prime": {
+        "loaded": 366,
+        "total": 366
+      },
+      "gpuReadyAt": 4792.1,
+      "atlasPixels": 9117108,
+      "active": true,
+      "errors": []
+    },
+    {
+      "trial": 3,
+      "setupMs": 77.5,
+      "setupWallMs": 119.20000000018626,
+      "setupPhases": {
+        "probeMs": 21.700000000186265,
+        "graphMs": 39.39999999944121,
+        "backendMs": 16.40000000037253,
+        "primeCalls": 40,
+        "primeSubmitMs": 109.29999999888241,
+        "maxPrimeSubmitMs": 53,
+        "backend": {
+          "inventoryMs": 1,
+          "packingMs": 12.299999999813735,
+          "programMs": 2.1000000005587935,
+          "textureMs": 0,
+          "bindingsMs": 0.2999999998137355
+        }
+      },
+      "prime": {
+        "loaded": 366,
+        "total": 366
+      },
+      "gpuReadyAt": 4973,
+      "atlasPixels": 9117108,
+      "active": true,
+      "errors": []
+    }
+  ]
+}

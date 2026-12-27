@@ -620,3 +620,37 @@ passed on exact staged `cd41f7d4a172`; 171 software-GL draws, ~374,625 source
 upload pixels/draw, 803 partial subrectangle submissions, 77 direct children
 and 11 compound visuals. No error/fallback or production publication. No
 claim that the physical Windows laptop is fixed.
+
+## Split startup work across visible native frames; reject expensive image bands
+
+On opt-in retained composite profiles, capability probe, source graph
+creation and GPU atlas/backend preparation now occur on separate scene
+frames; first texture priming is on a subsequent frame. Native artwork and
+pointer remain visible throughout preparation, and a resize/editor visit
+cancels pending preparation safely. The explicit setup-wall clock includes
+waits between phases, while setup CPU time sums the measured tasks.
+
+The browser lifecycle verified `preparing` → `priming` → `active`, with
+zero masked native sources until the actual GPU presentation. After resize
+it again became active, still 36 original kitchen canvases; denied/lost GL
+restored and settled all 36 native images. Exact staged `a816c9473640`
+passed 17 trusted inputs, no errors/fallback, and three separate software
+GL setup diagnostic visits. Median synchronous setup tasks totaled 77.5 ms,
+wall setup 119.2 ms; the median largest individual setup task was 39.4 ms.
+The previous one-frame total was 149.5 ms median, but context creation
+varies greatly across visits, so this is a structural hitch reduction and
+not a controlled physical startup speed claim. The cold context probe can
+still dominate (201.9 ms in one visit); initial partial upload slices can
+also still exceed a frame budget.
+
+An attempted immutable large-image band upload was pixel-exact in real GL
+(800×400 source, five bands; simulated unsupported overload safely performed
+a complete upload with identical pixels). In the actual scene, however,
+43 bands raised the number of initial prime calls from ~41 to ~81 and median
+CPU submission from 109.3 to 584.2 ms, despite reducing median max slice
+45.5→24.9 ms. Median GPU activation regressed ~4.97→11.24 s in these
+software-GL probes. Rejected the runtime experiment; the extra copies and
+longer activation are not an acceptable tradeoff. Keep complete immutable
+source uploads for now. Both raw diagnostic records are preserved in
+`docs/performance/results/retained-phased-setup-20261227.json` and
+`retained-sliced-prime-rejected-20261227.json`.
