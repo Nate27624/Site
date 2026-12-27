@@ -16,6 +16,7 @@ const union=boxes=>{
 // controller restores their full appearance synchronously on suspension.
 function createStaticEffectRegion(stage,descriptor){
  const {id,spec,fixedIds,controllerFor,regionsFor}=descriptor;
+ const direct=runtimeOptions.measure==='static-direct';
  const bodyById=new Map(spec.bodies.map(b=>[b.id,b])),frontById=new Map(spec.fronts.map(b=>[b.id,b]));
  const rows=spec.sourceGeometry.map(r=>({...r,el:document.getElementById('layered-'+r.id)}));
  if(rows.some(r=>!r.el))return;
@@ -30,11 +31,12 @@ function createStaticEffectRegion(stage,descriptor){
   if(!p)return;
   // Restore all source artwork before any native source becomes visible.
   for(const c of p.controllers)try{c.restore();}catch(error){failed??=String(error);}
+  for(const restoreSource of p.restoreSources??[])try{restoreSource();}catch(error){failed??=String(error);}
   for(const [el,visibility,opacity] of p.previous){
    if(visibility)el.style.visibility=visibility;else el.style.removeProperty('visibility');
    if(opacity)el.style.opacity=opacity;else el.style.removeProperty('opacity');
   }
-  p.base.remove();p.dynamic.remove();
+  p.base.remove();p.dynamic?.remove();
   for(const c of p.scratch){c.width=c.height=0;}
  }
  function fail(error){failed=String(error);restore();}
@@ -79,6 +81,58 @@ function createStaticEffectRegion(stage,descriptor){
   }finally{p.ctx.restore();}
   dirtyPixels+=plan.pixels;if(plan.full)fullFrames++;frames++;
  }
+ // Direct-effect diagnostic: paint actual moving source canvases only,
+ // with a single fixed base below them in the verified z interval.
+ // The static foreground is applied source-atop directly to an effect
+ // source, so no redundant full-device scratch or moving-plane copy.
+ function correctDirect(command){
+  if(!command.front)return;
+  const c=command.el,g=c.getContext('2d');
+  if(!g)throw Error('Direct effect context unavailable');
+  g.save();
+  try{
+   g.resetTransform();g.globalAlpha=1;g.globalCompositeOperation='source-atop';g.drawImage(command.front,0,0);
+  }finally{g.restore();}
+  corrections++;correctedPixels+=c.width*c.height;draws++;
+ }
+ function installDirect(s,rs,l,t,r,b,min){
+  const dpr=devicePixelRatio,project=box=>{const [x,y,w,h]=box,a=Math.round(s.left+x*s.width/1344),d=Math.round(s.top+y*s.height/756);return [a,d,Math.round(s.left+(x+w)*s.width/1344)-a,Math.round(s.top+(y+h)*s.height/756)-d];};
+  const snap=q=>{const a=Math.round(q.left),d=Math.round(q.top);return [a,d,Math.round(q.right)-a,Math.round(q.bottom)-d];};
+  const base=assets.get(spec.base.url),rb=project(spec.base.box);
+  base.id='offline-'+id+'-static-base';base.setAttribute('aria-hidden','true');
+  Object.assign(base.style,{position:'absolute',left:rb[0]-s.left+'px',top:rb[1]-s.top+'px',width:rb[2]+'px',height:rb[3]+'px',zIndex:String(min),pointerEvents:'none'});
+  const p={base,dynamic:null,ctx:null,commands:[],byElement:new Map(),controllers:[],restoreSources:[],scratch:[],
+   previous:rows.map(row=>[row.el,row.el.style.visibility,row.el.style.opacity]),keys:null,dpr,bounds:[l,t,r,b],activating:true,directPainted:false};
+  presentation=p;
+  for(let i=0;i<rows.length;i++){
+   const row=rows[i];if(fixedIds.has(row.id))continue;
+   const f=frontById.get(row.id),command={el:row.el,front:null};
+   if(f){
+    const q=snap(rs[i]),fq=project(f.box),front=document.createElement('canvas');front.width=row.width;front.height=row.height;
+    const g=front.getContext('2d');if(!g||q[2]<=0||q[3]<=0)throw Error('Direct foreground extent '+row.id);
+    g.drawImage(assets.get(f.url),(fq[0]-q[0])*row.width/q[2],(fq[1]-q[1])*row.height/q[3],fq[2]*row.width/q[2],fq[3]*row.height/q[3]);
+    command.front=front;p.scratch.push(front);
+    front.addEventListener('contextlost',()=>{if(presentation===p)fail('direct foreground context lost');},{once:true});
+    // Unsplit ivy/drawers need synchronous native restoration as well.
+    // Capture a live callback, not a raster copy or stale click pose.
+    if(!bodyById.has(row.id)){
+     if(typeof row.el.restoreStaticEffectSource!=='function')throw Error('No native restore for '+row.id);
+     p.restoreSources.push(()=>row.el.restoreStaticEffectSource());
+    }
+   }
+   p.commands.push(command);p.byElement.set(row.el,command);
+  }
+  for(const row of rows){const body=bodyById.get(row.id);if(!body)continue;
+   const controller=controllerFor(row.el);p.controllers.push(controller);controller.activate(assets.get(body.url));
+  }
+  for(const command of p.commands)correctDirect(command);
+  // Base and first source share min z; insert the fixed art before any
+  // original moving source at that z. Keep the source z indexes and DOM
+  // order intact, including click priority and focusable printer control.
+  rows[0].el.before(base);
+  for(const row of rows)if(fixedIds.has(row.id))row.el.style.visibility='hidden';
+  p.keys=rows.map(row=>key(row.el));p.activating=false;installs++;staticImageInstalls++;stage.dataset[id+'StaticEffectsMembers']=String(rows.length);return true;
+ }
  function install(){
   const s=stage.getBoundingClientRect(),rs=rows.map(row=>cssBox(row,s));
   if(rs.some(r=>!r)||rows.some(r=>bodyById.has(r.id)&&!controllerFor(r.el)))return false;
@@ -90,6 +144,7 @@ function createStaticEffectRegion(stage,descriptor){
    if(!Number.isFinite(z)||z<min||z>max||el.hidden||c.visibility!=='visible'||c.display==='none'||Number(c.opacity)<=0||!(el.matches('canvas,img,svg')||el.querySelector('canvas,img,svg')||c.backgroundImage!=='none'))continue;
    const q=el.getBoundingClientRect();if(q.width>0&&q.height>0&&q.left<r&&q.right>l&&q.top<b&&q.bottom>t)return false;
   }
+  if(direct)return installDirect(s,rs,l,t,r,b,min);
   const dynamic=document.createElement('canvas'),dpr=devicePixelRatio;
   dynamic.width=Math.round((r-l)*dpr);dynamic.height=Math.round((b-t)*dpr);
   if(!dynamic.width||!dynamic.height||dynamic.width*dynamic.height>2000000)return false;
@@ -135,7 +190,7 @@ function createStaticEffectRegion(stage,descriptor){
   for(const row of rows){if(controls.has(row.el))row.el.style.opacity='0';else row.el.style.visibility='hidden';}
   p.keys=rows.map(row=>key(row.el));p.activating=false;installs++;staticImageInstalls++;stage.dataset[id+'StaticEffectsMembers']=String(rows.length);return true;
  }
- const hidden=el=>controls.has(el)?el.style.opacity==='0'&&el.style.visibility!=='hidden':el.style.visibility==='hidden';
+ const hidden=el=>direct?(fixedIds.has(byElement.get(el).id)?el.style.visibility==='hidden':el.style.visibility!=='hidden'&&el.style.opacity!=='0'):(controls.has(el)?el.style.opacity==='0'&&el.style.visibility!=='hidden':el.style.visibility==='hidden');
  const memberObserver=new MutationObserver(()=>{const p=presentation;if(p&&!p.activating&&rows.some((row,i)=>row.el.hidden||!hidden(row.el)||key(row.el)!==p.keys[i]))restore();});
  for(const row of rows){
   memberObserver.observe(row.el,{attributes:true,attributeFilter:['style','hidden','width','height']});
@@ -144,6 +199,7 @@ function createStaticEffectRegion(stage,descriptor){
  function sourcePaint(el){
   const p=presentation;if(!p||p.activating||!byElement.has(el))return;
   const c=p.byElement.get(el);if(!c)return;
+  if(direct){try{correctDirect(c);p.directPainted=true;sourcePaints++;}catch(error){fail(error);}return;}
   // All moving pixels, including the prior position, lie inside the
   // authored support. The static base is absent from the dirty plan.
   p.changed.add(c);p.dirty.push(...c.support);sourcePaints++;
@@ -154,6 +210,7 @@ function createStaticEffectRegion(stage,descriptor){
   const p=presentation;
   if(p){
    if(p.dpr!==devicePixelRatio||rows.some(row=>row.el.hidden||row.el.parentElement!==stage||!hidden(row.el))){restore();return;}
+   if(direct){if(p.directPainted){frames++;p.directPainted=false;}return;}
    if(p.changed.size)try{
     for(const c of p.changed)correct(c);
     const dirty=p.dirty;p.dirty=[];p.changed.clear();draw(p,dirty);
@@ -167,7 +224,7 @@ function createStaticEffectRegion(stage,descriptor){
  }
 
  function invalidate(){if(presentation)restore();else readyAt=null;}
- const stats=()=>({members:presentation?rows.length:0,controllers:presentation?.controllers.length??0,commands:presentation?.commands.length??0,assets:assets?.size??0,frames,draws,corrections,dirtyPixels,correctedPixels,sourcePaints,fullFrames,installs,staticImageInstalls,failed,bounds:presentation?.bounds??null});
+ const stats=()=>({members:presentation?rows.length:0,controllers:presentation?.controllers.length??0,commands:presentation?.commands.length??0,assets:assets?.size??0,frames,draws,corrections,dirtyPixels,correctedPixels,sourcePaints,fullFrames,installs,staticImageInstalls,failed,bounds:presentation?.bounds??null,direct,presentedSurfaces:presentation?(direct?1+presentation.commands.length:2):0});
  stage[id+'StaticEffectsStats']=stats;
  stage[id+'StaticEffectsInspectNative']=()=>fail('diagnostic native inspection');
  if(runtimeOptions.measure==='workshop-bodies'||runtimeOptions.measure==='study-bodies')stage[id+'StaticEffectsFullPaintProof']=()=>{if(!presentation)throw Error('Immutable effects inactive');draw(presentation,null);};

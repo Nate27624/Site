@@ -1,5 +1,11 @@
+import {runtimeOptions} from '../../app/runtime-options.js';
 import {retainedRoomMotionFor} from './scene-v2/direct-motion.js';
 import {notifyVisualPaint,notifyVisualCompositeTransform} from './visual-paint-signal.js';
+
+// Only these unsplit moving sources receive a fixed foreground correction
+// in the direct-effect diagnostic. Their authored callbacks are pure in
+// (time, age), so an exact native repaint is safe on presentation exit.
+const directRestoreIds=new Set(['lab-ivy','cabinet-drawer-0','cabinet-drawer-1']);
 
 // A visual's source owns its pixels. The frame driver advances its state;
 // this adapter handles exactly one paint and publishes the completed source.
@@ -26,7 +32,9 @@ export function createRoomVisualPainter({setContext,revealVisual,overridePaints=
    if(!preservePrimary)g.clearRect(0,0,w,c.height/o.density);
   }
   g.save();g.lineJoin='round';g.lineCap='round';const started=profiling?performance.now():0;
-  o.draw(time,age);g.restore();motion?.markNative();revealVisual(o);if(!preservePrimary)notifyVisualPaint(c,o.paintDirtyRegions?.(time,age)??o.paintDirtyRect);
+  o.draw(time,age);g.restore();motion?.markNative();revealVisual(o);
+  if(runtimeOptions.measure==='static-direct'&&directRestoreIds.has(id))c.restoreStaticEffectSource=()=>paint(o,time,age,true);
+  if(!preservePrimary)notifyVisualPaint(c,o.paintDirtyRegions?.(time,age)??o.paintDirtyRect);
   if(!profiling)return;
   const elapsed=performance.now()-started;
   const p=costs[id]||(costs[id]={ms:0,max:0,n:0,pixels:c.width*c.height});
