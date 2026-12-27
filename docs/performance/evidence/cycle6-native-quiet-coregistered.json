@@ -1,0 +1,1370 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "10ad32dfcc43",
+      "main": "src/app/main.10ad32dfcc43.js",
+      "style": "src/styles/site.10ad32dfcc43.css",
+      "main_sha256": "4070cd75f0949063796eaf72b407abf95846f597369cd1de29094010469a2f6a",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "10ad32dfcc43",
+      "main": "src/app/main.10ad32dfcc43.js",
+      "style": "src/styles/site.10ad32dfcc43.css",
+      "main_sha256": "4070cd75f0949063796eaf72b407abf95846f597369cd1de29094010469a2f6a",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "physicalDeviceVerified": false,
+  "summaries": [
+    {
+      "cache": "cold",
+      "role": "baseline",
+      "count": 3,
+      "early": {
+        "callbackP95Ms": 50,
+        "worstGapMs": 133.4000000000001,
+        "matchedSourceP95Ms": 46.199999999953434,
+        "latestEventP95Ms": 38.40000000002328
+      },
+      "parked": {
+        "callbackP95Ms": 33.29999999999927,
+        "worstGapMs": 33.400000000001455,
+        "matchedSourceP95Ms": null,
+        "latestEventP95Ms": null
+      },
+      "moving": {
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 50,
+        "matchedSourceP95Ms": 30.300000000046566,
+        "latestEventP95Ms": 30.300000000046566
+      },
+      "scenePainted": 1211.3999999999069,
+      "kitchenReady": 782.5,
+      "kitchenPresented": 782.5999999999767,
+      "nativeKitchenSettledMs": 13837,
+      "firstVisibleAfterCommitMs": 347.68208007805515
+    },
+    {
+      "cache": "cold",
+      "role": "candidate",
+      "count": 3,
+      "early": {
+        "callbackP95Ms": 50,
+        "worstGapMs": 149.89999999999986,
+        "matchedSourceP95Ms": 43.800000000046566,
+        "latestEventP95Ms": 37.199999999953434
+      },
+      "parked": {
+        "callbackP95Ms": 33.29999999999927,
+        "worstGapMs": 33.400000000001455,
+        "matchedSourceP95Ms": null,
+        "latestEventP95Ms": null
+      },
+      "moving": {
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 33.400000000001455,
+        "matchedSourceP95Ms": 38,
+        "latestEventP95Ms": 38
+      },
+      "scenePainted": 1520.9000000000233,
+      "kitchenReady": 1060.4000000000233,
+      "kitchenPresented": 1060.5,
+      "nativeKitchenSettledMs": 14470.900000000023,
+      "firstVisibleAfterCommitMs": 203.513916015625
+    },
+    {
+      "cache": "warm",
+      "role": "baseline",
+      "count": 3,
+      "early": {
+        "callbackP95Ms": 33.400000000000546,
+        "worstGapMs": 116.60000000000002,
+        "matchedSourceP95Ms": 44.300000000046566,
+        "latestEventP95Ms": 42.20000000006985
+      },
+      "parked": {
+        "callbackP95Ms": 33.30000000000109,
+        "worstGapMs": 49.900000000001455,
+        "matchedSourceP95Ms": null,
+        "latestEventP95Ms": null
+      },
+      "moving": {
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 50,
+        "matchedSourceP95Ms": 33.59999999997672,
+        "latestEventP95Ms": 33.59999999997672
+      },
+      "scenePainted": 724.0999999999767,
+      "kitchenReady": 359.5,
+      "kitchenPresented": 359.5999999999767,
+      "nativeKitchenSettledMs": 10437.500000000116,
+      "firstVisibleAfterCommitMs": 97.92216796881985
+    },
+    {
+      "cache": "warm",
+      "role": "candidate",
+      "count": 3,
+      "early": {
+        "callbackP95Ms": 33.400000000000546,
+        "worstGapMs": 116.69999999999999,
+        "matchedSourceP95Ms": 40.09999999997672,
+        "latestEventP95Ms": 36
+      },
+      "parked": {
+        "callbackP95Ms": 33.29999999999927,
+        "worstGapMs": 33.400000000001455,
+        "matchedSourceP95Ms": null,
+        "latestEventP95Ms": null
+      },
+      "moving": {
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 50,
+        "matchedSourceP95Ms": 30.900000000023283,
+        "latestEventP95Ms": 30.900000000023283
+      },
+      "scenePainted": 705.5,
+      "kitchenReady": 443.29999999993015,
+      "kitchenPresented": 443.4000000000233,
+      "nativeKitchenSettledMs": 10069.199999999953,
+      "firstVisibleAfterCommitMs": 107.82177734375
+    }
+  ],
+  "pairedProducerReview": [
+    {
+      "cache": "cold",
+      "pair": 1,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        16.000000000076398,
+        16.000000000076398
+      ],
+      "sourceP95Ms": [
+        67.80000000004657,
+        43.800000000046566
+      ],
+      "callbackP95Ms": [
+        50,
+        49.90000000000009
+      ]
+    },
+    {
+      "cache": "cold",
+      "pair": 1,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        20.333333333383052,
+        20.333333333383052
+      ],
+      "sourceP95Ms": [
+        28.599999999976717,
+        27.800000000046566
+      ],
+      "callbackP95Ms": [
+        33.39999999999782,
+        33.39999999999418
+      ]
+    },
+    {
+      "cache": "cold",
+      "pair": 2,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        15.000000000100044,
+        21.333333333359406
+      ],
+      "sourceP95Ms": [
+        46.199999999953434,
+        36.300000000046566
+      ],
+      "callbackP95Ms": [
+        50,
+        50
+      ]
+    },
+    {
+      "cache": "cold",
+      "pair": 2,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        15.000000000100044,
+        14.999999999986358
+      ],
+      "sourceP95Ms": [
+        35.800000000046566,
+        38
+      ],
+      "callbackP95Ms": [
+        33.39999999999782,
+        33.39999999999782
+      ]
+    },
+    {
+      "cache": "cold",
+      "pair": 3,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        20.333333333383052,
+        16.000000000076398
+      ],
+      "sourceP95Ms": [
+        44.70000000006985,
+        46.699999999953434
+      ],
+      "callbackP95Ms": [
+        50,
+        50
+      ]
+    },
+    {
+      "cache": "cold",
+      "pair": 3,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        21.333333333132032,
+        20.333333333383052
+      ],
+      "sourceP95Ms": [
+        30.300000000046566,
+        38.39999999990687
+      ],
+      "callbackP95Ms": [
+        33.39999999999782,
+        33.39999999999782
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 1,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        20.333333333383052,
+        20.333333333383052
+      ],
+      "sourceP95Ms": [
+        44.300000000046566,
+        40.09999999997672
+      ],
+      "callbackP95Ms": [
+        33.40000000000009,
+        33.400000000000546
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 1,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        20.333333333383052,
+        16.000000000076398
+      ],
+      "sourceP95Ms": [
+        29.20000000006985,
+        30.900000000023283
+      ],
+      "callbackP95Ms": [
+        33.400000000001455,
+        33.39999999999782
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 2,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        21.333333333359406,
+        21.333333333359406
+      ],
+      "sourceP95Ms": [
+        36.60000000009313,
+        28.599999999976717
+      ],
+      "callbackP95Ms": [
+        49.90000000000009,
+        33.400000000000546
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 2,
+      "phase": "moving",
+      "comparable": false,
+      "driftP95Ms": [
+        20.333333333383052,
+        73.66666666666788
+      ],
+      "sourceP95Ms": [
+        33.59999999997672,
+        122.30000000004657
+      ],
+      "callbackP95Ms": [
+        33.39999999999782,
+        33.400000000001455
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 3,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        20.333333333383052,
+        20.333333333383052
+      ],
+      "sourceP95Ms": [
+        44.699999999953434,
+        46.4000000001397
+      ],
+      "callbackP95Ms": [
+        33.400000000000546,
+        50
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 3,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        15.999999999849024,
+        20.333333333383052
+      ],
+      "sourceP95Ms": [
+        36.700000000186265,
+        28
+      ],
+      "callbackP95Ms": [
+        33.39999999999782,
+        33.30000000000291
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "pair": 1,
+      "role": "baseline",
+      "cache": "cold",
+      "valid": true,
+      "nativeKitchenSettledMs": 15536.699999999953,
+      "firstVisibleAfterCommitMs": 485.90556640620343,
+      "early": {
+        "callbackCount": 263,
+        "callbackP95Ms": 50,
+        "worstGapMs": 133.29999999999995,
+        "latestEventP95Ms": 44.29999999993015,
+        "events": 130,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396456.0922945,
+          "driftP95Ms": 16.000000000076398,
+          "elapsedMs": 6500
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 67.80000000004657
+      },
+      "parked": {
+        "callbackCount": 332,
+        "callbackP95Ms": 33.30000000000109,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 333,
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 50,
+        "latestEventP95Ms": 28.599999999976717,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396478.259624,
+          "driftP95Ms": 20.333333333383052,
+          "elapsedMs": 6484.000000000037
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 28.599999999976717
+      },
+      "groups": null
+    },
+    {
+      "pair": 1,
+      "role": "baseline",
+      "cache": "warm",
+      "valid": true,
+      "nativeKitchenSettledMs": 13374.300000000047,
+      "firstVisibleAfterCommitMs": 160.98066406254657,
+      "early": {
+        "callbackCount": 280,
+        "callbackP95Ms": 33.40000000000009,
+        "worstGapMs": 116.60000000000002,
+        "latestEventP95Ms": 43.699999999953434,
+        "events": 142,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396484.9505193,
+          "driftP95Ms": 20.333333333383052,
+          "elapsedMs": 6468.000000000075
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 44.300000000046566
+      },
+      "parked": {
+        "callbackCount": 332,
+        "callbackP95Ms": 33.30000000000109,
+        "worstGapMs": 33.5,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 319,
+        "callbackP95Ms": 33.400000000001455,
+        "worstGapMs": 50.10000000000218,
+        "latestEventP95Ms": 29.20000000006985,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396504.9608417,
+          "driftP95Ms": 20.333333333383052,
+          "elapsedMs": 6484.000000000037
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 29.20000000006985
+      },
+      "groups": null
+    },
+    {
+      "pair": 1,
+      "role": "candidate",
+      "cache": "cold",
+      "valid": true,
+      "nativeKitchenSettledMs": 26171.100000000093,
+      "firstVisibleAfterCommitMs": 211.45175781252328,
+      "early": {
+        "callbackCount": 252,
+        "callbackP95Ms": 49.90000000000009,
+        "worstGapMs": 149.89999999999986,
+        "latestEventP95Ms": 37.90000000002328,
+        "events": 137,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396512.7202482,
+          "driftP95Ms": 16.000000000076398,
+          "elapsedMs": 6469.000000000051
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 43.800000000046566
+      },
+      "parked": {
+        "callbackCount": 324,
+        "callbackP95Ms": 33.30000000000291,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 340,
+        "callbackP95Ms": 33.39999999999418,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": 27.800000000046566,
+        "events": 143,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396545.130599,
+          "driftP95Ms": 20.333333333383052,
+          "elapsedMs": 6500
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 27.800000000046566
+      },
+      "groups": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "pair": 1,
+      "role": "candidate",
+      "cache": "warm",
+      "valid": true,
+      "nativeKitchenSettledMs": 19674.900000000023,
+      "firstVisibleAfterCommitMs": 100.84746093745343,
+      "early": {
+        "callbackCount": 278,
+        "callbackP95Ms": 33.400000000000546,
+        "worstGapMs": 116.60000000000002,
+        "latestEventP95Ms": 36,
+        "events": 141,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396551.8788526,
+          "driftP95Ms": 20.333333333383052,
+          "elapsedMs": 6484.000000000037
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 40.09999999997672
+      },
+      "parked": {
+        "callbackCount": 335,
+        "callbackP95Ms": 33.30000000000291,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 340,
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 50.099999999998545,
+        "latestEventP95Ms": 30.900000000023283,
+        "events": 143,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396578.222991,
+          "driftP95Ms": 16.000000000076398,
+          "elapsedMs": 6485.000000000014
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 30.900000000023283
+      },
+      "groups": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "pair": 2,
+      "role": "candidate",
+      "cache": "cold",
+      "valid": true,
+      "nativeKitchenSettledMs": 14470.900000000023,
+      "firstVisibleAfterCommitMs": 203.513916015625,
+      "early": {
+        "callbackCount": 268,
+        "callbackP95Ms": 50,
+        "worstGapMs": 150,
+        "latestEventP95Ms": 32.79999999993015,
+        "events": 137,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396585.596486,
+          "driftP95Ms": 21.333333333359406,
+          "elapsedMs": 6485.000000000014
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 36.300000000046566
+      },
+      "parked": {
+        "callbackCount": 333,
+        "callbackP95Ms": 33.29999999999927,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 336,
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 33.5,
+        "latestEventP95Ms": 38,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396606.6999197,
+          "driftP95Ms": 14.999999999986358,
+          "elapsedMs": 6484.000000000037
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 38
+      },
+      "groups": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "pair": 2,
+      "role": "candidate",
+      "cache": "warm",
+      "valid": true,
+      "nativeKitchenSettledMs": 10069.199999999953,
+      "firstVisibleAfterCommitMs": 138.29155273432843,
+      "early": {
+        "callbackCount": 279,
+        "callbackP95Ms": 33.400000000000546,
+        "worstGapMs": 116.69999999999999,
+        "latestEventP95Ms": 25.400000000023283,
+        "events": 137,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396613.4773083,
+          "driftP95Ms": 21.333333333359406,
+          "elapsedMs": 6485.000000000014
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 28.599999999976717
+      },
+      "parked": {
+        "callbackCount": 344,
+        "callbackP95Ms": 16.80000000000109,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 294,
+        "callbackP95Ms": 33.400000000001455,
+        "worstGapMs": 50,
+        "latestEventP95Ms": 56.800000000046566,
+        "events": 131,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396630.2137206,
+          "driftP95Ms": 73.66666666666788,
+          "elapsedMs": 6485.000000000014
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 122.30000000004657
+      },
+      "groups": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "pair": 2,
+      "role": "baseline",
+      "cache": "cold",
+      "valid": true,
+      "nativeKitchenSettledMs": 13837,
+      "firstVisibleAfterCommitMs": 347.68208007805515,
+      "early": {
+        "callbackCount": 275,
+        "callbackP95Ms": 50,
+        "worstGapMs": 133.4000000000001,
+        "latestEventP95Ms": 33.09999999997672,
+        "events": 136,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396637.5335178,
+          "driftP95Ms": 15.000000000100044,
+          "elapsedMs": 6484.000000000037
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 46.199999999953434
+      },
+      "parked": {
+        "callbackCount": 328,
+        "callbackP95Ms": 33.29999999999927,
+        "worstGapMs": 50,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 332,
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 50,
+        "latestEventP95Ms": 35.800000000046566,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396658.0309203,
+          "driftP95Ms": 15.000000000100044,
+          "elapsedMs": 6500
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 35.800000000046566
+      },
+      "groups": null
+    },
+    {
+      "pair": 2,
+      "role": "baseline",
+      "cache": "warm",
+      "valid": true,
+      "nativeKitchenSettledMs": 10006,
+      "firstVisibleAfterCommitMs": 96.26787109370343,
+      "early": {
+        "callbackCount": 276,
+        "callbackP95Ms": 49.90000000000009,
+        "worstGapMs": 100.00000000000003,
+        "latestEventP95Ms": 32.40000000002328,
+        "events": 139,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396664.8039322,
+          "driftP95Ms": 21.333333333359406,
+          "elapsedMs": 6468.999999999937
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 36.60000000009313
+      },
+      "parked": {
+        "callbackCount": 329,
+        "callbackP95Ms": 33.30000000000109,
+        "worstGapMs": 50,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 334,
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 50,
+        "latestEventP95Ms": 33.59999999997672,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396681.4528928,
+          "driftP95Ms": 20.333333333383052,
+          "elapsedMs": 6484.000000000037
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 33.59999999997672
+      },
+      "groups": null
+    },
+    {
+      "pair": 3,
+      "role": "baseline",
+      "cache": "cold",
+      "valid": true,
+      "nativeKitchenSettledMs": 13306.399999999907,
+      "firstVisibleAfterCommitMs": 246.98662109370343,
+      "early": {
+        "callbackCount": 275,
+        "callbackP95Ms": 50,
+        "worstGapMs": 216.60000000000002,
+        "latestEventP95Ms": 38.40000000002328,
+        "events": 139,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396688.8292134,
+          "driftP95Ms": 20.333333333383052,
+          "elapsedMs": 6514.999999999986
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 44.70000000006985
+      },
+      "parked": {
+        "callbackCount": 332,
+        "callbackP95Ms": 33.29999999999927,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 328,
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 49.89999999999782,
+        "latestEventP95Ms": 30.300000000046566,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396708.8024995,
+          "driftP95Ms": 21.333333333132032,
+          "elapsedMs": 6484.9999999999
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 30.300000000046566
+      },
+      "groups": null
+    },
+    {
+      "pair": 3,
+      "role": "baseline",
+      "cache": "warm",
+      "valid": true,
+      "nativeKitchenSettledMs": 10437.500000000116,
+      "firstVisibleAfterCommitMs": 97.92216796881985,
+      "early": {
+        "callbackCount": 290,
+        "callbackP95Ms": 33.400000000000546,
+        "worstGapMs": 116.70000000000002,
+        "latestEventP95Ms": 42.20000000006985,
+        "events": 139,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396715.6029778,
+          "driftP95Ms": 20.333333333383052,
+          "elapsedMs": 6484.000000000151
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 44.699999999953434
+      },
+      "parked": {
+        "callbackCount": 337,
+        "callbackP95Ms": 33.29999999999927,
+        "worstGapMs": 49.900000000001455,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 346,
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 33.5,
+        "latestEventP95Ms": 36.700000000186265,
+        "events": 143,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396732.7162294,
+          "driftP95Ms": 15.999999999849024,
+          "elapsedMs": 6484.9999999999
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 36.700000000186265
+      },
+      "groups": null
+    },
+    {
+      "pair": 3,
+      "role": "candidate",
+      "cache": "cold",
+      "valid": true,
+      "nativeKitchenSettledMs": 10677.40000000014,
+      "firstVisibleAfterCommitMs": 190.41069335956126,
+      "early": {
+        "callbackCount": 278,
+        "callbackP95Ms": 50,
+        "worstGapMs": 116.70000000000005,
+        "latestEventP95Ms": 37.199999999953434,
+        "events": 135,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396740.7384892,
+          "driftP95Ms": 16.000000000076398,
+          "elapsedMs": 6516.000000000076
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 46.699999999953434
+      },
+      "parked": {
+        "callbackCount": 345,
+        "callbackP95Ms": 16.80000000000109,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 334,
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": 38.39999999990687,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396757.4792414,
+          "driftP95Ms": 20.333333333383052,
+          "elapsedMs": 6484.000000000151
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 38.39999999990687
+      },
+      "groups": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "pair": 3,
+      "role": "candidate",
+      "cache": "warm",
+      "valid": true,
+      "nativeKitchenSettledMs": 9608.299999999814,
+      "firstVisibleAfterCommitMs": 107.82177734375,
+      "early": {
+        "callbackCount": 279,
+        "callbackP95Ms": 50,
+        "worstGapMs": 116.69999999999999,
+        "latestEventP95Ms": 39.5,
+        "events": 140,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396764.3574784,
+          "driftP95Ms": 20.333333333383052,
+          "elapsedMs": 6484.000000000151
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 46.4000000001397
+      },
+      "parked": {
+        "callbackCount": 333,
+        "callbackP95Ms": 33.29999999999927,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 341,
+        "callbackP95Ms": 33.30000000000291,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": 28,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798396780.6167707,
+          "driftP95Ms": 20.333333333383052,
+          "elapsedMs": 6500
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 28
+      },
+      "groups": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        }
+      ]
+    }
+  ],
+  "fidelity": {
+    "samples": [
+      {
+        "shape": "windows",
+        "full": {
+          "size": [
+            3840,
+            1978
+          ],
+          "mean": 0.0013646201971688574,
+          "fractionAbove10": 0.00005542740984159083,
+          "max": 23
+        },
+        "crops": [
+          {
+            "id": "crystal-cabinet",
+            "metrics": {
+              "size": [
+                141,
+                166
+              ],
+              "mean": 0.20685579196217493,
+              "fractionAbove10": 0.014312569426642741,
+              "max": 22
+            }
+          },
+          {
+            "id": "lounge-media-bay",
+            "metrics": {
+              "size": [
+                169,
+                97
+              ],
+              "mean": 0.08521930092112488,
+              "fractionAbove10": 0,
+              "max": 5
+            }
+          },
+          {
+            "id": "mail-post",
+            "metrics": {
+              "size": [
+                228,
+                228
+              ],
+              "mean": 0.07937698779111522,
+              "fractionAbove10": 0.001654355186211142,
+              "max": 23
+            }
+          }
+        ],
+        "errors": []
+      },
+      {
+        "shape": "compact",
+        "full": {
+          "size": [
+            2560,
+            1440
+          ],
+          "mean": 0.0014988425925925926,
+          "fractionAbove10": 0.00005072699652777778,
+          "max": 23
+        },
+        "crops": [
+          {
+            "id": "crystal-cabinet",
+            "metrics": {
+              "size": [
+                103,
+                121
+              ],
+              "mean": 0.2030008826125331,
+              "fractionAbove10": 0.011794912942309235,
+              "max": 23
+            }
+          },
+          {
+            "id": "lounge-media-bay",
+            "metrics": {
+              "size": [
+                123,
+                71
+              ],
+              "mean": 0.08046108630100385,
+              "fractionAbove10": 0,
+              "max": 4
+            }
+          },
+          {
+            "id": "mail-post",
+            "metrics": {
+              "size": [
+                166,
+                166
+              ],
+              "mean": 0.08320027096337156,
+              "fractionAbove10": 0.0014515894904920889,
+              "max": 19
+            }
+          }
+        ],
+        "errors": []
+      }
+    ],
+    "interactions": {
+      "trustedMailbox": true,
+      "authoredPaintsContinue": true,
+      "editorRestore": true,
+      "editorExit": true,
+      "errors": []
+    }
+  },
+  "structural": {
+    "native": {
+      "artifact": {
+        "revision": "10ad32dfcc43",
+        "main": "src/app/main.10ad32dfcc43.js",
+        "style": "src/styles/site.10ad32dfcc43.css",
+        "main_sha256": "4070cd75f0949063796eaf72b407abf95846f597369cd1de29094010469a2f6a",
+        "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+      },
+      "input": {
+        "scheduled": 72,
+        "producerDriftP95Ms": 20.333333333383052,
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 35.90000000002328
+      },
+      "before": null,
+      "after": null,
+      "events": [
+        {
+          "process": "GPU Process",
+          "thread": "VizCompositorThread",
+          "event": "Display::DrawAndSwap",
+          "inclusive_ms": 6053.02,
+          "count": 367
+        },
+        {
+          "process": "GPU Process",
+          "thread": "VizCompositorThread",
+          "event": "SoftwareRenderer::DoDrawQuad",
+          "inclusive_ms": 5705.08,
+          "count": 72746
+        },
+        {
+          "process": "Renderer",
+          "thread": "CrRendererMain",
+          "event": "FunctionCall",
+          "inclusive_ms": 967.5,
+          "count": 1166
+        }
+      ],
+      "texturePushes": 36279,
+      "commits": 345
+    },
+    "flat": {
+      "artifact": {
+        "revision": "10ad32dfcc43",
+        "main": "src/app/main.10ad32dfcc43.js",
+        "style": "src/styles/site.10ad32dfcc43.css",
+        "main_sha256": "4070cd75f0949063796eaf72b407abf95846f597369cd1de29094010469a2f6a",
+        "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+      },
+      "input": {
+        "scheduled": 72,
+        "producerDriftP95Ms": 20.333333333383052,
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 33.699999999953434
+      },
+      "before": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        }
+      ],
+      "after": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        }
+      ],
+      "events": [
+        {
+          "process": "GPU Process",
+          "thread": "VizCompositorThread",
+          "event": "Display::DrawAndSwap",
+          "inclusive_ms": 5989.63,
+          "count": 358
+        },
+        {
+          "process": "GPU Process",
+          "thread": "VizCompositorThread",
+          "event": "SoftwareRenderer::DoDrawQuad",
+          "inclusive_ms": 5662.12,
+          "count": 68324
+        },
+        {
+          "process": "Renderer",
+          "thread": "CrRendererMain",
+          "event": "FunctionCall",
+          "inclusive_ms": 984.23,
+          "count": 1224
+        }
+      ],
+      "texturePushes": 32919,
+      "commits": 341
+    }
+  }
+}

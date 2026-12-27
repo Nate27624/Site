@@ -485,3 +485,39 @@ keeps 12 source canvases in three exact groups, preserving the original
 garden canvas. Build is pinned to qualified bistro source and a
 branch-local patch; CI validates lint/unit, device pose and trusted
 mailbox interaction, trace, then paired ordinary workload. No release.
+
+### Quiet room groups: preserve evidence, hold variant
+
+[Run 52152713204](https://github.com/Nate27624/Site/actions/runs/52152713204)
+qualified isolated revision `10ad32dfcc43`, lint and 74/74 units, actual
+two device-size screenshots, original geometry, trusted mailbox, and editor
+restore/exit. Full mean 0.00136/0.00150 out of 255, pixels >10 about
+0.0055%/0.0051%. Exact three groups stayed at one paint each throughout
+trace, 12→3 presentation sources. Same-artifact structural trace quads/draw
+72,746/367→68,324/358 = 198.22→190.85 (−3.7%); texture pushes/commit
+36,279/345→32,919/341 = 105.16→96.54 (−8.2%). Both 72/72 inputs, same
+producer drift 20.33 ms, input p95 35.9→33.7 ms. Display inclusive
+6.05→5.99 s, FunctionCall inclusive 0.968→0.984 s. All 12 ordinary visits
+valid, 11/12 producer pairs comparable, moving callback p95 33.4 ms both,
+cold callbacks 332→336 (all three improve), warm 334→340 (two regress,
+one improves). Cold input p95 30.3→38 ms, warm 33.6→30.9; one warm tail
+122.3 ms. Cold initialization settlement median 13.84→14.47 s, warm
+10.44→10.07 s. Cold first visible 348→204 ms, warm 98→108; mixed startup
+and movement, no clear benefit despite structural savings. Hold both
+room group variants; do not add implementation complexity merely for
+source count. Raw archive 17994160033 SHA256
+`fd042377032123d2cf49cb0dab55685e8219358b5130b2143dcb851c97fdb590`.
+
+### Broad shared-site ordinary-use gate
+
+Before any release, exercise the strongest qualified isolated bistro
+candidate (`49b146855b46e4364dac669805eacc8071db0b95`; runtime
+`e48ddd3732e8`) via one exact query on two actual hosted OSes, Chrome
+normal browser selection, no artificially forced software GL. Test native
+fallback (with all original scene sources restored and bistro owner
+only after settlement) or active GPU route (bistro off), exact build
+bytes, viewport, pointer, feeding, menu open/close with guide, mug,
+cat, mailbox, cold/warm, reduced-motion mobile. Save raw per-visit state
+and screenshots. [Run 52156580872](https://github.com/Nate27624/Site/actions/runs/52156580872)
+queued. No physical GPU or retained fidelity confirmation implied.
+No release without genuine performance/fidelity and user authorization.
