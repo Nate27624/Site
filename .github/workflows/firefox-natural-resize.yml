@@ -1,0 +1,55 @@
+name: Firefox natural orientation diagnostic
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/adaptive-preview-backing]
+    paths: [.github/workflows/firefox-natural-resize.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  firefox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: python tools/build_site.py --output _site
+      - run: |
+          pip install -r requirements-dev.txt
+          python -m playwright install --with-deps firefox
+      - name: Test real viewport changes without intercepting browser resize delivery
+        env:
+          REALM_BUILD_DIR: _site
+          REALM_BROWSER: firefox
+          REALM_EXPECT_CANVAS_CONTEXT: native
+        run: |
+          set -o pipefail
+          mkdir -p _validation
+          failures=0
+          for name in tablet-portrait phone-portrait laptop-low-dpr laptop-high-dpr ultrawide phone-reduced desktop-reduced; do
+            echo "BEGIN_FIREFOX_PROFILE $name"
+            if timeout 120s env REALM_SCENARIOS="$name" python -u tests/test_cross_device_smoke.py 2>&1 | tee "_validation/$name.log"; then
+              echo "PASS_FIREFOX_PROFILE $name"
+            else
+              echo "FAIL_FIREFOX_PROFILE $name"
+              failures=$((failures+1))
+            fi
+          done
+          test "$failures" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: firefox-natural-orientation
+          path: _validation/
+          if-no-files-found: ignore
