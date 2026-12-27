@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [performance/kitchen-grade-cache-experiment]
-    paths: [.github/workflows/kitchen-grade-experiment.yml]
+    paths: [.github/workflows/kitchen-grade-experiment.yml, tests/test_scene_v2_replay_pixels.py]
 
 permissions:
   contents: read

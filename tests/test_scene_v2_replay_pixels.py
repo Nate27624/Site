@@ -3,6 +3,7 @@
 The fixture deliberately overlaps translucent layers and exercises geometry,
 visibility, ordering, reaction-source changes, and the end of the interaction.
 """
+import os
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
