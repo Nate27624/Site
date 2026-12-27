@@ -702,3 +702,32 @@ budget stayed bounded, turtle input worked and native context-loss
 restoration removed every masked source. The exact staged `01a0e70dab7b`
 passed 17 trusted interaction checks and all 65 units. No release or real
 Windows FPS claim.
+
+## Next architecture feasibility: a worker-owned retained atlas (not shipped)
+
+A different way to protect startup/input responsiveness is to move WebGL
+context creation and command submission off the main thread while retaining
+one scene description and the same backend, rather than add another
+independent rendering engine. Small development-only probes establish
+feasibility, not performance or a full-scene migration:
+
+* The existing `createGpuSceneBackend` on a transferred OffscreenCanvas in a
+  dedicated worker produced exactly the same 640×360 initial and changed
+  RGBA pixel arrays as its main-thread counterpart, including the same exact
+  143-pixel partial texture update. Both submitted one partial update.
+* Transferring a premultiplied full ImageBitmap and three actual monitor-size
+  crop rectangles (21,979 pixels) to a worker atlas produced byte-identical
+  initial and updated texture pixels to native Canvas2D full-source partial
+  uploads. The tiny proof does not measure real full-scene async transfer
+  throughput or the physical Windows driver.
+
+A next prototype should share the existing atlas/retained graph backend,
+use a bounded one-frame-in-flight protocol for geometry and bitmap patches,
+keep current native art visible until the worker has published a complete
+first frame, and restore native on acceleration or context loss. Test actual
+main-thread input/callback gaps with identical workloads and measure bitmap
+creation/transfer cost before attempting any production worker route. More
+threads alone are not an optimization guarantee. The proof uses temporary
+DOM-shaped source metadata only in the development fixture; a real adapter
+would use explicit source descriptors. Tools: `probe_worker_gpu.py` and
+`probe_worker_transport.py` (development-only; no runtime manifest changes).
