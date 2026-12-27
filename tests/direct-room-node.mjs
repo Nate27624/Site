@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {projectRoomQuad,directRoomProjection} from '../src/engine/render/scene-v2/direct-room-node.js';
+import {projectRoomQuad,directRoomProjection,roomSourceId} from '../src/engine/render/scene-v2/direct-room-node.js';
 const stage={left:20,top:30,width:1344,height:756},view={left:0,top:0,width:1400,height:850};
 assert.deepEqual(projectRoomQuad([10,15,100,50],0,stage,view,1400,850),[30,45,130,45,30,95,130,95]);
 const project=projectRoomQuad([10,15,100,50],90,stage,view,1400,850);
@@ -9,4 +9,7 @@ const args={definition:{id:'lamp',host:null},layout,stage,view,width:1400,height
 assert.deepEqual(directRoomProjection(args),[30,45,130,45,30,95,130,95]);
 assert.equal(directRoomProjection({...args,definition:{id:'lamp',host:'pond'}}),null);
 assert.equal(directRoomProjection({...args,style:{...args.style,rotate:'3deg'}}),null);
+assert.equal(roomSourceId('',{room:'pond',id:'water',host:'koi-pond'},'fallback-73'),'room/pond/water');
+assert.equal(roomSourceId('layered-spillway',{room:'pond',id:'water'},'fallback-73'),'layered-spillway');
+assert.equal(roomSourceId('',null,'scene-v2-3'),'scene-v2-3');
 console.log('Canonical room layout projects directly to viewport; hosted/independent transforms stay on compatibility adapter.');

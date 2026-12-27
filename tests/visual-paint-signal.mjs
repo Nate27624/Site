@@ -12,4 +12,5 @@ assert.deepEqual(calls,[a]);
 cancel();
 notifyVisualPaint(a);
 assert.deepEqual(calls,[a]);
+const regions=[];const stop=onVisualPaint((source,dirty)=>regions.push([source,dirty]));notifyVisualPaint(a,[2,3,4,5]);notifyVisualPaint(a);assert.deepEqual(regions,[[a,[2,3,4,5]],[a,null]]);stop();
 console.log('Only registered source paint notifications reach subscribers.');

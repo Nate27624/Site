@@ -1,3 +1,4 @@
+import {rocketExhaustCrop} from '../../engine/render/host-crop.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 
@@ -160,5 +161,5 @@ sprite('thruster','',[0,0,473,166],(t)=>{
  }
  g.globalAlpha=1;
  halo(-10,0,24,'#73f7ff',.40+.08*sin(t*3.6));
-},'rocket');
+},'rocket',{dirtyRect:rocketExhaustCrop});
 }

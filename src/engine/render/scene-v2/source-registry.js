@@ -1,4 +1,4 @@
-import {directRoomProjection,roomGeometryKey} from './direct-room-node.js';
+import {directRoomProjection,roomGeometryKey,roomSourceId} from './direct-room-node.js';
 import {createRetainedScene} from './retained-scene.js';
 import {sourceEffects,sameSourceEffects} from './source-effects.js';
 import {isRegisteredVisual,onVisualPaint} from '../visual-paint-signal.js';
@@ -38,7 +38,7 @@ const same=(a,b)=>a&&b&&a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<.00
 export function createSceneSourceRegistry({stage,width,height,scope='upper',progressive=false,incremental=false,sharpGpu=false,objects=[]}){
  const full=scope==='full',low=full?10:330,high=full?1210:1190;
  const retained=sharpGpu?createRetainedScene():null;
- const authored=sharpGpu?new Map(objects.filter(o=>o.c&&o.definition&&!o.parent).map(o=>[o.c,o.definition])):new Map();
+ const authored=sharpGpu?new Map(objects.filter(o=>o.c&&o.definition).map(o=>[o.c,o.definition])):new Map();
  const records=[],byElement=new Map(),pending=new Set(),unregistered=[],animations=new Set();
  let kitchen=full?stage.querySelector('#kitchen-sprites'):null;
  const bounds=()=>full?{left:0,top:0,width:innerWidth,height:innerHeight}:stage.getBoundingClientRect();
@@ -55,8 +55,9 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   const retiredLoadingArt=progressive&&el.id==='layered-kitchen'&&stage.dataset.kitchenReady!=='true';
   const visible=w>0&&h>0&&!retiredLoadingArt&&inRange&&!el.hidden&&!root?.hidden&&!section?.hidden&&ready(el)&&style.display!=='none'&&style.visibility!=='hidden'&&alpha>0;
   let geometry;
-  const key=r.definition?roomGeometryKey(el):null;
-  const direct=r.definition?directRoomProjection({definition:r.definition,layout:stage.realmSceneLayout,stage:stageRect,view,width,height,style}):null;
+  const directCandidate=r.definition&&!r.definition.host;
+  const key=directCandidate?roomGeometryKey(el):null;
+  const direct=directCandidate?directRoomProjection({definition:r.definition,layout:stage.realmSceneLayout,stage:stageRect,view,width,height,style}):null;
   if(direct&&r.directProof&&key===r.directKey){geometry=direct;directReads++;}
   else{
    geometry=quad(el.getBoundingClientRect(),view,width,height,style,el);layoutReads++;
@@ -73,8 +74,9 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   if(!drawable(el)||el.id==='layered-player-fx'||el.id==='layered-sky'||sharpGpu&&el.id==='layered-water-crest')return;
   const z=numericZ(getComputedStyle(root||el)),[w,h]=dimensions(el);
   if((z<low||z>high)&&el.id!=='realm-cushion-deformation'||((!w||!h)&&!incremental&&!(progressive&&el.tagName==='IMG')))return;
-  const r={element:el,root,section,grade:section?.id==='arched-kitchen',id:el.id||'scene-v2-'+(incremental?sequence:order),
-   definition:authored.get(el)??null,order:order++,revision:0,generation:incremental?++sequence:0,geometryRevision:0,registered:isRegisteredVisual(el),originalAlpha:Number(getComputedStyle(el).opacity)};
+  const definition=authored.get(el)??null;
+  const r={element:el,root,section,grade:section?.id==='arched-kitchen',id:roomSourceId(el.id,definition,'scene-v2-'+(incremental?sequence:order)),
+   definition,order:order++,revision:0,generation:incremental?++sequence:0,geometryRevision:0,registered:isRegisteredVisual(el),originalAlpha:Number(getComputedStyle(el).opacity)};
   Object.assign(r,read(r,true));records.push(r);byElement.set(el,r);retained?.add(r);
   // The nested kitchen's static unregistered canvases do not redraw.
   // Room and bistro animations signal changed pixels; only unregistered
@@ -222,7 +224,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   },
   seal(){for(const r of records)if(r.element.id==='layered-kitchen')pending.add(r);},
   resize(nextWidth,nextHeight){width=nextWidth;height=nextHeight;rescale();},
-  diagnostics:()=>({structureUpdates,reads,layoutReads,directReads,...(sharpGpu?{directNodes:records.filter(r=>r.directProof).length,authoredNodes:authored.size,unregistered:unregistered.filter(r=>r.visible).map(r=>({id:r.id,width:r.w,height:r.h,kind:r.element.dataset.motion??r.element.dataset.layer??null}))}:{})}),
+  diagnostics:()=>({structureUpdates,reads,layoutReads,directReads,...(sharpGpu?{directNodes:records.filter(r=>r.directProof).length,authoredNodes:authored.size,directCandidates:[...authored.values()].filter(d=>!d.host).length,unregistered:unregistered.filter(r=>r.visible).map(r=>({id:r.id,width:r.w,height:r.h,kind:r.element.dataset.motion??r.element.dataset.layer??null}))}:{})}),
   touchUnregistered(){for(const r of unregistered)if(r.visible)textureChanged(r)},
   get needsActivation(){return visibilityDirty;},
   activate(){

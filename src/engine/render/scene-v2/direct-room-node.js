@@ -21,3 +21,9 @@ export function directRoomProjection({definition,layout,stage,view,width,height,
  if(transform){const a=angle*Math.PI/180,c=Math.cos(a),s=Math.sin(a);if(!transform.is2D||Math.abs(transform.a-c)>1e-5||Math.abs(transform.b-s)>1e-5||Math.abs(transform.c+s)>1e-5||Math.abs(transform.d-c)>1e-5||Math.abs(transform.e)>1e-5||Math.abs(transform.f)>1e-5)return null;}
  return projectRoomQuad(layout.boxes[definition.id],angle,stage,view,width,height);
 }
+
+// Host-attached primary canvases often have no DOM id. Their authored
+// definition is stable even when the browser stack is rebuilt/reordered.
+export function roomSourceId(domId,definition,fallback){
+ return domId||(definition?`room/${definition.room}/${definition.id}`:fallback);
+}

@@ -20,7 +20,7 @@ export function createRoomVisualPainter({setContext,revealVisual,overridePaints=
    if(!preservePrimary)g.clearRect(0,0,w,c.height/o.density);
   }
   g.save();g.lineJoin='round';g.lineCap='round';const started=profiling?performance.now():0;
-  o.draw(time,age);g.restore();revealVisual(o);if(!preservePrimary)notifyVisualPaint(c);
+  o.draw(time,age);g.restore();revealVisual(o);if(!preservePrimary)notifyVisualPaint(c,o.paintDirtyRect);
   if(!profiling)return;
   const elapsed=performance.now()-started;
   const p=costs[id]||(costs[id]={ms:0,max:0,n:0,pixels:c.width*c.height});

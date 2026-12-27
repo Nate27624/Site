@@ -179,3 +179,28 @@ Next, identify remaining anonymous hosted sources, register their stable
 semantic node identities, and move simple independent motion/dirty areas
 onto the retained scene. Continue reducing actual authoring transfers, not
 just optimizing the drawing of a full copied world. No release claimed.
+
+## Semantic host identity and exhaust dirty region
+
+The canonical registration bridge now exposes all 106 authored primary
+nodes, including host-following sources without DOM IDs. Four hosted nodes
+retain semantic IDs independently of insertion order. The independently
+projectable 102 retain their earlier native-coordinate proof. The
+`f38a594cae91` staged build completed the same 11-step interaction sequence
+and revealed the anonymous largest uploads as thruster, petals and
+coffee-table light. They are actual room-owned textures, not generic
+unknown browser layers.
+
+The exhaust's already-tested `rocketExhaustCrop` bounds now serve as a
+source dirty rectangle without changing its original 473×166 light raster,
+placement, density, or native art. Each ordinary update needs only
+180×92 = 16,560 source pixels rather than 78,518 (78.9% smaller). In detail
+both dimensions scale with the source density. The existing exact rocket
+crop fixture passed seven phases at light and detail, confirmed zero alpha
+outside the envelope and preserved rotated geometry. The `849d63c712cb`
+staged interaction sequence completed 102 draws without fallback/errors,
+192 partial uploads, and the thruster dropped out of the top twelve
+upload sources. Observed texture pixels/draw were ~767,776 in that visit;
+not a matched FPS or hardware claim. All previous interacting state checks
+still passed. The next acceptance run strengthens the frog click check
+with explicit submersion and the turtle with a return-to-rest check.

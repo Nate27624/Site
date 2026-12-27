@@ -30,8 +30,10 @@ try:
   step('mug return',"!document.querySelector('#layered-stage').dataset.loungeLiftedMug")
   page.mouse.click(*point(416,397));step('cat pet',"document.querySelector('#layered-stage').dataset.loungePet==='left'")
   page.mouse.move(*point(605,487));step('cat release',"!document.querySelector('#layered-stage').dataset.loungePet")
-  page.get_by_role('button',name='Make the pond frog jump into the water').click();step('frog jump',"document.querySelector('#layered-stage').dataset.pondFrog!=='bank'")
+  page.get_by_role('button',name='Make the pond frog jump into the water').click();step('frog jump',"['jumping','water'].includes(document.querySelector('#layered-stage').dataset.pondFrog)")
+  step('frog submerged',"document.querySelector('#layered-stage').dataset.pondFrog==='water'")
   turtle=page.locator('#layered-pond-turtle-hit');turtle.click();step('turtle pose',"document.querySelector('#layered-stage').dataset.pondTurtle==='posed'")
+  turtle.click();step('turtle rest',"document.querySelector('#layered-stage').dataset.pondTurtle==='bank'")
   page.mouse.move(*point(782,470));step('pointer still active',"!document.querySelector('#layered-player').hidden")
   assert not result['errors'],result['errors'];browser.close()
  excepted=False
