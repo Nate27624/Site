@@ -1,0 +1,252 @@
+{
+  "base": {
+    "box": [
+      893,
+      236,
+      321,
+      253
+    ],
+    "url": "layered/study-static-effects/base.webp",
+    "sha256": "1393db68b9fab67c93fe7a2646223e1ce7288d48c64afd35ea17572e4e689fdb",
+    "bytes": 47390,
+    "pngSHA": "fa5870127602c10542be1ba90a82b7f0102ff03313e227be81965096d3f326af",
+    "size": [
+      963,
+      759
+    ]
+  },
+  "fronts": [
+    {
+      "id": "cabinet-drawer-0",
+      "ids": [
+        "cabinet-globe"
+      ],
+      "box": [
+        1151,
+        415,
+        64,
+        75
+      ],
+      "url": "layered/study-static-effects/foreground-cabinet-drawer-0.webp",
+      "sha256": "badb67720f16a6c23dd857b9a9a5697fd7423d74cd4f919ff627e8ed4e85ae7d",
+      "bytes": 7260,
+      "pngSHA": "273c099fd9233db15f90414f3d5f2a0fe5b6c09100df19bdedee5faa4889699e",
+      "size": [
+        192,
+        225
+      ]
+    },
+    {
+      "id": "cabinet-drawer-1",
+      "ids": [
+        "cabinet-globe"
+      ],
+      "box": [
+        1151,
+        415,
+        64,
+        75
+      ],
+      "url": "layered/study-static-effects/foreground-cabinet-drawer-1.webp",
+      "sha256": "badb67720f16a6c23dd857b9a9a5697fd7423d74cd4f919ff627e8ed4e85ae7d",
+      "bytes": 7260,
+      "pngSHA": "273c099fd9233db15f90414f3d5f2a0fe5b6c09100df19bdedee5faa4889699e",
+      "size": [
+        192,
+        225
+      ]
+    }
+  ],
+  "bodies": [
+    {
+      "id": "study-lamp",
+      "url": "layered/study-static-effects/body-study-lamp.webp",
+      "sha256": "a57e6c48cb70e1b269937ecc7c8e9e70d3aaf17012bf2aabc5b47f0392a96679",
+      "bytes": 254,
+      "pngSHA": "62ab694518ae78362e761eb690b2cb050d4ebc1ef36e700e4ad06676f78572d4",
+      "size": [
+        48,
+        56
+      ]
+    },
+    {
+      "id": "desk-lamp",
+      "url": "layered/study-static-effects/body-desk-lamp.webp",
+      "sha256": "b2a65acacfcfad1837e2d51bbd6ff90b66912d4c84cd1c336cda3d456da37ceb",
+      "bytes": 228,
+      "pngSHA": "f805b00f8b78315ce2037d928550ef7bae3518399dfdcff1d948c9cda91ef63c",
+      "size": [
+        74,
+        87
+      ]
+    },
+    {
+      "id": "desk-keys",
+      "url": "layered/study-static-effects/body-desk-keys.webp",
+      "sha256": "b5898a523582fe690a9536af971d8c14447681645ca519d9c4ef57e6c4c297e4",
+      "bytes": 1788,
+      "pngSHA": "424f5dbe9ac8c8461c25ac828c5c3a5965e1cf5720c126b8d57624e3895980c4",
+      "size": [
+        60,
+        18
+      ]
+    },
+    {
+      "id": "desk-mug",
+      "url": "layered/study-static-effects/body-desk-mug.webp",
+      "sha256": "1e8b8448d340ab19f3cc4b0ca47be7808a20296754fdbd009443d2238ad33931",
+      "bytes": 1014,
+      "pngSHA": "cc1569853bd48796e7ce8c2a65389a89fcabbc4450913d5ef39413ba09a9e31b",
+      "size": [
+        28,
+        45
+      ]
+    },
+    {
+      "id": "cabinet-globe",
+      "url": "layered/study-static-effects/body-cabinet-globe.webp",
+      "sha256": "84212e9aa21b4bc521be32c56122045f962d425afbe5f9db19450e12c0389a3d",
+      "bytes": 2466,
+      "pngSHA": "55cc2c8b76c95871aeed4b869d3f13d379e3ad1c376245d79bd18f023508b0e0",
+      "size": [
+        60,
+        94
+      ]
+    }
+  ],
+  "staticHashes": {
+    "study-lamp": "62ab694518ae78362e761eb690b2cb050d4ebc1ef36e700e4ad06676f78572d4",
+    "desk-lamp": "f805b00f8b78315ce2037d928550ef7bae3518399dfdcff1d948c9cda91ef63c",
+    "desk-keys": "424f5dbe9ac8c8461c25ac828c5c3a5965e1cf5720c126b8d57624e3895980c4",
+    "desk-mug": "cc1569853bd48796e7ce8c2a65389a89fcabbc4450913d5ef39413ba09a9e31b",
+    "crystal-cabinet": "b93072407cc531f0b52593bad0f7d5f19e243a0c091dc150952a481fd7ed3fb7",
+    "cabinet-globe": "55cc2c8b76c95871aeed4b869d3f13d379e3ad1c376245d79bd18f023508b0e0"
+  },
+  "sourceGeometry": [
+    {
+      "id": "study-lamp",
+      "box": [
+        893.00064,
+        236.999952,
+        48.0000192,
+        56.000019599999995
+      ],
+      "z": 680,
+      "width": 48,
+      "height": 56
+    },
+    {
+      "id": "desk-lamp",
+      "box": [
+        1095.999744,
+        283.00028399999997,
+        73.99996800000001,
+        86.99972399999999
+      ],
+      "z": 690,
+      "width": 74,
+      "height": 87
+    },
+    {
+      "id": "desk-keys",
+      "box": [
+        993.999552,
+        351.99964800000004,
+        60.0000576,
+        17.999982
+      ],
+      "z": 700,
+      "width": 60,
+      "height": 18
+    },
+    {
+      "id": "study-books",
+      "box": [
+        893.00064,
+        251.000316,
+        115.00003199999999,
+        64.9999728
+      ],
+      "z": 710,
+      "width": 115,
+      "height": 65
+    },
+    {
+      "id": "desk-mug",
+      "box": [
+        1065.000384,
+        327.999672,
+        27.999955200000002,
+        44.9999928
+      ],
+      "z": 720,
+      "width": 28,
+      "height": 45
+    },
+    {
+      "id": "crystal-cabinet",
+      "box": [
+        1152.000192,
+        416.999772,
+        60.999993599999996,
+        72.00000359999999
+      ],
+      "z": 730,
+      "width": 61,
+      "height": 72
+    },
+    {
+      "id": "cabinet-drawer-0",
+      "box": [
+        1152.000192,
+        416.999772,
+        60.999993599999996,
+        72.00000359999999
+      ],
+      "z": 740,
+      "width": 61,
+      "height": 72
+    },
+    {
+      "id": "cabinet-drawer-1",
+      "box": [
+        1152.000192,
+        416.999772,
+        60.999993599999996,
+        72.00000359999999
+      ],
+      "z": 750,
+      "width": 61,
+      "height": 72
+    },
+    {
+      "id": "cabinet-globe",
+      "box": [
+        1153.0001280000001,
+        388.00036800000004,
+        60.0000576,
+        94.000284
+      ],
+      "z": 760,
+      "width": 60,
+      "height": 94
+    }
+  ],
+  "staticCount": 6,
+  "dynamicCount": 8,
+  "artifact": {
+    "revision": "a60864fd2ba5",
+    "main": "src/app/main.a60864fd2ba5.js",
+    "style": "src/styles/site.a60864fd2ba5.css",
+    "main_sha256": "4150cc61a0c8e6c357de2cf32261063ca2acb342bbcae0d96742bb7db8fa7173",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "proofRun": 52173447012,
+  "sourceHashes": {
+    "src/rooms/study/study.js": "512983908062e342223eaaecceb2acf10f0bea645f624cc7cd5e2f8247232e11",
+    "src/engine/render/authored-split-paint.js": "877334ad6e393170e1b8a9e1ff25ee2455d740fe0bebd90c2310f73e987957bc",
+    "src/engine/render/room-drawing.js": "ba04bf345fab5aebfb8d23213895c81bb6df308b07dfaf4c00fb662014073ef7",
+    "src/engine/render/radial-light.js": "b7ed0f0db6390d3f8d5853525bb747742cfa27136b1993027d4b7aea469afaa9",
+    "assets/layered/realm-concept.webp": "9259ddd173fd6cd80aa5cbba6a811a7193b599c8fcd78f0a0afd493540cbdbc8"
+  }
+}

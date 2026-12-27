@@ -14,6 +14,7 @@ from waterfall_bake_integrity import verify_waterfall_ribbons
 from deck_bake_integrity import verify_deck_extension
 from prepared_cutout_integrity import verify_prepared_cutouts
 from workshop_static_effect_integrity import verify_workshop_static_effects
+from study_static_effect_integrity import verify_study_static_effects
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -31,6 +32,7 @@ def build(output):
     verify_deck_extension(ROOT)
     verify_prepared_cutouts(ROOT)
     verify_workshop_static_effects(ROOT)
+    verify_study_static_effects(ROOT)
     output = output.resolve()
     if output == ROOT or output in ROOT.parents:
         raise ValueError("Refusing to use the repository or an ancestor as output")

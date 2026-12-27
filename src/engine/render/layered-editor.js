@@ -20,7 +20,7 @@ import { registerLibrary } from "../../rooms/library/library.js";
 import { registerLoungeMedia, registerLoungeBooks, registerLoungeTable } from "../../rooms/lounge/media.js";
 import { createVisualRegistry } from "../scene/visual-registry.js";
 import { registerWorkshop } from "../../rooms/workshop/workshop.js";
-import {installWorkshopStaticEffectPresentation} from "../../rooms/workshop/workshop-static-effect-presentation.js";
+import {installSceneStaticEffects} from "./scene-static-effect-presentation.js";
 import { registerPondFrog } from "../../rooms/pond/frog.js";
 import { registerPondWater } from "../../rooms/pond/pond.js";
 import { registerPondShore } from "../../rooms/pond/shore.js";
@@ -68,7 +68,7 @@ const registerSurface=createSceneSurfaceRegistry({stage,lookup:$,visuals,default
  splitPond,cropFallBody,lazyContext,holdSurface,requestRepaint:clock.invalidate,effects:runtimeOptions.effects,directComposites:!!sceneV2Profile(runtimeOptions.batch)?.directComposites&&runtimeOptions.gpu!=='1'});
 function sprite(id,label,box,draw,...args){
  const paint=registeredAuthoredSplit({id,draw,lookup:$,getContext:()=>g,setContext:ctx=>{g=ctx},
-  diagnostic:runtimeOptions.measure==='study-bodies',effectRoute:runtimeOptions.surface==='offline-static-study'});
+  diagnostic:runtimeOptions.measure==='study-bodies',effectRoute:runtimeOptions.surface==='offline-static-effects'});
  return registerSurface(id,label,box,paint,...args);
 }
 function oval(x,y,w,h,fill,stroke=null,l=1){
@@ -331,7 +331,7 @@ const retainIdle=runtimeOptions.paint==='retain';stage.dataset.roomIdleRetention
 const policy=createRoomPaintPolicy({stage,lookup:$,motion,reduce,gardenParts,pond,library,mailbox,
  observatoryRoof,fences,getPortalAt:()=>portalAt,retainMore:retainIdle,isReady:()=>ready});
 const presentation=createSurfacePresentation({stage,batch:runtimeOptions.batch,surface:runtimeOptions.surface,objects});
-installWorkshopStaticEffectPresentation(stage);
+installSceneStaticEffects(stage);
 const profiling=runtimeOptions.debug==='1',costs={};
 if(profiling){stage.roomProfile=costs;stage.sceneFrameStats=sceneFrameStats;}
 const overridePaints=new Map();

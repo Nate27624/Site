@@ -393,5 +393,19 @@
   "assets/layered/workshop-static-effects/foreground-lab-scope.webp",
   "assets/layered/workshop-static-effects/foreground-lab-shelf.webp",
   "assets/layered/workshop-static-effects/foreground-server-rack.webp",
-  "assets/layered/workshop-static-effects/provenance.json"
+  "assets/layered/workshop-static-effects/provenance.json",
+  "src/engine/render/static-effect-rooms.js",
+  "src/engine/render/scene-static-effect-presentation.js",
+  "src/rooms/study/study-static-effect-assets.js",
+  "src/rooms/study/study-static-effect-presentation.js",
+  "src/rooms/study/study-effect-bounds.js",
+  "assets/layered/study-static-effects/base.webp",
+  "assets/layered/study-static-effects/body-cabinet-globe.webp",
+  "assets/layered/study-static-effects/body-desk-keys.webp",
+  "assets/layered/study-static-effects/body-desk-lamp.webp",
+  "assets/layered/study-static-effects/body-desk-mug.webp",
+  "assets/layered/study-static-effects/body-study-lamp.webp",
+  "assets/layered/study-static-effects/foreground-cabinet-drawer-0.webp",
+  "assets/layered/study-static-effects/foreground-cabinet-drawer-1.webp",
+  "assets/layered/study-static-effects/provenance.json"
 ]

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {planStaticPlaneFrame,projectPlaneDirty} from '../src/engine/render/static-plane-dirty-plan.js';
+import {planStaticPlaneFrame,planStaticPlanePass,projectPlaneDirty} from '../src/engine/render/static-plane-dirty-plan.js';
 const commands=[{box:[0,0,100,100]},{box:[5,5,10,10]},{box:[10,10,18,18]},{box:[80,80,10,10]}];
 const plan=(dirty,extra={})=>planStaticPlaneFrame({width:100,height:100,commands,dirty,...extra});
 assert.deepEqual(plan([]),[]);
@@ -19,3 +19,14 @@ assert.deepEqual(projectPlaneDirty([20,40,40,20],[80,80],[[NaN,0,1,1]]),[[20,40,
 assert.equal(projectPlaneDirty([20,40,40,20],[0,80]),null);
 assert.throws(()=>planStaticPlaneFrame({width:0,height:100,commands,dirty:[]}));
 console.log('Static plane dirty-region planning passed');
+
+const pass=(dirty,extra={})=>planStaticPlanePass({width:100,height:100,commands,dirty,...extra});
+assert.deepEqual(pass([]),{rects:[],indices:[],pixels:0,full:false});
+assert.deepEqual(pass(null),{rects:[[0,0,100,100]],indices:[0,1,2,3],pixels:10000,full:true});
+assert.deepEqual(pass([[6,6,1,1],[82,82,1,1]]),{rects:[[5,5,3,3],[81,81,3,3]],indices:[0,1,3],pixels:18,full:false});
+const small=Array.from({length:16},(_,i)=>[i*6,36,1,1]);
+const sparse=pass(small);
+assert.equal(sparse.rects.length,16);assert.deepEqual(sparse.indices,[0]);assert.equal(sparse.pixels,16*9-3);
+assert.equal(sparse.full,false);
+assert.deepEqual(pass(small,{maxRegions:12}),pass(null));
+console.log('Union dirty clip preserves original painter order and eliminates duplicate draw commands.');
