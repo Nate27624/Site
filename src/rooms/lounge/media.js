@@ -1,6 +1,7 @@
 import {mediaConsolePath,mediaConsoleRect} from '../../engine/render/prepared-cutout-art.js';
 export const tableLightDirtyRect=Object.freeze([50,0,225,120]);
 import {drawCatSleepMarks,sleepBreath} from './cat-sleep.js';
+import {paintTableLight,createTableLightMotion} from './table-light-motion.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 
@@ -323,33 +324,11 @@ art('lounge-books','Lounge • stacked novels',[619,425,52,43],[778,510,67,55],(
 });
 }
 
-export function registerLoungeTable({registerSprite,getContext,stage,cyan,gold,path,halo,star,oval}) {
- const {sin,cos,PI}=Math;let g;
+export function registerLoungeTable({registerSprite,getContext,stage,cyan,gold}) {
+ let g;
  const enter=context=>{g=context;};
  const sprite=bindDrawRegistration(registerSprite,3,getContext,enter);
-sprite('table-light','',[0,0,300,216],(t,a)=>{
- // Draw a small revolving constellation above the table on activation.
- if(a<3.6){
-  const f=a/3.6,open=Math.min(1,a/.48,(3.6-a)/.8);
-  g.save();g.globalAlpha=open;
-  let prev;
-  for(let j=0;j<9;j++){
-   const phase=j*.79+f*3.2,r=38+open*(42+10*sin(j*7));
-   const x=164+r*cos(phase),y=43+(.32*r)*sin(phase)-7*cos(phase);
-   if(prev)path('#92e5ffcb',1.7,...prev,x,y);
-   halo(x,y,10,'#6beaff',.7);star(x,y,j%3?3.5:5,j%3?cyan:gold);prev=[x,y];
-  }
-  g.restore();
- }
- halo(164,58,58,'#49eeff',.24+.42*Math.exp(-a));
- for(let i=0;i<3;i++)oval(164,43,Math.abs(39*cos(t*.55+i*PI/3)),39,null,'#d2ffffbf',1.55);
- for(let i=0;i<2;i++){
-  if(stage.dataset.loungeLiftedMug===(i?'right':'left'))continue;
-  const x=i?239:74;
-  for(let k=0;k<19;k++){
-   const f=(k/19+t*.36+i*.35)%1;
-   oval(x+sin(f*7-t*2)*5,62-f*48,2+4*f,4,'rgba(255,247,237,'+.14*sin(f*PI)+')');
-  }
- }
-},'coffee-table',{dirtyRect:tableLightDirtyRect});
+ const getLifted=()=>stage.dataset.loungeLiftedMug;
+ sprite('table-light','',[0,0,300,216],(t,a)=>paintTableLight(g,t,a,getLifted(),cyan,gold),
+  'coffee-table',{dirtyRect:tableLightDirtyRect,retainedMotion:createTableLightMotion(getLifted,cyan,gold)});
 }

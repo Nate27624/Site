@@ -317,6 +317,7 @@
   "src/rooms/library/library.js",
   "src/rooms/lounge/cat-sleep.js",
   "src/rooms/lounge/media.js",
+  "src/rooms/lounge/table-light-motion.js",
   "src/rooms/mailbox/mailbox.js",
   "src/rooms/observatory/dome-crown-warp.js",
   "src/rooms/observatory/observatory-geometry.js",

@@ -1,0 +1,419 @@
+{
+  "artifact": {
+    "revision": "5aaafbc1bd6c",
+    "main": "src/app/main.5aaafbc1bd6c.js",
+    "style": "src/styles/site.5aaafbc1bd6c.css"
+  },
+  "softwareGL": true,
+  "fixture": [
+    {
+      "density": 1,
+      "parts": 5,
+      "atlasMembers": 5,
+      "atlasPixels": 55926,
+      "samples": [
+        {
+          "t": 0,
+          "a": 100,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.03793940127491149,
+          "fraction": 0,
+          "alphaRatio": 1.0024545536476364,
+          "uploadPixels": 0
+        },
+        {
+          "t": 0.27,
+          "a": 0.12,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.04774973775518501,
+          "fraction": 0,
+          "alphaRatio": 1.0014603180392918,
+          "uploadPixels": 33120
+        },
+        {
+          "t": 0.91,
+          "a": 0.48,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.04944533204228509,
+          "fraction": 0.0001234567901234568,
+          "alphaRatio": 0.9997208573258848,
+          "uploadPixels": 33120
+        },
+        {
+          "t": 1.2,
+          "a": 1.2,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.05336948277253902,
+          "fraction": 0.00020061728395061727,
+          "alphaRatio": 1.0025766838266839,
+          "uploadPixels": 33120
+        },
+        {
+          "t": 2.7,
+          "a": 2.7,
+          "lifted": "left",
+          "nativeDiff": 0,
+          "mean": 0.053618554829344876,
+          "fraction": 0.00033950617283950616,
+          "alphaRatio": 1.002787984959836,
+          "uploadPixels": 31200
+        },
+        {
+          "t": 3.45,
+          "a": 3.45,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.04191291454853307,
+          "fraction": 0,
+          "alphaRatio": 0.9981043573900947,
+          "uploadPixels": 33120
+        },
+        {
+          "t": 3.6,
+          "a": 3.6,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.03817699507786453,
+          "fraction": 0,
+          "alphaRatio": 1.0025777858176557,
+          "uploadPixels": 11496
+        },
+        {
+          "t": 5.5,
+          "a": 100,
+          "lifted": "right",
+          "nativeDiff": 0,
+          "mean": 0.03695876704591135,
+          "fraction": 0,
+          "alphaRatio": 1.0023733751853,
+          "uploadPixels": 9576
+        },
+        {
+          "t": 6.1,
+          "a": 100,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.03734515452271258,
+          "fraction": 0,
+          "alphaRatio": 1.0023447230326386,
+          "uploadPixels": 11496
+        },
+        {
+          "t": 7.5,
+          "a": 100,
+          "lifted": "right",
+          "nativeDiff": 0,
+          "mean": 0.038149398854190185,
+          "fraction": 3.08641975308642e-05,
+          "alphaRatio": 1.0021265461709343,
+          "uploadPixels": 9576
+        },
+        {
+          "t": 10,
+          "a": 100,
+          "lifted": "left",
+          "nativeDiff": 0,
+          "mean": 0.03720507544581446,
+          "fraction": 0,
+          "alphaRatio": 1.0025044851648508,
+          "uploadPixels": 9576
+        },
+        {
+          "t": 12.3,
+          "a": 100,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.036824820463162725,
+          "fraction": 0,
+          "alphaRatio": 1.0021433433625946,
+          "uploadPixels": 11496
+        },
+        {
+          "t": 15.7,
+          "a": 100,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.03720983619785176,
+          "fraction": 0,
+          "alphaRatio": 1.0023492446424576,
+          "uploadPixels": 11496
+        },
+        {
+          "t": 21.1,
+          "a": 100,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.03725689905591684,
+          "fraction": 0,
+          "alphaRatio": 1.0022433157229396,
+          "uploadPixels": 11496
+        },
+        {
+          "t": 40,
+          "a": 100,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.03717768094892102,
+          "fraction": 0,
+          "alphaRatio": 1.0023031647189287,
+          "uploadPixels": 11496
+        },
+        {
+          "t": 40,
+          "a": 100,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.03717768094892102,
+          "fraction": 0,
+          "alphaRatio": 1.0023031647189287,
+          "uploadPixels": 0
+        }
+      ],
+      "stats": {
+        "vertexBytes": 5984,
+        "vertexAllocations": 1,
+        "vertexUpdates": 14,
+        "vertices": 60,
+        "instances": 10,
+        "geometryFormat": "instanced-quads",
+        "partialUploads": 0,
+        "partialSupported": null,
+        "topUploads": [
+          {
+            "id": "table-light#constellation",
+            "label": "table-light#constellation",
+            "count": 5,
+            "pixels": 108120
+          },
+          {
+            "id": "table-light#rings",
+            "label": "table-light#rings",
+            "count": 14,
+            "pixels": 107184
+          },
+          {
+            "id": "table-light#left-steam",
+            "label": "table-light#left-steam",
+            "count": 12,
+            "pixels": 23040
+          },
+          {
+            "id": "table-light#right-steam",
+            "label": "table-light#right-steam",
+            "count": 12,
+            "pixels": 23040
+          }
+        ]
+      }
+    },
+    {
+      "density": 2,
+      "parts": 5,
+      "atlasMembers": 5,
+      "atlasPixels": 218554,
+      "samples": [
+        {
+          "t": 0,
+          "a": 100,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.03652262870170513,
+          "fraction": 0,
+          "alphaRatio": 1.0021372768004477,
+          "uploadPixels": 0
+        },
+        {
+          "t": 0.27,
+          "a": 0.12,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.04532881969662172,
+          "fraction": 0,
+          "alphaRatio": 1.0011276907139797,
+          "uploadPixels": 128312
+        },
+        {
+          "t": 0.91,
+          "a": 0.48,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.045788312958951055,
+          "fraction": 1.54320987654321e-05,
+          "alphaRatio": 0.999547842530935,
+          "uploadPixels": 128312
+        },
+        {
+          "t": 1.2,
+          "a": 1.2,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.048011891793771154,
+          "fraction": 5.015432098765432e-05,
+          "alphaRatio": 1.002040255239275,
+          "uploadPixels": 128312
+        },
+        {
+          "t": 2.7,
+          "a": 2.7,
+          "lifted": "left",
+          "nativeDiff": 0,
+          "mean": 0.04631361958365253,
+          "fraction": 4.6296296296296294e-05,
+          "alphaRatio": 1.0023463459739737,
+          "uploadPixels": 121368
+        },
+        {
+          "t": 3.45,
+          "a": 3.45,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.03846289235861041,
+          "fraction": 0,
+          "alphaRatio": 0.9979679469549823,
+          "uploadPixels": 128312
+        },
+        {
+          "t": 3.6,
+          "a": 3.6,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.035499183006553664,
+          "fraction": 0,
+          "alphaRatio": 1.0020796412381463,
+          "uploadPixels": 43472
+        },
+        {
+          "t": 5.5,
+          "a": 100,
+          "lifted": "right",
+          "nativeDiff": 0,
+          "mean": 0.035328335552345734,
+          "fraction": 0,
+          "alphaRatio": 1.0019645462880666,
+          "uploadPixels": 36528
+        },
+        {
+          "t": 6.1,
+          "a": 100,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.0353781368514667,
+          "fraction": 0,
+          "alphaRatio": 1.0018891871566913,
+          "uploadPixels": 43472
+        },
+        {
+          "t": 7.5,
+          "a": 100,
+          "lifted": "right",
+          "nativeDiff": 0,
+          "mean": 0.03515819918504176,
+          "fraction": 0,
+          "alphaRatio": 1.0019527872531475,
+          "uploadPixels": 36528
+        },
+        {
+          "t": 10,
+          "a": 100,
+          "lifted": "left",
+          "nativeDiff": 0,
+          "mean": 0.035469529169710454,
+          "fraction": 3.858024691358025e-06,
+          "alphaRatio": 1.00195756354894,
+          "uploadPixels": 36528
+        },
+        {
+          "t": 12.3,
+          "a": 100,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.03553307310580486,
+          "fraction": 0,
+          "alphaRatio": 1.0018385717585785,
+          "uploadPixels": 43472
+        },
+        {
+          "t": 15.7,
+          "a": 100,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.03539274691359858,
+          "fraction": 0,
+          "alphaRatio": 1.001862886220361,
+          "uploadPixels": 43472
+        },
+        {
+          "t": 21.1,
+          "a": 100,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.03543271403213324,
+          "fraction": 0,
+          "alphaRatio": 1.0018629797826564,
+          "uploadPixels": 43472
+        },
+        {
+          "t": 40,
+          "a": 100,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.03596472302914801,
+          "fraction": 0,
+          "alphaRatio": 1.0019858770613146,
+          "uploadPixels": 43472
+        },
+        {
+          "t": 40,
+          "a": 100,
+          "lifted": null,
+          "nativeDiff": 0,
+          "mean": 0.03596472302914801,
+          "fraction": 0,
+          "alphaRatio": 1.0019858770613146,
+          "uploadPixels": 0
+        }
+      ],
+      "stats": {
+        "vertexBytes": 5984,
+        "vertexAllocations": 1,
+        "vertexUpdates": 14,
+        "vertices": 60,
+        "instances": 10,
+        "geometryFormat": "instanced-quads",
+        "partialUploads": 0,
+        "partialSupported": null,
+        "topUploads": [
+          {
+            "id": "table-light#constellation",
+            "label": "table-light#constellation",
+            "count": 5,
+            "pixels": 424200
+          },
+          {
+            "id": "table-light#rings",
+            "label": "table-light#rings",
+            "count": 14,
+            "pixels": 414176
+          },
+          {
+            "id": "table-light#left-steam",
+            "label": "table-light#left-steam",
+            "count": 12,
+            "pixels": 83328
+          },
+          {
+            "id": "table-light#right-steam",
+            "label": "table-light#right-steam",
+            "count": 12,
+            "pixels": 83328
+          }
+        ]
+      }
+    }
+  ],
+  "integration": "Real table light retained activation, mug response and native restoration: {'active': True, 'directFrames': 0, 'nativeFrames': 11, 'time': 4.0798000000000005, 'age': 104.0798, 'parts': 5, 'pose': {'t': 4.0798000000000005, 'a': 104.0798, 'lifted': None}} {'active': True, 'directFrames': 5, 'nativeFrames': 11, 'time': 4.573100000000003, 'age': 104.5731, 'parts': 5, 'pose': {'t': 4.573100000000003, 'a': 104.5731, 'lifted': None}} {'active': False, 'directFrames': 15, 'nativeFrames': 14, 'time': 5.949800000000008, 'age': 105.94980000000001, 'parts': 5, 'pose': {'t': 5.949800000000008, 'a': 105.94980000000001, 'lifted': 'left'}}"
+}

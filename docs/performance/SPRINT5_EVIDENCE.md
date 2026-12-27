@@ -693,3 +693,35 @@ a proven universal default. Physical feedback is needed. Existing
 preview routes/main unchanged. Raw
 `results/retained-cutout-cpu-startup-20261227.json` and
 `results/retained-cutout-cpu-same-pose-20261227.json`.
+
+### Lounge table-light retained mesh (isolated)
+
+Five children preserve original painter order: activation constellation
+visible for the original 3.6 seconds, static radial halo with alpha-only
+updates, original variable-width rotating ellipse strokes in a small
+mutable tile, and two original steam strips that hide only for the lifted
+mug. Original painters were independently compared byte-for-byte against
+the native refactor at 16 actual poses per density (32 exact).
+Actual same-pose WebGL local comparison worst mean 0.05362/255 and
+0.034% >10, alpha ratio within 1%. At density 1 the retained children
+pack to 55,926 pixels vs original 64,800; steady maximum 11,496
+uploaded pixels vs original 27,000 guardian rectangle, activation
+up to 33,120. Detail steady max 43,472; activation max 128,312.
+Repeated identical pose uploads zero. Actual stage activation,
+trusted mug lift, and native restoration after real context loss pass.
+Staged candidate 5aaafbc1bd6c; whole-scene workload pending.
+Raw `results/retained-table-light-mesh-20261227.json`.
+
+Three matched software-GL whole-scene visits complete on exact
+CPU parent 383e47980e0d vs table-light 5aaafbc1bd6c. Moving world
+draws improve in all three (5.84→5.87, 5.01→5.41, 5.25→5.69),
+median 5.25→5.69 (+8.4%). Trusted input p95 improves in all three
+(575→456, 669→590, 807→777), median 669→590 ms. Callback p95
+median 600→467 ms, with one slight regression. Parked
+6.54→6.24 draws/s, p95 450→417 ms. Aggregate moving upload median
+245,776→243,164 pixels/draw, modest relative to the local
+57% idle reduction. The result is promising and warrants full
+staged qualification and fixed-count trusted replay; do not promote
+or claim physical Windows performance from these hosted samples.
+The user-facing original CPU candidate remains unchanged.
+Raw `results/retained-table-light-workload-20261227.json`.
