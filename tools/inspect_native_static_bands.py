@@ -1,11 +1,12 @@
 """Inventory post-ready immutable native art for a conservative band plan.
 Read-only experiment: never alters page composition or claims FPS gains.
+Quiet retained sources are an upper-bound estimate, not proven immutable.
 """
 from argparse import ArgumentParser
 from pathlib import Path
 import json,subprocess
 from playwright.sync_api import sync_playwright
-from renderer_acceptance import server_for,artifact
+from renderer_acceptance import server_for,artifact,travel
 
 # Static under ordinary use after room startup. Editing, visibility and
 # source changes still require restoring original source presentation.
@@ -22,11 +23,12 @@ def inspect(root,out):
         with sync_playwright() as pw:
             browser=pw.chromium.launch();result={'artifact':artifact(root),'browser':browser.version,'profiles':{}}
             for profile,dpr in [('detail',2),('light',2.5)]:
-                ctx=browser.new_context(viewport={'width':1536,'height':791},device_scale_factor=dpr,reduced_motion='reduce')
+                ctx=browser.new_context(viewport={'width':1536,'height':791},device_scale_factor=dpr,reduced_motion='no-preference')
                 page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-                page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&render={profile}&input=frame&kitchenMasonry=baked',wait_until='domcontentloaded')
+                page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&render={profile}&input=frame&kitchenMasonry=baked&debug=1',wait_until='domcontentloaded')
                 page.wait_for_function("document.querySelector('#layered-stage')?.dataset.scenePainted==='true'",timeout=90000)
-                page.wait_for_timeout(500)
+                page.wait_for_timeout(1500)
+                first=page.evaluate("()=>JSON.parse(JSON.stringify(document.querySelector('#layered-stage').roomProfile||{}))")
                 rows=page.evaluate("""({allow,scale})=>{const stage=document.querySelector('#layered-stage'),base=stage.getBoundingClientRect(),u=1344/base.width*scale;
                     const all=[...stage.children].map((el,i)=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();
                      const key=el.id?.replace(/^layered-/,'')||'native-'+i,draw=el.tagName==='CANVAS'||el.tagName==='IMG';
@@ -42,12 +44,21 @@ def inspect(root,out):
                     // deliberately barriers, not flattened. Their dynamic
                     // full lifecycle is not certified by this resting inventory.
                     return all.filter(r=>r.visible&&r.hasContent).sort((a,b)=>a.z-b.z||a.i-b.i); }""",{'allow':IMMUTABLE,'scale':2 if profile=='detail' else 1})
+                rect=page.locator('#layered-stage').bounding_box()
+                travel(page,rect,[(.18,.72),(.44,.61),(.68,.54),(.83,.73),(.52,.76),(.23,.42),(.50,.54)],5)
+                page.wait_for_timeout(2500)
+                latest=page.evaluate("()=>JSON.parse(JSON.stringify(document.querySelector('#layered-stage').roomProfile||{}))")
+                work={k:{'paints':v.get('n',0)-first.get(k,{}).get('n',0),'drawMs':round(v.get('totalMs',0)-first.get(k,{}).get('totalMs',0),2)}
+                      for k,v in latest.items()}
                 assert not errors,errors
                 planfile=Path(__file__).resolve().parents[1]/'labs/render-bands/band-plan.mjs'
                 js="""import {planStaticBands} from './labs/render-bands/band-plan.mjs';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(planStaticBands(JSON.parse(s),{maxUnionRatio:1.15})));"""
                 plan=json.loads(subprocess.run(['node','--input-type=module','-e',js],cwd=planfile.parents[2],input=json.dumps(rows),text=True,check=True,capture_output=True).stdout)
-                result['profiles'][profile]={'ordered':rows,'plan':plan}
-                print(profile,json.dumps({k:plan[k] for k in ('immutableCount','nativeCount','surfacesBefore','surfacesAfter','bandPixels')}),flush=True)
+                quiet=[dict(r,immutable=r['immutable'] or (not r['barrier'] and r['kind']=='CANVAS' and r['source'] in work and work[r['source']]['paints']==0)) for r in rows]
+                quiet_plan=json.loads(subprocess.run(['node','--input-type=module','-e',js],cwd=planfile.parents[2],input=json.dumps(quiet),text=True,check=True,capture_output=True).stdout)
+                result['profiles'][profile]={'ordered':rows,'strict_plan':plan,'quiet_plan_upper_bound':quiet_plan,'native_draw_costs':work}
+                keys=('immutableCount','nativeCount','surfacesBefore','surfacesAfter','bandPixels')
+                print(profile,json.dumps({'strict':{k:plan[k] for k in keys},'quiet_upper_bound':{k:quiet_plan[k] for k in keys},'hot_sources':sorted(work.items(),key=lambda x:-x[1]['drawMs'])[:12]}),flush=True)
                 ctx.close()
             browser.close()
             out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(result,indent=2)+'\n')
