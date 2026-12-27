@@ -1,0 +1,102 @@
+{
+  "artifact": {
+    "revision": "d12110913da3",
+    "main": "src/app/main.d12110913da3.js",
+    "style": "src/styles/site.d12110913da3.css",
+    "main_sha256": "910cd1f0ed0da08b21aa0caacd5b52c09d52154d2454ceddfaa37e5fb9281023",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "tests": {
+    "viewports": {
+      "exit": 0,
+      "logSha256": "ec0d1b63ddb8ed43621f58bbfe345b2fd9e5262089766985c37936b71566fe0f",
+      "output": "{'viewport': [1366, 768], 'dpr': 1, 'touch': False, 'world': [1366, 768], 'canvas': {'x': 0, 'y': 0, 'width': 1366, 'height': 768, 'top': 0, 'right': 1366, 'bottom': 768, 'left': 0}, 'turtle': 'posed', 'nativeRestored': True}\n{'viewport': [1536, 791], 'dpr': 2.5, 'touch': False, 'world': [2203, 1134], 'canvas': {'x': 0, 'y': 0, 'width': 1536, 'height': 791, 'top': 0, 'right': 1536, 'bottom': 791, 'left': 0}, 'turtle': 'posed', 'nativeRestored': True}\n{'viewport': [1920, 720], 'dpr': 1, 'touch': False, 'world': [1920, 720], 'canvas': {'x': 0, 'y': 0, 'width': 1920, 'height': 720, 'top': 0, 'right': 1920, 'bottom': 720, 'left': 0}, 'turtle': 'posed', 'nativeRestored': True}\n{'viewport': [390, 844], 'dpr': 3, 'touch': True, 'world': [1074, 2325], 'canvas': {'x': 0, 'y': 0, 'width': 390, 'height': 844, 'top': 0, 'right': 390, 'bottom': 844, 'left': 0}, 'turtle': 'posed', 'nativeRestored': True}"
+    },
+    "production": {
+      "exit": 0,
+      "logSha256": "3f9ab78dc28f5a409828745669d7066d0959fbec95468ce12695d55472ab0ec2",
+      "output": "----------------------------------------\nException occurred during processing of request from ('127.0.0.1', 54908)\n----------------------------------------\nException occurred during processing of request from ('127.0.0.1', 54860)\n----------------------------------------\nException occurred during processing of request from ('127.0.0.1', 54794)\nTraceback (most recent call last):\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 697, in process_request_thread\n    self.finish_request(request, client_address)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 362, in finish_request\n    self.RequestHandlerClass(request, client_address, self)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 676, in __init__\n    super().__init__(*args, **kwargs)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 766, in __init__\n    self.handle()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 440, in handle\n    self.handle_one_request()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 428, in handle_one_request\n    method()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 683, in do_GET\n    self.copyfile(f, self.wfile)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 882, in copyfile\n    shutil.copyfileobj(source, outputfile)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py\", line 204, in copyfileobj\n    fdst_write(buf)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 845, in write\n    self._sock.sendall(b)\nConnectionResetError: [Errno 104] Connection reset by peer\n----------------------------------------\nTraceback (most recent call last):\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 697, in process_request_thread\n    self.finish_request(request, client_address)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 362, in finish_request\n    self.RequestHandlerClass(request, client_address, self)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 676, in __init__\n    super().__init__(*args, **kwargs)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 766, in __init__\n    self.handle()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 440, in handle\n    self.handle_one_request()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 428, in handle_one_request\n    method()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 683, in do_GET\n    self.copyfile(f, self.wfile)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 882, in copyfile\n    shutil.copyfileobj(source, outputfile)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py\", line 204, in copyfileobj\n    fdst_write(buf)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 845, in write\n    self._sock.sendall(b)\nBrokenPipeError: [Errno 32] Broken pipe\n----------------------------------------\nTraceback (most recent call last):\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 697, in process_request_thread\n    self.finish_request(request, client_address)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 362, in finish_request\n    self.RequestHandlerClass(request, client_address, self)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 676, in __init__\n    super().__init__(*args, **kwargs)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 766, in __init__\n    self.handle()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 440, in handle\n    self.handle_one_request()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 428, in handle_one_request\n    method()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 683, in do_GET\n    self.copyfile(f, self.wfile)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 882, in copyfile\n    shutil.copyfileobj(source, outputfile)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py\", line 204, in copyfileobj\n    fdst_write(buf)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 845, in write\n    self._sock.sendall(b)\nBrokenPipeError: [Errno 32] Broken pipe\n----------------------------------------\nProduction artifact: layered scene, preserved legacy route, and kitchen lab booted."
+    },
+    "fallback": {
+      "exit": 0,
+      "logSha256": "3bb0b5a20b639960b664242380f7ed95f2e2e4766b0b1179e16f6c5d035fea25",
+      "output": "Sharp GPU unavailable: native full house, waterfall ribbons, shadow receivers, player and pond interaction restored."
+    },
+    "units": {
+      "exit": 0,
+      "logSha256": "773c4fbe2ed394ea99b3fb13205d2f05a94524481405f9693cb074e8b2a0134b",
+      "output": "Passed 73/73; failures: none"
+    },
+    "nested": {
+      "exit": 0,
+      "logSha256": "1f9bb71d4ecf5bf762caa6e951998a5692b8a7b255932d39fe4c4a2b131dbc0f"
+    },
+    "interactions": {
+      "exit": 0,
+      "logSha256": "20a0617b0b390a6c5e58aef75667c0f45c189c8dd5e1bdce22af6602e6edb0aa"
+    }
+  },
+  "quality": {
+    "mean_absolute": 1.377096981729581,
+    "fraction_max_over_10": 0.0361459123272666,
+    "strict_visual_pass": false,
+    "capture": [
+      3840,
+      1978
+    ],
+    "after": {
+      "state": "native-fallback",
+      "hidden": 0
+    },
+    "errors": []
+  },
+  "interactionSteps": [
+    "pointer",
+    "pond feed",
+    "menu open",
+    "menu close",
+    "mug lift",
+    "mug return",
+    "cat pet",
+    "cat release",
+    "frog jump",
+    "frog submerged",
+    "turtle pose",
+    "turtle rest",
+    "orrery turn",
+    "kitchen pan swing",
+    "satellite rotates",
+    "satellite returns",
+    "pointer still active"
+  ],
+  "interactionErrors": [],
+  "nested": [
+    {
+      "lab": false,
+      "url": "http://127.0.0.1:45385/Site/next/?view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite&canvas2d=scene",
+      "state": {
+        "revision": "d12110913da3",
+        "scene": "native-fallback",
+        "stats": null,
+        "preparedCutouts": "617d2b2542c6",
+        "crownAsset": "4f20ac4972f8",
+        "crownMode": "prepared-raw"
+      },
+      "errors": []
+    },
+    {
+      "lab": true,
+      "url": "http://127.0.0.1:45385/Site/next/?view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite-lab&canvas2d=scene",
+      "state": {
+        "revision": "d12110913da3",
+        "scene": "active",
+        "stats": "webgl2",
+        "preparedCutouts": "617d2b2542c6",
+        "crownAsset": "4f20ac4972f8",
+        "crownMode": "prepared-raw"
+      },
+      "errors": []
+    }
+  ],
+  "performanceDisposition": "held: moving throughput and input tails regress despite exact local native artwork"
+}

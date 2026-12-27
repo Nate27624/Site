@@ -734,3 +734,14 @@ fixture timed out because its prior /try/ route omits the expected
 batch parameter; it is not a release pass. The worker held patch
 0c0a493f6876 as a negative control, no source integrated or published.
 The full raw evidence archive is preserved separately for review.
+
+Additional exact staged crown candidate regression checks: 73/73 units,
+17 trusted interactions, all four fullscreen/touch/context-loss shapes,
+staged production smoke and sharp GPU unavailable/native fallback pass.
+The real nested opt-in route resolves the content-hashed prepared raw cap
+in both production-safe fallback and actual software GL, zero page errors.
+The frozen same-pose global comparison still misses strict gate
+(mean 1.3771/255, 3.6146% pixels >10), and all hidden sources return after
+forced context loss. These correctness checks do not reverse the held
+moving-performance decision. Raw consolidated test evidence:
+`results/retained-crown-cap-qualification-20261227.json`.
