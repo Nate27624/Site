@@ -130,3 +130,37 @@ def aggregate(rows,runs):
             "overlap":{k:safe_median(r["trace"]["overlap"]["presentation"][k] for r in subset) for k in ("fps","p95_ms","worst_ms")}}
     return {"complete_five_pair_sample":complete,"lab_gate_pass":complete and not failures,
             "physical_windows_acceptance":"not established by this lab harness","failures":failures,"summary":summaries}
+
+def touch_checks(record):
+    failures=[]
+    def maxval(name,value,limit):
+        if value is None or value>limit:failures.append(f'{name}: {value} > {limit}')
+    def minval(name,value,limit):
+        if value is None or value<limit:failures.append(f'{name}: {value} < {limit}')
+    maxval('shared readiness',record['ready_ms'],2000 if record['cache']=='cold' else 1500)
+    required={'room_ready','shared_ready','pond_feed','menu_open','menu_close'}
+    if record['errors'] or record['fallbacks'] or not required<=record['checks'].keys() or not all(record['checks'].values()) or not record['final']['scene'] or not record['final']['scene']['active']:
+        failures.append('interaction or renderer correctness')
+    p=record['trace']['startup']['presentation']
+    maxval('startup first presentation',p['first_present_ms'],500)
+    maxval('startup long gaps',p['over_100ms'],1)
+    maxval('startup worst gap',p['worst_ms'],150)
+    for phase in ('idle','feed','overlap','quiet'):
+        m=record['trace'][phase]['presentation']
+        if phase!='quiet':minval(phase+' FPS',m['fps'],55)
+        maxval(phase+' p95',m['p95_ms'],33.4)
+        maxval(phase+' p99',m['p99_ms'],50)
+        maxval(phase+' worst',m['worst_ms'],100)
+    return failures
+
+def touch_gate(rows,profiles,runs):
+    result={}
+    for profile in profiles:
+        group=[r for r in rows if r['profile']==profile]
+        expected={(i,c) for i in range(runs) for c in ('cold','warm')}
+        actual={(r['trial'],r['cache']) for r in group}
+        complete=len(group)==2*runs and actual==expected and runs>=5
+        failures=[{'trial':r['trial'],'cache':r['cache'],'reasons':r['failures']} for r in group if r['failures']]
+        result[profile]={'complete_five_pair_sample':complete,'lab_gate_pass':complete and not failures,'failures':failures}
+    return result
+
