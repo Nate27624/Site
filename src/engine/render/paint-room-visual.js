@@ -1,3 +1,4 @@
+import {retainedRoomMotionFor} from './scene-v2/direct-motion.js';
 import {notifyVisualPaint,notifyVisualCompositeTransform} from './visual-paint-signal.js';
 
 // A visual's source owns its pixels. The frame driver advances its state;
@@ -5,7 +6,7 @@ import {notifyVisualPaint,notifyVisualCompositeTransform} from './visual-paint-s
 export function createRoomVisualPainter({setContext,revealVisual,overridePaints=new Map(),profiling,costs}){
  return function paint(o,time,age,forceNative=false){
   const {id,c,w}=o;
-  const motion=o.retainedMotion;
+  const motion=o.retainedMotion??retainedRoomMotionFor(c);
   if(motion){
    motion.update(time,age);motion.restore??=()=>paint(o,motion.time,motion.age,true);
    if(motion.active&&!forceNative){motion.markDirect();revealVisual(o);notifyVisualCompositeTransform(c);return;}

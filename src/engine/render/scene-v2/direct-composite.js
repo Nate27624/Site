@@ -8,6 +8,7 @@ export function projectPartQuad(parentGeometry,local){
 const same=(a,b)=>a?.length===b?.length&&a.every((v,i)=>Math.abs(v-b[i])<1e-5);
 export function createDirectComposite(parent,provider,graph){
  const parts=provider?.parts?.();if(!parts?.length||parts.some(p=>!p.source?.width||!p.source?.height||typeof p.quad!=='function'))return null;
+ const sourceRevision=provider.revision?.();
  const textureKeys=new Map();
  const children=parts.map((part,i)=>{
   if(!textureKeys.has(part.source))textureKeys.set(part.source,parent.id+'/texture-'+i);
@@ -26,5 +27,12 @@ export function createDirectComposite(parent,provider,graph){
   return changed;
  }
  synchronize();for(const c of children)graph.add(c);
- return {children,synchronize,setActive:active=>provider.setActive?.(active),dispose:()=>{provider.setActive?.(false);for(const c of children)graph.remove(c);}};
+ return {children,synchronize,needsRebuild:()=>provider.revision?.()!==sourceRevision,setActive:active=>provider.setActive?.(active),dispose:()=>{provider.setActive?.(false);for(const c of children)graph.remove(c);}};
+}
+
+// Convert an authored source rectangle about its original artwork pivot
+// into normalized parent-local quad coordinates (independent of host size).
+export function localPivotQuad([x,y,w,h],[px,py],angle,[ox,oy,ow,oh]){
+ const c=Math.cos(angle),s=Math.sin(angle);
+ return [[x,y],[x+w,y],[x,y+h],[x+w,y+h]].flatMap(([u,v])=>{const dx=u-px,dy=v-py;return [(px+c*dx-s*dy-ox)/ow,(py+s*dx+c*dy-oy)/oh];});
 }

@@ -227,6 +227,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
     pending.add(r);if(!r.element.getAnimations().some(a=>a.playState==='running'))animations.delete(r);
    }
    for(const r of pending)remeasure(r);pending.clear();
+   if(directComposites&&records.some(r=>r.composite?.needsRebuild()))rebuild=true;
    return rebuild;
   },
   seal(){for(const r of records)if(r.element.id==='layered-kitchen')pending.add(r);},

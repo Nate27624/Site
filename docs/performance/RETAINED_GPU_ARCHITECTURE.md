@@ -326,3 +326,30 @@ error is not solely different phase or world backing density. Close-up
 review shows mainly per-sprite subpixel/sampling differences. Report the
 strict gate failure honestly; actual subjective quality feedback is
 still required. The user's public trial remains pinned and unchanged.
+
+## Fourth retained visual: greenhouse rail and trailing vines
+
+The authored rail cache remains static; its two original hanging foliage
+textures swing around their authored pivots. The optional direct-motion
+provider now attaches to legacy room-art registrations without changing
+that API or the kitchen asset provenance. The shared rail material's image
+load revision invalidates the compound topology before stale immutable
+textures can remain displayed. The native painter still uses its original
+rail, foliage and wave formula; no artwork was substituted.
+
+Twenty-four real software-GL source comparisons (12 samples each light
+and detail) yielded worst mean premultiplied RGB .1305/255 and .0949/255,
+respectively; worst fractions >10 were .258% and .118%. Alpha coverage
+ratios stayed .997–1.002, with zero per-motion texture uploads. The initial
+failed diagnostic had incorrectly constructed the test rectangle's lower
+corner with width instead of height; the corrected fixture compares the
+same non-square dimensions and the original native art. The simulated rail
+load revision invalidated the direct group in both modes. All 65 unit tests
+passed. This removes a full 316×146 primary canvas repaint/upload from the
+retained presentation while leaving the native baseline intact.
+The exact staged `218fa8478d9b` build passed the fourteen trusted inputs,
+with 59 direct compound child nodes across four original room visuals,
+zero interaction errors or fallback, a single graph preparation, and
+536,209 source pixels uploaded per software-GL draw over 142 draws.
+Garden-vines was absent from the top recurring texture uploads. Again,
+these are diagnostic workload counts, not measured Windows FPS.

@@ -1,3 +1,7 @@
+import {attachRetainedRoomMotion} from '../../engine/render/scene-v2/direct-motion.js';
+import {runtimeOptions} from '../../app/runtime-options.js';
+import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
+import {localPivotQuad} from '../../engine/render/scene-v2/direct-composite.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 
@@ -18,11 +22,18 @@ export function registerGreenhouseStructure({registerArt,getContext,setContext,a
 // Derive all glasshouse pieces from a single registration. Only the leaves and
 // pendants move. Frame posts and the terrace edge stay fixed across seams.
 const gardenParts=new Set();
-function gardenPart(id,name,rect,draw){
+function gardenPart(id,name,rect,draw,options={}){
  const [x,y,w,h]=rect;
  const px=u=>Math.round(957+(u-1200)*.824),py=v=>Math.round(82+(v-103)*.824);
  gardenParts.add(id);
- art(id,name,[px(x),py(y),px(x+w)-px(x),py(y+h)-py(y)],rect,draw);
+ const box=[px(x),py(y),px(x+w)-px(x),py(y+h)-py(y)];
+ art(id,name,box,rect,draw);
+ // Legacy art wrapper owns canonical geometry. Attach the motion descriptor
+ // to that same registered surface, rather than changing the shared art API.
+ if(options.retainedMotion&&sceneV2Profile(runtimeOptions.batch)?.directComposites){
+  const c=document.getElementById('layered-'+id);
+  if(c)try{attachRetainedRoomMotion({c,w:box[2],h:box[3],density:c.width/box[2]},options.retainedMotion);}catch(error){console.warn('Using native greenhouse motion',error);}
+ }
 }
 const arch='M1221 296L1221 209Q1226 170 1290 151L1292 137 1300 147 1311 130 1316 141 1331 132 1334 145 1356 141 1363 127 1371 132 1373 119 1383 124 1390 114 1396 122 1408 117 1409 132 1423 128 1425 143 1469 152 1473 135 1483 146 1493 132 1494 144 1513 150 1505 157 1521 168 1517 175Q1549 196 1549 217L1549 308 1454 340Z';
 const leftBed='M1222 307V267L1230 262 1235 243 1254 251 1253 234 1266 239 1277 228 1290 235 1301 224 1310 231 1324 228 1333 235 1346 232 1355 245 1359 263 1370 266 1370 325Z';
@@ -92,9 +103,31 @@ const paintGardenRail=staticTimber(gardenRailBox,()=>{
   timberPost(x,y,top,{major:true,scale:.92,height:y-top+5});
  }
 });
+function gardenVineWave(t,a){return .012*sin(t*.8)+.037*Math.exp(-a)*sin(5*a);}
+let gardenMaterialRevision=0;
+const gardenTimber=document.getElementById('layered-stair-rail-right');
+for(const rail of [gardenTimber,document.getElementById('layered-stair-rail-left')])rail?.addEventListener('load',()=>gardenMaterialRevision++);
+function retainedGardenVines(){
+ let parts=null,revision=-1;
+ return {revision:()=>gardenMaterialRevision,parts(){
+  const next=gardenMaterialRevision;
+  if(!gardenTimber?.complete||!gardenTimber.naturalWidth||!gardenLeaves||!gardenCornerLeaves)return null;
+  if(!parts||next!==revision){
+   revision=next;
+   const [x,y,w,h]=gardenRailBox,rail=document.createElement('canvas');rail.width=w*2;rail.height=h*2;
+   const previous=g,outer=getContext(),ctx=canvas2D(rail);g=ctx;setContext(ctx);ctx.setTransform(2,0,0,2,-x*2,-y*2);
+   try{paintGardenRail();}finally{g=previous;setContext(outer);}
+   parts=[
+   {id:'rail',source:rail,quad:()=>[0,0,1,0,0,1,1,1]},
+   {id:'middle-leaves',source:gardenLeaves,quad:wave=>localPivotQuad([1327,311,101,71],[1367,328],wave,gardenRailBox)},
+   {id:'corner-leaves',source:gardenCornerLeaves,quad:wave=>localPivotQuad([1518,263,68,90],[1539,306],-wave,gardenRailBox)}
+  ];}
+  return parts;
+ },frame:gardenVineWave};
+}
 gardenPart('garden-vines','Trailing vines and garden rail',gardenRailBox,(t,a)=>{
  paintGardenRail();
- const wave=.012*sin(t*.8)+.037*Math.exp(-a)*sin(5*a);
+ const wave=gardenVineWave(t,a);
  if(!gardenLeaves){
   gardenLeaves=document.createElement('canvas');
   gardenLeaves.width=101;gardenLeaves.height=71;
@@ -117,7 +150,7 @@ gardenPart('garden-vines','Trailing vines and garden rail',gardenRailBox,(t,a)=>
   ctx.putImageData(im,0,40);
  }
  pivot(1539,306,-wave,()=>g.drawImage(gardenCornerLeaves,1518,263));
-});
+},{retainedMotion:retainedGardenVines});
  return gardenParts;
 }
 

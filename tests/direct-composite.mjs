@@ -3,12 +3,12 @@ import {createRetainedScene} from '../src/engine/render/scene-v2/retained-scene.
 import {createDirectComposite,projectPartQuad} from '../src/engine/render/scene-v2/direct-composite.js';
 import {blossomBranchQuad} from '../src/rooms/pond/blossom-composite.js';
 const graph=createRetainedScene(),parent={id:'blossom',visible:true,alpha:1,z:2,localZ:0,nestedZ:0,order:4,geometry:[10,20,270,20,10,261,270,261]};
-const source={width:20,height:10};let frame=0;
-const provider={parts:()=>[{id:'base',source,quad:()=>[0,0,1,0,0,1,1,1]},{id:'branch',source,quad:index=>[.1+index*.1,.2,.2+index*.1,.2,.1+index*.1,.3,.2+index*.1,.3]}],frame:()=>frame};
-const group=createDirectComposite(parent,provider,graph);assert.equal(graph.size,2);assert.equal(graph.ordered[0].id,'blossom#base');assert.equal(graph.ordered[1].id,'blossom#branch');
+const source={width:20,height:10};let frame=0,sourceRevision=0;
+const provider={parts:()=>[{id:'base',source,quad:()=>[0,0,1,0,0,1,1,1]},{id:'branch',source,quad:index=>[.1+index*.1,.2,.2+index*.1,.2,.1+index*.1,.3,.2+index*.1,.3]}],frame:()=>frame,revision:()=>sourceRevision};
+const group=createDirectComposite(parent,provider,graph);assert.equal(graph.size,2);assert.equal(group.needsRebuild(),false);assert.equal(graph.ordered[0].id,'blossom#base');assert.equal(graph.ordered[1].id,'blossom#branch');
 assert.equal(graph.takeTextures().length,2);graph.takeGeometry();assert.equal(group.synchronize(),false);
 frame=1;assert.equal(group.synchronize(),true);assert.equal(graph.takeGeometry().length,1);assert.deepEqual(graph.takeTextures(),[]);
 assert.deepEqual(group.children[0].geometry,parent.geometry);assert.deepEqual(projectPartQuad(parent.geometry,[0,0,1,0,0,1,1,1]),parent.geometry);
 const local=blossomBranchQuad([10,20,30,40],[10,20],0);assert.equal(local[0],10/260);assert.equal(local[7],60/241);
-parent.visible=false;assert.equal(group.synchronize(),true);assert.equal(graph.takeGeometry().length,2);assert.equal(graph.ordered.every(r=>!r.visible),true);group.dispose();assert.equal(graph.size,0);
+parent.visible=false;assert.equal(group.synchronize(),true);assert.equal(graph.takeGeometry().length,2);assert.equal(graph.ordered.every(r=>!r.visible),true);sourceRevision++;assert.equal(group.needsRebuild(),true);group.dispose();assert.equal(graph.size,0);
 console.log('Composite parts retain stable textures, branch transforms only dirty geometry; parent visibility and painter order preserved.');
