@@ -15,6 +15,7 @@ from deck_bake_integrity import verify_deck_extension
 from prepared_cutout_integrity import verify_prepared_cutouts
 from workshop_static_effect_integrity import verify_workshop_static_effects
 from study_static_effect_integrity import verify_study_static_effects
+from kitchen_foundation_integrity import verify_kitchen_foundation
 from static_body_atlas_integrity import verify_static_body_atlases
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,6 +35,7 @@ def build(output):
     verify_prepared_cutouts(ROOT)
     verify_workshop_static_effects(ROOT)
     verify_study_static_effects(ROOT)
+    verify_kitchen_foundation(ROOT)
     verify_static_body_atlases(ROOT)
     output = output.resolve()
     if output == ROOT or output in ROOT.parents:

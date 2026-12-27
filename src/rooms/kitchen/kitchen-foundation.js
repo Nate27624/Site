@@ -1,3 +1,5 @@
+import {assetUrl} from '../../app/asset-url.js';
+import {runtimeOptions} from '../../app/runtime-options.js';
 import {registerVisualSurface,notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 export function mountKitchenFoundation({stage,house}){
@@ -12,8 +14,23 @@ function syncBay(){
  bay.hidden=house.hidden||stage.dataset.foundation!=='raw'||!house.complete||!house.naturalWidth;
 }
 let baySource=null;
+const requested=runtimeOptions.measure==='static-foundation-image';
+const rawURL=assetUrl('layered/raw.webp','42');
+let prepared=null,preparedReady=false,preparedFailed=false;
+stage.kitchenFoundationReady=()=>house.hidden||stage.dataset.foundation!=='raw'||baySource===house.src;
+if(requested){
+ prepared=new Image();prepared.decoding='async';prepared.src=assetUrl('layered/prepared-kitchen/foundation.webp');
+ prepared.decode().then(()=>{if(prepared.naturalWidth!==375||prepared.naturalHeight!==223)throw Error('Invalid prepared kitchen floor');preparedReady=true;},()=>{preparedFailed=true;}).catch(()=>{preparedFailed=true;}).finally(buildBay);
+}
 function buildBay(){
  syncBay();if(bay.hidden||baySource===house.src)return;
+ if(requested&&house.currentSrc===rawURL&&!preparedFailed){
+  if(!preparedReady)return;
+  performance.mark('realm-kitchen-foundation-start');
+  const g=canvas2D(bay);g.resetTransform();g.clearRect(0,0,375,223);g.drawImage(prepared,0,0);
+  baySource=house.src;stage.dataset.kitchenFoundationSource='prepared';performance.mark('realm-kitchen-foundation-ready');notifyVisualPaint(bay);return;
+ }
+ stage.dataset.kitchenFoundationSource='native';performance.mark('realm-kitchen-foundation-start');
  const g=canvas2D(bay);g.setTransform(1,0,0,1,-54,-294);
  g.clearRect(54,294,375,223);
  // Carry a single run of travertine from the lounge through the breakfast bar.
@@ -76,8 +93,9 @@ function buildBay(){
  g.fillStyle=fade;g.fillRect(54,294,375,223);
  const east=g.createLinearGradient(329,400,406,400);
  east.addColorStop(0,'white');east.addColorStop(1,'transparent');
- g.fillStyle=east;g.fillRect(54,294,375,223);g.restore();baySource=house.src;notifyVisualPaint(bay)
+ g.fillStyle=east;g.fillRect(54,294,375,223);g.restore();baySource=house.src;performance.mark('realm-kitchen-foundation-ready');notifyVisualPaint(bay)
 }
+if(requested)stage.kitchenFoundationInspectNative=()=>{preparedFailed=true;baySource=null;buildBay();};
 house.addEventListener('load',buildBay);
 new MutationObserver(syncBay).observe(house,{attributes:true,attributeFilter:['style','hidden']});
 return buildBay;

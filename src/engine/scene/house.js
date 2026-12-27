@@ -39,7 +39,7 @@ function visibility(){
 // Room priming can finish before a late host image starts its first paint.
 // A distinct visual-completeness mark waits for the requested foundation
 // pieces as well as furniture and the actual registered source paints.
-stage.realmFoundationPartsReady=()=>loadedHouse==='raw'&&!houseError&&
+stage.realmFoundationPartsReady=()=>loadedHouse==='raw'&&!houseError&&stage.kitchenFoundationReady?.()!==false&&
  (!$('layered-sky-toggle').checked||!skyError&&sky.complete&&sky.naturalWidth>0)&&
  (!$('layered-dome-toggle').checked||domeReady)&&(!$('layered-greenhouse-toggle').checked||greenhouseReady);
 function report(){if(houseError||skyError)return;status.textContent=select.value==='none'?'Architecture hidden':loadedHouse==='raw'?'Raw architecture · '+(greenhouseReady?'observatory and greenhouse':'observatory · greenhouse loading')+' · '+furniture.filter(f=>f.ready).length+'/'+furniture.length+' scene object layers · '+Object.keys(stage.realmDefaults||{}).length+' animated sprites':'Earlier architecture · preview'}

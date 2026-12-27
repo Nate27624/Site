@@ -1,0 +1,18 @@
+{
+  "algorithm": "actual-native-canvas-lossless-v1",
+  "proofRun": 52185814176,
+  "size": [
+    375,
+    223
+  ],
+  "box": [
+    54,
+    294,
+    375,
+    223
+  ],
+  "pixelSHA": "6d19af16fdaa5adc05720232ef87cebbfbf03dfc01887b26bb0dac773c9b86e5",
+  "mediaSHA": "db4ad9ab3a9c2c8b3baec226f2334a7b3583ff203044167f952e966bddd55dce",
+  "rawHouseSHA": "7d794309b388bb3cad00ce3ce2f727112472f3fa189217a21f905db1e7ca545b",
+  "authorSHA": "f2662d42824bc89f4fd00fca9a84160870e7b2e0d62afc3127ffb24284d5844f"
+}
