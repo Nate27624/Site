@@ -8,15 +8,19 @@ export function createRoomVisualPainter({setContext,revealVisual,overridePaints=
   const override=overridePaints.get(id);
   if(override){override(time,age);revealVisual(o);notifyVisualPaint(c);return;}
   const g=o.ctx;setContext(g);
+  // A split visual can explicitly retain its primary source while its
+  // secondary surfaces publish their own changed pixels. Do not mark
+  // its immutable primary texture dirty merely because a child animated.
+  const preservePrimary=!o.hostCrop&&!!o.preservePrimary?.(o);
   if(o.hostCrop){
    g.resetTransform();g.clearRect(0,0,c.width,c.height);
    g.setTransform(o.density,0,0,o.density,-o.hostCrop[0]*o.density,-o.hostCrop[1]*o.density);
   }else{
    g.setTransform(o.density,0,0,o.density,0,0);
-   if(!o.preservePrimary?.(o))g.clearRect(0,0,w,c.height/o.density);
+   if(!preservePrimary)g.clearRect(0,0,w,c.height/o.density);
   }
   g.save();g.lineJoin='round';g.lineCap='round';const started=profiling?performance.now():0;
-  o.draw(time,age);g.restore();revealVisual(o);notifyVisualPaint(c);
+  o.draw(time,age);g.restore();revealVisual(o);if(!preservePrimary)notifyVisualPaint(c);
   if(!profiling)return;
   const elapsed=performance.now()-started;
   const p=costs[id]||(costs[id]={ms:0,max:0,n:0,pixels:c.width*c.height});

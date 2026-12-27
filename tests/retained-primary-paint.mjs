@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {createRoomVisualPainter} from '../src/engine/render/paint-room-visual.js';
+import {registerVisualSurface,notifyVisualPaint,onVisualPaint} from '../src/engine/render/visual-paint-signal.js';
+const c={height:340,width:560},child={height:130,width:470};registerVisualSurface(c);registerVisualSurface(child);
+let clears=0,reveals=0,draws=0,seen=[];const off=onVisualPaint(e=>seen.push(e));
+const ctx={setTransform(){},clearRect(){clears++;},save(){},restore(){}};
+const o={id:'water',c,w:560,density:1,ctx,bankPainted:false,preservePrimary:o=>o.bankPainted,draw(){draws++;this.bankPainted=true;notifyVisualPaint(child);}};
+const paint=createRoomVisualPainter({setContext(){},revealVisual(){reveals++;},profiling:false,costs:{}});
+paint(o,0,0);paint(o,1,1);paint(o,2,2);
+assert.deepEqual(seen,[child,c,child,child]);assert.equal(clears,1);assert.equal(draws,3);assert.equal(reveals,3);
+o.bankPainted=false;paint(o,3,3);assert.deepEqual(seen,[child,c,child,child,child,c]);assert.equal(clears,2);
+o.preservePrimary=undefined;paint(o,4,4);assert.equal(seen.at(-1),c);off();
+console.log('Retained pond bank publishes once, dynamic child keeps publishing, invalidated primary republishes.');

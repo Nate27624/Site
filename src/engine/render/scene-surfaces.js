@@ -37,10 +37,11 @@ export function createSceneSurfaceRegistry({stage,lookup,visuals,defaults,toggle
   }
   // Create on first use when the startup policy requests lazy contexts.
   let context=lazyContext?null:canvas2D(c);
-  visuals.register({id,label,bounds:box,host,room:roomForVisual(id)},{c,w,h,density,enabled,parent,draw,at:-100,
+  const visual=visuals.register({id,label,bounds:box,host,room:roomForVisual(id)},{c,w,h,density,enabled,parent,draw,at:-100,
    get ctx(){return context??=canvas2D(c);},hostCrop,fallBody:pond?.fallBody,fallFlow:pond?.fallFlow,
    fallCrest:pond?.fallCrest,pondSurface:pond?.pondSurface,pondFlight:pond?.pondFlight,cropFallBody,
    presentationSurfaces:[c,...(pond?.surfaces||[])],syncPresentation:pond?.syncPresentation,
    preservePrimary:pond?.preservePrimary,get fallDepth(){return pond?.fallDepth}});
+  if(pond?.pondSurface)c.addEventListener('contextrestored',()=>{visual.bankPainted=false;visual.painted=NaN;visual.next=0;requestRepaint();});
  };
 }
