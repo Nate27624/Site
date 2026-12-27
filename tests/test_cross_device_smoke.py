@@ -40,6 +40,20 @@ WATCH="""(()=>{window.__crossDeviceFallbacks=[];let active=false;
  }).observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['data-scene-v2']});
 })()"""
 
+# Diagnostic only: wrapping a platform method changes timing. Never enable
+# this for acceptance or use the recorded durations as presented-frame FPS.
+DRAW_DIAGNOSTICS="""(()=>{const proto=CanvasRenderingContext2D.prototype,draw=proto.drawImage,rows=new Map();
+ window.__realmCanvasDrawDiagnostics=()=>[...rows.values()].sort((a,b)=>b.ms-a.ms).slice(0,35);
+ proto.drawImage=function(source,...args){
+   if(this.canvas.id!=='realm-v2-scene')return draw.call(this,source,...args);
+   const key=(source.id||source.dataset?.kitchenPart||source.tagName||'bitmap')+' | '+(this.filter||'none');
+   const start=performance.now();
+   try{return draw.call(this,source,...args);}
+   finally{const elapsed=performance.now()-start,r=rows.get(key)||{key,count:0,ms:0,max:0,width:source.width,height:source.height};
+     r.count++;r.ms+=elapsed;r.max=Math.max(r.max,elapsed);rows.set(key,r);}
+ };
+})()"""
+
 def state(page):
     return page.evaluate("""()=>{const w=document.querySelector('#realm-v2-scene'),r=w?.getBoundingClientRect(),s=document.querySelector('#layered-stage');
       const sample=document.createElement('canvas');sample.width=sample.height=32;
@@ -65,6 +79,7 @@ def run(browser,name,w,h,dpr,touch,reduced):
     # Playwright's mobile emulation flag is unsupported by Firefox.
     if touch and engine!='firefox':options['is_mobile']=True
     context=browser.new_context(**options);context.add_init_script(WATCH)
+    if os.environ.get("REALM_DIAGNOSE_CANVAS")=="1":context.add_init_script(DRAW_DIAGNOSTICS)
     try:
         page=context.new_page();errors=[];console_errors=[];requests=[];cache='initial'
         page.on('pageerror',lambda e:errors.append(str(e)))
@@ -114,7 +129,7 @@ def run(browser,name,w,h,dpr,touch,reduced):
         try:
             probe=page.evaluate("""()=>{const s=document.querySelector('#layered-stage');return {
                 url:location.href,ready:document.readyState,stage:s?{...s.dataset}:null,
-                stats:s?.sceneV2Stats?.(),canvas:!!document.querySelector('#realm-v2-scene'),
+                stats:s?.sceneV2Stats?.(),drawDiagnostics:window.__realmCanvasDrawDiagnostics?.(),canvas:!!document.querySelector('#realm-v2-scene'),
                 fonts:document.fonts?.status,images:[...document.images].filter(i=>i.src&&(!i.complete||!i.naturalWidth)).map(i=>({id:i.id,src:i.src,complete:i.complete}))};}""")
         except Exception as diagnostic_error:probe={'diagnostic_error':str(diagnostic_error)}
         print(json.dumps({'engine':engine,'scenario':name,'cache':cache,'pageErrors':errors,'consoleErrors':console_errors,'failedRequests':requests,'probe':probe},default=str),flush=True)
