@@ -3,18 +3,17 @@
 Compared exact staged shared-renderer baseline `6fa8f5d50a72` to
 `9afdb06432d8` (immutable retained runs) on headless Chromium 156 on
 Linux, 1536×791 CSS pixels, DPR 2.5. This is not physical Windows.
-The environment stopped before the last baseline warm visit; 7 of 8
-planned visits returned. One full alternating pair and a second partial
-pair are available. No missing result has been imputed.
+Both alternating cold/warm pairs completed (8 of 8 visits). The run is
+diagnostic, below the five-pair release requirement.
 
 | Visit | Ready ms (base → candidate) | Moving FPS | Idle FPS |
 |---|---:|---:|---:|
 | 0 cold | 1045 → 1666 | 58.05 → 55.48 | 50.09 → 50.65 |
 | 0 warm | 822 → 987 | 57.43 → 56.66 | 31.87 → 30.21 |
 | 1 cold | 802 → 1325 | 56.53 → 55.10 | 52.04 → 52.13 |
-| 1 warm | missing → 887 | missing → 58.43 | missing → 35.53 |
+| 1 warm | 1176 → 887 | 57.29 → 58.43 | 37.56 → 35.53 |
 
-All seven completed visits passed motion, pond feed, menu open/close, and
+All eight completed visits passed motion, pond feed, menu open/close, and
 mug lift/return. The 112-frame actual Canvas2D replay fixture passed;
 76 localized frames, max mean pixel difference 0.01175/255, no missed draws.
 
