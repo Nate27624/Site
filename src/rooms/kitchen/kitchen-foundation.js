@@ -19,7 +19,7 @@ const rawURL=assetUrl('layered/raw.webp','42');
 let prepared=null,preparedReady=false,preparedFailed=false;
 stage.kitchenFoundationReady=()=>house.hidden||stage.dataset.foundation!=='raw'||baySource===house.src;
 if(requested){
- prepared=new Image();prepared.decoding='async';prepared.src=assetUrl('layered/prepared-kitchen/foundation.webp');
+ prepared=new Image();prepared.decoding='async';prepared.src=assetUrl('layered/prepared-kitchen/foundation.png');
  prepared.decode().then(()=>{if(prepared.naturalWidth!==375||prepared.naturalHeight!==223)throw Error('Invalid prepared kitchen floor');preparedReady=true;},()=>{preparedFailed=true;}).catch(()=>{preparedFailed=true;}).finally(buildBay);
 }
 function buildBay(){

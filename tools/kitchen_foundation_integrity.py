@@ -3,7 +3,7 @@ import hashlib,json
 from PIL import Image
 def verify_kitchen_foundation(root):
     folder=root/'assets/layered/prepared-kitchen';meta=json.loads((folder/'foundation.provenance.json').read_text())
-    media=folder/'foundation.webp';sha=lambda data:hashlib.sha256(data).hexdigest()
+    media=folder/'foundation.png';sha=lambda data:hashlib.sha256(data).hexdigest()
     assert sha(media.read_bytes())==meta['mediaSHA']
     assert sha((root/'assets/layered/raw.webp').read_bytes())==meta['rawHouseSHA']
     s=(root/'src/rooms/kitchen/kitchen-foundation.js').read_text()
