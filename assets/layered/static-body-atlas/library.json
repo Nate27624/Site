@@ -1,0 +1,198 @@
+{
+  "url": "layered/static-body-atlas/library.webp",
+  "bytes": 74928,
+  "sha256": "8a5fb5be452e7b86ed48de9faa3cbf0f069dd1ea7f7f603301c90d2408ac0067",
+  "size": [
+    1024,
+    224
+  ],
+  "bodies": [
+    {
+      "id": "library-arch",
+      "rect": [
+        1,
+        1,
+        150,
+        222
+      ]
+    },
+    {
+      "id": "reading-lamp",
+      "rect": [
+        153,
+        1,
+        66,
+        70
+      ]
+    },
+    {
+      "id": "observatory-library",
+      "rect": [
+        221,
+        1,
+        40,
+        100
+      ]
+    },
+    {
+      "id": "library-east",
+      "rect": [
+        263,
+        1,
+        40,
+        100
+      ]
+    },
+    {
+      "id": "open-journal",
+      "rect": [
+        305,
+        1,
+        97,
+        106
+      ]
+    },
+    {
+      "id": "library-recess",
+      "rect": [
+        404,
+        1,
+        89,
+        124
+      ]
+    },
+    {
+      "id": "lectern",
+      "rect": [
+        495,
+        1,
+        97,
+        106
+      ]
+    }
+  ],
+  "hashes": {
+    "library-arch": "39c4975ab1ef8967a28fb5f55df316bd652af113baea1a95e299a5c23fdac8c0",
+    "reading-lamp": "036c9d7fc8fd77040afab1e6a2183fd9361f48310da0ccc817addf8c63862583",
+    "observatory-library": "6d02a689a08ccab9fa60aaedc6a35470dc9b2e97bcaac4d4ae44ca573762b152",
+    "library-east": "8fb0166bc05d7fdf679ebcec6677d5ed79ca72182b7d84da0d77f3cdda403da8",
+    "open-journal": "1868a6df83d4d35973e3f7b676756f977afda6e215d64256f9b9c2f8d6f5602a",
+    "library-recess": "d0998a124028d268faad545663157fd07f71840b5ea02a8f19faaf57d1aba7ce",
+    "lectern": "b7af4b5309fee7d6f97b944e836aa08bbf05bfb25fce50e365cad70ab471c4a0"
+  },
+  "sourceGeometry": [
+    {
+      "id": "library-arch",
+      "z": 430,
+      "box": [
+        503,
+        80,
+        150,
+        222
+      ],
+      "width": 150,
+      "height": 222
+    },
+    {
+      "id": "library-recess",
+      "z": 440,
+      "box": [
+        541,
+        200,
+        89,
+        124
+      ],
+      "width": 89,
+      "height": 124
+    },
+    {
+      "id": "library-ivy",
+      "z": 450,
+      "box": [
+        616,
+        163,
+        47,
+        74
+      ],
+      "width": 47,
+      "height": 74
+    },
+    {
+      "id": "library-vine",
+      "z": 460,
+      "box": [
+        505,
+        124,
+        45,
+        110
+      ],
+      "width": 45,
+      "height": 110
+    },
+    {
+      "id": "reading-lamp",
+      "z": 470,
+      "box": [
+        528,
+        163,
+        66,
+        70
+      ],
+      "width": 66,
+      "height": 70
+    },
+    {
+      "id": "observatory-library",
+      "z": 480,
+      "box": [
+        546,
+        216.2,
+        40,
+        100.8
+      ],
+      "width": 40,
+      "height": 100
+    },
+    {
+      "id": "library-east",
+      "z": 490,
+      "box": [
+        585.25,
+        207.3295,
+        40,
+        100.8
+      ],
+      "width": 40,
+      "height": 100
+    },
+    {
+      "id": "lectern",
+      "z": 500,
+      "box": [
+        542,
+        240,
+        97,
+        106
+      ],
+      "width": 97,
+      "height": 106
+    },
+    {
+      "id": "open-journal",
+      "z": 510,
+      "box": [
+        542,
+        240,
+        97,
+        106
+      ],
+      "width": 97,
+      "height": 106
+    }
+  ],
+  "fixedIds": [
+    "library-recess",
+    "lectern"
+  ],
+  "sourceSHA": "4c8f6e551ebdf35dff17fdbb6acd77e538dc30b6800382723bacb8e73d96471b"
+}

@@ -68,7 +68,7 @@ const registerSurface=createSceneSurfaceRegistry({stage,lookup:$,visuals,default
  splitPond,cropFallBody,lazyContext,holdSurface,requestRepaint:clock.invalidate,effects:runtimeOptions.effects,directComposites:!!sceneV2Profile(runtimeOptions.batch)?.directComposites&&runtimeOptions.gpu!=='1'});
 function sprite(id,label,box,draw,...args){
  const paint=registeredAuthoredSplit({id,draw,lookup:$,getContext:()=>g,setContext:ctx=>{g=ctx},
-  diagnostic:['study-bodies','library-bodies','greenhouse-bodies'].includes(runtimeOptions.measure),effectRoute:runtimeOptions.surface==='offline-static-effects'});
+  diagnostic:['study-bodies','library-bodies','greenhouse-bodies','static-atlas'].includes(runtimeOptions.measure),effectRoute:runtimeOptions.surface==='offline-static-effects'});
  return registerSurface(id,label,box,paint,...args);
 }
 function oval(x,y,w,h,fill,stroke=null,l=1){
