@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright,expect
 from check_native_bistro_fidelity import GATE,QUERY,capture,diff
 from renderer_acceptance import artifact,server_for
 p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True);a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
-info=artifact(a.root);assert info['revision']=='1027402dfc71',info
+info=artifact(a.root);assert info['revision']=='a7cc01bceae2',info
 server=server_for(a.root.resolve());result={'artifact':info,'physicalDeviceVerified':False,'samples':[],'interactions':None,'fullRedrawProofs':[]}
 stage='#layered-stage';names=['workshop','study']
 ids={name:[r['id'] for r in json.loads((a.root/f'assets/layered/{name}-static-effects/provenance.json').read_text())['sourceGeometry']] for name in names}

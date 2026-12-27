@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: candidate
-          ref: bc7da15bb9dcbbb43ee2fda35a67ef7b4026b103
+          ref: 71d8bba7aa0a8564e69cf6c02dec4042c88ebf7a
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
