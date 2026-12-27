@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {createAuthoredEffectController} from '../src/engine/render/authored-effect-controller.js';
+import {visualHitSurface} from '../src/engine/render/static-effect-hit-surface.js';
+const source={width:12,height:20},body={width:12,height:20},calls=[];
+let creates=0;
+const ctx={save(){},restore(){},resetTransform(){},clearRect(){},drawImage(){}};
+const c=createAuthoredEffectController({source,repaint:phase=>calls.push(phase),createCanvas:()=>{creates++;return {};},context:()=>ctx,notify:()=>calls.push('notify')});
+assert.equal(c.phase(),'both');assert.equal(visualHitSurface(source),source);
+assert.throws(()=>c.activate({width:2,height:20}));
+c.activate(body);assert.equal(c.phase(),'effect');assert.deepEqual(calls,['effect','notify']);assert.equal(creates,0);
+c.painted();assert.equal(creates,0);assert.notEqual(visualHitSurface(source),source);assert.equal(creates,1);
+c.restore();assert.equal(c.phase(),'both');assert.deepEqual(calls,['effect','notify','both','notify']);assert.equal(visualHitSurface(source),source);
+let failed=0;const recover=createAuthoredEffectController({source,repaint:phase=>calls.push(phase),createCanvas:()=>({}),context:()=>null,onFailure:()=>failed++});
+recover.activate(body);assert.equal(visualHitSurface(source),source);assert.equal(recover.phase(),'both');assert.equal(failed,1);
+console.log('Authored effect activation and restore preserve synchronous native hit and depth recovery.');

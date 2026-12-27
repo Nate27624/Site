@@ -1,3 +1,5 @@
+import {createAuthoredEffectController} from '../../engine/render/authored-effect-controller.js';
+import {notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {paintWorkshopLining,paintWorkshopMat} from './workshop-static-art.js';
@@ -17,7 +19,41 @@ export function registerWorkshop({registerSprite, registerAddition, getContext, 
 // Keep the masks separate so a moving part never carries wall or floor pixels.
 function labPart(id,label,box,rect,outline,animate,prepare){
  const [x,y,w,h]=rect;
- let part;
+ let part,source,last,controller;
+ const split=animate&&typeof animate==='object';
+ const diagnostic=split&&runtimeOptions.measure==='workshop-bodies';
+ const effectRoute=split&&runtimeOptions.surface==='offline-static-effects';
+ // Same painter order for the normal route; the presentation owner can
+ // switch a split source only after its offline body and foreground art
+ // are ready. No new draw loop, frame clock or per-frame PNG encoding.
+ const render=(phase,now,age,capture=false)=>{
+  g.save();g.scale(box[2]/w,box[3]/h);g.translate(-x,-y);
+  const paint=()=>g.drawImage(part,x,y);
+  try{
+   if(split){if(phase!=='effect')animate.body(now,age,paint);if(phase!=='body')animate.effect(now,age,paint,{capture});}
+   else if(animate)animate(now,age,paint);else paint();
+  }finally{g.restore();}
+ };
+ function repaintFrame(target,phase){
+  if(!last)throw Error('Workshop source frame unavailable');
+  const previous=g,previousContext=getContext(),ctx=canvas2D(target);
+  ctx.save();ctx.resetTransform();ctx.clearRect(0,0,target.width,target.height);
+  ctx.setTransform(last.matrix);ctx.lineJoin='round';ctx.lineCap='round';g=ctx;setContext(ctx);
+  try{render(phase,last.time,last.age,true);}
+  finally{ctx.restore();g=previous;setContext(previousContext);}
+ }
+ function attach(){
+  source=lookup('layered-'+id);
+  if(diagnostic)source.workshopSplitCapture=()=>{
+   const layer=phase=>{const out=document.createElement('canvas');out.width=source.width;out.height=source.height;repaintFrame(out,phase);return out.toDataURL('image/png');};
+   return {body:layer('body'),effect:layer('effect'),time:last.time,age:last.age};
+  };
+  if(effectRoute){
+   controller=createAuthoredEffectController({source,repaint:phase=>repaintFrame(source,phase),createCanvas:()=>document.createElement('canvas'),
+    context:canvas=>canvas2D(canvas,{willReadFrequently:true}),notify:notifyVisualPaint,onFailure:error=>source.dispatchEvent(new CustomEvent('workshop-effect-failure',{detail:String(error)}))});
+   source.workshopEffectController=controller;
+  }
+ }
  sprite(id,label,box,(t,a)=>{
   if(!accents.naturalWidth)return;
   if(!part){
@@ -28,31 +64,9 @@ function labPart(id,label,box,rect,outline,animate,prepare){
    c.drawImage(accents,-880,-630);c.filter='none';
    if(prepare)prepare(c);
   }
-  // Explicit source-over ordering: stationary body then moving effect.
-  // The default renderer paints exactly the same pixels, in the same order.
-  // A build-time lab can extract each part without inventing an idle pose.
-  const split=animate&&typeof animate==='object';
-  const render=(phase,now,age)=>{
-   g.save();g.scale(box[2]/w,box[3]/h);g.translate(-x,-y);
-   const paint=()=>g.drawImage(part,x,y);
-   if(split){if(phase!=='effect')animate.body(now,age,paint);if(phase!=='body')animate.effect(now,age,paint,{capture:phase!=='both'});}
-   else if(animate)animate(now,age,paint);else paint();
-   g.restore();
-  };
-  if(split&&runtimeOptions.measure==='workshop-bodies'){
-   const source=lookup('layered-'+id),matrix=g.getTransform(),time=t,age=a;
-   source.workshopSplitCapture=()=>{
-    const previous=g,previousContext=getContext();
-    function layer(phase){
-     const out=document.createElement('canvas');out.width=source.width;out.height=source.height;
-     const ctx=canvas2D(out);ctx.setTransform(matrix);ctx.lineJoin='round';ctx.lineCap='round';
-     g=ctx;setContext(ctx);render(phase,time,age);return out.toDataURL('image/png');
-    }
-    try{return {body:layer('body'),effect:layer('effect'),time,age};}
-    finally{g=previous;setContext(previousContext);}
-   };
-  }
-  render('both',t,a);
+
+  if(diagnostic||effectRoute){if(!source)attach();last={matrix:g.getTransform(),time:t,age:a};}
+  render(controller?.phase()??'both',t,a);controller?.painted();
  });
 }
 sprite('lab-lining','Workshop • slate brickwork',[680,510,510,177],
