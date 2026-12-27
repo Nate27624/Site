@@ -1,0 +1,58 @@
+name: Windows logical moving effects paired performance
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-logical-effects-performance.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          ref: a5eff7edecc4b4e54582179b311808b3868bd80f
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage exact fidelity-qualified artifact
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+          (cd candidate && npm ci --ignore-scripts && npm run lint && npm run test:unit && python tools/build_site.py --output ../candidate-site) | tee _validation/build.log
+      - name: Trace same artifact and trusted motion in both modes
+        run: |
+          set -eo pipefail
+          python diagnostics/tools/trace_native_logical_effects.py --root candidate-site --out _validation/native --mode native --extra-query kitchenComposite=flat --require-bistro --seconds 6 --hz 12 2>&1 | tee _validation/native.log
+          python diagnostics/tools/trace_native_logical_effects.py --root candidate-site --out _validation/immutable --mode native --extra-query "kitchenComposite=flat&surface=offline-static-effects" --require-bistro --require-workshop --seconds 6 --hz 12 2>&1 | tee _validation/immutable.log
+      - name: Counterbalanced cold and warm paired workloads
+        run: |
+          set -eo pipefail
+          shared='batch=scene-v2-sharp-gpu-composite&canvas2d=scene&kitchenComposite=flat'
+          python diagnostics/tools/compare_native_logical_effects.py --baseline candidate-site --candidate candidate-site --baseline-query "$shared" --candidate-query "$shared&surface=offline-static-effects" --require-bistro-both --rounds 3 --seconds 6 --hz 24 --viewport 1536 791 --dpr 2.5 --out _validation/windows.json 2>&1 | tee _validation/windows.log
+          python diagnostics/tools/compare_native_logical_effects.py --baseline candidate-site --candidate candidate-site --baseline-query "$shared" --candidate-query "$shared&surface=offline-static-effects" --require-bistro-both --rounds 3 --seconds 6 --hz 24 --viewport 1280 720 --dpr 2 --out _validation/compact.json 2>&1 | tee _validation/compact.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-logical-effects-performance-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
