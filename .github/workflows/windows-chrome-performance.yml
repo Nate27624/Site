@@ -1,0 +1,56 @@
+name: Windows Chrome paired performance gate
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/cross-device-integration]
+    paths: [.github/workflows/windows-chrome-performance.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  paired-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Preserve baseline provenance bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 765c455a688ce794153604862b417dcdec31981c
+          path: baseline
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build the pinned shared baseline and exact candidate
+        run: |
+          (cd baseline && npm ci --ignore-scripts && python tools/build_site.py --output ../baseline-site)
+          (cd candidate && npm ci --ignore-scripts && python tools/build_site.py --output ../candidate-site)
+          python -c "import json; assert json.load(open('baseline-site/build-info.json'))['revision']=='6fa8f5d50a72', 'Unexpected pinned baseline bytes'"
+      - name: Install Chrome and test dependencies
+        run: |
+          pip install -r candidate/requirements-dev.txt
+          python -m playwright install chrome
+      - name: Compare actual browser presentations on Windows hosted runner
+        run: |
+          set -o pipefail
+          mkdir -p _validation
+          python candidate/tools/renderer_acceptance.py --baseline baseline-site --candidate candidate-site --baseline-route /try/ --baseline-shared --runs 5 --duration 10 --chrome-channel chrome --output _validation/windows | tee _validation/paired.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-windows-chrome-paired-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
