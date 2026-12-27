@@ -1,0 +1,85 @@
+name: Windows Chrome early-input diagnostic
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-startup-input-diagnostic.yml']
+permissions:
+  contents: read
+
+jobs:
+  hosted-startup:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - name: Preserve exact checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: prior
+          ref: 0210bac1556cf3db1362cfd2700a9db8b404b3dd
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: cpu
+          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install exact build dependencies and Chrome
+        run: |
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+      - name: Stage two exact runtime artifacts
+        run: |
+          set -e
+          set -o pipefail
+          mkdir -p _validation
+          for src in prior cpu; do
+            (cd "$src" && npm ci --ignore-scripts && python tools/build_site.py --output "../$src-site") | tee "_validation/$src-build.log"
+          done
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          expected={
+            'prior': ('57afa6454963','459cf8e4baf3c9d6cbb75b9d61fea8512c1e528964cf2b2f7212577fd8623f00'),
+            'cpu': ('383e47980e0d','6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7'),
+          }
+          for name,(revision,digest) in expected.items():
+            root=Path(name+'-site');info=json.loads((root/'build-info.json').read_text())
+            assert info['revision']==revision and hashlib.sha256((root/info['main']).read_bytes()).hexdigest()==digest,info
+            print(name,revision,digest)
+          PY
+      - name: Fixed schedule pointer input from navigation commit
+        run: |
+          # Actual Chrome on the Windows host, forced SwiftShader for
+          # reproducibility. Not hardware presentation or Intel FPS.
+          set -o pipefail
+          python diagnostics/tools/compare_startup_inputs.py --baseline prior-site --candidate cpu-site --baseline-mode scene-v2-sharp-gpu-lab --baseline-query canvas2d=native --candidate-query canvas2d=scene --chrome-channel chrome --rounds 2 --seconds 8 --hz 10 --out _validation/startup-inputs.json | tee _validation/startup-inputs.log
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          samples=json.loads(Path('_validation/startup-inputs.json').read_text())['samples']
+          assert len(samples)==8 and all(x['active'] and not x['errors'] for x in samples)
+          for r in samples:
+            print(r['round'],r['artifact'],r['cache'],'unique inputs',r['matchedSourceCount'],'first player',r['firstPlayerAfterCommitMs'],'source p95',r['matchedSourceP95Ms'],'worst gap',r['worstGap'],'GPU',r['gpuReady'])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-windows-startup-inputs-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
