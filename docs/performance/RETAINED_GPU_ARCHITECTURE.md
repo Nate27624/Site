@@ -414,3 +414,38 @@ light build passed 17 trusted checks; 67 retained children in eight source
 visuals, 185 software-GL draws with 82,892,152 total source upload pixels
 (~448,066 per draw), no runtime errors or fallback. All 65 unit tests passed.
 This is a further structural reduction, not a physical FPS result.
+
+## Pixel-accurate CSS registration: a significant visual correction
+
+A controlled source experiment compared native Chromium CSS paint against
+an otherwise identical WebGL atlas quad at fractional CSS boxes. Ordinary
+axis-aligned native elements snap their *CSS-pixel* edges before the device
+scale, not their final GPU pixel coordinates. The prior fractional quad
+registration produced outlines/near-one-pixel ghosts across most objects.
+Using nearest CSS edges for unrotated quads preserves the browser's actual
+art registration. The retained canonical geometry proofs still use the
+original unrounded coordinates, and rotated quads remain unchanged.
+
+Actual original sofa and stair rail images at DPR 1 and 2.5: CSS-pixel
+snapping reduced mean color error from .596–.603 to .0047–.0049 for the
+sofa, .130–.134 to .0058–.0060 for the rail. The high-detail monitor image
+improved .437→.354 (DPR1), .391→.084 (DPR2.5), leaving minification as a
+separate issue. Device-pixel snapping alone was not equivalent at DPR2.5.
+The durable six-case fixture tests actual WebGL and native screenshots.
+
+Same live pose, full world raster and CSS-size screenshots after context
+loss: mean 3.101→.9635/255 and fraction >10 12.25%→1.954%. At the bounded
+2.5M world raster the same comparison improved 3.104→1.4638 and
+12.40%→3.839%. Full physical-size screenshot (3840×1978) of the corrected
+build measures .7291/255, 1.354% >10. The strict .2/255 and .5% gate still
+fails; do not claim exact visual equivalence. Visual residuals are especially
+noticeable on transformed dome ribs and tiny high-frequency monitor art.
+This adjustment adds no extra texture samples or new surfaces.
+
+The exact `966e5ba22097` staged retained composite profile passed all 17
+trusted interaction checks, 67 direct children across eight original
+visuals, no runtime error or fallback. All 65 unit tests and six actual
+native-sampling source comparisons passed. Snap is enabled only on the
+experimental retained-composite profiles and dedicated diagnostics; the
+public test and native-quality baseline remain pinned. User's physical
+Windows frame rate is still unverified.

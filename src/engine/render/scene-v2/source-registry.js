@@ -1,5 +1,5 @@
 import {createDirectComposite} from './direct-composite.js';
-import {directRoomProjection,roomGeometryKey,roomSourceId,directBistroProjection,bistroGeometryKey} from './direct-room-node.js';
+import {directRoomProjection,roomGeometryKey,roomSourceId,directBistroProjection,bistroGeometryKey,snapCssQuad} from './direct-room-node.js';
 import {createRetainedScene} from './retained-scene.js';
 import {sourceEffects,sameSourceEffects} from './source-effects.js';
 import {isRegisteredVisual,onVisualPaint,visualComposite,onVisualCompositeTransform} from '../visual-paint-signal.js';
@@ -36,7 +36,7 @@ const same=(a,b)=>a&&b&&a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<.00
 // actual drawable leaf sprites; its nested stack becomes a local z key,
 // rather than a separate browser compositor. The player and accessibility
 // controls remain native above the scene output.
-export function createSceneSourceRegistry({stage,width,height,scope='upper',progressive=false,incremental=false,sharpGpu=false,directComposites=false,objects=[]}){
+export function createSceneSourceRegistry({stage,width,height,scope='upper',progressive=false,incremental=false,sharpGpu=false,directComposites=false,snapNativeGeometry=false,objects=[]}){
  const full=scope==='full',low=full?10:330,high=full?1210:1190;
  const retained=sharpGpu?createRetainedScene():null;
  const authored=sharpGpu?new Map(objects.filter(o=>o.c&&o.definition).map(o=>[o.c,o.definition])):new Map();
@@ -92,6 +92,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
    r.bistroProof=!!bistro&&geometry.every((value,i)=>Math.abs(value-bistro[i])<=.08);r.bistroKey=bistroKey;
    if(r.bistroProof)geometry=bistro;
   }
+  if(snapNativeGeometry)geometry=snapCssQuad(geometry,view,width,height);
   return {z,localZ,nestedZ,inRange,visible,alpha:Number.isFinite(alpha)?Math.max(0,Math.min(1,alpha)):1,
    effects:sharpGpu?sourceEffects(style):null,
    geometry,w,h};

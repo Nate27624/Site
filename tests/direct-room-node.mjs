@@ -26,3 +26,7 @@ assert.deepEqual(directBistroProjection(bistroArgs),[40,60,100,60,40,100,100,100
 assert.equal(directBistroProjection({...bistroArgs,style:{...bistroStyle,translate:'3px'}}),null);
 assert.equal(directBistroProjection({...bistroArgs,element:{...element,style:{...element.style,left:'10%'}}}),null);
 console.log('Canonical bistro atlas rectangle and independent origin project without DOM layout; unsupported edits stay native.');
+const {snapCssQuad}=await import('../src/engine/render/scene-v2/direct-room-node.js');
+const cssView={left:0,top:0,width:600,height:400};
+assert.deepEqual(snapCssQuad([133.24,163.92,1105.04,163.92,133.24,579.84,1105.04,579.84],cssView,1500,1000),[132.5,165,1105,165,132.5,580,1105,580]);
+const oblique=[2,3,100,4,1,54,99,55];assert.equal(snapCssQuad(oblique,cssView,1500,1000),oblique);

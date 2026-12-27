@@ -53,3 +53,12 @@ export function directBistroProjection({element,style,angle,parent,view,width,he
  if(origin.length!==2||!origin.every(Number.isFinite)||!Number.isFinite(angle))return null;
  return projectBistroQuad(box,angle,origin,parent,view,width,height);
 }
+
+// Chromium paints ordinary unrotated CSS image/canvas rectangles at
+// snapped CSS-pixel edges, even on a fractional device pixel ratio. The
+// retained backend must match that registration, not snap GPU pixels.
+export function snapCssQuad(geometry,view,width,height){
+ const sx=width/view.width,sy=height/view.height;
+ if(!geometry||Math.abs(geometry[1]-geometry[3])>.0001||Math.abs(geometry[0]-geometry[4])>.0001)return geometry;
+ return geometry.map((value,i)=>i%2===0?(Math.round(value/sx+view.left)-view.left)*sx:(Math.round(value/sy+view.top)-view.top)*sy);
+}
