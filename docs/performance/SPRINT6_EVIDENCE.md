@@ -98,3 +98,34 @@ resampling was not default-qualified. Require confirmed active pilot
 and complete kitchen settlement before moving measurement. Hold if
 performance is not materially improved and do not promote without visual
 and interaction qualification.
+
+## Native coherent bistro: confirmed structural pilot, still opt-in
+
+[Run 52119638701](https://github.com/Nate27624/Site/actions/runs/52119638701)
+passed all twelve actual ordinary Windows Chrome visits, same exact
+`383e47980e0d` artifact and single query toggle. Both paths stayed native
+fallback with the kitchen fully settled; each flat visit had all 20 bistro
+sources coherently composited at beginning and end. All 3,456 scheduled
+early and moving source events matched, no duplicates; all twelve
+early/moving pair reviews had comparable producer drift.
+
+| Median, six-second phase plus replay completion where applicable | Cold native → flat | Warm native → flat |
+|---|---:|---:|
+| Parked callback count | 302 → 343 | 301 → 343 |
+| Parked callback p95 (ms) | 33.4 → 16.8 | 33.4 → 16.8 |
+| Moving callback count | 306 → 323 | 304 → 330 |
+| Moving callback p95 (ms) | 33.4 → 33.4 | 33.4 → 33.4 |
+| Moving source input p95 (ms) | 33.5 → 33.7 | 30.7 → 30.9 |
+| First visible pointer (ms) | 277 → 244 | 123 → 122 |
+| Fully settled kitchen (ms) | 12,100 → 12,369 | 14,201 → 12,280 |
+
+Parked callback count improves all six paired visits, moving count
+improves all six; moving p95 remains unchanged, input timing mixed.
+These are browser callback counts (not screen FPS). Median startup
+settlement is mixed. No physical Windows result. This is sufficiently
+repeatable to warrant targeted same-page visual proof and compositor
+trace before deciding whether to incorporate this path; not sufficient
+for default promotion. Raw trace archive artifact 17980855382 SHA256
+`5efa01ba8eb5ca158170c6de249ff4157244e4bd2b9da5aa47b89a2b850d4b20`.
+Compact summary in `results/hosted-windows-native-bistro-20261227.json`;
+full raw source-event/RAF traces in archive. No production change.
