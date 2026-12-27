@@ -67,13 +67,14 @@ jobs:
         run: |
           # Actual Chrome on the Windows host, forced SwiftShader for
           # reproducibility. Not hardware presentation or Intel FPS.
+          # Preserve failed or native-fallback startup arms as explicit evidence.
           set -o pipefail
           python diagnostics/tools/compare_startup_inputs.py --baseline prior-site --candidate cpu-site --baseline-mode scene-v2-sharp-gpu-lab --baseline-query canvas2d=native --candidate-query canvas2d=scene --chrome-channel chrome --rounds 2 --seconds 8 --hz 10 --out _validation/startup-inputs.json | tee _validation/startup-inputs.log
           python - <<'PY'
           import json
           from pathlib import Path
           samples=json.loads(Path('_validation/startup-inputs.json').read_text())['samples']
-          assert len(samples)==8 and all(x['active'] and not x['errors'] for x in samples)
+          assert len(samples)==8 and all(x['validGPU'] for x in samples)
           for r in samples:
             print(r['round'],r['artifact'],r['cache'],'unique inputs',r['matchedSourceCount'],'first player',r['firstPlayerAfterCommitMs'],'source p95',r['matchedSourceP95Ms'],'worst gap',r['worstGap'],'GPU',r['gpuReady'])
           PY
