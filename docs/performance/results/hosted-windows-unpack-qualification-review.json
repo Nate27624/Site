@@ -1,0 +1,201 @@
+{
+  "candidate": {
+    "revision": "6afdd99e1bee",
+    "mainSha256": "6295f35327692b8e77806942f7bdad0d00caf2b8336b0509da9d23fd24e7746a"
+  },
+  "gates": {
+    "exactUploadPixels": true,
+    "workloadComplete": true,
+    "fixed-inputComplete": true,
+    "noMaterialHostedMedianRegression": true,
+    "units": true,
+    "interactions": true,
+    "fourViewportNativeRestorations": true,
+    "nestedRoute": true,
+    "windowsAndCompactRetainedVisuals": true,
+    "detailRetainedOrSameNativeFallback": true
+  },
+  "metrics": {
+    "uploadStateCalls": {
+      "baseline": 288,
+      "candidate": 244
+    },
+    "workload": {
+      "drawsPerSecond": {
+        "baseline": 3.5466709656617588,
+        "candidate": 3.351420363868486,
+        "pairs": [
+          {
+            "round": 1,
+            "baseline": 3.5466709656617588,
+            "candidate": 3.351420363868486,
+            "improved": false
+          },
+          {
+            "round": 2,
+            "baseline": 2.9931584948688625,
+            "candidate": 3.2573289902280202,
+            "improved": true
+          },
+          {
+            "round": 3,
+            "baseline": 3.5731687510151153,
+            "candidate": 3.583061889250789,
+            "improved": true
+          }
+        ]
+      },
+      "inputP95Ms": {
+        "baseline": 495.6000000000349,
+        "candidate": 355.1000000000349,
+        "pairs": [
+          {
+            "round": 1,
+            "baseline": 361.19999999995343,
+            "candidate": 355.1000000000349,
+            "improved": true
+          },
+          {
+            "round": 2,
+            "baseline": 654.3000000000466,
+            "candidate": 649.6000000000349,
+            "improved": true
+          },
+          {
+            "round": 3,
+            "baseline": 495.6000000000349,
+            "candidate": 272.29999999998836,
+            "improved": true
+          }
+        ]
+      },
+      "callbackP95Ms": {
+        "baseline": 375,
+        "candidate": 375.09999999999854,
+        "pairs": [
+          {
+            "round": 1,
+            "baseline": 375,
+            "candidate": 375.09999999999854,
+            "improved": false
+          },
+          {
+            "round": 2,
+            "baseline": 296.90000000000146,
+            "candidate": 718.8000000000029,
+            "improved": false
+          },
+          {
+            "round": 3,
+            "baseline": 515.5999999999985,
+            "candidate": 296.90000000000146,
+            "improved": true
+          }
+        ]
+      }
+    },
+    "fixed-input": {
+      "drainWorldDraws": {
+        "baseline": 22.0,
+        "candidate": 23.0,
+        "pairs": [
+          {
+            "round": 1,
+            "baseline": 21,
+            "candidate": 23,
+            "improved": true
+          },
+          {
+            "round": 2,
+            "baseline": 23,
+            "candidate": 23,
+            "improved": false
+          }
+        ]
+      },
+      "coalescedSourceDelayP95Ms": {
+        "baseline": 193.8499999999476,
+        "candidate": 183.79999999993015,
+        "pairs": [
+          {
+            "round": 1,
+            "baseline": 168.29999999998836,
+            "candidate": 197.69999999995343,
+            "improved": false
+          },
+          {
+            "round": 2,
+            "baseline": 219.39999999990687,
+            "candidate": 169.89999999990687,
+            "improved": true
+          }
+        ]
+      },
+      "scheduledCallbackP95Ms": {
+        "baseline": 453.14999999999964,
+        "candidate": 296.7999999999993,
+        "pairs": [
+          {
+            "round": 1,
+            "baseline": 609.2999999999993,
+            "candidate": 296.7999999999993,
+            "improved": true
+          },
+          {
+            "round": 2,
+            "baseline": 297,
+            "candidate": 296.7999999999993,
+            "improved": true
+          }
+        ]
+      },
+      "inputDelayP95Ms": {
+        "baseline": 112.09999999997672,
+        "candidate": 121.85000000000582,
+        "pairs": [
+          {
+            "round": 1,
+            "baseline": 106.40000000002328,
+            "candidate": 119.79999999998836,
+            "improved": false
+          },
+          {
+            "round": 2,
+            "baseline": 117.79999999993015,
+            "candidate": 123.90000000002328,
+            "improved": false
+          }
+        ]
+      }
+    },
+    "unitCount": 73,
+    "interactionCount": 17,
+    "visual": {
+      "windows": {
+        "retainedPair": true,
+        "bothNativeFallback": false,
+        "mean": 0.18873362192450285,
+        "fractionAbove10": 0.004604951339737109,
+        "withinCandidateMargin": true
+      },
+      "compact": {
+        "retainedPair": true,
+        "bothNativeFallback": false,
+        "mean": 0.05413845486111111,
+        "fractionAbove10": 0.0021248372395833333,
+        "withinCandidateMargin": true
+      },
+      "detail": {
+        "retainedPair": false,
+        "bothNativeFallback": true,
+        "mean": 0.16481608072916668,
+        "fractionAbove10": 0.004197862413194444,
+        "withinCandidateMargin": true
+      }
+    }
+  },
+  "physicalDeviceVerified": false,
+  "publicDeploymentAuthorized": false,
+  "prePhysicalReviewStatus": "eligible-for-ordinary-use-review",
+  "note": "This is hosted candidate-to-baseline qualification only. Native-vs-retained strict fidelity and physical laptop feedback remain independent requirements; no deployment."
+}
