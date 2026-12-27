@@ -853,3 +853,29 @@ three exact JavaScript artifacts and passed the new path checks on real
 Windows. Chrome paired software-GL diagnostics, fixed-count coalesced
 input, and the unforced production route remain underway.
 This is Windows OS verification, not the user's physical Intel laptop.
+
+### Equal scheduled input with all coalesced source timestamps
+
+Three independent hosted pairs, five seconds ×24 Hz (120 scheduled
+trusted CDP inputs per arm). Every sample accounts for all 120
+original events through the delivered/coalesced pointer events.
+Exact previously shared pinned runtime 57afa6454963 vs CPU-cutout
+383e47980e0d, same Windows-shaped software-GL viewport. Median
+delivered callbacks 15→21, source-event dispatch p95 659→464 ms
+(-30%), latest cursor dispatch p95 74→46 ms, callback p95
+750→517 ms, drained world draws 25→30. All three pairs improve
+individual coalesced source delay and callback p95, and each
+candidate delivers more callbacks and complete world submissions.
+Together with the previous blocking-travel comparison this supports
+an ordinary Windows test of CPU-cutouts, without a physical 60 FPS
+claim. The real Windows OS diagnostic is separate and still underway.
+
+CPU-cutouts vs table-light 5aaafbc1bd6c on three fresh pairs:
+delivered callbacks 23→20, original source-event p95 428→473 ms,
+latest dispatch p95 44→49 ms, callback p95 517→533 ms, drained
+world draws 34→37. All three deliver all 120 source events; source
+tails worsen in two of three, despite a local texture reduction and
+the prior blocking-travel improvement. Keep table-light isolated,
+not the selected ordinary-use candidate, pending hardware feedback.
+Raw `results/retained-pinned-vs-cpu-fixed-input-20261227.json`
+and `results/retained-table-light-coalesced-fixed-20261227.json`.
