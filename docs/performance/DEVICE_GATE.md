@@ -95,3 +95,30 @@ backpressure. If submissions stay high while presentation falls, inspect
 the compositor and display path. If both fall while main-thread costs are
 small, capture a GPU scheduling trace on the authorized target before
 changing the renderer. Software timing cannot select a Windows default.
+
+## Isolated harness check on runtime 37a92827673e
+
+[Eight visits](results/device-gate-narrow-37a92827673e.json) on a two-core
+Linux cloud host using software GL. Run from the checkout after building:
+
+    python tools/device_gate.py dist dist --lab --narrow --executable /usr/bin/chromium --policy scene native --seconds 2 --rounds 2 --out paired.json
+
+All eight visits stayed active with zero page/HTTP errors recorded and
+no observed context loss. The scene policy requested 130 hints versus
+zero for native. Compare each cold and warm pair independently.
+
+| Order | Cache | Scene ready (s) | Native ready (s) | Scene / native trusted moves |
+|---|---|---:|---:|---:|
+| Scene first | cold | 34.55 | 45.66 | 6 / 5 |
+| Scene first | warm | 27.04 | 28.14 | 6 / 6 |
+| Native first | cold | 38.39 | 46.33 | 5 / 4 |
+| Native first | warm | 33.66 | 29.88 | 5 / 5 |
+
+The median of the four moving per-visit mean backend submission times was
+10.93 ms for scene and 3.68 ms for native. Lower synchronous time did
+not predict faster cold startup. The later warm result reversed direction.
+Only 4–6 trusted moves landed per visit, so the samples cannot rank
+motion quality. These are short software diagnostics at the narrow
+viewport. The hardware gate rejects them. An earlier wide-viewport
+development trial overlapped smoke tests and was discarded. Repeat
+on physical hardware before choosing a policy. No runtime change.
