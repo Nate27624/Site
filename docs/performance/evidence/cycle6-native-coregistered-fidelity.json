@@ -1,0 +1,205 @@
+{
+  "artifact": {
+    "revision": "36580ee28c73",
+    "main": "src/app/main.36580ee28c73.js",
+    "style": "src/styles/site.36580ee28c73.css",
+    "main_sha256": "2cf0dc87fbb23249b73244be8a8bbd12732394d41dbafc05ecdadc9410036a2e",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "physicalDeviceVerified": false,
+  "samples": [
+    {
+      "shape": "windows",
+      "groups": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "garden-table",
+          "members": 2,
+          "paints": 25,
+          "copies": 50,
+          "disabled": false
+        }
+      ],
+      "full": {
+        "size": [
+          3840,
+          1978
+        ],
+        "mean": 0.0015109345157847433,
+        "fractionAbove10": 5.542740984159083e-05,
+        "max": 23
+      },
+      "crops": [
+        {
+          "id": "crystal-cabinet",
+          "metrics": {
+            "size": [
+              141,
+              166
+            ],
+            "mean": 0.20685579196217493,
+            "fractionAbove10": 0.014312569426642741,
+            "max": 22
+          }
+        },
+        {
+          "id": "lounge-media-bay",
+          "metrics": {
+            "size": [
+              169,
+              97
+            ],
+            "mean": 0.08521930092112488,
+            "fractionAbove10": 0.0,
+            "max": 5
+          }
+        },
+        {
+          "id": "garden-table",
+          "metrics": {
+            "size": [
+              134,
+              160
+            ],
+            "mean": 0.051834577114427856,
+            "fractionAbove10": 0.0,
+            "max": 2
+          }
+        },
+        {
+          "id": "mail-post",
+          "metrics": {
+            "size": [
+              228,
+              228
+            ],
+            "mean": 0.07937698779111522,
+            "fractionAbove10": 0.001654355186211142,
+            "max": 23
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "shape": "compact",
+      "groups": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "garden-table",
+          "members": 2,
+          "paints": 17,
+          "copies": 34,
+          "disabled": false
+        }
+      ],
+      "full": {
+        "size": [
+          2560,
+          1440
+        ],
+        "mean": 0.0016587999131944444,
+        "fractionAbove10": 5.072699652777778e-05,
+        "max": 23
+      },
+      "crops": [
+        {
+          "id": "crystal-cabinet",
+          "metrics": {
+            "size": [
+              103,
+              121
+            ],
+            "mean": 0.2030008826125331,
+            "fractionAbove10": 0.011794912942309235,
+            "max": 23
+          }
+        },
+        {
+          "id": "lounge-media-bay",
+          "metrics": {
+            "size": [
+              123,
+              71
+            ],
+            "mean": 0.08046108630100385,
+            "fractionAbove10": 0.0,
+            "max": 4
+          }
+        },
+        {
+          "id": "garden-table",
+          "metrics": {
+            "size": [
+              98,
+              116
+            ],
+            "mean": 0.05187074829931973,
+            "fractionAbove10": 0.0,
+            "max": 2
+          }
+        },
+        {
+          "id": "mail-post",
+          "metrics": {
+            "size": [
+              166,
+              166
+            ],
+            "mean": 0.08320027096337156,
+            "fractionAbove10": 0.0014515894904920889,
+            "max": 19
+          }
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "interactions": {
+    "trustedMailbox": true,
+    "authoredPaintsContinue": true,
+    "editorRestore": true,
+    "editorExit": true,
+    "errors": []
+  }
+}

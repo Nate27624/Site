@@ -434,3 +434,22 @@ the browser compositor did not do fewer quads. Combined with mixed
 ordinary frame timing, hold the legacy bands, do not integrate.
 Raw ZIP 17990935613 SHA256
 `d79e6bfb47f2b7bb875cd940ffb5a26622be14d1970650a4f9e5cd0706bb74dc`.
+
+### Actual co-registered candidate visual and interaction proof
+
+[Run 52146007525](https://github.com/Nate27624/Site/actions/runs/52146007525)
+validated artifact `36580ee28c73` on hosted Windows Chrome. All four
+registered groups active, 14 original canvases represented by 4 canvases;
+original sources and geometry restore in editor and re-enter correctly.
+Matched device screenshots at 3840×1978 and 2560×1440 have full mean
+0.00151/0.00166 out of 255; pixels above 10 differ by 0.00554%/0.00507%.
+Largest local crop mean 0.207/0.203 (cabinet). Visually inspected all four
+matched Windows crops; no conspicuous texture or placement change.
+Trusted mailbox open/close, continuing authored paints and editor
+restore/exit passed, no page errors. Raw archive 17990264744 SHA256
+`b9e7f398f7b90d2f6668c093964e1399b5d08d411ea1360eeb3d24049554e390`.
+Same-artifact baseline versus groups (both with verified bistro),
+structural trace followed by 12 counterbalanced ordinary visits,
+[run 52149162043](https://github.com/Nate27624/Site/actions/runs/52149162043)
+now running. No proof yet of composite or frame pacing improvement;
+no release or physical-device claim.
