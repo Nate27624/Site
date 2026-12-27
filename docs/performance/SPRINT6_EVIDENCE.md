@@ -453,3 +453,35 @@ structural trace followed by 12 counterbalanced ordinary visits,
 [run 52149162043](https://github.com/Nate27624/Site/actions/runs/52149162043)
 now running. No proof yet of composite or frame pacing improvement;
 no release or physical-device claim.
+
+### Co-registered group compositor reduction, mixed ordinary timing
+
+[Run 52149162043](https://github.com/Nate27624/Site/actions/runs/52149162043)
+used the same exact artifact in both arms and qualified bistro both.
+All 12 visits valid, all 3,456 trusted scheduled inputs accounted for;
+11/12 producer pairs comparable (warm pair 3 early baseline had a
+producer stall); all six moving pairs comparable. Four groups stayed
+active, while baseline had none. Native trace 77,421 quads / 387
+display draws → 74,515 / 392 = 200.05→190.09 quads/draw (−5.0%).
+Texture property pushes/commit 34,152/377→30,534/381 = 90.59→80.14
+(−11.5%); display inclusive ~5.49 s both, function calls inclusive
+0.852→0.913 s. Serial trace p95 input 34.2→21.6 ms but producer
+drift also improved 21.33→16 ms. Ordinary moving callback p95
+cold 16.7 both, warm 16.8 both; callback counts cold 386→383,
+warm 381→383. Input p95 cold 27.4→29.2, warm 38.8→33.8 ms.
+Cold settle 8.08→8.63 s, first pointer 218→215 ms; warm settle
+8.58→8.08 s, first pointer 98→103 ms. Source count reduction
+is now reflected in actual software-compositor counts, but no clear
+ordinary pacing gain; hold four-group variant. Garden group refreshed
+57 times/114 additional full copies in six seconds while all other
+groups remained static. One tightly scoped follow-up: remove the
+hot garden group, wait until native kitchen settlement before starting
+quiet grouping, and repeat fidelity and comparable workloads. No
+additional scene layer work until that evidence is in.
+Raw archive 17991089023 SHA256
+`38e393446b085e1de717cde132dd6f908a063a81339b23de5826e9e4831ccf20`.
+[Quiet groups follow-up 52152713204](https://github.com/Nate27624/Site/actions/runs/52152713204)
+keeps 12 source canvases in three exact groups, preserving the original
+garden canvas. Build is pinned to qualified bistro source and a
+branch-local patch; CI validates lint/unit, device pose and trusted
+mailbox interaction, trace, then paired ordinary workload. No release.

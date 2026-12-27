@@ -1,0 +1,1499 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "36580ee28c73",
+      "main": "src/app/main.36580ee28c73.js",
+      "style": "src/styles/site.36580ee28c73.css",
+      "main_sha256": "2cf0dc87fbb23249b73244be8a8bbd12732394d41dbafc05ecdadc9410036a2e",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "36580ee28c73",
+      "main": "src/app/main.36580ee28c73.js",
+      "style": "src/styles/site.36580ee28c73.css",
+      "main_sha256": "2cf0dc87fbb23249b73244be8a8bbd12732394d41dbafc05ecdadc9410036a2e",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "physicalDeviceVerified": false,
+  "summaries": [
+    {
+      "cache": "cold",
+      "role": "baseline",
+      "count": 3,
+      "early": {
+        "callbackP95Ms": 33.40000000000009,
+        "worstGapMs": 150,
+        "matchedSourceP95Ms": 47.800000000046566,
+        "latestEventP95Ms": 37.09999999997672
+      },
+      "parked": {
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 16.80000000000109,
+        "matchedSourceP95Ms": null,
+        "latestEventP95Ms": null
+      },
+      "moving": {
+        "callbackP95Ms": 16.700000000000728,
+        "worstGapMs": 33.39999999999782,
+        "matchedSourceP95Ms": 27.400000000023283,
+        "latestEventP95Ms": 27.400000000023283
+      },
+      "scenePainted": 1273,
+      "kitchenReady": 807.9000000000233,
+      "kitchenPresented": 808,
+      "nativeKitchenSettledMs": 8082.799999999988,
+      "firstVisibleAfterCommitMs": 218.18369140621508
+    },
+    {
+      "cache": "cold",
+      "role": "candidate",
+      "count": 3,
+      "early": {
+        "callbackP95Ms": 33.40000000000009,
+        "worstGapMs": 133.29999999999995,
+        "matchedSourceP95Ms": 43.90000000002328,
+        "latestEventP95Ms": 36.09999999997672
+      },
+      "parked": {
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 16.80000000000109,
+        "matchedSourceP95Ms": null,
+        "latestEventP95Ms": null
+      },
+      "moving": {
+        "callbackP95Ms": 16.700000000000728,
+        "worstGapMs": 33.400000000001455,
+        "matchedSourceP95Ms": 29.199999999953434,
+        "latestEventP95Ms": 28.699999999953434
+      },
+      "scenePainted": 1211.4000000000233,
+      "kitchenReady": 756,
+      "kitchenPresented": 756.0999999999767,
+      "nativeKitchenSettledMs": 8633,
+      "firstVisibleAfterCommitMs": 214.7216796875
+    },
+    {
+      "cache": "warm",
+      "role": "baseline",
+      "count": 3,
+      "early": {
+        "callbackP95Ms": 33.399999999999636,
+        "worstGapMs": 116.59999999999997,
+        "matchedSourceP95Ms": 48,
+        "latestEventP95Ms": 36.70000000001164
+      },
+      "parked": {
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 16.80000000000109,
+        "matchedSourceP95Ms": null,
+        "latestEventP95Ms": null
+      },
+      "moving": {
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.400000000001455,
+        "matchedSourceP95Ms": 38.800000000046566,
+        "latestEventP95Ms": 37.29999999998836
+      },
+      "scenePainted": 706.9000000000233,
+      "kitchenReady": 436.29999999998836,
+      "kitchenPresented": 436.29999999998836,
+      "nativeKitchenSettledMs": 8578.200000000012,
+      "firstVisibleAfterCommitMs": 98.25747070310172
+    },
+    {
+      "cache": "warm",
+      "role": "candidate",
+      "count": 3,
+      "early": {
+        "callbackP95Ms": 33.39999999999998,
+        "worstGapMs": 116.6,
+        "matchedSourceP95Ms": 34.59999999997672,
+        "latestEventP95Ms": 30.100000000034925
+      },
+      "parked": {
+        "callbackP95Ms": 16.700000000000728,
+        "worstGapMs": 33.29999999999927,
+        "matchedSourceP95Ms": null,
+        "latestEventP95Ms": null
+      },
+      "moving": {
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.400000000001455,
+        "matchedSourceP95Ms": 33.79999999998836,
+        "latestEventP95Ms": 33.79999999998836
+      },
+      "scenePainted": 703.9000000000233,
+      "kitchenReady": 397.79999999998836,
+      "kitchenPresented": 397.79999999998836,
+      "nativeKitchenSettledMs": 8076,
+      "firstVisibleAfterCommitMs": 103.03598632814828
+    }
+  ],
+  "pairedProducerReview": [
+    {
+      "cache": "cold",
+      "pair": 1,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        14.999999999986358,
+        14.999999999986358
+      ],
+      "sourceP95Ms": [
+        47.800000000046566,
+        43.90000000002328
+      ],
+      "callbackP95Ms": [
+        33.40000000000009,
+        33.40000000000009
+      ]
+    },
+    {
+      "cache": "cold",
+      "pair": 1,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        15.000000000043201,
+        21.333333333302562
+      ],
+      "sourceP95Ms": [
+        30.5,
+        31.29999999998836
+      ],
+      "callbackP95Ms": [
+        16.700000000000728,
+        16.799999999999272
+      ]
+    },
+    {
+      "cache": "cold",
+      "pair": 2,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        15.99999999996271,
+        14.999999999986358
+      ],
+      "sourceP95Ms": [
+        39.5,
+        39.600000000034925
+      ],
+      "callbackP95Ms": [
+        33.40000000000009,
+        33.400000000000546
+      ]
+    },
+    {
+      "cache": "cold",
+      "pair": 2,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        15.000000000043201,
+        15.99999999996271
+      ],
+      "sourceP95Ms": [
+        23.5,
+        29.199999999953434
+      ],
+      "callbackP95Ms": [
+        16.700000000000728,
+        16.700000000000728
+      ]
+    },
+    {
+      "cache": "cold",
+      "pair": 3,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        14.999999999986358,
+        15.99999999996271
+      ],
+      "sourceP95Ms": [
+        54.20000000001164,
+        43.90000000002328
+      ],
+      "callbackP95Ms": [
+        33.400000000000034,
+        33.40000000000009
+      ]
+    },
+    {
+      "cache": "cold",
+      "pair": 3,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        14.999999999986358,
+        15.000000000043201
+      ],
+      "sourceP95Ms": [
+        27.400000000023283,
+        20.29999999998836
+      ],
+      "callbackP95Ms": [
+        16.799999999999272,
+        16.700000000000728
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 1,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        14.999999999986358,
+        16.000000000019554
+      ],
+      "sourceP95Ms": [
+        48,
+        31.20000000001164
+      ],
+      "callbackP95Ms": [
+        33.399999999999636,
+        33.40000000000009
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 1,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        20.33333333332621,
+        15.000000000043201
+      ],
+      "sourceP95Ms": [
+        38.800000000046566,
+        28.900000000023283
+      ],
+      "callbackP95Ms": [
+        16.799999999999272,
+        16.799999999999272
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 2,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        15.99999999996271,
+        15.99999999996271
+      ],
+      "sourceP95Ms": [
+        35.800000000046566,
+        43.90000000002328
+      ],
+      "callbackP95Ms": [
+        33.30000000000018,
+        33.39999999999998
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 2,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        15.000000000043201,
+        14.999999999986358
+      ],
+      "sourceP95Ms": [
+        27.400000000023283,
+        33.79999999998836
+      ],
+      "callbackP95Ms": [
+        16.700000000000728,
+        16.799999999999272
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 3,
+      "phase": "early",
+      "comparable": false,
+      "driftP95Ms": [
+        139.99999999998636,
+        14.999999999986358
+      ],
+      "sourceP95Ms": [
+        173.39999999996508,
+        34.59999999997672
+      ],
+      "callbackP95Ms": [
+        33.40000000000009,
+        33.399999999999636
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 3,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        20.33333333332621,
+        14.999999999986358
+      ],
+      "sourceP95Ms": [
+        39.5,
+        34.39999999990687
+      ],
+      "callbackP95Ms": [
+        33.39999999999782,
+        16.700000000000728
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "pair": 1,
+      "role": "baseline",
+      "cache": "cold",
+      "valid": true,
+      "settled": null,
+      "endstate": null,
+      "settlement": 8411.200000000012,
+      "firstVisible": 205.56474609376164,
+      "moving": {
+        "callbackCount": 387,
+        "callbackP95Ms": 16.700000000000728,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": 30.5,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394667.7817454,
+          "driftP95Ms": 15.000000000043201,
+          "elapsedMs": 6484.000000000037
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 30.5
+      },
+      "early": {
+        "callbackCount": 316,
+        "callbackP95Ms": 33.40000000000009,
+        "worstGapMs": 133.29999999999995,
+        "latestEventP95Ms": 43.79999999998836,
+        "events": 137,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394653.1051352,
+          "driftP95Ms": 14.999999999986358,
+          "elapsedMs": 6483.99999999998
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 47.800000000046566
+      },
+      "parked": {
+        "callbackCount": 360,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 16.80000000000109,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      }
+    },
+    {
+      "pair": 1,
+      "role": "baseline",
+      "cache": "warm",
+      "valid": true,
+      "settled": null,
+      "endstate": null,
+      "settlement": 7219.700000000012,
+      "firstVisible": 295.6453613281483,
+      "moving": {
+        "callbackCount": 381,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": 38.800000000046566,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394688.3266578,
+          "driftP95Ms": 20.33333333332621,
+          "elapsedMs": 6483.99999999998
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 38.800000000046566
+      },
+      "early": {
+        "callbackCount": 327,
+        "callbackP95Ms": 33.399999999999636,
+        "worstGapMs": 116.59999999999997,
+        "latestEventP95Ms": 36.70000000001164,
+        "events": 137,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394674.4879546,
+          "driftP95Ms": 14.999999999986358,
+          "elapsedMs": 6483.99999999998
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 48
+      },
+      "parked": {
+        "callbackCount": 360,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 16.80000000000109,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      }
+    },
+    {
+      "pair": 1,
+      "role": "candidate",
+      "cache": "cold",
+      "valid": true,
+      "settled": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "garden-table",
+          "members": 2,
+          "paints": 24,
+          "copies": 48,
+          "disabled": false
+        }
+      ],
+      "endstate": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "garden-table",
+          "members": 2,
+          "paints": 132,
+          "copies": 264,
+          "disabled": false
+        }
+      ],
+      "settlement": 8500.700000000012,
+      "firstVisible": 214.7216796875,
+      "moving": {
+        "callbackCount": 383,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": 29.5,
+        "events": 141,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394710.7188256,
+          "driftP95Ms": 21.333333333302562,
+          "elapsedMs": 6500
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 31.29999999998836
+      },
+      "early": {
+        "callbackCount": 309,
+        "callbackP95Ms": 33.40000000000009,
+        "worstGapMs": 116.70000000000005,
+        "latestEventP95Ms": 36.09999999997672,
+        "events": 137,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394695.6088784,
+          "driftP95Ms": 14.999999999986358,
+          "elapsedMs": 6500
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 43.90000000002328
+      },
+      "parked": {
+        "callbackCount": 360,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 16.80000000000109,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      }
+    },
+    {
+      "pair": 1,
+      "role": "candidate",
+      "cache": "warm",
+      "valid": true,
+      "settled": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "garden-table",
+          "members": 2,
+          "paints": 21,
+          "copies": 42,
+          "disabled": false
+        }
+      ],
+      "endstate": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "garden-table",
+          "members": 2,
+          "paints": 129,
+          "copies": 258,
+          "disabled": false
+        }
+      ],
+      "settlement": 8076,
+      "firstVisible": 107.03085937502328,
+      "moving": {
+        "callbackCount": 381,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": 28.900000000023283,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394732.1577497,
+          "driftP95Ms": 15.000000000043201,
+          "elapsedMs": 6484.000000000037
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 28.900000000023283
+      },
+      "early": {
+        "callbackCount": 320,
+        "callbackP95Ms": 33.40000000000009,
+        "worstGapMs": 100.10000000000002,
+        "latestEventP95Ms": 28.800000000046566,
+        "events": 140,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394717.442269,
+          "driftP95Ms": 16.000000000019554,
+          "elapsedMs": 6484.000000000037
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 31.20000000001164
+      },
+      "parked": {
+        "callbackCount": 360,
+        "callbackP95Ms": 16.700000000000728,
+        "worstGapMs": 16.80000000000109,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      }
+    },
+    {
+      "pair": 2,
+      "role": "candidate",
+      "cache": "cold",
+      "valid": true,
+      "settled": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "garden-table",
+          "members": 2,
+          "paints": 37,
+          "copies": 74,
+          "disabled": false
+        }
+      ],
+      "endstate": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "garden-table",
+          "members": 2,
+          "paints": 145,
+          "copies": 290,
+          "disabled": false
+        }
+      ],
+      "settlement": 9905.900000000023,
+      "firstVisible": 259.4129394531483,
+      "moving": {
+        "callbackCount": 381,
+        "callbackP95Ms": 16.700000000000728,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": 28.699999999953434,
+        "events": 143,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394756.0155342,
+          "driftP95Ms": 15.99999999996271,
+          "elapsedMs": 6483.99999999998
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 29.199999999953434
+      },
+      "early": {
+        "callbackCount": 304,
+        "callbackP95Ms": 33.400000000000546,
+        "worstGapMs": 133.29999999999995,
+        "latestEventP95Ms": 35.29999999998836,
+        "events": 138,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394739.454787,
+          "driftP95Ms": 14.999999999986358,
+          "elapsedMs": 6483.99999999998
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 39.600000000034925
+      },
+      "parked": {
+        "callbackCount": 359,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.399999999999636,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      }
+    },
+    {
+      "pair": 2,
+      "role": "candidate",
+      "cache": "warm",
+      "valid": true,
+      "settled": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "garden-table",
+          "members": 2,
+          "paints": 20,
+          "copies": 40,
+          "disabled": false
+        }
+      ],
+      "endstate": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "garden-table",
+          "members": 2,
+          "paints": 128,
+          "copies": 256,
+          "disabled": false
+        }
+      ],
+      "settlement": 7908.299999999988,
+      "firstVisible": 103.03598632814828,
+      "moving": {
+        "callbackCount": 388,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 16.80000000000291,
+        "latestEventP95Ms": 33.79999999998836,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394777.3192797,
+          "driftP95Ms": 14.999999999986358,
+          "elapsedMs": 6468.000000000018
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 33.79999999998836
+      },
+      "early": {
+        "callbackCount": 316,
+        "callbackP95Ms": 33.39999999999998,
+        "worstGapMs": 116.69999999999999,
+        "latestEventP95Ms": 43,
+        "events": 143,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394762.754864,
+          "driftP95Ms": 15.99999999996271,
+          "elapsedMs": 6483.99999999998
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 43.90000000002328
+      },
+      "parked": {
+        "callbackCount": 359,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.29999999999927,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      }
+    },
+    {
+      "pair": 2,
+      "role": "baseline",
+      "cache": "cold",
+      "valid": true,
+      "settled": null,
+      "endstate": null,
+      "settlement": 8082.799999999988,
+      "firstVisible": 218.18369140621508,
+      "moving": {
+        "callbackCount": 386,
+        "callbackP95Ms": 16.700000000000728,
+        "worstGapMs": 33.39999999999782,
+        "latestEventP95Ms": 23.5,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394799.2820463,
+          "driftP95Ms": 15.000000000043201,
+          "elapsedMs": 6500
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 23.5
+      },
+      "early": {
+        "callbackCount": 318,
+        "callbackP95Ms": 33.40000000000009,
+        "worstGapMs": 150,
+        "latestEventP95Ms": 36,
+        "events": 138,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394784.6339164,
+          "driftP95Ms": 15.99999999996271,
+          "elapsedMs": 6500
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 39.5
+      },
+      "parked": {
+        "callbackCount": 360,
+        "callbackP95Ms": 16.700000000000728,
+        "worstGapMs": 16.80000000000109,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      }
+    },
+    {
+      "pair": 2,
+      "role": "baseline",
+      "cache": "warm",
+      "valid": true,
+      "settled": null,
+      "endstate": null,
+      "settlement": 8578.200000000012,
+      "firstVisible": 98.25747070310172,
+      "moving": {
+        "callbackCount": 386,
+        "callbackP95Ms": 16.700000000000728,
+        "worstGapMs": 33.29999999999927,
+        "latestEventP95Ms": 27.400000000023283,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394821.2803638,
+          "driftP95Ms": 15.000000000043201,
+          "elapsedMs": 6468.000000000018
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 27.400000000023283
+      },
+      "early": {
+        "callbackCount": 348,
+        "callbackP95Ms": 33.30000000000018,
+        "worstGapMs": 116.69999999999999,
+        "latestEventP95Ms": 34.90000000002328,
+        "events": 142,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394806.0401425,
+          "driftP95Ms": 15.99999999996271,
+          "elapsedMs": 6500
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 35.800000000046566
+      },
+      "parked": {
+        "callbackCount": 360,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 16.80000000000109,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      }
+    },
+    {
+      "pair": 3,
+      "role": "baseline",
+      "cache": "cold",
+      "valid": true,
+      "settled": null,
+      "endstate": null,
+      "settlement": 7906.600000000035,
+      "firstVisible": 300.45683593751164,
+      "moving": {
+        "callbackCount": 386,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.30000000000109,
+        "latestEventP95Ms": 27.400000000023283,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394843.0734975,
+          "driftP95Ms": 14.999999999986358,
+          "elapsedMs": 6468.000000000018
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 27.400000000023283
+      },
+      "early": {
+        "callbackCount": 314,
+        "callbackP95Ms": 33.400000000000034,
+        "worstGapMs": 150,
+        "latestEventP95Ms": 37.09999999997672,
+        "events": 130,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394828.5732431,
+          "driftP95Ms": 14.999999999986358,
+          "elapsedMs": 6468.000000000018
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 54.20000000001164
+      },
+      "parked": {
+        "callbackCount": 360,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.30000000000109,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      }
+    },
+    {
+      "pair": 3,
+      "role": "baseline",
+      "cache": "warm",
+      "valid": true,
+      "settled": null,
+      "endstate": null,
+      "settlement": 10338.299999999988,
+      "firstVisible": 89.35952148435172,
+      "moving": {
+        "callbackCount": 339,
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 49.89999999999782,
+        "latestEventP95Ms": 37.29999999998836,
+        "events": 141,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394866.806043,
+          "driftP95Ms": 20.33333333332621,
+          "elapsedMs": 6516.00000000002
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 39.5
+      },
+      "early": {
+        "callbackCount": 309,
+        "callbackP95Ms": 33.40000000000009,
+        "worstGapMs": 83.39999999999998,
+        "latestEventP95Ms": 194.70000000001164,
+        "events": 132,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394849.8180406,
+          "driftP95Ms": 139.99999999998636,
+          "elapsedMs": 6483.99999999998
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 173.39999999996508
+      },
+      "parked": {
+        "callbackCount": 358,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.399999999999636,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      }
+    },
+    {
+      "pair": 3,
+      "role": "candidate",
+      "cache": "cold",
+      "valid": true,
+      "settled": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "garden-table",
+          "members": 2,
+          "paints": 26,
+          "copies": 52,
+          "disabled": false
+        }
+      ],
+      "endstate": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "garden-table",
+          "members": 2,
+          "paints": 134,
+          "copies": 268,
+          "disabled": false
+        }
+      ],
+      "settlement": 8633,
+      "firstVisible": 212.64316406246508,
+      "moving": {
+        "callbackCount": 389,
+        "callbackP95Ms": 16.700000000000728,
+        "worstGapMs": 16.80000000000291,
+        "latestEventP95Ms": 20.29999999998836,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394889.5284493,
+          "driftP95Ms": 15.000000000043201,
+          "elapsedMs": 6484.000000000037
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 20.29999999998836
+      },
+      "early": {
+        "callbackCount": 301,
+        "callbackP95Ms": 33.40000000000009,
+        "worstGapMs": 133.29999999999995,
+        "latestEventP95Ms": 40.5,
+        "events": 138,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394874.2821567,
+          "driftP95Ms": 15.99999999996271,
+          "elapsedMs": 6468.9999999999945
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 43.90000000002328
+      },
+      "parked": {
+        "callbackCount": 359,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 16.80000000000109,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      }
+    },
+    {
+      "pair": 3,
+      "role": "candidate",
+      "cache": "warm",
+      "valid": true,
+      "settled": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "garden-table",
+          "members": 2,
+          "paints": 22,
+          "copies": 44,
+          "disabled": false
+        }
+      ],
+      "endstate": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "garden-table",
+          "members": 2,
+          "paints": 130,
+          "copies": 260,
+          "disabled": false
+        }
+      ],
+      "settlement": 8177.399999999965,
+      "firstVisible": 90.199951171875,
+      "moving": {
+        "callbackCount": 383,
+        "callbackP95Ms": 16.700000000000728,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": 34.39999999990687,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394911.1429932,
+          "driftP95Ms": 14.999999999986358,
+          "elapsedMs": 6468.000000000075
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 34.39999999990687
+      },
+      "early": {
+        "callbackCount": 340,
+        "callbackP95Ms": 33.399999999999636,
+        "worstGapMs": 116.6,
+        "latestEventP95Ms": 30.100000000034925,
+        "events": 140,
+        "producer": {
+          "count": 144,
+          "epoch": 1798394896.3246999,
+          "driftP95Ms": 14.999999999986358,
+          "elapsedMs": 6484.000000000037
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 34.59999999997672
+      },
+      "parked": {
+        "callbackCount": 358,
+        "callbackP95Ms": 16.700000000000728,
+        "worstGapMs": 33.5,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      }
+    }
+  ],
+  "structural": {
+    "native": {
+      "artifact": {
+        "revision": "36580ee28c73",
+        "main": "src/app/main.36580ee28c73.js",
+        "style": "src/styles/site.36580ee28c73.css",
+        "main_sha256": "2cf0dc87fbb23249b73244be8a8bbd12732394d41dbafc05ecdadc9410036a2e",
+        "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+      },
+      "input": {
+        "scheduled": 72,
+        "producerDriftP95Ms": 21.333333333359406,
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 34.19999999998254
+      },
+      "before": null,
+      "after": null,
+      "events": [
+        {
+          "process": "GPU Process",
+          "thread": "VizCompositorThread",
+          "event": "Display::DrawAndSwap",
+          "inclusive_ms": 5490.39,
+          "count": 387
+        },
+        {
+          "process": "GPU Process",
+          "thread": "VizCompositorThread",
+          "event": "SoftwareRenderer::DoDrawQuad",
+          "inclusive_ms": 5223.1,
+          "count": 77421
+        },
+        {
+          "process": "Renderer",
+          "thread": "CrRendererMain",
+          "event": "FunctionCall",
+          "inclusive_ms": 851.58,
+          "count": 1241
+        }
+      ],
+      "texturePushes": 34152,
+      "commits": 377
+    },
+    "flat": {
+      "artifact": {
+        "revision": "36580ee28c73",
+        "main": "src/app/main.36580ee28c73.js",
+        "style": "src/styles/site.36580ee28c73.css",
+        "main_sha256": "2cf0dc87fbb23249b73244be8a8bbd12732394d41dbafc05ecdadc9410036a2e",
+        "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+      },
+      "input": {
+        "scheduled": 72,
+        "producerDriftP95Ms": 15.999999999991132,
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 21.60000000000582
+      },
+      "before": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "garden-table",
+          "members": 2,
+          "paints": 24,
+          "copies": 48,
+          "disabled": false
+        }
+      ],
+      "after": [
+        {
+          "id": "mail-post",
+          "members": 6,
+          "paints": 1,
+          "copies": 6,
+          "disabled": false
+        },
+        {
+          "id": "lounge-media-bay",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "crystal-cabinet",
+          "members": 3,
+          "paints": 1,
+          "copies": 3,
+          "disabled": false
+        },
+        {
+          "id": "garden-table",
+          "members": 2,
+          "paints": 81,
+          "copies": 162,
+          "disabled": false
+        }
+      ],
+      "events": [
+        {
+          "process": "GPU Process",
+          "thread": "VizCompositorThread",
+          "event": "Display::DrawAndSwap",
+          "inclusive_ms": 5497.59,
+          "count": 392
+        },
+        {
+          "process": "GPU Process",
+          "thread": "VizCompositorThread",
+          "event": "SoftwareRenderer::DoDrawQuad",
+          "inclusive_ms": 5228.18,
+          "count": 74515
+        },
+        {
+          "process": "Renderer",
+          "thread": "CrRendererMain",
+          "event": "FunctionCall",
+          "inclusive_ms": 912.58,
+          "count": 1321
+        }
+      ],
+      "texturePushes": 30534,
+      "commits": 381
+    }
+  }
+}
