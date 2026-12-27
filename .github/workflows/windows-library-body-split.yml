@@ -1,0 +1,51 @@
+name: Library authored static bodies and animation continuity
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-library-body-split.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          ref: 1b4cbc33d95882e0954b3eb1e91d3541316bec35
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage exact library split
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+          (cd candidate && npm ci --ignore-scripts && npm run lint && npm run test:unit && python tools/build_site.py --output ../candidate-site) | tee _validation/build.log
+      - name: Prove invariant timber and journal body with real hover and click
+        run: |
+          set -eo pipefail
+          python diagnostics/tools/prove_library_body_split.py --root candidate-site --out _validation/proof 2>&1 | tee _validation/proof.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: library-body-split-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
