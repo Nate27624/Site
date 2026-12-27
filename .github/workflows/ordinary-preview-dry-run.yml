@@ -1,0 +1,79 @@
+name: Verify ordinary-use preview packaging without deployment
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/ordinary-preview-dry-run.yml']
+permissions:
+  contents: read
+jobs:
+  preview-dry-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: research
+          ref: 205df238cd39792c5d25c74dd71fa811fdb2ab42
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: main-publisher
+          ref: 7b37c0b630e52344640b35e3fa25b9714b33724f
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: production
+          ref: 437766acb6b438876588564189b5f07975892765
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: native-beta
+          ref: a6eb4aba6e295b34c78b93bffa7011c01f146dcd
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: gpu-trial
+          ref: 0210bac1556cf3db1362cfd2700a9db8b404b3dd
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: cpu-candidate
+          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build the exact four pinned sources
+        run: |
+          set -eo pipefail
+          mkdir -p _validation staging
+          pip install -r diagnostics/requirements-dev.txt
+          (cd production && npm ci --ignore-scripts && python tools/build_site.py --output ../staging/_site) | tee _validation/root.log
+          (cd native-beta && npm ci --ignore-scripts && python tools/build_site.py --output ../staging/_preview) | tee _validation/native-beta.log
+          (cd gpu-trial && npm ci --ignore-scripts && python tools/build_site.py --output ../staging/_gpu) | tee _validation/gpu-trial.log
+          (cd cpu-candidate && npm ci --ignore-scripts && python tools/build_site.py --output ../staging/_next) | tee _validation/cpu.log
+      - name: Apply the reviewed proposal only to a scratch copy of the publisher
+        run: |
+          set -eo pipefail
+          cp main-publisher/.github/workflows/publish-beta-preview.yml _validation/baseline.yml
+          (cd main-publisher && git apply --check ../research/docs/performance/experiments/ordinary-use-cpu-preview-proposal.patch && git apply ../research/docs/performance/experiments/ordinary-use-cpu-preview-proposal.patch)
+          cp main-publisher/.github/workflows/publish-beta-preview.yml _validation/proposal.yml
+          python -m playwright install --with-deps chromium
+      - name: Verify all existing bytes remain exact; boot new and existing staged paths
+        run: |
+          set -eo pipefail
+          python diagnostics/tools/verify_preview_proposal.py --baseline-workflow _validation/baseline.yml --proposal-workflow _validation/proposal.yml --staging-dir staging --out _validation/result.json --smoke | tee _validation/result.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ordinary-preview-dry-run-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
