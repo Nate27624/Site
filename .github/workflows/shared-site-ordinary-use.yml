@@ -1,0 +1,60 @@
+name: Shared site candidate ordinary-use cross-platform smoke
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/shared-site-ordinary-use.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            scenarios: windows,compact,wide,phone
+          - os: macos-latest
+            scenarios: compact,wide,phone
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - name: Preserve exact checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          ref: 49b146855b46e4364dac669805eacc8071db0b95
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage exact shared candidate
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+          (cd candidate && npm ci --ignore-scripts && python tools/build_site.py --output ../candidate-site) | tee _validation/build.log
+      - name: Trusted ordinary use, no forced software GL
+        run: |
+          set -eo pipefail
+          python diagnostics/tools/check_shared_ordinary_use.py --root candidate-site --out _validation/smoke --scenarios "${{ matrix.scenarios }}" 2>&1 | tee _validation/smoke.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shared-ordinary-use-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
