@@ -13,3 +13,12 @@ const extra=record('a2',288,160);extra.textureId='a';a.textureId='a';
 probe.update([a,extra],[],new Map());probe.update([a,extra],[{record:a,rect:[5,5,4,4]}],new Map());assert.equal(stats().pixels,2*4096);
 probe.update([a,extra],[],new Map([[a.element,{u:50,v:50,rx:20,ry:20,alpha:.4}]]));assert.equal(stats().pixels,4*4096);
 console.log('Conservative damage union tracks texture, old/new geometry, removal, shared texture and shadow changes.');
+
+const shared=createDamageProbe(512,256),stable=[a,extra];
+shared.update(stable,[],new Map(),stable);
+shared.update(stable,[],new Map(),[]);
+assert.equal(shared.stats().tiles[64].last.pixels,0);
+a.geometry=a.geometry.map((v,i)=>i%2?v+64:v);a.geometryRevision++;
+const plan=shared.update(stable,[],new Map(),[a]);
+assert.ok(plan.coverage>0&&plan.coverage<1&&plan.rectangles.length>0);
+console.log('Stable retained order shares explicit geometry dirty events without rescanning.');

@@ -1,6 +1,7 @@
 import {rocketExhaustCrop} from '../../engine/render/host-crop.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
+import {windmillArtBox,windmillWorldBox,windmillAngle,createWindmillTiles,paintWindmill,createWindmillMotion} from './windmill-motion.js';
 
 function createExteriorTile(getContext,setContext,enter) {
  return (x,y,w,h,paint)=>{
@@ -12,26 +13,14 @@ function createExteriorTile(getContext,setContext,enter) {
  };
 }
 
-export function registerWindmill({registerArt,getContext,setContext,atlas,cut,pivot}) {
- const {sin,PI}=Math,tau=2*PI;let g;
- const enter=context=>{g=context;};
- const art=bindDrawRegistration(registerArt,4,getContext,enter);
- const exteriorTile=createExteriorTile(getContext,setContext,enter);
-// Keep the rooftop mast and its painted hub fixed while rotating only
-// the blades. Capture these little tiles once, not the atlas every paint.
-let windmillMast,windmillBlades,windmillHub;
-art('windmill','Rooftop windmill',[56,1,91,119],[126,-4,110,144],t=>{
- if(!windmillBlades){
-  windmillMast=exteriorTile(173,49,15,75,()=>cut('M178 53L182.5 53 186 119Q181 123 175 120Z'));
-  windmillBlades=exteriorTile(141,4,86,81,()=>cut('M175.33 45.33Q163.33 38.33 163.33 10.67Q166.67 2.67 178.67 30L179.67 44 185.67 50Q199.33 43.67 221.67 57.67Q222.67 62.67 201.67 60.33L186.33 53 182 55 175.67 55.33Q162.67 72 149.67 81.33Q142 81.33 156.33 63.33L166 55 174 52Z'));
-  windmillHub=exteriorTile(175,45,12,12,()=>{
-   g.beginPath();g.arc(181,51,4.5,0,tau);g.clip();g.drawImage(atlas,0,0);
-  });
- }
- g.drawImage(windmillMast,173,49,15,75);
- pivot(181,51,t*.56+.18*sin(t*.58),()=>g.drawImage(windmillBlades,141,4,86,81));
- g.drawImage(windmillHub,175,45,12,12);
-});
+export function registerWindmill({registerArt,getContext,atlas}) {
+ let g,tiles;
+ const art=bindDrawRegistration(registerArt,4,getContext,context=>{g=context;});
+ // The native painter and retained mesh consume the same three original
+ // texture crops and the exact same uninterrupted blade angle.
+ art('windmill','Rooftop windmill',windmillWorldBox,windmillArtBox,t=>{
+  tiles??=createWindmillTiles(atlas);paintWindmill(g,tiles,windmillAngle(t));
+ },{retainedMotion:()=>createWindmillMotion(()=>tiles)});
 }
 
 export function registerSky({registerArt,getContext,setContext,cyan,cut,halo,path,star}) {

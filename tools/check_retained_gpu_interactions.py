@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for,artifact
 
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--reduced',action='store_true');p.add_argument('--composite',action='store_true');p.add_argument('--paced',action='store_true');p.add_argument('--mode',help='Override the experimental renderer profile');a=p.parse_args();a.output.parent.mkdir(parents=True,exist_ok=True)
+p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--reduced',action='store_true');p.add_argument('--composite',action='store_true');p.add_argument('--paced',action='store_true');p.add_argument('--mode',help='Override the experimental renderer profile');p.add_argument('--validate-world',action='store_true');p.add_argument('--composite-sources',type=int,default=12);p.add_argument('--composite-nodes',type=int,default=80);a=p.parse_args();a.output.parent.mkdir(parents=True,exist_ok=True)
 server=server_for(a.root.resolve());result={'artifact':artifact(a.root),'softwareGL':True,'steps':[],'errors':[]}
 def save():a.output.write_text(json.dumps(result,indent=2)+'\n')
 try:
@@ -20,14 +20,17 @@ try:
   def point(x,y):return rect['x']+x*rect['width']/1344,rect['y']+y*rect['height']/756
   def step(name,condition):
    page.wait_for_function(condition,timeout=20000)
-   if a.paced and not a.reduced:
+   if (a.paced or a.validate_world) and not a.reduced:
     previous=stage.evaluate('s=>s.sceneV2Stats().drawCalls');page.wait_for_function("n=>document.querySelector('#layered-stage').sceneV2Stats().drawCalls>n",arg=previous,timeout=20000)
    state=page.evaluate("""()=>{const s=document.querySelector('#layered-stage');return {stats:s.sceneV2Stats(),fallbacks:window.gpuFallback,shadows:s.sceneV2ShadowSamples?.size??0,visiblePlayer:!document.querySelector('#layered-player').hidden};}""")
+   if a.validate_world:
+    proof=stage.evaluate('s=>s.sceneV2ValidateWorld()');state['worldProof']=proof
+    assert proof and proof['channels']==0,(name,proof)
    result['steps'].append({'name':name,**state});save();print(name,state['stats']['active'],state['stats']['failure'],state['stats']['retained'],flush=True)
    assert state['stats']['active'] and not state['fallbacks'] and state['visiblePlayer'],state
-   if a.mode in ('scene-v2-sharp-gpu-crop-lab','scene-v2-sharp-gpu-damage-lab'):assert state['stats']['cropCount']>=1,state
+   if a.mode in ('scene-v2-sharp-gpu-crop-lab','scene-v2-sharp-gpu-damage-lab','scene-v2-sharp-gpu-partial-world-lab','scene-v2-sharp-gpu-stencil-world-lab','scene-v2-sharp-gpu-preserved-world-lab'):assert state['stats']['cropCount']>=1,state
    if a.paced:assert state['stats']['pacing']['supported'] and state['stats']['pacing']['fencesIssued']>0,state
-   if a.composite:assert state['stats']['registry']['compositeNodes']==77 and state['stats']['registry']['compositeSources']==11,state
+   if a.composite:assert state['stats']['registry']['compositeNodes']==a.composite_nodes and state['stats']['registry']['compositeSources']==a.composite_sources,state
   page.mouse.move(*point(480,420));step('pointer',"!document.querySelector('#layered-player').hidden")
   page.mouse.click(*point(298,574));step('pond feed',"document.querySelector('#layered-stage').dataset.pondFeeding==='true'")
   trigger=page.locator('#daily-deep-dive').locator('.trigger').bounding_box();page.mouse.move(trigger['x']+trigger['width']/2,trigger['y']+trigger['height']/2);step('menu open',"document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open")

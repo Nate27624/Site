@@ -1,0 +1,158 @@
+{
+  "artifact": {
+    "revision": "9759cfd15b8d",
+    "main": "src/app/main.9759cfd15b8d.js",
+    "style": "src/styles/site.9759cfd15b8d.css",
+    "main_sha256": "5d73adff03e9eef8d8605740f5bbfcf256cbb525699f020095257ce7c44f8390",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "viewport": [
+    1536,
+    791
+  ],
+  "dpr": 2.5,
+  "softwareGL": true,
+  "phases": [
+    {
+      "phase": "parked",
+      "elapsedMs": 5858.776733999548,
+      "damage": {
+        "samples": 33,
+        "tiles": {
+          "64": {
+            "medianCoverage": 0.36070742077702284,
+            "p95Coverage": 0.4787571221222303,
+            "medianScissors": 28,
+            "p95Scissors": 32,
+            "last": {
+              "pixels": 606208,
+              "coverage": 0.24265771943181536,
+              "scissorRects": 22
+            }
+          },
+          "128": {
+            "medianCoverage": 0.49187375560503116,
+            "p95Coverage": 0.6295984071744398,
+            "medianScissors": 11,
+            "p95Scissors": 13,
+            "last": {
+              "pixels": 933888,
+              "coverage": 0.3738240542598237,
+              "scissorRects": 10
+            }
+          },
+          "256": {
+            "medianCoverage": 0.6820649411056432,
+            "p95Coverage": 0.8132312759336515,
+            "medianScissors": 4,
+            "p95Scissors": 6,
+            "last": {
+              "pixels": 1441792,
+              "coverage": 0.5771318732432366,
+              "scissorRects": 4
+            }
+          }
+        }
+      },
+      "atlasPixels": 8036395,
+      "cropCount": 2,
+      "active": true,
+      "failure": null,
+      "errors": []
+    },
+    {
+      "phase": "moving",
+      "elapsedMs": 6418.263537998428,
+      "damage": {
+        "samples": 37,
+        "tiles": {
+          "64": {
+            "medianCoverage": 0.36070742077702284,
+            "p95Coverage": 0.5000716515317817,
+            "medianScissors": 25,
+            "p95Scissors": 31,
+            "last": {
+              "pixels": 614400,
+              "coverage": 0.24593687780251558,
+              "scissorRects": 25
+            }
+          },
+          "128": {
+            "medianCoverage": 0.5312236560534336,
+            "p95Coverage": 0.6427150406572407,
+            "medianScissors": 11,
+            "p95Scissors": 15,
+            "last": {
+              "pixels": 917504,
+              "coverage": 0.36726573751842323,
+              "scissorRects": 13
+            }
+          },
+          "256": {
+            "medianCoverage": 0.7082982080712449,
+            "p95Coverage": 0.8132312759336515,
+            "medianScissors": 3,
+            "p95Scissors": 6,
+            "last": {
+              "pixels": 1572864,
+              "coverage": 0.6295984071744398,
+              "scissorRects": 4
+            }
+          }
+        }
+      },
+      "atlasPixels": 8036395,
+      "cropCount": 2,
+      "active": true,
+      "failure": null,
+      "errors": []
+    },
+    {
+      "phase": "feeding",
+      "elapsedMs": 5988.611998000124,
+      "damage": {
+        "samples": 35,
+        "tiles": {
+          "64": {
+            "medianCoverage": 0.3082408868458195,
+            "p95Coverage": 0.4771175429368802,
+            "medianScissors": 27,
+            "p95Scissors": 31,
+            "last": {
+              "pixels": 372736,
+              "coverage": 0.14920170586685944,
+              "scissorRects": 15
+            }
+          },
+          "128": {
+            "medianCoverage": 0.4656404886394295,
+            "p95Coverage": 0.6295984071744398,
+            "medianScissors": 11,
+            "p95Scissors": 15,
+            "last": {
+              "pixels": 638976,
+              "coverage": 0.2557743529146162,
+              "scissorRects": 10
+            }
+          },
+          "256": {
+            "medianCoverage": 0.7082982080712449,
+            "p95Coverage": 0.8132312759336515,
+            "medianScissors": 3,
+            "p95Scissors": 6,
+            "last": {
+              "pixels": 1048576,
+              "coverage": 0.41973227144962655,
+              "scissorRects": 6
+            }
+          }
+        }
+      },
+      "atlasPixels": 8036395,
+      "cropCount": 2,
+      "active": true,
+      "failure": null,
+      "errors": []
+    }
+  ]
+}

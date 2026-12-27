@@ -857,3 +857,134 @@ clipping polygon, not a hand-estimated bounding box: 41,963 of 61,100
 source pixels per full motion update (31.3% less transfer). Food in flight
 remains its own surface. Test the actual native pixels in idle and feeding
 states rather than assuming that the polygon model alone is sufficient.
+
+## Actual scene damage coverage and partial framebuffer experiment
+
+The exact retained source graph now reports conservative world damage from
+changed source texels, old/new geometry, stacking, removal and receiver
+shadows. This is a diagnostic of affected pixels, not an assumption that
+all rendering can be cached. The actual Windows-shaped scene had median
+128-pixel-tile coverage 49.2% parked, 53.1% moving and 46.6% while feeding
+the koi; 11 coalesced rectangles median, 13–15 p95. 64-pixel tiles covered
+31–36% but required 25–28 rectangles, and 256-pixel tiles 68–71% with 3–4.
+This justified a controlled partial world proof.
+
+The opt-in experiment keeps one WebGL canvas, one retained atlas, one
+ordered scene and a transparent persistent color framebuffer. On changes,
+only old/new dirty tiles are cleared and replayed, then the whole world
+is blitted to the presentation buffer. The native waterfall, cursor and
+menus are unchanged. Tile plans use a conservative command-overhead proxy
+and fall back to full replay for broad damage.
+
+The initial small actual GL fixture was byte-exact, including updates,
+hidden/visible sprites, motion/rotation, z-order and external patches.
+More importantly, **all 17 trusted actual-world interaction states** in
+artifact a9f8dad38213 were byte-exact against a complete GPU replay of
+the identical pose. The test deliberately reads the retained target and
+replays an identical full draw, not a screenshot of a different clock
+time. Native fallback restored all sources, and a physical-sized same
+pose remained comparable to the existing bounded GPU quality result.
+
+The initial scissored replay nevertheless did not win overall in three
+paired software-GL windows using exactly the same artifact. It rerendered
+only 1.16–1.25 million of 2.50 million world pixels per draw, but needed
+~11 scissor draws plus a full blit. Parked world submissions 6.29→5.01/s,
+moving 4.95→4.78/s; callback p95 467→533 ms and 617→683 ms respectively,
+moving input p95 644→798 ms. Parked/moving callback medians improved but
+the tails and completed animated-world throughput did not. **Do not
+enable the scissor approach by default.** Validate a single ordered draw
+with a stencil union, then measure if the extra presentation copy is
+worthwhile. Use the same dirty geometry events for both the vertex
+updates and the damage plan rather than repeatedly scanning all nodes.
+
+Raw: `retained-actual-damage-20261227.json`,
+`retained-partial-world-pixels-20261227.json`,
+`retained-partial-world-workload-20261227.json`.
+
+The follow-up stencil mask avoids repeated vertex replay: clear the
+coalesced rectangles' color and stencil, then draw the ordered atlas
+**once** with the stencil union and blit. The damage selector now consumes
+the same explicit geometry-dirty event batch as the vertex updater and
+caches topology lookup tables. Mutable receiver-shadow values are copied
+when comparing revisions so changes cannot be missed. Exact artifact
+9100ba3ec738 passed the 11-stage small GL proof and all 17 actual-world
+interaction replays with **zero differing channels**; 408 world draws
+used 408 draw commands and 4,581 region clears. Same-pose native fallback
+at 3840×1978 had mean 1.420/255, 3.706% pixels differing by >10, with
+zero hidden source layers. The existing strict quality gate remains open;
+this is not a public release or a physical Windows result.
+
+The same temporal source-region helper now drives both kitchen wisteria
+falling-petal effects. All 134 consecutive actual paints of each source
+in both light and detail modes were contained within the published
+footprints, including wrap events. Median transfer is 3.1% of the old
+source rectangle and maximum below 3.9%, preserving the original motion
+and paint. Together with pond regions the 17-input artifact averaged
+~306 thousand uploaded pixels per draw; previous similar crop candidate
+averaged ~337 thousand (different draw counts, not a matched timing
+claim).
+
+Raw exact stencil actual-world replay proof:
+`retained-stencil-world-pixels-20261227.json`.
+
+Stencil replay still lost throughput in three matched software-GL
+comparisons with the full crop renderer: parked world draws/s
+5.57→4.31 and p95 483→650 ms; moving draws/s 5.20→3.43 and p95
+517→950 ms, input p95 606→936 ms. It used one atlas draw but still had
+~11 clears and a full presentation blit. The stencil FBO is therefore
+also isolated, not selected by default. To distinguish a copy cost from
+the damage algorithm, an explicit preserved-default-buffer lab requests
+WebGL buffer preservation and stencil on **the same canvas**, avoiding
+the extra color target and explicit blit. This may still impose a browser
+copy or other retention overhead and therefore requires a separate
+measurement, not a performance assumption.
+
+Preserved mode passed the 11-stage small pixel fixture and exact artifact
+332a5d8eebb6 all 17 real scene replays, zero different channels. It made
+456 world submissions, 456 ordered atlas draws, and 0 explicit blits,
+with 450 partial and 6 complete world refreshes. No new native display
+surface or OS-specific renderer is involved. None of these damage
+experiments has been deployed.
+
+Raw: `retained-stencil-world-workload-20261227.json`,
+`retained-damage-fixture-pixels-20261227.json`,
+`retained-preserved-world-pixels-20261227.json`.
+
+The preserved-buffer benchmark was mixed and did not solve moving lag:
+parked submissions 5.81→5.88/s and p95 467→483 ms; moving submissions
+5.12→4.14/s, callback p95 833→967 ms, trusted input p95 810→992 ms.
+The zero-blit experiment is therefore also rejected as a default.
+These matched software-GL diagnostics show the cost of adding extra
+partial-render bookkeeping/clears on the actual scene; hardware results
+could differ, but these are not grounds to introduce more complexity
+into a production renderer. Future clean candidates should retain the
+proved source-work reductions and archive the negative experimental
+paths rather than accumulate them in the primary renderer.
+
+Raw: `retained-preserved-world-workload-20261227.json`.
+
+## Rooftop windmill and bounded raster calibration
+
+The windmill's exact original crop paths, source textures, and rotation
+law are now owned by one room motion module. Native rendering uses the
+same three cached two-density mast/blade/hub stamps; the retained GPU
+mode moves their geometry rather than repainting the full windmill
+surface each animation frame. Actual local pixel comparisons across 12
+poses at both raster densities show maximum mean 0.106/255 (light) and
+0.056/255 (detail), maximum >10 fraction 0.434%/0.090% respectively and
+alpha coverage within 0.13% of native. All animated draws had zero
+texture uploads. The actual world advanced direct frames without new
+native paints and restored current native motion on context loss.
+
+Raw: `retained-windmill-pixels-20261227.json`.
+
+A separate quality-budget calibration kept the same scene, 60 Hz target
+and renderer, varying only maximum world backing pixels. At the
+Windows-shaped 3840×1978 physical capture, the 2.5M crop path had about
+1.42/255 mean difference and 3.7% pixels over 10 versus its exact native
+pose. 1.8M (1869×962 internal) measured 1.809/255 and 5.454%; 1.6M
+(1762×907) 1.964/255 and 6.199%. Both remain opt-in laboratory modes,
+not different Windows/Mac products. Any use of a lower budget requires
+a meaningful actual workload win and visual review; never pay for
+performance by freezing animation or again deploying a visibly grainy
+scene. Raw: `retained-quality-budget-fidelity-20261227.json`.

@@ -1,0 +1,454 @@
+{
+  "artifact": {
+    "revision": "9100ba3ec738",
+    "main": "src/app/main.9100ba3ec738.js",
+    "style": "src/styles/site.9100ba3ec738.css",
+    "main_sha256": "87c89990f9b708cfb20ea04fe7fc4841328d70ad536f907df1b642f361e5aae4",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "steps": [
+    {
+      "name": "pointer",
+      "worldProof": {
+        "channels": 0,
+        "pixels": 0,
+        "max": 0,
+        "mean": 0,
+        "bounds": null
+      },
+      "worldDamage": {
+        "enabled": true,
+        "stencil": true,
+        "partialFrames": 13,
+        "fullFrames": 1,
+        "scissorDraws": 14,
+        "damageClears": 158,
+        "damagePixels": 5120000,
+        "blits": 14,
+        "lastDamage": {
+          "coverage": 0.4930555555555556,
+          "pixels": 290816,
+          "scissorRects": 15,
+          "tile": 64
+        }
+      }
+    },
+    {
+      "name": "pond feed",
+      "worldProof": {
+        "channels": 0,
+        "pixels": 0,
+        "max": 0,
+        "mean": 0,
+        "bounds": null
+      },
+      "worldDamage": {
+        "enabled": true,
+        "stencil": true,
+        "partialFrames": 30,
+        "fullFrames": 1,
+        "scissorDraws": 31,
+        "damageClears": 337,
+        "damagePixels": 11108352,
+        "blits": 31,
+        "lastDamage": {
+          "coverage": 0.4861111111111111,
+          "pixels": 286720,
+          "scissorRects": 12,
+          "tile": 64
+        }
+      }
+    },
+    {
+      "name": "menu open",
+      "worldProof": {
+        "channels": 0,
+        "pixels": 0,
+        "max": 0,
+        "mean": 0,
+        "bounds": null
+      },
+      "worldDamage": {
+        "enabled": true,
+        "stencil": true,
+        "partialFrames": 54,
+        "fullFrames": 1,
+        "scissorDraws": 55,
+        "damageClears": 594,
+        "damagePixels": 18685952,
+        "blits": 55,
+        "lastDamage": {
+          "coverage": 0.6805555555555556,
+          "pixels": 401408,
+          "scissorRects": 13,
+          "tile": 64
+        }
+      }
+    },
+    {
+      "name": "menu close",
+      "worldProof": {
+        "channels": 0,
+        "pixels": 0,
+        "max": 0,
+        "mean": 0,
+        "bounds": null
+      },
+      "worldDamage": {
+        "enabled": true,
+        "stencil": true,
+        "partialFrames": 69,
+        "fullFrames": 1,
+        "scissorDraws": 70,
+        "damageClears": 753,
+        "damagePixels": 24170496,
+        "blits": 70,
+        "lastDamage": {
+          "coverage": 0.7152777777777778,
+          "pixels": 421888,
+          "scissorRects": 9,
+          "tile": 64
+        }
+      }
+    },
+    {
+      "name": "mug lift",
+      "worldProof": {
+        "channels": 0,
+        "pixels": 0,
+        "max": 0,
+        "mean": 0,
+        "bounds": null
+      },
+      "worldDamage": {
+        "enabled": true,
+        "stencil": true,
+        "partialFrames": 87,
+        "fullFrames": 1,
+        "scissorDraws": 88,
+        "damageClears": 942,
+        "damagePixels": 30191616,
+        "blits": 88,
+        "lastDamage": {
+          "coverage": 0.7013888888888888,
+          "pixels": 413696,
+          "scissorRects": 10,
+          "tile": 64
+        }
+      }
+    },
+    {
+      "name": "mug return",
+      "worldProof": {
+        "channels": 0,
+        "pixels": 0,
+        "max": 0,
+        "mean": 0,
+        "bounds": null
+      },
+      "worldDamage": {
+        "enabled": true,
+        "stencil": true,
+        "partialFrames": 111,
+        "fullFrames": 1,
+        "scissorDraws": 112,
+        "damageClears": 1181,
+        "damagePixels": 37507072,
+        "blits": 112,
+        "lastDamage": {
+          "coverage": 0.7152777777777778,
+          "pixels": 421888,
+          "scissorRects": 9,
+          "tile": 64
+        }
+      }
+    },
+    {
+      "name": "cat pet",
+      "worldProof": {
+        "channels": 0,
+        "pixels": 0,
+        "max": 0,
+        "mean": 0,
+        "bounds": null
+      },
+      "worldDamage": {
+        "enabled": true,
+        "stencil": true,
+        "partialFrames": 135,
+        "fullFrames": 1,
+        "scissorDraws": 136,
+        "damageClears": 1429,
+        "damagePixels": 44904448,
+        "blits": 136,
+        "lastDamage": {
+          "coverage": 0.6944444444444444,
+          "pixels": 409600,
+          "scissorRects": 11,
+          "tile": 64
+        }
+      }
+    },
+    {
+      "name": "cat release",
+      "worldProof": {
+        "channels": 0,
+        "pixels": 0,
+        "max": 0,
+        "mean": 0,
+        "bounds": null
+      },
+      "worldDamage": {
+        "enabled": true,
+        "stencil": true,
+        "partialFrames": 161,
+        "fullFrames": 1,
+        "scissorDraws": 162,
+        "damageClears": 1723,
+        "damagePixels": 53309440,
+        "blits": 162,
+        "lastDamage": {
+          "coverage": 0.3611111111111111,
+          "pixels": 212992,
+          "scissorRects": 13,
+          "tile": 64
+        }
+      }
+    },
+    {
+      "name": "frog jump",
+      "worldProof": {
+        "channels": 0,
+        "pixels": 0,
+        "max": 0,
+        "mean": 0,
+        "bounds": null
+      },
+      "worldDamage": {
+        "enabled": true,
+        "stencil": true,
+        "partialFrames": 197,
+        "fullFrames": 1,
+        "scissorDraws": 198,
+        "damageClears": 2145,
+        "damagePixels": 63877120,
+        "blits": 198,
+        "lastDamage": {
+          "coverage": 0.7013888888888888,
+          "pixels": 413696,
+          "scissorRects": 11,
+          "tile": 64
+        }
+      }
+    },
+    {
+      "name": "frog submerged",
+      "worldProof": {
+        "channels": 0,
+        "pixels": 0,
+        "max": 0,
+        "mean": 0,
+        "bounds": null
+      },
+      "worldDamage": {
+        "enabled": true,
+        "stencil": true,
+        "partialFrames": 211,
+        "fullFrames": 2,
+        "scissorDraws": 213,
+        "damageClears": 2298,
+        "damagePixels": 68964352,
+        "blits": 213,
+        "lastDamage": {
+          "coverage": 0.7013888888888888,
+          "pixels": 413696,
+          "scissorRects": 11,
+          "tile": 64
+        }
+      }
+    },
+    {
+      "name": "turtle pose",
+      "worldProof": {
+        "channels": 0,
+        "pixels": 0,
+        "max": 0,
+        "mean": 0,
+        "bounds": null
+      },
+      "worldDamage": {
+        "enabled": true,
+        "stencil": true,
+        "partialFrames": 246,
+        "fullFrames": 2,
+        "scissorDraws": 248,
+        "damageClears": 2704,
+        "damagePixels": 80109568,
+        "blits": 248,
+        "lastDamage": {
+          "coverage": 0.7013888888888888,
+          "pixels": 413696,
+          "scissorRects": 11,
+          "tile": 64
+        }
+      }
+    },
+    {
+      "name": "turtle rest",
+      "worldProof": {
+        "channels": 0,
+        "pixels": 0,
+        "max": 0,
+        "mean": 0,
+        "bounds": null
+      },
+      "worldDamage": {
+        "enabled": true,
+        "stencil": true,
+        "partialFrames": 276,
+        "fullFrames": 2,
+        "scissorDraws": 278,
+        "damageClears": 3047,
+        "damagePixels": 88903680,
+        "blits": 278,
+        "lastDamage": {
+          "coverage": 0.375,
+          "pixels": 221184,
+          "scissorRects": 14,
+          "tile": 64
+        }
+      }
+    },
+    {
+      "name": "orrery turn",
+      "worldProof": {
+        "channels": 0,
+        "pixels": 0,
+        "max": 0,
+        "mean": 0,
+        "bounds": null
+      },
+      "worldDamage": {
+        "enabled": true,
+        "stencil": true,
+        "partialFrames": 307,
+        "fullFrames": 2,
+        "scissorDraws": 309,
+        "damageClears": 3412,
+        "damagePixels": 98557952,
+        "blits": 309,
+        "lastDamage": {
+          "coverage": 0.7777777777777778,
+          "pixels": 458752,
+          "scissorRects": 5,
+          "tile": 128
+        }
+      }
+    },
+    {
+      "name": "kitchen pan swing",
+      "worldProof": {
+        "channels": 0,
+        "pixels": 0,
+        "max": 0,
+        "mean": 0,
+        "bounds": null
+      },
+      "worldDamage": {
+        "enabled": true,
+        "stencil": true,
+        "partialFrames": 330,
+        "fullFrames": 2,
+        "scissorDraws": 332,
+        "damageClears": 3685,
+        "damagePixels": 106639360,
+        "blits": 332,
+        "lastDamage": {
+          "coverage": 0.7013888888888888,
+          "pixels": 413696,
+          "scissorRects": 11,
+          "tile": 64
+        }
+      }
+    },
+    {
+      "name": "satellite rotates",
+      "worldProof": {
+        "channels": 0,
+        "pixels": 0,
+        "max": 0,
+        "mean": 0,
+        "bounds": null
+      },
+      "worldDamage": {
+        "enabled": true,
+        "stencil": true,
+        "partialFrames": 355,
+        "fullFrames": 2,
+        "scissorDraws": 357,
+        "damageClears": 3999,
+        "damagePixels": 114233344,
+        "blits": 357,
+        "lastDamage": {
+          "coverage": 0.7013888888888888,
+          "pixels": 413696,
+          "scissorRects": 13,
+          "tile": 64
+        }
+      }
+    },
+    {
+      "name": "satellite returns",
+      "worldProof": {
+        "channels": 0,
+        "pixels": 0,
+        "max": 0,
+        "mean": 0,
+        "bounds": null
+      },
+      "worldDamage": {
+        "enabled": true,
+        "stencil": true,
+        "partialFrames": 379,
+        "fullFrames": 2,
+        "scissorDraws": 381,
+        "damageClears": 4303,
+        "damagePixels": 121892864,
+        "blits": 381,
+        "lastDamage": {
+          "coverage": 0.6944444444444444,
+          "pixels": 409600,
+          "scissorRects": 13,
+          "tile": 64
+        }
+      }
+    },
+    {
+      "name": "pointer still active",
+      "worldProof": {
+        "channels": 0,
+        "pixels": 0,
+        "max": 0,
+        "mean": 0,
+        "bounds": null
+      },
+      "worldDamage": {
+        "enabled": true,
+        "stencil": true,
+        "partialFrames": 401,
+        "fullFrames": 7,
+        "scissorDraws": 408,
+        "damageClears": 4581,
+        "damagePixels": 131174400,
+        "blits": 408,
+        "lastDamage": {
+          "coverage": 0.5972222222222222,
+          "pixels": 352256,
+          "scissorRects": 15,
+          "tile": 64
+        }
+      }
+    }
+  ],
+  "errors": []
+}

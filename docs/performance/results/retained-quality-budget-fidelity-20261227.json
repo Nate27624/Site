@@ -1,0 +1,80 @@
+[
+  {
+    "mode": "preserved-world",
+    "artifact": {
+      "revision": "332a5d8eebb6",
+      "main": "src/app/main.332a5d8eebb6.js",
+      "style": "src/styles/site.332a5d8eebb6.css",
+      "main_sha256": "613969c13c6476996e3f034495f1c40c231e7e5672923673edca8e78c3d479ae",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "world": [
+      2203,
+      1134
+    ],
+    "capture": [
+      3840,
+      1978
+    ],
+    "mean_absolute": 1.442773810526907,
+    "fraction_max_over_10": 0.037959086408830466,
+    "strict_visual_pass": false,
+    "after": {
+      "state": "native-fallback",
+      "hidden": 0
+    },
+    "errors": []
+  },
+  {
+    "mode": "quality-1800",
+    "artifact": {
+      "revision": "332a5d8eebb6",
+      "main": "src/app/main.332a5d8eebb6.js",
+      "style": "src/styles/site.332a5d8eebb6.css",
+      "main_sha256": "613969c13c6476996e3f034495f1c40c231e7e5672923673edca8e78c3d479ae",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "world": [
+      1869,
+      962
+    ],
+    "capture": [
+      3840,
+      1978
+    ],
+    "mean_absolute": 1.8087032004830919,
+    "fraction_max_over_10": 0.054537806496461075,
+    "strict_visual_pass": false,
+    "after": {
+      "state": "native-fallback",
+      "hidden": 0
+    },
+    "errors": []
+  },
+  {
+    "mode": "quality-1600",
+    "artifact": {
+      "revision": "332a5d8eebb6",
+      "main": "src/app/main.332a5d8eebb6.js",
+      "style": "src/styles/site.332a5d8eebb6.css",
+      "main_sha256": "613969c13c6476996e3f034495f1c40c231e7e5672923673edca8e78c3d479ae",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "world": [
+      1762,
+      907
+    ],
+    "capture": [
+      3840,
+      1978
+    ],
+    "mean_absolute": 1.9644964838922592,
+    "fraction_max_over_10": 0.061991805695989215,
+    "strict_visual_pass": false,
+    "after": {
+      "state": "native-fallback",
+      "hidden": 0
+    },
+    "errors": []
+  }
+]

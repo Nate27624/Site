@@ -1,4 +1,5 @@
 import {canvas2D} from '../../engine/render/canvas-context.js';
+import {createMovingDirtyRegions} from '../../engine/render/dirty-motion-regions.js';
 const {sin,cos,PI}=Math;
 export const petalSourceWidth=260,petalSourceHeight=241;
 // Single authored motion law, consumed by both the native vector painter
@@ -37,18 +38,6 @@ function pondPetalBounds(p){
  const t=Math.max(0,Math.floor(Math.min(p.y-ry,p.petalY-5))),b=Math.min(186,Math.ceil(Math.max(p.y+ry,p.petalY+5)));
  return [l,t,r-l,b-t];
 }
-const overlapping=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
-function union(a,b){const l=Math.min(a[0],b[0]),t=Math.min(a[1],b[1]);return [l,t,Math.max(a[0]+a[2],b[0]+b[2])-l,Math.max(a[1]+a[3],b[1]+b[3])-t];}
 export function createPondPetalDirtyRegions(){
- let prior=null;
- return time=>{
-  const next=Array.from({length:5},(_,i)=>pondPetalBounds(pondPetalPose(i,time)));
-  const previous=prior;prior=next;
-  if(!previous)return null;
-  const regions=next.flatMap((r,i)=>overlapping(r,previous[i])?[union(r,previous[i])]:[previous[i],r]);
-  // A wrap may move a petal from water back to the canopy. Do not upload
-  // the long transparent space between them. Rare large jumps use full
-  // source if the bounded region contract cannot contain them.
-  return regions.length<=8?regions:null;
- };
+ return createMovingDirtyRegions(time=>Array.from({length:5},(_,i)=>pondPetalBounds(pondPetalPose(i,time))));
 }

@@ -1,0 +1,673 @@
+[
+  {
+    "name": "initial",
+    "max": 0,
+    "num": 0,
+    "stencilMax": 0,
+    "stencilNum": 0,
+    "preservedMax": 0,
+    "preservedNum": 0,
+    "fullHash": 1853399056,
+    "world": {
+      "enabled": true,
+      "stencil": false,
+      "preserve": false,
+      "partialFrames": 0,
+      "fullFrames": 1,
+      "scissorDraws": 1,
+      "damageClears": 1,
+      "damagePixels": 163840,
+      "blits": 1,
+      "lastDamage": {
+        "coverage": 1,
+        "pixels": 163840,
+        "scissorRects": 1,
+        "tile": 0
+      }
+    },
+    "stencilWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": false,
+      "partialFrames": 0,
+      "fullFrames": 1,
+      "scissorDraws": 1,
+      "damageClears": 1,
+      "damagePixels": 163840,
+      "blits": 1,
+      "lastDamage": {
+        "coverage": 1,
+        "pixels": 163840,
+        "scissorRects": 1,
+        "tile": 0
+      }
+    },
+    "preservedWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": true,
+      "partialFrames": 0,
+      "fullFrames": 1,
+      "scissorDraws": 1,
+      "damageClears": 1,
+      "damagePixels": 163840,
+      "blits": 0,
+      "lastDamage": {
+        "coverage": 1,
+        "pixels": 163840,
+        "scissorRects": 1,
+        "tile": 0
+      }
+    }
+  },
+  {
+    "name": "small paint",
+    "max": 0,
+    "num": 0,
+    "stencilMax": 0,
+    "stencilNum": 0,
+    "preservedMax": 0,
+    "preservedNum": 0,
+    "fullHash": 1430653305,
+    "world": {
+      "enabled": true,
+      "stencil": false,
+      "preserve": false,
+      "partialFrames": 1,
+      "fullFrames": 1,
+      "scissorDraws": 2,
+      "damageClears": 2,
+      "damagePixels": 167936,
+      "blits": 2,
+      "lastDamage": {
+        "coverage": 0.025,
+        "pixels": 4096,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    },
+    "stencilWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": false,
+      "partialFrames": 1,
+      "fullFrames": 1,
+      "scissorDraws": 2,
+      "damageClears": 2,
+      "damagePixels": 167936,
+      "blits": 2,
+      "lastDamage": {
+        "coverage": 0.025,
+        "pixels": 4096,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    },
+    "preservedWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": true,
+      "partialFrames": 1,
+      "fullFrames": 1,
+      "scissorDraws": 2,
+      "damageClears": 2,
+      "damagePixels": 167936,
+      "blits": 0,
+      "lastDamage": {
+        "coverage": 0.025,
+        "pixels": 4096,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    }
+  },
+  {
+    "name": "disjoint alpha changes",
+    "max": 0,
+    "num": 0,
+    "stencilMax": 0,
+    "stencilNum": 0,
+    "preservedMax": 0,
+    "preservedNum": 0,
+    "fullHash": 1298923818,
+    "world": {
+      "enabled": true,
+      "stencil": false,
+      "preserve": false,
+      "partialFrames": 2,
+      "fullFrames": 1,
+      "scissorDraws": 4,
+      "damageClears": 4,
+      "damagePixels": 176128,
+      "blits": 3,
+      "lastDamage": {
+        "coverage": 0.05,
+        "pixels": 8192,
+        "scissorRects": 2,
+        "tile": 64
+      }
+    },
+    "stencilWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": false,
+      "partialFrames": 2,
+      "fullFrames": 1,
+      "scissorDraws": 3,
+      "damageClears": 4,
+      "damagePixels": 176128,
+      "blits": 3,
+      "lastDamage": {
+        "coverage": 0.05,
+        "pixels": 8192,
+        "scissorRects": 2,
+        "tile": 64
+      }
+    },
+    "preservedWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": true,
+      "partialFrames": 2,
+      "fullFrames": 1,
+      "scissorDraws": 3,
+      "damageClears": 4,
+      "damagePixels": 176128,
+      "blits": 0,
+      "lastDamage": {
+        "coverage": 0.05,
+        "pixels": 8192,
+        "scissorRects": 2,
+        "tile": 64
+      }
+    }
+  },
+  {
+    "name": "move and rotate",
+    "max": 0,
+    "num": 0,
+    "stencilMax": 0,
+    "stencilNum": 0,
+    "preservedMax": 0,
+    "preservedNum": 0,
+    "fullHash": 2029153693,
+    "world": {
+      "enabled": true,
+      "stencil": false,
+      "preserve": false,
+      "partialFrames": 3,
+      "fullFrames": 1,
+      "scissorDraws": 7,
+      "damageClears": 7,
+      "damagePixels": 212992,
+      "blits": 4,
+      "lastDamage": {
+        "coverage": 0.225,
+        "pixels": 36864,
+        "scissorRects": 3,
+        "tile": 64
+      }
+    },
+    "stencilWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": false,
+      "partialFrames": 3,
+      "fullFrames": 1,
+      "scissorDraws": 4,
+      "damageClears": 7,
+      "damagePixels": 212992,
+      "blits": 4,
+      "lastDamage": {
+        "coverage": 0.225,
+        "pixels": 36864,
+        "scissorRects": 3,
+        "tile": 64
+      }
+    },
+    "preservedWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": true,
+      "partialFrames": 3,
+      "fullFrames": 1,
+      "scissorDraws": 4,
+      "damageClears": 7,
+      "damagePixels": 212992,
+      "blits": 0,
+      "lastDamage": {
+        "coverage": 0.225,
+        "pixels": 36864,
+        "scissorRects": 3,
+        "tile": 64
+      }
+    }
+  },
+  {
+    "name": "opacity",
+    "max": 0,
+    "num": 0,
+    "stencilMax": 0,
+    "stencilNum": 0,
+    "preservedMax": 0,
+    "preservedNum": 0,
+    "fullHash": 3807307556,
+    "world": {
+      "enabled": true,
+      "stencil": false,
+      "preserve": false,
+      "partialFrames": 4,
+      "fullFrames": 1,
+      "scissorDraws": 8,
+      "damageClears": 8,
+      "damagePixels": 229376,
+      "blits": 5,
+      "lastDamage": {
+        "coverage": 0.1,
+        "pixels": 16384,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    },
+    "stencilWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": false,
+      "partialFrames": 4,
+      "fullFrames": 1,
+      "scissorDraws": 5,
+      "damageClears": 8,
+      "damagePixels": 229376,
+      "blits": 5,
+      "lastDamage": {
+        "coverage": 0.1,
+        "pixels": 16384,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    },
+    "preservedWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": true,
+      "partialFrames": 4,
+      "fullFrames": 1,
+      "scissorDraws": 5,
+      "damageClears": 8,
+      "damagePixels": 229376,
+      "blits": 0,
+      "lastDamage": {
+        "coverage": 0.1,
+        "pixels": 16384,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    }
+  },
+  {
+    "name": "raise above sibling",
+    "max": 0,
+    "num": 0,
+    "stencilMax": 0,
+    "stencilNum": 0,
+    "preservedMax": 0,
+    "preservedNum": 0,
+    "fullHash": 2195834437,
+    "world": {
+      "enabled": true,
+      "stencil": false,
+      "preserve": false,
+      "partialFrames": 5,
+      "fullFrames": 1,
+      "scissorDraws": 9,
+      "damageClears": 9,
+      "damagePixels": 245760,
+      "blits": 6,
+      "lastDamage": {
+        "coverage": 0.1,
+        "pixels": 16384,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    },
+    "stencilWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": false,
+      "partialFrames": 5,
+      "fullFrames": 1,
+      "scissorDraws": 6,
+      "damageClears": 9,
+      "damagePixels": 245760,
+      "blits": 6,
+      "lastDamage": {
+        "coverage": 0.1,
+        "pixels": 16384,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    },
+    "preservedWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": true,
+      "partialFrames": 5,
+      "fullFrames": 1,
+      "scissorDraws": 6,
+      "damageClears": 9,
+      "damagePixels": 245760,
+      "blits": 0,
+      "lastDamage": {
+        "coverage": 0.1,
+        "pixels": 16384,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    }
+  },
+  {
+    "name": "hide",
+    "max": 0,
+    "num": 0,
+    "stencilMax": 0,
+    "stencilNum": 0,
+    "preservedMax": 0,
+    "preservedNum": 0,
+    "fullHash": 1016058405,
+    "world": {
+      "enabled": true,
+      "stencil": false,
+      "preserve": false,
+      "partialFrames": 6,
+      "fullFrames": 1,
+      "scissorDraws": 10,
+      "damageClears": 10,
+      "damagePixels": 262144,
+      "blits": 7,
+      "lastDamage": {
+        "coverage": 0.1,
+        "pixels": 16384,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    },
+    "stencilWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": false,
+      "partialFrames": 6,
+      "fullFrames": 1,
+      "scissorDraws": 7,
+      "damageClears": 10,
+      "damagePixels": 262144,
+      "blits": 7,
+      "lastDamage": {
+        "coverage": 0.1,
+        "pixels": 16384,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    },
+    "preservedWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": true,
+      "partialFrames": 6,
+      "fullFrames": 1,
+      "scissorDraws": 7,
+      "damageClears": 10,
+      "damagePixels": 262144,
+      "blits": 0,
+      "lastDamage": {
+        "coverage": 0.1,
+        "pixels": 16384,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    }
+  },
+  {
+    "name": "show",
+    "max": 0,
+    "num": 0,
+    "stencilMax": 0,
+    "stencilNum": 0,
+    "preservedMax": 0,
+    "preservedNum": 0,
+    "fullHash": 2195834437,
+    "world": {
+      "enabled": true,
+      "stencil": false,
+      "preserve": false,
+      "partialFrames": 7,
+      "fullFrames": 1,
+      "scissorDraws": 11,
+      "damageClears": 11,
+      "damagePixels": 278528,
+      "blits": 8,
+      "lastDamage": {
+        "coverage": 0.1,
+        "pixels": 16384,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    },
+    "stencilWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": false,
+      "partialFrames": 7,
+      "fullFrames": 1,
+      "scissorDraws": 8,
+      "damageClears": 11,
+      "damagePixels": 278528,
+      "blits": 8,
+      "lastDamage": {
+        "coverage": 0.1,
+        "pixels": 16384,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    },
+    "preservedWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": true,
+      "partialFrames": 7,
+      "fullFrames": 1,
+      "scissorDraws": 8,
+      "damageClears": 11,
+      "damagePixels": 278528,
+      "blits": 0,
+      "lastDamage": {
+        "coverage": 0.1,
+        "pixels": 16384,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    }
+  },
+  {
+    "name": "mutated shadow",
+    "max": 0,
+    "num": 0,
+    "stencilMax": 0,
+    "stencilNum": 0,
+    "preservedMax": 0,
+    "preservedNum": 0,
+    "fullHash": 1171505080,
+    "world": {
+      "enabled": true,
+      "stencil": false,
+      "preserve": false,
+      "partialFrames": 8,
+      "fullFrames": 1,
+      "scissorDraws": 12,
+      "damageClears": 12,
+      "damagePixels": 294912,
+      "blits": 9,
+      "lastDamage": {
+        "coverage": 0.1,
+        "pixels": 16384,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    },
+    "stencilWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": false,
+      "partialFrames": 8,
+      "fullFrames": 1,
+      "scissorDraws": 9,
+      "damageClears": 12,
+      "damagePixels": 294912,
+      "blits": 9,
+      "lastDamage": {
+        "coverage": 0.1,
+        "pixels": 16384,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    },
+    "preservedWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": true,
+      "partialFrames": 8,
+      "fullFrames": 1,
+      "scissorDraws": 9,
+      "damageClears": 12,
+      "damagePixels": 294912,
+      "blits": 0,
+      "lastDamage": {
+        "coverage": 0.1,
+        "pixels": 16384,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    }
+  },
+  {
+    "name": "external texture patch",
+    "max": 0,
+    "num": 0,
+    "stencilMax": 0,
+    "stencilNum": 0,
+    "preservedMax": 0,
+    "preservedNum": 0,
+    "fullHash": 4130703401,
+    "world": {
+      "enabled": true,
+      "stencil": false,
+      "preserve": false,
+      "partialFrames": 9,
+      "fullFrames": 1,
+      "scissorDraws": 13,
+      "damageClears": 13,
+      "damagePixels": 299008,
+      "blits": 10,
+      "lastDamage": {
+        "coverage": 0.025,
+        "pixels": 4096,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    },
+    "stencilWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": false,
+      "partialFrames": 9,
+      "fullFrames": 1,
+      "scissorDraws": 10,
+      "damageClears": 13,
+      "damagePixels": 299008,
+      "blits": 10,
+      "lastDamage": {
+        "coverage": 0.025,
+        "pixels": 4096,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    },
+    "preservedWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": true,
+      "partialFrames": 9,
+      "fullFrames": 1,
+      "scissorDraws": 10,
+      "damageClears": 13,
+      "damagePixels": 299008,
+      "blits": 0,
+      "lastDamage": {
+        "coverage": 0.025,
+        "pixels": 4096,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    }
+  },
+  {
+    "name": "remove",
+    "max": 0,
+    "num": 0,
+    "stencilMax": 0,
+    "stencilNum": 0,
+    "preservedMax": 0,
+    "preservedNum": 0,
+    "fullHash": 1016058405,
+    "world": {
+      "enabled": true,
+      "stencil": false,
+      "preserve": false,
+      "partialFrames": 10,
+      "fullFrames": 1,
+      "scissorDraws": 14,
+      "damageClears": 14,
+      "damagePixels": 315392,
+      "blits": 11,
+      "lastDamage": {
+        "coverage": 0.1,
+        "pixels": 16384,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    },
+    "stencilWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": false,
+      "partialFrames": 10,
+      "fullFrames": 1,
+      "scissorDraws": 11,
+      "damageClears": 14,
+      "damagePixels": 315392,
+      "blits": 11,
+      "lastDamage": {
+        "coverage": 0.1,
+        "pixels": 16384,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    },
+    "preservedWorld": {
+      "enabled": true,
+      "stencil": true,
+      "preserve": true,
+      "partialFrames": 10,
+      "fullFrames": 1,
+      "scissorDraws": 11,
+      "damageClears": 14,
+      "damagePixels": 315392,
+      "blits": 0,
+      "lastDamage": {
+        "coverage": 0.1,
+        "pixels": 16384,
+        "scissorRects": 1,
+        "tile": 64
+      }
+    }
+  }
+]

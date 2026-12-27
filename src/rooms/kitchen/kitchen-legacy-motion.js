@@ -7,6 +7,7 @@ import {isRetiredKitchenPart} from "./kitchen-retirement.js";
 import {registerVisualSurface,notifyVisualPaint,notifyVisualCompositeTransform} from '../../engine/render/visual-paint-signal.js';
 import {attachRetainedRoomMotion} from '../../engine/render/scene-v2/direct-motion.js';
 import {kitchenLightStrength,paintKitchenGlow,createKitchenLightMotion} from './legacy-light-motion.js';
+import {wisteriaPetalPose,createWisteriaDirtyRegions} from './wisteria-motion.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {W,H,X,Y,rasterScale,canvas,profiling} from "./kitchen-art.js";
 import {assetUrl} from "../../app/asset-url.js";
@@ -55,7 +56,7 @@ export function animateKitchen({root,byId,deferredStats}){
    g??=canvas2D(c);
    g.setTransform(scale,0,0,scale,-scale*x,-scale*y);g.clearRect(x,y,w,h);
    if(active){g.save();draw(g,t,age);g.restore();}
-   hasPaint=active;retained?.markNative();notifyVisualPaint(c,dirtyRegion?.(scale)??null);
+   hasPaint=active;retained?.markNative();notifyVisualPaint(c,dirtyRegion?.(scale,t,age)??null);
   }
   if(retained)retained.restore=()=>paint(retained.time,lastAge);
   effects.push((t,age)=>{
@@ -337,11 +338,11 @@ export function animateKitchen({root,byId,deferredStats}){
  for(const [id,x,y] of [['left-wisteria-long',465,236],['right-wisteria-tail',838,277]]){
   layer(id,x-51,y-28,105,155,(g,t)=>{
    for(let i=0;i<4;i++){
-    const f=(t*.083+i*.263+x*.013)%1;
-    g.globalAlpha=.85*sin(f*Math.PI);g.fillStyle=i%2?'#ffc8e9':'#c88bed';
-    g.beginPath();g.ellipse(x+sin(f*8+i)*13+f*20,y-18+f*142,3,1.6,t+i,0,tau);g.fill();
+    const p=wisteriaPetalPose(i,t,x,y);
+    g.globalAlpha=p.alpha;g.fillStyle=p.color;
+    g.beginPath();g.ellipse(p.x,p.y,3,1.6,p.angle,0,tau);g.fill();
    }
-  });
+  },{dirtyRegion:createWisteriaDirtyRegions(x,y)});
  }
  // Keep the attachment seam still while a wave passes through the valance.
  layer('striped-awning',457,212,340,166,(g,t)=>{

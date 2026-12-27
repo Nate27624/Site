@@ -1,0 +1,202 @@
+[
+  {
+    "density": 1,
+    "parts": 3,
+    "atlasMembers": 3,
+    "samples": [
+      {
+        "t": 0,
+        "mean": 0.004333679173026678,
+        "fraction": 0,
+        "alphaRatio": 0.9999328398304579,
+        "uploadPixels": 0
+      },
+      {
+        "t": 0.27,
+        "mean": 0.08006255292463862,
+        "fraction": 0.0024009603841536613,
+        "alphaRatio": 1.0005193194300188,
+        "uploadPixels": 0
+      },
+      {
+        "t": 1.2,
+        "mean": 0.04569526151335335,
+        "fraction": 0.00027703389047926865,
+        "alphaRatio": 0.9997537488013909,
+        "uploadPixels": 0
+      },
+      {
+        "t": 3.4,
+        "mean": 0.07555903205927894,
+        "fraction": 0.0028626835349524426,
+        "alphaRatio": 0.9996170466790063,
+        "uploadPixels": 0
+      },
+      {
+        "t": 5.5,
+        "mean": 0.08245506347335281,
+        "fraction": 0.0024009603841536613,
+        "alphaRatio": 0.9998989679765905,
+        "uploadPixels": 0
+      },
+      {
+        "t": 6.1,
+        "mean": 0.08096668531666036,
+        "fraction": 0.002308615753993905,
+        "alphaRatio": 1.000084003024109,
+        "uploadPixels": 0
+      },
+      {
+        "t": 7.5,
+        "mean": 0.05443396061290264,
+        "fraction": 0.0014775140825560994,
+        "alphaRatio": 0.9991947142577758,
+        "uploadPixels": 0
+      },
+      {
+        "t": 10,
+        "mean": 0.028803195486339268,
+        "fraction": 0,
+        "alphaRatio": 0.9997361412304064,
+        "uploadPixels": 0
+      },
+      {
+        "t": 12.3,
+        "mean": 0.09750747961326284,
+        "fraction": 0.002955028165112199,
+        "alphaRatio": 1.0003919694786432,
+        "uploadPixels": 0
+      },
+      {
+        "t": 15.7,
+        "mean": 0.048474170965520244,
+        "fraction": 0.0015698587127158557,
+        "alphaRatio": 1.0003326120510205,
+        "uploadPixels": 0
+      },
+      {
+        "t": 21.1,
+        "mean": 0.07184858860587956,
+        "fraction": 0.002123926493674393,
+        "alphaRatio": 0.9990437909879416,
+        "uploadPixels": 0
+      },
+      {
+        "t": 40,
+        "mean": 0.1062752702891109,
+        "fraction": 0.004340197617508542,
+        "alphaRatio": 0.9987529591665678,
+        "uploadPixels": 0
+      }
+    ],
+    "stats": {
+      "vertexBytes": 14784,
+      "vertexAllocations": 1,
+      "vertexUpdates": 11,
+      "vertices": 36,
+      "partialUploads": 0,
+      "partialSupported": null,
+      "topUploads": []
+    }
+  },
+  {
+    "density": 2,
+    "parts": 3,
+    "atlasMembers": 3,
+    "samples": [
+      {
+        "t": 0,
+        "mean": 0.0030641215762323096,
+        "fraction": 0,
+        "alphaRatio": 1.0000018646384372,
+        "uploadPixels": 0
+      },
+      {
+        "t": 0.27,
+        "mean": 0.05636864097071595,
+        "fraction": 0.00046172315079878105,
+        "alphaRatio": 1.0000158435772935,
+        "uploadPixels": 0
+      },
+      {
+        "t": 1.2,
+        "mean": 0.045208611348007216,
+        "fraction": 0.000900360144057623,
+        "alphaRatio": 1.000059671656709,
+        "uploadPixels": 0
+      },
+      {
+        "t": 3.4,
+        "mean": 0.05552468347821691,
+        "fraction": 0.00023086157539939053,
+        "alphaRatio": 1.0001473306870114,
+        "uploadPixels": 0
+      },
+      {
+        "t": 5.5,
+        "mean": 0.009700290372559182,
+        "fraction": 0,
+        "alphaRatio": 0.9999682401789759,
+        "uploadPixels": 0
+      },
+      {
+        "t": 6.1,
+        "mean": 0.035447602872219215,
+        "fraction": 0.0002539477329393296,
+        "alphaRatio": 1.0006688929821146,
+        "uploadPixels": 0
+      },
+      {
+        "t": 7.5,
+        "mean": 0.03310871860056165,
+        "fraction": 0,
+        "alphaRatio": 1.0000805453302406,
+        "uploadPixels": 0
+      },
+      {
+        "t": 10,
+        "mean": 0.0461992338413488,
+        "fraction": 0.00030012004801920766,
+        "alphaRatio": 0.9995178975388052,
+        "uploadPixels": 0
+      },
+      {
+        "t": 12.3,
+        "mean": 0.01587374014462482,
+        "fraction": 0,
+        "alphaRatio": 1.0000205065299317,
+        "uploadPixels": 0
+      },
+      {
+        "t": 15.7,
+        "mean": 0.04241298329286368,
+        "fraction": 2.3086157539939053e-05,
+        "alphaRatio": 0.9998937425549882,
+        "uploadPixels": 0
+      },
+      {
+        "t": 21.1,
+        "mean": 0.03420058822925794,
+        "fraction": 0,
+        "alphaRatio": 0.9996695594337605,
+        "uploadPixels": 0
+      },
+      {
+        "t": 40,
+        "mean": 0.013287788720314551,
+        "fraction": 0,
+        "alphaRatio": 1.0001183353480947,
+        "uploadPixels": 0
+      }
+    ],
+    "stats": {
+      "vertexBytes": 14784,
+      "vertexAllocations": 1,
+      "vertexUpdates": 11,
+      "vertices": 36,
+      "partialUploads": 0,
+      "partialSupported": null,
+      "topUploads": []
+    }
+  }
+]

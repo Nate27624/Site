@@ -1,18 +1,29 @@
 // One scene renderer, different device-independent work budgets. The
 // lower budgets never change authored animation clocks or mouse cadence.
+const sharp=Object.freeze({backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:2500000});
+const sharpLab=Object.freeze({...sharp,allowSoftwareGpu:true});
+const composite=Object.freeze({...sharp,directComposites:true,snapNativeGeometry:true,preferCanvasKitchen:true,splitSharpSetup:true,trustInitialGeometry:true,clipImmutableAlpha:true});
+const compositeLab=Object.freeze({...composite,allowSoftwareGpu:true});
+const croppedLab=Object.freeze({...compositeLab,cropImmutableAlpha:true});
 const profiles=Object.freeze({
- // Opt-in only; the native profile remains the quality baseline. The lab
- // counterpart permits a software WebGL context for correctness tests only.
- 'scene-v2-sharp-gpu':{backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:2500000},
- 'scene-v2-sharp-gpu-lab':{backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:2500000,allowSoftwareGpu:true},
- 'scene-v2-sharp-gpu-composite':{backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:2500000,directComposites:true,snapNativeGeometry:true,preferCanvasKitchen:true,splitSharpSetup:true,trustInitialGeometry:true,clipImmutableAlpha:true},
- 'scene-v2-sharp-gpu-composite-lab':{backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:2500000,allowSoftwareGpu:true,directComposites:true,snapNativeGeometry:true,preferCanvasKitchen:true,splitSharpSetup:true,trustInitialGeometry:true,clipImmutableAlpha:true},
- 'scene-v2-sharp-gpu-damage-lab':{backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:2500000,allowSoftwareGpu:true,directComposites:true,snapNativeGeometry:true,preferCanvasKitchen:true,splitSharpSetup:true,trustInitialGeometry:true,clipImmutableAlpha:true,cropImmutableAlpha:true,probeDamage:true},
- 'scene-v2-sharp-gpu-crop-lab':{backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:2500000,allowSoftwareGpu:true,directComposites:true,snapNativeGeometry:true,preferCanvasKitchen:true,splitSharpSetup:true,trustInitialGeometry:true,clipImmutableAlpha:true,cropImmutableAlpha:true},
- 'scene-v2-sharp-gpu-paced-lab':{backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:2500000,allowSoftwareGpu:true,directComposites:true,snapNativeGeometry:true,preferCanvasKitchen:true,splitSharpSetup:true,trustInitialGeometry:true,clipImmutableAlpha:true,paceGpu:true},
- 'scene-v2-sharp-gpu-snap-lab':{backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:2500000,allowSoftwareGpu:true,snapNativeGeometry:true},
- 'scene-v2-sharp-gpu-native-snap-lab':{backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:8000000,maxEdge:4096,allowSoftwareGpu:true,snapNativeGeometry:true},
- 'scene-v2-sharp-gpu-native-lab':{backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:8000000,maxEdge:4096,allowSoftwareGpu:true},
+ // These opt-in profiles share exactly one renderer and scene. Lab
+ // variants permit software GL for reproducible correctness experiments;
+ // none changes the native production default or uses OS-specific logic.
+ 'scene-v2-sharp-gpu':sharp,
+ 'scene-v2-sharp-gpu-lab':sharpLab,
+ 'scene-v2-sharp-gpu-composite':composite,
+ 'scene-v2-sharp-gpu-composite-lab':compositeLab,
+ 'scene-v2-sharp-gpu-crop-lab':croppedLab,
+ 'scene-v2-sharp-gpu-quality-1800-lab':{...croppedLab,maxPixels:1800000},
+ 'scene-v2-sharp-gpu-quality-1600-lab':{...croppedLab,maxPixels:1600000},
+ 'scene-v2-sharp-gpu-partial-world-lab':{...croppedLab,partialWorld:true},
+ 'scene-v2-sharp-gpu-stencil-world-lab':{...croppedLab,partialWorld:true,partialWorldStencil:true},
+ 'scene-v2-sharp-gpu-preserved-world-lab':{...croppedLab,partialWorld:true,partialWorldStencil:true,partialWorldPreserve:true},
+ 'scene-v2-sharp-gpu-damage-lab':{...croppedLab,probeDamage:true},
+ 'scene-v2-sharp-gpu-paced-lab':{...compositeLab,paceGpu:true},
+ 'scene-v2-sharp-gpu-snap-lab':{...sharpLab,snapNativeGeometry:true},
+ 'scene-v2-sharp-gpu-native-snap-lab':{...sharpLab,maxPixels:8000000,maxEdge:4096,snapNativeGeometry:true},
+ 'scene-v2-sharp-gpu-native-lab':{...sharpLab,maxPixels:8000000,maxEdge:4096},
  'scene-v2':{width:960,backend:'auto',hz:30},
  'scene-v2-gpu':{width:960,backend:'gpu',hz:30},
  'scene-v2-2d':{width:960,backend:'2d',hz:30},

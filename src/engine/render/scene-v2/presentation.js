@@ -182,8 +182,9 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
  }
  onSceneFrameComplete(frame);
  if(profile.probeDamage)stage.sceneV2ResetDamage=()=>backend?.resetDamage?.();
+ if(profile.partialWorld)stage.sceneV2ValidateWorld=()=>backend?.validateWorld?.();
  stage.sceneV2Stats=()=>({mode,scope:profile.scope??'upper',backend:backend?.kind??null,active:complete,internalWidth:width,internalHeight:height,worldHz:profile.hz,
-  graphPrepares,graphResizes,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,cropCount:backend?.cropCount??0,croppedPixels:backend?.croppedPixels??0,prime:backend?.progress()??null,retained:backend?.retainedStats?.()??null,pacing:backend?.pacingStats?.()??null,damage:backend?.damageStats?.()??null,
+  graphPrepares,graphResizes,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,cropCount:backend?.cropCount??0,croppedPixels:backend?.croppedPixels??0,prime:backend?.progress()??null,retained:backend?.retainedStats?.()??null,pacing:backend?.pacingStats?.()??null,damage:backend?.damageStats?.()??null,worldDamage:backend?.worldDamageStats?.()??null,
   frames,drawCalls,uploads,uploadPixels,cacheBuildDraws,cache:backend?.cacheStats?.()??null,maxMs,meanMs:frames?totalMs/frames:0,setupMs,setupWallMs,setupPhases:{...setupPhases,backend:backend?.setupPhases?.()??null},readyAt,failure});
  return {beforeHide:noOp,beforePaint:noOp,update:noOp};
 }

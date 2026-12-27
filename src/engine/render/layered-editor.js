@@ -149,7 +149,7 @@ function art(id,label,box,source,draw,options={}){
 function gleam(x,y,r,t){
  halo(x,y,r,'#ffb535',.28+.025*sin(t));halo(x,y,r*.37,'#fffacb',.23);
 }
-registerWindmill({registerArt:art,getContext:()=>g,setContext:context=>{g=context},atlas,cut,pivot});
+registerWindmill({registerArt:art,getContext:()=>g,atlas});
 // The outer ribs follow the existing dome. Light the metal without replacing the sky.
 const observatoryRoof=registerObservatoryRoof({registerSprite:sprite,getContext:()=>g,
  lookup:$,stage,getAccents:()=>accents,getVisual:id=>visuals.get(id),requestRepaint:clock.invalidate,cut,halo,oval,path,ramp,star});

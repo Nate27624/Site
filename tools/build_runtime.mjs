@@ -45,7 +45,8 @@ const hashedAsset=url=>{
 // per-content URLs as the module resolver. Preserve lazy data-src attributes.
 html=html.replace(/(\s(?:src|href)=")(assets\/[^"]+)"/g,(_,prefix,url)=>prefix+hashedAsset(url)+'"');
 const versions=JSON.stringify(assetVersions).replace(/</g,"\\u003c");
-html=html.replace("<head>","<head><script>globalThis.realmAssetVersions=Object.freeze("+versions+");globalThis.realmAssetAlphaBounds=Object.freeze("+JSON.stringify(alphaBounds)+");</script>");
+const alphaMetadata=JSON.stringify(alphaBounds).replace(/</g,"\\u003c");
+html=html.replace("<head>","<head><script>globalThis.realmAssetVersions=Object.freeze("+versions+");globalThis.realmAssetAlphaBounds=Object.freeze("+alphaMetadata+");</script>");
 const styles=[...html.matchAll(/<link rel="stylesheet" href="(src\/styles\/[^"]+)">/g)];
 if(!styles.length)throw new Error("Homepage has no registered styles");
 const css=[];
