@@ -654,3 +654,19 @@ longer activation are not an acceptable tradeoff. Keep complete immutable
 source uploads for now. Both raw diagnostic records are preserved in
 `docs/performance/results/retained-phased-setup-20261227.json` and
 `retained-sliced-prime-rejected-20261227.json`.
+
+### Rejected: splitting DOM inventory into many smaller graph slices
+
+Keeping native art visible while inventorying in 6 ms batches was functionally
+correct in the lab (complete ordered source graph, active/resized/lost/denied
+lifecycle, 17 trusted inputs on initial prototype). The final version
+collected mutations during discovery and synchronized once rather than
+repeatedly remeasuring already-discovered animated leaves. It reduced the
+median largest graph slice to 18.2 ms (one trial 6.5 ms), but spread discovery
+over 8–11 native frames. Median graph CPU time increased from ~31 to 68.6 ms,
+setup wall 119→341 ms and GPU activation ~4.97→11.98 s in the serial
+software-GL diagnostic visits. Context startup variance contributes, but the
+slowdown is not a reasonable default. Rejected the chunking code; retain
+three coarse preparation phases and attack redundant initial DOM geometry
+reads directly instead of adding idle waits. Raw evidence:
+`docs/performance/results/retained-chunked-graph-rejected-20261227.json`.

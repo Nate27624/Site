@@ -1,0 +1,105 @@
+{
+  "artifact": {
+    "revision": "6dc5031e14d1",
+    "main": "src/app/main.6dc5031e14d1.js",
+    "style": "src/styles/site.6dc5031e14d1.css",
+    "main_sha256": "6edce71ab43490041b82971fcc20b8e81b873b7401dd453037005671f9d47566",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "softwareGL": true,
+  "rows": [
+    {
+      "trial": 1,
+      "setupMs": 411.3999999985099,
+      "setupWallMs": 753.5,
+      "setupPhases": {
+        "probeMs": 335.2999999988824,
+        "graphMs": 38.80000000074506,
+        "graphSlices": 8,
+        "maxGraphSliceMs": 6.5,
+        "graphSyncMs": 1.300000000745058,
+        "backendMs": 37.29999999888241,
+        "primeCalls": 43,
+        "primeSubmitMs": 103.09999999403954,
+        "maxPrimeSubmitMs": 25.799999998882413,
+        "backend": {
+          "inventoryMs": 1.199999999254942,
+          "packingMs": 13,
+          "programMs": 21.5,
+          "textureMs": 0.09999999962747097,
+          "bindingsMs": 0.900000000372529
+        }
+      },
+      "prime": {
+        "loaded": 366,
+        "total": 366
+      },
+      "gpuReadyAt": 22452.4,
+      "atlasPixels": 9117108,
+      "active": true,
+      "errors": []
+    },
+    {
+      "trial": 2,
+      "setupMs": 160.60000000335276,
+      "setupWallMs": 400.69999999925494,
+      "setupPhases": {
+        "probeMs": 41.59999999962747,
+        "graphMs": 79.90000000409782,
+        "graphSlices": 11,
+        "maxGraphSliceMs": 25.300000000745058,
+        "graphSyncMs": 1.6000000014901161,
+        "backendMs": 39.09999999962747,
+        "primeCalls": 41,
+        "primeSubmitMs": 131.90000000037253,
+        "maxPrimeSubmitMs": 58.90000000037253,
+        "backend": {
+          "inventoryMs": 1.300000000745058,
+          "packingMs": 11.699999999254942,
+          "programMs": 25.200000001117587,
+          "textureMs": 0.09999999962747097,
+          "bindingsMs": 0.30000000074505806
+        }
+      },
+      "prime": {
+        "loaded": 366,
+        "total": 366
+      },
+      "gpuReadyAt": 11976.3,
+      "atlasPixels": 9117108,
+      "active": true,
+      "errors": []
+    },
+    {
+      "trial": 3,
+      "setupMs": 121.99999999813735,
+      "setupWallMs": 341.40000000037253,
+      "setupPhases": {
+        "probeMs": 31,
+        "graphMs": 68.59999999776483,
+        "graphSlices": 10,
+        "maxGraphSliceMs": 18.199999999254942,
+        "graphSyncMs": 1.5,
+        "backendMs": 22.40000000037253,
+        "primeCalls": 40,
+        "primeSubmitMs": 78.30000000074506,
+        "maxPrimeSubmitMs": 33,
+        "backend": {
+          "inventoryMs": 1.099999999627471,
+          "packingMs": 13.200000001117587,
+          "programMs": 7.199999999254942,
+          "textureMs": 0.09999999962747097,
+          "bindingsMs": 0.30000000074505806
+        }
+      },
+      "prime": {
+        "loaded": 366,
+        "total": 366
+      },
+      "gpuReadyAt": 8206.5,
+      "atlasPixels": 9117108,
+      "active": true,
+      "errors": []
+    }
+  ]
+}
