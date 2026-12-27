@@ -779,3 +779,34 @@ transfer counts/areas matching every frame. This uses a single draw,
 no extra visible surface or double upload. Actual whole-scene allocation
 and movement comparison still pending.
 Raw `results/retained-split-atlas-pixels-20261227.json`.
+
+Static/mutable atlas page workload completed (3 matched pairs):
+atlas 8,453,148→8,433,237 pixels (-0.24%), parked 6.44→5.33
+draws/s, moving 4.89→4.52/s; input p95 625→827 ms,
+callback p95 633→600 ms. Moving logical transfer/draw median
+257,970→291,107, likely differing source cadence; two moving pairs
+regressed. Reject the second texture page: splitting the resources
+does not improve the target workload enough to justify it. Keep
+the single atlas selected. Raw
+`results/retained-split-atlas-workload-20261227.json`.
+
+### Larger input-aware prime batch: held
+
+Fresh serial 3 cold/warm pairs, original vs larger input-aware
+batch (12/4ms, original 6/2ms): activation submit median
+cold 12367→9353 ms, warm6656→4909 ms; prime calls
+45→23 cold, 45→25 warm, duplicate first-frame pixels
+744,629→670,318 cold and 732,122→720,043 warm.
+Cold worst callback gap 2000→1683ms, cold first visible
+pointer response 506→1226ms; two cold pairs substantially worse.
+Warm pointer345→263ms but longest task781→938ms.
+The native first-interaction quality requirement is not met
+despite shorter total activation, so do not select it.
+Raw `results/retained-prime-input-aware-20261227.json`.
+
+Next bounded startup hypothesis: `tools/probe_static_rail_cache.py`
+captures the actual original density-2 garden/observatory timber
+cache canvases across viewport/profile cases. Only create a
+prepared raw cache if source RGBA is exact; leave current original
+source and animation pipeline untouched. Syntax checked, actual
+capture pending.

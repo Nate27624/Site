@@ -1,0 +1,4257 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "bf60699a5f59",
+      "main": "src/app/main.bf60699a5f59.js",
+      "style": "src/styles/site.bf60699a5f59.css",
+      "main_sha256": "77493a51ea1770b014554e297de9c67bcb139b9f9a2cfa2efba8580c054095db",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "44b51ad7f749",
+      "main": "src/app/main.44b51ad7f749.js",
+      "style": "src/styles/site.44b51ad7f749.css",
+      "main_sha256": "e4ad1ba6bcc496d08e5f8d1c589b5520f8a2dd7ff1082ce8d15433191f219101",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "softwareGL": true,
+  "sourceBacking": "scene",
+  "viewport": [
+    1536,
+    791
+  ],
+  "dpr": 2.5,
+  "samples": [
+    {
+      "gpuReadySubmit": 12367.399999999907,
+      "gpuRafStart": 11551.9,
+      "firstFollowingCallback": 12368.5,
+      "scenePainted": 7811.600000000093,
+      "kitchen": 2911.8000000002794,
+      "active": true,
+      "fallback": null,
+      "setup": {
+        "probeMs": 87.70000000018626,
+        "graphMs": 46.3000000002794,
+        "backendMs": 339.89999999990687,
+        "primeCalls": 45,
+        "primeSubmitMs": 106.90000000083819,
+        "maxPrimeSubmitMs": 32.700000000186265,
+        "backend": {
+          "inventoryMs": 1.1000000000931323,
+          "packingMs": 9.299999999813735,
+          "programMs": 323.40000000037253,
+          "textureMs": 0.5,
+          "bindingsMs": 4.399999999906868,
+          "primeDiagnostic": {
+            "policy": "original",
+            "primeCount": 244,
+            "primePixels": 7000360,
+            "firstCount": 51,
+            "firstPixels": 740775,
+            "duplicateCount": 51,
+            "duplicatePixels": 740775,
+            "duplicateSources": [
+              {
+                "label": "left-wisteria-long",
+                "pixels": 16275,
+                "prior": 8,
+                "revision": 39
+              },
+              {
+                "label": "portal-vortex",
+                "pixels": 55500,
+                "prior": 8,
+                "revision": 39
+              },
+              {
+                "label": "right-wisteria-tail",
+                "pixels": 16275,
+                "prior": 10,
+                "revision": 39
+              },
+              {
+                "label": "clock-face",
+                "pixels": 1564,
+                "prior": 10,
+                "revision": 39
+              },
+              {
+                "label": "gateway-ivy",
+                "pixels": 15555,
+                "prior": 12,
+                "revision": 41
+              },
+              {
+                "label": "simmer",
+                "pixels": 7623,
+                "prior": 13,
+                "revision": 41
+              },
+              {
+                "label": "table-light",
+                "pixels": 64800,
+                "prior": 7,
+                "revision": 9
+              },
+              {
+                "label": "layered-desk-monitor-ink",
+                "pixels": 98174,
+                "prior": 10,
+                "revision": 27
+              },
+              {
+                "label": "layered-pond-surface",
+                "pixels": 61100,
+                "prior": 7,
+                "revision": 12
+              },
+              {
+                "label": "thruster",
+                "pixels": 78518,
+                "prior": 1,
+                "revision": 13
+              },
+              {
+                "label": "star-dial",
+                "pixels": 3808,
+                "prior": 8,
+                "revision": 13
+              },
+              {
+                "label": "star-beam",
+                "pixels": 11508,
+                "prior": 7,
+                "revision": 11
+              },
+              {
+                "label": "star-projector",
+                "pixels": 18240,
+                "prior": 8,
+                "revision": 12
+              },
+              {
+                "label": "layered-star-projector-glass",
+                "pixels": 72960,
+                "prior": 8,
+                "revision": 12
+              },
+              {
+                "label": "pond-lamp",
+                "pixels": 5796,
+                "prior": 7,
+                "revision": 11
+              },
+              {
+                "label": "library-ivy",
+                "pixels": 3478,
+                "prior": 7,
+                "revision": 11
+              },
+              {
+                "label": "library-vine",
+                "pixels": 4950,
+                "prior": 9,
+                "revision": 14
+              },
+              {
+                "label": "reading-lamp",
+                "pixels": 4620,
+                "prior": 6,
+                "revision": 9
+              },
+              {
+                "label": "open-journal",
+                "pixels": 10282,
+                "prior": 9,
+                "revision": 14
+              },
+              {
+                "label": "library-dust",
+                "pixels": 16274,
+                "prior": 7,
+                "revision": 9
+              },
+              {
+                "label": "brass-scope",
+                "pixels": 14175,
+                "prior": 9,
+                "revision": 14
+              },
+              {
+                "label": "garden-lamps",
+                "pixels": 10320,
+                "prior": 9,
+                "revision": 12
+              },
+              {
+                "label": "tomato-bed",
+                "pixels": 10875,
+                "prior": 8,
+                "revision": 12
+              },
+              {
+                "label": "herb-bed",
+                "pixels": 13741,
+                "prior": 8,
+                "revision": 11
+              },
+              {
+                "label": "study-lamp",
+                "pixels": 2688,
+                "prior": 9,
+                "revision": 12
+              },
+              {
+                "label": "desk-lamp",
+                "pixels": 6438,
+                "prior": 7,
+                "revision": 9
+              },
+              {
+                "label": "desk-mug",
+                "pixels": 1260,
+                "prior": 9,
+                "revision": 13
+              },
+              {
+                "label": "cabinet-globe",
+                "pixels": 5640,
+                "prior": 9,
+                "revision": 12
+              },
+              {
+                "label": "stair-lamp",
+                "pixels": 6004,
+                "prior": 8,
+                "revision": 11
+              },
+              {
+                "label": "balcony-light",
+                "pixels": 6004,
+                "prior": 9,
+                "revision": 12
+              },
+              {
+                "label": "study-palm",
+                "pixels": 3328,
+                "prior": 9,
+                "revision": 11
+              },
+              {
+                "label": "west-isle",
+                "pixels": 2125,
+                "prior": 2,
+                "revision": 10
+              },
+              {
+                "label": "sky-city",
+                "pixels": 2220,
+                "prior": 2,
+                "revision": 12
+              },
+              {
+                "label": "sky-city",
+                "pixels": 480,
+                "prior": 2,
+                "revision": 12
+              },
+              {
+                "label": "east-isle",
+                "pixels": 1144,
+                "prior": 2,
+                "revision": 12
+              },
+              {
+                "label": "sakura-isle",
+                "pixels": 1740,
+                "prior": 2,
+                "revision": 12
+              },
+              {
+                "label": "sun-banner",
+                "pixels": 11218,
+                "prior": 6,
+                "revision": 12
+              },
+              {
+                "label": "hanging-pot",
+                "pixels": 1521,
+                "prior": 6,
+                "revision": 12
+              },
+              {
+                "label": "mountain-screen",
+                "pixels": 2750,
+                "prior": 11,
+                "revision": 14
+              },
+              {
+                "label": "napping-cat",
+                "pixels": 1740,
+                "prior": 9,
+                "revision": 12
+              },
+              {
+                "label": "cat-dreams",
+                "pixels": 2640,
+                "prior": 8,
+                "revision": 12
+              },
+              {
+                "label": "server-rack",
+                "pixels": 12348,
+                "prior": 10,
+                "revision": 12
+              },
+              {
+                "label": "lab-displays",
+                "pixels": 7998,
+                "prior": 10,
+                "revision": 12
+              },
+              {
+                "label": "lab-scope",
+                "pixels": 1426,
+                "prior": 10,
+                "revision": 12
+              },
+              {
+                "label": "lab-core",
+                "pixels": 8505,
+                "prior": 11,
+                "revision": 12
+              },
+              {
+                "label": "lab-tools",
+                "pixels": 8910,
+                "prior": 11,
+                "revision": 12
+              },
+              {
+                "label": "lab-ivy",
+                "pixels": 1482,
+                "prior": 12,
+                "revision": 13
+              },
+              {
+                "label": "balcony-palm",
+                "pixels": 6889,
+                "prior": 8,
+                "revision": 11
+              },
+              {
+                "label": "tea-light",
+                "pixels": 4002,
+                "prior": 6,
+                "revision": 8
+              },
+              {
+                "label": "garden-blooms",
+                "pixels": 6693,
+                "prior": 8,
+                "revision": 12
+              },
+              {
+                "label": "garden-trail",
+                "pixels": 7171,
+                "prior": 10,
+                "revision": 11
+              }
+            ],
+            "unprimedSources": [],
+            "staticFirstUploads": 114,
+            "firstSubmitMs": 6.2999999998137355
+          }
+        }
+      },
+      "firstInput": 4510.600000000093,
+      "firstPlayer": 4980.5,
+      "requestedInput": 4474.100000000093,
+      "response": 506.39999999990687,
+      "worstGaps": [
+        [
+          7751.9,
+          2566.5
+        ],
+        [
+          2535.6,
+          1533.3
+        ],
+        [
+          3502.1,
+          966.5
+        ],
+        [
+          868.9,
+          600
+        ],
+        [
+          4968.7,
+          466.5
+        ]
+      ],
+      "longestTask": 2562,
+      "trial": 1,
+      "artifact": "baseline",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReadySubmit": 7291.600000000093,
+      "gpuRafStart": 5888.3,
+      "firstFollowingCallback": 7304.9,
+      "scenePainted": 2863.4000000003725,
+      "kitchen": 726.5,
+      "active": true,
+      "fallback": null,
+      "setup": {
+        "probeMs": 34,
+        "graphMs": 28.300000000279397,
+        "backendMs": 36.89999999990687,
+        "primeCalls": 46,
+        "primeSubmitMs": 129.69999999925494,
+        "maxPrimeSubmitMs": 68.20000000018626,
+        "backend": {
+          "inventoryMs": 2.3000000002793968,
+          "packingMs": 2.1999999997206032,
+          "programMs": 30.100000000093132,
+          "textureMs": 0.10000000009313226,
+          "bindingsMs": 1.8999999999068677,
+          "primeDiagnostic": {
+            "policy": "original",
+            "primeCount": 244,
+            "primePixels": 7000360,
+            "firstCount": 49,
+            "firstPixels": 732122,
+            "duplicateCount": 49,
+            "duplicatePixels": 732122,
+            "duplicateSources": [
+              {
+                "label": "left-wisteria-long",
+                "pixels": 16275,
+                "prior": 8,
+                "revision": 37
+              },
+              {
+                "label": "portal-vortex",
+                "pixels": 55500,
+                "prior": 8,
+                "revision": 37
+              },
+              {
+                "label": "right-wisteria-tail",
+                "pixels": 16275,
+                "prior": 10,
+                "revision": 37
+              },
+              {
+                "label": "clock-face",
+                "pixels": 1564,
+                "prior": 10,
+                "revision": 37
+              },
+              {
+                "label": "gateway-ivy",
+                "pixels": 15555,
+                "prior": 10,
+                "revision": 39
+              },
+              {
+                "label": "simmer",
+                "pixels": 7623,
+                "prior": 10,
+                "revision": 39
+              },
+              {
+                "label": "table-light",
+                "pixels": 64800,
+                "prior": 8,
+                "revision": 11
+              },
+              {
+                "label": "layered-desk-monitor-ink",
+                "pixels": 98174,
+                "prior": 11,
+                "revision": 26
+              },
+              {
+                "label": "layered-pond-surface",
+                "pixels": 61100,
+                "prior": 9,
+                "revision": 14
+              },
+              {
+                "label": "thruster",
+                "pixels": 78518,
+                "prior": 2,
+                "revision": 14
+              },
+              {
+                "label": "star-dial",
+                "pixels": 3808,
+                "prior": 11,
+                "revision": 15
+              },
+              {
+                "label": "star-beam",
+                "pixels": 11508,
+                "prior": 8,
+                "revision": 11
+              },
+              {
+                "label": "star-projector",
+                "pixels": 18240,
+                "prior": 11,
+                "revision": 14
+              },
+              {
+                "label": "layered-star-projector-glass",
+                "pixels": 72960,
+                "prior": 11,
+                "revision": 14
+              },
+              {
+                "label": "pond-lamp",
+                "pixels": 5796,
+                "prior": 8,
+                "revision": 11
+              },
+              {
+                "label": "library-ivy",
+                "pixels": 3478,
+                "prior": 9,
+                "revision": 13
+              },
+              {
+                "label": "library-vine",
+                "pixels": 4950,
+                "prior": 10,
+                "revision": 13
+              },
+              {
+                "label": "reading-lamp",
+                "pixels": 4620,
+                "prior": 7,
+                "revision": 10
+              },
+              {
+                "label": "open-journal",
+                "pixels": 10282,
+                "prior": 11,
+                "revision": 14
+              },
+              {
+                "label": "library-dust",
+                "pixels": 16274,
+                "prior": 7,
+                "revision": 10
+              },
+              {
+                "label": "brass-scope",
+                "pixels": 14175,
+                "prior": 10,
+                "revision": 13
+              },
+              {
+                "label": "garden-lamps",
+                "pixels": 10320,
+                "prior": 9,
+                "revision": 11
+              },
+              {
+                "label": "tomato-bed",
+                "pixels": 10875,
+                "prior": 10,
+                "revision": 12
+              },
+              {
+                "label": "herb-bed",
+                "pixels": 13741,
+                "prior": 10,
+                "revision": 13
+              },
+              {
+                "label": "study-lamp",
+                "pixels": 2688,
+                "prior": 9,
+                "revision": 11
+              },
+              {
+                "label": "desk-lamp",
+                "pixels": 6438,
+                "prior": 9,
+                "revision": 11
+              },
+              {
+                "label": "desk-mug",
+                "pixels": 1260,
+                "prior": 11,
+                "revision": 13
+              },
+              {
+                "label": "cabinet-globe",
+                "pixels": 5640,
+                "prior": 10,
+                "revision": 11
+              },
+              {
+                "label": "stair-lamp",
+                "pixels": 6004,
+                "prior": 11,
+                "revision": 13
+              },
+              {
+                "label": "balcony-light",
+                "pixels": 6004,
+                "prior": 10,
+                "revision": 11
+              },
+              {
+                "label": "study-palm",
+                "pixels": 3328,
+                "prior": 11,
+                "revision": 13
+              },
+              {
+                "label": "west-isle",
+                "pixels": 2125,
+                "prior": 1,
+                "revision": 11
+              },
+              {
+                "label": "sky-city",
+                "pixels": 2220,
+                "prior": 1,
+                "revision": 11
+              },
+              {
+                "label": "sky-city",
+                "pixels": 480,
+                "prior": 1,
+                "revision": 11
+              },
+              {
+                "label": "east-isle",
+                "pixels": 1144,
+                "prior": 2,
+                "revision": 13
+              },
+              {
+                "label": "sakura-isle",
+                "pixels": 1740,
+                "prior": 2,
+                "revision": 12
+              },
+              {
+                "label": "sun-banner",
+                "pixels": 11218,
+                "prior": 7,
+                "revision": 12
+              },
+              {
+                "label": "hanging-pot",
+                "pixels": 1521,
+                "prior": 6,
+                "revision": 13
+              },
+              {
+                "label": "mountain-screen",
+                "pixels": 2750,
+                "prior": 14,
+                "revision": 15
+              },
+              {
+                "label": "napping-cat",
+                "pixels": 1740,
+                "prior": 10,
+                "revision": 13
+              },
+              {
+                "label": "cat-dreams",
+                "pixels": 2640,
+                "prior": 9,
+                "revision": 12
+              },
+              {
+                "label": "server-rack",
+                "pixels": 12348,
+                "prior": 10,
+                "revision": 11
+              },
+              {
+                "label": "lab-displays",
+                "pixels": 7998,
+                "prior": 11,
+                "revision": 12
+              },
+              {
+                "label": "lab-scope",
+                "pixels": 1426,
+                "prior": 10,
+                "revision": 11
+              },
+              {
+                "label": "lab-core",
+                "pixels": 8505,
+                "prior": 11,
+                "revision": 12
+              },
+              {
+                "label": "lab-tools",
+                "pixels": 8910,
+                "prior": 12,
+                "revision": 13
+              },
+              {
+                "label": "balcony-palm",
+                "pixels": 6889,
+                "prior": 10,
+                "revision": 11
+              },
+              {
+                "label": "tea-light",
+                "pixels": 4002,
+                "prior": 8,
+                "revision": 10
+              },
+              {
+                "label": "garden-blooms",
+                "pixels": 6693,
+                "prior": 9,
+                "revision": 11
+              }
+            ],
+            "unprimedSources": [],
+            "staticFirstUploads": 114,
+            "firstSubmitMs": 8.100000000093132
+          }
+        }
+      },
+      "firstInput": 56.8000000002794,
+      "firstPlayer": 450.70000000018626,
+      "requestedInput": 180,
+      "response": 270.70000000018626,
+      "worstGaps": [
+        [
+          2855,
+          683.1999999999998
+        ],
+        [
+          1421.8,
+          516.6999999999999
+        ],
+        [
+          1955.1,
+          516.6999999999998
+        ],
+        [
+          838.5,
+          366.7
+        ],
+        [
+          3671.7,
+          266.6999999999998
+        ]
+      ],
+      "longestTask": 1413,
+      "trial": 1,
+      "artifact": "baseline",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "gpuReadySubmit": 10804.700000000186,
+      "gpuRafStart": 10306.7,
+      "firstFollowingCallback": 10856.6,
+      "scenePainted": 8661.100000000093,
+      "kitchen": 3745,
+      "active": true,
+      "fallback": null,
+      "setup": {
+        "probeMs": 65.29999999981374,
+        "graphMs": 56.39999999990687,
+        "backendMs": 195.09999999962747,
+        "primeCalls": 24,
+        "primeSubmitMs": 133.89999999850988,
+        "maxPrimeSubmitMs": 69.6999999997206,
+        "backend": {
+          "inventoryMs": 1.7000000001862645,
+          "packingMs": 12.899999999906868,
+          "programMs": 177.79999999981374,
+          "textureMs": 0.3000000002793968,
+          "bindingsMs": 0.2999999998137355,
+          "primeDiagnostic": {
+            "policy": "input-aware-batch",
+            "primeCount": 244,
+            "primePixels": 7000360,
+            "firstCount": 38,
+            "firstPixels": 660189,
+            "duplicateCount": 38,
+            "duplicatePixels": 660189,
+            "duplicateSources": [
+              {
+                "label": "left-wisteria-long",
+                "pixels": 16275,
+                "prior": 7,
+                "revision": 24
+              },
+              {
+                "label": "portal-vortex",
+                "pixels": 55500,
+                "prior": 7,
+                "revision": 24
+              },
+              {
+                "label": "right-wisteria-tail",
+                "pixels": 16275,
+                "prior": 8,
+                "revision": 24
+              },
+              {
+                "label": "clock-face",
+                "pixels": 1564,
+                "prior": 8,
+                "revision": 24
+              },
+              {
+                "label": "gateway-ivy",
+                "pixels": 15555,
+                "prior": 7,
+                "revision": 18
+              },
+              {
+                "label": "simmer",
+                "pixels": 7623,
+                "prior": 7,
+                "revision": 18
+              },
+              {
+                "label": "table-light",
+                "pixels": 64800,
+                "prior": 3,
+                "revision": 4
+              },
+              {
+                "label": "layered-desk-monitor-ink",
+                "pixels": 98174,
+                "prior": 6,
+                "revision": 13
+              },
+              {
+                "label": "layered-pond-surface",
+                "pixels": 61100,
+                "prior": 3,
+                "revision": 5
+              },
+              {
+                "label": "thruster",
+                "pixels": 78518,
+                "prior": 0,
+                "revision": 4
+              },
+              {
+                "label": "star-dial",
+                "pixels": 3808,
+                "prior": 3,
+                "revision": 5
+              },
+              {
+                "label": "star-beam",
+                "pixels": 11508,
+                "prior": 2,
+                "revision": 4
+              },
+              {
+                "label": "star-projector",
+                "pixels": 18240,
+                "prior": 2,
+                "revision": 4
+              },
+              {
+                "label": "layered-star-projector-glass",
+                "pixels": 72960,
+                "prior": 2,
+                "revision": 4
+              },
+              {
+                "label": "pond-lamp",
+                "pixels": 5796,
+                "prior": 2,
+                "revision": 3
+              },
+              {
+                "label": "library-ivy",
+                "pixels": 3478,
+                "prior": 3,
+                "revision": 4
+              },
+              {
+                "label": "library-vine",
+                "pixels": 4950,
+                "prior": 2,
+                "revision": 3
+              },
+              {
+                "label": "reading-lamp",
+                "pixels": 4620,
+                "prior": 2,
+                "revision": 3
+              },
+              {
+                "label": "open-journal",
+                "pixels": 10282,
+                "prior": 4,
+                "revision": 5
+              },
+              {
+                "label": "library-dust",
+                "pixels": 16274,
+                "prior": 2,
+                "revision": 3
+              },
+              {
+                "label": "brass-scope",
+                "pixels": 14175,
+                "prior": 3,
+                "revision": 4
+              },
+              {
+                "label": "garden-lamps",
+                "pixels": 10320,
+                "prior": 4,
+                "revision": 5
+              },
+              {
+                "label": "tomato-bed",
+                "pixels": 10875,
+                "prior": 4,
+                "revision": 5
+              },
+              {
+                "label": "herb-bed",
+                "pixels": 13741,
+                "prior": 4,
+                "revision": 5
+              },
+              {
+                "label": "study-lamp",
+                "pixels": 2688,
+                "prior": 3,
+                "revision": 4
+              },
+              {
+                "label": "desk-lamp",
+                "pixels": 6438,
+                "prior": 3,
+                "revision": 4
+              },
+              {
+                "label": "west-isle",
+                "pixels": 2125,
+                "prior": 2,
+                "revision": 5
+              },
+              {
+                "label": "sky-city",
+                "pixels": 2220,
+                "prior": 2,
+                "revision": 5
+              },
+              {
+                "label": "sky-city",
+                "pixels": 480,
+                "prior": 2,
+                "revision": 5
+              },
+              {
+                "label": "east-isle",
+                "pixels": 1144,
+                "prior": 2,
+                "revision": 4
+              },
+              {
+                "label": "sakura-isle",
+                "pixels": 1740,
+                "prior": 2,
+                "revision": 5
+              },
+              {
+                "label": "sun-banner",
+                "pixels": 11218,
+                "prior": 2,
+                "revision": 4
+              },
+              {
+                "label": "hanging-pot",
+                "pixels": 1521,
+                "prior": 2,
+                "revision": 4
+              },
+              {
+                "label": "mountain-screen",
+                "pixels": 2750,
+                "prior": 4,
+                "revision": 5
+              },
+              {
+                "label": "napping-cat",
+                "pixels": 1740,
+                "prior": 4,
+                "revision": 5
+              },
+              {
+                "label": "cat-dreams",
+                "pixels": 2640,
+                "prior": 3,
+                "revision": 4
+              },
+              {
+                "label": "lab-puppy",
+                "pixels": 3072,
+                "prior": 4,
+                "revision": 5
+              },
+              {
+                "label": "tea-light",
+                "pixels": 4002,
+                "prior": 3,
+                "revision": 4
+              }
+            ],
+            "unprimedSources": [],
+            "staticFirstUploads": 114,
+            "firstSubmitMs": 5
+          }
+        }
+      },
+      "firstInput": 4759.100000000093,
+      "firstPlayer": 5968.5,
+      "requestedInput": 4710.899999999907,
+      "response": 1257.6000000000931,
+      "worstGaps": [
+        [
+          3773.7,
+          1816.6
+        ],
+        [
+          8640.1,
+          1549.9000000000005
+        ],
+        [
+          1523.7,
+          1200
+        ],
+        [
+          5956.8,
+          1199.9000000000005
+        ],
+        [
+          7023.5,
+          866.6000000000004
+        ]
+      ],
+      "longestTask": 1743,
+      "trial": 1,
+      "artifact": "candidate",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReadySubmit": 5708.699999999721,
+      "gpuRafStart": 3934.6,
+      "firstFollowingCallback": 5717.9,
+      "scenePainted": 2578.5999999996275,
+      "kitchen": 1125.1999999997206,
+      "active": true,
+      "fallback": null,
+      "setup": {
+        "probeMs": 32.60000000009313,
+        "graphMs": 21,
+        "backendMs": 19.199999999720603,
+        "primeCalls": 25,
+        "primeSubmitMs": 176.60000000102445,
+        "maxPrimeSubmitMs": 66.40000000037253,
+        "backend": {
+          "inventoryMs": 1.7000000001862645,
+          "packingMs": 4,
+          "programMs": 11.100000000093132,
+          "textureMs": 0.10000000009313226,
+          "bindingsMs": 1.8999999999068677,
+          "primeDiagnostic": {
+            "policy": "input-aware-batch",
+            "primeCount": 244,
+            "primePixels": 7000360,
+            "firstCount": 50,
+            "firstPixels": 720043,
+            "duplicateCount": 50,
+            "duplicatePixels": 720043,
+            "duplicateSources": [
+              {
+                "label": "left-wisteria-long",
+                "pixels": 16275,
+                "prior": 6,
+                "revision": 20
+              },
+              {
+                "label": "portal-vortex",
+                "pixels": 55500,
+                "prior": 6,
+                "revision": 20
+              },
+              {
+                "label": "right-wisteria-tail",
+                "pixels": 16275,
+                "prior": 7,
+                "revision": 20
+              },
+              {
+                "label": "clock-face",
+                "pixels": 1564,
+                "prior": 7,
+                "revision": 20
+              },
+              {
+                "label": "gateway-ivy",
+                "pixels": 15555,
+                "prior": 6,
+                "revision": 19
+              },
+              {
+                "label": "simmer",
+                "pixels": 7623,
+                "prior": 7,
+                "revision": 19
+              },
+              {
+                "label": "table-light",
+                "pixels": 64800,
+                "prior": 5,
+                "revision": 7
+              },
+              {
+                "label": "layered-desk-monitor-ink",
+                "pixels": 98174,
+                "prior": 5,
+                "revision": 12
+              },
+              {
+                "label": "layered-pond-surface",
+                "pixels": 61100,
+                "prior": 5,
+                "revision": 8
+              },
+              {
+                "label": "thruster",
+                "pixels": 78518,
+                "prior": 2,
+                "revision": 9
+              },
+              {
+                "label": "star-dial",
+                "pixels": 3808,
+                "prior": 6,
+                "revision": 8
+              },
+              {
+                "label": "star-beam",
+                "pixels": 11508,
+                "prior": 3,
+                "revision": 5
+              },
+              {
+                "label": "star-projector",
+                "pixels": 18240,
+                "prior": 4,
+                "revision": 6
+              },
+              {
+                "label": "layered-star-projector-glass",
+                "pixels": 72960,
+                "prior": 4,
+                "revision": 6
+              },
+              {
+                "label": "pond-lamp",
+                "pixels": 5796,
+                "prior": 3,
+                "revision": 5
+              },
+              {
+                "label": "library-ivy",
+                "pixels": 3478,
+                "prior": 4,
+                "revision": 6
+              },
+              {
+                "label": "library-vine",
+                "pixels": 4950,
+                "prior": 5,
+                "revision": 8
+              },
+              {
+                "label": "reading-lamp",
+                "pixels": 4620,
+                "prior": 3,
+                "revision": 5
+              },
+              {
+                "label": "open-journal",
+                "pixels": 10282,
+                "prior": 5,
+                "revision": 9
+              },
+              {
+                "label": "library-dust",
+                "pixels": 16274,
+                "prior": 4,
+                "revision": 6
+              },
+              {
+                "label": "brass-scope",
+                "pixels": 14175,
+                "prior": 5,
+                "revision": 7
+              },
+              {
+                "label": "garden-lamps",
+                "pixels": 10320,
+                "prior": 5,
+                "revision": 8
+              },
+              {
+                "label": "tomato-bed",
+                "pixels": 10875,
+                "prior": 5,
+                "revision": 7
+              },
+              {
+                "label": "herb-bed",
+                "pixels": 13741,
+                "prior": 5,
+                "revision": 7
+              },
+              {
+                "label": "study-lamp",
+                "pixels": 2688,
+                "prior": 5,
+                "revision": 7
+              },
+              {
+                "label": "desk-lamp",
+                "pixels": 6438,
+                "prior": 5,
+                "revision": 7
+              },
+              {
+                "label": "desk-mug",
+                "pixels": 1260,
+                "prior": 5,
+                "revision": 8
+              },
+              {
+                "label": "cabinet-globe",
+                "pixels": 5640,
+                "prior": 5,
+                "revision": 7
+              },
+              {
+                "label": "stair-lamp",
+                "pixels": 6004,
+                "prior": 5,
+                "revision": 7
+              },
+              {
+                "label": "balcony-light",
+                "pixels": 6004,
+                "prior": 5,
+                "revision": 7
+              },
+              {
+                "label": "study-palm",
+                "pixels": 3328,
+                "prior": 5,
+                "revision": 7
+              },
+              {
+                "label": "west-isle",
+                "pixels": 2125,
+                "prior": 1,
+                "revision": 7
+              },
+              {
+                "label": "sky-city",
+                "pixels": 2220,
+                "prior": 1,
+                "revision": 7
+              },
+              {
+                "label": "sky-city",
+                "pixels": 480,
+                "prior": 1,
+                "revision": 7
+              },
+              {
+                "label": "east-isle",
+                "pixels": 1144,
+                "prior": 1,
+                "revision": 6
+              },
+              {
+                "label": "sakura-isle",
+                "pixels": 1740,
+                "prior": 1,
+                "revision": 7
+              },
+              {
+                "label": "sun-banner",
+                "pixels": 11218,
+                "prior": 3,
+                "revision": 8
+              },
+              {
+                "label": "hanging-pot",
+                "pixels": 1521,
+                "prior": 3,
+                "revision": 6
+              },
+              {
+                "label": "mountain-screen",
+                "pixels": 2750,
+                "prior": 6,
+                "revision": 8
+              },
+              {
+                "label": "napping-cat",
+                "pixels": 1740,
+                "prior": 5,
+                "revision": 7
+              },
+              {
+                "label": "cat-dreams",
+                "pixels": 2640,
+                "prior": 4,
+                "revision": 6
+              },
+              {
+                "label": "server-rack",
+                "pixels": 12348,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "lab-displays",
+                "pixels": 7998,
+                "prior": 6,
+                "revision": 8
+              },
+              {
+                "label": "lab-scope",
+                "pixels": 1426,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "lab-ivy",
+                "pixels": 1482,
+                "prior": 7,
+                "revision": 8
+              },
+              {
+                "label": "lab-puppy",
+                "pixels": 3072,
+                "prior": 8,
+                "revision": 9
+              },
+              {
+                "label": "desk-succulent",
+                "pixels": 782,
+                "prior": 7,
+                "revision": 8
+              },
+              {
+                "label": "balcony-palm",
+                "pixels": 6889,
+                "prior": 6,
+                "revision": 7
+              },
+              {
+                "label": "tea-light",
+                "pixels": 4002,
+                "prior": 5,
+                "revision": 7
+              },
+              {
+                "label": "garden-blooms",
+                "pixels": 6693,
+                "prior": 5,
+                "revision": 8
+              }
+            ],
+            "unprimedSources": [],
+            "staticFirstUploads": 114,
+            "firstSubmitMs": 13.299999999813735
+          }
+        }
+      },
+      "firstInput": 89.59999999962747,
+      "firstPlayer": 425,
+      "requestedInput": 164.79999999981374,
+      "response": 260.20000000018626,
+      "worstGaps": [
+        [
+          2568,
+          566.5999999999999
+        ],
+        [
+          1934.7,
+          400
+        ],
+        [
+          1484.8,
+          350.0999999999999
+        ],
+        [
+          568.1,
+          350
+        ],
+        [
+          3734.6,
+          300
+        ]
+      ],
+      "longestTask": 1786,
+      "trial": 1,
+      "artifact": "candidate",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "gpuReadySubmit": 9353.399999999907,
+      "gpuRafStart": 8471.7,
+      "firstFollowingCallback": 9355,
+      "scenePainted": 7121.299999999814,
+      "kitchen": 2356.7999999998137,
+      "active": true,
+      "fallback": null,
+      "setup": {
+        "probeMs": 24,
+        "graphMs": 37.5,
+        "backendMs": 169.5,
+        "primeCalls": 23,
+        "primeSubmitMs": 70.50000000139698,
+        "maxPrimeSubmitMs": 28.800000000279397,
+        "backend": {
+          "inventoryMs": 1.1000000000931323,
+          "packingMs": 7.899999999906868,
+          "programMs": 155,
+          "textureMs": 0.19999999972060323,
+          "bindingsMs": 4.600000000093132,
+          "primeDiagnostic": {
+            "policy": "input-aware-batch",
+            "primeCount": 244,
+            "primePixels": 7000360,
+            "firstCount": 42,
+            "firstPixels": 683488,
+            "duplicateCount": 42,
+            "duplicatePixels": 683488,
+            "duplicateSources": [
+              {
+                "label": "left-wisteria-long",
+                "pixels": 16275,
+                "prior": 5,
+                "revision": 17
+              },
+              {
+                "label": "portal-vortex",
+                "pixels": 55500,
+                "prior": 5,
+                "revision": 17
+              },
+              {
+                "label": "right-wisteria-tail",
+                "pixels": 16275,
+                "prior": 5,
+                "revision": 17
+              },
+              {
+                "label": "clock-face",
+                "pixels": 1564,
+                "prior": 5,
+                "revision": 17
+              },
+              {
+                "label": "gateway-ivy",
+                "pixels": 15555,
+                "prior": 6,
+                "revision": 17
+              },
+              {
+                "label": "simmer",
+                "pixels": 7623,
+                "prior": 7,
+                "revision": 17
+              },
+              {
+                "label": "table-light",
+                "pixels": 64800,
+                "prior": 3,
+                "revision": 4
+              },
+              {
+                "label": "layered-desk-monitor-ink",
+                "pixels": 98174,
+                "prior": 5,
+                "revision": 11
+              },
+              {
+                "label": "layered-pond-surface",
+                "pixels": 61100,
+                "prior": 6,
+                "revision": 7
+              },
+              {
+                "label": "thruster",
+                "pixels": 78518,
+                "prior": 1,
+                "revision": 7
+              },
+              {
+                "label": "star-dial",
+                "pixels": 3808,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "star-beam",
+                "pixels": 11508,
+                "prior": 3,
+                "revision": 4
+              },
+              {
+                "label": "star-projector",
+                "pixels": 18240,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "layered-star-projector-glass",
+                "pixels": 72960,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "pond-lamp",
+                "pixels": 5796,
+                "prior": 3,
+                "revision": 4
+              },
+              {
+                "label": "library-ivy",
+                "pixels": 3478,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "library-vine",
+                "pixels": 4950,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "reading-lamp",
+                "pixels": 4620,
+                "prior": 3,
+                "revision": 4
+              },
+              {
+                "label": "open-journal",
+                "pixels": 10282,
+                "prior": 5,
+                "revision": 7
+              },
+              {
+                "label": "library-dust",
+                "pixels": 16274,
+                "prior": 3,
+                "revision": 4
+              },
+              {
+                "label": "brass-scope",
+                "pixels": 14175,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "tomato-bed",
+                "pixels": 10875,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "herb-bed",
+                "pixels": 13741,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "desk-lamp",
+                "pixels": 6438,
+                "prior": 4,
+                "revision": 5
+              },
+              {
+                "label": "desk-mug",
+                "pixels": 1260,
+                "prior": 6,
+                "revision": 7
+              },
+              {
+                "label": "stair-lamp",
+                "pixels": 6004,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "study-palm",
+                "pixels": 3328,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "west-isle",
+                "pixels": 2125,
+                "prior": 2,
+                "revision": 6
+              },
+              {
+                "label": "sky-city",
+                "pixels": 2220,
+                "prior": 2,
+                "revision": 6
+              },
+              {
+                "label": "sky-city",
+                "pixels": 480,
+                "prior": 2,
+                "revision": 6
+              },
+              {
+                "label": "east-isle",
+                "pixels": 1144,
+                "prior": 2,
+                "revision": 6
+              },
+              {
+                "label": "sakura-isle",
+                "pixels": 1740,
+                "prior": 2,
+                "revision": 6
+              },
+              {
+                "label": "sun-banner",
+                "pixels": 11218,
+                "prior": 5,
+                "revision": 7
+              },
+              {
+                "label": "hanging-pot",
+                "pixels": 1521,
+                "prior": 4,
+                "revision": 6
+              },
+              {
+                "label": "napping-cat",
+                "pixels": 1740,
+                "prior": 6,
+                "revision": 7
+              },
+              {
+                "label": "cat-dreams",
+                "pixels": 2640,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "server-rack",
+                "pixels": 12348,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "lab-displays",
+                "pixels": 7998,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "lab-scope",
+                "pixels": 1426,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "lab-puppy",
+                "pixels": 3072,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "tea-light",
+                "pixels": 4002,
+                "prior": 3,
+                "revision": 4
+              },
+              {
+                "label": "garden-blooms",
+                "pixels": 6693,
+                "prior": 5,
+                "revision": 6
+              }
+            ],
+            "unprimedSources": [],
+            "staticFirstUploads": 114,
+            "firstSubmitMs": 5.600000000093132
+          }
+        }
+      },
+      "firstInput": 2602.7999999998137,
+      "firstPlayer": 3693.7999999998137,
+      "requestedInput": 2467.600000000093,
+      "response": 1226.1999999997206,
+      "worstGaps": [
+        [
+          6605.2,
+          1683.3000000000002
+        ],
+        [
+          3688.6,
+          1099.9
+        ],
+        [
+          2388.7,
+          999.9999999999998
+        ],
+        [
+          4821.9,
+          983.2999999999997
+        ],
+        [
+          988.7,
+          783.3000000000001
+        ]
+      ],
+      "longestTask": 1680,
+      "trial": 2,
+      "artifact": "candidate",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReadySubmit": 4909.300000000279,
+      "gpuRafStart": 3970.2,
+      "firstFollowingCallback": 4920.1,
+      "scenePainted": 2296.8000000002794,
+      "kitchen": 656.6000000000931,
+      "active": true,
+      "fallback": null,
+      "setup": {
+        "probeMs": 33,
+        "graphMs": 36.60000000009313,
+        "backendMs": 19.399999999906868,
+        "primeCalls": 25,
+        "primeSubmitMs": 123.80000000121072,
+        "maxPrimeSubmitMs": 46.3000000002794,
+        "backend": {
+          "inventoryMs": 2.2999999998137355,
+          "packingMs": 4.100000000093132,
+          "programMs": 12.199999999720603,
+          "textureMs": 0,
+          "bindingsMs": 0.40000000037252903,
+          "primeDiagnostic": {
+            "policy": "input-aware-batch",
+            "primeCount": 244,
+            "primePixels": 7000360,
+            "firstCount": 50,
+            "firstPixels": 720043,
+            "duplicateCount": 50,
+            "duplicatePixels": 720043,
+            "duplicateSources": [
+              {
+                "label": "left-wisteria-long",
+                "pixels": 16275,
+                "prior": 8,
+                "revision": 21
+              },
+              {
+                "label": "portal-vortex",
+                "pixels": 55500,
+                "prior": 8,
+                "revision": 21
+              },
+              {
+                "label": "right-wisteria-tail",
+                "pixels": 16275,
+                "prior": 9,
+                "revision": 21
+              },
+              {
+                "label": "clock-face",
+                "pixels": 1564,
+                "prior": 9,
+                "revision": 21
+              },
+              {
+                "label": "gateway-ivy",
+                "pixels": 15555,
+                "prior": 6,
+                "revision": 18
+              },
+              {
+                "label": "simmer",
+                "pixels": 7623,
+                "prior": 7,
+                "revision": 18
+              },
+              {
+                "label": "table-light",
+                "pixels": 64800,
+                "prior": 4,
+                "revision": 7
+              },
+              {
+                "label": "layered-desk-monitor-ink",
+                "pixels": 98174,
+                "prior": 5,
+                "revision": 13
+              },
+              {
+                "label": "layered-pond-surface",
+                "pixels": 61100,
+                "prior": 3,
+                "revision": 8
+              },
+              {
+                "label": "thruster",
+                "pixels": 78518,
+                "prior": 1,
+                "revision": 7
+              },
+              {
+                "label": "star-dial",
+                "pixels": 3808,
+                "prior": 4,
+                "revision": 8
+              },
+              {
+                "label": "star-beam",
+                "pixels": 11508,
+                "prior": 2,
+                "revision": 5
+              },
+              {
+                "label": "star-projector",
+                "pixels": 18240,
+                "prior": 3,
+                "revision": 7
+              },
+              {
+                "label": "layered-star-projector-glass",
+                "pixels": 72960,
+                "prior": 3,
+                "revision": 7
+              },
+              {
+                "label": "pond-lamp",
+                "pixels": 5796,
+                "prior": 3,
+                "revision": 6
+              },
+              {
+                "label": "library-ivy",
+                "pixels": 3478,
+                "prior": 4,
+                "revision": 7
+              },
+              {
+                "label": "library-vine",
+                "pixels": 4950,
+                "prior": 3,
+                "revision": 6
+              },
+              {
+                "label": "reading-lamp",
+                "pixels": 4620,
+                "prior": 2,
+                "revision": 5
+              },
+              {
+                "label": "open-journal",
+                "pixels": 10282,
+                "prior": 4,
+                "revision": 7
+              },
+              {
+                "label": "library-dust",
+                "pixels": 16274,
+                "prior": 4,
+                "revision": 6
+              },
+              {
+                "label": "brass-scope",
+                "pixels": 14175,
+                "prior": 3,
+                "revision": 6
+              },
+              {
+                "label": "garden-lamps",
+                "pixels": 10320,
+                "prior": 4,
+                "revision": 6
+              },
+              {
+                "label": "tomato-bed",
+                "pixels": 10875,
+                "prior": 4,
+                "revision": 6
+              },
+              {
+                "label": "herb-bed",
+                "pixels": 13741,
+                "prior": 3,
+                "revision": 6
+              },
+              {
+                "label": "study-lamp",
+                "pixels": 2688,
+                "prior": 4,
+                "revision": 6
+              },
+              {
+                "label": "desk-lamp",
+                "pixels": 6438,
+                "prior": 4,
+                "revision": 6
+              },
+              {
+                "label": "desk-mug",
+                "pixels": 1260,
+                "prior": 3,
+                "revision": 6
+              },
+              {
+                "label": "cabinet-globe",
+                "pixels": 5640,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "stair-lamp",
+                "pixels": 6004,
+                "prior": 4,
+                "revision": 6
+              },
+              {
+                "label": "balcony-light",
+                "pixels": 6004,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "study-palm",
+                "pixels": 3328,
+                "prior": 4,
+                "revision": 6
+              },
+              {
+                "label": "west-isle",
+                "pixels": 2125,
+                "prior": 1,
+                "revision": 6
+              },
+              {
+                "label": "sky-city",
+                "pixels": 2220,
+                "prior": 1,
+                "revision": 6
+              },
+              {
+                "label": "sky-city",
+                "pixels": 480,
+                "prior": 1,
+                "revision": 6
+              },
+              {
+                "label": "east-isle",
+                "pixels": 1144,
+                "prior": 1,
+                "revision": 6
+              },
+              {
+                "label": "sakura-isle",
+                "pixels": 1740,
+                "prior": 2,
+                "revision": 7
+              },
+              {
+                "label": "sun-banner",
+                "pixels": 11218,
+                "prior": 3,
+                "revision": 7
+              },
+              {
+                "label": "hanging-pot",
+                "pixels": 1521,
+                "prior": 2,
+                "revision": 6
+              },
+              {
+                "label": "mountain-screen",
+                "pixels": 2750,
+                "prior": 7,
+                "revision": 8
+              },
+              {
+                "label": "napping-cat",
+                "pixels": 1740,
+                "prior": 4,
+                "revision": 7
+              },
+              {
+                "label": "cat-dreams",
+                "pixels": 2640,
+                "prior": 4,
+                "revision": 6
+              },
+              {
+                "label": "server-rack",
+                "pixels": 12348,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "lab-displays",
+                "pixels": 7998,
+                "prior": 6,
+                "revision": 7
+              },
+              {
+                "label": "lab-scope",
+                "pixels": 1426,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "lab-ivy",
+                "pixels": 1482,
+                "prior": 6,
+                "revision": 7
+              },
+              {
+                "label": "lab-puppy",
+                "pixels": 3072,
+                "prior": 7,
+                "revision": 8
+              },
+              {
+                "label": "desk-succulent",
+                "pixels": 782,
+                "prior": 6,
+                "revision": 7
+              },
+              {
+                "label": "balcony-palm",
+                "pixels": 6889,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "tea-light",
+                "pixels": 4002,
+                "prior": 4,
+                "revision": 6
+              },
+              {
+                "label": "garden-blooms",
+                "pixels": 6693,
+                "prior": 4,
+                "revision": 7
+              }
+            ],
+            "unprimedSources": [],
+            "staticFirstUploads": 114,
+            "firstSubmitMs": 4.699999999720603
+          }
+        }
+      },
+      "firstInput": 59,
+      "firstPlayer": 2277.3000000002794,
+      "requestedInput": 1630.8000000002794,
+      "response": 646.5,
+      "worstGaps": [
+        [
+          2270.3,
+          633.3000000000002
+        ],
+        [
+          1203.7,
+          433.4000000000001
+        ],
+        [
+          1553.6,
+          333.29999999999995
+        ],
+        [
+          753.6,
+          316.6
+        ],
+        [
+          3636.8,
+          266.60000000000036
+        ]
+      ],
+      "longestTask": 938,
+      "trial": 2,
+      "artifact": "candidate",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "gpuReadySubmit": 13804,
+      "gpuRafStart": 10960.8,
+      "firstFollowingCallback": 13827.5,
+      "scenePainted": 7084.299999999814,
+      "kitchen": 3216.600000000093,
+      "active": true,
+      "fallback": null,
+      "setup": {
+        "probeMs": 81.59999999962747,
+        "graphMs": 42.8000000002794,
+        "backendMs": 178.60000000009313,
+        "primeCalls": 45,
+        "primeSubmitMs": 107.29999999981374,
+        "maxPrimeSubmitMs": 48.89999999990687,
+        "backend": {
+          "inventoryMs": 1.2000000001862645,
+          "packingMs": 11.100000000093132,
+          "programMs": 164.6999999997206,
+          "textureMs": 0.3000000002793968,
+          "bindingsMs": 0.2999999998137355,
+          "primeDiagnostic": {
+            "policy": "original",
+            "primeCount": 244,
+            "primePixels": 7000360,
+            "firstCount": 53,
+            "firstPixels": 744629,
+            "duplicateCount": 53,
+            "duplicatePixels": 744629,
+            "duplicateSources": [
+              {
+                "label": "left-wisteria-long",
+                "pixels": 16275,
+                "prior": 8,
+                "revision": 39
+              },
+              {
+                "label": "portal-vortex",
+                "pixels": 55500,
+                "prior": 8,
+                "revision": 39
+              },
+              {
+                "label": "right-wisteria-tail",
+                "pixels": 16275,
+                "prior": 9,
+                "revision": 39
+              },
+              {
+                "label": "clock-face",
+                "pixels": 1564,
+                "prior": 9,
+                "revision": 39
+              },
+              {
+                "label": "gateway-ivy",
+                "pixels": 15555,
+                "prior": 10,
+                "revision": 35
+              },
+              {
+                "label": "simmer",
+                "pixels": 7623,
+                "prior": 11,
+                "revision": 35
+              },
+              {
+                "label": "table-light",
+                "pixels": 64800,
+                "prior": 8,
+                "revision": 10
+              },
+              {
+                "label": "layered-desk-monitor-ink",
+                "pixels": 98174,
+                "prior": 11,
+                "revision": 26
+              },
+              {
+                "label": "layered-pond-surface",
+                "pixels": 61100,
+                "prior": 8,
+                "revision": 14
+              },
+              {
+                "label": "thruster",
+                "pixels": 78518,
+                "prior": 2,
+                "revision": 14
+              },
+              {
+                "label": "star-dial",
+                "pixels": 3808,
+                "prior": 9,
+                "revision": 14
+              },
+              {
+                "label": "star-beam",
+                "pixels": 11508,
+                "prior": 6,
+                "revision": 9
+              },
+              {
+                "label": "star-projector",
+                "pixels": 18240,
+                "prior": 8,
+                "revision": 12
+              },
+              {
+                "label": "layered-star-projector-glass",
+                "pixels": 72960,
+                "prior": 8,
+                "revision": 12
+              },
+              {
+                "label": "pond-lamp",
+                "pixels": 5796,
+                "prior": 7,
+                "revision": 11
+              },
+              {
+                "label": "library-ivy",
+                "pixels": 3478,
+                "prior": 7,
+                "revision": 11
+              },
+              {
+                "label": "library-vine",
+                "pixels": 4950,
+                "prior": 8,
+                "revision": 13
+              },
+              {
+                "label": "reading-lamp",
+                "pixels": 4620,
+                "prior": 9,
+                "revision": 12
+              },
+              {
+                "label": "open-journal",
+                "pixels": 10282,
+                "prior": 8,
+                "revision": 12
+              },
+              {
+                "label": "library-dust",
+                "pixels": 16274,
+                "prior": 8,
+                "revision": 12
+              },
+              {
+                "label": "brass-scope",
+                "pixels": 14175,
+                "prior": 9,
+                "revision": 13
+              },
+              {
+                "label": "garden-lamps",
+                "pixels": 10320,
+                "prior": 9,
+                "revision": 12
+              },
+              {
+                "label": "tomato-bed",
+                "pixels": 10875,
+                "prior": 9,
+                "revision": 12
+              },
+              {
+                "label": "herb-bed",
+                "pixels": 13741,
+                "prior": 10,
+                "revision": 12
+              },
+              {
+                "label": "study-lamp",
+                "pixels": 2688,
+                "prior": 9,
+                "revision": 12
+              },
+              {
+                "label": "desk-lamp",
+                "pixels": 6438,
+                "prior": 7,
+                "revision": 9
+              },
+              {
+                "label": "desk-mug",
+                "pixels": 1260,
+                "prior": 9,
+                "revision": 12
+              },
+              {
+                "label": "cabinet-globe",
+                "pixels": 5640,
+                "prior": 10,
+                "revision": 12
+              },
+              {
+                "label": "stair-lamp",
+                "pixels": 6004,
+                "prior": 9,
+                "revision": 11
+              },
+              {
+                "label": "balcony-light",
+                "pixels": 6004,
+                "prior": 10,
+                "revision": 12
+              },
+              {
+                "label": "study-palm",
+                "pixels": 3328,
+                "prior": 9,
+                "revision": 11
+              },
+              {
+                "label": "west-isle",
+                "pixels": 2125,
+                "prior": 2,
+                "revision": 12
+              },
+              {
+                "label": "sky-city",
+                "pixels": 2220,
+                "prior": 2,
+                "revision": 12
+              },
+              {
+                "label": "sky-city",
+                "pixels": 480,
+                "prior": 2,
+                "revision": 12
+              },
+              {
+                "label": "east-isle",
+                "pixels": 1144,
+                "prior": 2,
+                "revision": 11
+              },
+              {
+                "label": "sakura-isle",
+                "pixels": 1740,
+                "prior": 2,
+                "revision": 12
+              },
+              {
+                "label": "sun-banner",
+                "pixels": 11218,
+                "prior": 6,
+                "revision": 12
+              },
+              {
+                "label": "hanging-pot",
+                "pixels": 1521,
+                "prior": 5,
+                "revision": 12
+              },
+              {
+                "label": "mountain-screen",
+                "pixels": 2750,
+                "prior": 11,
+                "revision": 13
+              },
+              {
+                "label": "napping-cat",
+                "pixels": 1740,
+                "prior": 10,
+                "revision": 14
+              },
+              {
+                "label": "cat-dreams",
+                "pixels": 2640,
+                "prior": 9,
+                "revision": 12
+              },
+              {
+                "label": "server-rack",
+                "pixels": 12348,
+                "prior": 10,
+                "revision": 12
+              },
+              {
+                "label": "lab-displays",
+                "pixels": 7998,
+                "prior": 9,
+                "revision": 12
+              },
+              {
+                "label": "lab-scope",
+                "pixels": 1426,
+                "prior": 10,
+                "revision": 12
+              },
+              {
+                "label": "lab-core",
+                "pixels": 8505,
+                "prior": 10,
+                "revision": 12
+              },
+              {
+                "label": "lab-tools",
+                "pixels": 8910,
+                "prior": 11,
+                "revision": 12
+              },
+              {
+                "label": "lab-ivy",
+                "pixels": 1482,
+                "prior": 10,
+                "revision": 12
+              },
+              {
+                "label": "lab-puppy",
+                "pixels": 3072,
+                "prior": 12,
+                "revision": 14
+              },
+              {
+                "label": "desk-succulent",
+                "pixels": 782,
+                "prior": 10,
+                "revision": 12
+              },
+              {
+                "label": "balcony-palm",
+                "pixels": 6889,
+                "prior": 9,
+                "revision": 12
+              },
+              {
+                "label": "tea-light",
+                "pixels": 4002,
+                "prior": 8,
+                "revision": 11
+              },
+              {
+                "label": "garden-blooms",
+                "pixels": 6693,
+                "prior": 8,
+                "revision": 12
+              },
+              {
+                "label": "garden-trail",
+                "pixels": 7171,
+                "prior": 10,
+                "revision": 12
+              }
+            ],
+            "unprimedSources": [],
+            "staticFirstUploads": 114,
+            "firstSubmitMs": 12.100000000093132
+          }
+        }
+      },
+      "firstInput": 3798.5,
+      "firstPlayer": 3896.100000000093,
+      "requestedInput": 3760.7999999998137,
+      "response": 135.3000000002794,
+      "worstGaps": [
+        [
+          3627.9,
+          1999.9
+        ],
+        [
+          7044.4,
+          1333.2999999999993
+        ],
+        [
+          4994.4,
+          1099.8999999999996
+        ],
+        [
+          1111.3,
+          666.5999999999999
+        ],
+        [
+          5661.1,
+          633.3000000000002
+        ]
+      ],
+      "longestTask": 2855,
+      "trial": 2,
+      "artifact": "baseline",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReadySubmit": 6656.200000000186,
+      "gpuRafStart": 6026.5,
+      "firstFollowingCallback": 6659.9,
+      "scenePainted": 3007.2999999998137,
+      "kitchen": 864.7999999998137,
+      "active": true,
+      "fallback": null,
+      "setup": {
+        "probeMs": 31,
+        "graphMs": 45.60000000009313,
+        "backendMs": 19.600000000093132,
+        "primeCalls": 45,
+        "primeSubmitMs": 95.69999999925494,
+        "maxPrimeSubmitMs": 39.3000000002794,
+        "backend": {
+          "inventoryMs": 1.5,
+          "packingMs": 3,
+          "programMs": 10.799999999813735,
+          "textureMs": 0.20000000018626451,
+          "bindingsMs": 0.6000000000931323,
+          "primeDiagnostic": {
+            "policy": "original",
+            "primeCount": 244,
+            "primePixels": 7000360,
+            "firstCount": 50,
+            "firstPixels": 739293,
+            "duplicateCount": 50,
+            "duplicatePixels": 739293,
+            "duplicateSources": [
+              {
+                "label": "left-wisteria-long",
+                "pixels": 16275,
+                "prior": 8,
+                "revision": 37
+              },
+              {
+                "label": "portal-vortex",
+                "pixels": 55500,
+                "prior": 8,
+                "revision": 37
+              },
+              {
+                "label": "right-wisteria-tail",
+                "pixels": 16275,
+                "prior": 9,
+                "revision": 37
+              },
+              {
+                "label": "clock-face",
+                "pixels": 1564,
+                "prior": 9,
+                "revision": 37
+              },
+              {
+                "label": "gateway-ivy",
+                "pixels": 15555,
+                "prior": 9,
+                "revision": 39
+              },
+              {
+                "label": "simmer",
+                "pixels": 7623,
+                "prior": 10,
+                "revision": 39
+              },
+              {
+                "label": "table-light",
+                "pixels": 64800,
+                "prior": 8,
+                "revision": 11
+              },
+              {
+                "label": "layered-desk-monitor-ink",
+                "pixels": 98174,
+                "prior": 10,
+                "revision": 26
+              },
+              {
+                "label": "layered-pond-surface",
+                "pixels": 61100,
+                "prior": 10,
+                "revision": 15
+              },
+              {
+                "label": "thruster",
+                "pixels": 78518,
+                "prior": 3,
+                "revision": 13
+              },
+              {
+                "label": "star-dial",
+                "pixels": 3808,
+                "prior": 10,
+                "revision": 14
+              },
+              {
+                "label": "star-beam",
+                "pixels": 11508,
+                "prior": 6,
+                "revision": 9
+              },
+              {
+                "label": "star-projector",
+                "pixels": 18240,
+                "prior": 9,
+                "revision": 13
+              },
+              {
+                "label": "layered-star-projector-glass",
+                "pixels": 72960,
+                "prior": 9,
+                "revision": 13
+              },
+              {
+                "label": "pond-lamp",
+                "pixels": 5796,
+                "prior": 7,
+                "revision": 10
+              },
+              {
+                "label": "library-ivy",
+                "pixels": 3478,
+                "prior": 7,
+                "revision": 10
+              },
+              {
+                "label": "library-vine",
+                "pixels": 4950,
+                "prior": 7,
+                "revision": 10
+              },
+              {
+                "label": "reading-lamp",
+                "pixels": 4620,
+                "prior": 7,
+                "revision": 10
+              },
+              {
+                "label": "open-journal",
+                "pixels": 10282,
+                "prior": 11,
+                "revision": 15
+              },
+              {
+                "label": "library-dust",
+                "pixels": 16274,
+                "prior": 8,
+                "revision": 10
+              },
+              {
+                "label": "brass-scope",
+                "pixels": 14175,
+                "prior": 8,
+                "revision": 10
+              },
+              {
+                "label": "garden-lamps",
+                "pixels": 10320,
+                "prior": 10,
+                "revision": 12
+              },
+              {
+                "label": "tomato-bed",
+                "pixels": 10875,
+                "prior": 9,
+                "revision": 11
+              },
+              {
+                "label": "herb-bed",
+                "pixels": 13741,
+                "prior": 9,
+                "revision": 11
+              },
+              {
+                "label": "study-lamp",
+                "pixels": 2688,
+                "prior": 10,
+                "revision": 12
+              },
+              {
+                "label": "desk-lamp",
+                "pixels": 6438,
+                "prior": 8,
+                "revision": 10
+              },
+              {
+                "label": "desk-mug",
+                "pixels": 1260,
+                "prior": 8,
+                "revision": 10
+              },
+              {
+                "label": "cabinet-globe",
+                "pixels": 5640,
+                "prior": 10,
+                "revision": 12
+              },
+              {
+                "label": "stair-lamp",
+                "pixels": 6004,
+                "prior": 9,
+                "revision": 11
+              },
+              {
+                "label": "balcony-light",
+                "pixels": 6004,
+                "prior": 11,
+                "revision": 12
+              },
+              {
+                "label": "study-palm",
+                "pixels": 3328,
+                "prior": 9,
+                "revision": 11
+              },
+              {
+                "label": "west-isle",
+                "pixels": 2125,
+                "prior": 1,
+                "revision": 11
+              },
+              {
+                "label": "sky-city",
+                "pixels": 2220,
+                "prior": 2,
+                "revision": 10
+              },
+              {
+                "label": "sky-city",
+                "pixels": 480,
+                "prior": 2,
+                "revision": 10
+              },
+              {
+                "label": "east-isle",
+                "pixels": 1144,
+                "prior": 1,
+                "revision": 10
+              },
+              {
+                "label": "sakura-isle",
+                "pixels": 1740,
+                "prior": 2,
+                "revision": 11
+              },
+              {
+                "label": "sun-banner",
+                "pixels": 11218,
+                "prior": 5,
+                "revision": 10
+              },
+              {
+                "label": "hanging-pot",
+                "pixels": 1521,
+                "prior": 5,
+                "revision": 12
+              },
+              {
+                "label": "mountain-screen",
+                "pixels": 2750,
+                "prior": 14,
+                "revision": 15
+              },
+              {
+                "label": "napping-cat",
+                "pixels": 1740,
+                "prior": 9,
+                "revision": 13
+              },
+              {
+                "label": "cat-dreams",
+                "pixels": 2640,
+                "prior": 8,
+                "revision": 11
+              },
+              {
+                "label": "server-rack",
+                "pixels": 12348,
+                "prior": 11,
+                "revision": 12
+              },
+              {
+                "label": "lab-displays",
+                "pixels": 7998,
+                "prior": 10,
+                "revision": 11
+              },
+              {
+                "label": "lab-scope",
+                "pixels": 1426,
+                "prior": 11,
+                "revision": 12
+              },
+              {
+                "label": "lab-core",
+                "pixels": 8505,
+                "prior": 10,
+                "revision": 11
+              },
+              {
+                "label": "lab-tools",
+                "pixels": 8910,
+                "prior": 11,
+                "revision": 12
+              },
+              {
+                "label": "balcony-palm",
+                "pixels": 6889,
+                "prior": 10,
+                "revision": 12
+              },
+              {
+                "label": "tea-light",
+                "pixels": 4002,
+                "prior": 8,
+                "revision": 10
+              },
+              {
+                "label": "garden-blooms",
+                "pixels": 6693,
+                "prior": 9,
+                "revision": 11
+              },
+              {
+                "label": "garden-trail",
+                "pixels": 7171,
+                "prior": 11,
+                "revision": 12
+              }
+            ],
+            "unprimedSources": [],
+            "staticFirstUploads": 114,
+            "firstSubmitMs": 3.3000000002793968
+          }
+        }
+      },
+      "firstInput": 73.39999999990687,
+      "firstPlayer": 939.1000000000931,
+      "requestedInput": 473.79999999981374,
+      "response": 465.3000000002794,
+      "worstGaps": [
+        [
+          1760.1,
+          783.3
+        ],
+        [
+          2993.3,
+          583.3000000000002
+        ],
+        [
+          2326.7,
+          416.6999999999998
+        ],
+        [
+          926.7,
+          316.6
+        ],
+        [
+          3743.4,
+          250.0999999999999
+        ]
+      ],
+      "longestTask": 781,
+      "trial": 2,
+      "artifact": "baseline",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "gpuReadySubmit": 12080.700000000186,
+      "gpuRafStart": 10749.3,
+      "firstFollowingCallback": 12099.2,
+      "scenePainted": 7246,
+      "kitchen": 2420.5,
+      "active": true,
+      "fallback": null,
+      "setup": {
+        "probeMs": 59,
+        "graphMs": 41.89999999990687,
+        "backendMs": 181.8000000002794,
+        "primeCalls": 46,
+        "primeSubmitMs": 116.20000000065193,
+        "maxPrimeSubmitMs": 57.90000000037253,
+        "backend": {
+          "inventoryMs": 1.3999999999068677,
+          "packingMs": 12.600000000093132,
+          "programMs": 166.10000000009313,
+          "textureMs": 0.19999999972060323,
+          "bindingsMs": 0.5,
+          "primeDiagnostic": {
+            "policy": "original",
+            "primeCount": 244,
+            "primePixels": 7000360,
+            "firstCount": 54,
+            "firstPixels": 767507,
+            "duplicateCount": 54,
+            "duplicatePixels": 767507,
+            "duplicateSources": [
+              {
+                "label": "left-wisteria-long",
+                "pixels": 16275,
+                "prior": 9,
+                "revision": 39
+              },
+              {
+                "label": "portal-vortex",
+                "pixels": 55500,
+                "prior": 9,
+                "revision": 39
+              },
+              {
+                "label": "right-wisteria-tail",
+                "pixels": 16275,
+                "prior": 10,
+                "revision": 39
+              },
+              {
+                "label": "clock-face",
+                "pixels": 1564,
+                "prior": 10,
+                "revision": 39
+              },
+              {
+                "label": "gateway-ivy",
+                "pixels": 15555,
+                "prior": 9,
+                "revision": 38
+              },
+              {
+                "label": "simmer",
+                "pixels": 7623,
+                "prior": 10,
+                "revision": 38
+              },
+              {
+                "label": "table-light",
+                "pixels": 64800,
+                "prior": 8,
+                "revision": 12
+              },
+              {
+                "label": "layered-desk-monitor-ink",
+                "pixels": 98174,
+                "prior": 10,
+                "revision": 26
+              },
+              {
+                "label": "layered-pond-surface",
+                "pixels": 61100,
+                "prior": 12,
+                "revision": 19
+              },
+              {
+                "label": "thruster",
+                "pixels": 78518,
+                "prior": 2,
+                "revision": 16
+              },
+              {
+                "label": "star-dial",
+                "pixels": 3808,
+                "prior": 14,
+                "revision": 19
+              },
+              {
+                "label": "star-beam",
+                "pixels": 11508,
+                "prior": 8,
+                "revision": 11
+              },
+              {
+                "label": "star-projector",
+                "pixels": 18240,
+                "prior": 10,
+                "revision": 16
+              },
+              {
+                "label": "layered-star-projector-glass",
+                "pixels": 72960,
+                "prior": 10,
+                "revision": 16
+              },
+              {
+                "label": "pond-lamp",
+                "pixels": 5796,
+                "prior": 10,
+                "revision": 13
+              },
+              {
+                "label": "library-ivy",
+                "pixels": 3478,
+                "prior": 9,
+                "revision": 14
+              },
+              {
+                "label": "library-vine",
+                "pixels": 4950,
+                "prior": 11,
+                "revision": 15
+              },
+              {
+                "label": "reading-lamp",
+                "pixels": 4620,
+                "prior": 10,
+                "revision": 13
+              },
+              {
+                "label": "open-journal",
+                "pixels": 10282,
+                "prior": 12,
+                "revision": 16
+              },
+              {
+                "label": "library-dust",
+                "pixels": 16274,
+                "prior": 9,
+                "revision": 13
+              },
+              {
+                "label": "brass-scope",
+                "pixels": 14175,
+                "prior": 12,
+                "revision": 16
+              },
+              {
+                "label": "garden-lamps",
+                "pixels": 10320,
+                "prior": 11,
+                "revision": 15
+              },
+              {
+                "label": "tomato-bed",
+                "pixels": 10875,
+                "prior": 12,
+                "revision": 15
+              },
+              {
+                "label": "herb-bed",
+                "pixels": 13741,
+                "prior": 10,
+                "revision": 14
+              },
+              {
+                "label": "study-lamp",
+                "pixels": 2688,
+                "prior": 12,
+                "revision": 15
+              },
+              {
+                "label": "desk-lamp",
+                "pixels": 6438,
+                "prior": 9,
+                "revision": 13
+              },
+              {
+                "label": "desk-mug",
+                "pixels": 1260,
+                "prior": 12,
+                "revision": 16
+              },
+              {
+                "label": "cabinet-globe",
+                "pixels": 5640,
+                "prior": 12,
+                "revision": 15
+              },
+              {
+                "label": "stair-lamp",
+                "pixels": 6004,
+                "prior": 12,
+                "revision": 15
+              },
+              {
+                "label": "balcony-light",
+                "pixels": 6004,
+                "prior": 12,
+                "revision": 14
+              },
+              {
+                "label": "study-palm",
+                "pixels": 3328,
+                "prior": 12,
+                "revision": 15
+              },
+              {
+                "label": "west-isle",
+                "pixels": 2125,
+                "prior": 2,
+                "revision": 12
+              },
+              {
+                "label": "sky-city",
+                "pixels": 2220,
+                "prior": 2,
+                "revision": 11
+              },
+              {
+                "label": "sky-city",
+                "pixels": 480,
+                "prior": 2,
+                "revision": 11
+              },
+              {
+                "label": "east-isle",
+                "pixels": 1144,
+                "prior": 1,
+                "revision": 12
+              },
+              {
+                "label": "sakura-isle",
+                "pixels": 1740,
+                "prior": 2,
+                "revision": 14
+              },
+              {
+                "label": "sun-banner",
+                "pixels": 11218,
+                "prior": 8,
+                "revision": 16
+              },
+              {
+                "label": "hanging-pot",
+                "pixels": 1521,
+                "prior": 6,
+                "revision": 15
+              },
+              {
+                "label": "mountain-screen",
+                "pixels": 2750,
+                "prior": 17,
+                "revision": 20
+              },
+              {
+                "label": "napping-cat",
+                "pixels": 1740,
+                "prior": 13,
+                "revision": 18
+              },
+              {
+                "label": "cat-dreams",
+                "pixels": 2640,
+                "prior": 13,
+                "revision": 16
+              },
+              {
+                "label": "server-rack",
+                "pixels": 12348,
+                "prior": 14,
+                "revision": 16
+              },
+              {
+                "label": "lab-displays",
+                "pixels": 7998,
+                "prior": 15,
+                "revision": 17
+              },
+              {
+                "label": "lab-scope",
+                "pixels": 1426,
+                "prior": 14,
+                "revision": 16
+              },
+              {
+                "label": "lab-core",
+                "pixels": 8505,
+                "prior": 14,
+                "revision": 15
+              },
+              {
+                "label": "lab-tools",
+                "pixels": 8910,
+                "prior": 13,
+                "revision": 15
+              },
+              {
+                "label": "lab-ivy",
+                "pixels": 1482,
+                "prior": 15,
+                "revision": 17
+              },
+              {
+                "label": "lab-puppy",
+                "pixels": 3072,
+                "prior": 15,
+                "revision": 17
+              },
+              {
+                "label": "desk-succulent",
+                "pixels": 782,
+                "prior": 15,
+                "revision": 17
+              },
+              {
+                "label": "balcony-palm",
+                "pixels": 6889,
+                "prior": 13,
+                "revision": 16
+              },
+              {
+                "label": "tea-light",
+                "pixels": 4002,
+                "prior": 10,
+                "revision": 14
+              },
+              {
+                "label": "garden-blooms",
+                "pixels": 6693,
+                "prior": 13,
+                "revision": 17
+              },
+              {
+                "label": "garden-trail",
+                "pixels": 7171,
+                "prior": 15,
+                "revision": 16
+              },
+              {
+                "label": "pond-petals",
+                "pixels": 22878,
+                "prior": 17,
+                "revision": 18
+              }
+            ],
+            "unprimedSources": [],
+            "staticFirstUploads": 114,
+            "firstSubmitMs": 13.100000000093132
+          }
+        }
+      },
+      "firstInput": 3484.2000000001863,
+      "firstPlayer": 4491.600000000093,
+      "requestedInput": 3478.7000000001863,
+      "response": 1012.8999999999069,
+      "worstGaps": [
+        [
+          7216.1,
+          1266.6000000000004
+        ],
+        [
+          2899.6,
+          1233.3
+        ],
+        [
+          5666.2,
+          1000
+        ],
+        [
+          4482.9,
+          999.9999999999995
+        ],
+        [
+          1666.3,
+          766.6999999999999
+        ]
+      ],
+      "longestTask": 1340,
+      "trial": 3,
+      "artifact": "baseline",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReadySubmit": 5200.5,
+      "gpuRafStart": 4482.5,
+      "firstFollowingCallback": 5715.8,
+      "scenePainted": 1903.6000000000931,
+      "kitchen": 752.6000000000931,
+      "active": true,
+      "fallback": null,
+      "setup": {
+        "probeMs": 48.09999999962747,
+        "graphMs": 41.299999999813735,
+        "backendMs": 32.40000000037253,
+        "primeCalls": 45,
+        "primeSubmitMs": 121.00000000139698,
+        "maxPrimeSubmitMs": 46.89999999990687,
+        "backend": {
+          "inventoryMs": 1.2000000001862645,
+          "packingMs": 2.599999999627471,
+          "programMs": 26.300000000279397,
+          "textureMs": 0.10000000009313226,
+          "bindingsMs": 1.6000000000931323,
+          "primeDiagnostic": {
+            "policy": "original",
+            "primeCount": 244,
+            "primePixels": 7000360,
+            "firstCount": 49,
+            "firstPixels": 727196,
+            "duplicateCount": 49,
+            "duplicatePixels": 727196,
+            "duplicateSources": [
+              {
+                "label": "left-wisteria-long",
+                "pixels": 16275,
+                "prior": 7,
+                "revision": 38
+              },
+              {
+                "label": "portal-vortex",
+                "pixels": 55500,
+                "prior": 7,
+                "revision": 38
+              },
+              {
+                "label": "right-wisteria-tail",
+                "pixels": 16275,
+                "prior": 9,
+                "revision": 38
+              },
+              {
+                "label": "clock-face",
+                "pixels": 1564,
+                "prior": 9,
+                "revision": 38
+              },
+              {
+                "label": "gateway-ivy",
+                "pixels": 15555,
+                "prior": 9,
+                "revision": 37
+              },
+              {
+                "label": "simmer",
+                "pixels": 7623,
+                "prior": 10,
+                "revision": 37
+              },
+              {
+                "label": "table-light",
+                "pixels": 64800,
+                "prior": 8,
+                "revision": 10
+              },
+              {
+                "label": "layered-desk-monitor-ink",
+                "pixels": 98174,
+                "prior": 10,
+                "revision": 26
+              },
+              {
+                "label": "layered-pond-surface",
+                "pixels": 61100,
+                "prior": 10,
+                "revision": 15
+              },
+              {
+                "label": "thruster",
+                "pixels": 78518,
+                "prior": 3,
+                "revision": 15
+              },
+              {
+                "label": "star-dial",
+                "pixels": 3808,
+                "prior": 10,
+                "revision": 14
+              },
+              {
+                "label": "star-beam",
+                "pixels": 11508,
+                "prior": 6,
+                "revision": 10
+              },
+              {
+                "label": "star-projector",
+                "pixels": 18240,
+                "prior": 10,
+                "revision": 13
+              },
+              {
+                "label": "layered-star-projector-glass",
+                "pixels": 72960,
+                "prior": 10,
+                "revision": 13
+              },
+              {
+                "label": "pond-lamp",
+                "pixels": 5796,
+                "prior": 7,
+                "revision": 10
+              },
+              {
+                "label": "library-ivy",
+                "pixels": 3478,
+                "prior": 9,
+                "revision": 11
+              },
+              {
+                "label": "library-vine",
+                "pixels": 4950,
+                "prior": 10,
+                "revision": 12
+              },
+              {
+                "label": "reading-lamp",
+                "pixels": 4620,
+                "prior": 7,
+                "revision": 9
+              },
+              {
+                "label": "open-journal",
+                "pixels": 10282,
+                "prior": 12,
+                "revision": 15
+              },
+              {
+                "label": "library-dust",
+                "pixels": 16274,
+                "prior": 7,
+                "revision": 9
+              },
+              {
+                "label": "brass-scope",
+                "pixels": 14175,
+                "prior": 10,
+                "revision": 13
+              },
+              {
+                "label": "garden-lamps",
+                "pixels": 10320,
+                "prior": 9,
+                "revision": 11
+              },
+              {
+                "label": "tomato-bed",
+                "pixels": 10875,
+                "prior": 8,
+                "revision": 11
+              },
+              {
+                "label": "herb-bed",
+                "pixels": 13741,
+                "prior": 8,
+                "revision": 11
+              },
+              {
+                "label": "study-lamp",
+                "pixels": 2688,
+                "prior": 9,
+                "revision": 11
+              },
+              {
+                "label": "desk-lamp",
+                "pixels": 6438,
+                "prior": 7,
+                "revision": 9
+              },
+              {
+                "label": "desk-mug",
+                "pixels": 1260,
+                "prior": 10,
+                "revision": 11
+              },
+              {
+                "label": "cabinet-globe",
+                "pixels": 5640,
+                "prior": 10,
+                "revision": 11
+              },
+              {
+                "label": "stair-lamp",
+                "pixels": 6004,
+                "prior": 9,
+                "revision": 11
+              },
+              {
+                "label": "balcony-light",
+                "pixels": 6004,
+                "prior": 10,
+                "revision": 11
+              },
+              {
+                "label": "study-palm",
+                "pixels": 3328,
+                "prior": 9,
+                "revision": 11
+              },
+              {
+                "label": "west-isle",
+                "pixels": 2125,
+                "prior": 2,
+                "revision": 11
+              },
+              {
+                "label": "sky-city",
+                "pixels": 2220,
+                "prior": 2,
+                "revision": 11
+              },
+              {
+                "label": "sky-city",
+                "pixels": 480,
+                "prior": 2,
+                "revision": 11
+              },
+              {
+                "label": "east-isle",
+                "pixels": 1144,
+                "prior": 1,
+                "revision": 11
+              },
+              {
+                "label": "sakura-isle",
+                "pixels": 1740,
+                "prior": 2,
+                "revision": 11
+              },
+              {
+                "label": "sun-banner",
+                "pixels": 11218,
+                "prior": 7,
+                "revision": 11
+              },
+              {
+                "label": "hanging-pot",
+                "pixels": 1521,
+                "prior": 5,
+                "revision": 11
+              },
+              {
+                "label": "mountain-screen",
+                "pixels": 2750,
+                "prior": 13,
+                "revision": 14
+              },
+              {
+                "label": "napping-cat",
+                "pixels": 1740,
+                "prior": 10,
+                "revision": 13
+              },
+              {
+                "label": "cat-dreams",
+                "pixels": 2640,
+                "prior": 8,
+                "revision": 11
+              },
+              {
+                "label": "server-rack",
+                "pixels": 12348,
+                "prior": 10,
+                "revision": 11
+              },
+              {
+                "label": "lab-scope",
+                "pixels": 1426,
+                "prior": 10,
+                "revision": 11
+              },
+              {
+                "label": "lab-core",
+                "pixels": 8505,
+                "prior": 10,
+                "revision": 11
+              },
+              {
+                "label": "lab-tools",
+                "pixels": 8910,
+                "prior": 10,
+                "revision": 11
+              },
+              {
+                "label": "lab-puppy",
+                "pixels": 3072,
+                "prior": 12,
+                "revision": 13
+              },
+              {
+                "label": "balcony-palm",
+                "pixels": 6889,
+                "prior": 10,
+                "revision": 11
+              },
+              {
+                "label": "tea-light",
+                "pixels": 4002,
+                "prior": 7,
+                "revision": 9
+              },
+              {
+                "label": "garden-blooms",
+                "pixels": 6693,
+                "prior": 9,
+                "revision": 11
+              }
+            ],
+            "unprimedSources": [],
+            "staticFirstUploads": 114,
+            "firstSubmitMs": 5.600000000093132
+          }
+        }
+      },
+      "firstInput": 45.90000000037253,
+      "firstPlayer": 1340,
+      "requestedInput": 994.8000000002794,
+      "response": 345.1999999997206,
+      "worstGaps": [
+        [
+          5199.1,
+          716.6000000000004
+        ],
+        [
+          1899.2,
+          533.3
+        ],
+        [
+          1282.6,
+          283.39999999999986
+        ],
+        [
+          982.6,
+          216.70000000000005
+        ],
+        [
+          366,
+          200.1
+        ]
+      ],
+      "longestTask": 719,
+      "trial": 3,
+      "artifact": "baseline",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "gpuReadySubmit": 9271,
+      "gpuRafStart": 8626.7,
+      "firstFollowingCallback": 9276.7,
+      "scenePainted": 6647.899999999907,
+      "kitchen": 2127.899999999907,
+      "active": true,
+      "fallback": null,
+      "setup": {
+        "probeMs": 70.8000000002794,
+        "graphMs": 34.39999999990687,
+        "backendMs": 184.79999999981374,
+        "primeCalls": 23,
+        "primeSubmitMs": 101.60000000149012,
+        "maxPrimeSubmitMs": 31.800000000279397,
+        "backend": {
+          "inventoryMs": 1.2000000001862645,
+          "packingMs": 8.5,
+          "programMs": 171.20000000018626,
+          "textureMs": 0.20000000018626451,
+          "bindingsMs": 2.6999999997206032,
+          "primeDiagnostic": {
+            "policy": "input-aware-batch",
+            "primeCount": 244,
+            "primePixels": 7000360,
+            "firstCount": 39,
+            "firstPixels": 670318,
+            "duplicateCount": 39,
+            "duplicatePixels": 670318,
+            "duplicateSources": [
+              {
+                "label": "left-wisteria-long",
+                "pixels": 16275,
+                "prior": 5,
+                "revision": 18
+              },
+              {
+                "label": "portal-vortex",
+                "pixels": 55500,
+                "prior": 5,
+                "revision": 18
+              },
+              {
+                "label": "right-wisteria-tail",
+                "pixels": 16275,
+                "prior": 6,
+                "revision": 18
+              },
+              {
+                "label": "clock-face",
+                "pixels": 1564,
+                "prior": 6,
+                "revision": 18
+              },
+              {
+                "label": "gateway-ivy",
+                "pixels": 15555,
+                "prior": 5,
+                "revision": 18
+              },
+              {
+                "label": "simmer",
+                "pixels": 7623,
+                "prior": 6,
+                "revision": 18
+              },
+              {
+                "label": "table-light",
+                "pixels": 64800,
+                "prior": 3,
+                "revision": 5
+              },
+              {
+                "label": "layered-desk-monitor-ink",
+                "pixels": 98174,
+                "prior": 5,
+                "revision": 13
+              },
+              {
+                "label": "layered-pond-surface",
+                "pixels": 61100,
+                "prior": 5,
+                "revision": 7
+              },
+              {
+                "label": "thruster",
+                "pixels": 78518,
+                "prior": 1,
+                "revision": 8
+              },
+              {
+                "label": "star-dial",
+                "pixels": 3808,
+                "prior": 6,
+                "revision": 9
+              },
+              {
+                "label": "star-beam",
+                "pixels": 11508,
+                "prior": 3,
+                "revision": 5
+              },
+              {
+                "label": "star-projector",
+                "pixels": 18240,
+                "prior": 4,
+                "revision": 7
+              },
+              {
+                "label": "layered-star-projector-glass",
+                "pixels": 72960,
+                "prior": 4,
+                "revision": 7
+              },
+              {
+                "label": "pond-lamp",
+                "pixels": 5796,
+                "prior": 3,
+                "revision": 5
+              },
+              {
+                "label": "library-ivy",
+                "pixels": 3478,
+                "prior": 4,
+                "revision": 6
+              },
+              {
+                "label": "library-vine",
+                "pixels": 4950,
+                "prior": 4,
+                "revision": 6
+              },
+              {
+                "label": "reading-lamp",
+                "pixels": 4620,
+                "prior": 3,
+                "revision": 5
+              },
+              {
+                "label": "open-journal",
+                "pixels": 10282,
+                "prior": 4,
+                "revision": 7
+              },
+              {
+                "label": "library-dust",
+                "pixels": 16274,
+                "prior": 3,
+                "revision": 5
+              },
+              {
+                "label": "brass-scope",
+                "pixels": 14175,
+                "prior": 5,
+                "revision": 7
+              },
+              {
+                "label": "garden-lamps",
+                "pixels": 10320,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "tomato-bed",
+                "pixels": 10875,
+                "prior": 6,
+                "revision": 8
+              },
+              {
+                "label": "herb-bed",
+                "pixels": 13741,
+                "prior": 6,
+                "revision": 7
+              },
+              {
+                "label": "study-lamp",
+                "pixels": 2688,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "desk-lamp",
+                "pixels": 6438,
+                "prior": 4,
+                "revision": 5
+              },
+              {
+                "label": "desk-mug",
+                "pixels": 1260,
+                "prior": 6,
+                "revision": 7
+              },
+              {
+                "label": "west-isle",
+                "pixels": 2125,
+                "prior": 2,
+                "revision": 7
+              },
+              {
+                "label": "sky-city",
+                "pixels": 2220,
+                "prior": 2,
+                "revision": 7
+              },
+              {
+                "label": "sky-city",
+                "pixels": 480,
+                "prior": 2,
+                "revision": 7
+              },
+              {
+                "label": "east-isle",
+                "pixels": 1144,
+                "prior": 2,
+                "revision": 6
+              },
+              {
+                "label": "sakura-isle",
+                "pixels": 1740,
+                "prior": 2,
+                "revision": 7
+              },
+              {
+                "label": "sun-banner",
+                "pixels": 11218,
+                "prior": 4,
+                "revision": 7
+              },
+              {
+                "label": "hanging-pot",
+                "pixels": 1521,
+                "prior": 4,
+                "revision": 8
+              },
+              {
+                "label": "napping-cat",
+                "pixels": 1740,
+                "prior": 6,
+                "revision": 8
+              },
+              {
+                "label": "cat-dreams",
+                "pixels": 2640,
+                "prior": 5,
+                "revision": 7
+              },
+              {
+                "label": "lab-displays",
+                "pixels": 7998,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "tea-light",
+                "pixels": 4002,
+                "prior": 4,
+                "revision": 5
+              },
+              {
+                "label": "garden-blooms",
+                "pixels": 6693,
+                "prior": 5,
+                "revision": 6
+              }
+            ],
+            "unprimedSources": [],
+            "staticFirstUploads": 114,
+            "firstSubmitMs": 5.399999999906868
+          }
+        }
+      },
+      "firstInput": 3979.5,
+      "firstPlayer": 4741.299999999814,
+      "requestedInput": 3959.0999999996275,
+      "response": 782.2000000001863,
+      "worstGaps": [
+        [
+          6626.8,
+          1449.9000000000005
+        ],
+        [
+          3043.6,
+          883.1999999999998
+        ],
+        [
+          3893.6,
+          799.9000000000001
+        ],
+        [
+          4726.9,
+          749.9999999999995
+        ],
+        [
+          1527,
+          716.6
+        ]
+      ],
+      "longestTask": 1449,
+      "trial": 3,
+      "artifact": "candidate",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReadySubmit": 4024.8000000002794,
+      "gpuRafStart": 3273.4,
+      "firstFollowingCallback": 4040.1,
+      "scenePainted": 2357.4000000003725,
+      "kitchen": 566.7000000001863,
+      "active": true,
+      "fallback": null,
+      "setup": {
+        "probeMs": 12.799999999813735,
+        "graphMs": 32.10000000009313,
+        "backendMs": 30.699999999720603,
+        "primeCalls": 24,
+        "primeSubmitMs": 113.99999999906868,
+        "maxPrimeSubmitMs": 61.09999999962747,
+        "backend": {
+          "inventoryMs": 1.2999999998137355,
+          "packingMs": 2.7000000001862645,
+          "programMs": 26.100000000093132,
+          "textureMs": 0,
+          "bindingsMs": 0.3000000002793968,
+          "primeDiagnostic": {
+            "policy": "input-aware-batch",
+            "primeCount": 244,
+            "primePixels": 7000360,
+            "firstCount": 42,
+            "firstPixels": 690736,
+            "duplicateCount": 42,
+            "duplicatePixels": 690736,
+            "duplicateSources": [
+              {
+                "label": "left-wisteria-long",
+                "pixels": 16275,
+                "prior": 5,
+                "revision": 17
+              },
+              {
+                "label": "portal-vortex",
+                "pixels": 55500,
+                "prior": 5,
+                "revision": 17
+              },
+              {
+                "label": "right-wisteria-tail",
+                "pixels": 16275,
+                "prior": 6,
+                "revision": 17
+              },
+              {
+                "label": "clock-face",
+                "pixels": 1564,
+                "prior": 6,
+                "revision": 17
+              },
+              {
+                "label": "gateway-ivy",
+                "pixels": 15555,
+                "prior": 5,
+                "revision": 17
+              },
+              {
+                "label": "simmer",
+                "pixels": 7623,
+                "prior": 6,
+                "revision": 17
+              },
+              {
+                "label": "table-light",
+                "pixels": 64800,
+                "prior": 4,
+                "revision": 5
+              },
+              {
+                "label": "layered-desk-monitor-ink",
+                "pixels": 98174,
+                "prior": 5,
+                "revision": 10
+              },
+              {
+                "label": "layered-pond-surface",
+                "pixels": 61100,
+                "prior": 5,
+                "revision": 8
+              },
+              {
+                "label": "thruster",
+                "pixels": 78518,
+                "prior": 1,
+                "revision": 7
+              },
+              {
+                "label": "star-dial",
+                "pixels": 3808,
+                "prior": 6,
+                "revision": 8
+              },
+              {
+                "label": "star-beam",
+                "pixels": 11508,
+                "prior": 2,
+                "revision": 3
+              },
+              {
+                "label": "star-projector",
+                "pixels": 18240,
+                "prior": 5,
+                "revision": 8
+              },
+              {
+                "label": "layered-star-projector-glass",
+                "pixels": 72960,
+                "prior": 5,
+                "revision": 8
+              },
+              {
+                "label": "pond-lamp",
+                "pixels": 5796,
+                "prior": 2,
+                "revision": 3
+              },
+              {
+                "label": "library-ivy",
+                "pixels": 3478,
+                "prior": 4,
+                "revision": 6
+              },
+              {
+                "label": "library-vine",
+                "pixels": 4950,
+                "prior": 4,
+                "revision": 6
+              },
+              {
+                "label": "reading-lamp",
+                "pixels": 4620,
+                "prior": 2,
+                "revision": 3
+              },
+              {
+                "label": "open-journal",
+                "pixels": 10282,
+                "prior": 5,
+                "revision": 7
+              },
+              {
+                "label": "library-dust",
+                "pixels": 16274,
+                "prior": 3,
+                "revision": 4
+              },
+              {
+                "label": "brass-scope",
+                "pixels": 14175,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "garden-lamps",
+                "pixels": 10320,
+                "prior": 4,
+                "revision": 5
+              },
+              {
+                "label": "tomato-bed",
+                "pixels": 10875,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "herb-bed",
+                "pixels": 13741,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "desk-lamp",
+                "pixels": 6438,
+                "prior": 3,
+                "revision": 4
+              },
+              {
+                "label": "desk-mug",
+                "pixels": 1260,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "stair-lamp",
+                "pixels": 6004,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "study-palm",
+                "pixels": 3328,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "west-isle",
+                "pixels": 2125,
+                "prior": 1,
+                "revision": 6
+              },
+              {
+                "label": "sky-city",
+                "pixels": 2220,
+                "prior": 1,
+                "revision": 6
+              },
+              {
+                "label": "sky-city",
+                "pixels": 480,
+                "prior": 1,
+                "revision": 6
+              },
+              {
+                "label": "east-isle",
+                "pixels": 1144,
+                "prior": 1,
+                "revision": 4
+              },
+              {
+                "label": "sakura-isle",
+                "pixels": 1740,
+                "prior": 1,
+                "revision": 4
+              },
+              {
+                "label": "sun-banner",
+                "pixels": 11218,
+                "prior": 3,
+                "revision": 6
+              },
+              {
+                "label": "hanging-pot",
+                "pixels": 1521,
+                "prior": 3,
+                "revision": 6
+              },
+              {
+                "label": "napping-cat",
+                "pixels": 1740,
+                "prior": 6,
+                "revision": 7
+              },
+              {
+                "label": "cat-dreams",
+                "pixels": 2640,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "server-rack",
+                "pixels": 12348,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "lab-displays",
+                "pixels": 7998,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "lab-scope",
+                "pixels": 1426,
+                "prior": 5,
+                "revision": 6
+              },
+              {
+                "label": "tea-light",
+                "pixels": 4002,
+                "prior": 3,
+                "revision": 4
+              },
+              {
+                "label": "garden-blooms",
+                "pixels": 6693,
+                "prior": 5,
+                "revision": 6
+              }
+            ],
+            "unprimedSources": [],
+            "staticFirstUploads": 114,
+            "firstSubmitMs": 4.899999999906868
+          }
+        }
+      },
+      "firstInput": 44.90000000037253,
+      "firstPlayer": 684.8000000002794,
+      "requestedInput": 421.60000000009313,
+      "response": 263.20000000018626,
+      "worstGaps": [
+        [
+          2340.1,
+          649.8999999999999
+        ],
+        [
+          1106.8,
+          416.5999999999999
+        ],
+        [
+          1623.5,
+          283.29999999999995
+        ],
+        [
+          673.5,
+          266.6
+        ],
+        [
+          1340.2,
+          183.4000000000001
+        ]
+      ],
+      "longestTask": 759,
+      "trial": 3,
+      "artifact": "candidate",
+      "cache": "warm",
+      "errors": []
+    }
+  ]
+}
