@@ -1,0 +1,61 @@
+name: Workshop static body separation and keyboard fidelity
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-workshop-body-and-accessibility.yml']
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: body-split
+            ref: 26059aa391b36790d878f500ce4dfeea4637d868
+            script: prove_workshop_body_split.py
+          - name: accessibility
+            ref: b5c21404d87f9eccc76fdb4ff3afa42ecbb45105
+            script: check_workshop_offline_accessibility.py
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage exact source split or repaired pilot
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+          (cd candidate && npm ci --ignore-scripts && npm run lint && npm run test:unit && python tools/build_site.py --output ../candidate-site) | tee _validation/build.log
+      - name: Validate actual hosted Windows Chrome
+        run: |
+          set -eo pipefail
+          python "diagnostics/tools/${{ matrix.script }}" --root candidate-site --out _validation/proof 2>&1 | tee _validation/proof.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: workshop-${{ matrix.name }}-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
