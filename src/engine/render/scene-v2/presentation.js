@@ -123,6 +123,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
  }
  function frame(ms){
   if(failed||document.hidden)return;
+  if(stage.dataset.furnitureError){fail('Required furniture artwork unavailable: '+stage.dataset.furnitureError);return;}
   if(stage.classList.contains('layout-editing')){if(registry||pendingSetup)restore();else delete stage.dataset.sceneV2Booting;return;}
   const ready=stage.dataset.scenePainted==='true'&&(!full||['settled','canvas','direct','partial','fallback'].includes(stage.dataset.kitchenPresentation));
   if(!ready&&!progressive)return;

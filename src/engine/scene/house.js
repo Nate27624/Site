@@ -62,6 +62,8 @@ const artReady=furnitureArt.decode();
 const furnitureMode=runtimeOptions.furniture;
 const bakedFurniture=furnitureMode==='baked',asyncFurniture=bakedFurniture||furnitureMode==='async';
 let bakedUsed=0;
+const furnitureLoads=new Map(furniture.map(f=>[f.id,{attempts:0,status:'pending',lastError:null}]));
+stage.furnitureLoadStats=()=>Object.fromEntries([...furnitureLoads].map(([id,r])=>[id,{...r}]));
 const furnitureURLs=new Set();
 async function encodeFurniture(canvas){
  if(asyncFurniture&&canvas.toBlob){
@@ -75,7 +77,7 @@ window.addEventListener('pagehide',event=>{
 });
 stage.dataset.furnitureEncoding=bakedFurniture?'baked-pending':asyncFurniture?'async':'native';
 function furnitureReady(f){
- f.ready=true;visibility();report();
+ furnitureLoads.get(f.id).status='ready';f.ready=true;visibility();report();
  if(!stage.hasAttribute('data-furniture-ready')&&furniture.every(piece=>piece.ready)){
   if(bakedFurniture)stage.dataset.furnitureEncoding=bakedUsed===PREPARED_FURNITURE.length?'baked':'baked-fallback';
   stage.dataset.furnitureReady='true';performance.mark('realm-furniture-ready');
@@ -105,9 +107,32 @@ async function prepareFurniture(f){
  if(candidate.naturalWidth!==f.width||candidate.naturalHeight!==f.height)throw Error('Unexpected sprite dimensions');
  return f.source==='joined-stair'?encodeFurniture(joinedStair(candidate)):f.source==='clean-table'?encodeFurniture(cleanCoffeeTable(candidate)):candidate.src;
 }
-for(const f of furniture)prepareFurniture(f).then(src=>{
- f.im.src=src;return f.im.decode();
-}).then(()=>furnitureReady(f)).catch(err=>{
+// The detached candidate has already decoded. A decoded visible IMG can
+// still reject transiently (cached navigation, observer source replacement,
+// or a browser decode cancellation). Verify its actual pixels and retry the
+// original exact URL once, without re-encoding the baked artwork.
+async function installFurniture(f){
+ const status=furnitureLoads.get(f.id);status.status='preparing';
+ const src=await prepareFurniture(f);
+ const valid=()=>f.im.complete&&f.im.naturalWidth===f.width&&f.im.naturalHeight===f.height;
+ for(let attempt=1;attempt<=2;attempt++){
+  status.attempts=attempt;status.status='installing';f.im.src=src;
+  let timer=null;
+  try{
+   await Promise.race([f.im.decode(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Visible furniture decode timeout')),3000);})]);
+   if(!valid())throw Error('Unexpected visible furniture dimensions');return;
+  }catch(error){
+   status.lastError=String(error?.message??error);
+   if(valid())return;
+   if(attempt===2)throw error;
+   // Leave the first image hidden until it is valid; no false ready mark.
+   f.im.removeAttribute('src');await new Promise(resolve=>setTimeout(resolve,0));
+  }finally{if(timer!==null)clearTimeout(timer);}
+ }
+}
+for(const f of furniture)installFurniture(f).then(()=>furnitureReady(f)).catch(err=>{
+ const state=furnitureLoads.get(f.id);state.status='failed';state.lastError=String(err?.message??err);
+ stage.dataset.furnitureError=[...furnitureLoads].filter(([,r])=>r.status==='failed').map(([id])=>id).join(',');
  console.error('Furniture artwork unavailable',f.id,err);f.toggle.checked=false;f.toggle.disabled=true;visibility();report();
 });
 let cutoutRequested=false;select.addEventListener('change',()=>{if(select.value!=='house'||cutoutRequested)return;cutoutRequested=true;decode(sceneAsset('layered/observatory-cutout.svg')).then(()=>{cutoutReady=true;visibility()}).catch(()=>{cutoutReady=false;visibility()})});
