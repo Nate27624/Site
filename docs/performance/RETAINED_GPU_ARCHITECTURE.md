@@ -126,3 +126,56 @@ and unknown effects stay on the compatibility adapter. This is the first
 bridge from DOM-discovery to explicit room nodes, not a completed removal
 of the DOM source surfaces. The diagnostic now records original texture
 upload traffic by source and direct vs measured geometry reads.
+
+## Direct room bridge and texture-traffic discoveries
+
+The `fc674efb6984` staged direct-room build passed all 11 trusted scene
+interaction checks again. The canonical model proved native placement for
+102 independent authored room nodes. During the normal-motion fixture,
+77 of 894 total geometry reads used the canonical direct projection
+instead of a browser bounding-rectangle read; 817 compatibility layout
+reads remain. The reduced-motion screenshot still failed strict fidelity
+(mean 3.260 / 12.72% >10); the model does not solve that visual gate.
+
+The source-level upload inventory exposed an unnecessary high-volume
+notification: the split pond's primary bank texture is already retained,
+but the generic room painter published a dirty signal on every animated
+child paint. In the direct-graph visit, that unchanged 560×340 source was
+uploaded 83 times (15.80M texture pixels). The bank is now published only
+when its primary pixels actually change, including context restoration;
+its separate koi/ripple/flight/crest surfaces still publish their own
+frames. A native actual-pixel fixture checked nine child paints, an
+unchanged bank raster, zero primary notifications during feeding, and one
+exact bank republish after context restoration. The `31254a0a1a8b` staged
+GPU visit again passed all 11 interactions, with no spillway uploads in
+the active top-source inventory.
+
+Dirty rectangles also replace full-texture revisions for the existing
+monitor ink and projector chart. They retain original authoring canvases,
+full geometry and animation, but publish proven source-pixel bounds.
+The graph unions multiple dirty notifications; a full write dominates a
+partial write, first upload remains full, and unsupported subrectangle
+GL uploads fall back to full-source updates. WebGL2 upload uses row length
+and skip-pixel/row coordinates, no CPU readback or interim canvas. Actual
+software-GL pixel fixture updated only a 4×4 (16 pixel) region and verified
+unchanged neighboring texture. The original light and detail scene
+fixtures sampled 12 animated frames each, including clicks; both sources
+changed RGB while all alpha beyond the declared rectangles stayed zero.
+
+- Monitor ink: 514×191 = 98,174 full pixels → 408×123 = 50,184 dirty
+  pixels per partial publication (48.9% smaller).
+- Projector chart glass: 304×240 = 72,960 full → 240×130 = 31,200 dirty
+  pixels (57.2% smaller).
+- Exact staged `51e0a1ba00d6` passed all 11 interaction checks, with 91
+  GPU draws, three vertex allocations, 177 geometry patches and 115 actual
+  partial texture uploads on software GL. Authored texture traffic per
+  draw in these variable-duration functional visits: 1,073,559 pixels
+  (direct graph) → 854,276 (bank retained) → 824,989 (bank + partial).
+  These counts are descriptive, not a matched FPS improvement. The source
+  retention and subrectangle pixel tests independently establish the
+  reduction without altering the authored visual animation.
+
+Next, identify remaining anonymous hosted sources, register their stable
+semantic node identities, and move simple independent motion/dirty areas
+onto the retained scene. Continue reducing actual authoring transfers, not
+just optimizing the drawing of a full copied world. No release claimed.

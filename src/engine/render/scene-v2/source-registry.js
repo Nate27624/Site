@@ -93,7 +93,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   if(active&&r.inRange){if(!r.element.hasAttribute('data-scene-v2-source'))r.element.setAttribute('data-scene-v2-source','');}
   else if(r.element.hasAttribute('data-scene-v2-source'))r.element.removeAttribute('data-scene-v2-source');
  }
- function textureChanged(r){r.revision++;serial++;retained?.textureChanged(r);}
+ function textureChanged(r,dirty=null){r.revision++;serial++;retained?.textureChanged(r,dirty);}
  function remeasure(r){
   const next=read(r,false);
   const sizeChanged=next.w!==r.w||next.h!==r.h;
@@ -124,7 +124,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
  }
  for(const r of records)observeRecord(r);
  for(const parent of new Set(records.flatMap(r=>[r.root,r.section]).filter(Boolean)))observer.observe(parent,{attributes:true,attributeFilter:['style','hidden','class']});
- const stopPaint=onVisualPaint(el=>{const r=byElement.get(el);if(r)textureChanged(r);});
+ const stopPaint=onVisualPaint((el,dirty)=>{const r=byElement.get(el);if(r)textureChanged(r,dirty);});
  function childChanges(changes){
   for(const m of changes)for(const el of [...m.addedNodes,...m.removedNodes]){
    if(incremental){

@@ -26,7 +26,9 @@ try:
           const px=(x,y)=>{const p=new Uint8Array(4);gl.readPixels(x,output.height-1-y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);return Array.from(p);};
           const result={inside:px(15,10),outside:px(100,25),shadow:px(45,30),mask0:px(15,80),mask1:px(100,80)};
           rail.effects={clip:[0,0,.5,1],ramp:[0,0]};retained.geometryChanged(rail);renderer.render();
-          result.newClip=px(75,25);result.preserved=px(15,10);result.retained=renderer.retainedStats();
+          result.newClip=px(75,25);result.preserved=px(15,10);
+          const brush=rail.element.getContext('2d');brush.fillStyle='rgb(15,190,75)';brush.fillRect(10,5,4,4);rail.revision++;retained.textureChanged(rail,[10,5,4,4]);const update=renderer.render();
+          result.partial=px(21,11);result.neighbor=px(15,10);result.uploadPixels=update.uploadPixels;result.retained=renderer.retainedStats();
           renderer.dispose();return result;
         }""")
         assert 'error' not in result,result
@@ -35,5 +37,6 @@ try:
         assert all(abs(a-b)<=4 for a,b in zip(result['shadow'],[156,80,46,255])),result
         assert all(abs(a-b)<=2 for a,b in zip(result['mask1'],[10,200,100,255])),result
         assert result['newClip']==[0,0,0,0] and result['preserved']==result['inside'] and result['retained']['vertexAllocations']==1 and result['retained']['vertexUpdates']==1,result
+        assert result['partial']==[15,190,75,255] and result['neighbor']==result['inside'] and result['uploadPixels']==16 and result['retained']['partialUploads']==1,result
         browser.close();print('Actual GL pixels: masked ramp, clipped rail and in-order receiver shading:',result)
 finally:server.shutdown();server.server_close()

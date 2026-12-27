@@ -186,11 +186,23 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
   gl.clearColor(0,0,0,0);
   if(gl.getError()!==gl.NO_ERROR)throw Error('GL atlas initialization');
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();onLost();});
-  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedVertices(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,vertexCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0;
-  function upload(r){
+  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedVertices(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,vertexCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null;
+  function upload(r,dirty=null){
    const slot=packed.slots.get(r.id);
    if(!slot||!r.visible||revisions.get(r.id)===r.revision)return false;
    let source=r.element;
+   // WebGL2 can upload a subrectangle straight from the original DOM
+   // source without a CPU readback or an intermediate cropped canvas.
+   if(sharpGpu&&dirty&&partialSupported!==false&&revisions.has(r.id)&&slot.width===r.w&&slot.height===r.h){
+    const [x,y,w,h]=dirty;let ok=true;
+    try{
+     gl.pixelStorei(gl.UNPACK_ROW_LENGTH,r.w);gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,x);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,y);
+     gl.texSubImage2D(gl.TEXTURE_2D,0,slot.x+x,slot.y+y,w,h,gl.RGBA,gl.UNSIGNED_BYTE,source);
+     if(partialSupported===null)ok=gl.getError()===gl.NO_ERROR;
+    }catch{ok=false;}finally{gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0);gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,0);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0);}
+    partialSupported=ok;
+    if(ok){partialUploads++;revisions.set(r.id,r.revision);return w*h;}
+   }
    if(slot.width!==r.w||slot.height!==r.h){
     scratch??=document.createElement('canvas');scratch.width=slot.width;scratch.height=slot.height;
     scratchPen??=canvas2D(scratch);if(!scratchPen)throw Error('Low-res source projection unavailable');
@@ -213,11 +225,11 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     return primed===registry.records.length;
    },
    progress:()=>({loaded:primed,total:registry.records.length}),
-   retainedStats:()=>({vertexBytes,vertexAllocations,vertexUpdates,vertices:vertexCount,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
+   retainedStats:()=>({vertexBytes,vertexAllocations,vertexUpdates,vertices:vertexCount,partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
    render(){
     if(gl.isContextLost())throw Error('GL context lost');
     gl.bindTexture(gl.TEXTURE_2D,tex);let uploads=0,uploadPixels=0;
-    for(const r of retained?registry.retained.takeTextures():registry.records){const pixels=upload(r);if(pixels){uploads++;uploadPixels+=pixels;if(sharpGpu){const old=uploadSummary.get(r.id)??{count:0,pixels:0};old.count++;old.pixels+=pixels;uploadSummary.set(r.id,old);}}}
+    for(const item of retained?registry.retained.takeTextures():registry.records){const r=retained?item.record:item;const pixels=upload(r,retained?item.rect:null);if(pixels){uploads++;uploadPixels+=pixels;if(sharpGpu){const old=uploadSummary.get(r.id)??{label:r.element.dataset?.kitchenPart??r.element.dataset?.motion??r.id,count:0,pixels:0};old.count++;old.pixels+=pixels;uploadSummary.set(r.id,old);}}}
     gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
     const nextGeometry=registry.geometrySerial+':'+(registry.shadowSerial??0);
     if(retained){

@@ -7,7 +7,7 @@ export function onVisualPaint(listener){
  listeners.add(listener);
  return ()=>listeners.delete(listener);
 }
-export function notifyVisualPaint(canvas){
+export function notifyVisualPaint(canvas,dirty=null){
  if(!registered.has(canvas))return;
- for(const listener of listeners)listener(canvas);
+ for(const listener of listeners)listener(canvas,dirty);
 }

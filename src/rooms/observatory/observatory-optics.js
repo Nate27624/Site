@@ -2,6 +2,8 @@ import {registerVisualSurface,notifyVisualPaint} from '../../engine/render/visua
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {bindDrawRegistration} from "../../engine/render/room-drawing.js";
 
+// Conservative bound of the animated chart at both authored densities.
+export const projectorGlassDirtyRect=Object.freeze([20,6,240,130]);
 export function registerObservatoryProjector({registerArt,getContext,setContext,lookup,
  chart,cyan,halo,path,ramp,star}) {
  const $=lookup,{sin,cos}=Math;
@@ -25,7 +27,7 @@ art('star-projector','Star projector',[663,232,152,120],[865,253,180,148],(t,a)=
  g.drawImage(chart,906,272);
  path('#7bffff70',.65,906,274+(t*7)%50,1020,274+(t*7)%50);
  for(let i=0;i<3;i++)star(924+i*34+9*cos(t+i),300+10*sin(t+i),1.6,cyan);
- g.restore();g=base;setContext(g);notifyVisualPaint(glass);
+ g.restore();g=base;setContext(g);notifyVisualPaint(glass,projectorGlassDirtyRect);
 });
 const projector=$('layered-star-projector');
 projector.after(glass);

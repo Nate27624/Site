@@ -4,6 +4,8 @@ import {runtimeOptions} from '../../app/runtime-options.js';
 import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
 import {sceneInputPriority} from '../../engine/render/scene-v2/input-budget.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
+// Original 514×191 backing; all three screen clips fit this pixel union.
+export const monitorInkDirtyRect=Object.freeze([50,23,408,123]);
 // Animate the emissive surfaces, not the monitor frame or the desk.
 // The smaller backing still carries nearly three samples per scene pixel.
 export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
@@ -97,7 +99,7 @@ export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
   chart(t,response);terminal(t,response);mascot(t);
   const phase=response>.025?'typing':'idle';
   if(overlay.dataset.deskActivity!==phase)overlay.dataset.deskActivity=phase;
-  notifyVisualPaint(overlay);
+  notifyVisualPaint(overlay,monitorInkDirtyRect);
  }
  function tick(ms){
   timer=requestSceneFrame(tick);

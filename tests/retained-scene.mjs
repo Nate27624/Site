@@ -5,13 +5,15 @@ const graph=createRetainedScene(),make=(id,z)=>({id,element:{},visible:true,w:20
 const packed={width:80,height:20,slots:new Map([a,b,c].map((r,i)=>[r.id,{x:i*20,y:0,width:20,height:20}]))};
 for(const r of [a,b,c])graph.add(r);
 const retained=createRetainedVertices(graph,packed),count=sceneAtlasStride*6;
-assert.deepEqual(graph.takeTextures(),[a,b,c]);
+assert.deepEqual(graph.takeTextures(),[a,b,c].map(record=>({record,rect:null})));
 const first=retained.update();assert.equal(first.rebuild,true);assert.equal(first.changed,3);
 const original=first.data.slice();
 assert.deepEqual(first.data.subarray(0,count),sceneAtlasVertices([a],packed));
 const unchanged=retained.update();assert.equal(unchanged.rebuild,false);assert.deepEqual(unchanged.ranges,[]);assert.equal(unchanged.data,first.data);
 // Two notifications of the same source collapse to one texture update.
-graph.textureChanged(b);graph.textureChanged(b);assert.deepEqual(graph.takeTextures(),[b]);assert.deepEqual(retained.update().ranges,[]);
+graph.textureChanged(b);graph.textureChanged(b);assert.deepEqual(graph.takeTextures(),[{record:b,rect:null}]);assert.deepEqual(retained.update().ranges,[]);
+graph.textureChanged(b,[1,2,3,4]);graph.textureChanged(b,[2,3,5,2]);assert.deepEqual(graph.takeTextures(),[{record:b,rect:[1,2,6,4]}]);
+graph.textureChanged(b,[1,2,3,4]);graph.textureChanged(b);assert.deepEqual(graph.takeTextures(),[{record:b,rect:null}]);
 // Geometry dirties only its existing slot, without texture traffic.
 b.geometry=b.geometry.map((v,i)=>i%2?v+2:v);graph.geometryChanged(b);
 const moved=retained.update();assert.equal(moved.rebuild,false);assert.deepEqual(moved.ranges,[{start:retainedNodeFloats,end:2*retainedNodeFloats}]);
@@ -23,7 +25,7 @@ assert.equal(retained.update(new Map([[b.element,shadow]])).changed,1);
 const shadows=retained.update(new Map([[c.element,shadow]]));assert.deepEqual(shadows.ranges,[{start:retainedNodeFloats,end:3*retainedNodeFloats}]);
 assert.equal(retained.update(new Map([[c.element,{...shadow}]])).changed,0);
 b.visible=false;graph.geometryChanged(b,{visible:true});assert.equal(retained.update().rebuild,false);assert.ok(moved.data.subarray(retainedNodeFloats,2*retainedNodeFloats).every(v=>v===0));
-b.visible=true;graph.geometryChanged(b,{visible:true});assert.deepEqual(graph.takeTextures(),[b]);assert.equal(retained.update().changed,1);
+b.visible=true;graph.geometryChanged(b,{visible:true});assert.deepEqual(graph.takeTextures(),[{record:b,rect:null}]);assert.equal(retained.update().changed,1);
 b.z=4;graph.geometryChanged(b,{order:true});const reordered=retained.update();assert.equal(reordered.rebuild,true);assert.deepEqual(graph.ordered,[a,c,b]);
 graph.remove(a);assert.equal(retained.update().vertexCount,24);assert.equal(graph.size,2);
 console.log('Retained graph: source notifications deduplicate; geometry/shadow patches remain local; only order and membership reallocate.');
