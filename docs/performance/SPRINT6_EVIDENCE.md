@@ -169,3 +169,36 @@ or nonterminal fallback is not permission. The normal unrequested
 native bistro diagnostic remains unchanged. Pure matrix and 73 units
 passed; exact lab runtime `ff557cc9bfb6`; actual context-loss and
 reduced-motion tests pending. The preferred runtime is unchanged.
+
+### Device-scale fidelity and actual ownership qualification
+
+[Run 52127220449](https://github.com/Nate27624/Site/actions/runs/52127220449)
+successfully captured matching current live poses at actual screenshot size,
+not just CSS size. Source rects preserved; trusted pan, stool sitting,
+departure, and editor restoration passed without browser errors.
+
+| Screenshot | Full mean difference /255 | Full fraction >10 | Bistro crop mean /255 |
+|---|---:|---:|---:|
+| 3840×1978 (1536×791 CSS, DPR 2.5) | 0.128 | 0.463% | 1.272 |
+| 2560×1440 (1280×720 CSS, DPR 2) | 0.113 | 0.419% | 1.030 |
+
+Full-resolution kitchen crops were reviewed side by side. Character,
+furniture, lanterns, pans, portal and cooktop stay recognizable and
+registered, with minor localized edge resampling. This is evidence for
+native bistro only, not the separate whole-scene retained GPU visual
+gate or hardware FPS.
+
+[Run 52126982679](https://github.com/Nate27624/Site/actions/runs/52126982679)
+passed the exact guarded build `ff557cc9bfb6`. Ordinary terminal native
+fallback activates all 20 bistro sources as one surface; editor restores
+all and exit reactivates. Actual retained active keeps bistro at zero
+members, while real WEBGL_lose_context restores all 300 retained sources,
+then allows native bistro. Reduced motion also preserved visibility.
+No errors in any sampled path. Exact guarded native paired workload is
+now running before a selection decision. No live promotion.
+
+Raw archives: fidelity 17983485649 SHA256
+`d0442bf0abb322010a25f4a5a64e72b9b779ed27bffb60d9d6d259ea2b8262d3`;
+ownership 17982827610 SHA256
+`1b73d02686ff383a0652dcbfe59d739aafe7233a24acd7d083f3fd8f4115845a`.
+Compact results in the two hosted-windows-native-bistro-* JSON files.

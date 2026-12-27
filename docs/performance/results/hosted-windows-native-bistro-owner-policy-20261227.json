@@ -1,0 +1,203 @@
+{
+  "artifact": {
+    "revision": "ff557cc9bfb6",
+    "main": "src/app/main.ff557cc9bfb6.js",
+    "style": "src/styles/site.ff557cc9bfb6.css",
+    "main_sha256": "44a6d28938d8ca614c54af0ad0cafda6b24aa0144f462bff7bf7ba38c37523c7",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "physicalDeviceVerified": false,
+  "samples": [
+    {
+      "label": "native",
+      "errors": [],
+      "fallbackFlat": {
+        "mode": "native-fallback",
+        "kitchen": "settled",
+        "failure": "Accelerated WebGL2 context unavailable",
+        "retainedHidden": 0,
+        "world": false,
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 2381,
+          "paints": 125,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "bistroSurface": true,
+        "bistroInlineHidden": 20
+      },
+      "editor": {
+        "mode": "native-fallback",
+        "kitchen": "settled",
+        "failure": "Accelerated WebGL2 context unavailable",
+        "retainedHidden": 0,
+        "world": false,
+        "bistro": {
+          "members": 0,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 2381,
+          "paints": 125,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "bistroSurface": false,
+        "bistroInlineHidden": 0
+      },
+      "editorExited": {
+        "mode": "native-fallback",
+        "kitchen": "settled",
+        "failure": "Accelerated WebGL2 context unavailable",
+        "retainedHidden": 0,
+        "world": false,
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 2406,
+          "paints": 126,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "bistroSurface": true,
+        "bistroInlineHidden": 20
+      }
+    },
+    {
+      "label": "retained-loss",
+      "errors": [],
+      "active": {
+        "mode": "active",
+        "kitchen": "canvas",
+        "failure": null,
+        "retainedHidden": 300,
+        "world": true,
+        "bistro": {
+          "members": 0,
+          "retainedRuns": 0,
+          "retainedMembers": 0,
+          "copies": 0,
+          "paints": 0,
+          "failed": false,
+          "box": null
+        },
+        "bistroSurface": false,
+        "bistroInlineHidden": 0
+      },
+      "fallbackFlat": {
+        "mode": "native-fallback",
+        "kitchen": "settled",
+        "failure": "WebGL context lost",
+        "retainedHidden": 0,
+        "world": false,
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 823,
+          "paints": 43,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "bistroSurface": true,
+        "bistroInlineHidden": 20
+      },
+      "editor": {
+        "mode": "native-fallback",
+        "kitchen": "settled",
+        "failure": "WebGL context lost",
+        "retainedHidden": 0,
+        "world": false,
+        "bistro": {
+          "members": 0,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 823,
+          "paints": 43,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "bistroSurface": false,
+        "bistroInlineHidden": 0
+      },
+      "editorExited": {
+        "mode": "native-fallback",
+        "kitchen": "settled",
+        "failure": "WebGL context lost",
+        "retainedHidden": 0,
+        "world": false,
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 848,
+          "paints": 44,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "bistroSurface": true,
+        "bistroInlineHidden": 20
+      }
+    },
+    {
+      "label": "native-reduced",
+      "errors": [],
+      "reduced": {
+        "mode": "native-fallback",
+        "kitchen": "settled",
+        "failure": "Accelerated WebGL2 context unavailable",
+        "retainedHidden": 0,
+        "world": false,
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 652,
+          "paints": 34,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "bistroSurface": true,
+        "bistroInlineHidden": 20
+      }
+    }
+  ]
+}
