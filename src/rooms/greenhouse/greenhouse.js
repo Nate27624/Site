@@ -1,3 +1,4 @@
+import {gardenTrailPath,gardenTrailRect} from '../../engine/render/prepared-cutout-art.js';
 import {retainedRasterPart} from '../../engine/render/retained-raster-art.js';
 import {attachRetainedRoomMotion} from '../../engine/render/scene-v2/direct-motion.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
@@ -8,7 +9,7 @@ import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 
 // Greenhouse is registered in two passes to preserve exact existing depth order.
 export function registerGreenhouseStructure({registerArt,getContext,setContext,atlas,canopy,gold,
- cut,gleam,halo,oval,path,pivot,ramp,star,trimVine,
+ cut,gleam,halo,oval,path,pivot,ramp,star,prepareCutout,
  cacheTimber,timberBeam,timberPost,paintTimberBeam}) {
  const {sin,PI}=Math;
  let g;
@@ -130,27 +131,9 @@ function retainedGardenVines(visual){
 gardenPart('garden-vines','Trailing vines and garden rail',gardenRailBox,(t,a)=>{
  paintGardenRail();
  const wave=gardenVineWave(t,a);
- if(!gardenLeaves){
-  gardenLeaves=document.createElement('canvas');
-  gardenLeaves.width=101;gardenLeaves.height=71;
-  canvas2D(gardenLeaves).drawImage(atlas,1327,311,101,71,0,0,101,71);
-  trimVine(gardenLeaves);
- }
+ if(!gardenLeaves)gardenLeaves=prepareCutout('garden-middle',[atlas]);
  pivot(1367,328,wave,()=>g.drawImage(gardenLeaves,1327,311));
- if(!gardenCornerLeaves){
-  gardenCornerLeaves=document.createElement('canvas');gardenCornerLeaves.width=68;gardenCornerLeaves.height=90;
-  const ctx=canvas2D(gardenCornerLeaves);ctx.translate(-1518,-263);
-  ctx.clip(new Path2D('M1522 303L1528 287 1542 278 1546 268 1558 274 1564 266 1578 278 1583 302 1574 308 1566 343 1556 316 1545 350 1542 324 1533 331Z'));
-  ctx.drawImage(atlas,0,0);
-  // Separate the hanging leaf silhouette from the orange ledge underneath.
-  // Only the dangling section needs a key; retain warm gloss on top.
-  const im=ctx.getImageData(0,40,68,50),rgba=im.data;
-  for(let j=0;j<rgba.length;j+=4){
-   const r=rgba[j],v=rgba[j+1],b=rgba[j+2],tone=v-.77*r;
-   rgba[j+3]*=Math.min(1,Math.max(0,(tone+2)/13))*Math.min(1,Math.max(0,(v-b+2)/10));
-  }
-  ctx.putImageData(im,0,40);
- }
+ if(!gardenCornerLeaves)gardenCornerLeaves=prepareCutout('garden-corner',[atlas]);
  pivot(1539,306,-wave,()=>g.drawImage(gardenCornerLeaves,1518,263));
 },{retainedMotion:retainedGardenVines});
  return gardenParts;
@@ -205,8 +188,8 @@ studyPart('tea-light','Greenhouse • reading lantern',[1061,191,58,69],[292,187
 studyPart('garden-blooms','Greenhouse • pink cosmos',[1167,186,97,69],[416,166,144,86],
  'M419 239L422 231 432 232 424 225 430 221 442 224 438 213 445 211 450 217 456 203 465 213 475 211 476 204 485 205 481 195 490 198 499 191 502 182 509 191 516 176 520 181 517 193 531 188 527 197 543 199 532 207 550 214 539 217 527 214 518 225 493 232 466 242 444 247Z',
  (t,a,paint)=>pivot(484,236,.011*sin(.58*t)+.029*sin(4*a)*Math.exp(-1.45*a),paint));
-studyPart('garden-trail','Greenhouse • trailing vines',[973,240,101,71],[206,236,124,91],
- 'M216 244L232 243 239 248 254 248 260 253 273 251 288 258 302 254 322 262 320 269 313 265 317 279 313 276 309 306 305 302 303 282 299 273 294 268 285 272 278 263 273 273 277 284 271 298 274 310 268 322 263 305 266 282 260 277 257 294 250 310 246 294 249 275 239 266 232 277 231 291 225 312 220 295 224 272 216 267Z',
+studyPart('garden-trail','Greenhouse • trailing vines',[973,240,101,71],gardenTrailRect,
+ gardenTrailPath,
  (t,a,paint)=>pivot(264,252,.014*sin(.6*t+1.5)+.026*sin(a*6)*Math.exp(-a),paint));
 
 addition('reading-chair','Greenhouse reading chair',[1108,178,74,78],[1381,234,90,96],

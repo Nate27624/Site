@@ -1,3 +1,4 @@
+import {createPreparedCutouts} from './prepared-cutouts.js';
 import {paintRadialHalo,paintContactShadow} from './radial-light.js';
 import {canvas2D} from "./canvas-context.js";
 import {createRealmPetalGPU} from './gpu-petals.js';
@@ -81,39 +82,18 @@ function star(x,y,r,c){
  g.beginPath();for(let j=0;j<8;j++){const d=j%2?r*.23:r;g.lineTo(d*cos(j*PI/4),d*sin(j*PI/4)*1.38)}g.fill();g.restore();
 }
 // All of these sprites use contours in the original, unscaled 1670 x 941 concept.
+const preparedCutouts=createPreparedCutouts();
+if(runtimeOptions.debug==='1')stage.preparedCutoutStats=preparedCutouts.stats;
 const atlas=new Image(),paths=new Map();
 atlas.src=assetUrl('layered/realm-concept.webp');
-// Keep luminous chart marks as alpha, excluding timber seen through the glass.
-const chart=document.createElement('canvas');
-function extractChart(){
- chart.width=114;chart.height=54;
- const ctx=canvas2D(chart);
- ctx.drawImage(atlas,906,272,114,54,0,0,114,54);
- const im=ctx.getImageData(0,0,114,54),p=im.data;
- for(let i=0;i<p.length;i+=4){
-  p[i+3]=Math.min(225,Math.max(0,(p[i+1]-126)*1.8));
-  p[i]=Math.min(197,p[i]);p[i+1]=240;p[i+2]=255;
- }
- ctx.putImageData(im,0,0);
-}
+// Original source-local chart and canopy, prepared together off the
+// startup thread when canonical assets are available.
+const chart=document.createElement('canvas'),canopy=document.createElement('canvas');
 let ready=false,atlasSettled=false;
-atlas.decode().then(()=>{extractChart();isolateCanopy();ready=true;clock.invalidate();$('layered-greenhouse').style.opacity='0'}).catch(e=>console.error('Realm artwork unavailable',e)).finally(()=>atlasSettled=true);
-// The canopy crosses open sky. Fade blue only above the glass roofline.
-const canopy=document.createElement('canvas');
-function isolateCanopy(){
- canopy.width=350;canopy.height=240;
- const ctx=canvas2D(canopy);
- ctx.drawImage(atlas,1210,110,350,240,0,0,350,240);
- const im=ctx.getImageData(0,0,350,240),p=im.data;
- for(let x=0;x<350;x++){
-  const roof=103-73*Math.sqrt(Math.max(0,1-((x-175)/165)**2));
-  for(let y=0;y<roof-1;y++){
-   const i=(y*350+x)*4;
-   p[i+3]*=Math.max(0,Math.min(1,(10+Math.max(p[i],p[i+1])-p[i+2])/20));
-  }
- }
- ctx.putImageData(im,0,0);
-}
+atlas.decode().then(()=>{
+ preparedCutouts.get('chart',[atlas],chart);preparedCutouts.get('canopy',[atlas],canopy);
+ ready=true;clock.invalidate();$('layered-greenhouse').style.opacity='0';
+}).catch(e=>console.error('Realm artwork unavailable',e)).finally(()=>atlasSettled=true);
 function cut(d){
  if(!paths.has(d))paths.set(d,new Path2D(d));
  g.save();g.clip(paths.get(d));g.drawImage(atlas,0,0);g.restore();
@@ -150,7 +130,7 @@ const observatoryRoof=registerObservatoryRoof({registerSprite:sprite,getContext:
  lookup:$,stage,getAccents:()=>accents,getVisual:id=>visuals.get(id),requestRepaint:clock.invalidate,cut,halo,oval,path,ramp,star});
 registerDeck({registerSprite:sprite,getContext:()=>g,getVisual:id=>visuals.get(id),
  requestRepaint:clock.invalidate,lookup:$,path});
-const railMaterial=createRailMaterial({stage,lookup:$,getContext:()=>g,setContext:context=>{g=context}});
+const railMaterial=createRailMaterial({stage,lookup:$,getContext:()=>g,setContext:context=>{g=context},prepareCutout:preparedCutouts.get});
 const {timberBeam,timberPost,paintTimberBeam,staticTimber}=railMaterial;
 const observatory=registerObservatoryInstruments({registerSprite:sprite,getContext:()=>g,setContext:context=>{g=context},
  lookup:$,getAccents:()=>accents,reduce,gold,contact,gleam,halo,oval,ramp,star,
@@ -174,27 +154,19 @@ art('pond-lamp','Pond lantern',[144,433,69,84],[183,620,82,100],terraceLight);
 
 // All masks below are relative to the library detail of the refined artwork.
 // Cache the cutouts once so foliage never carries a rectangle of the wall.
-// Remove warm masonry between the hanging leaves once, before any sway.
-function trimVine(tile){
- const ctx=canvas2D(tile),pixels=ctx.getImageData(0,0,tile.width,tile.height);
- const rgba=pixels.data,clamp=v=>Math.min(1,Math.max(0,v));
- for(let i=0;i<rgba.length;i+=4){
-  const r=rgba[i],green=rgba[i+1],b=rgba[i+2];
-  rgba[i+3]*=clamp((green-r*.72+3)/11)*clamp((green-b+1)/15);
- }
- ctx.putImageData(pixels,0,0);
-}
 function nookPart(id,label,box,src,d,animate,originX=480,originY=78,options={}){
  const [x,y,w,h]=src;
  let tile;
  sprite(id,label,box,(t,a)=>{
   if(!accents.naturalWidth)return;
   if(!tile){
-   tile=document.createElement('canvas');tile.width=w;tile.height=h;
-   const c=canvas2D(tile);c.translate(-x,-y);c.clip(new Path2D(d),'evenodd');
-   // Color grading is pixel-local: filter the actual tile, not the entire atlas.
-   c.filter='saturate(79%) brightness(102%)';c.drawImage(accents,x+originX,y+originY,w,h,x,y,w,h);
-   if(id==='garden-trail')trimVine(tile);
+   if(id==='garden-trail')tile=preparedCutouts.get(id,[accents]);
+   else{
+    tile=document.createElement('canvas');tile.width=w;tile.height=h;
+    const c=canvas2D(tile);c.translate(-x,-y);c.clip(new Path2D(d),'evenodd');
+    // Color grading is pixel-local: filter the actual tile, not the entire atlas.
+    c.filter='saturate(79%) brightness(102%)';c.drawImage(accents,x+originX,y+originY,w,h,x,y,w,h);
+   }
   }
   g.scale(box[2]/w,box[3]/h);g.translate(-x,-y);
   const paint=()=>g.drawImage(tile,x,y);
@@ -256,7 +228,7 @@ function toggleShelf(id,now){
 }
 registerObservatoryTelescope({registerArt:art,getContext:()=>g,contact,cut,halo,oval,path,pivot,star});
 const gardenParts=registerGreenhouseStructure({registerArt:art,getContext:()=>g,setContext:context=>{g=context},
- atlas,canopy,gold,cut,gleam,halo,oval,path,pivot,ramp,star,trimVine,
+ atlas,canopy,gold,cut,gleam,halo,oval,path,pivot,ramp,star,prepareCutout:preparedCutouts.get,
  cacheTimber:staticTimber,timberBeam,timberPost,paintTimberBeam});
 function chestShape(d,fill,stroke='#361d30'){
  const shape=new Path2D(d);g.fillStyle=fill;g.fill(shape);
@@ -295,15 +267,10 @@ function addition(id,label,box,rect,path,animate){
  sprite(id,label,box,(t,a)=>{
   if(!accents.naturalWidth)return;
   if(!prepared){
-   const ctx=canvas2D(c);ctx.translate(-x,-y);ctx.clip(new Path2D(path),'evenodd');
-   ctx.filter='saturate(80%) brightness(104%)';ctx.drawImage(accents,x,y,w,h,x,y,w,h);
-   if(id==='media-console'){
-    // Trim blossom highlights that crossed the feet in the garden reference.
-    const feet=ctx.getImageData(0,128,70,43),data=feet.data;
-    for(let j=0;j<data.length;j+=4){
-     if(data[j]>155&&data[j+2]>113&&data[j+1]>80){data[j]=94;data[j+1]=51;data[j+2]=41}
-    }
-    ctx.putImageData(feet,0,128)
+   if(id==='media-console')preparedCutouts.get(id,[accents],c);
+   else{
+    const ctx=canvas2D(c);ctx.translate(-x,-y);ctx.clip(new Path2D(path),'evenodd');
+    ctx.filter='saturate(80%) brightness(104%)';ctx.drawImage(accents,x,y,w,h,x,y,w,h);
    }
    prepared=true
   }
