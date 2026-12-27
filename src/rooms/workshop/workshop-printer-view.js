@@ -57,31 +57,45 @@ const workshopPrints=[
  }]
 ];
 const printerJob=createPrinterJob({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)},workshopPrints.length);
+let lastPrinterFrame=null;
 const printerWindow=new Path2D('M352 110L404 122V157L352 146Z');
 labPart('lab-core','Workshop • 3D printer',[975,577,81,105],[340,69,106,148],
  'M345 98L375 84 375 76 435 88 435 98 440 100 440 110 437 112 437 197 411 212 345 196Z',
- (t,a,paint)=>{
+ {body:(t,a,paint)=>{
   g=getContext();paint();
-  const {index,progress,remaining}=printerJob(),still=reduce.matches||!motion.checked;
-  const [name,height,width,color,model]=workshopPrints[index];
-  const done=progress===1,steps=height*1.4|0,layer=done?steps:Math.max(1,Math.floor(progress*steps));
-  const printer=$('layered-lab-core');
-  if(printer.dataset.printModel!==name){
-   printer.dataset.printModel=name;
-  }
-  if(printer.dataset.printLayer!==String(layer))printer.dataset.printLayer=layer;
-  const state=done?'complete':'printing';
-  if(printer.dataset.printState!==state)printer.dataset.printState=state;
-  if(!printerStatus.hidden)renderPrintStatus(name,progress,remaining);
-  const label='3D printer status: '+name+(done?' finished':' printing');
-  if(printer.getAttribute('aria-label')!==label)printer.setAttribute('aria-label',label);
   g.save();g.clip(printerWindow);
   g.fillStyle=ramp(352,108,400,160,'#202748','#171e3f','#384f8a');g.fillRect(351,109,55,50);
-  // Rails, print bed, and cooler reflections remain behind the filament.
+  // Chamber, rails, print bed and cooler reflections are stationary.
   path('#617ab28c',1.45,356,114,356,143);path('#7b98dba8',1,401,122,401,154);
   printShape('M356 143L379 136 402 144 396 154 369 149 356 146Z','#334967','#627da5');
   printShape('M357 143L379 136 402 144 392 151 368 148Z','#657d9d','#8998b8',.65);
   for(let i=0;i<4;i++)path('#9cb8cd42',.4,361+i*3,144+i*.8,380+i*4,138+i*1.45);
+  g.restore();
+  // Status track and two constant lamps lie outside the chamber.
+  path('#242345',2.3,361,160,396,169);
+  path('#6392c3',.7,361,160.4,396,169.4);
+  for(let j=1;j<3;j++)oval(399+j*4,187+j*.85,.9,.65,'#7fd8c7');
+ },effect:(t,a,paint,{capture=false}={})=>{
+  g=getContext();
+  // Capture the exact authored frame rather than advancing the time/storage
+  // model or mutating UI while generating offline proof layers.
+  const current=capture?lastPrinterFrame:printerJob();
+  if(!current)throw Error('Printer frame unavailable');
+  if(!capture)lastPrinterFrame=current;
+  const {index,progress,remaining}=current,still=reduce.matches||!motion.checked;
+  const [name,height,width,color,model]=workshopPrints[index];
+  const done=progress===1,steps=height*1.4|0,layer=done?steps:Math.max(1,Math.floor(progress*steps));
+  if(!capture){
+   const printer=$('layered-lab-core');
+   if(printer.dataset.printModel!==name)printer.dataset.printModel=name;
+   if(printer.dataset.printLayer!==String(layer))printer.dataset.printLayer=layer;
+   const state=done?'complete':'printing';
+   if(printer.dataset.printState!==state)printer.dataset.printState=state;
+   if(!printerStatus.hidden)renderPrintStatus(name,progress,remaining);
+   const label='3D printer status: '+name+(done?' finished':' printing');
+   if(printer.getAttribute('aria-label')!==label)printer.setAttribute('aria-label',label);
+  }
+  g.save();g.clip(printerWindow);
   const x=379,y=146,reveal=layer/steps*height;
   if(layer){
    g.save();g.translate(x,y);
@@ -101,15 +115,15 @@ labPart('lab-core','Workshop • 3D printer',[975,577,81,105],[340,69,106,148],
   if(!done){
    halo(headX,headY,5.2,color,.5);oval(headX,headY,.7,.62,'#fff3d1');
   }
+  // This reflection is in front of the moving parts, so keep its tiny
+  // stroke in the effect rather than baking it behind the print head.
   path('#a5b9fa20',1.2,353,111,353,146,404,154);
   g.restore();
-  path('#242345',2.3,361,160,396,169);
-  path('#6392c3',.7,361,160.4,396,169.4);
   if(layer){
    const dx=35*layer/steps;path(color,.75,361,160.2,361+dx,160.2+dx*9/35);
   }
-  for(let j=0;j<3;j++)oval(399+j*4,187+j*.85,.9,.65,j===0?(done?'#b3efc3':'#ffba75'):'#7fd8c7');
- });
+  oval(399,187,.9,.65,done?'#b3efc3':'#ffba75');
+ }});
 const printerControl=$('layered-lab-core');
 printerControl.tabIndex=0;
 printerControl.removeAttribute('aria-hidden');

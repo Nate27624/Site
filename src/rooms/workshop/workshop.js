@@ -35,7 +35,7 @@ function labPart(id,label,box,rect,outline,animate,prepare){
   const render=(phase,now,age)=>{
    g.save();g.scale(box[2]/w,box[3]/h);g.translate(-x,-y);
    const paint=()=>g.drawImage(part,x,y);
-   if(split){if(phase!=='effect')animate.body(now,age,paint);if(phase!=='body')animate.effect(now,age,paint);}
+   if(split){if(phase!=='effect')animate.body(now,age,paint);if(phase!=='body')animate.effect(now,age,paint,{capture:phase!=='both'});}
    else if(animate)animate(now,age,paint);else paint();
    g.restore();
   };
