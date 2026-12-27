@@ -2,6 +2,9 @@ name: Cross-device staged browser checks
 
 on:
   workflow_dispatch:
+  push:
+    branches: [performance/cross-device-integration]
+    paths: [.github/workflows/cross-device.yml]
 
 permissions:
   contents: read
@@ -11,8 +14,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
-    runs-on: ubuntu-latest
+        include:
+          - {os: ubuntu-latest, browser: chromium}
+          - {os: ubuntu-latest, browser: firefox}
+          - {os: ubuntu-latest, browser: webkit}
+          - {os: windows-latest, browser: chromium}
+          - {os: macos-latest, browser: webkit}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +39,11 @@ jobs:
       - run: python tools/build_site.py --output _site
       - run: |
           pip install -r requirements-dev.txt
-          python -m playwright install --with-deps "${{ matrix.browser }}"
+          if [ "${{ runner.os }}" = Linux ]; then
+            python -m playwright install --with-deps "${{ matrix.browser }}"
+          else
+            python -m playwright install "${{ matrix.browser }}"
+          fi
       - name: Check the exact staged artifact at desktop and touch sizes
         env:
           REALM_BUILD_DIR: _site
@@ -41,6 +56,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: staged-cross-device-${{ matrix.browser }}-${{ github.run_attempt }}
+          name: staged-cross-device-${{ matrix.os }}-${{ matrix.browser }}-${{ github.run_attempt }}
           path: _validation/
           if-no-files-found: ignore
