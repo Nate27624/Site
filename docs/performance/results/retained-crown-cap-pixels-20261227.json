@@ -1,0 +1,482 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "383e47980e0d",
+      "main": "src/app/main.383e47980e0d.js",
+      "style": "src/styles/site.383e47980e0d.css",
+      "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "d12110913da3",
+      "main": "src/app/main.d12110913da3.js",
+      "style": "src/styles/site.d12110913da3.css",
+      "main_sha256": "910cd1f0ed0da08b21aa0caacd5b52c09d52154d2454ceddfaa37e5fb9281023",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "samples": [
+    {
+      "viewport": [
+        1536,
+        791,
+        2.5
+      ],
+      "profile": "light",
+      "motion": "reduce",
+      "case": "normal",
+      "baseline": {
+        "width": 310,
+        "height": 52,
+        "mode": "original",
+        "reads": 1,
+        "paint": {
+          "ms": 1331.9000000003725,
+          "max": 1331.9000000003725,
+          "n": 1,
+          "pixels": 16120,
+          "totalMs": 1331.9000000003725
+        },
+        "errors": []
+      },
+      "candidate": {
+        "width": 310,
+        "height": 52,
+        "mode": "prepared-raw",
+        "reads": 0,
+        "paint": {
+          "ms": 2.2000000001862645,
+          "max": 2.2000000001862645,
+          "n": 1,
+          "pixels": 16120,
+          "totalMs": 2.2000000001862645
+        },
+        "errors": []
+      },
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    },
+    {
+      "viewport": [
+        1536,
+        791,
+        2.5
+      ],
+      "profile": "light",
+      "motion": "no-preference",
+      "case": "normal",
+      "baseline": {
+        "width": 310,
+        "height": 52,
+        "mode": "original",
+        "reads": 1,
+        "paint": {
+          "ms": 262.10000000009313,
+          "max": 262.10000000009313,
+          "n": 1,
+          "pixels": 16120,
+          "totalMs": 262.10000000009313
+        },
+        "errors": []
+      },
+      "candidate": {
+        "width": 310,
+        "height": 52,
+        "mode": "prepared-raw",
+        "reads": 0,
+        "paint": {
+          "ms": 1.1000000000931323,
+          "max": 1.1000000000931323,
+          "n": 1,
+          "pixels": 16120,
+          "totalMs": 1.1000000000931323
+        },
+        "errors": []
+      },
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    },
+    {
+      "viewport": [
+        1536,
+        791,
+        2.5
+      ],
+      "profile": "detail",
+      "motion": "reduce",
+      "case": "normal",
+      "baseline": {
+        "width": 620,
+        "height": 104,
+        "mode": "original",
+        "reads": 1,
+        "paint": {
+          "ms": 24.899999999906868,
+          "max": 24.899999999906868,
+          "n": 1,
+          "pixels": 64480,
+          "totalMs": 24.899999999906868
+        },
+        "errors": []
+      },
+      "candidate": {
+        "width": 620,
+        "height": 104,
+        "mode": "prepared-raw",
+        "reads": 0,
+        "paint": {
+          "ms": 2.099999999627471,
+          "max": 2.099999999627471,
+          "n": 1,
+          "pixels": 64480,
+          "totalMs": 2.099999999627471
+        },
+        "errors": []
+      },
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    },
+    {
+      "viewport": [
+        1536,
+        791,
+        2.5
+      ],
+      "profile": "detail",
+      "motion": "no-preference",
+      "case": "normal",
+      "baseline": {
+        "width": 620,
+        "height": 104,
+        "mode": "original",
+        "reads": 1,
+        "paint": {
+          "ms": 64.10000000009313,
+          "max": 64.10000000009313,
+          "n": 1,
+          "pixels": 64480,
+          "totalMs": 64.10000000009313
+        },
+        "errors": []
+      },
+      "candidate": {
+        "width": 620,
+        "height": 104,
+        "mode": "prepared-raw",
+        "reads": 0,
+        "paint": {
+          "ms": 7,
+          "max": 7,
+          "n": 1,
+          "pixels": 64480,
+          "totalMs": 7
+        },
+        "errors": []
+      },
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    },
+    {
+      "viewport": [
+        709,
+        775,
+        2
+      ],
+      "profile": "light",
+      "motion": "reduce",
+      "case": "normal",
+      "baseline": {
+        "width": 310,
+        "height": 52,
+        "mode": "original",
+        "reads": 1,
+        "paint": {
+          "ms": 229.1999999997206,
+          "max": 229.1999999997206,
+          "n": 1,
+          "pixels": 16120,
+          "totalMs": 229.1999999997206
+        },
+        "errors": []
+      },
+      "candidate": {
+        "width": 310,
+        "height": 52,
+        "mode": "prepared-raw",
+        "reads": 0,
+        "paint": {
+          "ms": 3.2999999998137355,
+          "max": 3.2999999998137355,
+          "n": 1,
+          "pixels": 16120,
+          "totalMs": 3.2999999998137355
+        },
+        "errors": []
+      },
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    },
+    {
+      "viewport": [
+        709,
+        775,
+        2
+      ],
+      "profile": "light",
+      "motion": "no-preference",
+      "case": "normal",
+      "baseline": {
+        "width": 310,
+        "height": 52,
+        "mode": "original",
+        "reads": 1,
+        "paint": {
+          "ms": 134.70000000018626,
+          "max": 134.70000000018626,
+          "n": 1,
+          "pixels": 16120,
+          "totalMs": 134.70000000018626
+        },
+        "errors": []
+      },
+      "candidate": {
+        "width": 310,
+        "height": 52,
+        "mode": "prepared-raw",
+        "reads": 0,
+        "paint": {
+          "ms": 2.3999999999068677,
+          "max": 2.3999999999068677,
+          "n": 1,
+          "pixels": 16120,
+          "totalMs": 2.3999999999068677
+        },
+        "errors": []
+      },
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    },
+    {
+      "viewport": [
+        709,
+        775,
+        2
+      ],
+      "profile": "detail",
+      "motion": "reduce",
+      "case": "normal",
+      "baseline": {
+        "width": 620,
+        "height": 104,
+        "mode": "original",
+        "reads": 1,
+        "paint": {
+          "ms": 46.10000000009313,
+          "max": 46.10000000009313,
+          "n": 1,
+          "pixels": 64480,
+          "totalMs": 46.10000000009313
+        },
+        "errors": []
+      },
+      "candidate": {
+        "width": 620,
+        "height": 104,
+        "mode": "prepared-raw",
+        "reads": 1,
+        "paint": {
+          "ms": 45.269999999785796,
+          "max": 50.1999999997206,
+          "n": 2,
+          "pixels": 64480,
+          "totalMs": 51.10000000009313
+        },
+        "errors": []
+      },
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    },
+    {
+      "viewport": [
+        709,
+        775,
+        2
+      ],
+      "profile": "detail",
+      "motion": "no-preference",
+      "case": "normal",
+      "baseline": {
+        "width": 620,
+        "height": 104,
+        "mode": "original",
+        "reads": 1,
+        "paint": {
+          "ms": 2244.6999999997206,
+          "max": 2244.6999999997206,
+          "n": 1,
+          "pixels": 64480,
+          "totalMs": 2244.6999999997206
+        },
+        "errors": []
+      },
+      "candidate": {
+        "width": 620,
+        "height": 104,
+        "mode": "prepared-raw",
+        "reads": 0,
+        "paint": {
+          "ms": 1.7000000001862645,
+          "max": 1.7000000001862645,
+          "n": 1,
+          "pixels": 64480,
+          "totalMs": 1.7000000001862645
+        },
+        "errors": []
+      },
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    },
+    {
+      "viewport": [
+        1536,
+        791,
+        2.5
+      ],
+      "profile": "light",
+      "motion": "reduce",
+      "case": "missing",
+      "baseline": {
+        "width": 310,
+        "height": 52,
+        "mode": "original",
+        "reads": 1,
+        "paint": {
+          "ms": 221.5,
+          "max": 221.5,
+          "n": 1,
+          "pixels": 16120,
+          "totalMs": 221.5
+        },
+        "errors": []
+      },
+      "candidate": {
+        "width": 310,
+        "height": 52,
+        "mode": "native-fallback",
+        "reads": 1,
+        "paint": {
+          "ms": 67.5,
+          "max": 67.5,
+          "n": 1,
+          "pixels": 16120,
+          "totalMs": 67.5
+        },
+        "errors": []
+      },
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    },
+    {
+      "viewport": [
+        1536,
+        791,
+        2.5
+      ],
+      "profile": "light",
+      "motion": "reduce",
+      "case": "native",
+      "baseline": {
+        "width": 310,
+        "height": 52,
+        "mode": "original",
+        "reads": 1,
+        "paint": {
+          "ms": 28.800000000279397,
+          "max": 28.800000000279397,
+          "n": 1,
+          "pixels": 16120,
+          "totalMs": 28.800000000279397
+        },
+        "errors": []
+      },
+      "candidate": {
+        "width": 310,
+        "height": 52,
+        "mode": "native",
+        "reads": 2,
+        "paint": {
+          "ms": 24.629999999981372,
+          "max": 39.299999999813735,
+          "n": 2,
+          "pixels": 16120,
+          "totalMs": 62.299999999813735
+        },
+        "errors": []
+      },
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    },
+    {
+      "viewport": [
+        1536,
+        791,
+        2.5
+      ],
+      "profile": "light",
+      "motion": "reduce",
+      "case": "noncanonical",
+      "baseline": {
+        "width": 310,
+        "height": 52,
+        "mode": "original",
+        "reads": 1,
+        "paint": {
+          "ms": 47.799999999813735,
+          "max": 47.799999999813735,
+          "n": 1,
+          "pixels": 16120,
+          "totalMs": 47.799999999813735
+        },
+        "errors": []
+      },
+      "candidate": {
+        "width": 310,
+        "height": 52,
+        "mode": "native-fallback",
+        "reads": 1,
+        "paint": {
+          "ms": 151.1999999997206,
+          "max": 151.1999999997206,
+          "n": 1,
+          "pixels": 16120,
+          "totalMs": 151.1999999997206
+        },
+        "errors": []
+      },
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    }
+  ]
+}

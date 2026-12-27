@@ -698,3 +698,39 @@ builder now performs genuine full kitchen/bistro rebakes and requires
 all five original visual payloads to remain byte-identical, preserving
 the integrity checks. Rerun only after the current performance fixture
 is complete; do not interpret the failed builds as measured outcomes.
+
+### Prepared crown follow-up held
+
+Separate CPU-cutout descendant d12110913da3 captures the exact
+invariant original 620×104 warp ImageData (two compressed
+71–72k payloads, selected per source density), restores the normal
+canvas drawing pathway, and retains native route for renegotiated
+layout, missing/prepared-unready asset, or explicit native. A direct
+decoded PNG variant was visually incorrect and rejected. Corrected
+raw path passed all 11 actual crown-native canvas comparisons
+byte-identically, including missing asset, explicit native and
+noncanonical forced registration. Seven of eight normal samples
+avoided every strip readback and one narrow detail sample safely fell
+back initially. All six matched startup visits used raw with zero
+strip reads: median native crown cold 534→2.0 ms, warm 211→1.9.
+Whole cold activation 9850→10128 ms (mixed), warm 6439→4565 ms.
+Steady parked 6.21→6.80 draws/s, p95 500→400 ms; moving
+5.64→5.01/s, callback p95 550→617, input 610→675 ms (worse all
+three pairs). Hold current variant and try eliminating its persistent
+cap canvas, preserving the exact CPU bytes and original ephemeral draw.
+No selected renderer or public preview has changed.
+Raw `results/retained-crown-cap-{pixels,startup,workload}-20261227.json`.
+
+### Independent Codex pond control: narrower upload bands held
+
+The exact CPU-cutout parent 92d107 was tested in an independent
+software-GL Chromium workspace. Six tighter strips transfer 36,388
+vs 41,963 pixels per pond refresh (-13.3%), with 6 vs 4 commands.
+All 112 original raster comparisons (including 39 feeding frames)
+were byte-identical; 71 unit checks, lint, staged smoke and native
+desktop/touch feeding passed. Cold input p95 328→272 ms but warm
+252→258 ms and warm callback p95 40.6→40.0 ms. The standard release
+fixture timed out because its prior /try/ route omits the expected
+batch parameter; it is not a release pass. The worker held patch
+0c0a493f6876 as a negative control, no source integrated or published.
+The full raw evidence archive is preserved separately for review.

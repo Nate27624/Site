@@ -1,0 +1,266 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "383e47980e0d",
+      "main": "src/app/main.383e47980e0d.js",
+      "style": "src/styles/site.383e47980e0d.css",
+      "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "d12110913da3",
+      "main": "src/app/main.d12110913da3.js",
+      "style": "src/styles/site.d12110913da3.css",
+      "main_sha256": "910cd1f0ed0da08b21aa0caacd5b52c09d52154d2454ceddfaa37e5fb9281023",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "softwareGL": true,
+  "viewport": [
+    1536,
+    791
+  ],
+  "dpr": 2.5,
+  "samples": [
+    {
+      "mode": "original",
+      "gpuReady": 9849.8,
+      "scenePainted": 5150.700000000186,
+      "kitchen": 2206.2000000001863,
+      "active": true,
+      "fallback": null,
+      "crownMax": 533.6000000000931,
+      "reads": [
+        {
+          "at": 2214.7999999998137,
+          "ms": 525.3000000002794,
+          "cpu": false
+        }
+      ],
+      "worstGap": 2200,
+      "p95Gap": 499.9000000000001,
+      "longestTask": 1641,
+      "trial": 1,
+      "artifact": "baseline",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "mode": "original",
+      "gpuReady": 4138.6,
+      "scenePainted": 1647.8000000002794,
+      "kitchen": 760.6000000000931,
+      "active": true,
+      "fallback": null,
+      "crownMax": 201.10000000009313,
+      "reads": [
+        {
+          "at": 193,
+          "ms": 196.20000000018626,
+          "cpu": false
+        }
+      ],
+      "worstGap": 250,
+      "p95Gap": 200,
+      "longestTask": 203,
+      "trial": 1,
+      "artifact": "baseline",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "mode": "prepared-raw",
+      "gpuReady": 8505.7,
+      "scenePainted": 4571.799999999814,
+      "kitchen": 2359.5,
+      "active": true,
+      "fallback": null,
+      "crownMax": 2.6999999997206032,
+      "reads": [],
+      "worstGap": 2200,
+      "p95Gap": 450.0999999999999,
+      "longestTask": 1866,
+      "trial": 1,
+      "artifact": "candidate",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "mode": "prepared-raw",
+      "gpuReady": 5213.9,
+      "scenePainted": 1688.5999999996275,
+      "kitchen": 762.8999999999069,
+      "active": true,
+      "fallback": null,
+      "crownMax": 1.8999999999068677,
+      "reads": [],
+      "worstGap": 416.6,
+      "p95Gap": 250.10000000000014,
+      "longestTask": 291,
+      "trial": 1,
+      "artifact": "candidate",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "mode": "prepared-raw",
+      "gpuReady": 10127.5,
+      "scenePainted": 5036,
+      "kitchen": 2424.600000000093,
+      "active": true,
+      "fallback": null,
+      "crownMax": 2,
+      "reads": [],
+      "worstGap": 1366.4999999999998,
+      "p95Gap": 566.7000000000007,
+      "longestTask": 1922,
+      "trial": 2,
+      "artifact": "candidate",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "mode": "prepared-raw",
+      "gpuReady": 4064.3,
+      "scenePainted": 1794.3000000002794,
+      "kitchen": 667.1000000000931,
+      "active": true,
+      "fallback": null,
+      "crownMax": 1.7000000001862645,
+      "reads": [],
+      "worstGap": 350,
+      "p95Gap": 216.7,
+      "longestTask": 214,
+      "trial": 2,
+      "artifact": "candidate",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "mode": "original",
+      "gpuReady": 9273.5,
+      "scenePainted": 4609.699999999721,
+      "kitchen": 2385.899999999907,
+      "active": true,
+      "fallback": null,
+      "crownMax": 1603.5,
+      "reads": [
+        {
+          "at": 468.09999999962747,
+          "ms": 1590.2000000001863,
+          "cpu": false
+        }
+      ],
+      "worstGap": 1683.3000000000002,
+      "p95Gap": 516.7000000000003,
+      "longestTask": 1660,
+      "trial": 2,
+      "artifact": "baseline",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "mode": "original",
+      "gpuReady": 6438.8,
+      "scenePainted": 1976.1000000000931,
+      "kitchen": 918.2000000001863,
+      "active": true,
+      "fallback": null,
+      "crownMax": 243.60000000009313,
+      "reads": [
+        {
+          "at": 185.3000000002794,
+          "ms": 238.59999999962747,
+          "cpu": false
+        }
+      ],
+      "worstGap": 399.89999999999964,
+      "p95Gap": 266.70000000000005,
+      "longestTask": 263,
+      "trial": 2,
+      "artifact": "baseline",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "mode": "original",
+      "gpuReady": 14664.9,
+      "scenePainted": 7449.299999999814,
+      "kitchen": 2203.2999999998137,
+      "active": true,
+      "fallback": null,
+      "crownMax": 175.89999999990687,
+      "reads": [
+        {
+          "at": 3129.2999999998137,
+          "ms": 164.70000000018626,
+          "cpu": false
+        }
+      ],
+      "worstGap": 1883.1999999999998,
+      "p95Gap": 1050,
+      "longestTask": 1792,
+      "trial": 3,
+      "artifact": "baseline",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "mode": "original",
+      "gpuReady": 7553.5,
+      "scenePainted": 2323.5,
+      "kitchen": 886.8000000002794,
+      "active": true,
+      "fallback": null,
+      "crownMax": 210.6999999997206,
+      "reads": [
+        {
+          "at": 209.3000000002794,
+          "ms": 204.59999999962747,
+          "cpu": false
+        }
+      ],
+      "worstGap": 733.3000000000002,
+      "p95Gap": 366.70000000000005,
+      "longestTask": 422,
+      "trial": 3,
+      "artifact": "baseline",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "mode": "prepared-raw",
+      "gpuReady": 10157.2,
+      "scenePainted": 5723.300000000279,
+      "kitchen": 2374.7000000001863,
+      "active": true,
+      "fallback": null,
+      "crownMax": 2,
+      "reads": [],
+      "worstGap": 2666.5,
+      "p95Gap": 450,
+      "longestTask": 1919,
+      "trial": 3,
+      "artifact": "candidate",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "mode": "prepared-raw",
+      "gpuReady": 4564.8,
+      "scenePainted": 1589.3000000002794,
+      "kitchen": 717.3999999999069,
+      "active": true,
+      "fallback": null,
+      "crownMax": 2.2999999998137355,
+      "reads": [],
+      "worstGap": 516.5999999999999,
+      "p95Gap": 266.8000000000002,
+      "longestTask": 411,
+      "trial": 3,
+      "artifact": "candidate",
+      "cache": "warm",
+      "errors": []
+    }
+  ]
+}
