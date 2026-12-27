@@ -107,9 +107,9 @@ export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
   // wall-clock origin forward during holds; its phase can never go negative.
   const dt=Math.min(100,Math.max(0,ms-previousTick));
   previousTick=Math.max(previousTick,ms);
-  if(priority.holdAmbient&&ms-lastResponse>1500)return;
+  if(!profile?.ambientContinuity&&priority.holdAmbient&&ms-lastResponse>1500)return;
   sessionTime+=dt/1000;
-  const period=profile?.priority&&ms-lastResponse>1500?100:animationMs;
+  const period=profile?.priority&&ms-lastResponse>1500?(profile.ambientContinuity&&priority.holdAmbient?200:100):animationMs;
   if(ms-lastPaint>=period-.4){lastPaint=ms;paint();}
  }
  function sync(){

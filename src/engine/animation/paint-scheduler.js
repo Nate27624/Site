@@ -30,3 +30,9 @@ function adjust(delta){
 export function nextPaintTime(offset, period, ms) {
  return offset+(Math.floor((ms+.4-offset)/period)+1)*period;
 }
+
+// Under sustained input, prefer small visible anchor animations and let
+// other dynamic room sources compete on their last paint deadline. These
+// are minimum spacing constraints, not a pause of the simulation clock.
+const movingAnchors=new Set(['water','mountain-screen','windmill','napping-cat','lab-core','orrery']);
+export function movingAmbientPeriod(id){return id==='water'?150:movingAnchors.has(id)?240:500;}
