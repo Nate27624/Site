@@ -391,3 +391,26 @@ Exact staged `2c18eb96033f` passed 17 trusted interactions including the
 actual satellite swing/return, 65/65 unit tests, no runtime errors or
 fallback. The previously recurring satellite texture was absent from
 idle top uploads. No claim about the user's hardware FPS or publication.
+
+## Four kitchen lights: immutable gradients, retained alpha
+
+The four visible legacy kitchen light sources (stair lantern, portal globe,
+wall lantern, beacon) now use two original radial-gradient textures per
+light. Their exact original flicker strength drives retained opacity only;
+no fresh gradient allocation, Canvas2D raster or GPU texture upload while
+the direct renderer is active. The same helper paints the native original
+colors/positions from the same clock; native context-loss restoration
+paints the current pose. The source geometry and painter order remain.
+
+Four actual source pairs × ten frames × two densities passed real software
+GL comparison: worst premultiplied RGB mean .201/255 light and .203/255
+detail, zero pixels with maximum difference >10, alpha coverage .991–1.008,
+zero per-motion uploads. On light full-scene GPU, all four direct counters
+advanced while native paint counters stayed fixed. Detail full-scene atlas
+allocation was refused and native fallback preserved the original scene;
+its isolated native-vs-GPU source proof still passed. Do not claim the
+full detail GPU was validated as active. The exact staged `bbace457c24e`
+light build passed 17 trusted checks; 67 retained children in eight source
+visuals, 185 software-GL draws with 82,892,152 total source upload pixels
+(~448,066 per draw), no runtime errors or fallback. All 65 unit tests passed.
+This is a further structural reduction, not a physical FPS result.

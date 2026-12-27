@@ -293,6 +293,7 @@
   "src/rooms/kitchen/kitchen-extraction.js",
   "src/rooms/kitchen/kitchen-foundation.js",
   "src/rooms/kitchen/kitchen-legacy-motion.js",
+  "src/rooms/kitchen/legacy-light-motion.js",
   "src/rooms/kitchen/kitchen-motion.js",
   "src/rooms/kitchen/kitchen-prepared-presentation.js",
   "src/rooms/kitchen/kitchen-presentation-policy.js",

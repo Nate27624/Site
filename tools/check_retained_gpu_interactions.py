@@ -23,7 +23,7 @@ try:
    state=page.evaluate("""()=>{const s=document.querySelector('#layered-stage');return {stats:s.sceneV2Stats(),fallbacks:window.gpuFallback,shadows:s.sceneV2ShadowSamples?.size??0,visiblePlayer:!document.querySelector('#layered-player').hidden};}""")
    result['steps'].append({'name':name,**state});save();print(name,state['stats']['active'],state['stats']['failure'],state['stats']['retained'],flush=True)
    assert state['stats']['active'] and not state['fallbacks'] and state['visiblePlayer'],state
-   if a.composite:assert state['stats']['registry']['compositeNodes']==59 and state['stats']['registry']['compositeSources']==4,state
+   if a.composite:assert state['stats']['registry']['compositeNodes']==67 and state['stats']['registry']['compositeSources']==8,state
   page.mouse.move(*point(480,420));step('pointer',"!document.querySelector('#layered-player').hidden")
   page.mouse.click(*point(298,574));step('pond feed',"document.querySelector('#layered-stage').dataset.pondFeeding==='true'")
   trigger=page.locator('#daily-deep-dive').locator('.trigger').bounding_box();page.mouse.move(trigger['x']+trigger['width']/2,trigger['y']+trigger['height']/2);step('menu open',"document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open")
