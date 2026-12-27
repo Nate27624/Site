@@ -204,3 +204,9 @@ upload sources. Observed texture pixels/draw were ~767,776 in that visit;
 not a matched FPS or hardware claim. All previous interacting state checks
 still passed. The next acceptance run strengthens the frog click check
 with explicit submersion and the turtle with a return-to-rest check.
+
+The strengthened `849d63c712cb` staged run subsequently completed all
+13 checks, including observed frog jumping/submersion and turtle pose/removal,
+with no errors or shared-to-native fallback. The software GL run retained
+three vertex allocations and 204 actual subrectangle uploads. It is a
+functional lifecycle result, not an actual-device performance claim.
