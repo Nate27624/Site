@@ -86,3 +86,11 @@ after worse software whole-scene pacing despite reduced source work. Subsequent
 portal-native/GPU/hybrid and shared-sheet Codex diagnostics are likewise held
 for tail pacing, memory or pixel correctness; all three Codex tasks completed. Integrate
 only reviewed independent tooling or experimentally verified improvements.
+
+### Candidate decision update (December 27, 04:54 ET)
+
+The isolated upload-state alternative 6afdd99e1bee has passed hosted Windows 73/73 unit programs, 17 interactions, four viewport/native restorations and paired Windows/compact visual margins (run 52089782262). The 15% command reduction does not establish an unequivocal throughput improvement. The initial-fence lab ddee8f8b86ee passed startup fallback and restoration but has mixed cold input latency; hold. The physical Windows device is not currently connected. Keep 383e47980e0d as the preferred ordinary-use candidate.
+
+Before any authorized preview publication, compare the exact preview workflow to main's pinned 7b37c0b630e52344640b35e3fa25b9714b33724f. The actual existing publisher is `.github/workflows/publish-beta-preview.yml`, not the ordinary Pages workflow. The proposal at `experiments/ordinary-use-cpu-preview-proposal.patch` is generated against that exact base. It adds `/next/` and the short `/test/` opt-in route, leaving the root, native beta, and current GPU test untouched; validates the pinned main JavaScript and CSS hashes and runs both production-safe fallback and forced GL nested smoke. It is deliberately **not applied**, not a deployment. Recheck the live build fingerprints before sharing an authorized preview link.
+
+Next priority is physical normal-use feedback of this exact candidate, using the existing input report as baseline rather than asking for another profile. A compact ordinary check should cover startup, pointer movement, room motion, Daily Dive, then Mac visual fluidity. If Windows still feels slow, narrow the cause using the existing metrics and selected runtime's native-vs-retained differential; do not expose additional variants merely to meet a date. The software GL results identify useful candidates and reject regressions but cannot authorize a hardware performance claim.

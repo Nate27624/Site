@@ -1,0 +1,82 @@
+--- a/.github/workflows/publish-beta-preview.yml
++++ b/.github/workflows/publish-beta-preview.yml
+@@ -40,6 +40,11 @@
+           ref: 0210bac1556cf3db1362cfd2700a9db8b404b3dd
+           path: gpu-candidate
+           persist-credentials: false
++      - uses: actions/checkout@v4
++        with:
++          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
++          path: next-candidate
++          persist-credentials: false
+       - uses: actions/configure-pages@v5
+       - uses: actions/setup-python@v5
+         with:
+@@ -52,6 +57,7 @@
+           (cd production && npm ci --ignore-scripts && python tools/build_site.py --output ../_site)
+           (cd candidate && npm ci --ignore-scripts && python tools/build_site.py --output ../_preview)
+           (cd gpu-candidate && npm ci --ignore-scripts && python tools/build_site.py --output ../_gpu)
++          (cd next-candidate && npm ci --ignore-scripts && python tools/build_site.py --output ../_next)
+           python - <<'PY'
+           from pathlib import Path
+           import hashlib,json,shutil
+@@ -83,7 +89,22 @@
+           index.write_text(html.replace('</body>',badge+'</body>',1))
+           assert json.loads((root/'gpu/build-info.json').read_text())==g
+           assert hashlib.sha256((root/'gpu'/g['main']).read_bytes()).hexdigest()=='459cf8e4baf3c9d6cbb75b9d61fea8512c1e528964cf2b2f7212577fd8623f00'
+-          print('Root and native beta unchanged; isolated GPU trial is',g['revision'])
++          # Add an explicitly version-pinned trial, not an OS-specific product.
++          next_source=Path('_next')
++          n=json.loads((next_source/'build-info.json').read_text())
++          assert n['revision']=='383e47980e0d',n
++          assert hashlib.sha256((next_source/n['main']).read_bytes()).hexdigest()=='6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7'
++          assert hashlib.sha256((next_source/n['style']).read_bytes()).hexdigest()=='b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969'
++          assert not (root/'next').exists() and not (root/'test').exists()
++          shutil.copytree(next_source,root/'next')
++          trial='../next/?view=full&amp;render=light&amp;input=frame&amp;kitchenMasonry=baked&amp;batch=scene-v2-sharp-gpu-composite&amp;canvas2d=scene'
++          (root/'test').mkdir()
++          (root/'test/index.html').write_text(f'<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url={trial}"><title>Performance test</title><a href="{trial}">Open performance test</a>')
++          index=root/'next/index.html';html=index.read_text();assert '</body>' in html
++          index.write_text(html.replace('</body>',badge+'</body>',1))
++          assert json.loads((root/'next/build-info.json').read_text())==n
++          assert hashlib.sha256((root/'next'/n['main']).read_bytes()).hexdigest()=='6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7'
++          print('Root and previous test routes unchanged; new exact trial is',n['revision'])
+           PY
+       - name: Verify exact beta in the nested live path
+         run: |
+@@ -124,6 +145,18 @@
+               page.mouse.move(550,400);page.wait_for_function("!document.querySelector('#layered-player').hidden")
+               assert not errors,errors
+               print('Real opt-in GPU route boots, including safe fallback:',page.locator('#gpu-trial-status').inner_text())
++              page.close()
++              page=browser.new_page(viewport={'width':1536,'height':791},device_scale_factor=2.5)
++              errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
++              page.on('response',lambda r:errors.append(str(r.status)+' '+r.url) if r.status>=400 and not r.url.endswith('favicon.ico') else None)
++              page.goto(f'http://127.0.0.1:{server.server_port}/test/',wait_until='domcontentloaded')
++              page.wait_for_function("['active','native-fallback'].includes(document.querySelector('#layered-stage')?.dataset.sceneV2)",timeout=90000)
++              assert 'batch=scene-v2-sharp-gpu-composite' in page.url and 'canvas2d=scene' in page.url,page.url
++              assert page.evaluate("document.documentElement.dataset.realmBuild")=='383e47980e0d'
++              assert page.locator('#gpu-trial-status').inner_text() in ('GPU active','Native fallback')
++              page.mouse.move(550,400);page.wait_for_function("!document.querySelector('#layered-player').hidden")
++              assert not errors,errors
++              print('Nested candidate route boots:',page.locator('#gpu-trial-status').inner_text())
+               browser.close()
+               # Explicit software GL is only a correctness fixture, never the trial route.
+               browser=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+@@ -134,6 +167,16 @@
+               assert page.locator('#gpu-trial-status').inner_text()=='GPU active'
+               assert not errors,errors
+               print('Nested retained GPU atlas correctness fixture passed; not a hardware FPS claim.')
++              page.close()
++              page=browser.new_page(viewport={'width':1024,'height':576});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
++              page.on('response',lambda r:errors.append(str(r.status)+' '+r.url) if r.status>=400 and not r.url.endswith('favicon.ico') else None)
++              page.goto(f'http://127.0.0.1:{server.server_port}/next/?view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite-lab&canvas2d=scene',wait_until='domcontentloaded')
++              page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=90000)
++              assert page.evaluate("document.querySelector('#layered-stage').sceneV2Stats().backend")=='webgl2'
++              assert page.locator('#gpu-trial-status').inner_text()=='GPU active'
++              assert page.evaluate("document.documentElement.dataset.realmBuild")=='383e47980e0d'
++              assert not errors,errors
++              print('New candidate actual GL fixture passed; no hardware FPS claim.')
+               browser.close()
+           finally:
+             server.shutdown();server.server_close()
