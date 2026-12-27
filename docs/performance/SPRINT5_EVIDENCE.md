@@ -1300,3 +1300,31 @@ browser API names Response and DecompressionStream registered in
 the test-only global allowlist; runtime bytes are unchanged.
 Unpack and partial local mock-state tests also passed explicitly.
 Raw unit reports in `results/retained-{unpack-state,partial-probe,ephemeral-crown}-restored-units-20261227.json`.
+
+### One-time initial GL validation experiment
+
+The measured first publication error check synchronized a busy GPU
+queue for hundreds of milliseconds. Early partial capability probing
+targets the next active upload check; a separate, not selected startup
+experiment instead targets the first publication itself. It submits
+one hidden validation draw, keeps the original native stack visible
+and checks GPU completion with a zero-timeout fence poll on subsequent
+frame callbacks. Only after the fence signals does it check actual GL
+errors and publish a freshly rendered current frame. No steady-state
+fence pacing, animation throttling, or correctness check removal.
+Unavailable sync falls back to the original synchronous validation;
+error, timeout, context loss and disposal retain native fallback.
+Unit checks cover successful nonblocking poll, failed sync, link/GL
+failure, timeout, and idempotent disposal.
+
+Isolated exact artifact ddee8f8b86ee, JS
+a0a5d2afe6d981279854259c87266dbb39f23809d029f443f4c7183cf6e8bfc3.
+The prototype patch is saved as
+`experiments/initial-fence-validation-lab.patch`. Actual staged proof
+checks hidden validation and absence of source masks on real polls,
+including a test-only two-poll delay and no-fence fallback, then
+trusted player movement and native restoration on real context loss.
+It is not a measured optimization until that proof and paired input
+tests pass on a real browser. Local browser launch is presently
+unavailable after cloud restart; hosted Windows diagnostics are the
+current verification environment.

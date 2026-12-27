@@ -1,0 +1,235 @@
+diff --git a/src/engine/render/scene-v2/gpu-backend.js b/src/engine/render/scene-v2/gpu-backend.js
+index 879cace..d72f638 100644
+--- a/src/engine/render/scene-v2/gpu-backend.js
++++ b/src/engine/render/scene-v2/gpu-backend.js
+@@ -1,6 +1,7 @@
+ import {packAtlas} from './atlas-pack.js';
+ import {canvas2D} from '../canvas-context.js';
+ import {sceneOrder} from './retained-scene.js';
++import {createInitialValidation} from './initial-validation.js';
+ 
+ // One texture atlas and one ordered GPU draw for the entire migrated
+ // scene. Authoring sources upload only when their paint revision changes.
+@@ -166,12 +167,14 @@ export function sceneGpuContext(canvas,{sharpGpu=false,allowSoftwareGpu=false}={
+   return gl;
+  }catch{return null;}
+ }
+-export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false,cropImmutableAlpha=false}={},providedContext=null){
++export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false,cropImmutableAlpha=false,deferInitialCheck=false}={},providedContext=null){
+  const init=performance.now(),setupPhases={inventoryMs:0,packingMs:0,programMs:0,textureMs:0,bindingsMs:0};
+  const gl=providedContext??sceneGpuContext(canvas,{sharpGpu,allowSoftwareGpu});
+  if(!gl)return null;
+  let prog,tex,buffer,vao,scratch=null,scratchPen=null;
++ const initialCheck=sharpGpu&&deferInitialCheck?createInitialValidation(gl):null;
+  const dispose=()=>{
++  initialCheck?.dispose();
+   if(buffer)gl.deleteBuffer(buffer);if(vao)gl.deleteVertexArray(vao);
+   if(tex)gl.deleteTexture(tex);if(prog)gl.deleteProgram(prog);
+   if(scratch)scratch.width=scratch.height=0;
+@@ -263,7 +266,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
+    revisions.set(r.textureId??r.id,r.revision);return slot.width*slot.height;
+   }
+   return {
+-   kind:'webgl2',atlasPixels:packed.area,atlasMembers:sizes.size,croppedPixels:[...sizes.values()].reduce((n,s)=>n+(s.crop?s.width*s.height:0),0),cropCount:[...sizes.values()].filter(s=>s.crop).length,setupPhases:()=>({...setupPhases}),
++   kind:'webgl2',initialValidationState:()=>initialCheck?.state()??'ready',pollInitialValidation:()=>initialCheck?.poll()??true,atlasPixels:packed.area,atlasMembers:sizes.size,croppedPixels:[...sizes.values()].reduce((n,s)=>n+(s.crop?s.width*s.height:0),0),cropCount:[...sizes.values()].filter(s=>s.crop).length,setupPhases:()=>({...setupPhases,initialValidation:initialCheck?.stats()??null}),
+    needsRebuild:()=>(registry.gpuRecords??registry.records).some(r=>{if(!r.visible)return false;const slot=packed.slots.get(r.textureId??r.id);return !slot||cropImmutableAlpha&&(slot.crop||r.coverage)&&(slot.crop??[]).join(',')!==(cropFor(r)??[]).join(',');}),
+    prime(){
+     // Keep native source surfaces visible during initial uploads and
+@@ -293,8 +296,11 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
+      gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);instanceCount=data.length/sceneInstanceStride;geometry=nextGeometry;vertexBytes+=data.byteLength;vertexAllocations++;
+     }
+     gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(prog);gl.drawArraysInstanced(gl.TRIANGLES,0,6,instanceCount);
+-    if((frames++%120===0)&&gl.getError()!==gl.NO_ERROR)throw Error('GL atlas publication');
+-    return {drawCalls:1,uploads,uploadPixels};
++    const first=frames===0,checkFrame=frames++%120===0;
++    let initialValidationPending=false;
++    if(first&&initialCheck)initialValidationPending=initialCheck.begin();
++    else if(checkFrame&&gl.getError()!==gl.NO_ERROR)throw Error('GL atlas publication');
++    return {drawCalls:1,uploads,uploadPixels,initialValidationPending};
+    },
+    dispose
+   };
+diff --git a/src/engine/render/scene-v2/initial-validation.js b/src/engine/render/scene-v2/initial-validation.js
+new file mode 100644
+index 0000000..443feed
+--- /dev/null
++++ b/src/engine/render/scene-v2/initial-validation.js
+@@ -0,0 +1,38 @@
++// One-time initial publication validation. Keep the authoritative native
++// graph visible while the first hidden draw drains, then check GL errors
++// before presenting a new frame. No steady render or input clock is paced
++// by a fence. A context without sync support uses the existing blocking gate.
++export function createInitialValidation(gl,{now=()=>performance.now(),timeoutMs=15000}={}){
++ let fence=null,state='idle',started=0,waitMs=0,submitMs=0,checkMs=0,polls=0,mode='none';
++ const clear=()=>{if(fence){gl.deleteSync(fence);fence=null;}};
++ function check(){
++  const begin=now();
++  try{if(gl.getError()!==gl.NO_ERROR)throw Error('Initial GL atlas publication');}
++  finally{checkMs=now()-begin;}
++  state='ready';
++ }
++ function begin(){
++  if(state!=='idle')throw Error('Initial validation already started');
++  started=now();
++  try{
++   if(typeof gl.fenceSync==='function')fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
++   if(fence){mode='fence';gl.flush();state='pending';return true;}
++   mode='synchronous';check();return false;
++  }catch(error){clear();state='failed';throw error;}
++  finally{submitMs=now()-started;}
++ }
++ function poll(){
++  if(state==='ready')return true;
++  if(state!=='pending')return false;
++  try{
++   if(gl.isContextLost())throw Error('GL context lost during initial validation');
++   if(now()-started>timeoutMs)throw Error('Initial GL validation timed out');
++   polls++;
++   const status=gl.clientWaitSync(fence,0,0);
++   if(status===gl.TIMEOUT_EXPIRED)return false;
++   if(status!==gl.ALREADY_SIGNALED&&status!==gl.CONDITION_SATISFIED)throw Error('Initial GL validation fence failed');
++   waitMs=now()-started;clear();check();return true;
++  }catch(error){clear();state='failed';throw error;}
++ }
++ return {begin,poll,dispose(){clear();if(state!=='ready')state='disposed';},state:()=>state,stats:()=>({state,mode,polls,submitMs,waitMs,checkMs})};
++}
+diff --git a/src/engine/render/scene-v2/presentation.js b/src/engine/render/scene-v2/presentation.js
+index 404ff8f..e38aaeb 100644
+--- a/src/engine/render/scene-v2/presentation.js
++++ b/src/engine/render/scene-v2/presentation.js
+@@ -157,6 +157,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
+    restore();lastRebuild=ms;return;
+   }
+   try{
++   if(!active&&backend.initialValidationState?.()==='pending'&&!backend.pollInitialValidation())return;
+    if(!active){const primeStart=performance.now(),done=backend.prime(),elapsed=performance.now()-primeStart;
+     setupPhases.primeCalls++;setupPhases.primeSubmitMs+=elapsed;setupPhases.maxPrimeSubmitMs=Math.max(setupPhases.maxPrimeSubmitMs,elapsed);
+     if(!done)return;
+@@ -168,10 +169,14 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
+    if(active&&!registry.needsActivation&&ms-lastPaint<1000/(progressive&&!ready?8:hz)-.4)return;
+    if(!priority.holdAmbient||priority.acting)registry.touchUnregistered();
+    if(active&&!registry.needsActivation&&registry.serial===lastSerial&&(!ready||complete))return;
+-   const start=performance.now();canvas.hidden=false;
++   const start=performance.now();
++   const validating=!active&&backend.initialValidationState?.()==='idle';
++   canvas.hidden=validating;
+    const result=backend.render({cache:!!profile.priority,localized:priority.holdAmbient&&priority.pondActing});
+    lastSerial=registry.serial;lastPaint=ms;frames++;uploads+=result.uploads;uploadPixels+=result.uploadPixels??0;drawCalls+=result.drawCalls;cacheBuildDraws+=result.cacheBuildDraws??0;
+    const elapsed=performance.now()-start;totalMs+=elapsed;maxMs=Math.max(maxMs,elapsed);
++   if(result.initialValidationPending)return;
++   canvas.hidden=false;
+    if(!active||registry.needsActivation){registry.activate();active=true;}
+    if(ready&&!complete){
+     complete=true;delete stage.dataset.sceneV2Booting;readyAt=ms;performance.mark('realm-v2-presented');
+diff --git a/src/engine/render/scene-v2/profile.js b/src/engine/render/scene-v2/profile.js
+index 7ec201b..3641c24 100644
+--- a/src/engine/render/scene-v2/profile.js
++++ b/src/engine/render/scene-v2/profile.js
+@@ -3,7 +3,7 @@
+ const sharp=Object.freeze({backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:2500000});
+ const sharpLab=Object.freeze({...sharp,allowSoftwareGpu:true});
+ const composite=Object.freeze({...sharp,directComposites:true,snapNativeGeometry:true,preferCanvasKitchen:true,splitSharpSetup:true,trustInitialGeometry:true,clipImmutableAlpha:true,cropImmutableAlpha:true});
+-const compositeLab=Object.freeze({...composite,allowSoftwareGpu:true});
++const compositeLab=Object.freeze({...composite,allowSoftwareGpu:true,deferInitialCheck:true});
+ const croppedLab=compositeLab;
+ const profiles=Object.freeze({
+  // These opt-in profiles share exactly one renderer and scene. Lab
+diff --git a/tests/initial-gpu-validation.mjs b/tests/initial-gpu-validation.mjs
+new file mode 100644
+index 0000000..6c78c2e
+--- /dev/null
++++ b/tests/initial-gpu-validation.mjs
+@@ -0,0 +1,31 @@
++import assert from 'node:assert/strict';
++import {createInitialValidation} from '../src/engine/render/scene-v2/initial-validation.js';
++function fixture({supported=true,error=false,statuses=[2,3],lost=false}={}){
++ let time=0,calls=[];
++ const gl={SYNC_GPU_COMMANDS_COMPLETE:1,TIMEOUT_EXPIRED:2,ALREADY_SIGNALED:3,CONDITION_SATISFIED:4,WAIT_FAILED:5,NO_ERROR:0,
++  fenceSync(){calls.push('fence');return supported?{}:null;},flush(){calls.push('flush');},isContextLost(){return lost;},
++  clientWaitSync(sync,flags,timeout){assert.equal(flags,0);assert.equal(timeout,0);calls.push('poll');return statuses.shift();},
++  deleteSync(){calls.push('delete');},getError(){calls.push('check');return error?1:0;}};
++ return {gl,calls,tick(n){time+=n;},now:()=>time};
++}
++{
++ const f=fixture(),v=createInitialValidation(f.gl,{now:f.now});
++ assert(v.begin());assert.deepEqual(f.calls,['fence','flush']);f.tick(16);
++ assert(!v.poll());assert.deepEqual(f.calls,['fence','flush','poll']);f.tick(16);
++ assert(v.poll());assert.deepEqual(f.calls,['fence','flush','poll','poll','delete','check']);
++ assert.equal(v.stats().waitMs,32);assert.equal(v.state(),'ready');v.dispose();
++}
++{
++ const f=fixture({supported:false}),v=createInitialValidation(f.gl,{now:f.now});
++ assert.equal(v.begin(),false);assert.deepEqual(f.calls,['fence','check']);assert(v.poll());
++}
++for(const options of [{statuses:[5]},{lost:true},{statuses:[3],error:true}]){
++ const f=fixture(options),v=createInitialValidation(f.gl,{now:f.now});assert(v.begin());assert.throws(()=>v.poll());assert(f.calls.includes('delete'));assert.equal(v.state(),'failed');
++}
++{
++ const f=fixture(),v=createInitialValidation(f.gl,{now:f.now,timeoutMs:20});assert(v.begin());f.tick(21);assert.throws(()=>v.poll(),/timed out/);assert.equal(f.calls.filter(x=>x==='delete').length,1);
++}
++{
++ const f=fixture(),v=createInitialValidation(f.gl,{now:f.now});assert(v.begin());v.dispose();v.dispose();assert.equal(f.calls.filter(x=>x==='delete').length,1);assert.equal(v.state(),'disposed');
++}
++console.log('One-time initial GPU validation retains native fallback, checks only after completion, and cancels safely.');
+diff --git a/tools/check_initial_fence.py b/tools/check_initial_fence.py
+new file mode 100644
+index 0000000..4a9376e
+--- /dev/null
++++ b/tools/check_initial_fence.py
+@@ -0,0 +1,44 @@
++"""Verify hidden first GL validation, native source visibility and safe fallback."""
++import argparse,json
++from pathlib import Path
++from playwright.sync_api import sync_playwright
++from renderer_acceptance import artifact,server_for
++p=argparse.ArgumentParser(description=__doc__)
++p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
++p.add_argument('--chrome-channel');a=p.parse_args()
++server=server_for(a.root.resolve())
++result={'artifact':artifact(a.root),'softwareGL':True,'samples':[]}
++try:
++ with sync_playwright() as pw:
++  b=pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'],**({'channel':a.chrome_channel} if a.chrome_channel else {}))
++  for mode in ('actual','delayed','no-fence'):
++   page=b.new_page(viewport={'width':1536,'height':791},device_scale_factor=2.5)
++   errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
++   page.add_init_script("""(()=>{const mode=%s,trace=window.initialFenceProof={fences:[],polls:[],checks:[],forced:0};
++    const proto=WebGL2RenderingContext.prototype,fs=proto.fenceSync,wait=proto.clientWaitSync,err=proto.getError;
++    const state=gl=>({at:performance.now(),hidden:gl.canvas.hidden,maskCount:document.querySelectorAll('[data-scene-v2-source]').length,state:document.querySelector('#layered-stage')?.dataset.sceneV2??null});
++    proto.fenceSync=function(...args){if(this.canvas?.id!=='realm-v2-scene')return fs.apply(this,args);trace.fences.push(state(this));return mode==='no-fence'?null:fs.apply(this,args);};
++    proto.clientWaitSync=function(f,flags,timeout){if(this.canvas?.id!=='realm-v2-scene')return wait.call(this,f,flags,timeout);const row=state(this);row.flags=flags;row.timeout=timeout;let status;if(mode==='delayed'&&trace.forced<2){trace.forced++;status=this.TIMEOUT_EXPIRED;}else status=wait.call(this,f,flags,timeout);row.status=status;trace.polls.push(row);return status;};
++    proto.getError=function(){const start=performance.now(),code=err.call(this);if(this.canvas?.id==='realm-v2-scene')trace.checks.push({...state(this),ms:performance.now()-start,code});return code;};
++   })()"""%json.dumps(mode))
++   page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite-lab&canvas2d=scene',wait_until='domcontentloaded',timeout=120000)
++   page.wait_for_function("['active','native-fallback'].includes(document.querySelector('#layered-stage')?.dataset.sceneV2)",timeout=120000)
++   state=page.evaluate("""()=>{const s=document.querySelector('#layered-stage'),v=s.sceneV2Stats();return {active:v.active,failure:v.failure,phases:v.setupPhases,trace:initialFenceProof,state:s.dataset.sceneV2}}""")
++   state.update(mode=mode,errors=errors.copy());result['samples'].append(state);a.out.parent.mkdir(parents=True,exist_ok=True);a.out.write_text(json.dumps(result,indent=2));print(state,flush=True)
++   assert state['active'] and not state['failure'] and not errors,state
++   trace=state['trace'];v=state['phases']['backend']['initialValidation']
++   assert v['state']=='ready' and len(trace['fences'])==1 and trace['fences'][0]['hidden'] and trace['fences'][0]['maskCount']==0,state
++   if mode=='no-fence':assert v['mode']=='synchronous' and not trace['polls'],state
++   else:
++    assert v['mode']=='fence' and trace['polls'],state
++    assert all(p['hidden'] and p['maskCount']==0 and p['flags']==0 and p['timeout']==0 for p in trace['polls']),state
++    if mode=='delayed':assert trace['forced']==2 and v['polls']>=3,state
++   r=page.locator('#layered-stage').bounding_box();page.mouse.move(r['x']+r['width']*.51,r['y']+r['height']*.62)
++   page.wait_for_function("document.querySelector('#layered-player')&&!document.querySelector('#layered-player').hidden",timeout=15000)
++   page.evaluate("document.querySelector('#realm-v2-scene').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()")
++   page.wait_for_function("document.querySelector('#layered-stage').dataset.sceneV2==='native-fallback'",timeout=15000)
++   fallback=page.evaluate("()=>({maskCount:document.querySelectorAll('[data-scene-v2-source]').length,target:!!document.querySelector('#realm-v2-scene')})")
++   assert fallback=={'maskCount':0,'target':False},fallback
++   state['restored']=fallback;a.out.write_text(json.dumps(result,indent=2));page.close()
++  b.close()
++finally:server.shutdown();server.server_close()
+diff --git a/tools/runtime-files.json b/tools/runtime-files.json
+index 9e0c1a0..c956688 100644
+--- a/tools/runtime-files.json
++++ b/tools/runtime-files.json
+@@ -241,6 +241,7 @@
+   "src/engine/render/dirty-motion-regions.js",
+   "src/engine/render/scene-v2/grade-cache.js",
+   "src/engine/render/scene-v2/gpu-backend.js",
++  "src/engine/render/scene-v2/initial-validation.js",
+   "src/engine/render/scene-v2/input-budget.js",
+   "src/engine/render/scene-v2/presentation.js",
+   "src/engine/render/scene-v2/profile.js",
