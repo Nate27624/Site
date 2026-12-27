@@ -218,14 +218,17 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
    // WebGL2 can upload a subrectangle straight from the original DOM
    // source without a CPU readback or an intermediate cropped canvas.
    if(sharpGpu&&dirty&&partialSupported!==false&&revisions.has(r.textureId??r.id)&&slot.width===r.w&&slot.height===r.h){
-    const [x,y,w,h]=dirty;let ok=true;
+    const regions=Array.isArray(dirty[0])?dirty:[dirty];let ok=true,pixels=0;
     try{
-     gl.pixelStorei(gl.UNPACK_ROW_LENGTH,r.w);gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,x);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,y);
-     gl.texSubImage2D(gl.TEXTURE_2D,0,slot.x+x,slot.y+y,w,h,gl.RGBA,gl.UNSIGNED_BYTE,source);
+     gl.pixelStorei(gl.UNPACK_ROW_LENGTH,r.w);
+     for(const [x,y,w,h] of regions){
+      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,x);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,y);
+      gl.texSubImage2D(gl.TEXTURE_2D,0,slot.x+x,slot.y+y,w,h,gl.RGBA,gl.UNSIGNED_BYTE,source);pixels+=w*h;
+     }
      if(partialSupported===null)ok=gl.getError()===gl.NO_ERROR;
     }catch{ok=false;}finally{gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0);gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,0);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0);}
     partialSupported=ok;
-    if(ok){partialUploads++;revisions.set(r.textureId??r.id,r.revision);return w*h;}
+    if(ok){partialUploads+=regions.length;revisions.set(r.textureId??r.id,r.revision);return pixels;}
    }
    if(slot.width!==r.w||slot.height!==r.h){
     scratch??=document.createElement('canvas');scratch.width=slot.width;scratch.height=slot.height;

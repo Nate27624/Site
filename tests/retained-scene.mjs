@@ -14,6 +14,11 @@ const unchanged=retained.update();assert.equal(unchanged.rebuild,false);assert.d
 graph.textureChanged(b);graph.textureChanged(b);assert.deepEqual(graph.takeTextures(),[{record:b,rect:null}]);assert.deepEqual(retained.update().ranges,[]);
 graph.textureChanged(b,[1,2,3,4]);graph.textureChanged(b,[2,3,5,2]);assert.deepEqual(graph.takeTextures(),[{record:b,rect:[1,2,6,4]}]);
 graph.textureChanged(b,[1,2,3,4]);graph.textureChanged(b);assert.deepEqual(graph.takeTextures(),[{record:b,rect:null}]);
+graph.textureChanged(b,[[1,1,2,2],[12,12,3,3]]);assert.deepEqual(graph.takeTextures(),[{record:b,rect:[[1,1,2,2],[12,12,3,3]]}]);
+graph.textureChanged(b,[[1,1,3,3],[12,12,3,3]]);graph.textureChanged(b,[2,2,3,3]);assert.deepEqual(graph.takeTextures(),[{record:b,rect:[[12,12,3,3],[1,1,4,4]]}]);
+graph.textureChanged(b,[[1,1,3,3],[12,12,3,3]]);graph.textureChanged(b);assert.deepEqual(graph.takeTextures(),[{record:b,rect:null}]);
+graph.textureChanged(b,[[1,1,3,3],[19,19,3,3]]);assert.deepEqual(graph.takeTextures(),[{record:b,rect:null}]);
+
 // Geometry dirties only its existing slot, without texture traffic.
 b.geometry=b.geometry.map((v,i)=>i%2?v+2:v);graph.geometryChanged(b);
 const moved=retained.update();assert.equal(moved.rebuild,false);assert.deepEqual(moved.ranges,[{start:retainedNodeFloats,end:2*retainedNodeFloats}]);

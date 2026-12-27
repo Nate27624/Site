@@ -596,3 +596,27 @@ texture allocation and shader setup are not the largest measured costs here.
 Actual Intel Windows timings may differ. Reproduce via
 `tools/measure_gpu_setup.py`, raw records in
 `docs/performance/results/retained-setup-phases-20261227.json`.
+
+## Disconnected texture updates and density-specific optical bounds
+
+Monitor ink contains three disconnected original screen clips. A retained
+texture may now publish a bounded list of disjoint dirty rectangles;
+legacy single rectangles still merge as before, overlapping regions merge,
+and a full write always dominates. WebGL applies all subrectangles to the
+same source revision atomically before drawing. The monitor's three regions
+cover 21,979 pixels instead of the previous 50,184-pixel union (56.2% less).
+The observatory projector glass bounds now derive from its actual art matrix
+and density: light 5,974 pixels vs 31,200 (80.9% less), detail 22,422 vs
+31,200. Its primary halo's local dirty box covers 3,968 light/15,872 detail
+pixels instead of the entire 18,240/72,960 backing (78.2% less). Native
+painting, authored visuals, frame clocks and interactions are unchanged.
+
+Actual tiny GL fixture wrote two disjoint patches (12 uploaded pixels) and
+preserved the exact neighboring pixels; two partial operations were counted.
+In both light/detail, 12 real animated source samples including projector and
+monitor clicks recorded no nonzero alpha outside the actual published
+regions, all three sources changing. All 65 units and 17 trusted interactions
+passed on exact staged `cd41f7d4a172`; 171 software-GL draws, ~374,625 source
+upload pixels/draw, 803 partial subrectangle submissions, 77 direct children
+and 11 compound visuals. No error/fallback or production publication. No
+claim that the physical Windows laptop is fixed.

@@ -29,6 +29,8 @@ try:
           result.newClip=px(75,25);result.preserved=px(15,10);
           const brush=rail.element.getContext('2d');brush.fillStyle='rgb(15,190,75)';brush.fillRect(10,5,4,4);rail.revision++;retained.textureChanged(rail,[10,5,4,4]);const update=renderer.render();
           result.partial=px(21,11);result.neighbor=px(15,10);result.uploadPixels=update.uploadPixels;result.retained=renderer.retainedStats();
+          brush.fillStyle='rgb(40,80,225)';brush.fillRect(4,3,3,2);brush.fillRect(16,40,2,3);rail.revision++;retained.textureChanged(rail,[[4,3,3,2],[16,40,2,3]]);const multi=renderer.render();
+          result.multi=[px(15,9),px(27,46),px(20,15)];result.multiUploadPixels=multi.uploadPixels;result.multiPartialUploads=renderer.retainedStats().partialUploads;
           renderer.dispose();return result;
         }""")
         assert 'error' not in result,result
@@ -38,5 +40,6 @@ try:
         assert all(abs(a-b)<=2 for a,b in zip(result['mask1'],[10,200,100,255])),result
         assert result['newClip']==[0,0,0,0] and result['preserved']==result['inside'] and result['retained']['vertexAllocations']==1 and result['retained']['vertexUpdates']==1,result
         assert result['partial']==[15,190,75,255] and result['neighbor']==result['inside'] and result['uploadPixels']==16 and result['retained']['partialUploads']==1,result
+        assert result['multi'][0]==[40,80,225,255] and result['multi'][1]==[40,80,225,255] and result['multi'][2]==result['inside'] and result['multiUploadPixels']==12 and result['multiPartialUploads']==3,result
         browser.close();print('Actual GL pixels: masked ramp, clipped rail and in-order receiver shading:',result)
 finally:server.shutdown();server.server_close()

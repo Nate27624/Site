@@ -4,6 +4,16 @@ import {bindDrawRegistration} from "../../engine/render/room-drawing.js";
 
 // Conservative bound of the animated chart at both authored densities.
 export const projectorGlassDirtyRect=Object.freeze([20,6,240,130]);
+export const projectorBaseDirtyRect=Object.freeze([43,20,64,62]);
+// The chart's source-space motion is bounded, but the host draws at either
+// density. Project its actual area rather than uploading the larger shared
+// density-independent union every time.
+export function projectorGlassDirtyBounds(m,width,height){
+ const corners=[[897,264],[1014,264],[897,329],[1014,329]].map(([x,y])=>[m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f]);
+ const l=Math.max(0,Math.floor(Math.min(...corners.map(c=>c[0])))-2),t=Math.max(0,Math.floor(Math.min(...corners.map(c=>c[1])))-2);
+ const r=Math.min(width,Math.ceil(Math.max(...corners.map(c=>c[0])))+2),b=Math.min(height,Math.ceil(Math.max(...corners.map(c=>c[1])))+2);
+ return r>l&&b>t?[l,t,r-l,b-t]:null;
+}
 export function registerObservatoryProjector({registerArt,getContext,setContext,lookup,
  chart,cyan,halo,path,ramp,star}) {
  const $=lookup,{sin,cos}=Math;
@@ -18,17 +28,17 @@ art('star-projector','Star projector',[663,232,152,120],[865,253,180,148],(t,a)=
  // Keep the transparent chart in its original depth plane.
  const reveal=Math.exp(-a*.9);
  halo(954,316,35,'#56ebff',.08+.28*reveal);
- const base=g;
+ const base=g,transform=base.getTransform();
  g=glassPen;setContext(g);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,304,240);
- g.save();g.setTransform(base.getTransform());g.globalAlpha=.48+.52*reveal;g.translate(-8,1.4*sin(t)-5*Math.exp(-a));
+ g.save();g.setTransform(transform);g.globalAlpha=.48+.52*reveal;g.translate(-8,1.4*sin(t)-5*Math.exp(-a));
  g.fillStyle=ramp(0,270,0,327,'#32bdff4f','#1465c788','#285fb15e');
  g.fillRect(906,272,114,54);
  g.globalCompositeOperation='lighter';
  g.drawImage(chart,906,272);
  path('#7bffff70',.65,906,274+(t*7)%50,1020,274+(t*7)%50);
  for(let i=0;i<3;i++)star(924+i*34+9*cos(t+i),300+10*sin(t+i),1.6,cyan);
- g.restore();g=base;setContext(g);notifyVisualPaint(glass,projectorGlassDirtyRect);
-});
+ g.restore();g=base;setContext(g);notifyVisualPaint(glass,projectorGlassDirtyBounds(transform,glass.width,glass.height));
+},{dirtyRect:projectorBaseDirtyRect});
 const projector=$('layered-star-projector');
 projector.after(glass);
 function syncGlass(){

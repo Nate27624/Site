@@ -10,8 +10,8 @@ export function createRetainedScene(){
  function remove(r){if(!records.delete(r))return;textures.delete(r);geometry.delete(r);orderVersion++;}
  function textureChanged(r,dirty=null){
   if(!records.has(r))return;
-  const next=normalizeDirtyRect(dirty,r.w,r.h),previous=textures.get(r);
-  textures.set(r,textures.has(r)?unionDirtyRects(previous,next):next);
+  const next=normalizeDirtyRegions(dirty,r.w,r.h),previous=textures.get(r);
+  textures.set(r,textures.has(r)?combineDirtyRegions(previous,next):next);
  }
  function geometryChanged(r,{order=false,visible=false}={}){if(!records.has(r))return;geometry.add(r);if(order)orderVersion++;if(visible)textures.set(r,null);}
  function drain(set){const result=[...set];set.clear();return result;}
@@ -30,4 +30,32 @@ export function normalizeDirtyRect(rect,width,height){
 export function unionDirtyRects(a,b){
  if(!a||!b)return null;const x=Math.min(a[0],b[0]),y=Math.min(a[1],b[1]);
  return [x,y,Math.max(a[0]+a[2],b[0]+b[2])-x,Math.max(a[1]+a[3],b[1]+b[3])-y];
+}
+
+// Disconnected painted regions need not pay for the transparent space
+// between them. Keep legacy single-rectangle publications unchanged;
+// explicitly supplied lists preserve disjoint subrectangles. Full writes
+// always dominate and an unbounded list conservatively collapses.
+const regionList=value=>Array.isArray(value?.[0]);
+export function normalizeDirtyRegions(value,width,height){
+ if(!regionList(value))return normalizeDirtyRect(value,width,height);
+ if(!value.length||value.length>8)return null;
+ const regions=value.map(rect=>normalizeDirtyRect(rect,width,height));
+ return regions.some(rect=>!rect)?null:mergeRegions(regions);
+}
+function overlap(a,b){return a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];}
+function mergeRegions(regions){
+ const merged=[];
+ for(const rectangle of regions){
+  let rect=rectangle.slice(),i=0;
+  while(i<merged.length){if(overlap(rect,merged[i])){rect=unionDirtyRects(rect,merged.splice(i,1)[0]);i=0;}else i++;}
+  merged.push(rect);
+ }
+ if(merged.length>8)return merged.reduce(unionDirtyRects);
+ return merged.length===1?merged[0]:merged;
+}
+export function combineDirtyRegions(a,b){
+ if(!a||!b)return null;
+ if(!regionList(a)&&!regionList(b))return unionDirtyRects(a,b);
+ return mergeRegions([...(regionList(a)?a:[a]),...(regionList(b)?b:[b])]);
 }

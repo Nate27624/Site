@@ -139,12 +139,12 @@ function bakedGroundLight(width,height,paint){
 function pivot(x,y,angle,paint){
  g.save();g.translate(x,y);g.rotate(angle);g.translate(-x,-y);paint();g.restore();
 }
-function art(id,label,box,source,draw){
+function art(id,label,box,source,draw,options={}){
  const [x,y,w,h]=source;
  sprite(id,label,box,(t,a)=>{
   if(!ready)return;
   g.scale(box[2]/w,box[3]/h);g.translate(-x,-y);draw(t,a);
- });
+ },null,options);
 }
 function gleam(x,y,r,t){
  halo(x,y,r,'#ffb535',.28+.025*sin(t));halo(x,y,r*.37,'#fffacb',.23);

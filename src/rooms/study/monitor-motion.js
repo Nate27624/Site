@@ -6,6 +6,9 @@ import {sceneInputPriority} from '../../engine/render/scene-v2/input-budget.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 // Original 514×191 backing; all three screen clips fit this pixel union.
 export const monitorInkDirtyRect=Object.freeze([50,23,408,123]);
+// All three authored screen clips are disconnected in source space. The
+// transparent gaps never need a texture write, including during typing.
+export const monitorInkDirtyRegions=Object.freeze([[50,54,79,91],[205,24,86,85],[373,36,85,88]].map(Object.freeze));
 // Animate the emissive surfaces, not the monitor frame or the desk.
 // The smaller backing still carries nearly three samples per scene pixel.
 export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
@@ -99,7 +102,7 @@ export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
   chart(t,response);terminal(t,response);mascot(t);
   const phase=response>.025?'typing':'idle';
   if(overlay.dataset.deskActivity!==phase)overlay.dataset.deskActivity=phase;
-  notifyVisualPaint(overlay,monitorInkDirtyRect);
+  notifyVisualPaint(overlay,monitorInkDirtyRegions);
  }
  function tick(ms){
   timer=requestSceneFrame(tick);
