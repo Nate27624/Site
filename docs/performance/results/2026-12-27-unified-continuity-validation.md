@@ -65,3 +65,33 @@ Do not relax the gate to turn this into a passing result. Run the
 new five-pair workflow against the exact unified bytes, and compare
 trace-free callback behavior separately to understand measurement
 overhead. No physical laptop verification or Pages deployment yet.
+
+## Formal hosted confirmation and real-device disposition
+
+[Five-pair Windows Chrome confirmation](https://github.com/Nate27624/Site/actions/runs/52038405817)
+completed 20/20 visits, no abort, error, fallback or interaction failure.
+Same software-hosted Windows/Chrome environment, exact baseline
+`ff01d6c0c9ad` and unified `5d946845d449`.
+
+| Build/cache | Ready ms | Move FPS | Move p95 ms | Idle FPS | Idle p95 ms | Idle worst ms | Overlap FPS |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| baseline cold | 1222.8 | 59.64 | 23.20 | 57.54 | 29.61 | 104.31 | 57.51 |
+| baseline warm | 1024.1 | 60.02 | 21.81 | 33.05 | 66.73 | 105.39 | 58.72 |
+| unified cold | 935.0 | 60.04 | 21.52 | 59.96 | 21.18 | 28.02 | 58.40 |
+| unified warm | 823.9 | 60.02 | 21.71 | 59.96 | 21.86 | 32.32 | 59.13 |
+
+This reproduces the hosted improvement but the strict gate still fails.
+Most importantly, the user's actual Mac in-app browser contradicted
+the hosted result. The one-time public beta `b05b8949e14a` had grainy
+art and animations perceived at ~1 FPS; its full shared target in the
+actual 709×775 CSS/DPR2 view was only 573×626 pixels. Directly testing
+the native detail route of the same code on that Mac produced visibly
+sharper artwork and a settled 60 FPS callback overlay. The user confirmed
+it looked much better. Actual quality overrides these controlled
+measurements. The shared low-resolution default is rejected, not
+released; the isolated beta was repaired to native quality.
+
+See [actual-device quality plan](https://github.com/Nate27624/Site/blob/performance/sharp-native-preview/docs/performance/REAL_DEVICE_QUALITY_PLAN.md).
+The regular homepage stayed on the existing runtime. Continue with
+native-quality startup and rendering work; do not make another global
+resolution downgrade or assume hosted 60 FPS certifies the physical PC.
