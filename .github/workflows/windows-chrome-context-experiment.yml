@@ -1,0 +1,47 @@
+name: Windows Chrome CPU canvas A-B experiment
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/cross-device-integration]
+    paths: [.github/workflows/windows-chrome-context-experiment.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  same-build-policy:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: python tools/build_site.py --output _site
+      - run: |
+          pip install -r requirements-dev.txt
+          python -m playwright install chrome
+      - name: Compare copy backing on the actual Chrome binary
+        run: python tools/probe_canvas_copy.py --browser chromium --chrome-channel chrome
+      - name: Alternate native and CPU backing on the same exact runtime
+        env:
+          MSYS2_ARG_CONV_EXCL: "*"
+        run: |
+          set -o pipefail
+          mkdir -p _validation
+          python tools/renderer_acceptance.py --baseline _site --candidate _site --baseline-shared --candidate-route '/?view=full&render=light&input=frame&kitchenPresent=direct&kitchenMasonry=baked&kitchenRetired=lazy&batch=scene-v2-full-responsive-2d&canvas2d=cpu' --runs 2 --duration 10 --chrome-channel chrome --output _validation/windows | tee _validation/paired.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-chrome-cpu-policy
+          path: _validation/

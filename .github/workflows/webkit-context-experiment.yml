@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [cpu, scene]
+        mode: [cpu]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -32,11 +32,12 @@ jobs:
       - run: |
           pip install -r requirements-dev.txt
           python -m playwright install --with-deps webkit
-      - name: Try an explicit CPU-backed canvas policy on the same staged runtime
+      - name: Compare source and destination copy backing
+        run: python tools/probe_canvas_copy.py --browser webkit
+      - name: Verify CPU-backed canvas across the full viewport matrix
         env:
           REALM_BUILD_DIR: _site
           REALM_BROWSER: webkit
-          REALM_SCENARIOS: laptop-low-dpr
           REALM_TEST_CANVAS_CONTEXT: ${{ matrix.mode }}
         run: |
           set -o pipefail
