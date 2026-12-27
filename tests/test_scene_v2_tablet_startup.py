@@ -41,6 +41,7 @@ try:
                 stats=page.evaluate("document.querySelector('#layered-stage').sceneV2Stats()")
                 events=page.evaluate('window.lifecycle')
                 assert stats['active'] and stats['graphPrepares']==1 and not stats['failure'],stats
+                assert stats['internalWidth']*stats['internalHeight']<=360000,stats
                 assert not [e for e in events if e['state']=='native-fallback' and e['active']],events
                 assert not errors,errors
                 print(f'Tablet {pair+1} {mode}: active, one graph preparation, no fallback, feed and menu passed.',flush=True)

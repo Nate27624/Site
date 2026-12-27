@@ -3,13 +3,17 @@ import {createSceneSourceRegistry} from './source-registry.js';
 import {createCanvasSceneBackend} from './canvas-backend.js';
 import {createGpuSceneBackend} from './gpu-backend.js';
 
-import {sceneV2Profile} from './profile.js';
+import {sceneV2Profile,boundedWorldRaster} from './profile.js';
 import {interactionClock,sceneInputPriority} from './input-budget.js';
 const noOp=()=>{};
 export function createSceneV2Presentation({stage,mode}){
- const profile=sceneV2Profile(mode),width=profile.width,full=profile.scope==='full',progressive=!!profile.progressiveStartup,incremental=progressive&&profile.backend==='2d';
+ const profile=sceneV2Profile(mode),full=profile.scope==='full',progressive=!!profile.progressiveStartup,incremental=progressive&&profile.backend==='2d';
  if(profile.priority)interactionClock(stage);
- let height=Math.round(width*9/16),resized=false;
+ let width=profile.width,height=Math.round(width*9/16),resized=false;
+ function sizeWorld(){
+  if(incremental){const next=boundedWorldRaster(profile.width,innerWidth,innerHeight);width=next.width;height=next.height;}
+  else if(full)height=Math.max(1,Math.round(width*innerHeight/innerWidth));
+ }
  let registry=null,canvas=null,backend=null,active=false,complete=false,finalPrepared=false,failed=false,lastSerial=-1,lastPaint=-Infinity,lastRebuild=-Infinity;
  let graphPrepares=0,graphResizes=0;
  let frames=0,drawCalls=0,uploads=0,cacheBuildDraws=0,maxMs=0,totalMs=0,setupMs=0,readyAt=null,failure=null;
@@ -41,7 +45,7 @@ export function createSceneV2Presentation({stage,mode}){
  function fail(reason){failure=String(reason?.message||reason);failed=true;restore();}
  function prepare(ms,keepTarget=false){
   const started=performance.now();
-  if(full)height=Math.max(1,Math.round(width*innerHeight/innerWidth));
+  sizeWorld();
   const booting=stage.hasAttribute('data-scene-v2-booting');
   if(booting)delete stage.dataset.sceneV2Booting;
   try{registry=createSceneSourceRegistry({stage,width,height,scope:profile.scope,progressive:progressive&&!finalPrepared,incremental});graphPrepares++;}
@@ -75,7 +79,7 @@ export function createSceneV2Presentation({stage,mode}){
    if(resized){resized=false;if(registry){
     if(incremental&&canvas){
      const rect=stage.getBoundingClientRect();
-     height=Math.max(1,Math.round(width*innerHeight/innerWidth));
+     sizeWorld();
      Object.assign(canvas.style,{left:-rect.left+'px',top:-rect.top+'px',width:innerWidth+'px',height:innerHeight+'px'});
      backend.dispose();canvas.width=width;canvas.height=height;registry.resize(width,height);
      backend=createCanvasSceneBackend(canvas,registry);if(!backend){fail('Canvas resize failed');return;}
@@ -100,9 +104,11 @@ export function createSceneV2Presentation({stage,mode}){
    if(!active&&!backend.prime())return;
    const priority=sceneInputPriority(stage,profile);
    const hz=(priority.acting||priority.interactive)&&profile.priority?25:priority.holdAmbient||priority.ramping?10:profile.hz;
-   if(active&&ms-lastPaint<1000/(progressive&&!ready?8:hz)-.4)return;
+   // Structural and range changes publish and mask in the same frame.
+   // Otherwise a newly native source could overlap its old world pixels.
+   if(active&&!registry.needsActivation&&ms-lastPaint<1000/(progressive&&!ready?8:hz)-.4)return;
    if(!priority.holdAmbient||priority.acting)registry.touchUnregistered();
-   if(active&&registry.serial===lastSerial&&(!ready||complete))return;
+   if(active&&!registry.needsActivation&&registry.serial===lastSerial&&(!ready||complete))return;
    const start=performance.now();canvas.hidden=false;
    const result=backend.render({cache:!!profile.priority,localized:priority.holdAmbient&&priority.pondActing});
    lastSerial=registry.serial;lastPaint=ms;frames++;uploads+=result.uploads;drawCalls+=result.drawCalls;cacheBuildDraws+=result.cacheBuildDraws??0;

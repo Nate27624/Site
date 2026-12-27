@@ -23,3 +23,16 @@ const profiles=Object.freeze({
 });
 export const isSceneV2=mode=>Object.hasOwn(profiles,mode);
 export const sceneV2Profile=mode=>isSceneV2(mode)?profiles[mode]:null;
+
+
+// Bound the actual world raster by both viewport width and area. A tall
+// viewport must not receive a larger backing surface than desktop merely
+// because its aspect ratio is tall; CSS still presents the full viewport.
+export function boundedWorldRaster(preferredWidth,cssWidth,cssHeight,maxPixels=360000){
+ const vw=Math.max(1,Math.floor(cssWidth)),vh=Math.max(1,Math.floor(cssHeight));
+ const ratio=vh/vw;
+ let width=Math.max(1,Math.min(preferredWidth,vw,Math.floor(Math.sqrt(maxPixels/ratio))));
+ let height=Math.max(1,Math.round(width*ratio));
+ while(width>1&&width*height>maxPixels){width--;height=Math.max(1,Math.round(width*ratio));}
+ return {width,height:Math.min(height,maxPixels)};
+}

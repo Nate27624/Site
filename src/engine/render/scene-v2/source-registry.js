@@ -48,14 +48,14 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   // partial startup world, leave that part of the shell empty until the
   // actual prepared kitchen is installed.
   const retiredLoadingArt=progressive&&el.id==='layered-kitchen'&&stage.dataset.kitchenReady!=='true';
-  const visible=!retiredLoadingArt&&inRange&&!el.hidden&&!root?.hidden&&!section?.hidden&&ready(el)&&style.display!=='none'&&style.visibility!=='hidden'&&alpha>0;
+  const visible=w>0&&h>0&&!retiredLoadingArt&&inRange&&!el.hidden&&!root?.hidden&&!section?.hidden&&ready(el)&&style.display!=='none'&&style.visibility!=='hidden'&&alpha>0;
   return {z,localZ,nestedZ,inRange,visible,alpha:Number.isFinite(alpha)?Math.max(0,Math.min(1,alpha)):1,
    geometry:quad(el.getBoundingClientRect(),view,width,height,style,el),w,h};
  }
  function add(el,root=null,section=null){
   if(!drawable(el)||el.id==='layered-player-fx'||el.id==='layered-sky')return;
   const z=numericZ(getComputedStyle(root||el)),[w,h]=dimensions(el);
-  if((z<low||z>high)&&el.id!=='realm-cushion-deformation'||((!w||!h)&&!((progressive||incremental)&&el.tagName==='IMG')))return;
+  if((z<low||z>high)&&el.id!=='realm-cushion-deformation'||((!w||!h)&&!incremental&&!(progressive&&el.tagName==='IMG')))return;
   const r={element:el,root,section,grade:section?.id==='arched-kitchen',id:el.id||'scene-v2-'+(incremental?sequence:order),
    order:order++,revision:0,generation:incremental?++sequence:0,geometryRevision:0,registered:isRegisteredVisual(el),originalAlpha:Number(getComputedStyle(el).opacity)};
   Object.assign(r,read(r,true));records.push(r);byElement.set(el,r);
@@ -84,7 +84,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   if(sizeChanged||next.z!==r.z||next.localZ!==r.localZ||next.nestedZ!==r.nestedZ||next.visible!==r.visible||next.alpha!==r.alpha||next.inRange!==r.inRange||!same(next.geometry,r.geometry)){
    const changedRange=next.inRange!==r.inRange;
    Object.assign(r,next);r.geometryRevision++;serial++;geometrySerial++;
-   if(changedRange)nativeVisibility(r);
+   if(changedRange){if(incremental)visibilityDirty=true;else nativeVisibility(r);}
   }
  }
  function attributeChanges(mutations){
@@ -128,7 +128,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
  // child changes; do not discard every source/cached run when an image or
  // kitchen leaf arrives. Native lab/GPU paths retain their existing policy.
  function synchronize(){
-  structureDirty=false;structureUpdates++;visibilityDirty=true;
+  structureDirty=false;structureUpdates++;
   const prior=records.slice(),oldKitchen=kitchen;kitchen=full?stage.querySelector('#kitchen-sprites'):null;
   const ordered=[];
   const accept=(el,root=null,section=null)=>{
@@ -166,10 +166,12 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
    if(r.section)observer.observe(r.section,{attributes:true,attributeFilter:['style','hidden','class']});
   }
   if(oldKitchen!==kitchen){
+   visibilityDirty=true;
    oldKitchen?.removeAttribute('data-scene-v2-source');children.disconnect();
    children.observe(stage,{childList:true});if(kitchen)children.observe(kitchen,{childList:true,subtree:true});
   }
   if(ordered.length!==prior.length||ordered.some((r,i)=>r!==prior[i])){
+   visibilityDirty=true;
    records.splice(0,records.length,...ordered);ordered.forEach((r,i)=>r.order=i);
    order=records.length;serial++;geometrySerial++;
   }
