@@ -1,5 +1,5 @@
 """Inspect Chromium compositing layers without conflating the inspection with FPS."""
-import argparse,json
+import argparse,json,platform
 from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -8,13 +8,13 @@ from playwright.sync_api import sync_playwright
 from benchmark_scene import Quiet,complete_scene
 
 
-def inspect(root,output,query,width,height,dpr,entry=None,warm=False):
+def inspect(root,output,query,width,height,dpr,entry=None,warm=False,chrome_channel=None,expect=None,software_gl=False):
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(root)))
     Thread(target=server.serve_forever,daemon=True).start()
     try:
         with sync_playwright() as p:
-            browser=p.chromium.launch();context=browser.new_context(viewport={'width':width,'height':height},device_scale_factor=dpr)
-            context.add_init_script("Object.defineProperty(navigator,'platform',{value:'Win32'})")
+            browser=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] if software_gl else [],**({'channel':chrome_channel} if chrome_channel else {}));context=browser.new_context(viewport={'width':width,'height':height},device_scale_factor=dpr)
+            if not expect:context.add_init_script("Object.defineProperty(navigator,'platform',{value:'Win32'})")
             page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
             cdp=page.context.new_cdp_session(page);latest=[]
             def on_layers(event):
@@ -28,7 +28,10 @@ def inspect(root,output,query,width,height,dpr,entry=None,warm=False):
                 if '/try/' in route:page.wait_for_url('**/?*batch=*',timeout=30000)
                 complete_scene(page)
                 page.wait_for_function("['settled','partial','fallback','canvas','direct'].includes(document.querySelector('#layered-stage')?.dataset.kitchenPresentation)",timeout=120000)
-                if '/try/' in route or 'batch=scene-v2-' in route:
+                if expect:
+                    page.wait_for_function("expected=>document.querySelector('#layered-stage')?.dataset.sceneV2===expected",arg=expect,timeout=120000)
+                    if expect=='native-fallback':page.wait_for_function("document.querySelector('#layered-stage')?.dataset.kitchenPresentation==='settled'",timeout=120000)
+                elif '/try/' in route or 'batch=scene-v2-' in route:
                     page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=90000)
                 page.wait_for_timeout(1000)
             def snapshot(label):
@@ -57,14 +60,15 @@ def inspect(root,output,query,width,height,dpr,entry=None,warm=False):
             page.wait_for_timeout(3000)
             snapshots.append(snapshot('settled-idle'))
             gpu=browser.new_browser_cdp_session().send('SystemInfo.getInfo')['gpu']
-            result={'query':query,'route':route,'cache':'warm' if warm else 'cold','viewport':{'width':width,'height':height},'dpr':dpr,'browser':browser.version,'gpu':{'featureStatus':gpu.get('featureStatus',{}),'devices':gpu.get('devices',[])},'layerTreeAvailable':any(s['totalLayers'] for s in snapshots),'snapshots':snapshots,'errors':errors}
+            result={'query':query,'route':route,'cache':'warm' if warm else 'cold','viewport':{'width':width,'height':height},'dpr':dpr,'browser':browser.version,'host':platform.platform(),'expectedState':expect,'softwareGL':software_gl,'physicalDeviceVerified':False,'gpu':{'featureStatus':gpu.get('featureStatus',{}),'devices':gpu.get('devices',[])},'layerTreeAvailable':any(s['totalLayers'] for s in snapshots),'snapshots':snapshots,'errors':errors}
             output.parent.mkdir(parents=True,exist_ok=True);output.write_text(json.dumps(result,indent=2)+'\n')
             for s in snapshots:print(s['label'],s['totalLayers'],s['drawnLayers'],s['sumLayerArea'],flush=True)
             assert not errors,errors
+            if expect:assert all(s['totalLayers']>0 and s['scene'] is not None and (s['scene']['active']==(expect=='active')) for s in snapshots),[(s['label'],s['totalLayers']) for s in snapshots]
             browser.close()
     finally:
         server.shutdown();server.server_close()
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--query',default='');p.add_argument('--viewport',default='1536x791');p.add_argument('--dpr',type=float,default=2.5);p.add_argument('--entry');p.add_argument('--warm',action='store_true')
-    a=p.parse_args();w,h=map(int,a.viewport.split('x'));inspect(a.root.resolve(),a.output,a.query,w,h,a.dpr,a.entry,a.warm)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--query',default='');p.add_argument('--viewport',default='1536x791');p.add_argument('--dpr',type=float,default=2.5);p.add_argument('--entry');p.add_argument('--warm',action='store_true');p.add_argument('--chrome-channel');p.add_argument('--expect-state',choices=['active','native-fallback']);p.add_argument('--software-gl',action='store_true')
+    a=p.parse_args();w,h=map(int,a.viewport.split('x'));inspect(a.root.resolve(),a.output,a.query,w,h,a.dpr,a.entry,a.warm,a.chrome_channel,a.expect_state,a.software_gl)

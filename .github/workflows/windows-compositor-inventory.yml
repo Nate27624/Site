@@ -1,0 +1,69 @@
+name: Windows native and retained compositor inventory
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-compositor-inventory.yml']
+permissions:
+  contents: read
+jobs:
+  layers:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        path: [native, retained]
+    defaults:
+      run:
+        shell: bash
+    env:
+      MODE: ${{ matrix.path }}
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - name: Preserve exact checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: cpu
+          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage exact preferred artifact
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+          (cd cpu && npm ci --ignore-scripts && python tools/build_site.py --output ../cpu-site) | tee _validation/build.log
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path('cpu-site')
+          info=json.loads((root/'build-info.json').read_text())
+          assert info['revision']=='383e47980e0d' and hashlib.sha256((root/info['main']).read_bytes()).hexdigest()=='6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7'
+          PY
+      - name: Inspect actual compositor tree and layer reasons
+        run: |
+          set -eo pipefail
+          common='input=frame&kitchenMasonry=baked&canvas2d=scene'
+          if [ "$MODE" = native ]; then
+            python diagnostics/tools/inspect_compositor_layers.py --root cpu-site --output _validation/layers.json --query "$common&batch=scene-v2-sharp-gpu-composite" --chrome-channel chrome --expect-state native-fallback | tee _validation/layers.log
+          else
+            python diagnostics/tools/inspect_compositor_layers.py --root cpu-site --output _validation/layers.json --query "$common&batch=scene-v2-sharp-gpu-composite-lab" --chrome-channel chrome --expect-state active --software-gl | tee _validation/layers.log
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-compositor-inventory-${{ matrix.path }}-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
