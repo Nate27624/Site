@@ -1,0 +1,92 @@
+name: Windows Chrome unpack candidate correctness
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-unpack-qualification.yml']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - name: Preserve checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: cpu
+          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          ref: 17f250b2c602ddd54f2b0085051e83edf52e901d
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies and Chrome
+        run: |
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+      - name: Stage exact CPU and unpack state artifacts
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          for src in cpu candidate; do
+            (cd "$src" && npm ci --ignore-scripts && python tools/build_site.py --output "../$src-site") | tee "_validation/$src-build.log"
+          done
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          expected={'cpu':('383e47980e0d','6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7'),
+                    'candidate':('6afdd99e1bee','6295f35327692b8e77806942f7bdad0d00caf2b8336b0509da9d23fd24e7746a')}
+          for n,(rev,sha) in expected.items():
+            root=Path(n+'-site');info=json.loads((root/'build-info.json').read_text())
+            assert info['revision']==rev and hashlib.sha256((root/info['main']).read_bytes()).hexdigest()==sha,info
+          PY
+      - name: Trusted interactions and device viewport fallback
+        run: |
+          set +e
+          (cd candidate && npm run lint && python tools/run_tests.py --group unit --report ../_validation/units.json) > _validation/units.log 2>&1
+          echo $? > _validation/units.exit
+          python diagnostics/tools/check_retained_gpu_interactions.py --root candidate-site --output _validation/interactions.json --composite --composite-sources 17 --composite-nodes 108 --query canvas2d=scene --chrome-channel chrome > _validation/interactions.log 2>&1
+          echo $? > _validation/interactions.exit
+          REALM_BUILD_DIR=candidate-site REALM_CHROME_CHANNEL=chrome python diagnostics/tools/check_retained_gpu_viewports.py > _validation/viewports.log 2>&1
+          echo $? > _validation/viewports.exit
+          python diagnostics/tools/check_nested_trial.py --root candidate-site --out _validation/nested.json --chrome-channel chrome > _validation/nested.log 2>&1
+          echo $? > _validation/nested.exit
+          python diagnostics/tools/compare_retained_artifact_pixels.py --baseline cpu-site --candidate candidate-site --output _validation/visual --shape windows --shape compact --shape detail --chrome-channel chrome > _validation/visual.log 2>&1
+          echo $? > _validation/visual.exit
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          statuses={p.name:int(p.read_text().strip()) for p in Path('_validation').glob('*.exit')}
+          print(statuses)
+          for p in sorted(Path('_validation').glob('*.log')):
+            print(p.name);print('\n'.join(p.read_text(encoding='utf-8',errors='replace').splitlines()[-3:]))
+          assert len(statuses)==5 and all(v==0 for v in statuses.values()),statuses
+          # The visual comparison reports native fallback explicitly, rather
+          # than masking it as a retained visual pass. Leave metric selection
+          # to the reviewed result; no automatic deployment.
+          print(json.dumps(json.loads(Path('_validation/visual/results.json').read_text())['samples']))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-windows-unpack-qualification-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore

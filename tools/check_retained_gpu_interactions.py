@@ -4,12 +4,12 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for,artifact
 
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--reduced',action='store_true');p.add_argument('--composite',action='store_true');p.add_argument('--mode',help='Override the experimental renderer profile');p.add_argument('--query',default='',help='Explicit additional route flags for diagnostic validation');p.add_argument('--composite-sources',type=int,default=14);p.add_argument('--composite-nodes',type=int,default=102);a=p.parse_args();a.output.parent.mkdir(parents=True,exist_ok=True)
+p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--reduced',action='store_true');p.add_argument('--composite',action='store_true');p.add_argument('--mode',help='Override the experimental renderer profile');p.add_argument('--query',default='',help='Explicit additional route flags for diagnostic validation');p.add_argument('--composite-sources',type=int,default=14);p.add_argument('--composite-nodes',type=int,default=102);p.add_argument("--chrome-channel");a=p.parse_args();a.output.parent.mkdir(parents=True,exist_ok=True)
 server=server_for(a.root.resolve());result={'artifact':artifact(a.root),'softwareGL':True,'steps':[],'errors':[],'extraQuery':a.query}
 def save():a.output.write_text(json.dumps(result,indent=2)+'\n')
 try:
  with sync_playwright() as pw:
-  browser=pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+  browser=pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'],**({'channel':a.chrome_channel} if a.chrome_channel else {}))
   page=browser.new_page(viewport={'width':1024,'height':576},device_scale_factor=1,reduced_motion='reduce' if a.reduced else 'no-preference')
   page.on('pageerror',lambda e:result['errors'].append(str(e)))
   mode=a.mode or ('scene-v2-sharp-gpu-composite-lab' if a.composite else 'scene-v2-sharp-gpu-lab')
