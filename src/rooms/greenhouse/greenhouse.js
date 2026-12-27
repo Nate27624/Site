@@ -1,3 +1,4 @@
+import {defineAuthoredSplit} from '../../engine/render/authored-split-paint.js';
 import {gardenTrailPath,gardenTrailRect} from '../../engine/render/prepared-cutout-art.js';
 import {retainedRasterPart} from '../../engine/render/retained-raster-art.js';
 import {attachRetainedRoomMotion} from '../../engine/render/scene-v2/direct-motion.js';
@@ -46,7 +47,7 @@ const pendants=[
 ];
 const lampKnockout=new Path2D('M1200 100H1560V350H1200Z '+[leftBed,rightBed,...pendants.map(p=>p.body)].join(' '));
 let greenhousePane;
-gardenPart('garden-glass','Greenhouse glass and roof',[1215,110,340,238],(t,a)=>{
+gardenPart('garden-glass','Greenhouse glass and roof',[1215,110,340,238],defineAuthoredSplit(()=>{
  if(!greenhousePane){
   greenhousePane=document.createElement('canvas');greenhousePane.width=340*2;greenhousePane.height=238*2;
   const outer=g;g=canvas2D(greenhousePane);setContext(g);g.setTransform(2,0,0,2,-1215*2,-110*2);
@@ -58,9 +59,10 @@ gardenPart('garden-glass','Greenhouse glass and roof',[1215,110,340,238],(t,a)=>
   g.clip(lampKnockout,'evenodd');g.drawImage(canopy,1210,110);g.restore();g=outer;setContext(g);
  }
  g.drawImage(greenhousePane,1215,110,340,238);
+},(t,a)=>{
  const f=Math.min(a/1.2,1);
  if(f<1){g.save();g.clip(new Path2D(arch));g.globalAlpha=.2*sin(f*PI);path('#fff8cd',16,1190+460*f,114,1100+460*f,306);g.restore()}
-});
+}));
 gardenPart('garden-lamps','Greenhouse lanterns',[1338,151,146,105],(t,a)=>{
  for(const [i,{x,y,l,cx,cy,tilt,body}] of pendants.entries()){
   // Distinct cord lengths have distinct, damped swing phases. The top pin
@@ -78,16 +80,15 @@ gardenPart('garden-lamps','Greenhouse lanterns',[1338,151,146,105],(t,a)=>{
   });
  }
 });
-function bed(d,x,y,t,a){
- cut(d);
+function bedEffects(x,y,t,a){
  gleam(x,y,25,t);
  for(let j=0;j<6;j++){
   const p=(t*.078+j*.381)%1;
   g.globalAlpha=.55*sin(p*PI);star(x+51*sin(j*3.8+t*.21),y+17-p*51,1.4+Math.exp(-a)*3,gold);
  }
 }
-gardenPart('tomato-bed','Tomato planter',[1220,222,151,105],(t,a)=>bed(leftBed,1307,273,t,a));
-gardenPart('herb-bed','Greenhouse window box',[1369,235,183,111],(t,a)=>bed(rightBed,1444,274,t+1,a));
+gardenPart('tomato-bed','Tomato planter',[1220,222,151,105],defineAuthoredSplit(()=>cut(leftBed),(t,a)=>bedEffects(1307,273,t,a)));
+gardenPart('herb-bed','Greenhouse window box',[1369,235,183,111],defineAuthoredSplit(()=>cut(rightBed),(t,a)=>bedEffects(1444,274,t+1,a)));
 let gardenLeaves,gardenCornerLeaves;
 const gardenRailPoints=[[1209,287],[1475,325],[1563,298]];
 const gardenRailBeam=timberBeam(gardenRailPoints,0,1.13);
@@ -128,14 +129,13 @@ function retainedGardenVines(visual){
   return parts;
  },frame:gardenVineWave};
 }
-gardenPart('garden-vines','Trailing vines and garden rail',gardenRailBox,(t,a)=>{
- paintGardenRail();
+gardenPart('garden-vines','Trailing vines and garden rail',gardenRailBox,defineAuthoredSplit(paintGardenRail,(t,a)=>{
  const wave=gardenVineWave(t,a);
  if(!gardenLeaves)gardenLeaves=prepareCutout('garden-middle',[atlas]);
  pivot(1367,328,wave,()=>g.drawImage(gardenLeaves,1327,311));
  if(!gardenCornerLeaves)gardenCornerLeaves=prepareCutout('garden-corner',[atlas]);
  pivot(1539,306,-wave,()=>g.drawImage(gardenCornerLeaves,1518,263));
-},{retainedMotion:retainedGardenVines});
+}),{retainedMotion:retainedGardenVines});
  return gardenParts;
 }
 
@@ -181,10 +181,10 @@ studyPart('garden-table','Greenhouse • reading table',[1061,191,58,69],[292,18
  });
 studyPart('tea-light','Greenhouse • reading lantern',[1061,191,58,69],[292,187,72,67],
  'M321 214L322 209 323 208 323 199 320 197 327 192 328 189 330 189 331 193 338 197 337 199 336 208 339 212 337 214 330 216Z',
- (t,a,paint)=>{
-  paint();halo(329,204,23,'#ffad32',.36+.02*sin(t*.94)+.46*Math.exp(-a));
+ defineAuthoredSplit((t,a,paint)=>paint(),(t,a)=>{
+  halo(329,204,23,'#ffad32',.36+.02*sin(t*.94)+.46*Math.exp(-a));
   if(a<1.6)star(330,204-10*a,3*sin(PI*a/1.6),'#fff4ba');
- });
+ }));
 studyPart('garden-blooms','Greenhouse • pink cosmos',[1167,186,97,69],[416,166,144,86],
  'M419 239L422 231 432 232 424 225 430 221 442 224 438 213 445 211 450 217 456 203 465 213 475 211 476 204 485 205 481 195 490 198 499 191 502 182 509 191 516 176 520 181 517 193 531 188 527 197 543 199 532 207 550 214 539 217 527 214 518 225 493 232 466 242 444 247Z',
  (t,a,paint)=>pivot(484,236,.011*sin(.58*t)+.029*sin(4*a)*Math.exp(-1.45*a),paint));
