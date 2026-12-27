@@ -21,7 +21,7 @@ function createStaticEffectRegion(stage,descriptor){
  if(rows.some(r=>!r.el))return;
  const members=new Set(rows.map(r=>r.el)),controls=new Set(rows.filter(r=>r.el.tabIndex>=0).map(r=>r.el));
  const byElement=new Map(rows.map(r=>[r.el,r]));
- let assets=null,loading=false,failed=null,presentation=null,readyAt=null;
+ let assets=null,loading=false,failed=null,presentation=null,readyAt=null,requestedAt=null,decodedAt=null;
  let installs=0,frames=0,draws=0,corrections=0,dirtyPixels=0,fullFrames=0,sourcePaints=0,correctedPixels=0,staticImageInstalls=0;
  const allowed=eligible=>eligible&&!controls.has(document.activeElement);
  const key=el=>['left','top','width','height','transform','transformOrigin','zIndex','opacity','display','filter','mixBlendMode','rotate','scale','translate','clipPath','maskImage'].map(k=>el.style[k]).join('|');
@@ -40,12 +40,12 @@ function createStaticEffectRegion(stage,descriptor){
  function fail(error){failed=String(error);restore();}
  function load(){
   if(loading||assets||failed)return;
-  loading=true;
+  loading=true;requestedAt=performance.now();
   Promise.all([spec.base,...spec.fronts,...spec.bodies].map(async r=>{
    const im=new Image();im.src=assetUrl(r.url);await im.decode();
    if(im.naturalWidth!==r.size[0]||im.naturalHeight!==r.size[1])throw Error('Offline art dimensions: '+r.url);
    return [r.url,im];
-  })).then(result=>{assets=new Map(result);loading=false;},fail);
+  })).then(result=>{assets=new Map(result);loading=false;decodedAt=performance.now();},fail);
  }
  function cssBox(row,s){
   const e=row.el,r=e.getBoundingClientRect(),c=getComputedStyle(e);
@@ -167,11 +167,11 @@ function createStaticEffectRegion(stage,descriptor){
  }
 
  function invalidate(){if(presentation)restore();else readyAt=null;}
- const stats=()=>({members:presentation?rows.length:0,controllers:presentation?.controllers.length??0,commands:presentation?.commands.length??0,assets:assets?.size??0,frames,draws,corrections,dirtyPixels,correctedPixels,sourcePaints,fullFrames,installs,staticImageInstalls,failed,bounds:presentation?.bounds??null});
+ const stats=()=>({members:presentation?rows.length:0,controllers:presentation?.controllers.length??0,commands:presentation?.commands.length??0,assets:assets?.size??0,frames,draws,corrections,dirtyPixels,correctedPixels,sourcePaints,fullFrames,installs,staticImageInstalls,failed,requestedAt,decodedAt,bounds:presentation?.bounds??null});
  stage[id+'StaticEffectsStats']=stats;
  stage[id+'StaticEffectsInspectNative']=()=>fail('diagnostic native inspection');
  if(runtimeOptions.measure==='workshop-bodies'||runtimeOptions.measure==='study-bodies')stage[id+'StaticEffectsFullPaintProof']=()=>{if(!presentation)throw Error('Immutable effects inactive');draw(presentation,null);};
- return {id,members,controls,sourcePaint,frame,invalidate,stats,allowed};
+ return {id,members,controls,sourcePaint,frame,invalidate,stats,allowed,load};
 }
 
 // Exactly one paint subscriber and one scene frame finalizer for all
@@ -189,6 +189,9 @@ export function installStaticEffectRooms(stage,descriptors){
  onVisualPaint(source=>owner.get(source)?.sourcePaint(source));
  onSceneFrameComplete(now=>{
   const ready=eligible();let installed=false;
+  // Early static ownership stage A: decode once during startup, but do not
+  // take painter ownership until source geometry and hit surfaces qualify.
+  if(runtimeOptions.measure==='static-early'&&stage.dataset.sceneV2==='native-fallback'&&!!stage.sceneV2Stats?.().failure&&!reduced.matches&&innerWidth>=900&&!stage.classList.contains('layout-editing')&&!document.hidden)for(const region of regions)region.load();
   for(const region of regions)if(region.frame(now,lastInput,ready,!installed))installed=true;
  });
  const invalidate=()=>{for(const region of regions)region.invalidate();};

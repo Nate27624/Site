@@ -1,3 +1,4 @@
+import {runtimeOptions} from '../../../app/runtime-options.js';
 import {onSceneFrameComplete} from '../../animation/frame-dispatcher.js';
 import {createSceneSourceRegistry} from './source-registry.js';
 import {createCanvasSceneBackend} from './canvas-backend.js';
@@ -15,6 +16,8 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   else if(incremental){const next=boundedWorldRaster(profile.width,innerWidth,innerHeight);width=next.width;height=next.height;}
   else if(full)height=Math.max(1,Math.round(width*innerHeight/innerWidth));
  }
+ const earlyStaticProbe=profile.sharpGpu&&runtimeOptions.surface==='offline-static-effects'&&runtimeOptions.measure==='static-early';
+ let earlyContext=null,earlyAttempted=false,earlyProbeAt=null,earlyProbeMs=0;
  let registry=null,canvas=null,backend=null,pendingSetup=null,active=false,complete=false,finalPrepared=false,failed=false,lastSerial=-1,lastPaint=-Infinity,lastRebuild=-Infinity;
  let graphPrepares=0,graphResizes=0;
  let frames=0,drawCalls=0,uploads=0,cacheBuildDraws=0,uploadPixels=0,maxMs=0,totalMs=0,setupMs=0,setupWallMs=0,readyAt=null,failure=null;
@@ -40,14 +43,15 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
  }
  if(profile.sharpGpu)style.textContent+=' [data-scene-v2-source]+.layered-object-shadow{opacity:0!important} [data-scene-v2-native-flow=true][data-scene-v2=active] #layered-water-crest{z-index:1212!important}';
  document.head.append(style);
- function makeCanvas(){
-  const c=document.createElement('canvas');c.id='realm-v2-scene';c.width=width;c.height=height;c.hidden=true;
+ function makeCanvas(prior=null){
+  const c=prior??document.createElement('canvas');c.id='realm-v2-scene';c.width=width;c.height=height;c.hidden=true;
   c.setAttribute('aria-hidden','true');const rect=stage.getBoundingClientRect();
   Object.assign(c.style,full?{position:'absolute',left:-rect.left+'px',top:-rect.top+'px',width:innerWidth+'px',height:innerHeight+'px',zIndex:'1211',pointerEvents:'none'}:{position:'absolute',left:'0',top:'0',width:'100%',height:'100%',zIndex:'1190',pointerEvents:'none'});
   stage.append(c);return c;
  }
  function restore(){
   // Reveal native sources and remove the target within one frame.
+  if(earlyContext){const gl=earlyContext.gl;earlyContext=null;gl.getExtension('WEBGL_lose_context')?.loseContext();}
   if(pendingSetup){const gl=pendingSetup.accelerated;pendingSetup=null;gl?.getExtension('WEBGL_lose_context')?.loseContext();}
   delete stage.dataset.sceneV2Booting;registry?.dispose();registry=null;backend?.dispose();backend=null;
   if(canvas){canvas.remove();canvas.width=canvas.height=0;canvas=null;}
@@ -94,7 +98,9 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   sizeWorld();
   let accelerated=null;
   if(profile.sharpGpu){
-   const probeStart=performance.now();canvas??=makeCanvas();accelerated=sceneGpuContext(canvas,profile);setupPhases.probeMs=performance.now()-probeStart;
+   const probeStart=performance.now();
+   if(earlyContext){const {target,gl}=earlyContext;earlyContext=null;canvas=makeCanvas(target);accelerated=gl.isContextLost()?null:gl;setupPhases.probeMs=earlyProbeMs;}
+   else{canvas??=makeCanvas();accelerated=sceneGpuContext(canvas,profile);setupPhases.probeMs=performance.now()-probeStart;}
    if(!accelerated){fail('Accelerated WebGL2 context unavailable');return;}
   }
   if(profile.splitSharpSetup&&accelerated){
@@ -119,6 +125,18 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   if(failed||document.hidden)return;
   if(stage.classList.contains('layout-editing')){if(registry||pendingSetup)restore();else delete stage.dataset.sceneV2Booting;return;}
   const ready=stage.dataset.scenePainted==='true'&&(!full||['settled','canvas','direct','partial','fallback'].includes(stage.dataset.kitchenPresentation));
+  // An early one-pixel probe is the actual reusable WebGL context, not
+  // an extra capability-test context. On software-only Chrome it rejects
+  // before the region authoring and kitchen settle, allowing fixed assets
+  // to start decoding in parallel. Other routes keep their original timing.
+  if(earlyStaticProbe&&!earlyAttempted&&stage.querySelector('#layered-house')?.naturalWidth){
+   earlyAttempted=true;earlyProbeAt=performance.now();const target=document.createElement('canvas');target.width=target.height=1;
+   const gl=sceneGpuContext(target,profile);earlyProbeMs=performance.now()-earlyProbeAt;
+   if(!gl){fail('Accelerated WebGL2 context unavailable (early probe)');return;}
+   earlyContext={target,gl};
+   // Do not graph-discover or allocate the large world raster this frame.
+   return;
+  }
   if(!ready&&!progressive)return;
   if(!ready&&progressive&&!stage.querySelector('#layered-house')?.naturalWidth)return;
   if(full){
@@ -182,6 +200,6 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
  onSceneFrameComplete(frame);
  stage.sceneV2Stats=()=>({mode,scope:profile.scope??'upper',backend:backend?.kind??null,active:complete,internalWidth:width,internalHeight:height,worldHz:profile.hz,
   graphPrepares,graphResizes,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,cropCount:backend?.cropCount??0,croppedPixels:backend?.croppedPixels??0,prime:backend?.progress()??null,retained:backend?.retainedStats?.()??null,
-  frames,drawCalls,uploads,uploadPixels,cacheBuildDraws,cache:backend?.cacheStats?.()??null,maxMs,meanMs:frames?totalMs/frames:0,setupMs,setupWallMs,setupPhases:{...setupPhases,backend:backend?.setupPhases?.()??null},readyAt,failure});
+  frames,drawCalls,uploads,uploadPixels,cacheBuildDraws,cache:backend?.cacheStats?.()??null,maxMs,meanMs:frames?totalMs/frames:0,setupMs,setupWallMs,setupPhases:{...setupPhases,backend:backend?.setupPhases?.()??null},readyAt,failure,earlyProbe:{requested:earlyStaticProbe,attempted:earlyAttempted,at:earlyProbeAt,ms:earlyProbeMs}});
  return {beforeHide:noOp,beforePaint:noOp,update:noOp};
 }
