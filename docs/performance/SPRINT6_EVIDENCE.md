@@ -521,3 +521,50 @@ cat, mailbox, cold/warm, reduced-motion mobile. Save raw per-visit state
 and screenshots. [Run 52156580872](https://github.com/Nate27624/Site/actions/runs/52156580872)
 queued. No physical GPU or retained fidelity confirmation implied.
 No release without genuine performance/fidelity and user authorization.
+
+### Exact shared live preview and device-path QA
+
+[Run 52156580872](https://github.com/Nate27624/Site/actions/runs/52156580872)
+passed all 14 cold/warm ordinary-use visits on actual hosted OSes. Windows
+Server 2025 Chrome 159 with Microsoft Basic Render Driver: eight native
+fallback visits, desktop six with bistro 20, phone reduced-motion two with
+bistro zero; Mac hosted ARM Chrome 159 ANGLE Metal paravirtual device:
+all six active retained GPU, bistro zero. Exact revision e48ddd3732e8,
+trusted pointer/pond/menu/mug/cat/mailbox desktop and reduced touch feed/menu
+passed, no active-to-fallback lifecycle change. This is functional coverage,
+not physical laptop frame pacing. User explicitly requested preview; the
+original homepage and older routes stayed pinned. [Publish run 52159152699]
+(https://github.com/Nate27624/Site/actions/runs/52159152699) passed; actual
+HTTPS test route, build info and JS/CSS exact hashes verified. [Live preview]
+(https://nate27624.github.io/Site/test/) is e48ddd3732e8. User confirmed ordinary
+Mac use works great; browser zoom sometimes looks odd. Windows physical test
+not yet provided. Do not deploy any next candidate without authorization.
+
+### User-prioritized static-plate architecture
+
+Goal: bake fixed room art before visiting the site, leave responsive motion
+and interaction state as separate logical records, present a tiny number of
+images/targets. Preserve source artwork and masks for hit/depth; logic need not
+own a visible surface. The conservative previous inventory sampled 127 top-level
+visible sources, 21 strict immutable, 48 observed animating; other quiet sources
+are often conditional (shelf/bench pulses, turtle, chair). Relaxing max union
+ratio even to 1e6 gave only 6 source savings (21 static pieces into 15 plates),
+not a sufficient architecture. At logical 32px tile size active animation
+bounding boxes occupy ~51.7% of 1344×756 over a sampled interval (64px62.7%,
+128px79%); this is conservative accumulated touched area, not real dirty pixels.
+A single backing image by itself cannot represent overlapping dynamic layers
+correctly. Bake ordered depth plates, combine local dynamic sprites in one
+room output, use existing frame completion and dirty rectangles, no new RAF or
+runtime rebuild of static pixels. For the workshop pilot source audit: seven
+actually fixed canvases (lining, mat, vials, bin, shadow, drawers, planter);
+bench/shelf include finite click pulses, screens/gear/ivy/dog/printer remain
+live. Four contiguous static depth runs plus ten dynamic sources can be
+assembled in one presentation target. First proof bakes PNGs from exact
+source in a separate browser visit, reuses the actual PNG files at fresh two
+shapes, checks source fingerprints/geometry, ordered painting and matched
+frozen images at idle and real gear click poses. It is an offline feasibility
+fixture, not a final runtime adapter or FPS claim. Next, if fidelity passes,
+connect to existing paint notifications and frame dispatcher, restore native
+on layout/editor/order/source changes, measure real render/interaction costs.
+If not, fix the verified registration issue before broader roll-out.
+Browser zoom fidelity (source and target reprojection) is an explicit gate.
