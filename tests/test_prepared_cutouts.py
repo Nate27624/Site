@@ -38,7 +38,8 @@ try:
                 page.add_init_script(INIT)
                 if mode=="missing":page.route("**/prepared-cutouts/atlas.png*",lambda route:route.abort())
                 page.goto(f"http://127.0.0.1:{server.server_port}/?view=full&render={profile}&input=frame&debug=1"+("&perf=native" if mode=="native" else ""),wait_until="domcontentloaded",timeout=120000)
-                page.wait_for_function("document.querySelector('#layered-stage')?.dataset.scenePainted==='true' && Object.keys(document.querySelector('#layered-stage').preparedCutoutStats?.()??{}).length===8", timeout=120000)
+                page.wait_for_function("document.querySelector('#layered-stage')?.dataset.scenePainted==='true' && document.querySelector('#layered-stage').dataset.furnitureReady==='true' && Object.keys(document.querySelector('#layered-stage').preparedCutoutStats?.()??{}).length===8", timeout=120000)
+                page.wait_for_timeout(350)
                 data=page.evaluate("""()=>{const s=document.querySelector('#layered-stage'),ids=['garden-trail','garden-vines','garden-glass','media-console','observatory-rail'];return {modes:s.preparedCutoutStats(),reads:cutoutReads,pixels:Object.fromEntries(ids.map(id=>[id,document.querySelector('#layered-'+id).toDataURL('image/png')]))}}""")
                 assert not errors,errors;rows[mode]=data;page.close()
             expected={k:"prepared-png" for k in keys}
@@ -54,8 +55,16 @@ try:
             if baseline:
                 page=b.new_page(viewport={"width":1280,"height":720},reduced_motion="reduce")
                 page.goto(f"http://127.0.0.1:{baseline.server_port}/?view=full&render={profile}&input=frame&debug=1",wait_until="domcontentloaded",timeout=120000)
-                page.wait_for_function("document.querySelector('#layered-stage')?.dataset.scenePainted==='true' && ['garden-trail','garden-vines','garden-glass','media-console','observatory-rail'].every(id=>document.querySelector('#layered-stage').realmVisualReady(id))",timeout=120000)
+                page.wait_for_function("document.querySelector('#layered-stage')?.dataset.scenePainted==='true' && document.querySelector('#layered-stage').dataset.furnitureReady==='true' && ['garden-trail','garden-vines','garden-glass','media-console','observatory-rail'].every(id=>document.querySelector('#layered-stage').realmVisualReady(id))",timeout=120000)
+                page.wait_for_timeout(350)
                 original=page.evaluate("()=>Object.fromEntries(['garden-trail','garden-vines','garden-glass','media-console','observatory-rail'].map(id=>[id,document.querySelector('#layered-'+id).toDataURL('image/png')]))")
+                if rows["prepared"]["pixels"]!=original:
+                    import base64
+                    output=Path(os.environ.get("REALM_CUTOUT_DEBUG_DIR","/tmp/cutout-pixel-diff"));output.mkdir(parents=True,exist_ok=True)
+                    for k,v in original.items():
+                        if rows["prepared"]["pixels"][k]!=v:
+                            (output/f"{profile}-{k}-baseline.png").write_bytes(base64.b64decode(v.split(",",1)[1]))
+                            (output/f"{profile}-{k}-candidate.png").write_bytes(base64.b64decode(rows["prepared"]["pixels"][k].split(",",1)[1]))
                 assert rows["prepared"]["pixels"]==original,[(k,rows["prepared"]["pixels"][k]==v) for k,v in original.items()]
                 page.close()
             print(profile,"exact room parity; original missing/native fallback; readbacks", {k:len(v["reads"]) for k,v in rows.items()},flush=True)
