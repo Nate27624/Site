@@ -1,0 +1,89 @@
+name: Trace-free callback and context diagnostics
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/unified-continuity-candidate]
+    paths: [.github/workflows/renderer-callback-diagnostic.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic-windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 027bdad55b7390d5f34bc1f48a534446a85194c1
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          (cd baseline && npm ci --ignore-scripts && python tools/build_site.py --output ../baseline-site)
+          (cd candidate && npm ci --ignore-scripts && python tools/build_site.py --output ../candidate-site)
+          python -c "import json; assert json.load(open('baseline-site/build-info.json'))['revision']=='ff01d6c0c9ad'; assert json.load(open('candidate-site/build-info.json'))['revision']=='5d946845d449'"
+      - run: |
+          pip install -r candidate/requirements-dev.txt
+          python -m playwright install chrome
+      - name: Same interaction workload without trace collection
+        env:
+          MSYS2_ARG_CONV_EXCL: "*"
+        run: |
+          set -o pipefail
+          mkdir -p _validation
+          python candidate/tools/renderer_callback_diagnostic.py --baseline baseline-site --candidate candidate-site --chrome-channel chrome --runs 2 --duration 10 --output _validation | tee _validation/callback.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-callback-diagnostic
+          path: _validation/
+          if-no-files-found: ignore
+
+  diagnostic-macos-webkit:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: python tools/build_site.py --output _site
+      - run: |
+          pip install -r requirements-dev.txt
+          python -m playwright install webkit
+      - run: python tools/probe_canvas_copy.py --browser webkit
+      - name: Native and CPU backing on the same exact WebKit runtime
+        run: |
+          set -o pipefail
+          mkdir -p _validation
+          python tools/renderer_callback_diagnostic.py --baseline _site --candidate _site --engine webkit --candidate-route '/?view=full&render=light&input=frame&kitchenPresent=direct&kitchenMasonry=baked&kitchenRetired=lazy&batch=scene-v2-full-responsive-2d&canvas2d=cpu' --runs 2 --duration 10 --output _validation | tee _validation/callback.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-webkit-context-callback-diagnostic
+          path: _validation/
+          if-no-files-found: ignore

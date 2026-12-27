@@ -26,7 +26,7 @@ INIT = """(() => {
   t.firstMove=performance.now();
   const sample=()=>{
    const player=document.querySelector('#layered-player');
-   if(player && !player.hidden && player.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})){
+   if(player && !player.hidden && (player.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:true})??(getComputedStyle(player).visibility!=='hidden'&&Number(getComputedStyle(player).opacity)>0))){
     t.firstVisible=performance.now();return;
    }
    if(performance.now()-t.firstMove<5000)requestAnimationFrame(sample);
@@ -75,7 +75,7 @@ def wait_check(page, expression, timeout=4000):
 def stats(page):
     return page.evaluate("""()=>{const s=document.querySelector('#layered-stage');
       return {scene:s?.sceneV2Stats?.()??null,frame:s?.sceneFrameStats?.()??null,stage:s?.dataset.sceneV2??null,
-      pointer:document.querySelector('#layered-player')?.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})??false};}""")
+      pointer:(()=>{const p=document.querySelector('#layered-player');return !!p&&!p.hidden&&(p.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:true})??(getComputedStyle(p).visibility!=='hidden'&&Number(getComputedStyle(p).opacity)>0));})()};}""")
 
 def trace_end(cdp,done,page):
     cdp.send('Tracing.end')
@@ -91,8 +91,59 @@ def trace_end(cdp,done,page):
     cdp.send('IO.close',{'handle':done[0]})
     return ''.join(parts)
 
+def exercise(page,url,trial,cache,candidate,duration,errors):
+    """The same trusted input workload, independent of trace collection."""
+    interactions={}
+    navigation_started=time.monotonic()
+    page.goto(url,wait_until='domcontentloaded',timeout=90000)
+    if '/try/' in url:page.wait_for_url('**/?*batch=*',timeout=30000)
+    stage=page.locator('#layered-stage');rect=stage.bounding_box(timeout=30000)
+    first_input_wall_ms=round((time.monotonic()-navigation_started)*1000,2)
+    if not rect:raise RuntimeError('No stage')
+    initial_issued=travel(page,rect,[(.49,.6),(.59,.55),(.45,.66),(.25,.78)],3.2)
+    page.wait_for_function("document.querySelector('#layered-stage')?.dataset.scenePainted==='true'",timeout=90000)
+    if candidate:page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=45000)
+    mark(page,'startup-stop')
+    startup=page.evaluate("""candidate=>{const t=window.__realmAcceptance;
+     const ready=performance.getEntriesByName(candidate?'realm-v2-presented':'realm-scene-painted').at(-1);
+     const s=document.querySelector('#layered-stage');
+     new MutationObserver(()=>{if(s.dataset.sceneV2==='native-fallback')t.fallback.push(performance.now())})
+       .observe(s,{attributes:true,attributeFilter:['data-scene-v2']});
+     return {ready_ms:ready?.startTime??null,first_pointer_ms:t.firstVisible===null?null:t.firstVisible-t.firstMove,moves:t.moves};}""",candidate)
+    startup['navigation_to_first_input_ms']=first_input_wall_ms
+    rect=stage.bounding_box()
+    mark(page,'move-start')
+    issued=travel(page,rect,[(.18,.72),(.44,.61),(.68,.54),(.83,.73),(.52,.76),(.23,.42),(.50,.54)],duration)
+    mark(page,'move-stop')
+    move_count=page.evaluate('window.__realmAcceptance.moves')-startup['moves']
+    interactions['trusted_motion']=move_count>=duration*20 and stats(page)['pointer']
+    mark(page,'quiet-start');page.wait_for_timeout(1000);mark(page,'quiet-stop')
+    mark(page,'idle-start');page.wait_for_timeout(5000);mark(page,'idle-stop')
+    # Feed fish while opening/closing the water UI, not isolated toy workloads.
+    page.mouse.click(rect['x']+298*rect['width']/1344,rect['y']+574*rect['height']/756)
+    interactions['pond_feed']=wait_check(page,"document.querySelector('#layered-stage').dataset.pondFeeding==='true'")
+    page.wait_for_timeout(700)
+    box=page.locator('#daily-deep-dive').locator('.trigger').bounding_box()
+    mark(page,'overlap-start')
+    page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2)
+    interactions['menu_open']=wait_check(page,"document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open")
+    page.wait_for_timeout(1150)
+    page.mouse.move(rect['x']+.76*rect['width'],rect['y']+.72*rect['height'])
+    interactions['menu_close']=wait_check(page,"!document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open") and interactions['menu_open']
+    mark(page,'overlap-stop')
+    # A mug lift exercises depth/source switching; check the exact production route.
+    page.mouse.click(rect['x']+464*rect['width']/1344,rect['y']+448*rect['height']/756)
+    interactions['mug_lift']=wait_check(page,"document.querySelector('#layered-stage').dataset.loungeLiftedMug==='left'")
+    interactions['mug_return']=wait_check(page,"!document.querySelector('#layered-stage').dataset.loungeLiftedMug") and interactions['mug_lift']
+    end=stats(page)
+    fallbacks=page.evaluate('window.__realmAcceptance.fallback')
+    record={'trial':trial,'cache':cache,'url':page.url,'errors':errors,'candidate_active':bool(end['scene'] and end['scene']['active']),
+            'fallbacks':fallbacks,'interactions':interactions,'startup':startup,'initial_issued':initial_issued,
+            'move_issued':issued,'move_received':move_count,'final':end}
+    return record
+
 def run(page, url, trial, cache, candidate, output, duration, keep):
-    errors=[];interactions={};done=[]
+    errors=[];done=[]
     on_error=lambda e:errors.append(str(e))
     on_response=lambda r:errors.append(f'HTTP {r.status}: {r.url}') if r.status>=400 and r.url.startswith(url.split('/?')[0].split('/try/')[0]) and not r.url.endswith('favicon.ico') else None
     page.on('pageerror',on_error);page.on('response',on_response)
@@ -100,52 +151,7 @@ def run(page, url, trial, cache, candidate, output, duration, keep):
     cdp.on('Tracing.tracingComplete',lambda e:done.append(e['stream']))
     cdp.send('Tracing.start',{'categories':CATEGORIES,'transferMode':'ReturnAsStream'})
     try:
-        navigation_started=time.monotonic()
-        page.goto(url,wait_until='domcontentloaded',timeout=90000)
-        if '/try/' in url:page.wait_for_url('**/?*batch=*',timeout=30000)
-        stage=page.locator('#layered-stage');rect=stage.bounding_box(timeout=30000)
-        first_input_wall_ms=round((time.monotonic()-navigation_started)*1000,2)
-        if not rect:raise RuntimeError('No stage')
-        initial_issued=travel(page,rect,[(.49,.6),(.59,.55),(.45,.66),(.25,.78)],3.2)
-        page.wait_for_function("document.querySelector('#layered-stage')?.dataset.scenePainted==='true'",timeout=90000)
-        if candidate:page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=45000)
-        mark(page,'startup-stop')
-        startup=page.evaluate("""candidate=>{const t=window.__realmAcceptance;
-         const ready=performance.getEntriesByName(candidate?'realm-v2-presented':'realm-scene-painted').at(-1);
-         const s=document.querySelector('#layered-stage');
-         new MutationObserver(()=>{if(s.dataset.sceneV2==='native-fallback')t.fallback.push(performance.now())})
-           .observe(s,{attributes:true,attributeFilter:['data-scene-v2']});
-         return {ready_ms:ready?.startTime??null,first_pointer_ms:t.firstVisible===null?null:t.firstVisible-t.firstMove,moves:t.moves};}""",candidate)
-        startup['navigation_to_first_input_ms']=first_input_wall_ms
-        rect=stage.bounding_box()
-        mark(page,'move-start')
-        issued=travel(page,rect,[(.18,.72),(.44,.61),(.68,.54),(.83,.73),(.52,.76),(.23,.42),(.50,.54)],duration)
-        mark(page,'move-stop')
-        move_count=page.evaluate('window.__realmAcceptance.moves')-startup['moves']
-        interactions['trusted_motion']=move_count>=duration*20 and stats(page)['pointer']
-        mark(page,'quiet-start');page.wait_for_timeout(1000);mark(page,'quiet-stop')
-        mark(page,'idle-start');page.wait_for_timeout(5000);mark(page,'idle-stop')
-        # Feed fish while opening/closing the water UI, not isolated toy workloads.
-        page.mouse.click(rect['x']+298*rect['width']/1344,rect['y']+574*rect['height']/756)
-        interactions['pond_feed']=wait_check(page,"document.querySelector('#layered-stage').dataset.pondFeeding==='true'")
-        page.wait_for_timeout(700)
-        box=page.locator('#daily-deep-dive').locator('.trigger').bounding_box()
-        mark(page,'overlap-start')
-        page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2)
-        interactions['menu_open']=wait_check(page,"document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open")
-        page.wait_for_timeout(1150)
-        page.mouse.move(rect['x']+.76*rect['width'],rect['y']+.72*rect['height'])
-        interactions['menu_close']=wait_check(page,"!document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open") and interactions['menu_open']
-        mark(page,'overlap-stop')
-        # A mug lift exercises depth/source switching; check the exact production route.
-        page.mouse.click(rect['x']+464*rect['width']/1344,rect['y']+448*rect['height']/756)
-        interactions['mug_lift']=wait_check(page,"document.querySelector('#layered-stage').dataset.loungeLiftedMug==='left'")
-        interactions['mug_return']=wait_check(page,"!document.querySelector('#layered-stage').dataset.loungeLiftedMug") and interactions['mug_lift']
-        end=stats(page)
-        fallbacks=page.evaluate('window.__realmAcceptance.fallback')
-        record={'trial':trial,'cache':cache,'url':page.url,'errors':errors,'candidate_active':bool(end['scene'] and end['scene']['active']),
-                'fallbacks':fallbacks,'interactions':interactions,'startup':startup,'initial_issued':initial_issued,
-                'move_issued':issued,'move_received':move_count,'final':end}
+        record=exercise(page,url,trial,cache,candidate,duration,errors)
         raw=trace_end(cdp,done,page)
         record['trace']=parse_trace(json.loads(raw)['traceEvents'])
         record['lab_failures']=lab_checks(record)
