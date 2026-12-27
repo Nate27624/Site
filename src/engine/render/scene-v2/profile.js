@@ -19,7 +19,7 @@ const profiles=Object.freeze({
  'scene-v2-full-priority-2d':{width:800,backend:'2d',hz:20,roomHz:20,ambientFactor:3,kitchenHz:15,scope:'full',priority:true},
  'scene-v2-responsive-2d':{width:800,backend:'2d',hz:15,roomHz:15,ambientFactor:4,kitchenHz:8,priority:true,holdMs:1500,maxAmbient:2,freezeAmbientOnMove:true,fastDepth:true},
  'scene-v2-full-responsive':{width:800,backend:'auto',hz:15,roomHz:15,ambientFactor:4,kitchenHz:8,scope:'full',priority:true,holdMs:1500,maxAmbient:2,freezeAmbientOnMove:true,nativeFlow:true,fastDepth:true},
- 'scene-v2-full-responsive-2d':{width:800,backend:'2d',hz:15,roomHz:15,ambientFactor:4,kitchenHz:8,scope:'full',priority:true,holdMs:1500,maxAmbient:2,freezeAmbientOnMove:true,nativeFlow:true,fastDepth:true,progressiveStartup:true}
+ 'scene-v2-full-responsive-2d':{width:800,backend:'2d',hz:15,roomHz:15,ambientFactor:4,kitchenHz:8,scope:'full',priority:true,holdMs:1500,maxAmbient:2,freezeAmbientOnMove:true,nativeFlow:true,fastDepth:true,progressiveStartup:true,ambientContinuity:true}
 });
 export const isSceneV2=mode=>Object.hasOwn(profiles,mode);
 export const sceneV2Profile=mode=>isSceneV2(mode)?profiles[mode]:null;

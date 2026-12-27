@@ -1,0 +1,10 @@
+# Ambient animation continuity is a release requirement
+
+On recovered Chromium 156, the exact current candidate 6fa8f5d50a72 and persistent graph fdb9c06dc7cd both passed idle/resume checks. But in each cold and warm trial, during two four-second intervals of continuous trusted pointer travel, the blossom tree, desk monitor, pond surface, TV and windmill had identical source and corresponding presented-world hashes between the moving samples. The native CSS waterfall continued moving. The room art is intentionally held by the previous performance policy; its high pointer FPS is therefore not evidence that the whole scene is smoothly animated.
+
+This isolated prototype keeps the room, blossom and monitor clocks advancing and imposes staggered ambient deadlines (150–500 ms room minimum spacing during held input, 180/200 ms blossom/monitor minimum spacing) instead of an indefinite mouse-motion freeze. Actual active interactions retain priority. It does not yet change the kitchen's two ambient handlers; those remain a separate unresolved continuity issue because their source changes also require verified artwork provenance. The test inspects both authored and presented art, and the native cascade clocks, without conflating readback overhead with measured frame timing.
+
+Require the diagnostic to pass on actual staged output before comparing frame-time impact. A minimum deadline is a floor for progress, not a claim of 60 Hz ambient drawing or final visual acceptance; no release without adequate measured smoothness, visual fidelity, and physical device validation.
+
+## Staged prototype result
+Exact runtime `0f1f0afc007a` passed the separate required-moving diagnostic on Chromium 156 cold and warm. All five tracked source hashes and all five corresponding presented-world crops changed between the sustained-input samples; both native cascade clocks advanced, no page errors or scene fallback. The same observations on prior baseline and persistent graph were all unchanged while moving. This establishes observed ambient progress, not smoothness, cadence certification, or an FPS gain. The separate paired presentation study is still required.

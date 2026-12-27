@@ -52,13 +52,14 @@ function syncTreeSway(){
  alignTree();tree.style.visibility='hidden';sway.hidden=false;tree.swayCanvas=sway;
  showTreeFrame(treeStep);tree.dataset.swayPlaying='true';
  treeStart=performance.now()-treeStep*swayFrameMs;
- let lastTick=performance.now();
+ let lastTick=performance.now(),lastPaint=lastTick;
  function tick(now){
   const priority=sceneInputPriority(stage,profile,now);
-  if(priority.holdAmbient){treeStart+=Math.max(0,now-lastTick);lastTick=now;treeTimer=requestSceneFrame(tick);return;}
+  if(priority.holdAmbient&&!profile?.ambientContinuity){treeStart+=Math.max(0,now-lastTick);lastTick=now;treeTimer=requestSceneFrame(tick);return;}
   lastTick=now;
   const step=Math.floor(Math.max(0,now-treeStart)/swayFrameMs)%swayFrameCount;
-  if(step!==treeStep){treeStep=step;showTreeFrame(step)}
+  const period=profile?.ambientContinuity&&priority.holdAmbient?180:swayFrameMs;
+  if(step!==treeStep&&(!profile?.ambientContinuity||!priority.holdAmbient||now-lastPaint>=period-.4)){treeStep=step;lastPaint=now;showTreeFrame(step)}
   treeTimer=requestSceneFrame(tick);
  }
  treeTimer=requestSceneFrame(tick);

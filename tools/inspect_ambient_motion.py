@@ -62,7 +62,7 @@ def diff(a,b):
         return x[kind]['signature']!=y[kind]['signature']
     return {key:{kind:changes(key,kind) for kind in ('source','presented')} for key in a['sources']}
 
-def inspect(root,route,out):
+def inspect(root,route,out,require_moving=False):
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(root)))
     Thread(target=server.serve_forever,daemon=True).start()
     data={}
@@ -89,10 +89,29 @@ def inspect(root,route,out):
                 out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(data,indent=2)+'\n')
                 print(label,json.dumps({k:v for k,v in data[label].items() if k!='samples'}),flush=True)
             browser.close()
+        if require_moving:
+            required=('layered-blossom-sway','layered-desk-monitor-ink','layered-pond-surface','layered-mountain-screen')
+            failures=[]
+            for label,record in data.items():
+                if record['errors']:failures.append((label,'page errors',record['errors']))
+                for key in required:
+                    if record['moving_diff'][key]!={'source':True,'presented':True}:
+                        failures.append((label,key,record['moving_diff'][key]))
+                last=record['samples']['move2'];first=record['samples']['move']
+                if not last['scene'] or not last['scene']['active'] or last['scene']['failure']:
+                    failures.append((label,'scene fallback',last['scene']))
+                # Native cascade remains continuous while the shared world
+                # publishes fewer frames. Both actual transforms must advance.
+                if len(first['waterfall'])!=2 or len(last['waterfall'])!=2:
+                    failures.append((label,'waterfall layers missing'))
+                for a,b in zip(first['waterfall'],last['waterfall']):
+                    if not a['animation'] or not b['animation'] or b['animation'][0]['time']<=a['animation'][0]['time']:
+                        failures.append((label,'waterfall clock stalled'))
+            if failures:raise AssertionError(failures)
     finally:
         server.shutdown();server.server_close()
 
 if __name__=='__main__':
     p=ArgumentParser(description=__doc__)
     p.add_argument('--root',type=Path,required=True);p.add_argument('--route',default='/try/')
-    p.add_argument('--output',type=Path,required=True);a=p.parse_args();inspect(a.root.resolve(),a.route,a.output)
+    p.add_argument('--output',type=Path,required=True);p.add_argument('--require-moving',action='store_true');a=p.parse_args();inspect(a.root.resolve(),a.route,a.output,a.require_moving)

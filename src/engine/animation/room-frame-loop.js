@@ -1,7 +1,7 @@
 import {requestSceneFrame,cancelSceneFrame} from './frame-dispatcher.js';
 import {sceneInputPriority} from '../render/scene-v2/input-budget.js';
 import {primingLimits,primingShouldYield} from './priming-policy.js';
-import {assignPaintCadence,createFrameBudget,nextPaintTime} from './paint-scheduler.js';
+import {assignPaintCadence,createFrameBudget,nextPaintTime,movingAmbientPeriod} from './paint-scheduler.js';
 
 // The compositor receives ordered source records rather than drawing room
 // artwork itself. A policy classifies changed/active visuals, the painter
@@ -26,8 +26,9 @@ export function createRoomFrameLoop({stage,objects,clock,compactRaster,presentat
   // While moving without a click reaction, retain the already-rendered
   // environment instead of spending every input frame on decorative art.
   // Freeze the ambient clock at its last pose; resume without a jump.
-  if(sceneBudget?.freezeAmbientOnMove&&priority.holdAmbient&&!priority.acting&&!priority.interactive&&!clock.paused){clock.resetLast(ms);return;}
-  const worldRate=(priority.acting||priority.interactive)&&sceneBudget?.priority?30:priority.ramping?10:priority.moving&&!priority.acting?10:sceneBudget?.roomHz;
+  if(!sceneBudget?.ambientContinuity&&sceneBudget?.freezeAmbientOnMove&&priority.holdAmbient&&!priority.acting&&!priority.interactive&&!clock.paused){clock.resetLast(ms);return;}
+  const continuity=sceneBudget?.ambientContinuity&&settled&&priority.holdAmbient;
+  const worldRate=(priority.acting||priority.interactive)&&sceneBudget?.priority?30:continuity||priority.ramping||priority.moving&&!priority.acting?10:sceneBudget?.roomHz;
   if(worldRate&&settled&&!clock.paused&&ms-lastRoomTick<1000/worldRate-.4)return;
   lastRoomTick=ms;
   const frameStart=performance.now(),frameGap=ms-clock.last;
@@ -54,15 +55,21 @@ export function createRoomFrameLoop({stage,objects,clock,compactRaster,presentat
    const petCadence=interactive&&priority.catActing&&(o.id==='napping-cat'?100:o.id==='cat-dreams'?500:0);
    if(petCadence&&!firstPaint&&!wasHidden&&!freeze&&!paused&&ms+.4<o.next)continue;
    const essential=interactive||o.id==='water'||o.id==='mountain-screen'&&stage.dataset.loungeWii==='playing';
-   if(priority.holdAmbient&&!interactive&&!firstPaint&&!wasHidden&&!activating&&!freeze&&!paused)continue;
-   if(priority.moving&&!firstPaint&&!wasHidden&&!activating&&!essential&&!freeze&&!paused){
-    o.next=nextPaintTime(o.offset,policy.period(o)*(sceneBudget?.ambientFactor??1),ms);continue;
+   const pacedAmbient=continuity&&!interactive&&!firstPaint&&!wasHidden&&!activating&&!freeze&&!paused;
+   const heldPeriod=pacedAmbient?movingAmbientPeriod(o.id):0;
+   if(pacedAmbient){
+    if(ms+.4<o.painted+heldPeriod)continue;
+   }else if(!sceneBudget?.ambientContinuity){
+    if(priority.holdAmbient&&!interactive&&!firstPaint&&!wasHidden&&!activating&&!freeze&&!paused)continue;
+    if(priority.moving&&!firstPaint&&!wasHidden&&!activating&&!essential&&!freeze&&!paused){
+     o.next=nextPaintTime(o.offset,policy.period(o)*(sceneBudget?.ambientFactor??1),ms);continue;
+    }
    }
    if(!interactive&&ready&&!wasHidden&&!paused&&!freeze&&policy.shouldSkip(o,{age,activating,time,ms}))continue;
    const priorityAmbient=sceneBudget?.priority&&settled&&!priority.holdAmbient&&!freeze&&!paused&&
     (o.id==='water'||o.id==='mountain-screen'&&stage.dataset.loungeTv!=='off'||o.id==='napping-cat')&&ms+.4>=o.next;
    const urgent=wasHidden||firstPaint||activating||freeze||paused||interactive||priorityAmbient;
-   due.push({o,index,age,urgent,firstPaint,activating,priorityAmbient,petCadence,late:ms-o.next});
+   due.push({o,index,age,urgent,firstPaint,activating,priorityAmbient,petCadence,heldPeriod,late:heldPeriod?ms-o.painted-heldPeriod:ms-o.next});
   }
   // Same first-paint and overdue priority, independent of room artwork.
   const priming=due.some(item=>item.firstPaint);
@@ -74,7 +81,7 @@ export function createRoomFrameLoop({stage,objects,clock,compactRaster,presentat
   let painted=0,initialPainted=0,initialPixels=0,ambientPainted=0;
   const maxAmbient=sceneBudget?.priority&&settled?Math.min(priority.ramping?1:sceneBudget.maxAmbient??5,Math.max(1,Math.floor(frameBudget.value))):Infinity;
   const limits=priming?primingLimits({adaptive:adaptivePriming,frameGap,recentInput:frameStart-getRecentInput()<250,density:compactRaster?1:2}):null;
-  for(const {o,index,age,urgent,firstPaint,activating,priorityAmbient,petCadence} of due){
+  for(const {o,index,age,urgent,firstPaint,activating,priorityAmbient,petCadence,heldPeriod} of due){
    const priority=policy.firstPaintPriority(o);
    // The water is first for readiness, not a license to repaint an
    // already prepared pond on every frame while other rooms initialize.
@@ -83,7 +90,7 @@ export function createRoomFrameLoop({stage,objects,clock,compactRaster,presentat
     if(primingShouldYield({limits,elapsed:performance.now()-frameStart,layers:initialPainted,
      pixels:initialPixels,nextPixels:o.c.width*o.c.height,activating}))break;
    }else if(painted&&!urgent&&performance.now()-frameStart>=budget)break;
-   if(!urgent&&o.id!=='water'){
+   if(!urgent&&(continuity||o.id!=='water')){
     if(ambientPainted>=maxAmbient)break;
     ambientPainted++;
    }
@@ -91,7 +98,7 @@ export function createRoomFrameLoop({stage,objects,clock,compactRaster,presentat
    presentation.beforePaint(o);policy.markPainted(o,{ready,age,activating,time,ms});
    cursor=(index+1)%count;painted++;
    const ambientFactor=settled&&!urgent&&!firstPaint&&!activating&&o.id!=='water'&&!(o.id==='mountain-screen'&&stage.dataset.loungeWii==='playing')?(sceneBudget?.ambientFactor??1):1;
-   const period=petCadence|| (priorityAmbient&&!activating?(o.id==='napping-cat'?160:100):policy.period(o)*ambientFactor);
+   const period=petCadence||heldPeriod|| (priorityAmbient&&!activating?(o.id==='napping-cat'?160:100):policy.period(o)*ambientFactor);
    o.next=nextPaintTime(o.offset,period,ms);
    paint(o,time,age);
   }
