@@ -1,0 +1,145 @@
+name: Windows Chrome initialization diagnostic
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-initialization-diagnostic.yml']
+permissions:
+  contents: read
+
+jobs:
+  hosted-init:
+    strategy:
+      fail-fast: false
+      matrix:
+        lab: [fence, crown]
+    runs-on: windows-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+      LAB: ${{ matrix.lab }}
+    steps:
+      - name: Preserve exact checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: research
+          ref: 2d4ab9c5b99744591b7cc4fbd50b8e553944d64d
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: cpu
+          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install exact build dependencies and Chrome
+        run: |
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+      - name: Verify original CPU runtime and apply isolated text source
+        run: |
+          set -e
+          set -o pipefail
+          mkdir -p _validation
+          (cd cpu && npm ci --ignore-scripts && python tools/build_site.py --output ../cpu-site) | tee _validation/cpu-build.log
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path('cpu-site');info=json.loads((root/'build-info.json').read_text())
+          assert info['revision']=='383e47980e0d'
+          assert hashlib.sha256((root/info['main']).read_bytes()).hexdigest()=='6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7'
+          PY
+          if [ "$LAB" = fence ]; then patch=initial-fence-validation-lab.patch; else patch=crown-ephemeral-reproducible-source.patch; fi
+          (cd candidate && git apply --check "../research/docs/performance/experiments/$patch" && git apply "../research/docs/performance/experiments/$patch" && git diff --check && npm ci --ignore-scripts)
+      - name: Reproduce the exact crown art from original source
+        if: matrix.lab == 'crown'
+        run: |
+          set -e
+          set -o pipefail
+          # Generate ONLY temporary CI art from the authoritative baseline.
+          # No prepared binary is fetched, committed or deployed.
+          python diagnostics/tools/bake_prepared_crown.py --root cpu-site --out _validation/crown-bake.json --tiles _validation/crown-tiles --chrome-channel chrome | tee _validation/crown-bake.log
+          python - <<'PY'
+          import json,hashlib,zlib
+          from pathlib import Path
+          root=Path('_validation');proof=json.loads((root/'crown-bake.json').read_text())
+          hashes={'light':'358ea4b74cbd30d8fd7b738e1970b40542193dfc7a1527f764aacc82d5acdf93','detail':'d16564540dada5e459f43f9d95638afb71a7bc46aaf620d87a0ca3184963e142'}
+          assert len(proof['samples'])==8
+          dest=Path('candidate/assets/layered/prepared-crown');dest.mkdir(parents=True,exist_ok=True)
+          for profile,expected in hashes.items():
+            rows=[r for r in proof['samples'] if r['profile']==profile]
+            assert len(rows)==4 and all(r['rgbaSha256']==expected and not r['errors'] for r in rows),(profile,rows)
+            payload=(root/'crown-tiles'/(profile+'.rgba.deflate')).read_bytes()
+            assert hashlib.sha256(zlib.decompress(payload)).hexdigest()==expected
+            (dest/(profile+'.rgba.deflate')).write_bytes(payload)
+          PY
+          (cd candidate && python tools/prepared_crown_integrity.py --proof ../_validation/crown-bake.json)
+      - name: Stage and verify candidate without changing deployment
+        run: |
+          set -e
+          set -o pipefail
+          (cd candidate && npm run lint && python tools/build_site.py --output ../candidate-site) | tee _validation/candidate-build.log
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          root=Path('candidate-site');info=json.loads((root/'build-info.json').read_text())
+          digest=hashlib.sha256((root/info['main']).read_bytes()).hexdigest()
+          if os.environ['LAB']=='fence':
+            assert info['revision']=='ddee8f8b86ee' and digest=='a0a5d2afe6d981279854259c87266dbb39f23809d029f443f4c7183cf6e8bfc3'
+          print(info,digest)
+          PY
+      - name: Exact native presentation or crown source checks
+        run: |
+          set -e
+          set -o pipefail
+          if [ "$LAB" = fence ]; then
+            (cd candidate && node tests/initial-gpu-validation.mjs)
+            python diagnostics/tools/check_initial_fence.py --root candidate-site --out _validation/route.json --chrome-channel chrome | tee _validation/route.log
+          else
+            (cd candidate && node tests/prepared-crown-cap.mjs && python tests/test_prepared_crown_integrity.py)
+            python diagnostics/tools/check_prepared_crown.py --baseline cpu-site --candidate candidate-site --out _validation/pixels.json --chrome-channel chrome | tee _validation/pixels.log
+          fi
+      - name: Matched startup and independent command or movement observations
+        run: |
+          set +e
+          python diagnostics/tools/compare_startup_inputs.py --baseline cpu-site --candidate candidate-site --chrome-channel chrome --rounds 2 --seconds 8 --hz 10 --out _validation/startup-inputs.json > _validation/startup-inputs.log 2>&1
+          echo $? > _validation/startup-inputs.exit
+          if [ "$LAB" = fence ]; then
+            python diagnostics/tools/profile_gpu_commands.py --baseline cpu-site --candidate candidate-site --chrome-channel chrome --seconds 8 --out _validation/commands.json > _validation/commands.log 2>&1
+            echo $? > _validation/commands.exit
+          else
+            python diagnostics/tools/compare_fixed_input.py --baseline cpu-site --candidate candidate-site --chrome-channel chrome --rounds 2 --seconds 6 --hz 20 --out _validation/fixed-input.json > _validation/fixed-input.log 2>&1
+            echo $? > _validation/fixed-input.exit
+          fi
+          python - <<'PY'
+          from pathlib import Path
+          statuses={p.name:int(p.read_text().strip()) for p in Path('_validation').glob('*.exit')}
+          print(statuses)
+          for p in sorted(Path('_validation').glob('*.log')):
+            print(p.name)
+            print('\n'.join(p.read_text(encoding='utf-8',errors='replace').splitlines()[-3:]))
+          assert len(statuses)==2 and all(v==0 for v in statuses.values()),statuses
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-windows-init-${{ matrix.lab }}-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
