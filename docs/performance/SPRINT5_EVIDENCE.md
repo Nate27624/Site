@@ -1379,3 +1379,25 @@ Raw artifact 17967413330, SHA256
 ec91924d295b81f14fbd4bbc54c6c0c73389d0405f549ba63f5002a8e5c01d1c.
 Summaries `results/retained-windows-upload-{unpack,partial}-20261227.json`
 and full raw CI archives saved to the owner's Library.
+
+### Crown pre-bake cross-OS source gate did not pass
+
+The reproducible source-only Windows crown job on
+[run 52089489218](https://github.com/Nate27624/Site/actions/runs/52089489218)
+built the exact original CPU artifact. Its fresh native cap captures
+were stable across both desktop motion preferences, but the desktop
+raw SHA values differ from the verified Linux artifact for BOTH
+light and detail. The first narrow light capture then differed from
+the Windows desktop reference by 538 RGBA channels. This is a
+reference renderer cross-shape/cross-driver difference, not an
+approved prepared cache. The source capture gate stopped the job
+before any candidate art generation, staging or performance test.
+Hold this universal pre-bake; do not substitute a Windows-only
+texture or relax the evidence gate. Any future approach should
+preserve the native pixels locally and invalidate on source,
+registration, density and browser changes. The source-only
+generator and exact original Library archive remain recoverable.
+Raw partial capture in
+`results/retained-hosted-windows-crown-bake-partial-20261227.json`,
+artifact17967908852 SHA256
+9b17880abcccb8c96320ce76506c158c135d58ddda189e5d18bb0edd854cfa34.

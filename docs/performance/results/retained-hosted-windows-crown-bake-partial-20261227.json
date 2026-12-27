@@ -1,0 +1,139 @@
+{
+  "artifact": {
+    "revision": "383e47980e0d",
+    "main": "src/app/main.383e47980e0d.js",
+    "style": "src/styles/site.383e47980e0d.css",
+    "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "samples": [
+    {
+      "size": [
+        620,
+        104
+      ],
+      "crownSize": [
+        310,
+        52
+      ],
+      "lightSize": [
+        473,
+        280
+      ],
+      "registration": [
+        -21.087465634541562,
+        1372.6568015101798
+      ],
+      "dome": "http://127.0.0.1:56290/assets/layered/observatory-dome.webp?v=daa22f71f800",
+      "accent": "http://127.0.0.1:56290/assets/layered/accent-atlas.webp?v=f5330f13a577",
+      "viewport": [
+        1536,
+        791,
+        2.5
+      ],
+      "profile": "light",
+      "motion": "reduce",
+      "errors": [],
+      "rgbaSha256": "ba1aab349ac98ed3da8f54af2291f77b7e0f519ea3d0857f3080d545313f2d3a",
+      "fullCrownRgbaSha256": "afe4676a3dfd502c71846804eec24244c44523bcef7c61ec1e4602e24a9c405d",
+      "fullCrownDifferentChannels": 0,
+      "fullCrownMaxDelta": 0
+    },
+    {
+      "size": [
+        620,
+        104
+      ],
+      "crownSize": [
+        310,
+        52
+      ],
+      "lightSize": [
+        473,
+        280
+      ],
+      "registration": [
+        -21.087465634541562,
+        1372.6568015101798
+      ],
+      "dome": "http://127.0.0.1:56290/assets/layered/observatory-dome.webp?v=daa22f71f800",
+      "accent": "http://127.0.0.1:56290/assets/layered/accent-atlas.webp?v=f5330f13a577",
+      "viewport": [
+        1536,
+        791,
+        2.5
+      ],
+      "profile": "light",
+      "motion": "no-preference",
+      "errors": [],
+      "rgbaSha256": "ba1aab349ac98ed3da8f54af2291f77b7e0f519ea3d0857f3080d545313f2d3a",
+      "fullCrownRgbaSha256": "afe4676a3dfd502c71846804eec24244c44523bcef7c61ec1e4602e24a9c405d",
+      "fullCrownDifferentChannels": 0,
+      "fullCrownMaxDelta": 0
+    },
+    {
+      "size": [
+        620,
+        104
+      ],
+      "crownSize": [
+        620,
+        104
+      ],
+      "lightSize": [
+        946,
+        560
+      ],
+      "registration": [
+        -21.087465634541562,
+        1372.6568015101798
+      ],
+      "dome": "http://127.0.0.1:56290/assets/layered/observatory-dome.webp?v=daa22f71f800",
+      "accent": "http://127.0.0.1:56290/assets/layered/accent-atlas.webp?v=f5330f13a577",
+      "viewport": [
+        1536,
+        791,
+        2.5
+      ],
+      "profile": "detail",
+      "motion": "reduce",
+      "errors": [],
+      "rgbaSha256": "0606e0ed9d99c3dec314018a222213c2241b850655e3db059385eb85d7d3d169",
+      "fullCrownRgbaSha256": "8ae4deb79ced66f7bdd863651114b51a2f7c86f7b37e05bee659e8a3ec784c32",
+      "fullCrownDifferentChannels": 0,
+      "fullCrownMaxDelta": 0
+    },
+    {
+      "size": [
+        620,
+        104
+      ],
+      "crownSize": [
+        620,
+        104
+      ],
+      "lightSize": [
+        946,
+        560
+      ],
+      "registration": [
+        -21.087465634541562,
+        1372.6568015101798
+      ],
+      "dome": "http://127.0.0.1:56290/assets/layered/observatory-dome.webp?v=daa22f71f800",
+      "accent": "http://127.0.0.1:56290/assets/layered/accent-atlas.webp?v=f5330f13a577",
+      "viewport": [
+        1536,
+        791,
+        2.5
+      ],
+      "profile": "detail",
+      "motion": "no-preference",
+      "errors": [],
+      "rgbaSha256": "0606e0ed9d99c3dec314018a222213c2241b850655e3db059385eb85d7d3d169",
+      "fullCrownRgbaSha256": "8ae4deb79ced66f7bdd863651114b51a2f7c86f7b37e05bee659e8a3ec784c32",
+      "fullCrownDifferentChannels": 0,
+      "fullCrownMaxDelta": 0
+    }
+  ]
+}
