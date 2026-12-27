@@ -1,9 +1,11 @@
+import {retainedRasterPart} from '../../engine/render/retained-raster-art.js';
+import {retainedHaloPart} from '../../engine/render/radial-light.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 
 // Bookshelf and journal art and reactions. Library owns its book pointer,
 // shelf state and page textures; the renderer owns atlas and paint clock.
-export function registerLibrary({registerSprite,registerArt,registerNook,getContext,getTime,
+export function registerLibrary({registerSprite,registerArt,registerNook,getContext,setContext,getTime,
  stage,getAccents,motion,reduce,gold,cyan,contact,halo,oval,path,ramp,cut,pivot,star,bakedGroundLight}) {
  const {sin,cos,PI}=Math;
  let g,accents;
@@ -80,16 +82,35 @@ function books(id,t){
   if(enclosed)g.restore();
  }
 }
-nookPart('library-arch','Library • masonry arch',[503,80,150,222],[0,0,192,300],
+const libraryArchSource=[0,0,192,300];
+let libraryArchPaint=null;
+function paintLibraryArchBase(paint){
+ paint();
+ // Seat the inner end of the roof rail behind the trailing leaves.
+ g.fillStyle=ramp(94,0,107,0,'#44222a','#b56433','#663324','#321623');
+ g.fillRect(94,12,13,30);path('#38172a',6,94,12,106,12);
+ path('#efa259',3,94,10,106,10);path('#632d20',4,94,40,106,40);
+}
+function retainedLibraryArch(visual){
+ let parts;
+ return {parts(){
+  if(!libraryArchPaint)return null;
+  if(!parts){
+   const base=retainedRasterPart(visual,libraryArchSource,libraryArchSource,ctx=>{
+    const old=g,outer=getContext();g=ctx;setContext(ctx);
+    try{paintLibraryArchBase(libraryArchPaint);}finally{g=old;setContext(outer);}
+   });
+   parts=[{id:'arch-and-rail',...base},retainedHaloPart(visual,libraryArchSource,{id:'arch-warm-light',x:64,y:167,r:54,color:'#ff9c32',alpha:t=>.16+.014*sin(t*.89)})];
+  }
+  return parts;
+ },frame:t=>t};
+}
+nookPart('library-arch','Library • masonry arch',[503,80,150,222],libraryArchSource,
  'M0 38L11 33 5 26 16 26 22 12 26 23 39 17 38 30 51 27 57 17 64 18 74 6 77 19 89 22 84 32 91 43 116 38 144 38 144 20 100 16 100 11 145 14 153 10 162 15 162 32 187 37V65L180 66 180 80 188 80V98L175 103V248L152 254V178L49 199 47 182 32 179 25 174 10 180 0 192Z',
  (t,a,paint)=>{
-  paint();
-  // Seat the inner end of the roof rail behind the trailing leaves.
-  g.fillStyle=ramp(94,0,107,0,'#44222a','#b56433','#663324','#321623');
-  g.fillRect(94,12,13,30);path('#38172a',6,94,12,106,12);
-  path('#efa259',3,94,10,106,10);path('#632d20',4,94,40,106,40);
+  libraryArchPaint=paint;paintLibraryArchBase(paint);
   halo(64,167,54,'#ff9c32',.16+.014*sin(t*.89));
- });
+ },480,78,{retainedMotion:retainedLibraryArch});
 // The two bays are one fitted unit beneath the original sill. Establish the
 // floor by continuing the clock's front-foot line across the alcove.
 const libraryPitch=.226;

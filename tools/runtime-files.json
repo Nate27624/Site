@@ -221,6 +221,8 @@
   "src/engine/render/layered-editor.js",
   "src/engine/render/paint-room-visual.js",
   "src/engine/render/rail-material.js",
+  "src/engine/render/radial-light.js",
+  "src/engine/render/retained-raster-art.js",
   "src/engine/render/room-drawing.js",
   "src/engine/render/scene-surfaces.js",
   "src/engine/render/scene-v2/atlas-pack.js",

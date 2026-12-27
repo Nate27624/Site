@@ -495,3 +495,33 @@ should conditionally retain kitchen canvases only for the opt-in GPU route,
 fall back to the native presentation policy if GPU probing/activation/later
 context loss fails, and validate both paths. The probe is reproducible with
 `tools/compare_gpu_startup.py --root <staged-dir> --out <report.json>`.
+
+## Shared retained raster/halo art across rooms
+
+The native halo operation is now one shared helper, with a reusable
+source-coordinate raster tile and retained alpha descriptor. The original
+kitchen lights, study monitor glow (three original halos), observatory
+rail (original timber cache, two star/halo pairs), and library arch
+(original masonry/rail tile plus warm halo) share this implementation.
+Garden rail now uses its exact native backing density rather than a larger
+2× authored-space texture; original foliage, pivots, and source load revision
+remain. No new room art or animation was invented.
+
+Native-reference software-GL source tests, light/detail: five kitchen/study
+lights × ten phases (100 comparisons), worst mean .201/.203 per 255 and
+zero pixels >10; original observatory rail 24 comparisons .0355/.0282,
+zero >10, material revision invalidation passed; library arch 24 comparisons
+.0344/.0349, zero >10; garden rail/vines 24 comparisons .1952/.0949, max
+fractions .404%/.120%, material revision invalidation passed. All dynamic
+mesh phases required zero uploads. Direct counters advanced while native
+paint counters remained fixed in the active light renderer. Detail whole
+scene still uses safe native fallback on atlas allocation limits; isolated
+detail source proofs passed. One fixed-time direct-counter check under
+CPU contention was replaced by a condition-based wait, preserving the
+actual assertion rather than loosening it.
+
+Exact staged `e9289c3af90f` passed 17 trusted interactions and all 65 units,
+77 direct compound child nodes across 11 original visuals, no errors or
+fallback. Atlas size reduced from 9.275M to 9.117M pixels despite additional
+nodes, with 201 draws and 84,184,855 uploaded source pixels (~418,830/draw).
+Workload counts are diagnostic, not the user's physical frame rate.

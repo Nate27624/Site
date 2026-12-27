@@ -1,8 +1,10 @@
+import {retainedRasterPart} from '../../engine/render/retained-raster-art.js';
+import {retainedHaloPart} from '../../engine/render/radial-light.js';
 import {paintOrrery,orreryPose,createOrreryMotion} from './orrery-motion.js';
 import {bindDrawRegistration} from "../../engine/render/room-drawing.js";
 import {domeAxis} from "./observatory-geometry.js";
 
-export function registerObservatoryInstruments({registerSprite,getContext,lookup,getAccents,
+export function registerObservatoryInstruments({registerSprite,getContext,setContext,lookup,getAccents,
  reduce,gold,contact,gleam,halo,oval,ramp,star,cacheTimber,timberBeam,timberPost,paintTimberBeam}) {
  const $=lookup,{sin,cos,PI}=Math,tau=2*PI;
  let g,accents;
@@ -34,6 +36,28 @@ const paintObservatoryRail=staticTimber(observatoryRailBox,()=>{
   timberPost(x,y,top,{major:true,scale:.78,height:y-top+5});
  }
 });
+let railRevision=0;
+const railStock=$('layered-stair-rail-right');
+for(const image of [railStock,$('layered-stair-rail-left')])image?.addEventListener('load',()=>railRevision++);
+function retainedObservatoryRail(visual){
+ let parts=null,revision=-1;
+ const raster=(box,paint)=>retainedRasterPart(visual,observatoryRailBox,box,ctx=>{
+  const old=g,outer=getContext();g=ctx;setContext(ctx);try{paint();}finally{g=old;setContext(outer);}
+ });
+ return {revision:()=>railRevision,parts(){
+  if(!railStock?.complete||!railStock.naturalWidth)return null;
+  if(!parts||revision!==railRevision){
+   revision=railRevision;
+   parts=[{id:'rail-stock',...raster(observatoryRailBox,paintObservatoryRail)}];
+   for(const x of observatoryRailLights){
+    const top=observatoryBeamY(x),y=top-5;
+    parts.push(retainedHaloPart(visual,observatoryRailBox,{id:'lantern-halo-'+x,x,y:top-4,r:19,color:'#ff8719',alpha:t=>.56+.04*sin(t+x)}));
+    parts.push({id:'lantern-star-'+x,...raster([x-5,y-7,10,14],()=>star(x,y,4.4,'#fff6af'))});
+   }
+  }
+  return parts;
+ },frame:t=>t};
+}
 sprite('observatory-rail','Observatory • curved balustrade',observatoryRailBox,(t,a)=>{
  g.translate(-543,-193);
  paintObservatoryRail();
@@ -41,7 +65,7 @@ sprite('observatory-rail','Observatory • curved balustrade',observatoryRailBox
   const top=observatoryBeamY(x);
   halo(x,top-4,19,'#ff8719',.56+.04*sin(t+x));star(x,top-5,4.4,'#fff6af');
  }
-});
+},null,{retainedMotion:retainedObservatoryRail});
 const starDialBox=[domeAxis-119,255,238,112];
 // Left silhouette of the study partition in the 1344 × 756 house plate:
 // beveled cap, then the slightly angled upright. Clip only the dial so the

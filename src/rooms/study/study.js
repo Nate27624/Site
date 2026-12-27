@@ -1,3 +1,4 @@
+import {createHaloMotion} from '../../engine/render/radial-light.js';
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 
 export function registerStudyWall({registerSprite,registerArt,getContext,bakeLight,
@@ -267,11 +268,14 @@ sprite('study-rug','Study • rose runner',[860,403,254,100],()=>{
  contact(131,54,36,8);
  for(const [x,y] of [[108,47],[121,65],[140,65],[154,49]])contact(x,y,7,2.3);
 });
-sprite('monitor-glow','Study • reflected screen light',[860,277,266,132],(t,a)=>{
- halo(126,62,64,'#41aaff',.14+.014*sin(t*.66));
- halo(193,65,51,'#3ecfff',.11);
- halo(68,67,53,'#38ceff',.11);
-});
+const monitorHalos=[
+ {id:'blue-center',x:126,y:62,r:64,color:'#41aaff',alpha:t=>.14+.014*sin(t*.66)},
+ {id:'blue-right',x:193,y:65,r:51,color:'#3ecfff',alpha:.11},
+ {id:'blue-left',x:68,y:67,r:53,color:'#38ceff',alpha:.11}
+];
+sprite('monitor-glow','Study • reflected screen light',[860,277,266,132],t=>{
+ for(const h of monitorHalos)halo(h.x,h.y,h.r,h.color,typeof h.alpha==='function'?h.alpha(t):h.alpha);
+},null,{retainedMotion:visual=>createHaloMotion(visual,[0,0,266,132],monitorHalos)});
 }
 
 export function registerStudyPlanter({registerStudyPart,getContext,bakeLight,groundStain,pivot}) {

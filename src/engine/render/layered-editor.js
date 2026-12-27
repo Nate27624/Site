@@ -1,3 +1,4 @@
+import {paintRadialHalo} from './radial-light.js';
 import {canvas2D} from "./canvas-context.js";
 import {createRealmPetalGPU} from './gpu-petals.js';
 import {createSceneSurfaceRegistry} from './scene-surfaces.js';
@@ -74,10 +75,7 @@ function path(color,width,...p){
 function ramp(x,y,u,v,...colors){
  const a=g.createLinearGradient(x,y,u,v);colors.forEach((c,i)=>a.addColorStop(i/(colors.length-1),c));return a;
 }
-function halo(x,y,r,color,a=1){
- const grad=g.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,color);grad.addColorStop(1,color+'00');
- g.save();g.globalAlpha*=a;g.fillStyle=grad;g.fillRect(x-r,y-r,r*2,r*2);g.restore();
-}
+function halo(x,y,r,color,a=1){paintRadialHalo(g,x,y,r,color,a);}
 function star(x,y,r,c){
  g.save();g.translate(x,y);g.fillStyle=c;
  g.beginPath();for(let j=0;j<8;j++){const d=j%2?r*.23:r;g.lineTo(d*cos(j*PI/4),d*sin(j*PI/4)*1.38)}g.fill();g.restore();
@@ -159,7 +157,7 @@ registerDeck({registerSprite:sprite,getContext:()=>g,getVisual:id=>visuals.get(i
  requestRepaint:clock.invalidate,lookup:$,path});
 const railMaterial=createRailMaterial({stage,lookup:$,getContext:()=>g,setContext:context=>{g=context}});
 const {timberBeam,timberPost,paintTimberBeam,staticTimber}=railMaterial;
-const observatory=registerObservatoryInstruments({registerSprite:sprite,getContext:()=>g,
+const observatory=registerObservatoryInstruments({registerSprite:sprite,getContext:()=>g,setContext:context=>{g=context},
  lookup:$,getAccents:()=>accents,reduce,gold,contact,gleam,halo,oval,ramp,star,
  cacheTimber:staticTimber,timberBeam,timberPost,paintTimberBeam});
 registerObservatoryProjector({registerArt:art,getContext:()=>g,setContext:context=>{g=context},
@@ -191,7 +189,7 @@ function trimVine(tile){
  }
  ctx.putImageData(pixels,0,0);
 }
-function nookPart(id,label,box,src,d,animate,originX=480,originY=78){
+function nookPart(id,label,box,src,d,animate,originX=480,originY=78,options={}){
  const [x,y,w,h]=src;
  let tile;
  sprite(id,label,box,(t,a)=>{
@@ -206,7 +204,7 @@ function nookPart(id,label,box,src,d,animate,originX=480,originY=78){
   g.scale(box[2]/w,box[3]/h);g.translate(-x,-y);
   const paint=()=>g.drawImage(tile,x,y);
   if(animate)animate(t,a,paint);else paint();
- });
+ },null,options);
 }
 // Portal jamb and sill share the gateway's floor coordinates. The far
 // corners land on the column bases at (419,334) and (490,318).
@@ -254,7 +252,7 @@ sprite('portal-return','Portal • threshold and reflected light',[365,151,184,2
  halo(477,319,20,'#926bff',.22+.18*pulse);
 });
 const library=registerLibrary({registerSprite:sprite,registerArt:art,registerNook:nookPart,
- getContext:()=>g,getTime:()=>clock.time,stage,getAccents:()=>accents,motion,reduce,gold,cyan,
+ getContext:()=>g,setContext:context=>{g=context},getTime:()=>clock.time,stage,getAccents:()=>accents,motion,reduce,gold,cyan,
  contact,halo,oval,path,ramp,cut,pivot,star,bakedGroundLight});
 const {libraryIds,shelves,shelfAtRest}=library;
 function toggleShelf(id,now){

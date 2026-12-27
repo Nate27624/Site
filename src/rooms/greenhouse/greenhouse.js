@@ -1,3 +1,4 @@
+import {retainedRasterPart} from '../../engine/render/retained-raster-art.js';
 import {attachRetainedRoomMotion} from '../../engine/render/scene-v2/direct-motion.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
 import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
@@ -107,18 +108,19 @@ function gardenVineWave(t,a){return .012*sin(t*.8)+.037*Math.exp(-a)*sin(5*a);}
 let gardenMaterialRevision=0;
 const gardenTimber=document.getElementById('layered-stair-rail-right');
 for(const rail of [gardenTimber,document.getElementById('layered-stair-rail-left')])rail?.addEventListener('load',()=>gardenMaterialRevision++);
-function retainedGardenVines(){
+function retainedGardenVines(visual){
  let parts=null,revision=-1;
  return {revision:()=>gardenMaterialRevision,parts(){
   const next=gardenMaterialRevision;
   if(!gardenTimber?.complete||!gardenTimber.naturalWidth||!gardenLeaves||!gardenCornerLeaves)return null;
   if(!parts||next!==revision){
    revision=next;
-   const [x,y,w,h]=gardenRailBox,rail=document.createElement('canvas');rail.width=w*2;rail.height=h*2;
-   const previous=g,outer=getContext(),ctx=canvas2D(rail);g=ctx;setContext(ctx);ctx.setTransform(2,0,0,2,-x*2,-y*2);
-   try{paintGardenRail();}finally{g=previous;setContext(outer);}
+   const rail=retainedRasterPart(visual,gardenRailBox,gardenRailBox,ctx=>{
+    const previous=g,outer=getContext();g=ctx;setContext(ctx);
+    try{paintGardenRail();}finally{g=previous;setContext(outer);}
+   });
    parts=[
-   {id:'rail',source:rail,quad:()=>[0,0,1,0,0,1,1,1]},
+   {id:'rail',...rail},
    {id:'middle-leaves',source:gardenLeaves,quad:wave=>localPivotQuad([1327,311,101,71],[1367,328],wave,gardenRailBox)},
    {id:'corner-leaves',source:gardenCornerLeaves,quad:wave=>localPivotQuad([1518,263,68,90],[1539,306],-wave,gardenRailBox)}
   ];}
