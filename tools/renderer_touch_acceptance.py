@@ -9,7 +9,7 @@ from pathlib import Path
 import gzip,json,platform,time
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import INIT,CATEGORIES,server_for,artifact,mark,wait_check,stats,trace_end
-from renderer_acceptance_metrics import parse_trace
+from renderer_acceptance_metrics import parse_trace,touch_checks,touch_gate
 
 PROFILES={'phone':(390,844,3),'tablet':(768,1024,2)}
 PHASES=('startup','idle','feed','overlap','quiet')
@@ -53,15 +53,9 @@ def run(page,url,trial,cache,label,out):
         end=stats(page);fallbacks=page.evaluate('window.__touchFallback')
         raw=trace_end(cdp,done,page)
         metrics=parse_trace(json.loads(raw)['traceEvents'],PHASES,primary_phase='idle')
-        failures=[]
-        if ready_ms is None or ready_ms>(2000 if cache=='cold' else 1500):failures.append('shared readiness')
-        if errors or fallbacks or not all(checks.values()) or not end['scene'] or not end['scene']['active']:failures.append('interaction or renderer correctness')
-        for phase in ('idle','feed','overlap'):
-            m=metrics[phase]['presentation']
-            if m['fps']<55 or m['p95_ms'] is None or m['p95_ms']>33.4 or m['worst_ms'] is None or m['worst_ms']>100:
-                failures.append(phase+' presentation budget')
         rec={'trial':trial,'cache':cache,'profile':label,'ready_ms':ready_ms,'ready_wall_ms':ready_wall_ms,
-            'trace':metrics,'checks':checks,'errors':errors,'fallbacks':fallbacks,'final':end,'failures':failures}
+            'trace':metrics,'checks':checks,'errors':errors,'fallbacks':fallbacks,'final':end}
+        failures=touch_checks(rec);rec['failures']=failures
         if failures:
             with gzip.open(out,'wt') as f:f.write(raw)
         return rec
@@ -82,6 +76,7 @@ def main():
             'artifacts':{k:artifact(v) for k,v in roots.items()},'runs':{'baseline':[],'candidate':[]},'aborted':[],
             'notice':'Touch viewport emulation; actual physical device performance is not established.'}
     def save():
+        result['gate']={k:touch_gate(v,chosen,a.runs) for k,v in result['runs'].items()}
         (a.output/'results.json').write_text(json.dumps(result,indent=2)+'\n')
     try:
         with sync_playwright() as pw:
@@ -111,6 +106,6 @@ def main():
     finally:
         for s in servers.values():s.shutdown();s.server_close()
         save()
-    if result['aborted'] or any(r['failures'] for r in result['runs']['candidate']):raise SystemExit(1)
+    if result['aborted'] or not all(g['lab_gate_pass'] for g in result['gate']['candidate'].values()):raise SystemExit(1)
 
 if __name__=='__main__':main()

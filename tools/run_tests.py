@@ -13,7 +13,8 @@ import platform
 ROOT=Path(__file__).resolve().parents[1]
 SMOKE={"test_startup_layers.py","test_layered_home.py","test_daily_dive_pointer.py",
        "test_mobile_render_density.py","test_waterfall_flow.py","test_production_build.py"}
-PYTHON_UNITS={"test_renderer_acceptance_metrics.py"}
+PYTHON_UNITS={"test_renderer_acceptance_metrics.py","test_renderer_touch_gate.py"}
+STAGED_ONLY={"test_cross_device_smoke.py"}
 RELEASE={'test_daily_dive.py','test_daily_dive_recede.py','test_cat_right_depth.py','test_lounge_cups_cat.py','test_pond_feeding.py','test_pond_frog.py','test_pond_turtle.py','test_printer_lifecycle.py','test_greenhouse_exit.py','test_kitchen_stools.py','test_waterfall_flow.py'}
 LEGACY={"test_browser.py","test_art_lab.py","test_authored_lounge.py","test_sprite_review.py",
         "test_structural_regions.py"}
@@ -21,12 +22,13 @@ LEGACY={"test_browser.py","test_art_lab.py","test_authored_lounge.py","test_spri
 def select_tests(group,patterns,shard):
     files=sorted((ROOT/"tests").glob("*"))
     units=[f for f in files if f.suffix in {".cjs",".mjs"} or f.name in PYTHON_UNITS]
-    browsers=[f for f in files if f.name.startswith("test_") and f.suffix==".py" and f.name not in PYTHON_UNITS]
+    browsers=[f for f in files if f.name.startswith("test_") and f.suffix==".py" and f.name not in PYTHON_UNITS | STAGED_ONLY]
     groups={"all":units+browsers,"unit":units,
             "smoke":[f for f in browsers if f.name in SMOKE],
             "interaction":[f for f in browsers if f.name not in LEGACY],
             "legacy":[f for f in browsers if f.name in LEGACY],
-            "release":[f for f in browsers if f.name in RELEASE]}
+            "release":[f for f in browsers if f.name in RELEASE],
+            "device":[f for f in files if f.name in STAGED_ONLY]}
     tests=[f for f in groups[group] if not patterns or any(fnmatch(f.name,pat) for pat in patterns)]
     part,total=shard
     return tests[part-1::total]
@@ -47,7 +49,7 @@ def fingerprint():
 
 def configuration():
     # Exact execution modes matter when resuming real-art or opt-in tests.
-    config={name:os.environ.get(name) for name in ('SITE_REAL_ART','REALM_SNAPSHOT_MODE','REALM_TEST_FALLBODY','REALM_BATCH_MODE','SITE_QUERY','REALM_TEST_NO_WEBGL','REALM_GPU_HIGH_DPI','REALM_GPU_BATCH_MODE','REALM_RELEASE_TEST')}
+    config={name:os.environ.get(name) for name in ('SITE_REAL_ART','REALM_SNAPSHOT_MODE','REALM_TEST_FALLBODY','REALM_BATCH_MODE','SITE_QUERY','REALM_TEST_NO_WEBGL','REALM_GPU_HIGH_DPI','REALM_GPU_BATCH_MODE','REALM_RELEASE_TEST','REALM_BROWSER')}
     output=os.environ.get('REALM_BUILD_DIR')
     if output:
         from compare_scene import build_digest
@@ -68,7 +70,7 @@ def preflight_browser():
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--group",choices=["all","unit","smoke","interaction","legacy","release"],default="all")
+    p.add_argument("--group",choices=["all","unit","smoke","interaction","legacy","release","device"],default="all")
     p.add_argument("--shard", default="1/1",help="One-indexed shard, e.g. 2/4")
     p.add_argument("--match",action="append",default=[],help="Optional test filename glob; may repeat")
     p.add_argument("--list",action="store_true",help="List selected tests without executing")
@@ -83,9 +85,9 @@ def main():
     if not 1<=part<=total:p.error("invalid shard")
     if args.timeout_seconds is not None and args.timeout_seconds<=0:p.error("positive test timeout required")
     if args.retry_failed and not args.resume:p.error("--retry-failed requires --resume")
-    if args.group=="release" and not args.list:
-        if not os.environ.get("REALM_BUILD_DIR"):p.error("release group requires REALM_BUILD_DIR")
-        os.environ["REALM_RELEASE_TEST"]="1"
+    if args.group in {"release","device"} and not args.list:
+        if not os.environ.get("REALM_BUILD_DIR"):p.error(args.group+" group requires REALM_BUILD_DIR")
+        if args.group=="release":os.environ["REALM_RELEASE_TEST"]="1"
     tests=select_tests(args.group,args.match,(part,total))
     if not tests:p.error("No selected tests")
     if args.list:
