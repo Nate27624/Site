@@ -1,0 +1,52 @@
+name: Offline baked workshop static plane feasibility
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/offline-workshop-static-planes.yml']
+permissions:
+  contents: read
+jobs:
+  bake:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - name: Preserve exact checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          ref: 49b146855b46e4364dac669805eacc8071db0b95
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage exact candidate
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+          (cd candidate && npm ci --ignore-scripts && python tools/build_site.py --output ../candidate-site) | tee _validation/build.log
+      - name: Bake in one visit, test one output in fresh visits
+        run: |
+          set -eo pipefail
+          python diagnostics/tools/bake_workshop_plane_lab.py --root candidate-site --out _validation/planes 2>&1 | tee _validation/planes.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: offline-workshop-static-planes-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
