@@ -1,3 +1,4 @@
+import {installNativeStaticBands} from './native-static-bands.js';
 import {installStaticWorldDamageProbe} from './static-world-damage-probe.js';
 import {defineAuthoredSplit,wrapAuthoredSplit,registeredAuthoredSplit} from './authored-split-paint.js';
 import {createPreparedCutouts} from './prepared-cutouts.js';
@@ -335,6 +336,7 @@ const policy=createRoomPaintPolicy({stage,lookup:$,motion,reduce,gardenParts,pon
 const presentation=createSurfacePresentation({stage,batch:runtimeOptions.batch,surface:runtimeOptions.surface,objects});
 installSceneStaticEffects(stage);
 if(runtimeOptions.debug==="1")installStaticWorldDamageProbe(stage);
+if(runtimeOptions.debug==="static-native-bands")installNativeStaticBands(stage);
 const profiling=runtimeOptions.debug==='1',costs={};
 if(profiling){stage.roomProfile=costs;stage.sceneFrameStats=sceneFrameStats;}
 const overridePaints=new Map();

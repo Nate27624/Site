@@ -260,6 +260,8 @@
   "src/engine/render/gpu-petals.js",
   "src/engine/render/host-crop.js",
   "src/engine/render/layered-editor.js",
+  "src/engine/render/native-static-band-plan.js",
+  "src/engine/render/native-static-bands.js",
   "src/engine/render/paint-room-visual.js",
   "src/engine/render/prepared-cutout-art.js",
   "src/engine/render/prepared-cutouts.js",
