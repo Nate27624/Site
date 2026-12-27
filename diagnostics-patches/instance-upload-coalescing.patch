@@ -1,0 +1,84 @@
+diff --git a/src/engine/render/scene-v2/gpu-backend.js b/src/engine/render/scene-v2/gpu-backend.js
+index 879cace..072b4f5 100644
+--- a/src/engine/render/scene-v2/gpu-backend.js
++++ b/src/engine/render/scene-v2/gpu-backend.js
+@@ -151,6 +151,19 @@ export function createRetainedInstances(graph,packed){
+   return {rebuild,data,ranges,changed:rebuild?slots.size:changed.length,instanceCount:data.length/sceneInstanceStride};
+  }};
+ }
++// The retained CPU array is authoritative even in unchanged slots. Joining
++// nearby ranges trades a bounded amount of redundant geometry for fewer
++// GL driver commands; it does not alter instance order or texture traffic.
++export function coalesceInstanceUploads(ranges,{maxGapFloats=2*retainedNodeFloats,maxExtraBytes=8192}={}){
++ const merged=[];let extraBytes=0;
++ for(const {start,end} of ranges){
++  const last=merged.at(-1),gap=last?start-last.end:0;
++  if(last&&gap>=0&&gap<=maxGapFloats&&extraBytes+gap*4<=maxExtraBytes){
++   last.end=end;extraBytes+=gap*4;
++  }else merged.push({start,end});
++ }
++ return {ranges:merged,extraBytes};
++}
+ // Probe accelerated capability before discovering hundreds of native
+ // elements or constructing any optional retained texture. The exact same
+ // context is subsequently used by the atlas; there is no extra GPU canvas.
+@@ -221,7 +234,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
+   gl.clearColor(0,0,0,0);
+   if(gl.getError()!==gl.NO_ERROR)throw Error('GL atlas initialization');setupPhases.bindingsMs=performance.now()-bindingsStart;
+   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();onLost();});
+-  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedInstances(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,instanceCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null;
++  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedInstances(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,instanceCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,coalescedVertexCalls=0,coalescedVertexBytes=0,partialUploads=0,partialSupported=null;
+   function upload(r,dirty=null){
+    const slot=packed.slots.get(r.textureId??r.id);
+    if(!slot||!r.visible||revisions.get(r.textureId??r.id)===r.revision)return false;
+@@ -276,7 +289,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
+     return primed===initialRecords.length;
+    },
+    progress:()=>({loaded:primed,total:initialRecords.length}),
+-   retainedStats:()=>({vertexBytes,vertexAllocations,vertexUpdates,vertices:instanceCount*6,instances:instanceCount,geometryFormat:'instanced-quads',partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
++   retainedStats:()=>({vertexBytes,vertexAllocations,vertexUpdates,coalescedVertexCalls,coalescedVertexBytes,vertices:instanceCount*6,instances:instanceCount,geometryFormat:'instanced-quads',partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
+    render(){
+     if(gl.isContextLost())throw Error('GL context lost');
+     gl.bindTexture(gl.TEXTURE_2D,tex);let uploads=0,uploadPixels=0;
+@@ -287,7 +300,11 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
+     if(retained){
+      const next=retained.update(registry.shadows??new Map());instanceCount=next.instanceCount;
+      if(next.rebuild){gl.bufferData(gl.ARRAY_BUFFER,next.data,gl.DYNAMIC_DRAW);vertexBytes+=next.data.byteLength;vertexAllocations++;}
+-     else for(const {start,end} of next.ranges){const slice=next.data.subarray(start,end);gl.bufferSubData(gl.ARRAY_BUFFER,start*4,slice);vertexBytes+=slice.byteLength;vertexUpdates++;}
++     else{
++      const submission=coalesceInstanceUploads(next.ranges);
++      coalescedVertexCalls+=next.ranges.length-submission.ranges.length;coalescedVertexBytes+=submission.extraBytes;
++      for(const {start,end} of submission.ranges){const slice=next.data.subarray(start,end);gl.bufferSubData(gl.ARRAY_BUFFER,start*4,slice);vertexBytes+=slice.byteLength;vertexUpdates++;}
++     }
+     }else if(geometry!==nextGeometry){
+      const data=sceneAtlasInstances(registry.records,packed,registry.shadows);
+      gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);instanceCount=data.length/sceneInstanceStride;geometry=nextGeometry;vertexBytes+=data.byteLength;vertexAllocations++;
+diff --git a/tests/instance-upload-coalescing.mjs b/tests/instance-upload-coalescing.mjs
+new file mode 100644
+index 0000000..9fbb18e
+--- /dev/null
++++ b/tests/instance-upload-coalescing.mjs
+@@ -0,0 +1,23 @@
++import assert from 'node:assert/strict';
++import {coalesceInstanceUploads,retainedNodeFloats as n} from '../src/engine/render/scene-v2/gpu-backend.js';
++const ranges=[{start:0,end:n},{start:2*n,end:3*n},{start:5*n,end:6*n},{start:10*n,end:11*n}];
++assert.deepEqual(coalesceInstanceUploads(ranges),{ranges:[{start:0,end:6*n},{start:10*n,end:11*n}],extraBytes:3*n*4});
++assert.deepEqual(coalesceInstanceUploads(ranges,{maxExtraBytes:n*4}),{ranges:[{start:0,end:3*n},{start:5*n,end:6*n},{start:10*n,end:11*n}],extraBytes:n*4});
++assert.deepEqual(coalesceInstanceUploads([]),{ranges:[],extraBytes:0});
++let random=123456;
++const rand=()=>{random=(Math.imul(random,1664525)+1013904223)>>>0;return random/4294967296;};
++for(let i=0;i<200;i++){
++ const data=Float32Array.from({length:90*n},()=>rand()),old=data.slice(),dirty=[];
++ for(let j=0;j<90;j++)if(rand()<.4){
++  const start=j*n,end=start+n;dirty.push({start,end});for(let k=start;k<end;k++)data[k]=rand();
++ }
++ const exact=old.slice(),joined=old.slice();
++ for(const {start,end} of dirty)exact.set(data.subarray(start,end),start);
++ const result=coalesceInstanceUploads(dirty);
++ for(const {start,end} of result.ranges)joined.set(data.subarray(start,end),start);
++ assert.deepEqual(joined,exact);assert.deepEqual(joined,data);assert.ok(result.extraBytes<=8192);
++ assert.ok(result.ranges.length<=dirty.length);
++ const bytes=r=>r.reduce((x,{start,end})=>x+(end-start)*4,0);
++ assert.equal(bytes(result.ranges)-bytes(dirty),result.extraBytes);
++}
++console.log('Coalesced instance uploads preserve every float in 200 seeded sequences, with bounded extra bytes.');

@@ -1,0 +1,76 @@
+name: Windows retained geometry command coalescing
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-instance-coalescing.yml']
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - name: Preserve exact checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: cpu
+          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage exact preferred and isolated experiment
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+          (cd candidate && git apply --check ../diagnostics/diagnostics-patches/instance-upload-coalescing.patch && git apply ../diagnostics/diagnostics-patches/instance-upload-coalescing.patch && git diff --check)
+          for src in cpu candidate; do
+            (cd "$src" && npm ci --ignore-scripts && python tools/build_site.py --output "../$src-site") | tee "_validation/$src-build.log"
+          done
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          expected={'cpu':('383e47980e0d','6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7'),
+                    'candidate':('6d8add52cd00','684564b3180c4caacfb954f803db851f4f71e19b32940bbedb6f2a2a372634f1')}
+          for n,(rev,sha) in expected.items():
+            root=Path(n+'-site');info=json.loads((root/'build-info.json').read_text())
+            assert info['revision']==rev and hashlib.sha256((root/info['main']).read_bytes()).hexdigest()==sha,info
+            assert hashlib.sha256((root/info['style']).read_bytes()).hexdigest()=='b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969'
+          PY
+      - name: Exact retained state and paired software-GL workload
+        run: |
+          set -eo pipefail
+          (cd candidate && node tests/instance-upload-coalescing.mjs && node tests/retained-scene.mjs) | tee _validation/pure.log
+          python diagnostics/tools/compare_retained_workload.py --baseline cpu-site --candidate candidate-site --baseline-query canvas2d=scene --candidate-query canvas2d=scene --chrome-channel chrome --rounds 3 --seconds 6 --out _validation/workload.json | tee _validation/workload.log
+      - name: Frozen visuals and trusted interactions
+        run: |
+          set -eo pipefail
+          python diagnostics/tools/compare_retained_artifact_pixels.py --baseline cpu-site --candidate candidate-site --output _validation/visual --shape windows --shape compact --chrome-channel chrome | tee _validation/visual.log
+          python diagnostics/tools/check_retained_gpu_interactions.py --root candidate-site --output _validation/interactions.json --composite --composite-sources 17 --composite-nodes 108 --query canvas2d=scene --chrome-channel chrome | tee _validation/interactions.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-windows-instance-coalescing-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
