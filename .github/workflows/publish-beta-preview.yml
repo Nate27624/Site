@@ -52,6 +52,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install candidate build dependencies
+        run: pip install -r next-candidate/requirements-dev.txt
       - name: Build unchanged live root, native beta, and GPU trial
         run: |
           (cd production && npm ci --ignore-scripts && python tools/build_site.py --output ../_site)
