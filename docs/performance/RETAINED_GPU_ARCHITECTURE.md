@@ -263,3 +263,24 @@ software-GL visit uploaded ~639,592 texture pixels per draw; this is not
 an actual-device frame-rate test. Direct branches are opt-in in this
 experiment only, and do not change the user's pinned GPU trial or native
 beta during their review.
+
+## Second direct motion family: shared petal texture
+
+The room-source registration now accepts an optional retained-motion
+factory with a native paint fallback. It updates direct geometry rather
+than calling the CPU canvas painter while the GPU is active, and restores
+exactly the latest room time/activation pose before revealing native art.
+This removes the per-effect DOM/Canvas2D redraw dependency rather than
+adding a second renderer. Twenty petals share one 24×16, 384-pixel texture
+and use exactly their original flight coordinates, rotation, opacity and
+activation timing. A 2× source tile for light improved the sampling gate
+without changing the visible size. In real software-GL pixel tests of ten
+phases per light/detail, max mean premultiplied RGB error was .0722/255,
+max fraction >10 was .257%, coverage ratio ~.975–1.007, and per-frame
+texture uploads were zero. The exact `fb3d5c7d924a` staged native fallback
+fixture advanced petals four direct frames with native paint count fixed30,
+then restored the current vector pose exactly (pixel mean0) on context
+loss. The staged thirteen interaction checks passed with both compound
+sources active (33 child nodes) and no fallback/errors in ordinary use.
+The pinned public test remains the previous `57afa6454963` build during
+user review; no new physical Windows performance claim.

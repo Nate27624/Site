@@ -86,7 +86,7 @@ export const retainedNodeFloats=sceneAtlasStride*12;
 // A retained node has room for its image and a receiver-local shadow. A
 // missing/hidden node is degenerate geometry, not a new buffer allocation.
 export function writeSceneNode(data,offset,r,packed,shadow=null){
- const slot=packed.slots.get(r.id);
+ const slot=packed.slots.get(r.textureId??r.id);
  if(!r.visible||!slot)return offset;
  const u0=slot.x/packed.width,v0=slot.y/packed.height,u1=(slot.x+slot.width)/packed.width,v1=(slot.y+slot.height)/packed.height;
  const minX=(slot.x+.5)/packed.width,minY=(slot.y+.5)/packed.height;
@@ -170,7 +170,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
    const [x0,y0,x1,y1,x2,y2]=r.geometry;
    const w=!sharpGpu&&staticSource&&r.visible?Math.min(r.w,Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)))):r.w;
    const h=!sharpGpu&&staticSource&&r.visible?Math.min(r.h,Math.max(1,Math.ceil(Math.hypot(x2-x0,y2-y0)))):r.h;
-   return [r.id,{id:r.id,width:w,height:h}];
+   const key=r.textureId??r.id;return [key,{id:key,width:w,height:h}];
   }));
   const packed=packAtlas([...sizes.values()],{maxWidth:limit,maxHeight:limit,maxArea:Math.min(limit*limit,sharpGpu?16777216:8388608)});
   if(!packed)throw Error('Scene atlas exceeds GPU texture bounds');
@@ -198,12 +198,12 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();onLost();});
   const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedVertices(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,vertexCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null;
   function upload(r,dirty=null){
-   const slot=packed.slots.get(r.id);
-   if(!slot||!r.visible||revisions.get(r.id)===r.revision)return false;
+   const slot=packed.slots.get(r.textureId??r.id);
+   if(!slot||!r.visible||revisions.get(r.textureId??r.id)===r.revision)return false;
    let source=r.element;
    // WebGL2 can upload a subrectangle straight from the original DOM
    // source without a CPU readback or an intermediate cropped canvas.
-   if(sharpGpu&&dirty&&partialSupported!==false&&revisions.has(r.id)&&slot.width===r.w&&slot.height===r.h){
+   if(sharpGpu&&dirty&&partialSupported!==false&&revisions.has(r.textureId??r.id)&&slot.width===r.w&&slot.height===r.h){
     const [x,y,w,h]=dirty;let ok=true;
     try{
      gl.pixelStorei(gl.UNPACK_ROW_LENGTH,r.w);gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,x);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,y);
@@ -211,7 +211,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
      if(partialSupported===null)ok=gl.getError()===gl.NO_ERROR;
     }catch{ok=false;}finally{gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0);gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,0);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0);}
     partialSupported=ok;
-    if(ok){partialUploads++;revisions.set(r.id,r.revision);return w*h;}
+    if(ok){partialUploads++;revisions.set(r.textureId??r.id,r.revision);return w*h;}
    }
    if(slot.width!==r.w||slot.height!==r.h){
     scratch??=document.createElement('canvas');scratch.width=slot.width;scratch.height=slot.height;
@@ -219,11 +219,11 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     scratchPen.clearRect(0,0,slot.width,slot.height);scratchPen.drawImage(r.element,0,0,slot.width,slot.height);source=scratch;
    }
    gl.texSubImage2D(gl.TEXTURE_2D,0,slot.x,slot.y,gl.RGBA,gl.UNSIGNED_BYTE,source);
-   revisions.set(r.id,r.revision);return slot.width*slot.height;
+   revisions.set(r.textureId??r.id,r.revision);return slot.width*slot.height;
   }
   return {
-   kind:'webgl2',atlasPixels:packed.area,atlasMembers:required.length,
-   needsRebuild:()=>(registry.gpuRecords??registry.records).some(r=>r.visible&&!packed.slots.has(r.id)),
+   kind:'webgl2',atlasPixels:packed.area,atlasMembers:sizes.size,
+   needsRebuild:()=>(registry.gpuRecords??registry.records).some(r=>r.visible&&!packed.slots.has(r.textureId??r.id)),
    prime(){
     // Keep native source surfaces visible during initial uploads and
     // spread the texture work across normal animation frames.

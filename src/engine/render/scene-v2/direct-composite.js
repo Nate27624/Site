@@ -8,15 +8,18 @@ export function projectPartQuad(parentGeometry,local){
 const same=(a,b)=>a?.length===b?.length&&a.every((v,i)=>Math.abs(v-b[i])<1e-5);
 export function createDirectComposite(parent,provider,graph){
  const parts=provider?.parts?.();if(!parts?.length||parts.some(p=>!p.source?.width||!p.source?.height||typeof p.quad!=='function'))return null;
- const children=parts.map((part,i)=>({id:parent.id+'#'+part.id,element:part.source,definition:parent.definition,root:null,registered:true,
-  w:part.source.width,h:part.source.height,revision:0,geometryRevision:0,partOrder:i,part,visible:false}));
+ const textureKeys=new Map();
+ const children=parts.map((part,i)=>{
+  if(!textureKeys.has(part.source))textureKeys.set(part.source,parent.id+'/texture-'+i);
+  return {id:parent.id+'#'+part.id,textureId:textureKeys.get(part.source),element:part.source,definition:parent.definition,root:null,registered:true,
+  w:part.source.width,h:part.source.height,revision:0,geometryRevision:0,partOrder:i,part,visible:false};});
  function synchronize(){
   let changed=false;const frame=provider.frame();
   for(const child of children){
    const local=child.part.quad(frame),geometry=projectPartQuad(parent.geometry,local),order=child.z!==parent.z||child.localZ!==parent.localZ||child.nestedZ!==parent.nestedZ||child.order!==parent.order;
-   const visible=child.visible!==parent.visible;
-   if(order||visible||child.alpha!==parent.alpha||child.grade!==parent.grade||!same(child.geometry,geometry)){
-    Object.assign(child,{geometry,parentLocal:local,z:parent.z,localZ:parent.localZ,nestedZ:parent.nestedZ,order:parent.order,visible:parent.visible,alpha:parent.alpha,grade:parent.grade,effects:null});
+   const alpha=parent.alpha*Math.max(0,Math.min(1,child.part.alpha?.(frame)??1)),shown=parent.visible&&(child.part.visible?.(frame)??true)&&alpha>0,visible=child.visible!==shown;
+   if(order||visible||child.alpha!==alpha||child.grade!==parent.grade||!same(child.geometry,geometry)){
+    Object.assign(child,{geometry,parentLocal:local,z:parent.z,localZ:parent.localZ,nestedZ:parent.nestedZ,order:parent.order,visible:shown,alpha,grade:parent.grade,effects:null});
     child.geometryRevision++;graph.geometryChanged(child,{order,visible});changed=true;
    }
   }

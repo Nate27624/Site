@@ -61,7 +61,7 @@ function toggle(id,label){
 }
 const motion=toggle('realm-motion','Observatory and room animations');
 const sprite=createSceneSurfaceRegistry({stage,lookup:$,visuals,defaults,toggle,compactRaster,
- splitPond,cropFallBody,lazyContext,holdSurface,requestRepaint:clock.invalidate,effects:runtimeOptions.effects});
+ splitPond,cropFallBody,lazyContext,holdSurface,requestRepaint:clock.invalidate,effects:runtimeOptions.effects,directComposites:!!sceneV2Profile(runtimeOptions.batch)?.directComposites&&runtimeOptions.gpu!=='1'});
 function oval(x,y,w,h,fill,stroke=null,l=1){
  g.beginPath();g.ellipse(x,y,w,h,0,0,tau);
  if(fill){g.fillStyle=fill;g.fill()}

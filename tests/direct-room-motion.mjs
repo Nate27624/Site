@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {attachRetainedRoomMotion} from '../src/engine/render/scene-v2/direct-motion.js';
+import {createRoomVisualPainter} from '../src/engine/render/paint-room-visual.js';
+import {registerVisualSurface,visualComposite,onVisualCompositeTransform,onVisualPaint} from '../src/engine/render/visual-paint-signal.js';
+const c={width:260,height:241,hidden:false},ctx={setTransform(){},clearRect(){},save(){},restore(){}},draws=[],moves=[],paints=[];registerVisualSurface(c);
+const o={id:'petals',c,w:260,h:241,density:1,ctx,draw(t,a){draws.push([t,a]);}};
+o.retainedMotion=attachRetainedRoomMotion(o,()=>({parts:[{id:'one',source:{width:6,height:3},quad:()=>[0,0,1,0,0,1,1,1]}],frame:(t,a)=>({t,a})}));
+const graphProvider=visualComposite(c),off=onVisualCompositeTransform(x=>moves.push(x)),offPaint=onVisualPaint(x=>paints.push(x));
+const paint=createRoomVisualPainter({setContext(){},revealVisual(){},profiling:false,costs:{}});paint(o,0,100);assert.deepEqual(draws,[[0,100]]);assert.deepEqual(paints,[c]);
+graphProvider.setActive(true);paint(o,1,1);paint(o,2,2);assert.deepEqual(draws,[[0,100]]);assert.deepEqual(moves,[c,c]);assert.deepEqual(graphProvider.frame(),{t:2,a:2});assert.equal(o.retainedMotion.stats().directFrames,2);
+graphProvider.setActive(false);assert.deepEqual(draws,[[0,100],[2,2]]);assert.deepEqual(paints,[c,c]);graphProvider.setActive(false);assert.equal(draws.length,2);off();offPaint();
+console.log('Room-owned retained motion publishes geometry only, and native fallback redraws the exact latest pose.');

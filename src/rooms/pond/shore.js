@@ -1,3 +1,4 @@
+import {petalPose,createPetalMotion} from './petal-motion.js';
 export const petalsDirtyRect=Object.freeze([0,48,240,190]);
 import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {notifyVisualPaint} from "../../engine/render/visual-paint-signal.js";
@@ -195,9 +196,8 @@ sprite('pond-petals','Cherry tree • drifting petals',[152,393,123,186],t=>{
 });
 sprite('petals','',[0,0,260,241],(t,a)=>{
  for(let i=0;i<20;i++){
-  if(i>7&&a>3)break;
-  const f=i>7?Math.min(1,a/2.6):((t*.11+i*.62)%1);
-  g.globalAlpha=sin(f*PI);g.save();g.translate(25+i*31%190+18*sin(i+5*f),54+i%3*13+f*149);g.rotate(t+i);oval(0,0,3,1.5,'#ffd4ec');g.restore();
+  const pose=petalPose(i,t,a);if(!pose.visible)break;
+  g.globalAlpha=pose.alpha;g.save();g.translate(pose.x,pose.y);g.rotate(pose.angle);oval(0,0,3,1.5,'#ffd4ec');g.restore();
  }
-},'blossom-tree',{dirtyRect:petalsDirtyRect});
+},'blossom-tree',{dirtyRect:petalsDirtyRect,retainedMotion:createPetalMotion});
 }

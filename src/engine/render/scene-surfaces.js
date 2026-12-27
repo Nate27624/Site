@@ -1,3 +1,4 @@
+import {attachRetainedRoomMotion} from './scene-v2/direct-motion.js';
 import {canvas2D} from "./canvas-context.js";
 import {hostCropStyle,rocketExhaustCrop} from './host-crop.js';
 import {registerVisualSurface} from './visual-paint-signal.js';
@@ -9,8 +10,8 @@ import {createPondHostSurfaces} from '../../rooms/pond/pond-host-surfaces.js';
 // Hosted visuals explicitly inherit placement from their parent; room-specific
 // multi-surface layout is delegated to the room, not mixed with registration.
 export function createSceneSurfaceRegistry({stage,lookup,visuals,defaults,toggle,compactRaster,
- splitPond,cropFallBody,lazyContext,holdSurface,requestRepaint,effects}){
- return function sprite(id,label,box,draw,host=null,{dirtyRect=null}={}){
+ splitPond,cropFallBody,lazyContext,holdSurface,requestRepaint,effects,directComposites=false}){
+ return function sprite(id,label,box,draw,host=null,{dirtyRect=null,retainedMotion=null}={}){
   const c=document.createElement('canvas'),[, ,w,h]=box;
   registerVisualSurface(c);
   const density=host==='koi-pond'||compactRaster?1:2;
@@ -43,5 +44,6 @@ export function createSceneSurfaceRegistry({stage,lookup,visuals,defaults,toggle
    presentationSurfaces:[c,...(pond?.surfaces||[])],syncPresentation:pond?.syncPresentation,
    preservePrimary:pond?.preservePrimary,get fallDepth(){return pond?.fallDepth}});
   if(pond?.pondSurface)c.addEventListener('contextrestored',()=>{visual.bankPainted=false;visual.painted=NaN;visual.next=0;requestRepaint();});
+  if(directComposites&&retainedMotion)try{visual.retainedMotion=attachRetainedRoomMotion(visual,retainedMotion);}catch(error){console.warn('Using native room motion',id,error);}
  };
 }

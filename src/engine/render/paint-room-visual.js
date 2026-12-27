@@ -1,10 +1,15 @@
-import {notifyVisualPaint} from './visual-paint-signal.js';
+import {notifyVisualPaint,notifyVisualCompositeTransform} from './visual-paint-signal.js';
 
 // A visual's source owns its pixels. The frame driver advances its state;
 // this adapter handles exactly one paint and publishes the completed source.
 export function createRoomVisualPainter({setContext,revealVisual,overridePaints=new Map(),profiling,costs}){
- return function paint(o,time,age){
+ return function paint(o,time,age,forceNative=false){
   const {id,c,w}=o;
+  const motion=o.retainedMotion;
+  if(motion){
+   motion.update(time,age);motion.restore??=()=>paint(o,motion.time,motion.age,true);
+   if(motion.active&&!forceNative){motion.markDirect();revealVisual(o);notifyVisualCompositeTransform(c);return;}
+  }
   const override=overridePaints.get(id);
   if(override){override(time,age);revealVisual(o);notifyVisualPaint(c);return;}
   const g=o.ctx;setContext(g);
@@ -20,7 +25,7 @@ export function createRoomVisualPainter({setContext,revealVisual,overridePaints=
    if(!preservePrimary)g.clearRect(0,0,w,c.height/o.density);
   }
   g.save();g.lineJoin='round';g.lineCap='round';const started=profiling?performance.now():0;
-  o.draw(time,age);g.restore();revealVisual(o);if(!preservePrimary)notifyVisualPaint(c,o.paintDirtyRect);
+  o.draw(time,age);g.restore();motion?.markNative();revealVisual(o);if(!preservePrimary)notifyVisualPaint(c,o.paintDirtyRect);
   if(!profiling)return;
   const elapsed=performance.now()-started;
   const p=costs[id]||(costs[id]={ms:0,max:0,n:0,pixels:c.width*c.height});
