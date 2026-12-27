@@ -9,7 +9,7 @@ const noOp=()=>{};
 export function createSceneV2Presentation({stage,mode}){
  const profile=sceneV2Profile(mode),full=profile.scope==='full',progressive=!!profile.progressiveStartup,incremental=progressive&&profile.backend==='2d';
  if(profile.priority)interactionClock(stage);
- let width=profile.width,height=Math.round(width*9/16),resized=false;
+ let width=profile.width,height=Math.round(width*9/16),resized=false,viewportWidth=innerWidth,viewportHeight=innerHeight;
  function sizeWorld(){
   if(incremental){const next=boundedWorldRaster(profile.width,innerWidth,innerHeight);width=next.width;height=next.height;}
   else if(full)height=Math.max(1,Math.round(width*innerHeight/innerWidth));
@@ -19,7 +19,15 @@ export function createSceneV2Presentation({stage,mode}){
  let frames=0,drawCalls=0,uploads=0,cacheBuildDraws=0,maxMs=0,totalMs=0,setupMs=0,readyAt=null,failure=null;
  const style=document.createElement('style');
  style.textContent='[data-scene-v2-source]{opacity:0!important} #layered-pond-frog-hit:focus-visible,#layered-pond-turtle-hit:focus-visible{z-index:2001!important} [data-scene-v2-scope=full][data-scene-v2=active] #layered-player-fx{z-index:1212!important}';
- if(full){stage.dataset.sceneV2Scope='full';globalThis.addEventListener('resize',()=>resized=true);}
+ if(full){
+  stage.dataset.sceneV2Scope='full';
+  const invalidateViewport=()=>resized=true;
+  globalThis.addEventListener('resize',invalidateViewport);
+  globalThis.visualViewport?.addEventListener('resize',invalidateViewport);
+  // The browser may update CSS stage dimensions after its resize event
+  // (or omit the event on an emulated orientation change).
+  if(globalThis.ResizeObserver)new ResizeObserver(invalidateViewport).observe(stage);
+ }
  if(profile.nativeFlow){stage.dataset.sceneV2NativeFlow='true';style.textContent+=' [data-scene-v2-native-flow=true][data-scene-v2=active] #layered-water-flow{z-index:1212!important}';}
  if(progressive){
   // One actual presentation target from the first painted source. A
@@ -76,13 +84,21 @@ export function createSceneV2Presentation({stage,mode}){
   if(!ready&&!progressive)return;
   if(!ready&&progressive&&!stage.querySelector('#layered-house')?.naturalWidth)return;
   if(full){
+   // Compare the actual CSS viewport on the scene clock. A lost or late
+   // resize event must not leave a portrait-sized target in landscape.
+   if(innerWidth!==viewportWidth||innerHeight!==viewportHeight){
+    viewportWidth=innerWidth;viewportHeight=innerHeight;resized=true;
+   }
    if(resized){resized=false;if(registry){
     if(incremental&&canvas){
-     const rect=stage.getBoundingClientRect();
+     const rect=stage.getBoundingClientRect(),oldWidth=width,oldHeight=height;
      sizeWorld();
      Object.assign(canvas.style,{left:-rect.left+'px',top:-rect.top+'px',width:innerWidth+'px',height:innerHeight+'px'});
-     backend.dispose();canvas.width=width;canvas.height=height;registry.resize(width,height);
-     backend=createCanvasSceneBackend(canvas,registry);if(!backend){fail('Canvas resize failed');return;}
+     if(width!==oldWidth||height!==oldHeight){
+      backend.dispose();canvas.width=width;canvas.height=height;
+      backend=createCanvasSceneBackend(canvas,registry);if(!backend){fail('Canvas resize failed');return;}
+     }
+     registry.resize(width,height);
      lastPaint=-Infinity;lastSerial=-1;graphResizes++;
     }else{restore();lastRebuild=ms;return;}
    }}

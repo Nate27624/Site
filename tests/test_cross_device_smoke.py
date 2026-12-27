@@ -96,6 +96,7 @@ def run(browser,name,w,h,dpr,touch,reduced):
     # Playwright's mobile emulation flag is unsupported by Firefox.
     if touch and engine!='firefox':options['is_mobile']=True
     context=browser.new_context(**options);context.add_init_script(WATCH)
+    if os.environ.get('REALM_TEST_NO_RESIZE_EVENT')=='1':context.add_init_script("window.addEventListener('resize',e=>e.stopImmediatePropagation(),{capture:true})")
     if os.environ.get("REALM_DIAGNOSE_CANVAS")=="1":context.add_init_script(DRAW_DIAGNOSTICS)
     try:
         page=context.new_page();errors=[];console_errors=[];requests=[];cache='initial'
@@ -134,10 +135,10 @@ def run(browser,name,w,h,dpr,touch,reduced):
             verify(page)
             if touch:
                 page.set_viewport_size({'width':h,'height':w})
-                page.wait_for_timeout(450)
+                page.wait_for_function("""()=>{const c=document.querySelector('#realm-v2-scene'),r=c?.getBoundingClientRect();return r&&Math.abs(r.x)<2&&Math.abs(r.y)<2&&Math.abs(r.width-innerWidth)<2&&Math.abs(r.height-innerHeight)<2;}""",timeout=3000)
                 verify(page)
                 page.set_viewport_size({'width':w,'height':h})
-                page.wait_for_timeout(450)
+                page.wait_for_function("""()=>{const c=document.querySelector('#realm-v2-scene'),r=c?.getBoundingClientRect();return r&&Math.abs(r.x)<2&&Math.abs(r.y)<2&&Math.abs(r.width-innerWidth)<2&&Math.abs(r.height-innerHeight)<2;}""",timeout=3000)
                 verify(page)
             assert not errors,errors
             print(engine,name,cache,'active; bounded full viewport; feed/menu passed',flush=True)

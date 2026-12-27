@@ -50,6 +50,7 @@ jobs:
         env:
           REALM_BUILD_DIR: _site
           REALM_BROWSER: ${{ matrix.browser }}
+          REALM_TEST_NO_RESIZE_EVENT: "1"
         run: |
           set -o pipefail
           mkdir -p _validation
