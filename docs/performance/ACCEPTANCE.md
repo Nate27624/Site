@@ -197,3 +197,68 @@ renderer is no longer active at the end of each scenario. The original
 source/hook tests remain separate; they cannot count as this release
 check. More interactions will migrate to this mode as their actual
 production-facing assertions are established.
+
+## Cross-device matrix and evidence ledger (December 27)
+
+One codebase, one geometry model, one bounded world renderer. Device
+adaptation is based on the actual viewport and cost budget, not OS name.
+Do not silently switch to a different scene on Windows or mobile.
+
+| Axis | Required representative checks |
+|---|---|
+| Desktop | 1280×720 DPR 1; 1536×791 DPR 2.5 (reported laptop); ultrawide 2560×1080 |
+| Touch | 768×1024 DPR 2 tablet; 390×844 DPR 3 phone; portrait and landscape changes |
+| Motion/accessibility | Normal and reduced motion; keyboard, mouse and touch; no lost pointer or inputs |
+| Browser engine | Chromium first, then Firefox and WebKit semantic correctness; actual device feedback remains necessary |
+| Render budget | Full viewport coverage, bounded internal pixel area across aspect ratios; no hidden native fallback; preserve original artwork and source order |
+| Time | Cold and warm startup through actual presentation, sustained mouse movement, idle, real touch feed/menu, post-motion/menu interruption, and worst frame gaps |
+| Fidelity | Essential ambient art must actually progress during continuous pointer input; native waterfall clocks continue; active interactions retain their original intent |
+
+The cross-device experiment uses a 360,000-pixel world-raster budget and
+retains the current 800×412 backing at the reported laptop dimensions.
+A portrait phone uses 390×844 rather than allowing a tall viewport to
+inflate the backing beyond a million pixels. The CSS presentation still
+covers the full viewport. This is a candidate constraint to validate
+against art quality and observed performance, not a fixed final design.
+
+Keep these tests separate:
+
+- Browser correctness: exact staged JS/CSS and shared renderer, real
+  interactions, source membership, no fallback, resizing and reduced motion.
+- Desktop performance: repeated actual Chromium presentation events, not
+  RAF callback frequency or isolated microbenchmark.
+- Touch performance: actual trusted taps on the pond/menu and idle/startup,
+  not synthetic mouse FPS on a phone. Full release needs comparable repeated
+  measurements and tails, not an exploratory two-pair sample.
+- Ambient fidelity: compare the authored dynamic source and actual world
+  crop at separate times during continuous input; readback is isolated from
+  the timing benchmark.
+- Physical devices: observe ordinary use on the affected Windows laptop
+  and confirm Mac/phone behavior before claiming cross-device success.
+  A lab correctness pass does not certify hardware FPS.
+
+The full 20-run [baseline/candidate comparison](results/2026-12-27-formal.md)
+failed the release gate: movement improved substantially while warm idle and
+long presentation gaps remained poor. Keep the current live site unchanged.
+The separately preserved experiments are documented as measured outcomes,
+not deployed improvements:
+
+- [Persistent graph lifecycle and warm-idle A/B](https://github.com/Nate27624/Site/blob/performance/persistent-graph-recovery/docs/performance/results/2026-12-27-persistent-graph.md):
+  fixes repeated rebuild/fallback and touch resize; warm idle regressed,
+  so isolated pending the actual rendering improvements.
+- [Bounded cross-device renderer checks](https://github.com/Nate27624/Site/blob/performance/persistent-device-budget-experiment/docs/performance/results/2026-12-27-device-budget.md):
+  staged interaction and geometry evidence; touch presentation matrix pending.
+- [Ambient progress observed during movement](https://github.com/Nate27624/Site/blob/performance/ambient-continuity-experiment/docs/performance/results/2026-12-27-ambient-fidelity.md):
+  previous responsive builds froze five ambient visuals; prototype restores
+  observed progress, but separate measured smoothness is required.
+- [Viewer-only kitchen archive](https://github.com/Nate27624/Site/blob/performance/viewer-kitchen-recovery/docs/performance/results/2026-12-27-kitchen-viewer-archive.md):
+  separates visitor and authoring data; cold startup faster, warm overall
+  readiness slower, so not promoted as a general startup win.
+- [One visible publication diagnostic](https://github.com/Nate27624/Site/blob/performance/one-publication-experiment/docs/performance/results/2026-12-27-one-publication.md):
+  preserved pixels but shifted expensive deferred canvas work into
+  synchronous drawing. Rejected as a speed fix.
+
+Next evidence targets immutable retained art, source-damage-only redraws,
+and the combined cross-device lifecycle plus ambient progression. Reconcile
+performance with visual fidelity before promoting. Publish the same tested
+artifact only after the full verification, not a rebuild or a best-case run.
