@@ -14,7 +14,8 @@ try:
             page=b.new_page(viewport={"width":w,"height":h},device_scale_factor=dpr,reduced_motion="reduce")
             errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
             page.goto(f"http://127.0.0.1:{server.server_port}/?view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite-lab&canvas2d=scene",wait_until="domcontentloaded",timeout=120000)
-            page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=120000)
+            page.wait_for_function("['active','native-fallback'].includes(document.querySelector('#layered-stage')?.dataset.sceneV2)",timeout=90000)
+            assert page.evaluate("document.querySelector('#layered-stage').sceneV2Stats().active"),page.evaluate("document.querySelector('#layered-stage').sceneV2Stats().failure")
             state=page.evaluate("""()=>{const s=document.querySelector('#layered-stage'),c=document.querySelector('#realm-v2-scene'),sky=document.querySelector('#layered-sky');
               return {alpha:c.getContext('webgl2').getContextAttributes().alpha,skyHidden:sky.hasAttribute('data-scene-v2-source'),skyRect:sky.getBoundingClientRect().toJSON(),world:[c.width,c.height],atlas:s.sceneV2Stats().atlasPixels,active:s.sceneV2Stats().active};}""")
             assert state["alpha"] is False and state["skyHidden"] and state["active"],state

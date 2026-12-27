@@ -12,7 +12,7 @@ from renderer_acceptance import artifact, server_for
 # additionally verify exact pixels, invalidation and memory/workload costs.
 PROBE = """(() => {
 const stride=34, recordStride=68;
-const rows=new Map();let enabled=false,frames=0,rebuilds=0,world=[];
+const rows=new Map();let enabled=false,frames=0,rebuilds=0,world=[],allBounds=null;
 function bounds(data,o,w,h) {
  const a=data[o+14],b=data[o+15],c=data[o+16],d=data[o+17];
  if(c<=a||d<=b||data[o+18]<=0) return null;
@@ -34,16 +34,18 @@ window.realmObserveStaticRunFrame=(ordered,data,w,h,rebuild)=>{
   const r=ordered[i],id=r.id,o=i*recordStride;
   const bytes=data.slice(o,o+recordStride),boxes=[bounds(data,o,w,h),bounds(data,o+stride,w,h)].filter(Boolean);
   const footprint=boxes.reduce((a,b)=>a+area(b),0);
+  const frameBox=boxes.reduce(combine,null);allBounds=combine(allBounds,frameBox);
   const current=rows.get(id);
-  if(!current){rows.set(id,{id,index:i,label:r.definition?.id??r.element.dataset?.kitchenPart??r.element.dataset?.motion??r.element.id??id,seen:1,geometryChanges:0,textureChanges:0,orderChanges:0,revision:r.revision,bytes,firstBoxes:boxes,footprint,peakArea:footprint,box:boxes.reduce(combine,null),visible:r.visible});continue;}
+  if(!current){rows.set(id,{id,index:i,label:r.definition?.id??r.element.dataset?.kitchenPart??r.element.dataset?.motion??r.element.id??id,seen:1,geometryChanges:0,textureChanges:0,orderChanges:0,revision:r.revision,bytes,firstBoxes:boxes,footprint,peakArea:footprint,box:frameBox,unionBox:frameBox,visible:r.visible});continue;}
   current.seen++;
   if(current.index!==i)current.orderChanges++;
   if(current.revision!==r.revision)current.textureChanges++;
   if(current.bytes.some((v,j)=>v!==bytes[j]))current.geometryChanges++;
+  current.unionBox=combine(current.unionBox,frameBox);
   current.revision=r.revision;current.bytes=bytes;current.peakArea=Math.max(current.peakArea,footprint);
  }
 };
-window.realmStartStaticProbe=()=>{rows.clear();frames=0;rebuilds=0;enabled=true;};
+window.realmStartStaticProbe=()=>{rows.clear();frames=0;rebuilds=0;allBounds=null;enabled=true;};
 window.realmStopStaticProbe=()=>{
  enabled=false;const entries=[...rows.values()].sort((a,b)=>a.index-b.index).map(({bytes,revision,...rest})=>rest);
  const runs=[];let run=[];
@@ -59,7 +61,11 @@ window.realmStopStaticProbe=()=>{
   if(e.footprint)run.push(e);
  }
  flush();
- return {frames,rebuilds,world,entries,runs};
+ const pad=Math.ceil(Math.max(world[0],world[1])*.05);
+ const guarded=allBounds?[Math.max(0,allBounds[0]-pad),Math.max(0,allBounds[1]-pad),
+   Math.min(world[0],allBounds[2]+pad),Math.min(world[1],allBounds[3]+pad)]:null;
+ return {frames,rebuilds,world,entries,runs,allBounds,guardedBounds:guarded,
+   guardedPixelSavings:world[0]*world[1]-area(guarded)};
 };
 })();"""
 
@@ -67,17 +73,21 @@ p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--root", type=Path, required=True)
 p.add_argument("--out", type=Path, required=True)
 p.add_argument("--seconds", type=float, default=6)
+p.add_argument("--all-shapes", action="store_true", help="Include mobile and ultrawide for conservative world bounding estimates")
+p.add_argument("--extra-query", default="", help="Append optional query settings to both probe phases")
 a = p.parse_args()
 server = server_for(a.root.resolve())
 result = {"artifact": artifact(a.root), "softwareGL": True, "samples": []}
 try:
     with sync_playwright() as pw:
         b = pw.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
-        for label,w,h,dpr in [("windows",1536,791,2.5),("mac-narrow",709,775,2)]:
+        shapes=[("windows",1536,791,2.5),("mac-narrow",709,775,2)]
+        if a.all_shapes: shapes += [("mobile",390,844,3),("ultrawide",2560,1080,1)]
+        for label,w,h,dpr in shapes:
             page=b.new_page(viewport={"width":w,"height":h},device_scale_factor=dpr)
             errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
             page.add_init_script(PROBE)
-            page.goto(f"http://127.0.0.1:{server.server_port}/?view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite-lab",wait_until="domcontentloaded",timeout=120000)
+            page.goto(f"http://127.0.0.1:{server.server_port}/?view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite-lab{a.extra_query}",wait_until="domcontentloaded",timeout=120000)
             page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=120000)
             r=page.locator("#layered-stage").bounding_box()
             page.mouse.move(r["x"]+r["width"]*.48,r["y"]+r["height"]*.63)
@@ -97,7 +107,7 @@ try:
             total=sum(e["peakArea"] for e in data["entries"])
             stable=sum(e["footprint"] for e in data["entries"] if e["seen"]==data["frames"] and not (e["geometryChanges"] or e["textureChanges"] or e["orderChanges"]))
             viable=[r for r in data["runs"] if r["savings"]>0]
-            print(label,{"frames":data["frames"],"area":total,"stable":stable,"positiveRuns":len(viable),"estimatedSavings":sum(r["savings"] for r in viable),"best":sorted(viable,key=lambda r:-r["savings"])[:6]},flush=True)
+            print(label,{"frames":data["frames"],"area":total,"stable":stable,"world":data["world"],"bounds":data["allBounds"],"guardedPixelSavings":data["guardedPixelSavings"],"positiveRuns":len(viable),"estimatedSavings":sum(r["savings"] for r in viable),"best":sorted(viable,key=lambda r:-r["savings"])[:6]},flush=True)
             page.close()
         b.close()
 finally:

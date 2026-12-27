@@ -41,8 +41,9 @@ with TemporaryDirectory(prefix="realm-opaque-sky-",dir=root.parent) as temp:
         ("  if(failed||document.hidden)return;","""  if(failed||document.hidden)return;
   if(profile.opaqueSky){
    const sky=stage.querySelector('#layered-sky');
-   if(!sky||sky.hidden||sky.complete&&!sky.naturalWidth){fail('Opaque sky unavailable');return;}
-   if(!sky.complete||!sky.naturalWidth)return;
+   if(!sky||sky.hidden){fail('Opaque sky unavailable');return;}
+   if(!sky.getAttribute('src')||!sky.complete)return;
+   if(!sky.naturalWidth){fail('Opaque sky unavailable');return;}
   }"""),
     ])
     edit("source-registry.js",[

@@ -561,3 +561,18 @@ version-pinned workflow diff from the exact approved main workflow,
 verifies artifact hashes and preserves all old public routes. It does
 not publish. The user has not authorized a replacement preview in
 this turn.
+
+### Opaque sky consolidation: not selected
+
+Lab b037d30dd761 vertically integrates the static opaque sky into
+the existing single WebGL output (no extra surface). Four real
+viewport shapes use alpha:false, hide only the source sky while
+retained rendering is active, and restore it on fallback. Actual
+same-pose mean 1.5632/255, >10 difference 3.673%; atlas at the
+Windows geometry increases from 8.45M to 9.55M pixels. In three
+counterbalanced software GL workload pairs, median moving
+draws/s 5.09→4.43, p95 callback 600→783 ms, p95 input 709→849 ms.
+Two of three moving pairs regress. Parked 5.59→5.19 draws/s;
+no compelling startup advantage. Reject the opaque sky strategy.
+The diagnostic remains reproducible and fallback was confirmed.
+Raw `results/retained-opaque-sky-{proof,workload,same-pose}-20261227.json`.

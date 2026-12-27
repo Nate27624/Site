@@ -1,0 +1,144 @@
+{
+  "artifact": {
+    "revision": "b037d30dd761",
+    "main": "src/app/main.b037d30dd761.js",
+    "style": "src/styles/site.b037d30dd761.css",
+    "main_sha256": "1583d71121410ea0cb8d94334e3793ba1daf263b812fdfe18d38587ff29f1876",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "softwareGL": true,
+  "samples": [
+    {
+      "viewport": [
+        1536,
+        791,
+        2.5
+      ],
+      "before": {
+        "alpha": false,
+        "skyHidden": true,
+        "skyRect": {
+          "x": -0.015625,
+          "y": 0,
+          "width": 1536,
+          "height": 791,
+          "top": 0,
+          "right": 1535.984375,
+          "bottom": 791,
+          "left": -0.015625
+        },
+        "world": [
+          2203,
+          1134
+        ],
+        "atlas": 9530566,
+        "active": true
+      },
+      "after": {
+        "reason": "Opaque sky unavailable",
+        "sources": 0,
+        "skyHidden": true
+      },
+      "errors": []
+    },
+    {
+      "viewport": [
+        709,
+        775,
+        2
+      ],
+      "before": {
+        "alpha": false,
+        "skyHidden": true,
+        "skyRect": {
+          "x": 0,
+          "y": 0,
+          "width": 709,
+          "height": 775,
+          "top": 0,
+          "right": 709,
+          "bottom": 775,
+          "left": 0
+        },
+        "world": [
+          1418,
+          1550
+        ],
+        "atlas": 9498183,
+        "active": true
+      },
+      "after": {
+        "reason": "Opaque sky unavailable",
+        "sources": 0,
+        "skyHidden": true
+      },
+      "errors": []
+    },
+    {
+      "viewport": [
+        1920,
+        720,
+        1
+      ],
+      "before": {
+        "alpha": false,
+        "skyHidden": true,
+        "skyRect": {
+          "x": 0,
+          "y": -0.015625,
+          "width": 1920,
+          "height": 720,
+          "top": -0.015625,
+          "right": 1920,
+          "bottom": 719.984375,
+          "left": 0
+        },
+        "world": [
+          1920,
+          720
+        ],
+        "atlas": 9530566,
+        "active": true
+      },
+      "after": {
+        "reason": "Opaque sky unavailable",
+        "sources": 0,
+        "skyHidden": true
+      },
+      "errors": []
+    },
+    {
+      "viewport": [
+        390,
+        844,
+        3
+      ],
+      "before": {
+        "alpha": false,
+        "skyHidden": true,
+        "skyRect": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "top": 0,
+          "right": 390,
+          "bottom": 844,
+          "left": 0
+        },
+        "world": [
+          1074,
+          2325
+        ],
+        "atlas": 13185354,
+        "active": true
+      },
+      "after": {
+        "reason": "Opaque sky unavailable",
+        "sources": 0,
+        "skyHidden": true
+      },
+      "errors": []
+    }
+  ]
+}
