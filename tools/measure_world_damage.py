@@ -5,6 +5,7 @@ import argparse,json,math,statistics,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import artifact,server_for
+from plan_static_bands import solve
 from benchmark_scene import INIT, trusted_window, stats as frame_stats
 p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True);a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
 info=artifact(a.root);assert info['revision'],info
@@ -48,9 +49,24 @@ try:
         ratios=sorted(x['ratio'] for x in rows)
         stats.append({'phase':phase,'tile':size,'count':len(rows),'meanArea':statistics.mean(ratios),'p95Area':ratios[min(len(ratios)-1,int(len(ratios)*.95))],'meanReplay':statistics.mean(x['replaySources'] for x in rows)})
      data.update(shape=shape,mode=mode,summaries=stats,errors=errors,unprofiledMoving=pacing_stats,trustedInput={k:pacing[k] for k in ('issued','delivered','untrusted')},beforeStats=before_stats,afterStats=k.evaluate('k=>k.bistroCompositeStats()'))
+     # Only known fixed art is eligible in the strict bound. Observed
+     # stability is reported separately and is not an ownership claim.
+     known={'layered-house','layered-kitchen-foundation','layered-dome','legacy-backing','layered-dome-crown','layered-dome-harness','layered-deck-underside','layered-lounge-media-bay','layered-lounge-wii-console','layered-lounge-snes-console','layered-cherry-soil','layered-cherry-soil-apron','layered-pond-bank-weathering','layered-study-rug','layered-garden-carpet','layered-garden-table','layered-lab-lining','layered-lab-mat','layered-lab-shadow','layered-lab-drawers','layered-lab-bin','layered-lab-planter','layered-gallery-print','layered-desk-keyboard-left','layered-portrait','layered-lounge-books','layered-lab-shelf','layered-spillway','layered-water-body','layered-tree-roots','layered-stair-rail-left','layered-stair-rail-right','layered-rug','layered-workstation','layered-desk-monitors'}
+     changed={t['id'] for t in data['sourceTotals'] if t['paints']}
+     plans={}
+     for scope in ('known-fixed','observed-stable'):
+      rows=[]
+      for item in data['inventory']:
+       if not item['everVisible']:continue
+       fixed=item['visible'] and item['id'] not in changed and not item['animation'] and item['axis'] and (scope=='observed-stable' or item['id'] in known)
+       rows.append(dict(uid=item['uid'],id=item['id'],order=item['order'],rect=item['envelope'],fixed=fixed))
+      rows+=data['barriers']
+      rows.sort(key=lambda r:r['order'])
+      plans[scope]=solve(rows)
+     data['staticBandPlans']=plans
      assert any(r['id']=='legacy-backing' and r['registered'] for r in data['inventory']),data['inventory']
      result['samples'].append(data);(a.out/'results.json').write_text(json.dumps(result,indent=2)+'\n')
-     print(shape,mode,'visible',data['visible'],'damage',[(x['phase'],x['tile'],round(x['meanArea'],3),round(x['meanReplay'],1)) for x in stats if x['tile']==32],flush=True)
+     print(shape,mode,'bands',[(k,p['fixed'],p['plates'],p['netSurfaceSavings']) for k,p in plans.items()]);print(shape,mode,'visible',data['visible'],'damage',[(x['phase'],x['tile'],round(x['meanArea'],3),round(x['meanReplay'],1)) for x in stats if x['tile']==32],flush=True)
     finally:page.close()
   b.close()
 finally:server.shutdown();server.server_close()
