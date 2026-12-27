@@ -55,7 +55,7 @@ export function createSceneV2Presentation({stage,mode}){
   if(profile.backend!=='2d')backend=createGpuSceneBackend(canvas,registry,()=>fail('WebGL context lost'));
   if(!backend){
    if(profile.backend!=='2d'&&!keepTarget){canvas.remove();canvas=makeCanvas();}
-   backend=createCanvasSceneBackend(canvas,registry);
+   backend=createCanvasSceneBackend(canvas,registry,{immutableRuns:mode==='scene-v2-full-responsive-2d'});
    if(!canvas.hasAttribute('data-context-watched')){
     canvas.dataset.contextWatched='true';canvas.addEventListener('contextlost',()=>fail('Canvas context lost'),{once:true});
    }

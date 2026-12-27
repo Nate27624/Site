@@ -3,6 +3,7 @@
 The fixture deliberately overlaps translucent layers and exercises geometry,
 visibility, ordering, reaction-source changes, and the end of the interaction.
 """
+import os
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -24,7 +25,7 @@ try:
         page = browser.new_page()
         page.route(url, lambda r: r.fulfill(status=200, content_type='text/html', body='<!doctype html><title>Replay fixture</title>'))
         page.goto(url)
-        result = page.evaluate("""async()=> {
+        result = page.evaluate("""async(immutableRuns)=> {
             const {createCanvasSceneBackend}=await import('/src/engine/render/scene-v2/canvas-backend.js');
             const W=160,H=96;
             const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
@@ -61,7 +62,7 @@ try:
             for(const r of records)paint(r,0);
             const output=canvas(W,H),reference=canvas(W,H);
             const registry={records};
-            const optimized=createCanvasSceneBackend(output,registry);
+            const optimized=createCanvasSceneBackend(output,registry,{immutableRuns});
             const exact=createCanvasSceneBackend(reference,registry);
             let misses=0,largestMean=0,largestDelta=0,localFrames=0,localDraws=0;
             function compare(frame,localized) {
@@ -97,7 +98,7 @@ try:
             const pixels=optimized.cacheStats().pixels;
             optimized.dispose();exact.dispose();
             return {misses,largestMean,largestDelta,localFrames,localDraws,pixels,released:optimized.cacheStats().pixels};
-        }""")
+        }""",os.environ.get("REALM_TEST_IMMUTABLE_RUNS")=="1")
         assert result['misses'] == 0, result
         assert result['localFrames'] >= 45, result
         assert result['pixels'] <= 160*96*2 and result['released'] == 0, result

@@ -41,7 +41,7 @@ function orderedRuns(records,history){
 // additional browser layers. The normal path builds one run per frame.
 // A localized reaction can build up to four runs in its small bounds,
 // preserving the same overall cache budget.
-export function createCanvasSceneBackend(canvas,registry){
+export function createCanvasSceneBackend(canvas,registry,{immutableRuns=false}={}){
  const ctx=canvas2D(canvas);if(!ctx)return null;
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';
  const history=new Map(),caches=new Map();let cachedPixels=0;
@@ -92,7 +92,7 @@ export function createCanvasSceneBackend(canvas,registry){
    if(run.source)drawSource(ctx,run.source);
    else{
     ctx.resetTransform();ctx.globalAlpha=1;ctx.filter='none';
-    ctx.drawImage(caches.get(run.key).canvas,x,y);
+    ctx.drawImage(caches.get(run.key).image,x,y);
    }
   }
   ctx.restore();
@@ -100,13 +100,23 @@ export function createCanvasSceneBackend(canvas,registry){
  }
  function release(key){
   const c=caches.get(key);if(!c)return;
-  cachedPixels-=c.w*c.h;c.canvas.width=c.canvas.height=0;caches.delete(key);
+  cachedPixels-=c.w*c.h;
+  if(c.bitmap)c.image.close();else c.image.width=c.image.height=0;
+  caches.delete(key);
  }
  function build(run,box){
-  const cache=document.createElement('canvas');cache.width=box.w;cache.height=box.h;
+  const useBitmap=immutableRuns&&typeof OffscreenCanvas==='function'&&typeof OffscreenCanvas.prototype.transferToImageBitmap==='function';
+  const cache=useBitmap?new OffscreenCanvas(box.w,box.h):document.createElement('canvas');
+  cache.width=box.w;cache.height=box.h;
   const g=canvas2D(cache);if(!g)return 0;
   for(const r of run.records)drawSource(g,r,box.x,box.y);
-  caches.set(run.key,{...box,canvas:cache});cachedPixels+=box.w*box.h;
+  // Static runs are immutable snapshots; never ask the visible renderer
+  // to synchronize the same retained Canvas2D command stream every frame.
+  let image=cache,bitmap=false;
+  if(useBitmap){
+   try{image=cache.transferToImageBitmap();bitmap=true;cache.width=cache.height=0;}catch{/* retain the original canvas */}
+  }
+  caches.set(run.key,{...box,image,bitmap});cachedPixels+=box.w*box.h;
   return run.records.length;
  }
  return {
@@ -132,7 +142,7 @@ export function createCanvasSceneBackend(canvas,registry){
     for(const run of runs){
      const retained=caches.get(run.key);
      if(retained){
-      ctx.resetTransform();ctx.globalAlpha=1;ctx.filter='none';ctx.drawImage(retained.canvas,retained.x,retained.y);draws++;
+      ctx.resetTransform();ctx.globalAlpha=1;ctx.filter='none';ctx.drawImage(retained.image,retained.x,retained.y);draws++;
      }else for(const r of run.records){drawSource(ctx,r);draws++;}
     }
    }
