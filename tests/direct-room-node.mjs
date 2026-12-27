@@ -30,3 +30,5 @@ const {snapCssQuad}=await import('../src/engine/render/scene-v2/direct-room-node
 const cssView={left:0,top:0,width:600,height:400};
 assert.deepEqual(snapCssQuad([133.24,163.92,1105.04,163.92,133.24,579.84,1105.04,579.84],cssView,1500,1000),[132.5,165,1105,165,132.5,580,1105,580]);
 const oblique=[2,3,100,4,1,54,99,55];assert.equal(snapCssQuad(oblique,cssView,1500,1000),oblique);
+const transformed=[10.3,24.2,130.3,24.2,10.3,64.2,130.3,64.2];
+assert.deepEqual(snapCssQuad(transformed,cssView,600,400,{a:1.2,d:1,e:0,f:0,ox:20,oy:0}),[10,24,130,24,10,64,130,64]);

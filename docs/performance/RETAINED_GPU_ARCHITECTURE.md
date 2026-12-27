@@ -449,3 +449,20 @@ native-sampling source comparisons passed. Snap is enabled only on the
 experimental retained-composite profiles and dedicated diagnostics; the
 public test and native-quality baseline remain pinned. User's physical
 Windows frame rate is still unverified.
+
+### Transformed registrations and physical pixel comparison
+
+On the same `966e5ba22097` artifact and actual 3840×1978 screenshot size,
+unsnapped mean 3.0943/255, fraction >10 12.1277%; snapped .7291/255,
+1.3538%. This confirms the earlier CSS-size capture finding on device-size
+pixels: 76% mean reduction, 89% fewer high-difference pixels, not just a
+screenshot scaling artifact. The widened observatory dome uses a CSS
+axis-scale around a fixed origin; it must snap the untransformed paint box
+before applying that scale. An isolated actual dome screenshot found
+exact .330, final-edge snap .380, pre-transform snap .305/255. Preserve
+nonzero individual transforms' measured poses, and retain rotated quads.
+This further reduced the full physical same-pose mean to .6985/255 and
+fraction >10 to 1.222%; bounded CSS capture improved 1.4638→1.4386 and
+3.839%→3.727%. Exact staged `44d260c90453` again passed all 17 trusted
+interactions; the seven-case native-sampling fixture passed. Still an
+engineering candidate, not a strict visual pass or Windows FPS proof.

@@ -57,8 +57,20 @@ export function directBistroProjection({element,style,angle,parent,view,width,he
 // Chromium paints ordinary unrotated CSS image/canvas rectangles at
 // snapped CSS-pixel edges, even on a fractional device pixel ratio. The
 // retained backend must match that registration, not snap GPU pixels.
-export function snapCssQuad(geometry,view,width,height){
+export function snapCssQuad(geometry,view,width,height,transform=null){
  const sx=width/view.width,sy=height/view.height;
  if(!geometry||Math.abs(geometry[1]-geometry[3])>.0001||Math.abs(geometry[0]-geometry[4])>.0001)return geometry;
+ if(transform){
+  const {a,d,e,f,ox,oy}=transform;
+  if(!(a>0&&d>0))return geometry;
+  const l=geometry[0]/sx+view.left,t=geometry[1]/sy+view.top,r=geometry[2]/sx+view.left,b=geometry[5]/sy+view.top;
+  // CSS scales/translates the already rasterized local box. Snap its
+  // original edges before applying the axis transform, not afterwards.
+  const x=l-(1-a)*ox-e,y=t-(1-d)*oy-f;
+  const x0=Math.round(x),y0=Math.round(y),x1=Math.round(x+(r-l)/a),y1=Math.round(y+(b-t)/d);
+  const left=(x0+(1-a)*ox+e-view.left)*sx,right=(x0+ox+a*(x1-x0-ox)+e-view.left)*sx;
+  const top=(y0+(1-d)*oy+f-view.top)*sy,bottom=(y0+oy+d*(y1-y0-oy)+f-view.top)*sy;
+  return [left,top,right,top,left,bottom,right,bottom];
+ }
  return geometry.map((value,i)=>i%2===0?(Math.round(value/sx+view.left)-view.left)*sx:(Math.round(value/sy+view.top)-view.top)*sy);
 }

@@ -92,7 +92,21 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
    r.bistroProof=!!bistro&&geometry.every((value,i)=>Math.abs(value-bistro[i])<=.08);r.bistroKey=bistroKey;
    if(r.bistroProof)geometry=bistro;
   }
-  if(snapNativeGeometry)geometry=snapCssQuad(geometry,view,width,height);
+  if(snapNativeGeometry){
+   // Nonzero individual transforms can move the compositor's already
+   // rasterized source; preserve their exact measured pose. For an axis
+   // matrix use the pre-transform CSS box (e.g. the widened dome).
+   const rotate=rotation(style.rotate),scale=style.scale&&style.scale!=='none'?style.scale.split(' ').map(parseFloat):[1,1];
+   const translate=style.translate&&style.translate!=='none'?style.translate.split(' ').map(parseFloat):[0,0];
+   if(!rotate&&scale.every(n=>n===1)&&translate.every(n=>n===0)){
+    const transform=style.transform,matrix=transform&&transform!=='none'&&transform!=='matrix(1, 0, 0, 1, 0, 0)'?new globalThis.DOMMatrixReadOnly(transform):null;
+    if(!matrix||matrix.isIdentity)geometry=snapCssQuad(geometry,view,width,height);
+    else if(matrix.is2D&&Math.abs(matrix.b)<1e-5&&Math.abs(matrix.c)<1e-5){
+     const [ox,oy]=style.transformOrigin.split(' ').map(parseFloat);
+     if(Number.isFinite(ox)&&Number.isFinite(oy))geometry=snapCssQuad(geometry,view,width,height,{a:matrix.a,d:matrix.d,e:matrix.e,f:matrix.f,ox,oy});
+    }
+   }
+  }
   return {z,localZ,nestedZ,inRange,visible,alpha:Number.isFinite(alpha)?Math.max(0,Math.min(1,alpha)):1,
    effects:sharpGpu?sourceEffects(style):null,
    geometry,w,h};
