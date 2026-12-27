@@ -1,0 +1,35 @@
+{
+  "baselineWorkflowSha256": "ce6bb1780223839f20bbc9a6e95bcb51443cc18af619ffb371dd3f44db532af2",
+  "proposalWorkflowSha256": "ac148c9d9f3ffd5c2e2dcae317e6c709287720bef0665de49de8fe9cfa62b1f6",
+  "oldFileCount": 1032,
+  "newFileCount": 1409,
+  "addedFileCount": 377,
+  "missing": [],
+  "changed": [],
+  "unexpected": [],
+  "routes": {
+    ".": {
+      "revision": "7a362467cfc5",
+      "main": "src/app/main.7a362467cfc5.js",
+      "style": "src/styles/site.7a362467cfc5.css"
+    },
+    "beta": {
+      "revision": "ef6faca7a12d",
+      "main": "src/app/main.ef6faca7a12d.js",
+      "style": "src/styles/site.ef6faca7a12d.css"
+    },
+    "gpu": {
+      "revision": "57afa6454963",
+      "main": "src/app/main.57afa6454963.js",
+      "style": "src/styles/site.57afa6454963.css"
+    },
+    "next": {
+      "revision": "383e47980e0d",
+      "main": "src/app/main.383e47980e0d.js",
+      "style": "src/styles/site.383e47980e0d.css"
+    }
+  },
+  "newRedirect": "<!doctype html><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex\"><meta http-equiv=\"refresh\" content=\"0;url=../next/?view=full&amp;render=light&amp;input=frame&amp;kitchenMasonry=baked&amp;batch=scene-v2-sharp-gpu-composite&amp;canvas2d=scene\"><title>Performance test</title><a href=\"../next/?view=full&amp;render=light&amp;input=frame&amp;kitchenMasonry=baked&amp;batch=scene-v2-sharp-gpu-composite&amp;canvas2d=scene\">Open performance test</a>",
+  "deploymentPerformed": false,
+  "embeddedSmokePassed": true
+}
