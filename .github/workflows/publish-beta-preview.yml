@@ -32,7 +32,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: b857bf9e9a4093303164d66af1dc30e502d2362f
+          ref: a6eb4aba6e295b34c78b93bffa7011c01f146dcd
           path: candidate
           persist-credentials: false
       - uses: actions/configure-pages@v5
@@ -55,7 +55,7 @@ jobs:
           assert a['revision']=='7a362467cfc5',a
           assert hashlib.sha256((root/a['main']).read_bytes()).hexdigest()=='6d49fbceac81110bca5126256d5a97cd44007e20ee679882fbd1dceddea7b390'
           assert hashlib.sha256((root/a['style']).read_bytes()).hexdigest()=='b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969'
-          assert b['revision']=='b05b8949e14a',b
+          assert b['revision']=='ef6faca7a12d',b
           assert not (root/'beta').exists()
           shutil.copytree(preview,root/'beta')
           assert json.loads((root/'build-info.json').read_text())==a
@@ -81,12 +81,14 @@ jobs:
               page.on('pageerror',lambda e:errors.append(str(e)))
               page.on('response',lambda r:errors.append(str(r.status)+' '+r.url) if r.status>=400 and not r.url.endswith('favicon.ico') else None)
               page.goto(f'http://127.0.0.1:{server.server_port}/beta/try/',wait_until='domcontentloaded')
-              page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=90000)
-              assert page.evaluate("document.documentElement.dataset.realmBuild")=='b05b8949e14a'
+              page.wait_for_function("document.querySelector('#layered-stage')?.dataset.scenePainted==='true'",timeout=90000)
+              assert page.evaluate("document.querySelector('#layered-stage').dataset.surfacePresentation")=="native"
+              assert page.evaluate("document.documentElement.dataset.sceneRender")=="detail"
+              assert page.evaluate("document.documentElement.dataset.realmBuild")=='ef6faca7a12d'
               page.mouse.move(550,400)
               page.wait_for_function("!document.querySelector('#layered-player').hidden")
               assert not errors,errors
-              print('Beta nested route ready, player visible, no asset/page errors:',page.url)
+              print('Sharp native beta nested route ready, player visible, no asset/page errors:',page.url)
               browser.close()
           finally:
             server.shutdown();server.server_close()
