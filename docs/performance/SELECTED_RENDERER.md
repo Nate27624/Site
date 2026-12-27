@@ -74,18 +74,41 @@ submissions in all three hosted pairs (median 4.84→5.60/s), plus startup
 and input tails. It is explicitly opt-in and merits physical feedback,
 not an assumed universal default.
 
-### Qualified isolated startup candidate
+### Preferred isolated Windows ordinary-use candidate
 
-[Prepared native cutouts](https://github.com/Nate27624/Site/commit/92d107cd037996d956d6fdfe40810647f97ad737)
-(runtime 383e47980e0d) replaces seven compact-scene synchronous source readbacks
-with a lossless, verified prepared image set and CPU-backed copy surfaces.
-It is a separate candidate, not the clean default. Cold scene ready median
-7.02→4.50 s, GPU active 10.57→8.65 s on matched software GL; warm numbers
-are mixed. Steady draw rates are similar; moving input p95 worsened about 9%
-vs the clean candidate. Exact native tile/channel comparisons, 71 unit
-checks, trusted interactions, context loss, and staged smoke pass. Full same
-pose mean 1.3627/255, 3.5023% >10, strict visual gate remains open.
-Use a candidate preview only, pending ordinary physical Windows feedback.
+[Prepared native cutouts](https://github.com/Nate27624/Site/tree/performance/prepared-cutouts-candidate)
+at commit `a4e9433d747cce4d0f20317fe9854757708f05e4`
+(runtime `383e47980e0d`) replaces seven compact-scene synchronous
+source readbacks with a lossless verified prepared image set and
+CPU-backed scene copy surfaces. Same shared renderer, same authored
+motion and 2.5M pixel cap; native fallback remains intact.
+Compared with the clean research candidate the moving result was
+mixed, but the relevant comparison is the exact previously shared
+GPU trial `57afa6454963`. Three matched hosted Linux ordinary
+movement visits improved median submissions 3.98→5.65/s and
+activation 17.41→9.46 s; fixed original-input p95 659→464 ms.
+
+On a real hosted Windows OS with Chrome 159 forced to SwiftShader,
+three ordinary moving pairs all improve throughput (median
+1.53→2.15/s), source uploads/draw 1,027,821→409,258, and
+activation 50.96→26.70 s. Two fixed-count pairs account for
+all 120 original source events each, with source-input p95
+992→488 ms. [Windows evidence](https://github.com/Nate27624/Site/actions/runs/52078959958).
+The actual Windows nested production/native fallback and forced
+WebGL2 routes pass. This is not hardware Intel FPS certification.
+
+Exact native tile/channel comparisons, 71 unit checks, 17 trusted
+interactions, four device shapes, context loss and staged smoke
+pass; full same-pose mean 1.3627/255 and 3.5023% >10, strict visual
+gate remains open. First visible player arrived much earlier on
+the Linux startup replay, but early-input source tails during load
+were worse in both cold/warm comparisons. The Windows-specific
+startup replay is being repeated with explicit failure evidence.
+
+Keep this as the preferred ordinary-use test, not an automatic
+default or a physical-device performance claim. The clean branch
+continues to hold common architecture plus experimental evidence;
+other shader/cache/crop candidates are isolated or held.
 
 ## Release gate
 

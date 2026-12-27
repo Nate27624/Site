@@ -1,0 +1,330 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "383e47980e0d",
+      "main": "src/app/main.383e47980e0d.js",
+      "style": "src/styles/site.383e47980e0d.css",
+      "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "b621fa269278",
+      "main": "src/app/main.b621fa269278.js",
+      "style": "src/styles/site.b621fa269278.css",
+      "main_sha256": "5db40548477c8985850f18aba2b5732b1a96e8ea17732b4e291701857dc18449",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "case": "noncanonical-complete-dome",
+  "fixedClock": false,
+  "visits": [
+    {
+      "width": 310,
+      "height": 52,
+      "mode": "original",
+      "reads": 1,
+      "paint": {
+        "ms": 809,
+        "max": 809,
+        "n": 1,
+        "pixels": 16120,
+        "totalMs": 809
+      },
+      "artifact": "baseline",
+      "round": 1,
+      "errors": []
+    },
+    {
+      "width": 310,
+      "height": 52,
+      "mode": "native-fallback",
+      "reads": 1,
+      "paint": {
+        "ms": 228.70000000018626,
+        "max": 228.70000000018626,
+        "n": 1,
+        "pixels": 16120,
+        "totalMs": 228.70000000018626
+      },
+      "artifact": "candidate",
+      "round": 1,
+      "errors": []
+    },
+    {
+      "width": 310,
+      "height": 52,
+      "mode": "native-fallback",
+      "reads": 1,
+      "paint": {
+        "ms": 154.79999999981374,
+        "max": 154.79999999981374,
+        "n": 1,
+        "pixels": 16120,
+        "totalMs": 154.79999999981374
+      },
+      "artifact": "candidate",
+      "round": 2,
+      "errors": []
+    },
+    {
+      "width": 310,
+      "height": 52,
+      "mode": "original",
+      "reads": 1,
+      "paint": {
+        "ms": 149.29999999981374,
+        "max": 149.29999999981374,
+        "n": 1,
+        "pixels": 16120,
+        "totalMs": 149.29999999981374
+      },
+      "artifact": "baseline",
+      "round": 2,
+      "errors": []
+    },
+    {
+      "width": 310,
+      "height": 52,
+      "mode": "original",
+      "reads": 2,
+      "paint": {
+        "ms": 135.74999999981372,
+        "max": 319.79999999981374,
+        "n": 2,
+        "pixels": 16120,
+        "totalMs": 435.09999999962747
+      },
+      "artifact": "baseline",
+      "round": 3,
+      "errors": []
+    },
+    {
+      "width": 310,
+      "height": 52,
+      "mode": "native-fallback",
+      "reads": 1,
+      "paint": {
+        "ms": 108.09999999962747,
+        "max": 108.09999999962747,
+        "n": 1,
+        "pixels": 16120,
+        "totalMs": 108.09999999962747
+      },
+      "artifact": "candidate",
+      "round": 3,
+      "errors": []
+    }
+  ],
+  "pairs": [
+    {
+      "a": [
+        "baseline",
+        1
+      ],
+      "b": [
+        "candidate",
+        1
+      ],
+      "differentChannels": 414,
+      "maxDelta": 37,
+      "premulMean": 0.01826108110738092,
+      "premulOver10": 0.0012406947890818859
+    },
+    {
+      "a": [
+        "baseline",
+        1
+      ],
+      "b": [
+        "candidate",
+        2
+      ],
+      "differentChannels": 414,
+      "maxDelta": 37,
+      "premulMean": 0.01826108110738092,
+      "premulOver10": 0.0012406947890818859
+    },
+    {
+      "a": [
+        "baseline",
+        1
+      ],
+      "b": [
+        "baseline",
+        2
+      ],
+      "differentChannels": 414,
+      "maxDelta": 37,
+      "premulMean": 0.01826108110738092,
+      "premulOver10": 0.0012406947890818859
+    },
+    {
+      "a": [
+        "baseline",
+        1
+      ],
+      "b": [
+        "baseline",
+        3
+      ],
+      "differentChannels": 414,
+      "maxDelta": 37,
+      "premulMean": 0.01826108110738092,
+      "premulOver10": 0.0012406947890818859
+    },
+    {
+      "a": [
+        "baseline",
+        1
+      ],
+      "b": [
+        "candidate",
+        3
+      ],
+      "differentChannels": 414,
+      "maxDelta": 37,
+      "premulMean": 0.01826108110738092,
+      "premulOver10": 0.0012406947890818859
+    },
+    {
+      "a": [
+        "candidate",
+        1
+      ],
+      "b": [
+        "candidate",
+        2
+      ],
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    },
+    {
+      "a": [
+        "candidate",
+        1
+      ],
+      "b": [
+        "baseline",
+        2
+      ],
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    },
+    {
+      "a": [
+        "candidate",
+        1
+      ],
+      "b": [
+        "baseline",
+        3
+      ],
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    },
+    {
+      "a": [
+        "candidate",
+        1
+      ],
+      "b": [
+        "candidate",
+        3
+      ],
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    },
+    {
+      "a": [
+        "candidate",
+        2
+      ],
+      "b": [
+        "baseline",
+        2
+      ],
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    },
+    {
+      "a": [
+        "candidate",
+        2
+      ],
+      "b": [
+        "baseline",
+        3
+      ],
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    },
+    {
+      "a": [
+        "candidate",
+        2
+      ],
+      "b": [
+        "candidate",
+        3
+      ],
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    },
+    {
+      "a": [
+        "baseline",
+        2
+      ],
+      "b": [
+        "baseline",
+        3
+      ],
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    },
+    {
+      "a": [
+        "baseline",
+        2
+      ],
+      "b": [
+        "candidate",
+        3
+      ],
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    },
+    {
+      "a": [
+        "baseline",
+        3
+      ],
+      "b": [
+        "candidate",
+        3
+      ],
+      "differentChannels": 0,
+      "maxDelta": 0,
+      "premulMean": 0.0,
+      "premulOver10": 0.0
+    }
+  ]
+}

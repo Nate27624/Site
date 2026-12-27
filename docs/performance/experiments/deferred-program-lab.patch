@@ -1,0 +1,309 @@
+diff --git a/src/engine/render/scene-v2/gpu-backend.js b/src/engine/render/scene-v2/gpu-backend.js
+index 879cace..841a436 100644
+--- a/src/engine/render/scene-v2/gpu-backend.js
++++ b/src/engine/render/scene-v2/gpu-backend.js
+@@ -1,6 +1,7 @@
+ import {packAtlas} from './atlas-pack.js';
+ import {canvas2D} from '../canvas-context.js';
+ import {sceneOrder} from './retained-scene.js';
++import {beginParallelProgram} from './parallel-program.js';
+ 
+ // One texture atlas and one ordered GPU draw for the entire migrated
+ // scene. Authoring sources upload only when their paint revision changes.
+@@ -72,6 +73,7 @@ void main(){
+  }
+  color=t*vAlpha*(vRamp.y>vRamp.x?clamp((vLocal.x-vRamp.x)/(vRamp.y-vRamp.x),0.0,1.0):1.0);
+ }`;
++export function beginSceneGpuProgram(gl){return beginParallelProgram(gl,vertex,fragment,{deferWithoutExtension:true});}
+ function shader(gl,type,src){
+  const s=gl.createShader(type);if(!s)throw Error('GL shader allocation');
+  gl.shaderSource(s,src);gl.compileShader(s);
+@@ -166,11 +168,11 @@ export function sceneGpuContext(canvas,{sharpGpu=false,allowSoftwareGpu=false}={
+   return gl;
+  }catch{return null;}
+ }
+-export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false,cropImmutableAlpha=false}={},providedContext=null){
++export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false,cropImmutableAlpha=false}={},providedContext=null,providedProgram=null){
+  const init=performance.now(),setupPhases={inventoryMs:0,packingMs:0,programMs:0,textureMs:0,bindingsMs:0};
+  const gl=providedContext??sceneGpuContext(canvas,{sharpGpu,allowSoftwareGpu});
+  if(!gl)return null;
+- let prog,tex,buffer,vao,scratch=null,scratchPen=null;
++ let prog=providedProgram,tex,buffer,vao,scratch=null,scratchPen=null;
+  const dispose=()=>{
+   if(buffer)gl.deleteBuffer(buffer);if(vao)gl.deleteVertexArray(vao);
+   if(tex)gl.deleteTexture(tex);if(prog)gl.deleteProgram(prog);
+@@ -197,7 +199,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
+   const packed=packAtlas([...sizes.values()],{maxWidth:limit,maxHeight:limit,maxArea:Math.min(limit*limit,sharpGpu?16777216:8388608)});
+   setupPhases.packingMs=performance.now()-packStart;if(!packed)throw Error('Scene atlas exceeds GPU texture bounds');
+   for(const [key,size] of sizes)if(size.crop)packed.slots.get(key).crop=size.crop;
+-  const programStart=performance.now();prog=program(gl);setupPhases.programMs=performance.now()-programStart;
++  const programStart=performance.now();prog??=program(gl);setupPhases.programMs=performance.now()-programStart;
+   const textureStart=performance.now();tex=gl.createTexture();buffer=gl.createBuffer();vao=gl.createVertexArray();
+   if(!tex||!buffer||!vao)throw Error('GL resource allocation');
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
+diff --git a/src/engine/render/scene-v2/parallel-program.js b/src/engine/render/scene-v2/parallel-program.js
+new file mode 100644
+index 0000000..d1ef0ae
+--- /dev/null
++++ b/src/engine/render/scene-v2/parallel-program.js
+@@ -0,0 +1,45 @@
++// Start shader compilation while the authoritative native scene stays live.
++// Only the KHR nonblocking completion status is polled on frame boundaries.
++// https://registry.khronos.org/webgl/extensions/KHR_parallel_shader_compile/
++// A program is transferred to the renderer once; cancellation owns cleanup.
++export function beginParallelProgram(gl,vertex,fragment,{deferWithoutExtension=false}={}){
++ const extension=gl.getExtension('KHR_parallel_shader_compile');
++ if(!extension&&!deferWithoutExtension)return null;
++ let program=null,shaders=[],complete=false,disposed=false,claimed=false;
++ function dispose(){
++  if(disposed||claimed)return;
++  disposed=true;
++  for(const shader of shaders)gl.deleteShader(shader);
++  shaders=[];
++  if(program)gl.deleteProgram(program);
++  program=null;
++ }
++ try{
++  for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
++   const shader=gl.createShader(type);if(!shader)throw Error('GL shader allocation');
++   shaders.push(shader);gl.shaderSource(shader,source);gl.compileShader(shader);
++  }
++  program=gl.createProgram();if(!program)throw Error('GL program allocation');
++  for(const shader of shaders)gl.attachShader(program,shader);
++  gl.linkProgram(program);
++ }catch(error){dispose();throw error;}
++ function ready(){
++  if(disposed||claimed)return false;
++  // Without KHR the link check may still block. The lab only defers it
++  // until after independent graph preparation; do not call it nonblocking.
++  if(!extension)return true;
++  if(!complete)complete=!!gl.getProgramParameter(program,extension.COMPLETION_STATUS_KHR);
++  return complete;
++ }
++ function take(){
++  if(!ready())throw Error('GL program not ready for transfer');
++  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
++   const message=gl.getProgramInfoLog(program)||'GL program link';
++   dispose();throw Error(message);
++  }
++  for(const shader of shaders)gl.deleteShader(shader);
++  shaders=[];claimed=true;
++  const result=program;program=null;return result;
++ }
++ return {ready,take,dispose,parallel:!!extension};
++}
+diff --git a/src/engine/render/scene-v2/presentation.js b/src/engine/render/scene-v2/presentation.js
+index 404ff8f..e5011fd 100644
+--- a/src/engine/render/scene-v2/presentation.js
++++ b/src/engine/render/scene-v2/presentation.js
+@@ -1,7 +1,7 @@
+ import {onSceneFrameComplete} from '../../animation/frame-dispatcher.js';
+ import {createSceneSourceRegistry} from './source-registry.js';
+ import {createCanvasSceneBackend} from './canvas-backend.js';
+-import {createGpuSceneBackend,sceneGpuContext} from './gpu-backend.js';
++import {createGpuSceneBackend,sceneGpuContext,beginSceneGpuProgram} from './gpu-backend.js';
+ 
+ import {sceneV2Profile,boundedWorldRaster,sharpWorldRaster} from './profile.js';
+ import {interactionClock,sceneInputPriority} from './input-budget.js';
+@@ -18,7 +18,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
+  let registry=null,canvas=null,backend=null,pendingSetup=null,active=false,complete=false,finalPrepared=false,failed=false,lastSerial=-1,lastPaint=-Infinity,lastRebuild=-Infinity;
+  let graphPrepares=0,graphResizes=0;
+  let frames=0,drawCalls=0,uploads=0,cacheBuildDraws=0,uploadPixels=0,maxMs=0,totalMs=0,setupMs=0,setupWallMs=0,readyAt=null,failure=null;
+- let setupPhases={probeMs:0,graphMs:0,backendMs:0,primeCalls:0,primeSubmitMs:0,maxPrimeSubmitMs:0};
++ let setupPhases={probeMs:0,graphMs:0,backendMs:0,primeCalls:0,primeSubmitMs:0,maxPrimeSubmitMs:0,parallelShader:false,deferredShader:false,shaderSubmitMs:0,shaderWaitFrames:0,shaderReadyAt:null};
+  const style=document.createElement('style');
+  style.textContent='[data-scene-v2-source]{opacity:0!important} #layered-pond-frog-hit:focus-visible,#layered-pond-turtle-hit:focus-visible{z-index:2001!important} [data-scene-v2-scope=full][data-scene-v2=active] #layered-player-fx{z-index:1212!important}';
+  if(full){
+@@ -48,7 +48,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
+  }
+  function restore(){
+   // Reveal native sources and remove the target within one frame.
+-  if(pendingSetup){const gl=pendingSetup.accelerated;pendingSetup=null;gl?.getExtension('WEBGL_lose_context')?.loseContext();}
++  if(pendingSetup){const gl=pendingSetup.accelerated;pendingSetup.programWork?.dispose();pendingSetup=null;gl?.getExtension('WEBGL_lose_context')?.loseContext();}
+   delete stage.dataset.sceneV2Booting;registry?.dispose();registry=null;backend?.dispose();backend=null;
+   if(canvas){canvas.remove();canvas.width=canvas.height=0;canvas=null;}
+   if(profile.ceiling)document.documentElement.classList.remove('profile-static');
+@@ -69,11 +69,14 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
+   }
+   return true;
+  }
+- function finishPrepare(ms,{started,accelerated,keepTarget}){
++ function finishPrepare(ms,{started,accelerated,keepTarget,programWork=null}){
+   const backendStart=performance.now();
+   if(!canvas||!profile.sharpGpu&&!keepTarget)canvas=makeCanvas();
+-  if(profile.sharpGpu&&registry.unsupportedEffects.length){fail(registry.unsupportedEffects[0]);return;}
+-  if(profile.backend!=='2d')backend=createGpuSceneBackend(canvas,registry,()=>fail('WebGL context lost'),profile,accelerated);
++  if(profile.sharpGpu&&registry.unsupportedEffects.length){programWork?.dispose();fail(registry.unsupportedEffects[0]);return;}
++  let preparedProgram=null;
++  try{if(programWork)preparedProgram=programWork.take();}
++  catch(error){programWork?.dispose();fail(error);return;}
++  if(profile.backend!=='2d')backend=createGpuSceneBackend(canvas,registry,()=>fail('WebGL context lost'),profile,accelerated,preparedProgram);
+   if(!backend){
+    if(profile.sharpGpu){fail('Sharp GPU atlas allocation or initialization failed');return;}
+    if(profile.backend!=='2d'&&!keepTarget){canvas.remove();canvas=makeCanvas();}
+@@ -84,13 +87,13 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
+   }
+   if(!backend){fail('No scene compositor context');return;}
+   setupPhases.backendMs=performance.now()-backendStart;setupWallMs=performance.now()-started;
+-  setupMs=profile.splitSharpSetup?setupPhases.probeMs+setupPhases.graphMs+setupPhases.backendMs:setupWallMs;
++  setupMs=profile.splitSharpSetup?setupPhases.probeMs+setupPhases.graphMs+setupPhases.backendMs+setupPhases.shaderSubmitMs:setupWallMs;
+   stage.dataset.sceneV2=progressive?'starting':'priming';lastRebuild=ms;
+   active=false;lastSerial=-1;lastPaint=-Infinity;
+  }
+  function prepare(ms,keepTarget=false){
+   const started=performance.now();
+-  setupPhases={probeMs:0,graphMs:0,backendMs:0,primeCalls:0,primeSubmitMs:0,maxPrimeSubmitMs:0};
++  setupPhases={probeMs:0,graphMs:0,backendMs:0,primeCalls:0,primeSubmitMs:0,maxPrimeSubmitMs:0,parallelShader:false,deferredShader:false,shaderSubmitMs:0,shaderWaitFrames:0,shaderReadyAt:null};
+   sizeWorld();
+   let accelerated=null;
+   if(profile.sharpGpu){
+@@ -101,7 +104,11 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
+    // Keep the native picture and pointer available between independent
+    // startup tasks. Never accumulate context creation, DOM graph discovery,
+    // atlas allocation and the first upload batch in a single frame.
+-   pendingSetup={started,accelerated,keepTarget,next:'graph'};
++   pendingSetup={started,accelerated,keepTarget,next:'graph',programWork:null,shaderStarted:performance.now()};
++   const shaderStart=performance.now();
++   try{pendingSetup.programWork=beginSceneGpuProgram(accelerated);}
++   catch(error){fail(error);return;}
++   setupPhases.shaderSubmitMs=performance.now()-shaderStart;setupPhases.parallelShader=!!pendingSetup.programWork?.parallel;setupPhases.deferredShader=!!pendingSetup.programWork;
+    stage.dataset.sceneV2='preparing';lastRebuild=ms;return;
+   }
+   if(discoverRegistry(ms))finishPrepare(ms,{started,accelerated,keepTarget});
+@@ -113,6 +120,14 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
+    if(discoverRegistry(ms))setup.next='backend';
+    return;
+   }
++  if(setup.programWork){
++   try{if(!setup.programWork.ready()){
++    if(performance.now()-setup.shaderStarted>15000){fail('Parallel shader compilation timed out');return;}
++    setupPhases.shaderWaitFrames++;return;
++   }}
++   catch(error){fail(error);return;}
++   setupPhases.shaderReadyAt=performance.now();
++  }
+   pendingSetup=null;finishPrepare(ms,setup);
+  }
+  function frame(ms){
+diff --git a/tests/parallel-program.mjs b/tests/parallel-program.mjs
+new file mode 100644
+index 0000000..4fd323c
+--- /dev/null
++++ b/tests/parallel-program.mjs
+@@ -0,0 +1,42 @@
++import assert from 'node:assert/strict';
++import {beginParallelProgram} from '../src/engine/render/scene-v2/parallel-program.js';
++function fixture({available=true,linked=true,allocation=true}={}){
++ let complete=false,shaderCount=0,programCount=0;
++ const calls=[];
++ const gl={
++  VERTEX_SHADER:1,FRAGMENT_SHADER:2,LINK_STATUS:3,
++  getExtension(name){assert.equal(name,'KHR_parallel_shader_compile');return available?{COMPLETION_STATUS_KHR:4}:null;},
++  createShader(type){calls.push(['createShader',type]);return ++shaderCount;},
++  shaderSource(shader,source){calls.push(['source',shader,source]);},compileShader(shader){calls.push(['compile',shader]);},
++  createProgram(){return allocation?++programCount:null;},attachShader(program,shader){calls.push(['attach',program,shader]);},linkProgram(program){calls.push(['link',program]);},
++  getProgramParameter(program,param){calls.push(['parameter',program,param]);if(param===4)return complete;if(param===3){assert(complete,'Link status must not block before completion');return linked;}throw Error('Unexpected synchronous query');},
++  getProgramInfoLog(){return 'intentional link failure';},deleteShader(shader){calls.push(['deleteShader',shader]);},deleteProgram(program){calls.push(['deleteProgram',program]);}
++ };
++ return {gl,calls,finish(){complete=true;}};
++}
++{
++ const {gl,calls,finish}=fixture(),pending=beginParallelProgram(gl,'vertex','fragment');
++ assert(pending);assert(!calls.some(c=>c[0]==='parameter'));assert.equal(pending.ready(),false);
++ assert.throws(()=>pending.take(),/not ready/);assert(!calls.some(c=>c[0]==='parameter'&&c[2]===3));
++ finish();assert.equal(pending.ready(),true);assert.equal(pending.take(),1);pending.dispose();
++ assert.equal(calls.filter(c=>c[0]==='deleteShader').length,2);assert.equal(calls.filter(c=>c[0]==='deleteProgram').length,0);assert.throws(()=>pending.take(),/not ready/);
++}
++{
++ const {gl,calls}=fixture(),pending=beginParallelProgram(gl,'v','f');pending.dispose();pending.dispose();
++ assert.equal(calls.filter(c=>c[0]==='deleteShader').length,2);assert.equal(calls.filter(c=>c[0]==='deleteProgram').length,1);assert(!pending.ready());
++}
++{
++ const {gl,calls,finish}=fixture({linked:false}),pending=beginParallelProgram(gl,'v','f');finish();assert.throws(()=>pending.take(),/intentional link failure/);
++ assert.equal(calls.filter(c=>c[0]==='deleteProgram').length,1);assert.equal(calls.filter(c=>c[0]==='deleteShader').length,2);
++}
++{
++ const {gl,calls}=fixture({allocation:false});assert.throws(()=>beginParallelProgram(gl,'v','f'),/program allocation/);
++ assert.equal(calls.filter(c=>c[0]==='deleteShader').length,2);
++}
++assert.equal(beginParallelProgram(fixture({available:false}).gl,'v','f'),null);
++{
++ const {gl,calls,finish}=fixture({available:false}),pending=beginParallelProgram(gl,'v','f',{deferWithoutExtension:true});
++ assert(pending&&pending.parallel===false&&pending.ready());assert(!calls.some(c=>c[0]==='parameter'));
++ finish();assert.equal(pending.take(),1);assert(!calls.some(c=>c[0]==='parameter'&&c[2]===4));
++}
++console.log('Parallel shader ownership, nonblocking status, cancellation and fallback passed.');
+diff --git a/tools/check_parallel_program.py b/tools/check_parallel_program.py
+new file mode 100644
+index 0000000..e8b5810
+--- /dev/null
++++ b/tools/check_parallel_program.py
+@@ -0,0 +1,56 @@
++"""Real staged path with available or deliberately unavailable KHR extension.
++
++Check exact native-fallback safety, shader completion transfer, and trusted
++pointer movement. The unmodified browser may lack KHR; report that rather
++than masquerading the synchronous fallback as a parallel runtime pass.
++"""
++import argparse,json
++from pathlib import Path
++from playwright.sync_api import sync_playwright
++from renderer_acceptance import artifact,server_for
++p=argparse.ArgumentParser(description=__doc__)
++p.add_argument('--root',type=Path,required=True)
++p.add_argument('--out',type=Path,required=True)
++p.add_argument('--chrome-channel')
++p.add_argument('--emulated',action='store_true',help='Test-only completion-status emulation; not driver support/performance')
++p.add_argument('--deferred',action='store_true',help='Expect split link submission even without KHR')
++p.add_argument('--only-emulated',action='store_true',help='Run only the synthetic completion-status handoff case')
++a=p.parse_args()
++server=server_for(a.root.resolve())
++result={'artifact':artifact(a.root),'softwareGL':True,'samples':[]}
++try:
++ with sync_playwright() as pw:
++  b=pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'],**({'channel':a.chrome_channel} if a.chrome_channel else {}))
++  for case in (['emulated'] if a.only_emulated else ['available','denied','emulated'] if a.emulated else ['available','denied']):
++   deny=case=='denied';emulate=case=='emulated'
++   page=b.new_page(viewport={'width':1536,'height':791},device_scale_factor=2.5)
++   errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
++   page.add_init_script(("""(()=>{const denied=%s,emulated=%s,trace=window.programTrace={supported:false,emulated,extCalls:0,completionChecks:0,linkChecks:0,shaderChecks:0};
++ const proto=WebGL2RenderingContext.prototype,ext=proto.getExtension,get=proto.getProgramParameter,shader=proto.getShaderParameter;
++ proto.getExtension=function(name){if(name==='KHR_parallel_shader_compile'){trace.extCalls++;if(denied)return null;const result=ext.call(this,name);trace.supported=!!result;if(emulated){trace.completion=0x91B1;return {COMPLETION_STATUS_KHR:trace.completion};}trace.completion=result?.COMPLETION_STATUS_KHR;return result;}return ext.call(this,name);};
++ proto.getProgramParameter=function(program,param){if(param===trace.completion){trace.completionChecks++;if(emulated)return trace.completionChecks>=3;}if(param===this.LINK_STATUS)trace.linkChecks++;return get.call(this,program,param);};
++ proto.getShaderParameter=function(s,param){if(param===this.COMPILE_STATUS)trace.shaderChecks++;return shader.call(this,s,param);};
++})()""" % ('true' if deny else 'false','true' if emulate else 'false')))
++   page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite-lab&canvas2d=scene',wait_until='domcontentloaded',timeout=120000)
++   page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=120000)
++   r=page.locator('#layered-stage').bounding_box();page.mouse.move(r['x']+r['width']*.51,r['y']+r['height']*.62)
++   page.wait_for_function("document.querySelector('#layered-player')&&!document.querySelector('#layered-player').hidden",timeout=15000)
++   sample=page.evaluate("""()=>{const s=document.querySelector('#layered-stage'),v=s.sceneV2Stats();return {trace:programTrace,phases:v.setupPhases,active:v.active,backend:v.backend,failure:v.failure,frames:v.frames,graphPrepares:v.graphPrepares,readyAt:v.readyAt}}""")
++   sample.update(case=case,denied=deny,errors=errors.copy());result['samples'].append(sample)
++   a.out.parent.mkdir(parents=True,exist_ok=True);a.out.write_text(json.dumps(result,indent=2));print(sample,flush=True)
++   assert sample['active'] and not sample['failure'] and not errors and sample['trace']['extCalls']>0,sample
++   if (sample['trace']['supported'] or emulate) and not deny:
++    assert sample['phases']['parallelShader'] and sample['trace']['completionChecks']>0 and sample['phases']['shaderReadyAt'] is not None,sample
++    if emulate:assert sample['phases']['shaderWaitFrames']>=2 and sample['trace']['shaderChecks']==0,sample
++   else:
++    assert not sample['phases']['parallelShader'] and sample['trace']['completionChecks']==0,sample
++    if a.deferred:assert sample['phases']['deferredShader'] and sample['trace']['shaderChecks']==0 and sample['phases']['shaderReadyAt'] is not None,sample
++   # Force the real target context loss and verify the original source stack
++   # becomes visible, with the player continuing on the native scene.
++   page.evaluate("""()=>document.querySelector('#realm-v2-scene').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()""")
++   page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='native-fallback'",timeout=15000)
++   restored=page.evaluate("""()=>({maskCount:document.querySelectorAll('[data-scene-v2-source]').length,target:!!document.querySelector('#realm-v2-scene')})""")
++   assert restored=={'maskCount':0,'target':False},restored
++   sample['restored']=restored;a.out.write_text(json.dumps(result,indent=2));page.close()
++  b.close()
++finally:server.shutdown();server.server_close()
+diff --git a/tools/runtime-files.json b/tools/runtime-files.json
+index 9e0c1a0..3333c1e 100644
+--- a/tools/runtime-files.json
++++ b/tools/runtime-files.json
+@@ -241,6 +241,7 @@
+   "src/engine/render/dirty-motion-regions.js",
+   "src/engine/render/scene-v2/grade-cache.js",
+   "src/engine/render/scene-v2/gpu-backend.js",
++  "src/engine/render/scene-v2/parallel-program.js",
+   "src/engine/render/scene-v2/input-budget.js",
+   "src/engine/render/scene-v2/presentation.js",
+   "src/engine/render/scene-v2/profile.js",

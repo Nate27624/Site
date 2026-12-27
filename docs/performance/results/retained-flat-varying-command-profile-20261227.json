@@ -1,0 +1,1735 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "383e47980e0d",
+      "main": "src/app/main.383e47980e0d.js",
+      "style": "src/styles/site.383e47980e0d.css",
+      "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "b2ba8ed6dbfe",
+      "main": "src/app/main.b2ba8ed6dbfe.js",
+      "style": "src/styles/site.b2ba8ed6dbfe.css",
+      "main_sha256": "de126dc95d22d1153e8596a9deadad70b1ced83628bc338b23c58f23e7259bfc",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "softwareGL": true,
+  "diagnosticOnly": true,
+  "samples": [
+    {
+      "rows": [
+        {
+          "frame": 0,
+          "uploadSubmitMs": 5.700000001117587,
+          "uploadCalls": 70,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 62.535124
+        },
+        {
+          "frame": 1,
+          "uploadSubmitMs": 2.200000001117587,
+          "uploadCalls": 27,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0.09999999962747097,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 2,
+          "uploadSubmitMs": 7.400000000372529,
+          "uploadCalls": 65,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0.09999999962747097,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 3,
+          "uploadSubmitMs": 4.400000000372529,
+          "uploadCalls": 22,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 4,
+          "uploadSubmitMs": 4.2000000001862645,
+          "uploadCalls": 38,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 5,
+          "uploadSubmitMs": 2.599999999627471,
+          "uploadCalls": 11,
+          "clearSubmitMs": 0.20000000018626451,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 6,
+          "uploadSubmitMs": 12.30000000167638,
+          "uploadCalls": 51,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 7,
+          "uploadSubmitMs": 5.499999998137355,
+          "uploadCalls": 39,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 8,
+          "uploadSubmitMs": 7.8999999994412065,
+          "uploadCalls": 54,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 81.432277
+        },
+        {
+          "frame": 9,
+          "uploadSubmitMs": 6.400000000372529,
+          "uploadCalls": 27,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 10,
+          "uploadSubmitMs": 5.899999998509884,
+          "uploadCalls": 54,
+          "clearSubmitMs": 0.10000000055879354,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 11,
+          "uploadSubmitMs": 5.100000001490116,
+          "uploadCalls": 50,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 12,
+          "uploadSubmitMs": 1.900000000372529,
+          "uploadCalls": 12,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 13,
+          "uploadSubmitMs": 3.900000000372529,
+          "uploadCalls": 29,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 14,
+          "uploadSubmitMs": 9.799999999813735,
+          "uploadCalls": 42,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 15,
+          "uploadSubmitMs": 10.299999999813735,
+          "uploadCalls": 47,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 16,
+          "uploadSubmitMs": 9.600000000558794,
+          "uploadCalls": 33,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 62.79214
+        },
+        {
+          "frame": 17,
+          "uploadSubmitMs": 10.399999999441206,
+          "uploadCalls": 31,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 18,
+          "uploadSubmitMs": 6.5,
+          "uploadCalls": 62,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 19,
+          "uploadSubmitMs": 3.5000000009313226,
+          "uploadCalls": 34,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 20,
+          "uploadSubmitMs": 7.5,
+          "uploadCalls": 69,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 21,
+          "uploadSubmitMs": 2.2000000001862645,
+          "uploadCalls": 19,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 22,
+          "uploadSubmitMs": 10.799999999813735,
+          "uploadCalls": 55,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 23,
+          "uploadSubmitMs": 7.7000000001862645,
+          "uploadCalls": 40,
+          "clearSubmitMs": 0.09999999962747097,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 24,
+          "uploadSubmitMs": 1.5,
+          "uploadCalls": 15,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 53.016292
+        },
+        {
+          "frame": 25,
+          "uploadSubmitMs": 3.900000000372529,
+          "uploadCalls": 45,
+          "clearSubmitMs": 0.10000000055879354,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 26,
+          "uploadSubmitMs": 5.299999998882413,
+          "uploadCalls": 49,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 27,
+          "uploadSubmitMs": 3.199999999254942,
+          "uploadCalls": 49,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 28,
+          "uploadSubmitMs": 4.900000000372529,
+          "uploadCalls": 31,
+          "clearSubmitMs": 0.10000000055879354,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 29,
+          "uploadSubmitMs": 1.3999999994412065,
+          "uploadCalls": 27,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 30,
+          "uploadSubmitMs": 8.200000001117587,
+          "uploadCalls": 70,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 31,
+          "uploadSubmitMs": 2.7999999998137355,
+          "uploadCalls": 36,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 32,
+          "uploadSubmitMs": 10.400000000372529,
+          "uploadCalls": 29,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 59.425665
+        },
+        {
+          "frame": 33,
+          "uploadSubmitMs": 8.5,
+          "uploadCalls": 67,
+          "clearSubmitMs": 0.09999999962747097,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 34,
+          "uploadSubmitMs": 2.699999999254942,
+          "uploadCalls": 2,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        }
+      ],
+      "timerAvailable": true,
+      "disjoint": 0,
+      "pending": 0,
+      "queryErrors": [],
+      "errorChecks": [
+        {
+          "at": 5090.199999999255,
+          "ms": 0.20000000018626451,
+          "code": 0,
+          "active": false,
+          "sampling": false,
+          "frame": null
+        },
+        {
+          "at": 9382.399999999441,
+          "ms": 645,
+          "code": 0,
+          "active": false,
+          "sampling": false,
+          "frame": null
+        },
+        {
+          "at": 10052.099999999627,
+          "ms": 692.0999999996275,
+          "code": 0,
+          "active": true,
+          "sampling": false,
+          "frame": null
+        }
+      ],
+      "artifact": "baseline",
+      "phase": "parked",
+      "errors": [],
+      "active": true,
+      "summary": {
+        "frames": 35,
+        "gpuSamples": 5,
+        "gpuMedianMs": 62.535124,
+        "gpuP95Ms": 81.432277,
+        "uploadSubmitP95Ms": 10.799999999813735,
+        "drawSubmitP95Ms": 0.09999999962747097
+      }
+    },
+    {
+      "rows": [
+        {
+          "frame": 0,
+          "uploadSubmitMs": 9.500000000931323,
+          "uploadCalls": 69,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 96.137781
+        },
+        {
+          "frame": 1,
+          "uploadSubmitMs": 4.3999999994412065,
+          "uploadCalls": 38,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 2,
+          "uploadSubmitMs": 6.099999999627471,
+          "uploadCalls": 69,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 3,
+          "uploadSubmitMs": 5.199999999254942,
+          "uploadCalls": 69,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 4,
+          "uploadSubmitMs": 6.599999999627471,
+          "uploadCalls": 69,
+          "clearSubmitMs": 0.10000000055879354,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 5,
+          "uploadSubmitMs": 5.099999999627471,
+          "uploadCalls": 70,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 6,
+          "uploadSubmitMs": 6.2999999998137355,
+          "uploadCalls": 56,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 7,
+          "uploadSubmitMs": 2.599999999627471,
+          "uploadCalls": 17,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 8,
+          "uploadSubmitMs": 8.200000000186265,
+          "uploadCalls": 77,
+          "clearSubmitMs": 0.10000000055879354,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 56.154266
+        },
+        {
+          "frame": 9,
+          "uploadSubmitMs": 2.8999999994412065,
+          "uploadCalls": 38,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 10,
+          "uploadSubmitMs": 2.3999999994412065,
+          "uploadCalls": 16,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 11,
+          "uploadSubmitMs": 7.7000000001862645,
+          "uploadCalls": 66,
+          "clearSubmitMs": 0.09999999962747097,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 12,
+          "uploadSubmitMs": 2.5,
+          "uploadCalls": 28,
+          "clearSubmitMs": 0.10000000055879354,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 13,
+          "uploadSubmitMs": 1.7999999998137355,
+          "uploadCalls": 15,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 14,
+          "uploadSubmitMs": 6.099999999627471,
+          "uploadCalls": 64,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 15,
+          "uploadSubmitMs": 3.6000000005587935,
+          "uploadCalls": 49,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 16,
+          "uploadSubmitMs": 2.200000001117587,
+          "uploadCalls": 12,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 67.79028
+        },
+        {
+          "frame": 17,
+          "uploadSubmitMs": 6.3999999994412065,
+          "uploadCalls": 69,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 18,
+          "uploadSubmitMs": 3.3999999994412065,
+          "uploadCalls": 39,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 19,
+          "uploadSubmitMs": 6.099999999627471,
+          "uploadCalls": 69,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 20,
+          "uploadSubmitMs": 1.3999999994412065,
+          "uploadCalls": 12,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 21,
+          "uploadSubmitMs": 2.300000000745058,
+          "uploadCalls": 27,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 22,
+          "uploadSubmitMs": 2.7999999998137355,
+          "uploadCalls": 22,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 23,
+          "uploadSubmitMs": 5.2999999998137355,
+          "uploadCalls": 51,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 24,
+          "uploadSubmitMs": 3.599999999627471,
+          "uploadCalls": 39,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 55.827905
+        },
+        {
+          "frame": 25,
+          "uploadSubmitMs": 6.300000000745058,
+          "uploadCalls": 63,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 26,
+          "uploadSubmitMs": 3.7999999998137355,
+          "uploadCalls": 49,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 27,
+          "uploadSubmitMs": 1.2999999998137355,
+          "uploadCalls": 11,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 28,
+          "uploadSubmitMs": 5.499999999068677,
+          "uploadCalls": 47,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 29,
+          "uploadSubmitMs": 8.799999999813735,
+          "uploadCalls": 48,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 30,
+          "uploadSubmitMs": 6.5,
+          "uploadCalls": 56,
+          "clearSubmitMs": 0.10000000055879354,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 31,
+          "uploadSubmitMs": 2.700000001117587,
+          "uploadCalls": 45,
+          "clearSubmitMs": 0.10000000055879354,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 32,
+          "uploadSubmitMs": 3.900000000372529,
+          "uploadCalls": 32,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0.09999999962747097,
+          "instances": 782,
+          "gpuClearDrawMs": 48.004072
+        },
+        {
+          "frame": 33,
+          "uploadSubmitMs": 7.399999997578561,
+          "uploadCalls": 70,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 34,
+          "uploadSubmitMs": 3.099999999627471,
+          "uploadCalls": 24,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 35,
+          "uploadSubmitMs": 7.8999999994412065,
+          "uploadCalls": 65,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 36,
+          "uploadSubmitMs": 1.400000000372529,
+          "uploadCalls": 26,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 37,
+          "uploadSubmitMs": 6.599999999627471,
+          "uploadCalls": 70,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 38,
+          "uploadSubmitMs": 2.299999998882413,
+          "uploadCalls": 19,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 39,
+          "uploadSubmitMs": 1.8999999994412065,
+          "uploadCalls": 27,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 40,
+          "uploadSubmitMs": 6.300000000745058,
+          "uploadCalls": 69,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 66.082972
+        },
+        {
+          "frame": 41,
+          "uploadSubmitMs": 11.5,
+          "uploadCalls": 65,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        }
+      ],
+      "timerAvailable": true,
+      "disjoint": 0,
+      "pending": 0,
+      "queryErrors": [],
+      "errorChecks": [
+        {
+          "at": 5090.199999999255,
+          "ms": 0.20000000018626451,
+          "code": 0,
+          "active": false,
+          "sampling": false,
+          "frame": null
+        },
+        {
+          "at": 9382.399999999441,
+          "ms": 645,
+          "code": 0,
+          "active": false,
+          "sampling": false,
+          "frame": null
+        },
+        {
+          "at": 10052.099999999627,
+          "ms": 692.0999999996275,
+          "code": 0,
+          "active": true,
+          "sampling": false,
+          "frame": null
+        }
+      ],
+      "artifact": "baseline",
+      "phase": "moving",
+      "errors": [],
+      "active": true,
+      "summary": {
+        "frames": 42,
+        "gpuSamples": 6,
+        "gpuMedianMs": 61.118618999999995,
+        "gpuP95Ms": 96.137781,
+        "uploadSubmitP95Ms": 8.799999999813735,
+        "drawSubmitP95Ms": 0
+      }
+    },
+    {
+      "rows": [
+        {
+          "frame": 0,
+          "uploadSubmitMs": 1.599999999627471,
+          "uploadCalls": 25,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 63.718428
+        },
+        {
+          "frame": 1,
+          "uploadSubmitMs": 2.3999999994412065,
+          "uploadCalls": 19,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 2,
+          "uploadSubmitMs": 8.300000000745058,
+          "uploadCalls": 44,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 3,
+          "uploadSubmitMs": 5.7999999998137355,
+          "uploadCalls": 50,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 4,
+          "uploadSubmitMs": 4.2999999998137355,
+          "uploadCalls": 13,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 5,
+          "uploadSubmitMs": 7.099999999627471,
+          "uploadCalls": 69,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 6,
+          "uploadSubmitMs": 1.400000000372529,
+          "uploadCalls": 11,
+          "clearSubmitMs": 0.09999999962747097,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 7,
+          "uploadSubmitMs": 5.2000000001862645,
+          "uploadCalls": 69,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 8,
+          "uploadSubmitMs": 1.7999999998137355,
+          "uploadCalls": 27,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 53.098663
+        },
+        {
+          "frame": 9,
+          "uploadSubmitMs": 5.3999999994412065,
+          "uploadCalls": 46,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 10,
+          "uploadSubmitMs": 3.5,
+          "uploadCalls": 26,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 11,
+          "uploadSubmitMs": 6.7999999998137355,
+          "uploadCalls": 30,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0.10000000055879354,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 12,
+          "uploadSubmitMs": 12.999999999068677,
+          "uploadCalls": 58,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 13,
+          "uploadSubmitMs": 6.099999998696148,
+          "uploadCalls": 55,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 14,
+          "uploadSubmitMs": 7.099999999627471,
+          "uploadCalls": 25,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 15,
+          "uploadSubmitMs": 11.200000001117587,
+          "uploadCalls": 70,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 16,
+          "uploadSubmitMs": 1.5,
+          "uploadCalls": 23,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 61.617062
+        },
+        {
+          "frame": 17,
+          "uploadSubmitMs": 5.800000000745058,
+          "uploadCalls": 59,
+          "clearSubmitMs": 0.10000000055879354,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 18,
+          "uploadSubmitMs": 4.5,
+          "uploadCalls": 22,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 19,
+          "uploadSubmitMs": 1.7000000001862645,
+          "uploadCalls": 27,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0.09999999962747097,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 20,
+          "uploadSubmitMs": 6.1000000005587935,
+          "uploadCalls": 44,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 21,
+          "uploadSubmitMs": 2.5,
+          "uploadCalls": 42,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 22,
+          "uploadSubmitMs": 3.7000000001862645,
+          "uploadCalls": 45,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 23,
+          "uploadSubmitMs": 7.400000000372529,
+          "uploadCalls": 70,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 24,
+          "uploadSubmitMs": 2.2999999998137355,
+          "uploadCalls": 16,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 61.750119
+        },
+        {
+          "frame": 25,
+          "uploadSubmitMs": 5.400000000372529,
+          "uploadCalls": 27,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 26,
+          "uploadSubmitMs": 7.099999999627471,
+          "uploadCalls": 67,
+          "clearSubmitMs": 0.10000000055879354,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 27,
+          "uploadSubmitMs": 1.2000000001862645,
+          "uploadCalls": 28,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 28,
+          "uploadSubmitMs": 7.2000000001862645,
+          "uploadCalls": 63,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 29,
+          "uploadSubmitMs": 7,
+          "uploadCalls": 69,
+          "clearSubmitMs": 0.10000000055879354,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 30,
+          "uploadSubmitMs": 8.600000000558794,
+          "uploadCalls": 15,
+          "clearSubmitMs": 0.10000000055879354,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 31,
+          "uploadSubmitMs": 7.799999998882413,
+          "uploadCalls": 63,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 32,
+          "uploadSubmitMs": 1.8999999994412065,
+          "uploadCalls": 32,
+          "clearSubmitMs": 0.09999999962747097,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 50.152024
+        },
+        {
+          "frame": 33,
+          "uploadSubmitMs": 5.800000000745058,
+          "uploadCalls": 54,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 34,
+          "uploadSubmitMs": 3.7000000001862645,
+          "uploadCalls": 34,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 35,
+          "uploadSubmitMs": 1.699999999254942,
+          "uploadCalls": 16,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 36,
+          "uploadSubmitMs": 7.099999999627471,
+          "uploadCalls": 62,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0.09999999962747097,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 37,
+          "uploadSubmitMs": 3.1000000005587935,
+          "uploadCalls": 21,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 38,
+          "uploadSubmitMs": 6.5,
+          "uploadCalls": 23,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 39,
+          "uploadSubmitMs": 11.799999998882413,
+          "uploadCalls": 45,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0.09999999962747097,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 40,
+          "uploadSubmitMs": 2.0999999986961484,
+          "uploadCalls": 39,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 57.118399
+        },
+        {
+          "frame": 41,
+          "uploadSubmitMs": 6.2999999998137355,
+          "uploadCalls": 15,
+          "clearSubmitMs": 0.09999999962747097,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 42,
+          "uploadSubmitMs": 7.000000000931323,
+          "uploadCalls": 69,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 43,
+          "uploadSubmitMs": 1.800000000745058,
+          "uploadCalls": 24,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 44,
+          "uploadSubmitMs": 5.400000001303852,
+          "uploadCalls": 16,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        }
+      ],
+      "timerAvailable": true,
+      "disjoint": 0,
+      "pending": 0,
+      "queryErrors": [],
+      "errorChecks": [
+        {
+          "at": 7566.299999999814,
+          "ms": 0.30000000074505806,
+          "code": 0,
+          "active": false,
+          "sampling": false,
+          "frame": null
+        },
+        {
+          "at": 12678.100000000559,
+          "ms": 1473.8999999994412,
+          "code": 0,
+          "active": false,
+          "sampling": false,
+          "frame": null
+        },
+        {
+          "at": 14175.600000000559,
+          "ms": 296.5,
+          "code": 0,
+          "active": true,
+          "sampling": false,
+          "frame": null
+        }
+      ],
+      "artifact": "candidate",
+      "phase": "parked",
+      "errors": [],
+      "active": true,
+      "summary": {
+        "frames": 45,
+        "gpuSamples": 6,
+        "gpuMedianMs": 59.36773049999999,
+        "gpuP95Ms": 63.718428,
+        "uploadSubmitP95Ms": 11.200000001117587,
+        "drawSubmitP95Ms": 0.09999999962747097
+      }
+    },
+    {
+      "rows": [
+        {
+          "frame": 0,
+          "uploadSubmitMs": 7.499999999068677,
+          "uploadCalls": 67,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 64.567229
+        },
+        {
+          "frame": 1,
+          "uploadSubmitMs": 1.9999999990686774,
+          "uploadCalls": 26,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 2,
+          "uploadSubmitMs": 6.799999998882413,
+          "uploadCalls": 51,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 3,
+          "uploadSubmitMs": 5.299999998882413,
+          "uploadCalls": 68,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 4,
+          "uploadSubmitMs": 11.399999999441206,
+          "uploadCalls": 70,
+          "clearSubmitMs": 0.09999999962747097,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 5,
+          "uploadSubmitMs": 6.7999999998137355,
+          "uploadCalls": 69,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 6,
+          "uploadSubmitMs": 3.7999999998137355,
+          "uploadCalls": 45,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 7,
+          "uploadSubmitMs": 10.700000000186265,
+          "uploadCalls": 48,
+          "clearSubmitMs": 0.10000000055879354,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 8,
+          "uploadSubmitMs": 7.5,
+          "uploadCalls": 69,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 46.040517
+        },
+        {
+          "frame": 9,
+          "uploadSubmitMs": 1.5000000009313226,
+          "uploadCalls": 27,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 10,
+          "uploadSubmitMs": 2.299999998882413,
+          "uploadCalls": 15,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0.09999999962747097,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 11,
+          "uploadSubmitMs": 5.300000000745058,
+          "uploadCalls": 71,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 12,
+          "uploadSubmitMs": 1.2999999998137355,
+          "uploadCalls": 11,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 13,
+          "uploadSubmitMs": 1.199999999254942,
+          "uploadCalls": 24,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 14,
+          "uploadSubmitMs": 6.300000000745058,
+          "uploadCalls": 70,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 15,
+          "uploadSubmitMs": 1.2000000001862645,
+          "uploadCalls": 11,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 16,
+          "uploadSubmitMs": 7.7999999998137355,
+          "uploadCalls": 66,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 49.412454
+        },
+        {
+          "frame": 17,
+          "uploadSubmitMs": 6.400000001303852,
+          "uploadCalls": 69,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 18,
+          "uploadSubmitMs": 1.6000000005587935,
+          "uploadCalls": 24,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 19,
+          "uploadSubmitMs": 5.699999999254942,
+          "uploadCalls": 70,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 20,
+          "uploadSubmitMs": 3.900000000372529,
+          "uploadCalls": 38,
+          "clearSubmitMs": 0.10000000055879354,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 21,
+          "uploadSubmitMs": 7.2000000001862645,
+          "uploadCalls": 66,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 22,
+          "uploadSubmitMs": 2.1000000005587935,
+          "uploadCalls": 30,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 23,
+          "uploadSubmitMs": 1.599999999627471,
+          "uploadCalls": 15,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 24,
+          "uploadSubmitMs": 6.299999998882413,
+          "uploadCalls": 69,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 98.156169
+        },
+        {
+          "frame": 25,
+          "uploadSubmitMs": 1.4999999990686774,
+          "uploadCalls": 12,
+          "clearSubmitMs": 0.09999999962747097,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 26,
+          "uploadSubmitMs": 1.300000000745058,
+          "uploadCalls": 23,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 27,
+          "uploadSubmitMs": 3.7000000001862645,
+          "uploadCalls": 48,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 28,
+          "uploadSubmitMs": 3.4999999990686774,
+          "uploadCalls": 29,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 29,
+          "uploadSubmitMs": 1.400000000372529,
+          "uploadCalls": 23,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 30,
+          "uploadSubmitMs": 6.8999999994412065,
+          "uploadCalls": 53,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 31,
+          "uploadSubmitMs": 5.7000000001862645,
+          "uploadCalls": 68,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 32,
+          "uploadSubmitMs": 9.300000000745058,
+          "uploadCalls": 16,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 46.200933
+        },
+        {
+          "frame": 33,
+          "uploadSubmitMs": 2.599999999627471,
+          "uploadCalls": 24,
+          "clearSubmitMs": 0.10000000055879354,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 34,
+          "uploadSubmitMs": 6.3999999994412065,
+          "uploadCalls": 59,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 35,
+          "uploadSubmitMs": 7.500000000931323,
+          "uploadCalls": 69,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 36,
+          "uploadSubmitMs": 3.5,
+          "uploadCalls": 16,
+          "clearSubmitMs": 0.09999999962747097,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 37,
+          "uploadSubmitMs": 7.599999999627471,
+          "uploadCalls": 41,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 38,
+          "uploadSubmitMs": 5.499999999068677,
+          "uploadCalls": 59,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 39,
+          "uploadSubmitMs": 9.799999999813735,
+          "uploadCalls": 22,
+          "clearSubmitMs": 0.09999999962747097,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 40,
+          "uploadSubmitMs": 7.900000000372529,
+          "uploadCalls": 70,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": 45.614378
+        },
+        {
+          "frame": 41,
+          "uploadSubmitMs": 1.699999999254942,
+          "uploadCalls": 23,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 42,
+          "uploadSubmitMs": 2.2999999998137355,
+          "uploadCalls": 16,
+          "clearSubmitMs": 0.10000000055879354,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 43,
+          "uploadSubmitMs": 3.6000000005587935,
+          "uploadCalls": 41,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 44,
+          "uploadSubmitMs": 6.099999999627471,
+          "uploadCalls": 69,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 45,
+          "uploadSubmitMs": 2.5,
+          "uploadCalls": 16,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        },
+        {
+          "frame": 46,
+          "uploadSubmitMs": 2.099999999627471,
+          "uploadCalls": 31,
+          "clearSubmitMs": 0,
+          "drawSubmitMs": 0,
+          "instances": 782,
+          "gpuClearDrawMs": null
+        }
+      ],
+      "timerAvailable": true,
+      "disjoint": 0,
+      "pending": 0,
+      "queryErrors": [],
+      "errorChecks": [
+        {
+          "at": 7566.299999999814,
+          "ms": 0.30000000074505806,
+          "code": 0,
+          "active": false,
+          "sampling": false,
+          "frame": null
+        },
+        {
+          "at": 12678.100000000559,
+          "ms": 1473.8999999994412,
+          "code": 0,
+          "active": false,
+          "sampling": false,
+          "frame": null
+        },
+        {
+          "at": 14175.600000000559,
+          "ms": 296.5,
+          "code": 0,
+          "active": true,
+          "sampling": false,
+          "frame": null
+        },
+        {
+          "at": 35267.90000000037,
+          "ms": 204,
+          "code": 0,
+          "active": true,
+          "sampling": false,
+          "frame": 47
+        }
+      ],
+      "artifact": "candidate",
+      "phase": "moving",
+      "errors": [],
+      "active": true,
+      "summary": {
+        "frames": 47,
+        "gpuSamples": 6,
+        "gpuMedianMs": 47.806693499999994,
+        "gpuP95Ms": 98.156169,
+        "uploadSubmitP95Ms": 9.799999999813735,
+        "drawSubmitP95Ms": 0
+      }
+    }
+  ]
+}

@@ -19,8 +19,8 @@ a=p.parse_args();assert a.seconds>0
 servers={n:server_for(r.resolve()) for n,r in [('baseline',a.baseline),('candidate',a.candidate)]}
 result={'artifacts':{n:artifact(r) for n,r in [('baseline',a.baseline),('candidate',a.candidate)]},'softwareGL':True,'diagnosticOnly':True,'samples':[]}
 TRACE="""(()=>{const proto=WebGL2RenderingContext.prototype,
- tex=proto.texSubImage2D,clear=proto.clear,draw=proto.drawArraysInstanced;
- const states=new WeakMap();let current=null,enabled=false,records=[];
+ tex=proto.texSubImage2D,clear=proto.clear,draw=proto.drawArraysInstanced,error=proto.getError;
+ const states=new WeakMap();let current=null,enabled=false,records=[],errorChecks=[];
  function state(gl){
   if(gl.canvas?.id!=='realm-v2-scene')return null;
   let s=states.get(gl);
@@ -40,6 +40,12 @@ TRACE="""(()=>{const proto=WebGL2RenderingContext.prototype,
    s.pending=s.pending.filter(p=>!ready.includes(p));
   }catch(e){s.queryErrors.push(String(e));for(const p of s.pending)gl.deleteQuery(p.q);s.pending=[];s.ext=null;}
  }
+ proto.getError=function(){
+  if(this.canvas?.id!=='realm-v2-scene')return error.call(this);
+  const at=performance.now(),code=error.call(this);
+  errorChecks.push({at,ms:performance.now()-at,code,active:document.querySelector('#layered-stage')?.dataset.sceneV2==='active',sampling:enabled,frame:states.get(this)?.frame??null});
+  return code;
+ };
  proto.texSubImage2D=function(...args){
   const s=state(this);if(!enabled||!s)return tex.apply(this,args);
   const start=performance.now(),r=tex.apply(this,args);s.uploadMs+=performance.now()-start;s.uploadCalls++;return r;
@@ -66,7 +72,7 @@ TRACE="""(()=>{const proto=WebGL2RenderingContext.prototype,
  };
  window.startGpuCommandTrace=()=>{records=[];enabled=true;if(current){current.frame=0;current.uploadMs=current.uploadCalls=current.clearMs=0;current.disjoint=0;current.queryErrors=[];}};
  window.endGpuCommandTrace=()=>{enabled=false;};
- window.readGpuCommandTrace=()=>({rows:records,timerAvailable:!!current?.ext,disjoint:current?.disjoint??0,pending:current?.pending.length??0,queryErrors:current?.queryErrors??[]});
+ window.readGpuCommandTrace=()=>({rows:records,timerAvailable:!!current?.ext,disjoint:current?.disjoint??0,pending:current?.pending.length??0,queryErrors:current?.queryErrors??[],errorChecks:errorChecks.slice()});
 })()"""
 def p95(seq):return sorted(seq)[math.ceil(len(seq)*.95)-1] if seq else None
 try:

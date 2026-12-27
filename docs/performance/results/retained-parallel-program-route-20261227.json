@@ -1,0 +1,93 @@
+{
+  "artifact": {
+    "revision": "08f016c494e0",
+    "main": "src/app/main.08f016c494e0.js",
+    "style": "src/styles/site.08f016c494e0.css",
+    "main_sha256": "ee309970cd6704d771ab3f4818e7354ef57a944b23058e6fa2269ff3b9d12cf6",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "softwareGL": true,
+  "samples": [
+    {
+      "trace": {
+        "supported": false,
+        "extCalls": 1,
+        "completionChecks": 0,
+        "linkChecks": 1,
+        "shaderChecks": 2,
+        "completion": null
+      },
+      "phases": {
+        "probeMs": 72.09999999962747,
+        "graphMs": 40.40000000037253,
+        "backendMs": 165.3999999994412,
+        "primeCalls": 45,
+        "primeSubmitMs": 102.1000000005588,
+        "maxPrimeSubmitMs": 50.200000000186265,
+        "parallelShader": false,
+        "shaderSubmitMs": 0.5,
+        "shaderWaitFrames": 0,
+        "shaderReadyAt": null,
+        "backend": {
+          "inventoryMs": 1.2999999998137355,
+          "packingMs": 11.5,
+          "programMs": 151.19999999925494,
+          "textureMs": 0.20000000018626451,
+          "bindingsMs": 0.40000000037252903
+        }
+      },
+      "active": true,
+      "backend": "webgl2",
+      "failure": null,
+      "frames": 13,
+      "graphPrepares": 1,
+      "readyAt": 10192.3,
+      "denied": false,
+      "errors": [],
+      "restored": {
+        "maskCount": 0,
+        "target": false
+      }
+    },
+    {
+      "trace": {
+        "supported": false,
+        "extCalls": 1,
+        "completionChecks": 0,
+        "linkChecks": 1,
+        "shaderChecks": 2
+      },
+      "phases": {
+        "probeMs": 22.799999999813735,
+        "graphMs": 45.09999999962747,
+        "backendMs": 15.799999999813735,
+        "primeCalls": 45,
+        "primeSubmitMs": 72.49999999813735,
+        "maxPrimeSubmitMs": 28.59999999962747,
+        "parallelShader": false,
+        "shaderSubmitMs": 1.3999999994412065,
+        "shaderWaitFrames": 0,
+        "shaderReadyAt": null,
+        "backend": {
+          "inventoryMs": 2.2000000001862645,
+          "packingMs": 9.900000000372529,
+          "programMs": 2.2999999998137355,
+          "textureMs": 0.20000000018626451,
+          "bindingsMs": 0.40000000037252903
+        }
+      },
+      "active": true,
+      "backend": "webgl2",
+      "failure": null,
+      "frames": 8,
+      "graphPrepares": 1,
+      "readyAt": 3903.3,
+      "denied": true,
+      "errors": [],
+      "restored": {
+        "maskCount": 0,
+        "target": false
+      }
+    }
+  ]
+}

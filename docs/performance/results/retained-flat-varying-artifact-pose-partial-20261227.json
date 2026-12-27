@@ -1,0 +1,44 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "383e47980e0d",
+      "main": "src/app/main.383e47980e0d.js",
+      "style": "src/styles/site.383e47980e0d.css",
+      "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "b2ba8ed6dbfe",
+      "main": "src/app/main.b2ba8ed6dbfe.js",
+      "style": "src/styles/site.b2ba8ed6dbfe.css",
+      "main_sha256": "de126dc95d22d1153e8596a9deadad70b1ced83628bc338b23c58f23e7259bfc",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "softwareGL": true,
+  "samples": [
+    {
+      "shape": "windows",
+      "size": [
+        3840,
+        1978
+      ],
+      "mean": 0.20452573797887877,
+      "fractionAbove10": 0.00471211977586788,
+      "baseline": {
+        "active": true,
+        "graphPrepares": 1,
+        "sourceCount": 298,
+        "atlasPixels": 8282792,
+        "errors": []
+      },
+      "candidate": {
+        "active": true,
+        "graphPrepares": 1,
+        "sourceCount": 298,
+        "atlasPixels": 8282792,
+        "errors": []
+      }
+    }
+  ]
+}

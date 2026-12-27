@@ -1060,3 +1060,155 @@ One baseline arm was notably slower, so independent fixed-count
 replay remains necessary; no selected runtime change.
 Raw `results/retained-world-envelope-mobile-fixed-20261227.json`
 and `results/retained-flat-varying-workload-20261227.json`.
+
+### Hold broad framebuffer crop and input-aware room priming
+
+Ultrawide 2560×1080, fixed density 20.62% cropped target, three
+matched software-GL ordinary movement pairs: source-pointer input
+p95 486→609 ms, worse in every pair; callback p95 500→567, world
+draws 5.66→5.78/s. Mobile gain does not establish a cross-device
+selection; keep the isolated aligned crop and unchanged preferred
+Windows renderer, which did not qualify for cropping.
+Raw `results/retained-world-envelope-ultrawide-workload-20261227.json`.
+
+Same exact CPU candidate, existing input-aware `prime=budget` startup
+query against normal room priming: three fixed-input cold/warm pairs.
+Cold first player 339→251 ms, activation 12711→11983, worst callback
+1833→1850, matched source-event p95 1494→1802. Warm first player
+136→139, activation 5253→9862, worst callback 867→2067, matched
+source-event p95 737→1662; all three warm source delays worsen.
+Hold the existing budget option; limiting each first-paint batch did
+not remove the expensive individual paint and extended warm stalls.
+Raw `results/retained-room-priming-budget-inputs-20261227.json`.
+
+### Flat constant varyings: additional independent replay
+
+All six arms account for 120 original inputs per arm. Compared with
+preferred CPU 383e47980e0d, candidate b2ba8ed6dbfe increases drained
+world draws 25→31 (+24%; all three pairs), delivered events 16→19,
+callback p95 883→617, latest delivered-event p95 278→55.
+Original-source p95 748→767 (aggregate +2.6% despite two of three
+counterbalanced pairs improving). This remains mixed, not a verified
+universal improvement or a replacement for the CPU candidate.
+Isolated artifact visual and regression tests plus nonblocking GPU
+command diagnostics are underway; no actual hardware FPS claim.
+Raw `results/retained-flat-varying-fixed-20261227.json`.
+
+### Parallel shader and role diagnostics
+
+Built isolated 08f016c494e0 with asynchronous WebGL program
+preparation using the [KHR specification](https://registry.khronos.org/webgl/extensions/KHR_parallel_shader_compile/).
+The actual local Chromium/SwiftShader does not expose KHR; both
+available-probe and deliberately denied routes correctly fell back
+to the existing synchronous compile, activated WebGL2, displayed
+trusted player movement, and restored every native source on real
+context loss. No async-driver benefit is claimed. New synthetic
+completion-status control will verify the deferred handoff path
+with real shaders, not simulate driver speed. A separate lab submits
+both shaders/link before graph preparation even when KHR is absent,
+then checks link validity after the graph is ready; link may block
+on unsupported drivers, so only measured startup tails decide.
+Mocked ownership/cancellation tests pass; stage proofs pending.
+Exact source patches in `experiments/{parallel,deferred}-program-lab.patch`.
+Raw actual fallback `results/retained-parallel-program-route-20261227.json`.
+
+Role-partition rebake second attempt narrowed the mismatch: the
+other four encoded authoring payloads were exact, but freshly baked
+masonry PNG had one RGBA channel differing by one unit. Strict exact
+source-art gate still fails, so do not replace the original material
+or manufacture a passing provenance hash. New same-artifact,
+test-only context backing control adjusts the unselected named
+scene/bistro role at first 2D context acquisition and records actual
+context attributes; it leaves authoritative stage bytes and detached
+explicit readback contexts intact. Test before considering any
+runtime source/provenance change.
+
+Windows early-input diagnostic run 52082212614 built both pinned
+runtimes byte-identically but the first prior arm timed out waiting
+for active GPU at 120 seconds. No complete arm or comparison result.
+The harness now preserves terminal native fallback/timeout inputs,
+stage state and errors, continues otherwise independent arms, and
+still fails when a GPU arm is invalid. Exact retry 52082947049 is
+underway; no claim that boot-time source latency is solved.
+
+### Native reference variance isolated; actual synchronous GL stall found
+
+Repeated the noncanonical dome-crown fallback fixture three times
+each with the unchanged original and ephemeral cache candidate.
+All candidate visits used native fallback; two reference visits and
+all three candidate visits were byte-identical. The first reference
+visit differs from every other visit, including the other two
+reference visits, by exactly the earlier 414 channels (max 37,
+0.124% >10, premultiplied mean .01826/255). This establishes that the
+prior strict fallback discrepancy is present in the unmodified
+reference itself; it does not establish a candidate-specific paint
+regression. Keep exact normal/transformed verification and do not
+relax the visual gate. The ephemeral candidate now merits matched
+boot/steady validation; the persistent-canvas candidate remains held.
+Raw `results/retained-crown-fallback-repeatability-20261227.json`.
+
+The optional GPU timer extension was actually available under hosted
+SwiftShader for the flat-varying test. Diagnostic moving clear+draw
+median 61.12→47.81 ms (six samples each), p95 96.14→98.16; parked median
+62.54→59.37 (five/six samples). This measures software GL command
+execution, not physical hardware or user frame presentation.
+More important to startup: actual gl.getError host call after first
+retained draw blocked 645 ms on baseline and 1474 ms on candidate;
+first active partial-upload check blocked another 692/296 ms.
+A later candidate active periodic check blocked 204 ms.
+No checks removed in this diagnostic. New isolated real-canvas
+capability probe before atlas priming tests the same DOM subrect
+API rather than synchronizing the busy atlas on its first active
+partial upload. Initial/later publication checks and full-upload
+fallback preserved; mock unit passes and exact GL mixed upload
+fixture queued. Separate unpack-state caching proposal keeps defaults
+at public batch boundaries and full-source writes, with actual
+mixed/forced partial failure fixture pending.
+
+Flat frozen-artifact comparison at Windows shape mean .205/255,
+fraction >10 .471%, same source count and atlas, zero page errors.
+Detail arm did not activate within 120 seconds before producing a
+comparison (first baseline arm, no detail screenshot). Full
+qualification therefore has not passed; keep isolated. Raw
+`results/retained-flat-varying-artifact-pose-partial-20261227.json`
+and `results/retained-flat-varying-command-profile-20261227.json`.
+
+Test-only emulation of KHR completion (actual software driver lacks
+extension) successfully waited two frame polls, transferred the
+real linked program exactly once, performed no synchronous individual
+shader status queries, activated original scene/interaction and
+restored all native sources on real context loss. This validates
+handoff control logic, not real driver support/speed.
+Raw `results/retained-parallel-program-emulated-20261227.json`.
+
+Exact source patches for the two newly measured-command-driven
+experiments are retained separately:
+`experiments/atlas-unpack-state-lab.patch` and
+`experiments/early-partial-probe-lab.patch`. Both descend directly
+from the preferred CPU source. The first avoids redundant
+pixelStorei commands within a batch but restores three unpack
+defaults before full texture writes and at public batch boundaries.
+The second tests a tiny subrectangle of an actual registered scene
+canvas on the fresh GL context (temporary texture, no extra visible
+surface), before expensive atlas initialization. It retains the
+original full upload fallback, first publication check and later
+error detection; only a validated capability replaces the first
+active subrect check. If no eligible source exists, retain the
+original first active validation. The control fixtures include
+mixed full/partial uploads, immutable crop, exact visible pixel
+readback and a deliberately failed partial upload; no rollout until
+those and real pacing checks succeed. Prototype unit assertions pass.
+
+Deferred link check without KHR: exact runtime 7dc010c0e4fa,
+actual software-GL supported/denied routes both transfer the real
+deferred-linked program, no individual compile-status check, and
+actual context-loss fallback restores the source stack. Three paired
+fixed-schedule startup tests all valid: cold first player 307→236,
+GPU activation 9845→10003, worst gap 1700→1717, matched source-event
+p95 1456→1673. Warm first player 163→221, activation 4815→5702,
+worst gap 750→1000, source p95 733→873. Hold the deferred-without-KHR
+variation, as shifting the same compile work does not deliver stable
+boot responsiveness. The genuine KHR path remains unmeasured because
+this driver does not expose it; its synthetic handoff is a correctness
+test, not a performance result. Current preferred CPU renderer intact.
+Raw `results/retained-deferred-program-{route,startup-inputs}-20261227.json`.

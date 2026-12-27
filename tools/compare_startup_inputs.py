@@ -53,49 +53,71 @@ async def arm(pw,name,trial):
     try:
         page=await b.new_page(viewport={'width':a.viewport[0],'height':a.viewport[1]},device_scale_factor=a.dpr)
         await page.add_init_script(INIT)
-        errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        errors=[];console=[];requests=[]
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        page.on('console',lambda m:console.append({'type':m.type,'text':m.text[:1000]}) if m.type in ('warning','error') and len(console)<30 else None)
+        page.on('requestfailed',lambda r:requests.append({'url':r.url,'failure':r.failure}) if len(requests)<30 else None)
         cdp=await page.context.new_cdp_session(page)
         query=a.baseline_query if name=='baseline' else a.candidate_query
         mode=a.baseline_mode if name=='baseline' else a.candidate_mode
         url=f'http://127.0.0.1:{servers[name].server_port}/?view=full&render=light&input=frame&kitchenMasonry=baked&batch={mode}&'+query.lstrip('&?')
         for cache in ('cold','warm'):
-            errors.clear()
-            await page.goto(url,wait_until='commit',timeout=120000)
-            base=time.monotonic();epoch=time.time();tasks=[];drift=[]
-            count=round(a.seconds*a.hz)
-            async def send(i,deadline):
-                now=time.monotonic();drift.append((now-deadline)*1000)
-                t=i/a.hz
-                await cdp.send('Input.dispatchMouseEvent',{'type':'mouseMoved','x':a.viewport[0]*(.51+.09*math.sin(t*2.2)),'y':a.viewport[1]*(.62+.035*math.sin(t*2.9)),'button':'none','pointerType':'mouse','timestamp':epoch+t})
-            for i in range(count):
-                deadline=base+i/a.hz
-                await asyncio.sleep(max(0,deadline-time.monotonic()))
-                tasks.append(asyncio.create_task(send(i,deadline)))
-            await asyncio.wait_for(asyncio.gather(*tasks),timeout=30)
-            await page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=120000)
-            await page.evaluate('new Promise(r=>requestAnimationFrame(()=>r()))')
-            row=await page.evaluate("""()=>{const t=startupInputTrace,s=document.querySelector('#layered-stage'),v=s.sceneV2Stats(),mark=n=>performance.getEntriesByName(n).at(-1)?.startTime??null;
-                return {...t,timeOrigin:performance.timeOrigin,gpuReady:v.readyAt,scenePainted:mark('realm-scene-painted'),kitchen:mark('realm-kitchen-presented'),active:v.active,failure:v.failure}}""")
-            scheduledTime=epoch*1000-row['timeOrigin']
+            errors.clear();console.clear();requests.clear()
+            phase_error=None;epoch=None;tasks=[];drift=[];count=round(a.seconds*a.hz)
+            try:
+                await page.goto(url,wait_until='commit',timeout=120000)
+                base=time.monotonic();epoch=time.time()
+                async def send(i,deadline):
+                    now=time.monotonic();drift.append((now-deadline)*1000)
+                    t=i/a.hz
+                    await cdp.send('Input.dispatchMouseEvent',{'type':'mouseMoved','x':a.viewport[0]*(.51+.09*math.sin(t*2.2)),'y':a.viewport[1]*(.62+.035*math.sin(t*2.9)),'button':'none','pointerType':'mouse','timestamp':epoch+t})
+                for i in range(count):
+                    deadline=base+i/a.hz
+                    await asyncio.sleep(max(0,deadline-time.monotonic()))
+                    tasks.append(asyncio.create_task(send(i,deadline)))
+                await asyncio.wait_for(asyncio.gather(*tasks),timeout=30)
+                # Native fallback is a terminal diagnostic outcome too. Do
+                # not poll a costly full statistics snapshot on every RAF.
+                await page.wait_for_function("['active','native-fallback'].includes(document.querySelector('#layered-stage')?.dataset.sceneV2)",timeout=120000)
+                await asyncio.wait_for(page.evaluate('new Promise(r=>requestAnimationFrame(()=>r()))'),timeout=10)
+            except Exception as exc:
+                phase_error=str(exc)
+                for task in tasks:
+                    if not task.done():task.cancel()
+                if tasks:await asyncio.gather(*tasks,return_exceptions=True)
+            # Even when the prior renderer cannot activate, preserve the
+            # early input and observed fallback; continue the other arms.
+            # Failed arms remain failures and never count as GPU samples.
+            try:
+                row=await asyncio.wait_for(page.evaluate("""()=>{const t=window.startupInputTrace??{events:[],gaps:[],tasks:[],firstPlayer:null,firstActive:null},s=document.querySelector('#layered-stage'),v=s?.sceneV2Stats?.(),mark=n=>performance.getEntriesByName(n).at(-1)?.startTime??null;
+                    return {...t,timeOrigin:performance.timeOrigin,gpuReady:v?.readyAt??null,scenePainted:mark('realm-scene-painted'),kitchen:mark('realm-kitchen-presented'),active:v?.active??false,failure:v?.failure??null,stage:s?{...s.dataset}:null,readyState:document.readyState}}"""),timeout=5)
+            except Exception as exc:
+                row={'events':[],'gaps':[],'tasks':[],'firstPlayer':None,'firstActive':None,'timeOrigin':None,'gpuReady':None,'scenePainted':None,'kitchen':None,'active':False,'failure':None,'stateError':str(exc)}
+            scheduledTime=epoch*1000-row['timeOrigin'] if epoch is not None and row['timeOrigin'] is not None else None
             eventDelays=[max(0,e['at']-e['timestamp']) for e in row['events']]
             sourceDelays=[max(0,e['at']-x) for e in row['events'] for x in (e['coalesced'] or [e['timestamp']])]
+            matches=match_scheduled_inputs(row['events'],scheduledTime,count,a.hz) if scheduledTime is not None else {'matchedSourceCount':0,'missingSourceCount':count,'duplicateSourceCount':0,'unmatchedSourceCount':0,'matchedSourceP95Ms':None}
             row.update(round=trial,artifact=name,cache=cache,scheduled=count,commitAtMs=scheduledTime,
                        dispatchDriftP95Ms=pct(drift),delivered=len(eventDelays),sourceCount=len(sourceDelays),
-                       inputP95Ms=pct(eventDelays),sourceP95Ms=pct(sourceDelays),
-                       **match_scheduled_inputs(row['events'],scheduledTime,count,a.hz),
-                       firstPlayerAfterCommitMs=None if row['firstPlayer'] is None else row['firstPlayer']-scheduledTime,
+                       inputP95Ms=pct(eventDelays),sourceP95Ms=pct(sourceDelays),**matches,
+                       firstPlayerAfterCommitMs=None if row['firstPlayer'] is None or scheduledTime is None else row['firstPlayer']-scheduledTime,
                        worstGap=max([r[1] for r in row['gaps']] or [0]),gapP95Ms=pct([r[1] for r in row['gaps']]),
-                       errors=errors.copy())
+                       errors=errors.copy(),console=console.copy(),failedRequests=requests.copy(),phaseError=phase_error,
+                       validGPU=bool(row['active'] and not row['failure'] and not errors and not phase_error and eventDelays))
             result['samples'].append(row);a.out.parent.mkdir(parents=True,exist_ok=True)
             a.out.write_text(json.dumps(result,indent=2));print({k:v for k,v in row.items() if k not in ('events','gaps','tasks')},flush=True)
-            assert row['active'] and not row['failure'] and not row['errors'] and row['delivered']>0,row
-            await page.goto('about:blank',wait_until='commit')
+            try:await page.goto('about:blank',wait_until='commit',timeout=20000)
+            except Exception as exc:
+                row['blankNavigationError']=str(exc);a.out.write_text(json.dumps(result,indent=2))
+                break
     finally:await b.close()
 async def main():
     async with async_playwright() as pw:
         for i in range(a.rounds):
             for name in (('baseline','candidate') if i%2==0 else ('candidate','baseline')):
                 await arm(pw,name,i+1)
-try:asyncio.run(main())
+try:
+    asyncio.run(main())
+    if len(result['samples'])!=a.rounds*4 or not all(r['validGPU'] for r in result['samples']):raise SystemExit(1)
 finally:
     for s in servers.values():s.shutdown();s.server_close()
