@@ -1,0 +1,49 @@
+name: WebKit canvas backing policy experiment
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/cross-device-integration]
+    paths: [.github/workflows/webkit-context-experiment.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  context-policy:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [cpu, scene]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: python tools/build_site.py --output _site
+      - run: |
+          pip install -r requirements-dev.txt
+          python -m playwright install --with-deps webkit
+      - name: Try an explicit CPU-backed canvas policy on the same staged runtime
+        env:
+          REALM_BUILD_DIR: _site
+          REALM_BROWSER: webkit
+          REALM_SCENARIOS: laptop-low-dpr
+          REALM_TEST_CANVAS_CONTEXT: ${{ matrix.mode }}
+        run: |
+          set -o pipefail
+          mkdir -p _validation
+          python tests/test_cross_device_smoke.py | tee _validation/context.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: webkit-context-${{ matrix.mode }}
+          path: _validation/

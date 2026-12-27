@@ -10,6 +10,8 @@ import os
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from html.parser import HTMLParser
+from urllib.parse import urljoin
 from threading import Thread
 from playwright.sync_api import sync_playwright
 
@@ -33,6 +35,21 @@ SCENARIOS=[
  ('phone-reduced',390,844,2,True,'reduce'),
  ('desktop-reduced',1280,720,1,False,'reduce'),
 ]
+class PreviewRoute(HTMLParser):
+    route=None
+    def handle_starttag(self,tag,attrs):
+        a=dict(attrs)
+        if tag=='meta' and a.get('http-equiv','').lower()=='refresh':
+            self.route=a['content'].split('url=',1)[1]
+def test_url():
+    url=f'http://127.0.0.1:{server.server_port}/try/'
+    mode=os.environ.get('REALM_TEST_CANVAS_CONTEXT')
+    if not mode:return url
+    assert mode in ('cpu','scene'),mode
+    parser=PreviewRoute();parser.feed((root/'try/index.html').read_text())
+    if not parser.route:raise ValueError('Missing staged preview route')
+    return urljoin(url,parser.route)+'&canvas2d='+mode
+
 WATCH="""(()=>{window.__crossDeviceFallbacks=[];let active=false;
  new MutationObserver(()=>{const s=document.querySelector('#layered-stage');
  if(s?.dataset.sceneV2==='active')active=true;
@@ -87,7 +104,7 @@ def run(browser,name,w,h,dpr,touch,reduced):
         page.on('requestfailed',lambda r:requests.append({'url':r.url,'failure':r.failure}))
         page.on('response',lambda r:requests.append({'url':r.url,'status':r.status}) if r.status>=400 else None)
         for cache in ('cold','warm'):
-            page.goto(f'http://127.0.0.1:{server.server_port}/try/',wait_until='domcontentloaded',timeout=90000)
+            page.goto(test_url(),wait_until='domcontentloaded',timeout=90000)
             page.wait_for_url('**/?*batch=*',timeout=30000)
             page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=90000)
             page.wait_for_timeout(250)
@@ -129,7 +146,7 @@ def run(browser,name,w,h,dpr,touch,reduced):
         try:
             probe=page.evaluate("""()=>{const s=document.querySelector('#layered-stage');return {
                 url:location.href,ready:document.readyState,stage:s?{...s.dataset}:null,
-                stats:s?.sceneV2Stats?.(),drawDiagnostics:window.__realmCanvasDrawDiagnostics?.(),canvas:!!document.querySelector('#realm-v2-scene'),
+                stats:s?.sceneV2Stats?.(),contextStats:s?.canvasContextStats?.(),drawDiagnostics:window.__realmCanvasDrawDiagnostics?.(),canvas:!!document.querySelector('#realm-v2-scene'),
                 fonts:document.fonts?.status,images:[...document.images].filter(i=>i.src&&(!i.complete||!i.naturalWidth)).map(i=>({id:i.id,src:i.src,complete:i.complete}))};}""")
         except Exception as diagnostic_error:probe={'diagnostic_error':str(diagnostic_error)}
         print(json.dumps({'engine':engine,'scenario':name,'cache':cache,'pageErrors':errors,'consoleErrors':console_errors,'failedRequests':requests,'probe':probe},default=str),flush=True)
