@@ -1,0 +1,1595 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "57afa6454963",
+      "main": "src/app/main.57afa6454963.js",
+      "style": "src/styles/site.57afa6454963.css",
+      "main_sha256": "459cf8e4baf3c9d6cbb75b9d61fea8512c1e528964cf2b2f7212577fd8623f00",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "383e47980e0d",
+      "main": "src/app/main.383e47980e0d.js",
+      "style": "src/styles/site.383e47980e0d.css",
+      "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "queries": {
+    "baseline": "batch=scene-v2-sharp-gpu&canvas2d=native",
+    "candidate": "batch=scene-v2-sharp-gpu-composite&canvas2d=scene"
+  },
+  "rounds": 3,
+  "hz": 12,
+  "seconds": 6.0,
+  "viewport": [
+    1536,
+    791
+  ],
+  "dpr": 2.5,
+  "host": "Windows-2025Server-10.0.26100-SP0",
+  "forcedSoftwareGL": false,
+  "physicalDeviceVerified": false,
+  "samples": [
+    {
+      "pair": 1,
+      "role": "baseline",
+      "cache": "cold",
+      "browser": "159.0.8154.113",
+      "gpu": {
+        "devices": [
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          },
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          }
+        ],
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "features": {
+          "2d_canvas": "unavailable_software",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "disabled_software",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "disabled_off",
+          "rasterization": "disabled_software",
+          "skia_graphite": "disabled_off",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "disabled_software",
+          "video_encode": "disabled_software",
+          "webgl": "unavailable_software",
+          "webgpu": "unavailable_software",
+          "webnn": "unavailable_software"
+        }
+      },
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 1154.5999999999767,
+        "kitchenPresented": 8844.900000000023,
+        "failure": "Sharp accelerated GPU unavailable or atlas exceeds budget",
+        "revision": "57afa6454963"
+      },
+      "firstVisibleAfterCommitMs": 451.1160644531483,
+      "early": {
+        "callbackCount": 448,
+        "callbackP95Ms": 33.30000000000018,
+        "worstGapMs": 133.29999999999995,
+        "latestEventP95Ms": 29.400000000023283,
+        "events": 68,
+        "producer": {
+          "count": 72,
+          "epoch": 1798367798.9039838,
+          "driftP95Ms": 20.33333333332621,
+          "elapsedMs": 6437.000000000012
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 81.40000000002328
+      },
+      "parked": {
+        "callbackCount": 356,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.399999999999636,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 370,
+        "callbackP95Ms": 16.80000000000109,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": 29.29999999998836,
+        "events": 72,
+        "producer": {
+          "count": 72,
+          "epoch": 1798367813.7604015,
+          "driftP95Ms": 21.333333333302562,
+          "elapsedMs": 6437.999999999988
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 29.29999999998836
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 1,
+      "role": "baseline",
+      "cache": "warm",
+      "browser": "159.0.8154.113",
+      "gpu": {
+        "devices": [
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          },
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          }
+        ],
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "features": {
+          "2d_canvas": "unavailable_software",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "disabled_software",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "disabled_off",
+          "rasterization": "disabled_software",
+          "skia_graphite": "disabled_off",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "disabled_software",
+          "video_encode": "disabled_software",
+          "webgl": "unavailable_software",
+          "webgpu": "unavailable_software",
+          "webnn": "unavailable_software"
+        }
+      },
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 599.1000000000349,
+        "kitchenPresented": 10432.600000000035,
+        "failure": "Sharp accelerated GPU unavailable or atlas exceeds budget",
+        "revision": "57afa6454963"
+      },
+      "firstVisibleAfterCommitMs": 95.27875976567157,
+      "early": {
+        "callbackCount": 555,
+        "callbackP95Ms": 33.30000000000018,
+        "worstGapMs": 99.90000000000003,
+        "latestEventP95Ms": 46.59999999997672,
+        "events": 72,
+        "producer": {
+          "count": 72,
+          "epoch": 1798367820.3573213,
+          "driftP95Ms": 21.333333333302562,
+          "elapsedMs": 6437.999999999988
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 46.59999999997672
+      },
+      "parked": {
+        "callbackCount": 358,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.399999999999636,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 364,
+        "callbackP95Ms": 33.29999999999927,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": 33.699999999953434,
+        "events": 72,
+        "producer": {
+          "count": 72,
+          "epoch": 1798367836.834376,
+          "driftP95Ms": 16.000000000019554,
+          "elapsedMs": 6437.999999999988
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 33.699999999953434
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 1,
+      "role": "candidate",
+      "cache": "cold",
+      "browser": "159.0.8154.113",
+      "gpu": {
+        "devices": [
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          },
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          }
+        ],
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "features": {
+          "2d_canvas": "unavailable_software",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "disabled_software",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "disabled_off",
+          "rasterization": "disabled_software",
+          "skia_graphite": "disabled_off",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "disabled_software",
+          "video_encode": "disabled_software",
+          "webgl": "unavailable_software",
+          "webgpu": "unavailable_software",
+          "webnn": "unavailable_software"
+        }
+      },
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settling",
+        "scenePainted": 930.2000000000116,
+        "kitchenPresented": 511.20000000001164,
+        "failure": "Accelerated WebGL2 context unavailable",
+        "revision": "383e47980e0d"
+      },
+      "firstVisibleAfterCommitMs": 178.77875976567157,
+      "early": {
+        "callbackCount": 324,
+        "callbackP95Ms": 33.40000000000009,
+        "worstGapMs": 133.3,
+        "latestEventP95Ms": 37.20000000001164,
+        "events": 72,
+        "producer": {
+          "count": 72,
+          "epoch": 1798367843.9751213,
+          "driftP95Ms": 20.33333333332621,
+          "elapsedMs": 6468.9999999999945
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 37.20000000001164
+      },
+      "parked": {
+        "callbackCount": 354,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.399999999999636,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 361,
+        "callbackP95Ms": 33.29999999999927,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": 41.29999999998836,
+        "events": 72,
+        "producer": {
+          "count": 72,
+          "epoch": 1798367856.4840212,
+          "driftP95Ms": 21.333333333302562,
+          "elapsedMs": 6437.999999999988
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 41.29999999998836
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 1,
+      "role": "candidate",
+      "cache": "warm",
+      "browser": "159.0.8154.113",
+      "gpu": {
+        "devices": [
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          },
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          }
+        ],
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "features": {
+          "2d_canvas": "unavailable_software",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "disabled_software",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "disabled_off",
+          "rasterization": "disabled_software",
+          "skia_graphite": "disabled_off",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "disabled_software",
+          "video_encode": "disabled_software",
+          "webgl": "unavailable_software",
+          "webgpu": "unavailable_software",
+          "webnn": "unavailable_software"
+        }
+      },
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settling",
+        "scenePainted": 566,
+        "kitchenPresented": 370.20000000001164,
+        "failure": "Accelerated WebGL2 context unavailable",
+        "revision": "383e47980e0d"
+      },
+      "firstVisibleAfterCommitMs": 128.61025390622672,
+      "early": {
+        "callbackCount": 340,
+        "callbackP95Ms": 33.30000000000018,
+        "worstGapMs": 116.70000000000002,
+        "latestEventP95Ms": 45.0,
+        "events": 72,
+        "producer": {
+          "count": 72,
+          "epoch": 1798367863.0777898,
+          "driftP95Ms": 21.333333333302562,
+          "elapsedMs": 6437.999999999988
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 45.0
+      },
+      "parked": {
+        "callbackCount": 349,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.399999999999636,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 365,
+        "callbackP95Ms": 33.19999999999891,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": 40.0,
+        "events": 72,
+        "producer": {
+          "count": 72,
+          "epoch": 1798367875.562189,
+          "driftP95Ms": 20.33333333332621,
+          "elapsedMs": 6437.000000000012
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 40.0
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 2,
+      "role": "candidate",
+      "cache": "cold",
+      "browser": "159.0.8154.113",
+      "gpu": {
+        "devices": [
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          },
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          }
+        ],
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "features": {
+          "2d_canvas": "unavailable_software",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "disabled_software",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "disabled_off",
+          "rasterization": "disabled_software",
+          "skia_graphite": "disabled_off",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "disabled_software",
+          "video_encode": "disabled_software",
+          "webgl": "unavailable_software",
+          "webgpu": "unavailable_software",
+          "webnn": "unavailable_software"
+        }
+      },
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settling",
+        "scenePainted": 1170.5,
+        "kitchenPresented": 834.0999999999767,
+        "failure": "Accelerated WebGL2 context unavailable",
+        "revision": "383e47980e0d"
+      },
+      "firstVisibleAfterCommitMs": 195.486328125,
+      "early": {
+        "callbackCount": 330,
+        "callbackP95Ms": 33.30000000000018,
+        "worstGapMs": 133.39999999999998,
+        "latestEventP95Ms": 35.70000000001164,
+        "events": 71,
+        "producer": {
+          "count": 72,
+          "epoch": 1798367882.9273138,
+          "driftP95Ms": 16.000000000019554,
+          "elapsedMs": 6437.000000000012
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 42.59999999997672
+      },
+      "parked": {
+        "callbackCount": 357,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.399999999999636,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 362,
+        "callbackP95Ms": 33.29999999999927,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": 41.79999999998836,
+        "events": 72,
+        "producer": {
+          "count": 72,
+          "epoch": 1798367895.3909287,
+          "driftP95Ms": 20.33333333332621,
+          "elapsedMs": 6453.000000000031
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 41.79999999998836
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 2,
+      "role": "candidate",
+      "cache": "warm",
+      "browser": "159.0.8154.113",
+      "gpu": {
+        "devices": [
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          },
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          }
+        ],
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "features": {
+          "2d_canvas": "unavailable_software",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "disabled_software",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "disabled_off",
+          "rasterization": "disabled_software",
+          "skia_graphite": "disabled_off",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "disabled_software",
+          "video_encode": "disabled_software",
+          "webgl": "unavailable_software",
+          "webgpu": "unavailable_software",
+          "webnn": "unavailable_software"
+        }
+      },
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settling",
+        "scenePainted": 573,
+        "kitchenPresented": 344,
+        "failure": "Accelerated WebGL2 context unavailable",
+        "revision": "383e47980e0d"
+      },
+      "firstVisibleAfterCommitMs": 113.84750976564828,
+      "early": {
+        "callbackCount": 341,
+        "callbackP95Ms": 33.30000000000018,
+        "worstGapMs": 100.10000000000002,
+        "latestEventP95Ms": 32.09999999997672,
+        "events": 72,
+        "producer": {
+          "count": 72,
+          "epoch": 1798367902.0233526,
+          "driftP95Ms": 20.33333333332621,
+          "elapsedMs": 6453.000000000031
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 32.09999999997672
+      },
+      "parked": {
+        "callbackCount": 358,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.399999999999636,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 364,
+        "callbackP95Ms": 33.20000000000073,
+        "worstGapMs": 50,
+        "latestEventP95Ms": 38.90000000002328,
+        "events": 72,
+        "producer": {
+          "count": 72,
+          "epoch": 1798367914.5196238,
+          "driftP95Ms": 20.33333333332621,
+          "elapsedMs": 6437.000000000012
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 38.90000000002328
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 2,
+      "role": "baseline",
+      "cache": "cold",
+      "browser": "159.0.8154.113",
+      "gpu": {
+        "devices": [
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          },
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          }
+        ],
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "features": {
+          "2d_canvas": "unavailable_software",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "disabled_software",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "disabled_off",
+          "rasterization": "disabled_software",
+          "skia_graphite": "disabled_off",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "disabled_software",
+          "video_encode": "disabled_software",
+          "webgl": "unavailable_software",
+          "webgpu": "unavailable_software",
+          "webnn": "unavailable_software"
+        }
+      },
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 991.8000000000466,
+        "kitchenPresented": 8503.300000000047,
+        "failure": "Sharp accelerated GPU unavailable or atlas exceeds budget",
+        "revision": "57afa6454963"
+      },
+      "firstVisibleAfterCommitMs": 218.35415039065992,
+      "early": {
+        "callbackCount": 434,
+        "callbackP95Ms": 33.39999999999998,
+        "worstGapMs": 133.40000000000003,
+        "latestEventP95Ms": 37.59999999997672,
+        "events": 71,
+        "producer": {
+          "count": 72,
+          "epoch": 1798367921.569046,
+          "driftP95Ms": 20.33333333332621,
+          "elapsedMs": 6452.9999999999745
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 45.100000000034925
+      },
+      "parked": {
+        "callbackCount": 356,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.399999999999636,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 366,
+        "callbackP95Ms": 33.20000000000073,
+        "worstGapMs": 50,
+        "latestEventP95Ms": 41.600000000034925,
+        "events": 72,
+        "producer": {
+          "count": 72,
+          "epoch": 1798367936.1088445,
+          "driftP95Ms": 21.333333333302562,
+          "elapsedMs": 6454.000000000007
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 41.600000000034925
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 2,
+      "role": "baseline",
+      "cache": "warm",
+      "browser": "159.0.8154.113",
+      "gpu": {
+        "devices": [
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          },
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          }
+        ],
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "features": {
+          "2d_canvas": "unavailable_software",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "disabled_software",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "disabled_off",
+          "rasterization": "disabled_software",
+          "skia_graphite": "disabled_off",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "disabled_software",
+          "video_encode": "disabled_software",
+          "webgl": "unavailable_software",
+          "webgpu": "unavailable_software",
+          "webnn": "unavailable_software"
+        }
+      },
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 606.2000000000116,
+        "kitchenPresented": 8999.700000000012,
+        "failure": "Sharp accelerated GPU unavailable or atlas exceeds budget",
+        "revision": "57afa6454963"
+      },
+      "firstVisibleAfterCommitMs": 116.88105468748836,
+      "early": {
+        "callbackCount": 485,
+        "callbackP95Ms": 33.30000000000018,
+        "worstGapMs": 99.89999999999998,
+        "latestEventP95Ms": 42.40000000002328,
+        "events": 72,
+        "producer": {
+          "count": 72,
+          "epoch": 1798367942.8163188,
+          "driftP95Ms": 20.33333333332621,
+          "elapsedMs": 6437.000000000012
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 42.40000000002328
+      },
+      "parked": {
+        "callbackCount": 360,
+        "callbackP95Ms": 16.700000000000728,
+        "worstGapMs": 16.80000000000109,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 368,
+        "callbackP95Ms": 16.80000000000291,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": 35.0,
+        "events": 72,
+        "producer": {
+          "count": 72,
+          "epoch": 1798367957.8633008,
+          "driftP95Ms": 16.000000000019554,
+          "elapsedMs": 6437.999999999988
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 35.0
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 3,
+      "role": "baseline",
+      "cache": "cold",
+      "browser": "159.0.8154.113",
+      "gpu": {
+        "devices": [
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          },
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          }
+        ],
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "features": {
+          "2d_canvas": "unavailable_software",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "disabled_software",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "disabled_off",
+          "rasterization": "disabled_software",
+          "skia_graphite": "disabled_off",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "disabled_software",
+          "video_encode": "disabled_software",
+          "webgl": "unavailable_software",
+          "webgpu": "unavailable_software",
+          "webnn": "unavailable_software"
+        }
+      },
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 1041.5999999999767,
+        "kitchenPresented": 8480.5,
+        "failure": "Sharp accelerated GPU unavailable or atlas exceeds budget",
+        "revision": "57afa6454963"
+      },
+      "firstVisibleAfterCommitMs": 229.36337890627328,
+      "early": {
+        "callbackCount": 442,
+        "callbackP95Ms": 33.399999999999636,
+        "worstGapMs": 133.3,
+        "latestEventP95Ms": 72.90000000002328,
+        "events": 72,
+        "producer": {
+          "count": 72,
+          "epoch": 1798367964.9477365,
+          "driftP95Ms": 20.333333333383052,
+          "elapsedMs": 6452.9999999999745
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 72.90000000002328
+      },
+      "parked": {
+        "callbackCount": 356,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.399999999999636,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 377,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": 30.699999999953434,
+        "events": 72,
+        "producer": {
+          "count": 72,
+          "epoch": 1798367979.4447253,
+          "driftP95Ms": 20.333333333383052,
+          "elapsedMs": 6452.9999999999745
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 30.699999999953434
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 3,
+      "role": "baseline",
+      "cache": "warm",
+      "browser": "159.0.8154.113",
+      "gpu": {
+        "devices": [
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          },
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          }
+        ],
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "features": {
+          "2d_canvas": "unavailable_software",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "disabled_software",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "disabled_off",
+          "rasterization": "disabled_software",
+          "skia_graphite": "disabled_off",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "disabled_software",
+          "video_encode": "disabled_software",
+          "webgl": "unavailable_software",
+          "webgpu": "unavailable_software",
+          "webnn": "unavailable_software"
+        }
+      },
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 629.3000000000466,
+        "kitchenPresented": 7743.800000000047,
+        "failure": "Sharp accelerated GPU unavailable or atlas exceeds budget",
+        "revision": "57afa6454963"
+      },
+      "firstVisibleAfterCommitMs": 107.29892578127328,
+      "early": {
+        "callbackCount": 413,
+        "callbackP95Ms": 33.30000000000018,
+        "worstGapMs": 116.6,
+        "latestEventP95Ms": 34.699999999953434,
+        "events": 72,
+        "producer": {
+          "count": 72,
+          "epoch": 1798367986.1206012,
+          "driftP95Ms": 21.333333333359406,
+          "elapsedMs": 6437.999999999988
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 34.699999999953434
+      },
+      "parked": {
+        "callbackCount": 353,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 362,
+        "callbackP95Ms": 33.29999999999927,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": 29.5,
+        "events": 72,
+        "producer": {
+          "count": 72,
+          "epoch": 1798367999.9130082,
+          "driftP95Ms": 16.000000000076398,
+          "elapsedMs": 6437.999999999988
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 29.5
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 3,
+      "role": "candidate",
+      "cache": "cold",
+      "browser": "159.0.8154.113",
+      "gpu": {
+        "devices": [
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          },
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          }
+        ],
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "features": {
+          "2d_canvas": "unavailable_software",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "disabled_software",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "disabled_off",
+          "rasterization": "disabled_software",
+          "skia_graphite": "disabled_off",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "disabled_software",
+          "video_encode": "disabled_software",
+          "webgl": "unavailable_software",
+          "webgpu": "unavailable_software",
+          "webnn": "unavailable_software"
+        }
+      },
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settling",
+        "scenePainted": 903.0999999999767,
+        "kitchenPresented": 552.4000000000233,
+        "failure": "Accelerated WebGL2 context unavailable",
+        "revision": "383e47980e0d"
+      },
+      "firstVisibleAfterCommitMs": 183.95170898432843,
+      "early": {
+        "callbackCount": 330,
+        "callbackP95Ms": 33.40000000000009,
+        "worstGapMs": 133.3,
+        "latestEventP95Ms": 36.39999999990687,
+        "events": 71,
+        "producer": {
+          "count": 72,
+          "epoch": 1798368007.0545483,
+          "driftP95Ms": 20.333333333383052,
+          "elapsedMs": 6452.9999999999745
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 42.40000000002328
+      },
+      "parked": {
+        "callbackCount": 353,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.399999999999636,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 377,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": 38.40000000002328,
+        "events": 72,
+        "producer": {
+          "count": 72,
+          "epoch": 1798368019.5637922,
+          "driftP95Ms": 20.333333333383052,
+          "elapsedMs": 6452.9999999999745
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 38.40000000002328
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 3,
+      "role": "candidate",
+      "cache": "warm",
+      "browser": "159.0.8154.113",
+      "gpu": {
+        "devices": [
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          },
+          {
+            "vendorId": 5140,
+            "deviceId": 140,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "",
+            "deviceString": "Microsoft Basic Render Driver",
+            "driverVendor": "Microsoft",
+            "driverVersion": "10.0.26100.33648"
+          }
+        ],
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "features": {
+          "2d_canvas": "unavailable_software",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "disabled_software",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "disabled_off",
+          "rasterization": "disabled_software",
+          "skia_graphite": "disabled_off",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "disabled_software",
+          "video_encode": "disabled_software",
+          "webgl": "unavailable_software",
+          "webgpu": "unavailable_software",
+          "webnn": "unavailable_software"
+        }
+      },
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settling",
+        "scenePainted": 582.0999999999767,
+        "kitchenPresented": 321.89999999990687,
+        "failure": "Accelerated WebGL2 context unavailable",
+        "revision": "383e47980e0d"
+      },
+      "firstVisibleAfterCommitMs": 115.28774414060172,
+      "early": {
+        "callbackCount": 339,
+        "callbackP95Ms": 33.399999999999636,
+        "worstGapMs": 100,
+        "latestEventP95Ms": 38.40000000002328,
+        "events": 72,
+        "producer": {
+          "count": 72,
+          "epoch": 1798368026.2959123,
+          "driftP95Ms": 15.99999999996271,
+          "elapsedMs": 6437.000000000012
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 38.40000000002328
+      },
+      "parked": {
+        "callbackCount": 353,
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.400000000000546,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 368,
+        "callbackP95Ms": 16.80000000000291,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": 27.199999999953434,
+        "events": 72,
+        "producer": {
+          "count": 72,
+          "epoch": 1798368038.7917185,
+          "driftP95Ms": 16.000000000076398,
+          "elapsedMs": 6453.000000000088
+        },
+        "matchedSourceCount": 72,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 27.199999999953434
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    }
+  ],
+  "summaries": [
+    {
+      "cache": "cold",
+      "role": "baseline",
+      "count": 3,
+      "early": {
+        "callbackP95Ms": 33.399999999999636,
+        "worstGapMs": 133.3,
+        "matchedSourceP95Ms": 72.90000000002328,
+        "latestEventP95Ms": 37.59999999997672
+      },
+      "parked": {
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.399999999999636,
+        "matchedSourceP95Ms": null,
+        "latestEventP95Ms": null
+      },
+      "moving": {
+        "callbackP95Ms": 16.80000000000109,
+        "worstGapMs": 33.400000000001455,
+        "matchedSourceP95Ms": 30.699999999953434,
+        "latestEventP95Ms": 30.699999999953434
+      },
+      "scenePainted": 1041.5999999999767,
+      "kitchenPresented": 8503.300000000047,
+      "firstVisibleAfterCommitMs": 229.36337890627328
+    },
+    {
+      "cache": "cold",
+      "role": "candidate",
+      "count": 3,
+      "early": {
+        "callbackP95Ms": 33.40000000000009,
+        "worstGapMs": 133.3,
+        "matchedSourceP95Ms": 42.40000000002328,
+        "latestEventP95Ms": 36.39999999990687
+      },
+      "parked": {
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.399999999999636,
+        "matchedSourceP95Ms": null,
+        "latestEventP95Ms": null
+      },
+      "moving": {
+        "callbackP95Ms": 33.29999999999927,
+        "worstGapMs": 33.400000000001455,
+        "matchedSourceP95Ms": 41.29999999998836,
+        "latestEventP95Ms": 41.29999999998836
+      },
+      "scenePainted": 930.2000000000116,
+      "kitchenPresented": 552.4000000000233,
+      "firstVisibleAfterCommitMs": 183.95170898432843
+    },
+    {
+      "cache": "warm",
+      "role": "baseline",
+      "count": 3,
+      "early": {
+        "callbackP95Ms": 33.30000000000018,
+        "worstGapMs": 99.90000000000003,
+        "matchedSourceP95Ms": 42.40000000002328,
+        "latestEventP95Ms": 42.40000000002328
+      },
+      "parked": {
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.399999999999636,
+        "matchedSourceP95Ms": null,
+        "latestEventP95Ms": null
+      },
+      "moving": {
+        "callbackP95Ms": 33.29999999999927,
+        "worstGapMs": 33.400000000001455,
+        "matchedSourceP95Ms": 33.699999999953434,
+        "latestEventP95Ms": 33.699999999953434
+      },
+      "scenePainted": 606.2000000000116,
+      "kitchenPresented": 8999.700000000012,
+      "firstVisibleAfterCommitMs": 107.29892578127328
+    },
+    {
+      "cache": "warm",
+      "role": "candidate",
+      "count": 3,
+      "early": {
+        "callbackP95Ms": 33.30000000000018,
+        "worstGapMs": 100.10000000000002,
+        "matchedSourceP95Ms": 38.40000000002328,
+        "latestEventP95Ms": 38.40000000002328
+      },
+      "parked": {
+        "callbackP95Ms": 16.799999999999272,
+        "worstGapMs": 33.399999999999636,
+        "matchedSourceP95Ms": null,
+        "latestEventP95Ms": null
+      },
+      "moving": {
+        "callbackP95Ms": 33.19999999999891,
+        "worstGapMs": 33.400000000001455,
+        "matchedSourceP95Ms": 38.90000000002328,
+        "latestEventP95Ms": 38.90000000002328
+      },
+      "scenePainted": 573,
+      "kitchenPresented": 344,
+      "firstVisibleAfterCommitMs": 115.28774414060172
+    }
+  ],
+  "pairedProducerReview": [
+    {
+      "cache": "cold",
+      "pair": 1,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        20.33333333332621,
+        20.33333333332621
+      ],
+      "sourceP95Ms": [
+        81.40000000002328,
+        37.20000000001164
+      ],
+      "callbackP95Ms": [
+        33.30000000000018,
+        33.40000000000009
+      ]
+    },
+    {
+      "cache": "cold",
+      "pair": 1,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        21.333333333302562,
+        21.333333333302562
+      ],
+      "sourceP95Ms": [
+        29.29999999998836,
+        41.29999999998836
+      ],
+      "callbackP95Ms": [
+        16.80000000000109,
+        33.29999999999927
+      ]
+    },
+    {
+      "cache": "cold",
+      "pair": 2,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        20.33333333332621,
+        16.000000000019554
+      ],
+      "sourceP95Ms": [
+        45.100000000034925,
+        42.59999999997672
+      ],
+      "callbackP95Ms": [
+        33.39999999999998,
+        33.30000000000018
+      ]
+    },
+    {
+      "cache": "cold",
+      "pair": 2,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        21.333333333302562,
+        20.33333333332621
+      ],
+      "sourceP95Ms": [
+        41.600000000034925,
+        41.79999999998836
+      ],
+      "callbackP95Ms": [
+        33.20000000000073,
+        33.29999999999927
+      ]
+    },
+    {
+      "cache": "cold",
+      "pair": 3,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        20.333333333383052,
+        20.333333333383052
+      ],
+      "sourceP95Ms": [
+        72.90000000002328,
+        42.40000000002328
+      ],
+      "callbackP95Ms": [
+        33.399999999999636,
+        33.40000000000009
+      ]
+    },
+    {
+      "cache": "cold",
+      "pair": 3,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        20.333333333383052,
+        20.333333333383052
+      ],
+      "sourceP95Ms": [
+        30.699999999953434,
+        38.40000000002328
+      ],
+      "callbackP95Ms": [
+        16.799999999999272,
+        16.799999999999272
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 1,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        21.333333333302562,
+        21.333333333302562
+      ],
+      "sourceP95Ms": [
+        46.59999999997672,
+        45.0
+      ],
+      "callbackP95Ms": [
+        33.30000000000018,
+        33.30000000000018
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 1,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        16.000000000019554,
+        20.33333333332621
+      ],
+      "sourceP95Ms": [
+        33.699999999953434,
+        40.0
+      ],
+      "callbackP95Ms": [
+        33.29999999999927,
+        33.19999999999891
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 2,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        20.33333333332621,
+        20.33333333332621
+      ],
+      "sourceP95Ms": [
+        42.40000000002328,
+        32.09999999997672
+      ],
+      "callbackP95Ms": [
+        33.30000000000018,
+        33.30000000000018
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 2,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        16.000000000019554,
+        20.33333333332621
+      ],
+      "sourceP95Ms": [
+        35.0,
+        38.90000000002328
+      ],
+      "callbackP95Ms": [
+        16.80000000000291,
+        33.20000000000073
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 3,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        21.333333333359406,
+        15.99999999996271
+      ],
+      "sourceP95Ms": [
+        34.699999999953434,
+        38.40000000002328
+      ],
+      "callbackP95Ms": [
+        33.30000000000018,
+        33.399999999999636
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 3,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        16.000000000076398,
+        16.000000000076398
+      ],
+      "sourceP95Ms": [
+        29.5,
+        27.199999999953434
+      ],
+      "callbackP95Ms": [
+        33.29999999999927,
+        16.80000000000291
+      ]
+    }
+  ]
+}
