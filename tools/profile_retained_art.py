@@ -3,16 +3,17 @@ import argparse,json,math,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for,artifact
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--mode',default='scene-v2-sharp-gpu-crop-lab');p.add_argument('--seconds',type=float,default=8);a=p.parse_args()
-s=server_for(a.root.resolve());result={'artifact':artifact(a.root),'mode':a.mode,'softwareGL':True,'viewport':[1536,791],'dpr':2.5,'phases':[]}
+p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--mode',default='scene-v2-sharp-gpu-crop-lab');p.add_argument('--seconds',type=float,default=8);p.add_argument('--query',default='');a=p.parse_args()
+s=server_for(a.root.resolve());result={'artifact':artifact(a.root),'mode':a.mode,'query':a.query,'softwareGL':True,'viewport':[1536,791],'dpr':2.5,'phases':[]}
 try:
  with sync_playwright() as pw:
   b=pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']);page=b.new_page(viewport={'width':1536,'height':791},device_scale_factor=2.5);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-  page.goto(f'http://127.0.0.1:{s.server_port}/?view=full&render=light&input=frame&kitchenMasonry=baked&batch={a.mode}&debug=1',wait_until='domcontentloaded',timeout=120000)
+  page.goto(f'http://127.0.0.1:{s.server_port}/?view=full&render=light&input=frame&kitchenMasonry=baked&batch={a.mode}&debug=1'+('&'+a.query.lstrip('&?') if a.query else ''),wait_until='domcontentloaded',timeout=120000)
   page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=120000)
   stage=page.locator('#layered-stage');r=stage.bounding_box();page.mouse.move(r['x']+r['width']*.58,r['y']+r['height']*.64)
   def snapshot():
    return stage.evaluate("""s=>({paint:s.roomProfile??{},scheduler:s.roomScheduler??{},gpu:s.sceneV2Stats(),kitchen:[...s.querySelectorAll('[data-effect-ms],[data-paint-ms]')].map(e=>({id:e.id,effectMs:e.dataset.effectMs??null,paintMs:e.dataset.paintMs??null}))})""")
+  startup=snapshot();result['initialPaintSnapshot']=startup;
   for phase in ('parked','moving'):
    before=snapshot();start=time.monotonic()
    if phase=='parked':page.wait_for_timeout(a.seconds*1000)

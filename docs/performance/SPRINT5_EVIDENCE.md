@@ -446,3 +446,71 @@ versus 15.78/7.60s; world movement 6.14/6.61 versus 3.56/3.10/s), but its
 second counterbalanced pair is incomplete; do not report a paired winner.
 Raw partial evidence is explicitly labeled
 `results/retained-integrated-backing-incomplete-20261227.json`.
+
+### Library motes — four-region transfer budget rejected
+
+The lab retained original 13 mote coordinates and alpha, preserved the
+native painter, and bounded old/current positions with four conservative
+dirty regions using least-extra-area merges. Pure coverage proof across
+180 poses and real native consecutive-paint proof (12 samples each,
+103×158 and 206×316 source) had zero actual pixels outside regions.
+Median dirty area ~20.3% light and ~21.4% detail; no extra geometry.
+However, 3 matched whole-world pairs at Windows viewport/density in
+software GL showed all moving draws/s regressions:
+5.08→3.66, 5.25→4.27, 5.98→4.67. Median moving callback p95
+550→750ms; median input latency also worsened. Parked improved slightly
+5.96→6.15/s. Additional partial uploads per moving draw 16.0→19.9;
+host workload varied and total moving uploaded pixels did not fall.
+Do not integrate even an exact local pixel optimization when pacing
+consistently worsens. Patch is reproducible and held in
+`experiments/dust-regions-rejected.patch`, raw
+`results/retained-dust-regions-rejected-workload-20261227.json`.
+Selected runtime stays unchanged.
+
+### Repeat backing comparison on the integrated runtime
+
+Three counterbalanced matched windows, same immutable 9e637e1a0b70
+artifact, same 1536×791 DPR2.5 hosted software GL. Explicit scene-source
+CPU-friendly contexts vs native backing, without changing density or clocks:
+GPU active median 11686→9426ms; moving world submissions 4.84→5.60/s
+(all three pairs improved), moving callback p95 566.7→483.3ms and input
+p95 746.6→525.3ms. Parked 5.83→5.72/s and p95 516.6→533.3ms mixed;
+synchronous backend submission moving 1.70→5.24ms. Scene backing
+therefore deserves a real Windows ordinary-use test, not an automatic
+default switch or physical performance claim. Raw
+`results/retained-integrated-scene-backing-20261227.json`.
+
+A targeted authored-paint snapshot (`tools/profile_retained_art.py`,
+debug-only) revealed startup maxima at garden-trail 1829/1311ms,
+garden-vines 1524/546ms, media-console 610/509ms, dome-crown
+398/634ms, and observatory-rail 221/508ms (native/scene).
+Steady-state synchronous authored paint costs were far smaller.
+The readbacks in these source extraction paths are high-leverage
+startup targets; do not sum timing as measured GPU execution.
+Raw `results/retained-integrated-paint-top-20261227.json`.
+
+### Portal spiral cel proof — hold
+
+Original three additive gradients/strokes preserved in 16 sampled
+modulation phases, rotated continuously. At 1× native source, nearest
+cel worst full opening mean 1.210/255, 5.06% pixels >10; interpolated
+1.086/255 and 3.30%. At 2× these rise to 1.640/255 and 7.21% nearest,
+1.774/255 and 7.50% interpolation. 48 cels total 3.05M source pixels.
+Short isolated paint batches submit faster in some samples, but
+loss of exact texture/light and extra memory are not acceptable.
+No production change; preserve original portal. Reproduce with
+`tools/probe_portal_spiral_cels.py`. Raw
+`results/retained-portal-spiral-cels-20261227.json`.
+
+### Pure rotation registration calibration
+
+Eight actual original textured-image/canvas cases (DPR1 and 2.5)
+show pre-transform CSS box-edge snapping with original fractional
+pivot reduces color error in every case: branch ~.392→.244/255,
+sofa ~.600→.027/255 at DPR2.5. Actual wisteria closeup error drops
+5.988→5.022 and 5.178→4.323 in a staged diagnostic; full bounded
+same-pose mean1.4416→1.4221, >10 3.7846→3.7481%. No strict
+global visual pass. Pure rotation with untransformed ancestors only;
+compound transforms, skew and unsupported placement unchanged.
+Raw `results/retained-rotated-registration-20261227.json`.
+Candidate f16ed062daf1 awaits matched workload before selection.
