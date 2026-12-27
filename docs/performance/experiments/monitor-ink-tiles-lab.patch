@@ -1,0 +1,173 @@
+diff --git a/src/rooms/study/monitor-motion.js b/src/rooms/study/monitor-motion.js
+index 72be514..e707554 100644
+--- a/src/rooms/study/monitor-motion.js
++++ b/src/rooms/study/monitor-motion.js
+@@ -1,5 +1,5 @@
+ import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
+-import {registerVisualSurface,notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
++import {registerVisualSurface,notifyVisualPaint,registerVisualComposite} from '../../engine/render/visual-paint-signal.js';
+ import {runtimeOptions} from '../../app/runtime-options.js';
+ import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
+ import {sceneInputPriority} from '../../engine/render/scene-v2/input-budget.js';
+@@ -9,28 +9,24 @@ export const monitorInkDirtyRect=Object.freeze([50,23,408,123]);
+ // All three authored screen clips are disconnected in source space. The
+ // transparent gaps never need a texture write, including during typing.
+ export const monitorInkDirtyRegions=Object.freeze([[50,54,79,91],[205,24,86,85],[373,36,85,88]].map(Object.freeze));
+-// Animate the emissive surfaces, not the monitor frame or the desk.
+-// The smaller backing still carries nearly three samples per scene pixel.
+-export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
+- const $=lookup,profile=sceneV2Profile(runtimeOptions.batch);
+- const im=$('layered-desk-monitors'),toggle=$('layered-monitor-motion');
+- const overlay=document.createElement('canvas');
+- overlay.id='layered-desk-monitor-ink';registerVisualSurface(overlay);overlay.width=514;overlay.height=191;overlay.hidden=true;
+- overlay.setAttribute('aria-hidden','true');
+- const ctx=canvas2D(overlay);
+- if(!ctx)return;
+- im.after(overlay);
+- const kx=overlay.width/771,ky=overlay.height/287;
++// All coordinates and authored gradients remain in the original full source
++// space. A tile's integer pixel origin translates that exact space, rather
++// than scaling or approximating the individual monitor artwork.
++export const monitorInkSize=Object.freeze([514,191]);
++export const monitorInkTiles=Object.freeze(monitorInkDirtyRegions.map(([x,y,w,h])=>Object.freeze([x-2,y-2,w+4,h+4])));
++const smooth=x=>{const p=Math.max(0,Math.min(1,x));return p*p*(3-2*p)};
++export function monitorInkResponse(t,activation){
++ const age=t-activation;
++ return age<1.4?smooth(age/.16)*(1-smooth((age-.16)/1.24)):0;
++}
++export function createMonitorInkPainter(ctx,im,{width=514,height=191,x=0,y=0}={}){
++ const kx=514/771,ky=191/287;
+  const rect=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
+  const cyan='#52efff',ice='#d5faff',pink='#ff819d';
+- const smooth=x=>{const p=Math.max(0,Math.min(1,x));return p*p*(3-2*p)};
+  const chartFrame=new Path2D('M0 -94H112V3H0Z');
+  const terminalFrame=new Path2D('M311 39H433V159H311Z');
+  const mascotFrame=new Path2D('M562 57H683V183H562Z');
+- const animationMs=1000/15;
+- let timer=null,sessionTime=0,activation=-10,chartFill=null,chartBG=null,
+-  previousTick=-Infinity,lastPaint=-Infinity,lastResponse=-Infinity;
+- const now=()=>sessionTime;
++ let chartFill=null,chartBG=null;
+  function chart(t,response){
+   ctx.save();
+   ctx.transform(1,-.31,0,1,78,212);ctx.clip(chartFrame);
+@@ -74,7 +70,7 @@ export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
+   if(response>.06){ctx.globalAlpha=response*.33;rect(312,40,120,2,cyan);ctx.globalAlpha=1}
+   ctx.restore();
+  }
+- function mascot(t){
++ function mascot(t,activation){
+   const dy=3.2*Math.sin(t*2.1);
+   ctx.save();ctx.clip(mascotFrame);
+   rect(562,57,121,126,'#304b73');
+@@ -95,11 +91,67 @@ export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
+   }
+   ctx.restore();
+  }
++ return function paint(t,activation,screen=null){
++  const response=monitorInkResponse(t,activation);
++  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,width,height);
++  ctx.setTransform(kx,0,0,ky,-x,-y);
++  if(screen===null||screen===0)chart(t,response);
++  if(screen===null||screen===1)terminal(t,response);
++  if(screen===null||screen===2)mascot(t,activation);
++  return response>.025?'typing':'idle';
++ };
++}
++export function monitorInkTileQuad([x,y,w,h]){
++ return [x/514,y/191,(x+w)/514,y/191,x/514,(y+h)/191,(x+w)/514,(y+h)/191];
++}
++// Retained direct parts are independently mutable and exclusive. A complete
++// screen tile travels directly to the atlas, without a subrectangle read
++// from the full three-monitor canvas.
++export function createMonitorInkParts(im){
++ return monitorInkTiles.map(([x,y,w,h],screen)=>{
++  const source=document.createElement('canvas');source.id='layered-monitor-tile-'+screen;source.width=w;source.height=h;
++  const ctx=canvas2D(source);if(!ctx)throw Error('Monitor tile context unavailable');
++  const draw=createMonitorInkPainter(ctx,im,{width:w,height:h,x,y});
++  const quad=monitorInkTileQuad([x,y,w,h]);let last=-1,paintRevision=0;
++  source.addEventListener('contextrestored',()=>{last=-1;});
++  return {id:'screen-'+screen,source,quad:()=>quad,update(frame){
++   if(last!==frame.revision){draw(frame.time,frame.activation,screen);last=frame.revision;paintRevision++;}
++   return paintRevision;
++  }};
++ });
++}
++// Animate the emissive surfaces, not the monitor frame or the desk.
++// The smaller backing still carries nearly three samples per scene pixel.
++export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
++ const $=lookup,profile=sceneV2Profile(runtimeOptions.batch);
++ const im=$('layered-desk-monitors'),toggle=$('layered-monitor-motion');
++ const overlay=document.createElement('canvas');
++ overlay.id='layered-desk-monitor-ink';registerVisualSurface(overlay);overlay.width=514;overlay.height=191;overlay.hidden=true;
++ overlay.setAttribute('aria-hidden','true');
++ const ctx=canvas2D(overlay);
++ if(!ctx)return;
++ im.after(overlay);
++ const animationMs=1000/15;
++ let timer=null,sessionTime=0,activation=-10,previousTick=-Infinity,lastPaint=-Infinity,lastResponse=-Infinity;
++ const drawNative=createMonitorInkPainter(ctx,im),now=()=>sessionTime;
++ let frame={time:0,activation:-10,revision:0},directActive=false,parts=null,paintedRevision=-1,nativePaints=0;
++ const nativeFrame=()=>{
++  if(paintedRevision===frame.revision)return;
++  drawNative(frame.time,frame.activation);paintedRevision=frame.revision;nativePaints++;
++ };
++ if(profile?.directComposites){
++  try{parts=createMonitorInkParts(im);}catch{/* Native path remains available. */}
++  if(parts)registerVisualComposite(overlay,{parts:()=>parts,frame:()=>frame,setActive(active){
++   if(directActive===active)return;directActive=active;
++   if(!active&&!overlay.hidden)nativeFrame();
++  }});
++ }
++ overlay.monitorInkStats=()=>({directActive,nativePaints,revision:frame.revision,paintedRevision,phase:overlay.dataset.deskActivity});
++ overlay.addEventListener('contextrestored',()=>{paintedRevision=-1;if(!overlay.hidden&&!directActive)nativeFrame();});
+  function paint(){
+-  const t=now(),age=t-activation,response=age<1.4?smooth(age/.16)*(1-smooth((age-.16)/1.24)):0;
+-  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,overlay.width,overlay.height);
+-  ctx.setTransform(kx,0,0,ky,0,0);
+-  chart(t,response);terminal(t,response);mascot(t);
++  frame={time:now(),activation,revision:frame.revision+1};
++  if(!directActive)nativeFrame();
++  const response=monitorInkResponse(frame.time,frame.activation);
+   const phase=response>.025?'typing':'idle';
+   if(overlay.dataset.deskActivity!==phase)overlay.dataset.deskActivity=phase;
+   notifyVisualPaint(overlay,monitorInkDirtyRegions);
+diff --git a/tests/monitor-ink-tiles.mjs b/tests/monitor-ink-tiles.mjs
+new file mode 100644
+index 0000000..011c2a7
+--- /dev/null
++++ b/tests/monitor-ink-tiles.mjs
+@@ -0,0 +1,33 @@
++import assert from 'node:assert/strict';
++import {monitorInkSize,monitorInkTiles,monitorInkDirtyRegions,monitorInkTileQuad,monitorInkResponse,createMonitorInkPainter} from '../src/rooms/study/monitor-motion.js';
++const [W,H]=monitorInkSize;
++assert.deepEqual([W,H],[514,191]);assert.equal(monitorInkTiles.length,3);
++let pixels=0;
++for(const [i,[x,y,w,h]] of monitorInkTiles.entries()){
++ const [dx,dy,dw,dh]=monitorInkDirtyRegions[i];
++ assert(x>0&&y>0&&x+w<W&&y+h<H);
++ assert(x+2===dx&&y+2===dy&&w===dw+4&&h===dh+4);
++ assert.deepEqual(monitorInkTileQuad([x,y,w,h]),[x/W,y/H,(x+w)/W,y/H,x/W,(y+h)/H,(x+w)/W,(y+h)/H]);
++ pixels+=w*h;
++ for(const [xx,yy,ww,hh] of monitorInkTiles.slice(0,i))assert(x+w<=xx||xx+ww<=x||y+h<=yy||yy+hh<=y);
++}
++assert(pixels<W*H*.25);assert.equal(monitorInkResponse(0,-10),0);assert.equal(monitorInkResponse(1.6,1.6),0);
++assert(Math.abs(monitorInkResponse(.16,0)-1)<1e-10);assert.equal(monitorInkResponse(1.4,0),0);
++globalThis.Path2D=class{constructor(path){this.path=path}};
++function fake(){
++ const calls=[],g={addColorStop(){}};
++ return {calls,save(){},restore(){},transform(){},translate(){},clip(p){calls.push(['clip',p.path]);},
++ setTransform(...a){calls.push(['transform',...a]);},clearRect(...a){calls.push(['clear',...a]);},
++ createLinearGradient(){return g;},fillRect(){},drawImage(){calls.push(['image']);}};
++}
++const full=fake(),im={};const a=createMonitorInkPainter(full,im);
++assert.equal(a(.2,0),'typing');assert.equal(full.calls.filter(row=>row[0]==='clip').length,3);
++assert.deepEqual(full.calls[0],['transform',1,0,0,1,0,0]);assert.deepEqual(full.calls[1],['clear',0,0,W,H]);
++for(const [i,[x,y,w,h]] of monitorInkTiles.entries()){
++ const c=fake(),paint=createMonitorInkPainter(c,im,{width:w,height:h,x,y});
++ assert.equal(paint(.2,0,i),'typing');assert.equal(c.calls.filter(row=>row[0]==='clip').length,1);
++ assert.deepEqual(c.calls[1],['clear',0,0,w,h]);assert.deepEqual(c.calls[2],['transform',514/771,0,0,191/287,-x,-y]);
++ assert.equal(c.calls.filter(row=>row[0]==='image').length,i===2?1:0);
++}
++delete globalThis.Path2D;
++console.log('Monitor tiles cover three distinct original painted regions with integer translation, exact size and unchanged response clock; texture area',pixels,'of',W*H);
