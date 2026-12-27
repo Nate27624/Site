@@ -13,7 +13,7 @@ from review_candidate_evidence import artifacts_match,finite_metric,unique_sourc
 
 METRICS=('coalescedSourceDelayP95Ms','inputDelayP95Ms','scheduledCallbackP95Ms','drainWorldDraws')
 
-def summarize(data,expected_rounds,baseline_revision,baseline_digest,revision,digest):
+def summarize(data,expected_rounds,baseline_revision,baseline_digest,revision,digest,expected_modes=None,expected_queries=None):
     result={'artifacts':data.get('artifacts'),'expectedRounds':expected_rounds,'softwareGL':data.get('softwareGL'),
             'physicalDeviceVerified':False,'pairs':[],'allMatchedMedians':{},'comparableMedians':{}}
     hz=data.get('scheduledHz');seconds=data.get('scheduledSeconds')
@@ -25,7 +25,11 @@ def summarize(data,expected_rounds,baseline_revision,baseline_digest,revision,di
     keys=[(r.get('round'),r.get('artifact')) for r in rows]
     result['completeRoundSet']=len(keys)==len(expected) and set(keys)==expected
     result['exactArtifacts']=artifacts_match(data,baseline_revision,baseline_digest,revision,digest)
-    result['sameRenderSettings']=all(isinstance(data.get(k),dict) and set(data[k])=={'baseline','candidate'} and data[k]['baseline']==data[k]['candidate'] for k in ('modes','extraQueries'))
+    def settings_match(key,expected):
+        actual=data.get(key)
+        if expected is not None:return actual==expected
+        return isinstance(actual,dict) and set(actual)=={'baseline','candidate'} and actual['baseline']==actual['candidate']
+    result['verifiedRenderSettings']=settings_match('modes',expected_modes) and settings_match('extraQueries',expected_queries)
     result['profile']= {'viewport':data.get('viewport'),'dpr':data.get('dpr'),'host':data.get('host'),
                        'modes':data.get('modes'),'extraQueries':data.get('extraQueries')}
     for i in range(1,expected_rounds+1):
@@ -51,7 +55,7 @@ def summarize(data,expected_rounds,baseline_revision,baseline_digest,revision,di
     for key,pairs in [('allMatchedMedians',[p for p in result['pairs'] if p.get('uniqueSources')]),('comparableMedians',[p for p in result['pairs'] if p.get('comparable')])]:
         eligible=[p for p in pairs if all(finite_metric(p.get('metrics',{}).get(k,{}).get(a)) for k in METRICS for a in ('baseline','candidate'))]
         result[key]={'count':len(eligible),'metrics':{k:{a:statistics.median([p['metrics'][k][a] for p in eligible]) for a in ('baseline','candidate')} for k in METRICS} if eligible else {}}
-    result['gate']='robust-hosted-comparison' if (result['completeRoundSet'] and result['exactArtifacts'] and result['sameRenderSettings'] and data.get('softwareGL') is True and result['comparableMedians']['count']>=3) else 'insufficient-comparable-pairs'
+    result['gate']='robust-hosted-comparison' if (result['completeRoundSet'] and result['exactArtifacts'] and result['verifiedRenderSettings'] and data.get('softwareGL') is True and result['comparableMedians']['count']>=3) else 'insufficient-comparable-pairs'
     return result
 
 if __name__=='__main__':
@@ -59,6 +63,10 @@ if __name__=='__main__':
     p.add_argument('--input',required=True,type=Path);p.add_argument('--out',required=True,type=Path);p.add_argument('--rounds',required=True,type=int)
     p.add_argument('--baseline-revision',required=True);p.add_argument('--baseline-main-sha256',required=True)
     p.add_argument('--revision',required=True);p.add_argument('--main-sha256',required=True)
+    p.add_argument('--baseline-mode');p.add_argument('--candidate-mode');p.add_argument('--baseline-query');p.add_argument('--candidate-query')
     a=p.parse_args()
-    r=summarize(json.loads(a.input.read_text()),a.rounds,a.baseline_revision,a.baseline_main_sha256,a.revision,a.main_sha256)
+    expected_modes={'baseline':a.baseline_mode,'candidate':a.candidate_mode} if a.baseline_mode is not None and a.candidate_mode is not None else None
+    expected_queries={'baseline':a.baseline_query,'candidate':a.candidate_query} if a.baseline_query is not None and a.candidate_query is not None else None
+    if (a.baseline_mode is None)!=(a.candidate_mode is None) or (a.baseline_query is None)!=(a.candidate_query is None):p.error('Specify both expected arms')
+    r=summarize(json.loads(a.input.read_text()),a.rounds,a.baseline_revision,a.baseline_main_sha256,a.revision,a.main_sha256,expected_modes,expected_queries)
     a.out.parent.mkdir(parents=True,exist_ok=True);a.out.write_text(json.dumps(r,indent=2)+'\n');print(json.dumps(r,indent=2))

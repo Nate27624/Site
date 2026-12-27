@@ -56,6 +56,10 @@ class ReviewTest(unittest.TestCase):
         for a in ('baseline','candidate'):
             r=copy.deepcopy(next(r for r in d['samples'] if r['artifact']==a));r['round']=3;d['samples'].append(r)
         self.assertEqual(summarize(d,3,B,BS,C,CS)['gate'],'robust-hosted-comparison')
+        d['modes']['baseline']='old-lab'
+        self.assertEqual(summarize(d,3,B,BS,C,CS)['gate'],'insufficient-comparable-pairs')
+        self.assertEqual(summarize(d,3,B,BS,C,CS,{'baseline':'old-lab','candidate':'lab'})['gate'],'robust-hosted-comparison')
+        d['modes']['baseline']='lab'
         d['samples'][0]['sendDriftP95Ms']=1000
         r=summarize(d,3,B,BS,C,CS)
         self.assertEqual(r['gate'],'insufficient-comparable-pairs')
