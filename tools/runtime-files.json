@@ -354,6 +354,7 @@
   "src/rooms/kitchen/kitchen-presentation-policy.js",
   "src/rooms/kitchen/kitchen-retirement.js",
   "src/rooms/kitchen/kitchen-sprites.js",
+  "src/rooms/kitchen/kitchen-static-plates.js",
   "src/rooms/kitchen/legacy-light-motion.js",
   "src/rooms/kitchen/wisteria-motion.js",
   "src/rooms/library/library-static-effect-presentation.js",

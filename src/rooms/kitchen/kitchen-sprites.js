@@ -1,3 +1,5 @@
+import {installKitchenStaticPlates} from './kitchen-static-plates.js';
+import {registerVisualSurface,notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {requestSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {runtimeOptions,requestedRuntimeOptions} from '../../app/runtime-options.js';
 import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
@@ -34,6 +36,7 @@ export async function initializeKitchen(){
  const directCount=rig.directPreparedCount??0;
  im.parentElement.dataset.kitchenPreparation=rig.preparation;
  performance.mark('realm-kitchen-rig-ready');
+ registerVisualSurface(rig.base);rig.base.dataset.visualSource='legacy-backing';
  rig.base.style.cssText='position:absolute;inset:0;width:100%;height:100%';
  view.append(rig.base);
  for(const p of rig.parts){
@@ -74,7 +77,7 @@ export async function initializeKitchen(){
  window.dispatchEvent(new Event('kitchen-ready'));
  animateKitchen(window.kitchenRig);
  await yieldKitchen();
- await mountBistro({...window.kitchenRig,preparedMasonry});
+ await mountBistro({...window.kitchenRig,preparedMasonry});notifyVisualPaint(rig.base);
  if(lazy){bistroReady=true;sync();im.style.opacity='0';}
  // The authored kitchen grade is a bounded affine RGB transform. Test
  // whether grading individual stable surfaces lets the browser retain them
@@ -94,6 +97,7 @@ export async function initializeKitchen(){
   stage.dataset.kitchenPresentationSource='prepared-png-pack-early';
   stage.kitchenPresentationProgress={total,converted:directCount,skipped:total-directCount,packed:directCount,encoded:0,earlyDirect:directCount,native:total-directCount};
   markPresentation('settled');performance.mark('realm-kitchen-native-fallback-settled');
+  if(runtimeOptions.debug==='kitchen-plates')installKitchenStaticPlates(stage,window.kitchenRig);
  }else if(directPresentation&&directCount>0){
   stage.dataset.kitchenPresentationSource='prepared-png-pack-direct';
   const total=rig.parts.filter(p=>p.visible).length;
