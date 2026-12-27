@@ -44,10 +44,12 @@ jobs:
           pip install -r candidate/requirements-dev.txt
           python -m playwright install chrome
       - name: Compare actual browser presentations on Windows hosted runner
+        env:
+          MSYS2_ARG_CONV_EXCL: "*"
         run: |
           set -o pipefail
           mkdir -p _validation
-          python candidate/tools/renderer_acceptance.py --baseline baseline-site --candidate candidate-site --baseline-route /try/ --baseline-shared --runs 5 --duration 10 --chrome-channel chrome --output _validation/windows | tee _validation/paired.log
+          python candidate/tools/renderer_acceptance.py --baseline baseline-site --candidate candidate-site --baseline-shared --runs 5 --duration 10 --chrome-channel chrome --output _validation/windows | tee _validation/paired.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

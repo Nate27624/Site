@@ -160,7 +160,7 @@ def main():
     p=ArgumentParser(description=__doc__)
     p.add_argument('--baseline',type=Path,required=True)
     p.add_argument('--candidate',type=Path,required=True)
-    p.add_argument('--baseline-route',default='/?view=full&render=light')
+    p.add_argument('--baseline-route',help='Explicit baseline URL path; defaults to /try/ when --baseline-shared is set')
     p.add_argument('--candidate-route',default='/try/')
     p.add_argument('--baseline-shared',action='store_true',help='Baseline is also a shared-renderer build; require its actual presentation-ready mark')
     p.add_argument('--runs',type=int,default=5)
@@ -174,7 +174,9 @@ def main():
     a.output.mkdir(parents=True,exist_ok=True)
     roots={'baseline':a.baseline.resolve(),'candidate':a.candidate.resolve()}
     servers={k:server_for(v) for k,v in roots.items()}
-    routes={'baseline':a.baseline_route,'candidate':a.candidate_route}
+    routes={'baseline':a.baseline_route or ('/try/' if a.baseline_shared else '/?view=full&render=light'),'candidate':a.candidate_route}
+    if any(not route.startswith('/') or route.startswith('//') for route in routes.values()):p.error('Browser routes must be local URL paths beginning with /')
+    print('ARTIFACTS',json.dumps({k:artifact(v) for k,v in roots.items()}),flush=True)
     results={'hardware':{'os':platform.platform(),'machine':platform.machine(),'viewport':[1536,791],'device_scale_factor':2.5},
              'artifacts':{k:artifact(v) for k,v in roots.items()},'runs':{'baseline':[],'candidate':[]},'aborted':[],
              'notice':'Controlled local-network Chrome benchmark; cannot certify the user’s physical Windows device.'}
@@ -188,6 +190,7 @@ def main():
             try:
                 s=browser.new_browser_cdp_session()
                 results['hardware']['gpu']=s.send('SystemInfo.getInfo').get('gpu')
+                print('HARDWARE',json.dumps(results['hardware']),flush=True)
                 s.detach()
             except Exception as e:results['hardware']['gpu_error']=str(e)
             for i in range(a.runs):
@@ -201,6 +204,7 @@ def main():
                             record=run(page,url,i,cache,k=='candidate' or a.baseline_shared,a.output/f'{i}-{k}-{cache}.json.gz',a.duration,a.keep_traces)
                             results['runs'][k].append(record);save()
                             print(k,i,cache,record['startup'],record['trace']['move']['presentation'],record['interactions'],record['lab_failures'],flush=True)
+                            print('PHASE_METRICS',json.dumps({'build':k,'trial':i,'cache':cache,'readiness':record['startup'],'phases':{s:row['presentation'] for s,row in record['trace'].items()},'errors':record['errors'],'fallbacks':record['fallbacks'],'interactions':record['interactions']}),flush=True)
                     except Exception as e:
                         results['aborted'].append({'build':k,'trial':i,'cache':cache,'error':str(e)})
                         save();print('ABORTED',k,i,cache,str(e),flush=True)
