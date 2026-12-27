@@ -1,5 +1,5 @@
 import {createDirectComposite} from './direct-composite.js';
-import {directRoomProjection,roomGeometryKey,roomSourceId,directBistroProjection,bistroGeometryKey,snapCssQuad} from './direct-room-node.js';
+import {directRoomProjection,roomGeometryKey,roomSourceId,directBistroProjection,bistroGeometryKey,snapCssQuad,canonicalRoomRegistration} from './direct-room-node.js';
 import {createRetainedScene} from './retained-scene.js';
 import {sourceEffects,sameSourceEffects} from './source-effects.js';
 import {isRegisteredVisual,onVisualPaint,visualComposite,onVisualCompositeTransform} from '../visual-paint-signal.js';
@@ -36,15 +36,21 @@ const same=(a,b)=>a&&b&&a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<.00
 // actual drawable leaf sprites; its nested stack becomes a local z key,
 // rather than a separate browser compositor. The player and accessibility
 // controls remain native above the scene output.
-export function createSceneSourceRegistry({stage,width,height,scope='upper',progressive=false,incremental=false,sharpGpu=false,directComposites=false,snapNativeGeometry=false,objects=[]}){
+export function createSceneSourceRegistry({stage,width,height,scope='upper',progressive=false,incremental=false,sharpGpu=false,directComposites=false,snapNativeGeometry=false,trustInitialGeometry=false,reuseComputedStyles=true,objects=[]}){
  const full=scope==='full',low=full?10:330,high=full?1210:1190;
  const retained=sharpGpu?createRetainedScene():null;
  const authored=sharpGpu?new Map(objects.filter(o=>o.c&&o.definition).map(o=>[o.c,o.definition])):new Map();
  const records=[],byElement=new Map(),pending=new Set(),unregistered=[],animations=new Set();
  const parentRects=new Map();
+ const stageStyle=trustInitialGeometry?getComputedStyle(stage):null;
+ const plainStage=!!stageStyle&&(!stageStyle.transform||stageStyle.transform==='none'||stageStyle.transform==='matrix(1, 0, 0, 1, 0, 0)')&&['paddingLeft','paddingRight','paddingTop','paddingBottom','borderLeftWidth','borderRightWidth','borderTopWidth','borderBottomWidth'].every(k=>parseFloat(stageStyle[k])===0);
  let kitchen=full?stage.querySelector('#kitchen-sprites'):null;
  const bounds=()=>full?{left:0,top:0,width:innerWidth,height:innerHeight}:stage.getBoundingClientRect();
- let visibilityDirty=false,view=bounds(),serial=0,geometrySerial=0,rebuild=false,active=false,scanUntil=-Infinity,order=0,structureDirty=false,sequence=0,structureUpdates=0,reads=0,layoutReads=0,directReads=0,kitchenDirectReads=0,parentLayoutReads=0,stageRect=sharpGpu?stage.getBoundingClientRect():null;
+ let visibilityDirty=false,view=bounds(),serial=0,geometrySerial=0,rebuild=false,active=false,scanUntil=-Infinity,order=0,structureDirty=false,sequence=0,structureUpdates=0,reads=0,styleReads=0,layoutReads=0,directReads=0,kitchenDirectReads=0,initialDirectReads=0,parentLayoutReads=0,stageRect=sharpGpu?stage.getBoundingClientRect():null;
+ function styleFor(element,cache=null){
+  if(reuseComputedStyles&&cache?.has(element))return cache.get(element);
+  const style=getComputedStyle(element);styleReads++;if(reuseComputedStyles)cache?.set(element,style);return style;
+ }
  function bistroParentRect(r,rootStyle,sectionStyle){
   if(!r.section||!r.root)return null;
   if(parentRects.has(r.section))return parentRects.get(r.section);
@@ -59,10 +65,10 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   if(result)parentLayoutReads++;
   parentRects.set(r.section,result);return result;
  }
- function read(r,initial){
+ function read(r,initial,styles=null){
   reads++;
-  const {element:el,root,section}=r,style=getComputedStyle(el),[w,h]=dimensions(el);
-  const rootStyle=root?getComputedStyle(root):style,sectionStyle=section?getComputedStyle(section):style;
+  const {element:el,root,section}=r,style=styleFor(el,styles),[w,h]=dimensions(el);
+  const rootStyle=root?styleFor(root,styles):style,sectionStyle=section?styleFor(section,styles):style;
   const z=numericZ(rootStyle),localZ=root?numericZ(sectionStyle):0;
   const nestedZ=section?numericZ(style):0,inRange=Number.isFinite(z)&&z>=low&&z<=high;
   const alpha=initial?Number(style.opacity):el.style.opacity!==''?Number(el.style.opacity):r.originalAlpha;
@@ -81,7 +87,13 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   // A changing rotation does not alter the proof key; upright and nonzero
   // angle families are proven separately. Parent/grid/origin changes do.
   const bistroKey=bistro?[bistroGeometryKey(el),parent.left,parent.top,parent.width,parent.height,width,height,style.transformOrigin,Math.abs(angle)>1e-6?'rotated':'axis'].join('|'):null;
-  if(direct&&r.directProof&&key===r.directKey){geometry=direct;directReads++;}
+  if(initial&&plainStage&&direct&&canonicalRoomRegistration({element:el,definition:r.definition,layout:stage.realmSceneLayout,style})){
+   geometry=direct;r.directProof=true;r.directKey=key;initialDirectReads++;
+  }else if(initial&&plainStage&&bistro&&Math.abs(angle)<=1e-6){
+   // This atlas rectangle already verifies inline percentages, origin, and
+   // untransformed parents. A new nonzero rotation is still measured once.
+   geometry=bistro;r.bistroProof=true;r.bistroKey=bistroKey;initialDirectReads++;
+  }else if(direct&&r.directProof&&key===r.directKey){geometry=direct;directReads++;}
   else if(bistro&&r.bistroProof&&bistroKey===r.bistroKey){geometry=bistro;kitchenDirectReads++;}
   else{
    geometry=quad(el.getBoundingClientRect(),view,width,height,style,el);layoutReads++;
@@ -111,14 +123,14 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
    effects:sharpGpu?sourceEffects(style):null,
    geometry,w,h};
  }
- function add(el,root=null,section=null){
+ function add(el,root=null,section=null,styles=new Map()){
   if(!drawable(el)||el.id==='layered-player-fx'||el.id==='layered-sky'||sharpGpu&&el.id==='layered-water-crest')return;
-  const z=numericZ(getComputedStyle(root||el)),[w,h]=dimensions(el);
+  const z=numericZ(styleFor(root||el,styles)),[w,h]=dimensions(el);
   if((z<low||z>high)&&el.id!=='realm-cushion-deformation'||((!w||!h)&&!incremental&&!(progressive&&el.tagName==='IMG')))return;
   const definition=authored.get(el)??null;
   const r={element:el,root,section,grade:section?.id==='arched-kitchen',id:roomSourceId(el.id,definition,'scene-v2-'+(incremental?sequence:order)),
-   definition,order:order++,revision:0,generation:incremental?++sequence:0,geometryRevision:0,registered:isRegisteredVisual(el),originalAlpha:Number(getComputedStyle(el).opacity)};
-  Object.assign(r,read(r,true));records.push(r);byElement.set(el,r);
+   definition,order:order++,revision:0,generation:incremental?++sequence:0,geometryRevision:0,registered:isRegisteredVisual(el),originalAlpha:Number(styleFor(el,styles).opacity)};
+  Object.assign(r,read(r,true,styles));records.push(r);byElement.set(el,r);
   const effects=r.effects,plain=!effects||!effects.error&&effects.clip.join(',')==='0,0,1,1'&&effects.ramp.join(',')==='0,0';
   if(directComposites&&plain&&retained){r.composite=createDirectComposite(r,visualComposite(el),retained);}
   if(!r.composite)retained?.add(r);
@@ -127,22 +139,27 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   // direct effect sources need conservative refreshes.
   if(!root&&el.tagName==='CANVAS'&&!isRegisteredVisual(el))unregistered.push(r);
  }
+ // One style object per source and shared parent per discovery pass. All
+ // canonical geometry, effects and painter order read from that same snapshot.
+ const initialStyles=new Map();
  for(const el of stage.children){
   if(el===kitchen){
    for(const child of kitchen.children){
-    if(child.id==='arched-kitchen'){for(const leaf of child.children)add(leaf,kitchen,child);}
-    else add(child,kitchen);
+    if(child.id==='arched-kitchen'){for(const leaf of child.children)add(leaf,kitchen,child,initialStyles);}
+    else add(child,kitchen,null,initialStyles);
    }
-  }else add(el);
+  }else add(el,null,null,initialStyles);
  }
+ const initialStyleReads=styleReads,initialLayoutReads=layoutReads;
+ initialStyles.clear();
  function nativeVisibility(r){
   r.composite?.setActive(active&&r.inRange);
   if(active&&r.inRange){if(!r.element.hasAttribute('data-scene-v2-source'))r.element.setAttribute('data-scene-v2-source','');}
   else if(r.element.hasAttribute('data-scene-v2-source'))r.element.removeAttribute('data-scene-v2-source');
  }
  function textureChanged(r,dirty=null){r.revision++;serial++;if(r.composite){if(r.composite.synchronize())geometrySerial++;}else retained?.textureChanged(r,dirty);}
- function remeasure(r){
-  const next=read(r,false);
+ function remeasure(r,styles){
+  const next=read(r,false,styles);
   const sizeChanged=next.w!==r.w||next.h!==r.h;
   if(sizeChanged&&!progressive&&!incremental){rebuild=true;return;}
   if(sizeChanged)textureChanged(r);
@@ -183,7 +200,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
    if(el.nodeType!==1||!drawable(el)||el.id==='realm-v2-scene'||el.id==='layered-player-fx')continue;
    if(byElement.has(el)){rebuild=true;continue;}
    if(kitchen?.contains(el)){rebuild=true;continue;}
-   const z=numericZ(getComputedStyle(el));
+   const z=numericZ(styleFor(el));
    if(z>=low&&z<=high)rebuild=true;
   }
  }
@@ -196,11 +213,11 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
  function synchronize(){
   structureDirty=false;structureUpdates++;
   const prior=records.slice(),oldKitchen=kitchen;kitchen=full?stage.querySelector('#kitchen-sprites'):null;
-  const ordered=[];
+  const ordered=[],styles=new Map();
   const accept=(el,root=null,section=null)=>{
    if(!drawable(el)||el.id==='realm-v2-scene'||el.id==='layered-player-fx'||el.id==='layered-sky'||sharpGpu&&el.id==='layered-water-crest')return;
    let r=byElement.get(el);
-   if(!r){add(el,root,section);r=byElement.get(el);if(r)observeRecord(r);}
+   if(!r){add(el,root,section,styles);r=byElement.get(el);if(r)observeRecord(r);}
    else if(r.root!==root||r.section!==section){Object.assign(r,{root,section,grade:section?.id==='arched-kitchen'});pending.add(r);}
    if(r)ordered.push(r);
   };
@@ -266,13 +283,13 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
    for(const r of animations){
     pending.add(r);if(!r.element.getAnimations().some(a=>a.playState==='running'))animations.delete(r);
    }
-   for(const r of pending)remeasure(r);pending.clear();
+   if(pending.size){const styles=new Map();for(const r of pending)remeasure(r,styles);pending.clear();}
    if(directComposites&&records.some(r=>r.composite?.needsRebuild()))rebuild=true;
    return rebuild;
   },
   seal(){for(const r of records)if(r.element.id==='layered-kitchen')pending.add(r);},
   resize(nextWidth,nextHeight){width=nextWidth;height=nextHeight;rescale();},
-  diagnostics:()=>({structureUpdates,reads,layoutReads,directReads,...(sharpGpu?{kitchenDirectReads,parentLayoutReads,kitchenDirectNodes:records.filter(r=>r.bistroProof).length,directNodes:records.filter(r=>r.directProof).length,authoredNodes:authored.size,compositeSources:records.filter(r=>r.composite).length,compositeNodes:records.reduce((n,r)=>n+(r.composite?.children.length??0),0),directCandidates:[...authored.values()].filter(d=>!d.host).length,unregistered:unregistered.filter(r=>r.visible).map(r=>({id:r.id,width:r.w,height:r.h,kind:r.element.dataset.motion??r.element.dataset.layer??null}))}:{})}),
+  diagnostics:()=>({structureUpdates,reads,styleReads,initialStyleReads,layoutReads,initialLayoutReads,directReads,...(sharpGpu?{kitchenDirectReads,initialDirectReads,parentLayoutReads,kitchenDirectNodes:records.filter(r=>r.bistroProof).length,directNodes:records.filter(r=>r.directProof).length,authoredNodes:authored.size,compositeSources:records.filter(r=>r.composite).length,compositeNodes:records.reduce((n,r)=>n+(r.composite?.children.length??0),0),directCandidates:[...authored.values()].filter(d=>!d.host).length,unregistered:unregistered.filter(r=>r.visible).map(r=>({id:r.id,width:r.w,height:r.h,kind:r.element.dataset.motion??r.element.dataset.layer??null}))}:{})}),
   touchUnregistered(){for(const r of unregistered)if(r.visible)textureChanged(r)},
   get needsActivation(){return visibilityDirty;},
   activate(){

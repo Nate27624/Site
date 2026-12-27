@@ -670,3 +670,35 @@ slowdown is not a reasonable default. Rejected the chunking code; retain
 three coarse preparation phases and attack redundant initial DOM geometry
 reads directly instead of adding idle waits. Raw evidence:
 `docs/performance/results/retained-chunked-graph-rejected-20261227.json`.
+
+## Direct canonical initial registration and shared computed style reads
+
+The previous direct-placement proof still measured every DOM bounding box
+at discovery. For the opt-in candidate, the known canonical layout writer
+now verifies its exact inline percentages, centered origin and plain stage
+coordinate system; the bistro leaves verify their original atlas percentages
+and untransformed parent axes. Those 121 initial cases can use their already
+verified placement without repeating a DOM measurement. New/noncanonical
+edits, unsupported transforms, and the first changed rotation family still
+use the measured compatibility path. One computed style object per source
+and shared parent per discovery or pending update pass replaces duplicated
+style lookups for painter order, alpha, effects and geometry.
+
+In the actual browser, the same 102 original room visuals and 19 bistro atlas
+leaves across 1024×576, 1536×791 and 390×844 CSS at DPR2.5, 18 phases including
+four rotating pans, matched independent native bounds with worst corner
+error .04576 output pixels. Same source graph comparison: initial computed
+style calls **1,089→305 (72% fewer)**, bounding reads **300→179 (40% fewer)**.
+Three setup timing probes were mixed (trusted-only graph median39.3 ms,
+style-cache graph median33.1 ms vs preceding phased31 ms); structural read
+savings are confirmed, not a uniform faster startup claim. Raw timing inputs
+are preserved in `retained-canonical-setup-20261227.json` and
+`retained-style-cache-setup-20261227.json`.
+
+Actual viewport smoke passed desktop 1366×768/DPR1, Windows-shaped
+1536×791/DPR2.5, ultra-wide 1920×720/DPR1, and phone 390×844/DPR3 with touch:
+canvas covered the full CSS viewport, scene fit without scrollbars, raster
+budget stayed bounded, turtle input worked and native context-loss
+restoration removed every masked source. The exact staged `01a0e70dab7b`
+passed 17 trusted interaction checks and all 65 units. No release or real
+Windows FPS claim.

@@ -32,3 +32,7 @@ assert.deepEqual(snapCssQuad([133.24,163.92,1105.04,163.92,133.24,579.84,1105.04
 const oblique=[2,3,100,4,1,54,99,55];assert.equal(snapCssQuad(oblique,cssView,1500,1000),oblique);
 const transformed=[10.3,24.2,130.3,24.2,10.3,64.2,130.3,64.2];
 assert.deepEqual(snapCssQuad(transformed,cssView,600,400,{a:1.2,d:1,e:0,f:0,ox:20,oy:0}),[10,24,130,24,10,64,130,64]);
+const {canonicalRoomRegistration}=await import('../src/engine/render/scene-v2/direct-room-node.js');
+const canonical={style:{left:10/1344*100+'%',top:15/756*100+'%',width:100/1344*100+'%',height:50/756*100+'%',transformOrigin:'50% 50%'}};
+const canonicalArgs={element:canonical,definition:{id:'lamp',host:null},layout,style:{position:'absolute'}};
+assert(canonicalRoomRegistration(canonicalArgs));assert(!canonicalRoomRegistration({...canonicalArgs,element:{style:{...canonical.style,left:'5%'}}}));assert(!canonicalRoomRegistration({...canonicalArgs,definition:{id:'lamp',host:'pond'}}));

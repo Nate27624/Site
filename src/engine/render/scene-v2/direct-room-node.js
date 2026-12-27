@@ -9,6 +9,17 @@ export function projectRoomQuad(box,angle,stage,view,width,height){
   const x=x0*sx,y=y0*sy;return [(cx+c*x-s*y-view.left)*ux,(cy+s*x+c*y-view.top)*uy];
  });
 }
+// The production layout writer owns these exact percentage coordinates.
+// When the inline contract and centered origin agree, startup need not
+// chase the DOM bounding box for the same canonical placement again.
+function percentBoxMatches(element,expected){
+ const actual=['left','top','width','height'].map(k=>element.style[k]);
+ return actual.every((v,i)=>typeof v==='string'&&v.endsWith('%')&&Math.abs(parseFloat(v)-expected[i])<=1e-4);
+}
+export function canonicalRoomRegistration({element,definition,layout,style}){
+ const box=layout?.boxes?.[definition?.id];if(!box||definition.host||style.position!=='absolute'||element.style.transformOrigin!=='50% 50%')return false;
+ const [x,y,w,h]=box;return percentBoxMatches(element,[x/SCENE_WIDTH*100,y/SCENE_HEIGHT*100,w/SCENE_WIDTH*100,h/SCENE_HEIGHT*100]);
+}
 export function roomGeometryKey(el){const s=el.style;return [s.left,s.top,s.width,s.height,s.transform,s.transformOrigin,s.rotate,s.scale,s.translate].join('|');}
 export function directRoomProjection({definition,layout,stage,view,width,height,style}){
  if(!definition||definition.host||!layout?.boxes?.[definition.id]||style.objectFit==='contain'||style.translate&&style.translate!=='none')return null;
@@ -47,8 +58,7 @@ export function directBistroProjection({element,style,angle,parent,view,width,he
  if(!Array.isArray(box)||box.length!==4||!box.every(Number.isFinite)||!parent||!parent.width||!parent.height)return null;
  if(style.position!=='absolute'||style.objectFit==='contain'||['transform','translate','scale'].some(k=>style[k]&&style[k]!=='none'))return null;
  const [x,y,w,h]=box,expected=[(x-42)/488*100,(y-118)/388*100,w/488*100,h/388*100];
- const actual=['left','top','width','height'].map(k=>element.style[k]);
- if(actual.some((v,i)=>!v.endsWith('%')||Math.abs(parseFloat(v)-expected[i])>1e-4))return null;
+ if(!percentBoxMatches(element,expected))return null;
  const origin=style.transformOrigin.split(' ').slice(0,2).map(v=>v.endsWith('px')?parseFloat(v):NaN);
  if(origin.length!==2||!origin.every(Number.isFinite)||!Number.isFinite(angle))return null;
  return projectBistroQuad(box,angle,origin,parent,view,width,height);
