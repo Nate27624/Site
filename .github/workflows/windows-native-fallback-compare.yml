@@ -1,0 +1,73 @@
+name: Compare ordinary production-safe native fallback on Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-native-fallback-compare.yml']
+permissions:
+  contents: read
+jobs:
+  native-fallback:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - name: Preserve checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: research
+          ref: d6866f22f2b2ca0fbd7289f20659c78bc906e602
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: prior
+          ref: 0210bac1556cf3db1362cfd2700a9db8b404b3dd
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: cpu
+          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage exact prior and preferred CPU builds
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+          for src in prior cpu; do
+            (cd "$src" && npm ci --ignore-scripts && python tools/build_site.py --output "../$src-site") | tee "_validation/$src-build.log"
+          done
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          expected={'prior':('57afa6454963','459cf8e4baf3c9d6cbb75b9d61fea8512c1e528964cf2b2f7212577fd8623f00'),
+                    'cpu':('383e47980e0d','6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7')}
+          for n,(rev,sha) in expected.items():
+            root=Path(n+'-site');info=json.loads((root/'build-info.json').read_text())
+            assert info['revision']==rev and hashlib.sha256((root/info['main']).read_bytes()).hexdigest()==sha,info
+          PY
+      - name: Paired ordinary Chrome fallback, cold and warm
+        run: |
+          set -eo pipefail
+          python diagnostics/tools/compare_native_fallback.py --baseline prior-site --candidate cpu-site --rounds 3 --seconds 6 --hz 12 --out _validation/native-fallback.json | tee _validation/native-fallback.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-windows-native-fallback-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
