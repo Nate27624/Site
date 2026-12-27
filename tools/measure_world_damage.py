@@ -1,0 +1,53 @@
+"""Measure conservative actual scene damage coverage, not hardware FPS.
+Use trusted pointer actions and authored paint notifications to determine
+whether a single dirty world canvas can reduce the compositor workload."""
+import argparse,json,math,statistics,time
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from renderer_acceptance import artifact,server_for
+p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True);a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
+info=artifact(a.root);assert info['revision']=='0fc850450c92',info
+server=server_for(a.root.resolve());result={'artifact':info,'physicalDeviceVerified':False,'instrumentedCoverageOnly':True,'samples':[]}
+query='view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite&canvas2d=scene&kitchenComposite=flat&debug=1'
+try:
+ with sync_playwright() as pw:
+  b=pw.chromium.launch(channel='chrome')
+  result['gpu']=b.new_browser_cdp_session().send('SystemInfo.getInfo').get('gpu',{})
+  for shape,w,h,dpr in [('windows',1536,791,2.5),('compact',1280,720,2)]:
+   for mode in ['native','direct']:
+    page=b.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    try:
+     page.goto(f'http://127.0.0.1:{server.server_port}/?{query}'+('&surface=offline-static-effects&measure=static-atlas-direct' if mode=='direct' else ''),wait_until='domcontentloaded',timeout=120000)
+     page.wait_for_function("()=>{const s=document.querySelector('#layered-stage');return s.dataset.sceneV2==='native-fallback'&&s.dataset.kitchenPresentation==='settled'&&document.querySelector('#arched-kitchen')?.bistroCompositeStats?.().members===20}",timeout=90000)
+     if mode=='direct':page.wait_for_function("()=>document.querySelector('#layered-stage').staticEffectCoordinatorStats()?.regions.reduce((n,r)=>n+r.members,0)===52",timeout=45000)
+     s=page.locator('#layered-stage');r=s.bounding_box()
+     point=lambda x,y:(r['x']+x*r['width']/1344,r['y']+y*r['height']/756)
+     s.evaluate("s=>s.worldDamageProbe.start()")
+     page.wait_for_timeout(1600)
+     s.evaluate("s=>s.worldDamageProbe.phase('moving')")
+     for i in range(48):
+      t=i/48*2*math.pi;page.mouse.move(*point(670+460*math.sin(t),430+150*math.sin(t*2)));page.wait_for_timeout(40)
+     s.evaluate("s=>s.worldDamageProbe.phase('pond-feed')")
+     before=s.evaluate("s=>Number(s.dataset.pondFeeds||0)")
+     page.mouse.click(*point(298,574));page.wait_for_function("n=>Number(document.querySelector('#layered-stage').dataset.pondFeeds||0)===n",arg=before+1)
+     page.wait_for_timeout(1600)
+     s.evaluate("s=>s.worldDamageProbe.phase('kitchen-pan')")
+     pan=page.locator('[data-kitchen-part=hanging-pan-0]');rr=pan.bounding_box();page.mouse.click(rr['x']+rr['width']*.5,rr['y']+rr['height']*.67)
+     page.wait_for_function("Math.abs(parseFloat(document.querySelector('[data-kitchen-part=hanging-pan-0]').style.rotate))>2",timeout=10000)
+     page.wait_for_timeout(1600)
+     data=s.evaluate("s=>s.worldDamageProbe.stop()")
+     assert len(data['frames'])>=40 and not errors,(len(data['frames']),errors)
+     stats=[]
+     for phase in ('idle','moving','pond-feed','kitchen-pan'):
+      for size in [16,32,64,128]:
+       rows=[t for f in data['frames'] if f['phase']==phase for t in f['tiles'] if t['size']==size]
+       if rows:
+        ratios=sorted(x['ratio'] for x in rows)
+        stats.append({'phase':phase,'tile':size,'count':len(rows),'meanArea':statistics.mean(ratios),'p95Area':ratios[min(len(ratios)-1,int(len(ratios)*.95))],'meanReplay':statistics.mean(x['replaySources'] for x in rows)})
+     data.update(shape=shape,mode=mode,summaries=stats,errors=errors)
+     result['samples'].append(data);(a.out/'results.json').write_text(json.dumps(result,indent=2)+'\n')
+     print(shape,mode,'visible',data['visible'],'damage',[(x['phase'],x['tile'],round(x['meanArea'],3),round(x['meanReplay'],1)) for x in stats if x['tile']==32],flush=True)
+    finally:page.close()
+  b.close()
+finally:server.shutdown();server.server_close()
+assert len(result['samples'])==4

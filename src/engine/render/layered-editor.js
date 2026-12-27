@@ -1,3 +1,4 @@
+import {installStaticWorldDamageProbe} from './static-world-damage-probe.js';
 import {defineAuthoredSplit,wrapAuthoredSplit,registeredAuthoredSplit} from './authored-split-paint.js';
 import {createPreparedCutouts} from './prepared-cutouts.js';
 import {paintRadialHalo,paintContactShadow} from './radial-light.js';
@@ -333,6 +334,7 @@ const policy=createRoomPaintPolicy({stage,lookup:$,motion,reduce,gardenParts,pon
  observatoryRoof,fences,getPortalAt:()=>portalAt,retainMore:retainIdle,isReady:()=>ready});
 const presentation=createSurfacePresentation({stage,batch:runtimeOptions.batch,surface:runtimeOptions.surface,objects});
 installSceneStaticEffects(stage);
+if(runtimeOptions.debug==="1")installStaticWorldDamageProbe(stage);
 const profiling=runtimeOptions.debug==='1',costs={};
 if(profiling){stage.roomProfile=costs;stage.sceneFrameStats=sceneFrameStats;}
 const overridePaints=new Map();

@@ -286,6 +286,7 @@
   "src/engine/render/static-effect-rooms.js",
   "src/engine/render/static-foreground-overlay.js",
   "src/engine/render/static-plane-dirty-plan.js",
+  "src/engine/render/static-world-damage-probe.js",
   "src/engine/render/surface-presentation.js",
   "src/engine/render/visual-paint-signal.js",
   "src/engine/scene/contact-query.js",
