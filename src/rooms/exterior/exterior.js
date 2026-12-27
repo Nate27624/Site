@@ -1,7 +1,7 @@
 import {rocketExhaustCrop} from '../../engine/render/host-crop.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
-import {retainedAnimatedRasterPart} from "../../engine/render/retained-raster-art.js";
+import {retainedRasterPart,retainedAnimatedRasterPart} from "../../engine/render/retained-raster-art.js";
 import {cityArtBox,cityWorldBox,cityBodyBox,cityWaterBox,cityStarBox,cityHaloBox,islandDrift,cityWave,createCitadelMotion} from './citadel-motion.js';
 import {windmillArtBox,windmillWorldBox,windmillAngle,createWindmillTiles,paintWindmill,createWindmillMotion} from './windmill-motion.js';
 
@@ -62,10 +62,35 @@ function cascade(x,y,w,h,t){
  }
  g.globalAlpha=1;
 }
-art('west-isle','Sky • forest falls',[0,72,95,170],[0,80,160,286],(t,a)=>{
- drift(t,a,0);cut('M15 147.5L19 143.5 29 144 31.5 139Q19 137 34.5 123.5Q42 122.5 45 134.5L53 135.5 48 129.5Q50.5 121.5 59.5 125Q55.5 111 73.5 102Q84.5 100.5 96 121L87.5 129 80 129.5 80.5 135.5 92 137.5 106.5 129.5 107.5 122.5Q93 120.5 111 109.5L119.5 117.5 113.5 122 113 131Q125.5 117 141 135.5L129.5 142.5 129.5 150.5 151.5 151 146 170 137.5 182 132 179 122 194.5 116 192.5 105 213.5 90.5 199.5 79.5 195 79 158.5 60.5 159.5 60 193.5 51 192.5 40.5 178.5 33 179.5 27.5 168.5 19.5 164.5Z');
- cascade(60,157,19,197,t);
-});
+// The small distant islands share one retained artwork/flow descriptor.
+// Keep the original native painter and motion law; only the narrow active
+// cascade changes pixels. The body is an original high-density atlas crop.
+function withSkyContext(ctx,paint){
+ const outer=getContext();enter(ctx);setContext(ctx);
+ try{paint();}finally{enter(outer);setContext(outer);}
+}
+function registerIsland(id,label,world,source,phase,bodyBox,shape,water){
+ let painted=false;
+ art(id,label,world,source,(t,a)=>{
+  drift(t,a,phase);cut(shape);cascade(...water,t);painted=true;
+ },{retainedMotion:visual=>{
+  let parts;
+  const [, ,width,height]=source;
+  const shifted=(part,pose)=>part.quad().map((v,i)=>i%2?v+pose.drift/height:v);
+  return {parts(){
+   if(!painted)return null;
+   if(parts)return parts;
+   const body=retainedRasterPart({density:2,width,height},source,bodyBox,
+    ctx=>withSkyContext(ctx,()=>cut(shape)));
+   const [x,y,w,h]=water,flow=retainedAnimatedRasterPart(visual,source,[x-2,y-2,w+4,h+8],
+    (ctx,t)=>withSkyContext(ctx,()=>cascade(...water,t)));
+   if(!body||!flow)return null;
+   return parts=[{id:'body',...body,quad:p=>shifted(body,p)},
+    {id:'cascade',...flow,quad:p=>shifted(flow,p),update:p=>flow.update(p.time)}];
+  },frame:(time,age)=>({time,drift:islandDrift(time,age,phase)}),inspect:p=>p};
+ }});
+}
+registerIsland('west-isle','Sky • forest falls',[0,72,95,170],[0,80,160,286],0,[12,98,144,119],'M15 147.5L19 143.5 29 144 31.5 139Q19 137 34.5 123.5Q42 122.5 45 134.5L53 135.5 48 129.5Q50.5 121.5 59.5 125Q55.5 111 73.5 102Q84.5 100.5 96 121L87.5 129 80 129.5 80.5 135.5 92 137.5 106.5 129.5 107.5 122.5Q93 120.5 111 109.5L119.5 117.5 113.5 122 113 131Q125.5 117 141 135.5L129.5 142.5 129.5 150.5 151.5 151 146 170 137.5 182 132 179 122 194.5 116 192.5 105 213.5 90.5 199.5 79.5 195 79 158.5 60.5 159.5 60 193.5 51 192.5 40.5 178.5 33 179.5 27.5 168.5 19.5 164.5Z',[60,157,19,197]);
 // Cache the distant city and two wave profiles. Animated frames composite
 // those small textures; they never re-clip the full concept image.
 let citadelRim,citadelBody;
@@ -127,10 +152,8 @@ function paintCityStar(t){star(1603,35,2+sin(t*1.9),cyan);}
 function paintCityHalo(){halo(1603,78,18,'#ffbd57',.19);}
 function animatedCityTile(box,paint){
  const [, ,width,height]=cityArtBox;
- return retainedAnimatedRasterPart({density:2,width,height},cityArtBox,box,(ctx,t)=>{
-  const outer=getContext();enter(ctx);setContext(ctx);
-  try{paint(t)}finally{enter(outer);setContext(outer);}
- },0);
+ return retainedAnimatedRasterPart({density:2,width,height},cityArtBox,box,
+  (ctx,t)=>withSkyContext(ctx,()=>paint(t)),0);
 }
 let cityTiles;
 art('sky-city','Sky • ringed citadel',cityWorldBox,cityArtBox,(t,a)=>{
@@ -146,14 +169,8 @@ art('sky-city','Sky • ringed citadel',cityWorldBox,cityArtBox,(t,a)=>{
   water:animatedCityTile(cityWaterBox,paintCityWater),star:animatedCityTile(cityStarBox,paintCityStar),
   halo:exteriorTile(...cityHaloBox,paintCityHalo)};
 })});
-art('east-isle','Sky • eastern cascade',[1263,158,79,119],[1550,160,120,186],(t,a)=>{
- drift(t,a,4);cut('M1569 200L1587.5 195.5 1587.5 191Q1562.5 189.5 1589.5 174L1600.5 186 1593 191 1592 197 1606 193 1609 188.5 1602 186 1609 179.5 1616.5 186Q1618.5 167.5 1630.5 166.5Q1643 164.5 1654.5 187.5L1646 195 1659 200 1652 219.5 1645.5 227.5 1638.5 225.5 1625.5 242.5 1624 209.5 1613 209 1612.5 248.5 1604.5 237.5 1599 235.5 1593 237 1584.5 218 1578.5 220Z');
- cascade(1613,209,11,125,t);
-});
-art('sakura-isle','Sky • cherry falls',[1215,567,119,154],[1530,740,140,182],(t,a)=>{
- drift(t,a,1);cut('M1552 808L1566.5 801.5 1568.5 792 1561.5 790.5 1567 782.5 1580 790 1578 803 1591 800 1597.5 792 1588.5 785 1592.5 778 1602.5 776.5 1598.5 771 1613.5 763 1623 765.5 1633 780.5 1628.5 791 1618 794.5 1618.5 805 1638 797.5 1645.5 789 1653.5 797 1648.5 805.5 1664.5 809.5 1658.5 828.5 1652 831 1647.5 849 1639.5 844 1623.5 863.5 1623 823.5 1607.5 823 1606.5 865.5 1599.5 869.5 1592.5 858.5 1589 859.5 1582.5 840.5 1579 849.5 1571.5 841.5 1569 829.5 1563 832Z');
- cascade(1607,823,16,92,t);
-});
+registerIsland('east-isle','Sky • eastern cascade',[1263,158,79,119],[1550,160,120,186],4,[1558,163,104,88],'M1569 200L1587.5 195.5 1587.5 191Q1562.5 189.5 1589.5 174L1600.5 186 1593 191 1592 197 1606 193 1609 188.5 1602 186 1609 179.5 1616.5 186Q1618.5 167.5 1630.5 166.5Q1643 164.5 1654.5 187.5L1646 195 1659 200 1652 219.5 1645.5 227.5 1638.5 225.5 1625.5 242.5 1624 209.5 1613 209 1612.5 248.5 1604.5 237.5 1599 235.5 1593 237 1584.5 218 1578.5 220Z',[1613,209,11,125]);
+registerIsland('sakura-isle','Sky • cherry falls',[1215,567,119,154],[1530,740,140,182],1,[1547,758,120,113],'M1552 808L1566.5 801.5 1568.5 792 1561.5 790.5 1567 782.5 1580 790 1578 803 1591 800 1597.5 792 1588.5 785 1592.5 778 1602.5 776.5 1598.5 771 1613.5 763 1623 765.5 1633 780.5 1628.5 791 1618 794.5 1618.5 805 1638 797.5 1645.5 789 1653.5 797 1648.5 805.5 1664.5 809.5 1658.5 828.5 1652 831 1647.5 849 1639.5 844 1623.5 863.5 1623 823.5 1607.5 823 1606.5 865.5 1599.5 869.5 1592.5 858.5 1589 859.5 1582.5 840.5 1579 849.5 1571.5 841.5 1569 829.5 1563 832Z',[1607,823,16,92]);
 }
 
 export function registerRocket({registerSprite,getContext,lookup,path,halo}) {
