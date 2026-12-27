@@ -52,3 +52,37 @@ Next engineering focus: first-time pond/height-dependent waterfall
 preparation (water had a large startup paint spike), and the largest
 remaining animated source transfers, using original cached art and
 retained geometry rather than more display paths.
+
+## Candidate evidence at this handoff
+
+The exact staged runtime is 33479cd5074f. It passed 65/65 unit programs,
+the actual GL clipping/mask/shadow and partial texture pixel proof, the
+immutable alpha/source crop proof and all 17 trusted scene interactions.
+The real scene contained 12 direct art providers and 80 child nodes,
+with 8.05M atlas pixels and two cropped static sources. The physical-size
+same-pose check (3840×1978) measured mean difference 1.421/255 and 3.715%
+of pixels over 10 against the exact native pose. This is comparable to
+the prior sharper GPU preview, not a strict fidelity pass; after GL
+context loss there were zero hidden native sources and no page errors.
+
+The previously shared short `/try/` route had been deliberately restored
+to native quality after the low-resolution preview, but the staged
+production acceptance still required the old 800-pixel 2D batch. The
+candidate corrects that outdated test to explicitly protect the native
+route, fullscreen behavior and menu/pointer, instead of altering the
+user-approved route. GPU fallback is tested separately on the selected
+lab renderer.
+
+Cleanup removes 518 lines of unselected experimental runtime and tools
+from this branch; the GPU backend is 301 lines versus 414 in the full
+research tree. The research branch retains the exact rejected algorithms
+and their measurements. Neither branch changes the published user trial.
+
+The clean staged build subsequently passed all four full-screen viewport
+checks: 1366×768 DPR 1, 1536×791 DPR 2.5 (the Windows report's shape),
+1920×720 DPR 1, and 390×844 DPR 3 touch. The canvas covered the entire
+CSS viewport without scrollbars, turtle input worked, and GL context
+loss restored native art. The corrected complete production build smoke
+also passed its allowlist checks, native quality short route, layered
+scene, preserved legacy route and kitchen lab. No physical-device FPS
+is inferred from these hosted browser results.
