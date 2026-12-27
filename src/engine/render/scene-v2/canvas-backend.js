@@ -1,7 +1,8 @@
 import {canvas2D} from '../canvas-context.js';
 import {createSourceGradeCache} from './grade-cache.js';
 
-export const sceneOrder=(a,b)=>a.z-b.z||a.localZ-b.localZ||a.nestedZ-b.nestedZ||a.order-b.order;
+import {sceneOrder} from './retained-scene.js';
+export {sceneOrder} from './retained-scene.js';
 const signature=r=>r.id+':'+(r.generation??0)+':'+r.revision+':'+r.geometryRevision;
 function drawSource(ctx,r,ox=0,oy=0,graded=null){
  const [x0,y0,x1,y1,x2,y2]=r.geometry;

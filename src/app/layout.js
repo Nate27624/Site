@@ -14,5 +14,7 @@ export function initializeLayout(registeredBounds){
  for(const [id,z] of depthById){
   const el=lookup('layered-'+id);if(el)el.style.zIndex=String(z);
  }
- stage.dispatchEvent(new CustomEvent('layered-layout-change',{detail:{...boxes,rotations:{},layerOrder:order}}));
+ // Explicit layout state is also available to retained scene consumers.
+ const rotations={};stage.realmSceneLayout={boxes,rotations,depthById,order};
+ stage.dispatchEvent(new CustomEvent('layered-layout-change',{detail:{...boxes,rotations,layerOrder:order}}));
 }

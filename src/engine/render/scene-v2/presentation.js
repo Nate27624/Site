@@ -3,20 +3,21 @@ import {createSceneSourceRegistry} from './source-registry.js';
 import {createCanvasSceneBackend} from './canvas-backend.js';
 import {createGpuSceneBackend} from './gpu-backend.js';
 
-import {sceneV2Profile,boundedWorldRaster} from './profile.js';
+import {sceneV2Profile,boundedWorldRaster,sharpWorldRaster} from './profile.js';
 import {interactionClock,sceneInputPriority} from './input-budget.js';
 const noOp=()=>{};
-export function createSceneV2Presentation({stage,mode}){
+export function createSceneV2Presentation({stage,mode,objects=[]}){
  const profile=sceneV2Profile(mode),full=profile.scope==='full',progressive=!!profile.progressiveStartup,incremental=progressive&&profile.backend==='2d';
  if(profile.priority)interactionClock(stage);
- let width=profile.width,height=Math.round(width*9/16),resized=false,viewportWidth=innerWidth,viewportHeight=innerHeight;
+ let width=profile.width??innerWidth,height=Math.round(width*9/16),resized=false,viewportWidth=innerWidth,viewportHeight=innerHeight;
  function sizeWorld(){
-  if(incremental){const next=boundedWorldRaster(profile.width,innerWidth,innerHeight);width=next.width;height=next.height;}
+  if(profile.sharpGpu){const next=sharpWorldRaster(innerWidth,innerHeight,devicePixelRatio,profile.maxPixels,profile.maxEdge);width=next.width;height=next.height;}
+  else if(incremental){const next=boundedWorldRaster(profile.width,innerWidth,innerHeight);width=next.width;height=next.height;}
   else if(full)height=Math.max(1,Math.round(width*innerHeight/innerWidth));
  }
  let registry=null,canvas=null,backend=null,active=false,complete=false,finalPrepared=false,failed=false,lastSerial=-1,lastPaint=-Infinity,lastRebuild=-Infinity;
  let graphPrepares=0,graphResizes=0;
- let frames=0,drawCalls=0,uploads=0,cacheBuildDraws=0,maxMs=0,totalMs=0,setupMs=0,readyAt=null,failure=null;
+ let frames=0,drawCalls=0,uploads=0,cacheBuildDraws=0,uploadPixels=0,maxMs=0,totalMs=0,setupMs=0,readyAt=null,failure=null;
  const style=document.createElement('style');
  style.textContent='[data-scene-v2-source]{opacity:0!important} #layered-pond-frog-hit:focus-visible,#layered-pond-turtle-hit:focus-visible{z-index:2001!important} [data-scene-v2-scope=full][data-scene-v2=active] #layered-player-fx{z-index:1212!important}';
  if(full){
@@ -36,6 +37,7 @@ export function createSceneV2Presentation({stage,mode}){
   style.textContent+=' [data-scene-v2-booting] > :is(img,canvas,#kitchen-sprites,#layered-water-flow):not(#layered-sky,#layered-house,#realm-v2-scene,#layered-player-fx,#desk-chair-foreground){opacity:0!important}';
   setTimeout(()=>{if(!complete&&stage.hasAttribute('data-scene-v2-booting'))fail('Progressive startup timed out');},10000);
  }
+ if(profile.sharpGpu)style.textContent+=' [data-scene-v2-source]+.layered-object-shadow{opacity:0!important} [data-scene-v2-native-flow=true][data-scene-v2=active] #layered-water-crest{z-index:1212!important}';
  document.head.append(style);
  function makeCanvas(){
   const c=document.createElement('canvas');c.id='realm-v2-scene';c.width=width;c.height=height;c.hidden=true;
@@ -56,7 +58,7 @@ export function createSceneV2Presentation({stage,mode}){
   sizeWorld();
   const booting=stage.hasAttribute('data-scene-v2-booting');
   if(booting)delete stage.dataset.sceneV2Booting;
-  try{registry=createSceneSourceRegistry({stage,width,height,scope:profile.scope,progressive:progressive&&!finalPrepared,incremental});graphPrepares++;}
+  try{registry=createSceneSourceRegistry({stage,width,height,scope:profile.scope,progressive:progressive&&!finalPrepared,incremental,sharpGpu:profile.sharpGpu===true,objects});graphPrepares++;}
   finally{if(booting)stage.dataset.sceneV2Booting='true';}
   // Refuse a partial migration if the required upper-scene art hasn't
   // initialized. Native sources safely stay on screen.
@@ -65,8 +67,10 @@ export function createSceneV2Presentation({stage,mode}){
    restore();return;
   }
   if(!keepTarget||!canvas)canvas=makeCanvas();
-  if(profile.backend!=='2d')backend=createGpuSceneBackend(canvas,registry,()=>fail('WebGL context lost'));
+  if(profile.sharpGpu&&registry.unsupportedEffects.length){fail(registry.unsupportedEffects[0]);return;}
+  if(profile.backend!=='2d')backend=createGpuSceneBackend(canvas,registry,()=>fail('WebGL context lost'),profile);
   if(!backend){
+   if(profile.sharpGpu){fail('Sharp accelerated GPU unavailable or atlas exceeds budget');return;}
    if(profile.backend!=='2d'&&!keepTarget){canvas.remove();canvas=makeCanvas();}
    backend=createCanvasSceneBackend(canvas,registry);
    if(!canvas.hasAttribute('data-context-watched')){
@@ -107,6 +111,7 @@ export function createSceneV2Presentation({stage,mode}){
   if(!registry){if(ms-lastRebuild<250)return;if(progressive&&ready)finalPrepared=true;prepare(ms);if(!registry)return;}
   if(incremental&&ready&&!finalPrepared){finalPrepared=true;registry.seal();}
   const changed=registry.poll(ms)||backend.needsRebuild?.();
+  if(profile.sharpGpu&&registry.unsupportedEffects.length){fail(registry.unsupportedEffects[0]);return;}
   if(!incremental&&progressive&&!complete&&(changed||(ready&&!finalPrepared))){
    if(!ready&&ms-lastRebuild<180)return;
    registry.dispose();registry=null;backend.dispose();backend=null;
@@ -127,7 +132,7 @@ export function createSceneV2Presentation({stage,mode}){
    if(active&&!registry.needsActivation&&registry.serial===lastSerial&&(!ready||complete))return;
    const start=performance.now();canvas.hidden=false;
    const result=backend.render({cache:!!profile.priority,localized:priority.holdAmbient&&priority.pondActing});
-   lastSerial=registry.serial;lastPaint=ms;frames++;uploads+=result.uploads;drawCalls+=result.drawCalls;cacheBuildDraws+=result.cacheBuildDraws??0;
+   lastSerial=registry.serial;lastPaint=ms;frames++;uploads+=result.uploads;uploadPixels+=result.uploadPixels??0;drawCalls+=result.drawCalls;cacheBuildDraws+=result.cacheBuildDraws??0;
    const elapsed=performance.now()-start;totalMs+=elapsed;maxMs=Math.max(maxMs,elapsed);
    if(!active||registry.needsActivation){registry.activate();active=true;}
    if(ready&&!complete){
@@ -138,7 +143,7 @@ export function createSceneV2Presentation({stage,mode}){
  }
  onSceneFrameComplete(frame);
  stage.sceneV2Stats=()=>({mode,scope:profile.scope??'upper',backend:backend?.kind??null,active:complete,internalWidth:width,internalHeight:height,worldHz:profile.hz,
-  graphPrepares,graphResizes,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,prime:backend?.progress()??null,
-  frames,drawCalls,uploads,cacheBuildDraws,cache:backend?.cacheStats?.()??null,maxMs,meanMs:frames?totalMs/frames:0,setupMs,readyAt,failure});
+  graphPrepares,graphResizes,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,prime:backend?.progress()??null,retained:backend?.retainedStats?.()??null,
+  frames,drawCalls,uploads,uploadPixels,cacheBuildDraws,cache:backend?.cacheStats?.()??null,maxMs,meanMs:frames?totalMs/frames:0,setupMs,readyAt,failure});
  return {beforeHide:noOp,beforePaint:noOp,update:noOp};
 }

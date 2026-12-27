@@ -1,6 +1,6 @@
 import {SCENE_WIDTH,SCENE_HEIGHT} from "../../engine/core/scene-space.js";
 import {runtimeOptions} from '../../app/runtime-options.js';
-import {isSceneV2} from '../../engine/render/scene-v2/profile.js';
+import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
 
 // Clip to the gradient's nontransparent footprint in receiver coordinates.
 // The original full-image mask retains its exact scale and registration.
@@ -25,7 +25,8 @@ export function createObjectShadows({stage,lookup,cursor,layoutBases,maskSupport
  // In the performance-first low-resolution scene, the independent CSS
  // receiver masks are no longer part of the presentation. Keep the
  // floor/player shadow and depth response; avoid invisible mask work.
- if(isSceneV2(runtimeOptions.batch))return {clearObjectShadows:()=>{},updateObjectShadows:()=>{}};
+ const profile=sceneV2Profile(runtimeOptions.batch),sharp=profile?.sharpGpu===true;
+ if(profile&&!sharp)return {clearObjectShadows:()=>{},updateObjectShadows:()=>{}};
  const $=lookup,W=SCENE_WIDTH,H=SCENE_HEIGHT;
 // Each receiving layer is composited immediately after its matching sprite, at the
 // same z-index. Its mask is the exact sprite alpha, not the bounding rectangle.
@@ -38,7 +39,13 @@ const objectShadows=Object.keys(layoutBases).filter(id=>id!=='rocket'&&id!=='koi
  el.setAttribute('aria-hidden','true');im.after(el);
  return {id,im,el,z:getComputedStyle(im).zIndex,src:null,geometry:null};
 });
-function clearObjectShadows(){for(const {el} of objectShadows)el.hidden=true;stage.dataset.shadowReceivers=''}
+let shadowKey='';
+function publishShadows(samples){
+ if(!sharp)return;
+ const key=JSON.stringify([...samples].map(([el,p])=>[el.id,p]));
+ if(key===shadowKey)return;shadowKey=key;stage.sceneV2ShadowSamples=samples;stage.sceneV2ShadowRevision=(stage.sceneV2ShadowRevision??0)+1;
+}
+function clearObjectShadows(){for(const {el} of objectShadows)el.hidden=true;stage.dataset.shadowReceivers='';publishShadows(new Map());}
 function shadowSample(x,y,roll,overlap){
  // Small offset suggests the warm overhead light; hovering broadens and softens.
  return {x:x+4,y:y+(overlap?4:roll?1:10),rx:overlap?24:roll?21:29,ry:overlap?13:roll?10:14,alpha:overlap?.25:roll?.30:.23};
@@ -55,7 +62,7 @@ function localShadow(sample,box,deg){
 function updateObjectShadows(x,y,roll,overlap){
  const shadowLayout=getLayout();
  if(!maskSupported||!objectShadowToggle.checked||!enabled()||cursor.hidden){clearObjectShadows();return}
- const sample=shadowSample(x,y,roll,overlap),active=[];
+ const sample=shadowSample(x,y,roll,overlap),active=[],samples=sharp?new Map():null;
  for(const o of objectShadows){
   const {id,im,el}=o,box=shadowLayout[id]||layoutBases[id],deg=shadowLayout.rotations?.[id]||0;
   const p=localShadow(sample,box,deg);
@@ -64,6 +71,10 @@ function updateObjectShadows(x,y,roll,overlap){
   // The kitchen's upper-left corner is open sky above the rooftop stairs.
   const openSky=id==='kitchen'&&p&&p.u+p.rx<22&&p.v+p.ry<15;
   if(!p||openSky||behindSprite(id,x,y)||(id==='rug'&&z<layerDepth('player-fx'))||im.hidden||!src||!im.complete||!im.naturalWidth){el.hidden=true;continue}
+  if(sharp){
+   samples.set(im,{...p,alpha:sample.alpha});
+   if(im.hasAttribute('data-scene-v2-source')){if(!el.hidden)el.hidden=true;active.push(id);continue;}
+  }
   const crop=cropShadows?cropShadowGeometry(box,p,deg):null;
   const geometry=crop?.box||box;
   const key=geometry.join(',')+':'+deg+':'+z+':'+(crop?.origin.join(',')||'');
@@ -81,11 +92,11 @@ function updateObjectShadows(x,y,roll,overlap){
   if(el.style.backgroundImage!==background)el.style.backgroundImage=background;
   el.hidden=false;active.push(id);
  }
- stage.dataset.shadowReceivers=active.join(' ');
+ stage.dataset.shadowReceivers=active.join(' ');if(sharp)publishShadows(samples);
 }
 function refreshObjectShadows(){const last=getLast();if(last)requestFrame();if(last&&!cursor.hidden){const contact=getContacts(last.x,last.y),overlap=contact.blocked(last.x,last.y);updateObjectShadows(last.x,last.y,!overlap&&!!contact.surface(last.x,last.y),overlap)}else clearObjectShadows();}
 objectShadowToggle.addEventListener('input',refreshObjectShadows);
 const shadowObserver=new MutationObserver(refreshObjectShadows);
-for(const {im} of objectShadows){shadowObserver.observe(im,{attributes:true,attributeFilter:['hidden','src']});im.addEventListener('load',refreshObjectShadows)}
+for(const {im} of objectShadows){shadowObserver.observe(im,{attributes:true,attributeFilter:sharp?['hidden','src','data-scene-v2-source']:['hidden','src']});im.addEventListener('load',refreshObjectShadows)}
  return {clearObjectShadows,updateObjectShadows};
 }

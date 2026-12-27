@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {projectRoomQuad,directRoomProjection} from '../src/engine/render/scene-v2/direct-room-node.js';
+const stage={left:20,top:30,width:1344,height:756},view={left:0,top:0,width:1400,height:850};
+assert.deepEqual(projectRoomQuad([10,15,100,50],0,stage,view,1400,850),[30,45,130,45,30,95,130,95]);
+const project=projectRoomQuad([10,15,100,50],90,stage,view,1400,850);
+assert.ok(project.every((n,i)=>Math.abs(n-[105,20,105,120,55,20,55,120][i])<1e-8));
+const layout={boxes:{lamp:[10,15,100,50]},rotations:{}};
+const args={definition:{id:'lamp',host:null},layout,stage,view,width:1400,height:850,style:{objectFit:'fill',transform:'none',rotate:'none',scale:'none',translate:'none'}};
+assert.deepEqual(directRoomProjection(args),[30,45,130,45,30,95,130,95]);
+assert.equal(directRoomProjection({...args,definition:{id:'lamp',host:'pond'}}),null);
+assert.equal(directRoomProjection({...args,style:{...args.style,rotate:'3deg'}}),null);
+console.log('Canonical room layout projects directly to viewport; hosted/independent transforms stay on compatibility adapter.');

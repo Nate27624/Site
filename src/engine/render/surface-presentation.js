@@ -16,7 +16,7 @@ export function retiredPresentationMode(batch,surface){
  return null;
 }
 export function createSurfacePresentation({stage,batch,surface,objects=[]}){
- if(isSceneV2(batch)){stage.dataset.surfacePresentation='scene-v2';return createSceneV2Presentation({stage,mode:batch});}
+ if(isSceneV2(batch)){stage.dataset.surfacePresentation='scene-v2';return createSceneV2Presentation({stage,mode:batch,objects});}
  stage.dataset.surfacePresentation='native';
  const retired=retiredPresentationMode(batch,surface);
  if(retired)stage.dataset.retiredPresentation=retired;

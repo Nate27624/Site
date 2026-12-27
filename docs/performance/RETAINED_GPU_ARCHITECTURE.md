@@ -1,0 +1,128 @@
+# Retained scene architecture: stop optimizing the wrong representation
+
+**Status: engineering experiment only; not a release.** The existing native
+Mac-quality beta remains the visual reference (`ef6faca7a12d`), and the
+production homepage has not been replaced. The earlier low-resolution
+shared-world experiment was rejected by the user on actual Mac hardware.
+
+## Why change the architecture?
+
+The physical Windows Chrome report is not a weak-CPU or no-WebGL case:
+1536×791 CSS at DPR 2.5, accelerated Intel UHD / ANGLE D3D11 WebGL2, 16
+logical processors. The actual report measured 28.93 callback FPS idle,
+22.13 moving, movement p95 100ms, 65 long tasks in 15 seconds, and startup
+worst 300ms. Scene readiness was 1.49s, but kitchen presentation did not
+settle until 5.80s. These are the user's measurements, not a hosted lab
+proxy. The actual report does not isolate GPU/compositor vs script cost.
+
+In native high-DPR software Chromium, compositor Commit dominated the
+instrumented frame costs. Many incremental startup, grouping and pointer
+changes produced mixed results. Preserving hundreds of browser-composited
+surfaces and then making each a little cheaper is not the long-term target.
+The intended architecture is one scene description, one retained GPU draw
+stream, with native rendering as a capability-based fallback. Do not fork
+separate Windows/Mac products. Do not default to software GPU or grainy
+whole-world raster. A failed GPU path must reveal the original native art.
+
+## Workstreams and milestones
+
+1. **Canonical retained scene state.** Independent texture and geometry
+   versions, stable node identity, explicit painter order and per-source
+   dirty notifications. Texture changes do not regenerate geometry.
+   Geometry changes do not re-upload art. Reorder/reallocate only when
+   depth order or membership changes. A pure graph is independently tested
+   without needing a DOM. A single ordered atlas draw can consume it.
+2. **Separate authoring from presentation.** The current adapter discovers
+   the original DOM as a compatibility bridge. Replace it room by room
+   with the existing `createVisualRegistry` registration and canonical
+   `createLayeredLayout` geometry. Registered room surfaces already signal
+   completed paints through `notifyVisualPaint`. Publish the node's
+   placement, visibility, texture identity and source lifetime directly;
+   preserve pointer hit/seat/occlusion coordinates as explicit metadata.
+   A DOM element should no longer be required merely to store a texture.
+   Keep the existing native presentation during the migration, and never
+   detach an element whose hit/depth/interaction consumer needs its geometry
+   until that consumer uses the canonical scene node.
+3. **Close GPU fidelity gaps before scaling.** The authored right stair
+   rail has an inset clip, the rocket uses a mask gradient, and pointer
+   object shadows are receiver-local. Preserve those semantics in the
+   ordered atlas, rather than drop the effects. An unknown visual effect
+   must fall back, not silently disappear. Native CSS waterfall ribbons
+   and crest motion stay native at the correct depth until an exact
+   retained equivalent is proven. Native UI and pointer remain responsive.
+   Audit texture sampling, clipped edges, color transforms and subpixel
+   alignment against the reference. The user's allowance of a few pixels
+   is not permission to invent geometry or remove shadows.
+4. **Reduce authored texture traffic.** Start with the actual dirty sources,
+   not the whole atlas. In steady state, keep immutable pixels in GPU
+   storage and update only the surfaces whose writers publish a new
+   revision. Reuse vertex storage. Measure texture upload pixels, vertex
+   bytes, geometry reads and actual presentation. Move simple layout-only
+   motion onto node transforms when it preserves the existing artwork and
+   trajectory. No blanket animation throttling or CPU-backed world.
+5. **Release acceptance.** The target is 16.7ms/frame and responsive
+   startup, not a lower-resolution synthetic FPS win. Retain the exact
+   production baseline and same test workloads; check moving, parked,
+   interaction, startup, p95/worst gaps, real inputs and visual closeups.
+   Hosted Windows software is useful for functional coverage, not proof of
+   Intel hardware performance. Actual Mac quality is a hard guard; actual
+   Windows 60 FPS remains unverified. Do not ask the user to repeat their
+   detailed profiling; a credible, optionally reviewed build is enough
+   for a normal-use test. No routine live deployment of this experiment.
+
+## First sharp GPU probe (software GL correctness only)
+
+The lab path uses an opt-in bounded 2.5M-pixel viewport raster and uploads
+source textures at original source resolution, not 800/960px whole-world
+art. The accelerated path requests WebGL2 without a major performance
+caveat and refuses known software renderer names; an explicit lab path can
+use software GL solely for geometry/lifecycle tests. The GPU route retains
+native waterfall ribbons and can fall back if the atlas exceeds capacity.
+
+| Probe | Output | Atlas | Mean RGB delta (/255) | Pixels >10 delta | Status |
+| --- | --- | --- | ---: | ---: | --- |
+| Windows-shaped light, initial | 2203×1134 | 202 members, 8.96M px | 3.247 | 12.86% | duplicate clipped stair post; rejected |
+| Windows-shaped light, CSS effects fixed | 2203×1134 | 200 members, 8.96M px | 3.205 | 12.70% | strict visual gate still fails |
+| Windows-shaped light, full physical-raster diagnostic | 3840×1977 | 200 members, 8.96M px | 3.262 | 12.44% | confirms raster resolution alone is not the issue |
+| Mac-shaped detail | native fallback | atlas not active | .1465 | .284% | original native path, strict visual pass |
+
+The original texture atlas consumes ~34 MiB of RGBA storage (not a direct
+measurement of GPU residency). The snapshot found 298 scene records, 184
+visible; no visible unregistered direct canvas. Approx. 185k texture
+pixels were uploaded per GPU draw during the short reduced-motion trace;
+no physical hardware performance claim. The actual clip reproduced the
+extra stair post in the first comparison; its node UV/geometry now honor
+the same inset. A real WebGL small pixel fixture confirms masked fade,
+clipping, receiver-local shadow and incremental vertex update. Actual
+context-loss test removes the world canvas, clears every source mask,
+restores native art and leaves user controls working. Missing GL fallback
+preserves native waterfall, receiver shadow nodes, pointer and pond click.
+
+Strict screenshot differences are not waived: the data indicates more
+than just a small change in backing resolution. The retained architecture
+is an intermediate milestone, not a reason to deploy this build.
+
+## Retained-node milestone
+
+The staged revision `de24c66c93b1` passed 11 trusted pointer, pond feeding,
+menu, mug, cat, frog and turtle interaction checks in a 1024×576 CSS
+software WebGL fixture, with no errors or native fallbacks. The retained
+scene made one initial atlas preparation and 90 ordered GPU draws. It
+allocated the vertex buffer only three times (initial setup and two
+order changes); 168 localized buffer patches transferred a total
+1,018,704 vertex bytes, including allocations. This is a concrete
+representation improvement, **not** a physical frame-rate result. The
+same normal-motion run still uploaded 90.16M texture pixels in 90 draws
+and suffered software-emulator stalls. It confirms that the next priority
+is reducing authored texture traffic and avoiding unnecessary source
+redraws, not merely faster vertex construction.
+
+The next staged revision `fc674efb6984` adds a first direct-room adapter:
+consume the existing authored room definitions and explicit canonical
+layout snapshot, prove each eligible node's projection against native
+placement, and thereafter obtain its geometry from the model when its
+layout transform is unchanged. Hosted visuals, independent CSS transforms
+and unknown effects stay on the compatibility adapter. This is the first
+bridge from DOM-discovery to explicit room nodes, not a completed removal
+of the DOM source surfaces. The diagnostic now records original texture
+upload traffic by source and direct vs measured geometry reads.

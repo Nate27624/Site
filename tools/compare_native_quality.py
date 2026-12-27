@@ -48,7 +48,7 @@ def main():
                 report={'viewport':[w,h,dpr],'profile':profile,'ready_ms':[base['ready'],cand['ready']],'geometry_equal':geometry,
                         'missing_or_moved':[list(x) for x in (old-new).elements()],
                         'new_or_moved':[list(x) for x in (new-old).elements()],
-                        'mean_absolute':mean,'fraction_max_over_10':fraction}
+                        'mean_absolute':mean,'fraction_max_over_10':fraction,'visual_threshold_pass':mean<=.2 and fraction<=.005}
                 results['comparisons'].append(report);(a.output/'results.json').write_text(json.dumps(results,indent=2)+'\n')
                 print(id,json.dumps(report),flush=True)
             browser.close()

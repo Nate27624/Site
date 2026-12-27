@@ -1,6 +1,11 @@
 // One scene renderer, different device-independent work budgets. The
 // lower budgets never change authored animation clocks or mouse cadence.
 const profiles=Object.freeze({
+ // Opt-in only; the native profile remains the quality baseline. The lab
+ // counterpart permits a software WebGL context for correctness tests only.
+ 'scene-v2-sharp-gpu':{backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:2500000},
+ 'scene-v2-sharp-gpu-lab':{backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:2500000,allowSoftwareGpu:true},
+ 'scene-v2-sharp-gpu-native-lab':{backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:8000000,maxEdge:4096,allowSoftwareGpu:true},
  'scene-v2':{width:960,backend:'auto',hz:30},
  'scene-v2-gpu':{width:960,backend:'gpu',hz:30},
  'scene-v2-2d':{width:960,backend:'2d',hz:30},
@@ -35,4 +40,13 @@ export function boundedWorldRaster(preferredWidth,cssWidth,cssHeight,maxPixels=3
  let height=Math.max(1,Math.round(width*ratio));
  while(width>1&&width*height>maxPixels){width--;height=Math.max(1,Math.round(width*ratio));}
  return {width,height:Math.min(height,maxPixels)};
+}
+
+// Use actual device density up to a pixel-area budget, without making a
+// portrait viewport unnecessarily blurry or requesting a 4K world texture.
+export function sharpWorldRaster(cssWidth,cssHeight,dpr,maxPixels=2500000,maxEdge=3072){
+ const vw=Math.max(1,Math.floor(cssWidth)),vh=Math.max(1,Math.floor(cssHeight));
+ const density=Math.min(Math.max(1,Number(dpr)||1),Math.sqrt(maxPixels/(vw*vh)),maxEdge/vw,maxEdge/vh);
+ const width=Math.max(1,Math.floor(vw*density)),height=Math.max(1,Math.floor(vh*density));
+ return {width,height};
 }

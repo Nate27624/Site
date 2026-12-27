@@ -1,6 +1,6 @@
 import {packAtlas} from './atlas-pack.js';
 import {canvas2D} from '../canvas-context.js';
-import {sceneOrder} from './canvas-backend.js';
+import {sceneOrder} from './retained-scene.js';
 
 // One texture atlas and one ordered GPU draw for the entire migrated
 // scene. Authoring sources upload only when their paint revision changes.
@@ -11,15 +11,23 @@ in vec2 aMin;
 in vec2 aMax;
 in float aAlpha;
 in float aGrade;
+in vec2 aLocal;
+in vec2 aRamp;
+in vec4 aShadow;
+in float aShadowAlpha;
 uniform vec2 uSize;
 out vec2 vUv;
 out vec2 vMin;
 out vec2 vMax;
 out float vAlpha;
 out float vGrade;
+out vec2 vLocal;
+out vec2 vRamp;
+out vec4 vShadow;
+out float vShadowAlpha;
 void main(){
  gl_Position=vec4(aPosition/uSize*vec2(2.0,-2.0)+vec2(-1.0,1.0),0.0,1.0);
- vUv=aUv;vMin=aMin;vMax=aMax;vAlpha=aAlpha;vGrade=aGrade;
+ vUv=aUv;vMin=aMin;vMax=aMax;vAlpha=aAlpha;vGrade=aGrade;vLocal=aLocal;vRamp=aRamp;vShadow=aShadow;vShadowAlpha=aShadowAlpha;
 }`;
 const fragment=`#version 300 es
 precision highp float;
@@ -29,9 +37,20 @@ in vec2 vMin;
 in vec2 vMax;
 in float vAlpha;
 in float vGrade;
+in vec2 vLocal;
+in vec2 vRamp;
+in vec4 vShadow;
+in float vShadowAlpha;
 out vec4 color;
 void main(){
  vec4 t=texture(uAtlas,clamp(vUv,vMin,vMax));
+ if(vShadowAlpha>0.0){
+  float distance=length((vLocal-vShadow.xy)/vShadow.zw);
+  vec4 center=vec4(vec3(25.0,20.0,34.0)/255.0*vShadowAlpha,vShadowAlpha);
+  vec4 middle=vec4(vec3(32.0,25.0,39.0)/255.0*vShadowAlpha*.45,vShadowAlpha*.45);
+  vec4 shade=distance<.55?mix(center,middle,distance/.55):mix(middle,vec4(0.0),clamp((distance-.55)/.45,0.0,1.0));
+  color=shade*t.a;return;
+ }
  if(vGrade>0.5&&t.a>0.0){
   vec3 rgb=t.rgb/t.a;
   float l=dot(rgb,vec3(.213,.715,.072));
@@ -39,7 +58,7 @@ void main(){
   rgb=clamp((rgb-vec3(.5))*.91+vec3(.5),0.0,1.0);
   t.rgb=rgb*t.a;
  }
- color=t*vAlpha;
+ color=t*vAlpha*(vRamp.y>vRamp.x?clamp((vLocal.x-vRamp.x)/(vRamp.y-vRamp.x),0.0,1.0):1.0);
 }`;
 function shader(gl,type,src){
  const s=gl.createShader(type);if(!s)throw Error('GL shader allocation');
@@ -55,24 +74,75 @@ function program(gl){
  return p;
 }
 const corners=[[0,0],[1,0],[0,1],[1,1]],triangles=[0,1,2,2,1,3];
-export function sceneAtlasVertices(records,packed){
- const data=[];
- for(const r of records.filter(r=>r.visible).sort(sceneOrder)){
-  const slot=packed.slots.get(r.id);
-  if(!slot)continue;
-  const u0=slot.x/packed.width,v0=slot.y/packed.height,u1=(slot.x+slot.width)/packed.width,v1=(slot.y+slot.height)/packed.height;
-  const minX=(slot.x+.5)/packed.width,minY=(slot.y+.5)/packed.height;
-  const maxX=(slot.x+slot.width-.5)/packed.width,maxY=(slot.y+slot.height-.5)/packed.height;
+export const sceneAtlasStride=19;
+export const retainedNodeFloats=sceneAtlasStride*12;
+// A retained node has room for its image and a receiver-local shadow. A
+// missing/hidden node is degenerate geometry, not a new buffer allocation.
+export function writeSceneNode(data,offset,r,packed,shadow=null){
+ const slot=packed.slots.get(r.id);
+ if(!r.visible||!slot)return offset;
+ const u0=slot.x/packed.width,v0=slot.y/packed.height,u1=(slot.x+slot.width)/packed.width,v1=(slot.y+slot.height)/packed.height;
+ const minX=(slot.x+.5)/packed.width,minY=(slot.y+.5)/packed.height;
+ const maxX=(slot.x+slot.width-.5)/packed.width,maxY=(slot.y+slot.height-.5)/packed.height;
+ const [l,t,rr,bottom]=r.effects?.clip??[0,0,1,1],ramp=r.effects?.ramp??[0,0];
+ const [x0,y0,x1,y1,x2,y2]=r.geometry;
+ function quad(shade){
+  const sx=shade?shade.u/100:0,sy=shade?shade.v/100:0,rx=shade?shade.rx/100:1,ry=shade?shade.ry/100:1,alpha=shade?shade.alpha:0;
   for(const i of triangles){
-   const [a,b]=corners[i],x=r.geometry[2*i],y=r.geometry[2*i+1];
-   data.push(x,y,u0+(u1-u0)*a,v0+(v1-v0)*b,minX,minY,maxX,maxY,r.alpha,r.grade?1:0);
+   const [a,b]=corners[i],u=l+a*(rr-l),v=t+b*(bottom-t);
+   data[offset++]=x0+(x1-x0)*u+(x2-x0)*v;data[offset++]=y0+(y1-y0)*u+(y2-y0)*v;
+   data[offset++]=u0+(u1-u0)*u;data[offset++]=v0+(v1-v0)*v;
+   data[offset++]=minX;data[offset++]=minY;data[offset++]=maxX;data[offset++]=maxY;
+   data[offset++]=shade?1:r.alpha;data[offset++]=shade?0:r.grade?1:0;
+   data[offset++]=u;data[offset++]=v;data[offset++]=ramp[0];data[offset++]=ramp[1];
+   data[offset++]=sx;data[offset++]=sy;data[offset++]=rx;data[offset++]=ry;data[offset++]=alpha;
   }
  }
- return new Float32Array(data);
+ quad(null);
+ if(shadow&&shadow.alpha>0&&shadow.rx>0&&shadow.ry>0)quad(shadow);
+ return offset;
 }
-export function createGpuSceneBackend(canvas,registry,onLost){
- const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false});
+export function sceneAtlasVertices(records,packed,shadows=null){
+ const ordered=records.filter(r=>r.visible).sort(sceneOrder),data=new Float32Array(ordered.length*retainedNodeFloats);
+ let offset=0;for(const r of ordered)offset=writeSceneNode(data,offset,r,packed,shadows?.get(r.element));
+ return data.subarray(0,offset);
+}
+const equalShadow=(a,b)=>a===b||!!a&&!!b&&a.u===b.u&&a.v===b.v&&a.rx===b.rx&&a.ry===b.ry&&a.alpha===b.alpha;
+// Pure retained vertex state; GPU only receives whole bytes on topology or
+// order changes and merged small ranges otherwise. Authoring records can be
+// direct scene nodes or temporary DOM-adapter records during migration.
+export function createRetainedVertices(graph,packed){
+ let data=new Float32Array(0),version=-1,slots=new Map(),byElement=new Map(),priorShadows=new Map();
+ return {update(shadows=new Map()){
+  const dirty=new Set(graph.takeGeometry());
+  let rebuild=version!==graph.orderVersion;
+  if(rebuild){
+   const ordered=graph.ordered;data=new Float32Array(ordered.length*retainedNodeFloats);
+   slots=new Map(ordered.map((r,i)=>[r,i]));byElement=new Map(ordered.map(r=>[r.element,r]));version=graph.orderVersion;
+   for(const r of ordered)writeSceneNode(data,slots.get(r)*retainedNodeFloats,r,packed,shadows.get(r.element));
+  }else{
+   for(const [el,previous] of priorShadows){if(!equalShadow(previous,shadows.get(el))&&byElement.has(el))dirty.add(byElement.get(el));}
+   for(const [el,now] of shadows){if(!equalShadow(now,priorShadows.get(el))&&byElement.has(el))dirty.add(byElement.get(el));}
+  }
+  priorShadows=shadows;
+  const changed=rebuild?[]:[...dirty].map(r=>slots.get(r)).filter(i=>i!==undefined).sort((a,b)=>a-b);
+  const ranges=[];
+  for(const i of changed){
+   const start=i*retainedNodeFloats,end=start+retainedNodeFloats,r=graph.ordered[i];
+   data.fill(0,start,end);writeSceneNode(data,start,r,packed,shadows.get(r.element));
+   const last=ranges.at(-1);if(last&&last.end===start)last.end=end;else ranges.push({start,end});
+  }
+  return {rebuild,data,ranges,changed:rebuild?slots.size:changed.length,vertexCount:data.length/sceneAtlasStride};
+ }};
+}
+export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false}={}){
+ const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false,failIfMajorPerformanceCaveat:sharpGpu&&!allowSoftwareGpu});
  if(!gl)return null;
+ if(sharpGpu&&!allowSoftwareGpu){
+  const info=gl.getExtension('WEBGL_debug_renderer_info');
+  const name=String(info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER));
+  if(/swiftshader|llvmpipe|softpipe|basic render driver|software rasterizer/i.test(name))return null;
+ }
  let prog,tex,buffer,vao,scratch=null,scratchPen=null;
  const dispose=()=>{
   if(buffer)gl.deleteBuffer(buffer);if(vao)gl.deleteVertexArray(vao);
@@ -88,11 +158,11 @@ export function createGpuSceneBackend(canvas,registry,onLost){
    // retain their native pixels to avoid a resample on each revision.
    const staticSource=r.element.tagName==='IMG'||(r.root&&!r.registered)||r.element.dataset.kitchenPart==='gateway-stonework';
    const [x0,y0,x1,y1,x2,y2]=r.geometry;
-   const w=staticSource&&r.visible?Math.min(r.w,Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)))):r.w;
-   const h=staticSource&&r.visible?Math.min(r.h,Math.max(1,Math.ceil(Math.hypot(x2-x0,y2-y0)))):r.h;
+   const w=!sharpGpu&&staticSource&&r.visible?Math.min(r.w,Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)))):r.w;
+   const h=!sharpGpu&&staticSource&&r.visible?Math.min(r.h,Math.max(1,Math.ceil(Math.hypot(x2-x0,y2-y0)))):r.h;
    return [r.id,{id:r.id,width:w,height:h}];
   }));
-  const packed=packAtlas([...sizes.values()],{maxWidth:limit,maxHeight:limit,maxArea:Math.min(limit*limit,8388608)});
+  const packed=packAtlas([...sizes.values()],{maxWidth:limit,maxHeight:limit,maxArea:Math.min(limit*limit,sharpGpu?16777216:8388608)});
   if(!packed)throw Error('Scene atlas exceeds GPU texture bounds');
   prog=program(gl);tex=gl.createTexture();buffer=gl.createBuffer();vao=gl.createVertexArray();
   if(!tex||!buffer||!vao)throw Error('GL resource allocation');
@@ -105,9 +175,9 @@ export function createGpuSceneBackend(canvas,registry,onLost){
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,packed.width,packed.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-  for(const [i,name] of ['aPosition','aUv','aMin','aMax','aAlpha','aGrade'].entries()){
+  for(const [name,size,offset] of [['aPosition',2,0],['aUv',2,2],['aMin',2,4],['aMax',2,6],['aAlpha',1,8],['aGrade',1,9],['aLocal',2,10],['aRamp',2,12],['aShadow',4,14],['aShadowAlpha',1,18]]){
    const location=gl.getAttribLocation(prog,name);if(location<0)throw Error('Missing GL attribute '+name);
-   gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,i>=4?1:2,gl.FLOAT,false,40,i<4?i*8:32+(i-4)*4);
+   gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,size,gl.FLOAT,false,sceneAtlasStride*4,offset*4);
   }
   gl.useProgram(prog);gl.uniform2f(gl.getUniformLocation(prog,'uSize'),canvas.width,canvas.height);
   gl.uniform1i(gl.getUniformLocation(prog,'uAtlas'),0);
@@ -116,7 +186,7 @@ export function createGpuSceneBackend(canvas,registry,onLost){
   gl.clearColor(0,0,0,0);
   if(gl.getError()!==gl.NO_ERROR)throw Error('GL atlas initialization');
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();onLost();});
-  const revisions=new Map();let primed=0,frames=0,geometry=-1,vertexCount=0;
+  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedVertices(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,vertexCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0;
   function upload(r){
    const slot=packed.slots.get(r.id);
    if(!slot||!r.visible||revisions.get(r.id)===r.revision)return false;
@@ -127,7 +197,7 @@ export function createGpuSceneBackend(canvas,registry,onLost){
     scratchPen.clearRect(0,0,slot.width,slot.height);scratchPen.drawImage(r.element,0,0,slot.width,slot.height);source=scratch;
    }
    gl.texSubImage2D(gl.TEXTURE_2D,0,slot.x,slot.y,gl.RGBA,gl.UNSIGNED_BYTE,source);
-   revisions.set(r.id,r.revision);return true;
+   revisions.set(r.id,r.revision);return slot.width*slot.height;
   }
   return {
    kind:'webgl2',atlasPixels:packed.area,atlasMembers:required.length,
@@ -143,18 +213,24 @@ export function createGpuSceneBackend(canvas,registry,onLost){
     return primed===registry.records.length;
    },
    progress:()=>({loaded:primed,total:registry.records.length}),
+   retainedStats:()=>({vertexBytes,vertexAllocations,vertexUpdates,vertices:vertexCount,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
    render(){
     if(gl.isContextLost())throw Error('GL context lost');
-    gl.bindTexture(gl.TEXTURE_2D,tex);let uploads=0;
-    for(const r of registry.records)if(upload(r))uploads++;
+    gl.bindTexture(gl.TEXTURE_2D,tex);let uploads=0,uploadPixels=0;
+    for(const r of retained?registry.retained.takeTextures():registry.records){const pixels=upload(r);if(pixels){uploads++;uploadPixels+=pixels;if(sharpGpu){const old=uploadSummary.get(r.id)??{count:0,pixels:0};old.count++;old.pixels+=pixels;uploadSummary.set(r.id,old);}}}
     gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-    if(geometry!==registry.geometrySerial){
-     const data=sceneAtlasVertices(registry.records,packed);
-     gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);vertexCount=data.length/10;geometry=registry.geometrySerial;
+    const nextGeometry=registry.geometrySerial+':'+(registry.shadowSerial??0);
+    if(retained){
+     const next=retained.update(registry.shadows??new Map());vertexCount=next.vertexCount;
+     if(next.rebuild){gl.bufferData(gl.ARRAY_BUFFER,next.data,gl.DYNAMIC_DRAW);vertexBytes+=next.data.byteLength;vertexAllocations++;}
+     else for(const {start,end} of next.ranges){const slice=next.data.subarray(start,end);gl.bufferSubData(gl.ARRAY_BUFFER,start*4,slice);vertexBytes+=slice.byteLength;vertexUpdates++;}
+    }else if(geometry!==nextGeometry){
+     const data=sceneAtlasVertices(registry.records,packed,registry.shadows);
+     gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);vertexCount=data.length/sceneAtlasStride;geometry=nextGeometry;vertexBytes+=data.byteLength;vertexAllocations++;
     }
     gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(prog);gl.drawArrays(gl.TRIANGLES,0,vertexCount);
     if((frames++%120===0)&&gl.getError()!==gl.NO_ERROR)throw Error('GL atlas publication');
-    return {drawCalls:1,uploads};
+    return {drawCalls:1,uploads,uploadPixels};
    },
    dispose
   };
