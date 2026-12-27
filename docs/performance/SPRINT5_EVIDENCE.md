@@ -725,3 +725,19 @@ staged qualification and fixed-count trusted replay; do not promote
 or claim physical Windows performance from these hosted samples.
 The user-facing original CPU candidate remains unchanged.
 Raw `results/retained-table-light-workload-20261227.json`.
+
+Staged qualification on exact table candidate: lint, 71/71 units,
+17 trusted interactions with 18 direct providers/113 children,
+four fullscreen/touch viewport and forced context-loss cases,
+production smoke, sharp noGL native fallback, original nested
+production and lab test routes all pass. The native/retained
+whole-world frozen comparison remains outside strict global
+threshold at mean 1.3706/255, 3.5427% >10 (CPU parent 1.3627/255,
+3.5023%); all native sources restored after real context loss.
+Original local table artwork exact in all native comparisons.
+Cold activation marks in the matched workload median 9573→8165ms,
+scene ready 4805→4708, kitchen 2335→2133, with mixed individual
+visits. This qualifies an isolated candidate for ordinary physical
+feedback, pending the supplemental fixed-input hosted comparison.
+No claim of Windows 60 FPS or default/public release. Raw
+`results/retained-table-light-qualification-20261227.json`.

@@ -1,0 +1,105 @@
+{
+  "artifact": {
+    "revision": "5aaafbc1bd6c",
+    "main": "src/app/main.5aaafbc1bd6c.js",
+    "style": "src/styles/site.5aaafbc1bd6c.css",
+    "main_sha256": "8c42ab98777ab9fe5da37bb927da0710619eb25b444340c7ac975e23b40b02ef",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "tests": {
+    "lint": {
+      "exit": 0,
+      "logSha256": "762e414f50f56e8727d21f3b0d6519050698c984c85acbd030b7b87266206a4a",
+      "output": "npm warn Unknown env config \"http-proxy\". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.\n\n> personal-realm@0.1.0 lint\n> node tools/check_scope.cjs && node tools/check_module_graph.mjs\n\nChecked 158 modern modules; 0 unresolved identifiers.\nValidated 158 modern modules, 359 local imports; 0 graph errors."
+    },
+    "viewports": {
+      "exit": 0,
+      "logSha256": "ec0d1b63ddb8ed43621f58bbfe345b2fd9e5262089766985c37936b71566fe0f",
+      "output": "{'viewport': [1366, 768], 'dpr': 1, 'touch': False, 'world': [1366, 768], 'canvas': {'x': 0, 'y': 0, 'width': 1366, 'height': 768, 'top': 0, 'right': 1366, 'bottom': 768, 'left': 0}, 'turtle': 'posed', 'nativeRestored': True}\n{'viewport': [1536, 791], 'dpr': 2.5, 'touch': False, 'world': [2203, 1134], 'canvas': {'x': 0, 'y': 0, 'width': 1536, 'height': 791, 'top': 0, 'right': 1536, 'bottom': 791, 'left': 0}, 'turtle': 'posed', 'nativeRestored': True}\n{'viewport': [1920, 720], 'dpr': 1, 'touch': False, 'world': [1920, 720], 'canvas': {'x': 0, 'y': 0, 'width': 1920, 'height': 720, 'top': 0, 'right': 1920, 'bottom': 720, 'left': 0}, 'turtle': 'posed', 'nativeRestored': True}\n{'viewport': [390, 844], 'dpr': 3, 'touch': True, 'world': [1074, 2325], 'canvas': {'x': 0, 'y': 0, 'width': 390, 'height': 844, 'top': 0, 'right': 390, 'bottom': 844, 'left': 0}, 'turtle': 'posed', 'nativeRestored': True}"
+    },
+    "production": {
+      "exit": 0,
+      "logSha256": "7d48ccd6b3c811c2be82dc65dc3956ea41eb74a34ff8d3a0f42e70636a958f0f",
+      "output": "----------------------------------------\nException occurred during processing of request from ('127.0.0.1', 52316)\n----------------------------------------\nException occurred during processing of request from ('127.0.0.1', 52322)\n----------------------------------------\nException occurred during processing of request from ('127.0.0.1', 52334)\n----------------------------------------\nException occurred during processing of request from ('127.0.0.1', 52352)\nTraceback (most recent call last):\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 697, in process_request_thread\n    self.finish_request(request, client_address)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 362, in finish_request\n    self.RequestHandlerClass(request, client_address, self)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 676, in __init__\n    super().__init__(*args, **kwargs)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 766, in __init__\n    self.handle()\nTraceback (most recent call last):\n----------------------------------------\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 440, in handle\n    self.handle_one_request()\nTraceback (most recent call last):\nException occurred during processing of request from ('127.0.0.1', 52350)\nTraceback (most recent call last):\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 697, in process_request_thread\n    self.finish_request(request, client_address)\n----------------------------------------\nTraceback (most recent call last):\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 697, in process_request_thread\n    self.finish_request(request, client_address)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 428, in handle_one_request\n    method()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 362, in finish_request\n    self.RequestHandlerClass(request, client_address, self)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 697, in process_request_thread\n    self.finish_request(request, client_address)\nException occurred during processing of request from ('127.0.0.1', 52364)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 697, in process_request_thread\n    self.finish_request(request, client_address)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 362, in finish_request\n    self.RequestHandlerClass(request, client_address, self)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 676, in __init__\n    super().__init__(*args, **kwargs)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 766, in __init__\n    self.handle()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 440, in handle\n    self.handle_one_request()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 428, in handle_one_request\n    method()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 683, in do_GET\n    self.copyfile(f, self.wfile)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 362, in finish_request\n    self.RequestHandlerClass(request, client_address, self)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 676, in __init__\n    super().__init__(*args, **kwargs)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 766, in __init__\n    self.handle()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 882, in copyfile\n    shutil.copyfileobj(source, outputfile)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 362, in finish_request\n    self.RequestHandlerClass(request, client_address, self)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 676, in __init__\n    super().__init__(*args, **kwargs)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py\", line 204, in copyfileobj\n    fdst_write(buf)\nTraceback (most recent call last):\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 676, in __init__\n    super().__init__(*args, **kwargs)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 440, in handle\n    self.handle_one_request()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 428, in handle_one_request\n    method()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 766, in __init__\n    self.handle()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 845, in write\n    self._sock.sendall(b)\nBrokenPipeError: [Errno 32] Broken pipe\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 683, in do_GET\n    self.copyfile(f, self.wfile)\n----------------------------------------\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 882, in copyfile\n    shutil.copyfileobj(source, outputfile)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 697, in process_request_thread\n    self.finish_request(request, client_address)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 766, in __init__\n    self.handle()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 683, in do_GET\n    self.copyfile(f, self.wfile)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 440, in handle\n    self.handle_one_request()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 440, in handle\n    self.handle_one_request()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 362, in finish_request\n    self.RequestHandlerClass(request, client_address, self)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 882, in copyfile\n    shutil.copyfileobj(source, outputfile)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 428, in handle_one_request\n    method()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 676, in __init__\n    super().__init__(*args, **kwargs)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py\", line 204, in copyfileobj\n    fdst_write(buf)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 683, in do_GET\n    self.copyfile(f, self.wfile)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 766, in __init__\n    self.handle()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 428, in handle_one_request\n    method()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 683, in do_GET\n    self.copyfile(f, self.wfile)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 882, in copyfile\n    shutil.copyfileobj(source, outputfile)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 440, in handle\n    self.handle_one_request()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 882, in copyfile\n    shutil.copyfileobj(source, outputfile)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py\", line 204, in copyfileobj\n    fdst_write(buf)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py\", line 204, in copyfileobj\n    fdst_write(buf)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 845, in write\n    self._sock.sendall(b)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 428, in handle_one_request\n    method()\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 845, in write\n    self._sock.sendall(b)\nBrokenPipeError: [Errno 32] Broken pipe\nBrokenPipeError: [Errno 32] Broken pipe\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py\", line 204, in copyfileobj\n    fdst_write(buf)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 683, in do_GET\n    self.copyfile(f, self.wfile)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py\", line 882, in copyfile\n    shutil.copyfileobj(source, outputfile)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 845, in write\n    self._sock.sendall(b)\n----------------------------------------\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py\", line 204, in copyfileobj\n    fdst_write(buf)\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 845, in write\n    self._sock.sendall(b)\nBrokenPipeError: [Errno 32] Broken pipe\n----------------------------------------\n----------------------------------------\nBrokenPipeError: [Errno 32] Broken pipe\n----------------------------------------\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py\", line 845, in write\n    self._sock.sendall(b)\nBrokenPipeError: [Errno 32] Broken pipe\n----------------------------------------\nProduction artifact: layered scene, preserved legacy route, and kitchen lab booted."
+    },
+    "fallback": {
+      "exit": 0,
+      "logSha256": "3bb0b5a20b639960b664242380f7ed95f2e2e4766b0b1179e16f6c5d035fea25",
+      "output": "Sharp GPU unavailable: native full house, waterfall ribbons, shadow receivers, player and pond interaction restored."
+    },
+    "units": {
+      "exit": 0,
+      "logSha256": "fc67e9fddd11e3de0dbd40ab3383f4b22fe15379551bac07e3023ed0353e10c1",
+      "output": "Passed 71/71; failures: none"
+    },
+    "nested": {
+      "exit": 0,
+      "logSha256": "d490d8782d786ff416eef380401e5204495c019e0c8d391970df5d77eace2c5e"
+    },
+    "interactions": {
+      "exit": 0,
+      "logSha256": "e2e94506c3d824c096df8ea1e3b4b02eab6af3288d1c013b01c49267f7aab09f"
+    }
+  },
+  "quality": {
+    "mean_absolute": 1.370562076943602,
+    "fraction_max_over_10": 0.035426935877991235,
+    "strict_visual_pass": false,
+    "capture": [
+      3840,
+      1978
+    ],
+    "after": {
+      "state": "native-fallback",
+      "hidden": 0
+    },
+    "errors": []
+  },
+  "interactionSteps": [
+    "pointer",
+    "pond feed",
+    "menu open",
+    "menu close",
+    "mug lift",
+    "mug return",
+    "cat pet",
+    "cat release",
+    "frog jump",
+    "frog submerged",
+    "turtle pose",
+    "turtle rest",
+    "orrery turn",
+    "kitchen pan swing",
+    "satellite rotates",
+    "satellite returns",
+    "pointer still active"
+  ],
+  "interactionErrors": [],
+  "nested": [
+    {
+      "lab": false,
+      "url": "http://127.0.0.1:40811/Site/next/?view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite&canvas2d=scene",
+      "state": {
+        "revision": "5aaafbc1bd6c",
+        "scene": "native-fallback",
+        "stats": null,
+        "preparedCutouts": "617d2b2542c6"
+      },
+      "errors": []
+    },
+    {
+      "lab": true,
+      "url": "http://127.0.0.1:40811/Site/next/?view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite-lab&canvas2d=scene",
+      "state": {
+        "revision": "5aaafbc1bd6c",
+        "scene": "active",
+        "stats": "webgl2",
+        "preparedCutouts": "617d2b2542c6"
+      },
+      "errors": []
+    }
+  ],
+  "geometryProviders": 18,
+  "geometryNodes": 113,
+  "physicalWindowsVerified": false
+}
