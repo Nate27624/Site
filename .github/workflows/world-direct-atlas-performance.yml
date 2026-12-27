@@ -1,0 +1,55 @@
+name: Windows world direct atlas paired performance
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/world-direct-atlas-perf]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage exact artifact
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          npm ci --ignore-scripts
+          python tools/build_site.py --output candidate-site | tee _validation/build.log
+      - name: Trace same artifact and trusted motion in both modes
+        run: |
+          set -eo pipefail
+          python tools/trace_native_world_atlas.py --root candidate-site --out _validation/native --mode native --extra-query kitchenComposite=flat --require-bistro --seconds 6 --hz 12 2>&1 | tee _validation/native.log
+          python tools/trace_native_world_atlas.py --root candidate-site --out _validation/atlas --mode native --extra-query "kitchenComposite=flat&surface=offline-static-effects&measure=static-atlas-world" --require-bistro --require-workshop --seconds 6 --hz 12 2>&1 | tee _validation/atlas.log
+          python tools/trace_native_world_atlas.py --root candidate-site --out _validation/direct --mode native --extra-query "kitchenComposite=flat&surface=offline-static-effects&measure=static-atlas-direct" --require-bistro --require-workshop --seconds 6 --hz 12 2>&1 | tee _validation/direct.log
+      - name: Counterbalanced cold and warm paired workloads
+        run: |
+          set -o pipefail
+          status=0
+          shared='batch=scene-v2-sharp-gpu-composite&canvas2d=scene&kitchenComposite=flat'
+          python tools/compare_native_world_atlas.py --baseline candidate-site --candidate candidate-site --baseline-query "$shared" --candidate-query "$shared&surface=offline-static-effects&measure=static-atlas-direct" --require-bistro-both --rounds 3 --seconds 6 --hz 24 --viewport 1536 791 --dpr 2.5 --out _validation/windows.json 2>&1 | tee _validation/windows.log || status=1
+          python tools/compare_native_world_atlas.py --baseline candidate-site --candidate candidate-site --baseline-query "$shared" --candidate-query "$shared&surface=offline-static-effects&measure=static-atlas-direct" --require-bistro-both --rounds 3 --seconds 6 --hz 24 --viewport 1280 720 --dpr 2 --out _validation/compact.json 2>&1 | tee _validation/compact.log || status=1
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-direct-atlas-performance-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
