@@ -1,3 +1,4 @@
+import {defineAuthoredSplit} from '../../engine/render/authored-split-paint.js';
 import {retainedRasterPart} from '../../engine/render/retained-raster-art.js';
 import {retainedHaloPart} from '../../engine/render/radial-light.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
@@ -107,10 +108,12 @@ function retainedLibraryArch(visual){
 }
 nookPart('library-arch','Library • masonry arch',[503,80,150,222],libraryArchSource,
  'M0 38L11 33 5 26 16 26 22 12 26 23 39 17 38 30 51 27 57 17 64 18 74 6 77 19 89 22 84 32 91 43 116 38 144 38 144 20 100 16 100 11 145 14 153 10 162 15 162 32 187 37V65L180 66 180 80 188 80V98L175 103V248L152 254V178L49 199 47 182 32 179 25 174 10 180 0 192Z',
- (t,a,paint)=>{
-  libraryArchPaint=paint;paintLibraryArchBase(paint);
+ defineAuthoredSplit((t,a,paint,{capture=false}={})=>{
+  if(!capture)libraryArchPaint=paint;
+  paintLibraryArchBase(paint);
+ },t=>{
   halo(64,167,54,'#ff9c32',.16+.014*sin(t*.89));
- },480,78,{retainedMotion:retainedLibraryArch});
+ }),480,78,{retainedMotion:retainedLibraryArch});
 // The two bays are one fitted unit beneath the original sill. Establish the
 // floor by continuing the clock's front-foot line across the alcove.
 const libraryPitch=.226;
@@ -159,10 +162,10 @@ nookPart('library-vine','Library • hanging vine',[505,124,45,110],[3,59,57,149
  (t,a,paint)=>pivot(28,65,.023*sin(.48*t+2)+.07*sin(4*a)*Math.exp(-a),paint));
 nookPart('reading-lamp','Library • amber lantern',[528,163,66,70],[32,112,85,94],
  'M67 143L72 134 76 143 88 151 86 155 86 176 90 180 73 185 56 181 59 176 59 155 56 151Z',
- (t,a,paint)=>{
-  paint();halo(72,164,39,'#ffab35',.29+.016*sin(t*.93)+.3*Math.exp(-a));
+ defineAuthoredSplit((t,a,paint)=>paint(),(t,a)=>{
+  halo(72,164,39,'#ffab35',.29+.016*sin(t*.93)+.3*Math.exp(-a));
   halo(73,174,16,'#ffcf57',.17);
- });
+ }));
 const libraryIds=['observatory-library','library-east'];
 const bookPointer={x:-1,y:-1};
 stage.addEventListener('pointermove',event=>{
@@ -179,6 +182,18 @@ function shelfAtRest(id){
  if(!shelf.down&&bookPointer.x>=x&&bookPointer.x<=x+w&&bookPointer.y>=y&&bookPointer.y<=y+h)return false;
  return !shelf.rows.some(row=>row.hover?.some(pop=>pop>.005));
 }
+function bookPoseSnapshot(shelf){
+ return {down:shelf.down,start:shelf.start,pointer:{...bookPointer},rows:shelf.rows.map(row=>({
+  angles:row.angles.slice(),lifts:row.lifts.slice(),hover:row.hover?.slice(),from:row.from?.slice(),liftFrom:row.liftFrom?.slice()
+ }))};
+}
+function restoreBookPose(shelf,snapshot){
+ shelf.down=snapshot.down;shelf.start=snapshot.start;Object.assign(bookPointer,snapshot.pointer);
+ shelf.rows.forEach((row,i)=>{
+  const state=snapshot.rows[i];row.angles=state.angles.slice();row.lifts=state.lifts.slice();
+  for(const key of ['hover','from','liftFrom'])if(state[key])row[key]=state[key].slice();else delete row[key];
+ });
+}
 for(const [index,id] of libraryIds.entries()){
  // The casework and its three book rows use the same wall projection.
  const x=546+39.25*index;
@@ -188,7 +203,8 @@ for(const [index,id] of libraryIds.entries()){
  rowOfBooks(id,[682,687,692,697,703,710,716,722,727],[19,19,20,19,20,20,18,18],338,.24,.28,true);
  const shelf=shelves.get(id);
  shelf.box=box;
- art(id,index?'Library • east bookcase':'Library • west bookcase',box,[673,232,60,125],(t,a)=>{
+ let priorPose;
+ art(id,index?'Library • east bookcase':'Library • west bookcase',box,[673,232,60,125],defineAuthoredSplit(()=>{
   // Clip the source timber as three faces: the front plane and two exposed
   // outer returns. The joined center is a stile, not two shelf side panels.
   const silhouette=index
@@ -202,14 +218,21 @@ for(const [index,id] of libraryIds.entries()){
   path('#b0825f9a',.76,.5,-1.9,49,-1.9);
   path('#422729a0',.55,2,.5,46,.5);
   g.restore();
-  books(id,t);
-  for(const row of shelf.rows){
+ },(t,a,options)=>{
+  const capture=options?.capture===true;
+  const after=capture?bookPoseSnapshot(shelf):null;
+  if(capture){if(!priorPose)throw Error('Library source pose unavailable');restoreBookPose(shelf,priorPose);}
+  else if(options)priorPose=bookPoseSnapshot(shelf);
+  try{
+   books(id,t);
+   for(const row of shelf.rows){
    const y=row.y-23;
    g.save();g.translate(682,y);g.transform(1,-row.slope,0,1,0,0);
    g.fillStyle=ramp(0,0,0,18,'#ffbd5447','#ff992000');g.fillRect(0,0,45,18);
-   path('#ffcb7666',.9,1,0,44,0);g.restore();
-  }
- });
+    path('#ffcb7666',.9,1,0,44,0);g.restore();
+   }
+  }finally{if(after)restoreBookPose(shelf,after);}
+ }));
 }
 
 // Both pieces share the same coordinates, but the pages move above the stand.
@@ -304,8 +327,7 @@ function journalSheet(amount,turn=null){
 }
 nookPart('open-journal','Library • enchanted journal',[542,240,97,106],[94,217,120,130],
  'M109 266L115 263 115 258 137 252Q142 251 147 257Q148 252 153 252L170 248 175 249 199 269 203 277 204 281 169 290 141 297 138 295Z',
- (t,a,paint)=>{
-  paint();
+ defineAuthoredSplit((t,a,paint)=>paint(),(t,a)=>{
   const turning=a<1.65;
   const idlePhase=t%10.1;
   const envelope=(from,to)=>idlePhase>from&&idlePhase<to?sin(PI*(idlePhase-from)/(to-from))**2:0;
@@ -325,7 +347,7 @@ nookPart('open-journal','Library • enchanted journal',[542,240,97,106],[94,217
    }
   }else journalSheet(idle);
   if(turning)halo(156,271,42,'#ffaf3b',.09+.22*sin(f*PI));
- });
+ }));
 sprite('library-dust','Library • lamplit motes',[532,176,103,158],t=>{
  for(let i=0;i<13;i++){
   const f=(i*.618+t*(.032+i%3*.007))%1;

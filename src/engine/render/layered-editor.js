@@ -68,7 +68,7 @@ const registerSurface=createSceneSurfaceRegistry({stage,lookup:$,visuals,default
  splitPond,cropFallBody,lazyContext,holdSurface,requestRepaint:clock.invalidate,effects:runtimeOptions.effects,directComposites:!!sceneV2Profile(runtimeOptions.batch)?.directComposites&&runtimeOptions.gpu!=='1'});
 function sprite(id,label,box,draw,...args){
  const paint=registeredAuthoredSplit({id,draw,lookup:$,getContext:()=>g,setContext:ctx=>{g=ctx},
-  diagnostic:runtimeOptions.measure==='study-bodies',effectRoute:runtimeOptions.surface==='offline-static-effects'});
+  diagnostic:['study-bodies','library-bodies'].includes(runtimeOptions.measure),effectRoute:runtimeOptions.surface==='offline-static-effects'});
  return registerSurface(id,label,box,paint,...args);
 }
 function oval(x,y,w,h,fill,stroke=null,l=1){
@@ -164,7 +164,8 @@ art('pond-lamp','Pond lantern',[144,433,69,84],[183,620,82,100],terraceLight);
 function nookPart(id,label,box,src,d,animate,originX=480,originY=78,options={}){
  const [x,y,w,h]=src;
  let tile;
- sprite(id,label,box,(t,a)=>{
+ const authored=animate??((t,a,paint)=>paint());
+ sprite(id,label,box,wrapAuthoredSplit(authored,callback=>(t,a,options)=>{
   if(!accents.naturalWidth)return;
   if(!tile){
    if(id==='garden-trail')tile=preparedCutouts.get(id,[accents]);
@@ -177,8 +178,8 @@ function nookPart(id,label,box,src,d,animate,originX=480,originY=78,options={}){
   }
   g.scale(box[2]/w,box[3]/h);g.translate(-x,-y);
   const paint=()=>g.drawImage(tile,x,y);
-  if(animate)animate(t,a,paint);else paint();
- },null,options);
+  return callback(t,a,paint,options);
+ }),null,options);
 }
 // Portal jamb and sill share the gateway's floor coordinates. The far
 // corners land on the column bases at (419,334) and (490,318).
