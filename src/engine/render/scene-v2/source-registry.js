@@ -203,6 +203,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   seal(){for(const r of records)if(r.element.id==='layered-kitchen')pending.add(r);},
   resize(nextWidth,nextHeight){width=nextWidth;height=nextHeight;rescale();},
   diagnostics:()=>({structureUpdates,reads}),
+  sourceSnapshot:()=>records.map(r=>({id:r.id,elementId:r.element.id,kind:r.element.tagName,registered:r.registered,conservative:unregistered.includes(r),visible:r.visible,revision:r.revision,geometryRevision:r.geometryRevision,width:r.w,height:r.h})),
   touchUnregistered(){for(const r of unregistered)if(r.visible){r.revision++;serial++;}},
   get needsActivation(){return visibilityDirty;},
   activate(){

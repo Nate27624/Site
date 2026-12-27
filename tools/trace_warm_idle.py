@@ -65,7 +65,10 @@ def run(root,out,duration):
                 page.wait_for_timeout(1000)
                 if cache=='cold':page.wait_for_timeout(2000)
             cdp=page.context.new_cdp_session(page);available=set(cdp.send('Tracing.getCategories')['categories'])
-            selected=[x for x in DETAIL if x in available]
+            selected=[x for x in DETAIL if x in {part for item in available for part in item.split(',')}]
+            # Some headless shells report an empty category inventory even
+            # though tracing supports the explicit category filter.
+            if not selected:selected=DETAIL.copy()
             done=[];cdp.on('Tracing.tracingComplete',lambda e:done.append(e['stream']))
             before=stats(page)
             cdp.send('Tracing.start',{'categories':','.join(selected),'transferMode':'ReturnAsStream'})
