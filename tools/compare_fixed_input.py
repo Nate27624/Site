@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 from playwright.async_api import async_playwright
 from renderer_acceptance import artifact,server_for
+from startup_input_metrics import match_scheduled_inputs
 
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument("--baseline",type=Path,required=True);p.add_argument("--candidate",type=Path,required=True);p.add_argument("--out",type=Path,required=True)
@@ -25,8 +26,8 @@ p.add_argument("--baseline-mode",default="scene-v2-sharp-gpu-composite-lab");p.a
 p.add_argument("--baseline-query",default="canvas2d=scene");p.add_argument("--candidate-query",default="canvas2d=scene")
 a=p.parse_args();assert a.hz>0 and a.seconds>0 and a.rounds>0
 servers={k:server_for(v.resolve()) for k,v in [("baseline",a.baseline),("candidate",a.candidate)]}
-result={"artifacts":{"baseline":artifact(a.baseline),"candidate":artifact(a.candidate)},"softwareGL":True,"viewport":a.viewport,"dpr":a.dpr,"scheduledHz":a.hz,"scheduledSeconds":a.seconds,"samples":[],"host":{"platform":platform.platform(),"machine":platform.machine(),"browserChannel":a.chrome_channel}}
-INIT="""(()=>{const trace=window.fixedInputTrace={enabled:false,start:0,events:[],frames:[]};
+result={"artifacts":{"baseline":artifact(a.baseline),"candidate":artifact(a.candidate)},"softwareGL":True,"viewport":a.viewport,"dpr":a.dpr,"scheduledHz":a.hz,"scheduledSeconds":a.seconds,"modes":{"baseline":a.baseline_mode,"candidate":a.candidate_mode},"extraQueries":{"baseline":a.baseline_query,"candidate":a.candidate_query},"samples":[],"host":{"platform":platform.platform(),"machine":platform.machine(),"browserChannel":a.chrome_channel}}
+INIT="""(()=>{const trace=window.fixedInputTrace={enabled:false,start:0,timeOrigin:performance.timeOrigin,events:[],frames:[]};
 addEventListener('pointermove',e=>{if(!trace.enabled||!e.isTrusted)return;const coalesced=e.getCoalescedEvents?.()??[];trace.events.push({at:performance.now(),timestamp:e.timeStamp,x:e.clientX,y:e.clientY,coalesced:coalesced.length,coalescedTimestamps:coalesced.map(v=>v.timeStamp)});},true);
 let prev;requestAnimationFrame(function tick(t){if(trace.enabled&&prev!==undefined)trace.frames.push({at:t,gap:t-prev});prev=t;requestAnimationFrame(tick);});
 window.beginFixedReplay=()=>{trace.events=[];trace.frames=[];trace.start=performance.now();prev=undefined;trace.enabled=true;};
@@ -67,7 +68,9 @@ async def run_arm(pw,name,trial):
         frames=[r["gap"] for r in trace["frames"] if r["at"]<=end]
         delays=[max(0,r["at"]-r["timestamp"]) for r in trace["events"]]
         source_delays=[max(0,r["at"]-t) for r in trace["events"] for t in (r["coalescedTimestamps"] or [r["timestamp"]])]
-        row={"round":trial,"artifact":name,"startedAt":trace["start"],"scheduled":count,"delivered":len(delays),"sendDriftP95Ms":percentile(send_drift),"sendAckElapsedMs":sent_elapsed,
+        source_start=epoch*1000-trace["timeOrigin"]
+        matched=match_scheduled_inputs([{"at":r["at"],"timestamp":r["timestamp"],"coalesced":r["coalescedTimestamps"]} for r in trace["events"]],source_start,count,a.hz)
+        row={"round":trial,"scheduledSourceStartMs":source_start,"timeOrigin":trace["timeOrigin"],**matched,"artifact":name,"startedAt":trace["start"],"scheduled":count,"delivered":len(delays),"sendDriftP95Ms":percentile(send_drift),"sendAckElapsedMs":sent_elapsed,
              "lastDeliveryMs":max([r["at"]-trace["start"] for r in trace["events"]] or [0]),"inputDelayP50Ms":statistics.median(delays) if delays else None,"inputDelayP95Ms":percentile(delays),"coalescedSourceCount":len(source_delays),"coalescedSourceDelayP95Ms":percentile(source_delays),
              "scheduledCallbackCount":len(frames),"scheduledCallbackP95Ms":percentile(frames),"scheduledCallbackMaxMs":max(frames or [0]),
              "drainElapsedMs":trace["stop"]-trace["start"],"drainWorldDraws":after["drawCalls"]-before["drawCalls"],"uploadPixels":after["uploadPixels"]-before["uploadPixels"],

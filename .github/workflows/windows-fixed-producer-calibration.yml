@@ -1,0 +1,80 @@
+name: Verify paired original input timing with producer calibration
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-fixed-producer-calibration.yml']
+permissions:
+  contents: read
+jobs:
+  input:
+    strategy:
+      fail-fast: false
+      matrix:
+        hz: [12, 24]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+      RATE: ${{ matrix.hz }}
+    steps:
+      - name: Preserve checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: research
+          ref: 2498989d3c56f0ffdbf1f19baff72f58b3449656
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: prior
+          ref: 0210bac1556cf3db1362cfd2700a9db8b404b3dd
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: cpu
+          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage exact prior and preferred CPU builds
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+          for src in prior cpu; do
+            (cd "$src" && npm ci --ignore-scripts && python tools/build_site.py --output "../$src-site") | tee "_validation/$src-build.log"
+          done
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          expected={'prior':('57afa6454963','459cf8e4baf3c9d6cbb75b9d61fea8512c1e528964cf2b2f7212577fd8623f00'),
+                    'cpu':('383e47980e0d','6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7')}
+          for n,(rev,sha) in expected.items():
+            root=Path(n+'-site');info=json.loads((root/'build-info.json').read_text())
+            assert info['revision']==rev and hashlib.sha256((root/info['main']).read_bytes()).hexdigest()==sha,info
+          PY
+      - name: Fixed producer replay with exact original event timestamps
+        run: |
+          set -eo pipefail
+          python research/tools/test_review_candidate_evidence.py
+          python diagnostics/tools/compare_fixed_input.py --baseline prior-site --candidate cpu-site --baseline-mode scene-v2-sharp-gpu-lab --candidate-mode scene-v2-sharp-gpu-composite-lab --baseline-query canvas2d=native --candidate-query canvas2d=scene --chrome-channel chrome --rounds 3 --seconds 6 --hz "$RATE" --out _validation/fixed-input.json | tee _validation/fixed-input.log
+          python research/tools/summarize_fixed_input_pairs.py --input _validation/fixed-input.json --out _validation/pair-review.json --rounds 3 --baseline-mode scene-v2-sharp-gpu-lab --candidate-mode scene-v2-sharp-gpu-composite-lab --baseline-query canvas2d=native --candidate-query canvas2d=scene --baseline-revision 57afa6454963 --baseline-main-sha256 459cf8e4baf3c9d6cbb75b9d61fea8512c1e528964cf2b2f7212577fd8623f00 --revision 383e47980e0d --main-sha256 6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7 | tee _validation/pair-review.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-windows-fixed-producer-${{ matrix.hz }}hz-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
