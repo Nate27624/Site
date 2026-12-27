@@ -1,4 +1,4 @@
-name: Verify initialized avatar and menu continuity across stall fallback
+name: Verify actual modal avatar across stall fallback
 on:
   workflow_dispatch:
   push:

@@ -11,7 +11,9 @@ result={'artifact':artifact(a.root),'softwareGL':True,'physicalDeviceVerified':F
 a.output.parent.mkdir(parents=True,exist_ok=True)
 def save():a.output.write_text(json.dumps(result,indent=2)+'\n')
 INIT="""(()=>{window.guardTransitions=[];window.guardInject=false;window.guardStalls=0;let last;
-window.guardSample=()=>{const s=document.querySelector('#layered-stage'),p=document.querySelector('#layered-player'),d=document.querySelector('#daily-deep-dive')?.shadowRoot?.querySelector('dialog');return {state:s?.dataset.sceneV2??null,menu:d?.open??false,player:p?(!p.hidden&&getComputedStyle(p).visibility!=='hidden'&&getComputedStyle(p).display!=='none'&&Number(getComputedStyle(p).opacity)>0):false,hidden:document.querySelectorAll('[data-scene-v2-source]').length,at:performance.now(),stalls:guardStalls}};
+window.guardSample=()=>{const s=document.querySelector('#layered-stage'),p=document.querySelector('#layered-player'),d=document.querySelector('#daily-deep-dive')?.shadowRoot?.querySelector('dialog'),g=d?.querySelector('.dive-guide');
+const visible=e=>!!e&&!e.hidden&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none'&&Number(getComputedStyle(e).opacity)>0&&e.getBoundingClientRect().width>0;
+return {state:s?.dataset.sceneV2??null,menu:d?.open??false,scenePlayer:visible(p),menuAvatar:visible(g)&&!!g?.querySelector('.menu-bot'),player:d?.open?visible(g)&&!!g?.querySelector('.menu-bot'):visible(p),hidden:document.querySelectorAll('[data-scene-v2-source]').length,at:performance.now(),stalls:guardStalls}};
 new MutationObserver(()=>{const state=document.querySelector('#layered-stage')?.dataset.sceneV2;if(state&&state!==last){last=state;guardTransitions.push(guardSample());}}).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['data-scene-v2']});
 requestAnimationFrame(function slow(){const state=document.querySelector('#layered-stage')?.dataset.sceneV2;if(state==='native-fallback')return;if(state==='active'&&guardInject){const until=performance.now()+180;while(performance.now()<until){};guardStalls++}requestAnimationFrame(slow);});
 })()"""
@@ -48,14 +50,14 @@ try:
    assert result['stats']['failure']=='Retained presentation sustained severe frame stalls' and result['stats']['slowFallback']['triggered'], result
    assert result['after']['stalls']>0 and result['after']['hidden']==0,result
    active=[r for r in result['transition'] if r['state']=='active']
-   assert len(active)==1 and active[0]['menu'] and active[0]['player'],result
-   assert result['after']['menu'] and result['after']['player'],result
+   assert len(active)==1 and active[0]['menu'] and active[0]['menuAvatar'],result
+   assert result['after']['menu'] and result['after']['menuAvatar'],result
    # Prove the same live dialog can still close normally, and the pointer
    # remains visible after the ordinary scene is restored.
    stage=page.locator('#layered-stage').bounding_box()
    page.mouse.move(stage['x']+stage['width']*.8,stage['y']+stage['height']*.65)
    page.wait_for_function("!guardSample().menu&&guardSample().player",timeout=30000)
    result['closed']=page.evaluate('guardSample()');save()
-   assert not result['errors'] and result['closed']['hidden']==0,result
+   assert not result['errors'] and result['closed']['hidden']==0 and result['closed']['scenePlayer'],result
   finally:browser.close()
 finally:save();server.shutdown();server.server_close()
