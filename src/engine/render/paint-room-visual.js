@@ -1,3 +1,4 @@
+import {paintPreparedGpuFixed} from './prepared-gpu-art.js';
 import {skipEarlyFixedBody} from './early-static-source.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
 import {retainedRoomMotionFor} from './scene-v2/direct-motion.js';
@@ -14,6 +15,7 @@ export function createRoomVisualPainter({setContext,revealVisual,overridePaints=
  return function paint(o,time,age,forceNative=false){
   const {id,c,w}=o;
   if(!forceNative&&skipEarlyFixedBody(c)){revealVisual(o);return;}
+  if(!forceNative){const prepared=paintPreparedGpuFixed(c,()=>paint(o,time,age,true));if(prepared.handled){revealVisual(o);if(prepared.painted)notifyVisualPaint(c);return;}}
   const motion=o.retainedMotion??retainedRoomMotionFor(c);
   if(motion){
    motion.update(time,age);motion.restore??=()=>paint(o,motion.time,motion.age,true);

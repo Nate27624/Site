@@ -244,7 +244,7 @@
   "proofRun": 52173447012,
   "sourceHashes": {
     "src/rooms/study/study.js": "512983908062e342223eaaecceb2acf10f0bea645f624cc7cd5e2f8247232e11",
-    "src/engine/render/authored-split-paint.js": "877334ad6e393170e1b8a9e1ff25ee2455d740fe0bebd90c2310f73e987957bc",
+    "src/engine/render/authored-split-paint.js": "a6def58130081e565e2ca75b56394e305393986a6c643f0bf81d4ce68e5fce12",
     "src/engine/render/room-drawing.js": "ba04bf345fab5aebfb8d23213895c81bb6df308b07dfaf4c00fb662014073ef7",
     "src/engine/render/radial-light.js": "b7ed0f0db6390d3f8d5853525bb747742cfa27136b1993027d4b7aea469afaa9",
     "assets/layered/realm-concept.webp": "9259ddd173fd6cd80aa5cbba6a811a7193b599c8fcd78f0a0afd493540cbdbc8"

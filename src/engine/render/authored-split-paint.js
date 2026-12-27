@@ -1,3 +1,4 @@
+import {paintPreparedGpuBody} from './prepared-gpu-art.js';
 import {canvas2D} from './canvas-context.js';
 import {notifyVisualPaint} from './visual-paint-signal.js';
 import {createAuthoredEffectController} from './authored-effect-controller.js';
@@ -46,7 +47,8 @@ export function registeredAuthoredSplit({id,draw,lookup,getContext,setContext,di
   }
  }
  return (time,age)=>{
-  if(!source)attach();last={time,age,matrix:getContext().getTransform()};
-  render(controller?.phase()??'both',time,age);controller?.painted();
+  const first=!source;if(first)attach();last={time,age,matrix:getContext().getTransform()};
+  const phase=controller?.phase()??'both';
+  if(phase==='both'&&paintPreparedGpuBody(source,getContext(),first,()=>repaint(source,'both')))render('effect',time,age);else render(phase,time,age);controller?.painted();
  };
 }

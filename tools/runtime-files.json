@@ -266,6 +266,7 @@
   "src/engine/render/paint-room-visual.js",
   "src/engine/render/prepared-cutout-art.js",
   "src/engine/render/prepared-cutouts.js",
+  "src/engine/render/prepared-gpu-art.js",
   "src/engine/render/radial-light.js",
   "src/engine/render/rail-material.js",
   "src/engine/render/retained-raster-art.js",
