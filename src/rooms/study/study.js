@@ -1,3 +1,4 @@
+import {defineAuthoredSplit} from '../../engine/render/authored-split-paint.js';
 import {createHaloMotion} from '../../engine/render/radial-light.js';
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 
@@ -16,27 +17,29 @@ function deskLanternSwing(age,strength){
  const t=Math.max(0,Math.min(1,age/1.55));
  return strength*sin(t*3*PI)*sin(t*PI)**2;
 }
-function sconce(t,a){
+const sconce=defineAuthoredSplit(()=>{
  // The backplate is fixed to the stone face; only the lamp swings on the hook.
  g.fillStyle=ramp(1102,341,1111,348,'#321f25','#9c6035','#553025');
  g.fill(new Path2D('M1102 339L1110 336V348L1102 351Z'));
  path('#3d2422',3.4,1107,342,1109,345,1107,352);
  path('#d28a46',.95,1107,341,1109,345,1107,350);
+},(t,a)=>{
  pivot(1107,352,deskLanternSwing(a,.045),()=>{
   cut('M1104 348H1110V355L1122 363 1120 390 1107 397 1094 392 1093 364 1104 355Z');
   gleam(1107,377,39,t);
  });
-}
+});
 art('study-lamp','Desk lantern',[893,237,48,56],[1063,326,88,103],sconce);
-art('desk-lamp','Corner lantern',[1096,283,74,87],[1400,379,87,105],(t,a)=>{
+art('desk-lamp','Corner lantern',[1096,283,74,87],[1400,379,87,105],defineAuthoredSplit(()=>{
  // A stationary chain takes the load; the lantern moves about its loop.
  path('#422b2c',2.8,1444,392,1444,408);
  for(let y=395;y<408;y+=4)path('#bf864b',.9,1443,y,1445,y+1.2);
+},(t,a)=>{
  pivot(1444,409,deskLanternSwing(a,.058),()=>{
   cut('M1440.5 411Q1439.5 404 1445 406L1446.5 411 1445 415 1457.5 422 1456 447.5 1443 455.5 1428.5 450 1428 422 1440.5 415Z');
   gleam(1443,435,43,t);
  });
-});
+}));
 // The near faces follow the two wings of the walnut top. Keep their soft
 // floor-of-shadow on the same desk plane, with a narrow actual contact edge.
 const deskRightKeys='M1264.5 464.5L1279.5 455 1323.5 465 1312 474Z';
@@ -48,13 +51,14 @@ const rightDeskContact=bakedGroundLight(86,24,()=>{
  g.fillStyle='#543428b7';
  g.fill(new Path2D('M1264.5 464.5L1312 474 1323.5 465 1323 468 1311.7 477 1264.5 467Z'));
 });
-art('desk-keys','Keyboard and mouse',[994,352,60,18],[1254,452,86,24],(t,a)=>{
+art('desk-keys','Keyboard and mouse',[994,352,60,18],[1254,452,86,24],defineAuthoredSplit(()=>{
  rightDeskContact(1254,452);
  cut(deskRightKeys+' '+deskMouse);
  path('#714d41',.85,1265.5,466.8,1311.5,475.8,1322.9,467.2);
  path('#b0dad682',.72,1266.3,463.8,1280.3,456,1314,463.7);
+},(t,a)=>{
  if(a<1)halo(1268+30*a,462+5*a,4,'#98faff',.54);
-});
+}));
 // Exclusive source silhouettes: the page edges belong to their own book, not the wall.
 const studyBookCuts=[
  [1139,382,0,'M1139 354L1142 352 1156 353 1165 356 1165 384 1159 386 1139 382Z'],
@@ -95,14 +99,15 @@ const deskMugContact=bakedGroundLight(43,67,()=>{
  groundStain(1354,474,15,5,.20,[[0,'#70402b86'],[.55,'#7143295b'],[1,'#70402b00']]);
  groundStain(1347,476.5,10,3,.08,[[0,'#56332bca'],[.6,'#5a362980'],[1,'#70402b00']]);
 });
-art('desk-mug','Steaming desk mug',[1065,328,28,45],[1331,413,43,67],(t,a)=>{
+art('desk-mug','Steaming desk mug',[1065,328,28,45],[1331,413,43,67],defineAuthoredSplit(()=>{
  deskMugContact(1331,413);
  cut('M1338 455.5C1338 449.5 1354.5 450.5 1355 455.5L1355 459.5Q1363 459 1359.5 467L1355.5 468.5 1355 475.5Q1347 480.5 1338.5 475Z M1355 461.5L1355.5 466Q1360.5 462.5 1355 461.5Z');
+},(t,a)=>{
  for(let j=0;j<18;j++){
   const f=(j/18+t*.37)%1;
   g.globalAlpha=.105*sin(f*PI);oval(1346+sin(t*2-f*6)*4,452-f*(27+8*Math.exp(-a)),2+3*f,3,'#fff1df');
  }
-});
+}));
 // Project the door onto the study's receding brick face. Rotate the wheel
 // in its own plane so its rim stays seated in the bronze socket.
 sprite('wall-vault','Study • brass vault',[1205,310,94,145],(t,a)=>{
@@ -189,11 +194,12 @@ for(let i=0;i<2;i++){
   path('#ffed9e',1,9,7.4,12,7.9);
  });
 }
-art('cabinet-globe','Study • starlight globe',[1153,388,60,94],[1394,457,95,147],(t,a)=>{
+art('cabinet-globe','Study • starlight globe',[1153,388,60,94],[1394,457,95,147],defineAuthoredSplit(()=>{
  cut('M1426.5 522L1431.5 522 1431.5 511Q1421 507 1429.5 502.5L1432.5 501.5C1416 485 1431.5 471 1443.5 471C1460.5 470.5 1469 490.5 1455.5 501Q1470 505.5 1457.5 511L1458 520 1464.5 522 1464.5 528.5 1451 534 1426.5 530Z');
+},(t,a)=>{
  halo(1443,494,27,'#c395ff',.28+.45*Math.exp(-a));
  for(let i=0;i<6;i++)star(1442+13*sin(t*.47+i),489+10*cos(t*.8+i*3),1.1+.6*sin(t*2+i),cyan);
-});
+}));
 
  return {toggleBooks(now){
   studyBookMotion.from=studyBookMotion.poses.slice();
@@ -221,12 +227,13 @@ const leftDeskContact=bakedGroundLight(57,22,()=>{
  g.fillStyle='#5c3a2dcc';
  g.fill(new Path2D('M1160 470L1175.5 474.5 1210 462.5 1209.5 464.5 1176 476.2 1160 472.2Z'));
 });
-art('desk-keyboard-left','Study • second keyboard',[932,352,32,13],[1157,455,57,22],(t,a)=>{
+art('desk-keyboard-left','Study • second keyboard',[932,352,32,13],[1157,455,57,22],defineAuthoredSplit(()=>{
  leftDeskContact(1157,455);
  cut('M1160 470L1194.5 457.5 1210 462.5 1175.5 474.5Z');
  path('#876250',.7,1160.8,471.8,1176,475.8,1209.4,464.1);
+},(t,a)=>{
  if(a<.7)halo(1182+14*a,467-5*a,2.9,'#99eeff',.38*sin(PI*a/.7));
-});
+}));
 }
 
 export function registerStudyFloor({registerSprite,getContext,contact,groundStain,halo,path,ramp,star}) {

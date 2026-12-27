@@ -1,3 +1,4 @@
+import {defineAuthoredSplit,wrapAuthoredSplit,registeredAuthoredSplit} from './authored-split-paint.js';
 import {createPreparedCutouts} from './prepared-cutouts.js';
 import {paintRadialHalo,paintContactShadow} from './radial-light.js';
 import {canvas2D} from "./canvas-context.js";
@@ -63,8 +64,13 @@ function toggle(id,label){
  b.type='checkbox';b.checked=true;b.id='layered-'+id+'-toggle';l.append(b,' '+label);controls.before(l);return b;
 }
 const motion=toggle('realm-motion','Observatory and room animations');
-const sprite=createSceneSurfaceRegistry({stage,lookup:$,visuals,defaults,toggle,compactRaster,
+const registerSurface=createSceneSurfaceRegistry({stage,lookup:$,visuals,defaults,toggle,compactRaster,
  splitPond,cropFallBody,lazyContext,holdSurface,requestRepaint:clock.invalidate,effects:runtimeOptions.effects,directComposites:!!sceneV2Profile(runtimeOptions.batch)?.directComposites&&runtimeOptions.gpu!=='1'});
+function sprite(id,label,box,draw,...args){
+ const paint=registeredAuthoredSplit({id,draw,lookup:$,getContext:()=>g,setContext:ctx=>{g=ctx},
+  diagnostic:runtimeOptions.measure==='study-bodies',effectRoute:runtimeOptions.surface==='offline-static-study'});
+ return registerSurface(id,label,box,paint,...args);
+}
 function oval(x,y,w,h,fill,stroke=null,l=1){
  g.beginPath();g.ellipse(x,y,w,h,0,0,tau);
  if(fill){g.fillStyle=fill;g.fill()}
@@ -117,10 +123,10 @@ function pivot(x,y,angle,paint){
 }
 function art(id,label,box,source,draw,options={}){
  const [x,y,w,h]=source;
- sprite(id,label,box,(t,a)=>{
+ sprite(id,label,box,wrapAuthoredSplit(draw,callback=>(...args)=>{
   if(!ready)return;
-  g.scale(box[2]/w,box[3]/h);g.translate(-x,-y);draw(t,a);
- },null,options);
+  g.scale(box[2]/w,box[3]/h);g.translate(-x,-y);return callback(...args);
+ }),null,options);
 }
 function gleam(x,y,r,t){
  halo(x,y,r,'#ffb535',.28+.025*sin(t));halo(x,y,r*.37,'#fffacb',.23);
@@ -241,11 +247,12 @@ const fences=registerTerraceRails({registerSprite:sprite,registerArt:art,getCont
  lookup:$,stage,railMaterial,isReady:()=>ready,requestRepaint:clock.invalidate,
  invalidateVisuals:fences=>{for(const o of objects)if(fences[o.id]||o.id==='observatory-rail'||o.id==='garden-vines')o.settled=false;},
  contact,halo,oval,path,star,terraceLight});
-function palm(t,a){
+const palm=defineAuthoredSplit(()=>{
  contact(336,587,22,6);
  cut('M317 561.67Q335 549 352.33 561.33L350 571.33 348.33 581.67Q354 590.33 335.67 590.67Q316.33 590 320 581L319 570Z');
+},(t,a)=>{
  pivot(335,563,.025*sin(t*.63)+.09*sin(a*5)*Math.exp(-a),()=>cut('M318 561.33L325.33 553 316.33 550.33 306 558Q304.33 541.33 326.67 542.67L313 532.67 325 536.33 320 522.67Q330.67 524 333 539.67Q342.67 522.33 357 529.67L345.33 538.67Q358.33 535.33 362.67 545.33L347 542.33 340 548Q354 544.67 360 559.67L344.67 552.67 350.33 560.33Q338 569.67 318 561.33Z'));
-}
+});
 registerPondFrog({registerSprite:sprite,getContext:()=>g,setContext:context=>{g=context},
  getVisual:id=>visuals.get(id),getAccents:()=>accents,lookup:$,stage,motion,reduce,oval,path,ramp});
 art('study-palm','Study palm',[818,374,52,64],[300,510,70,81],palm);

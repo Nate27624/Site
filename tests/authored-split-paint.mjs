@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {defineAuthoredSplit,wrapAuthoredSplit,registeredAuthoredSplit} from '../src/engine/render/authored-split-paint.js';
+import {bindDrawRegistration} from '../src/engine/render/room-drawing.js';
+const calls=[];
+const d=defineAuthoredSplit((...v)=>calls.push(['body',...v]),(...v)=>calls.push(['effect',...v]));
+d(1,2);assert.deepEqual(calls,[['body',1,2],['effect',1,2]]);calls.length=0;
+const transformed=wrapAuthoredSplit(d,fn=>(...args)=>{calls.push('transform');return fn(...args);});
+transformed.authoredSplit.body(3,4);transformed.authoredSplit.effect(5,6);
+assert.deepEqual(calls,['transform',['body',3,4],'transform',['effect',5,6]]);calls.length=0;
+const registration=bindDrawRegistration((_,draw)=>draw,1,()=>7,c=>calls.push(c));
+const bound=registration('id',transformed);bound.authoredSplit.effect(9,8);assert.deepEqual(calls,[7,'transform',['effect',9,8]]);
+assert.equal(registeredAuthoredSplit({draw:bound}),bound);
+assert.throws(()=>defineAuthoredSplit(null,()=>{}));
+console.log('Authored body/effect annotations survive room context and geometry wrappers.');

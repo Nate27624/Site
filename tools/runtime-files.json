@@ -243,6 +243,7 @@
   "src/engine/render/static-effect-hit-surface.js",
   "src/engine/render/static-plane-dirty-plan.js",
   "src/engine/render/authored-effect-controller.js",
+  "src/engine/render/authored-split-paint.js",
   "src/engine/render/scene-v2/grade-cache.js",
   "src/engine/render/scene-v2/gpu-backend.js",
   "src/engine/render/scene-v2/input-budget.js",
