@@ -202,3 +202,35 @@ Raw archives: fidelity 17983485649 SHA256
 ownership 17982827610 SHA256
 `1b73d02686ff383a0652dcbfe59d739aafe7233a24acd7d083f3fd8f4115845a`.
 Compact results in the two hosted-windows-native-bistro-* JSON files.
+
+### Guarded comparison: steady benefit replicates, startup gate holds
+
+[Run 52130358871](https://github.com/Nate27624/Site/actions/runs/52130358871)
+compared preferred CPU baseline with exact guarded `ff557cc9bfb6` and
+flat opt-in. Twelve valid visits, all 3,456 scheduled source inputs matched,
+all twelve producer comparisons comparable. Parked callbacks increased
+all six visits; moving callbacks increased five of six. Median parked
+worst callback gap improved 50.1→33.4 ms cold and 50→33.4 ms warm.
+Moving p95 remained 33.4 ms; moving source input p95 improved cold
+39.5→35.2 ms (all three), worsened warm 36.3→37.5 ms (two of three).
+First visible pointer median improved cold 280→241 ms, warm 130→127
+ms. However, kitchen settlement medians cold 18.3→27.2 s and warm
+23.4→22.4 s, early cold source input p95 49.3→61.7 ms. Do not promote.
+
+The bistro had been allowed to start animating before legacy kitchen
+source conversion finished; simultaneous work is an avoidable
+confound and potential cause of startup contention, not yet proven.
+New isolated `e48ddd3732e8` defers guarded activation until actual
+native kitchen settlement; pure policy matrix (343 combinations), lint,
+and 73/73 units pass. Repeat actual ownership and paired timings.
+The original opt-in non-retained native experiment is unchanged.
+Raw archive 17984742992 SHA256
+`e24eca930119b6b81355392ed45c14fff4857bc63ce674dc6269561dad6cb427`;
+compact timings in results/hosted-windows-native-bistro-guarded-20261227.json.
+
+Native static band inventory [52130676895](https://github.com/Nate27624/Site/actions/runs/52130676895)
+timed out before measurement because detail raster has intended canvas
+presentation, not compact's settled image state. Retry compact first
+and require correct terminal state independently for each. No bound
+or performance conclusion from the failed sample. Raw archive
+17984985546 SHA256 `cac991f357c0a58c714abfdf00be8066434f331d5f85c82f279a4b67b9917da9`.

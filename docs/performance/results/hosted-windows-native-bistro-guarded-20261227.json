@@ -1,0 +1,1946 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "383e47980e0d",
+      "main": "src/app/main.383e47980e0d.js",
+      "style": "src/styles/site.383e47980e0d.css",
+      "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "ff557cc9bfb6",
+      "main": "src/app/main.ff557cc9bfb6.js",
+      "style": "src/styles/site.ff557cc9bfb6.css",
+      "main_sha256": "44a6d28938d8ca614c54af0ad0cafda6b24aa0144f462bff7bf7ba38c37523c7",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "queries": {
+    "baseline": "batch=scene-v2-sharp-gpu-composite&canvas2d=scene",
+    "candidate": "batch=scene-v2-sharp-gpu-composite&canvas2d=scene&kitchenComposite=flat"
+  },
+  "rounds": 3,
+  "hz": 24,
+  "seconds": 6.0,
+  "viewport": [
+    1536,
+    791
+  ],
+  "dpr": 2.5,
+  "host": "Windows-2025Server-10.0.26100-SP0",
+  "forcedSoftwareGL": false,
+  "physicalDeviceVerified": false,
+  "settledBeforeSteady": true,
+  "samples": [
+    {
+      "pair": 1,
+      "role": "baseline",
+      "cache": "cold",
+      "browser": "159.0.8154.113",
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settling",
+        "scenePainted": 1289.7000000000116,
+        "kitchenReady": 729.8999999999942,
+        "kitchenPresented": 730,
+        "nativeFallbackSettled": null,
+        "progress": {
+          "total": 36,
+          "converted": 0,
+          "skipped": 0,
+          "packed": 0,
+          "encoded": 0
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": null,
+        "revision": "383e47980e0d"
+      },
+      "settled": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 1289.7000000000116,
+        "kitchenReady": 729.8999999999942,
+        "kitchenPresented": 730,
+        "nativeFallbackSettled": 26240,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": null,
+        "revision": "383e47980e0d"
+      },
+      "nativeKitchenSettledMs": 26240,
+      "endstate": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 1289.7000000000116,
+        "kitchenReady": 729.8999999999942,
+        "kitchenPresented": 730,
+        "nativeFallbackSettled": 26240,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": null,
+        "revision": "383e47980e0d"
+      },
+      "firstVisibleAfterCommitMs": 280.46923828125,
+      "early": {
+        "callbackCount": 255,
+        "callbackP95Ms": 50,
+        "worstGapMs": 150,
+        "latestEventP95Ms": 40.30000000001746,
+        "events": 136,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385463.9459307,
+          "driftP95Ms": 14.999999999986358,
+          "elapsedMs": 6483.99999999998
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 47.69999999998254
+      },
+      "parked": {
+        "callbackCount": 291,
+        "callbackP95Ms": 33.400000000001455,
+        "worstGapMs": 50.099999999998545,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 294,
+        "callbackP95Ms": 33.400000000001455,
+        "worstGapMs": 50,
+        "latestEventP95Ms": 39.5,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385496.1625571,
+          "driftP95Ms": 20.33333333332621,
+          "elapsedMs": 6500.0
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 39.5
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 1,
+      "role": "baseline",
+      "cache": "warm",
+      "browser": "159.0.8154.113",
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settling",
+        "scenePainted": 873.8000000000466,
+        "kitchenReady": 693.2000000000116,
+        "kitchenPresented": 693.3000000000466,
+        "nativeFallbackSettled": null,
+        "progress": {
+          "total": 36,
+          "converted": 0,
+          "skipped": 0,
+          "packed": 0,
+          "encoded": 0
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": null,
+        "revision": "383e47980e0d"
+      },
+      "settled": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 873.8000000000466,
+        "kitchenReady": 693.2000000000116,
+        "kitchenPresented": 693.3000000000466,
+        "nativeFallbackSettled": 23446,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": null,
+        "revision": "383e47980e0d"
+      },
+      "nativeKitchenSettledMs": 23446,
+      "endstate": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 873.8000000000466,
+        "kitchenReady": 693.2000000000116,
+        "kitchenPresented": 693.3000000000466,
+        "nativeFallbackSettled": 23446,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": null,
+        "revision": "383e47980e0d"
+      },
+      "firstVisibleAfterCommitMs": 244.814453125,
+      "early": {
+        "callbackCount": 256,
+        "callbackP95Ms": 50,
+        "worstGapMs": 116.70000000000005,
+        "latestEventP95Ms": 43.79999999998836,
+        "events": 135,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385502.9600854,
+          "driftP95Ms": 16.000000000019554,
+          "elapsedMs": 6468.9999999999945
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 53.09999999997672
+      },
+      "parked": {
+        "callbackCount": 280,
+        "callbackP95Ms": 33.400000000001455,
+        "worstGapMs": 50,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 285,
+        "callbackP95Ms": 33.400000000001455,
+        "worstGapMs": 66.59999999999854,
+        "latestEventP95Ms": 31.5,
+        "events": 143,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385532.4221392,
+          "driftP95Ms": 20.33333333332621,
+          "elapsedMs": 6500.0
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 31.599999999976717
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 1,
+      "role": "candidate",
+      "cache": "cold",
+      "browser": "159.0.8154.113",
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settling",
+        "scenePainted": 1926.7999999999884,
+        "kitchenReady": 1329.899999999965,
+        "kitchenPresented": 1330.0999999999767,
+        "nativeFallbackSettled": null,
+        "progress": {
+          "total": 36,
+          "converted": 0,
+          "skipped": 0,
+          "packed": 0,
+          "encoded": 0
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 120,
+          "paints": 6,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "revision": "ff557cc9bfb6"
+      },
+      "settled": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 1926.7999999999884,
+        "kitchenReady": 1329.899999999965,
+        "kitchenPresented": 1330.0999999999767,
+        "nativeFallbackSettled": 28305.599999999977,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 12128,
+          "paints": 638,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "revision": "ff557cc9bfb6"
+      },
+      "nativeKitchenSettledMs": 28305.599999999977,
+      "endstate": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 1926.7999999999884,
+        "kitchenReady": 1329.899999999965,
+        "kitchenPresented": 1330.0999999999767,
+        "nativeFallbackSettled": 28305.599999999977,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 19310,
+          "paints": 1016,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "revision": "ff557cc9bfb6"
+      },
+      "firstVisibleAfterCommitMs": 226.99755859375,
+      "early": {
+        "callbackCount": 250,
+        "callbackP95Ms": 50,
+        "worstGapMs": 166.70000000000005,
+        "latestEventP95Ms": 44.5,
+        "events": 135,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385540.5255024,
+          "driftP95Ms": 20.33333333332621,
+          "elapsedMs": 6484.000000000037
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 69.5
+      },
+      "parked": {
+        "callbackCount": 319,
+        "callbackP95Ms": 33.400000000001455,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 308,
+        "callbackP95Ms": 33.400000000001455,
+        "worstGapMs": 50,
+        "latestEventP95Ms": 39.100000000034925,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385574.3189027,
+          "driftP95Ms": 20.33333333332621,
+          "elapsedMs": 6468.9999999999945
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 39.100000000034925
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 1,
+      "role": "candidate",
+      "cache": "warm",
+      "browser": "159.0.8154.113",
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settling",
+        "scenePainted": 829,
+        "kitchenReady": 445.29999999998836,
+        "kitchenPresented": 445.5,
+        "nativeFallbackSettled": null,
+        "progress": {
+          "total": 36,
+          "converted": 0,
+          "skipped": 0,
+          "packed": 0,
+          "encoded": 0
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 120,
+          "paints": 6,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "revision": "ff557cc9bfb6"
+      },
+      "settled": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 829,
+        "kitchenReady": 445.29999999998836,
+        "kitchenPresented": 445.5,
+        "nativeFallbackSettled": 18099,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 6580,
+          "paints": 346,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "revision": "ff557cc9bfb6"
+      },
+      "nativeKitchenSettledMs": 18099,
+      "endstate": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 829,
+        "kitchenReady": 445.29999999998836,
+        "kitchenPresented": 445.5,
+        "nativeFallbackSettled": 18099,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 13724,
+          "paints": 722,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "revision": "ff557cc9bfb6"
+      },
+      "firstVisibleAfterCommitMs": 128.69936523435172,
+      "early": {
+        "callbackCount": 260,
+        "callbackP95Ms": 50,
+        "worstGapMs": 133.3,
+        "latestEventP95Ms": 44.59999999997672,
+        "events": 139,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385581.1024005,
+          "driftP95Ms": 21.333333333302562,
+          "elapsedMs": 6483.99999999998
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 49.29999999998836
+      },
+      "parked": {
+        "callbackCount": 319,
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 314,
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 50.099999999998545,
+        "latestEventP95Ms": 37.5,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385605.243739,
+          "driftP95Ms": 15.000000000043201,
+          "elapsedMs": 6484.000000000037
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 37.5
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 2,
+      "role": "candidate",
+      "cache": "cold",
+      "browser": "159.0.8154.113",
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settling",
+        "scenePainted": 1407.7000000000116,
+        "kitchenReady": 805,
+        "kitchenPresented": 805.0999999999767,
+        "nativeFallbackSettled": null,
+        "progress": {
+          "total": 36,
+          "converted": 0,
+          "skipped": 0,
+          "packed": 0,
+          "encoded": 0
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 101,
+          "paints": 5,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "revision": "ff557cc9bfb6"
+      },
+      "settled": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 1407.7000000000116,
+        "kitchenReady": 805,
+        "kitchenPresented": 805.0999999999767,
+        "nativeFallbackSettled": 27204.899999999965,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 11653,
+          "paints": 613,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "revision": "ff557cc9bfb6"
+      },
+      "nativeKitchenSettledMs": 27204.899999999965,
+      "endstate": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 1407.7000000000116,
+        "kitchenReady": 805,
+        "kitchenPresented": 805.0999999999767,
+        "nativeFallbackSettled": 27204.899999999965,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 18835,
+          "paints": 991,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "revision": "ff557cc9bfb6"
+      },
+      "firstVisibleAfterCommitMs": 240.64667968748836,
+      "early": {
+        "callbackCount": 252,
+        "callbackP95Ms": 50,
+        "worstGapMs": 133.39999999999998,
+        "latestEventP95Ms": 30.20000000001164,
+        "events": 135,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385612.7675533,
+          "driftP95Ms": 21.333333333302562,
+          "elapsedMs": 6484.999999999956
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 42.59999999997672
+      },
+      "parked": {
+        "callbackCount": 317,
+        "callbackP95Ms": 33.30000000000291,
+        "worstGapMs": 50,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 320,
+        "callbackP95Ms": 33.400000000001455,
+        "worstGapMs": 50,
+        "latestEventP95Ms": 35.20000000001164,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385645.9852283,
+          "driftP95Ms": 21.333333333302562,
+          "elapsedMs": 6468.9999999999945
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 35.20000000001164
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 2,
+      "role": "candidate",
+      "cache": "warm",
+      "browser": "159.0.8154.113",
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settling",
+        "scenePainted": 835.2999999999884,
+        "kitchenReady": 515.0999999999767,
+        "kitchenPresented": 515.1999999999534,
+        "nativeFallbackSettled": null,
+        "progress": {
+          "total": 36,
+          "converted": 0,
+          "skipped": 0,
+          "packed": 0,
+          "encoded": 0
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 101,
+          "paints": 5,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "revision": "ff557cc9bfb6"
+      },
+      "settled": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 835.2999999999884,
+        "kitchenReady": 515.0999999999767,
+        "kitchenPresented": 515.1999999999534,
+        "nativeFallbackSettled": 22400.099999999977,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 9107,
+          "paints": 479,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "revision": "ff557cc9bfb6"
+      },
+      "nativeKitchenSettledMs": 22400.099999999977,
+      "endstate": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 835.2999999999884,
+        "kitchenReady": 515.0999999999767,
+        "kitchenPresented": 515.1999999999534,
+        "nativeFallbackSettled": 22400.099999999977,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 16289,
+          "paints": 857,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "revision": "ff557cc9bfb6"
+      },
+      "firstVisibleAfterCommitMs": 127.11220703122672,
+      "early": {
+        "callbackCount": 255,
+        "callbackP95Ms": 50,
+        "worstGapMs": 133.3,
+        "latestEventP95Ms": 41.59999999997672,
+        "events": 138,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385652.8663876,
+          "driftP95Ms": 20.33333333332621,
+          "elapsedMs": 6484.000000000037
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 49.90000000002328
+      },
+      "parked": {
+        "callbackCount": 328,
+        "callbackP95Ms": 33.29999999999927,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 323,
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": 31.29999999998836,
+        "events": 141,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385681.3157456,
+          "driftP95Ms": 16.000000000019554,
+          "elapsedMs": 6485.000000000014
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 31.29999999998836
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 2,
+      "role": "baseline",
+      "cache": "cold",
+      "browser": "159.0.8154.113",
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settling",
+        "scenePainted": 1316.5,
+        "kitchenReady": 767.1000000000349,
+        "kitchenPresented": 767.2999999999884,
+        "nativeFallbackSettled": null,
+        "progress": {
+          "total": 36,
+          "converted": 0,
+          "skipped": 0,
+          "packed": 0,
+          "encoded": 0
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": null,
+        "revision": "383e47980e0d"
+      },
+      "settled": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 1316.5,
+        "kitchenReady": 767.1000000000349,
+        "kitchenPresented": 767.2999999999884,
+        "nativeFallbackSettled": 14065.600000000035,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": null,
+        "revision": "383e47980e0d"
+      },
+      "nativeKitchenSettledMs": 14065.600000000035,
+      "endstate": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 1316.5,
+        "kitchenReady": 767.1000000000349,
+        "kitchenPresented": 767.2999999999884,
+        "nativeFallbackSettled": 14065.600000000035,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": null,
+        "revision": "383e47980e0d"
+      },
+      "firstVisibleAfterCommitMs": 232.10488281253492,
+      "early": {
+        "callbackCount": 254,
+        "callbackP95Ms": 50,
+        "worstGapMs": 150,
+        "latestEventP95Ms": 32.0,
+        "events": 134,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385688.8152952,
+          "driftP95Ms": 21.333333333302562,
+          "elapsedMs": 6485.000000000014
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 49.29999999998836
+      },
+      "parked": {
+        "callbackCount": 278,
+        "callbackP95Ms": 33.400000000001455,
+        "worstGapMs": 50.100000000000364,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 272,
+        "callbackP95Ms": 33.400000000001455,
+        "worstGapMs": 50,
+        "latestEventP95Ms": 45.800000000046566,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385708.8960059,
+          "driftP95Ms": 20.33333333332621,
+          "elapsedMs": 6484.000000000037
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 45.800000000046566
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 2,
+      "role": "baseline",
+      "cache": "warm",
+      "browser": "159.0.8154.113",
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settling",
+        "scenePainted": 835.3999999999651,
+        "kitchenReady": 542.0999999999767,
+        "kitchenPresented": 542.0999999999767,
+        "nativeFallbackSettled": null,
+        "progress": {
+          "total": 36,
+          "converted": 0,
+          "skipped": 0,
+          "packed": 0,
+          "encoded": 0
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": null,
+        "revision": "383e47980e0d"
+      },
+      "settled": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 835.3999999999651,
+        "kitchenReady": 542.0999999999767,
+        "kitchenPresented": 542.0999999999767,
+        "nativeFallbackSettled": 24149.5,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": null,
+        "revision": "383e47980e0d"
+      },
+      "nativeKitchenSettledMs": 24149.5,
+      "endstate": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 835.3999999999651,
+        "kitchenReady": 542.0999999999767,
+        "kitchenPresented": 542.0999999999767,
+        "nativeFallbackSettled": 24149.5,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": null,
+        "revision": "383e47980e0d"
+      },
+      "firstVisibleAfterCommitMs": 129.56850585935172,
+      "early": {
+        "callbackCount": 251,
+        "callbackP95Ms": 50,
+        "worstGapMs": 133.3,
+        "latestEventP95Ms": 44.79999999998836,
+        "events": 136,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385715.7580316,
+          "driftP95Ms": 10.666666666679703,
+          "elapsedMs": 6500.0
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 49.79999999998836
+      },
+      "parked": {
+        "callbackCount": 305,
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 50,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 304,
+        "callbackP95Ms": 33.400000000001455,
+        "worstGapMs": 50,
+        "latestEventP95Ms": 35.29999999993015,
+        "events": 143,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385745.9139016,
+          "driftP95Ms": 20.333333333383052,
+          "elapsedMs": 6484.000000000037
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 36.29999999993015
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 3,
+      "role": "baseline",
+      "cache": "cold",
+      "browser": "159.0.8154.113",
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settling",
+        "scenePainted": 1413.5,
+        "kitchenReady": 873.9000000000233,
+        "kitchenPresented": 874,
+        "nativeFallbackSettled": null,
+        "progress": {
+          "total": 36,
+          "converted": 0,
+          "skipped": 0,
+          "packed": 0,
+          "encoded": 0
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": null,
+        "revision": "383e47980e0d"
+      },
+      "settled": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 1413.5,
+        "kitchenReady": 873.9000000000233,
+        "kitchenPresented": 874,
+        "nativeFallbackSettled": 18273.199999999953,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": null,
+        "revision": "383e47980e0d"
+      },
+      "nativeKitchenSettledMs": 18273.199999999953,
+      "endstate": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 1413.5,
+        "kitchenReady": 873.9000000000233,
+        "kitchenPresented": 874,
+        "nativeFallbackSettled": 18273.199999999953,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": null,
+        "revision": "383e47980e0d"
+      },
+      "firstVisibleAfterCommitMs": 384.1346191406483,
+      "early": {
+        "callbackCount": 248,
+        "callbackP95Ms": 50,
+        "worstGapMs": 166.5999999999999,
+        "latestEventP95Ms": 41.0,
+        "events": 135,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385753.4626653,
+          "driftP95Ms": 15.99999999996271,
+          "elapsedMs": 6484.9999999999
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 50.90000000002328
+      },
+      "parked": {
+        "callbackCount": 302,
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 50,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 298,
+        "callbackP95Ms": 33.400000000001455,
+        "worstGapMs": 66.59999999999854,
+        "latestEventP95Ms": 35.59999999997672,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385777.744622,
+          "driftP95Ms": 14.999999999986358,
+          "elapsedMs": 6500.0
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 35.59999999997672
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 3,
+      "role": "baseline",
+      "cache": "warm",
+      "browser": "159.0.8154.113",
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settling",
+        "scenePainted": 865.8000000000466,
+        "kitchenReady": 520.5,
+        "kitchenPresented": 520.5999999999767,
+        "nativeFallbackSettled": null,
+        "progress": {
+          "total": 36,
+          "converted": 0,
+          "skipped": 0,
+          "packed": 0,
+          "encoded": 0
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": null,
+        "revision": "383e47980e0d"
+      },
+      "settled": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 865.8000000000466,
+        "kitchenReady": 520.5,
+        "kitchenPresented": 520.5999999999767,
+        "nativeFallbackSettled": 22244.300000000047,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": null,
+        "revision": "383e47980e0d"
+      },
+      "nativeKitchenSettledMs": 22244.300000000047,
+      "endstate": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 865.8000000000466,
+        "kitchenReady": 520.5,
+        "kitchenPresented": 520.5999999999767,
+        "nativeFallbackSettled": 22244.300000000047,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": null,
+        "revision": "383e47980e0d"
+      },
+      "firstVisibleAfterCommitMs": 127.3544921875,
+      "early": {
+        "callbackCount": 261,
+        "callbackP95Ms": 49.89999999999998,
+        "worstGapMs": 116.60000000000002,
+        "latestEventP95Ms": 39.5,
+        "events": 136,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385784.6502457,
+          "driftP95Ms": 15.99999999996271,
+          "elapsedMs": 6468.999999999937
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 50.09999999997672
+      },
+      "parked": {
+        "callbackCount": 305,
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 299,
+        "callbackP95Ms": 33.400000000001455,
+        "worstGapMs": 50,
+        "latestEventP95Ms": 36.90000000002328,
+        "events": 144,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385812.9141996,
+          "driftP95Ms": 20.333333333383052,
+          "elapsedMs": 6467.999999999961
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 36.90000000002328
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 3,
+      "role": "candidate",
+      "cache": "cold",
+      "browser": "159.0.8154.113",
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settling",
+        "scenePainted": 1274.8000000000466,
+        "kitchenReady": 757.1000000000931,
+        "kitchenPresented": 757.3000000000466,
+        "nativeFallbackSettled": null,
+        "progress": {
+          "total": 36,
+          "converted": 0,
+          "skipped": 0,
+          "packed": 0,
+          "encoded": 0
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 120,
+          "paints": 6,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "revision": "ff557cc9bfb6"
+      },
+      "settled": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 1274.8000000000466,
+        "kitchenReady": 757.1000000000931,
+        "kitchenPresented": 757.3000000000466,
+        "nativeFallbackSettled": 14347.20000000007,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 4566,
+          "paints": 240,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "revision": "ff557cc9bfb6"
+      },
+      "nativeKitchenSettledMs": 14347.20000000007,
+      "endstate": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 1274.8000000000466,
+        "kitchenReady": 757.1000000000931,
+        "kitchenPresented": 757.3000000000466,
+        "nativeFallbackSettled": 14347.20000000007,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 11691,
+          "paints": 615,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "revision": "ff557cc9bfb6"
+      },
+      "firstVisibleAfterCommitMs": 253.45039062504657,
+      "early": {
+        "callbackCount": 250,
+        "callbackP95Ms": 50,
+        "worstGapMs": 166.60000000000002,
+        "latestEventP95Ms": 40.199999999953434,
+        "events": 134,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385820.4943497,
+          "driftP95Ms": 14.999999999986358,
+          "elapsedMs": 6468.000000000075
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 61.699999999953434
+      },
+      "parked": {
+        "callbackCount": 332,
+        "callbackP95Ms": 33.29999999999927,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 323,
+        "callbackP95Ms": 33.400000000001455,
+        "worstGapMs": 50,
+        "latestEventP95Ms": 28.900000000023283,
+        "events": 143,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385840.8487778,
+          "driftP95Ms": 21.333333333359406,
+          "elapsedMs": 6484.9999999999
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 28.900000000023283
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "pair": 3,
+      "role": "candidate",
+      "cache": "warm",
+      "browser": "159.0.8154.113",
+      "state": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settling",
+        "scenePainted": 844.8000000000466,
+        "kitchenReady": 400.9000000000233,
+        "kitchenPresented": 401,
+        "nativeFallbackSettled": null,
+        "progress": {
+          "total": 36,
+          "converted": 0,
+          "skipped": 0,
+          "packed": 0,
+          "encoded": 0
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 101,
+          "paints": 5,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "revision": "ff557cc9bfb6"
+      },
+      "settled": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 844.8000000000466,
+        "kitchenReady": 400.9000000000233,
+        "kitchenPresented": 401,
+        "nativeFallbackSettled": 32847.70000000007,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 14845,
+          "paints": 781,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "revision": "ff557cc9bfb6"
+      },
+      "nativeKitchenSettledMs": 32847.70000000007,
+      "endstate": {
+        "mode": "native-fallback",
+        "hidden": 0,
+        "kitchen": "settled",
+        "scenePainted": 844.8000000000466,
+        "kitchenReady": 400.9000000000233,
+        "kitchenPresented": 401,
+        "nativeFallbackSettled": 32847.70000000007,
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "failure": "Accelerated WebGL2 context unavailable",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 22084,
+          "paints": 1162,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "revision": "ff557cc9bfb6"
+      },
+      "firstVisibleAfterCommitMs": 115.09042968752328,
+      "early": {
+        "callbackCount": 260,
+        "callbackP95Ms": 49.90000000000009,
+        "worstGapMs": 133.3,
+        "latestEventP95Ms": 39.20000000006985,
+        "events": 140,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385847.7603095,
+          "driftP95Ms": 21.333333333359406,
+          "elapsedMs": 6500.0
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 46.699999999953434
+      },
+      "parked": {
+        "callbackCount": 326,
+        "callbackP95Ms": 33.30000000000291,
+        "worstGapMs": 33.400000000001455,
+        "latestEventP95Ms": null,
+        "events": 0,
+        "producer": null
+      },
+      "moving": {
+        "callbackCount": 292,
+        "callbackP95Ms": 33.400000000001455,
+        "worstGapMs": 50,
+        "latestEventP95Ms": 38.699999999953434,
+        "events": 142,
+        "producer": {
+          "count": 144,
+          "epoch": 1798385886.652337,
+          "driftP95Ms": 20.333333333383052,
+          "elapsedMs": 6515.999999999963
+        },
+        "matchedSourceCount": 144,
+        "missingSourceCount": 0,
+        "duplicateSourceCount": 0,
+        "unmatchedSourceCount": 0,
+        "matchedSourceP95Ms": 39.5
+      },
+      "valid": true,
+      "errors": [],
+      "failedRequests": []
+    }
+  ],
+  "summaries": [
+    {
+      "cache": "cold",
+      "role": "baseline",
+      "count": 3,
+      "early": {
+        "callbackP95Ms": 50,
+        "worstGapMs": 150,
+        "matchedSourceP95Ms": 49.29999999998836,
+        "latestEventP95Ms": 40.30000000001746
+      },
+      "parked": {
+        "callbackP95Ms": 33.400000000001455,
+        "worstGapMs": 50.099999999998545,
+        "matchedSourceP95Ms": null,
+        "latestEventP95Ms": null
+      },
+      "moving": {
+        "callbackP95Ms": 33.400000000001455,
+        "worstGapMs": 50,
+        "matchedSourceP95Ms": 39.5,
+        "latestEventP95Ms": 39.5
+      },
+      "scenePainted": 1316.5,
+      "kitchenReady": 767.1000000000349,
+      "kitchenPresented": 767.2999999999884,
+      "nativeKitchenSettledMs": 18273.199999999953,
+      "firstVisibleAfterCommitMs": 280.46923828125
+    },
+    {
+      "cache": "cold",
+      "role": "candidate",
+      "count": 3,
+      "early": {
+        "callbackP95Ms": 50,
+        "worstGapMs": 166.60000000000002,
+        "matchedSourceP95Ms": 61.699999999953434,
+        "latestEventP95Ms": 40.199999999953434
+      },
+      "parked": {
+        "callbackP95Ms": 33.30000000000291,
+        "worstGapMs": 33.400000000001455,
+        "matchedSourceP95Ms": null,
+        "latestEventP95Ms": null
+      },
+      "moving": {
+        "callbackP95Ms": 33.400000000001455,
+        "worstGapMs": 50,
+        "matchedSourceP95Ms": 35.20000000001164,
+        "latestEventP95Ms": 35.20000000001164
+      },
+      "scenePainted": 1407.7000000000116,
+      "kitchenReady": 805,
+      "kitchenPresented": 805.0999999999767,
+      "nativeKitchenSettledMs": 27204.899999999965,
+      "firstVisibleAfterCommitMs": 240.64667968748836
+    },
+    {
+      "cache": "warm",
+      "role": "baseline",
+      "count": 3,
+      "early": {
+        "callbackP95Ms": 50,
+        "worstGapMs": 116.70000000000005,
+        "matchedSourceP95Ms": 50.09999999997672,
+        "latestEventP95Ms": 43.79999999998836
+      },
+      "parked": {
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 50,
+        "matchedSourceP95Ms": null,
+        "latestEventP95Ms": null
+      },
+      "moving": {
+        "callbackP95Ms": 33.400000000001455,
+        "worstGapMs": 50,
+        "matchedSourceP95Ms": 36.29999999993015,
+        "latestEventP95Ms": 35.29999999993015
+      },
+      "scenePainted": 865.8000000000466,
+      "kitchenReady": 542.0999999999767,
+      "kitchenPresented": 542.0999999999767,
+      "nativeKitchenSettledMs": 23446,
+      "firstVisibleAfterCommitMs": 129.56850585935172
+    },
+    {
+      "cache": "warm",
+      "role": "candidate",
+      "count": 3,
+      "early": {
+        "callbackP95Ms": 50,
+        "worstGapMs": 133.3,
+        "matchedSourceP95Ms": 49.29999999998836,
+        "latestEventP95Ms": 41.59999999997672
+      },
+      "parked": {
+        "callbackP95Ms": 33.30000000000291,
+        "worstGapMs": 33.400000000001455,
+        "matchedSourceP95Ms": null,
+        "latestEventP95Ms": null
+      },
+      "moving": {
+        "callbackP95Ms": 33.39999999999782,
+        "worstGapMs": 50,
+        "matchedSourceP95Ms": 37.5,
+        "latestEventP95Ms": 37.5
+      },
+      "scenePainted": 835.2999999999884,
+      "kitchenReady": 445.29999999998836,
+      "kitchenPresented": 445.5,
+      "nativeKitchenSettledMs": 22400.099999999977,
+      "firstVisibleAfterCommitMs": 127.11220703122672
+    }
+  ],
+  "pairedProducerReview": [
+    {
+      "cache": "cold",
+      "pair": 1,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        14.999999999986358,
+        20.33333333332621
+      ],
+      "sourceP95Ms": [
+        47.69999999998254,
+        69.5
+      ],
+      "callbackP95Ms": [
+        50,
+        50
+      ]
+    },
+    {
+      "cache": "cold",
+      "pair": 1,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        20.33333333332621,
+        20.33333333332621
+      ],
+      "sourceP95Ms": [
+        39.5,
+        39.100000000034925
+      ],
+      "callbackP95Ms": [
+        33.400000000001455,
+        33.400000000001455
+      ]
+    },
+    {
+      "cache": "cold",
+      "pair": 2,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        21.333333333302562,
+        21.333333333302562
+      ],
+      "sourceP95Ms": [
+        49.29999999998836,
+        42.59999999997672
+      ],
+      "callbackP95Ms": [
+        50,
+        50
+      ]
+    },
+    {
+      "cache": "cold",
+      "pair": 2,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        20.33333333332621,
+        21.333333333302562
+      ],
+      "sourceP95Ms": [
+        45.800000000046566,
+        35.20000000001164
+      ],
+      "callbackP95Ms": [
+        33.400000000001455,
+        33.400000000001455
+      ]
+    },
+    {
+      "cache": "cold",
+      "pair": 3,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        15.99999999996271,
+        14.999999999986358
+      ],
+      "sourceP95Ms": [
+        50.90000000002328,
+        61.699999999953434
+      ],
+      "callbackP95Ms": [
+        50,
+        50
+      ]
+    },
+    {
+      "cache": "cold",
+      "pair": 3,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        14.999999999986358,
+        21.333333333359406
+      ],
+      "sourceP95Ms": [
+        35.59999999997672,
+        28.900000000023283
+      ],
+      "callbackP95Ms": [
+        33.400000000001455,
+        33.400000000001455
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 1,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        16.000000000019554,
+        21.333333333302562
+      ],
+      "sourceP95Ms": [
+        53.09999999997672,
+        49.29999999998836
+      ],
+      "callbackP95Ms": [
+        50,
+        50
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 1,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        20.33333333332621,
+        15.000000000043201
+      ],
+      "sourceP95Ms": [
+        31.599999999976717,
+        37.5
+      ],
+      "callbackP95Ms": [
+        33.400000000001455,
+        33.39999999999782
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 2,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        10.666666666679703,
+        20.33333333332621
+      ],
+      "sourceP95Ms": [
+        49.79999999998836,
+        49.90000000002328
+      ],
+      "callbackP95Ms": [
+        50,
+        50
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 2,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        20.333333333383052,
+        16.000000000019554
+      ],
+      "sourceP95Ms": [
+        36.29999999993015,
+        31.29999999998836
+      ],
+      "callbackP95Ms": [
+        33.400000000001455,
+        33.39999999999782
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 3,
+      "phase": "early",
+      "comparable": true,
+      "driftP95Ms": [
+        15.99999999996271,
+        21.333333333359406
+      ],
+      "sourceP95Ms": [
+        50.09999999997672,
+        46.699999999953434
+      ],
+      "callbackP95Ms": [
+        49.89999999999998,
+        49.90000000000009
+      ]
+    },
+    {
+      "cache": "warm",
+      "pair": 3,
+      "phase": "moving",
+      "comparable": true,
+      "driftP95Ms": [
+        20.333333333383052,
+        20.333333333383052
+      ],
+      "sourceP95Ms": [
+        36.90000000002328,
+        39.5
+      ],
+      "callbackP95Ms": [
+        33.400000000001455,
+        33.400000000001455
+      ]
+    }
+  ]
+}
