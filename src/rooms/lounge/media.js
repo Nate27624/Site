@@ -1,3 +1,4 @@
+export const tableLightDirtyRect=Object.freeze([50,0,225,120]);
 import {drawCatSleepMarks,sleepBreath} from './cat-sleep.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
@@ -349,5 +350,5 @@ sprite('table-light','',[0,0,300,216],(t,a)=>{
    oval(x+sin(f*7-t*2)*5,62-f*48,2+4*f,4,'rgba(255,247,237,'+.14*sin(f*PI)+')');
   }
  }
-},'coffee-table');
+},'coffee-table',{dirtyRect:tableLightDirtyRect});
 }

@@ -1,3 +1,4 @@
+export const petalsDirtyRect=Object.freeze([0,48,240,190]);
 import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {notifyVisualPaint} from "../../engine/render/visual-paint-signal.js";
 import { placeSceneBox } from "../../engine/core/scene-space.js";
@@ -198,5 +199,5 @@ sprite('petals','',[0,0,260,241],(t,a)=>{
   const f=i>7?Math.min(1,a/2.6):((t*.11+i*.62)%1);
   g.globalAlpha=sin(f*PI);g.save();g.translate(25+i*31%190+18*sin(i+5*f),54+i%3*13+f*149);g.rotate(t+i);oval(0,0,3,1.5,'#ffd4ec');g.restore();
  }
-},'blossom-tree');
+},'blossom-tree',{dirtyRect:petalsDirtyRect});
 }

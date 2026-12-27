@@ -210,3 +210,18 @@ The strengthened `849d63c712cb` staged run subsequently completed all
 with no errors or shared-to-native fallback. The software GL run retained
 three vertex allocations and 204 actual subrectangle uploads. It is a
 functional lifecycle result, not an actual-device performance claim.
+
+## Further hosted dirty regions
+
+The actual light/detail source proof sampled 18 moving frames each with
+room interactions. Petals and table-light had zero alpha and zero changed
+pixels outside their declared unions. The portal's fixed masonry retained
+identical RGBA outside the moving opening even when the portal was clicked.
+The portal publishes the complete source when concept image readiness
+changes, then only the proven opening rectangle. Source textures, authored
+motion, and native rendering are otherwise unchanged. Per publication in
+light: petals 62,660→45,600 px; table light 64,800→27,000 px; portal
+55,500→26,529 px. The exact `57afa6454963` staged build passed the full 13
+trusted interaction checks, 441 subrectangle uploads and no fallback or
+page errors. The observed 702,000 texture pixels/draw in this functional
+software GL visit is not a matched hardware performance measurement.

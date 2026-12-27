@@ -1,3 +1,4 @@
+export const portalVortexDirtyRect=Object.freeze([36,44,111,239]);
 import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
 import {sceneInputPriority} from '../../engine/render/scene-v2/input-budget.js';
@@ -23,7 +24,7 @@ export function animateKitchen({root,byId,deferredStats}){
   previous.clear();
  }
  const editing=()=>stage.classList.contains('layout-editing');
- function layer(id,x,y,w,h,draw){
+ function layer(id,x,y,w,h,draw,dirtyRegion=null){
   const c=document.createElement('canvas'),p=part(id);
   const scale=rasterScale;
   c.width=w*scale;c.height=h*scale;c.dataset.motion=id;registerVisualSurface(c);
@@ -44,7 +45,7 @@ export function animateKitchen({root,byId,deferredStats}){
    if(c.hidden)return;
    g??=canvas2D(c);
    g.setTransform(scale,0,0,scale,-scale*x,-scale*y);g.clearRect(x,y,w,h);
-   g.save();draw(g,t,age);g.restore();notifyVisualPaint(c);
+   g.save();draw(g,t,age);g.restore();notifyVisualPaint(c,dirtyRegion?.(scale)??null);
   });
  }
  function glow(g,x,y,r,color,strength){
@@ -111,6 +112,14 @@ export function animateKitchen({root,byId,deferredStats}){
  concept.src=assetUrl('layered/realm-concept.webp');
  const masonry=new Path2D('M9 177V72C9 39 36 13 61 13C88 11 110 31 110 66V164L101 167 89 164 21 179Z');
  const opening=new Path2D('M21 179V76C21 49 39 31 58 29C77 28 89 44 89 69V165Z');
+ let portalArtKey=null;
+ function portalDirtyRegion(scale){
+  // The enclosing masonry is fixed once concept art arrives. Publish it
+  // completely on readiness changes; otherwise only the vortex opening.
+  const key=concept.src+':'+concept.naturalWidth;
+  if(key!==portalArtKey){portalArtKey=key;return null;}
+  return portalVortexDirtyRect.map(value=>value*scale);
+ }
  layer('portal-vortex',828,315,185,300,(g,t,age)=>{
   const a=age('portal'),pull=a<2?sin(Math.PI*a/2):0;
   g.translate(834,317);g.scale(1.55,1.55);
@@ -146,7 +155,7 @@ export function animateKitchen({root,byId,deferredStats}){
   }
   g.globalAlpha=.9;glow(g,0,0,8+pull*14,'#79edff',.65);
   dot(g,0,0,1.7+pull*4,'#ecffff');
- });
+ },portalDirtyRegion);
  function enter(){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches||stage.querySelector('.passage'))return;
   const door=part('portal-vortex').sprite.getBoundingClientRect(),box=stage.getBoundingClientRect();
