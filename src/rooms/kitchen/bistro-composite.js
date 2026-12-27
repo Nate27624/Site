@@ -1,3 +1,5 @@
+import {runtimeOptions} from '../../app/runtime-options.js';
+import {isSceneV2} from '../../engine/render/scene-v2/profile.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {unionBoxes,planBistroRuns,artRotation,rotationEnvelope} from './bistro-composite-plan.js';
 
@@ -6,7 +8,13 @@ import {unionBoxes,planBistroRuns,artRotation,rotationEnvelope} from './bistro-c
 // Immutable contiguous runs are cached once; moving sources retain their
 // exact authored insertion order, rotation pivot and opacity. This remains
 // an opt-in experiment until matched screenshots and frame pacing pass.
-export function createBistroComposite({kitchen,stage,dynamic,rotating}){
+// Never put the coherent native presentation under an active/priming
+// whole-scene renderer. An actual failure is terminal for the scene
+// renderer; a temporary resize/editor fallback is not sufficient.
+// Wait until legacy native artwork has completed settlement before
+// adding a new animated composite, so installation cannot compete.
+export const shouldUseNativeBistro=(mode,failure,kitchen)=>mode==='native-fallback'&&kitchen==='settled'&&typeof failure==='string'&&failure.length>0;
+export function createBistroComposite({kitchen,stage,dynamic,rotating,fallbackOnly=isSceneV2(runtimeOptions.batch)}){
  const sources=[...kitchen.children];
  const noop={update(){}};
  if(!sources.length||sources.some(c=>!(c instanceof HTMLCanvasElement)||!Array.isArray(c.atlasBox)))return noop;
@@ -74,10 +82,11 @@ export function createBistroComposite({kitchen,stage,dynamic,rotating}){
   }
   paints++;
  }
+ const permitted=()=>!fallbackOnly||stage.dataset.kitchenPresentation==='settled'&&shouldUseNativeBistro(stage.dataset.sceneV2,stage.sceneV2Stats?.().failure,stage.dataset.kitchenPresentation);
  let readyAt=null;
  function update(now){
   if(failed||suspended)return;
-  if(stage.classList.contains('layout-editing')){if(surface)restore();readyAt=null;return;}
+  if(stage.classList.contains('layout-editing')||!permitted()){if(surface)restore();readyAt=null;return;}
   if(surface){try{render()}catch{failed=true;restore();}return;}
   if(stage.dataset.scenePainted!=='true'||document.hidden)return;
   if(readyAt===null)readyAt=now;
@@ -86,7 +95,7 @@ export function createBistroComposite({kitchen,stage,dynamic,rotating}){
  for(const event of ['pointermove','pointerdown','keydown'])window.addEventListener(event,()=>{lastInput=performance.now();},{passive:true});
  new ResizeObserver(()=>{if(surface){restore();readyAt=null;}}).observe(kitchen);
  stage.addEventListener('layered-layout-change',()=>{if(surface)restore();readyAt=null;});
- new MutationObserver(()=>{if(surface&&stage.classList.contains('layout-editing'))restore();}).observe(stage,{attributes:true,attributeFilter:['class']});
+ new MutationObserver(()=>{if(surface&&(stage.classList.contains('layout-editing')||!permitted())){restore();readyAt=null;}}).observe(stage,{attributes:true,attributeFilter:['class','data-scene-v2','data-kitchen-presentation']});
  kitchen.bistroCompositeStats=()=>({members:surface?sources.length:0,retainedRuns,retainedMembers,copies,paints,failed,box});
  kitchen.bistroCompositeInspectNative=()=>{suspended=true;restore();};
  return {update};
