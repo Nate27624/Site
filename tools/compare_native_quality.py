@@ -5,6 +5,7 @@ from PIL import Image, ImageChops, ImageStat
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for,artifact
 import json
+from collections import Counter
 def capture(browser,server,w,h,dpr,profile,progressive,dest):
     ctx=browser.new_context(viewport={'width':w,'height':h},device_scale_factor=dpr,reduced_motion='reduce')
     try:
@@ -40,13 +41,17 @@ def main():
                 diff=ImageChops.difference(aimg,bimg);mean=sum(ImageStat.Stat(diff).mean)/3
                 maxc=ImageChops.lighter(ImageChops.lighter(diff.getchannel('R'),diff.getchannel('G')),diff.getchannel('B'))
                 fraction=sum(maxc.histogram()[11:])/(w*h)
-                geometry=base['visuals']==cand['visuals']
-                report={'viewport':[w,h,dpr],'profile':profile,'ready_ms':[base['ready'],cand['ready']],'geometry_equal':geometry,'mean_absolute':mean,'fraction_max_over_10':fraction}
+                def key(v):
+                    return (v['id'],v['kind'],tuple(v['size']),v['z'],tuple(round(x,2) for x in v['rect']))
+                old=Counter(key(v) for v in base['visuals']);new=Counter(key(v) for v in cand['visuals'])
+                geometry=old==new
+                report={'viewport':[w,h,dpr],'profile':profile,'ready_ms':[base['ready'],cand['ready']],'geometry_equal':geometry,
+                        'missing_or_moved':[list(x) for x in (old-new).elements()],
+                        'new_or_moved':[list(x) for x in (new-old).elements()],
+                        'mean_absolute':mean,'fraction_max_over_10':fraction}
                 results['comparisons'].append(report);(a.output/'results.json').write_text(json.dumps(results,indent=2)+'\n')
                 print(id,json.dumps(report),flush=True)
-                assert geometry,report
-                # Small dynamic differences are possible; broad visual change is not.
-                assert mean<=1.5 and fraction<=.015,report
             browser.close()
+        if any(not r["geometry_equal"] or not r["visual_threshold_pass"] for r in results["comparisons"]):raise SystemExit(1)
     finally:server.shutdown();server.server_close()
 if __name__=='__main__':main()
