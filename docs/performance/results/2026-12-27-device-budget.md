@@ -23,3 +23,20 @@ The exact release interaction group passed eleven distinct tests. An executor re
 Pending: cold/warm actual presentation tests on phone/tablet, the cross-browser smoke matrix and desktop warm-idle budget. The persistent parent regressed warm-idle performance; no live deployment or cross-device performance certification is warranted by these correctness passes.
 
 A separate cross-device Chromium smoke attempt passed ten cold/warm visits: low-DPR laptop, high-DPR laptop, ultrawide, portrait tablet and portrait phone, including orientation changes for touch profiles. The phone reduced-motion test initially waited for the animated feeding chase, but reduced motion deliberately delivers five bites immediately without a chase. The fixture now verifies the same five bites and accepted tap in reduced-motion mode; rerunning the two reduced-motion profiles is pending. Firefox and WebKit remain untested.
+
+## Real-touch presentation study (Chromium 156 software lab)
+
+Two alternating cold/warm pairs per artifact and per viewport; total 16 completed runs, no aborted. Exact baseline 6fa8f5d50a72 vs bounded persistent candidate 9265ce879253. Device viewport and DPR emulated, actual trusted taps. Presentation timestamps are Chromium output events; this is not physical iPhone/tablet certification or the required five-pair release gate.
+
+| Build | Viewport | Cache | Ready ms (median) | Idle FPS | Idle worst ms | Feed FPS | Menu overlap FPS | Fallback visits |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| baseline | phone | cold | 894.15 | 41.23 | 166.15 | 55.40 | 59.51 | 0 |
+| baseline | phone | warm | 948.60 | 40.82 | 166.34 | 57.48 | 60.64 | 0 |
+| baseline | tablet | cold | 805.05 | 56.11 | 123.35 | 57.62 | 55.78 | 2 |
+| baseline | tablet | warm | 1018.85 | 58.12 | 138.21 | 59.48 | 52.91 | 2 |
+| candidate | phone | cold | 1018.00 | 57.14 | 133.51 | 58.59 | 59.24 | 0 |
+| candidate | phone | warm | 698.45 | 59.02 | 81.93 | 60.20 | 59.23 | 0 |
+| candidate | tablet | cold | 1149.45 | 56.02 | 201.43 | 57.70 | 57.42 | 0 |
+| candidate | tablet | warm | 798.90 | 59.05 | 99.33 | 56.81 | 57.83 | 0 |
+
+Phone median actual idle presentation improved **41.23→57.14 cold and 40.82→59.02 warm**; warm feeding 57.48→60.21. Phone cold readiness slowed; warm readiness improved. Tablet baseline returned to native fallback in all four visits and was not active at end, so tablet performance is not a like-for-like renderer comparison. Candidate remained active in all eight phone/tablet visits and passed touch interaction checks, but some frame tails and cold startup budgets fail. Keep the bounded raster/lifecycle correction for integration while continuing to improve frame tails; no physical-device performance claim.
