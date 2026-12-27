@@ -1,3 +1,4 @@
+import {runtimeOptions} from '../../app/runtime-options.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {paintWorkshopLining,paintWorkshopMat} from './workshop-static-art.js';
 import {registerWorkshopPrinter} from './workshop-printer-view.js';
@@ -27,10 +28,31 @@ function labPart(id,label,box,rect,outline,animate,prepare){
    c.drawImage(accents,-880,-630);c.filter='none';
    if(prepare)prepare(c);
   }
-  g.save();g.scale(box[2]/w,box[3]/h);g.translate(-x,-y);
-  const paint=()=>g.drawImage(part,x,y);
-  if(animate)animate(t,a,paint);else paint();
-  g.restore();
+  // Explicit source-over ordering: stationary body then moving effect.
+  // The default renderer paints exactly the same pixels, in the same order.
+  // A build-time lab can extract each part without inventing an idle pose.
+  const split=animate&&typeof animate==='object';
+  const render=(phase,now,age)=>{
+   g.save();g.scale(box[2]/w,box[3]/h);g.translate(-x,-y);
+   const paint=()=>g.drawImage(part,x,y);
+   if(split){if(phase!=='effect')animate.body(now,age,paint);if(phase!=='body')animate.effect(now,age,paint);}
+   else if(animate)animate(now,age,paint);else paint();
+   g.restore();
+  };
+  if(split&&runtimeOptions.measure==='workshop-bodies'){
+   const source=lookup('layered-'+id),matrix=g.getTransform(),time=t,age=a;
+   source.workshopSplitCapture=()=>{
+    const previous=g,previousContext=getContext();
+    function layer(phase){
+     const out=document.createElement('canvas');out.width=source.width;out.height=source.height;
+     const ctx=canvas2D(out);ctx.setTransform(matrix);ctx.lineJoin='round';ctx.lineCap='round';
+     g=ctx;setContext(ctx);render(phase,time,age);return out.toDataURL('image/png');
+    }
+    try{return {body:layer('body'),effect:layer('effect'),time,age};}
+    finally{g=previous;setContext(previousContext);}
+   };
+  }
+  render('both',t,a);
  });
 }
 sprite('lab-lining','Workshop • slate brickwork',[680,510,510,177],
@@ -47,15 +69,15 @@ sprite('lab-mat','Workshop • woven floor rug',[761,632,285,96],()=>{
 });
 labPart('server-rack','Workshop • twin servers',[715,541,98,126],[19,29,124,168],
  'M41 90L62 71 86 76 87 180 59 193 42 188Z M80 48L108 35 135 40 135 160 101 176 87 171 87 76 80 74Z',
- (t,a,paint)=>{
+ {body:(t,a,paint)=>{
   // Two separate bases meet the stone at different depths.
-  contact(64,188,28,8);contact(112,169,30,8);
-  paint();
+  contact(64,188,28,8);contact(112,169,30,8);paint();
+ },effect:(t,a)=>{
   for(let i=0;i<12;i++){
    const x=i%2?67+(i%3)*5:110+(i%3)*6,y=(i%2?99:70)+Math.floor(i/2)*13-(x-(i%2?64:106))*.36;
    halo(x,y,3.2,'#68e7df',.11+.11*sin(t*2+i*5)+.25*Math.exp(-a));
   }
- },c=>{
+ }},c=>{
   function casing(d,fill,stroke,width=1){
    const shape=new Path2D(d);c.fillStyle=fill;c.fill(shape);
    if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke(shape)}
@@ -83,14 +105,14 @@ labPart('server-rack','Workshop • twin servers',[715,541,98,126],[19,29,124,16
  });
 labPart('lab-shelf','Workshop • amber cell rack',[804,540,62,68],[130,15,79,89],
  'M135 37L141 29 155 22 173 26 180 24 198 33 202 47 197 61 199 69 194 91 188 95 183 90 147 83 145 73 141 84 138 72 140 60 134 51 139 45Z',
- (t,a,paint)=>{
+ {body:(t,a,paint)=>{
   // Small angled brackets anchor the cell rack to the same slate wall.
   path('#201c26',3.5,151,78,151,91,158,83);
   path('#775a4c',1.15,151,83,151,90,156,84);
   path('#201c26',3.2,188,88,188,101,194,94);
   path('#846357',1.15,188,93,188,100,193,95);
-  paint();halo(171,55,32,'#ff9b46',.17+.27*Math.exp(-a));
- });
+  paint();
+ },effect:(t,a)=>halo(171,55,32,'#ff9b46',.17+.27*Math.exp(-a))});
 labPart('lab-vials','Workshop • plant cabinet',[807,587,55,76],[132,86,68,95],
  'M135 115L148 110 148 95 153 87 162 91 161 109 168 110 167 99 175 90 184 98 182 108 198 113 198 120 194 122 194 158 170 170 139 162 139 121 135 120Z');
 // Glints are impulses, not a reset of the running simulation. Ease a touch
@@ -102,15 +124,14 @@ function labPulse(a,duration){
 const labDisplayGlass=new Path2D('M216 33L304 51V117L216 98Z');
 labPart('lab-displays','Workshop • robot blueprint',[863,543,93,86],[203,22,115,111],
  'M212 28L308 48 308 123 212 101Z',
- (t,a,paint)=>{
-  paint();
+ {body:(t,a,paint)=>paint(),effect:(t,a)=>{
   const phase=t*.16%1,y=39+phase*54;
   g.save();g.clip(labDisplayGlass);
   g.globalAlpha=sin(PI*phase)**2;
   path('#69eaff54',.85,218,y,301,y+18);
   g.globalAlpha=1;
   halo(259,74,37,'#4acdc7',.10+.21*labPulse(a,1.35));g.restore();
- },c=>{
+ }},c=>{
   // Recessed matte bezel and mounting screws; the existing blueprint stays legible.
   c.strokeStyle='#202231';c.lineWidth=3;
   c.stroke(new Path2D('M213 29L307 49V122L213 100Z'));
@@ -121,15 +142,14 @@ labPart('lab-displays','Workshop • robot blueprint',[863,543,93,86],[203,22,11
  });
 labPart('lab-scope','Workshop • telemetry',[949,576,31,46],[308,69,40,58],
  'M311 72L345 79 345 124 311 116Z',
- (t,a,paint)=>{
-  paint();
+ {body:(t,a,paint)=>paint(),effect:(t,a)=>{
   // The sweep keeps its phase; touching the gauge just gives the mounted
   // needle a small kick before it settles back to the measured position.
   const q=t*.5+.76*labPulse(a,1.25),x=327+8.6*cos(q),y=98+11*sin(q)+1.9*cos(q);
   path('#23495c',1.55,327,98,x,y);
   path('#93faffae',.77,327,98,x,y);
   oval(327,98,1.1,1.1,'#cbffff');
- });
+ }});
 const {togglePrinterStatus}=registerWorkshopPrinter({labPart,getContext,lookup,motion,reduce,requestRepaint,halo,oval,path,ramp});
 labPart('lab-bin','Workshop • parts bin',[1034,636,22,42],[418,160,28,54],
  'M421 168L432 163 442 168 442 206 432 211 421 207Z',
@@ -157,7 +177,7 @@ benchPart('lab-drawers','Workshop • tool drawers',[184,182,161,61],
  'M191 192L205 185 238 193 238 218 222 225 191 217Z M235 205L253 197 290 205 290 226 267 237 235 231Z M300 206L323 195 342 200 342 220 317 232 301 229Z');
 benchPart('lab-bench','Workshop • oak workbench',[165,141,203,109],
  'M171 168L231 146 309 156 359 169 360 177 353 181 353 216 346 220 341 218 341 186 301 204 301 238 295 243 288 240 288 205 189 181 189 212 183 216 177 214 177 178 171 176Z',
- (t,a,paint)=>{paint();if(a<1.4)halo(270,178,22,'#ffb55c',.25*sin(PI*a/1.4))},
+ {body:(t,a,paint)=>paint(),effect:(t,a)=>{if(a<1.4)halo(270,178,22,'#ffb55c',.25*sin(PI*a/1.4))}},
  c=>{
   const top=new Path2D('M172 168L231 146 309 156 358 169 295 198Z');
   const fascia=new Path2D('M172 168L294 198 358 169V177L296 205 172 176Z');
@@ -221,7 +241,7 @@ benchPart('lab-bench','Workshop • oak workbench',[165,141,203,109],
  });
 benchPart('lab-tools','Workshop • task lamp and instruments',[175,110,169,88],
  'M193 151L212 153 212 167 202 170 193 167Z M256 181L264 176 268 178 260 183Z M277 178L294 171 312 175 312 184 295 191 277 187Z M308 168V146L318 141 319 134 322 133 323 142 334 145 334 169 324 174Z M321 184L326 180 329 181 326 185Z',
- (t,a,paint)=>{
+ {body:(t,a,paint)=>{
   contact(189,164,14,3);
   oval(290,185,13,2.9,'#29303370');oval(324,172,9.5,3.2,'#34282d69');
   paint();
@@ -239,9 +259,10 @@ benchPart('lab-tools','Workshop • task lamp and instruments',[175,110,169,88],
   g.fillStyle=ramp(212,130,208,137,'#e4b374','#fff0b7','#ffda8f');g.fill(lip);
   g.strokeStyle='#b98552';g.lineWidth=.56;g.stroke(lip);
   path('#ffe4a8',.72,199,125,204,124,211,128);
+ },effect:(t,a)=>{
   halo(212,135,8,'#ffc874',.24+.13*labPulse(a,.95));
   halo(324,156,6,'#3ce6ff',.32+.11*sin(t*2)+.22*labPulse(a,1.16));
- });
+ }});
 labPart('lab-ivy','Workshop • hanging fern',[1077,580,26,57],[451,61,40,89],
  'M454 72L466 65 477 63 489 66 483 73 489 80 481 82 487 91 481 92 486 105 479 101 481 113 477 114 480 126 474 120 469 131 466 119 461 141 456 136 458 118 453 121 456 109 451 104 456 96 452 89 459 83Z',
  (t,a,paint)=>pivot(469,67,.017*sin(t*.8)+.09*sin(a*5)*Math.exp(-a),paint));
@@ -250,15 +271,16 @@ const labWheelScale=[62/90,83/108];
 labPart('lab-gear','Workshop • copper flywheel',
  [1091-4*labWheelScale[0],550-6*labWheelScale[1],98*labWheelScale[0],119*labWheelScale[1]],[484,23,98,119],
  'M496 88L504 85 504 78 497 75 497 66 507 65 510 59 504 51 512 45 519 51 526 47 526 37 538 35 538 45 544 45 549 38 558 41 555 49 560 55 567 53 571 61 565 66 565 74 573 76 572 85 564 87 561 95 566 103 559 111 553 105 546 111 546 123 536 128 533 117 527 117 523 130 514 129 515 116 510 111 503 119 497 113 503 102 502 97 495 98Z',
- (t,a,paint)=>{
+ {body:(t,a,paint)=>{
   oval(531,86,36,45,'#1c121ec7');
   oval(534,82,28,35,'#332734','#624b4a',1.4);
   path('#a07b5d',1,526,50,536,48,549,55);
   for(const [x,y] of [[531,48],[553,66],[547,106],[522,112],[509,86]])oval(x,y,1.6,1.85,'#b79472','#30252d',.7);
+ },effect:(t,a,paint)=>{
   g.save();g.translate(534,82);g.transform(.8,-.25,0,1,0,0);
   g.rotate(tau*(.5-.5*cos(PI*Math.min(1,a/2.25))));
   g.transform(1.25,.3125,0,1,0,0);g.translate(-534,-82);paint();g.restore();
- });
+ }});
 labPart('lab-planter','Workshop • side planter',[1074,606,49,56],[454,126,65,66],
  'M457 148L466 140 480 145 474 135 480 131 492 138 494 134 506 131 514 135 503 139 498 148 509 143 516 149 505 148 496 156 500 164 497 169 496 183 489 187 476 187 471 181 470 169 466 162 472 158 466 149Z');
 addition('lab-puppy','Workshop robot dog',[867.2,609.25,64,48.75],[1089,745,80,65],
