@@ -418,3 +418,19 @@ Opt-in `measure=native-coreg`, isolated artifact `36580ee28c73`.
 Lint/74 units passed; actual device-size screenshot and trusted
 mailbox interaction proof pending. Do not claim gains before actual
 activation and comparable performance. No production change.
+
+### Native legacy bands held after actual compositor trace
+
+[Run 52145594661](https://github.com/Nate27624/Site/actions/runs/52145594661)
+same exact `48204353bb72`, same Windows host, serial bistro-only
+and bistro+legacy bands. 72/72 scheduled events each, producer p95
+15→20.3 ms; candidate actually held five bands and 15 source members.
+SoftwareRenderer::DoDrawQuad count 73,977/373→75,647/372 display
+draws = 198.3→203.4 quads/draw (+2.5%, not fewer). Script inclusive
+0.866→0.866 s; display inclusive 6,046→6,020 ms (sequential
+trace/overlapping events, no throughput claim). Source input p95
+34.0→40.2 ms. Despite ten fewer authored presentation surfaces,
+the browser compositor did not do fewer quads. Combined with mixed
+ordinary frame timing, hold the legacy bands, do not integrate.
+Raw ZIP 17990935613 SHA256
+`d79e6bfb47f2b7bb875cd940ffb5a26622be14d1970650a4f9e5cd0706bb74dc`.

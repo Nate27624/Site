@@ -1,0 +1,1554 @@
+{
+  "native": {
+    "artifact": {
+      "revision": "48204353bb72",
+      "main": "src/app/main.48204353bb72.js",
+      "style": "src/styles/site.48204353bb72.css",
+      "main_sha256": "a7fa81ceea10415609ef79ba93a5c7984c4e5ca59f88c10dede345fec89a9a78",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "mode": "native",
+    "host": "Windows-2025Server-10.0.26100-SP0",
+    "viewport": [
+      1536,
+      791
+    ],
+    "dpr": 2.5,
+    "instrumented": true,
+    "physicalDeviceVerified": false,
+    "query": "view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite&canvas2d=scene&kitchenComposite=flat",
+    "input": {
+      "scheduled": 72,
+      "producerDriftP95Ms": 14.999999999986358,
+      "matchedSourceCount": 72,
+      "missingSourceCount": 0,
+      "duplicateSourceCount": 0,
+      "unmatchedSourceCount": 0,
+      "matchedSourceP95Ms": 34.0
+    },
+    "metricsDelta": {
+      "Timestamp": 6.50791700000002,
+      "AudioHandlers": 0,
+      "AudioWorkletProcessors": 0,
+      "Documents": 0,
+      "Frames": 0,
+      "JSEventListeners": -6,
+      "LayoutObjects": -34,
+      "MediaKeySessions": 0,
+      "MediaKeys": 0,
+      "Nodes": 39,
+      "Resources": 2,
+      "ContextLifecycleStateObservers": -1,
+      "V8PerContextDatas": 0,
+      "WorkerGlobalScopes": 0,
+      "UACSSResources": 0,
+      "RTCPeerConnections": 0,
+      "ResourceFetchers": 0,
+      "AdSubframes": 0,
+      "DetachedScriptStates": 0,
+      "ArrayBufferContents": -3,
+      "LayoutCount": 337,
+      "RecalcStyleCount": 532,
+      "LayoutDuration": 0.090403,
+      "RecalcStyleDuration": 0.327978,
+      "DevToolsCommandDuration": 0.0031230000000000008,
+      "ScriptDuration": 0.8658440000000001,
+      "V8CompileDuration": 0,
+      "TaskDuration": 4.955279,
+      "TaskOtherDuration": 3.667931,
+      "ThreadTime": 4.846578999999999,
+      "ProcessTime": 6.806978,
+      "JSHeapUsedSize": 1182712,
+      "JSHeapTotalSize": 1572864,
+      "FirstMeaningfulPaint": 0.0,
+      "DomContentLoaded": 0.0,
+      "NavigationStart": 0.0
+    },
+    "traceTopInclusive": [
+      {
+        "process": "GPU Process",
+        "thread": "VizCompositorThread",
+        "event": "Graphics.Pipeline",
+        "inclusive_ms": 6168.52,
+        "count": 2996
+      },
+      {
+        "process": "GPU Process",
+        "thread": "VizCompositorThread",
+        "event": "DisplayScheduler::OnBeginFrameDeadline",
+        "inclusive_ms": 6047.46,
+        "count": 376
+      },
+      {
+        "process": "GPU Process",
+        "thread": "VizCompositorThread",
+        "event": "DisplayScheduler::DrawAndSwap",
+        "inclusive_ms": 6046.43,
+        "count": 373
+      },
+      {
+        "process": "GPU Process",
+        "thread": "VizCompositorThread",
+        "event": "Display::DrawAndSwap",
+        "inclusive_ms": 6045.72,
+        "count": 373
+      },
+      {
+        "process": "GPU Process",
+        "thread": "VizCompositorThread",
+        "event": "DirectRenderer::DrawFrame",
+        "inclusive_ms": 5805.99,
+        "count": 373
+      },
+      {
+        "process": "GPU Process",
+        "thread": "VizCompositorThread",
+        "event": "DirectRenderer::DrawRenderPass",
+        "inclusive_ms": 5790.97,
+        "count": 1940
+      },
+      {
+        "process": "GPU Process",
+        "thread": "VizCompositorThread",
+        "event": "SoftwareRenderer::DoDrawQuad",
+        "inclusive_ms": 5697.89,
+        "count": 73977
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "ProxyMain::BeginMainFrame",
+        "inclusive_ms": 4709.18,
+        "count": 348
+      },
+      {
+        "process": "GPU Process",
+        "thread": "VizCompositorThread",
+        "event": "DelayBasedBeginFrameSource::OnTimerTick",
+        "inclusive_ms": 2501.96,
+        "count": 377
+      },
+      {
+        "process": "GPU Process",
+        "thread": "VizCompositorThread",
+        "event": "DisplayScheduler::BeginFrame",
+        "inclusive_ms": 2485.49,
+        "count": 377
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "WebFrameWidgetImpl::BeginMainFrame",
+        "inclusive_ms": 1107.11,
+        "count": 349
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Blink.Animate.UpdateTime",
+        "inclusive_ms": 980.92,
+        "count": 349
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "PageAnimator::serviceScriptedAnimations",
+        "inclusive_ms": 979.33,
+        "count": 349
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "FunctionCall",
+        "inclusive_ms": 949.17,
+        "count": 1176
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "FrameRequestCallbackCollection::ExecuteFrameCallbacks",
+        "inclusive_ms": 948.81,
+        "count": 349
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "AsyncTask Run",
+        "inclusive_ms": 947.9,
+        "count": 752
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "FireAnimationFrame",
+        "inclusive_ms": 947.48,
+        "count": 698
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "WebFrameWidgetImpl::UpdateLifecycle",
+        "inclusive_ms": 774.96,
+        "count": 349
+      },
+      {
+        "process": "Renderer",
+        "thread": "ThreadPoolForegroundWorker",
+        "event": "RasterizerTaskImpl::RunOnWorkerThread",
+        "inclusive_ms": 525.94,
+        "count": 1494
+      },
+      {
+        "process": "Renderer",
+        "thread": "ThreadPoolForegroundWorker",
+        "event": "RasterTask",
+        "inclusive_ms": 519.26,
+        "count": 1494
+      },
+      {
+        "process": "Renderer",
+        "thread": "ThreadPoolForegroundWorker",
+        "event": "ZeroCopyRasterBuffer::Playback",
+        "inclusive_ms": 514.41,
+        "count": 1494
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "Graphics.Pipeline",
+        "inclusive_ms": 495.74,
+        "count": 1129
+      },
+      {
+        "process": "Renderer",
+        "thread": "ThreadPoolForegroundWorker",
+        "event": "DisplayItemList::Raster",
+        "inclusive_ms": 479.98,
+        "count": 1494
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "LocalFrameView::RunStyleAndLayoutLifecyclePhases",
+        "inclusive_ms": 373.55,
+        "count": 756
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "LocalFrameView::UpdateStyleAndLayout",
+        "inclusive_ms": 368.91,
+        "count": 826
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "ProxyImpl::ScheduledActionDraw",
+        "inclusive_ms": 350.23,
+        "count": 375
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "MainFrame.Draw",
+        "inclusive_ms": 349.64,
+        "count": 375
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "ProxyImpl::ReadyToCommit",
+        "inclusive_ms": 348.63,
+        "count": 348
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Blink.Style.UpdateTime",
+        "inclusive_ms": 331.49,
+        "count": 534
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "UpdateLayoutTree",
+        "inclusive_ms": 329.21,
+        "count": 534
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Document::updateStyle",
+        "inclusive_ms": 321.89,
+        "count": 534
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "LocalFrameView::RunPaintLifecyclePhase",
+        "inclusive_ms": 321.51,
+        "count": 349
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Document::recalcStyle",
+        "inclusive_ms": 297.66,
+        "count": 534
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "LocalFrameView::pushPaintArtifactToCompositor",
+        "inclusive_ms": 211.63,
+        "count": 349
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Blink.CompositingCommit.UpdateTime",
+        "inclusive_ms": 211.14,
+        "count": 349
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Layerize",
+        "inclusive_ms": 210.69,
+        "count": 349
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "PaintArtifactCompositor::Update",
+        "inclusive_ms": 209.72,
+        "count": 349
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "LayerTreeImpl::UpdateDrawProperties",
+        "inclusive_ms": 181.32,
+        "count": 867
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "ProxyImpl::Commit",
+        "inclusive_ms": 174.12,
+        "count": 348
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "EventHandler::handleMouseMoveEvent",
+        "inclusive_ms": 166.97,
+        "count": 407
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "LayerTreeHostImpl::CommitComplete",
+        "inclusive_ms": 164.94,
+        "count": 348
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "LayerTreeHostImpl::FinishCommit",
+        "inclusive_ms": 149.87,
+        "count": 348
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "LayerTreeHostImpl::PrepareToDraw",
+        "inclusive_ms": 147.03,
+        "count": 375
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "LayerTreeImpl::PullProperties",
+        "inclusive_ms": 145.58,
+        "count": 348
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "LayoutView::HitTest",
+        "inclusive_ms": 143.97,
+        "count": 407
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "LayerTreeImpl::UpdateDrawProperties::CalculateDrawProperties",
+        "inclusive_ms": 131.99,
+        "count": 867
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "HitTest",
+        "inclusive_ms": 129.63,
+        "count": 409
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "TreeSynchronizer::PushLayerPropertiesTo.Main",
+        "inclusive_ms": 99.75,
+        "count": 348
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Blink.Layout.UpdateTime",
+        "inclusive_ms": 91.05,
+        "count": 337
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Blink.Paint.UpdateTime",
+        "inclusive_ms": 87.88,
+        "count": 349
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "LocalFrameView::layout",
+        "inclusive_ms": 87.28,
+        "count": 337
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Layout",
+        "inclusive_ms": 86.59,
+        "count": 337
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "PrePaint",
+        "inclusive_ms": 85.62,
+        "count": 756
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "LocalFrameView::performLayout",
+        "inclusive_ms": 81.02,
+        "count": 337
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Paint",
+        "inclusive_ms": 79.28,
+        "count": 1503
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "TileManager::CheckForCompletedTasksAndIssueSignals",
+        "inclusive_ms": 73.1,
+        "count": 717
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "LocalFrameView::RunPrePaintLifecyclePhase",
+        "inclusive_ms": 68.51,
+        "count": 756
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Blink.PrePaint.UpdateTime",
+        "inclusive_ms": 67.33,
+        "count": 756
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "auto cc::LayerTreeHostImpl::PrepareTiles()::(lambda)::operator()()::(lambda)::operator()(uint32_t) const",
+        "inclusive_ms": 66.84,
+        "count": 376
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "auto cc::TileManager::PrepareTiles(const GlobalStateThatImpactsTilePriority &)::(lambda)::operator()()::(lambda)::operator()(uint32_t) const",
+        "inclusive_ms": 65.19,
+        "count": 376
+      }
+    ],
+    "javascriptTopSelf": [
+      {
+        "function": "(program)",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 4285.35
+      },
+      {
+        "function": "(idle)",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 1666.34
+      },
+      {
+        "function": "drawImage",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 144.2
+      },
+      {
+        "function": "W",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 181,
+        "self_ms": 57.78
+      },
+      {
+        "function": "G",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 57,
+        "self_ms": 25.26
+      },
+      {
+        "function": "fillRect",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 19.24
+      },
+      {
+        "function": "(garbage collector)",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 18.95
+      },
+      {
+        "function": "Do",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 57,
+        "self_ms": 16.72
+      },
+      {
+        "function": "fill",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 16.11
+      },
+      {
+        "function": "Pl.A.dirtyRegion",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 181,
+        "self_ms": 13.45
+      },
+      {
+        "function": "(anonymous)",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 131,
+        "self_ms": 12.85
+      },
+      {
+        "function": "stroke",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 12.83
+      },
+      {
+        "function": "Re",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 64,
+        "self_ms": 10.1
+      },
+      {
+        "function": "clearRect",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 10.07
+      },
+      {
+        "function": "k",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 131,
+        "self_ms": 9.97
+      },
+      {
+        "function": "w",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 131,
+        "self_ms": 9.4
+      },
+      {
+        "function": "ot",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 64,
+        "self_ms": 8.78
+      },
+      {
+        "function": "setTransform",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 8.45
+      },
+      {
+        "function": "j",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 181,
+        "self_ms": 8.23
+      },
+      {
+        "function": "(anonymous)",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 181,
+        "self_ms": 7.9
+      },
+      {
+        "function": "addColorStop",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 7.8
+      },
+      {
+        "function": "save",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 7.79
+      },
+      {
+        "function": "$",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 181,
+        "self_ms": 6.4
+      },
+      {
+        "function": "i",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 131,
+        "self_ms": 6.15
+      },
+      {
+        "function": "setProperty",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 6.08
+      },
+      {
+        "function": "i",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 29,
+        "self_ms": 5.79
+      },
+      {
+        "function": "Oo",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 64,
+        "self_ms": 5.77
+      },
+      {
+        "function": "T",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 131,
+        "self_ms": 5.58
+      },
+      {
+        "function": "R",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 131,
+        "self_ms": 5.57
+      },
+      {
+        "function": "arc",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 5.47
+      },
+      {
+        "function": "restore",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 5.36
+      },
+      {
+        "function": "S",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 57,
+        "self_ms": 5.32
+      },
+      {
+        "function": "re",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 64,
+        "self_ms": 5.09
+      },
+      {
+        "function": "dispatchEvent",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 4.89
+      },
+      {
+        "function": "Path2D",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 4.56
+      },
+      {
+        "function": "rotate",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 4.46
+      },
+      {
+        "function": "U",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 181,
+        "self_ms": 4.42
+      },
+      {
+        "function": "lineTo",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 4.26
+      },
+      {
+        "function": "requestAnimationFrame",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 3.7
+      },
+      {
+        "function": "markPainted",
+        "url": "http://127.0.0.1:50117/src/app/main.48204353bb72.js",
+        "line": 131,
+        "self_ms": 3.53
+      }
+    ],
+    "state": {
+      "before": {
+        "mode": "native-fallback",
+        "kitchen": "settled",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 329,
+          "paints": 17,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "legacyBands": null,
+        "revision": "48204353bb72"
+      },
+      "after": {
+        "mode": "native-fallback",
+        "kitchen": "settled",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 4034,
+          "paints": 212,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "legacyBands": null,
+        "revision": "48204353bb72"
+      }
+    }
+  },
+  "flat": {
+    "artifact": {
+      "revision": "48204353bb72",
+      "main": "src/app/main.48204353bb72.js",
+      "style": "src/styles/site.48204353bb72.css",
+      "main_sha256": "a7fa81ceea10415609ef79ba93a5c7984c4e5ca59f88c10dede345fec89a9a78",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "mode": "native",
+    "host": "Windows-2025Server-10.0.26100-SP0",
+    "viewport": [
+      1536,
+      791
+    ],
+    "dpr": 2.5,
+    "instrumented": true,
+    "physicalDeviceVerified": false,
+    "query": "view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite&canvas2d=scene&kitchenComposite=flat&measure=legacy-bands",
+    "input": {
+      "scheduled": 72,
+      "producerDriftP95Ms": 20.33333333332621,
+      "matchedSourceCount": 72,
+      "missingSourceCount": 0,
+      "duplicateSourceCount": 0,
+      "unmatchedSourceCount": 0,
+      "matchedSourceP95Ms": 40.19999999998254
+    },
+    "metricsDelta": {
+      "Timestamp": 6.479253,
+      "AudioHandlers": 0,
+      "AudioWorkletProcessors": 0,
+      "Documents": 0,
+      "Frames": 0,
+      "JSEventListeners": -6,
+      "LayoutObjects": -33,
+      "MediaKeySessions": 0,
+      "MediaKeys": 0,
+      "Nodes": 95,
+      "Resources": 2,
+      "ContextLifecycleStateObservers": -1,
+      "V8PerContextDatas": 0,
+      "WorkerGlobalScopes": 0,
+      "UACSSResources": 0,
+      "RTCPeerConnections": 0,
+      "ResourceFetchers": 0,
+      "AdSubframes": 0,
+      "DetachedScriptStates": 0,
+      "ArrayBufferContents": -2,
+      "LayoutCount": 349,
+      "RecalcStyleCount": 543,
+      "LayoutDuration": 0.089244,
+      "RecalcStyleDuration": 0.327832,
+      "DevToolsCommandDuration": 0.0033409999999999968,
+      "ScriptDuration": 0.866433,
+      "V8CompileDuration": 0,
+      "TaskDuration": 4.982198,
+      "TaskOtherDuration": 3.695348,
+      "ThreadTime": 4.871448,
+      "ProcessTime": 6.782306,
+      "JSHeapUsedSize": -965628,
+      "JSHeapTotalSize": 1310720,
+      "FirstMeaningfulPaint": 0.0,
+      "DomContentLoaded": 0.0,
+      "NavigationStart": 0.0
+    },
+    "traceTopInclusive": [
+      {
+        "process": "GPU Process",
+        "thread": "VizCompositorThread",
+        "event": "Graphics.Pipeline",
+        "inclusive_ms": 6143.98,
+        "count": 2990
+      },
+      {
+        "process": "GPU Process",
+        "thread": "VizCompositorThread",
+        "event": "DisplayScheduler::OnBeginFrameDeadline",
+        "inclusive_ms": 6021.78,
+        "count": 376
+      },
+      {
+        "process": "GPU Process",
+        "thread": "VizCompositorThread",
+        "event": "DisplayScheduler::DrawAndSwap",
+        "inclusive_ms": 6020.82,
+        "count": 372
+      },
+      {
+        "process": "GPU Process",
+        "thread": "VizCompositorThread",
+        "event": "Display::DrawAndSwap",
+        "inclusive_ms": 6020.08,
+        "count": 372
+      },
+      {
+        "process": "GPU Process",
+        "thread": "VizCompositorThread",
+        "event": "DirectRenderer::DrawFrame",
+        "inclusive_ms": 5796.5,
+        "count": 373
+      },
+      {
+        "process": "GPU Process",
+        "thread": "VizCompositorThread",
+        "event": "DirectRenderer::DrawRenderPass",
+        "inclusive_ms": 5782.1,
+        "count": 1941
+      },
+      {
+        "process": "GPU Process",
+        "thread": "VizCompositorThread",
+        "event": "SoftwareRenderer::DoDrawQuad",
+        "inclusive_ms": 5679.57,
+        "count": 75647
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "ProxyMain::BeginMainFrame",
+        "inclusive_ms": 4732.95,
+        "count": 357
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "WebFrameWidgetImpl::BeginMainFrame",
+        "inclusive_ms": 1108.11,
+        "count": 358
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Blink.Animate.UpdateTime",
+        "inclusive_ms": 980.3,
+        "count": 358
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "PageAnimator::serviceScriptedAnimations",
+        "inclusive_ms": 978.56,
+        "count": 358
+      },
+      {
+        "process": "GPU Process",
+        "thread": "VizCompositorThread",
+        "event": "DelayBasedBeginFrameSource::OnTimerTick",
+        "inclusive_ms": 974.7,
+        "count": 377
+      },
+      {
+        "process": "GPU Process",
+        "thread": "VizCompositorThread",
+        "event": "DisplayScheduler::BeginFrame",
+        "inclusive_ms": 958.41,
+        "count": 377
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "FunctionCall",
+        "inclusive_ms": 948.32,
+        "count": 1265
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "FrameRequestCallbackCollection::ExecuteFrameCallbacks",
+        "inclusive_ms": 947.54,
+        "count": 358
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "AsyncTask Run",
+        "inclusive_ms": 947.05,
+        "count": 767
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "FireAnimationFrame",
+        "inclusive_ms": 946.2,
+        "count": 716
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "WebFrameWidgetImpl::UpdateLifecycle",
+        "inclusive_ms": 775.34,
+        "count": 359
+      },
+      {
+        "process": "Renderer",
+        "thread": "ThreadPoolForegroundWorker",
+        "event": "RasterizerTaskImpl::RunOnWorkerThread",
+        "inclusive_ms": 516.2,
+        "count": 1509
+      },
+      {
+        "process": "Renderer",
+        "thread": "ThreadPoolForegroundWorker",
+        "event": "RasterTask",
+        "inclusive_ms": 509.44,
+        "count": 1509
+      },
+      {
+        "process": "Renderer",
+        "thread": "ThreadPoolForegroundWorker",
+        "event": "ZeroCopyRasterBuffer::Playback",
+        "inclusive_ms": 504.56,
+        "count": 1509
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "Graphics.Pipeline",
+        "inclusive_ms": 482.88,
+        "count": 1128
+      },
+      {
+        "process": "Renderer",
+        "thread": "ThreadPoolForegroundWorker",
+        "event": "DisplayItemList::Raster",
+        "inclusive_ms": 471.3,
+        "count": 1509
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "LocalFrameView::RunStyleAndLayoutLifecyclePhases",
+        "inclusive_ms": 373.47,
+        "count": 778
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "LocalFrameView::UpdateStyleAndLayout",
+        "inclusive_ms": 369.24,
+        "count": 850
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "ProxyImpl::ReadyToCommit",
+        "inclusive_ms": 348.53,
+        "count": 358
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Blink.Style.UpdateTime",
+        "inclusive_ms": 331.57,
+        "count": 546
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "UpdateLayoutTree",
+        "inclusive_ms": 329.29,
+        "count": 546
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "LocalFrameView::RunPaintLifecyclePhase",
+        "inclusive_ms": 323.42,
+        "count": 359
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "ProxyImpl::ScheduledActionDraw",
+        "inclusive_ms": 323.16,
+        "count": 374
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "MainFrame.Draw",
+        "inclusive_ms": 322.6,
+        "count": 374
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Document::updateStyle",
+        "inclusive_ms": 322.27,
+        "count": 546
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Document::recalcStyle",
+        "inclusive_ms": 297.04,
+        "count": 546
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "LocalFrameView::pushPaintArtifactToCompositor",
+        "inclusive_ms": 214.26,
+        "count": 359
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Blink.CompositingCommit.UpdateTime",
+        "inclusive_ms": 213.79,
+        "count": 359
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Layerize",
+        "inclusive_ms": 213.31,
+        "count": 359
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "PaintArtifactCompositor::Update",
+        "inclusive_ms": 212.28,
+        "count": 359
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "ProxyImpl::Commit",
+        "inclusive_ms": 173.83,
+        "count": 358
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "EventHandler::handleMouseMoveEvent",
+        "inclusive_ms": 167.93,
+        "count": 419
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "LayerTreeHostImpl::CommitComplete",
+        "inclusive_ms": 165.17,
+        "count": 358
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "LayerTreeImpl::UpdateDrawProperties",
+        "inclusive_ms": 160.65,
+        "count": 793
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "LayerTreeHostImpl::FinishCommit",
+        "inclusive_ms": 149.7,
+        "count": 358
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "LayerTreeImpl::PullProperties",
+        "inclusive_ms": 145.33,
+        "count": 358
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "LayoutView::HitTest",
+        "inclusive_ms": 144.21,
+        "count": 419
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "LayerTreeHostImpl::PrepareToDraw",
+        "inclusive_ms": 139.86,
+        "count": 374
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "HitTest",
+        "inclusive_ms": 129.18,
+        "count": 416
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "LayerTreeImpl::UpdateDrawProperties::CalculateDrawProperties",
+        "inclusive_ms": 116.45,
+        "count": 793
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "TreeSynchronizer::PushLayerPropertiesTo.Main",
+        "inclusive_ms": 101.34,
+        "count": 358
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Blink.Layout.UpdateTime",
+        "inclusive_ms": 89.91,
+        "count": 349
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Blink.Paint.UpdateTime",
+        "inclusive_ms": 88.56,
+        "count": 359
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "LocalFrameView::layout",
+        "inclusive_ms": 86.24,
+        "count": 349
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Layout",
+        "inclusive_ms": 85.6,
+        "count": 349
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "TileManager::CheckForCompletedTasksAndIssueSignals",
+        "inclusive_ms": 84.98,
+        "count": 725
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "PrePaint",
+        "inclusive_ms": 84.57,
+        "count": 778
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "LocalFrameView::performLayout",
+        "inclusive_ms": 80.3,
+        "count": 349
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Paint",
+        "inclusive_ms": 79.21,
+        "count": 1547
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "TileManager::CheckPendingGpuWorkAndIssueSignals",
+        "inclusive_ms": 72.53,
+        "count": 1087
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "LocalFrameView::RunPrePaintLifecyclePhase",
+        "inclusive_ms": 68.16,
+        "count": 778
+      },
+      {
+        "process": "Renderer",
+        "thread": "CrRendererMain",
+        "event": "Blink.PrePaint.UpdateTime",
+        "inclusive_ms": 66.84,
+        "count": 778
+      },
+      {
+        "process": "Renderer",
+        "thread": "Compositor",
+        "event": "auto cc::LayerTreeHostImpl::PrepareTiles()::(lambda)::operator()()::(lambda)::operator()(uint32_t) const",
+        "inclusive_ms": 64.88,
+        "count": 377
+      }
+    ],
+    "javascriptTopSelf": [
+      {
+        "function": "(program)",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 4360.79
+      },
+      {
+        "function": "(idle)",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 1569.25
+      },
+      {
+        "function": "drawImage",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 135.75
+      },
+      {
+        "function": "W",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 181,
+        "self_ms": 78.87
+      },
+      {
+        "function": "fillRect",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 27.79
+      },
+      {
+        "function": "(garbage collector)",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 18.42
+      },
+      {
+        "function": "(anonymous)",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 131,
+        "self_ms": 17.99
+      },
+      {
+        "function": "stroke",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 17.54
+      },
+      {
+        "function": "w",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 64,
+        "self_ms": 12.04
+      },
+      {
+        "function": "getImageData",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 11.67
+      },
+      {
+        "function": "Oo",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 64,
+        "self_ms": 11.46
+      },
+      {
+        "function": "clip",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 10.95
+      },
+      {
+        "function": "k",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 131,
+        "self_ms": 10.63
+      },
+      {
+        "function": "Re",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 64,
+        "self_ms": 9.9
+      },
+      {
+        "function": "fill",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 9.77
+      },
+      {
+        "function": "G",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 57,
+        "self_ms": 9.54
+      },
+      {
+        "function": "clearRect",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 9.05
+      },
+      {
+        "function": "S",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 57,
+        "self_ms": 8.53
+      },
+      {
+        "function": "arc",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 7.73
+      },
+      {
+        "function": "Do",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 57,
+        "self_ms": 7.53
+      },
+      {
+        "function": "w",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 131,
+        "self_ms": 7.5
+      },
+      {
+        "function": "U",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 181,
+        "self_ms": 7.34
+      },
+      {
+        "function": "Pl.A.dirtyRegion",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 181,
+        "self_ms": 7.25
+      },
+      {
+        "function": "re",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 64,
+        "self_ms": 6.82
+      },
+      {
+        "function": "me",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 181,
+        "self_ms": 6.79
+      },
+      {
+        "function": "save",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 6.72
+      },
+      {
+        "function": "lineTo",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 6.63
+      },
+      {
+        "function": "setProperty",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 6.53
+      },
+      {
+        "function": "m",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 29,
+        "self_ms": 6.5
+      },
+      {
+        "function": "(anonymous)",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 181,
+        "self_ms": 6.29
+      },
+      {
+        "function": "createRadialGradient",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 5.95
+      },
+      {
+        "function": "setTransform",
+        "url": "(native)",
+        "line": -1,
+        "self_ms": 5.72
+      },
+      {
+        "function": "pe",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 64,
+        "self_ms": 5.54
+      },
+      {
+        "function": "R",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 131,
+        "self_ms": 5.54
+      },
+      {
+        "function": "T",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 131,
+        "self_ms": 5.25
+      },
+      {
+        "function": "(anonymous)",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 29,
+        "self_ms": 5.24
+      },
+      {
+        "function": "g",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 131,
+        "self_ms": 5.02
+      },
+      {
+        "function": "Ut",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 29,
+        "self_ms": 4.96
+      },
+      {
+        "function": "A",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 64,
+        "self_ms": 4.88
+      },
+      {
+        "function": "Ht",
+        "url": "http://127.0.0.1:63412/src/app/main.48204353bb72.js",
+        "line": 64,
+        "self_ms": 4.7
+      }
+    ],
+    "state": {
+      "before": {
+        "mode": "native-fallback",
+        "kitchen": "settled",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 329,
+          "paints": 17,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "legacyBands": {
+          "bands": 5,
+          "members": 15,
+          "disabled": false
+        },
+        "revision": "48204353bb72"
+      },
+      "after": {
+        "mode": "native-fallback",
+        "kitchen": "settled",
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 4053,
+          "paints": 213,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "legacyBands": {
+          "bands": 5,
+          "members": 15,
+          "disabled": false
+        },
+        "revision": "48204353bb72"
+      }
+    }
+  }
+}
