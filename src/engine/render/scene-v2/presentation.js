@@ -58,7 +58,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   sizeWorld();
   const booting=stage.hasAttribute('data-scene-v2-booting');
   if(booting)delete stage.dataset.sceneV2Booting;
-  try{registry=createSceneSourceRegistry({stage,width,height,scope:profile.scope,progressive:progressive&&!finalPrepared,incremental,sharpGpu:profile.sharpGpu===true,objects});graphPrepares++;}
+  try{registry=createSceneSourceRegistry({stage,width,height,scope:profile.scope,progressive:progressive&&!finalPrepared,incremental,sharpGpu:profile.sharpGpu===true,directComposites:profile.directComposites===true,objects});graphPrepares++;}
   finally{if(booting)stage.dataset.sceneV2Booting='true';}
   // Refuse a partial migration if the required upper-scene art hasn't
   // initialized. Native sources safely stay on screen.

@@ -2,7 +2,7 @@
 // changes independently; the renderer does not need to rediscover/sort the
 // world or inspect the DOM on every frame. The legacy DOM adapter may still
 // supply records during the migration to direct room registrations.
-export const sceneOrder=(a,b)=>a.z-b.z||a.localZ-b.localZ||a.nestedZ-b.nestedZ||a.order-b.order;
+export const sceneOrder=(a,b)=>a.z-b.z||a.localZ-b.localZ||a.nestedZ-b.nestedZ||a.order-b.order||(a.partOrder??0)-(b.partOrder??0);
 export function createRetainedScene(){
  const records=new Set(),textures=new Map(),geometry=new Set();
  let orderVersion=0,orderedVersion=-1,ordered=[];

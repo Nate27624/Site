@@ -1,10 +1,11 @@
 import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
-import {registerVisualSurface,notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
+import {registerVisualSurface,notifyVisualPaint,registerVisualComposite,notifyVisualCompositeTransform} from '../../engine/render/visual-paint-signal.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
 import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
 import {sceneInputPriority} from '../../engine/render/scene-v2/input-budget.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {assetUrl} from "../../app/asset-url.js";
+import {paintBlossomFrame,createBlossomCompositeParts} from "./blossom-composite.js";
 export function mountBlossomSway({stage,lookup,reducedMotion}){
 // Blossom clusters pivot at their own branch joints. Keep the original
 // image element so editor bounds, occlusion and shadow sampling stay aligned.
@@ -15,27 +16,32 @@ const sway=document.createElement('canvas'),brush=canvas2D(sway);
 sway.id='layered-blossom-sway';registerVisualSurface(sway);sway.width=260;sway.height=241;sway.hidden=true;
 sway.setAttribute('aria-hidden','true');
 tree.after(sway);
-let treeTimer=null,treeStep=0,treeStart=0,branches=null,loading=false;
+let treeTimer=null,treeStep=0,treeStart=0,branches=null,loading=false,compositeParts=null,directActive=false,paintedStep=-1,nativePaints=0;
+if(profile?.directComposites){
+ registerVisualComposite(sway,{parts:()=>compositeParts,frame:()=>treeStep,setActive(active){
+  if(directActive===active)return;directActive=active;
+  // Reveal a fully current native source atomically on fallback.
+  if(!active&&!sway.hidden)ensureSwayFrame();
+ }});
+ tree.ensureSwayFrame=ensureSwayFrame;
+ tree.retainedSwayStats=()=>({directActive,nativePaints,pose:treeStep,paintedStep});
+}
+sway.addEventListener('contextrestored',()=>{paintedStep=-1;if(!sway.hidden&&!directActive)ensureSwayFrame();});
 const sheet=new Image();
 function alignTree(){
  // Editor placement and depth ordering remain owned by the original image.
  sway.style.cssText=tree.style.cssText;
  Object.assign(sway.style,{position:'absolute',pointerEvents:'none',visibility:'visible'});
 }
-// Alpha bounds in blossom-branches.png, padded for bilinear sampling.
-// Keep pivots in cell coordinates even when drawing only the painted area.
-const branchBounds=[[0, 83, 69, 63], [39, 122, 41, 34], [16, 37, 78, 69], [53, 14, 69, 63], [81, 1, 73, 54], [118, 0, 94, 49], [168, 0, 62, 55], [200, 35, 59, 54], [210, 69, 50, 49], [161, 98, 65, 37], [136, 61, 54, 50], [62, 74, 50, 40]];
+function ensureSwayFrame(){
+ if(!branches||paintedStep===treeStep)return;
+ paintBlossomFrame(brush,sheet,branches,treeStep);paintedStep=treeStep;nativePaints++;
+}
 function showTreeFrame(index){
- brush.clearRect(0,0,260,241);
- brush.drawImage(sheet,0,0,260,241,0,0,260,241);
- branches.forEach(([px,py,angles],i)=>{
-  brush.save();brush.translate(px,py);brush.rotate(angles[index]);
-  const [x,y,w,h]=branchBounds[i];
-  brush.drawImage(sheet,(i+1)%4*260+x,Math.floor((i+1)/4)*241+y,w,h,x-px,y-py,w,h);
-  brush.restore();
- });
+ if(!directActive)ensureSwayFrame();
  tree.dataset.swayFrame=String(index);
- tree.dispatchEvent(new Event('sway-frame'));notifyVisualPaint(sway);
+ tree.dispatchEvent(new Event('sway-frame'));
+ if(directActive)notifyVisualCompositeTransform(sway);else notifyVisualPaint(sway);
 }
 function syncTreeSway(){
  const active=treeMotion.checked&&!reducedMotion.matches&&!tree.hidden&&!document.hidden&&!stage.classList.contains('layout-editing');
@@ -71,7 +77,9 @@ async function prepareTreeSway(){
   sheet.src=assetUrl('layered/blossom-branches.png','1');
   const [data]=await Promise.all([fetch(assetUrl('layered/blossom-motion.json','1')).then(r=>r.json()),sheet.decode()]);
   if(sheet.naturalWidth!==1040||sheet.naturalHeight!==964||data.length!==12||!data.every(b=>b[2].length===108))throw Error('Invalid blossom atlas');
-  branches=data;tree.dataset.swayFrameCount=String(swayFrameCount);tree.dataset.swayReady='true';
+  branches=data;
+  if(profile?.directComposites)try{compositeParts=createBlossomCompositeParts(sheet,branches);}catch(error){console.warn('Using native blossom texture',error);}
+  tree.dataset.swayFrameCount=String(swayFrameCount);tree.dataset.swayReady='true';
  }catch(e){tree.dataset.swayReady='false';console.warn('Using still blossom tree',e);return}
  finally{loading=false}
  syncTreeSway();

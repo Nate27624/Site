@@ -234,7 +234,7 @@ function drawObjectDepth(rect){
  function paint(el,box,gap){
   if(!el||el.hidden)return;
   const [bx,by,w,h]=box;
-  if(el===blossoms&&blossoms.swayCanvas)el=blossoms.swayCanvas;
+  if(el===blossoms&&blossoms.swayCanvas){blossoms.ensureSwayFrame?.();el=blossoms.swayCanvas;}
   else if(el instanceof HTMLImageElement){
    if(!el.complete||!el.naturalWidth)return;
    const plane=staticPlane(el,box,s);

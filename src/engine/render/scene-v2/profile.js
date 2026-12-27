@@ -5,6 +5,8 @@ const profiles=Object.freeze({
  // counterpart permits a software WebGL context for correctness tests only.
  'scene-v2-sharp-gpu':{backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:2500000},
  'scene-v2-sharp-gpu-lab':{backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:2500000,allowSoftwareGpu:true},
+ 'scene-v2-sharp-gpu-composite':{backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:2500000,directComposites:true},
+ 'scene-v2-sharp-gpu-composite-lab':{backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:2500000,allowSoftwareGpu:true,directComposites:true},
  'scene-v2-sharp-gpu-native-lab':{backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:8000000,maxEdge:4096,allowSoftwareGpu:true},
  'scene-v2':{width:960,backend:'auto',hz:30},
  'scene-v2-gpu':{width:960,backend:'gpu',hz:30},

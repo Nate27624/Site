@@ -1,0 +1,27 @@
+// A direct retained compound node keeps its original authoring surface for
+// the native backend, but the GPU uses immutable child texture handles and
+// local-space quads. Each child preserves the parent's stacking position.
+export function projectPartQuad(parentGeometry,local){
+ const [x0,y0,x1,y1,x2,y2]=parentGeometry;
+ return local.flatMap((u,i)=>i%2===0?[x0+(x1-x0)*u+(x2-x0)*local[i+1],y0+(y1-y0)*u+(y2-y0)*local[i+1]]:[]);
+}
+const same=(a,b)=>a?.length===b?.length&&a.every((v,i)=>Math.abs(v-b[i])<1e-5);
+export function createDirectComposite(parent,provider,graph){
+ const parts=provider?.parts?.();if(!parts?.length||parts.some(p=>!p.source?.width||!p.source?.height||typeof p.quad!=='function'))return null;
+ const children=parts.map((part,i)=>({id:parent.id+'#'+part.id,element:part.source,definition:parent.definition,root:null,registered:true,
+  w:part.source.width,h:part.source.height,revision:0,geometryRevision:0,partOrder:i,part,visible:false}));
+ function synchronize(){
+  let changed=false;const frame=provider.frame();
+  for(const child of children){
+   const local=child.part.quad(frame),geometry=projectPartQuad(parent.geometry,local),order=child.z!==parent.z||child.localZ!==parent.localZ||child.nestedZ!==parent.nestedZ||child.order!==parent.order;
+   const visible=child.visible!==parent.visible;
+   if(order||visible||child.alpha!==parent.alpha||child.grade!==parent.grade||!same(child.geometry,geometry)){
+    Object.assign(child,{geometry,parentLocal:local,z:parent.z,localZ:parent.localZ,nestedZ:parent.nestedZ,order:parent.order,visible:parent.visible,alpha:parent.alpha,grade:parent.grade,effects:null});
+    child.geometryRevision++;graph.geometryChanged(child,{order,visible});changed=true;
+   }
+  }
+  return changed;
+ }
+ synchronize();for(const c of children)graph.add(c);
+ return {children,synchronize,setActive:active=>provider.setActive?.(active),dispose:()=>{provider.setActive?.(false);for(const c of children)graph.remove(c);}};
+}

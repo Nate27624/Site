@@ -225,3 +225,41 @@ light: petals 62,660→45,600 px; table light 64,800→27,000 px; portal
 trusted interaction checks, 441 subrectangle uploads and no fallback or
 page errors. The observed 702,000 texture pixels/draw in this functional
 software GL visit is not a matched hardware performance measurement.
+
+## First direct retained compound visual: blossom branches
+
+The separate `scene-v2-sharp-gpu-composite[-lab]` experiment moves the
+blossom's existing twelve branch textures and base into thirteen immutable
+retained nodes. Original crop bounds, pivots, and all 108 authored angles
+are unchanged. The source bridge projects each part into the parent's
+canonical affine quad, preserves painter order and clips the compound at
+the original parent surface. The native canvas remains available for hit
+and occlusion sampling, and for immediate native fallback.
+
+A real software-WebGL texture fixture compared nineteen authored phases
+at the original 260×241 source raster against the native Canvas2D painter.
+Maximum mean premultiplied RGB error was .1723/255, maximum fraction of
+pixels with any >10 difference was .0064%, and every animation update
+uploaded **zero texture pixels** after initial texture priming. It used
+one vertex allocation and localized vertex patches instead of copying
+62,660 pixels per branch animation update. The existing native 108-frame
+cropped-vs-full-cell artwork fixture still passes unchanged acceptance
+thresholds. Real staged `7e3f32e6e7ca` passed all thirteen interaction
+checks with thirteen actual retained child nodes, no full sway canvas
+updates in the active atlas, and no native fallback.
+
+The subsequent exact `72f2067e68a3` build also avoids the redundant native
+CPU canopy paint while the direct compound is actively displayed. A
+separate geometry notification publishes each pose; when the player's
+occlusion stencil truly intersects the tree it requests the exact current
+native frame on demand. Context loss synchronously repaints the current
+native frame before revealing it. Actual staged test: while the pose
+advanced, far-away native paint count stayed at 52; two nearby depth
+samples brought the count to54 and the current pose matched; away again
+it stayed54 through additional poses; context loss restored native paint
+count57 with exact frame90/90. All thirteen interaction and lifecycle
+checks passed with the retained composite active. The functional
+software-GL visit uploaded ~639,592 texture pixels per draw; this is not
+an actual-device frame-rate test. Direct branches are opt-in in this
+experiment only, and do not change the user's pinned GPU trial or native
+beta during their review.

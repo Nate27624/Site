@@ -15,6 +15,8 @@ in vec2 aLocal;
 in vec2 aRamp;
 in vec4 aShadow;
 in float aShadowAlpha;
+in vec2 aParentLocal;
+in float aParentClip;
 uniform vec2 uSize;
 out vec2 vUv;
 out vec2 vMin;
@@ -25,9 +27,11 @@ out vec2 vLocal;
 out vec2 vRamp;
 out vec4 vShadow;
 out float vShadowAlpha;
+out vec2 vParentLocal;
+out float vParentClip;
 void main(){
  gl_Position=vec4(aPosition/uSize*vec2(2.0,-2.0)+vec2(-1.0,1.0),0.0,1.0);
- vUv=aUv;vMin=aMin;vMax=aMax;vAlpha=aAlpha;vGrade=aGrade;vLocal=aLocal;vRamp=aRamp;vShadow=aShadow;vShadowAlpha=aShadowAlpha;
+ vUv=aUv;vMin=aMin;vMax=aMax;vAlpha=aAlpha;vGrade=aGrade;vLocal=aLocal;vRamp=aRamp;vShadow=aShadow;vShadowAlpha=aShadowAlpha;vParentLocal=aParentLocal;vParentClip=aParentClip;
 }`;
 const fragment=`#version 300 es
 precision highp float;
@@ -41,8 +45,11 @@ in vec2 vLocal;
 in vec2 vRamp;
 in vec4 vShadow;
 in float vShadowAlpha;
+in vec2 vParentLocal;
+in float vParentClip;
 out vec4 color;
 void main(){
+ if(vParentClip>0.5&&(any(lessThan(vParentLocal,vec2(0.0)))||any(greaterThan(vParentLocal,vec2(1.0)))))discard;
  vec4 t=texture(uAtlas,clamp(vUv,vMin,vMax));
  if(vShadowAlpha>0.0){
   float distance=length((vLocal-vShadow.xy)/vShadow.zw);
@@ -74,7 +81,7 @@ function program(gl){
  return p;
 }
 const corners=[[0,0],[1,0],[0,1],[1,1]],triangles=[0,1,2,2,1,3];
-export const sceneAtlasStride=19;
+export const sceneAtlasStride=22;
 export const retainedNodeFloats=sceneAtlasStride*12;
 // A retained node has room for its image and a receiver-local shadow. A
 // missing/hidden node is degenerate geometry, not a new buffer allocation.
@@ -86,6 +93,7 @@ export function writeSceneNode(data,offset,r,packed,shadow=null){
  const maxX=(slot.x+slot.width-.5)/packed.width,maxY=(slot.y+slot.height-.5)/packed.height;
  const [l,t,rr,bottom]=r.effects?.clip??[0,0,1,1],ramp=r.effects?.ramp??[0,0];
  const [x0,y0,x1,y1,x2,y2]=r.geometry;
+ const parentLocal=r.parentLocal,pl=parentLocal??[0,0,1,0,0,1,1,1];
  function quad(shade){
   const sx=shade?shade.u/100:0,sy=shade?shade.v/100:0,rx=shade?shade.rx/100:1,ry=shade?shade.ry/100:1,alpha=shade?shade.alpha:0;
   for(const i of triangles){
@@ -96,6 +104,7 @@ export function writeSceneNode(data,offset,r,packed,shadow=null){
    data[offset++]=shade?1:r.alpha;data[offset++]=shade?0:r.grade?1:0;
    data[offset++]=u;data[offset++]=v;data[offset++]=ramp[0];data[offset++]=ramp[1];
    data[offset++]=sx;data[offset++]=sy;data[offset++]=rx;data[offset++]=ry;data[offset++]=alpha;
+   data[offset++]=pl[0]+(pl[2]-pl[0])*u+(pl[4]-pl[0])*v;data[offset++]=pl[1]+(pl[3]-pl[1])*u+(pl[5]-pl[1])*v;data[offset++]=parentLocal?1:0;
   }
  }
  quad(null);
@@ -151,7 +160,8 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
  };
  try{
   const limit=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE));
-  const required=registry.records.filter(r=>r.visible||(r.element.tagName==='CANVAS'&&(!r.root||r.registered)));
+  const initialRecords=registry.gpuRecords??registry.records;
+  const required=initialRecords.filter(r=>r.visible||(r.element.tagName==='CANVAS'&&(!r.root||r.registered)));
   const sizes=new Map(required.map(r=>{
    // Static texture resolution follows the low-res scene, not the
    // original artwork's high-resolution image. Dynamic authoring canvases
@@ -175,7 +185,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,packed.width,packed.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-  for(const [name,size,offset] of [['aPosition',2,0],['aUv',2,2],['aMin',2,4],['aMax',2,6],['aAlpha',1,8],['aGrade',1,9],['aLocal',2,10],['aRamp',2,12],['aShadow',4,14],['aShadowAlpha',1,18]]){
+  for(const [name,size,offset] of [['aPosition',2,0],['aUv',2,2],['aMin',2,4],['aMax',2,6],['aAlpha',1,8],['aGrade',1,9],['aLocal',2,10],['aRamp',2,12],['aShadow',4,14],['aShadowAlpha',1,18],['aParentLocal',2,19],['aParentClip',1,21]]){
    const location=gl.getAttribLocation(prog,name);if(location<0)throw Error('Missing GL attribute '+name);
    gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,size,gl.FLOAT,false,sceneAtlasStride*4,offset*4);
   }
@@ -213,18 +223,18 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
   }
   return {
    kind:'webgl2',atlasPixels:packed.area,atlasMembers:required.length,
-   needsRebuild:()=>registry.records.some(r=>r.visible&&!packed.slots.has(r.id)),
+   needsRebuild:()=>(registry.gpuRecords??registry.records).some(r=>r.visible&&!packed.slots.has(r.id)),
    prime(){
     // Keep native source surfaces visible during initial uploads and
     // spread the texture work across normal animation frames.
     const start=performance.now();let count=0;
-    while(primed<registry.records.length&&count<6){
-     if(upload(registry.records[primed++]))count++;
+    while(primed<initialRecords.length&&count<6){
+     if(upload(initialRecords[primed++]))count++;
      if(count&&performance.now()-start>=2)break;
     }
-    return primed===registry.records.length;
+    return primed===initialRecords.length;
    },
-   progress:()=>({loaded:primed,total:registry.records.length}),
+   progress:()=>({loaded:primed,total:initialRecords.length}),
    retainedStats:()=>({vertexBytes,vertexAllocations,vertexUpdates,vertices:vertexCount,partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
    render(){
     if(gl.isContextLost())throw Error('GL context lost');

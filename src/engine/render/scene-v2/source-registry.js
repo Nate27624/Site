@@ -1,7 +1,8 @@
+import {createDirectComposite} from './direct-composite.js';
 import {directRoomProjection,roomGeometryKey,roomSourceId} from './direct-room-node.js';
 import {createRetainedScene} from './retained-scene.js';
 import {sourceEffects,sameSourceEffects} from './source-effects.js';
-import {isRegisteredVisual,onVisualPaint} from '../visual-paint-signal.js';
+import {isRegisteredVisual,onVisualPaint,visualComposite,onVisualCompositeTransform} from '../visual-paint-signal.js';
 
 const drawable=el=>el.tagName==='IMG'||el.tagName==='CANVAS';
 const numericZ=s=>s.zIndex==='auto'?0:Number(s.zIndex);
@@ -35,7 +36,7 @@ const same=(a,b)=>a&&b&&a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<.00
 // actual drawable leaf sprites; its nested stack becomes a local z key,
 // rather than a separate browser compositor. The player and accessibility
 // controls remain native above the scene output.
-export function createSceneSourceRegistry({stage,width,height,scope='upper',progressive=false,incremental=false,sharpGpu=false,objects=[]}){
+export function createSceneSourceRegistry({stage,width,height,scope='upper',progressive=false,incremental=false,sharpGpu=false,directComposites=false,objects=[]}){
  const full=scope==='full',low=full?10:330,high=full?1210:1190;
  const retained=sharpGpu?createRetainedScene():null;
  const authored=sharpGpu?new Map(objects.filter(o=>o.c&&o.definition).map(o=>[o.c,o.definition])):new Map();
@@ -77,7 +78,10 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   const definition=authored.get(el)??null;
   const r={element:el,root,section,grade:section?.id==='arched-kitchen',id:roomSourceId(el.id,definition,'scene-v2-'+(incremental?sequence:order)),
    definition,order:order++,revision:0,generation:incremental?++sequence:0,geometryRevision:0,registered:isRegisteredVisual(el),originalAlpha:Number(getComputedStyle(el).opacity)};
-  Object.assign(r,read(r,true));records.push(r);byElement.set(el,r);retained?.add(r);
+  Object.assign(r,read(r,true));records.push(r);byElement.set(el,r);
+  const effects=r.effects,plain=!effects||!effects.error&&effects.clip.join(',')==='0,0,1,1'&&effects.ramp.join(',')==='0,0';
+  if(directComposites&&plain&&retained){r.composite=createDirectComposite(r,visualComposite(el),retained);}
+  if(!r.composite)retained?.add(r);
   // The nested kitchen's static unregistered canvases do not redraw.
   // Room and bistro animations signal changed pixels; only unregistered
   // direct effect sources need conservative refreshes.
@@ -92,10 +96,11 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   }else add(el);
  }
  function nativeVisibility(r){
+  r.composite?.setActive(active&&r.inRange);
   if(active&&r.inRange){if(!r.element.hasAttribute('data-scene-v2-source'))r.element.setAttribute('data-scene-v2-source','');}
   else if(r.element.hasAttribute('data-scene-v2-source'))r.element.removeAttribute('data-scene-v2-source');
  }
- function textureChanged(r,dirty=null){r.revision++;serial++;retained?.textureChanged(r,dirty);}
+ function textureChanged(r,dirty=null){r.revision++;serial++;if(r.composite){if(r.composite.synchronize())geometrySerial++;}else retained?.textureChanged(r,dirty);}
  function remeasure(r){
   const next=read(r,false);
   const sizeChanged=next.w!==r.w||next.h!==r.h;
@@ -103,7 +108,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   if(sizeChanged)textureChanged(r);
   if(sizeChanged||next.z!==r.z||next.localZ!==r.localZ||next.nestedZ!==r.nestedZ||next.visible!==r.visible||next.alpha!==r.alpha||next.inRange!==r.inRange||!same(next.geometry,r.geometry)||!sameSourceEffects(next.effects,r.effects)){
    const changedRange=next.inRange!==r.inRange,orderChanged=next.z!==r.z||next.localZ!==r.localZ||next.nestedZ!==r.nestedZ,visibleChanged=next.visible!==r.visible;
-   Object.assign(r,next);r.geometryRevision++;serial++;geometrySerial++;retained?.geometryChanged(r,{order:orderChanged,visible:visibleChanged});
+   Object.assign(r,next);r.geometryRevision++;serial++;geometrySerial++;if(r.composite){r.composite.synchronize();if(r.effects?.clip.join(',')!=='0,0,1,1'||r.effects?.ramp.join(',')!=='0,0')rebuild=true;}else retained?.geometryChanged(r,{order:orderChanged,visible:visibleChanged});
    if(changedRange){if(incremental)visibilityDirty=true;else nativeVisibility(r);}
   }
  }
@@ -127,6 +132,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
  for(const r of records)observeRecord(r);
  for(const parent of new Set(records.flatMap(r=>[r.root,r.section]).filter(Boolean)))observer.observe(parent,{attributes:true,attributeFilter:['style','hidden','class']});
  const stopPaint=onVisualPaint((el,dirty)=>{const r=byElement.get(el);if(r)textureChanged(r,dirty);});
+ const stopComposite=onVisualCompositeTransform(el=>{const r=byElement.get(el);if(r?.composite?.synchronize()){serial++;geometrySerial++;}});
  function childChanges(changes){
   for(const m of changes)for(const el of [...m.addedNodes,...m.removedNodes]){
    if(incremental){
@@ -172,7 +178,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   }finally{if(boot)stage.dataset.sceneV2Booting='true';}
   const kept=new Set(ordered);
   for(const r of records)if(!kept.has(r)){
-   byElement.delete(r.element);pending.delete(r);animations.delete(r);retained?.remove(r);
+   byElement.delete(r.element);pending.delete(r);animations.delete(r);if(r.composite)r.composite.dispose();else retained?.remove(r);
    const index=unregistered.indexOf(r);if(index>=0)unregistered.splice(index,1);
    const fn=imageLoads.get(r.element);if(fn){r.element.removeEventListener('load',fn);imageLoads.delete(r.element);}
    r.element.removeAttribute('data-scene-v2-source');
@@ -205,6 +211,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
  globalThis.addEventListener('resize',rescale);
  return {
   records,retained,
+  get gpuRecords(){return retained?retained.ordered:records;},
   poll(ms){
    if(incremental){
     attributeChanges(observer.takeRecords());childChanges(children.takeRecords());
@@ -224,7 +231,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   },
   seal(){for(const r of records)if(r.element.id==='layered-kitchen')pending.add(r);},
   resize(nextWidth,nextHeight){width=nextWidth;height=nextHeight;rescale();},
-  diagnostics:()=>({structureUpdates,reads,layoutReads,directReads,...(sharpGpu?{directNodes:records.filter(r=>r.directProof).length,authoredNodes:authored.size,directCandidates:[...authored.values()].filter(d=>!d.host).length,unregistered:unregistered.filter(r=>r.visible).map(r=>({id:r.id,width:r.w,height:r.h,kind:r.element.dataset.motion??r.element.dataset.layer??null}))}:{})}),
+  diagnostics:()=>({structureUpdates,reads,layoutReads,directReads,...(sharpGpu?{directNodes:records.filter(r=>r.directProof).length,authoredNodes:authored.size,compositeSources:records.filter(r=>r.composite).length,compositeNodes:records.reduce((n,r)=>n+(r.composite?.children.length??0),0),directCandidates:[...authored.values()].filter(d=>!d.host).length,unregistered:unregistered.filter(r=>r.visible).map(r=>({id:r.id,width:r.w,height:r.h,kind:r.element.dataset.motion??r.element.dataset.layer??null}))}:{})}),
   touchUnregistered(){for(const r of unregistered)if(r.visible)textureChanged(r)},
   get needsActivation(){return visibilityDirty;},
   activate(){
@@ -235,7 +242,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   dispose(){
    active=false;for(const r of records)nativeVisibility(r);
    if(kitchen)kitchen.removeAttribute('data-scene-v2-source');
-   observer.disconnect();children.disconnect();stopPaint();
+   observer.disconnect();children.disconnect();stopPaint();stopComposite();
    for(const [el,fn] of imageLoads)el.removeEventListener('load',fn);
    stage.removeEventListener('pointerdown',interaction,true);stage.removeEventListener('click',interaction,true);
    stage.removeEventListener('layered-layout-change',rescale);
