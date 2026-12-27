@@ -745,3 +745,12 @@ The frozen same-pose global comparison still misses strict gate
 forced context loss. These correctness checks do not reverse the held
 moving-performance decision. Raw consolidated test evidence:
 `results/retained-crown-cap-qualification-20261227.json`.
+
+New fixed-input hosted diagnostic `tools/compare_fixed_input.py`
+uses asynchronous trusted CDP pointer dispatch at the same scheduled
+count and coordinates in both arms. Record actual delivered event
+count/coalescing, scheduling drift, input delay, active-window RAF gaps
+and drained world draws independently. Unlike synchronous mouse moves
+blocked by browser response, sends are scheduled on wall time. Software
+GL only; it does not measure hardware scanout or guarantee all events
+present. Syntax checked, runtime calibration pending.
