@@ -4,6 +4,10 @@ This is an engineering screen for two staged retained builds. Use the same
 two immutable directories on both hosts. The reference is the retained
 candidate at 812835dbbe043ead941b23a2a947119e17b409d1, runtime 37a92827673e.
 Keep the approved native Mac artwork as the separate visual reference.
+The strict paired gate requires both artifacts to support its retained
+composite instrumented route. The historical shared preview 57afa6454963
+pre-dates these counters and is compared separately by the hosted workload
+runner; do not interpret unavailable legacy metrics as passing the gate.
 
 ## Run
 

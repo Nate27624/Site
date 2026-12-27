@@ -583,8 +583,10 @@ Actual pinned public trial source 0210bac1556cf3db1362cfd2700a9db8b404b3dd
 (runtime 57afa6454963, original sharp GPU profile/native backing)
 against isolated CPU-backed cutout candidate 92d107cd037996d956d6fdfe40810647f97ad737
 (runtime 383e47980e0d, composite scene backing). Same software GL,
-1536×791 CSS / DPR2.5, three counterbalanced visits with equal six-second
-parked and trusted movement phases. All candidate visits active, no errors.
+1536×791 CSS / DPR2.5, three counterbalanced visits with a six-second target
+for parked and trusted movement phases. Actual duration is used for Hz;
+trusted input dispatches vary with host backpressure (old 9–11, new
+15–19), and these are not matched hardware presentation traces. All candidate visits active, no errors.
 
 | Median | Previous pinned preview | CPU candidate |
 | --- | ---: | ---: |
@@ -605,3 +607,22 @@ hosted workload; it is not a measurement of Windows hardware or
 proof of 60 FPS. The native control/fallback and actual visual
 qualified candidate remain separated from the public release.
 Raw `results/retained-pinned-vs-cpu-20261227.json`.
+
+Complementary two-pair comparison of the same pinned source against
+clean rotation f16ed062daf1 with scene backing: moving median
+4.25→5.64 draws/s; callback p95 642→558 ms, input p95 755→580 ms,
+uploads 694,026→253,517 pixels/draw, GPU active 19.82→10.35 s,
+scene paint 9.91→6.56 s. Both moving draw rates improve (4.88→5.18
+and 3.61→6.10); first pair has worse moving tails, second improves.
+This supports the broader renderer consolidation, while the CPU
+candidate's independent clean→CPU startup gains and stronger
+three-pair pinned comparison make it an attractive isolated
+ordinary-use test. Do not compare absolute numbers across independently
+timed host runs as though they were a single hardware experiment.
+Raw `results/retained-pinned-vs-clean-20261227.json`.
+
+Next isolated canvas backing diagnostic: `tools/build_backing_partition_lab.py`
+changes only explicit scene backing to scene-only or bistro-only,
+preserving native/CPU routes and authored art. The all-scene policy is
+already a useful candidate; diagnose whether a narrower role avoids
+unnecessary CPU path costs before considering any policy change.
