@@ -35,7 +35,7 @@ export function createRoomVisualPainter({setContext,revealVisual,overridePaints=
   }
   g.save();g.lineJoin='round';g.lineCap='round';const started=profiling?performance.now():0;
   o.draw(time,age);g.restore();motion?.markNative();revealVisual(o);
-  if(['static-atlas-direct','static-atlas-direct-pair','static-atlas-early'].includes(runtimeOptions.measure)&&directRestoreIds.has(id))c.restoreStaticEffectSource=()=>paint(o,time,age,true);
+  if(['static-atlas-direct','static-atlas-direct-pair','static-atlas-early','static-atlas-early-world'].includes(runtimeOptions.measure)&&directRestoreIds.has(id))c.restoreStaticEffectSource=()=>paint(o,time,age,true);
   if(!preservePrimary)notifyVisualPaint(c,o.paintDirtyRegions?.(time,age)??o.paintDirtyRect);
   if(!profiling)return;
   const elapsed=performance.now()-started;

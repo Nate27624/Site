@@ -16,7 +16,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   else if(incremental){const next=boundedWorldRaster(profile.width,innerWidth,innerHeight);width=next.width;height=next.height;}
   else if(full)height=Math.max(1,Math.round(width*innerHeight/innerWidth));
  }
- const earlyStaticProbe=profile.sharpGpu&&runtimeOptions.surface==="offline-static-effects"&&runtimeOptions.measure==="static-atlas-early";
+ const earlyStaticProbe=profile.sharpGpu&&runtimeOptions.surface==="offline-static-effects"&&["static-atlas-early","static-atlas-early-world"].includes(runtimeOptions.measure);
  let earlyContext=null,earlyProbeAt=null,earlyProbeMs=0;
  let registry=null,canvas=null,backend=null,pendingSetup=null,active=false,complete=false,finalPrepared=false,failed=false,lastSerial=-1,lastPaint=-Infinity,lastRebuild=-Infinity;
  let graphPrepares=0,graphResizes=0;

@@ -18,8 +18,8 @@ const union=boxes=>{
 function createStaticEffectRegion(stage,descriptor){
  const {id,spec,fixedIds,controllerFor,regionsFor}=descriptor;
  const atlas=spec.atlas;
- const early=!!atlas&&runtimeOptions.measure==="static-atlas-early";
- const direct=!!atlas&&["static-atlas-direct","static-atlas-direct-pair","static-atlas-early"].includes(runtimeOptions.measure);
+ const early=!!atlas&&["static-atlas-early","static-atlas-early-world"].includes(runtimeOptions.measure);
+ const direct=!!atlas&&["static-atlas-direct","static-atlas-direct-pair","static-atlas-early","static-atlas-early-world"].includes(runtimeOptions.measure);
  const bodyById=new Map(spec.bodies.map(b=>[b.id,b])),frontById=new Map(spec.fronts.map(b=>[b.id,b]));
  const rows=spec.sourceGeometry.map(r=>({...r,el:document.getElementById('layered-'+r.id)}));
  if(rows.some(r=>!r.el))return;
