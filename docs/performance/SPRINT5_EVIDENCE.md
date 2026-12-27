@@ -1338,3 +1338,44 @@ raw RGBA against the eight-visit original proof before producing
 an ephemeral test artifact. Existing binary Library archive remains
 the exact reconstructed local source. Nothing is uploaded to the
 public runtime or deployed by a generator test.
+
+### Actual Windows upload diagnostic completed
+
+[Run 52088596527](https://github.com/Nate27624/Site/actions/runs/52088596527)
+both independent Windows jobs passed exact staging, 40 actual WebGL
+mixed/cropped/full/forced partial-failure pixel frames, equal upload
+payloads and fallback once per arm. These are real Windows OS and
+Chrome 159 tests using forced software GL, not physical Intel FPS.
+The larger diagnostic server backlog avoided the previous asset
+connection refusals; all eight partial startup and all unpack
+movement/fixed-input arms are valid.
+
+**Unpack-state 6afdd99e1bee** reduces redundant driver state calls
+288→244 (-15%) in the exact fixture. Three paired ordinary moving
+visits: input p95 496→355 ms (each pair improves, although the first
+two by only 6 and 5 ms), callback p95 375→375 ms, world submissions
+3.55→3.35/s (two pairs improve, one regresses); activation mildly
+improves in all three. Two independent 120-input pairs account for
+every scheduled source event in each arm. Original event p95
+194→184 ms, callback p95 453→297 ms, latest event p95 112→122 ms,
+delivery 106→105, draws 22→23. One pair source p95 worsens, so this
+is a modest candidate, not a universal performance gain. Keep
+isolated pending full trusted interaction and viewport/fallback
+qualification and actual laptop feedback. Raw artifact
+17968261298, SHA256 953abd92509946a2226ba0cdff05964ed9603515814b1edd1c65f190406ef1aa.
+
+**Early partial capability probe 0b5db72721c5** removes the measured
+first ACTIVE getError synchronization, but the fresh probe itself
+introduces pre-active driver checks (observed 186 and 250 ms on
+this hosted command trace); startup check still blocks 569 ms.
+Two valid matched startup pairs: cold matched source-event p95
+875→749 ms (split directions), activation 16955→17839 ms,
+first player 717→756 ms. Warm original-source p95 419→975 ms,
+activation 12918→14144 ms, latest dispatch 131→857 ms; one
+candidate warm arm substantially regresses. Hold: moving a sync
+does not reliably remove latency, despite exact mixed-upload
+pixels and actual capability support. No candidate selected.
+Raw artifact 17967413330, SHA256
+ec91924d295b81f14fbd4bbc54c6c0c73389d0405f549ba63f5002a8e5c01d1c.
+Summaries `results/retained-windows-upload-{unpack,partial}-20261227.json`
+and full raw CI archives saved to the owner's Library.

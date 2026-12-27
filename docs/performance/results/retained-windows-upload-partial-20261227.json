@@ -1,0 +1,1155 @@
+{
+  "run": 52088596527,
+  "artifact": 17967413330,
+  "artifactSha256": "ec91924d295b81f14fbd4bbc54c6c0c73389d0405f549ba63f5002a8e5c01d1c",
+  "softwareGL": true,
+  "host": "Windows Chrome 159; forced SwiftShader",
+  "results": {
+    "pixels": {
+      "artifacts": {
+        "baseline": {
+          "revision": "383e47980e0d",
+          "main": "src/app/main.383e47980e0d.js",
+          "style": "src/styles/site.383e47980e0d.css",
+          "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+          "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+        },
+        "candidate": {
+          "revision": "0b5db72721c5",
+          "main": "src/app/main.0b5db72721c5.js",
+          "style": "src/styles/site.0b5db72721c5.css",
+          "main_sha256": "0f43ee3705a22073f8293f09e3b5c4ae75bc16d952f06bd79fcf07919f9288ce",
+          "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+        }
+      },
+      "frames": 40,
+      "errors": [],
+      "setup": {
+        "inventoryMs": 14,
+        "packingMs": 0.29999999998835847,
+        "programMs": 0.5,
+        "textureMs": 0.20000000001164153,
+        "bindingsMs": 0.20000000001164153,
+        "partialProbeMs": 0.8999999999941792,
+        "partialProbeSupported": true
+      },
+      "unpackCalls": {
+        "baseline": 288,
+        "candidate": 294
+      },
+      "fallbacks": {
+        "baseline": 1,
+        "candidate": 1
+      },
+      "transfer": {
+        "baseline": [
+          {
+            "uploads": 3,
+            "pixels": 870
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 229
+          },
+          {
+            "uploads": 2,
+            "pixels": 489
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 229
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 489
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 229
+          },
+          {
+            "uploads": 1,
+            "pixels": 9
+          },
+          {
+            "uploads": 1,
+            "pixels": 9
+          },
+          {
+            "uploads": 1,
+            "pixels": 9
+          },
+          {
+            "uploads": 1,
+            "pixels": 195
+          },
+          {
+            "uploads": 1,
+            "pixels": 9
+          },
+          {
+            "uploads": 1,
+            "pixels": 9
+          },
+          {
+            "uploads": 1,
+            "pixels": 9
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 229
+          },
+          {
+            "uploads": 2,
+            "pixels": 489
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 229
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          }
+        ],
+        "candidate": [
+          {
+            "uploads": 3,
+            "pixels": 870
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 229
+          },
+          {
+            "uploads": 2,
+            "pixels": 489
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 229
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 489
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 229
+          },
+          {
+            "uploads": 1,
+            "pixels": 9
+          },
+          {
+            "uploads": 1,
+            "pixels": 9
+          },
+          {
+            "uploads": 1,
+            "pixels": 9
+          },
+          {
+            "uploads": 1,
+            "pixels": 195
+          },
+          {
+            "uploads": 1,
+            "pixels": 9
+          },
+          {
+            "uploads": 1,
+            "pixels": 9
+          },
+          {
+            "uploads": 1,
+            "pixels": 9
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 229
+          },
+          {
+            "uploads": 2,
+            "pixels": 489
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 229
+          },
+          {
+            "uploads": 2,
+            "pixels": 43
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          },
+          {
+            "uploads": 2,
+            "pixels": 675
+          }
+        ]
+      }
+    },
+    "commands": {
+      "artifacts": {
+        "baseline": {
+          "revision": "383e47980e0d",
+          "main": "src/app/main.383e47980e0d.js",
+          "style": "src/styles/site.383e47980e0d.css",
+          "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+          "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+        },
+        "candidate": {
+          "revision": "0b5db72721c5",
+          "main": "src/app/main.0b5db72721c5.js",
+          "style": "src/styles/site.0b5db72721c5.css",
+          "main_sha256": "0f43ee3705a22073f8293f09e3b5c4ae75bc16d952f06bd79fcf07919f9288ce",
+          "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+        }
+      },
+      "softwareGL": true,
+      "diagnosticOnly": true,
+      "samples": [
+        {
+          "timerAvailable": true,
+          "disjoint": 0,
+          "pending": 0,
+          "queryErrors": [],
+          "errorChecks": [
+            {
+              "at": 7692.799999999988,
+              "ms": 64.20000000001164,
+              "code": 0,
+              "active": false,
+              "sampling": false,
+              "frame": null
+            },
+            {
+              "at": 16667.699999999983,
+              "ms": 453.8999999999942,
+              "code": 0,
+              "active": false,
+              "sampling": false,
+              "frame": null
+            },
+            {
+              "at": 17198.599999999977,
+              "ms": 80,
+              "code": 0,
+              "active": true,
+              "sampling": false,
+              "frame": null
+            }
+          ],
+          "artifact": "baseline",
+          "phase": "parked",
+          "errors": [],
+          "active": true,
+          "summary": {
+            "frames": 32,
+            "gpuSamples": 4,
+            "gpuMedianMs": 76.3737,
+            "gpuP95Ms": 79.3125,
+            "uploadSubmitP95Ms": 6.7999999999883585,
+            "drawSubmitP95Ms": 0.10000000000582077
+          }
+        },
+        {
+          "timerAvailable": true,
+          "disjoint": 0,
+          "pending": 0,
+          "queryErrors": [],
+          "errorChecks": [
+            {
+              "at": 7692.799999999988,
+              "ms": 64.20000000001164,
+              "code": 0,
+              "active": false,
+              "sampling": false,
+              "frame": null
+            },
+            {
+              "at": 16667.699999999983,
+              "ms": 453.8999999999942,
+              "code": 0,
+              "active": false,
+              "sampling": false,
+              "frame": null
+            },
+            {
+              "at": 17198.599999999977,
+              "ms": 80,
+              "code": 0,
+              "active": true,
+              "sampling": false,
+              "frame": null
+            }
+          ],
+          "artifact": "baseline",
+          "phase": "moving",
+          "errors": [],
+          "active": true,
+          "summary": {
+            "frames": 29,
+            "gpuSamples": 4,
+            "gpuMedianMs": 79.40305000000001,
+            "gpuP95Ms": 84.2723,
+            "uploadSubmitP95Ms": 5.800000000046566,
+            "drawSubmitP95Ms": 0
+          }
+        },
+        {
+          "timerAvailable": true,
+          "disjoint": 0,
+          "pending": 0,
+          "queryErrors": [],
+          "errorChecks": [
+            {
+              "at": 5912.899999999965,
+              "ms": 186.10000000003492,
+              "code": 0,
+              "active": false,
+              "sampling": false,
+              "frame": null
+            },
+            {
+              "at": 6100.299999999988,
+              "ms": 249.90000000002328,
+              "code": 0,
+              "active": false,
+              "sampling": false,
+              "frame": null
+            },
+            {
+              "at": 6480.299999999988,
+              "ms": 60.09999999997672,
+              "code": 0,
+              "active": false,
+              "sampling": false,
+              "frame": null
+            },
+            {
+              "at": 15362.099999999977,
+              "ms": 569.2000000000116,
+              "code": 0,
+              "active": false,
+              "sampling": false,
+              "frame": null
+            }
+          ],
+          "artifact": "candidate",
+          "phase": "parked",
+          "errors": [],
+          "active": true,
+          "summary": {
+            "frames": 31,
+            "gpuSamples": 4,
+            "gpuMedianMs": 74.29105000000001,
+            "gpuP95Ms": 82.8556,
+            "uploadSubmitP95Ms": 5.900000000081491,
+            "drawSubmitP95Ms": 0.09999999997671694
+          }
+        },
+        {
+          "timerAvailable": true,
+          "disjoint": 0,
+          "pending": 0,
+          "queryErrors": [],
+          "errorChecks": [
+            {
+              "at": 5912.899999999965,
+              "ms": 186.10000000003492,
+              "code": 0,
+              "active": false,
+              "sampling": false,
+              "frame": null
+            },
+            {
+              "at": 6100.299999999988,
+              "ms": 249.90000000002328,
+              "code": 0,
+              "active": false,
+              "sampling": false,
+              "frame": null
+            },
+            {
+              "at": 6480.299999999988,
+              "ms": 60.09999999997672,
+              "code": 0,
+              "active": false,
+              "sampling": false,
+              "frame": null
+            },
+            {
+              "at": 15362.099999999977,
+              "ms": 569.2000000000116,
+              "code": 0,
+              "active": false,
+              "sampling": false,
+              "frame": null
+            }
+          ],
+          "artifact": "candidate",
+          "phase": "moving",
+          "errors": [],
+          "active": true,
+          "summary": {
+            "frames": 28,
+            "gpuSamples": 4,
+            "gpuMedianMs": 76.7449,
+            "gpuP95Ms": 80.9981,
+            "uploadSubmitP95Ms": 5.900000000023283,
+            "drawSubmitP95Ms": 0.09999999997671694
+          }
+        }
+      ],
+      "browserSamples": [
+        {
+          "artifact": "baseline",
+          "version": "159.0.8154.113",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+          "features": {
+            "2d_canvas": "enabled",
+            "direct_rendering_display_compositor": "disabled_off_ok",
+            "gpu_compositing": "enabled",
+            "multiple_raster_threads": "enabled_on",
+            "opengl": "enabled_on",
+            "rasterization": "enabled",
+            "skia_graphite": "enabled_on",
+            "trees_in_viz": "disabled_off",
+            "video_decode": "enabled",
+            "video_encode": "enabled",
+            "webgl": "enabled",
+            "webgpu": "unavailable_software",
+            "webnn": "disabled_off"
+          },
+          "devices": [
+            {
+              "vendorId": 65535,
+              "deviceId": 65535,
+              "subSysId": 0,
+              "revision": 0,
+              "vendorString": "Google Inc. (Google)",
+              "deviceString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+              "driverVendor": "SwANGLE",
+              "driverVersion": "5.0.0"
+            }
+          ]
+        },
+        {
+          "artifact": "candidate",
+          "version": "159.0.8154.113",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+          "features": {
+            "2d_canvas": "enabled",
+            "direct_rendering_display_compositor": "disabled_off_ok",
+            "gpu_compositing": "enabled",
+            "multiple_raster_threads": "enabled_on",
+            "opengl": "enabled_on",
+            "rasterization": "enabled",
+            "skia_graphite": "enabled_on",
+            "trees_in_viz": "disabled_off",
+            "video_decode": "enabled",
+            "video_encode": "enabled",
+            "webgl": "enabled",
+            "webgpu": "unavailable_software",
+            "webnn": "disabled_off"
+          },
+          "devices": [
+            {
+              "vendorId": 65535,
+              "deviceId": 65535,
+              "subSysId": 0,
+              "revision": 0,
+              "vendorString": "Google Inc. (Google)",
+              "deviceString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+              "driverVendor": "SwANGLE",
+              "driverVersion": "5.0.0"
+            }
+          ]
+        }
+      ]
+    },
+    "startup-inputs": {
+      "artifacts": {
+        "baseline": {
+          "revision": "383e47980e0d",
+          "main": "src/app/main.383e47980e0d.js",
+          "style": "src/styles/site.383e47980e0d.css",
+          "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+          "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+        },
+        "candidate": {
+          "revision": "0b5db72721c5",
+          "main": "src/app/main.0b5db72721c5.js",
+          "style": "src/styles/site.0b5db72721c5.css",
+          "main_sha256": "0f43ee3705a22073f8293f09e3b5c4ae75bc16d952f06bd79fcf07919f9288ce",
+          "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+        }
+      },
+      "softwareGL": true,
+      "host": "Windows-2025Server-10.0.26100-SP0",
+      "browserChannel": "chrome",
+      "viewport": [
+        1536,
+        791
+      ],
+      "dpr": 2.5,
+      "seconds": 8.0,
+      "hz": 10,
+      "samples": [
+        {
+          "firstPlayer": 619.1999999999534,
+          "firstActive": 17119.399999999965,
+          "timeOrigin": 1798364115722,
+          "gpuReady": 16586.6,
+          "scenePainted": 5790.5,
+          "kitchen": 1980.0999999999767,
+          "active": true,
+          "failure": null,
+          "stage": {
+            "furnitureEncoding": "baked",
+            "loungeTv": "on",
+            "pondFrog": "perched",
+            "pondTurtle": "bank",
+            "pondTurtleFacing": "waterfall",
+            "gpuPetals": "canvas",
+            "roomIdleRetention": "retained",
+            "surfacePresentation": "scene-v2",
+            "sceneV2Scope": "full",
+            "sceneV2NativeFlow": "true",
+            "shadowReceivers": "stair-rail-left",
+            "foundation": "raw",
+            "kitchenPreparation": "prepared-atlas",
+            "furnitureReady": "true",
+            "kitchenReady": "true",
+            "kitchenPresentationSource": "retained-gpu-canvases",
+            "kitchenPresentation": "canvas",
+            "roomPainted": "true",
+            "scenePainted": "true",
+            "sceneV2": "active"
+          },
+          "readyState": "complete",
+          "round": 1,
+          "artifact": "baseline",
+          "cache": "cold",
+          "scheduled": 80,
+          "commitAtMs": 113.811279296875,
+          "dispatchDriftP95Ms": 37.00000000003456,
+          "delivered": 36,
+          "sourceCount": 80,
+          "inputP95Ms": 147.79999999998836,
+          "sourceP95Ms": 973.6000000000349,
+          "matchedSourceCount": 80,
+          "missingSourceCount": 0,
+          "duplicateSourceCount": 0,
+          "unmatchedSourceCount": 0,
+          "matchedSourceP95Ms": 973.6000000000349,
+          "firstPlayerAfterCommitMs": 505.38872070307843,
+          "worstGap": 1515.6,
+          "gapP95Ms": 672,
+          "errors": [],
+          "console": [
+            {
+              "type": "warning",
+              "text": "[.WebGL-0x384c01309800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+            }
+          ],
+          "failedRequests": [],
+          "phaseError": null,
+          "validGPU": true
+        },
+        {
+          "firstPlayer": 184.59999999997672,
+          "firstActive": 13425.899999999965,
+          "timeOrigin": 1798364133338.2,
+          "gpuReady": 12704.8,
+          "scenePainted": 2189.7999999999884,
+          "kitchen": 773.3999999999651,
+          "active": true,
+          "failure": null,
+          "stage": {
+            "furnitureEncoding": "baked",
+            "loungeTv": "on",
+            "pondFrog": "perched",
+            "pondTurtle": "bank",
+            "pondTurtleFacing": "waterfall",
+            "gpuPetals": "canvas",
+            "roomIdleRetention": "retained",
+            "surfacePresentation": "scene-v2",
+            "sceneV2Scope": "full",
+            "sceneV2NativeFlow": "true",
+            "shadowReceivers": "stair-rail-left",
+            "foundation": "raw",
+            "kitchenPreparation": "prepared-atlas",
+            "furnitureReady": "true",
+            "kitchenReady": "true",
+            "kitchenPresentationSource": "retained-gpu-canvases",
+            "kitchenPresentation": "canvas",
+            "roomPainted": "true",
+            "scenePainted": "true",
+            "sceneV2": "active"
+          },
+          "readyState": "complete",
+          "round": 1,
+          "artifact": "baseline",
+          "cache": "warm",
+          "scheduled": 80,
+          "commitAtMs": 47.3271484375,
+          "dispatchDriftP95Ms": 55.999999999983174,
+          "delivered": 62,
+          "sourceCount": 80,
+          "inputP95Ms": 132.0,
+          "sourceP95Ms": 411.70000000001164,
+          "matchedSourceCount": 80,
+          "missingSourceCount": 0,
+          "duplicateSourceCount": 0,
+          "unmatchedSourceCount": 0,
+          "matchedSourceP95Ms": 411.70000000001164,
+          "firstPlayerAfterCommitMs": 137.27285156247672,
+          "worstGap": 718.8000000000011,
+          "gapP95Ms": 390.60000000000014,
+          "errors": [],
+          "console": [
+            {
+              "type": "warning",
+              "text": "[.WebGL-0x384c0130b000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+            }
+          ],
+          "failedRequests": [],
+          "phaseError": null,
+          "validGPU": true
+        },
+        {
+          "firstPlayer": 1129.5,
+          "firstActive": 18587.5,
+          "timeOrigin": 1798364147802.2,
+          "gpuReady": 17850.9,
+          "scenePainted": 6703.799999999988,
+          "kitchen": 1978.7999999999884,
+          "active": true,
+          "failure": null,
+          "stage": {
+            "furnitureEncoding": "baked",
+            "loungeTv": "on",
+            "pondFrog": "perched",
+            "pondTurtle": "bank",
+            "pondTurtleFacing": "waterfall",
+            "gpuPetals": "canvas",
+            "roomIdleRetention": "retained",
+            "surfacePresentation": "scene-v2",
+            "sceneV2Scope": "full",
+            "sceneV2NativeFlow": "true",
+            "shadowReceivers": "stair-rail-left",
+            "foundation": "raw",
+            "furnitureReady": "true",
+            "kitchenPreparation": "prepared-atlas",
+            "kitchenReady": "true",
+            "kitchenPresentationSource": "retained-gpu-canvases",
+            "kitchenPresentation": "canvas",
+            "roomPainted": "true",
+            "scenePainted": "true",
+            "sceneV2": "active"
+          },
+          "readyState": "complete",
+          "round": 1,
+          "artifact": "candidate",
+          "cache": "cold",
+          "scheduled": 80,
+          "commitAtMs": 443.83154296875,
+          "dispatchDriftP95Ms": 78.00000000003138,
+          "delivered": 48,
+          "sourceCount": 80,
+          "inputP95Ms": 169.29999999998836,
+          "sourceP95Ms": 520.5,
+          "matchedSourceCount": 80,
+          "missingSourceCount": 0,
+          "duplicateSourceCount": 0,
+          "unmatchedSourceCount": 0,
+          "matchedSourceP95Ms": 520.5,
+          "firstPlayerAfterCommitMs": 685.66845703125,
+          "worstGap": 1531.3000000000002,
+          "gapP95Ms": 703.0999999999995,
+          "errors": [],
+          "console": [
+            {
+              "type": "warning",
+              "text": "[.WebGL-0x43a401320200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+            }
+          ],
+          "failedRequests": [],
+          "phaseError": null,
+          "validGPU": true
+        },
+        {
+          "firstPlayer": 197,
+          "firstActive": 15590.899999999965,
+          "timeOrigin": 1798364167501.5,
+          "gpuReady": 14901.5,
+          "scenePainted": 3137.1999999999534,
+          "kitchen": 2117.399999999965,
+          "active": true,
+          "failure": null,
+          "stage": {
+            "furnitureEncoding": "baked",
+            "loungeTv": "on",
+            "pondFrog": "perched",
+            "pondTurtle": "bank",
+            "pondTurtleFacing": "waterfall",
+            "gpuPetals": "canvas",
+            "roomIdleRetention": "retained",
+            "surfacePresentation": "scene-v2",
+            "sceneV2Scope": "full",
+            "sceneV2NativeFlow": "true",
+            "foundation": "raw",
+            "shadowReceivers": "sofa stair-rail-left",
+            "kitchenPreparation": "prepared-atlas",
+            "furnitureReady": "true",
+            "kitchenReady": "true",
+            "kitchenPresentationSource": "retained-gpu-canvases",
+            "kitchenPresentation": "canvas",
+            "roomPainted": "true",
+            "scenePainted": "true",
+            "sceneV2": "active"
+          },
+          "readyState": "complete",
+          "round": 1,
+          "artifact": "candidate",
+          "cache": "warm",
+          "scheduled": 80,
+          "commitAtMs": 40.159912109375,
+          "dispatchDriftP95Ms": 1584.0000000000032,
+          "delivered": 60,
+          "sourceCount": 80,
+          "inputP95Ms": 1583.9000000000233,
+          "sourceP95Ms": 1583.9000000000233,
+          "matchedSourceCount": 80,
+          "missingSourceCount": 0,
+          "duplicateSourceCount": 0,
+          "unmatchedSourceCount": 0,
+          "matchedSourceP95Ms": 1583.9000000000233,
+          "firstPlayerAfterCommitMs": 156.840087890625,
+          "worstGap": 687.5,
+          "gapP95Ms": 453.20000000000005,
+          "errors": [],
+          "console": [],
+          "failedRequests": [],
+          "phaseError": null,
+          "validGPU": true
+        },
+        {
+          "firstPlayer": 920.2999999999884,
+          "firstActive": 18408,
+          "timeOrigin": 1798364184341.6,
+          "gpuReady": 17827.6,
+          "scenePainted": 6451.299999999988,
+          "kitchen": 2346.399999999965,
+          "active": true,
+          "failure": null,
+          "stage": {
+            "furnitureEncoding": "baked",
+            "loungeTv": "on",
+            "pondFrog": "perched",
+            "pondTurtle": "bank",
+            "pondTurtleFacing": "waterfall",
+            "gpuPetals": "canvas",
+            "roomIdleRetention": "retained",
+            "surfacePresentation": "scene-v2",
+            "sceneV2Scope": "full",
+            "sceneV2NativeFlow": "true",
+            "shadowReceivers": "stair-rail-left",
+            "foundation": "raw",
+            "kitchenPreparation": "prepared-atlas",
+            "furnitureReady": "true",
+            "kitchenReady": "true",
+            "kitchenPresentationSource": "retained-gpu-canvases",
+            "kitchenPresentation": "canvas",
+            "roomPainted": "true",
+            "scenePainted": "true",
+            "sceneV2": "active"
+          },
+          "readyState": "complete",
+          "round": 2,
+          "artifact": "candidate",
+          "cache": "cold",
+          "scheduled": 80,
+          "commitAtMs": 93.1962890625,
+          "dispatchDriftP95Ms": 69.00000000001683,
+          "delivered": 36,
+          "sourceCount": 80,
+          "inputP95Ms": 206.90000000002328,
+          "sourceP95Ms": 976.7000000000116,
+          "matchedSourceCount": 80,
+          "missingSourceCount": 0,
+          "duplicateSourceCount": 0,
+          "unmatchedSourceCount": 0,
+          "matchedSourceP95Ms": 976.7000000000116,
+          "firstPlayerAfterCommitMs": 827.1037109374884,
+          "worstGap": 1156.2999999999997,
+          "gapP95Ms": 703.2000000000003,
+          "errors": [],
+          "console": [],
+          "failedRequests": [],
+          "phaseError": null,
+          "validGPU": true
+        },
+        {
+          "firstPlayer": 168.79999999998836,
+          "firstActive": 14107.299999999988,
+          "timeOrigin": 1798364203533.1,
+          "gpuReady": 13386.1,
+          "scenePainted": 2781.0999999999767,
+          "kitchen": 1420.899999999965,
+          "active": true,
+          "failure": null,
+          "stage": {
+            "furnitureEncoding": "baked",
+            "loungeTv": "on",
+            "pondFrog": "perched",
+            "pondTurtle": "bank",
+            "pondTurtleFacing": "waterfall",
+            "gpuPetals": "canvas",
+            "roomIdleRetention": "retained",
+            "surfacePresentation": "scene-v2",
+            "sceneV2Scope": "full",
+            "sceneV2NativeFlow": "true",
+            "shadowReceivers": "stair-rail-left",
+            "foundation": "raw",
+            "kitchenPreparation": "prepared-atlas",
+            "furnitureReady": "true",
+            "kitchenReady": "true",
+            "kitchenPresentationSource": "retained-gpu-canvases",
+            "kitchenPresentation": "canvas",
+            "roomPainted": "true",
+            "scenePainted": "true",
+            "sceneV2": "active"
+          },
+          "readyState": "complete",
+          "round": 2,
+          "artifact": "candidate",
+          "cache": "warm",
+          "scheduled": 80,
+          "commitAtMs": 31.4482421875,
+          "dispatchDriftP95Ms": 38.000000000010914,
+          "delivered": 64,
+          "sourceCount": 80,
+          "inputP95Ms": 130.10000000003492,
+          "sourceP95Ms": 366.0999999999767,
+          "matchedSourceCount": 80,
+          "missingSourceCount": 0,
+          "duplicateSourceCount": 0,
+          "unmatchedSourceCount": 0,
+          "matchedSourceP95Ms": 366.0999999999767,
+          "firstPlayerAfterCommitMs": 137.35175781248836,
+          "worstGap": 718.6999999999989,
+          "gapP95Ms": 453.20000000000005,
+          "errors": [],
+          "console": [],
+          "failedRequests": [],
+          "phaseError": null,
+          "validGPU": true
+        },
+        {
+          "firstPlayer": 940.3999999999651,
+          "firstActive": 17872.099999999977,
+          "timeOrigin": 1798364218862.1,
+          "gpuReady": 17323.4,
+          "scenePainted": 6693.700000000012,
+          "kitchen": 2371.2999999999884,
+          "active": true,
+          "failure": null,
+          "stage": {
+            "furnitureEncoding": "baked",
+            "loungeTv": "on",
+            "pondFrog": "perched",
+            "pondTurtle": "bank",
+            "pondTurtleFacing": "waterfall",
+            "gpuPetals": "canvas",
+            "roomIdleRetention": "retained",
+            "surfacePresentation": "scene-v2",
+            "sceneV2Scope": "full",
+            "sceneV2NativeFlow": "true",
+            "shadowReceivers": "stair-rail-left",
+            "foundation": "raw",
+            "kitchenPreparation": "prepared-atlas",
+            "furnitureReady": "true",
+            "kitchenReady": "true",
+            "kitchenPresentationSource": "retained-gpu-canvases",
+            "kitchenPresentation": "canvas",
+            "roomPainted": "true",
+            "scenePainted": "true",
+            "sceneV2": "active"
+          },
+          "readyState": "complete",
+          "round": 2,
+          "artifact": "baseline",
+          "cache": "cold",
+          "scheduled": 80,
+          "commitAtMs": 12.720703125,
+          "dispatchDriftP95Ms": 34.00000000004866,
+          "delivered": 43,
+          "sourceCount": 80,
+          "inputP95Ms": 156.09999999997672,
+          "sourceP95Ms": 777.0,
+          "matchedSourceCount": 80,
+          "missingSourceCount": 0,
+          "duplicateSourceCount": 0,
+          "unmatchedSourceCount": 0,
+          "matchedSourceP95Ms": 777.0,
+          "firstPlayerAfterCommitMs": 927.6792968749651,
+          "worstGap": 1187.5,
+          "gapP95Ms": 656.2999999999993,
+          "errors": [],
+          "console": [
+            {
+              "type": "warning",
+              "text": "[.WebGL-0x6c7401309800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+            }
+          ],
+          "failedRequests": [],
+          "phaseError": null,
+          "validGPU": true
+        },
+        {
+          "firstPlayer": 202.20000000001164,
+          "firstActive": 13686.600000000035,
+          "timeOrigin": 1798364237242,
+          "gpuReady": 13130.9,
+          "scenePainted": 2454.4000000000233,
+          "kitchen": 837.3000000000466,
+          "active": true,
+          "failure": null,
+          "stage": {
+            "furnitureEncoding": "baked",
+            "loungeTv": "on",
+            "pondFrog": "perched",
+            "pondTurtle": "bank",
+            "pondTurtleFacing": "waterfall",
+            "gpuPetals": "canvas",
+            "roomIdleRetention": "retained",
+            "surfacePresentation": "scene-v2",
+            "sceneV2Scope": "full",
+            "sceneV2NativeFlow": "true",
+            "shadowReceivers": "stair-rail-left",
+            "foundation": "raw",
+            "kitchenPreparation": "prepared-atlas",
+            "furnitureReady": "true",
+            "kitchenReady": "true",
+            "kitchenPresentationSource": "retained-gpu-canvases",
+            "kitchenPresentation": "canvas",
+            "roomPainted": "true",
+            "scenePainted": "true",
+            "sceneV2": "active"
+          },
+          "readyState": "complete",
+          "round": 2,
+          "artifact": "baseline",
+          "cache": "warm",
+          "scheduled": 80,
+          "commitAtMs": 34.264892578125,
+          "dispatchDriftP95Ms": 66.00000000003092,
+          "delivered": 60,
+          "sourceCount": 80,
+          "inputP95Ms": 129.79999999998836,
+          "sourceP95Ms": 425.79999999998836,
+          "matchedSourceCount": 80,
+          "missingSourceCount": 0,
+          "duplicateSourceCount": 0,
+          "unmatchedSourceCount": 0,
+          "matchedSourceP95Ms": 425.79999999998836,
+          "firstPlayerAfterCommitMs": 167.93510742188664,
+          "worstGap": 656.2999999999997,
+          "gapP95Ms": 547,
+          "errors": [],
+          "console": [
+            {
+              "type": "warning",
+              "text": "[.WebGL-0x6c74003b0e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+            }
+          ],
+          "failedRequests": [],
+          "phaseError": null,
+          "validGPU": true
+        }
+      ]
+    }
+  }
+}
