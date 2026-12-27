@@ -1,0 +1,52 @@
+name: Offline workshop runtime fidelity and restoration
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/offline-workshop-runtime.yml']
+permissions:
+  contents: read
+jobs:
+  bake:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - name: Preserve exact checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          ref: aa842fd9e59e0263904d091f517c8798f1159726
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage exact candidate
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+          (cd candidate && npm ci --ignore-scripts && python tools/build_site.py --output ../candidate-site) | tee _validation/build.log
+      - name: Verify live frame invalidation, fidelity, interaction and restoration
+        run: |
+          set -eo pipefail
+          python diagnostics/tools/check_workshop_offline_runtime.py --root candidate-site --out _validation/planes 2>&1 | tee _validation/planes.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: offline-workshop-runtime-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
