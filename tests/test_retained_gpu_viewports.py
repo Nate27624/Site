@@ -26,11 +26,6 @@ try:
     page.mouse.move(stage['left']+stage['width']*.55,stage['top']+stage['height']*.60);page.wait_for_function("!document.querySelector('#layered-player').hidden",timeout=20000)
    turtle=page.locator('#layered-pond-turtle-hit');turtle.tap() if touch else turtle.click();page.wait_for_function("document.querySelector('#layered-stage').dataset.pondTurtle==='posed'",timeout=20000)
    assert page.evaluate("document.querySelector('#layered-stage').sceneV2Stats().active") and not errors,errors
-   if mode in ('scene-v2-sharp-gpu-partial-world-lab','scene-v2-sharp-gpu-stencil-world-lab','scene-v2-sharp-gpu-preserved-world-lab'):
-    previous=page.evaluate("document.querySelector('#layered-stage').sceneV2Stats().drawCalls")
-    page.wait_for_function("n=>document.querySelector('#layered-stage').sceneV2Stats().drawCalls>n",arg=previous,timeout=30000)
-    proof=page.evaluate("document.querySelector('#layered-stage').sceneV2ValidateWorld()")
-    assert proof['channels']==0,proof
    page.evaluate("document.querySelector('#realm-v2-scene').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()")
    page.wait_for_function("document.querySelector('#layered-stage').dataset.sceneV2==='native-fallback'",timeout=30000)
    assert page.evaluate("document.querySelectorAll('[data-scene-v2-source]').length===0") and not errors,errors

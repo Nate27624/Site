@@ -1,7 +1,6 @@
 import {packAtlas} from './atlas-pack.js';
-import {createDamageProbe} from './damage-grid.js';
 import {canvas2D} from '../canvas-context.js';
-import {sceneOrder,normalizeDirtyRect} from './retained-scene.js';
+import {sceneOrder} from './retained-scene.js';
 
 // One texture atlas and one ordered GPU draw for the entire migrated
 // scene. Authoring sources upload only when their paint revision changes.
@@ -129,8 +128,8 @@ const equalShadow=(a,b)=>a===b||!!a&&!!b&&a.u===b.u&&a.v===b.v&&a.rx===b.rx&&a.r
 // direct scene nodes or temporary DOM-adapter records during migration.
 export function createRetainedVertices(graph,packed){
  let data=new Float32Array(0),version=-1,slots=new Map(),byElement=new Map(),priorShadows=new Map();
- return {update(shadows=new Map(),geometryChanges=null){
-  const dirty=new Set(geometryChanges??graph.takeGeometry());
+ return {update(shadows=new Map()){
+  const dirty=new Set(graph.takeGeometry());
   let rebuild=version!==graph.orderVersion;
   if(rebuild){
    const ordered=graph.ordered;data=new Float32Array(ordered.length*retainedNodeFloats);
@@ -154,9 +153,9 @@ export function createRetainedVertices(graph,packed){
 // Probe accelerated capability before discovering hundreds of native
 // elements or constructing any optional retained texture. The exact same
 // context is subsequently used by the atlas; there is no extra GPU canvas.
-export function sceneGpuContext(canvas,{sharpGpu=false,allowSoftwareGpu=false,partialWorldPreserve=false,partialWorldStencil=false}={}){
+export function sceneGpuContext(canvas,{sharpGpu=false,allowSoftwareGpu=false}={}){
  try{
-  const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:partialWorldPreserve&&partialWorldStencil,preserveDrawingBuffer:partialWorldPreserve,failIfMajorPerformanceCaveat:sharpGpu&&!allowSoftwareGpu});
+  const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false,failIfMajorPerformanceCaveat:sharpGpu&&!allowSoftwareGpu});
   if(!gl)return null;
   if(sharpGpu&&!allowSoftwareGpu){
    const info=gl.getExtension('WEBGL_debug_renderer_info');
@@ -166,17 +165,14 @@ export function sceneGpuContext(canvas,{sharpGpu=false,allowSoftwareGpu=false,pa
   return gl;
  }catch{return null;}
 }
-export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false,paceGpu=false,cropImmutableAlpha=false,probeDamage=false,partialWorld=false,partialWorldStencil=false,partialWorldPreserve=false}={},providedContext=null){
+export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false,cropImmutableAlpha=false}={},providedContext=null){
  const init=performance.now(),setupPhases={inventoryMs:0,packingMs:0,programMs:0,textureMs:0,bindingsMs:0};
- const gl=providedContext??sceneGpuContext(canvas,{sharpGpu,allowSoftwareGpu,partialWorldPreserve,partialWorldStencil});
+ const gl=providedContext??sceneGpuContext(canvas,{sharpGpu,allowSoftwareGpu});
  if(!gl)return null;
- let prog,tex,buffer,vao,scratch=null,scratchPen=null,worldTarget=null,worldColor=null,worldStencil=null,pendingFence=null,paceSupported=paceGpu?null:false;
- let fencesIssued=0,fencesCompleted=0,gpuBusySkips=0,fenceWaitMs=0,maxFenceWaitMs=0;
+ let prog,tex,buffer,vao,scratch=null,scratchPen=null;
  const dispose=()=>{
-  if(pendingFence){gl.deleteSync(pendingFence.sync);pendingFence=null;}
   if(buffer)gl.deleteBuffer(buffer);if(vao)gl.deleteVertexArray(vao);
   if(tex)gl.deleteTexture(tex);if(prog)gl.deleteProgram(prog);
-  if(worldTarget)gl.deleteFramebuffer(worldTarget);if(worldColor)gl.deleteTexture(worldColor);if(worldStencil)gl.deleteRenderbuffer(worldStencil);
   if(scratch)scratch.width=scratch.height=0;
  };
  try{
@@ -222,32 +218,9 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
   gl.viewport(0,0,canvas.width,canvas.height);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   gl.clearColor(0,0,0,0);
-  // Experimental persistent transparent world target. Native pointer,
-  // waterfall and UI remain outside this target as before. The only new
-  // operation is a full-size GL blit after the dirty tiles are replayed.
-  if(partialWorldPreserve){
-   const attrs=gl.getContextAttributes();
-   if(!attrs?.preserveDrawingBuffer||partialWorldStencil&&!attrs.stencil)throw Error('Preserved world buffer unavailable');
-  }
-  if(partialWorld&&!partialWorldPreserve){
-   worldTarget=gl.createFramebuffer();worldColor=gl.createTexture();
-   if(!worldTarget||!worldColor)throw Error('Partial world allocation');
-   gl.bindTexture(gl.TEXTURE_2D,worldColor);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,canvas.width,canvas.height);
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
-   gl.bindFramebuffer(gl.FRAMEBUFFER,worldTarget);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,worldColor,0);
-   if(partialWorldStencil){
-    worldStencil=gl.createRenderbuffer();if(!worldStencil)throw Error('Partial world stencil allocation');
-    gl.bindRenderbuffer(gl.RENDERBUFFER,worldStencil);gl.renderbufferStorage(gl.RENDERBUFFER,gl.STENCIL_INDEX8,canvas.width,canvas.height);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.STENCIL_ATTACHMENT,gl.RENDERBUFFER,worldStencil);gl.bindRenderbuffer(gl.RENDERBUFFER,null);
-   }
-   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Partial world framebuffer unavailable');
-   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,tex);
-  }
   if(gl.getError()!==gl.NO_ERROR)throw Error('GL atlas initialization');setupPhases.bindingsMs=performance.now()-bindingsStart;
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();onLost();});
-  const damage=probeDamage||partialWorld?createDamageProbe(canvas.width,canvas.height):null,externalDamage=[];
-  let partialFrames=0,fullFrames=0,scissorDraws=0,damageClears=0,damagePixels=0,blits=0,lastDamage=null;
-  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedVertices(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,vertexCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null,externalSupported=null;
+  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedVertices(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,vertexCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null;
   function upload(r,dirty=null){
    const slot=packed.slots.get(r.textureId??r.id);
    if(!slot||!r.visible||revisions.get(r.textureId??r.id)===r.revision)return false;
@@ -288,56 +261,6 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
    gl.texSubImage2D(gl.TEXTURE_2D,0,slot.x,slot.y,gl.RGBA,gl.UNSIGNED_BYTE,source);
    revisions.set(r.textureId??r.id,r.revision);return slot.width*slot.height;
   }
-  // Explicit, already-cropped texture sources for a future asynchronous
-  // producer. The same atlas receives all regions of a revision before the
-  // next draw; no DOM source, readback, or alternate renderer is required.
-  function publishExternalPatches(r,patches){
-   const key=r.textureId??r.id,slot=packed.slots.get(key),prior=revisions.get(key);
-   if(externalSupported===false||!sharpGpu||!slot||slot.width!==r.w||slot.height!==r.h||prior===undefined||r.revision<=prior||!Array.isArray(patches)||!patches.length)throw Error('Invalid external texture revision');
-   const parts=patches.map(({rect,source})=>({rect:normalizeDirtyRect(rect,r.w,r.h),source}));
-   if(parts.some(p=>!p.rect||p.source?.width!==p.rect[2]||p.source?.height!==p.rect[3]))throw Error('Invalid external texture patch bounds');
-   gl.bindTexture(gl.TEXTURE_2D,tex);let pixels=0;
-   for(const {rect:[x,y,w,h],source} of parts){gl.texSubImage2D(gl.TEXTURE_2D,0,slot.x+x,slot.y+y,gl.RGBA,gl.UNSIGNED_BYTE,source);pixels+=w*h;}
-   if(externalSupported===null){externalSupported=gl.getError()===gl.NO_ERROR;if(!externalSupported)throw Error('External texture patch upload failed');}
-   revisions.set(key,r.revision);if(partialWorld)externalDamage.push({record:r,rect:parts.map(p=>p.rect)});return {uploads:parts.length,uploadPixels:pixels};
-  }
-  // Do not queue another full world draw behind unfinished GPU commands.
-  // A zero-timeout poll leaves the main pointer and simulation clock free;
-  // dirty source revisions accumulate until the next actual draw. The fence
-  // is command completion, not a promise of compositor presentation.
-  function readyToRender(){
-   if(!pendingFence)return true;
-   if(gl.isContextLost())throw Error('GL context lost');
-   const status=gl.clientWaitSync(pendingFence.sync,0,0);
-   if(status===gl.TIMEOUT_EXPIRED){gpuBusySkips++;return false;}
-   gl.deleteSync(pendingFence.sync);
-   if(status===gl.WAIT_FAILED){pendingFence=null;paceSupported=false;return true;}
-   const wait=performance.now()-pendingFence.at;fenceWaitMs+=wait;maxFenceWaitMs=Math.max(maxFenceWaitMs,wait);fencesCompleted++;pendingFence=null;return true;
-  }
-  function markSubmitted(){
-   if(!paceGpu||paceSupported===false)return;
-   if(pendingFence)throw Error('Previous GPU draw still pending');
-   const sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
-   if(!sync){paceSupported=false;return;}
-   paceSupported=true;pendingFence={sync,at:performance.now()};fencesIssued++;gl.flush();
-  }
-  // Development-only exact same-pose proof. Read the retained target,
-  // replay the entire identical atlas into the normal output, and compare.
-  // Never call during a performance run or use the readback to present.
-  function validateWorld(){
-   if((!worldTarget&&!partialWorldPreserve)||!vertexCount)return null;
-   const size=canvas.width*canvas.height*4,prior=new Uint8Array(size),reference=new Uint8Array(size);
-   gl.bindFramebuffer(gl.FRAMEBUFFER,worldTarget);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,prior);
-   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.STENCIL_TEST);
-   gl.bindTexture(gl.TEXTURE_2D,tex);gl.bindVertexArray(vao);gl.useProgram(prog);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,vertexCount);
-   gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,reference);
-   if(gl.getError()!==gl.NO_ERROR||gl.isContextLost())throw Error('World validation readback unavailable');
-   let channels=0,pixels=0,max=0,total=0,minX=canvas.width,minY=canvas.height,maxX=-1,maxY=-1;
-   for(let i=0;i<size;i+=4){let changed=false;for(let c=0;c<4;c++){const d=Math.abs(prior[i+c]-reference[i+c]);if(d){channels++;changed=true;max=Math.max(max,d);total+=d;}}
-    if(changed){pixels++;const x=i/4%canvas.width,y=Math.floor(i/4/canvas.width);minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
-   }
-   return {channels,pixels,max,mean:total/size,bounds:pixels?[minX,minY,maxX,maxY]:null};
-  }
   return {
    kind:'webgl2',atlasPixels:packed.area,atlasMembers:sizes.size,croppedPixels:[...sizes.values()].reduce((n,s)=>n+(s.crop?s.width*s.height:0),0),cropCount:[...sizes.values()].filter(s=>s.crop).length,setupPhases:()=>({...setupPhases}),
    needsRebuild:()=>(registry.gpuRecords??registry.records).some(r=>{if(!r.visible)return false;const slot=packed.slots.get(r.textureId??r.id);return !slot||cropImmutableAlpha&&(slot.crop||r.coverage)&&(slot.crop??[]).join(',')!==(cropFor(r)??[]).join(',');}),
@@ -352,60 +275,24 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     return primed===initialRecords.length;
    },
    progress:()=>({loaded:primed,total:initialRecords.length}),
-   publishExternalPatches,readyToRender,validateWorld,damageStats:()=>damage?.stats()??null,resetDamage:()=>damage?.reset(),worldDamageStats:()=>({enabled:partialWorld,stencil:partialWorldStencil,preserve:partialWorldPreserve,partialFrames,fullFrames,scissorDraws,damageClears,damagePixels,blits,lastDamage}),
-   pacingStats:()=>({requested:paceGpu,supported:paceSupported,fencesIssued,fencesCompleted,gpuBusySkips,pending:!!pendingFence,meanFenceWaitMs:fencesCompleted?fenceWaitMs/fencesCompleted:0,maxFenceWaitMs}),
    retainedStats:()=>({vertexBytes,vertexAllocations,vertexUpdates,vertices:vertexCount,partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
    render(){
     if(gl.isContextLost())throw Error('GL context lost');
     gl.bindTexture(gl.TEXTURE_2D,tex);let uploads=0,uploadPixels=0;
-    const changedTextures=retained?registry.retained.takeTextures():registry.records,geometryChanges=retained?registry.retained.takeGeometry():null;
-    const damagePlan=damage&&retained?damage.update(registry.retained.ordered,externalDamage.length?[...changedTextures,...externalDamage.splice(0)]:changedTextures,registry.shadows,geometryChanges):null;
+    const changedTextures=retained?registry.retained.takeTextures():registry.records;
     for(const item of changedTextures){const r=retained?item.record:item;const pixels=upload(r,retained?item.rect:null);if(pixels){uploads++;uploadPixels+=pixels;if(sharpGpu){const old=uploadSummary.get(r.id)??{label:r.definition?.id??r.element.dataset?.kitchenPart??r.element.dataset?.motion??r.id,count:0,pixels:0};old.count++;old.pixels+=pixels;uploadSummary.set(r.id,old);}}}
     gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
     const nextGeometry=registry.geometrySerial+':'+(registry.shadowSerial??0);
     if(retained){
-     const next=retained.update(registry.shadows??new Map(),geometryChanges);vertexCount=next.vertexCount;
+     const next=retained.update(registry.shadows??new Map());vertexCount=next.vertexCount;
      if(next.rebuild){gl.bufferData(gl.ARRAY_BUFFER,next.data,gl.DYNAMIC_DRAW);vertexBytes+=next.data.byteLength;vertexAllocations++;}
      else for(const {start,end} of next.ranges){const slice=next.data.subarray(start,end);gl.bufferSubData(gl.ARRAY_BUFFER,start*4,slice);vertexBytes+=slice.byteLength;vertexUpdates++;}
     }else if(geometry!==nextGeometry){
      const data=sceneAtlasVertices(registry.records,packed,registry.shadows);
      gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);vertexCount=data.length/sceneAtlasStride;geometry=nextGeometry;vertexBytes+=data.byteLength;vertexAllocations++;
     }
-    gl.useProgram(prog);
-    if(worldTarget||partialWorldPreserve){
-     const plan=damagePlan??{coverage:1,pixels:canvas.width*canvas.height,scissorRects:1,rectangles:[[0,0,canvas.width,canvas.height]]};
-     lastDamage={coverage:plan.coverage,pixels:plan.pixels,scissorRects:plan.scissorRects,tile:plan.tile??0};
-     gl.bindFramebuffer(gl.FRAMEBUFFER,worldTarget);
-     if((worldStencil||partialWorldPreserve&&partialWorldStencil)&&plan.coverage<1&&plan.rectangles.length){
-      // Encode the union of all changed tiles into the stencil. One
-      // ordered atlas draw then visits only those tiles; no repeated
-      // per-rectangle vertex replay. Clear old colors at the same time.
-      gl.disable(gl.SCISSOR_TEST);gl.stencilMask(0xff);gl.clearStencil(0);gl.clear(gl.STENCIL_BUFFER_BIT);
-      gl.enable(gl.SCISSOR_TEST);gl.clearStencil(1);
-      for(const [l,t,r,b] of plan.rectangles){
-       gl.scissor(l,canvas.height-b,r-l,b-t);gl.clear(gl.COLOR_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);damageClears++;
-      }
-      gl.disable(gl.SCISSOR_TEST);gl.enable(gl.STENCIL_TEST);gl.stencilMask(0);gl.stencilFunc(gl.EQUAL,1,0xff);gl.stencilOp(gl.KEEP,gl.KEEP,gl.KEEP);
-      gl.drawArrays(gl.TRIANGLES,0,vertexCount);scissorDraws++;
-      gl.disable(gl.STENCIL_TEST);gl.stencilMask(0xff);
-     }else{
-      gl.enable(gl.SCISSOR_TEST);
-      for(const [l,t,r,b] of plan.rectangles){
-       gl.scissor(l,canvas.height-b,r-l,b-t);gl.clear(gl.COLOR_BUFFER_BIT);damageClears++;
-       gl.drawArrays(gl.TRIANGLES,0,vertexCount);scissorDraws++;
-      }
-      gl.disable(gl.SCISSOR_TEST);
-     }
-     if(worldTarget){
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER,worldTarget);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);
-      gl.blitFramebuffer(0,0,canvas.width,canvas.height,0,0,canvas.width,canvas.height,gl.COLOR_BUFFER_BIT,gl.NEAREST);
-      gl.bindFramebuffer(gl.FRAMEBUFFER,null);blits++;
-     }
-     damagePixels+=plan.pixels;
-     if(plan.coverage<1)partialFrames++;else fullFrames++;
-    }else{gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,vertexCount);}
+    gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(prog);gl.drawArrays(gl.TRIANGLES,0,vertexCount);
     if((frames++%120===0)&&gl.getError()!==gl.NO_ERROR)throw Error('GL atlas publication');
-    markSubmitted();
     return {drawCalls:1,uploads,uploadPixels};
    },
    dispose

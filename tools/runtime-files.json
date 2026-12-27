@@ -227,7 +227,6 @@
   "src/engine/render/scene-surfaces.js",
   "src/engine/render/scene-v2/atlas-pack.js",
   "src/engine/render/scene-v2/canvas-backend.js",
-  "src/engine/render/scene-v2/damage-grid.js",
   "src/engine/render/scene-v2/direct-composite.js",
   "src/engine/render/scene-v2/direct-motion.js",
   "src/engine/render/scene-v2/direct-room-node.js",

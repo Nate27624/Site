@@ -2,9 +2,9 @@
 // lower budgets never change authored animation clocks or mouse cadence.
 const sharp=Object.freeze({backend:'gpu',hz:60,scope:'full',sharpGpu:true,nativeFlow:true,maxPixels:2500000});
 const sharpLab=Object.freeze({...sharp,allowSoftwareGpu:true});
-const composite=Object.freeze({...sharp,directComposites:true,snapNativeGeometry:true,preferCanvasKitchen:true,splitSharpSetup:true,trustInitialGeometry:true,clipImmutableAlpha:true});
+const composite=Object.freeze({...sharp,directComposites:true,snapNativeGeometry:true,preferCanvasKitchen:true,splitSharpSetup:true,trustInitialGeometry:true,clipImmutableAlpha:true,cropImmutableAlpha:true});
 const compositeLab=Object.freeze({...composite,allowSoftwareGpu:true});
-const croppedLab=Object.freeze({...compositeLab,cropImmutableAlpha:true});
+const croppedLab=compositeLab;
 const profiles=Object.freeze({
  // These opt-in profiles share exactly one renderer and scene. Lab
  // variants permit software GL for reproducible correctness experiments;
@@ -14,13 +14,6 @@ const profiles=Object.freeze({
  'scene-v2-sharp-gpu-composite':composite,
  'scene-v2-sharp-gpu-composite-lab':compositeLab,
  'scene-v2-sharp-gpu-crop-lab':croppedLab,
- 'scene-v2-sharp-gpu-quality-1800-lab':{...croppedLab,maxPixels:1800000},
- 'scene-v2-sharp-gpu-quality-1600-lab':{...croppedLab,maxPixels:1600000},
- 'scene-v2-sharp-gpu-partial-world-lab':{...croppedLab,partialWorld:true},
- 'scene-v2-sharp-gpu-stencil-world-lab':{...croppedLab,partialWorld:true,partialWorldStencil:true},
- 'scene-v2-sharp-gpu-preserved-world-lab':{...croppedLab,partialWorld:true,partialWorldStencil:true,partialWorldPreserve:true},
- 'scene-v2-sharp-gpu-damage-lab':{...croppedLab,probeDamage:true},
- 'scene-v2-sharp-gpu-paced-lab':{...compositeLab,paceGpu:true},
  'scene-v2-sharp-gpu-snap-lab':{...sharpLab,snapNativeGeometry:true},
  'scene-v2-sharp-gpu-native-snap-lab':{...sharpLab,maxPixels:8000000,maxEdge:4096,snapNativeGeometry:true},
  'scene-v2-sharp-gpu-native-lab':{...sharpLab,maxPixels:8000000,maxEdge:4096},

@@ -1,3 +1,5 @@
+> Research history preserved from the experiment branch. See [selected renderer](SELECTED_RENDERER.md) for the clean candidate; archived laboratory source and tools are at [a474152](https://github.com/Nate27624/Site/tree/a474152a7bb6140bcac42ee8e1f60d76683d1f75).
+
 # Retained scene architecture: stop optimizing the wrong representation
 
 **Status: engineering experiment only; not a release.** The existing native
