@@ -102,6 +102,7 @@ export function createCanvasSceneBackend(canvas,registry){
   const c=caches.get(key);if(!c)return;
   cachedPixels-=c.w*c.h;c.canvas.width=c.canvas.height=0;caches.delete(key);
  }
+ function resetRetention(){for(const key of caches.keys())release(key);history.clear();replay=null;}
  function build(run,box){
   const cache=document.createElement('canvas');cache.width=box.w;cache.height=box.h;
   const g=canvas2D(cache);if(!g)return 0;
@@ -139,6 +140,7 @@ export function createCanvasSceneBackend(canvas,registry){
    ctx.resetTransform();ctx.globalAlpha=1;ctx.filter='none';
    return {drawCalls:draws,uploads:0,cacheBuildDraws};
   },
-  dispose(){for(const key of caches.keys())release(key);history.clear();}
+  resetRetention,
+  dispose(){resetRetention();}
  };
 }

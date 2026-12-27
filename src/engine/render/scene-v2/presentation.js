@@ -89,7 +89,14 @@ export function createSceneV2Presentation({stage,mode}){
    if(!progressive&&!['settled','canvas','direct','partial','fallback'].includes(stage.dataset.kitchenPresentation))return;
   }
   if(!registry){if(ms-lastRebuild<250)return;if(progressive&&ready)finalPrepared=true;prepare(ms);if(!registry)return;}
-  if(incremental&&ready&&!finalPrepared){finalPrepared=true;registry.seal();}
+  if(incremental&&ready&&!finalPrepared){
+   finalPrepared=true;registry.seal();
+   // Rebase only cached paint history at the authored-ready boundary.
+   // Late startup geometry should not keep settled runs classified as
+   // dynamic for the next 60 publications, and must not rebuild the DOM
+   // source graph or reveal native layers.
+   backend.resetRetention?.();lastPaint=-Infinity;lastSerial=-1;
+  }
   const changed=registry.poll(ms)||backend.needsRebuild?.();
   if(!incremental&&progressive&&!complete&&(changed||(ready&&!finalPrepared))){
    if(!ready&&ms-lastRebuild<180)return;

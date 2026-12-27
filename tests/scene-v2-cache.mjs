@@ -31,6 +31,9 @@ assert.equal(render().drawCalls,1);
 records[0].visible=false;
 render();
 assert.equal(draws.includes(records[0].element),false);
+backend.resetRetention();
+assert.equal(backend.cacheStats().pixels,0);
+render();render();render();assert.equal(render().drawCalls,1);
 backend.dispose();
 assert.equal(backend.cacheStats().pixels,0);
 
