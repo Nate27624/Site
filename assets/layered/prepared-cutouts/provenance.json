@@ -1,6 +1,6 @@
 {
   "sources": {
-    "src/engine/render/prepared-cutout-art.js": "777e487cc42683137dbad96a1cb54cc0ae79a4fc77113760ecf26572c9e2e095",
+    "src/engine/render/prepared-cutout-art.js": "6309c0b7bb2dea53ce0a30d3de84f4e3d9b4b49e455ceb02cfc2aa2d74194a6c",
     "assets/layered/realm-concept.webp": "9259ddd173fd6cd80aa5cbba6a811a7193b599c8fcd78f0a0afd493540cbdbc8",
     "assets/layered/accent-atlas.webp": "f5330f13a577c13fe7fc22ce17226c49d07456efd6320d8b47291fc850a8bfa6",
     "assets/layered/prepared-furniture/stair-rail-left.png": "7579a2c6c03128c63b79a637111c24e4e78320100eb5082839fa6d331ec85bd9",
@@ -8,7 +8,9 @@
   },
   "asset": {
     "name": "atlas.png",
+    "nativeEncodedBytes": 359765,
     "encodedBytes": 315635,
+    "rgbaSha256": "545cfa52176313133d5bee0164f031f8d442c38cd7ea6dc113d4671721b9ce63",
     "sha256": "617d2b2542c69d9dfb620c84b8a190eaf9ba1543b3c1be849df50b6e4bb5f7b4",
     "size": [
       512,
@@ -121,8 +123,6 @@
         "differentChannels": 0,
         "maxDelta": 0
       }
-    },
-    "nativeEncodedBytes": 359765,
-    "rgbaSha256": "545cfa52176313133d5bee0164f031f8d442c38cd7ea6dc113d4671721b9ce63"
+    }
   }
 }

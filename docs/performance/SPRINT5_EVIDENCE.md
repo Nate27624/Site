@@ -658,3 +658,38 @@ outside actual opening, context loss restores source visibility.
 These are isolated hosted SwiftShader proof and completion timings,
 not whole-world physical Windows measurements. Reject default,
 preserve original art. No deployment.
+
+### CPU-backed copies: candidate qualification against clean rotation
+
+Three complete counterbalanced cold/warm scene-backing visits on
+the hosted Windows-shaped run, compared CPU cutout runtime
+`383e47980e0d` against clean rotation `f16ed062daf1`:
+
+| Median | clean cold | CPU cutout cold | clean warm | CPU cutout warm |
+| --- | ---: | ---: | ---: | ---: |
+| Scene painted | 7018ms | 4495ms | 2355ms | 2034ms |
+| GPU active | 10574ms | 8652ms | 5166ms | 5181ms |
+| Kitchen | 2495ms | 2128ms | 822ms | 785ms |
+| Targeted readbacks | 4068ms | 0 | 1241ms | 0 |
+| Startup callback p95 | 933ms | 417ms | 233ms | 267ms |
+| Worst callback gap | 1383ms | 1500ms | 583ms | 500ms |
+| Longest main task | 1362ms | 1018ms | 573ms | 429ms |
+
+All six prepared visits used all eight exact tiles and eliminated the
+seven targeted readbacks. The colder startup is meaningfully faster
+on this host and warm largest gap improved (unlike the earlier
+non-CPU-copy variant); warm GPU-ready flat and cold largest gap
+slightly worse. Full correctness: actual baseline room canvas pixels,
+native/missing fallback, 17 trusted interactions with scene backing,
+four viewport/touch/fullscreen/context-loss cases, staged production
+smoke, no-WebGL fallback all pass. Actual physical-size same-pose
+scene backing: mean1.3627/255, >10 3.5023%, zero errors and hidden
+sources restored. Strict global visual gate remains open.
+
+The median moving rate vs clean was broadly comparable (5.90→6.00/s)
+but callback and input tails mildly worse in software. Preserve as
+isolated release-test candidate, do not claim 60 FPS or promote it as
+a proven universal default. Physical feedback is needed. Existing
+preview routes/main unchanged. Raw
+`results/retained-cutout-cpu-startup-20261227.json` and
+`results/retained-cutout-cpu-same-pose-20261227.json`.

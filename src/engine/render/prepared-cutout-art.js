@@ -75,5 +75,8 @@ export function paintPreparedCutout(name,images,canvas=null){
 }
 export function copyPreparedCutout(name,image,canvas=null){
  const c=target(name,canvas),[x,y,w,h]=preparedCutoutSpecs[name].box;
- canvas2D(c).drawImage(image,x,y,w,h,0,0,w,h);return c;
+ // These small immutable tiles are consumed by CPU-friendly scene sources
+ // as well as native ones. Test deliberate CPU backing for the prepared
+ // copies to avoid GPU-to-CPU synchronization during repeated drawImage.
+ canvas2D(c,{willReadFrequently:true}).drawImage(image,x,y,w,h,0,0,w,h);return c;
 }
