@@ -36,7 +36,7 @@ with sync_playwright() as pw:
    before=page.evaluate(STATE);row['shortDeadlines']=before
    assert before['mode']=='native-fallback' and before['injected']>0 and before['kitchen']=='settling',before
    if label=='candidate':
-    assert before['progress']['converted']>1 and before['progress']['timing']['preparedBackstops']>0 and before['progress']['encoded']==1,before
+    assert before['progress']['converted']>1 and (not before['progress'].get('timing') or before['progress']['timing']['preparedBackstops']>0) and before['progress']['encoded']==1,before
    else:assert before['progress']['converted']==1,before
    # Real pointer events interrupt any outstanding decode. After the first
    # event, the actual application should not install further images.

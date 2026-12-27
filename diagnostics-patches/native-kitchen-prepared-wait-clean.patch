@@ -1,0 +1,85 @@
+diff --git a/src/rooms/kitchen/kitchen-presentation-policy.js b/src/rooms/kitchen/kitchen-presentation-policy.js
+index 33277fd..35b3053 100644
+--- a/src/rooms/kitchen/kitchen-presentation-policy.js
++++ b/src/rooms/kitchen/kitchen-presentation-policy.js
+@@ -20,3 +20,10 @@ export function shouldRetainGpuKitchen({rasterScale,profile,requestedPresentatio
+ // Resizes/editor visits may temporarily show native art without a permanent
+ // renderer failure. Do not begin replacing source elements in those cases.
+ export function shouldSettleGpuKitchenFallback(state,failure){return state==='native-fallback'&&!!failure;}
++
++// Repeated short idle callbacks can reset their own timeout indefinitely.
++// Permit only already-packed asynchronous swaps after a sustained quiet
++// wait; native canvas encoding still requires the original opportunity.
++export function canPresentPreparedKitchenAfterWait({packed,waitMs,silenceMs}){
++ return packed===true&&waitMs>=1200&&silenceMs>=1200;
++}
+diff --git a/src/rooms/kitchen/kitchen-sprites.js b/src/rooms/kitchen/kitchen-sprites.js
+index 9d91641..29bc5d1 100644
+--- a/src/rooms/kitchen/kitchen-sprites.js
++++ b/src/rooms/kitchen/kitchen-sprites.js
+@@ -7,7 +7,7 @@ import {animateKitchen} from "./kitchen-legacy-motion.js";
+ import {mountBistro,loadBistroMasonry} from "./kitchen-bistro.js";
+ import {rasterScale,yieldKitchen} from "./kitchen-art.js";
+ import {loadKitchenPresentationPack,decodeKitchenPart} from './kitchen-prepared-presentation.js';
+-import {canPresentKitchenImage,canInstallDecodedKitchenImage,shouldRetainGpuKitchen,shouldSettleGpuKitchenFallback} from "./kitchen-presentation-policy.js";
++import {canPresentKitchenImage,canInstallDecodedKitchenImage,canPresentPreparedKitchenAfterWait,shouldRetainGpuKitchen,shouldSettleGpuKitchenFallback} from "./kitchen-presentation-policy.js";
+ export {createKitchen,options,animateKitchen};
+ export function splitKitchenFilter(view){
+  const room=view.querySelector('#arched-kitchen');
+@@ -149,7 +149,8 @@ async function settleKitchenArtwork({parts,root,preparation},{defer=false}={}){
+   if(globalThis.requestIdleCallback)requestIdleCallback(resolve,{timeout:defer?1200:400});
+   else setTimeout(()=>resolve({didTimeout:true,timeRemaining:()=>0}),defer?80:60);
+  });
+- async function opportunity(){
++ async function opportunity(packed=false){
++  const started=performance.now();
+   do{
+    const deadline=await idle();
+    if(!root.isConnected)return false;
+@@ -157,6 +158,7 @@ async function settleKitchenArtwork({parts,root,preparation},{defer=false}={}){
+    if(document.hidden)return false;
+    const silence=performance.now()-lastInput;
+    if(canPresentKitchenImage({idleMs:deadline.timeRemaining(),timedOut:deadline.didTimeout,silenceMs:silence}))return true;
++   if(canPresentPreparedKitchenAfterWait({packed,waitMs:performance.now()-started,silenceMs:silence}))return true;
+   }while(root.isConnected);
+   return false;
+  }
+@@ -166,7 +168,7 @@ async function settleKitchenArtwork({parts,root,preparation},{defer=false}={}){
+   // at most three small asynchronous image swaps a quiet opportunity;
+   // interrupt immediately on new input and fall back for modified art.
+   if(!packed||packedAllowance===0||!quiet()){
+-   if(!await opportunity())return false;
++   if(!await opportunity(!!packed))return false;
+    packedAllowance=packed?3:0;
+   }
+   if(packed)packedAllowance--;
+@@ -185,7 +187,7 @@ async function settleKitchenArtwork({parts,root,preparation},{defer=false}={}){
+    // image unless input resumed while its PNG was encoding/decoding.
+    if(!quiet()){
+     packedAllowance=0;
+-    if(!await opportunity()){URL.revokeObjectURL(url);return false;}
++    if(!await opportunity(!!packed)){URL.revokeObjectURL(url);return false;}
+    }
+   }
+   if(p.sprite!==c||!c.isConnected||image.naturalWidth!==c.width||image.naturalHeight!==c.height){URL.revokeObjectURL(url);progress.skipped++;continue}
+diff --git a/tests/kitchen-presentation-policy.mjs b/tests/kitchen-presentation-policy.mjs
+index af4d6d7..ce02626 100644
+--- a/tests/kitchen-presentation-policy.mjs
++++ b/tests/kitchen-presentation-policy.mjs
+@@ -1,5 +1,5 @@
+ import assert from 'node:assert/strict';
+-import {canPresentKitchenImage,canInstallDecodedKitchenImage,shouldRetainGpuKitchen,shouldSettleGpuKitchenFallback} from '../src/rooms/kitchen/kitchen-presentation-policy.js';
++import {canPresentKitchenImage,canInstallDecodedKitchenImage,canPresentPreparedKitchenAfterWait,shouldRetainGpuKitchen,shouldSettleGpuKitchenFallback} from '../src/rooms/kitchen/kitchen-presentation-policy.js';
+ const check=(idleMs,timedOut,silenceMs)=>canPresentKitchenImage({idleMs,timedOut,silenceMs});
+ assert(!check(15,false,100));assert(!check(0,true,500));assert(!check(3,false,5000));
+ assert(check(4,false,350));assert(check(0,true,1200));assert(check(10,false,5000));
+@@ -14,3 +14,9 @@ const policy={rasterScale:1,profile:{preferCanvasKitchen:true},requestedPresenta
+ assert(shouldRetainGpuKitchen(policy));assert(!shouldRetainGpuKitchen({...policy,rasterScale:2}));assert(!shouldRetainGpuKitchen({...policy,profile:null}));for(const request of ['idle','direct','canvas'])assert(!shouldRetainGpuKitchen({...policy,requestedPresentation:request}));
+ assert(shouldSettleGpuKitchenFallback('native-fallback','Accelerated WebGL2 context unavailable'));assert(!shouldSettleGpuKitchenFallback('native-fallback',null));assert(!shouldSettleGpuKitchenFallback('active','failure'));
+ console.log('Only the opt-in retained GPU presentation skips unnecessary native image conversions; permanent failure restores idle settling.');
++
++const waited=(packed,waitMs,silenceMs)=>canPresentPreparedKitchenAfterWait({packed,waitMs,silenceMs});
++assert(waited(true,1200,1200));assert(waited(true,5000,1200));
++assert(!waited(true,1199,5000));assert(!waited(true,5000,1199));
++assert(!waited(false,5000,5000));assert(!waited(undefined,5000,5000));
++console.log('Prepared-only backstop is bounded by elapsed wait and real quiet time.');

@@ -95,7 +95,7 @@ async def run(a,out,servers):
                             await page.evaluate("nativeProbePhase('settling')")
                             await page.wait_for_function("document.querySelector('#layered-stage')?.dataset.kitchenPresentation==='settled'",timeout=120000)
                             settled=await page.evaluate(state_expr)
-                            if a.require_bistro and role=='candidate':
+                            if a.require_bistro_both or (a.require_bistro and role=='candidate'):
                                 await page.wait_for_function("document.querySelector('#arched-kitchen')?.bistroCompositeStats?.().members>=15",timeout=30000)
                                 settled=await page.evaluate(state_expr)
                             row['settled']=settled
@@ -109,7 +109,9 @@ async def run(a,out,servers):
                             trace=await page.evaluate("()=>{nativeProbePhase('done');return nativeProbe}")
                             endstate=await page.evaluate(state_expr)
                             assert endstate['kitchen']=='settled' and endstate['mode']=='native-fallback' and endstate['hidden']==0,endstate
-                            if a.require_bistro:
+                            if a.require_bistro_both:
+                                assert endstate['bistro'] is not None and endstate['bistro']['members']==20 and not endstate['bistro']['failed'],endstate
+                            elif a.require_bistro:
                                 assert (endstate['bistro'] is not None and endstate['bistro']['members']>=15 and not endstate['bistro']['failed']) if role=='candidate' else endstate['bistro'] is None,endstate
                             row['endstate']=endstate
                             row.update(firstVisibleAfterCommitMs=None if trace['firstVisible'] is None else trace['firstVisible']-(early['epoch']*1000-trace['timeOrigin']),
@@ -158,7 +160,7 @@ if __name__=='__main__':
     p.add_argument('--viewport',type=int,nargs=2,default=[1536,791]);p.add_argument('--dpr',type=float,default=2.5);p.add_argument('--rounds',type=int,default=3);p.add_argument('--hz',type=int,default=12);p.add_argument('--seconds',type=float,default=6)
     p.add_argument('--baseline-query',default='batch=scene-v2-sharp-gpu&canvas2d=native')
     p.add_argument('--candidate-query',default='batch=scene-v2-sharp-gpu-composite&canvas2d=scene')
-    p.add_argument('--require-bistro',action='store_true')
+    p.add_argument('--require-bistro',action='store_true');p.add_argument('--require-bistro-both',action='store_true')
     a=p.parse_args();assert min(a.viewport)>0 and a.dpr>0 and a.rounds>0 and a.hz>0 and a.seconds>0
     roots={'baseline':a.baseline.resolve(),'candidate':a.candidate.resolve()}
     out={'artifacts':{k:artifact(v) for k,v in roots.items()},'queries':{'baseline':a.baseline_query,'candidate':a.candidate_query},'rounds':a.rounds,'hz':a.hz,'seconds':a.seconds,'viewport':a.viewport,'dpr':a.dpr,'host':platform.platform(),'forcedSoftwareGL':False,'physicalDeviceVerified':False,'settledBeforeSteady':True,'samples':[]}

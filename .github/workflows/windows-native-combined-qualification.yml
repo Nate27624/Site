@@ -1,0 +1,71 @@
+name: Windows native kitchen combined native candidate qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-native-combined-qualification.yml']
+permissions:
+  contents: read
+jobs:
+  bistro:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - name: Preserve exact checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: cpu
+          ref: 49b146855b46e4364dac669805eacc8071db0b95
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage exact preferred artifact
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+          (cd cpu && npm ci --ignore-scripts && python tools/build_site.py --output ../cpu-site) | tee _validation/build.log
+          (cd cpu && git apply --check ../diagnostics/diagnostics-patches/native-kitchen-prepared-wait-clean.patch && git apply ../diagnostics/diagnostics-patches/native-kitchen-prepared-wait-clean.patch && node tests/kitchen-presentation-policy.mjs && python tools/build_site.py --output ../guard-site) | tee _validation/guard-build.log
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path('cpu-site');info=json.loads((root/'build-info.json').read_text())
+          assert info['revision']=='e48ddd3732e8' and hashlib.sha256((root/info['main']).read_bytes()).hexdigest()=='3818c29e7269dd859c8da089c992381417cff35cad22a907e47fcadc753a4b1d'
+          root=Path('guard-site');info=json.loads((root/'build-info.json').read_text())
+          assert info['revision']=='1e24d710546a' and hashlib.sha256((root/info['main']).read_bytes()).hexdigest()=='53b3a8c53b449743e2ac45e629a005b5d21ef5e1c96cf58bbe67406c40f2db9b'
+          PY
+      - name: Controlled short-deadline starvation and trusted input
+        run: |
+          set -eo pipefail
+          python diagnostics/tools/check_native_kitchen_idle_starvation.py --baseline cpu-site --candidate guard-site --out _validation/starvation.json 2>&1 | tee _validation/starvation.log
+      - name: Native fallback paired workload (qualified bistro active both)
+        run: |
+          set -eo pipefail
+          shared='batch=scene-v2-sharp-gpu-composite&canvas2d=scene&kitchenComposite=flat'
+          python diagnostics/tools/compare_native_fallback.py --baseline cpu-site --candidate guard-site --baseline-query "$shared" --candidate-query "$shared" --require-bistro-both --rounds 3 --seconds 6 --hz 24 --out _validation/settlement.json 2>&1 | tee _validation/settlement.log
+          python - <<'PY'
+          import json
+          r=json.load(open('_validation/settlement.json'))
+          assert all(s['settled']['bistro']['members']==20 and s['endstate']['bistro']['members']==20 for s in r['samples'])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-native-combined-qualification-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
