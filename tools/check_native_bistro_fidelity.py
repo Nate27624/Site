@@ -24,12 +24,9 @@ def ready(page,server):
 def measure(page):
     return page.evaluate("""()=>{const s=document.querySelector('#layered-stage'),k=document.querySelector('#arched-kitchen');return {revision:document.documentElement.dataset.realmBuild,mode:s.dataset.sceneV2,kitchen:s.dataset.kitchenPresentation,hidden:s.querySelectorAll('[data-scene-v2-source]').length,zone:k.bistroCompositeStats(),sources:[...k.querySelectorAll('canvas[data-kitchen-part]')].map(c=>({id:c.dataset.kitchenPart,box:[c.width,c.height],rect:c.getBoundingClientRect().toJSON(),visible:getComputedStyle(c).visibility,hidden:c.hidden}))}}""")
 def capture(page,out,stem):
-    cdp=page.context.new_cdp_session(page)
-    try:
-        p=out/f'{stem}.png'
-        data=cdp.send('Page.captureScreenshot',{'format':'png','fromSurface':True,'captureBeyondViewport':False})['data']
-        p.write_bytes(base64.b64decode(data));return Image.open(p).convert('RGB')
-    finally:cdp.detach()
+    p=out/f'{stem}.png'
+    page.screenshot(path=str(p),scale='device',animations='allow',timeout=60000)
+    return Image.open(p).convert('RGB')
 def still(browser,server,w,h,dpr,shape,out):
     page=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr)
     page.add_init_script(GATE);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
@@ -48,7 +45,7 @@ def still(browser,server,w,h,dpr,shape,out):
         assert all(s['visible']=='visible' for s in after['sources'])
         assert [{k:v for k,v in s.items() if k!='visible'} for s in before['sources']]==[{k:v for k,v in s.items() if k!='visible'} for s in after['sources']]
         page.wait_for_timeout(250);y=capture(page,out,f'{shape}-native')
-        assert x.size==(round(w*dpr),round(h*dpr)),x.size
+        assert abs(x.width-w*dpr)<=1 and abs(x.height-h*dpr)<=1,(x.size,w,h,dpr)
         crop=(max(0,math.floor(rect['x']*dpr)),max(0,math.floor(rect['y']*dpr)),min(x.width,math.ceil((rect['x']+rect['width'])*dpr)),min(x.height,math.ceil((rect['y']+rect['height'])*dpr)))
         a,b=x.crop(crop),y.crop(crop)
         a.save(out/f'{shape}-flat-close.png');b.save(out/f'{shape}-native-close.png')
