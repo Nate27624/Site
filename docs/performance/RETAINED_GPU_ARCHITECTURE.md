@@ -988,3 +988,31 @@ not different Windows/Mac products. Any use of a lower budget requires
 a meaningful actual workload win and visual review; never pay for
 performance by freezing animation or again deploying a visibly grainy
 scene. Raw: `retained-quality-budget-fidelity-20261227.json`.
+
+The exact windmill-candidate artifact 6e97bcf00459 compared a 2.5M budget
+with 1.8M in three paired software-GL windows. Parked world submissions
+6.17→6.22/sec, callback p95 433→500 ms. Moving submissions 4.85→5.20/sec
+and callback p95 567→517 ms, but input p95 815→839 ms and callback median
+33→92 ms. Combined with the measurable loss of detail, this is not a
+strong enough gain to lower the selected quality. Keep 2.5M for the clean
+candidate; the two reduced-raster profiles remain research-only.
+Raw: `retained-quality-1800-workload-20261227.json`.
+
+Actual authored-paint submission profiling on artifact 6e97bcf00459
+(Windows-shaped software GL) measured 75 ms synchronous room painting
+across a 6.6-second parked window and 72 ms across a 7.8-second moving
+window, while the world published 37 draws each. Recent kitchen
+submission samples were about 0.4–0.5 ms legacy and 0.1 ms bistro.
+These are Canvas2D API **submission** times, not end-to-end GPU
+execution: the severe callback tails are not explained by synchronous
+authored JavaScript alone. Avoid optimizing cheap pose math before
+eliminating actual texture transfers and compositor stalls.
+
+Water had the largest steady native source paint submission (~0.55 ms)
+and a much larger observed initial max (~252 ms in this lab visit).
+That makes first-time pond/height-dependent waterfall preparation a
+specific next startup investigation. Further steady work should target
+actual largest texture sources, such as sky citadel, floor dial, pond
+water and portal, using original cached textures and authored state
+rather than low-FPS throttles.
+Raw: `retained-art-submission-profile-20261227.json`.

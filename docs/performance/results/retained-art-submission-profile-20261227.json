@@ -1,0 +1,932 @@
+{
+  "artifact": {
+    "revision": "6e97bcf00459",
+    "main": "src/app/main.6e97bcf00459.js",
+    "style": "src/styles/site.6e97bcf00459.css",
+    "main_sha256": "272da973170ac7e76ec8edb93f7cba384577163e31b850401cfdf0a4e70f2755",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "mode": "scene-v2-sharp-gpu-crop-lab",
+  "softwareGL": true,
+  "viewport": [
+    1536,
+    791
+  ],
+  "dpr": 2.5,
+  "phases": [
+    {
+      "phase": "parked",
+      "elapsedSeconds": 6.603390494999985,
+      "roomPaints": [
+        {
+          "id": "water",
+          "paints": 28,
+          "totalMs": 15.300000002607703,
+          "meanSubmitMs": 0.5464285715217037,
+          "pixels": 190400,
+          "allTimeMaxMs": 252.19999999925494
+        },
+        {
+          "id": "mountain-screen",
+          "paints": 30,
+          "totalMs": 10.300000002607703,
+          "meanSubmitMs": 0.3433333334202568,
+          "pixels": 2750,
+          "allTimeMaxMs": 4.199999999254942
+        },
+        {
+          "id": "table-light",
+          "paints": 19,
+          "totalMs": 3.6999999936670065,
+          "meanSubmitMs": 0.19473684177194772,
+          "pixels": 64800,
+          "allTimeMaxMs": 0.599999999627471
+        },
+        {
+          "id": "star-dial",
+          "paints": 26,
+          "totalMs": 3.399999998509884,
+          "meanSubmitMs": 0.13076923071191862,
+          "pixels": 26656,
+          "allTimeMaxMs": 0.6999999992549419
+        },
+        {
+          "id": "star-projector",
+          "paints": 26,
+          "totalMs": 2.799999998882413,
+          "meanSubmitMs": 0.10769230764932357,
+          "pixels": 18240,
+          "allTimeMaxMs": 0.6999999992549419
+        },
+        {
+          "id": "lab-core",
+          "paints": 21,
+          "totalMs": 2.5000000055879354,
+          "meanSubmitMs": 0.11904761931371122,
+          "pixels": 8505,
+          "allTimeMaxMs": 0.599999999627471
+        },
+        {
+          "id": "brass-scope",
+          "paints": 24,
+          "totalMs": 2.399999998509884,
+          "meanSubmitMs": 0.09999999993791182,
+          "pixels": 14175,
+          "allTimeMaxMs": 0.5
+        },
+        {
+          "id": "pond-petals",
+          "paints": 26,
+          "totalMs": 2.2999999970197678,
+          "meanSubmitMs": 0.08846153834691414,
+          "pixels": 22878,
+          "allTimeMaxMs": 0.40000000037252903
+        },
+        {
+          "id": "lab-tools",
+          "paints": 25,
+          "totalMs": 2.1999999955296516,
+          "meanSubmitMs": 0.08799999982118606,
+          "pixels": 8910,
+          "allTimeMaxMs": 0.6999999992549419
+        },
+        {
+          "id": "star-beam",
+          "paints": 19,
+          "totalMs": 2.1999999936670065,
+          "meanSubmitMs": 0.11578947335089508,
+          "pixels": 11508,
+          "allTimeMaxMs": 0.30000000074505806
+        },
+        {
+          "id": "garden-lamps",
+          "paints": 21,
+          "totalMs": 2.000000001862645,
+          "meanSubmitMs": 0.09523809532679263,
+          "pixels": 10320,
+          "allTimeMaxMs": 0.2000000011175871
+        },
+        {
+          "id": "lab-displays",
+          "paints": 24,
+          "totalMs": 1.800000000745058,
+          "meanSubmitMs": 0.07500000003104408,
+          "pixels": 7998,
+          "allTimeMaxMs": 1.200000001117587
+        },
+        {
+          "id": "tomato-bed",
+          "paints": 21,
+          "totalMs": 1.5,
+          "meanSubmitMs": 0.07142857142857142,
+          "pixels": 10875,
+          "allTimeMaxMs": 0.2000000011175871
+        },
+        {
+          "id": "herb-bed",
+          "paints": 26,
+          "totalMs": 1.300000000745058,
+          "meanSubmitMs": 0.05000000002865608,
+          "pixels": 13741,
+          "allTimeMaxMs": 0.30000000074505806
+        },
+        {
+          "id": "library-vine",
+          "paints": 24,
+          "totalMs": 1.299999998882413,
+          "meanSubmitMs": 0.054166666620100536,
+          "pixels": 4950,
+          "allTimeMaxMs": 0.7999999988824129
+        },
+        {
+          "id": "server-rack",
+          "paints": 20,
+          "totalMs": 1.199999999254942,
+          "meanSubmitMs": 0.059999999962747096,
+          "pixels": 12348,
+          "allTimeMaxMs": 0.599999999627471
+        },
+        {
+          "id": "napping-cat",
+          "paints": 26,
+          "totalMs": 1.099999999627471,
+          "meanSubmitMs": 0.04230769229336427,
+          "pixels": 1740,
+          "allTimeMaxMs": 0.40000000037252903
+        },
+        {
+          "id": "balcony-light",
+          "paints": 19,
+          "totalMs": 1.0999999977648258,
+          "meanSubmitMs": 0.05789473672446452,
+          "pixels": 6004,
+          "allTimeMaxMs": 0.2999999988824129
+        },
+        {
+          "id": "library-dust",
+          "paints": 21,
+          "totalMs": 1.0000000018626451,
+          "meanSubmitMs": 0.047619047707745006,
+          "pixels": 16274,
+          "allTimeMaxMs": 0.2000000011175871
+        },
+        {
+          "id": "east-isle",
+          "paints": 19,
+          "totalMs": 1.0,
+          "meanSubmitMs": 0.05263157894736842,
+          "pixels": 9401,
+          "allTimeMaxMs": 0.19999999925494194
+        },
+        {
+          "id": "lab-puppy",
+          "paints": 24,
+          "totalMs": 0.9999999981373549,
+          "meanSubmitMs": 0.041666666589056454,
+          "pixels": 3072,
+          "allTimeMaxMs": 0.2000000011175871
+        },
+        {
+          "id": "stair-lamp",
+          "paints": 25,
+          "totalMs": 0.9000000059604645,
+          "meanSubmitMs": 0.03600000023841858,
+          "pixels": 6004,
+          "allTimeMaxMs": 0.30000000074505806
+        },
+        {
+          "id": "study-lamp",
+          "paints": 20,
+          "totalMs": 0.900000000372529,
+          "meanSubmitMs": 0.04500000001862645,
+          "pixels": 2688,
+          "allTimeMaxMs": 0.2000000011175871
+        },
+        {
+          "id": "thruster",
+          "paints": 24,
+          "totalMs": 0.900000000372529,
+          "meanSubmitMs": 0.03750000001552204,
+          "pixels": 78518,
+          "allTimeMaxMs": 1.6000000014901161
+        },
+        {
+          "id": "desk-mug",
+          "paints": 24,
+          "totalMs": 0.8999999985098839,
+          "meanSubmitMs": 0.03749999993791183,
+          "pixels": 1260,
+          "allTimeMaxMs": 1.199999999254942
+        },
+        {
+          "id": "pond-lamp",
+          "paints": 18,
+          "totalMs": 0.8000000044703484,
+          "meanSubmitMs": 0.04444444469279713,
+          "pixels": 5796,
+          "allTimeMaxMs": 2
+        },
+        {
+          "id": "study-palm",
+          "paints": 25,
+          "totalMs": 0.7000000029802322,
+          "meanSubmitMs": 0.02800000011920929,
+          "pixels": 3328,
+          "allTimeMaxMs": 0.19999999925494194
+        },
+        {
+          "id": "west-isle",
+          "paints": 20,
+          "totalMs": 0.7000000011175871,
+          "meanSubmitMs": 0.03500000005587935,
+          "pixels": 16150,
+          "allTimeMaxMs": 0.7999999988824129
+        },
+        {
+          "id": "sakura-isle",
+          "paints": 18,
+          "totalMs": 0.6999999992549419,
+          "meanSubmitMs": 0.03888888884749678,
+          "pixels": 18326,
+          "allTimeMaxMs": 0.19999999925494194
+        },
+        {
+          "id": "lab-ivy",
+          "paints": 25,
+          "totalMs": 0.6999999992549419,
+          "meanSubmitMs": 0.027999999970197677,
+          "pixels": 1482,
+          "allTimeMaxMs": 0.30000000074505806
+        },
+        {
+          "id": "balcony-palm",
+          "paints": 20,
+          "totalMs": 0.6999999992549419,
+          "meanSubmitMs": 0.034999999962747094,
+          "pixels": 6889,
+          "allTimeMaxMs": 0.19999999925494194
+        },
+        {
+          "id": "sky-city",
+          "paints": 19,
+          "totalMs": 0.6000000033527613,
+          "meanSubmitMs": 0.03157894754488217,
+          "pixels": 24420,
+          "allTimeMaxMs": 1
+        },
+        {
+          "id": "lab-scope",
+          "paints": 20,
+          "totalMs": 0.599999999627471,
+          "meanSubmitMs": 0.029999999981373548,
+          "pixels": 1426,
+          "allTimeMaxMs": 0.30000000074505806
+        },
+        {
+          "id": "sun-banner",
+          "paints": 24,
+          "totalMs": 0.5999999977648258,
+          "meanSubmitMs": 0.024999999906867743,
+          "pixels": 11218,
+          "allTimeMaxMs": 0.2000000011175871
+        },
+        {
+          "id": "library-ivy",
+          "paints": 26,
+          "totalMs": 0.5000000018626451,
+          "meanSubmitMs": 0.01923076930240943,
+          "pixels": 3478,
+          "allTimeMaxMs": 0.2999999988824129
+        },
+        {
+          "id": "desk-succulent",
+          "paints": 25,
+          "totalMs": 0.5000000018626451,
+          "meanSubmitMs": 0.020000000074505805,
+          "pixels": 782,
+          "allTimeMaxMs": 0.599999999627471
+        },
+        {
+          "id": "reading-lamp",
+          "paints": 19,
+          "totalMs": 0.5,
+          "meanSubmitMs": 0.02631578947368421,
+          "pixels": 4620,
+          "allTimeMaxMs": 0.2000000011175871
+        },
+        {
+          "id": "cabinet-globe",
+          "paints": 19,
+          "totalMs": 0.5,
+          "meanSubmitMs": 0.02631578947368421,
+          "pixels": 5640,
+          "allTimeMaxMs": 0.19999999925494194
+        },
+        {
+          "id": "garden-trail",
+          "paints": 20,
+          "totalMs": 0.5,
+          "meanSubmitMs": 0.025,
+          "pixels": 7171,
+          "allTimeMaxMs": 2135.199999999255
+        },
+        {
+          "id": "cat-dreams",
+          "paints": 21,
+          "totalMs": 0.40000000037252903,
+          "meanSubmitMs": 0.019047619065358526,
+          "pixels": 2640,
+          "allTimeMaxMs": 0.30000000074505806
+        },
+        {
+          "id": "desk-lamp",
+          "paints": 20,
+          "totalMs": 0.3999999985098839,
+          "meanSubmitMs": 0.019999999925494193,
+          "pixels": 6438,
+          "allTimeMaxMs": 0.10000000149011612
+        },
+        {
+          "id": "tea-light",
+          "paints": 21,
+          "totalMs": 0.2000000011175871,
+          "meanSubmitMs": 0.009523809577027956,
+          "pixels": 4002,
+          "allTimeMaxMs": 0.599999999627471
+        },
+        {
+          "id": "open-journal",
+          "paints": 24,
+          "totalMs": 0.19999999925494194,
+          "meanSubmitMs": 0.008333333302289248,
+          "pixels": 10282,
+          "allTimeMaxMs": 5.199999999254942
+        },
+        {
+          "id": "hanging-pot",
+          "paints": 21,
+          "totalMs": 0.19999999925494194,
+          "meanSubmitMs": 0.009523809488330568,
+          "pixels": 1521,
+          "allTimeMaxMs": 0.3999999985098839
+        },
+        {
+          "id": "garden-blooms",
+          "paints": 25,
+          "totalMs": 0.09999999962747097,
+          "meanSubmitMs": 0.003999999985098839,
+          "pixels": 6693,
+          "allTimeMaxMs": 0.30000000074505806
+        }
+      ],
+      "totalAuthoredSubmitMs": 75.09999999962747,
+      "kitchenLastSample": [
+        {
+          "id": "kitchen-sprites",
+          "effectMs": "0.40",
+          "paintMs": "0.10"
+        }
+      ],
+      "schedulerLast": {
+        "budget": 4,
+        "due": 52,
+        "painted": 49,
+        "ms": 4
+      },
+      "worldDraws": 37,
+      "uploadPixelsPerWorldDraw": 306875.0,
+      "gpuTopSources": [
+        {
+          "id": "layered-pond-surface",
+          "label": "layered-pond-surface",
+          "count": 40,
+          "pixels": 1697657
+        },
+        {
+          "id": "scene-v2-37",
+          "label": "portal-vortex",
+          "count": 43,
+          "pixels": 1169718
+        },
+        {
+          "id": "layered-star-dial",
+          "label": "star-dial",
+          "count": 38,
+          "pixels": 1012928
+        },
+        {
+          "id": "room/lounge/table-light",
+          "label": "table-light",
+          "count": 29,
+          "pixels": 820800
+        },
+        {
+          "id": "layered-desk-monitor-ink",
+          "label": "layered-desk-monitor-ink",
+          "count": 29,
+          "pixels": 713586
+        },
+        {
+          "id": "scene-v2-152",
+          "label": "gateway-ivy",
+          "count": 44,
+          "pixels": 684420
+        },
+        {
+          "id": "layered-sky-city",
+          "label": "sky-city",
+          "count": 28,
+          "pixels": 683760
+        },
+        {
+          "id": "room/exterior/thruster",
+          "label": "thruster",
+          "count": 35,
+          "pixels": 641558
+        },
+        {
+          "id": "layered-library-dust",
+          "label": "library-dust",
+          "count": 31,
+          "pixels": 504494
+        },
+        {
+          "id": "layered-sakura-isle",
+          "label": "sakura-isle",
+          "count": 27,
+          "pixels": 494802
+        },
+        {
+          "id": "layered-west-isle",
+          "label": "west-isle",
+          "count": 30,
+          "pixels": 484500
+        },
+        {
+          "id": "layered-brass-scope",
+          "label": "brass-scope",
+          "count": 34,
+          "pixels": 481950
+        }
+      ],
+      "errors": []
+    },
+    {
+      "phase": "moving",
+      "elapsedSeconds": 7.781750635000208,
+      "roomPaints": [
+        {
+          "id": "water",
+          "paints": 28,
+          "totalMs": 15.600000005215406,
+          "meanSubmitMs": 0.5571428573291216,
+          "pixels": 190400,
+          "allTimeMaxMs": 252.19999999925494
+        },
+        {
+          "id": "server-rack",
+          "paints": 20,
+          "totalMs": 4.600000003352761,
+          "meanSubmitMs": 0.23000000016763805,
+          "pixels": 12348,
+          "allTimeMaxMs": 3.300000000745058
+        },
+        {
+          "id": "sakura-isle",
+          "paints": 18,
+          "totalMs": 4.600000001490116,
+          "meanSubmitMs": 0.25555555563833976,
+          "pixels": 18326,
+          "allTimeMaxMs": 4.099999999627471
+        },
+        {
+          "id": "mountain-screen",
+          "paints": 28,
+          "totalMs": 4.500000001862645,
+          "meanSubmitMs": 0.16071428578080876,
+          "pixels": 2750,
+          "allTimeMaxMs": 4.199999999254942
+        },
+        {
+          "id": "table-light",
+          "paints": 22,
+          "totalMs": 3.399999998509884,
+          "meanSubmitMs": 0.154545454477722,
+          "pixels": 64800,
+          "allTimeMaxMs": 0.599999999627471
+        },
+        {
+          "id": "star-dial",
+          "paints": 25,
+          "totalMs": 2.999999998137355,
+          "meanSubmitMs": 0.11999999992549419,
+          "pixels": 26656,
+          "allTimeMaxMs": 0.6999999992549419
+        },
+        {
+          "id": "lab-core",
+          "paints": 22,
+          "totalMs": 2.599999997764826,
+          "meanSubmitMs": 0.11818181808021935,
+          "pixels": 8505,
+          "allTimeMaxMs": 0.599999999627471
+        },
+        {
+          "id": "lab-tools",
+          "paints": 25,
+          "totalMs": 2.4000000078231096,
+          "meanSubmitMs": 0.09600000031292438,
+          "pixels": 8910,
+          "allTimeMaxMs": 0.6999999992549419
+        },
+        {
+          "id": "herb-bed",
+          "paints": 26,
+          "totalMs": 2.400000002235174,
+          "meanSubmitMs": 0.09230769239366055,
+          "pixels": 13741,
+          "allTimeMaxMs": 1.400000000372529
+        },
+        {
+          "id": "pond-lamp",
+          "paints": 18,
+          "totalMs": 2.100000001490116,
+          "meanSubmitMs": 0.11666666674945089,
+          "pixels": 5796,
+          "allTimeMaxMs": 2
+        },
+        {
+          "id": "star-projector",
+          "paints": 25,
+          "totalMs": 2.0999999940395355,
+          "meanSubmitMs": 0.08399999976158141,
+          "pixels": 18240,
+          "allTimeMaxMs": 0.6999999992549419
+        },
+        {
+          "id": "star-beam",
+          "paints": 20,
+          "totalMs": 1.7999999970197678,
+          "meanSubmitMs": 0.08999999985098839,
+          "pixels": 11508,
+          "allTimeMaxMs": 0.599999999627471
+        },
+        {
+          "id": "pond-petals",
+          "paints": 25,
+          "totalMs": 1.7999999951571226,
+          "meanSubmitMs": 0.07199999980628491,
+          "pixels": 22878,
+          "allTimeMaxMs": 0.40000000037252903
+        },
+        {
+          "id": "brass-scope",
+          "paints": 21,
+          "totalMs": 1.7000000029802322,
+          "meanSubmitMs": 0.08095238109429677,
+          "pixels": 14175,
+          "allTimeMaxMs": 0.5
+        },
+        {
+          "id": "napping-cat",
+          "paints": 25,
+          "totalMs": 1.3999999985098839,
+          "meanSubmitMs": 0.055999999940395354,
+          "pixels": 1740,
+          "allTimeMaxMs": 0.40000000037252903
+        },
+        {
+          "id": "garden-lamps",
+          "paints": 20,
+          "totalMs": 1.300000000745058,
+          "meanSubmitMs": 0.0650000000372529,
+          "pixels": 10320,
+          "allTimeMaxMs": 0.2000000011175871
+        },
+        {
+          "id": "desk-mug",
+          "paints": 21,
+          "totalMs": 1.099999999627471,
+          "meanSubmitMs": 0.052380952363212906,
+          "pixels": 1260,
+          "allTimeMaxMs": 1.199999999254942
+        },
+        {
+          "id": "thruster",
+          "paints": 24,
+          "totalMs": 1.099999999627471,
+          "meanSubmitMs": 0.04583333331781129,
+          "pixels": 78518,
+          "allTimeMaxMs": 1.6000000014901161
+        },
+        {
+          "id": "sky-city",
+          "paints": 18,
+          "totalMs": 0.9999999981373549,
+          "meanSubmitMs": 0.05555555545207527,
+          "pixels": 24420,
+          "allTimeMaxMs": 1
+        },
+        {
+          "id": "cabinet-globe",
+          "paints": 20,
+          "totalMs": 0.9000000022351742,
+          "meanSubmitMs": 0.04500000011175871,
+          "pixels": 5640,
+          "allTimeMaxMs": 0.19999999925494194
+        },
+        {
+          "id": "open-journal",
+          "paints": 24,
+          "totalMs": 0.900000000372529,
+          "meanSubmitMs": 0.03750000001552204,
+          "pixels": 10282,
+          "allTimeMaxMs": 5.199999999254942
+        },
+        {
+          "id": "study-lamp",
+          "paints": 20,
+          "totalMs": 0.8999999985098839,
+          "meanSubmitMs": 0.044999999925494194,
+          "pixels": 2688,
+          "allTimeMaxMs": 0.2000000011175871
+        },
+        {
+          "id": "stair-lamp",
+          "paints": 26,
+          "totalMs": 0.8000000063329935,
+          "meanSubmitMs": 0.030769231012807444,
+          "pixels": 6004,
+          "allTimeMaxMs": 0.30000000074505806
+        },
+        {
+          "id": "tomato-bed",
+          "paints": 22,
+          "totalMs": 0.7999999988824129,
+          "meanSubmitMs": 0.03636363631283695,
+          "pixels": 10875,
+          "allTimeMaxMs": 0.2000000011175871
+        },
+        {
+          "id": "desk-lamp",
+          "paints": 21,
+          "totalMs": 0.7999999988824129,
+          "meanSubmitMs": 0.03809523804201966,
+          "pixels": 6438,
+          "allTimeMaxMs": 0.10000000149011612
+        },
+        {
+          "id": "lab-displays",
+          "paints": 20,
+          "totalMs": 0.6999999992549419,
+          "meanSubmitMs": 0.034999999962747094,
+          "pixels": 7998,
+          "allTimeMaxMs": 1.200000001117587
+        },
+        {
+          "id": "library-ivy",
+          "paints": 26,
+          "totalMs": 0.6000000033527613,
+          "meanSubmitMs": 0.023076923205875434,
+          "pixels": 3478,
+          "allTimeMaxMs": 0.2999999988824129
+        },
+        {
+          "id": "west-isle",
+          "paints": 19,
+          "totalMs": 0.6000000014901161,
+          "meanSubmitMs": 0.031578947446848214,
+          "pixels": 16150,
+          "allTimeMaxMs": 0.7999999988824129
+        },
+        {
+          "id": "balcony-light",
+          "paints": 20,
+          "totalMs": 0.599999999627471,
+          "meanSubmitMs": 0.029999999981373548,
+          "pixels": 6004,
+          "allTimeMaxMs": 0.2999999988824129
+        },
+        {
+          "id": "east-isle",
+          "paints": 19,
+          "totalMs": 0.599999999627471,
+          "meanSubmitMs": 0.03157894734881426,
+          "pixels": 9401,
+          "allTimeMaxMs": 0.2000000011175871
+        },
+        {
+          "id": "cat-dreams",
+          "paints": 22,
+          "totalMs": 0.599999999627471,
+          "meanSubmitMs": 0.027272727255794136,
+          "pixels": 2640,
+          "allTimeMaxMs": 0.30000000074505806
+        },
+        {
+          "id": "study-palm",
+          "paints": 25,
+          "totalMs": 0.5999999977648258,
+          "meanSubmitMs": 0.023999999910593033,
+          "pixels": 3328,
+          "allTimeMaxMs": 0.19999999925494194
+        },
+        {
+          "id": "lab-puppy",
+          "paints": 24,
+          "totalMs": 0.5000000018626451,
+          "meanSubmitMs": 0.02083333341094355,
+          "pixels": 3072,
+          "allTimeMaxMs": 0.2000000011175871
+        },
+        {
+          "id": "garden-blooms",
+          "paints": 21,
+          "totalMs": 0.5000000018626451,
+          "meanSubmitMs": 0.023809523898221198,
+          "pixels": 6693,
+          "allTimeMaxMs": 0.30000000074505806
+        },
+        {
+          "id": "sun-banner",
+          "paints": 20,
+          "totalMs": 0.4000000022351742,
+          "meanSubmitMs": 0.02000000011175871,
+          "pixels": 11218,
+          "allTimeMaxMs": 0.2000000011175871
+        },
+        {
+          "id": "reading-lamp",
+          "paints": 17,
+          "totalMs": 0.3999999985098839,
+          "meanSubmitMs": 0.023529411677051994,
+          "pixels": 4620,
+          "allTimeMaxMs": 0.2000000011175871
+        },
+        {
+          "id": "library-dust",
+          "paints": 20,
+          "totalMs": 0.3999999985098839,
+          "meanSubmitMs": 0.019999999925494193,
+          "pixels": 16274,
+          "allTimeMaxMs": 0.2000000011175871
+        },
+        {
+          "id": "hanging-pot",
+          "paints": 22,
+          "totalMs": 0.3000000026077032,
+          "meanSubmitMs": 0.013636363754895601,
+          "pixels": 1521,
+          "allTimeMaxMs": 0.3999999985098839
+        },
+        {
+          "id": "tea-light",
+          "paints": 20,
+          "totalMs": 0.2999999988824129,
+          "meanSubmitMs": 0.014999999944120646,
+          "pixels": 4002,
+          "allTimeMaxMs": 0.599999999627471
+        },
+        {
+          "id": "library-vine",
+          "paints": 21,
+          "totalMs": 0.2000000011175871,
+          "meanSubmitMs": 0.009523809577027956,
+          "pixels": 4950,
+          "allTimeMaxMs": 0.7999999988824129
+        },
+        {
+          "id": "lab-scope",
+          "paints": 20,
+          "totalMs": 0.19999999925494194,
+          "meanSubmitMs": 0.009999999962747096,
+          "pixels": 1426,
+          "allTimeMaxMs": 0.30000000074505806
+        },
+        {
+          "id": "desk-succulent",
+          "paints": 20,
+          "totalMs": 0.19999999925494194,
+          "meanSubmitMs": 0.009999999962747096,
+          "pixels": 782,
+          "allTimeMaxMs": 4.099999999627471
+        },
+        {
+          "id": "balcony-palm",
+          "paints": 20,
+          "totalMs": 0.19999999925494194,
+          "meanSubmitMs": 0.009999999962747096,
+          "pixels": 6889,
+          "allTimeMaxMs": 0.19999999925494194
+        },
+        {
+          "id": "garden-trail",
+          "paints": 20,
+          "totalMs": 0.19999999925494194,
+          "meanSubmitMs": 0.009999999962747096,
+          "pixels": 7171,
+          "allTimeMaxMs": 2135.199999999255
+        },
+        {
+          "id": "lab-ivy",
+          "paints": 20,
+          "totalMs": 0.10000000149011612,
+          "meanSubmitMs": 0.005000000074505806,
+          "pixels": 1482,
+          "allTimeMaxMs": 0.30000000074505806
+        }
+      ],
+      "totalAuthoredSubmitMs": 71.80000001378357,
+      "kitchenLastSample": [
+        {
+          "id": "kitchen-sprites",
+          "effectMs": "0.50",
+          "paintMs": "0.10"
+        }
+      ],
+      "schedulerLast": {
+        "budget": 3.5,
+        "due": 52,
+        "painted": 8,
+        "ms": 4
+      },
+      "worldDraws": 37,
+      "uploadPixelsPerWorldDraw": 303006.1891891892,
+      "gpuTopSources": [
+        {
+          "id": "layered-pond-surface",
+          "label": "layered-pond-surface",
+          "count": 73,
+          "pixels": 3082436
+        },
+        {
+          "id": "scene-v2-37",
+          "label": "portal-vortex",
+          "count": 77,
+          "pixels": 2071704
+        },
+        {
+          "id": "layered-star-dial",
+          "label": "star-dial",
+          "count": 67,
+          "pixels": 1785952
+        },
+        {
+          "id": "room/lounge/table-light",
+          "label": "table-light",
+          "count": 54,
+          "pixels": 1495800
+        },
+        {
+          "id": "scene-v2-152",
+          "label": "gateway-ivy",
+          "count": 81,
+          "pixels": 1259955
+        },
+        {
+          "id": "layered-sky-city",
+          "label": "sky-city",
+          "count": 50,
+          "pixels": 1221000
+        },
+        {
+          "id": "layered-desk-monitor-ink",
+          "label": "layered-desk-monitor-ink",
+          "count": 52,
+          "pixels": 1219103
+        },
+        {
+          "id": "room/exterior/thruster",
+          "label": "thruster",
+          "count": 63,
+          "pixels": 1105238
+        },
+        {
+          "id": "layered-herb-bed",
+          "label": "herb-bed",
+          "count": 65,
+          "pixels": 893165
+        },
+        {
+          "id": "layered-sakura-isle",
+          "label": "sakura-isle",
+          "count": 48,
+          "pixels": 879648
+        },
+        {
+          "id": "layered-library-dust",
+          "label": "library-dust",
+          "count": 54,
+          "pixels": 878796
+        },
+        {
+          "id": "layered-west-isle",
+          "label": "west-isle",
+          "count": 52,
+          "pixels": 839800
+        }
+      ],
+      "errors": []
+    }
+  ]
+}
