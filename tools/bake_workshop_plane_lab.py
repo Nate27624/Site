@@ -20,7 +20,7 @@ bands=[['lab-lining','lab-mat'],['lab-vials'],['lab-bin','lab-shadow','lab-drawe
 assert fixed==set(sum(bands,[]))
 assert all([ids.index(i) for i in b]==list(range(ids.index(b[0]),ids.index(b[-1])+1)) for b in bands)
 asset_dir=a.root/'workshop-plane-lab';asset_dir.mkdir(exist_ok=False)
-out={'artifact':info,'physicalDeviceVerified':False,'proof':'offline plates, one manually refreshed output; no runtime adapter','static':sorted(fixed),'samples':[]}
+out={'artifact':info,'physicalDeviceVerified':False,'proof':'offline plates, one manually refreshed output, 3x offline plates and CSS snapped registration; no runtime adapter','static':sorted(fixed),'samples':[]}
 
 # CSS placement is authored in percentages. Prove independent of viewport.
 GEOMETRY="""ids=>{const stage=document.querySelector('#layered-stage'),s=stage.getBoundingClientRect(),rect=e=>e.getBoundingClientRect();return ids.map(id=>{const e=document.getElementById('layered-'+id),r=rect(e),c=getComputedStyle(e),unit=(v,n)=>Number.parseFloat(v)*n/100;
@@ -30,7 +30,7 @@ GEOMETRY="""ids=>{const stage=document.querySelector('#layered-stage'),s=stage.g
  if(Math.max(Math.abs((r.left-s.left)*1344/s.width-box[0]),Math.abs((r.top-s.top)*756/s.height-box[1]),Math.abs(r.width*1344/s.width-box[2]),Math.abs(r.height*756/s.height-box[3]))>.15)throw Error(id+' layout mismatch');
  return {id,box,z:Number(c.zIndex),width:e.width,height:e.height,rect:r.toJSON(),visibility:e.style.visibility};});}"""
 BAKE="""({bands,rows})=>{const by=new Map(rows.map(r=>[r.id,r]));return bands.map(ids=>{const rs=ids.map(id=>by.get(id)),l=Math.floor(Math.min(...rs.map(r=>r.box[0]))),t=Math.floor(Math.min(...rs.map(r=>r.box[1]))),r=Math.ceil(Math.max(...rs.map(r=>r.box[0]+r.box[2]))),b=Math.ceil(Math.max(...rs.map(r=>r.box[1]+r.box[3])));
- const c=document.createElement('canvas');c.width=r-l;c.height=b-t;const g=c.getContext('2d');for(const row of rs){const [x,y,w,h]=row.box;g.drawImage(document.getElementById('layered-'+row.id),x-l,y-t,w,h)}return {ids,box:[l,t,r-l,b-t],png:c.toDataURL('image/png')};});}"""
+ const c=document.createElement('canvas');c.width=(r-l)*3;c.height=(b-t)*3;const g=c.getContext('2d');g.scale(3,3);for(const row of rs){const [x,y,w,h]=row.box;g.drawImage(document.getElementById('layered-'+row.id),x-l,y-t,w,h)}return {ids,box:[l,t,r-l,b-t],png:c.toDataURL('image/png')};});}"""
 FINGERPRINT="""ids=>Object.fromEntries(ids.map(id=>[id,document.getElementById('layered-'+id).toDataURL('image/png')]))"""
 def fingerprints(page):
     return {k:hashlib.sha256(base64.b64decode(v.split(',')[1])).hexdigest() for k,v in page.evaluate(FINGERPRINT,sorted(fixed)).items()}
@@ -47,7 +47,7 @@ def geometry(page):
 # The prototype renderer receives already-baked images and live dynamic source
 # canvases. No static draw on the second visit; only the four fixed PNG reads.
 COMPOSE="""async({rows,plates})=>{const s=document.querySelector('#layered-stage'),r=s.getBoundingClientRect(),d=devicePixelRatio;
- const left=Math.floor(Math.min(...rows.map(x=>x.rect.left))*d)/d,top=Math.floor(Math.min(...rows.map(x=>x.rect.top))*d)/d,right=Math.ceil(Math.max(...rows.map(x=>x.rect.right))*d)/d,bottom=Math.ceil(Math.max(...rows.map(x=>x.rect.bottom))*d)/d;
+ const left=Math.floor(Math.min(...rows.map(x=>x.rect.left))),top=Math.floor(Math.min(...rows.map(x=>x.rect.top))),right=Math.ceil(Math.max(...rows.map(x=>x.rect.right))),bottom=Math.ceil(Math.max(...rows.map(x=>x.rect.bottom)));
  const chosen=new Set(rows.map(x=>'layered-'+x.id)),min=rows[0].z,max=rows.at(-1).z;
  // A source outside this room that intersects its presentation range must
  // not be moved below the composite. Invisible elements carry no pixels.
@@ -56,11 +56,11 @@ COMPOSE="""async({rows,plates})=>{const s=document.querySelector('#layered-stage
  if(conflicts.length)throw Error('outside order barriers '+JSON.stringify(conflicts));
  const cv=document.createElement('canvas');cv.width=Math.round((right-left)*d);cv.height=Math.round((bottom-top)*d);
  Object.assign(cv.style,{position:'absolute',left:(left-r.left)+'px',top:(top-r.top)+'px',width:(right-left)+'px',height:(bottom-top)+'px',zIndex:String(max),pointerEvents:'none'});
- cv.id='offline-workshop-plane-proof';cv.setAttribute('aria-hidden','true');const g=cv.getContext('2d');g.scale(d,d);
+ cv.id='offline-workshop-plane-proof';cv.setAttribute('aria-hidden','true');const g=cv.getContext('2d');g.scale(cv.width/(right-left),cv.height/(bottom-top)); const snap=(x,y,w,h)=>{const l=Math.round(x),t=Math.round(y);return [l-left,t-top,Math.round(x+w)-l,Math.round(y+h)-t]};
  const covered=new Set(plates.flatMap(p=>p.ids));let dynamic=0,staticReads=0;
  for(const row of rows){const p=plates.find(p=>p.ids[0]===row.id);
- if(p){const im=new Image();im.src=p.url;await im.decode();const [x,y,w,h]=p.box;g.drawImage(im,r.left+x*r.width/1344-left,r.top+y*r.height/756-top,w*r.width/1344,h*r.height/756);staticReads++;}
- else if(!covered.has(row.id)){const q=row.rect;g.drawImage(document.getElementById('layered-'+row.id),q.left-left,q.top-top,q.width,q.height);dynamic++;}
+ if(p){const im=new Image();im.src=p.url;await im.decode();const [x,y,w,h]=p.box;g.drawImage(im,...snap(r.left+x*r.width/1344,r.top+y*r.height/756,w*r.width/1344,h*r.height/756));staticReads++;}
+ else if(!covered.has(row.id)){const q=row.rect;g.drawImage(document.getElementById('layered-'+row.id),...snap(q.left,q.top,q.width,q.height));dynamic++;}
  }
  document.getElementById('layered-'+rows.at(-1).id).after(cv);
  for(const row of rows)document.getElementById('layered-'+row.id).style.visibility='hidden';
@@ -79,7 +79,7 @@ try:
   manifest={'artifact':info,'fixedSourceFingerprints':hashes,'sourceGeometry':[{k:r[k] for k in ('id','box','z','width','height')} for r in baseline_rows],'plates':plates}
   (a.out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n');out['manifest']=manifest
   bake.close()
-  for name,w,h,dpr in [('windows',1536,791,2.5),('compact',1280,720,2)]:
+  for name,w,h,dpr in [('windows',1536,791,2.5),('compact',1280,720,2),('zoom-proxy',1396,719,2.75)]:
    page=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr);page.add_init_script(GATE);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
    try:
     ready(page,server)
@@ -100,10 +100,15 @@ try:
      l,t,r,b=result['box'];crop=(max(0,math.floor(l*dpr)),max(0,math.floor(t*dpr)),min(x.width,math.ceil(r*dpr)),min(x.height,math.ceil(b*dpr)))
      cx,cy=x.crop(crop),y.crop(crop);cx.save(a.out/f'{name}-{pose}-native-close.png');cy.save(a.out/f'{name}-{pose}-one-close.png')
      page.evaluate(RESTORE,rows);assert geometry(page)==rows
-     row={'shape':name,'pose':pose,'viewport':[w,h,dpr],'render':result,'full':diff(x,y),'close':diff(cx,cy),'errors':errors.copy()}
+     control=page.evaluate(COMPOSE,{'rows':rows,'plates':[]})
+     assert control['dynamic']==17 and control['staticReads']==0
+     page.wait_for_timeout(180);z=capture(page,a.out,f'{name}-{pose}-control')
+     cz=z.crop(crop);cz.save(a.out/f'{name}-{pose}-control-close.png')
+     page.evaluate(RESTORE,rows);assert geometry(page)==rows
+     row={'shape':name,'pose':pose,'viewport':[w,h,dpr],'render':result,'full':diff(x,y),'close':diff(cx,cy),'controlFull':diff(x,z),'controlClose':diff(cx,cz),'offlineVsControlClose':diff(cy,cz),'errors':errors.copy()}
      out['samples'].append(row);print(row,flush=True);assert not errors,errors
      resume(page)
    finally:page.close();(a.out/'results.json').write_text(json.dumps(out,indent=2)+'\n')
   browser.close()
 finally:server.shutdown();server.server_close();(a.out/'results.json').write_text(json.dumps(out,indent=2)+'\n')
-assert len(out['samples'])==4
+assert len(out['samples'])==6

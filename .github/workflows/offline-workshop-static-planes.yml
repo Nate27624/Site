@@ -1,4 +1,4 @@
-name: Offline baked workshop static plane feasibility
+name: Offline static plane sharpness and registration
 on:
   workflow_dispatch:
   push:
@@ -47,6 +47,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: offline-workshop-static-planes-${{ github.run_attempt }}
+          name: offline-workshop-sharp-planes-${{ github.run_attempt }}
           path: _validation/
           if-no-files-found: ignore
