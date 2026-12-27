@@ -1,0 +1,106 @@
+name: Publish isolated performance beta
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-beta-preview.yml]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  beta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}beta/try/
+    steps:
+      # The live root is pinned to the exact already deployed revision.
+      # Do not change the main runtime or the original /try/ route.
+      - uses: actions/checkout@v4
+        with:
+          ref: 437766acb6b438876588564189b5f07975892765
+          path: production
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b857bf9e9a4093303164d66af1dc30e502d2362f
+          path: candidate
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build unchanged live root and exact beta artifact
+        run: |
+          (cd production && npm ci --ignore-scripts && python tools/build_site.py --output ../_site)
+          (cd candidate && npm ci --ignore-scripts && python tools/build_site.py --output ../_preview)
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json,shutil
+          root=Path('_site');preview=Path('_preview')
+          a=json.loads((root/'build-info.json').read_text())
+          b=json.loads((preview/'build-info.json').read_text())
+          assert a['revision']=='7a362467cfc5',a
+          assert hashlib.sha256((root/a['main']).read_bytes()).hexdigest()=='6d49fbceac81110bca5126256d5a97cd44007e20ee679882fbd1dceddea7b390'
+          assert hashlib.sha256((root/a['style']).read_bytes()).hexdigest()=='b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969'
+          assert b['revision']=='b05b8949e14a',b
+          assert not (root/'beta').exists()
+          shutil.copytree(preview,root/'beta')
+          assert json.loads((root/'build-info.json').read_text())==a
+          assert json.loads((root/'beta/build-info.json').read_text())==b
+          print('Root is unchanged; isolated beta is',b['revision'])
+          PY
+      - name: Verify exact beta in the nested live path
+        run: |
+          pip install -r candidate/requirements-dev.txt
+          python -m playwright install --with-deps chromium
+          python - <<'PY'
+          from functools import partial
+          from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+          from threading import Thread
+          from playwright.sync_api import sync_playwright
+          server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory='_site'))
+          Thread(target=server.serve_forever,daemon=True).start()
+          try:
+            with sync_playwright() as p:
+              browser=p.chromium.launch()
+              page=browser.new_page(viewport={'width':1536,'height':791},device_scale_factor=2.5)
+              errors=[]
+              page.on('pageerror',lambda e:errors.append(str(e)))
+              page.on('response',lambda r:errors.append(str(r.status)+' '+r.url) if r.status>=400 and not r.url.endswith('favicon.ico') else None)
+              page.goto(f'http://127.0.0.1:{server.server_port}/beta/try/',wait_until='domcontentloaded')
+              page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=90000)
+              assert page.evaluate("document.documentElement.dataset.realmBuild")=='b05b8949e14a'
+              page.mouse.move(550,400)
+              page.wait_for_function("!document.querySelector('#layered-player').hidden")
+              assert not errors,errors
+              print('Beta nested route ready, player visible, no asset/page errors:',page.url)
+              browser.close()
+          finally:
+            server.shutdown();server.server_close()
+          PY
+      - name: Refuse to overwrite any newer main revision
+        run: |
+          test "$(git -C production ls-remote origin refs/heads/main | cut -f1)" = "${{ github.sha }}"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+          name: github-pages-${{ github.run_attempt }}
+      - run: sleep 20
+      - name: Deploy exact root plus isolated beta
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
