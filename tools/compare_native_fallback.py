@@ -83,15 +83,30 @@ async def run(a,out,servers):
                             await page.goto(url,wait_until='commit',timeout=120000)
                             early=await replay(cdp,a.viewport,a.hz,a.seconds)
                             await page.wait_for_function("""()=>{const s=document.querySelector('#layered-stage');return s?.dataset.scenePainted==='true'&&['active','native-fallback'].includes(s.dataset.sceneV2)}""",timeout=120000)
-                            state=await page.evaluate("""()=>{const s=document.querySelector('#layered-stage'),mark=n=>performance.getEntriesByName(n).at(-1)?.startTime??null;return {mode:s.dataset.sceneV2,hidden:s.querySelectorAll('[data-scene-v2-source]').length,kitchen:s.dataset.kitchenPresentation,scenePainted:mark('realm-scene-painted'),kitchenPresented:mark('realm-kitchen-presented'),failure:s.sceneV2Stats?.().failure??null,revision:document.documentElement.dataset.realmBuild}}""")
+                            state_expr="""()=>{const s=document.querySelector('#layered-stage'),mark=n=>performance.getEntriesByName(n).at(-1)?.startTime??null;return {mode:s.dataset.sceneV2,hidden:s.querySelectorAll('[data-scene-v2-source]').length,kitchen:s.dataset.kitchenPresentation,scenePainted:mark('realm-scene-painted'),kitchenReady:mark('realm-kitchen-ready'),kitchenPresented:mark('realm-kitchen-presented'),nativeFallbackSettled:mark('realm-kitchen-native-fallback-settled'),progress:s.kitchenPresentationProgress??null,failure:s.sceneV2Stats?.().failure??null,revision:document.documentElement.dataset.realmBuild}}"""
+                            state=await page.evaluate(state_expr)
                             # Never silently compare retained with native.
                             row['state']=state
                             assert state['mode']=='native-fallback' and state['hidden']==0,state
+                            # The candidate initially presents existing canvas art, then
+                            # converts it when input is idle. The prior mark is
+                            # after conversion. Neither is an equivalent final
+                            # readiness marker until both native kitchens settle.
+                            await page.evaluate("nativeProbePhase('settling')")
+                            await page.wait_for_function("document.querySelector('#layered-stage')?.dataset.kitchenPresentation==='settled'",timeout=120000)
+                            settled=await page.evaluate(state_expr)
+                            row['settled']=settled
+                            assert settled['mode']=='native-fallback' and settled['hidden']==0 and settled['kitchen']=='settled',settled
+                            row['nativeKitchenSettledMs']=settled['nativeFallbackSettled'] if settled['nativeFallbackSettled'] is not None else settled['kitchenPresented']
+                            assert row['nativeKitchenSettledMs'] is not None
                             await page.evaluate("nativeProbePhase('parked')")
                             await asyncio.sleep(a.seconds)
                             await page.evaluate("nativeProbePhase('moving')")
                             moving=await replay(cdp,a.viewport,a.hz,a.seconds)
                             trace=await page.evaluate("()=>{nativeProbePhase('done');return nativeProbe}")
+                            endstate=await page.evaluate(state_expr)
+                            assert endstate['kitchen']=='settled' and endstate['mode']=='native-fallback' and endstate['hidden']==0,endstate
+                            row['endstate']=endstate
                             row.update(firstVisibleAfterCommitMs=None if trace['firstVisible'] is None else trace['firstVisible']-(early['epoch']*1000-trace['timeOrigin']),
                                        early=phase_metrics(trace,'startup',early,a.hz),parked=phase_metrics(trace,'parked',None,a.hz),
                                        moving=phase_metrics(trace,'moving',moving,a.hz),trace=trace)
@@ -114,8 +129,9 @@ def summarize(out):
             sums={'cache':cache,'role':role,'count':len(subset)}
             for phase in ('early','parked','moving'):
                 sums[phase]={key:statistics.median(v) if (v:=[r[phase][key] for r in subset if isinstance(r[phase].get(key),(int,float))]) else None for key in ('callbackP95Ms','worstGapMs','matchedSourceP95Ms','latestEventP95Ms')}
-            for key in ('scenePainted','kitchenPresented'):
+            for key in ('scenePainted','kitchenReady','kitchenPresented'):
                 values=[r['state'][key] for r in subset if r['state'].get(key) is not None];sums[key]=statistics.median(values) if values else None
+            sums['nativeKitchenSettledMs']=statistics.median([r['nativeKitchenSettledMs'] for r in subset]) if subset else None
             sums['firstVisibleAfterCommitMs']=statistics.median([r['firstVisibleAfterCommitMs'] for r in subset]) if subset else None
             summaries.append(sums)
     pairs=[]
@@ -137,7 +153,7 @@ if __name__=='__main__':
     p.add_argument('--viewport',type=int,nargs=2,default=[1536,791]);p.add_argument('--dpr',type=float,default=2.5);p.add_argument('--rounds',type=int,default=3);p.add_argument('--hz',type=int,default=12);p.add_argument('--seconds',type=float,default=6)
     a=p.parse_args();assert min(a.viewport)>0 and a.dpr>0 and a.rounds>0 and a.hz>0 and a.seconds>0
     roots={'baseline':a.baseline.resolve(),'candidate':a.candidate.resolve()}
-    out={'artifacts':{k:artifact(v) for k,v in roots.items()},'queries':{'baseline':'batch=scene-v2-sharp-gpu&canvas2d=native','candidate':'batch=scene-v2-sharp-gpu-composite&canvas2d=scene'},'rounds':a.rounds,'hz':a.hz,'seconds':a.seconds,'viewport':a.viewport,'dpr':a.dpr,'host':platform.platform(),'forcedSoftwareGL':False,'physicalDeviceVerified':False,'samples':[]}
+    out={'artifacts':{k:artifact(v) for k,v in roots.items()},'queries':{'baseline':'batch=scene-v2-sharp-gpu&canvas2d=native','candidate':'batch=scene-v2-sharp-gpu-composite&canvas2d=scene'},'rounds':a.rounds,'hz':a.hz,'seconds':a.seconds,'viewport':a.viewport,'dpr':a.dpr,'host':platform.platform(),'forcedSoftwareGL':False,'physicalDeviceVerified':False,'settledBeforeSteady':True,'samples':[]}
     a.out.parent.mkdir(parents=True,exist_ok=True)
     servers={k:server_for(v) for k,v in roots.items()}
     try:asyncio.run(run(a,out,servers))

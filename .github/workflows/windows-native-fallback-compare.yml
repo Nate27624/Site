@@ -1,4 +1,4 @@
-name: Compare ordinary production-safe native fallback on Windows
+name: Compare fully settled native fallback on Windows
 on:
   workflow_dispatch:
   push:
@@ -64,10 +64,10 @@ jobs:
       - name: Paired ordinary Chrome fallback, cold and warm
         run: |
           set -eo pipefail
-          python diagnostics/tools/compare_native_fallback.py --baseline prior-site --candidate cpu-site --rounds 3 --seconds 6 --hz 12 --out _validation/native-fallback.json | tee _validation/native-fallback.log
+          python diagnostics/tools/compare_native_fallback.py --baseline prior-site --candidate cpu-site --rounds 3 --seconds 6 --hz 24 --out _validation/native-fallback.json | tee _validation/native-fallback.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: hosted-windows-native-fallback-${{ github.run_attempt }}
+          name: hosted-windows-native-settled-fallback-${{ github.run_attempt }}
           path: _validation/
           if-no-files-found: ignore
