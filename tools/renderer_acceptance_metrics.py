@@ -87,7 +87,7 @@ def lab_checks(run):
     def at_least(label,value,limit):
         if value is None or value<limit:fail.append(f"{label}: {value} < {limit}")
     if run["errors"]:fail.append("Page errors or asset failures")
-    if not run["candidate_active"]:fail.append("Shared scene compositor not active at end")
+    if not run["candidate_active"]:fail.append("Expected presentation renderer not active at end")
     if run["fallbacks"]:fail.append("Scene returned to native fallback during real input")
     required={"trusted_motion","pond_feed","menu_open","menu_close","mug_lift","mug_return"}
     if not required<=run["interactions"].keys() or not all(run["interactions"].values()):fail.append("One or more interaction checks missing or failed")

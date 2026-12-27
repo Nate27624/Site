@@ -44,9 +44,10 @@ const compactRaster=document.documentElement.dataset.sceneRender==='light';
 const splitPond=runtimeOptions.pond==='split';
 const cropFallBody=runtimeOptions.fallbody==='crop';
 const primingMode=runtimeOptions.prime,performanceFirst=!!sceneV2Profile(runtimeOptions.batch)?.freezeAmbientOnMove;
-const revealOnPaint=performanceFirst||primingMode==='visible'||primingMode==='adaptive'||primingMode==='lazyvisible';
-const lazyContext=performanceFirst||primingMode==='lazy'||primingMode==='lazyvisible';
-const adaptivePriming=performanceFirst||primingMode==='budget'||primingMode==='adaptive';
+const nativeProgressive=primingMode==='native-progressive'&&!sceneV2Profile(runtimeOptions.batch);
+const revealOnPaint=nativeProgressive||performanceFirst||primingMode==='visible'||primingMode==='adaptive'||primingMode==='lazyvisible';
+const lazyContext=nativeProgressive||performanceFirst||primingMode==='lazy'||primingMode==='lazyvisible';
+const adaptivePriming=nativeProgressive||performanceFirst||primingMode==='budget'||primingMode==='adaptive';
 let recentInputAt=-Infinity;
 if(adaptivePriming)for(const event of ['pointermove','pointerdown','keydown'])
  stage.addEventListener(event,()=>recentInputAt=performance.now(),{passive:true});

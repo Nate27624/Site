@@ -1,0 +1,79 @@
+name: Native-quality startup A-B
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/native-quality-engineering]
+    paths: [.github/workflows/native-quality-startup.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: python tools/build_site.py --output _site
+      - run: |
+          pip install -r requirements-dev.txt
+          python -m playwright install chrome
+      - name: Native quality versus progressive startup; identical art and renderer
+        env:
+          MSYS2_ARG_CONV_EXCL: "*"
+        run: |
+          set -o pipefail
+          mkdir -p _validation
+          python tools/renderer_acceptance.py --baseline _site --candidate _site --baseline-route '/?view=full&input=frame&kitchenMasonry=baked' --candidate-route '/?view=full&input=frame&kitchenMasonry=baked&prime=native-progressive' --candidate-native --runs 2 --duration 10 --chrome-channel chrome --output _validation | tee _validation/paired.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-startup-windows
+          path: _validation/
+          if-no-files-found: ignore
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: python tools/build_site.py --output _site
+      - run: |
+          pip install -r requirements-dev.txt
+          python -m playwright install webkit
+      - name: Native sharp detail path with and without progressive startup
+        run: |
+          set -o pipefail
+          mkdir -p _validation
+          python tools/renderer_callback_diagnostic.py --baseline _site --candidate _site --baseline-route '/?view=full&render=detail&input=frame&kitchenMasonry=baked' --candidate-route '/?view=full&render=detail&input=frame&kitchenMasonry=baked&prime=native-progressive' --engine webkit --native --runs 2 --duration 10 --output _validation | tee _validation/callback.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-startup-macos
+          path: _validation/
+          if-no-files-found: ignore
