@@ -129,3 +129,43 @@ for default promotion. Raw trace archive artifact 17980855382 SHA256
 `5efa01ba8eb5ca158170c6de249ff4157244e4bd2b9da5aa47b89a2b850d4b20`.
 Compact summary in `results/hosted-windows-native-bistro-20261227.json`;
 full raw source-event/RAF traces in archive. No production change.
+
+### Coherent bistro: structural confirmation, qualification not complete
+
+[Windows run 52123346542](https://github.com/Nate27624/Site/actions/runs/52123346542)
+captured exact preferred runtime on the same host, serial native → flat
+with 72/72 scheduled signals matched each, zero duplicates, producer
+p95 16.0→21.3 ms. Both fully settled native; flat had all 20 sources
+coherently presented for the entire sample. Normalizing the raw trace:
+
+- SoftwareRenderer::DoDrawQuad: 69,739/319 → 68,694/348 display
+  draws = 218.6→197.4 quads/draw (9.7% fewer).
+- TextureLayer::PushPropertiesTo: 38,410/298 → 36,207/316
+  main commits = 128.9→114.6 pushes/commit (11.1% fewer).
+- Display::DrawAndSwap inclusive 6,044→5,978 ms over separate ~6.46 s
+  windows; script duration 0.761→0.920 s. Do not sum nested durations.
+  Instrumentation, sequential order, and software compositor limit
+  timing inference. These counts corroborate structural reduction, not
+  hardware FPS.
+
+Raw archive 17981806482 SHA256
+`dcc4eb3a99c513e9dc9f67940d86a91a6fed6c01d6bc6073485210458a7bec13`;
+compact counts in `results/hosted-windows-native-bistro-trace-20261227.json`.
+
+Same-page visual fixture [52123261776](https://github.com/Nate27624/Site/actions/runs/52123261776)
+timed out before capturing any image while attempting to settle the
+reduced-motion, frozen-clock path. Not a pixel-fidelity result. Retry
+from a genuine active normal-motion scene, pause the current CSS and
+authored pose immediately before same-page capture, then preserve the
+original source rects and restore native visibility for comparison.
+Retain the failure archive 17981666744 SHA256
+`56802daf559c2e487a4521ecfdeb9cfd9ce6f6fd796b8038600a86206e8c7a0a`.
+
+Also isolate a native-bistro ownership guard: when the selected
+whole-scene renderer is requested, permit flat bistro only after a real
+terminal native fallback with a failure reason. Never layer a native
+coherent surface under a retained active/priming world target; editor
+or nonterminal fallback is not permission. The normal unrequested
+native bistro diagnostic remains unchanged. Pure matrix and 73 units
+passed; exact lab runtime `ff557cc9bfb6`; actual context-loss and
+reduced-motion tests pending. The preferred runtime is unchanged.

@@ -1,0 +1,400 @@
+{
+  "native": {
+    "artifact": {
+      "revision": "383e47980e0d",
+      "main": "src/app/main.383e47980e0d.js",
+      "style": "src/styles/site.383e47980e0d.css",
+      "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "mode": "native",
+    "query": "view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite&canvas2d=scene",
+    "host": "Windows-2025Server-10.0.26100-SP0",
+    "viewport": [
+      1536,
+      791
+    ],
+    "dpr": 2.5,
+    "before": {
+      "mode": "native-fallback",
+      "kitchen": "settled",
+      "stats": {
+        "mode": "scene-v2-sharp-gpu-composite",
+        "scope": "full",
+        "backend": null,
+        "active": false,
+        "internalWidth": 2203,
+        "internalHeight": 1134,
+        "worldHz": 60,
+        "graphPrepares": 0,
+        "graphResizes": 0,
+        "registry": null,
+        "sourceCount": 0,
+        "visibleSources": 0,
+        "atlasPixels": 0,
+        "atlasMembers": 0,
+        "cropCount": 0,
+        "croppedPixels": 0,
+        "prime": null,
+        "retained": null,
+        "frames": 0,
+        "drawCalls": 0,
+        "uploads": 0,
+        "uploadPixels": 0,
+        "cacheBuildDraws": 0,
+        "cache": null,
+        "maxMs": 0,
+        "meanMs": 0,
+        "setupMs": 0,
+        "setupWallMs": 0,
+        "setupPhases": {
+          "probeMs": 1.3999999999650754,
+          "graphMs": 0,
+          "backendMs": 0,
+          "primeCalls": 0,
+          "primeSubmitMs": 0,
+          "maxPrimeSubmitMs": 0,
+          "backend": null
+        },
+        "readyAt": null,
+        "failure": "Accelerated WebGL2 context unavailable"
+      },
+      "hidden": 0,
+      "player": null,
+      "roomProfile": null,
+      "bistro": null,
+      "revision": "383e47980e0d"
+    },
+    "after": {
+      "mode": "native-fallback",
+      "kitchen": "settled",
+      "stats": {
+        "mode": "scene-v2-sharp-gpu-composite",
+        "scope": "full",
+        "backend": null,
+        "active": false,
+        "internalWidth": 2203,
+        "internalHeight": 1134,
+        "worldHz": 60,
+        "graphPrepares": 0,
+        "graphResizes": 0,
+        "registry": null,
+        "sourceCount": 0,
+        "visibleSources": 0,
+        "atlasPixels": 0,
+        "atlasMembers": 0,
+        "cropCount": 0,
+        "croppedPixels": 0,
+        "prime": null,
+        "retained": null,
+        "frames": 0,
+        "drawCalls": 0,
+        "uploads": 0,
+        "uploadPixels": 0,
+        "cacheBuildDraws": 0,
+        "cache": null,
+        "maxMs": 0,
+        "meanMs": 0,
+        "setupMs": 0,
+        "setupWallMs": 0,
+        "setupPhases": {
+          "probeMs": 1.3999999999650754,
+          "graphMs": 0,
+          "backendMs": 0,
+          "primeCalls": 0,
+          "primeSubmitMs": 0,
+          "maxPrimeSubmitMs": 0,
+          "backend": null
+        },
+        "readyAt": null,
+        "failure": "Accelerated WebGL2 context unavailable"
+      },
+      "hidden": 0,
+      "player": null,
+      "roomProfile": null,
+      "bistro": null,
+      "revision": "383e47980e0d"
+    },
+    "input": {
+      "scheduled": 72,
+      "producerDriftP95Ms": 16.000000000019554,
+      "matchedSourceCount": 72,
+      "missingSourceCount": 0,
+      "duplicateSourceCount": 0,
+      "unmatchedSourceCount": 0,
+      "matchedSourceP95Ms": 45.90000000002328
+    },
+    "metricsDelta": {
+      "Timestamp": 6.461034999999981,
+      "AudioHandlers": 0,
+      "AudioWorkletProcessors": 0,
+      "Documents": 0,
+      "Frames": 0,
+      "JSEventListeners": -6,
+      "LayoutObjects": -32,
+      "MediaKeySessions": 0,
+      "MediaKeys": 0,
+      "Nodes": 152,
+      "Resources": 2,
+      "ContextLifecycleStateObservers": -1,
+      "V8PerContextDatas": 0,
+      "WorkerGlobalScopes": 0,
+      "UACSSResources": 0,
+      "RTCPeerConnections": 0,
+      "ResourceFetchers": 0,
+      "AdSubframes": 0,
+      "DetachedScriptStates": 0,
+      "ArrayBufferContents": -2,
+      "LayoutCount": 290,
+      "RecalcStyleCount": 303,
+      "LayoutDuration": 0.083887,
+      "RecalcStyleDuration": 0.284072,
+      "DevToolsCommandDuration": 0.004239000000000007,
+      "ScriptDuration": 0.760922,
+      "V8CompileDuration": 0,
+      "TaskDuration": 5.03514,
+      "TaskOtherDuration": 3.90202,
+      "ThreadTime": 4.879353,
+      "ProcessTime": 6.913661000000001,
+      "JSHeapUsedSize": -540196,
+      "JSHeapTotalSize": 2621440,
+      "FirstMeaningfulPaint": 0.0,
+      "DomContentLoaded": 0.0,
+      "NavigationStart": 0.0
+    },
+    "traceEventSummary": {
+      "SoftwareRenderer::DoDrawQuad": {
+        "count": 69739,
+        "inclusiveMs": 5695.374
+      },
+      "TextureLayer::PushPropertiesTo": {
+        "count": 38410,
+        "inclusiveMs": 48.734
+      },
+      "Display::DrawAndSwap": {
+        "count": 319,
+        "inclusiveMs": 6044.477
+      },
+      "LayerTreeHost::DoUpdateLayers": {
+        "count": 298,
+        "inclusiveMs": 18.621
+      },
+      "LayerTreeHostImpl::CalculateRenderPasses": {
+        "count": 320,
+        "inclusiveMs": 55.207
+      }
+    }
+  },
+  "flat": {
+    "artifact": {
+      "revision": "383e47980e0d",
+      "main": "src/app/main.383e47980e0d.js",
+      "style": "src/styles/site.383e47980e0d.css",
+      "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "mode": "native",
+    "query": "view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite&canvas2d=scene&kitchenComposite=flat",
+    "host": "Windows-2025Server-10.0.26100-SP0",
+    "viewport": [
+      1536,
+      791
+    ],
+    "dpr": 2.5,
+    "before": {
+      "mode": "native-fallback",
+      "kitchen": "settled",
+      "stats": {
+        "mode": "scene-v2-sharp-gpu-composite",
+        "scope": "full",
+        "backend": null,
+        "active": false,
+        "internalWidth": 2203,
+        "internalHeight": 1134,
+        "worldHz": 60,
+        "graphPrepares": 0,
+        "graphResizes": 0,
+        "registry": null,
+        "sourceCount": 0,
+        "visibleSources": 0,
+        "atlasPixels": 0,
+        "atlasMembers": 0,
+        "cropCount": 0,
+        "croppedPixels": 0,
+        "prime": null,
+        "retained": null,
+        "frames": 0,
+        "drawCalls": 0,
+        "uploads": 0,
+        "uploadPixels": 0,
+        "cacheBuildDraws": 0,
+        "cache": null,
+        "maxMs": 0,
+        "meanMs": 0,
+        "setupMs": 0,
+        "setupWallMs": 0,
+        "setupPhases": {
+          "probeMs": 1.400000000023283,
+          "graphMs": 0,
+          "backendMs": 0,
+          "primeCalls": 0,
+          "primeSubmitMs": 0,
+          "maxPrimeSubmitMs": 0,
+          "backend": null
+        },
+        "readyAt": null,
+        "failure": "Accelerated WebGL2 context unavailable"
+      },
+      "hidden": 0,
+      "player": null,
+      "roomProfile": null,
+      "bistro": {
+        "members": 20,
+        "retainedRuns": 5,
+        "retainedMembers": 6,
+        "copies": 3464,
+        "paints": 182,
+        "failed": false,
+        "box": [
+          42,
+          118,
+          628,
+          433
+        ]
+      },
+      "revision": "383e47980e0d"
+    },
+    "after": {
+      "mode": "native-fallback",
+      "kitchen": "settled",
+      "stats": {
+        "mode": "scene-v2-sharp-gpu-composite",
+        "scope": "full",
+        "backend": null,
+        "active": false,
+        "internalWidth": 2203,
+        "internalHeight": 1134,
+        "worldHz": 60,
+        "graphPrepares": 0,
+        "graphResizes": 0,
+        "registry": null,
+        "sourceCount": 0,
+        "visibleSources": 0,
+        "atlasPixels": 0,
+        "atlasMembers": 0,
+        "cropCount": 0,
+        "croppedPixels": 0,
+        "prime": null,
+        "retained": null,
+        "frames": 0,
+        "drawCalls": 0,
+        "uploads": 0,
+        "uploadPixels": 0,
+        "cacheBuildDraws": 0,
+        "cache": null,
+        "maxMs": 0,
+        "meanMs": 0,
+        "setupMs": 0,
+        "setupWallMs": 0,
+        "setupPhases": {
+          "probeMs": 1.400000000023283,
+          "graphMs": 0,
+          "backendMs": 0,
+          "primeCalls": 0,
+          "primeSubmitMs": 0,
+          "maxPrimeSubmitMs": 0,
+          "backend": null
+        },
+        "readyAt": null,
+        "failure": "Accelerated WebGL2 context unavailable"
+      },
+      "hidden": 0,
+      "player": null,
+      "roomProfile": null,
+      "bistro": {
+        "members": 20,
+        "retainedRuns": 5,
+        "retainedMembers": 6,
+        "copies": 7188,
+        "paints": 378,
+        "failed": false,
+        "box": [
+          42,
+          118,
+          628,
+          433
+        ]
+      },
+      "revision": "383e47980e0d"
+    },
+    "input": {
+      "scheduled": 72,
+      "producerDriftP95Ms": 21.333333333302562,
+      "matchedSourceCount": 72,
+      "missingSourceCount": 0,
+      "duplicateSourceCount": 0,
+      "unmatchedSourceCount": 0,
+      "matchedSourceP95Ms": 41.100000000034925
+    },
+    "metricsDelta": {
+      "Timestamp": 6.4657889999999725,
+      "AudioHandlers": 0,
+      "AudioWorkletProcessors": 0,
+      "Documents": 0,
+      "Frames": 0,
+      "JSEventListeners": 0,
+      "LayoutObjects": 4,
+      "MediaKeySessions": 0,
+      "MediaKeys": 0,
+      "Nodes": 205,
+      "Resources": 2,
+      "ContextLifecycleStateObservers": 0,
+      "V8PerContextDatas": 0,
+      "WorkerGlobalScopes": 0,
+      "UACSSResources": 0,
+      "RTCPeerConnections": 0,
+      "ResourceFetchers": 0,
+      "AdSubframes": 0,
+      "DetachedScriptStates": 0,
+      "ArrayBufferContents": 0,
+      "LayoutCount": 305,
+      "RecalcStyleCount": 500,
+      "LayoutDuration": 0.080846,
+      "RecalcStyleDuration": 0.308374,
+      "DevToolsCommandDuration": 0.004034999999999997,
+      "ScriptDuration": 0.920085,
+      "V8CompileDuration": 0,
+      "TaskDuration": 5.130936999999999,
+      "TaskOtherDuration": 3.817597,
+      "ThreadTime": 4.981465999999999,
+      "ProcessTime": 7.042761,
+      "JSHeapUsedSize": 917896,
+      "JSHeapTotalSize": 786432,
+      "FirstMeaningfulPaint": 0.0,
+      "DomContentLoaded": 0.0,
+      "NavigationStart": 0.0
+    },
+    "traceEventSummary": {
+      "SoftwareRenderer::DoDrawQuad": {
+        "count": 68694,
+        "inclusiveMs": 5641.382
+      },
+      "TextureLayer::PushPropertiesTo": {
+        "count": 36207,
+        "inclusiveMs": 44.618
+      },
+      "Display::DrawAndSwap": {
+        "count": 348,
+        "inclusiveMs": 5978.485
+      },
+      "LayerTreeHost::DoUpdateLayers": {
+        "count": 316,
+        "inclusiveMs": 18.931
+      },
+      "LayerTreeHostImpl::CalculateRenderPasses": {
+        "count": 348,
+        "inclusiveMs": 53.414
+      }
+    }
+  }
+}
