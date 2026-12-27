@@ -17,16 +17,22 @@ IMMUTABLE=(
  'portrait','lounge-books','lab-shelf','lounge-media-bay','lounge-wii-console','lounge-snes-console'
 )
 
-def inspect(root,out):
+def inspect(root,out,channel=None,query="",expect_state=None):
     server=server_for(root)
     try:
         with sync_playwright() as pw:
-            browser=pw.chromium.launch();result={'artifact':artifact(root),'browser':browser.version,'profiles':{}}
+            browser=pw.chromium.launch(channel=channel);result={'artifact':artifact(root),'browser':browser.version,'profiles':{}}
             for profile,dpr in [('detail',2),('light',2.5)]:
                 ctx=browser.new_context(viewport={'width':1536,'height':791},device_scale_factor=dpr,reduced_motion='no-preference')
                 page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-                page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&render={profile}&input=frame&kitchenMasonry=baked&debug=1',wait_until='domcontentloaded')
+                page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&render={profile}&input=frame&kitchenMasonry=baked&debug=1&{query}',wait_until='domcontentloaded')
                 page.wait_for_function("document.querySelector('#layered-stage')?.dataset.scenePainted==='true'",timeout=90000)
+                if expect_state:
+                    page.wait_for_function("state=>document.querySelector('#layered-stage')?.dataset.sceneV2===state",arg=expect_state,timeout=120000)
+                    page.wait_for_function("document.querySelector('#layered-stage')?.dataset.kitchenPresentation==='settled'",timeout=120000)
+                state=page.evaluate("""()=>{const s=document.querySelector('#layered-stage');return {mode:s.dataset.sceneV2,kitchen:s.dataset.kitchenPresentation,hidden:s.querySelectorAll('[data-scene-v2-source]').length,failure:s.sceneV2Stats?.().failure??null,revision:document.documentElement.dataset.realmBuild}}""")
+                if expect_state=='native-fallback':
+                    assert state['mode']==expect_state and state['kitchen']=='settled' and state['hidden']==0,state
                 page.wait_for_timeout(1500)
                 first=page.evaluate("()=>JSON.parse(JSON.stringify(document.querySelector('#layered-stage').roomProfile||{}))")
                 rows=page.evaluate("""({allow,scale})=>{const stage=document.querySelector('#layered-stage'),base=stage.getBoundingClientRect(),u=1344/base.width*scale;
@@ -56,12 +62,13 @@ def inspect(root,out):
                 plan=json.loads(subprocess.run(['node','--input-type=module','-e',js],cwd=planfile.parents[2],input=json.dumps(rows),text=True,check=True,capture_output=True).stdout)
                 quiet=[dict(r,immutable=r['immutable'] or (not r['barrier'] and r['kind']=='CANVAS' and r['source'] in work and work[r['source']]['paints']==0)) for r in rows]
                 quiet_plan=json.loads(subprocess.run(['node','--input-type=module','-e',js],cwd=planfile.parents[2],input=json.dumps(quiet),text=True,check=True,capture_output=True).stdout)
-                result['profiles'][profile]={'ordered':rows,'strict_plan':plan,'quiet_plan_upper_bound':quiet_plan,'native_draw_costs':work}
+                result['profiles'][profile]={'state':state,'ordered':rows,'strict_plan':plan,'quiet_plan_upper_bound':quiet_plan,'native_draw_costs':work}
                 keys=('immutableCount','nativeCount','surfacesBefore','surfacesAfter','bandPixels')
                 print(profile,json.dumps({'strict':{k:plan[k] for k in keys},'quiet_upper_bound':{k:quiet_plan[k] for k in keys},'hot_sources':sorted(work.items(),key=lambda x:-x[1]['drawMs'])[:12]}),flush=True)
+                out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(result,indent=2)+'\n')
                 ctx.close()
             browser.close()
             out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(result,indent=2)+'\n')
     finally:server.shutdown();server.server_close()
 if __name__=='__main__':
-    p=ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();inspect(a.root.resolve(),a.output)
+    p=ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--chrome-channel');p.add_argument('--query',default='');p.add_argument('--expect-state');a=p.parse_args();inspect(a.root.resolve(),a.output,a.chrome_channel,a.query,a.expect_state)
