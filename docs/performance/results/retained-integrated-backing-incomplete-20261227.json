@@ -1,0 +1,1168 @@
+{
+  "policies": [
+    "scene",
+    "native"
+  ],
+  "system": "Linux",
+  "softwareLab": true,
+  "builds": [
+    {
+      "revision": "9e637e1a0b70",
+      "main": "src/app/main.9e637e1a0b70.js",
+      "style": "src/styles/site.9e637e1a0b70.css",
+      "main_sha256": "4cc3aa4ddc7e05aee0d5e76e9fdb6c3422f746e0a2633f2cd2844bb304cfe89d",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    {
+      "revision": "9e637e1a0b70",
+      "main": "src/app/main.9e637e1a0b70.js",
+      "style": "src/styles/site.9e637e1a0b70.css",
+      "main_sha256": "4cc3aa4ddc7e05aee0d5e76e9fdb6c3422f746e0a2633f2cd2844bb304cfe89d",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  ],
+  "seconds": 4,
+  "rounds": 2,
+  "rows": [
+    {
+      "url": "http://127.0.0.1:33801/?view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite-lab&canvas2d=scene",
+      "startup": {
+        "mode": "scene-v2-sharp-gpu-composite-lab",
+        "kind": "webgl2",
+        "world": [
+          2203,
+          1134
+        ],
+        "now": 12745.600000000035,
+        "moves": 1,
+        "visible": 4700.700000000012,
+        "lost": false,
+        "hidden": false,
+        "active": true,
+        "failure": null,
+        "kitchen": "canvas",
+        "policy": {
+          "mode": "scene",
+          "total": 467,
+          "requested": 130,
+          "actual": 139,
+          "existing": 9,
+          "pixels": 11165954,
+          "hintedPixels": 4932501,
+          "groups": {
+            "detached": {
+              "contexts": 337,
+              "requested": 0,
+              "actual": 9,
+              "pixels": 7530845
+            },
+            "scene": {
+              "contexts": 110,
+              "requested": 110,
+              "actual": 110,
+              "pixels": 3064331
+            },
+            "bistro": {
+              "contexts": 20,
+              "requested": 20,
+              "actual": 20,
+              "pixels": 570778
+            }
+          }
+        },
+        "ready": 10058,
+        "pixels": 3975081,
+        "draws": 13,
+        "backend": 945.4999999999418,
+        "uploadCount": 473,
+        "dimensions": [
+          1536,
+          791,
+          2.5
+        ],
+        "kitchenMs": 2766.4000000000233,
+        "responseMs": 567.0,
+        "worstMs": 1377.9000000000233
+      },
+      "phases": {
+        "idle": {
+          "seconds": 4.108800000000047,
+          "sent": 0,
+          "trusted": 0,
+          "travelFraction": 0,
+          "visibleAt": 4700.700000000012,
+          "lost": false,
+          "hidden": false,
+          "active": true,
+          "failure": null,
+          "worldHz": 7.301401869158796,
+          "callbackP95": 463.5,
+          "worstMs": 494.79999999998836,
+          "perDraw": {
+            "backend": 4.3900000000023285,
+            "uploadCount": 27.666666666666668,
+            "pixels": 212501.36666666667
+          }
+        },
+        "move": {
+          "seconds": 4.07,
+          "sent": 24,
+          "trusted": 24,
+          "travelFraction": 0.23960454780124413,
+          "visibleAt": 4700.700000000012,
+          "lost": false,
+          "hidden": false,
+          "active": true,
+          "failure": null,
+          "worldHz": 6.142506142506142,
+          "callbackP95": 517.5,
+          "worstMs": 576.5,
+          "perDraw": {
+            "backend": 4.999999999997672,
+            "uploadCount": 34.2,
+            "pixels": 264161.6
+          }
+        }
+      },
+      "trace": {
+        "startup": {
+          "presentation": {
+            "frames": 78,
+            "first_present_ms": 258.65,
+            "fps": 6.14,
+            "p50_ms": 78.11,
+            "p95_ms": 695.85,
+            "p99_ms": 1271.44,
+            "worst_ms": 1271.44,
+            "over_100ms": 31,
+            "under_20ms_fraction": 0.2208
+          },
+          "compositor_events": {
+            "BeginFrame": 762,
+            "DrawFrame": 117,
+            "DroppedFrame": 682
+          },
+          "input_next_presentation_proxy": {
+            "samples": 2,
+            "p95_ms": 206.81
+          },
+          "main_long_tasks": 20,
+          "main_longest_task_ms": 1374.86,
+          "trace_inclusive_cost_ms": {
+            "FunctionCall": 5039.35,
+            "Paint": 366.57,
+            "Decode Image": 327.78,
+            "Commit": 146.42,
+            "Layerize": 80.82,
+            "UpdateLayoutTree": 67.48,
+            "RasterTask": 27.74,
+            "Layout": 20.55
+          }
+        },
+        "idle": {
+          "presentation": {
+            "frames": 30,
+            "first_present_ms": 19.18,
+            "fps": 7.3,
+            "p50_ms": 36.4,
+            "p95_ms": 373.17,
+            "p99_ms": 440.41,
+            "worst_ms": 440.41,
+            "over_100ms": 13,
+            "under_20ms_fraction": 0.2759
+          },
+          "compositor_events": {
+            "BeginFrame": 247,
+            "DrawFrame": 42,
+            "DroppedFrame": 216
+          },
+          "input_next_presentation_proxy": {
+            "samples": 0,
+            "p95_ms": null
+          },
+          "main_long_tasks": 10,
+          "main_longest_task_ms": 494.34,
+          "trace_inclusive_cost_ms": {
+            "FunctionCall": 292.3,
+            "Layerize": 29.34,
+            "Paint": 23.16,
+            "UpdateLayoutTree": 22.16,
+            "Commit": 14.48,
+            "Layout": 3.09,
+            "RasterTask": 1.1,
+            "Decode Image": 0.07
+          }
+        },
+        "move": {
+          "presentation": {
+            "frames": 24,
+            "first_present_ms": 1.64,
+            "fps": 5.9,
+            "p50_ms": 165.81,
+            "p95_ms": 340.16,
+            "p99_ms": 433.75,
+            "worst_ms": 433.75,
+            "over_100ms": 13,
+            "under_20ms_fraction": 0.087
+          },
+          "compositor_events": {
+            "BeginFrame": 244,
+            "DrawFrame": 47,
+            "DroppedFrame": 216
+          },
+          "input_next_presentation_proxy": {
+            "samples": 23,
+            "p95_ms": 288.05
+          },
+          "main_long_tasks": 10,
+          "main_longest_task_ms": 575.06,
+          "trace_inclusive_cost_ms": {
+            "FunctionCall": 336.11,
+            "Paint": 48.98,
+            "UpdateLayoutTree": 44.77,
+            "Layerize": 37.9,
+            "Commit": 37.64,
+            "Layout": 12.97,
+            "RasterTask": 4.95
+          }
+        }
+      },
+      "errors": [],
+      "trial": 0,
+      "arm": 0,
+      "cache": "cold",
+      "chrome": "156.0.8078.159",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+      "features": {
+        "2d_canvas": "enabled",
+        "direct_rendering_display_compositor": "disabled_off_ok",
+        "gpu_compositing": "enabled",
+        "multiple_raster_threads": "enabled_on",
+        "opengl": "enabled_on",
+        "rasterization": "enabled",
+        "raw_draw": "disabled_off_ok",
+        "skia_graphite": "disabled_off",
+        "trees_in_viz": "disabled_off",
+        "video_decode": "enabled",
+        "video_encode": "disabled_software",
+        "vulkan": "disabled_off",
+        "webgl": "enabled",
+        "webgpu": "unavailable_software",
+        "webgpu_on_vk_via_gl_interop": "disabled_off",
+        "webnn": "disabled_off"
+      }
+    },
+    {
+      "url": "http://127.0.0.1:33801/?view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite-lab&canvas2d=scene",
+      "startup": {
+        "mode": "scene-v2-sharp-gpu-composite-lab",
+        "kind": "webgl2",
+        "world": [
+          2203,
+          1134
+        ],
+        "now": 8206.299999999988,
+        "moves": 1,
+        "visible": 2513.2999999999884,
+        "lost": false,
+        "hidden": false,
+        "active": true,
+        "failure": null,
+        "kitchen": "canvas",
+        "policy": {
+          "mode": "scene",
+          "total": 466,
+          "requested": 130,
+          "actual": 137,
+          "existing": 7,
+          "pixels": 11013892,
+          "hintedPixels": 4769687,
+          "groups": {
+            "detached": {
+              "contexts": 336,
+              "requested": 0,
+              "actual": 7,
+              "pixels": 7378783
+            },
+            "scene": {
+              "contexts": 110,
+              "requested": 110,
+              "actual": 110,
+              "pixels": 3064331
+            },
+            "bistro": {
+              "contexts": 20,
+              "requested": 20,
+              "actual": 20,
+              "pixels": 570778
+            }
+          }
+        },
+        "ready": 6002.700000000012,
+        "pixels": 3270231,
+        "draws": 10,
+        "backend": 1781.300000000163,
+        "uploadCount": 380,
+        "dimensions": [
+          1536,
+          791,
+          2.5
+        ],
+        "kitchenMs": 1300.4000000000233,
+        "responseMs": 203.09999999997672,
+        "worstMs": 953.1000000000349
+      },
+      "phases": {
+        "idle": {
+          "seconds": 4.212599999999977,
+          "sent": 0,
+          "trusted": 0,
+          "travelFraction": 0,
+          "visibleAt": 2513.2999999999884,
+          "lost": false,
+          "hidden": false,
+          "active": true,
+          "failure": null,
+          "worldHz": 6.409343398376334,
+          "callbackP95": 527.3,
+          "worstMs": 595.7999999999884,
+          "perDraw": {
+            "backend": 3.9259259259216144,
+            "uploadCount": 28.74074074074074,
+            "pixels": 223637.4814814815
+          }
+        },
+        "move": {
+          "seconds": 4.538299999999988,
+          "sent": 28,
+          "trusted": 28,
+          "travelFraction": 0.2120066695911619,
+          "visibleAt": 2513.2999999999884,
+          "lost": false,
+          "hidden": false,
+          "active": true,
+          "failure": null,
+          "worldHz": 6.610404777119203,
+          "callbackP95": 491.8,
+          "worstMs": 494.6000000000349,
+          "perDraw": {
+            "backend": 4.213333333330222,
+            "uploadCount": 30.6,
+            "pixels": 238841.23333333334
+          }
+        }
+      },
+      "trace": {
+        "startup": {
+          "presentation": {
+            "frames": 71,
+            "first_present_ms": 53.77,
+            "fps": 9.27,
+            "p50_ms": 41.65,
+            "p95_ms": 314.79,
+            "p99_ms": 1137.83,
+            "worst_ms": 1137.83,
+            "over_100ms": 22,
+            "under_20ms_fraction": 0.2571
+          },
+          "compositor_events": {
+            "BeginFrame": 459,
+            "DrawFrame": 103,
+            "DroppedFrame": 387
+          },
+          "input_next_presentation_proxy": {
+            "samples": 2,
+            "p95_ms": 178.81
+          },
+          "main_long_tasks": 15,
+          "main_longest_task_ms": 950.84,
+          "trace_inclusive_cost_ms": {
+            "FunctionCall": 3264.08,
+            "Paint": 300.67,
+            "Commit": 125.28,
+            "Decode Image": 85.67,
+            "Layerize": 83.21,
+            "UpdateLayoutTree": 65.13,
+            "RasterTask": 16.13,
+            "Layout": 9.58
+          }
+        },
+        "idle": {
+          "presentation": {
+            "frames": 27,
+            "first_present_ms": 26.73,
+            "fps": 6.41,
+            "p50_ms": 145.37,
+            "p95_ms": 390.55,
+            "p99_ms": 495.48,
+            "worst_ms": 495.48,
+            "over_100ms": 14,
+            "under_20ms_fraction": 0.1923
+          },
+          "compositor_events": {
+            "BeginFrame": 253,
+            "DrawFrame": 44,
+            "DroppedFrame": 225
+          },
+          "input_next_presentation_proxy": {
+            "samples": 0,
+            "p95_ms": null
+          },
+          "main_long_tasks": 10,
+          "main_longest_task_ms": 595.38,
+          "trace_inclusive_cost_ms": {
+            "FunctionCall": 278.41,
+            "Layerize": 31.91,
+            "Paint": 25.68,
+            "UpdateLayoutTree": 23.03,
+            "Commit": 15.76,
+            "Layout": 2.67,
+            "RasterTask": 1.31
+          }
+        },
+        "move": {
+          "presentation": {
+            "frames": 29,
+            "first_present_ms": 183.25,
+            "fps": 6.39,
+            "p50_ms": 150.28,
+            "p95_ms": 308.88,
+            "p99_ms": 315.07,
+            "worst_ms": 315.07,
+            "over_100ms": 17,
+            "under_20ms_fraction": 0.0714
+          },
+          "compositor_events": {
+            "BeginFrame": 272,
+            "DrawFrame": 55,
+            "DroppedFrame": 238
+          },
+          "input_next_presentation_proxy": {
+            "samples": 28,
+            "p95_ms": 189.93
+          },
+          "main_long_tasks": 11,
+          "main_longest_task_ms": 493.13,
+          "trace_inclusive_cost_ms": {
+            "FunctionCall": 371.68,
+            "Paint": 49.79,
+            "UpdateLayoutTree": 47.31,
+            "Commit": 42.53,
+            "Layerize": 42.32,
+            "Layout": 15.9,
+            "RasterTask": 3.88
+          }
+        }
+      },
+      "errors": [],
+      "trial": 0,
+      "arm": 0,
+      "cache": "warm",
+      "chrome": "156.0.8078.159",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+      "features": {
+        "2d_canvas": "enabled",
+        "direct_rendering_display_compositor": "disabled_off_ok",
+        "gpu_compositing": "enabled",
+        "multiple_raster_threads": "enabled_on",
+        "opengl": "enabled_on",
+        "rasterization": "enabled",
+        "raw_draw": "disabled_off_ok",
+        "skia_graphite": "disabled_off",
+        "trees_in_viz": "disabled_off",
+        "video_decode": "enabled",
+        "video_encode": "disabled_software",
+        "vulkan": "disabled_off",
+        "webgl": "enabled",
+        "webgpu": "unavailable_software",
+        "webgpu_on_vk_via_gl_interop": "disabled_off",
+        "webnn": "disabled_off"
+      }
+    },
+    {
+      "url": "http://127.0.0.1:35457/?view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite-lab&canvas2d=native",
+      "startup": {
+        "mode": "scene-v2-sharp-gpu-composite-lab",
+        "kind": "webgl2",
+        "world": [
+          2203,
+          1134
+        ],
+        "now": 16347.299999999988,
+        "moves": 1,
+        "visible": 4360.599999999977,
+        "lost": false,
+        "hidden": false,
+        "active": true,
+        "failure": null,
+        "kitchen": "canvas",
+        "policy": {
+          "mode": "native",
+          "total": 472,
+          "requested": 0,
+          "actual": 11,
+          "existing": 11,
+          "pixels": 11455947,
+          "hintedPixels": 1359363,
+          "groups": {
+            "detached": {
+              "contexts": 342,
+              "requested": 0,
+              "actual": 11,
+              "pixels": 7820838
+            },
+            "scene": {
+              "contexts": 110,
+              "requested": 0,
+              "actual": 0,
+              "pixels": 3064331
+            },
+            "bistro": {
+              "contexts": 20,
+              "requested": 0,
+              "actual": 0,
+              "pixels": 570778
+            }
+          }
+        },
+        "ready": 15784.699999999953,
+        "pixels": 1816005,
+        "draws": 5,
+        "backend": 2204.9000000000233,
+        "uploadCount": 190,
+        "dimensions": [
+          1536,
+          791,
+          2.5
+        ],
+        "kitchenMs": 2651.6999999999534,
+        "responseMs": 1606.5999999999767,
+        "worstMs": 2170.0
+      },
+      "phases": {
+        "idle": {
+          "seconds": 4.334600000000035,
+          "sent": 0,
+          "trusted": 0,
+          "travelFraction": 0,
+          "visibleAt": 4360.599999999977,
+          "lost": false,
+          "hidden": false,
+          "active": true,
+          "failure": null,
+          "worldHz": 5.30614128177913,
+          "callbackP95": 497.3,
+          "worstMs": 932.7999999999884,
+          "perDraw": {
+            "backend": 1.5043478260910057,
+            "uploadCount": 30.347826086956523,
+            "pixels": 236391.1739130435
+          }
+        },
+        "move": {
+          "seconds": 5.052600000000035,
+          "sent": 16,
+          "trusted": 16,
+          "travelFraction": 0.24424150919790702,
+          "visibleAt": 4360.599999999977,
+          "lost": false,
+          "hidden": false,
+          "active": true,
+          "failure": null,
+          "worldHz": 3.5625222657641364,
+          "callbackP95": 1277.6,
+          "worstMs": 1277.600000000035,
+          "perDraw": {
+            "backend": 1.4777777777894192,
+            "uploadCount": 34.111111111111114,
+            "pixels": 261724.61111111112
+          }
+        }
+      },
+      "trace": {
+        "startup": {
+          "presentation": {
+            "frames": 66,
+            "first_present_ms": 123.01,
+            "fps": 4.04,
+            "p50_ms": 95.73,
+            "p95_ms": 1231.1,
+            "p99_ms": 2009.86,
+            "worst_ms": 2009.86,
+            "over_100ms": 31,
+            "under_20ms_fraction": 0.1692
+          },
+          "compositor_events": {
+            "BeginFrame": 861,
+            "DrawFrame": 104,
+            "DroppedFrame": 793
+          },
+          "input_next_presentation_proxy": {
+            "samples": 2,
+            "p95_ms": 1229.25
+          },
+          "main_long_tasks": 16,
+          "main_longest_task_ms": 2167.68,
+          "trace_inclusive_cost_ms": {
+            "FunctionCall": 8243.74,
+            "Decode Image": 224.62,
+            "Commit": 218.2,
+            "Layerize": 69.34,
+            "UpdateLayoutTree": 61.71,
+            "Paint": 27.35,
+            "Layout": 14.4,
+            "RasterTask": 3.8
+          }
+        },
+        "idle": {
+          "presentation": {
+            "frames": 23,
+            "first_present_ms": 279.27,
+            "fps": 5.31,
+            "p50_ms": 130.19,
+            "p95_ms": 481.26,
+            "p99_ms": 487.1,
+            "worst_ms": 487.1,
+            "over_100ms": 13,
+            "under_20ms_fraction": 0.2273
+          },
+          "compositor_events": {
+            "BeginFrame": 260,
+            "DrawFrame": 35,
+            "DroppedFrame": 237
+          },
+          "input_next_presentation_proxy": {
+            "samples": 0,
+            "p95_ms": null
+          },
+          "main_long_tasks": 9,
+          "main_longest_task_ms": 932.62,
+          "trace_inclusive_cost_ms": {
+            "FunctionCall": 213.4,
+            "UpdateLayoutTree": 27.35,
+            "Layerize": 24.75,
+            "Commit": 20.82,
+            "Paint": 4.36,
+            "Layout": 2.99,
+            "RasterTask": 0.43,
+            "Decode Image": 0.09
+          }
+        },
+        "move": {
+          "presentation": {
+            "frames": 18,
+            "first_present_ms": 2.73,
+            "fps": 3.56,
+            "p50_ms": 203.64,
+            "p95_ms": 1164.52,
+            "p99_ms": 1164.52,
+            "worst_ms": 1164.52,
+            "over_100ms": 10,
+            "under_20ms_fraction": 0.2353
+          },
+          "compositor_events": {
+            "BeginFrame": 304,
+            "DrawFrame": 30,
+            "DroppedFrame": 281
+          },
+          "input_next_presentation_proxy": {
+            "samples": 16,
+            "p95_ms": 337.24
+          },
+          "main_long_tasks": 8,
+          "main_longest_task_ms": 1277.01,
+          "trace_inclusive_cost_ms": {
+            "FunctionCall": 522.29,
+            "Commit": 37.02,
+            "UpdateLayoutTree": 27.09,
+            "Layerize": 21.19,
+            "Paint": 11.12,
+            "Layout": 8.6,
+            "RasterTask": 2.0
+          }
+        }
+      },
+      "errors": [],
+      "trial": 0,
+      "arm": 1,
+      "cache": "cold",
+      "chrome": "156.0.8078.159",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+      "features": {
+        "2d_canvas": "enabled",
+        "direct_rendering_display_compositor": "disabled_off_ok",
+        "gpu_compositing": "enabled",
+        "multiple_raster_threads": "enabled_on",
+        "opengl": "enabled_on",
+        "rasterization": "enabled",
+        "raw_draw": "disabled_off_ok",
+        "skia_graphite": "disabled_off",
+        "trees_in_viz": "disabled_off",
+        "video_decode": "enabled",
+        "video_encode": "disabled_software",
+        "vulkan": "disabled_off",
+        "webgl": "enabled",
+        "webgpu": "unavailable_software",
+        "webgpu_on_vk_via_gl_interop": "disabled_off",
+        "webnn": "disabled_off"
+      }
+    },
+    {
+      "url": "http://127.0.0.1:35457/?view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite-lab&canvas2d=native",
+      "startup": {
+        "mode": "scene-v2-sharp-gpu-composite-lab",
+        "kind": "webgl2",
+        "world": [
+          2203,
+          1134
+        ],
+        "now": 7850.400000000023,
+        "moves": 1,
+        "visible": 3524.8000000000466,
+        "lost": false,
+        "hidden": false,
+        "active": true,
+        "failure": null,
+        "kitchen": "canvas",
+        "policy": {
+          "mode": "native",
+          "total": 470,
+          "requested": 0,
+          "actual": 10,
+          "existing": 10,
+          "pixels": 11422549,
+          "hintedPixels": 1336717,
+          "groups": {
+            "detached": {
+              "contexts": 340,
+              "requested": 0,
+              "actual": 10,
+              "pixels": 7787440
+            },
+            "scene": {
+              "contexts": 110,
+              "requested": 0,
+              "actual": 0,
+              "pixels": 3064331
+            },
+            "bistro": {
+              "contexts": 20,
+              "requested": 0,
+              "actual": 0,
+              "pixels": 570778
+            }
+          }
+        },
+        "ready": 7601.300000000047,
+        "pixels": 1125405,
+        "draws": 2,
+        "backend": 1453.399999999965,
+        "uploadCount": 100,
+        "dimensions": [
+          1536,
+          791,
+          2.5
+        ],
+        "kitchenMs": 1335.2000000000116,
+        "responseMs": 616.0,
+        "worstMs": 1257.4000000000233
+      },
+      "phases": {
+        "idle": {
+          "seconds": 4.193299999999988,
+          "sent": 0,
+          "trusted": 0,
+          "travelFraction": 0,
+          "visibleAt": 3524.8000000000466,
+          "lost": false,
+          "hidden": false,
+          "active": true,
+          "failure": null,
+          "worldHz": 5.961891588963363,
+          "callbackP95": 542.1,
+          "worstMs": 558.2999999999884,
+          "perDraw": {
+            "backend": 1.5319999999948777,
+            "uploadCount": 30.16,
+            "pixels": 235421.4
+          }
+        },
+        "move": {
+          "seconds": 4.509600000000035,
+          "sent": 13,
+          "trusted": 13,
+          "travelFraction": 0.24820363276152588,
+          "visibleAt": 3524.8000000000466,
+          "lost": false,
+          "hidden": false,
+          "active": true,
+          "failure": null,
+          "worldHz": 3.1044882029448044,
+          "callbackP95": 1853.6,
+          "worstMs": 1853.600000000035,
+          "perDraw": {
+            "backend": 1.5071428571453518,
+            "uploadCount": 31.785714285714285,
+            "pixels": 237363.07142857142
+          }
+        }
+      },
+      "trace": {
+        "startup": {
+          "presentation": {
+            "frames": 61,
+            "first_present_ms": 40.6,
+            "fps": 8.42,
+            "p50_ms": 55.7,
+            "p95_ms": 431.17,
+            "p99_ms": 1148.76,
+            "worst_ms": 1148.76,
+            "over_100ms": 24,
+            "under_20ms_fraction": 0.25
+          },
+          "compositor_events": {
+            "BeginFrame": 434,
+            "DrawFrame": 96,
+            "DroppedFrame": 373
+          },
+          "input_next_presentation_proxy": {
+            "samples": 2,
+            "p95_ms": 80.39
+          },
+          "main_long_tasks": 15,
+          "main_longest_task_ms": 1254.9,
+          "trace_inclusive_cost_ms": {
+            "FunctionCall": 3857.43,
+            "Commit": 160.78,
+            "Decode Image": 81.74,
+            "Layerize": 68.09,
+            "UpdateLayoutTree": 66.17,
+            "Paint": 16.3,
+            "Layout": 7.47,
+            "RasterTask": 4.6
+          }
+        },
+        "idle": {
+          "presentation": {
+            "frames": 25,
+            "first_present_ms": 33.58,
+            "fps": 5.96,
+            "p50_ms": 165.6,
+            "p95_ms": 410.88,
+            "p99_ms": 526.21,
+            "worst_ms": 526.21,
+            "over_100ms": 13,
+            "under_20ms_fraction": 0.25
+          },
+          "compositor_events": {
+            "BeginFrame": 252,
+            "DrawFrame": 35,
+            "DroppedFrame": 227
+          },
+          "input_next_presentation_proxy": {
+            "samples": 0,
+            "p95_ms": null
+          },
+          "main_long_tasks": 9,
+          "main_longest_task_ms": 558.45,
+          "trace_inclusive_cost_ms": {
+            "FunctionCall": 183.11,
+            "Commit": 27.76,
+            "Layerize": 23.85,
+            "UpdateLayoutTree": 22.32,
+            "Paint": 5.08,
+            "Layout": 3.45,
+            "RasterTask": 0.74
+          }
+        },
+        "move": {
+          "presentation": {
+            "frames": 14,
+            "first_present_ms": 3.99,
+            "fps": 3.1,
+            "p50_ms": 195.48,
+            "p95_ms": 1574.92,
+            "p99_ms": 1574.92,
+            "worst_ms": 1574.92,
+            "over_100ms": 9,
+            "under_20ms_fraction": 0.1538
+          },
+          "compositor_events": {
+            "BeginFrame": 270,
+            "DrawFrame": 20,
+            "DroppedFrame": 254
+          },
+          "input_next_presentation_proxy": {
+            "samples": 12,
+            "p95_ms": 374.68
+          },
+          "main_long_tasks": 6,
+          "main_longest_task_ms": 1853.17,
+          "trace_inclusive_cost_ms": {
+            "FunctionCall": 113.24,
+            "Commit": 22.35,
+            "UpdateLayoutTree": 21.17,
+            "Layerize": 16.56,
+            "Layout": 7.89,
+            "Paint": 4.99,
+            "RasterTask": 1.44
+          }
+        }
+      },
+      "errors": [],
+      "trial": 0,
+      "arm": 1,
+      "cache": "warm",
+      "chrome": "156.0.8078.159",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+      "features": {
+        "2d_canvas": "enabled",
+        "direct_rendering_display_compositor": "disabled_off_ok",
+        "gpu_compositing": "enabled",
+        "multiple_raster_threads": "enabled_on",
+        "opengl": "enabled_on",
+        "rasterization": "enabled",
+        "raw_draw": "disabled_off_ok",
+        "skia_graphite": "disabled_off",
+        "trees_in_viz": "disabled_off",
+        "video_decode": "enabled",
+        "video_encode": "disabled_software",
+        "vulkan": "disabled_off",
+        "webgl": "enabled",
+        "webgpu": "unavailable_software",
+        "webgpu_on_vk_via_gl_interop": "disabled_off",
+        "webnn": "disabled_off"
+      }
+    },
+    {
+      "url": "http://127.0.0.1:35457/?view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite-lab&canvas2d=native",
+      "startup": {
+        "mode": "scene-v2-sharp-gpu-composite-lab",
+        "kind": "webgl2",
+        "world": [
+          2203,
+          1134
+        ],
+        "now": 14802.599999999977,
+        "moves": 1,
+        "visible": 5003.700000000012,
+        "lost": false,
+        "hidden": false,
+        "active": true,
+        "failure": null,
+        "kitchen": "canvas",
+        "policy": {
+          "mode": "native",
+          "total": 464,
+          "requested": 0,
+          "actual": 7,
+          "existing": 7,
+          "pixels": 10992388,
+          "hintedPixels": 1134578,
+          "groups": {
+            "detached": {
+              "contexts": 334,
+              "requested": 0,
+              "actual": 7,
+              "pixels": 7357279
+            },
+            "scene": {
+              "contexts": 110,
+              "requested": 0,
+              "actual": 0,
+              "pixels": 3064331
+            },
+            "bistro": {
+              "contexts": 20,
+              "requested": 0,
+              "actual": 0,
+              "pixels": 570778
+            }
+          }
+        },
+        "ready": 14716.200000000012,
+        "pixels": 1174875,
+        "draws": 3,
+        "backend": 1061,
+        "uploadCount": 106,
+        "dimensions": [
+          1536,
+          791,
+          2.5
+        ],
+        "kitchenMs": 3202.2999999999884,
+        "responseMs": 1318.5,
+        "worstMs": 1967.5
+      },
+      "phases": {
+        "idle": {
+          "seconds": 4.1215,
+          "sent": 0,
+          "trusted": 0,
+          "travelFraction": 0,
+          "visibleAt": 5003.700000000012,
+          "lost": false,
+          "hidden": false,
+          "active": true,
+          "failure": null,
+          "worldHz": 5.823122649520806,
+          "callbackP95": 556.4,
+          "worstMs": 558.3000000000466,
+          "perDraw": {
+            "backend": 1.3291666666579356,
+            "uploadCount": 32.333333333333336,
+            "pixels": 251128.5
+          }
+        },
+        "move": {
+          "seconds": 4.830899999999965,
+          "sent": 22,
+          "trusted": 22,
+          "travelFraction": 0.24922544097059457,
+          "visibleAt": 5003.700000000012,
+          "lost": false,
+          "hidden": false,
+          "active": true,
+          "failure": null,
+          "worldHz": 4.554016849862378,
+          "callbackP95": 650.7,
+          "worstMs": 837.7000000000116,
+          "perDraw": {
+            "backend": 1.5727272727262145,
+            "uploadCount": 30.681818181818183,
+            "pixels": 238058.22727272726
+          }
+        }
+      },
+      "trace": {
+        "startup": {
+          "presentation": {
+            "frames": 67,
+            "first_present_ms": 116.76,
+            "fps": 4.53,
+            "p50_ms": 100.54,
+            "p95_ms": 861.07,
+            "p99_ms": 1590.15,
+            "worst_ms": 1590.15,
+            "over_100ms": 34,
+            "under_20ms_fraction": 0.1667
+          },
+          "compositor_events": {
+            "BeginFrame": 887,
+            "DrawFrame": 97,
+            "DroppedFrame": 818
+          },
+          "input_next_presentation_proxy": {
+            "samples": 2,
+            "p95_ms": 392.54
+          },
+          "main_long_tasks": 14,
+          "main_longest_task_ms": 1967.48,
+          "trace_inclusive_cost_ms": {
+            "FunctionCall": 6932.71,
+            "Decode Image": 246.34,
+            "Commit": 208.55,
+            "Layerize": 67.0,
+            "UpdateLayoutTree": 62.36,
+            "Paint": 19.25,
+            "Layout": 14.04,
+            "RasterTask": 5.08
+          }
+        },
+        "idle": {
+          "presentation": {
+            "frames": 23,
+            "first_present_ms": 125.08,
+            "fps": 5.58,
+            "p50_ms": 158.05,
+            "p95_ms": 384.27,
+            "p99_ms": 553.92,
+            "worst_ms": 553.92,
+            "over_100ms": 14,
+            "under_20ms_fraction": 0.1364
+          },
+          "compositor_events": {
+            "BeginFrame": 247,
+            "DrawFrame": 35,
+            "DroppedFrame": 224
+          },
+          "input_next_presentation_proxy": {
+            "samples": 0,
+            "p95_ms": null
+          },
+          "main_long_tasks": 9,
+          "main_longest_task_ms": 557.78,
+          "trace_inclusive_cost_ms": {
+            "FunctionCall": 186.04,
+            "UpdateLayoutTree": 25.57,
+            "Commit": 24.08,
+            "Layerize": 22.87,
+            "Decode Image": 7.12,
+            "Layout": 5.07,
+            "Paint": 4.17,
+            "RasterTask": 0.73
+          }
+        },
+        "move": {
+          "presentation": {
+            "frames": 22,
+            "first_present_ms": 16.7,
+            "fps": 4.55,
+            "p50_ms": 219.3,
+            "p95_ms": 431.98,
+            "p99_ms": 509.2,
+            "worst_ms": 509.2,
+            "over_100ms": 13,
+            "under_20ms_fraction": 0.1429
+          },
+          "compositor_events": {
+            "BeginFrame": 290,
+            "DrawFrame": 34,
+            "DroppedFrame": 265
+          },
+          "input_next_presentation_proxy": {
+            "samples": 21,
+            "p95_ms": 228.76
+          },
+          "main_long_tasks": 8,
+          "main_longest_task_ms": 837.14,
+          "trace_inclusive_cost_ms": {
+            "FunctionCall": 213.84,
+            "UpdateLayoutTree": 37.37,
+            "Commit": 32.98,
+            "Layerize": 27.62,
+            "Paint": 18.16,
+            "Layout": 16.32,
+            "RasterTask": 2.79
+          }
+        }
+      },
+      "errors": [],
+      "trial": 1,
+      "arm": 1,
+      "cache": "cold",
+      "chrome": "156.0.8078.159",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+      "features": {
+        "2d_canvas": "enabled",
+        "direct_rendering_display_compositor": "disabled_off_ok",
+        "gpu_compositing": "enabled",
+        "multiple_raster_threads": "enabled_on",
+        "opengl": "enabled_on",
+        "rasterization": "enabled",
+        "raw_draw": "disabled_off_ok",
+        "skia_graphite": "disabled_off",
+        "trees_in_viz": "disabled_off",
+        "video_decode": "enabled",
+        "video_encode": "disabled_software",
+        "vulkan": "disabled_off",
+        "webgl": "enabled",
+        "webgpu": "unavailable_software",
+        "webgpu_on_vk_via_gl_interop": "disabled_off",
+        "webnn": "disabled_off"
+      }
+    }
+  ],
+  "incomplete": true,
+  "reason": "Host command session disconnected after five of eight visits when turn attachment changed; do not grade or treat as paired hardware evidence."
+}

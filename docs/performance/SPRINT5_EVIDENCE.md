@@ -388,3 +388,61 @@ combined artifact validation remains required before any branch or
 preview promotion.
 
 Raw: `results/retained-islands-instance-workload-20261227.json`.
+
+## Integrated candidate plus Codex release engineering
+
+Runtime `9e637e1a0b70` verified and saved as source commit
+`8e39e39b5518e2ce8ed6828dbf813fd3d4e86b11`: 68 units, 17 trusted
+interactions, actual staged production smoke, four viewport shapes and
+native context-loss restoration passed. A reproducible rebuild produces
+identical JS/CSS. Geometry transfer is about 73% lower in matched moving
+workload; hosted software-GL rates are mixed. The new device-gate test
+brings the unit count to 69. Independent Codex [draft PR #27](https://github.com/Nate27624/Site/pull/27)
+adds paired cold/warm reports, actual presentation traces, trusted input,
+strict host qualification. Its tools were reviewed and integrated, with
+additional finite/missing timing validation. No runtime change.
+The physical Windows goal remains unverified. The separate Codex portal
+work reduced per-update portal cleared pixels 55,500→26,529 and ivy
+upload 15,555→12,774, but moving p95 250→283ms; reject default.
+
+### Contiguous static-run opportunity, no new surfaces
+
+Read-only actual descriptor diagnostic (`tools/probe_static_run_lab.py`,
+`tools/measure_static_runs.py`) measures frames with changing source
+revisions, geometry, and painter order across parked plus moving windows.
+It does not measure true fragment coverage or render-cache timing.
+31 Windows-shaped and 48 Mac-shaped real GL draws:
+7.36M/4.55M conservative bounding-area pixels, ~80% stable during these
+short visits, but only 0.530M/0.324M positive savings if flattening
+contiguous stable runs into their bounding rectangles (7.2%/7.1%).
+Those candidate caches themselves span 2.61M/1.59M extra pixels; largest
+run is the house foundation and rail, with 1.86M extra cached pixels for
+0.36M avoided estimated area. Overlap of non-contiguous runs cannot be
+assumed safe. Do not allocate another framebuffer by default or flatten
+arbitrary z order for such a modest estimated gain.
+
+Raw summary: `results/retained-static-run-opportunity-20261227.json`.
+
+### Physical-size raster fidelity isolation
+
+Actual same-pose screenshot after context loss, original art retained:
+bounded 2203×1134, mean 1.44164/255, fraction >10 3.78457%;
+lab-only full 3840×1977, .78654 and 1.58018%;
+bounded with scene backing, 1.37804 and 3.53383%. All had no errors and
+zero hidden native sources after fallback. The strict visual gate fails
+even at full raster. Close-up review found residual on wisteria and dome
+registration even with full world scale, plus softening of fine text and
+wood edges at bounded scale. Raise neither default resolution nor burden
+solely for this image metric. Probe rotated source registration next.
+
+Raw: `results/retained-integrated-raster-quality-20261227.json`.
+`tools/build_quality_raster_lab.py` reproduces the isolated full-raster
+lab; the selected profile is unchanged.
+
+The new backing-policy gate's integrated-artifact wide diagnostic was
+interrupted after five of eight visits by a host session change. The first
+complete cold/warm round favored scene backing (GPU active 10.06/6.00s
+versus 15.78/7.60s; world movement 6.14/6.61 versus 3.56/3.10/s), but its
+second counterbalanced pair is incomplete; do not report a paired winner.
+Raw partial evidence is explicitly labeled
+`results/retained-integrated-backing-incomplete-20261227.json`.

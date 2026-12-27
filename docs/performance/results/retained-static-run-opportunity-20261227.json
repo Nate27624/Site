@@ -1,0 +1,871 @@
+{
+  "artifact": {
+    "revision": "0f8892eafe8e",
+    "main": "src/app/main.0f8892eafe8e.js",
+    "style": "src/styles/site.0f8892eafe8e.css",
+    "main_sha256": "d2b4c1483148ec38dcd9bbf07899d5af5adb1cd4e78ec27a7e4a7d0ee2aa8d16",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "softwareGL": true,
+  "method": "Conservative clipped bounding boxes from actual retained descriptors, across parked and trusted moving samples; no cache was activated. Not pixel coverage or GPU timing.",
+  "samples": [
+    {
+      "shape": "windows",
+      "world": [
+        2203,
+        1134
+      ],
+      "frames": 31,
+      "rebuilds": 0,
+      "totalBoundingArea": 7360277,
+      "stableArea": 5865687,
+      "stableRecords": 260,
+      "positiveRuns": [
+        {
+          "count": 5,
+          "first": 21,
+          "last": 25,
+          "labels": [
+            "dome-lights",
+            "deck-underside",
+            "layered-house",
+            "layered-kitchen-foundation",
+            "observatory-rail"
+          ],
+          "box": [
+            216,
+            70,
+            1987,
+            1119
+          ],
+          "footprint": 1857779,
+          "sum": 2215053,
+          "savings": 357274
+        },
+        {
+          "count": 2,
+          "first": 58,
+          "last": 59,
+          "labels": [
+            "portal-arch",
+            "portal-vortex"
+          ],
+          "box": [
+            754,
+            311,
+            875,
+            507
+          ],
+          "footprint": 23716,
+          "sum": 38364,
+          "savings": 14648
+        },
+        {
+          "count": 2,
+          "first": 61,
+          "last": 62,
+          "labels": [
+            "portal-sconce",
+            "portal-globe"
+          ],
+          "box": [
+            797,
+            249,
+            858,
+            309
+          ],
+          "footprint": 3660,
+          "sum": 4986,
+          "savings": 1326
+        },
+        {
+          "count": 2,
+          "first": 70,
+          "last": 71,
+          "labels": [
+            "grandfather-clock",
+            "clock-face"
+          ],
+          "box": [
+            883,
+            349,
+            937,
+            495
+          ],
+          "footprint": 7884,
+          "sum": 8566,
+          "savings": 682
+        },
+        {
+          "count": 12,
+          "first": 183,
+          "last": 194,
+          "labels": [
+            "walnut-island",
+            "cherry-stool-0",
+            "cherry-stool-1",
+            "cherry-stool-2",
+            "cookie-tray",
+            "fruit-bowl",
+            "tangerine",
+            "espresso-machine",
+            "espresso",
+            "lantern-spill",
+            "left-trailing-ivy",
+            "left-wisteria-crown"
+          ],
+          "box": [
+            269,
+            137,
+            746,
+            558
+          ],
+          "footprint": 200817,
+          "sum": 228663,
+          "savings": 27846
+        },
+        {
+          "count": 2,
+          "first": 209,
+          "last": 210,
+          "labels": [
+            "layered-workstation",
+            "layered-desk-monitors"
+          ],
+          "box": [
+            1349,
+            465,
+            1710,
+            654
+          ],
+          "footprint": 68229,
+          "sum": 73338,
+          "savings": 5109
+        },
+        {
+          "count": 2,
+          "first": 255,
+          "last": 257,
+          "labels": [
+            "cherry-soil-apron",
+            "water"
+          ],
+          "box": [
+            232,
+            705,
+            822,
+            1064
+          ],
+          "footprint": 211810,
+          "sum": 217471,
+          "savings": 5661
+        },
+        {
+          "count": 2,
+          "first": 281,
+          "last": 283,
+          "labels": [
+            "orrery",
+            "orrery"
+          ],
+          "box": [
+            1074,
+            170,
+            1346,
+            372
+          ],
+          "footprint": 54944,
+          "sum": 72364,
+          "savings": 17420
+        },
+        {
+          "count": 2,
+          "first": 285,
+          "last": 286,
+          "labels": [
+            "orrery",
+            "orrery"
+          ],
+          "box": [
+            1074,
+            196,
+            1346,
+            318
+          ],
+          "footprint": 33184,
+          "sum": 42266,
+          "savings": 9082
+        },
+        {
+          "count": 3,
+          "first": 312,
+          "last": 314,
+          "labels": [
+            "observatory-library",
+            "library-east",
+            "lectern"
+          ],
+          "box": [
+            930,
+            342,
+            1059,
+            525
+          ],
+          "footprint": 23607,
+          "sum": 32478,
+          "savings": 8871
+        },
+        {
+          "count": 3,
+          "first": 328,
+          "last": 330,
+          "labels": [
+            "garden-carpet",
+            "reading-chair",
+            "garden-table"
+          ],
+          "box": [
+            1596,
+            303,
+            1795,
+            439
+          ],
+          "footprint": 27064,
+          "sum": 37794,
+          "savings": 10730
+        },
+        {
+          "count": 3,
+          "first": 341,
+          "last": 343,
+          "labels": [
+            "crystal-cabinet",
+            "cabinet-drawer-0",
+            "cabinet-drawer-1"
+          ],
+          "box": [
+            1732,
+            617,
+            1813,
+            713
+          ],
+          "footprint": 7776,
+          "sum": 23328,
+          "savings": 15552
+        },
+        {
+          "count": 5,
+          "first": 353,
+          "last": 357,
+          "labels": [
+            "console-shadow",
+            "media-console",
+            "lounge-media-bay",
+            "lounge-wii-console",
+            "lounge-snes-console"
+          ],
+          "box": [
+            451,
+            566,
+            670,
+            732
+          ],
+          "footprint": 36354,
+          "sum": 66108,
+          "savings": 29754
+        },
+        {
+          "count": 2,
+          "first": 363,
+          "last": 364,
+          "labels": [
+            "lab-shelf",
+            "lab-vials"
+          ],
+          "box": [
+            1275,
+            779,
+            1357,
+            942
+          ],
+          "footprint": 13366,
+          "sum": 14917,
+          "savings": 1551
+        },
+        {
+          "count": 4,
+          "first": 368,
+          "last": 371,
+          "labels": [
+            "lab-bin",
+            "lab-shadow",
+            "lab-drawers",
+            "lab-bench"
+          ],
+          "box": [
+            1280,
+            897,
+            1607,
+            1016
+          ],
+          "footprint": 38913,
+          "sum": 62970,
+          "savings": 24057
+        }
+      ],
+      "hypotheticalCacheArea": 2609103,
+      "hypotheticalSavedArea": 529563,
+      "topTextureChanges": [
+        {
+          "label": "layered-pond-surface",
+          "peakArea": 68448,
+          "textureChanges": 26,
+          "geometryChanges": 0
+        },
+        {
+          "label": "pond-petals",
+          "peakArea": 40098,
+          "textureChanges": 22,
+          "geometryChanges": 0
+        },
+        {
+          "label": "thruster",
+          "peakArea": 38727,
+          "textureChanges": 22,
+          "geometryChanges": 0
+        },
+        {
+          "label": "portal-vortex",
+          "peakArea": 33033,
+          "textureChanges": 28,
+          "geometryChanges": 0
+        },
+        {
+          "label": "star-projector",
+          "peakArea": 31800,
+          "textureChanges": 17,
+          "geometryChanges": 0
+        },
+        {
+          "label": "layered-star-projector-glass",
+          "peakArea": 31800,
+          "textureChanges": 17,
+          "geometryChanges": 0
+        },
+        {
+          "label": "table-light",
+          "peakArea": 31559,
+          "textureChanges": 19,
+          "geometryChanges": 0
+        },
+        {
+          "label": "library-dust",
+          "peakArea": 28288,
+          "textureChanges": 19,
+          "geometryChanges": 0
+        },
+        {
+          "label": "brass-scope",
+          "peakArea": 25060,
+          "textureChanges": 18,
+          "geometryChanges": 0
+        },
+        {
+          "label": "herb-bed",
+          "peakArea": 24000,
+          "textureChanges": 19,
+          "geometryChanges": 0
+        },
+        {
+          "label": "server-rack",
+          "peakArea": 21710,
+          "textureChanges": 21,
+          "geometryChanges": 0
+        },
+        {
+          "label": "star-beam",
+          "peakArea": 20384,
+          "textureChanges": 16,
+          "geometryChanges": 0
+        },
+        {
+          "label": "layered-desk-monitor-ink",
+          "peakArea": 20271,
+          "textureChanges": 16,
+          "geometryChanges": 0
+        },
+        {
+          "label": "sun-banner",
+          "peakArea": 19635,
+          "textureChanges": 18,
+          "geometryChanges": 0
+        },
+        {
+          "label": "tomato-bed",
+          "peakArea": 19256,
+          "textureChanges": 16,
+          "geometryChanges": 0
+        },
+        {
+          "label": "garden-lamps",
+          "peakArea": 18285,
+          "textureChanges": 21,
+          "geometryChanges": 0
+        },
+        {
+          "label": "open-journal",
+          "peakArea": 18060,
+          "textureChanges": 22,
+          "geometryChanges": 0
+        },
+        {
+          "label": "lab-tools",
+          "peakArea": 15931,
+          "textureChanges": 19,
+          "geometryChanges": 0
+        },
+        {
+          "label": "lab-core",
+          "peakArea": 14873,
+          "textureChanges": 17,
+          "geometryChanges": 0
+        },
+        {
+          "label": "gateway-ivy",
+          "peakArea": 14532,
+          "textureChanges": 20,
+          "geometryChanges": 0
+        }
+      ]
+    },
+    {
+      "shape": "mac-narrow",
+      "world": [
+        1418,
+        1550
+      ],
+      "frames": 48,
+      "rebuilds": 0,
+      "totalBoundingArea": 4546051,
+      "stableArea": 3637797,
+      "stableRecords": 260,
+      "positiveRuns": [
+        {
+          "count": 5,
+          "first": 21,
+          "last": 25,
+          "labels": [
+            "dome-lights",
+            "deck-underside",
+            "layered-house",
+            "layered-kitchen-foundation",
+            "observatory-rail"
+          ],
+          "box": [
+            18,
+            386,
+            1400,
+            1206
+          ],
+          "footprint": 1133240,
+          "sum": 1352060,
+          "savings": 218820
+        },
+        {
+          "count": 2,
+          "first": 58,
+          "last": 59,
+          "labels": [
+            "portal-arch",
+            "portal-vortex"
+          ],
+          "box": [
+            438,
+            574,
+            532,
+            728
+          ],
+          "footprint": 14476,
+          "sum": 23328,
+          "savings": 8852
+        },
+        {
+          "count": 2,
+          "first": 61,
+          "last": 62,
+          "labels": [
+            "portal-sconce",
+            "portal-globe"
+          ],
+          "box": [
+            472,
+            526,
+            518,
+            572
+          ],
+          "footprint": 2116,
+          "sum": 2896,
+          "savings": 780
+        },
+        {
+          "count": 2,
+          "first": 70,
+          "last": 71,
+          "labels": [
+            "grandfather-clock",
+            "clock-face"
+          ],
+          "box": [
+            538,
+            604,
+            580,
+            718
+          ],
+          "footprint": 4788,
+          "sum": 5172,
+          "savings": 384
+        },
+        {
+          "count": 12,
+          "first": 183,
+          "last": 194,
+          "labels": [
+            "walnut-island",
+            "cherry-stool-0",
+            "cherry-stool-1",
+            "cherry-stool-2",
+            "cookie-tray",
+            "fruit-bowl",
+            "tangerine",
+            "espresso-machine",
+            "espresso",
+            "lantern-spill",
+            "left-trailing-ivy",
+            "left-wisteria-crown"
+          ],
+          "box": [
+            58,
+            440,
+            430,
+            768
+          ],
+          "footprint": 122016,
+          "sum": 138760,
+          "savings": 16744
+        },
+        {
+          "count": 2,
+          "first": 209,
+          "last": 210,
+          "labels": [
+            "layered-workstation",
+            "layered-desk-monitors"
+          ],
+          "box": [
+            904,
+            696,
+            1184,
+            842
+          ],
+          "footprint": 40880,
+          "sum": 44432,
+          "savings": 3552
+        },
+        {
+          "count": 2,
+          "first": 255,
+          "last": 257,
+          "labels": [
+            "cherry-soil-apron",
+            "water"
+          ],
+          "box": [
+            30,
+            884,
+            490,
+            1164
+          ],
+          "footprint": 128800,
+          "sum": 132472,
+          "savings": 3672
+        },
+        {
+          "count": 2,
+          "first": 281,
+          "last": 283,
+          "labels": [
+            "orrery",
+            "orrery"
+          ],
+          "box": [
+            688,
+            464,
+            900,
+            622
+          ],
+          "footprint": 33496,
+          "sum": 44260,
+          "savings": 10764
+        },
+        {
+          "count": 2,
+          "first": 285,
+          "last": 286,
+          "labels": [
+            "orrery",
+            "orrery"
+          ],
+          "box": [
+            688,
+            484,
+            900,
+            580
+          ],
+          "footprint": 20352,
+          "sum": 25932,
+          "savings": 5580
+        },
+        {
+          "count": 3,
+          "first": 312,
+          "last": 314,
+          "labels": [
+            "observatory-library",
+            "library-east",
+            "lectern"
+          ],
+          "box": [
+            576,
+            600,
+            676,
+            742
+          ],
+          "footprint": 14200,
+          "sum": 19320,
+          "savings": 5120
+        },
+        {
+          "count": 3,
+          "first": 328,
+          "last": 330,
+          "labels": [
+            "garden-carpet",
+            "reading-chair",
+            "garden-table"
+          ],
+          "box": [
+            1096,
+            570,
+            1250,
+            674
+          ],
+          "footprint": 16016,
+          "sum": 22720,
+          "savings": 6704
+        },
+        {
+          "count": 3,
+          "first": 341,
+          "last": 343,
+          "labels": [
+            "crystal-cabinet",
+            "cabinet-drawer-0",
+            "cabinet-drawer-1"
+          ],
+          "box": [
+            1204,
+            816,
+            1266,
+            890
+          ],
+          "footprint": 4588,
+          "sum": 13764,
+          "savings": 9176
+        },
+        {
+          "count": 5,
+          "first": 353,
+          "last": 357,
+          "labels": [
+            "console-shadow",
+            "media-console",
+            "lounge-media-bay",
+            "lounge-wii-console",
+            "lounge-snes-console"
+          ],
+          "box": [
+            200,
+            774,
+            372,
+            904
+          ],
+          "footprint": 22360,
+          "sum": 40280,
+          "savings": 17920
+        },
+        {
+          "count": 2,
+          "first": 363,
+          "last": 364,
+          "labels": [
+            "lab-shelf",
+            "lab-vials"
+          ],
+          "box": [
+            844,
+            942,
+            908,
+            1068
+          ],
+          "footprint": 8064,
+          "sum": 8848,
+          "savings": 784
+        },
+        {
+          "count": 4,
+          "first": 368,
+          "last": 371,
+          "labels": [
+            "lab-bin",
+            "lab-shadow",
+            "lab-drawers",
+            "lab-bench"
+          ],
+          "box": [
+            850,
+            1034,
+            1104,
+            1126
+          ],
+          "footprint": 23368,
+          "sum": 38096,
+          "savings": 14728
+        }
+      ],
+      "hypotheticalCacheArea": 1588760,
+      "hypotheticalSavedArea": 323580,
+      "topTextureChanges": [
+        {
+          "label": "layered-pond-surface",
+          "peakArea": 41128,
+          "textureChanges": 39,
+          "geometryChanges": 0
+        },
+        {
+          "label": "pond-petals",
+          "peakArea": 24192,
+          "textureChanges": 33,
+          "geometryChanges": 0
+        },
+        {
+          "label": "thruster",
+          "peakArea": 23736,
+          "textureChanges": 34,
+          "geometryChanges": 0
+        },
+        {
+          "label": "portal-vortex",
+          "peakArea": 19580,
+          "textureChanges": 40,
+          "geometryChanges": 0
+        },
+        {
+          "label": "table-light",
+          "peakArea": 19352,
+          "textureChanges": 22,
+          "geometryChanges": 0
+        },
+        {
+          "label": "star-projector",
+          "peakArea": 19344,
+          "textureChanges": 34,
+          "geometryChanges": 0
+        },
+        {
+          "label": "layered-star-projector-glass",
+          "peakArea": 19344,
+          "textureChanges": 34,
+          "geometryChanges": 0
+        },
+        {
+          "label": "library-dust",
+          "peakArea": 17172,
+          "textureChanges": 25,
+          "geometryChanges": 0
+        },
+        {
+          "label": "brass-scope",
+          "peakArea": 15120,
+          "textureChanges": 30,
+          "geometryChanges": 0
+        },
+        {
+          "label": "herb-bed",
+          "peakArea": 14664,
+          "textureChanges": 32,
+          "geometryChanges": 0
+        },
+        {
+          "label": "server-rack",
+          "peakArea": 13000,
+          "textureChanges": 28,
+          "geometryChanges": 0
+        },
+        {
+          "label": "layered-desk-monitor-ink",
+          "peakArea": 12512,
+          "textureChanges": 26,
+          "geometryChanges": 0
+        },
+        {
+          "label": "star-beam",
+          "peakArea": 12040,
+          "textureChanges": 28,
+          "geometryChanges": 0
+        },
+        {
+          "label": "sun-banner",
+          "peakArea": 11972,
+          "textureChanges": 29,
+          "geometryChanges": 0
+        },
+        {
+          "label": "tomato-bed",
+          "peakArea": 11440,
+          "textureChanges": 28,
+          "geometryChanges": 0
+        },
+        {
+          "label": "open-journal",
+          "peakArea": 11000,
+          "textureChanges": 33,
+          "geometryChanges": 0
+        },
+        {
+          "label": "garden-lamps",
+          "peakArea": 10912,
+          "textureChanges": 27,
+          "geometryChanges": 0
+        },
+        {
+          "label": "lab-tools",
+          "peakArea": 9520,
+          "textureChanges": 31,
+          "geometryChanges": 0
+        },
+        {
+          "label": "lab-core",
+          "peakArea": 8856,
+          "textureChanges": 28,
+          "geometryChanges": 0
+        },
+        {
+          "label": "lab-displays",
+          "peakArea": 8640,
+          "textureChanges": 29,
+          "geometryChanges": 0
+        }
+      ]
+    }
+  ]
+}

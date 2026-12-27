@@ -1,0 +1,494 @@
+{
+  "bounded": {
+    "artifact": {
+      "revision": "9e637e1a0b70",
+      "main": "src/app/main.9e637e1a0b70.js",
+      "style": "src/styles/site.9e637e1a0b70.css",
+      "main_sha256": "4cc3aa4ddc7e05aee0d5e76e9fdb6c3422f746e0a2633f2cd2844bb304cfe89d",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "before": {
+      "mode": "scene-v2-sharp-gpu-composite-lab",
+      "scope": "full",
+      "backend": "webgl2",
+      "active": true,
+      "internalWidth": 2203,
+      "internalHeight": 1134,
+      "worldHz": 60,
+      "graphPrepares": 1,
+      "graphResizes": 0,
+      "registry": {
+        "structureUpdates": 0,
+        "reads": 411,
+        "styleReads": 446,
+        "initialStyleReads": 306,
+        "layoutReads": 290,
+        "initialLayoutReads": 178,
+        "directReads": 0,
+        "alphaClipped": [
+          {
+            "id": "layered-dome",
+            "coverage": [
+              0.3854166666666667,
+              0,
+              0.7373511904761905,
+              0.38095238095238093
+            ],
+            "geometry": [
+              188.82017676921876,
+              70.24778761061947,
+              1996.4116238004688,
+              70.24778761061947,
+              188.82017676921876,
+              1063.7522123893805,
+              1996.4116238004688,
+              1063.7522123893805
+            ]
+          },
+          {
+            "id": "layered-stair-rail-left",
+            "coverage": [
+              0,
+              0.4406779661016949,
+              0.7894736842105263,
+              1
+            ],
+            "geometry": [
+              870.5865885416667,
+              695.3097345132743,
+              1121.5794270833335,
+              695.3097345132743,
+              870.5865885416667,
+              1006.4070796460177,
+              1121.5794270833335,
+              1006.4070796460177
+            ]
+          }
+        ],
+        "kitchenDirectReads": 0,
+        "initialDirectReads": 121,
+        "parentLayoutReads": 1,
+        "kitchenDirectNodes": 19,
+        "directNodes": 102,
+        "authoredNodes": 106,
+        "compositeSources": 16,
+        "compositeNodes": 95,
+        "directCandidates": 102,
+        "unregistered": []
+      },
+      "sourceCount": 298,
+      "visibleSources": 184,
+      "atlasPixels": 8282792,
+      "atlasMembers": 244,
+      "cropCount": 2,
+      "croppedPixels": 156024,
+      "prime": {
+        "loaded": 378,
+        "total": 378
+      },
+      "retained": {
+        "vertexBytes": 106080,
+        "vertexAllocations": 1,
+        "vertexUpdates": 7,
+        "vertices": 4536,
+        "instances": 756,
+        "geometryFormat": "instanced-quads",
+        "partialUploads": 9,
+        "partialSupported": true,
+        "topUploads": [
+          {
+            "id": "scene-v2-37",
+            "label": "portal-vortex",
+            "count": 2,
+            "pixels": 82029
+          },
+          {
+            "id": "scene-v2-27",
+            "label": "left-wisteria-long",
+            "count": 2,
+            "pixels": 16850
+          },
+          {
+            "id": "scene-v2-47",
+            "label": "right-wisteria-tail",
+            "count": 2,
+            "pixels": 16826
+          },
+          {
+            "id": "scene-v2-50",
+            "label": "clock-face",
+            "count": 2,
+            "pixels": 3128
+          }
+        ]
+      },
+      "frames": 2,
+      "drawCalls": 2,
+      "uploads": 8,
+      "uploadPixels": 118833,
+      "cacheBuildDraws": 0,
+      "cache": null,
+      "maxMs": 108.29999999998836,
+      "meanMs": 97.29999999998836,
+      "setupMs": 327.9000000000233,
+      "setupWallMs": 347.70000000001164,
+      "setupPhases": {
+        "probeMs": 247.09999999997672,
+        "graphMs": 46.70000000001164,
+        "backendMs": 34.100000000034925,
+        "primeCalls": 42,
+        "primeSubmitMs": 79.60000000015134,
+        "maxPrimeSubmitMs": 32.59999999997672,
+        "backend": {
+          "inventoryMs": 1.5,
+          "packingMs": 14.599999999976717,
+          "programMs": 15.799999999988358,
+          "textureMs": 0.40000000002328306,
+          "bindingsMs": 0.5
+        }
+      },
+      "readyAt": 10893.9,
+      "failure": null
+    },
+    "after": {
+      "state": "native-fallback",
+      "hidden": 0
+    },
+    "capture": [
+      3840,
+      1978
+    ],
+    "mean_absolute": 1.441643802311538,
+    "fraction_max_over_10": 0.03784573011459386,
+    "errors": [],
+    "strict_visual_pass": false
+  },
+  "full": {
+    "artifact": {
+      "revision": "bedd07075657",
+      "main": "src/app/main.bedd07075657.js",
+      "style": "src/styles/site.bedd07075657.css",
+      "main_sha256": "bad643647f10768b90115410cbe0a90de2052f574fd5e2268e0bd2422e95d2d8",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "before": {
+      "mode": "scene-v2-sharp-gpu-composite-lab",
+      "scope": "full",
+      "backend": "webgl2",
+      "active": true,
+      "internalWidth": 3840,
+      "internalHeight": 1977,
+      "worldHz": 60,
+      "graphPrepares": 1,
+      "graphResizes": 0,
+      "registry": {
+        "structureUpdates": 0,
+        "reads": 415,
+        "styleReads": 451,
+        "initialStyleReads": 306,
+        "layoutReads": 294,
+        "initialLayoutReads": 178,
+        "directReads": 0,
+        "alphaClipped": [
+          {
+            "id": "layered-dome",
+            "coverage": [
+              0.3854166666666667,
+              0,
+              0.7373511904761905,
+              0.38095238095238093
+            ],
+            "geometry": [
+              329.1282246,
+              122.46902654867256,
+              3479.9004246,
+              122.46902654867256,
+              329.1282246,
+              1854.5309734513273,
+              3479.9004246,
+              1854.5309734513273
+            ]
+          },
+          {
+            "id": "layered-stair-rail-left",
+            "coverage": [
+              0,
+              0.4406779661016949,
+              0.7894736842105263,
+              1
+            ],
+            "geometry": [
+              1517.5,
+              1212.1934260429834,
+              1955,
+              1212.1934260429834,
+              1517.5,
+              1754.5562579013906,
+              1955,
+              1754.5562579013906
+            ]
+          }
+        ],
+        "kitchenDirectReads": 0,
+        "initialDirectReads": 121,
+        "parentLayoutReads": 1,
+        "kitchenDirectNodes": 19,
+        "directNodes": 102,
+        "authoredNodes": 106,
+        "compositeSources": 16,
+        "compositeNodes": 95,
+        "directCandidates": 102,
+        "unregistered": []
+      },
+      "sourceCount": 298,
+      "visibleSources": 184,
+      "atlasPixels": 8282792,
+      "atlasMembers": 244,
+      "cropCount": 2,
+      "croppedPixels": 156024,
+      "prime": {
+        "loaded": 378,
+        "total": 378
+      },
+      "retained": {
+        "vertexBytes": 109344,
+        "vertexAllocations": 1,
+        "vertexUpdates": 14,
+        "vertices": 4536,
+        "instances": 756,
+        "geometryFormat": "instanced-quads",
+        "partialUploads": 19,
+        "partialSupported": true,
+        "topUploads": [
+          {
+            "id": "scene-v2-37",
+            "label": "portal-vortex",
+            "count": 3,
+            "pixels": 108558
+          },
+          {
+            "id": "scene-v2-27",
+            "label": "left-wisteria-long",
+            "count": 3,
+            "pixels": 17709
+          },
+          {
+            "id": "scene-v2-47",
+            "label": "right-wisteria-tail",
+            "count": 3,
+            "pixels": 17576
+          },
+          {
+            "id": "scene-v2-50",
+            "label": "clock-face",
+            "count": 3,
+            "pixels": 4692
+          }
+        ]
+      },
+      "frames": 3,
+      "drawCalls": 3,
+      "uploads": 12,
+      "uploadPixels": 148535,
+      "cacheBuildDraws": 0,
+      "cache": null,
+      "maxMs": 349.70000000001164,
+      "meanMs": 149.66666666666666,
+      "setupMs": 141.5,
+      "setupWallMs": 187.20000000001164,
+      "setupPhases": {
+        "probeMs": 41.5,
+        "graphMs": 52.29999999998836,
+        "backendMs": 47.70000000001164,
+        "primeCalls": 43,
+        "primeSubmitMs": 59.299999999813735,
+        "maxPrimeSubmitMs": 23.400000000023283,
+        "backend": {
+          "inventoryMs": 1.599999999976717,
+          "packingMs": 11.799999999988358,
+          "programMs": 31.79999999998836,
+          "textureMs": 0.30000000004656613,
+          "bindingsMs": 0.7999999999883585
+        }
+      },
+      "readyAt": 11160.8,
+      "failure": null
+    },
+    "after": {
+      "state": "native-fallback",
+      "hidden": 0
+    },
+    "capture": [
+      3840,
+      1978
+    ],
+    "mean_absolute": 0.7865449633468149,
+    "fraction_max_over_10": 0.01580181475396023,
+    "errors": [],
+    "strict_visual_pass": false
+  },
+  "scene": {
+    "artifact": {
+      "revision": "9e637e1a0b70",
+      "main": "src/app/main.9e637e1a0b70.js",
+      "style": "src/styles/site.9e637e1a0b70.css",
+      "main_sha256": "4cc3aa4ddc7e05aee0d5e76e9fdb6c3422f746e0a2633f2cd2844bb304cfe89d",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "before": {
+      "mode": "scene-v2-sharp-gpu-composite-lab",
+      "scope": "full",
+      "backend": "webgl2",
+      "active": true,
+      "internalWidth": 2203,
+      "internalHeight": 1134,
+      "worldHz": 60,
+      "graphPrepares": 1,
+      "graphResizes": 0,
+      "registry": {
+        "structureUpdates": 0,
+        "reads": 399,
+        "styleReads": 431,
+        "initialStyleReads": 306,
+        "layoutReads": 278,
+        "initialLayoutReads": 178,
+        "directReads": 0,
+        "alphaClipped": [
+          {
+            "id": "layered-dome",
+            "coverage": [
+              0.3854166666666667,
+              0,
+              0.7373511904761905,
+              0.38095238095238093
+            ],
+            "geometry": [
+              188.82017676921876,
+              70.24778761061947,
+              1996.4116238004688,
+              70.24778761061947,
+              188.82017676921876,
+              1063.7522123893805,
+              1996.4116238004688,
+              1063.7522123893805
+            ]
+          },
+          {
+            "id": "layered-stair-rail-left",
+            "coverage": [
+              0,
+              0.4406779661016949,
+              0.7894736842105263,
+              1
+            ],
+            "geometry": [
+              870.5865885416667,
+              695.3097345132743,
+              1121.5794270833335,
+              695.3097345132743,
+              870.5865885416667,
+              1006.4070796460177,
+              1121.5794270833335,
+              1006.4070796460177
+            ]
+          }
+        ],
+        "kitchenDirectReads": 0,
+        "initialDirectReads": 121,
+        "parentLayoutReads": 1,
+        "kitchenDirectNodes": 19,
+        "directNodes": 102,
+        "authoredNodes": 106,
+        "compositeSources": 16,
+        "compositeNodes": 95,
+        "directCandidates": 102,
+        "unregistered": []
+      },
+      "sourceCount": 298,
+      "visibleSources": 184,
+      "atlasPixels": 8282792,
+      "atlasMembers": 244,
+      "cropCount": 2,
+      "croppedPixels": 156024,
+      "prime": {
+        "loaded": 378,
+        "total": 378
+      },
+      "retained": {
+        "vertexBytes": 106080,
+        "vertexAllocations": 1,
+        "vertexUpdates": 7,
+        "vertices": 4536,
+        "instances": 756,
+        "geometryFormat": "instanced-quads",
+        "partialUploads": 9,
+        "partialSupported": true,
+        "topUploads": [
+          {
+            "id": "scene-v2-37",
+            "label": "portal-vortex",
+            "count": 2,
+            "pixels": 82029
+          },
+          {
+            "id": "scene-v2-27",
+            "label": "left-wisteria-long",
+            "count": 2,
+            "pixels": 16937
+          },
+          {
+            "id": "scene-v2-47",
+            "label": "right-wisteria-tail",
+            "count": 2,
+            "pixels": 16910
+          },
+          {
+            "id": "scene-v2-50",
+            "label": "clock-face",
+            "count": 2,
+            "pixels": 3128
+          }
+        ]
+      },
+      "frames": 2,
+      "drawCalls": 2,
+      "uploads": 8,
+      "uploadPixels": 119004,
+      "cacheBuildDraws": 0,
+      "cache": null,
+      "maxMs": 186.90000000002328,
+      "meanMs": 184.10000000003492,
+      "setupMs": 214.60000000003492,
+      "setupWallMs": 234.40000000002328,
+      "setupPhases": {
+        "probeMs": 35.600000000034925,
+        "graphMs": 41.5,
+        "backendMs": 137.5,
+        "primeCalls": 42,
+        "primeSubmitMs": 71.50000000011642,
+        "maxPrimeSubmitMs": 29.099999999976717,
+        "backend": {
+          "inventoryMs": 1.400000000023283,
+          "packingMs": 13.800000000046566,
+          "programMs": 120.29999999998836,
+          "textureMs": 0.19999999995343387,
+          "bindingsMs": 0.8000000000465661
+        }
+      },
+      "readyAt": 8528.9,
+      "failure": null
+    },
+    "after": {
+      "state": "native-fallback",
+      "hidden": 0
+    },
+    "capture": [
+      3840,
+      1978
+    ],
+    "mean_absolute": 1.3780422319121446,
+    "fraction_max_over_10": 0.035338331016177955,
+    "errors": [],
+    "strict_visual_pass": false
+  }
+}
