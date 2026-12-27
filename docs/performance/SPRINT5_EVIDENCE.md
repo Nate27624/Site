@@ -526,3 +526,38 @@ improves in the isolated rotated source fixtures and actual closeups,
 with no consistent workload regression. Raw
 `results/retained-rotation-workload-20261227.json` and
 `results/retained-rotation-same-pose-20261227.json`.
+
+## Next initialization/transfer diagnostics
+
+### Static-first atlas priming
+
+Actual 3 counterbalanced cold/warm Windows-shaped scene-backing
+software GL visits, exact selected rotation source and instrumentation,
+original order `bf60699a5f59` vs static-first `5461cbd01f3b`.
+Prime 244 real unique uploads, 7.00M pixels for both. Median repeated
+upload pixels on first render: cold741,557→735,194 (-.9%), warm736,676
+→712,107 (-3.3%). Median first synchronous submit ~6ms either way.
+GPU-ready submit mark cold9841→9660ms, warm6266→5423ms; native scene
+ready also varied, cold input response proxy144→378ms (worse),
+warm348→264ms. No robust enough improvement to alter selected priming.
+The first-frame duplicate work is real, but sorting by immutable source
+class alone barely changes it. Raw
+`results/retained-prime-static-first-20261227.json`; tool
+`tools/build_prime_order_lab.py` + `tools/compare_prime_order.py`.
+Trial a larger upload batch only with an explicit input-pending yield
+and actual response/startup comparison; do not assume less hitch.
+
+Additional lab-only diagnostics remain separate from the selected
+runtime: `build_opaque_sky_lab.py` (one opaque view, native source
+cover and fallback), `build_pressure_budget_lab.py` (visible sustained
+pressure only; oldest due nonurgent texture budget, simulation clocks
+unchanged), and `build_double_atlas_lab.py` (two texture banks inside
+one WebGL renderer, no extra visible surface/readback, explicit memory
+and accumulated dirty costs). These scripts build isolated allowlisted
+artifacts and are not default policies.
+
+`tools/propose_performance_preview.py` produces a private,
+version-pinned workflow diff from the exact approved main workflow,
+verifies artifact hashes and preserves all old public routes. It does
+not publish. The user has not authorized a replacement preview in
+this turn.
