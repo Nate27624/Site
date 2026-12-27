@@ -21,9 +21,19 @@ rooms={
 def raw(s):return base64.b64decode(s.split(',')[1])
 def hashes(d):return {k:hashlib.sha256(raw(v)).hexdigest() for k,v in d.items()}
 def ready(page,room):
+ page.on('pageerror',lambda e:print('PAGE ERROR',str(e),flush=True))
+ page.on('console',lambda e:print('CONSOLE',e.text,flush=True) if e.type in ('error','warning') else None)
+ page.on('requestfailed',lambda r:print('REQUEST FAILED',r.url,r.failure,flush=True))
  page.goto(f'http://127.0.0.1:{server.server_port}/?{QUERY}&surface=offline-static-effects&measure=static-atlas',wait_until='domcontentloaded',timeout=120000)
- page.wait_for_function("document.querySelector('#layered-stage')?.dataset.scenePainted==='true'&&document.querySelector('#layered-stage')?.dataset.kitchenPresentation==='settled'",timeout=90000)
- page.wait_for_function("()=>{const s=document.querySelector('#layered-stage');return s.libraryStaticEffectsStats?.().members===9&&s.greenhouseStaticEffectsStats?.().members===10}",timeout=45000)
+ try:
+  page.wait_for_function("document.querySelector('#layered-stage')?.dataset.scenePainted==='true'&&document.querySelector('#layered-stage')?.dataset.kitchenPresentation==='settled'",timeout=30000)
+ except Exception:
+  snapshot=page.evaluate("""()=>{const s=document.querySelector('#layered-stage');return {stage:{...s?.dataset},library:s?.libraryStaticEffectsStats?.(),greenhouse:s?.greenhouseStaticEffectsStats?.(),sources:[...s?.querySelectorAll('canvas')||[]].map(c=>({id:c.id,awaiting:c.dataset.awaitingPaint,visibility:c.style.visibility,width:c.width,height:c.height})),kitchen:document.querySelector('#arched-kitchen')?.bistroCompositeStats?.(),gpu:s?.sceneV2Stats?.(),build:document.documentElement.dataset.realmBuild}}""")
+  print('STARTUP SNAPSHOT',json.dumps(snapshot),flush=True);raise
+ try:
+  page.wait_for_function("()=>{const s=document.querySelector('#layered-stage');return s.libraryStaticEffectsStats?.().members===9&&s.greenhouseStaticEffectsStats?.().members===10}",timeout=25000)
+ except Exception:
+  print('INSTALL SNAPSHOT',page.evaluate("""()=>{const s=document.querySelector('#layered-stage');return {stage:{...s.dataset},stats:s.staticEffectCoordinatorStats?.(),rows:[...s.children].filter(c=>c.id.startsWith('layered-')).map(c=>({id:c.id,style:c.style.cssText,width:c.width,height:c.height,control:!!c.authoredEffectController}))}}"""),flush=True);raise
  page.wait_for_function("ids=>ids.every(id=>typeof document.getElementById('layered-'+id)?.authoredSplitCapture==='function')",arg=rooms[room]['split'],timeout=30000)
 def freeze(page):
  page.evaluate("document.getAnimations().forEach(a=>a.pause())")
