@@ -23,8 +23,8 @@ SAMPLE="""()=>{
   for(let i=0;i<data.length;i++){hash=Math.imul(hash^data[i],16777619);if(i%4===3)ink+=data[i];}
   return {signature:(hash>>>0).toString(16),ink};
  }
- function read(id){
-  const c=document.getElementById(id);
+ function read(id,selector=null){
+  const c=selector?document.querySelector(selector):document.getElementById(id);
   if(!c||c.hidden||c.tagName!=='CANVAS'||!c.width||!c.height)return null;
   const r=c.getBoundingClientRect(),source=signature(c,0,0,c.width,c.height);
   if(!world||!worldRect)return {source,presented:null};
@@ -42,7 +42,9 @@ SAMPLE="""()=>{
   treeFrame:document.querySelector('#layered-blossom-tree')?.dataset.swayFrame??null,
   waterfall:[...(waterfall?.children??[])].map(el=>({transform:getComputedStyle(el).transform,
    animation:el.getAnimations().map(a=>({state:a.playState,time:a.currentTime}))})),
-  sources:Object.fromEntries(['layered-blossom-sway','layered-desk-monitor-ink','layered-pond-surface','layered-mountain-screen','layered-windmill'].map(id=>[id,read(id)]))};
+  sources:{...Object.fromEntries(['layered-blossom-sway','layered-desk-monitor-ink','layered-pond-surface','layered-mountain-screen','layered-windmill'].map(id=>[id,read(id)])),
+   kitchenIvy:read(null,'#arched-kitchen [data-kitchen-part="gateway-ivy"]'),
+   kitchenSimmer:read(null,'#arched-kitchen [data-kitchen-part="simmer"]')}};
 }"""
 
 def travel(page,rect,seconds):
@@ -62,7 +64,7 @@ def diff(a,b):
         return x[kind]['signature']!=y[kind]['signature']
     return {key:{kind:changes(key,kind) for kind in ('source','presented')} for key in a['sources']}
 
-def inspect(root,route,out,require_moving=False):
+def inspect(root,route,out,require_moving=False,require_kitchen=False):
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(root)))
     Thread(target=server.serve_forever,daemon=True).start()
     data={}
@@ -89,8 +91,9 @@ def inspect(root,route,out,require_moving=False):
                 out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(data,indent=2)+'\n')
                 print(label,json.dumps({k:v for k,v in data[label].items() if k!='samples'}),flush=True)
             browser.close()
-        if require_moving:
-            required=('layered-blossom-sway','layered-desk-monitor-ink','layered-pond-surface','layered-mountain-screen')
+        if require_moving or require_kitchen:
+            required=('layered-blossom-sway','layered-desk-monitor-ink','layered-pond-surface','layered-mountain-screen') if require_moving else ()
+            if require_kitchen:required+=('kitchenIvy','kitchenSimmer')
             failures=[]
             for label,record in data.items():
                 if record['errors']:failures.append((label,'page errors',record['errors']))
@@ -114,4 +117,4 @@ def inspect(root,route,out,require_moving=False):
 if __name__=='__main__':
     p=ArgumentParser(description=__doc__)
     p.add_argument('--root',type=Path,required=True);p.add_argument('--route',default='/try/')
-    p.add_argument('--output',type=Path,required=True);p.add_argument('--require-moving',action='store_true');a=p.parse_args();inspect(a.root.resolve(),a.route,a.output,a.require_moving)
+    p.add_argument('--output',type=Path,required=True);p.add_argument('--require-moving',action='store_true');p.add_argument('--require-kitchen',action='store_true');a=p.parse_args();inspect(a.root.resolve(),a.route,a.output,a.require_moving,a.require_kitchen)

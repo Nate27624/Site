@@ -363,11 +363,11 @@ export function animateKitchen({root,byId,deferredStats}){
  function tick(ms){
   tickRAF=null;if(document.hidden)return;queuetick();
   if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static'))return;
-  const priority=sceneInputPriority(stage,sceneV2Profile(runtimeOptions.batch));
-  if(priority.holdAmbient&&!priority.kitchenActing){resumeAmbientAt=ms+350;return;}
+  const profile=sceneV2Profile(runtimeOptions.batch),priority=sceneInputPriority(stage,profile);
+  if(!profile?.ambientContinuity&&priority.holdAmbient&&!priority.kitchenActing){resumeAmbientAt=ms+350;return;}
   if(!priority.kitchenActing&&ms<resumeAmbientAt)return;
   // Offset the two kitchen passes by one 60 Hz frame.
-  const slot=Math.floor(ms*((priority.kitchenActing?24:sceneV2Profile(runtimeOptions.batch)?.kitchenHz??30)/1000));
+  const slot=Math.floor(ms*((priority.kitchenActing?24:profile?.ambientContinuity&&priority.holdAmbient?4:profile?.kitchenHz??30)/1000));
   if(last===slot)return;
   last=slot;const started=profiling?performance.now():0;
   [changed,previous]=[previous,changed];

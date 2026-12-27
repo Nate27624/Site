@@ -300,10 +300,10 @@ export async function mountBistro({root,parts,base,preparedMasonry=null}){
  function render(ms){
   renderRAF=null;if(document.hidden)return;queuerender();
   if(root.hidden||document.hidden||document.documentElement.classList.contains('profile-static'))return;
-  const priority=sceneInputPriority(stage,sceneV2Profile(runtimeOptions.batch));
-  if(priority.holdAmbient&&!priority.kitchenActing){resumeAmbientAt=ms+550;return;}
+  const profile=sceneV2Profile(runtimeOptions.batch),priority=sceneInputPriority(stage,profile);
+  if(!profile?.ambientContinuity&&priority.holdAmbient&&!priority.kitchenActing){resumeAmbientAt=ms+550;return;}
   if(!priority.kitchenActing&&ms<resumeAmbientAt)return;
-  const slot=Math.floor(ms*((priority.kitchenActing?24:sceneV2Profile(runtimeOptions.batch)?.kitchenHz??30)/1000)+.5);
+  const slot=Math.floor(ms*((priority.kitchenActing?24:profile?.ambientContinuity&&priority.holdAmbient?4:profile?.kitchenHz??30)/1000)+.5);
   if(last===slot)return;
   last=slot;t=ms/1000;
   if(reduced.matches)t=0;
