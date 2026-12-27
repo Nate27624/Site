@@ -1,0 +1,67 @@
+{
+  "sourceDiagnostic": true,
+  "softwareGL": true,
+  "asyncRibbons": true,
+  "rows": [
+    {
+      "round": 1,
+      "asyncError": null,
+      "entries": [
+        {
+          "name": "probe-pond-pool",
+          "ms": 14,
+          "at": 3347.800000000745
+        },
+        {
+          "name": "probe-pond-mask-read",
+          "ms": 7.599999999627471,
+          "at": 3352.800000000745
+        },
+        {
+          "name": "probe-pond-mask-build",
+          "ms": 1.400000000372529,
+          "at": 3360.4000000003725
+        },
+        {
+          "name": "probe-waterfall-sheet",
+          "ms": 0.900000000372529,
+          "at": 3370.199999999255
+        },
+        {
+          "name": "probe-waterfall-body",
+          "ms": 46.80000000074506,
+          "at": 3371.0999999996275
+        },
+        {
+          "name": "probe-waterfall-ribbon-async-submit-0",
+          "ms": 280.5,
+          "at": 3419.0999999996275
+        },
+        {
+          "name": "probe-waterfall-ribbon-async-total-0",
+          "ms": 1666.9000000003725,
+          "at": 3419.0999999996275
+        },
+        {
+          "name": "probe-waterfall-ribbon-async-submit-1",
+          "ms": 14.900000000372529,
+          "at": 3699.5999999996275
+        },
+        {
+          "name": "probe-waterfall-ribbon-async-total-1",
+          "ms": 1428.0999999996275,
+          "at": 3699.5999999996275
+        }
+      ],
+      "water": {
+        "ms": 94.04670999002124,
+        "max": 367.7000000011176,
+        "n": 14,
+        "pixels": 190400,
+        "totalMs": 377.79999999701977
+      },
+      "scenePainted": 10289.5,
+      "errors": []
+    }
+  ]
+}

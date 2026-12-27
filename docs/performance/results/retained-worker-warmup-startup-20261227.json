@@ -1,0 +1,87 @@
+{
+  "artifact": {
+    "revision": "33479cd5074f",
+    "main": "src/app/main.33479cd5074f.js",
+    "style": "src/styles/site.33479cd5074f.css",
+    "main_sha256": "4fb7d7a7348bbbbbf78e4c5c8b07b0116b6a56bf69792830e7574baf41bb18fc",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "softwareGL": true,
+  "mode": "scene-v2-sharp-gpu-composite-lab",
+  "rows": [
+    {
+      "round": 1,
+      "mode": "none",
+      "active": true,
+      "probeMs": 51.20000000111759,
+      "setupMs": 132.5,
+      "setupWallMs": 184.2000000011176,
+      "gpuReady": 13022.4,
+      "scenePainted": 9481,
+      "kitchenPresented": 3345.9000000003725,
+      "maxGap": 2116.7000000000003,
+      "longCount": 10,
+      "longMax": 1943,
+      "worker": null,
+      "errors": []
+    },
+    {
+      "round": 1,
+      "mode": "warm-worker",
+      "active": true,
+      "probeMs": 216.80000000074506,
+      "setupMs": 307.40000000037253,
+      "setupWallMs": 340.19999999925494,
+      "gpuReady": 11192.6,
+      "scenePainted": 7311.800000000745,
+      "kitchenPresented": 3008.5,
+      "maxGap": 1683.3000000000002,
+      "longCount": 11,
+      "longMax": 1682,
+      "worker": {
+        "started": 13.300000000745058,
+        "done": 265.90000000037253,
+        "available": true,
+        "lost": false
+      },
+      "errors": []
+    },
+    {
+      "round": 2,
+      "mode": "warm-worker",
+      "active": true,
+      "probeMs": 156.90000000037253,
+      "setupMs": 264.19999999925494,
+      "setupWallMs": 304.19999999925494,
+      "gpuReady": 14093.2,
+      "scenePainted": 8862.199999999255,
+      "kitchenPresented": 3776.5999999996275,
+      "maxGap": 2016.6000000000004,
+      "longCount": 10,
+      "longMax": 2006,
+      "worker": {
+        "started": 13.099999999627471,
+        "done": 1266,
+        "available": true,
+        "lost": false
+      },
+      "errors": []
+    },
+    {
+      "round": 2,
+      "mode": "none",
+      "active": true,
+      "probeMs": 19.699999999254942,
+      "setupMs": 74.39999999850988,
+      "setupWallMs": 124.69999999925494,
+      "gpuReady": 11698.5,
+      "scenePainted": 8503.599999999627,
+      "kitchenPresented": 3132.5999999996275,
+      "maxGap": 1899.8999999999996,
+      "longCount": 9,
+      "longMax": 1901,
+      "worker": null,
+      "errors": []
+    }
+  ]
+}

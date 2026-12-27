@@ -86,3 +86,76 @@ loss restored native art. The corrected complete production build smoke
 also passed its allowlist checks, native quality short route, layered
 scene, preserved legacy route and kitchen lab. No physical-device FPS
 is inferred from these hosted browser results.
+
+### Startup warmup check
+
+Two alternating cold startup pairs on the exact clean artifact tested an
+off-main, tiny temporary WebGL worker context before native startup.
+The worker obtained a context, but median main GL probe time increased
+35→187 ms and GPU activation 12.36→12.64 s in the software-GL lab;
+kitchen presentation 3.24→3.39 s and the worst frame gap improved only
+modestly amid large simulator contention. This is not a convincing
+startup win, so no worker warmup is integrated. Investigate the water
+source first-paint spike and eliminate actual startup work instead.
+Raw: `results/retained-worker-warmup-startup-20261227.json`.
+
+### Final exact matched workload vs the already shared GPU trial
+
+Two alternating paired Windows-shaped hosted software-GL visits,
+40 or more actual world draws per phase, compared exact pinned
+`57afa6454963` with clean `33479cd5074f`. All eight phase windows
+remained active without errors or fallback.
+
+| Metric (median) | Pinned GPU trial | Clean candidate |
+| --- | ---: | ---: |
+| Parked uploaded texture pixels/world draw | 695,960 | 280,740 |
+| Moving uploaded texture pixels/world draw | 694,763 | 314,268 |
+| Atlas area | 8,998,704 | 8,036,395 |
+| Parked world submissions/sec | 5.28 | 6.10 |
+| Moving world submissions/sec | 4.17 | 4.15 |
+| Parked main callback p95 | 500 ms | 517 ms |
+| Moving main callback p95 | 683 ms | 867 ms |
+| Moving trusted input p95 | 772 ms | 1,041 ms |
+| Cold GPU active | 17.65 s | 12.37 s |
+| Cold kitchen presented | 9.69 s | 3.01 s |
+
+Logical texture traffic falls **59.7% parked / 54.8% moving**, and
+cold kitchen/GPU activation improve in this hosted test. But moving
+world throughput remains effectively unchanged and callback/input tails
+are worse. This is not a Windows-device performance fix claim. In the
+next sprint, explicitly compare full, merged and multi-region upload
+commands: logical bytes alone cannot prove a driver synchronization
+or compositor improvement. Keep the verified art and clean renderer,
+and do not ship another preview just because it reduces bytes.
+
+Raw: `results/retained-clean-vs-pinned-workload-20261227.json`.
+
+### Concrete startup hotspot found
+
+A development-only source-route subphase trace isolated the first water
+paint, without modifying the selected runtime. In one hosted software-GL
+visit the pond pool took 11.3 ms (mask read 6.6 ms), static waterfall
+sheet 0.6 ms and body draw 0.5 ms. In contrast the first procedural
+waterfall CSS ribbon's synchronous PNG `toDataURL()` took **571 ms**
+and the second took 27 ms (the tile drawing calls themselves took
+under 1 ms). The first water paint peaked at 622 ms in that heavily
+contended lab visit. This is a specific startup stall to eliminate,
+not a measured physical Windows duration.
+
+A second diagnostic used the identical authored tile painter with
+asynchronous `toBlob()`. The first call still synchronously submitted
+for 281 ms, second 15 ms; their callbacks took 1.67/1.43 s total.
+Water max fell to 368 ms in that visit but the time to scene painted
+did not clearly improve. This is not a sufficient fix. The next
+candidate should precompute/version the two deterministic original
+ribbon textures and load them before presentation, eliminating runtime
+PNG readback/encoding completely. Verify exact tile pixels, seamless
+flow, viewport resizing and startup gaps before integration. The clean
+runtime is unchanged.
+
+Raw source diagnostics:
+`results/retained-pond-startup-subphases-20261227.json` and
+`results/retained-pond-startup-async-ribbons-20261227.json`.
+Reproduce via `tools/probe_pond_startup.py` with/without
+`--async-ribbons`. These are source diagnostics, not equivalent
+staged cold-load comparisons or physical-device measurements.

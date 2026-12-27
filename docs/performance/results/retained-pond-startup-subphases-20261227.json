@@ -1,0 +1,65 @@
+{
+  "sourceDiagnostic": true,
+  "softwareGL": true,
+  "rows": [
+    {
+      "round": 1,
+      "entries": [
+        {
+          "name": "probe-pond-pool",
+          "ms": 11.299999998882413,
+          "at": 2772.4000000003725
+        },
+        {
+          "name": "probe-pond-mask-read",
+          "ms": 6.599999999627471,
+          "at": 2775.4000000003725
+        },
+        {
+          "name": "probe-pond-mask-build",
+          "ms": 1.599999999627471,
+          "at": 2782
+        },
+        {
+          "name": "probe-waterfall-sheet",
+          "ms": 0.599999999627471,
+          "at": 2792
+        },
+        {
+          "name": "probe-waterfall-body",
+          "ms": 0.5,
+          "at": 2792.5999999996275
+        },
+        {
+          "name": "probe-waterfall-ribbon-draw-0",
+          "ms": 0.40000000037252903,
+          "at": 2793.199999999255
+        },
+        {
+          "name": "probe-waterfall-ribbon-encode-0",
+          "ms": 571.1999999992549,
+          "at": 2793.5999999996275
+        },
+        {
+          "name": "probe-waterfall-ribbon-draw-1",
+          "ms": 0.6999999992549419,
+          "at": 3365.0999999996275
+        },
+        {
+          "name": "probe-waterfall-ribbon-encode-1",
+          "ms": 27.200000001117587,
+          "at": 3365.7999999988824
+        }
+      ],
+      "water": {
+        "ms": 128.62736878421012,
+        "max": 621.8000000007451,
+        "n": 16,
+        "pixels": 190400,
+        "totalMs": 634.9000000022352
+      },
+      "scenePainted": 8921.900000000373,
+      "errors": []
+    }
+  ]
+}
