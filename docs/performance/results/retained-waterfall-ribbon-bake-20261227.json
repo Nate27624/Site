@@ -1,0 +1,24 @@
+{
+  "source": "src/rooms/pond/fall-ribbon-texture.js",
+  "sourceSha256": "9369f8bab4310cbee488253c9f6ec0eab009ac72da735ec2bad2ffac28c516a1",
+  "tiles": [
+    {
+      "name": "waterfall-veil.png",
+      "width": 225,
+      "height": 186,
+      "channels": 0,
+      "max": 0,
+      "sha256": "ba2155b74d876c8cca8c78d5d2334da7d23df6ee6c148caa0626021f8bed93b8",
+      "encodedBytes": 37863
+    },
+    {
+      "name": "waterfall-streaks.png",
+      "width": 225,
+      "height": 142,
+      "channels": 0,
+      "max": 0,
+      "sha256": "29a1936a3a913c04cbb972f55151b4b0313ee51d9d9f75cf2f4842dde479574b",
+      "encodedBytes": 23861
+    }
+  ]
+}

@@ -159,3 +159,13 @@ Raw source diagnostics:
 Reproduce via `tools/probe_pond_startup.py` with/without
 `--async-ribbons`. These are source diagnostics, not equivalent
 staged cold-load comparisons or physical-device measurements.
+
+An offline bake proof is now ready: the original deterministic veil
+(225×186) and streaks (225×142) PNGs total 61,724 encoded bytes.
+Both decoded exactly to the original Canvas2D RGBA pixels (zero
+different channels). The bake utility and checksums are preserved as
+`tools/bake_waterfall_ribbons.py` and
+`results/retained-waterfall-ribbon-bake-20261227.json`.
+The next step is to use these exact versioned files in the scene and
+test cold startup, continuous waterfall animation and native fallback.
+They are not yet incorporated into or deployed with the clean runtime.
