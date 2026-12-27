@@ -1,5 +1,13 @@
 import {retainedRasterPart} from './retained-raster-art.js';
 
+// Original room contact shadow in local artwork coordinates.
+export function paintContactShadow(g,x,y,w,h){
+ g.save();g.translate(x,y);g.scale(w,h);
+ const shade=g.createRadialGradient(0,0,0,0,0,1);
+ shade.addColorStop(0,'#23132fcc');shade.addColorStop(.68,'#31142e66');shade.addColorStop(1,'#31142e00');
+ g.fillStyle=shade;g.fillRect(-1,-1,2,2);g.restore();
+}
+
 // Shared authored light operation. Native and retained motion use the same
 // gradient, color, coordinate system and clock; only presentation differs.
 export function paintRadialHalo(g,x,y,r,color,strength=1){

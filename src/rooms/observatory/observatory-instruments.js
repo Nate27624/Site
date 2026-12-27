@@ -2,6 +2,7 @@ import {retainedRasterPart} from '../../engine/render/retained-raster-art.js';
 import {retainedHaloPart} from '../../engine/render/radial-light.js';
 import {paintOrrery,orreryPose,createOrreryMotion} from './orrery-motion.js';
 import {bindDrawRegistration} from "../../engine/render/room-drawing.js";
+import {starDialBox,paintStarDial,createStarDialMotion} from './star-dial-motion.js';
 import {domeAxis} from "./observatory-geometry.js";
 
 export function registerObservatoryInstruments({registerSprite,getContext,setContext,lookup,getAccents,
@@ -66,50 +67,8 @@ sprite('observatory-rail','Observatory • curved balustrade',observatoryRailBox
   halo(x,top-4,19,'#ff8719',.56+.04*sin(t+x));star(x,top-5,4.4,'#fff6af');
  }
 },null,{retainedMotion:retainedObservatoryRail});
-const starDialBox=[domeAxis-119,255,238,112];
-// Left silhouette of the study partition in the 1344 × 756 house plate:
-// beveled cap, then the slightly angled upright. Clip only the dial so the
-// original timber remains intact and nothing else changes depth.
-const starDialFromBehindWall=new Path2D();
-const dialWallEdge=[[816,251],[823.5,260],[824.5,268.5],[824.5,278.5],
- [831.5,284],[832.0,297],[832.8,313],[833.2,331],[833.8,357],[834,378]];
-for(const [i,[x,y]] of [[620,243],...dialWallEdge,[620,380]].entries()){
- if(i)starDialFromBehindWall.lineTo(x-starDialBox[0],y-starDialBox[1]);
- else starDialFromBehindWall.moveTo(x-starDialBox[0],y-starDialBox[1]);
-}
-starDialFromBehindWall.closePath();
-const dialShadow=new Path2D();
-dialWallEdge.forEach(([x,y],i)=>dialShadow[i?'lineTo':'moveTo'](x-starDialBox[0],y-starDialBox[1]));
-sprite('star-dial','Observatory • luminous floor dial',starDialBox,(t,a)=>{
- if(!accents.naturalWidth)return;
- g.clip(starDialFromBehindWall);
- g.save();g.translate(119,47);g.scale(.806,.805);
- contact(0,29,118,33);contact(0,40,106,15);
- // Contact darkens against the wall, reinforcing the occlusion without
- // relocating the plinth or painting over the stone upright.
- const againstWall=ramp(69,0,111,0,'#211b3000','#211b304e');
- halo(0,19,76,'#176fff',.25);
- g.save();
- g.clip(new Path2D('M-113 1C-113 -43 109 -41 112 1L112 16C109 67 -112 67 -113 16Z'));
- g.drawImage(accents,802,338,234,98,-117,-37,234,98);g.restore();
- g.save();g.clip(new Path2D('M-113 1C-113 -43 109 -41 112 1L112 16C109 67 -112 67 -113 16Z'));
- g.fillStyle=againstWall;g.fillRect(70,-38,44,99);g.restore();
- for(let j=0;j<9;j++){
-  const f=j*PI/10+PI/10;
-  halo(110*cos(f),17+33*sin(f),9,j===4?'#ff8320':'#3acaff',.42+.17*sin(t*1.25+j));
- }
- const f=(t*.23)%1;
- g.globalAlpha=.55*(1-f);oval(0,0,10+56*f,3+15*f,null,'#75fbff',1.4);
- g.restore();
- // The wall intercepts direct floor light and casts a soft stripe over
- // the farmost hardware. The narrow core follows the beveled wall edge.
- for(const [w,c] of [[16,'#2a203b13'],[9,'#291d3527'],[4,'#21172c3b']]){
-  const falloff=g.createLinearGradient(0,18,0,98);
-  falloff.addColorStop(0,'#21172c00');falloff.addColorStop(.28,c);
-  falloff.addColorStop(.64,c);falloff.addColorStop(1,'#21172c00');
-  g.lineWidth=w;g.strokeStyle=falloff;g.stroke(dialShadow);
- }
-});
+sprite('star-dial','Observatory • luminous floor dial',starDialBox,t=>paintStarDial(g,accents,t),null,
+ {retainedMotion:createStarDialMotion(getAccents)});
 // Each click contributes one complete turn starting at rest. Even another
 // click mid-turn adds a smooth increment rather than resetting a planet.
 const orreryTurns=[];

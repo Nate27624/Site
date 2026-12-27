@@ -1,4 +1,4 @@
-import {paintRadialHalo} from './radial-light.js';
+import {paintRadialHalo,paintContactShadow} from './radial-light.js';
 import {canvas2D} from "./canvas-context.js";
 import {createRealmPetalGPU} from './gpu-petals.js';
 import {createSceneSurfaceRegistry} from './scene-surfaces.js';
@@ -118,12 +118,7 @@ function cut(d){
  if(!paths.has(d))paths.set(d,new Path2D(d));
  g.save();g.clip(paths.get(d));g.drawImage(atlas,0,0);g.restore();
 }
-function contact(x,y,w,h){
- g.save();g.translate(x,y);g.scale(w,h);
- const shade=g.createRadialGradient(0,0,0,0,0,1);
- shade.addColorStop(0,'#23132fcc');shade.addColorStop(.68,'#31142e66');shade.addColorStop(1,'#31142e00');
- g.fillStyle=shade;g.fillRect(-1,-1,2,2);g.restore();
-}
+function contact(x,y,w,h){paintContactShadow(g,x,y,w,h);}
 // Reuse contact art even when its furniture is being animated.
 function bakedGroundLight(width,height,paint){
  let layer;

@@ -317,6 +317,7 @@
   "src/rooms/observatory/observatory-optics.js",
   "src/rooms/observatory/observatory-roof.js",
   "src/rooms/observatory/orrery-motion.js",
+  "src/rooms/observatory/star-dial-motion.js",
   "src/rooms/observatory/observatory.js",
   "src/rooms/pond/blossom-composite.js",
   "src/rooms/pond/blossom-sway.js",

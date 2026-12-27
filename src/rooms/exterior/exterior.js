@@ -1,6 +1,7 @@
 import {rocketExhaustCrop} from '../../engine/render/host-crop.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
+import {retainedAnimatedRasterPart} from "../../engine/render/retained-raster-art.js";
 import {cityArtBox,cityWorldBox,cityBodyBox,cityWaterBox,cityStarBox,cityHaloBox,islandDrift,cityWave,createCitadelMotion} from './citadel-motion.js';
 import {windmillArtBox,windmillWorldBox,windmillAngle,createWindmillTiles,paintWindmill,createWindmillMotion} from './windmill-motion.js';
 
@@ -124,19 +125,12 @@ function ensureCitadelBody(){
 function paintCityWater(t){cascade(1539,98,9,30,t);}
 function paintCityStar(t){star(1603,35,2+sin(t*1.9),cyan);}
 function paintCityHalo(){halo(1603,78,18,'#ffbd57',.19);}
-function animatedCityTile([x,y,w,h],paint){
- const source=document.createElement('canvas');source.width=w*2;source.height=h*2;
- const ctx=canvas2D(source);let lastTime,revision=0;
- return {source,update(t){
-  if(t===lastTime)return revision;
+function animatedCityTile(box,paint){
+ const [, ,width,height]=cityArtBox;
+ return retainedAnimatedRasterPart({density:2,width,height},cityArtBox,box,(ctx,t)=>{
   const outer=getContext();enter(ctx);setContext(ctx);
-  try{
-   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,source.width,source.height);
-   ctx.setTransform(2,0,0,2,-x*2,-y*2);ctx.save();ctx.lineCap=ctx.lineJoin='round';
-   try{paint(t)}finally{ctx.restore();}
-  }finally{enter(outer);setContext(outer);}
-  lastTime=t;return ++revision;
- }};
+  try{paint(t)}finally{enter(outer);setContext(outer);}
+ },0);
 }
 let cityTiles;
 art('sky-city','Sky • ringed citadel',cityWorldBox,cityArtBox,(t,a)=>{

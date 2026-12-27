@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for,artifact
 
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--reduced',action='store_true');p.add_argument('--composite',action='store_true');p.add_argument('--mode',help='Override the experimental renderer profile');p.add_argument('--composite-sources',type=int,default=13);p.add_argument('--composite-nodes',type=int,default=90);a=p.parse_args();a.output.parent.mkdir(parents=True,exist_ok=True)
+p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--reduced',action='store_true');p.add_argument('--composite',action='store_true');p.add_argument('--mode',help='Override the experimental renderer profile');p.add_argument('--composite-sources',type=int,default=14);p.add_argument('--composite-nodes',type=int,default=102);a=p.parse_args();a.output.parent.mkdir(parents=True,exist_ok=True)
 server=server_for(a.root.resolve());result={'artifact':artifact(a.root),'softwareGL':True,'steps':[],'errors':[]}
 def save():a.output.write_text(json.dumps(result,indent=2)+'\n')
 try:
