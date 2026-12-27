@@ -1,0 +1,169 @@
+{
+  "artifact": {
+    "revision": "e48ddd3732e8",
+    "main": "src/app/main.e48ddd3732e8.js",
+    "style": "src/styles/site.e48ddd3732e8.css",
+    "main_sha256": "3818c29e7269dd859c8da089c992381417cff35cad22a907e47fcadc753a4b1d",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "samples": [
+    {
+      "shape": "windows",
+      "viewport": [
+        1536,
+        791,
+        2.5
+      ],
+      "before": {
+        "revision": "e48ddd3732e8",
+        "mode": "native-fallback",
+        "kitchen": "settled",
+        "hidden": 0,
+        "zone": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 120,
+          "paints": 6,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "sourceCount": 20
+      },
+      "after": {
+        "revision": "e48ddd3732e8",
+        "mode": "native-fallback",
+        "kitchen": "settled",
+        "hidden": 0,
+        "zone": {
+          "members": 0,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 120,
+          "paints": 6,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "sourceCount": 20
+      },
+      "crop": [
+        470,
+        346,
+        1543,
+        1057
+      ],
+      "full": {
+        "size": [
+          3840,
+          1978
+        ],
+        "mean": 0.12796674882035727,
+        "fractionAbove10": 0.0046190385911695315,
+        "max": 100
+      },
+      "close": {
+        "size": [
+          1073,
+          711
+        ],
+        "mean": 1.274046635024374,
+        "fractionAbove10": 0.04598749775528475,
+        "max": 100
+      },
+      "errors": []
+    },
+    {
+      "shape": "compact",
+      "viewport": [
+        1280,
+        720,
+        2
+      ],
+      "before": {
+        "revision": "e48ddd3732e8",
+        "mode": "native-fallback",
+        "kitchen": "settled",
+        "hidden": 0,
+        "zone": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 101,
+          "paints": 5,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "sourceCount": 20
+      },
+      "after": {
+        "revision": "e48ddd3732e8",
+        "mode": "native-fallback",
+        "kitchen": "settled",
+        "hidden": 0,
+        "zone": {
+          "members": 0,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 101,
+          "paints": 5,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "sourceCount": 20
+      },
+      "crop": [
+        224,
+        252,
+        1006,
+        770
+      ],
+      "full": {
+        "size": [
+          2560,
+          1440
+        ],
+        "mean": 0.11370732060185185,
+        "fractionAbove10": 0.0041986762152777775,
+        "max": 98
+      },
+      "close": {
+        "size": [
+          782,
+          518
+        ],
+        "mean": 1.034795116636549,
+        "fractionAbove10": 0.03821011365768399,
+        "max": 98
+      },
+      "errors": []
+    }
+  ],
+  "interactions": {
+    "trustedPan": true,
+    "trustedStool": true,
+    "departed": true,
+    "editorRestored": true,
+    "errors": []
+  },
+  "physicalDeviceVerified": false
+}

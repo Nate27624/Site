@@ -295,3 +295,35 @@ Keep the baseline's timing instrumentation and actual trusted input
 in both variants. No visual/raster or effect change. Pure policy and
 72/72 unit tests pass for candidate `e5f8b7fef63e`. Raw ZIP
 17986093644 SHA256 `3faa1d3cbc09237d8dc44e2cbd076b10e04aacb00de47c7c84425add7ad480bf`.
+
+### Exact isolated bistro candidate confirms device-scale fidelity
+
+[Run 52138038157](https://github.com/Nate27624/Site/actions/runs/52138038157)
+checked branch commit `49b146855b46e4364dac669805eacc8071db0b95`
+and exact `e48ddd3732e8` runtime at 3840×1978 / 2560×1440 actual
+screenshot dimensions. Full mean differences 0.128 / 0.114 out of 255,
+fraction >10 0.462% / 0.420%, crop mean 1.274 / 1.035.
+Closeups individually reviewed: near-identical furniture/art placement,
+only minor edge resampling. Trusted pan, stool, departure, editor
+restoration passed. This closes the isolated native bistro visual gate,
+not the whole-world retained visual gate or physical Windows test.
+No main change, exact opt-in branch available pending authorization
+for any preview. Raw ZIP 17986913065 SHA256
+`a3e9e324d4240df280919684dd9f185d82af2bd40bd4fc36f0b26991e1c20e50`.
+
+### Prepared wait comparison did not exercise the new backstop
+
+[Run 52137905173](https://github.com/Nate27624/Site/actions/runs/52137905173)
+all twelve actual native visits valid, 3,456 inputs matched, all twelve
+pairs comparable. Baseline settled 8.58 / 8.88 s cold/warm, variant
+9.11 / 8.66 s. Early source p95 cold 35.3→45.6 ms and warm
+40.0→39.2 ms. Moving median source input p95 40.0→34.8 / 31.9→26.4
+ms but no callback pacing gain. Critically, all six variant
+`preparedBackstops` counters were **zero**; natural startup no longer
+reproduced prior short-idle starvation. No speedup attribution, no
+runtime promotion. A controlled test injects short idle deadlines after
+the one native encode, verifies prepared progress under quiet input,
+suspension under real trusted movement and eventual exact conversion.
+This is a fault-injection safety test, not an ordinary benchmark.
+Raw ZIP 17986699592 SHA256
+`fbcae14fcc173091adc6e8a69102016981524818758faf67e385b856e8a742a4`.
