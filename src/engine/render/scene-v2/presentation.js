@@ -11,6 +11,7 @@ export function createSceneV2Presentation({stage,mode}){
  if(profile.priority)interactionClock(stage);
  let height=Math.round(width*9/16),resized=false;
  let registry=null,canvas=null,backend=null,active=false,complete=false,finalPrepared=false,failed=false,lastSerial=-1,lastPaint=-Infinity,lastRebuild=-Infinity;
+ let partialFrames=0,damageRects=0;
  let frames=0,drawCalls=0,uploads=0,cacheBuildDraws=0,maxMs=0,totalMs=0,setupMs=0,readyAt=null,failure=null;
  const style=document.createElement('style');
  style.textContent='[data-scene-v2-source]{opacity:0!important} #layered-pond-frog-hit:focus-visible,#layered-pond-turtle-hit:focus-visible{z-index:2001!important} [data-scene-v2-scope=full][data-scene-v2=active] #layered-player-fx{z-index:1212!important}';
@@ -93,8 +94,8 @@ export function createSceneV2Presentation({stage,mode}){
    if(!priority.holdAmbient||priority.acting)registry.touchUnregistered();
    if(active&&registry.serial===lastSerial&&(!ready||complete))return;
    const start=performance.now();canvas.hidden=false;
-   const result=backend.render({cache:!!profile.priority,localized:priority.holdAmbient&&priority.pondActing});
-   lastSerial=registry.serial;lastPaint=ms;frames++;uploads+=result.uploads;drawCalls+=result.drawCalls;cacheBuildDraws+=result.cacheBuildDraws??0;
+   const result=backend.render({cache:!!profile.priority,localized:priority.holdAmbient&&priority.pondActing,partial:mode==='scene-v2-full-responsive-2d'&&!priority.holdAmbient});
+   lastSerial=registry.serial;lastPaint=ms;frames++;if(result.partial){partialFrames++;damageRects+=result.damageRects??0;}uploads+=result.uploads;drawCalls+=result.drawCalls;cacheBuildDraws+=result.cacheBuildDraws??0;
    const elapsed=performance.now()-start;totalMs+=elapsed;maxMs=Math.max(maxMs,elapsed);
    if(!active){registry.activate();active=true;}
    if(ready&&!complete){
@@ -106,6 +107,6 @@ export function createSceneV2Presentation({stage,mode}){
  onSceneFrameComplete(frame);
  stage.sceneV2Stats=()=>({mode,scope:profile.scope??'upper',backend:backend?.kind??null,active:complete,internalWidth:width,internalHeight:height,worldHz:profile.hz,
   sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,prime:backend?.progress()??null,
-  frames,drawCalls,uploads,cacheBuildDraws,cache:backend?.cacheStats?.()??null,maxMs,meanMs:frames?totalMs/frames:0,setupMs,readyAt,failure});
+  partialFrames,damageRects,frames,drawCalls,uploads,cacheBuildDraws,cache:backend?.cacheStats?.()??null,maxMs,meanMs:frames?totalMs/frames:0,setupMs,readyAt,failure});
  return {beforeHide:noOp,beforePaint:noOp,update:noOp};
 }

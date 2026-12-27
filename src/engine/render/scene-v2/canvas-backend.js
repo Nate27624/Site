@@ -50,7 +50,33 @@ export function createCanvasSceneBackend(canvas,registry){
  // visible set and geometry are unchanged. A revision outside the current
  // source set replaces the whole replay plan. Returning to normal rendering
  // releases its entries via the existing cache-key sweep.
- let replay=null;
+ let replay=null,lastDamage=null;
+ const boundsCache=new WeakMap();
+ function sourceBounds(r){
+  let item=boundsCache.get(r);
+  if(!item||item.geometry!==r.geometryRevision){
+   item={geometry:r.geometryRevision,box:extent([r],canvas.width,canvas.height)};
+   boundsCache.set(r,item);
+  }
+  return item.box;
+ }
+ const overlaps=(a,b)=>a&&b&&a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+ function damage(records,enabled){
+  const previous=lastDamage;lastDamage=records.map(r=>({r,geometry:r.geometryRevision,revision:r.revision}));
+  if(!enabled||!previous||previous.length!==records.length)return null;
+  const boxes=[];let area=0;
+  for(let i=0;i<records.length;i++){
+   const old=previous[i],r=records[i];
+   // Visibility, geometry, opacity and z-order changes require full
+   // reconstruction; unchanged geometry can reuse all untouched pixels.
+   if(old.r!==r||old.geometry!==r.geometryRevision)return null;
+   if(old.revision===r.revision)continue;
+   const box=sourceBounds(r);if(!box)continue;
+   boxes.push(box);area+=box.w*box.h;
+   if(boxes.length>12||area>canvas.width*canvas.height*.30)return null;
+  }
+  return boxes;
+ }
  function localDraw(records){
   if(!replay||replay.items.length!==records.length){
    replay={items:records.map(r=>({r,geometry:r.geometryRevision,revision:r.revision}))};
@@ -112,15 +138,23 @@ export function createCanvasSceneBackend(canvas,registry){
  return {
   kind:'canvas2d',prime:()=>true,progress:()=>({loaded:registry.count,total:registry.count}),
   cacheStats:()=>({runs:caches.size,pixels:cachedPixels}),
-  render({cache=false,localized=false}={}){
+  render({cache=false,localized=false,partial=false}={}){
    ctx.resetTransform();ctx.globalAlpha=1;ctx.filter='none';
    const records=registry.records.filter(r=>r.visible).sort(sceneOrder);
+   const boxes=damage(records,partial&&!localized);
    if(!localized)replay=null;
    const local=localized&&localDraw(records);
    if(local)return local;
-   ctx.clearRect(0,0,canvas.width,canvas.height);
+   if(boxes&&boxes.length===0)return {drawCalls:0,uploads:0,cacheBuildDraws:0,damageRects:0,partial:true};
+   const intersects=box=>!boxes||boxes.some(b=>overlaps(box,b));
+   if(boxes){
+    ctx.save();ctx.beginPath();
+    for(const {x,y,w,h} of boxes)ctx.rect(x,y,w,h);
+    ctx.clip();
+    for(const {x,y,w,h} of boxes)ctx.clearRect(x,y,w,h);
+   }else ctx.clearRect(0,0,canvas.width,canvas.height);
    let draws=0,cacheBuildDraws=0;
-   if(!cache){for(const r of records){drawSource(ctx,r);draws++;}}
+   if(!cache){for(const r of records)if(intersects(sourceBounds(r))){drawSource(ctx,r);draws++;}}
    else{
     const runs=orderedRuns(records,history);
     const keys=new Set(runs.filter(r=>r.retained&&r.records.length>1).map(r=>r.key));
@@ -132,12 +166,14 @@ export function createCanvasSceneBackend(canvas,registry){
     for(const run of runs){
      const retained=caches.get(run.key);
      if(retained){
+      if(!intersects(retained))continue;
       ctx.resetTransform();ctx.globalAlpha=1;ctx.filter='none';ctx.drawImage(retained.canvas,retained.x,retained.y);draws++;
-     }else for(const r of run.records){drawSource(ctx,r);draws++;}
+     }else for(const r of run.records)if(intersects(sourceBounds(r))){drawSource(ctx,r);draws++;}
     }
    }
+   if(boxes)ctx.restore();
    ctx.resetTransform();ctx.globalAlpha=1;ctx.filter='none';
-   return {drawCalls:draws,uploads:0,cacheBuildDraws};
+   return {drawCalls:draws,uploads:0,cacheBuildDraws,damageRects:boxes?.length??null,partial:!!boxes};
   },
   dispose(){for(const key of caches.keys())release(key);history.clear();}
  };
