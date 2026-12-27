@@ -1,0 +1,122 @@
+name: Windows Chrome exact-upload diagnostic
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-upload-diagnostic.yml']
+permissions:
+  contents: read
+
+jobs:
+  hosted-upload:
+    strategy:
+      fail-fast: false
+      matrix:
+        lab: [unpack, partial]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+      LAB: ${{ matrix.lab }}
+    steps:
+      - name: Preserve exact checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: research
+          ref: 29ca0aaf16babd268ca124dee8cf082aea872cd3
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: cpu
+          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install exact build dependencies and Chrome
+        run: |
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+      - name: Apply isolated text-only source patch and stage artifacts
+        run: |
+          set -e
+          set -o pipefail
+          mkdir -p _validation
+          if [ "$LAB" = unpack ]; then patch=atlas-unpack-state-lab.patch; else patch=early-partial-probe-lab.patch; fi
+          (cd candidate && git apply --check "../research/docs/performance/experiments/$patch" && git apply "../research/docs/performance/experiments/$patch" && git diff --check)
+          for src in cpu candidate; do
+            (cd "$src" && npm ci --ignore-scripts && python tools/build_site.py --output "../$src-site") | tee "_validation/$src-build.log"
+          done
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          expected={
+            'cpu':('383e47980e0d','6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7'),
+            'unpack':('6afdd99e1bee','6295f35327692b8e77806942f7bdad0d00caf2b8336b0509da9d23fd24e7746a'),
+            'partial':('0b5db72721c5','0f43ee3705a22073f8293f09e3b5c4ae75bc16d952f06bd79fcf07919f9288ce'),
+          }
+          for name,key in [('cpu','cpu'),('candidate',os.environ['LAB'])]:
+            root=Path(name+'-site');info=json.loads((root/'build-info.json').read_text())
+            rev,sha=expected[key]
+            assert info['revision']==rev and hashlib.sha256((root/info['main']).read_bytes()).hexdigest()==sha,info
+            print(name,rev,sha)
+          PY
+      - name: Exact mixed upload pixels and fallback on Windows Chrome
+        run: |
+          set -e
+          set -o pipefail
+          if [ "$LAB" = unpack ]; then
+            (cd candidate && node tests/atlas-unpack-state.mjs)
+            proof=check_unpack_state_pixels.py
+          else
+            (cd candidate && node tests/partial-subrect-probe.mjs)
+            proof=check_partial_probe_pixels.py
+          fi
+          python "diagnostics/tools/$proof" --baseline cpu-site --candidate candidate-site --chrome-channel chrome --out _validation/pixels.json | tee _validation/pixels.log
+      - name: Paired Windows software-GL workload and synchronization diagnostic
+        run: |
+          # Software GL on real Windows OS; not physical Intel FPS.
+          # Record every tool status without turning a failed arm into a sample.
+          set +e
+          if [ "$LAB" = unpack ]; then
+            python diagnostics/tools/compare_retained_workload.py --baseline cpu-site --candidate candidate-site --baseline-query canvas2d=scene --candidate-query canvas2d=scene --chrome-channel chrome --rounds 3 --seconds 6 --out _validation/workload.json > _validation/workload.log 2>&1
+            echo $? > _validation/workload.exit
+            python diagnostics/tools/compare_fixed_input.py --baseline cpu-site --candidate candidate-site --chrome-channel chrome --rounds 2 --seconds 6 --hz 20 --out _validation/fixed-input.json > _validation/fixed-input.log 2>&1
+            echo $? > _validation/fixed-input.exit
+          else
+            python diagnostics/tools/profile_gpu_commands.py --baseline cpu-site --candidate candidate-site --chrome-channel chrome --seconds 8 --out _validation/commands.json > _validation/commands.log 2>&1
+            echo $? > _validation/commands.exit
+            python diagnostics/tools/compare_startup_inputs.py --baseline cpu-site --candidate candidate-site --chrome-channel chrome --rounds 2 --seconds 8 --hz 10 --out _validation/startup-inputs.json > _validation/startup-inputs.log 2>&1
+            echo $? > _validation/startup-inputs.exit
+          fi
+          python - <<'PY'
+          from pathlib import Path
+          statuses={p.name:int(p.read_text().strip()) for p in Path('_validation').glob('*.exit')}
+          print(statuses)
+          for p in sorted(Path('_validation').glob('*.log')):
+            print(p.name)
+            print('\n'.join(p.read_text(encoding='utf-8',errors='replace').splitlines()[-3:]))
+          assert len(statuses)==2 and all(v==0 for v in statuses.values()),statuses
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-windows-upload-${{ matrix.lab }}-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore

@@ -39,8 +39,14 @@ CATEGORIES = 'devtools.timeline,blink.user_timing,disabled-by-default-devtools.t
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *_): pass
 
+class DiagnosticHTTPServer(ThreadingHTTPServer):
+    # Chromium may open a burst of asset connections before the hosted
+    # renderer settles. Do not let the stdlib's short listen backlog
+    # confound a startup comparison with localhost connection refusals.
+    request_queue_size=128
+
 def server_for(path):
-    server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(path)))
+    server=DiagnosticHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(path)))
     Thread(target=server.serve_forever,daemon=True).start()
     return server
 

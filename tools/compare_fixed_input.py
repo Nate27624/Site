@@ -19,12 +19,13 @@ from renderer_acceptance import artifact,server_for
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument("--baseline",type=Path,required=True);p.add_argument("--candidate",type=Path,required=True);p.add_argument("--out",type=Path,required=True)
 p.add_argument("--chrome-channel",help="Explicit installed browser channel, e.g. chrome")
+p.add_argument("--viewport",type=int,nargs=2,default=[1536,791]);p.add_argument("--dpr",type=float,default=2.5)
 p.add_argument("--rounds",type=int,default=3);p.add_argument("--seconds",type=float,default=6);p.add_argument("--hz",type=int,default=30)
 p.add_argument("--baseline-mode",default="scene-v2-sharp-gpu-composite-lab");p.add_argument("--candidate-mode",default="scene-v2-sharp-gpu-composite-lab")
 p.add_argument("--baseline-query",default="canvas2d=scene");p.add_argument("--candidate-query",default="canvas2d=scene")
 a=p.parse_args();assert a.hz>0 and a.seconds>0 and a.rounds>0
 servers={k:server_for(v.resolve()) for k,v in [("baseline",a.baseline),("candidate",a.candidate)]}
-result={"artifacts":{"baseline":artifact(a.baseline),"candidate":artifact(a.candidate)},"softwareGL":True,"viewport":[1536,791],"dpr":2.5,"scheduledHz":a.hz,"scheduledSeconds":a.seconds,"samples":[],"host":{"platform":platform.platform(),"machine":platform.machine(),"browserChannel":a.chrome_channel}}
+result={"artifacts":{"baseline":artifact(a.baseline),"candidate":artifact(a.candidate)},"softwareGL":True,"viewport":a.viewport,"dpr":a.dpr,"scheduledHz":a.hz,"scheduledSeconds":a.seconds,"samples":[],"host":{"platform":platform.platform(),"machine":platform.machine(),"browserChannel":a.chrome_channel}}
 INIT="""(()=>{const trace=window.fixedInputTrace={enabled:false,start:0,events:[],frames:[]};
 addEventListener('pointermove',e=>{if(!trace.enabled||!e.isTrusted)return;const coalesced=e.getCoalescedEvents?.()??[];trace.events.push({at:performance.now(),timestamp:e.timeStamp,x:e.clientX,y:e.clientY,coalesced:coalesced.length,coalescedTimestamps:coalesced.map(v=>v.timeStamp)});},true);
 let prev;requestAnimationFrame(function tick(t){if(trace.enabled&&prev!==undefined)trace.frames.push({at:t,gap:t-prev});prev=t;requestAnimationFrame(tick);});
@@ -42,7 +43,7 @@ async def run_arm(pw,name,trial):
             g=(await (await browser.new_browser_cdp_session()).send("SystemInfo.getInfo"))["gpu"]
             gpu.update(renderer=g.get("auxAttributes",{}).get("glRenderer"),features=g.get("featureStatus"),devices=g.get("devices"))
         except Exception as e:gpu["metadataError"]=str(e)
-        page=await browser.new_page(viewport={"width":1536,"height":791},device_scale_factor=2.5)
+        page=await browser.new_page(viewport={"width":a.viewport[0],"height":a.viewport[1]},device_scale_factor=a.dpr)
         await page.add_init_script(INIT);errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
         mode=a.baseline_mode if name=="baseline" else a.candidate_mode;query=a.baseline_query if name=="baseline" else a.candidate_query
         await page.goto(f"http://127.0.0.1:{servers[name].server_port}/?view=full&render=light&input=frame&kitchenMasonry=baked&batch={mode}"+("&"+query.lstrip("&?") if query else ""),wait_until="domcontentloaded",timeout=120000)
