@@ -36,6 +36,7 @@ import {createRoomVisualPainter} from './paint-room-visual.js';
 export function initializeRoomRenderer(){
 if(!document.documentElement.classList.contains('layered-home'))return;
 const $=id=>document.getElementById(id),stage=$('layered-stage'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+if(sceneV2Profile(runtimeOptions.batch)?.staticPlate)stage.dataset.staticLighting='true';
 const visuals=createVisualRegistry(),objects=visuals.ordered;
 const clock=createRoomClock();
 // Per-source readiness is independent of the initial room mark: a host

@@ -78,7 +78,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   if(!backend){
    if(profile.sharpGpu){fail('Sharp GPU atlas allocation or initialization failed');return;}
    if(profile.backend!=='2d'&&!keepTarget){canvas.remove();canvas=makeCanvas();}
-   backend=profile.sharpCpu?createDirtyWorldBackend(canvas,registry):createCanvasSceneBackend(canvas,registry);
+   backend=profile.sharpCpu?createDirtyWorldBackend(canvas,registry,{staticPlate:profile.staticPlate===true}):createCanvasSceneBackend(canvas,registry);
    if(!canvas.hasAttribute('data-context-watched')){
     canvas.dataset.contextWatched='true';canvas.addEventListener('contextlost',()=>fail('Canvas context lost'),{once:true});
    }
@@ -121,6 +121,9 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   if(stage.classList.contains('layout-editing')){if(registry||pendingSetup)restore();else delete stage.dataset.sceneV2Booting;return;}
   const ready=stage.dataset.scenePainted==='true'&&(!full||['settled','canvas','direct','partial','fallback'].includes(stage.dataset.kitchenPresentation));
   if(!ready&&!progressive)return;
+  // Leave the native scene responsive while initial authoring poses settle.
+  // The static plate proof begins after these fixed source revisions have stabilized.
+  if(profile.staticPlate&&!registry&&!pendingSetup&&ms-(performance.getEntriesByName('realm-scene-painted')[0]?.startTime??ms)<2400)return;
   if(!ready&&progressive&&!stage.querySelector('#layered-house')?.naturalWidth)return;
   if(full){
    // Compare the actual CSS viewport on the scene clock. A lost or late

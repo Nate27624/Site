@@ -8,6 +8,8 @@ const croppedLab=compositeLab;
 const dirtyCpu=Object.freeze({backend:'2d',scope:'full',hz:60,sharpCpu:true,nativeFlow:true,maxPixels:2500000,maxEdge:3072,snapNativeGeometry:true,trustInitialGeometry:true,clipImmutableAlpha:true});
 const profiles=Object.freeze({
  'scene-v2-dirty-world-lab':dirtyCpu,
+ 'scene-v2-static-plate-lab':{...dirtyCpu,staticPlate:true},
+ 'scene-v2-static-plate-native-lab':{...dirtyCpu,staticPlate:true,maxPixels:8000000,maxEdge:4096},
  'scene-v2-dirty-world-native-lab':{...dirtyCpu,maxPixels:8000000,maxEdge:4096},
  // These opt-in profiles share exactly one renderer and scene. Lab
  // variants permit software GL for reproducible correctness experiments;
