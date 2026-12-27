@@ -44,3 +44,20 @@ export function planStaticPlaneFrame({width,height,commands,dirty,pad=1,maxRegio
  if(regions.length>maxRegions||regions.reduce((n,b)=>n+area(b),0)>area(full)*maxAreaRatio)return make([full]);
  return make(regions);
 }
+
+// One union clip replays each intersecting command exactly once. With many
+// small disjoint lights, the prior per-rectangle plan may draw the same
+// image repeatedly or fall back to a full surface solely on region count.
+// The rects are already disjoint and backing-pixel aligned, so the union
+// clip plus a single clear has the same coverage and source-over order.
+export function planStaticPlanePass({width,height,commands,dirty,pad=1,maxRegions=64,maxAreaRatio=.65}){
+ const regions=planStaticPlaneFrame({width,height,commands,dirty,pad,maxRegions,maxAreaRatio});
+ if(!regions.length)return {rects:[],indices:[],pixels:0,full:false};
+ const touched=new Uint8Array(commands.length);
+ let pixels=0;
+ for(const {rect,indices} of regions){
+  pixels+=rect[2]*rect[3];for(const i of indices)touched[i]=1;
+ }
+ return {rects:regions.map(r=>r.rect),indices:commands.flatMap((_,i)=>touched[i]?[i]:[]),pixels,
+  full:regions.length===1&&regions[0].rect[2]===width&&regions[0].rect[3]===height};
+}

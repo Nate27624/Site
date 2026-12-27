@@ -2,7 +2,7 @@ import {assetUrl} from '../../app/asset-url.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
 import {onVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {onSceneFrameComplete} from '../../engine/animation/frame-dispatcher.js';
-import {planStaticPlaneFrame,projectPlaneDirty} from '../../engine/render/static-plane-dirty-plan.js';
+import {planStaticPlanePass,projectPlaneDirty} from '../../engine/render/static-plane-dirty-plan.js';
 import {workshopStaticEffectAssets as spec} from './workshop-static-effect-assets.js';
 import {workshopEffectRegions} from './workshop-effect-bounds.js';
 
@@ -68,20 +68,20 @@ export function installWorkshopStaticEffectPresentation(stage){
   ctx.restore();corrections++;correctedPixels+=scratch.width*scratch.height;
  }
  function draw(p,dirty){
-  const plan=planStaticPlaneFrame({width:p.dynamic.width,height:p.dynamic.height,commands:p.commands,dirty});
-  if(!plan.length)return;
-  for(const {rect,indices} of plan){
-   p.ctx.save();p.ctx.beginPath();p.ctx.rect(...rect);p.ctx.clip();p.ctx.clearRect(...rect);
-   for(const i of indices){
+  const plan=planStaticPlanePass({width:p.dynamic.width,height:p.dynamic.height,commands:p.commands,dirty});
+  if(!plan.rects.length)return;
+  p.ctx.save();
+  try{
+   p.ctx.beginPath();for(const rect of plan.rects)p.ctx.rect(...rect);p.ctx.clip();
+   p.ctx.clearRect(0,0,p.dynamic.width,p.dynamic.height);
+   for(const i of plan.indices){
     const c=p.commands[i];
     if(c.scratch)p.ctx.drawImage(c.scratch,c.box[0],c.box[1]);
     else p.ctx.drawImage(c.el,...c.full);
     draws++;
    }
-   p.ctx.restore();dirtyPixels+=rect[2]*rect[3];
-   if(rect[2]===p.dynamic.width&&rect[3]===p.dynamic.height)fullFrames++;
-  }
-  frames++;
+  }finally{p.ctx.restore();}
+  dirtyPixels+=plan.pixels;if(plan.full)fullFrames++;frames++;
  }
  function install(){
   const s=stage.getBoundingClientRect(),rs=rows.map(row=>cssBox(row,s));
@@ -95,7 +95,12 @@ export function installWorkshopStaticEffectPresentation(stage){
    const q=el.getBoundingClientRect();if(q.width>0&&q.height>0&&q.left<r&&q.right>l&&q.top<b&&q.bottom>t)return false;
   }
   const dynamic=document.createElement('canvas'),dpr=devicePixelRatio;
-  dynamic.width=Math.round((r-l)*dpr);dynamic.height=Math.round((b-t)*dpr);
+  // The moving sources in this compact route are already one raster
+  // pixel per authored scene pixel. Do not inflate them to a 4K
+  // intermediate canvas: the base art remains the sharp 3x offline image,
+  // while small effects retain their native authored sampling density.
+  const movingScale=Math.min(dpr,1344/s.width);
+  dynamic.width=Math.round((r-l)*movingScale);dynamic.height=Math.round((b-t)*movingScale);
   if(!dynamic.width||!dynamic.height||dynamic.width*dynamic.height>2000000)return false;
   const ctx=dynamic.getContext('2d');if(!ctx)return false;
   const sx=dynamic.width/(r-l),sy=dynamic.height/(b-t);
@@ -105,7 +110,7 @@ export function installWorkshopStaticEffectPresentation(stage){
   base.id='offline-workshop-static-base';base.setAttribute('aria-hidden','true');dynamic.id='offline-workshop-moving-effects';dynamic.setAttribute('aria-hidden','true');
   Object.assign(base.style,{position:'absolute',left:rb[0]-s.left+'px',top:rb[1]-s.top+'px',width:rb[2]+'px',height:rb[3]+'px',zIndex:String(max),pointerEvents:'none'});
   Object.assign(dynamic.style,{position:'absolute',left:l-s.left+'px',top:t-s.top+'px',width:r-l+'px',height:b-t+'px',zIndex:String(max),pointerEvents:'none'});
-  const p={base,dynamic,ctx,commands:[],byElement:new Map(),controllers:[],scratch:[],previous:rows.map(row=>[row.el,row.el.style.visibility,row.el.style.opacity]),keys:null,dirty:[],changed:new Set(),dpr,bounds:[l,t,r,b],activating:true};
+  const p={base,dynamic,ctx,commands:[],byElement:new Map(),controllers:[],scratch:[],previous:rows.map(row=>[row.el,row.el.style.visibility,row.el.style.opacity]),keys:null,dirty:[],changed:new Set(),dpr,movingScale,bounds:[l,t,r,b],activating:true};
   const makeScratch=(w,h)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;const context=cv.getContext('2d');if(!context)throw Error('Effect scratch unavailable');p.scratch.push(cv);
    cv.addEventListener('contextlost',()=>{if(presentation===p)fail('effect scratch context lost');},{once:true});return [cv,context];};
   presentation=p; // Any exception from this point restores the native sources.
@@ -174,6 +179,7 @@ export function installWorkshopStaticEffectPresentation(stage){
  stage.addEventListener('focusin',e=>{if(controls.has(e.target))invalidate();});
  new ResizeObserver(invalidate).observe(stage);
  new MutationObserver(()=>{if(presentation&&!allowed())restore();}).observe(stage,{attributes:true,attributeFilter:['class','data-scene-v2','data-kitchen-presentation']});
- stage.workshopStaticEffectsStats=()=>({members:presentation?rows.length:0,controllers:presentation?.controllers.length??0,commands:presentation?.commands.length??0,assets:assets?.size??0,frames,draws,corrections,dirtyPixels,correctedPixels,sourcePaints,fullFrames,installs,staticImageInstalls,failed,bounds:presentation?.bounds??null});
+ stage.workshopStaticEffectsStats=()=>({members:presentation?rows.length:0,controllers:presentation?.controllers.length??0,commands:presentation?.commands.length??0,assets:assets?.size??0,frames,draws,corrections,dirtyPixels,correctedPixels,sourcePaints,fullFrames,installs,staticImageInstalls,failed,bounds:presentation?.bounds??null,movingScale:presentation?.movingScale??null,backing:presentation?[presentation.dynamic.width,presentation.dynamic.height]:null});
  stage.workshopStaticEffectsInspectNative=()=>fail('diagnostic native inspection');
+ if(runtimeOptions.measure==='workshop-bodies')stage.workshopStaticEffectsFullPaintProof=()=>{if(!presentation)throw Error('Immutable effects inactive');draw(presentation,null);};
 }
