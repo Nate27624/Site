@@ -1,0 +1,59 @@
+name: Windows native bistro single-owner fallback policy
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-native-bistro-fallback-policy.yml']
+permissions:
+  contents: read
+jobs:
+  bistro:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - name: Preserve exact checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: cpu
+          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage exact preferred artifact
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+          (cd cpu && git apply --check ../diagnostics/diagnostics-patches/native-bistro-fallback-only.patch && git apply ../diagnostics/diagnostics-patches/native-bistro-fallback-only.patch && npm ci --ignore-scripts && python tools/build_site.py --output ../cpu-site) | tee _validation/build.log
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path('cpu-site');info=json.loads((root/'build-info.json').read_text())
+          assert info['revision']=='ff557cc9bfb6' and hashlib.sha256((root/info['main']).read_bytes()).hexdigest()=='44a6d28938d8ca614c54af0ad0cafda6b24aa0144f462bff7bf7ba38c37523c7'
+          PY
+      - name: Actual native and forced GL context-loss ownership
+        run: |
+          set -eo pipefail
+          (cd cpu && node tests/native-bistro-fallback-policy.mjs) | tee _validation/pure.log
+          python diagnostics/tools/check_native_bistro_fallback_policy.py --root cpu-site --out _validation/fallback-policy.json 2>&1 | tee _validation/fallback-policy.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-native-bistro-fallback-policy-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
