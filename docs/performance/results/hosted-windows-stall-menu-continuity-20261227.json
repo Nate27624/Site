@@ -1,0 +1,154 @@
+{
+  "artifact": {
+    "revision": "62c5c4502202",
+    "main": "src/app/main.62c5c4502202.js",
+    "style": "src/styles/site.62c5c4502202.css",
+    "main_sha256": "c9e5836e21e9665b1699292f1ccc7cdceb9c448b35ecee76f3fd66ee28e994d5",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "softwareGL": true,
+  "physicalDeviceVerified": false,
+  "errors": [],
+  "pointerBefore": {
+    "state": "priming",
+    "menu": false,
+    "scenePlayer": true,
+    "menuAvatar": false,
+    "player": true,
+    "hidden": 0,
+    "at": 22612.199999999953,
+    "stalls": 0
+  },
+  "hover": {
+    "state": "priming",
+    "menu": true,
+    "scenePlayer": false,
+    "menuAvatar": true,
+    "player": true,
+    "hidden": 0,
+    "at": 24481.599999999977,
+    "stalls": 0
+  },
+  "before": {
+    "state": "priming",
+    "menu": true,
+    "scenePlayer": false,
+    "menuAvatar": true,
+    "player": true,
+    "hidden": 0,
+    "at": 24500.5,
+    "stalls": 0
+  },
+  "after": {
+    "state": "native-fallback",
+    "menu": true,
+    "scenePlayer": false,
+    "menuAvatar": true,
+    "player": true,
+    "hidden": 0,
+    "at": 41660.29999999999,
+    "stalls": 8
+  },
+  "transition": [
+    {
+      "state": "preparing",
+      "menu": false,
+      "scenePlayer": false,
+      "menuAvatar": false,
+      "player": false,
+      "hidden": 0,
+      "at": 20077,
+      "stalls": 0
+    },
+    {
+      "state": "priming",
+      "menu": false,
+      "scenePlayer": false,
+      "menuAvatar": false,
+      "player": false,
+      "hidden": 0,
+      "at": 21150.399999999965,
+      "stalls": 0
+    },
+    {
+      "state": "active",
+      "menu": true,
+      "scenePlayer": false,
+      "menuAvatar": true,
+      "player": true,
+      "hidden": 300,
+      "at": 38953.19999999995,
+      "stalls": 0
+    },
+    {
+      "state": "native-fallback",
+      "menu": true,
+      "scenePlayer": false,
+      "menuAvatar": true,
+      "player": true,
+      "hidden": 0,
+      "at": 41638.09999999998,
+      "stalls": 8
+    }
+  ],
+  "stats": {
+    "mode": "scene-v2-sharp-gpu-composite-safe-lab",
+    "scope": "full",
+    "backend": null,
+    "active": false,
+    "internalWidth": 1024,
+    "internalHeight": 576,
+    "worldHz": 60,
+    "graphPrepares": 1,
+    "graphResizes": 0,
+    "registry": null,
+    "sourceCount": 0,
+    "visibleSources": 0,
+    "atlasPixels": 0,
+    "atlasMembers": 0,
+    "cropCount": 0,
+    "croppedPixels": 0,
+    "prime": null,
+    "retained": null,
+    "slowFallback": {
+      "count": 4,
+      "elapsed": 1312.4000000000015,
+      "triggered": true,
+      "graceMs": 750,
+      "slowMs": 125,
+      "runMs": 1200,
+      "minFrames": 3
+    },
+    "frames": 8,
+    "drawCalls": 8,
+    "uploads": 189,
+    "uploadPixels": 1899460,
+    "cacheBuildDraws": 0,
+    "cache": null,
+    "maxMs": 1167.2000000000116,
+    "meanMs": 163.50000000002183,
+    "setupMs": 1805.899999999965,
+    "setupWallMs": 1858.899999999965,
+    "setupPhases": {
+      "probeMs": 785.5999999999767,
+      "graphMs": 59.899999999965075,
+      "backendMs": 960.4000000000233,
+      "primeCalls": 44,
+      "primeSubmitMs": 160.70000000001164,
+      "maxPrimeSubmitMs": 100.70000000001164,
+      "backend": null
+    },
+    "readyAt": 37771.7,
+    "failure": "Retained presentation sustained severe frame stalls"
+  },
+  "closed": {
+    "state": "native-fallback",
+    "menu": false,
+    "scenePlayer": true,
+    "menuAvatar": false,
+    "player": true,
+    "hidden": 0,
+    "at": 42783.19999999995,
+    "stalls": 8
+  }
+}

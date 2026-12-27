@@ -1,0 +1,1764 @@
+{
+  "artifact": {
+    "revision": "383e47980e0d",
+    "main": "src/app/main.383e47980e0d.js",
+    "style": "src/styles/site.383e47980e0d.css",
+    "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "mode": "native",
+  "host": "Windows-2025Server-10.0.26100-SP0",
+  "viewport": [
+    1536,
+    791
+  ],
+  "dpr": 2.5,
+  "instrumented": true,
+  "physicalDeviceVerified": false,
+  "errors": [],
+  "browser": "159.0.8154.113",
+  "gpu": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+    "features": {
+      "2d_canvas": "unavailable_software",
+      "direct_rendering_display_compositor": "disabled_off_ok",
+      "gpu_compositing": "disabled_software",
+      "multiple_raster_threads": "enabled_on",
+      "opengl": "disabled_off",
+      "rasterization": "disabled_software",
+      "skia_graphite": "disabled_off",
+      "trees_in_viz": "disabled_off",
+      "video_decode": "disabled_software",
+      "video_encode": "disabled_software",
+      "webgl": "unavailable_software",
+      "webgpu": "unavailable_software",
+      "webnn": "unavailable_software"
+    },
+    "devices": [
+      {
+        "vendorId": 5140,
+        "deviceId": 140,
+        "subSysId": 0,
+        "revision": 0,
+        "vendorString": "",
+        "deviceString": "Microsoft Basic Render Driver",
+        "driverVendor": "Microsoft",
+        "driverVersion": "10.0.26100.33648"
+      },
+      {
+        "vendorId": 5140,
+        "deviceId": 140,
+        "subSysId": 0,
+        "revision": 0,
+        "vendorString": "",
+        "deviceString": "Microsoft Basic Render Driver",
+        "driverVendor": "Microsoft",
+        "driverVersion": "10.0.26100.33648"
+      }
+    ]
+  },
+  "query": "view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite&canvas2d=scene",
+  "before": {
+    "mode": "native-fallback",
+    "kitchen": "settled",
+    "stats": {
+      "mode": "scene-v2-sharp-gpu-composite",
+      "scope": "full",
+      "backend": null,
+      "active": false,
+      "internalWidth": 2203,
+      "internalHeight": 1134,
+      "worldHz": 60,
+      "graphPrepares": 0,
+      "graphResizes": 0,
+      "registry": null,
+      "sourceCount": 0,
+      "visibleSources": 0,
+      "atlasPixels": 0,
+      "atlasMembers": 0,
+      "cropCount": 0,
+      "croppedPixels": 0,
+      "prime": null,
+      "retained": null,
+      "frames": 0,
+      "drawCalls": 0,
+      "uploads": 0,
+      "uploadPixels": 0,
+      "cacheBuildDraws": 0,
+      "cache": null,
+      "maxMs": 0,
+      "meanMs": 0,
+      "setupMs": 0,
+      "setupWallMs": 0,
+      "setupPhases": {
+        "probeMs": 1.1000000000058208,
+        "graphMs": 0,
+        "backendMs": 0,
+        "primeCalls": 0,
+        "primeSubmitMs": 0,
+        "maxPrimeSubmitMs": 0,
+        "backend": null
+      },
+      "readyAt": null,
+      "failure": "Accelerated WebGL2 context unavailable"
+    },
+    "hidden": 0,
+    "player": null,
+    "roomProfile": null,
+    "revision": "383e47980e0d"
+  },
+  "after": {
+    "mode": "native-fallback",
+    "kitchen": "settled",
+    "stats": {
+      "mode": "scene-v2-sharp-gpu-composite",
+      "scope": "full",
+      "backend": null,
+      "active": false,
+      "internalWidth": 2203,
+      "internalHeight": 1134,
+      "worldHz": 60,
+      "graphPrepares": 0,
+      "graphResizes": 0,
+      "registry": null,
+      "sourceCount": 0,
+      "visibleSources": 0,
+      "atlasPixels": 0,
+      "atlasMembers": 0,
+      "cropCount": 0,
+      "croppedPixels": 0,
+      "prime": null,
+      "retained": null,
+      "frames": 0,
+      "drawCalls": 0,
+      "uploads": 0,
+      "uploadPixels": 0,
+      "cacheBuildDraws": 0,
+      "cache": null,
+      "maxMs": 0,
+      "meanMs": 0,
+      "setupMs": 0,
+      "setupWallMs": 0,
+      "setupPhases": {
+        "probeMs": 1.1000000000058208,
+        "graphMs": 0,
+        "backendMs": 0,
+        "primeCalls": 0,
+        "primeSubmitMs": 0,
+        "maxPrimeSubmitMs": 0,
+        "backend": null
+      },
+      "readyAt": null,
+      "failure": "Accelerated WebGL2 context unavailable"
+    },
+    "hidden": 0,
+    "player": null,
+    "roomProfile": null,
+    "revision": "383e47980e0d"
+  },
+  "input": {
+    "scheduled": 72,
+    "producerDriftP95Ms": 20.33333333332621,
+    "matchedSourceCount": 72,
+    "missingSourceCount": 0,
+    "duplicateSourceCount": 0,
+    "unmatchedSourceCount": 0,
+    "matchedSourceP95Ms": 37.29999999998836
+  },
+  "gaps": [
+    16.699999999999818,
+    16.59999999999991,
+    16.800000000000182,
+    16.59999999999991,
+    16.59999999999991,
+    16.700000000000273,
+    16.59999999999991,
+    16.699999999999818,
+    16.700000000000273,
+    16.699999999999818,
+    16.59999999999991,
+    16.700000000000273,
+    16.699999999999818,
+    16.59999999999991,
+    16.700000000000273,
+    16.699999999999818,
+    16.700000000000273,
+    16.59999999999991,
+    16.699999999999818,
+    16.59999999999991,
+    16.700000000000273,
+    16.699999999999818,
+    16.59999999999991,
+    16.700000000000273,
+    16.699999999999818,
+    16.59999999999991,
+    16.700000000000273,
+    16.699999999999818,
+    16.59999999999991,
+    16.700000000000273,
+    16.699999999999818,
+    16.700000000000273,
+    16.59999999999991,
+    16.59999999999991,
+    16.699999999999818,
+    16.700000000000273,
+    16.59999999999991,
+    16.699999999999818,
+    16.700000000000273,
+    16.59999999999991,
+    16.800000000000182,
+    16.59999999999991,
+    16.699999999999818,
+    16.700000000000273,
+    16.59999999999991,
+    16.699999999999818,
+    16.59999999999991,
+    16.700000000000273,
+    16.699999999999818,
+    16.59999999999991,
+    16.700000000000273,
+    16.59999999999991,
+    16.800000000000182,
+    16.59999999999991,
+    16.59999999999991,
+    16.699999999999818,
+    16.600000000000364,
+    16.799999999999727,
+    16.59999999999991,
+    16.700000000000273,
+    16.59999999999991,
+    16.699999999999818,
+    33.30000000000018,
+    16.699999999999818,
+    16.700000000000273,
+    16.59999999999991,
+    16.699999999999818,
+    16.700000000000273,
+    16.59999999999991,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.59999999999991,
+    16.700000000000273,
+    16.699999999999818,
+    16.699999999999818,
+    16.700000000000273,
+    16.59999999999991,
+    16.699999999999818,
+    16.700000000000273,
+    16.59999999999991,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.700000000000273,
+    16.699999999999818,
+    16.59999999999991,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.700000000000273,
+    16.59999999999991,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.59999999999991,
+    16.700000000000273,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.59999999999991,
+    16.700000000000273,
+    16.699999999999818,
+    16.59999999999991,
+    16.700000000000273,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.600000000000364,
+    16.799999999999272,
+    16.5,
+    16.700000000000728,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.799999999999272,
+    16.600000000000364,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.799999999999272,
+    16.600000000000364,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.599999999999454,
+    16.800000000000182,
+    16.600000000000364,
+    16.599999999999454,
+    16.700000000000728,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.599999999999454,
+    16.700000000000728,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.599999999999454,
+    16.699999999999818,
+    16.700000000000728,
+    16.699999999999818,
+    16.599999999999454,
+    16.700000000000728,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.599999999999454,
+    16.700000000000728,
+    16.699999999999818,
+    16.599999999999454,
+    16.700000000000728,
+    16.599999999999454,
+    16.699999999999818,
+    16.700000000000728,
+    16.699999999999818,
+    16.599999999999454,
+    16.700000000000728,
+    16.599999999999454,
+    16.699999999999818,
+    16.700000000000728,
+    16.699999999999818,
+    16.599999999999454,
+    16.700000000000728,
+    16.699999999999818,
+    16.599999999999454,
+    16.700000000000728,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.599999999999454,
+    16.699999999999818,
+    16.700000000000728,
+    16.599999999999454,
+    16.699999999999818,
+    16.700000000000728,
+    16.599999999999454,
+    16.699999999999818,
+    16.700000000000728,
+    16.699999999999818,
+    16.599999999999454,
+    16.700000000000728,
+    16.599999999999454,
+    16.800000000000182,
+    16.600000000000364,
+    16.699999999999818,
+    16.599999999999454,
+    16.700000000000728,
+    16.699999999999818,
+    16.599999999999454,
+    16.700000000000728,
+    16.699999999999818,
+    16.599999999999454,
+    16.700000000000728,
+    16.699999999999818,
+    16.699999999999818,
+    16.5,
+    16.800000000000182,
+    16.599999999999454,
+    16.700000000000728,
+    16.699999999999818,
+    16.599999999999454,
+    16.700000000000728,
+    16.699999999999818,
+    16.599999999999454,
+    16.700000000000728,
+    16.599999999999454,
+    16.699999999999818,
+    16.700000000000728,
+    16.599999999999454,
+    16.699999999999818,
+    16.700000000000728,
+    16.699999999999818,
+    16.599999999999454,
+    16.700000000000728,
+    16.599999999999454,
+    16.699999999999818,
+    16.600000000000364,
+    16.800000000000182,
+    16.599999999999454,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.700000000000728,
+    16.599999999999454,
+    16.699999999999818,
+    16.700000000000728,
+    16.699999999999818,
+    16.599999999999454,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.700000000000728,
+    16.599999999999454,
+    16.699999999999818,
+    16.700000000000728,
+    16.599999999999454,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.700000000000728,
+    16.599999999999454,
+    16.699999999999818,
+    16.700000000000728,
+    16.599999999999454,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.700000000000728,
+    16.599999999999454,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.699999999999818,
+    16.700000000000728,
+    16.599999999999454,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.800000000000182,
+    16.599999999999454,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.699999999999818,
+    16.600000000000364,
+    16.699999999999818,
+    16.600000000000364,
+    16.799999999999272,
+    16.600000000000364,
+    16.600000000000364,
+    16.69999999999891,
+    16.700000000000728,
+    16.600000000000364,
+    16.799999999999272,
+    16.600000000000364,
+    16.700000000000728,
+    16.599999999998545,
+    16.700000000000728,
+    16.600000000000364,
+    16.799999999999272,
+    16.600000000000364,
+    16.600000000000364,
+    16.799999999999272,
+    16.600000000000364,
+    16.600000000000364
+  ],
+  "events": [
+    {
+      "at": 2083.8000000000175,
+      "timestamp": 2066.7000000000116,
+      "coalesced": [
+        2066.7000000000116
+      ]
+    },
+    {
+      "at": 2166.3000000000175,
+      "timestamp": 2150.100000000006,
+      "coalesced": [
+        2150.100000000006
+      ]
+    },
+    {
+      "at": 2262.7000000000116,
+      "timestamp": 2233.4000000000233,
+      "coalesced": [
+        2233.4000000000233
+      ]
+    },
+    {
+      "at": 2358.5,
+      "timestamp": 2316.7000000000116,
+      "coalesced": [
+        2316.7000000000116
+      ]
+    },
+    {
+      "at": 2425.7000000000116,
+      "timestamp": 2400.100000000006,
+      "coalesced": [
+        2400.100000000006
+      ]
+    },
+    {
+      "at": 2508.8000000000175,
+      "timestamp": 2483.4000000000233,
+      "coalesced": [
+        2483.4000000000233
+      ]
+    },
+    {
+      "at": 2582.100000000006,
+      "timestamp": 2566.8000000000175,
+      "coalesced": [
+        2566.8000000000175
+      ]
+    },
+    {
+      "at": 2670.100000000006,
+      "timestamp": 2650.100000000006,
+      "coalesced": [
+        2650.100000000006
+      ]
+    },
+    {
+      "at": 2769.3000000000175,
+      "timestamp": 2733.4000000000233,
+      "coalesced": [
+        2733.4000000000233
+      ]
+    },
+    {
+      "at": 2836.100000000006,
+      "timestamp": 2816.8000000000175,
+      "coalesced": [
+        2816.8000000000175
+      ]
+    },
+    {
+      "at": 2936.100000000006,
+      "timestamp": 2900.100000000006,
+      "coalesced": [
+        2900.100000000006
+      ]
+    },
+    {
+      "at": 3020.7000000000116,
+      "timestamp": 2983.4000000000233,
+      "coalesced": [
+        2983.4000000000233
+      ]
+    },
+    {
+      "at": 3089.8000000000175,
+      "timestamp": 3066.7000000000116,
+      "coalesced": [
+        3066.7000000000116
+      ]
+    },
+    {
+      "at": 3178.2000000000116,
+      "timestamp": 3150.100000000006,
+      "coalesced": [
+        3150.100000000006
+      ]
+    },
+    {
+      "at": 3259.3000000000175,
+      "timestamp": 3233.4000000000233,
+      "coalesced": [
+        3233.4000000000233
+      ]
+    },
+    {
+      "at": 3342.3000000000175,
+      "timestamp": 3316.8000000000175,
+      "coalesced": [
+        3316.8000000000175
+      ]
+    },
+    {
+      "at": 3429.600000000006,
+      "timestamp": 3400.100000000006,
+      "coalesced": [
+        3400.100000000006
+      ]
+    },
+    {
+      "at": 3497.4000000000233,
+      "timestamp": 3483.4000000000233,
+      "coalesced": [
+        3483.4000000000233
+      ]
+    },
+    {
+      "at": 3596.8000000000175,
+      "timestamp": 3566.8000000000175,
+      "coalesced": [
+        3566.8000000000175
+      ]
+    },
+    {
+      "at": 3679.100000000006,
+      "timestamp": 3650,
+      "coalesced": [
+        3650
+      ]
+    },
+    {
+      "at": 3765.9000000000233,
+      "timestamp": 3733.4000000000233,
+      "coalesced": [
+        3733.4000000000233
+      ]
+    },
+    {
+      "at": 3827.9000000000233,
+      "timestamp": 3816.8000000000175,
+      "coalesced": [
+        3816.8000000000175
+      ]
+    },
+    {
+      "at": 3909.600000000006,
+      "timestamp": 3900.100000000006,
+      "coalesced": [
+        3900.100000000006
+      ]
+    },
+    {
+      "at": 3996.2000000000116,
+      "timestamp": 3983.4000000000233,
+      "coalesced": [
+        3983.4000000000233
+      ]
+    },
+    {
+      "at": 4092.3000000000175,
+      "timestamp": 4066.8000000000175,
+      "coalesced": [
+        4066.8000000000175
+      ]
+    },
+    {
+      "at": 4176.900000000023,
+      "timestamp": 4150,
+      "coalesced": [
+        4150
+      ]
+    },
+    {
+      "at": 4249.400000000023,
+      "timestamp": 4233.400000000023,
+      "coalesced": [
+        4233.400000000023
+      ]
+    },
+    {
+      "at": 4349,
+      "timestamp": 4316.700000000012,
+      "coalesced": [
+        4316.700000000012
+      ]
+    },
+    {
+      "at": 4431.900000000023,
+      "timestamp": 4400.100000000006,
+      "coalesced": [
+        4400.100000000006
+      ]
+    },
+    {
+      "at": 4514.3000000000175,
+      "timestamp": 4483.5,
+      "coalesced": [
+        4483.5
+      ]
+    },
+    {
+      "at": 4596.200000000012,
+      "timestamp": 4566.700000000012,
+      "coalesced": [
+        4566.700000000012
+      ]
+    },
+    {
+      "at": 4660.200000000012,
+      "timestamp": 4650.100000000006,
+      "coalesced": [
+        4650.100000000006
+      ]
+    },
+    {
+      "at": 4758.5,
+      "timestamp": 4733.5,
+      "coalesced": [
+        4733.5
+      ]
+    },
+    {
+      "at": 4848.700000000012,
+      "timestamp": 4816.700000000012,
+      "coalesced": [
+        4816.700000000012
+      ]
+    },
+    {
+      "at": 4914.200000000012,
+      "timestamp": 4900.100000000006,
+      "coalesced": [
+        4900.100000000006
+      ]
+    },
+    {
+      "at": 5014.900000000023,
+      "timestamp": 4983.5,
+      "coalesced": [
+        4983.5
+      ]
+    },
+    {
+      "at": 5095.100000000006,
+      "timestamp": 5066.700000000012,
+      "coalesced": [
+        5066.700000000012
+      ]
+    },
+    {
+      "at": 5175.3000000000175,
+      "timestamp": 5150.100000000006,
+      "coalesced": [
+        5150.100000000006
+      ]
+    },
+    {
+      "at": 5258.3000000000175,
+      "timestamp": 5233.5,
+      "coalesced": [
+        5233.5
+      ]
+    },
+    {
+      "at": 5326.3000000000175,
+      "timestamp": 5316.8000000000175,
+      "coalesced": [
+        5316.8000000000175
+      ]
+    },
+    {
+      "at": 5430.700000000012,
+      "timestamp": 5400.100000000006,
+      "coalesced": [
+        5400.100000000006
+      ]
+    },
+    {
+      "at": 5511.900000000023,
+      "timestamp": 5483.400000000023,
+      "coalesced": [
+        5483.400000000023
+      ]
+    },
+    {
+      "at": 5591.600000000006,
+      "timestamp": 5566.8000000000175,
+      "coalesced": [
+        5566.8000000000175
+      ]
+    },
+    {
+      "at": 5675.700000000012,
+      "timestamp": 5650,
+      "coalesced": [
+        5650
+      ]
+    },
+    {
+      "at": 5759.600000000006,
+      "timestamp": 5733.400000000023,
+      "coalesced": [
+        5733.400000000023
+      ]
+    },
+    {
+      "at": 5842.200000000012,
+      "timestamp": 5816.8000000000175,
+      "coalesced": [
+        5816.8000000000175
+      ]
+    },
+    {
+      "at": 5930.200000000012,
+      "timestamp": 5900.100000000006,
+      "coalesced": [
+        5900.100000000006
+      ]
+    },
+    {
+      "at": 6005.8000000000175,
+      "timestamp": 5983.400000000023,
+      "coalesced": [
+        5983.400000000023
+      ]
+    },
+    {
+      "at": 6088.400000000023,
+      "timestamp": 6066.700000000012,
+      "coalesced": [
+        6066.700000000012
+      ]
+    },
+    {
+      "at": 6180.5,
+      "timestamp": 6150.100000000006,
+      "coalesced": [
+        6150.100000000006
+      ]
+    },
+    {
+      "at": 6260.8000000000175,
+      "timestamp": 6233.400000000023,
+      "coalesced": [
+        6233.400000000023
+      ]
+    },
+    {
+      "at": 6342.400000000023,
+      "timestamp": 6316.8000000000175,
+      "coalesced": [
+        6316.8000000000175
+      ]
+    },
+    {
+      "at": 6425.700000000012,
+      "timestamp": 6400,
+      "coalesced": [
+        6400
+      ]
+    },
+    {
+      "at": 6496.900000000023,
+      "timestamp": 6483.400000000023,
+      "coalesced": [
+        6483.400000000023
+      ]
+    },
+    {
+      "at": 6592.400000000023,
+      "timestamp": 6566.8000000000175,
+      "coalesced": [
+        6566.8000000000175
+      ]
+    },
+    {
+      "at": 6674.900000000023,
+      "timestamp": 6650.100000000006,
+      "coalesced": [
+        6650.100000000006
+      ]
+    },
+    {
+      "at": 6742.900000000023,
+      "timestamp": 6733.400000000023,
+      "coalesced": [
+        6733.400000000023
+      ]
+    },
+    {
+      "at": 6826.400000000023,
+      "timestamp": 6816.700000000012,
+      "coalesced": [
+        6816.700000000012
+      ]
+    },
+    {
+      "at": 6942,
+      "timestamp": 6900.100000000006,
+      "coalesced": [
+        6900.100000000006
+      ]
+    },
+    {
+      "at": 7012.200000000012,
+      "timestamp": 6983.400000000023,
+      "coalesced": [
+        6983.400000000023
+      ]
+    },
+    {
+      "at": 7093.400000000023,
+      "timestamp": 7066.8000000000175,
+      "coalesced": [
+        7066.8000000000175
+      ]
+    },
+    {
+      "at": 7175.5,
+      "timestamp": 7150.100000000006,
+      "coalesced": [
+        7150.100000000006
+      ]
+    },
+    {
+      "at": 7258.5,
+      "timestamp": 7233.400000000023,
+      "coalesced": [
+        7233.400000000023
+      ]
+    },
+    {
+      "at": 7325.8000000000175,
+      "timestamp": 7316.700000000012,
+      "coalesced": [
+        7316.700000000012
+      ]
+    },
+    {
+      "at": 7426,
+      "timestamp": 7400.100000000006,
+      "coalesced": [
+        7400.100000000006
+      ]
+    },
+    {
+      "at": 7493.400000000023,
+      "timestamp": 7483.400000000023,
+      "coalesced": [
+        7483.400000000023
+      ]
+    },
+    {
+      "at": 7579.200000000012,
+      "timestamp": 7566.700000000012,
+      "coalesced": [
+        7566.700000000012
+      ]
+    },
+    {
+      "at": 7675.700000000012,
+      "timestamp": 7650.100000000006,
+      "coalesced": [
+        7650.100000000006
+      ]
+    },
+    {
+      "at": 7742.700000000012,
+      "timestamp": 7733.400000000023,
+      "coalesced": [
+        7733.400000000023
+      ]
+    },
+    {
+      "at": 7826.400000000023,
+      "timestamp": 7816.8000000000175,
+      "coalesced": [
+        7816.8000000000175
+      ]
+    },
+    {
+      "at": 7941.700000000012,
+      "timestamp": 7900.100000000006,
+      "coalesced": [
+        7900.100000000006
+      ]
+    },
+    {
+      "at": 8010,
+      "timestamp": 7983.400000000023,
+      "coalesced": [
+        7983.400000000023
+      ]
+    }
+  ],
+  "metricsDelta": {
+    "Timestamp": 6.470435000000009,
+    "AudioHandlers": 0,
+    "AudioWorkletProcessors": 0,
+    "Documents": 0,
+    "Frames": 0,
+    "JSEventListeners": -6,
+    "LayoutObjects": -21,
+    "MediaKeySessions": 0,
+    "MediaKeys": 0,
+    "Nodes": 361,
+    "Resources": 2,
+    "ContextLifecycleStateObservers": -1,
+    "V8PerContextDatas": 0,
+    "WorkerGlobalScopes": 0,
+    "UACSSResources": 0,
+    "RTCPeerConnections": 0,
+    "ResourceFetchers": 0,
+    "AdSubframes": 0,
+    "DetachedScriptStates": 0,
+    "ArrayBufferContents": 1,
+    "LayoutCount": 379,
+    "RecalcStyleCount": 395,
+    "LayoutDuration": 0.056483,
+    "RecalcStyleDuration": 0.227731,
+    "DevToolsCommandDuration": 0.0034199999999999994,
+    "ScriptDuration": 0.6094080000000001,
+    "V8CompileDuration": 0,
+    "TaskDuration": 4.270637,
+    "TaskOtherDuration": 3.3735950000000003,
+    "ThreadTime": 4.196562,
+    "ProcessTime": 5.861846,
+    "JSHeapUsedSize": 1163328,
+    "JSHeapTotalSize": 2621440,
+    "FirstMeaningfulPaint": 214.876328,
+    "DomContentLoaded": 0.0,
+    "NavigationStart": 0.0
+  },
+  "traceTopInclusive": [
+    {
+      "process": "GPU Process",
+      "thread": "VizCompositorThread",
+      "event": "Graphics.Pipeline",
+      "inclusive_ms": 5829.02,
+      "count": 3119
+    },
+    {
+      "process": "GPU Process",
+      "thread": "VizCompositorThread",
+      "event": "DisplayScheduler::OnBeginFrameDeadline",
+      "inclusive_ms": 5731.21,
+      "count": 389
+    },
+    {
+      "process": "GPU Process",
+      "thread": "VizCompositorThread",
+      "event": "DisplayScheduler::DrawAndSwap",
+      "inclusive_ms": 5730.54,
+      "count": 389
+    },
+    {
+      "process": "GPU Process",
+      "thread": "VizCompositorThread",
+      "event": "Display::DrawAndSwap",
+      "inclusive_ms": 5730.06,
+      "count": 389
+    },
+    {
+      "process": "GPU Process",
+      "thread": "VizCompositorThread",
+      "event": "DirectRenderer::DrawFrame",
+      "inclusive_ms": 5543.79,
+      "count": 389
+    },
+    {
+      "process": "GPU Process",
+      "thread": "VizCompositorThread",
+      "event": "DirectRenderer::DrawRenderPass",
+      "inclusive_ms": 5535.48,
+      "count": 2419
+    },
+    {
+      "process": "GPU Process",
+      "thread": "VizCompositorThread",
+      "event": "SoftwareRenderer::DoDrawQuad",
+      "inclusive_ms": 5451.88,
+      "count": 86008
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "ProxyMain::BeginMainFrame",
+      "inclusive_ms": 4107.69,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "WebFrameWidgetImpl::BeginMainFrame",
+      "inclusive_ms": 690.94,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Blink.Animate.UpdateTime",
+      "inclusive_ms": 635.09,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "PageAnimator::serviceScriptedAnimations",
+      "inclusive_ms": 634.04,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "FunctionCall",
+      "inclusive_ms": 624.36,
+      "count": 1202
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "AsyncTask Run",
+      "inclusive_ms": 623.81,
+      "count": 848
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "WebFrameWidgetImpl::UpdateLifecycle",
+      "inclusive_ms": 621.6,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "FrameRequestCallbackCollection::ExecuteFrameCallbacks",
+      "inclusive_ms": 618.05,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "FireAnimationFrame",
+      "inclusive_ms": 617.21,
+      "count": 780
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "RasterizerTaskImpl::RunOnWorkerThread",
+      "inclusive_ms": 490.49,
+      "count": 1626
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "RasterTask",
+      "inclusive_ms": 484.65,
+      "count": 1626
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "ZeroCopyRasterBuffer::Playback",
+      "inclusive_ms": 480.4,
+      "count": 1626
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "DisplayItemList::Raster",
+      "inclusive_ms": 444.3,
+      "count": 1626
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "Graphics.Pipeline",
+      "inclusive_ms": 391.97,
+      "count": 1170
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "LocalFrameView::RunStyleAndLayoutLifecyclePhases",
+      "inclusive_ms": 299.11,
+      "count": 839
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "LocalFrameView::UpdateStyleAndLayout",
+      "inclusive_ms": 296.34,
+      "count": 912
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "LocalFrameView::RunPaintLifecyclePhase",
+      "inclusive_ms": 269.32,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "ProxyImpl::ReadyToCommit",
+      "inclusive_ms": 262.57,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "ProxyImpl::ScheduledActionDraw",
+      "inclusive_ms": 258.04,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "MainFrame.Draw",
+      "inclusive_ms": 257.64,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Blink.Style.UpdateTime",
+      "inclusive_ms": 229.27,
+      "count": 397
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "UpdateLayoutTree",
+      "inclusive_ms": 228.13,
+      "count": 397
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Document::updateStyle",
+      "inclusive_ms": 223.64,
+      "count": 397
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Document::recalcStyle",
+      "inclusive_ms": 214.44,
+      "count": 397
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "LocalFrameView::pushPaintArtifactToCompositor",
+      "inclusive_ms": 184.59,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Blink.CompositingCommit.UpdateTime",
+      "inclusive_ms": 184.12,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Layerize",
+      "inclusive_ms": 183.74,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "PaintArtifactCompositor::Update",
+      "inclusive_ms": 182.62,
+      "count": 383
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "ProxyImpl::Commit",
+      "inclusive_ms": 131.21,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "LayerTreeHostImpl::CommitComplete",
+      "inclusive_ms": 124.57,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "LayerTreeImpl::UpdateDrawProperties",
+      "inclusive_ms": 114.18,
+      "count": 799
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "LayerTreeHostImpl::FinishCommit",
+      "inclusive_ms": 110.07,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "LayerTreeImpl::PullProperties",
+      "inclusive_ms": 107.42,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "LayerTreeHostImpl::PrepareToDraw",
+      "inclusive_ms": 105.01,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "LayerTreeImpl::UpdateDrawProperties::CalculateDrawProperties",
+      "inclusive_ms": 87.44,
+      "count": 799
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "TreeSynchronizer::PushLayerPropertiesTo.Main",
+      "inclusive_ms": 76.22,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "EventHandler::handleMouseMoveEvent",
+      "inclusive_ms": 74.16,
+      "count": 449
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "TileManager::CheckForCompletedTasksAndIssueSignals",
+      "inclusive_ms": 70.79,
+      "count": 774
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Blink.Paint.UpdateTime",
+      "inclusive_ms": 65.21,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Paint",
+      "inclusive_ms": 65.0,
+      "count": 1678
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "LayoutView::HitTest",
+      "inclusive_ms": 59.88,
+      "count": 449
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "TileManager::CheckPendingGpuWorkAndIssueSignals",
+      "inclusive_ms": 58.37,
+      "count": 1146
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Blink.Layout.UpdateTime",
+      "inclusive_ms": 57.07,
+      "count": 379
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "PrePaint",
+      "inclusive_ms": 56.33,
+      "count": 839
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "LocalFrameView::layout",
+      "inclusive_ms": 54.22,
+      "count": 379
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Layout",
+      "inclusive_ms": 53.76,
+      "count": 379
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "HitTest",
+      "inclusive_ms": 50.4,
+      "count": 437
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "auto cc::LayerTreeHostImpl::PrepareTiles()::(lambda)::operator()()::(lambda)::operator()(uint32_t) const",
+      "inclusive_ms": 50.07,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "LocalFrameView::performLayout",
+      "inclusive_ms": 49.96,
+      "count": 379
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "auto cc::TileManager::PrepareTiles(const GlobalStateThatImpactsTilePriority &)::(lambda)::operator()()::(lambda)::operator()(uint32_t) const",
+      "inclusive_ms": 49.54,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "TileManager::PrepareTiles",
+      "inclusive_ms": 49.16,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "LayerTreeHostImpl::ActivateSyncTree",
+      "inclusive_ms": 48.3,
+      "count": 390
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "ClientSharedImage::Map",
+      "inclusive_ms": 48.02,
+      "count": 37772
+    }
+  ],
+  "javascriptTopSelf": [
+    {
+      "function": "(program)",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 3912.2
+    },
+    {
+      "function": "(idle)",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 2307.45
+    },
+    {
+      "function": "drawImage",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 36.24
+    },
+    {
+      "function": "(garbage collector)",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 17.33
+    },
+    {
+      "function": "fill",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 14.22
+    },
+    {
+      "function": "z",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 57,
+      "self_ms": 13.24
+    },
+    {
+      "function": "stroke",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 12.95
+    },
+    {
+      "function": "getImageData",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 11.96
+    },
+    {
+      "function": "S",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 131,
+      "self_ms": 10.38
+    },
+    {
+      "function": "fillRect",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 9.74
+    },
+    {
+      "function": "Io",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 57,
+      "self_ms": 9.06
+    },
+    {
+      "function": "(anonymous)",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 131,
+      "self_ms": 8.97
+    },
+    {
+      "function": "Re",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 64,
+      "self_ms": 8.83
+    },
+    {
+      "function": "save",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 7.62
+    },
+    {
+      "function": "(anonymous)",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 181,
+      "self_ms": 7.51
+    },
+    {
+      "function": "requestAnimationFrame",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 6.74
+    },
+    {
+      "function": "$",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 181,
+      "self_ms": 6.62
+    },
+    {
+      "function": "clip",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 6.05
+    },
+    {
+      "function": "Bl.x.dirtyRegion",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 181,
+      "self_ms": 5.79
+    },
+    {
+      "function": "setProperty",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 5.72
+    },
+    {
+      "function": "U",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 181,
+      "self_ms": 5.63
+    },
+    {
+      "function": "clearRect",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 4.76
+    },
+    {
+      "function": "m",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 29,
+      "self_ms": 4.68
+    },
+    {
+      "function": "re",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 64,
+      "self_ms": 4.56
+    },
+    {
+      "function": "createRadialGradient",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 4.32
+    },
+    {
+      "function": "A",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 64,
+      "self_ms": 4.25
+    },
+    {
+      "function": "g",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 131,
+      "self_ms": 4.18
+    },
+    {
+      "function": "addColorStop",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 4.07
+    },
+    {
+      "function": "v",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 181,
+      "self_ms": 4.06
+    },
+    {
+      "function": "Path2D",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 4.02
+    },
+    {
+      "function": "translate",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 3.64
+    },
+    {
+      "function": "u",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 3,
+      "self_ms": 3.09
+    },
+    {
+      "function": "lineTo",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 2.98
+    },
+    {
+      "function": "(anonymous)",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 64,
+      "self_ms": 2.7
+    },
+    {
+      "function": "Z",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 131,
+      "self_ms": 2.69
+    },
+    {
+      "function": "N",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 64,
+      "self_ms": 2.63
+    },
+    {
+      "function": "clearTimeout",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 2.61
+    },
+    {
+      "function": "s",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 131,
+      "self_ms": 2.61
+    },
+    {
+      "function": "me",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 181,
+      "self_ms": 2.56
+    },
+    {
+      "function": "ot",
+      "url": "http://127.0.0.1:55925/src/app/main.383e47980e0d.js",
+      "line": 64,
+      "self_ms": 2.5
+    }
+  ]
+}

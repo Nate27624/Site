@@ -1,0 +1,1603 @@
+{
+  "artifact": {
+    "revision": "383e47980e0d",
+    "main": "src/app/main.383e47980e0d.js",
+    "style": "src/styles/site.383e47980e0d.css",
+    "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "mode": "retained",
+  "host": "Windows-2025Server-10.0.26100-SP0",
+  "viewport": [
+    1536,
+    791
+  ],
+  "dpr": 2.5,
+  "instrumented": true,
+  "physicalDeviceVerified": false,
+  "errors": [],
+  "browser": "159.0.8154.113",
+  "gpu": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+    "features": {
+      "2d_canvas": "enabled",
+      "direct_rendering_display_compositor": "disabled_off_ok",
+      "gpu_compositing": "enabled",
+      "multiple_raster_threads": "enabled_on",
+      "opengl": "enabled_on",
+      "rasterization": "enabled",
+      "skia_graphite": "enabled_on",
+      "trees_in_viz": "disabled_off",
+      "video_decode": "enabled",
+      "video_encode": "enabled",
+      "webgl": "enabled",
+      "webgpu": "unavailable_software",
+      "webnn": "disabled_off"
+    },
+    "devices": [
+      {
+        "vendorId": 65535,
+        "deviceId": 65535,
+        "subSysId": 0,
+        "revision": 0,
+        "vendorString": "Google Inc. (Google)",
+        "deviceString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "driverVendor": "SwANGLE",
+        "driverVersion": "5.0.0"
+      }
+    ]
+  },
+  "query": "view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite-lab&canvas2d=scene",
+  "before": {
+    "mode": "active",
+    "kitchen": "canvas",
+    "stats": {
+      "mode": "scene-v2-sharp-gpu-composite-lab",
+      "scope": "full",
+      "backend": "webgl2",
+      "active": true,
+      "internalWidth": 2203,
+      "internalHeight": 1134,
+      "worldHz": 60,
+      "graphPrepares": 1,
+      "graphResizes": 0,
+      "registry": {
+        "structureUpdates": 0,
+        "reads": 496,
+        "styleReads": 551,
+        "initialStyleReads": 306,
+        "layoutReads": 375,
+        "initialLayoutReads": 179,
+        "directReads": 0,
+        "alphaClipped": [
+          {
+            "id": "layered-dome",
+            "coverage": [
+              0.3854166666666667,
+              0,
+              0.7373511904761905,
+              0.38095238095238093
+            ],
+            "geometry": [
+              188.82017676921876,
+              70.24778761061947,
+              1996.4116238004688,
+              70.24778761061947,
+              188.82017676921876,
+              1063.7522123893805,
+              1996.4116238004688,
+              1063.7522123893805
+            ]
+          },
+          {
+            "id": "layered-stair-rail-left",
+            "coverage": [
+              0,
+              0.4406779661016949,
+              0.7894736842105263,
+              1
+            ],
+            "geometry": [
+              870.5865885416667,
+              695.3097345132743,
+              1121.5794270833335,
+              695.3097345132743,
+              870.5865885416667,
+              1006.4070796460177,
+              1121.5794270833335,
+              1006.4070796460177
+            ]
+          }
+        ],
+        "kitchenDirectReads": 0,
+        "initialDirectReads": 121,
+        "parentLayoutReads": 1,
+        "kitchenDirectNodes": 19,
+        "directNodes": 102,
+        "authoredNodes": 106,
+        "compositeSources": 17,
+        "compositeNodes": 108,
+        "directCandidates": 102,
+        "unregistered": []
+      },
+      "sourceCount": 299,
+      "visibleSources": 188,
+      "atlasPixels": 8453148,
+      "atlasMembers": 256,
+      "cropCount": 2,
+      "croppedPixels": 156024,
+      "prime": {
+        "loaded": 391,
+        "total": 391
+      },
+      "retained": {
+        "vertexBytes": 205360,
+        "vertexAllocations": 1,
+        "vertexUpdates": 88,
+        "vertices": 4692,
+        "instances": 782,
+        "geometryFormat": "instanced-quads",
+        "partialUploads": 106,
+        "partialSupported": true,
+        "topUploads": [
+          {
+            "id": "layered-pond-surface",
+            "label": "layered-pond-surface",
+            "count": 5,
+            "pixels": 228952
+          },
+          {
+            "id": "room/lounge/table-light",
+            "label": "table-light",
+            "count": 5,
+            "pixels": 172800
+          },
+          {
+            "id": "layered-desk-monitor-ink",
+            "label": "layered-desk-monitor-ink",
+            "count": 4,
+            "pixels": 164111
+          },
+          {
+            "id": "scene-v2-37",
+            "label": "portal-vortex",
+            "count": 5,
+            "pixels": 161616
+          },
+          {
+            "id": "room/exterior/thruster",
+            "label": "thruster",
+            "count": 5,
+            "pixels": 144758
+          },
+          {
+            "id": "layered-star-projector-glass",
+            "label": "layered-star-projector-glass",
+            "count": 5,
+            "pixels": 96856
+          },
+          {
+            "id": "scene-v2-152",
+            "label": "gateway-ivy",
+            "count": 5,
+            "pixels": 77775
+          },
+          {
+            "id": "layered-brass-scope",
+            "label": "brass-scope",
+            "count": 5,
+            "pixels": 70875
+          },
+          {
+            "id": "layered-herb-bed",
+            "label": "herb-bed",
+            "count": 5,
+            "pixels": 68705
+          },
+          {
+            "id": "layered-library-dust",
+            "label": "library-dust",
+            "count": 4,
+            "pixels": 65096
+          },
+          {
+            "id": "layered-sun-banner",
+            "label": "sun-banner",
+            "count": 5,
+            "pixels": 56090
+          },
+          {
+            "id": "layered-tomato-bed",
+            "label": "tomato-bed",
+            "count": 5,
+            "pixels": 54375
+          }
+        ]
+      },
+      "frames": 5,
+      "drawCalls": 5,
+      "uploads": 253,
+      "uploadPixels": 2261111,
+      "cacheBuildDraws": 0,
+      "cache": null,
+      "maxMs": 932.7999999999884,
+      "meanMs": 219.57999999999302,
+      "setupMs": 2062.7000000000116,
+      "setupWallMs": 2207.0999999999767,
+      "setupPhases": {
+        "probeMs": 914,
+        "graphMs": 90.70000000001164,
+        "backendMs": 1058,
+        "primeCalls": 45,
+        "primeSubmitMs": 119.50000000017462,
+        "maxPrimeSubmitMs": 65.89999999996508,
+        "backend": {
+          "inventoryMs": 9.900000000023283,
+          "packingMs": 63.399999999965075,
+          "programMs": 886.4000000000233,
+          "textureMs": 2.3999999999650754,
+          "bindingsMs": 93.40000000002328
+        }
+      },
+      "readyAt": 28194.4,
+      "failure": null
+    },
+    "hidden": 300,
+    "player": null,
+    "roomProfile": null,
+    "revision": "383e47980e0d"
+  },
+  "after": {
+    "mode": "active",
+    "kitchen": "canvas",
+    "stats": {
+      "mode": "scene-v2-sharp-gpu-composite-lab",
+      "scope": "full",
+      "backend": "webgl2",
+      "active": true,
+      "internalWidth": 2203,
+      "internalHeight": 1134,
+      "worldHz": 60,
+      "graphPrepares": 1,
+      "graphResizes": 0,
+      "registry": {
+        "structureUpdates": 0,
+        "reads": 556,
+        "styleReads": 626,
+        "initialStyleReads": 306,
+        "layoutReads": 435,
+        "initialLayoutReads": 179,
+        "directReads": 0,
+        "alphaClipped": [
+          {
+            "id": "layered-dome",
+            "coverage": [
+              0.3854166666666667,
+              0,
+              0.7373511904761905,
+              0.38095238095238093
+            ],
+            "geometry": [
+              188.82017676921876,
+              70.24778761061947,
+              1996.4116238004688,
+              70.24778761061947,
+              188.82017676921876,
+              1063.7522123893805,
+              1996.4116238004688,
+              1063.7522123893805
+            ]
+          },
+          {
+            "id": "layered-stair-rail-left",
+            "coverage": [
+              0,
+              0.4406779661016949,
+              0.7894736842105263,
+              1
+            ],
+            "geometry": [
+              870.5865885416667,
+              695.3097345132743,
+              1121.5794270833335,
+              695.3097345132743,
+              870.5865885416667,
+              1006.4070796460177,
+              1121.5794270833335,
+              1006.4070796460177
+            ]
+          }
+        ],
+        "kitchenDirectReads": 0,
+        "initialDirectReads": 121,
+        "parentLayoutReads": 1,
+        "kitchenDirectNodes": 19,
+        "directNodes": 102,
+        "authoredNodes": 106,
+        "compositeSources": 17,
+        "compositeNodes": 108,
+        "directCandidates": 102,
+        "unregistered": []
+      },
+      "sourceCount": 299,
+      "visibleSources": 188,
+      "atlasPixels": 8453148,
+      "atlasMembers": 256,
+      "cropCount": 2,
+      "croppedPixels": 156024,
+      "prime": {
+        "loaded": 391,
+        "total": 391
+      },
+      "retained": {
+        "vertexBytes": 580448,
+        "vertexAllocations": 1,
+        "vertexUpdates": 437,
+        "vertices": 4692,
+        "instances": 782,
+        "geometryFormat": "instanced-quads",
+        "partialUploads": 489,
+        "partialSupported": true,
+        "topUploads": [
+          {
+            "id": "layered-pond-surface",
+            "label": "layered-pond-surface",
+            "count": 20,
+            "pixels": 858397
+          },
+          {
+            "id": "scene-v2-37",
+            "label": "portal-vortex",
+            "count": 20,
+            "pixels": 559551
+          },
+          {
+            "id": "room/lounge/table-light",
+            "label": "table-light",
+            "count": 18,
+            "pixels": 523800
+          },
+          {
+            "id": "layered-desk-monitor-ink",
+            "label": "layered-desk-monitor-ink",
+            "count": 19,
+            "pixels": 493796
+          },
+          {
+            "id": "room/exterior/thruster",
+            "label": "thruster",
+            "count": 19,
+            "pixels": 376598
+          },
+          {
+            "id": "scene-v2-152",
+            "label": "gateway-ivy",
+            "count": 20,
+            "pixels": 311100
+          },
+          {
+            "id": "layered-brass-scope",
+            "label": "brass-scope",
+            "count": 20,
+            "pixels": 283500
+          },
+          {
+            "id": "layered-library-dust",
+            "label": "library-dust",
+            "count": 17,
+            "pixels": 276658
+          },
+          {
+            "id": "layered-herb-bed",
+            "label": "herb-bed",
+            "count": 20,
+            "pixels": 274820
+          },
+          {
+            "id": "layered-sun-banner",
+            "label": "sun-banner",
+            "count": 20,
+            "pixels": 224360
+          },
+          {
+            "id": "layered-server-rack",
+            "label": "server-rack",
+            "count": 18,
+            "pixels": 222264
+          },
+          {
+            "id": "layered-star-beam",
+            "label": "star-beam",
+            "count": 18,
+            "pixels": 207144
+          }
+        ]
+      },
+      "frames": 20,
+      "drawCalls": 20,
+      "uploads": 1029,
+      "uploadPixels": 8145162,
+      "cacheBuildDraws": 0,
+      "cache": null,
+      "maxMs": 932.7999999999884,
+      "meanMs": 61.53499999999767,
+      "setupMs": 2062.7000000000116,
+      "setupWallMs": 2207.0999999999767,
+      "setupPhases": {
+        "probeMs": 914,
+        "graphMs": 90.70000000001164,
+        "backendMs": 1058,
+        "primeCalls": 45,
+        "primeSubmitMs": 119.50000000017462,
+        "maxPrimeSubmitMs": 65.89999999996508,
+        "backend": {
+          "inventoryMs": 9.900000000023283,
+          "packingMs": 63.399999999965075,
+          "programMs": 886.4000000000233,
+          "textureMs": 2.3999999999650754,
+          "bindingsMs": 93.40000000002328
+        }
+      },
+      "readyAt": 28194.4,
+      "failure": null
+    },
+    "hidden": 300,
+    "player": null,
+    "roomProfile": null,
+    "revision": "383e47980e0d"
+  },
+  "input": {
+    "scheduled": 72,
+    "producerDriftP95Ms": 145.3333333333262,
+    "matchedSourceCount": 72,
+    "missingSourceCount": 0,
+    "duplicateSourceCount": 0,
+    "unmatchedSourceCount": 0,
+    "matchedSourceP95Ms": 278.0999999999767
+  },
+  "gaps": [
+    437.5,
+    437.5,
+    453.2000000000007,
+    484.29999999999563,
+    453.1000000000058,
+    437.5,
+    437.5,
+    437.59999999999854,
+    453,
+    421.90000000000146,
+    437.5,
+    453.1999999999971,
+    437.40000000000146
+  ],
+  "events": [
+    {
+      "at": 30813.5,
+      "timestamp": 30725.599999999977,
+      "coalesced": [
+        30725.599999999977
+      ]
+    },
+    {
+      "at": 30889.29999999999,
+      "timestamp": 30808.900000000023,
+      "coalesced": [
+        30808.900000000023
+      ]
+    },
+    {
+      "at": 30971.099999999977,
+      "timestamp": 30892.29999999999,
+      "coalesced": [
+        30892.29999999999
+      ]
+    },
+    {
+      "at": 31058.099999999977,
+      "timestamp": 30975.599999999977,
+      "coalesced": [
+        30975.599999999977
+      ]
+    },
+    {
+      "at": 31134,
+      "timestamp": 31059,
+      "coalesced": [
+        31059
+      ]
+    },
+    {
+      "at": 31238.70000000001,
+      "timestamp": 31142.29999999999,
+      "coalesced": [
+        31142.29999999999
+      ]
+    },
+    {
+      "at": 31320.5,
+      "timestamp": 31225.70000000001,
+      "coalesced": [
+        31225.70000000001
+      ]
+    },
+    {
+      "at": 31398.20000000001,
+      "timestamp": 31308.900000000023,
+      "coalesced": [
+        31308.900000000023
+      ]
+    },
+    {
+      "at": 31514.29999999999,
+      "timestamp": 31392.29999999999,
+      "coalesced": [
+        31392.29999999999
+      ]
+    },
+    {
+      "at": 31554.599999999977,
+      "timestamp": 31475.599999999977,
+      "coalesced": [
+        31475.599999999977
+      ]
+    },
+    {
+      "at": 31601.5,
+      "timestamp": 31558.900000000023,
+      "coalesced": [
+        31558.900000000023
+      ]
+    },
+    {
+      "at": 31870.900000000023,
+      "timestamp": 31642.29999999999,
+      "coalesced": [
+        31642.29999999999
+      ]
+    },
+    {
+      "at": 31872.29999999999,
+      "timestamp": 31725.70000000001,
+      "coalesced": [
+        31725.70000000001
+      ]
+    },
+    {
+      "at": 31916.29999999999,
+      "timestamp": 31808.900000000023,
+      "coalesced": [
+        31808.900000000023
+      ]
+    },
+    {
+      "at": 31985.599999999977,
+      "timestamp": 31892.29999999999,
+      "coalesced": [
+        31892.29999999999
+      ]
+    },
+    {
+      "at": 32043,
+      "timestamp": 31975.599999999977,
+      "coalesced": [
+        31975.599999999977
+      ]
+    },
+    {
+      "at": 32150,
+      "timestamp": 32059,
+      "coalesced": [
+        32059
+      ]
+    },
+    {
+      "at": 32241.79999999999,
+      "timestamp": 32142.29999999999,
+      "coalesced": [
+        32142.29999999999
+      ]
+    },
+    {
+      "at": 32306.400000000023,
+      "timestamp": 32225.599999999977,
+      "coalesced": [
+        32225.599999999977
+      ]
+    },
+    {
+      "at": 32419.599999999977,
+      "timestamp": 32308.900000000023,
+      "coalesced": [
+        32308.900000000023
+      ]
+    },
+    {
+      "at": 32474.900000000023,
+      "timestamp": 32392.29999999999,
+      "coalesced": [
+        32392.29999999999
+      ]
+    },
+    {
+      "at": 32478.599999999977,
+      "timestamp": 32475.70000000001,
+      "coalesced": [
+        32475.70000000001
+      ]
+    },
+    {
+      "at": 32655.599999999977,
+      "timestamp": 32558.900000000023,
+      "coalesced": [
+        32558.900000000023
+      ]
+    },
+    {
+      "at": 32735.70000000001,
+      "timestamp": 32642.29999999999,
+      "coalesced": [
+        32642.29999999999
+      ]
+    },
+    {
+      "at": 32833,
+      "timestamp": 32725.599999999977,
+      "coalesced": [
+        32725.599999999977
+      ]
+    },
+    {
+      "at": 32903.5,
+      "timestamp": 32809,
+      "coalesced": [
+        32809
+      ]
+    },
+    {
+      "at": 32930.20000000001,
+      "timestamp": 32892.29999999999,
+      "coalesced": [
+        32892.29999999999
+      ]
+    },
+    {
+      "at": 33118.20000000001,
+      "timestamp": 32975.70000000001,
+      "coalesced": [
+        32975.70000000001
+      ]
+    },
+    {
+      "at": 33150.09999999998,
+      "timestamp": 33058.90000000002,
+      "coalesced": [
+        33058.90000000002
+      ]
+    },
+    {
+      "at": 33229,
+      "timestamp": 33142.29999999999,
+      "coalesced": [
+        33142.29999999999
+      ]
+    },
+    {
+      "at": 33360,
+      "timestamp": 33225.59999999998,
+      "coalesced": [
+        33225.59999999998
+      ]
+    },
+    {
+      "at": 33397.70000000001,
+      "timestamp": 33309,
+      "coalesced": [
+        33309
+      ]
+    },
+    {
+      "at": 33416,
+      "timestamp": 33392.29999999999,
+      "coalesced": [
+        33392.29999999999
+      ]
+    },
+    {
+      "at": 33807.09999999998,
+      "timestamp": 33475.59999999998,
+      "coalesced": [
+        33475.59999999998
+      ]
+    },
+    {
+      "at": 33807.70000000001,
+      "timestamp": 33809,
+      "coalesced": [
+        33558.90000000002,
+        33642.29999999999,
+        33725.70000000001,
+        33809
+      ]
+    },
+    {
+      "at": 34253.29999999999,
+      "timestamp": 33892.29999999999,
+      "coalesced": [
+        33892.29999999999
+      ]
+    },
+    {
+      "at": 34253.79999999999,
+      "timestamp": 34058.90000000002,
+      "coalesced": [
+        33975.70000000001,
+        34058.90000000002
+      ]
+    },
+    {
+      "at": 34256.29999999999,
+      "timestamp": 34142.29999999999,
+      "coalesced": [
+        34142.29999999999
+      ]
+    },
+    {
+      "at": 34305.59999999998,
+      "timestamp": 34225.59999999998,
+      "coalesced": [
+        34225.59999999998
+      ]
+    },
+    {
+      "at": 34414.40000000002,
+      "timestamp": 34308.90000000002,
+      "coalesced": [
+        34308.90000000002
+      ]
+    },
+    {
+      "at": 34491.5,
+      "timestamp": 34392.29999999999,
+      "coalesced": [
+        34392.29999999999
+      ]
+    },
+    {
+      "at": 34571.70000000001,
+      "timestamp": 34475.59999999998,
+      "coalesced": [
+        34475.59999999998
+      ]
+    },
+    {
+      "at": 34684.90000000002,
+      "timestamp": 34558.90000000002,
+      "coalesced": [
+        34558.90000000002
+      ]
+    },
+    {
+      "at": 34725,
+      "timestamp": 34642.29999999999,
+      "coalesced": [
+        34642.29999999999
+      ]
+    },
+    {
+      "at": 34742.59999999998,
+      "timestamp": 34725.59999999998,
+      "coalesced": [
+        34725.59999999998
+      ]
+    },
+    {
+      "at": 34938.90000000002,
+      "timestamp": 34809,
+      "coalesced": [
+        34809
+      ]
+    },
+    {
+      "at": 35001.5,
+      "timestamp": 34892.29999999999,
+      "coalesced": [
+        34892.29999999999
+      ]
+    },
+    {
+      "at": 35068.70000000001,
+      "timestamp": 34975.59999999998,
+      "coalesced": [
+        34975.59999999998
+      ]
+    },
+    {
+      "at": 35133,
+      "timestamp": 35058.90000000002,
+      "coalesced": [
+        35058.90000000002
+      ]
+    },
+    {
+      "at": 35180.59999999998,
+      "timestamp": 35142.29999999999,
+      "coalesced": [
+        35142.29999999999
+      ]
+    },
+    {
+      "at": 35365,
+      "timestamp": 35225.59999999998,
+      "coalesced": [
+        35225.59999999998
+      ]
+    },
+    {
+      "at": 35379.20000000001,
+      "timestamp": 35309,
+      "coalesced": [
+        35309
+      ]
+    },
+    {
+      "at": 35512.20000000001,
+      "timestamp": 35392.29999999999,
+      "coalesced": [
+        35392.29999999999
+      ]
+    },
+    {
+      "at": 35570.40000000002,
+      "timestamp": 35475.70000000001,
+      "coalesced": [
+        35475.70000000001
+      ]
+    },
+    {
+      "at": 35633.09999999998,
+      "timestamp": 35559,
+      "coalesced": [
+        35559
+      ]
+    },
+    {
+      "at": 35741.09999999998,
+      "timestamp": 35642.29999999999,
+      "coalesced": [
+        35642.29999999999
+      ]
+    },
+    {
+      "at": 35889.79999999999,
+      "timestamp": 35725.59999999998,
+      "coalesced": [
+        35725.59999999998
+      ]
+    },
+    {
+      "at": 35890.29999999999,
+      "timestamp": 35892.29999999999,
+      "coalesced": [
+        35809,
+        35892.29999999999
+      ]
+    },
+    {
+      "at": 36056.20000000001,
+      "timestamp": 35975.59999999998,
+      "coalesced": [
+        35975.59999999998
+      ]
+    },
+    {
+      "at": 36168.09999999998,
+      "timestamp": 36059,
+      "coalesced": [
+        36059
+      ]
+    },
+    {
+      "at": 36232.09999999998,
+      "timestamp": 36142.29999999999,
+      "coalesced": [
+        36142.29999999999
+      ]
+    },
+    {
+      "at": 36323.79999999999,
+      "timestamp": 36225.59999999998,
+      "coalesced": [
+        36225.59999999998
+      ]
+    },
+    {
+      "at": 36480,
+      "timestamp": 36308.90000000002,
+      "coalesced": [
+        36308.90000000002
+      ]
+    },
+    {
+      "at": 36482.09999999998,
+      "timestamp": 36392.29999999999,
+      "coalesced": [
+        36392.29999999999
+      ]
+    },
+    {
+      "at": 36493.79999999999,
+      "timestamp": 36475.70000000001,
+      "coalesced": [
+        36475.70000000001
+      ]
+    },
+    {
+      "at": 36768.40000000002,
+      "timestamp": 36559,
+      "coalesced": [
+        36559
+      ]
+    },
+    {
+      "at": 36947.5,
+      "timestamp": 36642.29999999999,
+      "coalesced": [
+        36642.29999999999
+      ]
+    }
+  ],
+  "metricsDelta": {
+    "Timestamp": 6.975404000000026,
+    "AudioHandlers": 0,
+    "AudioWorkletProcessors": 0,
+    "Documents": 0,
+    "Frames": 0,
+    "JSEventListeners": 0,
+    "LayoutObjects": 36,
+    "MediaKeySessions": 0,
+    "MediaKeys": 0,
+    "Nodes": 97,
+    "Resources": 0,
+    "ContextLifecycleStateObservers": 0,
+    "V8PerContextDatas": 0,
+    "WorkerGlobalScopes": 0,
+    "UACSSResources": 0,
+    "RTCPeerConnections": 0,
+    "ResourceFetchers": 0,
+    "AdSubframes": 0,
+    "DetachedScriptStates": 0,
+    "ArrayBufferContents": 0,
+    "LayoutCount": 14,
+    "RecalcStyleCount": 29,
+    "LayoutDuration": 0.005866,
+    "RecalcStyleDuration": 0.03141,
+    "DevToolsCommandDuration": 0.004507999999999998,
+    "ScriptDuration": 0.217018,
+    "V8CompileDuration": 0,
+    "TaskDuration": 0.369819,
+    "TaskOtherDuration": 0.111017,
+    "ThreadTime": 0.37039500000000003,
+    "ProcessTime": 0.590382,
+    "JSHeapUsedSize": 4108424,
+    "JSHeapTotalSize": 1572864,
+    "FirstMeaningfulPaint": 0.0,
+    "DomContentLoaded": 0.0,
+    "NavigationStart": 0.0
+  },
+  "traceTopInclusive": [
+    {
+      "process": "GPU Process",
+      "thread": "CrGpuMain",
+      "event": "Scheduler::RunTask",
+      "inclusive_ms": 6900.46,
+      "count": 1299
+    },
+    {
+      "process": "GPU Process",
+      "thread": "CrGpuMain",
+      "event": "GpuChannel::ExecuteDeferredRequest",
+      "inclusive_ms": 4563.77,
+      "count": 1226
+    },
+    {
+      "process": "GPU Process",
+      "thread": "CrGpuMain",
+      "event": "CommandBuffer::Flush",
+      "inclusive_ms": 4554.39,
+      "count": 1152
+    },
+    {
+      "process": "GPU Process",
+      "thread": "CrGpuMain",
+      "event": "CommandBufferStub::OnAsyncFlush",
+      "inclusive_ms": 4553.17,
+      "count": 1152
+    },
+    {
+      "process": "GPU Process",
+      "thread": "CrGpuMain",
+      "event": "CommandBufferService:PutChanged",
+      "inclusive_ms": 4547.97,
+      "count": 1153
+    },
+    {
+      "process": "GPU Process",
+      "thread": "CrGpuMain",
+      "event": "WebGL",
+      "inclusive_ms": 4310.72,
+      "count": 474
+    },
+    {
+      "process": "GPU Process",
+      "thread": "CrGpuMain",
+      "event": "SkiaOutputSurfaceImplOnGpu::FinishPaintCurrentFrame",
+      "inclusive_ms": 1827.85,
+      "count": 15
+    },
+    {
+      "process": "GPU Process",
+      "thread": "CrGpuMain",
+      "event": "SkiaOutputSurfaceImplOnGpu::BeginAccessImages",
+      "inclusive_ms": 1822.51,
+      "count": 59
+    },
+    {
+      "process": "GPU Process",
+      "thread": "CrGpuMain",
+      "event": "SkiaOutputSurfaceImplOnGpu::SwapBuffers",
+      "inclusive_ms": 622.16,
+      "count": 14
+    },
+    {
+      "process": "GPU Process",
+      "thread": "CrGpuMain",
+      "event": "Graphics.Pipeline",
+      "inclusive_ms": 618.08,
+      "count": 28
+    },
+    {
+      "process": "GPU Process",
+      "thread": "CrGpuMain",
+      "event": "SkiaOutputDeviceDawnSwapChain::PresentImpl",
+      "inclusive_ms": 617.2,
+      "count": 14
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "ProxyMain::BeginMainFrame",
+      "inclusive_ms": 304.8,
+      "count": 14
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "FunctionCall",
+      "inclusive_ms": 244.0,
+      "count": 388
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "WebFrameWidgetImpl::BeginMainFrame",
+      "inclusive_ms": 240.11,
+      "count": 14
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "AsyncTask Run",
+      "inclusive_ms": 237.97,
+      "count": 47
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Blink.Animate.UpdateTime",
+      "inclusive_ms": 236.79,
+      "count": 14
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "PageAnimator::serviceScriptedAnimations",
+      "inclusive_ms": 236.71,
+      "count": 14
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "FrameRequestCallbackCollection::ExecuteFrameCallbacks",
+      "inclusive_ms": 235.37,
+      "count": 14
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "FireAnimationFrame",
+      "inclusive_ms": 235.3,
+      "count": 28
+    },
+    {
+      "process": "GPU Process",
+      "thread": "CrGpuMain",
+      "event": "RasterDecoderImpl::DoEndRasterCHROMIUM",
+      "inclusive_ms": 176.11,
+      "count": 521
+    },
+    {
+      "process": "GPU Process",
+      "thread": "CrGpuMain",
+      "event": "RasterDecoderImpl::DoEndRasterCHROMIUM::Flush",
+      "inclusive_ms": 171.74,
+      "count": 521
+    },
+    {
+      "process": "GPU Process",
+      "thread": "CrGpuMain",
+      "event": "RendererMainThread",
+      "inclusive_ms": 144.02,
+      "count": 462
+    },
+    {
+      "process": "GPU Process",
+      "thread": "CrGpuMain",
+      "event": "RendererRasterWorker",
+      "inclusive_ms": 101.37,
+      "count": 216
+    },
+    {
+      "process": "GPU Process",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "GpuPersistentCache::DiskCache::DoDelayedStoreToDisk",
+      "inclusive_ms": 54.39,
+      "count": 100
+    },
+    {
+      "process": "GPU Process",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "GpuPersistentCache::DiskCache::DoStoreToDisk",
+      "inclusive_ms": 53.95,
+      "count": 28
+    },
+    {
+      "process": "GPU Process",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "GpuPersistentCache::DiskCache::Cache::Insert",
+      "inclusive_ms": 53.9,
+      "count": 28
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "EventHandler::handleMouseMoveEvent",
+      "inclusive_ms": 53.5,
+      "count": 81
+    },
+    {
+      "process": "GPU Process",
+      "thread": "CrGpuMain",
+      "event": "RasterDecoderImpl::DoRasterCHROMIUM",
+      "inclusive_ms": 49.26,
+      "count": 521
+    },
+    {
+      "process": "GPU Process",
+      "thread": "CrGpuMain",
+      "event": "RasterDecoderImpl::DoRasterCHROMIUM::Deserializing",
+      "inclusive_ms": 48.2,
+      "count": 521
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "LayoutView::HitTest",
+      "inclusive_ms": 40.05,
+      "count": 81
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "Graphics.Pipeline",
+      "inclusive_ms": 38.14,
+      "count": 72
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "WebFrameWidgetImpl::UpdateLifecycle",
+      "inclusive_ms": 36.73,
+      "count": 14
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Blink.Style.UpdateTime",
+      "inclusive_ms": 31.72,
+      "count": 29
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "UpdateLayoutTree",
+      "inclusive_ms": 31.5,
+      "count": 29
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "LocalFrameView::RunPaintLifecyclePhase",
+      "inclusive_ms": 30.55,
+      "count": 14
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Document::updateStyle",
+      "inclusive_ms": 30.52,
+      "count": 29
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Document::recalcStyle",
+      "inclusive_ms": 29.53,
+      "count": 29
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "ProxyImpl::ScheduledActionDraw",
+      "inclusive_ms": 28.2,
+      "count": 14
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "MainFrame.Draw",
+      "inclusive_ms": 28.16,
+      "count": 14
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "HitTest",
+      "inclusive_ms": 22.17,
+      "count": 84
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "LocalFrameView::UpdateStyleAndLayout",
+      "inclusive_ms": 21.09,
+      "count": 694
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "GpuChannelHost::VerifyFlush",
+      "inclusive_ms": 17.98,
+      "count": 13
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Paint",
+      "inclusive_ms": 17.27,
+      "count": 424
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "LocalFrameView::pushPaintArtifactToCompositor",
+      "inclusive_ms": 15.25,
+      "count": 14
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Blink.CompositingCommit.UpdateTime",
+      "inclusive_ms": 15.22,
+      "count": 14
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Layerize",
+      "inclusive_ms": 15.18,
+      "count": 14
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "PaintArtifactCompositor::Update",
+      "inclusive_ms": 15.11,
+      "count": 14
+    },
+    {
+      "process": "GPU Process",
+      "thread": "VizCompositorThread",
+      "event": "Graphics.Pipeline",
+      "inclusive_ms": 14.38,
+      "count": 114
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "RasterizerTaskImpl::RunOnWorkerThread",
+      "inclusive_ms": 14.01,
+      "count": 86
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "LocalFrameView::RunStyleAndLayoutLifecyclePhases",
+      "inclusive_ms": 13.81,
+      "count": 95
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Blink.Paint.UpdateTime",
+      "inclusive_ms": 12.77,
+      "count": 14
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "RasterTask",
+      "inclusive_ms": 11.8,
+      "count": 86
+    },
+    {
+      "process": "Renderer",
+      "thread": "Compositor",
+      "event": "ProxyImpl::ReadyToCommit",
+      "inclusive_ms": 11.64,
+      "count": 14
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "GpuRasterBuffer::Playback",
+      "inclusive_ms": 11.16,
+      "count": 86
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "Document::UpdateStyleAndLayout",
+      "inclusive_ms": 10.17,
+      "count": 912
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "PrePaint",
+      "inclusive_ms": 9.88,
+      "count": 95
+    },
+    {
+      "process": "Renderer",
+      "thread": "ThreadPoolForegroundWorker",
+      "event": "TaskSetFinishedTaskImpl::RunOnWorkerThread",
+      "inclusive_ms": 9.6,
+      "count": 28
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "EventDispatch",
+      "inclusive_ms": 9.56,
+      "count": 154
+    },
+    {
+      "process": "GPU Process",
+      "thread": "VizCompositorThread",
+      "event": "DisplayScheduler::OnBeginFrameDeadline",
+      "inclusive_ms": 9.28,
+      "count": 29
+    },
+    {
+      "process": "Renderer",
+      "thread": "CrRendererMain",
+      "event": "ProxyMain::BeginMainFrame::commit",
+      "inclusive_ms": 9.21,
+      "count": 14
+    }
+  ],
+  "javascriptTopSelf": [
+    {
+      "function": "(idle)",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 6764.5
+    },
+    {
+      "function": "(program)",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 316.16
+    },
+    {
+      "function": "texSubImage2D",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 85.35
+    },
+    {
+      "function": "i",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 65,
+      "self_ms": 11.97
+    },
+    {
+      "function": "drawImage",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 11.02
+    },
+    {
+      "function": "(anonymous)",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 65,
+      "self_ms": 10.66
+    },
+    {
+      "function": "Zr",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 131,
+      "self_ms": 9.71
+    },
+    {
+      "function": "gn",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 65,
+      "self_ms": 8.78
+    },
+    {
+      "function": "(anonymous)",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 131,
+      "self_ms": 8.76
+    },
+    {
+      "function": "S",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 131,
+      "self_ms": 7.99
+    },
+    {
+      "function": "C",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 131,
+      "self_ms": 6.89
+    },
+    {
+      "function": "ot",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 64,
+      "self_ms": 5.41
+    },
+    {
+      "function": "l",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 29,
+      "self_ms": 4.94
+    },
+    {
+      "function": "H",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 131,
+      "self_ms": 4.53
+    },
+    {
+      "function": "add",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 3.73
+    },
+    {
+      "function": "stroke",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 3.43
+    },
+    {
+      "function": "(garbage collector)",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 2.78
+    },
+    {
+      "function": "poll",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 65,
+      "self_ms": 1.8
+    },
+    {
+      "function": "Wo",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 64,
+      "self_ms": 1.71
+    },
+    {
+      "function": "Pe",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 65,
+      "self_ms": 1.68
+    },
+    {
+      "function": "m",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 29,
+      "self_ms": 1.65
+    },
+    {
+      "function": "(anonymous)",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 64,
+      "self_ms": 1.36
+    },
+    {
+      "function": "(anonymous)",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 29,
+      "self_ms": 1.19
+    },
+    {
+      "function": "h",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 3,
+      "self_ms": 1.18
+    },
+    {
+      "function": "period",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 131,
+      "self_ms": 0.85
+    },
+    {
+      "function": "b1",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 65,
+      "self_ms": 0.61
+    },
+    {
+      "function": "D",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 57,
+      "self_ms": 0.58
+    },
+    {
+      "function": "Ar",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 29,
+      "self_ms": 0.55
+    },
+    {
+      "function": "clearRect",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 0.37
+    },
+    {
+      "function": "A",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 131,
+      "self_ms": 0.33
+    },
+    {
+      "function": "fill",
+      "url": "(native)",
+      "line": -1,
+      "self_ms": 0.28
+    },
+    {
+      "function": "hidden",
+      "url": "http://127.0.0.1:56121/src/app/main.383e47980e0d.js",
+      "line": 131,
+      "self_ms": 0.12
+    }
+  ]
+}
