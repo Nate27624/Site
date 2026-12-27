@@ -1,6 +1,7 @@
 import {rocketExhaustCrop} from '../../engine/render/host-crop.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
+import {cityArtBox,cityWorldBox,cityBodyBox,cityWaterBox,cityStarBox,cityHaloBox,islandDrift,cityWave,createCitadelMotion} from './citadel-motion.js';
 import {windmillArtBox,windmillWorldBox,windmillAngle,createWindmillTiles,paintWindmill,createWindmillMotion} from './windmill-motion.js';
 
 function createExteriorTile(getContext,setContext,enter) {
@@ -31,7 +32,7 @@ export function registerSky({registerArt,getContext,setContext,cyan,cut,halo,pat
 // Outer islands float together with their own water and reflected light.
 
 function drift(t,a,phase){
- g.translate(0,1.5*sin(t*.49+phase)-4*Math.exp(-2*a)*sin(a*5));
+ g.translate(0,islandDrift(t,a,phase));
 }
 // Soft banks and short traveling highlights leave the distant falls
 // attached to their painted crests without making them hard blue strips.
@@ -67,7 +68,7 @@ art('west-isle','Sky • forest falls',[0,72,95,170],[0,80,160,286],(t,a)=>{
 // Cache the distant city and two wave profiles. Animated frames composite
 // those small textures; they never re-clip the full concept image.
 let citadelRim,citadelBody;
-function citadelRipple(t,front){
+function ensureCitadelRims(){
  if(!citadelRim)citadelRim=[false,true].map(near=>{
   const c=document.createElement('canvas');c.width=340;c.height=70;
   const a=canvas2D(c);a.scale(2,2);a.translate(85,17.5);
@@ -98,28 +99,59 @@ function citadelRipple(t,front){
   half(.85,true);a.strokeStyle=near?'#deecff95':'#caced25c';a.lineWidth=.87;a.stroke();
   return c;
  });
+ return citadelRim;
+}
+function citadelRipple(t,front){
+ const rims=ensureCitadelRims();
  // Gentle, continuous outward travel. A stronger middle crest is followed
  // by a dim diffuse tail; the outer wave breaks into the sky before wrapping.
  for(let i=2;i>=0;i--){
-  const f=(t/9.5+i/3+.08)%1,k=.77+.73*f;
-  const alpha=Math.min(1,f/.17)*Math.pow(1-f,1.18);
-  g.globalAlpha=(front?1:.66)*alpha;
-  g.drawImage(citadelRim[+front],1596-85*k,89.5-17.5*k,170*k,35*k);
+  const {box,alpha}=cityWave(t,i,front);
+  g.globalAlpha=alpha;
+  g.drawImage(rims[+front],...box);
  }
  g.globalAlpha=1;
 }
-art('sky-city','Sky • ringed citadel',[1152,53,222,110],[1422,20,296,154],(t,a)=>{
+function ensureCitadelBody(){
  if(!citadelBody){
   citadelBody=document.createElement('canvas');citadelBody.width=200*2;citadelBody.height=154*2;
   const outer=g;g=canvas2D(citadelBody);setContext(g);g.setTransform(2,0,0,2,-1470*2,-20*2);
   cut('M1540 91.5Q1540 85.2 1560 79.5L1562.5 70.5 1565.5 63.5 1569.5 77.5 1573 70 1577.5 77.5 1580 55 1583 45.5 1587.5 75.5 1592.5 56.5 1596.5 71.5 1598 44 1603.5 26.5 1609.5 44.5 1610.5 71 1614.5 66 1617.5 75 1620 54 1623 46 1626.5 77.5 1633 64.5 1637 80.5 1640 68 1644 79.5Q1667 85.5 1648.5 97.5L1637.5 119.5 1630 116.5 1626 132.5 1619.5 131.5 1607 149.5 1596.5 139.5 1594 128.5 1587.5 134 1574.5 112.5 1568 117.5 1558.5 102.5 1548.5 100.5 1548.5 127.5 1565 133 1558.5 149.5 1552.5 149.5 1545 160.5 1537 149 1530 149.5 1524 133.5 1539 130 1539 97.5Q1538 94.5 1540 91.5Z M1481.5 102.5L1493 96 1499.5 101 1491 118.5Z M1497.5 114.5L1512.5 113.5 1504.5 129Z M1573 151L1585 150 1579.5 163.5Z');
   g=outer;setContext(outer);
  }
- drift(t,a,2);citadelRipple(t,false);
- g.drawImage(citadelBody,1470,20,200,154);
- cascade(1539,98,9,30,t);star(1603,35,2+sin(t*1.9),cyan);halo(1603,78,18,'#ffbd57',.19);
+ return citadelBody;
+}
+function paintCityWater(t){cascade(1539,98,9,30,t);}
+function paintCityStar(t){star(1603,35,2+sin(t*1.9),cyan);}
+function paintCityHalo(){halo(1603,78,18,'#ffbd57',.19);}
+function animatedCityTile([x,y,w,h],paint){
+ const source=document.createElement('canvas');source.width=w*2;source.height=h*2;
+ const ctx=canvas2D(source);let lastTime,revision=0;
+ return {source,update(t){
+  if(t===lastTime)return revision;
+  const outer=getContext();enter(ctx);setContext(ctx);
+  try{
+   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,source.width,source.height);
+   ctx.setTransform(2,0,0,2,-x*2,-y*2);ctx.save();ctx.lineCap=ctx.lineJoin='round';
+   try{paint(t)}finally{ctx.restore();}
+  }finally{enter(outer);setContext(outer);}
+  lastTime=t;return ++revision;
+ }};
+}
+let cityTiles;
+art('sky-city','Sky • ringed citadel',cityWorldBox,cityArtBox,(t,a)=>{
+ const body=ensureCitadelBody();drift(t,a,2);citadelRipple(t,false);
+ g.drawImage(body,...cityBodyBox);
+ paintCityWater(t);paintCityStar(t);paintCityHalo();
  citadelRipple(t,true);
-});
+},{retainedMotion:()=>createCitadelMotion(()=>{
+ // The first native paint prepares the original body. Reuse it, and
+ // retain only the two tiny moving details rather than the whole island.
+ if(!citadelBody)return null;
+ return cityTiles??={body:citadelBody,rims:ensureCitadelRims(),
+  water:animatedCityTile(cityWaterBox,paintCityWater),star:animatedCityTile(cityStarBox,paintCityStar),
+  halo:exteriorTile(...cityHaloBox,paintCityHalo)};
+})});
 art('east-isle','Sky • eastern cascade',[1263,158,79,119],[1550,160,120,186],(t,a)=>{
  drift(t,a,4);cut('M1569 200L1587.5 195.5 1587.5 191Q1562.5 189.5 1589.5 174L1600.5 186 1593 191 1592 197 1606 193 1609 188.5 1602 186 1609 179.5 1616.5 186Q1618.5 167.5 1630.5 166.5Q1643 164.5 1654.5 187.5L1646 195 1659 200 1652 219.5 1645.5 227.5 1638.5 225.5 1625.5 242.5 1624 209.5 1613 209 1612.5 248.5 1604.5 237.5 1599 235.5 1593 237 1584.5 218 1578.5 220Z');
  cascade(1613,209,11,125,t);

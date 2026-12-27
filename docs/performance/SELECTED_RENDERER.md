@@ -203,3 +203,58 @@ passed on the exact artwork. Unchanged actual interaction and
 release-artifact validation is required before any public update.
 
 Raw: `results/retained-waterfall-prebake-startup-20261227.json`.
+
+### Actual texture command tradeoff (multi-region, union, full)
+
+Identical artwork and source scheduling, isolated instrumented builds,
+three alternating six-second visits per variant at the recorded Windows
+viewport and DPR, hosted software GL. These count real texSubImage2D
+calls and synchronous CPU submission time, not GPU completion.
+
+| Paired median | Multi (union pair) | Union | Multi (full pair) | Full |
+| --- | ---: | ---: | ---: | ---: |
+| Parked texture commands/draw | 40.96 | 30.40 | 41.18 | 30.05 |
+| Parked logical upload pixels/draw | 284,272 | 312,873 | 283,970 | 489,270 |
+| Parked world submissions/s | 5.88 | 6.32 | 5.56 | 6.26 |
+| Moving texture commands/draw | 42.11 | 33.64 | 45.46 | 31.14 |
+| Moving logical upload pixels/draw | 292,866 | 347,976 | 317,599 | 501,984 |
+| Moving world submissions/s | 4.97 | 5.05 | 5.00 | 4.45 |
+| Moving callback p95 | 683 ms | 567 ms | 617 ms | 1,017 ms |
+| Moving input p95 | 695 ms | 609 ms | 974 ms | 1,000 ms |
+| Moving synchronous upload submit/draw | 1.27 ms | 1.39 ms | 1.66 ms | 1.35 ms |
+
+Union reduces command count by ~20% moving but increases logical
+traffic by ~19%. Its improvement in hosted moving throughput is only
+1.6%, with mixed submission cost; full-source writes worsen moving
+throughput and long tails despite fewer calls. Neither warrants replacing
+the existing multi-region policy. Focus on eliminating unnecessary
+texture updates rather than choosing a blanket larger upload rectangle.
+Do not interpret this software renderer as physical Windows FPS.
+
+Reproduce with `tools/build_upload_policy_lab.py` and
+`tools/compare_retained_workload.py`. Exact results:
+`results/retained-upload-union-20261227.json`,
+`results/retained-upload-full-20261227.json`.
+
+### Citadel ripple mesh
+
+Original body and both cached wave-half textures are retained; six
+independent ripple quads keep the exact authored time, fade, painter
+order and island drift. The moving cascade and star use only two tiny
+exclusive mutable child textures; the static halo is retained. This
+extends the existing compositor rather than introducing another scene
+renderer or an extra visible canvas. Native context-loss restoration
+returns immediately to the same authored painter.
+
+At density 1, a changed citadel source previously transferred
+222×110 = 24,420 pixels. The new two detail tiles transfer at most
+2,700 pixels (89% lower); an unchanged pose transfers zero. At density 2
+the old source transferred 97,680 pixels (97% lower). The actual GPU vs
+native local framebuffer comparison across 12 poses plus a repeated
+pose, both densities, has worst mean premultiplied RGB error 0.036/255
+and at most 0.033% pixels over 10/255. Native frames remain unchanged
+while retained motion advances; forced context loss resumes native
+painting. Whole-world workload, interaction, and visual validation
+remain necessary.
+
+Raw: `results/retained-citadel-pixels-20261227.json`.

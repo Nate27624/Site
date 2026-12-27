@@ -283,6 +283,7 @@
   "src/rooms/architecture/deck.js",
   "src/rooms/architecture/furniture-art.js",
   "src/rooms/architecture/terrace.js",
+  "src/rooms/exterior/citadel-motion.js",
   "src/rooms/exterior/exterior.js",
   "src/rooms/exterior/windmill-motion.js",
   "src/rooms/greenhouse/greenhouse.js",

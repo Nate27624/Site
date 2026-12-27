@@ -1,5 +1,5 @@
 // A direct retained compound node keeps its original authoring surface for
-// the native backend, but the GPU uses immutable child texture handles and
+// the native backend, but the GPU uses retained child texture handles and
 // local-space quads. Each child preserves the parent's stacking position.
 export function projectPartQuad(parentGeometry,local){
  const [x0,y0,x1,y1,x2,y2]=parentGeometry;
@@ -8,6 +8,8 @@ export function projectPartQuad(parentGeometry,local){
 const same=(a,b)=>a?.length===b?.length&&a.every((v,i)=>Math.abs(v-b[i])<1e-5);
 export function createDirectComposite(parent,provider,graph){
  const parts=provider?.parts?.();if(!parts?.length||parts.some(p=>!p.source?.width||!p.source?.height||typeof p.quad!=='function'))return null;
+ // A mutable child owns its texture exclusively; shared tiles stay immutable.
+ if(parts.some(p=>p.update&&parts.filter(q=>q.source===p.source).length!==1))return null;
  const sourceRevision=provider.revision?.();
  const textureKeys=new Map();
  const children=parts.map((part,i)=>{
@@ -19,6 +21,10 @@ export function createDirectComposite(parent,provider,graph){
   for(const child of children){
    const local=child.part.quad(frame),geometry=projectPartQuad(parent.geometry,local),order=child.z!==parent.z||child.localZ!==parent.localZ||child.nestedZ!==parent.nestedZ||child.order!==parent.order;
    const alpha=parent.alpha*Math.max(0,Math.min(1,child.part.alpha?.(frame)??1)),shown=parent.visible&&(child.part.visible?.(frame)??true)&&alpha>0,visible=child.visible!==shown;
+   if(shown&&child.part.update){
+    const revision=child.part.update(frame);
+    if(revision!==child.paintRevision){child.paintRevision=revision;child.revision++;graph.textureChanged(child);changed=true;}
+   }
    if(order||visible||child.alpha!==alpha||child.grade!==parent.grade||!same(child.geometry,geometry)){
     Object.assign(child,{geometry,parentLocal:local,z:parent.z,localZ:parent.localZ,nestedZ:parent.nestedZ,order:parent.order,visible:shown,alpha,grade:parent.grade,effects:null});
     child.geometryRevision++;graph.geometryChanged(child,{order,visible});changed=true;

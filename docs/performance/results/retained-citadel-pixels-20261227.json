@@ -1,0 +1,242 @@
+[
+  {
+    "density": 1,
+    "parts": 10,
+    "atlasMembers": 6,
+    "samples": [
+      {
+        "t": 0,
+        "mean": 0.027164008928714203,
+        "fraction": 8.19000819000819e-05,
+        "alphaRatio": 1.0000277160008295,
+        "uploadPixels": 0
+      },
+      {
+        "t": 0.27,
+        "mean": 0.02560068089479772,
+        "fraction": 0.00020475020475020476,
+        "alphaRatio": 0.999879800124779,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 1.2,
+        "mean": 0.028703944586296878,
+        "fraction": 0.0002866502866502866,
+        "alphaRatio": 1.0000114331229004,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 3.4,
+        "mean": 0.028836430012899768,
+        "fraction": 0.0003276003276003276,
+        "alphaRatio": 0.9998835596761432,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 5.5,
+        "mean": 0.031043235749117166,
+        "fraction": 0.0001638001638001638,
+        "alphaRatio": 0.9997414996467162,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 6.1,
+        "mean": 0.029719559131323237,
+        "fraction": 0.0002866502866502866,
+        "alphaRatio": 0.9999980873506938,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 7.5,
+        "mean": 0.02939929234046783,
+        "fraction": 0.0003276003276003276,
+        "alphaRatio": 1.0000123790896227,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 10,
+        "mean": 0.030893246187363,
+        "fraction": 0.0002457002457002457,
+        "alphaRatio": 1.0000362541453753,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 12.3,
+        "mean": 0.02638440579616999,
+        "fraction": 8.19000819000819e-05,
+        "alphaRatio": 0.9999081971351769,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 15.7,
+        "mean": 0.025816351110468195,
+        "fraction": 0.0001638001638001638,
+        "alphaRatio": 1.0000114759946102,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 21.1,
+        "mean": 0.035534518475694304,
+        "fraction": 0.0002457002457002457,
+        "alphaRatio": 1.0000239103800699,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 40,
+        "mean": 0.029599706658529495,
+        "fraction": 0.0003276003276003276,
+        "alphaRatio": 1.0000754616053262,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 40,
+        "mean": 0.029599706658529495,
+        "fraction": 0.0003276003276003276,
+        "alphaRatio": 1.0000754616053262,
+        "uploadPixels": 0
+      }
+    ],
+    "stats": {
+      "vertexBytes": 126720,
+      "vertexAllocations": 1,
+      "vertexUpdates": 11,
+      "vertices": 120,
+      "partialUploads": 0,
+      "partialSupported": null,
+      "topUploads": [
+        {
+          "id": "sky-city#water",
+          "label": "sky-city#water",
+          "count": 11,
+          "pixels": 24420
+        },
+        {
+          "id": "sky-city#star",
+          "label": "sky-city#star",
+          "count": 11,
+          "pixels": 5280
+        }
+      ]
+    }
+  },
+  {
+    "density": 2,
+    "parts": 10,
+    "atlasMembers": 6,
+    "samples": [
+      {
+        "t": 0,
+        "mean": 0.02263791866732804,
+        "fraction": 8.19000819000819e-05,
+        "alphaRatio": 1.000076124658304,
+        "uploadPixels": 0
+      },
+      {
+        "t": 0.27,
+        "mean": 0.02066966699319392,
+        "fraction": 0.0001330876330876331,
+        "alphaRatio": 0.999941830609782,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 1.2,
+        "mean": 0.026102974632383688,
+        "fraction": 0.00020475020475020476,
+        "alphaRatio": 1.0000847126302486,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 3.4,
+        "mean": 0.024200028905908822,
+        "fraction": 0.0001433251433251433,
+        "alphaRatio": 0.9999256214364741,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 5.5,
+        "mean": 0.027708858591209154,
+        "fraction": 4.095004095004095e-05,
+        "alphaRatio": 0.9998088597792951,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 6.1,
+        "mean": 0.022212038241447726,
+        "fraction": 0.00012285012285012285,
+        "alphaRatio": 1.0000573134602093,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 7.5,
+        "mean": 0.022198093815738198,
+        "fraction": 0.00017403767403767402,
+        "alphaRatio": 1.0000668383214304,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 10,
+        "mean": 0.02519983887630696,
+        "fraction": 0.00011261261261261261,
+        "alphaRatio": 1.0000969778416353,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 12.3,
+        "mean": 0.022457604663484794,
+        "fraction": 2.0475020475020476e-05,
+        "alphaRatio": 0.9999581857189656,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 15.7,
+        "mean": 0.021261769791179306,
+        "fraction": 4.095004095004095e-05,
+        "alphaRatio": 1.0000625669251175,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 21.1,
+        "mean": 0.030574036603449036,
+        "fraction": 0.00015356265356265356,
+        "alphaRatio": 1.000090495079718,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 40,
+        "mean": 0.02436135333193928,
+        "fraction": 0.0001638001638001638,
+        "alphaRatio": 1.0001338434494487,
+        "uploadPixels": 2700
+      },
+      {
+        "t": 40,
+        "mean": 0.02436135333193928,
+        "fraction": 0.0001638001638001638,
+        "alphaRatio": 1.0001338434494487,
+        "uploadPixels": 0
+      }
+    ],
+    "stats": {
+      "vertexBytes": 126720,
+      "vertexAllocations": 1,
+      "vertexUpdates": 11,
+      "vertices": 120,
+      "partialUploads": 0,
+      "partialSupported": null,
+      "topUploads": [
+        {
+          "id": "sky-city#water",
+          "label": "sky-city#water",
+          "count": 11,
+          "pixels": 24420
+        },
+        {
+          "id": "sky-city#star",
+          "label": "sky-city#star",
+          "count": 11,
+          "pixels": 5280
+        }
+      ]
+    }
+  }
+]

@@ -12,3 +12,14 @@ assert.deepEqual(group.children[0].geometry,parent.geometry);assert.deepEqual(pr
 const local=blossomBranchQuad([10,20,30,40],[10,20],0);assert.equal(local[0],10/260);assert.equal(local[7],60/241);
 parent.visible=false;assert.equal(group.synchronize(),true);assert.equal(graph.takeGeometry().length,2);assert.equal(graph.ordered.every(r=>!r.visible),true);sourceRevision++;assert.equal(group.needsRebuild(),true);group.dispose();assert.equal(graph.size,0);
 console.log('Composite parts retain stable textures, branch transforms only dirty geometry; parent visibility and painter order preserved.');
+const mutableGraph=createRetainedScene(),mutableParent={...parent,id:'dynamic',visible:true};
+let revision=0,paints=0;
+const childSource={width:3,height:4};
+const part={id:'tiny',source:childSource,quad:()=>[0,0,1,0,0,1,1,1],update:()=>{paints++;return revision;}};
+const dynamic=createDirectComposite(mutableParent,{parts:()=>[part],frame:()=>frame},mutableGraph);
+assert.equal(mutableGraph.takeTextures().length,1);mutableGraph.takeGeometry();assert.equal(dynamic.synchronize(),false);
+revision++;assert.equal(dynamic.synchronize(),true);assert.equal(mutableGraph.takeTextures()[0].record.revision,2);assert.deepEqual(mutableGraph.takeGeometry(),[]);
+mutableParent.visible=false;dynamic.synchronize();const before=paints;revision++;dynamic.synchronize();assert.equal(paints,before);
+mutableParent.visible=true;dynamic.synchronize();assert.equal(mutableGraph.takeTextures().length,1);assert.equal(dynamic.children[0].paintRevision,revision);
+assert.equal(createDirectComposite(mutableParent,{parts:()=>[part,{...part,id:'shared'}],frame:()=>frame},mutableGraph),null);
+console.log('Mutable child is exclusively owned, publishes only a changed revision, and resumes its latest pose after hidden.');
