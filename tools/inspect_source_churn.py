@@ -29,13 +29,19 @@ def inspect(root,out):
             page=browser.new_page(viewport={'width':1536,'height':791},device_scale_factor=2.5)
             errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
             url=preview_url(root,server.server_port)
-            samples={}
+            samples={};native_layers={}
             for cache in ('cold','warm'):
                 page.goto(url,wait_until='domcontentloaded')
                 page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true && !!document.querySelector('#layered-stage')?.sceneV2SourceStats",timeout=60000)
                 rect=page.locator('#layered-stage').bounding_box()
                 travel(page,rect,[(.18,.72),(.44,.61),(.68,.54),(.83,.73),(.52,.76),(.23,.42),(.50,.54)],5)
                 page.wait_for_timeout(1500)
+                native_layers[cache]=page.evaluate("""()=>{const s=document.querySelector('#layered-stage');return [...s.children].map(el=>{
+                    const style=getComputedStyle(el),r=el.getBoundingClientRect();
+                    return {id:el.id,tag:el.tagName,hidden:el.hidden,marked:el.hasAttribute('data-scene-v2-source'),z:style.zIndex,
+                        opacity:style.opacity,visibility:style.visibility,display:style.display,mask:style.maskImage,
+                        objectFit:style.objectFit,transform:style.transform,rect:[r.x,r.y,r.width,r.height]};
+                  }).filter(r=>!r.hidden&&!r.marked&&r.display!=='none'&&r.visibility==='visible'&&Number(r.opacity)>0&&r.rect[2]>0&&r.rect[3]>0);}""")
                 snapshots=[]
                 for _ in range(5):
                     snapshots.append(page.evaluate("""async()=>{const s=document.querySelector('#layered-stage'),rows=s.sceneV2SourceStats();
@@ -52,7 +58,7 @@ def inspect(root,out):
                     }"""))
                     page.wait_for_timeout(500)
                 samples[cache]=snapshots
-            result={'artifact':artifact(root),'browser':browser.version,'samples':samples,'errors':errors}
+            result={'artifact':artifact(root),'browser':browser.version,'samples':samples,'native_layers':native_layers,'errors':errors}
             out.write_text(json.dumps(result,indent=2)+'\n')
             browser.close()
     finally:server.shutdown();server.server_close()
