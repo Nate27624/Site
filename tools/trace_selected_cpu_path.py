@@ -13,7 +13,7 @@ from trace_scene import trace_summary,cpu_summary
 
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
-p.add_argument('--mode',choices=['native','retained'],required=True);p.add_argument('--seconds',type=float,default=6);p.add_argument('--hz',type=int,default=12);a=p.parse_args()
+p.add_argument('--mode',choices=['native','retained'],required=True);p.add_argument('--extra-query',default='');p.add_argument('--require-bistro',action='store_true');p.add_argument('--seconds',type=float,default=6);p.add_argument('--hz',type=int,default=12);a=p.parse_args()
 assert a.seconds>0 and a.hz>0
 a.out.mkdir(parents=True,exist_ok=True)
 server=server_for(a.root.resolve())
@@ -36,12 +36,14 @@ async def run():
             await page.add_init_script(INIT);cdp=await page.context.new_cdp_session(page)
             mode='scene-v2-sharp-gpu-composite'+('-lab' if gl else '')
             query=f'view=full&render=light&input=frame&kitchenMasonry=baked&batch={mode}&canvas2d=scene'
+            query+=('&'+a.extra_query.lstrip('&?')) if a.extra_query else ''
             report['query']=query
             await page.goto(f'http://127.0.0.1:{server.server_port}/?{query}',wait_until='domcontentloaded',timeout=120000)
             if gl:await page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='active'",timeout=120000)
             else:await page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='native-fallback'&&document.querySelector('#layered-stage')?.dataset.kitchenPresentation==='settled'",timeout=120000)
+            if a.require_bistro:await page.wait_for_function("document.querySelector('#arched-kitchen')?.bistroCompositeStats?.().members===20",timeout=30000)
             await page.mouse.move(780,485);await page.wait_for_timeout(500)
-            state="""()=>{const s=document.querySelector('#layered-stage');return {mode:s.dataset.sceneV2,kitchen:s.dataset.kitchenPresentation,stats:s.sceneV2Stats?.(),hidden:s.querySelectorAll('[data-scene-v2-source]').length,player:s.playerPerformance?.(),roomProfile:s.roomProfile??null,revision:document.documentElement.dataset.realmBuild}}"""
+            state="""()=>{const s=document.querySelector('#layered-stage');return {mode:s.dataset.sceneV2,kitchen:s.dataset.kitchenPresentation,stats:s.sceneV2Stats?.(),hidden:s.querySelectorAll('[data-scene-v2-source]').length,player:s.playerPerformance?.(),roomProfile:s.roomProfile??null,bistro:document.querySelector('#arched-kitchen')?.bistroCompositeStats?.()??null,revision:document.documentElement.dataset.realmBuild}}"""
             report['before']=await page.evaluate(state)
             assert report['before']['revision']==report['artifact']['revision']
             done=asyncio.get_running_loop().create_future()
@@ -78,6 +80,7 @@ async def run():
             (a.out/'javascript.cpuprofile.json').write_text(json.dumps(cpu))
             report['traceTopInclusive']=trace_summary(json.loads(data));report['javascriptTopSelf']=cpu_summary(cpu)
             assert report['after']['mode']==report['before']['mode'] and not report['errors'],report
+            if a.require_bistro:assert report['before']['bistro']['members']==report['after']['bistro']['members']==20 and not report['after']['bistro']['failed'],report
             assert report['input']['matchedSourceCount']==count and report['input']['duplicateSourceCount']==0,report['input']
         finally:await browser.close()
 try:asyncio.run(run())
