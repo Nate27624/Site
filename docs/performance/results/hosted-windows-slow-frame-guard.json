@@ -1,0 +1,322 @@
+{
+  "artifact": {
+    "revision": "62c5c4502202",
+    "main": "src/app/main.62c5c4502202.js",
+    "style": "src/styles/site.62c5c4502202.css",
+    "main_sha256": "c9e5836e21e9665b1699292f1ccc7cdceb9c448b35ecee76f3fd66ee28e994d5",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "hostedDiagnostic": true,
+  "runs": [
+    {
+      "forcedSoftwareGL": true,
+      "errors": [],
+      "steps": [
+        "pointer",
+        "pond feed",
+        "daily dive open",
+        "daily dive close"
+      ],
+      "fallback": {
+        "mode": "native-fallback",
+        "stats": {
+          "mode": "scene-v2-sharp-gpu-composite-safe-lab",
+          "scope": "full",
+          "backend": null,
+          "active": false,
+          "internalWidth": 1024,
+          "internalHeight": 576,
+          "worldHz": 60,
+          "graphPrepares": 1,
+          "graphResizes": 0,
+          "registry": null,
+          "sourceCount": 0,
+          "visibleSources": 0,
+          "atlasPixels": 0,
+          "atlasMembers": 0,
+          "cropCount": 0,
+          "croppedPixels": 0,
+          "prime": null,
+          "retained": null,
+          "slowFallback": {
+            "count": 4,
+            "elapsed": 1390.699999999997,
+            "triggered": true,
+            "graceMs": 750,
+            "slowMs": 125,
+            "runMs": 1200,
+            "minFrames": 3
+          },
+          "frames": 8,
+          "drawCalls": 8,
+          "uploads": 161,
+          "uploadPixels": 1722850,
+          "cacheBuildDraws": 0,
+          "cache": null,
+          "maxMs": 993,
+          "meanMs": 147.99999999999636,
+          "setupMs": 1752.7000000000116,
+          "setupWallMs": 2227.399999999994,
+          "setupPhases": {
+            "probeMs": 837.1000000000058,
+            "graphMs": 57.10000000000582,
+            "backendMs": 858.5,
+            "primeCalls": 46,
+            "primeSubmitMs": 146.80000000001746,
+            "maxPrimeSubmitMs": 89.39999999999418,
+            "backend": null
+          },
+          "readyAt": 29371.3,
+          "failure": "Retained presentation sustained severe frame stalls"
+        },
+        "hidden": 0,
+        "worldCanvas": false,
+        "playerVisible": false,
+        "kitchen": "settling",
+        "progress": {
+          "total": 36,
+          "converted": 0,
+          "skipped": 0,
+          "packed": 0,
+          "encoded": 0
+        },
+        "trace": [
+          {
+            "state": "preparing",
+            "at": 11417.600000000006,
+            "hidden": 0
+          },
+          {
+            "state": "priming",
+            "at": 12807.699999999983,
+            "hidden": 0
+          },
+          {
+            "state": "active",
+            "at": 30373.5,
+            "hidden": 300
+          },
+          {
+            "state": "native-fallback",
+            "at": 33285.100000000006,
+            "hidden": 0
+          }
+        ],
+        "injected": 8
+      },
+      "settled": {
+        "mode": "native-fallback",
+        "stats": {
+          "mode": "scene-v2-sharp-gpu-composite-safe-lab",
+          "scope": "full",
+          "backend": null,
+          "active": false,
+          "internalWidth": 1024,
+          "internalHeight": 576,
+          "worldHz": 60,
+          "graphPrepares": 1,
+          "graphResizes": 0,
+          "registry": null,
+          "sourceCount": 0,
+          "visibleSources": 0,
+          "atlasPixels": 0,
+          "atlasMembers": 0,
+          "cropCount": 0,
+          "croppedPixels": 0,
+          "prime": null,
+          "retained": null,
+          "slowFallback": {
+            "count": 4,
+            "elapsed": 1390.699999999997,
+            "triggered": true,
+            "graceMs": 750,
+            "slowMs": 125,
+            "runMs": 1200,
+            "minFrames": 3
+          },
+          "frames": 8,
+          "drawCalls": 8,
+          "uploads": 161,
+          "uploadPixels": 1722850,
+          "cacheBuildDraws": 0,
+          "cache": null,
+          "maxMs": 993,
+          "meanMs": 147.99999999999636,
+          "setupMs": 1752.7000000000116,
+          "setupWallMs": 2227.399999999994,
+          "setupPhases": {
+            "probeMs": 837.1000000000058,
+            "graphMs": 57.10000000000582,
+            "backendMs": 858.5,
+            "primeCalls": 46,
+            "primeSubmitMs": 146.80000000001746,
+            "maxPrimeSubmitMs": 89.39999999999418,
+            "backend": null
+          },
+          "readyAt": 29371.3,
+          "failure": "Retained presentation sustained severe frame stalls"
+        },
+        "hidden": 0,
+        "worldCanvas": false,
+        "playerVisible": true,
+        "kitchen": "settled",
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "trace": [
+          {
+            "state": "preparing",
+            "at": 11417.600000000006,
+            "hidden": 0
+          },
+          {
+            "state": "priming",
+            "at": 12807.699999999983,
+            "hidden": 0
+          },
+          {
+            "state": "active",
+            "at": 30373.5,
+            "hidden": 300
+          },
+          {
+            "state": "native-fallback",
+            "at": 33285.100000000006,
+            "hidden": 0
+          }
+        ],
+        "injected": 8
+      }
+    },
+    {
+      "forcedSoftwareGL": false,
+      "errors": [],
+      "steps": [
+        "pointer",
+        "pond feed",
+        "daily dive open",
+        "daily dive close"
+      ],
+      "fallback": {
+        "mode": "native-fallback",
+        "stats": {
+          "mode": "scene-v2-sharp-gpu-composite-safe",
+          "scope": "full",
+          "backend": null,
+          "active": false,
+          "internalWidth": 1024,
+          "internalHeight": 576,
+          "worldHz": 60,
+          "graphPrepares": 0,
+          "graphResizes": 0,
+          "registry": null,
+          "sourceCount": 0,
+          "visibleSources": 0,
+          "atlasPixels": 0,
+          "atlasMembers": 0,
+          "cropCount": 0,
+          "croppedPixels": 0,
+          "prime": null,
+          "retained": null,
+          "slowFallback": null,
+          "frames": 0,
+          "drawCalls": 0,
+          "uploads": 0,
+          "uploadPixels": 0,
+          "cacheBuildDraws": 0,
+          "cache": null,
+          "maxMs": 0,
+          "meanMs": 0,
+          "setupMs": 0,
+          "setupWallMs": 0,
+          "setupPhases": {
+            "probeMs": 1.3999999999650754,
+            "graphMs": 0,
+            "backendMs": 0,
+            "primeCalls": 0,
+            "primeSubmitMs": 0,
+            "maxPrimeSubmitMs": 0,
+            "backend": null
+          },
+          "readyAt": null,
+          "failure": "Accelerated WebGL2 context unavailable"
+        },
+        "hidden": 0,
+        "worldCanvas": false,
+        "playerVisible": false,
+        "kitchen": "settling",
+        "progress": {
+          "total": 36,
+          "converted": 0,
+          "skipped": 0,
+          "packed": 0,
+          "encoded": 0
+        },
+        "trace": [],
+        "injected": 0
+      },
+      "settled": {
+        "mode": "native-fallback",
+        "stats": {
+          "mode": "scene-v2-sharp-gpu-composite-safe",
+          "scope": "full",
+          "backend": null,
+          "active": false,
+          "internalWidth": 1024,
+          "internalHeight": 576,
+          "worldHz": 60,
+          "graphPrepares": 0,
+          "graphResizes": 0,
+          "registry": null,
+          "sourceCount": 0,
+          "visibleSources": 0,
+          "atlasPixels": 0,
+          "atlasMembers": 0,
+          "cropCount": 0,
+          "croppedPixels": 0,
+          "prime": null,
+          "retained": null,
+          "slowFallback": null,
+          "frames": 0,
+          "drawCalls": 0,
+          "uploads": 0,
+          "uploadPixels": 0,
+          "cacheBuildDraws": 0,
+          "cache": null,
+          "maxMs": 0,
+          "meanMs": 0,
+          "setupMs": 0,
+          "setupWallMs": 0,
+          "setupPhases": {
+            "probeMs": 1.3999999999650754,
+            "graphMs": 0,
+            "backendMs": 0,
+            "primeCalls": 0,
+            "primeSubmitMs": 0,
+            "maxPrimeSubmitMs": 0,
+            "backend": null
+          },
+          "readyAt": null,
+          "failure": "Accelerated WebGL2 context unavailable"
+        },
+        "hidden": 0,
+        "worldCanvas": false,
+        "playerVisible": true,
+        "kitchen": "settled",
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "trace": [],
+        "injected": 0
+      }
+    }
+  ]
+}
