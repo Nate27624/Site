@@ -1,7 +1,7 @@
 """One-page matched pose: existing coherent bistro versus restored native.
 
-Same preferred production artifact and native-fallback route. Freeze normal
-authored callbacks and CSS times only for stills; separately exercise trusted
+Same preferred production artifact and native-fallback route. Freeze the
+same normal-motion pose and CSS clocks only for stills; separately exercise trusted
 motion, seating, pan, and editor restoration with the pilot active.
 """
 import argparse,base64,json,math
@@ -20,7 +20,7 @@ def diff(a,b):
     return {'size':a.size,'mean':sum(ImageStat.Stat(d).mean)/3,'fractionAbove10':sum(peak.histogram()[11:])/(a.width*a.height),'max':peak.getextrema()[1]}
 def ready(page,server):
     page.goto(f'http://127.0.0.1:{server.server_port}/?{QUERY}',wait_until='domcontentloaded',timeout=120000)
-    page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='native-fallback'&&document.querySelector('#layered-stage')?.dataset.kitchenPresentation==='settled'&&document.querySelector('#arched-kitchen')?.bistroCompositeStats?.().members===20",timeout=120000)
+    page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='native-fallback'&&document.querySelector('#layered-stage')?.dataset.kitchenPresentation==='settled'&&document.querySelector('#arched-kitchen')?.bistroCompositeStats?.().members===20",timeout=45000)
 def measure(page):
     return page.evaluate("""()=>{const s=document.querySelector('#layered-stage'),k=document.querySelector('#arched-kitchen');return {revision:document.documentElement.dataset.realmBuild,mode:s.dataset.sceneV2,kitchen:s.dataset.kitchenPresentation,hidden:s.querySelectorAll('[data-scene-v2-source]').length,zone:k.bistroCompositeStats(),sources:[...k.querySelectorAll('canvas[data-kitchen-part]')].map(c=>({id:c.dataset.kitchenPart,box:[c.width,c.height],rect:c.getBoundingClientRect().toJSON(),visible:getComputedStyle(c).visibility,hidden:c.hidden}))}}""")
 def capture(page,out,stem):
@@ -31,13 +31,13 @@ def capture(page,out,stem):
         p.write_bytes(base64.b64decode(data));return Image.open(p).convert('RGB')
     finally:cdp.detach()
 def still(browser,server,w,h,dpr,shape,out):
-    page=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr,reduced_motion='reduce')
-    page.add_init_script(GATE);page.clock.set_fixed_time(datetime(2026,12,27,12,tzinfo=timezone.utc));errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    page=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr)
+    page.add_init_script(GATE);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     try:
         ready(page,server)
         kitchen=page.locator('#arched-kitchen')
-        page.evaluate("document.getAnimations().forEach(a=>{a.pause();a.currentTime=0})")
-        page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{window.freezeAuthoredFrame=true;resolve()})))")
+        page.evaluate("document.getAnimations().forEach(a=>a.pause())")
+        page.wait_for_timeout(100);page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{window.freezeAuthoredFrame=true;resolve()})))")
         before=measure(page);assert before['zone']['members']==20 and before['hidden']==0 and len(before['sources'])==20
         assert all(s['visible']=='hidden' for s in before['sources'])
         rect=kitchen.locator('[data-bistro-composite]').bounding_box()
@@ -47,13 +47,18 @@ def still(browser,server,w,h,dpr,shape,out):
         assert after['zone']['members']==0 and after['hidden']==0 and after['mode']=='native-fallback'
         assert all(s['visible']=='visible' for s in after['sources'])
         assert [{k:v for k,v in s.items() if k!='visible'} for s in before['sources']]==[{k:v for k,v in s.items() if k!='visible'} for s in after['sources']]
-        y=capture(page,out,f'{shape}-native')
+        page.wait_for_timeout(250);y=capture(page,out,f'{shape}-native')
         assert x.size==(round(w*dpr),round(h*dpr)),x.size
         crop=(max(0,math.floor(rect['x']*dpr)),max(0,math.floor(rect['y']*dpr)),min(x.width,math.ceil((rect['x']+rect['width'])*dpr)),min(x.height,math.ceil((rect['y']+rect['height'])*dpr)))
         a,b=x.crop(crop),y.crop(crop)
         a.save(out/f'{shape}-flat-close.png');b.save(out/f'{shape}-native-close.png')
         assert not errors,errors
         return {'shape':shape,'viewport':[w,h,dpr],'before':before,'after':after,'crop':crop,'full':diff(x,y),'close':diff(a,b),'errors':errors}
+    except Exception:
+        try:
+            print('still failure',shape,page.evaluate("()=>({stage:{...document.querySelector('#layered-stage')?.dataset},bistro:document.querySelector('#arched-kitchen')?.bistroCompositeStats?.(),ready:document.readyState,freeze:window.freezeAuthoredFrame})"),errors,flush=True)
+        except Exception:pass
+        raise
     finally:page.close()
 def interactions(browser,server):
     page=browser.new_page(viewport={'width':1536,'height':791},device_scale_factor=2.5)
