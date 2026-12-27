@@ -741,3 +741,20 @@ visits. This qualifies an isolated candidate for ordinary physical
 feedback, pending the supplemental fixed-input hosted comparison.
 No claim of Windows 60 FPS or default/public release. Raw
 `results/retained-table-light-qualification-20261227.json`.
+
+Supplemental fixed scheduled input calibration: both arms receive 120
+trusted CDP move dispatches at 24 Hz over five seconds in each of two
+counterbalanced pairs. Chromium delivers only 17–18 coalesced cursor
+callbacks per arm on this software host. Scheduling drift p95 2–5 ms.
+Candidate callback count within the scheduled window 24→27 and 21→23;
+callback p95 500→500 and 650→550 ms. Latest delivered event latency
+p95 58→427 and 414→413 ms (one large final-event delay drives the
+first pair, and the sample is so small that p95 is the maximum).
+Latest-event median delay 15→21 and 17→23 ms. Thus the fixed-offer
+test is mixed, not independent confirmation of input-tail improvement.
+The diagnostic has been extended to record every source timestamp
+inside a coalesced callback on future runs. Keep the current CPU
+candidate as a conservative test option and this table variant as an
+isolated, staged-qualified experiment pending further evidence;
+neither is a physical Windows certification.
+Raw `results/retained-table-light-fixed-input-20261227.json`.
