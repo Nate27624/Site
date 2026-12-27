@@ -15,12 +15,13 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--root', type=Path, required=True)
 p.add_argument('--out', type=Path, required=True)
 p.add_argument('--chrome-channel')
+p.add_argument('--copy-source',action='store_true',help='Use complete original source copies, not direct re-authoring')
 a=p.parse_args()
 root=a.root.resolve()
 server=server_for(root)
 url=f'http://127.0.0.1:{server.server_port}'
 result={'artifact':artifact(root),'softwareGL':True}
-JS=r"""async()=>{
+JS=r"""async(copySource)=>{
  const {createMonitorInkPainter,createMonitorInkParts,monitorInkTiles,monitorInkSize,monitorInkDirtyRegions}=await import('/src/rooms/study/monitor-motion.js');
  const {createGpuSceneBackend}=await import('/src/engine/render/scene-v2/gpu-backend.js');
  const {createRetainedScene}=await import('/src/engine/render/scene-v2/retained-scene.js');
@@ -30,7 +31,7 @@ JS=r"""async()=>{
  if(im.naturalWidth!==771||im.naturalHeight!==287)throw Error('Unexpected artwork dimensions');
  function canvas(w,h,id=''){const c=document.createElement('canvas'); c.width=w;c.height=h;c.id=id;return c;}
  const original=canvas(W,H,'layered-original-monitor-test'), pen=original.getContext('2d',{willReadFrequently:true}), draw=createMonitorInkPainter(pen,im);
- const parts=createMonitorInkParts(im),graphA=createRetainedScene(),graphB=createRetainedScene();
+ const parts=createMonitorInkParts(copySource?original:im),graphA=createRetainedScene(),graphB=createRetainedScene();
  let frame={time:0,activation:-10,revision:0};
  const geometry=[9.2,7.6,381.3,8.8,10.8,146.1,382.9,147.3];
  const parent={element:original,id:'monitors',w:W,h:H,revision:0,geometryRevision:0,z:1,localZ:0,nestedZ:0,order:1,geometry,visible:true,alpha:1,registered:true};
@@ -74,7 +75,7 @@ try:
         page=browser.new_page(viewport={'width':1024,'height':576})
         page.route(url+'/__monitor-tiles-proof?canvas2d=scene', lambda route:route.fulfill(status=200,content_type='text/html',body='<html><body></body></html>'))
         page.goto(url+'/__monitor-tiles-proof?canvas2d=scene')
-        result['pixels']=page.evaluate(JS)
+        result['pixels']=page.evaluate(JS,a.copy_source)
         a.out.parent.mkdir(parents=True,exist_ok=True)
         a.out.write_text(json.dumps(result,indent=2))
         print(json.dumps(result['pixels'],indent=2),flush=True)
@@ -91,14 +92,15 @@ try:
         before=page.evaluate(stats)
         page.wait_for_function(f"({stats}).revision>{before['revision']}+2",timeout=30000)
         moving=page.evaluate(stats)
-        assert moving['nativePaints']==before['nativePaints'] and moving['directActive'],(before,moving)
+        assert moving['directActive'] and (moving['nativePaints']>before['nativePaints'] if a.copy_source else moving['nativePaints']==before['nativePaints']),(before,moving)
         page.evaluate("document.querySelector('#realm-v2-scene').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()")
         page.wait_for_function("""()=>{const stage=document.querySelector('#layered-stage'),ink=document.querySelector('#layered-desk-monitor-ink'),s=ink?.monitorInkStats?.();return stage.dataset.sceneV2==='native-fallback'&&!ink.hidden&&!ink.hasAttribute('data-scene-v2-source')&&!s.directActive&&s.paintedRevision===s.revision;}""",timeout=30000)
         fallback=page.evaluate(stats)
         result['route']={'before':before,'moving':moving,'fallback':fallback,'errors':errors}
         a.out.write_text(json.dumps(result,indent=2))
         print(result['route'],flush=True)
-        assert fallback['nativePaints']>moving['nativePaints'] and not errors,result['route']
+        assert fallback['nativePaints']>=moving['nativePaints'] and not errors,result['route']
+        if not a.copy_source:assert fallback['nativePaints']>moving['nativePaints'],result['route']
         page.close();browser.close()
 finally:
     server.shutdown();server.server_close()

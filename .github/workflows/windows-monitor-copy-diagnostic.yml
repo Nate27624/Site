@@ -1,0 +1,93 @@
+name: Windows monitor ink source-copy correctness and performance
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-monitor-copy-diagnostic.yml']
+permissions:
+  contents: read
+jobs:
+  monitor-copy:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - name: Preserve checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: research
+          ref: a3be682d5a746cfca3ad6eeaccd79eecda895679
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: cpu
+          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies and Chrome
+        run: |
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+      - name: Apply isolated monitor change and verify both staged runtimes
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          (cd candidate && git apply --check ../research/docs/performance/experiments/monitor-ink-copy-lab.patch && git apply ../research/docs/performance/experiments/monitor-ink-copy-lab.patch && git diff --check)
+          for src in cpu candidate; do
+            (cd "$src" && npm ci --ignore-scripts && python tools/build_site.py --output "../$src-site") | tee "_validation/$src-build.log"
+          done
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          expected={'cpu':('383e47980e0d','6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7'),
+                    'candidate':('348fdbbc5219','579c0ca583b828bfdbd92cc389766f8dc5c0bbcf47f2fae3220d504d74d5d7be')}
+          for n,(rev,sha) in expected.items():
+            root=Path(n+'-site');info=json.loads((root/'build-info.json').read_text())
+            assert info['revision']==rev and hashlib.sha256((root/info['main']).read_bytes()).hexdigest()==sha,info
+          PY
+      - name: Exact source recombination, GPU samples and current native restoration
+        run: |
+          set -eo pipefail
+          (cd candidate && npm run lint && python tools/run_tests.py --group unit --report ../_validation/units.json) | tee _validation/units.log
+          python diagnostics/tools/check_monitor_tiles.py --root candidate-site --copy-source --chrome-channel chrome --out _validation/monitor-proof.json | tee _validation/monitor-proof.log
+      - name: Counterbalanced Windows software GL moving and fixed-input comparison
+        run: |
+          # This is actual Windows Chrome with software GL, not physical Intel hardware.
+          set +e
+          python diagnostics/tools/compare_retained_workload.py --baseline cpu-site --candidate candidate-site --baseline-query canvas2d=scene --candidate-query canvas2d=scene --chrome-channel chrome --rounds 3 --seconds 6 --out _validation/workload.json > _validation/workload.log 2>&1
+          echo $? > _validation/workload.exit
+          python diagnostics/tools/compare_fixed_input.py --baseline cpu-site --candidate candidate-site --chrome-channel chrome --rounds 2 --seconds 6 --hz 20 --out _validation/fixed-input.json > _validation/fixed-input.log 2>&1
+          echo $? > _validation/fixed-input.exit
+          python - <<'PY'
+          from pathlib import Path
+          statuses={p.name:int(p.read_text().strip()) for p in Path('_validation').glob('*.exit')}
+          print(statuses)
+          for p in sorted(Path('_validation').glob('*.log')):
+            print(p.name);print('\n'.join(p.read_text(encoding='utf-8',errors='replace').splitlines()[-3:]))
+          assert len(statuses)==2 and all(v==0 for v in statuses.values()),statuses
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-windows-monitor-copy-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
