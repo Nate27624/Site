@@ -20,7 +20,7 @@ def preview_url(root,port):
     parser=PreviewRoute();parser.feed((root/'try/index.html').read_text())
     if not parser.route:raise ValueError('Missing staged preview route')
     url=urljoin(f'http://127.0.0.1:{port}/try/',parser.route)
-    return url+('&' if '?' in url else '?')+'diagnostics=sources'
+    return url+('&' if '?' in url else '?')+'debug=sources'
 def inspect(root,out):
     server=server_for(root)
     try:
@@ -32,7 +32,11 @@ def inspect(root,out):
             samples={};native_layers={}
             for cache in ('cold','warm'):
                 page.goto(url,wait_until='domcontentloaded')
-                page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true && !!document.querySelector('#layered-stage')?.sceneV2SourceStats",timeout=60000)
+                try:
+                    page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true && !!document.querySelector('#layered-stage')?.sceneV2SourceStats",timeout=30000)
+                except Exception:
+                    print(page.evaluate("()=>({url:location.href,modern:document.documentElement.classList.contains('layered-home'),stats:document.querySelector('#layered-stage')?.sceneV2Stats?.(),diagnostic:typeof document.querySelector('#layered-stage')?.sceneV2SourceStats})"),errors,flush=True)
+                    raise
                 rect=page.locator('#layered-stage').bounding_box()
                 travel(page,rect,[(.18,.72),(.44,.61),(.68,.54),(.83,.73),(.52,.76),(.23,.42),(.50,.54)],5)
                 page.wait_for_timeout(1500)

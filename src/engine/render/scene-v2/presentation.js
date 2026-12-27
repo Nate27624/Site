@@ -115,7 +115,7 @@ export function createSceneV2Presentation({stage,mode}){
   }catch(error){fail(error);}
  }
  onSceneFrameComplete(frame);
- if(new URLSearchParams(location.search).get("diagnostics")==="sources")stage.sceneV2SourceStats=()=>registry?.sourceSnapshot()??[];
+ if(new URLSearchParams(location.search).get("debug")==="sources")stage.sceneV2SourceStats=()=>registry?.sourceSnapshot()??[];
  stage.sceneV2Stats=()=>({mode,scope:profile.scope??'upper',backend:backend?.kind??null,active:complete,internalWidth:width,internalHeight:height,worldHz:profile.hz,
   graphPrepares,graphResizes,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,prime:backend?.progress()??null,
   frames,drawCalls,uploads,cacheBuildDraws,cache:backend?.cacheStats?.()??null,maxMs,meanMs:frames?totalMs/frames:0,setupMs,readyAt,failure});
