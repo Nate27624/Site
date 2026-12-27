@@ -1,3 +1,4 @@
+import {loadKitchenPresentationPack,decodeKitchenPart} from './kitchen-prepared-presentation.js';
 import {isRetiredKitchenPart} from "./kitchen-retirement.js";
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {shapes,W,H,X,Y,canvas,art,match,under,backing,parents,stainRoofTimber,yieldKitchen} from "./kitchen-art.js";
@@ -23,13 +24,12 @@ async function readKitchenOwner(){
 // The atlas is an optional lossless cache of the native extraction, never
 // the source of authored shapes. Validate dimensions and each original part
 // before reconstructing independent editable canvases and owner hit queries.
-async function loadPreparedKitchen(railMaterial,{deferRetired=false}={}){
+async function loadPreparedKitchen(railMaterial,{deferRetired=false,directPrepared=false}={}){
  const image=new Image();
  image.src=assetUrl('layered/kitchen-rig-atlas.png');
- const [metadata,owner]=await Promise.all([
-  fetch(assetUrl('layered/kitchen-rig.json')).then(r=>{if(!r.ok)throw Error('Missing kitchen atlas metadata');return r.json()}),
-  readKitchenOwner(),image.decode()
- ]);
+ const metaPromise=fetch(assetUrl('layered/kitchen-rig.json')).then(r=>{if(!r.ok)throw Error('Missing kitchen atlas metadata');return r.json()});
+ const directPack=directPrepared?metaPromise.then(meta=>loadKitchenPresentationPack(meta.parts)):null;
+ const [metadata,owner,,pack]=await Promise.all([metaPromise,readKitchenOwner(),image.decode(),directPack]);
  if(metadata.version!==1||metadata.width!==W||metadata.height!==H||
     metadata.parts?.length!==shapes.length||Object.keys(metadata.tiles||{}).length!==shapes.length+2||
     ['outline','face','glint'].some(k=>metadata.material?.[k]!==railMaterial?.[k]))throw Error('Prepared kitchen metadata mismatch');
@@ -45,7 +45,7 @@ async function loadPreparedKitchen(railMaterial,{deferRetired=false}={}){
   g.imageSmoothingEnabled=true;return c;
  }
  function crop(id,w,h){return paintCrop(canvas(w,h),tileBox(id,w,h))}
- const parts=[],deferred=new Map();
+ const parts=[],deferred=new Map(),decoding=[];let directPreparedCount=0;
  for(const [i,p] of metadata.parts.entries()){
   const shape=shapes[i];
   if(p.id!==shape.id||p.group!==shape.group||p.z!==i+1||p.parent!==(parents[p.id]||null)||
@@ -57,9 +57,17 @@ async function loadPreparedKitchen(railMaterial,{deferRetired=false}={}){
   const tile=tileBox(p.id,p.w,p.h);
   if(deferRetired&&isRetiredKitchenPart(p)){
    p.sprite=canvas(p.w,p.h);p.visible=false;deferred.set(p,tile);
+  }else if(pack?.blobFor(p)){
+   // Already encoded exact atlas pixels: own the image before any source
+   // canvas is created. All missing/failed parts retain native crop fallback.
+   decoding.push(decodeKitchenPart(pack,p).then(decoded=>{
+    if(decoded){p.sprite=decoded;directPreparedCount++;}
+    else p.sprite=paintCrop(canvas(p.w,p.h),tile);
+   }));
   }else p.sprite=paintCrop(canvas(p.w,p.h),tile);
   parts.push(p);
  }
+ await Promise.all(decoding);
  const initialDeferred=deferred.size;
  function materialize(p){
   const tile=deferred.get(p);if(!tile)return p.sprite;
@@ -69,12 +77,12 @@ async function loadPreparedKitchen(railMaterial,{deferRetired=false}={}){
   materialize,materializeAll:()=>{for(const p of deferred.keys())materialize(p)},
   deferredStats:()=>({initial:initialDeferred,remaining:deferred.size,materialized:initialDeferred-deferred.size})
  }:null;
- return assembleKitchenRig(parts,crop('$base',W,H),crop('$room',W,H),owner,'prepared-atlas',deferredPolicy);
+ return {...assembleKitchenRig(parts,crop('$base',W,H),crop('$room',W,H),owner,'prepared-atlas',deferredPolicy),directPreparedCount,directPreparedExpected:pack?.size??0};
 }
 
-export async function createKitchen({railMaterial=null,bakedOwner=false,prepared=false,deferRetired=false}={}){
+export async function createKitchen({railMaterial=null,bakedOwner=false,prepared=false,deferRetired=false,directPrepared=false}={}){
  if(prepared&&railMaterial){
-  try{return await loadPreparedKitchen(railMaterial,{deferRetired})}catch{bakedOwner=true;}
+  try{return await loadPreparedKitchen(railMaterial,{deferRetired,directPrepared})}catch{bakedOwner=true;}
  }
  const [source,empty,cachedOwner]=await Promise.all([art('portal-kitchen'),art('kitchen-empty'),
   bakedOwner?readKitchenOwner().catch(()=>null):null]);

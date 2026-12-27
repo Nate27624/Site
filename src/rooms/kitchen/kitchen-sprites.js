@@ -6,7 +6,7 @@ import {createKitchen,options} from "./kitchen-extraction.js";
 import {animateKitchen} from "./kitchen-legacy-motion.js";
 import {mountBistro,loadBistroMasonry} from "./kitchen-bistro.js";
 import {rasterScale,yieldKitchen} from "./kitchen-art.js";
-import {loadKitchenPresentationPack,decodeKitchenPart} from './kitchen-prepared-presentation.js';
+import {loadKitchenPresentationPack} from './kitchen-prepared-presentation.js';
 import {canPresentKitchenImage,canInstallDecodedKitchenImage,shouldRetainGpuKitchen,shouldSettleGpuKitchenFallback} from "./kitchen-presentation-policy.js";
 export {createKitchen,options,animateKitchen};
 export function splitKitchenFilter(view){
@@ -22,25 +22,16 @@ export async function initializeKitchen(){
  if(!im||!panel||!document.documentElement.classList.contains('layered-home'))return;
  const kitchenMode=runtimeOptions.kitchen;
  const directPresentation=rasterScale===1&&runtimeOptions.kitchenPresent==='direct';
+ const ownerStage=im.parentElement,earlyOption=runtimeOptions.kitchenPresent==='early-native-source';
+ const earlyNative=rasterScale===1&&earlyOption&&ownerStage.dataset.sceneV2==='native-fallback'&&!!ownerStage.sceneV2Stats?.().failure;
  // Start the optional cache alongside the legacy rig rather than placing a
  // sequential asset request on the kitchen's critical startup path.
  const preparedMasonry=rasterScale===1&&runtimeOptions.kitchenMasonry==='baked'?loadBistroMasonry():null;
  const rig=await createKitchen({railMaterial:im.parentElement.landingRailMaterial,bakedOwner:kitchenMode==='owner',prepared:kitchenMode==='prepared',
-  deferRetired:kitchenMode==='prepared'&&runtimeOptions.kitchenRetired==='lazy'}),view=document.createElement('div');
+  deferRetired:kitchenMode==='prepared'&&(runtimeOptions.kitchenRetired==='lazy'||earlyNative),directPrepared:directPresentation||earlyNative}),view=document.createElement('div');
  const lazy=!!rig.deferredStats;let bistroReady=!lazy;
  if(lazy)im.parentElement.kitchenDeferredStats=rig.deferredStats;
- let directCount=0;
- // Install the exact prepared PNGs before a source canvas is attached to
- // the compositor. The native rig and all authoring pixels are untouched.
- if(directPresentation&&rig.preparation==='prepared-atlas'){
-  const pack=await loadKitchenPresentationPack(rig.parts);
-  if(pack)await Promise.all(rig.parts.map(async part=>{
-   const decoded=await decodeKitchenPart(pack,part);
-   if(!decoded)return;
-   const source=part.sprite;part.sprite=decoded;directCount++;
-   source.width=source.height=0;
-  }));
- }
+ const directCount=rig.directPreparedCount??0;
  im.parentElement.dataset.kitchenPreparation=rig.preparation;
  performance.mark('realm-kitchen-rig-ready');
  rig.base.style.cssText='position:absolute;inset:0;width:100%;height:100%';
@@ -94,8 +85,16 @@ export async function initializeKitchen(){
  const stage=im.parentElement,presentationMode=runtimeOptions.kitchenPresent,canvasPresentation=presentationMode==='canvas';
  stage.dataset.kitchenReady='true';
  const markPresentation=state=>{stage.dataset.kitchenPresentation=state;performance.mark('realm-kitchen-presented');};
- const preferGpuCanvas=shouldRetainGpuKitchen({rasterScale,profile:sceneV2Profile(runtimeOptions.batch),requestedPresentation:requestedRuntimeOptions.kitchenPresent});
- if(directPresentation&&directCount>0){
+ const preferGpuCanvas=shouldRetainGpuKitchen({rasterScale,profile:sceneV2Profile(runtimeOptions.batch),requestedPresentation:earlyOption?null:requestedRuntimeOptions.kitchenPresent});
+ if(earlyNative&&rig.directPreparedExpected>0&&directCount===rig.directPreparedExpected&&rig.parts.filter(p=>p.visible&&p.sprite instanceof HTMLCanvasElement).every(p=>p.id==='right-ivy')){
+  // All immutable visible legacy parts already have their exact image.
+  // Right ivy is an intentionally live, bistro-tapered source canvas.
+  // No delayed CPU extraction/encoding round-trip after scene readiness.
+  const total=rig.parts.filter(p=>p.visible).length;
+  stage.dataset.kitchenPresentationSource='prepared-png-pack-early';
+  stage.kitchenPresentationProgress={total,converted:directCount,skipped:total-directCount,packed:directCount,encoded:0,earlyDirect:directCount,native:total-directCount};
+  markPresentation('settled');performance.mark('realm-kitchen-native-fallback-settled');
+ }else if(directPresentation&&directCount>0){
   stage.dataset.kitchenPresentationSource='prepared-png-pack-direct';
   const total=rig.parts.filter(p=>p.visible).length;
   stage.kitchenPresentationProgress={total,converted:directCount,skipped:total-directCount,packed:directCount,encoded:0};
