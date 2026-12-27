@@ -31,12 +31,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: cpu
-          ref: 92d107cd037996d956d6fdfe40810647f97ad737
+          ref: c7535d697d104d7b3fddc1ac528599aa48bee29e
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           path: table
-          ref: 835208b4a4f346bb300b5dee1bd0d2dd67c82989
+          ref: e396c1e4b86a9ea5f64691ed1ab2f20a972dc6fb
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -51,9 +51,13 @@ jobs:
       - name: Stage three exact candidate artifacts
         run: |
           set -e
+          set -o pipefail
+          mkdir -p _validation
           for src in prior cpu table; do
-            (cd "$src" && npm ci --ignore-scripts && python tools/build_site.py --output "../$src-site")
+            (cd "$src" && npm ci --ignore-scripts && python tools/build_site.py --output "../$src-site") | tee "_validation/$src-build.log"
           done
+          (cd cpu && python tests/test_waterfall_manifest_paths.py) | tee _validation/cpu-manifest-path.log
+          (cd table && python tests/test_waterfall_manifest_paths.py) | tee _validation/table-manifest-path.log
           python - <<'PY'
           import json, hashlib
           from pathlib import Path
