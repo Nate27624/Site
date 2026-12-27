@@ -79,8 +79,16 @@ def run(browser,name,w,h,dpr,touch,reduced):
             if not touch:
                 page.mouse.move(*point(610,410))
                 page.wait_for_function("!document.querySelector('#layered-player').hidden")
+            before=page.evaluate("""()=>{const s=document.querySelector('#layered-stage');
+              return {feeds:Number(s.dataset.pondFeeds||0),bites:(s.dataset.koiBites||'0,0').split(',').map(Number).reduce((a,b)=>a+b,0)};
+            }""")
             tap(*point(298,574))
-            page.wait_for_function("document.querySelector('#layered-stage').dataset.pondFeeding==='true'",timeout=10000)
+            page.wait_for_function("n=>Number(document.querySelector('#layered-stage').dataset.pondFeeds||0)===n",arg=before['feeds']+1,timeout=10000)
+            if reduced=='reduce':
+                # The reduced-motion contract intentionally delivers the
+                # five bites without moving the fish or entering a chase.
+                page.wait_for_function("n=>document.querySelector('#layered-stage').dataset.koiBites.split(',').map(Number).reduce((a,b)=>a+b,0)===n",arg=before['bites']+5,timeout=10000)
+            else:page.wait_for_function("document.querySelector('#layered-stage').dataset.pondFeeding==='true'",timeout=10000)
             trigger=page.locator('#daily-deep-dive').locator('.trigger').bounding_box()
             tap(trigger['x']+trigger['width']/2,trigger['y']+trigger['height']/2)
             page.wait_for_function("document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open",timeout=10000)
@@ -101,7 +109,11 @@ def run(browser,name,w,h,dpr,touch,reduced):
 try:
     with sync_playwright() as pw:
         browser=getattr(pw,engine).launch()
-        for scenario in SCENARIOS:run(browser,*scenario)
+        selected=os.environ.get('REALM_SCENARIOS','')
+        names=set(selected.split(',')) if selected else {s[0] for s in SCENARIOS}
+        assert names and names<={s[0] for s in SCENARIOS},names
+        for scenario in SCENARIOS:
+            if scenario[0] in names:run(browser,*scenario)
         browser.close()
 finally:
     server.shutdown();server.server_close()
