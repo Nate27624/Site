@@ -649,3 +649,29 @@ The modest moving benefit is insufficient to justify poorer parked
 pacing and substantially more pressure on integrated memory. Hold
 the current single-bank renderer; preserve the exact negative control.
 Raw `results/retained-double-atlas-workload-20261227.json`.
+
+### Sustained-pressure ambient transfer budget: rejected
+
+The lab a9c87c9457fb avoids exceeding an estimated 85k ambient native
+texture pixels per frame only after sustained visible slow callbacks.
+It preserves essential/interactive/direct clocks and oldest-due fairness.
+Three pairs with matched per-room debug counters show median moving
+uploads 264,886→166,515 pixels/draw (-37%), but moving draw rate
+4.49→3.82/s, callback p95 750→967 ms, input p95 955→1000 ms.
+Parked median 4.80→4.49 draws/s, p95 617→717 ms. Two of three
+moving pairs regress. Independent source rates expose a greater
+quality loss: median table light 2.25→0.95 paints/s, cat dreams
+2.72→1.06, cat 3.17→1.06, library dust 2.01→0.95, thruster
+2.72→1.06. Affected clocks are not frozen, but sparse paints can
+still look stuttery. Reject; keep original continuous scheduling.
+Raw `results/retained-pressure-budget-workload-20261227.json`.
+
+Next isolated transfer hypothesis: `tools/build_split_atlas_lab.py`
+separates static artwork and mutable source writes into two compact
+packed pages (no double buffering, no change in total logical uploads,
+one WebGL context, one original painter-ordered instanced draw).
+Page index is encoded in the existing grade descriptor; exact texture
+sampling and native fallback must pass. Test `tools/check_split_atlas_pixels.py`
+uses original source mutation, crop, grade, ramp, shadow, visibility,
+and order with both pages in the same actual draw. Syntax checks only
+so far, no production policy.
