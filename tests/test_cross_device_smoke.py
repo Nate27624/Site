@@ -66,7 +66,11 @@ def run(browser,name,w,h,dpr,touch,reduced):
     if touch and engine!='firefox':options['is_mobile']=True
     context=browser.new_context(**options);context.add_init_script(WATCH)
     try:
-        page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        page=context.new_page();errors=[];console_errors=[];requests=[];cache='initial'
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        page.on('console',lambda m:console_errors.append(m.text) if m.type=='error' else None)
+        page.on('requestfailed',lambda r:requests.append({'url':r.url,'failure':r.failure}))
+        page.on('response',lambda r:requests.append({'url':r.url,'status':r.status}) if r.status>=400 else None)
         for cache in ('cold','warm'):
             page.goto(f'http://127.0.0.1:{server.server_port}/try/',wait_until='domcontentloaded',timeout=90000)
             page.wait_for_url('**/?*batch=*',timeout=30000)
@@ -105,6 +109,16 @@ def run(browser,name,w,h,dpr,touch,reduced):
                 verify(page)
             assert not errors,errors
             print(engine,name,cache,'active; bounded full viewport; feed/menu passed',flush=True)
+    except Exception:
+        # A readiness timeout alone gives no indication why a browser failed.
+        try:
+            probe=page.evaluate("""()=>{const s=document.querySelector('#layered-stage');return {
+                url:location.href,ready:document.readyState,stage:s?{...s.dataset}:null,
+                stats:s?.sceneV2Stats?.(),canvas:!!document.querySelector('#realm-v2-scene'),
+                fonts:document.fonts?.status,images:[...document.images].filter(i=>i.src&&(!i.complete||!i.naturalWidth)).map(i=>({id:i.id,src:i.src,complete:i.complete}))};}""")
+        except Exception as diagnostic_error:probe={'diagnostic_error':str(diagnostic_error)}
+        print(json.dumps({'engine':engine,'scenario':name,'cache':cache,'pageErrors':errors,'consoleErrors':console_errors,'failedRequests':requests,'probe':probe},default=str),flush=True)
+        raise
     finally:context.close()
 try:
     with sync_playwright() as pw:

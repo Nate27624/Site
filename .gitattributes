@@ -1,0 +1,7 @@
+# Provenance and staged build fingerprints are byte-exact on every OS.
+# Keep committed text in LF; do not let Windows checkout rewrite asset inputs.
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.woff2 binary
+*.pack binary

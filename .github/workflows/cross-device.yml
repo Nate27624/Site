@@ -29,6 +29,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Check line endings of provenance inputs
+        run: git ls-files --eol src assets/layered tools > _checkout-eol.txt
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -57,5 +59,7 @@ jobs:
         if: always()
         with:
           name: staged-cross-device-${{ matrix.os }}-${{ matrix.browser }}-${{ github.run_attempt }}
-          path: _validation/
+          path: |
+            _validation/
+            _checkout-eol.txt
           if-no-files-found: ignore
