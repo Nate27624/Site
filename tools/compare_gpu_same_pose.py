@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image,ImageChops,ImageStat
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for,artifact
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--full-raster',action='store_true');p.add_argument('--snap',action='store_true');p.add_argument('--device-capture',action='store_true');p.add_argument('--composite',action='store_true');a=p.parse_args();
+p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--full-raster',action='store_true');p.add_argument('--snap',action='store_true');p.add_argument('--device-capture',action='store_true');p.add_argument('--composite',action='store_true');p.add_argument('--mode',help='Explicit experimental renderer');a=p.parse_args();
 if a.composite and a.full_raster:p.error('Composite test uses its actual bounded raster')
 a.output.mkdir(parents=True,exist_ok=True);server=server_for(a.root.resolve())
 # Test-only rAF gate: allow normal startup, then stop authoring callbacks
@@ -13,7 +13,7 @@ RAF_GATE="""(()=>{const real=window.requestAnimationFrame.bind(window),cancel=wi
 try:
  with sync_playwright() as pw:
   browser=pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']);page=browser.new_page(viewport={'width':1536,'height':791},device_scale_factor=2.5,reduced_motion='reduce');page.add_init_script(RAF_GATE);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-  mode='scene-v2-sharp-gpu-composite-lab' if a.composite else ('scene-v2-sharp-gpu-native-snap-lab' if a.full_raster else 'scene-v2-sharp-gpu-snap-lab') if a.snap else ('scene-v2-sharp-gpu-native-lab' if a.full_raster else 'scene-v2-sharp-gpu-lab');page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&render=light&input=frame&kitchenMasonry=baked&batch={mode}',wait_until='domcontentloaded',timeout=90000);page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=90000)
+  mode=a.mode or ('scene-v2-sharp-gpu-composite-lab' if a.composite else ('scene-v2-sharp-gpu-native-snap-lab' if a.full_raster else 'scene-v2-sharp-gpu-snap-lab') if a.snap else ('scene-v2-sharp-gpu-native-lab' if a.full_raster else 'scene-v2-sharp-gpu-lab'));page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&render=light&input=frame&kitchenMasonry=baked&batch={mode}',wait_until='domcontentloaded',timeout=90000);page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=90000)
   page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>{window.freezeAuthoredFrame=true;resolve();}))")
   before=page.evaluate("document.querySelector('#layered-stage').sceneV2Stats()")
   cdp=page.context.new_cdp_session(page)

@@ -2,6 +2,8 @@
 import argparse
 import json
 import hashlib
+from io import BytesIO
+from PIL import Image
 import subprocess
 import shutil
 from pathlib import Path
@@ -33,6 +35,7 @@ def build(output):
     assert len(paths) == len(set(paths)), "Duplicate runtime file"
     fingerprint=hashlib.sha256()
     asset_versions={}
+    alpha_bounds={}
     for name in paths:
         relative = Path(name)
         source = (ROOT / relative).resolve()
@@ -47,11 +50,28 @@ def build(output):
         data=source.read_bytes()
         destination.write_bytes(data)
         fingerprint.update(name.encode()+b"\0"+data+b"\0")
-        if name.startswith("assets/"):asset_versions[name[7:]]=hashlib.sha256(data).hexdigest()[:12]
+        if name.startswith("assets/"):
+            asset_versions[name[7:]]=hashlib.sha256(data).hexdigest()[:12]
+            # Exact source alpha footprint, with two original texels of
+            # transparent guard for linear sampling at a clipped quad edge.
+            # Never infer coverage from a dynamic canvas or a source URL
+            # that does not match these fingerprinted bytes.
+            if relative.suffix.lower() in {".png",".webp"}:
+                with Image.open(BytesIO(data)) as image:
+                    if image.is_animated:continue
+                    if "A" in image.getbands() or "transparency" in image.info:
+                        w,h=image.size
+                        bbox=image.convert("RGBA").getchannel("A").getbbox()
+                        if bbox is not None:
+                            l,t,r,b=bbox
+                            l,t,r,b=max(0,l-2),max(0,t-2),min(w,r+2),min(h,b+2)
+                            if (r-l)*(b-t)<w*h*.95:
+                                alpha_bounds[name[7:]]=[w,h,l,t,r,b]
     for name in ("tools/build_site.py","tools/build_runtime.mjs","tools/check_module_graph.mjs","package-lock.json"):
         fingerprint.update((ROOT/name).read_bytes())
     revision=fingerprint.hexdigest()[:12]
     (output/"asset-versions.json").write_text(json.dumps(asset_versions,sort_keys=True,separators=(",",":"))+"\n")
+    (output/"asset-alpha-bounds.json").write_text(json.dumps(alpha_bounds,sort_keys=True,separators=(",",":"))+"\n")
     subprocess.run(["node",str(ROOT/"tools/build_runtime.mjs"),str(output),revision,"--manifest-stdin"],
                    input=json.dumps(paths),text=True,cwd=ROOT,check=True)
     (output / ".nojekyll").touch()

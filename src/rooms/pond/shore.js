@@ -1,4 +1,4 @@
-import {petalPose,createPetalMotion} from './petal-motion.js';
+import {petalPose,createPetalMotion,pondPetalPose,createPondPetalDirtyRegions} from './petal-motion.js';
 export const petalsDirtyRect=Object.freeze([0,48,240,190]);
 import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {notifyVisualPaint} from "../../engine/render/visual-paint-signal.js";
@@ -176,24 +176,17 @@ turtleHit.addEventListener('click',event=>{
 });
 sprite('pond-petals','Cherry tree • drifting petals',[152,393,123,186],t=>{
  for(let i=0;i<5;i++){
-  const phase=(t/(10+i*.7)+i*.39)%1,p=Math.min(phase/.82,1);
-  // Decelerate into the pond over the last part of the fall. Keep the
-  // same position on either side of water contact and let the curl relax.
-  const u=Math.max(0,(p-.78)/.22),fall=p<.78?p:.78+.22*(u+u*u-u*u*u);
-  const x=14+i*16+23*fall+6*sin(8*fall+i),y=12+i*5+(145-i*3)*fall;
-  const wet=Math.max(0,(phase-.82)/.18),opacity=Math.min(1,phase*12,(1-phase)*7);
+  const p=pondPetalPose(i,t);
   g.save();
-  if(wet>0){
-   const r=1+8*wet;
-   g.globalAlpha=.54*Math.sin(PI*wet)*(1-.22*wet);
-   oval(x,y,r,r*.37,null,'#fff0ff',.65);
+  if(p.wet>0){
+   g.globalAlpha=.54*Math.sin(PI*p.wet)*(1-.22*p.wet);
+   oval(p.x,p.y,p.radius,p.radius*.37,null,'#fff0ff',.65);
   }
-  const settle=Math.min(1,wet*3),a=sin(13*fall+i)*(1-settle)-.22*settle;
-  g.globalAlpha=opacity*(1-.35*wet);
-  pivot(x+.7*wet,y+.42*sin(PI*wet),a,()=>oval(x+.7*wet,y+.42*sin(PI*wet),2.6,1.1,'#ffb9d8','#cf5795',.45));
+  g.globalAlpha=p.opacity*(1-.35*p.wet);
+  pivot(p.petalX,p.petalY,p.angle,()=>oval(p.petalX,p.petalY,2.6,1.1,'#ffb9d8','#cf5795',.45));
   g.restore();
  }
-});
+},null,{dirtyRegions:createPondPetalDirtyRegions()});
 sprite('petals','',[0,0,260,241],(t,a)=>{
  for(let i=0;i<20;i++){
   const pose=petalPose(i,t,a);if(!pose.visible)break;

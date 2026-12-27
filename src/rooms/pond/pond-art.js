@@ -12,6 +12,30 @@ export function waterHitAt(mask,width,height,x,y){
  return !!mask&&x>=0&&y>=0&&x<width&&y<height&&mask[y*width+x]===1;
 }
 
+const waterVertices=Object.freeze([[76,683],[202,684],[242,675],[391,670],[508,697],[516,730],[477,756],[414,767],[354,781],[292,763]]);
+// The separate 470×130 swimming surface is clipped by this exact polygon.
+// Four disjoint vertical bands avoid transferring its transparent corners,
+// with a two-pixel guard around the authored shoreline for antialiasing.
+export function pondWaterUploadRegions(bands=4){
+ const width=470,height=130,vertices=waterVertices.map(([x,y])=>[x-75,y-665]),regions=[];
+ for(let i=0;i<bands;i++){
+  const l=Math.floor(i*width/bands),r=Math.floor((i+1)*width/bands),lo=l-2,hi=r+2,ys=[];
+  for(let j=0;j<vertices.length;j++){
+   const [x,y]=vertices[j],[xx,yy]=vertices[(j+1)%vertices.length];
+   if(x>=lo&&x<=hi)ys.push(y);
+   if(xx!==x)for(const edge of [lo,hi]){
+    const f=(edge-x)/(xx-x);
+    if(f>=0&&f<=1)ys.push(y+(yy-y)*f);
+   }
+  }
+  if(!ys.length)continue;
+  const t=Math.max(0,Math.floor(Math.min(...ys))-2),b=Math.min(height,Math.ceil(Math.max(...ys))+2);
+  if(b>t)regions.push([l,t,r-l,b-t]);
+ }
+ return regions;
+}
+export const pondSurfaceDirtyRegions=Object.freeze(pondWaterUploadRegions().map(r=>Object.freeze(r)));
+
 // Static source preparation owns the illustrated bank, koi cels, plant
 // silhouettes and their authored hit/occlusion paths. Motion and feeding
 // never rebuild this artwork.
@@ -48,7 +72,6 @@ function prepareLilyPads(c){
 bank.width=560;bank.height=320;
 const pondStartup=new Image();
 pondStartup.src=assetUrl('layered/pond-startup-v1.webp');
-const waterVertices=[[76,683],[202,684],[242,675],[391,670],[508,697],[516,730],[477,756],[414,767],[354,781],[292,763]];
 const waterShape=new Path2D(waterVertices.map(([x,y],i)=>(i?'L':'M')+x+' '+y).join('')+'Z');
 const waterX=waterVertices.map(([x])=>x-15),waterY=waterVertices.map(([,y])=>y-605);
 // Only points inside the water path reach the pixel test. Include both

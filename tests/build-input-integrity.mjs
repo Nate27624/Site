@@ -38,6 +38,7 @@ try{
  await put(entry,'import {value} from "./runtime-options.js";globalThis.__stagedInputProof=value;');
  await put('src/app/runtime-options.js','export const value="staged-test-source";');
  await put('asset-versions.json','{}');
+ await put('asset-alpha-bounds.json','{}');
  await put('src/styles/foundation.css','body{color:red}');
  await put('index.html','<html lang="en"><head><link rel="stylesheet" href="src/styles/foundation.css"></head><body><script type="module" src="src/app/main.js"></script></body></html>');
  result=spawnSync(process.execPath,[builder,tmp,version,'--manifest-stdin'],{

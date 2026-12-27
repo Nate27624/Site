@@ -35,6 +35,7 @@ for(const file of bundle.outputFiles)await writeFile(file.path,file.contents);
 const page=path.join(dest,"index.html");
 let html=await readFile(page,"utf8");
 const assetVersions=JSON.parse(await readFile(path.join(dest,"asset-versions.json"),"utf8"));
+const alphaBounds=JSON.parse(await readFile(path.join(dest,"asset-alpha-bounds.json"),"utf8"));
 const hashedAsset=url=>{
  const name=url.split("?")[0].slice("assets/".length);
  const hash=assetVersions[name];
@@ -44,7 +45,7 @@ const hashedAsset=url=>{
 // per-content URLs as the module resolver. Preserve lazy data-src attributes.
 html=html.replace(/(\s(?:src|href)=")(assets\/[^"]+)"/g,(_,prefix,url)=>prefix+hashedAsset(url)+'"');
 const versions=JSON.stringify(assetVersions).replace(/</g,"\\u003c");
-html=html.replace("<head>","<head><script>globalThis.realmAssetVersions=Object.freeze("+versions+");</script>");
+html=html.replace("<head>","<head><script>globalThis.realmAssetVersions=Object.freeze("+versions+");globalThis.realmAssetAlphaBounds=Object.freeze("+JSON.stringify(alphaBounds)+");</script>");
 const styles=[...html.matchAll(/<link rel="stylesheet" href="(src\/styles\/[^"]+)">/g)];
 if(!styles.length)throw new Error("Homepage has no registered styles");
 const css=[];

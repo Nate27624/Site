@@ -780,3 +780,80 @@ responsive native pointer; don't rush a production worker migration.
 Reproduce the representative experiment with `tools/probe_worker_batch.py`
 (and `--fence`); exact raw results in `retained-worker-batch-20261227.json`
 and `retained-worker-fence-batch-20261227.json`.
+
+## Full-scene GPU pacing result: keep it isolated
+
+The actual retained world was tested in three paired, fixed six-second
+parked/moving windows (1536×791 CSS, DPR 2.5, software WebGL). The exact
+unpaced artifact 01a0e70dab7b and paced artifact 4de4a024ca44 had the same
+art and source geometry. A nonblocking single-command fence improved
+parked main callback p95 from 667 to 400 ms and median from 117 to 17 ms;
+moving p95 from 617 to 567 ms and trusted input-event p95 from 834 to
+681 ms. However, **submitted/completed world draw throughput fell about
+45–49%** (parked 4.89→2.69/sec, moving 4.20→2.15/sec). The simulator is
+abnormally slow and cannot predict the actual user's Intel GPU, but this
+tradeoff is not good enough to enable by default. Single-fence pacing
+remains an explicit development lab profile. The unpaced composite
+candidate remains the baseline. Native presentation and published test
+are unchanged. The experiment preserves latest dirty revisions across
+skipped GPU commands and checks real updated pixels and trusted inputs;
+it does not pause authored animation clocks.
+
+Raw: `retained-full-scene-pacing-20261227.json`. Reproduce with
+`tools/compare_retained_workload.py --seconds 6 --rounds 3` and explicit
+profile names. Main callback rate, actual GPU command completion and
+compositor presentation are distinct measurements.
+
+## Sparse immutable source art: reduce overdraw and atlas allocation
+
+The exact asset build now derives a conservative alpha bounding rectangle
+from original PNG/WebP bytes, including two transparent original-texel
+guards. Only a loaded immutable IMG with matching source fingerprint and
+dimensions can use this metadata; dynamic, external, SVG and changed
+sources retain the full quad. Source-space geometry, grade, ramp and
+shadow coordinates are retained. The optional crop profile packs only
+the authored rectangle and uploads original texels directly with WebGL2
+pixel storage, instead of resampling. Context or driver failures still
+restore the original native scene before activation.
+
+Actual GL proof includes original dome, greenhouse, rails and blossom
+branches, upright and angled with grade, shadow and ramp. Clipping
+changes floating-point raster interpolation by a small amount (mean
+0.018–0.064/255; at most 411 of 1.18 million channels differed by >10).
+There were no significant missing pixels; one additional pixel in an
+angled dome fixture crossed the test threshold. Packing the original
+cropped texels instead of the full source matches the clipped output
+within one LSB in all eight cases, zero missing or extra pixels.
+
+In the actual Windows-shaped scene two visible sparse artworks (dome
+and lower rail) are trimmed: atlas area 9,117,108→8,036,395 pixels,
+about **11.9% less allocation / 4.3 MB of RGBA bytes** and approximately
+1.57 million avoided transparent quad fragments per world draw. Three
+paired six-second software GL windows showed parked world submissions
+5.51→5.91/sec and callback p95 533→450 ms; moving 5.40→5.29/sec and p95
+550→550 ms, input p95 822→652 ms. This is mixed timing evidence, not
+Windows-device performance certification. An unnecessary per-source
+getError synchronization inflated the median maximum priming slice
+28→302 ms in that initial experiment; the follow-up defers error checking
+to the existing first-draw gate before activation.
+
+Raw: `retained-immutable-crop-workload-20261227.json`,
+`retained-immutable-crop-pixels-20261227.json`. The crop mode is still
+opt-in; compare actual same-pose screenshots and trusted interactions,
+and do not change the public test until the quality/device gate passes.
+
+### Pond texture updates
+
+The native artwork and fish behavior are unchanged. The five long cherry
+petals use their original shared motion law and publish the conservative
+old/new footprint for each petal/contact ripple. Actual consecutive
+source-pixel tests (light/detail, feeding/wrap-related time leaps) found
+no changed pixel outside the supplied regions. The median partial
+transfer is only 3.1% / 2.9% of the former full petal surface, with
+large temporal jumps conservatively falling back to the complete source.
+
+The koi swimming surface uses four disjoint guards derived from the exact
+clipping polygon, not a hand-estimated bounding box: 41,963 of 61,100
+source pixels per full motion update (31.3% less transfer). Food in flight
+remains its own surface. Test the actual native pixels in idle and feeding
+states rather than assuming that the polygon model alone is sufficient.

@@ -1,4 +1,5 @@
 import {packAtlas} from './atlas-pack.js';
+import {createDamageProbe} from './damage-grid.js';
 import {canvas2D} from '../canvas-context.js';
 import {sceneOrder,normalizeDirtyRect} from './retained-scene.js';
 
@@ -88,10 +89,16 @@ export const retainedNodeFloats=sceneAtlasStride*12;
 export function writeSceneNode(data,offset,r,packed,shadow=null){
  const slot=packed.slots.get(r.textureId??r.id);
  if(!r.visible||!slot)return offset;
- const u0=slot.x/packed.width,v0=slot.y/packed.height,u1=(slot.x+slot.width)/packed.width,v1=(slot.y+slot.height)/packed.height;
+ // A cropped immutable upload still maps to the original authored UV
+ // coordinates. The clipped quad preserves the source's pose and grading.
+ const [cropX,cropY]=slot.crop??[0,0],sourceWidth=slot.crop?r.w:slot.width,sourceHeight=slot.crop?r.h:slot.height;
+ const u0=(slot.x-cropX)/packed.width,v0=(slot.y-cropY)/packed.height,u1=u0+sourceWidth/packed.width,v1=v0+sourceHeight/packed.height;
  const minX=(slot.x+.5)/packed.width,minY=(slot.y+.5)/packed.height;
  const maxX=(slot.x+slot.width-.5)/packed.width,maxY=(slot.y+slot.height-.5)/packed.height;
- const [l,t,rr,bottom]=r.effects?.clip??[0,0,1,1],ramp=r.effects?.ramp??[0,0];
+ const clip=r.effects?.clip??[0,0,1,1],coverage=r.coverage??[0,0,1,1];
+ const l=Math.max(clip[0],coverage[0]),t=Math.max(clip[1],coverage[1]),rr=Math.min(clip[2],coverage[2]),bottom=Math.min(clip[3],coverage[3]);
+ if(rr<=l||bottom<=t)return offset;
+ const ramp=r.effects?.ramp??[0,0];
  const [x0,y0,x1,y1,x2,y2]=r.geometry;
  const parentLocal=r.parentLocal,pl=parentLocal??[0,0,1,0,0,1,1,1];
  function quad(shade){
@@ -159,12 +166,14 @@ export function sceneGpuContext(canvas,{sharpGpu=false,allowSoftwareGpu=false}={
   return gl;
  }catch{return null;}
 }
-export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false}={},providedContext=null){
+export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false,paceGpu=false,cropImmutableAlpha=false,probeDamage=false}={},providedContext=null){
  const init=performance.now(),setupPhases={inventoryMs:0,packingMs:0,programMs:0,textureMs:0,bindingsMs:0};
  const gl=providedContext??sceneGpuContext(canvas,{sharpGpu,allowSoftwareGpu});
  if(!gl)return null;
- let prog,tex,buffer,vao,scratch=null,scratchPen=null;
+ let prog,tex,buffer,vao,scratch=null,scratchPen=null,pendingFence=null,paceSupported=paceGpu?null:false;
+ let fencesIssued=0,fencesCompleted=0,gpuBusySkips=0,fenceWaitMs=0,maxFenceWaitMs=0;
  const dispose=()=>{
+  if(pendingFence){gl.deleteSync(pendingFence.sync);pendingFence=null;}
   if(buffer)gl.deleteBuffer(buffer);if(vao)gl.deleteVertexArray(vao);
   if(tex)gl.deleteTexture(tex);if(prog)gl.deleteProgram(prog);
   if(scratch)scratch.width=scratch.height=0;
@@ -173,6 +182,8 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
   const limit=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE));
   const initialRecords=registry.gpuRecords??registry.records;
   const kindOf=r=>r.sourceKind??r.element.tagName;
+  const cropFor=r=>cropImmutableAlpha&&r.coverage&&kindOf(r)==='IMG'
+   ?[Math.round(r.coverage[0]*r.w),Math.round(r.coverage[1]*r.h),Math.round(r.coverage[2]*r.w),Math.round(r.coverage[3]*r.h)]:null;
   const required=initialRecords.filter(r=>r.visible||(kindOf(r)==='CANVAS'&&(!r.root||r.registered)));
   const sizes=new Map(required.map(r=>{
    // Static texture resolution follows the low-res scene, not the
@@ -182,11 +193,12 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
    const [x0,y0,x1,y1,x2,y2]=r.geometry;
    const w=!sharpGpu&&staticSource&&r.visible?Math.min(r.w,Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)))):r.w;
    const h=!sharpGpu&&staticSource&&r.visible?Math.min(r.h,Math.max(1,Math.ceil(Math.hypot(x2-x0,y2-y0)))):r.h;
-   const key=r.textureId??r.id;return [key,{id:key,width:w,height:h}];
+   const key=r.textureId??r.id,crop=cropFor(r);return [key,crop?{id:key,width:crop[2]-crop[0],height:crop[3]-crop[1],crop}:{id:key,width:w,height:h}];
   }));
   setupPhases.inventoryMs=performance.now()-init;const packStart=performance.now();
   const packed=packAtlas([...sizes.values()],{maxWidth:limit,maxHeight:limit,maxArea:Math.min(limit*limit,sharpGpu?16777216:8388608)});
   setupPhases.packingMs=performance.now()-packStart;if(!packed)throw Error('Scene atlas exceeds GPU texture bounds');
+  for(const [key,size] of sizes)if(size.crop)packed.slots.get(key).crop=size.crop;
   const programStart=performance.now();prog=program(gl);setupPhases.programMs=performance.now()-programStart;
   const textureStart=performance.now();tex=gl.createTexture();buffer=gl.createBuffer();vao=gl.createVertexArray();
   if(!tex||!buffer||!vao)throw Error('GL resource allocation');
@@ -211,11 +223,25 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
   gl.clearColor(0,0,0,0);
   if(gl.getError()!==gl.NO_ERROR)throw Error('GL atlas initialization');setupPhases.bindingsMs=performance.now()-bindingsStart;
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();onLost();});
+  const damage=probeDamage?createDamageProbe(canvas.width,canvas.height):null;
   const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedVertices(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,vertexCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null,externalSupported=null;
   function upload(r,dirty=null){
    const slot=packed.slots.get(r.textureId??r.id);
    if(!slot||!r.visible||revisions.get(r.textureId??r.id)===r.revision)return false;
    let source=r.element;
+   // Sparse immutable art uses its exact source rectangle and texel guard,
+   // not a resampled bitmap. If the driver cannot crop DOM images safely,
+   // fail the experimental renderer and restore the original native layers.
+   if(slot.crop){
+    const [x,y]=slot.crop;
+    try{
+     gl.pixelStorei(gl.UNPACK_ROW_LENGTH,r.w);gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,x);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,y);
+     gl.texSubImage2D(gl.TEXTURE_2D,0,slot.x,slot.y,slot.width,slot.height,gl.RGBA,gl.UNSIGNED_BYTE,source);
+     // The first render checks context errors before activation. Avoid a
+     // synchronous driver round trip for every immutable startup upload.
+    }finally{gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0);gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,0);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0);}
+    revisions.set(r.textureId??r.id,r.revision);return slot.width*slot.height;
+   }
    // WebGL2 can upload a subrectangle straight from the original DOM
    // source without a CPU readback or an intermediate cropped canvas.
    if(sharpGpu&&dirty&&partialSupported!==false&&revisions.has(r.textureId??r.id)&&slot.width===r.w&&slot.height===r.h){
@@ -252,9 +278,29 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
    if(externalSupported===null){externalSupported=gl.getError()===gl.NO_ERROR;if(!externalSupported)throw Error('External texture patch upload failed');}
    revisions.set(key,r.revision);return {uploads:parts.length,uploadPixels:pixels};
   }
+  // Do not queue another full world draw behind unfinished GPU commands.
+  // A zero-timeout poll leaves the main pointer and simulation clock free;
+  // dirty source revisions accumulate until the next actual draw. The fence
+  // is command completion, not a promise of compositor presentation.
+  function readyToRender(){
+   if(!pendingFence)return true;
+   if(gl.isContextLost())throw Error('GL context lost');
+   const status=gl.clientWaitSync(pendingFence.sync,0,0);
+   if(status===gl.TIMEOUT_EXPIRED){gpuBusySkips++;return false;}
+   gl.deleteSync(pendingFence.sync);
+   if(status===gl.WAIT_FAILED){pendingFence=null;paceSupported=false;return true;}
+   const wait=performance.now()-pendingFence.at;fenceWaitMs+=wait;maxFenceWaitMs=Math.max(maxFenceWaitMs,wait);fencesCompleted++;pendingFence=null;return true;
+  }
+  function markSubmitted(){
+   if(!paceGpu||paceSupported===false)return;
+   if(pendingFence)throw Error('Previous GPU draw still pending');
+   const sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+   if(!sync){paceSupported=false;return;}
+   paceSupported=true;pendingFence={sync,at:performance.now()};fencesIssued++;gl.flush();
+  }
   return {
-   kind:'webgl2',atlasPixels:packed.area,atlasMembers:sizes.size,setupPhases:()=>({...setupPhases}),
-   needsRebuild:()=>(registry.gpuRecords??registry.records).some(r=>r.visible&&!packed.slots.has(r.textureId??r.id)),
+   kind:'webgl2',atlasPixels:packed.area,atlasMembers:sizes.size,croppedPixels:[...sizes.values()].reduce((n,s)=>n+(s.crop?s.width*s.height:0),0),cropCount:[...sizes.values()].filter(s=>s.crop).length,setupPhases:()=>({...setupPhases}),
+   needsRebuild:()=>(registry.gpuRecords??registry.records).some(r=>{if(!r.visible)return false;const slot=packed.slots.get(r.textureId??r.id);return !slot||cropImmutableAlpha&&(slot.crop||r.coverage)&&(slot.crop??[]).join(',')!==(cropFor(r)??[]).join(',');}),
    prime(){
     // Keep native source surfaces visible during initial uploads and
     // spread the texture work across normal animation frames.
@@ -266,12 +312,15 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     return primed===initialRecords.length;
    },
    progress:()=>({loaded:primed,total:initialRecords.length}),
-   publishExternalPatches,
+   publishExternalPatches,readyToRender,damageStats:()=>damage?.stats()??null,resetDamage:()=>damage?.reset(),
+   pacingStats:()=>({requested:paceGpu,supported:paceSupported,fencesIssued,fencesCompleted,gpuBusySkips,pending:!!pendingFence,meanFenceWaitMs:fencesCompleted?fenceWaitMs/fencesCompleted:0,maxFenceWaitMs}),
    retainedStats:()=>({vertexBytes,vertexAllocations,vertexUpdates,vertices:vertexCount,partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
    render(){
     if(gl.isContextLost())throw Error('GL context lost');
     gl.bindTexture(gl.TEXTURE_2D,tex);let uploads=0,uploadPixels=0;
-    for(const item of retained?registry.retained.takeTextures():registry.records){const r=retained?item.record:item;const pixels=upload(r,retained?item.rect:null);if(pixels){uploads++;uploadPixels+=pixels;if(sharpGpu){const old=uploadSummary.get(r.id)??{label:r.definition?.id??r.element.dataset?.kitchenPart??r.element.dataset?.motion??r.id,count:0,pixels:0};old.count++;old.pixels+=pixels;uploadSummary.set(r.id,old);}}}
+    const changedTextures=retained?registry.retained.takeTextures():registry.records;
+    if(damage&&retained)damage.update(registry.retained.ordered,changedTextures,registry.shadows);
+    for(const item of changedTextures){const r=retained?item.record:item;const pixels=upload(r,retained?item.rect:null);if(pixels){uploads++;uploadPixels+=pixels;if(sharpGpu){const old=uploadSummary.get(r.id)??{label:r.definition?.id??r.element.dataset?.kitchenPart??r.element.dataset?.motion??r.id,count:0,pixels:0};old.count++;old.pixels+=pixels;uploadSummary.set(r.id,old);}}}
     gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
     const nextGeometry=registry.geometrySerial+':'+(registry.shadowSerial??0);
     if(retained){
@@ -284,6 +333,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     }
     gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(prog);gl.drawArrays(gl.TRIANGLES,0,vertexCount);
     if((frames++%120===0)&&gl.getError()!==gl.NO_ERROR)throw Error('GL atlas publication');
+    markSubmitted();
     return {drawCalls:1,uploads,uploadPixels};
    },
    dispose

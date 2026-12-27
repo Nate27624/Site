@@ -11,6 +11,7 @@ from urllib.parse import urlparse,parse_qs
 import subprocess
 import sys
 from playwright.sync_api import sync_playwright
+from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
 class Quiet(SimpleHTTPRequestHandler):
@@ -29,11 +30,19 @@ with TemporaryDirectory() as temp:
     html=(output/"index.html").read_text()
     assert html.rstrip().endswith("</body></html>"),"Runtime scripts/styles must be inside the document"
     allowed=set(json.loads((root/"tools/runtime-files.json").read_text()))
-    allowed.update((".nojekyll",".realm-build","build-info.json","asset-versions.json",info["main"],info["style"]))
+    allowed.update((".nojekyll",".realm-build","build-info.json","asset-versions.json","asset-alpha-bounds.json",info["main"],info["style"]))
     actual={p.relative_to(output).as_posix() for p in output.rglob("*") if p.is_file()}
     assert actual==allowed,({"unexpected":sorted(actual-allowed),"missing":sorted(allowed-actual)})
     hashes=json.loads((output/"asset-versions.json").read_text())
     assert all(hashlib.sha256((root/"assets"/name).read_bytes()).hexdigest()[:12]==value for name,value in hashes.items())
+    alpha_bounds=json.loads((output/"asset-alpha-bounds.json").read_text())
+    assert "layered/observatory-dome.webp" in alpha_bounds and "realmAssetAlphaBounds" in html
+    for name,(w,h,l,t,r,b) in alpha_bounds.items():
+        assert name in hashes
+        with Image.open(output/"assets"/name) as im:
+            assert im.size==(w,h) and not im.is_animated
+            al,at,ar,ab=im.convert("RGBA").getchannel("A").getbbox()
+            assert [l,t,r,b]==[max(0,al-2),max(0,at-2),min(w,ar+2),min(h,ab+2)]
     assert (output/info["main"]).is_file() and (output/info["style"]).is_file()
     assert info["main"] in html and info["style"] in html
     assert 'src/app/main.js?v=' not in html

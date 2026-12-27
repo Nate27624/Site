@@ -11,7 +11,7 @@ import {createPondHostSurfaces} from '../../rooms/pond/pond-host-surfaces.js';
 // multi-surface layout is delegated to the room, not mixed with registration.
 export function createSceneSurfaceRegistry({stage,lookup,visuals,defaults,toggle,compactRaster,
  splitPond,cropFallBody,lazyContext,holdSurface,requestRepaint,effects,directComposites=false}){
- return function sprite(id,label,box,draw,host=null,{dirtyRect=null,retainedMotion=null}={}){
+ return function sprite(id,label,box,draw,host=null,{dirtyRect=null,dirtyRegions=null,retainedMotion=null}={}){
   const c=document.createElement('canvas'),[, ,w,h]=box;
   registerVisualSurface(c);
   const density=host==='koi-pond'||compactRaster?1:2;
@@ -39,6 +39,7 @@ export function createSceneSurfaceRegistry({stage,lookup,visuals,defaults,toggle
   // Create on first use when the startup policy requests lazy contexts.
   let context=lazyContext?null:canvas2D(c);
   const visual=visuals.register({id,label,bounds:box,host,room:roomForVisual(id)},{c,w,h,density,enabled,parent,draw,at:-100,paintDirtyRect:hostCrop?null:dirtyRect?.map(value=>value*density)??null,
+   paintDirtyRegions:!hostCrop&&dirtyRegions?(t,a)=>dirtyRegions(t,a)?.map(rect=>rect.map(value=>value*density))??null:null,
    get ctx(){return context??=canvas2D(c);},hostCrop,fallBody:pond?.fallBody,fallFlow:pond?.fallFlow,
    fallCrest:pond?.fallCrest,pondSurface:pond?.pondSurface,pondFlight:pond?.pondFlight,cropFallBody,
    presentationSurfaces:[c,...(pond?.surfaces||[])],syncPresentation:pond?.syncPresentation,

@@ -1,0 +1,498 @@
+[
+  {
+    "mode": "clip",
+    "name": "layered/observatory-dome.webp",
+    "geometry": [
+      0,
+      0,
+      768,
+      0,
+      0,
+      384,
+      768,
+      384
+    ],
+    "coverage": [
+      0.3854166666666667,
+      0,
+      0.7373511904761905,
+      0.38095238095238093
+    ],
+    "areaFraction": 0.1340702947845805,
+    "atlasBefore": 1016064,
+    "atlasAfter": 1016064,
+    "cropCount": 0,
+    "max": 15,
+    "mean": 0.02542877197265625,
+    "over1": 5068,
+    "over10": 52,
+    "over20": 0,
+    "missing": 0,
+    "extra": 0
+  },
+  {
+    "mode": "crop",
+    "name": "layered/observatory-dome.webp",
+    "geometry": [
+      0,
+      0,
+      768,
+      0,
+      0,
+      384,
+      768,
+      384
+    ],
+    "coverage": [
+      0.3854166666666667,
+      0,
+      0.7373511904761905,
+      0.38095238095238093
+    ],
+    "areaFraction": 0.1340702947845805,
+    "atlasBefore": 1016064,
+    "atlasAfter": 136224,
+    "cropCount": 1,
+    "max": 1,
+    "mean": 1.1867947048611111e-05,
+    "over1": 0,
+    "over10": 0,
+    "over20": 0,
+    "missing": 0,
+    "extra": 0
+  },
+  {
+    "mode": "clip",
+    "name": "layered/observatory-dome.webp",
+    "geometry": [
+      -20.3,
+      5.4,
+      787.7,
+      20.4,
+      -33.3,
+      392.9,
+      774.7,
+      407.9
+    ],
+    "coverage": [
+      0.3854166666666667,
+      0,
+      0.7373511904761905,
+      0.38095238095238093
+    ],
+    "areaFraction": 0.1340702947845805,
+    "atlasBefore": 1016064,
+    "atlasAfter": 1016064,
+    "cropCount": 0,
+    "max": 51,
+    "mean": 0.047381083170572914,
+    "over1": 11375,
+    "over10": 260,
+    "over20": 2,
+    "missing": 0,
+    "extra": 1
+  },
+  {
+    "mode": "crop",
+    "name": "layered/observatory-dome.webp",
+    "geometry": [
+      -20.3,
+      5.4,
+      787.7,
+      20.4,
+      -33.3,
+      392.9,
+      774.7,
+      407.9
+    ],
+    "coverage": [
+      0.3854166666666667,
+      0,
+      0.7373511904761905,
+      0.38095238095238093
+    ],
+    "areaFraction": 0.1340702947845805,
+    "atlasBefore": 1016064,
+    "atlasAfter": 136224,
+    "cropCount": 1,
+    "max": 1,
+    "mean": 2.3735894097222223e-05,
+    "over1": 0,
+    "over10": 0,
+    "over20": 0,
+    "missing": 0,
+    "extra": 0
+  },
+  {
+    "mode": "clip",
+    "name": "layered/greenhouse.webp",
+    "geometry": [
+      0,
+      0,
+      768,
+      0,
+      0,
+      384,
+      768,
+      384
+    ],
+    "coverage": [
+      0.7239583333333334,
+      0.13756613756613756,
+      0.9456845238095238,
+      0.38492063492063494
+    ],
+    "areaFraction": 0.054844970395565636,
+    "atlasBefore": 1016064,
+    "atlasAfter": 1016064,
+    "cropCount": 0,
+    "max": 11,
+    "mean": 0.018077426486545138,
+    "over1": 4486,
+    "over10": 3,
+    "over20": 0,
+    "missing": 0,
+    "extra": 0
+  },
+  {
+    "mode": "crop",
+    "name": "layered/greenhouse.webp",
+    "geometry": [
+      0,
+      0,
+      768,
+      0,
+      0,
+      384,
+      768,
+      384
+    ],
+    "coverage": [
+      0.7239583333333334,
+      0.13756613756613756,
+      0.9456845238095238,
+      0.38492063492063494
+    ],
+    "areaFraction": 0.054844970395565636,
+    "atlasBefore": 1016064,
+    "atlasAfter": 55726,
+    "cropCount": 1,
+    "max": 1,
+    "mean": 1.7801920572916668e-05,
+    "over1": 0,
+    "over10": 0,
+    "over20": 0,
+    "missing": 0,
+    "extra": 0
+  },
+  {
+    "mode": "clip",
+    "name": "layered/greenhouse.webp",
+    "geometry": [
+      -20.3,
+      5.4,
+      787.7,
+      20.4,
+      -33.3,
+      392.9,
+      774.7,
+      407.9
+    ],
+    "coverage": [
+      0.7239583333333334,
+      0.13756613756613756,
+      0.9456845238095238,
+      0.38492063492063494
+    ],
+    "areaFraction": 0.054844970395565636,
+    "atlasBefore": 1016064,
+    "atlasAfter": 1016064,
+    "cropCount": 0,
+    "max": 18,
+    "mean": 0.025438944498697918,
+    "over1": 6297,
+    "over10": 124,
+    "over20": 0,
+    "missing": 0,
+    "extra": 0
+  },
+  {
+    "mode": "crop",
+    "name": "layered/greenhouse.webp",
+    "geometry": [
+      -20.3,
+      5.4,
+      787.7,
+      20.4,
+      -33.3,
+      392.9,
+      774.7,
+      407.9
+    ],
+    "coverage": [
+      0.7239583333333334,
+      0.13756613756613756,
+      0.9456845238095238,
+      0.38492063492063494
+    ],
+    "areaFraction": 0.054844970395565636,
+    "atlasBefore": 1016064,
+    "atlasAfter": 55726,
+    "cropCount": 1,
+    "max": 1,
+    "mean": 4.238552517361111e-05,
+    "over1": 0,
+    "over10": 0,
+    "over20": 0,
+    "missing": 0,
+    "extra": 0
+  },
+  {
+    "mode": "clip",
+    "name": "layered/rails.webp",
+    "geometry": [
+      0,
+      0,
+      768,
+      0,
+      0,
+      384,
+      768,
+      384
+    ],
+    "coverage": [
+      0,
+      0,
+      0.9494047619047619,
+      0.9947089947089947
+    ],
+    "areaFraction": 0.9443814562862181,
+    "atlasBefore": 1016064,
+    "atlasAfter": 1016064,
+    "cropCount": 0,
+    "max": 10,
+    "mean": 0.029438442654079862,
+    "over1": 7142,
+    "over10": 0,
+    "over20": 0,
+    "missing": 0,
+    "extra": 0
+  },
+  {
+    "mode": "crop",
+    "name": "layered/rails.webp",
+    "geometry": [
+      0,
+      0,
+      768,
+      0,
+      0,
+      384,
+      768,
+      384
+    ],
+    "coverage": [
+      0,
+      0,
+      0.9494047619047619,
+      0.9947089947089947
+    ],
+    "areaFraction": 0.9443814562862181,
+    "atlasBefore": 1016064,
+    "atlasAfter": 959552,
+    "cropCount": 1,
+    "max": 1,
+    "mean": 3.9842393663194445e-05,
+    "over1": 0,
+    "over10": 0,
+    "over20": 0,
+    "missing": 0,
+    "extra": 0
+  },
+  {
+    "mode": "clip",
+    "name": "layered/rails.webp",
+    "geometry": [
+      -20.3,
+      5.4,
+      787.7,
+      20.4,
+      -33.3,
+      392.9,
+      774.7,
+      407.9
+    ],
+    "coverage": [
+      0,
+      0,
+      0.9494047619047619,
+      0.9947089947089947
+    ],
+    "areaFraction": 0.9443814562862181,
+    "atlasBefore": 1016064,
+    "atlasAfter": 1016064,
+    "cropCount": 0,
+    "max": 10,
+    "mean": 0.021313137478298612,
+    "over1": 5026,
+    "over10": 0,
+    "over20": 0,
+    "missing": 0,
+    "extra": 0
+  },
+  {
+    "mode": "crop",
+    "name": "layered/rails.webp",
+    "geometry": [
+      -20.3,
+      5.4,
+      787.7,
+      20.4,
+      -33.3,
+      392.9,
+      774.7,
+      407.9
+    ],
+    "coverage": [
+      0,
+      0,
+      0.9494047619047619,
+      0.9947089947089947
+    ],
+    "areaFraction": 0.9443814562862181,
+    "atlasBefore": 1016064,
+    "atlasAfter": 959552,
+    "cropCount": 1,
+    "max": 1,
+    "mean": 4.57763671875e-05,
+    "over1": 0,
+    "over10": 0,
+    "over20": 0,
+    "missing": 0,
+    "extra": 0
+  },
+  {
+    "mode": "clip",
+    "name": "layered/blossom-branches.png",
+    "geometry": [
+      0,
+      0,
+      768,
+      0,
+      0,
+      384,
+      768,
+      384
+    ],
+    "coverage": [
+      0.004807692307692308,
+      0,
+      0.9711538461538461,
+      0.8682572614107884
+    ],
+    "areaFraction": 0.83903706511331,
+    "atlasBefore": 1002560,
+    "atlasAfter": 1002560,
+    "cropCount": 0,
+    "max": 10,
+    "mean": 0.019455803765190974,
+    "over1": 3945,
+    "over10": 0,
+    "over20": 0,
+    "missing": 0,
+    "extra": 0
+  },
+  {
+    "mode": "crop",
+    "name": "layered/blossom-branches.png",
+    "geometry": [
+      0,
+      0,
+      768,
+      0,
+      0,
+      384,
+      768,
+      384
+    ],
+    "coverage": [
+      0.004807692307692308,
+      0,
+      0.9711538461538461,
+      0.8682572614107884
+    ],
+    "areaFraction": 0.83903706511331,
+    "atlasBefore": 1002560,
+    "atlasAfter": 841185,
+    "cropCount": 1,
+    "max": 1,
+    "mean": 2.3735894097222223e-05,
+    "over1": 0,
+    "over10": 0,
+    "over20": 0,
+    "missing": 0,
+    "extra": 0
+  },
+  {
+    "mode": "clip",
+    "name": "layered/blossom-branches.png",
+    "geometry": [
+      -20.3,
+      5.4,
+      787.7,
+      20.4,
+      -33.3,
+      392.9,
+      774.7,
+      407.9
+    ],
+    "coverage": [
+      0.004807692307692308,
+      0,
+      0.9711538461538461,
+      0.8682572614107884
+    ],
+    "areaFraction": 0.83903706511331,
+    "atlasBefore": 1002560,
+    "atlasAfter": 1002560,
+    "cropCount": 0,
+    "max": 21,
+    "mean": 0.06389363606770833,
+    "over1": 15994,
+    "over10": 411,
+    "over20": 2,
+    "missing": 0,
+    "extra": 0
+  },
+  {
+    "mode": "crop",
+    "name": "layered/blossom-branches.png",
+    "geometry": [
+      -20.3,
+      5.4,
+      787.7,
+      20.4,
+      -33.3,
+      392.9,
+      774.7,
+      407.9
+    ],
+    "coverage": [
+      0.004807692307692308,
+      0,
+      0.9711538461538461,
+      0.8682572614107884
+    ],
+    "areaFraction": 0.83903706511331,
+    "atlasBefore": 1002560,
+    "atlasAfter": 841185,
+    "cropCount": 1,
+    "max": 1,
+    "mean": 3.3060709635416664e-05,
+    "over1": 0,
+    "over10": 0,
+    "over20": 0,
+    "missing": 0,
+    "extra": 0
+  }
+]

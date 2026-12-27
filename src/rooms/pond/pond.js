@@ -1,7 +1,7 @@
 import {notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {runtimeOptions} from '../../app/runtime-options.js';
-import {createPondArt} from "./pond-art.js";
+import {createPondArt,pondSurfaceDirtyRegions} from "./pond-art.js";
 import {createGardenCascade} from "./waterfall-visual.js";
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 
@@ -234,7 +234,7 @@ sprite('water','',[0,0,560,340],t=>{
  g.restore();
  gardenCascade(t,water.fallDepth+605);
  if(water.pondSurface){
-  g.restore();notifyVisualPaint(water.pondSurface);
+  g.restore();notifyVisualPaint(water.pondSurface,pondSurfaceDirtyRegions);
   const flying=pondPellets.some(p=>t>=p.start&&t<p.land);
   if(flying){
    g=canvas2D(water.pondFlight);setContext(g);

@@ -7,6 +7,17 @@ import {isRegisteredVisual,onVisualPaint,visualComposite,onVisualCompositeTransf
 const drawable=el=>el.tagName==='IMG'||el.tagName==='CANVAS';
 const numericZ=s=>s.zIndex==='auto'?0:Number(s.zIndex);
 const dimensions=el=>el.tagName==='IMG'?[el.naturalWidth,el.naturalHeight]:[el.width,el.height];
+// Only the exact build-fingerprinted immutable raster can carry an
+// offline alpha footprint. Dynamic canvases, SVGs, unversioned development
+// sources, different dimensions and external URLs use the complete quad.
+export function immutableAlphaBounds(el,w,h){
+ if(el.tagName!=='IMG'||!el.complete||!el.currentSrc)return null;
+ const base=new URL('assets/',document.baseURI),url=new URL(el.currentSrc,document.baseURI);
+ if(url.origin!==base.origin||!url.pathname.startsWith(base.pathname))return null;
+ const name=url.pathname.slice(base.pathname.length),bounds=globalThis.realmAssetAlphaBounds?.[name];
+ if(!bounds||globalThis.realmAssetVersions?.[name]!==url.searchParams.get('v')||bounds[0]!==w||bounds[1]!==h)return null;
+ return [bounds[2]/w,bounds[3]/h,bounds[4]/w,bounds[5]/h];
+}
 const ready=el=>el.tagName!=='IMG'||el.complete&&el.naturalWidth>0;
 function rotation(value){
  if(!value||value==='none')return 0;
@@ -36,7 +47,7 @@ const same=(a,b)=>a&&b&&a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<.00
 // actual drawable leaf sprites; its nested stack becomes a local z key,
 // rather than a separate browser compositor. The player and accessibility
 // controls remain native above the scene output.
-export function createSceneSourceRegistry({stage,width,height,scope='upper',progressive=false,incremental=false,sharpGpu=false,directComposites=false,snapNativeGeometry=false,trustInitialGeometry=false,reuseComputedStyles=true,objects=[]}){
+export function createSceneSourceRegistry({stage,width,height,scope='upper',progressive=false,incremental=false,sharpGpu=false,directComposites=false,snapNativeGeometry=false,trustInitialGeometry=false,clipImmutableAlpha=false,reuseComputedStyles=true,objects=[]}){
  const full=scope==='full',low=full?10:330,high=full?1210:1190;
  const retained=sharpGpu?createRetainedScene():null;
  const authored=sharpGpu?new Map(objects.filter(o=>o.c&&o.definition).map(o=>[o.c,o.definition])):new Map();
@@ -121,6 +132,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   }
   return {z,localZ,nestedZ,inRange,visible,alpha:Number.isFinite(alpha)?Math.max(0,Math.min(1,alpha)):1,
    effects:sharpGpu?sourceEffects(style):null,
+   coverage:clipImmutableAlpha?immutableAlphaBounds(el,w,h):null,
    geometry,w,h};
  }
  function add(el,root=null,section=null,styles=new Map()){
@@ -163,7 +175,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   const sizeChanged=next.w!==r.w||next.h!==r.h;
   if(sizeChanged&&!progressive&&!incremental){rebuild=true;return;}
   if(sizeChanged)textureChanged(r);
-  if(sizeChanged||next.z!==r.z||next.localZ!==r.localZ||next.nestedZ!==r.nestedZ||next.visible!==r.visible||next.alpha!==r.alpha||next.inRange!==r.inRange||!same(next.geometry,r.geometry)||!sameSourceEffects(next.effects,r.effects)){
+  if(sizeChanged||next.z!==r.z||next.localZ!==r.localZ||next.nestedZ!==r.nestedZ||next.visible!==r.visible||next.alpha!==r.alpha||next.inRange!==r.inRange||!same(next.geometry,r.geometry)||!sameSourceEffects(next.effects,r.effects)||!same(next.coverage??[],r.coverage??[])){
    const changedRange=next.inRange!==r.inRange,orderChanged=next.z!==r.z||next.localZ!==r.localZ||next.nestedZ!==r.nestedZ,visibleChanged=next.visible!==r.visible;
    Object.assign(r,next);r.geometryRevision++;serial++;geometrySerial++;if(r.composite){r.composite.synchronize();if(r.effects?.clip.join(',')!=='0,0,1,1'||r.effects?.ramp.join(',')!=='0,0')rebuild=true;}else retained?.geometryChanged(r,{order:orderChanged,visible:visibleChanged});
    if(changedRange){if(incremental)visibilityDirty=true;else nativeVisibility(r);}
@@ -289,7 +301,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   },
   seal(){for(const r of records)if(r.element.id==='layered-kitchen')pending.add(r);},
   resize(nextWidth,nextHeight){width=nextWidth;height=nextHeight;rescale();},
-  diagnostics:()=>({structureUpdates,reads,styleReads,initialStyleReads,layoutReads,initialLayoutReads,directReads,...(sharpGpu?{kitchenDirectReads,initialDirectReads,parentLayoutReads,kitchenDirectNodes:records.filter(r=>r.bistroProof).length,directNodes:records.filter(r=>r.directProof).length,authoredNodes:authored.size,compositeSources:records.filter(r=>r.composite).length,compositeNodes:records.reduce((n,r)=>n+(r.composite?.children.length??0),0),directCandidates:[...authored.values()].filter(d=>!d.host).length,unregistered:unregistered.filter(r=>r.visible).map(r=>({id:r.id,width:r.w,height:r.h,kind:r.element.dataset.motion??r.element.dataset.layer??null}))}:{})}),
+  diagnostics:()=>({structureUpdates,reads,styleReads,initialStyleReads,layoutReads,initialLayoutReads,directReads,alphaClipped:records.filter(r=>r.visible&&r.coverage).map(r=>({id:r.id,coverage:r.coverage,geometry:r.geometry})),...(sharpGpu?{kitchenDirectReads,initialDirectReads,parentLayoutReads,kitchenDirectNodes:records.filter(r=>r.bistroProof).length,directNodes:records.filter(r=>r.directProof).length,authoredNodes:authored.size,compositeSources:records.filter(r=>r.composite).length,compositeNodes:records.reduce((n,r)=>n+(r.composite?.children.length??0),0),directCandidates:[...authored.values()].filter(d=>!d.host).length,unregistered:unregistered.filter(r=>r.visible).map(r=>({id:r.id,width:r.w,height:r.h,kind:r.element.dataset.motion??r.element.dataset.layer??null}))}:{})}),
   touchUnregistered(){for(const r of unregistered)if(r.visible)textureChanged(r)},
   get needsActivation(){return visibilityDirty;},
   activate(){

@@ -59,7 +59,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   const booting=stage.hasAttribute('data-scene-v2-booting');
   if(booting)delete stage.dataset.sceneV2Booting;
   const graphStart=performance.now();
-  try{registry=createSceneSourceRegistry({stage,width,height,scope:profile.scope,progressive:progressive&&!finalPrepared,incremental,sharpGpu:profile.sharpGpu===true,directComposites:profile.directComposites===true,snapNativeGeometry:profile.snapNativeGeometry===true,trustInitialGeometry:profile.trustInitialGeometry===true,objects});graphPrepares++;}
+  try{registry=createSceneSourceRegistry({stage,width,height,scope:profile.scope,progressive:progressive&&!finalPrepared,incremental,sharpGpu:profile.sharpGpu===true,directComposites:profile.directComposites===true,snapNativeGeometry:profile.snapNativeGeometry===true,trustInitialGeometry:profile.trustInitialGeometry===true,clipImmutableAlpha:profile.clipImmutableAlpha===true,objects});graphPrepares++;}
   finally{setupPhases.graphMs=performance.now()-graphStart;if(booting)stage.dataset.sceneV2Booting='true';}
   // Refuse a partial migration if the required upper-scene art hasn't
   // initialized. Native sources safely stay on screen.
@@ -161,6 +161,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
     setupPhases.primeCalls++;setupPhases.primeSubmitMs+=elapsed;setupPhases.maxPrimeSubmitMs=Math.max(setupPhases.maxPrimeSubmitMs,elapsed);
     if(!done)return;
    }
+   if(active&&backend.readyToRender&&!backend.readyToRender())return;
    const priority=sceneInputPriority(stage,profile);
    const hz=(priority.acting||priority.interactive)&&profile.priority?25:priority.holdAmbient||priority.ramping?10:profile.hz;
    // Structural and range changes publish and mask in the same frame.
@@ -180,8 +181,9 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   }catch(error){fail(error);}
  }
  onSceneFrameComplete(frame);
+ if(profile.probeDamage)stage.sceneV2ResetDamage=()=>backend?.resetDamage?.();
  stage.sceneV2Stats=()=>({mode,scope:profile.scope??'upper',backend:backend?.kind??null,active:complete,internalWidth:width,internalHeight:height,worldHz:profile.hz,
-  graphPrepares,graphResizes,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,prime:backend?.progress()??null,retained:backend?.retainedStats?.()??null,
+  graphPrepares,graphResizes,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,cropCount:backend?.cropCount??0,croppedPixels:backend?.croppedPixels??0,prime:backend?.progress()??null,retained:backend?.retainedStats?.()??null,pacing:backend?.pacingStats?.()??null,damage:backend?.damageStats?.()??null,
   frames,drawCalls,uploads,uploadPixels,cacheBuildDraws,cache:backend?.cacheStats?.()??null,maxMs,meanMs:frames?totalMs/frames:0,setupMs,setupWallMs,setupPhases:{...setupPhases,backend:backend?.setupPhases?.()??null},readyAt,failure});
  return {beforeHide:noOp,beforePaint:noOp,update:noOp};
 }
