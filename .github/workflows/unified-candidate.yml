@@ -1,0 +1,117 @@
+name: Unified continuity candidate validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/unified-continuity-candidate]
+    paths: [.github/workflows/unified-candidate.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  correctness:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, browser: chromium, canvas: ''}
+          - {os: ubuntu-latest, browser: firefox, canvas: ''}
+          - {os: ubuntu-latest, browser: webkit, canvas: cpu}
+          - {os: windows-latest, browser: chromium, canvas: ''}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: python tools/build_site.py --output _site
+      - run: |
+          pip install -r requirements-dev.txt
+          if [ "${{ runner.os }}" = Linux ]; then
+            python -m playwright install --with-deps "${{ matrix.browser }}"
+          else
+            python -m playwright install "${{ matrix.browser }}"
+          fi
+      - name: Compare actual cached native grade pixels
+        env:
+          REALM_BROWSER: ${{ matrix.browser }}
+        run: python tests/test_scene_v2_replay_pixels.py
+      - name: Verify exact staged geometry and interactions without resize events
+        env:
+          REALM_BUILD_DIR: _site
+          REALM_BROWSER: ${{ matrix.browser }}
+          REALM_TEST_CANVAS_CONTEXT: ${{ matrix.canvas }}
+          REALM_TEST_NO_RESIZE_EVENT: '1'
+        run: |
+          set -o pipefail
+          mkdir -p _validation
+          python tests/test_cross_device_smoke.py | tee _validation/device.log
+      - name: Verify 11 exact staged interactions and seven ambient animations
+        if: matrix.os == 'ubuntu-latest' && matrix.browser == 'chromium'
+        env:
+          REALM_BUILD_DIR: _site
+        run: |
+          python tools/run_tests.py --group release --report _validation/release.json --log-dir _validation/logs --timeout-seconds 120
+          python tools/inspect_ambient_motion.py --root _site --output _validation/ambient.json --require-moving --require-kitchen
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unified-${{ matrix.os }}-${{ matrix.browser }}
+          path: _validation/
+          if-no-files-found: ignore
+
+  windows-chrome:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 027bdad55b7390d5f34bc1f48a534446a85194c1
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage pinned integration baseline and combined candidate
+        run: |
+          (cd baseline && npm ci --ignore-scripts && python tools/build_site.py --output ../baseline-site)
+          (cd candidate && npm ci --ignore-scripts && python tools/build_site.py --output ../candidate-site)
+          python -c "import json; assert json.load(open('baseline-site/build-info.json'))['revision']=='ff01d6c0c9ad'"
+      - run: |
+          pip install -r candidate/requirements-dev.txt
+          python -m playwright install chrome
+      - name: Two matched diagnostic pairs (not a release gate)
+        env:
+          MSYS2_ARG_CONV_EXCL: "*"
+        run: |
+          set -o pipefail
+          mkdir -p _validation
+          python candidate/tools/renderer_acceptance.py --baseline baseline-site --candidate candidate-site --baseline-shared --runs 2 --duration 10 --chrome-channel chrome --output _validation/windows | tee _validation/paired.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unified-windows-chrome-pairs
+          path: _validation/
+          if-no-files-found: ignore
