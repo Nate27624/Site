@@ -107,6 +107,10 @@ def run(browser,name,w,h,dpr,touch,reduced):
         for cache in ('cold','warm'):
             page.goto(test_url(),wait_until='domcontentloaded',timeout=90000)
             page.wait_for_url('**/?*batch=*',timeout=30000)
+            expected=os.environ.get('REALM_EXPECT_CANVAS_CONTEXT')
+            if expected:
+                selected=page.evaluate("new URLSearchParams(location.search).get('canvas2d')||'native'")
+                assert selected==expected,{'expected':expected,'actual':selected,'url':page.url}
             page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=90000)
             page.wait_for_timeout(250)
             verify(page)

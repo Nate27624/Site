@@ -1,0 +1,62 @@
+name: Adaptive preview backing correctness
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/adaptive-preview-backing]
+    paths: [.github/workflows/adaptive-preview-backing.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, browser: chromium, expected: native}
+          - {os: ubuntu-latest, browser: firefox, expected: native}
+          - {os: ubuntu-latest, browser: webkit, expected: cpu}
+          - {os: windows-latest, browser: chromium, expected: native}
+          - {os: macos-latest, browser: webkit, expected: cpu}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: python tools/build_site.py --output _site
+      - run: |
+          pip install -r requirements-dev.txt
+          if [ "${{ runner.os }}" = Linux ]; then
+            python -m playwright install --with-deps "${{ matrix.browser }}"
+          else
+            python -m playwright install "${{ matrix.browser }}"
+          fi
+      - name: Verify one preview route chooses measured context behavior
+        env:
+          REALM_BUILD_DIR: _site
+          REALM_BROWSER: ${{ matrix.browser }}
+          REALM_EXPECT_CANVAS_CONTEXT: ${{ matrix.expected }}
+          REALM_TEST_NO_RESIZE_EVENT: '1'
+        run: |
+          set -o pipefail
+          mkdir -p _validation
+          python tests/test_cross_device_smoke.py | tee _validation/preview.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adaptive-${{ matrix.os }}-${{ matrix.browser }}
+          path: _validation/
+          if-no-files-found: ignore

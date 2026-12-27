@@ -1,2 +1,19 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PersonalRealm responsive scene preview</title><meta http-equiv="refresh" content="0; url=../?view=full&amp;render=light&amp;input=frame&amp;kitchenPresent=direct&amp;kitchenMasonry=baked&amp;kitchenRetired=lazy&amp;batch=scene-v2-full-responsive-2d"><meta name="robots" content="noindex"></head><body><p>Opening the <a href="../?view=full&amp;render=light&amp;input=frame&amp;kitchenPresent=direct&amp;kitchenMasonry=baked&amp;kitchenRetired=lazy&amp;batch=scene-v2-full-responsive-2d">PersonalRealm responsive scene preview</a>…</p></body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PersonalRealm responsive scene preview</title><meta name="robots" content="noindex">
+<script>
+(()=>{
+  const target=new URL('../?view=full&render=light&input=frame&kitchenPresent=direct&kitchenMasonry=baked&kitchenRetired=lazy&batch=scene-v2-full-responsive-2d',location.href);
+  // A tiny context-capability check, not a slow draw/timing benchmark.
+  // Hosted WebKit's partial context attributes coincided with severe
+  // cross-surface copy stalls; verified CPU backing avoided the stall.
+  // Keep native backing elsewhere (Windows Chrome A/B favored it).
+  try{
+    const make=options=>{const c=document.createElement('canvas');c.width=c.height=2;return c.getContext('2d',options)?.getContextAttributes?.();};
+    const normal=make();
+    if(normal&&normal.willReadFrequently===false&&!Object.hasOwn(normal,'alpha')&&make({willReadFrequently:true})?.willReadFrequently===true)
+      target.searchParams.set('canvas2d','cpu');
+  }catch{}
+  location.replace(target.href);
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=../?view=full&amp;render=light&amp;input=frame&amp;kitchenPresent=direct&amp;kitchenMasonry=baked&amp;kitchenRetired=lazy&amp;batch=scene-v2-full-responsive-2d"></noscript></head><body><p>Opening the <a href="../?view=full&amp;render=light&amp;input=frame&amp;kitchenPresent=direct&amp;kitchenMasonry=baked&amp;kitchenRetired=lazy&amp;batch=scene-v2-full-responsive-2d">PersonalRealm responsive scene preview</a>…</p></body></html>
