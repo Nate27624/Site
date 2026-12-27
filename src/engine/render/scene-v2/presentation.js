@@ -16,7 +16,7 @@ export function createSceneV2Presentation({stage,mode}){
   else if(full)height=Math.max(1,Math.round(width*innerHeight/innerWidth));
  }
  let registry=null,canvas=null,backend=null,background=null,active=false,complete=false,finalPrepared=false,failed=false,lastSerial=-1,lastPaint=-Infinity,lastRebuild=-Infinity;
- let graphPrepares=0,graphResizes=0;
+ let graphPrepares=0,graphResizes=0,opaqueAttempted=false;
  let frames=0,drawCalls=0,uploads=0,cacheBuildDraws=0,maxMs=0,totalMs=0,setupMs=0,readyAt=null,failure=null;
  const style=document.createElement('style');
  style.textContent='[data-scene-v2-source]{opacity:0!important} #layered-pond-frog-hit:focus-visible,#layered-pond-turtle-hit:focus-visible{z-index:2001!important} [data-scene-v2-scope=full][data-scene-v2=active] #layered-player-fx{z-index:1212!important}';
@@ -37,9 +37,13 @@ export function createSceneV2Presentation({stage,mode}){
   Object.assign(c.style,full?{position:'absolute',left:-rect.left+'px',top:-rect.top+'px',width:innerWidth+'px',height:innerHeight+'px',zIndex:'1211',pointerEvents:'none'}:{position:'absolute',left:'0',top:'0',width:'100%',height:'100%',zIndex:'1190',pointerEvents:'none'});
   stage.append(c);return c;
  }
+ function watchCanvasContext(c){
+  if(c.hasAttribute("data-context-watched"))return;
+  c.dataset.contextWatched="true";c.addEventListener("contextlost",()=>{if(canvas===c)fail("Canvas context lost");},{once:true});
+ }
  function restore(){
   // Reveal native sources and remove the target within one frame.
-  delete stage.dataset.sceneV2Booting;delete stage.dataset.sceneV2OpaqueSky;background=null;registry?.dispose();registry=null;backend?.dispose();backend=null;
+  delete stage.dataset.sceneV2Booting;delete stage.dataset.sceneV2OpaqueSky;background=null;opaqueAttempted=false;registry?.dispose();registry=null;backend?.dispose();backend=null;
   if(canvas){canvas.remove();canvas.width=canvas.height=0;canvas=null;}
   if(profile.ceiling)document.documentElement.classList.remove('profile-static');
   active=false;complete=false;lastSerial=-1;lastPaint=-Infinity;stage.dataset.sceneV2='native-fallback';
@@ -59,14 +63,13 @@ export function createSceneV2Presentation({stage,mode}){
    restore();return;
   }
   background=profile.opaqueSky&&registry.records.some(r=>r.element.id==="layered-house"&&r.visible)?skyBackground(stage):null;
+  if(background)opaqueAttempted=true;
   if(!keepTarget||!canvas)canvas=makeCanvas();
   if(profile.backend!=='2d')backend=createGpuSceneBackend(canvas,registry,()=>fail('WebGL context lost'));
   if(!backend){
    if(profile.backend!=='2d'&&!keepTarget){canvas.remove();canvas=makeCanvas();}
    backend=createCanvasSceneBackend(canvas,registry,{background});
-   if(!canvas.hasAttribute('data-context-watched')){
-    canvas.dataset.contextWatched='true';canvas.addEventListener('contextlost',()=>fail('Canvas context lost'),{once:true});
-   }
+   watchCanvasContext(canvas);
   }
   if(!backend){fail('No scene compositor context');return;}
   setupMs=performance.now()-started;stage.dataset.sceneV2=progressive?'starting':'priming';lastRebuild=ms;
@@ -114,9 +117,26 @@ export function createSceneV2Presentation({stage,mode}){
    // Otherwise a newly native source could overlap its old world pixels.
    if(active&&!registry.needsActivation&&ms-lastPaint<1000/(progressive&&!ready?8:hz)-.4)return;
    if(!priority.holdAmbient||priority.acting)registry.touchUnregistered();
-   if(active&&!registry.needsActivation&&registry.serial===lastSerial&&(!ready||complete))return;
-   const start=performance.now();canvas.hidden=false;
-   const result=backend.render({cache:!!profile.priority,localized:priority.holdAmbient&&priority.pondActing});
+   // While booting the raw shell can still be outside the source graph.
+   // Switch once, atomically, on a ready-frame after its registration.
+   // The previous visible target survives until the new draw succeeds.
+   const nextBackground=profile.opaqueSky&&ready&&active&&!background&&!opaqueAttempted&&registry.records.some(r=>r.element.id==="layered-house"&&r.visible)?skyBackground(stage):null;
+   if(active&&!registry.needsActivation&&!nextBackground&&registry.serial===lastSerial&&(!ready||complete))return;
+   const start=performance.now();let result;
+   const options={cache:!!profile.priority,localized:priority.holdAmbient&&priority.pondActing};
+   if(nextBackground){
+    opaqueAttempted=true;
+    const next=makeCanvas();let nextBackend=null;
+    try{
+     nextBackend=createCanvasSceneBackend(next,registry,{background:nextBackground});
+     if(!nextBackend)throw Error("No opaque context");
+     result=nextBackend.render(options);
+     const old=canvas,oldBackend=backend;canvas=next;backend=nextBackend;background=nextBackground;
+     watchCanvasContext(canvas);canvas.hidden=false;stage.dataset.sceneV2OpaqueSky="true";
+     old.remove();oldBackend.dispose();old.width=old.height=0;
+    }catch(error){nextBackend?.dispose();next.remove();next.width=next.height=0;}
+   }
+   if(!result){canvas.hidden=false;result=backend.render(options);}
    lastSerial=registry.serial;lastPaint=ms;frames++;uploads+=result.uploads;drawCalls+=result.drawCalls;cacheBuildDraws+=result.cacheBuildDraws??0;
    const elapsed=performance.now()-start;totalMs+=elapsed;maxMs=Math.max(maxMs,elapsed);
    if(!active||registry.needsActivation){registry.activate();active=true;if(background)stage.dataset.sceneV2OpaqueSky="true";}
