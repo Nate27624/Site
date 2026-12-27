@@ -1,3 +1,4 @@
+import {registerVisualSurface,notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {requestSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {runtimeOptions,requestedRuntimeOptions} from '../../app/runtime-options.js';
 import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
@@ -43,6 +44,8 @@ export async function initializeKitchen(){
  }
  im.parentElement.dataset.kitchenPreparation=rig.preparation;
  performance.mark('realm-kitchen-rig-ready');
+ // This backing has fixed pixels apart from the once-only bistro cutout.
+ registerVisualSurface(rig.base);rig.base.dataset.visualSource='legacy-backing';
  rig.base.style.cssText='position:absolute;inset:0;width:100%;height:100%';
  view.append(rig.base);
  for(const p of rig.parts){
@@ -83,7 +86,7 @@ export async function initializeKitchen(){
  window.dispatchEvent(new Event('kitchen-ready'));
  animateKitchen(window.kitchenRig);
  await yieldKitchen();
- await mountBistro({...window.kitchenRig,preparedMasonry});
+ await mountBistro({...window.kitchenRig,preparedMasonry});notifyVisualPaint(rig.base);
  if(lazy){bistroReady=true;sync();im.style.opacity='0';}
  // The authored kitchen grade is a bounded affine RGB transform. Test
  // whether grading individual stable surfaces lets the browser retain them

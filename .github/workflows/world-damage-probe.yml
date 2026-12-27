@@ -1,8 +1,8 @@
-name: Actual global scene damage coverage
+name: Corrected kitchen damage and pacing comparison
 on:
   workflow_dispatch:
   push:
-    branches: [performance/world-damage-probe]
+    branches: [performance/bistro-damage-comparison]
 permissions:
   contents: read
 jobs:

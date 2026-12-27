@@ -5,7 +5,7 @@ import {onSceneFrameComplete} from '../animation/frame-dispatcher.js';
 // geometry changes. No raster readback. Full-source bounds are conservative
 // when a source has not explicitly declared an authored damage region.
 export function installStaticWorldDamageProbe(stage){
- let active=false,phase='idle',frames=[],sources=new Map(),pending=new Map(),geometry=new Set(),anonymous=0,full=new Set(),structure=false,totals=new Map();
+ let active=false,phase='idle',frames=[],sources=new Map(),pending=new Map(),geometry=new Set(),anonymous=0,full=new Set(),animated=new Set(),structure=false,totals=new Map();
  const sizes=[16,32,64,128];
  let W=0,H=0,sx=1,sy=1,position=null;
  function read(el){
@@ -14,9 +14,9 @@ export function installStaticWorldDamageProbe(stage){
   const rotate=style.rotate&&style.rotate!=='none'&&parseFloat(style.rotate)!==0;
   const matrix=style.transform&&style.transform!=='none'?new globalThis.DOMMatrixReadOnly(style.transform):null;
   const axis=!rotate&&(!matrix||matrix.is2D&&Math.abs(matrix.b)<1e-5&&Math.abs(matrix.c)<1e-5);
-  return {visible,axis,rect:[r.left*sx,r.top*sy,r.right*sx,r.bottom*sy],w:el.tagName==='IMG'?el.naturalWidth:el.width,h:el.tagName==='IMG'?el.naturalHeight:el.height};
+  return {visible,axis,alpha:Number(style.opacity),cssAnimated:style.animationName!=='none',rect:[r.left*sx,r.top*sy,r.right*sx,r.bottom*sy],w:el.tagName==='IMG'?el.naturalWidth:el.width,h:el.tagName==='IMG'?el.naturalHeight:el.height};
  }
- function id(el){return el.id||el.dataset?.kitchenPart||el.dataset?.bistroComposite&&'bistro-composite'||'anonymous-'+anonymous++;}
+ function id(el){return el.id||el.dataset?.visualSource||el.dataset?.kitchenPart||el.dataset?.motion||el.dataset?.bistroComposite&&'bistro-composite'||'anonymous-'+anonymous++;}
  function inventory(){
   const chosen=new Set();
   for(const child of stage.children){
@@ -27,8 +27,9 @@ export function installStaticWorldDamageProbe(stage){
    if(el.id==='layered-sky'||el.id==='realm-v2-scene'||el.id==='layered-player-fx')continue;
    if(!sources.has(el))sources.set(el,{id:id(el),...read(el)});
    if(el.tagName==='CANVAS'&&!isRegisteredVisual(el)&&!el.id.startsWith('offline-'))full.add(el);
+   if(sources.get(el).cssAnimated)animated.add(el);
   }
-  for(const el of sources.keys())if(!chosen.has(el)){geometry.add(el);full.delete(el);}
+  for(const el of sources.keys())if(!chosen.has(el)){geometry.add(el);full.delete(el);animated.delete(el);}
  }
  function dirtyRects(r,dirty){
   if(!r.visible)return [];
@@ -48,19 +49,22 @@ export function installStaticWorldDamageProbe(stage){
   }
   totals.set(source.id,v);
  }
- const observer=new MutationObserver(list=>{
+ function mutations(list){
   if(!active)return;
   for(const m of list){
    if(m.type==='childList'){structure=true;continue;}
    if(sources.has(m.target))geometry.add(m.target);
    else if(m.target.id==='arched-kitchen'||m.target.id==='kitchen-sprites')for(const el of sources.keys())if(m.target.contains(el))geometry.add(el);
   }
- });
+ }
+ const observer=new MutationObserver(mutations);
  onVisualPaint((el,dirty)=>{if(!active)return;const values=pending.get(el)??[];values.push(dirty);pending.set(el,values);});
  onSceneFrameComplete(()=>{
   if(!active)return;
   if(innerWidth!==position[0]||innerHeight!==position[1]){active=false;return;}
+  mutations(observer.takeRecords());
   if(structure){inventory();structure=false;}
+  for(const el of animated)geometry.add(el);
   const damage=[];
   for(const el of geometry){
    const before=sources.get(el);if(!before)continue;
@@ -92,11 +96,11 @@ export function installStaticWorldDamageProbe(stage){
   geometry.clear();pending.clear();
  });
  stage.worldDamageProbe={
-  start(){active=true;phase='idle';frames=[];sources.clear();pending.clear();geometry.clear();full.clear();totals.clear();structure=false;
+  start(){active=true;phase='idle';frames=[];sources.clear();pending.clear();geometry.clear();full.clear();animated.clear();totals.clear();structure=false;
    position=[innerWidth,innerHeight];W=Math.min(1920,innerWidth*devicePixelRatio);H=Math.round(W*innerHeight/innerWidth);sx=W/innerWidth;sy=H/innerHeight;
    inventory();observer.observe(stage,{attributes:true,childList:true,subtree:true,attributeFilter:['style','hidden','width','height','src']});
   },
   phase(value){phase=value;},
-  stop(){active=false;observer.disconnect();return {size:[W,H],sourceCount:sources.size,visible:[...sources.values()].filter(x=>x.visible).length,unregistered:[...full].map(el=>sources.get(el)?.id),frames,sourceTotals:[...totals.entries()].map(([id,v])=>({id,...v}))};}
+  stop(){active=false;observer.disconnect();return {size:[W,H],sourceCount:sources.size,visible:[...sources.values()].filter(x=>x.visible).length,unregistered:[...full].map(el=>sources.get(el)?.id),inventory:[...sources.entries()].map(([el,r])=>({id:r.id,tag:el.tagName,registered:isRegisteredVisual(el),parent:el.parentElement?.id,visible:r.visible,rect:r.rect,animation:r.cssAnimated})),frames,sourceTotals:[...totals.entries()].map(([id,v])=>({id,...v}))};}
  };
 }
