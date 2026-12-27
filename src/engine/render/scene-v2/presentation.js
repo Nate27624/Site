@@ -1,7 +1,7 @@
 import {onSceneFrameComplete} from '../../animation/frame-dispatcher.js';
 import {createSceneSourceRegistry} from './source-registry.js';
 import {createCanvasSceneBackend} from './canvas-backend.js';
-import {createGpuSceneBackend} from './gpu-backend.js';
+import {createGpuSceneBackend,sceneGpuContext} from './gpu-backend.js';
 
 import {sceneV2Profile,boundedWorldRaster,sharpWorldRaster} from './profile.js';
 import {interactionClock,sceneInputPriority} from './input-budget.js';
@@ -56,6 +56,11 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
  function prepare(ms,keepTarget=false){
   const started=performance.now();
   sizeWorld();
+  let accelerated=null;
+  if(profile.sharpGpu){
+   canvas??=makeCanvas();accelerated=sceneGpuContext(canvas,profile);
+   if(!accelerated){fail('Accelerated WebGL2 context unavailable');return;}
+  }
   const booting=stage.hasAttribute('data-scene-v2-booting');
   if(booting)delete stage.dataset.sceneV2Booting;
   try{registry=createSceneSourceRegistry({stage,width,height,scope:profile.scope,progressive:progressive&&!finalPrepared,incremental,sharpGpu:profile.sharpGpu===true,directComposites:profile.directComposites===true,objects});graphPrepares++;}
@@ -66,11 +71,11 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
    if(progressive&&!finalPrepared){registry.dispose();registry=null;lastRebuild=ms;return;}
    restore();return;
   }
-  if(!keepTarget||!canvas)canvas=makeCanvas();
+  if(!canvas||!profile.sharpGpu&&!keepTarget)canvas=makeCanvas();
   if(profile.sharpGpu&&registry.unsupportedEffects.length){fail(registry.unsupportedEffects[0]);return;}
-  if(profile.backend!=='2d')backend=createGpuSceneBackend(canvas,registry,()=>fail('WebGL context lost'),profile);
+  if(profile.backend!=='2d')backend=createGpuSceneBackend(canvas,registry,()=>fail('WebGL context lost'),profile,accelerated);
   if(!backend){
-   if(profile.sharpGpu){fail('Sharp accelerated GPU unavailable or atlas exceeds budget');return;}
+   if(profile.sharpGpu){fail('Sharp GPU atlas allocation or initialization failed');return;}
    if(profile.backend!=='2d'&&!keepTarget){canvas.remove();canvas=makeCanvas();}
    backend=createCanvasSceneBackend(canvas,registry);
    if(!canvas.hasAttribute('data-context-watched')){

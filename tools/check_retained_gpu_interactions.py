@@ -23,7 +23,7 @@ try:
    state=page.evaluate("""()=>{const s=document.querySelector('#layered-stage');return {stats:s.sceneV2Stats(),fallbacks:window.gpuFallback,shadows:s.sceneV2ShadowSamples?.size??0,visiblePlayer:!document.querySelector('#layered-player').hidden};}""")
    result['steps'].append({'name':name,**state});save();print(name,state['stats']['active'],state['stats']['failure'],state['stats']['retained'],flush=True)
    assert state['stats']['active'] and not state['fallbacks'] and state['visiblePlayer'],state
-   if a.composite:assert state['stats']['registry']['compositeNodes']==33 and state['stats']['registry']['compositeSources']==2,state
+   if a.composite:assert state['stats']['registry']['compositeNodes']==56 and state['stats']['registry']['compositeSources']==3,state
   page.mouse.move(*point(480,420));step('pointer',"!document.querySelector('#layered-player').hidden")
   page.mouse.click(*point(298,574));step('pond feed',"document.querySelector('#layered-stage').dataset.pondFeeding==='true'")
   trigger=page.locator('#daily-deep-dive').locator('.trigger').bounding_box();page.mouse.move(trigger['x']+trigger['width']/2,trigger['y']+trigger['height']/2);step('menu open',"document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open")
@@ -36,6 +36,10 @@ try:
   step('frog submerged',"document.querySelector('#layered-stage').dataset.pondFrog==='water'")
   turtle=page.locator('#layered-pond-turtle-hit');turtle.click();step('turtle pose',"document.querySelector('#layered-stage').dataset.pondTurtle==='posed'")
   turtle.click();step('turtle rest',"document.querySelector('#layered-stage').dataset.pondTurtle==='bank'")
+  if a.composite:
+   orrery=page.locator('#layered-orrery');box=orrery.bounding_box();before=orrery.evaluate('c=>c.retainedMotionStats()');page.mouse.click(box['x']+box['width']*.5,box['y']+box['height']*.67)
+   step('orrery turn',"document.querySelector('#layered-orrery').retainedMotionStats()?.pose?.sweep>.01")
+   after=orrery.evaluate('c=>c.retainedMotionStats()');assert after['nativeFrames']==before['nativeFrames'] and after['directFrames']>before['directFrames'],(before,after)
   page.mouse.move(*point(782,470));step('pointer still active',"!document.querySelector('#layered-player').hidden")
   assert not result['errors'],result['errors'];browser.close()
  excepted=False

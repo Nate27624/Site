@@ -17,6 +17,7 @@ try:
         page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu',wait_until='domcontentloaded')
         page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='native-fallback'",timeout=90000)
         scene=page.evaluate("""()=>{const s=document.querySelector('#layered-stage');return {stats:s.sceneV2Stats(),hidden:s.querySelectorAll('[data-scene-v2-source]').length,world:!!document.querySelector('#realm-v2-scene'),flow:document.querySelector('#layered-water-flow')?.tagName,receivers:s.querySelectorAll('.layered-object-shadow').length};}""")
+        assert scene['stats']['graphPrepares']==0 and scene['stats']['failure']=='Accelerated WebGL2 context unavailable',scene
         assert scene['stats']['active'] is False and scene['stats']['backend'] is None and scene['hidden']==0 and not scene['world'] and scene['flow']=='DIV' and scene['receivers']>0 and not errors,(scene,errors)
         rect=page.locator('#layered-stage').bounding_box();page.mouse.move(rect['x']+rect['width']*.50,rect['y']+rect['height']*.66)
         page.wait_for_function("!document.querySelector('#layered-player').hidden")

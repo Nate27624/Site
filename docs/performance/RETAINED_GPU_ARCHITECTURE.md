@@ -284,3 +284,45 @@ loss. The staged thirteen interaction checks passed with both compound
 sources active (33 child nodes) and no fallback/errors in ordinary use.
 The pinned public test remains the previous `57afa6454963` build during
 user review; no new physical Windows performance claim.
+
+## Third retained visual: the original orrery
+
+The original shaft, rotating planets, tilted front/back rings, gold stars
+and activation sweep now have an optional retained decomposition: 23
+ordered nodes over 11 unique immutable textures. The native painter is a
+literal decomposition of the existing artwork, rather than a redesign.
+An independent reference containing the pre-change native draw compared
+byte-exactly (zero differing source channels) at ten phase/sweep pairs in
+both light and detail. The direct retained atlas compared to that same
+native art with worst mean premultiplied RGB .1793/255 and fraction >10 of
+.350% (light), .1272/255 and .259% (detail). All twenty sampled motion phases
+had zero new texture uploads. A first diagnostic read back directly from
+the repeatedly drawn native canvas; it triggered Chromium's frequent
+readback raster heuristic, changing the comparison after stage two.
+Reading a separate CPU scratch copy avoids changing the reference's
+rendering backend and passes the same original gate without loosening it.
+
+The exact staged `427a61e945f5` direct build passed fourteen real input
+checks, including orrery activation sweep advancing while native paints
+stayed unchanged. Three source visuals have now migrated to 56 actual
+retained child nodes; native fallback is still present. The accelerated
+capability probe now also precedes the expensive DOM/source inventory and
+optional texture preparation. The denied-GL fixture verified zero graph
+preparations and the original native waterfall, shadows, pointer and pond
+interaction. Subsequent exact `eee9e1840679` build again passed all fourteen
+input checks; 135 software GL draws, 428 dirty subrectangle uploads, 3
+vertex allocations, ~583,605 source pixels per draw. This is a functional
+workload count, not evidence of a physical Windows frame-rate improvement.
+
+A same-pose visual diagnostic freezes authoring callbacks after GPU
+publication, captures the composed page, then captures the same live
+page immediately after actual context-loss/native fallback. No runtime
+source or clock reset is used. The pinned public test `57afa6454963` at
+bounded world raster measured mean 3.104/255, fraction >10 12.40%, and
+`427a61e945f5` at a full physical world raster mean 3.101/255, fraction
+12.25%, with no hidden native source remaining. These are CSS-size
+screenshots of the same live animation phase, so the unresolved visual
+error is not solely different phase or world backing density. Close-up
+review shows mainly per-sprite subpixel/sampling differences. Report the
+strict gate failure honestly; actual subjective quality feedback is
+still required. The user's public trial remains pinned and unchanged.

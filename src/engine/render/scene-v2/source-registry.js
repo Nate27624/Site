@@ -213,9 +213,9 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   records,retained,
   get gpuRecords(){return retained?retained.ordered:records;},
   poll(ms){
-   if(incremental){
+   if(incremental||sharpGpu){
     attributeChanges(observer.takeRecords());childChanges(children.takeRecords());
-    if(structureDirty)synchronize();
+    if(incremental&&structureDirty)synchronize();
    }
    // One subtree query replaces hundreds of per-source style flushes
    // after a click. Only animated scene records need fresh geometry.

@@ -144,14 +144,24 @@ export function createRetainedVertices(graph,packed){
   return {rebuild,data,ranges,changed:rebuild?slots.size:changed.length,vertexCount:data.length/sceneAtlasStride};
  }};
 }
-export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false}={}){
- const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false,failIfMajorPerformanceCaveat:sharpGpu&&!allowSoftwareGpu});
+// Probe accelerated capability before discovering hundreds of native
+// elements or constructing any optional retained texture. The exact same
+// context is subsequently used by the atlas; there is no extra GPU canvas.
+export function sceneGpuContext(canvas,{sharpGpu=false,allowSoftwareGpu=false}={}){
+ try{
+  const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false,failIfMajorPerformanceCaveat:sharpGpu&&!allowSoftwareGpu});
+  if(!gl)return null;
+  if(sharpGpu&&!allowSoftwareGpu){
+   const info=gl.getExtension('WEBGL_debug_renderer_info');
+   const name=String(info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER));
+   if(/swiftshader|llvmpipe|softpipe|basic render driver|software rasterizer/i.test(name))return null;
+  }
+  return gl;
+ }catch{return null;}
+}
+export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false}={},providedContext=null){
+ const gl=providedContext??sceneGpuContext(canvas,{sharpGpu,allowSoftwareGpu});
  if(!gl)return null;
- if(sharpGpu&&!allowSoftwareGpu){
-  const info=gl.getExtension('WEBGL_debug_renderer_info');
-  const name=String(info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER));
-  if(/swiftshader|llvmpipe|softpipe|basic render driver|software rasterizer/i.test(name))return null;
- }
  let prog,tex,buffer,vao,scratch=null,scratchPen=null;
  const dispose=()=>{
   if(buffer)gl.deleteBuffer(buffer);if(vao)gl.deleteVertexArray(vao);
