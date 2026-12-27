@@ -1,0 +1,56 @@
+name: Unified Windows Chrome formal presentation gate
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/unified-continuity-candidate]
+    paths: [.github/workflows/unified-windows-formal.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  windows-chrome:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 027bdad55b7390d5f34bc1f48a534446a85194c1
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage pinned integration baseline and combined candidate
+        run: |
+          (cd baseline && npm ci --ignore-scripts && python tools/build_site.py --output ../baseline-site)
+          (cd candidate && npm ci --ignore-scripts && python tools/build_site.py --output ../candidate-site)
+          python -c "import json; assert json.load(open('baseline-site/build-info.json'))['revision']=='ff01d6c0c9ad'"
+      - run: |
+          pip install -r candidate/requirements-dev.txt
+          python -m playwright install chrome
+      - name: Five matched cold/warm pairs and strict presentation gate
+        env:
+          MSYS2_ARG_CONV_EXCL: "*"
+        run: |
+          set -o pipefail
+          mkdir -p _validation
+          python candidate/tools/renderer_acceptance.py --baseline baseline-site --candidate candidate-site --baseline-shared --runs 5 --duration 10 --chrome-channel chrome --output _validation/windows | tee _validation/paired.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unified-windows-chrome-formal
+          path: _validation/
+          if-no-files-found: ignore

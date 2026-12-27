@@ -34,3 +34,34 @@ feature-probed [adaptive preview branch](https://github.com/Nate27624/Site/tree/
 tests a single preview link choosing CPU only for the measured partial
 context attributes, leaving native backing on Chrome. Do not declare
 cross-device release until verified on the same exact artifact.
+
+## Actual hosted Windows presentation breakthrough
+
+[Hosted Windows Chrome diagnostic run](https://github.com/Nate27624/Site/actions/runs/52037177471)
+completed two matched cold/warm pairs (8/8), exact baseline `ff01d6c0c9ad`
+and unified `5d946845d449` JS SHA-256
+`6374ec23fc2dde1d0dd1198c216d3d6ee694dec74c197bee069c92780b055b72`.
+Windows Server 2025, actual Chrome 159.0.8154.113, Microsoft Basic Render
+Driver, software compositor, 1536×791 CSS/DPR2.5. All interactions
+passed; no page or asset errors, no native fallbacks.
+
+| Build/cache | Ready ms | Moving FPS | Idle FPS | Idle p95 ms | Idle worst ms | Moving worst ms | Overlap FPS |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| baseline cold | 1196.00 | 60.02 | 47.05 | 42.30 | 85.84 | 25.14 | 56.85 |
+| baseline warm | 981.35 | 59.97 | 37.69 | 57.94 | 86.38 | 24.28 | 59.22 |
+| unified cold | 934.15 | 60.01 | 60.11 | 21.16 | 25.35 | 23.68 | 59.36 |
+| unified warm | 778.55 | 60.04 | 59.94 | 21.68 | 24.96 | 24.21 | 59.69 |
+
+Warm idle improved from ~38 to ~60 actual presented FPS, with idle
+tail latencies dropping sharply. Movement remains ~60; startup and
+overlap improved. Each candidate visit met all individual gate criteria
+except moving p95 21.49–22.27ms (limit 20ms); there were only two pairs,
+not the five required. The earlier pinned five-pair Windows study of
+`6fa8f5d50a72`→`ff01d6c0c9ad` had warm idle 22.53→26.78 FPS,
+so the latest combined candidate is a concrete measured improvement,
+not merely a different OS or browser. See
+[prior formal run](https://github.com/Nate27624/Site/actions/runs/52036367473).
+Do not relax the gate to turn this into a passing result. Run the
+new five-pair workflow against the exact unified bytes, and compare
+trace-free callback behavior separately to understand measurement
+overhead. No physical laptop verification or Pages deployment yet.
