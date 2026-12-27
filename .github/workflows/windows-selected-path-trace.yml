@@ -1,0 +1,68 @@
+name: Profile selected CPU renderer paths on hosted Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-selected-path-trace.yml']
+permissions:
+  contents: read
+jobs:
+  profile:
+    strategy:
+      fail-fast: false
+      matrix:
+        path: [native, retained]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+      PATH_MODE: ${{ matrix.path }}
+    steps:
+      - name: Preserve exact checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: research
+          ref: 5b5bafa53ca771a409390e494b44e7e324ef43be
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: cpu
+          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact preferred artifact
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+          (cd cpu && npm ci --ignore-scripts && python tools/build_site.py --output ../cpu-site) | tee _validation/build.log
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path('cpu-site');info=json.loads((root/'build-info.json').read_text())
+          assert info['revision']=='383e47980e0d' and hashlib.sha256((root/info['main']).read_bytes()).hexdigest()=='6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7',info
+          PY
+      - name: Actual trusted input with Chromium trace and JS self profile
+        run: |
+          set -eo pipefail
+          python diagnostics/tools/trace_selected_cpu_path.py --root cpu-site --mode "$PATH_MODE" --out _validation/trace 2>&1 | tee _validation/trace.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selected-cpu-trace-${{ matrix.path }}-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
