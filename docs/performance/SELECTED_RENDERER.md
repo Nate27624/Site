@@ -93,7 +93,9 @@ three ordinary moving pairs all improve throughput (median
 1.53→2.15/s), source uploads/draw 1,027,821→409,258, and
 activation 50.96→26.70 s. Two fixed-count pairs account for
 all 120 original source events each, with source-input p95
-992→488 ms. [Windows evidence](https://github.com/Nate27624/Site/actions/runs/52078959958).
+992→488 ms; producer drift was materially unequal, so this does not
+show isolated renderer latency. A calibrated repeat accepts only two
+of six pairs; no conclusive isolated latency claim. [Windows evidence](https://github.com/Nate27624/Site/actions/runs/52078959958).
 The actual Windows nested production/native fallback and forced
 WebGL2 routes pass. This is not hardware Intel FPS certification.
 
@@ -103,7 +105,10 @@ pass; full same-pose mean 1.3627/255 and 3.5023% >10, strict visual
 gate remains open. First visible player arrived much earlier on
 the Linux startup replay, but early-input source tails during load
 were worse in both cold/warm comparisons. The Windows-specific
-startup replay is being repeated with explicit failure evidence.
+startup replay found valid cold and warm pairs activating earlier with
+first player visible sooner, but multi-second callback gaps remain.
+The strict actual Windows frozen native/retained gate failed at both
+reported and compact DPI shapes; detailed foliage and monitor text soften.
 
 Keep this as the preferred ordinary-use test, not an automatic
 default or a physical-device performance claim. The clean branch
