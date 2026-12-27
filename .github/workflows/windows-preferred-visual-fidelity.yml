@@ -1,0 +1,78 @@
+name: Preferred renderer native-versus-retained visual review
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-preferred-visual-fidelity.yml']
+permissions:
+  contents: read
+jobs:
+  pixels:
+    strategy:
+      fail-fast: false
+      matrix:
+        shape: [windows, compact]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+      SHAPE: ${{ matrix.shape }}
+    steps:
+      - name: Preserve exact checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: research
+          ref: 2498989d3c56f0ffdbf1f19baff72f58b3449656
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: cpu
+          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact preferred artifact
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+          (cd cpu && npm ci --ignore-scripts && python tools/build_site.py --output ../cpu-site) | tee _validation/build.log
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path('cpu-site');info=json.loads((root/'build-info.json').read_text())
+          assert info['revision']=='383e47980e0d' and hashlib.sha256((root/info['main']).read_bytes()).hexdigest()=='6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7',info
+          PY
+      - name: Compare the same actual raster pose before and after safe native restoration
+        run: |
+          set -eo pipefail
+          if [ "$SHAPE" = windows ]; then shape=(1536 791); density=2.5; else shape=(1280 720); density=2; fi
+          python diagnostics/tools/compare_gpu_same_pose.py --root cpu-site --composite --query canvas2d=scene --viewport "${shape[@]}" --dpr "$density" --device-capture --chrome-channel chrome --output _validation/pixels > _validation/visual.log 2>&1
+          python research/tools/analyze_visual_registration.py --native _validation/pixels/native.png --candidate _validation/pixels/gpu.png --out _validation/localization.json --heatmap _validation/heatmap.png | tee _validation/localization.log
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          x=json.loads(Path('_validation/pixels/results.json').read_text())
+          print({k:x[k] for k in ('artifact','capture','mean_absolute','fraction_max_over_10','strict_visual_pass','after','errors')})
+          # Preserve the strict outcome truthfully: these are diagnostic
+          # scenes and cannot by themselves authorize a release.
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preferred-visual-${{ matrix.shape }}-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
