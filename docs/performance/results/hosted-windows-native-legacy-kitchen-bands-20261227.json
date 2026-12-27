@@ -1,0 +1,2647 @@
+{
+  "artifact": {
+    "revision": "e48ddd3732e8",
+    "main": "src/app/main.e48ddd3732e8.js",
+    "style": "src/styles/site.e48ddd3732e8.css",
+    "main_sha256": "3818c29e7269dd859c8da089c992381417cff35cad22a907e47fcadc753a4b1d",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "physicalDeviceVerified": false,
+  "mode": "native-fallback",
+  "rootZ": "120",
+  "rootTransform": "matrix(1, 0, 0, 1, 0, 0)",
+  "box": [
+    479.90625,
+    389.0625
+  ],
+  "rows": [
+    {
+      "id": "root-child-0",
+      "i": 0,
+      "z": 0,
+      "kind": "CANVAS",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        0,
+        0,
+        479.90625,
+        389.0625
+      ],
+      "pixels": 657000
+    },
+    {
+      "id": "roof-trees",
+      "i": 1,
+      "z": 1,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        111.4375,
+        4.78125,
+        219.140625,
+        87.375
+      ],
+      "pixels": 31310
+    },
+    {
+      "id": "rear-fence",
+      "i": 2,
+      "z": 2,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        333.265625,
+        43.6875,
+        451.640625,
+        84.1875
+      ],
+      "pixels": 16872
+    },
+    {
+      "id": "solar-hut",
+      "i": 3,
+      "z": 3,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        215.421875,
+        31.4375,
+        328.453125,
+        93.78125
+      ],
+      "pixels": 24804
+    },
+    {
+      "id": "solar-roof",
+      "i": 4,
+      "z": 4,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        207.421875,
+        11.1875,
+        338.0625,
+        65.546875
+      ],
+      "pixels": 24990
+    },
+    {
+      "id": "solar-panel",
+      "i": 5,
+      "z": 5,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        234.609375,
+        13.3125,
+        332.71875,
+        58.078125
+      ],
+      "pixels": 15456
+    },
+    {
+      "id": "beacon-tower",
+      "i": 6,
+      "z": 6,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        335.390625,
+        22.90625,
+        374.84375,
+        81.53125
+      ],
+      "pixels": 8140
+    },
+    {
+      "id": "beacon-light",
+      "i": 7,
+      "z": 7,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        350.859375,
+        2.125,
+        363.65625,
+        25.03125
+      ],
+      "pixels": 1032
+    },
+    {
+      "id": "beacon-light",
+      "i": 8,
+      "z": 7,
+      "kind": "CANVAS",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        343.390625,
+        -6.390625,
+        371.109375,
+        21.3125
+      ],
+      "pixels": 2704
+    },
+    {
+      "id": "roof-fence",
+      "i": 9,
+      "z": 8,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        177.03125,
+        59.6875,
+        337.53125,
+        96.984375
+      ],
+      "pixels": 21070
+    },
+    {
+      "id": "dish-base",
+      "i": 10,
+      "z": 9,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        392.984375,
+        53.28125,
+        417.5,
+        83.65625
+      ],
+      "pixels": 2622
+    },
+    {
+      "id": "satellite-dish",
+      "i": 11,
+      "z": 10,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        384.984375,
+        12.25,
+        434.03125,
+        56.484375
+      ],
+      "pixels": 7636
+    },
+    {
+      "id": "satellite-dish",
+      "i": 12,
+      "z": 10,
+      "kind": "CANVAS",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        356.71875,
+        -15.984375,
+        450.5625,
+        67.6875
+      ],
+      "pixels": 27632
+    },
+    {
+      "id": "dish-receiver",
+      "i": 13,
+      "z": 11,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        400.453125,
+        7.984375,
+        429.234375,
+        41.546875
+      ],
+      "pixels": 3402
+    },
+    {
+      "id": "roof-stairs",
+      "i": 14,
+      "z": 12,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        51.1875,
+        86.859375,
+        118.90625,
+        181.71875
+      ],
+      "pixels": 22606
+    },
+    {
+      "id": "stair-lantern",
+      "i": 15,
+      "z": 13,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        91.703125,
+        137.5,
+        111.421875,
+        174.265625
+      ],
+      "pixels": 2553
+    },
+    {
+      "id": "stair-lantern",
+      "i": 16,
+      "z": 13,
+      "kind": "CANVAS",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        67.71875,
+        129.5,
+        134.890625,
+        196.640625
+      ],
+      "pixels": 15876
+    },
+    {
+      "id": "left-roof-garden",
+      "i": 18,
+      "z": 15,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        105.03125,
+        43.15625,
+        184.46875,
+        133.21875
+      ],
+      "pixels": 25181
+    },
+    {
+      "id": "left-wisteria-long",
+      "i": 22,
+      "z": 18,
+      "kind": "CANVAS",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        118.375,
+        101.25,
+        174.359375,
+        183.84375
+      ],
+      "pixels": 16275
+    },
+    {
+      "id": "window",
+      "i": 25,
+      "z": 21,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 24442
+    },
+    {
+      "id": "window-glass",
+      "i": 26,
+      "z": 22,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 9685
+    },
+    {
+      "id": "awning-support",
+      "i": 27,
+      "z": 23,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 7371
+    },
+    {
+      "id": "striped-awning",
+      "i": 28,
+      "z": 24,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 46786
+    },
+    {
+      "id": "striped-awning",
+      "i": 29,
+      "z": 24,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 56440
+    },
+    {
+      "id": "portal-arch",
+      "i": 30,
+      "z": 25,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        350.328125,
+        167.875,
+        434.03125,
+        296.84375
+      ],
+      "pixels": 37994
+    },
+    {
+      "id": "portal-vortex",
+      "i": 31,
+      "z": 26,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        360.453125,
+        183.328125,
+        424.96875,
+        304.296875
+      ],
+      "pixels": 27467
+    },
+    {
+      "id": "portal-vortex",
+      "i": 32,
+      "z": 26,
+      "kind": "CANVAS",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        339.125,
+        158.28125,
+        437.765625,
+        318.15625
+      ],
+      "pixels": 55500
+    },
+    {
+      "id": "portal-sconce",
+      "i": 33,
+      "z": 27,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        380.1875,
+        125.765625,
+        421.765625,
+        166.265625
+      ],
+      "pixels": 5928
+    },
+    {
+      "id": "portal-globe",
+      "i": 34,
+      "z": 28,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        381.78125,
+        138.5625,
+        405.234375,
+        165.203125
+      ],
+      "pixels": 2200
+    },
+    {
+      "id": "portal-globe",
+      "i": 35,
+      "z": 28,
+      "kind": "CANVAS",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        348.71875,
+        106.578125,
+        439.359375,
+        197.171875
+      ],
+      "pixels": 28900
+    },
+    {
+      "id": "wall-lantern",
+      "i": 36,
+      "z": 29,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        445.234375,
+        155.625,
+        467.09375,
+        192.921875
+      ],
+      "pixels": 2870
+    },
+    {
+      "id": "wall-lantern",
+      "i": 37,
+      "z": 29,
+      "kind": "CANVAS",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        417.515625,
+        140.15625,
+        494.296875,
+        216.890625
+      ],
+      "pixels": 20736
+    },
+    {
+      "id": "golden-fern",
+      "i": 39,
+      "z": 31,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        359.921875,
+        47.421875,
+        395.640625,
+        90.578125
+      ],
+      "pixels": 5427
+    },
+    {
+      "id": "right-wisteria-tail",
+      "i": 42,
+      "z": 33,
+      "kind": "CANVAS",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        317.265625,
+        123.109375,
+        373.25,
+        205.703125
+      ],
+      "pixels": 16275
+    },
+    {
+      "id": "grandfather-clock",
+      "i": 43,
+      "z": 34,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        439.90625,
+        195.0625,
+        477.21875,
+        296.3125
+      ],
+      "pixels": 13300
+    },
+    {
+      "id": "clock-face",
+      "i": 44,
+      "z": 35,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        454.84375,
+        208.375,
+        469.765625,
+        229.6875
+      ],
+      "pixels": 1120
+    },
+    {
+      "id": "clock-face",
+      "i": 45,
+      "z": 35,
+      "kind": "CANVAS",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        453.234375,
+        206.78125,
+        471.359375,
+        231.296875
+      ],
+      "pixels": 1564
+    },
+    {
+      "id": "clock-hour-hand",
+      "i": 46,
+      "z": 36,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "0",
+      "box": [
+        460.171875,
+        214.25,
+        462.296875,
+        220.640625
+      ],
+      "pixels": 48
+    },
+    {
+      "id": "clock-minute-hand",
+      "i": 47,
+      "z": 37,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "0",
+      "box": [
+        461.234375,
+        212.640625,
+        465.5,
+        220.625
+      ],
+      "pixels": 120
+    },
+    {
+      "id": "clock-pendulum",
+      "i": 48,
+      "z": 38,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        453.66009521484375,
+        232.9842529296875,
+        465.48455810546875,
+        260.3442077636719
+      ],
+      "pixels": 900
+    },
+    {
+      "id": "clock-left-weight",
+      "i": 49,
+      "z": 39,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        454.296875,
+        234.5,
+        459.625,
+        248.875
+      ],
+      "pixels": 270
+    },
+    {
+      "id": "clock-right-weight",
+      "i": 50,
+      "z": 40,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        462.828125,
+        232.890625,
+        468.15625,
+        246.734375
+      ],
+      "pixels": 260
+    },
+    {
+      "id": "pan-rack",
+      "i": 51,
+      "z": 41,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 2816
+    },
+    {
+      "id": "small-skillet",
+      "i": 52,
+      "z": 42,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 1767
+    },
+    {
+      "id": "black-skillet",
+      "i": 53,
+      "z": 43,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 4732
+    },
+    {
+      "id": "copper-skillet",
+      "i": 54,
+      "z": 44,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 1288
+    },
+    {
+      "id": "brass-skillet",
+      "i": 55,
+      "z": 45,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 4272
+    },
+    {
+      "id": "chime-frame",
+      "i": 56,
+      "z": 46,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 4473
+    },
+    {
+      "id": "brass-bell",
+      "i": 57,
+      "z": 47,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 1260
+    },
+    {
+      "id": "left-wall-light",
+      "i": 58,
+      "z": 48,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 960
+    },
+    {
+      "id": "left-wall-light",
+      "i": 59,
+      "z": 48,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 9604
+    },
+    {
+      "id": "shelf-lamp",
+      "i": 60,
+      "z": 49,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 1505
+    },
+    {
+      "id": "shelf-lamp",
+      "i": 61,
+      "z": 49,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 10404
+    },
+    {
+      "id": "range-light",
+      "i": 62,
+      "z": 50,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 5974
+    },
+    {
+      "id": "range-light",
+      "i": 63,
+      "z": 50,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 30976
+    },
+    {
+      "id": "pull-chain",
+      "i": 64,
+      "z": 51,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 261
+    },
+    {
+      "id": "upper-shelf",
+      "i": 65,
+      "z": 52,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 3286
+    },
+    {
+      "id": "lower-shelf",
+      "i": 66,
+      "z": 53,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 3038
+    },
+    {
+      "id": "shelf-bracket",
+      "i": 67,
+      "z": 54,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 950
+    },
+    {
+      "id": "coffee-press",
+      "i": 68,
+      "z": 55,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 1410
+    },
+    {
+      "id": "shelf-sack",
+      "i": 69,
+      "z": 56,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 713
+    },
+    {
+      "id": "shelf-tin",
+      "i": 70,
+      "z": 57,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 594
+    },
+    {
+      "id": "spice-bottle",
+      "i": 71,
+      "z": 58,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 744
+    },
+    {
+      "id": "blue-tin",
+      "i": 72,
+      "z": 59,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 468
+    },
+    {
+      "id": "white-tin",
+      "i": 73,
+      "z": 60,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 450
+    },
+    {
+      "id": "brown-tin",
+      "i": 74,
+      "z": 61,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 459
+    },
+    {
+      "id": "fridge",
+      "i": 75,
+      "z": 62,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 16677
+    },
+    {
+      "id": "fridge",
+      "i": 76,
+      "z": 62,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 34216
+    },
+    {
+      "id": "fridge-left-door",
+      "i": 77,
+      "z": 63,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 3816
+    },
+    {
+      "id": "fridge-right-door",
+      "i": 78,
+      "z": 64,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 4173
+    },
+    {
+      "id": "fridge-freezer",
+      "i": 79,
+      "z": 65,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 6068
+    },
+    {
+      "id": "fridge-left-display",
+      "i": 80,
+      "z": 66,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 897
+    },
+    {
+      "id": "fridge-right-display",
+      "i": 81,
+      "z": 67,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 828
+    },
+    {
+      "id": "fridge-note",
+      "i": 82,
+      "z": 68,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 351
+    },
+    {
+      "id": "fridge-red-jar",
+      "i": 83,
+      "z": 69,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 522
+    },
+    {
+      "id": "fridge-green-jar",
+      "i": 84,
+      "z": 70,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 528
+    },
+    {
+      "id": "fridge-canister",
+      "i": 85,
+      "z": 71,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 648
+    },
+    {
+      "id": "side-shelf-1",
+      "i": 86,
+      "z": 72,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 507
+    },
+    {
+      "id": "side-shelf-2",
+      "i": 87,
+      "z": 73,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 507
+    },
+    {
+      "id": "side-shelf-3",
+      "i": 88,
+      "z": 74,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 507
+    },
+    {
+      "id": "side-pepper",
+      "i": 89,
+      "z": 75,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 336
+    },
+    {
+      "id": "side-cinnamon",
+      "i": 90,
+      "z": 76,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 390
+    },
+    {
+      "id": "side-salt",
+      "i": 91,
+      "z": 77,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 240
+    },
+    {
+      "id": "side-coffee",
+      "i": 92,
+      "z": 78,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 672
+    },
+    {
+      "id": "side-tea",
+      "i": 93,
+      "z": 79,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 220
+    },
+    {
+      "id": "tea-cart",
+      "i": 94,
+      "z": 80,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 6450
+    },
+    {
+      "id": "cart-drawer",
+      "i": 95,
+      "z": 81,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 980
+    },
+    {
+      "id": "cart-tin",
+      "i": 96,
+      "z": 82,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 483
+    },
+    {
+      "id": "espresso-cup",
+      "i": 97,
+      "z": 83,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 196
+    },
+    {
+      "id": "tea-mug",
+      "i": 98,
+      "z": 84,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 546
+    },
+    {
+      "id": "plant-pot",
+      "i": 99,
+      "z": 85,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 2652
+    },
+    {
+      "id": "plant-leaves",
+      "i": 100,
+      "z": 86,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 6290
+    },
+    {
+      "id": "counter",
+      "i": 101,
+      "z": 87,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 17490
+    },
+    {
+      "id": "counter-drawer",
+      "i": 102,
+      "z": 88,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 1450
+    },
+    {
+      "id": "toaster",
+      "i": 103,
+      "z": 89,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 4380
+    },
+    {
+      "id": "toast",
+      "i": 104,
+      "z": 90,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 494
+    },
+    {
+      "id": "toast",
+      "i": 105,
+      "z": 90,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 6440
+    },
+    {
+      "id": "sugar-jar",
+      "i": 106,
+      "z": 91,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 1008
+    },
+    {
+      "id": "flour-jar",
+      "i": 107,
+      "z": 92,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 1560
+    },
+    {
+      "id": "small-milk-tin",
+      "i": 108,
+      "z": 93,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 527
+    },
+    {
+      "id": "stove",
+      "i": 109,
+      "z": 94,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 11781
+    },
+    {
+      "id": "oven-window",
+      "i": 110,
+      "z": 95,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 3604
+    },
+    {
+      "id": "burner",
+      "i": 111,
+      "z": 96,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 1598
+    },
+    {
+      "id": "chef-left-boot",
+      "i": 112,
+      "z": 97,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 798
+    },
+    {
+      "id": "chef-right-boot",
+      "i": 113,
+      "z": 98,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 720
+    },
+    {
+      "id": "chef-body",
+      "i": 114,
+      "z": 99,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 4960
+    },
+    {
+      "id": "chef-apron",
+      "i": 115,
+      "z": 100,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 3240
+    },
+    {
+      "id": "chef-far-arm",
+      "i": 116,
+      "z": 101,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 620
+    },
+    {
+      "id": "chef-far-hand",
+      "i": 117,
+      "z": 102,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 754
+    },
+    {
+      "id": "chef-far-hand",
+      "i": 118,
+      "z": 102,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 15276
+    },
+    {
+      "id": "chef-head",
+      "i": 119,
+      "z": 103,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 5704
+    },
+    {
+      "id": "chef-ear",
+      "i": 120,
+      "z": 104,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 572
+    },
+    {
+      "id": "chef-visor",
+      "i": 121,
+      "z": 105,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 2009
+    },
+    {
+      "id": "chef-left-eye",
+      "i": 122,
+      "z": 106,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 192
+    },
+    {
+      "id": "chef-right-eye",
+      "i": 123,
+      "z": 107,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 192
+    },
+    {
+      "id": "chef-smile",
+      "i": 124,
+      "z": 108,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 150
+    },
+    {
+      "id": "chef-hat",
+      "i": 125,
+      "z": 109,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 4510
+    },
+    {
+      "id": "chef-near-arm",
+      "i": 126,
+      "z": 110,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 1056
+    },
+    {
+      "id": "chef-utensil",
+      "i": 127,
+      "z": 111,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 253
+    },
+    {
+      "id": "chef-near-hand",
+      "i": 128,
+      "z": 112,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 391
+    },
+    {
+      "id": "soup-pot",
+      "i": 129,
+      "z": 113,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 3784
+    },
+    {
+      "id": "soup-surface",
+      "i": 130,
+      "z": 114,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 992
+    },
+    {
+      "id": "soup-surface",
+      "i": 131,
+      "z": 114,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 10400
+    },
+    {
+      "id": "steam",
+      "i": 132,
+      "z": 115,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 3213
+    },
+    {
+      "id": "rail-spindle-1",
+      "i": 133,
+      "z": 116,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 884
+    },
+    {
+      "id": "rail-spindle-2",
+      "i": 134,
+      "z": 117,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 780
+    },
+    {
+      "id": "rail-spindle-3",
+      "i": 135,
+      "z": 118,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 882
+    },
+    {
+      "id": "rail-spindle-4",
+      "i": 136,
+      "z": 119,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 870
+    },
+    {
+      "id": "rail-spindle-5",
+      "i": 137,
+      "z": 120,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 930
+    },
+    {
+      "id": "rail-spindle-6",
+      "i": 138,
+      "z": 121,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 910
+    },
+    {
+      "id": "rail-lower-left",
+      "i": 139,
+      "z": 122,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 11343
+    },
+    {
+      "id": "rail-lower-right",
+      "i": 140,
+      "z": 123,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 12285
+    },
+    {
+      "id": "rail-top-left",
+      "i": 141,
+      "z": 124,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 13731
+    },
+    {
+      "id": "rail-top-right",
+      "i": 142,
+      "z": 125,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 13950
+    },
+    {
+      "id": "post-left",
+      "i": 143,
+      "z": 126,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 3434
+    },
+    {
+      "id": "post-corner",
+      "i": 144,
+      "z": 127,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 3604
+    },
+    {
+      "id": "post-right",
+      "i": 145,
+      "z": 128,
+      "kind": "CANVAS",
+      "renderable": false,
+      "safe": false,
+      "hidden": true,
+      "opacity": "1",
+      "box": [
+        -176.109375,
+        -48.640625,
+        -176.109375,
+        -48.640625
+      ],
+      "pixels": 3434
+    },
+    {
+      "id": "arched-kitchen",
+      "i": 146,
+      "z": 240,
+      "kind": "DIV",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        12.15625,
+        90.140625,
+        345.296875,
+        344.34375
+      ],
+      "pixels": 0
+    },
+    {
+      "id": "left-trailing-ivy",
+      "i": 17,
+      "z": 250,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        111.4375,
+        114.578125,
+        131.6875,
+        163.609375
+      ],
+      "pixels": 3496
+    },
+    {
+      "id": "left-wisteria-crown",
+      "i": 19,
+      "z": 250,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        106.640625,
+        47.421875,
+        169.546875,
+        84.1875
+      ],
+      "pixels": 8142
+    },
+    {
+      "id": "left-wisteria-short",
+      "i": 20,
+      "z": 250,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        114.6624755859375,
+        68.05870056152344,
+        134.84542846679688,
+        121.69027709960938
+      ],
+      "pixels": 3600
+    },
+    {
+      "id": "left-wisteria-long",
+      "i": 21,
+      "z": 250,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        135.42636108398438,
+        65.38288116455078,
+        160.78411865234375,
+        142.38214111328125
+      ],
+      "pixels": 6624
+    },
+    {
+      "id": "ledge-garden",
+      "i": 23,
+      "z": 250,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        14.921875,
+        173.203125,
+        86.359375,
+        229.6875
+      ],
+      "pixels": 14204
+    },
+    {
+      "id": "ledge-flowers",
+      "i": 24,
+      "z": 250,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        14.921875,
+        163.078125,
+        62.375,
+        191.3125
+      ],
+      "pixels": 4717
+    },
+    {
+      "id": "right-ivy",
+      "i": 38,
+      "z": 250,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        263.40625,
+        60.75,
+        411.640625,
+        191.3125
+      ],
+      "pixels": 68110
+    },
+    {
+      "id": "right-wisteria-crown",
+      "i": 40,
+      "z": 250,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": true,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        302.859375,
+        62.875,
+        362.578125,
+        99.109375
+      ],
+      "pixels": 7616
+    },
+    {
+      "id": "right-wisteria-tail",
+      "i": 41,
+      "z": 250,
+      "kind": "IMG",
+      "renderable": true,
+      "safe": false,
+      "hidden": false,
+      "opacity": "1",
+      "box": [
+        330.0284729003906,
+        80.87666320800781,
+        356.3616943359375,
+        161.0478515625
+      ],
+      "pixels": 7200
+    }
+  ],
+  "strictContiguousRuns": [
+    {
+      "ids": [
+        "roof-trees",
+        "rear-fence",
+        "solar-hut",
+        "solar-roof",
+        "solar-panel",
+        "beacon-tower",
+        "beacon-light"
+      ],
+      "box": [
+        111.4375,
+        2.125,
+        451.640625,
+        93.78125
+      ],
+      "unionCssPixels": 31181.74267578125,
+      "sumCssPixels": 34836.12255859375,
+      "sourcePixels": 122604
+    },
+    {
+      "ids": [
+        "roof-fence",
+        "dish-base"
+      ],
+      "box": [
+        177.03125,
+        53.28125,
+        417.5,
+        96.984375
+      ],
+      "unionCssPixels": 10509.23583984375,
+      "sumCssPixels": 6730.810546875,
+      "sourcePixels": 23692
+    },
+    {
+      "ids": [
+        "roof-stairs",
+        "stair-lantern"
+      ],
+      "box": [
+        51.1875,
+        86.859375,
+        118.90625,
+        181.71875
+      ],
+      "unionCssPixels": 6423.75830078125,
+      "sumCssPixels": 7148.73046875,
+      "sourcePixels": 25159
+    },
+    {
+      "ids": [
+        "portal-sconce",
+        "portal-globe"
+      ],
+      "box": [
+        380.1875,
+        125.765625,
+        421.765625,
+        166.265625
+      ],
+      "unionCssPixels": 1683.9140625,
+      "sumCssPixels": 2308.719970703125,
+      "sourcePixels": 8128
+    },
+    {
+      "ids": [
+        "grandfather-clock",
+        "clock-face"
+      ],
+      "box": [
+        439.90625,
+        195.0625,
+        477.21875,
+        296.3125
+      ],
+      "unionCssPixels": 3777.890625,
+      "sumCssPixels": 4095.9130859375,
+      "sourcePixels": 14420
+    },
+    {
+      "ids": [
+        "clock-left-weight",
+        "clock-right-weight"
+      ],
+      "box": [
+        454.296875,
+        232.890625,
+        468.15625,
+        248.875
+      ],
+      "unionCssPixels": 221.533447265625,
+      "sumCssPixels": 150.35302734375,
+      "sourcePixels": 530
+    },
+    {
+      "ids": [
+        "left-trailing-ivy",
+        "left-wisteria-crown"
+      ],
+      "box": [
+        106.640625,
+        47.421875,
+        169.546875,
+        163.609375
+      ],
+      "unionCssPixels": 7308.919921875,
+      "sumCssPixels": 3305.67041015625,
+      "sourcePixels": 11638
+    },
+    {
+      "ids": [
+        "ledge-garden",
+        "ledge-flowers"
+      ],
+      "box": [
+        14.921875,
+        163.078125,
+        86.359375,
+        229.6875
+      ],
+      "unionCssPixels": 4758.4072265625,
+      "sumCssPixels": 5374.911865234375,
+      "sourcePixels": 18921
+    }
+  ],
+  "potentialSaves": 13,
+  "renderable": 47
+}

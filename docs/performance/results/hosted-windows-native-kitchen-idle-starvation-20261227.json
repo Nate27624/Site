@@ -1,0 +1,224 @@
+{
+  "physicalDeviceVerified": false,
+  "faultInjection": true,
+  "samples": [
+    {
+      "role": "baseline",
+      "artifact": {
+        "revision": "aa7c13f453fd",
+        "main": "src/app/main.aa7c13f453fd.js",
+        "style": "src/styles/site.aa7c13f453fd.css",
+        "main_sha256": "8e33295f99d8c3f299f6ef5f1417c4549bb803137f8354c7788c00cfdae51d21",
+        "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+      },
+      "errors": [],
+      "shortDeadlines": {
+        "mode": "native-fallback",
+        "kitchen": "settling",
+        "progress": {
+          "total": 36,
+          "converted": 1,
+          "skipped": 0,
+          "packed": 0,
+          "encoded": 1,
+          "timing": {
+            "start": 2888.4000000000233,
+            "packMs": 47,
+            "idleMs": 4299.100000000093,
+            "idleCalls": 60,
+            "encodeMs": 136.20000000006985,
+            "decodeMs": 2.199999999953434,
+            "swapMs": 0.2999999999301508,
+            "finishedMs": 0
+          }
+        },
+        "injected": 66,
+        "pointer": true,
+        "revision": "aa7c13f453fd"
+      },
+      "movingStart": {
+        "mode": "native-fallback",
+        "kitchen": "settling",
+        "progress": {
+          "total": 36,
+          "converted": 1,
+          "skipped": 0,
+          "packed": 0,
+          "encoded": 1,
+          "timing": {
+            "start": 2888.4000000000233,
+            "packMs": 47,
+            "idleMs": 4299.100000000093,
+            "idleCalls": 60,
+            "encodeMs": 136.20000000006985,
+            "decodeMs": 2.199999999953434,
+            "swapMs": 0.2999999999301508,
+            "finishedMs": 0
+          }
+        },
+        "injected": 66,
+        "pointer": true,
+        "revision": "aa7c13f453fd"
+      },
+      "movingEnd": {
+        "mode": "native-fallback",
+        "kitchen": "settling",
+        "progress": {
+          "total": 36,
+          "converted": 1,
+          "skipped": 0,
+          "packed": 0,
+          "encoded": 1,
+          "timing": {
+            "start": 2888.4000000000233,
+            "packMs": 47,
+            "idleMs": 6398.600000000093,
+            "idleCalls": 62,
+            "encodeMs": 136.20000000006985,
+            "decodeMs": 2.199999999953434,
+            "swapMs": 0.2999999999301508,
+            "finishedMs": 0
+          }
+        },
+        "injected": 70,
+        "pointer": true,
+        "revision": "aa7c13f453fd"
+      },
+      "settled": {
+        "mode": "native-fallback",
+        "kitchen": "settled",
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1,
+          "timing": {
+            "start": 2888.4000000000233,
+            "packMs": 47,
+            "idleMs": 17957.90000000014,
+            "idleCalls": 162,
+            "encodeMs": 136.20000000006985,
+            "decodeMs": 49.69999999960419,
+            "swapMs": 6.7000000001862645,
+            "finishedMs": 18219.29999999993
+          }
+        },
+        "injected": 70,
+        "pointer": true,
+        "revision": "aa7c13f453fd"
+      }
+    },
+    {
+      "role": "candidate",
+      "artifact": {
+        "revision": "e5f8b7fef63e",
+        "main": "src/app/main.e5f8b7fef63e.js",
+        "style": "src/styles/site.e5f8b7fef63e.css",
+        "main_sha256": "589ae1fba3781a17006d8ebf7f8511af491b81a6c994e81d465332c0407e1102",
+        "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+      },
+      "errors": [],
+      "shortDeadlines": {
+        "mode": "native-fallback",
+        "kitchen": "settling",
+        "progress": {
+          "total": 36,
+          "converted": 10,
+          "skipped": 0,
+          "packed": 9,
+          "encoded": 1,
+          "timing": {
+            "start": 1497,
+            "packMs": 48.09999999997672,
+            "idleMs": 4635.59999999986,
+            "idleCalls": 56,
+            "preparedBackstops": 3,
+            "encodeMs": 18.199999999953434,
+            "decodeMs": 29.199999999720603,
+            "swapMs": 2.0000000002328306,
+            "finishedMs": 0
+          }
+        },
+        "injected": 62,
+        "pointer": true,
+        "revision": "e5f8b7fef63e"
+      },
+      "movingStart": {
+        "mode": "native-fallback",
+        "kitchen": "settling",
+        "progress": {
+          "total": 36,
+          "converted": 10,
+          "skipped": 0,
+          "packed": 9,
+          "encoded": 1,
+          "timing": {
+            "start": 1497,
+            "packMs": 48.09999999997672,
+            "idleMs": 4635.59999999986,
+            "idleCalls": 56,
+            "preparedBackstops": 3,
+            "encodeMs": 18.199999999953434,
+            "decodeMs": 29.199999999720603,
+            "swapMs": 2.0000000002328306,
+            "finishedMs": 0
+          }
+        },
+        "injected": 62,
+        "pointer": true,
+        "revision": "e5f8b7fef63e"
+      },
+      "movingEnd": {
+        "mode": "native-fallback",
+        "kitchen": "settling",
+        "progress": {
+          "total": 36,
+          "converted": 10,
+          "skipped": 0,
+          "packed": 9,
+          "encoded": 1,
+          "timing": {
+            "start": 1497,
+            "packMs": 48.09999999997672,
+            "idleMs": 6936.499999999884,
+            "idleCalls": 66,
+            "preparedBackstops": 3,
+            "encodeMs": 18.199999999953434,
+            "decodeMs": 29.199999999720603,
+            "swapMs": 2.0000000002328306,
+            "finishedMs": 0
+          }
+        },
+        "injected": 77,
+        "pointer": true,
+        "revision": "e5f8b7fef63e"
+      },
+      "settled": {
+        "mode": "native-fallback",
+        "kitchen": "settled",
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1,
+          "timing": {
+            "start": 1497,
+            "packMs": 48.09999999997672,
+            "idleMs": 12200.299999999814,
+            "idleCalls": 117,
+            "preparedBackstops": 4,
+            "encodeMs": 18.199999999953434,
+            "decodeMs": 78.89999999990687,
+            "swapMs": 7.700000000419095,
+            "finishedMs": 12373.399999999907
+          }
+        },
+        "injected": 77,
+        "pointer": true,
+        "revision": "e5f8b7fef63e"
+      }
+    }
+  ]
+}

@@ -327,3 +327,41 @@ suspension under real trusted movement and eventual exact conversion.
 This is a fault-injection safety test, not an ordinary benchmark.
 Raw ZIP 17986699592 SHA256
 `fbcae14fcc173091adc6e8a69102016981524818758faf67e385b856e8a742a4`.
+
+### Short-deadline fault injection succeeds; clean combined qualification
+
+[Run 52141729004](https://github.com/Nate27624/Site/actions/runs/52141729004)
+actually injected repeated zero-budget idle callbacks after the one
+native encode. Baseline remained at one decoded piece, candidate
+converted ten (nine prepared, three backstop grants) after 4.2 seconds.
+Both made no subsequent conversions during 2.5 seconds of trusted
+pointer motion; pointer stayed visible. Restoring normal deadlines
+settled all 36 pieces on both, 35 packed, one encoded, zero skipped
+or errors. This establishes targeted starvation resilience, not the
+natural prevalence or a general speed gain. Raw ZIP 17988328142
+SHA256 `e025d6b698305b491027aaea9411fb7851ca26dc0a58bd4806a6e1896617ce53`.
+Clean combined lab `1e24d710546a` removes only instrumentation
+from the startup-policy change and uses the exact qualified bistro
+parent. Lint and 73/73 units passed; actual fault plus paired ordinary
+native/bistro routes started. Do not supersede the qualified
+candidate without equivalent visual/interaction and workload evidence.
+
+### Nested legacy kitchen static sources: a distinct opportunity
+
+[Run 52141937301](https://github.com/Nate27624/Site/actions/runs/52141937301)
+observed 47 renderable children inside the native kitchen's single
+root stacking context, beyond the separate coherent bistro. Strict
+contiguous static runs could save 13 source surfaces; rejecting
+sparse union boxes ratio >1.15 leaves five bounded runs and 10
+potential savings (roof seven→one; stairs, portal, clock, ledge pairs).
+No global order change, hidden/animated/unsupported siblings always
+barriers. Isolated prototype `48204353bb72` uses exact source art,
+immutable run registration and one-shot native-only presentation
+after settlement; never active retained GPU, no per-frame sampling
+or new animation loop, editor/layout/source changes restore originals.
+Original bistro/atlas art sources are byte-identical and bake
+provenance passed. The additional `measure=legacy-bands` opt-in is
+required; no production change. Lint and 74/74 units passed, actual
+device screenshot fidelity/dish/editor and matched same-host workload
+queued. Raw inventory 17989600499 SHA256
+`1748a0c7f6648899f9f87b19f810fbde4ec4b26a4dcb89246a88dc4a44f9a31e`.
