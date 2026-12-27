@@ -1,0 +1,618 @@
+{
+  "group": "unit",
+  "shard": "1/1",
+  "planned": [
+    "adaptive-context.mjs",
+    "alpha-plane-policy.mjs",
+    "art-preload.mjs",
+    "atlas-integrity.mjs",
+    "atlas-unpack-state.mjs",
+    "authored-lounge.cjs",
+    "bistro-composite-plan.mjs",
+    "bistro-pan-coverage.mjs",
+    "build-input-integrity.mjs",
+    "canvas-context-policy.mjs",
+    "cat-sleep.mjs",
+    "contact-query.mjs",
+    "contact-region.mjs",
+    "cushion-exit.mjs",
+    "deck-stone-texture.mjs",
+    "depth-detail.cjs",
+    "depth-mask-rectangles.mjs",
+    "depth-pose-cache.mjs",
+    "device-measurement.mjs",
+    "direct-composite.mjs",
+    "direct-room-motion.mjs",
+    "direct-room-node.mjs",
+    "dome-crown-warp.mjs",
+    "engine-foundation.mjs",
+    "frame-dispatcher.mjs",
+    "furniture-catalog.mjs",
+    "host-crop.mjs",
+    "idle-paint-policy.mjs",
+    "kitchen-presentation-policy.mjs",
+    "koi-motion.mjs",
+    "observatory-room-boundary.mjs",
+    "paint-scheduler.mjs",
+    "player-facing.mjs",
+    "player-scene-contacts.mjs",
+    "player-trails.mjs",
+    "pond-hit-mask.mjs",
+    "pond-surface-motion.mjs",
+    "prepared-hit-alpha.mjs",
+    "priming-policy.mjs",
+    "printer-state.mjs",
+    "render-profile.mjs",
+    "retained-primary-paint.mjs",
+    "retained-scene.mjs",
+    "room-clock.mjs",
+    "room-drawing.mjs",
+    "room-frame-loop.mjs",
+    "room-hit-testing.mjs",
+    "room-startup-dependencies.mjs",
+    "rotated-registration.mjs",
+    "runtime-options.mjs",
+    "scene-geometry.mjs",
+    "scene-layout-model.mjs",
+    "scene-route.cjs",
+    "scene-v2-cache.mjs",
+    "scene-v2-input-budget.mjs",
+    "scene-v2-raster-budget.mjs",
+    "seat-layout.mjs",
+    "shadow-crop.mjs",
+    "sharp-gpu-source-effects.mjs",
+    "sharp-world-raster.mjs",
+    "sprite-extraction.cjs",
+    "structural-regions.cjs",
+    "surface-presentation.mjs",
+    "test_deck_bake_integrity.py",
+    "test_grade_device.py",
+    "test_prepared_cutout_integrity.py",
+    "test_renderer_acceptance_metrics.py",
+    "test_renderer_touch_gate.py",
+    "test_waterfall_manifest_paths.py",
+    "visual-paint-signal.mjs",
+    "visual-registry.mjs",
+    "waterfall-geometry.mjs",
+    "workstation-parts.cjs"
+  ],
+  "source_fingerprint": "cd4761a7fa81e4783d360976d707246fb938f1e476e089dd75f93682843ca029",
+  "configuration": {
+    "SITE_REAL_ART": null,
+    "REALM_SNAPSHOT_MODE": null,
+    "REALM_TEST_FALLBODY": null,
+    "REALM_BATCH_MODE": null,
+    "SITE_QUERY": null,
+    "REALM_TEST_NO_WEBGL": null,
+    "REALM_GPU_HIGH_DPI": null,
+    "REALM_GPU_BATCH_MODE": null,
+    "REALM_RELEASE_TEST": null,
+    "REALM_BROWSER": null,
+    "staged_build_digest": null
+  },
+  "tests": [
+    {
+      "file": "adaptive-context.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.09,
+      "segment": 0
+    },
+    {
+      "file": "alpha-plane-policy.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.08,
+      "segment": 0
+    },
+    {
+      "file": "art-preload.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "atlas-integrity.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.09,
+      "segment": 0
+    },
+    {
+      "file": "atlas-unpack-state.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.08,
+      "segment": 0
+    },
+    {
+      "file": "authored-lounge.cjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "bistro-composite-plan.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "bistro-pan-coverage.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.13,
+      "segment": 0
+    },
+    {
+      "file": "build-input-integrity.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.63,
+      "segment": 0
+    },
+    {
+      "file": "canvas-context-policy.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.08,
+      "segment": 0
+    },
+    {
+      "file": "cat-sleep.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "contact-query.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.74,
+      "segment": 0
+    },
+    {
+      "file": "contact-region.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.35,
+      "segment": 0
+    },
+    {
+      "file": "cushion-exit.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "deck-stone-texture.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.16,
+      "segment": 0
+    },
+    {
+      "file": "depth-detail.cjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.12,
+      "segment": 0
+    },
+    {
+      "file": "depth-mask-rectangles.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.12,
+      "segment": 0
+    },
+    {
+      "file": "depth-pose-cache.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "device-measurement.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "direct-composite.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.06,
+      "segment": 0
+    },
+    {
+      "file": "direct-room-motion.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.08,
+      "segment": 0
+    },
+    {
+      "file": "direct-room-node.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "dome-crown-warp.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.15,
+      "segment": 0
+    },
+    {
+      "file": "engine-foundation.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.06,
+      "segment": 0
+    },
+    {
+      "file": "frame-dispatcher.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "furniture-catalog.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "host-crop.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.06,
+      "segment": 0
+    },
+    {
+      "file": "idle-paint-policy.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.06,
+      "segment": 0
+    },
+    {
+      "file": "kitchen-presentation-policy.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "koi-motion.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "observatory-room-boundary.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.08,
+      "segment": 0
+    },
+    {
+      "file": "paint-scheduler.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "player-facing.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.06,
+      "segment": 0
+    },
+    {
+      "file": "player-scene-contacts.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.26,
+      "segment": 0
+    },
+    {
+      "file": "player-trails.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "pond-hit-mask.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.1,
+      "segment": 0
+    },
+    {
+      "file": "pond-surface-motion.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "prepared-hit-alpha.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 1.05,
+      "segment": 0
+    },
+    {
+      "file": "priming-policy.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.06,
+      "segment": 0
+    },
+    {
+      "file": "printer-state.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.06,
+      "segment": 0
+    },
+    {
+      "file": "render-profile.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.08,
+      "segment": 0
+    },
+    {
+      "file": "retained-primary-paint.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "retained-scene.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "room-clock.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.06,
+      "segment": 0
+    },
+    {
+      "file": "room-drawing.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.08,
+      "segment": 0
+    },
+    {
+      "file": "room-frame-loop.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "room-hit-testing.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.14,
+      "segment": 0
+    },
+    {
+      "file": "room-startup-dependencies.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "rotated-registration.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "runtime-options.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.09,
+      "segment": 0
+    },
+    {
+      "file": "scene-geometry.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.06,
+      "segment": 0
+    },
+    {
+      "file": "scene-layout-model.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.06,
+      "segment": 0
+    },
+    {
+      "file": "scene-route.cjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.08,
+      "segment": 0
+    },
+    {
+      "file": "scene-v2-cache.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "scene-v2-input-budget.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "scene-v2-raster-budget.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.06,
+      "segment": 0
+    },
+    {
+      "file": "seat-layout.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "shadow-crop.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.08,
+      "segment": 0
+    },
+    {
+      "file": "sharp-gpu-source-effects.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.12,
+      "segment": 0
+    },
+    {
+      "file": "sharp-world-raster.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.08,
+      "segment": 0
+    },
+    {
+      "file": "sprite-extraction.cjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "structural-regions.cjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "surface-presentation.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.09,
+      "segment": 0
+    },
+    {
+      "file": "test_deck_bake_integrity.py",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.1,
+      "segment": 0
+    },
+    {
+      "file": "test_grade_device.py",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.08,
+      "segment": 0
+    },
+    {
+      "file": "test_prepared_cutout_integrity.py",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.13,
+      "segment": 0
+    },
+    {
+      "file": "test_renderer_acceptance_metrics.py",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "test_renderer_touch_gate.py",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.05,
+      "segment": 0
+    },
+    {
+      "file": "test_waterfall_manifest_paths.py",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.07,
+      "segment": 0
+    },
+    {
+      "file": "visual-paint-signal.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.08,
+      "segment": 0
+    },
+    {
+      "file": "visual-registry.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.08,
+      "segment": 0
+    },
+    {
+      "file": "waterfall-geometry.mjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.08,
+      "segment": 0
+    },
+    {
+      "file": "workstation-parts.cjs",
+      "status": "pass",
+      "returncode": 0,
+      "seconds": 0.09,
+      "segment": 0
+    }
+  ],
+  "complete": true,
+  "prior_attempts": [],
+  "segments": [
+    {
+      "system": "Linux",
+      "machine": "x86_64",
+      "cpu_count": 9,
+      "chromium": null
+    }
+  ],
+  "passed": 73,
+  "failed": []
+}

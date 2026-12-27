@@ -1251,3 +1251,52 @@ Raw artifact 17966320037 ZIP verified SHA256
 All original event arrays and failed-request URLs are retained in
 the archive. Summary
 `results/retained-hosted-windows-startup-inputs-20261227.json`.
+
+### Cloud restart recovery and exact upload experiments
+
+The cloud workspace was re-provisioned between checkpoints, so the
+uncompleted local benchmark queue and unuploaded raw role-diagnostic
+files were lost. Recovered the exact clean and preferred CPU source
+trees from GitHub and the verified crown experiment archive from the
+Library. Rebuilt the original CPU artifact 383e47980e0d, unpack-state
+6afdd99e1bee, early partial-probe 0b5db72721c5, and ephemeral crown
+b621fa269278. The CPU and unpack JS SHA256 values match the prior
+verified artifacts; crown revision also matches. No production route
+or selected candidate changed.
+
+The completed same-artifact role override experiments before the
+restart support retaining both CPU-backed named roles. Scene-only
+removed 20 bistro hints, moving submissions 6.26→6.19/s, input
+p95 553→596 ms. Bistro-only removed 110 scene hints, moving
+5.68→5.08/s and input p95 563→783 (all three pairs worse).
+These are observed checkpoint summaries; the raw local results
+were not saved before the cloud restart. Do not interpret as
+physical device FPS. No role partition selected.
+
+The unpack-state lab completed 40 actual GL matched mixed-upload
+frames before restart with identical visible channels and transfer
+sizes; both arms took the deliberately injected full-upload fallback
+once and restored all unpack state. Calls 288→244 (-15%). Its
+ordinary performance workload was interrupted, not a completed
+measurement. The new workspace rebuilt this exact source, but local
+browser launch is blocked by the environment's socket restrictions.
+Re-run the actual GL proof and Windows-hosted comparisons using
+the isolated diagnostic workflow instead, with no security or
+correctness bypass.
+
+Windows Chrome exact-upload diagnostic run 52088596527 separately
+stages the two text-only source patches from the preferred CPU
+parent, verifies exact runtime SHA, runs the mixed-upload pixel
+fixture, then compares unpack ordinary/fixed input and early
+partial-probe synchronization/startup. Both jobs are on hosted
+Windows forced software GL, not physical Intel hardware. No
+homepage or pinned preview update.
+
+Reconstructed flat-varying b2ba8ed6dbfe also matches its prior JS
+SHA. Fresh lint/module-graph checks pass for unpack, partial probe,
+and ephemeral crown; restored complete unit suites 73/73, 73/73,
+and 74/74 respectively. Crown lint needed the two legitimate
+browser API names Response and DecompressionStream registered in
+the test-only global allowlist; runtime bytes are unchanged.
+Unpack and partial local mock-state tests also passed explicitly.
+Raw unit reports in `results/retained-{unpack-state,partial-probe,ephemeral-crown}-restored-units-20261227.json`.
