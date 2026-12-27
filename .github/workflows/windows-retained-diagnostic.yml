@@ -1,0 +1,105 @@
+name: Windows Chrome retained-renderer diagnostic
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-retained-diagnostic.yml']
+permissions:
+  contents: read
+
+jobs:
+  hosted-chrome:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - name: Preserve exact checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: prior
+          ref: 0210bac1556cf3db1362cfd2700a9db8b404b3dd
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: cpu
+          ref: 92d107cd037996d956d6fdfe40810647f97ad737
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: table
+          ref: 835208b4a4f346bb300b5dee1bd0d2dd67c82989
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser and reproducible dependencies
+        run: |
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+      - name: Stage three exact candidate artifacts
+        run: |
+          set -e
+          for src in prior cpu table; do
+            (cd "$src" && npm ci --ignore-scripts && python tools/build_site.py --output "../$src-site")
+          done
+          python - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          expected = {
+              'prior': ('57afa6454963','459cf8e4baf3c9d6cbb75b9d61fea8512c1e528964cf2b2f7212577fd8623f00'),
+              'cpu': ('383e47980e0d','6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7'),
+              'table': ('5aaafbc1bd6c','8c42ab98777ab9fe5da37bb927da0710619eb25b444340c7ac975e23b40b02ef'),
+          }
+          for name,(revision,main_sha) in expected.items():
+              root=Path(name+'-site'); info=json.loads((root/'build-info.json').read_text())
+              assert info['revision']==revision,info
+              assert hashlib.sha256((root/info['main']).read_bytes()).hexdigest()==main_sha,info
+              print(name, revision, main_sha)
+          PY
+      - name: Isolated paired diagnostics on the actual Windows Chrome binary
+        run: |
+          mkdir -p _validation
+          # Forced SwiftShader permits comparable WebGL diagnostics on a
+          # hosted VM. These are not physical Intel hardware FPS or release gates.
+          set +e
+          python diagnostics/tools/compare_retained_workload.py --baseline prior-site --candidate cpu-site --baseline-mode scene-v2-sharp-gpu-lab --baseline-query canvas2d=native --candidate-query canvas2d=scene --chrome-channel chrome --rounds 3 --seconds 6 --out _validation/prior-cpu-workload.json >_validation/prior-cpu-workload.log 2>&1
+          echo $? >_validation/prior-cpu-workload.exit
+          python diagnostics/tools/compare_retained_workload.py --baseline cpu-site --candidate table-site --baseline-query canvas2d=scene --candidate-query canvas2d=scene --chrome-channel chrome --rounds 3 --seconds 6 --out _validation/cpu-table-workload.json >_validation/cpu-table-workload.log 2>&1
+          echo $? >_validation/cpu-table-workload.exit
+          python diagnostics/tools/compare_fixed_input.py --baseline prior-site --candidate cpu-site --baseline-mode scene-v2-sharp-gpu-lab --baseline-query canvas2d=native --candidate-query canvas2d=scene --chrome-channel chrome --rounds 2 --seconds 5 --hz 24 --out _validation/prior-cpu-fixed.json >_validation/prior-cpu-fixed.log 2>&1
+          echo $? >_validation/prior-cpu-fixed.exit
+          python diagnostics/tools/compare_fixed_input.py --baseline cpu-site --candidate table-site --chrome-channel chrome --rounds 2 --seconds 5 --hz 24 --out _validation/cpu-table-fixed.json >_validation/cpu-table-fixed.log 2>&1
+          echo $? >_validation/cpu-table-fixed.exit
+          # The nested production route is also exercised without forcing
+          # software GL; native fallback is acceptable on the hosted VM.
+          python diagnostics/tools/check_nested_trial.py --root cpu-site --chrome-channel chrome --out _validation/cpu-real-route.json >_validation/cpu-real-route.log 2>&1
+          echo $? >_validation/cpu-real-route.exit
+          python diagnostics/tools/check_nested_trial.py --root table-site --chrome-channel chrome --out _validation/table-real-route.json >_validation/table-real-route.log 2>&1
+          echo $? >_validation/table-real-route.exit
+          python - <<'PY'
+          from pathlib import Path
+          statuses={p.name:int(p.read_text().strip()) for p in Path('_validation').glob('*.exit')}
+          print(statuses)
+          for p in sorted(Path('_validation').glob('*.log')):
+              print(p.name)
+              print('\n'.join(p.read_text(encoding='utf-8',errors='replace').splitlines()[-4:]))
+          assert len(statuses)==6 and all(v==0 for v in statuses.values()),statuses
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-windows-retained-diagnostics-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
