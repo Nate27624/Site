@@ -25,11 +25,18 @@ try:
    page.add_init_script(INIT)
    page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite-safe-lab&canvas2d=scene',wait_until='domcontentloaded',timeout=120000)
    page.wait_for_function("document.querySelector('#layered-stage')?.dataset.scenePainted==='true'",timeout=120000)
+   stage=page.locator('#layered-stage').bounding_box()
+   page.mouse.move(stage['x']+stage['width']*480/1344,stage['y']+stage['height']*420/756)
+   page.wait_for_function("guardSample().player",timeout=30000)
+   result['pointerBefore']=page.evaluate('guardSample()');save()
    trigger=page.locator('#daily-deep-dive').locator('.trigger')
    trigger.wait_for(state='visible',timeout=30000)
    box=trigger.bounding_box()
    page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2)
-   page.wait_for_function("guardSample().menu&&guardSample().player",timeout=30000)
+   result['hover']=page.evaluate('guardSample()');save()
+   try:page.wait_for_function("guardSample().menu&&guardSample().player",timeout=30000)
+   except Exception:
+    result['waitFailure']=page.evaluate("()=>({sample:guardSample(),transitions:guardTransitions,trigger:document.querySelector('#daily-deep-dive')?.shadowRoot?.querySelector('.trigger')?.getBoundingClientRect().toJSON(),dialog:document.querySelector('#daily-deep-dive')?.shadowRoot?.querySelector('dialog')?.outerHTML.slice(0,600),player:document.querySelector('#layered-player')?.outerHTML.slice(0,600)})");save();raise
    result['before']=page.evaluate('guardSample()');save()
    assert result['before']['state']!='native-fallback',result
    # The real menu is already open, no extra pointer movement until after

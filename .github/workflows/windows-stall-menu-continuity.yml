@@ -1,4 +1,4 @@
-name: Verify menu continuity across severe stall escape hatch
+name: Verify initialized avatar and menu continuity across stall fallback
 on:
   workflow_dispatch:
   push:
@@ -51,7 +51,7 @@ jobs:
       - name: Actual menu and player continuity across native fallback
         run: |
           set -eo pipefail
-          python diagnostics/tools/check_stall_menu_continuity.py --root guard-site --output _validation/menu-continuity.json | tee _validation/menu-continuity.log
+          python diagnostics/tools/check_stall_menu_continuity.py --root guard-site --output _validation/menu-continuity.json 2>&1 | tee _validation/menu-continuity.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
