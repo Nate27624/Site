@@ -549,3 +549,33 @@ The actual bounded composite world in a same-pose physical device-size
 capture (3840×1978) measures 1.4395/255 mean, 3.786% pixels >10. Native
 context-loss presentation restored all sources. The strict visual gate
 still fails, so do not promote to production or claim Windows 60 FPS.
+
+## Matched baseline versus retained candidate: equal GPU draw budgets
+
+Two alternating trials at the user's reported 1536×791 CSS/DPR2.5 viewport
+compared the exact pinned test revision `57afa6454963` (sharp GPU lab) with
+`94fd463dec7f` (retained composite lab). Each parked and trusted movement
+window waited for at least 40 actual GPU draws, not a fixed number of host
+callbacks. Both used the same local browser software-GL environment, and
+all eight windows stayed active without fallback or page errors.
+
+| Median diagnostic workload | Pinned parked | Candidate parked | Pinned moving | Candidate moving |
+| --- | ---: | ---: | ---: | ---: |
+| Source texture pixels/draw | 682,740 | 357,088 | 699,807 | 417,218 |
+| Vertex upload bytes/draw | 2,504 | 43,044 | 3,663 | 51,067 |
+| Leaf layout reads/draw | 3.23 | 3.06 | 3.08 | 3.30 |
+| Callback p95 (software GL) | 525 ms | 550 ms | 658 ms | 708 ms |
+
+Texture traffic per actual draw fell **47.7% parked and 40.4% moving**.
+Retained compound animation increases vertex changes, but total estimated
+texture-plus-vertex upload bytes/draw still fall roughly 46% parked and
+39% moving. Callback medians improve in this emulator, yet tail gaps do not;
+layout-read reduction is not uniform in the equal-draw windows. This is a
+substantial measured reduction in actual submitted scene workload, not a
+claim that the physical laptop's frame rate or hitches are fixed. Median GPU
+activation in these two cold visits moved from ~17.8 s to ~12.0 s (software
+GL only). The original public test remains pinned at 57afa6454963.
+
+Reproducible `tools/compare_retained_workload.py`; raw records are in
+`docs/performance/results/retained-workload-20261227.json` and the separate
+startup-only alternating pairs in `retained-startup-20261227.json`.

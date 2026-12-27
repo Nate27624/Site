@@ -1,0 +1,34 @@
+"""Compare exact artifacts by equal presented draw counts, not simulator FPS claims."""
+import argparse,json,math,statistics,time
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from renderer_acceptance import server_for,artifact
+p=argparse.ArgumentParser();p.add_argument('--baseline',type=Path,required=True);p.add_argument('--candidate',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--rounds',type=int,default=2);p.add_argument('--draws',type=int,default=40);a=p.parse_args();servers={k:server_for(v.resolve()) for k,v in [('baseline',a.baseline),('candidate',a.candidate)]};result={'artifacts':{'baseline':artifact(a.baseline),'candidate':artifact(a.candidate)},'softwareGL':True,'viewport':[1536,791],'dpr':2.5,'drawsTarget':a.draws,'samples':[]}
+init='''(()=>{window.__workloadFrames={gaps:[],last:0};requestAnimationFrame(function tick(t){if(__workloadFrames.last)__workloadFrames.gaps.push(t-__workloadFrames.last);__workloadFrames.last=t;requestAnimationFrame(tick)});})()'''
+def state(page):return page.evaluate("document.querySelector('#layered-stage').sceneV2Stats()")
+def run_phase(page,phase):
+ page.evaluate('__workloadFrames.gaps=[];__workloadFrames.last=0');before=state(page);started=time.monotonic();sent=0
+ if phase=='parked':page.wait_for_function('n=>document.querySelector(\'#layered-stage\').sceneV2Stats().drawCalls>=n',arg=before['drawCalls']+a.draws,timeout=90000,polling=100)
+ else:
+  r=page.locator('#layered-stage').bounding_box();end=before['drawCalls'];deadline=started+90
+  while end<before['drawCalls']+a.draws and time.monotonic()<deadline:
+   t=time.monotonic()-started;page.mouse.move(r['x']+r['width']*(.48+.13*math.sin(t*2.6)),r['y']+r['height']*(.63+.05*math.sin(t*3.7)));sent+=1
+   if sent%5==0:end=state(page)['drawCalls']
+   time.sleep(.016)
+ after=state(page);elapsed=(time.monotonic()-started)*1000;gaps=page.evaluate('__workloadFrames.gaps');draws=after['drawCalls']-before['drawCalls'];delta=lambda k:after[k]-before[k];reg_delta=lambda k:after['registry'].get(k,0)-before['registry'].get(k,0);ret_delta=lambda k:after['retained'].get(k,0)-before['retained'].get(k,0)
+ return {'phase':phase,'draws':draws,'elapsedMs':elapsed,'hostMoves':sent,'callbackMedianMs':statistics.median(gaps) if gaps else None,'callbackP95Ms':sorted(gaps)[math.ceil(len(gaps)*.95)-1] if gaps else None,'uploadPixelsPerDraw':delta('uploadPixels')/draws,'uploadsPerDraw':delta('uploads')/draws,'layoutReadsPerDraw':reg_delta('layoutReads')/draws,'geometryReadsPerDraw':reg_delta('reads')/draws,'vertexBytesPerDraw':ret_delta('vertexBytes')/draws,'active':after['active'],'fallback':after['failure'],'graphPrepares':after['graphPrepares'],'atlasPixels':after['atlasPixels']}
+try:
+ with sync_playwright() as pw:
+  for round_ in range(a.rounds):
+   for name in (['baseline','candidate'] if round_%2==0 else ['candidate','baseline']):
+    b=pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']);page=b.new_page(viewport={'width':1536,'height':791},device_scale_factor=2.5);page.add_init_script(init);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    mode='scene-v2-sharp-gpu-lab' if name=='baseline' else 'scene-v2-sharp-gpu-composite-lab';page.goto(f'http://127.0.0.1:{servers[name].server_port}/?view=full&render=light&input=frame&kitchenMasonry=baked&batch={mode}',wait_until='domcontentloaded',timeout=120000);page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=120000)
+    startup=page.evaluate("()=>{const s=document.querySelector('#layered-stage'),mark=n=>performance.getEntriesByName(n).at(-1)?.startTime??null;return {gpuReady:s.sceneV2Stats().readyAt,scenePainted:mark('realm-scene-painted'),kitchenPresented:mark('realm-kitchen-presented'),kitchenState:s.dataset.kitchenPresentation,setupPhases:s.sceneV2Stats().setupPhases??null}}");r=page.locator('#layered-stage').bounding_box();page.mouse.move(r['x']+r['width']*.59,r['y']+r['height']*.64);page.wait_for_timeout(500)
+    for phase in ('parked','moving'):
+     row={'round':round_+1,'artifact':name,'startup':startup,**run_phase(page,phase),'errors':errors.copy()};result['samples'].append(row);a.out.parent.mkdir(parents=True,exist_ok=True);a.out.write_text(json.dumps(result,indent=2));print(row,flush=True);assert row['draws']>=a.draws and row['active'] and not row['fallback'] and not errors,row
+    b.close()
+finally:
+ for s in servers.values():s.shutdown();s.server_close()
+ for name in ('baseline','candidate'):
+  for phase in ('parked','moving'):
+   rows=[r for r in result['samples'] if r['artifact']==name and r['phase']==phase];print(name,phase,{k:round(statistics.median(r[k] for r in rows),2) for k in ['uploadPixelsPerDraw','layoutReadsPerDraw','vertexBytesPerDraw','callbackMedianMs','callbackP95Ms']} if rows else 'empty',flush=True)
