@@ -239,6 +239,7 @@
   "src/engine/render/scene-v2/direct-motion.js",
   "src/engine/render/scene-v2/direct-room-node.js",
   "src/engine/render/dirty-motion-regions.js",
+  "src/engine/render/static-plane-dirty-plan.js",
   "src/engine/render/scene-v2/grade-cache.js",
   "src/engine/render/scene-v2/gpu-backend.js",
   "src/engine/render/scene-v2/input-budget.js",
