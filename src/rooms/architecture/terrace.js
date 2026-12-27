@@ -1,3 +1,4 @@
+import {defineAuthoredSplit} from '../../engine/render/authored-split-paint.js';
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 
 // Terrace rail contacts are shared with the player depth system. This room
@@ -39,15 +40,21 @@ function terraceRail(id,label){
  const {box,paths,beamPaths=paths,shoes,sharedStart}=fences[id];
  const capList=paths.flatMap(points=>points.slice(sharedStart?1:0)),feet=shoes?.flat();
  const railHeight=38,profiles=beamPaths.map(points=>timberBeam(points,railHeight));
- art(id,label,box,box,(t,a)=>{
+ const runs=[];
+ let distance=0;
+ for(const points of beamPaths){
+  for(let i=1;i<points.length;i++){
+   const [x,y]=points[i-1],[u,v]=points[i],dx=u-x,dy=v-y,length=Math.hypot(dx,dy);
+   runs.push({x,y,dx,dy,length,start:distance});distance+=length;
+  }
+ }
+ art(id,label,box,box,defineAuthoredSplit(()=>{
   const timber=$('layered-stair-rail-right');
   if(!timber.complete||!timber.naturalWidth)return;
   function post(x,y,small,top=y-railHeight){
    contact(x,y-2,small?8:15,small?3:5);
    timberPost(x,y,top,{major:!small});
   }
-  const runs=[];
-  let distance=0;
   for(const points of beamPaths){
    for(let i=1;i<points.length;i++){
     const [x,y]=points[i-1],[u,v]=points[i],dx=u-x,dy=v-y,length=Math.hypot(dx,dy);
@@ -58,11 +65,13 @@ function terraceRail(id,label){
      for(let j=1;j<count;j++)post(x+dx*j/count,y+dy*j/count,true);
     }
 
-    runs.push({x,y,dx,dy,length,start:distance});distance+=length;
    }
   }
   profiles.forEach(paintTimberBeam);
   for(const [x,y] of capList)post(x,y,false);
+ },(t,a)=>{
+  const timber=$('layered-stair-rail-right');
+  if(!timber.complete||!timber.naturalWidth)return;
   if(a<2.5){
    const head=a*(distance+36)/2.5;
    for(const {x,y,dx,dy,length,start} of runs){
@@ -75,7 +84,7 @@ function terraceRail(id,label){
     }
    }
   }
- });
+ }));
 }
 terraceRail('pond-balustrade','Left terrace railing');
 // Derive each lantern socket from its post, including the cap thickness.
