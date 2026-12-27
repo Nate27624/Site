@@ -1,7 +1,13 @@
+import {runtimeOptions} from '../../app/runtime-options.js';
 import {retainedRoomMotionFor} from './scene-v2/direct-motion.js';
 import {notifyVisualPaint,notifyVisualCompositeTransform} from './visual-paint-signal.js';
 
-// A visual's source owns its pixels. The frame driver advances its state;
+// Reviewed unsplit draws from the coherent atlas intervals. The native
+// painter can restore the current authored pixels synchronously when an
+// in-place foreground correction is suspended. Do not capture unrelated
+// callback state or use old raster snapshots.
+const directRestoreIds=new Set(['library-ivy','library-vine','garden-lamps','reading-chair','garden-blooms','cabinet-drawer-0','cabinet-drawer-1','lab-ivy']);
+ // A visual's source owns its pixels. The frame driver advances its state;
 // this adapter handles exactly one paint and publishes the completed source.
 export function createRoomVisualPainter({setContext,revealVisual,overridePaints=new Map(),profiling,costs}){
  return function paint(o,time,age,forceNative=false){
@@ -26,7 +32,9 @@ export function createRoomVisualPainter({setContext,revealVisual,overridePaints=
    if(!preservePrimary)g.clearRect(0,0,w,c.height/o.density);
   }
   g.save();g.lineJoin='round';g.lineCap='round';const started=profiling?performance.now():0;
-  o.draw(time,age);g.restore();motion?.markNative();revealVisual(o);if(!preservePrimary)notifyVisualPaint(c,o.paintDirtyRegions?.(time,age)??o.paintDirtyRect);
+  o.draw(time,age);g.restore();motion?.markNative();revealVisual(o);
+  if(runtimeOptions.measure==='static-atlas-direct'&&directRestoreIds.has(id))c.restoreStaticEffectSource=()=>paint(o,time,age,true);
+  if(!preservePrimary)notifyVisualPaint(c,o.paintDirtyRegions?.(time,age)??o.paintDirtyRect);
   if(!profiling)return;
   const elapsed=performance.now()-started;
   const p=costs[id]||(costs[id]={ms:0,max:0,n:0,pixels:c.width*c.height});

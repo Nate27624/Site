@@ -10,5 +10,5 @@ import {studyStaticEffectRegion} from '../../rooms/study/study-static-effect-pre
 // The scene owns the implementation composition; individual rooms never
 // import one another or create independent scheduling processes.
 export function installSceneStaticEffects(stage){
- installStaticEffectRooms(stage,runtimeOptions.measure==="static-atlas-world"?[libraryStaticEffectRegion,greenhouseStaticEffectRegion,studyViewportAtlasRegion,terraceViewportAtlasRegion,workshopViewportAtlasRegion]:runtimeOptions.measure==="static-atlas"?[libraryStaticEffectRegion,greenhouseStaticEffectRegion]:[workshopStaticEffectRegion,studyStaticEffectRegion]);
+ installStaticEffectRooms(stage,["static-atlas-world","static-atlas-direct"].includes(runtimeOptions.measure)?[libraryStaticEffectRegion,greenhouseStaticEffectRegion,studyViewportAtlasRegion,terraceViewportAtlasRegion,workshopViewportAtlasRegion]:runtimeOptions.measure==="static-atlas"?[libraryStaticEffectRegion,greenhouseStaticEffectRegion]:[workshopStaticEffectRegion,studyStaticEffectRegion]);
 }

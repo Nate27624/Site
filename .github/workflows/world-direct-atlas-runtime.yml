@@ -1,0 +1,44 @@
+name: World direct atlas runtime validation
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/world-direct-atlas]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          npm ci --ignore-scripts
+          npm run test:unit
+          python tools/build_site.py --output candidate-site | tee _validation/build.log
+      - run: |
+          set -eo pipefail
+          python tools/check_direct_world_atlas_runtime.py --root candidate-site --out _validation/proof 2>&1 | tee _validation/proof.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-direct-atlas-runtime-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
