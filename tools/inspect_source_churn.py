@@ -5,9 +5,22 @@ canvas completion. The staged build must expose the opt-in source snapshot.
 """
 from argparse import ArgumentParser
 from pathlib import Path
+from html.parser import HTMLParser
+from urllib.parse import urljoin
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for,travel,artifact
 import json
+class PreviewRoute(HTMLParser):
+    route=None
+    def handle_starttag(self,tag,attrs):
+        a=dict(attrs)
+        if tag=='meta' and a.get('http-equiv','').lower()=='refresh':
+            self.route=a['content'].split('url=',1)[1]
+def preview_url(root,port):
+    parser=PreviewRoute();parser.feed((root/'try/index.html').read_text())
+    if not parser.route:raise ValueError('Missing staged preview route')
+    url=urljoin(f'http://127.0.0.1:{port}/try/',parser.route)
+    return url+('&' if '?' in url else '?')+'diagnostics=sources'
 def inspect(root,out):
     server=server_for(root)
     try:
@@ -15,11 +28,11 @@ def inspect(root,out):
             browser=pw.chromium.launch()
             page=browser.new_page(viewport={'width':1536,'height':791},device_scale_factor=2.5)
             errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
-            url=f'http://127.0.0.1:{server.server_port}/try/?diagnostics=sources'
+            url=preview_url(root,server.server_port)
             samples={}
             for cache in ('cold','warm'):
                 page.goto(url,wait_until='domcontentloaded')
-                page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=60000)
+                page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true && !!document.querySelector('#layered-stage')?.sceneV2SourceStats",timeout=60000)
                 rect=page.locator('#layered-stage').bounding_box()
                 travel(page,rect,[(.18,.72),(.44,.61),(.68,.54),(.83,.73),(.52,.76),(.23,.42),(.50,.54)],5)
                 page.wait_for_timeout(1500)
