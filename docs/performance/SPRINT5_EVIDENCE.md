@@ -754,3 +754,28 @@ and drained world draws independently. Unlike synchronous mouse moves
 blocked by browser response, sends are scheduled on wall time. Software
 GL only; it does not measure hardware scanout or guarantee all events
 present. Syntax checked, runtime calibration pending.
+
+### Ephemeral crown and static/mutable atlas page proofs
+
+Ephemeral crown variant b621fa269278 retains the exact raw CPU source
+but uses an ephemeral cap canvas, matching native source lifetime. All
+eight normal density/viewport/motion rows were byte-identical (six
+prepared on the first paint; one narrow detail visit prepared after a
+native fallback, one detail visit retained the safe original path).
+Missing asset and explicit native rows were likewise byte-identical;
+the simulated noncanonical fallback had 414 differing channels, mean
+premultiplied 0.01826/255 and 0.124% >10. It did take native fallback,
+but this did not meet the strict zero-over-10 fixture. Do not call a
+failed proof exact; retain isolated and investigate native repeatability
+before inferring the raw cap caused a fallback-specific variation.
+No steady qualification was run automatically after this failure.
+Raw `results/retained-crown-ephemeral-pixels-20261227.json`.
+
+The separate static/mutable atlas pages lab 0b8e0d1b0830 passed all
+40 actual WebGL byte-identical ordered draw frames, including updates,
+visibility, sharing, source cropping and shadows. The fixture's two
+pages hold 7,584 and 480 pixels respectively, with the original exact
+transfer counts/areas matching every frame. This uses a single draw,
+no extra visible surface or double upload. Actual whole-scene allocation
+and movement comparison still pending.
+Raw `results/retained-split-atlas-pixels-20261227.json`.

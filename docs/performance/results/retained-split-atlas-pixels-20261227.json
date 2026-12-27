@@ -1,0 +1,367 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "f16ed062daf1",
+      "main": "src/app/main.f16ed062daf1.js",
+      "style": "src/styles/site.f16ed062daf1.css",
+      "main_sha256": "60709f8e2967feec11bfa03b01b881ef5b55f5fbe60c61fd7084d7ca5658a2e9",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "0b8e0d1b0830",
+      "main": "src/app/main.0b8e0d1b0830.js",
+      "style": "src/styles/site.0b8e0d1b0830.css",
+      "main_sha256": "9939d0ec8efa68b1a6b7b893f4cfcf00c452771c8148729d383cf90fc8804872",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "frames": 40,
+  "errors": [],
+  "setup": {
+    "inventoryMs": 6.899999999906868,
+    "packingMs": 0.39999999990686774,
+    "programMs": 13.300000000279397,
+    "textureMs": 0.8999999999068677,
+    "bindingsMs": 0.39999999990686774,
+    "pages": [
+      {
+        "width": 96,
+        "height": 79,
+        "area": 7584,
+        "members": 3
+      },
+      {
+        "width": 24,
+        "height": 20,
+        "area": 480,
+        "members": 1
+      }
+    ]
+  },
+  "transfer": {
+    "baseline": [
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      }
+    ],
+    "candidate": [
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      }
+    ]
+  }
+}
