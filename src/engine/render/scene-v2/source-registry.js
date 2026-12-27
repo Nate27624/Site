@@ -1,5 +1,5 @@
 import {createDirectComposite} from './direct-composite.js';
-import {directRoomProjection,roomGeometryKey,roomSourceId,directBistroProjection,bistroGeometryKey,snapCssQuad,canonicalRoomRegistration} from './direct-room-node.js';
+import {directRoomProjection,roomGeometryKey,roomSourceId,directBistroProjection,bistroGeometryKey,snapCssQuad,snapRotatedCssQuad,canonicalRoomRegistration} from './direct-room-node.js';
 import {createRetainedScene} from './retained-scene.js';
 import {sourceEffects,sameSourceEffects} from './source-effects.js';
 import {isRegisteredVisual,onVisualPaint,visualComposite,onVisualCompositeTransform} from '../visual-paint-signal.js';
@@ -116,17 +116,27 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
    if(r.bistroProof)geometry=bistro;
   }
   if(snapNativeGeometry){
-   // Nonzero individual transforms can move the compositor's already
-   // rasterized source; preserve their exact measured pose. For an axis
-   // matrix use the pre-transform CSS box (e.g. the widened dome).
+   // The native compositor transforms the rasterized paint box. Snap
+   // only verified axis/pure-rotation cases before applying transforms.
+   // Other transforms retain their exact measured pose.
    const rotate=rotation(style.rotate),scale=style.scale&&style.scale!=='none'?style.scale.split(' ').map(parseFloat):[1,1];
    const translate=style.translate&&style.translate!=='none'?style.translate.split(' ').map(parseFloat):[0,0];
-   if(!rotate&&scale.every(n=>n===1)&&translate.every(n=>n===0)){
+   if(scale.every(n=>n===1)&&translate.every(n=>n===0)){
     const transform=style.transform,matrix=transform&&transform!=='none'&&transform!=='matrix(1, 0, 0, 1, 0, 0)'?new globalThis.DOMMatrixReadOnly(transform):null;
-    if(!matrix||matrix.isIdentity)geometry=snapCssQuad(geometry,view,width,height);
-    else if(matrix.is2D&&Math.abs(matrix.b)<1e-5&&Math.abs(matrix.c)<1e-5){
+    const identity=!matrix||matrix.isIdentity;
+    if(!rotate&&identity)geometry=snapCssQuad(geometry,view,width,height);
+    else if(!rotate&&matrix?.is2D&&Math.abs(matrix.b)<1e-5&&Math.abs(matrix.c)<1e-5){
      const [ox,oy]=style.transformOrigin.split(' ').map(parseFloat);
      if(Number.isFinite(ox)&&Number.isFinite(oy))geometry=snapCssQuad(geometry,view,width,height,{a:matrix.a,d:matrix.d,e:matrix.e,f:matrix.f,ox,oy});
+    }else{
+     // Only pure rotation, with untransformed ancestors; preserve the
+     // fractional pivot and snap the paint box before the rotation.
+     const plain=s=>['rotate','scale','translate'].every(k=>!s[k]||s[k]==='none')&&(!s.transform||s.transform==='none'||s.transform==='matrix(1, 0, 0, 1, 0, 0)');
+     const rotationMatrix=!rotate&&matrix?.is2D&&Math.abs(matrix.a-matrix.d)<1e-5&&Math.abs(matrix.b+matrix.c)<1e-5&&Math.abs(matrix.a**2+matrix.b**2-1)<1e-5&&Math.abs(matrix.e)<1e-5&&Math.abs(matrix.f)<1e-5;
+     if((!root||plain(rootStyle)&&(!section||plain(sectionStyle)))&&(rotate&&identity||rotationMatrix)){
+      const origin=style.transformOrigin.split(' ').slice(0,2).map(v=>v.endsWith('px')?parseFloat(v):NaN);
+      geometry=snapRotatedCssQuad(geometry,view,width,height,rotate||Math.atan2(matrix.b,matrix.a),origin);
+     }
     }
    }
   }

@@ -1,0 +1,164 @@
+{
+  "artifact": {
+    "revision": "f16ed062daf1",
+    "main": "src/app/main.f16ed062daf1.js",
+    "style": "src/styles/site.f16ed062daf1.css",
+    "main_sha256": "60709f8e2967feec11bfa03b01b881ef5b55f5fbe60c61fd7084d7ca5658a2e9",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "before": {
+    "mode": "scene-v2-sharp-gpu-composite-lab",
+    "scope": "full",
+    "backend": "webgl2",
+    "active": true,
+    "internalWidth": 2203,
+    "internalHeight": 1134,
+    "worldHz": 60,
+    "graphPrepares": 1,
+    "graphResizes": 0,
+    "registry": {
+      "structureUpdates": 0,
+      "reads": 407,
+      "styleReads": 441,
+      "initialStyleReads": 306,
+      "layoutReads": 286,
+      "initialLayoutReads": 178,
+      "directReads": 0,
+      "alphaClipped": [
+        {
+          "id": "layered-dome",
+          "coverage": [
+            0.3854166666666667,
+            0,
+            0.7373511904761905,
+            0.38095238095238093
+          ],
+          "geometry": [
+            188.82017676921876,
+            70.24778761061947,
+            1996.4116238004688,
+            70.24778761061947,
+            188.82017676921876,
+            1063.7522123893805,
+            1996.4116238004688,
+            1063.7522123893805
+          ]
+        },
+        {
+          "id": "layered-stair-rail-left",
+          "coverage": [
+            0,
+            0.4406779661016949,
+            0.7894736842105263,
+            1
+          ],
+          "geometry": [
+            870.5865885416667,
+            695.3097345132743,
+            1121.5794270833335,
+            695.3097345132743,
+            870.5865885416667,
+            1006.4070796460177,
+            1121.5794270833335,
+            1006.4070796460177
+          ]
+        }
+      ],
+      "kitchenDirectReads": 0,
+      "initialDirectReads": 121,
+      "parentLayoutReads": 1,
+      "kitchenDirectNodes": 19,
+      "directNodes": 102,
+      "authoredNodes": 106,
+      "compositeSources": 16,
+      "compositeNodes": 95,
+      "directCandidates": 102,
+      "unregistered": []
+    },
+    "sourceCount": 298,
+    "visibleSources": 184,
+    "atlasPixels": 8282792,
+    "atlasMembers": 244,
+    "cropCount": 2,
+    "croppedPixels": 156024,
+    "prime": {
+      "loaded": 378,
+      "total": 378
+    },
+    "retained": {
+      "vertexBytes": 106080,
+      "vertexAllocations": 1,
+      "vertexUpdates": 7,
+      "vertices": 4536,
+      "instances": 756,
+      "geometryFormat": "instanced-quads",
+      "partialUploads": 9,
+      "partialSupported": true,
+      "topUploads": [
+        {
+          "id": "scene-v2-37",
+          "label": "portal-vortex",
+          "count": 2,
+          "pixels": 82029
+        },
+        {
+          "id": "scene-v2-47",
+          "label": "right-wisteria-tail",
+          "count": 2,
+          "pixels": 16887
+        },
+        {
+          "id": "scene-v2-27",
+          "label": "left-wisteria-long",
+          "count": 2,
+          "pixels": 16873
+        },
+        {
+          "id": "scene-v2-50",
+          "label": "clock-face",
+          "count": 2,
+          "pixels": 3128
+        }
+      ]
+    },
+    "frames": 2,
+    "drawCalls": 2,
+    "uploads": 8,
+    "uploadPixels": 118917,
+    "cacheBuildDraws": 0,
+    "cache": null,
+    "maxMs": 125.30000000004657,
+    "meanMs": 68.65000000002328,
+    "setupMs": 350.99999999976717,
+    "setupWallMs": 393.60000000009313,
+    "setupPhases": {
+      "probeMs": 283.5999999998603,
+      "graphMs": 29.899999999906868,
+      "backendMs": 37.5,
+      "primeCalls": 42,
+      "primeSubmitMs": 101.80000000051223,
+      "maxPrimeSubmitMs": 58.699999999953434,
+      "backend": {
+        "inventoryMs": 1.3000000000465661,
+        "packingMs": 12.300000000046566,
+        "programMs": 18.199999999953434,
+        "textureMs": 0.30000000004656613,
+        "bindingsMs": 4.800000000046566
+      }
+    },
+    "readyAt": 9453.6,
+    "failure": null
+  },
+  "after": {
+    "state": "native-fallback",
+    "hidden": 0
+  },
+  "capture": [
+    3840,
+    1978
+  ],
+  "mean_absolute": 1.422104170177508,
+  "fraction_max_over_10": 0.037480514829794406,
+  "errors": [],
+  "strict_visual_pass": false
+}

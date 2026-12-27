@@ -84,3 +84,26 @@ export function snapCssQuad(geometry,view,width,height,transform=null){
  }
  return geometry.map((value,i)=>i%2===0?(Math.round(value/sx+view.left)-view.left)*sx:(Math.round(value/sy+view.top)-view.top)*sy);
 }
+
+// Chromium rasterizes the unrotated CSS paint box before applying a pure
+// rotation around its original computed origin. Reconstruct that box from
+// the measured/projected corners, snap its edges once, then apply exactly
+// the same rotation. Skew, scale, compound transforms and unsupported
+// geometry must retain their compatibility-adapter placement.
+export function snapRotatedCssQuad(geometry,view,width,height,angle,origin){
+ if(!geometry||geometry.length!==8||!geometry.every(Number.isFinite)||!Number.isFinite(angle)||!origin?.every(Number.isFinite))return geometry;
+ const sx=width/view.width,sy=height/view.height,c=Math.cos(angle),s=Math.sin(angle);
+ if(!(sx>0&&sy>0))return geometry;
+ const [ox,oy]=origin;
+ if(!Number.isFinite(ox)||!Number.isFinite(oy))return geometry;
+ const [x0,y0,x1,y1,x2,y2]=geometry;
+ const ux=(x1-x0)/sx,uy=(y1-y0)/sy,vx=(x2-x0)/sx,vy=(y2-y0)/sy;
+ const w=Math.hypot(ux,uy),h=Math.hypot(vx,vy);
+ if(!(w>0&&h>0)||Math.abs(ux-w*c)>.08||Math.abs(uy-w*s)>.08||Math.abs(vx+h*s)>.08||Math.abs(vy-h*c)>.08)return geometry;
+ const left=x0/sx+view.left-ox+c*ox-s*oy,top=y0/sy+view.top-oy+s*ox+c*oy;
+ const l=Math.round(left),t=Math.round(top),rw=Math.round(left+w)-l,rh=Math.round(top+h)-t;
+ if(!(rw>0&&rh>0))return geometry;
+ return [[0,0],[rw,0],[0,rh],[rw,rh]].flatMap(([x,y])=>{
+  const dx=x-ox,dy=y-oy;return [(l+ox+c*dx-s*dy-view.left)*sx,(t+oy+s*dx+c*dy-view.top)*sy];
+ });
+}

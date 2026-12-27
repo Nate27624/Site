@@ -6,7 +6,8 @@ not a certification of 60 FPS on the physical Windows laptop.
 ## Current verified runtime
 
 [Integrated source 8e39e39b](https://github.com/Nate27624/Site/commit/8e39e39b5518e2ce8ed6828dbf813fd3d4e86b11)
-builds runtime `9e637e1a0b70`. The subsequent
+builds runtime `9e637e1a0b70`, the earlier verified candidate.
+The current pure-rotation registration correction builds `f16ed062daf1`. The subsequent
 [paired release gate](DEVICE_GATE.md) and
 [Friday readiness plan](WINDOWS_RELEASE_PLAN.md) add no runtime changes.
 Clean work is on [performance/retained-clean-candidate](https://github.com/Nate27624/Site/tree/performance/retained-clean-candidate).
@@ -36,18 +37,17 @@ Production homepage and the previously shared short GPU trial remain pinned.
 
 ## Actual correctness and fidelity
 
-The integrated artifact passed 68/68 unit checks (69/69 after adding the
-device-gate test), staged production smoke, actual GL local pixel fixtures,
+The integrated artifact passed 70/70 unit checks (including the device-gate and
+rotated-registration tests), staged production smoke, actual GL local pixel fixtures,
 17 trusted room interactions, four fullscreen viewport/touch shapes and
 actual context-loss/native fallback. Fullscreen and all authored motions
 are retained. Build SHA256 of runtime JS:
-`4cc3aa4ddc7e05aee0d5e76e9fdb6c3422f746e0a2633f2cd2844bb304cfe89d`.
+`60709f8e2967feec11bfa03b01b881ef5b55f5fbe60c61fd7084d7ca5658a2e9`.
 
 Latest same-live-pose actual 3840×1978 screen comparison:
-bounded 2.5M world, mean 1.4416/255 and 3.785% pixels >10. A lab-only
+bounded 2.5M world with pure rotation correction, mean 1.4221/255 and 3.748% pixels >10 (previous 1.4416/255 and 3.785%). A lab-only
 7.59M world reduces these to .7865 and 1.580%, but triples world raster
-work and still fails strict gate. CPU-friendly scene source backing at
-bounded raster gave 1.3780/255 and 3.534%; also not a strict pass.
+work and still fails strict gate. CPU-friendly scene source backing on the earlier integrated bounded raster gave 1.3780/255 and 3.534%; also not a strict pass.
 Close-ups attribute much remaining difference to subpixel edges,
 wisteria and dome registration, and fine-art resampling. Native fallback
 revealed every hidden source with no errors. Do not trade performance
@@ -68,6 +68,11 @@ The contiguous static-run diagnostic measured ~7.2% potential conservative
 bounding-area savings on two viewport shapes, at ~2.61M/1.59M extra cached
 pixels, before invalidation and memory overhead; no new framebuffer cache is
 justified on this evidence alone.
+
+The actual integrated-artifact scene backing trial improved moving world
+submissions in all three hosted pairs (median 4.84→5.60/s), plus startup
+and input tails. It is explicitly opt-in and merits physical feedback,
+not an assumed universal default.
 
 ## Release gate
 

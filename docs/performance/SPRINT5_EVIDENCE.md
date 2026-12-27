@@ -514,3 +514,15 @@ global visual pass. Pure rotation with untransformed ancestors only;
 compound transforms, skew and unsupported placement unchanged.
 Raw `results/retained-rotated-registration-20261227.json`.
 Candidate f16ed062daf1 awaits matched workload before selection.
+
+The pure rotation implementation passed runtime calibration, 17 trusted
+interactions and all four actual fullscreen/context-loss/turtle checks.
+Three matched workload pairs using identical explicit scene backing:
+parked median 6.39→6.89 draws/s, moving 5.77→6.11/s and moving
+callback p95 483.4→466.6ms, input p95 691.7→627.3ms. The third moving
+pair was nearly flat 5.77→5.72 with worse tail 450→583ms, so do not claim
+a universal speed gain from a geometric correction. The visual accuracy
+improves in the isolated rotated source fixtures and actual closeups,
+with no consistent workload regression. Raw
+`results/retained-rotation-workload-20261227.json` and
+`results/retained-rotation-same-pose-20261227.json`.

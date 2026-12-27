@@ -28,6 +28,7 @@ Thread(target=server.serve_forever,daemon=True).start()
 JS="""async()=>{
  const {createGpuSceneBackend}=await import('/src/engine/render/scene-v2/gpu-backend.js');
  const {createRetainedScene}=await import('/src/engine/render/scene-v2/retained-scene.js');
+ const {snapRotatedCssQuad}=await import('/src/engine/render/scene-v2/direct-room-node.js');
  window.makeRotated=async(src,box,angle,origin,individual,useCanvas)=>{
   window.renderFrame?.cancel();
   const old=document.querySelector('#native'),native=document.createElement(useCanvas?'canvas':'img');
@@ -45,7 +46,8 @@ JS="""async()=>{
   const [rx,ry]=rotate(ox,oy),left=measured[0]/sx-ox+rx,top=measured[1]/sy-oy+ry;
   const l=Math.round(left),t=Math.round(top),rw=Math.round(left+w)-l,rh=Math.round(top+h)-t;
   const make=(px,py)=>[[0,0],[rw,0],[0,rh],[rw,rh]].flatMap(([x,y])=>{const [a,b]=rotate(x-px,y-py);return [(l+px+a)*sx,(t+py+b)*sy];});
-  const pre=make(ox,oy),scaled=make(ox*rw/w,oy*rh/h);
+  const pre=snapRotatedCssQuad(measured,{left:0,top:0,width:innerWidth,height:innerHeight},W,H,q,[ox,oy]),scaled=make(ox*rw/w,oy*rh/h);
+  if(pre.some((v,i)=>Math.abs(v-make(ox,oy)[i])>1e-4))throw Error('Runtime calibration differs from reference');
   const graph=createRetainedScene(),record={id:'native',element:native,w:img.naturalWidth,h:img.naturalHeight,visible:true,alpha:1,z:1,localZ:0,nestedZ:0,order:0,revision:0,geometryRevision:0,geometry:measured};graph.add(record);
   const registry={retained:graph,records:[record],get gpuRecords(){return graph.ordered;},geometrySerial:0,shadows:new Map()},renderer=createGpuSceneBackend(gpu,registry,()=>{},{sharpGpu:true,allowSoftwareGpu:true});
   if(!renderer)throw Error('No renderer');while(!renderer.prime()){}let id;
@@ -76,6 +78,7 @@ try:
                     images[mode]=Image.open(BytesIO(page.screenshot(scale='device'))).convert('RGB')
                 score={mode:sum(ImageStat.Stat(ImageChops.difference(images['native'],images[mode])).mean)/3 for mode in ('measured','pre','scaled')}
                 row={'dpr':dpr,'source':name,'angle':angle,'origin':origin,'individual':individual,'canvas':use_canvas,'geometry':geometry,'mean':score}
+                assert score['pre']<score['measured'],row
                 rows.append(row);a.out.parent.mkdir(parents=True,exist_ok=True);a.out.write_text(json.dumps(rows,indent=2))
                 print(row,flush=True)
             page.close()
