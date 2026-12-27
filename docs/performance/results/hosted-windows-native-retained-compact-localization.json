@@ -1,0 +1,186 @@
+{
+  "size": [
+    2560,
+    1440
+  ],
+  "diagnosticOnly": true,
+  "scaleSpace": [
+    {
+      "physicalRadius": 0,
+      "mean": 1.5694240993923612,
+      "fractionOver10": 0.043671875
+    },
+    {
+      "physicalRadius": 0.8,
+      "mean": 0.9755934425636574,
+      "fractionOver10": 0.013839246961805555
+    },
+    {
+      "physicalRadius": 1.5,
+      "mean": 0.6025983796296296,
+      "fractionOver10": 0.005806749131944444
+    },
+    {
+      "physicalRadius": 3,
+      "mean": 0.35253101490162037,
+      "fractionOver10": 0.001925998263888889
+    },
+    {
+      "physicalRadius": 5,
+      "mean": 0.23908863208912037,
+      "fractionOver10": 9.195963541666666e-05
+    }
+  ],
+  "hotTiles": [
+    {
+      "x": 1664,
+      "y": 256,
+      "over10Pixels": 4133,
+      "maxChannelMean": 8.496337890625
+    },
+    {
+      "x": 768,
+      "y": 128,
+      "over10Pixels": 3509,
+      "maxChannelMean": 7.024658203125
+    },
+    {
+      "x": 1664,
+      "y": 128,
+      "over10Pixels": 3121,
+      "maxChannelMean": 7.1220703125
+    },
+    {
+      "x": 768,
+      "y": 256,
+      "over10Pixels": 2992,
+      "maxChannelMean": 6.7120361328125
+    },
+    {
+      "x": 1664,
+      "y": 384,
+      "over10Pixels": 2941,
+      "maxChannelMean": 6.58154296875
+    },
+    {
+      "x": 384,
+      "y": 128,
+      "over10Pixels": 2820,
+      "maxChannelMean": 5.60552978515625
+    },
+    {
+      "x": 640,
+      "y": 128,
+      "over10Pixels": 2723,
+      "maxChannelMean": 5.7396240234375
+    },
+    {
+      "x": 1280,
+      "y": 256,
+      "over10Pixels": 2589,
+      "maxChannelMean": 5.12384033203125
+    },
+    {
+      "x": 896,
+      "y": 128,
+      "over10Pixels": 2576,
+      "maxChannelMean": 5.0064697265625
+    },
+    {
+      "x": 256,
+      "y": 384,
+      "over10Pixels": 2515,
+      "maxChannelMean": 5.66339111328125
+    },
+    {
+      "x": 1536,
+      "y": 128,
+      "over10Pixels": 2499,
+      "maxChannelMean": 5.55780029296875
+    },
+    {
+      "x": 1024,
+      "y": 128,
+      "over10Pixels": 2187,
+      "maxChannelMean": 4.677001953125
+    },
+    {
+      "x": 1536,
+      "y": 256,
+      "over10Pixels": 2124,
+      "maxChannelMean": 4.37701416015625
+    },
+    {
+      "x": 1920,
+      "y": 512,
+      "over10Pixels": 2108,
+      "maxChannelMean": 5.20257568359375
+    },
+    {
+      "x": 1664,
+      "y": 640,
+      "over10Pixels": 2084,
+      "maxChannelMean": 4.565185546875
+    },
+    {
+      "x": 384,
+      "y": 640,
+      "over10Pixels": 2020,
+      "maxChannelMean": 4.77349853515625
+    },
+    {
+      "x": 1152,
+      "y": 128,
+      "over10Pixels": 2008,
+      "maxChannelMean": 4.53851318359375
+    },
+    {
+      "x": 1792,
+      "y": 640,
+      "over10Pixels": 1987,
+      "maxChannelMean": 4.2301025390625
+    },
+    {
+      "x": 896,
+      "y": 768,
+      "over10Pixels": 1954,
+      "maxChannelMean": 4.55517578125
+    },
+    {
+      "x": 384,
+      "y": 256,
+      "over10Pixels": 1913,
+      "maxChannelMean": 4.7830810546875
+    },
+    {
+      "x": 1792,
+      "y": 512,
+      "over10Pixels": 1809,
+      "maxChannelMean": 4.3865966796875
+    },
+    {
+      "x": 1920,
+      "y": 128,
+      "over10Pixels": 1661,
+      "maxChannelMean": 3.4969482421875
+    },
+    {
+      "x": 1280,
+      "y": 128,
+      "over10Pixels": 1648,
+      "maxChannelMean": 3.59478759765625
+    },
+    {
+      "x": 1408,
+      "y": 256,
+      "over10Pixels": 1605,
+      "maxChannelMean": 3.8275146484375
+    },
+    {
+      "x": 1152,
+      "y": 256,
+      "over10Pixels": 1557,
+      "maxChannelMean": 3.60675048828125
+    }
+  ]
+}

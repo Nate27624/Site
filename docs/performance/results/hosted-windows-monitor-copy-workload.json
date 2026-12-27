@@ -1,0 +1,1803 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "383e47980e0d",
+      "main": "src/app/main.383e47980e0d.js",
+      "style": "src/styles/site.383e47980e0d.css",
+      "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "348fdbbc5219",
+      "main": "src/app/main.348fdbbc5219.js",
+      "style": "src/styles/site.348fdbbc5219.css",
+      "main_sha256": "579c0ca583b828bfdbd92cc389766f8dc5c0bbcf47f2fae3220d504d74d5d7be",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "softwareGL": true,
+  "viewport": [
+    1536,
+    791
+  ],
+  "dpr": 2.5,
+  "drawsTarget": null,
+  "seconds": 6.0,
+  "modes": {
+    "baseline": "scene-v2-sharp-gpu-composite-lab",
+    "candidate": "scene-v2-sharp-gpu-composite-lab"
+  },
+  "extraQueries": {
+    "baseline": "canvas2d=scene",
+    "candidate": "canvas2d=scene"
+  },
+  "candidateHideNativeFlowDiagnostic": false,
+  "candidateContextRoleDiagnostic": null,
+  "samples": [
+    {
+      "round": 1,
+      "artifact": "baseline",
+      "startup": {
+        "gpuReady": 30591.5,
+        "scenePainted": 10641.100000000006,
+        "kitchenPresented": 4089.6999999999825,
+        "kitchenState": "canvas",
+        "setupPhases": {
+          "probeMs": 1003,
+          "graphMs": 142.59999999997672,
+          "backendMs": 1266.5999999999767,
+          "primeCalls": 44,
+          "primeSubmitMs": 83.79999999981374,
+          "maxPrimeSubmitMs": 40.100000000034925,
+          "backend": {
+            "inventoryMs": 1.099999999976717,
+            "packingMs": 18.5,
+            "programMs": 1150.7000000000116,
+            "textureMs": 2.1000000000349246,
+            "bindingsMs": 93.29999999998836
+          }
+        },
+        "contexts": {
+          "mode": "scene",
+          "total": 468,
+          "requested": 130,
+          "actual": 148,
+          "existing": 18,
+          "pixels": 11216871,
+          "hintedPixels": 5092466,
+          "groups": {
+            "detached": {
+              "contexts": 338,
+              "requested": 0,
+              "actual": 18,
+              "pixels": 7581762
+            },
+            "scene": {
+              "contexts": 110,
+              "requested": 110,
+              "actual": 110,
+              "pixels": 3064331
+            },
+            "bistro": {
+              "contexts": 20,
+              "requested": 20,
+              "actual": 20,
+              "pixels": 570778
+            }
+          }
+        },
+        "roleOverride": null
+      },
+      "phase": "parked",
+      "draws": 13,
+      "drawsPerSecond": 2.149826360178592,
+      "callbackCount": 12,
+      "elapsedMs": 6047.0000000000255,
+      "hostMoves": 0,
+      "inputCount": 0,
+      "inputP95Ms": null,
+      "gpuBusySkips": 0,
+      "gpuFencesCompleted": 0,
+      "worldDamagePixelsPerDraw": null,
+      "worldScissorsPerDraw": null,
+      "worldDamageClearsPerDraw": null,
+      "partialWorldDraws": 0,
+      "worldBlits": 0,
+      "callbackMedianMs": 453.2000000000007,
+      "callbackP95Ms": 609.4000000000015,
+      "uploadPixelsPerDraw": 404529.07692307694,
+      "uploadsPerDraw": 53.53846153846154,
+      "layoutReadsPerDraw": 4.0,
+      "geometryReadsPerDraw": 4.0,
+      "vertexBytesPerDraw": 24982.153846153848,
+      "partialRegionsPerDraw": 25.23076923076923,
+      "textureCommandsPerDraw": null,
+      "uploadSubmitMsPerDraw": null,
+      "backendSubmitMsPerDraw": 8.284615384616263,
+      "active": true,
+      "fallback": null,
+      "graphPrepares": 1,
+      "atlasPixels": 8453148,
+      "cropCount": 2,
+      "croppedPixels": 156024,
+      "alphaClipped": [
+        {
+          "id": "layered-dome",
+          "coverage": [
+            0.3854166666666667,
+            0,
+            0.7373511904761905,
+            0.38095238095238093
+          ],
+          "geometry": [
+            188.82017676921876,
+            70.24778761061947,
+            1996.4116238004688,
+            70.24778761061947,
+            188.82017676921876,
+            1063.7522123893805,
+            1996.4116238004688,
+            1063.7522123893805
+          ]
+        },
+        {
+          "id": "layered-stair-rail-left",
+          "coverage": [
+            0,
+            0.4406779661016949,
+            0.7894736842105263,
+            1
+          ],
+          "geometry": [
+            870.5865885416667,
+            695.3097345132743,
+            1121.5794270833335,
+            695.3097345132743,
+            870.5865885416667,
+            1006.4070796460177,
+            1121.5794270833335,
+            1006.4070796460177
+          ]
+        }
+      ],
+      "worldEnvelope": null,
+      "worldEnvelopeGuardFallbacks": null,
+      "errors": []
+    },
+    {
+      "round": 1,
+      "artifact": "baseline",
+      "startup": {
+        "gpuReady": 30591.5,
+        "scenePainted": 10641.100000000006,
+        "kitchenPresented": 4089.6999999999825,
+        "kitchenState": "canvas",
+        "setupPhases": {
+          "probeMs": 1003,
+          "graphMs": 142.59999999997672,
+          "backendMs": 1266.5999999999767,
+          "primeCalls": 44,
+          "primeSubmitMs": 83.79999999981374,
+          "maxPrimeSubmitMs": 40.100000000034925,
+          "backend": {
+            "inventoryMs": 1.099999999976717,
+            "packingMs": 18.5,
+            "programMs": 1150.7000000000116,
+            "textureMs": 2.1000000000349246,
+            "bindingsMs": 93.29999999998836
+          }
+        },
+        "contexts": {
+          "mode": "scene",
+          "total": 468,
+          "requested": 130,
+          "actual": 148,
+          "existing": 18,
+          "pixels": 11216871,
+          "hintedPixels": 5092466,
+          "groups": {
+            "detached": {
+              "contexts": 338,
+              "requested": 0,
+              "actual": 18,
+              "pixels": 7581762
+            },
+            "scene": {
+              "contexts": 110,
+              "requested": 110,
+              "actual": 110,
+              "pixels": 3064331
+            },
+            "bistro": {
+              "contexts": 20,
+              "requested": 20,
+              "actual": 20,
+              "pixels": 570778
+            }
+          }
+        },
+        "roleOverride": null
+      },
+      "phase": "moving",
+      "draws": 13,
+      "drawsPerSecond": 1.797069394525841,
+      "callbackCount": 12,
+      "elapsedMs": 7234.000000000037,
+      "hostMoves": 12,
+      "inputCount": 12,
+      "inputP95Ms": 1424.100000000035,
+      "gpuBusySkips": 0,
+      "gpuFencesCompleted": 0,
+      "worldDamagePixelsPerDraw": null,
+      "worldScissorsPerDraw": null,
+      "worldDamageClearsPerDraw": null,
+      "partialWorldDraws": 0,
+      "worldBlits": 0,
+      "callbackMedianMs": 468.8000000000029,
+      "callbackP95Ms": 1437.3999999999942,
+      "uploadPixelsPerDraw": 400394.8461538461,
+      "uploadsPerDraw": 53.0,
+      "layoutReadsPerDraw": 4.0,
+      "geometryReadsPerDraw": 4.0,
+      "vertexBytesPerDraw": 25254.153846153848,
+      "partialRegionsPerDraw": 26.307692307692307,
+      "textureCommandsPerDraw": null,
+      "uploadSubmitMsPerDraw": null,
+      "backendSubmitMsPerDraw": 8.707692307697698,
+      "active": true,
+      "fallback": null,
+      "graphPrepares": 1,
+      "atlasPixels": 8453148,
+      "cropCount": 2,
+      "croppedPixels": 156024,
+      "alphaClipped": [
+        {
+          "id": "layered-dome",
+          "coverage": [
+            0.3854166666666667,
+            0,
+            0.7373511904761905,
+            0.38095238095238093
+          ],
+          "geometry": [
+            188.82017676921876,
+            70.24778761061947,
+            1996.4116238004688,
+            70.24778761061947,
+            188.82017676921876,
+            1063.7522123893805,
+            1996.4116238004688,
+            1063.7522123893805
+          ]
+        },
+        {
+          "id": "layered-stair-rail-left",
+          "coverage": [
+            0,
+            0.4406779661016949,
+            0.7894736842105263,
+            1
+          ],
+          "geometry": [
+            870.5865885416667,
+            695.3097345132743,
+            1121.5794270833335,
+            695.3097345132743,
+            870.5865885416667,
+            1006.4070796460177,
+            1121.5794270833335,
+            1006.4070796460177
+          ]
+        }
+      ],
+      "worldEnvelope": null,
+      "worldEnvelopeGuardFallbacks": null,
+      "errors": []
+    },
+    {
+      "round": 1,
+      "artifact": "candidate",
+      "startup": {
+        "gpuReady": 31161.5,
+        "scenePainted": 11405.100000000035,
+        "kitchenPresented": 3989.2000000000116,
+        "kitchenState": "canvas",
+        "setupPhases": {
+          "probeMs": 368.4000000000233,
+          "graphMs": 100.19999999995343,
+          "backendMs": 1245.899999999965,
+          "primeCalls": 44,
+          "primeSubmitMs": 105.19999999983702,
+          "maxPrimeSubmitMs": 58.5,
+          "backend": {
+            "inventoryMs": 1.3999999999650754,
+            "packingMs": 35.29999999998836,
+            "programMs": 1119.5,
+            "textureMs": 2.1000000000349246,
+            "bindingsMs": 85.69999999995343
+          }
+        },
+        "contexts": {
+          "mode": "scene",
+          "total": 472,
+          "requested": 133,
+          "actual": 151,
+          "existing": 18,
+          "pixels": 11309562,
+          "hintedPixels": 5116549,
+          "groups": {
+            "detached": {
+              "contexts": 339,
+              "requested": 0,
+              "actual": 18,
+              "pixels": 7650370
+            },
+            "scene": {
+              "contexts": 113,
+              "requested": 113,
+              "actual": 113,
+              "pixels": 3088414
+            },
+            "bistro": {
+              "contexts": 20,
+              "requested": 20,
+              "actual": 20,
+              "pixels": 570778
+            }
+          }
+        },
+        "roleOverride": null
+      },
+      "phase": "parked",
+      "draws": 11,
+      "drawsPerSecond": 1.8236074270557083,
+      "callbackCount": 10,
+      "elapsedMs": 6031.999999999982,
+      "hostMoves": 0,
+      "inputCount": 0,
+      "inputP95Ms": null,
+      "gpuBusySkips": 0,
+      "gpuFencesCompleted": 0,
+      "worldDamagePixelsPerDraw": null,
+      "worldScissorsPerDraw": null,
+      "worldDamageClearsPerDraw": null,
+      "partialWorldDraws": 0,
+      "worldBlits": 0,
+      "callbackMedianMs": 499.9499999999971,
+      "callbackP95Ms": 500.1000000000058,
+      "uploadPixelsPerDraw": 391219.0,
+      "uploadsPerDraw": 53.18181818181818,
+      "layoutReadsPerDraw": 4.0,
+      "geometryReadsPerDraw": 4.0,
+      "vertexBytesPerDraw": 24331.636363636364,
+      "partialRegionsPerDraw": 22.363636363636363,
+      "textureCommandsPerDraw": null,
+      "uploadSubmitMsPerDraw": null,
+      "backendSubmitMsPerDraw": 8.554545454543337,
+      "active": true,
+      "fallback": null,
+      "graphPrepares": 1,
+      "atlasPixels": 8383812,
+      "cropCount": 2,
+      "croppedPixels": 156024,
+      "alphaClipped": [
+        {
+          "id": "layered-dome",
+          "coverage": [
+            0.3854166666666667,
+            0,
+            0.7373511904761905,
+            0.38095238095238093
+          ],
+          "geometry": [
+            188.82017676921876,
+            70.24778761061947,
+            1996.4116238004688,
+            70.24778761061947,
+            188.82017676921876,
+            1063.7522123893805,
+            1996.4116238004688,
+            1063.7522123893805
+          ]
+        },
+        {
+          "id": "layered-stair-rail-left",
+          "coverage": [
+            0,
+            0.4406779661016949,
+            0.7894736842105263,
+            1
+          ],
+          "geometry": [
+            870.5865885416667,
+            695.3097345132743,
+            1121.5794270833335,
+            695.3097345132743,
+            870.5865885416667,
+            1006.4070796460177,
+            1121.5794270833335,
+            1006.4070796460177
+          ]
+        }
+      ],
+      "worldEnvelope": null,
+      "worldEnvelopeGuardFallbacks": null,
+      "errors": []
+    },
+    {
+      "round": 1,
+      "artifact": "candidate",
+      "startup": {
+        "gpuReady": 31161.5,
+        "scenePainted": 11405.100000000035,
+        "kitchenPresented": 3989.2000000000116,
+        "kitchenState": "canvas",
+        "setupPhases": {
+          "probeMs": 368.4000000000233,
+          "graphMs": 100.19999999995343,
+          "backendMs": 1245.899999999965,
+          "primeCalls": 44,
+          "primeSubmitMs": 105.19999999983702,
+          "maxPrimeSubmitMs": 58.5,
+          "backend": {
+            "inventoryMs": 1.3999999999650754,
+            "packingMs": 35.29999999998836,
+            "programMs": 1119.5,
+            "textureMs": 2.1000000000349246,
+            "bindingsMs": 85.69999999995343
+          }
+        },
+        "contexts": {
+          "mode": "scene",
+          "total": 472,
+          "requested": 133,
+          "actual": 151,
+          "existing": 18,
+          "pixels": 11309562,
+          "hintedPixels": 5116549,
+          "groups": {
+            "detached": {
+              "contexts": 339,
+              "requested": 0,
+              "actual": 18,
+              "pixels": 7650370
+            },
+            "scene": {
+              "contexts": 113,
+              "requested": 113,
+              "actual": 113,
+              "pixels": 3088414
+            },
+            "bistro": {
+              "contexts": 20,
+              "requested": 20,
+              "actual": 20,
+              "pixels": 570778
+            }
+          }
+        },
+        "roleOverride": null
+      },
+      "phase": "moving",
+      "draws": 13,
+      "drawsPerSecond": 2.1335959297554505,
+      "callbackCount": 12,
+      "elapsedMs": 6093.000000000018,
+      "hostMoves": 9,
+      "inputCount": 9,
+      "inputP95Ms": 915.2000000000116,
+      "gpuBusySkips": 0,
+      "gpuFencesCompleted": 0,
+      "worldDamagePixelsPerDraw": null,
+      "worldScissorsPerDraw": null,
+      "worldDamageClearsPerDraw": null,
+      "partialWorldDraws": 0,
+      "worldBlits": 0,
+      "callbackMedianMs": 500.0,
+      "callbackP95Ms": 937.4000000000015,
+      "uploadPixelsPerDraw": 368099.23076923075,
+      "uploadsPerDraw": 49.38461538461539,
+      "layoutReadsPerDraw": 4.0,
+      "geometryReadsPerDraw": 4.0,
+      "vertexBytesPerDraw": 23998.76923076923,
+      "partialRegionsPerDraw": 22.692307692307693,
+      "textureCommandsPerDraw": null,
+      "uploadSubmitMsPerDraw": null,
+      "backendSubmitMsPerDraw": 7.623076923079609,
+      "active": true,
+      "fallback": null,
+      "graphPrepares": 1,
+      "atlasPixels": 8383812,
+      "cropCount": 2,
+      "croppedPixels": 156024,
+      "alphaClipped": [
+        {
+          "id": "layered-dome",
+          "coverage": [
+            0.3854166666666667,
+            0,
+            0.7373511904761905,
+            0.38095238095238093
+          ],
+          "geometry": [
+            188.82017676921876,
+            70.24778761061947,
+            1996.4116238004688,
+            70.24778761061947,
+            188.82017676921876,
+            1063.7522123893805,
+            1996.4116238004688,
+            1063.7522123893805
+          ]
+        },
+        {
+          "id": "layered-stair-rail-left",
+          "coverage": [
+            0,
+            0.4406779661016949,
+            0.7894736842105263,
+            1
+          ],
+          "geometry": [
+            870.5865885416667,
+            695.3097345132743,
+            1121.5794270833335,
+            695.3097345132743,
+            870.5865885416667,
+            1006.4070796460177,
+            1121.5794270833335,
+            1006.4070796460177
+          ]
+        }
+      ],
+      "worldEnvelope": null,
+      "worldEnvelopeGuardFallbacks": null,
+      "errors": []
+    },
+    {
+      "round": 2,
+      "artifact": "candidate",
+      "startup": {
+        "gpuReady": 31522.4,
+        "scenePainted": 10046.799999999988,
+        "kitchenPresented": 2541.7000000000116,
+        "kitchenState": "canvas",
+        "setupPhases": {
+          "probeMs": 1033.5999999999767,
+          "graphMs": 62.70000000001164,
+          "backendMs": 1282.1999999999534,
+          "primeCalls": 45,
+          "primeSubmitMs": 104.79999999998836,
+          "maxPrimeSubmitMs": 57.800000000046566,
+          "backend": {
+            "inventoryMs": 1.2999999999883585,
+            "packingMs": 13.200000000011642,
+            "programMs": 1168.2000000000116,
+            "textureMs": 2.7999999999883585,
+            "bindingsMs": 95.79999999998836
+          }
+        },
+        "contexts": {
+          "mode": "scene",
+          "total": 472,
+          "requested": 133,
+          "actual": 151,
+          "existing": 18,
+          "pixels": 11251706,
+          "hintedPixels": 5116549,
+          "groups": {
+            "detached": {
+              "contexts": 339,
+              "requested": 0,
+              "actual": 18,
+              "pixels": 7592514
+            },
+            "scene": {
+              "contexts": 113,
+              "requested": 113,
+              "actual": 113,
+              "pixels": 3088414
+            },
+            "bistro": {
+              "contexts": 20,
+              "requested": 20,
+              "actual": 20,
+              "pixels": 570778
+            }
+          }
+        },
+        "roleOverride": null
+      },
+      "phase": "parked",
+      "draws": 12,
+      "drawsPerSecond": 1.9897197811308223,
+      "callbackCount": 11,
+      "elapsedMs": 6031.0000000000055,
+      "hostMoves": 0,
+      "inputCount": 0,
+      "inputP95Ms": null,
+      "gpuBusySkips": 0,
+      "gpuFencesCompleted": 0,
+      "worldDamagePixelsPerDraw": null,
+      "worldScissorsPerDraw": null,
+      "worldDamageClearsPerDraw": null,
+      "partialWorldDraws": 0,
+      "worldBlits": 0,
+      "callbackMedianMs": 484.40000000000146,
+      "callbackP95Ms": 500,
+      "uploadPixelsPerDraw": 404749.4166666667,
+      "uploadsPerDraw": 55.333333333333336,
+      "layoutReadsPerDraw": 4.0,
+      "geometryReadsPerDraw": 4.0,
+      "vertexBytesPerDraw": 24933.333333333332,
+      "partialRegionsPerDraw": 22.166666666666668,
+      "textureCommandsPerDraw": null,
+      "uploadSubmitMsPerDraw": null,
+      "backendSubmitMsPerDraw": 8.491666666668607,
+      "active": true,
+      "fallback": null,
+      "graphPrepares": 1,
+      "atlasPixels": 8383812,
+      "cropCount": 2,
+      "croppedPixels": 156024,
+      "alphaClipped": [
+        {
+          "id": "layered-dome",
+          "coverage": [
+            0.3854166666666667,
+            0,
+            0.7373511904761905,
+            0.38095238095238093
+          ],
+          "geometry": [
+            188.82017676921876,
+            70.24778761061947,
+            1996.4116238004688,
+            70.24778761061947,
+            188.82017676921876,
+            1063.7522123893805,
+            1996.4116238004688,
+            1063.7522123893805
+          ]
+        },
+        {
+          "id": "layered-stair-rail-left",
+          "coverage": [
+            0,
+            0.4406779661016949,
+            0.7894736842105263,
+            1
+          ],
+          "geometry": [
+            870.5865885416667,
+            695.3097345132743,
+            1121.5794270833335,
+            695.3097345132743,
+            870.5865885416667,
+            1006.4070796460177,
+            1121.5794270833335,
+            1006.4070796460177
+          ]
+        }
+      ],
+      "worldEnvelope": null,
+      "worldEnvelopeGuardFallbacks": null,
+      "errors": []
+    },
+    {
+      "round": 2,
+      "artifact": "candidate",
+      "startup": {
+        "gpuReady": 31522.4,
+        "scenePainted": 10046.799999999988,
+        "kitchenPresented": 2541.7000000000116,
+        "kitchenState": "canvas",
+        "setupPhases": {
+          "probeMs": 1033.5999999999767,
+          "graphMs": 62.70000000001164,
+          "backendMs": 1282.1999999999534,
+          "primeCalls": 45,
+          "primeSubmitMs": 104.79999999998836,
+          "maxPrimeSubmitMs": 57.800000000046566,
+          "backend": {
+            "inventoryMs": 1.2999999999883585,
+            "packingMs": 13.200000000011642,
+            "programMs": 1168.2000000000116,
+            "textureMs": 2.7999999999883585,
+            "bindingsMs": 95.79999999998836
+          }
+        },
+        "contexts": {
+          "mode": "scene",
+          "total": 472,
+          "requested": 133,
+          "actual": 151,
+          "existing": 18,
+          "pixels": 11251706,
+          "hintedPixels": 5116549,
+          "groups": {
+            "detached": {
+              "contexts": 339,
+              "requested": 0,
+              "actual": 18,
+              "pixels": 7592514
+            },
+            "scene": {
+              "contexts": 113,
+              "requested": 113,
+              "actual": 113,
+              "pixels": 3088414
+            },
+            "bistro": {
+              "contexts": 20,
+              "requested": 20,
+              "actual": 20,
+              "pixels": 570778
+            }
+          }
+        },
+        "roleOverride": null
+      },
+      "phase": "moving",
+      "draws": 11,
+      "drawsPerSecond": 1.56784492588369,
+      "callbackCount": 10,
+      "elapsedMs": 7016.00000000002,
+      "hostMoves": 11,
+      "inputCount": 11,
+      "inputP95Ms": 1376.0999999999767,
+      "gpuBusySkips": 0,
+      "gpuFencesCompleted": 0,
+      "worldDamagePixelsPerDraw": null,
+      "worldScissorsPerDraw": null,
+      "worldDamageClearsPerDraw": null,
+      "partialWorldDraws": 0,
+      "worldBlits": 0,
+      "callbackMedianMs": 507.84999999999854,
+      "callbackP95Ms": 1406.2999999999956,
+      "uploadPixelsPerDraw": 407476.45454545453,
+      "uploadsPerDraw": 55.45454545454545,
+      "layoutReadsPerDraw": 4.0,
+      "geometryReadsPerDraw": 4.0,
+      "vertexBytesPerDraw": 25221.81818181818,
+      "partialRegionsPerDraw": 23.09090909090909,
+      "textureCommandsPerDraw": null,
+      "uploadSubmitMsPerDraw": null,
+      "backendSubmitMsPerDraw": 7.818181818181818,
+      "active": true,
+      "fallback": null,
+      "graphPrepares": 1,
+      "atlasPixels": 8383812,
+      "cropCount": 2,
+      "croppedPixels": 156024,
+      "alphaClipped": [
+        {
+          "id": "layered-dome",
+          "coverage": [
+            0.3854166666666667,
+            0,
+            0.7373511904761905,
+            0.38095238095238093
+          ],
+          "geometry": [
+            188.82017676921876,
+            70.24778761061947,
+            1996.4116238004688,
+            70.24778761061947,
+            188.82017676921876,
+            1063.7522123893805,
+            1996.4116238004688,
+            1063.7522123893805
+          ]
+        },
+        {
+          "id": "layered-stair-rail-left",
+          "coverage": [
+            0,
+            0.4406779661016949,
+            0.7894736842105263,
+            1
+          ],
+          "geometry": [
+            870.5865885416667,
+            695.3097345132743,
+            1121.5794270833335,
+            695.3097345132743,
+            870.5865885416667,
+            1006.4070796460177,
+            1121.5794270833335,
+            1006.4070796460177
+          ]
+        }
+      ],
+      "worldEnvelope": null,
+      "worldEnvelopeGuardFallbacks": null,
+      "errors": []
+    },
+    {
+      "round": 2,
+      "artifact": "baseline",
+      "startup": {
+        "gpuReady": 31297,
+        "scenePainted": 10291.700000000012,
+        "kitchenPresented": 1160.5,
+        "kitchenState": "canvas",
+        "setupPhases": {
+          "probeMs": 1064.7000000000116,
+          "graphMs": 94.20000000001164,
+          "backendMs": 1283,
+          "primeCalls": 44,
+          "primeSubmitMs": 119.10000000003492,
+          "maxPrimeSubmitMs": 71.30000000004657,
+          "backend": {
+            "inventoryMs": 1.2999999999883585,
+            "packingMs": 77.10000000003492,
+            "programMs": 1108.3000000000466,
+            "textureMs": 2.199999999953434,
+            "bindingsMs": 92.39999999996508
+          }
+        },
+        "contexts": {
+          "mode": "scene",
+          "total": 465,
+          "requested": 130,
+          "actual": 148,
+          "existing": 18,
+          "pixels": 11184615,
+          "hintedPixels": 5092466,
+          "groups": {
+            "detached": {
+              "contexts": 335,
+              "requested": 0,
+              "actual": 18,
+              "pixels": 7549506
+            },
+            "scene": {
+              "contexts": 110,
+              "requested": 110,
+              "actual": 110,
+              "pixels": 3064331
+            },
+            "bistro": {
+              "contexts": 20,
+              "requested": 20,
+              "actual": 20,
+              "pixels": 570778
+            }
+          }
+        },
+        "roleOverride": null
+      },
+      "phase": "parked",
+      "draws": 12,
+      "drawsPerSecond": 1.9897197811308223,
+      "callbackCount": 11,
+      "elapsedMs": 6031.0000000000055,
+      "hostMoves": 0,
+      "inputCount": 0,
+      "inputP95Ms": null,
+      "gpuBusySkips": 0,
+      "gpuFencesCompleted": 0,
+      "worldDamagePixelsPerDraw": null,
+      "worldScissorsPerDraw": null,
+      "worldDamageClearsPerDraw": null,
+      "partialWorldDraws": 0,
+      "worldBlits": 0,
+      "callbackMedianMs": 468.79999999999563,
+      "callbackP95Ms": 484.40000000000146,
+      "uploadPixelsPerDraw": 408959.6666666667,
+      "uploadsPerDraw": 53.916666666666664,
+      "layoutReadsPerDraw": 4.0,
+      "geometryReadsPerDraw": 4.0,
+      "vertexBytesPerDraw": 24978.666666666668,
+      "partialRegionsPerDraw": 25.333333333333332,
+      "textureCommandsPerDraw": null,
+      "uploadSubmitMsPerDraw": null,
+      "backendSubmitMsPerDraw": 8.508333333326542,
+      "active": true,
+      "fallback": null,
+      "graphPrepares": 1,
+      "atlasPixels": 8453148,
+      "cropCount": 2,
+      "croppedPixels": 156024,
+      "alphaClipped": [
+        {
+          "id": "layered-dome",
+          "coverage": [
+            0.3854166666666667,
+            0,
+            0.7373511904761905,
+            0.38095238095238093
+          ],
+          "geometry": [
+            188.82017676921876,
+            70.24778761061947,
+            1996.4116238004688,
+            70.24778761061947,
+            188.82017676921876,
+            1063.7522123893805,
+            1996.4116238004688,
+            1063.7522123893805
+          ]
+        },
+        {
+          "id": "layered-stair-rail-left",
+          "coverage": [
+            0,
+            0.4406779661016949,
+            0.7894736842105263,
+            1
+          ],
+          "geometry": [
+            870.5865885416667,
+            695.3097345132743,
+            1121.5794270833335,
+            695.3097345132743,
+            870.5865885416667,
+            1006.4070796460177,
+            1121.5794270833335,
+            1006.4070796460177
+          ]
+        }
+      ],
+      "worldEnvelope": null,
+      "worldEnvelopeGuardFallbacks": null,
+      "errors": []
+    },
+    {
+      "round": 2,
+      "artifact": "baseline",
+      "startup": {
+        "gpuReady": 31297,
+        "scenePainted": 10291.700000000012,
+        "kitchenPresented": 1160.5,
+        "kitchenState": "canvas",
+        "setupPhases": {
+          "probeMs": 1064.7000000000116,
+          "graphMs": 94.20000000001164,
+          "backendMs": 1283,
+          "primeCalls": 44,
+          "primeSubmitMs": 119.10000000003492,
+          "maxPrimeSubmitMs": 71.30000000004657,
+          "backend": {
+            "inventoryMs": 1.2999999999883585,
+            "packingMs": 77.10000000003492,
+            "programMs": 1108.3000000000466,
+            "textureMs": 2.199999999953434,
+            "bindingsMs": 92.39999999996508
+          }
+        },
+        "contexts": {
+          "mode": "scene",
+          "total": 465,
+          "requested": 130,
+          "actual": 148,
+          "existing": 18,
+          "pixels": 11184615,
+          "hintedPixels": 5092466,
+          "groups": {
+            "detached": {
+              "contexts": 335,
+              "requested": 0,
+              "actual": 18,
+              "pixels": 7549506
+            },
+            "scene": {
+              "contexts": 110,
+              "requested": 110,
+              "actual": 110,
+              "pixels": 3064331
+            },
+            "bistro": {
+              "contexts": 20,
+              "requested": 20,
+              "actual": 20,
+              "pixels": 570778
+            }
+          }
+        },
+        "roleOverride": null
+      },
+      "phase": "moving",
+      "draws": 12,
+      "drawsPerSecond": 1.9493177387914213,
+      "callbackCount": 11,
+      "elapsedMs": 6156.0000000000055,
+      "hostMoves": 12,
+      "inputCount": 12,
+      "inputP95Ms": 1311.7999999999884,
+      "gpuBusySkips": 0,
+      "gpuFencesCompleted": 0,
+      "worldDamagePixelsPerDraw": null,
+      "worldScissorsPerDraw": null,
+      "worldDamageClearsPerDraw": null,
+      "partialWorldDraws": 0,
+      "worldBlits": 0,
+      "callbackMedianMs": 484.40000000000146,
+      "callbackP95Ms": 1343.7000000000044,
+      "uploadPixelsPerDraw": 405372.0,
+      "uploadsPerDraw": 53.333333333333336,
+      "layoutReadsPerDraw": 4.0,
+      "geometryReadsPerDraw": 4.0,
+      "vertexBytesPerDraw": 25432.0,
+      "partialRegionsPerDraw": 26.083333333333332,
+      "textureCommandsPerDraw": null,
+      "uploadSubmitMsPerDraw": null,
+      "backendSubmitMsPerDraw": 7.833333333323632,
+      "active": true,
+      "fallback": null,
+      "graphPrepares": 1,
+      "atlasPixels": 8453148,
+      "cropCount": 2,
+      "croppedPixels": 156024,
+      "alphaClipped": [
+        {
+          "id": "layered-dome",
+          "coverage": [
+            0.3854166666666667,
+            0,
+            0.7373511904761905,
+            0.38095238095238093
+          ],
+          "geometry": [
+            188.82017676921876,
+            70.24778761061947,
+            1996.4116238004688,
+            70.24778761061947,
+            188.82017676921876,
+            1063.7522123893805,
+            1996.4116238004688,
+            1063.7522123893805
+          ]
+        },
+        {
+          "id": "layered-stair-rail-left",
+          "coverage": [
+            0,
+            0.4406779661016949,
+            0.7894736842105263,
+            1
+          ],
+          "geometry": [
+            870.5865885416667,
+            695.3097345132743,
+            1121.5794270833335,
+            695.3097345132743,
+            870.5865885416667,
+            1006.4070796460177,
+            1121.5794270833335,
+            1006.4070796460177
+          ]
+        }
+      ],
+      "worldEnvelope": null,
+      "worldEnvelopeGuardFallbacks": null,
+      "errors": []
+    },
+    {
+      "round": 3,
+      "artifact": "baseline",
+      "startup": {
+        "gpuReady": 30383.4,
+        "scenePainted": 9962.599999999977,
+        "kitchenPresented": 1390.2000000000116,
+        "kitchenState": "canvas",
+        "setupPhases": {
+          "probeMs": 1073.2000000000116,
+          "graphMs": 93.20000000001164,
+          "backendMs": 1294,
+          "primeCalls": 44,
+          "primeSubmitMs": 100.30000000010477,
+          "maxPrimeSubmitMs": 50.100000000034925,
+          "backend": {
+            "inventoryMs": 1.2999999999883585,
+            "packingMs": 63.90000000002328,
+            "programMs": 1128.5,
+            "textureMs": 2.599999999976717,
+            "bindingsMs": 96.20000000001164
+          }
+        },
+        "contexts": {
+          "mode": "scene",
+          "total": 470,
+          "requested": 130,
+          "actual": 148,
+          "existing": 18,
+          "pixels": 11238375,
+          "hintedPixels": 5092466,
+          "groups": {
+            "detached": {
+              "contexts": 340,
+              "requested": 0,
+              "actual": 18,
+              "pixels": 7603266
+            },
+            "scene": {
+              "contexts": 110,
+              "requested": 110,
+              "actual": 110,
+              "pixels": 3064331
+            },
+            "bistro": {
+              "contexts": 20,
+              "requested": 20,
+              "actual": 20,
+              "pixels": 570778
+            }
+          }
+        },
+        "roleOverride": null
+      },
+      "phase": "parked",
+      "draws": 12,
+      "drawsPerSecond": 1.974333662388952,
+      "callbackCount": 11,
+      "elapsedMs": 6077.9999999999745,
+      "hostMoves": 0,
+      "inputCount": 0,
+      "inputP95Ms": null,
+      "gpuBusySkips": 0,
+      "gpuFencesCompleted": 0,
+      "worldDamagePixelsPerDraw": null,
+      "worldScissorsPerDraw": null,
+      "worldDamageClearsPerDraw": null,
+      "partialWorldDraws": 0,
+      "worldBlits": 0,
+      "callbackMedianMs": 468.8000000000029,
+      "callbackP95Ms": 499.90000000000146,
+      "uploadPixelsPerDraw": 405632.5833333333,
+      "uploadsPerDraw": 53.333333333333336,
+      "layoutReadsPerDraw": 4.0,
+      "geometryReadsPerDraw": 4.0,
+      "vertexBytesPerDraw": 24888.0,
+      "partialRegionsPerDraw": 25.333333333333332,
+      "textureCommandsPerDraw": null,
+      "uploadSubmitMsPerDraw": null,
+      "backendSubmitMsPerDraw": 8.55000000000291,
+      "active": true,
+      "fallback": null,
+      "graphPrepares": 1,
+      "atlasPixels": 8453148,
+      "cropCount": 2,
+      "croppedPixels": 156024,
+      "alphaClipped": [
+        {
+          "id": "layered-dome",
+          "coverage": [
+            0.3854166666666667,
+            0,
+            0.7373511904761905,
+            0.38095238095238093
+          ],
+          "geometry": [
+            188.82017676921876,
+            70.24778761061947,
+            1996.4116238004688,
+            70.24778761061947,
+            188.82017676921876,
+            1063.7522123893805,
+            1996.4116238004688,
+            1063.7522123893805
+          ]
+        },
+        {
+          "id": "layered-stair-rail-left",
+          "coverage": [
+            0,
+            0.4406779661016949,
+            0.7894736842105263,
+            1
+          ],
+          "geometry": [
+            870.5865885416667,
+            695.3097345132743,
+            1121.5794270833335,
+            695.3097345132743,
+            870.5865885416667,
+            1006.4070796460177,
+            1121.5794270833335,
+            1006.4070796460177
+          ]
+        }
+      ],
+      "worldEnvelope": null,
+      "worldEnvelopeGuardFallbacks": null,
+      "errors": []
+    },
+    {
+      "round": 3,
+      "artifact": "baseline",
+      "startup": {
+        "gpuReady": 30383.4,
+        "scenePainted": 9962.599999999977,
+        "kitchenPresented": 1390.2000000000116,
+        "kitchenState": "canvas",
+        "setupPhases": {
+          "probeMs": 1073.2000000000116,
+          "graphMs": 93.20000000001164,
+          "backendMs": 1294,
+          "primeCalls": 44,
+          "primeSubmitMs": 100.30000000010477,
+          "maxPrimeSubmitMs": 50.100000000034925,
+          "backend": {
+            "inventoryMs": 1.2999999999883585,
+            "packingMs": 63.90000000002328,
+            "programMs": 1128.5,
+            "textureMs": 2.599999999976717,
+            "bindingsMs": 96.20000000001164
+          }
+        },
+        "contexts": {
+          "mode": "scene",
+          "total": 470,
+          "requested": 130,
+          "actual": 148,
+          "existing": 18,
+          "pixels": 11238375,
+          "hintedPixels": 5092466,
+          "groups": {
+            "detached": {
+              "contexts": 340,
+              "requested": 0,
+              "actual": 18,
+              "pixels": 7603266
+            },
+            "scene": {
+              "contexts": 110,
+              "requested": 110,
+              "actual": 110,
+              "pixels": 3064331
+            },
+            "bistro": {
+              "contexts": 20,
+              "requested": 20,
+              "actual": 20,
+              "pixels": 570778
+            }
+          }
+        },
+        "roleOverride": null
+      },
+      "phase": "moving",
+      "draws": 12,
+      "drawsPerSecond": 1.9543973941368122,
+      "callbackCount": 11,
+      "elapsedMs": 6139.999999999986,
+      "hostMoves": 12,
+      "inputCount": 12,
+      "inputP95Ms": 1290.2000000000116,
+      "gpuBusySkips": 0,
+      "gpuFencesCompleted": 0,
+      "worldDamagePixelsPerDraw": null,
+      "worldScissorsPerDraw": null,
+      "worldDamageClearsPerDraw": null,
+      "partialWorldDraws": 0,
+      "worldBlits": 0,
+      "callbackMedianMs": 500,
+      "callbackP95Ms": 1312.5999999999985,
+      "uploadPixelsPerDraw": 400057.75,
+      "uploadsPerDraw": 52.833333333333336,
+      "layoutReadsPerDraw": 4.0,
+      "geometryReadsPerDraw": 4.0,
+      "vertexBytesPerDraw": 25341.333333333332,
+      "partialRegionsPerDraw": 26.0,
+      "textureCommandsPerDraw": null,
+      "uploadSubmitMsPerDraw": null,
+      "backendSubmitMsPerDraw": 8.841666666659876,
+      "active": true,
+      "fallback": null,
+      "graphPrepares": 1,
+      "atlasPixels": 8453148,
+      "cropCount": 2,
+      "croppedPixels": 156024,
+      "alphaClipped": [
+        {
+          "id": "layered-dome",
+          "coverage": [
+            0.3854166666666667,
+            0,
+            0.7373511904761905,
+            0.38095238095238093
+          ],
+          "geometry": [
+            188.82017676921876,
+            70.24778761061947,
+            1996.4116238004688,
+            70.24778761061947,
+            188.82017676921876,
+            1063.7522123893805,
+            1996.4116238004688,
+            1063.7522123893805
+          ]
+        },
+        {
+          "id": "layered-stair-rail-left",
+          "coverage": [
+            0,
+            0.4406779661016949,
+            0.7894736842105263,
+            1
+          ],
+          "geometry": [
+            870.5865885416667,
+            695.3097345132743,
+            1121.5794270833335,
+            695.3097345132743,
+            870.5865885416667,
+            1006.4070796460177,
+            1121.5794270833335,
+            1006.4070796460177
+          ]
+        }
+      ],
+      "worldEnvelope": null,
+      "worldEnvelopeGuardFallbacks": null,
+      "errors": []
+    },
+    {
+      "round": 3,
+      "artifact": "candidate",
+      "startup": {
+        "gpuReady": 30598.7,
+        "scenePainted": 9824.100000000035,
+        "kitchenPresented": 2183,
+        "kitchenState": "canvas",
+        "setupPhases": {
+          "probeMs": 1045,
+          "graphMs": 115.79999999998836,
+          "backendMs": 942.2000000000116,
+          "primeCalls": 44,
+          "primeSubmitMs": 125.80000000004657,
+          "maxPrimeSubmitMs": 80.39999999996508,
+          "backend": {
+            "inventoryMs": 1.2000000000116415,
+            "packingMs": 11.5,
+            "programMs": 832.7999999999884,
+            "textureMs": 0.29999999998835847,
+            "bindingsMs": 95.70000000001164
+          }
+        },
+        "contexts": {
+          "mode": "scene",
+          "total": 470,
+          "requested": 133,
+          "actual": 151,
+          "existing": 18,
+          "pixels": 11230202,
+          "hintedPixels": 5116549,
+          "groups": {
+            "detached": {
+              "contexts": 337,
+              "requested": 0,
+              "actual": 18,
+              "pixels": 7571010
+            },
+            "scene": {
+              "contexts": 113,
+              "requested": 113,
+              "actual": 113,
+              "pixels": 3088414
+            },
+            "bistro": {
+              "contexts": 20,
+              "requested": 20,
+              "actual": 20,
+              "pixels": 570778
+            }
+          }
+        },
+        "roleOverride": null
+      },
+      "phase": "parked",
+      "draws": 13,
+      "drawsPerSecond": 2.1555297628917036,
+      "callbackCount": 12,
+      "elapsedMs": 6031.000000000063,
+      "hostMoves": 0,
+      "inputCount": 0,
+      "inputP95Ms": null,
+      "gpuBusySkips": 0,
+      "gpuFencesCompleted": 0,
+      "worldDamagePixelsPerDraw": null,
+      "worldScissorsPerDraw": null,
+      "worldDamageClearsPerDraw": null,
+      "partialWorldDraws": 0,
+      "worldBlits": 0,
+      "callbackMedianMs": 476.5499999999993,
+      "callbackP95Ms": 656.2999999999993,
+      "uploadPixelsPerDraw": 408815.0,
+      "uploadsPerDraw": 55.23076923076923,
+      "layoutReadsPerDraw": 4.0,
+      "geometryReadsPerDraw": 4.0,
+      "vertexBytesPerDraw": 24480.0,
+      "partialRegionsPerDraw": 22.384615384615383,
+      "textureCommandsPerDraw": null,
+      "uploadSubmitMsPerDraw": null,
+      "backendSubmitMsPerDraw": 8.053846153869436,
+      "active": true,
+      "fallback": null,
+      "graphPrepares": 1,
+      "atlasPixels": 8383812,
+      "cropCount": 2,
+      "croppedPixels": 156024,
+      "alphaClipped": [
+        {
+          "id": "layered-dome",
+          "coverage": [
+            0.3854166666666667,
+            0,
+            0.7373511904761905,
+            0.38095238095238093
+          ],
+          "geometry": [
+            188.82017676921876,
+            70.24778761061947,
+            1996.4116238004688,
+            70.24778761061947,
+            188.82017676921876,
+            1063.7522123893805,
+            1996.4116238004688,
+            1063.7522123893805
+          ]
+        },
+        {
+          "id": "layered-stair-rail-left",
+          "coverage": [
+            0,
+            0.4406779661016949,
+            0.7894736842105263,
+            1
+          ],
+          "geometry": [
+            870.5865885416667,
+            695.3097345132743,
+            1121.5794270833335,
+            695.3097345132743,
+            870.5865885416667,
+            1006.4070796460177,
+            1121.5794270833335,
+            1006.4070796460177
+          ]
+        }
+      ],
+      "worldEnvelope": null,
+      "worldEnvelopeGuardFallbacks": null,
+      "errors": []
+    },
+    {
+      "round": 3,
+      "artifact": "candidate",
+      "startup": {
+        "gpuReady": 30598.7,
+        "scenePainted": 9824.100000000035,
+        "kitchenPresented": 2183,
+        "kitchenState": "canvas",
+        "setupPhases": {
+          "probeMs": 1045,
+          "graphMs": 115.79999999998836,
+          "backendMs": 942.2000000000116,
+          "primeCalls": 44,
+          "primeSubmitMs": 125.80000000004657,
+          "maxPrimeSubmitMs": 80.39999999996508,
+          "backend": {
+            "inventoryMs": 1.2000000000116415,
+            "packingMs": 11.5,
+            "programMs": 832.7999999999884,
+            "textureMs": 0.29999999998835847,
+            "bindingsMs": 95.70000000001164
+          }
+        },
+        "contexts": {
+          "mode": "scene",
+          "total": 470,
+          "requested": 133,
+          "actual": 151,
+          "existing": 18,
+          "pixels": 11230202,
+          "hintedPixels": 5116549,
+          "groups": {
+            "detached": {
+              "contexts": 337,
+              "requested": 0,
+              "actual": 18,
+              "pixels": 7571010
+            },
+            "scene": {
+              "contexts": 113,
+              "requested": 113,
+              "actual": 113,
+              "pixels": 3088414
+            },
+            "bistro": {
+              "contexts": 20,
+              "requested": 20,
+              "actual": 20,
+              "pixels": 570778
+            }
+          }
+        },
+        "roleOverride": null
+      },
+      "phase": "moving",
+      "draws": 12,
+      "drawsPerSecond": 1.934547799451886,
+      "callbackCount": 11,
+      "elapsedMs": 6202.9999999999745,
+      "hostMoves": 12,
+      "inputCount": 12,
+      "inputP95Ms": 1270.5,
+      "gpuBusySkips": 0,
+      "gpuFencesCompleted": 0,
+      "worldDamagePixelsPerDraw": null,
+      "worldScissorsPerDraw": null,
+      "worldDamageClearsPerDraw": null,
+      "partialWorldDraws": 0,
+      "worldBlits": 0,
+      "callbackMedianMs": 500,
+      "callbackP95Ms": 1296.8999999999942,
+      "uploadPixelsPerDraw": 408926.9166666667,
+      "uploadsPerDraw": 55.333333333333336,
+      "layoutReadsPerDraw": 4.0,
+      "geometryReadsPerDraw": 4.0,
+      "vertexBytesPerDraw": 25114.666666666668,
+      "partialRegionsPerDraw": 23.083333333333332,
+      "textureCommandsPerDraw": null,
+      "uploadSubmitMsPerDraw": null,
+      "backendSubmitMsPerDraw": 7.708333333352736,
+      "active": true,
+      "fallback": null,
+      "graphPrepares": 1,
+      "atlasPixels": 8383812,
+      "cropCount": 2,
+      "croppedPixels": 156024,
+      "alphaClipped": [
+        {
+          "id": "layered-dome",
+          "coverage": [
+            0.3854166666666667,
+            0,
+            0.7373511904761905,
+            0.38095238095238093
+          ],
+          "geometry": [
+            188.82017676921876,
+            70.24778761061947,
+            1996.4116238004688,
+            70.24778761061947,
+            188.82017676921876,
+            1063.7522123893805,
+            1996.4116238004688,
+            1063.7522123893805
+          ]
+        },
+        {
+          "id": "layered-stair-rail-left",
+          "coverage": [
+            0,
+            0.4406779661016949,
+            0.7894736842105263,
+            1
+          ],
+          "geometry": [
+            870.5865885416667,
+            695.3097345132743,
+            1121.5794270833335,
+            695.3097345132743,
+            870.5865885416667,
+            1006.4070796460177,
+            1121.5794270833335,
+            1006.4070796460177
+          ]
+        }
+      ],
+      "worldEnvelope": null,
+      "worldEnvelopeGuardFallbacks": null,
+      "errors": []
+    }
+  ],
+  "host": {
+    "platform": "Windows-2025Server-10.0.26100-SP0",
+    "machine": "AMD64",
+    "browserChannel": "chrome"
+  },
+  "browserSamples": [
+    {
+      "round": 1,
+      "artifact": "baseline",
+      "version": "159.0.8154.113",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+      "features": {
+        "2d_canvas": "enabled",
+        "direct_rendering_display_compositor": "disabled_off_ok",
+        "gpu_compositing": "enabled",
+        "multiple_raster_threads": "enabled_on",
+        "opengl": "enabled_on",
+        "rasterization": "enabled",
+        "skia_graphite": "enabled_on",
+        "trees_in_viz": "disabled_off",
+        "video_decode": "enabled",
+        "video_encode": "enabled",
+        "webgl": "enabled",
+        "webgpu": "unavailable_software",
+        "webnn": "disabled_off"
+      },
+      "devices": [
+        {
+          "vendorId": 65535,
+          "deviceId": 65535,
+          "subSysId": 0,
+          "revision": 0,
+          "vendorString": "Google Inc. (Google)",
+          "deviceString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+          "driverVendor": "SwANGLE",
+          "driverVersion": "5.0.0"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "artifact": "candidate",
+      "version": "159.0.8154.113",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+      "features": {
+        "2d_canvas": "enabled",
+        "direct_rendering_display_compositor": "disabled_off_ok",
+        "gpu_compositing": "enabled",
+        "multiple_raster_threads": "enabled_on",
+        "opengl": "enabled_on",
+        "rasterization": "enabled",
+        "skia_graphite": "enabled_on",
+        "trees_in_viz": "disabled_off",
+        "video_decode": "enabled",
+        "video_encode": "enabled",
+        "webgl": "enabled",
+        "webgpu": "unavailable_software",
+        "webnn": "disabled_off"
+      },
+      "devices": [
+        {
+          "vendorId": 65535,
+          "deviceId": 65535,
+          "subSysId": 0,
+          "revision": 0,
+          "vendorString": "Google Inc. (Google)",
+          "deviceString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+          "driverVendor": "SwANGLE",
+          "driverVersion": "5.0.0"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "artifact": "candidate",
+      "version": "159.0.8154.113",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+      "features": {
+        "2d_canvas": "enabled",
+        "direct_rendering_display_compositor": "disabled_off_ok",
+        "gpu_compositing": "enabled",
+        "multiple_raster_threads": "enabled_on",
+        "opengl": "enabled_on",
+        "rasterization": "enabled",
+        "skia_graphite": "enabled_on",
+        "trees_in_viz": "disabled_off",
+        "video_decode": "enabled",
+        "video_encode": "enabled",
+        "webgl": "enabled",
+        "webgpu": "unavailable_software",
+        "webnn": "disabled_off"
+      },
+      "devices": [
+        {
+          "vendorId": 65535,
+          "deviceId": 65535,
+          "subSysId": 0,
+          "revision": 0,
+          "vendorString": "Google Inc. (Google)",
+          "deviceString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+          "driverVendor": "SwANGLE",
+          "driverVersion": "5.0.0"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "artifact": "baseline",
+      "version": "159.0.8154.113",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+      "features": {
+        "2d_canvas": "enabled",
+        "direct_rendering_display_compositor": "disabled_off_ok",
+        "gpu_compositing": "enabled",
+        "multiple_raster_threads": "enabled_on",
+        "opengl": "enabled_on",
+        "rasterization": "enabled",
+        "skia_graphite": "enabled_on",
+        "trees_in_viz": "disabled_off",
+        "video_decode": "enabled",
+        "video_encode": "enabled",
+        "webgl": "enabled",
+        "webgpu": "unavailable_software",
+        "webnn": "disabled_off"
+      },
+      "devices": [
+        {
+          "vendorId": 65535,
+          "deviceId": 65535,
+          "subSysId": 0,
+          "revision": 0,
+          "vendorString": "Google Inc. (Google)",
+          "deviceString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+          "driverVendor": "SwANGLE",
+          "driverVersion": "5.0.0"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "artifact": "baseline",
+      "version": "159.0.8154.113",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+      "features": {
+        "2d_canvas": "enabled",
+        "direct_rendering_display_compositor": "disabled_off_ok",
+        "gpu_compositing": "enabled",
+        "multiple_raster_threads": "enabled_on",
+        "opengl": "enabled_on",
+        "rasterization": "enabled",
+        "skia_graphite": "enabled_on",
+        "trees_in_viz": "disabled_off",
+        "video_decode": "enabled",
+        "video_encode": "enabled",
+        "webgl": "enabled",
+        "webgpu": "unavailable_software",
+        "webnn": "disabled_off"
+      },
+      "devices": [
+        {
+          "vendorId": 65535,
+          "deviceId": 65535,
+          "subSysId": 0,
+          "revision": 0,
+          "vendorString": "Google Inc. (Google)",
+          "deviceString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+          "driverVendor": "SwANGLE",
+          "driverVersion": "5.0.0"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "artifact": "candidate",
+      "version": "159.0.8154.113",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+      "features": {
+        "2d_canvas": "enabled",
+        "direct_rendering_display_compositor": "disabled_off_ok",
+        "gpu_compositing": "enabled",
+        "multiple_raster_threads": "enabled_on",
+        "opengl": "enabled_on",
+        "rasterization": "enabled",
+        "skia_graphite": "enabled_on",
+        "trees_in_viz": "disabled_off",
+        "video_decode": "enabled",
+        "video_encode": "enabled",
+        "webgl": "enabled",
+        "webgpu": "unavailable_software",
+        "webnn": "disabled_off"
+      },
+      "devices": [
+        {
+          "vendorId": 65535,
+          "deviceId": 65535,
+          "subSysId": 0,
+          "revision": 0,
+          "vendorString": "Google Inc. (Google)",
+          "deviceString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+          "driverVendor": "SwANGLE",
+          "driverVersion": "5.0.0"
+        }
+      ]
+    }
+  ]
+}

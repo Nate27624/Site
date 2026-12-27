@@ -1,0 +1,164 @@
+{
+  "artifact": {
+    "revision": "383e47980e0d",
+    "main": "src/app/main.383e47980e0d.js",
+    "style": "src/styles/site.383e47980e0d.css",
+    "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "before": {
+    "mode": "scene-v2-sharp-gpu-composite-lab",
+    "scope": "full",
+    "backend": "webgl2",
+    "active": true,
+    "internalWidth": 2108,
+    "internalHeight": 1185,
+    "worldHz": 60,
+    "graphPrepares": 1,
+    "graphResizes": 0,
+    "registry": {
+      "structureUpdates": 0,
+      "reads": 471,
+      "styleReads": 521,
+      "initialStyleReads": 306,
+      "layoutReads": 350,
+      "initialLayoutReads": 178,
+      "directReads": 0,
+      "alphaClipped": [
+        {
+          "id": "layered-dome",
+          "coverage": [
+            0.3854166666666667,
+            0,
+            0.7373511904761905,
+            0.38095238095238093
+          ],
+          "geometry": [
+            101.09849589687501,
+            72.41666666666666,
+            1988.2872086468751,
+            72.41666666666666,
+            101.09849589687501,
+            1112.5833333333333,
+            1988.2872086468751,
+            1112.5833333333333
+          ]
+        },
+        {
+          "id": "layered-stair-rail-left",
+          "coverage": [
+            0,
+            0.4406779661016949,
+            0.7894736842105263,
+            1
+          ],
+          "geometry": [
+            813.5562500000001,
+            727.4583333333333,
+            1075.409375,
+            727.4583333333333,
+            813.5562500000001,
+            1051.6875,
+            1075.409375,
+            1051.6875
+          ]
+        }
+      ],
+      "kitchenDirectReads": 0,
+      "initialDirectReads": 121,
+      "parentLayoutReads": 1,
+      "kitchenDirectNodes": 19,
+      "directNodes": 102,
+      "authoredNodes": 106,
+      "compositeSources": 16,
+      "compositeNodes": 95,
+      "directCandidates": 102,
+      "unregistered": []
+    },
+    "sourceCount": 298,
+    "visibleSources": 184,
+    "atlasPixels": 8285263,
+    "atlasMembers": 244,
+    "cropCount": 2,
+    "croppedPixels": 156024,
+    "prime": {
+      "loaded": 378,
+      "total": 378
+    },
+    "retained": {
+      "vertexBytes": 106080,
+      "vertexAllocations": 1,
+      "vertexUpdates": 7,
+      "vertices": 4536,
+      "instances": 756,
+      "geometryFormat": "instanced-quads",
+      "partialUploads": 9,
+      "partialSupported": true,
+      "topUploads": [
+        {
+          "id": "scene-v2-37",
+          "label": "portal-vortex",
+          "count": 2,
+          "pixels": 82029
+        },
+        {
+          "id": "scene-v2-47",
+          "label": "right-wisteria-tail",
+          "count": 2,
+          "pixels": 17337
+        },
+        {
+          "id": "scene-v2-27",
+          "label": "left-wisteria-long",
+          "count": 2,
+          "pixels": 17319
+        },
+        {
+          "id": "scene-v2-50",
+          "label": "clock-face",
+          "count": 2,
+          "pixels": 3128
+        }
+      ]
+    },
+    "frames": 2,
+    "drawCalls": 2,
+    "uploads": 8,
+    "uploadPixels": 119813,
+    "cacheBuildDraws": 0,
+    "cache": null,
+    "maxMs": 516.8000000000175,
+    "meanMs": 412.4499999999971,
+    "setupMs": 1477.4000000000233,
+    "setupWallMs": 1572,
+    "setupPhases": {
+      "probeMs": 695.1000000000058,
+      "graphMs": 22.300000000017462,
+      "backendMs": 760,
+      "primeCalls": 42,
+      "primeSubmitMs": 73.00000000005821,
+      "maxPrimeSubmitMs": 31.79999999998836,
+      "backend": {
+        "inventoryMs": 0.8999999999941792,
+        "packingMs": 9,
+        "programMs": 693.5,
+        "textureMs": 1.2999999999883585,
+        "bindingsMs": 54.60000000000582
+      }
+    },
+    "readyAt": 17471,
+    "failure": null
+  },
+  "after": {
+    "state": "native-fallback",
+    "hidden": 0
+  },
+  "capture": [
+    2560,
+    1440
+  ],
+  "mean_absolute": 1.569424099392361,
+  "fraction_max_over_10": 0.043671875,
+  "errors": [],
+  "strict_visual_pass": false
+}

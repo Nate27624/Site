@@ -1,0 +1,175 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "57afa6454963",
+      "main": "src/app/main.57afa6454963.js",
+      "style": "src/styles/site.57afa6454963.css",
+      "main_sha256": "459cf8e4baf3c9d6cbb75b9d61fea8512c1e528964cf2b2f7212577fd8623f00",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "383e47980e0d",
+      "main": "src/app/main.383e47980e0d.js",
+      "style": "src/styles/site.383e47980e0d.css",
+      "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "expectedRounds": 3,
+  "softwareGL": true,
+  "physicalDeviceVerified": false,
+  "pairs": [
+    {
+      "round": 1,
+      "uniqueSources": true,
+      "comparable": true,
+      "producerDriftMs": {
+        "baseline": 130.33333333333985,
+        "candidate": 52.333333333308474
+      },
+      "reasons": [],
+      "metrics": {
+        "coalescedSourceDelayP95Ms": {
+          "baseline": 303.80000000004657,
+          "candidate": 858.0
+        },
+        "inputDelayP95Ms": {
+          "baseline": 303.80000000004657,
+          "candidate": 135.10000000003492
+        },
+        "scheduledCallbackP95Ms": {
+          "baseline": 1234.300000000003,
+          "candidate": 1078.0999999999985
+        },
+        "drainWorldDraws": {
+          "baseline": 9,
+          "candidate": 11
+        }
+      }
+    },
+    {
+      "round": 2,
+      "uniqueSources": true,
+      "comparable": true,
+      "producerDriftMs": {
+        "baseline": 94.00000000005093,
+        "candidate": 77.99999999997453
+      },
+      "reasons": [],
+      "metrics": {
+        "coalescedSourceDelayP95Ms": {
+          "baseline": 1195.8000000000466,
+          "candidate": 858.5
+        },
+        "inputDelayP95Ms": {
+          "baseline": 254.90000000002328,
+          "candidate": 210.10000000003492
+        },
+        "scheduledCallbackP95Ms": {
+          "baseline": 1375,
+          "candidate": 1062.5
+        },
+        "drainWorldDraws": {
+          "baseline": 10,
+          "candidate": 11
+        }
+      }
+    },
+    {
+      "round": 3,
+      "uniqueSources": true,
+      "comparable": false,
+      "producerDriftMs": {
+        "baseline": 83.33333333337123,
+        "candidate": 270.33333333338305
+      },
+      "reasons": [
+        "producer scheduling drift exceeds matched interval limits"
+      ],
+      "metrics": {
+        "coalescedSourceDelayP95Ms": {
+          "baseline": 193.59999999997672,
+          "candidate": 629.4000000000233
+        },
+        "inputDelayP95Ms": {
+          "baseline": 193.59999999997672,
+          "candidate": 384.5
+        },
+        "scheduledCallbackP95Ms": {
+          "baseline": 1015.6999999999971,
+          "candidate": 1000.0999999999985
+        },
+        "drainWorldDraws": {
+          "baseline": 10,
+          "candidate": 11
+        }
+      }
+    }
+  ],
+  "allMatchedMedians": {
+    "count": 3,
+    "metrics": {
+      "coalescedSourceDelayP95Ms": {
+        "baseline": 303.80000000004657,
+        "candidate": 858.0
+      },
+      "inputDelayP95Ms": {
+        "baseline": 254.90000000002328,
+        "candidate": 210.10000000003492
+      },
+      "scheduledCallbackP95Ms": {
+        "baseline": 1234.300000000003,
+        "candidate": 1062.5
+      },
+      "drainWorldDraws": {
+        "baseline": 10,
+        "candidate": 11
+      }
+    }
+  },
+  "comparableMedians": {
+    "count": 2,
+    "metrics": {
+      "coalescedSourceDelayP95Ms": {
+        "baseline": 749.8000000000466,
+        "candidate": 858.25
+      },
+      "inputDelayP95Ms": {
+        "baseline": 279.3500000000349,
+        "candidate": 172.60000000003492
+      },
+      "scheduledCallbackP95Ms": {
+        "baseline": 1304.6500000000015,
+        "candidate": 1070.2999999999993
+      },
+      "drainWorldDraws": {
+        "baseline": 9.5,
+        "candidate": 11.0
+      }
+    }
+  },
+  "completeRoundSet": true,
+  "exactArtifacts": true,
+  "verifiedRenderSettings": true,
+  "profile": {
+    "viewport": [
+      1536,
+      791
+    ],
+    "dpr": 2.5,
+    "host": {
+      "platform": "Windows-2025Server-10.0.26100-SP0",
+      "machine": "AMD64",
+      "browserChannel": "chrome"
+    },
+    "modes": {
+      "baseline": "scene-v2-sharp-gpu-lab",
+      "candidate": "scene-v2-sharp-gpu-composite-lab"
+    },
+    "extraQueries": {
+      "baseline": "canvas2d=native",
+      "candidate": "canvas2d=scene"
+    }
+  },
+  "gate": "insufficient-comparable-pairs"
+}

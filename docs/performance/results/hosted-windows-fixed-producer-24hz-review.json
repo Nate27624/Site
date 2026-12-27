@@ -1,0 +1,162 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "57afa6454963",
+      "main": "src/app/main.57afa6454963.js",
+      "style": "src/styles/site.57afa6454963.css",
+      "main_sha256": "459cf8e4baf3c9d6cbb75b9d61fea8512c1e528964cf2b2f7212577fd8623f00",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "383e47980e0d",
+      "main": "src/app/main.383e47980e0d.js",
+      "style": "src/styles/site.383e47980e0d.css",
+      "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "expectedRounds": 3,
+  "softwareGL": true,
+  "physicalDeviceVerified": false,
+  "pairs": [
+    {
+      "round": 1,
+      "uniqueSources": true,
+      "comparable": false,
+      "producerDriftMs": {
+        "baseline": 99.33333333333394,
+        "candidate": 88.66666666671108
+      },
+      "reasons": [
+        "producer scheduling drift exceeds matched interval limits"
+      ],
+      "metrics": {
+        "coalescedSourceDelayP95Ms": {
+          "baseline": 188.5,
+          "candidate": 875.2999999999884
+        },
+        "inputDelayP95Ms": {
+          "baseline": 186.09999999997672,
+          "candidate": 185.89999999996508
+        },
+        "scheduledCallbackP95Ms": {
+          "baseline": 1218.699999999997,
+          "candidate": 1046.9000000000015
+        },
+        "drainWorldDraws": {
+          "baseline": 9,
+          "candidate": 11
+        }
+      }
+    },
+    {
+      "round": 2,
+      "uniqueSources": true,
+      "comparable": false,
+      "producerDriftMs": {
+        "baseline": 93.99999999993724,
+        "candidate": 99.33333333333394
+      },
+      "reasons": [
+        "producer scheduling drift exceeds matched interval limits"
+      ],
+      "metrics": {
+        "coalescedSourceDelayP95Ms": {
+          "baseline": 1101.5,
+          "candidate": 686.2999999999884
+        },
+        "inputDelayP95Ms": {
+          "baseline": 180.70000000006985,
+          "candidate": 159.60000000003492
+        },
+        "scheduledCallbackP95Ms": {
+          "baseline": 1218.699999999997,
+          "candidate": 1078.0999999999985
+        },
+        "drainWorldDraws": {
+          "baseline": 9,
+          "candidate": 11
+        }
+      }
+    },
+    {
+      "round": 3,
+      "uniqueSources": true,
+      "comparable": false,
+      "producerDriftMs": {
+        "baseline": 7905.999999999949,
+        "candidate": 14067.333333333409
+      },
+      "reasons": [
+        "producer scheduling drift exceeds matched interval limits"
+      ],
+      "metrics": {
+        "coalescedSourceDelayP95Ms": {
+          "baseline": 10020.099999999977,
+          "candidate": 14270.5
+        },
+        "inputDelayP95Ms": {
+          "baseline": 10046.900000000023,
+          "candidate": 14270.5
+        },
+        "scheduledCallbackP95Ms": {
+          "baseline": 1671.7999999999884,
+          "candidate": 1125
+        },
+        "drainWorldDraws": {
+          "baseline": 45,
+          "candidate": 44
+        }
+      }
+    }
+  ],
+  "allMatchedMedians": {
+    "count": 3,
+    "metrics": {
+      "coalescedSourceDelayP95Ms": {
+        "baseline": 1101.5,
+        "candidate": 875.2999999999884
+      },
+      "inputDelayP95Ms": {
+        "baseline": 186.09999999997672,
+        "candidate": 185.89999999996508
+      },
+      "scheduledCallbackP95Ms": {
+        "baseline": 1218.699999999997,
+        "candidate": 1078.0999999999985
+      },
+      "drainWorldDraws": {
+        "baseline": 9,
+        "candidate": 11
+      }
+    }
+  },
+  "comparableMedians": {
+    "count": 0,
+    "metrics": {}
+  },
+  "completeRoundSet": true,
+  "exactArtifacts": true,
+  "verifiedRenderSettings": true,
+  "profile": {
+    "viewport": [
+      1536,
+      791
+    ],
+    "dpr": 2.5,
+    "host": {
+      "platform": "Windows-2025Server-10.0.26100-SP0",
+      "machine": "AMD64",
+      "browserChannel": "chrome"
+    },
+    "modes": {
+      "baseline": "scene-v2-sharp-gpu-lab",
+      "candidate": "scene-v2-sharp-gpu-composite-lab"
+    },
+    "extraQueries": {
+      "baseline": "canvas2d=native",
+      "candidate": "canvas2d=scene"
+    }
+  },
+  "gate": "insufficient-comparable-pairs"
+}

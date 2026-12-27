@@ -1,0 +1,424 @@
+{
+  "artifact": {
+    "revision": "348fdbbc5219",
+    "main": "src/app/main.348fdbbc5219.js",
+    "style": "src/styles/site.348fdbbc5219.css",
+    "main_sha256": "579c0ca583b828bfdbd92cc389766f8dc5c0bbcf47f2fae3220d504d74d5d7be",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "softwareGL": true,
+  "pixels": {
+    "rows": [
+      {
+        "index": 0,
+        "t": 0,
+        "phase": "typing",
+        "source": {
+          "channels": 0,
+          "max": 0,
+          "mean": 0,
+          "fractionAbove10": 0
+        },
+        "gpu": {
+          "channels": 6025,
+          "max": 7,
+          "mean": 0.033862433862433865,
+          "fractionAbove10": 0
+        },
+        "fullUploadPixels": 98174,
+        "tileUploadPixels": 24083,
+        "fullUploads": 1,
+        "tileUploads": 3
+      },
+      {
+        "index": 1,
+        "t": 0.08,
+        "phase": "typing",
+        "source": {
+          "channels": 0,
+          "max": 0,
+          "mean": 0,
+          "fractionAbove10": 0
+        },
+        "gpu": {
+          "channels": 5982,
+          "max": 8,
+          "mean": 0.03333994708994709,
+          "fractionAbove10": 0
+        },
+        "fullUploadPixels": 21979,
+        "tileUploadPixels": 24083,
+        "fullUploads": 1,
+        "tileUploads": 3
+      },
+      {
+        "index": 2,
+        "t": 0.16,
+        "phase": "idle",
+        "source": {
+          "channels": 0,
+          "max": 0,
+          "mean": 0,
+          "fractionAbove10": 0
+        },
+        "gpu": {
+          "channels": 5767,
+          "max": 7,
+          "mean": 0.03286706349206349,
+          "fractionAbove10": 0
+        },
+        "fullUploadPixels": 21979,
+        "tileUploadPixels": 24083,
+        "fullUploads": 1,
+        "tileUploads": 3
+      },
+      {
+        "index": 3,
+        "t": 0.37,
+        "phase": "typing",
+        "source": {
+          "channels": 0,
+          "max": 0,
+          "mean": 0,
+          "fractionAbove10": 0
+        },
+        "gpu": {
+          "channels": 6336,
+          "max": 7,
+          "mean": 0.03501322751322751,
+          "fractionAbove10": 0
+        },
+        "fullUploadPixels": 21979,
+        "tileUploadPixels": 24083,
+        "fullUploads": 1,
+        "tileUploads": 3
+      },
+      {
+        "index": 4,
+        "t": 0.73,
+        "phase": "typing",
+        "source": {
+          "channels": 0,
+          "max": 0,
+          "mean": 0,
+          "fractionAbove10": 0
+        },
+        "gpu": {
+          "channels": 6314,
+          "max": 8,
+          "mean": 0.03468253968253968,
+          "fractionAbove10": 0
+        },
+        "fullUploadPixels": 21979,
+        "tileUploadPixels": 24083,
+        "fullUploads": 1,
+        "tileUploads": 3
+      },
+      {
+        "index": 5,
+        "t": 1.24,
+        "phase": "idle",
+        "source": {
+          "channels": 0,
+          "max": 0,
+          "mean": 0,
+          "fractionAbove10": 0
+        },
+        "gpu": {
+          "channels": 5996,
+          "max": 9,
+          "mean": 0.03370039682539683,
+          "fractionAbove10": 0
+        },
+        "fullUploadPixels": 21979,
+        "tileUploadPixels": 24083,
+        "fullUploads": 1,
+        "tileUploads": 3
+      },
+      {
+        "index": 6,
+        "t": 1.33,
+        "phase": "typing",
+        "source": {
+          "channels": 0,
+          "max": 0,
+          "mean": 0,
+          "fractionAbove10": 0
+        },
+        "gpu": {
+          "channels": 6070,
+          "max": 9,
+          "mean": 0.03418981481481481,
+          "fractionAbove10": 0
+        },
+        "fullUploadPixels": 21979,
+        "tileUploadPixels": 24083,
+        "fullUploads": 1,
+        "tileUploads": 3
+      },
+      {
+        "index": 7,
+        "t": 1.34,
+        "phase": "typing",
+        "source": {
+          "channels": 0,
+          "max": 0,
+          "mean": 0,
+          "fractionAbove10": 0
+        },
+        "gpu": {
+          "channels": 5990,
+          "max": 10,
+          "mean": 0.03342592592592593,
+          "fractionAbove10": 0
+        },
+        "fullUploadPixels": 21979,
+        "tileUploadPixels": 24083,
+        "fullUploads": 1,
+        "tileUploads": 3
+      },
+      {
+        "index": 8,
+        "t": 2.1,
+        "phase": "idle",
+        "source": {
+          "channels": 0,
+          "max": 0,
+          "mean": 0,
+          "fractionAbove10": 0
+        },
+        "gpu": {
+          "channels": 5958,
+          "max": 10,
+          "mean": 0.03374669312169312,
+          "fractionAbove10": 0
+        },
+        "fullUploadPixels": 21979,
+        "tileUploadPixels": 24083,
+        "fullUploads": 1,
+        "tileUploads": 3
+      },
+      {
+        "index": 9,
+        "t": 2.73,
+        "phase": "typing",
+        "source": {
+          "channels": 0,
+          "max": 0,
+          "mean": 0,
+          "fractionAbove10": 0
+        },
+        "gpu": {
+          "channels": 6216,
+          "max": 7,
+          "mean": 0.033442460317460315,
+          "fractionAbove10": 0
+        },
+        "fullUploadPixels": 21979,
+        "tileUploadPixels": 24083,
+        "fullUploads": 1,
+        "tileUploads": 3
+      },
+      {
+        "index": 10,
+        "t": 4.91,
+        "phase": "typing",
+        "source": {
+          "channels": 0,
+          "max": 0,
+          "mean": 0,
+          "fractionAbove10": 0
+        },
+        "gpu": {
+          "channels": 6340,
+          "max": 8,
+          "mean": 0.035869708994708996,
+          "fractionAbove10": 0
+        },
+        "fullUploadPixels": 21979,
+        "tileUploadPixels": 24083,
+        "fullUploads": 1,
+        "tileUploads": 3
+      },
+      {
+        "index": 11,
+        "t": 5.37,
+        "phase": "idle",
+        "source": {
+          "channels": 0,
+          "max": 0,
+          "mean": 0,
+          "fractionAbove10": 0
+        },
+        "gpu": {
+          "channels": 5773,
+          "max": 8,
+          "mean": 0.03287037037037037,
+          "fractionAbove10": 0
+        },
+        "fullUploadPixels": 21979,
+        "tileUploadPixels": 24083,
+        "fullUploads": 1,
+        "tileUploads": 3
+      },
+      {
+        "index": 12,
+        "t": 7.29,
+        "phase": "typing",
+        "source": {
+          "channels": 0,
+          "max": 0,
+          "mean": 0,
+          "fractionAbove10": 0
+        },
+        "gpu": {
+          "channels": 6548,
+          "max": 8,
+          "mean": 0.036448412698412695,
+          "fractionAbove10": 0
+        },
+        "fullUploadPixels": 21979,
+        "tileUploadPixels": 24083,
+        "fullUploads": 1,
+        "tileUploads": 3
+      },
+      {
+        "index": 13,
+        "t": 7.32,
+        "phase": "typing",
+        "source": {
+          "channels": 0,
+          "max": 0,
+          "mean": 0,
+          "fractionAbove10": 0
+        },
+        "gpu": {
+          "channels": 6333,
+          "max": 8,
+          "mean": 0.03553902116402116,
+          "fractionAbove10": 0
+        },
+        "fullUploadPixels": 21979,
+        "tileUploadPixels": 24083,
+        "fullUploads": 1,
+        "tileUploads": 3
+      },
+      {
+        "index": 14,
+        "t": 8.71,
+        "phase": "idle",
+        "source": {
+          "channels": 0,
+          "max": 0,
+          "mean": 0,
+          "fractionAbove10": 0
+        },
+        "gpu": {
+          "channels": 6011,
+          "max": 9,
+          "mean": 0.03274140211640211,
+          "fractionAbove10": 0
+        },
+        "fullUploadPixels": 21979,
+        "tileUploadPixels": 24083,
+        "fullUploads": 1,
+        "tileUploads": 3
+      },
+      {
+        "index": 15,
+        "t": 11.66,
+        "phase": "typing",
+        "source": {
+          "channels": 0,
+          "max": 0,
+          "mean": 0,
+          "fractionAbove10": 0
+        },
+        "gpu": {
+          "channels": 6511,
+          "max": 9,
+          "mean": 0.03588955026455026,
+          "fractionAbove10": 0
+        },
+        "fullUploadPixels": 21979,
+        "tileUploadPixels": 24083,
+        "fullUploads": 1,
+        "tileUploads": 3
+      },
+      {
+        "index": 16,
+        "t": 15.17,
+        "phase": "typing",
+        "source": {
+          "channels": 0,
+          "max": 0,
+          "mean": 0,
+          "fractionAbove10": 0
+        },
+        "gpu": {
+          "channels": 6229,
+          "max": 8,
+          "mean": 0.03454034391534391,
+          "fractionAbove10": 0
+        },
+        "fullUploadPixels": 21979,
+        "tileUploadPixels": 24083,
+        "fullUploads": 1,
+        "tileUploads": 3
+      },
+      {
+        "index": 17,
+        "t": 16.09,
+        "phase": "idle",
+        "source": {
+          "channels": 0,
+          "max": 0,
+          "mean": 0,
+          "fractionAbove10": 0
+        },
+        "gpu": {
+          "channels": 5916,
+          "max": 8,
+          "mean": 0.03352843915343915,
+          "fractionAbove10": 0
+        },
+        "fullUploadPixels": 21979,
+        "tileUploadPixels": 24083,
+        "fullUploads": 1,
+        "tileUploads": 3
+      }
+    ],
+    "atlas": {
+      "full": 178394,
+      "tiles": 115500
+    },
+    "texturePixels": {
+      "full": 98174,
+      "tiles": 24083
+    }
+  },
+  "route": {
+    "before": {
+      "directActive": true,
+      "nativePaints": 58,
+      "revision": 58,
+      "paintedRevision": 58,
+      "phase": "idle"
+    },
+    "moving": {
+      "directActive": true,
+      "nativePaints": 61,
+      "revision": 61,
+      "paintedRevision": 61,
+      "phase": "idle"
+    },
+    "fallback": {
+      "directActive": false,
+      "nativePaints": 63,
+      "revision": 63,
+      "paintedRevision": 63,
+      "phase": "idle"
+    },
+    "errors": []
+  }
+}

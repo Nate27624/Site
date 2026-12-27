@@ -36,9 +36,9 @@ branch tip a4e9433d747cce4d0f20317fe9854757708f05e4 retains runtime
 383e47980e0d. Windows CI run 52078959958 verified the exact builds and the CPU
 candidate on hosted Windows Chrome. Three matching software-GL visits
 improved moving throughput 1.53→2.15/s, activation 50.96→26.70 s
-and source uploads/draw 1,027,821→409,258. Two independent equal-count
-input pairs improved source-event p95 992→488 ms (-51%), with all
-inputs accounted for. The CPU nested production/native fallback
+and source uploads/draw 1,027,821→409,258. The equal-count source-event p95 was 992→488 ms with all inputs
+accounted for, but host producer drift was materially unequal; this is
+not isolated renderer latency proof. The CPU nested production/native fallback
 and forced WebGL2 route passed. The held table experiment timed
 out on its second ordinary run and regressed fixed-count tails,
 so overall diagnostic status is failure; CPU comparisons completed.
@@ -96,3 +96,7 @@ Before any authorized preview publication, compare the exact preview workflow to
 Next priority is physical normal-use feedback of this exact candidate, using the existing input report as baseline rather than asking for another profile. A compact ordinary check should cover startup, pointer movement, room motion, Daily Dive, then Mac visual fluidity. If Windows still feels slow, narrow the cause using the existing metrics and selected runtime's native-vs-retained differential; do not expose additional variants merely to meet a date. The software GL results identify useful candidates and reject regressions but cannot authorize a hardware performance claim.
 
 **Packaging proved without publication.** Read-only GitHub Actions [dry run 52092172021](https://github.com/Nate27624/Site/actions/runs/52092172021), job 161073276887, checked exact four pinned builds, executed the original and proposed staging programs separately and compared every file by SHA256. All 1,032 existing files remained identical; 377 additions were confined to the new explicit `test/` and `next/` paths, no removal, no unexpected path. The existing native beta and GPU trial smoke tests passed; the new short route booted with safe native fallback, and the forced actual GL fixture passed. This is isolated packaging correctness on the deployment OS, not hardware speed proof. No Pages upload or deployment action was supplied. The exact publication patch remains unapplied and requires authorization.
+
+### December 27 follow-up: release gates remain strict
+
+The monitor source-copy patch passes exact native source and restoration tests but does not reliably improve throughput. Hold it. The new actual hosted Windows calibrated replay accepts only two of six pairs under the independent producer timing gate; no conclusive isolated input-latency improvement. The exact preferred CPU retained route still fails strict raw frozen native fidelity at both the reported Windows size and compact desktop size (1.378/1.569 mean channel delta; 3.575%/4.367% >10). Localized comparisons show softness in foliage and monitor details, not gross scene relocation. Preserve native fallback, keep production and the existing pinned preview unchanged, and target the measured raster/registration issue without compromising frame pacing. Do not claim the target is achieved based on software GL. The only selected normal-use candidate remains 383e47980e0d; any isolated preview should be explicitly authorized, with the known visual caveat.

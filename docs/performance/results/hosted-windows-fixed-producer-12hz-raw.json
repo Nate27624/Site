@@ -1,0 +1,3896 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "57afa6454963",
+      "main": "src/app/main.57afa6454963.js",
+      "style": "src/styles/site.57afa6454963.css",
+      "main_sha256": "459cf8e4baf3c9d6cbb75b9d61fea8512c1e528964cf2b2f7212577fd8623f00",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "383e47980e0d",
+      "main": "src/app/main.383e47980e0d.js",
+      "style": "src/styles/site.383e47980e0d.css",
+      "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "softwareGL": true,
+  "viewport": [
+    1536,
+    791
+  ],
+  "dpr": 2.5,
+  "scheduledHz": 12,
+  "scheduledSeconds": 6.0,
+  "modes": {
+    "baseline": "scene-v2-sharp-gpu-lab",
+    "candidate": "scene-v2-sharp-gpu-composite-lab"
+  },
+  "extraQueries": {
+    "baseline": "canvas2d=native",
+    "candidate": "canvas2d=scene"
+  },
+  "samples": [
+    {
+      "round": 1,
+      "scheduledSourceStartMs": 70076.5703125,
+      "timeOrigin": 1798366522830.6,
+      "matchedSourceCount": 72,
+      "missingSourceCount": 0,
+      "duplicateSourceCount": 0,
+      "unmatchedSourceCount": 0,
+      "matchedSourceP95Ms": 303.80000000004657,
+      "artifact": "baseline",
+      "startedAt": 70068.5,
+      "scheduled": 72,
+      "delivered": 69,
+      "sendDriftP95Ms": 130.33333333333985,
+      "sendAckElapsedMs": 6468.000000000018,
+      "lastDeliveryMs": 6429.200000000012,
+      "inputDelayP50Ms": 92.19999999995343,
+      "inputDelayP95Ms": 303.80000000004657,
+      "coalescedSourceCount": 72,
+      "coalescedSourceDelayP95Ms": 303.80000000004657,
+      "scheduledCallbackCount": 7,
+      "scheduledCallbackP95Ms": 1234.300000000003,
+      "scheduledCallbackMaxMs": 1234.300000000003,
+      "drainElapsedMs": 6885.0,
+      "drainWorldDraws": 9,
+      "uploadPixels": 9052637,
+      "active": true,
+      "errors": [],
+      "browser": {
+        "version": "159.0.8154.113",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "features": {
+          "2d_canvas": "enabled",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "enabled",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "enabled_on",
+          "rasterization": "enabled",
+          "skia_graphite": "enabled_on",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "enabled",
+          "video_encode": "enabled",
+          "webgl": "enabled",
+          "webgpu": "unavailable_software",
+          "webnn": "disabled_off"
+        },
+        "devices": [
+          {
+            "vendorId": 65535,
+            "deviceId": 65535,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "Google Inc. (Google)",
+            "deviceString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+            "driverVendor": "SwANGLE",
+            "driverVersion": "5.0.0"
+          }
+        ]
+      },
+      "events": [
+        {
+          "at": 70099.60000000003,
+          "timestamp": 70075.40000000002,
+          "x": 743.3262329101562,
+          "y": 485.6834411621094,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            70075.40000000002
+          ]
+        },
+        {
+          "at": 70246.60000000003,
+          "timestamp": 70158.79999999999,
+          "x": 777.79296875,
+          "y": 496.2096252441406,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            70158.79999999999
+          ]
+        },
+        {
+          "at": 70323.70000000001,
+          "timestamp": 70242.10000000003,
+          "x": 810.64794921875,
+          "y": 505.74298095703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            70242.10000000003
+          ]
+        },
+        {
+          "at": 70421.20000000001,
+          "timestamp": 70325.5,
+          "x": 840.3549194335938,
+          "y": 513.3843383789062,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            70325.5
+          ]
+        },
+        {
+          "at": 70492.10000000003,
+          "timestamp": 70408.79999999999,
+          "x": 865.5247192382812,
+          "y": 518.4130249023438,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            70408.79999999999
+          ]
+        },
+        {
+          "at": 70582.70000000001,
+          "timestamp": 70492.10000000003,
+          "x": 884.9804077148438,
+          "y": 520.3546752929688,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            70492.10000000003
+          ]
+        },
+        {
+          "at": 70869.70000000001,
+          "timestamp": 70575.40000000002,
+          "x": 897.8121948242188,
+          "y": 519.0261840820312,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            70575.40000000002
+          ]
+        },
+        {
+          "at": 70870,
+          "timestamp": 70825.5,
+          "x": 892.2650756835938,
+          "y": 498.11614990234375,
+          "coalesced": 3,
+          "coalescedTimestamps": [
+            70658.79999999999,
+            70742.10000000003,
+            70825.5
+          ]
+        },
+        {
+          "at": 70945.40000000002,
+          "timestamp": 70908.79999999999,
+          "x": 876.0238647460938,
+          "y": 487.70306396484375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            70908.79999999999
+          ]
+        },
+        {
+          "at": 71077.79999999999,
+          "timestamp": 70992.10000000003,
+          "x": 853.5775756835938,
+          "y": 477.0995178222656,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            70992.10000000003
+          ]
+        },
+        {
+          "at": 71162.60000000003,
+          "timestamp": 71075.5,
+          "x": 825.975830078125,
+          "y": 467.3055725097656,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            71075.5
+          ]
+        },
+        {
+          "at": 71347,
+          "timestamp": 71158.79999999999,
+          "x": 794.5093383789062,
+          "y": 459.2450256347656,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            71158.79999999999
+          ]
+        },
+        {
+          "at": 71356.90000000002,
+          "timestamp": 71242.10000000003,
+          "x": 760.6494140625,
+          "y": 453.6781005859375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            71242.10000000003
+          ]
+        },
+        {
+          "at": 71502.70000000001,
+          "timestamp": 71325.40000000002,
+          "x": 725.9794921875,
+          "y": 451.1298522949219,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            71325.40000000002
+          ]
+        },
+        {
+          "at": 71503.40000000002,
+          "timestamp": 71492.10000000003,
+          "x": 660.6563110351562,
+          "y": 455.7434997558594,
+          "coalesced": 2,
+          "coalescedTimestamps": [
+            71408.79999999999,
+            71492.10000000003
+          ]
+        },
+        {
+          "at": 71661.10000000003,
+          "timestamp": 71575.40000000002,
+          "x": 633.0576782226562,
+          "y": 462.47021484375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            71575.40000000002
+          ]
+        },
+        {
+          "at": 71761.60000000003,
+          "timestamp": 71658.70000000001,
+          "x": 610.6152954101562,
+          "y": 471.3863830566406,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            71658.70000000001
+          ]
+        },
+        {
+          "at": 71871.60000000003,
+          "timestamp": 71742.10000000003,
+          "x": 594.378662109375,
+          "y": 481.6510314941406,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            71742.10000000003
+          ]
+        },
+        {
+          "at": 71917,
+          "timestamp": 71825.5,
+          "x": 585.10693359375,
+          "y": 492.2959899902344,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            71825.5
+          ]
+        },
+        {
+          "at": 72006.10000000003,
+          "timestamp": 71908.79999999999,
+          "x": 583.2337646484375,
+          "y": 502.3172607421875,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            71908.79999999999
+          ]
+        },
+        {
+          "at": 72081.90000000002,
+          "timestamp": 71992.10000000003,
+          "x": 588.8466796875,
+          "y": 510.7696533203125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            71992.10000000003
+          ]
+        },
+        {
+          "at": 72217.90000000002,
+          "timestamp": 72075.5,
+          "x": 601.6832275390625,
+          "y": 516.85595703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            72075.5
+          ]
+        },
+        {
+          "at": 72251.70000000001,
+          "timestamp": 72158.79999999999,
+          "x": 621.1431274414062,
+          "y": 520.0021362304688,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            72158.79999999999
+          ]
+        },
+        {
+          "at": 72265.5,
+          "timestamp": 72242.10000000003,
+          "x": 646.3164672851562,
+          "y": 519.911376953125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            72242.10000000003
+          ]
+        },
+        {
+          "at": 72422.70000000001,
+          "timestamp": 72325.5,
+          "x": 676.0260620117188,
+          "y": 516.59228515625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            72325.5
+          ]
+        },
+        {
+          "at": 72489.60000000003,
+          "timestamp": 72408.70000000001,
+          "x": 708.8826904296875,
+          "y": 510.3579406738281,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            72408.70000000001
+          ]
+        },
+        {
+          "at": 72584.29999999999,
+          "timestamp": 72492.10000000003,
+          "x": 743.3499755859375,
+          "y": 501.79632568359375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            72492.10000000003
+          ]
+        },
+        {
+          "at": 72670,
+          "timestamp": 72575.5,
+          "x": 777.816162109375,
+          "y": 491.7149658203125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            72575.5
+          ]
+        },
+        {
+          "at": 72743.40000000002,
+          "timestamp": 72658.79999999999,
+          "x": 810.6694946289062,
+          "y": 481.064697265625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            72658.79999999999
+          ]
+        },
+        {
+          "at": 72945.5,
+          "timestamp": 72742.10000000003,
+          "x": 840.3738403320312,
+          "y": 470.85009765625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            72742.10000000003
+          ]
+        },
+        {
+          "at": 72946.40000000002,
+          "timestamp": 72825.40000000002,
+          "x": 865.5401000976562,
+          "y": 462.0345153808594,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            72825.40000000002
+          ]
+        },
+        {
+          "at": 72993.40000000002,
+          "timestamp": 72908.79999999999,
+          "x": 884.9915161132812,
+          "y": 455.4494934082031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            72908.79999999999
+          ]
+        },
+        {
+          "at": 73079.10000000003,
+          "timestamp": 72992.10000000003,
+          "x": 897.8185424804688,
+          "y": 451.7160949707031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            72992.10000000003
+          ]
+        },
+        {
+          "at": 73151.70000000001,
+          "timestamp": 73075.5,
+          "x": 903.4213256835938,
+          "y": 451.18646240234375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            73075.5
+          ]
+        },
+        {
+          "at": 73244.5,
+          "timestamp": 73158.79999999999,
+          "x": 901.537841796875,
+          "y": 453.9105224609375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            73158.79999999999
+          ]
+        },
+        {
+          "at": 73324.90000000002,
+          "timestamp": 73242.20000000001,
+          "x": 892.2562866210938,
+          "y": 459.63134765625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            73242.20000000001
+          ]
+        },
+        {
+          "at": 73411.90000000002,
+          "timestamp": 73325.5,
+          "x": 876.0105590820312,
+          "y": 467.80938720703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            73325.5
+          ]
+        },
+        {
+          "at": 73510.5,
+          "timestamp": 73408.79999999999,
+          "x": 853.5603637695312,
+          "y": 477.67327880859375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            73408.79999999999
+          ]
+        },
+        {
+          "at": 73601.10000000003,
+          "timestamp": 73492.20000000001,
+          "x": 825.9555053710938,
+          "y": 488.2926940917969,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            73492.20000000001
+          ]
+        },
+        {
+          "at": 73697.90000000002,
+          "timestamp": 73575.5,
+          "x": 794.48681640625,
+          "y": 498.6659851074219,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            73575.5
+          ]
+        },
+        {
+          "at": 73987.40000000002,
+          "timestamp": 73658.79999999999,
+          "x": 760.6258544921875,
+          "y": 507.8147888183594,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            73658.79999999999
+          ]
+        },
+        {
+          "at": 74032.60000000003,
+          "timestamp": 73742.20000000001,
+          "x": 725.9558715820312,
+          "y": 514.876220703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            73742.20000000001
+          ]
+        },
+        {
+          "at": 74211,
+          "timestamp": 73825.5,
+          "x": 692.0982055664062,
+          "y": 519.1842041015625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            73825.5
+          ]
+        },
+        {
+          "at": 74212.60000000003,
+          "timestamp": 73908.79999999999,
+          "x": 660.635986328125,
+          "y": 520.3323974609375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            73908.79999999999
+          ]
+        },
+        {
+          "at": 74213.20000000001,
+          "timestamp": 73992.20000000001,
+          "x": 633.0404663085938,
+          "y": 518.2125854492188,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            73992.20000000001
+          ]
+        },
+        {
+          "at": 74213.90000000002,
+          "timestamp": 74075.5,
+          "x": 610.6019897460938,
+          "y": 513.0247192382812,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            74075.5
+          ]
+        },
+        {
+          "at": 74217.90000000002,
+          "timestamp": 74158.79999999999,
+          "x": 594.369873046875,
+          "y": 505.25799560546875,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            74158.79999999999
+          ]
+        },
+        {
+          "at": 74318.60000000003,
+          "timestamp": 74242.10000000003,
+          "x": 585.1031494140625,
+          "y": 495.6450500488281,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            74242.10000000003
+          ]
+        },
+        {
+          "at": 74416.29999999999,
+          "timestamp": 74325.5,
+          "x": 583.2350463867188,
+          "y": 485.092529296875,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            74325.5
+          ]
+        },
+        {
+          "at": 74503.29999999999,
+          "timestamp": 74408.79999999999,
+          "x": 588.85302734375,
+          "y": 474.59576416015625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            74408.79999999999
+          ]
+        },
+        {
+          "at": 74579.90000000002,
+          "timestamp": 74492.10000000003,
+          "x": 601.6943359375,
+          "y": 465.1447448730469,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            74492.10000000003
+          ]
+        },
+        {
+          "at": 74666.20000000001,
+          "timestamp": 74575.40000000002,
+          "x": 621.1585083007812,
+          "y": 457.63092041015625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            74575.40000000002
+          ]
+        },
+        {
+          "at": 74887.79999999999,
+          "timestamp": 74658.79999999999,
+          "x": 646.3353271484375,
+          "y": 452.7629699707031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            74658.79999999999
+          ]
+        },
+        {
+          "at": 74897.79999999999,
+          "timestamp": 74742.10000000003,
+          "x": 676.047607421875,
+          "y": 451.0000305175781,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            74742.10000000003
+          ]
+        },
+        {
+          "at": 74902,
+          "timestamp": 74825.40000000002,
+          "x": 708.9058837890625,
+          "y": 452.5083923339844,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            74825.40000000002
+          ]
+        },
+        {
+          "at": 75036.10000000003,
+          "timestamp": 74908.79999999999,
+          "x": 743.3737182617188,
+          "y": 457.1457824707031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            74908.79999999999
+          ]
+        },
+        {
+          "at": 75073.29999999999,
+          "timestamp": 74992.20000000001,
+          "x": 777.8392944335938,
+          "y": 464.47479248046875,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            74992.20000000001
+          ]
+        },
+        {
+          "at": 75085.20000000001,
+          "timestamp": 75075.5,
+          "x": 810.6910400390625,
+          "y": 473.8041687011719,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            75075.5
+          ]
+        },
+        {
+          "at": 75254.79999999999,
+          "timestamp": 75158.79999999999,
+          "x": 840.3927001953125,
+          "y": 484.2539978027344,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            75158.79999999999
+          ]
+        },
+        {
+          "at": 75386.70000000001,
+          "timestamp": 75242.10000000003,
+          "x": 865.5554809570312,
+          "y": 494.8386535644531,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            75242.10000000003
+          ]
+        },
+        {
+          "at": 75404.79999999999,
+          "timestamp": 75325.5,
+          "x": 885.0026245117188,
+          "y": 504.5597839355469,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            75325.5
+          ]
+        },
+        {
+          "at": 75496,
+          "timestamp": 75408.79999999999,
+          "x": 897.8248901367188,
+          "y": 512.5005493164062,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            75408.79999999999
+          ]
+        },
+        {
+          "at": 75575.79999999999,
+          "timestamp": 75492.10000000003,
+          "x": 903.422607421875,
+          "y": 517.9119262695312,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            75492.10000000003
+          ]
+        },
+        {
+          "at": 75760.60000000003,
+          "timestamp": 75575.5,
+          "x": 901.5339965820312,
+          "y": 520.2835693359375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            75575.5
+          ]
+        },
+        {
+          "at": 75761.90000000002,
+          "timestamp": 75658.79999999999,
+          "x": 892.2474975585938,
+          "y": 519.3917846679688,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            75658.79999999999
+          ]
+        },
+        {
+          "at": 75814,
+          "timestamp": 75742.10000000003,
+          "x": 875.9972534179688,
+          "y": 515.3206787109375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            75742.10000000003
+          ]
+        },
+        {
+          "at": 75948.10000000003,
+          "timestamp": 75825.40000000002,
+          "x": 853.5431518554688,
+          "y": 508.4542236328125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            75825.40000000002
+          ]
+        },
+        {
+          "at": 76007.70000000001,
+          "timestamp": 75908.79999999999,
+          "x": 825.9351806640625,
+          "y": 499.4400329589844,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            75908.79999999999
+          ]
+        },
+        {
+          "at": 76497.70000000001,
+          "timestamp": 75992.10000000003,
+          "x": 794.46435546875,
+          "y": 489.12835693359375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            75992.10000000003
+          ]
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "scheduledSourceStartMs": 37353.920654296875,
+      "timeOrigin": 1798366601230.6,
+      "matchedSourceCount": 72,
+      "missingSourceCount": 0,
+      "duplicateSourceCount": 0,
+      "unmatchedSourceCount": 0,
+      "matchedSourceP95Ms": 858.0,
+      "artifact": "candidate",
+      "startedAt": 37337.399999999965,
+      "scheduled": 72,
+      "delivered": 51,
+      "sendDriftP95Ms": 52.333333333308474,
+      "sendAckElapsedMs": 5985.000000000014,
+      "lastDeliveryMs": 5998.700000000012,
+      "inputDelayP50Ms": 95.20000000001164,
+      "inputDelayP95Ms": 135.10000000003492,
+      "coalescedSourceCount": 72,
+      "coalescedSourceDelayP95Ms": 858.0,
+      "scheduledCallbackCount": 9,
+      "scheduledCallbackP95Ms": 1078.0999999999985,
+      "scheduledCallbackMaxMs": 1078.0999999999985,
+      "drainElapsedMs": 6409.100000000035,
+      "drainWorldDraws": 11,
+      "uploadPixels": 4033992,
+      "active": true,
+      "errors": [],
+      "browser": {
+        "version": "159.0.8154.113",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "features": {
+          "2d_canvas": "enabled",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "enabled",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "enabled_on",
+          "rasterization": "enabled",
+          "skia_graphite": "enabled_on",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "enabled",
+          "video_encode": "enabled",
+          "webgl": "enabled",
+          "webgpu": "unavailable_software",
+          "webnn": "disabled_off"
+        },
+        "devices": [
+          {
+            "vendorId": 65535,
+            "deviceId": 65535,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "Google Inc. (Google)",
+            "deviceString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+            "driverVendor": "SwANGLE",
+            "driverVersion": "5.0.0"
+          }
+        ]
+      },
+      "events": [
+        {
+          "at": 37365.29999999999,
+          "timestamp": 37353.899999999965,
+          "x": 743.3262329101562,
+          "y": 485.6834411621094,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37353.899999999965
+          ]
+        },
+        {
+          "at": 37534.899999999965,
+          "timestamp": 37437.20000000001,
+          "x": 777.79296875,
+          "y": 496.2096252441406,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37437.20000000001
+          ]
+        },
+        {
+          "at": 37629,
+          "timestamp": 37520.59999999998,
+          "x": 810.64794921875,
+          "y": 505.74298095703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37520.59999999998
+          ]
+        },
+        {
+          "at": 37707.70000000001,
+          "timestamp": 37603.899999999965,
+          "x": 840.3549194335938,
+          "y": 513.3843383789062,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37603.899999999965
+          ]
+        },
+        {
+          "at": 37789.899999999965,
+          "timestamp": 37687.20000000001,
+          "x": 865.5247192382812,
+          "y": 518.4130249023438,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37687.20000000001
+          ]
+        },
+        {
+          "at": 37883.79999999999,
+          "timestamp": 37770.59999999998,
+          "x": 884.9804077148438,
+          "y": 520.3546752929688,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37770.59999999998
+          ]
+        },
+        {
+          "at": 37978.399999999965,
+          "timestamp": 37853.899999999965,
+          "x": 897.8121948242188,
+          "y": 519.0261840820312,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37853.899999999965
+          ]
+        },
+        {
+          "at": 38023.20000000001,
+          "timestamp": 37937.20000000001,
+          "x": 903.4200439453125,
+          "y": 514.5528564453125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37937.20000000001
+          ]
+        },
+        {
+          "at": 38069.29999999999,
+          "timestamp": 38020.59999999998,
+          "x": 901.5416870117188,
+          "y": 507.3565673828125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38020.59999999998
+          ]
+        },
+        {
+          "at": 39012.70000000001,
+          "timestamp": 38937.20000000001,
+          "x": 610.6152954101562,
+          "y": 471.3863830566406,
+          "coalesced": 11,
+          "coalescedTimestamps": [
+            38103.899999999965,
+            38187.20000000001,
+            38270.59999999998,
+            38353.899999999965,
+            38437.29999999999,
+            38520.5,
+            38603.899999999965,
+            38687.20000000001,
+            38770.59999999998,
+            38853.899999999965,
+            38937.20000000001
+          ]
+        },
+        {
+          "at": 39051.899999999965,
+          "timestamp": 39020.59999999998,
+          "x": 594.378662109375,
+          "y": 481.6510314941406,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39020.59999999998
+          ]
+        },
+        {
+          "at": 39101.20000000001,
+          "timestamp": 39103.899999999965,
+          "x": 585.10693359375,
+          "y": 492.2959899902344,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39103.899999999965
+          ]
+        },
+        {
+          "at": 39287,
+          "timestamp": 39187.29999999999,
+          "x": 583.2337646484375,
+          "y": 502.3172607421875,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39187.29999999999
+          ]
+        },
+        {
+          "at": 39405.70000000001,
+          "timestamp": 39270.59999999998,
+          "x": 588.8466796875,
+          "y": 510.7696533203125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39270.59999999998
+          ]
+        },
+        {
+          "at": 39443,
+          "timestamp": 39353.899999999965,
+          "x": 601.6832275390625,
+          "y": 516.85595703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39353.899999999965
+          ]
+        },
+        {
+          "at": 39526.59999999998,
+          "timestamp": 39437.20000000001,
+          "x": 621.1431274414062,
+          "y": 520.0021362304688,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39437.20000000001
+          ]
+        },
+        {
+          "at": 39629.29999999999,
+          "timestamp": 39520.5,
+          "x": 646.3164672851562,
+          "y": 519.911376953125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39520.5
+          ]
+        },
+        {
+          "at": 39645.20000000001,
+          "timestamp": 39603.899999999965,
+          "x": 676.0260620117188,
+          "y": 516.59228515625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39603.899999999965
+          ]
+        },
+        {
+          "at": 39789,
+          "timestamp": 39687.20000000001,
+          "x": 708.8826904296875,
+          "y": 510.3579406738281,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39687.20000000001
+          ]
+        },
+        {
+          "at": 39874.899999999965,
+          "timestamp": 39770.59999999998,
+          "x": 743.3499755859375,
+          "y": 501.79632568359375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39770.59999999998
+          ]
+        },
+        {
+          "at": 39957.5,
+          "timestamp": 39853.899999999965,
+          "x": 777.816162109375,
+          "y": 491.7149658203125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39853.899999999965
+          ]
+        },
+        {
+          "at": 40057.899999999965,
+          "timestamp": 39937.29999999999,
+          "x": 810.6694946289062,
+          "y": 481.064697265625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39937.29999999999
+          ]
+        },
+        {
+          "at": 40117.09999999998,
+          "timestamp": 40020.59999999998,
+          "x": 840.3738403320312,
+          "y": 470.85009765625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            40020.59999999998
+          ]
+        },
+        {
+          "at": 40176.29999999999,
+          "timestamp": 40103.899999999965,
+          "x": 865.5401000976562,
+          "y": 462.0345153808594,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            40103.899999999965
+          ]
+        },
+        {
+          "at": 40282.29999999999,
+          "timestamp": 40187.29999999999,
+          "x": 884.9915161132812,
+          "y": 455.4494934082031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            40187.29999999999
+          ]
+        },
+        {
+          "at": 40371.899999999965,
+          "timestamp": 40270.59999999998,
+          "x": 897.8185424804688,
+          "y": 451.7160949707031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            40270.59999999998
+          ]
+        },
+        {
+          "at": 40456.20000000001,
+          "timestamp": 40353.79999999999,
+          "x": 903.4213256835938,
+          "y": 451.18646240234375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            40353.79999999999
+          ]
+        },
+        {
+          "at": 40553.09999999998,
+          "timestamp": 40437.29999999999,
+          "x": 901.537841796875,
+          "y": 453.9105224609375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            40437.29999999999
+          ]
+        },
+        {
+          "at": 40625.399999999965,
+          "timestamp": 40520.59999999998,
+          "x": 892.2562866210938,
+          "y": 459.63134765625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            40520.59999999998
+          ]
+        },
+        {
+          "at": 40677.09999999998,
+          "timestamp": 40603.899999999965,
+          "x": 876.0105590820312,
+          "y": 467.80938720703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            40603.899999999965
+          ]
+        },
+        {
+          "at": 40777.29999999999,
+          "timestamp": 40687.20000000001,
+          "x": 853.5603637695312,
+          "y": 477.67327880859375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            40687.20000000001
+          ]
+        },
+        {
+          "at": 40859.70000000001,
+          "timestamp": 40770.59999999998,
+          "x": 825.9555053710938,
+          "y": 488.2926940917969,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            40770.59999999998
+          ]
+        },
+        {
+          "at": 40947.20000000001,
+          "timestamp": 40853.899999999965,
+          "x": 794.48681640625,
+          "y": 498.6659851074219,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            40853.899999999965
+          ]
+        },
+        {
+          "at": 41023,
+          "timestamp": 40937.20000000001,
+          "x": 760.6258544921875,
+          "y": 507.8147888183594,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            40937.20000000001
+          ]
+        },
+        {
+          "at": 41103.79999999999,
+          "timestamp": 41020.59999999998,
+          "x": 725.9558715820312,
+          "y": 514.876220703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            41020.59999999998
+          ]
+        },
+        {
+          "at": 41191.70000000001,
+          "timestamp": 41103.899999999965,
+          "x": 692.0982055664062,
+          "y": 519.1842041015625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            41103.899999999965
+          ]
+        },
+        {
+          "at": 41330.399999999965,
+          "timestamp": 41187.20000000001,
+          "x": 660.635986328125,
+          "y": 520.3323974609375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            41187.20000000001
+          ]
+        },
+        {
+          "at": 41344.5,
+          "timestamp": 41270.5,
+          "x": 633.0404663085938,
+          "y": 518.2125854492188,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            41270.5
+          ]
+        },
+        {
+          "at": 41443.399999999965,
+          "timestamp": 41353.899999999965,
+          "x": 610.6019897460938,
+          "y": 513.0247192382812,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            41353.899999999965
+          ]
+        },
+        {
+          "at": 41524.5,
+          "timestamp": 41437.20000000001,
+          "x": 594.369873046875,
+          "y": 505.25799560546875,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            41437.20000000001
+          ]
+        },
+        {
+          "at": 41620.70000000001,
+          "timestamp": 41520.59999999998,
+          "x": 585.1031494140625,
+          "y": 495.6450500488281,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            41520.59999999998
+          ]
+        },
+        {
+          "at": 41705.29999999999,
+          "timestamp": 41603.899999999965,
+          "x": 583.2350463867188,
+          "y": 485.092529296875,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            41603.899999999965
+          ]
+        },
+        {
+          "at": 41723.5,
+          "timestamp": 41687.20000000001,
+          "x": 588.85302734375,
+          "y": 474.59576416015625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            41687.20000000001
+          ]
+        },
+        {
+          "at": 41944.79999999999,
+          "timestamp": 41770.59999999998,
+          "x": 601.6943359375,
+          "y": 465.1447448730469,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            41770.59999999998
+          ]
+        },
+        {
+          "at": 41949.09999999998,
+          "timestamp": 41853.899999999965,
+          "x": 621.1585083007812,
+          "y": 457.63092041015625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            41853.899999999965
+          ]
+        },
+        {
+          "at": 42028.59999999998,
+          "timestamp": 41937.20000000001,
+          "x": 646.3353271484375,
+          "y": 452.7629699707031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            41937.20000000001
+          ]
+        },
+        {
+          "at": 42124.09999999998,
+          "timestamp": 42020.59999999998,
+          "x": 676.047607421875,
+          "y": 451.0000305175781,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            42020.59999999998
+          ]
+        },
+        {
+          "at": 42201.70000000001,
+          "timestamp": 42103.79999999999,
+          "x": 708.9058837890625,
+          "y": 452.5083923339844,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            42103.79999999999
+          ]
+        },
+        {
+          "at": 42254.29999999999,
+          "timestamp": 42187.20000000001,
+          "x": 743.3737182617188,
+          "y": 457.1457824707031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            42187.20000000001
+          ]
+        },
+        {
+          "at": 43295.20000000001,
+          "timestamp": 43187.20000000001,
+          "x": 825.9351806640625,
+          "y": 499.4400329589844,
+          "coalesced": 12,
+          "coalescedTimestamps": [
+            42270.5,
+            42353.899999999965,
+            42437.20000000001,
+            42520.59999999998,
+            42603.899999999965,
+            42687.20000000001,
+            42770.59999999998,
+            42853.899999999965,
+            42937.20000000001,
+            43020.59999999998,
+            43103.899999999965,
+            43187.20000000001
+          ]
+        },
+        {
+          "at": 43336.09999999998,
+          "timestamp": 43270.5,
+          "x": 794.46435546875,
+          "y": 489.12835693359375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            43270.5
+          ]
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "scheduledSourceStartMs": 35780.53857421875,
+      "timeOrigin": 1798366645694.9,
+      "matchedSourceCount": 72,
+      "missingSourceCount": 0,
+      "duplicateSourceCount": 0,
+      "unmatchedSourceCount": 0,
+      "matchedSourceP95Ms": 858.5,
+      "artifact": "candidate",
+      "startedAt": 35779.90000000002,
+      "scheduled": 72,
+      "delivered": 50,
+      "sendDriftP95Ms": 77.99999999997453,
+      "sendAckElapsedMs": 5968.9999999999945,
+      "lastDeliveryMs": 5955.799999999988,
+      "inputDelayP50Ms": 95.64999999999418,
+      "inputDelayP95Ms": 210.10000000003492,
+      "coalescedSourceCount": 72,
+      "coalescedSourceDelayP95Ms": 858.5,
+      "scheduledCallbackCount": 10,
+      "scheduledCallbackP95Ms": 1062.5,
+      "scheduledCallbackMaxMs": 1062.5,
+      "drainElapsedMs": 6392.799999999988,
+      "drainWorldDraws": 11,
+      "uploadPixels": 4268773,
+      "active": true,
+      "errors": [],
+      "browser": {
+        "version": "159.0.8154.113",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "features": {
+          "2d_canvas": "enabled",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "enabled",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "enabled_on",
+          "rasterization": "enabled",
+          "skia_graphite": "enabled_on",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "enabled",
+          "video_encode": "enabled",
+          "webgl": "enabled",
+          "webgpu": "unavailable_software",
+          "webnn": "disabled_off"
+        },
+        "devices": [
+          {
+            "vendorId": 65535,
+            "deviceId": 65535,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "Google Inc. (Google)",
+            "deviceString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+            "driverVendor": "SwANGLE",
+            "driverVersion": "5.0.0"
+          }
+        ]
+      },
+      "events": [
+        {
+          "at": 35799.30000000005,
+          "timestamp": 35780.5,
+          "x": 743.3262329101562,
+          "y": 485.6834411621094,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            35780.5
+          ]
+        },
+        {
+          "at": 35981.600000000035,
+          "timestamp": 35863.80000000005,
+          "x": 777.79296875,
+          "y": 496.2096252441406,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            35863.80000000005
+          ]
+        },
+        {
+          "at": 36080.40000000002,
+          "timestamp": 35947.20000000001,
+          "x": 810.64794921875,
+          "y": 505.74298095703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            35947.20000000001
+          ]
+        },
+        {
+          "at": 36135.30000000005,
+          "timestamp": 36030.5,
+          "x": 840.3549194335938,
+          "y": 513.3843383789062,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            36030.5
+          ]
+        },
+        {
+          "at": 36238.30000000005,
+          "timestamp": 36113.90000000002,
+          "x": 865.5247192382812,
+          "y": 518.4130249023438,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            36113.90000000002
+          ]
+        },
+        {
+          "at": 36327.70000000001,
+          "timestamp": 36197.20000000001,
+          "x": 884.9804077148438,
+          "y": 520.3546752929688,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            36197.20000000001
+          ]
+        },
+        {
+          "at": 36391.600000000035,
+          "timestamp": 36280.5,
+          "x": 897.8121948242188,
+          "y": 519.0261840820312,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            36280.5
+          ]
+        },
+        {
+          "at": 36472.600000000035,
+          "timestamp": 36363.90000000002,
+          "x": 903.4200439453125,
+          "y": 514.5528564453125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            36363.90000000002
+          ]
+        },
+        {
+          "at": 36494.30000000005,
+          "timestamp": 36447.20000000001,
+          "x": 901.5416870117188,
+          "y": 507.3565673828125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            36447.20000000001
+          ]
+        },
+        {
+          "at": 37472.40000000002,
+          "timestamp": 37363.80000000005,
+          "x": 610.6152954101562,
+          "y": 471.3863830566406,
+          "coalesced": 11,
+          "coalescedTimestamps": [
+            36530.600000000035,
+            36613.90000000002,
+            36697.20000000001,
+            36780.5,
+            36863.80000000005,
+            36947.20000000001,
+            37030.5,
+            37113.80000000005,
+            37197.20000000001,
+            37280.600000000035,
+            37363.80000000005
+          ]
+        },
+        {
+          "at": 37512.600000000035,
+          "timestamp": 37447.20000000001,
+          "x": 594.378662109375,
+          "y": 481.6510314941406,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37447.20000000001
+          ]
+        },
+        {
+          "at": 37559.600000000035,
+          "timestamp": 37530.5,
+          "x": 585.10693359375,
+          "y": 492.2959899902344,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37530.5
+          ]
+        },
+        {
+          "at": 37768,
+          "timestamp": 37613.90000000002,
+          "x": 583.2337646484375,
+          "y": 502.3172607421875,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37613.90000000002
+          ]
+        },
+        {
+          "at": 37796.20000000001,
+          "timestamp": 37697.20000000001,
+          "x": 588.8466796875,
+          "y": 510.7696533203125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37697.20000000001
+          ]
+        },
+        {
+          "at": 37874.20000000001,
+          "timestamp": 37780.600000000035,
+          "x": 601.6832275390625,
+          "y": 516.85595703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37780.600000000035
+          ]
+        },
+        {
+          "at": 37958.70000000001,
+          "timestamp": 37863.90000000002,
+          "x": 621.1431274414062,
+          "y": 520.0021362304688,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37863.90000000002
+          ]
+        },
+        {
+          "at": 38041.600000000035,
+          "timestamp": 37947.20000000001,
+          "x": 646.3164672851562,
+          "y": 519.911376953125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37947.20000000001
+          ]
+        },
+        {
+          "at": 38060.70000000001,
+          "timestamp": 38030.600000000035,
+          "x": 676.0260620117188,
+          "y": 516.59228515625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38030.600000000035
+          ]
+        },
+        {
+          "at": 38297.40000000002,
+          "timestamp": 38113.80000000005,
+          "x": 708.8826904296875,
+          "y": 510.3579406738281,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38113.80000000005
+          ]
+        },
+        {
+          "at": 38300.70000000001,
+          "timestamp": 38197.20000000001,
+          "x": 743.3499755859375,
+          "y": 501.79632568359375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38197.20000000001
+          ]
+        },
+        {
+          "at": 38374.20000000001,
+          "timestamp": 38280.600000000035,
+          "x": 777.816162109375,
+          "y": 491.7149658203125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38280.600000000035
+          ]
+        },
+        {
+          "at": 38459.70000000001,
+          "timestamp": 38363.80000000005,
+          "x": 810.6694946289062,
+          "y": 481.064697265625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38363.80000000005
+          ]
+        },
+        {
+          "at": 38539.5,
+          "timestamp": 38447.20000000001,
+          "x": 840.3738403320312,
+          "y": 470.85009765625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38447.20000000001
+          ]
+        },
+        {
+          "at": 38587.90000000002,
+          "timestamp": 38530.5,
+          "x": 865.5401000976562,
+          "y": 462.0345153808594,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38530.5
+          ]
+        },
+        {
+          "at": 38879.600000000035,
+          "timestamp": 38613.80000000005,
+          "x": 884.9915161132812,
+          "y": 455.4494934082031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38613.80000000005
+          ]
+        },
+        {
+          "at": 38883.30000000005,
+          "timestamp": 38697.20000000001,
+          "x": 897.8185424804688,
+          "y": 451.7160949707031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38697.20000000001
+          ]
+        },
+        {
+          "at": 38887.70000000001,
+          "timestamp": 38780.5,
+          "x": 903.4213256835938,
+          "y": 451.18646240234375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38780.5
+          ]
+        },
+        {
+          "at": 38962.20000000001,
+          "timestamp": 38863.90000000002,
+          "x": 901.537841796875,
+          "y": 453.9105224609375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38863.90000000002
+          ]
+        },
+        {
+          "at": 39035.5,
+          "timestamp": 38947.20000000001,
+          "x": 892.2562866210938,
+          "y": 459.63134765625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38947.20000000001
+          ]
+        },
+        {
+          "at": 39087.600000000035,
+          "timestamp": 39030.5,
+          "x": 876.0105590820312,
+          "y": 467.80938720703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39030.5
+          ]
+        },
+        {
+          "at": 39202.30000000005,
+          "timestamp": 39113.90000000002,
+          "x": 853.5603637695312,
+          "y": 477.67327880859375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39113.90000000002
+          ]
+        },
+        {
+          "at": 39284.90000000002,
+          "timestamp": 39197.20000000001,
+          "x": 825.9555053710938,
+          "y": 488.2926940917969,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39197.20000000001
+          ]
+        },
+        {
+          "at": 39373.100000000035,
+          "timestamp": 39280.5,
+          "x": 794.48681640625,
+          "y": 498.6659851074219,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39280.5
+          ]
+        },
+        {
+          "at": 39448.5,
+          "timestamp": 39363.90000000002,
+          "x": 760.6258544921875,
+          "y": 507.8147888183594,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39363.90000000002
+          ]
+        },
+        {
+          "at": 39545.5,
+          "timestamp": 39447.20000000001,
+          "x": 725.9558715820312,
+          "y": 514.876220703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39447.20000000001
+          ]
+        },
+        {
+          "at": 39616.80000000005,
+          "timestamp": 39530.5,
+          "x": 692.0982055664062,
+          "y": 519.1842041015625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39530.5
+          ]
+        },
+        {
+          "at": 39733.600000000035,
+          "timestamp": 39613.90000000002,
+          "x": 660.635986328125,
+          "y": 520.3323974609375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39613.90000000002
+          ]
+        },
+        {
+          "at": 39966.100000000035,
+          "timestamp": 39697.20000000001,
+          "x": 633.0404663085938,
+          "y": 518.2125854492188,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39697.20000000001
+          ]
+        },
+        {
+          "at": 39967.40000000002,
+          "timestamp": 39780.600000000035,
+          "x": 610.6019897460938,
+          "y": 513.0247192382812,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39780.600000000035
+          ]
+        },
+        {
+          "at": 39967.70000000001,
+          "timestamp": 39947.20000000001,
+          "x": 585.1031494140625,
+          "y": 495.6450500488281,
+          "coalesced": 2,
+          "coalescedTimestamps": [
+            39863.90000000002,
+            39947.20000000001
+          ]
+        },
+        {
+          "at": 40132,
+          "timestamp": 40030.5,
+          "x": 583.2350463867188,
+          "y": 485.092529296875,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            40030.5
+          ]
+        },
+        {
+          "at": 40150.90000000002,
+          "timestamp": 40113.80000000005,
+          "x": 588.85302734375,
+          "y": 474.59576416015625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            40113.80000000005
+          ]
+        },
+        {
+          "at": 40295.100000000035,
+          "timestamp": 40197.20000000001,
+          "x": 601.6943359375,
+          "y": 465.1447448730469,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            40197.20000000001
+          ]
+        },
+        {
+          "at": 40490.600000000035,
+          "timestamp": 40280.5,
+          "x": 621.1585083007812,
+          "y": 457.63092041015625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            40280.5
+          ]
+        },
+        {
+          "at": 40491,
+          "timestamp": 40363.90000000002,
+          "x": 646.3353271484375,
+          "y": 452.7629699707031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            40363.90000000002
+          ]
+        },
+        {
+          "at": 40542.600000000035,
+          "timestamp": 40447.20000000001,
+          "x": 676.047607421875,
+          "y": 451.0000305175781,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            40447.20000000001
+          ]
+        },
+        {
+          "at": 40619.40000000002,
+          "timestamp": 40530.5,
+          "x": 708.9058837890625,
+          "y": 452.5083923339844,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            40530.5
+          ]
+        },
+        {
+          "at": 40666,
+          "timestamp": 40613.80000000005,
+          "x": 743.3737182617188,
+          "y": 457.1457824707031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            40613.80000000005
+          ]
+        },
+        {
+          "at": 41673.5,
+          "timestamp": 41613.80000000005,
+          "x": 825.9351806640625,
+          "y": 499.4400329589844,
+          "coalesced": 12,
+          "coalescedTimestamps": [
+            40697.20000000001,
+            40780.5,
+            40863.80000000005,
+            40947.20000000001,
+            41030.600000000035,
+            41113.90000000002,
+            41197.20000000001,
+            41280.5,
+            41363.90000000002,
+            41447.30000000005,
+            41530.5,
+            41613.80000000005
+          ]
+        },
+        {
+          "at": 41735.70000000001,
+          "timestamp": 41697.20000000001,
+          "x": 794.46435546875,
+          "y": 489.12835693359375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            41697.20000000001
+          ]
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "scheduledSourceStartMs": 61288.125,
+      "timeOrigin": 1798366689425.6,
+      "matchedSourceCount": 72,
+      "missingSourceCount": 0,
+      "duplicateSourceCount": 0,
+      "unmatchedSourceCount": 0,
+      "matchedSourceP95Ms": 1195.8000000000466,
+      "artifact": "baseline",
+      "startedAt": 61287.30000000005,
+      "scheduled": 72,
+      "delivered": 51,
+      "sendDriftP95Ms": 94.00000000005093,
+      "sendAckElapsedMs": 6860.000000000014,
+      "lastDeliveryMs": 6862.0,
+      "inputDelayP50Ms": 95.80000000004657,
+      "inputDelayP95Ms": 254.90000000002328,
+      "coalescedSourceCount": 72,
+      "coalescedSourceDelayP95Ms": 1195.8000000000466,
+      "scheduledCallbackCount": 7,
+      "scheduledCallbackP95Ms": 1375,
+      "scheduledCallbackMaxMs": 1375,
+      "drainElapsedMs": 7272.199999999953,
+      "drainWorldDraws": 10,
+      "uploadPixels": 9688594,
+      "active": true,
+      "errors": [],
+      "browser": {
+        "version": "159.0.8154.113",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "features": {
+          "2d_canvas": "enabled",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "enabled",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "enabled_on",
+          "rasterization": "enabled",
+          "skia_graphite": "enabled_on",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "enabled",
+          "video_encode": "enabled",
+          "webgl": "enabled",
+          "webgpu": "unavailable_software",
+          "webnn": "disabled_off"
+        },
+        "devices": [
+          {
+            "vendorId": 65535,
+            "deviceId": 65535,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "Google Inc. (Google)",
+            "deviceString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+            "driverVendor": "SwANGLE",
+            "driverVersion": "5.0.0"
+          }
+        ]
+      },
+      "events": [
+        {
+          "at": 61295.59999999998,
+          "timestamp": 61286.90000000002,
+          "x": 743.3262329101562,
+          "y": 485.6834411621094,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            61286.90000000002
+          ]
+        },
+        {
+          "at": 61459.30000000005,
+          "timestamp": 61370.19999999995,
+          "x": 777.79296875,
+          "y": 496.2096252441406,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            61370.19999999995
+          ]
+        },
+        {
+          "at": 61550.30000000005,
+          "timestamp": 61453.59999999998,
+          "x": 810.64794921875,
+          "y": 505.74298095703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            61453.59999999998
+          ]
+        },
+        {
+          "at": 61791.90000000002,
+          "timestamp": 61537,
+          "x": 840.3549194335938,
+          "y": 513.3843383789062,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            61537
+          ]
+        },
+        {
+          "at": 61794,
+          "timestamp": 61620.30000000005,
+          "x": 865.5247192382812,
+          "y": 518.4130249023438,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            61620.30000000005
+          ]
+        },
+        {
+          "at": 61799.40000000002,
+          "timestamp": 61703.59999999998,
+          "x": 884.9804077148438,
+          "y": 520.3546752929688,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            61703.59999999998
+          ]
+        },
+        {
+          "at": 61932.40000000002,
+          "timestamp": 61786.90000000002,
+          "x": 897.8121948242188,
+          "y": 519.0261840820312,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            61786.90000000002
+          ]
+        },
+        {
+          "at": 61963.40000000002,
+          "timestamp": 61870.30000000005,
+          "x": 903.4200439453125,
+          "y": 514.5528564453125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            61870.30000000005
+          ]
+        },
+        {
+          "at": 61975.80000000005,
+          "timestamp": 61953.59999999998,
+          "x": 901.5416870117188,
+          "y": 507.3565673828125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            61953.59999999998
+          ]
+        },
+        {
+          "at": 63274.90000000002,
+          "timestamp": 63203.59999999998,
+          "x": 588.8466796875,
+          "y": 510.7696533203125,
+          "coalesced": 15,
+          "coalescedTimestamps": [
+            62036.90000000002,
+            62120.19999999995,
+            62203.59999999998,
+            62286.90000000002,
+            62370.19999999995,
+            62453.5,
+            62536.90000000002,
+            62620.19999999995,
+            62703.59999999998,
+            62786.90000000002,
+            62870.30000000005,
+            62953.5,
+            63036.90000000002,
+            63120.30000000005,
+            63203.59999999998
+          ]
+        },
+        {
+          "at": 63350.09999999998,
+          "timestamp": 63286.90000000002,
+          "x": 601.6832275390625,
+          "y": 516.85595703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            63286.90000000002
+          ]
+        },
+        {
+          "at": 63400.90000000002,
+          "timestamp": 63370.30000000005,
+          "x": 621.1431274414062,
+          "y": 520.0021362304688,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            63370.30000000005
+          ]
+        },
+        {
+          "at": 63547.80000000005,
+          "timestamp": 63453.59999999998,
+          "x": 646.3164672851562,
+          "y": 519.911376953125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            63453.59999999998
+          ]
+        },
+        {
+          "at": 63640.09999999998,
+          "timestamp": 63536.90000000002,
+          "x": 676.0260620117188,
+          "y": 516.59228515625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            63536.90000000002
+          ]
+        },
+        {
+          "at": 63729.19999999995,
+          "timestamp": 63620.30000000005,
+          "x": 708.8826904296875,
+          "y": 510.3579406738281,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            63620.30000000005
+          ]
+        },
+        {
+          "at": 63896.40000000002,
+          "timestamp": 63703.59999999998,
+          "x": 743.3499755859375,
+          "y": 501.79632568359375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            63703.59999999998
+          ]
+        },
+        {
+          "at": 63902.80000000005,
+          "timestamp": 63786.90000000002,
+          "x": 777.816162109375,
+          "y": 491.7149658203125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            63786.90000000002
+          ]
+        },
+        {
+          "at": 64044.69999999995,
+          "timestamp": 63870.19999999995,
+          "x": 810.6694946289062,
+          "y": 481.064697265625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            63870.19999999995
+          ]
+        },
+        {
+          "at": 64046.5,
+          "timestamp": 63953.59999999998,
+          "x": 840.3738403320312,
+          "y": 470.85009765625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            63953.59999999998
+          ]
+        },
+        {
+          "at": 64092.80000000005,
+          "timestamp": 64036.90000000002,
+          "x": 865.5401000976562,
+          "y": 462.0345153808594,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            64036.90000000002
+          ]
+        },
+        {
+          "at": 64205.5,
+          "timestamp": 64120.19999999995,
+          "x": 884.9915161132812,
+          "y": 455.4494934082031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            64120.19999999995
+          ]
+        },
+        {
+          "at": 64288.09999999998,
+          "timestamp": 64203.59999999998,
+          "x": 897.8185424804688,
+          "y": 451.7160949707031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            64203.59999999998
+          ]
+        },
+        {
+          "at": 64374.59999999998,
+          "timestamp": 64286.90000000002,
+          "x": 903.4213256835938,
+          "y": 451.18646240234375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            64286.90000000002
+          ]
+        },
+        {
+          "at": 64466.40000000002,
+          "timestamp": 64370.30000000005,
+          "x": 901.537841796875,
+          "y": 453.9105224609375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            64370.30000000005
+          ]
+        },
+        {
+          "at": 64550.5,
+          "timestamp": 64453.5,
+          "x": 892.2562866210938,
+          "y": 459.63134765625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            64453.5
+          ]
+        },
+        {
+          "at": 64630.30000000005,
+          "timestamp": 64536.90000000002,
+          "x": 876.0105590820312,
+          "y": 467.80938720703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            64536.90000000002
+          ]
+        },
+        {
+          "at": 64710,
+          "timestamp": 64620.19999999995,
+          "x": 853.5603637695312,
+          "y": 477.67327880859375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            64620.19999999995
+          ]
+        },
+        {
+          "at": 64806.30000000005,
+          "timestamp": 64703.5,
+          "x": 825.9555053710938,
+          "y": 488.2926940917969,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            64703.5
+          ]
+        },
+        {
+          "at": 64902.5,
+          "timestamp": 64786.90000000002,
+          "x": 794.48681640625,
+          "y": 498.6659851074219,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            64786.90000000002
+          ]
+        },
+        {
+          "at": 65045.19999999995,
+          "timestamp": 64870.19999999995,
+          "x": 760.6258544921875,
+          "y": 507.8147888183594,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            64870.19999999995
+          ]
+        },
+        {
+          "at": 65209.09999999998,
+          "timestamp": 64953.5,
+          "x": 725.9558715820312,
+          "y": 514.876220703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            64953.5
+          ]
+        },
+        {
+          "at": 65209.40000000002,
+          "timestamp": 65120.19999999995,
+          "x": 660.635986328125,
+          "y": 520.3323974609375,
+          "coalesced": 2,
+          "coalescedTimestamps": [
+            65036.90000000002,
+            65120.19999999995
+          ]
+        },
+        {
+          "at": 65257.69999999995,
+          "timestamp": 65203.59999999998,
+          "x": 633.0404663085938,
+          "y": 518.2125854492188,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65203.59999999998
+          ]
+        },
+        {
+          "at": 65376.30000000005,
+          "timestamp": 65287,
+          "x": 610.6019897460938,
+          "y": 513.0247192382812,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65287
+          ]
+        },
+        {
+          "at": 65505.90000000002,
+          "timestamp": 65370.19999999995,
+          "x": 594.369873046875,
+          "y": 505.25799560546875,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65370.19999999995
+          ]
+        },
+        {
+          "at": 65574.59999999998,
+          "timestamp": 65453.59999999998,
+          "x": 585.1031494140625,
+          "y": 495.6450500488281,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65453.59999999998
+          ]
+        },
+        {
+          "at": 65647.5,
+          "timestamp": 65536.90000000002,
+          "x": 583.2350463867188,
+          "y": 485.092529296875,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65536.90000000002
+          ]
+        },
+        {
+          "at": 65726.5,
+          "timestamp": 65620.19999999995,
+          "x": 588.85302734375,
+          "y": 474.59576416015625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65620.19999999995
+          ]
+        },
+        {
+          "at": 65808.19999999995,
+          "timestamp": 65703.59999999998,
+          "x": 601.6943359375,
+          "y": 465.1447448730469,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65703.59999999998
+          ]
+        },
+        {
+          "at": 65879.40000000002,
+          "timestamp": 65786.90000000002,
+          "x": 621.1585083007812,
+          "y": 457.63092041015625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65786.90000000002
+          ]
+        },
+        {
+          "at": 66018.09999999998,
+          "timestamp": 65870.19999999995,
+          "x": 646.3353271484375,
+          "y": 452.7629699707031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65870.19999999995
+          ]
+        },
+        {
+          "at": 66019.80000000005,
+          "timestamp": 65953.59999999998,
+          "x": 676.047607421875,
+          "y": 451.0000305175781,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65953.59999999998
+          ]
+        },
+        {
+          "at": 66069.80000000005,
+          "timestamp": 66036.90000000002,
+          "x": 708.9058837890625,
+          "y": 452.5083923339844,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            66036.90000000002
+          ]
+        },
+        {
+          "at": 66225.19999999995,
+          "timestamp": 66120.30000000005,
+          "x": 743.3737182617188,
+          "y": 457.1457824707031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            66120.30000000005
+          ]
+        },
+        {
+          "at": 66297.80000000005,
+          "timestamp": 66203.59999999998,
+          "x": 777.8392944335938,
+          "y": 464.47479248046875,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            66203.59999999998
+          ]
+        },
+        {
+          "at": 66379.19999999995,
+          "timestamp": 66286.90000000002,
+          "x": 810.6910400390625,
+          "y": 473.8041687011719,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            66286.90000000002
+          ]
+        },
+        {
+          "at": 66464.30000000005,
+          "timestamp": 66370.19999999995,
+          "x": 840.3927001953125,
+          "y": 484.2539978027344,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            66370.19999999995
+          ]
+        },
+        {
+          "at": 66554.40000000002,
+          "timestamp": 66453.59999999998,
+          "x": 865.5554809570312,
+          "y": 494.8386535644531,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            66453.59999999998
+          ]
+        },
+        {
+          "at": 66731.30000000005,
+          "timestamp": 66536.90000000002,
+          "x": 885.0026245117188,
+          "y": 504.5597839355469,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            66536.90000000002
+          ]
+        },
+        {
+          "at": 66731.59999999998,
+          "timestamp": 66703.59999999998,
+          "x": 903.422607421875,
+          "y": 517.9119262695312,
+          "coalesced": 2,
+          "coalescedTimestamps": [
+            66620.30000000005,
+            66703.59999999998
+          ]
+        },
+        {
+          "at": 68149.30000000005,
+          "timestamp": 67203.59999999998,
+          "x": 794.46435546875,
+          "y": 489.12835693359375,
+          "coalesced": 6,
+          "coalescedTimestamps": [
+            66786.90000000002,
+            66870.30000000005,
+            66953.5,
+            67036.90000000002,
+            67120.30000000005,
+            67203.59999999998
+          ]
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "scheduledSourceStartMs": 64287.48193359375,
+      "timeOrigin": 1798366759031.2,
+      "matchedSourceCount": 72,
+      "missingSourceCount": 0,
+      "duplicateSourceCount": 0,
+      "unmatchedSourceCount": 0,
+      "matchedSourceP95Ms": 193.59999999997672,
+      "artifact": "baseline",
+      "startedAt": 64286.30000000005,
+      "scheduled": 72,
+      "delivered": 68,
+      "sendDriftP95Ms": 83.33333333337123,
+      "sendAckElapsedMs": 6421.999999999912,
+      "lastDeliveryMs": 6350.099999999977,
+      "inputDelayP50Ms": 88.55000000004657,
+      "inputDelayP95Ms": 193.59999999997672,
+      "coalescedSourceCount": 72,
+      "coalescedSourceDelayP95Ms": 193.59999999997672,
+      "scheduledCallbackCount": 8,
+      "scheduledCallbackP95Ms": 1015.6999999999971,
+      "scheduledCallbackMaxMs": 1015.6999999999971,
+      "drainElapsedMs": 6819.699999999953,
+      "drainWorldDraws": 10,
+      "uploadPixels": 10417830,
+      "active": true,
+      "errors": [],
+      "browser": {
+        "version": "159.0.8154.113",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "features": {
+          "2d_canvas": "enabled",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "enabled",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "enabled_on",
+          "rasterization": "enabled",
+          "skia_graphite": "enabled_on",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "enabled",
+          "video_encode": "enabled",
+          "webgl": "enabled",
+          "webgpu": "unavailable_software",
+          "webnn": "disabled_off"
+        },
+        "devices": [
+          {
+            "vendorId": 65535,
+            "deviceId": 65535,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "Google Inc. (Google)",
+            "deviceString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+            "driverVendor": "SwANGLE",
+            "driverVersion": "5.0.0"
+          }
+        ]
+      },
+      "events": [
+        {
+          "at": 64325.60000000009,
+          "timestamp": 64286.40000000002,
+          "x": 743.3262329101562,
+          "y": 485.6834411621094,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            64286.40000000002
+          ]
+        },
+        {
+          "at": 64443.20000000007,
+          "timestamp": 64369.70000000007,
+          "x": 777.79296875,
+          "y": 496.2096252441406,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            64369.70000000007
+          ]
+        },
+        {
+          "at": 64550.30000000005,
+          "timestamp": 64453.10000000009,
+          "x": 810.64794921875,
+          "y": 505.74298095703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            64453.10000000009
+          ]
+        },
+        {
+          "at": 64627.10000000009,
+          "timestamp": 64536.40000000002,
+          "x": 840.3549194335938,
+          "y": 513.3843383789062,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            64536.40000000002
+          ]
+        },
+        {
+          "at": 64709.80000000005,
+          "timestamp": 64619.80000000005,
+          "x": 865.5247192382812,
+          "y": 518.4130249023438,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            64619.80000000005
+          ]
+        },
+        {
+          "at": 64783.30000000005,
+          "timestamp": 64703.10000000009,
+          "x": 884.9804077148438,
+          "y": 520.3546752929688,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            64703.10000000009
+          ]
+        },
+        {
+          "at": 64891.5,
+          "timestamp": 64786.40000000002,
+          "x": 897.8121948242188,
+          "y": 519.0261840820312,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            64786.40000000002
+          ]
+        },
+        {
+          "at": 65030.90000000002,
+          "timestamp": 64869.70000000007,
+          "x": 903.4200439453125,
+          "y": 514.5528564453125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            64869.70000000007
+          ]
+        },
+        {
+          "at": 65031.5,
+          "timestamp": 65036.40000000002,
+          "x": 892.2650756835938,
+          "y": 498.11614990234375,
+          "coalesced": 2,
+          "coalescedTimestamps": [
+            64953.10000000009,
+            65036.40000000002
+          ]
+        },
+        {
+          "at": 65205.70000000007,
+          "timestamp": 65119.70000000007,
+          "x": 876.0238647460938,
+          "y": 487.70306396484375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65119.70000000007
+          ]
+        },
+        {
+          "at": 65309.40000000002,
+          "timestamp": 65203.10000000009,
+          "x": 853.5775756835938,
+          "y": 477.0995178222656,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65203.10000000009
+          ]
+        },
+        {
+          "at": 65374.80000000005,
+          "timestamp": 65286.40000000002,
+          "x": 825.975830078125,
+          "y": 467.3055725097656,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65286.40000000002
+          ]
+        },
+        {
+          "at": 65499.80000000005,
+          "timestamp": 65369.80000000005,
+          "x": 794.5093383789062,
+          "y": 459.2450256347656,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65369.80000000005
+          ]
+        },
+        {
+          "at": 65538.20000000007,
+          "timestamp": 65453.10000000009,
+          "x": 760.6494140625,
+          "y": 453.6781005859375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65453.10000000009
+          ]
+        },
+        {
+          "at": 65672.90000000002,
+          "timestamp": 65536.40000000002,
+          "x": 725.9794921875,
+          "y": 451.1298522949219,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65536.40000000002
+          ]
+        },
+        {
+          "at": 65704.5,
+          "timestamp": 65619.80000000005,
+          "x": 692.1206665039062,
+          "y": 451.8406677246094,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65619.80000000005
+          ]
+        },
+        {
+          "at": 65716.30000000005,
+          "timestamp": 65703.1000000001,
+          "x": 660.6563110351562,
+          "y": 455.7434997558594,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65703.1000000001
+          ]
+        },
+        {
+          "at": 65876.5,
+          "timestamp": 65786.40000000002,
+          "x": 633.0576782226562,
+          "y": 462.47021484375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65786.40000000002
+          ]
+        },
+        {
+          "at": 66094.20000000007,
+          "timestamp": 65869.70000000007,
+          "x": 610.6152954101562,
+          "y": 471.3863830566406,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65869.70000000007
+          ]
+        },
+        {
+          "at": 66098.5,
+          "timestamp": 65953.1000000001,
+          "x": 594.378662109375,
+          "y": 481.6510314941406,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            65953.1000000001
+          ]
+        },
+        {
+          "at": 66123.30000000005,
+          "timestamp": 66036.40000000002,
+          "x": 585.10693359375,
+          "y": 492.2959899902344,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            66036.40000000002
+          ]
+        },
+        {
+          "at": 66313.40000000002,
+          "timestamp": 66119.80000000005,
+          "x": 583.2337646484375,
+          "y": 502.3172607421875,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            66119.80000000005
+          ]
+        },
+        {
+          "at": 66314.70000000007,
+          "timestamp": 66203.1000000001,
+          "x": 588.8466796875,
+          "y": 510.7696533203125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            66203.1000000001
+          ]
+        },
+        {
+          "at": 66357.70000000007,
+          "timestamp": 66286.40000000002,
+          "x": 601.6832275390625,
+          "y": 516.85595703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            66286.40000000002
+          ]
+        },
+        {
+          "at": 66461.70000000007,
+          "timestamp": 66369.70000000007,
+          "x": 621.1431274414062,
+          "y": 520.0021362304688,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            66369.70000000007
+          ]
+        },
+        {
+          "at": 66553.20000000007,
+          "timestamp": 66453.1000000001,
+          "x": 646.3164672851562,
+          "y": 519.911376953125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            66453.1000000001
+          ]
+        },
+        {
+          "at": 66620.20000000007,
+          "timestamp": 66536.40000000002,
+          "x": 676.0260620117188,
+          "y": 516.59228515625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            66536.40000000002
+          ]
+        },
+        {
+          "at": 66707.1000000001,
+          "timestamp": 66619.70000000007,
+          "x": 708.8826904296875,
+          "y": 510.3579406738281,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            66619.70000000007
+          ]
+        },
+        {
+          "at": 66783.1000000001,
+          "timestamp": 66703.1000000001,
+          "x": 743.3499755859375,
+          "y": 501.79632568359375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            66703.1000000001
+          ]
+        },
+        {
+          "at": 66956,
+          "timestamp": 66786.5,
+          "x": 777.816162109375,
+          "y": 491.7149658203125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            66786.5
+          ]
+        },
+        {
+          "at": 66956.30000000005,
+          "timestamp": 66953.1000000001,
+          "x": 840.3738403320312,
+          "y": 470.85009765625,
+          "coalesced": 2,
+          "coalescedTimestamps": [
+            66869.80000000005,
+            66953.1000000001
+          ]
+        },
+        {
+          "at": 67123,
+          "timestamp": 67036.40000000002,
+          "x": 865.5401000976562,
+          "y": 462.0345153808594,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            67036.40000000002
+          ]
+        },
+        {
+          "at": 67199.90000000002,
+          "timestamp": 67119.70000000007,
+          "x": 884.9915161132812,
+          "y": 455.4494934082031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            67119.70000000007
+          ]
+        },
+        {
+          "at": 67281.30000000005,
+          "timestamp": 67203.1000000001,
+          "x": 897.8185424804688,
+          "y": 451.7160949707031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            67203.1000000001
+          ]
+        },
+        {
+          "at": 67367.80000000005,
+          "timestamp": 67286.40000000002,
+          "x": 903.4213256835938,
+          "y": 451.18646240234375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            67286.40000000002
+          ]
+        },
+        {
+          "at": 67448.80000000005,
+          "timestamp": 67369.70000000007,
+          "x": 901.537841796875,
+          "y": 453.9105224609375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            67369.70000000007
+          ]
+        },
+        {
+          "at": 67537.30000000005,
+          "timestamp": 67453.1000000001,
+          "x": 892.2562866210938,
+          "y": 459.63134765625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            67453.1000000001
+          ]
+        },
+        {
+          "at": 67764.90000000002,
+          "timestamp": 67536.40000000002,
+          "x": 876.0105590820312,
+          "y": 467.80938720703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            67536.40000000002
+          ]
+        },
+        {
+          "at": 67777.40000000002,
+          "timestamp": 67619.80000000005,
+          "x": 853.5603637695312,
+          "y": 477.67327880859375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            67619.80000000005
+          ]
+        },
+        {
+          "at": 67784.30000000005,
+          "timestamp": 67703.1000000001,
+          "x": 825.9555053710938,
+          "y": 488.2926940917969,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            67703.1000000001
+          ]
+        },
+        {
+          "at": 67968.20000000007,
+          "timestamp": 67786.5,
+          "x": 794.48681640625,
+          "y": 498.6659851074219,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            67786.5
+          ]
+        },
+        {
+          "at": 67968.5,
+          "timestamp": 67953.1000000001,
+          "x": 725.9558715820312,
+          "y": 514.876220703125,
+          "coalesced": 2,
+          "coalescedTimestamps": [
+            67869.80000000005,
+            67953.1000000001
+          ]
+        },
+        {
+          "at": 68143,
+          "timestamp": 68036.5,
+          "x": 692.0982055664062,
+          "y": 519.1842041015625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            68036.5
+          ]
+        },
+        {
+          "at": 68219.40000000002,
+          "timestamp": 68119.70000000007,
+          "x": 660.635986328125,
+          "y": 520.3323974609375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            68119.70000000007
+          ]
+        },
+        {
+          "at": 68289.1000000001,
+          "timestamp": 68203.1000000001,
+          "x": 633.0404663085938,
+          "y": 518.2125854492188,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            68203.1000000001
+          ]
+        },
+        {
+          "at": 68366.20000000007,
+          "timestamp": 68286.5,
+          "x": 610.6019897460938,
+          "y": 513.0247192382812,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            68286.5
+          ]
+        },
+        {
+          "at": 68448.5,
+          "timestamp": 68369.80000000005,
+          "x": 594.369873046875,
+          "y": 505.25799560546875,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            68369.80000000005
+          ]
+        },
+        {
+          "at": 68590.90000000002,
+          "timestamp": 68453.1000000001,
+          "x": 585.1031494140625,
+          "y": 495.6450500488281,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            68453.1000000001
+          ]
+        },
+        {
+          "at": 68618.6000000001,
+          "timestamp": 68536.5,
+          "x": 583.2350463867188,
+          "y": 485.092529296875,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            68536.5
+          ]
+        },
+        {
+          "at": 68630.6000000001,
+          "timestamp": 68619.80000000005,
+          "x": 588.85302734375,
+          "y": 474.59576416015625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            68619.80000000005
+          ]
+        },
+        {
+          "at": 68796,
+          "timestamp": 68703.1000000001,
+          "x": 601.6943359375,
+          "y": 465.1447448730469,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            68703.1000000001
+          ]
+        },
+        {
+          "at": 68880.20000000007,
+          "timestamp": 68786.40000000002,
+          "x": 621.1585083007812,
+          "y": 457.63092041015625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            68786.40000000002
+          ]
+        },
+        {
+          "at": 68970.70000000007,
+          "timestamp": 68869.80000000005,
+          "x": 646.3353271484375,
+          "y": 452.7629699707031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            68869.80000000005
+          ]
+        },
+        {
+          "at": 69056.40000000002,
+          "timestamp": 68953,
+          "x": 676.047607421875,
+          "y": 451.0000305175781,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            68953
+          ]
+        },
+        {
+          "at": 69124.70000000007,
+          "timestamp": 69036.40000000002,
+          "x": 708.9058837890625,
+          "y": 452.5083923339844,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            69036.40000000002
+          ]
+        },
+        {
+          "at": 69205.70000000007,
+          "timestamp": 69119.70000000007,
+          "x": 743.3737182617188,
+          "y": 457.1457824707031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            69119.70000000007
+          ]
+        },
+        {
+          "at": 69330.90000000002,
+          "timestamp": 69203.1000000001,
+          "x": 777.8392944335938,
+          "y": 464.47479248046875,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            69203.1000000001
+          ]
+        },
+        {
+          "at": 69372.40000000002,
+          "timestamp": 69286.40000000002,
+          "x": 810.6910400390625,
+          "y": 473.8041687011719,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            69286.40000000002
+          ]
+        },
+        {
+          "at": 69472.20000000007,
+          "timestamp": 69369.80000000005,
+          "x": 840.3927001953125,
+          "y": 484.2539978027344,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            69369.80000000005
+          ]
+        },
+        {
+          "at": 69531.70000000007,
+          "timestamp": 69453.1000000001,
+          "x": 865.5554809570312,
+          "y": 494.8386535644531,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            69453.1000000001
+          ]
+        },
+        {
+          "at": 69628.1000000001,
+          "timestamp": 69536.5,
+          "x": 885.0026245117188,
+          "y": 504.5597839355469,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            69536.5
+          ]
+        },
+        {
+          "at": 69712.1000000001,
+          "timestamp": 69619.80000000005,
+          "x": 897.8248901367188,
+          "y": 512.5005493164062,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            69619.80000000005
+          ]
+        },
+        {
+          "at": 69785,
+          "timestamp": 69703.1000000001,
+          "x": 903.422607421875,
+          "y": 517.9119262695312,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            69703.1000000001
+          ]
+        },
+        {
+          "at": 69953.30000000005,
+          "timestamp": 69786.40000000002,
+          "x": 901.5339965820312,
+          "y": 520.2835693359375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            69786.40000000002
+          ]
+        },
+        {
+          "at": 69953.6000000001,
+          "timestamp": 69953.1000000001,
+          "x": 875.9972534179688,
+          "y": 515.3206787109375,
+          "coalesced": 2,
+          "coalescedTimestamps": [
+            69869.70000000007,
+            69953.1000000001
+          ]
+        },
+        {
+          "at": 70125.20000000007,
+          "timestamp": 70036.5,
+          "x": 853.5431518554688,
+          "y": 508.4542236328125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            70036.5
+          ]
+        },
+        {
+          "at": 70209.30000000005,
+          "timestamp": 70119.80000000005,
+          "x": 825.9351806640625,
+          "y": 499.4400329589844,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            70119.80000000005
+          ]
+        },
+        {
+          "at": 70636.40000000002,
+          "timestamp": 70203.1000000001,
+          "x": 794.46435546875,
+          "y": 489.12835693359375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            70203.1000000001
+          ]
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "scheduledSourceStartMs": 33844.848876953125,
+      "timeOrigin": 1798366830979.9,
+      "matchedSourceCount": 72,
+      "missingSourceCount": 0,
+      "duplicateSourceCount": 0,
+      "unmatchedSourceCount": 0,
+      "matchedSourceP95Ms": 629.4000000000233,
+      "artifact": "candidate",
+      "startedAt": 33844.20000000007,
+      "scheduled": 72,
+      "delivered": 50,
+      "sendDriftP95Ms": 270.33333333338305,
+      "sendAckElapsedMs": 5937.000000000012,
+      "lastDeliveryMs": 5946.699999999953,
+      "inputDelayP50Ms": 102.35000000003492,
+      "inputDelayP95Ms": 384.5,
+      "coalescedSourceCount": 72,
+      "coalescedSourceDelayP95Ms": 629.4000000000233,
+      "scheduledCallbackCount": 9,
+      "scheduledCallbackP95Ms": 1000.0999999999985,
+      "scheduledCallbackMaxMs": 1000.0999999999985,
+      "drainElapsedMs": 6443.699999999953,
+      "drainWorldDraws": 11,
+      "uploadPixels": 4348118,
+      "active": true,
+      "errors": [],
+      "browser": {
+        "version": "159.0.8154.113",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "features": {
+          "2d_canvas": "enabled",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "enabled",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "enabled_on",
+          "rasterization": "enabled",
+          "skia_graphite": "enabled_on",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "enabled",
+          "video_encode": "enabled",
+          "webgl": "enabled",
+          "webgpu": "unavailable_software",
+          "webnn": "disabled_off"
+        },
+        "devices": [
+          {
+            "vendorId": 65535,
+            "deviceId": 65535,
+            "subSysId": 0,
+            "revision": 0,
+            "vendorString": "Google Inc. (Google)",
+            "deviceString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+            "driverVendor": "SwANGLE",
+            "driverVersion": "5.0.0"
+          }
+        ]
+      },
+      "events": [
+        {
+          "at": 33930.59999999998,
+          "timestamp": 33844.90000000002,
+          "x": 743.3262329101562,
+          "y": 485.6834411621094,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            33844.90000000002
+          ]
+        },
+        {
+          "at": 34057.5,
+          "timestamp": 33928.30000000005,
+          "x": 777.79296875,
+          "y": 496.2096252441406,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            33928.30000000005
+          ]
+        },
+        {
+          "at": 34264,
+          "timestamp": 34011.5,
+          "x": 810.64794921875,
+          "y": 505.74298095703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            34011.5
+          ]
+        },
+        {
+          "at": 34265.30000000005,
+          "timestamp": 34094.80000000005,
+          "x": 840.3549194335938,
+          "y": 513.3843383789062,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            34094.80000000005
+          ]
+        },
+        {
+          "at": 34265.80000000005,
+          "timestamp": 34178.20000000007,
+          "x": 865.5247192382812,
+          "y": 518.4130249023438,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            34178.20000000007
+          ]
+        },
+        {
+          "at": 34383.30000000005,
+          "timestamp": 34261.59999999998,
+          "x": 884.9804077148438,
+          "y": 520.3546752929688,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            34261.59999999998
+          ]
+        },
+        {
+          "at": 34445.5,
+          "timestamp": 34344.90000000002,
+          "x": 897.8121948242188,
+          "y": 519.0261840820312,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            34344.90000000002
+          ]
+        },
+        {
+          "at": 34463.09999999998,
+          "timestamp": 34428.30000000005,
+          "x": 903.4200439453125,
+          "y": 514.5528564453125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            34428.30000000005
+          ]
+        },
+        {
+          "at": 35391,
+          "timestamp": 35344.80000000005,
+          "x": 633.0576782226562,
+          "y": 462.47021484375,
+          "coalesced": 11,
+          "coalescedTimestamps": [
+            34511.5,
+            34594.90000000002,
+            34678.20000000007,
+            34761.59999999998,
+            34844.90000000002,
+            34928.20000000007,
+            35011.59999999998,
+            35094.90000000002,
+            35178.30000000005,
+            35261.5,
+            35344.80000000005
+          ]
+        },
+        {
+          "at": 35478.80000000005,
+          "timestamp": 35428.30000000005,
+          "x": 610.6152954101562,
+          "y": 471.3863830566406,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            35428.30000000005
+          ]
+        },
+        {
+          "at": 35711,
+          "timestamp": 35511.59999999998,
+          "x": 594.378662109375,
+          "y": 481.6510314941406,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            35511.59999999998
+          ]
+        },
+        {
+          "at": 35719.09999999998,
+          "timestamp": 35594.90000000002,
+          "x": 585.10693359375,
+          "y": 492.2959899902344,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            35594.90000000002
+          ]
+        },
+        {
+          "at": 35756.20000000007,
+          "timestamp": 35678.20000000007,
+          "x": 583.2337646484375,
+          "y": 502.3172607421875,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            35678.20000000007
+          ]
+        },
+        {
+          "at": 35897.70000000007,
+          "timestamp": 35761.59999999998,
+          "x": 588.8466796875,
+          "y": 510.7696533203125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            35761.59999999998
+          ]
+        },
+        {
+          "at": 35940.80000000005,
+          "timestamp": 35844.90000000002,
+          "x": 601.6832275390625,
+          "y": 516.85595703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            35844.90000000002
+          ]
+        },
+        {
+          "at": 35962.59999999998,
+          "timestamp": 35928.20000000007,
+          "x": 621.1431274414062,
+          "y": 520.0021362304688,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            35928.20000000007
+          ]
+        },
+        {
+          "at": 36306.09999999998,
+          "timestamp": 36261.59999999998,
+          "x": 743.3499755859375,
+          "y": 501.79632568359375,
+          "coalesced": 4,
+          "coalescedTimestamps": [
+            36011.5,
+            36094.80000000005,
+            36178.20000000007,
+            36261.59999999998
+          ]
+        },
+        {
+          "at": 36428.20000000007,
+          "timestamp": 36344.80000000005,
+          "x": 777.816162109375,
+          "y": 491.7149658203125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            36344.80000000005
+          ]
+        },
+        {
+          "at": 36478.30000000005,
+          "timestamp": 36428.20000000007,
+          "x": 810.6694946289062,
+          "y": 481.064697265625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            36428.20000000007
+          ]
+        },
+        {
+          "at": 36908.40000000002,
+          "timestamp": 36594.90000000002,
+          "x": 865.5401000976562,
+          "y": 462.0345153808594,
+          "coalesced": 2,
+          "coalescedTimestamps": [
+            36511.5,
+            36594.90000000002
+          ]
+        },
+        {
+          "at": 36908.90000000002,
+          "timestamp": 36678.20000000007,
+          "x": 884.9915161132812,
+          "y": 455.4494934082031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            36678.20000000007
+          ]
+        },
+        {
+          "at": 36909.20000000007,
+          "timestamp": 36844.80000000005,
+          "x": 903.4213256835938,
+          "y": 451.18646240234375,
+          "coalesced": 2,
+          "coalescedTimestamps": [
+            36761.59999999998,
+            36844.80000000005
+          ]
+        },
+        {
+          "at": 36962.40000000002,
+          "timestamp": 36928.20000000007,
+          "x": 901.537841796875,
+          "y": 453.9105224609375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            36928.20000000007
+          ]
+        },
+        {
+          "at": 37395.20000000007,
+          "timestamp": 37011.5,
+          "x": 892.2562866210938,
+          "y": 459.63134765625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37011.5
+          ]
+        },
+        {
+          "at": 37395.70000000007,
+          "timestamp": 37178.20000000007,
+          "x": 853.5603637695312,
+          "y": 477.67327880859375,
+          "coalesced": 2,
+          "coalescedTimestamps": [
+            37094.90000000002,
+            37178.20000000007
+          ]
+        },
+        {
+          "at": 37396.5,
+          "timestamp": 37344.90000000002,
+          "x": 794.48681640625,
+          "y": 498.6659851074219,
+          "coalesced": 2,
+          "coalescedTimestamps": [
+            37261.59999999998,
+            37344.90000000002
+          ]
+        },
+        {
+          "at": 37447.30000000005,
+          "timestamp": 37428.20000000007,
+          "x": 760.6258544921875,
+          "y": 507.8147888183594,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37428.20000000007
+          ]
+        },
+        {
+          "at": 37604.80000000005,
+          "timestamp": 37511.5,
+          "x": 725.9558715820312,
+          "y": 514.876220703125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37511.5
+          ]
+        },
+        {
+          "at": 37691.90000000002,
+          "timestamp": 37594.80000000005,
+          "x": 692.0982055664062,
+          "y": 519.1842041015625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37594.80000000005
+          ]
+        },
+        {
+          "at": 37771.70000000007,
+          "timestamp": 37678.20000000007,
+          "x": 660.635986328125,
+          "y": 520.3323974609375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37678.20000000007
+          ]
+        },
+        {
+          "at": 37854,
+          "timestamp": 37761.5,
+          "x": 633.0404663085938,
+          "y": 518.2125854492188,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37761.5
+          ]
+        },
+        {
+          "at": 37946.80000000005,
+          "timestamp": 37844.90000000002,
+          "x": 610.6019897460938,
+          "y": 513.0247192382812,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37844.90000000002
+          ]
+        },
+        {
+          "at": 38153.59999999998,
+          "timestamp": 37928.20000000007,
+          "x": 594.369873046875,
+          "y": 505.25799560546875,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            37928.20000000007
+          ]
+        },
+        {
+          "at": 38262.5,
+          "timestamp": 38011.5,
+          "x": 585.1031494140625,
+          "y": 495.6450500488281,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38011.5
+          ]
+        },
+        {
+          "at": 38386.70000000007,
+          "timestamp": 38094.90000000002,
+          "x": 583.2350463867188,
+          "y": 485.092529296875,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38094.90000000002
+          ]
+        },
+        {
+          "at": 38393.70000000007,
+          "timestamp": 38178.20000000007,
+          "x": 588.85302734375,
+          "y": 474.59576416015625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38178.20000000007
+          ]
+        },
+        {
+          "at": 38422.80000000005,
+          "timestamp": 38261.59999999998,
+          "x": 601.6943359375,
+          "y": 465.1447448730469,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38261.59999999998
+          ]
+        },
+        {
+          "at": 38423.09999999998,
+          "timestamp": 38344.90000000002,
+          "x": 621.1585083007812,
+          "y": 457.63092041015625,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38344.90000000002
+          ]
+        },
+        {
+          "at": 38448.80000000005,
+          "timestamp": 38428.20000000007,
+          "x": 646.3353271484375,
+          "y": 452.7629699707031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38428.20000000007
+          ]
+        },
+        {
+          "at": 38931.80000000005,
+          "timestamp": 38511.5,
+          "x": 676.047607421875,
+          "y": 451.0000305175781,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38511.5
+          ]
+        },
+        {
+          "at": 38979.30000000005,
+          "timestamp": 38594.80000000005,
+          "x": 708.9058837890625,
+          "y": 452.5083923339844,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38594.80000000005
+          ]
+        },
+        {
+          "at": 38987.90000000002,
+          "timestamp": 38678.30000000005,
+          "x": 743.3737182617188,
+          "y": 457.1457824707031,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38678.30000000005
+          ]
+        },
+        {
+          "at": 39278.09999999998,
+          "timestamp": 38761.5,
+          "x": 777.8392944335938,
+          "y": 464.47479248046875,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            38761.5
+          ]
+        },
+        {
+          "at": 39278.5,
+          "timestamp": 39178.30000000005,
+          "x": 897.8248901367188,
+          "y": 512.5005493164062,
+          "coalesced": 5,
+          "coalescedTimestamps": [
+            38844.80000000005,
+            38928.20000000007,
+            39011.5,
+            39094.90000000002,
+            39178.30000000005
+          ]
+        },
+        {
+          "at": 39396.30000000005,
+          "timestamp": 39261.59999999998,
+          "x": 903.422607421875,
+          "y": 517.9119262695312,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39261.59999999998
+          ]
+        },
+        {
+          "at": 39447.70000000007,
+          "timestamp": 39344.90000000002,
+          "x": 901.5339965820312,
+          "y": 520.2835693359375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39344.90000000002
+          ]
+        },
+        {
+          "at": 39615.30000000005,
+          "timestamp": 39428.30000000005,
+          "x": 892.2474975585938,
+          "y": 519.3917846679688,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39428.30000000005
+          ]
+        },
+        {
+          "at": 39789.90000000002,
+          "timestamp": 39511.5,
+          "x": 875.9972534179688,
+          "y": 515.3206787109375,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39511.5
+          ]
+        },
+        {
+          "at": 39790.70000000007,
+          "timestamp": 39594.80000000005,
+          "x": 853.5431518554688,
+          "y": 508.4542236328125,
+          "coalesced": 1,
+          "coalescedTimestamps": [
+            39594.80000000005
+          ]
+        },
+        {
+          "at": 39790.90000000002,
+          "timestamp": 39761.5,
+          "x": 794.46435546875,
+          "y": 489.12835693359375,
+          "coalesced": 2,
+          "coalescedTimestamps": [
+            39678.20000000007,
+            39761.5
+          ]
+        }
+      ]
+    }
+  ],
+  "host": {
+    "platform": "Windows-2025Server-10.0.26100-SP0",
+    "machine": "AMD64",
+    "browserChannel": "chrome"
+  }
+}
