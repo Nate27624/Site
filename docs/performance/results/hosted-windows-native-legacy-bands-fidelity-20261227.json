@@ -1,0 +1,260 @@
+{
+  "artifact": {
+    "revision": "48204353bb72",
+    "main": "src/app/main.48204353bb72.js",
+    "style": "src/styles/site.48204353bb72.css",
+    "main_sha256": "a7fa81ceea10415609ef79ba93a5c7984c4e5ca59f88c10dede345fec89a9a78",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "physicalDeviceVerified": false,
+  "samples": [
+    {
+      "shape": "windows",
+      "before": {
+        "mode": "native-fallback",
+        "legacy": {
+          "bands": 5,
+          "members": 15,
+          "disabled": false
+        },
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 120,
+          "paints": 6,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "surfaces": [
+          {
+            "x": 287.546875,
+            "y": 50.765625,
+            "width": 340.1875,
+            "height": 91.65625,
+            "top": 50.765625,
+            "right": 627.734375,
+            "bottom": 142.421875,
+            "left": 287.546875
+          },
+          {
+            "x": 227.296875,
+            "y": 135.5,
+            "width": 67.71875,
+            "height": 94.859375,
+            "top": 135.5,
+            "right": 295.015625,
+            "bottom": 230.359375,
+            "left": 227.296875
+          },
+          {
+            "x": 191.03125,
+            "y": 211.71875,
+            "width": 71.4375,
+            "height": 66.609375,
+            "top": 211.71875,
+            "right": 262.46875,
+            "bottom": 278.328125,
+            "left": 191.03125
+          },
+          {
+            "x": 556.296875,
+            "y": 174.40625,
+            "width": 41.578125,
+            "height": 40.5,
+            "top": 174.40625,
+            "right": 597.875,
+            "bottom": 214.90625,
+            "left": 556.296875
+          },
+          {
+            "x": 616.015625,
+            "y": 243.703125,
+            "width": 37.3125,
+            "height": 101.25,
+            "top": 243.703125,
+            "right": 653.328125,
+            "bottom": 344.953125,
+            "left": 616.015625
+          }
+        ],
+        "sourceCount": 36
+      },
+      "after": {
+        "mode": "native-fallback",
+        "legacy": {
+          "bands": 0,
+          "members": 0,
+          "disabled": true
+        },
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 120,
+          "paints": 6,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "surfaces": [],
+        "sourceCount": 36
+      },
+      "full": {
+        "size": [
+          3840,
+          1978
+        ],
+        "mean": 0.15587082912032355,
+        "fractionAbove10": 0.005002949106841928,
+        "max": 167
+      },
+      "close": {
+        "size": [
+          1157,
+          737
+        ],
+        "mean": 0.9636304217890667,
+        "fractionAbove10": 0.030988297297202212,
+        "max": 167
+      },
+      "errors": []
+    },
+    {
+      "shape": "compact",
+      "before": {
+        "mode": "native-fallback",
+        "legacy": {
+          "bands": 5,
+          "members": 15,
+          "disabled": false
+        },
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 101,
+          "paints": 5,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "surfaces": [
+          {
+            "x": 202.6875,
+            "y": 46.203125,
+            "width": 309.65625,
+            "height": 83.4375,
+            "top": 46.203125,
+            "right": 512.34375,
+            "bottom": 129.640625,
+            "left": 202.6875
+          },
+          {
+            "x": 147.84375,
+            "y": 123.328125,
+            "width": 61.640625,
+            "height": 86.34375,
+            "top": 123.328125,
+            "right": 209.484375,
+            "bottom": 209.671875,
+            "left": 147.84375
+          },
+          {
+            "x": 114.828125,
+            "y": 192.703125,
+            "width": 65.03125,
+            "height": 60.625,
+            "top": 192.703125,
+            "right": 179.859375,
+            "bottom": 253.328125,
+            "left": 114.828125
+          },
+          {
+            "x": 447.3125,
+            "y": 158.75,
+            "width": 37.84375,
+            "height": 36.859375,
+            "top": 158.75,
+            "right": 485.15625,
+            "bottom": 195.609375,
+            "left": 447.3125
+          },
+          {
+            "x": 501.671875,
+            "y": 221.8125,
+            "width": 33.96875,
+            "height": 92.171875,
+            "top": 221.8125,
+            "right": 535.640625,
+            "bottom": 313.984375,
+            "left": 501.671875
+          }
+        ],
+        "sourceCount": 36
+      },
+      "after": {
+        "mode": "native-fallback",
+        "legacy": {
+          "bands": 0,
+          "members": 0,
+          "disabled": true
+        },
+        "bistro": {
+          "members": 20,
+          "retainedRuns": 5,
+          "retainedMembers": 6,
+          "copies": 101,
+          "paints": 5,
+          "failed": false,
+          "box": [
+            42,
+            118,
+            628,
+            433
+          ]
+        },
+        "surfaces": [],
+        "sourceCount": 36
+      },
+      "full": {
+        "size": [
+          2560,
+          1440
+        ],
+        "mean": 0.1254957863136574,
+        "fractionAbove10": 0.004132758246527778,
+        "max": 178
+      },
+      "close": {
+        "size": [
+          843,
+          536
+        ],
+        "mean": 1.023856842714069,
+        "fractionAbove10": 0.03371709070306829,
+        "max": 178
+      },
+      "errors": []
+    }
+  ],
+  "interactions": {
+    "trustedDish": true,
+    "editorRestore": true,
+    "editorExit": true,
+    "errors": []
+  }
+}

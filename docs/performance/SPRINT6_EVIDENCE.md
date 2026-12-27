@@ -365,3 +365,56 @@ required; no production change. Lint and 74/74 units passed, actual
 device screenshot fidelity/dish/editor and matched same-host workload
 queued. Raw inventory 17989600499 SHA256
 `1748a0c7f6648899f9f87b19f810fbde4ec4b26a4dcb89246a88dc4a44f9a31e`.
+
+### Clean combined resilience: mechanism repeats, ordinary gate held
+
+[Run 52142237914](https://github.com/Nate27624/Site/actions/runs/52142237914)
+passed the clean exact `1e24d710546a` fault injection again:
+one vs ten conversions after short idle deadlines, unchanged
+during trusted motion and full 36 settlements after normal deadlines.
+Natural paired workload had all 12 valid visits and comparable
+producer pairs, 3,456 matched events. Settlement medians 27.61→25.41 s
+cold, 21.71→24.47 s warm. Moving callback p95 remained 33.4 ms,
+cold median input 34.8→37.0 ms, warm 36.7→35.7 ms. One cold candidate
+had 50 ms moving p95 versus 33.4 ms baseline; warm pair three reversed
+a similar baseline stall. No demonstrated ordinary throughput gain,
+mixed uncontrolled host variability. Retain the resilience patch and
+evidence; do not replace the qualified isolated bistro candidate.
+Raw archive 17989536591 SHA256
+`e5c3708bef2f156dbbc95e723c710fe36df863e4690724baff0c5e278a04fa17`.
+
+### Legacy bands: 10 actual sources saved, visuals verified, pacing mixed
+
+[Run 52142640092](https://github.com/Nate27624/Site/actions/runs/52142640092)
+actual five bands with 15 members (10 fewer presentation surfaces)
+throughout all six candidate visits. Same-page screenshots 3840×1978
+and 2560×1440 full mean 0.156/0.125 out of 255; fractions >10
+0.500%/0.413%; affected crop mean 0.964/1.024. Reviewed closeups:
+nearly identical roof, furniture, clock and portal registration.
+Trusted dish spin, editor restore and exit passed.
+All 12 ordinary visits and 3,456 events valid; moving callback
+p95 unchanged median 33.3 ms both, cold counts 366→357
+(all three lower), warm 352→363 (two better, one equal).
+Moving p95 source input 29.0→31.1 ms cold, 36.2→33.5 warm. One
+cold early input outlier 1001.7 ms occurred before bands activated,
+not proof of a band-caused stall. Keep candidate isolated, no default
+promotion. Same exact artifact/query toggle diagnostic compositor trace
+queued to assess actual quad/push reduction, not merely source count.
+Raw archive 17989344071 SHA256
+`bd32b4e42d2192cf466401171d748957bc2bef076f8b160ec1f9514f93211895`.
+
+### One co-registered native target per room art group (experimental)
+
+Four explicitly authored contiguous, identically registered canvas
+groups (mailbox, media consoles, crystal cabinet, greenhouse table
+and light) offer up to ten fewer independent presentation sources,
+still using the same source paint/hit/occlusion state. Existing
+`onVisualPaint` and `onSceneFrameComplete` publish only on source
+changes; no extra frame loop, no per-frame DOM geometry discovery.
+Native terminal fallback only; full source restore on layout/editor,
+member mutation, context loss or interleaved sibling order. Strict
+same geometry/density, no filter or mutable CSS transforms.
+Opt-in `measure=native-coreg`, isolated artifact `36580ee28c73`.
+Lint/74 units passed; actual device-size screenshot and trusted
+mailbox interaction proof pending. Do not claim gains before actual
+activation and comparable performance. No production change.

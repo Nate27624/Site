@@ -1,0 +1,140 @@
+{
+  "physicalDeviceVerified": false,
+  "faultInjection": true,
+  "samples": [
+    {
+      "role": "baseline",
+      "artifact": {
+        "revision": "e48ddd3732e8",
+        "main": "src/app/main.e48ddd3732e8.js",
+        "style": "src/styles/site.e48ddd3732e8.css",
+        "main_sha256": "3818c29e7269dd859c8da089c992381417cff35cad22a907e47fcadc753a4b1d",
+        "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+      },
+      "errors": [],
+      "shortDeadlines": {
+        "mode": "native-fallback",
+        "kitchen": "settling",
+        "progress": {
+          "total": 36,
+          "converted": 1,
+          "skipped": 0,
+          "packed": 0,
+          "encoded": 1
+        },
+        "injected": 30,
+        "pointer": true,
+        "revision": "e48ddd3732e8"
+      },
+      "movingStart": {
+        "mode": "native-fallback",
+        "kitchen": "settling",
+        "progress": {
+          "total": 36,
+          "converted": 1,
+          "skipped": 0,
+          "packed": 0,
+          "encoded": 1
+        },
+        "injected": 30,
+        "pointer": true,
+        "revision": "e48ddd3732e8"
+      },
+      "movingEnd": {
+        "mode": "native-fallback",
+        "kitchen": "settling",
+        "progress": {
+          "total": 36,
+          "converted": 1,
+          "skipped": 0,
+          "packed": 0,
+          "encoded": 1
+        },
+        "injected": 34,
+        "pointer": true,
+        "revision": "e48ddd3732e8"
+      },
+      "settled": {
+        "mode": "native-fallback",
+        "kitchen": "settled",
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "injected": 34,
+        "pointer": true,
+        "revision": "e48ddd3732e8"
+      }
+    },
+    {
+      "role": "candidate",
+      "artifact": {
+        "revision": "1e24d710546a",
+        "main": "src/app/main.1e24d710546a.js",
+        "style": "src/styles/site.1e24d710546a.css",
+        "main_sha256": "53b3a8c53b449743e2ac45e629a005b5d21ef5e1c96cf58bbe67406c40f2db9b",
+        "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+      },
+      "errors": [],
+      "shortDeadlines": {
+        "mode": "native-fallback",
+        "kitchen": "settling",
+        "progress": {
+          "total": 36,
+          "converted": 10,
+          "skipped": 0,
+          "packed": 9,
+          "encoded": 1
+        },
+        "injected": 15,
+        "pointer": true,
+        "revision": "1e24d710546a"
+      },
+      "movingStart": {
+        "mode": "native-fallback",
+        "kitchen": "settling",
+        "progress": {
+          "total": 36,
+          "converted": 10,
+          "skipped": 0,
+          "packed": 9,
+          "encoded": 1
+        },
+        "injected": 15,
+        "pointer": true,
+        "revision": "1e24d710546a"
+      },
+      "movingEnd": {
+        "mode": "native-fallback",
+        "kitchen": "settling",
+        "progress": {
+          "total": 36,
+          "converted": 10,
+          "skipped": 0,
+          "packed": 9,
+          "encoded": 1
+        },
+        "injected": 19,
+        "pointer": true,
+        "revision": "1e24d710546a"
+      },
+      "settled": {
+        "mode": "native-fallback",
+        "kitchen": "settled",
+        "progress": {
+          "total": 36,
+          "converted": 36,
+          "skipped": 0,
+          "packed": 35,
+          "encoded": 1
+        },
+        "injected": 19,
+        "pointer": true,
+        "revision": "1e24d710546a"
+      }
+    }
+  ]
+}
