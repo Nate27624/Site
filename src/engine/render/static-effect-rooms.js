@@ -195,6 +195,7 @@ function createStaticEffectRegion(stage,descriptor){
  for(const row of rows){
   memberObserver.observe(row.el,{attributes:true,attributeFilter:['style','hidden','width','height']});
   for(const type of ['workshop-effect-failure','authored-effect-failure'])row.el.addEventListener(type,event=>fail(event.detail));
+  if(direct)row.el.addEventListener('contextlost',()=>{if(presentation)fail('direct source context lost');});
  }
  function sourcePaint(el){
   const p=presentation;if(!p||p.activating||!byElement.has(el))return;
