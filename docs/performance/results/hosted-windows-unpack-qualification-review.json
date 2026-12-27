@@ -1,12 +1,20 @@
 {
+  "baseline": {
+    "revision": "383e47980e0d",
+    "mainSha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7"
+  },
   "candidate": {
     "revision": "6afdd99e1bee",
     "mainSha256": "6295f35327692b8e77806942f7bdad0d00caf2b8336b0509da9d23fd24e7746a"
   },
   "gates": {
+    "fixedInputProducerComparable": true,
+    "fixedInputUniqueOriginalCadence": true,
     "exactUploadPixels": true,
     "workloadComplete": true,
+    "workloadMatchedWindowsProfile": true,
     "fixed-inputComplete": true,
+    "fixed-inputMatchedWindowsProfile": true,
     "noMaterialHostedMedianRegression": true,
     "units": true,
     "interactions": true,
@@ -94,6 +102,20 @@
         ]
       }
     },
+    "producerDriftPairs": [
+      {
+        "round": 1,
+        "baseline": 31.00000000000591,
+        "candidate": 43.00000000012005,
+        "improved": false
+      },
+      {
+        "round": 2,
+        "baseline": 31.000000000062755,
+        "candidate": 31.000000000062755,
+        "improved": false
+      }
+    ],
     "fixed-input": {
       "drainWorldDraws": {
         "baseline": 22.0,
