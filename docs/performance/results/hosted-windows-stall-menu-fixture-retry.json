@@ -1,0 +1,84 @@
+{
+  "artifact": {
+    "revision": "62c5c4502202",
+    "main": "src/app/main.62c5c4502202.js",
+    "style": "src/styles/site.62c5c4502202.css",
+    "main_sha256": "c9e5836e21e9665b1699292f1ccc7cdceb9c448b35ecee76f3fd66ee28e994d5",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "softwareGL": true,
+  "physicalDeviceVerified": false,
+  "errors": [],
+  "pointerBefore": {
+    "state": "priming",
+    "menu": false,
+    "player": true,
+    "hidden": 0,
+    "at": 8658.099999999977,
+    "stalls": 0
+  },
+  "hover": {
+    "state": "priming",
+    "menu": false,
+    "player": true,
+    "hidden": 0,
+    "at": 9228.899999999965,
+    "stalls": 0
+  },
+  "waitFailure": {
+    "sample": {
+      "state": "native-fallback",
+      "menu": true,
+      "player": false,
+      "hidden": 0,
+      "at": 39256.29999999999,
+      "stalls": 0
+    },
+    "transitions": [
+      {
+        "state": "preparing",
+        "menu": false,
+        "player": false,
+        "hidden": 0,
+        "at": 7116.700000000012,
+        "stalls": 0
+      },
+      {
+        "state": "priming",
+        "menu": false,
+        "player": false,
+        "hidden": 0,
+        "at": 8120,
+        "stalls": 0
+      },
+      {
+        "state": "active",
+        "menu": true,
+        "player": false,
+        "hidden": 300,
+        "at": 22117.70000000001,
+        "stalls": 0
+      },
+      {
+        "state": "native-fallback",
+        "menu": true,
+        "player": false,
+        "hidden": 0,
+        "at": 24911.70000000001,
+        "stalls": 0
+      }
+    ],
+    "trigger": {
+      "x": 93.9375,
+      "y": 432.46875,
+      "width": 108.65625,
+      "height": 108.09375,
+      "top": 432.46875,
+      "right": 202.59375,
+      "bottom": 540.5625,
+      "left": 93.9375
+    },
+    "dialog": "<dialog id=\"dive-menu\" aria-labelledby=\"dive-title\" open=\"\" class=\"splash-live settled\" data-guide-input=\"mouse\" style=\"--left: 70.265625px; --bottom: 115.484375px; --source-x: 78px; --source-y: 276px;\"><div class=\"scene-spray\" aria-hidden=\"true\"></div><div class=\"dive-panel\">\n  <svg class=\"water-sheet\" viewBox=\"0 0 460 310\" preserveAspectRatio=\"none\" aria-hidden=\"true\" focusable=\"false\">\n <defs>\n  <linearGradient id=\"splash-pool\" x1=\".1\" x2=\".65\" y1=\"0\" y2=\"1\">\n   <stop stop-color=\"#64c8d4\" stop-opacity=\".93\"></stop><stop offset=\".22\" stop-color=\"#29839c\" stop-opacity=\".96\"></stop>\n   <stop o",
+    "player": "<span id=\"layered-player\" aria-hidden=\"true\" data-drive=\"flight\" data-heading=\"144.09541500632386\" style=\"--arrow-turn: 4.085735755682894rad; --cap-pose: translate(0.42308882086974897px,-1px) rotate(-2.3230269523470533deg); --wheel-perspective: 0.9087974629306329; --wheel-slant: -7.60017621967534deg; --hub-visible: 0.8099947144388185; --tread-visible: 0.19000528556118146; --left-wheel-scale: 1; --right-wheel-scale: 0.870400845689789; top: 0px; left: 0px; --flight-x: 85.70239957433755px; --flight-y: 425.9514436367822px; --tire-wide: 1; --tire-tall: 1; --body-wide: 1; --body-tall: 1; --wheel-sus"
+  }
+}
