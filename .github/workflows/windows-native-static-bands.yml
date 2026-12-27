@@ -46,7 +46,7 @@ jobs:
           root=Path('cpu-site');info=json.loads((root/'build-info.json').read_text())
           assert info['revision']=='383e47980e0d' and hashlib.sha256((root/info['main']).read_bytes()).hexdigest()=='6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7'
           PY
-      - name: Inspect actual settled native ordered art candidates
+      - name: Inspect compact settled and detail canvas native ordered art candidates
         run: |
           set -eo pipefail
           python diagnostics/tools/inspect_native_static_bands.py --root cpu-site --output _validation/static-bands.json --chrome-channel chrome --query 'batch=scene-v2-sharp-gpu-composite&canvas2d=scene' --expect-state native-fallback 2>&1 | tee _validation/static-bands.log

@@ -1,0 +1,67 @@
+name: Windows native fallback coherent bistro post-settlement guarded comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-native-bistro-settled-compare.yml']
+permissions:
+  contents: read
+jobs:
+  bistro:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - name: Preserve exact checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: cpu
+          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage exact preferred artifact
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+          (cd cpu && npm ci --ignore-scripts && python tools/build_site.py --output ../cpu-site) | tee _validation/build.log
+          (cd cpu && git apply --check ../diagnostics/diagnostics-patches/native-bistro-after-settlement.patch && git apply ../diagnostics/diagnostics-patches/native-bistro-after-settlement.patch && python tools/build_site.py --output ../guard-site) | tee _validation/guard-build.log
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path('cpu-site');info=json.loads((root/'build-info.json').read_text())
+          assert info['revision']=='383e47980e0d' and hashlib.sha256((root/info['main']).read_bytes()).hexdigest()=='6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7'
+          root=Path('guard-site');info=json.loads((root/'build-info.json').read_text())
+          assert info['revision']=='e48ddd3732e8' and hashlib.sha256((root/info['main']).read_bytes()).hexdigest()=='3818c29e7269dd859c8da089c992381417cff35cad22a907e47fcadc753a4b1d'
+          PY
+      - name: Actual context-loss ownership and editor restoration
+        run: |
+          set -eo pipefail
+          (cd cpu && node tests/native-bistro-fallback-policy.mjs) | tee _validation/pure.log
+          python diagnostics/tools/check_native_bistro_fallback_policy.py --root guard-site --out _validation/fallback-policy.json 2>&1 | tee _validation/fallback-policy.log
+      - name: Native fallback paired workload with actual coherent bistro
+        run: |
+          set -eo pipefail
+          shared='batch=scene-v2-sharp-gpu-composite&canvas2d=scene'
+          python diagnostics/tools/compare_native_fallback.py --baseline cpu-site --candidate guard-site --baseline-query "$shared" --candidate-query "$shared&kitchenComposite=flat" --require-bistro --rounds 3 --seconds 6 --hz 24 --out _validation/bistro-native.json 2>&1 | tee _validation/bistro-native.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-native-bistro-settled-compare-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
