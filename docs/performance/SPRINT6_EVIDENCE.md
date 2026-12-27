@@ -58,3 +58,43 @@ Native artifact 17977566766 SHA256
 retained artifact 17977498173 SHA256
 `6f3166634542b808887bcfaa722b510c32cdcbb574ee76db0cc00819e4b9cb6d`.
 Archives include Chromium traces and JS CPU profiles. No production change.
+
+## Held geometry submission coalescing; compositor inventory limits
+
+The isolated same-pixel geometry merge experiment (runtime
+`6d8add52cd00`) passed pure 200 seeded full-array equality cases, all
+73 units, and completed three paired Windows software-GL workload rounds
+against exact selected CPU. [Run 52115937676](https://github.com/Nate27624/Site/actions/runs/52115937676).
+Moving world submissions/s 1.72→1.62, 1.55→1.75, 1.55→1.76; moving
+callback p95 1062.5→1078.2, 1484.3→1500, 1000→1468.8 ms. Moving
+geometry bytes/draw increased ~12–17%; activation was slower in all
+three pairs. Frozen screenshot capture timed out before visual or trusted
+interaction qualification. This is not evidence of a visual regression,
+but performance evidence does not justify pursuing promotion. Retain
+selected CPU unchanged. Archive 17978654145 SHA256
+`decfb35ff2c697af09e9db39d3b838bb0677cd7408cfa5448d5a90dc50147332`.
+
+The actual Windows LayerTree inventory [run 52116252635](https://github.com/Nate27624/Site/actions/runs/52116252635)
+observed correct native-fallback/retained states and no JS errors, but
+headless Chrome emitted no LayerTree records in any of five snapshots
+on either arm. The fixture correctly failed; zero is not a measured
+layer count. The existing raw compositor trace independently records
+56,359 native versus 407 retained TextureLayer::PushPropertiesTo
+duration events in different sampled intervals (roughly 144 per
+native commit; 29 per retained commit). Native render-pass count six
+versus retained four in first sampled render-pass event. These are
+structural observations, not a paired speed ratio or unique layer count.
+No repeated empty LayerTree inference. Native inventory archives
+17978652976 SHA256
+`c07c78e6922bd4874d62bbf8cdd36cf5de5b5aab736426077e6e6e67814b718a`;
+retained 17977879787 SHA256
+`71a51aa5970c67c772af6b487c3be72deff11255285fafb4954db4b7657bec5c`.
+Raw summaries preserved in results. Based on the observed many source
+texture pushes, test existing coherent bistro pilot on ordinary actual
+Windows native fallback using the same exact shared runtime and a single
+query toggle. Prior synthetic evidence suggested a 20→1 presentation
+surface reduction and slight moving improvement, but its art-space
+resampling was not default-qualified. Require confirmed active pilot
+and complete kitchen settlement before moving measurement. Hold if
+performance is not materially improved and do not promote without visual
+and interaction qualification.

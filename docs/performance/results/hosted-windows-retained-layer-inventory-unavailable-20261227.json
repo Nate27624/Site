@@ -1,0 +1,1043 @@
+{
+  "query": "input=frame&kitchenMasonry=baked&canvas2d=scene&batch=scene-v2-sharp-gpu-composite-lab",
+  "route": "/?view=full&render=light&input=frame&kitchenMasonry=baked&canvas2d=scene&batch=scene-v2-sharp-gpu-composite-lab",
+  "cache": "cold",
+  "viewport": {
+    "width": 1536,
+    "height": 791
+  },
+  "dpr": 2.5,
+  "browser": "159.0.8154.113",
+  "host": "Windows-2025Server-10.0.26100-SP0",
+  "expectedState": "active",
+  "softwareGL": true,
+  "physicalDeviceVerified": false,
+  "gpu": {
+    "featureStatus": {
+      "2d_canvas": "enabled",
+      "direct_rendering_display_compositor": "disabled_off_ok",
+      "gpu_compositing": "enabled",
+      "multiple_raster_threads": "enabled_on",
+      "opengl": "enabled_on",
+      "rasterization": "enabled",
+      "skia_graphite": "enabled_on",
+      "trees_in_viz": "disabled_off",
+      "video_decode": "enabled",
+      "video_encode": "enabled",
+      "webgl": "enabled",
+      "webgpu": "unavailable_software",
+      "webnn": "disabled_off"
+    },
+    "devices": [
+      {
+        "vendorId": 65535,
+        "deviceId": 65535,
+        "subSysId": 0,
+        "revision": 0,
+        "vendorString": "Google Inc. (Google)",
+        "deviceString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "driverVendor": "SwANGLE",
+        "driverVersion": "5.0.0"
+      }
+    ]
+  },
+  "layerTreeAvailable": false,
+  "snapshots": [
+    {
+      "label": "idle",
+      "scene": {
+        "mode": "scene-v2-sharp-gpu-composite-lab",
+        "scope": "full",
+        "backend": "webgl2",
+        "active": true,
+        "internalWidth": 2203,
+        "internalHeight": 1134,
+        "worldHz": 60,
+        "graphPrepares": 1,
+        "graphResizes": 0,
+        "registry": {
+          "structureUpdates": 0,
+          "reads": 496,
+          "styleReads": 551,
+          "initialStyleReads": 306,
+          "layoutReads": 375,
+          "initialLayoutReads": 179,
+          "directReads": 0,
+          "alphaClipped": [
+            {
+              "id": "layered-dome",
+              "coverage": [
+                0.3854166666666667,
+                0,
+                0.7373511904761905,
+                0.38095238095238093
+              ],
+              "geometry": [
+                188.82017676921876,
+                70.24778761061947,
+                1996.4116238004688,
+                70.24778761061947,
+                188.82017676921876,
+                1063.7522123893805,
+                1996.4116238004688,
+                1063.7522123893805
+              ]
+            },
+            {
+              "id": "layered-stair-rail-left",
+              "coverage": [
+                0,
+                0.4406779661016949,
+                0.7894736842105263,
+                1
+              ],
+              "geometry": [
+                870.5865885416667,
+                695.3097345132743,
+                1121.5794270833335,
+                695.3097345132743,
+                870.5865885416667,
+                1006.4070796460177,
+                1121.5794270833335,
+                1006.4070796460177
+              ]
+            }
+          ],
+          "kitchenDirectReads": 0,
+          "initialDirectReads": 121,
+          "parentLayoutReads": 1,
+          "kitchenDirectNodes": 19,
+          "directNodes": 102,
+          "authoredNodes": 106,
+          "compositeSources": 17,
+          "compositeNodes": 108,
+          "directCandidates": 102,
+          "unregistered": []
+        },
+        "sourceCount": 299,
+        "visibleSources": 188,
+        "atlasPixels": 8453148,
+        "atlasMembers": 256,
+        "cropCount": 2,
+        "croppedPixels": 156024,
+        "prime": {
+          "loaded": 391,
+          "total": 391
+        },
+        "retained": {
+          "vertexBytes": 189312,
+          "vertexAllocations": 1,
+          "vertexUpdates": 74,
+          "vertices": 4692,
+          "instances": 782,
+          "geometryFormat": "instanced-quads",
+          "partialUploads": 98,
+          "partialSupported": true,
+          "topUploads": [
+            {
+              "id": "layered-pond-surface",
+              "label": "layered-pond-surface",
+              "count": 4,
+              "pixels": 186989
+            },
+            {
+              "id": "layered-desk-monitor-ink",
+              "label": "layered-desk-monitor-ink",
+              "count": 4,
+              "pixels": 164111
+            },
+            {
+              "id": "scene-v2-37",
+              "label": "portal-vortex",
+              "count": 5,
+              "pixels": 161616
+            },
+            {
+              "id": "room/lounge/table-light",
+              "label": "table-light",
+              "count": 4,
+              "pixels": 145800
+            },
+            {
+              "id": "room/exterior/thruster",
+              "label": "thruster",
+              "count": 4,
+              "pixels": 128198
+            },
+            {
+              "id": "layered-star-projector-glass",
+              "label": "layered-star-projector-glass",
+              "count": 4,
+              "pixels": 90882
+            },
+            {
+              "id": "scene-v2-152",
+              "label": "gateway-ivy",
+              "count": 5,
+              "pixels": 77775
+            },
+            {
+              "id": "layered-library-dust",
+              "label": "library-dust",
+              "count": 4,
+              "pixels": 65096
+            },
+            {
+              "id": "layered-brass-scope",
+              "label": "brass-scope",
+              "count": 4,
+              "pixels": 56700
+            },
+            {
+              "id": "layered-herb-bed",
+              "label": "herb-bed",
+              "count": 4,
+              "pixels": 54964
+            },
+            {
+              "id": "layered-server-rack",
+              "label": "server-rack",
+              "count": 4,
+              "pixels": 49392
+            },
+            {
+              "id": "layered-star-beam",
+              "label": "star-beam",
+              "count": 4,
+              "pixels": 46032
+            }
+          ]
+        },
+        "frames": 5,
+        "drawCalls": 5,
+        "uploads": 219,
+        "uploadPixels": 2030216,
+        "cacheBuildDraws": 0,
+        "cache": null,
+        "maxMs": 1140.5999999999767,
+        "meanMs": 272.0199999999953,
+        "setupMs": 2263.9000000000233,
+        "setupWallMs": 2824.399999999965,
+        "setupPhases": {
+          "probeMs": 1066.7999999999884,
+          "graphMs": 113.30000000004657,
+          "backendMs": 1083.7999999999884,
+          "primeCalls": 45,
+          "primeSubmitMs": 122.60000000003492,
+          "maxPrimeSubmitMs": 70.29999999998836,
+          "backend": {
+            "inventoryMs": 1.2000000000116415,
+            "packingMs": 15.799999999988358,
+            "programMs": 952.3999999999651,
+            "textureMs": 2.6000000000349246,
+            "bindingsMs": 111
+          }
+        },
+        "readyAt": 35503.3,
+        "failure": null
+      },
+      "sharedSourceLayers": 0,
+      "totalLayers": 0,
+      "drawnLayers": 0,
+      "sumLayerArea": 0,
+      "layers": []
+    },
+    {
+      "label": "pointer-650-450",
+      "scene": {
+        "mode": "scene-v2-sharp-gpu-composite-lab",
+        "scope": "full",
+        "backend": "webgl2",
+        "active": true,
+        "internalWidth": 2203,
+        "internalHeight": 1134,
+        "worldHz": 60,
+        "graphPrepares": 1,
+        "graphResizes": 0,
+        "registry": {
+          "structureUpdates": 0,
+          "reads": 504,
+          "styleReads": 561,
+          "initialStyleReads": 306,
+          "layoutReads": 383,
+          "initialLayoutReads": 179,
+          "directReads": 0,
+          "alphaClipped": [
+            {
+              "id": "layered-dome",
+              "coverage": [
+                0.3854166666666667,
+                0,
+                0.7373511904761905,
+                0.38095238095238093
+              ],
+              "geometry": [
+                188.82017676921876,
+                70.24778761061947,
+                1996.4116238004688,
+                70.24778761061947,
+                188.82017676921876,
+                1063.7522123893805,
+                1996.4116238004688,
+                1063.7522123893805
+              ]
+            },
+            {
+              "id": "layered-stair-rail-left",
+              "coverage": [
+                0,
+                0.4406779661016949,
+                0.7894736842105263,
+                1
+              ],
+              "geometry": [
+                870.5865885416667,
+                695.3097345132743,
+                1121.5794270833335,
+                695.3097345132743,
+                870.5865885416667,
+                1006.4070796460177,
+                1121.5794270833335,
+                1006.4070796460177
+              ]
+            }
+          ],
+          "kitchenDirectReads": 0,
+          "initialDirectReads": 121,
+          "parentLayoutReads": 1,
+          "kitchenDirectNodes": 19,
+          "directNodes": 102,
+          "authoredNodes": 106,
+          "compositeSources": 17,
+          "compositeNodes": 108,
+          "directCandidates": 102,
+          "unregistered": []
+        },
+        "sourceCount": 299,
+        "visibleSources": 188,
+        "atlasPixels": 8453148,
+        "atlasMembers": 256,
+        "cropCount": 2,
+        "croppedPixels": 156024,
+        "prime": {
+          "loaded": 391,
+          "total": 391
+        },
+        "retained": {
+          "vertexBytes": 236912,
+          "vertexAllocations": 1,
+          "vertexUpdates": 121,
+          "vertices": 4692,
+          "instances": 782,
+          "geometryFormat": "instanced-quads",
+          "partialUploads": 149,
+          "partialSupported": true,
+          "topUploads": [
+            {
+              "id": "layered-pond-surface",
+              "label": "layered-pond-surface",
+              "count": 6,
+              "pixels": 270915
+            },
+            {
+              "id": "scene-v2-37",
+              "label": "portal-vortex",
+              "count": 7,
+              "pixels": 214674
+            },
+            {
+              "id": "layered-desk-monitor-ink",
+              "label": "layered-desk-monitor-ink",
+              "count": 6,
+              "pixels": 208069
+            },
+            {
+              "id": "room/lounge/table-light",
+              "label": "table-light",
+              "count": 6,
+              "pixels": 199800
+            },
+            {
+              "id": "room/exterior/thruster",
+              "label": "thruster",
+              "count": 6,
+              "pixels": 161318
+            },
+            {
+              "id": "scene-v2-152",
+              "label": "gateway-ivy",
+              "count": 7,
+              "pixels": 108885
+            },
+            {
+              "id": "layered-star-projector-glass",
+              "label": "layered-star-projector-glass",
+              "count": 6,
+              "pixels": 102830
+            },
+            {
+              "id": "layered-library-dust",
+              "label": "library-dust",
+              "count": 6,
+              "pixels": 97644
+            },
+            {
+              "id": "layered-brass-scope",
+              "label": "brass-scope",
+              "count": 6,
+              "pixels": 85050
+            },
+            {
+              "id": "layered-herb-bed",
+              "label": "herb-bed",
+              "count": 6,
+              "pixels": 82446
+            },
+            {
+              "id": "layered-server-rack",
+              "label": "server-rack",
+              "count": 6,
+              "pixels": 74088
+            },
+            {
+              "id": "layered-star-beam",
+              "label": "star-beam",
+              "count": 6,
+              "pixels": 69048
+            }
+          ]
+        },
+        "frames": 7,
+        "drawCalls": 7,
+        "uploads": 323,
+        "uploadPixels": 2837503,
+        "cacheBuildDraws": 0,
+        "cache": null,
+        "maxMs": 1140.5999999999767,
+        "meanMs": 197.24285714285048,
+        "setupMs": 2263.9000000000233,
+        "setupWallMs": 2824.399999999965,
+        "setupPhases": {
+          "probeMs": 1066.7999999999884,
+          "graphMs": 113.30000000004657,
+          "backendMs": 1083.7999999999884,
+          "primeCalls": 45,
+          "primeSubmitMs": 122.60000000003492,
+          "maxPrimeSubmitMs": 70.29999999998836,
+          "backend": {
+            "inventoryMs": 1.2000000000116415,
+            "packingMs": 15.799999999988358,
+            "programMs": 952.3999999999651,
+            "textureMs": 2.6000000000349246,
+            "bindingsMs": 111
+          }
+        },
+        "readyAt": 35503.3,
+        "failure": null
+      },
+      "sharedSourceLayers": 0,
+      "totalLayers": 0,
+      "drawnLayers": 0,
+      "sumLayerArea": 0,
+      "layers": []
+    },
+    {
+      "label": "pointer-500-475",
+      "scene": {
+        "mode": "scene-v2-sharp-gpu-composite-lab",
+        "scope": "full",
+        "backend": "webgl2",
+        "active": true,
+        "internalWidth": 2203,
+        "internalHeight": 1134,
+        "worldHz": 60,
+        "graphPrepares": 1,
+        "graphResizes": 0,
+        "registry": {
+          "structureUpdates": 0,
+          "reads": 508,
+          "styleReads": 566,
+          "initialStyleReads": 306,
+          "layoutReads": 387,
+          "initialLayoutReads": 179,
+          "directReads": 0,
+          "alphaClipped": [
+            {
+              "id": "layered-dome",
+              "coverage": [
+                0.3854166666666667,
+                0,
+                0.7373511904761905,
+                0.38095238095238093
+              ],
+              "geometry": [
+                188.82017676921876,
+                70.24778761061947,
+                1996.4116238004688,
+                70.24778761061947,
+                188.82017676921876,
+                1063.7522123893805,
+                1996.4116238004688,
+                1063.7522123893805
+              ]
+            },
+            {
+              "id": "layered-stair-rail-left",
+              "coverage": [
+                0,
+                0.4406779661016949,
+                0.7894736842105263,
+                1
+              ],
+              "geometry": [
+                870.5865885416667,
+                695.3097345132743,
+                1121.5794270833335,
+                695.3097345132743,
+                870.5865885416667,
+                1006.4070796460177,
+                1121.5794270833335,
+                1006.4070796460177
+              ]
+            }
+          ],
+          "kitchenDirectReads": 0,
+          "initialDirectReads": 121,
+          "parentLayoutReads": 1,
+          "kitchenDirectNodes": 19,
+          "directNodes": 102,
+          "authoredNodes": 106,
+          "compositeSources": 17,
+          "compositeNodes": 108,
+          "directCandidates": 102,
+          "unregistered": []
+        },
+        "sourceCount": 299,
+        "visibleSources": 188,
+        "atlasPixels": 8453148,
+        "atlasMembers": 256,
+        "cropCount": 2,
+        "croppedPixels": 156024,
+        "prime": {
+          "loaded": 391,
+          "total": 391
+        },
+        "retained": {
+          "vertexBytes": 261392,
+          "vertexAllocations": 1,
+          "vertexUpdates": 145,
+          "vertices": 4692,
+          "instances": 782,
+          "geometryFormat": "instanced-quads",
+          "partialUploads": 174,
+          "partialSupported": true,
+          "topUploads": [
+            {
+              "id": "layered-pond-surface",
+              "label": "layered-pond-surface",
+              "count": 7,
+              "pixels": 312878
+            },
+            {
+              "id": "scene-v2-37",
+              "label": "portal-vortex",
+              "count": 8,
+              "pixels": 241203
+            },
+            {
+              "id": "layered-desk-monitor-ink",
+              "label": "layered-desk-monitor-ink",
+              "count": 7,
+              "pixels": 230048
+            },
+            {
+              "id": "room/lounge/table-light",
+              "label": "table-light",
+              "count": 7,
+              "pixels": 226800
+            },
+            {
+              "id": "room/exterior/thruster",
+              "label": "thruster",
+              "count": 7,
+              "pixels": 177878
+            },
+            {
+              "id": "scene-v2-152",
+              "label": "gateway-ivy",
+              "count": 8,
+              "pixels": 124440
+            },
+            {
+              "id": "layered-library-dust",
+              "label": "library-dust",
+              "count": 7,
+              "pixels": 113918
+            },
+            {
+              "id": "layered-star-projector-glass",
+              "label": "layered-star-projector-glass",
+              "count": 7,
+              "pixels": 108804
+            },
+            {
+              "id": "layered-brass-scope",
+              "label": "brass-scope",
+              "count": 7,
+              "pixels": 99225
+            },
+            {
+              "id": "layered-herb-bed",
+              "label": "herb-bed",
+              "count": 7,
+              "pixels": 96187
+            },
+            {
+              "id": "layered-server-rack",
+              "label": "server-rack",
+              "count": 7,
+              "pixels": 86436
+            },
+            {
+              "id": "layered-star-beam",
+              "label": "star-beam",
+              "count": 7,
+              "pixels": 80556
+            }
+          ]
+        },
+        "frames": 8,
+        "drawCalls": 8,
+        "uploads": 373,
+        "uploadPixels": 3233519,
+        "cacheBuildDraws": 0,
+        "cache": null,
+        "maxMs": 1140.5999999999767,
+        "meanMs": 173.79999999999563,
+        "setupMs": 2263.9000000000233,
+        "setupWallMs": 2824.399999999965,
+        "setupPhases": {
+          "probeMs": 1066.7999999999884,
+          "graphMs": 113.30000000004657,
+          "backendMs": 1083.7999999999884,
+          "primeCalls": 45,
+          "primeSubmitMs": 122.60000000003492,
+          "maxPrimeSubmitMs": 70.29999999998836,
+          "backend": {
+            "inventoryMs": 1.2000000000116415,
+            "packingMs": 15.799999999988358,
+            "programMs": 952.3999999999651,
+            "textureMs": 2.6000000000349246,
+            "bindingsMs": 111
+          }
+        },
+        "readyAt": 35503.3,
+        "failure": null
+      },
+      "sharedSourceLayers": 0,
+      "totalLayers": 0,
+      "drawnLayers": 0,
+      "sumLayerArea": 0,
+      "layers": []
+    },
+    {
+      "label": "pointer-560-625",
+      "scene": {
+        "mode": "scene-v2-sharp-gpu-composite-lab",
+        "scope": "full",
+        "backend": "webgl2",
+        "active": true,
+        "internalWidth": 2203,
+        "internalHeight": 1134,
+        "worldHz": 60,
+        "graphPrepares": 1,
+        "graphResizes": 0,
+        "registry": {
+          "structureUpdates": 0,
+          "reads": 512,
+          "styleReads": 571,
+          "initialStyleReads": 306,
+          "layoutReads": 391,
+          "initialLayoutReads": 179,
+          "directReads": 0,
+          "alphaClipped": [
+            {
+              "id": "layered-dome",
+              "coverage": [
+                0.3854166666666667,
+                0,
+                0.7373511904761905,
+                0.38095238095238093
+              ],
+              "geometry": [
+                188.82017676921876,
+                70.24778761061947,
+                1996.4116238004688,
+                70.24778761061947,
+                188.82017676921876,
+                1063.7522123893805,
+                1996.4116238004688,
+                1063.7522123893805
+              ]
+            },
+            {
+              "id": "layered-stair-rail-left",
+              "coverage": [
+                0,
+                0.4406779661016949,
+                0.7894736842105263,
+                1
+              ],
+              "geometry": [
+                870.5865885416667,
+                695.3097345132743,
+                1121.5794270833335,
+                695.3097345132743,
+                870.5865885416667,
+                1006.4070796460177,
+                1121.5794270833335,
+                1006.4070796460177
+              ]
+            }
+          ],
+          "kitchenDirectReads": 0,
+          "initialDirectReads": 121,
+          "parentLayoutReads": 1,
+          "kitchenDirectNodes": 19,
+          "directNodes": 102,
+          "authoredNodes": 106,
+          "compositeSources": 17,
+          "compositeNodes": 108,
+          "directCandidates": 102,
+          "unregistered": []
+        },
+        "sourceCount": 299,
+        "visibleSources": 188,
+        "atlasPixels": 8453148,
+        "atlasMembers": 256,
+        "cropCount": 2,
+        "croppedPixels": 156024,
+        "prime": {
+          "loaded": 391,
+          "total": 391
+        },
+        "retained": {
+          "vertexBytes": 286144,
+          "vertexAllocations": 1,
+          "vertexUpdates": 168,
+          "vertices": 4692,
+          "instances": 782,
+          "geometryFormat": "instanced-quads",
+          "partialUploads": 206,
+          "partialSupported": true,
+          "topUploads": [
+            {
+              "id": "layered-pond-surface",
+              "label": "layered-pond-surface",
+              "count": 8,
+              "pixels": 354841
+            },
+            {
+              "id": "scene-v2-37",
+              "label": "portal-vortex",
+              "count": 9,
+              "pixels": 267732
+            },
+            {
+              "id": "layered-desk-monitor-ink",
+              "label": "layered-desk-monitor-ink",
+              "count": 8,
+              "pixels": 252027
+            },
+            {
+              "id": "room/lounge/table-light",
+              "label": "table-light",
+              "count": 7,
+              "pixels": 226800
+            },
+            {
+              "id": "room/exterior/thruster",
+              "label": "thruster",
+              "count": 8,
+              "pixels": 194438
+            },
+            {
+              "id": "scene-v2-152",
+              "label": "gateway-ivy",
+              "count": 9,
+              "pixels": 139995
+            },
+            {
+              "id": "layered-star-projector-glass",
+              "label": "layered-star-projector-glass",
+              "count": 8,
+              "pixels": 114778
+            },
+            {
+              "id": "layered-library-dust",
+              "label": "library-dust",
+              "count": 7,
+              "pixels": 113918
+            },
+            {
+              "id": "layered-brass-scope",
+              "label": "brass-scope",
+              "count": 8,
+              "pixels": 113400
+            },
+            {
+              "id": "layered-herb-bed",
+              "label": "herb-bed",
+              "count": 8,
+              "pixels": 109928
+            },
+            {
+              "id": "layered-server-rack",
+              "label": "server-rack",
+              "count": 8,
+              "pixels": 98784
+            },
+            {
+              "id": "layered-star-beam",
+              "label": "star-beam",
+              "count": 8,
+              "pixels": 92064
+            }
+          ]
+        },
+        "frames": 9,
+        "drawCalls": 9,
+        "uploads": 421,
+        "uploadPixels": 3579946,
+        "cacheBuildDraws": 0,
+        "cache": null,
+        "maxMs": 1140.5999999999767,
+        "meanMs": 155.45555555555296,
+        "setupMs": 2263.9000000000233,
+        "setupWallMs": 2824.399999999965,
+        "setupPhases": {
+          "probeMs": 1066.7999999999884,
+          "graphMs": 113.30000000004657,
+          "backendMs": 1083.7999999999884,
+          "primeCalls": 45,
+          "primeSubmitMs": 122.60000000003492,
+          "maxPrimeSubmitMs": 70.29999999998836,
+          "backend": {
+            "inventoryMs": 1.2000000000116415,
+            "packingMs": 15.799999999988358,
+            "programMs": 952.3999999999651,
+            "textureMs": 2.6000000000349246,
+            "bindingsMs": 111
+          }
+        },
+        "readyAt": 35503.3,
+        "failure": null
+      },
+      "sharedSourceLayers": 0,
+      "totalLayers": 0,
+      "drawnLayers": 0,
+      "sumLayerArea": 0,
+      "layers": []
+    },
+    {
+      "label": "settled-idle",
+      "scene": {
+        "mode": "scene-v2-sharp-gpu-composite-lab",
+        "scope": "full",
+        "backend": "webgl2",
+        "active": true,
+        "internalWidth": 2203,
+        "internalHeight": 1134,
+        "worldHz": 60,
+        "graphPrepares": 1,
+        "graphResizes": 0,
+        "registry": {
+          "structureUpdates": 0,
+          "reads": 536,
+          "styleReads": 601,
+          "initialStyleReads": 306,
+          "layoutReads": 415,
+          "initialLayoutReads": 179,
+          "directReads": 0,
+          "alphaClipped": [
+            {
+              "id": "layered-dome",
+              "coverage": [
+                0.3854166666666667,
+                0,
+                0.7373511904761905,
+                0.38095238095238093
+              ],
+              "geometry": [
+                188.82017676921876,
+                70.24778761061947,
+                1996.4116238004688,
+                70.24778761061947,
+                188.82017676921876,
+                1063.7522123893805,
+                1996.4116238004688,
+                1063.7522123893805
+              ]
+            },
+            {
+              "id": "layered-stair-rail-left",
+              "coverage": [
+                0,
+                0.4406779661016949,
+                0.7894736842105263,
+                1
+              ],
+              "geometry": [
+                870.5865885416667,
+                695.3097345132743,
+                1121.5794270833335,
+                695.3097345132743,
+                870.5865885416667,
+                1006.4070796460177,
+                1121.5794270833335,
+                1006.4070796460177
+              ]
+            }
+          ],
+          "kitchenDirectReads": 0,
+          "initialDirectReads": 121,
+          "parentLayoutReads": 1,
+          "kitchenDirectNodes": 19,
+          "directNodes": 102,
+          "authoredNodes": 106,
+          "compositeSources": 17,
+          "compositeNodes": 108,
+          "directCandidates": 102,
+          "unregistered": []
+        },
+        "sourceCount": 299,
+        "visibleSources": 188,
+        "atlasPixels": 8453148,
+        "atlasMembers": 256,
+        "cropCount": 2,
+        "croppedPixels": 156024,
+        "prime": {
+          "loaded": 391,
+          "total": 391
+        },
+        "retained": {
+          "vertexBytes": 429216,
+          "vertexAllocations": 1,
+          "vertexUpdates": 306,
+          "vertices": 4692,
+          "instances": 782,
+          "geometryFormat": "instanced-quads",
+          "partialUploads": 358,
+          "partialSupported": true,
+          "topUploads": [
+            {
+              "id": "layered-pond-surface",
+              "label": "layered-pond-surface",
+              "count": 14,
+              "pixels": 606619
+            },
+            {
+              "id": "scene-v2-37",
+              "label": "portal-vortex",
+              "count": 15,
+              "pixels": 426906
+            },
+            {
+              "id": "room/lounge/table-light",
+              "label": "table-light",
+              "count": 13,
+              "pixels": 388800
+            },
+            {
+              "id": "layered-desk-monitor-ink",
+              "label": "layered-desk-monitor-ink",
+              "count": 14,
+              "pixels": 383901
+            },
+            {
+              "id": "room/exterior/thruster",
+              "label": "thruster",
+              "count": 14,
+              "pixels": 293798
+            },
+            {
+              "id": "scene-v2-152",
+              "label": "gateway-ivy",
+              "count": 15,
+              "pixels": 233325
+            },
+            {
+              "id": "layered-brass-scope",
+              "label": "brass-scope",
+              "count": 14,
+              "pixels": 198450
+            },
+            {
+              "id": "layered-library-dust",
+              "label": "library-dust",
+              "count": 12,
+              "pixels": 195288
+            },
+            {
+              "id": "layered-herb-bed",
+              "label": "herb-bed",
+              "count": 14,
+              "pixels": 192374
+            },
+            {
+              "id": "layered-server-rack",
+              "label": "server-rack",
+              "count": 14,
+              "pixels": 172872
+            },
+            {
+              "id": "layered-sun-banner",
+              "label": "sun-banner",
+              "count": 14,
+              "pixels": 157052
+            },
+            {
+              "id": "layered-tomato-bed",
+              "label": "tomato-bed",
+              "count": 14,
+              "pixels": 152250
+            }
+          ]
+        },
+        "frames": 15,
+        "drawCalls": 15,
+        "uploads": 725,
+        "uploadPixels": 5951597,
+        "cacheBuildDraws": 0,
+        "cache": null,
+        "maxMs": 1140.5999999999767,
+        "meanMs": 96.97333333333566,
+        "setupMs": 2263.9000000000233,
+        "setupWallMs": 2824.399999999965,
+        "setupPhases": {
+          "probeMs": 1066.7999999999884,
+          "graphMs": 113.30000000004657,
+          "backendMs": 1083.7999999999884,
+          "primeCalls": 45,
+          "primeSubmitMs": 122.60000000003492,
+          "maxPrimeSubmitMs": 70.29999999998836,
+          "backend": {
+            "inventoryMs": 1.2000000000116415,
+            "packingMs": 15.799999999988358,
+            "programMs": 952.3999999999651,
+            "textureMs": 2.6000000000349246,
+            "bindingsMs": 111
+          }
+        },
+        "readyAt": 35503.3,
+        "failure": null
+      },
+      "sharedSourceLayers": 0,
+      "totalLayers": 0,
+      "drawnLayers": 0,
+      "sumLayerArea": 0,
+      "layers": []
+    }
+  ],
+  "errors": []
+}
