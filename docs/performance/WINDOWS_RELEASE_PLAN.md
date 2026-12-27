@@ -50,6 +50,12 @@ Do not claim smooth initial loading until these intermittent blocks
 are addressed. The new Windows early-input run is separate from the
 completed steady-state measurement; prioritize source initialization
 and nonblocking shader setup, and retain native-safe fallback.
+Windows early-input retry 52082947049 produced three valid matched
+pairs (all four CPU arms activated; one prior cold arm had explicit
+localhost asset refusals and is excluded). Valid cold pair activation
+89.4→36.9 s, first player 2.64→1.30 s; both valid warm pairs improve,
+median activation 55.7→31.1 s, first player .576→.252 s, original
+input p95 .941→.884 s. Cold still suffers multi-second frame gaps.
 Prefer an isolated ordinary-use test of
 this candidate rather than publishing an unmeasured default.
 

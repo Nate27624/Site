@@ -1212,3 +1212,42 @@ boot responsiveness. The genuine KHR path remains unmeasured because
 this driver does not expose it; its synthetic handoff is a correctness
 test, not a performance result. Current preferred CPU renderer intact.
 Raw `results/retained-deferred-program-{route,startup-inputs}-20261227.json`.
+
+### Windows startup-input retry: seven valid arms, one asset transport failure
+
+Actual Windows Chrome 159, forced software GL, exact prior and CPU
+artifacts rebuilt and checked by SHA. Retry [52082947049](https://github.com/Nate27624/Site/actions/runs/52082947049)
+completed all eight observation arms and preserves actual errors.
+All four CPU arms activated with zero page errors or failed asset
+requests. Three of four prior arms activated. The invalid second
+prior cold arm had six explicit localhost asset connection refusals,
+including both kitchen atlas/owner images, fell back to native
+kitchen encoding and remained in kitchen settling after 120 s.
+Do not count it as a renderer speed result or as a failing CPU arm.
+The overall CI run is explicitly failed because one prior arm was
+invalid; there are three valid matched pairs.
+
+Cold first pair, prior→CPU: first visible pointer 2642→1295 ms,
+kitchen presentation 64639→4379 ms, GPU activation 89386→36933
+ms, matched original-event p95 2196→1946, worst callback gap
+2672→2563 ms. Second CPU cold also activated at 37312 ms; do not
+compare it to the transport-failed prior cold visit.
+
+Both warm pairs are valid and each improves first visible pointer,
+activation, matched-source input latency and callback tails.
+Warm median first player 576→252 ms, activation 55661→31147
+(-44%), kitchen presentation 32445→2850, matched-source p95
+941→884, worst callback gap 1930→1406, delivered callbacks 32.5→42.
+Every arm accounted for all 80 scheduled original inputs. Software
+GL warnings still show GPU stalls due to ReadPixels, and the valid
+cold pair still has multi-second frame gaps. This is strong
+independent Windows-hosted startup evidence, **not** certification
+that initial loading is hitch-free or that an Intel laptop reaches
+60 FPS. Preferred CPU runtime unchanged; the later shader/cache
+experiments remain isolated.
+
+Raw artifact 17966320037 ZIP verified SHA256
+90b5d4380f3324079d88936441286bc3147b2fc85155def9a1904d7f2e722b37.
+All original event arrays and failed-request URLs are retained in
+the archive. Summary
+`results/retained-hosted-windows-startup-inputs-20261227.json`.
