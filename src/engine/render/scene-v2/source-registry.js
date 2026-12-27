@@ -47,7 +47,7 @@ const same=(a,b)=>a&&b&&a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<.00
 // actual drawable leaf sprites; its nested stack becomes a local z key,
 // rather than a separate browser compositor. The player and accessibility
 // controls remain native above the scene output.
-export function createSceneSourceRegistry({stage,width,height,scope='upper',progressive=false,incremental=false,sharpGpu=false,directComposites=false,snapNativeGeometry=false,trustInitialGeometry=false,clipImmutableAlpha=false,reuseComputedStyles=true,objects=[]}){
+export function createSceneSourceRegistry({stage,width,height,scope='upper',progressive=false,incremental=false,sharpGpu=false,sharpCpu=false,directComposites=false,snapNativeGeometry=false,trustInitialGeometry=false,clipImmutableAlpha=false,reuseComputedStyles=true,objects=[]}){
  const full=scope==='full',low=full?10:330,high=full?1210:1190;
  const retained=sharpGpu?createRetainedScene():null;
  const authored=sharpGpu?new Map(objects.filter(o=>o.c&&o.definition).map(o=>[o.c,o.definition])):new Map();
@@ -82,7 +82,14 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   const rootStyle=root?styleFor(root,styles):style,sectionStyle=section?styleFor(section,styles):style;
   const z=numericZ(rootStyle),localZ=root?numericZ(sectionStyle):0;
   const nestedZ=section?numericZ(style):0,inRange=Number.isFinite(z)&&z>=low&&z<=high;
-  const alpha=initial?Number(style.opacity):el.style.opacity!==''?Number(el.style.opacity):r.originalAlpha;
+  let alpha=initial?Number(style.opacity):el.style.opacity!==''?Number(el.style.opacity):r.originalAlpha;
+  // Opacity masking hides the original DOM presentation. The two known
+  // twinkle sources continue using their exact authored animation clock.
+  if(sharpCpu&&style.animationName==='realm-dome-twinkle'){
+   animations.add(r);
+   const progress=el.getAnimations().find(a=>a.animationName==='realm-dome-twinkle')?.effect?.getComputedTiming().progress;
+   if(Number.isFinite(progress))alpha=.94+.06*progress;
+  }
   // The old kitchen image contains retired decorations. During the
   // partial startup world, leave that part of the shell empty until the
   // actual prepared kitchen is installed.

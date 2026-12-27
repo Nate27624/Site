@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {planWorldTiles,projectWorldRect,projectWorldDamage,worldSourceBounds} from '../src/engine/render/scene-v2/dirty-world-plan.js';
+const r={w:100,h:50,geometry:[30,40,130,40,30,90],effects:{clip:[0,0,1,1]}};
+assert.deepEqual(projectWorldRect(r),[30,40,100,50]);
+assert.deepEqual(projectWorldDamage(r,[10,10,20,15]),[[38,48,24,19]]);
+assert.deepEqual(worldSourceBounds({...r,coverage:[.1,.2,.9,.8]}),[38,48,84,34]);
+assert.deepEqual(projectWorldRect({...r,geometry:[80,10,80,110,30,10]},[.1,.2,.3,.4]),[60,20,10,20]);
+const cmds=[{box:[0,0,20,20]},{box:[70,70,20,20]},{box:[0,0,96,96]}];
+let p=planWorldTiles(96,96,[[1,1,2,2],[75,75,2,2],[76,76,1,1]],cmds);
+assert.deepEqual(p.rects,[[0,0,32,32],[64,64,32,32]]);assert.deepEqual(p.indices,[0,1,2]);assert.equal(p.pixels,2048);
+p=planWorldTiles(96,96,[[1,1,2,48],[1,1,2,2]],cmds);
+assert.deepEqual(p.rects,[[0,0,32,64]]);assert.deepEqual(p.indices,[0,2]);assert.equal(p.pixels,2048);
+assert.equal(planWorldTiles(96,96,[[99,1,4,4],[-9,1,4,4]],cmds).pixels,0);
+assert.equal(planWorldTiles(96,96,[[0,0,95,95]],cmds).full,true);
+assert.equal(planWorldTiles(95,95,null,cmds).pixels,9025);
+assert.deepEqual(planWorldTiles(95,95,[[92,92,2,2]],cmds).rects,[[64,64,31,31]]);
+console.log('World damage projects affine paint rectangles and replays each overlapping command once.');

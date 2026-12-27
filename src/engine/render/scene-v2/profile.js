@@ -5,7 +5,10 @@ const sharpLab=Object.freeze({...sharp,allowSoftwareGpu:true});
 const composite=Object.freeze({...sharp,directComposites:true,snapNativeGeometry:true,preferCanvasKitchen:true,splitSharpSetup:true,trustInitialGeometry:true,clipImmutableAlpha:true,cropImmutableAlpha:true});
 const compositeLab=Object.freeze({...composite,allowSoftwareGpu:true});
 const croppedLab=compositeLab;
+const dirtyCpu=Object.freeze({backend:'2d',scope:'full',hz:60,sharpCpu:true,nativeFlow:true,maxPixels:2500000,maxEdge:3072,snapNativeGeometry:true,trustInitialGeometry:true,clipImmutableAlpha:true});
 const profiles=Object.freeze({
+ 'scene-v2-dirty-world-lab':dirtyCpu,
+ 'scene-v2-dirty-world-native-lab':{...dirtyCpu,maxPixels:8000000,maxEdge:4096},
  // These opt-in profiles share exactly one renderer and scene. Lab
  // variants permit software GL for reproducible correctness experiments;
  // none changes the native production default or uses OS-specific logic.

@@ -25,7 +25,7 @@ export function createObjectShadows({stage,lookup,cursor,layoutBases,maskSupport
  // In the performance-first low-resolution scene, the independent CSS
  // receiver masks are no longer part of the presentation. Keep the
  // floor/player shadow and depth response; avoid invisible mask work.
- const profile=sceneV2Profile(runtimeOptions.batch),sharp=profile?.sharpGpu===true;
+ const profile=sceneV2Profile(runtimeOptions.batch),sharp=profile?.sharpGpu===true||profile?.sharpCpu===true;
  if(profile&&!sharp)return {clearObjectShadows:()=>{},updateObjectShadows:()=>{}};
  const $=lookup,W=SCENE_WIDTH,H=SCENE_HEIGHT;
 // Each receiving layer is composited immediately after its matching sprite, at the

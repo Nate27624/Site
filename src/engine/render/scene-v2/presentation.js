@@ -1,5 +1,6 @@
 import {onSceneFrameComplete} from '../../animation/frame-dispatcher.js';
 import {createSceneSourceRegistry} from './source-registry.js';
+import {createDirtyWorldBackend} from './dirty-world-backend.js';
 import {createCanvasSceneBackend} from './canvas-backend.js';
 import {createGpuSceneBackend,sceneGpuContext} from './gpu-backend.js';
 
@@ -7,11 +8,11 @@ import {sceneV2Profile,boundedWorldRaster,sharpWorldRaster} from './profile.js';
 import {interactionClock,sceneInputPriority} from './input-budget.js';
 const noOp=()=>{};
 export function createSceneV2Presentation({stage,mode,objects=[]}){
- const profile=sceneV2Profile(mode),full=profile.scope==='full',progressive=!!profile.progressiveStartup,incremental=progressive&&profile.backend==='2d';
+ const profile=sceneV2Profile(mode),sharp=profile.sharpGpu||profile.sharpCpu,full=profile.scope==='full',progressive=!!profile.progressiveStartup,incremental=progressive&&profile.backend==='2d';
  if(profile.priority)interactionClock(stage);
  let width=profile.width??innerWidth,height=Math.round(width*9/16),resized=false,viewportWidth=innerWidth,viewportHeight=innerHeight;
  function sizeWorld(){
-  if(profile.sharpGpu){const next=sharpWorldRaster(innerWidth,innerHeight,devicePixelRatio,profile.maxPixels,profile.maxEdge);width=next.width;height=next.height;}
+  if(sharp){const next=sharpWorldRaster(innerWidth,innerHeight,devicePixelRatio,profile.maxPixels,profile.maxEdge);width=next.width;height=next.height;}
   else if(incremental){const next=boundedWorldRaster(profile.width,innerWidth,innerHeight);width=next.width;height=next.height;}
   else if(full)height=Math.max(1,Math.round(width*innerHeight/innerWidth));
  }
@@ -38,7 +39,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   style.textContent+=' [data-scene-v2-booting] > :is(img,canvas,#kitchen-sprites,#layered-water-flow):not(#layered-sky,#layered-house,#realm-v2-scene,#layered-player-fx,#desk-chair-foreground){opacity:0!important}';
   setTimeout(()=>{if(!complete&&stage.hasAttribute('data-scene-v2-booting'))fail('Progressive startup timed out');},10000);
  }
- if(profile.sharpGpu)style.textContent+=' [data-scene-v2-source]+.layered-object-shadow{opacity:0!important} [data-scene-v2-native-flow=true][data-scene-v2=active] #layered-water-crest{z-index:1212!important}';
+ if(sharp)style.textContent+=' [data-scene-v2-source]+.layered-object-shadow{opacity:0!important} [data-scene-v2-native-flow=true][data-scene-v2=active] #layered-water-crest{z-index:1212!important}';
  document.head.append(style);
  function makeCanvas(){
   const c=document.createElement('canvas');c.id='realm-v2-scene';c.width=width;c.height=height;c.hidden=true;
@@ -59,7 +60,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   const booting=stage.hasAttribute('data-scene-v2-booting');
   if(booting)delete stage.dataset.sceneV2Booting;
   const graphStart=performance.now();
-  try{registry=createSceneSourceRegistry({stage,width,height,scope:profile.scope,progressive:progressive&&!finalPrepared,incremental,sharpGpu:profile.sharpGpu===true,directComposites:profile.directComposites===true,snapNativeGeometry:profile.snapNativeGeometry===true,trustInitialGeometry:profile.trustInitialGeometry===true,clipImmutableAlpha:profile.clipImmutableAlpha===true,objects});graphPrepares++;}
+  try{registry=createSceneSourceRegistry({stage,width,height,scope:profile.scope,progressive:progressive&&!finalPrepared,incremental,sharpGpu:sharp===true,sharpCpu:profile.sharpCpu===true,directComposites:profile.directComposites===true,snapNativeGeometry:profile.snapNativeGeometry===true,trustInitialGeometry:profile.trustInitialGeometry===true,clipImmutableAlpha:profile.clipImmutableAlpha===true,objects});graphPrepares++;}
   finally{setupPhases.graphMs=performance.now()-graphStart;if(booting)stage.dataset.sceneV2Booting='true';}
   // Refuse a partial migration if the required upper-scene art hasn't
   // initialized. Native sources safely stay on screen.
@@ -72,12 +73,12 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
  function finishPrepare(ms,{started,accelerated,keepTarget}){
   const backendStart=performance.now();
   if(!canvas||!profile.sharpGpu&&!keepTarget)canvas=makeCanvas();
-  if(profile.sharpGpu&&registry.unsupportedEffects.length){fail(registry.unsupportedEffects[0]);return;}
+  if(sharp&&registry.unsupportedEffects.length){fail(registry.unsupportedEffects[0]);return;}
   if(profile.backend!=='2d')backend=createGpuSceneBackend(canvas,registry,()=>fail('WebGL context lost'),profile,accelerated);
   if(!backend){
    if(profile.sharpGpu){fail('Sharp GPU atlas allocation or initialization failed');return;}
    if(profile.backend!=='2d'&&!keepTarget){canvas.remove();canvas=makeCanvas();}
-   backend=createCanvasSceneBackend(canvas,registry);
+   backend=profile.sharpCpu?createDirtyWorldBackend(canvas,registry):createCanvasSceneBackend(canvas,registry);
    if(!canvas.hasAttribute('data-context-watched')){
     canvas.dataset.contextWatched='true';canvas.addEventListener('contextlost',()=>fail('Canvas context lost'),{once:true});
    }
@@ -146,7 +147,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   if(!registry){if(ms-lastRebuild<250)return;if(progressive&&ready)finalPrepared=true;prepare(ms);if(!registry||pendingSetup)return;}
   if(incremental&&ready&&!finalPrepared){finalPrepared=true;registry.seal();}
   const changed=registry.poll(ms)||backend.needsRebuild?.();
-  if(profile.sharpGpu&&registry.unsupportedEffects.length){fail(registry.unsupportedEffects[0]);return;}
+  if(sharp&&registry.unsupportedEffects.length){fail(registry.unsupportedEffects[0]);return;}
   if(!incremental&&progressive&&!complete&&(changed||(ready&&!finalPrepared))){
    if(!ready&&ms-lastRebuild<180)return;
    registry.dispose();registry=null;backend.dispose();backend=null;
@@ -180,6 +181,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   }catch(error){fail(error);}
  }
  onSceneFrameComplete(frame);
+ if(profile.sharpCpu){stage.dirtyWorldFullPaintProof=()=>backend?.fullPaintProof();stage.dirtyWorldInspectNative=()=>fail('diagnostic native inspection');}
  stage.sceneV2Stats=()=>({mode,scope:profile.scope??'upper',backend:backend?.kind??null,active:complete,internalWidth:width,internalHeight:height,worldHz:profile.hz,
   graphPrepares,graphResizes,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,cropCount:backend?.cropCount??0,croppedPixels:backend?.croppedPixels??0,prime:backend?.progress()??null,retained:backend?.retainedStats?.()??null,
   frames,drawCalls,uploads,uploadPixels,cacheBuildDraws,cache:backend?.cacheStats?.()??null,maxMs,meanMs:frames?totalMs/frames:0,setupMs,setupWallMs,setupPhases:{...setupPhases,backend:backend?.setupPhases?.()??null},readyAt,failure});
