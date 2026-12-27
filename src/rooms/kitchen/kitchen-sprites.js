@@ -1,12 +1,13 @@
 import {requestSceneFrame} from '../../engine/animation/frame-dispatcher.js';
-import {runtimeOptions} from '../../app/runtime-options.js';
+import {runtimeOptions,requestedRuntimeOptions} from '../../app/runtime-options.js';
+import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
 // Canonical kitchen composition root; public lab imports remain compatible.
 import {createKitchen,options} from "./kitchen-extraction.js";
 import {animateKitchen} from "./kitchen-legacy-motion.js";
 import {mountBistro,loadBistroMasonry} from "./kitchen-bistro.js";
 import {rasterScale,yieldKitchen} from "./kitchen-art.js";
 import {loadKitchenPresentationPack,decodeKitchenPart} from './kitchen-prepared-presentation.js';
-import {canPresentKitchenImage,canInstallDecodedKitchenImage} from "./kitchen-presentation-policy.js";
+import {canPresentKitchenImage,canInstallDecodedKitchenImage,shouldRetainGpuKitchen,shouldSettleGpuKitchenFallback} from "./kitchen-presentation-policy.js";
 export {createKitchen,options,animateKitchen};
 export function splitKitchenFilter(view){
  const room=view.querySelector('#arched-kitchen');
@@ -93,11 +94,28 @@ export async function initializeKitchen(){
  const stage=im.parentElement,presentationMode=runtimeOptions.kitchenPresent,canvasPresentation=presentationMode==='canvas';
  stage.dataset.kitchenReady='true';
  const markPresentation=state=>{stage.dataset.kitchenPresentation=state;performance.mark('realm-kitchen-presented');};
+ const preferGpuCanvas=shouldRetainGpuKitchen({rasterScale,profile:sceneV2Profile(runtimeOptions.batch),requestedPresentation:requestedRuntimeOptions.kitchenPresent});
  if(directPresentation&&directCount>0){
   stage.dataset.kitchenPresentationSource='prepared-png-pack-direct';
   const total=rig.parts.filter(p=>p.visible).length;
   stage.kitchenPresentationProgress={total,converted:directCount,skipped:total-directCount,packed:directCount,encoded:0};
   markPresentation('direct');
+ }else if(preferGpuCanvas){
+  // The existing kitchen is already visibly mounted and its exact canvas
+  // pixels can prime the retained atlas immediately. Do not first convert
+  // these sources to images solely to hide them in the GPU presentation.
+  stage.dataset.kitchenPresentationSource='retained-gpu-canvases';
+  markPresentation('canvas');
+  // A real lack/loss of acceleration restores original native visibility
+  // immediately, then allows the original idle source conversion. A resize
+  // or editor visit is not permanent failure and preserves the source graph.
+  const settleFallback=()=>{
+   if(!shouldSettleGpuKitchenFallback(stage.dataset.sceneV2,stage.sceneV2Stats?.().failure))return;
+   observer.disconnect();stage.dataset.kitchenPresentation='settling';
+   const markFallback=state=>{stage.dataset.kitchenPresentation=state;performance.mark('realm-kitchen-native-fallback-settled');};
+   settleKitchenArtwork(window.kitchenRig,{defer:true}).then(complete=>markFallback(complete?'settled':'partial')).catch(()=>markFallback('fallback'));
+  };
+  const observer=new MutationObserver(settleFallback);observer.observe(stage,{attributes:true,attributeFilter:['data-scene-v2']});settleFallback();
  }else if(rasterScale===1&&!canvasPresentation){
   stage.dataset.kitchenPresentation='settling';
   settleKitchenArtwork(window.kitchenRig,{defer:presentationMode==='idle'||directPresentation}).then(complete=>markPresentation(complete?'settled':'partial')).catch(()=>markPresentation('fallback'));

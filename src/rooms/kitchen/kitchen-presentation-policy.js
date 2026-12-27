@@ -10,3 +10,13 @@ export function canPresentKitchenImage({idleMs,timedOut,silenceMs}){
 export function canInstallDecodedKitchenImage({silenceMs,hidden,connected}){
  return connected&&!hidden&&silenceMs>=350;
 }
+
+// Only the experimental retained renderer can consume the existing canvas
+// pixels directly. Explicit diagnostic/user choices and native detail keep
+// their existing presentation policy.
+export function shouldRetainGpuKitchen({rasterScale,profile,requestedPresentation}){
+ return rasterScale===1&&profile?.preferCanvasKitchen===true&&requestedPresentation===null;
+}
+// Resizes/editor visits may temporarily show native art without a permanent
+// renderer failure. Do not begin replacing source elements in those cases.
+export function shouldSettleGpuKitchenFallback(state,failure){return state==='native-fallback'&&!!failure;}

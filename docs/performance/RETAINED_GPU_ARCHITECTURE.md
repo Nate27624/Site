@@ -525,3 +525,27 @@ Exact staged `e9289c3af90f` passed 17 trusted interactions and all 65 units,
 fallback. Atlas size reduced from 9.275M to 9.117M pixels despite additional
 nodes, with 201 draws and 84,184,855 uploaded source pixels (~418,830/draw).
 Workload counts are diagnostic, not the user's physical frame rate.
+
+### Adaptive canvas startup on the retained-only candidate
+
+The opt-in retained composite profiles now consume the already-mounted
+light kitchen canvas sources directly, unless an explicit presentation
+option overrides that choice. Ordinary native/detail paths are unchanged.
+If acceleration actually fails or is lost, native sources reappear and the
+existing asynchronous idle-PNG settlement runs. A temporary native return
+for resizing or editor use is not a renderer failure, so it does not replace
+source nodes and restart the atlas unnecessarily.
+
+Actual lab browser lifecycle: GPU active with 36 original canvases, zero
+images; resized/rebuilt (two graph preparations) still 36 canvases. Actual
+WebGL loss restored native immediately and then settled to all 36 images
+(35 prepared pack, one native encode), no hidden source left. Denied WebGL
+also settled all 36 with zero graph preparations. All 65 units and native
+full viewport, observatory/greenhouse polish, and satellite lifecycle tests
+passed. The exact staged `94fd463dec7f` passed all 17 trusted interactive
+checks, 77 direct compound children/11 visuals, 195 software GL draws,
+~393,835 upload pixels/draw and no errors/fallback during ordinary operation.
+The actual bounded composite world in a same-pose physical device-size
+capture (3840×1978) measures 1.4395/255 mean, 3.786% pixels >10. Native
+context-loss presentation restored all sources. The strict visual gate
+still fails, so do not promote to production or claim Windows 60 FPS.
