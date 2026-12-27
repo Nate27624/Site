@@ -693,3 +693,22 @@ a proven universal default. Physical feedback is needed. Existing
 preview routes/main unchanged. Raw
 `results/retained-cutout-cpu-startup-20261227.json` and
 `results/retained-cutout-cpu-same-pose-20261227.json`.
+
+### Identical scheduled input replay, pinned public preview vs CPU cutouts
+
+Three hosted software-GL pairs, 120 trusted CDP moves scheduled at
+24 Hz for five seconds per arm. All 120 source events are accounted
+for in every arm through delivered/coalesced events. Old pinned
+57afa6454963 vs exact CPU candidate 383e47980e0d, median delivered
+callbacks 15→21, coalesced original source event p95 659→464 ms,
+latest cursor dispatch p95 74→46 ms, scheduled callback p95
+750→517 ms, and drained world draws 25→30. All three pairs improve
+original source-event latency and callback p95 (even though the
+second latest cursor event p95 is almost equal). This is stronger
+evidence for isolated physical Windows ordinary-use testing than
+unequal synchronous pointer travel alone; it remains hosted
+software GL, not hardware 60 FPS or final release evidence.
+Windows build portability was also fixed using repository-relative
+POSIX waterfall provenance paths while retaining every exact
+source/hash check; actual hosted Windows build succeeded at this
+same runtime. Raw `results/retained-pinned-vs-cpu-fixed-input-20261227.json`.
