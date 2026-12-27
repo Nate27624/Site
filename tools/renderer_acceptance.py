@@ -162,6 +162,7 @@ def main():
     p.add_argument('--candidate',type=Path,required=True)
     p.add_argument('--baseline-route',default='/?view=full&render=light')
     p.add_argument('--candidate-route',default='/try/')
+    p.add_argument('--baseline-shared',action='store_true',help='Baseline is also a shared-renderer build; require its actual presentation-ready mark')
     p.add_argument('--runs',type=int,default=5)
     p.add_argument('--duration',type=float,default=10)
     p.add_argument('--output',type=Path,required=True)
@@ -197,7 +198,7 @@ def main():
                     try:
                         for cache in ('cold','warm'):
                             url=f'http://127.0.0.1:{servers[k].server_port}{routes[k]}'
-                            record=run(page,url,i,cache,k=='candidate',a.output/f'{i}-{k}-{cache}.json.gz',a.duration,a.keep_traces)
+                            record=run(page,url,i,cache,k=='candidate' or a.baseline_shared,a.output/f'{i}-{k}-{cache}.json.gz',a.duration,a.keep_traces)
                             results['runs'][k].append(record);save()
                             print(k,i,cache,record['startup'],record['trace']['move']['presentation'],record['interactions'],record['lab_failures'],flush=True)
                     except Exception as e:

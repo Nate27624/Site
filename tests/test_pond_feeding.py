@@ -4,7 +4,7 @@ from datetime import datetime, timezone, timedelta
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from browser_fixture import release_root, visit, reload_home, assert_release
+from browser_fixture import RELEASE, release_root, visit, reload_home, assert_release
 from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
@@ -82,22 +82,31 @@ try:
             assert 0<page.evaluate('window.largestPondRing')<=35, 'Clicks must not create a pond-wide ring.'
             bites=[int(n) for n in stage.get_attribute('data-koi-bites').split(',')]
             assert sum(bites)==5 and all(bites), bites
-            wait_sim("document.querySelector('#layered-stage').koiSwimState().some(s=>s.mode==='linger'&&s.restRemaining>.9)")
-            resting=stage.evaluate("s=>s.koiSwimState().map((p,i)=>({...p,i})).filter(p=>p.mode==='linger').sort((a,b)=>b.restRemaining-a.restRemaining)[0]")
-            page.clock.run_for(460)
-            same=stage.evaluate("(s,i)=>s.koiSwimState()[i]",resting['i'])
-            assert same['mode']=='linger' and abs(resting['x']-same['x'])<.1 and abs(resting['y']-same['y'])<.1
-            # The first cruising frame begins at the feeding location, not an authored orbit.
-            first=wait_sim("""i=>{
-                const p=document.querySelector('#layered-stage').koiSwimState()[i];
-                return p.mode==='cruise'&&p;
-            }""",arg=resting['i'],limit=5000)
-            assert (resting['x']-first['x'])**2+(resting['y']-first['y'])**2<16,(resting,first)
-            wait_sim("""a=>{
-                const p=document.querySelector('#layered-stage').koiSwimState()[a.i];
-                const d=(p.x-a.x)**2+(p.y-a.y)**2;
-                return p.mode==='cruise'&&d>20&&d<420;
-            }""",arg=resting,limit=3000)
+            if RELEASE:
+                # The exact production URL deliberately does not expose
+                # the debug-only typed koi state. Production assertions
+                # above still cover the throw, minimum feeding duration,
+                # all five bites, and bounded ripples, and this waits for
+                # feeding to finish. Source-mode below retains the
+                # precise linger, launch position and cruise assertions.
+                wait_sim("document.querySelector('#layered-stage').dataset.pondFeeding!=='true'",limit=18000,step=100)
+            else:
+                wait_sim("document.querySelector('#layered-stage').koiSwimState().some(s=>s.mode==='linger'&&s.restRemaining>.9)")
+                resting=stage.evaluate("s=>s.koiSwimState().map((p,i)=>({...p,i})).filter(p=>p.mode==='linger').sort((a,b)=>b.restRemaining-a.restRemaining)[0]")
+                page.clock.run_for(460)
+                same=stage.evaluate("(s,i)=>s.koiSwimState()[i]",resting['i'])
+                assert same['mode']=='linger' and abs(resting['x']-same['x'])<.1 and abs(resting['y']-same['y'])<.1
+                # The first cruising frame begins at the feeding location, not an authored orbit.
+                first=wait_sim("""i=>{
+                    const p=document.querySelector('#layered-stage').koiSwimState()[i];
+                    return p.mode==='cruise'&&p;
+                }""",arg=resting['i'],limit=5000)
+                assert (resting['x']-first['x'])**2+(resting['y']-first['y'])**2<16,(resting,first)
+                wait_sim("""a=>{
+                    const p=document.querySelector('#layered-stage').koiSwimState()[a.i];
+                    const d=(p.x-a.x)**2+(p.y-a.y)**2;
+                    return p.mode==='cruise'&&d>20&&d<420;
+                }""",arg=resting,limit=3000)
             assert page.evaluate('window.bankHitReads')==0, 'Pond hits must use the cached water mask.'
             assert not errors,errors
             assert_release(page);page.close()

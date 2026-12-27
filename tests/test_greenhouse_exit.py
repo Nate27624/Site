@@ -1,9 +1,9 @@
 """The greenhouse chair uses a planted departure and quiet reduced-motion handoff."""
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from browser_fixture import release_root, visit, reload_home, assert_release
+from browser_fixture import RELEASE, release_root, visit, reload_home, assert_release
 from threading import Thread
 
 from playwright.sync_api import sync_playwright
@@ -25,8 +25,11 @@ try:
             page = browser.new_page(viewport={'width': 1344, 'height': 756}, reduced_motion=reduced)
             now = datetime(2025, 1, 1, 12)
             page.clock.install(time=now)
-            page.clock.pause_at(now+timedelta(seconds=1))
+            if not RELEASE:page.clock.pause_at(now+timedelta(seconds=1))
             visit(page,f'http://127.0.0.1:{server.server_port}/?view=full')
+            # Allow real startup RAF callbacks to initialize the immutable
+            # production scene before controlling the chair's simulation.
+            if RELEASE:page.clock.pause_at(datetime.fromtimestamp(page.evaluate('Date.now()')/1000,tz=timezone.utc)+timedelta(seconds=1))
             page.clock.run_for(650)
             stage = page.locator('#layered-stage')
             player = stage.locator('#layered-player')
