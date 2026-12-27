@@ -675,3 +675,26 @@ sampling and native fallback must pass. Test `tools/check_split_atlas_pixels.py`
 uses original source mutation, crop, grade, ramp, shadow, visibility,
 and order with both pages in the same actual draw. Syntax checks only
 so far, no production policy.
+
+### Updated exact candidate source inventory
+
+A diagnostic source inventory on CPU prepared candidate 383e47980e0d
+records actual texture traffic during the moving phase. Subtract the parked
+cumulative counter from the moving one, not the cumulative total:
+pond 1,468,705 pixels, portal 1,061,160, table light 702,000,
+gateway ivy 622,200, monitor ink 593,433, thruster 529,920.
+The pond remains the largest dynamic authoring source, about 40k
+pixels per moving world draw in this sample. No unregistered
+GPU sources. This inventory overlapped a different host task due to
+a diagnostic queue failure, so do not use its timing or overall draw rate
+for evaluation; the logical source counters are useful for targeting.
+Independent Codex pond task uses exact parent 92d107 and the existing
+koi pose/clip proof; do not assume a new pond renderer is accepted.
+Raw `results/retained-current-cpu-art-profile-20261227.json`.
+
+The role-specific backing lab initially failed the declared kitchen
+provenance check (canvas policy is an explicit authoring source). The
+builder now performs genuine full kitchen/bistro rebakes and requires
+all five original visual payloads to remain byte-identical, preserving
+the integrity checks. Rerun only after the current performance fixture
+is complete; do not interpret the failed builds as measured outcomes.

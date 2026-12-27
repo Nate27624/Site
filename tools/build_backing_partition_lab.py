@@ -29,6 +29,16 @@ with TemporaryDirectory(prefix="realm-backing-partition-", dir=root.parent) as t
     old = "mode==='scene'&&group!=='detached'"
     assert original.count(old) == 1
     policy.write_text(original.replace(old, f"mode==='scene'&&group==='{args.role}'"))
+    # Canvas policy is a declared kitchen bake input. Regenerate from the
+    # unchanged native authoring route, and require all original art
+    # payloads to remain byte-identical; never bypass provenance.
+    layer = work / "assets/layered"
+    payloads = ("kitchen-rig-owner.png", "kitchen-rig-atlas.png", "kitchen-rig.json",
+                "kitchen-present.pack", "prepared-kitchen/masonry.png")
+    before = {name: (layer / name).read_bytes() for name in payloads}
+    subprocess.run(["python", str(work / "tools/bake_kitchen.py"), "--full"], cwd=work, check=True)
+    subprocess.run(["python", str(work / "tools/bake_bistro_masonry.py")], cwd=work, check=True)
+    assert all((layer / name).read_bytes() == data for name, data in before.items()), "Lab changed authored kitchen payload"
     out = args.out.resolve()
     subprocess.run(["python", str(work / "tools/build_site.py"), "--output", str(out)], cwd=work, check=True)
     print(json.dumps({"sourceCommit": commit, "sceneDiagnosticRole": args.role, "artifact": json.loads((out / "build-info.json").read_text())}))
