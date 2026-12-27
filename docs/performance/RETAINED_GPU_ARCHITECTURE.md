@@ -731,3 +731,18 @@ threads alone are not an optimization guarantee. The proof uses temporary
 DOM-shaped source metadata only in the development fixture; a real adapter
 would use explicit source descriptors. Tools: `probe_worker_gpu.py` and
 `probe_worker_transport.py` (development-only; no runtime manifest changes).
+
+### Rejected: static image prefiltering to bounded world dimensions
+
+Actual original monitor, coffee-table and sofa images at fractional CSS
+placements were compared with native physical-pixel screenshots versus
+original atlas textures and Canvas2D low/high-quality resampling to the
+projected GPU world dimensions. At DPR1, high-quality resampling improved
+minified monitor mean .354→.145 and table .202→.009. However at the user's
+important DPR2.5 with bounded ~1.43× world raster, it made the monitor worse
+(.261→.346), and the table worse (.216→.353); at full physical 2.5× the
+monitor also regressed .072→.148. It would be wrong to apply a blanket
+prefilter or sacrifice the original high-frequency art for atlas savings.
+Keep original source pixels and the proven CSS-pixel placement. No runtime
+change. Development probe and raw nine-case records in
+`probe_static_minification.py` and `retained-minification-rejected-20261227.json`.

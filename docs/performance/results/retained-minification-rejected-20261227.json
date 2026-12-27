@@ -1,0 +1,254 @@
+[
+  {
+    "dpr": 1,
+    "worldScale": 1,
+    "source": "desk-monitors.webp",
+    "scores": {
+      "normal": 0.3537,
+      "low": 0.27374,
+      "high": 0.14491
+    },
+    "meta": {
+      "native": null,
+      "normal": {
+        "sw": 771,
+        "sh": 287,
+        "downsampleMs": 0
+      },
+      "low": {
+        "sw": 172,
+        "sh": 63,
+        "downsampleMs": 1.099999999627471
+      },
+      "high": {
+        "sw": 172,
+        "sh": 63,
+        "downsampleMs": 0.19999999925494194
+      }
+    }
+  },
+  {
+    "dpr": 1,
+    "worldScale": 1,
+    "source": "coffee-table.webp",
+    "scores": {
+      "normal": 0.20167,
+      "low": 0.20153,
+      "high": 0.0092
+    },
+    "meta": {
+      "native": null,
+      "normal": {
+        "sw": 300,
+        "sh": 216,
+        "downsampleMs": 0
+      },
+      "low": {
+        "sw": 156,
+        "sh": 100,
+        "downsampleMs": 0.2000000011175871
+      },
+      "high": {
+        "sw": 156,
+        "sh": 100,
+        "downsampleMs": 0.2999999988824129
+      }
+    }
+  },
+  {
+    "dpr": 1,
+    "worldScale": 1,
+    "source": "sofa.webp",
+    "scores": {
+      "normal": 0.00466,
+      "low": 0.00264,
+      "high": 0.00264
+    },
+    "meta": {
+      "native": null,
+      "normal": {
+        "sw": 520,
+        "sh": 203,
+        "downsampleMs": 0
+      },
+      "low": {
+        "sw": 389,
+        "sh": 166,
+        "downsampleMs": 0.09999999962747097
+      },
+      "high": {
+        "sw": 389,
+        "sh": 166,
+        "downsampleMs": 0.2000000011175871
+      }
+    }
+  },
+  {
+    "dpr": 2.5,
+    "worldScale": 1.43,
+    "source": "desk-monitors.webp",
+    "scores": {
+      "normal": 0.26079,
+      "low": 0.33832,
+      "high": 0.34637
+    },
+    "meta": {
+      "native": null,
+      "normal": {
+        "sw": 771,
+        "sh": 287,
+        "downsampleMs": 0
+      },
+      "low": {
+        "sw": 246,
+        "sh": 90,
+        "downsampleMs": 1.099999999627471
+      },
+      "high": {
+        "sw": 246,
+        "sh": 90,
+        "downsampleMs": 0.2000000011175871
+      }
+    }
+  },
+  {
+    "dpr": 2.5,
+    "worldScale": 1.43,
+    "source": "coffee-table.webp",
+    "scores": {
+      "normal": 0.21598,
+      "low": 0.34291,
+      "high": 0.3534
+    },
+    "meta": {
+      "native": null,
+      "normal": {
+        "sw": 300,
+        "sh": 216,
+        "downsampleMs": 0
+      },
+      "low": {
+        "sw": 223,
+        "sh": 143,
+        "downsampleMs": 0.2999999988824129
+      },
+      "high": {
+        "sw": 223,
+        "sh": 143,
+        "downsampleMs": 0.19999999925494194
+      }
+    }
+  },
+  {
+    "dpr": 2.5,
+    "worldScale": 1.43,
+    "source": "sofa.webp",
+    "scores": {
+      "normal": 0.20445,
+      "low": 0.20344,
+      "high": 0.20344
+    },
+    "meta": {
+      "native": null,
+      "normal": {
+        "sw": 520,
+        "sh": 203,
+        "downsampleMs": 0
+      },
+      "low": {
+        "sw": 520,
+        "sh": 203,
+        "downsampleMs": 0.40000000037252903
+      },
+      "high": {
+        "sw": 520,
+        "sh": 203,
+        "downsampleMs": 0.09999999962747097
+      }
+    }
+  },
+  {
+    "dpr": 2.5,
+    "worldScale": 2.5,
+    "source": "desk-monitors.webp",
+    "scores": {
+      "normal": 0.07173,
+      "low": 0.14393,
+      "high": 0.14774
+    },
+    "meta": {
+      "native": null,
+      "normal": {
+        "sw": 771,
+        "sh": 287,
+        "downsampleMs": 0
+      },
+      "low": {
+        "sw": 430,
+        "sh": 158,
+        "downsampleMs": 1.5
+      },
+      "high": {
+        "sw": 430,
+        "sh": 158,
+        "downsampleMs": 0.10000000149011612
+      }
+    }
+  },
+  {
+    "dpr": 2.5,
+    "worldScale": 2.5,
+    "source": "coffee-table.webp",
+    "scores": {
+      "normal": 0.0017,
+      "low": 0.00158,
+      "high": 0.00158
+    },
+    "meta": {
+      "native": null,
+      "normal": {
+        "sw": 300,
+        "sh": 216,
+        "downsampleMs": 0
+      },
+      "low": {
+        "sw": 300,
+        "sh": 216,
+        "downsampleMs": 0.30000000074505806
+      },
+      "high": {
+        "sw": 300,
+        "sh": 216,
+        "downsampleMs": 0.2999999988824129
+      }
+    }
+  },
+  {
+    "dpr": 2.5,
+    "worldScale": 2.5,
+    "source": "sofa.webp",
+    "scores": {
+      "normal": 0.00486,
+      "low": 0.00273,
+      "high": 0.00273
+    },
+    "meta": {
+      "native": null,
+      "normal": {
+        "sw": 520,
+        "sh": 203,
+        "downsampleMs": 0
+      },
+      "low": {
+        "sw": 520,
+        "sh": 203,
+        "downsampleMs": 0.2000000011175871
+      },
+      "high": {
+        "sw": 520,
+        "sh": 203,
+        "downsampleMs": 0.19999999925494194
+      }
+    }
+  }
+]
