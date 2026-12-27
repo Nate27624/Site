@@ -5,6 +5,7 @@ import {createGpuSceneBackend} from './gpu-backend.js';
 
 import {sceneV2Profile,boundedWorldRaster} from './profile.js';
 import {interactionClock,sceneInputPriority} from './input-budget.js';
+import {skyBackground} from './opaque-background.js';
 const noOp=()=>{};
 export function createSceneV2Presentation({stage,mode}){
  const profile=sceneV2Profile(mode),full=profile.scope==='full',progressive=!!profile.progressiveStartup,incremental=progressive&&profile.backend==='2d';
@@ -14,12 +15,13 @@ export function createSceneV2Presentation({stage,mode}){
   if(incremental){const next=boundedWorldRaster(profile.width,innerWidth,innerHeight);width=next.width;height=next.height;}
   else if(full)height=Math.max(1,Math.round(width*innerHeight/innerWidth));
  }
- let registry=null,canvas=null,backend=null,active=false,complete=false,finalPrepared=false,failed=false,lastSerial=-1,lastPaint=-Infinity,lastRebuild=-Infinity;
+ let registry=null,canvas=null,backend=null,background=null,active=false,complete=false,finalPrepared=false,failed=false,lastSerial=-1,lastPaint=-Infinity,lastRebuild=-Infinity;
  let graphPrepares=0,graphResizes=0;
  let frames=0,drawCalls=0,uploads=0,cacheBuildDraws=0,maxMs=0,totalMs=0,setupMs=0,readyAt=null,failure=null;
  const style=document.createElement('style');
  style.textContent='[data-scene-v2-source]{opacity:0!important} #layered-pond-frog-hit:focus-visible,#layered-pond-turtle-hit:focus-visible{z-index:2001!important} [data-scene-v2-scope=full][data-scene-v2=active] #layered-player-fx{z-index:1212!important}';
  if(full){stage.dataset.sceneV2Scope='full';globalThis.addEventListener('resize',()=>resized=true);}
+ if(profile.opaqueSky)style.textContent+=' [data-scene-v2-opaque-sky] #layered-sky{opacity:0!important}';
  if(profile.nativeFlow){stage.dataset.sceneV2NativeFlow='true';style.textContent+=' [data-scene-v2-native-flow=true][data-scene-v2=active] #layered-water-flow{z-index:1212!important}';}
  if(progressive){
   // One actual presentation target from the first painted source. A
@@ -37,7 +39,7 @@ export function createSceneV2Presentation({stage,mode}){
  }
  function restore(){
   // Reveal native sources and remove the target within one frame.
-  delete stage.dataset.sceneV2Booting;registry?.dispose();registry=null;backend?.dispose();backend=null;
+  delete stage.dataset.sceneV2Booting;delete stage.dataset.sceneV2OpaqueSky;background=null;registry?.dispose();registry=null;backend?.dispose();backend=null;
   if(canvas){canvas.remove();canvas.width=canvas.height=0;canvas=null;}
   if(profile.ceiling)document.documentElement.classList.remove('profile-static');
   active=false;complete=false;lastSerial=-1;lastPaint=-Infinity;stage.dataset.sceneV2='native-fallback';
@@ -56,11 +58,12 @@ export function createSceneV2Presentation({stage,mode}){
    if(progressive&&!finalPrepared){registry.dispose();registry=null;lastRebuild=ms;return;}
    restore();return;
   }
+  background=profile.opaqueSky&&registry.records.some(r=>r.element.id==="layered-house"&&r.visible)?skyBackground(stage):null;
   if(!keepTarget||!canvas)canvas=makeCanvas();
   if(profile.backend!=='2d')backend=createGpuSceneBackend(canvas,registry,()=>fail('WebGL context lost'));
   if(!backend){
    if(profile.backend!=='2d'&&!keepTarget){canvas.remove();canvas=makeCanvas();}
-   backend=createCanvasSceneBackend(canvas,registry);
+   backend=createCanvasSceneBackend(canvas,registry,{background});
    if(!canvas.hasAttribute('data-context-watched')){
     canvas.dataset.contextWatched='true';canvas.addEventListener('contextlost',()=>fail('Canvas context lost'),{once:true});
    }
@@ -71,10 +74,13 @@ export function createSceneV2Presentation({stage,mode}){
  }
  function frame(ms){
   if(failed||document.hidden)return;
+  if(background&&!background.valid()){restore();lastRebuild=ms-250;return;}
   if(stage.classList.contains('layout-editing')){if(registry)restore();else delete stage.dataset.sceneV2Booting;return;}
   const ready=stage.dataset.scenePainted==='true'&&(!full||['settled','canvas','direct','partial','fallback'].includes(stage.dataset.kitchenPresentation));
   if(!ready&&!progressive)return;
   if(!ready&&progressive&&!stage.querySelector('#layered-house')?.naturalWidth)return;
+  const sky=profile.opaqueSky&&stage.querySelector('#layered-sky');
+  if(!registry&&sky&&!sky.complete&&!sky.hidden)return;
   if(full){
    if(resized){resized=false;if(registry){
     if(incremental&&canvas){
@@ -82,7 +88,7 @@ export function createSceneV2Presentation({stage,mode}){
      sizeWorld();
      Object.assign(canvas.style,{left:-rect.left+'px',top:-rect.top+'px',width:innerWidth+'px',height:innerHeight+'px'});
      backend.dispose();canvas.width=width;canvas.height=height;registry.resize(width,height);
-     backend=createCanvasSceneBackend(canvas,registry);if(!backend){fail('Canvas resize failed');return;}
+     backend=createCanvasSceneBackend(canvas,registry,{background});if(!backend){fail('Canvas resize failed');return;}
      lastPaint=-Infinity;lastSerial=-1;graphResizes++;
     }else{restore();lastRebuild=ms;return;}
    }}
@@ -113,7 +119,7 @@ export function createSceneV2Presentation({stage,mode}){
    const result=backend.render({cache:!!profile.priority,localized:priority.holdAmbient&&priority.pondActing});
    lastSerial=registry.serial;lastPaint=ms;frames++;uploads+=result.uploads;drawCalls+=result.drawCalls;cacheBuildDraws+=result.cacheBuildDraws??0;
    const elapsed=performance.now()-start;totalMs+=elapsed;maxMs=Math.max(maxMs,elapsed);
-   if(!active||registry.needsActivation){registry.activate();active=true;}
+   if(!active||registry.needsActivation){registry.activate();active=true;if(background)stage.dataset.sceneV2OpaqueSky="true";}
    if(ready&&!complete){
     complete=true;delete stage.dataset.sceneV2Booting;readyAt=ms;performance.mark('realm-v2-presented');
     stage.dataset.sceneV2='active';if(profile.ceiling)document.documentElement.classList.add('profile-static');
@@ -122,7 +128,7 @@ export function createSceneV2Presentation({stage,mode}){
  }
  onSceneFrameComplete(frame);
  stage.sceneV2Stats=()=>({mode,scope:profile.scope??'upper',backend:backend?.kind??null,active:complete,internalWidth:width,internalHeight:height,worldHz:profile.hz,
-  graphPrepares,graphResizes,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,prime:backend?.progress()??null,
+  opaqueSky:!!background,graphPrepares,graphResizes,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,prime:backend?.progress()??null,
   frames,drawCalls,uploads,cacheBuildDraws,cache:backend?.cacheStats?.()??null,maxMs,meanMs:frames?totalMs/frames:0,setupMs,readyAt,failure});
  return {beforeHide:noOp,beforePaint:noOp,update:noOp};
 }

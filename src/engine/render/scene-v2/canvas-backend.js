@@ -41,9 +41,10 @@ function orderedRuns(records,history){
 // additional browser layers. The normal path builds one run per frame.
 // A localized reaction can build up to four runs in its small bounds,
 // preserving the same overall cache budget.
-export function createCanvasSceneBackend(canvas,registry){
- const ctx=canvas2D(canvas);if(!ctx)return null;
+export function createCanvasSceneBackend(canvas,registry,{background=null}={}){
+ const ctx=canvas2D(canvas,background?{alpha:false}:undefined);if(!ctx)return null;
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';
+ const reset=(x=0,y=0,w=canvas.width,h=canvas.height)=>{if(background)background.paint(ctx,canvas.width,canvas.height);else ctx.clearRect(x,y,w,h);};
  const history=new Map(),caches=new Map();let cachedPixels=0;
  // During a held interaction the same few sources often repaint for
  // dozens of frames. Reuse a single ordered replay list only while the
@@ -87,7 +88,7 @@ export function createCanvasSceneBackend(canvas,registry){
    Object.assign(replay,{sources:changed,box,runs});
   }
   const {x,y,w,h}=replay.box;
-  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.clearRect(x,y,w,h);
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();reset(x,y,w,h);
   for(const run of replay.runs){
    if(run.source)drawSource(ctx,run.source);
    else{
@@ -118,7 +119,7 @@ export function createCanvasSceneBackend(canvas,registry){
    if(!localized)replay=null;
    const local=localized&&localDraw(records);
    if(local)return local;
-   ctx.clearRect(0,0,canvas.width,canvas.height);
+   reset();
    let draws=0,cacheBuildDraws=0;
    if(!cache){for(const r of records){drawSource(ctx,r);draws++;}}
    else{
