@@ -234,3 +234,64 @@ presentation, not compact's settled image state. Retry compact first
 and require correct terminal state independently for each. No bound
 or performance conclusion from the failed sample. Raw archive
 17984985546 SHA256 `cac991f357c0a58c714abfdf00be8066434f331d5f85c82f279a4b67b9917da9`.
+
+### Post-settlement native ownership and real frame pacing
+
+[Run 52134038432](https://github.com/Nate27624/Site/actions/runs/52134038432)
+passed the actual context-loss/editor/reduced-motion checks and all 12
+counterbalanced native visits for exact `e48ddd3732e8`, with all 3,456
+scheduled original input events matched and all 12 producer reviews
+comparable. No active retained/native duplication.
+
+| Median | Cold baseline → flat | Warm baseline → flat |
+|---|---:|---:|
+| Parked callback count | 353 → 360 | 351 → 359 |
+| Moving callback count (all six improved) | 361 → 383 | 358 → 374 |
+| Moving callback p95 | 33.3 → 16.8 ms | 33.3 → 16.8 ms |
+| Moving input p95 | 34.3 → 29.2 ms | 37.8 → 34.7 ms |
+| First visible pointer | 336 → 235 ms | 96 → 90 ms |
+| Terminal kitchen settlement | 8.64 → 9.08 s | 8.60 → 8.58 s |
+
+Early cold source input p95 44→39 ms, warm 35.3→39.9 ms; cold
+scene-ready 1.13→1.47 s and worst early gap 116.7→166.6 ms, warm
+scene-ready .620→.607 s. Startup remains mixed, not a physical
+Windows proof. The 8.9 s cold settlement penalty from the preceding
+guarded run was not replicated. Store an isolated, exact opt-in
+candidate branch `performance/native-bistro-qualified-candidate`
+commit `49b146855b46e4364dac669805eacc8071db0b95`, not the preferred
+live candidate. Requires exact-artifact visual recheck, hardware user
+feedback, and authorization before any publication. Raw ZIP 17985914244
+SHA256 `a92dc120ea261ea830c862bd9083369022964e57fc5d84bb6b6bdf4ee550d1eb`.
+
+### Native static bands: low strict leverage
+
+[Run 52134038394](https://github.com/Nate27624/Site/actions/runs/52134038394)
+actually measured light/settled and detail/canvas native presentation.
+Visible ordered top-level art reduces 127→123 and 126→122 under
+strict allowlist (21 immutable each). Quiet upper bound 127→101 and
+126→113 is not proven static, so introducing generalized static-band
+reordering is not justified by four certified surfaces. Actual nested
+compositor evidence remains the bistro pilot; these are DOM-source
+counts, not compositor layers. The hottest source writer was water
+(88.9 ms over sampled light workload, 36.6 ms detail); total draw
+costs are small relative to known compositor traces. Raw ZIP
+17985208329 SHA256 `ec3543fa9a4387d2c3a00d3cd1346ff53c4750221fd98472b48714767f224315`.
+
+### Kitchen settlement wait dominates wall time
+
+[Run 52134302633](https://github.com/Nate27624/Site/actions/runs/52134302633)
+four repeat visits of the same instrumented artifact, no comparison
+claim. All 36 pieces convert, 35 packed and one encoded. Settlement
+work spans 33.0–55.3 s; waiting for idle callback opportunities
+32.3–53.8 s (96.7–98.5% of elapsed), 188–310 opportunities.
+Pack fetch 29–61 ms, one encode 429–1,270 ms, decode total 53–120 ms,
+synchronous swaps 7.8–9.5 ms. Async durations are wall time, not CPU.
+Earlier fixed 24 Hz motion includes six seconds of intentional quiet
+gating; it cannot explain the remaining idle wait. Repeated short idle
+callbacks can reset their own 1.2 s timeout. Test exact elapsed-wait
+backstop **only** for preencoded asynchronous swaps once silent
+at least 1.2 s, same three-swap allowance, no native encoder change.
+Keep the baseline's timing instrumentation and actual trusted input
+in both variants. No visual/raster or effect change. Pure policy and
+72/72 unit tests pass for candidate `e5f8b7fef63e`. Raw ZIP
+17986093644 SHA256 `3faa1d3cbc09237d8dc44e2cbd076b10e04aacb00de47c7c84425add7ad480bf`.

@@ -1,0 +1,2009 @@
+{
+  "artifact": {
+    "revision": "383e47980e0d",
+    "main": "src/app/main.383e47980e0d.js",
+    "style": "src/styles/site.383e47980e0d.css",
+    "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "browser": "159.0.8154.113",
+  "profiles": {
+    "light": {
+      "state": {
+        "mode": "native-fallback",
+        "kitchen": "settled",
+        "hidden": 0,
+        "failure": "Accelerated WebGL2 context unavailable",
+        "revision": "383e47980e0d"
+      },
+      "strict_plan": {
+        "bands": [
+          {
+            "slot": 1,
+            "bounds": [
+              603,
+              -44,
+              918,
+              12
+            ],
+            "ids": [
+              "dome-crown-68"
+            ]
+          },
+          {
+            "slot": 9,
+            "bounds": [
+              602,
+              748,
+              984,
+              799
+            ],
+            "ids": [
+              "deck-underside-70"
+            ]
+          },
+          {
+            "slot": 13,
+            "bounds": [
+              857,
+              400,
+              1116,
+              505
+            ],
+            "ids": [
+              "study-rug-147"
+            ]
+          },
+          {
+            "slot": 13,
+            "bounds": [
+              627,
+              -33,
+              880,
+              51
+            ],
+            "ids": [
+              "dome-harness-69"
+            ]
+          },
+          {
+            "slot": 14,
+            "bounds": [
+              79,
+              456,
+              458,
+              610
+            ],
+            "ids": [
+              "pond-bank-weathering-165",
+              "cherry-soil-166"
+            ]
+          },
+          {
+            "slot": 15,
+            "bounds": [
+              860,
+              325,
+              903,
+              365
+            ],
+            "ids": [
+              "gallery-print-118"
+            ]
+          },
+          {
+            "slot": 17,
+            "bounds": [
+              1103,
+              348,
+              1170,
+              458
+            ],
+            "ids": [
+              "portrait-157"
+            ]
+          },
+          {
+            "slot": 26,
+            "bounds": [
+              87,
+              480,
+              192,
+              520
+            ],
+            "ids": [
+              "cherry-soil-apron-167"
+            ]
+          },
+          {
+            "slot": 58,
+            "bounds": [
+              1045,
+              200,
+              1200,
+              282
+            ],
+            "ids": [
+              "garden-carpet-151"
+            ]
+          },
+          {
+            "slot": 59,
+            "bounds": [
+              1058,
+              188,
+              1121,
+              262
+            ],
+            "ids": [
+              "garden-table-152"
+            ]
+          },
+          {
+            "slot": 73,
+            "bounds": [
+              616,
+              422,
+              673,
+              470
+            ],
+            "ids": [
+              "lounge-books-158"
+            ]
+          },
+          {
+            "slot": 76,
+            "bounds": [
+              677,
+              507,
+              1192,
+              730
+            ],
+            "ids": [
+              "lab-lining-130",
+              "lab-mat-131"
+            ]
+          },
+          {
+            "slot": 80,
+            "bounds": [
+              233,
+              434,
+              311,
+              481
+            ],
+            "ids": [
+              "lounge-media-bay-123",
+              "lounge-wii-console-124",
+              "lounge-snes-console-125"
+            ]
+          },
+          {
+            "slot": 83,
+            "bounds": [
+              801,
+              537,
+              868,
+              610
+            ],
+            "ids": [
+              "lab-shelf-133"
+            ]
+          },
+          {
+            "slot": 87,
+            "bounds": [
+              1031,
+              633,
+              1058,
+              680
+            ],
+            "ids": [
+              "lab-bin-138"
+            ]
+          },
+          {
+            "slot": 87,
+            "bounds": [
+              805,
+              640,
+              1020,
+              721
+            ],
+            "ids": [
+              "lab-shadow-139"
+            ]
+          },
+          {
+            "slot": 92,
+            "bounds": [
+              1071,
+              603,
+              1125,
+              664
+            ],
+            "ids": [
+              "lab-planter-145"
+            ]
+          }
+        ],
+        "immutableCount": 21,
+        "nativeCount": 106,
+        "surfacesBefore": 127,
+        "surfacesAfter": 123,
+        "bandPixels": 322713
+      },
+      "quiet_plan_upper_bound": {
+        "bands": [
+          {
+            "slot": 1,
+            "bounds": [
+              603,
+              -44,
+              918,
+              12
+            ],
+            "ids": [
+              "dome-crown-68"
+            ]
+          },
+          {
+            "slot": 9,
+            "bounds": [
+              602,
+              748,
+              984,
+              799
+            ],
+            "ids": [
+              "deck-underside-70"
+            ]
+          },
+          {
+            "slot": 13,
+            "bounds": [
+              857,
+              400,
+              1116,
+              505
+            ],
+            "ids": [
+              "study-rug-147"
+            ]
+          },
+          {
+            "slot": 13,
+            "bounds": [
+              1202,
+              307,
+              1301,
+              457
+            ],
+            "ids": [
+              "wall-vault-100"
+            ]
+          },
+          {
+            "slot": 13,
+            "bounds": [
+              627,
+              -33,
+              880,
+              51
+            ],
+            "ids": [
+              "dome-harness-69"
+            ]
+          },
+          {
+            "slot": 13,
+            "bounds": [
+              362,
+              148,
+              551,
+              378
+            ],
+            "ids": [
+              "portal-return-78"
+            ]
+          },
+          {
+            "slot": 14,
+            "bounds": [
+              79,
+              456,
+              458,
+              610
+            ],
+            "ids": [
+              "pond-bank-weathering-165",
+              "cherry-soil-166"
+            ]
+          },
+          {
+            "slot": 15,
+            "bounds": [
+              860,
+              325,
+              903,
+              365
+            ],
+            "ids": [
+              "gallery-print-118"
+            ]
+          },
+          {
+            "slot": 16,
+            "bounds": [
+              966,
+              85,
+              1252,
+              286
+            ],
+            "ids": [
+              "garden-glass-90"
+            ]
+          },
+          {
+            "slot": 17,
+            "bounds": [
+              1103,
+              348,
+              1215,
+              491
+            ],
+            "ids": [
+              "portrait-157",
+              "crystal-cabinet-101",
+              "cabinet-drawer-0-102",
+              "cabinet-drawer-1-103"
+            ]
+          },
+          {
+            "slot": 19,
+            "bounds": [
+              929,
+              349,
+              966,
+              367
+            ],
+            "ids": [
+              "desk-keyboard-left-120"
+            ]
+          },
+          {
+            "slot": 24,
+            "bounds": [
+              87,
+              480,
+              192,
+              520
+            ],
+            "ids": [
+              "cherry-soil-apron-167"
+            ]
+          },
+          {
+            "slot": 35,
+            "bounds": [
+              75,
+              475,
+              174,
+              536
+            ],
+            "ids": [
+              "tree-roots-168",
+              "pond-turtle-169"
+            ]
+          },
+          {
+            "slot": 36,
+            "bounds": [
+              538,
+              197,
+              632,
+              326
+            ],
+            "ids": [
+              "library-recess-80"
+            ]
+          },
+          {
+            "slot": 39,
+            "bounds": [
+              539,
+              205,
+              641,
+              348
+            ],
+            "ids": [
+              "observatory-library-84",
+              "library-east-85",
+              "lectern-86"
+            ]
+          },
+          {
+            "slot": 41,
+            "bounds": [
+              175,
+              374,
+              377,
+              505
+            ],
+            "ids": [
+              "console-shadow-121",
+              "media-console-122",
+              "lounge-media-bay-123",
+              "lounge-wii-console-124",
+              "lounge-snes-console-125",
+              "lounge-beanbag-127"
+            ]
+          },
+          {
+            "slot": 45,
+            "bounds": [
+              412,
+              425,
+              708,
+              650
+            ],
+            "ids": [
+              "pond-balustrade-105",
+              "pond-frog-109"
+            ]
+          },
+          {
+            "slot": 50,
+            "bounds": [
+              1045,
+              175,
+              1200,
+              282
+            ],
+            "ids": [
+              "garden-carpet-151",
+              "reading-chair-156",
+              "garden-table-152"
+            ]
+          },
+          {
+            "slot": 53,
+            "bounds": [
+              991,
+              349,
+              1056,
+              372
+            ],
+            "ids": [
+              "desk-keys-97"
+            ]
+          },
+          {
+            "slot": 54,
+            "bounds": [
+              890,
+              248,
+              1010,
+              318
+            ],
+            "ids": [
+              "study-books-98"
+            ]
+          },
+          {
+            "slot": 58,
+            "bounds": [
+              616,
+              422,
+              673,
+              470
+            ],
+            "ids": [
+              "lounge-books-158"
+            ]
+          },
+          {
+            "slot": 59,
+            "bounds": [
+              755,
+              431,
+              1210,
+              598
+            ],
+            "ids": [
+              "study-balustrade-107"
+            ]
+          },
+          {
+            "slot": 60,
+            "bounds": [
+              677,
+              507,
+              1192,
+              730
+            ],
+            "ids": [
+              "lab-lining-130",
+              "lab-mat-131"
+            ]
+          },
+          {
+            "slot": 63,
+            "bounds": [
+              801,
+              537,
+              868,
+              665
+            ],
+            "ids": [
+              "lab-shelf-133",
+              "lab-vials-134"
+            ]
+          },
+          {
+            "slot": 63,
+            "bounds": [
+              684,
+              629,
+              788,
+              733
+            ],
+            "ids": [
+              "mail-post-159",
+              "mail-garden-160",
+              "mailbox-161",
+              "mail-door-162",
+              "mail-flag-163",
+              "mail-letter-164"
+            ]
+          },
+          {
+            "slot": 66,
+            "bounds": [
+              805,
+              626,
+              1058,
+              721
+            ],
+            "ids": [
+              "lab-bin-138",
+              "lab-shadow-139",
+              "lab-drawers-140",
+              "lab-bench-141"
+            ]
+          },
+          {
+            "slot": 68,
+            "bounds": [
+              1071,
+              543,
+              1158,
+              664
+            ],
+            "ids": [
+              "lab-gear-144",
+              "lab-planter-145"
+            ]
+          }
+        ],
+        "immutableCount": 53,
+        "nativeCount": 74,
+        "surfacesBefore": 127,
+        "surfacesAfter": 101,
+        "bandPixels": 682156
+      },
+      "native_draw_costs": {
+        "water": {
+          "paints": 200,
+          "drawMs": 88.9
+        },
+        "windmill": {
+          "paints": 148,
+          "drawMs": 3.1
+        },
+        "dome-lights": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "dome-crown": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "dome-harness": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "deck-underside": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "observatory-rail": {
+          "paints": 114,
+          "drawMs": 6.9
+        },
+        "star-dial": {
+          "paints": 149,
+          "drawMs": 17.0
+        },
+        "orrery": {
+          "paints": 196,
+          "drawMs": 24.6
+        },
+        "star-beam": {
+          "paints": 66,
+          "drawMs": 8.3
+        },
+        "star-projector": {
+          "paints": 147,
+          "drawMs": 13.1
+        },
+        "pond-lamp": {
+          "paints": 65,
+          "drawMs": 1.9
+        },
+        "portal-return": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "library-arch": {
+          "paints": 114,
+          "drawMs": 3.5
+        },
+        "library-recess": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "library-ivy": {
+          "paints": 113,
+          "drawMs": 1.2
+        },
+        "library-vine": {
+          "paints": 114,
+          "drawMs": 1.4
+        },
+        "reading-lamp": {
+          "paints": 65,
+          "drawMs": 1.1
+        },
+        "observatory-library": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "library-east": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lectern": {
+          "paints": 0,
+          "drawMs": 0
+        },
+        "open-journal": {
+          "paints": 148,
+          "drawMs": 4.5
+        },
+        "library-dust": {
+          "paints": 65,
+          "drawMs": 1.6
+        },
+        "brass-scope": {
+          "paints": 114,
+          "drawMs": 10.6
+        },
+        "garden-glass": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "garden-lamps": {
+          "paints": 114,
+          "drawMs": 4.7
+        },
+        "tomato-bed": {
+          "paints": 113,
+          "drawMs": 6.4
+        },
+        "herb-bed": {
+          "paints": 114,
+          "drawMs": 6.8
+        },
+        "garden-vines": {
+          "paints": 114,
+          "drawMs": 3.4
+        },
+        "study-lamp": {
+          "paints": 114,
+          "drawMs": 4.9
+        },
+        "desk-lamp": {
+          "paints": 66,
+          "drawMs": 1.9
+        },
+        "desk-keys": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "study-books": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "desk-mug": {
+          "paints": 114,
+          "drawMs": 4.2
+        },
+        "wall-vault": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "crystal-cabinet": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "cabinet-drawer-0": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "cabinet-drawer-1": {
+          "paints": 0,
+          "drawMs": 0
+        },
+        "cabinet-globe": {
+          "paints": 113,
+          "drawMs": 4.1
+        },
+        "pond-balustrade": {
+          "paints": 0,
+          "drawMs": 0
+        },
+        "stair-lamp": {
+          "paints": 114,
+          "drawMs": 5.0
+        },
+        "study-balustrade": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "balcony-light": {
+          "paints": 113,
+          "drawMs": 4.4
+        },
+        "pond-frog": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "study-palm": {
+          "paints": 114,
+          "drawMs": 2.3
+        },
+        "west-isle": {
+          "paints": 66,
+          "drawMs": 2.5
+        },
+        "sky-city": {
+          "paints": 66,
+          "drawMs": 4.6
+        },
+        "east-isle": {
+          "paints": 66,
+          "drawMs": 2.9
+        },
+        "sakura-isle": {
+          "paints": 65,
+          "drawMs": 2.7
+        },
+        "sun-banner": {
+          "paints": 114,
+          "drawMs": 2.1
+        },
+        "gallery-print": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "hanging-pot": {
+          "paints": 114,
+          "drawMs": 1.3
+        },
+        "desk-keyboard-left": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "console-shadow": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "media-console": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lounge-media-bay": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lounge-wii-console": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lounge-snes-console": {
+          "paints": 0,
+          "drawMs": 0
+        },
+        "mountain-screen": {
+          "paints": 203,
+          "drawMs": 34.0
+        },
+        "lounge-beanbag": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "napping-cat": {
+          "paints": 147,
+          "drawMs": 3.3
+        },
+        "cat-dreams": {
+          "paints": 114,
+          "drawMs": 3.7
+        },
+        "lab-lining": {
+          "paints": 0,
+          "drawMs": 0
+        },
+        "lab-mat": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "server-rack": {
+          "paints": 114,
+          "drawMs": 7.1
+        },
+        "lab-shelf": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lab-vials": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lab-displays": {
+          "paints": 114,
+          "drawMs": 3.7
+        },
+        "lab-scope": {
+          "paints": 114,
+          "drawMs": 1.9
+        },
+        "lab-core": {
+          "paints": 114,
+          "drawMs": 12.6
+        },
+        "lab-bin": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lab-shadow": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lab-drawers": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lab-bench": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lab-tools": {
+          "paints": 114,
+          "drawMs": 9.5
+        },
+        "lab-ivy": {
+          "paints": 113,
+          "drawMs": 1.4
+        },
+        "lab-gear": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lab-planter": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lab-puppy": {
+          "paints": 150,
+          "drawMs": 3.9
+        },
+        "study-rug": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "monitor-glow": {
+          "paints": 65,
+          "drawMs": 0.7
+        },
+        "desk-succulent": {
+          "paints": 113,
+          "drawMs": 2.3
+        },
+        "balcony-palm": {
+          "paints": 114,
+          "drawMs": 2.3
+        },
+        "garden-carpet": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "garden-table": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "tea-light": {
+          "paints": 65,
+          "drawMs": 2.5
+        },
+        "garden-blooms": {
+          "paints": 113,
+          "drawMs": 0.5
+        },
+        "garden-trail": {
+          "paints": 114,
+          "drawMs": 1.4
+        },
+        "reading-chair": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "portrait": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lounge-books": {
+          "paints": 0,
+          "drawMs": 0
+        },
+        "mail-post": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "mail-garden": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "mailbox": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "mail-door": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "mail-flag": {
+          "paints": 0,
+          "drawMs": 0
+        },
+        "mail-letter": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "table-light": {
+          "paints": 66,
+          "drawMs": 9.5
+        },
+        "pond-bank-weathering": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "cherry-soil": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "cherry-soil-apron": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "tree-roots": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "pond-turtle": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "pond-petals": {
+          "paints": 150,
+          "drawMs": 7.6
+        },
+        "petals": {
+          "paints": 148,
+          "drawMs": 3.9
+        },
+        "thruster": {
+          "paints": 148,
+          "drawMs": 4.6
+        }
+      }
+    },
+    "detail": {
+      "state": {
+        "mode": "native-fallback",
+        "kitchen": "canvas",
+        "hidden": 0,
+        "failure": "Accelerated WebGL2 context unavailable",
+        "revision": "383e47980e0d"
+      },
+      "strict_plan": {
+        "bands": [
+          {
+            "slot": 1,
+            "bounds": [
+              1209,
+              -86,
+              1834,
+              22
+            ],
+            "ids": [
+              "dome-crown-66"
+            ]
+          },
+          {
+            "slot": 9,
+            "bounds": [
+              1207,
+              1499,
+              1966,
+              1596
+            ],
+            "ids": [
+              "deck-underside-68"
+            ]
+          },
+          {
+            "slot": 13,
+            "bounds": [
+              1717,
+              803,
+              2230,
+              1008
+            ],
+            "ids": [
+              "study-rug-145"
+            ]
+          },
+          {
+            "slot": 13,
+            "bounds": [
+              1257,
+              -64,
+              1758,
+              99
+            ],
+            "ids": [
+              "dome-harness-67"
+            ]
+          },
+          {
+            "slot": 14,
+            "bounds": [
+              161,
+              915,
+              914,
+              1218
+            ],
+            "ids": [
+              "pond-bank-weathering-163",
+              "cherry-soil-164"
+            ]
+          },
+          {
+            "slot": 15,
+            "bounds": [
+              1723,
+              653,
+              1804,
+              728
+            ],
+            "ids": [
+              "gallery-print-116"
+            ]
+          },
+          {
+            "slot": 17,
+            "bounds": [
+              2209,
+              699,
+              2338,
+              914
+            ],
+            "ids": [
+              "portrait-155"
+            ]
+          },
+          {
+            "slot": 26,
+            "bounds": [
+              177,
+              963,
+              382,
+              1038
+            ],
+            "ids": [
+              "cherry-soil-apron-165"
+            ]
+          },
+          {
+            "slot": 57,
+            "bounds": [
+              2093,
+              403,
+              2398,
+              562
+            ],
+            "ids": [
+              "garden-carpet-149"
+            ]
+          },
+          {
+            "slot": 58,
+            "bounds": [
+              2119,
+              379,
+              2240,
+              522
+            ],
+            "ids": [
+              "garden-table-150"
+            ]
+          },
+          {
+            "slot": 72,
+            "bounds": [
+              1235,
+              847,
+              1344,
+              938
+            ],
+            "ids": [
+              "lounge-books-156"
+            ]
+          },
+          {
+            "slot": 75,
+            "bounds": [
+              1357,
+              1017,
+              2382,
+              1458
+            ],
+            "ids": [
+              "lab-lining-128",
+              "lab-mat-129"
+            ]
+          },
+          {
+            "slot": 79,
+            "bounds": [
+              469,
+              871,
+              620,
+              960
+            ],
+            "ids": [
+              "lounge-media-bay-121",
+              "lounge-wii-console-122",
+              "lounge-snes-console-123"
+            ]
+          },
+          {
+            "slot": 82,
+            "bounds": [
+              1605,
+              1077,
+              1734,
+              1218
+            ],
+            "ids": [
+              "lab-shelf-131"
+            ]
+          },
+          {
+            "slot": 86,
+            "bounds": [
+              2065,
+              1269,
+              2114,
+              1358
+            ],
+            "ids": [
+              "lab-bin-136"
+            ]
+          },
+          {
+            "slot": 86,
+            "bounds": [
+              1613,
+              1283,
+              2038,
+              1440
+            ],
+            "ids": [
+              "lab-shadow-137"
+            ]
+          },
+          {
+            "slot": 91,
+            "bounds": [
+              2145,
+              1209,
+              2248,
+              1326
+            ],
+            "ids": [
+              "lab-planter-143"
+            ]
+          }
+        ],
+        "immutableCount": 21,
+        "nativeCount": 105,
+        "surfacesBefore": 126,
+        "surfacesAfter": 122,
+        "bandPixels": 1247802
+      },
+      "quiet_plan_upper_bound": {
+        "bands": [
+          {
+            "slot": 1,
+            "bounds": [
+              1209,
+              -86,
+              1834,
+              22
+            ],
+            "ids": [
+              "dome-crown-66"
+            ]
+          },
+          {
+            "slot": 9,
+            "bounds": [
+              1207,
+              1499,
+              1966,
+              1596
+            ],
+            "ids": [
+              "deck-underside-68"
+            ]
+          },
+          {
+            "slot": 13,
+            "bounds": [
+              1717,
+              803,
+              2230,
+              1008
+            ],
+            "ids": [
+              "study-rug-145"
+            ]
+          },
+          {
+            "slot": 13,
+            "bounds": [
+              2407,
+              617,
+              2600,
+              912
+            ],
+            "ids": [
+              "wall-vault-98"
+            ]
+          },
+          {
+            "slot": 13,
+            "bounds": [
+              1257,
+              -64,
+              1758,
+              99
+            ],
+            "ids": [
+              "dome-harness-67"
+            ]
+          },
+          {
+            "slot": 14,
+            "bounds": [
+              161,
+              915,
+              914,
+              1218
+            ],
+            "ids": [
+              "pond-bank-weathering-163",
+              "cherry-soil-164"
+            ]
+          },
+          {
+            "slot": 15,
+            "bounds": [
+              1723,
+              653,
+              1804,
+              728
+            ],
+            "ids": [
+              "gallery-print-116"
+            ]
+          },
+          {
+            "slot": 17,
+            "bounds": [
+              2209,
+              699,
+              2428,
+              980
+            ],
+            "ids": [
+              "portrait-155",
+              "crystal-cabinet-99",
+              "cabinet-drawer-0-100",
+              "cabinet-drawer-1-101"
+            ]
+          },
+          {
+            "slot": 19,
+            "bounds": [
+              1861,
+              701,
+              1930,
+              732
+            ],
+            "ids": [
+              "desk-keyboard-left-118"
+            ]
+          },
+          {
+            "slot": 24,
+            "bounds": [
+              177,
+              963,
+              382,
+              1038
+            ],
+            "ids": [
+              "cherry-soil-apron-165"
+            ]
+          },
+          {
+            "slot": 36,
+            "bounds": [
+              1079,
+              397,
+              1262,
+              650
+            ],
+            "ids": [
+              "library-recess-78"
+            ]
+          },
+          {
+            "slot": 39,
+            "bounds": [
+              1089,
+              412,
+              1253,
+              636
+            ],
+            "ids": [
+              "observatory-library-82",
+              "library-east-83"
+            ]
+          },
+          {
+            "slot": 42,
+            "bounds": [
+              353,
+              751,
+              752,
+              1008
+            ],
+            "ids": [
+              "console-shadow-119",
+              "media-console-120",
+              "lounge-media-bay-121",
+              "lounge-wii-console-122",
+              "lounge-snes-console-123",
+              "lounge-beanbag-125"
+            ]
+          },
+          {
+            "slot": 46,
+            "bounds": [
+              827,
+              853,
+              1414,
+              1298
+            ],
+            "ids": [
+              "pond-balustrade-103",
+              "pond-frog-107"
+            ]
+          },
+          {
+            "slot": 52,
+            "bounds": [
+              2093,
+              403,
+              2398,
+              562
+            ],
+            "ids": [
+              "garden-carpet-149"
+            ]
+          },
+          {
+            "slot": 53,
+            "bounds": [
+              2119,
+              379,
+              2240,
+              522
+            ],
+            "ids": [
+              "garden-table-150"
+            ]
+          },
+          {
+            "slot": 56,
+            "bounds": [
+              1985,
+              701,
+              2110,
+              742
+            ],
+            "ids": [
+              "desk-keys-95"
+            ]
+          },
+          {
+            "slot": 57,
+            "bounds": [
+              1783,
+              499,
+              2018,
+              634
+            ],
+            "ids": [
+              "study-books-96"
+            ]
+          },
+          {
+            "slot": 61,
+            "bounds": [
+              1235,
+              847,
+              1344,
+              938
+            ],
+            "ids": [
+              "lounge-books-156"
+            ]
+          },
+          {
+            "slot": 62,
+            "bounds": [
+              1513,
+              865,
+              2418,
+              1194
+            ],
+            "ids": [
+              "study-balustrade-105"
+            ]
+          },
+          {
+            "slot": 63,
+            "bounds": [
+              1357,
+              1017,
+              2382,
+              1458
+            ],
+            "ids": [
+              "lab-lining-128",
+              "lab-mat-129"
+            ]
+          },
+          {
+            "slot": 66,
+            "bounds": [
+              1605,
+              1077,
+              1734,
+              1218
+            ],
+            "ids": [
+              "lab-shelf-131"
+            ]
+          },
+          {
+            "slot": 70,
+            "bounds": [
+              2065,
+              1269,
+              2114,
+              1358
+            ],
+            "ids": [
+              "lab-bin-136"
+            ]
+          },
+          {
+            "slot": 70,
+            "bounds": [
+              1613,
+              1283,
+              2038,
+              1440
+            ],
+            "ids": [
+              "lab-shadow-137",
+              "lab-drawers-138"
+            ]
+          },
+          {
+            "slot": 74,
+            "bounds": [
+              2145,
+              1209,
+              2248,
+              1326
+            ],
+            "ids": [
+              "lab-planter-143"
+            ]
+          },
+          {
+            "slot": 84,
+            "bounds": [
+              215,
+              963,
+              300,
+              1026
+            ],
+            "ids": [
+              "pond-turtle-167"
+            ]
+          }
+        ],
+        "immutableCount": 39,
+        "nativeCount": 87,
+        "surfacesBefore": 126,
+        "surfacesAfter": 113,
+        "bandPixels": 2113984
+      },
+      "native_draw_costs": {
+        "windmill": {
+          "paints": 76,
+          "drawMs": 2.2
+        },
+        "dome-lights": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "water": {
+          "paints": 79,
+          "drawMs": 36.6
+        },
+        "dome-crown": {
+          "paints": 0,
+          "drawMs": 0
+        },
+        "dome-harness": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "deck-underside": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "observatory-rail": {
+          "paints": 76,
+          "drawMs": 3.4
+        },
+        "star-dial": {
+          "paints": 78,
+          "drawMs": 8.0
+        },
+        "orrery": {
+          "paints": 75,
+          "drawMs": 11.1
+        },
+        "star-beam": {
+          "paints": 63,
+          "drawMs": 8.1
+        },
+        "star-projector": {
+          "paints": 77,
+          "drawMs": 5.5
+        },
+        "pond-lamp": {
+          "paints": 62,
+          "drawMs": 2.7
+        },
+        "portal-return": {
+          "paints": 71,
+          "drawMs": 7.8
+        },
+        "library-arch": {
+          "paints": 74,
+          "drawMs": 2.5
+        },
+        "library-recess": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "library-ivy": {
+          "paints": 70,
+          "drawMs": 0.9
+        },
+        "library-vine": {
+          "paints": 73,
+          "drawMs": 0.7
+        },
+        "reading-lamp": {
+          "paints": 62,
+          "drawMs": 1.8
+        },
+        "observatory-library": {
+          "paints": 0,
+          "drawMs": 0
+        },
+        "library-east": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lectern": {
+          "paints": 73,
+          "drawMs": 0.8
+        },
+        "open-journal": {
+          "paints": 76,
+          "drawMs": 11.4
+        },
+        "library-dust": {
+          "paints": 66,
+          "drawMs": 1.9
+        },
+        "brass-scope": {
+          "paints": 74,
+          "drawMs": 7.6
+        },
+        "garden-glass": {
+          "paints": 77,
+          "drawMs": 0.9
+        },
+        "garden-lamps": {
+          "paints": 70,
+          "drawMs": 4.6
+        },
+        "tomato-bed": {
+          "paints": 71,
+          "drawMs": 4.0
+        },
+        "herb-bed": {
+          "paints": 75,
+          "drawMs": 3.5
+        },
+        "garden-vines": {
+          "paints": 70,
+          "drawMs": 1.7
+        },
+        "study-lamp": {
+          "paints": 71,
+          "drawMs": 2.7
+        },
+        "desk-lamp": {
+          "paints": 63,
+          "drawMs": 2.3
+        },
+        "desk-keys": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "study-books": {
+          "paints": 0,
+          "drawMs": 0
+        },
+        "desk-mug": {
+          "paints": 71,
+          "drawMs": 2.5
+        },
+        "wall-vault": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "crystal-cabinet": {
+          "paints": 0,
+          "drawMs": 0
+        },
+        "cabinet-drawer-0": {
+          "paints": 0,
+          "drawMs": 0
+        },
+        "cabinet-drawer-1": {
+          "paints": 0,
+          "drawMs": 0
+        },
+        "cabinet-globe": {
+          "paints": 70,
+          "drawMs": 2.1
+        },
+        "pond-balustrade": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "stair-lamp": {
+          "paints": 75,
+          "drawMs": 3.0
+        },
+        "study-balustrade": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "balcony-light": {
+          "paints": 72,
+          "drawMs": 2.6
+        },
+        "pond-frog": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "study-palm": {
+          "paints": 69,
+          "drawMs": 1.1
+        },
+        "west-isle": {
+          "paints": 67,
+          "drawMs": 2.1
+        },
+        "sky-city": {
+          "paints": 72,
+          "drawMs": 6.3
+        },
+        "east-isle": {
+          "paints": 62,
+          "drawMs": 2.3
+        },
+        "sakura-isle": {
+          "paints": 62,
+          "drawMs": 2.9
+        },
+        "sun-banner": {
+          "paints": 75,
+          "drawMs": 1.0
+        },
+        "gallery-print": {
+          "paints": 0,
+          "drawMs": 0
+        },
+        "hanging-pot": {
+          "paints": 69,
+          "drawMs": 1.0
+        },
+        "desk-keyboard-left": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "console-shadow": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "media-console": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lounge-media-bay": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lounge-wii-console": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lounge-snes-console": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "mountain-screen": {
+          "paints": 75,
+          "drawMs": 13.5
+        },
+        "lounge-beanbag": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "napping-cat": {
+          "paints": 74,
+          "drawMs": 2.5
+        },
+        "cat-dreams": {
+          "paints": 70,
+          "drawMs": 2.9
+        },
+        "lab-lining": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lab-mat": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "server-rack": {
+          "paints": 70,
+          "drawMs": 4.6
+        },
+        "lab-shelf": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lab-vials": {
+          "paints": 71,
+          "drawMs": 0.4
+        },
+        "lab-displays": {
+          "paints": 70,
+          "drawMs": 1.1
+        },
+        "lab-scope": {
+          "paints": 73,
+          "drawMs": 1.8
+        },
+        "lab-core": {
+          "paints": 71,
+          "drawMs": 7.1
+        },
+        "lab-bin": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lab-shadow": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lab-drawers": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lab-bench": {
+          "paints": 70,
+          "drawMs": 1.0
+        },
+        "lab-tools": {
+          "paints": 72,
+          "drawMs": 5.8
+        },
+        "lab-ivy": {
+          "paints": 71,
+          "drawMs": 1.2
+        },
+        "lab-gear": {
+          "paints": 70,
+          "drawMs": 2.3
+        },
+        "lab-planter": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "lab-puppy": {
+          "paints": 75,
+          "drawMs": 1.7
+        },
+        "study-rug": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "monitor-glow": {
+          "paints": 60,
+          "drawMs": 1.5
+        },
+        "desk-succulent": {
+          "paints": 70,
+          "drawMs": 0.7
+        },
+        "balcony-palm": {
+          "paints": 74,
+          "drawMs": 1.5
+        },
+        "garden-carpet": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "garden-table": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "tea-light": {
+          "paints": 63,
+          "drawMs": 1.0
+        },
+        "garden-blooms": {
+          "paints": 74,
+          "drawMs": 0.9
+        },
+        "garden-trail": {
+          "paints": 70,
+          "drawMs": 1.0
+        },
+        "reading-chair": {
+          "paints": 70,
+          "drawMs": 0.7
+        },
+        "portrait": {
+          "paints": 0,
+          "drawMs": 0
+        },
+        "lounge-books": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "mail-post": {
+          "paints": 70,
+          "drawMs": 1.5
+        },
+        "mail-garden": {
+          "paints": 74,
+          "drawMs": 0.5
+        },
+        "mailbox": {
+          "paints": 70,
+          "drawMs": 0.9
+        },
+        "mail-door": {
+          "paints": 70,
+          "drawMs": 0.4
+        },
+        "mail-flag": {
+          "paints": 74,
+          "drawMs": 0.1
+        },
+        "mail-letter": {
+          "paints": 70,
+          "drawMs": 0.1
+        },
+        "table-light": {
+          "paints": 62,
+          "drawMs": 9.3
+        },
+        "pond-bank-weathering": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "cherry-soil": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "cherry-soil-apron": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "tree-roots": {
+          "paints": 70,
+          "drawMs": 0.5
+        },
+        "pond-turtle": {
+          "paints": 0,
+          "drawMs": 0.0
+        },
+        "pond-petals": {
+          "paints": 79,
+          "drawMs": 4.6
+        },
+        "petals": {
+          "paints": 78,
+          "drawMs": 2.0
+        },
+        "thruster": {
+          "paints": 79,
+          "drawMs": 2.5
+        }
+      }
+    }
+  }
+}
