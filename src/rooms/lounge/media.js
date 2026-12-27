@@ -1,3 +1,4 @@
+import {mediaConsolePath,mediaConsoleRect} from '../../engine/render/prepared-cutout-art.js';
 export const tableLightDirtyRect=Object.freeze([50,0,225,120]);
 import {drawCatSleepMarks,sleepBreath} from './cat-sleep.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
@@ -20,8 +21,8 @@ sprite('console-shadow','Lounge • console contact',[178,414,166,89],()=>{
  for(const [x,y] of [[28,60],[55,72],[132,50]])contact(x,y,7,3);
  halo(40,43,45,'#ed9450',.095)
 });
-addition('media-console','Lounge • stereo cabinet',[199,377,121,116],[264,473,181,171],
- 'M269 576L279 572V524L304 517V493L387 475L406 478V504L421 497L427 501V550L440 554V565L435 567V603L425 605V601L324 629L319 634H310L308 605L283 599V617L272 614V591L269 589Z',
+addition('media-console','Lounge • stereo cabinet',[199,377,121,116],mediaConsoleRect,
+ mediaConsolePath,
  (t,a)=>{g.translate(0,.35*Math.exp(-a*3)*sin(a*9))});
 // Keep the CRT bezel from the reference. This little cabin is painted only
 // inside the angled glass and samples the room clock, with no media requests.

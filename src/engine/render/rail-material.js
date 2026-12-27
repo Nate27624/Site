@@ -1,6 +1,6 @@
 import {canvas2D} from "./canvas-context.js";
 // Shared source-sampled stair rail material and geometry cache.
-export function createRailMaterial({stage,lookup,getContext,setContext}) {
+export function createRailMaterial({stage,lookup,getContext,setContext,prepareCutout}) {
  const $=lookup;
 // Material swatches sampled from the front beam of the lower stair landing
 // (assets/layered/stair-rail-left.webp, original unscaled coordinates).
@@ -23,33 +23,10 @@ function landingRailStock(){
  const left=$('layered-stair-rail-left'),right=$('layered-stair-rail-right');
  if(!left.complete||!right.complete||!left.naturalWidth||!right.naturalWidth)return null;
  if(landingStock?.revision===timberMaterialRevision)return landingStock;
- // Straighten three open runs between the posts to sample the actual face
- // and rounded lip, not the floor, cap columns or baked contact shadow.
- const runs=[[27,42],[54,71],[87,101]],h=8;
- const strip=document.createElement('canvas');
- strip.width=runs.reduce((w,[a,b])=>w+b-a,0);strip.height=h;
- const grain=canvas2D(strip);
- let u=0;
- for(const [a,b] of runs)for(let x=a;x<b;x++,u++){
-  const y=157.05+.28*x;
-  grain.drawImage(left,x,y,1,h,u,0,1,h);
- }
- // The small distant rails should not pick up a hard overexposed stripe
- // from the brighter pieces of landings. Keep hue and the grain contrast.
- const samples=grain.getImageData(0,0,strip.width,h),pixels=samples.data;
- for(let i=0;i<pixels.length;i+=4){
-  if(pixels[i+1]<=158)continue;
-  const gain=158/pixels[i+1];
-  pixels[i]*=gain;pixels[i+1]=158;pixels[i+2]*=gain;
- }
- grain.putImageData(samples,0,0);
- // Overlay samples of the little spindle and square end newel onto the
- // old atlas. Source-atop retains every alpha edge in the old pieces.
- const posts=document.createElement('canvas');posts.width=right.naturalWidth;posts.height=right.naturalHeight;
- const skin=canvas2D(posts);skin.drawImage(right,0,0);
- skin.globalCompositeOperation='source-atop';skin.globalAlpha=.72;
- skin.drawImage(left,74,178,10,30,90,37,12,30);
- skin.drawImage(left,128,191,20,45,130,1,20,46);
+ // Same source-sampled stock, prepared off the startup thread when
+ // the canonical rail cutouts are loaded. Native source extraction handles
+ // a changed or missing prepared image.
+ const strip=prepareCutout('rail-strip',[left,right]),posts=prepareCutout('rail-posts',[left,right]);
  return landingStock={revision:timberMaterialRevision,strip,posts};
 }
 const timberCapCut=new Path2D('M132 5L140 2 148 5V17L147 19V34L149 35V43L141 46 131 43V36L132 34Z');
