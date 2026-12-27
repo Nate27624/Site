@@ -23,12 +23,12 @@ async function readKitchenOwner(){
 // The atlas is an optional lossless cache of the native extraction, never
 // the source of authored shapes. Validate dimensions and each original part
 // before reconstructing independent editable canvases and owner hit queries.
-async function loadPreparedKitchen(railMaterial,{deferRetired=false}={}){
+async function loadPreparedKitchen(railMaterial,{deferRetired=false,viewerOnly=false}={}){
  const image=new Image();
  image.src=assetUrl('layered/kitchen-rig-atlas.png');
  const [metadata,owner]=await Promise.all([
   fetch(assetUrl('layered/kitchen-rig.json')).then(r=>{if(!r.ok)throw Error('Missing kitchen atlas metadata');return r.json()}),
-  readKitchenOwner(),image.decode()
+  viewerOnly?null:readKitchenOwner(),image.decode()
  ]);
  if(metadata.version!==1||metadata.width!==W||metadata.height!==H||
     metadata.parts?.length!==shapes.length||Object.keys(metadata.tiles||{}).length!==shapes.length+2||
@@ -69,12 +69,23 @@ async function loadPreparedKitchen(railMaterial,{deferRetired=false}={}){
   materialize,materializeAll:()=>{for(const p of deferred.keys())materialize(p)},
   deferredStats:()=>({initial:initialDeferred,remaining:deferred.size,materialized:initialDeferred-deferred.size})
  }:null;
- return assembleKitchenRig(parts,crop('$base',W,H),crop('$room',W,H),owner,'prepared-atlas',deferredPolicy);
+ const base=crop('$base',W,H);
+ if(!viewerOnly)return assembleKitchenRig(parts,base,crop('$room',W,H),owner,'prepared-atlas',deferredPolicy);
+ // Validate the authoring archive's room tile without allocating or
+ // reading it. The normal visitor uses only visible art and metadata.
+ tileBox('$room',W,H);
+ let authoring=null;
+ const loadAuthoring=()=>authoring??=(readKitchenOwner().then(owner=>
+  assembleKitchenRig(parts,base,crop('$room',W,H),owner,'prepared-atlas',deferredPolicy)).catch(error=>{
+    authoring=null;throw error;
+  }));
+ return {parts,byId:new Map(parts.map(p=>[p.id,p])),base,preparation:'prepared-atlas',...deferredPolicy,loadAuthoring};
+
 }
 
-export async function createKitchen({railMaterial=null,bakedOwner=false,prepared=false,deferRetired=false}={}){
+export async function createKitchen({railMaterial=null,bakedOwner=false,prepared=false,deferRetired=false,viewerOnly=false}={}){
  if(prepared&&railMaterial){
-  try{return await loadPreparedKitchen(railMaterial,{deferRetired})}catch{bakedOwner=true;}
+  try{return await loadPreparedKitchen(railMaterial,{deferRetired,viewerOnly})}catch{bakedOwner=true;}
  }
  const [source,empty,cachedOwner]=await Promise.all([art('portal-kitchen'),art('kitchen-empty'),
   bakedOwner?readKitchenOwner().catch(()=>null):null]);

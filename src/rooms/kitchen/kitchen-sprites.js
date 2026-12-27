@@ -25,7 +25,8 @@ export async function initializeKitchen(){
  // sequential asset request on the kitchen's critical startup path.
  const preparedMasonry=rasterScale===1&&runtimeOptions.kitchenMasonry==='baked'?loadBistroMasonry():null;
  const rig=await createKitchen({railMaterial:im.parentElement.landingRailMaterial,bakedOwner:kitchenMode==='owner',prepared:kitchenMode==='prepared',
-  deferRetired:kitchenMode==='prepared'&&runtimeOptions.kitchenRetired==='lazy'}),view=document.createElement('div');
+  deferRetired:kitchenMode==='prepared'&&runtimeOptions.kitchenRetired==='lazy',
+  viewerOnly:directPresentation&&runtimeOptions.kitchenRetired==='lazy'}),view=document.createElement('div');
  const lazy=!!rig.deferredStats;let bistroReady=!lazy;
  if(lazy)im.parentElement.kitchenDeferredStats=rig.deferredStats;
  let directCount=0;
@@ -75,7 +76,14 @@ export async function initializeKitchen(){
  new MutationObserver(sync).observe(im,{attributes:true,attributeFilter:['hidden','style']});
  panel.hidden=false;
  if(lazy)new MutationObserver(()=>{
-  if(im.parentElement.classList.contains('layout-editing'))rig.materializeAll();
+  if(!im.parentElement.classList.contains('layout-editing'))return;
+  rig.materializeAll();
+  if(rig.loadAuthoring&&!window.kitchenRig.room){
+   const stage=im.parentElement;stage.dataset.kitchenAuthoring='loading';
+   rig.loadAuthoring().then(full=>{
+    Object.assign(window.kitchenRig,full);stage.dataset.kitchenAuthoring='ready';
+   }).catch(()=>stage.dataset.kitchenAuthoring='unavailable');
+  }
  }).observe(im.parentElement,{attributes:true,attributeFilter:['class']});
  // Animation hooks use radians and sprite-space pixels. Redraw only on changes.
  window.kitchenRig={...rig,root:view,redraw};
