@@ -1,15 +1,17 @@
 import {notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {makeWaterfallSheet,waterfallLip as lip} from './waterfall-sheet.js';
-import {paintFallRibbonTile} from './fall-ribbon-texture.js';
+import {createWaterfallRibbonAssets} from './waterfall-ribbon-assets.js';
+import {runtimeOptions} from '../../app/runtime-options.js';
 
 // Waterfall artwork owns the resized static sheet, CSS ribbons and narrow
 // moving crest. The koi renderer provides the current source context.
 export function createGardenCascade({getContext,setContext,getVisual,accents,path}){
  const {sin,cos,PI}=Math;let g;
-let cascadeCache,ribbonTiles;
+let cascadeCache;
+const ribbonAssets=createWaterfallRibbonAssets({prepared:runtimeOptions.perf!=='native'});
 function paintRibbonCanvas(overlay,t){
- ribbonTiles??=[paintFallRibbonTile(true),paintFallRibbonTile(false)];
+ const ribbonTiles=ribbonAssets.canvasTiles();
  const ctx=canvas2D(overlay),depth=overlay.height;
  ctx.resetTransform();ctx.clearRect(0,0,225,depth);ctx.save();
  ctx.beginPath();ctx.moveTo(6,80);ctx.lineTo(56.25,98);ctx.lineTo(112.5,119);ctx.lineTo(168.75,140);ctx.lineTo(218,160);ctx.lineTo(215,depth);ctx.lineTo(6,depth);ctx.closePath();ctx.clip();
@@ -42,9 +44,7 @@ function gardenCascade(t,bottom){
  if(overlay instanceof HTMLCanvasElement){
   paintRibbonCanvas(overlay,t);overlay.dataset.ribbonPreparation='atlas-canvas';overlay.dataset.ready='true';
  }else if(!overlay.dataset.ready){
-  for(const [i,layer] of [...overlay.children].entries())layer.style.backgroundImage='url('+paintFallRibbonTile(i===0).toDataURL()+')';
-  overlay.dataset.ribbonPreparation='native';
-  overlay.dataset.ready='true';
+  ribbonAssets.bindCSS(overlay);
  }
  // Bend the short surface streaks over the edge before handing them
  // off to the faster straight ribbons. Only this narrow crop is repainted.

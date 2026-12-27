@@ -30,6 +30,7 @@ try:
             body=page.locator('#layered-water-body')
             expect(flow).to_have_attribute('data-ready','true')
             expect(flow.locator('span')).to_have_count(2)
+            expect(flow).to_have_attribute('data-ribbon-preparation','prepared-png')
             flow.evaluate('''f=>new Promise((resolve,reject)=>{
                 const begin=performance.now();
                 const check=()=>{
@@ -37,7 +38,7 @@ try:
                 const crop=b.width===225,bodyRect=b.getBoundingClientRect();
                 if(r.bottom>=innerHeight-1&&(crop?Math.abs(r.width-bodyRect.width)<1:r.width<bodyRect.width*.45)
                     &&getComputedStyle(f).clipPath.startsWith('polygon')
-                    &&[...f.children].every(el=>getComputedStyle(el).backgroundImage.startsWith('url("data:image/png'))
+                    &&[...f.children].every(el=>getComputedStyle(el).backgroundImage.includes('/assets/layered/prepared-waterfall/'))
                     &&b.getContext('2d').getImageData(crop?147:180,b.height-4,1,1).data[3]>220){resolve(true);return}
                 if(performance.now()-begin>3000){reject(Error('Waterfall did not fill the viewport'));return}
                 requestAnimationFrame(check);

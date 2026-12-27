@@ -169,3 +169,37 @@ different channels). The bake utility and checksums are preserved as
 The next step is to use these exact versioned files in the scene and
 test cold startup, continuous waterfall animation and native fallback.
 They are not yet incorporated into or deployed with the clean runtime.
+
+### Next sprint: prepared waterfall ribbon implementation
+
+The deterministic veil and streak tiles are now loaded as original
+versioned lossless PNG assets instead of synchronously encoding a
+Canvas2D tile during first paint. Their decoded RGBA matches the exact
+procedural source; the prepared path requests them as soon as the room
+registers, reuses the same CSS animation and keeps its original
+duration/phase/crest. An explicit native diagnostic and a failed asset
+request still use the identical procedural fallback. The build validates
+source and tile hashes, sizes, and provenance.
+
+Exact paired startup A/B (baseline 33479cd5074f, prepared candidate
+8ab40b163b16, three cold and three warm visits each, Windows-shaped
+1536×791 CSS/DPR 2.5, hosted software GL):
+
+| Median | Cold baseline | Cold prepared | Warm baseline | Warm prepared |
+| --- | ---: | ---: | ---: | ---: |
+| First water paint max | 565 ms | 14 ms | 207 ms | 8 ms |
+| Synchronous ribbon encoding | 550 ms | 0 ms | 200 ms | 0 ms |
+| Scene painted | 8.46 s | 8.25 s | 3.23 s | 2.66 s |
+| GPU candidate active | 12.43 s | 11.67 s | 6.19 s | 5.94 s |
+| Kitchen presented | 3.03 s | 2.82 s | 1.92 s | 1.27 s |
+| Worst startup frame gap | 2.10 s | 2.12 s | 0.67 s | 0.52 s |
+
+The targeted waterfall stall disappeared across all six prepared visits
+(no tile PNG encoding); cold overall tail remains mixed, so other
+startup work remains. These are matched hosted diagnostics, not a
+physical Windows certification. The source and staged waterfall flow,
+resize, reduced-motion, PNG parity and forced-network-fallback tests
+passed on the exact artwork. Unchanged actual interaction and
+release-artifact validation is required before any public update.
+
+Raw: `results/retained-waterfall-prebake-startup-20261227.json`.

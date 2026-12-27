@@ -1,0 +1,357 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "33479cd5074f",
+      "main": "src/app/main.33479cd5074f.js",
+      "style": "src/styles/site.33479cd5074f.css",
+      "main_sha256": "4fb7d7a7348bbbbbf78e4c5c8b07b0116b6a56bf69792830e7574baf41bb18fc",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "8ab40b163b16",
+      "main": "src/app/main.8ab40b163b16.js",
+      "style": "src/styles/site.8ab40b163b16.css",
+      "main_sha256": "055091033aa0763b28c52e5c2f3b8b1224b324317b1797d9725d7a5a0c261b84",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "softwareGL": true,
+  "viewport": [
+    1536,
+    791
+  ],
+  "dpr": 2.5,
+  "mode": "scene-v2-sharp-gpu-composite-lab",
+  "samples": [
+    {
+      "gpuReady": 15200.5,
+      "scenePainted": 10778.200000000012,
+      "kitchenPresented": 3323.9000000000233,
+      "ribbonReady": 4111.799999999988,
+      "waterFirstPaintMax": 720.2000000000116,
+      "ribbonPreparation": "native",
+      "encodes": [
+        {
+          "height": 186,
+          "at": 3360.100000000035,
+          "ms": 651.1999999999534
+        },
+        {
+          "height": 142,
+          "at": 4012.600000000035,
+          "ms": 42.399999999965075
+        }
+      ],
+      "worstGap": 2266.6000000000004,
+      "p95Gap": 1383.1999999999998,
+      "longestTask": 2272,
+      "longTasks": 15,
+      "inputSeen": 4287.400000000023,
+      "playerVisible": 5206.200000000012,
+      "active": true,
+      "failure": null,
+      "round": 1,
+      "artifact": "baseline",
+      "cache": "cold",
+      "inputWallMs": 4291.296500999977,
+      "errors": []
+    },
+    {
+      "gpuReady": 6188.9,
+      "scenePainted": 3085.7000000000116,
+      "kitchenPresented": 1672.9000000000233,
+      "ribbonReady": 1676.100000000035,
+      "waterFirstPaintMax": 223.30000000004657,
+      "ribbonPreparation": "native",
+      "encodes": [
+        {
+          "height": 186,
+          "at": 1307.3000000000466,
+          "ms": 205.19999999995343
+        },
+        {
+          "height": 142,
+          "at": 1513.5,
+          "ms": 9.5
+        }
+      ],
+      "worstGap": 666.5999999999999,
+      "p95Gap": 316.70000000000005,
+      "longestTask": 663,
+      "longTasks": 7,
+      "inputSeen": 2382.3000000000466,
+      "playerVisible": 2400.9000000000233,
+      "active": true,
+      "failure": null,
+      "round": 1,
+      "artifact": "baseline",
+      "cache": "warm",
+      "inputWallMs": 2395.0623460000315,
+      "errors": []
+    },
+    {
+      "gpuReady": 12692.1,
+      "scenePainted": 8246.399999999965,
+      "kitchenPresented": 2947.2999999999884,
+      "ribbonReady": 2995.1999999999534,
+      "waterFirstPaintMax": 16.599999999976717,
+      "ribbonPreparation": "prepared-png",
+      "encodes": [],
+      "worstGap": 2116.5,
+      "p95Gap": 1033.3,
+      "longestTask": 2119,
+      "longTasks": 12,
+      "inputSeen": 3238.2999999999884,
+      "playerVisible": 4038.399999999965,
+      "active": true,
+      "failure": null,
+      "round": 1,
+      "artifact": "candidate",
+      "cache": "cold",
+      "inputWallMs": 3243.250847000013,
+      "errors": []
+    },
+    {
+      "gpuReady": 5197.1,
+      "scenePainted": 2662.2999999999884,
+      "kitchenPresented": 1269.899999999965,
+      "ribbonReady": 1273.0999999999767,
+      "waterFirstPaintMax": 7.899999999965075,
+      "ribbonPreparation": "prepared-png",
+      "encodes": [],
+      "worstGap": 749.9999999999998,
+      "p95Gap": 300,
+      "longestTask": 748,
+      "longTasks": 6,
+      "inputSeen": 1851.899999999965,
+      "playerVisible": 1874.7000000000116,
+      "active": true,
+      "failure": null,
+      "round": 1,
+      "artifact": "candidate",
+      "cache": "warm",
+      "inputWallMs": 1857.6797179999858,
+      "errors": []
+    },
+    {
+      "gpuReady": 11459.9,
+      "scenePainted": 8191.29999999993,
+      "kitchenPresented": 2822.5999999999767,
+      "ribbonReady": 2856.0999999999767,
+      "waterFirstPaintMax": 14.099999999976717,
+      "ribbonPreparation": "prepared-png",
+      "encodes": [],
+      "worstGap": 2016.5999999999995,
+      "p95Gap": 950.1,
+      "longestTask": 1988,
+      "longTasks": 10,
+      "inputSeen": 4841.900000000023,
+      "playerVisible": 4868.400000000023,
+      "active": true,
+      "failure": null,
+      "round": 2,
+      "artifact": "candidate",
+      "cache": "cold",
+      "inputWallMs": 4846.399930999951,
+      "errors": []
+    },
+    {
+      "gpuReady": 6119,
+      "scenePainted": 3056.0999999999767,
+      "kitchenPresented": 1426,
+      "ribbonReady": 1454.2999999999302,
+      "waterFirstPaintMax": 4.5,
+      "ribbonPreparation": "prepared-png",
+      "encodes": [],
+      "worstGap": 483.2000000000003,
+      "p95Gap": 416.70000000000005,
+      "longestTask": 487,
+      "longTasks": 9,
+      "inputSeen": 1149.5,
+      "playerVisible": 1432.9000000000233,
+      "active": true,
+      "failure": null,
+      "round": 2,
+      "artifact": "candidate",
+      "cache": "warm",
+      "inputWallMs": 1156.247530000087,
+      "errors": []
+    },
+    {
+      "gpuReady": 12434.1,
+      "scenePainted": 8463.099999999977,
+      "kitchenPresented": 2863.0999999999767,
+      "ribbonReady": 3448.4000000000233,
+      "waterFirstPaintMax": 558.4000000000233,
+      "ribbonPreparation": "native",
+      "encodes": [
+        {
+          "height": 186,
+          "at": 2882,
+          "ms": 520.5
+        },
+        {
+          "height": 142,
+          "at": 3403.8000000000466,
+          "ms": 22.599999999976717
+        }
+      ],
+      "worstGap": 1899.9000000000005,
+      "p95Gap": 1466.6000000000001,
+      "longestTask": 1882,
+      "longTasks": 12,
+      "inputSeen": 5095.400000000023,
+      "playerVisible": 5124,
+      "active": true,
+      "failure": null,
+      "round": 2,
+      "artifact": "baseline",
+      "cache": "cold",
+      "inputWallMs": 5104.388625999945,
+      "errors": []
+    },
+    {
+      "gpuReady": 9063.2,
+      "scenePainted": 4465.199999999953,
+      "kitchenPresented": 2276.9000000000233,
+      "ribbonReady": 2298.5999999999767,
+      "waterFirstPaintMax": 137.5,
+      "ribbonPreparation": "native",
+      "encodes": [
+        {
+          "height": 186,
+          "at": 2010.3000000000466,
+          "ms": 118.5
+        },
+        {
+          "height": 142,
+          "at": 2129.9000000000233,
+          "ms": 9.699999999953434
+        }
+      ],
+      "worstGap": 849.8999999999996,
+      "p95Gap": 433.2999999999993,
+      "longestTask": 846,
+      "longTasks": 8,
+      "inputSeen": 3087.1999999999534,
+      "playerVisible": 3133.0999999999767,
+      "active": true,
+      "failure": null,
+      "round": 2,
+      "artifact": "baseline",
+      "cache": "warm",
+      "inputWallMs": 3103.2368630000065,
+      "errors": []
+    },
+    {
+      "gpuReady": 11045.6,
+      "scenePainted": 8299.5,
+      "kitchenPresented": 3025,
+      "ribbonReady": 3622.9000000000233,
+      "waterFirstPaintMax": 564.8000000000466,
+      "ribbonPreparation": "native",
+      "encodes": [
+        {
+          "height": 186,
+          "at": 3044.3000000000466,
+          "ms": 509.19999999995343
+        },
+        {
+          "height": 142,
+          "at": 3554.8000000000466,
+          "ms": 40.40000000002328
+        }
+      ],
+      "worstGap": 2099.8999999999996,
+      "p95Gap": 1016.6000000000004,
+      "longestTask": 2093,
+      "longTasks": 10,
+      "inputSeen": 5457.800000000047,
+      "playerVisible": 5482.70000000007,
+      "active": true,
+      "failure": null,
+      "round": 3,
+      "artifact": "baseline",
+      "cache": "cold",
+      "inputWallMs": 5463.301472000012,
+      "errors": []
+    },
+    {
+      "gpuReady": 6034.3,
+      "scenePainted": 3229.5999999999767,
+      "kitchenPresented": 1920.6999999999534,
+      "ribbonReady": 1923.9000000000233,
+      "waterFirstPaintMax": 207.09999999997672,
+      "ribbonPreparation": "native",
+      "encodes": [
+        {
+          "height": 186,
+          "at": 1591.8000000000466,
+          "ms": 190
+        },
+        {
+          "height": 142,
+          "at": 1782.8000000000466,
+          "ms": 10.099999999976717
+        }
+      ],
+      "worstGap": 533.4000000000001,
+      "p95Gap": 300,
+      "longestTask": 523,
+      "longTasks": 8,
+      "inputSeen": 2654.9000000000233,
+      "playerVisible": 2682.0999999999767,
+      "active": true,
+      "failure": null,
+      "round": 3,
+      "artifact": "baseline",
+      "cache": "warm",
+      "inputWallMs": 2661.012544000073,
+      "errors": []
+    },
+    {
+      "gpuReady": 11667.8,
+      "scenePainted": 8536.900000000023,
+      "kitchenPresented": 2749.4000000000233,
+      "ribbonReady": 3181.4000000000233,
+      "waterFirstPaintMax": 12.20000000006985,
+      "ribbonPreparation": "prepared-png",
+      "encodes": [],
+      "worstGap": 2449.8999999999996,
+      "p95Gap": 1049.9,
+      "longestTask": 2439,
+      "longTasks": 12,
+      "inputSeen": 4823.400000000023,
+      "playerVisible": 4848.79999999993,
+      "active": true,
+      "failure": null,
+      "round": 3,
+      "artifact": "candidate",
+      "cache": "cold",
+      "inputWallMs": 4826.925910999989,
+      "errors": []
+    },
+    {
+      "gpuReady": 5938.8,
+      "scenePainted": 2500.1999999999534,
+      "kitchenPresented": 1135.0999999999767,
+      "ribbonReady": 1146,
+      "waterFirstPaintMax": 12.29999999993015,
+      "ribbonPreparation": "prepared-png",
+      "encodes": [],
+      "worstGap": 516.6000000000001,
+      "p95Gap": 366.60000000000014,
+      "longestTask": 517,
+      "longTasks": 8,
+      "inputSeen": 573.2999999999302,
+      "playerVisible": 666.5,
+      "active": true,
+      "failure": null,
+      "round": 3,
+      "artifact": "candidate",
+      "cache": "warm",
+      "inputWallMs": 577.0077950000996,
+      "errors": []
+    }
+  ]
+}

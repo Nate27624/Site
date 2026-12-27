@@ -90,6 +90,17 @@ with TemporaryDirectory() as temp:
                         urls={req for req in requested if urlparse(req).path.endswith("/assets/"+name)}
                         assert len(urls)==1,(name,urls)
                         assert parse_qs(urlparse(next(iter(urls))).query).get("v")==[hashes[name]],(name,urls)
+                    # Deterministic waterfall ribbon PNGs are fetched once
+                    # in the normal startup path; perf=native is the explicit
+                    # diagnostic baseline retaining original procedural work.
+                    page.wait_for_function("document.querySelector('#layered-water-flow')?.dataset.ready==='true'",timeout=30000)
+                    for name in ("layered/prepared-waterfall/waterfall-veil.png","layered/prepared-waterfall/waterfall-streaks.png"):
+                        urls={req for req in requested if urlparse(req).path.endswith("/assets/"+name)}
+                        if "perf=native" in url:
+                            assert not urls,(url,name,urls)
+                        else:
+                            assert len(urls)==1 and parse_qs(urlparse(next(iter(urls))).query).get("v")==[hashes[name]],(url,name,urls)
+                    assert page.locator("#layered-water-flow").get_attribute("data-ribbon-preparation")==("native" if "perf=native" in url else "prepared-png")
                     if expected=="prepared-atlas":
                         page.wait_for_function("document.querySelector('#layered-stage').dataset.furnitureReady==='true'",timeout=90000)
                         assert any(req.endswith("kitchen-rig-atlas.png?v="+hashes["layered/kitchen-rig-atlas.png"]) for req in requested)
