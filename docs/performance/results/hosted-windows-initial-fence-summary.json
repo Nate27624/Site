@@ -1,0 +1,676 @@
+{
+  "run": 52089489218,
+  "job": 161064651396,
+  "artifact": 17967849783,
+  "zipSha256": "856caf61b82fc06b056cd0beefcc7d97820c07680dd325ed7ff4e7f960f7aa7b",
+  "artifacts": {
+    "baseline": {
+      "revision": "383e47980e0d",
+      "main": "src/app/main.383e47980e0d.js",
+      "style": "src/styles/site.383e47980e0d.css",
+      "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "ddee8f8b86ee",
+      "main": "src/app/main.ddee8f8b86ee.js",
+      "style": "src/styles/site.ddee8f8b86ee.css",
+      "main_sha256": "a0a5d2afe6d981279854259c87266dbb39f23809d029f443f4c7183cf6e8bfc3",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "softwareGL": true,
+  "host": "Windows-2025Server-10.0.26100-SP0",
+  "startup": {
+    "valid": true,
+    "rows": [
+      {
+        "round": 1,
+        "artifact": "baseline",
+        "cache": "cold",
+        "validGPU": true,
+        "matchedSourceCount": 80,
+        "firstPlayerAfterCommitMs": 1118.05615234375,
+        "firstActive": 36347.69999999995,
+        "matchedSourceP95Ms": 1409.899999999965,
+        "inputP95Ms": 161.0,
+        "worstGap": 2499.9999999999995,
+        "gapP95Ms": 1156.199999999999,
+        "dispatchDriftP95Ms": 108.99999999998045,
+        "kitchen": 3904.7999999999884
+      },
+      {
+        "round": 1,
+        "artifact": "baseline",
+        "cache": "warm",
+        "validGPU": true,
+        "matchedSourceCount": 80,
+        "firstPlayerAfterCommitMs": 176.09628906246508,
+        "firstActive": 31616,
+        "matchedSourceP95Ms": 831.7999999999884,
+        "inputP95Ms": 252.20000000001164,
+        "worstGap": 1297,
+        "gapP95Ms": 1031.3000000000002,
+        "dispatchDriftP95Ms": 128.00000000004275,
+        "kitchen": 3261.7999999999884
+      },
+      {
+        "round": 1,
+        "artifact": "candidate",
+        "cache": "cold",
+        "validGPU": true,
+        "matchedSourceCount": 80,
+        "firstPlayerAfterCommitMs": 977.2547851562267,
+        "firstActive": 37057.29999999999,
+        "matchedSourceP95Ms": 1893.7000000000116,
+        "inputP95Ms": 177.10000000003492,
+        "worstGap": 1656.1,
+        "gapP95Ms": 1062.6,
+        "dispatchDriftP95Ms": 108.99999999998045,
+        "kitchen": 4428.5
+      },
+      {
+        "round": 1,
+        "artifact": "candidate",
+        "cache": "warm",
+        "validGPU": true,
+        "matchedSourceCount": 80,
+        "firstPlayerAfterCommitMs": 175.15634765621508,
+        "firstActive": 31698.599999999977,
+        "matchedSourceP95Ms": 717.5,
+        "inputP95Ms": 140.70000000001164,
+        "worstGap": 1062.5999999999995,
+        "gapP95Ms": 734.4000000000001,
+        "dispatchDriftP95Ms": 77.99999999997453,
+        "kitchen": 2314.399999999965
+      },
+      {
+        "round": 2,
+        "artifact": "candidate",
+        "cache": "cold",
+        "validGPU": true,
+        "matchedSourceCount": 80,
+        "firstPlayerAfterCommitMs": 875.0380371094216,
+        "firstActive": 37922.90000000002,
+        "matchedSourceP95Ms": 1245.6000000000931,
+        "inputP95Ms": 348.0999999999767,
+        "worstGap": 1953.1000000000001,
+        "gapP95Ms": 1187.5,
+        "dispatchDriftP95Ms": 96.99999999997999,
+        "kitchen": 3732.0999999999767
+      },
+      {
+        "round": 2,
+        "artifact": "candidate",
+        "cache": "warm",
+        "validGPU": true,
+        "matchedSourceCount": 80,
+        "firstPlayerAfterCommitMs": 199.29208984365687,
+        "firstActive": 33778.39999999991,
+        "matchedSourceP95Ms": 904.7999999999302,
+        "inputP95Ms": 203.19999999995343,
+        "worstGap": 1343.7999999999993,
+        "gapP95Ms": 890.6000000000004,
+        "dispatchDriftP95Ms": 100.00000000002274,
+        "kitchen": 3823.5
+      },
+      {
+        "round": 2,
+        "artifact": "baseline",
+        "cache": "cold",
+        "validGPU": true,
+        "matchedSourceCount": 80,
+        "firstPlayerAfterCommitMs": 1312.3770019530784,
+        "firstActive": 38459.29999999993,
+        "matchedSourceP95Ms": 2194.5,
+        "inputP95Ms": 174.70000000006985,
+        "worstGap": 2265.7,
+        "gapP95Ms": 1359.5,
+        "dispatchDriftP95Ms": 196.00000000002638,
+        "kitchen": 4623.29999999993
+      },
+      {
+        "round": 2,
+        "artifact": "baseline",
+        "cache": "warm",
+        "validGPU": true,
+        "matchedSourceCount": 80,
+        "firstPlayerAfterCommitMs": 300.17724609375,
+        "firstActive": 33588.30000000005,
+        "matchedSourceP95Ms": 2043.0,
+        "inputP95Ms": 2142.5999999999767,
+        "worstGap": 1703.2000000000044,
+        "gapP95Ms": 765.5999999999999,
+        "dispatchDriftP95Ms": 1465.0000000001455,
+        "kitchen": 2856.4000000000233
+      }
+    ],
+    "medians": {
+      "cold": {
+        "firstPlayerAfterCommitMs": {
+          "baseline": 1215.2165771484142,
+          "candidate": 926.1464111328241
+        },
+        "firstActive": {
+          "baseline": 37403.49999999994,
+          "candidate": 37490.100000000006
+        },
+        "matchedSourceP95Ms": {
+          "baseline": 1802.1999999999825,
+          "candidate": 1569.6500000000524
+        },
+        "inputP95Ms": {
+          "baseline": 167.85000000003492,
+          "candidate": 262.6000000000058
+        },
+        "worstGap": {
+          "baseline": 2382.8499999999995,
+          "candidate": 1804.6
+        },
+        "gapP95Ms": {
+          "baseline": 1257.8499999999995,
+          "candidate": 1125.05
+        },
+        "dispatchDriftP95Ms": {
+          "baseline": 152.5000000000034,
+          "candidate": 102.99999999998022
+        },
+        "kitchen": {
+          "baseline": 4264.049999999959,
+          "candidate": 4080.2999999999884
+        }
+      },
+      "warm": {
+        "firstPlayerAfterCommitMs": {
+          "baseline": 238.13676757810754,
+          "candidate": 187.22421874993597
+        },
+        "firstActive": {
+          "baseline": 32602.150000000023,
+          "candidate": 32738.49999999994
+        },
+        "matchedSourceP95Ms": {
+          "baseline": 1437.3999999999942,
+          "candidate": 811.1499999999651
+        },
+        "inputP95Ms": {
+          "baseline": 1197.3999999999942,
+          "candidate": 171.94999999998254
+        },
+        "worstGap": {
+          "baseline": 1500.1000000000022,
+          "candidate": 1203.1999999999994
+        },
+        "gapP95Ms": {
+          "baseline": 898.45,
+          "candidate": 812.5000000000002
+        },
+        "dispatchDriftP95Ms": {
+          "baseline": 796.5000000000941,
+          "candidate": 88.99999999999864
+        },
+        "kitchen": {
+          "baseline": 3059.100000000006,
+          "candidate": 3068.9499999999825
+        }
+      }
+    }
+  },
+  "route": {
+    "artifact": {
+      "revision": "ddee8f8b86ee",
+      "main": "src/app/main.ddee8f8b86ee.js",
+      "style": "src/styles/site.ddee8f8b86ee.css",
+      "main_sha256": "a0a5d2afe6d981279854259c87266dbb39f23809d029f443f4c7183cf6e8bfc3",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "softwareGL": true,
+    "samples": [
+      {
+        "active": true,
+        "failure": null,
+        "phases": {
+          "probeMs": 1015.3999999999651,
+          "graphMs": 128.5,
+          "backendMs": 1074.2000000000116,
+          "primeCalls": 46,
+          "primeSubmitMs": 112.20000000018626,
+          "maxPrimeSubmitMs": 62,
+          "backend": {
+            "inventoryMs": 1.2000000000116415,
+            "packingMs": 15.700000000011642,
+            "programMs": 950.2999999999884,
+            "textureMs": 2.599999999976717,
+            "bindingsMs": 103.40000000002328,
+            "initialValidation": {
+              "state": "ready",
+              "mode": "fence",
+              "polls": 4,
+              "submitMs": 0.20000000001164153,
+              "waitMs": 2033.4000000000233,
+              "checkMs": 451.3999999999651
+            }
+          }
+        },
+        "trace": {
+          "fences": [
+            {
+              "at": 36820.20000000001,
+              "hidden": true,
+              "maskCount": 0,
+              "state": "priming"
+            }
+          ],
+          "polls": [
+            {
+              "at": 37292.70000000001,
+              "hidden": true,
+              "maskCount": 0,
+              "state": "priming",
+              "flags": 0,
+              "timeout": 0,
+              "status": 37147
+            },
+            {
+              "at": 37744.40000000002,
+              "hidden": true,
+              "maskCount": 0,
+              "state": "priming",
+              "flags": 0,
+              "timeout": 0,
+              "status": 37147
+            },
+            {
+              "at": 38339.30000000005,
+              "hidden": true,
+              "maskCount": 0,
+              "state": "priming",
+              "flags": 0,
+              "timeout": 0,
+              "status": 37147
+            },
+            {
+              "at": 38853.5,
+              "hidden": true,
+              "maskCount": 0,
+              "state": "priming",
+              "flags": 0,
+              "timeout": 0,
+              "status": 37148
+            }
+          ],
+          "checks": [
+            {
+              "at": 16290.100000000035,
+              "hidden": true,
+              "maskCount": 0,
+              "state": "preparing",
+              "ms": 103,
+              "code": 0
+            },
+            {
+              "at": 39305.100000000035,
+              "hidden": true,
+              "maskCount": 0,
+              "state": "priming",
+              "ms": 451.3999999999651,
+              "code": 0
+            },
+            {
+              "at": 39770.90000000002,
+              "hidden": false,
+              "maskCount": 0,
+              "state": "priming",
+              "ms": 462.69999999995343,
+              "code": 0
+            }
+          ],
+          "forced": 0
+        },
+        "state": "active",
+        "mode": "actual",
+        "errors": [],
+        "restored": {
+          "maskCount": 0,
+          "target": false
+        }
+      },
+      {
+        "active": true,
+        "failure": null,
+        "phases": {
+          "probeMs": 995.1000000000349,
+          "graphMs": 130.20000000001164,
+          "backendMs": 1057.5999999999767,
+          "primeCalls": 45,
+          "primeSubmitMs": 106.90000000002328,
+          "maxPrimeSubmitMs": 59.20000000001164,
+          "backend": {
+            "inventoryMs": 1.599999999976717,
+            "packingMs": 66.20000000001164,
+            "programMs": 886.4000000000233,
+            "textureMs": 0.40000000002328306,
+            "bindingsMs": 102,
+            "initialValidation": {
+              "state": "ready",
+              "mode": "fence",
+              "polls": 4,
+              "submitMs": 0.29999999998835847,
+              "waitMs": 2035.0999999999767,
+              "checkMs": 465.3999999999651
+            }
+          }
+        },
+        "trace": {
+          "fences": [
+            {
+              "at": 32099.400000000023,
+              "hidden": true,
+              "maskCount": 0,
+              "state": "priming"
+            }
+          ],
+          "polls": [
+            {
+              "at": 32557.600000000035,
+              "hidden": true,
+              "maskCount": 0,
+              "state": "priming",
+              "flags": 0,
+              "timeout": 0,
+              "status": 37147
+            },
+            {
+              "at": 33043.30000000005,
+              "hidden": true,
+              "maskCount": 0,
+              "state": "priming",
+              "flags": 0,
+              "timeout": 0,
+              "status": 37147
+            },
+            {
+              "at": 33622.80000000005,
+              "hidden": true,
+              "maskCount": 0,
+              "state": "priming",
+              "flags": 0,
+              "timeout": 0,
+              "status": 37147
+            },
+            {
+              "at": 34134.40000000002,
+              "hidden": true,
+              "maskCount": 0,
+              "state": "priming",
+              "flags": 0,
+              "timeout": 0,
+              "status": 37148
+            }
+          ],
+          "checks": [
+            {
+              "at": 12131.200000000012,
+              "hidden": true,
+              "maskCount": 0,
+              "state": "preparing",
+              "ms": 101.80000000004657,
+              "code": 0
+            },
+            {
+              "at": 34599.80000000005,
+              "hidden": true,
+              "maskCount": 0,
+              "state": "priming",
+              "ms": 465.3999999999651,
+              "code": 0
+            },
+            {
+              "at": 35048.100000000035,
+              "hidden": false,
+              "maskCount": 0,
+              "state": "priming",
+              "ms": 446.0999999999767,
+              "code": 0
+            }
+          ],
+          "forced": 2
+        },
+        "state": "active",
+        "mode": "delayed",
+        "errors": [],
+        "restored": {
+          "maskCount": 0,
+          "target": false
+        }
+      },
+      {
+        "active": true,
+        "failure": null,
+        "phases": {
+          "probeMs": 1106.4000000000233,
+          "graphMs": 111.70000000001164,
+          "backendMs": 1071.9000000000233,
+          "primeCalls": 44,
+          "primeSubmitMs": 107.0999999998021,
+          "maxPrimeSubmitMs": 57.5,
+          "backend": {
+            "inventoryMs": 1.2000000000116415,
+            "packingMs": 18.5,
+            "programMs": 950.8000000000466,
+            "textureMs": 0.29999999998835847,
+            "bindingsMs": 100.29999999998836,
+            "initialValidation": {
+              "state": "ready",
+              "mode": "synchronous",
+              "polls": 0,
+              "submitMs": 1095.7999999999884,
+              "waitMs": 0,
+              "checkMs": 1095.5999999999767
+            }
+          }
+        },
+        "trace": {
+          "fences": [
+            {
+              "at": 32889.5,
+              "hidden": true,
+              "maskCount": 0,
+              "state": "priming"
+            }
+          ],
+          "polls": [],
+          "checks": [
+            {
+              "at": 12849.5,
+              "hidden": true,
+              "maskCount": 0,
+              "state": "preparing",
+              "ms": 100,
+              "code": 0
+            },
+            {
+              "at": 33983.5,
+              "hidden": true,
+              "maskCount": 0,
+              "state": "priming",
+              "ms": 1095.5999999999767,
+              "code": 0
+            }
+          ],
+          "forced": 0
+        },
+        "state": "active",
+        "mode": "no-fence",
+        "errors": [],
+        "restored": {
+          "maskCount": 0,
+          "target": false
+        }
+      }
+    ]
+  },
+  "commands": [
+    {
+      "artifact": "baseline",
+      "phase": "parked",
+      "active": true,
+      "errorChecks": [
+        {
+          "at": 16632.5,
+          "ms": 109,
+          "code": 0,
+          "active": false,
+          "sampling": false,
+          "frame": null
+        },
+        {
+          "at": 38166.40000000002,
+          "ms": 1198.5999999999767,
+          "code": 0,
+          "active": false,
+          "sampling": false,
+          "frame": null
+        },
+        {
+          "at": 39498,
+          "ms": 145.30000000004657,
+          "code": 0,
+          "active": true,
+          "sampling": false,
+          "frame": null
+        }
+      ],
+      "summary": {
+        "frames": 15,
+        "gpuSamples": 2,
+        "gpuMedianMs": 128.42239999999998,
+        "gpuP95Ms": 128.5091,
+        "uploadSubmitP95Ms": 9.699999999953434,
+        "drawSubmitP95Ms": 0.2000000000698492
+      },
+      "queryErrors": []
+    },
+    {
+      "artifact": "baseline",
+      "phase": "moving",
+      "active": true,
+      "errorChecks": [
+        {
+          "at": 16632.5,
+          "ms": 109,
+          "code": 0,
+          "active": false,
+          "sampling": false,
+          "frame": null
+        },
+        {
+          "at": 38166.40000000002,
+          "ms": 1198.5999999999767,
+          "code": 0,
+          "active": false,
+          "sampling": false,
+          "frame": null
+        },
+        {
+          "at": 39498,
+          "ms": 145.30000000004657,
+          "code": 0,
+          "active": true,
+          "sampling": false,
+          "frame": null
+        }
+      ],
+      "summary": {
+        "frames": 14,
+        "gpuSamples": 2,
+        "gpuMedianMs": 137.4324,
+        "gpuP95Ms": 144.5087,
+        "uploadSubmitP95Ms": 19.599999999976717,
+        "drawSubmitP95Ms": 0.09999999997671694
+      },
+      "queryErrors": []
+    },
+    {
+      "artifact": "candidate",
+      "phase": "parked",
+      "active": true,
+      "errorChecks": [
+        {
+          "at": 15215.400000000023,
+          "ms": 108.30000000004657,
+          "code": 0,
+          "active": false,
+          "sampling": false,
+          "frame": null
+        },
+        {
+          "at": 38817.90000000002,
+          "ms": 475.9000000000233,
+          "code": 0,
+          "active": false,
+          "sampling": false,
+          "frame": null
+        },
+        {
+          "at": 39294.5,
+          "ms": 442.70000000006985,
+          "code": 0,
+          "active": false,
+          "sampling": false,
+          "frame": null
+        }
+      ],
+      "summary": {
+        "frames": 15,
+        "gpuSamples": 2,
+        "gpuMedianMs": 131.78924999999998,
+        "gpuP95Ms": 135.3423,
+        "uploadSubmitP95Ms": 9.5,
+        "drawSubmitP95Ms": 0.09999999997671694
+      },
+      "queryErrors": []
+    },
+    {
+      "artifact": "candidate",
+      "phase": "moving",
+      "active": true,
+      "errorChecks": [
+        {
+          "at": 15215.400000000023,
+          "ms": 108.30000000004657,
+          "code": 0,
+          "active": false,
+          "sampling": false,
+          "frame": null
+        },
+        {
+          "at": 38817.90000000002,
+          "ms": 475.9000000000233,
+          "code": 0,
+          "active": false,
+          "sampling": false,
+          "frame": null
+        },
+        {
+          "at": 39294.5,
+          "ms": 442.70000000006985,
+          "code": 0,
+          "active": false,
+          "sampling": false,
+          "frame": null
+        }
+      ],
+      "summary": {
+        "frames": 14,
+        "gpuSamples": 2,
+        "gpuMedianMs": 129.70045,
+        "gpuP95Ms": 130.821,
+        "uploadSubmitP95Ms": 15.899999999906868,
+        "drawSubmitP95Ms": 0.09999999997671694
+      },
+      "queryErrors": []
+    }
+  ],
+  "decision": "hold: mixed cold source/input latency, unchanged activation, warm dispatch drift confounds the large improvement; staged route verified"
+}
