@@ -1,3 +1,6 @@
+import {terraceViewportAtlasRegion} from "../../rooms/architecture/terrace-viewport-atlas.js";
+import {studyViewportAtlasRegion} from "../../rooms/study/study-viewport-atlas.js";
+import {workshopViewportAtlasRegion} from "../../rooms/workshop/workshop-viewport-atlas.js";
 import {runtimeOptions} from '../../app/runtime-options.js';
 import {libraryStaticEffectRegion} from '../../rooms/library/library-static-effect-presentation.js';
 import {greenhouseStaticEffectRegion} from '../../rooms/greenhouse/greenhouse-static-effect-presentation.js';
@@ -7,5 +10,5 @@ import {studyStaticEffectRegion} from '../../rooms/study/study-static-effect-pre
 // The scene owns the implementation composition; individual rooms never
 // import one another or create independent scheduling processes.
 export function installSceneStaticEffects(stage){
- installStaticEffectRooms(stage,runtimeOptions.measure==="static-atlas"?[libraryStaticEffectRegion,greenhouseStaticEffectRegion]:[workshopStaticEffectRegion,studyStaticEffectRegion]);
+ installStaticEffectRooms(stage,runtimeOptions.measure==="static-atlas-world"?[libraryStaticEffectRegion,greenhouseStaticEffectRegion,studyViewportAtlasRegion,terraceViewportAtlasRegion,workshopViewportAtlasRegion]:runtimeOptions.measure==="static-atlas"?[libraryStaticEffectRegion,greenhouseStaticEffectRegion]:[workshopStaticEffectRegion,studyStaticEffectRegion]);
 }

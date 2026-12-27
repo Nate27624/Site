@@ -1,0 +1,141 @@
+{
+  "url": "layered/static-body-atlas/terrace.webp",
+  "bytes": 31918,
+  "sha256": "832c2f0fdfc284670c254ab90fd7d74d1effcb97a754e5d46d25c413c78e3893",
+  "size": [
+    1024,
+    222
+  ],
+  "bodies": [
+    {
+      "id": "pond-balustrade",
+      "rect": [
+        1,
+        1,
+        260,
+        220
+      ]
+    },
+    {
+      "id": "study-balustrade",
+      "rect": [
+        263,
+        1,
+        450,
+        162
+      ]
+    },
+    {
+      "id": "balcony-palm",
+      "rect": [
+        715,
+        1,
+        83,
+        83
+      ]
+    },
+    {
+      "id": "study-palm",
+      "rect": [
+        800,
+        1,
+        52,
+        64
+      ]
+    }
+  ],
+  "hashes": {
+    "pond-balustrade": "335e2670171c414f65aff2ad1264b1bfad43030e5e9162693da3fa4ee8ce82d5",
+    "study-balustrade": "a474260001538679fed252f54006d567983517a3db8ae77d22aa3f7046f8d035",
+    "balcony-palm": "6a9b264ec99df8915686db98419f5ac64b356939e3d522cf55d0ac3746eefe7f",
+    "study-palm": "fc14c06af9599068a55cc62af6be7548b1f674f73e9915ee5c1c78f99e0116df"
+  },
+  "sourceGeometry": [
+    {
+      "id": "pond-balustrade",
+      "box": [
+        446,
+        428,
+        260,
+        220
+      ],
+      "z": 770,
+      "width": 260,
+      "height": 220
+    },
+    {
+      "id": "stair-lamp",
+      "box": [
+        642,
+        400,
+        76,
+        79
+      ],
+      "z": 780,
+      "width": 76,
+      "height": 79
+    },
+    {
+      "id": "balcony-palm",
+      "box": [
+        1036,
+        442,
+        83,
+        83
+      ],
+      "z": 790,
+      "width": 83,
+      "height": 83
+    },
+    {
+      "id": "study-balustrade",
+      "box": [
+        758,
+        434,
+        450,
+        162
+      ],
+      "z": 800,
+      "width": 450,
+      "height": 162
+    },
+    {
+      "id": "balcony-light",
+      "box": [
+        936,
+        451,
+        76,
+        79
+      ],
+      "z": 810,
+      "width": 76,
+      "height": 79
+    },
+    {
+      "id": "pond-frog",
+      "box": [
+        415,
+        579,
+        40,
+        36
+      ],
+      "z": 820,
+      "width": 40,
+      "height": 36
+    },
+    {
+      "id": "study-palm",
+      "box": [
+        818,
+        374,
+        52,
+        64
+      ],
+      "z": 830,
+      "width": 52,
+      "height": 64
+    }
+  ],
+  "fixedIds": [],
+  "sourceSHA": "6f472f8d4eabe54446fb458d4e7a439573eba8f26452d63569d46ec719e06cc8"
+}

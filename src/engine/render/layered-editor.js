@@ -68,7 +68,7 @@ const registerSurface=createSceneSurfaceRegistry({stage,lookup:$,visuals,default
  splitPond,cropFallBody,lazyContext,holdSurface,requestRepaint:clock.invalidate,effects:runtimeOptions.effects,directComposites:!!sceneV2Profile(runtimeOptions.batch)?.directComposites&&runtimeOptions.gpu!=='1'});
 function sprite(id,label,box,draw,...args){
  const paint=registeredAuthoredSplit({id,draw,lookup:$,getContext:()=>g,setContext:ctx=>{g=ctx},
-  diagnostic:['study-bodies','library-bodies','greenhouse-bodies','static-atlas'].includes(runtimeOptions.measure),effectRoute:runtimeOptions.surface==='offline-static-effects'});
+  diagnostic:['study-bodies','library-bodies','greenhouse-bodies','static-atlas','static-atlas-world','terrace-bodies'].includes(runtimeOptions.measure),effectRoute:runtimeOptions.surface==='offline-static-effects'});
  return registerSurface(id,label,box,paint,...args);
 }
 function oval(x,y,w,h,fill,stroke=null,l=1){
@@ -357,6 +357,7 @@ stage.addEventListener('click',e=>{
  if(time-hit.at<returnTime)return;
  if(hit.id==='orrery')observatory.activateOrrery(time);
  hit.at=time;hit.settled=false;
+ if(runtimeOptions.measure==="static-atlas-world")stage.staticAtlasLastInteraction={id:hit.id,time:performance.now()};
  if(libraryIds.includes(hit.id))for(const id of libraryIds)toggleShelf(id,time);
  else toggleShelf(hit.id,time)}
 });

@@ -4,13 +4,13 @@ from PIL import Image
 from pathlib import Path
 
 def verify_static_body_atlases(root):
-    for room in ('library','greenhouse'):
+    for room in ('library','greenhouse','study','workshop','terrace'):
         folder=root/'assets/layered/static-body-atlas'
         spec=json.loads((folder/(room+'.json')).read_text())
         media=folder/(room+'.webp')
         assert hashlib.sha256(media.read_bytes()).hexdigest()==spec['sha256'],room
-        assert hashlib.sha256((root/'src/rooms'/room/(room+'.js')).read_bytes()).hexdigest()==spec['sourceSHA'],room
-        descriptor=(root/'src/rooms'/room/(room+'-static-effect-presentation.js')).read_text()
+        assert hashlib.sha256((root/'src/rooms'/('architecture' if room=='terrace' else room)/(room+'.js')).read_bytes()).hexdigest()==spec['sourceSHA'],room
+        descriptor=(root/'src/rooms'/('architecture' if room=='terrace' else room)/(room+('-static-effect-presentation.js' if room in ('library','greenhouse') else '-viewport-atlas.js'))).read_text()
         assert json.loads(descriptor.split('const atlas=',1)[1].split(';\n',1)[0])==spec,room
         rows={x['id']:x for x in spec['sourceGeometry']}
         assert len(rows)==len(spec['sourceGeometry'])
