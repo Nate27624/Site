@@ -63,3 +63,36 @@ tests whether the option improves or regresses the primary device class.
 Use measured startup/copy and presentation behavior before choosing a
 general policy; simply forcing CPU for all browsers without evidence
 would be premature. No deployment.
+
+## Follow-up: responsive fix and Windows policy A/B
+
+The orientation correction produced exact staged revision `a1c61af55c33`.
+All 14 explicit-CPU WebKit viewport/cache visits passed despite deliberately
+suppressing window resize event delivery (including portrait/landscape
+round trips). The revised default Chromium route separately passed all 14
+Linux and 14 Windows visits. A repeated WebKit copy probe confirmed first
+375×223 unhinted copy 540ms vs CPU 1ms. Native WebKit default remains
+unresolved unless backing is selected; macOS hosted jobs still queued.
+
+The [same-build Windows Chrome policy A/B](https://github.com/Nate27624/Site/actions/runs/52036470050)
+completed all eight visits on Windows Server 2025 / Chrome 159.0.8154.113,
+Microsoft Basic Render Driver, software compositing and Canvas2D (not Intel
+hardware). Both artifacts had the same `ff01d6c0c9ad` JS/CSS hashes.
+All six checked interactions passed on every visit.
+
+| Backing / cache | Median ready ms | Moving FPS | Idle FPS | Idle p95 ms |
+|---|---:|---:|---:|---:|
+| native cold | 1074.05 | 59.84 | 59.09 | 21.40 |
+| native warm | 891.65 | 60.04 | 46.84 | 48.64 |
+| CPU cold | 1090.45 | 60.00 | 47.06 | 47.13 |
+| CPU warm | 901.30 | 60.02 | 47.14 | 47.26 |
+
+The CPU option did not improve Windows warm idle and materially regressed
+cold idle. The 375×223 unhinted copy diagnostic on this same Chrome was
+0.6–0.8ms versus CPU 0.6–0.9ms; no WebKit-like transfer stall. Do not
+force CPU globally. A separate adaptive preview experiment selects the
+already tested CPU policy only for the observed incomplete context
+attribute signature; all other browsers retain native backing. One
+preview URL and one renderer, no separate OS products. This is an
+experimental capability policy pending cross-browser and physical
+performance verification, not a live change.
