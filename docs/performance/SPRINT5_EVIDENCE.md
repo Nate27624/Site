@@ -758,3 +758,13 @@ candidate as a conservative test option and this table variant as an
 isolated, staged-qualified experiment pending further evidence;
 neither is a physical Windows certification.
 Raw `results/retained-table-light-fixed-input-20261227.json`.
+
+Enhanced fixed-input replay for three fresh pairs accounts for all
+120 source events per arm. CPU parent→table candidate median
+delivered callbacks23→20, coalesced source-event p95428→473ms
+(two of three worsen), latest event p9544→49ms, callback
+p95517→533ms and drained draws34→37. This is mixed; keep isolated
+rather than make the table variant the preferred ordinary-use test,
+despite exact local native pixels and earlier synchronous-travel
+movement gains. No physical Windows assertion. Raw
+`results/retained-table-light-coalesced-fixed-20261227.json`.
