@@ -1,6 +1,6 @@
 import {packAtlas} from './atlas-pack.js';
 import {canvas2D} from '../canvas-context.js';
-import {sceneOrder} from './retained-scene.js';
+import {sceneOrder,normalizeDirtyRect} from './retained-scene.js';
 
 // One texture atlas and one ordered GPU draw for the entire migrated
 // scene. Authoring sources upload only when their paint revision changes.
@@ -172,12 +172,13 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
  try{
   const limit=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE));
   const initialRecords=registry.gpuRecords??registry.records;
-  const required=initialRecords.filter(r=>r.visible||(r.element.tagName==='CANVAS'&&(!r.root||r.registered)));
+  const kindOf=r=>r.sourceKind??r.element.tagName;
+  const required=initialRecords.filter(r=>r.visible||(kindOf(r)==='CANVAS'&&(!r.root||r.registered)));
   const sizes=new Map(required.map(r=>{
    // Static texture resolution follows the low-res scene, not the
    // original artwork's high-resolution image. Dynamic authoring canvases
    // retain their native pixels to avoid a resample on each revision.
-   const staticSource=r.element.tagName==='IMG'||(r.root&&!r.registered)||r.element.dataset.kitchenPart==='gateway-stonework';
+   const staticSource=kindOf(r)==='IMG'||(r.root&&!r.registered)||r.element.dataset?.kitchenPart==='gateway-stonework';
    const [x0,y0,x1,y1,x2,y2]=r.geometry;
    const w=!sharpGpu&&staticSource&&r.visible?Math.min(r.w,Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)))):r.w;
    const h=!sharpGpu&&staticSource&&r.visible?Math.min(r.h,Math.max(1,Math.ceil(Math.hypot(x2-x0,y2-y0)))):r.h;
@@ -210,7 +211,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
   gl.clearColor(0,0,0,0);
   if(gl.getError()!==gl.NO_ERROR)throw Error('GL atlas initialization');setupPhases.bindingsMs=performance.now()-bindingsStart;
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();onLost();});
-  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedVertices(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,vertexCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null;
+  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedVertices(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,vertexCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null,externalSupported=null;
   function upload(r,dirty=null){
    const slot=packed.slots.get(r.textureId??r.id);
    if(!slot||!r.visible||revisions.get(r.textureId??r.id)===r.revision)return false;
@@ -238,6 +239,19 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
    gl.texSubImage2D(gl.TEXTURE_2D,0,slot.x,slot.y,gl.RGBA,gl.UNSIGNED_BYTE,source);
    revisions.set(r.textureId??r.id,r.revision);return slot.width*slot.height;
   }
+  // Explicit, already-cropped texture sources for a future asynchronous
+  // producer. The same atlas receives all regions of a revision before the
+  // next draw; no DOM source, readback, or alternate renderer is required.
+  function publishExternalPatches(r,patches){
+   const key=r.textureId??r.id,slot=packed.slots.get(key),prior=revisions.get(key);
+   if(externalSupported===false||!sharpGpu||!slot||slot.width!==r.w||slot.height!==r.h||prior===undefined||r.revision<=prior||!Array.isArray(patches)||!patches.length)throw Error('Invalid external texture revision');
+   const parts=patches.map(({rect,source})=>({rect:normalizeDirtyRect(rect,r.w,r.h),source}));
+   if(parts.some(p=>!p.rect||p.source?.width!==p.rect[2]||p.source?.height!==p.rect[3]))throw Error('Invalid external texture patch bounds');
+   gl.bindTexture(gl.TEXTURE_2D,tex);let pixels=0;
+   for(const {rect:[x,y,w,h],source} of parts){gl.texSubImage2D(gl.TEXTURE_2D,0,slot.x+x,slot.y+y,gl.RGBA,gl.UNSIGNED_BYTE,source);pixels+=w*h;}
+   if(externalSupported===null){externalSupported=gl.getError()===gl.NO_ERROR;if(!externalSupported)throw Error('External texture patch upload failed');}
+   revisions.set(key,r.revision);return {uploads:parts.length,uploadPixels:pixels};
+  }
   return {
    kind:'webgl2',atlasPixels:packed.area,atlasMembers:sizes.size,setupPhases:()=>({...setupPhases}),
    needsRebuild:()=>(registry.gpuRecords??registry.records).some(r=>r.visible&&!packed.slots.has(r.textureId??r.id)),
@@ -252,6 +266,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     return primed===initialRecords.length;
    },
    progress:()=>({loaded:primed,total:initialRecords.length}),
+   publishExternalPatches,
    retainedStats:()=>({vertexBytes,vertexAllocations,vertexUpdates,vertices:vertexCount,partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
    render(){
     if(gl.isContextLost())throw Error('GL context lost');

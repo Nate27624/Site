@@ -1,0 +1,226 @@
+{
+  "softwareGL": true,
+  "durationMs": 6000,
+  "rows": [
+    {
+      "round": 1,
+      "mode": "main",
+      "hostMoves": 84,
+      "errors": [],
+      "result": {
+        "mode": "main",
+        "setupMs": 282.90000000037253,
+        "setupGaps": {
+          "median": 16.669999999999987,
+          "p95": 150.00000000000003,
+          "max": 150.00000000000003,
+          "count": 3
+        },
+        "runElapsed": 6004.0999999996275,
+        "attempted": 150,
+        "applied": 150,
+        "dropped": 0,
+        "expectedPixels": 357055,
+        "pixelsPerApplied": 357055,
+        "callbacks": {
+          "median": 33.30000000000018,
+          "p95": 83.39999999999964,
+          "max": 133.20000000000027,
+          "count": 150
+        },
+        "mainSubmit": {
+          "median": 0.5,
+          "p95": 4.200000001117587,
+          "max": 99.09999999962747,
+          "count": 150
+        },
+        "snapshot": null,
+        "workerSubmit": null,
+        "inputDelay": {
+          "median": 21.800000000745058,
+          "p95": 55.5,
+          "max": 120.29999999888241,
+          "count": 84
+        },
+        "longTasks": [
+          {
+            "start": 118.09999999962747,
+            "duration": 158
+          },
+          {
+            "start": 280,
+            "duration": 121
+          },
+          {
+            "start": 401.7999999988824,
+            "duration": 52
+          },
+          {
+            "start": 1754.5,
+            "duration": 95
+          },
+          {
+            "start": 5279.799999998882,
+            "duration": 107
+          }
+        ],
+        "error": null
+      }
+    },
+    {
+      "round": 1,
+      "mode": "worker",
+      "hostMoves": 89,
+      "errors": [],
+      "result": {
+        "mode": "worker",
+        "setupMs": 68.80000000074506,
+        "setupGaps": {
+          "median": 16.60000000000001,
+          "p95": 16.699999999999996,
+          "max": 16.699999999999996,
+          "count": 4
+        },
+        "runElapsed": 6038.799999998882,
+        "attempted": 207,
+        "applied": 198,
+        "dropped": 9,
+        "expectedPixels": 357055,
+        "pixelsPerApplied": 357055,
+        "callbacks": {
+          "median": 16.69999999999999,
+          "p95": 66.69999999999982,
+          "max": 699.9000000000001,
+          "count": 207
+        },
+        "mainSubmit": null,
+        "snapshot": {
+          "median": 0.5,
+          "p95": 1,
+          "max": 4.099999999627471,
+          "count": 198
+        },
+        "workerSubmit": {
+          "median": 0.2000000011175871,
+          "p95": 1,
+          "max": 90,
+          "count": 198
+        },
+        "inputDelay": {
+          "median": 13.800000000745058,
+          "p95": 70.89999999850988,
+          "max": 748.2000000011176,
+          "count": 87
+        },
+        "longTasks": [],
+        "error": null
+      }
+    },
+    {
+      "round": 2,
+      "mode": "worker",
+      "hostMoves": 85,
+      "errors": [],
+      "result": {
+        "mode": "worker",
+        "setupMs": 62.100000001490116,
+        "setupGaps": {
+          "median": 16.700000000000003,
+          "p95": 16.734,
+          "max": 16.734,
+          "count": 4
+        },
+        "runElapsed": 6009.5,
+        "attempted": 198,
+        "applied": 189,
+        "dropped": 9,
+        "expectedPixels": 357055,
+        "pixelsPerApplied": 357055,
+        "callbacks": {
+          "median": 16.699999999999818,
+          "p95": 83.39999999999998,
+          "max": 733.3,
+          "count": 198
+        },
+        "mainSubmit": null,
+        "snapshot": {
+          "median": 0.599999999627471,
+          "p95": 1.900000000372529,
+          "max": 5.400000000372529,
+          "count": 189
+        },
+        "workerSubmit": {
+          "median": 0.2000000011175871,
+          "p95": 1.900000000372529,
+          "max": 101,
+          "count": 189
+        },
+        "inputDelay": {
+          "median": 15,
+          "p95": 81.5,
+          "max": 785.5999999996275,
+          "count": 83
+        },
+        "longTasks": [],
+        "error": null
+      }
+    },
+    {
+      "round": 2,
+      "mode": "main",
+      "hostMoves": 93,
+      "errors": [],
+      "result": {
+        "mode": "main",
+        "setupMs": 74.69999999925494,
+        "setupGaps": {
+          "median": 16.700000000000003,
+          "p95": 50,
+          "max": 50,
+          "count": 3
+        },
+        "runElapsed": 6001.60000000149,
+        "attempted": 182,
+        "applied": 182,
+        "dropped": 0,
+        "expectedPixels": 357055,
+        "pixelsPerApplied": 357055,
+        "callbacks": {
+          "median": 33.30000000000018,
+          "p95": 50,
+          "max": 83.39999999999964,
+          "count": 182
+        },
+        "mainSubmit": {
+          "median": 0.5,
+          "p95": 3.700000001117587,
+          "max": 84.20000000111759,
+          "count": 182
+        },
+        "snapshot": null,
+        "workerSubmit": null,
+        "inputDelay": {
+          "median": 22.399999998509884,
+          "p95": 41,
+          "max": 123.69999999925494,
+          "count": 91
+        },
+        "longTasks": [
+          {
+            "start": 68.59999999962747,
+            "duration": 52
+          },
+          {
+            "start": 4051.699999999255,
+            "duration": 85
+          },
+          {
+            "start": 5062.5999999996275,
+            "duration": 52
+          }
+        ],
+        "error": null
+      }
+    }
+  ]
+}

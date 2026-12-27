@@ -31,6 +31,10 @@ try:
           result.partial=px(21,11);result.neighbor=px(15,10);result.uploadPixels=update.uploadPixels;result.retained=renderer.retainedStats();
           brush.fillStyle='rgb(40,80,225)';brush.fillRect(4,3,3,2);brush.fillRect(16,40,2,3);rail.revision++;retained.textureChanged(rail,[[4,3,3,2],[16,40,2,3]]);const multi=renderer.render();
           result.multi=[px(15,9),px(27,46),px(20,15)];result.multiUploadPixels=multi.uploadPixels;result.multiPartialUploads=renderer.retainedStats().partialUploads;
+          const patchRect=[8,40,3,3];brush.fillStyle='#ff9900';brush.fillRect(...patchRect);const bitmap=await createImageBitmap(rail.element,...patchRect,{premultiplyAlpha:'premultiply'});rail.revision++;
+          const external=renderer.publishExternalPatches(rail,[{rect:patchRect,source:bitmap}]);renderer.render();result.external=px(19,46);result.externalNeighbor=px(15,10);result.externalPixels=external.uploadPixels;bitmap.close();
+          rail.revision++;try{renderer.publishExternalPatches(rail,[{rect:[99,99,2,2],source:bitmap}]);result.badPatch=false;}catch{result.badPatch=true;}
+
           renderer.dispose();return result;
         }""")
         assert 'error' not in result,result
@@ -41,5 +45,6 @@ try:
         assert result['newClip']==[0,0,0,0] and result['preserved']==result['inside'] and result['retained']['vertexAllocations']==1 and result['retained']['vertexUpdates']==1,result
         assert result['partial']==[15,190,75,255] and result['neighbor']==result['inside'] and result['uploadPixels']==16 and result['retained']['partialUploads']==1,result
         assert result['multi'][0]==[40,80,225,255] and result['multi'][1]==[40,80,225,255] and result['multi'][2]==result['inside'] and result['multiUploadPixels']==12 and result['multiPartialUploads']==3,result
+        assert result['external']==[255,153,0,255] and result['externalNeighbor']==result['inside'] and result['externalPixels']==9 and result['badPatch'],result
         browser.close();print('Actual GL pixels: masked ramp, clipped rail and in-order receiver shading:',result)
 finally:server.shutdown();server.server_close()

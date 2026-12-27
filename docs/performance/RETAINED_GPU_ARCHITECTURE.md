@@ -746,3 +746,37 @@ prefilter or sacrifice the original high-frequency art for atlas savings.
 Keep original source pixels and the proven CSS-pixel placement. No runtime
 change. Development probe and raw nine-case records in
 `probe_static_minification.py` and `retained-minification-rejected-20261227.json`.
+
+## GPU completion pacing: a more promising first step than worker migration
+
+The development-only representative atlas batch uses the **same existing
+backend** on main or worker, 2203×1134 output, 15 source canvases, 357,055
+dirty texture pixels per accepted draw, and a simulated pointer plus trusted
+host mouse events. A generic explicit source-kind descriptor and validated
+cropped bitmap revision API lets the worker submit the same pixels without
+CPU readback or a second rendering implementation. Tiny real GL verifies
+an exact external 9-pixel patch, untouched neighbor, and rejected invalid
+revision/bounds. The production presentation does not call that API yet.
+
+Two alternating 6 s runs per mode, software GL only. Without GPU completion
+backpressure, worker main callback median improved 33.3→16.7 ms, main long
+tasks disappeared, and accepted draw throughput increased ~27.7→32.2/sec.
+But worker callback/input tails worsened severely (max gaps ~700 ms and
+input p95 ~76 ms versus ~48 ms main). One JS message in flight is not one
+GPU frame in flight: command submission may outpace actual completion.
+
+A nonblocking WebGL fence allows input/animation clocks to continue while
+not adding another world draw until the prior commands have completed.
+On the same representative batch, main fence reduced callback p95 from
+~66.7 to **16.7 ms** and input p95 ~48→18.7 ms, with ~22.8 completed world
+draws/sec rather than ~27.7 submissions/sec. Fenced worker also achieved
+~16.7 ms callback p95 and ~16.3 ms input p95, but only ~18.7 completed world
+draws/sec. Fences confirm GPU command completion, not actual compositor
+presentation. These are controlled synthetic workload observations; real
+Intel device behavior is unknown. First test a bounded nonblocking main GPU
+fence on the full retained candidate, preserving a single renderer and
+responsive native pointer; don't rush a production worker migration.
+
+Reproduce the representative experiment with `tools/probe_worker_batch.py`
+(and `--fence`); exact raw results in `retained-worker-batch-20261227.json`
+and `retained-worker-fence-batch-20261227.json`.
