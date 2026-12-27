@@ -14,8 +14,8 @@ p.add_argument("--output", type=Path, required=True)
 a = p.parse_args()
 root = Path(__file__).resolve().parents[1]
 commit = subprocess.check_output(["git", "rev-parse", a.commit], cwd=root, text=True).strip()
-if not 2500000 <= a.max_pixels <= 8000000:
-    p.error("test budgets only: 2.5M–8M")
+if not 1600000 <= a.max_pixels <= 8000000:
+    p.error("test budgets only: 1.6M–8M")
 with TemporaryDirectory(prefix="realm-quality-raster-lab-", dir=root.parent) as temp:
     work = Path(temp)
     archive = subprocess.check_output(["git", "archive", commit], cwd=root)

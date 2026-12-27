@@ -1,0 +1,578 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "9e637e1a0b70",
+      "main": "src/app/main.9e637e1a0b70.js",
+      "style": "src/styles/site.9e637e1a0b70.css",
+      "main_sha256": "4cc3aa4ddc7e05aee0d5e76e9fdb6c3422f746e0a2633f2cd2844bb304cfe89d",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "98ee5fb11dcf",
+      "main": "src/app/main.98ee5fb11dcf.js",
+      "style": "src/styles/site.98ee5fb11dcf.css",
+      "main_sha256": "cd96d8dc834b310c54a19a85a2cb9477b60827d05e4fa494759ec59c9aa27ad4",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "softwareGL": true,
+  "viewport": [
+    1536,
+    791
+  ],
+  "dpr": 2.5,
+  "sourceBacking": "scene",
+  "samples": [
+    {
+      "gpuReady": 9262.5,
+      "scenePainted": 6360.40000000014,
+      "kitchen": 2629.3000000000466,
+      "active": true,
+      "failure": null,
+      "modes": {},
+      "reads": [
+        {
+          "key": "114,54:0,0,114,54",
+          "ms": 674.9000000001397,
+          "at": 240.69999999995343
+        },
+        {
+          "key": "350,240:0,0,350,240",
+          "ms": 22.4000000001397,
+          "at": 917.1999999999534
+        },
+        {
+          "key": "46,8:0,0,46,8",
+          "ms": 597.8000000000466,
+          "at": 2644.3000000000466
+        },
+        {
+          "key": "101,71:0,0,101,71",
+          "ms": 712.9000000001397,
+          "at": 3379.5
+        },
+        {
+          "key": "68,90:0,40,68,50",
+          "ms": 42.10000000009313,
+          "at": 4094
+        },
+        {
+          "key": "181,171:0,128,70,43",
+          "ms": 474.80000000004657,
+          "at": 4186.699999999953
+        },
+        {
+          "key": "124,91:0,0,124,91",
+          "ms": 1080.9000000001397,
+          "at": 4939
+        }
+      ],
+      "hot": {
+        "garden-trail": 1082.6000000000931,
+        "garden-vines": 759.5999999998603,
+        "media-console": 475.89999999990687,
+        "observatory-rail": 603.6999999999534,
+        "dome-crown": 309.5
+      },
+      "worstGap": 1999.9999999999998,
+      "p95Gap": 783.3000000000002,
+      "longestTask": 1094,
+      "trial": 1,
+      "artifact": "baseline",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReady": 4323.8,
+      "scenePainted": 1944.5,
+      "kitchen": 784.6000000000931,
+      "active": true,
+      "failure": null,
+      "modes": {},
+      "reads": [
+        {
+          "key": "114,54:0,0,114,54",
+          "ms": 216.9000000001397,
+          "at": 121.89999999990687
+        },
+        {
+          "key": "350,240:0,0,350,240",
+          "ms": 4.7999999998137355,
+          "at": 340.10000000009313
+        },
+        {
+          "key": "46,8:0,0,46,8",
+          "ms": 161.39999999990687,
+          "at": 456.80000000004657
+        },
+        {
+          "key": "101,71:0,0,101,71",
+          "ms": 173,
+          "at": 814.6000000000931
+        },
+        {
+          "key": "68,90:0,40,68,50",
+          "ms": 27.5,
+          "at": 989
+        },
+        {
+          "key": "181,171:0,128,70,43",
+          "ms": 22.899999999906868,
+          "at": 1312.5
+        },
+        {
+          "key": "124,91:0,0,124,91",
+          "ms": 518.9000000001397,
+          "at": 1411.6999999999534
+        }
+      ],
+      "hot": {
+        "garden-trail": 520.2999999998137,
+        "garden-vines": 203.69999999995343,
+        "media-console": 23.5,
+        "observatory-rail": 162.89999999990687,
+        "dome-crown": 16.9000000001397
+      },
+      "worstGap": 516.7,
+      "p95Gap": 200,
+      "longestTask": 531,
+      "trial": 1,
+      "artifact": "baseline",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "gpuReady": 9686.6,
+      "scenePainted": 3959.600000000093,
+      "kitchen": 2168.6999999999534,
+      "active": true,
+      "failure": null,
+      "modes": {
+        "chart": "prepared-png",
+        "canopy": "prepared-png",
+        "rail-strip": "prepared-png",
+        "rail-posts": "prepared-png",
+        "garden-middle": "prepared-png",
+        "garden-corner": "prepared-png",
+        "media-console": "prepared-png",
+        "garden-trail": "prepared-png"
+      },
+      "reads": [],
+      "hot": {
+        "garden-trail": 0.4000000001396984,
+        "garden-vines": 1.1999999999534339,
+        "media-console": 3.1000000000931323,
+        "observatory-rail": 1.9000000001396984,
+        "dome-crown": 623
+      },
+      "worstGap": 1633.2999999999993,
+      "p95Gap": 716.5,
+      "longestTask": 1191,
+      "trial": 1,
+      "artifact": "candidate",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReady": 4586,
+      "scenePainted": 759.5,
+      "kitchen": 601.5,
+      "active": true,
+      "failure": null,
+      "modes": {
+        "chart": "prepared-png",
+        "canopy": "prepared-png",
+        "rail-strip": "prepared-png",
+        "rail-posts": "prepared-png",
+        "garden-middle": "prepared-png",
+        "garden-corner": "prepared-png",
+        "media-console": "prepared-png",
+        "garden-trail": "prepared-png"
+      },
+      "reads": [],
+      "hot": {
+        "garden-trail": 0.6999999999534339,
+        "garden-vines": 1,
+        "media-console": 0.30000000004656613,
+        "observatory-rail": 1,
+        "dome-crown": 197.80000000004657
+      },
+      "worstGap": 1316.6000000000001,
+      "p95Gap": 166.7,
+      "longestTask": 204,
+      "trial": 1,
+      "artifact": "candidate",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "gpuReady": 9552.7,
+      "scenePainted": 4326.699999999953,
+      "kitchen": 2506.6999999999534,
+      "active": true,
+      "failure": null,
+      "modes": {
+        "chart": "prepared-png",
+        "canopy": "prepared-png",
+        "rail-strip": "prepared-png",
+        "rail-posts": "prepared-png",
+        "garden-middle": "prepared-png",
+        "garden-corner": "prepared-png",
+        "media-console": "prepared-png",
+        "garden-trail": "prepared-png"
+      },
+      "reads": [],
+      "hot": {
+        "garden-trail": 0.30000000004656613,
+        "garden-vines": 1.5,
+        "media-console": 1.1999999999534339,
+        "observatory-rail": 1.6000000000931323,
+        "dome-crown": 1695.4000000001397
+      },
+      "worstGap": 1716.7,
+      "p95Gap": 400,
+      "longestTask": 1703,
+      "trial": 2,
+      "artifact": "candidate",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReady": 3828,
+      "scenePainted": 731.2000000001863,
+      "kitchen": 616,
+      "active": true,
+      "failure": null,
+      "modes": {
+        "chart": "prepared-png",
+        "canopy": "prepared-png",
+        "rail-strip": "prepared-png",
+        "rail-posts": "prepared-png",
+        "garden-middle": "prepared-png",
+        "garden-corner": "prepared-png",
+        "media-console": "prepared-png",
+        "garden-trail": "prepared-png"
+      },
+      "reads": [],
+      "hot": {
+        "garden-trail": 0.30000000004656613,
+        "garden-vines": 0.8000000000465661,
+        "media-console": 0.30000000004656613,
+        "observatory-rail": 1.3999999999068677,
+        "dome-crown": 124.9000000001397
+      },
+      "worstGap": 1350,
+      "p95Gap": 133.29999999999998,
+      "longestTask": 243,
+      "trial": 2,
+      "artifact": "candidate",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "gpuReady": 9624.4,
+      "scenePainted": 6345.699999999953,
+      "kitchen": 2512.7999999998137,
+      "active": true,
+      "failure": null,
+      "modes": {},
+      "reads": [
+        {
+          "key": "114,54:0,0,114,54",
+          "ms": 435.10000000009313,
+          "at": 265.79999999981374
+        },
+        {
+          "key": "350,240:0,0,350,240",
+          "ms": 20.4000000001397,
+          "at": 702.2999999998137
+        },
+        {
+          "key": "46,8:0,0,46,8",
+          "ms": 357.30000000004657,
+          "at": 960.8999999999069
+        },
+        {
+          "key": "46,8:0,0,46,8",
+          "ms": 523.5,
+          "at": 3123.7999999998137
+        },
+        {
+          "key": "101,71:0,0,101,71",
+          "ms": 45.9000000001397,
+          "at": 3648.7999999998137
+        },
+        {
+          "key": "68,90:0,40,68,50",
+          "ms": 33.300000000046566,
+          "at": 3696.0999999998603
+        },
+        {
+          "key": "181,171:0,128,70,43",
+          "ms": 608.8999999999069,
+          "at": 3981.6999999999534
+        },
+        {
+          "key": "124,91:0,0,124,91",
+          "ms": 1182.6999999999534,
+          "at": 4697.09999999986
+        }
+      ],
+      "hot": {
+        "garden-trail": 1184.1999999999534,
+        "garden-vines": 607.8000000000466,
+        "media-console": 609.8999999999069,
+        "observatory-rail": 360.5,
+        "dome-crown": 443.10000000009313
+      },
+      "worstGap": 1216.7,
+      "p95Gap": 616.7,
+      "longestTask": 1194,
+      "trial": 2,
+      "artifact": "baseline",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReady": 5322.6,
+      "scenePainted": 2527.5,
+      "kitchen": 906.0999999998603,
+      "active": true,
+      "failure": null,
+      "modes": {},
+      "reads": [
+        {
+          "key": "114,54:0,0,114,54",
+          "ms": 256.0999999998603,
+          "at": 190
+        },
+        {
+          "key": "350,240:0,0,350,240",
+          "ms": 11.100000000093132,
+          "at": 447.89999999990687
+        },
+        {
+          "key": "46,8:0,0,46,8",
+          "ms": 155.19999999995343,
+          "at": 1041.3999999999069
+        },
+        {
+          "key": "101,71:0,0,101,71",
+          "ms": 66.9000000001397,
+          "at": 1579.0999999998603
+        },
+        {
+          "key": "68,90:0,40,68,50",
+          "ms": 28,
+          "at": 1647.3999999999069
+        },
+        {
+          "key": "181,171:0,128,70,43",
+          "ms": 405.69999999995343,
+          "at": 1726.8999999999069
+        },
+        {
+          "key": "124,91:0,0,124,91",
+          "ms": 326.19999999995343,
+          "at": 2176.6999999999534
+        }
+      ],
+      "hot": {
+        "garden-trail": 328,
+        "garden-vines": 99.0999999998603,
+        "media-console": 406.80000000004657,
+        "observatory-rail": 158.10000000009313,
+        "dome-crown": 115.5999999998603
+      },
+      "worstGap": 416.70000000000005,
+      "p95Gap": 299.9000000000001,
+      "longestTask": 410,
+      "trial": 2,
+      "artifact": "baseline",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "gpuReady": 10492.4,
+      "scenePainted": 7050.399999999907,
+      "kitchen": 3297.399999999907,
+      "active": true,
+      "failure": null,
+      "modes": {},
+      "reads": [
+        {
+          "key": "114,54:0,0,114,54",
+          "ms": 767.1999999999534,
+          "at": 210.19999999995343
+        },
+        {
+          "key": "350,240:0,0,350,240",
+          "ms": 35.199999999953434,
+          "at": 996.6999999999534
+        },
+        {
+          "key": "46,8:0,0,46,8",
+          "ms": 488,
+          "at": 3308.5
+        },
+        {
+          "key": "101,71:0,0,101,71",
+          "ms": 786.6000000000931,
+          "at": 3966.899999999907
+        },
+        {
+          "key": "68,90:0,40,68,50",
+          "ms": 33,
+          "at": 4755.09999999986
+        },
+        {
+          "key": "181,171:0,128,70,43",
+          "ms": 647.8000000000466,
+          "at": 4831.09999999986
+        },
+        {
+          "key": "124,91:0,0,124,91",
+          "ms": 1464.3999999999069,
+          "at": 5551
+        }
+      ],
+      "hot": {
+        "garden-trail": 1466.8000000000466,
+        "garden-vines": 823.1999999999534,
+        "media-console": 648.8000000000466,
+        "observatory-rail": 493.60000000009313,
+        "dome-crown": 179.9000000001397
+      },
+      "worstGap": 2116.6000000000004,
+      "p95Gap": 850,
+      "longestTask": 1576,
+      "trial": 3,
+      "artifact": "baseline",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReady": 5986.1,
+      "scenePainted": 2352.2999999998137,
+      "kitchen": 829.2999999998137,
+      "active": true,
+      "failure": null,
+      "modes": {},
+      "reads": [
+        {
+          "key": "114,54:0,0,114,54",
+          "ms": 137.69999999995343,
+          "at": 155.89999999990687
+        },
+        {
+          "key": "350,240:0,0,350,240",
+          "ms": 2.800000000046566,
+          "at": 294.69999999995343
+        },
+        {
+          "key": "46,8:0,0,46,8",
+          "ms": 128.39999999990687,
+          "at": 419.69999999995343
+        },
+        {
+          "key": "101,71:0,0,101,71",
+          "ms": 471,
+          "at": 934.5999999998603
+        },
+        {
+          "key": "68,90:0,40,68,50",
+          "ms": 20.800000000046566,
+          "at": 1406.7999999998137
+        },
+        {
+          "key": "181,171:0,128,70,43",
+          "ms": 66.9000000001397,
+          "at": 1576.2999999998137
+        },
+        {
+          "key": "124,91:0,0,124,91",
+          "ms": 510.19999999995343,
+          "at": 1828.1999999999534
+        }
+      ],
+      "hot": {
+        "garden-trail": 512.1999999999534,
+        "garden-vines": 495.10000000009313,
+        "media-console": 67.39999999990687,
+        "observatory-rail": 132.89999999990687,
+        "dome-crown": 18.199999999953434
+      },
+      "worstGap": 533.3,
+      "p95Gap": 300,
+      "longestTask": 524,
+      "trial": 3,
+      "artifact": "baseline",
+      "cache": "warm",
+      "errors": []
+    },
+    {
+      "gpuReady": 8680.1,
+      "scenePainted": 3792.7000000001863,
+      "kitchen": 2131.4000000001397,
+      "active": true,
+      "failure": null,
+      "modes": {
+        "chart": "prepared-png",
+        "canopy": "prepared-png",
+        "rail-strip": "prepared-png",
+        "rail-posts": "prepared-png",
+        "garden-middle": "prepared-png",
+        "garden-corner": "prepared-png",
+        "media-console": "prepared-png",
+        "garden-trail": "prepared-png"
+      },
+      "reads": [],
+      "hot": {
+        "garden-trail": 0.4000000001396984,
+        "garden-vines": 1.5,
+        "media-console": 0.5,
+        "observatory-rail": 1.7000000001862645,
+        "dome-crown": 484
+      },
+      "worstGap": 1599.9,
+      "p95Gap": 383.3000000000002,
+      "longestTask": 1561,
+      "trial": 3,
+      "artifact": "candidate",
+      "cache": "cold",
+      "errors": []
+    },
+    {
+      "gpuReady": 3805.9,
+      "scenePainted": 682.8000000000466,
+      "kitchen": 533.8000000000466,
+      "active": true,
+      "failure": null,
+      "modes": {
+        "chart": "prepared-png",
+        "canopy": "prepared-png",
+        "rail-strip": "prepared-png",
+        "rail-posts": "prepared-png",
+        "garden-middle": "prepared-png",
+        "garden-corner": "prepared-png",
+        "media-console": "prepared-png",
+        "garden-trail": "prepared-png"
+      },
+      "reads": [],
+      "hot": {
+        "garden-trail": 0.30000000004656613,
+        "garden-vines": 1.1000000000931323,
+        "media-console": 0.39999999990686774,
+        "observatory-rail": 1,
+        "dome-crown": 150.69999999995343
+      },
+      "worstGap": 1316.6000000000001,
+      "p95Gap": 150,
+      "longestTask": 157,
+      "trial": 3,
+      "artifact": "candidate",
+      "cache": "warm",
+      "errors": []
+    }
+  ]
+}

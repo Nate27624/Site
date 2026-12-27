@@ -89,3 +89,18 @@ registered image load. An invalid-dimension prepared image must never
 reach that consumer, even while hidden. The missing and malformed
 prepared-image regression tests check both registered pixels and the
 resulting chair model, alongside the original native artwork.
+
+### Exact prepared source cutouts
+
+`assets/layered/prepared-cutouts/atlas.png` is a 512×464 lossless
+atlas of eight source-local cutouts from the original concept/accent
+art and registered rail textures. `prepared-cutout-art.js` owns the
+original paint algorithms and tile positions; `tools/bake_prepared_cutouts.py`
+bakes them with Chromium and verifies zero decoded channel differences
+per tile. Lossless recompression preserves full RGBA. The manifest binds
+the source files and exact PNG. Build-time verification rejects stale art.
+The runtime preloads one atlas, uses it only for matching canonical source
+images, and preserves native extraction if the prepared asset is missing,
+malformed, unavailable or deliberately disabled. The detail-route joined
+rail can use the original source rather than risk a noncanonical cache.
+No world-resolution decrease or animation-clock change.

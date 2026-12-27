@@ -526,3 +526,81 @@ improves in the isolated rotated source fixtures and actual closeups,
 with no consistent workload regression. Raw
 `results/retained-rotation-workload-20261227.json` and
 `results/retained-rotation-same-pose-20261227.json`.
+
+### Eight exact source cutouts, one offline atlas
+
+The largest remaining startup source readbacks were in chart/canopy,
+garden trail, middle/corner leaves, console foot correction and rail
+material strip. Prepared source-local art now uses one 512×464 PNG
+(315,635 bytes after exact recompression, 237,568 decoded pixels).
+All eight original tile RGBA roundtrip differences were zero. Exact
+reduced-motion room canvases matched the original independent staged
+baseline and deliberate missing-resource fallback in both light and
+detail; after the furniture readiness barrier the original observatory
+rail also matches exactly. Light targeted reads 7→0, detail retains
+the original one rail-strip read for noncanonical rail source. Explicit
+native mode remains intact. Rebuilt full kitchen rig and presentation
+pack after the rail material source change; all five content payloads
+were byte-identical, only generated provenance changed.
+
+Three counterbalanced cold/warm Windows-shaped software GL visits,
+both arms explicit scene backing; source candidate `98ee5fb11dcf`:
+
+| Median | baseline cold | prepared cold | baseline warm | prepared warm |
+| --- | ---: | ---: | ---: | ---: |
+| Scene painted | 6360ms | 3960ms | 2352ms | 731ms |
+| GPU active | 9624ms | 9553ms | 5323ms | 3828ms |
+| Kitchen presented | 2629ms | 2169ms | 829ms | 602ms |
+| Targeted synchronous reads | 3606ms | 0 | 1249ms | 0 |
+| p95 startup callback gap | 783ms | 400ms | 300ms | 150ms |
+| Worst startup callback gap | 2000ms | 1633ms | 517ms | 1317ms |
+| Longest main task | 1194ms | 1561ms | 524ms | 204ms |
+
+Scene paint 38% cold / 69% warm faster. The four specific room
+hotspots fall from hundreds/thousands of milliseconds to ~1ms; the
+new largest source readback is dome crown (310→623ms cold, 18→151ms
+warm). GPU-ready improvement is cold flat/warm good; worse warm
+largest callback gap remains an unresolved compositor/startup concern.
+This is not a Windows hardware readiness claim. Strong exact art and
+scene-readiness benefit supports continuing with the combined
+candidate, subject to full interaction and workload gates.
+
+Raw: `results/retained-prepared-cutouts-startup-20261227.json`.
+Source-only candidate was saved independently on
+`performance/prepared-cutouts-candidate` before integration.
+
+### Combined prepared startup art: keep isolated pending moving regression
+
+Combined runtime `5d023d8770bc` passed 71/71 unit, 17 real trusted
+interactions (scenario scene backing), full staged production smoke,
+four viewport/touch and actual context-loss recovery. Same pose scene
+backing mean 1.3601/255, >10 3.5004%, no strict visual pass.
+Three matched moving workload pairs, rotation-only baseline vs combined:
+median parked6.37→5.57 draws/s, moving5.79→5.49/s, callback p95
+500→517ms and moving trusted input p95 532→712ms. All hosted
+software-GL, not physical Windows. Two of three moving pairs slower.
+Despite excellent exact-source and early scene-ready gains, do not
+select combined as the clean default while moving tails regress.
+Preserve on isolated prepared-cutouts branch for follow-up.
+Hypothesis: prepared immutable Canvas2D tiles copied with default
+backing can incur avoidable cross-context transfer when consumed by
+CPU-friendly source canvases; test targeted CPU backing and the shifted
+dome crown readback independently, with exact native art proof.
+Raw `results/retained-prepared-cutouts-combined-workload-20261227.json`
+and `results/retained-prepared-cutouts-combined-pixels-20261227.json`.
+
+### Display-scale visual diagnostic with negative control
+
+Physical raw-pixel threshold remains unchanged. A complementary
+local luminance structure and edge-energy diagnostic at the actual
+CSS viewport reduces sensitivity to subpixel physical raster jitter.
+Combined 2.5M world: CSS mean 1.0323/255, blurred1px mean .4824,
+local luminance median .99875, fifth percentile .99137,
+median detail edge ratio .9215. Negative control same art and scene
+backing at 1.6M world: CSS mean1.4910, blurred .6127, fifth percentile
+.98444, detail edge ratio .8700. The lower budget measurably softens
+the detail, consistent with the earlier visually rejected build.
+Neither metric replaces human close-up judgment or releases the raw
+strict gate. Keep the sharper selected budget and user preferences.
+Raw `results/retained-display-scale-art-diagnostics-20261227.json`,
+reproduce with `tools/inspect_pose_quality.py` and isolated raster labs.
