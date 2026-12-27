@@ -1,3 +1,4 @@
+import {loadWorldBodySlices} from './shared-world-body-pack.js';
 import {registerEarlyStaticSource} from './early-static-source.js';
 import {assetUrl} from '../../app/asset-url.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
@@ -26,7 +27,7 @@ function createStaticEffectRegion(stage,descriptor){
  const members=new Set(rows.map(r=>r.el)),controls=new Set(rows.filter(r=>r.el.tabIndex>=0).map(r=>r.el));
  const byElement=new Map(rows.map(r=>[r.el,r]));
  const assetsFor=source=>byElement.has(source)&&(fixedIds.has(byElement.get(source).id)||bodyById.has(byElement.get(source).id));
- let deferAt=null,assets=null,loading=false,failed=null,presentation=null,readyAt=null,requestedAt=null,decodedAt=null,earlyInstalledAt=null,firstFixedSkipped=0,firstSplitSkipped=0;
+ let sheetRoute=null,deferAt=null,assets=null,loading=false,failed=null,presentation=null,readyAt=null,requestedAt=null,decodedAt=null,earlyInstalledAt=null,firstFixedSkipped=0,firstSplitSkipped=0;
  let installs=0,frames=0,draws=0,corrections=0,dirtyPixels=0,fullFrames=0,sourcePaints=0,correctedPixels=0,staticImageInstalls=0;
  const allowed=eligible=>eligible&&!controls.has(document.activeElement);
  const key=el=>['left','top','width','height','transform','transformOrigin','zIndex','opacity','display','filter','mixBlendMode','rotate','scale','translate','clipPath','maskImage'].map(k=>el.style[k]).join('|');
@@ -50,7 +51,12 @@ function createStaticEffectRegion(stage,descriptor){
   if(loading||assets||failed)return;
   loading=true;requestedAt=performance.now();
   if(atlas){
-   (async()=>{const im=new Image();im.src=assetUrl(atlas.url);await im.decode();
+   (async()=>{
+    if(runtimeOptions.measure==='static-atlas-early-world'&&runtimeOptions.debug!=='individual-static-pack'){
+     try{const slices=await loadWorldBodySlices(atlas);sheetRoute='global';return slices;}
+     catch{sheetRoute='individual-fallback';}
+    }else sheetRoute='individual';
+    const im=new Image();im.src=assetUrl(atlas.url);await im.decode();
     if(im.naturalWidth!==atlas.size[0]||im.naturalHeight!==atlas.size[1])throw Error("Static atlas dimensions");
     const slices=new Map();
     // Crop independent sprites concurrently rather than placing dozens of
@@ -267,7 +273,7 @@ function createStaticEffectRegion(stage,descriptor){
  }
 
  function invalidate(){if(presentation)restore();else readyAt=null;}
- const stats=()=>({members:presentation?rows.length:0,controllers:presentation?.controllers.length??0,commands:presentation?.commands.length??0,assets:assets?.size??0,frames,draws,corrections,dirtyPixels,correctedPixels,sourcePaints,fullFrames,installs,staticImageInstalls,atlas:!!atlas,direct,earlyInstalledAt,requestedAt,decodedAt,firstFixedSkipped,firstSplitSkipped,deferAt,presentedSurfaces:presentation?(direct?1+presentation.commands.length:2):0,failed,bounds:presentation?.bounds??null});
+ const stats=()=>({members:presentation?rows.length:0,controllers:presentation?.controllers.length??0,commands:presentation?.commands.length??0,assets:assets?.size??0,frames,draws,corrections,dirtyPixels,correctedPixels,sourcePaints,fullFrames,installs,staticImageInstalls,atlas:!!atlas,direct,earlyInstalledAt,requestedAt,decodedAt,firstFixedSkipped,firstSplitSkipped,deferAt,sheetRoute,presentedSurfaces:presentation?(direct?1+presentation.commands.length:2):0,failed,bounds:presentation?.bounds??null});
  stage[id+'StaticEffectsStats']=stats;
  stage[id+'StaticEffectsInspectNative']=()=>fail('diagnostic native inspection');
  if(runtimeOptions.measure==='workshop-bodies'||runtimeOptions.measure==='study-bodies'||runtimeOptions.measure==='static-atlas')stage[id+'StaticEffectsFullPaintProof']=()=>{if(!presentation)throw Error('Immutable effects inactive');draw(presentation,null);};
