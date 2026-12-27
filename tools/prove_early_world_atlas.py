@@ -9,7 +9,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 from renderer_acceptance import artifact,server_for
 p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True);a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
-info=artifact(a.root);assert info['revision']=='0ab400d0ec90',info
+info=artifact(a.root);assert info['revision']=='7fc76bdf14a8',info
 server=server_for(a.root.resolve())
 query='view=full&render=light&input=frame&kitchenMasonry=baked&batch=scene-v2-sharp-gpu-composite&canvas2d=scene&kitchenComposite=flat&surface=offline-static-effects'
 result={'artifact':info,'os':platform.platform(),'physicalDeviceVerified':False,'samples':[]}
@@ -20,8 +20,13 @@ def run(browser,shape,w,h,dpr,mode,cache,ctx,page):
  row={'shape':shape,'mode':mode,'cache':cache,'errors':errors}
  try:
   page.goto(f'http://127.0.0.1:{server.server_port}/?{query}'+('&measure=static-atlas-early-world&kitchenPresent=early-native-source' if mode=='early' else '&measure=static-atlas-direct'),wait_until='domcontentloaded',timeout=120000)
-  page.mouse.move(w*.42,h*.66)
-  page.wait_for_function("window.firstAtlasPointerVisible!=null",timeout=15000)
+  # Ordinary continuous pointer motion during startup, rather than a lone
+  # event before the avatar's listeners are initialized.
+  for i in range(100):
+   page.mouse.move(w*(.40+(i%7)*.007),h*(.63+(i%5)*.006))
+   if page.evaluate("window.firstAtlasPointerVisible!=null"):break
+   page.wait_for_timeout(50)
+  page.wait_for_function("window.firstAtlasPointerVisible!=null",timeout=8000)
   page.wait_for_function("()=>{const s=document.querySelector('#layered-stage');return s?.dataset.scenePainted==='true'&&['active','native-fallback'].includes(s.dataset.sceneV2)}",timeout=90000)
   initial=page.evaluate(state)
   if initial['mode']=='native-fallback':

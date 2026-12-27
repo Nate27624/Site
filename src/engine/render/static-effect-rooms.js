@@ -279,7 +279,7 @@ export function installStaticEffectRooms(stage,descriptors){
  for(const region of regions)for(const source of region.members){if(owner.has(source))throw Error('Static region source has two owners');owner.set(source,region);}
  let lastInput=-Infinity;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const early=runtimeOptions.measure==='static-atlas-early';
+ const early=['static-atlas-early','static-atlas-early-world'].includes(runtimeOptions.measure);
  const nativeEligible=()=>stage.dataset.sceneV2==='native-fallback'&&!!stage.sceneV2Stats?.().failure&&!stage.classList.contains('layout-editing')&&!reduced.matches&&innerWidth>=900&&!document.hidden;
  const earlyReady=()=>early&&nativeEligible()&&stage.dataset.foundation==='raw'&&!!stage.querySelector('#layered-house')?.naturalWidth&&stage.dataset.scenePainted!=='true';
  const eligible=()=>nativeEligible()&&(early&&stage.dataset.foundation==='raw'||stage.dataset.scenePainted==='true'&&stage.dataset.kitchenPresentation==='settled');
