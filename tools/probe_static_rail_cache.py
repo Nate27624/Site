@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for,artifact
 
 p=argparse.ArgumentParser(description=__doc__)
-p.add_argument("--root",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--tiles",type=Path,required=True)
+p.add_argument("--root",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--tiles",type=Path,required=True);p.add_argument("--profile",choices=("light","detail","both"),default="both")
 a=p.parse_args();server=server_for(a.root.resolve());result={"artifact":artifact(a.root),"samples":[]};canonical={}
 INIT="""(()=>{const draw=CanvasRenderingContext2D.prototype.drawImage,seen=new WeakSet(),rows=window.staticRailCapture={garden:[],observatory:[]};
 const specs={garden:[766,354,1205,258,383,177],observatory:[624,180,543,193,312,90]};
@@ -32,12 +32,12 @@ try:
  with sync_playwright() as pw:
   b=pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
   for w,h,dpr in [(1536,791,2.5),(709,775,2)]:
-   for profile in ("light","detail"):
+   for profile in (("light","detail") if a.profile=="both" else (a.profile,)):
     page=b.new_page(viewport={"width":w,"height":h},device_scale_factor=dpr,reduced_motion="reduce");page.add_init_script(INIT)
     errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
     page.goto(f"http://127.0.0.1:{server.server_port}/?view=full&render={profile}&canvas2d=scene&input=frame&debug=1",wait_until="domcontentloaded",timeout=120000)
     page.wait_for_function("""()=>{const s=document.querySelector('#layered-stage');return s?.dataset.scenePainted==='true'&&staticRailCapture.garden.length&&staticRailCapture.observatory.length}""",timeout=120000)
-    page.wait_for_timeout(250);data=page.evaluate("""()=>({rows:staticRailCapture,modes:document.querySelector('#layered-stage').preparedCutoutStats?.()??{}})""")
+    page.wait_for_timeout(250);data=page.evaluate("""()=>({rows:staticRailCapture,modes:document.querySelector('#layered-stage').preparedCutoutStats?.()??{},sources:[document.querySelector('#layered-stair-rail-left').currentSrc,document.querySelector('#layered-stair-rail-right').currentSrc]})""")
     for name,rows in data["rows"].items():
      for row in rows:
       raw=base64.b64decode(row.pop("bytes"));assert len(raw)==row["size"][0]*row["size"][1]*4

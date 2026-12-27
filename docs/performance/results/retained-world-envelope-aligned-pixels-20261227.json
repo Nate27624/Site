@@ -1,0 +1,367 @@
+{
+  "artifact": {
+    "revision": "008198714929",
+    "main": "src/app/main.008198714929.js",
+    "style": "src/styles/site.008198714929.css",
+    "main_sha256": "c77a6c3191235b93a6cf160fc00dd51a6a21890bb590b1ffc9692c7da3934903",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "softwareGL": true,
+  "samples": [
+    {
+      "shape": "windows",
+      "capture": [
+        3840,
+        1978
+      ],
+      "full": {
+        "active": true,
+        "full": [
+          2203,
+          1134
+        ],
+        "envelope": null,
+        "disabled": false,
+        "guardFallbacks": 0,
+        "canvas": [
+          2203,
+          1134
+        ],
+        "canvasCSS": {
+          "x": 0,
+          "y": 0,
+          "width": 1536,
+          "height": 791,
+          "top": 0,
+          "right": 1536,
+          "bottom": 791,
+          "left": 0
+        },
+        "graphPrepares": 1
+      },
+      "crop": {
+        "active": true,
+        "full": [
+          2203,
+          1134
+        ],
+        "envelope": null,
+        "disabled": false,
+        "guardFallbacks": 0,
+        "canvas": [
+          2203,
+          1134
+        ],
+        "canvasCSS": {
+          "x": 0,
+          "y": 0,
+          "width": 1536,
+          "height": 791,
+          "top": 0,
+          "right": 1536,
+          "bottom": 791,
+          "left": 0
+        },
+        "graphPrepares": 1
+      },
+      "mean": 0.11007273585833054,
+      "fractionOver10": 0.003337625337040782,
+      "guardTest": null
+    },
+    {
+      "shape": "narrow",
+      "capture": [
+        1418,
+        1550
+      ],
+      "full": {
+        "active": true,
+        "full": [
+          1418,
+          1550
+        ],
+        "envelope": null,
+        "disabled": false,
+        "guardFallbacks": 0,
+        "canvas": [
+          1418,
+          1550
+        ],
+        "canvasCSS": {
+          "x": 0,
+          "y": 0,
+          "width": 709,
+          "height": 775,
+          "top": 0,
+          "right": 709,
+          "bottom": 775,
+          "left": 0
+        },
+        "graphPrepares": 1
+      },
+      "crop": {
+        "active": true,
+        "full": [
+          1418,
+          1550
+        ],
+        "envelope": {
+          "x": 0,
+          "y": 264,
+          "width": 1418,
+          "height": 1286,
+          "savings": 0.17032258064516126,
+          "guard": 78,
+          "alignedCss": true
+        },
+        "disabled": false,
+        "guardFallbacks": 0,
+        "canvas": [
+          1418,
+          1286
+        ],
+        "canvasCSS": {
+          "x": 0,
+          "y": 132,
+          "width": 709,
+          "height": 643,
+          "top": 132,
+          "right": 709,
+          "bottom": 775,
+          "left": 0
+        },
+        "graphPrepares": 1
+      },
+      "mean": 0.07390175470524894,
+      "fractionOver10": 0.0022407752854997952,
+      "guardTest": {
+        "active": true,
+        "full": [
+          1418,
+          1550
+        ],
+        "envelope": null,
+        "disabled": true,
+        "guardFallbacks": 1,
+        "canvas": [
+          1418,
+          1550
+        ],
+        "canvasCSS": {
+          "x": 0,
+          "y": 0,
+          "width": 709,
+          "height": 775,
+          "top": 0,
+          "right": 709,
+          "bottom": 775,
+          "left": 0
+        },
+        "graphPrepares": 2
+      }
+    },
+    {
+      "shape": "mobile",
+      "capture": [
+        1170,
+        2532
+      ],
+      "full": {
+        "active": true,
+        "full": [
+          1074,
+          2325
+        ],
+        "envelope": null,
+        "disabled": false,
+        "guardFallbacks": 0,
+        "canvas": [
+          1074,
+          2325
+        ],
+        "canvasCSS": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "top": 0,
+          "right": 390,
+          "bottom": 844,
+          "left": 0
+        },
+        "graphPrepares": 1
+      },
+      "crop": {
+        "active": true,
+        "full": [
+          1074,
+          2325
+        ],
+        "envelope": {
+          "x": 0,
+          "y": 719,
+          "width": 1074,
+          "height": 1606,
+          "savings": 0.30924731182795695,
+          "guard": 117,
+          "alignedCss": true
+        },
+        "disabled": false,
+        "guardFallbacks": 0,
+        "canvas": [
+          1074,
+          1606
+        ],
+        "canvasCSS": {
+          "x": 0,
+          "y": 261,
+          "width": 390,
+          "height": 583,
+          "top": 261,
+          "right": 390,
+          "bottom": 844,
+          "left": 0
+        },
+        "graphPrepares": 1
+      },
+      "mean": 0.038564719172934026,
+      "fractionOver10": 0.00027072278257112383,
+      "guardTest": {
+        "active": true,
+        "full": [
+          1074,
+          2325
+        ],
+        "envelope": null,
+        "disabled": true,
+        "guardFallbacks": 1,
+        "canvas": [
+          1074,
+          2325
+        ],
+        "canvasCSS": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "top": 0,
+          "right": 390,
+          "bottom": 844,
+          "left": 0
+        },
+        "graphPrepares": 2
+      }
+    },
+    {
+      "shape": "ultrawide",
+      "capture": [
+        2560,
+        1080
+      ],
+      "full": {
+        "active": true,
+        "full": [
+          2434,
+          1026
+        ],
+        "envelope": null,
+        "disabled": false,
+        "guardFallbacks": 0,
+        "canvas": [
+          2434,
+          1026
+        ],
+        "canvasCSS": {
+          "x": 0,
+          "y": 0,
+          "width": 2560,
+          "height": 1080,
+          "top": 0,
+          "right": 2560,
+          "bottom": 1080,
+          "left": 0
+        },
+        "graphPrepares": 1
+      },
+      "crop": {
+        "active": true,
+        "full": [
+          2434,
+          1026
+        ],
+        "envelope": {
+          "x": 251,
+          "y": 0,
+          "width": 1932,
+          "height": 1026,
+          "savings": 0.20624486442070666,
+          "guard": 122,
+          "alignedCss": true
+        },
+        "disabled": false,
+        "guardFallbacks": 0,
+        "canvas": [
+          1932,
+          1026
+        ],
+        "canvasCSS": {
+          "x": 264,
+          "y": 0,
+          "width": 2032,
+          "height": 1080,
+          "top": 0,
+          "right": 2296,
+          "bottom": 1080,
+          "left": 264
+        },
+        "graphPrepares": 1
+      },
+      "mean": 0.0690599681712963,
+      "fractionOver10": 0.0019249131944444444,
+      "guardTest": {
+        "active": true,
+        "full": [
+          2434,
+          1026
+        ],
+        "envelope": null,
+        "disabled": true,
+        "guardFallbacks": 1,
+        "canvas": [
+          2434,
+          1026
+        ],
+        "canvasCSS": {
+          "x": 0,
+          "y": 0,
+          "width": 2560,
+          "height": 1080,
+          "top": 0,
+          "right": 2560,
+          "bottom": 1080,
+          "left": 0
+        },
+        "graphPrepares": 2
+      }
+    }
+  ],
+  "fixture": {
+    "e": {
+      "x": 0,
+      "y": 118,
+      "width": 172,
+      "height": 214,
+      "savings": 0.5399,
+      "guard": 32
+    },
+    "aligned": {
+      "x": 0,
+      "y": 719,
+      "width": 1074,
+      "height": 1606,
+      "guard": 117,
+      "savings": 0.30924731182795695,
+      "alignedCss": true
+    }
+  }
+}

@@ -26,8 +26,25 @@ Windows remains unverified. Compared with the exact previously shared GPU trial
 three counterbalanced hosted visits, median 3.98→5.65/s, input p95
 1032→668 ms, startup activation 17.41→9.46 s and source uploads
 671,838→238,499 pixels/draw. These are encouraging software-GL deltas,
-not physical Windows FPS. Prefer an isolated ordinary-use test of this
-qualified runtime rather than publishing an unmeasured default.
+not physical Windows FPS. A separate fixed-count replay delivered all
+120 original coalesced pointer inputs per arm, across three matched
+pairs; median original-event input p95 dropped 659 to 464 ms (-30%),
+latest dispatch 74 to 46 ms, callback p95 750 to 517 ms, and world
+draws 25 to 30. Each pair improved original-event and callback p95.
+This independently supports the same candidate. The exact current
+branch tip a4e9433d747cce4d0f20317fe9854757708f05e4 retains runtime
+383e47980e0d. Windows CI run 52078959958 verified the exact builds and the CPU
+candidate on hosted Windows Chrome. Three matching software-GL visits
+improved moving throughput 1.53→2.15/s, activation 50.96→26.70 s
+and source uploads/draw 1,027,821→409,258. Two independent equal-count
+input pairs improved source-event p95 992→488 ms (-51%), with all
+inputs accounted for. The CPU nested production/native fallback
+and forced WebGL2 route passed. The held table experiment timed
+out on its second ordinary run and regressed fixed-count tails,
+so overall diagnostic status is failure; CPU comparisons completed.
+These are not physical-laptop FPS measurements.
+Prefer an isolated ordinary-use test of
+this candidate rather than publishing an unmeasured default.
 
 Use [the paired device gate](DEVICE_GATE.md) from an authorized physical
 operator environment. Do not ask Nate to repeat the trace; normal-use

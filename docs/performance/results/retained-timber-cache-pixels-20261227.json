@@ -1,0 +1,596 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "383e47980e0d",
+      "main": "src/app/main.383e47980e0d.js",
+      "style": "src/styles/site.383e47980e0d.css",
+      "main_sha256": "6a0d72ccc1e167d1dbdc9af69149c399cb7366b90832147112d21e2c4801d7e7",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "b302df9c2029",
+      "main": "src/app/main.b302df9c2029.js",
+      "style": "src/styles/site.b302df9c2029.css",
+      "main_sha256": "6ade05becab770fdc45c8d04a623b82088a449e10967c9838e4b44746421f27d",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "samples": [
+    {
+      "viewport": [
+        1536,
+        791,
+        2.5
+      ],
+      "profile": "light",
+      "case": "normal",
+      "baseline": {
+        "modes": {},
+        "cutouts": {
+          "chart": "prepared-png",
+          "canopy": "prepared-png",
+          "rail-strip": "prepared-png",
+          "rail-posts": "prepared-png",
+          "garden-middle": "prepared-png",
+          "garden-corner": "prepared-png",
+          "media-console": "prepared-png",
+          "garden-trail": "prepared-png"
+        },
+        "paint": {
+          "garden-vines": {
+            "ms": 489.90000000037253,
+            "max": 489.90000000037253,
+            "n": 1,
+            "pixels": 46136,
+            "totalMs": 489.90000000037253
+          },
+          "observatory-rail": {
+            "ms": 357.79999999981374,
+            "max": 357.79999999981374,
+            "n": 1,
+            "pixels": 28080,
+            "totalMs": 357.79999999981374
+          }
+        },
+        "errors": []
+      },
+      "candidate": {
+        "modes": {
+          "observatory": "prepared-raw",
+          "garden": "prepared-raw"
+        },
+        "cutouts": {
+          "chart": "prepared-png",
+          "canopy": "prepared-png",
+          "garden-middle": "prepared-png",
+          "garden-corner": "prepared-png",
+          "rail-strip": "prepared-png",
+          "rail-posts": "prepared-png",
+          "media-console": "prepared-png",
+          "garden-trail": "prepared-png"
+        },
+        "paint": {
+          "garden-vines": {
+            "ms": 1,
+            "max": 1,
+            "n": 1,
+            "pixels": 46136,
+            "totalMs": 1
+          },
+          "observatory-rail": {
+            "ms": 0.5,
+            "max": 0.5,
+            "n": 1,
+            "pixels": 28080,
+            "totalMs": 0.5
+          }
+        },
+        "errors": []
+      },
+      "metrics": {
+        "garden-vines": {
+          "size": [
+            146,
+            316,
+            4
+          ],
+          "differentChannels": 0,
+          "maxDelta": 0,
+          "premulMean": 0.0,
+          "premulOver10": 0.0
+        },
+        "observatory-rail": {
+          "size": [
+            90,
+            312,
+            4
+          ],
+          "differentChannels": 0,
+          "maxDelta": 0,
+          "premulMean": 0.0,
+          "premulOver10": 0.0
+        }
+      }
+    },
+    {
+      "viewport": [
+        709,
+        775,
+        2
+      ],
+      "profile": "light",
+      "case": "normal",
+      "baseline": {
+        "modes": {},
+        "cutouts": {
+          "chart": "prepared-png",
+          "canopy": "prepared-png",
+          "rail-strip": "prepared-png",
+          "rail-posts": "prepared-png",
+          "garden-middle": "prepared-png",
+          "garden-corner": "prepared-png",
+          "media-console": "prepared-png",
+          "garden-trail": "prepared-png"
+        },
+        "paint": {
+          "garden-vines": {
+            "ms": 178.69999999925494,
+            "max": 178.69999999925494,
+            "n": 1,
+            "pixels": 46136,
+            "totalMs": 178.69999999925494
+          },
+          "observatory-rail": {
+            "ms": 56,
+            "max": 56,
+            "n": 1,
+            "pixels": 28080,
+            "totalMs": 56
+          }
+        },
+        "errors": []
+      },
+      "candidate": {
+        "modes": {
+          "observatory": "prepared-raw",
+          "garden": "prepared-raw"
+        },
+        "cutouts": {
+          "chart": "prepared-png",
+          "canopy": "prepared-png",
+          "garden-middle": "prepared-png",
+          "garden-corner": "prepared-png",
+          "rail-strip": "prepared-png",
+          "rail-posts": "prepared-png",
+          "media-console": "prepared-png",
+          "garden-trail": "prepared-png"
+        },
+        "paint": {
+          "garden-vines": {
+            "ms": 1,
+            "max": 1,
+            "n": 1,
+            "pixels": 46136,
+            "totalMs": 1
+          },
+          "observatory-rail": {
+            "ms": 0.8000000007450581,
+            "max": 0.8000000007450581,
+            "n": 1,
+            "pixels": 28080,
+            "totalMs": 0.8000000007450581
+          }
+        },
+        "errors": []
+      },
+      "metrics": {
+        "garden-vines": {
+          "size": [
+            146,
+            316,
+            4
+          ],
+          "differentChannels": 0,
+          "maxDelta": 0,
+          "premulMean": 0.0,
+          "premulOver10": 0.0
+        },
+        "observatory-rail": {
+          "size": [
+            90,
+            312,
+            4
+          ],
+          "differentChannels": 0,
+          "maxDelta": 0,
+          "premulMean": 0.0,
+          "premulOver10": 0.0
+        }
+      }
+    },
+    {
+      "viewport": [
+        1536,
+        791,
+        2.5
+      ],
+      "profile": "detail",
+      "case": "normal",
+      "baseline": {
+        "modes": {},
+        "cutouts": {
+          "chart": "prepared-png",
+          "canopy": "prepared-png",
+          "rail-strip": "native-fallback",
+          "rail-posts": "native-fallback",
+          "garden-middle": "prepared-png",
+          "garden-corner": "prepared-png",
+          "media-console": "prepared-png",
+          "garden-trail": "prepared-png"
+        },
+        "paint": {
+          "garden-vines": {
+            "ms": 1.099999999627471,
+            "max": 1.099999999627471,
+            "n": 1,
+            "pixels": 184544,
+            "totalMs": 1.099999999627471
+          },
+          "observatory-rail": {
+            "ms": 107.20000000018626,
+            "max": 107.20000000018626,
+            "n": 1,
+            "pixels": 112320,
+            "totalMs": 107.20000000018626
+          }
+        },
+        "errors": []
+      },
+      "candidate": {
+        "modes": {
+          "observatory": "native",
+          "garden": "native"
+        },
+        "cutouts": {
+          "chart": "prepared-png",
+          "canopy": "prepared-png",
+          "rail-strip": "native-fallback",
+          "rail-posts": "native-fallback",
+          "garden-middle": "prepared-png",
+          "garden-corner": "prepared-png",
+          "media-console": "prepared-png",
+          "garden-trail": "prepared-png"
+        },
+        "paint": {
+          "garden-vines": {
+            "ms": 182.5,
+            "max": 182.5,
+            "n": 1,
+            "pixels": 184544,
+            "totalMs": 182.5
+          },
+          "observatory-rail": {
+            "ms": 153.1000000005588,
+            "max": 153.1000000005588,
+            "n": 1,
+            "pixels": 112320,
+            "totalMs": 153.1000000005588
+          }
+        },
+        "errors": []
+      },
+      "metrics": {
+        "garden-vines": {
+          "size": [
+            292,
+            632,
+            4
+          ],
+          "differentChannels": 0,
+          "maxDelta": 0,
+          "premulMean": 0.0,
+          "premulOver10": 0.0
+        },
+        "observatory-rail": {
+          "size": [
+            180,
+            624,
+            4
+          ],
+          "differentChannels": 0,
+          "maxDelta": 0,
+          "premulMean": 0.0,
+          "premulOver10": 0.0
+        }
+      }
+    },
+    {
+      "viewport": [
+        709,
+        775,
+        2
+      ],
+      "profile": "detail",
+      "case": "normal",
+      "baseline": {
+        "modes": {},
+        "cutouts": {
+          "chart": "prepared-png",
+          "canopy": "prepared-png",
+          "rail-strip": "native-fallback",
+          "rail-posts": "native-fallback",
+          "garden-middle": "prepared-png",
+          "garden-corner": "prepared-png",
+          "media-console": "prepared-png",
+          "garden-trail": "prepared-png"
+        },
+        "paint": {
+          "garden-vines": {
+            "ms": 188.80000000074506,
+            "max": 188.80000000074506,
+            "n": 1,
+            "pixels": 184544,
+            "totalMs": 188.80000000074506
+          },
+          "observatory-rail": {
+            "ms": 97.59999999962747,
+            "max": 97.59999999962747,
+            "n": 1,
+            "pixels": 112320,
+            "totalMs": 97.59999999962747
+          }
+        },
+        "errors": []
+      },
+      "candidate": {
+        "modes": {
+          "observatory": "native",
+          "garden": "native"
+        },
+        "cutouts": {
+          "chart": "prepared-png",
+          "canopy": "prepared-png",
+          "rail-strip": "native-fallback",
+          "rail-posts": "native-fallback",
+          "garden-middle": "prepared-png",
+          "garden-corner": "prepared-png",
+          "media-console": "prepared-png",
+          "garden-trail": "prepared-png"
+        },
+        "paint": {
+          "garden-vines": {
+            "ms": 2.099999999627471,
+            "max": 2.099999999627471,
+            "n": 1,
+            "pixels": 184544,
+            "totalMs": 2.099999999627471
+          },
+          "observatory-rail": {
+            "ms": 129.8999999994412,
+            "max": 129.8999999994412,
+            "n": 1,
+            "pixels": 112320,
+            "totalMs": 129.8999999994412
+          }
+        },
+        "errors": []
+      },
+      "metrics": {
+        "garden-vines": {
+          "size": [
+            292,
+            632,
+            4
+          ],
+          "differentChannels": 0,
+          "maxDelta": 0,
+          "premulMean": 0.0,
+          "premulOver10": 0.0
+        },
+        "observatory-rail": {
+          "size": [
+            180,
+            624,
+            4
+          ],
+          "differentChannels": 0,
+          "maxDelta": 0,
+          "premulMean": 0.0,
+          "premulOver10": 0.0
+        }
+      }
+    },
+    {
+      "viewport": [
+        1536,
+        791,
+        2.5
+      ],
+      "profile": "light",
+      "case": "missing",
+      "baseline": {
+        "modes": {},
+        "cutouts": {
+          "chart": "prepared-png",
+          "canopy": "prepared-png",
+          "rail-strip": "prepared-png",
+          "rail-posts": "prepared-png",
+          "garden-middle": "prepared-png",
+          "garden-corner": "prepared-png",
+          "media-console": "prepared-png",
+          "garden-trail": "prepared-png"
+        },
+        "paint": {
+          "garden-vines": {
+            "ms": 145.29999999981374,
+            "max": 145.29999999981374,
+            "n": 1,
+            "pixels": 46136,
+            "totalMs": 145.29999999981374
+          },
+          "observatory-rail": {
+            "ms": 47,
+            "max": 47,
+            "n": 1,
+            "pixels": 28080,
+            "totalMs": 47
+          }
+        },
+        "errors": []
+      },
+      "candidate": {
+        "modes": {
+          "observatory": "native-fallback",
+          "garden": "native-fallback"
+        },
+        "cutouts": {
+          "chart": "prepared-png",
+          "canopy": "prepared-png",
+          "rail-strip": "prepared-png",
+          "rail-posts": "prepared-png",
+          "garden-middle": "prepared-png",
+          "garden-corner": "prepared-png",
+          "media-console": "prepared-png",
+          "garden-trail": "prepared-png"
+        },
+        "paint": {
+          "garden-vines": {
+            "ms": 186.20000000018626,
+            "max": 186.20000000018626,
+            "n": 1,
+            "pixels": 46136,
+            "totalMs": 186.20000000018626
+          },
+          "observatory-rail": {
+            "ms": 32.09999999962747,
+            "max": 32.09999999962747,
+            "n": 1,
+            "pixels": 28080,
+            "totalMs": 32.09999999962747
+          }
+        },
+        "errors": []
+      },
+      "metrics": {
+        "garden-vines": {
+          "size": [
+            146,
+            316,
+            4
+          ],
+          "differentChannels": 0,
+          "maxDelta": 0,
+          "premulMean": 0.0,
+          "premulOver10": 0.0
+        },
+        "observatory-rail": {
+          "size": [
+            90,
+            312,
+            4
+          ],
+          "differentChannels": 0,
+          "maxDelta": 0,
+          "premulMean": 0.0,
+          "premulOver10": 0.0
+        }
+      }
+    },
+    {
+      "viewport": [
+        1536,
+        791,
+        2.5
+      ],
+      "profile": "light",
+      "case": "native",
+      "baseline": {
+        "modes": {},
+        "cutouts": {
+          "chart": "native",
+          "canopy": "native",
+          "rail-strip": "native",
+          "rail-posts": "native",
+          "garden-middle": "native",
+          "garden-corner": "native",
+          "media-console": "native",
+          "garden-trail": "native"
+        },
+        "paint": {
+          "garden-vines": {
+            "ms": 44.299999999813735,
+            "max": 44.299999999813735,
+            "n": 1,
+            "pixels": 46136,
+            "totalMs": 44.299999999813735
+          },
+          "observatory-rail": {
+            "ms": 37.09999999962747,
+            "max": 37.09999999962747,
+            "n": 1,
+            "pixels": 28080,
+            "totalMs": 37.09999999962747
+          }
+        },
+        "errors": []
+      },
+      "candidate": {
+        "modes": {
+          "observatory": "native",
+          "garden": "native"
+        },
+        "cutouts": {
+          "chart": "native",
+          "canopy": "native",
+          "rail-strip": "native",
+          "rail-posts": "native",
+          "garden-middle": "native",
+          "garden-corner": "native",
+          "media-console": "native",
+          "garden-trail": "native"
+        },
+        "paint": {
+          "garden-vines": {
+            "ms": 158,
+            "max": 158,
+            "n": 1,
+            "pixels": 46136,
+            "totalMs": 158
+          },
+          "observatory-rail": {
+            "ms": 23.59999999962747,
+            "max": 23.59999999962747,
+            "n": 1,
+            "pixels": 28080,
+            "totalMs": 23.59999999962747
+          }
+        },
+        "errors": []
+      },
+      "metrics": {
+        "garden-vines": {
+          "size": [
+            146,
+            316,
+            4
+          ],
+          "differentChannels": 0,
+          "maxDelta": 0,
+          "premulMean": 0.0,
+          "premulOver10": 0.0
+        },
+        "observatory-rail": {
+          "size": [
+            90,
+            312,
+            4
+          ],
+          "differentChannels": 0,
+          "maxDelta": 0,
+          "premulMean": 0.0,
+          "premulOver10": 0.0
+        }
+      }
+    }
+  ]
+}

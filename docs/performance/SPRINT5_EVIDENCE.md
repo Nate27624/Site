@@ -879,3 +879,99 @@ the prior blocking-travel improvement. Keep table-light isolated,
 not the selected ordinary-use candidate, pending hardware feedback.
 Raw `results/retained-pinned-vs-cpu-fixed-input-20261227.json`
 and `results/retained-table-light-coalesced-fixed-20261227.json`.
+
+### Guarded world envelope, corrected sampling alignment
+
+The first cropped-world lab showed an avoidable full-image sampling shift
+on mobile and ultrawide Chromium. A same-density crop is not sufficient:
+the browser snaps the replaced canvas CSS paint box before sampling.
+Expand each guarded crop boundary to a logical pixel mapping within
+0.02 CSS pixels of a whole CSS pixel, then use integral CSS edges.
+If such expansion erases the 10% theoretical savings, use the full target.
+The aligned 008198714929 runtime was measured with the same exact artifact
+and full/cropped routes, no source scale change.
+
+Actual Windows-shaped viewport retained the full target (mean difference
+0.110/255, 0.334% pixels >10, corresponding to run-to-run control).
+Narrow 709×775 DPR2 saves 17.03% physical target pixels, mean 0.074/255,
+0.224% >10. Mobile 390×844 DPR3 saves 30.92%, mean 0.039/255,
+0.027% >10. Ultrawide 2560×1080 saves 20.62%, mean 0.069/255,
+0.192% >10. All three cropped cases exercised a deliberately moved
+rocket outside the crop: restore to original fullscreen target with
+one guard fallback and two total graph preparations, no loss of art.
+The comparison is a same-pose screenshot, not broad animation acceptance.
+This is still an isolated lab: Windows-sized target cannot benefit
+from a crop of the empty viewport border, and mobile whole-scene
+workload is not yet measured.
+Raw `results/retained-world-envelope-aligned-pixels-20261227.json`.
+
+### Source-exact prepared timber caches
+
+Isolated CPU-cutout descendant b302df9c2029 restores the original
+density-two RGBA cache for garden rail/vines and observatory rail instead
+of rerasterizing source-sampled timber on the startup thread. Record
+the exact compact rail-material identities: detail mode intentionally
+uses a different native source. Add 108,917 compressed bytes across
+two verified raw assets. The native fallback remains authoritative
+when explicit native, detail source, missing or not yet ready assets.
+Actual source-canvas comparison across 6 matched visits (both light and
+detail widths, missing assets and explicit native) produced zero
+differing channels for both authored sprites. On the light desktop visit
+targeted paint times were garden 489.9→1.0 ms and observatory 357.8→0.5
+ms; narrow 178.7→1.0 and 56.0→0.8 ms. These are local debug paint
+costs, not FPS or full first-input measurements. Cold/warm and whole-
+scene fixed-input validation underway before candidate selection.
+Raw `results/retained-timber-cache-pixels-20261227.json`.
+
+### Remaining full-scene visual difference localization
+
+On the already-frozen CPU-cutout 3840×1978 native/GPU screenshot pair,
+raw mean absolute channel difference is 1.363/255, with 3.502% pixels
+having a max-channel delta >10. The annotated difference concentrates
+along foliage, dome roof ribbons, roof/monitor edges, and furniture
+outlines; the large sky and floor interiors are largely unchanged.
+A diagnostic comparison after symmetric 0.8/1.5/3 physical-pixel
+Gaussian radii gives mean 0.996/0.653/0.387, >10 fractions
+1.535%/0.681%/0.285%. This supports investigating subpixel source
+sampling and compositor density rather than wholesale artwork
+differences. It does **not** replace the unmodified screenshot gate,
+does not excuse blurred rendering, and is not proof of human
+acceptance. The full-resolution original captures remain preserved.
+New repeatable `tools/analyze_visual_registration.py`; raw
+`results/retained-cpu-registration-diagnostic-20261227.json`.
+
+### Windows-hosted runtime diagnostic completed
+
+Real Windows runner, installed Chrome 159.0.8154.113, forced ANGLE
+Vulkan SwiftShader for reproducibility (not the Intel hardware target).
+All pinned artifacts built byte-identically. Prior 57afa6454963 vs
+CPU-cutout 383e47980e0d: three matched moving visits each improve
+world submission throughput, original upload area and input tails.
+Median moving submissions 1.53→2.15/s, callback p95 1109→859 ms,
+input p95 954→812 ms, uploads/draw 1,027,821→409,258 (-60%).
+GPU activation 50.96→26.70 s (-48%); parked callback p95
+703→438 ms. Slow software-GL rates are explicitly not physical FPS.
+
+Two independent fixed-count pairs on the same Windows host, all
+120 original/coalesced events accounted for in every arm:
+original source p95 992→488 ms (-51%), latest delivered-event p95
+777→136 ms, callback p95 1164→805 ms, delivered callbacks
+76.5→99.5, drained world draws 10→12. Both pairs improve the primary
+source and callback tails. CPU retained candidate also passed actual
+Windows nested production route (native fallback under unforced VM
+graphics, pointer and pond feeding correct) and forced lab WebGL2.
+
+Table-light was not selected. Only its first ordinary pair completed;
+round-two candidate activation exceeded the 120-second fixture deadline,
+reason not captured. This fails the workflow, not the completed CPU
+vs prior comparison. Two table fixed-count pairs also worsened original
+source p95 529→599 and callback p95 820→1195 ms with fewer delivered
+callbacks despite matched input count. Do not rerun or promote it
+without evidence changing the decision.
+
+Run [52078959958](https://github.com/Nate27624/Site/actions/runs/52078959958),
+artifact 17964198712 passed ZIP integrity and SHA256
+a9e320ef177959b40ee27b2c06145114c7ad1bbc94b38a56806e012f82d2dfbf.
+Full raw output is preserved; summary
+`results/retained-hosted-windows-20261227.json`.
+Only CPU-cutouts is preferred for an ordinary-use test, not released.
