@@ -13,3 +13,16 @@ assert.equal(roomSourceId('',{room:'pond',id:'water',host:'koi-pond'},'fallback-
 assert.equal(roomSourceId('layered-spillway',{room:'pond',id:'water'},'fallback-73'),'layered-spillway');
 assert.equal(roomSourceId('',null,'scene-v2-3'),'scene-v2-3');
 console.log('Canonical room layout projects directly to viewport; hosted/independent transforms stay on compatibility adapter.');
+
+const {projectBistroQuad,directBistroProjection}=await import('../src/engine/render/scene-v2/direct-room-node.js');
+const parent={left:30,top:40,width:488,height:388},box=[52,138,60,40];
+assert.deepEqual(projectBistroQuad(box,0,[30,20],parent,view,1400,850),[40,60,100,60,40,100,100,100]);
+const rotated=projectBistroQuad(box,Math.PI/2,[0,0],parent,view,1400,850);
+assert.ok(rotated.every((n,i)=>Math.abs(n-[40,60,40,120,0,60,0,120][i])<1e-8));
+const element={atlasBox:box,style:{left:10/488*100+'%',top:20/388*100+'%',width:60/488*100+'%',height:40/388*100+'%'}};
+const bistroStyle={position:'absolute',transform:'none',translate:'none',scale:'none',transformOrigin:'30px 20px'};
+const bistroArgs={element,style:bistroStyle,angle:0,parent,view,width:1400,height:850};
+assert.deepEqual(directBistroProjection(bistroArgs),[40,60,100,60,40,100,100,100]);
+assert.equal(directBistroProjection({...bistroArgs,style:{...bistroStyle,translate:'3px'}}),null);
+assert.equal(directBistroProjection({...bistroArgs,element:{...element,style:{...element.style,left:'10%'}}}),null);
+console.log('Canonical bistro atlas rectangle and independent origin project without DOM layout; unsupported edits stay native.');

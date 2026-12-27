@@ -353,3 +353,23 @@ zero interaction errors or fallback, a single graph preparation, and
 536,209 source pixels uploaded per software-GL draw over 142 draws.
 Garden-vines was absent from the top recurring texture uploads. Again,
 these are diagnostic workload counts, not measured Windows FPS.
+
+## Canonical kitchen geometry
+
+The bistro leaves already carry authored atlas rectangles. Their projection
+now uses a single measured parent rectangle and the original percentage
+coordinates and rotation pivots, rather than measuring every rotating leaf.
+Each source and rotation family first agrees with the native rectangle
+within .08 output pixels; edited placement and unsupported parent/leaf
+transforms retain the measured adapter. Parent/layout revisions invalidate
+that proof. No independent Mac or Windows scene was introduced.
+
+An independent browser fixture exercised 19 visible leaves, four rotating
+pans, and 18 authored angle samples at each of 1024×576, 1536×791 and
+390×844 CSS sizes (1.5× world raster, device DPR 2.5). Maximum actual
+corner error was .0452 output pixels, with 68 direct updates and one parent
+rectangle per viewport. All 65 unit tests passed. Staged `ac4841c736a7`
+passed 15 trusted interactions including a real pan swing, with 154 kitchen
+geometry reads bypassing the individual bounding rectangle; 149 other room
+reads were direct, only one parent rectangle, 950 measured leaf reads.
+No error/fallback or physical Windows FPS claim. The public test is pinned.

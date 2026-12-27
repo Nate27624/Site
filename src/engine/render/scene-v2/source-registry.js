@@ -1,5 +1,5 @@
 import {createDirectComposite} from './direct-composite.js';
-import {directRoomProjection,roomGeometryKey,roomSourceId} from './direct-room-node.js';
+import {directRoomProjection,roomGeometryKey,roomSourceId,directBistroProjection,bistroGeometryKey} from './direct-room-node.js';
 import {createRetainedScene} from './retained-scene.js';
 import {sourceEffects,sameSourceEffects} from './source-effects.js';
 import {isRegisteredVisual,onVisualPaint,visualComposite,onVisualCompositeTransform} from '../visual-paint-signal.js';
@@ -41,13 +41,29 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
  const retained=sharpGpu?createRetainedScene():null;
  const authored=sharpGpu?new Map(objects.filter(o=>o.c&&o.definition).map(o=>[o.c,o.definition])):new Map();
  const records=[],byElement=new Map(),pending=new Set(),unregistered=[],animations=new Set();
+ const parentRects=new Map();
  let kitchen=full?stage.querySelector('#kitchen-sprites'):null;
  const bounds=()=>full?{left:0,top:0,width:innerWidth,height:innerHeight}:stage.getBoundingClientRect();
- let visibilityDirty=false,view=bounds(),serial=0,geometrySerial=0,rebuild=false,active=false,scanUntil=-Infinity,order=0,structureDirty=false,sequence=0,structureUpdates=0,reads=0,layoutReads=0,directReads=0,stageRect=sharpGpu?stage.getBoundingClientRect():null;
+ let visibilityDirty=false,view=bounds(),serial=0,geometrySerial=0,rebuild=false,active=false,scanUntil=-Infinity,order=0,structureDirty=false,sequence=0,structureUpdates=0,reads=0,layoutReads=0,directReads=0,kitchenDirectReads=0,parentLayoutReads=0,stageRect=sharpGpu?stage.getBoundingClientRect():null;
+ function bistroParentRect(r,rootStyle,sectionStyle){
+  if(!r.section||!r.root)return null;
+  if(parentRects.has(r.section))return parentRects.get(r.section);
+  // Only a translation-free, unscaled parent hierarchy has the same
+  // local coordinate axes as the canonical atlas. Never guess a skew.
+  const plain=style=>{
+   if(['rotate','scale','translate'].some(k=>style[k]&&style[k]!=='none')||style.animationName&&style.animationName!=='none')return false;
+   const t=style.transform;if(!t||t==='none')return true;
+   const m=new globalThis.DOMMatrixReadOnly(t);return m.isIdentity;
+  };
+  const result=plain(rootStyle)&&plain(sectionStyle)?r.section.getBoundingClientRect():null;
+  if(result)parentLayoutReads++;
+  parentRects.set(r.section,result);return result;
+ }
  function read(r,initial){
   reads++;
   const {element:el,root,section}=r,style=getComputedStyle(el),[w,h]=dimensions(el);
-  const z=numericZ(root?getComputedStyle(root):style),localZ=root?numericZ(getComputedStyle(section||el)):0;
+  const rootStyle=root?getComputedStyle(root):style,sectionStyle=section?getComputedStyle(section):style;
+  const z=numericZ(rootStyle),localZ=root?numericZ(sectionStyle):0;
   const nestedZ=section?numericZ(style):0,inRange=Number.isFinite(z)&&z>=low&&z<=high;
   const alpha=initial?Number(style.opacity):el.style.opacity!==''?Number(el.style.opacity):r.originalAlpha;
   // The old kitchen image contains retired decorations. During the
@@ -59,13 +75,22 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   const directCandidate=r.definition&&!r.definition.host;
   const key=directCandidate?roomGeometryKey(el):null;
   const direct=directCandidate?directRoomProjection({definition:r.definition,layout:stage.realmSceneLayout,stage:stageRect,view,width,height,style}):null;
+  const bistroCandidate=sharpGpu&&section?.id==='arched-kitchen'&&Array.isArray(el.atlasBox);
+  const parent=bistroCandidate?bistroParentRect(r,rootStyle,sectionStyle):null,angle=bistroCandidate?rotation(style.rotate):0;
+  const bistro=parent?directBistroProjection({element:el,style,angle,parent,view,width,height}):null;
+  // A changing rotation does not alter the proof key; upright and nonzero
+  // angle families are proven separately. Parent/grid/origin changes do.
+  const bistroKey=bistro?[bistroGeometryKey(el),parent.left,parent.top,parent.width,parent.height,width,height,style.transformOrigin,Math.abs(angle)>1e-6?'rotated':'axis'].join('|'):null;
   if(direct&&r.directProof&&key===r.directKey){geometry=direct;directReads++;}
+  else if(bistro&&r.bistroProof&&bistroKey===r.bistroKey){geometry=bistro;kitchenDirectReads++;}
   else{
    geometry=quad(el.getBoundingClientRect(),view,width,height,style,el);layoutReads++;
    // Prove this particular room node agrees with the established native
    // placement before subsequent updates use the authored geometry.
    r.directProof=!!direct&&geometry.every((value,i)=>Math.abs(value-direct[i])<=.08);r.directKey=key;
    if(r.directProof)geometry=direct;
+   r.bistroProof=!!bistro&&geometry.every((value,i)=>Math.abs(value-bistro[i])<=.08);r.bistroKey=bistroKey;
+   if(r.bistroProof)geometry=bistro;
   }
   return {z,localZ,nestedZ,inRange,visible,alpha:Number.isFinite(alpha)?Math.max(0,Math.min(1,alpha)):1,
    effects:sharpGpu?sourceEffects(style):null,
@@ -115,7 +140,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
  function attributeChanges(mutations){
   for(const m of mutations){
    const r=byElement.get(m.target);
-   if(!r){for(const child of records)if(child.root===m.target||child.section===m.target)pending.add(child);continue;}
+   if(!r){for(const child of records)if(child.root===m.target||child.section===m.target){pending.add(child);parentRects.delete(child.section);}continue;}
    if(m.attributeName==='src')textureChanged(r);
    pending.add(r);
   }
@@ -202,7 +227,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
    order=records.length;serial++;geometrySerial++;
   }
  }
- function rescale(){view=bounds();stageRect=sharpGpu?stage.getBoundingClientRect():null;for(const r of records)pending.add(r);serial++;}
+ function rescale(){parentRects.clear();view=bounds();stageRect=sharpGpu?stage.getBoundingClientRect():null;for(const r of records)pending.add(r);serial++;}
 
  function interaction(){scanUntil=performance.now()+1200;}
  stage.addEventListener('pointerdown',interaction,true);
@@ -232,7 +257,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
   },
   seal(){for(const r of records)if(r.element.id==='layered-kitchen')pending.add(r);},
   resize(nextWidth,nextHeight){width=nextWidth;height=nextHeight;rescale();},
-  diagnostics:()=>({structureUpdates,reads,layoutReads,directReads,...(sharpGpu?{directNodes:records.filter(r=>r.directProof).length,authoredNodes:authored.size,compositeSources:records.filter(r=>r.composite).length,compositeNodes:records.reduce((n,r)=>n+(r.composite?.children.length??0),0),directCandidates:[...authored.values()].filter(d=>!d.host).length,unregistered:unregistered.filter(r=>r.visible).map(r=>({id:r.id,width:r.w,height:r.h,kind:r.element.dataset.motion??r.element.dataset.layer??null}))}:{})}),
+  diagnostics:()=>({structureUpdates,reads,layoutReads,directReads,...(sharpGpu?{kitchenDirectReads,parentLayoutReads,kitchenDirectNodes:records.filter(r=>r.bistroProof).length,directNodes:records.filter(r=>r.directProof).length,authoredNodes:authored.size,compositeSources:records.filter(r=>r.composite).length,compositeNodes:records.reduce((n,r)=>n+(r.composite?.children.length??0),0),directCandidates:[...authored.values()].filter(d=>!d.host).length,unregistered:unregistered.filter(r=>r.visible).map(r=>({id:r.id,width:r.w,height:r.h,kind:r.element.dataset.motion??r.element.dataset.layer??null}))}:{})}),
   touchUnregistered(){for(const r of unregistered)if(r.visible)textureChanged(r)},
   get needsActivation(){return visibilityDirty;},
   activate(){

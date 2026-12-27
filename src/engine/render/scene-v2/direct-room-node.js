@@ -27,3 +27,29 @@ export function directRoomProjection({definition,layout,stage,view,width,height,
 export function roomSourceId(domId,definition,fallback){
  return domId||(definition?`room/${definition.room}/${definition.id}`:fallback);
 }
+
+// Bistro leaves already have authored atlas rectangles. Project their
+// canonical percentage layout and local rotation without a DOM rectangle
+// for every moving pan, stool or fan. The registry proves each pose family
+// against the native rectangle before opting it into this path.
+export function projectBistroQuad(box,angle,origin,parent,view,width,height){
+ const [x,y,w,h]=box,sw=parent.width/488,sh=parent.height/388;
+ const left=parent.left+(x-42)*sw,top=parent.top+(y-118)*sh;
+ const cw=w*sw,ch=h*sh,ox=origin[0],oy=origin[1],c=Math.cos(angle),s=Math.sin(angle);
+ const sx=width/view.width,sy=height/view.height;
+ return [[0,0],[cw,0],[0,ch],[cw,ch]].flatMap(([u,v])=>{
+  const a=u-ox,b=v-oy;return [(left+ox+c*a-s*b-view.left)*sx,(top+oy+s*a+c*b-view.top)*sy];
+ });
+}
+export function bistroGeometryKey(el){const s=el.style;return [s.left,s.top,s.width,s.height,s.transformOrigin,s.transform,s.scale,s.translate].join('|');}
+export function directBistroProjection({element,style,angle,parent,view,width,height}){
+ const box=element.atlasBox;
+ if(!Array.isArray(box)||box.length!==4||!box.every(Number.isFinite)||!parent||!parent.width||!parent.height)return null;
+ if(style.position!=='absolute'||style.objectFit==='contain'||['transform','translate','scale'].some(k=>style[k]&&style[k]!=='none'))return null;
+ const [x,y,w,h]=box,expected=[(x-42)/488*100,(y-118)/388*100,w/488*100,h/388*100];
+ const actual=['left','top','width','height'].map(k=>element.style[k]);
+ if(actual.some((v,i)=>!v.endsWith('%')||Math.abs(parseFloat(v)-expected[i])>1e-4))return null;
+ const origin=style.transformOrigin.split(' ').slice(0,2).map(v=>v.endsWith('px')?parseFloat(v):NaN);
+ if(origin.length!==2||!origin.every(Number.isFinite)||!Number.isFinite(angle))return null;
+ return projectBistroQuad(box,angle,origin,parent,view,width,height);
+}

@@ -40,6 +40,10 @@ try:
    orrery=page.locator('#layered-orrery');box=orrery.bounding_box();before=orrery.evaluate('c=>c.retainedMotionStats()');page.mouse.click(box['x']+box['width']*.5,box['y']+box['height']*.67)
    step('orrery turn',"document.querySelector('#layered-orrery').retainedMotionStats()?.pose?.sweep>.01")
    after=orrery.evaluate('c=>c.retainedMotionStats()');assert after['nativeFrames']==before['nativeFrames'] and after['directFrames']>before['directFrames'],(before,after)
+  if a.composite and not a.reduced:
+   pan=page.locator('#arched-kitchen [data-kitchen-part="hanging-pan-0"]');box=pan.bounding_box()
+   page.mouse.click(box['x']+box['width']*.5,box['y']+box['height']*.67)
+   step('kitchen pan swing',"Math.abs(parseFloat(document.querySelector('#arched-kitchen [data-kitchen-part=hanging-pan-0]').style.rotate))>2")
   page.mouse.move(*point(782,470));step('pointer still active',"!document.querySelector('#layered-player').hidden")
   assert not result['errors'],result['errors'];browser.close()
  excepted=False
