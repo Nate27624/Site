@@ -1,0 +1,62 @@
+name: Windows native kitchen bounded prepared wait comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-native-kitchen-prepared-wait.yml']
+permissions:
+  contents: read
+jobs:
+  bistro:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - name: Preserve exact checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: cpu
+          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage exact preferred artifact
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+          (cd cpu && git apply --check ../diagnostics/diagnostics-patches/native-kitchen-settlement-timing.patch && git apply ../diagnostics/diagnostics-patches/native-kitchen-settlement-timing.patch && npm ci --ignore-scripts && python tools/build_site.py --output ../cpu-site) | tee _validation/build.log
+          (cd cpu && git apply -R ../diagnostics/diagnostics-patches/native-kitchen-settlement-timing.patch && git apply --check ../diagnostics/diagnostics-patches/native-kitchen-prepared-wait.patch && git apply ../diagnostics/diagnostics-patches/native-kitchen-prepared-wait.patch && node tests/kitchen-presentation-policy.mjs && python tools/build_site.py --output ../guard-site) | tee _validation/guard-build.log
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path('cpu-site');info=json.loads((root/'build-info.json').read_text())
+          assert info['revision']=='aa7c13f453fd' and hashlib.sha256((root/info['main']).read_bytes()).hexdigest()=='8e33295f99d8c3f299f6ef5f1417c4549bb803137f8354c7788c00cfdae51d21'
+          root=Path('guard-site');info=json.loads((root/'build-info.json').read_text())
+          assert info['revision']=='e5f8b7fef63e' and hashlib.sha256((root/info['main']).read_bytes()).hexdigest()=='589ae1fba3781a17006d8ebf7f8511af491b81a6c994e81d465332c0407e1102'
+          PY
+      - name: Native fallback paired workload with actual settlement timing
+        run: |
+          set -eo pipefail
+          shared='batch=scene-v2-sharp-gpu-composite&canvas2d=scene'
+          python diagnostics/tools/compare_native_fallback.py --baseline cpu-site --candidate guard-site --baseline-query "$shared" --candidate-query "$shared" --rounds 3 --seconds 6 --hz 24 --out _validation/settlement.json 2>&1 | tee _validation/settlement.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-native-kitchen-prepared-wait-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
