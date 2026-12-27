@@ -1,0 +1,57 @@
+diff --git a/src/rooms/kitchen/kitchen-sprites.js b/src/rooms/kitchen/kitchen-sprites.js
+index 9d91641..6b5514c 100644
+--- a/src/rooms/kitchen/kitchen-sprites.js
++++ b/src/rooms/kitchen/kitchen-sprites.js
+@@ -141,7 +141,9 @@ async function settleKitchenArtwork({parts,root,preparation},{defer=false}={}){
+  }
+  const visible=parts.filter(p=>p.visible).sort((a,b)=>b.w*b.h-a.w*a.h);
+  const progress=stage.kitchenPresentationProgress={total:visible.length,converted:0,skipped:0,packed:0,encoded:0};
++ const timing=progress.timing={start:performance.now(),packMs:0,idleMs:0,idleCalls:0,encodeMs:0,decodeMs:0,swapMs:0,finishedMs:0};
+  const prepared=defer&&preparation==='prepared-atlas'?await loadKitchenPresentationPack(parts):null;
++ timing.packMs=performance.now()-timing.start;
+  stage.dataset.kitchenPresentationSource=prepared?'prepared-png-pack':'native-encode';
+  let packedAllowance=0;
+  const quiet=()=>canInstallDecodedKitchenImage({silenceMs:performance.now()-lastInput,hidden:document.hidden,connected:root.isConnected});
+@@ -151,7 +153,8 @@ async function settleKitchenArtwork({parts,root,preparation},{defer=false}={}){
+  });
+  async function opportunity(){
+   do{
+-   const deadline=await idle();
++   const waitStart=performance.now(),deadline=await idle();
++   timing.idleCalls++;timing.idleMs+=performance.now()-waitStart;
+    if(!root.isConnected)return false;
+    if(!defer)return true;
+    if(document.hidden)return false;
+@@ -174,11 +177,14 @@ async function settleKitchenArtwork({parts,root,preparation},{defer=false}={}){
+   const c=p.sprite;
+   if(document.hidden){complete=false;progress.skipped++;if(defer)return false;continue;}
+   if(c.hidden||!(c instanceof HTMLCanvasElement)){progress.skipped++;continue;}
+-  const blob=packed||await new Promise(resolve=>c.toBlob(resolve));
++  const encodeStart=performance.now(),blob=packed||await new Promise(resolve=>c.toBlob(resolve));
++  if(!packed)timing.encodeMs+=performance.now()-encodeStart;
+   if(!blob){complete=false;progress.skipped++;continue;}
+   const image=new Image(),url=URL.createObjectURL(blob);
+   image.src=url;
++  const decodeStart=performance.now();
+   try{await image.decode()}catch{URL.revokeObjectURL(url);complete=false;progress.skipped++;continue}
++  timing.decodeMs+=performance.now()-decodeStart;
+   if(defer){
+    if(!root.isConnected||document.hidden){URL.revokeObjectURL(url);return false;}
+    // Do not burn another idle deadline for a decoded, ready-to-display
+@@ -189,13 +195,16 @@ async function settleKitchenArtwork({parts,root,preparation},{defer=false}={}){
+    }
+   }
+   if(p.sprite!==c||!c.isConnected||image.naturalWidth!==c.width||image.naturalHeight!==c.height){URL.revokeObjectURL(url);progress.skipped++;continue}
++  const swapStart=performance.now();
+   image.width=c.width;image.height=c.height;image.alt='';image.draggable=false;
+   image.dataset.kitchenPart=p.id;image.hidden=c.hidden;image.style.cssText=c.style.cssText;image.style.objectFit='fill';
+   c.replaceWith(image);p.sprite=image;progress.converted++;if(packed)progress.packed++;else progress.encoded++;
+   // Pending style restores still reference the old node for one tick.
+   // A decoded blob no longer needs its object URL to stay renderable.
+   URL.revokeObjectURL(url);c.width=c.height=0;
++  timing.swapMs+=performance.now()-swapStart;
+  }
++ timing.finishedMs=performance.now()-timing.start;
+  return complete;
+  }finally{if(defer)for(const event of inputEvents)window.removeEventListener(event,track);}
+ }
