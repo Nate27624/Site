@@ -466,3 +466,32 @@ fraction >10 to 1.222%; bounded CSS capture improved 1.4638→1.4386 and
 3.839%→3.727%. Exact staged `44d260c90453` again passed all 17 trusted
 interactions; the seven-case native-sampling fixture passed. Still an
 engineering candidate, not a strict visual pass or Windows FPS proof.
+
+## Startup: test whether GPU presentation really needs native image settling
+
+The GPU compositor previously waits for the old native kitchen canvas-to-PNG
+presentation to finish, even though that compositor will immediately hide
+those DOM surfaces and put their same pixels into the GPU atlas. A controlled
+six-pair cold/warm software-GL comparison used the same exact staged
+`44d260c90453`, 1536×791 CSS/DPR2.5, local server and identical scene code,
+changing only `kitchenPresent=idle` versus `canvas`. Each mode ran three
+cold and three warm navigations in alternating order; all 12 reached active
+GPU with the same 299 source records and 9.275M atlas pixels, one graph
+preparation, no page errors or fallback.
+
+| Synthetic startup median | Idle cold | Canvas cold | Idle warm | Canvas warm |
+| --- | ---: | ---: | ---: | ---: |
+| Full scene first paint | 8,902 ms | 9,342 ms | 2,907 ms | 3,425 ms |
+| Kitchen presentation | 10,065 ms | 3,275 ms | 3,976 ms | 1,334 ms |
+| GPU active | 15,882 ms | 13,263 ms | 10,394 ms | 6,757 ms |
+| Worst initial callback gap | 2,067 ms | 2,083 ms | 750 ms | 667 ms |
+
+Avoiding an unnecessary native source conversion advances GPU activation
+16.5% cold and 35.0% warm in this emulator, but does not improve every
+startup metric; worst cold gap and original full-scene paint are still
+unresolved. Native fallback should still perform its established idle
+image conversion, and native production remains untouched. Next candidate
+should conditionally retain kitchen canvases only for the opt-in GPU route,
+fall back to the native presentation policy if GPU probing/activation/later
+context loss fails, and validate both paths. The probe is reproducible with
+`tools/compare_gpu_startup.py --root <staged-dir> --out <report.json>`.
