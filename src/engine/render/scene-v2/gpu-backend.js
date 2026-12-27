@@ -160,6 +160,7 @@ export function sceneGpuContext(canvas,{sharpGpu=false,allowSoftwareGpu=false}={
  }catch{return null;}
 }
 export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false}={},providedContext=null){
+ const init=performance.now(),setupPhases={inventoryMs:0,packingMs:0,programMs:0,textureMs:0,bindingsMs:0};
  const gl=providedContext??sceneGpuContext(canvas,{sharpGpu,allowSoftwareGpu});
  if(!gl)return null;
  let prog,tex,buffer,vao,scratch=null,scratchPen=null;
@@ -182,9 +183,11 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
    const h=!sharpGpu&&staticSource&&r.visible?Math.min(r.h,Math.max(1,Math.ceil(Math.hypot(x2-x0,y2-y0)))):r.h;
    const key=r.textureId??r.id;return [key,{id:key,width:w,height:h}];
   }));
+  setupPhases.inventoryMs=performance.now()-init;const packStart=performance.now();
   const packed=packAtlas([...sizes.values()],{maxWidth:limit,maxHeight:limit,maxArea:Math.min(limit*limit,sharpGpu?16777216:8388608)});
-  if(!packed)throw Error('Scene atlas exceeds GPU texture bounds');
-  prog=program(gl);tex=gl.createTexture();buffer=gl.createBuffer();vao=gl.createVertexArray();
+  setupPhases.packingMs=performance.now()-packStart;if(!packed)throw Error('Scene atlas exceeds GPU texture bounds');
+  const programStart=performance.now();prog=program(gl);setupPhases.programMs=performance.now()-programStart;
+  const textureStart=performance.now();tex=gl.createTexture();buffer=gl.createBuffer();vao=gl.createVertexArray();
   if(!tex||!buffer||!vao)throw Error('GL resource allocation');
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
@@ -194,6 +197,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,packed.width,packed.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  setupPhases.textureMs=performance.now()-textureStart;const bindingsStart=performance.now();
   gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
   for(const [name,size,offset] of [['aPosition',2,0],['aUv',2,2],['aMin',2,4],['aMax',2,6],['aAlpha',1,8],['aGrade',1,9],['aLocal',2,10],['aRamp',2,12],['aShadow',4,14],['aShadowAlpha',1,18],['aParentLocal',2,19],['aParentClip',1,21]]){
    const location=gl.getAttribLocation(prog,name);if(location<0)throw Error('Missing GL attribute '+name);
@@ -204,7 +208,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
   gl.viewport(0,0,canvas.width,canvas.height);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   gl.clearColor(0,0,0,0);
-  if(gl.getError()!==gl.NO_ERROR)throw Error('GL atlas initialization');
+  if(gl.getError()!==gl.NO_ERROR)throw Error('GL atlas initialization');setupPhases.bindingsMs=performance.now()-bindingsStart;
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();onLost();});
   const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedVertices(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,vertexCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null;
   function upload(r,dirty=null){
@@ -232,7 +236,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
    revisions.set(r.textureId??r.id,r.revision);return slot.width*slot.height;
   }
   return {
-   kind:'webgl2',atlasPixels:packed.area,atlasMembers:sizes.size,
+   kind:'webgl2',atlasPixels:packed.area,atlasMembers:sizes.size,setupPhases:()=>({...setupPhases}),
    needsRebuild:()=>(registry.gpuRecords??registry.records).some(r=>r.visible&&!packed.slots.has(r.textureId??r.id)),
    prime(){
     // Keep native source surfaces visible during initial uploads and

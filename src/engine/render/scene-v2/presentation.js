@@ -18,6 +18,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
  let registry=null,canvas=null,backend=null,active=false,complete=false,finalPrepared=false,failed=false,lastSerial=-1,lastPaint=-Infinity,lastRebuild=-Infinity;
  let graphPrepares=0,graphResizes=0;
  let frames=0,drawCalls=0,uploads=0,cacheBuildDraws=0,uploadPixels=0,maxMs=0,totalMs=0,setupMs=0,readyAt=null,failure=null;
+ let setupPhases={probeMs:0,graphMs:0,backendMs:0,primeCalls:0,primeSubmitMs:0,maxPrimeSubmitMs:0};
  const style=document.createElement('style');
  style.textContent='[data-scene-v2-source]{opacity:0!important} #layered-pond-frog-hit:focus-visible,#layered-pond-turtle-hit:focus-visible{z-index:2001!important} [data-scene-v2-scope=full][data-scene-v2=active] #layered-player-fx{z-index:1212!important}';
  if(full){
@@ -55,22 +56,25 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
  function fail(reason){failure=String(reason?.message||reason);failed=true;restore();}
  function prepare(ms,keepTarget=false){
   const started=performance.now();
+  setupPhases={probeMs:0,graphMs:0,backendMs:0,primeCalls:0,primeSubmitMs:0,maxPrimeSubmitMs:0};
   sizeWorld();
   let accelerated=null;
   if(profile.sharpGpu){
-   canvas??=makeCanvas();accelerated=sceneGpuContext(canvas,profile);
+   const probeStart=performance.now();canvas??=makeCanvas();accelerated=sceneGpuContext(canvas,profile);setupPhases.probeMs=performance.now()-probeStart;
    if(!accelerated){fail('Accelerated WebGL2 context unavailable');return;}
   }
   const booting=stage.hasAttribute('data-scene-v2-booting');
   if(booting)delete stage.dataset.sceneV2Booting;
+  const graphStart=performance.now();
   try{registry=createSceneSourceRegistry({stage,width,height,scope:profile.scope,progressive:progressive&&!finalPrepared,incremental,sharpGpu:profile.sharpGpu===true,directComposites:profile.directComposites===true,snapNativeGeometry:profile.snapNativeGeometry===true,objects});graphPrepares++;}
-  finally{if(booting)stage.dataset.sceneV2Booting='true';}
+  finally{setupPhases.graphMs=performance.now()-graphStart;if(booting)stage.dataset.sceneV2Booting='true';}
   // Refuse a partial migration if the required upper-scene art hasn't
   // initialized. Native sources safely stay on screen.
   if(registry.count<50){
    if(progressive&&!finalPrepared){registry.dispose();registry=null;lastRebuild=ms;return;}
    restore();return;
   }
+  const backendStart=performance.now();
   if(!canvas||!profile.sharpGpu&&!keepTarget)canvas=makeCanvas();
   if(profile.sharpGpu&&registry.unsupportedEffects.length){fail(registry.unsupportedEffects[0]);return;}
   if(profile.backend!=='2d')backend=createGpuSceneBackend(canvas,registry,()=>fail('WebGL context lost'),profile,accelerated);
@@ -83,7 +87,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
    }
   }
   if(!backend){fail('No scene compositor context');return;}
-  setupMs=performance.now()-started;stage.dataset.sceneV2=progressive?'starting':'priming';lastRebuild=ms;
+  setupPhases.backendMs=performance.now()-backendStart;setupMs=performance.now()-started;stage.dataset.sceneV2=progressive?'starting':'priming';lastRebuild=ms;
   active=false;lastSerial=-1;lastPaint=-Infinity;
  }
  function frame(ms){
@@ -127,7 +131,10 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
    restore();lastRebuild=ms;return;
   }
   try{
-   if(!active&&!backend.prime())return;
+   if(!active){const primeStart=performance.now(),done=backend.prime(),elapsed=performance.now()-primeStart;
+    setupPhases.primeCalls++;setupPhases.primeSubmitMs+=elapsed;setupPhases.maxPrimeSubmitMs=Math.max(setupPhases.maxPrimeSubmitMs,elapsed);
+    if(!done)return;
+   }
    const priority=sceneInputPriority(stage,profile);
    const hz=(priority.acting||priority.interactive)&&profile.priority?25:priority.holdAmbient||priority.ramping?10:profile.hz;
    // Structural and range changes publish and mask in the same frame.
@@ -149,6 +156,6 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
  onSceneFrameComplete(frame);
  stage.sceneV2Stats=()=>({mode,scope:profile.scope??'upper',backend:backend?.kind??null,active:complete,internalWidth:width,internalHeight:height,worldHz:profile.hz,
   graphPrepares,graphResizes,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,prime:backend?.progress()??null,retained:backend?.retainedStats?.()??null,
-  frames,drawCalls,uploads,uploadPixels,cacheBuildDraws,cache:backend?.cacheStats?.()??null,maxMs,meanMs:frames?totalMs/frames:0,setupMs,readyAt,failure});
+  frames,drawCalls,uploads,uploadPixels,cacheBuildDraws,cache:backend?.cacheStats?.()??null,maxMs,meanMs:frames?totalMs/frames:0,setupMs,setupPhases:{...setupPhases,backend:backend?.setupPhases?.()??null},readyAt,failure});
  return {beforeHide:noOp,beforePaint:noOp,update:noOp};
 }

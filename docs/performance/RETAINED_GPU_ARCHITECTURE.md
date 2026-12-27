@@ -579,3 +579,20 @@ GL only). The original public test remains pinned at 57afa6454963.
 Reproducible `tools/compare_retained_workload.py`; raw records are in
 `docs/performance/results/retained-workload-20261227.json` and the separate
 startup-only alternating pairs in `retained-startup-20261227.json`.
+
+### Separate setup costs before scheduling more work over frames
+
+Added local-only diagnostic timing of context probe, source graph creation,
+backend inventory/atlas packing/program/allocation, and each initial texture
+submission slice; these are CPU/driver submission timings, not GPU execution.
+Three actual Windows-shaped software-GL startup visits of the instrumented
+candidate produced median context probe 69.7 ms (cold max 280.6), graph
+37.6 ms (max 58.9), backend 26.1 ms (packing median 20.6, program 4.2,
+texture allocation .2), 41 prime calls totaling 97.8 ms CPU submission,
+with max single slice median 41.1 ms. All reached active GPU/no errors. This
+identifies context creation and large initial source/upload slices as
+separate startup targets. Do not blindly add more atlas packing complexity;
+texture allocation and shader setup are not the largest measured costs here.
+Actual Intel Windows timings may differ. Reproduce via
+`tools/measure_gpu_setup.py`, raw records in
+`docs/performance/results/retained-setup-phases-20261227.json`.
