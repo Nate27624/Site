@@ -15,11 +15,11 @@ try:
   b=pw.chromium.launch(channel='chrome')
   result['gpu']=b.new_browser_cdp_session().send('SystemInfo.getInfo').get('gpu',{})
   for shape,w,h,dpr in [('windows',1536,791,2.5),('compact',1280,720,2)]:
-   for mode in (['native','dirty'] if shape=='windows' else ['dirty','native']):
+   for mode in (['dynamic','static'] if shape=='windows' else ['static','dynamic']):
     page=b.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr);errors=[];page.add_init_script('('+INIT+')()');page.on('pageerror',lambda e:errors.append(str(e)))
     try:
-     page.goto(f'http://127.0.0.1:{server.server_port}/?{query}'+('&measure=bistro-dirty' if mode=='dirty' else ''),wait_until='domcontentloaded',timeout=120000)
-     page.wait_for_function("n=>{const s=document.querySelector('#layered-stage');return s.dataset.sceneV2==='native-fallback'&&s.dataset.kitchenPresentation==='settled'&&document.querySelector('#arched-kitchen')?.bistroCompositeStats?.().members===n}",arg=19 if mode=='dirty' else 20,timeout=90000)
+     page.goto(f'http://127.0.0.1:{server.server_port}/?{query}'+('&measure=bistro-dirty-static-lighting' if mode=='static' else '&measure=bistro-dirty'),wait_until='domcontentloaded',timeout=120000)
+     page.wait_for_function("n=>{const s=document.querySelector('#layered-stage');return s.dataset.sceneV2==='native-fallback'&&s.dataset.kitchenPresentation==='settled'&&document.querySelector('#arched-kitchen')?.bistroCompositeStats?.().members===n}",arg=19,timeout=90000)
      k=page.locator('#arched-kitchen');before_stats=k.evaluate('k=>k.bistroCompositeStats()')
      s=page.locator('#layered-stage');r=s.bounding_box()
      point=lambda x,y:(r['x']+x*r['width']/1344,r['y']+y*r['height']/756)

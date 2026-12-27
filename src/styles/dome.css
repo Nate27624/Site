@@ -1,1 +1,7 @@
 @keyframes realm-dome-twinkle{from{opacity:.94}to{opacity:1}}
+
+/* Opt-in static-world study: retain the original full-size illumination
+   at the midpoint of its small opacity pulse; real light switches and
+   the rest of the authored world animation stay live. */
+[data-static-lighting=true] :is(#layered-dome-lights,[data-kitchen-part=lantern-spill]):not([data-scene-v2-source]){animation:none!important;opacity:.97!important}
+@media(prefers-reduced-motion:reduce){[data-static-lighting=true] :is(#layered-dome-lights,[data-kitchen-part=lantern-spill]):not([data-scene-v2-source]){opacity:1!important}}

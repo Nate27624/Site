@@ -1,0 +1,46 @@
+name: Static illumination midpoint and world damage comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/static-lighting]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          npm ci --ignore-scripts
+          python tools/build_site.py --output candidate-site
+      - run: |
+          set -eo pipefail
+          status=0
+          python tools/prove_static_lighting.py --root candidate-site --out _validation/visual 2>&1 | tee _validation/visual.log || status=1
+          python tools/measure_world_damage.py --root candidate-site --out _validation/probe 2>&1 | tee _validation/probe.log || status=1
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: static-lighting-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore

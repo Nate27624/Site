@@ -17,7 +17,7 @@ import {unionBoxes,planBistroRuns,artRotation,rotationEnvelope} from './bistro-c
 // adding a new animated composite, so installation cannot compete.
 export const shouldUseNativeBistro=(mode,failure,kitchen)=>mode==='native-fallback'&&kitchen==='settled'&&typeof failure==='string'&&failure.length>0;
 export function createBistroComposite({kitchen,stage,dynamic,rotating,fallbackOnly=isSceneV2(runtimeOptions.batch)}){
- const all=[...kitchen.children],dirtyMode=runtimeOptions.measure==="bistro-dirty";
+ const all=[...kitchen.children],dirtyMode=["bistro-dirty","bistro-dirty-static-lighting"].includes(runtimeOptions.measure);
  // The spill is last in the authored order. Preserve its independent CSS
  // opacity animation instead of repainting the full kitchen beneath it.
  const spill=dirtyMode&&all.at(-1)?.dataset.kitchenPart==="lantern-spill"?all.at(-1):null;
