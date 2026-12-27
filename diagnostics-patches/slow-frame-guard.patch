@@ -1,0 +1,210 @@
+diff --git a/src/engine/render/scene-v2/presentation.js b/src/engine/render/scene-v2/presentation.js
+index 404ff8f..1872c05 100644
+--- a/src/engine/render/scene-v2/presentation.js
++++ b/src/engine/render/scene-v2/presentation.js
+@@ -5,10 +5,14 @@ import {createGpuSceneBackend,sceneGpuContext} from './gpu-backend.js';
+ 
+ import {sceneV2Profile,boundedWorldRaster,sharpWorldRaster} from './profile.js';
+ import {interactionClock,sceneInputPriority} from './input-budget.js';
++import {createSlowFrameGuard} from './slow-frame-guard.js';
+ const noOp=()=>{};
+ export function createSceneV2Presentation({stage,mode,objects=[]}){
+  const profile=sceneV2Profile(mode),full=profile.scope==='full',progressive=!!profile.progressiveStartup,incremental=progressive&&profile.backend==='2d';
+  if(profile.priority)interactionClock(stage);
++ const slowGuard=profile.slowFrameFallback?createSlowFrameGuard():null;
++ let slowFallback=null;
++ if(slowGuard)document.addEventListener('visibilitychange',()=>slowGuard.reset());
+  let width=profile.width??innerWidth,height=Math.round(width*9/16),resized=false,viewportWidth=innerWidth,viewportHeight=innerHeight;
+  function sizeWorld(){
+   if(profile.sharpGpu){const next=sharpWorldRaster(innerWidth,innerHeight,devicePixelRatio,profile.maxPixels,profile.maxEdge);width=next.width;height=next.height;}
+@@ -47,6 +51,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
+   stage.append(c);return c;
+  }
+  function restore(){
++  slowGuard?.reset();
+   // Reveal native sources and remove the target within one frame.
+   if(pendingSetup){const gl=pendingSetup.accelerated;pendingSetup=null;gl?.getExtension('WEBGL_lose_context')?.loseContext();}
+   delete stage.dataset.sceneV2Booting;registry?.dispose();registry=null;backend?.dispose();backend=null;
+@@ -116,7 +121,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
+   pendingSetup=null;finishPrepare(ms,setup);
+  }
+  function frame(ms){
+-  if(failed||document.hidden)return;
++  if(failed||document.hidden){slowGuard?.reset();return;}
+   if(stage.classList.contains('layout-editing')){if(registry||pendingSetup)restore();else delete stage.dataset.sceneV2Booting;return;}
+   const ready=stage.dataset.scenePainted==='true'&&(!full||['settled','canvas','direct','partial','fallback'].includes(stage.dataset.kitchenPresentation));
+   if(!ready&&!progressive)return;
+@@ -142,6 +147,13 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
+    }}
+    if(!progressive&&!['settled','canvas','direct','partial','fallback'].includes(stage.dataset.kitchenPresentation))return;
+   }
++  // Track actual frame boundaries only after the restored presentation
++  // was fully active. Startup, visibility, resize, and editor changes
++  // reset the sample. One isolated hitch cannot trigger the escape hatch.
++  if(slowGuard){
++   if(!complete||resized||pendingSetup)slowGuard.reset();
++   else if(slowGuard.observe(ms)){slowFallback=slowGuard.stats();fail('Retained presentation sustained severe frame stalls');return;}
++  }
+   if(pendingSetup){advancePrepare(ms);return;}
+   if(!registry){if(ms-lastRebuild<250)return;if(progressive&&ready)finalPrepared=true;prepare(ms);if(!registry||pendingSetup)return;}
+   if(incremental&&ready&&!finalPrepared){finalPrepared=true;registry.seal();}
+@@ -182,6 +194,6 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
+  onSceneFrameComplete(frame);
+  stage.sceneV2Stats=()=>({mode,scope:profile.scope??'upper',backend:backend?.kind??null,active:complete,internalWidth:width,internalHeight:height,worldHz:profile.hz,
+   graphPrepares,graphResizes,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,cropCount:backend?.cropCount??0,croppedPixels:backend?.croppedPixels??0,prime:backend?.progress()??null,retained:backend?.retainedStats?.()??null,
+-  frames,drawCalls,uploads,uploadPixels,cacheBuildDraws,cache:backend?.cacheStats?.()??null,maxMs,meanMs:frames?totalMs/frames:0,setupMs,setupWallMs,setupPhases:{...setupPhases,backend:backend?.setupPhases?.()??null},readyAt,failure});
++  slowFallback,frames,drawCalls,uploads,uploadPixels,cacheBuildDraws,cache:backend?.cacheStats?.()??null,maxMs,meanMs:frames?totalMs/frames:0,setupMs,setupWallMs,setupPhases:{...setupPhases,backend:backend?.setupPhases?.()??null},readyAt,failure});
+  return {beforeHide:noOp,beforePaint:noOp,update:noOp};
+ }
+diff --git a/src/engine/render/scene-v2/profile.js b/src/engine/render/scene-v2/profile.js
+index 7ec201b..1697a72 100644
+--- a/src/engine/render/scene-v2/profile.js
++++ b/src/engine/render/scene-v2/profile.js
+@@ -13,6 +13,8 @@ const profiles=Object.freeze({
+  'scene-v2-sharp-gpu-lab':sharpLab,
+  'scene-v2-sharp-gpu-composite':composite,
+  'scene-v2-sharp-gpu-composite-lab':compositeLab,
++ 'scene-v2-sharp-gpu-composite-safe':{...composite,slowFrameFallback:true},
++ 'scene-v2-sharp-gpu-composite-safe-lab':{...compositeLab,slowFrameFallback:true},
+  'scene-v2-sharp-gpu-crop-lab':croppedLab,
+  'scene-v2-sharp-gpu-snap-lab':{...sharpLab,snapNativeGeometry:true},
+  'scene-v2-sharp-gpu-native-snap-lab':{...sharpLab,maxPixels:8000000,maxEdge:4096,snapNativeGeometry:true},
+diff --git a/src/engine/render/scene-v2/slow-frame-guard.js b/src/engine/render/scene-v2/slow-frame-guard.js
+new file mode 100644
+index 0000000..046ccdc
+--- /dev/null
++++ b/src/engine/render/scene-v2/slow-frame-guard.js
+@@ -0,0 +1,18 @@
++// Conservative escape hatch, not a 60 FPS quality selector. Only a
++// sustained visible-page collapse (not isolated startup or resize gaps)
++// can trigger the already-supported permanent native fallback.
++export function createSlowFrameGuard({graceMs=750,slowMs=125,runMs=1200,minFrames=3}={}){
++ let began=null,previous=null,count=0,elapsed=0,triggered=false;
++ function reset(){began=previous=null;count=elapsed=0;triggered=false;}
++ function observe(ms){
++  if(!Number.isFinite(ms)){reset();return false;}
++  if(previous===null||ms<=previous){reset();began=previous=ms;return false;}
++  const gap=ms-previous;previous=ms;
++  if(ms-began<=graceMs||ms-gap-began<graceMs){count=elapsed=0;return false;}
++  if(gap<slowMs){count=elapsed=0;return false;}
++  count++;elapsed+=gap;
++  if(count>=minFrames&&elapsed>=runMs){triggered=true;return true;}
++  return false;
++ }
++ return {observe,reset,stats:()=>({count,elapsed,triggered,graceMs,slowMs,runMs,minFrames})};
++}
+diff --git a/tests/scene-v2-slow-frame-guard.mjs b/tests/scene-v2-slow-frame-guard.mjs
+new file mode 100644
+index 0000000..25b772b
+--- /dev/null
++++ b/tests/scene-v2-slow-frame-guard.mjs
+@@ -0,0 +1,28 @@
++import assert from 'node:assert/strict';
++import {createSlowFrameGuard} from '../src/engine/render/scene-v2/slow-frame-guard.js';
++import {sceneV2Profile} from '../src/engine/render/scene-v2/profile.js';
++function series(gaps,{graceMs=750,...options}={}){
++ const guard=createSlowFrameGuard({graceMs,...options});let time=0;
++ guard.observe(time);
++ const fired=gaps.map(gap=>guard.observe(time+=gap));
++ return {fired,guard,time};
++}
++assert.ok(!series(Array(400).fill(16.7)).fired.some(Boolean));
++assert.ok(!series(Array(100).fill(50)).fired.some(Boolean));
++assert.ok(!series([1000,...Array(15).fill(16.7),800,...Array(100).fill(16.7)]).fired.some(Boolean));
++assert.ok(!series([1000,500,500,16.7,500,500,16.7]).fired.some(Boolean));
++let slow=series([...Array(50).fill(16.7),...Array(10).fill(200)]);
++assert.equal(slow.fired.indexOf(true),55);assert.equal(slow.guard.stats().triggered,true);
++const guard=createSlowFrameGuard({graceMs:0});
++guard.observe(0);assert.equal(guard.observe(800),false);assert.equal(guard.observe(1600),false);
++guard.reset();assert.equal(guard.observe(15000),false);assert.equal(guard.observe(15016),false);
++assert.ok(!guard.stats().triggered);
++assert.equal(guard.observe(NaN),false);
++assert.equal(guard.observe(21000),false);
++assert.equal(guard.observe(21050),false);
++assert.equal(sceneV2Profile('scene-v2-sharp-gpu-composite').slowFrameFallback,undefined);
++assert.equal(sceneV2Profile('scene-v2-sharp-gpu-composite-lab').slowFrameFallback,undefined);
++assert.equal(sceneV2Profile('scene-v2-sharp-gpu-composite-safe').slowFrameFallback,true);
++assert.equal(sceneV2Profile('scene-v2-sharp-gpu-composite-safe').allowSoftwareGpu,undefined);
++assert.equal(sceneV2Profile('scene-v2-sharp-gpu-composite-safe-lab').allowSoftwareGpu,true);
++console.log('slow frame escape hatch: sustained visible collapse only, original profiles unchanged');
+diff --git a/tools/check_slow_frame_fallback.py b/tools/check_slow_frame_fallback.py
+new file mode 100644
+index 0000000..94e517a
+--- /dev/null
++++ b/tools/check_slow_frame_fallback.py
+@@ -0,0 +1,63 @@
++"""Exercise the severe-frame guard in real Chrome; no hardware FPS claim."""
++import argparse,json
++from pathlib import Path
++from playwright.sync_api import sync_playwright
++from renderer_acceptance import artifact,server_for
++
++p=argparse.ArgumentParser(description=__doc__)
++p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
++p.add_argument('--channel',default='chrome');a=p.parse_args()
++server=server_for(a.root.resolve())
++result={'artifact':artifact(a.root),'hostedDiagnostic':True,'runs':[]}
++a.output.parent.mkdir(parents=True,exist_ok=True)
++def save():a.output.write_text(json.dumps(result,indent=2)+'\n')
++INIT="""(()=>{window.escapeTrace=[];window.syntheticStalls=0;let last;
++new MutationObserver(()=>{const s=document.querySelector('#layered-stage'),state=s?.dataset.sceneV2;if(state&&state!==last){last=state;escapeTrace.push({state,at:performance.now(),hidden:document.querySelectorAll('[data-scene-v2-source]').length});}}).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['data-scene-v2']});
++requestAnimationFrame(function slow(ms){
++const s=document.querySelector('#layered-stage');
++if(s?.dataset.sceneV2==='native-fallback')return;
++if(s?.dataset.sceneV2==='active'){const until=performance.now()+180;while(performance.now()<until){};window.syntheticStalls++;}
++requestAnimationFrame(slow);
++});})()"""
++STATE="""()=>{const s=document.querySelector('#layered-stage'),p=document.querySelector('#layered-player');return {mode:s.dataset.sceneV2,stats:s.sceneV2Stats(),hidden:document.querySelectorAll('[data-scene-v2-source]').length,worldCanvas:!!document.querySelector('#realm-v2-scene'),playerVisible:!p.hidden,kitchen:s.dataset.kitchenPresentation,progress:s.kitchenPresentationProgress??null,trace:window.escapeTrace??[],injected:window.syntheticStalls??0}}"""
++try:
++ with sync_playwright() as pw:
++  for forced in (True,False):
++   row={'forcedSoftwareGL':forced,'errors':[],'steps':[]};result['runs'].append(row)
++   browser=pw.chromium.launch(channel=a.channel,**({'args':['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']} if forced else {}))
++   try:
++    page=browser.new_page(viewport={'width':1024,'height':576},device_scale_factor=1)
++    page.on('pageerror',lambda e:row['errors'].append(str(e)))
++    page.on('requestfailed',lambda r:row['errors'].append(r.url+' '+str(r.failure)))
++    if forced:page.add_init_script(INIT)
++    mode='scene-v2-sharp-gpu-composite-safe'+('-lab' if forced else '')
++    page.goto(f'http://127.0.0.1:{server.server_port}/?view=full&render=light&input=frame&kitchenMasonry=baked&batch={mode}&canvas2d=scene',wait_until='domcontentloaded',timeout=120000)
++    page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='native-fallback'",timeout=120000)
++    row['fallback']=page.evaluate(STATE);save()
++    f=row['fallback'];assert f['hidden']==0 and not f['worldCanvas'] and not f['stats']['active'],f
++    if forced:
++     assert [v['state'] for v in f['trace']].count('active')==1,f
++     assert f['stats']['failure']=='Retained presentation sustained severe frame stalls' and f['stats']['slowFallback']['triggered'],f
++     assert f['stats']['slowFallback']['count']>=3 and f['stats']['slowFallback']['elapsed']>=1200 and f['injected']>0,f
++    else:
++     assert f['stats']['failure']=='Accelerated WebGL2 context unavailable' and f['stats']['slowFallback'] is None,f
++    rect=page.locator('#layered-stage').bounding_box()
++    def point(x,y):return rect['x']+x*rect['width']/1344,rect['y']+y*rect['height']/756
++    def step(name,cond):
++     page.wait_for_function(cond,timeout=30000)
++     state=page.evaluate(STATE)
++     assert state['mode']=='native-fallback' and state['hidden']==0 and not state['worldCanvas'] and state['playerVisible'],state
++     row['steps'].append(name);save()
++    page.mouse.move(*point(480,420));step('pointer',"!document.querySelector('#layered-player').hidden")
++    page.mouse.click(*point(298,574));step('pond feed',"document.querySelector('#layered-stage').dataset.pondFeeding==='true'")
++    trigger=page.locator('#daily-deep-dive').locator('.trigger').bounding_box()
++    page.mouse.move(trigger['x']+trigger['width']/2,trigger['y']+trigger['height']/2)
++    step('daily dive open',"document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open")
++    page.mouse.move(*point(1020,540));step('daily dive close',"!document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog').open")
++    page.wait_for_function("document.querySelector('#layered-stage').dataset.kitchenPresentation==='settled'",timeout=120000)
++    row['settled']=page.evaluate(STATE);save()
++    assert row['settled']['progress']['converted']==row['settled']['progress']['total'] and not row['errors'],row
++   finally:
++    browser.close();save()
++finally:
++ server.shutdown();server.server_close()
+diff --git a/tools/runtime-files.json b/tools/runtime-files.json
+index 9e0c1a0..a93a7c2 100644
+--- a/tools/runtime-files.json
++++ b/tools/runtime-files.json
+@@ -245,6 +245,7 @@
+   "src/engine/render/scene-v2/presentation.js",
+   "src/engine/render/scene-v2/profile.js",
+   "src/engine/render/scene-v2/retained-scene.js",
++  "src/engine/render/scene-v2/slow-frame-guard.js",
+   "src/engine/render/scene-v2/source-effects.js",
+   "src/engine/render/scene-v2/source-registry.js",
+   "src/engine/render/surface-presentation.js",

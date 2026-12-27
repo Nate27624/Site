@@ -1,0 +1,60 @@
+name: Verify severe retained frame stall escape hatch on Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/windows-diagnostic-dec27]
+    paths: ['.github/workflows/windows-slow-frame-guard.yml']
+permissions:
+  contents: read
+jobs:
+  safety:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - name: Preserve exact checkout bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: diagnostics
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: cpu
+          ref: a4e9433d747cce4d0f20317fe9854757708f05e4
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage isolated guard on exact preferred CPU source
+        run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r diagnostics/requirements-dev.txt
+          python -m playwright install chrome
+          (cd cpu && git apply --check ../diagnostics/diagnostics-patches/slow-frame-guard.patch && git apply ../diagnostics/diagnostics-patches/slow-frame-guard.patch && npm ci --ignore-scripts && npm run lint && python tools/run_tests.py --group unit --report ../_validation/units.json && python tools/build_site.py --output ../guard-site) | tee _validation/build.log
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path('guard-site');info=json.loads((root/'build-info.json').read_text())
+          assert info['revision']=='62c5c4502202',info
+          assert hashlib.sha256((root/info['main']).read_bytes()).hexdigest()=='c9e5836e21e9665b1699292f1ccc7cdceb9c448b35ecee76f3fd66ee28e994d5',info
+          assert hashlib.sha256((root/info['style']).read_bytes()).hexdigest()=='b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969',info
+          PY
+      - name: Actual retained presentation stalls and native fallback interactions
+        run: |
+          set -eo pipefail
+          python cpu/tools/check_slow_frame_fallback.py --root guard-site --output _validation/fallback.json | tee _validation/fallback.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-windows-slow-frame-guard-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
