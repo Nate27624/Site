@@ -626,3 +626,16 @@ changes only explicit scene backing to scene-only or bistro-only,
 preserving native/CPU routes and authored art. The all-scene policy is
 already a useful candidate; diagnose whether a narrower role avoids
 unnecessary CPU path costs before considering any policy change.
+
+### Alternating atlas banks: exact fixture, cost unresolved
+
+One context, one ordered draw per frame, initializes the second bank
+by a GPU-to-GPU copy; retains pending per-bank revisions and dirty
+rectangles. Lab c8205b83980a against f16ed062daf1 passes all 40
+actual WebGL pixel-identical sequential fixtures (dirty/full updates,
+visibility, shared entry and ordering). Test fixture cumulative
+texture uploads 4,244→7,841 pixels (+85%) with identical 33 upload
+calls, median 34→59 pixels, in addition to doubled atlas memory.
+Only consider if actual whole-scene pacing improves materially
+enough to justify transfer and memory. Workload pending.
+Raw `results/retained-double-atlas-pixels-20261227.json`.

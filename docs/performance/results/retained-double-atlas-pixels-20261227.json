@@ -1,0 +1,356 @@
+{
+  "artifacts": {
+    "baseline": {
+      "revision": "f16ed062daf1",
+      "main": "src/app/main.f16ed062daf1.js",
+      "style": "src/styles/site.f16ed062daf1.css",
+      "main_sha256": "60709f8e2967feec11bfa03b01b881ef5b55f5fbe60c61fd7084d7ca5658a2e9",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    },
+    "candidate": {
+      "revision": "c8205b83980a",
+      "main": "src/app/main.c8205b83980a.js",
+      "style": "src/styles/site.c8205b83980a.css",
+      "main_sha256": "9447b69b694c143bcee9561617113676eaa27c1a7840d6bd667741e056ece5a4",
+      "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+    }
+  },
+  "frames": 40,
+  "errors": [],
+  "setup": {
+    "inventoryMs": 9.099999999860302,
+    "packingMs": 0.4000000001396984,
+    "programMs": 1.5,
+    "textureMs": 0,
+    "bindingsMs": 0.4000000001396984,
+    "bankCopyMs": 3.4000000001396984,
+    "bankReady": true,
+    "bankCount": 2
+  },
+  "transfer": {
+    "baseline": [
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      },
+      {
+        "uploads": 1,
+        "pixels": 34
+      }
+    ],
+    "candidate": [
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 59
+      },
+      {
+        "uploads": 1,
+        "pixels": 59
+      },
+      {
+        "uploads": 1,
+        "pixels": 59
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 59
+      },
+      {
+        "uploads": 1,
+        "pixels": 59
+      },
+      {
+        "uploads": 1,
+        "pixels": 59
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 59
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 0,
+        "pixels": 0
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 59
+      },
+      {
+        "uploads": 1,
+        "pixels": 59
+      },
+      {
+        "uploads": 1,
+        "pixels": 59
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 59
+      },
+      {
+        "uploads": 1,
+        "pixels": 59
+      },
+      {
+        "uploads": 1,
+        "pixels": 59
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 59
+      },
+      {
+        "uploads": 1,
+        "pixels": 59
+      },
+      {
+        "uploads": 1,
+        "pixels": 59
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 480
+      },
+      {
+        "uploads": 1,
+        "pixels": 59
+      },
+      {
+        "uploads": 1,
+        "pixels": 59
+      },
+      {
+        "uploads": 1,
+        "pixels": 59
+      }
+    ]
+  }
+}
