@@ -43,9 +43,9 @@ def run(browser,shape,w,h,dpr,live):
     label='paired'+str(i)
     timed(label,5000)
     sample=row.pop(label);before=sample['before']['retained'];after=sample['after']['retained']
-    bs=before['liveStaticWorld'];a=after['liveStaticWorld']
-    sample.update(bypass=bypass,cachedFrames=a['cacheFrames']-bs['cacheFrames'],originalFrames=a['originalFrames']-bs['originalFrames'],skippedOriginalUpdates=after['skippedOriginalUpdates']-before['skippedOriginalUpdates'])
-    assert a['active'] and a['deopts']==bs['deopts'],sample
+    bs=before['liveStaticWorld'];end=after['liveStaticWorld']
+    sample.update(bypass=bypass,cachedFrames=end['cacheFrames']-bs['cacheFrames'],originalFrames=end['originalFrames']-bs['originalFrames'],skippedOriginalUpdates=after['skippedOriginalUpdates']-before['skippedOriginalUpdates'])
+    assert end['active'] and end['deopts']==bs['deopts'],sample
     assert (sample['cachedFrames']==0 and sample['originalFrames']>0) if bypass else (sample['cachedFrames']>0 and sample['originalFrames']==0 and sample['skippedOriginalUpdates']==sample['cachedFrames']),sample
     row['paired'].append(sample)
    assert stage.evaluate('s=>s.sceneV2SetLiveStaticWorldBypass(false)') is False
