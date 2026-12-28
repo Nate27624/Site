@@ -10,6 +10,7 @@ from pathlib import Path
 from kitchen_bake_integrity import verify_provenance,verify_full_provenance,verify_presentation_pack,verify_bistro_masonry
 from furniture_bake_integrity import verify_furniture_bake
 from hit_alpha_integrity import verify_hit_alpha
+from depth_alpha_integrity import verify_depth_alpha
 from waterfall_bake_integrity import verify_waterfall_ribbons
 from deck_bake_integrity import verify_deck_extension
 from prepared_cutout_integrity import verify_prepared_cutouts
@@ -29,6 +30,7 @@ def build(output):
     verify_bistro_masonry(ROOT / "assets/layered")
     verify_furniture_bake(ROOT)
     verify_hit_alpha(ROOT)
+    verify_depth_alpha(ROOT)
     verify_waterfall_ribbons(ROOT)
     verify_deck_extension(ROOT)
     verify_prepared_cutouts(ROOT)

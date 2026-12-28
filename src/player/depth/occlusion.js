@@ -1,3 +1,4 @@
+import {loadPreparedDepthAlpha,hasPreparedDepthAlpha,preparedDepthAlpha,prepareDepthResampler,samplePreparedAlpha,compositePreparedDepth} from './prepared-depth-alpha.js';
 import {visualHitSurface} from '../../engine/render/static-effect-hit-surface.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {runtimeOptions} from '../../app/runtime-options.js';
@@ -46,7 +47,9 @@ maskDefs.innerHTML=`<defs>
 stage.append(maskDefs);
 const maskPaths=[...maskDefs.querySelectorAll('path')];
 let liveDepth=false;
-const deferPlanes=runtimeOptions.depth==='watch-idle';
+const offlineAlpha=runtimeOptions.depth==='offline-alpha';
+let preparedDepthEnabled=offlineAlpha;
+const deferPlanes=runtimeOptions.depth==='watch-idle'||offlineAlpha;
 const watchPaint=runtimeOptions.depth==='watch'||deferPlanes;
 let planeInputAt=-Infinity,planeReadyAt=null;
 if(deferPlanes)for(const event of ['pointermove','pointerdown','keydown'])
@@ -77,10 +80,11 @@ function clearDepth(){
 // and leave a dim locator when the entire arrow is behind a solid sprite.
 // Sample fixed artwork once at stencil resolution. Build one image per idle
 // callback, falling back to normal drawing until its alpha plane is ready.
-const alphaPlanes=new WeakMap(),pendingPlanes=new Map();
+const alphaPlanes=new WeakMap(),pendingPlanes=new Map(),preparedResamplers=new WeakMap();
+let preparedSamples=0,preparedMaps=0,packReady=false;
 const alphaBuffer=new Uint8Array(96*112);
 let planeTask=false,builtPlanes=0,deferredPlanes=0;
-if(runtimeOptions.debug==='1')stage.alphaPlaneStats=()=>({built:builtPlanes,deferred:deferredPlanes,pending:pendingPlanes.size});
+if(runtimeOptions.debug==='1')stage.alphaPlaneStats=()=>({built:builtPlanes,deferred:deferredPlanes,pending:pendingPlanes.size,preparedSamples,preparedMaps,packReady});
 function buildPlane(deadline){
  planeTask=false;
  if(document.hidden)return;
@@ -124,7 +128,9 @@ function warmPlanes(){
  const scale=stageRect().width/W;
  for(const {ids} of depthGroups)for(const id of ids){
   const el=$('layered-'+id),box=shadowLayout[id];
-  if(el instanceof HTMLImageElement&&el!==blossoms&&box&&el.complete&&el.naturalWidth)staticPlane(el,box,scale);
+  if(el instanceof HTMLImageElement&&el!==blossoms&&box&&el.complete&&el.naturalWidth){
+   if(offlineAlpha&&hasPreparedDepthAlpha(id,el))pendingPlanes.delete(el);else staticPlane(el,box,scale);
+  }
  }
 }
 if(deferPlanes){
@@ -136,7 +142,9 @@ if(deferPlanes){
      !['settled','partial','fallback','canvas','direct'].includes(stage.dataset.kitchenPresentation))return;
   planeReadyAt=performance.now();
   observer.disconnect();
-  if(!fastProfile?.fastDepth)warmPlanes();
+  if(!fastProfile?.fastDepth){
+   if(offlineAlpha)loadPreparedDepthAlpha().then(ok=>{packReady=ok;warmPlanes();});else warmPlanes();
+  }
  };
  const observer=new MutationObserver(ready);
  observer.observe(stage,{attributes:true,attributeFilter:['data-scene-painted','data-furniture-ready','data-kitchen-presentation']});
@@ -238,6 +246,21 @@ function drawObjectDepth(rect){
   if(el===blossoms&&blossoms.swayCanvas){blossoms.ensureSwayFrame?.();el=blossoms.swayCanvas;}
   else if(el instanceof HTMLImageElement){
    if(!el.complete||!el.naturalWidth)return;
+   if(preparedDepthEnabled){
+    const id=el.id.replace(/^layered-/,''),original=preparedDepthAlpha(id,el);
+    if(original){
+     const w=Math.round(2*s*box[2]),h=Math.round(2*s*box[3]);
+     if(w>0&&h>0&&w*h<=1200000){
+      let entry=preparedResamplers.get(el);
+      if(!entry||entry.src!==el.src||entry.plane.width!==w||entry.plane.height!==h){
+       entry={src:el.src,plane:prepareDepthResampler(original,w,h)};preparedResamplers.set(el,entry);preparedMaps++;
+      }
+      pendingPlanes.delete(el);
+      if(!fixed)alphaBuffer.fill(0);fixed=true;preparedSamples++;
+      compositePreparedDepth(entry.plane,alphaBuffer,96,112,Math.round(2*(bx*s-left)),Math.round(2*(by*s-top)),Math.min(1,gap*s/8));return;
+     }
+    }
+   }
    const plane=staticPlane(el,box,s);
    if(plane){
     if(!fixed)alphaBuffer.fill(0);
@@ -305,6 +328,41 @@ function drawObjectDepth(rect){
 }
 const rail=createForegroundRailWindow({stage,lookup,cursor,getLayout,getRails,getLast,
  requestFrame,physicalLayer,watchPaint,profiling});
+if(offlineAlpha&&profiling)stage.preparedDepthAlphaProof=()=>{
+ const layout=getLayout(),scale=stageRect().width/W,rows=[];
+ for(const id of ['sofa','coffee-table','workstation','desk-monitors','desk-chair','potted-plant']){
+  const el=$('layered-'+id),box=layout[id],source=el&&preparedDepthAlpha(id,el);if(!source||!box)continue;
+  const w=Math.round(2*scale*box[2]),h=Math.round(2*scale*box[3]);if(!(w>0&&h>0))continue;
+  const plane=prepareDepthResampler(source,w,h),c=document.createElement('canvas');c.width=w;c.height=h;const g=canvas2D(c,{willReadFrequently:true});g.drawImage(el,0,0,w,h);
+  const rgba=g.getImageData(0,0,w,h).data;let total=0,maximum=0,changed=0,big=0,levelChanged=0,levelBig=0;
+  const level=a=>a<78?0:a<139?1:a<206?2:3;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const a=samplePreparedAlpha(plane,x,y),b=rgba[(y*w+x)*4+3],d=Math.abs(a-b);
+   total+=d;maximum=Math.max(maximum,d);if(d)changed++;if(d>10)big++;
+   for(const opacity of [.4,.7,1]){const l=Math.abs(level(a*opacity)-level(b*opacity));if(l)levelChanged++;if(l>1)levelBig++;}
+  }
+  c.width=c.height=0;rows.push({id,w,h,mean:total/(w*h),maximum,changed:changed/(w*h),big:big/(w*h),levelChanged:levelChanged/(3*w*h),levelBig});
+ }return rows;
+};
+if(offlineAlpha&&profiling)stage.preparedDepthMaskProof=()=>{
+ if(cursor.hidden||!getLast())return null;
+ function pixels(){
+  const out=new Uint8Array(96*112);
+  if(!cursor.style.maskImage)return out;
+  maskPaths.forEach((p,i)=>{
+   const path=p.getAttribute('d')??'';
+   for(const m of path.matchAll(/M(\d+) (\d+)h(\d+)v(\d+)H\d+Z/g)){
+    const [x,y,w,h]=m.slice(1).map(Number);
+    for(let j=y;j<y+h;j++)out.fill(i+1,j*96+x,j*96+x+w);
+   }
+  });return out;
+ }
+ preparedDepthEnabled=true;depthCache.dirty=true;drawObjectDepth(stageRect());const a=pixels(),overlap=cursor.hasAttribute('data-object-overlap');
+ preparedDepthEnabled=false;depthCache.dirty=true;drawObjectDepth(stageRect());const b=pixels(),referenceOverlap=cursor.hasAttribute('data-object-overlap');
+ preparedDepthEnabled=true;depthCache.dirty=true;drawObjectDepth(stageRect());
+ let changed=0,large=0,covered=0;for(let i=0;i<a.length;i++){if(a[i]||b[i])covered++;const d=Math.abs(a[i]-b[i]);if(d)changed++;if(d>1)large++;}
+ return {changed,large,covered,overlap,referenceOverlap};
+};
 if(profiling)stage.playerDepthProfile=()=>({liveDepth,depthSources:[...watchedDepth].map(c=>c.id),
  depthSkipped,depthPasses,fastDepthFrames,...rail.profile()});
 if(watchPaint)onVisualPaint(canvas=>{

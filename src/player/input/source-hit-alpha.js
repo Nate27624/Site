@@ -23,6 +23,9 @@ function planeFor(id,image){
  }
  return decoded.get(id);
 }
+export function preparedAlphaPlane(id,image){
+ const alpha=planeFor(id,image);return alpha?{alpha,width:image.naturalWidth,height:image.naturalHeight}:null;
+}
 export function preparedAlphaAt(id,image,x,y){
  const plane=planeFor(id,image);
  if(!plane)return null;
