@@ -1,0 +1,47 @@
+name: Native dome alpha footprint comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/native-dome-crop]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          npm ci --ignore-scripts
+          python tools/build_site.py --output candidate-site
+      - run: |
+          set -eo pipefail
+          python tools/probe_native_dome_crop.py --root candidate-site --out _validation/probe 2>&1 | tee _validation/probe.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-dome-crop-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
