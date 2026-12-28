@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {loadVisibleArt} from '../src/engine/scene/visible-art-load.js';
+let calls=0;
+const img={src:'',complete:false,naturalWidth:0,naturalHeight:0,removeAttribute(){this.src='';this.complete=false;},async decode(){calls++;if(calls===1)throw Error('transient');this.complete=true;this.naturalWidth=1344;this.naturalHeight=756;}};
+const state={};
+assert(await loadVisibleArt(img,'https://example.test/house.webp?v=hash',{width:1344,height:756,state,retryDelayMs:0}));
+assert.equal(calls,2);assert.equal(state.status,'ready');assert.equal(state.attempts,2);assert.equal(state.lastError,'transient');
+let current=true;const cancelled={src:'',complete:false,async decode(){current=false;throw Error('cancelled');},removeAttribute(){throw Error('superseded load must not clear image')}};
+assert.equal(await loadVisibleArt(cancelled,'https://example.test/other.webp',{width:1,height:1,state:{},isCurrent:()=>current,retryDelayMs:0}),false);
+const bad={src:'',complete:false,async decode(){throw Error('unavailable');},removeAttribute(){this.src='';}};
+const failed={};await assert.rejects(loadVisibleArt(bad,'https://example.test/other.webp',{width:1,height:1,state:failed,retryDelayMs:0}),/unavailable/);assert.equal(failed.status,'failed');assert.equal(failed.attempts,2);
+console.log('Visible scene art retries exact source, verifies dimensions, and never clobbers a superseding selection.');
