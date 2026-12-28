@@ -177,7 +177,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
    restore();lastRebuild=ms;return;
   }
   try{
-   if(!active){const primeStart=performance.now(),done=backend.prime(),elapsed=performance.now()-primeStart;
+   if(!active){const primeStart=performance.now(),done=backend.prime(ms),elapsed=performance.now()-primeStart;
     setupPhases.primeCalls++;setupPhases.primeSubmitMs+=elapsed;setupPhases.maxPrimeSubmitMs=Math.max(setupPhases.maxPrimeSubmitMs,elapsed);
     if(!done)return;
    }

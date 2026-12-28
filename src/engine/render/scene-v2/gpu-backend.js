@@ -88,6 +88,9 @@ function program(gl){
 }
 // A single quad descriptor replaces six redundant vertex records. The
 // shader expands corners in painter order via gl_VertexID.
+export function primeBatchBudget(adaptive,elapsedFrame,gap){
+ return {maxCount:!adaptive?6:gap>50||elapsedFrame>12?3:gap>26||elapsedFrame>8?6:24,timeBudget:adaptive&&elapsedFrame>8?1:2,pixelBudget:adaptive?524288:Infinity};
+}
 export const sceneInstanceStride=34;
 export const retainedNodeFloats=sceneInstanceStride*2;
 // A retained node has room for its image and a receiver-local shadow. A
@@ -167,7 +170,7 @@ export function sceneGpuContext(canvas,{sharpGpu=false,allowSoftwareGpu=false}={
   return gl;
  }catch{return null;}
 }
-export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false,cropImmutableAlpha=false,reuseGpuResize=false}={},providedContext=null,preparedSheet=null){
+export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false,cropImmutableAlpha=false,reuseGpuResize=false,gpuPrimeBudget=false}={},providedContext=null,preparedSheet=null){
  const init=performance.now(),setupPhases={inventoryMs:0,packingMs:0,programMs:0,textureMs:0,bindingsMs:0};
  const gl=providedContext??sceneGpuContext(canvas,{sharpGpu,allowSoftwareGpu});
  if(!gl)return null;
@@ -234,7 +237,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
   gl.clearColor(0,0,0,0);
   if(gl.getError()!==gl.NO_ERROR)throw Error('GL atlas initialization');setupPhases.bindingsMs=performance.now()-bindingsStart;
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();onLost();});
-  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedInstances(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,instanceCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null,rasterResizes=0,sourceResizes=0,rebuildReason=null,sharedUploads=0,sharedBodyUploadsAvoided=0,sharedUploadMs=0,primeUploads=0;
+  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedInstances(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,instanceCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null,rasterResizes=0,sourceResizes=0,rebuildReason=null,sharedUploads=0,sharedBodyUploadsAvoided=0,sharedUploadMs=0,primeUploads=0,lastPrimeFrame=null,primeBatches=0,primeLargestBatch=0;const primeSourceCosts=[];
   if(sheet){
    const sheetStart=performance.now();
    const slot=packed.slots.get(sheet.id);
@@ -296,14 +299,24 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     }
     return false;
    }),
-   prime(){
-    // Keep native source surfaces visible during initial uploads and
-    // spread the texture work across normal animation frames.
-    const start=performance.now();let count=0;
-    while(primed<initialRecords.length&&count<6){
-     if(upload(initialRecords[primed++])){count++;primeUploads++;}
-     if(count&&performance.now()-start>=2)break;
+   prime(ms=performance.now()){
+    // Keep the actual native scene responsive while the GPU is primed.
+    // On a healthy frame, many tiny uploads can fit the existing 2ms
+    // budget. Isolate a large transfer and back off when frames run late.
+    const start=performance.now(),elapsedFrame=Math.max(0,start-ms),gap=lastPrimeFrame===null?16.7:ms-lastPrimeFrame;
+    lastPrimeFrame=ms;
+    const {maxCount,timeBudget,pixelBudget}=primeBatchBudget(gpuPrimeBudget,elapsedFrame,gap);
+    let count=0,pixels=0;
+    while(primed<initialRecords.length&&count<maxCount){
+     const record=initialRecords[primed],slot=packed.slots.get(record.textureId??record.id);
+     const estimate=record.visible&&slot&&revisions.get(record.textureId??record.id)!==record.revision?slot.width*slot.height:0;
+     if(gpuPrimeBudget&&count>0&&estimate+pixels>pixelBudget)break;
+     primed++;const begin=performance.now(),uploaded=upload(record);
+     if(uploaded){count++;primeUploads++;pixels+=uploaded;primeSourceCosts.push({id:record.id,label:record.definition?.id??record.element?.dataset?.kitchenPart??record.id,pixels:uploaded,ms:performance.now()-begin});}
+     if(count&&performance.now()-start>=timeBudget)break;
+     if(gpuPrimeBudget&&pixels>=pixelBudget)break;
     }
+    primeBatches++;primeLargestBatch=Math.max(primeLargestBatch,count);
     return primed===initialRecords.length;
    },
    progress:()=>({loaded:primed,total:initialRecords.length}),
@@ -368,7 +381,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     gl.bindTexture(gl.TEXTURE_2D,tex);
     rasterResizes++;return true;
    },
-   retainedStats:()=>({rasterResizes,sourceResizes,sharedUploads,sharedBodyUploadsAvoided,sharedUploadMs,primeUploads,sharedPixels:sheet?sheet.width*sheet.height:0,vertexBytes,vertexAllocations,vertexUpdates,vertices:instanceCount*6,instances:instanceCount,geometryFormat:'instanced-quads',partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
+   retainedStats:()=>({rasterResizes,sourceResizes,sharedUploads,sharedBodyUploadsAvoided,sharedUploadMs,primeUploads,primeBatches,primeLargestBatch,primeSlowSources:primeSourceCosts.slice().sort((a,b)=>b.ms-a.ms).slice(0,12),sharedPixels:sheet?sheet.width*sheet.height:0,vertexBytes,vertexAllocations,vertexUpdates,vertices:instanceCount*6,instances:instanceCount,geometryFormat:'instanced-quads',partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
    render(){
     if(gl.isContextLost())throw Error('GL context lost');
     gl.bindTexture(gl.TEXTURE_2D,tex);let uploads=0,uploadPixels=0;
