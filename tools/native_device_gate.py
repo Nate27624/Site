@@ -14,6 +14,23 @@ from device_gate import PROBE
 from grade_device import _finite_nonnegative
 
 MODE = "scene-v2-static-native-atlas-view"
+PINNED_RUNTIME = {
+    "54121962511c": "3608f0af3ffa3a1b87fdaca95140b44260c654cddde11cd0b450c6d2e22258d1",
+    "66848c480d9c": "0401ca1f30390f5bb2726618bea477d0721f99324eb4b4c9ee97f50a15864c4d",
+}
+PINNED_CSS = "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+
+
+def artifact_matches(info, revision):
+    return (revision in PINNED_RUNTIME and info.get("revision") == revision
+            and info.get("main_sha256") == PINNED_RUNTIME[revision]
+            and info.get("style_sha256") == PINNED_CSS)
+
+
+def browser_signature(browser):
+    gpu = browser.new_browser_cdp_session().send("SystemInfo.getInfo")["gpu"]
+    return dict(chrome=browser.version, devices=gpu["devices"],
+                featureStatus=gpu.get("featureStatus", {})), gpu
 QUERY = ("view=full&render=light&input=frame&kitchenMasonry=baked&canvas2d=scene"
          "&kitchenComposite=flat&surface=offline-static-effects&measure=static-atlas-early-world"
          "&kitchenPresent=early-native-source&batch=" + MODE)
@@ -50,6 +67,16 @@ def assess(report):
     failures = []
     try:
         rounds, seconds, dimensions = report["rounds"], report["seconds"], report["dimensions"]
+        if not artifact_matches(report["artifact"], report["expectedRevision"]):
+            failures.append("wrong artifact")
+        if type(report["headless"]) is not bool or report["physicalDeviceVerified"] is not False:
+            failures.append("invalid provenance")
+        signatures = report["sessions"]
+        if ([x["trial"] for x in signatures] != list(range(rounds))
+                or not signatures or not signatures[0]["signature"]["devices"]
+                or not signatures[0]["signature"]["chrome"]
+                or any(x["signature"] != signatures[0]["signature"] for x in signatures)):
+            failures.append("missing or inconsistent browser sessions")
         if type(rounds) is not int or rounds < 4 or not _finite_nonnegative(seconds) or seconds < 15:
             failures.append("short protocol")
         if [(r["trial"],r["cache"]) for r in report["rows"]] != [(i,c) for i in range(rounds) for c in ("cold","warm")]:
@@ -86,6 +113,7 @@ def assess(report):
 def sample(page,url,seconds):
     errors=[]; page.on("pageerror",lambda e:errors.append(str(e)))
     page.on("response",lambda r:errors.append(f"{r.status} {r.url}") if r.status>=400 else None)
+    page.on("requestfailed",lambda r:errors.append(f"{r.failure} {r.url}"))
     cdp=page.context.new_cdp_session(page);done=[]
     cdp.on("Tracing.tracingComplete",lambda e:done.append(e["stream"]))
     cdp.send("Tracing.start",{"categories":CATEGORIES,"transferMode":"ReturnAsStream"})
@@ -118,8 +146,12 @@ def sample(page,url,seconds):
 
 def run(a):
     dimensions=[709,775,2] if a.narrow else [1536,791,2.5]
-    result=dict(artifact=artifact(a.root),host=platform.platform(),headless=a.hosted,
-                physicalDeviceVerified=False,rounds=a.rounds,seconds=a.seconds,dimensions=dimensions,rows=[])
+    info=artifact(a.root)
+    if not artifact_matches(info,a.expected_revision):
+        raise ValueError(f"Built artifact does not match expected revision {a.expected_revision}: {info}")
+    result=dict(artifact=info,expectedRevision=a.expected_revision,host=platform.platform(),headless=a.hosted,
+                physicalDeviceVerified=False,rounds=a.rounds,seconds=a.seconds,dimensions=dimensions,
+                rows=[],sessions=[])
     if a.out.exists():raise FileExistsError(a.out)
     server=server_for(a.root.resolve())
     try:
@@ -127,8 +159,11 @@ def run(a):
             for i in range(a.rounds):
                 browser=pw.chromium.launch(channel="chrome",headless=a.hosted)
                 try:
+                    signature,gpu=browser_signature(browser)
+                    result["sessions"].append(dict(trial=i,signature=signature))
+                    # Retain the latest full details for existing inspection tools.
                     result["chrome"]=browser.version
-                    result["gpu"]=browser.new_browser_cdp_session().send("SystemInfo.getInfo")["gpu"]
+                    result["gpu"]=gpu
                     context=browser.new_context(viewport={"width":dimensions[0],"height":dimensions[1]},device_scale_factor=dimensions[2])
                     context.add_init_script(INIT+";"+PROBE)
                     for cache in ("cold","warm"):
@@ -153,6 +188,8 @@ def run(a):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--root",type=Path,required=True);p.add_argument("--out",type=Path,required=True)
+    p.add_argument("--expected-revision",choices=tuple(PINNED_RUNTIME),required=True)
+    p.add_argument("--require-pass",action="store_true",help="Return nonzero if technical checks fail")
     p.add_argument("--rounds",type=int,default=4);p.add_argument("--seconds",type=int,default=15)
     p.add_argument("--narrow",action="store_true");p.add_argument("--hosted",action="store_true")
     a=p.parse_args()
@@ -160,3 +197,5 @@ if __name__=="__main__":
     r=run(a)
     print("Technical findings:",r["technicalFailures"])
     print("Physical device qualification: NOT ESTABLISHED by runner alone")
+    if a.require_pass and r["technicalFailures"]:
+        raise SystemExit(1)
