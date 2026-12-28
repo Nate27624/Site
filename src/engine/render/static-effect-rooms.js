@@ -30,8 +30,12 @@ const union=boxes=>{
 function createStaticEffectRegion(stage,descriptor){
  const {id,spec,fixedIds,controllerFor,regionsFor}=descriptor;
  const atlas=spec.atlas;
- const early=!!atlas&&["static-atlas-early","static-atlas-early-world"].includes(runtimeOptions.measure);
- const direct=!!atlas&&["static-atlas-direct","static-atlas-direct-pair","static-atlas-early","static-atlas-early-world"].includes(runtimeOptions.measure);
+ // Retain the existing fixed artwork and use a single moving plane for
+ // four compact, certified painter intervals. The broader terrace keeps
+ // its source-local native presentation until a separate budget proof.
+ const scratchBand=!!atlas&&sceneV2Profile(runtimeOptions.batch)?.nativeScratchBands===true&&['library','greenhouse','study','workshop'].includes(id);
+ const early=!scratchBand&&!!atlas&&["static-atlas-early","static-atlas-early-world"].includes(runtimeOptions.measure);
+ const direct=!scratchBand&&!!atlas&&["static-atlas-direct","static-atlas-direct-pair","static-atlas-early","static-atlas-early-world"].includes(runtimeOptions.measure);
  const bodyById=new Map(spec.bodies.map(b=>[b.id,b])),frontById=new Map(spec.fronts.map(b=>[b.id,b]));
  const rows=spec.sourceGeometry.map(r=>({...r,el:document.getElementById('layered-'+r.id)}));
  if(rows.some(r=>!r.el))return;
@@ -100,6 +104,23 @@ function createStaticEffectRegion(stage,descriptor){
  function draw(p,dirty){
   const plan=planStaticPlanePass({width:p.dynamic.width,height:p.dynamic.height,commands:p.commands,dirty});
   if(!plan.rects.length)return;
+  if(p.replay){
+   // Clip-free scratch replay avoids clip-dependent transformed sampling
+   // differences on software Canvas2D. Keep all writes outside dirty
+   // regions private, then copy only disjoint integer device-pixel boxes.
+   const {ctx:pen,canvas}=p.replay;
+   for(const rect of plan.rects)pen.clearRect(...rect);
+   for(const i of plan.indices){
+    const c=p.commands[i];
+    if(c.scratch)pen.drawImage(c.scratch,c.box[0],c.box[1]);
+    else pen.drawImage(c.el,...c.full);
+    draws++;
+   }
+   for(const rect of plan.rects){
+    p.ctx.clearRect(...rect);p.ctx.drawImage(canvas,...rect,...rect);
+   }
+   dirtyPixels+=plan.pixels;if(plan.full)fullFrames++;frames++;return;
+  }
   p.ctx.save();
   try{
    p.ctx.beginPath();for(const rect of plan.rects)p.ctx.rect(...rect);p.ctx.clip();
@@ -178,9 +199,11 @@ function createStaticEffectRegion(stage,descriptor){
   p.keys=rows.map(row=>key(row.el));p.activating=false;installs++;staticImageInstalls++;if(earlyInstall)earlyInstalledAt=performance.now();stage.dataset[id+'StaticEffectsMembers']=String(rows.length);return true;
  }
  function install(earlyInstall=false){
+  if(scratchBand&&stage.dataset.scenePainted!=='true')return false;
   const s=stage.getBoundingClientRect(),rs=rows.map(row=>cssBox(row,s));
   if(rs.some(r=>!r)||rows.some(r=>bodyById.has(r.id)&&!controllerFor(r.el)&&!(earlyInstall&&!stage.realmVisualReady?.(r.id))))return false;
-  const l=Math.floor(Math.min(...rs.map(r=>r.left))),t=Math.floor(Math.min(...rs.map(r=>r.top))),r=Math.ceil(Math.max(...rs.map(r=>r.right))),b=Math.ceil(Math.max(...rs.map(r=>r.bottom))),min=rows[0].z,max=rows.at(-1).z;
+  let l=Math.floor(Math.min(...rs.map(r=>r.left))),t=Math.floor(Math.min(...rs.map(r=>r.top))),r=Math.ceil(Math.max(...rs.map(r=>r.right))),b=Math.ceil(Math.max(...rs.map(r=>r.bottom)));
+  const min=rows[0].z,max=rows.at(-1).z;
   // No external scene object may cross the collapsed painter interval.
   for(const el of stage.children){
    if(members.has(el))continue;
@@ -189,6 +212,7 @@ function createStaticEffectRegion(stage,descriptor){
    const q=el.getBoundingClientRect();if(q.width>0&&q.height>0&&q.left<r&&q.right>l&&q.top<b&&q.bottom>t)return false;
   }
   if(direct)return installDirect(s,rs,l,t,r,b,min,earlyInstall);
+  if(scratchBand)[l,t,r,b]=physicalPlateBounds([l,t,r,b],devicePixelRatio);
   const dynamic=document.createElement('canvas'),dpr=devicePixelRatio;
   dynamic.width=Math.round((r-l)*dpr);dynamic.height=Math.round((b-t)*dpr);
   if(!dynamic.width||!dynamic.height||dynamic.width*dynamic.height>2000000)return false;
@@ -207,6 +231,10 @@ function createStaticEffectRegion(stage,descriptor){
   const makeScratch=(w,h)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;const context=cv.getContext('2d');if(!context)throw Error('Effect scratch unavailable');p.scratch.push(cv);
    cv.addEventListener('contextlost',()=>{if(presentation===p)fail('effect scratch context lost');},{once:true});return [cv,context];};
   presentation=p; // Any exception from this point restores the native sources.
+  if(scratchBand){
+   const [canvas,ctx]=makeScratch(dynamic.width,dynamic.height);
+   p.replay={canvas,ctx};p.ctx.imageSmoothingEnabled=false;
+  }
   dynamic.addEventListener('contextlost',()=>{if(presentation===p)fail('moving layer context lost');},{once:true});
   if(atlas)base.addEventListener('contextlost',()=>{if(presentation===p)fail('static atlas context lost');},{once:true});
   for(let i=0;i<rows.length;i++){
@@ -279,7 +307,7 @@ function createStaticEffectRegion(stage,descriptor){
  }
 
  function invalidate(){if(presentation)restore();else readyAt=null;}
- const stats=()=>({members:presentation?rows.length:0,controllers:presentation?.controllers.length??0,commands:presentation?.commands.length??0,assets:assets?.size??0,frames,draws,corrections,dirtyPixels,correctedPixels,sourcePaints,fullFrames,installs,staticImageInstalls,atlas:!!atlas,direct,earlyInstalledAt,requestedAt,decodedAt,firstFixedSkipped,firstSplitSkipped,deferAt,presentedSurfaces:presentation?(direct?1+presentation.commands.length:2):0,failed,bounds:presentation?.bounds??null});
+ const stats=()=>({members:presentation?rows.length:0,controllers:presentation?.controllers.length??0,commands:presentation?.commands.length??0,assets:assets?.size??0,frames,draws,corrections,dirtyPixels,correctedPixels,sourcePaints,fullFrames,installs,staticImageInstalls,atlas:!!atlas,direct,scratchBand,earlyInstalledAt,requestedAt,decodedAt,firstFixedSkipped,firstSplitSkipped,deferAt,presentedSurfaces:presentation?(direct?1+presentation.commands.length:2):0,failed,bounds:presentation?.bounds??null});
  stage[id+'StaticEffectsStats']=stats;
  stage[id+'StaticEffectsInspectNative']=()=>fail('diagnostic native inspection');
  if(runtimeOptions.measure==='workshop-bodies'||runtimeOptions.measure==='study-bodies'||runtimeOptions.measure==='static-atlas')stage[id+'StaticEffectsFullPaintProof']=()=>{if(!presentation)throw Error('Immutable effects inactive');draw(presentation,null);};
