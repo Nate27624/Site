@@ -23,6 +23,8 @@ const profiles=Object.freeze({
  // Experimental native retained effect bands. The original static native
  // profile remains untouched and no authored clock or input rate changes.
  'scene-v2-static-native-scratch-bands':{...composite,backend:'native',nativeStatic:true,staticPixelAligned:true,nativeScratchBands:true},
+ // Only the measured sparse regions, with bounded authored damage.
+ 'scene-v2-static-native-sparse-bands':{...composite,backend:'native',nativeStatic:true,staticPixelAligned:true,nativeScratchBands:'sparse'},
  'scene-v2-sharp-gpu-static-balanced':{...composite,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true},
  'scene-v2-sharp-gpu-static-balanced-lab':{...compositeLab,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true},
  'scene-v2-sharp-gpu-static-world':{...composite,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true,gpuLiveStaticWorld:true,retainedGatewayIvy:true},

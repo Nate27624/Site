@@ -12,11 +12,12 @@ from playwright.sync_api import sync_playwright
 from renderer_acceptance import artifact,server_for
 from check_native_bistro_fidelity import GATE,capture,diff
 from benchmark_scene import INIT,WINDOW,park_pointer,trusted_window,stats,startup_check
-P=argparse.ArgumentParser();P.add_argument('--root',type=Path,required=True);P.add_argument('--out',type=Path,required=True);A=P.parse_args()
+P=argparse.ArgumentParser();P.add_argument('--root',type=Path,required=True);P.add_argument('--out',type=Path,required=True);P.add_argument('--sparse',action='store_true');A=P.parse_args()
 A.out.mkdir(parents=True,exist_ok=True);S=server_for(A.root.resolve())
 R={'artifact':artifact(A.root),'host':platform.platform(),'physicalDeviceVerified':False,'samples':[]}
 QUERY='view=full&render=light&input=frame&kitchenMasonry=baked&canvas2d=scene&kitchenComposite=flat&surface=offline-static-effects&measure=static-atlas-early-world&kitchenPresent=early-native-source'
 ROOMS={'library':('open-journal',.5,.35),'greenhouse':('tea-light',.53,.32),'study':('desk-mug',.5,.65),'workshop':('lab-gear',.5,.5)}
+BANDS={'study','workshop'} if A.sparse else set(ROOMS)
 READY="""()=>{const s=document.querySelector('#layered-stage');return s?.dataset.scenePainted==='true'&&s.dataset.sceneV2==='native-static'&&s.staticEffectCoordinatorStats?.()?.regions.every(r=>r.members>0)&&s.kitchenPresentationProgress?.earlyDirect===35}"""
 INIT_GL="""()=>{window.glAttempts=0;const f=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...args){if(kind==='webgl'||kind==='webgl2')window.glAttempts++;return f.call(this,kind,...args)}}"""
 def state(page):
@@ -25,7 +26,7 @@ def check(s,band):
  assert s['scene']['nativeSelected'] and not s['scene']['failure'] and s['scene']['graphPrepares']==0 and s['glAttempts']==0 and s['early']['earlyDirect']==35
  assert s['owners']['sourceOwners']==52 and len(s['owners']['regions'])==5
  for row in s['owners']['regions']:
-  v=band and row['id'] in ROOMS
+  v=band and row['id'] in BANDS
   assert row['members']>0 and row['failed'] is None and row['scratchBand']==v and row['direct']!=v,row
   if v:assert row['presentedSurfaces']==2 and row['dirtyPixels']>0 and row['commands']>0,row
 def act(page,pose,fx,fy):
@@ -45,7 +46,7 @@ def run(b,shape,w,h,dpr,band,visit,full):
  for script in [GATE,'('+INIT+')()','('+INIT_GL+')()']:page.add_init_script(script)
  mode='band' if band else 'native';row={'shape':shape,'mode':mode,'visit':visit,'valid':False,'errors':errors}
  try:
-  profile='scene-v2-static-native'+('-scratch-bands' if band else '')
+  profile='scene-v2-static-native'+(('-sparse-bands' if A.sparse else '-scratch-bands') if band else '')
   page.goto(f'http://127.0.0.1:{S.server_port}/?{QUERY}&batch={profile}',wait_until='domcontentloaded',timeout=120000)
   page.wait_for_function(READY,timeout=90000)
   assert R['artifact']['revision'] in page.locator('script[type=module]').last.get_attribute('src')
@@ -82,8 +83,9 @@ def run(b,shape,w,h,dpr,band,visit,full):
    assert row['restore']['mean']<.25 and row['restore']['fractionAbove10']<.005,row['restore']
    assert all(r['mean']<3.5 and r['fractionAbove10']<.15 for r in row['roomRestore'].values()),row['roomRestore']
   elif band:
-   page.evaluate("document.querySelector('#offline-library-moving-effects').dispatchEvent(new Event('contextlost'))")
-   assert state(page)['owners']['regions'][0]['members']==0 and page.evaluate("document.querySelector('#layered-stage').greenhouseStaticEffectsStats().members")>0
+   lossRoom='study' if A.sparse else 'library'
+   page.evaluate("id=>document.querySelector('#offline-'+id+'-moving-effects').dispatchEvent(new Event('contextlost'))",lossRoom)
+   assert next(r for r in state(page)['owners']['regions'] if r['id']==lossRoom)['members']==0 and page.evaluate("document.querySelector('#layered-stage').greenhouseStaticEffectsStats().members")>0
    page.evaluate("document.querySelector('#layered-stage').classList.add('layout-editing')")
    page.wait_for_function("document.querySelector('#layered-stage').staticEffectCoordinatorStats().regions.every(r=>r.members===0)",timeout=10000)
    row['contextLossAndEditorRestore']=True

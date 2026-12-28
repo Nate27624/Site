@@ -33,7 +33,8 @@ function createStaticEffectRegion(stage,descriptor){
  // Retain the existing fixed artwork and use a single moving plane for
  // four compact, certified painter intervals. The broader terrace keeps
  // its source-local native presentation until a separate budget proof.
- const scratchBand=!!atlas&&sceneV2Profile(runtimeOptions.batch)?.nativeScratchBands===true&&['library','greenhouse','study','workshop'].includes(id);
+ const bandPolicy=sceneV2Profile(runtimeOptions.batch)?.nativeScratchBands;
+ const scratchBand=!!atlas&&(bandPolicy===true?['library','greenhouse','study','workshop']:bandPolicy==='sparse'?['study','workshop']:[]).includes(id);
  const early=!scratchBand&&!!atlas&&["static-atlas-early","static-atlas-early-world"].includes(runtimeOptions.measure);
  const direct=!scratchBand&&!!atlas&&["static-atlas-direct","static-atlas-direct-pair","static-atlas-early","static-atlas-early-world"].includes(runtimeOptions.measure);
  const bodyById=new Map(spec.bodies.map(b=>[b.id,b])),frontById=new Map(spec.fronts.map(b=>[b.id,b]));
