@@ -140,7 +140,11 @@ function createStaticEffectRegion(stage,descriptor){
   if(!base.width||!base.height||base.width*base.height>2000000)return false;
   const g=base.getContext('2d');if(!g)return false;
   const sx=base.width/(r-l),sy=base.height/(b-t);
-  const snap=q=>{const a=Math.round(q.left),d=Math.round(q.top);return [a,d,Math.round(q.right)-a,Math.round(q.bottom)-d];};
+  const projection=sceneV2Profile(runtimeOptions.batch)?.staticProjection;
+  // Lab-only registration alternatives. The verified normal CSS-rounded
+  // route is untouched. Match both edges in one coordinate system.
+  const projectEdge=projection==='raw'?v=>v:projection==='physical'?v=>Math.round(v*devicePixelRatio)/devicePixelRatio:Math.round;
+  const snap=q=>{const a=projectEdge(q.left),d=projectEdge(q.top);return [a,d,projectEdge(q.right)-a,projectEdge(q.bottom)-d];};
   const rects=rs.map(snap);
   for(let i=0;i<rows.length;i++){
    const img=assets.get(rows[i].id),q=rects[i];
