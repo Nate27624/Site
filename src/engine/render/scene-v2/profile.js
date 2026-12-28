@@ -20,6 +20,9 @@ const profiles=Object.freeze({
  // Intentional static native route: same artwork, hit targets and clocks,
  // no WebGL probe, source-registry traversal, or second scene texture atlas.
  'scene-v2-static-native':{...composite,backend:'native',nativeStatic:true,staticPixelAligned:true},
+ // Same native route, with the already-authored additional fixed room and
+ // kitchen painter runs. Keep the unverified mailbox grouping excluded.
+ 'scene-v2-static-native-regional':{...composite,backend:'native',nativeStatic:true,staticPixelAligned:true,staticCandidate:true,platformSafeStatic:true},
  'scene-v2-sharp-gpu-static-balanced':{...composite,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true},
  'scene-v2-sharp-gpu-static-balanced-lab':{...compositeLab,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true},
  'scene-v2-sharp-gpu-static-world':{...composite,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true,gpuLiveStaticWorld:true,retainedGatewayIvy:true},
