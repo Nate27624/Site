@@ -42,8 +42,10 @@ def run(b,shape,w,h,dpr):
   assert abs(bg.width-w*dpr)<=1 and abs(bg.height-h*dpr)<=1
   image='data:image/png;base64,'+base64.b64encode(path.read_bytes()).decode()
   page.evaluate("""async src=>{const s=document.querySelector('#layered-stage'),r=s.getBoundingClientRect(),im=new Image();im.id='probe-plate';im.src=src;await im.decode();im.setAttribute('aria-hidden','true');
- Object.assign(im.style,{position:'absolute',left:-r.left+'px',top:-r.top+'px',width:innerWidth+'px',height:innerHeight+'px',objectFit:'fill',transform:'none',pointerEvents:'none',zIndex:'0'});im.hidden=true;s.prepend(im);}""",image)
-  flat(page,True);page.wait_for_timeout(150);y=capture(page,A.out,shape+'-flat-frozen');row['samePose']=diff(bg,y)
+ Object.assign(im.style,{position:'absolute',left:-r.left+'px',top:-r.top+'px',width:im.naturalWidth/devicePixelRatio+'px',height:im.naturalHeight/devicePixelRatio+'px',objectFit:'fill',transform:'none',pointerEvents:'none',zIndex:'0'});im.hidden=true;s.prepend(im);}""",image)
+  flat(page,True);page.wait_for_timeout(150)
+  row['plateGeometry']=page.evaluate("""()=>{const p=document.querySelector('#probe-plate'),s=document.querySelector('#layered-stage');return {rect:p.getBoundingClientRect().toJSON(),stage:s.getBoundingClientRect().toJSON(),width:p.naturalWidth,height:p.naturalHeight,dpr:devicePixelRatio,viewport:[innerWidth,innerHeight]}}""")
+  y=capture(page,A.out,shape+'-flat-frozen');row['samePose']=diff(bg,y)
   flat(page,False);page.wait_for_timeout(100);z=capture(page,A.out,shape+'-native-restored');row['restoration']=diff(bg,z)
   assert row['samePose']['mean']<.25 and row['samePose']['fractionAbove10']<.005 and row['restoration']['mean']<.05,row
   page.evaluate("document.querySelector('#layered-stage').removeAttribute('data-flat-hide-avatar');window.freezeAuthoredFrame=false;document.getAnimations().forEach(a=>a.play())")
