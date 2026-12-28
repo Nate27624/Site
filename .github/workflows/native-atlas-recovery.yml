@@ -1,4 +1,4 @@
-name: Native static recovery matched pacing
+name: Static recovery cross-platform release and joint fault gates
 on:
   workflow_dispatch:
   push:
@@ -6,57 +6,25 @@ on:
 permissions:
   contents: read
 jobs:
-  compare:
+  validate:
     strategy:
       fail-fast: false
       matrix:
-        shape: [high, compact]
-    runs-on: windows-latest
+        include:
+          - {os: macos-latest, engine: chromium, gate: release}
+          - {os: windows-latest, engine: chrome, gate: joint}
+          - {os: ubuntu-latest, engine: chromium, gate: cross}
+          - {os: ubuntu-latest, engine: firefox, gate: cross}
+          - {os: ubuntu-latest, engine: webkit, gate: cross}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     defaults:
       run:
         shell: bash
     env:
       MSYS2_ARG_CONV_EXCL: '*'
-    steps:
-      - run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          path: recovery
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          ref: 1fa61042f7e633e966686c232573ce2995820d7d
-          path: lead
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: |
-          set -eo pipefail
-          mkdir -p _validation
-          pip install -r recovery/requirements-dev.txt
-          python -m playwright install chrome
-          (cd lead && npm ci --ignore-scripts && python tools/build_site.py --output ../lead-site)
-          (cd recovery && npm ci --ignore-scripts && python tools/build_site.py --output ../recovery-site)
-      - run: |
-          set -eo pipefail
-          python recovery/tools/compare_native_recovery.py --lead lead-site --recovery recovery-site --shape ${{ matrix.shape }} --pairs 4 --seconds 6 --out _validation/results.json 2>&1 | tee _validation/paired.log
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: recovery-pair-${{ matrix.shape }}-${{ github.run_attempt }}
-          path: _validation/
-          if-no-files-found: ignore
-  mac-fidelity:
-    runs-on: macos-latest
-    timeout-minutes: 25
-    defaults:
-      run:
-        shell: bash
+      REALM_RELEASE_PRESENTATION: native-static
+      REALM_BUILD_DIR: candidate-site
     steps:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
@@ -72,16 +40,27 @@ jobs:
           set -eo pipefail
           mkdir -p _validation
           pip install -r requirements-dev.txt
-          python -m playwright install chrome
+          if [ "${{ matrix.os }}" = "ubuntu-latest" ]; then
+            python -m playwright install --with-deps ${{ matrix.engine }}
+          else
+            python -m playwright install ${{ matrix.engine }}
+          fi
           npm ci --ignore-scripts
           python tools/build_site.py --output candidate-site
           python -c "import pathlib,hashlib; p=pathlib.Path('candidate-site'); a=list(p.rglob('*66848c480d9c*')); assert any(x.is_file() and hashlib.sha256(x.read_bytes()).hexdigest()=='0401ca1f30390f5bb2726618bea477d0721f99324eb4b4c9ee97f50a15864c4d' for x in a)"
-      - run: |
+      - if: matrix.gate == 'release'
+        run: python tools/run_tests.py --group release --report _validation/release.json --log-dir _validation/logs --timeout-seconds 120
+      - if: matrix.gate == 'joint'
+        run: |
           set -eo pipefail
-          python tools/prove_native_atlas_views.py --root candidate-site --out _validation/probe 2>&1 | tee _validation/probe.log
+          python tools/prove_native_joint_recovery.py --root candidate-site --out _validation/probe 2>&1 | tee _validation/probe.log
+      - if: matrix.gate == 'cross'
+        run: |
+          set -eo pipefail
+          python tools/probe_native_cross_engine.py --root candidate-site --out _validation/probe --engine ${{ matrix.engine }} 2>&1 | tee _validation/probe.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: recovery-macos-fidelity-${{ github.run_attempt }}
+          name: recovery-${{ matrix.gate }}-${{ matrix.os }}-${{ matrix.engine }}-${{ github.run_attempt }}
           path: _validation/
           if-no-files-found: ignore
