@@ -10,9 +10,9 @@ const noOp=()=>{};
 export function createSceneV2Presentation({stage,mode,objects=[]}){
  const profile=sceneV2Profile(mode),full=profile.scope==='full',progressive=!!profile.progressiveStartup,incremental=progressive&&profile.backend==='2d';
  if(profile.priority)interactionClock(stage);
- let width=profile.width??innerWidth,height=Math.round(width*9/16),resized=false,viewportWidth=innerWidth,viewportHeight=innerHeight,viewportDpr=devicePixelRatio;
+ let width=profile.width??innerWidth,height=Math.round(width*9/16),resized=false,viewportWidth=innerWidth,viewportHeight=innerHeight,viewportDpr=devicePixelRatio,rasterDensity=null;
  function sizeWorld(){
-  if(profile.sharpGpu){const next=sharpWorldRaster(innerWidth,innerHeight,devicePixelRatio,profile.maxPixels,profile.maxEdge);width=next.width;height=next.height;}
+  if(profile.sharpGpu){const next=sharpWorldRaster(innerWidth,innerHeight,Math.min(devicePixelRatio,rasterDensity??Infinity),profile.maxPixels,profile.maxEdge);width=next.width;height=next.height;}
   else if(incremental){const next=boundedWorldRaster(profile.width,innerWidth,innerHeight);width=next.width;height=next.height;}
   else if(full)height=Math.max(1,Math.round(width*innerHeight/innerWidth));
  }
@@ -204,8 +204,14 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   const gl=sceneGpuContext(target,profile);earlyProbeMs=performance.now()-earlyProbeAt;
   if(gl)earlyContext={target,gl};else fail('Accelerated WebGL2 context unavailable (early atlas)');
  }
+ // Explicit diagnostic only: compare output density against the very same
+ // frozen authored pose, GPU context, atlas, and source graph.
+ if(profile.reuseGpuResize&&runtimeOptions.debug==='1')stage.sceneV2RasterProof=(density=null)=>{
+  if(!active||backend?.kind!=='webgl2'||density!==null&&(!Number.isFinite(density)||density<1))return false;
+  rasterDensity=density;resized=true;frame(performance.now());return active;
+ };
  onSceneFrameComplete(frame);
- stage.sceneV2Stats=()=>({mode,scope:profile.scope??'upper',backend:backend?.kind??null,active:complete,internalWidth:width,internalHeight:height,worldHz:profile.hz,
+ stage.sceneV2Stats=()=>({mode,scope:profile.scope??'upper',backend:backend?.kind??null,active:complete,internalWidth:width,internalHeight:height,worldHz:profile.hz,rasterDensity,
   graphPrepares,graphResizes,lastRebuildReason,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,cropCount:backend?.cropCount??0,croppedPixels:backend?.croppedPixels??0,prime:backend?.progress()??null,retained:backend?.retainedStats?.()??null,
   frames,drawCalls,uploads,uploadPixels,cacheBuildDraws,cache:backend?.cacheStats?.()??null,maxMs,meanMs:frames?totalMs/frames:0,setupMs,setupWallMs,setupPhases:{...setupPhases,backend:backend?.setupPhases?.()??null},readyAt,failure,earlyProbe:{requested:earlyStaticProbe,at:earlyProbeAt,ms:earlyProbeMs}});
  return {beforeHide:noOp,beforePaint:noOp,update:noOp};
