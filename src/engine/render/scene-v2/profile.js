@@ -13,6 +13,8 @@ const profiles=Object.freeze({
  'scene-v2-sharp-gpu-lab':sharpLab,
  'scene-v2-sharp-gpu-composite':composite,
  'scene-v2-sharp-gpu-composite-lab':compositeLab,
+ 'scene-v2-sharp-gpu-screen-patches':{...composite,monitorPatches:true},
+ 'scene-v2-sharp-gpu-screen-patches-lab':{...compositeLab,monitorPatches:true},
  'scene-v2-sharp-gpu-crop-lab':croppedLab,
  'scene-v2-sharp-gpu-snap-lab':{...sharpLab,snapNativeGeometry:true},
  'scene-v2-sharp-gpu-native-snap-lab':{...sharpLab,maxPixels:8000000,maxEdge:4096,snapNativeGeometry:true},
