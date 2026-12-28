@@ -2,6 +2,7 @@ import {packAtlas} from './atlas-pack.js';
 import {canvas2D} from '../canvas-context.js';
 import {sceneOrder} from './retained-scene.js';
 import {planPreparedTextureSheet,mapPreparedTextureSheet} from './prepared-texture-sheet.js';
+import {createGpuWorldLiveCache} from './gpu-world-live-cache.js';
 import {gpuStaticWorldOracle} from './gpu-static-world-oracle.js';
 
 // One texture atlas and one ordered GPU draw for the entire migrated
@@ -168,12 +169,13 @@ export function sceneGpuContext(canvas,{sharpGpu=false,allowSoftwareGpu=false}={
   return gl;
  }catch{return null;}
 }
-export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false,cropImmutableAlpha=false,reuseGpuResize=false}={},providedContext=null,preparedSheet=null){
+export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false,cropImmutableAlpha=false,reuseGpuResize=false,gpuLiveStaticWorld=false}={},providedContext=null,preparedSheet=null){
  const init=performance.now(),setupPhases={inventoryMs:0,packingMs:0,programMs:0,textureMs:0,bindingsMs:0};
  const gl=providedContext??sceneGpuContext(canvas,{sharpGpu,allowSoftwareGpu});
  if(!gl)return null;
- let prog,tex,buffer,vao,scratch=null,scratchPen=null;
+ let prog,tex,buffer,vao,scratch=null,scratchPen=null,liveCache=null;
  const dispose=()=>{
+  liveCache?.dispose();
   if(buffer)gl.deleteBuffer(buffer);if(vao)gl.deleteVertexArray(vao);
   if(tex)gl.deleteTexture(tex);if(prog)gl.deleteProgram(prog);
   if(scratch)scratch.width=scratch.height=0;
@@ -284,6 +286,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
    gl.texSubImage2D(gl.TEXTURE_2D,0,slot.x,slot.y,gl.RGBA,gl.UNSIGNED_BYTE,source);
    revisions.set(r.textureId??r.id,r.revision);return slot.width*slot.height;
   }
+  if(gpuLiveStaticWorld&&retained)liveCache=createGpuWorldLiveCache({gl,sourceTexture:tex,sourceProgram:prog,sourceVao:vao,sourceBuffer:buffer,vertex,fragment,makeProgram:program,packed,writeInstances:sceneAtlasInstances,writeNode:writeSceneNodeInstances,stride:sceneInstanceStride});
   return {
    kind:'webgl2',atlasPixels:packed.area,atlasMembers:sizes.size,croppedPixels:[...sizes.values()].reduce((n,s)=>n+(s.crop?s.width*s.height:0),0),cropCount:[...sizes.values()].filter(s=>s.crop).length,setupPhases:()=>({...setupPhases}),
    get rebuildReason(){return rebuildReason;},
@@ -351,6 +354,21 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
      draw();
     }
    },
+   liveStaticWorldProof(){
+    if(!liveCache?.stats().active||gl.isContextLost())return null;
+    const w=canvas.width,h=canvas.height,a=new Uint8Array(w*h*4),b=new Uint8Array(w*h*4);
+    gl.bindVertexArray(vao);gl.useProgram(prog);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArraysInstanced(gl.TRIANGLES,0,6,instanceCount);
+    gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);
+    if(!liveCache.drawProof(registry.retained.ordered,registry.shadows??new Map(),w,h))return null;
+    gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,b);
+    let total=0,max=0,alpha=0,above10=0;
+    for(let i=0;i<a.length;i+=4){
+     let peak=Math.abs(a[i+3]-b[i+3]);alpha=Math.max(alpha,peak);
+     for(let j=0;j<3;j++)peak=Math.max(peak,Math.abs(a[i+j]-b[i+j]));
+     total+=peak;max=Math.max(max,peak);above10+=Number(peak>10);
+    }
+    return {mean:total/(w*h),max,alpha,fractionAbove10:above10/(w*h),pixels:w*h};
+   },
    staticWorldOracle(stableIds){return gpuStaticWorldOracle({gl,texture:tex,program:prog,vao,buffer,vertex,fragment,makeProgram:program,packed,records:registry.gpuRecords??registry.records,shadows:registry.shadows??new Map(),width:canvas.width,height:canvas.height,stableIds,writeInstances:sceneAtlasInstances,writeNode:writeSceneNodeInstances,restoreData:()=>retained?.update(registry.shadows??new Map()).data??sceneAtlasInstances(registry.records,packed,registry.shadows),stride:sceneInstanceStride});},
    resize(width,height){
     if(gl.isContextLost())throw Error('GL context lost during resize');
@@ -364,7 +382,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     gl.bindTexture(gl.TEXTURE_2D,tex);
     rasterResizes++;return true;
    },
-   retainedStats:()=>({rasterResizes,sourceResizes,sharedUploads,sharedBodyUploadsAvoided,sharedUploadMs,primeUploads,sharedPixels:sheet?sheet.width*sheet.height:0,vertexBytes,vertexAllocations,vertexUpdates,vertices:instanceCount*6,instances:instanceCount,geometryFormat:'instanced-quads',partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
+   retainedStats:()=>({liveStaticWorld:liveCache?.stats(),rasterResizes,sourceResizes,sharedUploads,sharedBodyUploadsAvoided,sharedUploadMs,primeUploads,sharedPixels:sheet?sheet.width*sheet.height:0,vertexBytes,vertexAllocations,vertexUpdates,vertices:instanceCount*6,instances:instanceCount,geometryFormat:'instanced-quads',partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
    render(){
     if(gl.isContextLost())throw Error('GL context lost');
     gl.bindTexture(gl.TEXTURE_2D,tex);let uploads=0,uploadPixels=0;
@@ -380,7 +398,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
      const data=sceneAtlasInstances(registry.records,packed,registry.shadows);
      gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);instanceCount=data.length/sceneInstanceStride;geometry=nextGeometry;vertexBytes+=data.byteLength;vertexAllocations++;
     }
-    gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(prog);gl.drawArraysInstanced(gl.TRIANGLES,0,6,instanceCount);
+    if(!liveCache?.render(registry.retained.ordered,registry.shadows??new Map(),canvas.width,canvas.height,registry.retained.orderVersion,performance.now())){gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(prog);gl.drawArraysInstanced(gl.TRIANGLES,0,6,instanceCount);}
     if((frames++%120===0)&&gl.getError()!==gl.NO_ERROR)throw Error('GL atlas publication');
     return {drawCalls:1,uploads,uploadPixels};
    },

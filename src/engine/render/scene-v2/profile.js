@@ -17,6 +17,8 @@ const profiles=Object.freeze({
  'scene-v2-sharp-gpu-fixed-sheet':{...composite,reuseGpuResize:true,monitorPatches:true,gpuPreparedSheet:true},
  'scene-v2-sharp-gpu-fixed-sheet-lab':{...compositeLab,reuseGpuResize:true,monitorPatches:true,gpuPreparedSheet:true},
  'scene-v2-sharp-gpu-fixed-world':{...composite,reuseGpuResize:true,monitorPatches:true,gpuPreparedSheet:true,gpuPreparedWorld:true},
+ 'scene-v2-sharp-gpu-live-world':{...composite,reuseGpuResize:true,monitorPatches:true,gpuLiveStaticWorld:true},
+ 'scene-v2-sharp-gpu-live-world-lab':{...compositeLab,reuseGpuResize:true,monitorPatches:true,gpuLiveStaticWorld:true},
  'scene-v2-sharp-gpu-fixed-world-lab':{...compositeLab,reuseGpuResize:true,monitorPatches:true,gpuPreparedSheet:true,gpuPreparedWorld:true},
  'scene-v2-sharp-gpu-fixed-world-control':{...composite,reuseGpuResize:true,monitorPatches:true},
  'scene-v2-sharp-gpu-fixed-world-control-lab':{...compositeLab,reuseGpuResize:true,monitorPatches:true},

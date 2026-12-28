@@ -30,17 +30,18 @@ export const staticWorldAttributes=[['iWorldX',4,0],['iWorldY',2,4],['iUv',4,6],
 // Assemble a single packed instance array with original dynamic UVs and
 // depth order. Correction groups may be shared between distinct dynamic
 // records; framebuffer textures are vertically inverted relative to DOM.
-export function staticWorldInstances({rows,base,book,corrections,packed,shadows,writeInstances,writeNode,stride}){
- const extStride=stride+9,output=new Float32Array((1+rows.length*2)*extStride);
+export function staticWorldInstances({rows,base,book,corrections,packed,shadows,writeNode,stride}){
+ const extStride=stride+9,output=new Float32Array((1+rows.length*2)*extStride),parts=new Float32Array(stride*2);
  const baseSlot=book.slots.get('base'),[l,t,r,bottom]=base;
  const plate={id:'base',visible:true,w:r-l,h:bottom-t,geometry:[l,t,r,t,l,bottom],alpha:1};
  writeNode(output,0,plate,{width:book.width,height:book.height,slots:new Map([['base',baseSlot]])});
  [output[7],output[9]]=[output[9],output[7]];output[42]=1;
  let offset=extStride;
  for(const n of rows){
+  const shadow=shadows?.get(n.r.element);if(n.fixed&&!shadow)continue;
   const correction=corrections.get(n.r.id),group=correction?.group??correction,slot=group&&book.slots.get(group.id);
-  const parts=writeInstances([n.r],packed,shadows);
-  for(let i=n.fixed?stride:0;i<parts.length;i+=stride){
+  const end=writeNode(parts,0,n.r,packed,shadow);
+  for(let i=n.fixed?stride:0;i<end;i+=stride){
    output.set(parts.subarray(i,i+stride),offset);
    if(group){output.set(group.bounds,offset+34);output.set([slot.x,slot.y,slot.width,slot.height,2],offset+38);}
    offset+=extStride;
