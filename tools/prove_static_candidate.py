@@ -5,36 +5,36 @@ from PIL import Image
 from playwright.sync_api import sync_playwright,expect
 from check_native_bistro_fidelity import GATE,diff
 from renderer_acceptance import artifact,server_for
-from benchmark_scene import INIT,trusted_window,stats as frame_stats
-p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--accelerated',action='store_true');a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
-info=artifact(a.root);assert info['revision']=='4a34f14c14cf',info
-server=server_for(a.root.resolve());result={'artifact':info,'physicalDeviceVerified':False,'acceleratedHost':a.accelerated,'samples':[]}
+from benchmark_scene import INIT,trusted_window,stats as frame_stats,startup_check
+p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--accelerated',action='store_true');p.add_argument('--gpu-lab',action='store_true');a=p.parse_args();gpu=a.accelerated or a.gpu_lab;a.out.mkdir(parents=True,exist_ok=True)
+info=artifact(a.root);assert info['revision']=='d0ae5d636eeb',info
+server=server_for(a.root.resolve());result={'artifact':info,'physicalDeviceVerified':False,'acceleratedHost':a.accelerated,'gpuLab':a.gpu_lab,'samples':[]}
 query='view=full&render=light&input=frame&kitchenMasonry=baked&canvas2d=scene&kitchenComposite=flat&surface=offline-static-effects&measure=static-atlas-early-world&kitchenPresent=early-native-source&debug=1'
 def state(page):
  return page.evaluate("""()=>{const s=document.querySelector('#layered-stage'),k=document.querySelector('#kitchen-sprites'),m=document.querySelector('#layered-desk-monitor-ink');return {mode:s.dataset.sceneV2,scene:s.sceneV2Stats(),furniture:s.furnitureLoadStats(),atlas:s.staticEffectCoordinatorStats?.(),plates:k?.staticPlateStats?.()??null,early:s.kitchenPresentationProgress,monitor:m?.monitorPatchStats?.()??null,resources:performance.getEntriesByType('resource').filter(e=>/static-body-atlas|kitchen-present.pack/.test(e.name)).map(e=>e.name),marks:Object.fromEntries(performance.getEntriesByType('mark').map(e=>[e.name,e.startTime]))}}""")
 def run(browser,shape,w,h,dpr,mode):
- page=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr);page.add_init_script(GATE);page.add_init_script('('+INIT+')()');errors=[];page.on('pageerror',lambda e:errors.append(str(e)));row={'shape':shape,'mode':mode,'errors':errors}
+ page=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr);page.add_init_script(GATE);page.add_init_script('('+INIT+')()');errors=[];console=[];failed=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:console.append(e.text) if e.type=='error' else None);page.on('requestfailed',lambda r:failed.append({'url':r.url,'failure':r.failure}));row={'shape':shape,'mode':mode,'errors':errors,'consoleErrors':console,'failedRequests':failed}
  try:
-  batch='scene-v2-sharp-gpu-static-aligned' if mode=='candidate' else 'scene-v2-sharp-gpu-composite'
+  batch=('scene-v2-sharp-gpu-static-release' if mode=='candidate' else 'scene-v2-sharp-gpu-composite')+('-lab' if a.gpu_lab else '')
   page.goto(f'http://127.0.0.1:{server.server_port}/?{query}&batch={batch}',wait_until='domcontentloaded',timeout=120000)
   stage=page.locator('#layered-stage')
-  if a.accelerated:
+  if gpu:
    page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='active'",timeout=90000)
   else:
    page.wait_for_function("()=>{const s=document.querySelector('#layered-stage');return s?.dataset.scenePainted==='true'&&s.dataset.sceneV2==='native-fallback'&&s.staticEffectCoordinatorStats()?.regions.every(r=>r.members>0)&&s.kitchenPresentationProgress?.earlyDirect===35}",timeout=90000)
    if mode=='candidate':page.wait_for_function("document.querySelector('#kitchen-sprites')?.staticPlateStats?.().members===17",timeout=30000)
-  row['ready']=state(page)
+  row['ready']=state(page);row['startup']=startup_check(page)
   assert all(f['status']=='ready' for f in row['ready']['furniture'].values())
   if mode=='candidate':
-   if a.accelerated:
+   if gpu:
     assert row['ready']['monitor']['active'] and not row['ready']['resources'] and not row['ready']['plates']
    else:
-    assert len(row['ready']['atlas']['regions'])==8 and row['ready']['atlas']['sourceOwners']==59 and row['ready']['plates']['members']==17
+    assert len(row['ready']['atlas']['regions'])==7 and row['ready']['atlas']['sourceOwners']==57 and row['ready']['plates']['members']==17
   def point(x,y):
    r=stage.bounding_box();return r['x']+r['width']*x/1344,r['y']+r['height']*y/756
   page.mouse.move(*point(610,410));page.wait_for_function("!document.querySelector('#layered-player').hidden")
   m=trusted_window(page,4500);row['moving']=frame_stats(m['gaps'],m['elapsed']);row['afterMovement']=state(page)
-  if mode=='candidate' and not a.accelerated:
+  if mode=='candidate' and not gpu:
    assert row['ready']['plates']['sourceDraws']==row['afterMovement']['plates']['sourceDraws']
   host=page.locator('#daily-deep-dive');t=host.locator('.trigger').bounding_box();page.mouse.move(t['x']+t['width']/2,t['y']+t['height']/2);expect(host.locator('dialog')).to_be_visible(timeout=15000)
   page.mouse.move(*point(1020,550));expect(host.locator('dialog')).to_be_hidden(timeout=15000)
@@ -49,12 +49,20 @@ def run(browser,shape,w,h,dpr,mode):
   anchor=stage.evaluate('s=>s.kitchenStoolSeat(0)');page.mouse.click(*point(anchor['x'],anchor['y']));expect(stage.locator('#layered-player')).to_have_attribute('data-seat','seated',timeout=15000)
   page.mouse.move(*point(800,580));expect(stage.locator('#layered-player')).not_to_have_attribute('data-seat','seated',timeout=15000)
   if mode=='candidate':
-   if a.accelerated:
+   if gpu:
     assert page.evaluate("document.querySelector('#layered-desk-monitor-ink').monitorPatchProof().max")<=4
+    row['shadowProofs']=[]
+    for x,y in [(475,510),(655,638),(470,460),(679,520)]:
+     page.mouse.move(*point(x,y));page.wait_for_timeout(100)
+     page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{window.freezeAuthoredFrame=true;resolve()})))")
+     proof=stage.evaluate('s=>s.sceneV2ShadowCropProof()')
+     page.evaluate('window.freezeAuthoredFrame=false')
+     if proof:row['shadowProofs'].append(proof)
+    assert len(row['shadowProofs'])>=2 and all(p['max']<=1 and p['mean']<=.0001 and p['alpha']<=1 for p in row['shadowProofs']),row['shadowProofs']
     page.evaluate("window.initialCanvas=document.querySelector('#realm-v2-scene')")
    page.set_viewport_size({'width':w-72,'height':h+24});page.wait_for_timeout(300)
    page.set_viewport_size({'width':w,'height':h});page.wait_for_timeout(300)
-   if a.accelerated:
+   if gpu:
     page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='active'",timeout=90000)
     assert page.evaluate("document.querySelector('#realm-v2-scene')===window.initialCanvas")
    else:
@@ -63,7 +71,7 @@ def run(browser,shape,w,h,dpr,mode):
    page.evaluate("document.getAnimations().forEach(a=>a.pause())");page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{window.freezeAuthoredFrame=true;resolve()})))")
    shot=lambda:Image.open(io.BytesIO(page.screenshot(scale='device',timeout=60000))).convert('RGB')
    x=shot()
-   if a.accelerated:
+   if gpu:
     page.evaluate("document.querySelector('#realm-v2-scene').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()")
     page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='native-fallback'",timeout=15000)
     assert stage.locator('[data-scene-v2-source]').count()==0
@@ -79,11 +87,11 @@ def run(browser,shape,w,h,dpr,mode):
    page.wait_for_timeout(100);y=shot();row['nativeRestore']=diff(x,y)
    # Preserve actual full captures and an amplified difference for a real
    # visual diagnosis on any over-budget combined restore.
-   if not a.accelerated and row['nativeRestore']['mean']>=.25:
+   if not gpu and row['nativeRestore']['mean']>=.25:
     x.save(a.out/f'{shape}-combined.png');y.save(a.out/f'{shape}-restored.png')
     from PIL import ImageChops,ImageEnhance
     ImageEnhance.Brightness(ImageChops.difference(x,y)).enhance(3).save(a.out/f'{shape}-diff.png')
-   if not a.accelerated:assert row['nativeRestore']['mean']<.25 and row['nativeRestore']['fractionAbove10']<.005,row['nativeRestore']
+   if not gpu:assert row['nativeRestore']['mean']<.25 and row['nativeRestore']['fractionAbove10']<.005,row['nativeRestore']
    row['afterRestore']=state(page);page.evaluate("window.freezeAuthoredFrame=false")
   assert not errors,errors;row['valid']=True
  except Exception as e:

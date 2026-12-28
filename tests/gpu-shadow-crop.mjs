@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {writeSceneNodeInstances,sceneInstanceStride,retainedNodeFloats} from '../src/engine/render/scene-v2/gpu-backend.js';
+const record={id:'receiver',w:100,h:100,geometry:[0,0,100,0,0,100],visible:true,alpha:1};
+const packed={width:100,height:100,slots:new Map([['receiver',{x:0,y:0,width:100,height:100}]])};
+const shadow={u:50,v:30,rx:10,ry:5,alpha:.23},full=new Float32Array(retainedNodeFloats),crop=new Float32Array(retainedNodeFloats);
+assert.equal(writeSceneNodeInstances(full,0,record,packed,shadow,false),retainedNodeFloats);
+assert.equal(writeSceneNodeInstances(crop,0,record,packed,shadow,true),retainedNodeFloats);
+assert.deepEqual(full.slice(0,sceneInstanceStride),crop.slice(0,sceneInstanceStride));
+for(let i=0;i<sceneInstanceStride;i++)if(i<14||i>17)assert.equal(full[sceneInstanceStride+i],crop[sceneInstanceStride+i]);
+const box=Array.from(crop.slice(sceneInstanceStride+14,sceneInstanceStride+18));
+assert(box[0]<=.4&&box[0]>.399);assert(box[1]<=.25&&box[1]>.249);assert(box[2]>=.6&&box[2]<.601);assert(box[3]>=.35&&box[3]<.351);
+const outside=new Float32Array(retainedNodeFloats);assert.equal(writeSceneNodeInstances(outside,0,record,packed,{...shadow,u:200},true),sceneInstanceStride);
+console.log('GPU receiver shadows crop transparent fragments without changing position, UV, gradient or base draw.');
