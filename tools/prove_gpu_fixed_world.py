@@ -6,7 +6,7 @@ from check_native_bistro_fidelity import GATE
 from renderer_acceptance import artifact,server_for
 from benchmark_scene import INIT,trusted_window,stats as frame_stats
 p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--accelerated',action='store_true');a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
-info=artifact(a.root);assert info['revision']=='0f3f2d76e9d1',info
+info=artifact(a.root);assert info['revision']=='4ebf026aa7d6',info
 server=server_for(a.root.resolve());result={'artifact':info,'physicalDeviceVerified':False,'samples':[]}
 query='view=full&render=light&input=frame&kitchenMasonry=baked&canvas2d=scene&kitchenComposite=flat&surface=offline-static-effects&measure=static-atlas-early-world&kitchenPresent=early-native-source&debug=1'
 def state(page):
@@ -18,11 +18,12 @@ def run(browser,shape,w,h,dpr,mode):
   page.goto(f'http://127.0.0.1:{server.server_port}/?{query}&batch={batch}',wait_until='domcontentloaded',timeout=120000)
   page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='active'",timeout=90000)
   stage=page.locator('#layered-stage');row['ready']=state(page)
-  def check(s):
+  def check(s,initial=False):
    p=s['proof'];r=s['scene']['retained']
    assert s['resource']==1 and r['sharedUploads']==1 and r['sharedBodyUploadsAvoided']==19 and len(p)==19,s
-   assert all(v['unchanged'] and v['max']<=1 and v['alpha']==0 for v in p),p
-  if mode=='sheet':check(row['ready'])
+   assert all(v['max']<=1 and v['alpha']==0 and v['uploadedRevision']==v['revision'] for v in p),p
+   if initial:assert all(v['unchanged'] for v in p),p
+  if mode=='sheet':check(row['ready'],True)
   else:assert row['ready']['resource']==0 and row['ready']['scene']['retained']['sharedUploads']==0
   page.mouse.move(w*.5,h*.5)
   page.wait_for_function("!document.querySelector('#layered-player').hidden")
@@ -31,7 +32,9 @@ def run(browser,shape,w,h,dpr,mode):
    page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{window.freezeAuthoredFrame=true;resolve()})))")
    f=stage.evaluate('s=>s.sceneV2PreparedFramebufferProof()');row[name]=f
    page.evaluate('window.freezeAuthoredFrame=false')
-   assert f and f['mean']<=.03 and f['max']<=2 and f['alpha']==0,f
+   assert f and f['mean']<=.03 and f['max']<=2 and f['alpha']==0 and f['comparedMembers']+f['nativeRevisionMembers']==19,f
+   if name=='startupFramebuffer':assert f['comparedMembers']==19,f
+   else:assert f['nativeRevisionMembers']>=2,f
   if mode=='sheet':framebuffer('startupFramebuffer')
   def point(x,y):
    r=stage.bounding_box();return r['x']+r['width']*x/1344,r['y']+r['height']*y/756
@@ -40,7 +43,7 @@ def run(browser,shape,w,h,dpr,mode):
   n=stage.evaluate("s=>Number(s.dataset.pondFeeds||0)");page.mouse.click(*point(298,574));page.wait_for_function("n=>Number(document.querySelector('#layered-stage').dataset.pondFeeds||0)===n",arg=n+1)
   stage.evaluate("s=>s.addEventListener('open-mailbox',()=>window.openedMailbox=true,{once:true})")
   page.mouse.click(*point(733,675));page.wait_for_function("window.openedMailbox===true",timeout=10000)
-  page.keyboard.press('Escape');row['afterInteractions']=state(page)
+  page.keyboard.press('Escape');page.wait_for_timeout(150);row['afterInteractions']=state(page)
   if mode=='sheet':check(row['afterInteractions']);framebuffer('afterInteractionsFramebuffer')
   page.evaluate("document.querySelector('#realm-v2-scene').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()")
   page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='native-fallback'",timeout=15000)
