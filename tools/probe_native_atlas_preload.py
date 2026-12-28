@@ -21,20 +21,20 @@ R={'artifact':artifact(A.root),'host':platform.platform(),'latency':A.latency,'p
 READY="""()=>{const s=document.querySelector('#layered-stage'),o=s?.staticEffectCoordinatorStats?.();return s?.dataset.scenePainted==='true'&&s.dataset.sceneV2==='native-static'&&o?.sourceOwners===52&&o.regions.length===5&&o.regions.every(r=>r.members>0&&!r.failed)&&o.regions.reduce((n,r)=>n+r.atlasViews,0)===39&&s.kitchenPresentationProgress?.earlyDirect===35}"""
 STATE="""()=>{const s=document.querySelector('#layered-stage'),t=window.__realmTrace,mark=name=>performance.getEntriesByName(name)[0]?.startTime??null;
 const sheets=performance.getEntriesByType('resource').filter(e=>e.name.includes('/static-body-atlas/')&&e.name.includes('.webp')).map(e=>({name:e.name,initiator:e.initiatorType,start:e.startTime,end:e.responseEnd,transfer:e.transferSize}));
-return {elapsed:performance.now(),scene:s.sceneV2Stats(),owners:s.staticEffectCoordinatorStats(),early:s.kitchenPresentationProgress,house:mark('realm-house-ready'),room:mark('realm-room-painted'),kitchen:mark('realm-kitchen-ready'),gaps:t.gaps.slice(),long:t.long.slice(),sheets,preloads:[...document.querySelectorAll('link[rel=preload]')].filter(e=>e.href.includes('/static-body-atlas/')).map(e=>e.href),fcp:performance.getEntriesByName('first-contentful-paint')[0]?.startTime??null};}"""
+return {dataset:{...s.dataset},foundation:s.foundationLoadStats?.(),furniture:s.furnitureLoadStats?.(),elapsed:performance.now(),scene:s.sceneV2Stats(),owners:s.staticEffectCoordinatorStats(),early:s.kitchenPresentationProgress,house:mark('realm-house-ready'),room:mark('realm-room-painted'),kitchen:mark('realm-kitchen-ready'),gaps:t.gaps.slice(),long:t.long.slice(),sheets,preloads:[...document.querySelectorAll('link[rel=preload]')].filter(e=>e.href.includes('/static-body-atlas/')).map(e=>e.href),fcp:performance.getEntriesByName('first-contentful-paint')[0]?.startTime??null};}"""
 def save():(A.out/'results.json').write_text(json.dumps(R,indent=2))
 def visit(b,preload,index):
  c=b.new_context(viewport={'width':1536,'height':791},device_scale_factor=2.5)
  p=c.new_page();p.add_init_script('('+INIT+')()')
- errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
+ errors=[];failed=[];p.on('pageerror',lambda e:errors.append(str(e)));p.on('requestfailed',lambda r:failed.append({'url':r.url,'failure':r.failure}))
  cdp=c.new_cdp_session(p);cdp.send('Network.enable')
  if A.latency:cdp.send('Network.emulateNetworkConditions',{'offline':False,'latency':A.latency,'downloadThroughput':2500000,'uploadThroughput':1250000})
- row={'preload':preload,'index':index,'valid':False,'startups':[],'errors':errors};R['visits'].append(row)
+ row={'preload':preload,'index':index,'valid':False,'startups':[],'errors':errors,'failedRequests':failed};R['visits'].append(row)
  try:
   for cache in ('cold','warm'):
    if cache=='cold':p.goto(f'http://127.0.0.1:{S.server_port}/?{QUERY}'+('&preload=static-atlas' if preload else ''),wait_until='domcontentloaded',timeout=120000)
    else:p.reload(wait_until='domcontentloaded',timeout=120000)
-   p.wait_for_function(READY,timeout=90000)
+   p.wait_for_function(READY,timeout=30000)
    x=p.evaluate(STATE);x['cache']=cache
    assert x['scene']['nativeSelected'] and not x['scene']['failure'] and not x['scene']['graphPrepares'],x
    assert len(x['preloads'])==(5 if preload else 0),x
@@ -47,6 +47,7 @@ def visit(b,preload,index):
    print(index,preload,cache,'house',x['house'],'ready',x['elapsed'],'gap',x['maxGap'],'sheetStart',min(e['start'] for e in x['sheets']),'sheetEnd',max(e['end'] for e in x['sheets']),flush=True)
    save()
   assert not errors,errors
+  assert not failed,failed
   row['valid']=True
  except Exception as e:
   row['error']=str(e)[:6000]

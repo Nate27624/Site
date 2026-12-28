@@ -37,10 +37,20 @@ INIT = """(() => {
 CATEGORIES = 'devtools.timeline,blink.user_timing,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame'
 
 class Quiet(SimpleHTTPRequestHandler):
+    # Reuse loopback connections so startup's many parallel asset requests
+    # are not artificially dominated by Python's default HTTP/1.0 closes.
+    protocol_version = 'HTTP/1.1'
     def log_message(self, *_): pass
 
+class BenchmarkHTTPServer(ThreadingHTTPServer):
+    # A browser can begin dozens of image/module requests at once. The
+    # default listen backlog of five on Python 3.12 is especially prone
+    # to connection refusals on hosted Windows; this is not a site bug.
+    request_queue_size = 128
+    daemon_threads = True
+
 def server_for(path):
-    server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(path)))
+    server=BenchmarkHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(path)))
     Thread(target=server.serve_forever,daemon=True).start()
     return server
 
