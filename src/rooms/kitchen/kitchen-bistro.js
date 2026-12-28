@@ -89,12 +89,38 @@ export async function mountBistro({root,parts,base,preparedMasonry=null}){
   if((y>53&&x>30)||(y>65&&x>26)||(y>91&&x>24)||(y>76&&x<6))rgba[i+3]=0;
  }
  leaves.putImageData(pixels,0,0);
- animate('gateway-ivy',[490,154,85,183],g=>{
-  g.translate(511,162);g.rotate(.011*sin(t*.69));
+ const ivyBox=[490,154,85,183],ivyAngle=()=>.011*sin(t*.69);
+ function paintIvy(g,angle){
+  g.translate(511,162);g.rotate(angle);
   g.transform(1.24,0,.018,.94,0,0);
   g.shadowColor='#1a0e1ccc';g.shadowBlur=4;g.shadowOffsetY=3;
   g.drawImage(ivy,-11,0);
- });
+ }
+ if(sceneV2Profile(runtimeOptions.batch)?.staticIvy){
+  // The vine is a single immutable, shaded sprite. Sway its original
+  // hinge instead of rasterizing the same leaves and shadow every tick.
+  const g=surface('gateway-ivy',...ivyBox),c=g.canvas;
+  g.save();paintIvy(g,0);g.restore();
+  const pivot=[511-ivyBox[0],162-ivyBox[1]];
+  c.style.transformOrigin=pivot[0]/ivyBox[2]*100+'% '+pivot[1]/ivyBox[3]*100+'%';
+  spin(c,()=>ivyAngle()*180/PI);
+  c.dataset.staticIvy='true';
+  if(runtimeOptions.debug==='1')c.gatewayIvyProof=angles=>angles.map(angle=>{
+   const a=canvas(c.width,c.height),b=canvas(c.width,c.height),x=canvas2D(a,{willReadFrequently:true}),y=canvas2D(b,{willReadFrequently:true});
+   x.setTransform(rasterScale,0,0,rasterScale,-ivyBox[0]*rasterScale,-ivyBox[1]*rasterScale);
+   x.save();paintIvy(x,angle);x.restore();
+   const px=pivot[0]*rasterScale,py=pivot[1]*rasterScale;
+   y.translate(px,py);y.rotate(angle);y.translate(-px,-py);y.drawImage(c,0,0);
+   const u=x.getImageData(0,0,a.width,a.height).data,v=y.getImageData(0,0,b.width,b.height).data;
+   let sum=0,peak=0,changed=0,over10=0;
+   for(let i=0;i<u.length;i+=4){
+    let delta=Math.abs(u[i+3]-v[i+3]);
+    for(let j=0;j<3;j++)delta=Math.max(delta,Math.abs(Math.round(u[i+j]*u[i+3]/255)-Math.round(v[i+j]*v[i+3]/255)));
+    sum+=delta;peak=Math.max(peak,delta);changed+=Number(delta!==0);over10+=Number(delta>10);
+   }
+   return {angle,mean:sum/(u.length/4),max:peak,fractionChanged:changed/(u.length/4),fractionAbove10:over10/(u.length/4)};
+  });
+ }else animate('gateway-ivy',ivyBox,g=>paintIvy(g,ivyAngle()));
  // Fit each path to the original cookware, then pivot at its fixed hook
  // instead of importing the old shadow or part of the wall into the motion.
  const pendulum=(a,sign)=>a>0&&a<3?sign*14.2*sin(a*9.2)*Math.exp(-1.57*a):0;
