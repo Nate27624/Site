@@ -5,6 +5,16 @@ import {onVisualPaint} from './visual-paint-signal.js';
 import {onSceneFrameComplete} from '../animation/frame-dispatcher.js';
 import {planStaticPlanePass,projectPlaneDirty} from './static-plane-dirty-plan.js';
 
+const decodedAtlasImages=new Map();
+function atlasImage(atlas){
+ const key=atlas.url+':'+atlas.size.join('x');
+ if(!decodedAtlasImages.has(key))decodedAtlasImages.set(key,(async()=>{
+  const im=new Image();im.src=assetUrl(atlas.url);await im.decode();
+  if(im.naturalWidth!==atlas.size[0]||im.naturalHeight!==atlas.size[1])throw Error('Static atlas dimensions');
+  return im;
+ })());
+ return decodedAtlasImages.get(key);
+}
 const union=boxes=>{
  const l=Math.floor(Math.min(...boxes.map(b=>b[0]))),t=Math.floor(Math.min(...boxes.map(b=>b[1])));
  return [l,t,Math.ceil(Math.max(...boxes.map(b=>b[0]+b[2])))-l,Math.ceil(Math.max(...boxes.map(b=>b[1]+b[3])))-t];
@@ -50,8 +60,7 @@ function createStaticEffectRegion(stage,descriptor){
   if(loading||assets||failed)return;
   loading=true;requestedAt=performance.now();
   if(atlas){
-   (async()=>{const im=new Image();im.src=assetUrl(atlas.url);await im.decode();
-    if(im.naturalWidth!==atlas.size[0]||im.naturalHeight!==atlas.size[1])throw Error("Static atlas dimensions");
+   (async()=>{const im=await atlasImage(atlas);
     const slices=new Map();
     // Crop independent sprites concurrently rather than placing dozens of
     // serial bitmap promises on the first-paint critical path. Await all
