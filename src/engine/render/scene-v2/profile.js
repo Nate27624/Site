@@ -19,6 +19,8 @@ const profiles=Object.freeze({
  'scene-v2-sharp-gpu-static-release-lab':{...compositeLab,reuseGpuResize:true,monitorPatches:true,staticCandidate:true,staticPixelAligned:true,platformSafeStatic:true,gpuPrimeBudget:true,gpuShadowCrop:true},
  'scene-v2-sharp-gpu-static-balanced':{...composite,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true},
  'scene-v2-sharp-gpu-static-balanced-lab':{...compositeLab,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true},
+ 'scene-v2-sharp-gpu-static-ivy':{...composite,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true,retainedGatewayIvy:true},
+ 'scene-v2-sharp-gpu-static-ivy-lab':{...compositeLab,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true,retainedGatewayIvy:true},
  'scene-v2-sharp-gpu-live-world':{...composite,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true,gpuLiveStaticWorld:true},
  'scene-v2-sharp-gpu-live-world-lab':{...compositeLab,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true,gpuLiveStaticWorld:true},
  'scene-v2-sharp-gpu-crop-lab':croppedLab,

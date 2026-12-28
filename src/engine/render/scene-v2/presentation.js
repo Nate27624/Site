@@ -205,6 +205,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   const gl=sceneGpuContext(target,profile);earlyProbeMs=performance.now()-earlyProbeAt;
   if(gl)earlyContext={target,gl};else fail('Accelerated WebGL2 context unavailable (early atlas)');
  }
+ if(runtimeOptions.debug==='1')stage.sceneV2UploadsForLabel=label=>backend?.uploadsForLabel?.(label)??null;
  if(profile.gpuShadowCrop&&runtimeOptions.debug==='1')stage.sceneV2ShadowCropProof=()=>backend?.shadowCropProof?.()??null;
  if(profile.gpuLiveStaticWorld&&runtimeOptions.debug==='1'){
   stage.sceneV2SetLiveStaticWorldBypass=value=>backend?.setLiveStaticWorldBypass?.(value)??null;
