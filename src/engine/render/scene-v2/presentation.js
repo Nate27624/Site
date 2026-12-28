@@ -6,6 +6,7 @@ import {createGpuSceneBackend,sceneGpuContext} from './gpu-backend.js';
 import {requestPreparedTextureSheet} from './prepared-texture-sheet.js';
 import {planGpuStaticRuns} from './gpu-static-runs.js';
 import {snapshotGpuRecords,analyzeGpuStaticWorld} from './gpu-static-world-plan.js';
+import {createGpuWorldRetentionTracker} from './gpu-world-retention.js';
 import {gpuFixedWorldRegion} from '../gpu-fixed-world-region.js';
 
 import {sceneV2Profile,boundedWorldRaster,sharpWorldRaster} from './profile.js';
@@ -223,6 +224,15 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   };
   stage.sceneV2AnalyzeStaticWorld=analyzeGpuStaticWorld;
   stage.sceneV2StaticWorldOracle=ids=>backend?.staticWorldOracle?.(ids)??null;
+  let tracker=null;
+  stage.sceneV2RetentionTrackerProof=(reset=false)=>{
+   if(!active||!registry?.gpuRecords||!registry.retained)return null;
+   if(reset||!tracker)tracker=createGpuWorldRetentionTracker({minFrames:12,minStableMs:1500,margin:24,retryMs:900,minStatic:80});
+   const now=performance.now(),records=registry.gpuRecords,prior=tracker.stats(),status=tracker.update(records,{width,height,orderVersion:registry.retained.orderVersion,now});
+   let proposed=0,activated=false;
+   if(!status.valid){const plan=tracker.propose(records,now);if(plan){proposed=plan.fixed.size;activated=tracker.activate(plan,now);}}
+   return {now,prior,status,proposed,activated,stats:tracker.stats()};
+  };
  }
  onSceneFrameComplete(frame);
  stage.sceneV2Stats=()=>({mode,scope:profile.scope??'upper',backend:backend?.kind??null,active:complete,internalWidth:width,internalHeight:height,worldHz:profile.hz,

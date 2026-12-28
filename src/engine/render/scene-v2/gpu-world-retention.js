@@ -1,0 +1,78 @@
+import {gpuRecordBounds} from './gpu-static-runs.js';
+const union=(a,b)=>!b?a:!a?b.slice():[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])];
+const contains=(a,b)=>!!a&&!!b&&a[0]<=b[0]&&a[1]<=b[1]&&a[2]>=b[2]&&a[3]>=b[3];
+const expand=(b,p,w,h)=>b?[Math.max(0,b[0]-p),Math.max(0,b[1]-p),Math.min(w,b[2]+p),Math.min(h,b[3]+p)]:null;
+const signature=(r,textureVersion)=>({record:r,revision:r.revision,geometry:r.geometryRevision,visible:r.visible,texture:r.textureId??r.id,textureVersion});
+const same=(a,b)=>!!a&&a.record===b.record&&a.revision===b.revision&&a.geometry===b.geometry&&a.visible===b.visible&&a.texture===b.texture&&a.textureVersion===b.textureVersion;
+function versions(records){
+ const out=new Map();
+ for(const r of records){const key=r.textureId??r.id;out.set(key,Math.max(out.get(key)??-Infinity,r.revision??0));}
+ return out;
+}
+
+// A stable observation is admission, never a promise of immutability.
+// Actual content, geometry and ordering revisions guard the cached base
+// ahead of every draw. Dynamic layers may change inside the conservatively
+// observed envelope, with new/out-of-envelope layers triggering fallback.
+export function createGpuWorldRetentionTracker({minFrames=24,minStableMs=1500,margin=24,retryMs=900,minStatic=80}={}){
+ let width=0,height=0,first=null,frameCount=0,lastInvalidated=-Infinity,entries=new Map(),layoutVersion=null,activePlan=null;
+ const permanentlyDynamic=new Set();
+ function reset(w,h,version,now){
+  width=w;height=h;first=now;frameCount=0;entries.clear();permanentlyDynamic.clear();layoutVersion=version;activePlan=null;lastInvalidated=now;
+ }
+ function invalidate(now,reason){
+  if(activePlan){activePlan=null;lastInvalidated=now;}
+  return {valid:false,reason};
+ }
+ function update(records,{width:w,height:h,orderVersion,now}){
+  if(width!==w||height!==h||first===null||layoutVersion!==orderVersion){reset(w,h,orderVersion,now);}
+  frameCount++;
+  const textureVersions=versions(records),present=new Set();
+  for(let i=0;i<records.length;i++){
+   const r=records[i],id=r.id,key=r.textureId??id,sig=signature(r,textureVersions.get(key)),bounds=gpuRecordBounds(r,w,h);
+   present.add(id);
+   let entry=entries.get(id);
+   if(!entry){entry={sig,first:now,frames:1,bounds,order:i};entries.set(id,entry);}
+   else{
+    if(!same(entry.sig,sig)||entry.order!==i){permanentlyDynamic.add(id);entry.first=now;entry.frames=1;}
+    else entry.frames++;
+    entry.sig=sig;entry.bounds=union(entry.bounds,bounds);entry.order=i;
+   }
+  }
+  for(const id of entries.keys())if(!present.has(id)){permanentlyDynamic.add(id);entries.delete(id);}
+  if(!activePlan)return {valid:false,reason:'no active static world'};
+  // The active plan lives only within this exact ordered scene graph.
+  // Static body revisions include shared texture version changes, not
+  // just its own geometry. Shadows are independent dynamic draws.
+  if(activePlan.ids.length!==records.length||records.some((r,i)=>r.id!==activePlan.ids[i]))return invalidate(now,'painter membership');
+  for(const r of records){
+   const id=r.id,entry=entries.get(id);
+   if(activePlan.fixed.has(id)){
+    if(!same(activePlan.fixed.get(id),entry.sig))return invalidate(now,'static source changed: '+id);
+   }else if(r.visible){
+    const bounds=gpuRecordBounds(r,w,h);
+    if(bounds&&!contains(activePlan.envelopes.get(id),bounds))return invalidate(now,'dynamic source exceeded envelope: '+id);
+   }
+  }
+  return {valid:true,reason:null};
+ }
+ function propose(records,now){
+  if(first===null||frameCount<minFrames||now-first<minStableMs||now-lastInvalidated<retryMs||activePlan)return null;
+  const fixed=new Map(),envelopes=new Map(),ids=records.map(r=>r.id);
+  for(const r of records){
+   const e=entries.get(r.id);
+   if(!e)continue;
+   if(r.visible&&e.bounds&&!permanentlyDynamic.has(r.id)&&e.frames>=minFrames&&now-e.first>=minStableMs)fixed.set(r.id,e.sig);
+   else envelopes.set(r.id,expand(e.bounds,margin,width,height));
+  }
+  if(fixed.size<minStatic)return null;
+  return {ids,fixed,envelopes,width,height,orderVersion:layoutVersion};
+ }
+ function activate(plan,now){
+  if(!plan||plan.orderVersion!==layoutVersion||plan.width!==width||plan.height!==height)return false;
+  for(const [id,sig] of plan.fixed)if(!same(sig,entries.get(id)?.sig))return false;
+  activePlan=plan;return true;
+ }
+ function reject(now){activePlan=null;lastInvalidated=now;}
+ return {update,propose,activate,reject,stats:()=>({frames:frameCount,permanentlyDynamic:permanentlyDynamic.size,observed:entries.size,active:!!activePlan,fixed:activePlan?.fixed.size??0})};
+}
