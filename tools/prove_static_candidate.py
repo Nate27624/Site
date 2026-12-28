@@ -68,8 +68,21 @@ def run(browser,shape,w,h,dpr,mode):
     page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='native-fallback'",timeout=15000)
     assert stage.locator('[data-scene-v2-source]').count()==0
    else:
-    stage.evaluate("""s=>{for(const r of s.staticEffectCoordinatorStats().regions)s[r.id+'StaticEffectsInspectNative']();document.querySelector('#kitchen-sprites').inspectKitchenNativePlates()}""")
+    row['perRegionRestore']=[]
+    prior=x
+    for r in row['afterResize']['atlas']['regions']:
+     id=r['id'];stage.evaluate("(s,id)=>s[id+'StaticEffectsInspectNative']()",id)
+     current=shot();row['perRegionRestore'].append({'id':id,'diff':diff(prior,current)})
+     prior=current
+    page.locator('#kitchen-sprites').evaluate('s=>s.inspectKitchenNativePlates()')
+    row['perRegionRestore'].append({'id':'kitchen-plates','diff':diff(prior,shot())})
    page.wait_for_timeout(100);y=shot();row['nativeRestore']=diff(x,y)
+   # Preserve actual full captures and an amplified difference for a real
+   # visual diagnosis on any over-budget combined restore.
+   if not a.accelerated and row['nativeRestore']['mean']>=.25:
+    x.save(a.out/f'{shape}-combined.png');y.save(a.out/f'{shape}-restored.png')
+    from PIL import ImageChops,ImageEnhance
+    ImageEnhance.Brightness(ImageChops.difference(x,y)).enhance(3).save(a.out/f'{shape}-diff.png')
    if not a.accelerated:assert row['nativeRestore']['mean']<.25 and row['nativeRestore']['fractionAbove10']<.005,row['nativeRestore']
    row['afterRestore']=state(page);page.evaluate("window.freezeAuthoredFrame=false")
   assert not errors,errors;row['valid']=True
