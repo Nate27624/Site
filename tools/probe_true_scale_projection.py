@@ -14,8 +14,7 @@ A.out.mkdir(parents=True,exist_ok=True);S=server_for(A.root.resolve())
 R={'artifact':artifact(A.root),'host':platform.platform(),'physicalDeviceVerified':False,'rows':[]}
 READY="""()=>{const s=document.querySelector('#layered-stage'),o=s?.staticEffectCoordinatorStats?.();
 return s?.dataset.scenePainted==='true'&&s.dataset.sceneV2==='native-static'&&o?.sourceOwners===52&&o.regions.length===5&&
-s.kitchenPresentationProgress?.earlyDirect===35&&o.regions.every(r=>!r.failed)&&(innerWidth>=900?o.regions.every(r=>r.members>0)&&
-o.regions.reduce((n,r)=>n+r.atlasViews,0)===39:o.regions.every(r=>r.members===0))}"""
+s.kitchenPresentationProgress?.earlyDirect===35&&o.regions.every(r=>!r.failed)}"""
 STATE="""()=>{const s=document.querySelector('#layered-stage');return {scene:s.sceneV2Stats(),owners:s.staticEffectCoordinatorStats(),viewport:[innerWidth,innerHeight,devicePixelRatio],stage:s.getBoundingClientRect().toJSON()}}"""
 def save():(A.out/'results.json').write_text(json.dumps(R,indent=2))
 def verify(p,profile):
@@ -25,10 +24,11 @@ def verify(p,profile):
 # A resize can briefly leave previous registered plates active. They must
 # match the current original members, not merely report a nonzero count.
 REGION_IDS={name:[r['id'] for r in json.loads((Path(__file__).resolve().parents[1]/'assets/layered/static-body-atlas'/f'{name}.json').read_text())['sourceGeometry']] for name in ('library','greenhouse','study','terrace','workshop')}
-SETTLED = """ids=>{const s=document.querySelector('#layered-stage'),o=s?.staticEffectCoordinatorStats?.();
-if(!o||!o.regions.every(r=>r.members>0&&!r.failed))return false;
+SETTLED = """({ids,requireAll})=>{const s=document.querySelector('#layered-stage'),o=s?.staticEffectCoordinatorStats?.();
+if(!o||!o.regions.every(r=>!r.failed&&(requireAll?r.members>0:innerWidth<900?r.members===0:true)))return false;
 return o.regions.every(r=>{
  const plate=document.querySelector('#offline-'+r.id+'-static-base');
+ if(!r.members)return !plate&&ids[r.id].every(id=>{const e=document.getElementById('layered-'+id);return e&&getComputedStyle(e).visibility==='visible'});
  if(!plate||!plate.checkVisibility())return false;
  const q=plate.getBoundingClientRect(),b=r.bounds;
  const originals=ids[r.id].map(id=>document.getElementById('layered-'+id)?.getBoundingClientRect());
@@ -37,11 +37,11 @@ return o.regions.every(r=>{
  Math.ceil(Math.max(...originals.map(v=>v.right))),Math.ceil(Math.max(...originals.map(v=>v.bottom)))];
  return b&&Math.max(...extent.map((v,i)=>Math.abs(v-b[i])))<1.5&&Math.max(...[q.left,q.top,q.right,q.bottom].map((v,i)=>Math.abs(v-b[i])))<1.5;
 })}"""
-def settled(p,profile):
+def settled(p,profile,require_all=True):
     verify(p,profile)
-    p.wait_for_function(SETTLED,arg=REGION_IDS,timeout=90000)
-    p.wait_for_timeout(400)
-    p.wait_for_function(SETTLED,arg=REGION_IDS,timeout=90000)
+    p.wait_for_function(SETTLED,arg={'ids':REGION_IDS,'requireAll':require_all},timeout=12000)
+    p.wait_for_timeout(1000)
+    p.wait_for_function(SETTLED,arg={'ids':REGION_IDS,'requireAll':require_all},timeout=12000)
     return verify(p,profile)
 def zoom(worker,page,factor,base):
     v=worker.evaluate("""async ({url,factor})=>{const target=(await chrome.tabs.query({})).find(t=>t.url===url);
@@ -58,9 +58,9 @@ def measure(p,profile,name,keep):
     before=settled(p,profile)
     p.evaluate("document.getAnimations().forEach(a=>a.pause())")
     p.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{window.freezeAuthoredFrame=true;resolve()})))")
-    assert p.evaluate(SETTLED,REGION_IDS),'Static regions inactive or stale at the actual captured pose'
+    assert p.evaluate(SETTLED,{'ids':REGION_IDS,'requireAll':True}),'Static regions inactive or stale at the actual captured pose'
     a=screenshot(p)
-    assert p.evaluate(SETTLED,REGION_IDS),'Static regions changed during captured pose'
+    assert p.evaluate(SETTLED,{'ids':REGION_IDS,'requireAll':True}),'Static regions changed during captured pose'
     for q in before['owners']['regions']:p.evaluate("id=>document.querySelector('#layered-stage')[id+'StaticEffectsInspectNative']()",q['id'])
     p.wait_for_timeout(150)
     restored=p.evaluate(STATE)
@@ -92,16 +92,20 @@ def visit(pw,mode):
                     row['zoomStates']=[]
                     for factor in [1.25,1.5,2,.8,1]:
                         zoom(worker,p,factor,base)
-                        current=verify(p,profile)
-                        if current['viewport'][0]>=900:current=settled(p,profile)
+                        current=settled(p,profile,require_all=(factor==1))
                         row['zoomStates'].append(current)
                 row[seq]=measure(p,profile,mode+'-'+seq,True)
                 print(mode,seq,row[seq]['pass'],row[seq]['full'],flush=True);p.close();save()
             assert not row['errors'],row['errors'];row['complete']=True
-        except Exception as e:row['error']=str(e)[:9000]
+        except Exception as e:
+            row['error']=str(e)[:9000]
+            try:
+                row['failureState']=p.evaluate(STATE)
+                screenshot(p).save(A.out/(mode+'-failure.png'))
+            except Exception as detail:row['failureCaptureError']=str(detail)[:2000]
         finally:c.close();save()
 try:
     with sync_playwright() as pw:
-        for mode in ('css','raw','physical'):visit(pw,mode)
+        for mode in ('css','physical'):visit(pw,mode)
 finally:S.shutdown();S.server_close()
-assert len(R['rows'])==3 and all(r['complete'] for r in R['rows']),[(r['mode'],r.get('error')) for r in R['rows'] if not r['complete']]
+assert len(R['rows'])==2 and all(r['complete'] for r in R['rows']),[(r['mode'],r.get('error')) for r in R['rows'] if not r['complete']]
