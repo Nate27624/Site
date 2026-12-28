@@ -21,3 +21,8 @@ const view={dataset:{}};createSceneV2Presentation({stage:view,mode:'scene-v2-sta
 assert.equal(view.sceneV2Stats().backend,'native');assert.equal(view.sceneV2Stats().graphPrepares,0);
 assert.equal(sceneV2Profile('scene-v2-static-native-atlas-view').nativeAtlasViews,true);
 assert.equal(sceneV2Profile('scene-v2-static-native').nativeAtlasViews,undefined);
+const small={dataset:{}};createSceneV2Presentation({stage:small,mode:'scene-v2-static-native-small-atlas'});
+assert.equal(small.sceneV2Stats().backend,'native');assert.equal(small.sceneV2Stats().graphPrepares,0);
+assert.equal(sceneV2Profile('scene-v2-static-native-small-atlas').nativeAtlasViews,true);
+assert.equal(sceneV2Profile('scene-v2-static-native-small-atlas').nativeAtlasSmallViewport,true);
+assert.equal(sceneV2Profile('scene-v2-static-native-atlas-view').nativeAtlasSmallViewport,undefined);
