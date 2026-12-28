@@ -1,0 +1,57 @@
+name: Native physical-device gate harness smoke
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/native-device-gate]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          npm ci --ignore-scripts
+          python tools/build_site.py --output candidate-site
+          python tests/test_native_device_gate.py
+      - run: |
+          set -eo pipefail
+          python tools/native_device_gate.py --root candidate-site --out _validation/high.json --hosted --rounds 1 --seconds 4
+          python tools/native_device_gate.py --root candidate-site --out _validation/narrow.json --hosted --narrow --rounds 1 --seconds 4
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for p in Path('_validation').glob('*.json'):
+              r=json.loads(p.read_text())
+              assert r['artifact']['revision']=='54121962511c',r['artifact']
+              assert len(r['rows'])==2 and not r['physicalDeviceVerified']
+              assert 'short protocol' in r['technicalFailures']
+              for row in r['rows']:
+                  assert row['startup']['mode']=='scene-v2-static-native-atlas-view'
+                  assert not row['errors']
+                  assert all(row['trace'][x]['presentation']['frames']>0 for x in ['idle','move'])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-device-gate-harness
+          path: _validation/
