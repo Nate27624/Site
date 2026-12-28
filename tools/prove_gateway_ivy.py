@@ -57,7 +57,8 @@ def run(browser,retained):
   batch='scene-v2-sharp-gpu-static-'+('ivy' if retained else 'balanced')+('' if a.accelerated else '-lab')
   page.goto(f'http://127.0.0.1:{server.server_port}/?{query}&batch={batch}',wait_until='domcontentloaded',timeout=120000)
   stage=page.locator('#layered-stage')
-  page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='active'",timeout=90000)
+  page.wait_for_function("(()=>{const s=document.querySelector('#layered-stage');return s?.dataset.sceneV2==='active'||!!s?.sceneV2Stats?.().failure})()",timeout=90000)
+  assert stage.evaluate("s=>s.dataset.sceneV2==='active'"),stage.evaluate("s=>s.sceneV2Stats()")
   ivy=page.locator('#arched-kitchen [data-kitchen-part=gateway-ivy]')
   page.mouse.move(500,420);page.wait_for_timeout(1000)
   if retained:
@@ -88,14 +89,23 @@ def run(browser,retained):
     assert proof['samples'][3]['mean']==0,proof
     assert max(s['mean'] for s in proof['samples'])<=2.0 and max(s['fractionAbove20'] for s in proof['samples'])<=.04,proof
   assert not errors,errors;row['valid']=True
- except Exception as e:row.update(valid=False,error=str(e))
+ except Exception as e:
+  row.update(valid=False,error=str(e))
+  try:row['failureState']=page.evaluate("document.querySelector('#layered-stage')?.sceneV2Stats?.()")
+  except Exception:pass
  finally:
   result['samples'].append(row);(a.out/'results.json').write_text(json.dumps(result,indent=2)+'\n')
   print(retained,row.get('valid'),row.get('error',''),row.get('proof'),row.get('proofAfterResize'),flush=True);page.close()
+ return row
 try:
  with sync_playwright() as pw:
   b=pw.chromium.launch(executable_path='/usr/bin/chromium' if a.local else None,channel=None if a.local else 'chrome',args=[] if a.accelerated else ['--enable-unsafe-swiftshader'])
-  for retained in (True,False):run(b,retained)
+  for retained in (False,True):
+   first=run(b,retained)
+   state=first.get('failureState') or {}
+   if not first['valid'] and state.get('failure') and not state.get('backend'):
+    print('Retry actual browser context startup once; first failure preserved',flush=True)
+    run(b,retained)
   b.close()
 finally:server.shutdown();server.server_close()
-assert all(s['valid'] for s in result['samples'])
+assert all(any(s['valid'] for s in result['samples'] if s['retained']==mode) for mode in (False,True))
