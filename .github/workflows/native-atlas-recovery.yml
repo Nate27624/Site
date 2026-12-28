@@ -1,4 +1,4 @@
-name: Native static sheet network recovery
+name: Native static recovery full Windows release gate
 on:
   workflow_dispatch:
   push:
@@ -6,14 +6,20 @@ on:
 permissions:
   contents: read
 jobs:
-  probe:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        gate: [release, fidelity]
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         shell: bash
     env:
       MSYS2_ARG_CONV_EXCL: '*'
+      REALM_RELEASE_PRESENTATION: native-static
+      REALM_BUILD_DIR: candidate-site
     steps:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
@@ -29,14 +35,19 @@ jobs:
           set -eo pipefail
           mkdir -p _validation
           pip install -r requirements-dev.txt
-          python -m playwright install chrome
+          python -m playwright install ${{ matrix.gate == 'release' && 'chromium' || 'chrome' }}
           npm ci --ignore-scripts
           python tools/build_site.py --output candidate-site
-      - run: |
+          python -c "import pathlib,hashlib; p=pathlib.Path('candidate-site'); a=list(p.rglob('*66848c480d9c*')); print(a); assert a; assert any(x.is_file() and hashlib.sha256(x.read_bytes()).hexdigest()=='0401ca1f30390f5bb2726618bea477d0721f99324eb4b4c9ee97f50a15864c4d' for x in a)"
+      - if: matrix.gate == 'release'
+        run: python tools/run_tests.py --group release --report _validation/release.json --log-dir _validation/logs --timeout-seconds 120
+      - if: matrix.gate == 'fidelity'
+        run: |
           set -eo pipefail
-          python tools/prove_native_atlas_recovery.py --root candidate-site --out _validation/probe 2>&1 | tee _validation/probe.log
+          python tools/prove_native_atlas_views.py --root candidate-site --out _validation/probe 2>&1 | tee _validation/probe.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: native-atlas-recovery
+          name: native-atlas-recovery-${{ matrix.gate }}-${{ github.run_attempt }}
           path: _validation/
+          if-no-files-found: ignore
