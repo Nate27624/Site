@@ -7,7 +7,15 @@ permissions:
   contents: read
 jobs:
   diagnostic:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, scale: 1.25}
+          - {os: windows-latest, scale: 2}
+          - {os: windows-latest, scale: 2.5}
+          - {os: macos-latest, scale: 2}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     defaults:
       run:
@@ -34,9 +42,9 @@ jobs:
           python tools/build_site.py --output candidate-site
       - run: |
           set -eo pipefail
-          python tools/probe_true_scale_projection.py --root candidate-site --out _validation/probe 2>&1 | tee _validation/probe.log
+          python tools/probe_true_scale_projection.py --root candidate-site --out _validation/probe --scale ${{ matrix.scale }} 2>&1 | tee _validation/probe.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: native-true-scale-projection
+          name: native-true-scale-projection-${{ matrix.os }}-${{ matrix.scale }}
           path: _validation/
