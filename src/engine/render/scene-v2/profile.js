@@ -21,7 +21,7 @@ const profiles=Object.freeze({
  // no WebGL probe, source-registry traversal, or second scene texture atlas.
  'scene-v2-static-native':{...composite,backend:'native',nativeStatic:true,staticPixelAligned:true},
  // Opt-in shared decoded-body atlas views: no startup bitmap crop burst.
- 'scene-v2-static-native-atlas-view':{...composite,backend:'native',nativeStatic:true,staticPixelAligned:true,nativeAtlasViews:true},
+ 'scene-v2-static-native-atlas-view':{...composite,backend:'native',nativeStatic:true,staticPixelAligned:true,nativeAtlasViews:true,verifiedStaticSampling:true},
  'scene-v2-sharp-gpu-static-balanced':{...composite,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true},
  'scene-v2-sharp-gpu-static-balanced-lab':{...compositeLab,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true},
  'scene-v2-sharp-gpu-static-world':{...composite,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true,gpuLiveStaticWorld:true,retainedGatewayIvy:true},
@@ -81,3 +81,12 @@ export function sharpWorldRaster(cssWidth,cssHeight,dpr,maxPixels=2500000,maxEdg
 // A temporary GPU resize/editor restore must not install native plates.
 export const permanentNativePresentation=(mode,failure)=>mode==='native-static'||mode==='native-fallback'&&!!failure;
 export const permanentNativeStage=stage=>permanentNativePresentation(stage.dataset.sceneV2,stage.sceneV2Stats?.().failure);
+
+// The tested cross-engine pixel gate failed in Firefox and WebKit. Do not
+// infer engine or physical-device performance from OS or hardware. Only
+// enable immutable plates with positive evidence of the validated engine;
+// unknown/privacy-restricted environments retain the original native art.
+// No high-entropy client hints, user-agent parsing or second world engine.
+export function isValidatedStaticSamplingEngine(brands){
+ return Array.isArray(brands)&&brands.some(b=>b?.brand==='Chromium');
+}

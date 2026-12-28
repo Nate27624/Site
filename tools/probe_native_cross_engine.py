@@ -25,7 +25,7 @@ o.regions.length===5&&s.kitchenPresentationProgress?.earlyDirect===35&&o.regions
 o.regions.every(r=>r.members===0))}"""
 STATE="""()=>{const s=document.querySelector('#layered-stage'),g=s?.sceneV2Stats?.(),p=document.querySelector('#layered-player');
 return {scene:g,stage:s?.getBoundingClientRect()?.toJSON(),viewport:[innerWidth,innerHeight,devicePixelRatio],
-owners:s?.staticEffectCoordinatorStats?.(),early:s?.kitchenPresentationProgress,scroll:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],
+sampling:s?.dataset.staticEffectsSampling,plates:s?.querySelectorAll('[id^=offline-][id$=-static-base]').length,owners:s?.staticEffectCoordinatorStats?.(),early:s?.kitchenPresentationProgress,scroll:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],
 pointer:!!p&&!p.hidden&&getComputedStyle(p).visibility!=='hidden'&&Number(getComputedStyle(p).opacity)>0,
 module:[...document.scripts].filter(e=>e.type==='module').map(e=>new URL(e.src).pathname),
 styles:[...document.querySelectorAll('link[rel=stylesheet]')].map(e=>new URL(e.href).pathname)}}"""
@@ -37,6 +37,9 @@ def verify(page,active):
     assert r['width']>0 and r['height']>0 and r['left']>=-2 and r['top']>=-2 and r['right']<=w+2 and r['bottom']<=h+2,x
     assert abs((r['left']+r['right'])/2-w/2)<3 and abs((r['top']+r['bottom'])/2-h/2)<3,x
     assert ['/'+R['artifact']['main']]==x['module'] and '/'+R['artifact']['style'] in x['styles'],x
+    assert x['sampling']==('validated-engine' if A.engine=='chromium' else 'native-source'),x
+    assert x['plates']==(5 if active else 0),x
+    if A.engine!='chromium':assert sum(q['atlasViews'] for q in x['owners']['regions'])==0,x
     return x
 
 def go(page):
@@ -91,7 +94,7 @@ def visit(browser,name,w,h,dpr,touch,reduced):
     row={'scenario':name,'ok':False,'errors':errors,'failedRequests':failed,'visits':[]}
     try:
         for cache in ['cold','warm']:
-            go(page);x=verify(page,w>=900 and not reduced)
+            go(page);x=verify(page,A.engine=='chromium' and w>=900 and not reduced)
             if cache=='cold' and (w<900 or reduced):assert sum(r['atlasViews'] for r in x['owners']['regions'])==0,x
             row['visits'].append({'cache':cache,'state':x,'actions':actions(page,touch,reduced)})
         if not touch and not reduced and w>=900:
@@ -99,14 +102,15 @@ def visit(browser,name,w,h,dpr,touch,reduced):
             page.set_viewport_size({'width':760,'height':h})
             row['narrow']=verify(page,False)
             page.set_viewport_size({'width':w,'height':h})
-            row['restoredWidth']=verify(page,True)
+            row['restoredWidth']=verify(page,A.engine=='chromium')
             row['afterResizeActions']=actions_after_resize(page)
-            row['visualRestore']=still(page,name)
+            if A.engine=='chromium':row['visualRestore']=still(page,name)
+            else:capture(page,A.out,name+'-native-source')
         elif touch:
             page.set_viewport_size({'width':h,'height':w})
-            row['rotated']=verify(page,h>=900 and not reduced)
+            row['rotated']=verify(page,A.engine=='chromium' and h>=900 and not reduced)
             page.set_viewport_size({'width':w,'height':h})
-            row['rotatedBack']=verify(page,w>=900 and not reduced)
+            row['rotatedBack']=verify(page,A.engine=='chromium' and w>=900 and not reduced)
         assert not errors and not failed,(errors,failed)
         row['ok']=True
     except Exception as e:

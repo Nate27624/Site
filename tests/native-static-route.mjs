@@ -21,3 +21,9 @@ const view={dataset:{}};createSceneV2Presentation({stage:view,mode:'scene-v2-sta
 assert.equal(view.sceneV2Stats().backend,'native');assert.equal(view.sceneV2Stats().graphPrepares,0);
 assert.equal(sceneV2Profile('scene-v2-static-native-atlas-view').nativeAtlasViews,true);
 assert.equal(sceneV2Profile('scene-v2-static-native').nativeAtlasViews,undefined);
+
+const {isValidatedStaticSamplingEngine}=await import('../src/engine/render/scene-v2/profile.js');
+assert.equal(isValidatedStaticSamplingEngine([{brand:'Chromium',version:'130'},{brand:'Google Chrome'}]),true);
+assert.equal(isValidatedStaticSamplingEngine([{brand:'Chromium'},{brand:'Microsoft Edge'}]),true);
+for(const b of [undefined,[],[{brand:'Safari'}],[{brand:'Firefox'}],[{brand:'Google Chrome'}],null,{}])assert.equal(isValidatedStaticSamplingEngine(b),false);
+assert.equal(sceneV2Profile('scene-v2-static-native-atlas-view').verifiedStaticSampling,true);
