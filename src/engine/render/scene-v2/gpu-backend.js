@@ -1,6 +1,7 @@
 import {packAtlas} from './atlas-pack.js';
 import {canvas2D} from '../canvas-context.js';
 import {sceneOrder} from './retained-scene.js';
+import {planPreparedTextureSheet,mapPreparedTextureSheet} from './prepared-texture-sheet.js';
 
 // One texture atlas and one ordered GPU draw for the entire migrated
 // scene. Authoring sources upload only when their paint revision changes.
@@ -166,7 +167,7 @@ export function sceneGpuContext(canvas,{sharpGpu=false,allowSoftwareGpu=false}={
   return gl;
  }catch{return null;}
 }
-export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false,cropImmutableAlpha=false,reuseGpuResize=false}={},providedContext=null){
+export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false,cropImmutableAlpha=false,reuseGpuResize=false}={},providedContext=null,preparedSheet=null){
  const init=performance.now(),setupPhases={inventoryMs:0,packingMs:0,programMs:0,textureMs:0,bindingsMs:0};
  const gl=providedContext??sceneGpuContext(canvas,{sharpGpu,allowSoftwareGpu});
  if(!gl)return null;
@@ -199,7 +200,11 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
    return [key,crop?{id:key,width:crop[2]-crop[0],height:crop[3]-crop[1],crop}:{id:key,width:w,height:h}];
   }));
   setupPhases.inventoryMs=performance.now()-init;const packStart=performance.now();
-  const packed=packAtlas([...sizes.values()],{maxWidth:limit,maxHeight:limit,maxArea:Math.min(limit*limit,sharpGpu?16777216:8388608)});
+  const limits={maxWidth:limit,maxHeight:limit,maxArea:Math.min(limit*limit,sharpGpu?16777216:8388608)};
+  const sharedImage=preparedSheet?.ready;
+  let sheet=sharedImage?planPreparedTextureSheet(required,preparedSheet.regions):null;
+  let packed=sheet?packAtlas([...sizes.values()].filter(s=>!sheet.entries.has(s.id)).concat({id:sheet.id,width:sheet.width,height:sheet.height}),limits):null;
+  if(!packed||!sheet||!mapPreparedTextureSheet(packed,sheet)){sheet=null;packed=packAtlas([...sizes.values()],limits);}
   setupPhases.packingMs=performance.now()-packStart;if(!packed)throw Error('Scene atlas exceeds GPU texture bounds');
   for(const [key,size] of sizes){
    const slot=packed.slots.get(key);if(size.crop)slot.crop=size.crop;
@@ -229,7 +234,13 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
   gl.clearColor(0,0,0,0);
   if(gl.getError()!==gl.NO_ERROR)throw Error('GL atlas initialization');setupPhases.bindingsMs=performance.now()-bindingsStart;
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();onLost();});
-  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedInstances(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,instanceCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null,rasterResizes=0,sourceResizes=0,rebuildReason=null;
+  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedInstances(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,instanceCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null,rasterResizes=0,sourceResizes=0,rebuildReason=null,sharedUploads=0,sharedBodyUploadsAvoided=0;
+  if(sheet){
+   const slot=packed.slots.get(sheet.id);
+   gl.texSubImage2D(gl.TEXTURE_2D,0,slot.x,slot.y,gl.RGBA,gl.UNSIGNED_BYTE,sharedImage);
+   if(gl.getError()!==gl.NO_ERROR)throw Error('Prepared fixed texture sheet upload');
+   sharedUploads=1;for(const [key,{record,revision}] of sheet.entries)if(record.revision===revision){revisions.set(key,revision);sharedBodyUploadsAvoided++;}
+  }
   function upload(r,dirty=null){
    const slot=packed.slots.get(r.textureId??r.id);
    if(!slot||!r.visible||revisions.get(r.textureId??r.id)===r.revision)return false;
@@ -294,6 +305,19 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     return primed===initialRecords.length;
    },
    progress:()=>({loaded:primed,total:initialRecords.length}),
+   preparedSheetProof:()=>sheet?[...sheet.entries].map(([id,{record,rect:[x,y,w,h],revision}])=>{
+    const copy=document.createElement('canvas');copy.width=w;copy.height=h;
+    const ctx=canvas2D(copy,{willReadFrequently:true});
+    ctx.drawImage(sharedImage,x,y,w,h,0,0,w,h);
+    const a=ctx.getImageData(0,0,w,h).data,b=canvas2D(record.element,{willReadFrequently:true}).getImageData(0,0,w,h).data;
+    let sum=0,max=0,alpha=0;
+    for(let i=0;i<a.length;i+=4){
+     let peak=Math.abs(a[i+3]-b[i+3]);alpha=Math.max(alpha,peak);
+     for(let j=0;j<3;j++)peak=Math.max(peak,Math.abs(Math.round(a[i+j]*a[i+3]/255)-Math.round(b[i+j]*b[i+3]/255)));
+     sum+=peak;max=Math.max(max,peak);
+    }
+    return {id,mean:sum/(w*h),max,alpha,w,h,unchanged:record.revision===revision};
+   }):null,
    resize(width,height){
     if(gl.isContextLost())throw Error('GL context lost during resize');
     if(canvas.width===width&&canvas.height===height)return false;
@@ -306,7 +330,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     gl.bindTexture(gl.TEXTURE_2D,tex);
     rasterResizes++;return true;
    },
-   retainedStats:()=>({rasterResizes,sourceResizes,vertexBytes,vertexAllocations,vertexUpdates,vertices:instanceCount*6,instances:instanceCount,geometryFormat:'instanced-quads',partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
+   retainedStats:()=>({rasterResizes,sourceResizes,sharedUploads,sharedBodyUploadsAvoided,sharedPixels:sheet?sheet.width*sheet.height:0,vertexBytes,vertexAllocations,vertexUpdates,vertices:instanceCount*6,instances:instanceCount,geometryFormat:'instanced-quads',partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
    render(){
     if(gl.isContextLost())throw Error('GL context lost');
     gl.bindTexture(gl.TEXTURE_2D,tex);let uploads=0,uploadPixels=0;

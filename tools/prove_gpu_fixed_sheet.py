@@ -1,0 +1,50 @@
+"""Verify one prepared texture upload maps seven unchanged authored GPU nodes."""
+import argparse,json
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+from check_native_bistro_fidelity import GATE
+from renderer_acceptance import artifact,server_for
+p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--accelerated',action='store_true');a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
+info=artifact(a.root);assert info['revision']=='a8d0dc608dda',info
+server=server_for(a.root.resolve());result={'artifact':info,'physicalDeviceVerified':False,'samples':[]}
+query='view=full&render=light&input=frame&kitchenMasonry=baked&canvas2d=scene&kitchenComposite=flat&surface=offline-static-effects&measure=static-atlas-early-world&kitchenPresent=early-native-source&debug=1'
+def state(page):
+ return page.evaluate("""()=>{const s=document.querySelector('#layered-stage');return {scene:s.sceneV2Stats(),mode:s.dataset.sceneV2,resource:performance.getEntriesByType('resource').filter(e=>e.name.includes('extra-fixed.webp')).length,proof:s.sceneV2PreparedSheetProof?.()??null}}""")
+def run(browser,shape,w,h,dpr):
+ page=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr);page.add_init_script(GATE);errors=[];page.on('pageerror',lambda e:errors.append(str(e)));row={'shape':shape,'errors':errors}
+ try:
+  batch='scene-v2-sharp-gpu-fixed-sheet'+('' if a.accelerated else '-lab')
+  page.goto(f'http://127.0.0.1:{server.server_port}/?{query}&batch={batch}',wait_until='domcontentloaded',timeout=120000)
+  page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='active'",timeout=90000)
+  stage=page.locator('#layered-stage');row['ready']=state(page)
+  def check(s):
+   p=s['proof'];r=s['scene']['retained']
+   assert s['resource']==1 and r['sharedUploads']==1 and r['sharedBodyUploadsAvoided']==7 and len(p)==7,s
+   assert all(v['unchanged'] and v['mean']<=.03 and v['max']<=4 and v['alpha']<=4 for v in p),p
+  check(row['ready'])
+  def point(x,y):
+   r=stage.bounding_box();return r['x']+r['width']*x/1344,r['y']+r['height']*y/756
+  page.mouse.click(*point(255,463));page.wait_for_function("document.querySelector('#layered-stage').dataset.loungeWii==='playing'",timeout=25000)
+  page.mouse.move(*point(800,570));page.wait_for_function("document.querySelector('#layered-stage').dataset.loungeWii==='idle'",timeout=20000)
+  n=stage.evaluate("s=>Number(s.dataset.pondFeeds||0)");page.mouse.click(*point(298,574));page.wait_for_function("n=>Number(document.querySelector('#layered-stage').dataset.pondFeeds||0)===n",arg=n+1)
+  stage.evaluate("s=>s.addEventListener('open-mailbox',()=>window.openedMailbox=true,{once:true})")
+  page.mouse.click(*point(733,675));page.wait_for_function("window.openedMailbox===true",timeout=10000)
+  page.keyboard.press('Escape');row['afterInteractions']=state(page);check(row['afterInteractions'])
+  page.evaluate("document.querySelector('#realm-v2-scene').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()")
+  page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='native-fallback'",timeout=15000)
+  assert stage.locator('[data-scene-v2-source]').count()==0
+  page.mouse.move(*point(600,420));page.wait_for_function("!document.querySelector('#layered-player').hidden")
+  assert not errors,errors;row['valid']=True
+ except Exception as e:
+  row.update(valid=False,error=str(e))
+  try:row['failureState']=state(page)
+  except Exception:pass
+ finally:
+  result['samples'].append(row);(a.out/'results.json').write_text(json.dumps(result,indent=2)+'\n');print(shape,row.get('ready',{}).get('proof'),row.get('valid'),str(row.get('error',''))[:1000],flush=True);page.close()
+try:
+ with sync_playwright() as pw:
+  b=pw.chromium.launch(channel='chrome');result['gpu']=b.new_browser_cdp_session().send('SystemInfo.getInfo').get('gpu',{})
+  for shape,w,h,dpr in [('windows',1536,791,2.5),('compact',1280,720,2)]:run(b,shape,w,h,dpr)
+  b.close()
+finally:server.shutdown();server.server_close()
+assert len(result['samples'])==2 and all(s['valid'] for s in result['samples']),[(s['shape'],s['valid']) for s in result['samples']]

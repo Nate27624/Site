@@ -282,6 +282,7 @@
   "src/engine/render/scene-v2/grade-cache.js",
   "src/engine/render/scene-v2/input-budget.js",
   "src/engine/render/scene-v2/presentation.js",
+  "src/engine/render/scene-v2/prepared-texture-sheet.js",
   "src/engine/render/scene-v2/profile.js",
   "src/engine/render/scene-v2/retained-scene.js",
   "src/engine/render/scene-v2/source-effects.js",
