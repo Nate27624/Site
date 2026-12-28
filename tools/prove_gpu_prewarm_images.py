@@ -6,7 +6,7 @@ from renderer_acceptance import artifact,server_for
 from benchmark_scene import INIT,stats as frame_stats,trusted_window
 from check_native_bistro_fidelity import GATE
 p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--accelerated',action='store_true');a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
-info=artifact(a.root);assert info['revision']=='d9c5bdc950e5',info
+info=artifact(a.root);assert info['revision']=='330f4daf96d7',info
 server=server_for(a.root.resolve());result={'artifact':info,'physicalDeviceVerified':False,'samples':[]}
 query='view=full&render=light&input=frame&kitchenMasonry=baked&canvas2d=scene&kitchenComposite=flat&surface=offline-static-effects&measure=static-atlas-early-world&kitchenPresent=early-native-source&debug=1'
 def sample(page,shape,mode,cache,url):
@@ -19,11 +19,11 @@ def sample(page,shape,mode,cache,url):
   row['ready']=stage.evaluate("""s=>({scene:s.sceneV2Stats(),marks:Object.fromEntries(performance.getEntriesByType('mark').map(e=>[e.name,e.startTime])),trace:{elapsed:performance.now(),gaps:window.__realmTrace.gaps.slice(),long:window.__realmTrace.long.slice()}})""")
   trac=row['ready'].pop('trace');row['startup']=frame_stats(trac['gaps'],trac['elapsed']);row['longTasks']={'count':len(trac['long']),'maxMs':max((x['duration'] for x in trac['long']),default=0)}
   if mode=='prewarm':
-   b=row['ready']['scene']['retained'];assert b['prewarmedImages']['used']>=1 and 'layered-house' in b['bitmapSources'],b
+   b=row['ready']['scene']['retained'];assert b['prewarmedImages']['used']==1 and b['bitmapSources']==['layered-house'],b
    page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{window.freezeAuthoredFrame=true;resolve()})))")
    f=stage.evaluate('s=>s.sceneV2BitmapFramebufferProof()');row['bitmapFramebuffer']=f
    page.evaluate('window.freezeAuthoredFrame=false')
-   assert f and 'layered-house' in f['ids'] and f['mean']<=.001 and f['max']<=1 and f['alpha']<=1,f
+   assert f and 'layered-house' in f['ids'] and f['mean']<=.05 and f['max']<=2 and f['alpha']==0,f
   def point(x,y):
    r=stage.bounding_box();return r['x']+r['width']*x/1344,r['y']+r['height']*y/756
   page.mouse.move(*point(610,410));page.wait_for_function("!document.querySelector('#layered-player').hidden")

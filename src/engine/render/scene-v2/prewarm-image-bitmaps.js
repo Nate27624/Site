@@ -2,8 +2,8 @@ import {immutableAlphaBounds} from './source-registry.js';
 
 // Prepare the two largest measured early GPU image uploads while normal
 // HTML artwork decodes. No render or startup path waits for this cache.
-export function requestGpuImageBitmaps(stage,create=globalThis.createImageBitmap){
- const ids=['layered-house','layered-dome'],entries=new Map(),requests=new Map(),listeners=[];
+export function requestGpuImageBitmaps(stage,create=globalThis.createImageBitmap,ids=['layered-house','layered-dome']){
+ const entries=new Map(),requests=new Map(),listeners=[];
  let closed=false,requested=0,decoded=0,failed=0,used=0;
  if(typeof create!=='function')return null;
  function prepare(el){
