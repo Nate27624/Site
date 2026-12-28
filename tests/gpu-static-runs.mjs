@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {gpuRecordBounds,planGpuStaticRuns} from '../src/engine/render/scene-v2/gpu-static-runs.js';
+const rec=(id,x=0,y=0,visible=true,immutable=true)=>({id,geometry:[x,y,x+100,y,x,y+100],visible,immutable,element:{},revision:0});
+const first=rec('a'),second=rec('b'),hidden=rec('hidden',0,0,false);
+const shadows=new Map();
+let result=planGpuStaticRuns([first,second,hidden,rec('c'),rec('d',500,500),rec('e',500,500)],{width:800,height:800,shadows,isFixed:r=>r.immutable});
+assert.deepEqual(result.groups.map(g=>g.members.map(n=>n.id)),[['a','b'],['d','e']]);assert.equal(result.estimatedSavedPixels,20000);
+shadows.set(second.element,{x:1});result=planGpuStaticRuns([first,second],{width:800,height:800,shadows,isFixed:r=>r.immutable});assert.equal(result.groupCount,0);
+assert.deepEqual(gpuRecordBounds({...rec('crop',-10,-20),coverage:[.2,.2,.8,.8]},200,200),[10,0,70,60]);
+assert.equal(planGpuStaticRuns([first,rec('moving',0,0,true,false),second],{width:800,height:800,isFixed:r=>r.immutable}).groupCount,0);
+console.log('Static GPU plates preserve original painter barriers and only group profitable transformed bounds.');

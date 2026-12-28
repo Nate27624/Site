@@ -276,6 +276,7 @@
   "src/engine/render/room-drawing.js",
   "src/engine/render/scene-static-effect-presentation.js",
   "src/engine/render/scene-surfaces.js",
+  "src/engine/render/scene-v2/gpu-static-runs.js",
   "src/engine/render/scene-v2/atlas-pack.js",
   "src/engine/render/scene-v2/canvas-backend.js",
   "src/engine/render/scene-v2/direct-composite.js",
