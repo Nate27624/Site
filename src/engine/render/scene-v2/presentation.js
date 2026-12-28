@@ -3,6 +3,7 @@ import {onSceneFrameComplete} from '../../animation/frame-dispatcher.js';
 import {createSceneSourceRegistry} from './source-registry.js';
 import {createCanvasSceneBackend} from './canvas-backend.js';
 import {createGpuSceneBackend,sceneGpuContext} from './gpu-backend.js';
+import {requestGpuImageBitmaps} from './prewarm-image-bitmaps.js';
 
 import {sceneV2Profile,boundedWorldRaster,sharpWorldRaster} from './profile.js';
 import {interactionClock,sceneInputPriority} from './input-budget.js';
@@ -17,7 +18,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   else if(full)height=Math.max(1,Math.round(width*innerHeight/innerWidth));
  }
  const earlyStaticProbe=profile.sharpGpu&&runtimeOptions.surface==="offline-static-effects"&&["static-atlas-early","static-atlas-early-world"].includes(runtimeOptions.measure);
- let earlyContext=null,earlyProbeAt=null,earlyProbeMs=0;
+ let earlyContext=null,earlyProbeAt=null,earlyProbeMs=0,prewarmedImages=null;
  let registry=null,canvas=null,backend=null,pendingSetup=null,active=false,complete=false,finalPrepared=false,failed=false,lastSerial=-1,lastPaint=-Infinity,lastRebuild=-Infinity;
  let graphPrepares=0,graphResizes=0,lastRebuildReason=null;
  let frames=0,drawCalls=0,uploads=0,cacheBuildDraws=0,uploadPixels=0,maxMs=0,totalMs=0,setupMs=0,setupWallMs=0,readyAt=null,failure=null;
@@ -53,7 +54,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   // Reveal native sources and remove the target within one frame.
   if(earlyContext){const gl=earlyContext.gl;earlyContext=null;gl.getExtension('WEBGL_lose_context')?.loseContext();}
   if(pendingSetup){const gl=pendingSetup.accelerated;pendingSetup=null;gl?.getExtension('WEBGL_lose_context')?.loseContext();}
-  delete stage.dataset.sceneV2Booting;registry?.dispose();registry=null;backend?.dispose();backend=null;
+  delete stage.dataset.sceneV2Booting;prewarmedImages?.dispose();prewarmedImages=null;registry?.dispose();registry=null;backend?.dispose();backend=null;
   if(canvas){canvas.remove();canvas.width=canvas.height=0;canvas=null;}
   if(profile.ceiling)document.documentElement.classList.remove('profile-static');
   active=false;complete=false;lastSerial=-1;lastPaint=-Infinity;stage.dataset.sceneV2='native-fallback';
@@ -77,7 +78,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   const backendStart=performance.now();
   if(!canvas||!profile.sharpGpu&&!keepTarget)canvas=makeCanvas();
   if(profile.sharpGpu&&registry.unsupportedEffects.length){fail(registry.unsupportedEffects[0]);return;}
-  if(profile.backend!=='2d')backend=createGpuSceneBackend(canvas,registry,()=>fail('WebGL context lost'),profile,accelerated);
+  if(profile.backend!=='2d')backend=createGpuSceneBackend(canvas,registry,()=>fail('WebGL context lost'),profile,accelerated,prewarmedImages);
   if(!backend){
    if(profile.sharpGpu){fail('Sharp GPU atlas allocation or initialization failed');return;}
    if(profile.backend!=='2d'&&!keepTarget){canvas.remove();canvas=makeCanvas();}
@@ -102,6 +103,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
    if(earlyContext){const {target,gl}=earlyContext;earlyContext=null;canvas=makeCanvas(target);accelerated=gl.isContextLost()?null:gl;setupPhases.probeMs=earlyProbeMs;}
    else{canvas??=makeCanvas();accelerated=sceneGpuContext(canvas,profile);setupPhases.probeMs=performance.now()-probeStart;}
    if(!accelerated){fail('Accelerated WebGL2 context unavailable');return;}
+   if(profile.prewarmGpuImages&&!prewarmedImages)prewarmedImages=requestGpuImageBitmaps(stage,undefined,['layered-house']);
   }
   if(profile.splitSharpSetup&&accelerated){
    // Keep the native picture and pointer available between independent
@@ -203,9 +205,10 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
  if(earlyStaticProbe&&!document.hidden){
   earlyProbeAt=performance.now();const target=document.createElement('canvas');target.width=target.height=1;
   const gl=sceneGpuContext(target,profile);earlyProbeMs=performance.now()-earlyProbeAt;
-  if(gl)earlyContext={target,gl};else fail('Accelerated WebGL2 context unavailable (early atlas)');
+  if(gl){earlyContext={target,gl};if(profile.prewarmGpuImages)prewarmedImages=requestGpuImageBitmaps(stage,undefined,['layered-house']);}else fail('Accelerated WebGL2 context unavailable (early atlas)');
  }
  if(profile.gpuShadowCrop&&runtimeOptions.debug==='1')stage.sceneV2ShadowCropProof=()=>backend?.shadowCropProof?.()??null;
+ if(profile.prewarmGpuImages&&runtimeOptions.debug==='1')stage.sceneV2BitmapFramebufferProof=()=>backend?.bitmapFramebufferProof?.()??null;
  onSceneFrameComplete(frame);
  stage.sceneV2Stats=()=>({mode,scope:profile.scope??'upper',backend:backend?.kind??null,active:complete,internalWidth:width,internalHeight:height,worldHz:profile.hz,
   graphPrepares,graphResizes,lastRebuildReason,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,cropCount:backend?.cropCount??0,croppedPixels:backend?.croppedPixels??0,prime:backend?.progress()??null,retained:backend?.retainedStats?.()??null,

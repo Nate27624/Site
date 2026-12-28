@@ -280,6 +280,7 @@
   "src/engine/render/scene-v2/direct-motion.js",
   "src/engine/render/scene-v2/direct-room-node.js",
   "src/engine/render/scene-v2/gpu-backend.js",
+  "src/engine/render/scene-v2/prewarm-image-bitmaps.js",
   "src/engine/render/scene-v2/grade-cache.js",
   "src/engine/render/scene-v2/input-budget.js",
   "src/engine/render/scene-v2/presentation.js",
