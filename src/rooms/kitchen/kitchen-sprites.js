@@ -2,7 +2,7 @@ import {installKitchenStaticPlates} from './kitchen-static-plates.js';
 import {registerVisualSurface,notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {requestSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {runtimeOptions,requestedRuntimeOptions} from '../../app/runtime-options.js';
-import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
+import {sceneV2Profile,permanentNativeStage} from '../../engine/render/scene-v2/profile.js';
 // Canonical kitchen composition root; public lab imports remain compatible.
 import {createKitchen,options} from "./kitchen-extraction.js";
 import {animateKitchen} from "./kitchen-legacy-motion.js";
@@ -25,7 +25,7 @@ export async function initializeKitchen(){
  const kitchenMode=runtimeOptions.kitchen;
  const directPresentation=rasterScale===1&&runtimeOptions.kitchenPresent==='direct';
  const ownerStage=im.parentElement,earlyOption=runtimeOptions.kitchenPresent==='early-native-source';
- const earlyNative=rasterScale===1&&earlyOption&&ownerStage.dataset.sceneV2==='native-fallback'&&!!ownerStage.sceneV2Stats?.().failure;
+ const earlyNative=rasterScale===1&&earlyOption&&permanentNativeStage(ownerStage);
  // Start the optional cache alongside the legacy rig rather than placing a
  // sequential asset request on the kitchen's critical startup path.
  const preparedMasonry=rasterScale===1&&runtimeOptions.kitchenMasonry==='baked'?loadBistroMasonry():null;

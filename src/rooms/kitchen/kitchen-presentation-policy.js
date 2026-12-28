@@ -1,3 +1,4 @@
+import {permanentNativePresentation} from '../../engine/render/scene-v2/profile.js';
 // A scene-ready, low-pressure presentation conversion must leave ongoing
 // pointer motion alone. Long idle timeouts are a backstop only after silence.
 export function canPresentKitchenImage({idleMs,timedOut,silenceMs}){
@@ -19,4 +20,4 @@ export function shouldRetainGpuKitchen({rasterScale,profile,requestedPresentatio
 }
 // Resizes/editor visits may temporarily show native art without a permanent
 // renderer failure. Do not begin replacing source elements in those cases.
-export function shouldSettleGpuKitchenFallback(state,failure){return state==='native-fallback'&&!!failure;}
+export function shouldSettleGpuKitchenFallback(state,failure){return permanentNativePresentation(state,failure);}

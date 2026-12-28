@@ -1,5 +1,5 @@
 import {physicalPlateBounds} from './plate-grid.js';
-import {sceneV2Profile} from './scene-v2/profile.js';
+import {sceneV2Profile,permanentNativeStage} from './scene-v2/profile.js';
 import {registerEarlyStaticSource} from './early-static-source.js';
 import {assetUrl} from '../../app/asset-url.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
@@ -303,7 +303,7 @@ export function installStaticEffectRooms(stage,descriptors){
  let lastInput=-Infinity;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const early=['static-atlas-early','static-atlas-early-world'].includes(runtimeOptions.measure);
- const nativeEligible=()=>stage.dataset.sceneV2==='native-fallback'&&!!stage.sceneV2Stats?.().failure&&!stage.classList.contains('layout-editing')&&!reduced.matches&&innerWidth>=900&&!document.hidden;
+ const nativeEligible=()=>permanentNativeStage(stage)&&!stage.classList.contains('layout-editing')&&!reduced.matches&&innerWidth>=900&&!document.hidden;
  const earlyReady=()=>early&&nativeEligible()&&stage.dataset.foundation==='raw'&&!!stage.querySelector('#layered-house')?.naturalWidth&&stage.dataset.scenePainted!=='true';
  const eligible=()=>nativeEligible()&&(early&&stage.dataset.foundation==='raw'||stage.dataset.scenePainted==='true'&&stage.dataset.kitchenPresentation==='settled');
  if(early&&nativeEligible())for(const region of regions)region.load();

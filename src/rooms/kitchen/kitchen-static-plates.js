@@ -1,7 +1,7 @@
 import {requestSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {onVisualPaint} from '../../engine/render/visual-paint-signal.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
-import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
+import {sceneV2Profile,permanentNativeStage} from '../../engine/render/scene-v2/profile.js';
 import {physicalPlateBounds} from '../../engine/render/plate-grid.js';
 
 // Fixed contiguous painter runs inside the same native kitchen stacking
@@ -21,7 +21,7 @@ const key=el=>['left','top','width','height','zIndex','transform','transformOrig
 export function installKitchenStaticPlates(stage,rig){
  const root=rig.root,active=new Map(),retired=new Map(),ownership=new Map(),outsideKeys=new WeakMap(),candidates=groups.map((ids,i)=>({ids,i,failed:null}));
  let queued=false,suspended=false,lastInput=-Infinity,installed=0,sourceDraws=0,paintPixels=0;
- const eligible=()=>stage.dataset.sceneV2==='native-fallback'&&!!stage.sceneV2Stats?.().failure&&stage.dataset.scenePainted==='true'&&stage.dataset.kitchenPresentation==='settled'&&!stage.classList.contains('layout-editing')&&!root.hidden&&!document.hidden;
+ const eligible=()=>permanentNativeStage(stage)&&stage.dataset.scenePainted==='true'&&stage.dataset.kitchenPresentation==='settled'&&!stage.classList.contains('layout-editing')&&!root.hidden&&!document.hidden;
  const update=()=>{root.dataset.staticPlateMembers=String([...active.values()].reduce((n,p)=>n+p.sources.length,0));root.dataset.staticPlateCount=String(active.size);};
  function restore(i,reason=null){
   const p=active.get(i);if(!p)return;

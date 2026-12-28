@@ -17,6 +17,9 @@ const profiles=Object.freeze({
  'scene-v2-sharp-gpu-static-aligned':{...composite,reuseGpuResize:true,monitorPatches:true,staticCandidate:true,staticPixelAligned:true},
  'scene-v2-sharp-gpu-static-release':{...composite,reuseGpuResize:true,monitorPatches:true,staticCandidate:true,staticPixelAligned:true,platformSafeStatic:true,gpuPrimeBudget:true,gpuShadowCrop:true},
  'scene-v2-sharp-gpu-static-release-lab':{...compositeLab,reuseGpuResize:true,monitorPatches:true,staticCandidate:true,staticPixelAligned:true,platformSafeStatic:true,gpuPrimeBudget:true,gpuShadowCrop:true},
+ // Intentional static native route: same artwork, hit targets and clocks,
+ // no WebGL probe, source-registry traversal, or second scene texture atlas.
+ 'scene-v2-static-native':{...composite,backend:'native',nativeStatic:true,staticPixelAligned:true},
  'scene-v2-sharp-gpu-static-balanced':{...composite,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true},
  'scene-v2-sharp-gpu-static-balanced-lab':{...compositeLab,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true},
  'scene-v2-sharp-gpu-live-world':{...composite,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true,gpuLiveStaticWorld:true},
@@ -69,3 +72,8 @@ export function sharpWorldRaster(cssWidth,cssHeight,dpr,maxPixels=2500000,maxEdg
  const width=Math.max(1,Math.floor(vw*density)),height=Math.max(1,Math.floor(vh*density));
  return {width,height};
 }
+
+// An intentional native presentation is not a failed accelerated renderer.
+// A temporary GPU resize/editor restore must not install native plates.
+export const permanentNativePresentation=(mode,failure)=>mode==='native-static'||mode==='native-fallback'&&!!failure;
+export const permanentNativeStage=stage=>permanentNativePresentation(stage.dataset.sceneV2,stage.sceneV2Stats?.().failure);

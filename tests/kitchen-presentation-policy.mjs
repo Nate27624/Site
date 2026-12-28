@@ -14,3 +14,5 @@ const policy={rasterScale:1,profile:{preferCanvasKitchen:true},requestedPresenta
 assert(shouldRetainGpuKitchen(policy));assert(!shouldRetainGpuKitchen({...policy,rasterScale:2}));assert(!shouldRetainGpuKitchen({...policy,profile:null}));for(const request of ['idle','direct','canvas'])assert(!shouldRetainGpuKitchen({...policy,requestedPresentation:request}));
 assert(shouldSettleGpuKitchenFallback('native-fallback','Accelerated WebGL2 context unavailable'));assert(!shouldSettleGpuKitchenFallback('native-fallback',null));assert(!shouldSettleGpuKitchenFallback('active','failure'));
 console.log('Only the opt-in retained GPU presentation skips unnecessary native image conversions; permanent failure restores idle settling.');
+
+assert(shouldSettleGpuKitchenFallback('native-static',null));

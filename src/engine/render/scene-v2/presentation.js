@@ -9,6 +9,13 @@ import {interactionClock,sceneInputPriority} from './input-budget.js';
 const noOp=()=>{};
 export function createSceneV2Presentation({stage,mode,objects=[]}){
  const profile=sceneV2Profile(mode),full=profile.scope==='full',progressive=!!profile.progressiveStartup,incremental=progressive&&profile.backend==='2d';
+ if(profile.nativeStatic){
+  stage.dataset.sceneV2Scope='full';stage.dataset.sceneV2='native-static';
+  stage.sceneV2Stats=()=>({mode,scope:'full',backend:'native',nativeSelected:true,active:false,failure:null,
+   graphPrepares:0,graphResizes:0,frames:0,drawCalls:0,uploads:0,atlasPixels:0,setupMs:0,
+   earlyProbe:{requested:false,at:null,ms:0}});
+  return {beforeHide:noOp,beforePaint:noOp,update:noOp};
+ }
  if(profile.priority)interactionClock(stage);
  let width=profile.width??innerWidth,height=Math.round(width*9/16),resized=false,viewportWidth=innerWidth,viewportHeight=innerHeight,viewportDpr=devicePixelRatio;
  function sizeWorld(){

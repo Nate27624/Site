@@ -1,5 +1,5 @@
 import {runtimeOptions} from '../../app/runtime-options.js';
-import {isSceneV2} from '../../engine/render/scene-v2/profile.js';
+import {isSceneV2,permanentNativePresentation} from '../../engine/render/scene-v2/profile.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import {unionBoxes,planBistroRuns,artRotation,rotationEnvelope} from './bistro-composite-plan.js';
 
@@ -13,7 +13,7 @@ import {unionBoxes,planBistroRuns,artRotation,rotationEnvelope} from './bistro-c
 // renderer; a temporary resize/editor fallback is not sufficient.
 // Wait until legacy native artwork has completed settlement before
 // adding a new animated composite, so installation cannot compete.
-export const shouldUseNativeBistro=(mode,failure,kitchen)=>mode==='native-fallback'&&kitchen==='settled'&&typeof failure==='string'&&failure.length>0;
+export const shouldUseNativeBistro=(mode,failure,kitchen)=>kitchen==='settled'&&permanentNativePresentation(mode,typeof failure==='string'?failure:null);
 export function createBistroComposite({kitchen,stage,dynamic,rotating,fallbackOnly=isSceneV2(runtimeOptions.batch)}){
  const sources=[...kitchen.children];
  const noop={update(){}};
