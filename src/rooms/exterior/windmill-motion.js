@@ -10,11 +10,17 @@ const bladePath='M175.33 45.33Q163.33 38.33 163.33 10.67Q166.67 2.67 178.67 30L1
 export const windmillAngle=t=>t*.56+.18*Math.sin(t*.58);
 // These are the original native cached atlas crops, at the original
 // two-pixel authoring density. No new silhouette, light, or texture.
-export function createWindmillTiles(atlas,makeCanvas=()=>document.createElement('canvas')){
+export function createWindmillTiles(atlas,makeCanvas=()=>document.createElement('canvas'),cropSource=false){
  function tile([x,y,w,h],clip){
   const c=makeCanvas();c.width=w*2;c.height=h*2;const g=canvas2D(c);
   if(!g)throw Error('Windmill texture unavailable');
-  g.setTransform(2,0,0,2,-x*2,-y*2);g.save();clip(g);g.drawImage(atlas,0,0);g.restore();return c;
+  g.setTransform(2,0,0,2,-x*2,-y*2);g.save();clip(g);
+  // Keep the same authored scale and interpolation at the tile boundary.
+  // A 1px source gutter is enough for the existing bilinear sampling;
+  // never ask the rasterizer to draw the entire concept into a tiny tile.
+  if(cropSource)g.drawImage(atlas,x-1,y-1,w+2,h+2,x-1,y-1,w+2,h+2);
+  else g.drawImage(atlas,0,0);
+  g.restore();return c;
  }
  return {
   mast:tile(mastBox,g=>g.clip(new Path2D(mastPath))),

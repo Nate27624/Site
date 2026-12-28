@@ -1,3 +1,5 @@
+import {runtimeOptions} from '../../app/runtime-options.js';
+import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
 import {rocketExhaustCrop} from '../../engine/render/host-crop.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
@@ -17,11 +19,12 @@ function createExteriorTile(getContext,setContext,enter) {
 
 export function registerWindmill({registerArt,getContext,atlas}) {
  let g,tiles;
+ const cropSource=sceneV2Profile(runtimeOptions.batch)?.nativeWindmillCrop===true;
  const art=bindDrawRegistration(registerArt,4,getContext,context=>{g=context;});
  // The native painter and retained mesh consume the same three original
  // texture crops and the exact same uninterrupted blade angle.
  art('windmill','Rooftop windmill',windmillWorldBox,windmillArtBox,t=>{
-  tiles??=createWindmillTiles(atlas);paintWindmill(g,tiles,windmillAngle(t));
+  tiles??=createWindmillTiles(atlas,undefined,cropSource);paintWindmill(g,tiles,windmillAngle(t));
  },{retainedMotion:()=>createWindmillMotion(()=>tiles)});
 }
 
