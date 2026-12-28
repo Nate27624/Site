@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {createGpuWorldDamageTracker} from '../src/engine/render/scene-v2/world-damage-plan.js';
+const tracker=createGpuWorldDamageTracker(256,256);
+const element={},r={element,visible:true,w:64,h:64,geometry:[32,64,96,64,32,128,96,128],revision:0,geometryRevision:0};
+let p=tracker.plan([r],[],new Map(),1);assert.equal(p.full,true);p.commit();
+p=tracker.plan([r],[],new Map(),1);assert.equal(p.pixels,0);p.commit();
+r.revision++;p=tracker.plan([r],[{record:r,rect:[12,12,8,8]}],new Map(),1);assert.equal(p.pixels,1024);assert.deepEqual(p.rects,[[32,64,32,32]]);p.commit();
+r.geometry=[128,64,192,64,128,128,192,128];r.geometryRevision++;
+p=tracker.plan([r],[],new Map(),1);assert.ok(p.rects.some(a=>a[0]===0));assert.ok(p.rects.some(a=>a[0]+a[2]>=192));p.commit();
+p=tracker.plan([r],[],new Map([[element,{u:50,v:50,rx:10,ry:10,alpha:.5}]]),1);assert.ok(p.pixels>0&&p.pixels<16384);p.commit();
+r.visible=false;p=tracker.plan([r],[],new Map(),1);assert.ok(p.pixels>0);p.commit();
+p=tracker.plan([r],[],new Map(),1);assert.equal(p.pixels,0);
+assert.equal(tracker.plan([r],[],new Map(),2).full,true);
+console.log('GPU damage tracks source changes, old/new geometry, shadows, hide and order.');

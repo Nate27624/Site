@@ -194,6 +194,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   if(gl)earlyContext={target,gl};else fail('Accelerated WebGL2 context unavailable (early atlas)');
  }
  onSceneFrameComplete(frame);
+ if(profile.gpuDamage)stage.sceneV2DamageOracle=()=>backend?.damageOracle?.();
  stage.sceneV2Stats=()=>({mode,scope:profile.scope??'upper',backend:backend?.kind??null,active:complete,internalWidth:width,internalHeight:height,worldHz:profile.hz,
   graphPrepares,graphResizes,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,cropCount:backend?.cropCount??0,croppedPixels:backend?.croppedPixels??0,prime:backend?.progress()??null,retained:backend?.retainedStats?.()??null,
   frames,drawCalls,uploads,uploadPixels,cacheBuildDraws,cache:backend?.cacheStats?.()??null,maxMs,meanMs:frames?totalMs/frames:0,setupMs,setupWallMs,setupPhases:{...setupPhases,backend:backend?.setupPhases?.()??null},readyAt,failure,earlyProbe:{requested:earlyStaticProbe,at:earlyProbeAt,ms:earlyProbeMs}});
