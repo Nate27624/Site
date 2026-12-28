@@ -48,8 +48,23 @@ def action(page):
     page.wait_for_function("n=>Number(document.querySelector('#layered-stage').dataset.pondFeeds||0)===n",arg=n+1,timeout=15000)
     menu=page.locator('#daily-deep-dive');button=menu.get_by_role('button',name='Open Daily Dive at the waterfall')
     button.click();expect(menu.locator('dialog')).to_be_visible(timeout=15000)
-    page.mouse.move(*point(page,1020,550));expect(menu.locator('dialog')).to_be_hidden(timeout=15000)
+    # At high browser zoom the old fixed scene point can lie inside the
+    # modal. First prove a genuine exit, from the settled menu into the
+    # furthest actual viewport corner outside both the menu and trigger.
+    dialog=menu.locator('dialog')
+    expect(dialog).to_have_class(__import__('re').compile(r'\bsettled\b'),timeout=15000)
+    exit_point=page.evaluate("""()=>{const host=document.querySelector('#daily-deep-dive').shadowRoot,
+      m=host.querySelector('dialog').getBoundingClientRect(),b=host.querySelector('.trigger').getBoundingClientRect();
+      const dist=(r,x,y)=>Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom));
+      const corners=[[2,2],[innerWidth-2,2],[2,innerHeight-2],[innerWidth-2,innerHeight-2]];
+      const ranked=corners.map(([x,y])=>({x,y,dist:Math.min(dist(m,x,y),dist(b,x,y))})).sort((a,b)=>b.dist-a.dist);
+      return {point:ranked[0],menu:m.toJSON(),trigger:b.toJSON(),viewport:[innerWidth,innerHeight]};
+    }""")
+    assert exit_point['point']['dist']>12,exit_point
+    page.mouse.move(exit_point['point']['x'],exit_point['point']['y'])
+    expect(dialog).to_be_hidden(timeout=15000)
     assert page.evaluate(STATE)['pointer']
+    return exit_point
 
 def zoom(worker,page,factor,base):
     url=page.url
@@ -87,9 +102,9 @@ def visit(pw,shape,window,density):
             for i,factor in enumerate([1.,1.25,1.5,2.,.8,1.]):
                 actual=zoom(worker,page,factor,base)
                 x=verify(page)
-                action(page)
+                exit_point=action(page)
                 shot=capture(page,A.out,f'{shape}-{i}-{factor:g}')
-                row['samples'].append({'factor':factor,'chromeZoom':actual,'state':x,'screenshot':shot.size,'actions':True})
+                row['samples'].append({'factor':factor,'chromeZoom':actual,'state':x,'screenshot':shot.size,'actions':True,'exit':exit_point})
                 save()
             # Same zoom and same animation pose, not screenshots at differing
             # sizes. Diagnostic restoration must not alter the registered art.
