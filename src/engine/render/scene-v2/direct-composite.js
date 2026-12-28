@@ -24,12 +24,13 @@ export function createDirectComposite(parent,provider,graph){
   let changed=false;const frame=provider.frame();
   for(const child of children){
    const local=child.part.quad(frame),geometry=projectPartQuad(parent.geometry,local),order=child.z!==parent.z||child.localZ!==parent.localZ||child.nestedZ!==parent.nestedZ||child.order!==parent.order;
+   child.parentGeometry=parent.geometry;
    const alpha=parent.alpha*Math.max(0,Math.min(1,child.part.alpha?.(frame)??1)),shown=parent.visible&&(child.part.visible?.(frame)??true)&&alpha>0,visible=child.visible!==shown;
    if(shown&&child.part.update){
     const revision=child.part.update(frame);
     if(revision!==child.paintRevision){child.paintRevision=revision;child.revision++;graph.textureChanged(child);changed=true;}
    }
-   if(order||visible||child.alpha!==alpha||child.grade!==parent.grade||!same(child.geometry,geometry)){
+   if(order||visible||child.alpha!==alpha||child.grade!==parent.grade||!same(child.geometry,geometry)||!same(child.parentLocal,local)){
     Object.assign(child,{geometry,parentLocal:local,z:parent.z,localZ:parent.localZ,nestedZ:parent.nestedZ,order:parent.order,visible:shown,alpha,grade:parent.grade,effects:null});
     child.geometryRevision++;graph.geometryChanged(child,{order,visible});changed=true;
    }
