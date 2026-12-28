@@ -17,6 +17,8 @@ const profiles=Object.freeze({
  'scene-v2-sharp-gpu-static-aligned':{...composite,reuseGpuResize:true,monitorPatches:true,staticCandidate:true,staticPixelAligned:true},
  'scene-v2-sharp-gpu-static-release':{...composite,reuseGpuResize:true,monitorPatches:true,staticCandidate:true,staticPixelAligned:true,platformSafeStatic:true,gpuPrimeBudget:true,gpuShadowCrop:true},
  'scene-v2-sharp-gpu-static-release-lab':{...compositeLab,reuseGpuResize:true,monitorPatches:true,staticCandidate:true,staticPixelAligned:true,platformSafeStatic:true,gpuPrimeBudget:true,gpuShadowCrop:true},
+ 'scene-v2-sharp-gpu-static-balanced':{...composite,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true},
+ 'scene-v2-sharp-gpu-static-balanced-lab':{...compositeLab,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true},
  'scene-v2-sharp-gpu-crop-lab':croppedLab,
  'scene-v2-sharp-gpu-snap-lab':{...sharpLab,snapNativeGeometry:true},
  'scene-v2-sharp-gpu-native-snap-lab':{...sharpLab,maxPixels:8000000,maxEdge:4096,snapNativeGeometry:true},
