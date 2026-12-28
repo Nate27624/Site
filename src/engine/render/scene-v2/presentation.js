@@ -222,6 +222,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
    return snapshotGpuRecords(registry.gpuRecords,width,height,registry.shadows??new Map(),known);
   };
   stage.sceneV2AnalyzeStaticWorld=analyzeGpuStaticWorld;
+  stage.sceneV2StaticWorldOracle=ids=>backend?.staticWorldOracle?.(ids)??null;
  }
  onSceneFrameComplete(frame);
  stage.sceneV2Stats=()=>({mode,scope:profile.scope??'upper',backend:backend?.kind??null,active:complete,internalWidth:width,internalHeight:height,worldHz:profile.hz,

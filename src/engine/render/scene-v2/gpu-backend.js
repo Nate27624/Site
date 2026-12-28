@@ -2,6 +2,7 @@ import {packAtlas} from './atlas-pack.js';
 import {canvas2D} from '../canvas-context.js';
 import {sceneOrder} from './retained-scene.js';
 import {planPreparedTextureSheet,mapPreparedTextureSheet} from './prepared-texture-sheet.js';
+import {gpuStaticWorldOracle} from './gpu-static-world-oracle.js';
 
 // One texture atlas and one ordered GPU draw for the entire migrated
 // scene. Authoring sources upload only when their paint revision changes.
@@ -79,8 +80,8 @@ function shader(gl,type,src){
  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const message=gl.getShaderInfoLog(s);gl.deleteShader(s);throw Error(message||'GL shader compilation');}
  return s;
 }
-function program(gl){
- const v=shader(gl,gl.VERTEX_SHADER,vertex),f=shader(gl,gl.FRAGMENT_SHADER,fragment),p=gl.createProgram();
+function program(gl,vsrc=vertex,fsrc=fragment){
+ const v=shader(gl,gl.VERTEX_SHADER,vsrc),f=shader(gl,gl.FRAGMENT_SHADER,fsrc),p=gl.createProgram();
  if(!p)throw Error('GL program allocation');
  gl.attachShader(p,v);gl.attachShader(p,f);gl.linkProgram(p);gl.deleteShader(v);gl.deleteShader(f);
  if(!gl.getProgramParameter(p,gl.LINK_STATUS)){const message=gl.getProgramInfoLog(p);gl.deleteProgram(p);throw Error(message||'GL program link');}
@@ -350,6 +351,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
      draw();
     }
    },
+   staticWorldOracle(stableIds){return gpuStaticWorldOracle({gl,texture:tex,program:prog,vao,buffer,vertex,fragment,makeProgram:program,packed,records:registry.gpuRecords??registry.records,shadows:registry.shadows??new Map(),width:canvas.width,height:canvas.height,stableIds,writeInstances:sceneAtlasInstances,writeNode:writeSceneNodeInstances,restoreData:()=>retained?.update(registry.shadows??new Map()).data??sceneAtlasInstances(registry.records,packed,registry.shadows),stride:sceneInstanceStride});},
    resize(width,height){
     if(gl.isContextLost())throw Error('GL context lost during resize');
     if(canvas.width===width&&canvas.height===height)return false;
