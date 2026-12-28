@@ -1,0 +1,49 @@
+name: Native atlas browser layer attribution
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/native-atlas-layer-attribution]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          npm ci --ignore-scripts
+          python tools/build_site.py --output candidate-site
+      - run: |
+          set -eo pipefail
+          args=()
+          # Both hosts exercise native selection and terminal fallback.
+          python tools/inspect_native_atlas_layers.py --root candidate-site --out _validation/probe "${args[@]}" 2>&1 | tee _validation/probe.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-atlas-layer-attribution-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
