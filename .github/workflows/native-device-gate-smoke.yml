@@ -1,4 +1,4 @@
-name: Native physical-device gate harness smoke
+name: Native device gate sustained hosted proof
 on:
   workflow_dispatch:
   push:
@@ -8,7 +8,7 @@ permissions:
 jobs:
   smoke:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         shell: bash
@@ -35,21 +35,24 @@ jobs:
           python tests/test_native_device_gate.py
       - run: |
           set -eo pipefail
-          python tools/native_device_gate.py --root candidate-site --expected-revision 66848c480d9c --out _validation/high.json --hosted --rounds 1 --seconds 4
-          python tools/native_device_gate.py --root candidate-site --expected-revision 66848c480d9c --out _validation/narrow.json --hosted --narrow --rounds 1 --seconds 4
+          if python tools/native_device_gate.py --root candidate-site --expected-revision 54121962511c --out _validation/wrong.json --hosted --rounds 1 --seconds 4 > _validation/wrong-pin.log 2>&1; then
+            echo "wrong runtime accepted"; exit 1
+          fi
+          test ! -e _validation/wrong.json
+          grep 'Built artifact does not match expected revision' _validation/wrong-pin.log
+          python tools/native_device_gate.py --root candidate-site --expected-revision 66848c480d9c --out _validation/high.json --hosted --rounds 4 --seconds 15
           python - <<'PY'
           import json
           from pathlib import Path
-          for p in Path('_validation').glob('*.json'):
-              r=json.loads(p.read_text())
-              assert r['artifact']['revision']=='66848c480d9c',r['artifact']
-              assert len(r['rows'])==2 and len(r['sessions'])==1 and not r['physicalDeviceVerified']
-              assert not any(x in r['technicalFailures'] for x in ('wrong artifact','invalid provenance','missing or inconsistent browser sessions'))
-              assert 'short protocol' in r['technicalFailures']
-              for row in r['rows']:
-                  assert row['startup']['mode']=='scene-v2-static-native-atlas-view'
-                  assert not row['errors']
-                  assert all(row['trace'][x]['presentation']['frames']>0 for x in ['idle','move'])
+          r=json.loads(Path('_validation/high.json').read_text())
+          assert r['artifact']['revision']=='66848c480d9c'
+          assert len(r['rows'])==8 and len(r['sessions'])==4 and not r['physicalDeviceVerified']
+          assert not any(x in r['technicalFailures'] for x in ('wrong artifact','invalid provenance','missing or inconsistent browser sessions','short protocol','missing or out-of-order sessions'))
+          for row in r['rows']:
+              assert row['startup']['mode']=='scene-v2-static-native-atlas-view'
+              assert not row['errors']
+              assert all(row['trace'][x]['presentation']['frames']>0 for x in ['idle','move'])
+          print("Sustained hosted technical failures:",r['technicalFailures'])
           PY
       - uses: actions/upload-artifact@v4
         if: always()
