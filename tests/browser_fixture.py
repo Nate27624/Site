@@ -5,6 +5,16 @@ import json
 import os
 
 RELEASE=os.environ.get('REALM_RELEASE_TEST')=='1'
+# Explicit test target only; the normal release gate still goes through the
+# deployed /try/ redirect and strictly requires the active GPU route.
+PRESENTATION=os.environ.get('REALM_RELEASE_PRESENTATION','published')
+if PRESENTATION not in ('published','native-static'):raise ValueError('Unknown release presentation')
+NATIVE_QUERY='view=full&render=light&input=frame&kitchenMasonry=baked&canvas2d=scene&kitchenComposite=flat&surface=offline-static-effects&measure=static-atlas-early-world&kitchenPresent=early-native-source&batch=scene-v2-static-native-atlas-view'
+# Preserve the original GPU assertion for published and source tests.
+# The explicit native test route must stay deliberately native, not fall
+# back from an attempted compositor. No assertion is removed.
+PRESENTATION_READY = ("s=>{const p=s.sceneV2Stats?.();return s.dataset.sceneV2==='native-static'&&p?.nativeSelected===true&&!p?.failure&&p?.graphPrepares===0&&!document.querySelector('#realm-v2-scene')}"
+    if RELEASE and PRESENTATION=='native-static' else "s=>!s.sceneV2Stats||s.sceneV2Stats().active")
 BUILD=None
 WATCH="""(()=>{
  if(window.__releaseWatchInstalled)return;
@@ -31,13 +41,16 @@ def assert_release(page):
     state=page.evaluate("""()=>({script:[...document.scripts].filter(s=>s.type==='module').map(s=>new URL(s.src).pathname),
       styles:[...document.querySelectorAll('link[rel=stylesheet]')].map(s=>new URL(s.href).pathname),
       active:document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true,
+      native:(()=>{const s=document.querySelector('#layered-stage'),p=s?.sceneV2Stats?.();return s?.dataset.sceneV2==='native-static'&&p?.nativeSelected===true&&!p?.failure&&p?.graphPrepares===0&&!document.querySelector('#realm-v2-scene')})(),
       fallback:window.__releaseFallbacks??[],lifecycle:window.__releaseLifecycle??[]})""")
     assert '/'+BUILD['main'] in state['script'],state
     assert '/'+BUILD['style'] in state['styles'],state
-    assert state['active'] and not state['fallback'],state
+    assert (state['native'] if PRESENTATION=='native-static' else state['active']) and not state['fallback'],state
 
 def settle(page):
-    page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=90000)
+    if PRESENTATION=='native-static':
+        page.wait_for_function("""()=>{const s=document.querySelector('#layered-stage');return s?.dataset.scenePainted==='true'&&s.dataset.sceneV2==='native-static'&&s.staticEffectCoordinatorStats?.()?.sourceOwners===52&&s.staticEffectCoordinatorStats()?.regions.reduce((n,r)=>n+r.atlasViews,0)===39&&s.kitchenPresentationProgress?.earlyDirect===35}""",timeout=90000)
+    else:page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=90000)
     assert_release(page)
 
 def visit(page,url,**kwargs):
@@ -45,7 +58,7 @@ def visit(page,url,**kwargs):
     # Test what a visitor gets, not injected renderer flags. Source-only
     # hook tests are not in the release group.
     parsed=urlsplit(url)
-    actual=urlunsplit((parsed.scheme,parsed.netloc,'/try/','',''))
+    actual=urlunsplit((parsed.scheme,parsed.netloc,'/',NATIVE_QUERY,'')) if PRESENTATION=='native-static' else urlunsplit((parsed.scheme,parsed.netloc,'/try/','',''))
     page.add_init_script(WATCH)
     result=page.goto(actual,**kwargs)
     page.wait_for_url('**/?*batch=*',timeout=30000)
