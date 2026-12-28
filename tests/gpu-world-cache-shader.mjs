@@ -17,3 +17,5 @@ const a=staticWorldInstances(args),backing=a.data.buffer;
 const b=staticWorldInstances({...args,corrections:new Map()});
 assert.equal(b.data.buffer,backing);assert.deepEqual(Array.from(b.data.subarray(120,129)),Array(9).fill(0));
 console.log('Shared static-world instance assembly preserves shadow order, framebuffer V and correction UVs.');
+const narrow=staticWorldInstances({...args,corrections:new Map([['dynamic',{group:corr,exactCorrection:[12,23,25,35]}]])});
+assert.deepEqual(Array.from(narrow.data.subarray(120,129)),[12,23,25,35,102,5,13,12,2]);

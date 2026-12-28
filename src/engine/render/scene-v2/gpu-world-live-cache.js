@@ -146,7 +146,14 @@ export function createGpuWorldLiveCache({gl,sourceTexture,sourceProgram,sourceVa
     else if(now>=nextAttempt){
      const proposal=tracker.propose(records,now);
      if(proposal){
-      stats.attempts++;const plan=planGpuWorldCache(records,proposal,{maxEdge:limit});
+      stats.attempts++;
+      const broad={},tight={};
+      let plan=planGpuWorldCache(records,proposal,{maxEdge:limit,shadows,diagnostic:broad});
+      if(!plan&&proposal.tightEnvelopes){
+       const compact={...proposal,envelopes:proposal.tightEnvelopes};
+       plan=planGpuWorldCache(records,compact,{maxEdge:limit,shadows,diagnostic:tight});
+      }
+      stats.lastPlan={broad,tight,mode:plan?(plan.proposal===proposal?'broad':'tight'):null};
       if(plan)start(plan);else{stats.plansRejected++;tracker.reject(now);nextAttempt=now+1500;}
      }
     }

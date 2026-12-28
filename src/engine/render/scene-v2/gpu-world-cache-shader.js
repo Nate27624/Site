@@ -45,7 +45,16 @@ export function staticWorldInstances({rows,base,book,corrections,packed,shadows,
   const end=writeNode(parts,0,n.r,packed,shadow);
   for(let i=n.fixed?stride:0;i<end;i+=stride){
    output.set(parts.subarray(i,i+stride),offset);
-   if(group){output.set(group.bounds,offset+34);output[offset+38]=slot.x;output[offset+39]=slot.y;output[offset+40]=slot.width;output[offset+41]=slot.height;output[offset+42]=2;}else output.fill(0,offset+34,offset+43);
+   if(group){
+    // Restrict each record to its own correction footprint even when
+    // it shares a larger atlas slot with other records. Offset the
+    // UV origin to the sub-rectangle in the bottom-up framebuffer.
+    const rect=correction.exactCorrection??group.bounds;
+    output.set(rect,offset+34);
+    output[offset+38]=slot.x+rect[0]-group.bounds[0];
+    output[offset+39]=slot.y+group.bounds[3]-rect[3];
+    output[offset+40]=rect[2]-rect[0];output[offset+41]=rect[3]-rect[1];output[offset+42]=2;
+   }else output.fill(0,offset+34,offset+43);
    offset+=extStride;
   }
  }

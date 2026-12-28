@@ -10,3 +10,11 @@ assert.deepEqual(plan.corrections.get('b').group.records.map(r=>r.id),['c','d'])
 assert(!plan.corrections.has('hidden'));assert.equal(planGpuWorldCache(rows.slice().reverse(),proposal,{minSavings:0}),null);
 assert.equal(planGpuWorldCache(rows,proposal,{maxArea:100}),null);
 console.log('Live GPU static cache layout budgets exact base, corrected dynamic envelopes and potential receiver shadows.');
+// A hidden moving source still reserves its correction rectangle but does
+// not perform any fragment sampling until it appears.
+const hiddenFirst=[r('hidden',false),...Array.from({length:10},(_,i)=>r('fixed'+i))];
+const hiddenProposal={width:100,height:100,ids:hiddenFirst.map(x=>x.id),fixed:new Map(hiddenFirst.slice(1).map(x=>[x.id,{}])),envelopes:new Map([['hidden',[0,0,100,100]]])};
+const detail={};
+const h=planGpuWorldCache(hiddenFirst,hiddenProposal,{diagnostic:detail,shadows:new Map()});
+assert(h);assert.equal(h.correctionWork,0);assert.equal(detail.requestedPixels,20000);assert.equal(detail.reason,'accepted');
+const rejection={};assert.equal(planGpuWorldCache(hiddenFirst,hiddenProposal,{maxArea:100,diagnostic:rejection}),null);assert.equal(rejection.reason,'atlas-capacity');

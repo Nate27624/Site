@@ -24,3 +24,11 @@ step(0);parent.geometryRevision++;step(2);const p3=t3.propose(stable,2);assert(t
 parent.geometry=[95,0,105,0,95,10];parent.geometryRevision++;assert(step(3).valid);
 console.log('Known hidden sources and compound parent bounds remain valid without rebuilding.');
 console.log('Static world retention deopts on exact static revision, topology, or dynamic envelope changes.');
+const tight=createGpuWorldRetentionTracker({minFrames:2,minStableMs:1,retryMs:0,minStatic:2,margin:5});
+parent.geometry=[0,0,10,0,0,10];parent.geometryRevision++;
+const tt=now=>tight.update(stable,{width:200,height:100,orderVersion:0,now});
+tt(0);parent.geometryRevision++;tt(2);const broad=tight.propose(stable,2);assert(broad);
+const narrow={...broad,envelopes:broad.tightEnvelopes};
+assert(narrow.envelopes.get('orbit')[2]<broad.envelopes.get('orbit')[2]);
+assert(tight.activate(narrow,2));parent.geometry=[80,0,90,0,80,10];parent.geometryRevision++;
+assert.match(tt(3).reason,/envelope/);

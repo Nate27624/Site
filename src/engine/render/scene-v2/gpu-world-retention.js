@@ -77,15 +77,23 @@ export function createGpuWorldRetentionTracker({minFrames=24,minStableMs=1500,ma
  }
  function propose(records,now){
   if(first===null||frameCount<minFrames||now-first<minStableMs||now-lastInvalidated<retryMs||activePlan)return null;
-  const fixed=new Map(),envelopes=new Map(),ids=records.map(r=>r.id);
+  const fixed=new Map(),envelopes=new Map(),tightEnvelopes=new Map(),ids=records.map(r=>r.id);
   for(const r of records){
    const e=entries.get(r.id);
    if(!e)continue;
    if(r.visible&&e.bounds&&!permanentlyDynamic.has(r.id)&&e.frames>=minFrames&&now-e.first>=minStableMs)fixed.set(r.id,e.sig);
-   else envelopes.set(r.id,expand(union(e.bounds,e.potential),margin,width,height));
+   else {
+    envelopes.set(r.id,expand(union(e.bounds,e.potential),margin,width,height));
+    // The full compound parent is a safe but potentially expensive forecast.
+    // A second guarded forecast uses all actually observed positions, a larger
+    // margin, and known single-source initial geometry for hidden records.
+    // A subsequently appearing/moving source outside this forecast deopts.
+    const seed=e.bounds??(r.parentGeometry?null:e.potential);
+    tightEnvelopes.set(r.id,expand(seed,r.parentGeometry?margin*2:margin,width,height));
+   }
   }
   if(fixed.size<minStatic)return null;
-  return {ids,fixed,envelopes,width,height,orderVersion:layoutVersion};
+  return {ids,fixed,envelopes,tightEnvelopes,width,height,orderVersion:layoutVersion};
  }
  function activate(plan,now){
   if(!plan||plan.orderVersion!==layoutVersion||plan.width!==width||plan.height!==height)return false;
