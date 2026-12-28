@@ -1,0 +1,179 @@
+name: Stage isolated static preview without publishing
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/stage-static-preview]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      # The live root is pinned to the exact already deployed revision.
+      # Do not change the main runtime or the original /try/ route.
+      - uses: actions/checkout@v4
+        with:
+          ref: 437766acb6b438876588564189b5f07975892765
+          path: production
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a6eb4aba6e295b34c78b93bffa7011c01f146dcd
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0210bac1556cf3db1362cfd2700a9db8b404b3dd
+          path: gpu-candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 49b146855b46e4364dac669805eacc8071db0b95
+          path: next-candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1fa61042f7e633e966686c232573ce2995820d7d
+          path: static-candidate
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install candidate build dependencies
+        run: pip install -r next-candidate/requirements-dev.txt
+      - name: Build unchanged live root, native beta, and GPU trial
+        run: |
+          (cd production && npm ci --ignore-scripts && python tools/build_site.py --output ../_site)
+          (cd candidate && npm ci --ignore-scripts && python tools/build_site.py --output ../_preview)
+          (cd gpu-candidate && npm ci --ignore-scripts && python tools/build_site.py --output ../_gpu)
+          (cd next-candidate && npm ci --ignore-scripts && python tools/build_site.py --output ../_next)
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json,shutil
+          root=Path('_site');preview=Path('_preview');gpu=Path('_gpu')
+          a=json.loads((root/'build-info.json').read_text())
+          b=json.loads((preview/'build-info.json').read_text())
+          assert a['revision']=='7a362467cfc5',a
+          assert hashlib.sha256((root/a['main']).read_bytes()).hexdigest()=='6d49fbceac81110bca5126256d5a97cd44007e20ee679882fbd1dceddea7b390'
+          assert hashlib.sha256((root/a['style']).read_bytes()).hexdigest()=='b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969'
+          assert b['revision']=='ef6faca7a12d',b
+          assert hashlib.sha256((preview/b['main']).read_bytes()).hexdigest()=='6374ec23fc2dde1d0dd1198c216d3d6ee694dec74c197bee069c92780b055b72'
+          g=json.loads((gpu/'build-info.json').read_text())
+          assert g['revision']=='57afa6454963',g
+          assert hashlib.sha256((gpu/g['main']).read_bytes()).hexdigest()=='459cf8e4baf3c9d6cbb75b9d61fea8512c1e528964cf2b2f7212577fd8623f00'
+          assert hashlib.sha256((gpu/g['style']).read_bytes()).hexdigest()=='b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969'
+          assert not (root/'beta').exists()
+          shutil.copytree(preview,root/'beta')
+          assert json.loads((root/'build-info.json').read_text())==a
+          assert json.loads((root/'beta/build-info.json').read_text())==b
+          assert not (root/'gpu').exists()
+          shutil.copytree(gpu,root/'gpu')
+          # An opt-in trial only; the original homepage and native beta are unchanged.
+          route='../?view=full&amp;render=light&amp;input=frame&amp;kitchenMasonry=baked&amp;batch=scene-v2-sharp-gpu'
+          (root/'gpu/try/index.html').write_text(f'<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url={route}"><title>GPU trial</title><a href="{route}">Open GPU trial</a>')
+          # One tiny state-only badge makes a software/native fallback obvious;
+          # no profiling, telemetry, or animation added. Runtime JS/CSS bytes stay exact.
+          index=root/'gpu/index.html';html=index.read_text();assert '</body>' in html
+          badge='''<script>if(new URLSearchParams(location.search).get('batch')?.startsWith('scene-v2-sharp-gpu')){const stage=document.querySelector('#layered-stage');if(stage){const badge=document.createElement('output');badge.id='gpu-trial-status';badge.setAttribute('aria-live','polite');Object.assign(badge.style,{position:'fixed',bottom:'8px',right:'8px',font:'12px system-ui',padding:'4px 8px',borderRadius:'6px',background:'#152037cc',color:'#e4efff',pointerEvents:'none',zIndex:'2147483647'});const sync=()=>{const state=stage.dataset.sceneV2;badge.textContent=state==='active'?'GPU active':state==='native-fallback'?'Native fallback':'Preparing GPU';};document.body.append(badge);new MutationObserver(sync).observe(stage,{attributes:true,attributeFilter:['data-scene-v2']});sync();}}</script>'''
+          index.write_text(html.replace('</body>',badge+'</body>',1))
+          assert json.loads((root/'gpu/build-info.json').read_text())==g
+          assert hashlib.sha256((root/'gpu'/g['main']).read_bytes()).hexdigest()=='459cf8e4baf3c9d6cbb75b9d61fea8512c1e528964cf2b2f7212577fd8623f00'
+          # Snapshot every existing publication file; the trial must only add paths.
+          existing={p.relative_to(root).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+          # Add an explicitly version-pinned trial, not an OS-specific product.
+          next_source=Path('_next')
+          n=json.loads((next_source/'build-info.json').read_text())
+          assert n['revision']=='e48ddd3732e8',n
+          assert hashlib.sha256((next_source/n['main']).read_bytes()).hexdigest()=='3818c29e7269dd859c8da089c992381417cff35cad22a907e47fcadc753a4b1d'
+          assert hashlib.sha256((next_source/n['style']).read_bytes()).hexdigest()=='b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969'
+          assert not (root/'next').exists() and not (root/'test').exists()
+          shutil.copytree(next_source,root/'next')
+          trial='../next/?view=full&amp;render=light&amp;input=frame&amp;kitchenMasonry=baked&amp;batch=scene-v2-sharp-gpu-composite&amp;canvas2d=scene&amp;kitchenComposite=flat'
+          (root/'test').mkdir()
+          (root/'test/index.html').write_text(f'<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url={trial}"><title>Performance test</title><a href="{trial}">Open performance test</a>')
+          index=root/'next/index.html';html=index.read_text();assert '</body>' in html
+          index.write_text(html.replace('</body>',badge+'</body>',1))
+          assert json.loads((root/'next/build-info.json').read_text())==n
+          assert hashlib.sha256((root/'next'/n['main']).read_bytes()).hexdigest()=='3818c29e7269dd859c8da089c992381417cff35cad22a907e47fcadc753a4b1d'
+          assert all(hashlib.sha256((root/path).read_bytes()).hexdigest()==digest for path,digest in existing.items())
+          print(len(existing),'existing files unchanged; new exact trial is',n['revision'])
+          PY
+      - name: Add isolated static candidate and prove no existing file changed
+        run: |
+          (cd static-candidate && npm ci --ignore-scripts && python tools/build_site.py --output ../_static)
+          mkdir -p _validation
+          python - <<'PY_STAGE'
+          from pathlib import Path
+          import hashlib,json,shutil
+          root=Path('_site');source=Path('_static')
+          def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+          def manifest():return {p.relative_to(root).as_posix():digest(p) for p in root.rglob('*') if p.is_file()}
+          old=manifest()
+          q=json.loads((source/'build-info.json').read_text())
+          assert q['revision']=='54121962511c',q
+          assert digest(source/q['main'])=='3608f0af3ffa3a1b87fdaca95140b44260c654cddde11cd0b450c6d2e22258d1'
+          assert digest(source/q['style'])=='b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969'
+          assert not (root/'static').exists()
+          (root/'static').mkdir()
+          shutil.copytree(source,root/'static/world')
+          route='world/?view=full&amp;render=light&amp;input=frame&amp;kitchenMasonry=baked&amp;canvas2d=scene&amp;kitchenComposite=flat&amp;surface=offline-static-effects&amp;measure=static-atlas-early-world&amp;kitchenPresent=early-native-source&amp;batch=scene-v2-static-native-atlas-view'
+          (root/'static/index.html').write_text(f'<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url={route}"><title>Static world test</title><a href="{route}">Open static world test</a>')
+          new=manifest();added=sorted(set(new)-set(old))
+          assert all(new.get(p)==h for p,h in old.items())
+          assert all(p.startswith('static/') for p in added)
+          assert len(added)>400
+          assert digest(root/'static/world'/q['main'])==digest(source/q['main'])
+          (Path('_validation')/'manifest.json').write_text(json.dumps({'old':old,'added':{p:new[p] for p in added},'candidate':q},indent=2))
+          print(len(old),'existing files unchanged;',len(added),'new isolated files, no upload or deploy.')
+          PY_STAGE
+      - name: Verify nested static preview with actual Chrome
+        run: |
+          python -m playwright install --with-deps chromium
+          python - <<'PY_TEST'
+          from pathlib import Path
+          from functools import partial
+          from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+          from threading import Thread
+          from playwright.sync_api import sync_playwright
+          import json
+          server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory='_site'))
+          Thread(target=server.serve_forever,daemon=True).start()
+          results=[]
+          try:
+            with sync_playwright() as p:
+              b=p.chromium.launch()
+              for w,h,dpr in [(1536,791,2.5),(1280,720,2)]:
+                page=b.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr)
+                errors=[]
+                page.on('pageerror',lambda e:errors.append(str(e)))
+                page.on('response',lambda r:errors.append(str(r.status)+' '+r.url) if r.status>=400 and not r.url.endswith('favicon.ico') else None)
+                page.add_init_script("""(()=>{window.glAttempts=0;const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){if(k==='webgl'||k==='webgl2')window.glAttempts++;return get.call(this,k,...a)}})()""")
+                page.goto(f'http://127.0.0.1:{server.server_port}/static/',wait_until='domcontentloaded')
+                page.wait_for_url('**/static/world/?*batch=*',timeout=30000)
+                page.wait_for_function("""()=>{const s=document.querySelector('#layered-stage'),o=s?.staticEffectCoordinatorStats?.();return s?.dataset.scenePainted==='true'&&s.dataset.sceneV2==='native-static'&&o?.sourceOwners===52&&o.regions.every(r=>r.members>0)&&o.regions.reduce((n,r)=>n+r.atlasViews,0)===39&&s.kitchenPresentationProgress?.earlyDirect===35}""",timeout=90000)
+                state=page.evaluate("""()=>{const s=document.querySelector('#layered-stage');return {revision:document.documentElement.dataset.realmBuild,scene:s.sceneV2Stats(),owners:s.staticEffectCoordinatorStats(),early:s.kitchenPresentationProgress,glAttempts,script:[...document.scripts].filter(e=>e.type==='module').map(e=>new URL(e.src).pathname),style:[...document.querySelectorAll('link[rel=stylesheet]')].map(e=>new URL(e.href).pathname)}}""")
+                assert state['revision']=='54121962511c' and state['scene']['mode']=='scene-v2-static-native-atlas-view' and state['scene']['nativeSelected'] and state['scene']['graphPrepares']==0 and state['glAttempts']==0 and not state['scene']['failure'],state
+                assert '/static/world/src/app/main.54121962511c.js' in state['script'],state
+                assert '/static/world/src/styles/site.54121962511c.css' in state['style'],state
+                page.mouse.move(w*.46,h*.62)
+                page.wait_for_function("!document.querySelector('#layered-player').hidden")
+                assert not errors,errors
+                page.screenshot(path=f'_validation/preview-{w}.png',scale='device')
+                results.append({'url':page.url,'state':state,'errors':errors})
+                page.close()
+              b.close()
+          finally:
+            (Path('_validation')/'nested-smoke.json').write_text(json.dumps(results,indent=2))
+            server.shutdown();server.server_close()
+          assert len(results)==2
+          PY_TEST
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-static-staging-evidence-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: ignore
