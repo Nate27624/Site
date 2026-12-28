@@ -5,6 +5,7 @@ import {createCanvasSceneBackend} from './canvas-backend.js';
 import {createGpuSceneBackend,sceneGpuContext} from './gpu-backend.js';
 import {requestPreparedTextureSheet} from './prepared-texture-sheet.js';
 import {planGpuStaticRuns} from './gpu-static-runs.js';
+import {snapshotGpuRecords,analyzeGpuStaticWorld} from './gpu-static-world-plan.js';
 import {gpuFixedWorldRegion} from '../gpu-fixed-world-region.js';
 
 import {sceneV2Profile,boundedWorldRaster,sharpWorldRaster} from './profile.js';
@@ -214,6 +215,14 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   const fixed=r=>r.element?.tagName==='IMG'||gpuFixedWorldRegion.fixedIds.has(r.definition?.id)||r.element?.dataset?.kitchenPart==='gateway-stonework';
   return planGpuStaticRuns(registry.gpuRecords,{width,height,isFixed:fixed,shadows:registry.shadows??new Map()});
  };
+ if(runtimeOptions.debug==='1'){
+  stage.sceneV2StaticWorldSnapshot=()=>{
+   if(!active||!registry?.gpuRecords)return null;
+   const known=r=>r.element?.tagName==='IMG'||gpuFixedWorldRegion.fixedIds.has(r.definition?.id)||r.element?.dataset?.kitchenPart==='gateway-stonework';
+   return snapshotGpuRecords(registry.gpuRecords,width,height,registry.shadows??new Map(),known);
+  };
+  stage.sceneV2AnalyzeStaticWorld=analyzeGpuStaticWorld;
+ }
  onSceneFrameComplete(frame);
  stage.sceneV2Stats=()=>({mode,scope:profile.scope??'upper',backend:backend?.kind??null,active:complete,internalWidth:width,internalHeight:height,worldHz:profile.hz,
   graphPrepares,graphResizes,lastRebuildReason,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,cropCount:backend?.cropCount??0,croppedPixels:backend?.croppedPixels??0,prime:backend?.progress()??null,retained:backend?.retainedStats?.()??null,
