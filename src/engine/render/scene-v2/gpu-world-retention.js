@@ -41,17 +41,23 @@ export function createGpuWorldRetentionTracker({minFrames=24,minStableMs=1500,ma
   }
   for(const id of entries.keys())if(!present.has(id)){permanentlyDynamic.add(id);entries.delete(id);}
   if(!activePlan)return {valid:false,reason:'no active static world'};
-  // The active plan lives only within this exact ordered scene graph.
-  // Static body revisions include shared texture version changes, not
-  // just its own geometry. Shadows are independent dynamic draws.
-  if(activePlan.ids.length!==records.length||records.some((r,i)=>r.id!==activePlan.ids[i]))return invalidate(now,'painter membership');
+  const status=validate(activePlan,records);
+  return status.valid?status:invalidate(now,status.reason);
+ }
+ function validate(plan,records){
+  // Apply the exact same guard to an in-flight GPU atlas build as to
+  // an activated cache. Partial old textures must never become visible.
+  const bad=reason=>({valid:false,reason});
+  if(!plan||plan.orderVersion!==layoutVersion||plan.width!==width||plan.height!==height)return bad('layout generation');
+  if(plan.ids.length!==records.length||records.some((r,i)=>r.id!==plan.ids[i]))return bad('painter membership');
   for(const r of records){
    const id=r.id,entry=entries.get(id);
-   if(activePlan.fixed.has(id)){
-    if(!same(activePlan.fixed.get(id),entry.sig))return invalidate(now,'static source changed: '+id);
+   if(!entry)return bad('unobserved source: '+id);
+   if(plan.fixed.has(id)){
+    if(!same(plan.fixed.get(id),entry.sig))return bad('static source changed: '+id);
    }else if(r.visible){
-    const bounds=gpuRecordBounds(r,w,h);
-    if(bounds&&!contains(activePlan.envelopes.get(id),bounds))return invalidate(now,'dynamic source exceeded envelope: '+id);
+    const bounds=gpuRecordBounds(r,width,height);
+    if(bounds&&!contains(plan.envelopes.get(id),bounds))return bad('dynamic source exceeded envelope: '+id);
    }
   }
   return {valid:true,reason:null};
@@ -74,5 +80,5 @@ export function createGpuWorldRetentionTracker({minFrames=24,minStableMs=1500,ma
   activePlan=plan;return true;
  }
  function reject(now){activePlan=null;lastInvalidated=now;}
- return {update,propose,activate,reject,stats:()=>({frames:frameCount,permanentlyDynamic:permanentlyDynamic.size,observed:entries.size,active:!!activePlan,fixed:activePlan?.fixed.size??0})};
+ return {update,validate,propose,activate,reject,stats:()=>({frames:frameCount,permanentlyDynamic:permanentlyDynamic.size,observed:entries.size,active:!!activePlan,fixed:activePlan?.fixed.size??0})};
 }

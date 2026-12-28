@@ -5,9 +5,9 @@ const a=source('a'),b=source('b'),d=source('moving'),hidden=source('hidden',0,fa
 const tracker=createGpuWorldRetentionTracker({minFrames:2,minStableMs:10,retryMs:0,minStatic:2,margin:5});
 const tick=(now,orderVersion=0)=>tracker.update(records,{width:200,height:100,orderVersion,now});
 tick(0);d.geometryRevision++;d.geometry=[1,0,11,0,1,10];tick(20);
-const p=tracker.propose(records,20);assert.deepEqual([...p.fixed.keys()],['a','b']);assert(tracker.activate(p,20));
+const p=tracker.propose(records,20);assert.deepEqual([...p.fixed.keys()],['a','b']);assert(tracker.validate(p,records).valid);assert(tracker.activate(p,20));
 d.geometryRevision++;d.geometry=[3,0,13,0,3,10];assert(tick(30).valid);
-hidden.visible=true;hidden.geometryRevision++;assert.match(tick(40).reason,/envelope/);
+hidden.visible=true;hidden.geometryRevision++;assert.match(tick(40).reason,/envelope/);assert.match(tracker.validate(p,records).reason,/envelope/);
 hidden.visible=false;hidden.geometryRevision++;tick(50);const p2=tracker.propose(records,50);assert(tracker.activate(p2,50));
 a.revision++;assert.match(tick(60).reason,/static source changed/);
 assert(!tracker.propose(records,60)?.fixed.has('a'));

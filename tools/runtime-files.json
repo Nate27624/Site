@@ -276,6 +276,7 @@
   "src/engine/render/room-drawing.js",
   "src/engine/render/scene-static-effect-presentation.js",
   "src/engine/render/scene-surfaces.js",
+  "src/engine/render/scene-v2/gpu-world-cache-layout.js",
   "src/engine/render/scene-v2/gpu-world-retention.js",
   "src/engine/render/scene-v2/gpu-static-world-oracle.js",
   "src/engine/render/scene-v2/gpu-static-world-plan.js",

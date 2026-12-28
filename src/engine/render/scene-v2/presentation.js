@@ -7,6 +7,7 @@ import {requestPreparedTextureSheet} from './prepared-texture-sheet.js';
 import {planGpuStaticRuns} from './gpu-static-runs.js';
 import {snapshotGpuRecords,analyzeGpuStaticWorld} from './gpu-static-world-plan.js';
 import {createGpuWorldRetentionTracker} from './gpu-world-retention.js';
+import {planGpuWorldCache} from './gpu-world-cache-layout.js';
 import {gpuFixedWorldRegion} from '../gpu-fixed-world-region.js';
 
 import {sceneV2Profile,boundedWorldRaster,sharpWorldRaster} from './profile.js';
@@ -229,9 +230,13 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
    if(!active||!registry?.gpuRecords||!registry.retained)return null;
    if(reset||!tracker)tracker=createGpuWorldRetentionTracker({minFrames:12,minStableMs:1500,margin:24,retryMs:900,minStatic:80});
    const now=performance.now(),records=registry.gpuRecords,prior=tracker.stats(),status=tracker.update(records,{width,height,orderVersion:registry.retained.orderVersion,now});
-   let proposed=0,activated=false;
-   if(!status.valid){const plan=tracker.propose(records,now);if(plan){proposed=plan.fixed.size;activated=tracker.activate(plan,now);}}
-   return {now,prior,status,proposed,activated,stats:tracker.stats()};
+   let proposed=0,activated=false,layout=null;
+   if(!status.valid){const plan=tracker.propose(records,now);if(plan){
+    proposed=plan.fixed.size;const cache=planGpuWorldCache(records,plan);
+    if(cache){layout={staticMembers:cache.staticMembers,staticPixels:cache.staticPixels,dynamicPixels:cache.dynamicPixels,correctionWork:cache.correctionWork,saved:cache.saved,atlasPixels:cache.book.area,jobs:cache.jobs.length};activated=tracker.activate(plan,now);}
+    else tracker.reject(now);
+   }}
+   return {now,prior,status,proposed,layout,activated,stats:tracker.stats()};
   };
  }
  onSceneFrameComplete(frame);

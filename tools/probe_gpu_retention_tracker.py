@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 from renderer_acceptance import artifact,server_for
 from benchmark_scene import INIT,trusted_window
 p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True);a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
-info=artifact(a.root);assert info['revision']=='18858ac77dd1',info
+info=artifact(a.root);assert info['revision']=='4f304ef88bdf',info
 server=server_for(a.root.resolve());result={'artifact':info,'physicalDeviceVerified':False,'samples':[]}
 query='view=full&render=light&input=frame&kitchenMasonry=baked&canvas2d=scene&kitchenComposite=flat&surface=offline-static-effects&measure=static-atlas-early-world&kitchenPresent=early-native-source&debug=1&batch=scene-v2-sharp-gpu-fixed-world-control-lab'
 def run(browser,shape,w,h,dpr):
@@ -33,7 +33,7 @@ def run(browser,shape,w,h,dpr):
  finally:
   result['samples'].append(row);(a.out/'results.json').write_text(json.dumps(result,indent=2)+'\n')
   for k in ['ordinary','all']:
-   d=row.get(k,[]);print(shape,k,len(d),'activeSamples',sum(t['stats']['active'] for t in d),'activationCounts',[t['proposed'] for t in d if t['activated']],'deopts',[t['status']['reason'] for t in d if t['prior']['active'] and not t['status']['valid']],flush=True)
+   d=row.get(k,[]);print(shape,k,len(d),'activeSamples',sum(t['stats']['active'] for t in d),'activationCounts',[(t['proposed'],t.get('layout')) for t in d if t['activated']],'deopts',[t['status']['reason'] for t in d if t['prior']['active'] and not t['status']['valid']],flush=True)
   print(shape,row['valid'],str(row.get('error',''))[:1000],flush=True);page.close()
 try:
  with sync_playwright() as pw:
