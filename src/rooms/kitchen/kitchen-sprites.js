@@ -97,7 +97,7 @@ export async function initializeKitchen(){
   stage.dataset.kitchenPresentationSource='prepared-png-pack-early';
   stage.kitchenPresentationProgress={total,converted:directCount,skipped:total-directCount,packed:directCount,encoded:0,earlyDirect:directCount,native:total-directCount};
   markPresentation('settled');performance.mark('realm-kitchen-native-fallback-settled');
-  if(runtimeOptions.debug==='kitchen-plates')installKitchenStaticPlates(stage,window.kitchenRig);
+  if(runtimeOptions.debug==='kitchen-plates'||sceneV2Profile(runtimeOptions.batch)?.staticCandidate)installKitchenStaticPlates(stage,window.kitchenRig);
  }else if(directPresentation&&directCount>0){
   stage.dataset.kitchenPresentationSource='prepared-png-pack-direct';
   const total=rig.parts.filter(p=>p.visible).length;

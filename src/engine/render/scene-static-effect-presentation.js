@@ -3,6 +3,7 @@ import {terraceViewportAtlasRegion} from "../../rooms/architecture/terrace-viewp
 import {studyViewportAtlasRegion} from "../../rooms/study/study-viewport-atlas.js";
 import {workshopViewportAtlasRegion} from "../../rooms/workshop/workshop-viewport-atlas.js";
 import {runtimeOptions} from '../../app/runtime-options.js';
+import {sceneV2Profile} from './scene-v2/profile.js';
 import {libraryStaticEffectRegion} from '../../rooms/library/library-static-effect-presentation.js';
 import {greenhouseStaticEffectRegion} from '../../rooms/greenhouse/greenhouse-static-effect-presentation.js';
 import {installStaticEffectRooms} from './static-effect-rooms.js';
@@ -12,6 +13,6 @@ import {studyStaticEffectRegion} from '../../rooms/study/study-static-effect-pre
 // import one another or create independent scheduling processes.
 export function installSceneStaticEffects(stage){
  const descriptors=["static-atlas-world","static-atlas-direct","static-atlas-early-world"].includes(runtimeOptions.measure)?[libraryStaticEffectRegion,greenhouseStaticEffectRegion,studyViewportAtlasRegion,terraceViewportAtlasRegion,workshopViewportAtlasRegion]:["static-atlas","static-atlas-direct-pair","static-atlas-early"].includes(runtimeOptions.measure)?[libraryStaticEffectRegion,greenhouseStaticEffectRegion]:[workshopStaticEffectRegion,studyStaticEffectRegion];
- if(runtimeOptions.measure==='static-atlas-early-world'&&runtimeOptions.debug==='extra-fixed-art')descriptors.unshift(...extraFixedBodyRegions);
+ if(runtimeOptions.measure==='static-atlas-early-world'&&(runtimeOptions.debug==='extra-fixed-art'||sceneV2Profile(runtimeOptions.batch)?.staticCandidate))descriptors.unshift(...extraFixedBodyRegions);
  installStaticEffectRooms(stage,descriptors);
 }

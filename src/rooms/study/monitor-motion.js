@@ -1,5 +1,5 @@
 import {requestSceneFrame,cancelSceneFrame} from '../../engine/animation/frame-dispatcher.js';
-import {registerVisualSurface,notifyVisualPaint} from '../../engine/render/visual-paint-signal.js';
+import {registerVisualSurface,notifyVisualPaint,registerVisualComposite,notifyVisualCompositeTransform} from '../../engine/render/visual-paint-signal.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
 import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
 import {sceneInputPriority} from '../../engine/render/scene-v2/input-budget.js';
@@ -17,8 +17,9 @@ export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
  const overlay=document.createElement('canvas');
  overlay.id='layered-desk-monitor-ink';registerVisualSurface(overlay);overlay.width=514;overlay.height=191;overlay.hidden=true;
  overlay.setAttribute('aria-hidden','true');
- const ctx=canvas2D(overlay);
- if(!ctx)return;
+ const nativeCtx=canvas2D(overlay);
+ if(!nativeCtx)return;
+ let ctx=nativeCtx;
  im.after(overlay);
  const kx=overlay.width/771,ky=overlay.height/287;
  const rect=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
@@ -28,18 +29,24 @@ export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
  const terminalFrame=new Path2D('M311 39H433V159H311Z');
  const mascotFrame=new Path2D('M562 57H683V183H562Z');
  const animationMs=1000/15;
- let timer=null,sessionTime=0,activation=-10,chartFill=null,chartBG=null,
+ let timer=null,sessionTime=0,activation=-10,
   previousTick=-Infinity,lastPaint=-Infinity,lastResponse=-Infinity;
  const now=()=>sessionTime;
+ const chartGradients=new WeakMap();
+ let direct=false,priming=false,patches=null,revision=0,nativePaints=0,patchPaints=0,lastPose=null;
+ const usePatches=profile?.monitorPatches===true;
+ 
  function chart(t,response){
   ctx.save();
   ctx.transform(1,-.31,0,1,78,212);ctx.clip(chartFrame);
-  if(!chartFill){
-   chartBG=ctx.createLinearGradient(0,-94,0,0);
+  if(!chartGradients.has(ctx)){
+   const chartBG=ctx.createLinearGradient(0,-94,0,0);
    chartBG.addColorStop(0,'#314d79');chartBG.addColorStop(1,'#23608a');
-   chartFill=ctx.createLinearGradient(0,-85,0,0);
+   const chartFill=ctx.createLinearGradient(0,-85,0,0);
    chartFill.addColorStop(0,'#65fcff');chartFill.addColorStop(1,'#26bfe7');
+   chartGradients.set(ctx,{chartBG,chartFill});
   }
+  const {chartBG,chartFill}=chartGradients.get(ctx);
   rect(0,-94,112,97,chartBG);
   for(let y=-80;y<0;y+=20)rect(0,y,112,1,'#85edff35');
   for(let i=0;i<12;i++){
@@ -95,14 +102,67 @@ export function mountStudyMonitorMotion({stage,lookup,reducedMotion}){
   }
   ctx.restore();
  }
+ function paintSurface(target,box,draws,pose){
+  const previous=ctx;ctx=target;
+  try{
+   const [x,y,w,h]=box;
+   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
+   // Same authored pixel grid; translating by an integer preserves the
+   // antialias and clip origin of each disconnected monitor screen.
+   ctx.setTransform(kx,0,0,ky,-x,-y);
+   for(const draw of draws)draw(pose.t,pose.response);
+  }finally{ctx=previous;}
+ }
+ const nativeBox=[0,0,overlay.width,overlay.height],allDraws=[chart,terminal,mascot];
+ function makePatches(){
+  if(patches)return patches;
+  patches=monitorInkDirtyRegions.map((box,i)=>{
+   const source=document.createElement('canvas');source.width=box[2];source.height=box[3];
+   const pen=canvas2D(source);if(!pen)throw Error('Monitor patch context unavailable');
+   const [x,y,w,h]=box,quad=[x/overlay.width,y/overlay.height,(x+w)/overlay.width,y/overlay.height,x/overlay.width,(y+h)/overlay.height,(x+w)/overlay.width,(y+h)/overlay.height];
+   return {box,pen,draws:[allDraws[i]],part:{id:['chart','terminal','mascot'][i],source,quad:()=>quad,update:()=>revision}};
+  });
+  if(lastPose)for(const p of patches)paintSurface(p.pen,p.box,p.draws,lastPose);
+  return patches;
+ }
+ function nativePaint(pose){
+  paintSurface(nativeCtx,nativeBox,allDraws,pose);nativePaints++;
+  if(priming){for(const p of makePatches())paintSurface(p.pen,p.box,p.draws,pose);revision++;}
+  notifyVisualPaint(overlay,monitorInkDirtyRegions);
+ }
  function paint(){
   const t=now(),age=t-activation,response=age<1.4?smooth(age/.16)*(1-smooth((age-.16)/1.24)):0;
-  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,overlay.width,overlay.height);
-  ctx.setTransform(kx,0,0,ky,0,0);
-  chart(t,response);terminal(t,response);mascot(t);
+  const pose=lastPose={t,response};
+  if(direct){for(const p of makePatches())paintSurface(p.pen,p.box,p.draws,pose);revision++;patchPaints++;notifyVisualCompositeTransform(overlay);}
+  else nativePaint(pose);
   const phase=response>.025?'typing':'idle';
   if(overlay.dataset.deskActivity!==phase)overlay.dataset.deskActivity=phase;
-  notifyVisualPaint(overlay,monitorInkDirtyRegions);
+ }
+ if(usePatches){
+  registerVisualComposite(overlay,{
+   parts:()=>{priming=true;return makePatches().map(p=>p.part);},frame:()=>revision,setActive(active){
+    priming=false;
+    if(direct===active)return;direct=active;
+    if(!active&&lastPose&&!overlay.hidden)nativePaint(lastPose);
+   }
+  });
+  overlay.monitorPatchStats=()=>({active:direct,revision,nativePaints,patchPaints,pixels:patches?.reduce((n,p)=>n+p.box[2]*p.box[3],0)??0,fullPixels:overlay.width*overlay.height});
+  if(runtimeOptions.debug==='1')overlay.monitorPatchProof=()=>{
+   if(!lastPose||!patches)return null;
+   const original=document.createElement('canvas'),assembled=document.createElement('canvas');
+   for(const c of [original,assembled]){c.width=overlay.width;c.height=overlay.height;}
+   const a=canvas2D(original,{willReadFrequently:true}),b=canvas2D(assembled,{willReadFrequently:true});
+   paintSurface(a,nativeBox,allDraws,lastPose);
+   for(const p of patches)b.drawImage(p.part.source,p.box[0],p.box[1]);
+   const x=a.getImageData(0,0,original.width,original.height).data,y=b.getImageData(0,0,assembled.width,assembled.height).data;
+   let sum=0,max=0,changed=0,alpha=0;
+   for(let i=0;i<x.length;i+=4){
+    let peak=Math.abs(x[i+3]-y[i+3]);alpha=Math.max(alpha,peak);
+    for(let j=0;j<3;j++)peak=Math.max(peak,Math.abs(Math.round(x[i+j]*x[i+3]/255)-Math.round(y[i+j]*y[i+3]/255)));
+    if(peak)changed++;sum+=peak;max=Math.max(max,peak);
+   }
+   return {mean:sum/(x.length/4),max,changed,alpha,pixels:x.length/4};
+  };
  }
  function tick(ms){
   timer=requestSceneFrame(tick);

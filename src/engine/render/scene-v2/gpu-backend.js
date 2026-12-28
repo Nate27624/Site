@@ -166,7 +166,7 @@ export function sceneGpuContext(canvas,{sharpGpu=false,allowSoftwareGpu=false}={
   return gl;
  }catch{return null;}
 }
-export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false,cropImmutableAlpha=false}={},providedContext=null){
+export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false,cropImmutableAlpha=false,reuseGpuResize=false}={},providedContext=null){
  const init=performance.now(),setupPhases={inventoryMs:0,packingMs:0,programMs:0,textureMs:0,bindingsMs:0};
  const gl=providedContext??sceneGpuContext(canvas,{sharpGpu,allowSoftwareGpu});
  if(!gl)return null;
@@ -191,12 +191,20 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
    const [x0,y0,x1,y1,x2,y2]=r.geometry;
    const w=!sharpGpu&&staticSource&&r.visible?Math.min(r.w,Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)))):r.w;
    const h=!sharpGpu&&staticSource&&r.visible?Math.min(r.h,Math.max(1,Math.ceil(Math.hypot(x2-x0,y2-y0)))):r.h;
-   const key=r.textureId??r.id,crop=cropFor(r);return [key,crop?{id:key,width:crop[2]-crop[0],height:crop[3]-crop[1],crop}:{id:key,width:w,height:h}];
+   const key=r.textureId??r.id,crop=cropFor(r);
+   // Only the viewport-length waterfall body changes intrinsic height.
+   // Reserve capacity in the same atlas for its exact future source pixels.
+   const variable=reuseGpuResize&&r.element.id==='layered-water-body'&&!crop;
+   if(variable)return [key,{id:key,width:r.w,height:Math.min(limit,Math.max(r.h,2048)),contentWidth:r.w,contentHeight:r.h}];
+   return [key,crop?{id:key,width:crop[2]-crop[0],height:crop[3]-crop[1],crop}:{id:key,width:w,height:h}];
   }));
   setupPhases.inventoryMs=performance.now()-init;const packStart=performance.now();
   const packed=packAtlas([...sizes.values()],{maxWidth:limit,maxHeight:limit,maxArea:Math.min(limit*limit,sharpGpu?16777216:8388608)});
   setupPhases.packingMs=performance.now()-packStart;if(!packed)throw Error('Scene atlas exceeds GPU texture bounds');
-  for(const [key,size] of sizes)if(size.crop)packed.slots.get(key).crop=size.crop;
+  for(const [key,size] of sizes){
+   const slot=packed.slots.get(key);if(size.crop)slot.crop=size.crop;
+   if(size.contentHeight){slot.capacityHeight=slot.height;slot.width=size.contentWidth;slot.height=size.contentHeight;}
+  }
   const programStart=performance.now();prog=program(gl);setupPhases.programMs=performance.now()-programStart;
   const textureStart=performance.now();tex=gl.createTexture();buffer=gl.createBuffer();vao=gl.createVertexArray();
   if(!tex||!buffer||!vao)throw Error('GL resource allocation');
@@ -221,7 +229,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
   gl.clearColor(0,0,0,0);
   if(gl.getError()!==gl.NO_ERROR)throw Error('GL atlas initialization');setupPhases.bindingsMs=performance.now()-bindingsStart;
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();onLost();});
-  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedInstances(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,instanceCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null;
+  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedInstances(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,instanceCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null,rasterResizes=0,sourceResizes=0,rebuildReason=null;
   function upload(r,dirty=null){
    const slot=packed.slots.get(r.textureId??r.id);
    if(!slot||!r.visible||revisions.get(r.textureId??r.id)===r.revision)return false;
@@ -264,7 +272,17 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
   }
   return {
    kind:'webgl2',atlasPixels:packed.area,atlasMembers:sizes.size,croppedPixels:[...sizes.values()].reduce((n,s)=>n+(s.crop?s.width*s.height:0),0),cropCount:[...sizes.values()].filter(s=>s.crop).length,setupPhases:()=>({...setupPhases}),
-   needsRebuild:()=>(registry.gpuRecords??registry.records).some(r=>{if(!r.visible)return false;const slot=packed.slots.get(r.textureId??r.id);return !slot||cropImmutableAlpha&&(slot.crop||r.coverage)&&(slot.crop??[]).join(',')!==(cropFor(r)??[]).join(',');}),
+   get rebuildReason(){return rebuildReason;},
+   needsRebuild:()=>(registry.gpuRecords??registry.records).some(r=>{
+    if(!r.visible)return false;const slot=packed.slots.get(r.textureId??r.id);
+    if(!slot||cropImmutableAlpha&&(slot.crop||r.coverage)&&(slot.crop??[]).join(',')!==(cropFor(r)??[]).join(',')){rebuildReason='texture membership/crop: '+r.id;return true;}
+    if(slot.capacityHeight&&(slot.height!==r.h||slot.width!==r.w)){
+     if(r.h>slot.capacityHeight||r.w!==slot.width||r.h<1){rebuildReason='waterfall atlas capacity: '+r.id;return true;}
+     // Update only the texture's sampling bounds, not its allocated area.
+     slot.height=r.h;sourceResizes++;
+    }
+    return false;
+   }),
    prime(){
     // Keep native source surfaces visible during initial uploads and
     // spread the texture work across normal animation frames.
@@ -276,7 +294,19 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     return primed===initialRecords.length;
    },
    progress:()=>({loaded:primed,total:initialRecords.length}),
-   retainedStats:()=>({vertexBytes,vertexAllocations,vertexUpdates,vertices:instanceCount*6,instances:instanceCount,geometryFormat:'instanced-quads',partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
+   resize(width,height){
+    if(gl.isContextLost())throw Error('GL context lost during resize');
+    if(canvas.width===width&&canvas.height===height)return false;
+    canvas.width=width;canvas.height=height;
+    if(gl.drawingBufferWidth!==width||gl.drawingBufferHeight!==height)throw Error('GL resize allocation failed');
+    // Output size is independent of the exact authored texture atlas.
+    // Resizing the drawing buffer does not invalidate WebGL objects.
+    gl.viewport(0,0,width,height);gl.useProgram(prog);
+    gl.uniform2f(gl.getUniformLocation(prog,'uSize'),width,height);
+    gl.bindTexture(gl.TEXTURE_2D,tex);
+    rasterResizes++;return true;
+   },
+   retainedStats:()=>({rasterResizes,sourceResizes,vertexBytes,vertexAllocations,vertexUpdates,vertices:instanceCount*6,instances:instanceCount,geometryFormat:'instanced-quads',partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
    render(){
     if(gl.isContextLost())throw Error('GL context lost');
     gl.bindTexture(gl.TEXTURE_2D,tex);let uploads=0,uploadPixels=0;

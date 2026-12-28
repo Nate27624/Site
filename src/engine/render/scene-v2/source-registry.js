@@ -47,7 +47,7 @@ const same=(a,b)=>a&&b&&a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<.00
 // actual drawable leaf sprites; its nested stack becomes a local z key,
 // rather than a separate browser compositor. The player and accessibility
 // controls remain native above the scene output.
-export function createSceneSourceRegistry({stage,width,height,scope='upper',progressive=false,incremental=false,sharpGpu=false,directComposites=false,snapNativeGeometry=false,trustInitialGeometry=false,clipImmutableAlpha=false,reuseComputedStyles=true,objects=[]}){
+export function createSceneSourceRegistry({stage,width,height,scope='upper',progressive=false,incremental=false,sharpGpu=false,directComposites=false,snapNativeGeometry=false,trustInitialGeometry=false,clipImmutableAlpha=false,reuseGpuResize=false,reuseComputedStyles=true,objects=[]}){
  const full=scope==='full',low=full?10:330,high=full?1210:1190;
  const retained=sharpGpu?createRetainedScene():null;
  const authored=sharpGpu?new Map(objects.filter(o=>o.c&&o.definition).map(o=>[o.c,o.definition])):new Map();
@@ -57,7 +57,7 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
  const plainStage=!!stageStyle&&(!stageStyle.transform||stageStyle.transform==='none'||stageStyle.transform==='matrix(1, 0, 0, 1, 0, 0)')&&['paddingLeft','paddingRight','paddingTop','paddingBottom','borderLeftWidth','borderRightWidth','borderTopWidth','borderBottomWidth'].every(k=>parseFloat(stageStyle[k])===0);
  let kitchen=full?stage.querySelector('#kitchen-sprites'):null;
  const bounds=()=>full?{left:0,top:0,width:innerWidth,height:innerHeight}:stage.getBoundingClientRect();
- let visibilityDirty=false,view=bounds(),serial=0,geometrySerial=0,rebuild=false,active=false,scanUntil=-Infinity,order=0,structureDirty=false,sequence=0,structureUpdates=0,reads=0,styleReads=0,layoutReads=0,directReads=0,kitchenDirectReads=0,initialDirectReads=0,parentLayoutReads=0,stageRect=sharpGpu?stage.getBoundingClientRect():null;
+ let visibilityDirty=false,view=bounds(),serial=0,geometrySerial=0,rebuild=false,rebuildReason=null,active=false,scanUntil=-Infinity,order=0,structureDirty=false,sequence=0,structureUpdates=0,reads=0,styleReads=0,layoutReads=0,directReads=0,kitchenDirectReads=0,initialDirectReads=0,parentLayoutReads=0,stageRect=sharpGpu?stage.getBoundingClientRect():null;
  function styleFor(element,cache=null){
   if(reuseComputedStyles&&cache?.has(element))return cache.get(element);
   const style=getComputedStyle(element);styleReads++;if(reuseComputedStyles)cache?.set(element,style);return style;
@@ -183,11 +183,11 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
  function remeasure(r,styles){
   const next=read(r,false,styles);
   const sizeChanged=next.w!==r.w||next.h!==r.h;
-  if(sizeChanged&&!progressive&&!incremental){rebuild=true;return;}
+  if(sizeChanged&&!progressive&&!incremental&&!(reuseGpuResize&&r.element.id==='layered-water-body')){rebuild=true;rebuildReason="source dimensions: "+r.id;return;}
   if(sizeChanged)textureChanged(r);
   if(sizeChanged||next.z!==r.z||next.localZ!==r.localZ||next.nestedZ!==r.nestedZ||next.visible!==r.visible||next.alpha!==r.alpha||next.inRange!==r.inRange||!same(next.geometry,r.geometry)||!sameSourceEffects(next.effects,r.effects)||!same(next.coverage??[],r.coverage??[])){
    const changedRange=next.inRange!==r.inRange,orderChanged=next.z!==r.z||next.localZ!==r.localZ||next.nestedZ!==r.nestedZ,visibleChanged=next.visible!==r.visible;
-   Object.assign(r,next);r.geometryRevision++;serial++;geometrySerial++;if(r.composite){r.composite.synchronize();if(r.effects?.clip.join(',')!=='0,0,1,1'||r.effects?.ramp.join(',')!=='0,0')rebuild=true;}else retained?.geometryChanged(r,{order:orderChanged,visible:visibleChanged});
+   Object.assign(r,next);r.geometryRevision++;serial++;geometrySerial++;if(r.composite){r.composite.synchronize();if(r.effects?.clip.join(',')!=='0,0,1,1'||r.effects?.ramp.join(',')!=='0,0'){rebuild=true;rebuildReason='compound effects: '+r.id;}}else retained?.geometryChanged(r,{order:orderChanged,visible:visibleChanged});
    if(changedRange){if(incremental)visibilityDirty=true;else nativeVisibility(r);}
   }
  }
@@ -218,12 +218,12 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
     if(el.nodeType===1&&(el.id==='kitchen-sprites'||el.id==='arched-kitchen'||drawable(el)&&el.id!=='realm-v2-scene'&&el.id!=='layered-player-fx'))structureDirty=true;
     continue;
    }
-   if(el.nodeType===1&&el.id==='kitchen-sprites'&&progressive){rebuild=true;continue;}
+   if(el.nodeType===1&&el.id==='kitchen-sprites'&&progressive){rebuild=true;rebuildReason='kitchen topology';continue;}
    if(el.nodeType!==1||!drawable(el)||el.id==='realm-v2-scene'||el.id==='layered-player-fx')continue;
-   if(byElement.has(el)){rebuild=true;continue;}
-   if(kitchen?.contains(el)){rebuild=true;continue;}
+   if(byElement.has(el)){rebuild=true;rebuildReason='removed source: '+byElement.get(el).id;continue;}
+   if(kitchen?.contains(el)){rebuild=true;rebuildReason='added kitchen source: '+(el.id||el.dataset.kitchenPart);continue;}
    const z=numericZ(styleFor(el));
-   if(z>=low&&z<=high)rebuild=true;
+   if(z>=low&&z<=high){rebuild=true;rebuildReason='added source: '+el.id;}
   }
  }
  const children=new MutationObserver(childChanges);
@@ -306,9 +306,10 @@ export function createSceneSourceRegistry({stage,width,height,scope='upper',prog
     pending.add(r);if(!r.element.getAnimations().some(a=>a.playState==='running'))animations.delete(r);
    }
    if(pending.size){const styles=new Map();for(const r of pending)remeasure(r,styles);pending.clear();}
-   if(directComposites&&records.some(r=>r.composite?.needsRebuild()))rebuild=true;
+   if(directComposites){const changed=records.find(r=>r.composite?.needsRebuild());if(changed){rebuild=true;rebuildReason='compound topology: '+changed.id;}}
    return rebuild;
   },
+  get rebuildReason(){return rebuildReason;},
   seal(){for(const r of records)if(r.element.id==='layered-kitchen')pending.add(r);},
   resize(nextWidth,nextHeight){width=nextWidth;height=nextHeight;rescale();},
   diagnostics:()=>({structureUpdates,reads,styleReads,initialStyleReads,layoutReads,initialLayoutReads,directReads,alphaClipped:records.filter(r=>r.visible&&r.coverage).map(r=>({id:r.id,coverage:r.coverage,geometry:r.geometry})),...(sharpGpu?{kitchenDirectReads,initialDirectReads,parentLayoutReads,kitchenDirectNodes:records.filter(r=>r.bistroProof).length,directNodes:records.filter(r=>r.directProof).length,authoredNodes:authored.size,compositeSources:records.filter(r=>r.composite).length,compositeNodes:records.reduce((n,r)=>n+(r.composite?.children.length??0),0),directCandidates:[...authored.values()].filter(d=>!d.host).length,unregistered:unregistered.filter(r=>r.visible).map(r=>({id:r.id,width:r.w,height:r.h,kind:r.element.dataset.motion??r.element.dataset.layer??null}))}:{})}),
