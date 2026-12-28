@@ -34,7 +34,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 1fa61042f7e633e966686c232573ce2995820d7d
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
           path: static-candidate
           persist-credentials: false
       - uses: actions/setup-python@v5
@@ -114,8 +114,8 @@ jobs:
           def manifest():return {p.relative_to(root).as_posix():digest(p) for p in root.rglob('*') if p.is_file()}
           old=manifest()
           q=json.loads((source/'build-info.json').read_text())
-          assert q['revision']=='54121962511c',q
-          assert digest(source/q['main'])=='3608f0af3ffa3a1b87fdaca95140b44260c654cddde11cd0b450c6d2e22258d1'
+          assert q['revision']=='66848c480d9c',q
+          assert digest(source/q['main'])=='0401ca1f30390f5bb2726618bea477d0721f99324eb4b4c9ee97f50a15864c4d'
           assert digest(source/q['style'])=='b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969'
           assert not (root/'static').exists()
           (root/'static').mkdir()
@@ -140,7 +140,13 @@ jobs:
           from threading import Thread
           from playwright.sync_api import sync_playwright
           import json
-          server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory='_site'))
+          class Handler(SimpleHTTPRequestHandler):
+            protocol_version='HTTP/1.1'
+            def log_message(self,*args): pass
+          class Server(ThreadingHTTPServer):
+            request_queue_size=128
+            daemon_threads=True
+          server=Server(('127.0.0.1',0),partial(Handler,directory='_site'))
           Thread(target=server.serve_forever,daemon=True).start()
           results=[]
           try:
@@ -150,15 +156,16 @@ jobs:
                 page=b.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr)
                 errors=[]
                 page.on('pageerror',lambda e:errors.append(str(e)))
+                page.on('requestfailed',lambda r:errors.append(str(r.failure)+' '+r.url))
                 page.on('response',lambda r:errors.append(str(r.status)+' '+r.url) if r.status>=400 and not r.url.endswith('favicon.ico') else None)
                 page.add_init_script("""(()=>{window.glAttempts=0;const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){if(k==='webgl'||k==='webgl2')window.glAttempts++;return get.call(this,k,...a)}})()""")
                 page.goto(f'http://127.0.0.1:{server.server_port}/static/',wait_until='domcontentloaded')
                 page.wait_for_url('**/static/world/?*batch=*',timeout=30000)
                 page.wait_for_function("""()=>{const s=document.querySelector('#layered-stage'),o=s?.staticEffectCoordinatorStats?.();return s?.dataset.scenePainted==='true'&&s.dataset.sceneV2==='native-static'&&o?.sourceOwners===52&&o.regions.every(r=>r.members>0)&&o.regions.reduce((n,r)=>n+r.atlasViews,0)===39&&s.kitchenPresentationProgress?.earlyDirect===35}""",timeout=90000)
                 state=page.evaluate("""()=>{const s=document.querySelector('#layered-stage');return {revision:document.documentElement.dataset.realmBuild,scene:s.sceneV2Stats(),owners:s.staticEffectCoordinatorStats(),early:s.kitchenPresentationProgress,glAttempts,script:[...document.scripts].filter(e=>e.type==='module').map(e=>new URL(e.src).pathname),style:[...document.querySelectorAll('link[rel=stylesheet]')].map(e=>new URL(e.href).pathname)}}""")
-                assert state['revision']=='54121962511c' and state['scene']['mode']=='scene-v2-static-native-atlas-view' and state['scene']['nativeSelected'] and state['scene']['graphPrepares']==0 and state['glAttempts']==0 and not state['scene']['failure'],state
-                assert '/static/world/src/app/main.54121962511c.js' in state['script'],state
-                assert '/static/world/src/styles/site.54121962511c.css' in state['style'],state
+                assert state['revision']=='66848c480d9c' and state['scene']['mode']=='scene-v2-static-native-atlas-view' and state['scene']['nativeSelected'] and state['scene']['graphPrepares']==0 and state['glAttempts']==0 and not state['scene']['failure'],state
+                assert '/static/world/src/app/main.66848c480d9c.js' in state['script'],state
+                assert '/static/world/src/styles/site.66848c480d9c.css' in state['style'],state
                 page.mouse.move(w*.46,h*.62)
                 page.wait_for_function("!document.querySelector('#layered-player').hidden")
                 assert not errors,errors
