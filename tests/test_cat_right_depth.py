@@ -2,7 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from browser_fixture import release_root, visit, reload_home, assert_release
+from browser_fixture import release_root, visit, reload_home, assert_release, PRESENTATION_READY
 from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
@@ -39,7 +39,7 @@ try:
                 const c=document.querySelector('#layered-napping-cat');
                 return c&&!c.hidden&&c.getContext('2d').getImageData(Math.floor(35*c.width/58),Math.floor(15.5*c.height/30),1,1).data[3]>80;
             }""")
-            page.wait_for_function("!document.querySelector('#layered-stage').sceneV2Stats || document.querySelector('#layered-stage').sceneV2Stats().active",timeout=90000)
+            page.wait_for_function("()=>("+PRESENTATION_READY+")(document.querySelector('#layered-stage'))",timeout=90000)
             original_cat = cat.bounding_box()
             original_depth = cat.evaluate("(c) => getComputedStyle(c).zIndex")
             stage_box = stage.bounding_box()
@@ -50,7 +50,7 @@ try:
 
             page.mouse.click(*point(479, 389))
             expect(stage).to_have_attribute('data-lounge-pet', 'right')
-            assert stage.evaluate("s=>!s.sceneV2Stats||s.sceneV2Stats().active")
+            assert stage.evaluate(PRESENTATION_READY)
             assert cat.bounding_box() == original_cat
             assert overlaps(original_cat, player.bounding_box())
             glove = stage.locator('#layered-napping-cat + svg .pet-glove')
@@ -81,7 +81,7 @@ try:
             expect(cat).to_have_css('z-index', original_depth)
             expect(player.locator('.pet-glove')).to_be_visible()
             assert cat.bounding_box() == original_cat
-            assert stage.evaluate("s=>!s.sceneV2Stats||s.sceneV2Stats().active")
+            assert stage.evaluate(PRESENTATION_READY)
             assert not errors, errors
             assert_release(page);page.close()
         browser.close()

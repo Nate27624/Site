@@ -10,6 +10,11 @@ RELEASE=os.environ.get('REALM_RELEASE_TEST')=='1'
 PRESENTATION=os.environ.get('REALM_RELEASE_PRESENTATION','published')
 if PRESENTATION not in ('published','native-static'):raise ValueError('Unknown release presentation')
 NATIVE_QUERY='view=full&render=light&input=frame&kitchenMasonry=baked&canvas2d=scene&kitchenComposite=flat&surface=offline-static-effects&measure=static-atlas-early-world&kitchenPresent=early-native-source&batch=scene-v2-static-native'
+# Preserve the original GPU assertion for published and source tests.
+# The explicit native test route must stay deliberately native, not fall
+# back from an attempted compositor. No assertion is removed.
+PRESENTATION_READY = ("s=>{const p=s.sceneV2Stats?.();return s.dataset.sceneV2==='native-static'&&p?.nativeSelected===true&&!p?.failure&&p?.graphPrepares===0&&!document.querySelector('#realm-v2-scene')}"
+    if RELEASE and PRESENTATION=='native-static' else "s=>!s.sceneV2Stats||s.sceneV2Stats().active")
 BUILD=None
 WATCH="""(()=>{
  if(window.__releaseWatchInstalled)return;
