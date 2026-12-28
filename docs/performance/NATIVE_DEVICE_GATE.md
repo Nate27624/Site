@@ -46,3 +46,40 @@ is not proof of displayed 60 FPS.
 The smoke workflow checks that the high and narrow branches collect actual
 presentation events against the exact artifact. Its deliberately short sample
 must fail the full technical protocol.
+
+## Hosted qualification rehearsal — December 28
+
+[Short smoke](https://github.com/Nate27624/Site/actions/runs/52389953796)
+verified exact recovery runtime 66848c480d9c at high and narrow viewports.
+[Full sustained rehearsal](https://github.com/Nate27624/Site/actions/runs/52394324054)
+used four independent Chrome profiles, identical reported adapter and browser
+signatures, eight cold/warm visits, and 15 seconds each of idle and trusted
+movement. The wrong expected build was rejected before any browser was opened.
+All eight visits had correct native state, no request/page errors and actual
+presentation trace events.
+
+This is a **failed technical performance qualification on a hosted software
+adapter**, not a physical Windows result. Passing the CI workflow means the
+test protocol executed correctly; it does not mean the site hit 60 FPS.
+
+| Cache | Median idle FPS | Median moving FPS | Median moving p95 gap | Largest startup callback gap |
+| --- | ---: | ---: | ---: | ---: |
+| Cold | 50.01 | 45.66 | 33.00 ms | 1,060.7 ms |
+| Warm | 50.02 | 46.06 | 33.99 ms | 263.5 ms |
+
+All eight high-density visits exceeded at least the startup and presentation
+budgets. Trusted input delivery was 676–696 moves per 15-second interval,
+below the specified 55 moves/s dispatch budget; next-presentation proxy p95
+nevertheless ranged 26.49–33.67 ms. One cold visit had a roughly one-second main
+task, which is an outlier, not proof of a product-level cause. Only one moving
+phase contained a main-thread long task. Median trace-inclusive Commit time
+was 6,967.74 ms over a 15-second moving window, compared with 2,459.66 ms for
+FunctionCall and 1,262.84 ms for RasterTask. Inclusive timings overlap; they
+are not additive or direct hardware utilization. The evidence supports
+investigating compositing, not casually reducing animation cadence.
+
+The actual test adapter is Microsoft Basic Render Driver, not the target Intel
+UHD laptop. User ordinary-use feedback or authorized physical measurement is
+still the next highest-value gate. Preserve both verified runtime pins and the
+current Mac-approved site. Do not repeat this long hosted run absent a material
+candidate change or a concrete protocol problem.
