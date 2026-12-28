@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {staticWorldInstances,staticWorldAttributes} from '../src/engine/render/scene-v2/gpu-world-cache-shader.js';
+const stride=34,base=[0,0,100,100],slot={x:0,y:0,width:100,height:100},corr={id:'c',bounds:[10,20,30,40]},cs={x:100,y:0,width:20,height:20};
+const book={width:120,height:100,slots:new Map([['base',slot],['c',cs]])};
+const records=[{r:{id:'static'},fixed:true},{r:{id:'dynamic'},fixed:false}];
+const writeNode=(data)=>{data[7]=.1;data[9]=.9;};
+const writeInstances=([r])=>{const a=new Float32Array(r.id==='static'?68:34);a[0]=3;a[34]=7;return a;};
+const out=staticWorldInstances({rows:records,base,book,corrections:new Map([['dynamic',{group:corr}]]),packed:{},shadows:new Map(),writeInstances,writeNode,stride});
+assert.equal(out.instances,3);assert.equal(out.stride,43);assert(Math.abs(out.data[7]-.9)<1e-7&&Math.abs(out.data[9]-.1)<1e-7);
+assert.equal(out.data[42],1);assert.equal(out.data[43],7);assert.equal(out.data[85],0);assert.equal(out.data[86],3);
+assert.deepEqual(Array.from(out.data.subarray(120,129)),[10,20,30,40,100,0,20,20,2]);
+assert.deepEqual(staticWorldAttributes.at(-1),['iMode',1,42]);
+console.log('Shared static-world instance assembly preserves shadow order, framebuffer V and correction UVs.');

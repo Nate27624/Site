@@ -1,5 +1,6 @@
 import {packAtlas} from './atlas-pack.js';
 import {gpuRecordBounds} from './gpu-static-runs.js';
+import {staticWorldShaders,staticWorldAttributes,staticWorldInstances} from './gpu-world-cache-shader.js';
 const union=(a,b)=>a?[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])]:b.slice();
 const intersection=(a,b)=>{const l=Math.max(a[0],b[0]),t=Math.max(a[1],b[1]),r=Math.min(a[2],b[2]),d=Math.min(a[3],b[3]);return r>l&&d>t?[l,t,r,d]:null;};
 const area=b=>(b[2]-b[0])*(b[3]-b[1]);
@@ -61,55 +62,19 @@ export function gpuStaticWorldOracle({gl,texture,program,vao,buffer,vertex,fragm
    gl.drawArraysInstanced(gl.TRIANGLES,0,6,data.length/stride);
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,width,height);
-  const extendedVertex=vertex.replace('uniform vec2 uSize;',`uniform vec2 uSize;
-in vec4 iCorrectionRect;
-in vec4 iCorrectionSlot;
-in float iMode;
-out vec2 vWorld;
-flat out vec4 vCorrectionRect;
-flat out vec4 vCorrectionSlot;
-flat out float vMode;`).replace(' gl_Position=',' vWorld=pos;vCorrectionRect=iCorrectionRect;vCorrectionSlot=iCorrectionSlot;vMode=iMode;\n gl_Position=');
-  const extendedFragment=fragment.replace('uniform sampler2D uAtlas;',`uniform sampler2D uAtlas;
-uniform sampler2D uStaticAtlas;
-uniform vec2 uStaticSize;
-in vec2 vWorld;
-flat in vec4 vCorrectionRect;
-flat in vec4 vCorrectionSlot;
-flat in float vMode;`).replace('void main(){',`vec4 corrected(vec4 d){
- if(vMode<1.5||vWorld.x<vCorrectionRect.x||vWorld.y<vCorrectionRect.y||vWorld.x>=vCorrectionRect.z||vWorld.y>=vCorrectionRect.w)return d;
- vec2 uv=vec2(vCorrectionSlot.x+vWorld.x-vCorrectionRect.x,vCorrectionSlot.y+vCorrectionSlot.w-(vWorld.y-vCorrectionRect.y))/uStaticSize;
- vec4 f=texture(uStaticAtlas,uv);
- return vec4(f.rgb*d.a+(1.0-f.a)*d.rgb,d.a);
-}
-void main(){
- if(vMode>0.5&&vMode<1.5){color=texture(uStaticAtlas,clamp(vUv,vMin,vMax));return;}`).replace('color=shade*t.a;return;','color=corrected(shade*t.a);return;').replace('color=t*vAlpha*(vRamp.y>vRamp.x?clamp((vLocal.x-vRamp.x)/(vRamp.y-vRamp.x),0.0,1.0):1.0);','color=corrected(t*vAlpha*(vRamp.y>vRamp.x?clamp((vLocal.x-vRamp.x)/(vRamp.y-vRamp.x),0.0,1.0):1.0));');
-  prog=makeProgram(gl,extendedVertex,extendedFragment);vbo=gl.createBuffer();staticVao=gl.createVertexArray();
+  const shaders=staticWorldShaders(vertex,fragment);
+  prog=makeProgram(gl,shaders.vertex,shaders.fragment);vbo=gl.createBuffer();staticVao=gl.createVertexArray();
   if(!vbo||!staticVao)throw Error('Static world diagnostic program allocation');
-  const extStride=stride+9,instances=[];
-  const baseSlot=book.slots.get('base'),[l,t,r,bottom]=base;
-  const plate={id:'base',visible:true,w:r-l,h:bottom-t,geometry:[l,t,r,t,l,bottom],alpha:1};
-  const data=new Float32Array(stride);
-  writeNode(data,0,plate,{width:book.width,height:book.height,slots:new Map([['base',baseSlot]])});
-  // Framebuffer storage has the inverse vertical origin of DOM uploads.
-  [data[7],data[9]]=[data[9],data[7]];
-  instances.push(...data,0,0,0,0,0,0,0,0,1);
-  let dynamicInstances=0;
-  for(const n of rows){
-   const group=corrections.get(n.r.id),slot=group&&book.slots.get(group.id),parts=writeInstances([n.r],packed,shadows);
-   for(let i=n.fixed?stride:0;i<parts.length;i+=stride){
-    instances.push(...parts.subarray(i,i+stride),...(group?group.bounds:[0,0,0,0]),...(slot?[slot.x,slot.y,slot.width,slot.height]:[0,0,0,0]),group?2:0);
-    dynamicInstances++;
-   }
-  }
-  gl.useProgram(prog);gl.bindVertexArray(staticVao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(instances),gl.STATIC_DRAW);
-  for(const [name,size,offset] of [['iWorldX',4,0],['iWorldY',2,4],['iUv',4,6],['iClamp',4,10],['iLocal',4,14],['iMeta',4,18],['iRamp',2,22],['iShadow',4,24],['iParentX',4,28],['iParentY',2,32],['iCorrectionRect',4,34],['iCorrectionSlot',4,38],['iMode',1,42]]){
+  const assembled=staticWorldInstances({rows,base,book,corrections,packed,shadows,writeInstances,writeNode,stride}),extStride=assembled.stride,dynamicInstances=assembled.dynamicInstances;
+  gl.useProgram(prog);gl.bindVertexArray(staticVao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,assembled.data,gl.STATIC_DRAW);
+  for(const [name,size,offset] of staticWorldAttributes){
    const loc=gl.getAttribLocation(prog,name);if(loc<0)throw Error('Static world missing attribute '+name);
    gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,extStride*4,offset*4);gl.vertexAttribDivisor(loc,1);
   }
   gl.uniform2f(gl.getUniformLocation(prog,'uSize'),width,height);gl.uniform2f(gl.getUniformLocation(prog,'uStaticSize'),book.width,book.height);
   gl.uniform1i(gl.getUniformLocation(prog,'uAtlas'),0);gl.uniform1i(gl.getUniformLocation(prog,'uStaticAtlas'),1);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tex);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
-  gl.clear(gl.COLOR_BUFFER_BIT);const submit=performance.now();gl.drawArraysInstanced(gl.TRIANGLES,0,6,instances.length/extStride);const submitMs=performance.now()-submit;
+  gl.clear(gl.COLOR_BUFFER_BIT);const submit=performance.now();gl.drawArraysInstanced(gl.TRIANGLES,0,6,assembled.instances);const submitMs=performance.now()-submit;
   gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,b);
   if(gl.getError()!==gl.NO_ERROR)throw Error('Static world diagnostic GL error');
   let total=0,max=0,alpha=0,changed=0,above10=0,box=null;
