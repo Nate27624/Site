@@ -1,3 +1,4 @@
+import {visualHitSurface} from '../../engine/render/static-effect-hit-surface.js';
 import {preparedAlphaAt} from './source-hit-alpha.js';
 import {canvas2D} from "../../engine/render/canvas-context.js";
 import { SCENE_WIDTH,SCENE_HEIGHT } from "../../engine/core/scene-space.js";
@@ -17,7 +18,7 @@ return function onArt(id,e){
  const sy=(e.clientY-r.top)*(image.naturalHeight||image.height)/r.height;
  const x=Math.floor(sx),y=Math.floor(sy),prepared=preparedAlphaAt(id,image,x,y);
  if(prepared!==null)return prepared>70;
- hitCtx.clearRect(0,0,1,1);hitCtx.drawImage(image,x,y,1,1,0,0,1,1);
+ hitCtx.clearRect(0,0,1,1);hitCtx.drawImage(visualHitSurface(image),x,y,1,1,0,0,1,1);
  return hitCtx.getImageData(0,0,1,1).data[3]>70;
 }
 }
