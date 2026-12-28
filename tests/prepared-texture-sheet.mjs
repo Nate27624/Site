@@ -21,3 +21,7 @@ const conflicting=structuredClone(regions.map(g=>({spec:g.spec,fixedIds:g.fixedI
 conflicting[0].spec.atlas.bodies[1].rect=conflicting[0].spec.atlas.bodies[0].rect.slice();
 assert.equal(planPreparedTextureSheet(rows,conflicting),null);
 console.log('Seven immutable bodies share an exact packed rectangle, with safe membership and dimension rejection.');
+
+import {gpuFixedWorldRegion as world} from '../src/engine/render/gpu-fixed-world-region.js';
+const worldRecords=world.spec.atlas.bodies.map(({id,rect:[x,y,w,h]})=>({id:'world-'+id,definition:{id},w,h,visible:true,registered:true,revision:5}));
+assert.equal(planPreparedTextureSheet(worldRecords,[world]).entries.size,19);

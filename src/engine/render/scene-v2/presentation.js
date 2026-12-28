@@ -103,7 +103,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
    if(earlyContext){const {target,gl}=earlyContext;earlyContext=null;canvas=makeCanvas(target);accelerated=gl.isContextLost()?null:gl;setupPhases.probeMs=earlyProbeMs;}
    else{canvas??=makeCanvas();accelerated=sceneGpuContext(canvas,profile);setupPhases.probeMs=performance.now()-probeStart;}
    if(!accelerated){fail('Accelerated WebGL2 context unavailable');return;}
-   if(profile.gpuPreparedSheet&&!preparedSheet)preparedSheet=requestPreparedTextureSheet();
+   if(profile.gpuPreparedSheet&&!preparedSheet)preparedSheet=requestPreparedTextureSheet(profile.gpuPreparedWorld);
   }
   if(profile.splitSharpSetup&&accelerated){
    // Keep the native picture and pointer available between independent
@@ -204,7 +204,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
  if(earlyStaticProbe&&!document.hidden){
   earlyProbeAt=performance.now();const target=document.createElement('canvas');target.width=target.height=1;
   const gl=sceneGpuContext(target,profile);earlyProbeMs=performance.now()-earlyProbeAt;
-  if(gl){earlyContext={target,gl};if(profile.gpuPreparedSheet)preparedSheet=requestPreparedTextureSheet();}else fail('Accelerated WebGL2 context unavailable (early atlas)');
+  if(gl){earlyContext={target,gl};if(profile.gpuPreparedSheet)preparedSheet=requestPreparedTextureSheet(profile.gpuPreparedWorld);}else fail('Accelerated WebGL2 context unavailable (early atlas)');
  }
  if(profile.gpuPreparedSheet&&runtimeOptions.debug==='1'){stage.sceneV2PreparedSheetProof=()=>backend?.preparedSheetProof?.()??null;stage.sceneV2PreparedFramebufferProof=()=>backend?.preparedFramebufferProof?.()??null;}
  onSceneFrameComplete(frame);

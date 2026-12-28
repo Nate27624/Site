@@ -16,6 +16,7 @@ from prepared_cutout_integrity import verify_prepared_cutouts
 from workshop_static_effect_integrity import verify_workshop_static_effects
 from study_static_effect_integrity import verify_study_static_effects
 from static_body_atlas_integrity import verify_static_body_atlases
+from pack_gpu_fixed_world import verify as verify_gpu_fixed_world
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -35,6 +36,7 @@ def build(output):
     verify_workshop_static_effects(ROOT)
     verify_study_static_effects(ROOT)
     verify_static_body_atlases(ROOT)
+    verify_gpu_fixed_world(ROOT)
     output = output.resolve()
     if output == ROOT or output in ROOT.parents:
         raise ValueError("Refusing to use the repository or an ancestor as output")

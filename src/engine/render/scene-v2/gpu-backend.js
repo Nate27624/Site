@@ -234,11 +234,13 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
   gl.clearColor(0,0,0,0);
   if(gl.getError()!==gl.NO_ERROR)throw Error('GL atlas initialization');setupPhases.bindingsMs=performance.now()-bindingsStart;
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();onLost();});
-  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedInstances(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,instanceCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null,rasterResizes=0,sourceResizes=0,rebuildReason=null,sharedUploads=0,sharedBodyUploadsAvoided=0;
+  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedInstances(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,instanceCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null,rasterResizes=0,sourceResizes=0,rebuildReason=null,sharedUploads=0,sharedBodyUploadsAvoided=0,sharedUploadMs=0,primeUploads=0;
   if(sheet){
+   const sheetStart=performance.now();
    const slot=packed.slots.get(sheet.id);
    gl.texSubImage2D(gl.TEXTURE_2D,0,slot.x,slot.y,gl.RGBA,gl.UNSIGNED_BYTE,sharedImage);
    if(gl.getError()!==gl.NO_ERROR)throw Error('Prepared fixed texture sheet upload');
+   sharedUploadMs=performance.now()-sheetStart;
    sharedUploads=1;for(const [key,{record,revision}] of sheet.entries)if(record.revision===revision){revisions.set(key,revision);sharedBodyUploadsAvoided++;}
   }
   function upload(r,dirty=null){
@@ -299,7 +301,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     // spread the texture work across normal animation frames.
     const start=performance.now();let count=0;
     while(primed<initialRecords.length&&count<6){
-     if(upload(initialRecords[primed++]))count++;
+     if(upload(initialRecords[primed++])){count++;primeUploads++;}
      if(count&&performance.now()-start>=2)break;
     }
     return primed===initialRecords.length;
@@ -360,7 +362,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     gl.bindTexture(gl.TEXTURE_2D,tex);
     rasterResizes++;return true;
    },
-   retainedStats:()=>({rasterResizes,sourceResizes,sharedUploads,sharedBodyUploadsAvoided,sharedPixels:sheet?sheet.width*sheet.height:0,vertexBytes,vertexAllocations,vertexUpdates,vertices:instanceCount*6,instances:instanceCount,geometryFormat:'instanced-quads',partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
+   retainedStats:()=>({rasterResizes,sourceResizes,sharedUploads,sharedBodyUploadsAvoided,sharedUploadMs,primeUploads,sharedPixels:sheet?sheet.width*sheet.height:0,vertexBytes,vertexAllocations,vertexUpdates,vertices:instanceCount*6,instances:instanceCount,geometryFormat:'instanced-quads',partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
    render(){
     if(gl.isContextLost())throw Error('GL context lost');
     gl.bindTexture(gl.TEXTURE_2D,tex);let uploads=0,uploadPixels=0;

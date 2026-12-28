@@ -1,5 +1,6 @@
 import {assetUrl} from '../../../app/asset-url.js';
 import {extraFixedBodyRegions} from '../extra-fixed-body-regions.js';
+import {gpuFixedWorldRegion} from '../gpu-fixed-world-region.js';
 
 // A shared immutable bitmap can occupy one packed GPU atlas rectangle.
 // Each existing painter node keeps its own geometry, order, hit source and
@@ -43,14 +44,15 @@ export function mapPreparedTextureSheet(packed,plan){
  }
  return true;
 }
-export function requestPreparedTextureSheet(){
+export function requestPreparedTextureSheet(world=false){
  let image=null,failed=null;
- const [width,height]=extraFixedBodyRegions[0].spec.atlas.size,url=extraFixedBodyRegions[0].spec.atlas.url;
+ const regions=world?[gpuFixedWorldRegion]:extraFixedBodyRegions;
+ const [width,height]=regions[0].spec.atlas.size,url=regions[0].spec.atlas.url;
  const source=new Image();
  source.src=assetUrl(url);
  source.decode().then(()=>{
   if(source.naturalWidth!==width||source.naturalHeight!==height)throw Error('Prepared fixed texture dimensions');
   image=source;
  }).catch(error=>{failed=String(error)});
- return {get ready(){return image;},get error(){return failed;},regions:extraFixedBodyRegions};
+ return {get ready(){return image;},get error(){return failed;},regions};
 }
