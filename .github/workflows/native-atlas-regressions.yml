@@ -2,7 +2,7 @@ name: Exact staged native atlas-view interaction regression gate
 on:
   workflow_dispatch:
   push:
-    branches: [performance/native-atlas-regressions]
+    branches: [performance/native-engine-guard-release]
 permissions:
   contents: read
 jobs:
