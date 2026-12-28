@@ -34,6 +34,7 @@ export async function initializeKitchen(){
  const lazy=!!rig.deferredStats;let bistroReady=!lazy;
  if(lazy)im.parentElement.kitchenDeferredStats=rig.deferredStats;
  const directCount=rig.directPreparedCount??0;
+ if(earlyOption)ownerStage.kitchenEarlyPrepared={selected:earlyNative,decoded:directCount,expected:rig.directPreparedExpected??0,preparation:rig.preparation};
  im.parentElement.dataset.kitchenPreparation=rig.preparation;
  performance.mark('realm-kitchen-rig-ready');
  registerVisualSurface(rig.base);rig.base.dataset.visualSource='legacy-backing';
@@ -121,7 +122,7 @@ export async function initializeKitchen(){
   const observer=new MutationObserver(settleFallback);observer.observe(stage,{attributes:true,attributeFilter:['data-scene-v2']});settleFallback();
  }else if(rasterScale===1&&!canvasPresentation){
   stage.dataset.kitchenPresentation='settling';
-  settleKitchenArtwork(window.kitchenRig,{defer:presentationMode==='idle'||directPresentation}).then(complete=>markPresentation(complete?'settled':'partial')).catch(()=>markPresentation('fallback'));
+  settleKitchenArtwork(window.kitchenRig,{defer:presentationMode==='idle'||directPresentation||earlyOption}).then(complete=>markPresentation(complete?'settled':'partial')).catch(()=>markPresentation('fallback'));
  }else markPresentation('canvas');
 }
 // These older kitchen pieces already have fixed painted pixels: their

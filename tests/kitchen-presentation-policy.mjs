@@ -16,3 +16,21 @@ assert(shouldSettleGpuKitchenFallback('native-fallback','Accelerated WebGL2 cont
 console.log('Only the opt-in retained GPU presentation skips unnecessary native image conversions; permanent failure restores idle settling.');
 
 assert(shouldSettleGpuKitchenFallback('native-static',null));
+
+// A one-shot connection failure or interrupted body read is recoverable,
+// while a missing immutable version is not retried indefinitely.
+const {readPreparedKitchenAsset}=await import('../src/rooms/kitchen/kitchen-prepared-presentation.js');
+const originalFetch=globalThis.fetch;const urls=[];
+try{
+ let n=0;
+ globalThis.fetch=async(url,opts)=>{urls.push([url,opts.priority]);if(++n===1)throw Error('Transient network');return {ok:true,json:async()=>({version:1})}};
+ assert.deepEqual(await readPreparedKitchenAsset('layered/test.json',r=>r.json()),{version:1});
+ assert.equal(n,2);assert.deepEqual(urls[0],urls[1]);
+ n=0;globalThis.fetch=async()=>{n++;return {ok:false,status:404}};
+ assert.equal(await readPreparedKitchenAsset('layered/test.json',r=>r.json()),null);assert.equal(n,1);
+ n=0;globalThis.fetch=async()=>{n++;return {ok:true,json:async()=>{if(n===1)throw Error('Interrupted read');return {ok:true}}}};
+ assert.deepEqual(await readPreparedKitchenAsset('layered/test.json',r=>r.json()),{ok:true});assert.equal(n,2);
+ n=0;globalThis.fetch=async()=>{n++;throw Error('Permanent failure')};
+ await assert.rejects(readPreparedKitchenAsset('layered/test.json',r=>r.json()),/Permanent failure/);assert.equal(n,2);
+}finally{globalThis.fetch=originalFetch;}
+console.log('Prepared kitchen data retries one transient transfer; terminal errors remain bounded.');

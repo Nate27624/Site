@@ -1,17 +1,34 @@
 import {assetUrl} from '../../app/asset-url.js';
 
+// Retain the one authored asset URL and allow a single retry on transient
+// transport/body-read failure. Semantic validation
+// stays separate: corrupt shapes, dimensions or manifests still fall back.
+export async function readPreparedKitchenAsset(name,read,{priority='low'}={}){
+ const url=assetUrl(name);
+ for(let attempt=1;attempt<=2;attempt++){
+  try{
+   const response=await fetch(url,{priority});
+   if(!response.ok){
+    if(response.status<500&&response.status!==408&&response.status!==429)return null;
+    throw Error('Prepared kitchen response '+response.status);
+   }
+   return await read(response);
+  }catch(error){
+   if(attempt===2)throw error;
+   await new Promise(resolve=>setTimeout(resolve,80));
+  }
+ }
+}
 // The prepared rig already owns exact native source canvases. This optional,
 // post-ready pack supplies identical individual PNGs for the retained visible
 // pieces without running dozens of canvas encoders while the world is open.
 export async function loadKitchenPresentationPack(parts){
  try{
-  const [meta,pack]=await Promise.all([
-   fetch(assetUrl('layered/kitchen-present.json'),{priority:'low'}),
-   fetch(assetUrl('layered/kitchen-present.pack'),{priority:'low'})
+  const [manifest,buffer]=await Promise.all([
+   readPreparedKitchenAsset('layered/kitchen-present.json',r=>r.json()),
+   readPreparedKitchenAsset('layered/kitchen-present.pack',r=>r.arrayBuffer())
   ]);
-  if(!meta.ok||!pack.ok)return null;
-  const [manifest,buffer]=await Promise.all([meta.json(),pack.arrayBuffer()]);
-  if(manifest.version!==1||!manifest.entries||!buffer.byteLength)return null;
+  if(manifest?.version!==1||!manifest.entries||!buffer?.byteLength)return null;
   const originals=new Map(parts.map(p=>[p.id,p])),entries=new Map();
   for(const [id,tile] of Object.entries(manifest.entries)){
    const p=originals.get(id);
