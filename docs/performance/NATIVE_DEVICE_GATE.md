@@ -7,13 +7,20 @@ debug overlay, no forced GL and no freeze. It verifies 52 source owners, 35
 prepared kitchen PNGs, five installed regions and 39 atlas views at desktop
 width, original surfaces below 900px, and no duplicate GPU graph.
 
-Use the exact immutable runtime 54121962511c from the documented candidate.
+Use either exact immutable runtime 54121962511c (dual-platform lead) or
+66848c480d9c (recovery candidate). The runner rejects a mismatched revision
+or JavaScript/CSS hash before opening a browser, and checks consistent
+browser and adapter signatures across independent sessions.
 Build locally with the normal build entry point. When a suitable authorized
 physical device is available, an engineering operator runs the following
 automated comparison-free qualification (not a demand that Nate re-profile):
 
-    python tools/native_device_gate.py --root candidate-site --out native-win.json
-    python tools/native_device_gate.py --root candidate-site --out native-mac.json --narrow
+    python tools/native_device_gate.py --root candidate-site --expected-revision 66848c480d9c --out native-win.json --require-pass
+    python tools/native_device_gate.py --root candidate-site --expected-revision 66848c480d9c --out native-mac.json --narrow --require-pass
+
+Replace the expected revision if testing the original lead. A failing technical
+check is nonzero with --require-pass; a successful technical gate still does not
+certify the physical device.
 
 Four fresh browser profiles, each cold/warm, 15 seconds parked then 15 seconds
 trusted motion. Actual foreground stable Chrome is used without forced GPU or
