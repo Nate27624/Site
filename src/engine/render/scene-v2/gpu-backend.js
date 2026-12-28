@@ -156,9 +156,9 @@ export function createRetainedInstances(graph,packed){
 // Probe accelerated capability before discovering hundreds of native
 // elements or constructing any optional retained texture. The exact same
 // context is subsequently used by the atlas; there is no extra GPU canvas.
-export function sceneGpuContext(canvas,{sharpGpu=false,allowSoftwareGpu=false}={}){
+export function sceneGpuContext(canvas,{sharpGpu=false,allowSoftwareGpu=false,gpuDamageDirect=false}={}){
  try{
-  const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false,failIfMajorPerformanceCaveat:sharpGpu&&!allowSoftwareGpu});
+  const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:gpuDamageDirect,preserveDrawingBuffer:gpuDamageDirect,failIfMajorPerformanceCaveat:sharpGpu&&!allowSoftwareGpu});
   if(!gl)return null;
   if(sharpGpu&&!allowSoftwareGpu){
    const info=gl.getExtension('WEBGL_debug_renderer_info');
@@ -168,9 +168,9 @@ export function sceneGpuContext(canvas,{sharpGpu=false,allowSoftwareGpu=false}={
   return gl;
  }catch{return null;}
 }
-export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false,cropImmutableAlpha=false,gpuDamage=false}={},providedContext=null){
+export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false,cropImmutableAlpha=false,gpuDamage=false,gpuDamageDirect=false}={},providedContext=null){
  const init=performance.now(),setupPhases={inventoryMs:0,packingMs:0,programMs:0,textureMs:0,bindingsMs:0};
- const gl=providedContext??sceneGpuContext(canvas,{sharpGpu,allowSoftwareGpu});
+ const gl=providedContext??sceneGpuContext(canvas,{sharpGpu,allowSoftwareGpu,gpuDamageDirect});
  if(!gl)return null;
  let prog,tex,buffer,vao,scratch=null,scratchPen=null,damagePlane=null,damageTracker=null;
  const dispose=()=>{
@@ -224,7 +224,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
   gl.clearColor(0,0,0,0);
   if(gl.getError()!==gl.NO_ERROR)throw Error('GL atlas initialization');setupPhases.bindingsMs=performance.now()-bindingsStart;
   if(gpuDamage&&sharpGpu&&registry.retained){
-   const started=performance.now();damagePlane=createGpuDamagePlane(gl,canvas.width,canvas.height);
+   const started=performance.now();damagePlane=createGpuDamagePlane(gl,canvas.width,canvas.height,{direct:gpuDamageDirect});
    damageTracker=createGpuWorldDamageTracker(canvas.width,canvas.height);setupPhases.damageTargetMs=performance.now()-started;
    gl.bindTexture(gl.TEXTURE_2D,tex);
   }

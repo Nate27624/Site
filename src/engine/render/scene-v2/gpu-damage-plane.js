@@ -21,7 +21,7 @@ function compile(gl,type,code){
  if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)){const why=gl.getShaderInfoLog(sh);gl.deleteShader(sh);throw Error(why);}
  return sh;
 }
-export function createGpuDamagePlane(gl,width,height){
+export function createGpuDamagePlane(gl,width,height,{direct=false}={}){
  let color=null,stencil=null,framebuffer=null,program=null,buffer=null,vao=null;
  let frames=0,fullFrames=0,partialFrames=0,emptyFrames=0,dirtyPixels=0,maskDraws=0,blits=0,lastPlan=null;
  function dispose(){
@@ -29,6 +29,10 @@ export function createGpuDamagePlane(gl,width,height){
   if(color)gl.deleteTexture(color);if(program)gl.deleteProgram(program);if(buffer)gl.deleteBuffer(buffer);if(vao)gl.deleteVertexArray(vao);
  }
  try{
+  if(direct){
+   const attrs=gl.getContextAttributes();
+   if(!attrs?.preserveDrawingBuffer||!attrs?.stencil)throw Error('Retained default GPU drawing buffer unavailable');
+  }else{
   color=gl.createTexture();stencil=gl.createRenderbuffer();framebuffer=gl.createFramebuffer();
   if(!color||!stencil||!framebuffer)throw Error('GPU damage framebuffer allocation');
   gl.bindTexture(gl.TEXTURE_2D,color);
@@ -39,6 +43,7 @@ export function createGpuDamagePlane(gl,width,height){
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,color,0);
   gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.STENCIL_ATTACHMENT,gl.RENDERBUFFER,stencil);
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('GPU damage framebuffer incomplete');
+  }
   const v=compile(gl,gl.VERTEX_SHADER,vertex),f=compile(gl,gl.FRAGMENT_SHADER,fragment);
   program=gl.createProgram();if(!program)throw Error('GPU damage program allocation');
   gl.attachShader(program,v);gl.attachShader(program,f);gl.linkProgram(program);gl.deleteShader(v);gl.deleteShader(f);
@@ -72,9 +77,11 @@ export function createGpuDamagePlane(gl,width,height){
  }
  function present(){
   gl.disable(gl.STENCIL_TEST);gl.stencilMask(0xff);
-  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);
-  gl.blitFramebuffer(0,0,width,height,0,0,width,height,gl.COLOR_BUFFER_BIT,gl.NEAREST);blits++;
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  if(!direct){
+   gl.bindFramebuffer(gl.READ_FRAMEBUFFER,framebuffer);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);
+   gl.blitFramebuffer(0,0,width,height,0,0,width,height,gl.COLOR_BUFFER_BIT,gl.NEAREST);blits++;
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  }
  }
  function oracle(drawWorld){
   // Diagnostic only: compare retained damage result with the exact same
@@ -89,5 +96,5 @@ export function createGpuDamagePlane(gl,width,height){
   const error=gl.getError();present();
   return {mismatched,max,mean:total/a.length,pixels:width*height,box:mismatched?[l,t,r,d]:null,error};
  }
- return {begin,present,oracle,dispose,stats:()=>({frames,fullFrames,partialFrames,emptyFrames,dirtyPixels,maskDraws,blits,width,height,lastPlan})};
+ return {begin,present,oracle,dispose,stats:()=>({mode:direct?'retained-default':'retained-fbo',frames,fullFrames,partialFrames,emptyFrames,dirtyPixels,maskDraws,blits,width,height,lastPlan})};
 }
