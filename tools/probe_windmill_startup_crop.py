@@ -63,7 +63,7 @@ def visit(b,shape,w,h,dpr,mode,i):
 try:
  with sync_playwright() as pw:
   b=pw.chromium.launch(channel='chrome');R['chrome']=b.version
-  proof=b.new_page();proof.goto(f'http://127.0.0.1:{SRC.server_port}/assets/layered/realm-concept.webp')
+  proof=b.new_page();proof.goto(f'http://127.0.0.1:{SRC.server_port}/tests/')
   R['pixelProof']=proof.evaluate(PROOF);save();proof.close()
   assert all(x['changed']==0 for x in R['pixelProof']['tiles']+R['pixelProof']['poses']),R['pixelProof']
   for shape,w,h,dpr in [('high',1536,791,2.5),('compact',1280,720,2)]:
