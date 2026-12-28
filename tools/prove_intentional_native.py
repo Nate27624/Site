@@ -6,19 +6,19 @@ from playwright.sync_api import sync_playwright,expect
 from check_native_bistro_fidelity import GATE,diff
 from renderer_acceptance import artifact,server_for
 from benchmark_scene import INIT,trusted_window,stats as frame_stats,startup_check
-p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--accelerated',action='store_true');p.add_argument('--gpu-lab',action='store_true');a=p.parse_args();gpu=a.accelerated or a.gpu_lab;a.out.mkdir(parents=True,exist_ok=True)
+p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--accelerated',action='store_true');p.add_argument('--gpu-lab',action='store_true');p.add_argument('--plate-cap',action='store_true');a=p.parse_args();gpu=a.accelerated or a.gpu_lab;a.out.mkdir(parents=True,exist_ok=True)
 info=artifact(a.root);assert not gpu,'Native-route comparison runs without selecting a GPU'
 server=server_for(a.root.resolve());result={'artifact':info,'physicalDeviceVerified':False,'acceleratedHost':a.accelerated,'gpuLab':a.gpu_lab,'samples':[]}
 query='view=full&render=light&input=frame&kitchenMasonry=baked&canvas2d=scene&kitchenComposite=flat&surface=offline-static-effects&measure=static-atlas-early-world&kitchenPresent=early-native-source&debug=1'
 def state(page):
- return page.evaluate("""()=>{const s=document.querySelector('#layered-stage'),k=document.querySelector('#kitchen-sprites'),m=document.querySelector('#layered-desk-monitor-ink');return {mode:s.dataset.sceneV2,scene:s.sceneV2Stats(),furniture:s.furnitureLoadStats(),atlas:s.staticEffectCoordinatorStats?.(),plates:k?.staticPlateStats?.()??null,early:s.kitchenPresentationProgress,monitor:m?.monitorPatchStats?.()??null,resources:performance.getEntriesByType('resource').filter(e=>/static-body-atlas|kitchen-present.pack/.test(e.name)).map(e=>e.name),marks:Object.fromEntries(performance.getEntriesByType('mark').map(e=>[e.name,e.startTime]))}}""")
+ return page.evaluate("""()=>{const s=document.querySelector('#layered-stage'),k=document.querySelector('#kitchen-sprites'),m=document.querySelector('#layered-desk-monitor-ink'),bases=[...s.querySelectorAll('canvas[id^=offline-][id$=static-base]')];return {basePixels:bases.reduce((n,c)=>n+c.width*c.height,0),baseSizes:bases.map(c=>[c.id,c.width,c.height]),mode:s.dataset.sceneV2,scene:s.sceneV2Stats(),furniture:s.furnitureLoadStats(),atlas:s.staticEffectCoordinatorStats?.(),plates:k?.staticPlateStats?.()??null,early:s.kitchenPresentationProgress,monitor:m?.monitorPatchStats?.()??null,resources:performance.getEntriesByType('resource').filter(e=>/static-body-atlas|kitchen-present.pack/.test(e.name)).map(e=>e.name),marks:Object.fromEntries(performance.getEntriesByType('mark').map(e=>[e.name,e.startTime]))}}""")
 def run(browser,shape,w,h,dpr,mode):
  page=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr);page.add_init_script(GATE);page.add_init_script('('+INIT+')()');errors=[];console=[];failed=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:console.append(e.text) if e.type=='error' else None);page.on('requestfailed',lambda r:failed.append({'url':r.url,'failure':r.failure}));row={'shape':shape,'mode':mode,'errors':errors,'consoleErrors':console,'failedRequests':failed}
  try:
   # Count all WebGL requests; prohibit them only for the control so a
   # hardware-capable runner still tests the same terminal fallback route.
-  page.add_init_script("(()=>{window.realmGlAttempts=0;const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...args){if(kind==='webgl2'||kind==='webgl'){window.realmGlAttempts++;if("+str(mode=='original').lower()+")return null;}return original.call(this,kind,...args);}})()")
-  batch='scene-v2-static-native' if mode=='candidate' else 'scene-v2-sharp-gpu-static-balanced'
+  page.add_init_script("(()=>{window.realmGlAttempts=0;const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...args){if(kind==='webgl2'||kind==='webgl'){window.realmGlAttempts++;if("+str(mode=='original' and not a.plate_cap).lower()+")return null;}return original.call(this,kind,...args);}})()")
+  batch=('scene-v2-static-native-capped' if mode=='candidate' else 'scene-v2-static-native') if a.plate_cap else ('scene-v2-static-native' if mode=='candidate' else 'scene-v2-sharp-gpu-static-balanced')
   page.goto(f'http://127.0.0.1:{server.server_port}/?{query}&batch={batch}',wait_until='domcontentloaded',timeout=120000)
   stage=page.locator('#layered-stage')
   if gpu:
@@ -28,12 +28,12 @@ def run(browser,shape,w,h,dpr,mode):
 
   row['ready']=state(page);row['startup']=startup_check(page)
   row['glAttemptsAtReady']=page.evaluate('window.realmGlAttempts')
-  if mode=='candidate':
+  if mode=='candidate' or a.plate_cap:
    assert row['ready']['mode']=='native-static' and row['ready']['scene']['nativeSelected'] and row['ready']['scene']['failure'] is None and row['ready']['scene']['graphPrepares']==0 and row['glAttemptsAtReady']==0,row['ready']
   else:
    assert row['ready']['mode']=='native-fallback' and row['ready']['scene']['failure'] and row['glAttemptsAtReady']>0,row['ready']
   assert all(f['status']=='ready' for f in row['ready']['furniture'].values())
-  if mode=='candidate':
+  if mode=='candidate' or a.plate_cap:
    if gpu:
     assert row['ready']['monitor']['active'] and not row['ready']['resources'] and not row['ready']['plates']
    else:
@@ -42,7 +42,7 @@ def run(browser,shape,w,h,dpr,mode):
    r=stage.bounding_box();return r['x']+r['width']*x/1344,r['y']+r['height']*y/756
   page.mouse.move(*point(610,410));page.wait_for_function("!document.querySelector('#layered-player').hidden")
   m=trusted_window(page,4500);row['moving']=frame_stats(m['gaps'],m['elapsed']);row['afterMovement']=state(page)
-  if mode=='candidate' and not gpu:
+  if (mode=='candidate' or a.plate_cap) and not gpu:
    assert not row['afterMovement']['plates']
   host=page.locator('#daily-deep-dive');t=host.locator('.trigger').bounding_box();page.mouse.move(t['x']+t['width']/2,t['y']+t['height']/2);expect(host.locator('dialog')).to_be_visible(timeout=15000)
   page.mouse.move(*point(1020,550));expect(host.locator('dialog')).to_be_hidden(timeout=15000)
@@ -56,7 +56,7 @@ def run(browser,shape,w,h,dpr,mode):
   page.wait_for_function("Math.abs(parseFloat(document.querySelector('[data-kitchen-part=hanging-pan-0]').style.rotate))>2",timeout=10000)
   anchor=stage.evaluate('s=>s.kitchenStoolSeat(0)');page.mouse.click(*point(anchor['x'],anchor['y']));expect(stage.locator('#layered-player')).to_have_attribute('data-seat','seated',timeout=15000)
   page.mouse.move(*point(800,580));expect(stage.locator('#layered-player')).not_to_have_attribute('data-seat','seated',timeout=15000)
-  if mode=='candidate':
+  if mode=='candidate' or a.plate_cap:
    if gpu:
     assert page.evaluate("document.querySelector('#layered-desk-monitor-ink').monitorPatchProof().max")<=4
     row['shadowProofs']=[]
@@ -98,13 +98,13 @@ def run(browser,shape,w,h,dpr,mode):
    # Preserve actual full captures and an amplified difference for a real
    # visual diagnosis on any over-budget combined restore.
    if not gpu and row['nativeRestore']['mean']>=.25:
-    x.save(a.out/f'{shape}-combined.png');y.save(a.out/f'{shape}-restored.png')
+    x.save(a.out/f'{shape}-{mode}-{len(result["samples"])}-combined.png');y.save(a.out/f'{shape}-{mode}-{len(result["samples"])}-restored.png')
     from PIL import ImageChops,ImageEnhance
-    ImageEnhance.Brightness(ImageChops.difference(x,y)).enhance(3).save(a.out/f'{shape}-diff.png')
+    ImageEnhance.Brightness(ImageChops.difference(x,y)).enhance(3).save(a.out/f'{shape}-{mode}-{len(result["samples"])}-diff.png')
    if not gpu:assert row['nativeRestore']['mean']<.25 and row['nativeRestore']['fractionAbove10']<.005,row['nativeRestore']
    row['afterRestore']=state(page);page.evaluate("window.freezeAuthoredFrame=false")
   row['glAttemptsEnd']=page.evaluate('window.realmGlAttempts')
-  if mode=='candidate':
+  if mode=='candidate' or a.plate_cap:
    assert row['glAttemptsEnd']==0 and not page.locator('#realm-v2-scene').count(),row
   assert not errors,errors;row['valid']=True
  except Exception as e:
@@ -117,7 +117,7 @@ try:
  with sync_playwright() as pw:
   b=pw.chromium.launch(channel='chrome');result['gpu']=b.new_browser_cdp_session().send('SystemInfo.getInfo').get('gpu',{})
   for shape,w,h,dpr in [('windows',1536,791,2.5),('compact',1280,720,2)]:
-   for mode in (['original','candidate'] if shape=='windows' else ['candidate','original']):run(b,shape,w,h,dpr,mode)
+   for mode in (['original','candidate','candidate','original'] if a.plate_cap and shape=='windows' else ['original','candidate'] if shape=='windows' else ['candidate','original']):run(b,shape,w,h,dpr,mode)
   b.close()
 finally:server.shutdown();server.server_close()
-assert len(result['samples'])==4 and all(s['valid'] for s in result['samples']),[(s['shape'],s['mode'],s['valid']) for s in result['samples']]
+assert len(result['samples'])==(6 if a.plate_cap else 4) and all(s['valid'] for s in result['samples']),[(s['shape'],s['mode'],s['valid']) for s in result['samples']]

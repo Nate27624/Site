@@ -126,8 +126,13 @@ function createStaticEffectRegion(stage,descriptor){
   corrections++;correctedPixels+=c.width*c.height;draws++;
  }
  function installDirect(s,rs,l,t,r,b,min,earlyInstall){
-  if(sceneV2Profile(runtimeOptions.batch)?.staticPixelAligned)[l,t,r,b]=physicalPlateBounds([l,t,r,b],devicePixelRatio);
-  const base=document.createElement('canvas');base.width=Math.round((r-l)*devicePixelRatio);base.height=Math.round((b-t)*devicePixelRatio);
+  const profile=sceneV2Profile(runtimeOptions.batch);
+  if(profile?.staticPixelAligned)[l,t,r,b]=physicalPlateBounds([l,t,r,b],devicePixelRatio);
+  // Final bounds remain physically aligned. A bounded backing is an
+  // opt-in quality/performance experiment only, never a density change to
+  // authored sources, dynamic effects or hit-test coordinates.
+  const backingDpr=Math.min(devicePixelRatio,profile?.staticPlateMaxDpr??Infinity);
+  const base=document.createElement('canvas');base.width=Math.round((r-l)*backingDpr);base.height=Math.round((b-t)*backingDpr);
   if(!base.width||!base.height||base.width*base.height>2000000)return false;
   const g=base.getContext('2d');if(!g)return false;
   const sx=base.width/(r-l),sy=base.height/(b-t);

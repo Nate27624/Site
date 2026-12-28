@@ -20,6 +20,8 @@ const profiles=Object.freeze({
  // Intentional static native route: same artwork, hit targets and clocks,
  // no WebGL probe, source-registry traversal, or second scene texture atlas.
  'scene-v2-static-native':{...composite,backend:'native',nativeStatic:true,staticPixelAligned:true},
+ // Experimental: cap only immutable region backing pixels, leaving authored moving ink and hit shapes untouched.
+ 'scene-v2-static-native-capped':{...composite,backend:'native',nativeStatic:true,staticPixelAligned:true,staticPlateMaxDpr:2},
  'scene-v2-sharp-gpu-static-balanced':{...composite,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true},
  'scene-v2-sharp-gpu-static-balanced-lab':{...compositeLab,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true},
  'scene-v2-sharp-gpu-static-world':{...composite,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true,gpuLiveStaticWorld:true,retainedGatewayIvy:true},
