@@ -40,3 +40,17 @@ assert.deepEqual(tiled.map(j=>j.slot),[{x:50,y:66,width:10,height:4},{x:50,y:62,
 assert.deepEqual(tiled.map(j=>j.bounds),[[2,3,12,7],[2,7,12,11],[2,11,12,13]]);
 console.log('Tiled atlas preserves bottom-up framebuffer slot placement with bounded submissions.');
 console.log('Live GPU cache waits for fences, preserves original bindings, promotes only complete atlas and falls back synchronously on mutation.');
+
+// The integration must compile the extended shader instead of silently
+// linking a second copy of the original program, which has no cache attrs.
+const {createSceneProgram}=await import('../src/engine/render/scene-v2/gpu-backend.js');
+const supplied=[];
+const fakeGL={VERTEX_SHADER:1,FRAGMENT_SHADER:2,COMPILE_STATUS:3,LINK_STATUS:4,
+ createShader:type=>({type}),shaderSource:(s,text)=>supplied.push([s.type,text]),compileShader:noop,getShaderParameter:()=>true,createProgram:item,attachShader:noop,linkProgram:noop,deleteShader:noop,getProgramParameter:()=>true};
+createSceneProgram(fakeGL,'custom-cache-vertex','custom-cache-fragment');
+assert.deepEqual(supplied,[[1,'custom-cache-vertex'],[2,'custom-cache-fragment']]);
+const failure=createGpuWorldLiveCache({gl,sourceTexture,sourceProgram,sourceVao,sourceBuffer,vertex:'',fragment:'',makeProgram:()=>{throw Error('injected compilation failure');},packed:{},writeInstances,writeNode,stride:34});
+for(let i=0;i<40;i++){dynamic.geometryRevision++;assert(!failure.render(records,shadows,100,100,0,i*100));}
+assert(failure.stats().disabled);assert.match(failure.stats().lastFailure,/injected compilation failure/);
+failure.dispose();
+console.log('Extended shader source is honored; failed cache initialization reports reason and keeps original.');

@@ -79,8 +79,8 @@ function shader(gl,type,src){
  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const message=gl.getShaderInfoLog(s);gl.deleteShader(s);throw Error(message||'GL shader compilation');}
  return s;
 }
-function program(gl){
- const v=shader(gl,gl.VERTEX_SHADER,vertex),f=shader(gl,gl.FRAGMENT_SHADER,fragment),p=gl.createProgram();
+export function createSceneProgram(gl,vsrc=vertex,fsrc=fragment){
+ const v=shader(gl,gl.VERTEX_SHADER,vsrc),f=shader(gl,gl.FRAGMENT_SHADER,fsrc),p=gl.createProgram();
  if(!p)throw Error('GL program allocation');
  gl.attachShader(p,v);gl.attachShader(p,f);gl.linkProgram(p);gl.deleteShader(v);gl.deleteShader(f);
  if(!gl.getProgramParameter(p,gl.LINK_STATUS)){const message=gl.getProgramInfoLog(p);gl.deleteProgram(p);throw Error(message||'GL program link');}
@@ -215,7 +215,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
    const slot=packed.slots.get(key);if(size.crop)slot.crop=size.crop;
    if(size.contentHeight){slot.capacityHeight=slot.height;slot.width=size.contentWidth;slot.height=size.contentHeight;}
   }
-  const programStart=performance.now();prog=program(gl);setupPhases.programMs=performance.now()-programStart;
+  const programStart=performance.now();prog=createSceneProgram(gl);setupPhases.programMs=performance.now()-programStart;
   const textureStart=performance.now();tex=gl.createTexture();buffer=gl.createBuffer();vao=gl.createVertexArray();
   if(!tex||!buffer||!vao)throw Error('GL resource allocation');
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
@@ -296,7 +296,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);instanceCount=data.length/sceneInstanceStride;geometry=nextGeometry;vertexBytes+=data.byteLength;vertexAllocations++;
    }
   }
-  if(gpuLiveStaticWorld&&retained)liveCache=createGpuWorldLiveCache({gl,sourceTexture:tex,sourceProgram:prog,sourceVao:vao,sourceBuffer:buffer,vertex,fragment,makeProgram:program,packed,writeInstances:sceneAtlasInstances,writeNode:(data,offset,r,atlas,shadow)=>writeSceneNodeInstances(data,offset,r,atlas,shadow,gpuShadowCrop),stride:sceneInstanceStride});
+  if(gpuLiveStaticWorld&&retained)liveCache=createGpuWorldLiveCache({gl,sourceTexture:tex,sourceProgram:prog,sourceVao:vao,sourceBuffer:buffer,vertex,fragment,makeProgram:createSceneProgram,packed,writeInstances:sceneAtlasInstances,writeNode:(data,offset,r,atlas,shadow)=>writeSceneNodeInstances(data,offset,r,atlas,shadow,gpuShadowCrop),stride:sceneInstanceStride});
   return {
    kind:'webgl2',atlasPixels:packed.area,atlasMembers:sizes.size,croppedPixels:[...sizes.values()].reduce((n,s)=>n+(s.crop?s.width*s.height:0),0),cropCount:[...sizes.values()].filter(s=>s.crop).length,setupPhases:()=>({...setupPhases}),
    get rebuildReason(){return rebuildReason;},

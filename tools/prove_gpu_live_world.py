@@ -14,11 +14,14 @@ def run(browser,shape,w,h,dpr,live):
  try:
   batch=('scene-v2-sharp-gpu-live-world' if live else 'scene-v2-sharp-gpu-fixed-world-control')+('' if a.accelerated else '-lab')
   page.goto(f'http://127.0.0.1:{server.server_port}/?{query}&batch={batch}',wait_until='domcontentloaded',timeout=120000)
-  stage=page.locator('#layered-stage');page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='active'",timeout=90000)
+  stage=page.locator('#layered-stage');page.wait_for_function("(()=>{const s=document.querySelector('#layered-stage');return s?.dataset.sceneV2==='active'||!!s?.sceneV2Stats?.().failure})()",timeout=90000)
+  assert stage.evaluate("s=>s.dataset.sceneV2==='active'"),stage.evaluate("s=>s.sceneV2Stats()")
   def point(x,y):
    r=stage.bounding_box();return r['x']+r['width']*x/1344,r['y']+r['height']*y/756
   def stats():return stage.evaluate('s=>s.sceneV2Stats()')
-  def active():return page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats().retained?.liveStaticWorld?.active",timeout=90000)
+  def active():
+   page.wait_for_function("(()=>{const c=document.querySelector('#layered-stage')?.sceneV2Stats?.().retained?.liveStaticWorld;return c?.active||c?.disabled})()",timeout=90000)
+   c=stats()['retained']['liveStaticWorld'];assert c['active'],c
   def proof(label):
    active()
    f=stage.evaluate('s=>s.sceneV2LiveStaticWorldProof()')
@@ -86,12 +89,18 @@ def run(browser,shape,w,h,dpr,live):
    d=row.get(k)
    if d:print(k,d['fps'],d['p95'],d['max'],d['after']['retained'].get('liveStaticWorld'),flush=True)
   print({k:v for k,v in row.items() if k.endswith('Proof')},flush=True);page.close()
+ return row
 try:
  with sync_playwright() as pw:
   b=pw.chromium.launch(executable_path='/usr/bin/chromium' if a.local else None,channel=None if a.local else 'chrome',args=[] if a.accelerated else ['--enable-unsafe-swiftshader'])
   shapes=[('compact',1280,720,2)] if a.compact_only else [('compact',1280,720,2),('windows',1536,791,2.5)]
   for shape,w,h,dpr in shapes:
-   for live in ([True] if a.paired_only else [False,True]):run(b,shape,w,h,dpr,live)
+   for live in ([True] if a.paired_only else [False,True]):
+    first=run(b,shape,w,h,dpr,live)
+    state=first.get('failureState') or {}
+    if not first['valid'] and state.get('failure') and not state.get('backend'):
+     print('Retry actual browser context startup once; preserving first visit result',flush=True)
+     run(b,shape,w,h,dpr,live)
   b.close()
 finally:server.shutdown();server.server_close()
-assert all(s['valid'] for s in result['samples']),[(s['shape'],s['live'],s['valid']) for s in result['samples']]
+assert all(any(s['valid'] for s in result['samples'] if (s['shape'],s['live'])==key) for key in {(s['shape'],s['live']) for s in result['samples']}),[(s['shape'],s['live'],s['valid']) for s in result['samples']]

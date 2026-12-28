@@ -70,6 +70,12 @@ export function createGpuWorldLiveCache({gl,sourceTexture,sourceProgram,sourceVa
   if(pending||active){stats.deopts++;stats.lastFailure=reason;}
   drop(pending);drop(active);pending=active=null;tracker.reject(now);nextAttempt=now+900;
  }
+ function releaseBindings(){
+  if(buildVbo)gl.deleteBuffer(buildVbo);if(drawVbo)gl.deleteBuffer(drawVbo);
+  if(buildVao)gl.deleteVertexArray(buildVao);if(drawVao)gl.deleteVertexArray(drawVao);
+  if(drawProgram)gl.deleteProgram(drawProgram);
+  buildVbo=drawVbo=buildVao=drawVao=drawProgram=null;
+ }
  function checkGl(){if(gl.getError()!==gl.NO_ERROR)throw Error('World cache GL failed');}
  function start(plan){
   initialize();
@@ -159,7 +165,7 @@ export function createGpuWorldLiveCache({gl,sourceTexture,sourceProgram,sourceVa
      }
     }
     if(active){draw(records,shadows,width,height);checkGl();stats.cacheFrames++;return true;}
-   }catch(error){clear(now,String(error));disabled=true;}
+   }catch(error){const reason=String(error);clear(now,reason);stats.lastFailure=reason;disabled=true;releaseBindings();}
    finally{restore(width,height);}
    stats.originalFrames++;return false;
   },
@@ -167,6 +173,6 @@ export function createGpuWorldLiveCache({gl,sourceTexture,sourceProgram,sourceVa
    try{return draw(records,shadows,width,height);}finally{restore(width,height);}
   },
   stats:()=>({...stats,...tracker.stats(),disabled,building:!!pending,staticMembers:active?.plan.staticMembers??0,atlasPixels:active?.plan.book.area??0,savedPixels:active?.plan.saved??0}),
-  dispose(){drop(pending);drop(active);pending=active=null;if(buildVbo)gl.deleteBuffer(buildVbo);if(drawVbo)gl.deleteBuffer(drawVbo);if(buildVao)gl.deleteVertexArray(buildVao);if(drawVao)gl.deleteVertexArray(drawVao);if(drawProgram)gl.deleteProgram(drawProgram);}
+  dispose(){drop(pending);drop(active);pending=active=null;releaseBindings();}
  };
 }
