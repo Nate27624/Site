@@ -2,7 +2,7 @@ name: Native physical-device gate harness smoke
 on:
   workflow_dispatch:
   push:
-    branches: [performance/native-device-gate]
+    branches: [performance/native-device-readiness]
 permissions:
   contents: read
 jobs:
@@ -35,15 +35,16 @@ jobs:
           python tests/test_native_device_gate.py
       - run: |
           set -eo pipefail
-          python tools/native_device_gate.py --root candidate-site --out _validation/high.json --hosted --rounds 1 --seconds 4
-          python tools/native_device_gate.py --root candidate-site --out _validation/narrow.json --hosted --narrow --rounds 1 --seconds 4
+          python tools/native_device_gate.py --root candidate-site --expected-revision 66848c480d9c --out _validation/high.json --hosted --rounds 1 --seconds 4
+          python tools/native_device_gate.py --root candidate-site --expected-revision 66848c480d9c --out _validation/narrow.json --hosted --narrow --rounds 1 --seconds 4
           python - <<'PY'
           import json
           from pathlib import Path
           for p in Path('_validation').glob('*.json'):
               r=json.loads(p.read_text())
-              assert r['artifact']['revision']=='54121962511c',r['artifact']
-              assert len(r['rows'])==2 and not r['physicalDeviceVerified']
+              assert r['artifact']['revision']=='66848c480d9c',r['artifact']
+              assert len(r['rows'])==2 and len(r['sessions'])==1 and not r['physicalDeviceVerified']
+              assert not any(x in r['technicalFailures'] for x in ('wrong artifact','invalid provenance','missing or inconsistent browser sessions'))
               assert 'short protocol' in r['technicalFailures']
               for row in r['rows']:
                   assert row['startup']['mode']=='scene-v2-static-native-atlas-view'
