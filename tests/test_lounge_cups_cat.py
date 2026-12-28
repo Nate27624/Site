@@ -5,7 +5,7 @@ from datetime import datetime,timezone,timedelta
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from browser_fixture import release_root, visit, reload_home, assert_release
+from browser_fixture import release_root, visit, reload_home, assert_release, PRESENTATION_READY
 from threading import Thread
 from playwright.sync_api import expect, sync_playwright
 
@@ -85,7 +85,7 @@ try:
                 expect(player).to_have_attribute('data-lounge-drink', side)
                 assert cup_table.evaluate("c=>c.style.opacity==='0'")
                 expect(stage).to_have_attribute('data-lounge-lifted-mug', side)
-                assert stage.evaluate("s=>!s.sceneV2Stats||s.sceneV2Stats().active"), "A sip must not restore the legacy stack"
+                assert stage.evaluate(PRESENTATION_READY), "A sip must preserve the selected renderer"
                 assert page.locator('#realm-coffee-table-clear').is_visible()
                 expect(player.locator('.sip-mug image')).to_have_attribute('href', re.compile('^data:image/png'))
                 # Lifting the mug must not leave any isolated strokes above the
@@ -131,7 +131,7 @@ try:
             page.clock.run_for(950)
             expect(stage).to_have_attribute('data-lounge-pet', 'left')
             assert not errors, errors
-            assert stage.evaluate("s=>!s.sceneV2Stats||s.sceneV2Stats().active")
+            assert stage.evaluate(PRESENTATION_READY)
             assert_release(page);page.close()
         browser.close()
 finally:

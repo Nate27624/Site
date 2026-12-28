@@ -13,7 +13,7 @@ NATIVE_QUERY='view=full&render=light&input=frame&kitchenMasonry=baked&canvas2d=s
 # Preserve the original GPU assertion for published and source tests.
 # The explicit native test route must stay deliberately native, not fall
 # back from an attempted compositor. No assertion is removed.
-PRESENTATION_READY = ("s=>{const p=s.sceneV2Stats?.();return s.dataset.sceneV2==='native-static'&&p?.nativeSelected===true&&!p?.failure&&p?.graphPrepares===0&&!document.querySelector('#realm-v2-scene')}"
+PRESENTATION_READY = ("s=>{const p=s.sceneV2Stats?.();return s.dataset.sceneV2==='native-static'&&p?.nativeSelected===true&&p?.mode==='scene-v2-static-native-atlas-view'&&!p?.failure&&p?.graphPrepares===0&&!document.querySelector('#realm-v2-scene')}"
     if RELEASE and PRESENTATION=='native-static' else "s=>!s.sceneV2Stats||s.sceneV2Stats().active")
 BUILD=None
 WATCH="""(()=>{
@@ -41,7 +41,7 @@ def assert_release(page):
     state=page.evaluate("""()=>({script:[...document.scripts].filter(s=>s.type==='module').map(s=>new URL(s.src).pathname),
       styles:[...document.querySelectorAll('link[rel=stylesheet]')].map(s=>new URL(s.href).pathname),
       active:document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true,
-      native:(()=>{const s=document.querySelector('#layered-stage'),p=s?.sceneV2Stats?.();return s?.dataset.sceneV2==='native-static'&&p?.nativeSelected===true&&!p?.failure&&p?.graphPrepares===0&&!document.querySelector('#realm-v2-scene')})(),
+      native:(()=>{const s=document.querySelector('#layered-stage'),p=s?.sceneV2Stats?.();return s?.dataset.sceneV2==='native-static'&&p?.nativeSelected===true&&p?.mode==='scene-v2-static-native-atlas-view'&&!p?.failure&&p?.graphPrepares===0&&!document.querySelector('#realm-v2-scene')})(),
       fallback:window.__releaseFallbacks??[],lifecycle:window.__releaseLifecycle??[]})""")
     assert '/'+BUILD['main'] in state['script'],state
     assert '/'+BUILD['style'] in state['styles'],state
@@ -49,7 +49,17 @@ def assert_release(page):
 
 def settle(page):
     if PRESENTATION=='native-static':
-        page.wait_for_function("""()=>{const s=document.querySelector('#layered-stage');return s?.dataset.scenePainted==='true'&&s.dataset.sceneV2==='native-static'&&s.staticEffectCoordinatorStats?.()?.sourceOwners===52&&s.staticEffectCoordinatorStats()?.regions.reduce((n,r)=>n+r.atlasViews,0)===39&&s.kitchenPresentationProgress?.earlyDirect===35}""",timeout=90000)
+        # The production atlas coordinator deliberately skips loading and installing
+        # room plates on a fresh reduced-motion or sub-900px viewport. Verify
+        # that contract too rather than waiting for an impossible 39 crops.
+        try:
+            page.wait_for_function("""()=>{const s=document.querySelector('#layered-stage'),p=s?.sceneV2Stats?.(),o=s?.staticEffectCoordinatorStats?.();
+            const eligible=innerWidth>=900&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+            return s?.dataset.scenePainted==='true'&&s.dataset.sceneV2==='native-static'&&p?.mode==='scene-v2-static-native-atlas-view'&&o?.sourceOwners===52&&o.regions.length===5&&s.kitchenPresentationProgress?.earlyDirect===35&&
+            o.regions.every(r=>!r.failed)&&(eligible?o.regions.reduce((n,r)=>n+r.atlasViews,0)===39&&o.regions.every(r=>r.members>0):o.regions.every(r=>r.atlasViews===0&&r.members===0))}""",timeout=90000)
+        except Exception:
+            print(page.evaluate("""()=>{const s=document.querySelector('#layered-stage');return {width:innerWidth,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,stage:{...s?.dataset},scene:s?.sceneV2Stats?.(),owners:s?.staticEffectCoordinatorStats?.(),kitchen:s?.kitchenPresentationProgress}}"""),flush=True)
+            raise
     else:page.wait_for_function("document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true",timeout=90000)
     assert_release(page)
 
