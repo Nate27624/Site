@@ -76,6 +76,9 @@ def run(browser,shape,w,h,dpr,mode):
    else:
     page.wait_for_function("()=>{const s=document.querySelector('#layered-stage');return s.staticEffectCoordinatorStats()?.regions.every(r=>r.members>0)&&!document.querySelector('#kitchen-sprites')?.staticPlateStats?.()}",timeout=30000)
    row['afterResize']=state(page)
+   # Freeze diagnostic overlays separately from authored animation. The
+   # setInterval-based HUD otherwise changes across matched scene captures.
+   row['hiddenDiagnostics']=page.evaluate("()=>{const panels=[...document.querySelectorAll('pre')].filter(p=>p.textContent.startsWith('RENDER PROFILE'));const fps=document.getElementById('temporary-fps');for(const el of [...panels,...(fps?[fps]:[])])el.style.setProperty('display','none','important');return {profilePanels:panels.length,fps:!!fps}}")
    page.evaluate("document.getAnimations().forEach(a=>a.pause())");page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{window.freezeAuthoredFrame=true;resolve()})))")
    shot=lambda:Image.open(io.BytesIO(page.screenshot(scale='device',timeout=60000))).convert('RGB')
    x=shot()
