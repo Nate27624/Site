@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createAuthoredEffectController} from '../src/engine/render/authored-effect-controller.js';
 import {registerEarlyStaticSource,skipEarlyFixedBody} from '../src/engine/render/early-static-source.js';
-import {visualHitSurface} from '../src/engine/render/static-effect-hit-surface.js';
+import {visualHitSurface,createStaticAtlasBodyView} from '../src/engine/render/static-effect-hit-surface.js';
 function canvas(){
  const draws=[];
  const ctx={save(){},restore(){},resetTransform(){},clearRect(){},drawImage(...args){draws.push(args);}};
@@ -25,3 +25,8 @@ releaseFixed();assert.equal(fixed.draws[0][0],body);assert.equal(visualHitSurfac
 const unpainted=canvas();const releasePending=registerEarlyStaticSource(unpainted,{body,fixed:false});releasePending();
 assert.equal(unpainted.draws[0][0],body);
 console.log('Immutable first-paint ownership skips authored bodies, keeps lazy alpha and restores pending/fixed/split sources.');
+
+const atlas={naturalWidth:60,naturalHeight:50},view=createStaticAtlasBodyView(atlas,[6,7,12,20]);
+const viewSource=canvas(),releaseView=registerEarlyStaticSource(viewSource,{body:view,fixed:true});
+assert.equal(skipEarlyFixedBody(viewSource),true);assert.notEqual(visualHitSurface(viewSource),viewSource);
+releaseView();assert.deepEqual(viewSource.draws[0],[atlas,6,7,12,20,0,0,12,20]);

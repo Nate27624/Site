@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createLazyEffectHitSurface,registerEffectHitSurface,visualHitSurface} from '../src/engine/render/static-effect-hit-surface.js';
+import {createLazyEffectHitSurface,registerEffectHitSurface,visualHitSurface,createStaticAtlasBodyView,drawStaticBody} from '../src/engine/render/static-effect-hit-surface.js';
 let created=0;const calls=[],body={},effect={width:12,height:24};
 const ctx={save:()=>calls.push('save'),restore:()=>calls.push('restore'),resetTransform:()=>calls.push('reset'),clearRect:(...v)=>calls.push(['clear',...v]),drawImage:(...v)=>calls.push(['draw',...v])};
 const provider=createLazyEffectHitSurface({body,effect,createCanvas:()=>{created++;return {width:0,height:0};},context:()=>ctx});
@@ -19,3 +19,19 @@ assert.throws(()=>failure.current());assert.equal(errors,1);
 const recovered=createLazyEffectHitSurface({body,effect,createCanvas:()=>({}),context:()=>null,onError:()=>effect});
 assert.equal(recovered.current(),effect);
 console.log('Effect-only source hit/depth alpha is reconstructed lazily and never silently loses the body.');
+
+const atlas={naturalWidth:64,naturalHeight:96},rect=[8,9,12,24];
+const view=createStaticAtlasBodyView(atlas,rect);
+assert.deepEqual(view,{width:12,height:24});
+rect[0]=0;calls.length=0;drawStaticBody(ctx,view,2,3);
+assert.deepEqual(calls,[['draw',atlas,8,9,12,24,2,3,12,24]]);
+calls.length=0;drawStaticBody(ctx,view,3,4,9,18);
+assert.deepEqual(calls,[['draw',atlas,8,9,12,24,3,4,9,18]]);
+assert.throws(()=>createStaticAtlasBodyView(atlas,[60,90,12,24]));
+assert.throws(()=>createStaticAtlasBodyView(atlas,[8.1,9,12,24]));
+assert.throws(()=>drawStaticBody(ctx,view,0,0,12));
+calls.length=0;
+const viewProvider=createLazyEffectHitSurface({body:view,effect:{width:12,height:24},createCanvas:()=>({}),context:()=>ctx});
+viewProvider.current();assert.deepEqual(calls[3],['draw',atlas,8,9,12,24,0,0,12,24]);
+viewProvider.dispose();
+console.log('Decoded atlas view retains exact dimensions, source crop and lazy full alpha.');

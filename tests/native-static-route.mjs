@@ -16,3 +16,8 @@ assert(!permanentNativePresentation('native-fallback',null));
 assert(permanentNativePresentation('native-fallback','context lost'));
 p.beforeHide();p.beforePaint();p.update();
 console.log('Intentional native static route never initializes a GPU probe or a graph, and keeps terminal fallback distinct.');
+
+const view={dataset:{}};createSceneV2Presentation({stage:view,mode:'scene-v2-static-native-atlas-view'});
+assert.equal(view.sceneV2Stats().backend,'native');assert.equal(view.sceneV2Stats().graphPrepares,0);
+assert.equal(sceneV2Profile('scene-v2-static-native-atlas-view').nativeAtlasViews,true);
+assert.equal(sceneV2Profile('scene-v2-static-native').nativeAtlasViews,undefined);

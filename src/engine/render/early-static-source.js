@@ -1,7 +1,7 @@
 // A source may be assigned to an immutable viewport plate before the
 // original authoring callback runs. The source remains the logical hit
 // target, but fixed pixels are materialized only on demand or restoration.
-import {createLazyEffectHitSurface,registerEffectHitSurface} from './static-effect-hit-surface.js';
+import {createLazyEffectHitSurface,registerEffectHitSurface,drawStaticBody} from './static-effect-hit-surface.js';
 import {canvas2D} from './canvas-context.js';
 const pending=new WeakMap();
 
@@ -24,7 +24,7 @@ export function registerEarlyStaticSource(source,{body,fixed,onClaim,onFailure})
   if(fixed||!record.claimed){
    if(source.width!==body.width||source.height!==body.height)return;
    const g=canvas2D(source);
-   g.save();try{g.resetTransform();g.clearRect(0,0,source.width,source.height);g.drawImage(body,0,0);}
+   g.save();try{g.resetTransform();g.clearRect(0,0,source.width,source.height);drawStaticBody(g,body,0,0);}
    finally{g.restore();}
   }
  };
