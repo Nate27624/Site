@@ -10,11 +10,11 @@ info=artifact(a.root);assert info['revision']=='028e321e027e',info
 server=server_for(a.root.resolve());result={'artifact':info,'physicalDeviceVerified':False,'samples':[]}
 query='view=full&render=light&input=frame&kitchenMasonry=baked&canvas2d=scene&kitchenComposite=flat&surface=offline-static-effects&measure=static-atlas-early-world&kitchenPresent=early-native-source&debug=1'
 def run(browser,shape,w,h,dpr,mode):
- page=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr);page.add_init_script(GATE);page.add_init_script('('+INIT+')()');errors=[];page.on('pageerror',lambda e:errors.append(str(e)));row={'shape':shape,'mode':mode,'errors':errors,'oracles':[]}
+ page=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr);page.add_init_script(GATE);page.add_init_script('('+INIT+')()');errors=[];console=[];failures=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda e:console.append(e.text) if e.type=='error' else None);page.on('requestfailed',lambda r:failures.append({'url':r.url,'failure':r.failure}));row={'shape':shape,'mode':mode,'errors':errors,'consoleErrors':console,'failedRequests':failures,'oracles':[]}
  try:
   batch=('scene-v2-sharp-gpu-shadow-crop' if mode=='crop' else 'scene-v2-sharp-gpu-fixed-world-control')+('' if a.accelerated else '-lab')
   page.goto(f'http://127.0.0.1:{server.server_port}/?{query}&batch={batch}',wait_until='domcontentloaded',timeout=120000)
-  page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='active'",timeout=90000);stage=page.locator('#layered-stage')
+  stage=page.locator('#layered-stage');page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='active'",timeout=90000)
   row['ready']=stage.evaluate('s=>s.sceneV2Stats()')
   def point(x,y):
    r=stage.bounding_box();return r['x']+r['width']*x/1344,r['y']+r['height']*y/756
@@ -39,7 +39,7 @@ def run(browser,shape,w,h,dpr,mode):
   assert not errors,errors;row['valid']=True
  except Exception as e:
   row.update(valid=False,error=str(e))
-  try:row['failureState']=stage.evaluate('s=>s.sceneV2Stats()')
+  try:row['failureState']=stage.evaluate("""s=>({stats:s.sceneV2Stats?.(),dataset:{...s.dataset},furniture:s.furnitureLoadStats?.(),marks:Object.fromEntries(performance.getEntriesByType('mark').map(e=>[e.name,e.startTime]))})""")
   except Exception:pass
  finally:
   result['samples'].append(row);(a.out/'results.json').write_text(json.dumps(result,indent=2)+'\n');print(shape,mode,row.get('moving'),row['oracles'],str(row.get('error',''))[:1000],flush=True);page.close()
