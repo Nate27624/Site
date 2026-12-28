@@ -55,8 +55,8 @@ laptop is enough for directional feedback:
   with the current site. Report any visible issue in plain language.
 
 No additional instrumentation is required from the user. If an authorized
-physical operator environment becomes available, use [the paired device
-gate](DEVICE_GATE.md) for actual presentation and input measurements.
+physical operator environment becomes available, use [the native static device
+gate](NATIVE_DEVICE_GATE.md) for actual presentation and input measurements.
 Ordinary feedback is not quantified hardware certification. Preserve
 original art, animation timing, depth, fullscreen, pointer response and
 native fallback. Zoom is a secondary regression check.
