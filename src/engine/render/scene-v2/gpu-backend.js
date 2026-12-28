@@ -221,7 +221,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
   gl.clearColor(0,0,0,0);
   if(gl.getError()!==gl.NO_ERROR)throw Error('GL atlas initialization');setupPhases.bindingsMs=performance.now()-bindingsStart;
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();onLost();});
-  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedInstances(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,instanceCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null;
+  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedInstances(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,instanceCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null,rasterResizes=0;
   function upload(r,dirty=null){
    const slot=packed.slots.get(r.textureId??r.id);
    if(!slot||!r.visible||revisions.get(r.textureId??r.id)===r.revision)return false;
@@ -276,7 +276,19 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     return primed===initialRecords.length;
    },
    progress:()=>({loaded:primed,total:initialRecords.length}),
-   retainedStats:()=>({vertexBytes,vertexAllocations,vertexUpdates,vertices:instanceCount*6,instances:instanceCount,geometryFormat:'instanced-quads',partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
+   resize(width,height){
+    if(gl.isContextLost())throw Error('GL context lost during resize');
+    if(canvas.width===width&&canvas.height===height)return false;
+    canvas.width=width;canvas.height=height;
+    if(gl.drawingBufferWidth!==width||gl.drawingBufferHeight!==height)throw Error('GL resize allocation failed');
+    // Output size is independent of the exact authored texture atlas.
+    // Resizing the drawing buffer does not invalidate WebGL objects.
+    gl.viewport(0,0,width,height);gl.useProgram(prog);
+    gl.uniform2f(gl.getUniformLocation(prog,'uSize'),width,height);
+    gl.bindTexture(gl.TEXTURE_2D,tex);
+    rasterResizes++;return true;
+   },
+   retainedStats:()=>({rasterResizes,vertexBytes,vertexAllocations,vertexUpdates,vertices:instanceCount*6,instances:instanceCount,geometryFormat:'instanced-quads',partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
    render(){
     if(gl.isContextLost())throw Error('GL context lost');
     gl.bindTexture(gl.TEXTURE_2D,tex);let uploads=0,uploadPixels=0;

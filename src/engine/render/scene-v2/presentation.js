@@ -10,7 +10,7 @@ const noOp=()=>{};
 export function createSceneV2Presentation({stage,mode,objects=[]}){
  const profile=sceneV2Profile(mode),full=profile.scope==='full',progressive=!!profile.progressiveStartup,incremental=progressive&&profile.backend==='2d';
  if(profile.priority)interactionClock(stage);
- let width=profile.width??innerWidth,height=Math.round(width*9/16),resized=false,viewportWidth=innerWidth,viewportHeight=innerHeight;
+ let width=profile.width??innerWidth,height=Math.round(width*9/16),resized=false,viewportWidth=innerWidth,viewportHeight=innerHeight,viewportDpr=devicePixelRatio;
  function sizeWorld(){
   if(profile.sharpGpu){const next=sharpWorldRaster(innerWidth,innerHeight,devicePixelRatio,profile.maxPixels,profile.maxEdge);width=next.width;height=next.height;}
   else if(incremental){const next=boundedWorldRaster(profile.width,innerWidth,innerHeight);width=next.width;height=next.height;}
@@ -131,11 +131,21 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   if(full){
    // Compare the actual CSS viewport on the scene clock. A lost or late
    // resize event must not leave a portrait-sized target in landscape.
-   if(innerWidth!==viewportWidth||innerHeight!==viewportHeight){
-    viewportWidth=innerWidth;viewportHeight=innerHeight;resized=true;
+   if(innerWidth!==viewportWidth||innerHeight!==viewportHeight||profile.reuseGpuResize&&devicePixelRatio!==viewportDpr){
+    viewportWidth=innerWidth;viewportHeight=innerHeight;viewportDpr=devicePixelRatio;resized=true;
    }
    if(resized){resized=false;if(pendingSetup){restore();lastRebuild=ms;return;}if(registry){
-    if(incremental&&canvas){
+    if(profile.reuseGpuResize&&active&&backend?.kind==='webgl2'&&canvas){
+     // Keep the actual GPU context, texture atlas and source graph across
+     // zoom/resize. Project the same registered source pixels into the new
+     // viewport and publish before the browser can present a blank buffer.
+     try{
+      const rect=stage.getBoundingClientRect();sizeWorld();
+      Object.assign(canvas.style,{left:-rect.left+'px',top:-rect.top+'px',width:innerWidth+'px',height:innerHeight+'px'});
+      backend.resize(width,height);registry.resize(width,height);
+      lastPaint=-Infinity;lastSerial=-1;graphResizes++;
+     }catch(error){fail(error);return;}
+    }else if(incremental&&canvas){
      const rect=stage.getBoundingClientRect(),oldWidth=width,oldHeight=height;
      sizeWorld();
      Object.assign(canvas.style,{left:-rect.left+'px',top:-rect.top+'px',width:innerWidth+'px',height:innerHeight+'px'});
