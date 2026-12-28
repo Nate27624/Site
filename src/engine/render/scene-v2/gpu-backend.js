@@ -237,7 +237,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
   gl.clearColor(0,0,0,0);
   if(gl.getError()!==gl.NO_ERROR)throw Error('GL atlas initialization');setupPhases.bindingsMs=performance.now()-bindingsStart;
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();onLost();});
-  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedInstances(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,instanceCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null,rasterResizes=0,sourceResizes=0,rebuildReason=null,sharedUploads=0,sharedBodyUploadsAvoided=0,sharedUploadMs=0,primeUploads=0;
+  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedInstances(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,instanceCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null,rasterResizes=0,sourceResizes=0,rebuildReason=null,sharedUploads=0,sharedBodyUploadsAvoided=0,sharedUploadMs=0,primeUploads=0,skippedOriginalUpdates=0,liveCacheBypass=false;
   if(sheet){
    const sheetStart=performance.now();
    const slot=packed.slots.get(sheet.id);
@@ -285,6 +285,22 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
    }
    gl.texSubImage2D(gl.TEXTURE_2D,0,slot.x,slot.y,gl.RGBA,gl.UNSIGNED_BYTE,source);
    revisions.set(r.textureId??r.id,r.revision);return slot.width*slot.height;
+  }
+  // Geometry dirt accumulates in the retained graph while its original
+  // renderer is not being drawn. On deopt, synchronize its latest CPU
+  // instances and GPU buffer before displaying it in the very same frame.
+  // Do not simultaneously assemble/upload a second world every cached frame.
+  function synchronizeOriginal(){
+   gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+   const nextGeometry=registry.geometrySerial+':'+(registry.shadowSerial??0);
+   if(retained){
+    const next=retained.update(registry.shadows??new Map());instanceCount=next.instanceCount;
+    if(next.rebuild){gl.bufferData(gl.ARRAY_BUFFER,next.data,gl.DYNAMIC_DRAW);vertexBytes+=next.data.byteLength;vertexAllocations++;}
+    else for(const {start,end} of next.ranges){const slice=next.data.subarray(start,end);gl.bufferSubData(gl.ARRAY_BUFFER,start*4,slice);vertexBytes+=slice.byteLength;vertexUpdates++;}
+   }else if(geometry!==nextGeometry){
+    const data=sceneAtlasInstances(registry.records,packed,registry.shadows);
+    gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);instanceCount=data.length/sceneInstanceStride;geometry=nextGeometry;vertexBytes+=data.byteLength;vertexAllocations++;
+   }
   }
   if(gpuLiveStaticWorld&&retained)liveCache=createGpuWorldLiveCache({gl,sourceTexture:tex,sourceProgram:prog,sourceVao:vao,sourceBuffer:buffer,vertex,fragment,makeProgram:program,packed,writeInstances:sceneAtlasInstances,writeNode:writeSceneNodeInstances,stride:sceneInstanceStride});
   return {
@@ -354,8 +370,10 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
      draw();
     }
    },
+   setLiveStaticWorldBypass(value){liveCacheBypass=!!value;return liveCache?liveCacheBypass:null;},
    liveStaticWorldProof(){
     if(!liveCache?.stats().active||gl.isContextLost())return null;
+    synchronizeOriginal();
     const w=canvas.width,h=canvas.height,a=new Uint8Array(w*h*4),b=new Uint8Array(w*h*4);
     gl.bindVertexArray(vao);gl.useProgram(prog);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArraysInstanced(gl.TRIANGLES,0,6,instanceCount);
     gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);
@@ -382,23 +400,18 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     gl.bindTexture(gl.TEXTURE_2D,tex);
     rasterResizes++;return true;
    },
-   retainedStats:()=>({liveStaticWorld:liveCache?.stats(),rasterResizes,sourceResizes,sharedUploads,sharedBodyUploadsAvoided,sharedUploadMs,primeUploads,sharedPixels:sheet?sheet.width*sheet.height:0,vertexBytes,vertexAllocations,vertexUpdates,vertices:instanceCount*6,instances:instanceCount,geometryFormat:'instanced-quads',partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
+   retainedStats:()=>({liveStaticWorld:liveCache?.stats(),skippedOriginalUpdates,rasterResizes,sourceResizes,sharedUploads,sharedBodyUploadsAvoided,sharedUploadMs,primeUploads,sharedPixels:sheet?sheet.width*sheet.height:0,vertexBytes,vertexAllocations,vertexUpdates,vertices:instanceCount*6,instances:instanceCount,geometryFormat:'instanced-quads',partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
    render(){
     if(gl.isContextLost())throw Error('GL context lost');
     gl.bindTexture(gl.TEXTURE_2D,tex);let uploads=0,uploadPixels=0;
     const changedTextures=retained?registry.retained.takeTextures():registry.records;
     for(const item of changedTextures){const r=retained?item.record:item;const pixels=upload(r,retained?item.rect:null);if(pixels){uploads++;uploadPixels+=pixels;if(sharpGpu){const old=uploadSummary.get(r.id)??{label:r.definition?.id??r.element.dataset?.kitchenPart??r.element.dataset?.motion??r.id,count:0,pixels:0};old.count++;old.pixels+=pixels;uploadSummary.set(r.id,old);}}}
-    gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-    const nextGeometry=registry.geometrySerial+':'+(registry.shadowSerial??0);
-    if(retained){
-     const next=retained.update(registry.shadows??new Map());instanceCount=next.instanceCount;
-     if(next.rebuild){gl.bufferData(gl.ARRAY_BUFFER,next.data,gl.DYNAMIC_DRAW);vertexBytes+=next.data.byteLength;vertexAllocations++;}
-     else for(const {start,end} of next.ranges){const slice=next.data.subarray(start,end);gl.bufferSubData(gl.ARRAY_BUFFER,start*4,slice);vertexBytes+=slice.byteLength;vertexUpdates++;}
-    }else if(geometry!==nextGeometry){
-     const data=sceneAtlasInstances(registry.records,packed,registry.shadows);
-     gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);instanceCount=data.length/sceneInstanceStride;geometry=nextGeometry;vertexBytes+=data.byteLength;vertexAllocations++;
+    if(liveCache?.render(registry.retained.ordered,registry.shadows??new Map(),canvas.width,canvas.height,registry.retained.orderVersion,performance.now(),liveCacheBypass)){
+     skippedOriginalUpdates++;
+    }else{
+     synchronizeOriginal();
+     gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(prog);gl.drawArraysInstanced(gl.TRIANGLES,0,6,instanceCount);
     }
-    if(!liveCache?.render(registry.retained.ordered,registry.shadows??new Map(),canvas.width,canvas.height,registry.retained.orderVersion,performance.now())){gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(prog);gl.drawArraysInstanced(gl.TRIANGLES,0,6,instanceCount);}
     if((frames++%120===0)&&gl.getError()!==gl.NO_ERROR)throw Error('GL atlas publication');
     return {drawCalls:1,uploads,uploadPixels};
    },

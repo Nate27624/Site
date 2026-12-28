@@ -16,9 +16,9 @@ const dynamic=records.at(-1),shadows=new Map();
 const writeNode=(data,offset,r)=>{if(!r.visible)return offset;data[offset]=r.geometry[0];return offset+34;};
 const writeInstances=rs=>new Float32Array(rs.length*34);
 const cache=createGpuWorldLiveCache({gl,sourceTexture,sourceProgram,sourceVao,sourceBuffer,vertex:'',fragment:'',makeProgram:item,packed:{},writeInstances,writeNode,stride:34});
-function tick(now){
+function tick(now,bypass=false){
  dynamic.geometryRevision++;
- const result=cache.render(records,shadows,100,100,0,now);
+ const result=cache.render(records,shadows,100,100,0,now,bypass);
  assert.equal(fb,null);assert.equal(vao,sourceVao);assert.equal(buffer,sourceBuffer);assert.equal(program,sourceProgram);assert.equal(textureUnit,gl.TEXTURE0);
  return result;
 }
@@ -30,6 +30,7 @@ for(let i=24;i<40;i++){if(tick(i*100)){activated=true;break;}}
 assert(activated);assert(cache.stats().active);assert.equal(cache.stats().activations,1);assert.equal(cache.stats().staticMembers,89);
 assert(draws.some(d=>!d.fb&&d.program!==sourceProgram));
 assert(cache.drawProof(records,shadows,100,100));assert.equal(reads,0);
+assert(!tick(4100,true));assert(cache.stats().active);assert.equal(cache.stats().bypassFrames,1);assert(tick(4200));
 records[0].revision++;
 assert(!tick(5000),'mutation immediately chooses original renderer');assert(!cache.stats().active);assert.match(cache.stats().lastFailure,/static source changed/);
 assert(deletions.length>0);cache.dispose();

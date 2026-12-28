@@ -34,3 +34,16 @@ b.visible=true;graph.geometryChanged(b,{visible:true});assert.deepEqual(graph.ta
 b.z=4;graph.geometryChanged(b,{order:true});const reordered=retained.update();assert.equal(reordered.rebuild,true);assert.deepEqual(graph.ordered,[a,c,b]);
 graph.remove(a);assert.equal(retained.update().instanceCount,4);assert.equal(graph.size,2);
 console.log('Retained graph: source notifications deduplicate; geometry/shadow patches remain local; only order and membership reallocate.');
+// While the cache is active, the original CPU/GPU instances need not
+// be updated. The graph deduplicates every notification until fallback.
+const previous=retained.update().data.slice();
+for(let i=0;i<20;i++){
+ b.geometry=b.geometry.map((v,j)=>j%2?v+1:v);graph.geometryChanged(b);
+ c.geometry=c.geometry.map((v,j)=>j%2?v:v+1);graph.geometryChanged(c);
+}
+const latestShadows=new Map([[c.element,{u:25,v:40,rx:12,ry:9,alpha:.5}]]);
+const resumed=retained.update(latestShadows);
+assert.equal(resumed.changed,2);assert.equal(resumed.rebuild,false);
+assert.notDeepEqual(resumed.data,previous);
+const fresh=createRetainedInstances(graph,packed).update(latestShadows);
+assert.deepEqual(resumed.data,fresh.data,'deopt restores latest current geometry/shadow bytes, never frozen state');

@@ -5,7 +5,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import artifact,server_for
 from benchmark_scene import INIT,trusted_window
-p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--accelerated',action='store_true');p.add_argument('--local',action='store_true');p.add_argument('--compact-only',action='store_true');a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
+p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--accelerated',action='store_true');p.add_argument('--local',action='store_true');p.add_argument('--compact-only',action='store_true');p.add_argument('--paired-only',action='store_true');a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
 info=artifact(a.root)
 server=server_for(a.root.resolve());result={'artifact':info,'physicalDeviceVerified':False,'samples':[]}
 query='view=full&render=light&input=frame&kitchenMasonry=baked&canvas2d=scene&kitchenComposite=flat&surface=offline-static-effects&measure=static-atlas-early-world&kitchenPresent=early-native-source&debug=1'
@@ -30,7 +30,26 @@ def run(browser,shape,w,h,dpr,live):
   page.mouse.move(*point(610,410));page.wait_for_function("!document.querySelector('#layered-player').hidden")
   row['startup']=stats()
   timed('initial',7000)
-  if live:proof('firstProof')
+  if live:
+   proof('firstProof')
+   # Same graph, source atlas, browser context, resolution and route.
+   # Native draw path stays fully up to date but is not duplicated when
+   # cached. ABBA reduces host-load bias; each window verifies renderer.
+   row['paired']=[]
+   for i,bypass in enumerate([True,False,False,True]):
+    expected=bypass
+    assert stage.evaluate('(s,b)=>s.sceneV2SetLiveStaticWorldBypass(b)',bypass)==expected
+    page.wait_for_timeout(500)
+    label='paired'+str(i)
+    timed(label,5000)
+    sample=row.pop(label);before=sample['before']['retained'];after=sample['after']['retained']
+    bs=before['liveStaticWorld'];a=after['liveStaticWorld']
+    sample.update(bypass=bypass,cachedFrames=a['cacheFrames']-bs['cacheFrames'],originalFrames=a['originalFrames']-bs['originalFrames'],skippedOriginalUpdates=after['skippedOriginalUpdates']-before['skippedOriginalUpdates'])
+    assert a['active'] and a['deopts']==bs['deopts'],sample
+    assert (sample['cachedFrames']==0 and sample['originalFrames']>0) if bypass else (sample['cachedFrames']>0 and sample['originalFrames']==0 and sample['skippedOriginalUpdates']==sample['cachedFrames']),sample
+    row['paired'].append(sample)
+   assert stage.evaluate('s=>s.sceneV2SetLiveStaticWorldBypass(false)') is False
+   proof('pairedProof')
   timed('moving',5000)
   if live:proof('movingProof')
   n=stage.evaluate("s=>Number(s.dataset.pondFeeds||0)");page.mouse.click(*point(298,574));page.wait_for_function("n=>Number(document.querySelector('#layered-stage').dataset.pondFeeds||0)===n",arg=n+1)
@@ -72,7 +91,7 @@ try:
   b=pw.chromium.launch(executable_path='/usr/bin/chromium' if a.local else None,channel=None if a.local else 'chrome',args=[] if a.accelerated else ['--enable-unsafe-swiftshader'])
   shapes=[('compact',1280,720,2)] if a.compact_only else [('compact',1280,720,2),('windows',1536,791,2.5)]
   for shape,w,h,dpr in shapes:
-   for live in [False,True]:run(b,shape,w,h,dpr,live)
+   for live in ([True] if a.paired_only else [False,True]):run(b,shape,w,h,dpr,live)
   b.close()
 finally:server.shutdown();server.server_close()
 assert all(s['valid'] for s in result['samples']),[(s['shape'],s['live'],s['valid']) for s in result['samples']]

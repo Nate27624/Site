@@ -2,7 +2,7 @@ name: Live GPU static-world cache and fallback validation
 on:
   workflow_dispatch:
   push:
-    branches: [performance/gpu-live-world, performance/gpu-live-world-tiled, performance/gpu-live-world-admission]
+    branches: [performance/gpu-live-world, performance/gpu-live-world-tiled, performance/gpu-live-world-admission, performance/gpu-live-world-paired]
 permissions:
   contents: read
 jobs:
@@ -40,7 +40,7 @@ jobs:
           set -eo pipefail
           args=()
           if [ "$RUNNER_OS" = "macOS" ]; then args+=(--accelerated); fi
-          python tools/prove_gpu_live_world.py --root candidate-site --out _validation/probe --compact-only "${args[@]}" 2>&1 | tee _validation/probe.log
+          python tools/prove_gpu_live_world.py --root candidate-site --out _validation/probe --paired-only "${args[@]}" 2>&1 | tee _validation/probe.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

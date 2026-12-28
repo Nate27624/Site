@@ -225,6 +225,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   };
   stage.sceneV2AnalyzeStaticWorld=analyzeGpuStaticWorld;
   stage.sceneV2StaticWorldOracle=ids=>backend?.staticWorldOracle?.(ids)??null;
+  stage.sceneV2SetLiveStaticWorldBypass=value=>backend?.setLiveStaticWorldBypass?.(value)??null;
   stage.sceneV2LiveStaticWorldProof=()=>backend?.liveStaticWorldProof?.()??null;
   let tracker=null;
   stage.sceneV2RetentionTrackerProof=(reset=false)=>{

@@ -129,16 +129,17 @@ export function createGpuWorldLiveCache({gl,sourceTexture,sourceProgram,sourceVa
   stats.dynamicInstances=assembled.dynamicInstances;return true;
  }
  return {
-  render(records,shadows,width,height,orderVersion,now){
+  render(records,shadows,width,height,orderVersion,now,bypass=false){
    if(disabled){stats.originalFrames++;return false;}
    try{
-    tracker.update(records,{width,height,orderVersion,now});
+    const tracked=tracker.update(records,{width,height,orderVersion,now});
     const cache=active??pending;
     if(cache){
-     const status=tracker.validate(cache.plan.proposal,records);
+     const status=active&&tracked.valid?tracked:tracker.validate(cache.plan.proposal,records);
      if(!status.valid)clear(now,status.reason);
      else if(records.some(r=>cache.plan.proposal.fixed.has(r.id)&&shadows.has(r.element)&&!gpuPotentialShadowReceivers.has(r.element?.id)))clear(now,'unexpected static shadow receiver');
     }
+    if(bypass){stats.originalFrames++;stats.bypassFrames=(stats.bypassFrames??0)+1;return false;}
     if(active){
      draw(records,shadows,width,height);stats.cacheFrames++;return true;
     }
