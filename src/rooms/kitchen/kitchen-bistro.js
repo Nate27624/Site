@@ -89,12 +89,21 @@ export async function mountBistro({root,parts,base,preparedMasonry=null}){
   if((y>53&&x>30)||(y>65&&x>26)||(y>91&&x>24)||(y>76&&x<6))rgba[i+3]=0;
  }
  leaves.putImageData(pixels,0,0);
- animate('gateway-ivy',[490,154,85,183],g=>{
-  g.translate(511,162);g.rotate(.011*sin(t*.69));
+ const ivyBox=[490,154,85,183],ivyAngle=()=>.011*sin(t*.69);
+ const paintIvy=(g,angle)=>{
+  g.translate(511,162);g.rotate(angle);
   g.transform(1.24,0,.018,.94,0,0);
   g.shadowColor='#1a0e1ccc';g.shadowBlur=4;g.shadowOffsetY=3;
   g.drawImage(ivy,-11,0);
- });
+ };
+ if(sceneV2Profile(runtimeOptions.batch)?.retainedGatewayIvy){
+  // Retain the painted plant and shadow; only its small pivot sway moves.
+  // Like cookware, the native and GPU renderer share this same source.
+  const g=surface('gateway-ivy',...ivyBox);
+  g.save();paintIvy(g,0);g.restore();
+  g.canvas.style.transformOrigin=(511-ivyBox[0])/ivyBox[2]*100+'% '+(162-ivyBox[1])/ivyBox[3]*100+'%';
+  spin(g.canvas,()=>ivyAngle()*180/PI);
+ }else animate('gateway-ivy',ivyBox,g=>paintIvy(g,ivyAngle()));
  // Fit each path to the original cookware, then pivot at its fixed hook
  // instead of importing the old shadow or part of the wall into the motion.
  const pendulum=(a,sign)=>a>0&&a<3?sign*14.2*sin(a*9.2)*Math.exp(-1.57*a):0;

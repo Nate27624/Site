@@ -387,6 +387,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     gl.bindTexture(gl.TEXTURE_2D,tex);
     rasterResizes++;return true;
    },
+   uploadsForLabel:label=>[...uploadSummary.values()].filter(v=>v.label===label).reduce((sum,v)=>({count:sum.count+v.count,pixels:sum.pixels+v.pixels}),{count:0,pixels:0}),
    retainedStats:()=>({liveStaticWorld:liveCache?.stats(),skippedOriginalUpdates,rasterResizes,sourceResizes,primeBatches,primeLargestBatch,primeUploads,primeSlowSources:primeSourceCosts.slice().sort((a,b)=>b.ms-a.ms).slice(0,12),vertexBytes,vertexAllocations,vertexUpdates,vertices:instanceCount*6,instances:instanceCount,geometryFormat:'instanced-quads',partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
    render(){
     if(gl.isContextLost())throw Error('GL context lost');
