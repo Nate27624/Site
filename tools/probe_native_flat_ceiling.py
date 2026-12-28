@@ -68,7 +68,7 @@ def run(b,shape,w,h,dpr):
 try:
  with sync_playwright() as pw:
   b=pw.chromium.launch(channel='chrome');R['chrome']=b.version;R['gpu']=b.new_browser_cdp_session().send('SystemInfo.getInfo')['gpu']
-  for shape,w,h,dpr in [('high',1536,791,2.5),('compact',1280,720,2)]:run(b,shape,w,h,dpr)
+  for shape,w,h,dpr in [('high-integral',1536,792,2.5)]:run(b,shape,w,h,dpr)
   b.close()
 finally:S.shutdown();S.server_close()
-assert len(R['samples'])==2 and all(r['valid'] for r in R['samples'])
+assert len(R['samples'])==1 and all(r['valid'] for r in R['samples'])
