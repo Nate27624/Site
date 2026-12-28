@@ -7,16 +7,25 @@ import {runtimeOptions} from '../../app/runtime-options.js';
 import {onVisualPaint} from './visual-paint-signal.js';
 import {onSceneFrameComplete} from '../animation/frame-dispatcher.js';
 import {planStaticPlanePass,projectPlaneDirty} from './static-plane-dirty-plan.js';
+import {loadVisibleArt} from '../scene/visible-art-load.js';
 
 const decodedAtlasImages=new Map();
+const atlasKey=atlas=>atlas.url+':'+atlas.size.join('x');
 function atlasImage(atlas){
- const key=atlas.url+':'+atlas.size.join('x');
- if(!decodedAtlasImages.has(key))decodedAtlasImages.set(key,(async()=>{
-  const im=new Image();im.src=assetUrl(atlas.url);await im.decode();
-  if(im.naturalWidth!==atlas.size[0]||im.naturalHeight!==atlas.size[1])throw Error('Static atlas dimensions');
-  return im;
- })());
- return decodedAtlasImages.get(key);
+ const key=atlasKey(atlas);
+ if(!decodedAtlasImages.has(key)){
+  const state={attempts:0,status:'pending',lastError:null};
+  const promise=(async()=>{
+   const im=new Image();
+   // Shared immutable sheets have the same fingerprinted URL and native
+   // alpha/dimension contract as visible artwork. Retry one transient
+   // decode without blocking other regions or suppressing their sources.
+   await loadVisibleArt(im,assetUrl(atlas.url),{width:atlas.size[0],height:atlas.size[1],state});
+   return im;
+  })();
+  decodedAtlasImages.set(key,{promise,state});
+ }
+ return decodedAtlasImages.get(key).promise;
 }
 const union=boxes=>{
  const l=Math.floor(Math.min(...boxes.map(b=>b[0]))),t=Math.floor(Math.min(...boxes.map(b=>b[1])));
@@ -288,7 +297,7 @@ function createStaticEffectRegion(stage,descriptor){
  }
 
  function invalidate(){if(presentation)restore();else readyAt=null;}
- const stats=()=>({members:presentation?rows.length:0,controllers:presentation?.controllers.length??0,commands:presentation?.commands.length??0,assets:assets?.size??0,frames,draws,corrections,dirtyPixels,correctedPixels,sourcePaints,fullFrames,installs,staticImageInstalls,atlas:!!atlas,direct,atlasViews:atlasViews?(assets?.size??0):0,earlyInstalledAt,requestedAt,decodedAt,firstFixedSkipped,firstSplitSkipped,deferAt,presentedSurfaces:presentation?(direct?1+presentation.commands.length:2):0,failed,bounds:presentation?.bounds??null});
+ const stats=()=>({members:presentation?rows.length:0,controllers:presentation?.controllers.length??0,commands:presentation?.commands.length??0,assets:assets?.size??0,frames,draws,corrections,dirtyPixels,correctedPixels,sourcePaints,fullFrames,installs,staticImageInstalls,atlas:!!atlas,direct,atlasViews:atlasViews?(assets?.size??0):0,atlasLoad:atlas?decodedAtlasImages.get(atlasKey(atlas))?.state??null:null,earlyInstalledAt,requestedAt,decodedAt,firstFixedSkipped,firstSplitSkipped,deferAt,presentedSurfaces:presentation?(direct?1+presentation.commands.length:2):0,failed,bounds:presentation?.bounds??null});
  stage[id+'StaticEffectsStats']=stats;
  stage[id+'StaticEffectsInspectNative']=()=>fail('diagnostic native inspection');
  if(runtimeOptions.measure==='workshop-bodies'||runtimeOptions.measure==='study-bodies'||runtimeOptions.measure==='static-atlas')stage[id+'StaticEffectsFullPaintProof']=()=>{if(!presentation)throw Error('Immutable effects inactive');draw(presentation,null);};
