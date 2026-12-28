@@ -1,3 +1,5 @@
+import {physicalPlateBounds} from './plate-grid.js';
+import {sceneV2Profile} from './scene-v2/profile.js';
 import {registerEarlyStaticSource} from './early-static-source.js';
 import {assetUrl} from '../../app/asset-url.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
@@ -124,6 +126,7 @@ function createStaticEffectRegion(stage,descriptor){
   corrections++;correctedPixels+=c.width*c.height;draws++;
  }
  function installDirect(s,rs,l,t,r,b,min,earlyInstall){
+  if(sceneV2Profile(runtimeOptions.batch)?.staticPixelAligned)[l,t,r,b]=physicalPlateBounds([l,t,r,b],devicePixelRatio);
   const base=document.createElement('canvas');base.width=Math.round((r-l)*devicePixelRatio);base.height=Math.round((b-t)*devicePixelRatio);
   if(!base.width||!base.height||base.width*base.height>2000000)return false;
   const g=base.getContext('2d');if(!g)return false;

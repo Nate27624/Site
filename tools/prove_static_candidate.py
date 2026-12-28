@@ -7,7 +7,7 @@ from check_native_bistro_fidelity import GATE,diff
 from renderer_acceptance import artifact,server_for
 from benchmark_scene import INIT,trusted_window,stats as frame_stats
 p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--accelerated',action='store_true');a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
-info=artifact(a.root);assert info['revision']=='cc79db2e9203',info
+info=artifact(a.root);assert info['revision']=='4a34f14c14cf',info
 server=server_for(a.root.resolve());result={'artifact':info,'physicalDeviceVerified':False,'acceleratedHost':a.accelerated,'samples':[]}
 query='view=full&render=light&input=frame&kitchenMasonry=baked&canvas2d=scene&kitchenComposite=flat&surface=offline-static-effects&measure=static-atlas-early-world&kitchenPresent=early-native-source&debug=1'
 def state(page):
@@ -15,7 +15,7 @@ def state(page):
 def run(browser,shape,w,h,dpr,mode):
  page=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr);page.add_init_script(GATE);page.add_init_script('('+INIT+')()');errors=[];page.on('pageerror',lambda e:errors.append(str(e)));row={'shape':shape,'mode':mode,'errors':errors}
  try:
-  batch='scene-v2-sharp-gpu-static-candidate' if mode=='candidate' else 'scene-v2-sharp-gpu-composite'
+  batch='scene-v2-sharp-gpu-static-aligned' if mode=='candidate' else 'scene-v2-sharp-gpu-composite'
   page.goto(f'http://127.0.0.1:{server.server_port}/?{query}&batch={batch}',wait_until='domcontentloaded',timeout=120000)
   stage=page.locator('#layered-stage')
   if a.accelerated:

@@ -1,5 +1,8 @@
 import {requestSceneFrame} from '../../engine/animation/frame-dispatcher.js';
 import {onVisualPaint} from '../../engine/render/visual-paint-signal.js';
+import {runtimeOptions} from '../../app/runtime-options.js';
+import {sceneV2Profile} from '../../engine/render/scene-v2/profile.js';
+import {physicalPlateBounds} from '../../engine/render/plate-grid.js';
 
 // Fixed contiguous painter runs inside the same native kitchen stacking
 // context. No moving source crosses a plate, no per-frame copy, no new
@@ -42,7 +45,8 @@ export function installKitchenStaticPlates(stage,rig){
    return {el,z:numericZ(style),rect:[Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom)],visibility:el.style.visibility,key:key(el),smoothing:style.imageRendering!=='pixelated'};
   });
   if(sources.some(s=>!s))return false;
-  const x=Math.min(...sources.map(s=>s.rect[0])),y=Math.min(...sources.map(s=>s.rect[1])),r=Math.max(...sources.map(s=>s.rect[2])),b=Math.max(...sources.map(s=>s.rect[3])),dpr=devicePixelRatio;
+  const raw=[Math.min(...sources.map(s=>s.rect[0])),Math.min(...sources.map(s=>s.rect[1])),Math.max(...sources.map(s=>s.rect[2])),Math.max(...sources.map(s=>s.rect[3]))],dpr=devicePixelRatio;
+  const [x,y,r,b]=sceneV2Profile(runtimeOptions.batch)?.staticPixelAligned?physicalPlateBounds(raw,dpr):raw;
   const plate=document.createElement('canvas');plate.width=Math.round((r-x)*dpr);plate.height=Math.round((b-y)*dpr);
   if(!(plate.width>0&&plate.height>0)||plate.width*plate.height>2000000)return false;
   const g=plate.getContext('2d');if(!g)return false;
