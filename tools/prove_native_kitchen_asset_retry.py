@@ -45,6 +45,9 @@ def visit(browser,shape,w,h,dpr,fault):
   expect(p.locator('#layered-player')).to_have_attribute('data-seat','seated',timeout=10000)
   p.mouse.move(b['x']+480*b['width']/1344,b['y']+382*b['height']/756)
   expect(p.locator('#layered-player')).not_to_have_attribute('data-seat','seated',timeout=10000)
+  allowed=['kitchen-present.json','kitchen-present.pack'] if fault=='once' else ['kitchen-present.pack'] if fault=='terminal' else []
+  unexpected=[r for r in failed if r['url'].split('?')[0].rsplit('/',1)[-1] not in allowed or r['failure']!='net::ERR_CONNECTION_FAILED']
+  assert not unexpected,unexpected
   assert not errors,errors
   row['valid']=True
  except Exception as e:
