@@ -135,18 +135,50 @@ export function animateKitchen({root,byId,deferredStats}){
   if(key!==portalArtKey){portalArtKey=key;return null;}
   return portalVortexDirtyRect.map(value=>value*scale);
  }
- layer('portal-vortex',828,315,185,300,(g,t,age)=>{
-  const a=age('portal'),pull=a<2?sin(Math.PI*a/2):0;
+ const staticPortal=sceneV2Profile(runtimeOptions.batch)?.retainedPortalBackdrop===true;
+ let backdrop=null,backdropKey=null,backdropBuilds=0,backdropUses=0,backdropFailed=false;
+ function portalCoordinates(g){
   g.translate(834,317);g.scale(1.55,1.55);
+ }
+ function portalOpening(g){
+  g.clip(opening);g.translate(55,98);g.transform(1,-.19,0,1.72,0,0);
+ }
+ function paintPortalBackdrop(g){
+  portalCoordinates(g);
   g.save();g.clip(masonry);
   if(concept.naturalWidth){
    g.drawImage(concept,505,200,122,184,0,0,122,184);
   }
   g.restore();
-  g.clip(opening);g.translate(55,98);g.transform(1,-.19,0,1.72,0,0);
+  portalOpening(g);
   const sky=g.createRadialGradient(0,0,0,0,0,48);
   ['#d1ffff','#775bf5','#372a9b','#211361','#110c3c'].forEach((c,i)=>sky.addColorStop([0,.09,.32,.75,1][i],c));
   g.fillStyle=sky;g.fillRect(-48,-60,96,120);
+ }
+ function drawPortalBackdrop(g){
+  const key=concept.src+':'+concept.naturalWidth+':'+g.canvas.width+':'+g.canvas.height;
+  if(backdropFailed){paintPortalBackdrop(g);return;}
+  if(!backdrop||backdropKey!==key){
+   try{
+    const prepared=canvas(g.canvas.width,g.canvas.height),pg=canvas2D(prepared);
+    if(!pg)throw Error('Portal backdrop context unavailable');
+    const density=g.canvas.width/185;
+    pg.setTransform(density,0,0,density,-828*density,-315*density);
+    paintPortalBackdrop(pg);
+    prepared.addEventListener('contextlost',()=>{if(backdrop===prepared){backdrop=null;backdropFailed=true;}},{once:true});
+    backdrop=prepared;backdropKey=key;backdropBuilds++;
+   }catch{backdrop=null;backdropFailed=true;paintPortalBackdrop(g);return;}
+  }
+  // Exact physical pixel copy with source-over into the cleared canvas.
+  // Restore the original opening clip/coordinate frame for moving light.
+  g.save();g.resetTransform();
+  try{g.drawImage(backdrop,0,0);}
+  catch{g.restore();backdrop=null;backdropFailed=true;paintPortalBackdrop(g);return;}
+  g.restore();portalCoordinates(g);portalOpening(g);backdropUses++;
+ }
+ function paintPortal(g,t,age,retain=staticPortal){
+  const a=age('portal'),pull=a<2?sin(Math.PI*a/2):0;
+  if(retain)drawPortalBackdrop(g);else paintPortalBackdrop(g);
   g.globalCompositeOperation='lighter';
   for(let i=0;i<74;i++){
    const b=i*2.4+t*.09,r=3+(i*17.31+t*.9)%49;
@@ -170,7 +202,42 @@ export function animateKitchen({root,byId,deferredStats}){
   }
   g.globalAlpha=.9;glow(g,0,0,8+pull*14,'#79edff',.65);
   dot(g,0,0,1.7+pull*4,'#ecffff');
- },{dirtyRegion:portalDirtyRegion});
+ }
+ layer('portal-vortex',828,315,185,300,paintPortal,{dirtyRegion:portalDirtyRegion});
+ if(staticPortal&&runtimeOptions.debug==='1'){
+  stage.portalBackdropStats=()=>({builds:backdropBuilds,uses:backdropUses,failed:backdropFailed,conceptReady:!!concept.naturalWidth});
+  // Same-context flags, true authored raster and fixed phase. Readback is
+  // diagnostic only; never call this from a presentation frame.
+  stage.portalBackdropProof=()=>{
+   const w=185*rasterScale,h=300*rasterScale;
+   const control=canvas(w,h),candidate=canvas(w,h);
+   const cg=canvas2D(control),bg=canvas2D(candidate);
+   const paint=(g,t,a,cached)=>{
+    g.setTransform(rasterScale,0,0,rasterScale,-828*rasterScale,-315*rasterScale);
+    g.clearRect(828,315,185,300);g.save();paintPortal(g,t,()=>a,cached);g.restore();
+   };
+   let pairs=[];
+   for(const [t,a] of [[0,50],[.25,50],[1.7,.1],[5.8,.8],[17.9,1.3],[87.4,1.99],[250.3,50],[4321.1,50]]){
+    paint(cg,t,a,false);paint(bg,t,a,true);
+    const original=cg.getImageData(0,0,w,h).data,retained=bg.getImageData(0,0,w,h).data;
+    let sum=0,max=0,alpha=0,above=0;
+    for(let i=0;i<original.length;i+=4){
+     let px=0;for(let c=0;c<4;c++){const diff=Math.abs(original[i+c]-retained[i+c]);sum+=diff;px=Math.max(px,diff);max=Math.max(max,diff);if(c===3)alpha=Math.max(alpha,diff);}
+     if(px>10)above++;
+    }
+    pairs.push({t,a,mean:sum/original.length,max,alpha,fractionAbove10:above/(w*h)});
+   }
+   const durations=[];
+   for(const retained of [false,true,true,false]){
+    const g=retained?bg:cg;const begin=performance.now();
+    for(let i=0;i<60;i++)paint(g,i/30,50,retained);
+    // Flush each complete batch outside visible presentation.
+    g.getImageData(0,0,1,1);
+    durations.push({retained,ms:performance.now()-begin});
+   }
+   return {pairs,durations,builds:backdropBuilds,uses:backdropUses};
+  };
+ }
  function enter(){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches||stage.querySelector('.passage'))return;
   const door=part('portal-vortex').sprite.getBoundingClientRect(),box=stage.getBoundingClientRect();
