@@ -206,7 +206,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   const gl=sceneGpuContext(target,profile);earlyProbeMs=performance.now()-earlyProbeAt;
   if(gl){earlyContext={target,gl};if(profile.gpuPreparedSheet)preparedSheet=requestPreparedTextureSheet();}else fail('Accelerated WebGL2 context unavailable (early atlas)');
  }
- if(profile.gpuPreparedSheet&&runtimeOptions.debug==='1')stage.sceneV2PreparedSheetProof=()=>backend?.preparedSheetProof?.()??null;
+ if(profile.gpuPreparedSheet&&runtimeOptions.debug==='1'){stage.sceneV2PreparedSheetProof=()=>backend?.preparedSheetProof?.()??null;stage.sceneV2PreparedFramebufferProof=()=>backend?.preparedFramebufferProof?.()??null;}
  onSceneFrameComplete(frame);
  stage.sceneV2Stats=()=>({mode,scope:profile.scope??'upper',backend:backend?.kind??null,active:complete,internalWidth:width,internalHeight:height,worldHz:profile.hz,
   graphPrepares,graphResizes,lastRebuildReason,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,cropCount:backend?.cropCount??0,croppedPixels:backend?.croppedPixels??0,prime:backend?.progress()??null,retained:backend?.retainedStats?.()??null,

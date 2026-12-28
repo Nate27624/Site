@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright,expect
 from check_native_bistro_fidelity import GATE
 from renderer_acceptance import artifact,server_for
 p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--accelerated',action='store_true');a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
-info=artifact(a.root);assert info['revision']=='a8d0dc608dda',info
+info=artifact(a.root);assert info['revision']=='13d54e306ea6',info
 server=server_for(a.root.resolve());result={'artifact':info,'physicalDeviceVerified':False,'samples':[]}
 query='view=full&render=light&input=frame&kitchenMasonry=baked&canvas2d=scene&kitchenComposite=flat&surface=offline-static-effects&measure=static-atlas-early-world&kitchenPresent=early-native-source&debug=1'
 def state(page):
@@ -20,8 +20,14 @@ def run(browser,shape,w,h,dpr):
   def check(s):
    p=s['proof'];r=s['scene']['retained']
    assert s['resource']==1 and r['sharedUploads']==1 and r['sharedBodyUploadsAvoided']==7 and len(p)==7,s
-   assert all(v['unchanged'] and v['mean']<=.03 and v['max']<=4 and v['alpha']<=4 for v in p),p
+   assert all(v['unchanged'] and v['max']<=1 and v['alpha']==0 for v in p),p
   check(row['ready'])
+  def framebuffer(name):
+   page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{window.freezeAuthoredFrame=true;resolve()})))")
+   f=stage.evaluate('s=>s.sceneV2PreparedFramebufferProof()');row[name]=f
+   page.evaluate('window.freezeAuthoredFrame=false')
+   assert f and f['mean']<=.03 and f['max']<=2 and f['alpha']==0,f
+  framebuffer('startupFramebuffer')
   def point(x,y):
    r=stage.bounding_box();return r['x']+r['width']*x/1344,r['y']+r['height']*y/756
   page.mouse.click(*point(255,463));page.wait_for_function("document.querySelector('#layered-stage').dataset.loungeWii==='playing'",timeout=25000)
@@ -29,7 +35,7 @@ def run(browser,shape,w,h,dpr):
   n=stage.evaluate("s=>Number(s.dataset.pondFeeds||0)");page.mouse.click(*point(298,574));page.wait_for_function("n=>Number(document.querySelector('#layered-stage').dataset.pondFeeds||0)===n",arg=n+1)
   stage.evaluate("s=>s.addEventListener('open-mailbox',()=>window.openedMailbox=true,{once:true})")
   page.mouse.click(*point(733,675));page.wait_for_function("window.openedMailbox===true",timeout=10000)
-  page.keyboard.press('Escape');row['afterInteractions']=state(page);check(row['afterInteractions'])
+  page.keyboard.press('Escape');row['afterInteractions']=state(page);check(row['afterInteractions']);framebuffer('afterInteractionsFramebuffer')
   page.evaluate("document.querySelector('#realm-v2-scene').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()")
   page.wait_for_function("document.querySelector('#layered-stage')?.dataset.sceneV2==='native-fallback'",timeout=15000)
   assert stage.locator('[data-scene-v2-source]').count()==0

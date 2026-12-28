@@ -318,6 +318,36 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     }
     return {id,mean:sum/(w*h),max,alpha,w,h,unchanged:record.revision===revision};
    }):null,
+   preparedFramebufferProof(){
+    if(!sheet||!instanceCount||gl.isContextLost()||[...sheet.entries.values()].some(({record,revision})=>record.revision!==revision))return null;
+    // Diagnostic only: the two draws share the exact same framebuffer,
+    // source texture atlas placement, geometry, painter order and animation pose.
+    // Replace just the shared source texels with their original native pixels.
+    const count=gl.drawingBufferWidth*gl.drawingBufferHeight;
+    const before=new Uint8Array(count*4),after=new Uint8Array(count*4);
+    const draw=()=>{gl.bindTexture(gl.TEXTURE_2D,tex);gl.bindVertexArray(vao);gl.useProgram(prog);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArraysInstanced(gl.TRIANGLES,0,6,instanceCount);};
+    const read=out=>gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,out);
+    draw();read(before);
+    try{
+     for(const [key,{record}] of sheet.entries){
+      const slot=packed.slots.get(key);
+      gl.texSubImage2D(gl.TEXTURE_2D,0,slot.x,slot.y,gl.RGBA,gl.UNSIGNED_BYTE,record.element);
+     }
+     draw();read(after);
+     if(gl.getError()!==gl.NO_ERROR)throw Error('Prepared GPU framebuffer diagnostic');
+     let total=0,max=0,alpha=0,changed=0,aboveOne=0;
+     for(let i=0;i<before.length;i+=4){
+      let peak=Math.abs(before[i+3]-after[i+3]);alpha=Math.max(alpha,peak);
+      for(let j=0;j<3;j++)peak=Math.max(peak,Math.abs(before[i+j]-after[i+j]));
+      total+=peak;max=Math.max(max,peak);changed+=Number(peak>0);aboveOne+=Number(peak>1);
+     }
+     return {mean:total/count,max,alpha,changed,aboveOne,count};
+    }finally{
+     const slot=packed.slots.get(sheet.id);
+     gl.texSubImage2D(gl.TEXTURE_2D,0,slot.x,slot.y,gl.RGBA,gl.UNSIGNED_BYTE,sharedImage);
+     draw();
+    }
+   },
    resize(width,height){
     if(gl.isContextLost())throw Error('GL context lost during resize');
     if(canvas.width===width&&canvas.height===height)return false;
