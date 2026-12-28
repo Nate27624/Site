@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright,expect
 from check_native_bistro_fidelity import GATE
 from renderer_acceptance import artifact,server_for
 p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--accelerated',action='store_true');a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
-info=artifact(a.root);assert info['revision']=='b9084ad4acd6',info
+info=artifact(a.root);assert info['revision']=='ea77f5e01d5c',info
 server=server_for(a.root.resolve());result={'artifact':info,'physicalDeviceVerified':False,'softwareGpuLab':not a.accelerated,'samples':[]}
 query='view=full&render=light&input=frame&kitchenMasonry=baked&canvas2d=scene&kitchenComposite=flat&surface=offline-static-effects&measure=static-atlas-early-world&kitchenPresent=early-native-source'
 def state(page):

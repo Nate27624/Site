@@ -19,7 +19,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
  const earlyStaticProbe=profile.sharpGpu&&runtimeOptions.surface==="offline-static-effects"&&["static-atlas-early","static-atlas-early-world"].includes(runtimeOptions.measure);
  let earlyContext=null,earlyProbeAt=null,earlyProbeMs=0;
  let registry=null,canvas=null,backend=null,pendingSetup=null,active=false,complete=false,finalPrepared=false,failed=false,lastSerial=-1,lastPaint=-Infinity,lastRebuild=-Infinity;
- let graphPrepares=0,graphResizes=0;
+ let graphPrepares=0,graphResizes=0,lastRebuildReason=null;
  let frames=0,drawCalls=0,uploads=0,cacheBuildDraws=0,uploadPixels=0,maxMs=0,totalMs=0,setupMs=0,setupWallMs=0,readyAt=null,failure=null;
  let setupPhases={probeMs:0,graphMs:0,backendMs:0,primeCalls:0,primeSubmitMs:0,maxPrimeSubmitMs:0};
  const style=document.createElement('style');
@@ -63,7 +63,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
   const booting=stage.hasAttribute('data-scene-v2-booting');
   if(booting)delete stage.dataset.sceneV2Booting;
   const graphStart=performance.now();
-  try{registry=createSceneSourceRegistry({stage,width,height,scope:profile.scope,progressive:progressive&&!finalPrepared,incremental,sharpGpu:profile.sharpGpu===true,directComposites:profile.directComposites===true,snapNativeGeometry:profile.snapNativeGeometry===true,trustInitialGeometry:profile.trustInitialGeometry===true,clipImmutableAlpha:profile.clipImmutableAlpha===true,objects});graphPrepares++;}
+  try{registry=createSceneSourceRegistry({stage,width,height,scope:profile.scope,progressive:progressive&&!finalPrepared,incremental,sharpGpu:profile.sharpGpu===true,directComposites:profile.directComposites===true,snapNativeGeometry:profile.snapNativeGeometry===true,trustInitialGeometry:profile.trustInitialGeometry===true,clipImmutableAlpha:profile.clipImmutableAlpha===true,reuseGpuResize:profile.reuseGpuResize===true,objects});graphPrepares++;}
   finally{setupPhases.graphMs=performance.now()-graphStart;if(booting)stage.dataset.sceneV2Booting='true';}
   // Refuse a partial migration if the required upper-scene art hasn't
   // initialized. Native sources safely stay on screen.
@@ -170,6 +170,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
    if(ready)finalPrepared=true;
    prepare(ms,true);if(!registry)return;
   }else if(changed){
+   lastRebuildReason=registry.rebuildReason??backend.rebuildReason??'source graph changed';
    if(ms-lastRebuild<500){fail('Scene source geometry changed repeatedly');return;}
    restore();lastRebuild=ms;return;
   }
@@ -205,7 +206,7 @@ export function createSceneV2Presentation({stage,mode,objects=[]}){
  }
  onSceneFrameComplete(frame);
  stage.sceneV2Stats=()=>({mode,scope:profile.scope??'upper',backend:backend?.kind??null,active:complete,internalWidth:width,internalHeight:height,worldHz:profile.hz,
-  graphPrepares,graphResizes,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,cropCount:backend?.cropCount??0,croppedPixels:backend?.croppedPixels??0,prime:backend?.progress()??null,retained:backend?.retainedStats?.()??null,
+  graphPrepares,graphResizes,lastRebuildReason,registry:registry?.diagnostics?.()??null,sourceCount:registry?.count??0,visibleSources:registry?.visible??0,atlasPixels:backend?.atlasPixels??0,atlasMembers:backend?.atlasMembers??0,cropCount:backend?.cropCount??0,croppedPixels:backend?.croppedPixels??0,prime:backend?.progress()??null,retained:backend?.retainedStats?.()??null,
   frames,drawCalls,uploads,uploadPixels,cacheBuildDraws,cache:backend?.cacheStats?.()??null,maxMs,meanMs:frames?totalMs/frames:0,setupMs,setupWallMs,setupPhases:{...setupPhases,backend:backend?.setupPhases?.()??null},readyAt,failure,earlyProbe:{requested:earlyStaticProbe,at:earlyProbeAt,ms:earlyProbeMs}});
  return {beforeHide:noOp,beforePaint:noOp,update:noOp};
 }
