@@ -316,10 +316,11 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
      for(let j=0;j<3;j++)peak=Math.max(peak,Math.abs(Math.round(a[i+j]*a[i+3]/255)-Math.round(b[i+j]*b[i+3]/255)));
      sum+=peak;max=Math.max(max,peak);
     }
-    return {id,mean:sum/(w*h),max,alpha,w,h,unchanged:record.revision===revision};
+    return {id,mean:sum/(w*h),max,alpha,w,h,unchanged:record.revision===revision,revision:record.revision,initialRevision:revision,uploadedRevision:revisions.get(id)};
    }):null,
    preparedFramebufferProof(){
-    if(!sheet||!instanceCount||gl.isContextLost()||[...sheet.entries.values()].some(({record,revision})=>record.revision!==revision))return null;
+    if(!sheet||!instanceCount||gl.isContextLost()||[...sheet.entries].some(([key,{record}])=>revisions.get(key)!==record.revision))return null;
+    const mapped=[...sheet.entries],current=mapped.filter(([,v])=>v.record.revision===v.revision),revised=mapped.filter(([,v])=>v.record.revision!==v.revision);
     // Diagnostic only: the two draws share the exact same framebuffer,
     // source texture atlas placement, geometry, painter order and animation pose.
     // Replace just the shared source texels with their original native pixels.
@@ -329,7 +330,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     const read=out=>gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,out);
     draw();read(before);
     try{
-     for(const [key,{record}] of sheet.entries){
+     for(const [key,{record}] of current){
       const slot=packed.slots.get(key);
       gl.texSubImage2D(gl.TEXTURE_2D,0,slot.x,slot.y,gl.RGBA,gl.UNSIGNED_BYTE,record.element);
      }
@@ -341,10 +342,15 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
       for(let j=0;j<3;j++)peak=Math.max(peak,Math.abs(before[i+j]-after[i+j]));
       total+=peak;max=Math.max(max,peak);changed+=Number(peak>0);aboveOne+=Number(peak>1);
      }
-     return {mean:total/count,max,alpha,changed,aboveOne,count};
+     return {mean:total/count,max,alpha,changed,aboveOne,count,comparedMembers:current.length,nativeRevisionMembers:revised.length};
     }finally{
      const slot=packed.slots.get(sheet.id);
      gl.texSubImage2D(gl.TEXTURE_2D,0,slot.x,slot.y,gl.RGBA,gl.UNSIGNED_BYTE,sharedImage);
+     // Interaction may have repainted formerly prepared bodies. Never
+     // restore stale prepared art over a newer native revision.
+     for(const [key,{record}] of revised){
+      const s=packed.slots.get(key);gl.texSubImage2D(gl.TEXTURE_2D,0,s.x,s.y,gl.RGBA,gl.UNSIGNED_BYTE,record.element);
+     }
      draw();
     }
    },
