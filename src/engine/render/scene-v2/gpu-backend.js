@@ -170,7 +170,7 @@ export function sceneGpuContext(canvas,{sharpGpu=false,allowSoftwareGpu=false}={
   return gl;
  }catch{return null;}
 }
-export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false,cropImmutableAlpha=false,reuseGpuResize=false,gpuPrimeBudget=false}={},providedContext=null,preparedSheet=null){
+export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,allowSoftwareGpu=false,cropImmutableAlpha=false,reuseGpuResize=false,gpuPrimeBudget=false}={},providedContext=null,preparedSheet=null,prewarmedImages=null){
  const init=performance.now(),setupPhases={inventoryMs:0,packingMs:0,programMs:0,textureMs:0,bindingsMs:0};
  const gl=providedContext??sceneGpuContext(canvas,{sharpGpu,allowSoftwareGpu});
  if(!gl)return null;
@@ -237,7 +237,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
   gl.clearColor(0,0,0,0);
   if(gl.getError()!==gl.NO_ERROR)throw Error('GL atlas initialization');setupPhases.bindingsMs=performance.now()-bindingsStart;
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();onLost();});
-  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedInstances(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,instanceCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null,rasterResizes=0,sourceResizes=0,rebuildReason=null,sharedUploads=0,sharedBodyUploadsAvoided=0,sharedUploadMs=0,primeUploads=0,lastPrimeFrame=null,primeBatches=0,primeLargestBatch=0;const primeSourceCosts=[];
+  const uploadSummary=new Map(),revisions=new Map(),retained=sharpGpu&&registry.retained?createRetainedInstances(registry.retained,packed):null;let primed=0,frames=0,geometry=-1,instanceCount=0,vertexBytes=0,vertexAllocations=0,vertexUpdates=0,partialUploads=0,partialSupported=null,rasterResizes=0,sourceResizes=0,rebuildReason=null,sharedUploads=0,sharedBodyUploadsAvoided=0,sharedUploadMs=0,primeUploads=0,lastPrimeFrame=null,primeBatches=0,primeLargestBatch=0;const primeSourceCosts=[],bitmapSources=new Map();
   if(sheet){
    const sheetStart=performance.now();
    const slot=packed.slots.get(sheet.id);
@@ -250,6 +250,16 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
    const slot=packed.slots.get(r.textureId??r.id);
    if(!slot||!r.visible||revisions.get(r.textureId??r.id)===r.revision)return false;
    let source=r.element;
+   // Source is the exact same decoded, fingerprinted artwork. Bitmap
+   // conversion was scheduled asynchronously ahead of the render frame.
+   const bitmap=!dirty?prewarmedImages?.take(source,slot):null;
+   if(bitmap){
+    const id=r.textureId??r.id;
+    try{gl.texSubImage2D(gl.TEXTURE_2D,0,slot.x,slot.y,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);
+     if(gl.getError()===gl.NO_ERROR){revisions.set(id,r.revision);bitmapSources.set(id,{record:r,revision:r.revision,slot});return slot.width*slot.height;}
+    }finally{bitmap.close();}
+    // Unsupported bitmap transfer: immediately use the normal source route.
+   }
    // Sparse immutable art uses its exact source rectangle and texel guard,
    // not a resampled bitmap. If the driver cannot crop DOM images safely,
    // fail the experimental renderer and restore the original native layers.
@@ -369,6 +379,19 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
      draw();
     }
    },
+   bitmapFramebufferProof(){
+    if(!bitmapSources.size||!instanceCount||gl.isContextLost())return null;
+    const current=[...bitmapSources].filter(([id,v])=>v.record.revision===v.revision&&revisions.get(id)===v.revision);
+    if(!current.length)return null;
+    const count=gl.drawingBufferWidth*gl.drawingBufferHeight,a=new Uint8Array(count*4),b=new Uint8Array(count*4);
+    const draw=out=>{gl.bindTexture(gl.TEXTURE_2D,tex);gl.bindVertexArray(vao);gl.useProgram(prog);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArraysInstanced(gl.TRIANGLES,0,6,instanceCount);gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,out);};
+    draw(a);
+    for(const [id,{record}] of current){revisions.delete(id);upload(record);}
+    draw(b);if(gl.getError()!==gl.NO_ERROR)throw Error('Bitmap framebuffer diagnostic');
+    let total=0,max=0,alpha=0,changed=0;
+    for(let i=0;i<a.length;i+=4){let peak=Math.abs(a[i+3]-b[i+3]);alpha=Math.max(alpha,peak);for(let j=0;j<3;j++)peak=Math.max(peak,Math.abs(a[i+j]-b[i+j]));total+=peak;max=Math.max(max,peak);changed+=Number(peak>0);}
+    return {mean:total/count,max,alpha,changed,count,ids:current.map(x=>x[0])};
+   },
    resize(width,height){
     if(gl.isContextLost())throw Error('GL context lost during resize');
     if(canvas.width===width&&canvas.height===height)return false;
@@ -381,7 +404,7 @@ export function createGpuSceneBackend(canvas,registry,onLost,{sharpGpu=false,all
     gl.bindTexture(gl.TEXTURE_2D,tex);
     rasterResizes++;return true;
    },
-   retainedStats:()=>({rasterResizes,sourceResizes,sharedUploads,sharedBodyUploadsAvoided,sharedUploadMs,primeUploads,primeBatches,primeLargestBatch,primeSlowSources:primeSourceCosts.slice().sort((a,b)=>b.ms-a.ms).slice(0,12),sharedPixels:sheet?sheet.width*sheet.height:0,vertexBytes,vertexAllocations,vertexUpdates,vertices:instanceCount*6,instances:instanceCount,geometryFormat:'instanced-quads',partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
+   retainedStats:()=>({rasterResizes,sourceResizes,sharedUploads,sharedBodyUploadsAvoided,sharedUploadMs,primeUploads,primeBatches,primeLargestBatch,prewarmedImages:prewarmedImages?.stats()??null,bitmapSources:[...bitmapSources.keys()],primeImageSources:primeSourceCosts.filter(v=>v.id==='layered-house'||v.id==='layered-dome'),primeSlowSources:primeSourceCosts.slice().sort((a,b)=>b.ms-a.ms).slice(0,12),sharedPixels:sheet?sheet.width*sheet.height:0,vertexBytes,vertexAllocations,vertexUpdates,vertices:instanceCount*6,instances:instanceCount,geometryFormat:'instanced-quads',partialUploads,partialSupported,topUploads:[...uploadSummary].map(([id,v])=>({id,...v})).sort((a,b)=>b.pixels-a.pixels).slice(0,12)}),
    render(){
     if(gl.isContextLost())throw Error('GL context lost');
     gl.bindTexture(gl.TEXTURE_2D,tex);let uploads=0,uploadPixels=0;

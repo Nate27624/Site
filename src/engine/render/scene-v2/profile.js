@@ -22,6 +22,8 @@ const profiles=Object.freeze({
  'scene-v2-sharp-gpu-fixed-world-control-lab':{...compositeLab,reuseGpuResize:true,monitorPatches:true},
  'scene-v2-sharp-gpu-prime-budget':{...composite,reuseGpuResize:true,monitorPatches:true,gpuPrimeBudget:true},
  'scene-v2-sharp-gpu-prime-budget-lab':{...compositeLab,reuseGpuResize:true,monitorPatches:true,gpuPrimeBudget:true},
+ 'scene-v2-sharp-gpu-prewarm-images':{...composite,reuseGpuResize:true,monitorPatches:true,gpuPrimeBudget:true,prewarmGpuImages:true},
+ 'scene-v2-sharp-gpu-prewarm-images-lab':{...compositeLab,reuseGpuResize:true,monitorPatches:true,gpuPrimeBudget:true,prewarmGpuImages:true},
  'scene-v2-sharp-gpu-crop-lab':croppedLab,
  'scene-v2-sharp-gpu-snap-lab':{...sharpLab,snapNativeGeometry:true},
  'scene-v2-sharp-gpu-native-snap-lab':{...sharpLab,maxPixels:8000000,maxEdge:4096,snapNativeGeometry:true},
