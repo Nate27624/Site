@@ -39,14 +39,17 @@ export function createGpuWorldRetentionTracker({minFrames=24,minStableMs=1500,ma
   frameCount++;
   const textureVersions=versions(records),present=new Set();
   for(let i=0;i<records.length;i++){
-   const r=records[i],id=r.id,key=r.textureId??id,sig=signature(r,textureVersions.get(key)),bounds=actualBounds(r,w,h),potential=potentialBounds(r,w,h);
+   const r=records[i],id=r.id,key=r.textureId??id,sig=signature(r,textureVersions.get(key));
    present.add(id);
    let entry=entries.get(id);
-   if(!entry){entry={sig,first:now,frames:1,bounds,potential,order:i};entries.set(id,entry);}
+   const geometryChanged=!entry||entry.sig.record!==r||entry.sig.geometry!==sig.geometry||entry.sig.visible!==sig.visible;
+   const bounds=geometryChanged?actualBounds(r,w,h):entry.current,
+    potential=geometryChanged?potentialBounds(r,w,h):entry.currentPotential;
+   if(!entry){entry={sig,first:now,frames:1,bounds,potential,current:bounds,currentPotential:potential,order:i};entries.set(id,entry);}
    else{
     if(!same(entry.sig,sig)||entry.order!==i){permanentlyDynamic.add(id);entry.first=now;entry.frames=1;}
     else entry.frames++;
-    entry.sig=sig;entry.bounds=union(entry.bounds,bounds);entry.potential=union(entry.potential,potential);entry.order=i;
+    entry.sig=sig;entry.current=bounds;entry.currentPotential=potential;if(geometryChanged){entry.bounds=union(entry.bounds,bounds);entry.potential=union(entry.potential,potential);}entry.order=i;
    }
   }
   for(const id of entries.keys())if(!present.has(id)){permanentlyDynamic.add(id);entries.delete(id);}
@@ -66,7 +69,7 @@ export function createGpuWorldRetentionTracker({minFrames=24,minStableMs=1500,ma
    if(plan.fixed.has(id)){
     if(!same(plan.fixed.get(id),entry.sig))return bad('static source changed: '+id);
    }else if(r.visible){
-    const bounds=actualBounds(r,width,height);
+    const bounds=entry.current;
     if(bounds&&!contains(plan.envelopes.get(id),bounds))return bad('dynamic source exceeded envelope: '+id);
    }
   }

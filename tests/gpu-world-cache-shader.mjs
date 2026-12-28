@@ -11,4 +11,9 @@ assert.equal(out.instances,3);assert.equal(out.stride,43);assert(Math.abs(out.da
 assert.equal(out.data[42],1);assert.equal(out.data[43],7);assert.equal(out.data[85],0);assert.equal(out.data[86],3);
 assert.deepEqual(Array.from(out.data.subarray(120,129)),[10,20,30,40,100,0,20,20,2]);
 assert.deepEqual(staticWorldAttributes.at(-1),['iMode',1,42]);
+const workspace={};
+const args={rows:records,base,book,corrections:new Map([['dynamic',{group:corr}]]),packed:{},shadows:new Map([[fixedElement,{alpha:1}]]),writeNode,stride,workspace};
+const a=staticWorldInstances(args),backing=a.data.buffer;
+const b=staticWorldInstances({...args,corrections:new Map()});
+assert.equal(b.data.buffer,backing);assert.deepEqual(Array.from(b.data.subarray(120,129)),Array(9).fill(0));
 console.log('Shared static-world instance assembly preserves shadow order, framebuffer V and correction UVs.');

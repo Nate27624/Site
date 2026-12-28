@@ -1,8 +1,31 @@
 import {createGpuWorldRetentionTracker} from './gpu-world-retention.js';
 import {planGpuWorldCache,gpuPotentialShadowReceivers} from './gpu-world-cache-layout.js';
+import {gpuRecordBounds} from './gpu-static-runs.js';
 import {staticWorldShaders,staticWorldAttributes,staticWorldInstances} from './gpu-world-cache-shader.js';
 
 const area=j=>(j.bounds[2]-j.bounds[0])*(j.bounds[3]-j.bounds[1]);
+const overlaps=(a,b)=>a&&a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
+
+// The large base would otherwise add another full world raster to one
+// animation frame. Tile it into bounded independent FBO viewports, keeping
+// authored world coordinates and the original bottom-up framebuffer UV.
+export function splitGpuWorldBuildJobs(plan,maxPixels=300000){
+ const output=[],{width,height}=plan.proposal;
+ const sourceBounds=new Map();
+ for(const job of plan.jobs){
+  const slot=plan.book.slots.get(job.id),[l,t,r,b]=job.bounds;
+  const tileWidth=Math.min(r-l,maxPixels),tileHeight=Math.max(1,Math.floor(maxPixels/tileWidth));
+  for(let y=t;y<b;y+=tileHeight)for(let x=l;x<r;x+=tileWidth){
+   const rect=[x,y,Math.min(x+tileWidth,r),Math.min(y+tileHeight,b)],w=rect[2]-x,h=rect[3]-y;
+   const records=area(job)<=maxPixels?job.records:job.records.filter(rec=>{
+    if(!sourceBounds.has(rec))sourceBounds.set(rec,gpuRecordBounds(rec,width,height));
+    return overlaps(sourceBounds.get(rec),rect);
+   });
+   output.push({id:job.id,bounds:rect,records,slot:{x:slot.x+x-l,y:slot.y+b-rect[3],width:w,height:h}});
+  }
+ }
+ return output;
+}
 
 // A retained world is only a presentation optimization. Its own resources
 // never overwrite the renderer's normal atlas or retained instance buffer.
@@ -51,7 +74,7 @@ export function createGpuWorldLiveCache({gl,sourceTexture,sourceProgram,sourceVa
  function start(plan){
   initialize();
   const texture=gl.createTexture(),fbo=gl.createFramebuffer();
-  pending={plan,texture,fbo,index:0,fence:null};
+  pending={plan,texture,fbo,index:0,fence:null,jobs:splitGpuWorldBuildJobs(plan)};
   if(!texture||!fbo)throw Error('World cache texture allocation');
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texture);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
@@ -72,17 +95,17 @@ export function createGpuWorldLiveCache({gl,sourceTexture,sourceProgram,sourceVa
    if(status===gl.WAIT_FAILED)throw Error('World cache fence failed');
    gl.deleteSync(c.fence);c.fence=null;
   }
-  if(c.index===plan.jobs.length){
+  if(c.index===c.jobs.length){
    if(!tracker.validate(plan.proposal,records).valid||!tracker.activate(plan.proposal,now))throw Error('World cache became stale before promotion');
-   gl.deleteFramebuffer(c.fbo);c.fbo=null;active=c;pending=null;stats.activations++;return;
+   gl.deleteFramebuffer(c.fbo);c.fbo=null;c.rows=records.map(r=>({r,fixed:plan.proposal.fixed.has(r.id)}));c.workspace={};active=c;pending=null;stats.activations++;return;
   }
   const begin=performance.now();let pixels=0,jobs=0;
   gl.bindFramebuffer(gl.FRAMEBUFFER,c.fbo);gl.useProgram(sourceProgram);gl.bindVertexArray(buildVao);gl.bindBuffer(gl.ARRAY_BUFFER,buildVbo);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,sourceTexture);
-  while(c.index<plan.jobs.length&&jobs<4){
-   const job=plan.jobs[c.index],work=area(job);
+  while(c.index<c.jobs.length&&jobs<4){
+   const job=c.jobs[c.index],work=area(job);
    if(jobs&&pixels+work>300000)break;
-   const slot=plan.book.slots.get(job.id),[l,t]=job.bounds,data=writeInstances(job.records,packed,null);
+   const slot=job.slot,[l,t]=job.bounds,data=writeInstances(job.records,packed,null);
    for(let i=0;i<data.length;i+=stride){data[i]-=l;data[i+1]-=t;}
    gl.uniform2f(sourceSize,slot.width,slot.height);gl.viewport(slot.x,slot.y,slot.width,slot.height);
    gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);gl.drawArraysInstanced(gl.TRIANGLES,0,6,data.length/stride);
@@ -93,10 +116,13 @@ export function createGpuWorldLiveCache({gl,sourceTexture,sourceProgram,sourceVa
  }
  function draw(records,shadows,width,height){
   if(!active)return false;
-  const {plan,texture}=active,rows=records.map(r=>({r,fixed:plan.proposal.fixed.has(r.id)}));
-  const assembled=staticWorldInstances({rows,base:plan.base,book:plan.book,corrections:plan.corrections,packed,shadows,writeInstances,writeNode,stride});
+  const {plan,texture,rows,workspace}=active;
+  for(let i=0;i<records.length;i++)rows[i].r=records[i];
+  const assembled=staticWorldInstances({rows,base:plan.base,book:plan.book,corrections:plan.corrections,packed,shadows,writeNode,stride,workspace});
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,width,height);gl.useProgram(drawProgram);
-  gl.bindVertexArray(drawVao);gl.bindBuffer(gl.ARRAY_BUFFER,drawVbo);gl.bufferData(gl.ARRAY_BUFFER,assembled.data,gl.DYNAMIC_DRAW);
+  gl.bindVertexArray(drawVao);gl.bindBuffer(gl.ARRAY_BUFFER,drawVbo);
+  if(!active.drawAllocated){gl.bufferData(gl.ARRAY_BUFFER,workspace.output.byteLength,gl.DYNAMIC_DRAW);active.drawAllocated=true;}
+  gl.bufferSubData(gl.ARRAY_BUFFER,0,assembled.data);
   gl.uniform2f(drawSize,width,height);gl.uniform2f(atlasSize,plan.book.width,plan.book.height);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texture);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,sourceTexture);
   gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArraysInstanced(gl.TRIANGLES,0,6,assembled.instances);

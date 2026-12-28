@@ -2,7 +2,7 @@ name: Live GPU static-world cache and fallback validation
 on:
   workflow_dispatch:
   push:
-    branches: [performance/gpu-live-world]
+    branches: [performance/gpu-live-world, performance/gpu-live-world-tiled]
 permissions:
   contents: read
 jobs:

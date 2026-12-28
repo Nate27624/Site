@@ -30,8 +30,10 @@ export const staticWorldAttributes=[['iWorldX',4,0],['iWorldY',2,4],['iUv',4,6],
 // Assemble a single packed instance array with original dynamic UVs and
 // depth order. Correction groups may be shared between distinct dynamic
 // records; framebuffer textures are vertically inverted relative to DOM.
-export function staticWorldInstances({rows,base,book,corrections,packed,shadows,writeNode,stride}){
- const extStride=stride+9,output=new Float32Array((1+rows.length*2)*extStride),parts=new Float32Array(stride*2);
+export function staticWorldInstances({rows,base,book,corrections,packed,shadows,writeNode,stride,workspace=null}){
+ const extStride=stride+9,capacity=(1+rows.length*2)*extStride;
+ const output=workspace?.output?.length>=capacity?workspace.output:new Float32Array(capacity),parts=workspace?.parts?.length===stride*2?workspace.parts:new Float32Array(stride*2);
+ if(workspace){workspace.output=output;workspace.parts=parts;}
  const baseSlot=book.slots.get('base'),[l,t,r,bottom]=base;
  const plate={id:'base',visible:true,w:r-l,h:bottom-t,geometry:[l,t,r,t,l,bottom],alpha:1};
  writeNode(output,0,plate,{width:book.width,height:book.height,slots:new Map([['base',baseSlot]])});
@@ -43,7 +45,7 @@ export function staticWorldInstances({rows,base,book,corrections,packed,shadows,
   const end=writeNode(parts,0,n.r,packed,shadow);
   for(let i=n.fixed?stride:0;i<end;i+=stride){
    output.set(parts.subarray(i,i+stride),offset);
-   if(group){output.set(group.bounds,offset+34);output.set([slot.x,slot.y,slot.width,slot.height,2],offset+38);}
+   if(group){output.set(group.bounds,offset+34);output[offset+38]=slot.x;output[offset+39]=slot.y;output[offset+40]=slot.width;output[offset+41]=slot.height;output[offset+42]=2;}else output.fill(0,offset+34,offset+43);
    offset+=extStride;
   }
  }

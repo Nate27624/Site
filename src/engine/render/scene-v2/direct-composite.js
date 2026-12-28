@@ -30,7 +30,7 @@ export function createDirectComposite(parent,provider,graph){
     const revision=child.part.update(frame);
     if(revision!==child.paintRevision){child.paintRevision=revision;child.revision++;graph.textureChanged(child);changed=true;}
    }
-   if(order||visible||child.alpha!==alpha||child.grade!==parent.grade||!same(child.geometry,geometry)){
+   if(order||visible||child.alpha!==alpha||child.grade!==parent.grade||!same(child.geometry,geometry)||!same(child.parentLocal,local)){
     Object.assign(child,{geometry,parentLocal:local,z:parent.z,localZ:parent.localZ,nestedZ:parent.nestedZ,order:parent.order,visible:shown,alpha,grade:parent.grade,effects:null});
     child.geometryRevision++;graph.geometryChanged(child,{order,visible});changed=true;
    }
