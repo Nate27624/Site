@@ -25,10 +25,15 @@ with sync_playwright() as p:
    const im=new Image();im.src=url;await im.decode();
    const c=document.createElement('canvas');c.width=(width+2)*10;c.height=(height+2)*8;
    const tile=document.createElement('canvas');tile.width=width;tile.height=height;
-   const g=tile.getContext('2d'),out=c.getContext('2d');
+   const src=document.createElement('canvas');src.width=60;src.height=78;
+   const source=src.getContext('2d'),g=tile.getContext('2d'),out=c.getContext('2d');
    for(let i=0;i<79;i++){
+     // Normalize every authored cell to an independent zero-origin source
+     // before the fractional filtered sampling; avoid position-dependent
+     // texture coordinate precision and neighboring cell interpolation.
+     source.clearRect(0,0,60,78);source.drawImage(im,(i%10)*62+1,Math.floor(i/10)*80+1,60,78,0,0,60,78);
      g.clearRect(0,0,width,height);g.filter=filter;
-     g.drawImage(im,(i%10)*62+1,Math.floor(i/10)*80+1,60,78,dx,dy,dw,dh);
+     g.drawImage(src,dx,dy,dw,dh);
      out.drawImage(tile,(i%10)*(width+2)+1,Math.floor(i/10)*(height+2)+1);
    }
    return c.toDataURL().split(',')[1];
