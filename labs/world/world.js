@@ -1,3 +1,4 @@
+import {createKitchenActors,kitchenActorIds,kitchenPanIds,panMotionBounds,paintKitchenActor} from "./kitchen-actors.js";
 import {drawTrimmed} from "./trimmed-atlas.js";
 import {plateSubrects,dirtyIntersects} from "./plate-subrect.js";
 import {deskCell,deskFrame,deskCompactDraw} from "./desk-atlas.js";
@@ -87,6 +88,7 @@ if(map.exterior)paths.exteriorAtlas="exterior-atlas.png";
 if(map.telescope)paths.scopeAtlas="scope-atlas.png";
 if(map.orrery)paths.orreryAtlas="orrery-atlas.png";
 if(map.clock)paths.clockFace="clock-face.png";
+if(map.kitchenActors){paths.kitchenFridge="fridge-atlas.png";for(const [i,id] of kitchenPanIds.entries())paths[id]="pan-"+i+".png";}
 if(map.stools)for(const s of map.stools)paths["stool-"+s.i]="stool-"+s.i+".png";
 if(map.loungeSeats)paths.beanbag="beanbag.png";
 if(map.mugs)for(const n of ["coffee-table","table-clean-left","table-clean-right","cup-left","cup-right"])paths[n]=n+".png";
@@ -236,6 +238,9 @@ const loungeSeats=map.loungeSeats&&!fixed?createLoungeSeatTargets(map,nativeMedi
 if(map.loungeSeats)stats.wiiState=()=>({state:cat.wiiState(stats.time),shot:media.wiiShot()});
 if(map.loungeSeats)stats.seatState=()=>({pose:structuredClone(petPose),bagScale:cat.bagScale(stats.time)});
 let prevBag=[1,1],previousClock=-1,prevStools=[0,0,0];
+const kitchenActors=map.kitchenActors?createKitchenActors(map.kitchenActors):null,kitchenButtons=[];
+let kitchenState=kitchenActors?.update(0,reducedMotion.matches),previousKitchen=kitchenState;
+if(kitchenActors)stats.kitchenActors=()=>structuredClone(kitchenState);
 if(map.stools)stats.stoolState=()=>({pose:structuredClone(petPose),pressure:cat.stoolPressure(stats.time,reducedMotion.matches)});
 let sipPose=null,previousSip=null;
 const mugs=map.mugs?createWorldMugs(ctx,map,sprites,nativeMediaMasks["coffee-table"],reducedMotion,{
@@ -262,7 +267,7 @@ function resize() {
   left = (innerWidth - 1344 * unit) / 2;
   top = (innerHeight - 756 * unit) / 2;
   full = true;
-  for(const [id,b] of shelfButtons){const [x,y,w,h]=map.boxes[id];Object.assign(b.style,{left:left+x*unit+"px",top:top+y*unit+"px",width:w*unit+"px",height:h*unit+"px"});}
+  for(const [id,b] of [...shelfButtons,...kitchenButtons]){const [x,y,w,h]=map.boxes[id];Object.assign(b.style,{left:left+x*unit+"px",top:top+y*unit+"px",width:w*unit+"px",height:h*unit+"px"});}
   for(const [button,id] of [[cityButton,"sky-city"],[scopeButton,"brass-scope"]])if(button){const [x,y,w,h]=map.boxes[id];Object.assign(button.style,{left:left+x*unit+"px",top:top+y*unit+"px",width:w*unit+"px",height:h*unit+"px"});}
   if(orreryButton){const [x,y,w,h]=map.boxes.orrery;Object.assign(orreryButton.style,{left:left+x*unit+"px",top:top+y*unit+"px",width:w*unit+"px",height:h*unit+"px"});}
   if(deskButton){const [x,y,w,h]=map.boxes["desk-chair-model"];Object.assign(deskButton.style,{left:left+x*unit+"px",top:top+y*unit+"px",width:w*unit+"px",height:h*unit+"px"});}
@@ -312,6 +317,7 @@ canvas.onpointerdown = (e) => {
     }
   }
   if(loungeSeats?.action(x,y,unit,before)){desk?.detach(clock.time);return;}
+  if(kitchenActors?.action(x,y,clock.time,reducedMotion.matches))return;
   if(animals){
     const contains=([l,t,w,h])=>x>=l&&x<=l+w&&y>=t&&y<=t+h;
     if(contains(map.boxes["frog-hit"])){animals.jump(clock.time,reducedMotion.matches);return;}
@@ -524,6 +530,13 @@ function render(t, dt) {
   if(map.clock)stats.wallClock={time:wallTime,hands:clockHands(clockDate)};
   const stoolValues=map.stools?cat.stoolPressure(t,reducedMotion.matches):prevStools;
   const stoolDamage=map.stools?map.stools.filter(s=>stoolValues[s.i]!==prevStools[s.i]).map(s=>map.boxes["stool-"+s.i]):[];
+  const kitchenDamage=[];
+  if(kitchenActors){
+    kitchenState=kitchenActors.update(t,reducedMotion.matches);
+    if(kitchenState.cell!==previousKitchen.cell)kitchenDamage.push(map.boxes["kitchen-fridge"]);
+    for(const [i,id] of kitchenPanIds.entries())if(kitchenState.angles[i]!==previousKitchen.angles[i])
+      kitchenDamage.push(panMotionBounds(map.boxes[id],map.kitchenActors.pans[i].entries[0].pivot,previousKitchen.angles[i],kitchenState.angles[i]));
+  }
   const bagScale=map.loungeSeats?cat.bagScale(t):[1,1];
   const mailActive=mailbox?.active(t)??false;
   const liveJournal=!!journal&&journalActive(t,t-journalAt,reducedMotion.matches);
@@ -567,7 +580,7 @@ function render(t, dt) {
       // The lamp overlaps the clock edge: repaint the entire tiny clock
       // support to avoid fractional damage clips through its alpha pixels.
       ...(map.clock?[map.boxes["wall-clock"]]:[]),
-      ...stoolDamage,
+      ...stoolDamage,...kitchenDamage,
       ...(sipPose||previousSip?[[420,365,170,160]]:[]),
       ...actorDamage,
       ...(mailActive||priorMailActive?[map.mailDamage]:[]),
@@ -649,6 +662,8 @@ function render(t, dt) {
         paintInBox(ctx,map.boxes.orrery,226,229,()=>{stats.draws+=paintOrreryAtlas(ctx,sprites.orreryAtlas,map.orrery.parts,orreryState.frame)});
       }else if(slot.effect==="wall-clock"){
         paintInBox(ctx,map.boxes[slot.effect],34,46,()=>{ctx.drawImage(sprites.clockFace,0,0);paintClockHands(ctx,clockDate);});stats.draws++;
+      }else if(kitchenActorIds.includes(slot.effect)){
+        stats.draws+=paintKitchenActor(ctx,sprites,map.kitchenActors,slot.effect,kitchenState,map.boxes[slot.effect]);
       }else if(slot.effect.startsWith("stool-")){
         const i=Number(slot.effect.slice(6));drawTrimmed(ctx,sprites[slot.effect],map.stoolCompact?.[i]?.entries[stoolValues[i]+18],stoolCell(stoolValues[i],map.stools[i].rasterCell),map.boxes[slot.effect]);stats.draws++;
       }else if(slot.effect==="desk-chair-model"){
@@ -739,6 +754,7 @@ function render(t, dt) {
   previous = player;
   previousPet=petPose?{point:petPose.point,kind:petPose.kind,seatPoint:petPose.seatPoint,wii:!!petPose.wii}:null;
   priorCity=cityTime;priorWind=windTime;priorScope=scopeTime;priorScopeAge=scopeAge;prevBag=bagScale;previousClock=wallTime;prevStools=stoolValues;
+  previousKitchen=kitchenState;
   previousSip=sipPose;
   priorMailActive=mailActive;
   previousJournal=liveJournal;
@@ -804,6 +820,8 @@ if(map.shelves&&!fixed)for(const id of SHELF_IDS){
 }
 if(!fixed){
  const add=(label,fn)=>{const b=document.createElement("button");b.type="button";b.className="world-cat-action";b.setAttribute("aria-label",label);b.addEventListener("click",fn);document.body.append(b);return b;};
+ if(kitchenActors){kitchenButtons.push(["kitchen-fridge",add("Open or close the refrigerator",()=>kitchenActors.toggle(clock.time,reducedMotion.matches))]);
+  for(const [i,id]of kitchenPanIds.entries())kitchenButtons.push([id,add("Swing hanging pan "+(i+1),()=>kitchenActors.swing(i,clock.time))]);}
  if(cityHit)cityButton=add("Nudge the floating citadel",bumpCity);if(scopeHit)scopeButton=add("Focus the brass telescope",focusScope);resize();
 }
 if(orrery&&!fixed){

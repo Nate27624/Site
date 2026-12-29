@@ -26,13 +26,19 @@ mask=Image.new('L',ref.size,255);g=ImageDraw.Draw(mask)
 excluded=['blossom-sway','water-flow','pond-petals','reading-lamp']
 if 'painterBands' in m:
     excluded += [slot['effect'] for band in m['painterBands'].values() for slot in band if 'effect' in slot and slot['effect'] not in {'pond-flight','frog-flight','frog-splash'}]
+actors=[n for n in excluded if n.startswith("kitchen-pan-") or n=="kitchen-fridge"]
 for name in excluded:
+    if name in actors:continue
     if name=="printer":
         for x,y,w,h in m["printerDamage"]:
             g.rectangle((int((x+28-6)*1.5),int((y+53-6)*1.5),int((x+w+28+6)*1.5),int((y+h+53+6)*1.5)),fill=0)
         continue
     x,y,w,h=m['mailDamage'] if name in {'mailbox','mail-door','mail-flag','mail-letter'} else m['boxes'][name]
     g.rectangle((int((x+28-6)*1.5),int((y+53-6)*1.5),int((x+w+28+6)*1.5),int((y+h+53+6)*1.5)),fill=0)
+base_pixels=sum(mask.histogram()[1:])
+for name in actors:
+    x,y,w,h=m['boxes'][name];pad=20 if name.startswith('kitchen-pan-') else 6
+    g.rectangle((int((x+28-pad)*1.5),int((y+53-pad)*1.5),int((x+w+28+pad)*1.5),int((y+h+53+pad)*1.5)),fill=0)
 pixels=sum(mask.histogram()[1:]);allpixels=ref.width*ref.height
 data={'referenceSize':ref.size,'stationaryPixelFraction':pixels/allpixels,
       'fullPlateMeanRGB':sum(ImageStat.Stat(delta).mean)/3,
@@ -66,6 +72,7 @@ if m.get('stools'):
     min_fraction-=.007
 if m.get('exterior'):min_fraction-=.035 # two bounded, padded original scene supports
 if m.get('telescope'):min_fraction-=.0145 # padded original telescope support
+min_fraction-=(base_pixels-pixels)/allpixels # only exact incremental native kitchen actor envelopes
 assert data['stationaryPixelFraction']>min_fraction
 assert data['stationaryMeanRGB']<.2 and data['stationaryOver10Fraction']<.005,data
 (p/'static-fidelity.json').write_text(json.dumps(data,indent=2)+'\n')
