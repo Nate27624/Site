@@ -30,17 +30,20 @@ try:
      const c=k.querySelector('[data-kitchen-part=cherry-stool-'+i+']'),b=c.getBoundingClientRect(),seat=s.kitchenStoolSeat(i);
      if(!c||!seat||getComputedStyle(c).visibility==='hidden')throw Error('Unsupported native stool source '+i);
      const small=document.createElement('canvas');small.width=c.width;small.height=c.height;const g=small.getContext('2d');
+     const still=document.createElement('canvas');still.width=c.width;still.height=c.height;const sg=still.getContext('2d');
+     if(!c.depthSprite)throw Error('Missing original stool depth source');
+     const density=c.width/60/2;sg.shadowColor='#38142d66';sg.shadowOffsetX=2.5*density;sg.shadowOffsetY=5*density;sg.shadowBlur=5*density;sg.drawImage(c.depthSprite,0,0);
      // Exactly the source row-displacement algorithm in bistro-stools.js.
      const scale=c.width/60,foot=Math.round(61*scale/2),frames=[]; 
      if(![1,2].includes(scale))throw Error('Unexpected stool scale '+scale);
      for(let n=-18;n<=60;n++){
-      const pressure=n/24;g.clearRect(0,0,small.width,small.height);g.drawImage(c,0,0);
+      const pressure=n/24;g.clearRect(0,0,small.width,small.height);g.drawImage(still,0,0);
       g.clearRect(0,0,small.width,foot);
-      for(let row=0;row<foot;row++){const edge=Math.sin(Math.PI*row/foot),src=row-pressure*scale/2*edge*edge;if(src>=0)g.drawImage(c,0,src,small.width,1,0,row,small.width,1);}
+      for(let row=0;row<foot;row++){const edge=Math.sin(Math.PI*row/foot),src=row-pressure*scale/2*edge*edge;if(src>=0)g.drawImage(still,0,src,small.width,1,0,row,small.width,1);}
       frames.push({n,png:small.toDataURL().split(',')[1]});
      }
      const shape=c.depthSprite??c;
-     result.push({i,box:[b.x-r.x,b.y-r.y,b.width,b.height],size:[c.width,c.height],source:c.toDataURL().split(',')[1],hit:shape.toDataURL().split(',')[1],seat:{x:seat.x,y:seat.y,dir:seat.dir,area:seat.area},opacity:getComputedStyle(c).opacity,frames});
+     result.push({i,box:[b.x-r.x,b.y-r.y,b.width,b.height],size:[c.width,c.height],source:c.toDataURL().split(',')[1],unloaded:still.toDataURL().split(',')[1],nativePressure:Math.round(Number(c.dataset.compression??0)*24),hit:shape.toDataURL().split(',')[1],seat:{x:seat.x,y:seat.y,dir:seat.dir,area:seat.area},opacity:getComputedStyle(c).opacity,frames});
    }
    return {kitchenZ:getComputedStyle(root).zIndex,kitchenFilter:getComputedStyle(k).filter,rootFilter:getComputedStyle(root).filter,stage:[r.x,r.y,r.width,r.height],stools:result};
   }""")
@@ -70,7 +73,7 @@ rows=[]
 for row in native['stools']:
  W,H=row['size'];guard=1;cell=(W+2*guard,H+2*guard)
  src=base64.b64decode(row.pop('source'));hit=Image.open(io.BytesIO(base64.b64decode(row.pop('hit')))).convert('RGBA')
- im=Image.open(io.BytesIO(src)).convert('RGBA');assert im.size==(W,H)==hit.size and im.getbbox()
+ native_im=Image.open(io.BytesIO(src)).convert('RGBA');im=Image.open(io.BytesIO(base64.b64decode(row.pop('unloaded')))).convert('RGBA');assert im.size==(W,H)==hit.size and im.getbbox()
  sheet=Image.new('RGBA',(cell[0]*10,cell[1]*8));proof=[]
  for idx,frame in enumerate(row.pop('frames')):
   f=Image.open(io.BytesIO(base64.b64decode(frame['png']))).convert('RGBA');assert f.size==im.size
@@ -79,10 +82,14 @@ for row in native['stools']:
   foot=math.floor(61*(W/60)/2+.5)
   assert f.crop((0,foot,W,H)).tobytes()==im.crop((0,foot,W,H)).tobytes(),frame['n']
   if frame['n']==0:assert f.tobytes()==im.tobytes()
+  if frame['n']==row['nativePressure']:
+   d=ImageChops.difference(f,native_im);row['nativeReconstructionPeak']=max(v for _,v in d.getextrema())
+   assert row['nativeReconstructionPeak']<=1,(row['i'],row['nativePressure'],row['nativeReconstructionPeak'])
   proof.append(frame['n'])
  path=out/f'stool-{row["i"]}.png';sheet.save(path,optimize=True)
  blob=path.read_bytes();mask=bytes(int(v>70) for v in hit.getchannel('A').getdata());assert 0<sum(mask)<len(mask)
  (out/f'stool-{row["i"]}-hit.bin').write_bytes(mask)
+ assert 'nativeReconstructionPeak' in row
  row.update(sourceSha256=hashlib.sha256(src).hexdigest(),sha256=hashlib.sha256(blob).hexdigest(),hitSha256=hashlib.sha256(mask).hexdigest(),sheetSize=list(sheet.size),cell=list(cell),bytes=len(blob),poses=proof);rows.append(row)
 report={'referenceRevision':'66848c480d9c','placement':placement,'kitchenFilter':native['kitchenFilter'],'rootFilter':native['rootFilter'],'stools':rows}
 (out/'stool-proof.json').write_text(json.dumps(report,indent=2)+'\n')
