@@ -5,6 +5,7 @@ import {cushionAt,beanbagSeat} from "../../src/player/interactions/seats.js";
 const clamp=x=>Math.max(0,Math.min(1,x)), smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
 const arc=(from,to,p)=>from+(to-from)*p;
 const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+const seatKind=s=>s.greenhouse?"greenhouse":s.beanbag?"beanbag":"sofa";
 export function createLoungeCat(box){
   let transition=null,pose=null,seat=null,bagRelease=null;
   function sample(t){
@@ -18,6 +19,22 @@ export function createLoungeCat(box){
       // the boot/remote phase after landing; no separate animation loop.
       return pose;
     }
+    if(seat.greenhouse){
+      // Original greenhouse cushion: gather, push past the arms, then
+      // fly to the pointer. Keep one anchored avatar through each phase.
+      const landing=q.kind==="landing";
+      const p=landing?smooth(k):smooth((k-.15)/.85);
+      const squash=landing?Math.sin(Math.PI*smooth(Math.max(0,(k-.7)/.3))):k<.24?Math.sin(Math.PI*k/.24):0;
+      const release=Math.sin(Math.PI*p),front=Math.sign(q.to[0]-q.from[0])||1;
+      pose={point:[arc(q.from[0],q.to[0],p)+(landing?0:front*3.5*release),
+          arc(q.from[1],q.to[1],p)+(landing?-9*release+2*squash:3.6*squash+release*(10*(1-p)-7*p))],
+        heading:q.heading+angleDelta(q.heading,landing?seat.dir:q.targetHeading)*p,
+        scale:[1+.067*squash-.033*release,1-.075*squash+.064*release],
+        seated:landing?k>=.7:k<.18,side:seat.side,seatPoint:[seat.x,seat.y],
+        seatKind:"greenhouse",pet:false,pressure:landing?k:1-k,kind:landing?(k===1?"seated":"landing"):"departing",petAge:0};
+      if(k===1){transition=null;if(landing){pose.point=q.to.slice();pose.heading=seat.dir;pose.scale=[1,1];}else{seat=null;pose=null;}}
+      return pose;
+    }
     if(q.kind==="landing"){
       const landing=seat.beanbag?.73:.69;
       const p=smooth(Math.min(k/landing,1));
@@ -26,14 +43,14 @@ export function createLoungeCat(box){
       pose={point:[arc(q.from[0],q.to[0],p),arc(q.from[1],q.to[1],p)-lift+2.1*squash],
         heading:q.heading+angleDelta(q.heading,seat.dir)*smooth(k/.72),
         scale:[1+.065*squash,1-.075*squash],seated:p>=.99,
-        side:seat.side,seatPoint:[seat.x,seat.y],seatKind:seat.beanbag?"beanbag":"sofa",pet:seat.pet,pressure:k,kind:k===1?(seat.pet?"petting":"seated"):"landing",petAge:Math.max(0,t-q.start-q.duration)};
+        side:seat.side,seatPoint:[seat.x,seat.y],seatKind:seatKind(seat),pet:seat.pet,pressure:k,kind:k===1?(seat.pet?"petting":"seated"):"landing",petAge:Math.max(0,t-q.start-q.duration)};
       if(k===1){transition=null;pose.point=q.to.slice();pose.heading=seat.dir;pose.scale=[1,1];}
     }else{
       const p=smooth((k-.13)/.87),squash=k<.16?Math.sin(Math.PI*k/.16):0;
       pose={point:[arc(q.from[0],q.to[0],p),arc(q.from[1],q.to[1],p)-(seat.beanbag?18:23)*Math.sin(Math.PI*p)+3*squash],
         heading:q.heading+angleDelta(q.heading,q.targetHeading)*p,
         scale:[1+.075*squash-.035*Math.sin(Math.PI*p),1-.09*squash+.055*Math.sin(Math.PI*p)],
-        seated:k<.16,side:seat.side,seatPoint:[seat.x,seat.y],seatKind:seat.beanbag?"beanbag":"sofa",pet:seat.pet,pressure:1-k,kind:"departing",petAge:0};
+        seated:k<.16,side:seat.side,seatPoint:[seat.x,seat.y],seatKind:seatKind(seat),pet:seat.pet,pressure:1-k,kind:"departing",petAge:0};
       if(k===1){transition=null;seat=null;pose=null;}
     }
     return pose;
@@ -48,17 +65,18 @@ export function createLoungeCat(box){
     const q=clamp((t-bagRelease.start)/.42);
     return bagRelease.from*(1-smooth(q));
   }
-  function sitAt(place,point,heading,t,still=false,forcePet=false){
+  function sitAt(place,point,heading,t,still=false,forcePet=false,fromPoint=point){
     const before=sample(t);
     const pet=forcePet||!!place.sofa&&place.x>=406&&place.x<=507;
     const side=place.x<box[0]+box[2]/2?"left":"right";
+    if(seat?.greenhouse&&place.greenhouse&&pose?.kind!=="departing")return false;
     if(seat?.beanbag&&!seat.wii&&place.beanbag&&pose?.kind!=="departing")return false;
     if(seat?.sofa&&place.sofa&&Math.abs(seat.x-place.x)<1&&Math.abs(seat.y-place.y)<1&&pose?.kind!=="departing")return false;
     if(seat?.beanbag&&!place.beanbag)bagRelease={from:compress(t),start:t};
     seat={...place,side,pet,anchor:point.slice(),directCat:forcePet};
-    const from=before?.point??point,to=[place.x,place.y+(place.beanbag?1.6:4)],span=Math.hypot(to[0]-from[0],to[1]-from[1]);
-    if(still){transition=null;pose={point:to,heading:place.dir,scale:[1,1],seated:true,side,seatPoint:[place.x,place.y],seatKind:place.beanbag?"beanbag":"sofa",pet,pressure:0,kind:pet?"petting":"seated",petAge:0};return true;}
-    transition={kind:"landing",start:t,duration:place.beanbag?(360+Math.min(155,span*.63))/1000:(640+Math.min(220,span*1.05))/1000,
+    const from=before?.point??fromPoint,to=[place.x,place.y+(place.beanbag?1.6:place.greenhouse?0:4)],span=Math.hypot(to[0]-from[0],to[1]-from[1]);
+    if(still){transition=null;pose={point:to,heading:place.dir,scale:[1,1],seated:true,side,seatPoint:[place.x,place.y],seatKind:seatKind(place),pet,pressure:0,kind:pet?"petting":"seated",petAge:0};return true;}
+    transition={kind:"landing",start:t,duration:place.greenhouse?.31:place.beanbag?(360+Math.min(155,span*.63))/1000:(640+Math.min(220,span*1.05))/1000,
       from:from.slice(),to,heading:before?.heading??heading,lift:place.beanbag?Math.min(16,9+span*.043):Math.min(22,11+span*.09)};
     sample(t);return true;
   }
@@ -102,7 +120,7 @@ export function createLoungeCat(box){
       if(seat.beanbag)bagRelease={from:compress(t),start:t};
       if(still){transition=pose=seat=bagRelease=null;return;}
       const dx=point[0]-p.point[0],dy=point[1]-p.point[1];
-      transition={kind:"departing",start:t,duration:seat.beanbag?.48:.52,from:p.point.slice(),to:point.slice(),heading:p.heading,targetHeading:Math.atan2(dy,dx)};
+      transition={kind:"departing",start:t,duration:seat.greenhouse?.66:seat.beanbag?.48:.52,from:p.point.slice(),to:point.slice(),heading:p.heading,targetHeading:Math.atan2(dy,dx)};
     },
     update(t){
       const p=sample(t);

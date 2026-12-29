@@ -59,6 +59,7 @@ if manifest.get("media"):
         raw=(args.plates/"beanbag.png").read_bytes()
         assert hashlib.sha256(raw).hexdigest()==manifest["beanbagSprite"]["sha256"]
         (out/"beanbag.png").write_bytes(raw)
+    if manifest.get("gardenSeat"):expected.add("reading-chair")
     assert set(manifest["mediaMasks"])==expected
     for name,meta in manifest["mediaMasks"].items():
         raw=(args.plates/(name+"-hit.bin")).read_bytes()

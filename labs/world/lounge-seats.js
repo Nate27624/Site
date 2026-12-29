@@ -15,13 +15,17 @@ export function createLoungeSeatTargets(map,masks,sit,playWii){
  }
  button('Sit on beanbag',beanbagSeat);
  button('Sit on sofa',cushionAt(seats[1].x,seats[1].y));
+ if(map.gardenSeat)button('Sit in greenhouse',seats[3]);
  if(playWii){
   const el=document.createElement('button');el.type='button';el.className='world-cat-action';
   el.setAttribute('aria-label','Load Wii disc and play bowling');el.addEventListener('click',()=>playWii([258,463]));
   document.body.append(el);buttons.push({el,area:wiiConsoleArea});
  }
  return {
-  action(x,y,unit){
+  action(x,y,unit,before){
+   if(map.gardenSeat){const place=seats[3],[l,t,r,b]=place.area;
+    if(x>=l&&x<=r&&y>=t&&y<=b&&hit("reading-chair",x,y,unit)){sit(place,[x,y],before);return true;}
+   }
    if(playWii&&hit("lounge-wii-console",x,y,unit)){playWii([x,y]);return true;}
    const [l,t,r,b]=beanbagSeat.area;
    if(x>=l&&x<=r&&y>=t&&y<=b&&hit('lounge-beanbag',x,y,unit)){

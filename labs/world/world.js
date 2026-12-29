@@ -203,7 +203,7 @@ const playWii=point=>{
  desk?.detach(clock.time);
  if(cat.startWii(point,heading.angle,clock.time,reducedMotion.matches))media.wakeWii();
 };
-const loungeSeats=map.loungeSeats&&!fixed?createLoungeSeatTargets(map,nativeMediaMasks,(place,point)=>{desk?.detach(clock.time);return cat.sitAt(place,point,heading.angle,clock.time,reducedMotion.matches);},playWii):null;
+const loungeSeats=map.loungeSeats&&!fixed?createLoungeSeatTargets(map,nativeMediaMasks,(place,point,before)=>{desk?.detach(clock.time);return cat.sitAt(place,point,heading.angle,clock.time,reducedMotion.matches,false,before??point);},playWii):null;
 if(map.loungeSeats)stats.wiiState=()=>({state:cat.wiiState(stats.time),shot:media.wiiShot()});
 if(map.loungeSeats)stats.seatState=()=>({pose:structuredClone(petPose),bagScale:cat.bagScale(stats.time)});
 let prevBag=[1,1];
@@ -279,7 +279,7 @@ canvas.onpointerdown = (e) => {
       desk?.detach(clock.time);cat.sit(player,heading.angle,clock.time,reducedMotion.matches);return;
     }
   }
-  if(loungeSeats?.action(x,y,unit)){desk?.detach(clock.time);return;}
+  if(loungeSeats?.action(x,y,unit,before)){desk?.detach(clock.time);return;}
   if(animals){
     const contains=([l,t,w,h])=>x>=l&&x<=l+w&&y>=t&&y<=t+h;
     if(contains(map.boxes["frog-hit"])){animals.jump(clock.time,reducedMotion.matches);return;}

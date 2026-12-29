@@ -15,6 +15,7 @@ parser.add_argument("--shelves", action="store_true", help="Separate native book
 parser.add_argument("--journal", action="store_true", help="Separate the native journal curl and turn")
 parser.add_argument("--mugs", action="store_true", help="Separate native coffee table for pre-baked sip assets")
 parser.add_argument("--mailbox", action="store_true", help="Separate native mailbox hinge and letter effects")
+parser.add_argument("--garden-seat", action="store_true", help="Extract original greenhouse chair hit silhouette")
 parser.add_argument("--seats", action="store_true", help="Extract native beanbag and seat hit masks")
 parser.add_argument("--printer", action="store_true", help="Separate the native printer effect from the baked workshop body")
 parser.add_argument("--media", action="store_true", help="Separate the native fireside display")
@@ -36,6 +37,8 @@ if args.mugs and not args.seats:
     parser.error("--mugs requires --seats")
 if args.mailbox and not args.effects:
     parser.error("--mailbox requires --effects")
+if args.garden_seat and not args.seats:
+    parser.error("--garden-seat requires --seats")
 if args.seats and not (args.cat and args.media):
     parser.error("--seats requires --cat and --media")
 if args.printer and not args.effects:
@@ -128,6 +131,7 @@ with sync_playwright() as pw:
         data["journal"] = args.journal
         data["mailbox"] = args.mailbox
         data["loungeSeats"] = args.seats
+        data["gardenSeat"] = args.garden_seat
         data["mugs"] = {} if args.mugs else None
         data["printer"] = args.printer
         data["media"] = args.media
@@ -239,7 +243,7 @@ with sync_playwright() as pw:
         data["catSprite"]={"sha256":hashlib.sha256(raw).hexdigest(),"size":list(im.size),"browserRoundTripPeak":cat["peak"],"hitSha256":hashlib.sha256(mask).hexdigest()}
     if args.media:
         data["mediaMasks"]={}
-        for name in ("media-console","mountain-screen")+ (("sofa","lounge-beanbag","coffee-table","lounge-books","lounge-wii-console") if args.seats else ()):
+        for name in ("media-console","mountain-screen")+ (("sofa","lounge-beanbag","coffee-table","lounge-books","lounge-wii-console") if args.seats else ()) + (("reading-chair",) if args.garden_seat else ()):
             src=p.evaluate("""name=>{
  const e=document.getElementById('layered-'+name),s=document.querySelector('#layered-stage').getBoundingClientRect(),r=e.getBoundingClientRect();
  const c=document.createElement('canvas');c.width=e.naturalWidth||e.width;c.height=e.naturalHeight||e.height;
