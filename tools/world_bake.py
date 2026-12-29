@@ -242,9 +242,9 @@ with sync_playwright() as pw:
         # The original foreground-correction art is transparent at these
         # supports; therefore no foreground patch or additional layer needed.
         front=Image.open("assets/layered/workshop-static-effects/foreground-lab-core.webp").convert("RGBA")
-        for x,y,a,b in support:
+        for x,y,a,height in support:
             q=(975+(x-340)*81/106,577+(y-69)*105/148)
-            rect=(int((q[0]-973)*3),int((q[1]-576)*3),int((q[0]-973+a*81/106)*3+1),int((q[1]-576+b*105/148)*3+1))
+            rect=(int((q[0]-973)*3),int((q[1]-576)*3),int((q[0]-973+a*81/106)*3+1),int((q[1]-576+height*105/148)*3+1))
             assert front.crop(rect).getchannel("A").getbbox() is None,rect
     (out / "world.json").write_text(json.dumps(data, indent=2))
     b.close()
