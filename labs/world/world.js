@@ -1,3 +1,4 @@
+import {journalActive,journalCell} from "./journal-atlas.js";
 import { registerLibrary } from "../../src/rooms/library/library.js";
 import { paintRadialHalo } from "../../src/engine/render/radial-light.js";
 import { branchBounds } from "../../src/rooms/pond/blossom-composite.js";
@@ -66,6 +67,7 @@ const pondAssets=map.pond?Promise.all([
 if(map.cat)Object.assign(paths,{cat:"cat.png",seated:"player-seated.webp"});
 if(map.loungeSeats)paths.beanbag="beanbag.png";
 if(map.mugs)for(const n of ["coffee-table","table-clean-left","table-clean-right","cup-left","cup-right"])paths[n]=n+".png";
+if(map.journal)paths.journalAtlas="journal-atlas.png";
 if(map.mailbox)Object.assign(paths,{mailbox:"mailbox.png","mail-door":"mail-door.png"});
 if(map.animals)Object.assign(paths,{frogRock:"frog-rock.png",frogPerched:"frog-perched.png",turtleBank:"turtle-bank.png",turtlePosed:"turtle-posed.png"});
 if(map.pond){
@@ -119,14 +121,19 @@ if(pond)stats.pondState=()=>pond.snapshot(stats.time);
 if(animals)stats.animalState=()=>structuredClone(actorState);
 if(cat)stats.catState=()=>structuredClone(petPose);
 const noop = () => {};
-let lamp,
-  lit = -100;
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let lamp,journal,journalAt=-100,previousJournal=false,journalButton=null,lit=-100;
+const turnJournal=()=>{if(map.journal&&!reducedMotion.matches)journalAt=clock.time;};
 registerLibrary({
   stage: new EventTarget(),
   registerSprite: noop,
   registerArt: noop,
-  getContext: noop,
+  getContext:()=>ctx,
   getAccents: noop,
+  motion:{checked:true},reduce:reducedMotion,gold:"#ffe58a",
+  journalAtlas:map.journal?key=>({image:sprites.journalAtlas,rect:journalCell(key)}):null,
+  star(x,y,r,c){ctx.save();ctx.translate(x,y);ctx.fillStyle=c;ctx.beginPath();
+    for(let j=0;j<8;j++){const d=j%2?r*.23:r;ctx.lineTo(d*Math.cos(j*Math.PI/4),d*Math.sin(j*Math.PI/4)*1.38);}ctx.fill();ctx.restore();},
   bakedGroundLight: noop,
   halo: (...a) => paintRadialHalo(ctx, ...a),
   registerNook(id, label, box, source, path, draw) {
@@ -136,6 +143,7 @@ registerLibrary({
         path: new Path2D(path),
         paint: draw.authoredSplit.effect,
       };
+    if(id==="open-journal"&&map.journal)journal={source,path:new Path2D(path),paint:draw.authoredSplit.effect};
   },
 });
 function lantern(t) {
@@ -161,7 +169,6 @@ let player = null,
   top;
 const fixed = params.has("pose");
 const legacyFlight = params.has("static-player");
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const nativeMediaMasks=mediaMask?Object.fromEntries(await mediaMask):null;
 const media=nativeMediaMasks?createWorldLoungeMedia(ctx,map,nativeMediaMasks,reducedMotion,{fixed}):null;
 if(media)stats.mediaState=media.snapshot;
@@ -200,6 +207,7 @@ function resize() {
   left = (innerWidth - 1344 * unit) / 2;
   top = (innerHeight - 756 * unit) / 2;
   full = true;
+  if(journalButton){const [x,y,w,h]=map.boxes["open-journal"];Object.assign(journalButton.style,{left:left+x*unit+"px",top:top+y*unit+"px",width:w*unit+"px",height:h*unit+"px"});}
   ui?.resize();
   media?.resize(left,top,unit);
   loungeSeats?.resize(left,top,unit);
@@ -250,6 +258,10 @@ canvas.onpointerdown = (e) => {
     const [px,py,pw,ph]=map.boxes["pond-flight"];
     const sx=15+(x-px)*560/pw,sy=605+(y-py)*340/ph;
     if(pond.feed(sx,sy,clock.time,{still:reducedMotion.matches}))return;
+  }
+  if(journal){
+    const [l,v,w,h]=map.boxes["open-journal"],[a,b,c,d]=journal.source;
+    if(ctx.isPointInPath(journal.path,a+(x-l)*c/w,b+(y-v)*d/h)){turnJournal();return;}
   }
   const [l, v, w, h] = map.boxes["reading-lamp"],
     [a, b, c, d] = lamp.source;
@@ -437,6 +449,8 @@ function render(t, dt) {
   const bagLayer=map.loungeSeats&&petPose?.seatKind==="beanbag"&&petPose.seated;
   const bagScale=map.loungeSeats?cat.bagScale(t):[1,1];
   const mailActive=mailbox?.active(t)??false;
+  const liveJournal=!!journal&&journalActive(t,t-journalAt,reducedMotion.matches);
+  if(journal)stats.journal={active:liveJournal,age:t-journalAt};
   const bagDamage=map.loungeSeats&&(bagScale.some(v=>v!==1)||prevBag.some(v=>v!==1))?map.boxes.beanbag:null;
   const visiblePlayer=sipPose?.point??petPose?.point??player;
   stats.depth = visiblePlayer ? behind(visiblePlayer) : "front";
@@ -467,6 +481,7 @@ function render(t, dt) {
       ...(sipPose||previousSip?[[420,365,170,160]]:[]),
       ...actorDamage,
       ...(mailActive||priorMailActive?[map.mailDamage]:[]),
+      ...(liveJournal||previousJournal?[map.boxes["open-journal"]]:[]),
       ...(bagDamage?[[bagDamage[0]-9,bagDamage[1]-6,bagDamage[2]+18,bagDamage[3]+12]]:[]),
       ...[previousPet?.wii&&previousPet.point,petPose?.wii&&petPose.point].filter(Boolean).map(([x,y])=>[x-45,y-50,90,80]),
       ...[previousPet?.seatPoint,petPose?.seatPoint].filter(Boolean).map(([x,y])=>[x-34,y-25,68,42]),
@@ -515,6 +530,9 @@ function render(t, dt) {
         if(sipPose&&!menuOpen)mugs.paintPlayer(sipPose,t);
         mugs.paintTable(sipPose);
         if(sipPose&&!menuOpen)mugs.paintProps(sipPose);
+      }else if(slot.effect==="open-journal"){
+        if(liveJournal){const [x,y,w,h]=map.boxes[slot.effect],[a,b,c,d]=journal.source;
+          paintInBox(ctx,[x,y,w,h],c,d,()=>{ctx.translate(-a,-b);journal.paint(t,t-journalAt);});}
       }else if(slot.effect==="printer"){
         printer.paint(t);
       }else if(["mailbox","mail-door","mail-flag","mail-letter"].includes(slot.effect)){
@@ -600,6 +618,7 @@ function render(t, dt) {
   prevBag=bagScale;
   previousSip=sipPose;
   priorMailActive=mailActive;
+  previousJournal=liveJournal;
   priorFlightDirty=flightDirty;
   priorAnimalFlight=animalFlight;
   stats.frames++;
@@ -652,6 +671,8 @@ if(cat&&!fixed){
   });
   document.body.append(catButton);
 }
+if(journal&&!fixed){journalButton=document.createElement("button");journalButton.type="button";journalButton.className="world-cat-action";
+ journalButton.setAttribute("aria-label","Turn the journal pages");journalButton.addEventListener("click",turnJournal);document.body.append(journalButton);}
 resize();
 if(map.ui&&!fixed){
   ui=mountWorldDailyDive({

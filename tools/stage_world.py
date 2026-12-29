@@ -14,6 +14,10 @@ out = root / "test"
 out.mkdir()
 src = Path("labs/world")
 manifest = json.loads((args.plates / "world.json").read_text())
+if manifest.get("journal"):
+    raw=(args.plates/"journal-atlas.png").read_bytes();meta=manifest["journalAtlas"]
+    assert hashlib.sha256(raw).hexdigest()==meta["sha256"] and meta["poses"]==63
+    (out/"journal-atlas.png").write_bytes(raw)
 if manifest.get("printer"):
     raw=(args.plates/"printer-hit.bin").read_bytes();meta=manifest["printerMask"]
     assert hashlib.sha256(raw).hexdigest()==meta["sha256"] and len(raw)==meta["size"][0]*meta["size"][1]

@@ -50,6 +50,9 @@ if m.get('mugs'):
 if m.get('mailbox'):
     # Full native mailbox support contributes another 0.011408 coverage.
     min_fraction=.839 if m.get('mugs') and m.get('printer') else .86
+if m.get('journal'):
+    # Native journal slot contributes 0.010429 additional support.
+    min_fraction=.828 if m.get('mailbox') and m.get('mugs') and m.get('printer') else min_fraction-.011
 assert data['stationaryPixelFraction']>min_fraction
 assert data['stationaryMeanRGB']<.2 and data['stationaryOver10Fraction']<.005,data
 (p/'static-fidelity.json').write_text(json.dumps(data,indent=2)+'\n')

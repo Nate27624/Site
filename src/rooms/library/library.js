@@ -7,7 +7,7 @@ import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 // Bookshelf and journal art and reactions. Library owns its book pointer,
 // shelf state and page textures; the renderer owns atlas and paint clock.
 export function registerLibrary({registerSprite,registerArt,registerNook,getContext,setContext,getTime,
- stage,getAccents,motion,reduce,gold,cyan,contact,halo,oval,path,ramp,cut,pivot,star,bakedGroundLight}) {
+ stage,getAccents,motion,reduce,gold,cyan,contact,halo,oval,path,ramp,cut,pivot,star,bakedGroundLight,journalAtlas=null,captureJournalTile=null}) {
  const {sin,cos,PI}=Math;
  let g,accents;
  const enter=context=>{g=context;accents=getAccents();};
@@ -271,13 +271,15 @@ function journalSheet(amount,turn=null){
  if(!step||(turning&&step>=32))return;
  const key=step+(turning?32:0),pose=turning?step/32:null;
  const [left,top,width,height]=turning?[118,226,84,62]:[147,240,56,48];
- if(!journalPaper){
+ const baked=journalAtlas?.(key);
+ if(journalAtlas&&!baked)throw Error('Missing journal pose '+key);
+ if(!baked&&!journalPaper){
   journalPaper=document.createElement('canvas');journalPaper.width=56;journalPaper.height=38;
   const c=canvas2D(journalPaper);c.filter='saturate(79%) brightness(102%)';
   c.drawImage(accents,627,325,56,38,0,0,56,38);
  }
  let tile=journalCurlFrames.get(key);
- if(!tile){
+ if(!baked&&!tile){
   tile=document.createElement('canvas');tile.width=width*2;tile.height=height*2;
   journalCurlFrames.set(key,tile);
   const c=canvas2D(tile),bend=turning?0:step/32;
@@ -315,6 +317,7 @@ function journalSheet(amount,turn=null){
   c.beginPath();c.moveTo(...journalProject(.39,0,bend,pose));
   for(let i=3;i<=7;i++)c.lineTo(...journalProject(i/7,0,bend,pose));
   c.lineTo(...journalProject(1,1,bend,pose));c.stroke();
+  captureJournalTile?.(key,tile);
  }
  if(!turning){
   // The idle fold casts its shadow onto the underlying leaf only.
@@ -323,7 +326,8 @@ function journalSheet(amount,turn=null){
   g.clip(under);g.globalAlpha=.16*step/32;g.fillStyle='#753a39';g.fill(under);
   g.restore();
  }
- g.drawImage(tile,left,top,width,height);
+ if(baked)g.drawImage(baked.image,...baked.rect,left,top,width,height);
+ else g.drawImage(tile,left,top,width,height);
 }
 nookPart('open-journal','Library • enchanted journal',[542,240,97,106],[94,217,120,130],
  'M109 266L115 263 115 258 137 252Q142 251 147 257Q148 252 153 252L170 248 175 249 199 269 203 277 204 281 169 290 141 297 138 295Z',
@@ -355,5 +359,7 @@ sprite('library-dust','Library • lamplit motes',[532,176,103,158],t=>{
   oval(12+(i*17)%80+5*sin(i+t*.53),145-130*f,.7+i%3*.16,.9,'#ffdf8f');
  }
 });
- return {libraryIds,shelves,shelfAtRest,toggleShelf};
+ return {libraryIds,shelves,shelfAtRest,toggleShelf,
+  prepareJournalTile(key){enter(getContext());journalSheet(key<=32?key/32:0,key<=32?null:(key-32)/32);}
+ };
 }
