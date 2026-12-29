@@ -12,7 +12,7 @@ function star(x,y,r,c){g.save();g.translate(x,y);g.fillStyle=c;g.beginPath();for
 registerSky({registerArt(id,label,box,src,draw,options){objects.set(id,{src,box,draw,options});},getContext:()=>g,setContext:ctx=>{g=ctx},cyan:'#a5fbff',cut,path,star,halo:(...args)=>paintRadialHalo(g,...args)});
 const city=objects.get('sky-city');
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
-const seed=canvas(333,165);g=seed.getContext('2d');g.setTransform(333/296,0,0,165/154,-1422*333/296,-20*165/154);g.lineJoin=g.lineCap='round';city.draw(0,Infinity);
+const seed=canvas(333,165);g=seed.getContext('2d');g.setTransform(333/296,0,0,165/154,-1422*333/296,-20*165/154);g.lineJoin=g.lineCap='round';city.draw(0,100);
 const nativeParts=city.options.retainedMotion().parts();
 const wind=createWindmillTiles(source);
 const water=canvas(18,60),wg=water.getContext('2d');wg.scale(2,2);paintCityWaterBase(wg);
@@ -26,7 +26,7 @@ for(const kind of ['city','windmill']){
  const box=kind==='city'?cityArtBox:windmillArtBox,world=kind==='city'?cityWorldBox:windmillWorldBox,[x,y,w,h]=box;
  const a=canvas(Math.ceil(world[2]*1.5),Math.ceil(world[3]*1.5)),b=canvas(a.width,a.height),ag=a.getContext('2d',{willReadFrequently:true}),bg=b.getContext('2d',{willReadFrequently:true});
  for(let i=0;i<48;i++){
-  const t=i*.31,age=i%9===0?.4:Infinity;
+  const t=i*.31,age=i%9===0?.4:100;
   ag.resetTransform();ag.clearRect(0,0,a.width,a.height);ag.save();ag.setTransform(a.width/w,0,0,a.height/h,-x*a.width/w,-y*a.height/h);ag.lineJoin=ag.lineCap='round';g=ag;
   if(kind==='city')city.draw(t,age);else paintWindmill(ag,wind,windmillAngle(t));ag.restore();
   bg.resetTransform();bg.clearRect(0,0,b.width,b.height);bg.save();bg.setTransform(b.width/w,0,0,b.height/h,0,0);bg.lineJoin=bg.lineCap='round';

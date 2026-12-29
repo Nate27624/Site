@@ -10,7 +10,7 @@ export function paintCityWaterBase(g,w=9,h=30){
  side.addColorStop(0,'#77d6ff00');side.addColorStop(.19,'#77d6ff88');side.addColorStop(.45,'#aef5ffa8');side.addColorStop(.72,'#6e90e780');side.addColorStop(1,'#6485ee00');g.fillStyle=side;g.fillRect(0,0,w,h);
  g.globalCompositeOperation='destination-in';const fade=g.createLinearGradient(0,0,0,h);fade.addColorStop(0,'#ffffffff');fade.addColorStop(.39,'#ffffffcf');fade.addColorStop(.83,'#ffffff38');fade.addColorStop(1,'#ffffff00');g.fillStyle=fade;g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over';
 }
-export function paintCitadelAtlas(g,atlas,tiles,t,age=Infinity){
+export function paintCitadelAtlas(g,atlas,tiles,t,age=100){
  const [x,y]=cityArtBox;g.save();g.translate(-x,-y+islandDrift(t,age,2));
  const waves=front=>{for(let i=2;i>=0;i--){const {box,alpha}=cityWave(t,i,front);g.globalAlpha=alpha;g.drawImage(atlas,...tiles[front?'rim-front':'rim-back'],...box);}g.globalAlpha=1;};
  waves(false);g.drawImage(atlas,...tiles.cityBody,...cityBodyBox);
