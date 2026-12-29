@@ -1,0 +1,49 @@
+name: Native stool source registration across two viewports
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/world-stool-registration]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52496409876
+          name: world-garden-seat-stage-1
+          github-token: ${{ github.token }}
+          path: _prior
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52504347831
+          name: world-kitchen-stools-stage-1
+          github-token: ${{ github.token }}
+          path: _raster
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52504974780
+          name: world-kitchen-stools-stage-1
+          github-token: ${{ github.token }}
+          path: _css
+      - run: |
+          set -eo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          (cd _prior && sha256sum -c stage.sha256)
+          python tools/world_stool_registration.py _prior/stage _raster/stage _css/stage _validation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-stool-registration-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: error
