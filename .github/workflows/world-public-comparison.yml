@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     defaults:
@@ -62,7 +62,7 @@ jobs:
             if [ "${{ runner.os }}" = Linux ]; then
               REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 xvfb-run -a node tools/world_public_comparison.mjs "http://127.0.0.1:8765/$route" "_results/$label/route.json" "$kind"
             else
-              node tools/world_public_comparison.mjs "http://127.0.0.1:8765/$route" "_results/$label/route.json" "$kind"
+              REALM_CHROME_PATH='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' node tools/world_public_comparison.mjs "http://127.0.0.1:8765/$route" "_results/$label/route.json" "$kind"
             fi
           done
           python tools/world_public_comparison_summary.py _results _results/summary.json
