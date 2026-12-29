@@ -1,0 +1,38 @@
+name: World kitchen stool native sprite feasibility
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/world-stool-atlas]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -eo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
+          python tools/world_stool_assets.py reference-site _validation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-stool-atlas-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: error
