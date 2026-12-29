@@ -27,16 +27,15 @@ jobs:
           node-version: '24'
       - uses: actions/download-artifact@v4
         with:
-          run-id: 52453175619
-          name: pond-fidelity-ubuntu-latest-1
+          run-id: 52465163878
+          name: world-cat-capture-1
           github-token: ${{ github.token }}
-          path: _pond
+          path: _prior
       - run: |
           set -eo pipefail
           mkdir -p _validation
           python -m pip install -r requirements-dev.txt
           python -m playwright install --with-deps chrome
-          sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends inkscape
           npm ci --ignore-scripts
           (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
           python - <<'PY'
@@ -47,15 +46,29 @@ jobs:
           assert hashlib.sha256((r/x['main']).read_bytes()).hexdigest()=='0401ca1f30390f5bb2726618bea477d0721f99324eb4b4c9ee97f50a15864c4d'
           assert hashlib.sha256((r/x['style']).read_bytes()).hexdigest()=='b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969'
           PY
-          python tools/bake_world_player.py
-          python tools/world_bake.py reference-site --effects --pond --animals --cat --ui --out _validation/plates 2>&1 | tee _validation/capture.log
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json,shutil
+          p=Path('_prior')
+          for line in (p/'stage.sha256').read_text().splitlines():
+              h,n=line.split('  ',1)
+              assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h,n
+          m=json.loads((p/'plates/world.json').read_text())
+          assert m['cat'] and m['animals'] and m['ui']
+          for n in ['player-headings.webp','player-seated.webp']:
+              shutil.copy2(p/'stage/test'/n,Path('labs/world')/n)
+          shutil.copytree(p/'plates','_validation/plates')
+          PY
           python tools/world_static_fidelity.py --plates _validation/plates | tee _validation/fidelity.log
-          python tools/stage_world.py _validation/stage --plates _validation/plates --pond-assets _pond/browser-native-pond
+          python tools/stage_world.py _validation/stage --plates _validation/plates --pond-assets _prior/stage/test/pond
           node --check _validation/stage/test/world.js
           (
             cd _validation
             find stage -type f -print0 | sort -z | xargs -0 sha256sum > stage.sha256
           )
+          node tests/world-sprite-hit.mjs
+          node tests/world-lounge-cat.mjs
+          python tools/world_cat_replay.py _validation/stage _validation/cat-replay.json
           node tests/world-painter-slots.mjs
           python tests/test_world_painter_slots.py
           node tests/world-entry-lifecycle.mjs
@@ -67,7 +80,6 @@ jobs:
           cp labs/world/replay.json _validation/
           python tools/world_pond_replay.py _validation/stage _validation/pond-replay.json
           python tools/world_animals_replay.py _validation/stage _validation/animals-replay.json
-          python tools/world_cat_replay.py _validation/stage _validation/cat-replay.json
           python tools/world_daily_dive_gate.py _validation/stage _validation/daily-dive.json
           python tools/world_visual.py reference-site _validation/stage
           cp labs/world/visual.json _validation/

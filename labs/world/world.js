@@ -8,6 +8,7 @@ import { createPlayerHeading, drawHeading, playerBounds } from "./player-atlas.j
 import { waitUntilVisible } from "./tab-lifecycle.js";
 import { painterSlots, migratedEffectBounds, paintInBox } from "./painter-slots.js";
 import { paintWaterfallCrest } from "../../src/rooms/pond/waterfall-visual.js";
+import {spriteHit} from "./sprite-hit.js";
 import { createLoungeCat, petGeometry, paintPetArm, paintPetGlove } from "./lounge-cat.js";
 import { drawCatSleepMarks, sleepBreath } from "../../src/rooms/lounge/cat-sleep.js";
 import { createWorldFrameQueue } from "./frame-queue.js";
@@ -185,9 +186,7 @@ canvas.onpointerdown = (e) => {
   pointer(e);
   const [x, y] = player;
   if(cat){
-    const [l,t,w,h]=map.boxes.cat;
-    const [cw,ch]=map.catSprite.size;
-    if(x>=l&&x<l+w&&y>=t&&y<t+h&&catHit[Math.floor((y-t)*ch/h)*cw+Math.floor((x-l)*cw/w)]){
+    if(spriteHit(catHit,map.catSprite.size,map.boxes.cat,[x,y],unit)){
       cat.sit(player,heading.angle,clock.time,reducedMotion.matches);return;
     }
   }
