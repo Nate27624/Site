@@ -1,0 +1,111 @@
+name: Exact cached world full interaction qualification
+on:
+  push:
+    branches: [performance/world-viewport-cache-replay]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [furniture, world]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52531739582
+          name: world-viewport-cache-visual-1
+          github-token: ${{ github.token }}
+          path: _capture
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52513788031
+          name: world-unified-kitchen-stage-1
+          github-token: ${{ github.token }}
+          path: _original
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52496409876
+          name: world-garden-seat-stage-1
+          github-token: ${{ github.token }}
+          path: _garden
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52482591358
+          name: world-wii-stage-1
+          github-token: ${{ github.token }}
+          path: _wii
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52478051879
+          name: world-seats-stage-1
+          github-token: ${{ github.token }}
+          path: _seats
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52486918813
+          name: world-mailbox-stage-1
+          github-token: ${{ github.token }}
+          path: _mail
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          for p in map(Path,('_capture','_original','_garden','_wii','_seats','_mail')):
+              for line in (p/'stage.sha256').read_text().splitlines():
+                  h,n=line.split('  ',1);assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h,n
+          PY
+          export REALM_CACHE_STAGE="$(pwd)/_capture/stage"
+          if [ "${{ matrix.group }}" = furniture ]; then
+            python tools/world_stools_replay.py _garden/stage _capture/stage _results/stools-replay.json
+            python tools/world_garden_seat_replay.py _capture/stage _results/garden-seat-replay.json
+            python tools/world_desk_replay.py _mail/stage _capture/stage _results/desk-replay.json
+            python tools/world_shelves_replay.py _mail/stage _capture/stage _results/shelves-replay.json
+            python tools/world_journal_replay.py _capture/stage _results/journal-replay.json
+            python tools/world_mugs_replay.py _wii/stage _capture/stage _results/mugs-replay.json
+            python tools/world_mailbox_replay.py _seats/stage _capture/stage _results/mailbox-replay.json
+            python tools/world_seats_replay.py _capture/stage _results/seats-replay.json
+            python tools/world_wii_replay.py _capture/stage _results/wii-replay.json
+            python tools/world_printer_replay.py reference-site _capture/stage _results/printer-replay.json
+          else
+            python tools/world_koi_atlas_gate.py _capture/stage _results/koi-fidelity.json
+            python tools/world_media_replay.py reference-site _capture/stage _results/media-replay.json
+            python tools/world_cat_replay.py _capture/stage _results/cat-replay.json
+            cp _original/plates/{world.json,foreground.webp} labs/world/
+            python tools/world_replay.py _capture/stage
+            cp labs/world/replay.json _results/
+            python tools/world_pond_replay.py _capture/stage _results/pond-replay.json
+            python tools/world_animals_replay.py _capture/stage _results/animals-replay.json
+            python tools/world_daily_dive_gate.py _capture/stage _results/daily-dive.json
+            python tools/world_visual.py reference-site _capture/stage
+            cp labs/world/visual.json _results/
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-cache-full-replay-${{ matrix.group }}-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error

@@ -50,7 +50,20 @@ class BenchmarkHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
 
 def server_for(path):
-    server=BenchmarkHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(path)))
+    # Test-only exact-stage opt-in: preserve all original query flags and
+    # select the experimental renderer for the named candidate directory.
+    import os
+    from urllib.parse import urlsplit,urlunsplit,parse_qsl,urlencode
+    class CacheAwareQuiet(Quiet):
+        def do_GET(self):
+            parsed=urlsplit(self.path)
+            pairs=parse_qsl(parsed.query,keep_blank_values=True)
+            enabled=any(k=='cache-plates' for k,v in pairs)
+            if os.environ.get('REALM_CACHE_STAGE') and Path(path).resolve()==Path(os.environ['REALM_CACHE_STAGE']).resolve() and parsed.path in ('/test','/test/','/test/index.html') and not enabled:
+                target=urlunsplit(('','',parsed.path,urlencode([*pairs,('cache-plates','1')]),''))
+                self.send_response(302);self.send_header('Location',target);self.send_header('Content-Length','0');self.end_headers();return
+            super().do_GET()
+    server=BenchmarkHTTPServer(('127.0.0.1',0),partial(CacheAwareQuiet,directory=str(path)))
     Thread(target=server.serve_forever,daemon=True).start()
     return server
 
