@@ -38,6 +38,13 @@ export function createPlayerHeading(initial=-Math.PI*.75){
 export function drawHeading(ctx,image,point,heading,time,animate=true){
   const phase=((time%4.8)+4.8)%4.8/4.8;
   const blink=animate&&(Math.abs(phase-.43)<.018||Math.abs(phase-.89)<.018);
-  const a=FLIGHT_ATLAS;
-  ctx.drawImage(image,...atlasRect(heading,blink),point[0]-a.anchorX,point[1]-a.anchorY,a.width,a.height);
+  drawHeadingFrame(ctx,image,point,heading,blink);
+}
+
+export function drawHeadingFrame(ctx,image,point,heading,blink=false){
+ const a=FLIGHT_ATLAS;
+ if(image.compactEntries){
+  const e=image.compactEntries[headingFrame(heading,blink)],c=e.cell,[x,y]=e.offset;
+  ctx.drawImage(image.atlas,...c,point[0]-a.anchorX+x*a.width/a.cellW,point[1]-a.anchorY+y*a.height/a.cellH,c[2]*a.width/a.cellW,c[3]*a.height/a.cellH);
+ }else ctx.drawImage(image,...atlasRect(heading,blink),point[0]-a.anchorX,point[1]-a.anchorY,a.width,a.height);
 }
