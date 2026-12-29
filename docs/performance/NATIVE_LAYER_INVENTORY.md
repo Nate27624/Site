@@ -73,3 +73,73 @@ so its performance cannot predict the benefit of merging bases.
 No group was proven to satisfy those contracts by this inventory. A CSS
 promotion tweak or another scratch band would not establish them. No
 runtime experiment, visual acceptance or hardware certification is claimed.
+
+## Direct painting feasibility on the same build
+
+Run from the staged checkout with Python Playwright and Chromium:
+
+    python tools/native_paint_owners.py dist owners.json /usr/bin/chromium
+
+[Observed owners](results/native-owners-66848c480d9c.json) records the
+visible stage canvases at each phase start. The probe intercepts common
+2D drawing methods in the test document and counts callback intervals
+containing writes. It adds overhead. Counts are neither FPS nor proof of
+changed pixels. Zero does not imply immutable. CSS animation, images and
+surfaces introduced mid-phase are outside this screen. Anonymous IDs use
+the parent and zero-based child index for this visit only.
+
+Across three visits using the staged native query, the five-second idle
+and mouse sweep windows each had 119 visible canvas elements and 65 with
+observed writes, totaling 1,532,036 active backing pixels. The final run
+preserved in the report had no page errors. Do not equate DOM canvases
+with the earlier 118 Canvas promotion reasons.
+
+For each of 2,080 active pairs, compare siblings using the union bounding
+rectangle at the larger source density per axis. Reject growth before
+rounding. This screens direct replacement of existing extents, without
+recropping art. Only three same-z pairs survived. Even allowing unequal
+z, only the first pair also matched both measured sampling scales exactly.
+Matching scale alone does not guarantee integer phase or identical output.
+
+| Painters | Union / original pixels | Blocking contract |
+|---|---:|---|
+| Hosted tree petals and branch sway | 0.500 | Independent alpha mask and paint clocks |
+| Pond surface and water crest | 0.767 | Intervening animated surfaces and differing grids |
+| Star projector and transparent chart | 0.800 | Different densities and isolated additive blend |
+
+* Tree. The anonymous stage child 28 matches the hosted 260×241 petals
+  in src/rooms/pond/shore.js and parent.after(c) registration in
+  src/engine/render/scene-surfaces.js. Its box exactly matches sway.
+  The branch painter in blossom-composite.js clears the full destination.
+  Petals wrote in 63 idle and 40 moving intervals versus 75 and 75 for
+  sway. A joint repaint would replay unchanged work or alter motion.
+  More importantly, src/player/depth/occlusion.js samples swayCanvas
+  directly, including for a stationary pointer. Merging exposes petal
+  alpha to that mask. A second full tree backing consumes the proposed
+  62,660-pixel saving.
+* Pond. src/rooms/pond/pond-host-surfaces.js inserts pondFlight, fallBody
+  and fallFlow between pondSurface and fallCrest. The native flow uses
+  independently translated CSS spans and a height-dependent clip. Moving
+  either painter to the other end changes the overlap contract.
+* Observatory. src/rooms/observatory/observatory-optics.js switches from
+  the 152×120 halo to a cleared 304×240 glass context before using lighter.
+  Drawing the chart directly would add against the halo. Repainting both
+  at chart density also changes halo sampling.
+* Kitchen. src/rooms/kitchen/bistro-surfaces.js derives local transforms
+  from atlas origins and keeps separate rotating sources and stool depth
+  sprites. No active sibling pair passed both the same-z and area tests.
+
+### First migration if further work is justified
+
+Start with tree depth decoupling only after measuring its cost. Extract
+the branch transforms as a pure step-indexed command list. Replay the
+same commands into a clipped tree-only mask for the existing small
+pointer window, with integer source alignment and a filter guard. Compare
+alpha against swayCanvas over all 108 steps before removing that dependency.
+Keep the native path for editing, toggles, restoration and reduced motion.
+Then preserve the last petal pose and branch step independently, invalidate
+the union of their old/new damage, and replay in DOM order once per frame
+without advancing either clock. Require same-pose pixels, mask parity,
+stationary and moving pointer crossings, and lower measured work including
+mask reconstruction. At most one direct promotion is at stake here.
+No group currently justifies a runtime change or a candidate A/B claim.
