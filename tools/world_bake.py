@@ -4,12 +4,13 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import artifact, server_for
 from native_device_gate import QUERY, READY
-from world_painter_slots import partition, EFFECTS, POND_EFFECTS, ANIMAL_EFFECTS, CAT_EFFECTS, MEDIA_EFFECTS, SEAT_EFFECTS, PRINTER_EFFECTS, MUG_EFFECTS, MAIL_EFFECTS, JOURNAL_EFFECTS, SHELF_EFFECTS, DESK_EFFECTS, CLOCK_EFFECTS
+from world_painter_slots import partition, EFFECTS, POND_EFFECTS, ANIMAL_EFFECTS, CAT_EFFECTS, MEDIA_EFFECTS, SEAT_EFFECTS, PRINTER_EFFECTS, MUG_EFFECTS, MAIL_EFFECTS, JOURNAL_EFFECTS, SHELF_EFFECTS, DESK_EFFECTS, CLOCK_EFFECTS, ORRERY_EFFECTS
 
 parser = argparse.ArgumentParser()
 parser.add_argument("root", type=Path)
 parser.add_argument("--effects", action="store_true", help="Separate authored water crest and cat sleep marks")
 parser.add_argument("--ui",action="store_true",help="Enable the original Daily Dive overlay in the staged world")
+parser.add_argument("--orrery", action="store_true", help="Separate original orrery motion")
 parser.add_argument("--clock", action="store_true", help="Separate original native wall clock motion")
 parser.add_argument("--desk", action="store_true", help="Separate exact native projected desk chair")
 parser.add_argument("--shelves", action="store_true", help="Separate native bookcase effect planes")
@@ -28,6 +29,8 @@ args = parser.parse_args()
 root = args.root.resolve()
 assert artifact(root)["revision"] == "66848c480d9c"
 out = args.out
+if args.orrery and not args.effects:
+    parser.error("--orrery requires --effects")
 if args.clock and not args.effects:
     parser.error("--clock requires --effects")
 if args.desk and not args.effects:
@@ -99,7 +102,7 @@ with sync_playwright() as pw:
  return {boxes,step:+document.querySelector('#layered-blossom-tree').dataset.swayFrame,tree:[...s.querySelectorAll('[data-band=tree]')].map(e=>e.tagName),layers:[]}}"""
     )
     if args.effects:
-        effects={**EFFECTS, **(POND_EFFECTS if args.pond else {}), **(ANIMAL_EFFECTS if args.animals else {}), **(CAT_EFFECTS if args.cat else {}), **(MEDIA_EFFECTS if args.media else {}), **(SEAT_EFFECTS if args.seats else {}), **(PRINTER_EFFECTS if args.printer else {}), **(MUG_EFFECTS if args.mugs else {}), **(MAIL_EFFECTS if args.mailbox else {}), **(JOURNAL_EFFECTS if args.journal else {}), **(SHELF_EFFECTS if args.shelves else {}), **(DESK_EFFECTS if args.desk else {}), **(CLOCK_EFFECTS if args.clock else {})}
+        effects={**EFFECTS, **(POND_EFFECTS if args.pond else {}), **(ANIMAL_EFFECTS if args.animals else {}), **(CAT_EFFECTS if args.cat else {}), **(MEDIA_EFFECTS if args.media else {}), **(SEAT_EFFECTS if args.seats else {}), **(PRINTER_EFFECTS if args.printer else {}), **(MUG_EFFECTS if args.mugs else {}), **(MAIL_EFFECTS if args.mailbox else {}), **(JOURNAL_EFFECTS if args.journal else {}), **(SHELF_EFFECTS if args.shelves else {}), **(DESK_EFFECTS if args.desk else {}), **(CLOCK_EFFECTS if args.clock else {}), **(ORRERY_EFFECTS if args.orrery else {})}
         rows = p.evaluate("""flags=>{
  const flights=[...(flags.pond?['layered-pond-flight']:[]),...(flags.animals?['layered-pond-frog-flight']:[])].map(id=>document.getElementById(id));
  const hidden=new Map(flights.map(e=>[e,e.hidden]));
@@ -138,6 +141,7 @@ with sync_playwright() as pw:
             i=next(i for i,slot in enumerate(bands["house"]) if slot.get("effect")=="water-crest")
             bands["house"].insert(i+1,{"effect":"frog-splash"})
             data["boxes"]["frog-splash"]=data["boxes"]["frog-flight"]
+        data["orrery"] = {} if args.orrery else None
         data["clock"] = clock_source
         data["desk"] = args.desk
         data["shelves"] = args.shelves

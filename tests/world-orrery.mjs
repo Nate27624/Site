@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {createOrreryController,orreryPlanetHit} from '../labs/world/orrery-atlas.js';
+const c=createOrreryController(),a=c.update(0);assert(a.changed&&!a.active);
+assert(orreryPlanetHit(a.frame,a.frame.planets[0].x,a.frame.planets[0].y));
+assert(!c.update(.01).changed);assert(c.update(.05).changed);
+assert(c.activate(1));assert(c.update(1).active);const x=c.update(2).frame.sweep;assert(x>0&&x<2*Math.PI);
+assert(c.activate(2));assert.equal(c.update(2).frame.sweep,x);
+assert(c.update(3).frame.sweep>x);assert(!c.update(6).active);
+assert(!c.activate(7,true));const s=c.update(7,true);assert(!s.active&&s.frame.t===0);assert(!c.update(8,true).changed);
+console.log('Orrery original idle motion, stacked continuous swept turns, reduced motion and planet hits PASS');
