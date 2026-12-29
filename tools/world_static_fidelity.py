@@ -59,6 +59,7 @@ if m.get('shelves'):
 if m.get('desk'):
     # Padded native projected chair support: approx 0.0109 of source canvas.
     min_fraction=.8165 if m.get('shelves') and m.get('mailbox') and m.get('mugs') else min_fraction-.0115
+if m.get('clock'):min_fraction-=.0005 # measured incremental clock support .0004556
 assert data['stationaryPixelFraction']>min_fraction
 assert data['stationaryMeanRGB']<.2 and data['stationaryOver10Fraction']<.005,data
 (p/'static-fidelity.json').write_text(json.dumps(data,indent=2)+'\n')

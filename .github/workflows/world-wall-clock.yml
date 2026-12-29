@@ -1,0 +1,137 @@
+name: World wall clock - original local time and shared canvas
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/world-wall-clock]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52468998461
+          name: world-cat-capture-1
+          github-token: ${{ github.token }}
+          path: _prior
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52469451058
+          name: koi-atlas-stage-1
+          github-token: ${{ github.token }}
+          path: _koi
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52482591358
+          name: world-wii-stage-1
+          github-token: ${{ github.token }}
+          path: _wii
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52478051879
+          name: world-seats-stage-1
+          github-token: ${{ github.token }}
+          path: _seats
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52486918813
+          name: world-mailbox-stage-1
+          github-token: ${{ github.token }}
+          path: _mail
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52492900193
+          name: world-desk-atlas-1
+          github-token: ${{ github.token }}
+          path: _desk
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52503258930
+          name: world-clock-proof-1
+          github-token: ${{ github.token }}
+          path: _clock
+      - run: |
+          set -eo pipefail
+          mkdir -p _validation
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          npm ci --ignore-scripts
+          python tools/build_site.py --output /tmp/world-current-build
+          (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          r=Path('reference-site'); x=json.loads((r/'build-info.json').read_text())
+          assert x['revision']=='66848c480d9c',x
+          assert hashlib.sha256((r/x['main']).read_bytes()).hexdigest()=='0401ca1f30390f5bb2726618bea477d0721f99324eb4b4c9ee97f50a15864c4d'
+          assert hashlib.sha256((r/x['style']).read_bytes()).hexdigest()=='b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969'
+          PY
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json,shutil
+          p=Path('_prior')
+          for line in (p/'stage.sha256').read_text().splitlines():
+              h,n=line.split('  ',1)
+              assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h,n
+          m=json.loads((p/'plates/world.json').read_text())
+          assert m['cat'] and m['animals'] and m['ui']
+          for n in ['player-headings.webp','player-seated.webp']:
+              shutil.copy2(p/'stage/test'/n,Path('labs/world')/n)
+          PY
+          python tools/world_bake.py reference-site --effects --pond --animals --cat --ui --media --seats --printer --mugs --mailbox --journal --shelves --desk --garden-seat --clock --out _validation/plates 2>&1 | tee _validation/capture.log
+          python tools/world_mug_assets.py reference-site _validation/plates
+          python tools/world_journal_assets.py _validation/plates
+          python tools/world_shelf_assets.py _validation/plates
+          python tools/world_desk_stage.py _desk _validation/plates
+          python tools/world_clock_stage.py _clock _validation/plates
+          python tools/world_static_fidelity.py --plates _validation/plates | tee _validation/fidelity.log
+          python tools/stage_world.py _validation/stage --plates _validation/plates --pond-assets _prior/stage/test/pond
+          python - <<'PY'
+          import hashlib,json,shutil
+          from pathlib import Path
+          p=Path('_koi')
+          q=Path('_validation/stage/test')
+          for line in (p/'stage.sha256').read_text().splitlines():
+              h,n=line.split('  ',1)
+              assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h,n
+          k=p/'stage/test'
+          for n in ['orange.png','blue.png','lilies.png','water-hit.bin']:
+              assert (k/'pond'/n).read_bytes()==(q/'pond'/n).read_bytes(),n
+          a=json.loads((k/'world.json').read_text())['koiAtlas']
+          for n,meta in a.items():
+              src=k/'pond'/(n+'.png')
+              assert hashlib.sha256(src.read_bytes()).hexdigest()==meta['sha256'],n
+              shutil.copy2(src,q/'pond'/src.name)
+          m=json.loads((q/'world.json').read_text());m['koiAtlas']=a
+          (q/'world.json').write_text(json.dumps(m,indent=2)+'\n')
+          PY
+          node --check _validation/stage/test/world.js
+          node tests/world-wall-clock.mjs
+          python tools/world_clock_replay.py _validation/stage _validation/clock-replay.json
+          (
+            cd _validation
+            find stage -type f -print0 | sort -z | xargs -0 sha256sum > stage.sha256
+          )
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-wall-clock-stage-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: error

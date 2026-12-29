@@ -14,6 +14,10 @@ out = root / "test"
 out.mkdir()
 src = Path("labs/world")
 manifest = json.loads((args.plates / "world.json").read_text())
+if manifest.get("clock"):
+    raw=(args.plates/"clock-face.png").read_bytes()
+    assert hashlib.sha256(raw).hexdigest()==manifest["clock"]["faceSha256"]
+    (out/"clock-face.png").write_bytes(raw)
 if manifest.get("desk"):
     for name,meta in manifest["deskAssets"].items():
         raw=(args.plates/name).read_bytes()

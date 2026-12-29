@@ -4,12 +4,13 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import artifact, server_for
 from native_device_gate import QUERY, READY
-from world_painter_slots import partition, EFFECTS, POND_EFFECTS, ANIMAL_EFFECTS, CAT_EFFECTS, MEDIA_EFFECTS, SEAT_EFFECTS, PRINTER_EFFECTS, MUG_EFFECTS, MAIL_EFFECTS, JOURNAL_EFFECTS, SHELF_EFFECTS, DESK_EFFECTS
+from world_painter_slots import partition, EFFECTS, POND_EFFECTS, ANIMAL_EFFECTS, CAT_EFFECTS, MEDIA_EFFECTS, SEAT_EFFECTS, PRINTER_EFFECTS, MUG_EFFECTS, MAIL_EFFECTS, JOURNAL_EFFECTS, SHELF_EFFECTS, DESK_EFFECTS, CLOCK_EFFECTS
 
 parser = argparse.ArgumentParser()
 parser.add_argument("root", type=Path)
 parser.add_argument("--effects", action="store_true", help="Separate authored water crest and cat sleep marks")
 parser.add_argument("--ui",action="store_true",help="Enable the original Daily Dive overlay in the staged world")
+parser.add_argument("--clock", action="store_true", help="Separate original native wall clock motion")
 parser.add_argument("--desk", action="store_true", help="Separate exact native projected desk chair")
 parser.add_argument("--shelves", action="store_true", help="Separate native bookcase effect planes")
 parser.add_argument("--journal", action="store_true", help="Separate the native journal curl and turn")
@@ -27,6 +28,8 @@ args = parser.parse_args()
 root = args.root.resolve()
 assert artifact(root)["revision"] == "66848c480d9c"
 out = args.out
+if args.clock and not args.effects:
+    parser.error("--clock requires --effects")
 if args.desk and not args.effects:
     parser.error("--desk requires --effects")
 if args.shelves and not args.journal:
@@ -72,6 +75,15 @@ with sync_playwright() as pw:
     p.evaluate(
         "window.stopFrames=true;document.getAnimations().forEach(a=>{a.pause();if(a.animationName==='realm-water-fall')a.currentTime=0})"
     )
+    clock_source=None
+    if args.clock:
+        clock_source=p.evaluate("""()=>{
+ const s=document.querySelector('#layered-stage'),root=document.querySelector('#kitchen-sprites'),c=root.querySelector('canvas[data-motion=clock-face]'),r=s.getBoundingClientRect(),b=c.getBoundingClientRect();
+ if(!c||c.hidden||getComputedStyle(c).visibility!=='visible')throw Error('Native clock unavailable');
+ const box=[b.x-r.x,b.y-r.y,b.width,b.height],e=document.createElement('div');e.id='world-wall-clock';
+ Object.assign(e.style,{position:'absolute',left:box[0]+'px',top:box[1]+'px',width:box[2]+'px',height:box[3]+'px',zIndex:'120',opacity:'0',pointerEvents:'none'});root.after(e);
+ return {box,size:[c.width,c.height],rootFilter:getComputedStyle(root).filter};
+ }""")
     p.evaluate("""()=>{
  const s=document.querySelector('#layered-stage');
  for(const e of document.querySelectorAll('body *'))if(!e.contains(s)&&!s.contains(e))e.style.setProperty('display','none','important');
@@ -87,7 +99,7 @@ with sync_playwright() as pw:
  return {boxes,step:+document.querySelector('#layered-blossom-tree').dataset.swayFrame,tree:[...s.querySelectorAll('[data-band=tree]')].map(e=>e.tagName),layers:[]}}"""
     )
     if args.effects:
-        effects={**EFFECTS, **(POND_EFFECTS if args.pond else {}), **(ANIMAL_EFFECTS if args.animals else {}), **(CAT_EFFECTS if args.cat else {}), **(MEDIA_EFFECTS if args.media else {}), **(SEAT_EFFECTS if args.seats else {}), **(PRINTER_EFFECTS if args.printer else {}), **(MUG_EFFECTS if args.mugs else {}), **(MAIL_EFFECTS if args.mailbox else {}), **(JOURNAL_EFFECTS if args.journal else {}), **(SHELF_EFFECTS if args.shelves else {}), **(DESK_EFFECTS if args.desk else {})}
+        effects={**EFFECTS, **(POND_EFFECTS if args.pond else {}), **(ANIMAL_EFFECTS if args.animals else {}), **(CAT_EFFECTS if args.cat else {}), **(MEDIA_EFFECTS if args.media else {}), **(SEAT_EFFECTS if args.seats else {}), **(PRINTER_EFFECTS if args.printer else {}), **(MUG_EFFECTS if args.mugs else {}), **(MAIL_EFFECTS if args.mailbox else {}), **(JOURNAL_EFFECTS if args.journal else {}), **(SHELF_EFFECTS if args.shelves else {}), **(DESK_EFFECTS if args.desk else {}), **(CLOCK_EFFECTS if args.clock else {})}
         rows = p.evaluate("""flags=>{
  const flights=[...(flags.pond?['layered-pond-flight']:[]),...(flags.animals?['layered-pond-frog-flight']:[])].map(id=>document.getElementById(id));
  const hidden=new Map(flights.map(e=>[e,e.hidden]));
@@ -126,6 +138,7 @@ with sync_playwright() as pw:
             i=next(i for i,slot in enumerate(bands["house"]) if slot.get("effect")=="water-crest")
             bands["house"].insert(i+1,{"effect":"frog-splash"})
             data["boxes"]["frog-splash"]=data["boxes"]["frog-flight"]
+        data["clock"] = clock_source
         data["desk"] = args.desk
         data["shelves"] = args.shelves
         data["journal"] = args.journal
@@ -168,6 +181,8 @@ with sync_playwright() as pw:
         "foreground",
         "#layered-sky{opacity:0!important}html,body,body *:has(#layered-stage),#layered-stage{background:transparent!important}",
     )
+    if args.clock:
+        p.evaluate("document.querySelector('#kitchen-sprites canvas[data-motion=clock-face]').style.opacity='0'")
     plates = ["base", "pond", "house", "sofa", "table", "rails"]
     if args.effects:
         plates = [slot["plate"] for seq in data["painterBands"].values() for slot in seq if "plate" in slot]
