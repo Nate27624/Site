@@ -4,13 +4,14 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import artifact, server_for
 from native_device_gate import QUERY, READY
-from world_painter_slots import partition, EFFECTS, POND_EFFECTS, ANIMAL_EFFECTS, CAT_EFFECTS, MEDIA_EFFECTS, SEAT_EFFECTS, PRINTER_EFFECTS, MUG_EFFECTS
+from world_painter_slots import partition, EFFECTS, POND_EFFECTS, ANIMAL_EFFECTS, CAT_EFFECTS, MEDIA_EFFECTS, SEAT_EFFECTS, PRINTER_EFFECTS, MUG_EFFECTS, MAIL_EFFECTS
 
 parser = argparse.ArgumentParser()
 parser.add_argument("root", type=Path)
 parser.add_argument("--effects", action="store_true", help="Separate authored water crest and cat sleep marks")
 parser.add_argument("--ui",action="store_true",help="Enable the original Daily Dive overlay in the staged world")
 parser.add_argument("--mugs", action="store_true", help="Separate native coffee table for pre-baked sip assets")
+parser.add_argument("--mailbox", action="store_true", help="Separate native mailbox hinge and letter effects")
 parser.add_argument("--seats", action="store_true", help="Extract native beanbag and seat hit masks")
 parser.add_argument("--printer", action="store_true", help="Separate the native printer effect from the baked workshop body")
 parser.add_argument("--media", action="store_true", help="Separate the native fireside display")
@@ -24,6 +25,8 @@ assert artifact(root)["revision"] == "66848c480d9c"
 out = args.out
 if args.mugs and not args.seats:
     parser.error("--mugs requires --seats")
+if args.mailbox and not args.effects:
+    parser.error("--mailbox requires --effects")
 if args.seats and not (args.cat and args.media):
     parser.error("--seats requires --cat and --media")
 if args.printer and not args.effects:
@@ -72,7 +75,7 @@ with sync_playwright() as pw:
  return {boxes,step:+document.querySelector('#layered-blossom-tree').dataset.swayFrame,tree:[...s.querySelectorAll('[data-band=tree]')].map(e=>e.tagName),layers:[]}}"""
     )
     if args.effects:
-        effects={**EFFECTS, **(POND_EFFECTS if args.pond else {}), **(ANIMAL_EFFECTS if args.animals else {}), **(CAT_EFFECTS if args.cat else {}), **(MEDIA_EFFECTS if args.media else {}), **(SEAT_EFFECTS if args.seats else {}), **(PRINTER_EFFECTS if args.printer else {}), **(MUG_EFFECTS if args.mugs else {})}
+        effects={**EFFECTS, **(POND_EFFECTS if args.pond else {}), **(ANIMAL_EFFECTS if args.animals else {}), **(CAT_EFFECTS if args.cat else {}), **(MEDIA_EFFECTS if args.media else {}), **(SEAT_EFFECTS if args.seats else {}), **(PRINTER_EFFECTS if args.printer else {}), **(MUG_EFFECTS if args.mugs else {}), **(MAIL_EFFECTS if args.mailbox else {})}
         rows = p.evaluate("""flags=>{
  const flights=[...(flags.pond?['layered-pond-flight']:[]),...(flags.animals?['layered-pond-frog-flight']:[])].map(id=>document.getElementById(id));
  const hidden=new Map(flights.map(e=>[e,e.hidden]));
@@ -111,6 +114,7 @@ with sync_playwright() as pw:
             i=next(i for i,slot in enumerate(bands["house"]) if slot.get("effect")=="water-crest")
             bands["house"].insert(i+1,{"effect":"frog-splash"})
             data["boxes"]["frog-splash"]=data["boxes"]["frog-flight"]
+        data["mailbox"] = args.mailbox
         data["loungeSeats"] = args.seats
         data["mugs"] = {} if args.mugs else None
         data["printer"] = args.printer
@@ -261,6 +265,26 @@ with sync_playwright() as pw:
             q=(975+(x-340)*81/106,577+(y-69)*105/148)
             rect=(int((q[0]-973)*3),int((q[1]-576)*3),int((q[0]-973+a*81/106)*3+1),int((q[1]-576+height*105/148)*3+1))
             assert front.crop(rect).getchannel("A").getbbox() is None,rect
+    if args.mailbox:
+        data["mailMasks"]={}
+        for name in ("mailbox","mail-door","mail-post","mail-garden"):
+            src=p.evaluate("""name=>{
+ const e=document.getElementById('layered-'+name),s=document.querySelector('#layered-stage').getBoundingClientRect(),r=e.getBoundingClientRect();
+ const c=document.createElement('canvas');c.width=e.naturalWidth||e.width;c.height=e.naturalHeight||e.height;
+ c.getContext('2d').drawImage(e,0,0);
+ return {box:[r.x-s.x,r.y-s.y,r.width,r.height],png:c.toDataURL('image/png').split(',')[1]};
+ }""",name)
+            raw=base64.b64decode(src["png"]);im=Image.open(io.BytesIO(raw)).convert("RGBA")
+            mask=bytes(int(a>70) for a in im.getchannel("A").getdata())
+            assert 0<sum(mask)<len(mask),name
+            (out/(name+"-hit.bin")).write_bytes(mask)
+            meta={"size":list(im.size),"box":src["box"],"sha256":hashlib.sha256(mask).hexdigest()}
+            if name in ("mailbox","mail-door"):
+                (out/(name+".png")).write_bytes(raw);meta["spriteSha256"]=hashlib.sha256(raw).hexdigest()
+            data["mailMasks"][name]=meta
+        x,y,w,h=data["boxes"]["mailbox"]
+        # Preserve the complete native painter support, including the transformed door and antialias fringe.
+        data["mailDamage"]=[x-3,y-3,w+6,h+6]
     (out / "world.json").write_text(json.dumps(data, indent=2))
     b.close()
 server.shutdown()

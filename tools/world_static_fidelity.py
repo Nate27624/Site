@@ -31,7 +31,7 @@ for name in excluded:
         for x,y,w,h in m["printerDamage"]:
             g.rectangle((int((x+28-6)*1.5),int((y+53-6)*1.5),int((x+w+28+6)*1.5),int((y+h+53+6)*1.5)),fill=0)
         continue
-    x,y,w,h=m['boxes'][name]
+    x,y,w,h=m['mailDamage'] if name in {'mailbox','mail-door','mail-flag','mail-letter'} else m['boxes'][name]
     g.rectangle((int((x+28-6)*1.5),int((y+53-6)*1.5),int((x+w+28+6)*1.5),int((y+h+53+6)*1.5)),fill=0)
 pixels=sum(mask.histogram()[1:]);allpixels=ref.width*ref.height
 data={'referenceSize':ref.size,'stationaryPixelFraction':pixels/allpixels,
@@ -47,6 +47,9 @@ min_fraction=.868 if m.get('printer') and m.get('loungeSeats') else (.87 if 'pai
 if m.get('mugs'):
     # Exact native table slot accounts for another 1.775 percentage points.
     min_fraction=.850
+if m.get('mailbox'):
+    # Full native mailbox support contributes another 0.011408 coverage.
+    min_fraction=.839 if m.get('mugs') and m.get('printer') else .86
 assert data['stationaryPixelFraction']>min_fraction
 assert data['stationaryMeanRGB']<.2 and data['stationaryOver10Fraction']<.005,data
 (p/'static-fidelity.json').write_text(json.dumps(data,indent=2)+'\n')

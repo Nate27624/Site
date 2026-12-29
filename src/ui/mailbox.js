@@ -1,7 +1,6 @@
 import {renderMailbox} from "./mailbox-view.js";
-export function initializeMailbox(){
- const stage=document.getElementById('layered-stage');
- if(!stage||!document.documentElement.classList.contains('layered-home'))return;
+export function initializeMailbox({stage=document.getElementById('layered-stage'),world=false,onOpen=()=>{},onClose=()=>{}}={}){
+ if(!stage||(!world&&!document.documentElement.classList.contains('layered-home')))return;
  const host=document.createElement('div');document.body.append(host);
  const root=host.attachShadow({mode:'open'});
  renderMailbox(root);
@@ -49,5 +48,7 @@ export function initializeMailbox(){
  dialog.addEventListener('click',e=>{if(e.target===dialog){
   const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
  }});
- stage.addEventListener('open-mailbox',()=>{show(null);dialog.showModal()});
+ stage.addEventListener('open-mailbox',()=>{if(dialog.open)return;show(null);dialog.showModal();onOpen()});
+ dialog.addEventListener('close',onClose);
+ return {isOpen:()=>dialog.open,close:()=>{if(dialog.open)dialog.close()}};
 }

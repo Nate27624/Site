@@ -27,6 +27,16 @@ if manifest.get("mugs"):
             name=f"{n}-{side}.png";raw=(args.plates/name).read_bytes()
             assert hashlib.sha256(raw).hexdigest()==meta[n]["sha256"]
             (out/name).write_bytes(raw)
+if manifest.get("mailbox"):
+    assert set(manifest["mailMasks"])=={"mailbox","mail-door","mail-post","mail-garden"}
+    for name,meta in manifest["mailMasks"].items():
+        raw=(args.plates/(name+"-hit.bin")).read_bytes()
+        assert hashlib.sha256(raw).hexdigest()==meta["sha256"] and len(raw)==meta["size"][0]*meta["size"][1]
+        (out/(name+"-hit.bin")).write_bytes(raw)
+        if name in ("mailbox","mail-door"):
+            raw=(args.plates/(name+".png")).read_bytes()
+            assert hashlib.sha256(raw).hexdigest()==meta["spriteSha256"]
+            (out/(name+".png")).write_bytes(raw)
 if manifest.get("media"):
     expected={"media-console","mountain-screen"}
     if manifest.get("loungeSeats"):

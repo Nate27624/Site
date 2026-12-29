@@ -1,5 +1,6 @@
 """Actual world CRT, disc slot, bag, varied bowling, and one-clock behavior."""
 import io,json,sys
+from datetime import datetime,timezone
 from pathlib import Path
 from PIL import Image,ImageChops
 from playwright.sync_api import sync_playwright
@@ -25,6 +26,7 @@ try:
    pages=[];errors=[];samples=[]
    for mode in ['?debug=1','?debug=1&full']:
     q=b.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr)
+    q.clock.set_fixed_time(datetime(2026,12,29,1,tzinfo=timezone.utc))
     q.on('pageerror',lambda e:errors.append(str(e)))
     q.add_init_script("""localStorage.setItem('personalRealm.loungeTvPower','off');
     Math.random=()=>.41;

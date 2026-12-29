@@ -28,6 +28,13 @@ assert.equal(painterSlots(media),media.painterBands);
 assert(migratedEffectBounds(media).includes(media.boxes["mountain-screen"]));
 media.painterBands.house.splice(2,1);
 assert.throws(()=>painterSlots(media));
+const mail=structuredClone(map);mail.mailbox=true;mail.mailDamage=[685,630,105,78];
+for(const effect of ["mailbox","mail-door","mail-flag","mail-letter"]){
+ mail.boxes[effect]=[687,632,99,99];mail.painterBands.table.push({effect});
+}
+assert.equal(painterSlots(mail),mail.painterBands);
+assert(!migratedEffectBounds(mail).some(box=>box[0]===687));
+mail.painterBands.table.pop();assert.throws(()=>painterSlots(mail));
 let calls=[],ctx={};
 for(const method of ['save','restore','beginPath','rect','clip','translate','scale','lineTo','stroke'])
  ctx[method]=(...args)=>calls.push([method,...args]);

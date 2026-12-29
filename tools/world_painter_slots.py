@@ -10,6 +10,7 @@ EFFECTS = {"layered-water-crest": "water-crest", "layered-cat-dreams": "cat-drea
 
 
 MUG_EFFECTS = {"layered-coffee-table": "coffee-table"}
+MAIL_EFFECTS = {"layered-mailbox": "mailbox", "layered-mail-door": "mail-door", "layered-mail-flag": "mail-flag", "layered-mail-letter": "mail-letter"}
 SEAT_EFFECTS = {"layered-lounge-beanbag": "beanbag"}
 PRINTER_EFFECTS = {"layered-lab-core": "printer"}
 MEDIA_EFFECTS = {"layered-mountain-screen": "mountain-screen"}

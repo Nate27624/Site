@@ -1,5 +1,6 @@
 """Both original mug lifts, real shape and player placement, deterministic parity."""
 import io,json,sys
+from datetime import datetime,timezone
 from pathlib import Path
 from PIL import Image,ImageChops,ImageStat
 from playwright.sync_api import sync_playwright
@@ -26,7 +27,7 @@ try:
    assert mean<5,mean;fixed.close()
    pages=[];errors=[];samples=[]
    for mode in ['', '?full']:
-    q=b.new_page(**opt);q.on('pageerror',lambda e:errors.append(str(e)))
+    q=b.new_page(**opt);q.clock.set_fixed_time(datetime(2026,12,29,1,tzinfo=timezone.utc));q.on('pageerror',lambda e:errors.append(str(e)))
     q.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);
      window.advanceFrames=n=>{stamp??=performance.now()+1000;for(let i=0;i<n;i++){cb(stamp);stamp+=50;}}
      window.readbacks=0;const read=CanvasRenderingContext2D.prototype.getImageData;
