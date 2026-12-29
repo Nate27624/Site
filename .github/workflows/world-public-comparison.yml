@@ -1,4 +1,4 @@
-name: Published route versus qualified single-world renderer
+name: Published route versus complete single-world candidate
 on:
   push:
     branches: [performance/world-public-comparison]
@@ -34,8 +34,8 @@ jobs:
           path: _published
       - uses: actions/download-artifact@v4
         with:
-          run-id: 52514496458
-          name: world-qualification-stage-1
+          run-id: 52517604544
+          name: world-qualification-complete-stage-1
           github-token: ${{ github.token }}
           path: _candidate
       - run: |
