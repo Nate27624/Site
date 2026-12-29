@@ -1,0 +1,46 @@
+name: World sprite pond authoring fidelity
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/world-pond-migration]
+permissions:
+  contents: read
+jobs:
+  fidelity:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -eo pipefail
+          mkdir -p _validation
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          python tools/bake_world_pond.py _validation/pond | tee _validation/bake.log
+          WORLD_POND_MASK=_validation/pond/water-hit.bin node tests/world-pond-simulation.mjs
+          node tests/world-pond-painter.mjs
+          python tools/world_pond_asset_gate.py _validation/pond --report _validation/browser-fidelity.json 2>&1 | tee _validation/browser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pond-fidelity-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: error

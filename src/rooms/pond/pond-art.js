@@ -12,7 +12,7 @@ export function waterHitAt(mask,width,height,x,y){
  return !!mask&&x>=0&&y>=0&&x<width&&y<height&&mask[y*width+x]===1;
 }
 
-const waterVertices=Object.freeze([[76,683],[202,684],[242,675],[391,670],[508,697],[516,730],[477,756],[414,767],[354,781],[292,763]]);
+export const waterVertices=Object.freeze([[76,683],[202,684],[242,675],[391,670],[508,697],[516,730],[477,756],[414,767],[354,781],[292,763]]);
 // The separate 470×130 swimming surface is clipped by this exact polygon.
 // Four disjoint vertical bands avoid transferring its transparent corners,
 // with a two-pixel guard around the authored shoreline for antialiasing.
@@ -35,6 +35,41 @@ export function pondWaterUploadRegions(bands=4){
  return regions;
 }
 export const pondSurfaceDirtyRegions=Object.freeze(pondWaterUploadRegions().map(r=>Object.freeze(r)));
+
+const rimFootprint=[
+ [[420,554.5],[427,551.6],2.8],
+ [[415.4,562],[424.4,559.4],5.1],
+ [[411.2,569.8],[421.9,567.2],5],
+ [[407.4,577.8],[419.2,575],4.5],
+ [[404.2,584.2],[416.4,582.5],3.9],
+ [[400.7,590],[411,589.7],2.2]
+];
+const rimSpace=[15,605,560/448,320/256,12,484];
+const rimWaterFeet=rimFootprint.map(([[x,y],_,drop])=>[x-.65,y+drop]);
+// Shared geometry for native source and a single-canvas scene.
+export function pondWaterPath(){
+ return new Path2D(waterVertices.map(([x,y],i)=>(i?'L':'M')+x+' '+y).join('')+'Z');
+}
+export function pondRimClip(){
+ const gap=new Path2D();gap.rect(0,0,1670,942);
+ const rimLoop=[...rimWaterFeet,...rimFootprint.map(([,land])=>land).reverse()];
+ rimLoop.forEach(([x,y],i)=>{
+  const [u,v,sx,sy,rx,ry]=rimSpace;
+  gap[i?'lineTo':'moveTo'](u+(x-rx)*sx,v+(y-ry)*sy);
+ });
+ gap.closePath();return gap;
+}
+// Pure polygon query for the simulation, independent of a canvas transform.
+export function pondPointInPolygon(vertices,x,y){
+ let inside=false;
+ for(let i=0,j=vertices.length-1;i<vertices.length;j=i++){
+  const [a,b]=vertices[j],[c,d]=vertices[i],cross=(x-a)*(d-b)-(y-b)*(c-a);
+  if(Math.abs(cross)<1e-8&&x>=Math.min(a,c)&&x<=Math.max(a,c)&&y>=Math.min(b,d)&&y<=Math.max(b,d))return true;
+  if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside;
+ }
+ return inside;
+}
+export const pondFeedVertices=Object.freeze([[121,694],[244,689],[389,682],[484,703],[493,723],[468,744],[417,756],[355,766],[290,746]]);
 
 // Static source preparation owns the illustrated bank, koi cels, plant
 // silhouettes and their authored hit/occlusion paths. Motion and feeding
@@ -72,23 +107,13 @@ function prepareLilyPads(c){
 bank.width=560;bank.height=320;
 const pondStartup=new Image();
 pondStartup.src=assetUrl('layered/pond-startup-v1.webp');
-const waterShape=new Path2D(waterVertices.map(([x,y],i)=>(i?'L':'M')+x+' '+y).join('')+'Z');
+const waterShape=pondWaterPath();
 const waterX=waterVertices.map(([x])=>x-15),waterY=waterVertices.map(([,y])=>y-605);
 // Only points inside the water path reach the pixel test. Include both
 // endpoint pixels so every former lookup keeps precisely the same result.
 const waterMaskBox=[Math.min(...waterX),Math.min(...waterY),Math.max(...waterX)-Math.min(...waterX)+1,Math.max(...waterY)-Math.min(...waterY)+1];
 // Follow the waterline in screen space. Each slab recedes into the
 // terrace, with its shallow face leaning into the water.
-const rimFootprint=[
- [[420,554.5],[427,551.6],2.8],
- [[415.4,562],[424.4,559.4],5.1],
- [[411.2,569.8],[421.9,567.2],5],
- [[407.4,577.8],[419.2,575],4.5],
- [[404.2,584.2],[416.4,582.5],3.9],
- [[400.7,590],[411,589.7],2.2]
-];
-const rimSpace=[15,605,560/448,320/256,12,484];
-const rimWaterFeet=rimFootprint.map(([[x,y],_,drop])=>[x-.65,y+drop]);
 const rimSwatches=[
  {top:[[434,659],[453,663],[445,655]],face:[[434,661],[456,666],[434,669]]},
  {top:[[464,663.7],[478,667.4],[474,660.8]],face:[[465,667],[477,670],[465,673.8]]},
@@ -166,14 +191,7 @@ function fitPondRim(c){
  c.restore();
 }
 // Keep moving water behind the stone face, including along the angled joint.
-const pondWaterGap=new Path2D();
-pondWaterGap.rect(0,0,1670,942);
-const rimLoop=[...rimWaterFeet,...rimFootprint.map(([,land])=>land).reverse()];
-rimLoop.forEach(([x,y],i)=>{
- const [u,v,sx,sy,rx,ry]=rimSpace;
- pondWaterGap[i?'lineTo':'moveTo'](u+(x-rx)*sx,v+(y-ry)*sy);
-});
-pondWaterGap.closePath();
+const pondWaterGap=pondRimClip();
 function preparePool(){
  const c=bankContext();
  // The bank retouch, lily cutouts, and koi cel geometry are invariant.

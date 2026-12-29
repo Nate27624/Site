@@ -185,3 +185,30 @@ sources. The manifest records exact capture membership and source
 registration. Unit tests check capture partitioning and exclusive slots;
 the entry mock exercises both the old manifest and a synthetic migration
 manifest. These are structural checks, not a browser proof of the new art.
+
+## Pond migration preparation (not yet wired into world)
+
+The native pond's prepared image already contains its fish and lily art.
+`tools/bake_world_pond.py` exports these three source rectangles losslessly,
+plus the open-water hit mask using the native bank's exact threshold. This
+removes the need for any live canvas preparation or readback for the pond.
+A shared geometry helper retains the original shoreline and rim clip.
+The renderer-independent lab simulation preserves the original glide,
+turn, stagger, bite and linger constants; tests check slow motion, a
+successful feed and no return snap, both with synthetic and actual
+source-mask inputs. The lab painter uses the original koi strip painter,
+glints, rings, food paths and lily order on the supplied context.
+
+    python tools/bake_world_pond.py /tmp/world-pond-assets
+    WORLD_POND_MASK=/tmp/world-pond-assets/water-hit.bin node tests/world-pond-simulation.mjs
+    node tests/world-pond-painter.mjs
+
+This is preparation only. The captured static pond surface still contains
+its old pose. Do not activate the new painter until a new capture excludes
+the whole original pond-surface layer at its correct painter order,
+preserves the bank, registers the hidden food-flight plane and matches
+world-to-source hit positions. Compare the exported raw RGBA hit map to
+the native decoded browser map, including alpha threshold boundaries,
+before claiming interaction parity. The player hand/toss and frog/turtle
+remain separate subsequent migrations. The old web runtime is untouched
+except for the geometry helper refactor on the isolated development branch.
