@@ -79,6 +79,37 @@ headroom on that runner, not proof of the user's GPU's actual scanout.
 | Integrated optimization and compact desk/player, run 52514496458 | Main busy 2525→2221 ms (-12.0%); both 2/2 strict gates | Main busy 2957→2884 ms (-2.5%); both 2/2 strict gates |
 | Matched process memory ten warm tabs, run 52513224781 | Private resident memory 1937→1712 MB (-225 MB, -11.6%) | Approximately flat, 1026→1030 MB |
 
+### Direct comparison with the previous published routes
+
+Run 52518436809 used the exact Pages artifact from the last authorized
+deployment (not today's repository HEAD), at 1536×791 CSS pixels and DPR
+2.5, with the same trusted CDP input and real presented-frame trace. The
+integrated pre-kitchen candidate is one canvas. The old published
+`/test/` was in its native fallback, not the retained GPU path.
+
+| Host / metric | Published `/test/` | Published `/static/` | Qualified single-world candidate |
+| --- | ---: | ---: | ---: |
+| Windows visible canvases | 173 | 140 | 1 |
+| Windows movement presented FPS (median) | 62.88 | 62.89 | 63.92 |
+| Windows movement p95 interval | 21.63 ms | 22.68 ms | 16.86 ms |
+| Windows worst movement interval | 40.88 ms | 33.62 ms | 18.11 ms |
+| Linux visible canvases | 178 | 138 | 1 |
+| Linux movement presented FPS (median) | 42.78 | 42.83 | 59.80 |
+| Linux movement p95 interval | 32.69 ms | 33.22 ms | 19.93 ms |
+| Linux worst movement interval | 49.38 ms | 58.21 ms | 26.90 ms |
+
+The Windows host's old routes already presented over 60 FPS on average,
+but paced unevenly; the new renderer measurably reduces the tail. The
+single-world Windows main-thread busy time in this comparison was about
+3813 ms per five seconds, higher than the old split routes (~2837–2867 ms);
+the gain is less surface/compositor overhead, not a universal CPU-work
+reduction. Linux startup readiness was about 1371–1701 ms for the old
+routes versus 817 ms for the new route. Windows startup varied and the
+single-world candidate was not faster than both old routes on this host.
+The matched comparison against the prior *single-world* architecture
+above separately shows a reduction in main-thread work. Neither comparison
+establishes the user's physical Windows laptop result.
+
 The sparse submission proof measured 44.1–45.2% fewer submitted source
 texels across 48 real pointer positions at high and narrow viewports.
 That is not automatically a 44% CPU saving: the paired real trace numbers
