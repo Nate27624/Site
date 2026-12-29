@@ -3,6 +3,7 @@ import {drawTrimmed} from "./trimmed-atlas.js";
 import {plateSubrects,dirtyIntersects} from "./plate-subrect.js";
 import {petalDamage} from "./petal-damage.js";
 import {createViewportPlateCache} from "./viewport-plate-cache.js";
+import {createTreeStepCache} from "./tree-step-cache.js";
 import {deskCell,deskFrame,deskCompactDraw} from "./desk-atlas.js";
 import {createDeskMotion} from "./desk-motion.js";
 import {SHELF_IDS,SHELF_SOURCE,shelfCell} from "./shelf-atlas.js";
@@ -50,6 +51,7 @@ await waitUntilVisible(document);
 canvas.dataset.boot = "loading";
 const ctx = canvas.getContext("2d", { alpha: false });
 const viewportPlates=createViewportPlateCache({enabled:!params.has("no-cache-plates")});
+const treeCache=createTreeStepCache({enabled:!params.has("no-tree-cache")&&!params.has("no-cache-plates")});
 const json = async (url) => (await fetch(url)).json();
 const asset = "../assets/layered/"; // Relative to the staged /test/ entry, including repository subpaths.
 const [map, branches] = await Promise.all([
@@ -256,7 +258,7 @@ const mailbox=mailMask?createWorldMailbox(ctx,map,sprites,Object.fromEntries(awa
 if(mailbox)stats.mailboxState=mailbox.snapshot;
 function resize() {
   if(document.hidden)return;
-  viewportPlates.reset();
+  viewportPlates.reset();treeCache.reset();
   const density = Math.min(
     devicePixelRatio,
     Math.sqrt(2100000 / (innerWidth * innerHeight)),
@@ -402,38 +404,35 @@ function behind([x, y]) {
   }
   return "front";
 }
-function paintTree(t) {
-  const [x, y, w, h] = tree;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(w / 260, h / 241);
-  ctx.beginPath();
-  ctx.rect(0, 0, 260, 241);
-  ctx.clip();
-  for (let i = 0; i < 20; i++) {
-    const p = petalPose(i, t, t - burst);
-    if (!p.visible) break;
-    ctx.globalAlpha = p.alpha;
-    ctx.fillStyle = "#ffd4ec";
-    ctx.beginPath();
-    ctx.ellipse(p.x, p.y, 3, 1.5, p.angle, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-  drawTrimmed(ctx,sprites.branches,map.blossomCompact?.entries[0],[0,0,260,241],[0,0,260,241]);
-  const step = (map.step + Math.floor(t * 15)) % 108;
-  stats.step = step;
-  branches.forEach(([px, py, angles], i) => {
-    const [l, v, b, d] = branchBounds[i];
-    ctx.save();
-    ctx.translate(px, py);
-    ctx.rotate(angles[step]);
-    drawTrimmed(ctx,sprites.branches,map.blossomCompact?.entries[i+1],
+function treeTransform(g){
+  const [x,y,w,h]=tree;
+  g.translate(x,y);g.scale(w/260,h/241);
+  g.beginPath();g.rect(0,0,260,241);g.clip();
+}
+function paintBranches(g,step){
+  drawTrimmed(g,sprites.branches,map.blossomCompact?.entries[0],[0,0,260,241],[0,0,260,241]);
+  branches.forEach(([px,py,angles],i)=>{
+    const [l,v,b,d]=branchBounds[i];g.save();g.translate(px,py);g.rotate(angles[step]);
+    drawTrimmed(g,sprites.branches,map.blossomCompact?.entries[i+1],
       [((i+1)%4)*260+l,Math.floor((i+1)/4)*241+v,b,d],[l-px,v-py,b,d]);
-    ctx.restore();
+    g.restore();
   });
-  stats.draws += 13;
-  ctx.restore();
+}
+function paintTree(t,projection){
+  ctx.save();treeTransform(ctx);
+  for(let i=0;i<20;i++){
+    const p=petalPose(i,t,t-burst);if(!p.visible)break;
+    ctx.globalAlpha=p.alpha;ctx.fillStyle="#ffd4ec";
+    ctx.beginPath();ctx.ellipse(p.x,p.y,3,1.5,p.angle,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;ctx.restore();
+  const step=(map.step+Math.floor(t*15))%108;stats.step=step;
+  const cached=treeCache.draw(ctx,tree,projection,[canvas.width,canvas.height],step,g=>{
+    g.save();treeTransform(g);paintBranches(g,step);g.restore();
+  });
+  if(cached)stats.draws+=1;
+  else{ctx.save();treeTransform(ctx);paintBranches(ctx,step);ctx.restore();stats.draws+=13;}
+  stats.treeCache=treeCache.snapshot();
 }
 function waterfall(t) {
   const [x, y, w, h] = flow;
@@ -747,7 +746,7 @@ function render(t, dt) {
   plate(sprites.sky,[672-672*skyScale,378-378*skyScale,1344*skyScale,756*skyScale]);
   paintBand("base");
   avatar("tree");
-  paintTree(t);
+  paintTree(t,[sx*unit,sy*unit,sx*left,sy*top]);
   paintBand("pond");
   waterfall(t);
   paintBand("house");
@@ -790,7 +789,7 @@ function start() {
     if(!stats.parked)stats.suspends++;
     stats.parked=true;
     // Release the large presentation backing, retaining decoded artwork and game state.
-    viewportPlates.reset();stats.cachedPlates=viewportPlates.snapshot();
+    viewportPlates.reset();treeCache.reset();stats.cachedPlates=viewportPlates.snapshot();
     canvas.width=canvas.height=1;
     stats.backingPixels=1;
     keys.clear();
