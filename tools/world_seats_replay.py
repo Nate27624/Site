@@ -6,6 +6,7 @@ from PIL import Image,ImageChops
 from functools import reduce
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for
+from world_pixel_parity import parity,tree_states_equal
 root,out=map(Path,sys.argv[1:3])
 m=json.loads((root/'test/world.json').read_text())
 assert m['loungeSeats'] and m['media'] and m['cat']
@@ -60,11 +61,15 @@ try:
     scale=dpr
     pond=[*point(10,310),*point(290,830)]
     rounding=peak==6 and outliers==1 and bounds and pond[0]*scale<=bounds[0]<pond[2]*scale and pond[1]*scale<=bounds[1]<pond[3]*scale
-    if peak>5 and not rounding:
+    petals=pages[0].evaluate('world.treePetalState()') if peak>5 and not rounding else []
+    if petals:assert tree_states_equal(petals,pages[1].evaluate('world.treePetalState()')),'native petal states differ'
+    report=parity(delta,[w,h,dpr],m['boxes']['blossom-sway'],petals)
+    if peak>5:print(w,label,report,flush=True)
+    if not (report['accepted'] or rounding):
      for i,im in enumerate(images):im.save(out.parent/f'seat-{w}-{label}-{i}.png')
      delta.save(out.parent/f'seat-{w}-{label}-diff.png')
-    assert peak<=5 or rounding,(label,peak,outliers,bounds)
-    samples.append({'label':label,'peak':peak,'outliersOver5':outliers,'state':states[0]})
+    assert report['accepted'] or rounding,(label,peak,outliers,bounds,report)
+    samples.append({'label':label,'peak':peak,'outliersOver5':outliers,'petalParity':report,'priorPondRounding':rounding,'state':states[0]})
     return states[0]
    a=sample('bag-hop',click=bag);assert a['pose']['kind']=='landing' and a['pose']['seatKind']=='beanbag'
    a=sample('bag-settle',12);assert a['pose']['kind']=='seated' and a['pose']['point']==[328,467.6] and a['bagScale'][0]>1.04

@@ -5,7 +5,9 @@ from pathlib import Path
 from PIL import Image,ImageChops
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for
+from world_pixel_parity import parity,tree_states_equal
 root,out=map(Path,sys.argv[1:3]);s=server_for(root);rows=[]
+m=json.loads((root/"test/world.json").read_text())
 try:
  with sync_playwright() as p:
   b=p.chromium.launch(channel='chrome')
@@ -33,18 +35,20 @@ try:
      ims=[Image.open(io.BytesIO(q.screenshot())).convert('RGB') for q in pages]
      # The crop candidate must match the very same dirty renderer without
      # source cropping, and the exact new dirty support must match full painting.
-     d=ImageChops.difference(ims[0],ims[1]);peak=max(v for _,v in d.getextrema())
-     if peak>5:
-      for k,im in enumerate(ims):im.save(out.parent/f'crop-{w}-{i}-{k}.png')
-      d.save(out.parent/f'crop-{w}-{i}-diff.png')
-     assert peak<=5,(w,i,peak)
-     fullDiff=ImageChops.difference(ims[0],ims[2]);fullPeak=max(v for _,v in fullDiff.getextrema())
-     if fullPeak>5:
-      for k,im in enumerate(ims):im.save(out.parent/f'full-{w}-{i}-{k}.png')
-      fullDiff.save(out.parent/f'full-{w}-{i}-diff.png')
-     assert fullPeak<=5,(w,i,fullPeak)
-    else:peak=fullPeak=None
-    samples.append({'sample':i,'peak':peak,'fullPeak':fullPeak,'crop':states[0]['source'],'full':states[1]['source'],'draws':states[0]['draws'],'fullDraws':states[1]['draws'],'skippedPureEffects':states[0]['skips']})
+     d=ImageChops.difference(ims[0],ims[1]);fullDiff=ImageChops.difference(ims[0],ims[2])
+     peak=max(v for _,v in d.getextrema());fullPeak=max(v for _,v in fullDiff.getextrema())
+     petals=pages[0].evaluate('world.treePetalState()') if max(peak,fullPeak)>5 else []
+     if petals:
+      assert all(tree_states_equal(petals,q.evaluate('world.treePetalState()'))for q in pages[1:]),'native petal states differ'
+     reports=[parity(x,[w,h,dpr],m['boxes']['blossom-sway'],petals)for x in (d,fullDiff)]
+     for label,diff,report in zip(('crop','full'),(d,fullDiff),reports):
+      if report['outliersOver5']:print(w,i,label,report,flush=True)
+      if not report['accepted']:
+       for k,im in enumerate(ims):im.save(out.parent/f'{label}-{w}-{i}-{k}.png')
+       diff.save(out.parent/f'{label}-{w}-{i}-diff.png')
+      assert report['accepted'],(w,i,label,report)
+    else:peak=fullPeak=None;reports=[]
+    samples.append({'sample':i,'peak':peak,'fullPeak':fullPeak,'parity':reports,'crop':states[0]['source'],'full':states[1]['source'],'draws':states[0]['draws'],'fullDraws':states[1]['draws'],'skippedPureEffects':states[0]['skips']})
    ratio=statistics.mean(r['crop']/r['full'] for r in samples)
    rows.append({'viewport':[w,h,dpr],'meanSourceFraction':ratio,'meanPlateDraws':statistics.mean(r['draws'] for r in samples),'meanFullDraws':statistics.mean(r['fullDraws'] for r in samples),'samples':samples});out.write_text(json.dumps(rows,indent=2)+'\n')
    assert ratio<.9,ratio

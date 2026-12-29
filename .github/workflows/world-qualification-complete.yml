@@ -61,6 +61,7 @@ jobs:
           npm run lint
           npm run test:unit
           node --test tests/world-plate-subrect.mjs tests/world-pond-glint-batch.mjs
+          python tools/test_world_pixel_parity.py
           python tools/world_asset_budget.py _validation/stage _validation/asset-budget.json
           python tools/world_merged_base_gate.py _original/stage _validation/stage _validation/atlas-visual.json
           python tools/world_crop_replay.py _validation/stage _validation/crop-replay.json

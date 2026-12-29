@@ -300,6 +300,8 @@ canvas.onpointerleave = (e) => {
   library.setBookPointer(-1,-1);
   if(!menuOpen&&!mailOpen&&!ui?.contains(e?.relatedTarget)){if(!sipPose)player = null;}
 };
+// Read-only replay diagnostic; no GPU readback or per-frame allocations.
+stats.treePetalState=()=>Array.from({length:20},(_,i)=>petalPose(i,stats.time,stats.time-burst));
 function scatter() {
   burst = clock.time;
   stats.hits++;
