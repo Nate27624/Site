@@ -1,0 +1,76 @@
+// Structural integration of the actual world entry using a fake browser API.
+// This test verifies ownership, allocation, scheduling and state logic, not
+// pixels, GPU memory, real browser visibility, or FPS. Real CDP gate is separate.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {setTimeout as sleep} from 'node:timers/promises';
+const draws=[],commands=[],raf=new Map();let contexts=0,fetches=0,images=0,seq=0;
+const ctx=new Proxy({},{
+ get:(target,key)=>target[key]??(key==='createRadialGradient'||key==='createLinearGradient'?()=>({addColorStop(){}}):key==='isPointInPath'?()=>true:key==='drawImage'?(...a)=>draws.push(a):(...a)=>commands.push([key,...a])),
+ set:(target,key,value)=>(target[key]=value,true),
+});
+class Canvas extends EventTarget {
+  dataset={};width=1;height=1;
+  getContext(kind){assert.equal(kind,'2d');contexts++;return ctx;}
+}
+const canvas=new Canvas();
+class Doc extends EventTarget{
+  hidden=true;
+  querySelector(q){assert.equal(q,'canvas');return canvas;}
+}
+const doc=new Doc(),events=new EventTarget();
+Object.assign(globalThis,{
+  window:globalThis,document:doc,location:{search:''},innerWidth:1536,innerHeight:791,devicePixelRatio:2.5,
+  matchMedia:()=>({matches:false}),Path2D:class{constructor(path){this.path=path;}},
+  Image:class{
+    width=100;height=100;
+    set src(v){this.url=v;images++;}
+    decode(){return Promise.resolve();}
+  },
+  requestAnimationFrame:fn=>{const id=++seq;raf.set(id,fn);return id;},
+  cancelAnimationFrame:id=>raf.delete(id),
+  addEventListener:(...a)=>events.addEventListener(...a),
+  onkeydown:null,onkeyup:null,onblur:null,
+  fetch:async url=>{fetches++;
+    const isMap=url.endsWith('world.json'),p=isMap?'labs/world/world.json':'assets/layered/blossom-motion.json';
+    return {json:async()=>{
+      const map=JSON.parse(readFileSync(p,'utf8'));
+      if(isMap&&process.env.WORLD_SLOT_FIXTURE){
+        // Synthetic registration, not a claim about the browser bake.
+        map.boxes['cat-dreams']=[440,340,48,55];
+        map.painterBands=Object.fromEntries(map.layers.filter(l=>l[0]!=='player').map(l=>[l[0],[{plate:l[0]}]]));
+        map.painterBands.house.push({effect:'water-crest'});
+        map.painterBands.sofa.push({effect:'cat-dreams'});
+      }
+      return map;
+    }};
+  },
+});
+const load=import('../labs/world/world.js');
+for(let i=0;i<100&&!canvas.dataset.boot;i++)await sleep(10);
+assert.equal(canvas.dataset.boot,'deferred');
+assert.equal(contexts,0);assert.equal(fetches,0);assert.equal(images,0);assert.equal(raf.size,0);
+doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
+await load;
+assert.equal(canvas.dataset.boot,'ready');assert.equal(contexts,1);assert.equal(fetches,2);
+assert.equal(raf.size,1);assert(canvas.width*canvas.height<=2100000);
+const renderOne=()=>{const [id,fn]=raf.entries().next().value;raf.delete(id);fn(performance.now()+16);assert.equal(raf.size,1);};
+canvas.onpointermove({clientX:770,clientY:400,isTrusted:true});renderOne();
+canvas.onpointermove({clientX:800,clientY:422,isTrusted:true});renderOne();
+assert(draws.some(x=>x[0]?.url==='player-headings.webp'&&x.length===9));
+if(process.env.WORLD_SLOT_FIXTURE){
+  assert(commands.some(c=>c[0]==='translate'&&c[1]===-44&&c[2]===-670));
+  assert(commands.some(c=>c[0]==='translate'&&c[1]===440&&c[2]===340));
+  assert.equal(contexts,1);
+}else assert(!commands.some(c=>c[0]==='translate'&&c[1]===-44&&c[2]===-670));
+assert.equal(world.moves,2);assert.equal(world.frames,2);
+const before={frames:world.frames,time:world.time,moves:world.moves};
+doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));
+assert.equal(canvas.width*canvas.height,1);assert.equal(world.backingPixels,1);assert(world.parked);assert.equal(raf.size,0);
+events.dispatchEvent(new Event('resize'));
+assert.equal(canvas.width*canvas.height,1);assert.equal(raf.size,0);
+assert.deepEqual({frames:world.frames,time:world.time,moves:world.moves},before);
+doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
+assert(!world.parked);assert(world.backingPixels>1&&world.backingPixels<=2100000);
+assert.equal(raf.size,1);renderOne();assert.equal(world.frames,before.frames+1);assert.equal(world.moves,before.moves);assert.equal(contexts,1);
+console.log('Actual entry mock: hidden boot defers all assets, one context/RAF, atlas draw, releases/restores backing, retains state. PASS');

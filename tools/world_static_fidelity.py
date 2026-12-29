@@ -1,0 +1,43 @@
+"""Offline registration audit of the exact authored, baked plates.
+This isolates static compositing from runtime resampling and dynamic artwork.
+Not a browser screenshot, GPU benchmark, or release fidelity gate.
+"""
+import argparse,json
+from pathlib import Path
+from PIL import Image,ImageDraw,ImageChops,ImageStat
+from functools import reduce
+parser=argparse.ArgumentParser()
+parser.add_argument('--plates',type=Path,default=Path('labs/world'))
+args=parser.parse_args()
+p=args.plates
+m=json.loads((p/'world.json').read_text())
+ref=Image.open(p/'foreground.webp').convert('RGBA')
+out=Image.new('RGBA',ref.size)
+for name,l,t,r,b in m['layers']:
+    if name!='player':
+        plate=Image.open(p/(name+'.webp')).convert('RGBA')
+        assert plate.size==(r-l,b-t),(name,plate.size)
+        out.alpha_composite(plate,(l,t))
+def bg(im):
+    x=Image.new('RGBA',im.size,'#101829');x.alpha_composite(im);return x.convert('RGB')
+delta=ImageChops.difference(bg(ref),bg(out))
+mx=reduce(ImageChops.lighter,delta.split())
+mask=Image.new('L',ref.size,255);g=ImageDraw.Draw(mask)
+excluded=['blossom-sway','water-flow','pond-petals','reading-lamp']
+if 'painterBands' in m:
+    excluded += [slot['effect'] for band in m['painterBands'].values() for slot in band if 'effect' in slot]
+for name in excluded:
+    x,y,w,h=m['boxes'][name]
+    g.rectangle((int((x+28-6)*1.5),int((y+53-6)*1.5),int((x+w+28+6)*1.5),int((y+h+53+6)*1.5)),fill=0)
+pixels=sum(mask.histogram()[1:]);allpixels=ref.width*ref.height
+data={'referenceSize':ref.size,'stationaryPixelFraction':pixels/allpixels,
+      'fullPlateMeanRGB':sum(ImageStat.Stat(delta).mean)/3,
+      'fullPlateOver10Fraction':sum(mx.histogram()[11:])/allpixels,
+      'stationaryMeanRGB':sum(ImageStat.Stat(delta,mask).mean)/3,
+      'stationaryOver10Fraction':sum(mx.histogram(mask=mask)[11:])/pixels,
+      'excluded':excluded,
+      'browserVisualVerified':False}
+assert data['stationaryPixelFraction']>(.87 if 'painterBands' in m else .9)
+assert data['stationaryMeanRGB']<.2 and data['stationaryOver10Fraction']<.005,data
+(p/'static-fidelity.json').write_text(json.dumps(data,indent=2)+'\n')
+print(json.dumps(data,indent=2))

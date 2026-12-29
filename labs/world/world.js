@@ -1,0 +1,438 @@
+import { registerLibrary } from "../../src/rooms/library/library.js";
+import { paintRadialHalo } from "../../src/engine/render/radial-light.js";
+import { branchBounds } from "../../src/rooms/pond/blossom-composite.js";
+import { petalPose, pondPetalPose } from "../../src/rooms/pond/petal-motion.js";
+import { frontGap } from "../../src/engine/core/scene-space.js";
+import { createSceneGeometry } from "../../src/engine/scene/placement-data.js";
+import { createPlayerHeading, drawHeading, playerBounds } from "./player-atlas.js";
+import { waitUntilVisible } from "./tab-lifecycle.js";
+import { painterSlots, migratedEffectBounds, paintInBox } from "./painter-slots.js";
+import { paintWaterfallCrest } from "../../src/rooms/pond/waterfall-visual.js";
+import { drawCatSleepMarks } from "../../src/rooms/lounge/cat-sleep.js";
+import { createRoomClock } from "../../src/engine/animation/room-clock.js";
+const canvas = document.querySelector("canvas"),
+  params = new URLSearchParams(location.search);
+canvas.dataset.boot = document.hidden ? "deferred" : "loading";
+await waitUntilVisible(document);
+canvas.dataset.boot = "loading";
+const ctx = canvas.getContext("2d", { alpha: false });
+const json = async (url) => (await fetch(url)).json();
+const asset = "../../assets/layered/";
+const [map, branches] = await Promise.all([
+  json("world.json"),
+  json(asset + "blossom-motion.json"),
+]);
+const painter = painterSlots(map);
+const sprites = {},
+  rects = {};
+const paths = {
+  sky: asset + "sky.webp",
+  branches: asset + "blossom-branches.png",
+  veil: asset + "prepared-waterfall/waterfall-veil.png",
+  streaks: asset + "prepared-waterfall/waterfall-streaks.png",
+  headings: "player-headings.webp",
+};
+for (const [name, l, t, r, b] of map.layers) {
+  paths[name] = name + ".webp";
+  rects[name] = [l / 1.5 - 28, t / 1.5 - 53, (r - l) / 1.5, (b - t) / 1.5];
+}
+await Promise.all(
+  Object.entries(paths).map(async ([name, url]) => {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    sprites[name] = image;
+  }),
+);
+const { depthGroups, railPaths } = createSceneGeometry(false);
+const tree = map.boxes["blossom-sway"],
+  flow = map.boxes["water-flow"];
+const clock = createRoomClock(),
+  keys = new Set();
+const stats = (window.world = {
+  frames: 0,
+  hits: 0,
+  moves: 0,
+  suspends: 0,
+  draws: 0,
+  time: 0,
+  depth: "front",
+  parked: false,
+  backingPixels: canvas.width*canvas.height,
+  pixels: Object.values(sprites).reduce((n, i) => n + i.width * i.height, 0),
+});
+const noop = () => {};
+let lamp,
+  lit = -100;
+registerLibrary({
+  stage: new EventTarget(),
+  registerSprite: noop,
+  registerArt: noop,
+  getContext: noop,
+  getAccents: noop,
+  bakedGroundLight: noop,
+  halo: (...a) => paintRadialHalo(ctx, ...a),
+  registerNook(id, label, box, source, path, draw) {
+    if (id === "reading-lamp")
+      lamp = {
+        source,
+        path: new Path2D(path),
+        paint: draw.authoredSplit.effect,
+      };
+  },
+});
+function lantern(t) {
+  const [x, y, w, h] = map.boxes["reading-lamp"],
+    [u, v, b, d] = lamp.source;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.translate(x, y);
+  ctx.scale(w / b, h / d);
+  ctx.translate(-u, -v);
+  lamp.paint(t, t - lit);
+  ctx.restore();
+}
+let player = null,
+  previous = null,
+  burst = -100,
+  full = true,
+  raf = 0,
+  unit,
+  left,
+  top;
+const fixed = params.has("pose");
+const legacyFlight = params.has("static-player");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const heading = createPlayerHeading();
+function resize() {
+  if(document.hidden)return;
+  const density = Math.min(
+    devicePixelRatio,
+    Math.sqrt(2100000 / (innerWidth * innerHeight)),
+  );
+  canvas.width = Math.floor(innerWidth * density);
+  canvas.height = Math.floor(innerHeight * density);
+  stats.backingPixels=canvas.width*canvas.height;
+  unit = Math.min(
+    (innerWidth - 2 * Math.min(26, Math.max(8, innerWidth * 0.012))) / 1344,
+    innerHeight / 862,
+  );
+  left = (innerWidth - 1344 * unit) / 2;
+  top = (innerHeight - 756 * unit) / 2;
+  full = true;
+}
+function pointer(e) {
+  const next = [(e.clientX - left) / unit, (e.clientY - top) / unit];
+  if(player)heading.steer(next[0]-player[0],next[1]-player[1]);
+  player=next;
+  if (e.isTrusted) stats.moves++;
+}
+canvas.onpointermove = pointer;
+canvas.onpointerleave = () => {
+  player = null;
+};
+function scatter() {
+  burst = clock.time;
+  stats.hits++;
+}
+canvas.onpointerdown = (e) => {
+  pointer(e);
+  const [x, y] = player;
+  const [l, v, w, h] = map.boxes["reading-lamp"],
+    [a, b, c, d] = lamp.source;
+  if (
+    ctx.isPointInPath(lamp.path, a + ((x - l) * c) / w, b + ((y - v) * d) / h)
+  ) {
+    lit = clock.time;
+    stats.lights = (stats.lights || 0) + 1;
+  }
+  if (
+    x >= tree[0] &&
+    x <= tree[0] + tree[2] &&
+    y >= tree[1] &&
+    y <= tree[1] + tree[3]
+  )
+    scatter();
+};
+onkeydown = (e) => {
+  if (e.code === "Space" && !e.repeat) scatter();
+  if (e.key.startsWith("Arrow")) {
+    keys.add(e.key);
+    player ??= [672, 378];
+  }
+};
+onkeyup = (e) => keys.delete(e.key);
+onblur = () => keys.clear();
+function behind([x, y]) {
+  for (const [id, box, band] of [
+    ["blossom-tree", tree, "tree"],
+    ["sofa", map.boxes.sofa, "sofa"],
+    ["coffee-table", map.boxes["coffee-table"], "table"],
+  ]) {
+    const [l, t, w, h] = box;
+    if (x < l - 18 || x > l + w + 18 || y < t || y > t + h + 30) continue;
+    if (frontGap(box, depthGroups.find((g) => g.ids[0] === id).front, x, y) > 0)
+      return band;
+  }
+  for (const { id, paths } of railPaths) {
+    if (!id.startsWith("stair-rail")) continue;
+    for (const path of paths)
+      for (let i = 1; i < path.length; i++) {
+        const [a, b] = path[i - 1],
+          [c, d] = path[i],
+          u = Math.max(0, Math.min(1, (x - a) / (c - a || 1)));
+        const gap = b + (d - b) * u - y;
+        if (Math.abs(a + (c - a) * u - x) < 17 && gap > 0 && gap < 60)
+          return "rails";
+      }
+  }
+  return "front";
+}
+function paintTree(t) {
+  const [x, y, w, h] = tree;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(w / 260, h / 241);
+  ctx.beginPath();
+  ctx.rect(0, 0, 260, 241);
+  ctx.clip();
+  for (let i = 0; i < 20; i++) {
+    const p = petalPose(i, t, t - burst);
+    if (!p.visible) break;
+    ctx.globalAlpha = p.alpha;
+    ctx.fillStyle = "#ffd4ec";
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, 3, 1.5, p.angle, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.drawImage(sprites.branches, 0, 0, 260, 241, 0, 0, 260, 241);
+  const step = (map.step + Math.floor(t * 15)) % 108;
+  stats.step = step;
+  branches.forEach(([px, py, angles], i) => {
+    const [l, v, b, d] = branchBounds[i];
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(angles[step]);
+    ctx.drawImage(
+      sprites.branches,
+      ((i + 1) % 4) * 260 + l,
+      Math.floor((i + 1) / 4) * 241 + v,
+      b,
+      d,
+      l - px,
+      v - py,
+      b,
+      d,
+    );
+    ctx.restore();
+  });
+  stats.draws += 13;
+  ctx.restore();
+}
+function waterfall(t) {
+  const [x, y, w, h] = flow;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(w / 225, w / 225);
+  ctx.beginPath();
+  ctx.moveTo(6, 80);
+  for (const [a, b] of [
+    [56, 98],
+    [112.5, 119],
+    [169, 140],
+    [218, 160],
+    [216, (225 * h) / w],
+    [6, (225 * h) / w],
+  ])
+    ctx.lineTo(a, b);
+  ctx.closePath();
+  ctx.clip();
+  for (const [image, period, delay, alpha] of [
+    [sprites.veil, 2.84, 0, 0.72],
+    [sprites.streaks, 1.64, 0.546, 0.86],
+  ]) {
+    ctx.globalAlpha = alpha;
+    for (
+      let v = ((((t + delay) / period) % 1) - 1) * image.height;
+      v < (225 * h) / w;
+      v += image.height
+    ) {
+      ctx.drawImage(image, 0, v);
+      stats.draws++;
+    }
+  }
+  ctx.restore();
+}
+function pondPetals(t) {
+  ctx.save();
+  ctx.translate(152, 393);
+  ctx.lineWidth = 0.45;
+  for (let i = 0; i < 5; i++) {
+    const p = pondPetalPose(i, t);
+    if (p.wet > 0) {
+      ctx.globalAlpha = 0.54 * Math.sin(Math.PI * p.wet) * (1 - 0.22 * p.wet);
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, p.radius, p.radius * 0.37, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = "#fff0ff";
+      ctx.stroke();
+    }
+    ctx.globalAlpha = p.opacity * (1 - 0.35 * p.wet);
+    ctx.beginPath();
+    ctx.ellipse(p.petalX, p.petalY, 2.6, 1.1, p.angle, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffb9d8";
+    ctx.strokeStyle = "#cf5795";
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function render(t, dt) {
+  if (player && keys.size) {
+    const before=player;
+    player = [
+      Math.max(
+        0,
+        Math.min(
+          1344,
+          player[0] +
+            dt * 300 * (keys.has("ArrowRight") - keys.has("ArrowLeft")),
+        ),
+      ),
+      Math.max(
+        0,
+        Math.min(
+          756,
+          player[1] + dt * 300 * (keys.has("ArrowDown") - keys.has("ArrowUp")),
+        ),
+      ),
+    ];
+    heading.steer(player[0]-before[0],player[1]-before[1]);
+  }
+  heading.step(dt,!reducedMotion.matches);
+  stats.heading=heading.angle;
+  stats.draws = 0;
+  stats.time = t;
+  stats.depth = player ? behind(player) : "front";
+  const sx = canvas.width / innerWidth,
+    sy = canvas.height / innerHeight;
+  ctx.save();
+  if (!full && !params.has("full")) {
+    ctx.beginPath();
+    for (const [x, y, w, h] of [
+      [10, 310, 280, 520],
+      [520, 150, 90, 100],
+      ...migratedEffectBounds(map),
+      ...[previous, player]
+        .filter(Boolean)
+        .map(playerBounds),
+    ]) {
+      ctx.rect(
+        Math.floor((left + x * unit) * sx),
+        Math.floor((top + y * unit) * sy),
+        Math.ceil(w * unit * sx) + 2,
+        Math.ceil(h * unit * sy) + 2,
+      );
+    }
+    ctx.clip();
+  }
+  ctx.setTransform(sx * unit, 0, 0, sy * unit, sx * left, sy * top);
+  const avatar = (band) => {
+    if (player && stats.depth === band) {
+      if(legacyFlight)ctx.drawImage(sprites.player, player[0] - 17, player[1] - 36, 38, 44.667);
+      else drawHeading(ctx,sprites.headings,player,heading.angle,t,!reducedMotion.matches);
+      stats.draws++;
+    }
+  };
+  const layer = (name) => {
+    ctx.drawImage(sprites[name], ...rects[name]);
+    stats.draws++;
+  };
+  const paintBand = (name) => {
+    for(const slot of painter[name]){
+      if(slot.plate)layer(slot.plate);
+      else if(slot.effect==="water-crest"){
+        paintInBox(ctx,map.boxes[slot.effect],240,140,()=>paintWaterfallCrest(ctx,reducedMotion.matches?0:t));
+      }else if(slot.effect==="cat-dreams"){
+        paintInBox(ctx,map.boxes[slot.effect],48,55,()=>drawCatSleepMarks(ctx,t,{still:reducedMotion.matches}));
+      }
+    }
+  };
+  const skyScale = Math.max(innerWidth / 1344, innerHeight / 756) / unit;
+  ctx.fillStyle = "#101829";
+  ctx.fillRect(
+    -left / unit,
+    -top / unit,
+    innerWidth / unit,
+    innerHeight / unit,
+  );
+  ctx.drawImage(
+    sprites.sky,
+    672 - 672 * skyScale,
+    378 - 378 * skyScale,
+    1344 * skyScale,
+    756 * skyScale,
+  );
+  stats.draws++;
+  paintBand("base");
+  avatar("tree");
+  paintTree(t);
+  paintBand("pond");
+  waterfall(t);
+  paintBand("house");
+  lantern(t);
+  avatar("sofa");
+  paintBand("sofa");
+  avatar("table");
+  paintBand("table");
+  pondPetals(t);
+  avatar("rails");
+  paintBand("rails");
+  avatar("front");
+  ctx.restore();
+  previous = player;
+  stats.frames++;
+  full = false;
+}
+function tick(ms) {
+  const prev = clock.time,
+    t = clock.advance(ms, false);
+  render(t, t - prev);
+  raf = requestAnimationFrame(tick);
+}
+function start() {
+  cancelAnimationFrame(raf);
+  if (document.hidden) {
+    if(!stats.parked)stats.suspends++;
+    stats.parked=true;
+    // Release the large presentation backing, retaining decoded artwork and game state.
+    canvas.width=canvas.height=1;
+    stats.backingPixels=1;
+    keys.clear();
+    return;
+  }
+  if(stats.parked||canvas.width<=1){stats.parked=false;resize();}
+  clock.resetLast(performance.now());
+  full = true;
+  if (fixed) render(0, 0);
+  else raf = requestAnimationFrame(tick);
+}
+addEventListener("resize", () => {
+  resize();
+  start();
+});
+document.addEventListener("visibilitychange", start);
+canvas.addEventListener("contextrestored", start);
+if (fixed)
+  stats.pose = (point, t = 0, angle = -Math.PI*.75) => {
+    player = point;
+    heading.set(angle);
+    full = true;
+    render(t, 0);
+  };
+resize();
+start();
+canvas.dataset.boot = "ready";
+canvas.dataset.ready = "";

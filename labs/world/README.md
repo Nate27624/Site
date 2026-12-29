@@ -1,0 +1,187 @@
+# Personal Realm · isolated world renderer
+
+Development milestone only. No changes to production or public /test/.
+The archive includes a ready-to-serve site folder. Run
+`python -m http.server 8000 --bind 127.0.0.1 --directory site` and open
+[the local bookmark](http://127.0.0.1:8000/test/). Move the pointer or
+use arrow keys. Click the blossom canopy or press Space to scatter
+petals. Click the library lamp to brighten it.
+
+## Source and boundaries
+
+The bundle starts at recovery 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+(runtime 66848c480d9c) and includes the previous slice
+2382a5e4bf88567a648241707b0d5941e72eaad7. In a clean checkout containing
+the recovery commit, fetch the bundle and create a local branch:
+
+    git fetch /absolute/path/world.bundle HEAD
+    git switch -c world-review FETCH_HEAD
+    npm ci
+    python tools/stage_world.py /tmp/realm-new
+
+The stage tool requires a new directory. The allowlisted stage contains
+the new /test/ entry and assets only. The homepage is absent. No legacy
+document, live capture, hidden renderer or per-frame readback. One visible
+Canvas2D surface has a 2.1-million-pixel budget and uses one animation
+clock. The stage uses 1344×756 coordinates plus a gutter, fit against
+the original 862-unit vertical extent. Offline source registration is
+1400×862 CSS at 1.5×. Full redraw occurs on startup, resize and return.
+Later draws clip to the tree/water, lamp and both old and current player
+bounds. The ?full control submits the identical scene without clipping.
+
+The authoring tool runs the exact native build separately, waits for
+the source owners to initialize, pauses motion and separates painter
+intervals into cropped lossless WebP images. The static art in these
+intervals includes a single pose of every effect that has not yet migrated.
+Only the art between those intervals is live. Reference images are kept
+outside the staged game. Repeat baking chooses a new ambient pose and
+requires fresh evidence. To reproduce the tests with the committed art,
+build the recovery checkout separately using npm ci and npm run build.
+Install requirements-dev.txt and Chromium at /usr/bin/chromium.
+
+    python tools/world_gate.py /path/to/recovery/dist /tmp/realm-new
+    python tools/world_visual.py /path/to/recovery/dist /tmp/realm-new
+    python tools/world_replay.py /tmp/realm-new
+
+Optional asset regeneration overwrites the committed plates:
+
+    python tools/world_bake.py /path/to/recovery/dist
+
+## Migration status
+
+* Live original 12-branch tree atlas with its 108-step motion data,
+  both original petal pose functions, click burst, pond rings, moving
+  waterfall ribbons and original lamp light callback. Ribbons use an
+  approximate polygon clip without the native gradient feather.
+* The player sprite is captured independently from the actual authored
+  pointer view. It follows pointer/touch and keyboard movement. Contact
+  curves from scene geometry select placement behind the tree, sofa and
+  coffee table. The stair rail path test selects the foreground band.
+  This is a coarse painter-order prototype with a single flight pose.
+  No per-fragment native mask fade, corner-specific railing windows,
+  heading, walking physics, seating, shadows or full navigation.
+* Other rooms and props remain in their bake pose. That includes fish,
+  crest, animals, printer and clock. No menu, daily dive, editor, search,
+  complete accessibility controls or general interaction migration.
+  The fixed crop can truncate detail beyond the canonical scene extents.
+  Do not promote this to a public build.
+
+## Resource model
+
+The stage is approximately 4.1 MB. The decoded images have 8,115,276
+pixels, approximately 31 MiB at four bytes each. One nominal maximum
+backing adds about 8 MiB. This is not measured resident memory. Browser
+caches, compositing, extra buffers and possible GPU copies are excluded.
+Hidden pages cancel the clock and retain assets and interaction state.
+Resumption resets the last timestamp. No claim about ten-tab memory.
+
+## Hosted Linux Chromium results
+
+Two visits per condition per viewport, mirrored order, local /test/,
+three seconds each idle and trusted pointer movement. Callback rates
+do not establish displayed FPS. See pacing.json for individual runs.
+
+| CSS size and DPR | variant | idle Hz | moving Hz | ready ms |
+|---|---|---|---|---|
+|1536×791 @2.5|native|25.7 / 19.9|18.5 / 17.1|5037 / 7634|
+| |full redraw|22.3 / 20.6|23.0 / 21.4|1155 / 1421|
+| |bounded|59.8 / 55.8|59.8 / 57.7|722 / 896|
+|709×775 @2|native|49.3 / 50.5|25.7 / 33.8|4785 / 4115|
+| |full redraw|37.7 / 31.0|38.5 / 30.0|821 / 1050|
+| |bounded|59.7 / 58.2|58.5 / 57.9|704 / 711|
+
+Only full and bounded share identical content. Native includes more
+motion and uses its READY signal versus first submission here. The prior
+WebGL slice showed no clear speed gain. The whole-world test compares
+two Canvas2D strategies only. Bounded moving p95 was 16.8 ms across
+runs, worst 33.4 and 49.9 ms respectively. Idle reached 116.7 ms.
+
+Replay across five poses per size found peak RGB channel deltas of
+4 and 3 against full redraw and no extra created canvases. See replay.json.
+Tree and lamp clicks, depth rules and sofa pixel occlusion passed.
+Projected registered native art differs by mean 2.85 and 3.33 RGB levels,
+10.49% and 12.98% of pixels over 10 in any channel. Independent live
+native captures differ by 4.09 and 6.39 levels with different phases
+and UI. See visual.json. Visual approval and physical Windows and Mac
+validation remain open.
+
+The lifecycle command in visual.json was inconclusive. A separate
+two-tab Chromium test switched active tabs and verified a stationary
+frame counter and clock for 1.2 seconds hidden, then resumed. See
+visibility.json, ordered by visibility, frames, suspensions, clock.
+Run with Node 24 and a local server as above.
+
+    node tools/world_visibility.mjs http://127.0.0.1:8000/test/
+
+This isolated host required LAB_NO_SANDBOX=1 for Chromium.
+
+## Heading and tab-lifecycle milestone (unreleased)
+
+The next isolated revision replaces the captured single flight pose with 64
+authored direction poses and their blink equivalents in one lossless immutable
+sprite atlas. It bakes the original SVG arrow, eyes, hat and highlights offline
+using Inkscape; the CSS thruster ring is approximated as an SVG. The original
+captured single pose remains available with `?static-player` for comparison.
+The existing directional filtering and angular interpolation drive source
+rectangle selection; the destination anchor does not move when the heading
+changes. The atlas is 1344 × 720, 128 poses, checked for clipped alpha bounds,
+approximately 3.69 MiB decoded at 4 bytes per pixel.
+
+Initially hidden tabs defer all scene asset loads, context acquisition and
+backing allocation until their first actual foreground visibility event. Fully
+loaded hidden tabs cancel the frame clock and reduce the sole canvas backing
+to 1 × 1 while retaining decoded art, actor/player position and game state.
+Visibility restoration reallocates the bounded backing and repaints once,
+with a reset clock. At the maximum resolution, nine initialized but hidden
+tabs can avoid ~72 MiB in nominal RGBA canvas backing allocations, excluding
+GPU/browser copies; decoded assets stay resident subject to browser caching.
+
+Validation: `node tests/world-player-atlas.mjs` and
+`node tests/world-entry-lifecycle.mjs` verify sprite bounds, steering,
+single-draw pose, real-event startup gating and a mocked browser entry lifecycle.
+The latter is structural and does **not** establish real Chrome visibility or
+performance. `npm run test:unit`, `npm run lint`, and the actual isolated
+stage build verify source and compilation. For real native Chrome stress, run
+`node tools/world_ten_tabs.mjs http://127.0.0.1:8000/test/ /tmp/world-ten-tabs.json`
+with a suitable Chrome executable in REALM_CHROME_PATH; prefer headed Chrome.
+It strictly checks the browser's own visibility and never forges it or forces
+a lifecycle state. The previous 708c7b0 pacing/replay/visual JSON remains prior
+baseline evidence only; these new changes need actual browser visual and
+performance qualification. No published routes are changed.
+
+The offline static registration audit (`python tools/world_static_fidelity.py`)
+uses the exact native foreground capture and reassembles the six original
+stationary painter plates at original 2100 × 1293 pixel registration. Excluding
+only the four intentionally live regions (9.77% of pixels), stationary artwork
+mean RGB channel difference is 0.100 and 0.169% of pixels exceed 10 levels.
+Thus the large prior browser mismatch is not primarily misregistered baked
+art at its original size. The residual must be investigated in resolution
+resampling, pixel alignment, live region rendering and true same-motion
+comparisons; the offline audit cannot independently attribute it or validate
+the browser path.
+
+## Next animation migration: ordered effect authoring (unreleased)
+
+The first two additional effects are prepared as explicit painter slots:
+the original curved waterfall crest and original cat sleep marks. Both
+reuse the authored motion functions rather than approximating the art.
+The capture tool separates each moving source from the static interval
+that previously contained it and splits that interval at its original
+z-index / DOM order. Each plate and effect is consumed exactly once.
+The game clips each effect to its authored source box, uses the same
+presentation canvas, and adds its box to the frame damage list.
+
+No new source images have been captured yet. The committed bake remains
+unchanged and defaults to the old static crest/sleep pose. The new path
+requires a fresh isolated capture and browser visual/replay validation.
+
+    python tools/world_bake.py /path/to/recovery/dist --effects --out /tmp/world-effects
+    python tools/world_static_fidelity.py --plates /tmp/world-effects
+    python tools/stage_world.py /tmp/world-effects-stage --plates /tmp/world-effects
+    python tools/world_replay.py /tmp/world-effects-stage
+
+Capture rejects missing, duplicated, hidden, rotated or skewed effect
+sources. The manifest records exact capture membership and source
+registration. Unit tests check capture partitioning and exclusive slots;
+the entry mock exercises both the old manifest and a synthetic migration
+manifest. These are structural checks, not a browser proof of the new art.

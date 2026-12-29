@@ -1,0 +1,41 @@
+const bands = ["base", "pond", "house", "sofa", "table", "rails"];
+const effects = new Set(["water-crest","cat-dreams"]);
+
+// The default committed bake predates the migrating effects. New bakes must
+// declare both the plate splits and effect insertion points together.
+export function painterSlots(map){
+  if(!map.painterBands)return Object.fromEntries(bands.map(name=>[name,[{plate:name}]]));
+  const names=new Set(map.layers.map(l=>l[0]).filter(n=>n!=="player"));
+  const unseen=new Set(effects);
+  if(Object.keys(map.painterBands).length!==bands.length)throw new Error("Incomplete painter bands");
+  for(const band of bands){
+    const slots=map.painterBands[band];
+    if(!Array.isArray(slots))throw new Error("Missing painter band "+band);
+    for(const slot of slots){
+      if(Object.keys(slot).length!==1)throw new Error("Ambiguous painter slot");
+      if("plate" in slot){
+        if(!names.delete(slot.plate))throw new Error("Duplicate or missing plate "+slot.plate);
+      }else if("effect" in slot){
+        if(!unseen.delete(slot.effect))throw new Error("Unknown or duplicate effect "+slot.effect);
+        const box=map.boxes[slot.effect];
+        if(!Array.isArray(box)||box.length!==4||!box.every(Number.isFinite)||box[2]<=0||box[3]<=0)
+          throw new Error("Invalid effect bounds "+slot.effect);
+      }else throw new Error("Unknown painter slot");
+    }
+  }
+  if(names.size||unseen.size)throw new Error("Incomplete painter manifest");
+  return map.painterBands;
+}
+
+export function migratedEffectBounds(map){
+  return map.painterBands?[...effects].map(id=>map.boxes[id]):[];
+}
+
+// Map an authored source rectangle into a game-world box. The clip preserves
+// the exact native canvas extent; callers never clear or mask the whole world.
+export function paintInBox(ctx,box,width,height,paint){
+  const [x,y,w,h]=box;
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+  ctx.translate(x,y);ctx.scale(w/width,h/height);
+  try{paint(ctx);}finally{ctx.restore();}
+}

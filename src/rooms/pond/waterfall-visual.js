@@ -4,10 +4,39 @@ import {makeWaterfallSheet,waterfallLip as lip} from './waterfall-sheet.js';
 import {createWaterfallRibbonAssets} from './waterfall-ribbon-assets.js';
 import {runtimeOptions} from '../../app/runtime-options.js';
 
+// Shared authored crest painter. Coordinates are source-local (240 x 140).
+// The caller owns the target, clearing and placement, so the same motion can
+// be drawn in a single game canvas without another presentation surface.
+export function paintWaterfallCrest(g,t,strokePath=(color,width,...points)=>{
+ g.beginPath();for(let i=0;i<points.length;i+=2)g.lineTo(points[i],points[i+1]);
+ g.strokeStyle=color;g.lineWidth=width;g.stroke();
+}){
+ const {sin,cos,PI}=Math;
+ g.save();g.translate(-44,-670);
+ g.lineCap='round';g.lineJoin='round';
+ for(let i=0;i<20;i++){
+  const x=58+i*10.6+2.3*sin(i*2.4),edge=lip(x);
+  const f=(t*.62*(.43+.046*cos(i*.9))+i*.618034)%1;
+  const stroke=.075+(i%4)*.013;
+  function roll(p){
+   const v=Math.min(1,Math.max(0,p)),bend=Math.max(0,1-v/.62);
+   return [x+18*bend*bend+sin(i+v*2.4)*.72,edge-13+14*v+31*v*v];
+  }
+  if(f>.98)continue;
+  const a=roll(f),m=roll(f+stroke*.52),b=roll(f+stroke);
+  const opacity=Math.sin(PI*f)**.8*(i%3?.35:.53);
+  g.globalAlpha=opacity*.34;
+  strokePath('#82dfff',2.8,...a,...m,...b);
+  g.globalAlpha=opacity;
+  strokePath(i%3?'#a9eaf1':'#e5fdff',.65+i%3*.25,...a,...m,...b);
+ }
+ g.restore();
+}
+
 // Waterfall artwork owns the resized static sheet, CSS ribbons and narrow
 // moving crest. The koi renderer provides the current source context.
 export function createGardenCascade({getContext,setContext,getVisual,accents,path}){
- const {sin,cos,PI}=Math;let g;
+ let g;
 let cascadeCache;
 const ribbonAssets=createWaterfallRibbonAssets({prepared:runtimeOptions.perf!=='native'});
 function paintRibbonCanvas(overlay,t){
@@ -50,24 +79,8 @@ function gardenCascade(t,bottom){
  // off to the faster straight ribbons. Only this narrow crop is repainted.
  const crest=water.fallCrest,ctx=canvas2D(crest);
  ctx.clearRect(0,0,crest.width,crest.height);
- const prev=g;g=ctx;setContext(g);g.save();g.translate(-44,-670);
- g.lineCap='round';g.lineJoin='round';
- for(let i=0;i<20;i++){
-  const x=58+i*10.6+2.3*sin(i*2.4),edge=lip(x);
-  const f=(t*.62*(.43+.046*cos(i*.9))+i*.618034)%1;
-  const stroke=.075+(i%4)*.013;
-  function roll(p){
-   const v=Math.min(1,Math.max(0,p)),bend=Math.max(0,1-v/.62);
-   return [x+18*bend*bend+sin(i+v*2.4)*.72,edge-13+14*v+31*v*v];
-  }
-  if(f>.98)continue;
-  const a=roll(f),m=roll(f+stroke*.52),b=roll(f+stroke);
-  const opacity=Math.sin(PI*f)**.8*(i%3?.35:.53);
-  g.globalAlpha=opacity*.34;
-  path('#82dfff',2.8,...a,...m,...b);
-  g.globalAlpha=opacity;
-  path(i%3?'#a9eaf1':'#e5fdff',.65+i%3*.25,...a,...m,...b);
- }
+ const prev=g;g=ctx;setContext(g);g.save();
+ paintWaterfallCrest(g,t,path);
  g.restore();notifyVisualPaint(crest);g=prev;setContext(prev);
 }
 
