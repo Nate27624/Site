@@ -1,5 +1,6 @@
 """Native sofa and beanbag silhouettes, continuous pose and full/dirty parity."""
 import json,io,sys
+from datetime import datetime,timezone
 from pathlib import Path
 from PIL import Image,ImageChops
 from playwright.sync_api import sync_playwright
@@ -33,6 +34,7 @@ try:
    pages=[];errors=[];samples=[]
    for mode in ['', '?full']:
     q=b.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr)
+    q.clock.set_fixed_time(datetime(2026,12,29,1,tzinfo=timezone.utc))
     q.on('pageerror',lambda e:errors.append(str(e)))
     q.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);
     window.advanceFrames=n=>{stamp??=performance.now()+1000;for(let i=0;i<n;i++){cb(stamp);stamp+=75;}}""")
@@ -46,7 +48,11 @@ try:
      states.append(q.evaluate('world.seatState()'))
      images.append(Image.open(io.BytesIO(q.screenshot())).convert('RGB'))
     assert states[0]==states[1],states
-    peak=max(v for _,v in ImageChops.difference(*images).getextrema())
+    delta=ImageChops.difference(*images);peak=max(v for _,v in delta.getextrema())
+    if peak>5:
+     for i,im in enumerate(images): im.save(out.parent/f'seat-{w}-{label}-{i}.png')
+     delta.save(out.parent/f'seat-{w}-{label}-diff.png')
+     mask=delta.point(lambda v:255 if v>5 else 0);print(label,peak,mask.getbbox(),flush=True)
     assert peak<=5,(label,peak)
     samples.append({'label':label,'peak':peak,'state':states[0]})
     return states[0]
