@@ -1,0 +1,43 @@
+name: Native pointer-depth budget proof
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/native-depth-budget]
+    paths: ['src/**','tools/probe_native_depth_budget.py','.github/workflows/native-depth-budget.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          npm ci --ignore-scripts
+          npm run test:unit
+          npm run lint
+          python tools/build_site.py --output candidate-site
+          python tools/probe_native_depth_budget.py --root candidate-site --out _validation 2>&1 | tee _validation/probe.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-depth-budget-proof
+          path: _validation/
