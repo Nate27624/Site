@@ -1,0 +1,103 @@
+name: World localized motion damage and static plate culling
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/world-bounded-damage]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52473892902
+          name: world-media-stage-1
+          github-token: ${{ github.token }}
+          path: _prior
+      - run: |
+          set -eo pipefail
+          mkdir -p _validation
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          npm ci --ignore-scripts
+          node tests/world-damage-bounds.mjs
+          python - <<'PY'
+          import hashlib,shutil
+          from pathlib import Path
+          p=Path('_prior')
+          for line in (p/'stage.sha256').read_text().splitlines():
+              h,n=line.split('  ',1)
+              assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h,n
+          shutil.copytree(p/'stage','_validation/stage')
+          PY
+          node_modules/.bin/esbuild labs/world/world.js --bundle --format=esm --outfile=_validation/stage/test/world.js
+          python tools/world_damage_replay.py _validation/stage _validation/damage-replay.json
+          python tools/world_cat_replay.py _validation/stage _validation/cat-replay.json
+          python tools/world_pond_replay.py _validation/stage _validation/pond-replay.json
+          python tools/world_animals_replay.py _validation/stage _validation/animals-replay.json
+          python tools/world_daily_dive_gate.py _validation/stage _validation/daily-dive.json
+          (cd _validation && find stage -type f -print0 | sort -z | xargs -0 sha256sum > stage.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-damage-stage-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: error
+  headed:
+    needs: stage
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: world-damage-stage-${{ github.run_attempt }}
+          path: _capture
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          python - <<'PY'
+          from pathlib import Path
+          from hashlib import sha256
+          p=Path('_capture')
+          for line in (p/'stage.sha256').read_text().splitlines():
+              h,n=line.split('  ',1)
+              assert sha256((p/n).read_bytes()).hexdigest()==h,n
+          PY
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          if [ "${{ runner.os }}" = Linux ]; then
+            xvfb-run -a python tools/world_damage_pacing.py _capture/stage _results/damage-pacing.json
+          else
+            python tools/world_damage_pacing.py _capture/stage _results/damage-pacing.json
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-damage-headed-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error

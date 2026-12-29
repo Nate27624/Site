@@ -6,6 +6,7 @@ import { frontGap } from "../../src/engine/core/scene-space.js";
 import { createSceneGeometry } from "../../src/engine/scene/placement-data.js";
 import { createPlayerHeading, drawHeading, playerBounds } from "./player-atlas.js";
 import { waitUntilVisible } from "./tab-lifecycle.js";
+import {fixedMotionDamage,intersectsDamage,unionArea} from "./damage-bounds.js";
 import { painterSlots, migratedEffectBounds, paintInBox } from "./painter-slots.js";
 import { paintWaterfallCrest } from "../../src/rooms/pond/waterfall-visual.js";
 import {createWorldLoungeMedia} from "./lounge-media.js";
@@ -35,6 +36,9 @@ const [map, branches] = await Promise.all([
   json(asset + "blossom-motion.json"),
 ]);
 const painter = painterSlots(map);
+const broadDamage=params.has("broad-damage");
+const fixedDamage=broadDamage?[[10,310,280,520],[520,150,90,100]]:fixedMotionDamage(map);
+const fixedArea=unionArea(fixedDamage);
 const sprites = {},
   rects = {};
 const paths = {
@@ -92,6 +96,8 @@ const clock = createRoomClock(),
   keys = new Set();
 const stats = (window.world = {
   frames: 0,
+  fixedDamageArea:fixedArea,
+  skippedPlates:0,
   hits: 0,
   moves: 0,
   suspends: 0,
@@ -413,11 +419,11 @@ function render(t, dt) {
   const sx = canvas.width / innerWidth,
     sy = canvas.height / innerHeight;
   ctx.save();
+  let damage=null;
   if (!full && !params.has("full")) {
     ctx.beginPath();
-    for (const [x, y, w, h] of [
-      [10, 310, 280, 520],
-      [520, 150, 90, 100],
+    damage=[
+      ...fixedDamage,
       ...migratedEffectBounds(map),
       ...actorDamage,
       ...[priorFlightDirty,flightDirty,priorAnimalFlight,animalFlight].filter(Boolean),
@@ -425,7 +431,8 @@ function render(t, dt) {
       ...[previous, player, previousPet?.point, petPose?.point]
         .filter(Boolean)
         .map(playerBounds),
-    ]) {
+    ];
+    for (const [x,y,w,h] of damage) {
       ctx.rect(
         Math.floor((left + x * unit) * sx),
         Math.floor((top + y * unit) * sy),
@@ -451,6 +458,7 @@ function render(t, dt) {
     if(!catLayer&&stats.depth===band)drawPlayer();
   };
   const layer = (name) => {
+    if(!broadDamage&&!intersectsDamage(rects[name],damage)){stats.skippedPlates++;return;}
     ctx.drawImage(sprites[name], ...rects[name]);
     stats.draws++;
   };

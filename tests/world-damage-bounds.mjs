@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {fixedMotionDamage,intersectsDamage,unionArea} from '../labs/world/damage-bounds.js';
+const m={boxes:{'water-flow':[38,484,180,334],'blossom-sway':[20,320,211,196],'pond-petals':[152,393,123,186],'reading-lamp':[528,163,66,70]}};
+const r=fixedMotionDamage(m);
+assert(r.every(x=>x.length===4&&x.every(Number.isFinite)));
+assert(unionArea(r)<.8*unionArea([[10,310,280,520],[520,150,90,100]]));
+assert(intersectsDamage([40,800,3,3],r));assert(!intersectsDamage([1000,700,50,50],r));
+assert(intersectsDamage([1000,700,50,50],null));
+assert.equal(unionArea([[0,0,10,10],[5,0,10,10]]),150);
+console.log('Authored motion envelopes reduce blanket area; guarded plate rejection and exact union PASS');
