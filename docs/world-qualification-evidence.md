@@ -1,0 +1,151 @@
+# Single-world renderer: qualification evidence and next steps
+
+The purpose of this branch is an efficient, portable rendering architecture,
+not a Windows-specific edition. The currently published site is unchanged.
+This document records the December 29 engineering checkpoint; the full
+combined candidate must pass its own tests and receive physical-device
+feedback before it replaces any existing route.
+
+## Render the scene like a sprite-based game
+
+The existing scene was built from many independently visible canvases and
+images. That is expensive under Windows browser compositing and also makes
+starting the world and opening several tabs harder. A browser with adequate
+graphics hardware may still spend time preparing, copying, blending and
+presenting those surfaces. Increasing JavaScript speed alone cannot remove
+that work.
+
+The candidate keeps one bounded Canvas2D backing (up to about 2.1 million
+pixels), one visible-world frame clock and explicit painter bands. Static
+art is captured once in its original projection. An offline alpha-support
+proof consolidates plates only when moving an immutable plate across a
+live effect cannot change visible ordering. In the kitchen-inclusive bake,
+17 plates become 9. The authoring manifest has 180 captured members and
+33 explicit live sources; these are painter slots, not 33 canvases.
+
+Native artwork for moving things is extracted as lossless guarded sprites.
+Room controllers change pose or state, and the same renderer draws them.
+The smaller source rectangles in the optimized painter are derived from
+the exact dirty footprint and preserve each original source-to-world affine
+mapping. Non-overlapping rectangles prevent double blending of translucent
+pixels. Culling is limited to painters whose complete support is unchanged
+outside the dirty region.
+
+Background tabs defer initialization before first activation and park at one
+backing pixel after hiding. Their animation clock stops. Returning uses the
+same retained state and one canvas. We tested explicit long-hidden texture
+eviction and rejected it: releasing image references did not release the
+browser's private memory fast enough and delayed interactive restoration.
+
+## Structure and ownership
+
+The prototype is deliberately kept in the isolated `labs/world` path until
+the renderer is qualified. The authoring engine, original source textures
+and public fallback stay independent.
+
+| Responsibility | Current implementation |
+| --- | --- |
+| Single frame boundary, scene projection, painter dispatch | `labs/world/world.js`, `plate-subrect.js`, `painter-slots.js`, frame queue |
+| Room state and native motion | Existing `src/rooms/` motion helpers and focused `labs/world/*` controllers |
+| Atlas shape and source anchors | Guarded compact player, desk, fish, stool, blossom and journal helpers |
+| Input and accessible actions | Central pointer/action routing, room controllers and keyboard buttons |
+| Lifecycle | Visibility-aware initialization and one-pixel parked backing |
+| Artwork build | `tools/world_bake.py`, source-proof scripts, static plate merge and compact atlas packing |
+| Correctness evidence | Unit tests, same-clock screenshots, real trusted interaction replays, exact stage manifests |
+| Actual performance evidence | Native headed browser trace, ten-tab lifecycle and process memory tests |
+
+Once the current candidate is verified on hardware, move the prototype into
+a clean `src/engine/world/` namespace without changing its behavior. Split
+the large entry into bootstrap and asset loading, projection, frame
+scheduling and damage, painter dispatch and input routing. Keep the room
+controllers in their existing room-specific modules. These are code
+boundaries, **not independent frame loops, canvases or render processes**.
+Retain the pinned old route as a recovery option. Do not rewrite or delete
+historical experiment branches; consolidate the selected implementation and
+document rejected alternatives so development does not bounce between them.
+
+## Evidence already obtained
+
+These are matched hosted browser results, not measurements of a physical
+user laptop. A near-60 displayed rate on a hosted machine is evidence of
+headroom on that runner, not proof of the user's GPU's actual scanout.
+
+| Experiment | Windows result | Linux result |
+| --- | --- | --- |
+| Combined glint batching, sparse source crop and safe culling; run 52512943174 | Main-thread busy 2842→2446 ms per 5-second warm movement window (-13.9%); presented 63.7→63.8 FPS; both 2/2 strict gates | Main busy 4437→4061 ms (-8.5%); presented 59.9→59.8; optimized 2/2 gates vs baseline 1/2 |
+| Isolated sparse crop/culling, identical bundle and glints; run 52514721719 | Main busy 3489→3468 ms (approximately flat); both 2/2 gates | Main busy 3059→2827 ms (-7.6%); both 2/2 gates |
+| Lossless desk/player compact atlases; run 52512094079 | 63.8 FPS both; 2/2 strict gates each | 59.8 FPS both; 2/2 strict gates each |
+| Additional native compact effect atlases; run 52512662248 | Main busy 3748→3622 ms; both 2/2 strict gates | Main busy 4149→4010 ms; optimized 2/2 gates vs original 0/2 |
+| Integrated optimization and compact desk/player, run 52514496458 | Main busy 2525→2221 ms (-12.0%); both 2/2 strict gates | Main busy 2957→2884 ms (-2.5%); both 2/2 strict gates |
+| Matched process memory ten warm tabs, run 52513224781 | Private resident memory 1937→1712 MB (-225 MB, -11.6%) | Approximately flat, 1026→1030 MB |
+
+The sparse submission proof measured 44.1–45.2% fewer submitted source
+texels across 48 real pointer positions at high and narrow viewports.
+That is not automatically a 44% CPU saving: the paired real trace numbers
+above are the measured benefit. A separate exact asset-budget gate counted
+47 requested images in the kitchen-inclusive complete stage, approximately
+65.6 MB decoded texel bytes. Independent lossless desk/player packing
+removed 13.6 MB decoded texels; native effect packing removed another
+10.0 MB. Exact pixels with visible alpha reconstruct into the original
+cells. Those nominal texel sizes are not the same as actual Chrome process
+memory.
+
+Startup is measured from fresh browser profiles using exact stage readiness;
+some host cold starts differ sharply from subsequent fresh profiles.
+Retain individual ABBA arms. Do not advertise the first cold baseline
+outlier as a percentage startup improvement.
+
+## Exact interactions and visual parity
+
+The verified individual sources include the native cherry tree, koi
+feeding and linger, frog and turtle, original Daily Dive, TV and Wii,
+chair/contact animations, mug and cat, bookshelves, journal, mailbox,
+printer, wall clock, telescope, windmill, citadel ripples, orrery, all
+three stools and the original fridge/pans. The kitchen runtime
+demonstrated the exact four pan movements, original reversible hinge,
+auto-close and reduced-motion behavior; full/dirty comparison peak
+zero in the focus replay.
+
+The complete combined candidate still needs its own whole-suite gate.
+Do not confuse individually verified components with exact combined
+qualification. Some original ambient detail, including other kitchen
+steam/drink effects and study/greenhouse decoration motion, is still
+a migration/fidelity inventory rather than a claim of full parity.
+
+A deterministic full-redraw comparison is the reference. All ordinary
+scene pixels retain the existing five-level maximum channel error.
+Chrome's antialias coverage can differ in individual *actual current
+blossom particles* when drawing a cropped source changes the batch.
+A tightly scoped diagnostic reproduced a single pixel on a moving
+petal away from a beanbag interaction. The qualification gate may
+identify no more than four pixels within the exact current native
+ellipse support, maximum difference 12 levels, with identical native
+particle states and every exception reported. All other pixels, stale
+particle trails, objects, interaction state, and painter order remain
+strict. This is not a broad tolerance or a change to the artwork.
+
+## Release gate, not a hardware claim
+
+1. Exact stage hashes and native source proofs; all compact sheets checked
+   against their tested original alpha-visible cells.
+2. Actual trusted interaction regression in two desktop viewports and
+   mobile UI check; fixed-time landmark, source crop and full/dirty checks.
+3. True headed browser single-tab and nine-background-tab presentation
+   tests, including cold deferred and warm parked documents. Keep
+   individual failures and short worst-frame intervals, not averages only.
+4. Windows and Linux matched same-host traces. Hosted Mac calibration
+   showed stalls even on a minimal Canvas control, and repeated CDP
+   device-emulation timeouts. A synthetic failure is not evidence of
+   good or bad physical Mac performance; test the user's hardware.
+5. Preserve existing live root and all preview routes byte-for-byte.
+   A separately staged `/realm/` candidate must contain its own nested
+   assets; an isolated preview must not overwrite shared textures.
+6. With the user's explicit approval, allow ordinary-use evaluation
+   on their Windows laptop and Mac. No intrusive profiler procedure
+   required for the first smoke test. Only promote after actual
+   responsiveness and visual fidelity are acceptable.
+
+Next priority after combined qualification: a real ordinary-use
+cross-device test, rather than piling more unverified optimizations on
+the renderer. If a device still lags, identify if the remaining failure
+is startup, presentation, or memory load. Target just that pacing path.
