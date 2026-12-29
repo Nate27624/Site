@@ -1,0 +1,75 @@
+name: Sparse world viewport and ten-tab matrix
+on:
+  push:
+    branches: [performance/world-sparse-viewport-matrix]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        viewport: ["1920,1080,1", "390,844,2.5"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52570066317
+          name: world-sparse-plate-stage-1
+          github-token: ${{ github.token }}
+          path: _capture
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          (cd _capture && sha256sum -c stage.sha256)
+          python -m http.server 8765 --bind 127.0.0.1 --directory _capture/stage > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(40):
+              try:urllib.request.urlopen('http://127.0.0.1:8765/test/',timeout=2).close();break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError('server not ready')
+          PY
+          export REALM_VIEWPORT='${{ matrix.viewport }}'
+          export REALM_PRESENTATION_TRACE=1
+          for rep in 1 2; do
+            mkdir -p "_results/$rep"
+            if [ "${{ runner.os }}" = Linux ]; then
+              REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 xvfb-run -a node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/test/" "_results/$rep/ten-tabs.json"
+            else
+              node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/test/" "_results/$rep/ten-tabs.json"
+            fi
+            python tools/world_presented_gate.py "_results/$rep/ten-tabs.json" "_results/$rep/presentation.json" > "_results/$rep/gate.log" || true
+          done
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          out=[]
+          for p in sorted(Path('_results').glob('*/presentation.json')):
+              d=json.loads(p.read_text());out.append({'trial':p.parent.name,'strictPass':d['presentedGatePass'],'failures':d['failures'],'rows':d['rows']})
+          assert len(out)==2
+          Path('_results/summary.json').write_text(json.dumps(out,indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-sparse-viewport-${{ matrix.os }}-${{ matrix.viewport }}-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error
