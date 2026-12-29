@@ -57,6 +57,11 @@ try:
   errs=[];q.on('pageerror',lambda e:errs.append(str(e)))
   q.goto(f'http://127.0.0.1:{s.server_port}/?{QUERY}');q.wait_for_function(READY,timeout=120000)
   q.wait_for_timeout(1500);q.evaluate("""()=>{const k=document.querySelector('#arched-kitchen');if(k.bistroCompositeStats?.().members)k.bistroCompositeInspectNative();document.getAnimations().forEach(a=>a.pause());window.freezeKitchen();window.stepKitchen(60)}""")
+  # Trusted clicks still reach the original scene; hide only the avatar
+  # and its transient effects in source-art screenshots. The first proof
+  # showed exact pans but a blinking/rotating avatar changed comparison
+  # pixels. Player overlap is verified separately by runtime replays.
+  q.add_style_tag(content='#layered-player,#layered-player-fx{visibility:hidden!important}')
   k=q.locator('#arched-kitchen').bounding_box();stage=q.locator('#layered-stage').bounding_box()
   assert k and stage
   def click(x,y):q.mouse.click(k['x']+(x-42)*k['width']/488,k['y']+(y-118)*k['height']/388)
