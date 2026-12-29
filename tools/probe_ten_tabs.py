@@ -8,7 +8,7 @@ pages as visible and is invalid for this scenario.
 """
 import argparse,json,os,platform,shutil,subprocess,tempfile,time
 from pathlib import Path
-from playwright.sync_api import sync_playwright,expect
+from playwright.sync_api import sync_playwright,expect,TimeoutError as PlaywrightTimeout
 from renderer_acceptance import artifact,server_for,travel
 from native_device_gate import QUERY,READY
 from renderer_acceptance_metrics import percentile
@@ -36,7 +36,7 @@ def real_browser(p):
     profile=tempfile.TemporaryDirectory(prefix="realm-tabs-",ignore_cleanup_errors=True)
     proc=subprocess.Popen([chrome_executable(),"--remote-debugging-port=0",
         "--user-data-dir="+profile.name,"--no-first-run","--no-default-browser-check",
-        "--window-size=1536,900","about:blank"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        "--window-size=1536,900","--disable-search-engine-choice-screen","about:blank"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     try:
         portfile=Path(profile.name)/"DevToolsActivePort"
         for _ in range(300):
@@ -69,6 +69,20 @@ def visible_one(pages,index):
         if vis==[i!=index for i in range(len(pages))]:return
         time.sleep(.1)
     raise AssertionError('Not exactly one real foreground document: '+str(vis))
+def diagnostic(page):
+    return page.evaluate("""()=>{const s=document.querySelector('#layered-stage');return {url:location.href,
+        visible:document.visibilityState,focus:document.hasFocus(),ready:document.readyState,
+        dimensions:[innerWidth,innerHeight,devicePixelRatio],boot:document.documentElement.dataset.realmBootstrap??null,
+        scene:s?.sceneV2Stats?.(),owners:s?.staticEffectCoordinatorStats?.(),kitchen:s?.kitchenPresentationProgress,
+        stage:s?{...s.dataset}:null,probe:!!window.tabProbe,frameCount:window.tabProbe?.frames??null}}""")
+def wait_ready(page,result,label,timeout=90000):
+    try:page.wait_for_function(READY,timeout=timeout,polling=250)
+    except PlaywrightTimeout:
+        result['readinessFailure']={'label':label,'diagnostic':diagnostic(page)}
+        print('READINESS FAILURE',result['readinessFailure'],flush=True)
+        try:page.screenshot(path=str(args.out/'readiness-failure.png'),timeout=10000)
+        except Exception as e:print('screenshot failure',str(e),flush=True)
+        raise
 def pacing(page,label):
     rect=page.locator('#layered-stage').bounding_box()
     page.mouse.move(rect['x']+.48*rect['width'],rect['y']+.63*rect['height'])
@@ -92,12 +106,17 @@ try:
    url=f'http://127.0.0.1:{server.server_port}/?'+QUERY.replace('atlas-view',mode)
    b,proc,profile=real_browser(p)
    ctx=b.contexts[0];sessions=[]
-   ctx.add_init_script(INIT);errors=[]
-   ctx.on('page',lambda page:page.on('pageerror',lambda e:errors.append(str(e))))
-   result={'mode':mode,'browser':b.version,'host':platform.platform(),'errors':errors,'headless':False,'statePreserved':False};rows.append(result)
+   ctx.add_init_script(INIT);errors=[];network=[]
+   def observe_page(page):
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.on('requestfailed',lambda r:network.append(str(r.failure)+' '+r.url))
+    page.on('response',lambda r:network.append(str(r.status)+' '+r.url) if r.status>=400 else None)
+   ctx.on('page',observe_page)
+   result={'mode':mode,'browser':b.version,'host':platform.platform(),'errors':errors,'networkErrors':network,'headless':False,'statePreserved':False};rows.append(result)
    try:
-    active=ctx.pages[0];active.on('pageerror',lambda e:errors.append(str(e)));sessions.append(metrics(active));active.goto(url,wait_until='domcontentloaded')
-    active.wait_for_function(READY,timeout=90000)
+    active=ctx.pages[0];observe_page(active);active.bring_to_front();sessions.append(metrics(active))
+    result['beforeNavigation']=diagnostic(active);active.goto(url,wait_until='domcontentloaded')
+    result['afterNavigation']=diagnostic(active);wait_ready(active,result,'single')
     assert not active.evaluate('document.hidden')
     result['single']=pacing(active,mode+' single')
     result['singleInventory']=state(active,True)
@@ -127,13 +146,13 @@ try:
     switches=[]
     for i,page in enumerate(pages[1:],1):
         t=time.monotonic();page.bring_to_front();visible_one(pages,i)
-        page.wait_for_function(READY,timeout=120000)
+        wait_ready(page,result,'activation '+str(i),120000)
         switches.append(round((time.monotonic()-t)*1000,2))
         assert not page.evaluate('document.hidden')
         page.wait_for_timeout(100)
     result['activationMs']=switches
     active.bring_to_front();visible_one(pages,0)
-    active.wait_for_function(READY,timeout=120000)
+    wait_ready(active,result,'return to original',120000)
     expect(active.locator('#layered-stage')).to_have_attribute('data-pond-frog','water')
     before=[state(x,True) for x in pages];result['fullyLoadedInventory']=before
     result['tenLoadedPacing']=pacing(active,mode+' ten fully loaded tabs')
