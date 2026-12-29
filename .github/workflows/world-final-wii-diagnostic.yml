@@ -1,0 +1,56 @@
+name: Exact final world Wii diagnostic and printer replay
+on:
+  push:
+    branches: [performance/world-final-wii-diagnostic]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [wii, printer]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: matrix.group == 'printer'
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52517604544
+          name: world-qualification-complete-stage-1
+          github-token: ${{ github.token }}
+          path: _capture
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          (cd _capture && sha256sum -c stage.sha256)
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          if [ "${{ matrix.group }}" = wii ]; then
+            python tools/world_wii_diagnostic.py _capture/stage _results/wii-diagnostic.json
+          else
+            (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
+            python tools/world_printer_replay.py reference-site _capture/stage _results/printer-replay.json
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-final-diagnostic-${{ matrix.group }}-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error
