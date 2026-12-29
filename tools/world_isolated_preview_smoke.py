@@ -14,9 +14,9 @@ try:
    q.goto(f'http://127.0.0.1:{s.server_port}/realm/');q.wait_for_url('**/realm/test/');q.wait_for_selector('canvas[data-ready]');q.wait_for_function('world.frames>3')
    before=q.evaluate('world.moves');q.mouse.move(w*.5,h*.55);q.wait_for_function('a=>world.moves>a',arg=before)
    state=q.evaluate("""()=>({canvases:document.querySelectorAll('canvas').length,pixels:world.pixels,frames:world.frames,resources:performance.getEntriesByType('resource').map(x=>new URL(x.name).pathname)})""")
-   assert state['canvases']==1 and state['pixels']>0 and all(n.startswith('/realm/')for n in state['resources']),state
+   assert state['canvases']==1 and state['pixels']>0 and all(n.startswith('/realm/') or n=='/favicon.ico' for n in state['resources']),state
    assert not errors,errors
    rows.append({'viewport':[w,h,d],'state':state,'page':q.url});q.close()
   b.close()
 finally:s.shutdown();s.server_close()
-out.write_text(json.dumps(rows,indent=2)+'\n');print('Both exact nested preview viewports passed, no root asset requests.')
+out.write_text(json.dumps(rows,indent=2)+'\n');print('Both exact nested preview viewports passed; only the browser default favicon can use root.')
