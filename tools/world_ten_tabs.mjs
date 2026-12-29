@@ -30,8 +30,9 @@ try{
  assert(port&&path,'Chrome did not expose CDP');
  ws=new WebSocket('ws://127.0.0.1:'+port+path);
  await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject});
- let next=0;const waiting=new Map();
- ws.onmessage=({data})=>{const m=JSON.parse(data);const cb=waiting.get(m.id);if(cb){waiting.delete(m.id);cb(m)}};
+ let next=0;const waiting=new Map();let traceComplete;
+ const traceEnabled=process.env.REALM_PRESENTATION_TRACE==="1";
+ ws.onmessage=({data})=>{const m=JSON.parse(data);if(m.method==="Tracing.tracingComplete"&&traceComplete)traceComplete(m.params.stream);const cb=waiting.get(m.id);if(cb){waiting.delete(m.id);cb(m)}};
  function send(method,params={},sessionId){
     const id=++next;
     return new Promise((resolve,reject)=>{
@@ -67,14 +68,33 @@ try{
     return states.every((s,i)=>s.hidden===(i!==index));
  }
  async function phase(t,moving){
+    const name=moving?'move':'idle';
+    if(traceEnabled)await evalPage(t,`performance.mark('realm-accept-${name}-start')`);
     const before=await state(t);const start=performance.now();let n=0;
     while(performance.now()-start<5000){
       if(moving){const k=(performance.now()-start)/5000*2*Math.PI;await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:770+480*Math.sin(k),y:400+220*Math.cos(k)},t.sessionId);n++;}
       await sleep(moving?Math.max(0,start+n*1000/60-performance.now()):100);
     }
+    if(traceEnabled)await evalPage(t,`performance.mark('realm-accept-${name}-stop')`);
     const after=await state(t);return {callbackFPS:1000*(after.frames-before.frames)/(performance.now()-start),trustedMoves:after.moves-before.moves,sent:n};
  }
- report.single={idle:await phase(first,false),moving:await phase(first,true)};
+ async function phasePair(t,label){
+    if(!traceEnabled)return {idle:await phase(t,false),moving:await phase(t,true)};
+    let timer;
+    const complete=new Promise((resolve,reject)=>{traceComplete=resolve;timer=setTimeout(()=>reject(Error('Tracing completion timed out')),90000)});
+    // Match the existing strict renderer acceptance event categories.
+    await send('Tracing.start',{categories:'devtools.timeline,blink.user_timing,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame',transferMode:'ReturnAsStream'});
+    const result={idle:await phase(t,false),moving:await phase(t,true)};
+    await send('Tracing.end');const handle=await complete;clearTimeout(timer);traceComplete=null;assert(handle,'Chrome did not return trace stream');
+    const parts=[];
+    while(true){const part=await send('IO.read',{handle});parts.push(part.base64Encoded?Buffer.from(part.data,'base64'):Buffer.from(part.data));if(part.eof)break;}
+    await send('IO.close',{handle});
+    const names=new Set(['AnimationFrame::Presentation','BeginFrame','DrawFrame','DroppedFrame','EventDispatch','RunTask','Commit','Layerize','Layout','UpdateLayoutTree','Paint','Decode Image','FunctionCall','RasterTask']);
+    const events=JSON.parse(Buffer.concat(parts).toString('utf8')).traceEvents.filter(e=>names.has(e.name)||e.name?.startsWith('realm-accept-'));
+    const raw=out.replace(/\.json$/,'')+'-'+label+'-trace.json';writeFileSync(raw,JSON.stringify({traceEvents:events}));result.trace=raw;
+    return result;
+ }
+ report.single=await phasePair(first,'single');
  for(let i=0;i<9;i++){
     const t=await create(true);tabs.push(t);
     await waitFor(()=>visibility(0),'native visibility before background navigation');
@@ -82,7 +102,7 @@ try{
  }
  await waitFor(async()=>{const s=await Promise.all(tabs.slice(1).map(t=>state(t)));return s.every(x=>x.boot==='deferred'&&x.backing===1&&!x.ready)},'nine cold boot deferred');
  report.cold=await Promise.all(tabs.map(t=>state(t,true)));
- report.coldPacing={idle:await phase(first,false),moving:await phase(first,true)};
+ report.coldPacing=await phasePair(first,'cold');
  for(let i=1;i<tabs.length;i++){
     await activate(tabs[i]);await waitFor(()=>visibility(i),'tab '+i+' visibility');
     await waitFor(async()=>{const s=await state(tabs[i]);return s.ready&&s.frames>2&&s.backing>1},'tab '+i+' ready');
@@ -91,7 +111,7 @@ try{
  await waitFor(async()=>{const s=await state(first);return s.ready&&s.backing>1},'resume backing');
  report.loaded=await Promise.all(tabs.map(t=>state(t,true)));
  assert(report.loaded.slice(1).every(s=>s.parked&&s.backing===1&&s.ready));
- report.loadedPacing={idle:await phase(first,false),moving:await phase(first,true)};
+ report.loadedPacing=await phasePair(first,'warm');
  report.after=await Promise.all(tabs.map(t=>state(t,true)));
  for(let i=1;i<tabs.length;i++){
    assert.equal(report.loaded[i].frames,report.after[i].frames);
