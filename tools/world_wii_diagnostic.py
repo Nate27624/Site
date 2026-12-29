@@ -1,6 +1,5 @@
 """Actual world CRT, disc slot, bag, varied bowling, and one-clock behavior."""
 import io,json,sys
-import numpy as np
 from datetime import datetime,timezone
 from pathlib import Path
 from PIL import Image,ImageChops
@@ -45,11 +44,20 @@ try:
     assert states[0]==states[1]==states[2],(label,states)
     peak=None;diagnostics=[]
     if compare:
-     ai=[np.asarray(im).astype(np.int16) for im in images]
      for i,j in [(0,1),(0,2),(1,2)]:
-      diff=np.max(np.abs(ai[i]-ai[j]),axis=2);pk=int(diff.max());peak=max(peak or 0,pk)
-      yy,xx=np.where(diff>5)
-      details={'pair':[i,j],'peak':pk,'count':int(len(xx)),'pixels':[[int(x),int(y),int(diff[y,x]),float(672+(x/dpr-w/2)/u),float(378+(y/dpr-h/2)/u)] for x,y in zip(xx[:80],yy[:80])]}
+      r,g,b=ImageChops.difference(images[i],images[j]).split()
+      diff=ImageChops.lighter(ImageChops.lighter(r,g),b);pk=diff.getextrema()[1];peak=max(peak or 0,pk)
+      mask=diff.point(lambda v:255 if v>5 else 0)
+      count=mask.histogram()[255];pixels=[]
+      if count:
+       x0,y0,x1,y1=mask.getbbox()
+       for y in range(y0,y1):
+        for x in range(x0,x1):
+         value=diff.getpixel((x,y))
+         if value>5:pixels.append([x,y,value,672+(x/dpr-w/2)/u,378+(y/dpr-h/2)/u])
+         if len(pixels)>=80:break
+        if len(pixels)>=80:break
+      details={'pair':[i,j],'peak':pk,'count':count,'pixels':pixels}
       if pk>5:
        details['petals']=pages[0].evaluate('world.treePetalState()')
        print('DIAG',w,label,details,flush=True)

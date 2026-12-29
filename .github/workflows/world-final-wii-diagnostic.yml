@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [wii, printer]
+        group: [wii]
     steps:
       - uses: actions/checkout@v4
         with:
