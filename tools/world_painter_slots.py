@@ -9,6 +9,7 @@ BANDS = ("base", "pond", "house", "sofa", "table", "rails")
 EFFECTS = {"layered-water-crest": "water-crest", "layered-cat-dreams": "cat-dreams"}
 
 
+PRINTER_EFFECTS = {"layered-lab-core": "printer"}
 MEDIA_EFFECTS = {"layered-mountain-screen": "mountain-screen"}
 CAT_EFFECTS = {"layered-napping-cat": "cat"}
 ANIMAL_EFFECTS = {"layered-pond-frog": "frog", "layered-pond-frog-flight": "frog-flight", "layered-pond-turtle": "turtle"}

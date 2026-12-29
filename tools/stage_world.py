@@ -14,6 +14,10 @@ out = root / "test"
 out.mkdir()
 src = Path("labs/world")
 manifest = json.loads((args.plates / "world.json").read_text())
+if manifest.get("printer"):
+    raw=(args.plates/"printer-hit.bin").read_bytes();meta=manifest["printerMask"]
+    assert hashlib.sha256(raw).hexdigest()==meta["sha256"] and len(raw)==meta["size"][0]*meta["size"][1]
+    (out/"printer-hit.bin").write_bytes(raw)
 if manifest.get("media"):
     assert set(manifest["mediaMasks"])=={"media-console","mountain-screen"}
     for name,meta in manifest["mediaMasks"].items():
