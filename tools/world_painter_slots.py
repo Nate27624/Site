@@ -9,6 +9,7 @@ BANDS = ("base", "pond", "house", "sofa", "table", "rails")
 EFFECTS = {"layered-water-crest": "water-crest", "layered-cat-dreams": "cat-dreams"}
 
 
+SHELF_EFFECTS = {"layered-observatory-library": "observatory-library", "layered-library-east": "library-east"}
 JOURNAL_EFFECTS = {"layered-open-journal": "open-journal"}
 MUG_EFFECTS = {"layered-coffee-table": "coffee-table"}
 MAIL_EFFECTS = {"layered-mailbox": "mailbox", "layered-mail-door": "mail-door", "layered-mail-flag": "mail-flag", "layered-mail-letter": "mail-letter"}

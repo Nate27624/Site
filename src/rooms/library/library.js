@@ -360,6 +360,7 @@ sprite('library-dust','Library • lamplit motes',[532,176,103,158],t=>{
  }
 });
  return {libraryIds,shelves,shelfAtRest,toggleShelf,
+  setBookPointer(x,y){bookPointer.x=x;bookPointer.y=y;},
   prepareJournalTile(key){enter(getContext());journalSheet(key<=32?key/32:0,key<=32?null:(key-32)/32);}
  };
 }

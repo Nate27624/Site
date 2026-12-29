@@ -14,6 +14,12 @@ out = root / "test"
 out.mkdir()
 src = Path("labs/world")
 manifest = json.loads((args.plates / "world.json").read_text())
+if manifest.get("shelves"):
+    assert set(manifest["shelfAssets"])=={"source","atlas"}
+    for key,meta in manifest["shelfAssets"].items():
+        name=f"shelf-{key}.png";raw=(args.plates/name).read_bytes()
+        assert hashlib.sha256(raw).hexdigest()==meta["sha256"]
+        (out/name).write_bytes(raw)
 if manifest.get("journal"):
     raw=(args.plates/"journal-atlas.png").read_bytes();meta=manifest["journalAtlas"]
     assert hashlib.sha256(raw).hexdigest()==meta["sha256"] and meta["poses"]==63

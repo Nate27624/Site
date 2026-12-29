@@ -1,5 +1,5 @@
 const bands = ["base", "pond", "house", "sofa", "table", "rails"];
-const effectsFor = map => new Set(["water-crest","cat-dreams",...(map.cat?["cat"]:[]),...(map.media?["mountain-screen"]:[]),...(map.mugs?["coffee-table"]:[]),...(map.printer?["printer"]:[]),...(map.loungeSeats?["beanbag"]:[]),...(map.journal?["open-journal"]:[]),...(map.mailbox?["mailbox","mail-door","mail-flag","mail-letter"]:[]),...(map.pond?["pond-surface","pond-flight"]:[]),...(map.animals?["frog","frog-flight","frog-splash","turtle"]:[])]);
+const effectsFor = map => new Set(["water-crest","cat-dreams",...(map.cat?["cat"]:[]),...(map.media?["mountain-screen"]:[]),...(map.mugs?["coffee-table"]:[]),...(map.printer?["printer"]:[]),...(map.loungeSeats?["beanbag"]:[]),...(map.shelves?["observatory-library","library-east"]:[]),...(map.journal?["open-journal"]:[]),...(map.mailbox?["mailbox","mail-door","mail-flag","mail-letter"]:[]),...(map.pond?["pond-surface","pond-flight"]:[]),...(map.animals?["frog","frog-flight","frog-splash","turtle"]:[])]);
 
 // The default committed bake predates the migrating effects. New bakes must
 // declare both the plate splits and effect insertion points together.
@@ -30,7 +30,7 @@ export function painterSlots(map){
 }
 
 export function migratedEffectBounds(map){
-  return map.painterBands?[...effectsFor(map)].filter(id=>!["pond-flight","frog","frog-flight","frog-splash","turtle","printer","beanbag","coffee-table","open-journal","mailbox","mail-door","mail-flag","mail-letter"].includes(id)).map(id=>map.boxes[id]).concat(map.printer?map.printerDamage:[]):[];
+  return map.painterBands?[...effectsFor(map)].filter(id=>!["pond-flight","frog","frog-flight","frog-splash","turtle","printer","beanbag","coffee-table","open-journal","observatory-library","library-east","mailbox","mail-door","mail-flag","mail-letter"].includes(id)).map(id=>map.boxes[id]).concat(map.printer?map.printerDamage:[]):[];
 }
 
 // Map an authored source rectangle into a game-world box. The clip preserves

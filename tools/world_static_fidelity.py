@@ -53,6 +53,9 @@ if m.get('mailbox'):
 if m.get('journal'):
     # Native journal slot contributes 0.010429 additional support.
     min_fraction=.828 if m.get('mailbox') and m.get('mugs') and m.get('printer') else min_fraction-.011
+if m.get('shelves'):
+    # Shelf supports overlap the journal and lamp; only 0.00083 additional area.
+    min_fraction=.8275 if m.get('mailbox') and m.get('mugs') and m.get('printer') else min_fraction-.001
 assert data['stationaryPixelFraction']>min_fraction
 assert data['stationaryMeanRGB']<.2 and data['stationaryOver10Fraction']<.005,data
 (p/'static-fidelity.json').write_text(json.dumps(data,indent=2)+'\n')

@@ -1,3 +1,4 @@
+import {SHELF_IDS,SHELF_SOURCE,shelfCell} from "./shelf-atlas.js";
 import {journalActive,journalCell} from "./journal-atlas.js";
 import { registerLibrary } from "../../src/rooms/library/library.js";
 import { paintRadialHalo } from "../../src/engine/render/radial-light.js";
@@ -67,6 +68,7 @@ const pondAssets=map.pond?Promise.all([
 if(map.cat)Object.assign(paths,{cat:"cat.png",seated:"player-seated.webp"});
 if(map.loungeSeats)paths.beanbag="beanbag.png";
 if(map.mugs)for(const n of ["coffee-table","table-clean-left","table-clean-right","cup-left","cup-right"])paths[n]=n+".png";
+if(map.shelves)Object.assign(paths,{shelfSource:"shelf-source.png",shelfAtlas:"shelf-atlas.png"});
 if(map.journal)paths.journalAtlas="journal-atlas.png";
 if(map.mailbox)Object.assign(paths,{mailbox:"mailbox.png","mail-door":"mail-door.png"});
 if(map.animals)Object.assign(paths,{frogRock:"frog-rock.png",frogPerched:"frog-perched.png",turtleBank:"turtle-bank.png",turtlePosed:"turtle-posed.png"});
@@ -123,13 +125,23 @@ if(cat)stats.catState=()=>structuredClone(petPose);
 const noop = () => {};
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let lamp,journal,journalAt=-100,previousJournal=false,journalButton=null,lit=-100;
+const shelfPaint=new Map(),shelfPaths=new Map(),shelfButtons=[];
+let priorShelves=new Set();
 const turnJournal=()=>{if(map.journal&&!reducedMotion.matches)journalAt=clock.time;};
-registerLibrary({
+const library=registerLibrary({
   stage: new EventTarget(),
   registerSprite: noop,
-  registerArt: noop,
+  registerArt(id,label,box,source,draw){
+    if(map.shelves&&SHELF_IDS.includes(id)){
+      const shape=id==="library-east"?"M674.2 248L730.5 234V339.4L679 353.7L674.2 352.3Z":"M673 246.3L731.5 233.7V339.1L679 353.8L673 352Z";
+      shelfPaint.set(id,{source,path:new Path2D(shape),paint:draw.authoredSplit.effect});
+    }
+  },
   getContext:()=>ctx,
-  getAccents: noop,
+  getAccents: noop,getTime:()=>stats.time,
+  ...worldPaintHelpers(ctx),cyan:"#a5fbff",
+  cut(d){let p=shelfPaths.get(d);if(!p){p=new Path2D(d);shelfPaths.set(d,p);}
+    ctx.save();ctx.clip(p);ctx.drawImage(sprites.shelfSource,SHELF_SOURCE[0],SHELF_SOURCE[1]);ctx.restore();},
   motion:{checked:true},reduce:reducedMotion,gold:"#ffe58a",
   journalAtlas:map.journal?key=>({image:sprites.journalAtlas,rect:journalCell(key)}):null,
   star(x,y,r,c){ctx.save();ctx.translate(x,y);ctx.fillStyle=c;ctx.beginPath();
@@ -146,6 +158,7 @@ registerLibrary({
     if(id==="open-journal"&&map.journal)journal={source,path:new Path2D(path),paint:draw.authoredSplit.effect};
   },
 });
+const turnShelves=()=>{if(map.shelves&&!reducedMotion.matches)for(const id of SHELF_IDS)library.toggleShelf(id,clock.time);};
 function lantern(t) {
   const [x, y, w, h] = map.boxes["reading-lamp"],
     [u, v, b, d] = lamp.source;
@@ -189,7 +202,7 @@ const mugs=map.mugs?createWorldMugs(ctx,map,sprites,nativeMediaMasks["coffee-tab
 if(mugs)stats.mugState=mugs.snapshot;
 const frameQueue=createWorldFrameQueue();
 let ui=null,menuOpen=false,lastMouse=null,catButton=null,mailOpen=false,priorMailActive=false;
-const mailbox=mailMask?createWorldMailbox(ctx,map,sprites,Object.fromEntries(await mailMask),reducedMotion,{fixed,clock:()=>clock.time,open:()=>{mailOpen=true;mugs?.stop();cat?.leave();keys.clear();},close:()=>{mailOpen=false;}}):null;
+const mailbox=mailMask?createWorldMailbox(ctx,map,sprites,Object.fromEntries(await mailMask),reducedMotion,{fixed,clock:()=>clock.time,open:()=>{mailOpen=true;library.setBookPointer(-1,-1);mugs?.stop();cat?.leave();keys.clear();},close:()=>{mailOpen=false;}}):null;
 if(mailbox)stats.mailboxState=mailbox.snapshot;
 function resize() {
   if(document.hidden)return;
@@ -207,6 +220,7 @@ function resize() {
   left = (innerWidth - 1344 * unit) / 2;
   top = (innerHeight - 756 * unit) / 2;
   full = true;
+  for(const [id,b] of shelfButtons){const [x,y,w,h]=map.boxes[id];Object.assign(b.style,{left:left+x*unit+"px",top:top+y*unit+"px",width:w*unit+"px",height:h*unit+"px"});}
   if(journalButton){const [x,y,w,h]=map.boxes["open-journal"];Object.assign(journalButton.style,{left:left+x*unit+"px",top:top+y*unit+"px",width:w*unit+"px",height:h*unit+"px"});}
   ui?.resize();
   media?.resize(left,top,unit);
@@ -226,11 +240,13 @@ function pointer(e) {
   const next = [(e.clientX - left) / unit, (e.clientY - top) / unit];
   if(player)heading.steer(next[0]-player[0],next[1]-player[1]);
   player=next;
+  if(map.shelves)library.setBookPointer(...next);
   cat?.move(next,clock.time,reducedMotion.matches);
   if (e.isTrusted) stats.moves++;
 }
 canvas.onpointermove = pointer;
 canvas.onpointerleave = (e) => {
+  library.setBookPointer(-1,-1);
   if(!menuOpen&&!mailOpen&&!ui?.contains(e?.relatedTarget)){if(!sipPose)player = null;}
 };
 function scatter() {
@@ -262,6 +278,10 @@ canvas.onpointerdown = (e) => {
   if(journal){
     const [l,v,w,h]=map.boxes["open-journal"],[a,b,c,d]=journal.source;
     if(ctx.isPointInPath(journal.path,a+(x-l)*c/w,b+(y-v)*d/h)){turnJournal();return;}
+  }
+  for(const [id,s] of shelfPaint){
+    const [l,v,w,h]=map.boxes[id],[a,b,c,d]=s.source;
+    if(ctx.isPointInPath(s.path,a+(x-l)*c/w,b+(y-v)*d/h)){turnShelves();return;}
   }
   const [l, v, w, h] = map.boxes["reading-lamp"],
     [a, b, c, d] = lamp.source;
@@ -451,6 +471,9 @@ function render(t, dt) {
   const mailActive=mailbox?.active(t)??false;
   const liveJournal=!!journal&&journalActive(t,t-journalAt,reducedMotion.matches);
   if(journal)stats.journal={active:liveJournal,age:t-journalAt};
+  const liveShelves=new Set(map.shelves&&!reducedMotion.matches?SHELF_IDS.filter(id=>!library.shelfAtRest(id)):[]);
+  if(map.shelves)stats.shelves={live:[...liveShelves],down:SHELF_IDS.map(id=>library.shelves.get(id).down),
+    angles:SHELF_IDS.map(id=>library.shelves.get(id).rows.map(row=>row.angles.slice()))};
   const bagDamage=map.loungeSeats&&(bagScale.some(v=>v!==1)||prevBag.some(v=>v!==1))?map.boxes.beanbag:null;
   const visiblePlayer=sipPose?.point??petPose?.point??player;
   stats.depth = visiblePlayer ? behind(visiblePlayer) : "front";
@@ -482,6 +505,7 @@ function render(t, dt) {
       ...actorDamage,
       ...(mailActive||priorMailActive?[map.mailDamage]:[]),
       ...(liveJournal||previousJournal?[map.boxes["open-journal"]]:[]),
+      ...[...new Set([...liveShelves,...priorShelves])].map(id=>map.boxes[id]),
       ...(bagDamage?[[bagDamage[0]-9,bagDamage[1]-6,bagDamage[2]+18,bagDamage[3]+12]]:[]),
       ...[previousPet?.wii&&previousPet.point,petPose?.wii&&petPose.point].filter(Boolean).map(([x,y])=>[x-45,y-50,90,80]),
       ...[previousPet?.seatPoint,petPose?.seatPoint].filter(Boolean).map(([x,y])=>[x-34,y-25,68,42]),
@@ -530,6 +554,11 @@ function render(t, dt) {
         if(sipPose&&!menuOpen)mugs.paintPlayer(sipPose,t);
         mugs.paintTable(sipPose);
         if(sipPose&&!menuOpen)mugs.paintProps(sipPose);
+      }else if(shelfPaint.has(slot.effect)){
+        const id=slot.effect,box=map.boxes[id],s=shelfPaint.get(id);
+        if(liveShelves.has(id)){const [a,b,c,d]=s.source;
+          paintInBox(ctx,box,c,d,()=>{ctx.translate(-a,-b);ctx.lineCap=ctx.lineJoin="round";s.paint(t,Infinity);});}
+        else ctx.drawImage(sprites.shelfAtlas,...shelfCell(id,library.shelves.get(id).down),...box);
       }else if(slot.effect==="open-journal"){
         if(liveJournal){const [x,y,w,h]=map.boxes[slot.effect],[a,b,c,d]=journal.source;
           paintInBox(ctx,[x,y,w,h],c,d,()=>{ctx.translate(-a,-b);journal.paint(t,t-journalAt);});}
@@ -619,6 +648,7 @@ function render(t, dt) {
   previousSip=sipPose;
   priorMailActive=mailActive;
   previousJournal=liveJournal;
+  priorShelves=liveShelves;
   priorFlightDirty=flightDirty;
   priorAnimalFlight=animalFlight;
   stats.frames++;
@@ -671,6 +701,10 @@ if(cat&&!fixed){
   });
   document.body.append(catButton);
 }
+if(map.shelves&&!fixed)for(const id of SHELF_IDS){
+ const b=document.createElement("button");b.type="button";b.className="world-cat-action";b.setAttribute("aria-label","Tip books on the "+(id==="library-east"?"east":"west")+" shelf");
+ b.addEventListener("click",turnShelves);document.body.append(b);shelfButtons.push([id,b]);
+}
 if(journal&&!fixed){journalButton=document.createElement("button");journalButton.type="button";journalButton.className="world-cat-action";
  journalButton.setAttribute("aria-label","Turn the journal pages");journalButton.addEventListener("click",turnJournal);document.body.append(journalButton);}
 resize();
@@ -680,7 +714,7 @@ if(map.ui&&!fixed){
     resume(x,y){lastMouse={x,y};player=[(x-left)/unit,(y-top)/unit];},
     geometry:()=>({left,top,unit}),reduce:reducedMotion,
     resolveAsset:name=>new URL("../assets/"+name,location.href).href,
-    onOpen(){mugs?.stop();cat?.leave();menuOpen=true;stats.menuOpen=true;keys.clear();},
+    onOpen(){library.setBookPointer(-1,-1);mugs?.stop();cat?.leave();menuOpen=true;stats.menuOpen=true;keys.clear();},
     onClose(){menuOpen=false;stats.menuOpen=false;if(lastMouse)document.documentElement.classList.add("realm-mouse");
       if(!document.hidden)render(clock.time,0);
     },
