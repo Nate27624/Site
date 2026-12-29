@@ -1,0 +1,257 @@
+name: World desk - exact native chair texture and continuous 360 swivel
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/world-desk-motion]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52468998461
+          name: world-cat-capture-1
+          github-token: ${{ github.token }}
+          path: _prior
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52469451058
+          name: koi-atlas-stage-1
+          github-token: ${{ github.token }}
+          path: _koi
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52482591358
+          name: world-wii-stage-1
+          github-token: ${{ github.token }}
+          path: _wii
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52478051879
+          name: world-seats-stage-1
+          github-token: ${{ github.token }}
+          path: _seats
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52486918813
+          name: world-mailbox-stage-1
+          github-token: ${{ github.token }}
+          path: _mail
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52492900193
+          name: world-desk-atlas-1
+          github-token: ${{ github.token }}
+          path: _desk
+      - run: |
+          set -eo pipefail
+          mkdir -p _validation
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          npm ci --ignore-scripts
+          python tools/build_site.py --output /tmp/world-current-build
+          (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          r=Path('reference-site'); x=json.loads((r/'build-info.json').read_text())
+          assert x['revision']=='66848c480d9c',x
+          assert hashlib.sha256((r/x['main']).read_bytes()).hexdigest()=='0401ca1f30390f5bb2726618bea477d0721f99324eb4b4c9ee97f50a15864c4d'
+          assert hashlib.sha256((r/x['style']).read_bytes()).hexdigest()=='b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969'
+          PY
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json,shutil
+          p=Path('_prior')
+          for line in (p/'stage.sha256').read_text().splitlines():
+              h,n=line.split('  ',1)
+              assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h,n
+          m=json.loads((p/'plates/world.json').read_text())
+          assert m['cat'] and m['animals'] and m['ui']
+          for n in ['player-headings.webp','player-seated.webp']:
+              shutil.copy2(p/'stage/test'/n,Path('labs/world')/n)
+          PY
+          python tools/world_bake.py reference-site --effects --pond --animals --cat --ui --media --seats --printer --mugs --mailbox --journal --shelves --desk --out _validation/plates 2>&1 | tee _validation/capture.log
+          python tools/world_mug_assets.py reference-site _validation/plates
+          python tools/world_journal_assets.py _validation/plates
+          python tools/world_shelf_assets.py _validation/plates
+          python tools/world_desk_stage.py _desk _validation/plates
+          python tools/world_static_fidelity.py --plates _validation/plates | tee _validation/fidelity.log
+          python tools/stage_world.py _validation/stage --plates _validation/plates --pond-assets _prior/stage/test/pond
+          python - <<'PY'
+          import hashlib,json,shutil
+          from pathlib import Path
+          p=Path('_koi')
+          q=Path('_validation/stage/test')
+          for line in (p/'stage.sha256').read_text().splitlines():
+              h,n=line.split('  ',1)
+              assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h,n
+          k=p/'stage/test'
+          for n in ['orange.png','blue.png','lilies.png','water-hit.bin']:
+              assert (k/'pond'/n).read_bytes()==(q/'pond'/n).read_bytes(),n
+          a=json.loads((k/'world.json').read_text())['koiAtlas']
+          for n,meta in a.items():
+              src=k/'pond'/(n+'.png')
+              assert hashlib.sha256(src.read_bytes()).hexdigest()==meta['sha256'],n
+              shutil.copy2(src,q/'pond'/src.name)
+          m=json.loads((q/'world.json').read_text());m['koiAtlas']=a
+          (q/'world.json').write_text(json.dumps(m,indent=2)+'\n')
+          PY
+          node --check _validation/stage/test/world.js
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib
+          p=Path('_mail')
+          for line in (p/'stage.sha256').read_text().splitlines():
+              h,n=line.split('  ',1);assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h,n
+          PY
+          node tests/world-desk-atlas.mjs
+          node tests/world-desk-motion.mjs
+          python tools/world_desk_replay.py _mail/stage _validation/stage _validation/desk-replay.json
+          node tests/world-shelf-atlas.mjs
+          python tools/world_shelves_replay.py _mail/stage _validation/stage _validation/shelves-replay.json
+          node tests/world-journal-atlas.mjs
+          python tools/world_journal_replay.py _validation/stage _validation/journal-replay.json
+          node tests/world-koi-atlas.mjs
+          python tools/world_koi_atlas_gate.py _validation/stage _validation/koi-fidelity.json
+          python tools/world_media_replay.py reference-site _validation/stage _validation/media-replay.json
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib
+          p=Path('_wii')
+          for line in (p/'stage.sha256').read_text().splitlines():
+              h,n=line.split('  ',1);assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h,n
+          PY
+          python tools/world_mugs_replay.py _wii/stage _validation/stage _validation/mugs-replay.json
+          node tests/world-mug-motion.mjs
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib
+          p=Path('_seats')
+          for line in (p/'stage.sha256').read_text().splitlines():
+              h,n=line.split('  ',1);assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h,n
+          PY
+          python tools/world_mailbox_replay.py _seats/stage _validation/stage _validation/mailbox-replay.json
+          python tools/world_seats_replay.py _validation/stage _validation/seats-replay.json
+          python tools/world_wii_replay.py _validation/stage _validation/wii-replay.json
+          python tools/world_printer_replay.py reference-site _validation/stage _validation/printer-replay.json
+          (
+            cd _validation
+            find stage -type f -print0 | sort -z | xargs -0 sha256sum > stage.sha256
+          )
+          node tests/world-sprite-hit.mjs
+          node tests/world-lounge-cat.mjs
+          python tools/world_cat_replay.py _validation/stage _validation/cat-replay.json
+          node tests/world-painter-slots.mjs
+          python tests/test_world_painter_slots.py
+          node tests/world-entry-lifecycle.mjs
+          WORLD_SLOT_FIXTURE=1 node tests/world-entry-lifecycle.mjs
+          WORLD_POND_FIXTURE=1 node tests/world-entry-lifecycle.mjs
+          WORLD_ANIMAL_FIXTURE=1 node tests/world-entry-lifecycle.mjs
+          cp _validation/plates/{world.json,foreground.webp} labs/world/
+          python tools/world_replay.py _validation/stage
+          cp labs/world/replay.json _validation/
+          python tools/world_pond_replay.py _validation/stage _validation/pond-replay.json
+          python tools/world_animals_replay.py _validation/stage _validation/animals-replay.json
+          python tools/world_daily_dive_gate.py _validation/stage _validation/daily-dive.json
+          python tools/world_visual.py reference-site _validation/stage
+          cp labs/world/visual.json _validation/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-desk-motion-stage-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: error
+  hosted:
+    needs: capture
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: world-desk-motion-stage-${{ github.run_attempt }}
+          path: _capture
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json,shutil
+          p=Path('_capture')
+          for line in (p/'stage.sha256').read_text().splitlines():
+              h,n=line.split('  ',1)
+              assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h,n
+          m=json.loads((p/'stage/test/world.json').read_text())
+          assert m['animals'] and m['pond'] and m['ui'] and m['cat'] and m['koiAtlas'] and m['media'] and m['printer'] and m['loungeSeats'] and m['mugs'] and m['mailbox'] and m['journalAtlas'] and m['shelves'] and m['desk']
+          shutil.copytree(p/'stage',Path('_prefix/Site'))
+          PY
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
+          python tools/world_gate.py reference-site _capture/stage 2>&1 | tee _results/hosted.log
+          cp labs/world/pacing.json _results/
+          python -m http.server 8765 --bind 127.0.0.1 --directory _prefix > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(40):
+              try:
+                  urllib.request.urlopen('http://127.0.0.1:8765/Site/test/',timeout=2).close()
+                  break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError('Server not ready')
+          PY
+          if [ "${{ runner.os }}" = Linux ]; then
+            REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 xvfb-run -a node tools/world_ten_tabs.mjs http://127.0.0.1:8765/Site/test/ _results/ten-tabs.json
+          else
+            node tools/world_ten_tabs.mjs http://127.0.0.1:8765/Site/test/ _results/ten-tabs.json
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-desk-motion-hosted-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error

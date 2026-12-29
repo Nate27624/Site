@@ -1,3 +1,5 @@
+import {deskCell} from "./desk-atlas.js";
+import {createDeskMotion} from "./desk-motion.js";
 import {SHELF_IDS,SHELF_SOURCE,shelfCell} from "./shelf-atlas.js";
 import {journalActive,journalCell} from "./journal-atlas.js";
 import { registerLibrary } from "../../src/rooms/library/library.js";
@@ -51,6 +53,7 @@ const paths = {
   streaks: asset + "prepared-waterfall/waterfall-streaks.png",
   headings: "player-headings.webp",
 };
+const deskMask=map.desk?fetch("desk-hit.bin").then(async r=>{if(!r.ok)throw Error("Desk hit mask unavailable");const a=new Uint8Array(await r.arrayBuffer());if(a.length!==159*161)throw Error("Desk mask length");return a;}):null;
 const printerMask=map.printer?fetch("printer-hit.bin").then(async r=>{if(!r.ok)throw Error("Printer hit mask unavailable");const a=new Uint8Array(await r.arrayBuffer());if(a.length!==map.printerMask.size[0]*map.printerMask.size[1])throw Error("Printer hit mask size");return a;}):null;
 const mailMask=map.mailbox?Promise.all(Object.entries(map.mailMasks).map(async([n,m])=>{
  const r=await fetch(n+"-hit.bin");if(!r.ok)throw Error("Mailbox mask unavailable");
@@ -68,6 +71,7 @@ const pondAssets=map.pond?Promise.all([
 if(map.cat)Object.assign(paths,{cat:"cat.png",seated:"player-seated.webp"});
 if(map.loungeSeats)paths.beanbag="beanbag.png";
 if(map.mugs)for(const n of ["coffee-table","table-clean-left","table-clean-right","cup-left","cup-right"])paths[n]=n+".png";
+if(map.desk)Object.assign(paths,{deskRear:"desk-rear.png",deskFront:"desk-front.png"});
 if(map.shelves)Object.assign(paths,{shelfSource:"shelf-source.png",shelfAtlas:"shelf-atlas.png"});
 if(map.journal)paths.journalAtlas="journal-atlas.png";
 if(map.mailbox)Object.assign(paths,{mailbox:"mailbox.png","mail-door":"mail-door.png"});
@@ -188,21 +192,29 @@ if(media)stats.mediaState=media.snapshot;
 const printer=printerMask?createWorldPrinter(ctx,map,await printerMask,reducedMotion,{fixed}):null;
 if(printer)stats.printerState=printer.snapshot;
 const heading = createPlayerHeading();
+const desk=map.desk?createDeskMotion():null,deskHit=deskMask?await deskMask:null;
+let deskPose=null,priorDeskPose=null,deskButton=null,priorDeskActive=false,lastDeskTravel=-100;
+const sitDesk=(point,anchor=point)=>{
+ if(!desk)return false;
+ if(!desk.start(point,heading.angle,clock.time,clock.time-lastDeskTravel<.14?heading.travel:[0,0],reducedMotion.matches,anchor))return false;
+ cat?.leave();mugs?.stop();return true;
+};
 const playWii=point=>{
+ desk?.detach(clock.time);
  if(cat.startWii(point,heading.angle,clock.time,reducedMotion.matches))media.wakeWii();
 };
-const loungeSeats=map.loungeSeats&&!fixed?createLoungeSeatTargets(map,nativeMediaMasks,(place,point)=>cat.sitAt(place,point,heading.angle,clock.time,reducedMotion.matches),playWii):null;
+const loungeSeats=map.loungeSeats&&!fixed?createLoungeSeatTargets(map,nativeMediaMasks,(place,point)=>{desk?.detach(clock.time);return cat.sitAt(place,point,heading.angle,clock.time,reducedMotion.matches);},playWii):null;
 if(map.loungeSeats)stats.wiiState=()=>({state:cat.wiiState(stats.time),shot:media.wiiShot()});
 if(map.loungeSeats)stats.seatState=()=>({pose:structuredClone(petPose),bagScale:cat.bagScale(stats.time)});
 let prevBag=[1,1];
 let sipPose=null,previousSip=null;
 const mugs=map.mugs?createWorldMugs(ctx,map,sprites,nativeMediaMasks["coffee-table"],reducedMotion,{
- fixed,clock:()=>clock.time,begin:()=>{cat?.leave();keys.clear();},finish:(point,a)=>{player=point;heading.set(a);}
+ fixed,clock:()=>clock.time,begin:()=>{desk?.detach(clock.time);cat?.leave();keys.clear();},finish:(point,a)=>{player=point;heading.set(a);}
 }):null;
 if(mugs)stats.mugState=mugs.snapshot;
 const frameQueue=createWorldFrameQueue();
 let ui=null,menuOpen=false,lastMouse=null,catButton=null,mailOpen=false,priorMailActive=false;
-const mailbox=mailMask?createWorldMailbox(ctx,map,sprites,Object.fromEntries(await mailMask),reducedMotion,{fixed,clock:()=>clock.time,open:()=>{mailOpen=true;library.setBookPointer(-1,-1);mugs?.stop();cat?.leave();keys.clear();},close:()=>{mailOpen=false;}}):null;
+const mailbox=mailMask?createWorldMailbox(ctx,map,sprites,Object.fromEntries(await mailMask),reducedMotion,{fixed,clock:()=>clock.time,open:()=>{mailOpen=true;desk?.detach(clock.time);library.setBookPointer(-1,-1);mugs?.stop();cat?.leave();keys.clear();},close:()=>{mailOpen=false;}}):null;
 if(mailbox)stats.mailboxState=mailbox.snapshot;
 function resize() {
   if(document.hidden)return;
@@ -221,6 +233,7 @@ function resize() {
   top = (innerHeight - 756 * unit) / 2;
   full = true;
   for(const [id,b] of shelfButtons){const [x,y,w,h]=map.boxes[id];Object.assign(b.style,{left:left+x*unit+"px",top:top+y*unit+"px",width:w*unit+"px",height:h*unit+"px"});}
+  if(deskButton){const [x,y,w,h]=map.boxes["desk-chair-model"];Object.assign(deskButton.style,{left:left+x*unit+"px",top:top+y*unit+"px",width:w*unit+"px",height:h*unit+"px"});}
   if(journalButton){const [x,y,w,h]=map.boxes["open-journal"];Object.assign(journalButton.style,{left:left+x*unit+"px",top:top+y*unit+"px",width:w*unit+"px",height:h*unit+"px"});}
   ui?.resize();
   media?.resize(left,top,unit);
@@ -238,10 +251,11 @@ function pointer(e) {
   mugs?.stop();
   if(map.ui){lastMouse={x:e.clientX,y:e.clientY};if(e.pointerType==="mouse")document.documentElement.classList.add("realm-mouse");}
   const next = [(e.clientX - left) / unit, (e.clientY - top) / unit];
-  if(player)heading.steer(next[0]-player[0],next[1]-player[1]);
+  if(player){heading.steer(next[0]-player[0],next[1]-player[1]);if(Math.hypot(next[0]-player[0],next[1]-player[1])>0)lastDeskTravel=clock.time;}
   player=next;
   if(map.shelves)library.setBookPointer(...next);
   cat?.move(next,clock.time,reducedMotion.matches);
+  desk?.move(next,clock.time,reducedMotion.matches);
   if (e.isTrusted) stats.moves++;
 }
 canvas.onpointermove = pointer;
@@ -255,16 +269,17 @@ function scatter() {
 }
 canvas.onpointerdown = (e) => {
   if(menuOpen||mailOpen)return;
-  const before=sipPose?.point??petPose?.point??player;
+  const before=deskPose?.point??sipPose?.point??petPose?.point??player;
   pointer(e);
   const [x, y] = player;
+  if(desk&&spriteHit(deskHit,[159,161],map.boxes["desk-chair-model"],[x,y],unit)){sitDesk(before??player,player);return;}
   if(media?.action(x,y,unit)||printer?.action(x,y,unit)||mailbox?.action(x,y,unit)||mugs?.action(x,y,unit,before))return;
   if(cat){
     if(spriteHit(catHit,map.catSprite.size,map.boxes.cat,[x,y],unit)){
-      cat.sit(player,heading.angle,clock.time,reducedMotion.matches);return;
+      desk?.detach(clock.time);cat.sit(player,heading.angle,clock.time,reducedMotion.matches);return;
     }
   }
-  if(loungeSeats?.action(x,y,unit))return;
+  if(loungeSeats?.action(x,y,unit)){desk?.detach(clock.time);return;}
   if(animals){
     const contains=([l,t,w,h])=>x>=l&&x<=l+w&&y>=t&&y<=t+h;
     if(contains(map.boxes["frog-hit"])){animals.jump(clock.time,reducedMotion.matches);return;}
@@ -303,9 +318,9 @@ onkeydown = (e) => {
   if(menuOpen||mailOpen)return;
   mugs?.stop();
   if (e.code === "Space" && !e.repeat) scatter();
-  if(e.key==="Escape"&&cat){cat.leave();return;}
+  if(e.key==="Escape"){desk?.detach(clock.time);cat?.leave();return;}
   if (e.key.startsWith("Arrow")) {
-    cat?.leave();
+    desk?.detach(clock.time);cat?.leave();
     keys.add(e.key);
     player ??= [672, 378];
   }
@@ -464,6 +479,8 @@ function render(t, dt) {
   stats.time = t;
   petPose=cat?.update(t)??null;
   sipPose=mugs?.update(t)??null;
+  deskPose=desk?.update(t)??null;
+  if(desk)stats.desk=desk.snapshot();
   media?.updateWii(cat?.wiiState(t),t);
   const catLayer=petPose&&petPose.seatKind==="sofa"&&(petPose.kind==="petting"||petPose.kind==="seated"||petPose.kind==="landing"&&petPose.seated);
   const bagLayer=map.loungeSeats&&petPose?.seatKind==="beanbag"&&petPose.seated;
@@ -475,7 +492,7 @@ function render(t, dt) {
   if(map.shelves)stats.shelves={live:[...liveShelves],down:SHELF_IDS.map(id=>library.shelves.get(id).down),
     angles:SHELF_IDS.map(id=>library.shelves.get(id).rows.map(row=>row.angles.slice()))};
   const bagDamage=map.loungeSeats&&(bagScale.some(v=>v!==1)||prevBag.some(v=>v!==1))?map.boxes.beanbag:null;
-  const visiblePlayer=sipPose?.point??petPose?.point??player;
+  const visiblePlayer=deskPose?.point??sipPose?.point??petPose?.point??player;
   stats.depth = visiblePlayer ? behind(visiblePlayer) : "front";
   const hand=petGeometry(petPose,map.boxes.cat,reducedMotion.matches);
   if(animals){
@@ -505,6 +522,8 @@ function render(t, dt) {
       ...actorDamage,
       ...(mailActive||priorMailActive?[map.mailDamage]:[]),
       ...(liveJournal||previousJournal?[map.boxes["open-journal"]]:[]),
+      ...(desk&&(desk.active||priorDeskActive)?[map.boxes["desk-chair-model"]]:[]),
+      ...[deskPose?.point,priorDeskPose?.point].filter(Boolean).map(playerBounds),
       ...[...new Set([...liveShelves,...priorShelves])].map(id=>map.boxes[id]),
       ...(bagDamage?[[bagDamage[0]-9,bagDamage[1]-6,bagDamage[2]+18,bagDamage[3]+12]]:[]),
       ...[previousPet?.wii&&previousPet.point,petPose?.wii&&petPose.point].filter(Boolean).map(([x,y])=>[x-45,y-50,90,80]),
@@ -527,7 +546,10 @@ function render(t, dt) {
   ctx.setTransform(sx * unit, 0, 0, sy * unit, sx * left, sy * top);
   const drawPlayer=()=>{
     if(!visiblePlayer||menuOpen)return;
-    if(sipPose){mugs.paintPlayer(sipPose,t);}
+    if(deskPose){
+      const [x,y]=deskPose.point;ctx.save();ctx.translate(x,y);ctx.scale(...deskPose.scale);ctx.translate(-x,-y);
+      drawHeading(ctx,deskPose.seated?sprites.seated:sprites.headings,deskPose.point,deskPose.heading,t,!reducedMotion.matches);ctx.restore();
+    }else if(sipPose){mugs.paintPlayer(sipPose,t);}
     else if(petPose){
       const [x,y]=petPose.point;
       ctx.save();ctx.translate(x,y);ctx.scale(...petPose.scale);ctx.translate(-x,-y);
@@ -539,7 +561,7 @@ function render(t, dt) {
     stats.draws++;
   };
   const avatar = (band) => {
-    if(!sipPose&&!catLayer&&!bagLayer&&stats.depth===band)drawPlayer();
+    if(!deskPose?.occlude&&!sipPose&&!catLayer&&!bagLayer&&stats.depth===band)drawPlayer();
   };
   const layer = (name) => {
     ctx.drawImage(sprites[name], ...rects[name]);
@@ -554,6 +576,9 @@ function render(t, dt) {
         if(sipPose&&!menuOpen)mugs.paintPlayer(sipPose,t);
         mugs.paintTable(sipPose);
         if(sipPose&&!menuOpen)mugs.paintProps(sipPose);
+      }else if(slot.effect==="desk-chair-model"){
+        const rect=deskCell(desk.angle),box=map.boxes[slot.effect];ctx.drawImage(sprites.deskRear,...rect,...box);stats.draws++;
+        if(!deskPose?.occlude){ctx.drawImage(sprites.deskFront,...rect,...box);stats.draws++;}
       }else if(shelfPaint.has(slot.effect)){
         const id=slot.effect,box=map.boxes[id],s=shelfPaint.get(id);
         if(liveShelves.has(id)){const [a,b,c,d]=s.source;
@@ -641,6 +666,7 @@ function render(t, dt) {
   avatar("rails");
   paintBand("rails");
   avatar("front");
+  if(deskPose?.occlude){drawPlayer();ctx.drawImage(sprites.deskFront,...deskCell(desk.angle),...map.boxes["desk-chair-model"]);stats.draws++;}
   ctx.restore();
   previous = player;
   previousPet=petPose?{point:petPose.point,kind:petPose.kind,seatPoint:petPose.seatPoint,wii:!!petPose.wii}:null;
@@ -648,6 +674,7 @@ function render(t, dt) {
   previousSip=sipPose;
   priorMailActive=mailActive;
   previousJournal=liveJournal;
+  priorDeskPose=deskPose;priorDeskActive=desk?.active??false;
   priorShelves=liveShelves;
   priorFlightDirty=flightDirty;
   priorAnimalFlight=animalFlight;
@@ -697,10 +724,12 @@ if(cat&&!fixed){
   catButton.setAttribute("aria-label","Sit beside and pet the cat");
   catButton.addEventListener("click",()=>{
     const [x,y,w,h]=map.boxes.cat;
-    cat.sit([x+w*.22,y+h*.5],heading.angle,clock.time,reducedMotion.matches);
+    desk?.detach(clock.time);cat.sit([x+w*.22,y+h*.5],heading.angle,clock.time,reducedMotion.matches);
   });
   document.body.append(catButton);
 }
+if(desk&&!fixed){deskButton=document.createElement("button");deskButton.type="button";deskButton.className="world-cat-action";
+ deskButton.setAttribute("aria-label","Sit and swivel at the desk");deskButton.addEventListener("click",()=>sitDesk([991,427]));document.body.append(deskButton);}
 if(map.shelves&&!fixed)for(const id of SHELF_IDS){
  const b=document.createElement("button");b.type="button";b.className="world-cat-action";b.setAttribute("aria-label","Tip books on the "+(id==="library-east"?"east":"west")+" shelf");
  b.addEventListener("click",turnShelves);document.body.append(b);shelfButtons.push([id,b]);
@@ -714,7 +743,7 @@ if(map.ui&&!fixed){
     resume(x,y){lastMouse={x,y};player=[(x-left)/unit,(y-top)/unit];},
     geometry:()=>({left,top,unit}),reduce:reducedMotion,
     resolveAsset:name=>new URL("../assets/"+name,location.href).href,
-    onOpen(){library.setBookPointer(-1,-1);mugs?.stop();cat?.leave();menuOpen=true;stats.menuOpen=true;keys.clear();},
+    onOpen(){desk?.detach(clock.time);library.setBookPointer(-1,-1);mugs?.stop();cat?.leave();menuOpen=true;stats.menuOpen=true;keys.clear();},
     onClose(){menuOpen=false;stats.menuOpen=false;if(lastMouse)document.documentElement.classList.add("realm-mouse");
       if(!document.hidden)render(clock.time,0);
     },

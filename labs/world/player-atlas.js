@@ -32,6 +32,7 @@ export function createPlayerHeading(initial=-Math.PI*.75){
     rest(){x=y=0;},
     get turning(){return Math.abs(Math.atan2(Math.sin(target-heading),Math.cos(target-heading)))>=.003;},
     get angle(){return heading;},
+    get travel(){return [x*26,y*24];},
   };
 }
 export function drawHeading(ctx,image,point,heading,time,animate=true){
