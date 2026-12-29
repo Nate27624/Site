@@ -1,5 +1,6 @@
 import {requestSceneFrame,cancelSceneFrame} from '../engine/animation/frame-dispatcher.js';
 import {runtimeOptions} from '../app/runtime-options.js';
+import {sceneV2Profile} from '../engine/render/scene-v2/profile.js';
 import {createCursorView,applyCursorFacing} from "./presentation/cursor-view.js";
 import {bindPondFeedGesture} from "./interactions/feed-gesture.js";
 import {createSeatLanding} from "./interactions/seat-landing.js";
@@ -86,7 +87,11 @@ stage.playerMenuFacing={
 
 function enabled(){return !stage.classList.contains('layout-editing')&&toggle.checked&&stage.dataset.foundation==='raw'&&!$('layered-house').hidden}
 function animate(){return motion.checked&&!reduce.matches}
-const profiling=runtimeOptions.debug==='1';
+const phaseProfile=sceneV2Profile(runtimeOptions.batch)?.adaptiveDepthBudget===true;
+const profiling=runtimeOptions.debug==='1'||phaseProfile;
+const phases={movement:{count:0,total:0,max:0},depth:{count:0,total:0,max:0},rail:{count:0,total:0,max:0},effects:{count:0,total:0,max:0}};
+function timePhase(name,fn){if(!phaseProfile)return fn();const start=performance.now();try{return fn();}finally{const p=phases[name],dt=performance.now()-start;p.count++;p.total+=dt;p.max=Math.max(p.max,dt);}}
+if(phaseProfile)stage.playerPhaseStats=()=>Object.fromEntries(Object.entries(phases).map(([k,v])=>[k,{...v}]));
 const coalesceInput=runtimeOptions.input==='frame'&&document.documentElement.dataset.sceneRender==='light';
 const perfSamples=[];let lastFrameTime=null,perfFrameCount=0,perfPlacements=0,perfMoves=0,perfQueuedMoves=0,perfMovementMs=0;
 let pendingMove=null,moveFrame=0,processingMove=false,placementSerial=0;
@@ -102,7 +107,7 @@ function drawFrame(now){
   if(!stage.hasAttribute('data-daily-dive-open')){
    processingMove=true;
    const before=placementSerial;
-   try{timedMove(event);moved=placementSerial!==before;}finally{processingMove=false;}
+   try{timePhase('movement',()=>timedMove(event));moved=placementSerial!==before;}finally{processingMove=false;}
   }
  }
  const rect=stageRect();
@@ -112,9 +117,9 @@ function drawFrame(now){
   if(turnTime!==null)requestFrame();
  }
  if(moved&&turnTime!==null&&last&&!cursor.hidden)requestFrame();
- const depthStart=profiling?performance.now():0;drawObjectDepth(rect);drawRailWindow(rect);const depthMs=profiling?performance.now()-depthStart:0;if(!enabled()||cursor.hidden){effects.hideSurface();return}
- effects.render(now,shadow);
- if(profiling){perfFrameCount++;perfSamples.push({work:performance.now()-begin,gap,depth:depthMs});if(perfSamples.length>240)perfSamples.shift();effects.recordCounts()}
+ const depthStart=profiling?performance.now():0;timePhase('depth',()=>drawObjectDepth(rect));timePhase('rail',()=>drawRailWindow(rect));const depthMs=profiling?performance.now()-depthStart:0;if(!enabled()||cursor.hidden){effects.hideSurface();return}
+ timePhase('effects',()=>effects.render(now,shadow));
+ if(profiling){perfFrameCount++;perfSamples.push({work:performance.now()-begin,gap,depth:depthMs});if(perfSamples.length>240)perfSamples.shift();if(runtimeOptions.debug==='1')effects.recordCounts()}
  if(effects.hasParticles()||((playerDepth.hasLiveRails()||playerDepth.hasLiveDepth())&&animate()))requestFrame()}
 function invalidateDepthFrame(){playerDepth.invalidate();requestFrame()}
 stage.addEventListener('layered-layout-change',invalidateDepthFrame);
