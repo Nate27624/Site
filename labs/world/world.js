@@ -50,7 +50,11 @@ const pondAssets=map.pond?Promise.all([
 ]):null;
 if(map.cat)Object.assign(paths,{cat:"cat.png",seated:"player-seated.webp"});
 if(map.animals)Object.assign(paths,{frogRock:"frog-rock.png",frogPerched:"frog-perched.png",turtleBank:"turtle-bank.png",turtlePosed:"turtle-posed.png"});
-if(map.pond)Object.assign(paths,{orange:"pond/orange.png",blue:"pond/blue.png",lilies:"pond/lilies.png"});
+if(map.pond){
+  paths.lilies="pond/lilies.png";
+  if(map.koiAtlas&&!params.has("strip-koi"))Object.assign(paths,{orangeAtlas:"pond/orange-atlas.png",blueAtlas:"pond/blue-atlas.png"});
+  else Object.assign(paths,{orange:"pond/orange.png",blue:"pond/blue.png"});
+}
 for (const [name, l, t, r, b] of map.layers) {
   paths[name] = name + ".webp";
   rects[name] = [l / 1.5 - 28, t / 1.5 - 53, (r - l) / 1.5, (b - t) / 1.5];
@@ -93,7 +97,7 @@ const stats = (window.world = {
   backingPixels: canvas.width*canvas.height,
   pixels: Object.values(sprites).reduce((n, i) => n + i.width * i.height, 0),
 });
-if(pond)stats.pondState=()=>pond.snapshot(clock.time);
+if(pond)stats.pondState=()=>pond.snapshot(stats.time);
 if(animals)stats.animalState=()=>structuredClone(actorState);
 if(cat)stats.catState=()=>structuredClone(petPose);
 const noop = () => {};
