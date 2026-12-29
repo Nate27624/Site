@@ -1,0 +1,46 @@
+name: Exact native cross-platform performance attribution
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/native-cross-platform-attribution]
+    paths: ['tools/trace_cross_platform_native.py','tools/startup_source_map.mjs','.github/workflows/native-cross-platform-attribution.yml']
+permissions:
+  contents: read
+jobs:
+  trace:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r requirements-dev.txt
+          if [ "${{ matrix.os }}" = "ubuntu-latest" ]; then python -m playwright install --with-deps chrome; else python -m playwright install chrome; fi
+          npm ci --ignore-scripts
+          python tools/build_site.py --output candidate-site
+          node tools/startup_source_map.mjs candidate-site _validation
+          python tools/trace_cross_platform_native.py --root candidate-site --out _validation 2>&1 | tee _validation/probe.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cross-platform-native-attribution-${{ matrix.os }}
+          path: _validation/
