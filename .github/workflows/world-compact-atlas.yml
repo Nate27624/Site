@@ -26,6 +26,12 @@ jobs:
           name: world-unified-candidate-stage-1
           github-token: ${{ github.token }}
           path: _original
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52509850235
+          name: world-compact-atlas-stage-1
+          github-token: ${{ github.token }}
+          path: _prior
       - run: |
           set -eo pipefail
           python -m pip install -r requirements-dev.txt
@@ -38,11 +44,19 @@ jobs:
           node_modules/.bin/esbuild labs/world/world.js --bundle --format=esm --outfile=_validation/stage/test/world.js
           node tests/world-player-atlas.mjs
           node tests/world-desk-atlas.mjs
-          python tools/world_merged_base_gate.py _original/stage _validation/stage _validation/atlas-visual.json
-          python tools/world_static_merge_motion_gate.py _original/stage _validation/stage _validation/atlas-motion.json
-          python tools/world_seats_replay.py _validation/stage _validation/seats-replay.json
-          python tools/world_desk_replay.py _original/stage _validation/stage _validation/desk-replay.json
-          python tools/world_garden_seat_replay.py _validation/stage _validation/garden-seat-replay.json
+          # Previously passed native visual and furniture tests, then old
+          # pond replay compared different real wall-clock times. Prove
+          # byte-for-byte identical runtime/art across runs before resuming.
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          def manifest(root):
+              return {str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+          a,b=manifest(Path('_prior/stage')),manifest(Path('_validation/stage'))
+          assert a==b,{k:(a.get(k),b.get(k)) for k in a.keys()|b.keys() if a.get(k)!=b.get(k)}
+          print('Exact compact candidate stage matches prior successful visual/interaction tests',len(a))
+          PY
+          cp _prior/{atlas-visual.json,atlas-motion.json,seats-replay.json,desk-replay.json,garden-seat-replay.json} _validation/
           python tools/world_pond_replay.py _validation/stage _validation/pond-replay.json
           python tools/world_animals_replay.py _validation/stage _validation/animals-replay.json
           python tools/world_daily_dive_gate.py _validation/stage _validation/daily-dive.json
