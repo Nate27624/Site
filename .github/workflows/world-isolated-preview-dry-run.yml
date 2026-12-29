@@ -28,8 +28,8 @@ jobs:
       # Full regression and hosted paired release gates remain independent.
       - uses: actions/download-artifact@v4
         with:
-          run-id: 52517604544
-          name: world-qualification-complete-stage-1
+          run-id: 52541927633
+          name: world-cache-qualified-stage-1
           github-token: ${{ github.token }}
           path: _candidate
       - run: |
