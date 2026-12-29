@@ -56,6 +56,28 @@ const watchedDepth=new Set();
 const depthCache={dirty:true};
 const profiling=runtimeOptions.debug==='1';
 let depthSkipped=0,depthPasses=0,fastDepthFrames=0,wasFastDepth=false,fastRestoreTimer=null;
+// A physical GPU can stall on a tiny cross-context alpha read. Do not
+// sacrifice authored animation cadence globally. Only the transient
+// silhouette detail gets a budget, and exact stationary/interaction
+// depth and rail occlusion retain their original code paths.
+const adaptiveBudget=fastProfile?.adaptiveDepthBudget===true;
+let lastMotionAt=-Infinity,expensiveReads=0,budgetActive=false;
+const depthTiming={samples:0,total:0,max:0,slow:0,budgetFrames:0};
+if(adaptiveBudget)window.addEventListener('pointermove',e=>{
+ if(e.isTrusted&&e.pointerType==='mouse')lastMotionAt=performance.now();
+},{passive:true});
+if(adaptiveBudget)stage.playerDepthBudgetStats=()=>({...depthTiming,expensiveReads,budgetActive});
+function nowMoving(){return performance.now()-lastMotionAt<180;}
+function measureDepth(work){
+ if(!adaptiveBudget)return work();
+ const start=performance.now();
+ try{return work();}finally{
+  const duration=performance.now()-start;
+  depthTiming.samples++;depthTiming.total+=duration;depthTiming.max=Math.max(duration,depthTiming.max);
+  if(duration>10){depthTiming.slow++;if(++expensiveReads>=2)budgetActive=true;}
+ }
+}
+
 // A paint from a watched rail does not also invalidate a separate object
 // mask, and vice versa. Geometry/source visibility invalidate both.
 function invalidate(){depthCache.dirty=true;rail.invalidate();}
@@ -183,13 +205,17 @@ function applyDepth(fixed,dynamic){
  cursor.toggleAttribute('data-object-overlap',covered>600);
 }
 let bistro=null,kitchenParts=[];
-function drawObjectDepth(rect){
+function drawObjectDepth(rect){return measureDepth(()=>drawObjectDepthImpl(rect));}
+function drawObjectDepthImpl(rect){
  const last=getLast(),seat=getSeat(),shadowLayout=getLayout();
  if(!last||cursor.hidden||!maskSupported||cursor.dataset.greenhouseExit==='seat'){clearDepth();return}
  const {x,y}=last,s=rect.width/W;
  if(!s){clearDepth();return}
  const priority=sceneInputPriority(stage,fastProfile);
- if(fastProfile?.fastDepth&&priority.holdAmbient&&(!priority.acting||priority.moving)&&!seat&&!cursor.dataset.loungeDrink){
+ const useBudget=adaptiveBudget&&budgetActive&&nowMoving()&&!seat&&!cursor.dataset.loungeDrink&&
+  !cursor.hasAttribute('data-greenhouse-exit')&&!cursor.hasAttribute('data-beanbag-pushoff')&&!cursor.hasAttribute('data-desk-motion');
+ if((fastProfile?.fastDepth&&priority.holdAmbient&&(!priority.acting||priority.moving)||useBudget)&&!seat&&!cursor.dataset.loungeDrink){
+  if(useBudget)depthTiming.budgetFrames++;
   // During free cursor motion avoid reading dynamic source pixels back
   // across canvas contexts. Retain the solid foreground rail window,
   // and use a geometry-based soft overlap until the cursor settles.
@@ -206,7 +232,7 @@ function drawObjectDepth(rect){
   }
   cursor.toggleAttribute('data-object-overlap',overlap);
   if(fastRestoreTimer!==null)clearTimeout(fastRestoreTimer);
-  fastRestoreTimer=setTimeout(()=>{fastRestoreTimer=null;requestFrame();},Math.max(220,priority.holdRemaining+50));return;
+  fastRestoreTimer=setTimeout(()=>{fastRestoreTimer=null;requestFrame();},useBudget?220:Math.max(220,priority.holdRemaining+50));return;
  }
  if(wasFastDepth){wasFastDepth=false;depthCache.dirty=true;if(fastRestoreTimer!==null){clearTimeout(fastRestoreTimer);fastRestoreTimer=null;}}
  // The independently animated/unregistered bistro poses do not have
