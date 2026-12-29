@@ -8,6 +8,7 @@ import { createPlayerHeading, drawHeading, playerBounds } from "./player-atlas.j
 import { waitUntilVisible } from "./tab-lifecycle.js";
 import { painterSlots, migratedEffectBounds, paintInBox } from "./painter-slots.js";
 import { paintWaterfallCrest } from "../../src/rooms/pond/waterfall-visual.js";
+import {createWorldLoungeMedia} from "./lounge-media.js";
 import {spriteHit} from "./sprite-hit.js";
 import { createLoungeCat, petGeometry, paintPetArm, paintPetGlove } from "./lounge-cat.js";
 import { drawCatSleepMarks, sleepBreath } from "../../src/rooms/lounge/cat-sleep.js";
@@ -43,6 +44,10 @@ const paths = {
   streaks: asset + "prepared-waterfall/waterfall-streaks.png",
   headings: "player-headings.webp",
 };
+const mediaMask=map.media?Promise.all(Object.entries(map.mediaMasks).map(async([n,m])=>{
+ const r=await fetch(n+"-hit.bin");if(!r.ok)throw Error("Media mask unavailable");
+ const a=new Uint8Array(await r.arrayBuffer());if(a.length!==m.size[0]*m.size[1])throw Error("Media mask size");return [n,a];
+})):null;
 const catMask=map.cat?fetch("cat-hit.bin").then(r=>{if(!r.ok)throw new Error("Cat alpha mask unavailable");return r.arrayBuffer();}):null;
 const pondAssets=map.pond?Promise.all([
   json("pond/pond.json"),
@@ -144,6 +149,8 @@ let player = null,
 const fixed = params.has("pose");
 const legacyFlight = params.has("static-player");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const media=mediaMask?createWorldLoungeMedia(ctx,map,Object.fromEntries(await mediaMask),reducedMotion,{fixed}):null;
+if(media)stats.mediaState=media.snapshot;
 const heading = createPlayerHeading();
 const frameQueue=createWorldFrameQueue();
 let ui=null,menuOpen=false,lastMouse=null,catButton=null;
@@ -164,6 +171,7 @@ function resize() {
   top = (innerHeight - 756 * unit) / 2;
   full = true;
   ui?.resize();
+  media?.resize(left,top,unit);
   if(catButton){
     const [x,y,w,h]=map.boxes.cat;
     Object.assign(catButton.style,{left:(left+x*unit)+"px",top:(top+y*unit)+"px",width:w*unit+"px",height:h*unit+"px"});
@@ -189,6 +197,7 @@ function scatter() {
 canvas.onpointerdown = (e) => {
   pointer(e);
   const [x, y] = player;
+  if(media?.action(x,y,unit))return;
   if(cat){
     if(spriteHit(catHit,map.catSprite.size,map.boxes.cat,[x,y],unit)){
       cat.sit(player,heading.angle,clock.time,reducedMotion.matches);return;
@@ -450,6 +459,8 @@ function render(t, dt) {
       if(slot.plate)layer(slot.plate);
       else if(slot.effect==="water-crest"){
         paintInBox(ctx,map.boxes[slot.effect],240,140,()=>paintWaterfallCrest(ctx,reducedMotion.matches?0:t));
+      }else if(slot.effect==="mountain-screen"){
+        media.paint(t);
       }else if(slot.effect==="cat"){
         const right=catLayer&&petPose.side==="right"&&!menuOpen;
         const left=catLayer&&!right&&!menuOpen;

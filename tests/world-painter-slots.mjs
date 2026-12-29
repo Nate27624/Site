@@ -21,6 +21,13 @@ for(const mutate of [
 ]){
  const bad=structuredClone(map);mutate(bad);assert.throws(()=>painterSlots(bad));
 }
+const media=structuredClone(map);
+media.media=true;media.boxes["mountain-screen"]=[239,386,55,50];
+media.painterBands.house.splice(2,0,{effect:"mountain-screen"});
+assert.equal(painterSlots(media),media.painterBands);
+assert(migratedEffectBounds(media).includes(media.boxes["mountain-screen"]));
+media.painterBands.house.splice(2,1);
+assert.throws(()=>painterSlots(media));
 let calls=[],ctx={};
 for(const method of ['save','restore','beginPath','rect','clip','translate','scale','lineTo','stroke'])
  ctx[method]=(...args)=>calls.push([method,...args]);
