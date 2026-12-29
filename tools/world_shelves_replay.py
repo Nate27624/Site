@@ -58,13 +58,24 @@ try:
    for q in pages:q.get_by_role('button',name='Tip books on the west shelf').press('Enter')
    a,_=sample('reverse mid-return',8);assert a['down']==[True,True]
    for q in pages:q.get_by_role('button',name='Tip books on the east shelf').press('Enter')
+   # The native lantern flickers over the top of the west bay, and
+   # keyboard focus draws a legitimate outline. Compare the actual shelf
+   # with a fresh upright pose at exactly the same scene time, no focus.
+   for q in pages:q.evaluate("document.activeElement?.blur()")
    a,restored=sample('restored',60);assert a['live']==[] and a['down']==[False,False]
-   assert all(mean(x,y)<.3 for x,y in zip(upright,restored))
+   now=pages[0].evaluate('world.time')
+   q=b.new_page(**opt);q.goto(url+'?pose');q.wait_for_selector('canvas[data-ready]')
+   q.evaluate('t=>world.pose(null,t)',now);at_rest=crops(cap(q),top=True);q.close()
+   restoreMeans=[mean(x,y) for x,y in zip(at_rest,restored)]
+   if max(restoreMeans)>=.3:
+    for i,(x,y) in enumerate(zip(at_rest,restored)):
+     x.save(out.parent/f'shelf-{w}-{i}-expected.png');y.save(out.parent/f'shelf-{w}-{i}-restored.png')
+   assert max(restoreMeans)<.3,restoreMeans
    for q in pages:assert q.evaluate("document.querySelectorAll('canvas').length===1");q.close()
    q=b.new_page(**opt,reduced_motion='reduce');q.goto(url);q.wait_for_selector('canvas[data-ready]')
    q.get_by_role('button',name='Tip books on the west shelf').press('Enter');assert q.evaluate("world.shelves.down.every(x=>!x)");q.close()
    assert not errors,errors
-   rows.append({'viewport':[w,h,dpr],'sourceMeanRGB':means,'samples':samples})
+   rows.append({'viewport':[w,h,dpr],'sourceMeanRGB':means,'restoredMeanRGB':restoreMeans,'samples':samples})
    out.write_text(json.dumps(rows,indent=2)+'\n')
   b.close()
 finally:
