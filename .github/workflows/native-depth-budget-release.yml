@@ -1,0 +1,49 @@
+name: Exact native pointer-depth release and ordinary A/B
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/native-depth-budget-release]
+    paths: ['tests/**','tools/compare_pointer_depth_budget.py','.github/workflows/native-depth-budget-release.yml']
+permissions:
+  contents: read
+jobs:
+  gate:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+      REALM_RELEASE_PRESENTATION: native-static
+      REALM_NATIVE_MODE: scene-v2-static-native-depth-budget
+      REALM_BUILD_DIR: candidate-site
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r requirements-dev.txt
+          if [ "${{ matrix.os }}" = "ubuntu-latest" ]; then python -m playwright install --with-deps chromium chrome; else python -m playwright install chromium chrome; fi
+          npm ci --ignore-scripts
+          python tools/build_site.py --output candidate-site
+          python tools/compare_pointer_depth_budget.py --root candidate-site --out _validation 2>&1 | tee _validation/ordinary.log
+      - run: python tools/run_tests.py --group release --report _validation/release.json --log-dir _validation/logs --timeout-seconds 120
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pointer-depth-ordinary-release-${{ matrix.os }}
+          path: _validation/
