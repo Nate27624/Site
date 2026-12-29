@@ -569,7 +569,9 @@ function render(t, dt) {
       ...(map.exterior&&windTime!==priorWind?[windmillMotionBounds(priorWind<0?windTime:priorWind,windTime,map.boxes.windmill)]:[]),
       ...(map.telescope&&scopeTime!==priorScope?[scopeMotionBounds([priorScope<0?scopeTime:priorScope,priorScopeAge],[scopeTime,scopeAge],map.boxes["brass-scope"])]:[]),
       ...(orreryState?.changed?[orreryMotionBounds(priorOrreryFrame,orreryState.frame,map.boxes.orrery)]:[]),
-      ...(map.clock&&previousClock!==wallTime?[map.boxes["wall-clock"]]:[]),
+      // The lamp overlaps the clock edge: repaint the entire tiny clock
+      // support to avoid fractional damage clips through its alpha pixels.
+      ...(map.clock?[map.boxes["wall-clock"]]:[]),
       ...stoolDamage,
       ...(sipPose||previousSip?[[420,365,170,160]]:[]),
       ...actorDamage,
