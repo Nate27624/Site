@@ -44,3 +44,13 @@ const order=[];let finalNative;
 const final=createFrameDispatcher({request:fn=>{finalNative=fn;return 1},cancel:()=>{},afterFrame:t=>order.push(['publish',t])});
 final.request(t=>order.push(['room',t]));final.request(t=>order.push(['player',t]));
 finalNative(50);assert.deepEqual(order,[['room',50],['player',50],['publish',50]]);
+
+// Hidden tabs cancel native scheduling but never lose queued owner work.
+let held=[];
+const lifecycle=createFrameDispatcher({request:cb=>{pending.set(++native,cb);return native;},cancel:id=>pending.delete(id)});
+lifecycle.request(t=>held.push(t));
+assert.equal(pending.size,1);lifecycle.setPaused(true);
+assert.equal(pending.size,0);assert.equal(lifecycle.stats().pending,1);assert.equal(lifecycle.stats().paused,true);
+const abandonedWhileHidden=lifecycle.request(()=>{throw Error('not cancelled')});
+lifecycle.cancel(abandonedWhileHidden);frame(40);assert.deepEqual(held,[]);
+lifecycle.setPaused(false);assert.equal(pending.size,1);frame(50);assert.deepEqual(held,[50]);assert.equal(lifecycle.stats().paused,false);
