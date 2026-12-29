@@ -26,7 +26,12 @@ try:
             def boot(route):
                 source = (root / 'src/ui/daily-deep-dive.js').read_text()
                 arrange = 'cursor.remove()' if late else 'document.body.append(cursor)'
-                needle='export function initializeDailyDive(){'
+                # Source hook only: this is not a release-bundle test. Match the
+                # exported initializer signature even when adapters are injected.
+                import re
+                match=re.search(r'export function initializeDailyDive\([^\n]*\)\{',source)
+                assert match, 'Missing Daily Dive initializer'
+                needle=match.group(0)
                 assert needle in source
                 seam='''{
                     const cursor=document.getElementById("layered-player");

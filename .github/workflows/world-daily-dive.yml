@@ -1,4 +1,4 @@
-name: Sprite world Daily Dive overlay and nested route proof
+name: Combined sprite world animal, overlay and ten-tab proof
 on:
   workflow_dispatch:
   push:
@@ -22,8 +22,8 @@ jobs:
           node-version: '24'
       - uses: actions/download-artifact@v4
         with:
-          run-id: 52457016308
-          name: world-pond-capture-1
+          run-id: 52461066854
+          name: world-animals-capture-1
           github-token: ${{ github.token }}
           path: _capture
       - run: |
@@ -36,7 +36,7 @@ jobs:
           for line in (p/'stage.sha256').read_text().splitlines():
               h,n=line.split('  ',1)
               assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h,n
-          m=p/'plates/world.json'; data=json.loads(m.read_text());data['ui']=True;m.write_text(json.dumps(data))
+          m=p/'plates/world.json'; data=json.loads(m.read_text());assert data['animals'] and data['pond'];data['ui']=True;m.write_text(json.dumps(data))
           shutil.copy2(p/'stage/test/player-headings.webp','labs/world/player-headings.webp')
           PY
           python -m pip install -r requirements-dev.txt
@@ -46,17 +46,95 @@ jobs:
           node tests/world-frame-queue.mjs
           python tools/stage_world.py _validation/stage --plates _capture/plates --pond-assets _capture/stage/test/pond
           python tools/world_daily_dive_gate.py _validation/stage _validation/daily-dive.json
+          python tools/world_pond_replay.py _validation/stage _validation/pond-replay.json
+          python tools/world_animals_replay.py _validation/stage _validation/animals-replay.json
           (
             cd _validation
             find stage -type f -print0 | sort -z | xargs -0 sha256sum > stage.sha256
           )
           python tools/build_site.py --output _native
           REALM_RELEASE_TEST=1 REALM_RELEASE_PRESENTATION=native-static REALM_BUILD_DIR=_native python tests/test_daily_dive.py
-          REALM_RELEASE_TEST=1 REALM_RELEASE_PRESENTATION=native-static REALM_BUILD_DIR=_native python tests/test_daily_dive_pointer.py
+          SITE_QUERY="&$(PYTHONPATH=tests python -c 'from browser_fixture import NATIVE_QUERY;print(NATIVE_QUERY)')" python tests/test_daily_dive_pointer.py
           REALM_RELEASE_TEST=1 REALM_RELEASE_PRESENTATION=native-static REALM_BUILD_DIR=_native python tests/test_daily_dive_recede.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: world-daily-dive-${{ github.run_attempt }}
           path: _validation/
+          if-no-files-found: error
+
+  hosted:
+    needs: overlay
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: world-daily-dive-${{ github.run_attempt }}
+          path: _capture
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json,shutil
+          p=Path('_capture')
+          for line in (p/'stage.sha256').read_text().splitlines():
+              h,n=line.split('  ',1)
+              assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h,n
+          m=json.loads((p/'stage/test/world.json').read_text())
+          assert m['animals'] and m['pond'] and m['ui']
+          shutil.copytree(p/'stage',Path('_prefix/Site'))
+          PY
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
+          python tools/world_gate.py reference-site _capture/stage 2>&1 | tee _results/hosted.log
+          cp labs/world/pacing.json _results/
+          python -m http.server 8765 --bind 127.0.0.1 --directory _prefix > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(40):
+              try:
+                  urllib.request.urlopen('http://127.0.0.1:8765/Site/test/',timeout=2).close()
+                  break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError('Server not ready')
+          PY
+          if [ "${{ runner.os }}" = Linux ]; then
+            REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 xvfb-run -a node tools/world_ten_tabs.mjs http://127.0.0.1:8765/Site/test/ _results/ten-tabs.json
+          else
+            node tools/world_ten_tabs.mjs http://127.0.0.1:8765/Site/test/ _results/ten-tabs.json
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-integrated-hosted-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _results/
           if-no-files-found: error
