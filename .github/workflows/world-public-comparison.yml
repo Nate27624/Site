@@ -1,0 +1,80 @@
+name: Published route versus qualified single-world renderer
+on:
+  push:
+    branches: [performance/world-public-comparison]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52429657211
+          name: github-pages-1
+          github-token: ${{ github.token }}
+          path: _published
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52514496458
+          name: world-qualification-stage-1
+          github-token: ${{ github.token }}
+          path: _candidate
+      - run: |
+          set -eo pipefail
+          mkdir -p _results _site
+          (cd _candidate && sha256sum -c stage.sha256)
+          python - <<'PY'
+          import tarfile,shutil
+          from pathlib import Path
+          with tarfile.open('_published/artifact.tar') as archive:
+              assert all(m.isfile()or m.isdir()for m in archive.getmembers())
+              archive.extractall('_site',filter='data')
+          assert Path('_site/test/index.html').is_file() and Path('_site/static/index.html').is_file()
+          shutil.copytree('_candidate/stage','_site/realm')
+          PY
+          python -m http.server 8765 --bind 127.0.0.1 --directory _site > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(40):
+              try:urllib.request.urlopen('http://127.0.0.1:8765/test/',timeout=2).close();break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError('server not ready')
+          PY
+          for label in test-1 static-1 world-1 world-2 static-2 test-2; do
+            kind=${label%%-*};route="$kind/"
+            if [ "$kind" = world ]; then route="realm/test/"; fi
+            mkdir -p "_results/$label"
+            if [ "${{ runner.os }}" = Linux ]; then
+              REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 xvfb-run -a node tools/world_public_comparison.mjs "http://127.0.0.1:8765/$route" "_results/$label/route.json" "$kind"
+            else
+              node tools/world_public_comparison.mjs "http://127.0.0.1:8765/$route" "_results/$label/route.json" "$kind"
+            fi
+          done
+          python tools/world_public_comparison_summary.py _results _results/summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-public-comparison-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error
