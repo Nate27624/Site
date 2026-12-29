@@ -1,6 +1,7 @@
 import {createKitchenActors,kitchenActorIds,kitchenPanIds,panMotionBounds,paintKitchenActor} from "./kitchen-actors.js";
 import {drawTrimmed} from "./trimmed-atlas.js";
 import {plateSubrects,dirtyIntersects} from "./plate-subrect.js";
+import {createViewportPlateCache} from "./viewport-plate-cache.js";
 import {deskCell,deskFrame,deskCompactDraw} from "./desk-atlas.js";
 import {createDeskMotion} from "./desk-motion.js";
 import {SHELF_IDS,SHELF_SOURCE,shelfCell} from "./shelf-atlas.js";
@@ -47,6 +48,7 @@ canvas.dataset.boot = document.hidden ? "deferred" : "loading";
 await waitUntilVisible(document);
 canvas.dataset.boot = "loading";
 const ctx = canvas.getContext("2d", { alpha: false });
+const viewportPlates=createViewportPlateCache({enabled:params.has("cache-plates")});
 const json = async (url) => (await fetch(url)).json();
 const asset = "../assets/layered/"; // Relative to the staged /test/ entry, including repository subpaths.
 const [map, branches] = await Promise.all([
@@ -253,6 +255,7 @@ const mailbox=mailMask?createWorldMailbox(ctx,map,sprites,Object.fromEntries(awa
 if(mailbox)stats.mailboxState=mailbox.snapshot;
 function resize() {
   if(document.hidden)return;
+  viewportPlates.reset();
   const density = Math.min(
     devicePixelRatio,
     Math.sqrt(2100000 / (innerWidth * innerHeight)),
@@ -625,10 +628,12 @@ function render(t, dt) {
   const avatar = (band) => {
     if(!deskPose?.occlude&&!sipPose&&!catLayer&&!bagLayer&&stats.depth===band)drawPlayer();
   };
-  stats.plateSourcePixels=0;stats.plateFullPixels=0;stats.plateDraws=0;stats.skippedPureEffects=0;
+  stats.plateSourcePixels=0;stats.plateFullPixels=0;stats.plateDraws=0;stats.skippedPureEffects=0;stats.cacheDraws=0;stats.cacheSourcePixels=0;
   const cropped=dirtyWorld&&!params.has("no-crop");
   const plate=(image,rect)=>{
     const w=image.naturalWidth,h=image.naturalHeight;stats.plateFullPixels+=w*h;
+    const cached=viewportPlates.draw(ctx,image,rect,[sx*unit,sy*unit,sx*left,sy*top],[canvas.width,canvas.height],cropped?dirtyWorld:null);
+    if(cached){stats.cacheDraws+=cached.draws;stats.cacheSourcePixels+=cached.sourcePixels;stats.plateDraws+=cached.draws;stats.draws+=cached.draws;stats.cachedPlates=viewportPlates.snapshot();return;}
     const crops=plateSubrects(rect,w,h,cropped?dirtyWorld:null);
     for(const crop of crops){
       if(crop.full)ctx.drawImage(image,...rect);else ctx.drawImage(image,...crop.source,...crop.dest);
@@ -780,6 +785,7 @@ function start() {
     if(!stats.parked)stats.suspends++;
     stats.parked=true;
     // Release the large presentation backing, retaining decoded artwork and game state.
+    viewportPlates.reset();stats.cachedPlates=viewportPlates.snapshot();
     canvas.width=canvas.height=1;
     stats.backingPixels=1;
     keys.clear();
