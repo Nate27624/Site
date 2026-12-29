@@ -23,7 +23,7 @@ try:
     return im.crop(tuple(round(v*dpr) for v in [l,t,rr,bb]))
    pages=[];errors=[];samples=[]
    for mode in ['', '?full']:
-    q=b.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr,reduced_motion='reduce')
+    ctx=b.new_context(viewport={'width':w,'height':h},device_scale_factor=dpr,reduced_motion='reduce');q=ctx.new_page()
     q.on('pageerror',lambda e:errors.append(str(e)))
     q.clock.set_fixed_time(start)
     q.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);
@@ -71,7 +71,7 @@ try:
     nextvisit.wait_for_function("world.printerState().printModel==='Rocket'&&world.printerState().printLayer==='1'")
     nextvisit.close();q.bring_to_front();q.evaluate('advanceFrames(1)')
     assert q.evaluate("world.printerState().printModel==='Robot'&&document.querySelectorAll('canvas').length===1")
-    q.close()
+    q.context.close()
    assert not errors,errors
    rows.append({'viewport':[w,h,dpr],'nativeHalfMeanRGB':mean,'samples':samples})
    out.write_text(json.dumps(rows,indent=2)+'\n');print(w,h,'printer lifetime, click/keyboard, native crop',mean,'dirty/full max',max(x['peak'] for x in samples),flush=True)
