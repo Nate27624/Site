@@ -1,0 +1,87 @@
+name: World Mac real presentation paired comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/world-mac-paired-trace]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52492638230
+          name: world-unified-stage-1
+          github-token: ${{ github.token }}
+          path: _unified
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52493767782
+          name: world-desk-motion-stage-1
+          github-token: ${{ github.token }}
+          path: _desk
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          python - <<'PY'
+          import hashlib,shutil
+          from pathlib import Path
+          for n in ('unified','desk'):
+              p=Path('_'+n)
+              for line in (p/'stage.sha256').read_text().splitlines():
+                  h,f=line.split('  ',1)
+                  assert hashlib.sha256((p/f).read_bytes()).hexdigest()==h,f
+              shutil.copytree(p/'stage',Path('_prefix')/n)
+          PY
+          python -m http.server 8765 --bind 127.0.0.1 --directory _prefix > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(40):
+              try:
+                  urllib.request.urlopen('http://127.0.0.1:8765/unified/test/',timeout=2).close()
+                  break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError('Server not ready')
+          PY
+          # Same runner, same viewport, same ordered movement, counterbalanced.
+          for label in unified-1 desk-1 desk-2 unified-2; do
+            kind=${label%%-*}
+            mkdir -p "_results/$label"
+            REALM_PRESENTATION_TRACE=1 node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/$kind/test/" "_results/$label/ten-tabs.json"
+            python tools/world_presented_gate.py "_results/$label/ten-tabs.json" "_results/$label/presentation.json" > "_results/$label/gate.log" || true
+          done
+          python - <<'PY'
+          import json,statistics
+          from pathlib import Path
+          rows={name:json.loads((Path('_results')/name/'presentation.json').read_text()) for name in ('unified-1','desk-1','desk-2','unified-2')}
+          metrics={}
+          for name,d in rows.items():
+              metrics[name]={'passes':d['presentedGatePass'],'failures':d['failures'],'warmMove':d['rows'].get('warm',{}).get('move',{}).get('presentation',{})}
+          report={'allStrictPass':all(r['passes'] for r in metrics.values()),'trials':metrics}
+          Path('_results/paired.json').write_text(json.dumps(report,indent=2)+'\n')
+          print(json.dumps(report,indent=2))
+          assert report['allStrictPass'], 'Strict gate failed; preserve both paired results'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-mac-paired-trace-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error
