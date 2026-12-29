@@ -1,4 +1,4 @@
-name: Exact final world Wii diagnostic and printer replay
+name: Exact final strict Wii and native blossom visual replay
 on:
   push:
     branches: [performance/world-final-wii-diagnostic]
@@ -43,7 +43,7 @@ jobs:
           python -m pip install -r requirements-dev.txt
           python -m playwright install --with-deps chrome
           if [ "${{ matrix.group }}" = wii ]; then
-            python tools/world_wii_diagnostic.py _capture/stage _results/wii-diagnostic.json
+            python tools/world_wii_replay.py _capture/stage _results/wii-replay.json
           else
             (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
             python tools/world_printer_replay.py reference-site _capture/stage _results/printer-replay.json
