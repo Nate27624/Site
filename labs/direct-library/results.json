@@ -1,0 +1,154 @@
+{
+  "runs": [
+    {
+      "frames": 182,
+      "hz": 60.00331510028178,
+      "p95": 16.700000000000273,
+      "worst": 16.799999999999955,
+      "before": {
+        "draws": 0,
+        "instances": 0,
+        "textures": 0,
+        "bytes": 0
+      },
+      "after": {
+        "draws": 0,
+        "instances": 0,
+        "textures": 0,
+        "bytes": 0
+      },
+      "hits": 1,
+      "mode": "native",
+      "drawable": 3,
+      "canvases": 1
+    },
+    {
+      "frames": 182,
+      "hz": 60.00132599615461,
+      "p95": 16.799999999999727,
+      "worst": 16.800000000000182,
+      "before": {
+        "draws": 19,
+        "instances": 114,
+        "textures": 1,
+        "bytes": 7296
+      },
+      "after": {
+        "draws": 201,
+        "instances": 1206,
+        "textures": 1,
+        "bytes": 77184
+      },
+      "hits": 1,
+      "mode": "gpu",
+      "drawable": 3,
+      "canvases": 1,
+      "restored": true
+    },
+    {
+      "frames": 179,
+      "hz": 59.008785015746724,
+      "p95": 16.799999999999727,
+      "worst": 50,
+      "before": {
+        "draws": 28,
+        "instances": 168,
+        "textures": 1,
+        "bytes": 10752
+      },
+      "after": {
+        "draws": 207,
+        "instances": 1242,
+        "textures": 1,
+        "bytes": 79488
+      },
+      "hits": 1,
+      "mode": "gpu",
+      "drawable": 3,
+      "canvases": 1,
+      "restored": true
+    },
+    {
+      "frames": 182,
+      "hz": 60.00331510028178,
+      "p95": 16.700000000000273,
+      "worst": 16.800000000000182,
+      "before": {
+        "draws": 0,
+        "instances": 0,
+        "textures": 0,
+        "bytes": 0
+      },
+      "after": {
+        "draws": 0,
+        "instances": 0,
+        "textures": 0,
+        "bytes": 0
+      },
+      "hits": 1,
+      "mode": "native",
+      "drawable": 3,
+      "canvases": 1
+    }
+  ],
+  "poses": [
+    {
+      "time": 0,
+      "age": 100,
+      "meanMax": 0.07702185792349726,
+      "peak": 3,
+      "over10": 0
+    },
+    {
+      "time": 1,
+      "age": 100,
+      "meanMax": 0.07980874316939891,
+      "peak": 3,
+      "over10": 0
+    },
+    {
+      "time": 2,
+      "age": 100,
+      "meanMax": 0.07882513661202185,
+      "peak": 3,
+      "over10": 0
+    },
+    {
+      "time": 2,
+      "age": 0,
+      "meanMax": 0.08150273224043716,
+      "peak": 3,
+      "over10": 0
+    },
+    {
+      "time": 2.25,
+      "age": 0.25,
+      "meanMax": 0.07830601092896175,
+      "peak": 2,
+      "over10": 0
+    },
+    {
+      "time": 3,
+      "age": 1,
+      "meanMax": 0.08199453551912568,
+      "peak": 3,
+      "over10": 0
+    },
+    {
+      "time": 5,
+      "age": 3,
+      "meanMax": 0.08062841530054644,
+      "peak": 3,
+      "over10": 0
+    },
+    {
+      "time": 8,
+      "age": 6,
+      "meanMax": 0.07997267759562841,
+      "peak": 3,
+      "over10": 0
+    }
+  ],
+  "errors": [],
+  "browser": "156.0.8078.79"
+}
