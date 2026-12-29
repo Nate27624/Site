@@ -1,1 +1,5 @@
 html.realm-background #layered-stage,html.realm-background #layered-stage *{animation-play-state:paused!important}
+
+/* Only the opt-in tab lifecycle explicitly parks hidden scene descendants.
+   The stage's sized outer box and scene state are kept for instant resume. */
+html.realm-parked #layered-stage{content-visibility:hidden!important}
