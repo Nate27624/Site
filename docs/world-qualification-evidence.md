@@ -354,8 +354,29 @@ Exact isolated dry-run [52542559361](https://github.com/Nate27624/Site/actions/r
 | Linux moving main busy, ms/5s | 3600.275 | 3554.1 | 3493.565 |
 | Linux startup, ms | 1743.88 | 1356.29 | 842.43 |
 
-The candidate improves presentation regularity but Windows main-thread work remains higher than the published renderer in this comparison. Idle main busy on Windows is 2771.795 versus 1864.93 ms on /test and 1772.34 ms on /static. Physical Windows still requires ordinary-use review. No public release until the owner approves the isolated preview, preserving both existing bookmarks.
+The candidate improves presentation regularity but Windows main-thread work remains higher than the published renderer in this comparison. Idle main busy on Windows is 2771.795 versus 1864.93 ms on /test and 1772.34 ms on /static. Physical Windows still requires ordinary-use review. Owner explicitly selected private testing on December 29. Preserve both existing bookmarks; no public release without a later explicit request.
 
 ### Localized petal damage experiment (not part of the preview)
 
-[52553429803](https://github.com/Nate27624/Site/actions/runs/52553429803), exact branch commit `c7e94d69cb6343ba147a552d5d7ffddf0d0538cf`, stage artifact 18157933088 verified by SHA and full manifest. Preserve the original tree and pond-petal painters and timing, but invalidate only the old/new particle footprints between 15 Hz branch-step changes. At two viewport widths, 240 frames with two blossom bursts passed wide-vs-tight maximum channel delta 3, wide-vs-full maximum 5/4. Summed petal damage area 27.78% of wide baseline; overall cached source pixels 97.72%/98.04% (the total scene still contains other animated elements). Hosted Linux movement main busy 2641.225→2361.845 ms per 5s (-10.58%), p95 19.08→18.39 ms, FPS 59.79 unchanged; both modes 2/2 strict. The Windows run stopped during uncached-original tab 5 readiness before testing the candidate. Retry with exact stages and boot diagnostics; do not adopt solely on Linux results. Full world/furniture replay still required before any new release candidate.
+[52553429803](https://github.com/Nate27624/Site/actions/runs/52553429803), exact branch commit `c7e94d69cb6343ba147a552d5d7ffddf0d0538cf`, stage artifact 18157933088 verified by SHA and full manifest. Preserve the original tree and pond-petal painters and timing, but invalidate only the old/new particle footprints between 15 Hz branch-step changes. At two viewport widths, 240 frames with two blossom bursts passed wide-vs-tight maximum channel delta 3, wide-vs-full maximum 5/4. Summed petal damage area 27.78% of wide baseline; overall cached source pixels 97.72%/98.04% (the total scene still contains other animated elements). Hosted Linux movement main busy 2641.225→2361.845 ms per 5s (-10.58%), p95 19.08→18.39 ms, FPS 59.79 unchanged; both modes 2/2 strict. The Windows run stopped during original default-cached baseline tab 5 readiness before testing the candidate. Retry with exact stages and boot diagnostics; do not adopt solely on Linux results. Full world/furniture replay still required before any new release candidate.
+
+### Private qualification update, December 29 17:58 UTC
+
+* Petal retry [52558816599](https://github.com/Nate27624/Site/actions/runs/52558816599) was cancelled after the complete result artifact was uploaded (18159214308, SHA-256 `9edc71217c613e987abf518ad03d2549289dc11b83b58398570caddb72d287d6`). All four ten-tab reports passed, 2/2 strict per mode. Windows warm movement 63.785→63.885 FPS, p95 16.56→16.62 ms, main busy 2436.49→2253.065 ms/5s (-7.53%). Exact frozen world/furniture replay [52564243402](https://github.com/Nate27624/Site/actions/runs/52564243402) passed both jobs.
+* Opaque prefix [52564437908](https://github.com/Nate27624/Site/actions/runs/52564437908) was rejected despite pixel-exact dirty parity: Windows main busy increased 2873.07→2971.92 ms (+3.44%); Linux decreased only 2.54%.
+* Sparse plate support [52570066317](https://github.com/Nate27624/Site/actions/runs/52570066317): exact stage artifact 18166530340 SHA-256 `17eebda6c8a242b7e221887f37dfbf4c439cd3f676079e52858550c067b0d82f`. Precompute conservative nontransparent source bounds offline for four plates. Across two widths and 96 frames with bursts, pixel-identical to prior stage (maximum channel difference 0); source pixels reduced 11.67%/21.53%. No per-frame readback or additional visible canvas.
+  * Windows warm ten-tab movement main busy 2656.035→2503.73 ms (-5.73%), FPS 63.78→63.765; p95 16.585→16.56 ms.
+  * Linux main busy 1835.305→1741.325 ms (-5.12%), FPS 59.795 unchanged; p95 18.505→18.58 ms.
+  * Strict gate 2/2 for each mode on each host. Exact stage replay [52575077628](https://github.com/Nate27624/Site/actions/runs/52575077628) passed world and furniture; raw artifacts 18169051327 and 18167529388 verified against published SHA-256 digests.
+* Additional same-stage viewport qualification [52575493466](https://github.com/Nate27624/Site/actions/runs/52575493466) passed all eight strict trials, headed Chrome, ten tabs, verified raw result digests. Warm movement actual presentation:
+  
+| Hosted viewport | FPS, trials 1/2 | p95 ms, trials 1/2 |
+| --- | --- | --- |
+| Windows 1920×1080 DPR1 | 63.79/63.79 | 16.09/16.05 |
+| Windows 390×844 DPR2.5 | 63.77/63.77 | 16.47/16.43 |
+| Linux 1920×1080 DPR1 | 59.80/59.79 | 17.88/17.67 |
+| Linux 390×844 DPR2.5 | 59.80/59.79 | 17.38/17.37 |
+
+Portrait is browser emulation, not physical phone/touch validation. Mac qualification and physical Windows confirmation remain outstanding.
+* Tree branch-step cache [52575278417](https://github.com/Nate27624/Site/actions/runs/52575278417) rejected at visual frame 48, width 1536: three pixels above existing five-channel-level limit (peak 6), no scoped petal exception. Do not relax parity to include experiment; comparison skipped.
+* Latest qualified private stage: sparse, runtime commit `c533824e2455efe73b22a85bc66a395d092281fa`. Direct cumulative comparison with initial uncached renderer is in progress; do not add percentages across separately paired jobs. No public deployment.
