@@ -1,0 +1,47 @@
+name: Native bistro dirty presentation proof
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/native-bistro-damage]
+    paths: ['src/**','tools/prove_native_bistro_damage.py','.github/workflows/native-bistro-damage.yml']
+permissions:
+  contents: read
+jobs:
+  proof:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -eo pipefail
+          mkdir -p _validation
+          pip install -r requirements-dev.txt
+          if [ "${{ matrix.os }}" = "ubuntu-latest" ]; then python -m playwright install --with-deps chrome; else python -m playwright install chrome; fi
+          npm ci --ignore-scripts
+          npm run test:unit
+          npm run lint
+          python tools/build_site.py --output candidate-site
+          python tools/prove_native_bistro_damage.py --root candidate-site --out _validation 2>&1 | tee _validation/probe.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-bistro-damage-${{ matrix.os }}
+          path: _validation/
