@@ -43,8 +43,9 @@ try:
    a,_=sample('30 seconds',timedelta(seconds=30));assert a['printLayer']=='1'
    a,half=sample('halfway',timedelta(minutes=17));assert a['printModel']=='Robot' and 13<=int(a['printLayer'])<=18
    assert sum(ImageStat.Stat(ImageChops.difference(initial,half)).mean)>0.1
-   # Independent original renderer with the same print job/time and motion setting.
-   old=b.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr,reduced_motion='reduce')
+   # Independent original renderer at the same real-life print progress. The native
+   # retained route needs motion enabled to reach its startup readiness gate.
+   old=b.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr)
    old.clock.set_fixed_time(start);old.goto(f'http://127.0.0.1:{r.server_port}/?{QUERY}')
    old.wait_for_function(READY,timeout=120000);old.clock.set_fixed_time(start+timedelta(minutes=17))
    old.wait_for_function("Number(document.querySelector('#layered-lab-core').dataset.printLayer)>=13")
