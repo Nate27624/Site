@@ -22,6 +22,8 @@ const profiles=Object.freeze({
  'scene-v2-static-native':{...composite,backend:'native',nativeStatic:true,staticPixelAligned:true},
  // Opt-in shared decoded-body atlas views: no startup bitmap crop burst.
  'scene-v2-static-native-atlas-view':{...composite,backend:'native',nativeStatic:true,staticPixelAligned:true,nativeAtlasViews:true,verifiedStaticSampling:true},
+ // Experiment: isolate expensive pointer-depth sampling without pausing ambient animation.
+ 'scene-v2-static-native-depth-budget':{...composite,backend:'native',nativeStatic:true,staticPixelAligned:true,nativeAtlasViews:true,verifiedStaticSampling:true,adaptiveDepthBudget:true},
  'scene-v2-sharp-gpu-static-balanced':{...composite,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true},
  'scene-v2-sharp-gpu-static-balanced-lab':{...compositeLab,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true},
  'scene-v2-sharp-gpu-static-world':{...composite,reuseGpuResize:true,monitorPatches:true,staticPixelAligned:true,gpuPrimeBudget:true,gpuShadowCrop:true,gpuLiveStaticWorld:true,retainedGatewayIvy:true},
