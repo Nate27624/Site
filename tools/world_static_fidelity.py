@@ -27,6 +27,10 @@ excluded=['blossom-sway','water-flow','pond-petals','reading-lamp']
 if 'painterBands' in m:
     excluded += [slot['effect'] for band in m['painterBands'].values() for slot in band if 'effect' in slot and slot['effect'] not in {'pond-flight','frog-flight','frog-splash'}]
 for name in excluded:
+    if name=="printer":
+        for x,y,w,h in m["printerDamage"]:
+            g.rectangle((int((x+28-6)*1.5),int((y+53-6)*1.5),int((x+w+28+6)*1.5),int((y+h+53+6)*1.5)),fill=0)
+        continue
     x,y,w,h=m['boxes'][name]
     g.rectangle((int((x+28-6)*1.5),int((y+53-6)*1.5),int((x+w+28+6)*1.5),int((y+h+53+6)*1.5)),fill=0)
 pixels=sum(mask.histogram()[1:]);allpixels=ref.width*ref.height
@@ -37,7 +41,10 @@ data={'referenceSize':ref.size,'stationaryPixelFraction':pixels/allpixels,
       'stationaryOver10Fraction':sum(mx.histogram(mask=mask)[11:])/pixels,
       'excluded':excluded,
       'browserVisualVerified':False}
-assert data['stationaryPixelFraction']>(.87 if 'painterBands' in m else .9)
+# The combined exact printer supports exclude another 0.003133 of the source canvas.
+# Preserve the original stationarity gate minus only that declared area.
+min_fraction=.868 if m.get('printer') and m.get('loungeSeats') else (.87 if 'painterBands' in m else .9)
+assert data['stationaryPixelFraction']>min_fraction
 assert data['stationaryMeanRGB']<.2 and data['stationaryOver10Fraction']<.005,data
 (p/'static-fidelity.json').write_text(json.dumps(data,indent=2)+'\n')
 print(json.dumps(data,indent=2))

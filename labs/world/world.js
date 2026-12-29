@@ -10,6 +10,7 @@ import { painterSlots, migratedEffectBounds, paintInBox } from "./painter-slots.
 import { paintWaterfallCrest } from "../../src/rooms/pond/waterfall-visual.js";
 import {paintWiiProps} from "./wii-props.js";
 import {createLoungeSeatTargets,paintCushionContact} from "./lounge-seats.js";
+import {createWorldPrinter} from "./printer.js";
 import {createWorldLoungeMedia} from "./lounge-media.js";
 import {spriteHit} from "./sprite-hit.js";
 import { createLoungeCat, petGeometry, paintPetArm, paintPetGlove } from "./lounge-cat.js";
@@ -46,6 +47,7 @@ const paths = {
   streaks: asset + "prepared-waterfall/waterfall-streaks.png",
   headings: "player-headings.webp",
 };
+const printerMask=map.printer?fetch("printer-hit.bin").then(async r=>{if(!r.ok)throw Error("Printer hit mask unavailable");const a=new Uint8Array(await r.arrayBuffer());if(a.length!==map.printerMask.size[0]*map.printerMask.size[1])throw Error("Printer hit mask size");return a;}):null;
 const mediaMask=map.media?Promise.all(Object.entries(map.mediaMasks).map(async([n,m])=>{
  const r=await fetch(n+"-hit.bin");if(!r.ok)throw Error("Media mask unavailable");
  const a=new Uint8Array(await r.arrayBuffer());if(a.length!==m.size[0]*m.size[1])throw Error("Media mask size");return [n,a];
@@ -155,6 +157,8 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const nativeMediaMasks=mediaMask?Object.fromEntries(await mediaMask):null;
 const media=nativeMediaMasks?createWorldLoungeMedia(ctx,map,nativeMediaMasks,reducedMotion,{fixed}):null;
 if(media)stats.mediaState=media.snapshot;
+const printer=printerMask?createWorldPrinter(ctx,map,await printerMask,reducedMotion,{fixed}):null;
+if(printer)stats.printerState=printer.snapshot;
 const heading = createPlayerHeading();
 const playWii=point=>{
  if(cat.startWii(point,heading.angle,clock.time,reducedMotion.matches))media.wakeWii();
@@ -184,6 +188,7 @@ function resize() {
   ui?.resize();
   media?.resize(left,top,unit);
   loungeSeats?.resize(left,top,unit);
+  printer?.resize(left,top,unit);
   if(catButton){
     const [x,y,w,h]=map.boxes.cat;
     Object.assign(catButton.style,{left:(left+x*unit)+"px",top:(top+y*unit)+"px",width:w*unit+"px",height:h*unit+"px"});
@@ -209,7 +214,7 @@ function scatter() {
 canvas.onpointerdown = (e) => {
   pointer(e);
   const [x, y] = player;
-  if(media?.action(x,y,unit))return;
+  if(media?.action(x,y,unit)||printer?.action(x,y,unit))return;
   if(cat){
     if(spriteHit(catHit,map.catSprite.size,map.boxes.cat,[x,y],unit)){
       cat.sit(player,heading.angle,clock.time,reducedMotion.matches);return;
@@ -480,6 +485,8 @@ function render(t, dt) {
       if(slot.plate)layer(slot.plate);
       else if(slot.effect==="water-crest"){
         paintInBox(ctx,map.boxes[slot.effect],240,140,()=>paintWaterfallCrest(ctx,reducedMotion.matches?0:t));
+      }else if(slot.effect==="printer"){
+        printer.paint(t);
       }else if(slot.effect==="mountain-screen"){
         media.paint(t);
       }else if(slot.effect==="beanbag"){

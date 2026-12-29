@@ -4,13 +4,14 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import artifact, server_for
 from native_device_gate import QUERY, READY
-from world_painter_slots import partition, EFFECTS, POND_EFFECTS, ANIMAL_EFFECTS, CAT_EFFECTS, MEDIA_EFFECTS, SEAT_EFFECTS
+from world_painter_slots import partition, EFFECTS, POND_EFFECTS, ANIMAL_EFFECTS, CAT_EFFECTS, MEDIA_EFFECTS, SEAT_EFFECTS, PRINTER_EFFECTS
 
 parser = argparse.ArgumentParser()
 parser.add_argument("root", type=Path)
 parser.add_argument("--effects", action="store_true", help="Separate authored water crest and cat sleep marks")
 parser.add_argument("--ui",action="store_true",help="Enable the original Daily Dive overlay in the staged world")
 parser.add_argument("--seats", action="store_true", help="Extract native beanbag and seat hit masks")
+parser.add_argument("--printer", action="store_true", help="Separate the native printer effect from the baked workshop body")
 parser.add_argument("--media", action="store_true", help="Separate the native fireside display")
 parser.add_argument("--cat", action="store_true", help="Separate the native sleeping cat body and seating")
 parser.add_argument("--animals", action="store_true", help="Separate frog, turtle and their flight/pose motion")
@@ -22,6 +23,8 @@ assert artifact(root)["revision"] == "66848c480d9c"
 out = args.out
 if args.seats and not (args.cat and args.media):
     parser.error("--seats requires --cat and --media")
+if args.printer and not args.effects:
+    parser.error("--printer requires --effects")
 if args.media and not args.effects:
     parser.error("--media requires --effects")
 if args.cat and not args.effects:
@@ -66,7 +69,7 @@ with sync_playwright() as pw:
  return {boxes,step:+document.querySelector('#layered-blossom-tree').dataset.swayFrame,tree:[...s.querySelectorAll('[data-band=tree]')].map(e=>e.tagName),layers:[]}}"""
     )
     if args.effects:
-        effects={**EFFECTS, **(POND_EFFECTS if args.pond else {}), **(ANIMAL_EFFECTS if args.animals else {}), **(CAT_EFFECTS if args.cat else {}), **(MEDIA_EFFECTS if args.media else {}), **(SEAT_EFFECTS if args.seats else {})}
+        effects={**EFFECTS, **(POND_EFFECTS if args.pond else {}), **(ANIMAL_EFFECTS if args.animals else {}), **(CAT_EFFECTS if args.cat else {}), **(MEDIA_EFFECTS if args.media else {}), **(SEAT_EFFECTS if args.seats else {}), **(PRINTER_EFFECTS if args.printer else {})}
         rows = p.evaluate("""flags=>{
  const flights=[...(flags.pond?['layered-pond-flight']:[]),...(flags.animals?['layered-pond-frog-flight']:[])].map(id=>document.getElementById(id));
  const hidden=new Map(flights.map(e=>[e,e.hidden]));
@@ -106,6 +109,7 @@ with sync_playwright() as pw:
             bands["house"].insert(i+1,{"effect":"frog-splash"})
             data["boxes"]["frog-splash"]=data["boxes"]["frog-flight"]
         data["loungeSeats"] = args.seats
+        data["printer"] = args.printer
         data["media"] = args.media
         data["cat"] = args.cat
         data["animals"] = args.animals
@@ -231,6 +235,25 @@ with sync_playwright() as pw:
                 (out/"beanbag.png").write_bytes(raw)
                 data["beanbagSprite"]={"sha256":hashlib.sha256(raw).hexdigest(),"size":list(im.size)}
 
+    if args.printer:
+        source=Path("assets/layered/workshop-static-effects/body-lab-core.webp")
+        assert hashlib.sha256(source.read_bytes()).hexdigest()=="fe501c830af20ea4bdba3ee0cf558b2e4d51b4c33ff850ce6b69cabc5e5a9597"
+        im=Image.open(source).convert("RGBA");assert im.size==(81,105)
+        mask=bytes(int(a>70) for a in im.getchannel("A").getdata())
+        assert 0<sum(mask)<len(mask)
+        (out/"printer-hit.bin").write_bytes(mask)
+        data["printerMask"]={"size":list(im.size),"sha256":hashlib.sha256(mask).hexdigest()}
+        l,t,w,h=data["boxes"]["printer"]
+        # Exact analytic support from the existing workshop effect bounds.
+        support=[(352,110,52,47),(360,159,37,11),(397,185,4,4)]
+        data["printerDamage"]=[[l+(x-340)*w/106-3,t+(y-69)*h/148-3,a*w/106+6,b*h/148+6] for x,y,a,b in support]
+        # The original foreground-correction art is transparent at these
+        # supports; therefore no foreground patch or additional layer needed.
+        front=Image.open("assets/layered/workshop-static-effects/foreground-lab-core.webp").convert("RGBA")
+        for x,y,a,height in support:
+            q=(975+(x-340)*81/106,577+(y-69)*105/148)
+            rect=(int((q[0]-973)*3),int((q[1]-576)*3),int((q[0]-973+a*81/106)*3+1),int((q[1]-576+height*105/148)*3+1))
+            assert front.crop(rect).getchannel("A").getbbox() is None,rect
     (out / "world.json").write_text(json.dumps(data, indent=2))
     b.close()
 server.shutdown()
