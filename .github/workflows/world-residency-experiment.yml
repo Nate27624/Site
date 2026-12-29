@@ -1,0 +1,72 @@
+name: Long-park texture release experiment - memory and instant revisit
+on:
+  push:
+    branches: [performance/world-residency-experiment]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52514496458
+          name: world-qualification-stage-1
+          github-token: ${{ github.token }}
+          path: _capture
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          python -m pip install psutil==7.0.0
+          npm ci --ignore-scripts
+          node tests/world-texture-residency.mjs
+          (cd _capture && sha256sum -c stage.sha256)
+          node_modules/.bin/esbuild labs/world/world.js --bundle --format=esm --outfile=_capture/stage/test/world.js
+          cp labs/world/index.html _capture/stage/test/index.html
+          python -m http.server 8765 --bind 127.0.0.1 --directory _capture/stage > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import urllib.request,time
+          for _ in range(40):
+              try:urllib.request.urlopen('http://127.0.0.1:8765/test/',timeout=2).close();break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError('server not ready')
+          PY
+          # Same bundle, all original art and exact viewport; only opt-in
+          # long-park texture residency varies. ABBA fresh profiles.
+          for label in original-1 merged-1 merged-2 original-2; do
+            kind=${label%%-*};query=""
+            if [ "$kind" = merged ]; then query="?evict-textures"; fi
+            mkdir -p "_results/$label"
+            if [ "${{ runner.os }}" = Linux ]; then
+              REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 REALM_BROWSER_MEMORY=1 REALM_RESIDENCY_TEST=1 xvfb-run -a node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/test/$query" "_results/$label/ten-tabs.json"
+            else
+              REALM_BROWSER_MEMORY=1 REALM_RESIDENCY_TEST=1 node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/test/$query" "_results/$label/ten-tabs.json"
+            fi
+          done
+          python tools/world_residency_summary.py _results _results/residency-summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-residency-experiment-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error

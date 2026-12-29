@@ -1,3 +1,4 @@
+import {createTextureResidency} from "./texture-residency.js";
 import {plateSubrects,dirtyIntersects} from "./plate-subrect.js";
 import {deskCell,deskFrame,deskCompactDraw} from "./desk-atlas.js";
 import {createDeskMotion} from "./desk-motion.js";
@@ -489,6 +490,7 @@ function pondPetals(t) {
   ctx.restore();
 }
 function render(t, dt) {
+  if(textureStore&&!textureStore.ready)return;
   if (player && keys.size) {
     const before=player;
     player = [
@@ -764,20 +766,45 @@ function tick(ms) {
   render(t, t - prev);
   raf = requestAnimationFrame(tick);
 }
+// Optional experiment only; default behavior remains the proven parked backing.
+const textureStore=params.has("evict-textures")&&!fixed&&typeof createImageBitmap==="function"?createTextureResidency({
+ images:sprites,paths,copyFrame:()=>createImageBitmap(canvas)
+}):null;
+let textureWait=null,restoreAttempts=0;
+if(textureStore)stats.textureResidency=()=>({...textureStore.metrics,residentPixels:textureStore.ready?stats.pixels:0});
 function start() {
   cancelAnimationFrame(raf);
   if (document.hidden) {
     if(!stats.parked)stats.suspends++;
+    textureStore?.hide(canvas.width>1);
     stats.parked=true;
-    // Release the large presentation backing, retaining decoded artwork and game state.
     canvas.width=canvas.height=1;
     stats.backingPixels=1;
     keys.clear();
     return;
   }
+  const pending=textureStore?.show();
+  if(pending){
+    if(canvas.width<=1)resize();
+    const snapshot=textureStore.snapshot;
+    if(snapshot){ctx.resetTransform();ctx.drawImage(snapshot,0,0,canvas.width,canvas.height);}
+    canvas.dataset.resuming="";
+    if(!textureWait){
+      textureWait=pending;
+      pending.then(ok=>{
+        textureWait=null;
+        if(ok){restoreAttempts=0;if(!document.hidden)start();}
+        else if(!document.hidden&&restoreAttempts++<1)setTimeout(start,100);
+      });
+    }
+    return;
+  }
   if(stats.parked||canvas.width<=1){stats.parked=false;resize();}
   clock.resetLast(performance.now());
   full = true;
+  // First actual frame replaces the frozen snapshot before release.
+  if(textureStore?.snapshot){render(clock.time,0);textureStore.releaseSnapshot();}
+  delete canvas.dataset.resuming;
   if (fixed) render(0, 0);
   else raf = requestAnimationFrame(tick);
 }
