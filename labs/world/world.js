@@ -6,7 +6,7 @@ import { frontGap } from "../../src/engine/core/scene-space.js";
 import { createSceneGeometry } from "../../src/engine/scene/placement-data.js";
 import { createPlayerHeading, drawHeading, playerBounds } from "./player-atlas.js";
 import { waitUntilVisible } from "./tab-lifecycle.js";
-import {fixedMotionDamage,intersectsDamage,unionArea} from "./damage-bounds.js";
+import {intersectsDamage,unionArea} from "./damage-bounds.js";
 import { painterSlots, migratedEffectBounds, paintInBox } from "./painter-slots.js";
 import { paintWaterfallCrest } from "../../src/rooms/pond/waterfall-visual.js";
 import {createWorldLoungeMedia} from "./lounge-media.js";
@@ -37,7 +37,8 @@ const [map, branches] = await Promise.all([
 ]);
 const painter = painterSlots(map);
 const broadDamage=params.has("broad-damage");
-const fixedDamage=broadDamage?[[10,310,280,520],[520,150,90,100]]:fixedMotionDamage(map);
+// Keep the original clip coverage. Test culling independently of the localized clip experiment.
+const fixedDamage=[[10,310,280,520],[520,150,90,100]];
 const fixedArea=unionArea(fixedDamage);
 const sprites = {},
   rects = {};

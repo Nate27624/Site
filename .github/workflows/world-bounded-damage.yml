@@ -1,4 +1,4 @@
-name: World localized motion damage and static plate culling
+name: World static plate culling - matched existing clip
 on:
   workflow_dispatch:
   push:

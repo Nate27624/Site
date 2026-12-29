@@ -17,7 +17,7 @@ try:
     window.advanceFrames=n=>{stamp??=performance.now()+1000;for(let i=0;i<n;i++){cb(stamp);stamp+=100;}}""")
     q.goto(f'http://127.0.0.1:{s.server_port}/test/'+mode);q.wait_for_selector('canvas[data-ready]');q.evaluate('advanceFrames(1)');pages.append(q)
    a,broad=([q.evaluate('world.fixedDamageArea') for q in pages[:2]])
-   assert a<broad*.8,(a,broad)
+   assert a==broad,(a,broad)
    for n,(x,y) in [(1,(.08,.51)),(10,(.2,.45)),(13,(.87,.63)),(25,(.58,.74)),(31,(.12,.56)),(45,(.8,.15))]:
     images=[]
     for q in pages:
@@ -32,7 +32,7 @@ try:
     print(w,h,row,flush=True)
     # Narrowing must stay within five RGB levels of the previous plan and
     # cannot increase its worst full-raster error beyond the existing baseline.
-    assert peaks[0]<=5 and peaks[1]<=max(5,peaks[2]),(w,h,n,row)
+    assert peaks[0]<=1 and peaks[1]<=max(5,peaks[2]),(w,h,n,row)
     samples.append(row)
    skipped=pages[0].evaluate('world.skippedPlates')
    assert skipped>0 and pages[1].evaluate('world.skippedPlates')==0
