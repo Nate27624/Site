@@ -8,6 +8,7 @@ import { createPlayerHeading, drawHeading, playerBounds } from "./player-atlas.j
 import { waitUntilVisible } from "./tab-lifecycle.js";
 import { painterSlots, migratedEffectBounds, paintInBox } from "./painter-slots.js";
 import { paintWaterfallCrest } from "../../src/rooms/pond/waterfall-visual.js";
+import {createWorldMailbox} from "./mailbox.js";
 import {createLoungeSeatTargets,paintCushionContact} from "./lounge-seats.js";
 import {createWorldLoungeMedia} from "./lounge-media.js";
 import {spriteHit} from "./sprite-hit.js";
@@ -45,6 +46,10 @@ const paths = {
   streaks: asset + "prepared-waterfall/waterfall-streaks.png",
   headings: "player-headings.webp",
 };
+const mailMask=map.mailbox?Promise.all(Object.entries(map.mailMasks).map(async([n,m])=>{
+ const r=await fetch(n+"-hit.bin");if(!r.ok)throw Error("Mailbox mask unavailable");
+ const a=new Uint8Array(await r.arrayBuffer());if(a.length!==m.size[0]*m.size[1])throw Error("Mailbox mask size");return [n,a];
+})):null;
 const mediaMask=map.media?Promise.all(Object.entries(map.mediaMasks).map(async([n,m])=>{
  const r=await fetch(n+"-hit.bin");if(!r.ok)throw Error("Media mask unavailable");
  const a=new Uint8Array(await r.arrayBuffer());if(a.length!==m.size[0]*m.size[1])throw Error("Media mask size");return [n,a];
@@ -56,6 +61,7 @@ const pondAssets=map.pond?Promise.all([
 ]):null;
 if(map.cat)Object.assign(paths,{cat:"cat.png",seated:"player-seated.webp"});
 if(map.loungeSeats)paths.beanbag="beanbag.png";
+if(map.mailbox)Object.assign(paths,{mailbox:"mailbox.png","mail-door":"mail-door.png"});
 if(map.animals)Object.assign(paths,{frogRock:"frog-rock.png",frogPerched:"frog-perched.png",turtleBank:"turtle-bank.png",turtlePosed:"turtle-posed.png"});
 if(map.pond){
   paths.lilies="pond/lilies.png";
@@ -159,7 +165,9 @@ const loungeSeats=map.loungeSeats&&!fixed?createLoungeSeatTargets(map,nativeMedi
 if(map.loungeSeats)stats.seatState=()=>({pose:structuredClone(petPose),bagScale:cat.bagScale(stats.time)});
 let prevBag=[1,1];
 const frameQueue=createWorldFrameQueue();
-let ui=null,menuOpen=false,lastMouse=null,catButton=null;
+let ui=null,menuOpen=false,lastMouse=null,catButton=null,mailOpen=false,priorMailActive=false;
+const mailbox=mailMask?createWorldMailbox(ctx,map,sprites,Object.fromEntries(await mailMask),reducedMotion,{fixed,clock:()=>clock.time,open:()=>{mailOpen=true;cat?.leave();keys.clear();},close:()=>{mailOpen=false;}}):null;
+if(mailbox)stats.mailboxState=mailbox.snapshot;
 function resize() {
   if(document.hidden)return;
   const density = Math.min(
@@ -179,13 +187,14 @@ function resize() {
   ui?.resize();
   media?.resize(left,top,unit);
   loungeSeats?.resize(left,top,unit);
+  mailbox?.resize(left,top,unit);
   if(catButton){
     const [x,y,w,h]=map.boxes.cat;
     Object.assign(catButton.style,{left:(left+x*unit)+"px",top:(top+y*unit)+"px",width:w*unit+"px",height:h*unit+"px"});
   }
 }
 function pointer(e) {
-  if(menuOpen)return;
+  if(menuOpen||mailOpen)return;
   if(map.ui){lastMouse={x:e.clientX,y:e.clientY};if(e.pointerType==="mouse")document.documentElement.classList.add("realm-mouse");}
   const next = [(e.clientX - left) / unit, (e.clientY - top) / unit];
   if(player)heading.steer(next[0]-player[0],next[1]-player[1]);
@@ -195,16 +204,17 @@ function pointer(e) {
 }
 canvas.onpointermove = pointer;
 canvas.onpointerleave = (e) => {
-  if(!menuOpen&&!ui?.contains(e?.relatedTarget))player = null;
+  if(!menuOpen&&!mailOpen&&!ui?.contains(e?.relatedTarget))player = null;
 };
 function scatter() {
   burst = clock.time;
   stats.hits++;
 }
 canvas.onpointerdown = (e) => {
+  if(menuOpen||mailOpen)return;
   pointer(e);
   const [x, y] = player;
-  if(media?.action(x,y,unit))return;
+  if(media?.action(x,y,unit)||mailbox?.action(x,y,unit))return;
   if(cat){
     if(spriteHit(catHit,map.catSprite.size,map.boxes.cat,[x,y],unit)){
       cat.sit(player,heading.angle,clock.time,reducedMotion.matches);return;
@@ -238,7 +248,7 @@ canvas.onpointerdown = (e) => {
     scatter();
 };
 onkeydown = (e) => {
-  if(menuOpen)return;
+  if(menuOpen||mailOpen)return;
   if (e.code === "Space" && !e.repeat) scatter();
   if(e.key==="Escape"&&cat){cat.leave();return;}
   if (e.key.startsWith("Arrow")) {
@@ -403,6 +413,7 @@ function render(t, dt) {
   const catLayer=petPose&&petPose.seatKind==="sofa"&&(petPose.kind==="petting"||petPose.kind==="seated"||petPose.kind==="landing"&&petPose.seated);
   const bagLayer=map.loungeSeats&&petPose?.seatKind==="beanbag"&&petPose.seated;
   const bagScale=map.loungeSeats?cat.bagScale(t):[1,1];
+  const mailActive=mailbox?.active(t)??false;
   const bagDamage=map.loungeSeats&&(bagScale.some(v=>v!==1)||prevBag.some(v=>v!==1))?map.boxes.beanbag:null;
   const visiblePlayer=petPose?.point??player;
   stats.depth = visiblePlayer ? behind(visiblePlayer) : "front";
@@ -431,6 +442,7 @@ function render(t, dt) {
       [520, 150, 90, 100],
       ...migratedEffectBounds(map),
       ...actorDamage,
+      ...(mailActive||priorMailActive?[map.mailDamage]:[]),
       ...(bagDamage?[[bagDamage[0]-9,bagDamage[1]-6,bagDamage[2]+18,bagDamage[3]+12]]:[]),
       ...[previousPet?.seatPoint,petPose?.seatPoint].filter(Boolean).map(([x,y])=>[x-34,y-25,68,42]),
       ...[priorFlightDirty,flightDirty,priorAnimalFlight,animalFlight].filter(Boolean),
@@ -472,6 +484,8 @@ function render(t, dt) {
       if(slot.plate)layer(slot.plate);
       else if(slot.effect==="water-crest"){
         paintInBox(ctx,map.boxes[slot.effect],240,140,()=>paintWaterfallCrest(ctx,reducedMotion.matches?0:t));
+      }else if(["mailbox","mail-door","mail-flag","mail-letter"].includes(slot.effect)){
+        mailbox.paint(slot.effect,t);
       }else if(slot.effect==="mountain-screen"){
         media.paint(t);
       }else if(slot.effect==="beanbag"){
@@ -551,6 +565,7 @@ function render(t, dt) {
   previous = player;
   previousPet=petPose?{point:petPose.point,kind:petPose.kind,seatPoint:petPose.seatPoint}:null;
   prevBag=bagScale;
+  priorMailActive=mailActive;
   priorFlightDirty=flightDirty;
   priorAnimalFlight=animalFlight;
   stats.frames++;
