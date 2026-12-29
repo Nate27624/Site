@@ -29,15 +29,15 @@ export function createWorldPondPainter({orange,blue,lilies}){
    if(f<.6)oval(g,x+4*f,y-6*f,.82,1.05,'rgba(225,255,240,'+(.58*(1-f))+')');
   }
  }
- function surface(g,t,poses,state){
+ function surface(g,t,poses,state,still=false){
   g.save();g.translate(-75,-665);g.lineJoin='round';g.lineCap='round';
   g.clip(waterShape);g.clip(rim,'evenodd');
-  forEachPondGlint(t,(x,y,xx,yy,alpha)=>{
+  forEachPondGlint(still?0:t,(x,y,xx,yy,alpha)=>{
    g.beginPath();g.moveTo(x,y);g.lineTo(xx,yy);
    g.strokeStyle='rgba(155,247,255,'+alpha+')';g.lineWidth=1;g.stroke();
   });
   poses.forEach((pose,i)=>paintKoi(g,fish[i],pose));
-  forEachPondRing(t,(x,y,rx,ry,alpha)=>oval(g,x,y,rx,ry,null,'rgba(143,228,234,'+alpha+')',1));
+  forEachPondRing(still?0:t,(x,y,rx,ry,alpha)=>oval(g,x,y,rx,ry,null,'rgba(143,228,234,'+alpha+')',1));
   feed(g,t,state,false);
   g.drawImage(lilies,160,666);
   g.restore();

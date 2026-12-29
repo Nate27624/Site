@@ -1,0 +1,130 @@
+name: Single-canvas pond integration and device study
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/world-pond-integrated]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52453175619
+          name: pond-fidelity-ubuntu-latest-1
+          github-token: ${{ github.token }}
+          path: _pond
+      - run: |
+          set -eo pipefail
+          mkdir -p _validation
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends inkscape
+          npm ci --ignore-scripts
+          (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          r=Path('reference-site'); x=json.loads((r/'build-info.json').read_text())
+          assert x['revision']=='66848c480d9c',x
+          assert hashlib.sha256((r/x['main']).read_bytes()).hexdigest()=='0401ca1f30390f5bb2726618bea477d0721f99324eb4b4c9ee97f50a15864c4d'
+          assert hashlib.sha256((r/x['style']).read_bytes()).hexdigest()=='b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969'
+          PY
+          python tools/bake_world_player.py
+          python tools/world_bake.py reference-site --effects --pond --out _validation/plates 2>&1 | tee _validation/capture.log
+          python tools/world_static_fidelity.py --plates _validation/plates | tee _validation/fidelity.log
+          python tools/stage_world.py _validation/stage --plates _validation/plates --pond-assets _pond/browser-native-pond
+          node --check _validation/stage/test/world.js
+          (
+            cd _validation
+            find stage -type f -print0 | sort -z | xargs -0 sha256sum > stage.sha256
+          )
+          node tests/world-painter-slots.mjs
+          python tests/test_world_painter_slots.py
+          node tests/world-entry-lifecycle.mjs
+          WORLD_SLOT_FIXTURE=1 node tests/world-entry-lifecycle.mjs
+          WORLD_POND_FIXTURE=1 node tests/world-entry-lifecycle.mjs
+          cp _validation/plates/{world.json,foreground.webp} labs/world/
+          python tools/world_replay.py _validation/stage
+          cp labs/world/replay.json _validation/
+          python tools/world_pond_replay.py _validation/stage _validation/pond-replay.json
+          python tools/world_visual.py reference-site _validation/stage
+          cp labs/world/visual.json _validation/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-pond-capture-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: error
+  hosted:
+    needs: capture
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: world-pond-capture-${{ github.run_attempt }}
+          path: _capture
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          python - <<'PY'
+          from pathlib import Path
+          from hashlib import sha256
+          p=Path('_capture')
+          for line in (p/'stage.sha256').read_text().splitlines():
+              h,n=line.split('  ',1)
+              assert sha256((p/n).read_bytes()).hexdigest()==h,n
+          PY
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
+          python tools/world_gate.py reference-site _capture/stage 2>&1 | tee _results/hosted.log
+          cp labs/world/pacing.json _results/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-pond-hosted-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error

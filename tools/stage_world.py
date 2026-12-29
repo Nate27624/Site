@@ -1,22 +1,37 @@
 """Build only the isolated local test route in a new directory."""
 
-import argparse, json, shutil, subprocess, sys
+import argparse, hashlib, json, shutil, subprocess, sys
 from pathlib import Path
 
 parser=argparse.ArgumentParser()
 parser.add_argument("output",type=Path)
 parser.add_argument("--plates",type=Path,default=Path("labs/world"))
+parser.add_argument("--pond-assets",type=Path)
 args=parser.parse_args()
 root=args.output
 root.mkdir(exist_ok=False)
 out = root / "test"
 out.mkdir()
 src = Path("labs/world")
+manifest = json.loads((args.plates / "world.json").read_text())
+if manifest.get("pond"):
+    if args.pond_assets is None:raise ValueError("Missing verified pond assets")
+    source=args.pond_assets
+    meta=json.loads((source/"pond.json").read_text())
+    target=out/"pond"
+    target.mkdir()
+    expected={name+".png":data["sha256"] for name,data in meta["images"].items()}
+    expected["water-hit.bin"]=meta["mask"]["sha256"]
+    assert set(expected)=={"orange.png","blue.png","lilies.png","water-hit.bin"}
+    for name,digest in expected.items():
+        assert hashlib.sha256((source/name).read_bytes()).hexdigest()==digest,name
+        shutil.copy2(source/name,target/name)
+    shutil.copy2(source/"pond.json",target/"pond.json")
 for name in [
     "index.html",
     "world.json",
     "player-headings.webp",
-    *[l[0] + ".webp" for l in json.loads((args.plates / "world.json").read_text())["layers"]],
+    *[l[0] + ".webp" for l in manifest["layers"]],
 ]:
     shutil.copy2((src if name in {"index.html","player-headings.webp"} else args.plates) / name, out / name)
 for file in [

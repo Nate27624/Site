@@ -1,12 +1,13 @@
 const bands = ["base", "pond", "house", "sofa", "table", "rails"];
-const effects = new Set(["water-crest","cat-dreams"]);
+const effectsFor = map => new Set(["water-crest","cat-dreams",...(map.pond?["pond-surface","pond-flight"]:[])]);
 
 // The default committed bake predates the migrating effects. New bakes must
 // declare both the plate splits and effect insertion points together.
 export function painterSlots(map){
+  if(map.pond&&!map.painterBands)throw new Error("Pond requires exclusive painter slots");
   if(!map.painterBands)return Object.fromEntries(bands.map(name=>[name,[{plate:name}]]));
   const names=new Set(map.layers.map(l=>l[0]).filter(n=>n!=="player"));
-  const unseen=new Set(effects);
+  const unseen=effectsFor(map);
   if(Object.keys(map.painterBands).length!==bands.length)throw new Error("Incomplete painter bands");
   for(const band of bands){
     const slots=map.painterBands[band];
@@ -28,7 +29,7 @@ export function painterSlots(map){
 }
 
 export function migratedEffectBounds(map){
-  return map.painterBands?[...effects].map(id=>map.boxes[id]):[];
+  return map.painterBands?[...effectsFor(map)].filter(id=>id!=="pond-flight").map(id=>map.boxes[id]):[];
 }
 
 // Map an authored source rectangle into a game-world box. The clip preserves

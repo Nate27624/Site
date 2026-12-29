@@ -4,16 +4,19 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import artifact, server_for
 from native_device_gate import QUERY, READY
-from world_painter_slots import partition, EFFECTS
+from world_painter_slots import partition, EFFECTS, POND_EFFECTS
 
 parser = argparse.ArgumentParser()
 parser.add_argument("root", type=Path)
 parser.add_argument("--effects", action="store_true", help="Separate authored water crest and cat sleep marks")
+parser.add_argument("--pond", action="store_true", help="Also extract the independent living pond and flight planes")
 parser.add_argument("--out", type=Path, default=Path("labs/world"))
 args = parser.parse_args()
 root = args.root.resolve()
 assert artifact(root)["revision"] == "66848c480d9c"
 out = args.out
+if args.pond and not args.effects:
+    parser.error("--pond requires --effects")
 if args.effects:
     if out.resolve() == Path("labs/world").resolve():
         raise ValueError("Effects migration must write to an isolated --out directory")
@@ -50,28 +53,37 @@ with sync_playwright() as pw:
  return {boxes,step:+document.querySelector('#layered-blossom-tree').dataset.swayFrame,tree:[...s.querySelectorAll('[data-band=tree]')].map(e=>e.tagName),layers:[]}}"""
     )
     if args.effects:
-        rows = p.evaluate("""()=>{
+        effects={**EFFECTS, **(POND_EFFECTS if args.pond else {})}
+        rows = p.evaluate("""pond=>{
+ const flight=pond?document.querySelector('#layered-pond-flight'):null;
+ const hidden=flight?.hidden;
+ if(flight)flight.hidden=false;
+ try{
+
  const s=document.querySelector('#layered-stage'),r=s.getBoundingClientRect();
  return [...s.children].map((e,order)=>{
  const cs=getComputedStyle(e),q=e.getBoundingClientRect(),m=new DOMMatrixReadOnly(cs.transform==='none'?undefined:cs.transform);
  return {id:e.id,band:e.dataset.band,z:+cs.zIndex||0,order,
  box:[q.x-r.x,q.y-r.y,q.width,q.height],
  visible:!e.hidden&&cs.display!=='none'&&cs.visibility==='visible',
+ originallyHidden:e===flight?hidden:!!e.hidden,
  axisAligned:m.is2D&&m.a>0&&m.d>0&&Math.abs(m.b)<.0001&&Math.abs(m.c)<.0001};
  });
- }""")
-        bands, tags = partition(rows)
+ }finally{if(flight)flight.hidden=hidden;}
+ }""", args.pond)
+        bands, tags = partition(rows,effects)
         for row in rows:
-            if row["id"] not in EFFECTS:
+            if row["id"] not in effects:
                 continue
             if not row["visible"] or not row["axisAligned"] or min(row["box"][2:]) <= 0:
                 raise ValueError("Unsupported live effect geometry: "+str(row))
-            data["boxes"][EFFECTS[row["id"]]] = row["box"]
+            data["boxes"][effects[row["id"]]] = row["box"]
         p.evaluate("""tags=>[...document.querySelector('#layered-stage').children].forEach((e,i)=>{
  if(Object.hasOwn(tags,i))e.dataset.band=tags[i];
  })""",{str(key):value for key,value in tags.items()})
+        data["pond"] = args.pond
         data["painterBands"] = bands
-        data["effectSources"] = [row for row in rows if row["id"] in EFFECTS]
+        data["effectSources"] = [row for row in rows if row["id"] in effects]
         data["captureMembers"] = [
             {"id": row["id"], "z": row["z"], "order": row["order"],
              "originalBand": row["band"], "capture": tags[row["order"]]}

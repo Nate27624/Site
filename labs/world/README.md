@@ -212,3 +212,21 @@ the native decoded browser map, including alpha threshold boundaries,
 before claiming interaction parity. The player hand/toss and frog/turtle
 remain separate subsequent migrations. The old web runtime is untouched
 except for the geometry helper refactor on the isolated development branch.
+
+## Living pond integration candidate
+
+The optional `--pond` capture splits the native pond-surface and hidden
+food-flight layers from the bank and waterfall body, preserving painter
+order. The world loads the browser-authored exact PNG crops and the
+verified water mask only on the first visible boot, feeds from actual
+pointer coordinates, and paints fish, glints, rings, lilies and food on
+the existing presentation context. The previous and current flight
+bounds are included in damage; the flight plane is not allocated or
+painted at idle. The same simulation state is retained while hidden.
+Only activate this mode from an independently captured, checked manifest.
+
+`tools/world_pond_replay.py` checks real Chrome trusted feeding, consumption,
+same simulated state and maximum RGB error versus full redraw across
+two viewports. CI on performance/world-pond-integrated stages the exact
+verified art artifact and immutable legacy reference. The player hand
+toss and frog/turtle are not yet restored. This candidate is not public.

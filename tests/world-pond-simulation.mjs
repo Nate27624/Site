@@ -41,5 +41,5 @@ const quiet=createWorldPond(mask,box);
 assert(quiet.feed(...point,0,{still:true}));
 assert.deepEqual(quiet.snapshot(0).bites,[3,2]);
 assert.equal(quiet.snapshot(0).quiet.length,2);
-quiet.update(1.5);assert.equal(quiet.snapshot(1.5).quiet.length,0);
+const still0=quiet.update(0,{still:true});assert.deepEqual(quiet.update(1.5,{still:true}),still0);assert.equal(quiet.snapshot(1.5).quiet.length,0);
 console.log('Pond simulation: real routes, bounded movement, feeding, linger, quiet result passed',{ate,linger,maxStep,point,sourceMask:!!path});

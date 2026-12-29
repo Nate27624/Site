@@ -9,6 +9,9 @@ import { waitUntilVisible } from "./tab-lifecycle.js";
 import { painterSlots, migratedEffectBounds, paintInBox } from "./painter-slots.js";
 import { paintWaterfallCrest } from "../../src/rooms/pond/waterfall-visual.js";
 import { drawCatSleepMarks } from "../../src/rooms/lounge/cat-sleep.js";
+import { createWorldPond } from "./pond-simulation.js";
+import { createWorldPondPainter } from "./pond-painter.js";
+import { pondFlightBounds } from "../../src/rooms/pond/pond-surface-motion.js";
 import { createRoomClock } from "../../src/engine/animation/room-clock.js";
 const canvas = document.querySelector("canvas"),
   params = new URLSearchParams(location.search);
@@ -32,6 +35,11 @@ const paths = {
   streaks: asset + "prepared-waterfall/waterfall-streaks.png",
   headings: "player-headings.webp",
 };
+const pondAssets=map.pond?Promise.all([
+  json("pond/pond.json"),
+  fetch("pond/water-hit.bin").then(r=>{if(!r.ok)throw new Error("Pond hit mask unavailable");return r.arrayBuffer();}),
+]):null;
+if(map.pond)Object.assign(paths,{orange:"pond/orange.png",blue:"pond/blue.png",lilies:"pond/lilies.png"});
 for (const [name, l, t, r, b] of map.layers) {
   paths[name] = name + ".webp";
   rects[name] = [l / 1.5 - 28, t / 1.5 - 53, (r - l) / 1.5, (b - t) / 1.5];
@@ -44,6 +52,12 @@ await Promise.all(
     sprites[name] = image;
   }),
 );
+let pond=null,pondPainter=null,pondPoses=null,flightDirty=null,priorFlightDirty=null;
+if(pondAssets){
+  const [meta,mask]=await pondAssets;
+  pond=createWorldPond(new Uint8Array(mask),meta.mask.bankBox);
+  pondPainter=createWorldPondPainter(sprites);
+}
 const { depthGroups, railPaths } = createSceneGeometry(false);
 const tree = map.boxes["blossom-sway"],
   flow = map.boxes["water-flow"];
@@ -61,6 +75,7 @@ const stats = (window.world = {
   backingPixels: canvas.width*canvas.height,
   pixels: Object.values(sprites).reduce((n, i) => n + i.width * i.height, 0),
 });
+if(pond)stats.pondState=()=>pond.snapshot(clock.time);
 const noop = () => {};
 let lamp,
   lit = -100;
@@ -140,6 +155,11 @@ function scatter() {
 canvas.onpointerdown = (e) => {
   pointer(e);
   const [x, y] = player;
+  if(pond){
+    const [px,py,pw,ph]=map.boxes["pond-flight"];
+    const sx=15+(x-px)*560/pw,sy=605+(y-py)*340/ph;
+    if(pond.feed(sx,sy,clock.time,{still:reducedMotion.matches}))return;
+  }
   const [l, v, w, h] = map.boxes["reading-lamp"],
     [a, b, c, d] = lamp.source;
   if (
@@ -316,6 +336,12 @@ function render(t, dt) {
   stats.draws = 0;
   stats.time = t;
   stats.depth = player ? behind(player) : "front";
+  if(pond){
+    pondPoses=pond.update(t,{still:reducedMotion.matches});
+    const r=pondFlightBounds(pond.paintState.pellets,t);
+    const [x,y,w,h]=map.boxes["pond-flight"];
+    flightDirty=r?[x+r[0]*w/560,y+r[1]*h/340,r[2]*w/560,r[3]*h/340]:null;
+  }
   const sx = canvas.width / innerWidth,
     sy = canvas.height / innerHeight;
   ctx.save();
@@ -325,6 +351,7 @@ function render(t, dt) {
       [10, 310, 280, 520],
       [520, 150, 90, 100],
       ...migratedEffectBounds(map),
+      ...[priorFlightDirty,flightDirty].filter(Boolean),
       ...[previous, player]
         .filter(Boolean)
         .map(playerBounds),
@@ -357,6 +384,10 @@ function render(t, dt) {
         paintInBox(ctx,map.boxes[slot.effect],240,140,()=>paintWaterfallCrest(ctx,reducedMotion.matches?0:t));
       }else if(slot.effect==="cat-dreams"){
         paintInBox(ctx,map.boxes[slot.effect],48,55,()=>drawCatSleepMarks(ctx,t,{still:reducedMotion.matches}));
+      }else if(slot.effect==="pond-surface"){
+        paintInBox(ctx,map.boxes[slot.effect],470,130,()=>pondPainter.surface(ctx,t,pondPoses,pond.paintState,reducedMotion.matches));
+      }else if(slot.effect==="pond-flight"&&flightDirty){
+        paintInBox(ctx,map.boxes[slot.effect],560,340,()=>pondPainter.flight(ctx,t,pond.paintState));
       }
     }
   };
@@ -393,6 +424,7 @@ function render(t, dt) {
   avatar("front");
   ctx.restore();
   previous = player;
+  priorFlightDirty=flightDirty;
   stats.frames++;
   full = false;
 }

@@ -119,10 +119,12 @@ function stepPond(t){
  while(pondNips.length&&t-pondNips[0].t>.62)pondNips.shift();
 }
 
- function update(t){
+ let lastPoses=null;
+ function update(t,{still=false}={}){
   stepPond(t);
   if(t>=quietUntil)pondQuietFeed=[];
-  return [0,1].map(i=>advanceKoi(t,i));
+  if(still)return lastPoses??=[0,1].map(i=>koiPose(0,i,pondRoute(0,i)));
+  return lastPoses=[0,1].map(i=>advanceKoi(t,i));
  }
  function snapshot(t){
   return {feeds:pondToken,bites:[...biteCount],pellets:pondPellets.map(p=>({...p})),nips:pondNips.map(p=>({...p})),
