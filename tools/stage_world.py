@@ -14,6 +14,15 @@ out = root / "test"
 out.mkdir()
 src = Path("labs/world")
 manifest = json.loads((args.plates / "world.json").read_text())
+if manifest.get("cat"):
+    raw=(args.plates/"cat.png").read_bytes()
+    assert hashlib.sha256(raw).hexdigest()==manifest["catSprite"]["sha256"]
+    (out/"cat.png").write_bytes(raw)
+    mask=(args.plates/"cat-hit.bin").read_bytes()
+    assert hashlib.sha256(mask).hexdigest()==manifest["catSprite"]["hitSha256"]
+    assert len(mask)==manifest["catSprite"]["size"][0]*manifest["catSprite"]["size"][1]
+    (out/"cat-hit.bin").write_bytes(mask)
+    shutil.copy2(src/"player-seated.webp",out/"player-seated.webp")
 if manifest.get("animals"):
     assert set(manifest["animalSprites"])=={"frog-perched","frog-rock","turtle-bank","turtle-posed"}
     for name,meta in manifest["animalSprites"].items():

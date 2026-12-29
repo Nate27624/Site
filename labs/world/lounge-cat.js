@@ -1,0 +1,98 @@
+// One clock owns the original cushion seat and petting trajectory. The cat
+// remains in its own nap spot, with a foreground pass for a right-side sitter.
+import {cushionAt} from "../../src/player/interactions/seats.js";
+const clamp=x=>Math.max(0,Math.min(1,x)), smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+const arc=(from,to,p)=>from+(to-from)*p;
+const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+export function createLoungeCat(box){
+  let transition=null,pose=null,seat=null;
+  function sample(t){
+    if(!transition)return pose;
+    const q=transition,k=clamp((t-q.start)/q.duration);
+    if(q.kind==="landing"){
+      const p=smooth(Math.min(k/.69,1));
+      const lift=q.lift*Math.sin(Math.PI*p);
+      const squash=k>=.69?Math.sin((k-.69)/.31*Math.PI):0;
+      pose={point:[arc(q.from[0],q.to[0],p),arc(q.from[1],q.to[1],p)-lift+2.1*squash],
+        heading:q.heading+angleDelta(q.heading,seat.dir)*smooth(k/.72),
+        scale:[1+.065*squash,1-.075*squash],seated:p>=.99,
+        side:seat.side,kind:k===1?"petting":"landing",petAge:Math.max(0,t-q.start-q.duration)};
+      if(k===1){transition=null;pose.point=q.to.slice();pose.heading=seat.dir;pose.scale=[1,1];}
+    }else{
+      const p=smooth((k-.13)/.87),squash=k<.16?Math.sin(Math.PI*k/.16):0;
+      pose={point:[arc(q.from[0],q.to[0],p),arc(q.from[1],q.to[1],p)-23*Math.sin(Math.PI*p)+3*squash],
+        heading:q.heading+angleDelta(q.heading,q.targetHeading)*p,
+        scale:[1+.075*squash-.035*Math.sin(Math.PI*p),1-.09*squash+.055*Math.sin(Math.PI*p)],
+        seated:k<.16,side:seat.side,kind:"departing",petAge:0};
+      if(k===1){transition=null;seat=null;pose=null;}
+    }
+    return pose;
+  }
+  return {
+    // Use the native seat bands, never an invented seat under/above the sofa.
+    sit(point,heading,t,still=false){
+      const before=sample(t);
+      const side=point[0]<box[0]+box[2]/2?"left":"right";
+      if(seat?.side===side&&pose?.kind!=="departing")return false;
+      const place=cushionAt(side==="right"?494:412,side==="right"?385:402);
+      seat={...place,side};
+      const from=before?.point??point,to=[place.x,place.y+4],span=Math.hypot(to[0]-from[0],to[1]-from[1]);
+      if(still){transition=null;pose={point:to,heading:place.dir,scale:[1,1],seated:true,side,kind:"petting",petAge:0};return true;}
+      transition={kind:"landing",start:t,duration:(640+Math.min(220,span*1.05))/1000,
+        from:from.slice(),to,heading:before?.heading??heading,lift:Math.min(22,11+span*.09)};
+      sample(t);return true;
+    },
+    move(point,t,still=false){
+      if(!pose)return;
+      if(transition?.kind==="departing"){transition.to=point.slice();return;}
+      // Small pointer tremors must not immediately dismount a seated player.
+      if(point[0]>=seat.area[0]&&point[0]<=seat.area[2]&&point[1]>=seat.area[1]&&point[1]<=seat.area[3])return;
+      const p=sample(t);if(!p)return;
+      if(still){transition=pose=seat=null;return;}
+      const dx=point[0]-p.point[0],dy=point[1]-p.point[1];
+      transition={kind:"departing",start:t,duration:.52,from:p.point.slice(),to:point.slice(),heading:p.heading,targetHeading:Math.atan2(dy,dx)};
+    },
+    update(t){
+      const p=sample(t);
+      if(p?.kind==="petting")p.petAge=Math.max(0,t-(seat.settledAt??(seat.settledAt=t)));
+      return p;
+    },
+    leave(){transition=pose=seat=null;},
+  };
+}
+
+// Reuse native pet-arm and glove geometry in the world coordinate system.
+const glovePath="M-3.3 1.2Q-3.6-.3-2.3-1.1L-.65-1Q.6-2.4 1.7-2.15Q2.6-2 2.2-.95L3.25-.98Q4.5-.4 3.7.55L3 1Q3.8 1.4 3.05 2.15L1.5 2.7-1.6 2.75Q-3 2.5-3.3 1.2Z";
+const creases="M.2.2L1-.35M.9 1L1.65 .35";
+const heartPath="M0 1.9C-4-.7-2.9-3.4-1.4-2.6Q-.65-2.4 0-1.45Q.75-2.55 1.7-2.55C3.45-2.55 3.55-.35 0 1.9Z";
+export function petGeometry(p,box,still){
+  if(p?.kind!=="petting")return null;
+  const left=p.side==="left",side=left?1:-1,t=p.petAge;
+  const phase=(t%1.08)/1.08,reach=still?1:smooth(t/.315);
+  const brush=smooth(phase/.64)-smooth((phase-.69)/.31),release=smooth((phase-.64)/.10)*(1-smooth((phase-.82)/.18));
+  const turn=p.heading+Math.PI/2,baseX=side*8.2,baseY=5.2;
+  const ax=p.point[0]+baseX*Math.cos(turn)-baseY*Math.sin(turn);
+  const ay=p.point[1]-18+baseX*Math.sin(turn)+baseY*Math.cos(turn);
+  const tx=box[0]+box[2]*(left?.47:.68),ty=box[1]+box[3]*(left?.40:.33)-1.2;
+  const x=arc(ax,tx,reach)+(still?0:side*6*(brush-.42)*reach);
+  const y=arc(ay,ty,reach)-(still?0:2.8*release+1.15*Math.sin(Math.PI*reach));
+  return {ax,ay,x,y,tx,ty,side,reach,release,heart:(t%3.24-1.35)/.81,still};
+}
+export function paintPetArm(g,p){
+  if(!p||!p.reach)return;
+  g.save();g.lineCap="round";g.lineWidth=1.7;g.strokeStyle="#261d2e";
+  g.beginPath();g.moveTo(p.ax,p.ay);g.quadraticCurveTo(arc(p.ax,p.x,.51),p.ay+2.8*p.reach-p.release,p.x-p.side*1.5*p.reach,p.y);g.stroke();g.restore();
+}
+let glove,lines,heart;
+export function paintPetGlove(g,p){
+  if(!p||!p.reach)return;
+  g.save();g.translate(p.x,p.y);g.rotate(p.side*(7-7*p.release)*Math.PI/180);g.scale(p.side*p.reach,p.reach);
+  g.fillStyle="#fff6e7";g.strokeStyle="#39283a";g.lineWidth=.74;
+  glove??=new Path2D(glovePath);g.fill(glove);g.stroke(glove);
+  g.strokeStyle="#ad9698";g.lineWidth=.45;lines??=new Path2D(creases);g.stroke(lines);g.restore();
+  if(!p.still&&p.heart>0&&p.heart<1){
+    g.save();g.translate(p.tx+3*p.heart,p.ty-5-12*p.heart);g.scale(.78,.78);g.globalAlpha=.65*Math.sin(Math.PI*p.heart);
+    g.fillStyle="#f7aec0";g.strokeStyle="#7b4e69";g.lineWidth=.65;
+    heart??=new Path2D(heartPath);g.fill(heart);g.stroke(heart);g.restore();
+  }
+}

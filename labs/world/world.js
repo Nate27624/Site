@@ -8,7 +8,8 @@ import { createPlayerHeading, drawHeading, playerBounds } from "./player-atlas.j
 import { waitUntilVisible } from "./tab-lifecycle.js";
 import { painterSlots, migratedEffectBounds, paintInBox } from "./painter-slots.js";
 import { paintWaterfallCrest } from "../../src/rooms/pond/waterfall-visual.js";
-import { drawCatSleepMarks } from "../../src/rooms/lounge/cat-sleep.js";
+import { createLoungeCat, petGeometry, paintPetArm, paintPetGlove } from "./lounge-cat.js";
+import { drawCatSleepMarks, sleepBreath } from "../../src/rooms/lounge/cat-sleep.js";
 import { createWorldFrameQueue } from "./frame-queue.js";
 import { mountWorldDailyDive } from "./daily-dive.js";
 import { createPondAnimals } from "./pond-animals.js";
@@ -41,10 +42,12 @@ const paths = {
   streaks: asset + "prepared-waterfall/waterfall-streaks.png",
   headings: "player-headings.webp",
 };
+const catMask=map.cat?fetch("cat-hit.bin").then(r=>{if(!r.ok)throw new Error("Cat alpha mask unavailable");return r.arrayBuffer();}):null;
 const pondAssets=map.pond?Promise.all([
   json("pond/pond.json"),
   fetch("pond/water-hit.bin").then(r=>{if(!r.ok)throw new Error("Pond hit mask unavailable");return r.arrayBuffer();}),
 ]):null;
+if(map.cat)Object.assign(paths,{cat:"cat.png",seated:"player-seated.webp"});
 if(map.animals)Object.assign(paths,{frogRock:"frog-rock.png",frogPerched:"frog-perched.png",turtleBank:"turtle-bank.png",turtlePosed:"turtle-posed.png"});
 if(map.pond)Object.assign(paths,{orange:"pond/orange.png",blue:"pond/blue.png",lilies:"pond/lilies.png"});
 for (const [name, l, t, r, b] of map.layers) {
@@ -68,6 +71,10 @@ if(pondAssets){
 const animals=map.animals?createPondAnimals():null;
 const actorPaint=map.animals?worldPaintHelpers(ctx):null;
 let actorState=animals?.update(0),animalFlight=null,priorAnimalFlight=null,actorDamage=[];
+const cat=map.cat?createLoungeCat(map.boxes.cat):null;
+const catHit=cat?new Uint8Array(await catMask):null;
+if(cat&&catHit.length!==map.catSprite.size[0]*map.catSprite.size[1])throw new Error("Invalid cat hit mask");
+let petPose=null,previousPet=null;
 const { depthGroups, railPaths } = createSceneGeometry(false);
 const tree = map.boxes["blossom-sway"],
   flow = map.boxes["water-flow"];
@@ -87,6 +94,7 @@ const stats = (window.world = {
 });
 if(pond)stats.pondState=()=>pond.snapshot(clock.time);
 if(animals)stats.animalState=()=>structuredClone(actorState);
+if(cat)stats.catState=()=>structuredClone(petPose);
 const noop = () => {};
 let lamp,
   lit = -100;
@@ -133,7 +141,7 @@ const legacyFlight = params.has("static-player");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const heading = createPlayerHeading();
 const frameQueue=createWorldFrameQueue();
-let ui=null,menuOpen=false,lastMouse=null;
+let ui=null,menuOpen=false,lastMouse=null,catButton=null;
 function resize() {
   if(document.hidden)return;
   const density = Math.min(
@@ -151,6 +159,10 @@ function resize() {
   top = (innerHeight - 756 * unit) / 2;
   full = true;
   ui?.resize();
+  if(catButton){
+    const [x,y,w,h]=map.boxes.cat;
+    Object.assign(catButton.style,{left:(left+x*unit)+"px",top:(top+y*unit)+"px",width:w*unit+"px",height:h*unit+"px"});
+  }
 }
 function pointer(e) {
   if(menuOpen)return;
@@ -158,6 +170,7 @@ function pointer(e) {
   const next = [(e.clientX - left) / unit, (e.clientY - top) / unit];
   if(player)heading.steer(next[0]-player[0],next[1]-player[1]);
   player=next;
+  cat?.move(next,clock.time,reducedMotion.matches);
   if (e.isTrusted) stats.moves++;
 }
 canvas.onpointermove = pointer;
@@ -171,6 +184,13 @@ function scatter() {
 canvas.onpointerdown = (e) => {
   pointer(e);
   const [x, y] = player;
+  if(cat){
+    const [l,t,w,h]=map.boxes.cat;
+    const [cw,ch]=map.catSprite.size;
+    if(x>=l&&x<l+w&&y>=t&&y<t+h&&catHit[Math.floor((y-t)*ch/h)*cw+Math.floor((x-l)*cw/w)]){
+      cat.sit(player,heading.angle,clock.time,reducedMotion.matches);return;
+    }
+  }
   if(animals){
     const contains=([l,t,w,h])=>x>=l&&x<=l+w&&y>=t&&y<=t+h;
     if(contains(map.boxes["frog-hit"])){animals.jump(clock.time,reducedMotion.matches);return;}
@@ -200,7 +220,9 @@ canvas.onpointerdown = (e) => {
 onkeydown = (e) => {
   if(menuOpen)return;
   if (e.code === "Space" && !e.repeat) scatter();
+  if(e.key==="Escape"&&cat){cat.leave();return;}
   if (e.key.startsWith("Arrow")) {
+    cat?.leave();
     keys.add(e.key);
     player ??= [672, 378];
   }
@@ -357,7 +379,11 @@ function render(t, dt) {
   stats.heading=heading.angle;
   stats.draws = 0;
   stats.time = t;
-  stats.depth = player ? behind(player) : "front";
+  petPose=cat?.update(t)??null;
+  const catLayer=petPose&&(petPose.kind==="petting"||petPose.kind==="landing"&&petPose.seated);
+  const visiblePlayer=petPose?.point??player;
+  stats.depth = visiblePlayer ? behind(visiblePlayer) : "front";
+  const hand=petGeometry(petPose,map.boxes.cat,reducedMotion.matches);
   if(animals){
     const next=animals.update(t);
     actorDamage=[];
@@ -383,7 +409,8 @@ function render(t, dt) {
       ...migratedEffectBounds(map),
       ...actorDamage,
       ...[priorFlightDirty,flightDirty,priorAnimalFlight,animalFlight].filter(Boolean),
-      ...[previous, player]
+      ...(hand||previousPet?.kind==="petting"?[[395,337,118,98]]:[]),
+      ...[previous, player, previousPet?.point, petPose?.point]
         .filter(Boolean)
         .map(playerBounds),
     ]) {
@@ -397,12 +424,19 @@ function render(t, dt) {
     ctx.clip();
   }
   ctx.setTransform(sx * unit, 0, 0, sy * unit, sx * left, sy * top);
+  const drawPlayer=()=>{
+    if(!visiblePlayer||menuOpen)return;
+    if(petPose){
+      const [x,y]=petPose.point;
+      ctx.save();ctx.translate(x,y);ctx.scale(...petPose.scale);ctx.translate(-x,-y);
+      drawHeading(ctx,petPose.seated?sprites.seated:sprites.headings,visiblePlayer,petPose.heading,t,!reducedMotion.matches);
+      ctx.restore();
+    }else if(legacyFlight)ctx.drawImage(sprites.player, player[0] - 17, player[1] - 36, 38, 44.667);
+    else drawHeading(ctx,sprites.headings,player,heading.angle,t,!reducedMotion.matches);
+    stats.draws++;
+  };
   const avatar = (band) => {
-    if (player && !menuOpen && stats.depth === band) {
-      if(legacyFlight)ctx.drawImage(sprites.player, player[0] - 17, player[1] - 36, 38, 44.667);
-      else drawHeading(ctx,sprites.headings,player,heading.angle,t,!reducedMotion.matches);
-      stats.draws++;
-    }
+    if(!catLayer&&stats.depth===band)drawPlayer();
   };
   const layer = (name) => {
     ctx.drawImage(sprites[name], ...rects[name]);
@@ -413,8 +447,22 @@ function render(t, dt) {
       if(slot.plate)layer(slot.plate);
       else if(slot.effect==="water-crest"){
         paintInBox(ctx,map.boxes[slot.effect],240,140,()=>paintWaterfallCrest(ctx,reducedMotion.matches?0:t));
+      }else if(slot.effect==="cat"){
+        const right=catLayer&&petPose.side==="right"&&!menuOpen;
+        const left=catLayer&&!right&&!menuOpen;
+        // On the right, the whole cat silhouette occludes the sitter and
+        // reaching arm. Only the glove that touches fur is painted over it.
+        if(right){drawPlayer();paintPetArm(ctx,hand);}
+        const petting=petPose?.kind==="petting";
+        paintInBox(ctx,map.boxes.cat,58,30,()=>{
+          const still=reducedMotion.matches,breath=still?0:sleepBreath(t),purr=petting&&!still?.012*(1+Math.sin(t*7)):0;
+          ctx.translate(29,25.8);ctx.scale(1+.008*breath,1+.034*breath+purr);ctx.translate(-29,-25.8);
+          ctx.drawImage(sprites.cat,0,0,58,30);
+        });
+        if(left){drawPlayer();paintPetArm(ctx,hand);}
+        if(right||left)paintPetGlove(ctx,hand);
       }else if(slot.effect==="cat-dreams"){
-        paintInBox(ctx,map.boxes[slot.effect],48,55,()=>drawCatSleepMarks(ctx,t,{still:reducedMotion.matches}));
+        paintInBox(ctx,map.boxes[slot.effect],48,55,()=>drawCatSleepMarks(ctx,t,{still:reducedMotion.matches,petting:petPose?.kind==="petting"}));
       }else if(slot.effect==="pond-surface"){
         paintInBox(ctx,map.boxes[slot.effect],470,130,()=>pondPainter.surface(ctx,t,pondPoses,pond.paintState,reducedMotion.matches));
       }else if(slot.effect==="pond-flight"&&flightDirty){
@@ -468,6 +516,7 @@ function render(t, dt) {
   avatar("front");
   ctx.restore();
   previous = player;
+  previousPet=petPose?{point:petPose.point,kind:petPose.kind}:null;
   priorFlightDirty=flightDirty;
   priorAnimalFlight=animalFlight;
   stats.frames++;
@@ -510,6 +559,16 @@ if (fixed)
     full = true;
     render(t, 0);
   };
+if(cat&&!fixed){
+  catButton=document.createElement("button");
+  catButton.type="button";catButton.className="world-cat-action";
+  catButton.setAttribute("aria-label","Sit beside and pet the cat");
+  catButton.addEventListener("click",()=>{
+    const [x,y,w,h]=map.boxes.cat;
+    cat.sit([x+w*.22,y+h*.5],heading.angle,clock.time,reducedMotion.matches);
+  });
+  document.body.append(catButton);
+}
 resize();
 if(map.ui&&!fixed){
   ui=mountWorldDailyDive({
@@ -517,7 +576,7 @@ if(map.ui&&!fixed){
     resume(x,y){lastMouse={x,y};player=[(x-left)/unit,(y-top)/unit];},
     geometry:()=>({left,top,unit}),reduce:reducedMotion,
     resolveAsset:name=>new URL("../assets/"+name,location.href).href,
-    onOpen(){menuOpen=true;stats.menuOpen=true;keys.clear();},
+    onOpen(){cat?.leave();menuOpen=true;stats.menuOpen=true;keys.clear();},
     onClose(){menuOpen=false;stats.menuOpen=false;if(lastMouse)document.documentElement.classList.add("realm-mouse");
       if(!document.hidden)render(clock.time,0);
     },

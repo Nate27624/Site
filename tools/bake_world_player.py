@@ -44,6 +44,13 @@ for blink in [False,True]:
                 g.attrib.pop('style');g.set('transform',f'translate({lean*5-4.5:.6f} {-1+min(0,dy):.6f}) rotate({lean*21-23:.6f} 15 8)')
         # Keep the original SVG's overflow behavior around the arrow tip.
         art.set('overflow','visible');cell.append(art)
+# The seated sheet uses exactly the same heading/face art and registration.
+# Erase only the authored thruster primitives, retaining the four original
+# elements in the flight sheet.
+seated=copy.deepcopy(root)
+for cell in list(seated):
+    if cell.tag!=SVG+'g':continue
+    for child in list(cell)[:4]:cell.remove(child)
 with tempfile.TemporaryDirectory() as d:
     p=Path(d)/'atlas.svg';png=Path(d)/'atlas.png'
     ET.ElementTree(root).write(p,encoding='utf-8',xml_declaration=True)
@@ -56,3 +63,13 @@ with tempfile.TemporaryDirectory() as d:
         assert box and 0<box[0] and 0<box[1] and box[2]<int(W*SCALE) and box[3]<int(H*SCALE),(i,box)
     im.save(ROOT/'labs/world/player-headings.webp',lossless=True,method=5)
     print('Verified',COUNT*2,'non-clipped sprite poses',im.size)
+    ET.ElementTree(seated).write(p,encoding='utf-8',xml_declaration=True)
+    subprocess.run(['inkscape',str(p),'--export-type=png',f'--export-filename={png}'],check=True)
+    sit=Image.open(png).convert('RGBA')
+    assert sit.size==im.size
+    for i in range(COUNT*2):
+        x,y=i%COLS*int(W*SCALE),i//COLS*int(H*SCALE)
+        rect=(x,y,x+int(W*SCALE),y+int(H*SCALE))
+        b=sit.crop(rect).getbbox()
+        assert b and 0<b[0] and 0<b[1] and b[2]<int(W*SCALE) and b[3]<int(H*SCALE),(i,b)
+    sit.save(ROOT/'labs/world/player-seated.webp',lossless=True,method=5)

@@ -1,5 +1,5 @@
 const bands = ["base", "pond", "house", "sofa", "table", "rails"];
-const effectsFor = map => new Set(["water-crest","cat-dreams",...(map.pond?["pond-surface","pond-flight"]:[]),...(map.animals?["frog","frog-flight","frog-splash","turtle"]:[])]);
+const effectsFor = map => new Set(["water-crest","cat-dreams",...(map.cat?["cat"]:[]),...(map.pond?["pond-surface","pond-flight"]:[]),...(map.animals?["frog","frog-flight","frog-splash","turtle"]:[])]);
 
 // The default committed bake predates the migrating effects. New bakes must
 // declare both the plate splits and effect insertion points together.
