@@ -1,7 +1,7 @@
 // Real ten-document stress for the isolated direct-world route. Native CDP,
 // no Playwright focus emulation, no spoofed visibility or forced lifecycle.
 // Browser callback pacing is not physical display FPS.
-import {spawn} from 'node:child_process';
+import {spawn,spawnSync} from 'node:child_process';
 import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -32,6 +32,7 @@ try{
  await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject});
  let next=0;const waiting=new Map();let traceComplete;
  const traceEnabled=process.env.REALM_PRESENTATION_TRACE==="1";
+ const memoryEnabled=process.env.REALM_BROWSER_MEMORY==="1";if(memoryEnabled)report.memory={};
  ws.onmessage=({data})=>{const m=JSON.parse(data);if(m.method==="Tracing.tracingComplete"&&traceComplete)traceComplete(m.params.stream);const cb=waiting.get(m.id);if(cb){waiting.delete(m.id);cb(m)}};
  function send(method,params={},sessionId){
     const id=++next;
@@ -43,9 +44,23 @@ try{
  }
  const evalPage=async(t,expression)=>(await send('Runtime.evaluate',{expression,returnByValue:true},t.sessionId)).result.value;
  async function state(t,heap=false){
-   const s=await evalPage(t,`(()=>{const c=document.querySelector('canvas'),w=window.world;return {hidden:document.hidden,boot:c?.dataset.boot??null,ready:!!c?.hasAttribute('data-ready'),canvases:document.querySelectorAll('canvas').length,backing:c?c.width*c.height:0,frames:w?.frames??0,clock:w?.time??0,parked:w?.parked??false,hits:w?.hits??0,lights:w?.lights??0,moves:w?.moves??0,dimensions:[innerWidth,innerHeight,devicePixelRatio]}})()`);
+   const s=await evalPage(t,`(()=>{const c=document.querySelector('canvas'),w=window.world;return {hidden:document.hidden,boot:c?.dataset.boot??null,ready:!!c?.hasAttribute('data-ready'),canvases:document.querySelectorAll('canvas').length,backing:c?c.width*c.height:0,decodedSourcePixels:w?.pixels??0,frames:w?.frames??0,clock:w?.time??0,parked:w?.parked??false,hits:w?.hits??0,lights:w?.lights??0,moves:w?.moves??0,dimensions:[innerWidth,innerHeight,devicePixelRatio]}})()`);
    if(heap)s.heap=await send('Runtime.getHeapUsage',{},t.sessionId);
    return s;
+ }
+ async function memory(label){
+    if(!memoryEnabled)return;
+    // Sample after settling, outside every frame pacing trace. The set of
+    // PIDs comes from this exact browser, not other processes on the runner.
+    await sleep(1500);const samples=[];
+    for(let i=0;i<3;i++){
+      const info=await send('SystemInfo.getProcessInfo');
+      const m=spawnSync(process.env.REALM_PYTHON??'python',['tools/world_browser_memory.py'],{input:JSON.stringify(info.processInfo),encoding:'utf8'});
+      if(m.error||m.status!==0)throw Error(m.error?.message??m.stderr);
+      samples.push(JSON.parse(m.stdout));if(i<2)await sleep(500);
+    }
+    const tabsNow=await Promise.all(tabs.map(t=>state(t,true)));
+    report.memory[label]={samples,tabs:tabsNow,decodedSourceBytes:tabsNow.reduce((n,x)=>n+4*x.decodedSourcePixels,0)};
  }
  async function create(background){
    const {targetId}=await send('Target.createTarget',{url:'about:blank',background,newWindow:false});
@@ -95,6 +110,7 @@ try{
     return result;
  }
  report.single=await phasePair(first,'single');
+ await memory('single');
  for(let i=0;i<9;i++){
     const t=await create(true);tabs.push(t);
     await waitFor(()=>visibility(0),'native visibility before background navigation');
@@ -103,6 +119,7 @@ try{
  await waitFor(async()=>{const s=await Promise.all(tabs.slice(1).map(t=>state(t)));return s.every(x=>x.boot==='deferred'&&x.backing===1&&!x.ready)},'nine cold boot deferred');
  report.cold=await Promise.all(tabs.map(t=>state(t,true)));
  report.coldPacing=await phasePair(first,'cold');
+ await memory('cold');
  for(let i=1;i<tabs.length;i++){
     await activate(tabs[i]);await waitFor(()=>visibility(i),'tab '+i+' visibility');
     await waitFor(async()=>{const s=await state(tabs[i]);return s.ready&&s.frames>2&&s.backing>1},'tab '+i+' ready');
@@ -112,6 +129,8 @@ try{
  report.loaded=await Promise.all(tabs.map(t=>state(t,true)));
  assert(report.loaded.slice(1).every(s=>s.parked&&s.backing===1&&s.ready));
  report.loadedPacing=await phasePair(first,'warm');
+ await memory('warm');
+ if(memoryEnabled){await sleep(20000);await memory('warmDwell');}
  report.after=await Promise.all(tabs.map(t=>state(t,true)));
  for(let i=1;i<tabs.length;i++){
    assert.equal(report.loaded[i].frames,report.after[i].frames);

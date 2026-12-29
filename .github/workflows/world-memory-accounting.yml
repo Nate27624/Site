@@ -1,0 +1,81 @@
+name: Actual browser memory - ten cold and warm tabs
+on:
+  push:
+    branches: [performance/world-memory-accounting]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52508147676
+          name: world-unified-candidate-stage-1
+          github-token: ${{ github.token }}
+          path: _original
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52512094079
+          name: world-compact-atlas-stage-1
+          github-token: ${{ github.token }}
+          path: _merged
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          python -m pip install psutil==7.0.0
+          python - <<'PY'
+          import hashlib,shutil
+          from pathlib import Path
+          for n in ('original','merged'):
+              p=Path('_'+n)
+              for line in (p/'stage.sha256').read_text().splitlines():
+                  h,f=line.split('  ',1);assert hashlib.sha256((p/f).read_bytes()).hexdigest()==h,f
+              shutil.copytree(p/'stage',Path('_prefix')/n)
+          PY
+          python -m http.server 8765 --bind 127.0.0.1 --directory _prefix > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(40):
+              try:
+                  urllib.request.urlopen('http://127.0.0.1:8765/original/test/',timeout=2).close()
+                  break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError('Server not ready')
+          PY
+          for label in original-1 merged-1 merged-2 original-2; do
+            kind=${label%%-*}
+            mkdir -p "_results/$label"
+            if [ "${{ runner.os }}" = Linux ]; then
+              REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 REALM_BROWSER_MEMORY=1 xvfb-run -a node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/$kind/test/" "_results/$label/ten-tabs.json"
+            else
+              REALM_BROWSER_MEMORY=1 node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/$kind/test/" "_results/$label/ten-tabs.json"
+            fi
+          done
+          python tools/world_memory_summary.py _results _results/memory-summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-memory-accounting-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error
