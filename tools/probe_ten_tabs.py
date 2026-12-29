@@ -6,7 +6,7 @@ flags disable browser background throttling. Verify same page state after
 focus changes. Headed Chrome with real native tab visibility; headless Chrome exposes all
 pages as visible and is invalid for this scenario.
 """
-import argparse,json,platform,time
+import argparse,json,os,platform,shutil,subprocess,tempfile,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 from renderer_acceptance import artifact,server_for,travel
@@ -18,9 +18,45 @@ args=ap.parse_args();args.out.mkdir(parents=True,exist_ok=True)
 server=server_for(args.root.resolve());art=artifact(args.root);rows=[]
 INIT="""(()=>{window.tabProbe={frames:0,gaps:[],tasks:[],visibility:[{t:performance.now(),hidden:document.hidden}],moves:0};let prev=performance.now();function tick(t){tabProbe.frames++;tabProbe.gaps.push([t,t-prev]);if(tabProbe.gaps.length>5000)tabProbe.gaps.shift();prev=t;requestAnimationFrame(tick);}requestAnimationFrame(tick);document.addEventListener('visibilitychange',()=>tabProbe.visibility.push({t:performance.now(),hidden:document.hidden}));addEventListener('pointermove',e=>{if(e.isTrusted)tabProbe.moves++},{passive:true});new PerformanceObserver(l=>{for(const e of l.getEntries())tabProbe.tasks.push({t:e.startTime,duration:e.duration})}).observe({type:'longtask',buffered:true});})()"""
 STATE="""()=>{const s=document.querySelector('#layered-stage');const c=[...document.querySelectorAll('canvas')];return {hidden:document.hidden,visibility:document.visibilityState,boot:document.documentElement.dataset.realmBootstrap||null,scene:document.documentElement.dataset.realmBuild,painted:s?.dataset.scenePainted==='true',frog:s?.dataset.pondFrog??null,canvases:c.length,canvasPixels:c.reduce((n,x)=>n+x.width*x.height,0),frames:tabProbe.frames,dispatcher:s?.sceneFrameStats?.()??null,parked:document.documentElement.classList.contains('realm-parked'),moves:tabProbe.moves,events:tabProbe.visibility}}"""
-THROTTLE_FLAGS=['--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding']
+def chrome_executable():
+    if os.environ.get("REALM_CHROME_PATH"):return os.environ["REALM_CHROME_PATH"]
+    if platform.system()=="Darwin":return "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    if platform.system()=="Windows":
+        for base in (os.environ.get("PROGRAMFILES"),os.environ.get("PROGRAMFILES(X86)"),os.environ.get("LOCALAPPDATA")):
+            if base:
+                path=Path(base)/"Google/Chrome/Application/chrome.exe"
+                if path.exists():return str(path)
+    for name in ("google-chrome","google-chrome-stable","chromium"):
+        if path:=shutil.which(name):return path
+    raise RuntimeError("Cannot find installed Chrome")
+def real_browser(p):
+    # Playwright normal launch explicitly emulates focus for *every* page
+    # (Emulation.setFocusEmulationEnabled). Native CDP attach with no_defaults
+    # disables that override on the actual default Chrome profile/context.
+    profile=tempfile.TemporaryDirectory(prefix="realm-tabs-",ignore_cleanup_errors=True)
+    proc=subprocess.Popen([chrome_executable(),"--remote-debugging-port=0",
+        "--user-data-dir="+profile.name,"--no-first-run","--no-default-browser-check",
+        "--window-size=1536,900","about:blank"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    try:
+        portfile=Path(profile.name)/"DevToolsActivePort"
+        for _ in range(300):
+            if portfile.exists():break
+            if proc.poll() is not None:raise RuntimeError("Chrome exited")
+            time.sleep(.1)
+        port=portfile.read_text().splitlines()[0]
+        browser=p.chromium.connect_over_cdp("http://127.0.0.1:"+port,no_defaults=True)
+        return browser,proc,profile
+    except BaseException:
+        proc.terminate();proc.wait(timeout=15);profile.cleanup();raise
+def metrics(page):
+    session=page.context.new_cdp_session(page)
+    session.send("Emulation.setDeviceMetricsOverride",{
+        "width":1536,"height":791,"deviceScaleFactor":2.5,"mobile":False})
+    return session
 def state(page,heap=False):
     x=page.evaluate(STATE)
+    x['dimensions']=page.evaluate('()=>[innerWidth,innerHeight,devicePixelRatio]')
+    assert x['dimensions']==[1536,791,2.5],x['dimensions']
     if heap:
         c=page.context.new_cdp_session(page)
         x['heap']=c.send('Runtime.getHeapUsage')
@@ -29,7 +65,7 @@ def state(page,heap=False):
     return x
 def visible_one(pages,index):
     for _ in range(40):
-        vis=[state(p)['hidden'] for p in pages]
+        vis=[p.evaluate('document.hidden') for p in pages]
         if vis==[i!=index for i in range(len(pages))]:return
         time.sleep(.1)
     raise AssertionError('Not exactly one real foreground document: '+str(vis))
@@ -54,13 +90,13 @@ try:
   for candidate in (False,True):
    mode='tab-lifecycle' if candidate else 'atlas-view'
    url=f'http://127.0.0.1:{server.server_port}/?'+QUERY.replace('atlas-view',mode)
-   b=p.chromium.launch(channel='chrome',headless=False,ignore_default_args=THROTTLE_FLAGS)
-   ctx=b.new_context(viewport={'width':1536,'height':791},device_scale_factor=2.5)
+   b,proc,profile=real_browser(p)
+   ctx=b.contexts[0];sessions=[]
    ctx.add_init_script(INIT);errors=[]
    ctx.on('page',lambda page:page.on('pageerror',lambda e:errors.append(str(e))))
    result={'mode':mode,'browser':b.version,'host':platform.platform(),'errors':errors,'headless':False,'statePreserved':False};rows.append(result)
    try:
-    active=ctx.new_page();active.goto(url,wait_until='domcontentloaded')
+    active=ctx.pages[0];active.on('pageerror',lambda e:errors.append(str(e)));sessions.append(metrics(active));active.goto(url,wait_until='domcontentloaded')
     active.wait_for_function(READY,timeout=90000)
     assert not active.evaluate('document.hidden')
     result['single']=pacing(active,mode+' single')
@@ -73,10 +109,12 @@ try:
     # not counted as initialized until its actual scene is ready.
     c=ctx.new_cdp_session(active);info=c.send('Target.getTargetInfo')['targetInfo'];browser_cdp=b.new_browser_cdp_session()
     for i in range(9):
-        params={'url':url,'background':True,'newWindow':False}
+        params={'url':'about:blank','background':True,'newWindow':False}
         if info.get('browserContextId'):params['browserContextId']=info['browserContextId']
         with ctx.expect_page(timeout=30000) as evt:browser_cdp.send('Target.createTarget',params)
-        page=evt.value;page.wait_for_load_state('domcontentloaded',timeout=60000);pages.append(page)
+        page=evt.value;sessions.append(metrics(page));pages.append(page)
+        visible_one(pages,0)
+        page.goto(url,wait_until='domcontentloaded',timeout=60000)
     active.bring_to_front();visible_one(pages,0)
     # A short quiet period allows natural scheduling/background throttling.
     active.wait_for_timeout(1500)
@@ -109,5 +147,9 @@ try:
    finally:
     (args.out/'result.json').write_text(json.dumps({'artifact':art,'rows':rows,'physicalDeviceVerified':False,'tenTabProof':len(rows)==2 and all(r.get('statePreserved') for r in rows)},indent=2))
     b.close()
+    if proc.poll() is None:proc.terminate()
+    try:proc.wait(timeout=15)
+    except subprocess.TimeoutExpired:proc.kill();proc.wait()
+    profile.cleanup()
 finally:server.shutdown();server.server_close()
 assert len(rows)==2 and all(r.get('statePreserved') for r in rows)
