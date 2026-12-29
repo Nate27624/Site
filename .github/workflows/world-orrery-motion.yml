@@ -130,7 +130,9 @@ jobs:
           (q/'world.json').write_text(json.dumps(m,indent=2)+'\n')
           PY
           node --check _validation/stage/test/world.js
-          node tests/world-orrery-motion.mjs
+          node tests/world-orrery.mjs
+          python tools/world_orrery_replay.py _validation/stage _validation/orrery-replay.json
+          node tests/world-wall-clock.mjs
           python tools/world_clock_replay.py _validation/stage _validation/clock-replay.json
           (
             cd _validation
