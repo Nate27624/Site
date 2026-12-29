@@ -64,7 +64,11 @@ try{
       ws.send(JSON.stringify({id,method,params,sessionId}));
     });
  }
- const evalPage=async(t,expression)=>(await send('Runtime.evaluate',{expression,returnByValue:true},t.sessionId)).result.value;
+ const evalPage=async(t,expression)=>{
+   const r=await send('Runtime.evaluate',{expression,returnByValue:true},t.sessionId);
+   if(r.exceptionDetails)throw Error('Page evaluation failed: '+JSON.stringify(r.exceptionDetails));
+   return r.result.value;
+ };
  async function state(t,heap=false){
    const s=await evalPage(t,`(()=>{const c=document.querySelector('canvas'),w=window.world;return {hidden:document.hidden,boot:c?.dataset.boot??null,ready:!!c?.hasAttribute('data-ready'),canvases:document.querySelectorAll('canvas').length,backing:c?c.width*c.height:0,frames:w?.frames??0,clock:w?.time??0,parked:w?.parked??false,hits:w?.hits??0,lights:w?.lights??0,moves:w?.moves??0,dimensions:[innerWidth,innerHeight,devicePixelRatio]}})()`);
    if(heap)s.heap=await send('Runtime.getHeapUsage',{},t.sessionId);
@@ -74,7 +78,7 @@ try{
    const {targetId}=await send('Target.createTarget',{url:'about:blank',background,newWindow:false});
    const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
    await send('Emulation.setDeviceMetricsOverride',{width:1536,height:791,deviceScaleFactor:2.5,mobile:false},sessionId);
-   if(costEnabled&&!background)await send('Page.addScriptToEvaluateOnNewDocument',{source:costSource},sessionId);
+
    return {targetId,sessionId};
  }
  async function activate(t){await send('Target.activateTarget',{targetId:t.targetId})}
@@ -87,6 +91,7 @@ try{
  const first=tabs[0];
  await activate(first);await nav(first);
  await waitFor(async()=>{const s=await state(first);return s.ready&&!s.hidden&&s.frames>3},'first ready');
+ if(costEnabled){await evalPage(first,costSource);assert.equal(await evalPage(first,"typeof realmCanvasCosts.stop"),'function');}
  async function visibility(index){
     const states=await Promise.all(tabs.map(t=>state(t)));
     return states.every((s,i)=>s.hidden===(i!==index));
