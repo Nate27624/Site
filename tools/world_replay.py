@@ -1,5 +1,6 @@
 """Deterministic, unpaced motion replay to compare partial vs full raster output."""
 
+from datetime import datetime,timezone
 from pathlib import Path
 import json, sys, io
 from PIL import Image, ImageChops, ImageStat
@@ -15,6 +16,7 @@ try:
             pages = []
             for flag in ["", "?full"]:
                 p = b.new_page(viewport=dict(width=w, height=h), device_scale_factor=d)
+                p.clock.set_fixed_time(datetime(2026,12,29,1,tzinfo=timezone.utc))
                 p.add_init_script(
                     """let cb;window.extra=0;const orig=document.createElement.bind(document);
     document.createElement=(tag,...opts)=>{if(tag.toLowerCase()==='canvas')extra++;return orig(tag,...opts)};
