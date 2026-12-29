@@ -32,6 +32,29 @@ try{
  await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject});
  let next=0;const waiting=new Map();let traceComplete;
  const traceEnabled=process.env.REALM_PRESENTATION_TRACE==="1";
+ const costEnabled=process.env.REALM_CANVAS_COST_PROFILE==="1";
+ const costSource=`(()=>{
+  const proto=CanvasRenderingContext2D.prototype;
+  let active=false,records={},frames=new Set();
+  window.realmCanvasCosts={start(){active=true;records={};frames=new Set();},stop(){active=false;return {sampledFrames:frames.size,records};}};
+  for(const name of ['drawImage','clearRect','fillRect','fill','stroke','clip','setTransform','createRadialGradient','createLinearGradient','getImageData']){
+   const original=proto[name];
+   proto[name]=function(...args){
+    const frame=window.world?.frames;
+    if(!active||frame==null||frame%8!==0)return original.apply(this,args);
+    let key=name,pixels=0;
+    if(name==='drawImage'){
+     const src=args[0];let label=String(src?.currentSrc||src?.src||'canvas');
+     label=label.startsWith('data:')?'inline':label.split('/').pop()?.split('?')[0]||'unknown';
+     key+=':'+label;pixels=args.length===9?args[3]*args[4]:(src?.naturalWidth||src?.width||0)*(src?.naturalHeight||src?.height||0);
+    }
+    const t=performance.now();try{return original.apply(this,args);}finally{
+     const elapsed=performance.now()-t,data=records[key]??(records[key]={calls:0,ms:0,sourcePixels:0});
+     data.calls++;data.ms+=elapsed;data.sourcePixels+=pixels;frames.add(frame);
+    }
+   };
+  }
+ })()`;
  ws.onmessage=({data})=>{const m=JSON.parse(data);if(m.method==="Tracing.tracingComplete"&&traceComplete)traceComplete(m.params.stream);const cb=waiting.get(m.id);if(cb){waiting.delete(m.id);cb(m)}};
  function send(method,params={},sessionId){
     const id=++next;
@@ -51,6 +74,7 @@ try{
    const {targetId}=await send('Target.createTarget',{url:'about:blank',background,newWindow:false});
    const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
    await send('Emulation.setDeviceMetricsOverride',{width:1536,height:791,deviceScaleFactor:2.5,mobile:false},sessionId);
+   if(costEnabled&&!background)await send('Page.addScriptToEvaluateOnNewDocument',{source:costSource},sessionId);
    return {targetId,sessionId};
  }
  async function activate(t){await send('Target.activateTarget',{targetId:t.targetId})}
@@ -70,13 +94,15 @@ try{
  async function phase(t,moving){
     const name=moving?'move':'idle';
     if(traceEnabled)await evalPage(t,`performance.mark('realm-accept-${name}-start')`);
+    if(costEnabled)await evalPage(t,'realmCanvasCosts.start()');
     const before=await state(t);const start=performance.now();let n=0;
     while(performance.now()-start<5000){
       if(moving){const k=(performance.now()-start)/5000*2*Math.PI;await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:770+480*Math.sin(k),y:400+220*Math.cos(k)},t.sessionId);n++;}
       await sleep(moving?Math.max(0,start+n*1000/60-performance.now()):100);
     }
     if(traceEnabled)await evalPage(t,`performance.mark('realm-accept-${name}-stop')`);
-    const after=await state(t);return {callbackFPS:1000*(after.frames-before.frames)/(performance.now()-start),trustedMoves:after.moves-before.moves,sent:n};
+    const after=await state(t);const result={callbackFPS:1000*(after.frames-before.frames)/(performance.now()-start),trustedMoves:after.moves-before.moves,sent:n};
+    if(costEnabled)result.costs=await evalPage(t,'realmCanvasCosts.stop()');return result;
  }
  async function phasePair(t,label){
     if(!traceEnabled)return {idle:await phase(t,false),moving:await phase(t,true)};

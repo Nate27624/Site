@@ -1,0 +1,88 @@
+name: World real headed canvas cost profile - static texture and effects
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/world-canvas-costs]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52496409876
+          name: world-garden-seat-stage-1
+          github-token: ${{ github.token }}
+          path: _original
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52502876545
+          name: world-static-merge-stage-1
+          github-token: ${{ github.token }}
+          path: _merged
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          python - <<'PY'
+          import hashlib,shutil
+          from pathlib import Path
+          for n in ('original','merged'):
+              p=Path('_'+n)
+              for line in (p/'stage.sha256').read_text().splitlines():
+                  h,f=line.split('  ',1);assert hashlib.sha256((p/f).read_bytes()).hexdigest()==h,f
+              shutil.copytree(p/'stage',Path('_prefix')/n)
+          PY
+          python -m http.server 8765 --bind 127.0.0.1 --directory _prefix > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(40):
+              try:
+                  urllib.request.urlopen('http://127.0.0.1:8765/original/test/',timeout=2).close()
+                  break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError('Server not ready')
+          PY
+          for variant in original merged; do
+            if [ "${{ runner.os }}" = Linux ]; then
+              REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 REALM_CANVAS_COST_PROFILE=1 xvfb-run -a node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/$variant/test/" "_results/$variant.json"
+            else
+              REALM_CANVAS_COST_PROFILE=1 node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/$variant/test/" "_results/$variant.json"
+            fi
+          done
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          rows={}
+          for n in ('original','merged'):
+              d=json.loads((Path('_results')/(n+'.json')).read_text());assert d['passes']
+              c=d['loadedPacing']['moving']['costs'];frames=c['sampledFrames'];assert frames>=25
+              rows[n]={'sampledFrames':frames,'callbackFPS':d['loadedPacing']['moving']['callbackFPS'],'top':sorted([{'op':k,'msPerSampleFrame':v['ms']/frames,'callsPerSampleFrame':v['calls']/frames,'sourcePixelsPerSampleFrame':v['sourcePixels']/frames} for k,v in c['records'].items()],key=lambda r:-r['msPerSampleFrame'])}
+          Path('_results/costs.json').write_text(json.dumps(rows,indent=2)+'\n');print(json.dumps(rows,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-canvas-costs-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error
