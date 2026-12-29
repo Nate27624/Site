@@ -1,0 +1,33 @@
+name: Native orrery atlas feasibility and visual comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/world-orrery-atlas]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -eo pipefail
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          python tools/world_orrery_assets.py _validation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-orrery-atlas-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: error
