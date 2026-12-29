@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {createKitchenActors,fridgeProgress,panAngle,panMotionBounds,paintKitchenActor} from '../labs/world/kitchen-actors.js';
+const m={projection:[0,0,488,388]},c=createKitchenActors(m);
+assert.equal(c.update(0,false).cell,0);
+assert(c.action(465-42,321-118,1,false));
+assert.equal(c.update(1,false).cell,0);assert.equal(c.update(1.325,false).cell,16);assert.equal(c.update(1.65,false).cell,32);
+assert.equal(c.update(4.3,false).cell,32);assert.equal(c.update(5.02,false).cell,0);
+c.toggle(6,false);const mid=c.update(6.26,false).progress;c.toggle(6.26,false);assert.equal(c.update(6.26,false).progress,mid);assert.equal(c.update(7,false).cell,0);
+c.toggle(8,true);assert.equal(c.update(8,true).cell,32);c.toggle(8,true);assert.equal(c.update(8,true).cell,0);
+assert(c.action(328.7-42,291.8-118,10,false));assert(c.update(10.14,false).angles[0]>0);
+assert.equal(c.update(13,false).angles[0],0);assert.equal(c.update(10.14,true).angles[0],0);
+assert(panAngle(.14,1)<0);assert.equal(fridgeProgress({at:0,from:0,to:1},.325),.5);
+const b=panMotionBounds([0,0,30,50],[.5,.1],0,14.2);assert(b[0]<-5&&b[1]<0&&b[2]>30&&b[3]>50);
+const calls=[],g=new Proxy({},{get:(o,k)=>(...a)=>{if(k==='drawImage')calls.push(a)}});
+const p={entries:[{cell:[1,1,12,20],pivot:[.5,.1]}]},state={cell:0,angles:[10,0,0,0]};
+assert.equal(paintKitchenActor(g,{},{fridge:p},'kitchen-fridge',state,[0,0,30,50]),0);
+assert.equal(paintKitchenActor(g,{'kitchen-pan-0':{}},{pans:[p]},'kitchen-pan-0',state,[0,0,30,50]),1);assert.equal(calls.length,1);
+console.log('Native fridge reversible hinge/auto-close and pan pendulum, exact fixed anchors and reduced motion PASS');

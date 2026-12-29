@@ -20,6 +20,12 @@ for flag,image,mask in [("exterior","exterior-atlas.png","city-hit.bin"),("teles
             raw=(args.plates/name).read_bytes()
             assert hashlib.sha256(raw).hexdigest()==manifest[flag][key]
             (out/name).write_bytes(raw)
+if manifest.get("kitchenActors"):
+    k=manifest["kitchenActors"]
+    for name,meta in [("fridge-atlas.png",k["fridge"]),*[(f"pan-{i}.png",a) for i,a in enumerate(k["pans"])]]:
+        raw=(args.plates/name).read_bytes()
+        assert hashlib.sha256(raw).hexdigest()==meta["sha256"],name
+        (out/name).write_bytes(raw)
 if manifest.get("orrery"):
     for name,key in [("orrery-atlas.png","sha256"),("orrery-hit.bin","hitSha256")]:
         raw=(args.plates/name).read_bytes()

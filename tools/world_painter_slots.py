@@ -13,6 +13,7 @@ EXTERIOR_EFFECTS = {"layered-sky-city":"sky-city","layered-windmill":"windmill"}
 TELESCOPE_EFFECTS = {"layered-brass-scope":"brass-scope"}
 ORRERY_EFFECTS = {"layered-orrery":"orrery"}
 CLOCK_EFFECTS = {"world-wall-clock":"wall-clock"}
+KITCHEN_ACTOR_EFFECTS = {**{f"world-kitchen-pan-{i}": f"kitchen-pan-{i}" for i in range(4)}, "world-kitchen-fridge":"kitchen-fridge"}
 STOOL_EFFECTS = {f"world-stool-{i}": f"stool-{i}" for i in range(3)}
 DESK_EFFECTS = {"desk-chair-pose": "desk-chair-model"}
 SHELF_EFFECTS = {"layered-observatory-library": "observatory-library", "layered-library-east": "library-east"}

@@ -28,7 +28,7 @@ def support(effect):
  if effect=='coffee-table':x,y,w,h=410,345,190,185
  # Motion source painters are clipped to their declared boxes. Six CSS
  # pixels beyond these bounds account for sampling and rounding.
- pad=6
+ pad=20 if effect.startswith("kitchen-pan-") else 6
  return (math.floor((x+28-pad)*1.5),math.floor((y+53-pad)*1.5),math.ceil((x+w+28+pad)*1.5),math.ceil((y+h+53+pad)*1.5))
 def overlap(n,e):
  l,t,r,b=rects[n];x,y,a,z=support(e);roi=(max(l,x),max(t,y),min(r,a),min(b,z))
