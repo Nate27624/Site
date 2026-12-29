@@ -647,8 +647,9 @@ function render(t, dt) {
     else ctx.drawImage(side==="rear"?sprites.deskRear:sprites.deskFront,...deskCell(desk.angle),...box);
     stats.draws++;
   };
-  const paintBand = (name) => {
-    for(const slot of painter[name]){
+  const paintBand = (name,skip=0) => {
+    for(let index=skip;index<painter[name].length;index++){
+      const slot=painter[name][index];
       if(slot.plate)layer(slot.plate);
       // These painters consume already-updated state only. Skipping them
       // outside the authoritative clip cannot stall their motion or inputs.
@@ -733,15 +734,19 @@ function render(t, dt) {
     }
   };
   const skyScale = Math.max(innerWidth / 1344, innerHeight / 756) / unit;
-  ctx.fillStyle = "#101829";
-  ctx.fillRect(
-    -left / unit,
-    -top / unit,
-    innerWidth / unit,
-    innerHeight / unit,
-  );
-  plate(sprites.sky,[672-672*skyScale,378-378*skyScale,1344*skyScale,756*skyScale]);
-  paintBand("base");
+  const skyRect=[672-672*skyScale,378-378*skyScale,1344*skyScale,756*skyScale];
+  const firstPlate=painter.base[0]?.plate;
+  const background=firstPlate&&!params.has("no-prefix")?viewportPlates.drawBackground(ctx,sprites.sky,skyRect,sprites[firstPlate],rects[firstPlate],[sx*unit,sy*unit,sx*left,sy*top],[canvas.width,canvas.height],cropped?dirtyWorld:null):null;
+  stats.backgroundPrefix=!!background;
+  if(background){
+    stats.plateFullPixels+=sprites.sky.naturalWidth*sprites.sky.naturalHeight+sprites[firstPlate].naturalWidth*sprites[firstPlate].naturalHeight;
+    stats.cacheDraws+=background.draws;stats.cacheSourcePixels+=background.sourcePixels;stats.plateDraws+=background.draws;stats.draws+=background.draws;stats.cachedPlates=viewportPlates.snapshot();
+  }else{
+    ctx.fillStyle="#101829";
+    ctx.fillRect(-left/unit,-top/unit,innerWidth/unit,innerHeight/unit);
+    plate(sprites.sky,skyRect);
+  }
+  paintBand("base",background?1:0);
   avatar("tree");
   paintTree(t);
   paintBand("pond");

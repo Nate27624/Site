@@ -8,7 +8,7 @@ export function viewportPlateBounds(rect,m,viewport){
   return [l,t,Math.max(0,r-l),Math.max(0,b-t)];
 }
 export function createViewportPlateCache({enabled=false,maxPixels=6000000}={}){
-  const entries=new Map();let pixels=0,count=0;
+  const entries=new Map(),backgroundKey={};let pixels=0,count=0;
   function reset(){
     for(const entry of entries.values())entry?.bitmap.close();
     entries.clear();pixels=0;count=0;
@@ -29,8 +29,7 @@ export function createViewportPlateCache({enabled=false,maxPixels=6000000}={}){
       return entry;
     }catch{entries.set(image,null);return null;}
   }
-  function draw(ctx,image,rect,m,viewport,dirty){
-    const entry=get(image,rect,m,viewport);if(!entry)return null;
+  function drawEntry(ctx,entry,m,dirty){
     const [l,t,w,h]=entry.bounds,[sx,sy,tx,ty]=m;
     // Backing-pixel aligned integer copy. Preserve existing device-space clip.
     const damage=dirty?.map(([x,y,bw,bh])=>[Math.floor(x*sx+tx),Math.floor(y*sy+ty),Math.ceil(bw*sx)+2,Math.ceil(bh*sy)+2])??null;
@@ -46,5 +45,30 @@ export function createViewportPlateCache({enabled=false,maxPixels=6000000}={}){
     }finally{ctx.setTransform(sx,0,0,sy,tx,ty);}
     return {sourcePixels,draws:crops.length};
   }
-  return {draw,reset,snapshot:()=>({pixels,count,maxPixels})};
+  function draw(ctx,image,rect,m,viewport,dirty){
+    const entry=get(image,rect,m,viewport);
+    return entry?drawEntry(ctx,entry,m,dirty):null;
+  }
+  // The first three operations are an opaque background fill, the sky
+  // image, and a static base plate. No actor can be drawn between them.
+  // Bake the exact viewport projection once, including the opaque fill.
+  function drawBackground(ctx,sky,skyRect,base,baseRect,m,viewport,dirty){
+    if(!enabled||typeof OffscreenCanvas!=="function")return null;
+    if(!entries.has(backgroundKey)){
+      const [w,h]=viewport;
+      if(!w||!h||pixels+w*h>maxPixels){entries.set(backgroundKey,null);return null;}
+      try{
+        const scratch=new OffscreenCanvas(w,h),g=scratch.getContext("2d",{alpha:false});
+        if(!g)return null;
+        g.fillStyle="#101829";g.fillRect(0,0,w,h);
+        g.setTransform(m[0],0,0,m[1],m[2],m[3]);
+        g.drawImage(sky,...skyRect);g.drawImage(base,...baseRect);
+        const bitmap=scratch.transferToImageBitmap();
+        entries.set(backgroundKey,{bitmap,bounds:[0,0,w,h]});pixels+=w*h;count++;
+      }catch{entries.set(backgroundKey,null);}
+    }
+    const entry=entries.get(backgroundKey);
+    return entry?drawEntry(ctx,entry,m,dirty):null;
+  }
+  return {draw,drawBackground,reset,snapshot:()=>({pixels,count,maxPixels})};
 }
