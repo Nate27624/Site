@@ -1,3 +1,4 @@
+import {drawTrimmed} from "./trimmed-atlas.js";
 import {plateSubrects,dirtyIntersects} from "./plate-subrect.js";
 import {deskCell,deskFrame,deskCompactDraw} from "./desk-atlas.js";
 import {createDeskMotion} from "./desk-motion.js";
@@ -117,7 +118,7 @@ let pond=null,pondPainter=null,pondPoses=null,flightDirty=null,priorFlightDirty=
 if(pondAssets){
   const [meta,mask]=await pondAssets;
   pond=createWorldPond(new Uint8Array(mask),meta.mask.bankBox);
-  pondPainter=createWorldPondPainter(sprites);
+  pondPainter=createWorldPondPainter({...sprites,koiCompact:map.koiCompact});
 }
 const animals=map.animals?createPondAnimals():null;
 const actorPaint=map.animals?worldPaintHelpers(ctx):null;
@@ -175,7 +176,7 @@ const library=registerLibrary({
   cut(d){let p=shelfPaths.get(d);if(!p){p=new Path2D(d);shelfPaths.set(d,p);}
     ctx.save();ctx.clip(p);ctx.drawImage(sprites.shelfSource,SHELF_SOURCE[0],SHELF_SOURCE[1]);ctx.restore();},
   motion:{checked:true},reduce:reducedMotion,gold:"#ffe58a",
-  journalAtlas:map.journal?key=>({image:sprites.journalAtlas,rect:journalCell(key)}):null,
+  journalAtlas:map.journal?key=>({image:sprites.journalAtlas,rect:journalCell(key),trim:map.journalCompact?.entries[key-1]}):null,
   star(x,y,r,c){ctx.save();ctx.translate(x,y);ctx.fillStyle=c;ctx.beginPath();
     for(let j=0;j<8;j++){const d=j%2?r*.23:r;ctx.lineTo(d*Math.cos(j*Math.PI/4),d*Math.sin(j*Math.PI/4)*1.38);}ctx.fill();ctx.restore();},
   bakedGroundLight: noop,
@@ -407,7 +408,7 @@ function paintTree(t) {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
-  ctx.drawImage(sprites.branches, 0, 0, 260, 241, 0, 0, 260, 241);
+  drawTrimmed(ctx,sprites.branches,map.blossomCompact?.entries[0],[0,0,260,241],[0,0,260,241]);
   const step = (map.step + Math.floor(t * 15)) % 108;
   stats.step = step;
   branches.forEach(([px, py, angles], i) => {
@@ -415,17 +416,8 @@ function paintTree(t) {
     ctx.save();
     ctx.translate(px, py);
     ctx.rotate(angles[step]);
-    ctx.drawImage(
-      sprites.branches,
-      ((i + 1) % 4) * 260 + l,
-      Math.floor((i + 1) / 4) * 241 + v,
-      b,
-      d,
-      l - px,
-      v - py,
-      b,
-      d,
-    );
+    drawTrimmed(ctx,sprites.branches,map.blossomCompact?.entries[i+1],
+      [((i+1)%4)*260+l,Math.floor((i+1)/4)*241+v,b,d],[l-px,v-py,b,d]);
     ctx.restore();
   });
   stats.draws += 13;
@@ -658,7 +650,7 @@ function render(t, dt) {
       }else if(slot.effect==="wall-clock"){
         paintInBox(ctx,map.boxes[slot.effect],34,46,()=>{ctx.drawImage(sprites.clockFace,0,0);paintClockHands(ctx,clockDate);});stats.draws++;
       }else if(slot.effect.startsWith("stool-")){
-        const i=Number(slot.effect.slice(6));ctx.drawImage(sprites[slot.effect],...stoolCell(stoolValues[i],map.stools[i].rasterCell),...map.boxes[slot.effect]);stats.draws++;
+        const i=Number(slot.effect.slice(6));drawTrimmed(ctx,sprites[slot.effect],map.stoolCompact?.[i]?.entries[stoolValues[i]+18],stoolCell(stoolValues[i],map.stools[i].rasterCell),map.boxes[slot.effect]);stats.draws++;
       }else if(slot.effect==="desk-chair-model"){
         paintDesk("rear");
         if(!deskPose?.occlude)paintDesk("front");
