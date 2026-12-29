@@ -9,12 +9,14 @@ RELEASE=os.environ.get('REALM_RELEASE_TEST')=='1'
 # deployed /try/ redirect and strictly requires the active GPU route.
 PRESENTATION=os.environ.get('REALM_RELEASE_PRESENTATION','published')
 if PRESENTATION not in ('published','native-static'):raise ValueError('Unknown release presentation')
-NATIVE_QUERY='view=full&render=light&input=frame&kitchenMasonry=baked&canvas2d=scene&kitchenComposite=flat&surface=offline-static-effects&measure=static-atlas-early-world&kitchenPresent=early-native-source&batch=scene-v2-static-native-atlas-view'
+NATIVE_MODE=os.environ.get('REALM_NATIVE_MODE','scene-v2-static-native-atlas-view')
+if NATIVE_MODE not in ('scene-v2-static-native-atlas-view','scene-v2-static-native-depth-budget'):raise ValueError('Unknown native test mode')
+NATIVE_QUERY='view=full&render=light&input=frame&kitchenMasonry=baked&canvas2d=scene&kitchenComposite=flat&surface=offline-static-effects&measure=static-atlas-early-world&kitchenPresent=early-native-source&batch='+NATIVE_MODE
 # Preserve the original GPU assertion for published and source tests.
 # The explicit native test route must stay deliberately native, not fall
 # back from an attempted compositor. No assertion is removed.
 PRESENTATION_READY = ("s=>{const p=s.sceneV2Stats?.();return s.dataset.sceneV2==='native-static'&&p?.nativeSelected===true&&p?.mode==='scene-v2-static-native-atlas-view'&&!p?.failure&&p?.graphPrepares===0&&!document.querySelector('#realm-v2-scene')}"
-    if RELEASE and PRESENTATION=='native-static' else "s=>!s.sceneV2Stats||s.sceneV2Stats().active")
+    if RELEASE and PRESENTATION=='native-static' else "s=>!s.sceneV2Stats||s.sceneV2Stats().active").replace('scene-v2-static-native-atlas-view',NATIVE_MODE)
 BUILD=None
 WATCH="""(()=>{
  if(window.__releaseWatchInstalled)return;
@@ -42,7 +44,7 @@ def assert_release(page):
       styles:[...document.querySelectorAll('link[rel=stylesheet]')].map(s=>new URL(s.href).pathname),
       active:document.querySelector('#layered-stage')?.sceneV2Stats?.().active===true,
       native:(()=>{const s=document.querySelector('#layered-stage'),p=s?.sceneV2Stats?.();return s?.dataset.sceneV2==='native-static'&&p?.nativeSelected===true&&p?.mode==='scene-v2-static-native-atlas-view'&&!p?.failure&&p?.graphPrepares===0&&!document.querySelector('#realm-v2-scene')})(),
-      fallback:window.__releaseFallbacks??[],lifecycle:window.__releaseLifecycle??[]})""")
+      fallback:window.__releaseFallbacks??[],lifecycle:window.__releaseLifecycle??[]})""".replace('scene-v2-static-native-atlas-view',NATIVE_MODE))
     assert '/'+BUILD['main'] in state['script'],state
     assert '/'+BUILD['style'] in state['styles'],state
     assert (state['native'] if PRESENTATION=='native-static' else state['active']) and not state['fallback'],state
@@ -56,7 +58,7 @@ def settle(page):
             page.wait_for_function("""()=>{const s=document.querySelector('#layered-stage'),p=s?.sceneV2Stats?.(),o=s?.staticEffectCoordinatorStats?.();
             const eligible=innerWidth>=900&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
             return s?.dataset.scenePainted==='true'&&s.dataset.sceneV2==='native-static'&&p?.mode==='scene-v2-static-native-atlas-view'&&o?.sourceOwners===52&&o.regions.length===5&&s.kitchenPresentationProgress?.earlyDirect===35&&
-            o.regions.every(r=>!r.failed)&&(eligible?o.regions.reduce((n,r)=>n+r.atlasViews,0)===39&&o.regions.every(r=>r.members>0):o.regions.every(r=>r.atlasViews===0&&r.members===0))}""",timeout=90000)
+            o.regions.every(r=>!r.failed)&&(eligible?o.regions.reduce((n,r)=>n+r.atlasViews,0)===39&&o.regions.every(r=>r.members>0):o.regions.every(r=>r.atlasViews===0&&r.members===0))}""".replace('scene-v2-static-native-atlas-view',NATIVE_MODE),timeout=90000)
         except Exception:
             print(page.evaluate("""()=>{const s=document.querySelector('#layered-stage');return {width:innerWidth,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,stage:{...s?.dataset},scene:s?.sceneV2Stats?.(),owners:s?.staticEffectCoordinatorStats?.(),kitchen:s?.kitchenPresentationProgress}}"""),flush=True)
             raise
