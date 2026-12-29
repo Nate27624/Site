@@ -2,7 +2,7 @@
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
-from renderer_acceptance_metrics import frame_metrics,parse_trace,lab_checks,aggregate
+from renderer_acceptance_metrics import frame_metrics,parse_trace,lab_checks,aggregate,interval_union_ms
 
 def event(name,t,**kwargs):return {"name":name,"ts":t,"pid":7,"tid":8,**kwargs}
 phases=("startup","move","quiet","idle","overlap")
@@ -18,7 +18,13 @@ for i,phase in enumerate(phases):
             trace.append(event("EventDispatch",t+1000,args={"data":{"type":"pointermove"}}))
         # Unrelated renderer events cannot inflate the sample.
         trace.append(dict(event("AnimationFrame::Presentation",t+7000),pid=9))
+trace.extend([event("RunTask",1_000_000,ph="X",dur=200_000),event("RunTask",1_050_000,ph="X",dur=100_000),
+              event("RunTask",1_150_000,ph="X",dur=200_000),event("FunctionCall",1_000_000,ph="X",dur=200_000),
+              event("Commit",1_150_000,ph="X",dur=200_000),dict(event("RunTask",1_000_000,ph="X",dur=500_000),tid=9)])
+assert interval_union_ms([(0,1000),(200,2000),(3500,4500)],500,4000)==2
 parsed=parse_trace(trace)
+assert parsed["move"]["main_busy_ms"]==350 and parsed["move"]["main_busy_fraction"]==.35
+assert parsed["move"]["function_commit_union_ms"]==350
 assert parsed["move"]["presentation"]["fps"]==60
 assert parse_trace(trace,phases,primary_phase="idle")["idle"]["presentation"]["fps"]==60
 assert parsed["move"]["input_next_presentation_proxy"]["p95_ms"]==15.67
