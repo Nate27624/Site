@@ -3,7 +3,8 @@
 Measure actual foreground pacing and background callback/heap/allocated
 canvas dimensions; those dimensions are not GPU memory. No automation
 flags disable browser background throttling. Verify same page state after
-focus changes. Headless visibility must be proven or the run fails.
+focus changes. Headed Chrome with real native tab visibility; headless Chrome exposes all
+pages as visible and is invalid for this scenario.
 """
 import argparse,json,platform,time
 from pathlib import Path
@@ -53,11 +54,11 @@ try:
   for candidate in (False,True):
    mode='tab-lifecycle' if candidate else 'atlas-view'
    url=f'http://127.0.0.1:{server.server_port}/?'+QUERY.replace('atlas-view',mode)
-   b=p.chromium.launch(channel='chrome',headless=True,ignore_default_args=THROTTLE_FLAGS)
+   b=p.chromium.launch(channel='chrome',headless=False,ignore_default_args=THROTTLE_FLAGS)
    ctx=b.new_context(viewport={'width':1536,'height':791},device_scale_factor=2.5)
    ctx.add_init_script(INIT);errors=[]
    ctx.on('page',lambda page:page.on('pageerror',lambda e:errors.append(str(e))))
-   result={'mode':mode,'browser':b.version,'host':platform.platform(),'errors':errors}
+   result={'mode':mode,'browser':b.version,'host':platform.platform(),'errors':errors,'headless':False,'statePreserved':False};rows.append(result)
    try:
     active=ctx.new_page();active.goto(url,wait_until='domcontentloaded')
     active.wait_for_function(READY,timeout=90000)
@@ -72,7 +73,7 @@ try:
     # not counted as initialized until its actual scene is ready.
     c=ctx.new_cdp_session(active);info=c.send('Target.getTargetInfo')['targetInfo'];browser_cdp=b.new_browser_cdp_session()
     for i in range(9):
-        params={'url':url,'background':True}
+        params={'url':url,'background':True,'newWindow':False}
         if info.get('browserContextId'):params['browserContextId']=info['browserContextId']
         with ctx.expect_page(timeout=30000) as evt:browser_cdp.send('Target.createTarget',params)
         page=evt.value;page.wait_for_load_state('domcontentloaded',timeout=60000);pages.append(page)
@@ -104,9 +105,9 @@ try:
         assert all(x['dispatcher']['paused'] and x['parked'] for x in after[1:]),after
         assert all(after[i]['dispatcher']['delivered']==before[i]['dispatcher']['delivered'] for i in range(1,10)),result['hiddenFrameDeltas']
     assert not errors,errors
-    result['statePreserved']=True;rows.append(result)
+    result['statePreserved']=True
    finally:
-    (args.out/'result.json').write_text(json.dumps({'artifact':art,'rows':rows,'physicalDeviceVerified':False,'tenTabProof':len(rows)==2},indent=2))
+    (args.out/'result.json').write_text(json.dumps({'artifact':art,'rows':rows,'physicalDeviceVerified':False,'tenTabProof':len(rows)==2 and all(r.get('statePreserved') for r in rows)},indent=2))
     b.close()
 finally:server.shutdown();server.server_close()
-assert len(rows)==2
+assert len(rows)==2 and all(r.get('statePreserved') for r in rows)
