@@ -50,6 +50,13 @@ jobs:
           ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
           path: static-candidate
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: profile-source
+          sparse-checkout: tools/profile-preview.js
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - uses: actions/configure-pages@v5
       - uses: actions/setup-python@v5
         with:
@@ -272,6 +279,72 @@ jobs:
             server.shutdown();server.server_close()
           assert len(results)==2
           PY_TEST
+      - name: Add separate local-only profiling route and verify report download
+        run: |
+          node --check profile-source/tools/profile-preview.js
+          python - <<'PY_PROFILE'
+          from pathlib import Path
+          import hashlib
+          root=Path('_site')
+          def manifest():return {p.relative_to(root).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+          old=manifest()
+          page=root/'static/world/profile.html'
+          assert not page.exists()
+          html=(root/'static/world/index.html').read_text()
+          js=Path('profile-source/tools/profile-preview.js').read_text()
+          assert '<head>' in html and '</script' not in js.lower()
+          page.write_text(html.replace('<head>','<head><script>'+js+'</script>',1))
+          directory=root/'static/profile'
+          assert not directory.exists()
+          directory.mkdir()
+          route='../world/profile.html?view=full&amp;render=light&amp;input=frame&amp;kitchenMasonry=baked&amp;canvas2d=scene&amp;kitchenComposite=flat&amp;surface=offline-static-effects&amp;measure=static-atlas-early-world&amp;kitchenPresent=early-native-source&amp;batch=scene-v2-static-native-atlas-view'
+          (directory/'index.html').write_text(f'<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url={route}"><title>Local performance profile</title><a href="{route}">Open profiler</a>')
+          new=manifest()
+          assert set(new)-set(old)=={'static/world/profile.html','static/profile/index.html'}
+          assert all(new[p]==h for p,h in old.items())
+          print(len(old),'ordinary site paths unchanged, two profiling pages added')
+          PY_PROFILE
+          python - <<'PY_PROFILE_TEST'
+          import json,time
+          from pathlib import Path
+          from functools import partial
+          from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+          from threading import Thread
+          from playwright.sync_api import sync_playwright
+          class Handler(SimpleHTTPRequestHandler):
+            protocol_version='HTTP/1.1'
+            def log_message(self,*args):pass
+          class Server(ThreadingHTTPServer):
+            request_queue_size=128
+            daemon_threads=True
+          server=Server(('127.0.0.1',0),partial(Handler,directory='_site'))
+          Thread(target=server.serve_forever,daemon=True).start()
+          try:
+            with sync_playwright() as p:
+              browser=p.chromium.launch()
+              page=browser.new_page(viewport={'width':1536,'height':791},device_scale_factor=2.5,accept_downloads=True)
+              errors=[]
+              page.on('pageerror',lambda e:errors.append(str(e)))
+              page.on('requestfailed',lambda r:errors.append(str(r.failure)+' '+r.url))
+              page.goto(f'http://127.0.0.1:{server.server_port}/static/profile/',wait_until='domcontentloaded')
+              page.wait_for_url('**/static/world/profile.html?*batch=*',timeout=30000)
+              page.wait_for_function("document.querySelector('#layered-stage')?.dataset.scenePainted==='true' && document.querySelector('#layered-stage')?.dataset.sceneV2==='native-static'",timeout=90000)
+              assert page.evaluate("document.documentElement.dataset.realmBuild")=='66848c480d9c'
+              page.wait_for_timeout(5500)
+              for i in range(60):page.mouse.move(300+(i*13)%780,450+(i*5)%130);page.wait_for_timeout(15)
+              page.get_by_role('button',name='Finish recording').click()
+              with page.expect_download() as d: page.get_by_role('button',name='Download report').click()
+              result=json.loads(Path(d.value.path()).read_text())
+              assert result['build']=='66848c480d9c' and result['schema']=='personal-realm-local-profile-v1'
+              assert result['frames'] and len(result['input'])>20 and result['summary']['afterMovement']['count']>0,result['summary']
+              assert result['milestones']['scenePainted']>0 and result['surfaceInventory']['canvases']>0
+              assert result['state']['regions']['sourceOwners']==52
+              assert not errors,errors
+              print('Verified exact static scene and local JSON download:',result['summary'])
+              browser.close()
+          finally:
+            server.shutdown();server.server_close()
+          PY_PROFILE_TEST
       - name: Refuse to overwrite any newer main revision
         run: |
           test "$(git -C production ls-remote origin refs/heads/main | cut -f1)" = "${{ github.sha }}"
