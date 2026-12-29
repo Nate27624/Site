@@ -1,0 +1,38 @@
+name: Native kitchen actor source proof
+on:
+  push:
+    branches: [performance/world-kitchen-actor-proof]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          persist-credentials: false
+          path: reference
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
+          python tools/world_kitchen_actor_assets.py reference-site _results 2>&1 | tee _results/proof.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-kitchen-actor-proof-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error
