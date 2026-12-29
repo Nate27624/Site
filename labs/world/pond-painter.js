@@ -4,7 +4,7 @@ import {drawKoiAtlas} from './koi-atlas.js';
 import {paintKoi} from '../../src/rooms/pond/koi-motion.js';
 import {forEachPondGlint,forEachPondRing,pondPelletPose} from '../../src/rooms/pond/pond-surface-motion.js';
 import {pondWaterPath,pondRimClip} from '../../src/rooms/pond/pond-art.js';
-export function createWorldPondPainter({orange,blue,lilies,orangeAtlas,blueAtlas}){
+export function createWorldPondPainter({orange,blue,lilies,orangeAtlas,blueAtlas,koiCompact}){
  const waterShape=pondWaterPath(),rim=pondRimClip(),fish=[orange,blue];
  function oval(g,x,y,rx,ry,fill,stroke,width=1){
   g.beginPath();g.ellipse(x,y,rx,ry,0,0,2*Math.PI);
@@ -37,7 +37,7 @@ export function createWorldPondPainter({orange,blue,lilies,orangeAtlas,blueAtlas
    g.beginPath();g.moveTo(x,y);g.lineTo(xx,yy);
    g.strokeStyle='rgba(155,247,255,'+alpha+')';g.lineWidth=1;g.stroke();
   });
-  poses.forEach((pose,i)=>{const atlas=i?blueAtlas:orangeAtlas;if(atlas)drawKoiAtlas(g,atlas,pose);else paintKoi(g,fish[i],pose);});
+  poses.forEach((pose,i)=>{const atlas=i?blueAtlas:orangeAtlas;if(atlas)drawKoiAtlas(g,atlas,pose,koiCompact?.[i?"blue":"orange"]);else paintKoi(g,fish[i],pose);});
   forEachPondRing(still?0:t,(x,y,rx,ry,alpha)=>oval(g,x,y,rx,ry,null,'rgba(143,228,234,'+alpha+')',1));
   feed(g,t,state,false);
   g.drawImage(lilies,160,666);

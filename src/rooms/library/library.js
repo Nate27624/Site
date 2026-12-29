@@ -326,7 +326,12 @@ function journalSheet(amount,turn=null){
   g.clip(under);g.globalAlpha=.16*step/32;g.fillStyle='#753a39';g.fill(under);
   g.restore();
  }
- if(baked)g.drawImage(baked.image,...baked.rect,left,top,width,height);
+ if(baked){
+  const trim=baked.trim;
+  if(trim){const [fw,fh]=trim.full,[x,y]=trim.offset,[,,cw,ch]=trim.cell;
+   g.drawImage(baked.image,...trim.cell,left+x*width/fw,top+y*height/fh,cw*width/fw,ch*height/fh);}
+  else g.drawImage(baked.image,...baked.rect,left,top,width,height);
+ }
  else g.drawImage(tile,left,top,width,height);
 }
 nookPart('open-journal','Library • enchanted journal',[542,240,97,106],[94,217,120,130],
