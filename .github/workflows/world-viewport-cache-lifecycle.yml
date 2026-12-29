@@ -1,0 +1,88 @@
+name: Viewport cache lifecycle, real memory, startup and Mac presentation
+on:
+  push:
+    branches: [performance/world-viewport-cache-lifecycle]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52517604544
+          name: world-qualification-complete-stage-1
+          github-token: ${{ github.token }}
+          path: _original
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52531739582
+          name: world-viewport-cache-visual-1
+          github-token: ${{ github.token }}
+          path: _cache
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          python -m pip install psutil==7.0.0 -r requirements-dev.txt
+          python - <<'PY'
+          import hashlib,shutil
+          from pathlib import Path
+          for n in ('original','cache'):
+              p=Path('_'+n)
+              for line in (p/'stage.sha256').read_text().splitlines():
+                  h,f=line.split('  ',1);assert hashlib.sha256((p/f).read_bytes()).hexdigest()==h,f
+              shutil.copytree(p/'stage',Path('_prefix')/n)
+          PY
+          python -m http.server 8765 --bind 127.0.0.1 --directory _prefix > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(40):
+              try:
+                  urllib.request.urlopen('http://127.0.0.1:8765/original/test/',timeout=2).close()
+                  break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError('Server not ready')
+          PY
+          for label in original-1 merged-1 merged-2 original-2; do
+            kind=${label%%-*}
+            url="http://127.0.0.1:8765/original/test/"
+            if [ "$kind" = merged ]; then url="http://127.0.0.1:8765/cache/test/?cache-plates"; fi
+            mkdir -p "_results/$label"
+            if [ "${{ runner.os }}" = Linux ]; then
+              REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 REALM_BROWSER_MEMORY=1 REALM_PRESENTATION_TRACE=1 xvfb-run -a node tools/world_cache_lifecycle.mjs "$url" "_results/$label/ten-tabs.json"
+            else
+              REALM_BROWSER_MEMORY=1 REALM_PRESENTATION_TRACE=1 node tools/world_cache_lifecycle.mjs "$url" "_results/$label/ten-tabs.json"
+            fi
+            python tools/world_presented_gate.py "_results/$label/ten-tabs.json" "_results/$label/presentation.json" > "_results/$label/gate.log" || true
+          done
+          python tools/world_memory_summary.py _results _results/memory-summary.json
+          python tools/world_paired_trace_summary.py _results _results/busy-summary.json
+          python -m playwright install chrome
+          python tools/world_cache_startup.py _original/stage _cache/stage _results/startup.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-cache-lifecycle-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error
