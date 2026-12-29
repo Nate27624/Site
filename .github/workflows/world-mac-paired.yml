@@ -1,0 +1,59 @@
+name: Same-runner headed macOS comparison of sprite milestones
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/world-mac-paired]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52449609814
+          name: world-sprite-capture-1
+          github-token: ${{ github.token }}
+          path: _inputs/sprite
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52457016308
+          name: world-pond-capture-1
+          github-token: ${{ github.token }}
+          path: _inputs/fish
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52464697633
+          name: world-daily-dive-1
+          github-token: ${{ github.token }}
+          path: _inputs/integrated
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,shutil
+          for name in ['sprite','fish','integrated']:
+              p=Path('_inputs')/name
+              for line in (p/'stage.sha256').read_text().splitlines():
+                  h,n=line.split('  ',1)
+                  assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h,n
+              shutil.copytree(p/'stage',Path('_web')/name)
+          PY
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          python tools/world_headed_paired.py _web _results/mac-paired.json 2>&1 | tee _results/report.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-mac-paired-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error
