@@ -1,6 +1,6 @@
 import {mugs,mugPose} from './mug-motion.js';
 import {spriteHit} from './sprite-hit.js';
-import {drawHeading,atlasRect,FLIGHT_ATLAS} from './player-atlas.js';
+import {drawHeading,drawHeadingFrame} from './player-atlas.js';
 let grip,creases;
 export function createWorldMugs(g,map,sprites,mask,reduce,{clock,begin,finish,fixed}){
  const meta=map.mediaMasks['coffee-table'],table=map.boxes['coffee-table'];
@@ -25,7 +25,7 @@ export function createWorldMugs(g,map,sprites,mask,reduce,{clock,begin,finish,fi
   paintPlayer(p,t){
    if(!p)return;
    if(p.contact>.65){
-    const a=FLIGHT_ATLAS;g.drawImage(sprites.headings,...atlasRect(p.heading,true),p.point[0]-a.anchorX,p.point[1]-a.anchorY,a.width,a.height);
+    drawHeadingFrame(g,sprites.headings,p.point,p.heading,true);
    }else drawHeading(g,sprites.headings,p.point,p.heading,t,!reduce.matches);
   },
   paintProps(p){

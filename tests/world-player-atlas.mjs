@@ -33,3 +33,8 @@ doc.dispatchEvent(new Event('visibilitychange'));await Promise.resolve();assert(
 doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));assert.equal(await pending,true);
 assert.equal(await waitUntilVisible(doc),false);
 console.log('64 heading poses, blink rows, continuous steering, bounded single draw, true visibility startup: PASS');
+const {drawHeadingFrame}=await import('../labs/world/player-atlas.js');
+const entries=Array.from({length:128},()=>({cell:[3,4,60,70],offset:[12,10]}));let compact;
+drawHeadingFrame({drawImage(...a){compact=a;}},{atlas:'packed',compactEntries:entries},[100,120],0,true);
+assert.equal(compact[0],'packed');assert.deepEqual(compact.slice(1,5),[3,4,60,70]);
+assert.deepEqual(compact.slice(5),[80,120-40+10*60/90,40,70*60/90]);

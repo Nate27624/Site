@@ -1,5 +1,5 @@
 import {plateSubrects,dirtyIntersects} from "./plate-subrect.js";
-import {deskCell} from "./desk-atlas.js";
+import {deskCell,deskFrame,deskCompactDraw} from "./desk-atlas.js";
 import {createDeskMotion} from "./desk-motion.js";
 import {SHELF_IDS,SHELF_SOURCE,shelfCell} from "./shelf-atlas.js";
 import {journalActive,journalCell} from "./journal-atlas.js";
@@ -81,6 +81,7 @@ const pondAssets=map.pond?Promise.all([
   fetch("pond/water-hit.bin").then(r=>{if(!r.ok)throw new Error("Pond hit mask unavailable");return r.arrayBuffer();}),
 ]):null;
 if(map.cat)Object.assign(paths,{cat:"cat.png",seated:"player-seated.webp"});
+if(map.playerCompact){delete paths.headings;delete paths.seated;paths.playerCompact="player-compact.webp";}
 if(map.exterior)paths.exteriorAtlas="exterior-atlas.png";
 if(map.telescope)paths.scopeAtlas="scope-atlas.png";
 if(map.orrery)paths.orreryAtlas="orrery-atlas.png";
@@ -88,7 +89,8 @@ if(map.clock)paths.clockFace="clock-face.png";
 if(map.stools)for(const s of map.stools)paths["stool-"+s.i]="stool-"+s.i+".png";
 if(map.loungeSeats)paths.beanbag="beanbag.png";
 if(map.mugs)for(const n of ["coffee-table","table-clean-left","table-clean-right","cup-left","cup-right"])paths[n]=n+".png";
-if(map.desk)Object.assign(paths,{deskRear:"desk-rear.png",deskFront:"desk-front.png"});
+if(map.deskCompact)paths.deskCompact="desk-compact.png";
+else if(map.desk)Object.assign(paths,{deskRear:"desk-rear.png",deskFront:"desk-front.png"});
 if(map.shelves)Object.assign(paths,{shelfSource:"shelf-source.png",shelfAtlas:"shelf-atlas.png"});
 if(map.journal)paths.journalAtlas="journal-atlas.png";
 if(map.mailbox)Object.assign(paths,{mailbox:"mailbox.png","mail-door":"mail-door.png"});
@@ -110,6 +112,7 @@ await Promise.all(
     sprites[name] = image;
   }),
 );
+if(map.playerCompact){for(const k of ["headings","seated"])sprites[k]={atlas:sprites.playerCompact,compactEntries:map.playerCompact.entries[k]};}
 let pond=null,pondPainter=null,pondPoses=null,flightDirty=null,priorFlightDirty=null;
 if(pondAssets){
   const [meta,mask]=await pondAssets;
@@ -138,7 +141,7 @@ const stats = (window.world = {
   depth: "front",
   parked: false,
   backingPixels: canvas.width*canvas.height,
-  pixels: Object.values(sprites).reduce((n, i) => n + i.width * i.height, 0),
+  pixels: [...new Set(Object.values(sprites).map(i=>i.atlas??i))].reduce((n,i)=>n+i.width*i.height,0),
 });
 if(pond)stats.pondState=()=>pond.snapshot(stats.time);
 if(animals)stats.animalState=()=>structuredClone(actorState);
@@ -626,6 +629,12 @@ function render(t, dt) {
     }
   };
   const layer = (name) => plate(sprites[name],rects[name]);
+  const paintDesk=(side)=>{
+    const box=map.boxes["desk-chair-model"];
+    if(map.deskCompact){const d=deskCompactDraw(map.deskCompact.entries[side][deskFrame(desk.angle)],box);ctx.drawImage(sprites.deskCompact,...d.source,...d.dest);}
+    else ctx.drawImage(side==="rear"?sprites.deskRear:sprites.deskFront,...deskCell(desk.angle),...box);
+    stats.draws++;
+  };
   const paintBand = (name) => {
     for(const slot of painter[name]){
       if(slot.plate)layer(slot.plate);
@@ -651,8 +660,8 @@ function render(t, dt) {
       }else if(slot.effect.startsWith("stool-")){
         const i=Number(slot.effect.slice(6));ctx.drawImage(sprites[slot.effect],...stoolCell(stoolValues[i],map.stools[i].rasterCell),...map.boxes[slot.effect]);stats.draws++;
       }else if(slot.effect==="desk-chair-model"){
-        const rect=deskCell(desk.angle),box=map.boxes[slot.effect];ctx.drawImage(sprites.deskRear,...rect,...box);stats.draws++;
-        if(!deskPose?.occlude){ctx.drawImage(sprites.deskFront,...rect,...box);stats.draws++;}
+        paintDesk("rear");
+        if(!deskPose?.occlude)paintDesk("front");
       }else if(shelfPaint.has(slot.effect)){
         const id=slot.effect,box=map.boxes[id],s=shelfPaint.get(id);
         if(liveShelves.has(id)){const [a,b,c,d]=s.source;
@@ -733,7 +742,7 @@ function render(t, dt) {
   avatar("rails");
   paintBand("rails");
   avatar("front");
-  if(deskPose?.occlude){drawPlayer();ctx.drawImage(sprites.deskFront,...deskCell(desk.angle),...map.boxes["desk-chair-model"]);stats.draws++;}
+  if(deskPose?.occlude){drawPlayer();paintDesk("front");}
   ctx.restore();
   previous = player;
   previousPet=petPose?{point:petPose.point,kind:petPose.kind,seatPoint:petPose.seatPoint,wii:!!petPose.wii}:null;
