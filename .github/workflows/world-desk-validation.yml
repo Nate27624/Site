@@ -1,0 +1,96 @@
+name: World desk exact captured stage completion
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/world-desk-validation]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  hosted:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS2_ARG_CONV_EXCL: '*'
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52493767782
+          name: world-desk-motion-stage-1
+          github-token: ${{ github.token }}
+          path: _capture
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json,shutil
+          p=Path('_capture')
+          for line in (p/'stage.sha256').read_text().splitlines():
+              h,n=line.split('  ',1)
+              assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h,n
+          m=json.loads((p/'stage/test/world.json').read_text())
+          assert m['animals'] and m['pond'] and m['ui'] and m['cat'] and m['koiAtlas'] and m['media'] and m['printer'] and m['loungeSeats'] and m['mugs'] and m['mailbox'] and m['journalAtlas'] and m['shelves'] and m['desk']
+          # The prior job reached the 20-minute ceiling during final visual QA.
+          # All targeted runtime replays must already be present and complete.
+          for n in ('desk','journal','shelves','mugs','seats','wii','mailbox','printer','pond','animals','cat','media'):
+              rows=json.loads((p/(n+'-replay.json')).read_text());assert len(rows)==2,(n,len(rows))
+          assert len(json.loads((p/'daily-dive.json').read_text()))==3
+          shutil.copytree(p/'stage',Path('_prefix/Site'))
+          PY
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
+          if [ "${{ runner.os }}" = Linux ]; then
+            cp _capture/plates/{world.json,foreground.webp} labs/world/
+            python tools/world_visual.py reference-site _capture/stage
+            cp labs/world/visual.json _results/
+          fi
+          python tools/world_gate.py reference-site _capture/stage 2>&1 | tee _results/hosted.log
+          cp labs/world/pacing.json _results/
+          python -m http.server 8765 --bind 127.0.0.1 --directory _prefix > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(40):
+              try:
+                  urllib.request.urlopen('http://127.0.0.1:8765/Site/test/',timeout=2).close()
+                  break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError('Server not ready')
+          PY
+          if [ "${{ runner.os }}" = Linux ]; then
+            REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 REALM_PRESENTATION_TRACE=1 xvfb-run -a node tools/world_ten_tabs.mjs http://127.0.0.1:8765/Site/test/ _results/ten-tabs.json
+          else
+            REALM_PRESENTATION_TRACE=1 node tools/world_ten_tabs.mjs http://127.0.0.1:8765/Site/test/ _results/ten-tabs.json
+          fi
+          python tools/world_presented_gate.py _results/ten-tabs.json _results/presentation.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-desk-validation-hosted-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error
