@@ -1,4 +1,4 @@
-import {plateSubrect,dirtyIntersects} from "./plate-subrect.js";
+import {plateSubrects,dirtyIntersects} from "./plate-subrect.js";
 import {deskCell} from "./desk-atlas.js";
 import {createDeskMotion} from "./desk-motion.js";
 import {SHELF_IDS,SHELF_SOURCE,shelfCell} from "./shelf-atlas.js";
@@ -562,8 +562,8 @@ function render(t, dt) {
     dirtyWorld=[];
     ctx.beginPath();
     for (const [x, y, w, h] of [
-      [10, 310, 280, 520],
-      [520, 150, 90, 100],
+      // Native painters are clipped to these exact authored supports.
+      tree,flow,[152,393,123,186],map.boxes["reading-lamp"],
       ...migratedEffectBounds(map),
       ...(map.exterior&&cityTime!==priorCity?[map.boxes["sky-city"]]:[]),
       ...(map.exterior&&windTime!==priorWind?[windmillMotionBounds(priorWind<0?windTime:priorWind,windTime,map.boxes.windmill)]:[]),
@@ -613,14 +613,15 @@ function render(t, dt) {
   const avatar = (band) => {
     if(!deskPose?.occlude&&!sipPose&&!catLayer&&!bagLayer&&stats.depth===band)drawPlayer();
   };
-  stats.plateSourcePixels=0;stats.plateFullPixels=0;stats.skippedPureEffects=0;
+  stats.plateSourcePixels=0;stats.plateFullPixels=0;stats.plateDraws=0;stats.skippedPureEffects=0;
   const cropped=dirtyWorld&&!params.has("no-crop");
   const plate=(image,rect)=>{
     const w=image.naturalWidth,h=image.naturalHeight;stats.plateFullPixels+=w*h;
-    const crop=plateSubrect(rect,w,h,cropped?dirtyWorld:null);
-    if(!crop)return;
-    if(crop.full)ctx.drawImage(image,...rect);else ctx.drawImage(image,...crop.source,...crop.dest);
-    stats.plateSourcePixels+=crop.source[2]*crop.source[3];stats.draws++;
+    const crops=plateSubrects(rect,w,h,cropped?dirtyWorld:null);
+    for(const crop of crops){
+      if(crop.full)ctx.drawImage(image,...rect);else ctx.drawImage(image,...crop.source,...crop.dest);
+      stats.plateSourcePixels+=crop.source[2]*crop.source[3];stats.plateDraws++;stats.draws++;
+    }
   };
   const layer = (name) => plate(sprites[name],rects[name]);
   const paintBand = (name) => {

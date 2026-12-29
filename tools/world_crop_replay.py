@@ -26,25 +26,30 @@ try:
     states=[]
     for q in pages:
      q.mouse.move(*point(x,y));q.evaluate('advanceFrames(2)')
-     states.append(q.evaluate("({source:world.plateSourcePixels,full:world.plateFullPixels,depth:world.depth})"))
+     states.append(q.evaluate("({source:world.plateSourcePixels,full:world.plateFullPixels,depth:world.depth,draws:world.plateDraws,skips:world.skippedPureEffects})"))
     assert all(a['depth']==states[0]['depth'] for a in states)
     assert states[1]['source']==states[1]['full'] and states[2]['source']==states[2]['full']
     if i%6==0:
      ims=[Image.open(io.BytesIO(q.screenshot())).convert('RGB') for q in pages]
      # The crop candidate must match the very same dirty renderer without
-     # source cropping. Full reference is separately exercised in replays.
+     # source cropping, and the exact new dirty support must match full painting.
      d=ImageChops.difference(ims[0],ims[1]);peak=max(v for _,v in d.getextrema())
      if peak>5:
       for k,im in enumerate(ims):im.save(out.parent/f'crop-{w}-{i}-{k}.png')
       d.save(out.parent/f'crop-{w}-{i}-diff.png')
      assert peak<=5,(w,i,peak)
-    else:peak=None
-    samples.append({'sample':i,'peak':peak,'crop':states[0]['source'],'full':states[1]['source']})
+     fullDiff=ImageChops.difference(ims[0],ims[2]);fullPeak=max(v for _,v in fullDiff.getextrema())
+     if fullPeak>5:
+      for k,im in enumerate(ims):im.save(out.parent/f'full-{w}-{i}-{k}.png')
+      fullDiff.save(out.parent/f'full-{w}-{i}-diff.png')
+     assert fullPeak<=5,(w,i,fullPeak)
+    else:peak=fullPeak=None
+    samples.append({'sample':i,'peak':peak,'fullPeak':fullPeak,'crop':states[0]['source'],'full':states[1]['source'],'draws':states[0]['draws'],'fullDraws':states[1]['draws'],'skippedPureEffects':states[0]['skips']})
    ratio=statistics.mean(r['crop']/r['full'] for r in samples)
+   rows.append({'viewport':[w,h,dpr],'meanSourceFraction':ratio,'meanPlateDraws':statistics.mean(r['draws'] for r in samples),'meanFullDraws':statistics.mean(r['fullDraws'] for r in samples),'samples':samples});out.write_text(json.dumps(rows,indent=2)+'\n')
    assert ratio<.9,ratio
    assert not errors,errors
    for q in pages:q.close()
-   rows.append({'viewport':[w,h,dpr],'meanSourceFraction':ratio,'samples':samples});out.write_text(json.dumps(rows,indent=2)+'\n')
    print(w,h,'cropped source fraction',ratio,'peak',max(r['peak'] for r in samples if r['peak'] is not None),flush=True)
   b.close()
 finally:s.shutdown();s.server_close()
