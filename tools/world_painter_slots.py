@@ -9,6 +9,7 @@ BANDS = ("base", "pond", "house", "sofa", "table", "rails")
 EFFECTS = {"layered-water-crest": "water-crest", "layered-cat-dreams": "cat-dreams"}
 
 
+STOOL_EFFECTS = {f"world-stool-{i}": f"stool-{i}" for i in range(3)}
 DESK_EFFECTS = {"desk-chair-pose": "desk-chair-model"}
 SHELF_EFFECTS = {"layered-observatory-library": "observatory-library", "layered-library-east": "library-east"}
 JOURNAL_EFFECTS = {"layered-open-journal": "open-journal"}

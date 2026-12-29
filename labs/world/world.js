@@ -9,6 +9,7 @@ import { petalPose, pondPetalPose } from "../../src/rooms/pond/petal-motion.js";
 import { frontGap } from "../../src/engine/core/scene-space.js";
 import { createSceneGeometry } from "../../src/engine/scene/placement-data.js";
 import { createPlayerHeading, drawHeading, playerBounds } from "./player-atlas.js";
+import {stoolCell} from "./stool-atlas.js";
 import { waitUntilVisible } from "./tab-lifecycle.js";
 import { painterSlots, migratedEffectBounds, paintInBox } from "./painter-slots.js";
 import { paintWaterfallCrest } from "../../src/rooms/pond/waterfall-visual.js";
@@ -69,6 +70,7 @@ const pondAssets=map.pond?Promise.all([
   fetch("pond/water-hit.bin").then(r=>{if(!r.ok)throw new Error("Pond hit mask unavailable");return r.arrayBuffer();}),
 ]):null;
 if(map.cat)Object.assign(paths,{cat:"cat.png",seated:"player-seated.webp"});
+if(map.stools)for(const s of map.stools)paths["stool-"+s.i]="stool-"+s.i+".png";
 if(map.loungeSeats)paths.beanbag="beanbag.png";
 if(map.mugs)for(const n of ["coffee-table","table-clean-left","table-clean-right","cup-left","cup-right"])paths[n]=n+".png";
 if(map.desk)Object.assign(paths,{deskRear:"desk-rear.png",deskFront:"desk-front.png"});
@@ -206,7 +208,8 @@ const playWii=point=>{
 const loungeSeats=map.loungeSeats&&!fixed?createLoungeSeatTargets(map,nativeMediaMasks,(place,point,before)=>{desk?.detach(clock.time);return cat.sitAt(place,point,heading.angle,clock.time,reducedMotion.matches,false,before??point);},playWii):null;
 if(map.loungeSeats)stats.wiiState=()=>({state:cat.wiiState(stats.time),shot:media.wiiShot()});
 if(map.loungeSeats)stats.seatState=()=>({pose:structuredClone(petPose),bagScale:cat.bagScale(stats.time)});
-let prevBag=[1,1];
+let prevBag=[1,1],prevStools=[0,0,0];
+if(map.stools)stats.stoolState=()=>({pose:structuredClone(petPose),pressure:cat.stoolPressure(stats.time,reducedMotion.matches)});
 let sipPose=null,previousSip=null;
 const mugs=map.mugs?createWorldMugs(ctx,map,sprites,nativeMediaMasks["coffee-table"],reducedMotion,{
  fixed,clock:()=>clock.time,begin:()=>{desk?.detach(clock.time);cat?.leave();keys.clear();},finish:(point,a)=>{player=point;heading.set(a);}
@@ -484,6 +487,8 @@ function render(t, dt) {
   media?.updateWii(cat?.wiiState(t),t);
   const catLayer=petPose&&petPose.seatKind==="sofa"&&(petPose.kind==="petting"||petPose.kind==="seated"||petPose.kind==="landing"&&petPose.seated);
   const bagLayer=map.loungeSeats&&petPose?.seatKind==="beanbag"&&petPose.seated;
+  const stoolValues=map.stools?cat.stoolPressure(t,reducedMotion.matches):prevStools;
+  const stoolDamage=map.stools?map.stools.filter(s=>stoolValues[s.i]!==prevStools[s.i]).map(s=>map.boxes["stool-"+s.i]):[];
   const bagScale=map.loungeSeats?cat.bagScale(t):[1,1];
   const mailActive=mailbox?.active(t)??false;
   const liveJournal=!!journal&&journalActive(t,t-journalAt,reducedMotion.matches);
@@ -518,6 +523,7 @@ function render(t, dt) {
       [10, 310, 280, 520],
       [520, 150, 90, 100],
       ...migratedEffectBounds(map),
+      ...stoolDamage,
       ...(sipPose||previousSip?[[420,365,170,160]]:[]),
       ...actorDamage,
       ...(mailActive||priorMailActive?[map.mailDamage]:[]),
@@ -576,6 +582,8 @@ function render(t, dt) {
         if(sipPose&&!menuOpen)mugs.paintPlayer(sipPose,t);
         mugs.paintTable(sipPose);
         if(sipPose&&!menuOpen)mugs.paintProps(sipPose);
+      }else if(slot.effect.startsWith("stool-")){
+        const i=Number(slot.effect.slice(6));ctx.drawImage(sprites[slot.effect],...stoolCell(stoolValues[i]),...map.boxes[slot.effect]);stats.draws++;
       }else if(slot.effect==="desk-chair-model"){
         const rect=deskCell(desk.angle),box=map.boxes[slot.effect];ctx.drawImage(sprites.deskRear,...rect,...box);stats.draws++;
         if(!deskPose?.occlude){ctx.drawImage(sprites.deskFront,...rect,...box);stats.draws++;}
@@ -670,7 +678,7 @@ function render(t, dt) {
   ctx.restore();
   previous = player;
   previousPet=petPose?{point:petPose.point,kind:petPose.kind,seatPoint:petPose.seatPoint,wii:!!petPose.wii}:null;
-  prevBag=bagScale;
+  prevBag=bagScale;prevStools=stoolValues;
   previousSip=sipPose;
   priorMailActive=mailActive;
   previousJournal=liveJournal;

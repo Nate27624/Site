@@ -4,7 +4,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import artifact, server_for
 from native_device_gate import QUERY, READY
-from world_painter_slots import partition, EFFECTS, POND_EFFECTS, ANIMAL_EFFECTS, CAT_EFFECTS, MEDIA_EFFECTS, SEAT_EFFECTS, PRINTER_EFFECTS, MUG_EFFECTS, MAIL_EFFECTS, JOURNAL_EFFECTS, SHELF_EFFECTS, DESK_EFFECTS
+from world_painter_slots import partition, EFFECTS, POND_EFFECTS, ANIMAL_EFFECTS, CAT_EFFECTS, MEDIA_EFFECTS, SEAT_EFFECTS, PRINTER_EFFECTS, MUG_EFFECTS, MAIL_EFFECTS, JOURNAL_EFFECTS, SHELF_EFFECTS, DESK_EFFECTS, STOOL_EFFECTS
 
 parser = argparse.ArgumentParser()
 parser.add_argument("root", type=Path)
@@ -15,6 +15,7 @@ parser.add_argument("--shelves", action="store_true", help="Separate native book
 parser.add_argument("--journal", action="store_true", help="Separate the native journal curl and turn")
 parser.add_argument("--mugs", action="store_true", help="Separate native coffee table for pre-baked sip assets")
 parser.add_argument("--mailbox", action="store_true", help="Separate native mailbox hinge and letter effects")
+parser.add_argument("--stools", action="store_true", help="Separate original kitchen stools from baked art")
 parser.add_argument("--garden-seat", action="store_true", help="Extract original greenhouse chair hit silhouette")
 parser.add_argument("--seats", action="store_true", help="Extract native beanbag and seat hit masks")
 parser.add_argument("--printer", action="store_true", help="Separate the native printer effect from the baked workshop body")
@@ -37,6 +38,8 @@ if args.mugs and not args.seats:
     parser.error("--mugs requires --seats")
 if args.mailbox and not args.effects:
     parser.error("--mailbox requires --effects")
+if args.stools and not args.seats:
+    parser.error("--stools requires --seats")
 if args.garden_seat and not args.seats:
     parser.error("--garden-seat requires --seats")
 if args.seats and not (args.cat and args.media):
@@ -72,6 +75,20 @@ with sync_playwright() as pw:
     p.evaluate(
         "window.stopFrames=true;document.getAnimations().forEach(a=>{a.pause();if(a.animationName==='realm-water-fall')a.currentTime=0})"
     )
+    stool_rows=[]
+    if args.stools:
+        stool_rows=p.evaluate("""()=>{
+ const s=document.querySelector('#layered-stage'),k=document.querySelector('#arched-kitchen'),root=document.querySelector('#kitchen-sprites'),r=s.getBoundingClientRect();
+ if(k.bistroCompositeStats?.().members)k.bistroCompositeInspectNative();
+ let last=root;return Array.from({length:3},(_,i)=>{
+   const c=k.querySelector('[data-kitchen-part=cherry-stool-'+i+']'),b=c.getBoundingClientRect(),seat=s.kitchenStoolSeat(i);
+   if(!seat||getComputedStyle(c).visibility==='hidden')throw Error('Stool unavailable '+i);
+   const id='world-stool-'+i,box=[b.x-r.x,b.y-r.y,b.width,b.height],e=document.createElement('div');
+   e.id=id;Object.assign(e.style,{position:'absolute',left:box[0]+'px',top:box[1]+'px',width:box[2]+'px',height:box[3]+'px',zIndex:'120',opacity:'0',pointerEvents:'none'});last.after(e);last=e;
+   return {i,box,size:[c.width,c.height],source:c.toDataURL().split(',')[1],seat:{x:seat.x,y:seat.y,dir:seat.dir,area:seat.area},filter:getComputedStyle(k).filter};
+ });
+ }""")
+        for row in stool_rows:row['sourceSha256']=hashlib.sha256(base64.b64decode(row.pop('source'))).hexdigest()
     p.evaluate("""()=>{
  const s=document.querySelector('#layered-stage');
  for(const e of document.querySelectorAll('body *'))if(!e.contains(s)&&!s.contains(e))e.style.setProperty('display','none','important');
@@ -87,7 +104,7 @@ with sync_playwright() as pw:
  return {boxes,step:+document.querySelector('#layered-blossom-tree').dataset.swayFrame,tree:[...s.querySelectorAll('[data-band=tree]')].map(e=>e.tagName),layers:[]}}"""
     )
     if args.effects:
-        effects={**EFFECTS, **(POND_EFFECTS if args.pond else {}), **(ANIMAL_EFFECTS if args.animals else {}), **(CAT_EFFECTS if args.cat else {}), **(MEDIA_EFFECTS if args.media else {}), **(SEAT_EFFECTS if args.seats else {}), **(PRINTER_EFFECTS if args.printer else {}), **(MUG_EFFECTS if args.mugs else {}), **(MAIL_EFFECTS if args.mailbox else {}), **(JOURNAL_EFFECTS if args.journal else {}), **(SHELF_EFFECTS if args.shelves else {}), **(DESK_EFFECTS if args.desk else {})}
+        effects={**EFFECTS, **(POND_EFFECTS if args.pond else {}), **(ANIMAL_EFFECTS if args.animals else {}), **(CAT_EFFECTS if args.cat else {}), **(MEDIA_EFFECTS if args.media else {}), **(SEAT_EFFECTS if args.seats else {}), **(PRINTER_EFFECTS if args.printer else {}), **(MUG_EFFECTS if args.mugs else {}), **(MAIL_EFFECTS if args.mailbox else {}), **(JOURNAL_EFFECTS if args.journal else {}), **(SHELF_EFFECTS if args.shelves else {}), **(DESK_EFFECTS if args.desk else {}), **(STOOL_EFFECTS if args.stools else {})}
         rows = p.evaluate("""flags=>{
  const flights=[...(flags.pond?['layered-pond-flight']:[]),...(flags.animals?['layered-pond-frog-flight']:[])].map(id=>document.getElementById(id));
  const hidden=new Map(flights.map(e=>[e,e.hidden]));
@@ -126,6 +143,7 @@ with sync_playwright() as pw:
             i=next(i for i,slot in enumerate(bands["house"]) if slot.get("effect")=="water-crest")
             bands["house"].insert(i+1,{"effect":"frog-splash"})
             data["boxes"]["frog-splash"]=data["boxes"]["frog-flight"]
+        data["stools"] = stool_rows if args.stools else None
         data["desk"] = args.desk
         data["shelves"] = args.shelves
         data["journal"] = args.journal
@@ -168,6 +186,8 @@ with sync_playwright() as pw:
         "foreground",
         "#layered-sky{opacity:0!important}html,body,body *:has(#layered-stage),#layered-stage{background:transparent!important}",
     )
+    if args.stools:
+        p.evaluate("document.querySelectorAll('[data-kitchen-part^=cherry-stool-]').forEach(c=>c.style.opacity='0')")
     plates = ["base", "pond", "house", "sofa", "table", "rails"]
     if args.effects:
         plates = [slot["plate"] for seq in data["painterBands"].values() for slot in seq if "plate" in slot]

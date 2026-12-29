@@ -15,6 +15,7 @@ export function createLoungeSeatTargets(map,masks,sit,playWii){
  }
  button('Sit on beanbag',beanbagSeat);
  button('Sit on sofa',cushionAt(seats[1].x,seats[1].y));
+ if(map.stools)for(const s of map.stools)button('Sit on kitchen stool '+(s.i+1),{...s.seat,kitchenStool:s.i});
  if(map.gardenSeat)button('Sit in greenhouse',seats[3]);
  if(playWii){
   const el=document.createElement('button');el.type='button';el.className='world-cat-action';
@@ -23,6 +24,9 @@ export function createLoungeSeatTargets(map,masks,sit,playWii){
  }
  return {
   action(x,y,unit,before){
+   if(map.stools)for(const s of map.stools){const place={...s.seat,kitchenStool:s.i},[l,t,r,b]=place.area;
+    if(x>=l&&x<=r&&y>=t&&y<=b&&hit("stool-"+s.i,x,y,unit)){sit(place,[x,y],before);return true;}
+   }
    if(map.gardenSeat){const place=seats[3],[l,t,r,b]=place.area;
     if(x>=l&&x<=r&&y>=t&&y<=b&&hit("reading-chair",x,y,unit)){sit(place,[x,y],before);return true;}
    }
