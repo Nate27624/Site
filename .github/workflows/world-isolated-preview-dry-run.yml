@@ -1,0 +1,56 @@
+name: Isolated realm preview staging - never deploy
+on:
+  push:
+    branches: [performance/world-isolated-preview-dry-run]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # The artifact used by the last authorized published Pages deployment.
+      # Do not rebuild, replace, or modify any existing live file.
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52429657211
+          name: github-pages-1
+          github-token: ${{ github.token }}
+          path: _published
+      # Qualification-stage route proof only; final candidate requires
+      # its own full replay and hosted paired gates before permission.
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52514496458
+          name: world-qualification-stage-1
+          github-token: ${{ github.token }}
+          path: _candidate
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          python tools/world_prepare_isolated_preview.py _published _candidate _site _results/staged-manifest.json
+          python tools/world_isolated_preview_smoke.py _site _results/nested-smoke.json
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: realm-preview-dry-run-package-${{ github.run_attempt }}
+          path: |
+            _site/
+            _results/
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: realm-preview-dry-run-report-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: ignore
