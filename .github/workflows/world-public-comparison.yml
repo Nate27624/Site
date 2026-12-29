@@ -28,28 +28,22 @@ jobs:
           python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
-          run-id: 52429657211
-          name: github-pages-1
+          run-id: 52542559361
+          name: realm-preview-dry-run-package-1
           github-token: ${{ github.token }}
-          path: _published
-      - uses: actions/download-artifact@v4
-        with:
-          run-id: 52517604544
-          name: world-qualification-complete-stage-1
-          github-token: ${{ github.token }}
-          path: _candidate
+          path: _package
       - run: |
           set -eo pipefail
-          mkdir -p _results _site
-          (cd _candidate && sha256sum -c stage.sha256)
+          mkdir -p _results
           python - <<'PY'
-          import tarfile,shutil
+          import shutil,json,hashlib
           from pathlib import Path
-          with tarfile.open('_published/artifact.tar') as archive:
-              assert all(m.isfile()or m.isdir()for m in archive.getmembers())
-              archive.extractall('_site',filter='data')
-          assert Path('_site/test/index.html').is_file() and Path('_site/static/index.html').is_file()
-          shutil.copytree('_candidate/stage','_site/realm')
+          root=Path('_package/_site')
+          manifest=json.loads(Path('_package/_results/staged-manifest.json').read_text())['stagedManifest']
+          actual={p.relative_to(root).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+          assert actual == manifest and len(actual)==1932
+          assert all((root/p).is_file() for p in ('test/index.html','static/index.html','realm/test/index.html'))
+          shutil.copytree(root,'_site')
           PY
           python -m http.server 8765 --bind 127.0.0.1 --directory _site > _results/server.log 2>&1 &
           server=$!
