@@ -328,6 +328,34 @@ candidate `45533f7b692346ef703b79f817caab8d7607fe10`, built in
 [run 52541927633](https://github.com/Nate27624/Site/actions/runs/52541927633),
 changes only the cache enable predicate to default enabled. An
 explicit opt-out parameter is retained for diagnostics, not a
-different platform build. Final default-route replay, matched pacing,
-startup and isolated packaging are pending. Existing public site
-remains unchanged.
+different platform build. Final default-route replay, matched pacing, startup and isolated packaging are now assessed below. Existing public site remains unchanged.
+
+
+### Exact final preview, December 29
+
+The default-cached stage (`45533f7b692346ef703b79f817caab8d7607fe10`, artifact 18153941117) passed both complete world and furniture replay jobs in [52541927633](https://github.com/Nate27624/Site/actions/runs/52541927633). Windows strict ten-tab presentation passed 2/2 in both uncached/cached modes; cached warm movement 63.77 FPS, p95 16.665 ms, main busy 2857.445 ms versus 3621.605 ms (-21.1%). Linux cached 59.79 FPS, p95 19.69 ms, main busy 3173.01 versus 3749.535 ms (-15.38%); each mode passed 1/2 strict runs. The cached cold movement p95 missed by 0.01 ms in the other run. Mac's uncached baseline stopped at a browser CDP timeout before the candidate ran; no Mac comparison or physical conclusion.
+
+Exact isolated dry-run [52542559361](https://github.com/Nate27624/Site/actions/runs/52542559361), artifact 18151894789, raw SHA-256 `f9db54e3625fbb07bbe370d450c950f1c911c86124fe04d80e6ae95c72b558f8`. All 1,932 actual file paths and hashes match the manifest, including 1,850 preserved existing paths and 82 new ones. Nested route smoke verified one visible canvas and bounded active cache at both widths. This is not deployed.
+
+[Direct public-route ABCCBA comparison 52547126315](https://github.com/Nate27624/Site/actions/runs/52547126315) uses the exact dry-run package and validates every staged byte before testing (hosted headed Chrome, 1536×791 DPR 2.5, single active tab, trusted pointer motion, actual presentation trace). Reported startup is observed from navigation in this harness; it is not the separately measured fresh startup time from the cache ABBA experiment.
+
+| Hosted measurement | Existing /test | Existing /static | Candidate /realm/test |
+| --- | ---: | ---: | ---: |
+| Windows visible canvases | 173 | 140 | 1 |
+| Windows moving FPS | 62.79 | 62.785 | 63.79 |
+| Windows moving p95, ms | 22.225 | 22.78 | 16.585 |
+| Windows worst movement frame, ms | 33.34 | 32.05 | 20.30 |
+| Windows moving main busy, ms/5s | 2696.14 | 2792.675 | 2959.08 |
+| Windows startup, ms | 1675.49 | 1778.01 | 1519.92 |
+| Linux visible canvases | 178 | 138 | 1 |
+| Linux moving FPS | 39.12 | 37.42 | 59.835 |
+| Linux moving p95, ms | 40.23 | 32.38 | 19.685 |
+| Linux worst movement frame, ms | 71.15 | 48.96 | 21.05 |
+| Linux moving main busy, ms/5s | 3600.275 | 3554.1 | 3493.565 |
+| Linux startup, ms | 1743.88 | 1356.29 | 842.43 |
+
+The candidate improves presentation regularity but Windows main-thread work remains higher than the published renderer in this comparison. Idle main busy on Windows is 2771.795 versus 1864.93 ms on /test and 1772.34 ms on /static. Physical Windows still requires ordinary-use review. No public release until the owner approves the isolated preview, preserving both existing bookmarks.
+
+### Localized petal damage experiment (not part of the preview)
+
+[52553429803](https://github.com/Nate27624/Site/actions/runs/52553429803), exact branch commit `c7e94d69cb6343ba147a552d5d7ffddf0d0538cf`, stage artifact 18157933088 verified by SHA and full manifest. Preserve the original tree and pond-petal painters and timing, but invalidate only the old/new particle footprints between 15 Hz branch-step changes. At two viewport widths, 240 frames with two blossom bursts passed wide-vs-tight maximum channel delta 3, wide-vs-full maximum 5/4. Summed petal damage area 27.78% of wide baseline; overall cached source pixels 97.72%/98.04% (the total scene still contains other animated elements). Hosted Linux movement main busy 2641.225→2361.845 ms per 5s (-10.58%), p95 19.08→18.39 ms, FPS 59.79 unchanged; both modes 2/2 strict. The Windows run stopped during uncached-original tab 5 readiness before testing the candidate. Retry with exact stages and boot diagnostics; do not adopt solely on Linux results. Full world/furniture replay still required before any new release candidate.
