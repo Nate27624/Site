@@ -40,15 +40,19 @@ try:
     images=[]
     for q in pages:
      q.evaluate('n=>advanceFrames(n)',n);images.append(crop(cap(q)))
-    peak=max(v for _,v in ImageChops.difference(*images).getextrema())
-    assert peak<=5,(label,peak)
+    delta=ImageChops.difference(*images);peak=max(v for _,v in delta.getextrema())
+    states=[q.evaluate('({mail:world.mailboxState(),time:world.time,depth:world.depth})') for q in pages]
+    if peak>5:
+     for i,im in enumerate(images):im.save(out.parent/f'mail-{w}-{label}-{i}.png')
+     delta.save(out.parent/f'mail-{w}-{label}-diff.png')
+    assert peak<=5,(label,peak,delta.getbbox(),states)
     samples.append({'label':label,'peak':peak});return images[0]
    closed=sample('closed')
    for q in pages:
     q.mouse.click(*point(*hit));q.get_by_role('dialog').wait_for(state='visible')
     assert q.evaluate('world.mailboxState().open')
     q.get_by_role('button',name='Close mailbox').click()
-    q.wait_for_function('!world.mailboxState().open');q.mouse.move(*point(1000,400))
+    q.get_by_role('dialog').wait_for(state='hidden');q.wait_for_function('!world.mailboxState().open');q.wait_for_timeout(100);q.mouse.move(*point(1000,400))
    opened=sample('hinge opens',5)
    flying=sample('letter flies',10)
    assert sum(ImageStat.Stat(ImageChops.difference(closed,opened)).mean)>1

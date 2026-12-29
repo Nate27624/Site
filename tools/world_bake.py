@@ -253,8 +253,8 @@ with sync_playwright() as pw:
                 (out/(name+".png")).write_bytes(raw);meta["spriteSha256"]=hashlib.sha256(raw).hexdigest()
             data["mailMasks"][name]=meta
         x,y,w,h=data["boxes"]["mailbox"]
-        # All source hinge, flag and letter commands stay in the top 72px.
-        data["mailDamage"]=[x-3,y-3,w+6,min(h,72)+6]
+        # Preserve the complete native painter support, including the transformed door and antialias fringe.
+        data["mailDamage"]=[x-3,y-3,w+6,h+6]
     (out / "world.json").write_text(json.dumps(data, indent=2))
     b.close()
 server.shutdown()
