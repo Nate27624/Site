@@ -1,0 +1,45 @@
+name: Exact seat replay sparse source diagnostic
+on:
+  push:
+    branches: [performance/world-seat-crop-diagnostic]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52512943174
+          name: world-unified-optimized-stage-1
+          github-token: ${{ github.token }}
+          path: _optimized
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52514496458
+          name: world-qualification-stage-1
+          github-token: ${{ github.token }}
+          path: _compact
+      - run: |
+          set -eo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          mkdir -p _results/optimized _results/compact
+          for n in optimized compact; do
+            (cd "_$n" && sha256sum -c stage.sha256)
+            python tools/world_seat_crop_diagnostic.py "_$n/stage" "_results/$n/diagnostic.json"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-seat-crop-diagnostic-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error
