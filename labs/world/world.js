@@ -1,6 +1,7 @@
 import {createKitchenActors,kitchenActorIds,kitchenPanIds,panMotionBounds,paintKitchenActor} from "./kitchen-actors.js";
 import {drawTrimmed} from "./trimmed-atlas.js";
 import {plateSubrects,dirtyIntersects} from "./plate-subrect.js";
+import {petalDamage} from "./petal-damage.js";
 import {createViewportPlateCache} from "./viewport-plate-cache.js";
 import {deskCell,deskFrame,deskCompactDraw} from "./desk-atlas.js";
 import {createDeskMotion} from "./desk-motion.js";
@@ -239,7 +240,7 @@ const playWii=point=>{
 const loungeSeats=map.loungeSeats&&!fixed?createLoungeSeatTargets(map,nativeMediaMasks,(place,point,before)=>{desk?.detach(clock.time);return cat.sitAt(place,point,heading.angle,clock.time,reducedMotion.matches,false,before??point);},playWii):null;
 if(map.loungeSeats)stats.wiiState=()=>({state:cat.wiiState(stats.time),shot:media.wiiShot()});
 if(map.loungeSeats)stats.seatState=()=>({pose:structuredClone(petPose),bagScale:cat.bagScale(stats.time)});
-let prevBag=[1,1],previousClock=-1,prevStools=[0,0,0];
+let prevBag=[1,1],previousClock=-1,prevStools=[0,0,0],priorPetalFrame=null;
 const kitchenActors=map.kitchenActors?createKitchenActors(map.kitchenActors):null,kitchenButtons=[];
 let kitchenState=kitchenActors?.update(0,reducedMotion.matches),previousKitchen=kitchenState;
 if(kitchenActors)stats.kitchenActors=()=>structuredClone(kitchenState);
@@ -570,13 +571,16 @@ function render(t, dt) {
   const sx = canvas.width / innerWidth,
     sy = canvas.height / innerHeight;
   let dirtyWorld=null;
+  const petalFrame={time:t,burst,step:(map.step+Math.floor(t*15))%108};
+  const flowerDamage=params.has("wide-petals")?[tree,[152,393,123,186]]:petalDamage(tree,priorPetalFrame,petalFrame);
+  stats.petalDamageArea=flowerDamage.reduce((n,r)=>n+r[2]*r[3],0);
   ctx.save();
   if (!full && !params.has("full")) {
     dirtyWorld=[];
     ctx.beginPath();
     for (const [x, y, w, h] of [
       // Native painters are clipped to these exact authored supports.
-      tree,flow,[152,393,123,186],map.boxes["reading-lamp"],
+      ...flowerDamage,flow,map.boxes["reading-lamp"],
       ...migratedEffectBounds(map),
       ...(map.exterior&&cityTime!==priorCity?[map.boxes["sky-city"]]:[]),
       ...(map.exterior&&windTime!==priorWind?[windmillMotionBounds(priorWind<0?windTime:priorWind,windTime,map.boxes.windmill)]:[]),
@@ -758,6 +762,7 @@ function render(t, dt) {
   avatar("front");
   if(deskPose?.occlude){drawPlayer();paintDesk("front");}
   ctx.restore();
+  priorPetalFrame=petalFrame;
   previous = player;
   previousPet=petPose?{point:petPose.point,kind:petPose.kind,seatPoint:petPose.seatPoint,wii:!!petPose.wii}:null;
   priorCity=cityTime;priorWind=windTime;priorScope=scopeTime;priorScopeAge=scopeAge;prevBag=bagScale;previousClock=wallTime;prevStools=stoolValues;
