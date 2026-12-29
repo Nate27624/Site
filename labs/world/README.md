@@ -243,3 +243,18 @@ yet. Next capture must preserve the frog rock without the perched animal,
 remove the original frog/flight/turtle surfaces, keep the original hit
 rectangles, and insert the splash below foreground objects at its native
 water depth. This requires a fresh isolated visual and trusted-click gate.
+
+## Pond animal integration candidate
+
+`--animals` adds native frog and turtle actor slots to the pond capture.
+The original idle and completed poses are captured to lossless sprites
+from the native authored canvases; the authoring checks exact decoded
+RGBA round-trip, verifies the frog is gone but its stone remains, and
+does not allocate those canvases in the game. The frog moves only once
+through the original arc; impact switches it below foreground furniture
+at the original water depth. Turtle uses the original continuous pose
+between its static endpoints. Both retain the original hit rectangles,
+one shared room clock, bounded damage and hidden state. The new browser
+replay tests both actors using trusted clicks at two screen sizes,
+reduced motion, frog one-shot, turtle retarget and full-versus-dirty
+pixels. This is an isolated capture and is not deployed.

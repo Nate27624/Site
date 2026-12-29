@@ -4,9 +4,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {setTimeout as sleep} from 'node:timers/promises';
-const pondFixture=!!process.env.WORLD_POND_FIXTURE;
+const animalFixture=!!process.env.WORLD_ANIMAL_FIXTURE;
+const pondFixture=!!process.env.WORLD_POND_FIXTURE||animalFixture;
 const draws=[],commands=[],raf=new Map();let contexts=0,fetches=0,images=0,seq=0;
-const ctx=new Proxy({},{
+const ctx=new Proxy({globalAlpha:1},{
  get:(target,key)=>target[key]??(key==='createRadialGradient'||key==='createLinearGradient'?()=>({addColorStop(){}}):key==='isPointInPath'?()=>true:key==='drawImage'?(...a)=>draws.push(a):(...a)=>commands.push([key,...a])),
  set:(target,key,value)=>(target[key]=value,true),
 });
@@ -49,6 +50,15 @@ Object.assign(globalThis,{
           map.boxes['pond-surface']=[60,532,376,104];
           map.boxes['pond-flight']=[12,484,448,272];
           map.painterBands.pond.push({effect:'pond-surface'},{effect:'pond-flight'});
+          if(animalFixture){
+            map.animals=true;
+            map.boxes.frog=[415,579,40,36];map.boxes["frog-flight"]=[349,526,110,85];
+            map.boxes["frog-splash"]=map.boxes["frog-flight"];
+            map.boxes["frog-hit"]=[421,582,25,22];
+            map.boxes.turtle=[109,483,40,29];map.boxes["turtle-hit"]=[111,487,35,24];
+            map.painterBands.house.push({effect:'frog-splash'});
+            map.painterBands.table.push({effect:'frog'},{effect:'frog-flight'},{effect:'turtle'});
+          }
         }
       }
       return map;
@@ -82,14 +92,26 @@ if(pondFixture){
   assert.equal(world.pondState().pellets.length,5);
   renderOne();
 }
+if(animalFixture){
+  assert(draws.some(x=>x[0]?.url==='frog-perched.png'));
+  assert(draws.some(x=>x[0]?.url==='turtle-bank.png'));
+  const u=Math.min((innerWidth-2*Math.min(26,Math.max(8,innerWidth*.012)))/1344,innerHeight/862);
+  const click=(x,y)=>canvas.onpointerdown({clientX:innerWidth/2+(x-672)*u,clientY:innerHeight/2+(y-378)*u,isTrusted:true});
+  click(433,594);renderOne();
+  assert.equal(world.animalState().frog.state,'jumping');
+  click(128,499);renderOne();
+  assert.equal(world.animalState().turtle.target,1);
+}
 const before={frames:world.frames,time:world.time,moves:world.moves};
 const pondBefore=pondFixture?world.pondState():null;
+const animalBefore=animalFixture?world.animalState():null;
 doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));
 assert.equal(canvas.width*canvas.height,1);assert.equal(world.backingPixels,1);assert(world.parked);assert.equal(raf.size,0);
 events.dispatchEvent(new Event('resize'));
 assert.equal(canvas.width*canvas.height,1);assert.equal(raf.size,0);
 assert.deepEqual({frames:world.frames,time:world.time,moves:world.moves},before);
 if(pondFixture)assert.deepEqual(world.pondState(),pondBefore);
+if(animalFixture)assert.deepEqual(world.animalState(),animalBefore);
 doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
 assert(!world.parked);assert(world.backingPixels>1&&world.backingPixels<=2100000);
 assert.equal(raf.size,1);renderOne();assert.equal(world.frames,before.frames+1);assert.equal(world.moves,before.moves);assert.equal(contexts,1);

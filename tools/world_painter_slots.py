@@ -9,6 +9,7 @@ BANDS = ("base", "pond", "house", "sofa", "table", "rails")
 EFFECTS = {"layered-water-crest": "water-crest", "layered-cat-dreams": "cat-dreams"}
 
 
+ANIMAL_EFFECTS = {"layered-pond-frog": "frog", "layered-pond-frog-flight": "frog-flight", "layered-pond-turtle": "turtle"}
 POND_EFFECTS = {"layered-pond-surface": "pond-surface", "layered-pond-flight": "pond-flight"}
 
 def partition(rows, effects=EFFECTS):

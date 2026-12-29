@@ -25,7 +25,7 @@ mx=reduce(ImageChops.lighter,delta.split())
 mask=Image.new('L',ref.size,255);g=ImageDraw.Draw(mask)
 excluded=['blossom-sway','water-flow','pond-petals','reading-lamp']
 if 'painterBands' in m:
-    excluded += [slot['effect'] for band in m['painterBands'].values() for slot in band if 'effect' in slot and slot['effect']!='pond-flight']
+    excluded += [slot['effect'] for band in m['painterBands'].values() for slot in band if 'effect' in slot and slot['effect'] not in {'pond-flight','frog-flight','frog-splash'}]
 for name in excluded:
     x,y,w,h=m['boxes'][name]
     g.rectangle((int((x+28-6)*1.5),int((y+53-6)*1.5),int((x+w+28+6)*1.5),int((y+h+53+6)*1.5)),fill=0)

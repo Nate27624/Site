@@ -9,6 +9,10 @@ import { waitUntilVisible } from "./tab-lifecycle.js";
 import { painterSlots, migratedEffectBounds, paintInBox } from "./painter-slots.js";
 import { paintWaterfallCrest } from "../../src/rooms/pond/waterfall-visual.js";
 import { drawCatSleepMarks } from "../../src/rooms/lounge/cat-sleep.js";
+import { createPondAnimals } from "./pond-animals.js";
+import { worldPaintHelpers } from "./paint-helpers.js";
+import { drawPondFrogFlight } from "../../src/rooms/pond/frog.js";
+import { drawPondTurtle } from "../../src/rooms/pond/turtle.js";
 import { createWorldPond } from "./pond-simulation.js";
 import { createWorldPondPainter } from "./pond-painter.js";
 import { pondFlightBounds } from "../../src/rooms/pond/pond-surface-motion.js";
@@ -39,6 +43,7 @@ const pondAssets=map.pond?Promise.all([
   json("pond/pond.json"),
   fetch("pond/water-hit.bin").then(r=>{if(!r.ok)throw new Error("Pond hit mask unavailable");return r.arrayBuffer();}),
 ]):null;
+if(map.animals)Object.assign(paths,{frogRock:"frog-rock.png",frogPerched:"frog-perched.png",turtleBank:"turtle-bank.png",turtlePosed:"turtle-posed.png"});
 if(map.pond)Object.assign(paths,{orange:"pond/orange.png",blue:"pond/blue.png",lilies:"pond/lilies.png"});
 for (const [name, l, t, r, b] of map.layers) {
   paths[name] = name + ".webp";
@@ -58,6 +63,9 @@ if(pondAssets){
   pond=createWorldPond(new Uint8Array(mask),meta.mask.bankBox);
   pondPainter=createWorldPondPainter(sprites);
 }
+const animals=map.animals?createPondAnimals():null;
+const actorPaint=map.animals?worldPaintHelpers(ctx):null;
+let actorState=animals?.update(0),animalFlight=null,priorAnimalFlight=null,actorDamage=[];
 const { depthGroups, railPaths } = createSceneGeometry(false);
 const tree = map.boxes["blossom-sway"],
   flow = map.boxes["water-flow"];
@@ -76,6 +84,7 @@ const stats = (window.world = {
   pixels: Object.values(sprites).reduce((n, i) => n + i.width * i.height, 0),
 });
 if(pond)stats.pondState=()=>pond.snapshot(clock.time);
+if(animals)stats.animalState=()=>structuredClone(actorState);
 const noop = () => {};
 let lamp,
   lit = -100;
@@ -155,6 +164,11 @@ function scatter() {
 canvas.onpointerdown = (e) => {
   pointer(e);
   const [x, y] = player;
+  if(animals){
+    const contains=([l,t,w,h])=>x>=l&&x<=l+w&&y>=t&&y<=t+h;
+    if(contains(map.boxes["frog-hit"])){animals.jump(clock.time,reducedMotion.matches);return;}
+    if(contains(map.boxes["turtle-hit"])){animals.toggle(clock.time,reducedMotion.matches);return;}
+  }
   if(pond){
     const [px,py,pw,ph]=map.boxes["pond-flight"];
     const sx=15+(x-px)*560/pw,sy=605+(y-py)*340/ph;
@@ -336,6 +350,14 @@ function render(t, dt) {
   stats.draws = 0;
   stats.time = t;
   stats.depth = player ? behind(player) : "front";
+  if(animals){
+    const next=animals.update(t);
+    actorDamage=[];
+    if(next.frog.state!==actorState.frog.state)actorDamage.push(map.boxes.frog);
+    if(next.turtle.pose!==actorState.turtle.pose)actorDamage.push(map.boxes.turtle);
+    actorState=next;
+    animalFlight=actorState.frog.active?map.boxes["frog-flight"]:null;
+  }
   if(pond){
     pondPoses=pond.update(t,{still:reducedMotion.matches});
     const r=pondFlightBounds(pond.paintState.pellets,t);
@@ -351,7 +373,8 @@ function render(t, dt) {
       [10, 310, 280, 520],
       [520, 150, 90, 100],
       ...migratedEffectBounds(map),
-      ...[priorFlightDirty,flightDirty].filter(Boolean),
+      ...actorDamage,
+      ...[priorFlightDirty,flightDirty,priorAnimalFlight,animalFlight].filter(Boolean),
       ...[previous, player]
         .filter(Boolean)
         .map(playerBounds),
@@ -388,6 +411,19 @@ function render(t, dt) {
         paintInBox(ctx,map.boxes[slot.effect],470,130,()=>pondPainter.surface(ctx,t,pondPoses,pond.paintState,reducedMotion.matches));
       }else if(slot.effect==="pond-flight"&&flightDirty){
         paintInBox(ctx,map.boxes[slot.effect],560,340,()=>pondPainter.flight(ctx,t,pond.paintState));
+      }else if(slot.effect==="frog"){
+        ctx.drawImage(actorState.frog.state==="perched"?sprites.frogPerched:sprites.frogRock,...map.boxes.frog);
+      }else if(slot.effect==="turtle"){
+        if(!actorState.turtle.active)
+          ctx.drawImage(actorState.turtle.target?sprites.turtlePosed:sprites.turtleBank,...map.boxes.turtle);
+        else paintInBox(ctx,map.boxes.turtle,40,29,()=>{
+          ctx.lineJoin="round";ctx.lineCap="round";
+          drawPondTurtle(ctx,actorState.turtle.pose,actorPaint);
+        });
+      }else if((slot.effect==="frog-flight"||slot.effect==="frog-splash")&&actorState.frog.active){
+        const high=actorState.frog.phase<.7;
+        if((slot.effect==="frog-flight")===high)
+          paintInBox(ctx,map.boxes[slot.effect],110,85,()=>drawPondFrogFlight(ctx,actorState.frog.phase,actorPaint));
       }
     }
   };
@@ -425,6 +461,7 @@ function render(t, dt) {
   ctx.restore();
   previous = player;
   priorFlightDirty=flightDirty;
+  priorAnimalFlight=animalFlight;
   stats.frames++;
   full = false;
 }

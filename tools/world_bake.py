@@ -1,20 +1,23 @@
-import argparse, io, json, sys
+import argparse, base64, hashlib, io, json, sys
 from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import artifact, server_for
 from native_device_gate import QUERY, READY
-from world_painter_slots import partition, EFFECTS, POND_EFFECTS
+from world_painter_slots import partition, EFFECTS, POND_EFFECTS, ANIMAL_EFFECTS
 
 parser = argparse.ArgumentParser()
 parser.add_argument("root", type=Path)
 parser.add_argument("--effects", action="store_true", help="Separate authored water crest and cat sleep marks")
+parser.add_argument("--animals", action="store_true", help="Separate frog, turtle and their flight/pose motion")
 parser.add_argument("--pond", action="store_true", help="Also extract the independent living pond and flight planes")
 parser.add_argument("--out", type=Path, default=Path("labs/world"))
 args = parser.parse_args()
 root = args.root.resolve()
 assert artifact(root)["revision"] == "66848c480d9c"
 out = args.out
+if args.animals and not args.pond:
+    parser.error("--animals requires --pond")
 if args.pond and not args.effects:
     parser.error("--pond requires --effects")
 if args.effects:
@@ -53,11 +56,11 @@ with sync_playwright() as pw:
  return {boxes,step:+document.querySelector('#layered-blossom-tree').dataset.swayFrame,tree:[...s.querySelectorAll('[data-band=tree]')].map(e=>e.tagName),layers:[]}}"""
     )
     if args.effects:
-        effects={**EFFECTS, **(POND_EFFECTS if args.pond else {})}
-        rows = p.evaluate("""pond=>{
- const flight=pond?document.querySelector('#layered-pond-flight'):null;
- const hidden=flight?.hidden;
- if(flight)flight.hidden=false;
+        effects={**EFFECTS, **(POND_EFFECTS if args.pond else {}), **(ANIMAL_EFFECTS if args.animals else {})}
+        rows = p.evaluate("""flags=>{
+ const flights=[...(flags.pond?['layered-pond-flight']:[]),...(flags.animals?['layered-pond-frog-flight']:[])].map(id=>document.getElementById(id));
+ const hidden=new Map(flights.map(e=>[e,e.hidden]));
+ for(const e of flights)e.hidden=false;
  try{
 
  const s=document.querySelector('#layered-stage'),r=s.getBoundingClientRect();
@@ -66,11 +69,11 @@ with sync_playwright() as pw:
  return {id:e.id,band:e.dataset.band,z:+cs.zIndex||0,order,
  box:[q.x-r.x,q.y-r.y,q.width,q.height],
  visible:!e.hidden&&cs.display!=='none'&&cs.visibility==='visible',
- originallyHidden:e===flight?hidden:!!e.hidden,
+ originallyHidden:hidden.has(e)?hidden.get(e):!!e.hidden,
  axisAligned:m.is2D&&m.a>0&&m.d>0&&Math.abs(m.b)<.0001&&Math.abs(m.c)<.0001};
  });
- }finally{if(flight)flight.hidden=hidden;}
- }""", args.pond)
+ }finally{for(const [e,value] of hidden)e.hidden=value;}
+ }""", {"pond":args.pond,"animals":args.animals})
         bands, tags = partition(rows,effects)
         for row in rows:
             if row["id"] not in effects:
@@ -81,6 +84,18 @@ with sync_playwright() as pw:
         p.evaluate("""tags=>[...document.querySelector('#layered-stage').children].forEach((e,i)=>{
  if(Object.hasOwn(tags,i))e.dataset.band=tags[i];
  })""",{str(key):value for key,value in tags.items()})
+        if args.animals:
+            for label in ("frog","turtle"):
+                hit=next(row for row in rows if row["id"]=="layered-pond-"+label+"-hit")
+                if not hit["visible"] or not hit["axisAligned"] or min(hit["box"][2:])<=0:
+                    raise ValueError("Missing native hit region: "+str(hit))
+                data["boxes"][label+"-hit"]=hit["box"]
+            # The original splash changes z from frog+1 to pond+1 after
+            # contact. Insert it directly above the crest and below z330.
+            i=next(i for i,slot in enumerate(bands["house"]) if slot.get("effect")=="water-crest")
+            bands["house"].insert(i+1,{"effect":"frog-splash"})
+            data["boxes"]["frog-splash"]=data["boxes"]["frog-flight"]
+        data["animals"] = args.animals
         data["pond"] = args.pond
         data["painterBands"] = bands
         data["effectSources"] = [row for row in rows if row["id"] in effects]
@@ -127,6 +142,43 @@ with sync_playwright() as pw:
             for band, seq in data["painterBands"].items():
                 data["painterBands"][band] = [slot for slot in seq if slot.get("plate") != name]
 
+    if args.animals:
+        # Preserve the exact native rock draw after a reduced-motion leap.
+        # This is authoring only: no game-side source canvas/readback.
+        p.emulate_media(reduced_motion="reduce")
+        poses=p.evaluate("""async()=>{
+ const stage=document.querySelector('#layered-stage'),frog=document.querySelector('#layered-pond-frog'),turtle=document.querySelector('#layered-pond-turtle');
+ const read=async c=>{
+  const data=c.toDataURL('image/png'),img=new Image();img.src=data;await img.decode();
+  const copy=document.createElement('canvas');copy.width=c.width;copy.height=c.height;
+  const g=copy.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);
+  const original=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+  const decoded=g.getImageData(0,0,c.width,c.height).data;
+  let peak=0;for(let i=0;i<original.length;i++)peak=Math.max(peak,Math.abs(original[i]-decoded[i]));
+  if(peak!==0)throw Error('Animal source crop round-trip difference '+peak);
+  return {width:c.width,height:c.height,png:data.split(',')[1],peak};
+ };
+ if(stage.dataset.pondFrog!=='perched'||stage.dataset.pondTurtle!=='bank'||!matchMedia('(prefers-reduced-motion: reduce)').matches)throw Error('Unexpected native state');
+ const result={'frog-perched':await read(frog),'turtle-bank':await read(turtle)};
+ document.querySelector('#layered-pond-frog-hit').click();
+ document.querySelector('#layered-pond-turtle-hit').click();
+ if(stage.dataset.pondFrog!=='water'||stage.dataset.pondTurtle!=='posed')throw Error('Native animals did not update');
+ result['frog-rock']=await read(frog);result['turtle-posed']=await read(turtle);
+ return result;
+ }""")
+        data["animalSprites"]={}
+        for name,pose in poses.items():
+            raw=base64.b64decode(pose["png"])
+            image=Image.open(io.BytesIO(raw)).convert("RGBA")
+            assert image.size==(pose["width"],pose["height"]) and image.getbbox(),name
+            if name=="frog-rock":
+                dw,dh=image.width/40,image.height/36
+                assert image.getpixel((int(15*dw),int(10*dh)))[3]==0,"Perched frog still baked"
+                assert image.getpixel((int(14*dw),int(32*dh)))[3]>180,"Rock missing"
+            (out/(name+".png")).write_bytes(raw)
+            data["animalSprites"][name]={"sha256":hashlib.sha256(raw).hexdigest(),"size":list(image.size),"browserRoundTripPeak":pose["peak"]}
+        assert data["animalSprites"]["frog-rock"]["sha256"]!=data["animalSprites"]["frog-perched"]["sha256"]
+        assert data["animalSprites"]["turtle-posed"]["sha256"]!=data["animalSprites"]["turtle-bank"]["sha256"]
     (out / "world.json").write_text(json.dumps(data, indent=2))
     b.close()
 server.shutdown()

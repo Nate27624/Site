@@ -14,6 +14,12 @@ out = root / "test"
 out.mkdir()
 src = Path("labs/world")
 manifest = json.loads((args.plates / "world.json").read_text())
+if manifest.get("animals"):
+    assert set(manifest["animalSprites"])=={"frog-perched","frog-rock","turtle-bank","turtle-posed"}
+    for name,meta in manifest["animalSprites"].items():
+        raw=(args.plates/(name+".png")).read_bytes()
+        assert hashlib.sha256(raw).hexdigest()==meta["sha256"],name
+        (out/(name+".png")).write_bytes(raw)
 if manifest.get("pond"):
     if args.pond_assets is None:raise ValueError("Missing verified pond assets")
     source=args.pond_assets
