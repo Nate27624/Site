@@ -9,6 +9,7 @@ from world_painter_slots import partition, EFFECTS, POND_EFFECTS, ANIMAL_EFFECTS
 parser = argparse.ArgumentParser()
 parser.add_argument("root", type=Path)
 parser.add_argument("--effects", action="store_true", help="Separate authored water crest and cat sleep marks")
+parser.add_argument("--ui",action="store_true",help="Enable the original Daily Dive overlay in the staged world")
 parser.add_argument("--animals", action="store_true", help="Separate frog, turtle and their flight/pose motion")
 parser.add_argument("--pond", action="store_true", help="Also extract the independent living pond and flight planes")
 parser.add_argument("--out", type=Path, default=Path("labs/world"))
@@ -104,6 +105,7 @@ with sync_playwright() as pw:
              "originalBand": row["band"], "capture": tags[row["order"]]}
             for row in rows if row["order"] in tags
         ]
+    data["ui"]=args.ui
     print(data, flush=True)
 
     def capture(name, css, allow_empty=False):

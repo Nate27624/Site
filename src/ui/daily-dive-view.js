@@ -7,7 +7,7 @@ const games=[
  ['globe','Globle','https://globle-game.com/','globle.svg'],
  ['note','Mario Heardle','https://ninjigalaxy.github.io/mario-heardle/','mario-heardle.svg']
 ];
-export function renderDailyDive(shadow){
+export function renderDailyDive(shadow,resolveAsset=assetUrl){
 const ripples='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3c-2 3-4 5-4 7a4 4 0 0 0 8 0c0-2-2-4-4-7ZM6 14c-2 1-3 2-3 3 0 2 4 3 9 3s9-1 9-3c0-1-1-2-3-3m-11 2c1 1 3 1 5 1s4 0 5-1"/></svg>';
 // Build the frame out of one uneven crown, sweeping sheets and falling droplets.
 const surface=`<svg class="water-sheet" viewBox="0 0 460 310" preserveAspectRatio="none" aria-hidden="true" focusable="false">
@@ -221,7 +221,7 @@ shadow.innerHTML=`<style>
  <dialog id="dive-menu" aria-labelledby="dive-title"><div class="scene-spray" aria-hidden="true"></div><div class="dive-panel">
   ${surface}
   <header><h2 id="dive-title" tabindex="-1" autofocus>Daily Dive</h2></header>
-  <nav aria-label="Daily games">${games.map(([kind,name,url,icon])=>`<a class="game ${kind}" href="${url}" target="_blank" rel="noopener noreferrer"><span class="glyph"><img src="${assetUrl('game-icons/'+icon)}" alt="" width="24" height="24"></span><strong>${name}</strong></a>`).join('')}</nav>
+  <nav aria-label="Daily games">${games.map(([kind,name,url,icon])=>`<a class="game ${kind}" href="${url}" target="_blank" rel="noopener noreferrer"><span class="glyph"><img src="${resolveAsset('game-icons/'+icon)}" alt="" width="24" height="24"></span><strong>${name}</strong></a>`).join('')}</nav>
  </div></dialog>`;
 
 }

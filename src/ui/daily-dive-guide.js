@@ -2,7 +2,7 @@ import {requestSceneFrame,cancelSceneFrame} from '../engine/animation/frame-disp
 // The menu guide owns the original pointer clone, arm rig, reach depth and
 // invitation timer. Modal open/close and scene pointer handoff stay in the
 // menu controller, so neither controller needs to mutate the other's state.
-export function createDailyDiveGuide({stage,menu,choices,tray,onMenuMouse}){
+export function createDailyDiveGuide({stage,menu,choices,tray,onMenuMouse,createAvatar,queueFrame=requestSceneFrame,cancelFrame=cancelSceneFrame}){
 const guide=document.createElement('span');
 guide.className='dive-guide';guide.hidden=true;guide.setAttribute('aria-hidden','true');
 let facing=stage.playerMenuFacing,guideMountObserver=null;
@@ -13,7 +13,7 @@ function ensureGuide(){
  if(avatar)return true;
  // The main pointer travels between the stage and body. It can also
  // finish loading after this menu, so never cache a failed lookup.
- const playerSVG=document.querySelector('#layered-player .pointer-pal');
+ const playerSVG=createAvatar?.()||document.querySelector('#layered-player .pointer-pal');
  if(!playerSVG)return false;
  guideMountObserver?.disconnect();guideMountObserver=null;
  const svgNS='http://www.w3.org/2000/svg';
@@ -102,7 +102,7 @@ function highlight(choice){
  pointed?.classList.add('is-pointed');
 }
 function hideGuide(){
- cancelIdle();cancelSceneFrame(guideFrame);guideFrame=0;
+ cancelIdle();cancelFrame(guideFrame);guideFrame=0;
  guideInput='';lastPointer=null;headingOrigin=null;
  guide.hidden=true;guide.removeAttribute('data-side');layerReach('',false);
  guideMountObserver?.disconnect();guideMountObserver=null;
@@ -194,7 +194,7 @@ function drawGuide(now){
  placeGuide(localX,localY,aimAtTile(pointed,localX,localY,box,scaleX,scaleY));
 }
 function queueGuide(){
- if(!guideFrame)guideFrame=requestSceneFrame(drawGuide);
+ if(!guideFrame)guideFrame=queueFrame(drawGuide);
 }
 function moveGuide(event){
  if(!menu.open)return;

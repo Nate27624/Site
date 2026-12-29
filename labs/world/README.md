@@ -258,3 +258,18 @@ one shared room clock, bounded damage and hidden state. The new browser
 replay tests both actors using trusted clicks at two screen sizes,
 reduced motion, frog one-shot, turtle retarget and full-versus-dirty
 pixels. This is an isolated capture and is not deployed.
+
+## Daily Dive overlay candidate
+
+The new world uses the actual Daily Dive water artwork, links, original SVG
+guide/arms, original dwell/recede controller and shared cursor heading. It
+mounts a lightweight overlay on the same canonical stage coordinates; the
+guide requests frames through the game's existing clock, not a second
+RAF scheduler. Canvas avatar and menu guide hand off on open/close, with
+a synchronous close repaint to prevent a cursor gap. The only DOM avatar
+is constructed while the modal is open. No legacy renderer is mounted.
+The stage includes the four original icons/font and resolves assets under
+a nested repository path (e.g. /Site/test/). A separate CI proof uses the
+exact verified pond build, activates only the UI, and tests trusted hover,
+links, idle invitation, recede and handoff under that nested path. It also
+checks original native UI regression tests. Not deployed.

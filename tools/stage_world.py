@@ -40,6 +40,11 @@ for name in [
     *[l[0] + ".webp" for l in manifest["layers"]],
 ]:
     shutil.copy2((src if name in {"index.html","player-headings.webp"} else args.plates) / name, out / name)
+if manifest.get("ui"):
+    for name in ["game-icons/krillion.png","game-icons/worldle.png","game-icons/globle.svg","game-icons/mario-heardle.svg","fonts/dynapuff-latin.woff2"]:
+        path=Path("assets")/name
+        (root/path).parent.mkdir(parents=True,exist_ok=True)
+        shutil.copy2(path,root/path)
 for file in [
     "sky.webp",
     "blossom-branches.png",

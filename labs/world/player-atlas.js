@@ -29,6 +29,8 @@ export function createPlayerHeading(initial=-Math.PI*.75){
       return heading;
     },
     set(value){heading=target=value;x=y=0;},
+    rest(){x=y=0;},
+    get turning(){return Math.abs(Math.atan2(Math.sin(target-heading),Math.cos(target-heading)))>=.003;},
     get angle(){return heading;},
   };
 }

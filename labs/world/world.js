@@ -9,6 +9,8 @@ import { waitUntilVisible } from "./tab-lifecycle.js";
 import { painterSlots, migratedEffectBounds, paintInBox } from "./painter-slots.js";
 import { paintWaterfallCrest } from "../../src/rooms/pond/waterfall-visual.js";
 import { drawCatSleepMarks } from "../../src/rooms/lounge/cat-sleep.js";
+import { createWorldFrameQueue } from "./frame-queue.js";
+import { mountWorldDailyDive } from "./daily-dive.js";
 import { createPondAnimals } from "./pond-animals.js";
 import { worldPaintHelpers } from "./paint-helpers.js";
 import { drawPondFrogFlight } from "../../src/rooms/pond/frog.js";
@@ -24,7 +26,7 @@ await waitUntilVisible(document);
 canvas.dataset.boot = "loading";
 const ctx = canvas.getContext("2d", { alpha: false });
 const json = async (url) => (await fetch(url)).json();
-const asset = "../../assets/layered/";
+const asset = "../assets/layered/"; // Relative to the staged /test/ entry, including repository subpaths.
 const [map, branches] = await Promise.all([
   json("world.json"),
   json(asset + "blossom-motion.json"),
@@ -130,6 +132,8 @@ const fixed = params.has("pose");
 const legacyFlight = params.has("static-player");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const heading = createPlayerHeading();
+const frameQueue=createWorldFrameQueue();
+let ui=null,menuOpen=false,lastMouse=null;
 function resize() {
   if(document.hidden)return;
   const density = Math.min(
@@ -146,16 +150,19 @@ function resize() {
   left = (innerWidth - 1344 * unit) / 2;
   top = (innerHeight - 756 * unit) / 2;
   full = true;
+  ui?.resize();
 }
 function pointer(e) {
+  if(menuOpen)return;
+  if(map.ui){lastMouse={x:e.clientX,y:e.clientY};if(e.pointerType==="mouse")document.documentElement.classList.add("realm-mouse");}
   const next = [(e.clientX - left) / unit, (e.clientY - top) / unit];
   if(player)heading.steer(next[0]-player[0],next[1]-player[1]);
   player=next;
   if (e.isTrusted) stats.moves++;
 }
 canvas.onpointermove = pointer;
-canvas.onpointerleave = () => {
-  player = null;
+canvas.onpointerleave = (e) => {
+  if(!menuOpen&&!ui?.contains(e?.relatedTarget))player = null;
 };
 function scatter() {
   burst = clock.time;
@@ -191,6 +198,7 @@ canvas.onpointerdown = (e) => {
     scatter();
 };
 onkeydown = (e) => {
+  if(menuOpen)return;
   if (e.code === "Space" && !e.repeat) scatter();
   if (e.key.startsWith("Arrow")) {
     keys.add(e.key);
@@ -345,7 +353,7 @@ function render(t, dt) {
     ];
     heading.steer(player[0]-before[0],player[1]-before[1]);
   }
-  heading.step(dt,!reducedMotion.matches);
+  if(!menuOpen)heading.step(dt,!reducedMotion.matches);
   stats.heading=heading.angle;
   stats.draws = 0;
   stats.time = t;
@@ -390,7 +398,7 @@ function render(t, dt) {
   }
   ctx.setTransform(sx * unit, 0, 0, sy * unit, sx * left, sy * top);
   const avatar = (band) => {
-    if (player && stats.depth === band) {
+    if (player && !menuOpen && stats.depth === band) {
       if(legacyFlight)ctx.drawImage(sprites.player, player[0] - 17, player[1] - 36, 38, 44.667);
       else drawHeading(ctx,sprites.headings,player,heading.angle,t,!reducedMotion.matches);
       stats.draws++;
@@ -468,6 +476,7 @@ function render(t, dt) {
 function tick(ms) {
   const prev = clock.time,
     t = clock.advance(ms, false);
+  frameQueue.flush(ms);
   render(t, t - prev);
   raf = requestAnimationFrame(tick);
 }
@@ -502,6 +511,19 @@ if (fixed)
     render(t, 0);
   };
 resize();
+if(map.ui&&!fixed){
+  ui=mountWorldDailyDive({
+    heading,frameQueue,location:()=>lastMouse,move:pointer,
+    resume(x,y){lastMouse={x,y};player=[(x-left)/unit,(y-top)/unit];},
+    geometry:()=>({left,top,unit}),reduce:reducedMotion,
+    resolveAsset:name=>new URL("../assets/"+name,location.href).href,
+    onOpen(){menuOpen=true;stats.menuOpen=true;keys.clear();},
+    onClose(){menuOpen=false;stats.menuOpen=false;if(lastMouse)document.documentElement.classList.add("realm-mouse");
+      if(!document.hidden)render(clock.time,0);
+    },
+  });
+  stats.menuOpen=false;
+}
 start();
 canvas.dataset.boot = "ready";
 canvas.dataset.ready = "";

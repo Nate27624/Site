@@ -1,11 +1,10 @@
-import {requestSceneFrame} from '../engine/animation/frame-dispatcher.js';
+import {requestSceneFrame,cancelSceneFrame} from '../engine/animation/frame-dispatcher.js';
 import {renderDailyDive,DIVE_RECEDING_MS} from "./daily-dive-view.js";
 import {createDailyDiveGuide} from "./daily-dive-guide.js";
 import {createDailyDiveSpray} from "./daily-dive-spray.js";
-export function initializeDailyDive(){
-'use strict';
-if(!document.documentElement.classList.contains('layered-home'))return;
-const stage=document.getElementById('layered-stage');
+export function initializeDailyDive({sceneStage=null,resolveAsset,createAvatar,queueFrame=requestSceneFrame,cancelFrame=cancelSceneFrame,onOpen=()=>{},onClose=()=>{}}={}){
+if(!sceneStage&&!document.documentElement.classList.contains('layered-home'))return;
+const stage=sceneStage||document.getElementById('layered-stage');
 if(!stage||document.getElementById('daily-deep-dive'))return;
 
 const host=document.createElement('div');
@@ -13,14 +12,14 @@ host.id='daily-deep-dive';
 host.style.cssText='position:absolute;inset:0;z-index:2147483647;pointer-events:none';
 stage.append(host);
 const shadow=host.attachShadow({mode:'open'});
-renderDailyDive(shadow);
+renderDailyDive(shadow,resolveAsset);
 
 const trigger=shadow.querySelector('.trigger'),menu=shadow.querySelector('dialog');
 // Bring the real player sprite above the modal backdrop, not a second cursor.
 const choices=Array.from(menu.querySelectorAll('.game'));
 const tray=menu.querySelector('nav'),pane=menu.querySelector('.dive-panel'),sceneSpray=menu.querySelector('.scene-spray');
 let enteredMenu=false,lastMenuMouse=null,hoverPoint=null,priorSceneMouse=null;
-const guide=createDailyDiveGuide({stage,menu,choices,tray,onMenuMouse:point=>{lastMenuMouse=point;}});
+const guide=createDailyDiveGuide({stage,menu,choices,tray,createAvatar,queueFrame,cancelFrame,onMenuMouse:point=>{lastMenuMouse=point;}});
 // A clear exit still interrupts the opening splash. After it settles,
 // give the pointer a chance to return before the water recedes.
 const splashSlop=38,edgeSlop=8,exitGrace=240,exitFade=DIVE_RECEDING_MS;
@@ -114,6 +113,7 @@ function handoffMouse(){
  priorSceneMouse=null;
  document.documentElement.removeAttribute('data-daily-dive-open');
  stage.removeAttribute('data-daily-dive-open');
+ onClose();
 }
 function closeMenu(reason){
  const p=lastMenuMouse;
@@ -149,6 +149,7 @@ function open(origin){
  document.documentElement.classList.remove('realm-mouse');
  document.documentElement.setAttribute('data-daily-dive-open','');
  stage.setAttribute('data-daily-dive-open','');
+ onOpen();
 }
 trigger.addEventListener('pointerenter',event=>{
  trigger.removeAttribute('data-pointer-return');
@@ -191,7 +192,7 @@ menu.addEventListener('close',()=>{
  trigger.setAttribute('aria-expanded','false');cancelHoverExit();trigger.focus({preventScroll:true});
  menu.classList.remove('splash-live');spray.clear();enteredMenu=false;if(stage.hasAttribute('data-daily-dive-open'))handoffMouse();guide.hide();lastMenuMouse=null;
  // Escape leaves the pointer where it was. Wait for a genuine exit before opening again.
- requestSceneFrame(()=>{if(!menu.open&&!trigger.matches(':hover'))hoverBlocked=false});
+ queueFrame(()=>{if(!menu.open&&!trigger.matches(':hover'))hoverBlocked=false});
 });
 trigger.addEventListener('blur',()=>trigger.removeAttribute('data-pointer-return'));
 trigger.addEventListener('keydown',event=>{
@@ -200,4 +201,5 @@ trigger.addEventListener('keydown',event=>{
 });
 window.addEventListener('resize',()=>{if(menu.open){positionMenu();guide.queue()}},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&menu.open){guide.cancelIdle();guide.queue()}});
+return {host,shadow,trigger,menu};
 }

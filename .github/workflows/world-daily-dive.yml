@@ -1,0 +1,62 @@
+name: Sprite world Daily Dive overlay and nested route proof
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/world-daily-dive]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  overlay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52457016308
+          name: world-pond-capture-1
+          github-token: ${{ github.token }}
+          path: _capture
+      - run: |
+          set -eo pipefail
+          mkdir -p _validation
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json,shutil
+          p=Path('_capture')
+          for line in (p/'stage.sha256').read_text().splitlines():
+              h,n=line.split('  ',1)
+              assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h,n
+          m=p/'plates/world.json'; data=json.loads(m.read_text());data['ui']=True;m.write_text(json.dumps(data))
+          shutil.copy2(p/'stage/test/player-headings.webp','labs/world/player-headings.webp')
+          PY
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium chrome
+          npm ci --ignore-scripts
+          npm run lint
+          node tests/world-frame-queue.mjs
+          python tools/stage_world.py _validation/stage --plates _capture/plates --pond-assets _capture/stage/test/pond
+          python tools/world_daily_dive_gate.py _validation/stage _validation/daily-dive.json
+          (
+            cd _validation
+            find stage -type f -print0 | sort -z | xargs -0 sha256sum > stage.sha256
+          )
+          python tools/build_site.py --output _native
+          REALM_RELEASE_TEST=1 REALM_RELEASE_PRESENTATION=native-static REALM_BUILD_DIR=_native python tests/test_daily_dive.py
+          REALM_RELEASE_TEST=1 REALM_RELEASE_PRESENTATION=native-static REALM_BUILD_DIR=_native python tests/test_daily_dive_pointer.py
+          REALM_RELEASE_TEST=1 REALM_RELEASE_PRESENTATION=native-static REALM_BUILD_DIR=_native python tests/test_daily_dive_recede.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-daily-dive-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: error

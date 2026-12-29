@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {createWorldFrameQueue} from '../labs/world/frame-queue.js';
+const q=createWorldFrameQueue(),calls=[];
+let second;
+q.request(t=>{calls.push(['first',t]);q.cancel(second);q.request(t=>calls.push(['later',t]));});
+second=q.request(()=>{throw Error('cancelled callback ran');});
+q.request(t=>calls.push(['third',t]));
+q.flush(100);
+assert.deepEqual(calls,[['first',100],['third',100]]);
+assert.equal(q.size,1);q.flush(116);
+assert.deepEqual(calls,[['first',100],['third',100],['later',116]]);
+assert.equal(q.size,0);
+console.log('Menu frame requests share one game frame boundary and preserve cancellation/order PASS');
