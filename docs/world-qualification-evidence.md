@@ -193,3 +193,92 @@ Next priority after combined qualification: a real ordinary-use
 cross-device test, rather than piling more unverified optimizations on
 the renderer. If a device still lags, identify if the remaining failure
 is startup, presentation, or memory load. Target just that pacing path.
+
+
+## Complete-stage evidence update (2026-12-29)
+
+The frozen complete candidate is commit `e2e39693071362538dc02fefa1549f402098f37f`
+and [run 52517604544](https://github.com/Nate27624/Site/actions/runs/52517604544).
+The stage archive is artifact 18143242821, SHA-256
+`1ad8253230bee1f00273779c825ffcba927630b0625080d86ee870465ec5d378`.
+The image count, decoded size and exact atlas proofs above apply to this
+complete stage. Its 117 unit checks passed.
+
+The stronger direct comparison used this exact stage in
+[run 52519781052](https://github.com/Nate27624/Site/actions/runs/52519781052),
+same viewport, input and current published bytes as the prior comparison:
+
+| Host / movement metric | Published /test | Published /static | Complete candidate |
+| --- | ---: | ---: | ---: |
+| Windows visible canvases (median) | 172.5 | 140 | 1 |
+| Windows presented FPS | 62.77 | 62.96 | 63.79 |
+| Windows p95 frame interval | 21.38 ms | 21.05 ms | 16.61 ms |
+| Windows worst interval | 32.17 ms | 32.19 ms | 18.30 ms |
+| Windows main busy per 5s | 2419.73 ms | 2434.00 ms | 3360.63 ms |
+| Linux visible canvases | 178 | 138 | 1 |
+| Linux presented FPS | 41.56 | 39.89 | 59.81 |
+| Linux p95 frame interval | 35.60 ms | 36.37 ms | 19.45 ms |
+| Linux worst interval | 56.64 ms | 55.12 ms | 27.34 ms |
+
+The final candidate also passed two strict hosted Windows ten-tab runs
+(63.785 FPS median warm movement, 16.915 ms p95), with main busy
+2966.79 → 2712.00 ms against the earlier single-world reference.
+Linux warm movement 59.93 FPS and p95 19.775 ms, but the strict gate
+missed narrowly on some cold/idle intervals (~20.03–20.41 ms against
+20 ms). Mac failed both strict trials despite low application CPU: one
+433.317 ms gap contained 26 BeginFrames, 22 DroppedFrames, and longest
+observed tick 1.793 ms. This is a hosted compositor/scheduling symptom,
+not a proved hardware-specific explanation. Physical-device
+performance is still unverified.
+
+World replays in the complete stage passed. Furniture completed stools,
+greenhouse, desk, journal, mailbox, mugs, shelf and general seats; Wii
+strict comparison stopped at one six-level pixel. Independent exact
+diagnostic [run 52526719197](https://github.com/Nate27624/Site/actions/runs/52526719197)
+ran all Wii states at both viewports and all seven bowling outcomes.
+The sole discrepant pixel (510,1127) was on current native blossom
+petal 1, not the Wii or seat; no-crop/full was within five levels.
+The existing exact blossom classifier independently accepts this
+one reported ellipse sample. A further strict test requires identical
+petal states across all three render modes and retains the five-level
+threshold everywhere else and on the no-crop/full reference.
+Independent final printer replay passed at both viewports: slow print,
+reload persistence, completion and staying visible for the visit.
+
+The isolated package [run 52519727791](https://github.com/Nate27624/Site/actions/runs/52519727791)
+preserved all 1,850 old paths and added 82 new paths, exact hash verification
+of all 1,932 packaged files including hidden files. Both ordinary widths
+were exercised through the nested route. This was a dry run, not deployment.
+
+### What remains expensive
+
+[Run 52526635374](https://github.com/Nate27624/Site/actions/runs/52526635374)
+sampled the exact renderer in two 5-second idle and movement windows per
+host using V8 CPU profiling at 1 ms sampling intervals.
+
+* Windows: roughly 2.54–2.64 seconds sampled in native `drawImage`
+  per five-second window; `plate` inclusive 2.28–2.57 seconds compared
+  with 2.66–2.75 seconds inclusive render/tick. The dominant remaining
+  application work is texture submission/drawing, not JS crop math.
+* Linux: `paintInBox` inclusive 1.16–1.52 seconds and native
+  `save`/`restore` sampled 0.89–1.37 seconds; `plate` 0.64–0.92 seconds.
+  These calls may include native renderer synchronization and are not
+  additive or GPU execution-time measurements.
+* Mac runner: lower application CPU samples but inconsistent callbacks;
+  the profiling trace is diagnostic only, not presentation qualification.
+
+The next measured experiment is an optional viewport-resolution immutable
+static plate cache: prescale using the exact projection once, submit
+integer-aligned 1:1 regions on the same canvas, cap cache allocation and
+discard it on hide/resize. It is not enabled on the selected build.
+Reject it if visual parity, actual unprofiled presentation, startup
+or memory behavior fails; do not compensate by degrading image
+quality or adding a new visible compositor. If native draw submission
+remains the limiting factor, test a genuinely GPU-textured painter
+with shared depth ordering. Conversion to a lower-level language
+alone would not remove Chrome's observed native canvas cost.
+
+**Release status:** no existing public route changed. The remaining
+meaningful proof is normal-use physical Windows and Mac review, with
+the user's permission to publish the isolated preview. Keep the
+bookmarked Mac version stable during qualification.
