@@ -55,6 +55,7 @@ jobs:
           python -m pip install -r requirements-dev.txt
           python -m playwright install --with-deps chrome
           npm ci --ignore-scripts
+          python tools/build_site.py --output /tmp/world-current-build
           (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
           python - <<'PY'
           import json,hashlib

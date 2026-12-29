@@ -11,7 +11,7 @@
     {
       "id": "loungeCabinet",
       "authoring": "src/rooms/lounge/media.js",
-      "sourceSHA": "7d165767f9e2d0c5a88f572fc5bd9439080ae75c18b778921de154856090d9b2",
+      "sourceSHA": "a27ec31adbf4a161d4366bb7df484e01c8eac4905c9c34d6279471dbd8bbd9c9",
       "bodies": [
         {
           "id": "lounge-media-bay",
