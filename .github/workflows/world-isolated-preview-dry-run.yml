@@ -24,12 +24,12 @@ jobs:
           name: github-pages-1
           github-token: ${{ github.token }}
           path: _published
-      # Qualification-stage route proof only; final candidate requires
-      # its own full replay and hosted paired gates before permission.
+      # Complete candidate capture passed exact asset and motion replays.
+      # Full regression and hosted paired release gates remain independent.
       - uses: actions/download-artifact@v4
         with:
-          run-id: 52514496458
-          name: world-qualification-stage-1
+          run-id: 52517604544
+          name: world-qualification-complete-stage-1
           github-token: ${{ github.token }}
           path: _candidate
       - run: |
@@ -47,6 +47,7 @@ jobs:
             _site/
             _results/
           retention-days: 3
+          include-hidden-files: true
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: failure()
