@@ -1,11 +1,12 @@
 // Same source-local painter order as the old split pond canvas, but it
 // operates on the game's only context and consumes already-exported images.
+import {createPondGlintBatch} from './pond-glint-batch.js';
 import {drawKoiAtlas} from './koi-atlas.js';
 import {paintKoi} from '../../src/rooms/pond/koi-motion.js';
-import {forEachPondGlint,forEachPondRing,pondPelletPose} from '../../src/rooms/pond/pond-surface-motion.js';
+import {forEachPondRing,pondPelletPose} from '../../src/rooms/pond/pond-surface-motion.js';
 import {pondWaterPath,pondRimClip} from '../../src/rooms/pond/pond-art.js';
 export function createWorldPondPainter({orange,blue,lilies,orangeAtlas,blueAtlas}){
- const waterShape=pondWaterPath(),rim=pondRimClip(),fish=[orange,blue];
+ const waterShape=pondWaterPath(),rim=pondRimClip(),fish=[orange,blue],paintGlints=createPondGlintBatch();
  function oval(g,x,y,rx,ry,fill,stroke,width=1){
   g.beginPath();g.ellipse(x,y,rx,ry,0,0,2*Math.PI);
   if(fill){g.fillStyle=fill;g.fill();}
@@ -33,10 +34,7 @@ export function createWorldPondPainter({orange,blue,lilies,orangeAtlas,blueAtlas
  function surface(g,t,poses,state,still=false){
   g.save();g.translate(-75,-665);g.lineJoin='round';g.lineCap='round';
   g.clip(waterShape);g.clip(rim,'evenodd');
-  forEachPondGlint(still?0:t,(x,y,xx,yy,alpha)=>{
-   g.beginPath();g.moveTo(x,y);g.lineTo(xx,yy);
-   g.strokeStyle='rgba(155,247,255,'+alpha+')';g.lineWidth=1;g.stroke();
-  });
+  paintGlints(g,still?0:t);
   poses.forEach((pose,i)=>{const atlas=i?blueAtlas:orangeAtlas;if(atlas)drawKoiAtlas(g,atlas,pose);else paintKoi(g,fish[i],pose);});
   forEachPondRing(still?0:t,(x,y,rx,ry,alpha)=>oval(g,x,y,rx,ry,null,'rgba(143,228,234,'+alpha+')',1));
   feed(g,t,state,false);
