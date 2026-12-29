@@ -7,9 +7,9 @@ export function stoolPressure(p,q){
  const unload=q>0&&q<.48?Math.sin(q*18)*Math.exp(-q*6):0;
  return Math.round((1.65*load+.94*relax*(1-v)-.68*unload)*24);
 }
-export function stoolCell(n){
+export function stoolCell(n,cell=[62,80]){
  if(!Number.isInteger(n)||n< -18||n>60)throw new RangeError('Unbaked stool pressure');
- const i=n+18;return [(i%10)*62+1,Math.floor(i/10)*80+1,60,78];
+ const i=n+18,[w,h]=cell;return [(i%10)*w+1,Math.floor(i/10)*h+1,w-2,h-2];
 }
 export function createStoolPressure(){
  const seats=Array.from({length:3},()=>({sat:Infinity,released:Infinity}));let active=null;

@@ -583,7 +583,7 @@ function render(t, dt) {
         mugs.paintTable(sipPose);
         if(sipPose&&!menuOpen)mugs.paintProps(sipPose);
       }else if(slot.effect.startsWith("stool-")){
-        const i=Number(slot.effect.slice(6));ctx.drawImage(sprites[slot.effect],...stoolCell(stoolValues[i]),...map.boxes[slot.effect]);stats.draws++;
+        const i=Number(slot.effect.slice(6));ctx.drawImage(sprites[slot.effect],...stoolCell(stoolValues[i],map.stools[i].rasterCell),...map.boxes[slot.effect]);stats.draws++;
       }else if(slot.effect==="desk-chair-model"){
         const rect=deskCell(desk.angle),box=map.boxes[slot.effect];ctx.drawImage(sprites.deskRear,...rect,...box);stats.draws++;
         if(!deskPose?.occlude){ctx.drawImage(sprites.deskFront,...rect,...box);stats.draws++;}
