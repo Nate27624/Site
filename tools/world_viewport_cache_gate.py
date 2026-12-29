@@ -15,7 +15,7 @@ try:
    u=min((w-2*max(8,min(26,w*.012)))/1344,h/862)
    def point(x,y):return w/2+(x-672)*u,h/2+(y-378)*u
    pages=[];errors=[];samples=[]
-   for mode in ['', '?cache-plates','?cache-plates&full']:
+   for mode in ['?no-cache-plates', '', '?full']:
     q=b.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr)
     q.clock.set_fixed_time(datetime(2026,12,29,1,tzinfo=timezone.utc))
     q.on('pageerror',lambda e:errors.append(str(e)))

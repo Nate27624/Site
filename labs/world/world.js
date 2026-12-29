@@ -48,7 +48,7 @@ canvas.dataset.boot = document.hidden ? "deferred" : "loading";
 await waitUntilVisible(document);
 canvas.dataset.boot = "loading";
 const ctx = canvas.getContext("2d", { alpha: false });
-const viewportPlates=createViewportPlateCache({enabled:params.has("cache-plates")});
+const viewportPlates=createViewportPlateCache({enabled:!params.has("no-cache-plates")});
 const json = async (url) => (await fetch(url)).json();
 const asset = "../assets/layered/"; // Relative to the staged /test/ entry, including repository subpaths.
 const [map, branches] = await Promise.all([
