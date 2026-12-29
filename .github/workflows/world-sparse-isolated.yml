@@ -1,0 +1,81 @@
+name: Isolate sparse source crop and safe culling on identical stage
+on:
+  push:
+    branches: [performance/world-sparse-isolated]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52512943174
+          name: world-unified-optimized-stage-1
+          github-token: ${{ github.token }}
+          path: _capture
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          (cd _capture && sha256sum -c stage.sha256)
+          python -m http.server 8765 --bind 127.0.0.1 --directory _capture/stage > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(40):
+              try:
+                  urllib.request.urlopen('http://127.0.0.1:8765/test/',timeout=2).close()
+                  break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError('Server not ready')
+          PY
+          for label in original-1 merged-1 merged-2 original-2; do
+            kind=${label%%-*}
+            query=""
+            if [ "$kind" = original ]; then query="?no-crop"; fi
+            mkdir -p "_results/$label"
+            if [ "${{ runner.os }}" = Linux ]; then
+              REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 REALM_PRESENTATION_TRACE=1 xvfb-run -a node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/test/$query" "_results/$label/ten-tabs.json"
+            else
+              REALM_PRESENTATION_TRACE=1 node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/test/$query" "_results/$label/ten-tabs.json"
+            fi
+            python tools/world_presented_gate.py "_results/$label/ten-tabs.json" "_results/$label/presentation.json" > "_results/$label/gate.log" || true
+          done
+          python tools/world_paired_trace_summary.py _results _results/busy-summary.json
+          python - <<'PY'
+          import json,statistics
+          from pathlib import Path
+          rows={name:json.loads((Path('_results')/name/'presentation.json').read_text()) for name in ('original-1','merged-1','merged-2','original-2')}
+          out={}
+          for kind in ('original','merged'):
+              trials=[d for name,d in rows.items() if name.startswith(kind)]
+              out[kind]={'strictPasses':sum(d['presentedGatePass'] for d in trials),'warmMoveFPS':statistics.median(d['rows']['warm']['move']['presentation']['fps'] for d in trials),'warmMoveP95':statistics.median(d['rows']['warm']['move']['presentation']['p95_ms'] for d in trials),'warmMoveFunctionCallMs':statistics.median(d['rows']['warm']['move']['trace_inclusive_cost_ms'].get('FunctionCall',0) for d in trials),'failures':[d['failures'] for d in trials]}
+          out['noPresentedRegression']=out['merged']['warmMoveFPS']>=.95*out['original']['warmMoveFPS']
+          Path('_results/paired.json').write_text(json.dumps(out,indent=2)+'\n');print(json.dumps(out,indent=2))
+          assert out['noPresentedRegression'],out
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-sparse-isolated-hosted-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error
