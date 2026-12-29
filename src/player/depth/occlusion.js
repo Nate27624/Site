@@ -45,6 +45,20 @@ maskDefs.innerHTML=`<defs>
 </defs>`;
 stage.append(maskDefs);
 const maskPaths=[...maskDefs.querySelectorAll('path')];
+// Render a small translucent foreground window, like the solid rail
+// window, instead of synchronously reading back pixels. Experimental:
+// actual RGB blending at translucent edges requires same-pose validation.
+const overlayMode=fastProfile?.depthOverlay===true;
+let overlayEnabled=overlayMode,overlay=null,overlayInk=null,wasOverlay=false,overlayFrames=0,overlaySourceDraws=0;
+if(overlayMode){
+ overlay=document.createElement('canvas');overlay.width=96;overlay.height=112;overlay.hidden=true;
+ overlay.setAttribute('aria-hidden','true');
+ overlay.style.cssText='position:absolute;width:48px;height:56px;pointer-events:none;z-index:2147483647';
+ stage.append(overlay);overlayInk=canvas2D(overlay);
+ overlay.addEventListener('contextlost',()=>{overlayEnabled=false;overlay.hidden=true;depthCache.dirty=true;requestFrame();},{once:true});
+}
+function hideOverlay(){if(overlay&&!overlay.hidden)overlay.hidden=true;}
+
 let liveDepth=false;
 const deferPlanes=runtimeOptions.depth==='watch-idle';
 const watchPaint=runtimeOptions.depth==='watch'||deferPlanes;
@@ -65,6 +79,7 @@ function trackDepthSource(el){
  liveDepth=true;
 }
 function clearDepth(){
+ hideOverlay();wasOverlay=false;
  if(fastRestoreTimer!==null){clearTimeout(fastRestoreTimer);fastRestoreTimer=null;}wasFastDepth=false;
  invalidate();
  liveDepth=false;watchedDepth.clear();
@@ -188,6 +203,13 @@ function drawObjectDepth(rect){
  if(!last||cursor.hidden||!maskSupported||cursor.dataset.greenhouseExit==='seat'){clearDepth();return}
  const {x,y}=last,s=rect.width/W;
  if(!s){clearDepth();return}
+ const useOverlay=!!overlayInk&&overlayEnabled&&!seat&&!cursor.dataset.loungeDrink&&
+  !cursor.hasAttribute('data-greenhouse-exit')&&!cursor.hasAttribute('data-beanbag-pushoff')&&!cursor.hasAttribute('data-desk-motion');
+ if(useOverlay!==wasOverlay){
+  depthCache.dirty=true;wasOverlay=useOverlay;
+  if(useOverlay){cursor.style.maskImage='';cursor.style.webkitMaskImage='';}
+  else hideOverlay();
+ }
  const priority=sceneInputPriority(stage,fastProfile);
  if(fastProfile?.fastDepth&&priority.holdAmbient&&(!priority.acting||priority.moving)&&!seat&&!cursor.dataset.loungeDrink){
   // During free cursor motion avoid reading dynamic source pixels back
@@ -235,7 +257,16 @@ function drawObjectDepth(rect){
  function paint(el,box,gap){
   if(!el||el.hidden)return;
   const [bx,by,w,h]=box;
-  if(el===blossoms&&blossoms.swayCanvas){blossoms.ensureSwayFrame?.();el=blossoms.swayCanvas;}
+  const tree=el===blossoms&&blossoms.swayCanvas;
+  if(tree){blossoms.ensureSwayFrame?.();el=blossoms.swayCanvas;}
+  if(useOverlay){
+   if(el instanceof HTMLImageElement){if(!el.complete||!el.naturalWidth)return;}
+   else if(el instanceof HTMLCanvasElement){if(!tree)trackDepthSource(el);}else return;
+   if(!painted){overlayInk.resetTransform();overlayInk.clearRect(0,0,96,112);overlayInk.setTransform(2*s,0,0,2*s,-2*left,-2*top);painted=true;}
+   overlayInk.globalAlpha=.62*Math.min(1,gap*s/8);
+   overlayInk.drawImage(el.depthSprite||visualHitSurface(el),bx,by,w,h);overlaySourceDraws++;return;
+  }
+  if(tree){}
   else if(el instanceof HTMLImageElement){
    if(!el.complete||!el.naturalWidth)return;
    const plane=staticPlane(el,box,s);
@@ -299,10 +330,23 @@ function drawObjectDepth(rect){
  }
  finishDepth();
  function finishDepth(){
+  if(useOverlay){
+   if(painted){
+    overlayInk.globalAlpha=1;
+    const px=left+'px',py=top+'px';
+    if(overlay.style.left!==px)overlay.style.left=px;
+    if(overlay.style.top!==py)overlay.style.top=py;
+    overlay.hidden=false;overlayFrames++;
+   }else hideOverlay();
+   cursor.removeAttribute('data-object-overlap');
+   return;
+  }
   if(fixed||painted)applyDepth(fixed,painted);
   else if(cursor.style.maskImage||cursor.hasAttribute('data-object-overlap'))clearDepth();
  }
 }
+if(overlayMode){stage.playerDepthOverlayStats=()=>({enabled:overlayEnabled,visible:!overlay.hidden,frames:overlayFrames,sourceDraws:overlaySourceDraws});
+ stage.playerDepthOverlayProof=(enabled)=>{overlayEnabled=!!enabled;depthCache.dirty=true;drawObjectDepth(stageRect());};}
 const rail=createForegroundRailWindow({stage,lookup,cursor,getLayout,getRails,getLast,
  requestFrame,physicalLayer,watchPaint,profiling});
 if(profiling)stage.playerDepthProfile=()=>({liveDepth,depthSources:[...watchedDepth].map(c=>c.id),
