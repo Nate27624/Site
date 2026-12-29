@@ -61,6 +61,9 @@ if m.get('desk'):
     min_fraction=.8165 if m.get('shelves') and m.get('mailbox') and m.get('mugs') else min_fraction-.0115
 if m.get('clock'):min_fraction-=.0005 # measured incremental clock support .0004556
 if m.get('orrery'):min_fraction-=.048 # precise padded native orrery support checked separately
+if m.get('stools'):
+    # Three source boxes with the same six scene-pixel padding as all effects.
+    min_fraction-=.007
 assert data['stationaryPixelFraction']>min_fraction
 assert data['stationaryMeanRGB']<.2 and data['stationaryOver10Fraction']<.005,data
 (p/'static-fidelity.json').write_text(json.dumps(data,indent=2)+'\n')

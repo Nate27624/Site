@@ -23,6 +23,14 @@ def frame_metrics(timestamps, start, stop):
         "under_20ms_fraction": round(sum(g <= 20 for g in gaps)/len(gaps), 4) if gaps else None,
     }
 
+def interval_union_ms(intervals,start,stop):
+    """Clipped, non-overlapping interval duration; never sum inclusive spans."""
+    ranges=sorted((max(start,a),min(stop,b)) for a,b in intervals if a<stop and b>start and b>a)
+    end=start;total=0
+    for a,b in ranges:
+        total+=max(0,b-max(end,a));end=max(end,b)
+    return total/1000
+
 def parse_trace(events, phases=PHASES, primary_phase='move'):
     """Use the target document's renderer process and dominant scene layer tree."""
     marks = {e["name"].removeprefix("realm-accept-"):e for e in events
@@ -49,8 +57,9 @@ def parse_trace(events, phases=PHASES, primary_phase='move'):
     # every input or measure physical input-to-photon latency.
     dispatches=sorted(e["ts"] for e in renderer if e.get("tid")==tid and
         e.get("name")=="EventDispatch" and e.get("args",{}).get("data",{}).get("type") in input_types)
-    tasks=[e for e in renderer if e.get("tid")==tid and e.get("name")=="RunTask"
-           and e.get("ph")=="X" and e.get("dur",0)>50000]
+    main_tasks=[e for e in renderer if e.get("tid")==tid and e.get("name")=="RunTask"
+                and e.get("ph")=="X" and e.get("dur",0)>0]
+    tasks=[e for e in main_tasks if e["dur"]>50000]
     cost_names={"Commit","Layerize","Layout","UpdateLayoutTree","Paint","Decode Image","FunctionCall","RasterTask"}
     costs=[e for e in renderer if e.get("ph")=="X" and e.get("name") in cost_names]
     results={}
@@ -69,10 +78,18 @@ def parse_trace(events, phases=PHASES, primary_phase='move'):
             t=e["ts"];overlap=max(0,min(t+e.get("dur",0),stop)-max(t,start))
             if overlap:inclusive[e["name"]]+=overlap/1000
         long=[e["dur"]/1000 for e in tasks if e["ts"]<stop and e["ts"]+e["dur"]>start]
+        busy=interval_union_ms(((e["ts"],e["ts"]+e["dur"]) for e in main_tasks),start,stop)
+        paint_busy=interval_union_ms(((e["ts"],e["ts"]+e.get("dur",0)) for e in costs
+                                     if e.get("tid")==tid and e["name"] in {"FunctionCall","Commit"}),start,stop)
         results[phase]={
           "presentation":phase_present,
           "compositor_events":{k:sum(start<=t<stop for t in v) for k,v in frame_events.items()},
           "input_next_presentation_proxy":{"samples":len(phase_inputs),"p95_ms":percentile(phase_inputs,.95)},
+          # The renderer main-thread trace busy-time estimate is a union,
+          # not CPU cycles or a physical panel latency measurement.
+          "main_busy_ms":round(busy,2) if main_tasks else None,
+          "main_busy_fraction":round(1000*busy/(stop-start),4) if main_tasks else None,
+          "function_commit_union_ms":round(paint_busy,2),
           "main_long_tasks":len(long),"main_longest_task_ms":round(max(long,default=0),2),
           # Durations are inclusive and can overlap; never sum them as a CPU budget.
           "trace_inclusive_cost_ms":{k:round(v,2) for k,v in inclusive.most_common()},

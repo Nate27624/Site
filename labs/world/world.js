@@ -11,6 +11,7 @@ import { createSceneGeometry } from "../../src/engine/scene/placement-data.js";
 import { createPlayerHeading, drawHeading, playerBounds } from "./player-atlas.js";
 import {createOrreryController,paintOrreryAtlas,orreryPlanetHit} from "./orrery-atlas.js";
 import {clockHands,paintClockHands} from "./wall-clock.js";
+import {stoolCell} from "./stool-atlas.js";
 import { waitUntilVisible } from "./tab-lifecycle.js";
 import { painterSlots, migratedEffectBounds, paintInBox } from "./painter-slots.js";
 import { paintWaterfallCrest } from "../../src/rooms/pond/waterfall-visual.js";
@@ -74,6 +75,7 @@ const pondAssets=map.pond?Promise.all([
 if(map.cat)Object.assign(paths,{cat:"cat.png",seated:"player-seated.webp"});
 if(map.orrery)paths.orreryAtlas="orrery-atlas.png";
 if(map.clock)paths.clockFace="clock-face.png";
+if(map.stools)for(const s of map.stools)paths["stool-"+s.i]="stool-"+s.i+".png";
 if(map.loungeSeats)paths.beanbag="beanbag.png";
 if(map.mugs)for(const n of ["coffee-table","table-clean-left","table-clean-right","cup-left","cup-right"])paths[n]=n+".png";
 if(map.desk)Object.assign(paths,{deskRear:"desk-rear.png",deskFront:"desk-front.png"});
@@ -214,7 +216,8 @@ const playWii=point=>{
 const loungeSeats=map.loungeSeats&&!fixed?createLoungeSeatTargets(map,nativeMediaMasks,(place,point,before)=>{desk?.detach(clock.time);return cat.sitAt(place,point,heading.angle,clock.time,reducedMotion.matches,false,before??point);},playWii):null;
 if(map.loungeSeats)stats.wiiState=()=>({state:cat.wiiState(stats.time),shot:media.wiiShot()});
 if(map.loungeSeats)stats.seatState=()=>({pose:structuredClone(petPose),bagScale:cat.bagScale(stats.time)});
-let prevBag=[1,1],previousClock=-1;
+let prevBag=[1,1],previousClock=-1,prevStools=[0,0,0];
+if(map.stools)stats.stoolState=()=>({pose:structuredClone(petPose),pressure:cat.stoolPressure(stats.time,reducedMotion.matches)});
 let sipPose=null,previousSip=null;
 const mugs=map.mugs?createWorldMugs(ctx,map,sprites,nativeMediaMasks["coffee-table"],reducedMotion,{
  fixed,clock:()=>clock.time,begin:()=>{desk?.detach(clock.time);cat?.leave();keys.clear();},finish:(point,a)=>{player=point;heading.set(a);}
@@ -502,6 +505,8 @@ function render(t, dt) {
   const wallTime=map.clock?Math.floor(Date.now()/clockStep)*clockStep:0;
   const clockDate=map.clock?new Date(wallTime):null;
   if(map.clock)stats.wallClock={time:wallTime,hands:clockHands(clockDate)};
+  const stoolValues=map.stools?cat.stoolPressure(t,reducedMotion.matches):prevStools;
+  const stoolDamage=map.stools?map.stools.filter(s=>stoolValues[s.i]!==prevStools[s.i]).map(s=>map.boxes["stool-"+s.i]):[];
   const bagScale=map.loungeSeats?cat.bagScale(t):[1,1];
   const mailActive=mailbox?.active(t)??false;
   const liveJournal=!!journal&&journalActive(t,t-journalAt,reducedMotion.matches);
@@ -538,6 +543,7 @@ function render(t, dt) {
       ...migratedEffectBounds(map),
       ...(orreryState?.changed?[map.boxes.orrery]:[]),
       ...(map.clock&&previousClock!==wallTime?[map.boxes["wall-clock"]]:[]),
+      ...stoolDamage,
       ...(sipPose||previousSip?[[420,365,170,160]]:[]),
       ...actorDamage,
       ...(mailActive||priorMailActive?[map.mailDamage]:[]),
@@ -600,6 +606,8 @@ function render(t, dt) {
         paintInBox(ctx,map.boxes.orrery,226,229,()=>{stats.draws+=paintOrreryAtlas(ctx,sprites.orreryAtlas,map.orrery.parts,orreryState.frame)});
       }else if(slot.effect==="wall-clock"){
         paintInBox(ctx,map.boxes[slot.effect],34,46,()=>{ctx.drawImage(sprites.clockFace,0,0);paintClockHands(ctx,clockDate);});stats.draws++;
+      }else if(slot.effect.startsWith("stool-")){
+        const i=Number(slot.effect.slice(6));ctx.drawImage(sprites[slot.effect],...stoolCell(stoolValues[i],map.stools[i].rasterCell),...map.boxes[slot.effect]);stats.draws++;
       }else if(slot.effect==="desk-chair-model"){
         const rect=deskCell(desk.angle),box=map.boxes[slot.effect];ctx.drawImage(sprites.deskRear,...rect,...box);stats.draws++;
         if(!deskPose?.occlude){ctx.drawImage(sprites.deskFront,...rect,...box);stats.draws++;}
@@ -694,7 +702,7 @@ function render(t, dt) {
   ctx.restore();
   previous = player;
   previousPet=petPose?{point:petPose.point,kind:petPose.kind,seatPoint:petPose.seatPoint,wii:!!petPose.wii}:null;
-  prevBag=bagScale;previousClock=wallTime;
+  prevBag=bagScale;previousClock=wallTime;prevStools=stoolValues;
   previousSip=sipPose;
   priorMailActive=mailActive;
   previousJournal=liveJournal;

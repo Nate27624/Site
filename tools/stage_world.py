@@ -23,6 +23,12 @@ if manifest.get("clock"):
     raw=(args.plates/"clock-face.png").read_bytes()
     assert hashlib.sha256(raw).hexdigest()==manifest["clock"]["faceSha256"]
     (out/"clock-face.png").write_bytes(raw)
+if manifest.get("stools"):
+    assert len(manifest["stools"])==3
+    for s in manifest["stools"]:
+        name="stool-"+str(s["i"])+".png";raw=(args.plates/name).read_bytes()
+        assert hashlib.sha256(raw).hexdigest()==s["sha256"]
+        (out/name).write_bytes(raw)
 if manifest.get("desk"):
     for name,meta in manifest["deskAssets"].items():
         raw=(args.plates/name).read_bytes()
@@ -69,6 +75,7 @@ if manifest.get("media"):
         assert hashlib.sha256(raw).hexdigest()==manifest["beanbagSprite"]["sha256"]
         (out/"beanbag.png").write_bytes(raw)
     if manifest.get("gardenSeat"):expected.add("reading-chair")
+    if manifest.get("stools"):expected.update("stool-"+str(s["i"]) for s in manifest["stools"])
     assert set(manifest["mediaMasks"])==expected
     for name,meta in manifest["mediaMasks"].items():
         raw=(args.plates/(name+"-hit.bin")).read_bytes()

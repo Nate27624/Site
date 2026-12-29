@@ -1,14 +1,17 @@
 // One clock owns the original cushion seat and petting trajectory. The cat
 // remains in its own nap spot, with a foreground pass for a right-side sitter.
+import {createStoolPressure} from "./stool-atlas.js";
 import {wiiPose,wiiTiming} from "./wii-motion.js";
 import {cushionAt,beanbagSeat} from "../../src/player/interactions/seats.js";
 const clamp=x=>Math.max(0,Math.min(1,x)), smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
 const arc=(from,to,p)=>from+(to-from)*p;
 const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
-const seatKind=s=>s.greenhouse?"greenhouse":s.beanbag?"beanbag":"sofa";
+const seatKind=s=>s.kitchenStool!=null?"stool":s.greenhouse?"greenhouse":s.beanbag?"beanbag":"sofa";
 export function createLoungeCat(box){
-  let transition=null,pose=null,seat=null,bagRelease=null;
+  let transition=null,pose=null,seat=null,bagRelease=null,lastTime=0;
+  const stools=createStoolPressure();
   function sample(t){
+    lastTime=t;
     if(!transition)return pose;
     const q=transition,k=clamp((t-q.start)/q.duration);
     if(q.kind==="wii"){
@@ -36,7 +39,7 @@ export function createLoungeCat(box){
       return pose;
     }
     if(q.kind==="landing"){
-      const landing=seat.beanbag?.73:.69;
+      const landing=seat.kitchenStool!=null?.78:seat.beanbag?.73:.69;
       const p=smooth(Math.min(k/landing,1));
       const lift=q.lift*Math.sin(Math.PI*p);
       const squash=k>=landing?Math.sin((k-landing)/(1-landing)*Math.PI):0;
@@ -47,7 +50,7 @@ export function createLoungeCat(box){
       if(k===1){transition=null;pose.point=q.to.slice();pose.heading=seat.dir;pose.scale=[1,1];}
     }else{
       const p=smooth((k-.13)/.87),squash=k<.16?Math.sin(Math.PI*k/.16):0;
-      pose={point:[arc(q.from[0],q.to[0],p),arc(q.from[1],q.to[1],p)-(seat.beanbag?18:23)*Math.sin(Math.PI*p)+3*squash],
+      pose={point:[arc(q.from[0],q.to[0],p),arc(q.from[1],q.to[1],p)-(seat.beanbag||seat.kitchenStool!=null?18:23)*Math.sin(Math.PI*p)+3*squash],
         heading:q.heading+angleDelta(q.heading,q.targetHeading)*p,
         scale:[1+.075*squash-.035*Math.sin(Math.PI*p),1-.09*squash+.055*Math.sin(Math.PI*p)],
         seated:k<.16,side:seat.side,seatPoint:[seat.x,seat.y],seatKind:seatKind(seat),pet:seat.pet,pressure:1-k,kind:"departing",petAge:0};
@@ -69,15 +72,17 @@ export function createLoungeCat(box){
     const before=sample(t);
     const pet=forcePet||!!place.sofa&&place.x>=406&&place.x<=507;
     const side=place.x<box[0]+box[2]/2?"left":"right";
+    if(seat?.kitchenStool!=null&&seat.kitchenStool===place.kitchenStool&&pose?.kind!=="departing")return false;
     if(seat?.greenhouse&&place.greenhouse&&pose?.kind!=="departing")return false;
     if(seat?.beanbag&&!seat.wii&&place.beanbag&&pose?.kind!=="departing")return false;
     if(seat?.sofa&&place.sofa&&Math.abs(seat.x-place.x)<1&&Math.abs(seat.y-place.y)<1&&pose?.kind!=="departing")return false;
     if(seat?.beanbag&&!place.beanbag)bagRelease={from:compress(t),start:t};
+    if(place.kitchenStool!=null)stools.start(place.kitchenStool,t,still);else stools.release(t);
     seat={...place,side,pet,anchor:point.slice(),directCat:forcePet};
-    const from=before?.point??fromPoint,to=[place.x,place.y+(place.beanbag?1.6:place.greenhouse?0:4)],span=Math.hypot(to[0]-from[0],to[1]-from[1]);
+    const from=before?.point??fromPoint,to=[place.x,place.y+(place.beanbag?1.6:place.greenhouse||place.kitchenStool!=null?0:4)],span=Math.hypot(to[0]-from[0],to[1]-from[1]);
     if(still){transition=null;pose={point:to,heading:place.dir,scale:[1,1],seated:true,side,seatPoint:[place.x,place.y],seatKind:seatKind(place),pet,pressure:0,kind:pet?"petting":"seated",petAge:0};return true;}
-    transition={kind:"landing",start:t,duration:place.greenhouse?.31:place.beanbag?(360+Math.min(155,span*.63))/1000:(640+Math.min(220,span*1.05))/1000,
-      from:from.slice(),to,heading:before?.heading??heading,lift:place.beanbag?Math.min(16,9+span*.043):Math.min(22,11+span*.09)};
+    transition={kind:"landing",start:t,duration:place.kitchenStool!=null?.44:place.greenhouse?.31:place.beanbag?(360+Math.min(155,span*.63))/1000:(640+Math.min(220,span*1.05))/1000,
+      from:from.slice(),to,heading:before?.heading??heading,lift:place.kitchenStool!=null?12:place.beanbag?Math.min(16,9+span*.043):Math.min(22,11+span*.09)};
     sample(t);return true;
   }
   return {
@@ -92,6 +97,7 @@ export function createLoungeCat(box){
       const before=sample(t);
       if(seat?.wii&&pose?.kind!=="departing")return false;
       if(seat?.beanbag)bagRelease={from:compress(t),start:t};
+      stools.release(t);
       seat={...beanbagSeat,wii:true,pet:false,side:"left",anchor:point.slice(),still};
       const to=[seat.x,seat.y+1.6];
       transition={kind:"wii",start:still?t-wiiTiming.ready:t,duration:Infinity,
@@ -108,6 +114,7 @@ export function createLoungeCat(box){
       return {start,phase:pose?.wii?.phase,bootAt:elapsed>=wiiTiming.boot?start+wiiTiming.boot:null,
         readyAt:start+wiiTiming.ready,playing:elapsed>=wiiTiming.seat};
     },
+    stoolPressure(t,still){return stools.read(t,still);},
     bagScale(t){const p=compress(t);return [1+.047*p,1-.06*p];},
     move(point,t,still=false){
       if(!pose)return;
@@ -118,16 +125,17 @@ export function createLoungeCat(box){
       else if(point[0]>=seat.area[0]-5&&point[0]<=seat.area[2]+5&&point[1]>=seat.area[1]-5&&point[1]<=seat.area[3]+5)return;
       const p=sample(t);if(!p)return;
       if(seat.beanbag)bagRelease={from:compress(t),start:t};
+      stools.release(t);
       if(still){transition=pose=seat=bagRelease=null;return;}
       const dx=point[0]-p.point[0],dy=point[1]-p.point[1];
-      transition={kind:"departing",start:t,duration:seat.greenhouse?.66:seat.beanbag?.48:.52,from:p.point.slice(),to:point.slice(),heading:p.heading,targetHeading:Math.atan2(dy,dx)};
+      transition={kind:"departing",start:t,duration:seat.greenhouse?.66:seat.beanbag||seat.kitchenStool!=null?.48:.52,from:p.point.slice(),to:point.slice(),heading:p.heading,targetHeading:Math.atan2(dy,dx)};
     },
     update(t){
       const p=sample(t);
       if(p?.kind==="petting")p.petAge=Math.max(0,t-(seat.settledAt??(seat.settledAt=t)));
       return p;
     },
-    leave(){transition=pose=seat=bagRelease=null;},
+    leave(){stools.release(lastTime);transition=pose=seat=bagRelease=null;},
   };
 }
 
