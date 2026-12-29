@@ -1,0 +1,69 @@
+name: Final world CPU hotspot attribution
+on:
+  push:
+    branches: [performance/world-final-cpu-profile]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  profile:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52517604544
+          name: world-qualification-complete-stage-1
+          github-token: ${{ github.token }}
+          path: _capture
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          p=Path('_capture')
+          for line in (p/'stage.sha256').read_text().splitlines():
+              h,f=line.split('  ',1)
+              assert hashlib.sha256((p/f).read_bytes()).hexdigest()==h,f
+          PY
+          python -m http.server 8765 --bind 127.0.0.1 --directory _capture/stage > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(40):
+              try:
+                  urllib.request.urlopen('http://127.0.0.1:8765/test/',timeout=2).close()
+                  break
+              except Exception: time.sleep(.25)
+          else: raise RuntimeError('Server not ready')
+          PY
+          if [ "${{ runner.os }}" = Linux ]; then
+            REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 xvfb-run -a node tools/world_cpu_profile.mjs http://127.0.0.1:8765/test/ _results/cpu.json
+          else
+            node tools/world_cpu_profile.mjs http://127.0.0.1:8765/test/ _results/cpu.json
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-final-cpu-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error
