@@ -110,6 +110,19 @@ The matched comparison against the prior *single-world* architecture
 above separately shows a reduction in main-thread work. Neither comparison
 establishes the user's physical Windows laptop result.
 
+The old Windows native-fallback moving trace also showed approximately
+325 ms UpdateLayoutTree, 71 ms Layout, 75 ms Paint, 138 ms Layerize and
+1348 ms Commit inclusive event durations during a five-second measurement.
+The single-world trace recorded no Layout/UpdateLayoutTree/Paint events in
+that interval, about 0.7 ms Layerize and 996 ms Commit. Conversely,
+FunctionCall inclusive duration increased from about 460 to 2659 ms as
+the single Canvas2D painter took over the drawing. These categories may
+overlap and are **not additive**; no CSS Paint event does not imply that
+the GPU did no rasterization. The key measured result is the tighter
+presentation intervals and sharply reduced live layer count, with real
+CPU drawing work remaining. Future computation reductions should focus
+on the actual shared painter rather than adding another compositor.
+
 The sparse submission proof measured 44.1–45.2% fewer submitted source
 texels across 48 real pointer positions at high and narrow viewports.
 That is not automatically a 44% CPU saving: the paired real trace numbers
