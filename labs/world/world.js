@@ -9,7 +9,9 @@ import { petalPose, pondPetalPose } from "../../src/rooms/pond/petal-motion.js";
 import { frontGap } from "../../src/engine/core/scene-space.js";
 import { createSceneGeometry } from "../../src/engine/scene/placement-data.js";
 import { createPlayerHeading, drawHeading, playerBounds } from "./player-atlas.js";
-import {createOrreryController,paintOrreryAtlas,orreryPlanetHit} from "./orrery-atlas.js";
+import {paintCitadelAtlas,paintWindmillAtlas,windmillMotionBounds} from "./exterior-atlas.js";
+import {paintScopeAtlas,scopeMotionBounds} from "./telescope-atlas.js";
+import {createOrreryController,paintOrreryAtlas,orreryPlanetHit,orreryMotionBounds} from "./orrery-atlas.js";
 import {clockHands,paintClockHands} from "./wall-clock.js";
 import {stoolCell} from "./stool-atlas.js";
 import { waitUntilVisible } from "./tab-lifecycle.js";
@@ -56,6 +58,9 @@ const paths = {
   streaks: asset + "prepared-waterfall/waterfall-streaks.png",
   headings: "player-headings.webp",
 };
+const loadHit=(name,size)=>fetch(name+"-hit.bin").then(async r=>{if(!r.ok)throw Error(name+" hit missing");const a=new Uint8Array(await r.arrayBuffer());if(a.length!==size[0]*size[1])throw Error(name+" hit size");return a;});
+const cityMask=map.exterior?loadHit("city",[333,165]):null;
+const scopeMask=map.telescope?loadHit("scope",[158,203]):null;
 const orreryMask=map.orrery?fetch("orrery-hit.bin").then(async r=>{if(!r.ok)throw Error("Orrery hit missing");const a=new Uint8Array(await r.arrayBuffer());if(a.length!==339*344)throw Error("Orrery mask");return a;}):null;
 const deskMask=map.desk?fetch("desk-hit.bin").then(async r=>{if(!r.ok)throw Error("Desk hit mask unavailable");const a=new Uint8Array(await r.arrayBuffer());if(a.length!==159*161)throw Error("Desk mask length");return a;}):null;
 const printerMask=map.printer?fetch("printer-hit.bin").then(async r=>{if(!r.ok)throw Error("Printer hit mask unavailable");const a=new Uint8Array(await r.arrayBuffer());if(a.length!==map.printerMask.size[0]*map.printerMask.size[1])throw Error("Printer hit mask size");return a;}):null;
@@ -73,6 +78,8 @@ const pondAssets=map.pond?Promise.all([
   fetch("pond/water-hit.bin").then(r=>{if(!r.ok)throw new Error("Pond hit mask unavailable");return r.arrayBuffer();}),
 ]):null;
 if(map.cat)Object.assign(paths,{cat:"cat.png",seated:"player-seated.webp"});
+if(map.exterior)paths.exteriorAtlas="exterior-atlas.png";
+if(map.telescope)paths.scopeAtlas="scope-atlas.png";
 if(map.orrery)paths.orreryAtlas="orrery-atlas.png";
 if(map.clock)paths.clockFace="clock-face.png";
 if(map.stools)for(const s of map.stools)paths["stool-"+s.i]="stool-"+s.i+".png";
@@ -140,6 +147,11 @@ const shelfPaint=new Map(),shelfPaths=new Map(),shelfButtons=[];
 let priorShelves=new Set();
 const orrery=map.orrery?createOrreryController():null,orreryHit=orreryMask?await orreryMask:null;
 let orreryState=null,orreryButton=null;
+const cityHit=cityMask?await cityMask:null,scopeHit=scopeMask?await scopeMask:null;
+let cityAt=-100,scopeAt=-100,priorCity=-1,priorWind=-1,priorScope=-1,priorScopeAge=100,cityButton=null,scopeButton=null;
+const bumpCity=()=>{if(!reducedMotion.matches)cityAt=clock.time;};
+const focusScope=()=>{if(!reducedMotion.matches)scopeAt=clock.time;};
+
 const turnOrrery=()=>orrery?.activate(clock.time,reducedMotion.matches);
 const turnJournal=()=>{if(map.journal&&!reducedMotion.matches)journalAt=clock.time;};
 const library=registerLibrary({
@@ -244,6 +256,7 @@ function resize() {
   top = (innerHeight - 756 * unit) / 2;
   full = true;
   for(const [id,b] of shelfButtons){const [x,y,w,h]=map.boxes[id];Object.assign(b.style,{left:left+x*unit+"px",top:top+y*unit+"px",width:w*unit+"px",height:h*unit+"px"});}
+  for(const [button,id] of [[cityButton,"sky-city"],[scopeButton,"brass-scope"]])if(button){const [x,y,w,h]=map.boxes[id];Object.assign(button.style,{left:left+x*unit+"px",top:top+y*unit+"px",width:w*unit+"px",height:h*unit+"px"});}
   if(orreryButton){const [x,y,w,h]=map.boxes.orrery;Object.assign(orreryButton.style,{left:left+x*unit+"px",top:top+y*unit+"px",width:w*unit+"px",height:h*unit+"px"});}
   if(deskButton){const [x,y,w,h]=map.boxes["desk-chair-model"];Object.assign(deskButton.style,{left:left+x*unit+"px",top:top+y*unit+"px",width:w*unit+"px",height:h*unit+"px"});}
   if(journalButton){const [x,y,w,h]=map.boxes["open-journal"];Object.assign(journalButton.style,{left:left+x*unit+"px",top:top+y*unit+"px",width:w*unit+"px",height:h*unit+"px"});}
@@ -302,6 +315,8 @@ canvas.onpointerdown = (e) => {
     const sx=15+(x-px)*560/pw,sy=605+(y-py)*340/ph;
     if(pond.feed(sx,sy,clock.time,{still:reducedMotion.matches}))return;
   }
+  if(scopeHit&&spriteHit(scopeHit,[158,203],map.boxes["brass-scope"],[x,y],unit)){focusScope();return;}
+  if(cityHit&&spriteHit(cityHit,[333,165],map.boxes["sky-city"],[x,y],unit)){bumpCity();return;}
   if(orrery&&orreryState){
     const [l,v,w,h]=map.boxes.orrery;
     if(spriteHit(orreryHit,[339,344],map.boxes.orrery,[x,y],unit)||orreryPlanetHit(orreryState.frame,(x-l)*226/w,(y-v)*229/h)){turnOrrery();return;}
@@ -500,7 +515,11 @@ function render(t, dt) {
   media?.updateWii(cat?.wiiState(t),t);
   const catLayer=petPose&&petPose.seatKind==="sofa"&&(petPose.kind==="petting"||petPose.kind==="seated"||petPose.kind==="landing"&&petPose.seated);
   const bagLayer=map.loungeSeats&&petPose?.seatKind==="beanbag"&&petPose.seated;
+  const priorOrreryFrame=orreryState?.frame;
   if(orrery){orreryState=orrery.update(t,reducedMotion.matches);stats.orrery={...orreryState.frame,active:orreryState.active,serial:orreryState.serial};}
+  const rest=reducedMotion.matches,cityAge=rest?100:t-cityAt,scopeAge=rest?100:t-scopeAt;
+  const cityTime=rest?0:cityAge<3?t:Math.floor(t*30)/30,windTime=rest?0:Math.floor(t*30)/30,scopeTime=rest?0:scopeAge<3.3?t:Math.floor(t*20)/20;
+  if(map.exterior)stats.exterior={cityTime,windTime,cityAge};if(map.telescope)stats.telescope={time:scopeTime,age:scopeAge};
   const clockStep=reducedMotion.matches?1000:50;
   const wallTime=map.clock?Math.floor(Date.now()/clockStep)*clockStep:0;
   const clockDate=map.clock?new Date(wallTime):null;
@@ -541,7 +560,10 @@ function render(t, dt) {
       [10, 310, 280, 520],
       [520, 150, 90, 100],
       ...migratedEffectBounds(map),
-      ...(orreryState?.changed?[map.boxes.orrery]:[]),
+      ...(map.exterior&&cityTime!==priorCity?[map.boxes["sky-city"]]:[]),
+      ...(map.exterior&&windTime!==priorWind?[windmillMotionBounds(priorWind<0?windTime:priorWind,windTime,map.boxes.windmill)]:[]),
+      ...(map.telescope&&scopeTime!==priorScope?[scopeMotionBounds([priorScope<0?scopeTime:priorScope,priorScopeAge],[scopeTime,scopeAge],map.boxes["brass-scope"])]:[]),
+      ...(orreryState?.changed?[orreryMotionBounds(priorOrreryFrame,orreryState.frame,map.boxes.orrery)]:[]),
       ...(map.clock&&previousClock!==wallTime?[map.boxes["wall-clock"]]:[]),
       ...stoolDamage,
       ...(sipPose||previousSip?[[420,365,170,160]]:[]),
@@ -602,6 +624,12 @@ function render(t, dt) {
         if(sipPose&&!menuOpen)mugs.paintPlayer(sipPose,t);
         mugs.paintTable(sipPose);
         if(sipPose&&!menuOpen)mugs.paintProps(sipPose);
+      }else if(slot.effect==="sky-city"){
+        paintInBox(ctx,map.boxes[slot.effect],296,154,()=>paintCitadelAtlas(ctx,sprites.exteriorAtlas,map.exterior.tiles,cityTime,cityAge));stats.draws+=9;
+      }else if(slot.effect==="windmill"){
+        paintInBox(ctx,map.boxes[slot.effect],110,144,()=>paintWindmillAtlas(ctx,sprites.exteriorAtlas,map.exterior.tiles,windTime));stats.draws+=3;
+      }else if(slot.effect==="brass-scope"){
+        paintInBox(ctx,map.boxes[slot.effect],148,178,()=>paintScopeAtlas(ctx,sprites.scopeAtlas,map.telescope.tiles,scopeTime,scopeAge));stats.draws+=2;
       }else if(slot.effect==="orrery"){
         paintInBox(ctx,map.boxes.orrery,226,229,()=>{stats.draws+=paintOrreryAtlas(ctx,sprites.orreryAtlas,map.orrery.parts,orreryState.frame)});
       }else if(slot.effect==="wall-clock"){
@@ -702,7 +730,7 @@ function render(t, dt) {
   ctx.restore();
   previous = player;
   previousPet=petPose?{point:petPose.point,kind:petPose.kind,seatPoint:petPose.seatPoint,wii:!!petPose.wii}:null;
-  prevBag=bagScale;previousClock=wallTime;prevStools=stoolValues;
+  priorCity=cityTime;priorWind=windTime;priorScope=scopeTime;priorScopeAge=scopeAge;prevBag=bagScale;previousClock=wallTime;prevStools=stoolValues;
   previousSip=sipPose;
   priorMailActive=mailActive;
   previousJournal=liveJournal;
@@ -765,6 +793,10 @@ if(desk&&!fixed){deskButton=document.createElement("button");deskButton.type="bu
 if(map.shelves&&!fixed)for(const id of SHELF_IDS){
  const b=document.createElement("button");b.type="button";b.className="world-cat-action";b.setAttribute("aria-label","Tip books on the "+(id==="library-east"?"east":"west")+" shelf");
  b.addEventListener("click",turnShelves);document.body.append(b);shelfButtons.push([id,b]);
+}
+if(!fixed){
+ const add=(label,fn)=>{const b=document.createElement("button");b.type="button";b.className="world-cat-action";b.setAttribute("aria-label",label);b.addEventListener("click",fn);document.body.append(b);return b;};
+ if(cityHit)cityButton=add("Nudge the floating citadel",bumpCity);if(scopeHit)scopeButton=add("Focus the brass telescope",focusScope);resize();
 }
 if(orrery&&!fixed){
   orreryButton=document.createElement("button");orreryButton.type="button";orreryButton.className="world-cat-action";orreryButton.setAttribute("aria-label","Turn the celestial orrery");orreryButton.addEventListener("click",turnOrrery);document.body.append(orreryButton);resize();

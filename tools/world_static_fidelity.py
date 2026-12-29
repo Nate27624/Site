@@ -64,6 +64,8 @@ if m.get('orrery'):min_fraction-=.048 # precise padded native orrery support che
 if m.get('stools'):
     # Three source boxes with the same six scene-pixel padding as all effects.
     min_fraction-=.007
+if m.get('exterior'):min_fraction-=.035 # two bounded, padded original scene supports
+if m.get('telescope'):min_fraction-=.0145 # padded original telescope support
 assert data['stationaryPixelFraction']>min_fraction
 assert data['stationaryMeanRGB']<.2 and data['stationaryOver10Fraction']<.005,data
 (p/'static-fidelity.json').write_text(json.dumps(data,indent=2)+'\n')

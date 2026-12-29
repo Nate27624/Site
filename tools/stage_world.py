@@ -14,6 +14,12 @@ out = root / "test"
 out.mkdir()
 src = Path("labs/world")
 manifest = json.loads((args.plates / "world.json").read_text())
+for flag,image,mask in [("exterior","exterior-atlas.png","city-hit.bin"),("telescope","scope-atlas.png","scope-hit.bin")]:
+    if manifest.get(flag):
+        for name,key in [(image,"sha256"),(mask,"hitSha256")]:
+            raw=(args.plates/name).read_bytes()
+            assert hashlib.sha256(raw).hexdigest()==manifest[flag][key]
+            (out/name).write_bytes(raw)
 if manifest.get("orrery"):
     for name,key in [("orrery-atlas.png","sha256"),("orrery-hit.bin","hitSha256")]:
         raw=(args.plates/name).read_bytes()

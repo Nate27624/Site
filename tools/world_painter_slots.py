@@ -9,6 +9,8 @@ BANDS = ("base", "pond", "house", "sofa", "table", "rails")
 EFFECTS = {"layered-water-crest": "water-crest", "layered-cat-dreams": "cat-dreams"}
 
 
+EXTERIOR_EFFECTS = {"layered-sky-city":"sky-city","layered-windmill":"windmill"}
+TELESCOPE_EFFECTS = {"layered-brass-scope":"brass-scope"}
 ORRERY_EFFECTS = {"layered-orrery":"orrery"}
 CLOCK_EFFECTS = {"world-wall-clock":"wall-clock"}
 STOOL_EFFECTS = {f"world-stool-{i}": f"stool-{i}" for i in range(3)}

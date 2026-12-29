@@ -38,3 +38,15 @@ export function paintOrreryAtlas(ctx,image,parts,frame){
  ctx.globalAlpha=1;return plan.length;
 }
 export function orreryPlanetHit(frame,x,y){return frame.planets.some((p,i)=>Math.hypot(p.x-x,p.y-y)<(i===0?16.6:14.6)*S+2);}
+// Only moving planet halos, sparkles and the central intensity change need
+// invalidate the source. The chain and fixed rings stay in the static clip.
+export function orreryMotionBounds(before,after,box){
+ if(!after)return null;
+ let l=76,t=112,r=150,b=188;
+ for(const f of [before,after].filter(Boolean)){
+  for(const p of f.planets){l=Math.min(l,p.x-32*S);t=Math.min(t,p.y-32*S);r=Math.max(r,p.x+32*S);b=Math.max(b,p.y+32*S);}
+  for(const p of f.stars){const a=6*S*p.radius/2;l=Math.min(l,p.x-a);t=Math.min(t,p.y-a);r=Math.max(r,p.x+a);b=Math.max(b,p.y+a);}
+ }
+ return [box[0]+Math.max(0,l-3)*box[2]/226,box[1]+Math.max(0,t-3)*box[3]/229,
+ (Math.min(226,r+3)-Math.max(0,l-3))*box[2]/226,(Math.min(229,b+3)-Math.max(0,t-3))*box[3]/229];
+}

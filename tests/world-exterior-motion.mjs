@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {cityWave,islandDrift} from '../src/rooms/exterior/citadel-motion.js';
+import {windmillAngle} from '../src/rooms/exterior/windmill-motion.js';
+import {scopeFocus,scopeAngle} from '../labs/world/telescope-atlas.js';
+assert(cityWave(2,0,true).box[2]>cityWave(1,0,true).box[2]);
+assert(Number.isFinite(islandDrift(2,100,2)));
+assert(windmillAngle(2)>windmillAngle(1));
+assert(scopeFocus(0)===0&&Math.abs(scopeFocus(1.65)-1)<1e-12);
+assert(scopeAngle(2,1.65)<-.33);assert(Math.abs(scopeAngle(2,4))<.0041);
+console.log('Native continuous city ripple/windmill and exact telescope focus trajectory PASS');
