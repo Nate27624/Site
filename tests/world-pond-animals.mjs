@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {createPondAnimals} from '../labs/world/pond-animals.js';
+const a=createPondAnimals();
+assert.equal(a.update(0).frog.state,'perched');
+assert.equal(a.update(0).turtle.state,'bank');
+assert(a.jump(1));assert(!a.jump(1.1));
+assert.equal(a.update(1).frog.state,'jumping');
+assert.equal(a.update(1.7).frog.state,'water');
+assert(a.update(2).frog.active);
+assert(!a.update(2.29).frog.active);
+assert(!a.jump(8));
+assert.equal(a.update(9).frog.state,'water');
+a.toggle(10);
+let last=0;
+for(let i=0;i<=50;i++){
+ const next=a.update(10+i/60).turtle;
+ assert(next.pose>=last&&next.pose-last<.03);
+ last=next.pose;
+}
+assert.equal(a.update(11).turtle.state,'posed');
+assert.equal(a.update(11).turtle.pose,1);
+a.toggle(11);
+let p=a.update(11.38).turtle.pose;
+a.toggle(11.38);
+assert.equal(a.update(11.38).turtle.pose,p,'retarget must not teleport');
+assert.equal(a.update(12.5).turtle.pose,1);
+a.toggle(13);assert.equal(a.update(14).turtle.state,'bank');
+const r=createPondAnimals();assert(r.jump(0,true));r.toggle(0,true);
+assert.equal(r.update(0).frog.state,'water');assert(!r.update(0).frog.active);
+assert.equal(r.update(0).turtle.pose,1);
+console.log('Frog one-shot and continuous reversible turtle actor state PASS');

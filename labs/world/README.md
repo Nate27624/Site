@@ -230,3 +230,16 @@ same simulated state and maximum RGB error versus full redraw across
 two viewports. CI on performance/world-pond-integrated stages the exact
 verified art artifact and immutable legacy reference. The player hand
 toss and frog/turtle are not yet restored. This candidate is not public.
+
+## Pond animals preparation
+
+The frog and turtle use a shared game clock rather than individual animation
+callbacks. Frog state locks on the first jump and stays underwater through
+the visit; the original crouch/arc/splash painter is shared with the native
+room. Turtle uses the original reversible velocity-carry interpolation and
+authored pose function. Unit tests cover one-shot, reduced motion, retarget
+continuity and original draw paths. They are not wired into a captured world
+yet. Next capture must preserve the frog rock without the perched animal,
+remove the original frog/flight/turtle surfaces, keep the original hit
+rectangles, and insert the splash below foreground objects at its native
+water depth. This requires a fresh isolated visual and trusted-click gate.
