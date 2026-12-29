@@ -1,3 +1,4 @@
+import {plateSubrect,dirtyIntersects} from "./plate-subrect.js";
 import {deskCell} from "./desk-atlas.js";
 import {createDeskMotion} from "./desk-motion.js";
 import {SHELF_IDS,SHELF_SOURCE,shelfCell} from "./shelf-atlas.js";
@@ -36,6 +37,8 @@ import { createWorldPond } from "./pond-simulation.js";
 import { createWorldPondPainter } from "./pond-painter.js";
 import { pondFlightBounds } from "../../src/rooms/pond/pond-surface-motion.js";
 import { createRoomClock } from "../../src/engine/animation/room-clock.js";
+const PURE_EFFECTS=new Set(["sky-city","windmill","brass-scope","orrery","wall-clock","desk-chair-model"]);
+const pureEffect=id=>PURE_EFFECTS.has(id)||id.startsWith("stool-");
 const canvas = document.querySelector("canvas"),
   params = new URLSearchParams(location.search);
 canvas.dataset.boot = document.hidden ? "deferred" : "loading";
@@ -553,8 +556,10 @@ function render(t, dt) {
   }
   const sx = canvas.width / innerWidth,
     sy = canvas.height / innerHeight;
+  let dirtyWorld=null;
   ctx.save();
   if (!full && !params.has("full")) {
+    dirtyWorld=[];
     ctx.beginPath();
     for (const [x, y, w, h] of [
       [10, 310, 280, 520],
@@ -582,12 +587,9 @@ function render(t, dt) {
         .filter(Boolean)
         .map(playerBounds),
     ]) {
-      ctx.rect(
-        Math.floor((left + x * unit) * sx),
-        Math.floor((top + y * unit) * sy),
-        Math.ceil(w * unit * sx) + 2,
-        Math.ceil(h * unit * sy) + 2,
-      );
+      const px=Math.floor((left+x*unit)*sx),py=Math.floor((top+y*unit)*sy),pw=Math.ceil(w*unit*sx)+2,ph=Math.ceil(h*unit*sy)+2;
+      ctx.rect(px,py,pw,ph);
+      dirtyWorld.push([((px-1)/sx-left)/unit,((py-1)/sy-top)/unit,(pw+2)/(sx*unit),(ph+2)/(sy*unit)]);
     }
     ctx.clip();
   }
@@ -611,13 +613,22 @@ function render(t, dt) {
   const avatar = (band) => {
     if(!deskPose?.occlude&&!sipPose&&!catLayer&&!bagLayer&&stats.depth===band)drawPlayer();
   };
-  const layer = (name) => {
-    ctx.drawImage(sprites[name], ...rects[name]);
-    stats.draws++;
+  stats.plateSourcePixels=0;stats.plateFullPixels=0;stats.skippedPureEffects=0;
+  const cropped=dirtyWorld&&!params.has("no-crop");
+  const plate=(image,rect)=>{
+    const w=image.naturalWidth,h=image.naturalHeight;stats.plateFullPixels+=w*h;
+    const crop=plateSubrect(rect,w,h,cropped?dirtyWorld:null);
+    if(!crop)return;
+    if(crop.full)ctx.drawImage(image,...rect);else ctx.drawImage(image,...crop.source,...crop.dest);
+    stats.plateSourcePixels+=crop.source[2]*crop.source[3];stats.draws++;
   };
+  const layer = (name) => plate(sprites[name],rects[name]);
   const paintBand = (name) => {
     for(const slot of painter[name]){
       if(slot.plate)layer(slot.plate);
+      // These painters consume already-updated state only. Skipping them
+      // outside the authoritative clip cannot stall their motion or inputs.
+      else if(cropped&&pureEffect(slot.effect)&&!dirtyIntersects(map.boxes[slot.effect],dirtyWorld)){stats.skippedPureEffects++;continue;}
       else if(slot.effect==="water-crest"){
         paintInBox(ctx,map.boxes[slot.effect],240,140,()=>paintWaterfallCrest(ctx,reducedMotion.matches?0:t));
       }else if(slot.effect==="coffee-table"){
@@ -703,14 +714,7 @@ function render(t, dt) {
     innerWidth / unit,
     innerHeight / unit,
   );
-  ctx.drawImage(
-    sprites.sky,
-    672 - 672 * skyScale,
-    378 - 378 * skyScale,
-    1344 * skyScale,
-    756 * skyScale,
-  );
-  stats.draws++;
+  plate(sprites.sky,[672-672*skyScale,378-378*skyScale,1344*skyScale,756*skyScale]);
   paintBand("base");
   avatar("tree");
   paintTree(t);

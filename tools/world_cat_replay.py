@@ -1,4 +1,5 @@
 """Exact stage browser proof: both seat sides, one clock, full/dirty parity."""
+from datetime import datetime,timezone
 import io,json,sys
 from pathlib import Path
 from PIL import Image,ImageChops
@@ -20,6 +21,7 @@ try:
    pages=[];errors=[];rows=[]
    for mode in ['', '?full']:
     page=b.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr)
+    page.clock.set_fixed_time(datetime(2026,12,29,1,tzinfo=timezone.utc))
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);
     window.advanceFrames=n=>{stamp??=performance.now()+1000;for(let i=0;i<n;i++){cb(stamp);stamp+=75;}}""")
