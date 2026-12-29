@@ -1,8 +1,8 @@
 // Register all seat actions against offline authored silhouettes, never a
 // rectangular approximation of a nearby object or a GPU alpha readback.
-import {cushionAt,beanbagSeat,seats} from '../../src/player/interactions/seats.js';
+import {cushionAt,beanbagSeat,seats,wiiConsoleArea} from '../../src/player/interactions/seats.js';
 import {spriteHit} from './sprite-hit.js';
-export function createLoungeSeatTargets(map,masks,sit){
+export function createLoungeSeatTargets(map,masks,sit,playWii){
  const buttons=[];
  function hit(name,x,y,unit){
   const meta=map.mediaMasks[name];
@@ -15,8 +15,14 @@ export function createLoungeSeatTargets(map,masks,sit){
  }
  button('Sit on beanbag',beanbagSeat);
  button('Sit on sofa',cushionAt(seats[1].x,seats[1].y));
+ if(playWii){
+  const el=document.createElement('button');el.type='button';el.className='world-cat-action';
+  el.setAttribute('aria-label','Load Wii disc and play bowling');el.addEventListener('click',()=>playWii([258,463]));
+  document.body.append(el);buttons.push({el,area:wiiConsoleArea});
+ }
  return {
   action(x,y,unit){
+   if(playWii&&hit("lounge-wii-console",x,y,unit)){playWii([x,y]);return true;}
    const [l,t,r,b]=beanbagSeat.area;
    if(x>=l&&x<=r&&y>=t&&y<=b&&hit('lounge-beanbag',x,y,unit)){
     sit(beanbagSeat,[x,y]);return true;

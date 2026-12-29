@@ -8,6 +8,7 @@ import { createPlayerHeading, drawHeading, playerBounds } from "./player-atlas.j
 import { waitUntilVisible } from "./tab-lifecycle.js";
 import { painterSlots, migratedEffectBounds, paintInBox } from "./painter-slots.js";
 import { paintWaterfallCrest } from "../../src/rooms/pond/waterfall-visual.js";
+import {paintWiiProps} from "./wii-props.js";
 import {createLoungeSeatTargets,paintCushionContact} from "./lounge-seats.js";
 import {createWorldLoungeMedia} from "./lounge-media.js";
 import {spriteHit} from "./sprite-hit.js";
@@ -155,7 +156,11 @@ const nativeMediaMasks=mediaMask?Object.fromEntries(await mediaMask):null;
 const media=nativeMediaMasks?createWorldLoungeMedia(ctx,map,nativeMediaMasks,reducedMotion,{fixed}):null;
 if(media)stats.mediaState=media.snapshot;
 const heading = createPlayerHeading();
-const loungeSeats=map.loungeSeats&&!fixed?createLoungeSeatTargets(map,nativeMediaMasks,(place,point)=>cat.sitAt(place,point,heading.angle,clock.time,reducedMotion.matches)):null;
+const playWii=point=>{
+ if(cat.startWii(point,heading.angle,clock.time,reducedMotion.matches))media.wakeWii();
+};
+const loungeSeats=map.loungeSeats&&!fixed?createLoungeSeatTargets(map,nativeMediaMasks,(place,point)=>cat.sitAt(place,point,heading.angle,clock.time,reducedMotion.matches),playWii):null;
+if(map.loungeSeats)stats.wiiState=()=>({state:cat.wiiState(stats.time),shot:media.wiiShot()});
 if(map.loungeSeats)stats.seatState=()=>({pose:structuredClone(petPose),bagScale:cat.bagScale(stats.time)});
 let prevBag=[1,1];
 const frameQueue=createWorldFrameQueue();
@@ -400,6 +405,7 @@ function render(t, dt) {
   stats.draws = 0;
   stats.time = t;
   petPose=cat?.update(t)??null;
+  media?.updateWii(cat?.wiiState(t),t);
   const catLayer=petPose&&petPose.seatKind==="sofa"&&(petPose.kind==="petting"||petPose.kind==="seated"||petPose.kind==="landing"&&petPose.seated);
   const bagLayer=map.loungeSeats&&petPose?.seatKind==="beanbag"&&petPose.seated;
   const bagScale=map.loungeSeats?cat.bagScale(t):[1,1];
@@ -432,6 +438,7 @@ function render(t, dt) {
       ...migratedEffectBounds(map),
       ...actorDamage,
       ...(bagDamage?[[bagDamage[0]-9,bagDamage[1]-6,bagDamage[2]+18,bagDamage[3]+12]]:[]),
+      ...[previousPet?.wii&&previousPet.point,petPose?.wii&&petPose.point].filter(Boolean).map(([x,y])=>[x-45,y-50,90,80]),
       ...[previousPet?.seatPoint,petPose?.seatPoint].filter(Boolean).map(([x,y])=>[x-34,y-25,68,42]),
       ...[priorFlightDirty,flightDirty,priorAnimalFlight,animalFlight].filter(Boolean),
       ...(hand||previousPet?.kind==="petting"?[[395,337,118,98]]:[]),
@@ -454,7 +461,8 @@ function render(t, dt) {
     if(petPose){
       const [x,y]=petPose.point;
       ctx.save();ctx.translate(x,y);ctx.scale(...petPose.scale);ctx.translate(-x,-y);
-      drawHeading(ctx,petPose.seated?sprites.seated:sprites.headings,visiblePlayer,petPose.heading,t,!reducedMotion.matches);
+      drawHeading(ctx,petPose.seated||petPose.wii?sprites.seated:sprites.headings,visiblePlayer,petPose.heading,t,!reducedMotion.matches);
+      paintWiiProps(ctx,petPose,t,reducedMotion.matches);
       ctx.restore();
     }else if(legacyFlight)ctx.drawImage(sprites.player, player[0] - 17, player[1] - 36, 38, 44.667);
     else drawHeading(ctx,sprites.headings,player,heading.angle,t,!reducedMotion.matches);
@@ -549,7 +557,7 @@ function render(t, dt) {
   avatar("front");
   ctx.restore();
   previous = player;
-  previousPet=petPose?{point:petPose.point,kind:petPose.kind,seatPoint:petPose.seatPoint}:null;
+  previousPet=petPose?{point:petPose.point,kind:petPose.kind,seatPoint:petPose.seatPoint,wii:!!petPose.wii}:null;
   prevBag=bagScale;
   priorFlightDirty=flightDirty;
   priorAnimalFlight=animalFlight;

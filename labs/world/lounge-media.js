@@ -22,10 +22,10 @@ export function createWorldLoungeMedia(ctx,map,masks,reduce,{fixed=false}={}){
    return el;
   }
  });
- let screen;
+ let screen,sceneNow=0;
  registerLoungeMedia({
   registerSprite(id,label,box,paint){if(id==='mountain-screen')screen=paint;},
-  registerAddition:noop,getContext:()=>ctx,stage,motion:{checked:true},reduce,
+  registerAddition:noop,getContext:()=>ctx,stage,motion:{checked:true},reduce,clockNow:()=>sceneNow*1000,
   contact:noop,groundStain:noop,halo:(...a)=>paintRadialHalo(ctx,...a),...worldPaintHelpers(ctx)
  });
  if(!screen)throw Error('Missing authored TV painter');
@@ -34,7 +34,19 @@ export function createWorldLoungeMedia(ctx,map,masks,reduce,{fixed=false}={}){
   return spriteHit(masks[name],meta.size,meta.box,[x,y],unit);
  }
  return {
+  wakeWii(){if(stage.dataset.loungeTv==='off')controls.setLoungeTv(true);},
+  updateWii(state,t){
+   sceneNow=t;
+   stage.dataset.loungeWii=state?.playing?'playing':'idle';
+   stage.wiiBootAt=state?.bootAt==null?null:state.bootAt*1000;
+   stage.wiiStartedAt=state?state.readyAt*1000:null;
+  },
+  wiiShot(){
+   if(!stage.wiiShot||stage.dataset.loungeWii!=='playing'||sceneNow*1000<stage.wiiStartedAt)return null;
+   return stage.wiiShot(sceneNow*1000);
+  },
   paint(t){
+   sceneNow=t;
    paintInBox(ctx,map.boxes['mountain-screen'],55,50,()=>{
     ctx.lineJoin='round';ctx.lineCap='round';screen(reduce.matches?0:t);
    });

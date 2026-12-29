@@ -8,7 +8,7 @@ import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 // Registration remains in the original compositor order. The canvas is
 // provided at paint time by the shared renderer; it is never a global.
 export function registerLoungeMedia({registerSprite, registerAddition, getContext,
- stage, motion, reduce, contact, halo, oval, path, ramp, groundStain}) {
+ stage, motion, reduce, contact, halo, oval, path, ramp, groundStain, clockNow=()=>performance.now()}) {
  const {sin,cos,PI}=Math;
  let g;
  const enter=context=>{g=context;};
@@ -197,7 +197,7 @@ sprite('mountain-screen','Lounge • fireside television',[239,386,55,50],t=>{
   path('#b9a0a448',.54,1,1.3,44,1.3);
   g.restore();return;
  }
- const now=performance.now(),frozen=!motion.checked||reduce.matches;
+ const now=clockNow(),frozen=!motion.checked||reduce.matches;
  const playing=stage.dataset.loungeWii==='playing';
  if(stage.wiiBootAt!=null&&(!playing||now<stage.wiiStartedAt)&&!frozen){paintWiiBoot(now);g.restore();return}
  if(playing){paintWiiBowling(now);g.restore();return}

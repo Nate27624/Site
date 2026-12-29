@@ -1,6 +1,7 @@
 // One clock owns the original cushion seat and petting trajectory. The cat
 // remains in its own nap spot, with a foreground pass for a right-side sitter.
-import {cushionAt} from "../../src/player/interactions/seats.js";
+import {wiiPose,wiiTiming} from "./wii-motion.js";
+import {cushionAt,beanbagSeat} from "../../src/player/interactions/seats.js";
 const clamp=x=>Math.max(0,Math.min(1,x)), smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
 const arc=(from,to,p)=>from+(to-from)*p;
 const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -9,6 +10,14 @@ export function createLoungeCat(box){
   function sample(t){
     if(!transition)return pose;
     const q=transition,k=clamp((t-q.start)/q.duration);
+    if(q.kind==="wii"){
+      const elapsed=Math.max(0,t-q.start),w=wiiPose(q.from,q.to,q.heading,seat.dir,elapsed);
+      pose={point:w.point,heading:w.heading,scale:[1,1],seated:w.seated,side:seat.side,seatPoint:[seat.x,seat.y],
+        seatKind:"beanbag",pet:false,pressure:w.pressure,kind:w.seated?"seated":"loading",petAge:0,wii:{...w,start:q.start}};
+      // Keep advancing only the compact state on the world clock, including
+      // the boot/remote phase after landing; no separate animation loop.
+      return pose;
+    }
     if(q.kind==="landing"){
       const landing=seat.beanbag?.73:.69;
       const p=smooth(Math.min(k/landing,1));
@@ -30,8 +39,8 @@ export function createLoungeCat(box){
     return pose;
   }
   function compress(t){
-    if(seat?.beanbag&&pose?.kind!=="departing"){
-      const k=pose?.pressure??0;
+    if(seat?.beanbag&&pose?.kind!=="departing"&&pose?.kind!=="loading"){
+      const k=seat.still?0:pose?.pressure??0;
       const q=clamp((k-.73)/.27);
       return 1.6*smooth(q/.42)-.6*smooth((q-.42)/.58);
     }
@@ -43,7 +52,7 @@ export function createLoungeCat(box){
     const before=sample(t);
     const pet=forcePet||!!place.sofa&&place.x>=406&&place.x<=507;
     const side=place.x<box[0]+box[2]/2?"left":"right";
-    if(seat?.beanbag&&place.beanbag&&pose?.kind!=="departing")return false;
+    if(seat?.beanbag&&!seat.wii&&place.beanbag&&pose?.kind!=="departing")return false;
     if(seat?.sofa&&place.sofa&&Math.abs(seat.x-place.x)<1&&Math.abs(seat.y-place.y)<1&&pose?.kind!=="departing")return false;
     if(seat?.beanbag&&!place.beanbag)bagRelease={from:compress(t),start:t};
     seat={...place,side,pet,anchor:point.slice(),directCat:forcePet};
@@ -61,11 +70,32 @@ export function createLoungeCat(box){
       return sitAt(place,point,heading,t,still,true);
     },
     sitAt,
+    startWii(point,heading,t,still=false){
+      const before=sample(t);
+      if(seat?.wii&&pose?.kind!=="departing")return false;
+      if(seat?.beanbag)bagRelease={from:compress(t),start:t};
+      seat={...beanbagSeat,wii:true,pet:false,side:"left",anchor:point.slice(),still};
+      const to=[seat.x,seat.y+1.6];
+      transition={kind:"wii",start:still?t-wiiTiming.ready:t,duration:Infinity,
+        from:before?.point.slice()??point.slice(),to,heading:before?.heading??heading};
+      if(still){sample(t);pose.pressure=0;}
+      else sample(t);
+      return true;
+    },
+    wiiState(t){
+      if(!seat?.wii||pose?.kind==="departing")return null;
+      const start=transition?.start;
+      if(start==null)return null;
+      const elapsed=t-start;
+      return {start,phase:pose?.wii?.phase,bootAt:elapsed>=wiiTiming.boot?start+wiiTiming.boot:null,
+        readyAt:start+wiiTiming.ready,playing:elapsed>=wiiTiming.seat};
+    },
     bagScale(t){const p=compress(t);return [1+.047*p,1-.06*p];},
     move(point,t,still=false){
       if(!pose)return;
       if(transition?.kind==="departing"){transition.to=point.slice();return;}
       // Small pointer tremors must not immediately dismount a seated player.
+      if(seat.wii&&Math.hypot(point[0]-seat.anchor[0],point[1]-seat.anchor[1])<18)return;
       if(seat.sofa&&!seat.directCat){if(Math.hypot(point[0]-seat.anchor[0],point[1]-seat.anchor[1])<18)return;}
       else if(point[0]>=seat.area[0]-5&&point[0]<=seat.area[2]+5&&point[1]>=seat.area[1]-5&&point[1]<=seat.area[3]+5)return;
       const p=sample(t);if(!p)return;
