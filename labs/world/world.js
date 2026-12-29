@@ -632,19 +632,19 @@ function render(t, dt) {
   const avatar = (band) => {
     if(!deskPose?.occlude&&!sipPose&&!catLayer&&!bagLayer&&stats.depth===band)drawPlayer();
   };
-  stats.plateSourcePixels=0;stats.plateFullPixels=0;stats.plateDraws=0;stats.skippedPureEffects=0;stats.cacheDraws=0;stats.cacheSourcePixels=0;
+  stats.plateSourcePixels=0;stats.plateFullPixels=0;stats.plateDraws=0;stats.skippedPureEffects=0;stats.cacheDraws=0;stats.cacheSourcePixels=0;stats.sparsePlates=0;
   const cropped=dirtyWorld&&!params.has("no-crop");
-  const plate=(image,rect)=>{
+  const plate=(image,rect,support)=>{
     const w=image.naturalWidth,h=image.naturalHeight;stats.plateFullPixels+=w*h;
-    const cached=viewportPlates.draw(ctx,image,rect,[sx*unit,sy*unit,sx*left,sy*top],[canvas.width,canvas.height],cropped?dirtyWorld:null);
-    if(cached){stats.cacheDraws+=cached.draws;stats.cacheSourcePixels+=cached.sourcePixels;stats.plateDraws+=cached.draws;stats.draws+=cached.draws;stats.cachedPlates=viewportPlates.snapshot();return;}
+    const cached=viewportPlates.draw(ctx,image,rect,[sx*unit,sy*unit,sx*left,sy*top],[canvas.width,canvas.height],cropped?dirtyWorld:null,support);
+    if(cached){if(cached.sparse)stats.sparsePlates++;stats.cacheDraws+=cached.draws;stats.cacheSourcePixels+=cached.sourcePixels;stats.plateDraws+=cached.draws;stats.draws+=cached.draws;stats.cachedPlates=viewportPlates.snapshot();return;}
     const crops=plateSubrects(rect,w,h,cropped?dirtyWorld:null);
     for(const crop of crops){
       if(crop.full)ctx.drawImage(image,...rect);else ctx.drawImage(image,...crop.source,...crop.dest);
       stats.plateSourcePixels+=crop.source[2]*crop.source[3];stats.plateDraws++;stats.draws++;
     }
   };
-  const layer = (name) => plate(sprites[name],rects[name]);
+  const layer = (name) => plate(sprites[name],rects[name],params.has('no-sparse')?undefined:map.alphaSupport?.[name]);
   const paintDesk=(side)=>{
     const box=map.boxes["desk-chair-model"];
     if(map.deskCompact){const d=deskCompactDraw(map.deskCompact.entries[side][deskFrame(desk.angle)],box);ctx.drawImage(sprites.deskCompact,...d.source,...d.dest);}
