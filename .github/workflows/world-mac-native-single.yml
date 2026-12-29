@@ -1,0 +1,80 @@
+name: Mac native-size single-tab calibration
+on:
+  push:
+    branches: [performance/world-mac-native-single]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52509099892
+          name: world-unified-extended-stage-1
+          github-token: ${{ github.token }}
+          path: _original
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52512943174
+          name: world-unified-optimized-stage-1
+          github-token: ${{ github.token }}
+          path: _optimized
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          python - <<'PY'
+          import hashlib,shutil
+          from pathlib import Path
+          for n in ('original','optimized'):
+              p=Path('_'+n)
+              for line in (p/'stage.sha256').read_text().splitlines():
+                  h,f=line.split('  ',1);assert hashlib.sha256((p/f).read_bytes()).hexdigest()==h,f
+              shutil.copytree(p/'stage',Path('_prefix')/n)
+          c=Path('_prefix/control/test');c.mkdir(parents=True)
+          (c/'index.html').write_text('''<!doctype html><style>html,body{margin:0;background:#101829}canvas{width:100vw;height:100vh}</style><canvas width=1 height=1 data-ready></canvas><script>
+          const c=document.querySelector('canvas'),g=c.getContext('2d',{alpha:false}),w=window.world={frames:0,moves:0,time:0};
+          const resize=()=>{const d=Math.min(devicePixelRatio,Math.sqrt(2100000/(innerWidth*innerHeight)));c.width=Math.floor(innerWidth*d);c.height=Math.floor(innerHeight*d)};
+          resize();addEventListener('resize',resize);let x=.5,y=.5;
+          c.onpointermove=e=>{x=e.clientX/innerWidth;y=e.clientY/innerHeight;if(e.isTrusted)w.moves++};
+          function tick(t){w.time=t/1000;g.fillStyle='#101829';g.fillRect(0,0,c.width,c.height);g.fillStyle='#d5e7fa';g.beginPath();g.arc(x*c.width,y*c.height,12,0,Math.PI*2);g.fill();w.frames++;requestAnimationFrame(tick)}requestAnimationFrame(tick)
+          </script>''')
+          PY
+          python -m http.server 8765 --bind 127.0.0.1 --directory _prefix > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(40):
+              try:
+                  urllib.request.urlopen('http://127.0.0.1:8765/original/test/',timeout=2).close()
+                  break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError('Server not ready')
+          PY
+          for label in control-1 original-1 optimized-1 optimized-2 original-2 control-2; do
+            kind=${label%%-*}
+            mkdir -p "_results/$label"
+            REALM_PRESENTATION_TRACE=1 node tools/world_mac_single.mjs "http://127.0.0.1:8765/$kind/test/" "_results/$label/single.json"
+          done
+          python tools/world_mac_single_summary.py _results _results/summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-mac-native-single-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error
