@@ -1,0 +1,82 @@
+name: Mac presentation control - distinguish host stalls from scene workload
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/world-mac-trace-control]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52496409876
+          name: world-garden-seat-stage-1
+          github-token: ${{ github.token }}
+          path: _garden
+      - run: |
+          set -eo pipefail
+          mkdir -p _results _prefix
+          python - <<'PY'
+          import hashlib,shutil
+          from pathlib import Path
+          p=Path('_garden')
+          for line in (p/'stage.sha256').read_text().splitlines():
+              h,f=line.split('  ',1);assert hashlib.sha256((p/f).read_bytes()).hexdigest()==h,f
+          shutil.copytree(p/'stage',Path('_prefix/garden'))
+          PY
+          python tools/world_trace_control.py _prefix/control
+          python -m http.server 8765 --bind 127.0.0.1 --directory _prefix > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(40):
+              try:
+                  urllib.request.urlopen('http://127.0.0.1:8765/control/test/',timeout=2).close()
+                  break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError('Server not ready')
+          PY
+          for label in control-1 garden-1 garden-2 control-2; do
+            kind=${label%%-*}
+            mkdir -p "_results/$label"
+            if REALM_PRESENTATION_TRACE=1 node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/$kind/test/" "_results/$label/ten-tabs.json" > "_results/$label/runner.log" 2>&1; then
+              python tools/world_presented_gate.py "_results/$label/ten-tabs.json" "_results/$label/presentation.json" > "_results/$label/gate.log" || true
+            else
+              echo 'CDP/browser lifecycle incomplete' > "_results/$label/incomplete"
+            fi
+          done
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          rows={}
+          for name in ('control-1','garden-1','garden-2','control-2'):
+              p=Path('_results')/name/'presentation.json'
+              if not p.exists():rows[name]={'complete':False,'reason':'CDP/browser lifecycle incomplete'};continue
+              d=json.loads(p.read_text());rows[name]={'complete':True,'pass':d['presentedGatePass'],'failures':d['failures'],'singleIdle':d['rows'].get('single',{}).get('idle',{}).get('presentation',{}),'warmMove':d['rows'].get('warm',{}).get('move',{}).get('presentation',{})}
+          Path('_results/paired.json').write_text(json.dumps(rows,indent=2)+'\n')
+          print(json.dumps(rows,indent=2))
+          assert all(r['complete'] and r['pass'] for r in rows.values()),'Do not qualify this host or candidate on incomplete/failed evidence'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-mac-trace-control-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error
