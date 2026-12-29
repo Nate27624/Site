@@ -282,3 +282,52 @@ alone would not remove Chrome's observed native canvas cost.
 meaningful proof is normal-use physical Windows and Mac review, with
 the user's permission to publish the isolated preview. Keep the
 bookmarked Mac version stable during qualification.
+
+
+### Viewport-resolution cache trial
+
+[Run 52531739582](https://github.com/Nate27624/Site/actions/runs/52531739582)
+passed the exact two-width visual gate (48 pointer positions, strict
+five-level parity except reported current blossom samples). The
+optional cache retains original artwork, pre-scales static plates once
+to viewport pixels, then copies them 1:1 on the same visible canvas.
+
+| Warm ten-tab movement | Uncached | Cached |
+| --- | ---: | ---: |
+| Windows main busy per 5s | 3034.07 ms | 2392.15 ms |
+| Windows presented FPS | 63.775 | 63.825 |
+| Windows p95 | 16.585 ms | 16.58 ms |
+| Linux main busy per 5s | 3406.915 ms | 2472.08 ms |
+| Linux presented FPS | 59.79 | 59.795 |
+| Linux p95 | 19.03 ms | 18.425 ms |
+
+Strict presentation gates passed both repetitions of both modes on both
+hosts. The cache reduced Windows main-thread busy time 21.16% and
+Linux 27.44% against the same uncached unified renderer. These are
+matched hosted tests, not physical laptop FPS. Nine high-viewport
+cached plates contain 5,480,671 backing pixels (~21.9 MB nominal).
+
+[Lifecycle run 52536531510](https://github.com/Nate27624/Site/actions/runs/52536531510)
+reproduced CPU gains (Windows 19.23%, Linux 21.68%). All eight Windows
+and Linux browser trials passed the lifecycle and presentation checks:
+hidden cache allocation zero; active cache restored on tab return.
+Measured ten-warm-tab private resident memory increased ~34.5 MB
+Windows and 25.2 MB Linux. The Windows dwell summary was incomplete
+because one utility process disappeared during a sample; do not claim
+complete dwell evidence. Linux dwell increased 17.1 MB. Tab return
+observed ~247→260 ms Windows, ~218→236 ms Linux. Linux paired startup
+ready 480→443 ms and first input 57→50 ms. Windows fresh startup did
+not run after the memory-summary error; the initial readiness samples
+were variable. The Mac job was cancelled before launch.
+
+[Run 52536633963](https://github.com/Nate27624/Site/actions/runs/52536633963)
+passed the cached world/furniture interaction suite. The nested Daily
+Dive helper used its own copied directory, so the default-enabled
+stage must independently verify that route. The normal route
+candidate `45533f7b692346ef703b79f817caab8d7607fe10`, built in
+[run 52541927633](https://github.com/Nate27624/Site/actions/runs/52541927633),
+changes only the cache enable predicate to default enabled. An
+explicit opt-out parameter is retained for diagnostics, not a
+different platform build. Final default-route replay, matched pacing,
+startup and isolated packaging are pending. Existing public site
+remains unchanged.
