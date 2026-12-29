@@ -42,7 +42,7 @@ try:
      const shape=c.depthSprite??c;
      result.push({i,box:[b.x-r.x,b.y-r.y,b.width,b.height],size:[c.width,c.height],source:c.toDataURL().split(',')[1],hit:shape.toDataURL().split(',')[1],seat:{x:seat.x,y:seat.y,dir:seat.dir,area:seat.area},opacity:getComputedStyle(c).opacity,frames});
    }
-   return {kitchenZ:getComputedStyle(root).zIndex,stage:[r.x,r.y,r.width,r.height],stools:result};
+   return {kitchenZ:getComputedStyle(root).zIndex,kitchenFilter:getComputedStyle(k).filter,rootFilter:getComputedStyle(root).filter,stage:[r.x,r.y,r.width,r.height],stools:result};
   }""")
   assert native['kitchenZ']=='120',native['kitchenZ']
   r=native['stage'];crop=tuple(round(v*1.5) for v in (r[0]+225,r[1]+280,r[0]+385,r[1]+400))
@@ -56,7 +56,7 @@ try:
     const c=k.querySelector('[data-kitchen-part=cherry-stool-'+row.i+']'),copy=document.createElement('canvas');
     copy.width=c.width;copy.height=c.height;copy.getContext('2d').drawImage(c,0,0);
     const [x,y,w,h]=row.box;
-    Object.assign(copy.style,{position:'absolute',left:x+'px',top:y+'px',width:w+'px',height:h+'px',zIndex:'120',pointerEvents:'none'});
+    Object.assign(copy.style,{position:'absolute',left:x+'px',top:y+'px',width:w+'px',height:h+'px',zIndex:'120',pointerEvents:'none',filter:getComputedStyle(k).filter});
     c.style.opacity='0';last.after(copy);last=copy;
    }
   }""",[{k:v for k,v in row.items() if k in ('i','box')} for row in native['stools']])
@@ -84,7 +84,7 @@ for row in native['stools']:
  blob=path.read_bytes();mask=bytes(int(v>70) for v in hit.getchannel('A').getdata());assert 0<sum(mask)<len(mask)
  (out/f'stool-{row["i"]}-hit.bin').write_bytes(mask)
  row.update(sourceSha256=hashlib.sha256(src).hexdigest(),sha256=hashlib.sha256(blob).hexdigest(),hitSha256=hashlib.sha256(mask).hexdigest(),sheetSize=list(sheet.size),cell=list(cell),bytes=len(blob),poses=proof);rows.append(row)
-report={'referenceRevision':'66848c480d9c','placement':placement,'stools':rows}
+report={'referenceRevision':'66848c480d9c','placement':placement,'kitchenFilter':native['kitchenFilter'],'rootFilter':native['rootFilter'],'stools':rows}
 (out/'stool-proof.json').write_text(json.dumps(report,indent=2)+'\n')
 print('Actual native painter-slot placement',placement,'atlas bytes',sum(s['bytes'] for s in rows),'seat anchors',[s['seat'] for s in rows],flush=True)
 # Placement error is reported, not accepted: if it exceeds these precise
