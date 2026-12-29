@@ -1,0 +1,130 @@
+name: World static plate consolidation - seven immutable plates
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance/world-static-merge]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52496409876
+          name: world-garden-seat-stage-1
+          github-token: ${{ github.token }}
+          path: _original
+      - run: |
+          set -eo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          (cd _original && sha256sum -c stage.sha256)
+          mkdir -p _validation
+          python tools/world_merge_static.py _original/stage _validation/stage | tee _validation/merge.json
+          python tools/world_static_merge_motion_gate.py _original/stage _validation/stage _validation/motion-equivalence.json
+          python tools/world_merged_base_gate.py _original/stage _validation/stage _validation/visual.json
+          python tools/world_desk_replay.py _original/stage _validation/stage _validation/desk-replay.json
+          python tools/world_garden_seat_replay.py _validation/stage _validation/garden-seat-replay.json
+          python tools/world_pond_replay.py _validation/stage _validation/pond-replay.json
+          python tools/world_animals_replay.py _validation/stage _validation/animals-replay.json
+          python tools/world_daily_dive_gate.py _validation/stage _validation/daily-dive.json
+          (cd _validation && find stage -type f -print0 | sort -z | xargs -0 sha256sum > stage.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-static-merge-stage-${{ github.run_attempt }}
+          path: _validation/
+          if-no-files-found: error
+  compare:
+    needs: capture
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52496409876
+          name: world-garden-seat-stage-1
+          github-token: ${{ github.token }}
+          path: _original
+      - uses: actions/download-artifact@v4
+        with:
+          name: world-static-merge-stage-${{ github.run_attempt }}
+          path: _merged
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          python - <<'PY'
+          import hashlib,shutil
+          from pathlib import Path
+          for n in ('original','merged'):
+              p=Path('_'+n)
+              for line in (p/'stage.sha256').read_text().splitlines():
+                  h,f=line.split('  ',1)
+                  assert hashlib.sha256((p/f).read_bytes()).hexdigest()==h,f
+              shutil.copytree(p/'stage',Path('_prefix')/n)
+          PY
+          python -m http.server 8765 --bind 127.0.0.1 --directory _prefix > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(40):
+              try:
+                  urllib.request.urlopen('http://127.0.0.1:8765/original/test/',timeout=2).close()
+                  break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError('Server not ready')
+          PY
+          for label in original-1 merged-1 merged-2 original-2; do
+            kind=${label%%-*}
+            mkdir -p "_results/$label"
+            if [ "${{ runner.os }}" = Linux ]; then
+              REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 REALM_PRESENTATION_TRACE=1 xvfb-run -a node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/$kind/test/" "_results/$label/ten-tabs.json"
+            else
+              REALM_PRESENTATION_TRACE=1 node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/$kind/test/" "_results/$label/ten-tabs.json"
+            fi
+            python tools/world_presented_gate.py "_results/$label/ten-tabs.json" "_results/$label/presentation.json" > "_results/$label/gate.log" || true
+          done
+          python - <<'PY'
+          import json,statistics
+          from pathlib import Path
+          rows={name:json.loads((Path('_results')/name/'presentation.json').read_text()) for name in ('original-1','merged-1','merged-2','original-2')}
+          out={}
+          for kind in ('original','merged'):
+              trials=[d for name,d in rows.items() if name.startswith(kind)]
+              out[kind]={'strictPasses':sum(d['presentedGatePass'] for d in trials),'warmMoveFPS':statistics.median(d['rows']['warm']['move']['presentation']['fps'] for d in trials),'warmMoveP95':statistics.median(d['rows']['warm']['move']['presentation']['p95_ms'] for d in trials),'warmMoveFunctionCallMs':statistics.median(d['rows']['warm']['move']['trace_inclusive_cost_ms'].get('FunctionCall',0) for d in trials),'failures':[d['failures'] for d in trials]}
+          out['noPresentedRegression']=out['merged']['warmMoveFPS']>=.95*out['original']['warmMoveFPS']
+          Path('_results/paired.json').write_text(json.dumps(out,indent=2)+'\n');print(json.dumps(out,indent=2))
+          assert out['noPresentedRegression'],out
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-static-merge-hosted-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error
