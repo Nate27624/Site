@@ -1,4 +1,4 @@
-name: Localized petal damage experiment
+name: Localized petal damage Windows retry
 on:
   push:
     branches: [performance/world-localized-petal-damage]
@@ -7,59 +7,11 @@ permissions:
   contents: read
   actions: read
 jobs:
-  capture:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - uses: actions/download-artifact@v4
-        with:
-          run-id: 52541927633
-          name: world-cache-qualified-stage-1
-          github-token: ${{ github.token }}
-          path: _prior
-      - run: |
-          set -eo pipefail
-          mkdir -p _validation
-          (cd _prior && sha256sum -c stage.sha256)
-          cp -a _prior/stage _validation/stage
-          npm ci --ignore-scripts
-          python -m pip install -r requirements-dev.txt
-          node_modules/.bin/esbuild labs/world/world.js --bundle --format=esm --outfile=_validation/stage/test/world.js
-          python - <<'PY'
-          from pathlib import Path
-          import hashlib
-          a,b=Path('_prior/stage'),Path('_validation/stage')
-          assert (a/'test/world.js').read_bytes()!=(b/'test/world.js').read_bytes()
-          for p in a.rglob('*'):
-            if p.is_file() and p.relative_to(a).as_posix()!='test/world.js':
-              assert hashlib.sha256(p.read_bytes()).digest()==hashlib.sha256((b/p.relative_to(a)).read_bytes()).digest(),p
-          PY
-          npm run lint
-          npm run test:unit
-          python -m playwright install --with-deps chrome
-          python tools/world_petal_damage_gate.py _validation/stage _validation/cache-visual.json
-          (cd _validation && find stage -type f -print0 | sort -z | xargs -0 sha256sum > stage.sha256)
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: world-petal-damage-stage-${{ github.run_attempt }}
-          path: _validation/
-          if-no-files-found: error
   compare:
-    needs: capture
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     defaults:
@@ -83,7 +35,9 @@ jobs:
           path: _original
       - uses: actions/download-artifact@v4
         with:
-          name: world-petal-damage-stage-${{ github.run_attempt }}
+          run-id: 52553429803
+          name: world-petal-damage-stage-1
+          github-token: ${{ github.token }}
           path: _merged
       - run: |
           set -eo pipefail
@@ -116,7 +70,7 @@ jobs:
             if [ "${{ runner.os }}" = Linux ]; then
               REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 REALM_PRESENTATION_TRACE=1 xvfb-run -a node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/$kind/test/" "_results/$label/ten-tabs.json"
             else
-              REALM_PRESENTATION_TRACE=1 node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/$kind/test/" "_results/$label/ten-tabs.json"
+              REALM_BOOT_DIAGNOSTICS=1 REALM_PRESENTATION_TRACE=1 node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/$kind/test/" "_results/$label/ten-tabs.json"
             fi
             python tools/world_presented_gate.py "_results/$label/ten-tabs.json" "_results/$label/presentation.json" > "_results/$label/gate.log" || true
           done

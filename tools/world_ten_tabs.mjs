@@ -31,8 +31,9 @@ try{
  ws=new WebSocket('ws://127.0.0.1:'+port+path);
  await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject});
  let next=0;const waiting=new Map();let traceComplete;
+ const bootDiagnostics=process.env.REALM_BOOT_DIAGNOSTICS==='1', bootEvents=new Map();
  const traceEnabled=process.env.REALM_PRESENTATION_TRACE==="1";
- ws.onmessage=({data})=>{const m=JSON.parse(data);if(m.method==="Tracing.tracingComplete"&&traceComplete)traceComplete(m.params.stream);const cb=waiting.get(m.id);if(cb){waiting.delete(m.id);cb(m)}};
+ ws.onmessage=({data})=>{const m=JSON.parse(data);if(m.method==="Tracing.tracingComplete"&&traceComplete)traceComplete(m.params.stream);if(bootDiagnostics&&m.sessionId&&bootEvents.has(m.sessionId)){const e=bootEvents.get(m.sessionId),p=m.params??{};if(m.method==="Runtime.exceptionThrown")e.errors.push(p.exceptionDetails?.exception?.description??p.exceptionDetails?.text??"unknown");if(m.method==="Network.requestWillBeSent")e.pending.set(p.requestId,p.request?.url);if(m.method==="Network.loadingFinished")e.pending.delete(p.requestId);if(m.method==="Network.loadingFailed"){e.errors.push({request:e.pending.get(p.requestId),error:p.errorText,canceled:p.canceled});e.pending.delete(p.requestId);}}const cb=waiting.get(m.id);if(cb){waiting.delete(m.id);cb(m)}};
  function send(method,params={},sessionId){
     const id=++next;
     return new Promise((resolve,reject)=>{
@@ -50,6 +51,7 @@ try{
  async function create(background){
    const {targetId}=await send('Target.createTarget',{url:'about:blank',background,newWindow:false});
    const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
+   if(bootDiagnostics){bootEvents.set(sessionId,{pending:new Map(),errors:[]});await send('Runtime.enable',{},sessionId);await send('Network.enable',{},sessionId);}
    await send('Emulation.setDeviceMetricsOverride',{width:1536,height:791,deviceScaleFactor:2.5,mobile:false},sessionId);
    return {targetId,sessionId};
  }
@@ -105,7 +107,10 @@ try{
  report.coldPacing=await phasePair(first,'cold');
  for(let i=1;i<tabs.length;i++){
     await activate(tabs[i]);await waitFor(()=>visibility(i),'tab '+i+' visibility');
-    await waitFor(async()=>{const s=await state(tabs[i]);return s.ready&&s.frames>2&&s.backing>1},'tab '+i+' ready');
+    const bootStart=performance.now();
+    try{await waitFor(async()=>{const s=await state(tabs[i]);return s.ready&&s.frames>2&&s.backing>1},'tab '+i+' ready');}
+    catch(err){if(bootDiagnostics){const e=bootEvents.get(tabs[i].sessionId);report.bootFailure={index:i,state:await state(tabs[i],true),pending:[...e.pending],errors:e.errors,resources:await evalPage(tabs[i],`performance.getEntriesByType('resource').map(r=>({url:r.name,ms:r.duration,status:r.responseStatus}))`)};}throw err;}
+    (report.warmBoot??=[]).push({index:i,ms:performance.now()-bootStart});
  }
  await activate(first);await waitFor(()=>visibility(0),'return foreground');
  await waitFor(async()=>{const s=await state(first);return s.ready&&s.backing>1},'resume backing');
