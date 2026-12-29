@@ -5,59 +5,81 @@ const clamp=x=>Math.max(0,Math.min(1,x)), smooth=x=>{x=clamp(x);return x*x*(3-2*
 const arc=(from,to,p)=>from+(to-from)*p;
 const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 export function createLoungeCat(box){
-  let transition=null,pose=null,seat=null;
+  let transition=null,pose=null,seat=null,bagRelease=null;
   function sample(t){
     if(!transition)return pose;
     const q=transition,k=clamp((t-q.start)/q.duration);
     if(q.kind==="landing"){
-      const p=smooth(Math.min(k/.69,1));
+      const landing=seat.beanbag?.73:.69;
+      const p=smooth(Math.min(k/landing,1));
       const lift=q.lift*Math.sin(Math.PI*p);
-      const squash=k>=.69?Math.sin((k-.69)/.31*Math.PI):0;
+      const squash=k>=landing?Math.sin((k-landing)/(1-landing)*Math.PI):0;
       pose={point:[arc(q.from[0],q.to[0],p),arc(q.from[1],q.to[1],p)-lift+2.1*squash],
         heading:q.heading+angleDelta(q.heading,seat.dir)*smooth(k/.72),
         scale:[1+.065*squash,1-.075*squash],seated:p>=.99,
-        side:seat.side,kind:k===1?"petting":"landing",petAge:Math.max(0,t-q.start-q.duration)};
+        side:seat.side,seatPoint:[seat.x,seat.y],seatKind:seat.beanbag?"beanbag":"sofa",pet:seat.pet,pressure:k,kind:k===1?(seat.pet?"petting":"seated"):"landing",petAge:Math.max(0,t-q.start-q.duration)};
       if(k===1){transition=null;pose.point=q.to.slice();pose.heading=seat.dir;pose.scale=[1,1];}
     }else{
       const p=smooth((k-.13)/.87),squash=k<.16?Math.sin(Math.PI*k/.16):0;
-      pose={point:[arc(q.from[0],q.to[0],p),arc(q.from[1],q.to[1],p)-23*Math.sin(Math.PI*p)+3*squash],
+      pose={point:[arc(q.from[0],q.to[0],p),arc(q.from[1],q.to[1],p)-(seat.beanbag?18:23)*Math.sin(Math.PI*p)+3*squash],
         heading:q.heading+angleDelta(q.heading,q.targetHeading)*p,
         scale:[1+.075*squash-.035*Math.sin(Math.PI*p),1-.09*squash+.055*Math.sin(Math.PI*p)],
-        seated:k<.16,side:seat.side,kind:"departing",petAge:0};
+        seated:k<.16,side:seat.side,seatPoint:[seat.x,seat.y],seatKind:seat.beanbag?"beanbag":"sofa",pet:seat.pet,pressure:1-k,kind:"departing",petAge:0};
       if(k===1){transition=null;seat=null;pose=null;}
     }
     return pose;
   }
+  function compress(t){
+    if(seat?.beanbag&&pose?.kind!=="departing"){
+      const k=pose?.pressure??0;
+      const q=clamp((k-.73)/.27);
+      return 1.6*smooth(q/.42)-.6*smooth((q-.42)/.58);
+    }
+    if(!bagRelease)return 0;
+    const q=clamp((t-bagRelease.start)/.42);
+    return bagRelease.from*(1-smooth(q));
+  }
+  function sitAt(place,point,heading,t,still=false,forcePet=false){
+    const before=sample(t);
+    const pet=forcePet||!!place.sofa&&place.x>=406&&place.x<=507;
+    const side=place.x<box[0]+box[2]/2?"left":"right";
+    if(seat?.beanbag&&place.beanbag&&pose?.kind!=="departing")return false;
+    if(seat?.sofa&&place.sofa&&Math.abs(seat.x-place.x)<1&&Math.abs(seat.y-place.y)<1&&pose?.kind!=="departing")return false;
+    if(seat?.beanbag&&!place.beanbag)bagRelease={from:compress(t),start:t};
+    seat={...place,side,pet,anchor:point.slice(),directCat:forcePet};
+    const from=before?.point??point,to=[place.x,place.y+(place.beanbag?1.6:4)],span=Math.hypot(to[0]-from[0],to[1]-from[1]);
+    if(still){transition=null;pose={point:to,heading:place.dir,scale:[1,1],seated:true,side,seatPoint:[place.x,place.y],seatKind:place.beanbag?"beanbag":"sofa",pet,pressure:0,kind:pet?"petting":"seated",petAge:0};return true;}
+    transition={kind:"landing",start:t,duration:place.beanbag?(360+Math.min(155,span*.63))/1000:(640+Math.min(220,span*1.05))/1000,
+      from:from.slice(),to,heading:before?.heading??heading,lift:place.beanbag?Math.min(16,9+span*.043):Math.min(22,11+span*.09)};
+    sample(t);return true;
+  }
   return {
-    // Use the native seat bands, never an invented seat under/above the sofa.
     sit(point,heading,t,still=false){
-      const before=sample(t);
       const side=point[0]<box[0]+box[2]/2?"left":"right";
-      if(seat?.side===side&&pose?.kind!=="departing")return false;
+      if(seat?.pet&&seat.side===side&&pose?.kind!=="departing")return false;
       const place=cushionAt(side==="right"?494:412,side==="right"?385:402);
-      seat={...place,side};
-      const from=before?.point??point,to=[place.x,place.y+4],span=Math.hypot(to[0]-from[0],to[1]-from[1]);
-      if(still){transition=null;pose={point:to,heading:place.dir,scale:[1,1],seated:true,side,kind:"petting",petAge:0};return true;}
-      transition={kind:"landing",start:t,duration:(640+Math.min(220,span*1.05))/1000,
-        from:from.slice(),to,heading:before?.heading??heading,lift:Math.min(22,11+span*.09)};
-      sample(t);return true;
+      return sitAt(place,point,heading,t,still,true);
     },
+    sitAt,
+    bagScale(t){const p=compress(t);return [1+.047*p,1-.06*p];},
     move(point,t,still=false){
       if(!pose)return;
       if(transition?.kind==="departing"){transition.to=point.slice();return;}
       // Small pointer tremors must not immediately dismount a seated player.
-      if(point[0]>=seat.area[0]&&point[0]<=seat.area[2]&&point[1]>=seat.area[1]&&point[1]<=seat.area[3])return;
+      if(seat.sofa&&!seat.directCat){if(Math.hypot(point[0]-seat.anchor[0],point[1]-seat.anchor[1])<18)return;}
+      else if(point[0]>=seat.area[0]-5&&point[0]<=seat.area[2]+5&&point[1]>=seat.area[1]-5&&point[1]<=seat.area[3]+5)return;
       const p=sample(t);if(!p)return;
-      if(still){transition=pose=seat=null;return;}
+      if(seat.beanbag)bagRelease={from:compress(t),start:t};
+      if(still){transition=pose=seat=bagRelease=null;return;}
       const dx=point[0]-p.point[0],dy=point[1]-p.point[1];
-      transition={kind:"departing",start:t,duration:.52,from:p.point.slice(),to:point.slice(),heading:p.heading,targetHeading:Math.atan2(dy,dx)};
+      transition={kind:"departing",start:t,duration:seat.beanbag?.48:.52,from:p.point.slice(),to:point.slice(),heading:p.heading,targetHeading:Math.atan2(dy,dx)};
     },
     update(t){
       const p=sample(t);
       if(p?.kind==="petting")p.petAge=Math.max(0,t-(seat.settledAt??(seat.settledAt=t)));
       return p;
     },
-    leave(){transition=pose=seat=null;},
+    leave(){transition=pose=seat=bagRelease=null;},
   };
 }
 

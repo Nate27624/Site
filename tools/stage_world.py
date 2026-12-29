@@ -15,7 +15,13 @@ out.mkdir()
 src = Path("labs/world")
 manifest = json.loads((args.plates / "world.json").read_text())
 if manifest.get("media"):
-    assert set(manifest["mediaMasks"])=={"media-console","mountain-screen"}
+    expected={"media-console","mountain-screen"}
+    if manifest.get("loungeSeats"):
+        expected.update({"sofa","lounge-beanbag","coffee-table","lounge-books","lounge-wii-console"})
+        raw=(args.plates/"beanbag.png").read_bytes()
+        assert hashlib.sha256(raw).hexdigest()==manifest["beanbagSprite"]["sha256"]
+        (out/"beanbag.png").write_bytes(raw)
+    assert set(manifest["mediaMasks"])==expected
     for name,meta in manifest["mediaMasks"].items():
         raw=(args.plates/(name+"-hit.bin")).read_bytes()
         assert hashlib.sha256(raw).hexdigest()==meta["sha256"],name

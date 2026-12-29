@@ -8,6 +8,7 @@ import { createPlayerHeading, drawHeading, playerBounds } from "./player-atlas.j
 import { waitUntilVisible } from "./tab-lifecycle.js";
 import { painterSlots, migratedEffectBounds, paintInBox } from "./painter-slots.js";
 import { paintWaterfallCrest } from "../../src/rooms/pond/waterfall-visual.js";
+import {createLoungeSeatTargets,paintCushionContact} from "./lounge-seats.js";
 import {createWorldLoungeMedia} from "./lounge-media.js";
 import {spriteHit} from "./sprite-hit.js";
 import { createLoungeCat, petGeometry, paintPetArm, paintPetGlove } from "./lounge-cat.js";
@@ -54,6 +55,7 @@ const pondAssets=map.pond?Promise.all([
   fetch("pond/water-hit.bin").then(r=>{if(!r.ok)throw new Error("Pond hit mask unavailable");return r.arrayBuffer();}),
 ]):null;
 if(map.cat)Object.assign(paths,{cat:"cat.png",seated:"player-seated.webp"});
+if(map.loungeSeats)paths.beanbag="beanbag.png";
 if(map.animals)Object.assign(paths,{frogRock:"frog-rock.png",frogPerched:"frog-perched.png",turtleBank:"turtle-bank.png",turtlePosed:"turtle-posed.png"});
 if(map.pond){
   paths.lilies="pond/lilies.png";
@@ -149,9 +151,13 @@ let player = null,
 const fixed = params.has("pose");
 const legacyFlight = params.has("static-player");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const media=mediaMask?createWorldLoungeMedia(ctx,map,Object.fromEntries(await mediaMask),reducedMotion,{fixed}):null;
+const nativeMediaMasks=mediaMask?Object.fromEntries(await mediaMask):null;
+const media=nativeMediaMasks?createWorldLoungeMedia(ctx,map,nativeMediaMasks,reducedMotion,{fixed}):null;
 if(media)stats.mediaState=media.snapshot;
 const heading = createPlayerHeading();
+const loungeSeats=map.loungeSeats&&!fixed?createLoungeSeatTargets(map,nativeMediaMasks,(place,point)=>cat.sitAt(place,point,heading.angle,clock.time,reducedMotion.matches)):null;
+if(map.loungeSeats)stats.seatState=()=>({pose:structuredClone(petPose),bagScale:cat.bagScale(stats.time)});
+let prevBag=[1,1];
 const frameQueue=createWorldFrameQueue();
 let ui=null,menuOpen=false,lastMouse=null,catButton=null;
 function resize() {
@@ -172,6 +178,7 @@ function resize() {
   full = true;
   ui?.resize();
   media?.resize(left,top,unit);
+  loungeSeats?.resize(left,top,unit);
   if(catButton){
     const [x,y,w,h]=map.boxes.cat;
     Object.assign(catButton.style,{left:(left+x*unit)+"px",top:(top+y*unit)+"px",width:w*unit+"px",height:h*unit+"px"});
@@ -203,6 +210,7 @@ canvas.onpointerdown = (e) => {
       cat.sit(player,heading.angle,clock.time,reducedMotion.matches);return;
     }
   }
+  if(loungeSeats?.action(x,y,unit))return;
   if(animals){
     const contains=([l,t,w,h])=>x>=l&&x<=l+w&&y>=t&&y<=t+h;
     if(contains(map.boxes["frog-hit"])){animals.jump(clock.time,reducedMotion.matches);return;}
@@ -392,7 +400,10 @@ function render(t, dt) {
   stats.draws = 0;
   stats.time = t;
   petPose=cat?.update(t)??null;
-  const catLayer=petPose&&(petPose.kind==="petting"||petPose.kind==="landing"&&petPose.seated);
+  const catLayer=petPose&&petPose.seatKind==="sofa"&&(petPose.kind==="petting"||petPose.kind==="seated"||petPose.kind==="landing"&&petPose.seated);
+  const bagLayer=map.loungeSeats&&petPose?.seatKind==="beanbag"&&petPose.seated;
+  const bagScale=map.loungeSeats?cat.bagScale(t):[1,1];
+  const bagDamage=map.loungeSeats&&(bagScale.some(v=>v!==1)||prevBag.some(v=>v!==1))?map.boxes.beanbag:null;
   const visiblePlayer=petPose?.point??player;
   stats.depth = visiblePlayer ? behind(visiblePlayer) : "front";
   const hand=petGeometry(petPose,map.boxes.cat,reducedMotion.matches);
@@ -420,6 +431,8 @@ function render(t, dt) {
       [520, 150, 90, 100],
       ...migratedEffectBounds(map),
       ...actorDamage,
+      ...(bagDamage?[[bagDamage[0]-9,bagDamage[1]-6,bagDamage[2]+18,bagDamage[3]+12]]:[]),
+      ...[previousPet?.seatPoint,petPose?.seatPoint].filter(Boolean).map(([x,y])=>[x-34,y-25,68,42]),
       ...[priorFlightDirty,flightDirty,priorAnimalFlight,animalFlight].filter(Boolean),
       ...(hand||previousPet?.kind==="petting"?[[395,337,118,98]]:[]),
       ...[previous, player, previousPet?.point, petPose?.point]
@@ -448,7 +461,7 @@ function render(t, dt) {
     stats.draws++;
   };
   const avatar = (band) => {
-    if(!catLayer&&stats.depth===band)drawPlayer();
+    if(!catLayer&&!bagLayer&&stats.depth===band)drawPlayer();
   };
   const layer = (name) => {
     ctx.drawImage(sprites[name], ...rects[name]);
@@ -461,7 +474,13 @@ function render(t, dt) {
         paintInBox(ctx,map.boxes[slot.effect],240,140,()=>paintWaterfallCrest(ctx,reducedMotion.matches?0:t));
       }else if(slot.effect==="mountain-screen"){
         media.paint(t);
+      }else if(slot.effect==="beanbag"){
+        const [x,y,w,h]=map.boxes.beanbag;
+        ctx.save();ctx.translate(x+w*.54,y+h*.86);ctx.scale(...bagScale);ctx.translate(-x-w*.54,-y-h*.86);
+        ctx.drawImage(sprites.beanbag,x,y,w,h);ctx.restore();
+        if(bagLayer)drawPlayer();
       }else if(slot.effect==="cat"){
+        if(map.loungeSeats)paintCushionContact(ctx,petPose,reducedMotion.matches);
         const right=catLayer&&petPose.side==="right"&&!menuOpen;
         const left=catLayer&&!right&&!menuOpen;
         // On the right, the whole cat silhouette occludes the sitter and
@@ -530,7 +549,8 @@ function render(t, dt) {
   avatar("front");
   ctx.restore();
   previous = player;
-  previousPet=petPose?{point:petPose.point,kind:petPose.kind}:null;
+  previousPet=petPose?{point:petPose.point,kind:petPose.kind,seatPoint:petPose.seatPoint}:null;
+  prevBag=bagScale;
   priorFlightDirty=flightDirty;
   priorAnimalFlight=animalFlight;
   stats.frames++;
