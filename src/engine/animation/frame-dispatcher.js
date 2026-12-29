@@ -1,5 +1,5 @@
 import {runtimeOptions} from '../../app/runtime-options.js';
-import {isSceneV2} from '../render/scene-v2/profile.js';
+import {isSceneV2,sceneV2Profile} from '../render/scene-v2/profile.js';
 
 // Shared scene frame service. Owners keep their existing clocks, deadlines,
 // state, and paint cadence; the dispatcher preserves request order and
@@ -7,13 +7,13 @@ import {isSceneV2} from '../render/scene-v2/profile.js';
 // to the next frame, and cancelling a callback already queued for this
 // frame prevents it from running, matching browser RAF semantics.
 export function createFrameDispatcher({request,cancel,report=()=>{},afterFrame=()=>{}}){
- let next=1,handle=null,active=null,pending=new Map();
+ let next=1,handle=null,active=null,pending=new Map(),paused=false;
  const stats={requested:0,delivered:0,nativeFrames:0,cancelled:0,peakCallbacks:0};
  function wake(){
-  if(handle===null&&active===null&&pending.size)handle=request(dispatch);
+  if(!paused&&handle===null&&active===null&&pending.size)handle=request(dispatch);
  }
  function dispatch(time){
-  handle=null;active=pending;pending=new Map();stats.nativeFrames++;
+  handle=null;if(paused)return;active=pending;pending=new Map();stats.nativeFrames++;
   stats.peakCallbacks=Math.max(stats.peakCallbacks,active.size);
   try{
    for(const [id,fn] of active){
@@ -32,7 +32,12 @@ export function createFrameDispatcher({request,cancel,report=()=>{},afterFrame=(
    if(pending.delete(id)||active?.delete(id))stats.cancelled++;
    if(!pending.size&&handle!==null){cancel(handle);handle=null;}
   },
-  stats:()=>({...stats,pending:pending.size,active:active?.size??0})
+  setPaused(value){
+   paused=!!value;
+   if(paused&&handle!==null){cancel(handle);handle=null;}
+   if(!paused)wake();
+  },
+  stats:()=>({...stats,pending:pending.size,active:active?.size??0,paused})
  };
 }
 // Retain the current path as the comparison/reference while proving the
@@ -46,6 +51,9 @@ const dispatcher=createFrameDispatcher({
  afterFrame:time=>{for(const fn of finalizers)fn(time);},
  report:error=>{if(globalThis.reportError)globalThis.reportError(error);else setTimeout(()=>{throw error},0);}
 });
+if(sceneV2Profile(runtimeOptions.batch)?.tabLifecycle&&typeof document!=='undefined'){
+ const sync=()=>dispatcher.setPaused(document.hidden);document.addEventListener('visibilitychange',sync);sync();
+}
 export function requestSceneFrame(fn){return shared?dispatcher.request(fn):globalThis.requestAnimationFrame(fn);}
 export function cancelSceneFrame(id){if(shared)dispatcher.cancel(id);else globalThis.cancelAnimationFrame(id);}
 export function sceneFrameStats(){return {mode:shared?'shared-frame':'native',...dispatcher.stats()};}
