@@ -69,7 +69,7 @@ with sync_playwright() as pw:
             data["boxes"][EFFECTS[row["id"]]] = row["box"]
         p.evaluate("""tags=>[...document.querySelector('#layered-stage').children].forEach((e,i)=>{
  if(Object.hasOwn(tags,i))e.dataset.band=tags[i];
- })""",tags)
+ })""",{str(key):value for key,value in tags.items()})
         data["painterBands"] = bands
         data["effectSources"] = [row for row in rows if row["id"] in EFFECTS]
         data["captureMembers"] = [
