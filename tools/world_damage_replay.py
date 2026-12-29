@@ -23,9 +23,17 @@ try:
     for q in pages:
      q.mouse.move(w*x,h*y);q.evaluate('n=>advanceFrames(n)',n)
      images.append(Image.open(io.BytesIO(q.screenshot())).convert('RGB'))
-    peak=max(max(v for _,v in ImageChops.difference(images[0],im).getextrema()) for im in images[1:])
-    assert peak<=5,(w,h,n,peak)
-    samples.append({'time':pages[0].evaluate('world.time'),'peak':peak})
+    # Broad vs full is the existing clipped-render baseline. Do not
+    # attribute a pre-existing clip-edge difference to the narrower plan.
+    diffs=[ImageChops.difference(images[i],images[j]) for i,j in [(0,1),(0,2),(1,2)]]
+    peaks=[max(v for _,v in d.getextrema()) for d in diffs]
+    row={'time':pages[0].evaluate('world.time'),'narrowBroad':peaks[0],
+         'narrowFull':peaks[1],'broadFull':peaks[2],'bounds':[d.getbbox() for d in diffs]}
+    print(w,h,row,flush=True)
+    # Narrowing must stay within five RGB levels of the previous plan and
+    # cannot increase its worst full-raster error beyond the existing baseline.
+    assert peaks[0]<=5 and peaks[1]<=max(5,peaks[2]),(w,h,n,row)
+    samples.append(row)
    skipped=pages[0].evaluate('world.skippedPlates')
    assert skipped>0 and pages[1].evaluate('world.skippedPlates')==0
    for q in pages:q.close()
