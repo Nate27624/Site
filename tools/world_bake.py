@@ -4,12 +4,13 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import artifact, server_for
 from native_device_gate import QUERY, READY
-from world_painter_slots import partition, EFFECTS, POND_EFFECTS, ANIMAL_EFFECTS, CAT_EFFECTS, MEDIA_EFFECTS, SEAT_EFFECTS, PRINTER_EFFECTS
+from world_painter_slots import partition, EFFECTS, POND_EFFECTS, ANIMAL_EFFECTS, CAT_EFFECTS, MEDIA_EFFECTS, SEAT_EFFECTS, PRINTER_EFFECTS, MUG_EFFECTS
 
 parser = argparse.ArgumentParser()
 parser.add_argument("root", type=Path)
 parser.add_argument("--effects", action="store_true", help="Separate authored water crest and cat sleep marks")
 parser.add_argument("--ui",action="store_true",help="Enable the original Daily Dive overlay in the staged world")
+parser.add_argument("--mugs", action="store_true", help="Separate native coffee table for pre-baked sip assets")
 parser.add_argument("--seats", action="store_true", help="Extract native beanbag and seat hit masks")
 parser.add_argument("--printer", action="store_true", help="Separate the native printer effect from the baked workshop body")
 parser.add_argument("--media", action="store_true", help="Separate the native fireside display")
@@ -21,6 +22,8 @@ args = parser.parse_args()
 root = args.root.resolve()
 assert artifact(root)["revision"] == "66848c480d9c"
 out = args.out
+if args.mugs and not args.seats:
+    parser.error("--mugs requires --seats")
 if args.seats and not (args.cat and args.media):
     parser.error("--seats requires --cat and --media")
 if args.printer and not args.effects:
@@ -69,7 +72,7 @@ with sync_playwright() as pw:
  return {boxes,step:+document.querySelector('#layered-blossom-tree').dataset.swayFrame,tree:[...s.querySelectorAll('[data-band=tree]')].map(e=>e.tagName),layers:[]}}"""
     )
     if args.effects:
-        effects={**EFFECTS, **(POND_EFFECTS if args.pond else {}), **(ANIMAL_EFFECTS if args.animals else {}), **(CAT_EFFECTS if args.cat else {}), **(MEDIA_EFFECTS if args.media else {}), **(SEAT_EFFECTS if args.seats else {}), **(PRINTER_EFFECTS if args.printer else {})}
+        effects={**EFFECTS, **(POND_EFFECTS if args.pond else {}), **(ANIMAL_EFFECTS if args.animals else {}), **(CAT_EFFECTS if args.cat else {}), **(MEDIA_EFFECTS if args.media else {}), **(SEAT_EFFECTS if args.seats else {}), **(PRINTER_EFFECTS if args.printer else {}), **(MUG_EFFECTS if args.mugs else {})}
         rows = p.evaluate("""flags=>{
  const flights=[...(flags.pond?['layered-pond-flight']:[]),...(flags.animals?['layered-pond-frog-flight']:[])].map(id=>document.getElementById(id));
  const hidden=new Map(flights.map(e=>[e,e.hidden]));
@@ -109,6 +112,7 @@ with sync_playwright() as pw:
             bands["house"].insert(i+1,{"effect":"frog-splash"})
             data["boxes"]["frog-splash"]=data["boxes"]["frog-flight"]
         data["loungeSeats"] = args.seats
+        data["mugs"] = {} if args.mugs else None
         data["printer"] = args.printer
         data["media"] = args.media
         data["cat"] = args.cat
@@ -231,6 +235,9 @@ with sync_playwright() as pw:
             assert 0<sum(mask)<len(mask),name
             (out/(name+"-hit.bin")).write_bytes(mask)
             data["mediaMasks"][name]={"size":list(im.size),"box":src["box"],"sha256":hashlib.sha256(mask).hexdigest()}
+            if name=="coffee-table" and args.mugs:
+                (out/"coffee-table.png").write_bytes(raw)
+                data["tableSprite"]={"sha256":hashlib.sha256(raw).hexdigest(),"size":list(im.size)}
             if name=="lounge-beanbag":
                 (out/"beanbag.png").write_bytes(raw)
                 data["beanbagSprite"]={"sha256":hashlib.sha256(raw).hexdigest(),"size":list(im.size)}

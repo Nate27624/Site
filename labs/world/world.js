@@ -10,6 +10,7 @@ import { painterSlots, migratedEffectBounds, paintInBox } from "./painter-slots.
 import { paintWaterfallCrest } from "../../src/rooms/pond/waterfall-visual.js";
 import {paintWiiProps} from "./wii-props.js";
 import {createLoungeSeatTargets,paintCushionContact} from "./lounge-seats.js";
+import {createWorldMugs} from "./mugs.js";
 import {createWorldPrinter} from "./printer.js";
 import {createWorldLoungeMedia} from "./lounge-media.js";
 import {spriteHit} from "./sprite-hit.js";
@@ -59,6 +60,7 @@ const pondAssets=map.pond?Promise.all([
 ]):null;
 if(map.cat)Object.assign(paths,{cat:"cat.png",seated:"player-seated.webp"});
 if(map.loungeSeats)paths.beanbag="beanbag.png";
+if(map.mugs)for(const n of ["coffee-table","table-clean-left","table-clean-right","cup-left","cup-right"])paths[n]=n+".png";
 if(map.animals)Object.assign(paths,{frogRock:"frog-rock.png",frogPerched:"frog-perched.png",turtleBank:"turtle-bank.png",turtlePosed:"turtle-posed.png"});
 if(map.pond){
   paths.lilies="pond/lilies.png";
@@ -167,6 +169,11 @@ const loungeSeats=map.loungeSeats&&!fixed?createLoungeSeatTargets(map,nativeMedi
 if(map.loungeSeats)stats.wiiState=()=>({state:cat.wiiState(stats.time),shot:media.wiiShot()});
 if(map.loungeSeats)stats.seatState=()=>({pose:structuredClone(petPose),bagScale:cat.bagScale(stats.time)});
 let prevBag=[1,1];
+let sipPose=null,previousSip=null;
+const mugs=map.mugs?createWorldMugs(ctx,map,sprites,nativeMediaMasks["coffee-table"],reducedMotion,{
+ fixed,clock:()=>clock.time,begin:()=>{cat?.leave();keys.clear();},finish:(point,a)=>{player=point;heading.set(a);}
+}):null;
+if(mugs)stats.mugState=mugs.snapshot;
 const frameQueue=createWorldFrameQueue();
 let ui=null,menuOpen=false,lastMouse=null,catButton=null;
 function resize() {
@@ -189,6 +196,7 @@ function resize() {
   media?.resize(left,top,unit);
   loungeSeats?.resize(left,top,unit);
   printer?.resize(left,top,unit);
+  mugs?.resize(left,top,unit);
   if(catButton){
     const [x,y,w,h]=map.boxes.cat;
     Object.assign(catButton.style,{left:(left+x*unit)+"px",top:(top+y*unit)+"px",width:w*unit+"px",height:h*unit+"px"});
@@ -196,6 +204,7 @@ function resize() {
 }
 function pointer(e) {
   if(menuOpen)return;
+  mugs?.stop();
   if(map.ui){lastMouse={x:e.clientX,y:e.clientY};if(e.pointerType==="mouse")document.documentElement.classList.add("realm-mouse");}
   const next = [(e.clientX - left) / unit, (e.clientY - top) / unit];
   if(player)heading.steer(next[0]-player[0],next[1]-player[1]);
@@ -205,16 +214,17 @@ function pointer(e) {
 }
 canvas.onpointermove = pointer;
 canvas.onpointerleave = (e) => {
-  if(!menuOpen&&!ui?.contains(e?.relatedTarget))player = null;
+  if(!menuOpen&&!ui?.contains(e?.relatedTarget)){if(!sipPose)player = null;}
 };
 function scatter() {
   burst = clock.time;
   stats.hits++;
 }
 canvas.onpointerdown = (e) => {
+  const before=sipPose?.point??petPose?.point??player;
   pointer(e);
   const [x, y] = player;
-  if(media?.action(x,y,unit)||printer?.action(x,y,unit))return;
+  if(media?.action(x,y,unit)||printer?.action(x,y,unit)||mugs?.action(x,y,unit,before))return;
   if(cat){
     if(spriteHit(catHit,map.catSprite.size,map.boxes.cat,[x,y],unit)){
       cat.sit(player,heading.angle,clock.time,reducedMotion.matches);return;
@@ -249,6 +259,7 @@ canvas.onpointerdown = (e) => {
 };
 onkeydown = (e) => {
   if(menuOpen)return;
+  mugs?.stop();
   if (e.code === "Space" && !e.repeat) scatter();
   if(e.key==="Escape"&&cat){cat.leave();return;}
   if (e.key.startsWith("Arrow")) {
@@ -410,12 +421,13 @@ function render(t, dt) {
   stats.draws = 0;
   stats.time = t;
   petPose=cat?.update(t)??null;
+  sipPose=mugs?.update(t)??null;
   media?.updateWii(cat?.wiiState(t),t);
   const catLayer=petPose&&petPose.seatKind==="sofa"&&(petPose.kind==="petting"||petPose.kind==="seated"||petPose.kind==="landing"&&petPose.seated);
   const bagLayer=map.loungeSeats&&petPose?.seatKind==="beanbag"&&petPose.seated;
   const bagScale=map.loungeSeats?cat.bagScale(t):[1,1];
   const bagDamage=map.loungeSeats&&(bagScale.some(v=>v!==1)||prevBag.some(v=>v!==1))?map.boxes.beanbag:null;
-  const visiblePlayer=petPose?.point??player;
+  const visiblePlayer=sipPose?.point??petPose?.point??player;
   stats.depth = visiblePlayer ? behind(visiblePlayer) : "front";
   const hand=petGeometry(petPose,map.boxes.cat,reducedMotion.matches);
   if(animals){
@@ -441,6 +453,7 @@ function render(t, dt) {
       [10, 310, 280, 520],
       [520, 150, 90, 100],
       ...migratedEffectBounds(map),
+      ...(sipPose||previousSip?[[420,365,170,160]]:[]),
       ...actorDamage,
       ...(bagDamage?[[bagDamage[0]-9,bagDamage[1]-6,bagDamage[2]+18,bagDamage[3]+12]]:[]),
       ...[previousPet?.wii&&previousPet.point,petPose?.wii&&petPose.point].filter(Boolean).map(([x,y])=>[x-45,y-50,90,80]),
@@ -463,7 +476,8 @@ function render(t, dt) {
   ctx.setTransform(sx * unit, 0, 0, sy * unit, sx * left, sy * top);
   const drawPlayer=()=>{
     if(!visiblePlayer||menuOpen)return;
-    if(petPose){
+    if(sipPose){mugs.paintPlayer(sipPose,t);}
+    else if(petPose){
       const [x,y]=petPose.point;
       ctx.save();ctx.translate(x,y);ctx.scale(...petPose.scale);ctx.translate(-x,-y);
       drawHeading(ctx,petPose.seated||petPose.wii?sprites.seated:sprites.headings,visiblePlayer,petPose.heading,t,!reducedMotion.matches);
@@ -474,7 +488,7 @@ function render(t, dt) {
     stats.draws++;
   };
   const avatar = (band) => {
-    if(!catLayer&&!bagLayer&&stats.depth===band)drawPlayer();
+    if(!sipPose&&!catLayer&&!bagLayer&&stats.depth===band)drawPlayer();
   };
   const layer = (name) => {
     ctx.drawImage(sprites[name], ...rects[name]);
@@ -485,6 +499,10 @@ function render(t, dt) {
       if(slot.plate)layer(slot.plate);
       else if(slot.effect==="water-crest"){
         paintInBox(ctx,map.boxes[slot.effect],240,140,()=>paintWaterfallCrest(ctx,reducedMotion.matches?0:t));
+      }else if(slot.effect==="coffee-table"){
+        if(sipPose&&!menuOpen)mugs.paintPlayer(sipPose,t);
+        mugs.paintTable(sipPose);
+        if(sipPose&&!menuOpen)mugs.paintProps(sipPose);
       }else if(slot.effect==="printer"){
         printer.paint(t);
       }else if(slot.effect==="mountain-screen"){
@@ -566,6 +584,7 @@ function render(t, dt) {
   previous = player;
   previousPet=petPose?{point:petPose.point,kind:petPose.kind,seatPoint:petPose.seatPoint,wii:!!petPose.wii}:null;
   prevBag=bagScale;
+  previousSip=sipPose;
   priorFlightDirty=flightDirty;
   priorAnimalFlight=animalFlight;
   stats.frames++;
@@ -625,7 +644,7 @@ if(map.ui&&!fixed){
     resume(x,y){lastMouse={x,y};player=[(x-left)/unit,(y-top)/unit];},
     geometry:()=>({left,top,unit}),reduce:reducedMotion,
     resolveAsset:name=>new URL("../assets/"+name,location.href).href,
-    onOpen(){cat?.leave();menuOpen=true;stats.menuOpen=true;keys.clear();},
+    onOpen(){mugs?.stop();cat?.leave();menuOpen=true;stats.menuOpen=true;keys.clear();},
     onClose(){menuOpen=false;stats.menuOpen=false;if(lastMouse)document.documentElement.classList.add("realm-mouse");
       if(!document.hidden)render(clock.time,0);
     },

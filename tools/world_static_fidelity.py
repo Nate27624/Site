@@ -44,6 +44,9 @@ data={'referenceSize':ref.size,'stationaryPixelFraction':pixels/allpixels,
 # The combined exact printer supports exclude another 0.003133 of the source canvas.
 # Preserve the original stationarity gate minus only that declared area.
 min_fraction=.868 if m.get('printer') and m.get('loungeSeats') else (.87 if 'painterBands' in m else .9)
+if m.get('mugs'):
+    # Exact native table slot accounts for another 1.775 percentage points.
+    min_fraction=.850
 assert data['stationaryPixelFraction']>min_fraction
 assert data['stationaryMeanRGB']<.2 and data['stationaryOver10Fraction']<.005,data
 (p/'static-fidelity.json').write_text(json.dumps(data,indent=2)+'\n')

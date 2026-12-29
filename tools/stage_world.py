@@ -18,6 +18,15 @@ if manifest.get("printer"):
     raw=(args.plates/"printer-hit.bin").read_bytes();meta=manifest["printerMask"]
     assert hashlib.sha256(raw).hexdigest()==meta["sha256"] and len(raw)==meta["size"][0]*meta["size"][1]
     (out/"printer-hit.bin").write_bytes(raw)
+if manifest.get("mugs"):
+    raw=(args.plates/"coffee-table.png").read_bytes()
+    assert hashlib.sha256(raw).hexdigest()==manifest["tableSprite"]["sha256"]
+    (out/"coffee-table.png").write_bytes(raw)
+    for side,meta in manifest["mugs"].items():
+        for n in ("cup","table-clean"):
+            name=f"{n}-{side}.png";raw=(args.plates/name).read_bytes()
+            assert hashlib.sha256(raw).hexdigest()==meta[n]["sha256"]
+            (out/name).write_bytes(raw)
 if manifest.get("media"):
     expected={"media-console","mountain-screen"}
     if manifest.get("loungeSeats"):

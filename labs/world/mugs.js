@@ -1,0 +1,45 @@
+import {mugs,mugPose} from './mug-motion.js';
+import {spriteHit} from './sprite-hit.js';
+import {drawHeading,atlasRect,FLIGHT_ATLAS} from './player-atlas.js';
+let grip,creases;
+export function createWorldMugs(g,map,sprites,mask,reduce,{clock,begin,finish,fixed}){
+ const meta=map.mediaMasks['coffee-table'],table=map.boxes['coffee-table'];
+ let state=null,prior=null,buttons=[];
+ function start(mug,previous){if(fixed)return false;state={mug,previous,start:clock(),still:reduce.matches};begin();return true;}
+ if(!fixed)for(const mug of mugs){
+  const b=document.createElement('button');b.type='button';b.className='world-cat-action';b.setAttribute('aria-label','Drink from the '+mug.name+' coffee mug');
+  b.onclick=()=>start(mug,null);document.body.append(b);buttons.push([b,mug.box]);
+ }
+ return {
+  action(x,y,u,previous){const mug=mugs.find(({box:[l,t,r,b]})=>x>=l&&x<=r&&y>=t&&y<=b);return !!mug&&spriteHit(mask,meta.size,table,[x,y],u)&&start(mug,previous);},
+  resize(left,top,u){for(const [b,[l,t,r,d]] of buttons)Object.assign(b.style,{left:left+l*u+'px',top:top+t*u+'px',width:(r-l)*u+'px',height:(d-t)*u+'px'});},
+  stop(){state=null;},
+  update(t){
+   if(!state){prior=null;return null;}
+   const p=mugPose(state.mug,table,meta.size,map.mugs[state.mug.name].rear,t-state.start,state.still,state.previous);
+   if(p.done){state=null;prior=null;finish(p.point,p.heading);return null;}
+   prior=p;return p;
+  },
+  snapshot(){return prior;},
+  paintTable(p){g.drawImage(sprites[p?.holding?'table-clean-'+p.name:'coffee-table'],...table);},
+  paintPlayer(p,t){
+   if(!p)return;
+   if(p.contact>.65){
+    const a=FLIGHT_ATLAS;g.drawImage(sprites.headings,...atlasRect(p.heading,true),p.point[0]-a.anchorX,p.point[1]-a.anchorY,a.width,a.height);
+   }else drawHeading(g,sprites.headings,p.point,p.heading,t,!reduce.matches);
+  },
+  paintProps(p){
+   if(!p?.reach)return;
+   g.save();g.translate(p.left,p.top);g.lineCap=g.lineJoin='round';
+   const [ax,ay,ex,ey,gx,gy]=p.arm;
+   g.beginPath();g.moveTo(ax,ay);g.quadraticCurveTo(ex,ey,gx,gy);g.strokeStyle='#282033';g.lineWidth=1.65;g.stroke();
+   const [x,y,w,h,a]=p.cup;
+   if(p.holding){g.save();g.translate(x,y);g.rotate(a);g.drawImage(sprites['cup-'+p.name],-w/2,-h/2,w,h);g.restore();}
+   g.translate(gx,gy);g.rotate(a);g.scale(p.reach*.92,p.reach*.92);
+   grip??=new Path2D('M-2.5 .9Q-2.8-.7-1.4-1.2L-.4-1.1Q.1-2.3 1.1-1.7L1.7-.6Q2.8 0 2.2 1.2L1.5 2.1Q-.45 3.25-1.9 2Z');
+   creases??=new Path2D('M.2-.8L.8.15M1.3-.5L1.75.35');
+   g.fillStyle='#fff6e7';g.strokeStyle='#39283a';g.lineWidth=.68;g.fill(grip);g.stroke(grip);
+   g.strokeStyle='#ab9294';g.lineWidth=.38;g.stroke(creases);g.restore();
+  }
+ };
+}
