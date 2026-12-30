@@ -1,0 +1,85 @@
+name: Isolated GPU hybrid slice diagnostic Windows
+on:
+  push:
+    branches: [performance/gpu-hybrid-benchmark-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/gpu-hybrid-benchmark-dec30'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify frozen source and compile separate renderer lab
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          python tools/gpu-hybrid-benchmark/assemble.py
+          gh api "repos/${{ github.repository }}/actions/artifacts/18269481375/zip" > _fixed.zip
+          cd _gpu-review
+          node verify_sources.mjs
+          npm ci --ignore-scripts
+          node --check labs/world/gpu-benchmark/slice.js
+          node --check labs/world/gpu-benchmark/entry.js
+          node --check labs/world/gpu-benchmark/backends.js
+          node --check tools/slice_ten_tabs.mjs
+          python stage.py ../_fixed.zip staged
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hybrid-exact-stage-${{ github.run_attempt }}
+          path: |
+            _gpu-review/staged/
+            _gpu-review/stage-evidence.json
+          if-no-files-found: error
+  native:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/gpu-hybrid-benchmark-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify original sources, tool dependencies and diagnostic harness
+        shell: bash
+        run: |
+          set -eo pipefail
+          python tools/gpu-hybrid-benchmark/assemble.py
+          python -m pip install -r requirements-dev.txt
+          cd _gpu-review
+          node verify_sources.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: hybrid-exact-stage-${{ github.run_attempt }}
+          path: _gpu-review
+      - name: Mandatory visual smoke, then matched native ten-tab renderers
+        shell: bash
+        run: |
+          cd _gpu-review
+          bash hosted-windows.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hybrid-native-windows-${{ github.run_attempt }}
+          path: _gpu-review/_results/
+          if-no-files-found: warn
