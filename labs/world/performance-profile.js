@@ -35,6 +35,23 @@ export function summarize(samples) {
 export function createFrameProfile({ now = () => performance.now(), hidden = false, capacity = 3600 } = {}) {
   if (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > 7200) throw new Error("Invalid profile sample capacity");
   const gaps = series(capacity), work = series(capacity), resumes = series(64);
+  const stageSeries={queue:series(capacity),render:series(capacity),cacheBuild:series(capacity)};
+  const tails=[],interactions=[],pending=new Map(),awaitingOpenFrame=new Map();
+  let priorValid=false,priorWork=0,priorQueue=null,priorRender=null,priorCache=0,priorAttempts=0,cacheMs=0,cacheAttempts=0;
+  const push=(a,v)=>{if(a.length===128)a.shift();a.push(v)};
+  function beginFrame(){cacheMs=cacheAttempts=0}
+  function cacheBuild(ms){if(recording&&!suspended&&Number.isFinite(ms)&&ms>=0){cacheMs+=ms;cacheAttempts++}}
+  function openRequest(name,inputTimestamp,mode){
+    if(!recording||suspended||!['dailyDive','mailbox'].includes(name))return;
+    const at=now();
+    pending.set(name,{name,mode,requestMs:at,inputMs:Number.isFinite(inputTimestamp)&&inputTimestamp>=0&&inputTimestamp<=at?inputTimestamp:null});
+  }
+  function opened(name){
+    if(!recording||suspended||!['dailyDive','mailbox'].includes(name))return;
+    const at=now(),r=pending.get(name)||{name,mode:'unattributed',requestMs:null,inputMs:null};
+    pending.delete(name);awaitingOpenFrame.set(name,{...r,openMs:at});
+  }
+  function clearTransient(){priorValid=false;pending.clear();awaitingOpenFrame.clear();beginFrame()}
   const startup = {};
   const moduleStart = now();
   startup.moduleStartMs = round(moduleStart);
@@ -49,7 +66,7 @@ export function createFrameProfile({ now = () => performance.now(), hidden = fal
     if (suspended === isHidden) return;
     suspended = isHidden;
     visibilityChanges++;
-    last = null;
+    last = null;clearTransient();
     if (isHidden) { stopVisible(at); awaitingRender = null; }
     else {
       if (firstVisible === null) firstVisible = at;
@@ -60,7 +77,7 @@ export function createFrameProfile({ now = () => performance.now(), hidden = fal
   function mark(name, at = now()) {
     if (!(name in startup)) startup[name] = round(at);
   }
-  function frame(timestamp, began, completed) {
+  function frame(timestamp, began, completed, stages=null) {
     if (!Number.isFinite(timestamp) || !Number.isFinite(began) || !Number.isFinite(completed)
         || completed < began || suspended) return;
     if (firstRenderMs === null) {
@@ -72,25 +89,36 @@ export function createFrameProfile({ now = () => performance.now(), hidden = fal
       awaitingRender = null;
     }
     if (!recording) return;
-    if (last !== null && timestamp > last) gaps.add(timestamp - last);
-    last = timestamp;
-    work.add(completed - began);
-    callbackCount++;
+    const gap=last!==null&&timestamp>last?timestamp-last:null;
+    if(gap!==null){
+      gaps.add(gap);
+      if(gap>25)push(tails,{callbackGapMs:round(gap),previousFrame:priorValid?{workMs:round(priorWork),queueMs:priorQueue===null?null:round(priorQueue),renderMs:priorRender===null?null:round(priorRender),cacheBuildMs:round(priorCache),cacheBuildAttempts:priorAttempts}:null});
+    }
+    last=timestamp;work.add(completed-began);callbackCount++;
+    if(stages){stageSeries.queue.add(stages.queue);stageSeries.render.add(stages.render);stageSeries.cacheBuild.add(cacheMs)}
+    priorValid=true;priorWork=completed-began;priorQueue=stages?.queue??null;priorRender=stages?.render??null;priorCache=cacheMs;priorAttempts=cacheAttempts;
+    if(awaitingOpenFrame.size)for(const [name,r] of awaitingOpenFrame){
+      if(completed>=r.openMs){
+        push(interactions,{name,mode:r.mode,inputToOpenRequestMs:r.inputMs===null||r.requestMs===null?null:round(r.requestMs-r.inputMs),openRequestToCompleteMs:r.requestMs===null?null:round(r.openMs-r.requestMs),openCompleteToNextRenderMs:round(completed-r.openMs),inputToNextRenderMs:r.inputMs===null?null:round(completed-r.inputMs)});
+        awaitingOpenFrame.delete(name);
+      }
+    }
   }
   function pause(at = now()) {
     if (!recording) return;
     recording = false;
     stopVisible(at);
-    last = null;
+    last = null;clearTransient();
   }
   function resume(at = now()) {
     if (recording) return;
     recording = true;
-    last = null;
+    last = null;clearTransient();
     if (!suspended) visible = at;
   }
   function reset(at = now()) {
     gaps.reset(); work.reset(); resumes.reset();
+    for(const values of Object.values(stageSeries))values.reset();tails.length=interactions.length=0;clearTransient();
     last = null; callbackCount = visibilityChanges = visibleTotal = 0;
     since = at; visible = recording && !suspended ? at : null;
   }
@@ -103,6 +131,7 @@ export function createFrameProfile({ now = () => performance.now(), hidden = fal
       recordedVisibleMs: round(visibleTotal + (visible === null ? 0 : Math.max(0, at - visible))),
       sampleCapacity: capacity,
       callbackCount,
+      attribution:{caveat:'Previous callback synchronous work is not proof of causation. Cache attempts are inclusive within render; next render is CPU completion, not visual presentation. Hover may include deliberate dwell.',stages:Object.fromEntries(Object.entries(stageSeries).map(([k,v])=>[k,summarize(v.values())])),longGaps:tails.slice(),interactions:interactions.slice()},
       callbackGap: { ...gapStats, totalCount: gaps.count(), droppedOldest: gaps.count() - gapSamples.length,
         meanCallbackHz: gapStats.meanMs > 0 ? round(1000 / gapStats.meanMs) : null,
         medianCallbackHz: gapStats.p50Ms > 0 ? round(1000 / gapStats.p50Ms) : null,
@@ -117,7 +146,7 @@ export function createFrameProfile({ now = () => performance.now(), hidden = fal
         returnToFirstRafRenderMs: resumeSamples.map(round) },
     };
   }
-  return { frame, mark, visibility, pause, resume, reset, report, isRecording: () => recording };
+  return { frame, mark, visibility, pause, resume, reset, report, beginFrame,cacheBuild,openRequest,opened,isRecording: () => recording };
 }
 
 function appendText(parent, tag, value) {

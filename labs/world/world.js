@@ -53,7 +53,7 @@ await waitUntilVisible(document);
 profiler?.mark("visibleBootStartMs");
 canvas.dataset.boot = "loading";
 const ctx = canvas.getContext("2d", { alpha: false });
-const viewportPlates=createViewportPlateCache({enabled:!params.has("no-cache-plates")});
+const viewportPlates=createViewportPlateCache({enabled:!params.has("no-cache-plates"),profileBuild:profiler?ms=>profiler.cacheBuild(ms):null});
 const json = async (url) => { const response = await fetch(url); if (response.ok === false) throw Error("Missing world asset: " + url); return response.json(); };
 const asset = "../assets/layered/"; // Relative to the staged /test/ entry, including repository subpaths.
 const [map, branches] = await Promise.all([
@@ -283,7 +283,7 @@ const mugs=map.mugs?createWorldMugs(ctx,map,sprites,nativeMediaMasks["coffee-tab
 if(mugs)stats.mugState=mugs.snapshot;
 const frameQueue=createWorldFrameQueue();
 let ui=null,menuOpen=false,lastMouse=null,catButton=null,mailOpen=false,priorMailActive=false;
-const mailbox=mailMask?createWorldMailbox(ctx,map,sprites,Object.fromEntries(await mailMask),reducedMotion,{fixed,clock:()=>clock.time,open:()=>{mailOpen=true;desk?.detach(clock.time);library.setBookPointer(-1,-1);mugs?.stop();cat?.leave();keys.clear();},close:()=>{mailOpen=false;}}):null;
+const mailbox=mailMask?createWorldMailbox(ctx,map,sprites,Object.fromEntries(await mailMask),reducedMotion,{fixed,clock:()=>clock.time,onOpenRequest:profiler?(name,timestamp,mode)=>profiler.openRequest(name,timestamp,mode):undefined,open:()=>{mailOpen=true;desk?.detach(clock.time);library.setBookPointer(-1,-1);mugs?.stop();cat?.leave();keys.clear();profiler?.opened("mailbox");},close:()=>{mailOpen=false;}}):null;
 if(mailbox)stats.mailboxState=mailbox.snapshot;
 let layoutKey;
 function resize() {
@@ -325,15 +325,18 @@ function resize() {
 }
 function pointer(e) {
   if(menuOpen||mailOpen)return;
-  mugs?.stop();
   if(map.ui){lastMouse={x:e.clientX,y:e.clientY};if(e.pointerType==="mouse")document.documentElement.classList.add("realm-mouse");}
   const next = [(e.clientX - left) / unit, (e.clientY - top) / unit];
+  if(e.isTrusted)stats.moves++;
+  // Native sipping tolerates small cursor jitter; a deliberate new click
+  // still routes to its action and movement farther away ends the sip.
+  if(e.type==="pointermove"&&mugs?.keepsPointer(next[0],next[1],unit))return;
+  mugs?.stop();
   if(player){heading.steer(next[0]-player[0],next[1]-player[1]);if(Math.hypot(next[0]-player[0],next[1]-player[1])>0)lastDeskTravel=clock.time;}
   player=next;
   if(map.shelves)library.setBookPointer(...next);
   cat?.move(next,clock.time,reducedMotion.matches);
   desk?.move(next,clock.time,reducedMotion.matches);
-  if (e.isTrusted) stats.moves++;
 }
 canvas.onpointermove = pointer;
 canvas.onpointerleave = (e) => {
@@ -352,7 +355,7 @@ canvas.onpointerdown = (e) => {
   pointer(e);
   const [x, y] = player;
   if(desk&&spriteHit(deskHit,[159,161],map.boxes["desk-chair-model"],[x,y],unit)){sitDesk(before??player,player);return;}
-  if(media?.action(x,y,unit)||printer?.action(x,y,unit)||mailbox?.action(x,y,unit)||mugs?.action(x,y,unit,before))return;
+  if(media?.action(x,y,unit)||printer?.action(x,y,unit)||mailbox?.action(x,y,unit,e.timeStamp)||mugs?.action(x,y,unit,before))return;
   if(cat){
     if(spriteHit(catHit,map.catSprite.size,map.boxes.cat,[x,y],unit)){
       desk?.detach(clock.time);cat.sit(player,heading.angle,clock.time,reducedMotion.matches);return;
@@ -844,10 +847,13 @@ function tick(ms) {
   if (document.hidden || drawingFailed || ctx.isContextLost?.()) return;
   try {
     const profileStart=profiler ? performance.now() : 0;
+    profiler?.beginFrame();
     const prev = clock.time, t = clock.advance(ms, false);
+    const queueStart=profiler?performance.now():0;
     frameQueue.flush(ms);
+    const queueEnd=profiler?performance.now():0;
     present(t, t - prev);
-    profiler?.frame(ms,profileStart,performance.now());
+    if(profiler){const end=performance.now();profiler.frame(ms,profileStart,end,{queue:queueEnd-queueStart,render:end-queueEnd});}
     raf = requestAnimationFrame(tick);
   } catch (error) {
     drawingError(error);
@@ -939,7 +945,8 @@ if(map.ui&&!fixed){
     resume(x,y){lastMouse={x,y};player=[(x-left)/unit,(y-top)/unit];},
     geometry:()=>({left,top,unit}),reduce:reducedMotion,
     resolveAsset:name=>new URL("../assets/"+name,location.href).href,
-    onOpen(){desk?.detach(clock.time);library.setBookPointer(-1,-1);mugs?.stop();cat?.leave();menuOpen=true;stats.menuOpen=true;keys.clear();},
+    onOpenRequest:profiler?(name,timestamp,mode)=>profiler.openRequest(name,timestamp,mode):undefined,
+    onOpen(){desk?.detach(clock.time);library.setBookPointer(-1,-1);mugs?.stop();cat?.leave();menuOpen=true;stats.menuOpen=true;keys.clear();profiler?.opened("dailyDive");},
     onClose(){menuOpen=false;stats.menuOpen=false;if(lastMouse)document.documentElement.classList.add("realm-mouse");
       if(!document.hidden)render(clock.time,0);
     },

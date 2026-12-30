@@ -7,7 +7,7 @@ export function viewportPlateBounds(rect,m,viewport){
   const r=Math.min(vw,Math.ceil((x+w)*sx+tx)+1),b=Math.min(vh,Math.ceil((y+h)*sy+ty)+1);
   return [l,t,Math.max(0,r-l),Math.max(0,b-t)];
 }
-export function createViewportPlateCache({enabled=false,maxPixels=6000000}={}){
+export function createViewportPlateCache({enabled=false,maxPixels=6000000,profileBuild=null}={}){
   const entries=new Map();let pixels=0,count=0;
   function reset(){
     for(const entry of entries.values())if(entry)for(const part of entry.parts)part.bitmap.close();
@@ -58,7 +58,8 @@ export function createViewportPlateCache({enabled=false,maxPixels=6000000}={}){
       entries.set(image,null);return null;}
   }
   function draw(ctx,image,rect,m,viewport,dirty,support){
-    const entry=get(image,rect,m,viewport,support);if(!entry)return null;
+    const start=profileBuild&&enabled&&typeof OffscreenCanvas==="function"&&!entries.has(image)?performance.now():null;
+    const entry=get(image,rect,m,viewport,support);if(start!==null)profileBuild(performance.now()-start);if(!entry)return null;
     const [sx,sy,tx,ty]=m;
     // Backing-pixel aligned integer copy. Preserve existing device-space clip.
     let damage=dirty?.map(([x,y,bw,bh])=>[Math.floor(x*sx+tx),Math.floor(y*sy+ty),Math.ceil(bw*sx)+2,Math.ceil(bh*sy)+2])??null;

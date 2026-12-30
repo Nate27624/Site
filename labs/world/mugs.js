@@ -13,6 +13,13 @@ export function createWorldMugs(g,map,sprites,mask,reduce,{clock,begin,finish,fi
  return {
   action(x,y,u,previous){const mug=mugs.find(({box:[l,t,r,b]})=>x>=l&&x<=r&&y>=t&&y<=b);return !!mug&&spriteHit(mask,meta.size,table,[x,y],u)&&start(mug,previous);},
   resize(left,top,u){for(const [b,[l,t,r,d]] of buttons)Object.assign(b.style,{left:left+l*u+'px',top:top+t*u+'px',width:(r-l)*u+'px',height:(d-t)*u+'px'});},
+  // Native sip stays active while the mouse stays within 19 CSS px of
+  // the authored mug center, not the avatar's displaced drinking pose.
+  keepsPointer(x,y,u){
+   if(!state)return false;
+   const [cx,cy]=state.mug.center;
+   return Math.hypot(x-cx,y-cy)*u<19;
+  },
   stop(){state=null;},
   update(t){
    if(!state){prior=null;return null;}

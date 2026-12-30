@@ -5,12 +5,13 @@ import {initializeMailbox} from '../../src/ui/mailbox.js';
 import {paintInBox} from './painter-slots.js';
 import {worldPaintHelpers} from './paint-helpers.js';
 import {spriteHit} from './sprite-hit.js';
-export function createWorldMailbox(g,map,sprites,masks,reduce,{clock,open,close,fixed=false}){
+export function createWorldMailbox(g,map,sprites,masks,reduce,{clock,open,close,onOpenRequest=()=>{},fixed=false}){
  const stage=new EventTarget(),painters=new Map(),shapes=new Map();
  let started=-Infinity,modal=null,button=null;
  const noop=()=>{};
- const begin=()=>{
+ const begin=(timestamp,mode)=>{
   if(fixed||modal?.isOpen())return;
+  onOpenRequest('mailbox',Number.isFinite(timestamp)?timestamp:null,mode);
   started=clock();stage.dispatchEvent(new Event('open-mailbox'));
  };
  const {isAnimating}=registerMailbox({
@@ -31,13 +32,13 @@ export function createWorldMailbox(g,map,sprites,masks,reduce,{clock,open,close,
  if(!fixed){
   modal=initializeMailbox({stage,world:true,onOpen:open,onClose:close});
   button=document.createElement('button');button.type='button';button.className='world-cat-action';
-  button.setAttribute('aria-label','Open mailbox');button.addEventListener('click',begin);
+  button.setAttribute('aria-label','Open mailbox');button.addEventListener('click',event=>begin(event.timeStamp,event.detail?'mouse':'keyboard'));
   document.body.append(button);
  }
  return {
-  action(x,y,unit){
+  action(x,y,unit,eventTimestamp){
    if(!Object.entries(map.mailMasks).some(([n,m])=>spriteHit(masks[n],m.size,m.box,[x,y],unit)))return false;
-   begin();return true;
+   begin(eventTimestamp,'scene');return true;
   },
   resize(left,top,unit){
    if(!button)return;

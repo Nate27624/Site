@@ -2,7 +2,7 @@ import {requestSceneFrame,cancelSceneFrame} from '../engine/animation/frame-disp
 import {renderDailyDive,DIVE_RECEDING_MS} from "./daily-dive-view.js";
 import {createDailyDiveGuide} from "./daily-dive-guide.js";
 import {createDailyDiveSpray} from "./daily-dive-spray.js";
-export function initializeDailyDive({sceneStage=null,resolveAsset,createAvatar,queueFrame=requestSceneFrame,cancelFrame=cancelSceneFrame,onOpen=()=>{},onClose=()=>{}}={}){
+export function initializeDailyDive({sceneStage=null,resolveAsset,createAvatar,queueFrame=requestSceneFrame,cancelFrame=cancelSceneFrame,onOpen=()=>{},onClose=()=>{},onOpenRequest=()=>{}}={}){
 if(!sceneStage&&!document.documentElement.classList.contains('layered-home'))return;
 const stage=sceneStage||document.getElementById('layered-stage');
 if(!stage||document.getElementById('daily-deep-dive'))return;
@@ -19,6 +19,14 @@ const trigger=shadow.querySelector('.trigger'),menu=shadow.querySelector('dialog
 const choices=Array.from(menu.querySelectorAll('.game'));
 const tray=menu.querySelector('nav'),pane=menu.querySelector('.dive-panel'),sceneSpray=menu.querySelector('.scene-spray');
 let enteredMenu=false,lastMenuMouse=null,hoverPoint=null,priorSceneMouse=null;
+// The dialog itself is fixed; only its child panel is transformed by the
+// splash. Cache its bounds until a viewport/content resize or a new opening.
+let menuBounds=null,triggerBounds=null;
+const menuBox=()=>menuBounds??=(menu.getBoundingClientRect());
+const triggerBox=()=>triggerBounds??=(trigger.getBoundingClientRect());
+function invalidateBounds(){menuBounds=triggerBounds=null}
+const boundsObserver=typeof ResizeObserver==='function'?new ResizeObserver(invalidateBounds):null;
+boundsObserver?.observe(menu);boundsObserver?.observe(trigger);
 const guide=createDailyDiveGuide({stage,menu,choices,tray,createAvatar,queueFrame,cancelFrame,onMenuMouse:point=>{lastMenuMouse=point;}});
 // A clear exit still interrupts the opening splash. After it settles,
 // give the pointer a chance to return before the water recedes.
@@ -29,7 +37,7 @@ function contains(box,x,y,pad=0){
 function inApproach(x,y,box,pad){
  // Bridge only the gap directly above the waterfall, not the whole area
  // below the menu. Moving sideways into the house is an exit.
- const button=trigger.getBoundingClientRect();
+ const button=triggerBox();
  return contains(button,x,y,pad)||(x>=Math.max(button.left,box.left)-pad
   &&x<=Math.min(button.right,box.right)+pad&&y>=box.bottom&&y<=button.top);
 }
@@ -40,17 +48,18 @@ function nearMenu(x,y,box,animating){
 }
 menu.addEventListener('pointerenter',event=>{
  if(event.pointerType!=='mouse')return;
- guide.move(event);
- if(nearMenu(event.clientX,event.clientY,menu.getBoundingClientRect(),
-    !reduce.matches&&!menu.classList.contains('settled')))cancelHoverExit();
+ const near=nearMenu(event.clientX,event.clientY,menuBox(),
+    !reduce.matches&&!menu.classList.contains('settled'));
+ guide.move(event);if(near)cancelHoverExit();
 });
 menu.addEventListener('pointermove',event=>{
  event.stopPropagation();
  if(event.pointerType!=='mouse')return;
- guide.move(event);
- const {clientX:x,clientY:y}=event,box=menu.getBoundingClientRect();
+ const {clientX:x,clientY:y}=event,box=menuBox();
  const animating=!reduce.matches&&!menu.classList.contains('settled');
- if(nearMenu(x,y,box,animating)){cancelHoverExit();return}
+ const near=nearMenu(x,y,box,animating);
+ guide.move(event);
+ if(near){cancelHoverExit();return}
  if(animating)closeMenu('pointer-exit');
  else scheduleHoverExit();
 });
@@ -60,7 +69,7 @@ menu.addEventListener('animationend',event=>{
  menu.classList.add('settled');
  if(lastMenuMouse){
   const {x,y}=lastMenuMouse;
-  enteredMenu=contains(menu.getBoundingClientRect(),x,y);
+  enteredMenu=contains(menuBox(),x,y);
  }
  guide.queue();
 });
@@ -80,6 +89,7 @@ function clearHoverExitTimers(){
  clearTimeout(exitTimer);clearTimeout(fadeTimer);exitTimer=0;fadeTimer=0;
 }
 function cancelHoverExit(){
+ if(!exitTimer&&!fadeTimer&&!menu.classList.contains('receding'))return;
  clearHoverExitTimers();setReceding(false);
 }
 function scheduleHoverExit(){
@@ -96,7 +106,8 @@ pane.addEventListener('transitionend',event=>{
  if(event.target===pane&&event.propertyName==='opacity'&&menu.classList.contains('receding'))closeMenu('pointer-exit');
 });
 function positionMenu(){
- const b=trigger.getBoundingClientRect();
+ invalidateBounds();
+ const b=triggerBox();
  const mx=b.left+b.width/2,my=b.top+b.height/2;
  const height=menu.offsetHeight,margin=innerHeight<=220?8:14;
  const left=Math.max(14,Math.min(innerWidth-menu.offsetWidth-14,mx-78));
@@ -117,7 +128,7 @@ function handoffMouse(){
 }
 function closeMenu(reason){
  const p=lastMenuMouse;
- hoverBlocked=!!p&&contains(trigger.getBoundingClientRect(),p.x,p.y);
+ hoverBlocked=!!p&&contains(triggerBox(),p.x,p.y);
  clearHoverExitTimers();clearTimeout(gameCloseTimer);spray.clear();handoffMouse();
  // A pointer-driven modal dismissal can restore DOM focus with :focus-visible
  // still set from keyboard navigation. Do not let that trigger a second rise.
@@ -127,8 +138,9 @@ function closeMenu(reason){
  // Otherwise the title can briefly rise again as the modal finishes closing.
  trigger.setAttribute('aria-expanded','false');menu.close(reason);
 }
-function open(origin){
+function open(origin,request={}){
  if(menu.open)return;
+ onOpenRequest('dailyDive',request.timestamp??null,request.mode??'unknown');
  priorSceneMouse=document.documentElement.classList.contains('realm-mouse')
   ?stage.playerMenuFacing?.location():null;
  cancelHoverExit();lastMenuMouse=origin||null;
@@ -139,11 +151,13 @@ function open(origin){
  menu.classList.remove('settled','splash-live');
  menu.showModal();
  const source=positionMenu();
+ // Mount the avatar and complete its first geometry batch before creating
+ // the transient splash nodes, so splash setup cannot delay the handoff.
+ guide.open(origin);
  spray.launch(source);
  // The crest, backdrop and spray all begin with this one style change.
  menu.classList.add('splash-live');
  if(reduce.matches)menu.classList.add('settled');
- guide.open(origin);
  // Suppress the scene sprite in the modal; suppress the native pointer
  // only once placeGuide has put a visible avatar at the latest mouse point.
  document.documentElement.classList.remove('realm-mouse');
@@ -156,8 +170,12 @@ trigger.addEventListener('pointerenter',event=>{
  if(event.pointerType!=='mouse'||hoverBlocked)return;
  clearTimeout(hoverTimer);
  hoverPoint={x:event.clientX,y:event.clientY};
+ // The intentional 125ms hover dwell is also an opportunity to prepare
+ // hidden SVG art off the actual opening task. It is never shown early.
+ if(typeof requestIdleCallback==='function')requestIdleCallback(()=>{if(hoverPoint&&!menu.open)guide.prepare()},{timeout:100});
  // Ignore a mouse passing over the waterfall on its way to another room.
- hoverTimer=setTimeout(()=>{if(hoverPoint&&trigger.matches(':hover'))open(hoverPoint)},125);
+ const timestamp=event.timeStamp;
+ hoverTimer=setTimeout(()=>{if(hoverPoint&&trigger.matches(':hover'))open(hoverPoint,{timestamp,mode:'hover'})},125);
 });
 trigger.addEventListener('pointermove',event=>{
  if(event.pointerType==='mouse')hoverPoint={x:event.clientX,y:event.clientY};
@@ -169,7 +187,7 @@ trigger.addEventListener('pointerleave',()=>{
 function clickWater(event){
  event.stopPropagation();
  const mouse=event.pointerType==='mouse'||(!event.pointerType&&event.detail>0);
- open(mouse?{x:event.clientX,y:event.clientY}:null);
+ open(mouse?{x:event.clientX,y:event.clientY}:null,{timestamp:event.timeStamp,mode:mouse?'mouse':event.pointerType==='touch'?'touch':'keyboard'});
 }
 trigger.addEventListener('click',clickWater);
 shadow.querySelector('.tail').addEventListener('click',clickWater);
@@ -183,7 +201,7 @@ menu.addEventListener('click',event=>{
   return;
  }
  if(event.target!==menu)return;
- const r=menu.getBoundingClientRect();
+ const r=menuBox();
  if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeMenu('backdrop');
 });
 menu.addEventListener('cancel',event=>{event.preventDefault();closeMenu('escape')});
@@ -199,7 +217,7 @@ trigger.addEventListener('keydown',event=>{
  trigger.removeAttribute('data-pointer-return');
  if(event.key==='Escape')clearTimeout(hoverTimer);
 });
-window.addEventListener('resize',()=>{if(menu.open){positionMenu();guide.queue()}},{passive:true});
+window.addEventListener('resize',()=>{invalidateBounds();if(menu.open){positionMenu();guide.queue()}},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&menu.open){guide.cancelIdle();guide.queue()}});
 return {host,shadow,trigger,menu};
 }

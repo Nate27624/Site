@@ -139,9 +139,8 @@ function applyGuideFacing(now){
  gaze.style.translate=(current?.lookX||'0px')+' '+(current?.lookY||'0px');
  if(current?.turning)queueGuide();
 }
-function aimAtTile(choice,x,y,menuBox,scaleX,scaleY){
- if(!choice)return '';
- const r=choice.getBoundingClientRect();
+function aimAtTile(choice,x,y,menuBox,scaleX,scaleY,r){
+ if(!choice||!r)return '';
  // Express the center of the tile in the anchored, unrotated face's space.
  const tx=(r.left+r.width/2-menuBox.left)*scaleX-x-artX-11-headX;
  const ty=(r.top+r.height/2-menuBox.top)*scaleY-y-artY-7-headY;
@@ -171,13 +170,19 @@ function drawGuide(now){
  if(!ensureGuide()){waitForGuide();return}
  const box=menu.getBoundingClientRect();
  if(!box.width||!box.height){queueGuide();return}
- applyGuideFacing(now);
+ // Capture all layout/animation geometry before changing SVG or CSS.
  const scaleX=menu.offsetWidth/box.width,scaleY=menu.offsetHeight/box.height;
+ const targetBox=pointed?.getBoundingClientRect();
+ let keyboardPoint=null;
  if(guideInput==='keyboard'&&pointed){
   const right=choices.indexOf(pointed)%2!==0;
-  const x=tray.offsetLeft+pointed.offsetLeft+(right?8:pointed.offsetWidth-8);
-  const y=tray.offsetTop+pointed.offsetTop+pointed.offsetHeight/2-12;
-  placeGuide(x,y,aimAtTile(pointed,x,y,box,scaleX,scaleY));
+  keyboardPoint=[tray.offsetLeft+pointed.offsetLeft+(right?8:pointed.offsetWidth-8),
+   tray.offsetTop+pointed.offsetTop+pointed.offsetHeight/2-12];
+ }
+ applyGuideFacing(now);
+ if(keyboardPoint){
+  const [x,y]=keyboardPoint;
+  placeGuide(x,y,aimAtTile(pointed,x,y,box,scaleX,scaleY,targetBox));
   return;
  }
  if(!lastPointer)return;
@@ -191,7 +196,7 @@ function drawGuide(now){
   return;
  }
  const localX=(x-box.left)*scaleX,localY=(y-box.top)*scaleY;
- placeGuide(localX,localY,aimAtTile(pointed,localX,localY,box,scaleX,scaleY));
+ placeGuide(localX,localY,aimAtTile(pointed,localX,localY,box,scaleX,scaleY,targetBox));
 }
 function queueGuide(){
  if(!guideFrame)guideFrame=queueFrame(drawGuide);
@@ -229,7 +234,7 @@ function navigateChoice(event,activeElement){
  cancelIdle();guideInput='keyboard';lastPointer=null;highlight(choices[target]);
  choices[target].focus();queueGuide();
 }
-return {open:openGuide,hide:hideGuide,move:moveGuide,queue:queueGuide,
+return {open:openGuide,prepare:ensureGuide,hide:hideGuide,move:moveGuide,queue:queueGuide,
  cancelIdle,focusChoice,navigateChoice,input:()=>guideInput,
  resumeMouse:(point)=>(stage.playerMenuFacing||facing)?.resumeMouse(point.x,point.y)};
 }

@@ -1,8 +1,8 @@
 // Same authored stand-off, rim alignment and sip timing as the native player.
 // Source masks are prepared offline; no canvas readback at runtime.
 export const mugs=Object.freeze([
- {name:"left",box:[449,435,478,463],source:[44,57,59,51]},
- {name:"right",box:[541,438,560,460],source:[220,62,40,39]}
+ {name:"left",center:[463.5,450],box:[449,435,478,463],source:[44,57,59,51]},
+ {name:"right",center:[550.5,450],box:[541,438,560,460],source:[220,62,40,39]}
 ]);
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 export function mugPose(mug,table,size,rear,elapsed,still=false,previous=null){

@@ -1,9 +1,9 @@
 // The mailbox presentation stays scoped to its shadow root.
-export function renderMailbox(root){
+export function renderMailbox(root,{world=false}={}){
  root.innerHTML=`<style>
  *{box-sizing:border-box}
  dialog{width:min(790px,95vw);max-width:95vw;max-height:94dvh;padding:0;border:2px solid #ffca82;border-radius:24px;background:#282440;color:#fff1d1;font:15px/1.4 system-ui,sans-serif;box-shadow:0 20px 90px #0e082fa6;overflow:auto;color-scheme:light}
- dialog::backdrop{background:#110e29a8;backdrop-filter:blur(5px)}
+ dialog::backdrop{background:${world?'#110e29c4':'#110e29a8;backdrop-filter:blur(5px)'}}
  header,footer,nav,.brand,.tools{display:flex;align-items:center;gap:10px}
  header{padding:16px 20px;border-bottom:1px solid #ffffff1a;justify-content:space-between}
  h1,h2,p{margin:0}h1{font: bold 25px Georgia,serif}

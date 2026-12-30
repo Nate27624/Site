@@ -117,3 +117,31 @@ await find("Reset").click();
 assert.equal(ui.report().callbackCount, 0);
 
 console.log("world performance profile: percentile, ring, visibility, pause, reset, startup & UI export tests passed");
+
+// User-reported long gaps: attribute prior synchronous frame work, not
+// the current callback, and keep input-to-open distinct from render completion.
+{
+  let now=0;
+  const p=createFrameProfile({now:()=>now,capacity:3});
+  now=100;p.openRequest("dailyDive",80,"hover");
+  now=110;p.opened("dailyDive");
+  p.beginFrame();p.cacheBuild(3);p.frame(116,112,118,{queue:1,render:5});
+  p.beginFrame();p.frame(150,149,151,{queue:.5,render:1.5});
+  let a=p.report(152).attribution;
+  assert.deepEqual(a.interactions,[{name:"dailyDive",mode:"hover",inputToOpenRequestMs:20,openRequestToCompleteMs:10,openCompleteToNextRenderMs:8,inputToNextRenderMs:38}]);
+  assert.deepEqual(a.longGaps,[{callbackGapMs:34,previousFrame:{workMs:6,queueMs:1,renderMs:5,cacheBuildMs:3,cacheBuildAttempts:1}}]);
+  assert.equal(a.stages.cacheBuild.meanMs,1.5);
+  now=152;p.openRequest("mailbox",null,"scene");p.pause();p.resume();
+  now=153;p.opened("mailbox");p.beginFrame();p.frame(154,154,155,{queue:0,render:1});
+  a=p.report(156).attribution;
+  assert.equal(a.longGaps.length,1);
+  assert.equal(a.interactions.at(-1).inputToOpenRequestMs,null);
+  assert.equal(a.interactions.at(-1).openRequestToCompleteMs,null);
+  p.visibility(true,156);p.visibility(false,170);
+  for(let i=0;i<200;i++){p.beginFrame();p.frame(200+i*34,200+i*34,201+i*34,{queue:0,render:1})}
+  a=p.report(7000).attribution;
+  assert.equal(a.longGaps.length,128);
+  assert.equal(a.stages.render.count,3);
+  p.reset(7000);assert.deepEqual(p.report(7000).attribution.longGaps,[]);
+}
+console.log("Opt-in previous-frame and interaction-stage attribution: PASS");

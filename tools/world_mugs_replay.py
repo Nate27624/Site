@@ -53,8 +53,20 @@ try:
    for side,x in [('left',464),('right',550)]:
     for q in pages:q.mouse.click(*point(x,448))
     a,_=sample(side+' approach',3);assert a['name']==side and not a['holding']
+    # Real Windows mice may jitter after pointerdown. Stay anchored near
+    # the original mug, not the displaced player or a raw pointer event.
+    for q in pages:
+     px,py=point(x,448)
+     q.mouse.move(px+1,py)
+     q.mouse.move(px+2,py+1)
     a,lifted=sample(side+' lifted',15);assert a['holding'] and a['contact']>.9 and a['clearance']>=2.24 and a['distance']<=22
     assert sum(ImageStat.Stat(ImageChops.difference(native,lifted)).mean)>1
+    # More jitter during a held sip must not reset the action timer.
+    for q in pages:
+     px,py=point(x,448)
+     q.mouse.move(px+3,py-1)
+    still_holding,_=sample(side+' holding with jitter',1)
+    assert still_holding['holding'] and still_holding['contact']>.9
     a,_=sample(side+' return',18);assert a['holding'] is False
     a,_=sample(side+' settled',12);assert a is None
     for q in pages:q.mouse.move(*point(780,474))

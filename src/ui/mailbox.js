@@ -4,7 +4,7 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
  if(!stage||(!world&&!document.documentElement.classList.contains('layered-home')))return;
  const host=document.createElement('div');document.body.append(host);
  const root=host.attachShadow({mode:'open'});
- renderMailbox(root);
+ renderMailbox(root,{world});
  const $=s=>root.querySelector(s),dialog=$('dialog'),list=$('#list'),status=$('#status');
  const fields=Array.from(root.querySelectorAll('input,textarea')),store=createMailboxDraftStore();
  const memory=new Map(); // Only drafts with unsaved changes after storage failure.
@@ -126,13 +126,20 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
   if(relevant&&(dialog.open||cleared&&(active||memory.size)))sync();
  });
  $('#compose').addEventListener('input',save);$('#save').onclick=save;
- $('#write').onclick=write;$('#inbox').onclick=()=>show(null);
+ $('#write').onclick=()=>{refresh();write()};$('#inbox').onclick=()=>show(null);
  $('#drafts').onclick=()=>{refresh();drafts.length?show(drafts[0]):write()};
  $('#close').onclick=()=>dialog.close();
  dialog.addEventListener('click',e=>{if(e.target===dialog){
   const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
  }});
- stage.addEventListener('open-mailbox',()=>{if(dialog.open)return;refresh();show(null);dialog.showModal();onOpen()});
+ stage.addEventListener('open-mailbox',()=>{
+  if(dialog.open)return;
+  // Inbox only renders a single built-in letter. Do not enumerate every
+  // localStorage key on the opening input task. Drafts/Write/Sync refresh
+  // from persistent storage immediately before they consume it.
+  try{$('#legacy-notice').hidden=!store.legacyPresent()}catch{}
+  show(null);dialog.showModal();onOpen();
+ });
  dialog.addEventListener('close',onClose);
  return {isOpen:()=>dialog.open,close:()=>{if(dialog.open)dialog.close()}};
 }

@@ -49,11 +49,21 @@ try:
     assert max(v for _,v in ImageChops.difference(anchor,crop(im,(112,265,28,20))).getextrema())<=2
     curls.append(crop(im).tobytes())
    assert len(set(curls))>5
-   for q in pages:q.mouse.click(*point(593,281))
-   a=sample('click turn',12);assert samples[-1]['state']['age']<1.65
-   assert sum(ImageStat.Stat(ImageChops.difference(crop(base),crop(a))).mean)>1
-   for q in pages:q.mouse.move(*point(1000,400))
-   sample('return',30);assert samples[-1]['state']['age']>1.65
+   # Test each visible page, including the right edge beside the scope.
+   # Move away immediately to expose the turning paper under the avatar.
+   # Each actual click must restart the journal (not the telescope) and
+   # continue animating after pointer exit.
+   for label,x,y in [('binding',593,281),('left page',570,282),('right page',620,284)]:
+    for q in pages:
+     prior_scope=q.evaluate('world.telescope.age')
+     q.mouse.click(*point(x,y))
+     q.mouse.move(*point(1000,400))
+     q.evaluate('advanceFrames(1)')
+     assert q.evaluate('world.journal.age')<.1
+     assert q.evaluate('world.telescope.age')>=prior_scope
+    a=sample(label+' click turn',11);assert samples[-1]['state']['age']<1.65
+    assert sum(ImageStat.Stat(ImageChops.difference(crop(base),crop(a))).mean)>1
+    sample(label+' return',30);assert samples[-1]['state']['age']>1.65
    for q in pages:
     assert q.evaluate("readbacks===0&&canvasAllocations===0&&document.querySelectorAll('canvas').length===1")
     q.close()

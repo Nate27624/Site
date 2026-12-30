@@ -1,0 +1,98 @@
+name: Direct world feedback interaction qualification
+on:
+  push:
+    branches: [performance/windows-feedback-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build exact candidate without changing art
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/artifacts/18246691715/zip" > _prior.zip
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          npm run lint
+          npm run test:unit
+          python tools/world_feedback_stage.py _prior.zip _feedback
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-feedback-stage
+          path: _feedback/
+          if-no-files-found: error
+  interaction:
+    needs: stage
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-feedback-stage
+          path: _feedback
+      - name: Run exact baseline versus updated UI and interaction smoke
+        run: |
+          set -eo pipefail
+          mkdir -p _results
+          cp _feedback/provenance.json _results/
+          python - <<'PY'
+          import json,sys
+          from pathlib import Path
+          sys.path.insert(0,'tools')
+          from world_noon_stage import verify_stage
+          p=Path('_feedback')
+          b=json.loads((p/'provenance.json').read_text())
+          verify_stage(p/'baseline',b['baselineManifest'])
+          verify_stage(p/'candidate',b['candidateManifest'])
+          PY
+          python -m pip install -r requirements-dev.txt
+          if [ "${{ runner.os }}" = Linux ]; then
+            python -m playwright install --with-deps chrome
+          else
+            python -m playwright install chrome
+          fi
+          python tools/world_ui_response_trace.py _feedback/baseline/stage _feedback/candidate/stage _results/ui-response.json > _results/ui-response.log 2>&1 || echo response_failed > _results/response.failed
+          python tools/world_daily_dive_gate.py _feedback/candidate/stage _results/daily-dive.json > _results/daily-dive.log 2>&1 || echo daily_failed > _results/daily.failed
+          python tests/test_mailbox_concurrency.py > _results/mailbox.log 2>&1 || echo mailbox_failed > _results/mailbox.failed
+          python tools/world_mugs_replay.py _feedback/baseline/stage _feedback/candidate/stage _results/mugs.json > _results/mugs.log 2>&1 || echo mugs_failed > _results/mugs.failed
+          python tools/world_journal_replay.py _feedback/candidate/stage _results/journal.json > _results/journal.log 2>&1 || echo journal_failed > _results/journal.failed
+          python tools/world_candidate_pose_gate.py _feedback/baseline/stage _feedback/candidate/stage _results/pose.json > _results/pose.log 2>&1 || echo pose_failed > _results/pose.failed
+          test ! -e _results/response.failed
+          test ! -e _results/daily.failed
+          test ! -e _results/mailbox.failed
+          test ! -e _results/pose.failed
+          test ! -e _results/mugs.failed
+          test ! -e _results/journal.failed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: feedback-ui-${{ matrix.os }}
+          path: _results/
+          if-no-files-found: warn
