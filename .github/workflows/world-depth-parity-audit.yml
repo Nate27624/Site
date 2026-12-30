@@ -1,0 +1,67 @@
+name: Private world native depth parity qualification
+on:
+  push:
+    branches: [performance/world-depth-parity-audit]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture-and-qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52570066317
+          name: world-sparse-plate-stage-1
+          github-token: ${{ github.token }}
+          path: _frozen
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          (cd _frozen && sha256sum -c stage.sha256)
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          npm run lint
+          npm run test:unit
+          python tests/world-depth-pack.py
+          python -m playwright install --with-deps chrome
+          (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
+          python tools/world_depth_bake.py reference-site _frozen/stage _results/stage | tee _results/depth-capture.json
+          node_modules/.bin/esbuild labs/world/world.js --bundle --format=esm --outfile=_results/stage/test/world.js
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          old,new=Path('_frozen/stage'),Path('_results/stage')
+          a=json.loads((old/'test/world.json').read_text());b=json.loads((new/'test/world.json').read_text())
+          depth=b.pop('depthOcclusion');assert a==b
+          raw=(new/'test/world-depth-alpha.bin').read_bytes()
+          assert len(raw)==depth['bytes'] and hashlib.sha256(raw).hexdigest()==depth['sha256']
+          for p in old.rglob('*'):
+              if p.is_file() and p.relative_to(old).as_posix() not in ('test/world.js','test/world.json'):
+                  assert p.read_bytes()==(new/p.relative_to(old)).read_bytes(),p
+          PY
+          python tools/world_depth_gate.py reference-site _results/stage _results/native-depth.json --frozen _frozen/stage
+          python tools/world_sparse_plate_gate.py _results/stage _results/dirty-full.json
+          (cd _results && find stage -type f -print0 | sort -z | xargs -0 sha256sum > stage.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-depth-parity-private-stage-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error

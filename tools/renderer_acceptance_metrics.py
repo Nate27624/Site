@@ -15,8 +15,13 @@ def frame_metrics(timestamps, start, stop):
     if stop<=start:raise ValueError("Invalid phase duration")
     ticks = sorted(set(t for t in timestamps if start <= t < stop))
     gaps = [(b - a) / 1000 for a, b in zip(ticks, ticks[1:])]
+    # Include phase boundaries to catch freezes otherwise censored by the
+    # first/last observed frame. Keep internal-gap statistics separately.
+    edge_gaps = [(ticks[0]-start)/1000, (stop-ticks[-1])/1000] if ticks else [(stop-start)/1000]
     return {
-        "frames": len(ticks), "first_present_ms": round((ticks[0]-start)/1000,2) if ticks else None, "fps": round(len(ticks) * 1e6 / (stop-start), 2),
+        "frames": len(ticks), "first_present_ms": round((ticks[0]-start)/1000,2) if ticks else None,
+        "last_present_gap_ms": round((stop-ticks[-1])/1000,2) if ticks else None,
+        "phase_edge_worst_ms": round(max([*gaps,*edge_gaps]), 2), "fps": round(len(ticks) * 1e6 / (stop-start), 2),
         "p50_ms": percentile(gaps, .5), "p95_ms": percentile(gaps, .95),
         "p99_ms": percentile(gaps, .99), "worst_ms": round(max(gaps), 2) if gaps else None,
         "over_100ms": sum(g > 100 for g in gaps),
@@ -33,19 +38,41 @@ def interval_union_ms(intervals,start,stop):
 
 def parse_trace(events, phases=PHASES, primary_phase='move'):
     """Use the target document's renderer process and dominant scene layer tree."""
-    marks = {e["name"].removeprefix("realm-accept-"):e for e in events
-             if e.get("name","").startswith("realm-accept-") and e.get("ph")=="I"}
+    marks = {}
+    for e in events:
+        if not e.get("name", "").startswith("realm-accept-") or e.get("ph") != "I":
+            continue
+        name = e["name"].removeprefix("realm-accept-")
+        if name in marks:
+            raise ValueError(f"Ambiguous duplicate trace mark: {name}")
+        marks[name] = e
     required = [f"{p}-{part}" for p in phases for part in ("start","stop")]
     if any(k not in marks for k in required):
         raise ValueError("Missing phase trace marks")
     primary = marks[f"{primary_phase}-start"]
     pid,tid=primary["pid"],primary["tid"]
+    if any((marks[k]["pid"],marks[k]["tid"]) != (pid,tid) for k in required):
+        raise ValueError("Trace phase marks came from different renderer threads")
     renderer=[e for e in events if e.get("pid")==pid]
     move_start,move_stop=primary["ts"],marks[f"{primary_phase}-stop"]["ts"]
     trees=Counter(e.get("args",{}).get("layerTreeId") for e in renderer
                   if e.get("name")=="DrawFrame" and move_start<=e["ts"]<move_stop)
     layer=trees.most_common(1)[0][0] if trees else None
-    presentation=sorted(set(e["ts"] for e in renderer if e.get("name")=="AnimationFrame::Presentation"))
+    all_presentation_events=[e for e in renderer if e.get("name")=="AnimationFrame::Presentation"]
+    # If Chrome supplies a layer-tree identity, verify it against the
+    # dominant drawing tree rather than accepting an unrelated same-PID tree.
+    # Some platform traces omit the field entirely; those remain explicitly
+    # renderer-process proxies, never per-surface presentation evidence.
+    identified=[e for e in all_presentation_events if e.get("args",{}).get("layerTreeId") is not None]
+    if identified:
+        if layer is None:
+            raise ValueError("Presentation has layer identity but no attributable drawing tree")
+        presentation_events=[e for e in identified if e["args"]["layerTreeId"]==layer]
+        attribution="matching-explicit-layer-tree"
+    else:
+        presentation_events=all_presentation_events
+        attribution="renderer-process-only"
+    presentation=sorted(set(e["ts"] for e in presentation_events))
     if not presentation:
         raise ValueError("No browser presentation events; this trace cannot establish presented-frame rate")
     frame_kinds=("BeginFrame","DrawFrame","DroppedFrame")
@@ -83,6 +110,13 @@ def parse_trace(events, phases=PHASES, primary_phase='move'):
                                      if e.get("tid")==tid and e["name"] in {"FunctionCall","Commit"}),start,stop)
         results[phase]={
           "presentation":phase_present,
+          # Browser events are attributed to the marked renderer process;
+          # do not imply per-surface or physical panel scanout identification.
+          "presentation_attribution":{"renderer_pid":pid,"renderer_main_tid":tid,
+              "draw_layer_tree_counts":dict(trees),"attribution":attribution,
+              "excluded_events":sum(start<=e["ts"]<stop for e in all_presentation_events)-sum(start<=e["ts"]<stop for e in presentation_events),
+              "event_count":sum(start<=e["ts"]<stop for e in presentation_events),
+              "unique_ticks":phase_present["frames"]},
           "compositor_events":{k:sum(start<=t<stop for t in v) for k,v in frame_events.items()},
           "input_next_presentation_proxy":{"samples":len(phase_inputs),"p95_ms":percentile(phase_inputs,.95)},
           # The renderer main-thread trace busy-time estimate is a union,

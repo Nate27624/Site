@@ -7,18 +7,23 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
 import assert from 'node:assert/strict';
+import {runMotion} from './world_motion_schedule.mjs';
 const url=new URL(process.argv[2]);
 assert.equal(url.hostname,'127.0.0.1');
 const out=process.argv[3]??'world-ten-tabs.json';
 const profile=mkdtempSync(join(tmpdir(),'realm-tabs-'));
+const dims=(process.env.REALM_VIEWPORT??'1536,791,2.5').split(',').map(Number);
+assert(dims.length===3&&dims.every(x=>Number.isFinite(x)&&x>0));
+const [width,height,deviceScaleFactor]=dims;
+const unit=Math.min((width-2*Math.min(26,Math.max(8,width*.012)))/1344,height/862);
 const executable=process.env.REALM_CHROME_PATH??(process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':process.platform==='win32'?join(process.env.PROGRAMFILES,'Google/Chrome/Application/chrome.exe'):'/usr/bin/chromium');
-const args=['--no-first-run','--no-default-browser-check','--disable-search-engine-choice-screen','--remote-debugging-port=0','--user-data-dir='+profile,'--window-size=1536,900','about:blank'];
+const args=['--no-first-run','--no-default-browser-check','--disable-search-engine-choice-screen','--remote-debugging-port=0','--user-data-dir='+profile,'--window-size='+width+','+(height+109),'about:blank'];
 if(process.env.LAB_HEADLESS==='1')args.unshift('--headless=new');
 if(process.env.LAB_NO_SANDBOX==='1')args.unshift('--no-sandbox');
 const browser=spawn(executable,args,{stdio:['ignore','ignore','inherit']});
 let browserError;
 browser.on('error',e=>browserError=e);
-const report={host:process.platform,physicalDeviceVerified:false,headless:process.env.LAB_HEADLESS==='1',passes:false};
+const report={host:process.platform,physicalDeviceVerified:false,headless:process.env.LAB_HEADLESS==='1',passes:false,viewport:dims};
 let ws;
 try{
  let port,path;
@@ -44,13 +49,13 @@ try{
  const evalPage=async(t,expression)=>(await send('Runtime.evaluate',{expression,returnByValue:true},t.sessionId)).result.value;
  async function state(t,heap=false){
    const s=await evalPage(t,`(()=>{const c=document.querySelector('canvas'),w=window.world;return {hidden:document.hidden,boot:c?.dataset.boot??null,ready:!!c?.hasAttribute('data-ready'),canvases:document.querySelectorAll('canvas').length,backing:c?c.width*c.height:0,frames:w?.frames??0,clock:w?.time??0,parked:w?.parked??false,hits:w?.hits??0,lights:w?.lights??0,moves:w?.moves??0,dimensions:[innerWidth,innerHeight,devicePixelRatio]}})()`);
-   if(heap)s.heap=await send('Runtime.getHeapUsage',{},t.sessionId);
+   if(heap){assert.deepEqual(s.dimensions,dims);s.heap=await send('Runtime.getHeapUsage',{},t.sessionId);}
    return s;
  }
  async function create(background){
    const {targetId}=await send('Target.createTarget',{url:'about:blank',background,newWindow:false});
    const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
-   await send('Emulation.setDeviceMetricsOverride',{width:1536,height:791,deviceScaleFactor:2.5,mobile:false},sessionId);
+   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor,mobile:false},sessionId);
    return {targetId,sessionId};
  }
  async function activate(t){await send('Target.activateTarget',{targetId:t.targetId})}
@@ -70,13 +75,12 @@ try{
  async function phase(t,moving){
     const name=moving?'move':'idle';
     if(traceEnabled)await evalPage(t,`performance.mark('realm-accept-${name}-start')`);
-    const before=await state(t);const start=performance.now();let n=0;
-    while(performance.now()-start<5000){
-      if(moving){const k=(performance.now()-start)/5000*2*Math.PI;await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:770+480*Math.sin(k),y:400+220*Math.cos(k)},t.sessionId);n++;}
-      await sleep(moving?Math.max(0,start+n*1000/60-performance.now()):100);
-    }
+    const before=await state(t);const start=performance.now();let workload={scheduled:0,sent:0,skipped:0,maxDispatchDelayMs:0};
+    if(moving){
+      workload=await runMotion(k=>send('Input.dispatchMouseEvent',{type:'mouseMoved',x:process.env.REALM_VIEWPORT?width/2+520*unit*Math.sin(k):770+480*Math.sin(k),y:process.env.REALM_VIEWPORT?height/2+240*unit*Math.cos(k):400+220*Math.cos(k)},t.sessionId));
+    }else while(performance.now()-start<5000)await sleep(100);
     if(traceEnabled)await evalPage(t,`performance.mark('realm-accept-${name}-stop')`);
-    const after=await state(t);return {callbackFPS:1000*(after.frames-before.frames)/(performance.now()-start),trustedMoves:after.moves-before.moves,sent:n};
+    const after=await state(t);return {callbackFPS:1000*(after.frames-before.frames)/(performance.now()-start),trustedMoves:after.moves-before.moves,...workload};
  }
  async function phasePair(t,label){
     if(!traceEnabled)return {idle:await phase(t,false),moving:await phase(t,true)};
@@ -110,7 +114,7 @@ try{
  await activate(first);await waitFor(()=>visibility(0),'return foreground');
  await waitFor(async()=>{const s=await state(first);return s.ready&&s.backing>1},'resume backing');
  report.loaded=await Promise.all(tabs.map(t=>state(t,true)));
- assert(report.loaded.slice(1).every(s=>s.parked&&s.backing===1&&s.ready));
+ assert(report.loaded.slice(1).every(s=>s.parked&&s.backing===1&&s.frames>2));
  report.loadedPacing=await phasePair(first,'warm');
  report.after=await Promise.all(tabs.map(t=>state(t,true)));
  for(let i=1;i<tabs.length;i++){

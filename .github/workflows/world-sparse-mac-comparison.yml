@@ -1,0 +1,87 @@
+name: Mac single-tab sparse stage versus published routes
+on:
+  push:
+    branches: [performance/world-sparse-mac-comparison]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52542559361
+          name: realm-preview-dry-run-package-1
+          github-token: ${{ github.token }}
+          path: _package
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52570066317
+          name: world-sparse-plate-stage-1
+          github-token: ${{ github.token }}
+          path: _sparse
+      - run: |
+          set -eo pipefail
+          mkdir -p _results
+          python - <<'PY'
+          import shutil,json,hashlib
+          from pathlib import Path
+          root=Path('_package/_site')
+          manifest=json.loads(Path('_package/_results/staged-manifest.json').read_text())['stagedManifest']
+          actual={p.relative_to(root).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+          assert actual == manifest and len(actual)==1932
+          assert all((root/p).is_file() for p in ('test/index.html','static/index.html','realm/test/index.html'))
+          shutil.copytree(root,'_site')
+          sparse=Path('_sparse')
+          for line in (sparse/'stage.sha256').read_text().splitlines():
+              h,f=line.split('  ',1)
+              assert hashlib.sha256((sparse/f).read_bytes()).hexdigest()==h,f
+          shutil.copytree(sparse/'stage','_site/realm-sparse')
+          assert Path('_site/realm-sparse/test/index.html').is_file()
+          PY
+          python -m http.server 8765 --bind 127.0.0.1 --directory _site > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(40):
+              try:urllib.request.urlopen('http://127.0.0.1:8765/test/',timeout=2).close();break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError('server not ready')
+          PY
+          for label in test-1 static-1 world-1 world-2 static-2 test-2; do
+            kind=${label%%-*};route="$kind/"
+            if [ "$kind" = world ]; then route="realm-sparse/test/"; fi
+            mkdir -p "_results/$label"
+            if [ "${{ runner.os }}" = Linux ]; then
+              REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 xvfb-run -a node tools/world_public_comparison.mjs "http://127.0.0.1:8765/$route" "_results/$label/route.json" "$kind"
+            else
+              REALM_CHROME_PATH='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' node tools/world_public_comparison.mjs "http://127.0.0.1:8765/$route" "_results/$label/route.json" "$kind"
+            fi
+          done
+          python tools/world_public_comparison_summary.py _results _results/summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-sparse-mac-comparison-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error

@@ -13,7 +13,7 @@ import platform
 ROOT=Path(__file__).resolve().parents[1]
 SMOKE={"test_startup_layers.py","test_layered_home.py","test_daily_dive_pointer.py",
        "test_mobile_render_density.py","test_waterfall_flow.py","test_production_build.py"}
-PYTHON_UNITS={"test_waterfall_manifest_paths.py","test_renderer_acceptance_metrics.py","test_renderer_touch_gate.py","test_deck_bake_integrity.py","test_grade_device.py","test_prepared_cutout_integrity.py","test_world_painter_slots.py"}
+PYTHON_UNITS={"test_waterfall_manifest_paths.py","test_renderer_acceptance_metrics.py","test_renderer_touch_gate.py","test_deck_bake_integrity.py","test_grade_device.py","test_prepared_cutout_integrity.py","test_world_painter_slots.py","test_world_release_gate.py"}
 STAGED_ONLY={"test_cross_device_smoke.py"}
 RELEASE={'test_daily_dive.py','test_daily_dive_recede.py','test_cat_right_depth.py','test_lounge_cups_cat.py','test_pond_feeding.py','test_pond_frog.py','test_pond_turtle.py','test_printer_lifecycle.py','test_greenhouse_exit.py','test_kitchen_stools.py','test_waterfall_flow.py'}
 LEGACY={"test_browser.py","test_art_lab.py","test_authored_lounge.py","test_sprite_review.py",
@@ -37,7 +37,7 @@ def fingerprint():
     paths=set(json.loads((ROOT/"tools/runtime-files.json").read_text()))
     # Unlisted new runtime sources are an integrity failure, not an excuse
     # to continue a stale validation report from a different source graph.
-    paths.update(str(p.relative_to(ROOT)) for p in (ROOT/"src").rglob("*") if p.is_file())
+    paths.update(str(p.relative_to(ROOT)) for directory in ("src", "labs/world") for p in (ROOT/directory).rglob("*") if p.is_file())
     paths.update(str(p.relative_to(ROOT)) for directory in ("tests","tools") for p in (ROOT/directory).iterdir() if p.is_file())
     paths.update(str(p.relative_to(ROOT)) for p in (ROOT/"tools/device_preview").glob("*") if p.is_file())
     paths.update(("package.json","package-lock.json","requirements-dev.txt",".github/workflows/homepage-test.yml",".github/workflows/pages.yml","assets/layered/kitchen-rig-owner.provenance.json","assets/layered/kitchen-rig-atlas.provenance.json","assets/layered/prepared-furniture/provenance.json"))

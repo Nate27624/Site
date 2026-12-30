@@ -7,7 +7,7 @@ import {setTimeout as sleep} from 'node:timers/promises';
 const animalFixture=!!process.env.WORLD_ANIMAL_FIXTURE;
 const pondFixture=!!process.env.WORLD_POND_FIXTURE||animalFixture;
 const draws=[],commands=[],raf=new Map();let contexts=0,fetches=0,images=0,seq=0;
-const ctx=new Proxy({globalAlpha:1},{
+const ctx=new Proxy({globalAlpha:1,isContextLost:()=>false},{
  get:(target,key)=>target[key]??(key==='createRadialGradient'||key==='createLinearGradient'?()=>({addColorStop(){}}):key==='isPointInPath'?()=>true:key==='drawImage'?(...a)=>draws.push(a):(...a)=>commands.push([key,...a])),
  set:(target,key,value)=>(target[key]=value,true),
 });
@@ -71,10 +71,11 @@ assert.equal(canvas.dataset.boot,'deferred');
 assert.equal(contexts,0);assert.equal(fetches,0);assert.equal(images,0);assert.equal(raf.size,0);
 doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
 await load;
-assert.equal(canvas.dataset.boot,'ready');assert.equal(contexts,1);assert.equal(fetches,pondFixture?4:2);
+assert.equal(canvas.dataset.boot,'rendering');assert(!('ready' in canvas.dataset));assert.equal(contexts,1);assert.equal(fetches,pondFixture?4:2);
 assert.equal(raf.size,1);assert(canvas.width*canvas.height<=2100000);
 const renderOne=()=>{const [id,fn]=raf.entries().next().value;raf.delete(id);fn(performance.now()+16);assert.equal(raf.size,1);};
 canvas.onpointermove({clientX:770,clientY:400,isTrusted:true});renderOne();
+assert.equal(canvas.dataset.boot,'ready');assert('ready' in canvas.dataset);
 canvas.onpointermove({clientX:800,clientY:422,isTrusted:true});renderOne();
 assert(draws.some(x=>x[0]?.url==='player-headings.webp'&&x.length===9));
 if(process.env.WORLD_SLOT_FIXTURE||pondFixture){
@@ -106,7 +107,7 @@ const before={frames:world.frames,time:world.time,moves:world.moves};
 const pondBefore=pondFixture?world.pondState():null;
 const animalBefore=animalFixture?world.animalState():null;
 doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));
-assert.equal(canvas.width*canvas.height,1);assert.equal(world.backingPixels,1);assert(world.parked);assert.equal(raf.size,0);
+assert.equal(canvas.width*canvas.height,1);assert.equal(world.backingPixels,1);assert(world.parked);assert(!('ready' in canvas.dataset));assert.equal(raf.size,0);
 events.dispatchEvent(new Event('resize'));
 assert.equal(canvas.width*canvas.height,1);assert.equal(raf.size,0);
 assert.deepEqual({frames:world.frames,time:world.time,moves:world.moves},before);
@@ -114,5 +115,5 @@ if(pondFixture)assert.deepEqual(world.pondState(),pondBefore);
 if(animalFixture)assert.deepEqual(world.animalState(),animalBefore);
 doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
 assert(!world.parked);assert(world.backingPixels>1&&world.backingPixels<=2100000);
-assert.equal(raf.size,1);renderOne();assert.equal(world.frames,before.frames+1);assert.equal(world.moves,before.moves);assert.equal(contexts,1);
+assert.equal(raf.size,1);assert(!('ready' in canvas.dataset));renderOne();assert('ready' in canvas.dataset);assert.equal(world.frames,before.frames+1);assert.equal(world.moves,before.moves);assert.equal(contexts,1);
 console.log('Actual entry mock: hidden boot defers all assets, one context/RAF, atlas draw, releases/restores backing, retains state. PASS');

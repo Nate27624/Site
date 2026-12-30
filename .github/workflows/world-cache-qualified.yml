@@ -225,6 +225,9 @@ jobs:
             fi
             python tools/world_presented_gate.py "_results/$label/ten-tabs.json" "_results/$label/presentation.json" > "_results/$label/gate.log" || true
           done
+          # Deliberately collect all trial artifacts above, then fail closed.
+          # A baseline may miss absolute targets; every candidate must strict-pass.
+          python tools/world_require_presented.py _results _results/release-gate.json --candidate merged --baseline original
           python -m pip install -r requirements-dev.txt
           python -m playwright install chrome
           python tools/world_startup_paired.py _original/stage _merged/stage _results/startup.json

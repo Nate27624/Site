@@ -1,3 +1,4 @@
+import {createDepthPainter,prepareDepthOcclusion} from "./depth-occlusion.js";
 import {createKitchenActors,kitchenActorIds,kitchenPanIds,panMotionBounds,paintKitchenActor} from "./kitchen-actors.js";
 import {drawTrimmed} from "./trimmed-atlas.js";
 import {plateSubrects,dirtyIntersects} from "./plate-subrect.js";
@@ -50,13 +51,21 @@ await waitUntilVisible(document);
 canvas.dataset.boot = "loading";
 const ctx = canvas.getContext("2d", { alpha: false });
 const viewportPlates=createViewportPlateCache({enabled:!params.has("no-cache-plates")});
-const json = async (url) => (await fetch(url)).json();
+const json = async (url) => { const response = await fetch(url); if (response.ok === false) throw Error("Missing world asset: " + url); return response.json(); };
 const asset = "../assets/layered/"; // Relative to the staged /test/ entry, including repository subpaths.
 const [map, branches] = await Promise.all([
   json("world.json"),
   json(asset + "blossom-motion.json"),
 ]);
 const painter = painterSlots(map);
+// The staged manifest/boxes are immutable in authored world coordinates.
+// Resolve the recurring effects once, not on every animation frame.
+const recurringDamage = migratedEffectBounds(map);
+const depthAssets=map.depthOcclusion&&!params.has("no-extra-depth")?
+ fetch("world-depth-alpha.bin").then(async response=>{
+  if(!response.ok)throw Error("Missing authored depth alpha");
+  return new Uint8Array(await response.arrayBuffer());
+ }):null;
 const sprites = {},
   rects = {};
 const paths = {
@@ -110,15 +119,31 @@ for (const [name, l, t, r, b] of map.layers) {
   paths[name] = name + ".webp";
   rects[name] = [l / 1.5 - 28, t / 1.5 - 53, (r - l) / 1.5, (b - t) / 1.5];
 }
-await Promise.all(
-  Object.entries(paths).map(async ([name, url]) => {
+// Preserve unconstrained foreground decode throughput measured on the existing
+// baseline. If hidden before requests are admitted, wait for foreground.
+async function bootVisible() {
+  while (document.hidden) {
+    canvas.dataset.boot = "deferred";
+    await waitUntilVisible(document);
+  }
+  canvas.dataset.boot = "loading";
+}
+const decodeImages = async () => {
+  await bootVisible();
+  return Promise.all(Object.entries(paths).map(async ([name, url]) => {
     const image = new Image();
     image.src = url;
     await image.decode();
     sprites[name] = image;
-  }),
-);
+  }));
+};
+await Promise.all([
+  cityMask, scopeMask, orreryMask, deskMask, printerMask, mailMask,
+  mediaMask, catMask, pondAssets, depthAssets, decodeImages(),
+]);
+await bootVisible();
 if(map.playerCompact){for(const k of ["headings","seated"])sprites[k]={atlas:sprites.playerCompact,compactEntries:map.playerCompact.entries[k]};}
+const depthPainter=depthAssets?createDepthPainter(prepareDepthOcclusion(map.depthOcclusion,await depthAssets)):null;
 let pond=null,pondPainter=null,pondPoses=null,flightDirty=null,priorFlightDirty=null;
 if(pondAssets){
   const [meta,mask]=await pondAssets;
@@ -149,6 +174,7 @@ const stats = (window.world = {
   backingPixels: canvas.width*canvas.height,
   pixels: [...new Set(Object.values(sprites).map(i=>i.atlas??i))].reduce((n,i)=>n+i.width*i.height,0),
 });
+if(depthPainter)stats.depthOcclusion=depthPainter.snapshot;
 if(pond)stats.pondState=()=>pond.snapshot(stats.time);
 if(animals)stats.animalState=()=>structuredClone(actorState);
 if(cat)stats.catState=()=>structuredClone(petPose);
@@ -254,16 +280,20 @@ const frameQueue=createWorldFrameQueue();
 let ui=null,menuOpen=false,lastMouse=null,catButton=null,mailOpen=false,priorMailActive=false;
 const mailbox=mailMask?createWorldMailbox(ctx,map,sprites,Object.fromEntries(await mailMask),reducedMotion,{fixed,clock:()=>clock.time,open:()=>{mailOpen=true;desk?.detach(clock.time);library.setBookPointer(-1,-1);mugs?.stop();cat?.leave();keys.clear();},close:()=>{mailOpen=false;}}):null;
 if(mailbox)stats.mailboxState=mailbox.snapshot;
+let layoutKey;
 function resize() {
-  if(document.hidden)return;
+  if (document.hidden) return false;
+  const density = Math.min(devicePixelRatio,
+    Math.sqrt(2100000 / Math.max(1, innerWidth * innerHeight)));
+  const width = Math.max(1, Math.floor(innerWidth * density));
+  const height = Math.max(1, Math.floor(innerHeight * density));
+  const key = [innerWidth, innerHeight, width, height].join("/");
+  if (layoutKey === key && canvas.width === width && canvas.height === height) return false;
+  layoutKey = key;
   viewportPlates.reset();
-  const density = Math.min(
-    devicePixelRatio,
-    Math.sqrt(2100000 / (innerWidth * innerHeight)),
-  );
-  canvas.width = Math.floor(innerWidth * density);
-  canvas.height = Math.floor(innerHeight * density);
-  stats.backingPixels=canvas.width*canvas.height;
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+  stats.backingPixels = width * height;
   unit = Math.min(
     (innerWidth - 2 * Math.min(26, Math.max(8, innerWidth * 0.012))) / 1344,
     innerHeight / 862,
@@ -286,6 +316,7 @@ function resize() {
     const [x,y,w,h]=map.boxes.cat;
     Object.assign(catButton.style,{left:(left+x*unit)+"px",top:(top+y*unit)+"px",width:w*unit+"px",height:h*unit+"px"});
   }
+  return true;
 }
 function pointer(e) {
   if(menuOpen||mailOpen)return;
@@ -552,6 +583,7 @@ function render(t, dt) {
     angles:SHELF_IDS.map(id=>library.shelves.get(id).rows.map(row=>row.angles.slice()))};
   const bagDamage=map.loungeSeats&&(bagScale.some(v=>v!==1)||prevBag.some(v=>v!==1))?map.boxes.beanbag:null;
   const visiblePlayer=deskPose?.point??sipPose?.point??petPose?.point??player;
+  if(deskPose||sipPose||petPose||menuOpen||!player||legacyFlight)depthPainter?.reset();
   stats.depth = visiblePlayer ? behind(visiblePlayer) : "front";
   const hand=petGeometry(petPose,map.boxes.cat,reducedMotion.matches);
   if(animals){
@@ -581,7 +613,7 @@ function render(t, dt) {
     for (const [x, y, w, h] of [
       // Native painters are clipped to these exact authored supports.
       ...flowerDamage,flow,map.boxes["reading-lamp"],
-      ...migratedEffectBounds(map),
+      ...recurringDamage,
       ...(map.exterior&&cityTime!==priorCity?[map.boxes["sky-city"]]:[]),
       ...(map.exterior&&windTime!==priorWind?[windmillMotionBounds(priorWind<0?windTime:priorWind,windTime,map.boxes.windmill)]:[]),
       ...(map.telescope&&scopeTime!==priorScope?[scopeMotionBounds([priorScope<0?scopeTime:priorScope,priorScopeAge],[scopeTime,scopeAge],map.boxes["brass-scope"])]:[]),
@@ -626,7 +658,11 @@ function render(t, dt) {
       paintWiiProps(ctx,petPose,t,reducedMotion.matches);
       ctx.restore();
     }else if(legacyFlight)ctx.drawImage(sprites.player, player[0] - 17, player[1] - 36, 38, 44.667);
-    else drawHeading(ctx,sprites.headings,player,heading.angle,t,!reducedMotion.matches);
+    else {
+      const paint=g=>drawHeading(g,sprites.headings,player,heading.angle,t,!reducedMotion.matches);
+      if(depthPainter?.draw(ctx,player,{scaleX:sx*unit,scaleY:sy*unit,offsetX:sx*left,offsetY:sy*top,unit,skipDesk:desk?.active,skipBag:bagScale.some(v=>v!==1)},paint))stats.draws++;
+      else paint(ctx);
+    }
     stats.draws++;
   };
   const avatar = (band) => {
@@ -634,10 +670,11 @@ function render(t, dt) {
   };
   stats.plateSourcePixels=0;stats.plateFullPixels=0;stats.plateDraws=0;stats.skippedPureEffects=0;stats.cacheDraws=0;stats.cacheSourcePixels=0;stats.sparsePlates=0;
   const cropped=dirtyWorld&&!params.has("no-crop");
+  let cacheTouched=false;
   const plate=(image,rect,support)=>{
     const w=image.naturalWidth,h=image.naturalHeight;stats.plateFullPixels+=w*h;
     const cached=viewportPlates.draw(ctx,image,rect,[sx*unit,sy*unit,sx*left,sy*top],[canvas.width,canvas.height],cropped?dirtyWorld:null,support);
-    if(cached){if(cached.sparse)stats.sparsePlates++;stats.cacheDraws+=cached.draws;stats.cacheSourcePixels+=cached.sourcePixels;stats.plateDraws+=cached.draws;stats.draws+=cached.draws;stats.cachedPlates=viewportPlates.snapshot();return;}
+    if(cached){if(cached.sparse)stats.sparsePlates++;stats.cacheDraws+=cached.draws;stats.cacheSourcePixels+=cached.sourcePixels;stats.plateDraws+=cached.draws;stats.draws+=cached.draws;cacheTouched=true;return;}
     const crops=plateSubrects(rect,w,h,cropped?dirtyWorld:null);
     for(const crop of crops){
       if(crop.full)ctx.drawImage(image,...rect);else ctx.drawImage(image,...crop.source,...crop.dest);
@@ -762,6 +799,9 @@ function render(t, dt) {
   avatar("front");
   if(deskPose?.occlude){drawPlayer();paintDesk("front");}
   ctx.restore();
+  // A frame is synchronous; one final cache snapshot is identical to the
+  // last per-plate snapshot without allocating intermediate diagnostic objects.
+  if(cacheTouched)stats.cachedPlates=viewportPlates.snapshot();
   priorPetalFrame=petalFrame;
   previous = player;
   previousPet=petPose?{point:petPose.point,kind:petPose.kind,seatPoint:petPose.seatPoint,wii:!!petPose.wii}:null;
@@ -777,36 +817,79 @@ function render(t, dt) {
   stats.frames++;
   full = false;
 }
+let drawingFailed = false;
+function unready(state) {
+  delete canvas.dataset.ready;
+  canvas.dataset.boot = state;
+}
+function drawingError(error) {
+  drawingFailed = true;
+  cancelAnimationFrame(raf);
+  unready("failed");
+  canvas.dispatchEvent(new CustomEvent("world-failure", {detail: error}));
+}
+function present(t, dt) {
+  render(t, dt);
+  if (!document.hidden && !ctx.isContextLost?.() && canvas.dataset.boot !== "ready") {
+    canvas.dataset.boot = "ready";
+    canvas.dataset.ready = "";
+  }
+}
 function tick(ms) {
-  const prev = clock.time,
-    t = clock.advance(ms, false);
-  frameQueue.flush(ms);
-  render(t, t - prev);
-  raf = requestAnimationFrame(tick);
+  if (document.hidden || drawingFailed || ctx.isContextLost?.()) return;
+  try {
+    const prev = clock.time, t = clock.advance(ms, false);
+    frameQueue.flush(ms);
+    present(t, t - prev);
+    raf = requestAnimationFrame(tick);
+  } catch (error) {
+    drawingError(error);
+  }
 }
 function start() {
+  if (drawingFailed) return;
   cancelAnimationFrame(raf);
   if (document.hidden) {
-    if(!stats.parked)stats.suspends++;
-    stats.parked=true;
-    // Release the large presentation backing, retaining decoded artwork and game state.
-    viewportPlates.reset();stats.cachedPlates=viewportPlates.snapshot();
-    canvas.width=canvas.height=1;
-    stats.backingPixels=1;
+    if (stats.parked) return;
+    stats.suspends++;
+    stats.parked = true;
+    unready("parked");
+    viewportPlates.reset();
+    stats.cachedPlates = viewportPlates.snapshot();
+    depthPainter?.release();
+    if (canvas.width !== 1) canvas.width = 1;
+    if (canvas.height !== 1) canvas.height = 1;
+    layoutKey = null;
+    stats.backingPixels = 1;
     keys.clear();
     return;
   }
-  if(stats.parked||canvas.width<=1){stats.parked=false;resize();}
-  clock.resetLast(performance.now());
-  full = true;
-  if (fixed) render(0, 0);
-  else raf = requestAnimationFrame(tick);
+  try {
+    stats.parked = false;
+    resize();
+    unready("rendering");
+    clock.resetLast(performance.now());
+    full = true;
+    if (fixed) present(0, 0);
+    else raf = requestAnimationFrame(tick);
+  } catch (error) {
+    drawingError(error);
+  }
 }
 addEventListener("resize", () => {
-  resize();
-  start();
+  if (drawingFailed || document.hidden) return;
+  try {
+    if (resize()) start();
+  } catch (error) {
+    drawingError(error);
+  }
 });
 document.addEventListener("visibilitychange", start);
+canvas.addEventListener("contextlost", () => {
+  if (drawingFailed || stats.parked) return;
+  cancelAnimationFrame(raf);
+  unready("restoring");
+});
 canvas.addEventListener("contextrestored", start);
 if (fixed)
   stats.pose = (point, t = 0, angle = -Math.PI*.75) => {
@@ -835,10 +918,10 @@ if(!fixed){
  const add=(label,fn)=>{const b=document.createElement("button");b.type="button";b.className="world-cat-action";b.setAttribute("aria-label",label);b.addEventListener("click",fn);document.body.append(b);return b;};
  if(kitchenActors){kitchenButtons.push(["kitchen-fridge",add("Open or close the refrigerator",()=>kitchenActors.toggle(clock.time,reducedMotion.matches))]);
   for(const [i,id]of kitchenPanIds.entries())kitchenButtons.push([id,add("Swing hanging pan "+(i+1),()=>kitchenActors.swing(i,clock.time))]);}
- if(cityHit)cityButton=add("Nudge the floating citadel",bumpCity);if(scopeHit)scopeButton=add("Focus the brass telescope",focusScope);resize();
+ if(cityHit)cityButton=add("Nudge the floating citadel",bumpCity);if(scopeHit)scopeButton=add("Focus the brass telescope",focusScope);
 }
 if(orrery&&!fixed){
-  orreryButton=document.createElement("button");orreryButton.type="button";orreryButton.className="world-cat-action";orreryButton.setAttribute("aria-label","Turn the celestial orrery");orreryButton.addEventListener("click",turnOrrery);document.body.append(orreryButton);resize();
+  orreryButton=document.createElement("button");orreryButton.type="button";orreryButton.className="world-cat-action";orreryButton.setAttribute("aria-label","Turn the celestial orrery");orreryButton.addEventListener("click",turnOrrery);document.body.append(orreryButton);
 }
 if(journal&&!fixed){journalButton=document.createElement("button");journalButton.type="button";journalButton.className="world-cat-action";
  journalButton.setAttribute("aria-label","Turn the journal pages");journalButton.addEventListener("click",turnJournal);document.body.append(journalButton);}
@@ -857,5 +940,3 @@ if(map.ui&&!fixed){
   stats.menuOpen=false;
 }
 start();
-canvas.dataset.boot = "ready";
-canvas.dataset.ready = "";
