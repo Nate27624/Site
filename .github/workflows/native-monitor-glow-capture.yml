@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -30,17 +30,19 @@ jobs:
       - name: Verify exact base, original capture and no runtime edits
         run: |
           set -eo pipefail
-          test "$(git rev-parse HEAD^)" = e236d8910f7add1a567873c7519e1761fbb806e1
+          test "$(git rev-parse HEAD^)" = 43b2eb8db38e7730a69959237068c7886a17e388
+          test "$(git rev-parse HEAD^^)" = e236d8910f7add1a567873c7519e1761fbb806e1
+          test "$(git rev-parse HEAD~2^{tree})" = 919496a976ed0d452bb9043b027eff63c7d886e6
           test "$(git rev-parse e236d8910f7add1a567873c7519e1761fbb806e1^{tree})" = 919496a976ed0d452bb9043b027eff63c7d886e6
           test "$(git -C reference rev-parse HEAD)" = 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
           test "$(git hash-object tools/world_bake.py)" = 9da907959aa2b3936bf596255e3182e8d9827b33
           test "$(git hash-object tools/capture-monitor-glow.py)" = 5e51e8643be166981b02ce9574343a7358280c00
-          test "$(git hash-object tools/capture-monitor-glow-tail.inc)" = 73d2e58dfb72e38f9ccb3fe370f0b640cea74533
+          test "$(git hash-object tools/capture-monitor-glow-tail.inc)" = 367f1595359f1049f61a98ba3ca8a851cc57d235
           python - <<'PY'
           import subprocess,ast
           from pathlib import Path
           actual=set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines())
-          assert actual=={"tools/capture-monitor-glow.py","tools/capture-monitor-glow-tail.inc",".github/workflows/native-monitor-glow-capture.yml"},actual
+          assert actual=={"tools/capture-monitor-glow-tail.inc",".github/workflows/native-monitor-glow-capture.yml"},actual
           ast.parse(Path("tools/capture-monitor-glow.py").read_text())
           ast.parse("with True:\n"+Path("tools/capture-monitor-glow-tail.inc").read_text())
           PY

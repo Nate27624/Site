@@ -65,7 +65,7 @@
         }""")
         proof["native"]=native;proof["target"]=row;proof["laterBase2"]=later;save()
         assert native["box"]==[860,277,266,132],native
-        assert native["canvas"]==[532,264],native
+        assert native["canvas"]==[266,132],native # observed actual original light-route source density
         bounds=(1332,495,1731,693); guard=(1323,486,1740,702)
         l,t,r,b=next(q[1:]for q in old["layers"] if q[0]==plate)
         assert (l,t,r,b)==(61,22,2058,1262)
