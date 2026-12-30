@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -32,7 +32,8 @@ jobs:
           import hashlib,json,pathlib,subprocess,zipfile
           parent="09d73b57fdf57cc4785958e8523c56c0922645bf"
           git=lambda *args:subprocess.check_output(["git",*args],text=True).strip()
-          assert git("rev-parse","HEAD^")==parent
+          subprocess.run(["git","merge-base","--is-ancestor",parent,"HEAD"],check=True)
+          assert git("rev-parse","HEAD:tools/world_mailbox_layout_ablation.py")=="3343d86d4b87d2ee7ddbf2eeb66c101417256979"
           assert set(git("diff","--name-only",parent,"HEAD").splitlines())=={".github/workflows/mailbox-layout-ablation.yml","tools/world_mailbox_layout_ablation.py"}
           raw=pathlib.Path("_integrated.zip")
           assert hashlib.sha256(raw.read_bytes()).hexdigest()=="de7d4c966b73c767134650c29f540812aa8db0546f61721c1c2ef70805605f02"
