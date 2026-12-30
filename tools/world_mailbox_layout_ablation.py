@@ -232,9 +232,13 @@ with tempfile.TemporaryDirectory(prefix="mail-layout-ab-") as d:
                             page.mouse.click(*point(*hit))
                             dialog=page.get_by_role("dialog");expect(dialog).to_be_visible()
                             assert page.evaluate("world.mailboxState().open")
-                            focus.append(focus_state(page));assert focus[-1]["inner"]=="write",focus
                             page.wait_for_function("r=>__mailColdProbe.following.filter(x=>x.round===r).length===31",arg=round_name,polling=50,timeout=7000)
                             page.wait_for_timeout(100);page.evaluate("__mailColdProbe.disarm()")
+                            # Trusted scene opening dispatches on pointerdown, before subsequent
+                            # mouseup/default focus behavior. Native keyboard-open focuses Write;
+                            # pointer focus can differ. Record it after the timed interval and
+                            # require the variants to match the unmodified control below.
+                            focus.append(focus_state(page))
                             page.get_by_role("button",name="Close mailbox").click();expect(dialog).not_to_be_visible()
                             page.wait_for_function("!world.mailboxState().open&&world.mailboxState().age>=2.5",polling=100,timeout=8000)
                         session.send("Tracing.end")
@@ -299,6 +303,16 @@ for variant in variants:
             durations.append(max(matched) if matched else None)
         vals["pointerEventTiming"]=durations
         report["summary"][variant][round_name]=vals
+report["pointerFocusParity"]=[]
+for trial in range(args.trials):
+    control=next((x for x in report["trials"] if x["trial"]==trial and x["variant"]=="control"),None)
+    if not control:continue
+    for variant in ("contain","focus"):
+        row=next((x for x in report["trials"] if x["trial"]==trial and x["variant"]==variant),None)
+        if not row:continue
+        result={"variant":variant,"trial":trial,"control":control["focus"],"observed":row["focus"],"accepted":row["focus"]==control["focus"]}
+        report["pointerFocusParity"].append(result)
+        if not result["accepted"]:report["failures"].append({"pointerFocusParity":result})
 print(json.dumps(report["summary"],indent=2),flush=True)
 if args.cohort=="visual":
     report["visualParity"]=[]
