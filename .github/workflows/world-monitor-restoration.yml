@@ -1,0 +1,104 @@
+name: Isolated exact monitor restoration
+on:
+  push:
+    branches: [performance/desk-monitor-restoration-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Lock exact e236 stage, rebuild source and check all local tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/artifacts/18269481375/zip" > _e236.zip
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          python tools/world_monitor_stage.py _e236.zip _monitors
+          npm run lint
+          npm run test:unit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: isolated-monitor-stage-${{ github.run_attempt }}
+          path: _monitors/
+          if-no-files-found: error
+  compare:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 55
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: isolated-monitor-stage-${{ github.run_attempt }}
+          path: _monitors
+      - name: Actual browser visual and behavior gate
+        run: |
+          mkdir -p _results
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          cp _monitors/provenance.json _results/
+          python tools/world_monitor_gate.py _monitors _results/monitor-gate.json > _results/monitor-gate.log 2>&1 || echo failed > _results/monitor-gate.failed
+      - name: Matched headed Windows ten-tab long warm comparison
+        env:
+          REALM_TEN_TAB_PROFILE: long-warm
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import shutil
+          from pathlib import Path
+          for arm in ("original","candidate"):
+              shutil.copytree(Path("_monitors")/arm/"stage",Path("_prefix")/arm)
+          PY
+          python -m http.server 8765 --bind 127.0.0.1 --directory _prefix > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(60):
+              try:
+                  urllib.request.urlopen("http://127.0.0.1:8765/original/test/",timeout=2).close()
+                  break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError("Server not ready")
+          PY
+          for label in original-1 candidate-1 candidate-2 original-2; do
+            kind=${label%%-*}
+            mkdir -p "_results/$label"
+            REALM_PRESENTATION_TRACE=1 node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/$kind/test/" "_results/$label/ten-tabs.json" > "_results/$label/browser.log" 2>&1 || echo browser_failed > "_results/$label/browser.failed"
+            python tools/world_presented_gate.py "_results/$label/ten-tabs.json" "_results/$label/presentation.json" --profile long-warm > "_results/$label/gate.log" 2>&1 || echo gate_failed > "_results/$label/gate.failed"
+          done
+          python tools/world_startup_paired.py _monitors/original/stage _monitors/candidate/stage _results/startup.json > _results/startup.log 2>&1 || echo startup_failed > _results/startup.failed
+          python tools/world_require_presented.py _results _results/strict-release-gate.json --candidate candidate --baseline original --trials 2 --profile long-warm || echo strict_failed > _results/strict.failed
+          test ! -e _results/monitor-gate.failed
+          test ! -e _results/startup.failed
+          test ! -e _results/strict.failed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-monitor-hosted-windows-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error

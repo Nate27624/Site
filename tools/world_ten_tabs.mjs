@@ -82,7 +82,7 @@ try{
  report.processSnapshots={initial:await diagnostic('SystemInfo.getProcessInfo')};
  const evalPage=async(t,expression)=>(await send('Runtime.evaluate',{expression,returnByValue:true},t.sessionId)).result.value;
  async function state(t,heap=false){
-   const s=await evalPage(t,`(()=>{const c=document.querySelector('canvas'),w=window.world;return {hidden:document.hidden,boot:c?.dataset.boot??null,ready:!!c?.hasAttribute('data-ready'),canvases:document.querySelectorAll('canvas').length,backing:c?c.width*c.height:0,frames:w?.frames??0,clock:w?.time??0,parked:w?.parked??false,hits:w?.hits??0,lights:w?.lights??0,moves:w?.moves??0,dimensions:[innerWidth,innerHeight,devicePixelRatio],depthProbe:w?.depthProbe??null,depthMask:w?.depthOcclusion?.()??null}})()`);
+   const s=await evalPage(t,`(()=>{const c=document.querySelector('canvas'),w=window.world;return {hidden:document.hidden,boot:c?.dataset.boot??null,ready:!!c?.hasAttribute('data-ready'),canvases:document.querySelectorAll('canvas').length,backing:c?c.width*c.height:0,frames:w?.frames??0,clock:w?.time??0,parked:w?.parked??false,monitor:w?.monitorState?.()??null,hits:w?.hits??0,lights:w?.lights??0,moves:w?.moves??0,dimensions:[innerWidth,innerHeight,devicePixelRatio],depthProbe:w?.depthProbe??null,depthMask:w?.depthOcclusion?.()??null}})()`);
    if(heap){assert.deepEqual(s.dimensions,dims);s.heap=await send('Runtime.getHeapUsage',{},t.sessionId);}
    return s;
  }
@@ -177,6 +177,7 @@ try{
        assert(s.frames>2);
        if(i===foreground)assert(s.ready&&!s.parked&&s.backing>1);
        else assert(s.parked&&s.backing===1);
+       if(s.monitor)assert.equal(s.monitor.surfaces,i===foreground?1:0,"Monitor offscreen scratch must be released while parked");
     }
  }
  function checkUnchanged(before,after,foreground=0){
@@ -184,6 +185,7 @@ try{
     for(let i=0;i<tabs.length;i++)if(i!==foreground){
        assert.equal(before[i].frames,after[i].frames);
        assert.equal(before[i].clock,after[i].clock);
+       assert.equal(before[i].monitor?.revision,after[i].monitor?.revision,"Hidden monitor must not advance");
     }
     assert(after[foreground].frames>before[foreground].frames,'Foreground stopped rendering');
  }
