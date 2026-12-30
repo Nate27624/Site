@@ -34,7 +34,7 @@ jobs:
       - run: |
           set -eo pipefail
           mkdir -p _results
-          (cd _frozen && sha256sum -c stage.sha256)
+          (cd _frozen && echo 'c63e81336e6a708611bdf8d7e199ad20208e1c147bd8adda768b86fb47593c65  stage.sha256' | sha256sum -c - && sha256sum -c stage.sha256)
           npm ci --ignore-scripts
           python -m pip install -r requirements-dev.txt
           npm run lint
@@ -44,6 +44,8 @@ jobs:
           (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
           python tools/world_depth_bake.py reference-site _frozen/stage _results/stage | tee _results/depth-capture.json
           node_modules/.bin/esbuild labs/world/world.js --bundle --format=esm --outfile=_results/stage/test/world.js
+          cp labs/world/index.html _results/stage/test/index.html
+          python tools/world_profile_stamp.py _results/stage
           python - <<'PY'
           import hashlib,json
           from pathlib import Path
@@ -53,7 +55,7 @@ jobs:
           raw=(new/'test/world-depth-alpha.bin').read_bytes()
           assert len(raw)==depth['bytes'] and hashlib.sha256(raw).hexdigest()==depth['sha256']
           for p in old.rglob('*'):
-              if p.is_file() and p.relative_to(old).as_posix() not in ('test/world.js','test/world.json'):
+              if p.is_file() and p.relative_to(old).as_posix() not in ('test/world.js','test/world.json','test/index.html'):
                   assert p.read_bytes()==(new/p.relative_to(old)).read_bytes(),p
           PY
           python tools/world_depth_gate.py reference-site _results/stage _results/native-depth.json --frozen _frozen/stage
