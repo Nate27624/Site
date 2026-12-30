@@ -1,0 +1,65 @@
+name: Exact p2 native CDP lifecycle and export smoke (test only)
+on:
+  push:
+    branches: [performance/p2-telemetry-cdp-smoke-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/p2-telemetry-cdp-smoke-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact parent and test-only source
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          p=json.loads(Path("tools/world_p2_telemetry_cdp_sources.json").read_text())
+          git=lambda *args:subprocess.check_output(["git",*args],text=True).strip()
+          assert git("rev-parse","HEAD^")==p["base"]
+          assert git("rev-parse",p["base"]+"^{tree}")==p["baseTree"]
+          assert set(git("diff","--name-only",p["base"],"HEAD").splitlines())==set(p["gitBlobs"])|{"tools/world_p2_telemetry_cdp_sources.json",".github/workflows/world-p2-telemetry-cdp-smoke.yml"}
+          for path,sha in p["gitBlobs"].items():
+              assert git("rev-parse","HEAD:"+path)==sha,(path,sha)
+          PY
+          node --check tools/world_p2_telemetry_cdp_smoke.mjs
+          python -m py_compile tools/world_p2_telemetry_smoke_stage.py
+      - name: Serve exact frozen p2 stage and actual native CDP 10-tab return/export smoke
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          mkdir -p _smoke
+          gh api "repos/${{ github.repository }}/actions/artifacts/18271350512/zip" > _exact.zip
+          python tools/world_p2_telemetry_smoke_stage.py _exact.zip _served _smoke/provenance.json
+          python -m http.server 8765 --bind 127.0.0.1 --directory _served >_smoke/server.log 2>&1 &
+          server_pid=$!
+          trap 'kill $server_pid || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS 'http://127.0.0.1:8765/Site/p2/test/?measure=1' > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS 'http://127.0.0.1:8765/Site/p2/test/?measure=1' >/dev/null
+          node tools/world_p2_telemetry_cdp_smoke.mjs 'http://127.0.0.1:8765/Site/p2/test/?measure=1' _smoke/report.json >_smoke/browser.log 2>&1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p2-telemetry-cdp-smoke-windows-${{ github.run_attempt }}
+          path: _smoke/
+          if-no-files-found: warn

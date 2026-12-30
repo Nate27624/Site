@@ -1,0 +1,8 @@
+{
+  "base": "2c7b8e6306ad364c2206ffff76cc267fbf556d5c",
+  "baseTree": "08e55aa73e4c04b6795c080ea73f235852a1d5e4",
+  "gitBlobs": {
+    "tools/world_p2_telemetry_cdp_smoke.mjs": "fd1b1e006df0d3d7776b1ac9f13097d68fcaee58",
+    "tools/world_p2_telemetry_smoke_stage.py": "9b0717ca8119e22b95b557de1aea73ec507aa440"
+  }
+}
