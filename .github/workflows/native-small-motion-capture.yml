@@ -1,0 +1,86 @@
+# Proposed for review only. Do not install on main or publish.
+name: Exact localized native rocket and dog backing capture
+on:
+  push:
+    branches: [performance/rocket-dog-native-capture-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/performance/rocket-dog-native-capture-dec30'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact base, original capture and no runtime edits
+        run: |
+          set -eo pipefail
+          test "$(git rev-parse HEAD^)" = e236d8910f7add1a567873c7519e1761fbb806e1
+          test "$(git rev-parse e236d8910f7add1a567873c7519e1761fbb806e1^{tree})" = 919496a976ed0d452bb9043b027eff63c7d886e6
+          test "$(git -C reference rev-parse HEAD)" = 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          test "$(git hash-object tools/world_bake.py)" = 9da907959aa2b3936bf596255e3182e8d9827b33
+          test "$(git hash-object tools/capture-small-motion.py)" = 92fddc941792f0d31d2c866285386804db6d5383
+          test "$(git hash-object tools/capture-small-motion-tail.inc)" = f9ed19bd66b994bd1345cd398b984fde1042854b
+          python - <<'PY'
+          import subprocess,ast
+          from pathlib import Path
+          actual=set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines())
+          assert actual=={"tools/capture-small-motion.py","tools/capture-small-motion-tail.inc",".github/workflows/native-small-motion-capture.yml"},actual
+          ast.parse(Path("tools/capture-small-motion.py").read_text())
+          ast.parse("with True:\n"+Path("tools/capture-small-motion-tail.inc").read_text())
+          PY
+      - name: Build untouched exact native reference and retrieve frozen e236
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          mkdir -p _evidence
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
+          gh api "repos/${{ github.repository }}/actions/artifacts/18269481375/zip" > _e236.zip
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          assert hashlib.sha256(Path("_e236.zip").read_bytes()).hexdigest()=="3a9c3752af1cbe1db3d107c224380a568b7b8ef4bb4eeb446db30cf716f26775"
+          PY
+      - name: Independent local backing captures (strict per target)
+        run: |
+          set +e
+          python -u tools/capture-small-motion.py tools/world_bake.py reference-site _e236.zip _evidence/rocket --targets rocket > _evidence/rocket.log 2>&1
+          r=$?
+          python -u tools/capture-small-motion.py tools/world_bake.py reference-site _e236.zip _evidence/puppy --targets puppy > _evidence/puppy.log 2>&1
+          d=$?
+          set -e
+          ROCKET_RC="$r" PUPPY_RC="$d" python - <<'PY'
+          import os,json
+          from pathlib import Path
+          result={}
+          for name,key in (("rocket","ROCKET_RC"),("puppy","PUPPY_RC")):
+              file=Path("_evidence")/name/"capture-proof.json"
+              proof=json.loads(file.read_text()) if file.is_file() else {}
+              result[name]={"exitCode":int(os.environ[key]),"pass":int(os.environ[key])==0 and proof.get("pass")is True,"error":proof.get("error")}
+          Path("_evidence/strict-result.json").write_text(json.dumps(result,indent=2))
+          assert all(x["pass"]for x in result.values()),result
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: small-motion-native-backing-diagnostic-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
