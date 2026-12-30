@@ -1,0 +1,61 @@
+name: Exact e236 Daily Dive opening diagnostic
+on:
+  push:
+    branches: [performance/daily-dive-diagnostic-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/daily-dive-diagnostic-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 22
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify isolated diagnostic source and fetch immutable artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess
+          p="e236d8910f7add1a567873c7519e1761fbb806e1"
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          assert git("rev-parse","HEAD^")==p
+          assert git("rev-parse",p+"^{tree}")=="919496a976ed0d452bb9043b027eff63c7d886e6"
+          assert set(git("diff","--name-only",p,"HEAD").splitlines())=={".github/workflows/daily-dive-diagnostic.yml","tools/world_daily_dive_diagnostic.py"}
+          PY
+          gh api "repos/${{ github.repository }}/actions/artifacts/18269481375/zip" > _e236.zip
+          python -m py_compile tools/world_daily_dive_diagnostic.py
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chrome
+      - name: Exact and source-marked no-screenshot timing; independent visual cohort
+        run: |
+          set -eo pipefail
+          mkdir -p _results
+          status=0
+          python -u tools/world_daily_dive_diagnostic.py _e236.zip _results > _results/run.log 2>&1 || status=1
+          tail -30 _results/run.log
+          git diff --exit-code
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: daily-dive-diagnostic-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: warn
