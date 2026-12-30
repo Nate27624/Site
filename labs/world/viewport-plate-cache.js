@@ -7,7 +7,7 @@ export function viewportPlateBounds(rect,m,viewport){
   const r=Math.min(vw,Math.ceil((x+w)*sx+tx)+1),b=Math.min(vh,Math.ceil((y+h)*sy+ty)+1);
   return [l,t,Math.max(0,r-l),Math.max(0,b-t)];
 }
-export function createViewportPlateCache({enabled=false,maxPixels=6000000}={}){
+export function createViewportPlateCache({enabled=false,maxPixels=6000000,maxEntryPixels=1200000}={}){
   const entries=new Map();let pixels=0,count=0;
   function reset(){
     for(const entry of entries.values())if(entry)for(const part of entry.parts)part.bitmap.close();
@@ -35,7 +35,8 @@ export function createViewportPlateCache({enabled=false,maxPixels=6000000}={}){
       const area=cuts?.reduce((sum,{source:[,,a,b]})=>sum+a*b,0);
       const pack=area>0 && area*2<=w*h;
       const size=pack?area:w*h;
-      if(pixels+size>maxPixels){entries.set(image,null);return null;}
+      // Experimental admission ceiling: rejected plates use the original-source path.
+      if(size>maxEntryPixels||pixels+size>maxPixels){entries.set(image,null);return null;}
       const scratch=new OffscreenCanvas(w,h),context=scratch.getContext("2d",{alpha:true});
       if(!context)return null;
       context.setTransform(sx,0,0,sy,tx-l,ty-t);
