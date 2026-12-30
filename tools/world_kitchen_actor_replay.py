@@ -5,6 +5,7 @@ from pathlib import Path
 from PIL import Image,ImageChops,ImageStat
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for
+from world_manual_raf import first_manual_frame,wait_manual_queue
 prior,root,out=map(Path,sys.argv[1:4]);m=json.loads((root/'test/world.json').read_text());k=m['kitchenActors']
 s=server_for(root);old=server_for(prior);rows=[]
 try:
@@ -21,8 +22,11 @@ try:
    def setup(server,mode,manual=True):
     q=b.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr)
     q.clock.set_fixed_time(datetime(2026,12,29,1,tzinfo=timezone.utc))
-    if manual:q.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);window.advanceFrames=n=>{stamp??=performance.now()+1000;for(let i=0;i<n;i++){cb(stamp);stamp+=75;}}""")
-    q.goto(f'http://127.0.0.1:{server.server_port}/test/'+mode);q.wait_for_selector('canvas[data-ready]');return q
+    if manual:q.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);window.worldReplayQueued=()=>typeof cb==='function';window.advanceFrames=n=>{stamp??=performance.now()+1000;for(let i=0;i<n;i++){cb(stamp);stamp+=75;}}""")
+    q.goto(f'http://127.0.0.1:{server.server_port}/test/'+mode)
+    if manual:wait_manual_queue(q)
+    else:q.wait_for_selector('canvas[data-ready]')
+    return q
    a=setup(old,'?pose',False);z=setup(s,'?pose',False);ims=[shot(a),shot(z)]
    init=[]
    for id in ['kitchen-fridge',*[f'kitchen-pan-{i}'for i in range(4)]]:
@@ -32,7 +36,7 @@ try:
     assert mean<3,(id,mean)
    a.close();z.close()
    qs=[setup(s,''),setup(s,'?full')];samples=[];errors=[]
-   for q in qs:q.on('pageerror',lambda e:errors.append(str(e)));q.evaluate('advanceFrames(1)')
+   for q in qs:q.on('pageerror',lambda e:errors.append(str(e)));first_manual_frame(q)
    def sample(label,n=1,click=None,move=None):
     states=[];ims=[]
     for q in qs:

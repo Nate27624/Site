@@ -5,6 +5,7 @@ from pathlib import Path
 from PIL import Image,ImageChops,ImageStat
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for
+from world_manual_raf import first_manual_frame
 prior,root,out=map(Path,sys.argv[1:4]);m=json.loads((root/'test/world.json').read_text())
 assert m['mailbox'];assert all(next(r for r in m['captureMembers'] if r['id']=='layered-'+n)['capture']=='live' for n in ['mailbox','mail-door','mail-flag','mail-letter'])
 meta=m['mailMasks']['mailbox'];l,t,w,h=meta['box'];cw,ch=meta['size'];raw=(root/'test/mailbox-hit.bin').read_bytes()
@@ -35,9 +36,9 @@ try:
     q=b.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr)
     q.clock.set_fixed_time(datetime(2026,12,29,1,tzinfo=timezone.utc))
     q.on('pageerror',lambda e:errors.append(str(e)))
-    q.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);
+    q.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);window.worldReplayQueued=()=>typeof cb==='function';
     window.advanceFrames=n=>{stamp??=performance.now()+1000;for(let i=0;i<n;i++){cb(stamp);stamp+=75;}}""")
-    q.goto(url+mode);q.wait_for_selector('canvas[data-ready]');q.evaluate('advanceFrames(1)');pages.append(q)
+    q.goto(url+mode);first_manual_frame(q);pages.append(q)
    def sample(label,n=1):
     images=[]
     for q in pages:

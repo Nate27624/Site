@@ -5,6 +5,7 @@ from pathlib import Path
 from PIL import Image,ImageChops,ImageStat
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for
+from world_manual_raf import first_manual_frame
 from native_device_gate import QUERY,READY
 reference,root,out=map(Path,sys.argv[1:4])
 m=json.loads((root/'test/world.json').read_text())
@@ -41,9 +42,9 @@ try:
     q=b.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr)
     q.clock.set_fixed_time(datetime(2026,12,29,1,tzinfo=timezone.utc))
     q.on('pageerror',lambda e:errors.append(str(e)))
-    q.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);
+    q.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);window.worldReplayQueued=()=>typeof cb==='function';
     window.advanceFrames=n=>{stamp??=performance.now()+1000;for(let i=0;i<n;i++){cb(stamp);stamp+=75;}}""")
-    q.goto(url+mode);q.wait_for_selector('canvas[data-ready]');q.evaluate('advanceFrames(1)');pages.append(q)
+    q.goto(url+mode);first_manual_frame(q);pages.append(q)
    def sample(label,n=1,click=None,power='on'):
     images=[]
     for q in pages:
@@ -77,7 +78,7 @@ try:
    old.close()
    for q in pages:
     assert q.evaluate("localStorage.getItem('personalRealm.loungeTvPower')")== 'off'
-    q.reload();q.wait_for_selector('canvas[data-ready]');q.evaluate('advanceFrames(1)')
+    q.reload();first_manual_frame(q)
     assert q.evaluate('world.mediaState().power')=='off'
     q.close()
    # Original speaker audio still works independently of TV power and keyboard.

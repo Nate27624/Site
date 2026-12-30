@@ -42,12 +42,15 @@ import { createWorldPond } from "./pond-simulation.js";
 import { createWorldPondPainter } from "./pond-painter.js";
 import { pondFlightBounds } from "../../src/rooms/pond/pond-surface-motion.js";
 import { createRoomClock } from "../../src/engine/animation/room-clock.js";
+import { mountWorldProfiler } from "./performance-profile.js";
 const PURE_EFFECTS=new Set(["sky-city","windmill","brass-scope","orrery","wall-clock","desk-chair-model"]);
 const pureEffect=id=>PURE_EFFECTS.has(id)||id.startsWith("stool-");
 const canvas = document.querySelector("canvas"),
   params = new URLSearchParams(location.search);
+const profiler = mountWorldProfiler({enabled:params.get("measure")==="1",canvas});
 canvas.dataset.boot = document.hidden ? "deferred" : "loading";
 await waitUntilVisible(document);
+profiler?.mark("visibleBootStartMs");
 canvas.dataset.boot = "loading";
 const ctx = canvas.getContext("2d", { alpha: false });
 const viewportPlates=createViewportPlateCache({enabled:!params.has("no-cache-plates")});
@@ -57,6 +60,7 @@ const [map, branches] = await Promise.all([
   json("world.json"),
   json(asset + "blossom-motion.json"),
 ]);
+profiler?.mark("sceneManifestReadyMs");
 const painter = painterSlots(map);
 // The staged manifest/boxes are immutable in authored world coordinates.
 // Resolve the recurring effects once, not on every animation frame.
@@ -142,6 +146,7 @@ await Promise.all([
   mediaMask, catMask, pondAssets, depthAssets, decodeImages(),
 ]);
 await bootVisible();
+profiler?.mark("imageDecodeCompleteMs");
 if(map.playerCompact){for(const k of ["headings","seated"])sprites[k]={atlas:sprites.playerCompact,compactEntries:map.playerCompact.entries[k]};}
 const depthPainter=depthAssets?createDepthPainter(prepareDepthOcclusion(map.depthOcclusion,await depthAssets)):null;
 let pond=null,pondPainter=null,pondPoses=null,flightDirty=null,priorFlightDirty=null;
@@ -838,9 +843,11 @@ function present(t, dt) {
 function tick(ms) {
   if (document.hidden || drawingFailed || ctx.isContextLost?.()) return;
   try {
+    const profileStart=profiler ? performance.now() : 0;
     const prev = clock.time, t = clock.advance(ms, false);
     frameQueue.flush(ms);
     present(t, t - prev);
+    profiler?.frame(ms,profileStart,performance.now());
     raf = requestAnimationFrame(tick);
   } catch (error) {
     drawingError(error);

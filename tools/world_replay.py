@@ -6,6 +6,7 @@ import json, sys, io
 from PIL import Image, ImageChops, ImageStat
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for
+from world_manual_raf import first_manual_frame,wait_manual_queue
 
 s = server_for(Path(sys.argv[1]).resolve())
 result = []
@@ -20,10 +21,10 @@ try:
                 p.add_init_script(
                     """let cb;window.extra=0;const orig=document.createElement.bind(document);
     document.createElement=(tag,...opts)=>{if(tag.toLowerCase()==='canvas')extra++;return orig(tag,...opts)};
-    window.requestAnimationFrame=f=>(cb=f,1);window.advance=t=>cb(t);"""
+    window.requestAnimationFrame=f=>(cb=f,1);window.worldReplayQueued=()=>typeof cb==='function';window.advance=t=>cb(t);"""
                 )
                 p.goto(f"http://127.0.0.1:{s.server_port}/test/" + flag)
-                p.wait_for_function("!!window.world", polling=100)
+                wait_manual_queue(p)
                 pages.append(p)
             peak = 0
             for i, (u, v) in enumerate(
@@ -32,7 +33,10 @@ try:
                 images = []
                 for p in pages:
                     p.mouse.move(w * u, h * v)
-                    p.evaluate("t=>advance(t)", 10000 + 100 * i)
+                    if i == 0:
+                        first_manual_frame(p, "t=>advance(t)", 10000)
+                    else:
+                        p.evaluate("t=>advance(t)", 10000 + 100 * i)
                     images.append(Image.open(io.BytesIO(p.screenshot())).convert("RGB"))
                 diff = ImageChops.difference(*images)
                 peak = max(peak, max(mx for mn, mx in diff.getextrema()))

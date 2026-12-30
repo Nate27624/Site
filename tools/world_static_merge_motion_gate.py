@@ -5,6 +5,7 @@ from pathlib import Path
 from PIL import Image,ImageChops,ImageStat
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for
+from world_manual_raf import first_manual_frame
 old,new,out=map(Path,sys.argv[1:4]);m=json.loads((new/'test/world.json').read_text())
 meta=m['mediaMasks']['lounge-wii-console'];l,t,w,h=meta['box'];cw,ch=meta['size'];raw=(new/'test/lounge-wii-console-hit.bin').read_bytes()
 points=[(l+(i+.5)*w/cw,t+(j+.5)*h/ch) for i in range(2,cw-2) for j in range(2,ch-2) if all(raw[(j+dy)*cw+i+dx] for dy in (-2,0,2) for dx in (-2,0,2))]
@@ -22,10 +23,10 @@ try:
     q.clock.set_fixed_time(datetime(2026,12,29,1,tzinfo=timezone.utc))
     q.on('pageerror',lambda e:errors.append(str(e)))
     q.add_init_script("""Math.random=()=>.41;localStorage.setItem('personalRealm.loungeTvPower','off');
-      let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);
+      let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);window.worldReplayQueued=()=>typeof cb==='function';
       window.advanceFrames=n=>{stamp??=performance.now()+1000;for(let i=0;i<n;i++){cb(stamp);stamp+=75;}}""")
     q.goto(f'http://127.0.0.1:{s.server_port}/test/?full')
-    q.wait_for_selector('canvas[data-ready]');q.evaluate('advanceFrames(1)');qs.append(q)
+    first_manual_frame(q);qs.append(q)
    def sample(label,n=1,click=None,move=None):
     states=[];ims=[]
     for q in qs:

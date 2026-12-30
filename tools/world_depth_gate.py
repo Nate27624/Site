@@ -12,6 +12,7 @@ from pathlib import Path
 from PIL import Image,ImageChops
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import artifact,server_for
+from world_manual_raf import first_manual_frame
 from native_device_gate import QUERY,READY
 from world_pixel_parity import parity,tree_states_equal
 
@@ -91,9 +92,9 @@ def main():
           for mode in ["","?no-extra-depth","?full"]:
             q=b.new_page(**opt);q.clock.set_fixed_time(datetime(2026,12,29,1,tzinfo=timezone.utc))
             q.on("pageerror",lambda e:errors.append(str(e)))
-            q.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);
+            q.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);window.worldReplayQueued=()=>typeof cb==='function';
              window.advanceFrames=n=>{stamp??=performance.now()+1000;for(let i=0;i<n;i++){cb(stamp);stamp+=16.6666667;}}""")
-            q.goto(new+"/test/"+mode);q.wait_for_selector("canvas[data-ready]");q.evaluate("advanceFrames(1)");pages.append(q)
+            q.goto(new+"/test/"+mode);first_manual_frame(q);pages.append(q)
           row={"viewport":[w,h,dpr],"probes":[],"errors":errors};rows.append(row);save()
           # Independently retained frozen runtime, not a control generated
           # from the new candidate. Verify no-avatar and no-depth appearance

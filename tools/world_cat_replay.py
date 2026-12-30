@@ -5,6 +5,7 @@ from pathlib import Path
 from PIL import Image,ImageChops
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for
+from world_manual_raf import first_manual_frame
 root=Path(sys.argv[1]).resolve();out=Path(sys.argv[2])
 m=json.loads((root/'test/world.json').read_text())
 assert m['cat'] and m['animals'] and m['ui']
@@ -23,9 +24,9 @@ try:
     page=b.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr)
     page.clock.set_fixed_time(datetime(2026,12,29,1,tzinfo=timezone.utc))
     page.on('pageerror',lambda e:errors.append(str(e)))
-    page.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);
+    page.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);window.worldReplayQueued=()=>typeof cb==='function';
     window.advanceFrames=n=>{stamp??=performance.now()+1000;for(let i=0;i<n;i++){cb(stamp);stamp+=75;}}""")
-    page.goto(url+mode);page.wait_for_selector('canvas[data-ready]');page.evaluate('advanceFrames(1)')
+    page.goto(url+mode);first_manual_frame(page)
     pages.append(page)
    def sample(label,n=1,click=None,move=None,peakmax=5):
     states=[];images=[]

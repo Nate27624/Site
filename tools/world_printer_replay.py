@@ -5,6 +5,7 @@ from pathlib import Path
 from PIL import Image,ImageChops,ImageStat
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for
+from world_manual_raf import first_manual_frame
 from native_device_gate import QUERY,READY
 reference,root,out=map(Path,sys.argv[1:4]);m=json.loads((root/'test/world.json').read_text())
 assert m['printer'] and m['media']
@@ -26,9 +27,9 @@ try:
     ctx=b.new_context(viewport={'width':w,'height':h},device_scale_factor=dpr,reduced_motion='reduce');q=ctx.new_page()
     q.on('pageerror',lambda e:errors.append(str(e)))
     q.clock.set_fixed_time(start)
-    q.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);
+    q.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);window.worldReplayQueued=()=>typeof cb==='function';
      window.advanceFrames=n=>{stamp??=performance.now()+1000;for(let i=0;i<n;i++){cb(stamp);stamp+=75;}}""")
-    q.goto(url+mode);q.wait_for_selector('canvas[data-ready]');q.evaluate('advanceFrames(1)');pages.append(q)
+    q.goto(url+mode);first_manual_frame(q);pages.append(q)
    def sample(label,delta):
     states=[];images=[]
     for q in pages:
@@ -55,7 +56,7 @@ try:
    assert mean<12,mean
    old.close()
    for q in pages:
-    q.reload();q.wait_for_selector('canvas[data-ready]');q.evaluate('advanceFrames(1)')
+    q.reload();first_manual_frame(q)
    a,_=sample('reloaded',timedelta(minutes=17));assert 13<=int(a['printLayer'])<=18
    a,finished=sample('complete',timedelta(minutes=35));assert a['printState']=='complete'
    a,later=sample('three hours same visit',timedelta(hours=3));assert a['printModel']=='Robot' and a['printState']=='complete'

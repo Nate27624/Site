@@ -14,6 +14,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 import zipfile
 
 ARTIFACT_ID = 18166530340
@@ -116,6 +117,10 @@ def build(archive, output, repo):
          "--bundle", "--format=esm", "--outfile=" + str((candidate / "stage/test/world.js").resolve())],
         cwd=repo, check=True
     )
+    stamp = repo / "tools/world_profile_stamp.py"
+    if stamp.is_file():
+        subprocess.run([sys.executable, str(stamp), str((candidate / "stage").resolve())],
+                       cwd=repo, check=True)
     (candidate / "stage.sha256").write_bytes(manifest_bytes(candidate))
     new = verify_stage(candidate)
     require(new.keys() == old.keys(), "candidate changed stage file set")

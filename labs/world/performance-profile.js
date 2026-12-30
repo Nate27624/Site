@@ -1,0 +1,236 @@
+// Opt-in, local-only measurement of the direct-world RAF/update/render path.
+const SLOT_MS = 1000 / 60;
+function series(capacity) {
+  const data = new Float64Array(capacity);
+  let count = 0, next = 0;
+  return {
+    add(value) {
+      if (!Number.isFinite(value) || value < 0) return;
+      data[next] = value;
+      next = (next + 1) % capacity;
+      count++;
+    },
+    reset() { count = next = 0; },
+    values() {
+      const size = Math.min(count, capacity);
+      return Array.from({ length: size }, (_, i) => data[(next - size + i + capacity) % capacity]);
+    },
+    count: () => count,
+  };
+}
+const round = n => Math.round(n * 1000) / 1000;
+export function summarize(samples) {
+  if (!samples.length) return { count: 0, meanMs: null, p50Ms: null, p95Ms: null, p99Ms: null, worstMs: null };
+  const sorted = [...samples].sort((a, b) => a - b);
+  const percentile = p => round(sorted[Math.ceil(sorted.length * p) - 1]);
+  return {
+    count: sorted.length,
+    meanMs: round(sorted.reduce((sum, value) => sum + value, 0) / sorted.length),
+    p50Ms: percentile(.5), p95Ms: percentile(.95), p99Ms: percentile(.99),
+    worstMs: round(sorted.at(-1)),
+  };
+}
+
+// All sampling storage is bounded; sorting / serializing happens on request, never inside RAF.
+export function createFrameProfile({ now = () => performance.now(), hidden = false, capacity = 3600 } = {}) {
+  if (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > 7200) throw new Error("Invalid profile sample capacity");
+  const gaps = series(capacity), work = series(capacity), resumes = series(64);
+  const startup = {};
+  const moduleStart = now();
+  startup.moduleStartMs = round(moduleStart);
+  let recording = true, since = moduleStart, last = null, visible = hidden ? null : moduleStart,
+    visibleTotal = 0, firstVisible = visible, awaitingRender = visible, suspended = hidden,
+    callbackCount = 0, visibilityChanges = 0, firstRenderMs = null;
+  function stopVisible(at) {
+    if (visible !== null) visibleTotal += Math.max(0, at - visible);
+    visible = null;
+  }
+  function visibility(isHidden, at = now()) {
+    if (suspended === isHidden) return;
+    suspended = isHidden;
+    visibilityChanges++;
+    last = null;
+    if (isHidden) { stopVisible(at); awaitingRender = null; }
+    else {
+      if (firstVisible === null) firstVisible = at;
+      awaitingRender = at;
+      if (recording) visible = at;
+    }
+  }
+  function mark(name, at = now()) {
+    if (!(name in startup)) startup[name] = round(at);
+  }
+  function frame(timestamp, began, completed) {
+    if (!Number.isFinite(timestamp) || !Number.isFinite(began) || !Number.isFinite(completed)
+        || completed < began || suspended) return;
+    if (firstRenderMs === null) {
+      firstRenderMs = completed;
+      mark("firstRafRenderCompleteMs", completed);
+    }
+    if (awaitingRender !== null) {
+      if (recording && firstVisible !== awaitingRender) resumes.add(completed - awaitingRender);
+      awaitingRender = null;
+    }
+    if (!recording) return;
+    if (last !== null && timestamp > last) gaps.add(timestamp - last);
+    last = timestamp;
+    work.add(completed - began);
+    callbackCount++;
+  }
+  function pause(at = now()) {
+    if (!recording) return;
+    recording = false;
+    stopVisible(at);
+    last = null;
+  }
+  function resume(at = now()) {
+    if (recording) return;
+    recording = true;
+    last = null;
+    if (!suspended) visible = at;
+  }
+  function reset(at = now()) {
+    gaps.reset(); work.reset(); resumes.reset();
+    last = null; callbackCount = visibilityChanges = visibleTotal = 0;
+    since = at; visible = recording && !suspended ? at : null;
+  }
+  function report(at = now()) {
+    const gapSamples = gaps.values(), workSamples = work.values(), resumeSamples = resumes.values();
+    const gapStats = summarize(gapSamples);
+    return {
+      recording, hidden: suspended, visibilityChanges,
+      sessionAgeMs: round(Math.max(0, at - since)),
+      recordedVisibleMs: round(visibleTotal + (visible === null ? 0 : Math.max(0, at - visible))),
+      sampleCapacity: capacity,
+      callbackCount,
+      callbackGap: { ...gapStats, totalCount: gaps.count(), droppedOldest: gaps.count() - gapSamples.length,
+        meanCallbackHz: gapStats.meanMs > 0 ? round(1000 / gapStats.meanMs) : null,
+        medianCallbackHz: gapStats.p50Ms > 0 ? round(1000 / gapStats.p50Ms) : null,
+        gapsOver25Ms: gapSamples.filter(g => g > SLOT_MS * 1.5).length,
+        estimatedMissed60HzSlots: gapSamples.reduce((n, g) => n + Math.max(0, Math.round(g / SLOT_MS) - 1), 0) },
+      frameWork: { ...summarize(workSamples), totalCount: work.count(), droppedOldest: work.count() - workSamples.length },
+      returnToFirstRafRender: { ...summarize(resumeSamples), totalCount: resumes.count() },
+      startup: { ...startup, firstVisibleMs: firstVisible === null ? null : round(firstVisible),
+        firstVisibleToRafRenderMs: firstRenderMs === null || firstVisible === null ? null : round(firstRenderMs - firstVisible) },
+      // Raw bounded samples in order for reproducible external calculations.
+      raw: { callbackGapMs: gapSamples.map(round), frameWorkMs: workSamples.map(round),
+        returnToFirstRafRenderMs: resumeSamples.map(round) },
+    };
+  }
+  return { frame, mark, visibility, pause, resume, reset, report, isRecording: () => recording };
+}
+
+function appendText(parent, tag, value) {
+  const el = parent.ownerDocument.createElement(tag);
+  el.textContent = value;
+  parent.append(el);
+  return el;
+}
+function metadata(doc, canvas, getWorld) {
+  const meta = name => doc.querySelector('meta[name="' + name + '"]')?.content || null;
+  const view = doc.defaultView, world = getWorld() || {};
+  return {
+    build: meta("realm-build") || "unstamped",
+    assetSet: meta("realm-asset-set") || "unstamped",
+    urlPath: view.location.pathname,
+    viewportCSS: [view.innerWidth, view.innerHeight],
+    devicePixelRatio: view.devicePixelRatio,
+    backing: [canvas.width, canvas.height],
+    effectiveBackingScale: [canvas.width / Math.max(1, view.innerWidth), canvas.height / Math.max(1, view.innerHeight)],
+    visibilityState: doc.visibilityState,
+    parked: world.parked ?? null,
+    sceneFrames: world.frames ?? null,
+    trustedMoves: world.moves ?? null,
+    suspendCount: world.suspends ?? null,
+    userAgent: view.navigator.userAgent,
+    reducedMotion: view.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  };
+}
+const LABEL = "Callback cadence and synchronous frame work are browser-side proxies, not compositor presentation or physical display FPS.";
+
+export function mountWorldProfiler({ enabled, canvas, doc = document, getWorld = () => globalThis.world } = {}) {
+  if (!enabled) return null;
+  const view = doc.defaultView;
+  const profiler = createFrameProfile({ now: () => view.performance.now(), hidden: doc.hidden });
+  doc.addEventListener("visibilitychange", () => profiler.visibility(doc.hidden));
+  const root = doc.createElement("details");
+  root.id = "realm-performance";
+  root.style.cssText = [
+    "position:fixed", "z-index:2147483000", "right:12px", "bottom:12px",
+    "max-width:min(480px,calc(100% - 24px))", "max-height:calc(100% - 24px)", "overflow:auto",
+    "padding:8px 12px", "box-sizing:border-box", "background:#142333", "color:#f5f4e8",
+    "border:1px solid #819aa9", "border-radius:8px", "font:13px/1.45 system-ui,sans-serif",
+    "cursor:auto", "pointer-events:auto", "color-scheme:dark",
+  ].join(";");
+  // The panel owns keyboard events so its buttons don't steer or scatter petals.
+  root.addEventListener("keydown", e => e.stopPropagation());
+  root.addEventListener("keyup", e => e.stopPropagation());
+  appendText(root, "summary", "Performance capture — recording").style.cursor = "pointer";
+  const blurb = appendText(root, "p", "Use the world normally, switch among your tabs, then pause and copy or download the report. " + LABEL + " Nothing is uploaded automatically.");
+  blurb.style.maxWidth = "48ch";
+  const out = appendText(root, "pre", "Select Refresh after using the world.");
+  out.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;max-height:30vh;overflow:auto";
+  const controls = doc.createElement("div");
+  controls.style.cssText = "display:flex;flex-wrap:wrap;gap:6px";
+  root.append(controls);
+  const status = appendText(root, "p", "");
+  status.setAttribute("role", "status");
+  status.style.margin = "6px 0 0";
+  const button = (name, click) => {
+    const b = appendText(controls, "button", name);
+    b.type = "button";
+    b.style.cssText = "font:inherit;padding:6px 8px;cursor:pointer";
+    b.addEventListener("click", click);
+    return b;
+  };
+  function snapshot() {
+    return {
+      schema: "personal-realm-world-profile/v1",
+      caveat: LABEL,
+      clock: "Raw RAF timestamps and synchronous performance.now() before/after update + render; excludes hidden periods, uses latest bounded samples. 60 Hz missed slots are estimates.",
+      context: metadata(doc, canvas, getWorld),
+      ...profiler.report(),
+    };
+  }
+  function refresh() {
+    const s = snapshot(), g = s.callbackGap, w = s.frameWork, r = s.returnToFirstRafRender;
+    const show = value => value === null ? "—" : value;
+    const timings = v => `p50 ${show(v.p50Ms)} · p95 ${show(v.p95Ms)} · p99 ${show(v.p99Ms)} · worst ${show(v.worstMs)} ms`;
+    out.textContent = [
+      `Callback cadence (mean): ${show(g.meanCallbackHz)} callbacks/s`,
+      `Gap: ${timings(g)}`, `Frame work: ${timings(w)}`,
+      `Missed 60 Hz slots (estimate): ${g.estimatedMissed60HzSlots}`,
+      `Return to render: ${timings(r)}`, `First visible to render: ${show(s.startup.firstVisibleToRafRenderMs)} ms`,
+      `Samples: ${g.count} / ${g.totalCount} gaps; ${s.recordedVisibleMs} ms visible capture`,
+      `Backing: ${s.context.backing.join(" × ")}; DPR ${s.context.devicePixelRatio}`,
+      `Build: ${s.context.build}`,
+    ].join("\n");
+  }
+  button("Refresh", refresh);
+  const toggle = button("Pause", () => {
+    if (profiler.isRecording()) profiler.pause(); else profiler.resume();
+    toggle.textContent = profiler.isRecording() ? "Pause" : "Resume";
+    root.querySelector("summary").textContent = "Performance capture — " + (profiler.isRecording() ? "recording" : "paused");
+    refresh();
+  });
+  button("Reset", () => { profiler.reset(); refresh(); status.textContent = "Samples cleared."; });
+  button("Copy JSON", async () => {
+    try {
+      await view.navigator.clipboard.writeText(JSON.stringify(snapshot(), null, 2));
+      status.textContent = "Report copied.";
+    } catch {
+      status.textContent = "Clipboard unavailable. Use Download JSON.";
+    }
+  });
+  button("Download JSON", () => {
+    const blob = new view.Blob([JSON.stringify(snapshot(), null, 2)], { type: "application/json" });
+    const url = view.URL.createObjectURL(blob), a = doc.createElement("a");
+    a.href = url; a.download = "realm-performance.json";
+    root.append(a); a.click(); a.remove();
+    view.setTimeout(() => view.URL.revokeObjectURL(url), 1000);
+    status.textContent = "Report downloaded.";
+  });
+  root.addEventListener("toggle", () => { if (root.open) refresh(); });
+  doc.body.append(root);
+  return profiler;
+}

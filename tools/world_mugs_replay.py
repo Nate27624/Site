@@ -6,6 +6,7 @@ from PIL import Image,ImageChops,ImageStat
 from functools import reduce
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for
+from world_manual_raf import first_manual_frame
 prior,root,out=map(Path,sys.argv[1:4]);m=json.loads((root/'test/world.json').read_text())
 assert set(m['mugs'])=={'left','right'}
 assert next(x for x in m['captureMembers'] if x['id']=='layered-coffee-table')['capture']=='live'
@@ -29,11 +30,11 @@ try:
    pages=[];errors=[];samples=[]
    for mode in ['', '?full']:
     q=b.new_page(**opt);q.clock.set_fixed_time(datetime(2026,12,29,1,tzinfo=timezone.utc));q.on('pageerror',lambda e:errors.append(str(e)))
-    q.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);
+    q.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);window.worldReplayQueued=()=>typeof cb==='function';
      window.advanceFrames=n=>{stamp??=performance.now()+1000;for(let i=0;i<n;i++){cb(stamp);stamp+=50;}}
      window.readbacks=0;const read=CanvasRenderingContext2D.prototype.getImageData;
      CanvasRenderingContext2D.prototype.getImageData=function(...args){window.readbacks++;return read.apply(this,args)}""")
-    q.goto(url+mode);q.wait_for_selector('canvas[data-ready]');q.evaluate('advanceFrames(1)');pages.append(q)
+    q.goto(url+mode);first_manual_frame(q);pages.append(q)
    def sample(label,n):
     states=[];images=[]
     for q in pages:

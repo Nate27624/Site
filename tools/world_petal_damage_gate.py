@@ -5,6 +5,7 @@ from pathlib import Path
 from PIL import Image,ImageChops
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for
+from world_manual_raf import first_manual_frame
 from world_pixel_parity import parity,tree_states_equal
 root,out=map(Path,sys.argv[1:3]);s=server_for(root);rows=[]
 m=json.loads((root/"test/world.json").read_text())
@@ -19,9 +20,9 @@ try:
     q=b.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr)
     q.clock.set_fixed_time(datetime(2026,12,29,1,tzinfo=timezone.utc))
     q.on('pageerror',lambda e:errors.append(str(e)))
-    q.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);
+    q.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);window.worldReplayQueued=()=>typeof cb==='function';
     window.advanceFrames=n=>{stamp??=performance.now()+1000;for(let i=0;i<n;i++){cb(stamp);stamp+=16.6666667;}}""")
-    q.goto(f'http://127.0.0.1:{s.server_port}/test/'+mode);q.wait_for_selector('canvas[data-ready]');q.evaluate('advanceFrames(1)');pages.append(q)
+    q.goto(f'http://127.0.0.1:{s.server_port}/test/'+mode);first_manual_frame(q);pages.append(q)
    for i in range(240):
     angle=i*math.tau/240
     x,y=650+460*math.sin(angle),380+250*math.cos(angle)

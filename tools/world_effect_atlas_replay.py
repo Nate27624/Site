@@ -5,6 +5,7 @@ from datetime import datetime,timezone
 from PIL import Image,ImageChops,ImageStat
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for
+from world_manual_raf import first_manual_frame
 old,new,out=map(Path,sys.argv[1:4]);m=json.loads((new/'test/world.json').read_text())
 px,py,pw,ph=m['boxes']['pond-flight'];feedPoint=(px+(300-15)*pw/560,py+(700-605)*ph/340)
 ss=[server_for(x)for x in (old,new)];rows=[]
@@ -18,9 +19,9 @@ try:
    for s in ss:
     q=b.new_page(viewport={'width':w,'height':h},device_scale_factor=dpr)
     q.clock.set_fixed_time(datetime(2026,12,29,1,tzinfo=timezone.utc));q.on('pageerror',lambda e:errors.append(str(e)))
-    q.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);
+    q.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);window.worldReplayQueued=()=>typeof cb==='function';
       window.advanceFrames=n=>{stamp??=performance.now()+1000;for(let i=0;i<n;i++){cb(stamp);stamp+=75;}}""")
-    q.goto(f'http://127.0.0.1:{s.server_port}/test/?full');q.wait_for_selector('canvas[data-ready]');q.evaluate('advanceFrames(1)');qs.append(q)
+    q.goto(f'http://127.0.0.1:{s.server_port}/test/?full');first_manual_frame(q);qs.append(q)
    def sample(label,n=1,click=None,move=None):
     states=[];ims=[]
     for q in qs:
