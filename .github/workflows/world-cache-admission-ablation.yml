@@ -1,0 +1,143 @@
+name: Private startup cache admission ablation
+on:
+  push:
+    branches: [performance/cache-admission-ablation-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download and verify exact immutable art input
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/artifacts/18246691715/zip" > _frozen.zip
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          python tools/world_cache_ablation_stage.py build _frozen.zip _qualification
+          python tools/world_cache_ablation_stage.py verify _qualification "$GITHUB_SHA"
+          npm run lint
+          npm run test:unit
+          node tests/world-cache-entry-admission.mjs
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: world-cache-ablation-stage-${{ github.run_attempt }}
+          path: _qualification/
+          if-no-files-found: error
+  compare:
+    needs: stage
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60 # Four 260s long-warm trials plus startup, pose and profiler smoke.
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: world-cache-ablation-stage-${{ github.run_attempt }}
+          path: _qualification
+      - name: Verify exact stage; install browser test dependencies
+        run: |
+          python tools/world_cache_ablation_stage.py verify _qualification "$GITHUB_SHA"
+          python -m pip install -r requirements-dev.txt
+          if [ "${{ runner.os }}" = Linux ]; then
+            python -m playwright install --with-deps chrome
+          else
+            python -m playwright install chrome
+          fi
+      - name: Matched headed real ten-tab browser and strict presentation tests
+        env:
+          REALM_TEN_TAB_PROFILE: long-warm
+        run: |
+          set -eo pipefail
+          mkdir -p _results
+          cp _qualification/provenance.json _results/
+          python - <<'PY'
+          import shutil
+          from pathlib import Path
+          for kind in ("original", "candidate"):
+              shutil.copytree(Path("_qualification")/kind/"stage", Path("_prefix")/kind)
+          PY
+          python -m http.server 8765 --bind 127.0.0.1 --directory _prefix > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(60):
+              try:
+                  urllib.request.urlopen("http://127.0.0.1:8765/original/test/",timeout=2).close()
+                  break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError("Server not ready")
+          PY
+          # Each arm gets two interleaved fresh browser profiles. These are
+          # hosted browser traces, not physical laptop qualification.
+          for label in original-1 candidate-1 candidate-2 original-2; do
+            kind=${label%%-*}
+            mkdir -p "_results/$label"
+            if [ "${{ runner.os }}" = Linux ]; then
+              REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 REALM_PRESENTATION_TRACE=1 xvfb-run -a node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/$kind/test/" "_results/$label/ten-tabs.json" > "_results/$label/browser.log" 2>&1 || true
+            else
+              REALM_PRESENTATION_TRACE=1 node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/$kind/test/" "_results/$label/ten-tabs.json" > "_results/$label/browser.log" 2>&1 || true
+            fi
+            python tools/world_presented_gate.py "_results/$label/ten-tabs.json" "_results/$label/presentation.json" --profile "$REALM_TEN_TAB_PROFILE" > "_results/$label/gate.log" 2>&1 || true
+          done
+          # Preserve every raw trial and run the hard cohort gate last, even
+          # when a baseline fails absolute performance or a candidate fails.
+          python tools/world_startup_paired.py _qualification/original/stage _qualification/candidate/stage _results/startup.json > _results/startup.log 2>&1 || echo startup_failed > _results/startup.failed
+          python tools/world_candidate_pose_gate.py _qualification/original/stage _qualification/candidate/stage _results/pose.json > _results/pose.log 2>&1 || echo pose_failed > _results/pose.failed
+          python tools/world_paired_trace_summary.py _results _results/busy-summary.json > _results/busy-summary.log 2>&1 || echo trace_summary_failed > _results/summary.failed
+          if [ -f tools/world_profile_browser_gate.py ]; then
+            if [ "${{ runner.os }}" = Linux ]; then
+              REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 xvfb-run -a python tools/world_profile_browser_gate.py _qualification/candidate/stage _results/profiler.json > _results/profiler.log 2>&1 || echo profiler_failed > _results/profiler.failed
+            else
+              python tools/world_profile_browser_gate.py _qualification/candidate/stage _results/profiler.json > _results/profiler.log 2>&1 || echo profiler_failed > _results/profiler.failed
+            fi
+          fi
+          if [ -f tests/test_mailbox_concurrency.py ]; then
+            python tests/test_mailbox_concurrency.py > _results/mailbox-concurrency.log 2>&1 || echo mailbox_failed > _results/mailbox-concurrency.failed
+          fi
+          # Independently enforce every candidate trial including latency,
+          # frame tails, input coverage, real parking and no-regression.
+          # Preserve treatment-specific results even if the cohort fails.
+          python tools/world_cache_ablation_gate.py _results > _results/cache-ablation-gate.log 2>&1 || echo ablation_failed > _results/cache-ablation.failed
+          python tools/world_require_presented.py _results _results/strict-release-gate.json --candidate candidate --baseline original --trials 2 --profile "$REALM_TEN_TAB_PROFILE"
+          test ! -e _results/startup.failed
+          test ! -e _results/pose.failed
+          test ! -e _results/summary.failed
+          test ! -e _results/profiler.failed
+          test ! -e _results/mailbox-concurrency.failed
+          test ! -e _results/cache-ablation.failed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-cache-ablation-hosted-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: warn
