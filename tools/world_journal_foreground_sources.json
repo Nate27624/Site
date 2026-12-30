@@ -1,0 +1,9 @@
+{
+  "base": "e236d8910f7add1a567873c7519e1761fbb806e1",
+  "baseTree": "919496a976ed0d452bb9043b027eff63c7d886e6",
+  "gitBlobs": {
+    "labs/world/world.js": "1a38b912192cfe64504aeda23ced6fd908776781",
+    "tools/world_journal_foreground_stage.py": "7e47f5ece6fa4501a757fc20c1c1a229b7e7ed91",
+    "tools/world_journal_foreground_gate.py": "9187329329d6032f5744c2eccfe59fc838e0f6a5"
+  }
+}

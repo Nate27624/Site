@@ -1,0 +1,68 @@
+name: Isolated journal foreground repair (Windows)
+on:
+  push:
+    branches: [performance/journal-foreground-repair-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/journal-foreground-repair-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact reviewed source and full lint/unit
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          p=json.loads(Path("tools/world_journal_foreground_sources.json").read_text())
+          git=lambda *args:subprocess.check_output(["git",*args],text=True).strip()
+          assert git("rev-parse","HEAD^")==p["base"]
+          assert git("rev-parse",p["base"]+"^{tree}")==p["baseTree"]
+          assert set(git("diff","--name-only",p["base"],"HEAD").splitlines())==set(p["gitBlobs"])|{"tools/world_journal_foreground_sources.json",".github/workflows/world-journal-foreground-repair.yml"}
+          for path,sha in p["gitBlobs"].items():
+              assert git("rev-parse","HEAD:"+path)==sha,(path,sha)
+          PY
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          npm run lint
+          npm run test:unit
+      - name: Rebuild exact e236 frozen stage
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18269481375/zip" > _e236.zip
+          python tools/world_journal_foreground_stage.py _e236.zip _stage "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: journal-repair-exact-stage-${{ github.run_attempt }}
+          path: _stage/
+          if-no-files-found: error
+      - name: Actual browser journal ownership, click, shelf toggles, direct dirty/full and separate CPU timings
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _evidence
+          python tools/world_journal_foreground_gate.py _stage _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: journal-repair-Windows-evidence-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn

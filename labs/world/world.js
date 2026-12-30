@@ -196,7 +196,7 @@ if(cat)stats.catState=()=>structuredClone(petPose);
 const noop = () => {};
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let lamp,journal,journalAt=-100,previousJournal=false,journalButton=null,lit=-100;
-const shelfPaint=new Map(),shelfPaths=new Map(),shelfButtons=[];
+const shelfPaint=new Map(),shelfPaths=new Map(),shelfButtons=[],shelfForeground=[];
 let priorShelves=new Set();
 const orrery=map.orrery?createOrreryController():null,orreryHit=orreryMask?await orreryMask:null;
 let orreryState=null,orreryButton=null;
@@ -228,6 +228,15 @@ const library=registerLibrary({
   bakedGroundLight: noop,
   halo: (...a) => paintRadialHalo(ctx, ...a),
   registerNook(id, label, box, source, path, draw) {
+    // The stock journal and lectern are baked BEFORE the independently drawn
+    // shelf rows. Preserve their authored foreground silhouettes in both
+    // the resting atlas and the live shelf painter, not just the page effect.
+    if(map.journal&&map.shelves&&(id==="lectern"||id==="open-journal")){
+      const [x,y,w,h]=box,[a,b,c,d]=source;
+      const pathInWorld=new Path2D();
+      pathInWorld.addPath(new Path2D("M-1000 -1000H2000V2000H-1000Z "+path),new DOMMatrix([w/c,0,0,h/d,x-a*w/c,y-b*h/d]));
+      shelfForeground.push(pathInWorld);
+    }
     if (id === "reading-lamp")
       lamp = {
         source,
@@ -798,9 +807,12 @@ function render(t, dt) {
         if(!deskPose?.occlude)paintDesk("front");
       }else if(shelfPaint.has(slot.effect)){
         const id=slot.effect,box=map.boxes[id],s=shelfPaint.get(id);
+        ctx.save();
+        for(const foreground of shelfForeground)ctx.clip(foreground,"evenodd");
         if(liveShelves.has(id)){const [a,b,c,d]=s.source;
           paintInBox(ctx,box,c,d,()=>{ctx.translate(-a,-b);ctx.lineCap=ctx.lineJoin="round";s.paint(t,Infinity);});}
         else ctx.drawImage(sprites.shelfAtlas,...shelfCell(id,library.shelves.get(id).down),...box);
+        ctx.restore();
       }else if(slot.effect==="open-journal"){
         if(liveJournal){const [x,y,w,h]=map.boxes[slot.effect],[a,b,c,d]=journal.source;
           paintInBox(ctx,[x,y,w,h],c,d,()=>{ctx.translate(-a,-b);journal.paint(t,t-journalAt);});}
