@@ -1,0 +1,11 @@
+{
+  "base": "9193bb64393b1c7b093197826e02ce09b3134696",
+  "baseTree": "5ec15cfcadb9c14622d0dd0de5b83063722c1ad9",
+  "gitBlobs": {
+    "labs/world/world.js": "5dcef9c4a90bd6d09c184f746e8363df6fb8d4f4",
+    "labs/world/shelf-foreground-support.js": "e54efe2f506daf838cc60e0c403f2018b5a37d85",
+    "tests/test_world_shelf_foreground_support.mjs": "7f2ce58923c1839daa9766b0264e1a8068497daa",
+    "tools/world_journal_clip_bypass_stage.py": "941b1d689e35b21fedf0a4066df263894f679f79",
+    "tools/world_journal_clip_bypass_gate.py": "f7aec36a3cb5c18a22053f4b529b899960de2005"
+  }
+}

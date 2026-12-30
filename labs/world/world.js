@@ -8,6 +8,7 @@ import {createViewportPlateCache} from "./viewport-plate-cache.js";
 import {deskCell,deskFrame,deskCompactDraw} from "./desk-atlas.js";
 import {createDeskMotion} from "./desk-motion.js";
 import {SHELF_IDS,SHELF_SOURCE,shelfCell} from "./shelf-atlas.js";
+import {authoredForegroundBounds,shelfForegroundSupport,restShelfClipRequired} from "./shelf-foreground-support.js";
 import {journalActive,journalCell} from "./journal-atlas.js";
 import { registerLibrary } from "../../src/rooms/library/library.js";
 import { paintRadialHalo } from "../../src/engine/render/radial-light.js";
@@ -196,7 +197,7 @@ if(cat)stats.catState=()=>structuredClone(petPose);
 const noop = () => {};
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let lamp,journal,journalAt=-100,previousJournal=false,journalButton=null,lit=-100;
-const shelfPaint=new Map(),shelfPaths=new Map(),shelfButtons=[],shelfForeground=[];
+const shelfPaint=new Map(),shelfPaths=new Map(),shelfButtons=[],shelfForeground=[],shelfForegroundBounds=[];
 let priorShelves=new Set();
 const orrery=map.orrery?createOrreryController():null,orreryHit=orreryMask?await orreryMask:null;
 let orreryState=null,orreryButton=null;
@@ -236,6 +237,7 @@ const library=registerLibrary({
       const pathInWorld=new Path2D();
       pathInWorld.addPath(new Path2D("M-1000 -1000H2000V2000H-1000Z "+path),new DOMMatrix([w/c,0,0,h/d,x-a*w/c,y-b*h/d]));
       shelfForeground.push(pathInWorld);
+      shelfForegroundBounds.push(authoredForegroundBounds(path,box,source));
     }
     if (id === "reading-lamp")
       lamp = {
@@ -246,6 +248,7 @@ const library=registerLibrary({
     if(id==="open-journal"&&map.journal)journal={source,path:new Path2D(path),paint:draw.authoredSplit.effect};
   },
 });
+const shelfClipSupport=new Map(SHELF_IDS.map(id=>[id,map.boxes[id]?shelfForegroundSupport(shelfForegroundBounds,map.boxes[id]):null]));
 const turnShelves=()=>{if(map.shelves&&!reducedMotion.matches)for(const id of SHELF_IDS)library.toggleShelf(id,clock.time);};
 function lantern(t) {
   const [x, y, w, h] = map.boxes["reading-lamp"],
@@ -807,12 +810,15 @@ function render(t, dt) {
         if(!deskPose?.occlude)paintDesk("front");
       }else if(shelfPaint.has(slot.effect)){
         const id=slot.effect,box=map.boxes[id],s=shelfPaint.get(id);
-        ctx.save();
-        for(const foreground of shelfForeground)ctx.clip(foreground,"evenodd");
-        if(liveShelves.has(id)){const [a,b,c,d]=s.source;
+        const live=liveShelves.has(id);
+        // Never change full or live shelf painting. For a pure resting
+        // atlas the authored mask is irrelevant outside its guarded support.
+        const clip=live||!cropped||restShelfClipRequired(shelfClipSupport.get(id),dirtyWorld,sx*unit,sy*unit);
+        if(clip){ctx.save();for(const foreground of shelfForeground)ctx.clip(foreground,"evenodd");}
+        if(live){const [a,b,c,d]=s.source;
           paintInBox(ctx,box,c,d,()=>{ctx.translate(-a,-b);ctx.lineCap=ctx.lineJoin="round";s.paint(t,Infinity);});}
         else ctx.drawImage(sprites.shelfAtlas,...shelfCell(id,library.shelves.get(id).down),...box);
-        ctx.restore();
+        if(clip)ctx.restore();
       }else if(slot.effect==="open-journal"){
         if(liveJournal){const [x,y,w,h]=map.boxes[slot.effect],[a,b,c,d]=journal.source;
           paintInBox(ctx,[x,y,w,h],c,d,()=>{ctx.translate(-a,-b);journal.paint(t,t-journalAt);});}
