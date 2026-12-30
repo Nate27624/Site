@@ -2,19 +2,19 @@
 name: Exact localized native portal threshold backing capture
 on:
   push:
-    branches: [performance/portal-threshold-native-capture-dec30]
+    branches: [performance/portal-threshold-native-capture-support-dec30]
 permissions:
   contents: read
   actions: read
 jobs:
   capture:
-    if: github.ref == 'refs/heads/performance/portal-threshold-native-capture-dec30'
+    if: github.ref == 'refs/heads/performance/portal-threshold-native-capture-support-dec30'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -30,20 +30,23 @@ jobs:
       - name: Verify exact base, original capture and no runtime edits
         run: |
           set -eo pipefail
-          test "$(git rev-parse HEAD^)" = e236d8910f7add1a567873c7519e1761fbb806e1
-          test "$(git rev-parse e236d8910f7add1a567873c7519e1761fbb806e1^{tree})" = 919496a976ed0d452bb9043b027eff63c7d886e6
+          test "$(git rev-parse HEAD^)" = c0c857b43d7212b2b8c51ce567475303c7f5374b
+          test "$(git rev-parse HEAD^^)" = e236d8910f7add1a567873c7519e1761fbb806e1
+          test "$(git rev-parse HEAD~2^{tree})" = 919496a976ed0d452bb9043b027eff63c7d886e6
+          test "$(git rev-parse HEAD^1^{tree})" = 0e1dd8ac085d6fdc2ae701d8f46ec53c16deca2e
           test "$(git -C reference rev-parse HEAD)" = 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
           test "$(git -C reference hash-object src/engine/render/layered-editor.js)" = 026d8ddc35af94324ebc57cd076800758bcdc34f
           test "$(git -C reference hash-object src/rooms/kitchen/kitchen-legacy-motion.js)" = 9a31beb0bab44c176ac590556517e276ac245ffe
+          test "$(git -C reference hash-object src/engine/render/radial-light.js)" = 208198b090880126eabc3a7875cc0265cf3a9c33
           test "$(git -C reference hash-object assets/layered/prepared-kitchen/masonry.json)" = 340bfc4bea263d3dd095c534355e94e9bd93a493
           test "$(git hash-object tools/world_bake.py)" = 9da907959aa2b3936bf596255e3182e8d9827b33
           test "$(git hash-object tools/capture-portal-threshold.py)" = 309250e4aff67239b2d604c6b4641010249f382f
-          test "$(git hash-object tools/capture-portal-threshold-tail.inc)" = a2ce42eae4b47a1f8e840fe065cc04dd9711cf36
+          test "$(git hash-object tools/capture-portal-threshold-tail.inc)" = 407ee2827988f254c617b35678f37ccc3f0133f1
           python - <<'PY'
           import subprocess,ast
           from pathlib import Path
           actual=set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines())
-          assert actual=={"tools/capture-portal-threshold.py","tools/capture-portal-threshold-tail.inc",".github/workflows/native-portal-threshold-capture.yml"},actual
+          assert actual=={"tools/capture-portal-threshold-tail.inc",".github/workflows/native-portal-threshold-capture.yml"},actual
           ast.parse(Path("tools/capture-portal-threshold.py").read_text())
           ast.parse("with True:\n"+Path("tools/capture-portal-threshold-tail.inc").read_text())
           PY
@@ -77,6 +80,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: portal-threshold-native-backing-diagnostic-${{ github.run_attempt }}
+          name: portal-threshold-two-window-diagnostic-${{ github.run_attempt }}
           path: _evidence/
           if-no-files-found: warn

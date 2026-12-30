@@ -68,66 +68,107 @@
  return {canvas:[c.width,c.height],box:box(c),z:style.zIndex,door:desc(door),opening:desc(motion),stone:desc(stone),pin:{...pin},clickBounds};
  }""",[order])
         box=geometry["box"]
+        # Source-local support windows, analytically cover all pulse derivatives.
+        # Upper radial halos x365..477 y157..288; floor projected contact/stoop/
+        # reflection x408..549 y299..352. Original halo/contact helpers use
+        # bounded fillRect; pulse changes alpha/radius only, star max3.2 stays
+        # within medallion halo r9. Windows conservatively padded in source;
+        # full native source alpha and sampled active pulse must stay inside.
+        sourceWindows=[(0,2,116,141),(36,143,184,225)]
         x,y,w,h=box
-        r=(math.floor((x+28)*1.5)-2,math.floor((y+53)*1.5)-2,math.ceil((x+w+28)*1.5)+2,math.ceil((y+h+53)*1.5)+2)
+        rs=[]
+        for a,b,c,d in sourceWindows:
+            rs.append((math.floor((x+28+a*w/184)*1.5),math.floor((y+53+b*h/225)*1.5),math.ceil((x+28+c*w/184)*1.5),math.ceil((y+53+d*h/225)*1.5)))
         l,t,rr,bb=next(a[1:]for a in old["layers"]if a[0]==plate)
-        assert l<=r[0]<r[2]<=rr and t<=r[1]<r[3]<=bb
         assert groups==["house-3"] and plate=="house-3" and [l,t,rr,bb]==[258,205,1214,855]
         assert SHA(frozenPlates[plate])=="86e9c2f7e845f7bc9c631dcdca47fa2d7f78b7e475ce9dedd2b28f8f681033b7"
-        assert not any(g["name"]==plate or plate in g["sources"] for g in old["staticMerge"]["groups"]),"Unexpected consolidated threshold plate"
-        assert [q["id"]for q in old["captureMembers"]if q["capture"]==plate and q["order"]>order]==["offline-library-static-base","layered-library-arch","layered-library-recess","layered-library-ivy","layered-library-vine"]
-        clean=group_image(groups,lambda q:q["order"]!=order)
-        withTarget=group_image(groups,lambda q:True)
-        sourceDelta=ImageChops.difference(clean,withTarget);sourceDelta.paste((0,0,0,0),r)
-        assert all(m==0 for _,m in sourceDelta.getextrema()),"Native target removal altered unrelated source pixels"
-        prior=group_image(groups,lambda q:(q["z"],q["order"])<key)
-        front=group_image(groups,lambda q:(q["z"],q["order"])>key)
-        # Compare native clean grouped composition with exact split ordering.
-        combined=prior.crop(r);combined.alpha_composite(front.crop(r))
-        cleanCrop=clean.crop(r)
-        assert image_max(combined,cleanCrop)<=1,"Separate native backing composition differs"
-        isolated=shot(name,[order]);targetAlpha=isolated.getchannel("A")
-        visible=targetAlpha.getbbox();assert visible and r[0]<=visible[0]<visible[2]<=r[2] and r[1]<=visible[1]<visible[3]<=r[3],("Native target escapes ROI",visible,r)
-        reconstructed=prior.crop(r);reconstructed.alpha_composite(isolated.crop(r));reconstructed.alpha_composite(front.crop(r))
-        fullSplitPeak=image_max(reconstructed,withTarget.crop(r))
-        assert fullSplitPeak<=1,("Original target split painter order differs",fullSplitPeak)
-        baked=Image.open(io.BytesIO(frozenPlates[plate])).convert("RGBA")
-        # Unrelated native phase/neighbor changes may not cross the seam.
-        # Require exact guards around target rectangle; fail closed even if
-        # only a few pixels differ. This is reconstruction, not inpainting.
-        guard=6
-        for q in ((r[0]-guard,r[1]-guard,r[2]+guard,r[1]),(r[0]-guard,r[3],r[2]+guard,r[3]+guard),
-                  (r[0]-guard,r[1],r[0],r[3]),(r[2],r[1],r[2]+guard,r[3])):
-            assert q[0]>=l and q[1]>=t and q[2]<=rr and q[3]<=bb
-            translated=(q[0]-l,q[1]-t,q[2]-l,q[3]-t)
-            assert image_max(clean.crop(q),baked.crop(translated))==0,("CPU native backing seam differs",name,q)
-        local=(r[0]-l,r[1]-t,r[2]-l,r[3]-t);oldCrop=baked.crop(local)
-        # New backing is the exact clean native group, never sampled nearby.
-        # If later layers overlap the target, retain them separately and
-        # reinsert after motion; transparent later plane needs no extra draw.
-        frontCrop=front.crop(r);frontAlpha=frontCrop.getchannel("A")
-        overlay=bool(frontAlpha.getbbox())
-        replacement=prior.crop(r) if overlay else cleanCrop
-        changed=ImageChops.difference(oldCrop,cleanCrop)
-        assert image_max(oldCrop,cleanCrop)>0,("Target was not baked?",name)
-        modified=baked.copy();modified.paste(replacement,local[:2])
-        delta=ImageChops.difference(baked,modified);delta.paste((0,0,0,0),local)
-        assert all(m==0 for _,m in delta.getextrema())
-        path=out/(plate+".webp");digest=write_webp(path,modified)
-        proof={"target":name,"source":row,"native":geometry,"box":box,"sourceROI":r,
-            "nativeTargetAlpha":visible,"plate":plate,"originalPlateSha256":SHA(frozenPlates[plate]),
-            "newPlateSha256":digest,"laterNonzero":sum(frontAlpha.histogram()[1:]),
-            "guardPeakRGBA":0,"outsidePeakRGBA":0,"nativeRemovalOutsidePeakRGBA":0,"splitCompositePeakRGBA":image_max(combined,cleanCrop),
-            "originalVsCleanCropPeakRGBA":image_max(oldCrop,cleanCrop),"fullSplitPainterPeakRGBA":fullSplitPeak}
-        # Preserve actual authoring witnesses for review. Not runtime assets.
-        oldCrop.save(out/(name+"-frozen.png"));cleanCrop.save(out/(name+"-clean.png"))
-        isolated.crop(r).save(out/(name+"-native-frame.png"))
-        withTarget.crop(r).save(out/(name+"-native-with-target.png"))
-        frontCrop.save(out/(name+"-later.png"))
-        if overlay:
-            frontName=name+"-original-foreground"
-            proof["foreground"]={"name":frontName,"layer":[frontName,*r],"sha256":write_webp(out/(frontName+".webp"),frontCrop)}
-        return proof
+        assert not any(g["name"]==plate or plate in g["sources"] for g in old["staticMerge"]["groups"])
+        members=[q for q in old["captureMembers"]if q["capture"]==plate]
+        assert [q["id"]for q in members if q["order"]>order]==["offline-library-static-base","layered-library-arch","layered-library-recess","layered-library-ivy","layered-library-vine"]
+        clean=group_image(groups,lambda q:q["order"]!=order);withTarget=group_image(groups,lambda q:True)
+        prior=group_image(groups,lambda q:(q["z"],q["order"])<key);front=group_image(groups,lambda q:(q["z"],q["order"])>key)
+        isolated=shot(name,[order]);targetAlpha=isolated.getchannel("A");visible=targetAlpha.getbbox();assert visible
+        sourceDelta=ImageChops.difference(clean,withTarget);outside=targetAlpha.copy()
+        for r in rs:sourceDelta.paste((0,0,0,0),r);outside.paste(0,r)
+        assert all(m==0 for _,m in sourceDelta.getextrema()) and outside.getextrema()[1]==0,"Threshold native pixels escape support union"
+        baked=Image.open(io.BytesIO(frozenPlates[plate])).convert("RGBA");modified=baked.copy();proofs=[]
+        errors=[];guard=6;frontLayers=[]
+        # Always save raw mismatch witnesses before enforcing strict gates.
+        for i,r in enumerate(rs):
+            assert l<=r[0]-guard<r[2]+guard<=rr and t<=r[1]-guard<r[3]+guard<=bb
+            local=(r[0]-l,r[1]-t,r[2]-l,r[3]-t);extended=(r[0]-guard,r[1]-guard,r[2]+guard,r[3]+guard)
+            extLocal=(extended[0]-l,extended[1]-t,extended[2]-l,extended[3]-t)
+            # Full with-target crop equality to frozen, not just perimeter.
+            frozen=baked.crop(extLocal);full=withTarget.crop(extended);diff=ImageChops.difference(frozen,full)
+            maxRGBA=Image.new('L',diff.size)
+            for band in diff.split():maxRGBA=ImageChops.lighter(maxRGBA,band)
+            peak=maxRGBA.getextrema()[1];count=sum(maxRGBA.histogram()[1:]);bbox=maxRGBA.getbbox()
+            frozen.save(out/f'window-{i}-frozen.png');full.save(out/f'window-{i}-native-with-target.png');diff.save(out/f'window-{i}-raw-diff.png');maxRGBA.save(out/f'window-{i}-diff-max.png')
+            cleanCrop=clean.crop(r);frontCrop=front.crop(r);isolated.crop(r).save(out/f'window-{i}-target.png');cleanCrop.save(out/f'window-{i}-clean.png');frontCrop.save(out/f'window-{i}-later.png')
+            guardPeak=0
+            for q in ((r[0]-guard,r[1]-guard,r[2]+guard,r[1]),(r[0]-guard,r[3],r[2]+guard,r[3]+guard),(r[0]-guard,r[1],r[0],r[3]),(r[2],r[1],r[2]+guard,r[3])):
+                translated=(q[0]-l,q[1]-t,q[2]-l,q[3]-t)
+                guardPeak=max(guardPeak,image_max(clean.crop(q),baked.crop(translated)))
+            combined=prior.crop(r);combined.alpha_composite(frontCrop);cleanPeak=image_max(combined,cleanCrop)
+            reconstructed=prior.crop(r);reconstructed.alpha_composite(isolated.crop(r));reconstructed.alpha_composite(frontCrop);fullSplitPeak=image_max(reconstructed,withTarget.crop(r))
+            # Member coverage of actual frozen-vs-native mismatch. Original frozen
+            # plate has no member isolation, so this is attribution evidence only.
+            cover={}
+            for member in members:
+                memberAlpha=shot(member["id"],[member["order"]]).crop(extended).getchannel('A')
+                overlap=ImageChops.multiply(maxRGBA.point(lambda v:255 if v else 0),memberAlpha.point(lambda v:255 if v else 0))
+                label=str(member["order"])+"-"+member["id"]
+                cover[label]={"nonzero":sum(memberAlpha.histogram()[1:]),"mismatchOverlap":sum(overlap.histogram()[1:]),"mismatchBounds":overlap.getbbox()}
+                memberAlpha.save(out/f'window-{i}-member-{member["order"]}-alpha.png')
+            if peak or guardPeak or cleanPeak>1 or fullSplitPeak>1:errors.append({"window":i,"fullEqualityPeak":peak,"guardPeak":guardPeak,"cleanSplitPeak":cleanPeak,"fullSplitPeak":fullSplitPeak})
+            overlay=bool(frontCrop.getchannel('A').getbbox());replacement=prior.crop(r) if overlay else cleanCrop
+            modified.paste(replacement,local[:2]);entry={"sourceROI":r,"extendedROI":extended,"oldVsNativeWithTargetPeak":peak,"mismatchCount":count,"mismatchBBox":bbox,"guardPeakRGBA":guardPeak,"cleanSplitPeakRGBA":cleanPeak,"fullSplitPainterPeakRGBA":fullSplitPeak,"memberCoverage":cover,"laterNonzero":sum(frontCrop.getchannel('A').histogram()[1:])}
+            if overlay:frontLayers.append((i,r,frontCrop,entry))
+            proofs.append(entry)
+        delta=ImageChops.difference(baked,modified)
+        for r in rs:delta.paste((0,0,0,0),(r[0]-l,r[1]-t,r[2]-l,r[3]-t))
+        assert all(m==0 for _,m in delta.getextrema()),"Replacement escapes both windows"
+        # Independent fresh original native page: sample the actual threshold
+        # callback through an original portal-enter event, no source edits.
+        # Read only its tiny authoring canvas (not a runtime change). Analytic
+        # bound above covers the exact maximum pulse, sampled actual phases
+        # corroborate it; require visible pulse and return to exact resting RGBA.
+        p2=b.new_page(viewport={"width":1400,"height":862},device_scale_factor=1.5)
+        try:
+            p2.goto(f"http://127.0.0.1:{server.server_port}/?{QUERY}")
+            p2.wait_for_function(READY,timeout=120000);p2.wait_for_timeout(1500)
+            pulse=p2.evaluate("""async(windows)=>{
+ const c=document.querySelector('#layered-portal-return'),s=document.querySelector('#layered-stage');
+ if(!c||c.hidden||!c.getContext('2d'))throw Error('Original threshold callback unavailable');
+ const g=c.getContext('2d'),W=c.width,H=c.height,rest=g.getImageData(0,0,W,H).data;
+ const inside=(x,y)=>windows.some(([a,b,d,e])=>x>=Math.floor(a*W/184)&&x<Math.ceil(d*W/184)&&y>=Math.floor(b*H/225)&&y<Math.ceil(e*H/225));
+ const support=new Uint8Array(W*H);let frames=0,changed=0,maxDelta=0,escaped=0,returnFrames=0,peakSum=0,firstChange=null,lastChange=null;
+ const began=performance.now();s.dispatchEvent(new Event('portal-enter'));
+ while(performance.now()-began<5500){
+  await new Promise(resolve=>requestAnimationFrame(resolve));
+  const a=g.getImageData(0,0,W,H).data;let diff=0,alphaSum=0;
+  for(let k=0;k<W*H;k++){
+   const i=k*4,v=a[i+3];if(v){support[k]=1;alphaSum+=v;if(!inside(k%W,Math.floor(k/W)))escaped++;}
+   for(let j=0;j<4;j++)diff=Math.max(diff,Math.abs(a[i+j]-rest[i+j]));
+  }
+  frames++;peakSum=Math.max(peakSum,alphaSum);maxDelta=Math.max(maxDelta,diff);
+  if(diff){changed++;firstChange??=performance.now()-began;lastChange=performance.now()-began;returnFrames=0;}else if(changed)returnFrames++;
+  if(changed>=20&&returnFrames>=6)break;
+ }
+ let escapedRest=0;for(let k=0;k<W*H;k++)if(rest[k*4+3]&&!inside(k%W,Math.floor(k/W)))escapedRest++;
+ return {sourceSize:[W,H],frames,changed,maxDelta,escaped,escapedRest,returnFrames,peakSum,firstChange,lastChange,supportCount:support.reduce((n,v)=>n+v,0)};
+ }""",sourceWindows)
+        finally:p2.close()
+        if pulse["escaped"] or pulse["escapedRest"] or pulse["changed"]<20 or pulse["maxDelta"]<=0 or pulse["returnFrames"]<6:errors.append({"pulseProof":pulse})
+        result={"target":name,"source":row,"native":geometry,"box":box,"sourceWindows":sourceWindows,"nativeTargetAlpha":visible,"plate":plate,"originalPlateSha256":SHA(frozenPlates[plate]),"windows":proofs,"nativePulse":pulse,"outsidePeakRGBA":0,"nativeRemovalOutsidePeakRGBA":0,"errors":errors}
+        (out/'diagnostic.json').write_text(json.dumps(result,indent=2)+'\n')
+        assert not errors,errors
+        assert any(image_max(baked.crop((r[0]-l,r[1]-t,r[2]-l,r[3]-t)),clean.crop(r))>0 for r in rs),"No baked threshold found"
+        result["newPlateSha256"]=write_webp(out/(plate+".webp"),modified)
+        result["guardPeakRGBA"]=0
+        for i,r,frontCrop,entry in frontLayers:
+            frontName=f'{name}-original-foreground-{i}';entry["foreground"]={"name":frontName,"layer":[frontName,*r],"sha256":write_webp(out/(frontName+".webp"),frontCrop)}
+        return result
     evidence={"source":"465a3e0416a4e32a55339a77a1b290f27d6ffcc1","nativeBuild":artifact(root),
         "frozenSource":pv["fixedSource"],"frozenStage":pv["fixedStage"],"frozenAssetSet":pv["assetSet"],"targets":{},"pass":False}
     def save():
