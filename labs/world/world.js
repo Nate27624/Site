@@ -47,6 +47,10 @@ const PURE_EFFECTS=new Set(["sky-city","windmill","brass-scope","orrery","wall-c
 const pureEffect=id=>PURE_EFFECTS.has(id)||id.startsWith("stool-");
 const canvas = document.querySelector("canvas"),
   params = new URLSearchParams(location.search);
+// The original mast and hub are painted in the same pass as the blades.
+// A partial blade envelope left stale mast pixels on actual compact Mac Chrome.
+// Keep the former damage policy only as a diagnostic timing control.
+const narrowWindmillDamage=params.has("narrow-windmill-damage");
 const profiler = mountWorldProfiler({enabled:params.get("measure")==="1",canvas});
 canvas.dataset.boot = document.hidden ? "deferred" : "loading";
 await waitUntilVisible(document);
@@ -175,6 +179,7 @@ const stats = (window.world = {
   draws: 0,
   time: 0,
   depth: "front",
+  windmillDamagePolicy:narrowWindmillDamage?"narrow-control":"whole-authored",
   parked: false,
   backingPixels: canvas.width*canvas.height,
   pixels: [...new Set(Object.values(sprites).map(i=>i.atlas??i))].reduce((n,i)=>n+i.width*i.height,0),
@@ -620,7 +625,7 @@ function render(t, dt) {
       ...flowerDamage,flow,map.boxes["reading-lamp"],
       ...recurringDamage,
       ...(map.exterior&&cityTime!==priorCity?[map.boxes["sky-city"]]:[]),
-      ...(map.exterior&&windTime!==priorWind?[windmillMotionBounds(priorWind<0?windTime:priorWind,windTime,map.boxes.windmill)]:[]),
+      ...(map.exterior&&windTime!==priorWind?[narrowWindmillDamage?windmillMotionBounds(priorWind<0?windTime:priorWind,windTime,map.boxes.windmill):map.boxes.windmill]:[]),
       ...(map.telescope&&scopeTime!==priorScope?[scopeMotionBounds([priorScope<0?scopeTime:priorScope,priorScopeAge],[scopeTime,scopeAge],map.boxes["brass-scope"])]:[]),
       ...(orreryState?.changed?[orreryMotionBounds(priorOrreryFrame,orreryState.frame,map.boxes.orrery)]:[]),
       // The lamp overlaps the clock edge: repaint the entire tiny clock

@@ -1,0 +1,99 @@
+name: Isolated Mac whole windmill damage qualification
+on:
+  push:
+    branches: [performance/windmill-whole-damage-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mac-only:
+    runs-on: macos-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Rebuild exact frozen d932 art with only reviewed source changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18258957038/zip" > _wheel-stage.zip
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          npm run lint
+          npm run test:unit
+          python tools/world_stage_windmill_fix.py build _wheel-stage.zip _qualification
+          python tools/world_stage_windmill_fix.py verify _qualification "$GITHUB_SHA"
+          mkdir -p _visual _timing
+          cp _qualification/provenance.json _visual/
+          cp _qualification/provenance.json _timing/
+      - name: Mac compact and desktop strict fixed pose and exact normal motion
+        id: visual
+        continue-on-error: true
+        run: |
+          set -eo pipefail
+          status=0
+          python tools/world_candidate_pose_gate.py _qualification/baseline/stage _qualification/candidate/stage _visual/pose.json > _visual/pose.log 2>&1 || status=1
+          python tools/world_windmill_fix_gate.py _qualification/baseline/stage _qualification/candidate/stage _visual/motion.json > _visual/motion.log 2>&1 || status=1
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-whole-windmill-visual-${{ github.run_attempt }}
+          path: _visual/
+          if-no-files-found: warn
+      - name: Mac compact headed normal ten-tab ABBA whole vs narrow
+        id: timing
+        continue-on-error: true
+        env:
+          REALM_VIEWPORT: '709,775,2'
+          REALM_TEN_TAB_PROFILE: long-warm
+          REALM_PRESENTATION_TRACE: '1'
+        run: |
+          set -eo pipefail
+          python tools/world_stage_windmill_fix.py verify _qualification "$GITHUB_SHA"
+          python -m http.server 8765 --bind 127.0.0.1 --directory _qualification/candidate/stage > _timing/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(60):
+              try:
+                  urllib.request.urlopen("http://127.0.0.1:8765/test/",timeout=2).close()
+                  break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError("Server not ready")
+          PY
+          status=0
+          for label in whole-1 narrow-1 narrow-2 whole-2; do
+            mkdir -p "_timing/$label"
+            query=''
+            if [[ "$label" == narrow-* ]]; then query='?narrow-windmill-damage'; fi
+            node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/test/$query" "_timing/$label/ten-tabs.json" > "_timing/$label/browser.log" 2>&1 || status=1
+            python tools/world_presented_gate.py "_timing/$label/ten-tabs.json" "_timing/$label/presentation.json" --profile long-warm > "_timing/$label/gate.log" 2>&1 || status=1
+          done
+          python tools/world_paired_trace_summary.py _timing _timing/busy-summary.json > _timing/busy-summary.log 2>&1 || status=1
+          # Enforce absolute candidate tails, input and real ten-tab lifecycle
+          # independently of the relative pacing comparison.
+          python tools/world_require_presented.py _timing _timing/strict-release-gate.json --candidate whole --baseline narrow --trials 2 --profile long-warm
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-whole-windmill-timing-${{ github.run_attempt }}
+          path: _timing/
+          if-no-files-found: warn
+      - name: Preserve independent strict failures
+        if: always()
+        run: |
+          test "${{ steps.visual.outcome }}" = success
+          test "${{ steps.timing.outcome }}" = success
