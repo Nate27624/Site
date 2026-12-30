@@ -1,0 +1,25 @@
+{
+  "base": "e236d8910f7add1a567873c7519e1761fbb806e1",
+  "baseTree": "919496a976ed0d452bb9043b027eff63c7d886e6",
+  "contributors": {
+    "wii": "2a71e1e54a03a52b1ac93c2a572d3e922bcf96da",
+    "journal": "9193bb64393b1c7b093197826e02ce09b3134696",
+    "monitor": "2a2fb3b75a07b2f22dea0b46df05ea6627391dd0"
+  },
+  "baseBlobs": {
+    "labs/world/world.js": "e614c8d291fd11e7e57c9d05ff8f77e3f4d377e3",
+    "labs/world/lounge-cat.js": "bbc20a22d179d8254f9c2420c326477487e3bc09",
+    "tests/world-wii-motion.mjs": "f5b9806263ce4bab7f04dc521a937f934f383ef4"
+  },
+  "candidateBlobs": {
+    "labs/world/world.js": "8c66d2c6c1926ba5c3d3a474040425bffc5437e0",
+    "labs/world/lounge-cat.js": "f4d7601174ab370ad2692db66a851a102efad722",
+    "tests/world-wii-motion.mjs": "cca5eb3d4523ba4f1fee9e99f17874e8274fe016",
+    "labs/world/monitor-motion.js": "6b745545acf1a8636429b09fbbffcde1b630a7b1",
+    "tests/world-monitor-motion.mjs": "553cde174f8569e2c9537d21b62fb4ae7e6808c7"
+  },
+  "patchSha": "89eae1009644d22023d81972280a2bc11a7ee2239cc3ea7f4270be2aeb7ddb73",
+  "sourceOnly": true,
+  "releaseQualified": false,
+  "recipeBlob": "138e749b0408872894a4bc55533e5fb675825e2b"
+}

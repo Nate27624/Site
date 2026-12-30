@@ -1,3 +1,4 @@
+import {createMonitorMotion,monitorHit} from "./monitor-motion.js";
 import {createDepthPainter,prepareDepthOcclusion,depthScratchRect} from "./depth-occlusion.js";
 import {createAvatarRetention} from "./retained-avatar.js";
 import {createKitchenActors,kitchenActorIds,kitchenPanIds,panMotionBounds,paintKitchenActor} from "./kitchen-actors.js";
@@ -113,6 +114,7 @@ if(map.loungeSeats)paths.beanbag="beanbag.png";
 if(map.mugs)for(const n of ["coffee-table","table-clean-left","table-clean-right","cup-left","cup-right"])paths[n]=n+".png";
 if(map.deskCompact)paths.deskCompact="desk-compact.png";
 else if(map.desk)Object.assign(paths,{deskRear:"desk-rear.png",deskFront:"desk-front.png"});
+if(map.monitorMotion)paths.monitorOriginal="desk-monitors.webp";
 if(map.shelves)Object.assign(paths,{shelfSource:"shelf-source.png",shelfAtlas:"shelf-atlas.png"});
 if(map.journal)paths.journalAtlas="journal-atlas.png";
 if(map.mailbox)Object.assign(paths,{mailbox:"mailbox.png","mail-door":"mail-door.png"});
@@ -196,7 +198,7 @@ if(cat)stats.catState=()=>structuredClone(petPose);
 const noop = () => {};
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let lamp,journal,journalAt=-100,previousJournal=false,journalButton=null,lit=-100;
-const shelfPaint=new Map(),shelfPaths=new Map(),shelfButtons=[];
+const shelfPaint=new Map(),shelfPaths=new Map(),shelfButtons=[],shelfForeground=[];
 let priorShelves=new Set();
 const orrery=map.orrery?createOrreryController():null,orreryHit=orreryMask?await orreryMask:null;
 let orreryState=null,orreryButton=null;
@@ -228,6 +230,15 @@ const library=registerLibrary({
   bakedGroundLight: noop,
   halo: (...a) => paintRadialHalo(ctx, ...a),
   registerNook(id, label, box, source, path, draw) {
+    // The stock journal and lectern are baked BEFORE the independently drawn
+    // shelf rows. Preserve their authored foreground silhouettes in both
+    // the resting atlas and the live shelf painter, not just the page effect.
+    if(map.journal&&map.shelves&&(id==="lectern"||id==="open-journal")){
+      const [x,y,w,h]=box,[a,b,c,d]=source;
+      const pathInWorld=new Path2D();
+      pathInWorld.addPath(new Path2D("M-1000 -1000H2000V2000H-1000Z "+path),new DOMMatrix([w/c,0,0,h/d,x-a*w/c,y-b*h/d]));
+      shelfForeground.push(pathInWorld);
+    }
     if (id === "reading-lamp")
       lamp = {
         source,
@@ -270,6 +281,8 @@ const heading = createPlayerHeading();
 const drive=createWorldDrive(map),driveFloorClip=createFloorClip(drive.surfaces);
 const playerDriveEnabled=!!sprites.seated&&!params.has("no-player-drive");
 let priorDriveShadow=null;
+const monitors=map.monitorMotion?createMonitorMotion(sprites.monitorOriginal):null;
+if(monitors)stats.monitorState=monitors.snapshot;
 const desk=map.desk?createDeskMotion():null,deskHit=deskMask?await deskMask:null;
 let deskPose=null,priorDeskPose=null,deskButton=null,priorDeskActive=false,lastDeskTravel=-100;
 const sitDesk=(point,anchor=point)=>{
@@ -349,7 +362,7 @@ function pointer(e) {
   if(player){heading.steer(next[0]-player[0],next[1]-player[1]);if(Math.hypot(next[0]-player[0],next[1]-player[1])>0)lastDeskTravel=clock.time;}
   player=next;
   if(map.shelves)library.setBookPointer(...next);
-  cat?.move(next,clock.time,reducedMotion.matches);
+  cat?.move(next,clock.time,reducedMotion.matches,unit);
   desk?.move(next,clock.time,reducedMotion.matches);
 }
 canvas.onpointermove = pointer;
@@ -417,6 +430,11 @@ canvas.onpointerdown = (e) => {
   )
     scatter();
 };
+if(monitors&&!fixed)canvas.addEventListener("click",e=>{
+  if(e.button!==0||menuOpen||mailbox?.isOpen()||reducedMotion.matches)return;
+  const [x,y]=[(e.clientX-left)/unit,(e.clientY-top)/unit];
+  if(monitorHit(x,y))monitors.activate(clock.time);
+});
 onkeydown = (e) => {
   if(menuOpen||mailbox?.isOpen())return;
   mugs?.stop();
@@ -580,6 +598,7 @@ function render(t, dt) {
   const bagLayer=map.loungeSeats&&petPose?.seatKind==="beanbag"&&petPose.seated;
   const priorOrreryFrame=orreryState?.frame;
   if(orrery){orreryState=orrery.update(t,reducedMotion.matches);stats.orrery={...orreryState.frame,active:orreryState.active,serial:orreryState.serial};}
+  const monitorDamage=monitors?.update(t,reducedMotion.matches)??[];
   const rest=reducedMotion.matches,cityAge=rest?100:t-cityAt,scopeAge=rest?100:t-scopeAt;
   const cityTime=rest?0:cityAge<3?t:Math.floor(t*30)/30,windTime=rest?0:Math.floor(t*30)/30,scopeTime=rest?0:scopeAge<3.3?t:Math.floor(t*20)/20;
   if(map.exterior)stats.exterior={cityTime,windTime,cityAge};if(map.telescope)stats.telescope={time:scopeTime,age:scopeAge};
@@ -658,7 +677,7 @@ function render(t, dt) {
       // The lamp overlaps the clock edge: repaint the entire tiny clock
       // support to avoid fractional damage clips through its alpha pixels.
       ...(map.clock?[map.boxes["wall-clock"]]:[]),
-      ...stoolDamage,...kitchenDamage,
+      ...stoolDamage,...kitchenDamage,...monitorDamage,
       ...(sipPose||previousSip?[[420,365,170,160]]:[]),
       ...actorDamage,
       ...(mailActive||priorMailActive?[map.mailDamage]:[]),
@@ -769,7 +788,7 @@ function render(t, dt) {
   };
   const paintBand = (name) => {
     for(const slot of painter[name]){
-      if(slot.plate)layer(slot.plate);
+      if(slot.plate){layer(slot.plate);if(slot.plate==="base-consolidated-0"&&monitors)stats.draws+=monitors.paint(ctx,dirtyWorld);}
       // These painters consume already-updated state only. Skipping them
       // outside the authoritative clip cannot stall their motion or inputs.
       else if(cropped&&pureEffect(slot.effect)&&!dirtyIntersects(map.boxes[slot.effect],dirtyWorld)){stats.skippedPureEffects++;continue;}
@@ -798,9 +817,12 @@ function render(t, dt) {
         if(!deskPose?.occlude)paintDesk("front");
       }else if(shelfPaint.has(slot.effect)){
         const id=slot.effect,box=map.boxes[id],s=shelfPaint.get(id);
+        ctx.save();
+        for(const foreground of shelfForeground)ctx.clip(foreground,"evenodd");
         if(liveShelves.has(id)){const [a,b,c,d]=s.source;
           paintInBox(ctx,box,c,d,()=>{ctx.translate(-a,-b);ctx.lineCap=ctx.lineJoin="round";s.paint(t,Infinity);});}
         else ctx.drawImage(sprites.shelfAtlas,...shelfCell(id,library.shelves.get(id).down),...box);
+        ctx.restore();
       }else if(slot.effect==="open-journal"){
         if(liveJournal){const [x,y,w,h]=map.boxes[slot.effect],[a,b,c,d]=journal.source;
           paintInBox(ctx,[x,y,w,h],c,d,()=>{ctx.translate(-a,-b);journal.paint(t,t-journalAt);});}
@@ -949,6 +971,7 @@ function start() {
     stats.parked = true;
     unready("parked");
     viewportPlates.reset();
+    monitors?.release();
     stats.cachedPlates = viewportPlates.snapshot();
     depthPainter?.release();
     drive.reset();priorDriveShadow=null;avatarRetention?.reset();

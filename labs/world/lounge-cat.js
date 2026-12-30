@@ -116,12 +116,13 @@ export function createLoungeCat(box){
     },
     stoolPressure(t,still){return stools.read(t,still);},
     bagScale(t){const p=compress(t);return [1+.047*p,1-.06*p];},
-    move(point,t,still=false){
+    move(point,t,still=false,unit=1){
       if(!pose)return;
       if(transition?.kind==="departing"){transition.to=point.slice();return;}
       // Small pointer tremors must not immediately dismount a seated player.
-      if(seat.wii&&Math.hypot(point[0]-seat.anchor[0],point[1]-seat.anchor[1])<18)return;
-      if(seat.sofa&&!seat.directCat){if(Math.hypot(point[0]-seat.anchor[0],point[1]-seat.anchor[1])<18)return;}
+      // Native pointer retention is measured in screen/CSS pixels, not authored world units.
+      if(seat.wii&&Math.hypot(point[0]-seat.anchor[0],point[1]-seat.anchor[1])*unit<18)return;
+      if(seat.sofa&&!seat.directCat){if(Math.hypot(point[0]-seat.anchor[0],point[1]-seat.anchor[1])*unit<18)return;}
       else if(point[0]>=seat.area[0]-5&&point[0]<=seat.area[2]+5&&point[1]>=seat.area[1]-5&&point[1]<=seat.area[3]+5)return;
       const p=sample(t);if(!p)return;
       if(seat.beanbag)bagRelease={from:compress(t),start:t};
