@@ -18,6 +18,10 @@ for j in range(2,ch-2):
    pts.append((x,y))
 assert pts
 console=min(pts,key=lambda p:(p[0]-258)**2+(p[1]-463)**2)
+# A second real opaque interior point close to the console's upper-right edge.
+# Never use a broad stand rectangle or aim at transparent art.
+console_edge=max(pts,key=lambda p:p[0]-p[1])
+assert console_edge!=console
 s=server_for(root);url=f'http://127.0.0.1:{s.server_port}/test/';rows=[]
 try:
  with sync_playwright() as p:
@@ -66,8 +70,8 @@ try:
    assert sample('initial')['media']['power']=='off'
    a=sample('console approach',click=console)
    assert a['wii']['state']['phase']=='approach' and a['seat']['pose']['kind']=='loading' and a['media']['power']=='on' and a['saved']=='off'
-   a=sample('disc insertion',8);assert a['wii']['state']['phase']=='insert' and a['seat']['pose']['point']==[268,480]
-   a=sample('loading splash',4);assert a['wii']['state']['bootAt'] is not None and a['wii']['state']['phase']=='insert'
+   a=sample('disc insertion',8,move=(console[0]-17/u,console[1]));assert a['wii']['state']['phase']=='insert' and a['seat']['pose']['point']==[268,480]
+   a=sample('loading splash',4,move=console);assert a['wii']['state']['bootAt'] is not None and a['wii']['state']['phase']=='insert'
    a=sample('return hop',5);assert a['wii']['state']['phase']=='return'
    a=sample('seat and boot',5);assert a['seat']['pose']['seated'] and a['wii']['state']['phase']=='boot'
    a=sample('bowling',9);assert a['wii']['state']['phase']=='bowling' and a['wii']['shot']
@@ -79,6 +83,10 @@ try:
    assert sample('departure done',12)['seat']['pose'] is None
    a=sample('plain beanbag',click=(328,466));assert a['wii']['state'] is None
    a=sample('plain sit',12);assert a['seat']['pose']['kind']=='seated' and a['wii']['state'] is None
+   sample('leave plain seat',12,move=(700,520))
+   a=sample('console edge approach',click=console_edge);assert a['wii']['state']['phase']=='approach'
+   a=sample('edge uninterrupted bowling',31);assert a['wii']['state']['phase']=='bowling' and a['wii']['shot']
+   a=sample('edge deliberate departure',move=(700,520));assert a['wii']['state'] is None
    for q in pages:
     assert q.evaluate("document.querySelectorAll('canvas').length===1")
     q.close()
@@ -90,7 +98,7 @@ try:
    assert q.evaluate("world.seatState().bagScale")==[1,1]
    q.close()
    assert not errors,errors
-   rows.append({'viewport':[w,h,dpr],'console':console,'outcomes':sorted(labels),'samples':samples})
+   rows.append({'viewport':[w,h,dpr],'console':console,'consoleEdge':console_edge,'outcomes':sorted(labels),'samples':samples})
    out.write_text(json.dumps(rows,indent=2)+'\n');print(w,h,'trusted console load, boot, outcomes',sorted(labels),'full/dirty max',max(x['peak'] or 0 for x in samples),flush=True)
   b.close()
 finally:s.shutdown();s.server_close()

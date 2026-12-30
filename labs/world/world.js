@@ -349,7 +349,7 @@ function pointer(e) {
   if(player){heading.steer(next[0]-player[0],next[1]-player[1]);if(Math.hypot(next[0]-player[0],next[1]-player[1])>0)lastDeskTravel=clock.time;}
   player=next;
   if(map.shelves)library.setBookPointer(...next);
-  cat?.move(next,clock.time,reducedMotion.matches);
+  cat?.move(next,clock.time,reducedMotion.matches,unit);
   desk?.move(next,clock.time,reducedMotion.matches);
 }
 canvas.onpointermove = pointer;
