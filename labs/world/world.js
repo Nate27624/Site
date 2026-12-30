@@ -55,7 +55,19 @@ await waitUntilVisible(document);
 profiler?.mark("visibleBootStartMs");
 canvas.dataset.boot = "loading";
 const ctx = canvas.getContext("2d", { alpha: false });
-const viewportPlates=createViewportPlateCache({enabled:!params.has("no-cache-plates"),profileBuild:profiler?ms=>profiler.cacheBuild(ms):null});
+// Explicit experimental opt-in, not the default hidden-memory policy.
+const parkedPlateBudget=params.get("retain-parked-plates")==="3m"?3000000:0;
+const parkedProbe=params.get("parked-cache-probe")==="1"&&!!profiler;
+const parkedCacheBuildRecords=(parkedPlateBudget||parkedProbe)&&profiler?[]:null;
+const parkedReturnFrames=parkedProbe?[]:null;
+let parkedProbeArmed=false;
+const viewportPlates=createViewportPlateCache({enabled:!params.has("no-cache-plates"),profileBuild:profiler?(ms,image,pixels)=>{
+  profiler.cacheBuild(ms);
+  if(parkedCacheBuildRecords){
+    if(parkedCacheBuildRecords.length===128)parkedCacheBuildRecords.shift();
+    parkedCacheBuildRecords.push({name:(image.src??image.url??"").split("/").at(-1),pixels,ms,atMs:performance.now()});
+  }
+}:null});
 const json = async (url) => { const response = await fetch(url); if (response.ok === false) throw Error("Missing world asset: " + url); return response.json(); };
 const asset = "../assets/layered/"; // Relative to the staged /test/ entry, including repository subpaths.
 const [map, branches] = await Promise.all([
@@ -186,6 +198,9 @@ const stats = (window.world = {
   pixels: [...new Set(Object.values(sprites).map(i=>i.atlas??i))].reduce((n,i)=>n+i.width*i.height,0),
 });
 if(profiler)stats.lifecycleProfile=profiler.lifecycleReport;
+if(parkedPlateBudget){stats.parkedPlateLimit=parkedPlateBudget;stats.parkedPlateCache=null;}
+if(parkedCacheBuildRecords)stats.parkedCacheBuilds=()=>parkedCacheBuildRecords.slice();
+if(parkedProbe)stats.parkedReturnFrames=()=>parkedReturnFrames.slice();
 if(depthPainter)stats.depthOcclusion=depthPainter.snapshot;
 const depthProbeCounters=params.has("depth-probe-profile")?{frames:0,maskedFrames:0,rollingMaskedFrames:0,retainedFrames:0,retainedMaskedFrames:0}:null;
 if(depthProbeCounters)stats.depthProbe=depthProbeCounters;
@@ -303,18 +318,28 @@ let ui=null,menuOpen=false,lastMouse=null,catButton=null,priorMailActive=false;
 const mailbox=mailMask?createWorldMailbox(ctx,map,sprites,Object.fromEntries(await mailMask),reducedMotion,{fixed,clock:()=>clock.time,onOpenRequest:profiler?(name,timestamp,mode)=>profiler.openRequest(name,timestamp,mode):undefined,open:()=>{desk?.detach(clock.time);library.setBookPointer(-1,-1);mugs?.stop();cat?.leave();keys.clear();profiler?.opened("mailbox");}}):null;
 if(mailbox)stats.mailboxState=mailbox.snapshot;
 let layoutKey;
-function resize() {
-  if (document.hidden) return false;
-  const resumeResize=profiler?.resumeResizeStart();
+function viewportGeometry() {
   const density = Math.min(devicePixelRatio,
     Math.sqrt(2100000 / Math.max(1, innerWidth * innerHeight)));
   const width = Math.max(1, Math.floor(innerWidth * density));
   const height = Math.max(1, Math.floor(innerHeight * density));
   const key = [innerWidth, innerHeight, width, height].join("/");
+  return {width,height,key};
+}
+function clearParkedPlates(){
+  viewportPlates.reset();
+  stats.cachedPlates=viewportPlates.snapshot();
+  if(parkedPlateBudget)stats.parkedPlateCache=null;
+}
+function resize() {
+  if (document.hidden) return false;
+  const resumeResize=profiler?.resumeResizeStart();
+  const {width,height,key}=viewportGeometry();
   if (layoutKey === key && canvas.width === width && canvas.height === height) {profiler?.resumeResizeEnd(resumeResize,false);return false;}
   layoutKey = key;
   avatarRetention?.reset();
-  viewportPlates.reset();
+  viewportPlates.restore(key);
+  if(parkedPlateBudget)stats.parkedPlateCache=null;
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;
   stats.backingPixels = width * height;
@@ -921,6 +946,7 @@ function drawingError(error) {
   drawingFailed = true;
   profiler?.cancelLifecycle("draw-error");
   cancelAnimationFrame(raf);
+  if(parkedPlateBudget)clearParkedPlates();
   unready("failed");
   canvas.dispatchEvent(new CustomEvent("world-failure", {detail: error}));
 }
@@ -945,7 +971,13 @@ function tick(ms) {
     frameQueue.flush(ms);
     const queueEnd=profiler?performance.now():0;
     present(t, t - prev);
-    if(profiler){const end=performance.now();profiler.frame(ms,profileStart,end,{queue:queueEnd-queueStart,render:end-queueEnd});}
+    if(profiler){
+      const end=performance.now();profiler.frame(ms,profileStart,end,{queue:queueEnd-queueStart,render:end-queueEnd});
+      if(parkedProbeArmed){
+        parkedReturnFrames.push({frame:stats.frames,rafMs:ms,workMs:end-profileStart});
+        if(parkedReturnFrames.length===8)parkedProbeArmed=false;
+      }
+    }
     raf = requestAnimationFrame(tick);
   } catch (error) {
     drawingError(error);
@@ -960,7 +992,9 @@ function start() {
     stats.suspends++;
     stats.parked = true;
     unready("parked");
-    viewportPlates.reset();
+    parkedProbeArmed=false;
+    if(parkedPlateBudget)stats.parkedPlateCache=viewportPlates.park(layoutKey,parkedPlateBudget);
+    else viewportPlates.reset();
     stats.cachedPlates = viewportPlates.snapshot();
     depthPainter?.release();
     drive.reset();priorDriveShadow=null;avatarRetention?.reset();
@@ -972,6 +1006,7 @@ function start() {
     return;
   }
   try {
+    if(parkedProbe&&stats.parked){parkedReturnFrames.length=0;parkedProbeArmed=true;}
     stats.parked = false;
     resize();
     unready("rendering");
@@ -984,7 +1019,13 @@ function start() {
   }
 }
 addEventListener("resize", () => {
-  if (drawingFailed || document.hidden) return;
+  if (drawingFailed) return;
+  if(document.hidden){
+    if(parkedPlateBudget&&viewportPlates.invalidateParked(viewportGeometry().key)){
+      stats.cachedPlates=viewportPlates.snapshot();stats.parkedPlateCache=null;
+    }
+    return;
+  }
   try {
     if (resize()) start();
   } catch (error) {
@@ -994,12 +1035,17 @@ addEventListener("resize", () => {
 document.addEventListener("visibilitychange", start);
 canvas.addEventListener("contextlost", () => {
   avatarRetention?.reset();
+  if(parkedPlateBudget){clearParkedPlates();layoutKey=null;}
   if (drawingFailed || stats.parked) return;
   cancelAnimationFrame(raf);
   profiler?.cancelLifecycle("context-lost");
   unready("restoring");
 });
 canvas.addEventListener("contextrestored", start);
+if(parkedPlateBudget){
+  addEventListener("pagehide",()=>{clearParkedPlates();layoutKey=null;});
+  addEventListener("pageshow",event=>{if(event.persisted&&!document.hidden)start();});
+}
 if (fixed)
   stats.pose = (point, t = 0, angle = -Math.PI*.75) => {
     player = point;

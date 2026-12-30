@@ -1,5 +1,6 @@
 // Experimental viewport-resolution immutable plate textures. No extra DOM canvas,
-// no independent render loop, no readback. Release on resize and backgrounding.
+// no independent render loop, no readback. Release on resize and backgrounding
+// unless a bounded, explicit same-projection parked retention experiment is selected.
 import {plateSubrects} from "./plate-subrect.js";
 export function viewportPlateBounds(rect,m,viewport){
   const [x,y,w,h]=rect,[sx,sy,tx,ty]=m,[vw,vh]=viewport;
@@ -8,10 +9,38 @@ export function viewportPlateBounds(rect,m,viewport){
   return [l,t,Math.max(0,r-l),Math.max(0,b-t)];
 }
 export function createViewportPlateCache({enabled=false,maxPixels=6000000,profileBuild=null}={}){
-  const entries=new Map();let pixels=0,count=0;
+  const entries=new Map();let pixels=0,count=0,parkedKey=null;
   function reset(){
     for(const entry of entries.values())if(entry)for(const part of entry.parts)part.bitmap.close();
-    entries.clear();pixels=0;count=0;
+    entries.clear();pixels=0;count=0;parkedKey=null;
+  }
+  // Keep whole immutable entries only, in deterministic largest-first order.
+  // Retain denied (null) records for this exact projection so resume cannot
+  // change the original admission order or resurrect a denied plate.
+  function park(key,limit){
+    if(typeof key!=="string"||!Number.isSafeInteger(limit)||limit<=0){reset();return null;}
+    limit=Math.min(limit,maxPixels);
+    const candidates=[...entries].filter(([,entry])=>entry).sort((a,b)=>b[1].size-a[1].size);
+    const kept=new Set();let retainedPixels=0;const retained=[];
+    for(const [image,entry] of candidates){
+      if(retainedPixels+entry.size>limit)continue;
+      kept.add(image);retainedPixels+=entry.size;
+      retained.push({name:(image.src??image.url??"").split("/").at(-1),pixels:entry.size});
+    }
+    for(const [image,entry] of candidates)if(!kept.has(image)){
+      for(const part of entry.parts)part.bitmap.close();
+      entries.delete(image);
+    }
+    pixels=retainedPixels;count=kept.size;parkedKey=key;
+    return {pixels,count,limit,retained};
+  }
+  function invalidateParked(key){
+    if(parkedKey===null||parkedKey===key)return false;
+    reset();return true;
+  }
+  function restore(key){
+    if(parkedKey!==null&&parkedKey===key){parkedKey=null;return true;}
+    reset();return false;
   }
   function get(image,rect,m,viewport,support){
     if(!enabled||typeof OffscreenCanvas!=="function")return null;
@@ -50,7 +79,7 @@ export function createViewportPlateCache({enabled=false,maxPixels=6000000,profil
         }
         scratch.width=scratch.height=1;
       }else parts.push({bounds,bitmap:scratch.transferToImageBitmap()});
-      const entry={parts,bounds,support:projected};
+      const entry={parts,bounds,support:projected,size};
       entries.set(image,entry);pixels+=size;count++;
       return entry;
     }catch{
@@ -58,8 +87,9 @@ export function createViewportPlateCache({enabled=false,maxPixels=6000000,profil
       entries.set(image,null);return null;}
   }
   function draw(ctx,image,rect,m,viewport,dirty,support){
+    if(parkedKey!==null)return null;
     const start=profileBuild&&enabled&&typeof OffscreenCanvas==="function"&&!entries.has(image)?performance.now():null;
-    const entry=get(image,rect,m,viewport,support);if(start!==null)profileBuild(performance.now()-start);if(!entry)return null;
+    const entry=get(image,rect,m,viewport,support);if(start!==null)profileBuild(performance.now()-start,image,entry?.size??0);if(!entry)return null;
     const [sx,sy,tx,ty]=m;
     // Backing-pixel aligned integer copy. Preserve existing device-space clip.
     let damage=dirty?.map(([x,y,bw,bh])=>[Math.floor(x*sx+tx),Math.floor(y*sy+ty),Math.ceil(bw*sx)+2,Math.ceil(bh*sy)+2])??null;
@@ -89,5 +119,5 @@ export function createViewportPlateCache({enabled=false,maxPixels=6000000,profil
     }finally{ctx.setTransform(sx,0,0,sy,tx,ty);}
     return {sourcePixels,draws,sparse:!!entry.support};
   }
-  return {draw,reset,snapshot:()=>({pixels,count,maxPixels})};
+  return {draw,reset,park,invalidateParked,restore,snapshot:()=>({pixels,count,maxPixels})};
 }

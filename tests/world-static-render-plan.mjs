@@ -5,6 +5,8 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 
 const baseline=!!process.env.WORLD_STATIC_PLAN_EXPECT_BASELINE;
+const parkTest=process.env.WORLD_PARKED_PLATE_TEST==='1';
+let allocations=0,releases=0;
 const commands=[],raf=new Map();let seq=0,bandReads=0,cacheWrites=0;
 const record=(...a)=>commands.push(a);
 const ctx=new Proxy({globalAlpha:1,isContextLost:()=>false},{
@@ -28,7 +30,7 @@ const bands=Object.fromEntries(map.layers.filter(l=>l[0]!=='player').map(l=>[l[0
 bands.house.push({effect:'water-crest'});bands.sofa.push({effect:'cat-dreams'});
 Object.defineProperty(map,'painterBands',{get(){bandReads++;return bands;}});
 Object.assign(globalThis,{
- window:globalThis,document:doc,location:{search:''},innerWidth:709,innerHeight:775,devicePixelRatio:1,
+ window:globalThis,document:doc,location:{search:parkTest?'?retain-parked-plates=3m':''},innerWidth:709,innerHeight:775,devicePixelRatio:1,
  performance:{now:()=>0},matchMedia:()=>({matches:false}),
  Path2D:class{constructor(path){this.path=path;}rect(){}moveTo(){}lineTo(){}closePath(){}},
  Image:class{
@@ -36,9 +38,9 @@ Object.assign(globalThis,{
    set src(v){this.url=v;}decode(){return Promise.resolve();}
  },
  OffscreenCanvas:class{
-   constructor(w,h){this.width=w;this.height=h;}
+   constructor(w,h){this.width=w;this.height=h;allocations++;}
    getContext(){return ctx;}
-   transferToImageBitmap(){return {width:this.width,height:this.height,url:'bitmap',close(){}};}
+   transferToImageBitmap(){return {width:this.width,height:this.height,url:'bitmap',close(){releases++;}};}
  },
  requestAnimationFrame:fn=>{const id=++seq;raf.set(id,fn);return id;},
  cancelAnimationFrame:id=>raf.delete(id),
@@ -65,8 +67,48 @@ assert(world.cachedPlates.pixels>0&&world.cachedPlates.pixels<=world.cachedPlate
 assert.equal(world.moves,60);
 const digest=createHash('sha256').update(JSON.stringify(commands)).digest('hex');
 console.log(JSON.stringify({frames:60,manifestReads:bandReads,cacheSnapshots:cacheWrites,commands:commands.length,digest,cache:world.cachedPlates}));
-// Hidden/backing-store reset still publishes the same zero cache snapshot.
+// The default still releases every cached plate. The opt-in must park
+// exactly as before except for already-built immutable cache entries.
+const warmed={...world.cachedPlates}, beforeAlloc=allocations;
 doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));
-assert.deepEqual(world.cachedPlates,{pixels:0,count:0,maxPixels:6000000});
-doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));frame();
-assert(world.cachedPlates.count>1);
+assert.equal(raf.size,0);assert.equal(canvas.width,1);assert.equal(canvas.height,1);
+if(!parkTest){
+  assert.deepEqual(world.cachedPlates,{pixels:0,count:0,maxPixels:6000000});
+  assert.equal(world.parkedPlateLimit,undefined);
+  doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));frame();
+  assert(world.cachedPlates.count>1);
+}else{
+  assert.equal(world.parkedPlateLimit,3000000);
+  assert(world.cachedPlates.count>0&&world.cachedPlates.pixels<=world.parkedPlateLimit);
+  assert.deepEqual(world.cachedPlates,warmed,"This small mock viewport fits entirely within the parked budget");
+  assert.equal(allocations,beforeAlloc);
+  const still=world.frames, retained=world.parkedPlateCache;
+  events.dispatchEvent(new Event('resize')); // unchanged viewport signature
+  assert.deepEqual(world.parkedPlateCache,retained);
+  assert.equal(raf.size,0);assert.equal(allocations,beforeAlloc);assert.equal(world.frames,still);
+  doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
+  assert(!('ready' in canvas.dataset),"Ready must wait for an actual resumed draw");
+  frame();assert.deepEqual(world.cachedPlates,warmed);assert.equal(allocations,beforeAlloc);
+  assert.equal(world.parkedPlateCache,null);
+  assert.equal(world.frames,still+1);
+  // A changed hidden resize releases retained images without rebuilding.
+  doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));
+  const beforeResize=allocations,closedBefore=releases;
+  globalThis.innerWidth+=24;events.dispatchEvent(new Event('resize'));
+  assert.deepEqual(world.cachedPlates,{pixels:0,count:0,maxPixels:6000000});
+  assert.equal(world.parkedPlateCache,null);assert.equal(allocations,beforeResize);
+  assert(releases>closedBefore);assert.equal(raf.size,0);assert.equal(canvas.width,1);
+  doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));frame();
+  assert(allocations>beforeResize);assert(world.cachedPlates.count>0);
+  // Context loss and pagehide also release even while already parked.
+  doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));
+  const beforeLoss=allocations;
+  canvas.dispatchEvent(new Event('contextlost'));
+  assert.deepEqual(world.cachedPlates,{pixels:0,count:0,maxPixels:6000000});assert.equal(allocations,beforeLoss);assert.equal(raf.size,0);
+  doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));frame();
+  doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));
+  const beforePageHide=allocations;
+  events.dispatchEvent(new Event('pagehide'));
+  assert.deepEqual(world.cachedPlates,{pixels:0,count:0,maxPixels:6000000});assert.equal(allocations,beforePageHide);assert.equal(raf.size,0);
+  console.log("Actual world entry parks and restores cached plates with unchanged geometry, no hidden RAF, resize/context/pagehide invalidation, and a fresh ready draw.");
+}

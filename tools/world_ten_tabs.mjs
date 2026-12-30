@@ -19,6 +19,13 @@ const qualifications=JSON.parse(readFileSync(new URL('./world_tab_profiles.json'
 assert(Object.hasOwn(qualifications,qualificationName),'Unknown ten-tab qualification profile');
 const qualification=qualifications[qualificationName];
 const lifecycleAttribution=process.env.REALM_LIFECYCLE_ATTRIBUTION==='1';
+const parkedPlateDiagnostic=process.env.REALM_PARKED_PLATE_DIAGNOSTIC==='1';
+const parkedPlateLimit=url.searchParams.get("retain-parked-plates")==="3m"?3000000:0;
+if(parkedPlateDiagnostic){
+ assert(lifecycleAttribution,"Retention trial requires exact native lifecycle attribution");
+ assert.equal(url.searchParams.get("parked-cache-probe"),"1","Use identical opt-in cache telemetry in both arms");
+}
+
 if(lifecycleAttribution){
  assert.equal(url.searchParams.get('measure'),'1','Lifecycle attribution requires the opt-in in-site profiler');
  assert.equal(qualificationName,'long-warm','Use the actual ten-tab return sequence, not an isolated focus shim');
@@ -51,6 +58,9 @@ const report={host:process.platform,physicalDeviceVerified:false,headless:proces
  qualificationProfile:qualificationName,workloadKind:depthSweep?'native-depth-probe-sweep':'standard',
  ...(lifecycleAttribution?{lifecycleAttribution:{scope:'Diagnostic only; in-site profiling is enabled. Actual CDP activation, page-clock synchronous draw, and host polling are distinct from physical presentation.',clockProbesPerSide:3}}:{}),
  ...(depthSweep?{depthProbeWorkload:{sha256:depthSweep.sha,centers:depthSweep.centers,depthEnabled:!url.searchParams.has('no-extra-depth'),depthCompositeCacheEnabled:!url.searchParams.has('no-depth-composite-cache'),viewport:dims,stageHashes:depthStageHashes}}:{}),
+ ...(parkedPlateDiagnostic?{parkedPlateDiagnostic:{limitPixelsPerHiddenTab:parkedPlateLimit,
+ memoryMeaning:"Immutable ImageBitmap logical pixels ×4 is RGBA-equivalent memory proxy only, not RSS/GPU allocation.",
+ returnFrames:"Already-observed first up-to-eight real RAF samples after visibility; no added dwell or additional probes in timed activation."}}:{}),
  browserMetadata:{hostArchitecture:process.arch,hostOSRelease:release(),hostTotalRAMBytes:totalmem()},
  memoryEvidence:'Runtime.getHeapUsage is a renderer/target JavaScript heap proxy; backing is logical canvas pixels. Neither measures process RSS, GPU memory, or scanout. Do not sum potentially shared renderer heaps.',
  processEvidence:'CDP SystemInfo.getProcessInfo reports process identifiers/types and cumulative CPU seconds, not memory or display scanout.',
@@ -68,7 +78,15 @@ try{
  await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject});
  let next=0;const waiting=new Map();let traceComplete;
  const traceEnabled=process.env.REALM_PRESENTATION_TRACE==="1";
- ws.onmessage=({data})=>{const m=JSON.parse(data);if(m.method==="Tracing.tracingComplete"&&traceComplete)traceComplete(m.params);const cb=waiting.get(m.id);if(cb){waiting.delete(m.id);cb(m)}};
+ const requestCounts=new Map();
+ ws.onmessage=({data})=>{
+   const m=JSON.parse(data);
+   if(parkedPlateDiagnostic&&m.method==="Network.requestWillBeSent"&&m.sessionId){
+     requestCounts.set(m.sessionId,(requestCounts.get(m.sessionId)??0)+1);
+   }
+   if(m.method==="Tracing.tracingComplete"&&traceComplete)traceComplete(m.params);
+   const cb=waiting.get(m.id);if(cb){waiting.delete(m.id);cb(m)}
+ };
  function send(method,params={},sessionId){
     const id=++next;
     return new Promise((resolve,reject)=>{
@@ -88,15 +106,24 @@ try{
  if(depthSweep)report.depthProbeWorkload.hostSignature={arch:report.browserMetadata.hostArchitecture,osRelease:report.browserMetadata.hostOSRelease,ram:report.browserMetadata.hostTotalRAMBytes,browserVersion:report.browserMetadata.version?.value?.product??null,gpuDevices:graphics.available?graphics.value.gpu.devices:null};
  report.processSnapshots={initial:await diagnostic('SystemInfo.getProcessInfo')};
  const evalPage=async(t,expression)=>(await send('Runtime.evaluate',{expression,returnByValue:true},t.sessionId)).result.value;
+ // Only outside the original timed activation/poll loop. Network request
+ // counts come from existing CDP messages, not extra per-frame page probes.
+ const plateExpression=detail=>`(()=>{const w=world;return {cache:w.cachedPlates,limit:w.parkedPlateLimit??0,parked:w.parkedPlateCache??null,
+   ${detail?"builds:w.parkedCacheBuilds?.()??[],frames:w.parkedReturnFrames?.()??[],":""}
+ }})()`;
+ const withNetwork=(t,plate)=>({...plate,networkRequests:requestCounts.get(t.sessionId)??0});
+ async function plateState(t,detail=false){return withNetwork(t,await evalPage(t,plateExpression(detail)));}
+
  async function state(t,heap=false){
    const s=await evalPage(t,`(()=>{const c=document.querySelector('canvas'),w=window.world;return {hidden:document.hidden,boot:c?.dataset.boot??null,ready:!!c?.hasAttribute('data-ready'),canvases:document.querySelectorAll('canvas').length,backing:c?c.width*c.height:0,frames:w?.frames??0,clock:w?.time??0,parked:w?.parked??false,hits:w?.hits??0,lights:w?.lights??0,moves:w?.moves??0,dimensions:[innerWidth,innerHeight,devicePixelRatio],depthProbe:w?.depthProbe??null,depthMask:w?.depthOcclusion?.()??null}})()`);
-   if(heap){assert.deepEqual(s.dimensions,dims);s.heap=await send('Runtime.getHeapUsage',{},t.sessionId);}
+   if(heap){assert.deepEqual(s.dimensions,dims);s.heap=await send('Runtime.getHeapUsage',{},t.sessionId);if(parkedPlateDiagnostic)s.plateCache=await plateState(t);}
    return s;
  }
  async function create(background){
    const {targetId}=await send('Target.createTarget',{url:'about:blank',background,newWindow:false});
    const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
    await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor,mobile:false},sessionId);
+   if(parkedPlateDiagnostic)await send('Network.enable',{},sessionId);
    return {targetId,sessionId};
  }
  async function activate(t){await send('Target.activateTarget',{targetId:t.targetId})}
@@ -117,8 +144,9 @@ try{
  }
  const tabs=[await create(false)];
  const first=tabs[0];
- await activate(first);await nav(first);
+ await activate(first);const initialNavStart=performance.now();await nav(first);
  await waitFor(async()=>{const s=await state(first);return s.ready&&!s.hidden&&s.frames>3},'first ready');
+ if(parkedPlateDiagnostic)report.parkedPlateDiagnostic.coldStartup={hostNavigationToReadyMs:performance.now()-initialNavStart,plate:await plateState(first,true),lifecycle:await evalPage(first,'world.lifecycleProfile()')};
  async function visibility(index){
     const states=await Promise.all(tabs.map(t=>state(t)));
     return states.every((s,i)=>s.hidden===(i!==index));
@@ -193,7 +221,20 @@ try{
        assert.equal(s.hidden,i!==foreground);
        assert(s.frames>2);
        if(i===foreground)assert(s.ready&&!s.parked&&s.backing>1);
-       else assert(s.parked&&s.backing===1);
+       else{
+         assert(s.parked&&s.backing===1);
+         if(parkedPlateDiagnostic&&s.plateCache){
+           const c=s.plateCache;
+           assert.equal(c.limit,parkedPlateLimit);
+           assert(c.cache.pixels<=parkedPlateLimit,"Hidden immutable pixels exceed budget");
+           if(parkedPlateLimit){
+             assert(c.cache.pixels>0&&c.cache.count>0,"No actual opt-in retention at unchanged viewport");
+             assert.equal(c.parked?.pixels,c.cache.pixels);
+             assert.equal(c.parked?.count,c.cache.count);
+             assert.equal(c.parked.retained.reduce((n,x)=>n+x.pixels,0),c.cache.pixels);
+           }else assert.equal(c.cache.pixels,0);
+         }
+       }
     }
  }
  function checkUnchanged(before,after,foreground=0){
@@ -201,10 +242,18 @@ try{
     for(let i=0;i<tabs.length;i++)if(i!==foreground){
        assert.equal(before[i].frames,after[i].frames);
        assert.equal(before[i].clock,after[i].clock);
+       if(parkedPlateDiagnostic){
+         assert.deepEqual(before[i].plateCache,after[i].plateCache,"Parked cache or request inventory changed while hidden");
+       }
     }
     assert(after[foreground].frames>before[foreground].frames,'Foreground stopped rendering');
  }
+ const parkedMemory=states=>{
+   const pixels=states.filter(s=>s.hidden).reduce((n,s)=>n+s.plateCache.cache.pixels,0);
+   return {pixels,rgbaEquivalentBytes:pixels*4,rgbaEquivalentMiB:pixels*4/1048576};
+ };
  checkParked(report.loaded);
+ if(parkedPlateDiagnostic)report.parkedPlateDiagnostic.loadedMemory=parkedMemory(report.loaded);
  report.processSnapshots.loaded=await diagnostic('SystemInfo.getProcessInfo');
  if(qualification.parkedDwellMs){
     const start=performance.now(), before=report.loaded;
@@ -219,6 +268,7 @@ try{
     const after=await Promise.all(tabs.map(t=>state(t,true)));
     Object.assign(report.parkedDwell,{after,elapsedMs:performance.now()-start});
     checkUnchanged(middle,after);
+    if(parkedPlateDiagnostic)report.parkedPlateDiagnostic.afterDwellMemory=parkedMemory(after);
     report.processSnapshots.afterDwell=await diagnostic('SystemInfo.getProcessInfo');
  }
  report.loadedPacing=await phasePair(first,'warm');
@@ -237,7 +287,12 @@ try{
        const target=tabs[index], before=await state(target);
        assert(before.hidden&&before.parked&&before.backing===1);
        const clockBefore=lifecycleAttribution?await probePageClock(target):null;
-       const generationBefore=lifecycleAttribution?await evalPage(target,'world.lifecycleProfile().generation'):null;
+       const beforeEvidence=lifecycleAttribution?await evalPage(target,parkedPlateDiagnostic?
+          `({generation:world.lifecycleProfile().generation,plate:${plateExpression(true)}})`:'({generation:world.lifecycleProfile().generation})'):null;
+       const generationBefore=beforeEvidence?.generation??null;
+       const plateBefore=parkedPlateDiagnostic?withNetwork(target,beforeEvidence.plate):null;
+       if(plateBefore){assert.equal(plateBefore.limit,parkedPlateLimit);assert(plateBefore.cache.pixels<=parkedPlateLimit);}
+
        const start=performance.now();
        await activate(target);
        const ack=lifecycleAttribution?performance.now():null;
@@ -273,7 +328,9 @@ try{
           // Calibration after parking cannot alter the already measured ready
           // or parking times. No extra page probes run during actual activation.
           const clockAfter=await probePageClock(target);
-          const lifecycle=await evalPage(target,'world.lifecycleProfile()');
+          const afterEvidence=await evalPage(target,parkedPlateDiagnostic?
+            `({lifecycle:world.lifecycleProfile(),plate:${plateExpression(true)}})`:'({lifecycle:world.lifecycleProfile()})');
+          const lifecycle=afterEvidence.lifecycle;
           const row=lifecycle.records.find(r=>r.generation===generationBefore+1);
           assert(row&&lifecycle.generation===generationBefore+1,'Missing or stale resume generation');
           assert(row.frame>before.frames&&row.frame<=resumed.frames,'Attributed draw not the newly observed frame');
@@ -282,12 +339,23 @@ try{
           record.lifecycle.pollCount=pollCount;
           record.lifecycle.lastPollStartMs=lastPollStartMs;record.lifecycle.lastPollEndMs=lastPollEndMs;
           record.lifecycle.targetOrdinal=index;
+          if(parkedPlateDiagnostic){
+            const plateAfter=withNetwork(target,afterEvidence.plate);
+            const attempts=plateAfter.builds.filter(x=>x.atMs>=row.renderStartMs&&x.atMs<=row.drawCompletedMs);
+            const frames=plateAfter.frames;
+            assert(frames.length>0&&frames[0].frame===row.frame,"First retained diagnostic frame is not this lifecycle generation");
+            assert(attempts.length===row.cacheBuildAttempts,"Unattributed cache build attempts on returned draw");
+            assert.equal(plateBefore.networkRequests,plateAfter.networkRequests,"Unexpected additional network requests on warm tab return");
+            record.plateCache={before:plateBefore.cache,retained:plateBefore.parked,after:plateAfter.cache,attempts,
+              nextFrames:frames,gapsMs:frames.slice(1).map((f,i)=>f.rafMs-frames[i].rafMs)};
+          }
        }
        previousIndex=index;previous=settled;
     }
     assert.equal(previousIndex,0);
     report.rapidSwitchFinal=await Promise.all(tabs.map(t=>state(t,true)));
     checkParked(report.rapidSwitchFinal);
+    if(parkedPlateDiagnostic)report.parkedPlateDiagnostic.finalMemory=parkedMemory(report.rapidSwitchFinal);
  }
  report.processSnapshots.final=await diagnostic('SystemInfo.getProcessInfo');
  report.passes=true;

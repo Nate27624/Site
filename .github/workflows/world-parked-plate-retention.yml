@@ -1,0 +1,131 @@
+name: Isolated Windows parked immutable plate ABBA (diagnostic)
+on:
+  push:
+    branches: [performance/parked-plate-retention-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/parked-plate-retention-dec30'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact parent and reviewed isolation; lint/unit
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          p=json.loads(Path("tools/world_parked_sources.json").read_text())
+          git=lambda *args:subprocess.check_output(["git",*args],text=True).strip()
+          assert git("rev-parse","HEAD^")==p["base"]
+          assert set(git("diff","--name-only",p["base"],"HEAD").splitlines())==set(p["gitBlobs"])|{"tools/world_parked_sources.json"}
+          for name,sha in p["gitBlobs"].items():assert git("hash-object",name)==sha
+          PY
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          npm run lint
+          npm run test:unit
+      - name: Rebuild exact cddc artifact with opt-in retention
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18269657792/zip" > _cddc.zip
+          python tools/world_stage_parked_retention.py build _cddc.zip _parked_stage "$GITHUB_SHA"
+          python tools/world_stage_parked_retention.py verify _parked_stage "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-parked-retention-stage-${{ github.run_attempt }}
+          path: _parked_stage/
+          if-no-files-found: error
+  native:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/parked-plate-retention-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-parked-retention-stage-${{ github.run_attempt }}
+          path: _parked_stage
+      - name: Actual fixed pose parity and native Chrome ten tab ABBA
+        shell: bash
+        env:
+          REALM_VIEWPORT: '1536,791,2.5'
+          REALM_TEN_TAB_PROFILE: long-warm
+          REALM_PRESENTATION_TRACE: '1'
+          REALM_LIFECYCLE_ATTRIBUTION: '1'
+          REALM_PARKED_PLATE_DIAGNOSTIC: '1'
+        run: |
+          set -eo pipefail
+          mkdir -p _return
+          python -m pip install -r requirements-dev.txt
+          python tools/world_stage_parked_retention.py verify _parked_stage "$GITHUB_SHA"
+          cp _parked_stage/provenance.json _return/provenance.json
+          set +e
+          python tools/world_parked_pose_gate.py _parked_stage/baseline-stage _parked_stage/stage _return/pose.json --candidate-retention >_return/pose.log 2>&1
+          echo "$?" > _return/pose.exit
+          set -e
+          python -m http.server 8765 --bind 127.0.0.1 --directory _parked_stage/stage >_return/server.log 2>&1 &
+          server_pid=$!
+          trap 'kill $server_pid || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8765/test/ > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/test/ >/dev/null
+          for arm in baseline-1 candidate-1 candidate-2 baseline-2; do
+            mkdir -p "_return/$arm"
+            extra=""
+            if [[ "$arm" == candidate-* ]]; then extra='&retain-parked-plates=3m'; fi
+            set +e
+            node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/test/?measure=1&parked-cache-probe=1$extra" "_return/$arm/ten-tabs.json" >"_return/$arm/browser.log" 2>&1
+            code=$?
+            echo "$code" > "_return/$arm/browser.exit"
+            if [ "$code" = 0 ]; then
+              python tools/world_presented_gate.py "_return/$arm/ten-tabs.json" "_return/$arm/presentation.json" --profile long-warm >"_return/$arm/gate.log" 2>&1
+              echo "$?" > "_return/$arm/gate.exit"
+            fi
+            set -e
+          done
+      - name: Fail closed; preserve exact raw evidence
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          python tools/world_require_presented.py _return _return/strict-release-gate.json --candidate candidate --baseline baseline --trials 2 --profile long-warm
+          strict=$?
+          python tools/world_require_parked_retention.py _return
+          experiment=$?
+          test "$(cat _return/pose.exit)" = 0
+          pose=$?
+          test "$strict" = 0 -a "$experiment" = 0 -a "$pose" = 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-parked-immutable-abba-${{ github.run_attempt }}
+          path: _return/
+          if-no-files-found: warn

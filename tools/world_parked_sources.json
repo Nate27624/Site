@@ -1,0 +1,15 @@
+{
+  "base": "cddc3779686151dfb3442c0501d413847dd62bf6",
+  "gitBlobs": {
+    "labs/world/world.js": "b19d75c84f12fec37af5f840044d959f072db371",
+    "labs/world/viewport-plate-cache.js": "f8735f323dd29722103c79018a3d2379b1a20be8",
+    "tests/world-static-render-plan.mjs": "967f128872ff29a275748b78443dc587e4c9e44f",
+    "tests/world-parked-plate-retention-entry.mjs": "c1bd4e108901124135ce912d6ccfa8a212e11a0a",
+    "tests/world-parked-plate-retention.mjs": "6e805b8769cc3c166288dda044e8aa20388355a6",
+    "tools/world_ten_tabs.mjs": "694602774750f64ba760147613e045e3f7b568f3",
+    "tools/world_stage_parked_retention.py": "b958fd023bcf4fa5fd290ac60ca870d3310d3921",
+    "tools/world_require_parked_retention.py": "ce8a44739a9061ac16ee150250f979f2c042356d",
+    "tools/world_parked_pose_gate.py": "cec8579ee1d2c95d9a29b8e19df944fc409db306",
+    ".github/workflows/world-parked-plate-retention.yml": "f1c1d8fc9240f76278692c3f0df0e9e7ebb52bd3"
+  }
+}
