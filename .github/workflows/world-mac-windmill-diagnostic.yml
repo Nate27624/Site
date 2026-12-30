@@ -1,0 +1,38 @@
+name: Isolated Mac compact windmill diagnostic
+on:
+  push:
+    branches: [performance/mac-windmill-diagnostic-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mac-compact-windmill:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download the exact frozen d932 stage and install real Chrome
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18258957038/zip" > _wheel-stage.zip
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          mkdir -p _results
+      - name: Compare frozen d932 no-wind and full windmill damage in Mac compact Chrome
+        run: |
+          set -eo pipefail
+          python tools/world_mac_windmill_diagnostic.py _wheel-stage.zip _results/windmill.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-compact-windmill-diagnostic-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: warn
