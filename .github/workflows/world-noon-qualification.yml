@@ -1,8 +1,14 @@
 name: Exact direct-world candidate qualification
 on:
   push:
-    branches: [performance/noon-qualification-dec30]
+    branches: [performance/noon-qualification-dec30, performance/noon-qualification-dec30-long]
   workflow_dispatch:
+    inputs:
+      tab_profile:
+        description: Headed ten-tab qualification profile
+        type: choice
+        options: [short, long-warm]
+        default: short
 permissions:
   contents: read
   actions: read
@@ -45,7 +51,7 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 60 # Four 260s long-warm trials plus startup, pose and profiler smoke.
     defaults:
       run:
         shell: bash
@@ -73,6 +79,8 @@ jobs:
             python -m playwright install chrome
           fi
       - name: Matched headed real ten-tab browser and strict presentation tests
+        env:
+          REALM_TEN_TAB_PROFILE: ${{ github.ref_name == 'performance/noon-qualification-dec30-long' && 'long-warm' || inputs.tab_profile || 'short' }}
         run: |
           set -eo pipefail
           mkdir -p _results
@@ -105,19 +113,31 @@ jobs:
             else
               REALM_PRESENTATION_TRACE=1 node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/$kind/test/" "_results/$label/ten-tabs.json" > "_results/$label/browser.log" 2>&1 || true
             fi
-            python tools/world_presented_gate.py "_results/$label/ten-tabs.json" "_results/$label/presentation.json" > "_results/$label/gate.log" 2>&1 || true
+            python tools/world_presented_gate.py "_results/$label/ten-tabs.json" "_results/$label/presentation.json" --profile "$REALM_TEN_TAB_PROFILE" > "_results/$label/gate.log" 2>&1 || true
           done
           # Preserve every raw trial and run the hard cohort gate last, even
           # when a baseline fails absolute performance or a candidate fails.
           python tools/world_startup_paired.py _qualification/original/stage _qualification/candidate/stage _results/startup.json > _results/startup.log 2>&1 || echo startup_failed > _results/startup.failed
           python tools/world_candidate_pose_gate.py _qualification/original/stage _qualification/candidate/stage _results/pose.json > _results/pose.log 2>&1 || echo pose_failed > _results/pose.failed
           python tools/world_paired_trace_summary.py _results _results/busy-summary.json > _results/busy-summary.log 2>&1 || echo trace_summary_failed > _results/summary.failed
+          if [ -f tools/world_profile_browser_gate.py ]; then
+            if [ "${{ runner.os }}" = Linux ]; then
+              REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 xvfb-run -a python tools/world_profile_browser_gate.py _qualification/candidate/stage _results/profiler.json > _results/profiler.log 2>&1 || echo profiler_failed > _results/profiler.failed
+            else
+              python tools/world_profile_browser_gate.py _qualification/candidate/stage _results/profiler.json > _results/profiler.log 2>&1 || echo profiler_failed > _results/profiler.failed
+            fi
+          fi
+          if [ -f tests/test_mailbox_concurrency.py ]; then
+            python tests/test_mailbox_concurrency.py > _results/mailbox-concurrency.log 2>&1 || echo mailbox_failed > _results/mailbox-concurrency.failed
+          fi
           # Independently enforce every candidate trial including latency,
           # frame tails, input coverage, real parking and no-regression.
-          python tools/world_require_presented.py _results _results/strict-release-gate.json --candidate candidate --baseline original --trials 2
+          python tools/world_require_presented.py _results _results/strict-release-gate.json --candidate candidate --baseline original --trials 2 --profile "$REALM_TEN_TAB_PROFILE"
           test ! -e _results/startup.failed
           test ! -e _results/pose.failed
           test ! -e _results/summary.failed
+          test ! -e _results/profiler.failed
+          test ! -e _results/mailbox-concurrency.failed
       - uses: actions/upload-artifact@v4
         if: always()
         with:

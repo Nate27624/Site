@@ -11,12 +11,17 @@ sys.path.insert(0, str(ROOT/"tools"))
 from world_require_presented import qualify
 from renderer_acceptance_metrics import frame_metrics, parse_trace
 from world_public_comparison_summary import assess
+from world_tab_profiles import PROFILES, PHASE_KEYS, expected_workload, workload_errors, lifecycle_errors, resume_latency
 
-metrics = {"fps":60,"p95_ms":16.7,"p99_ms":16.7,"worst_ms":17,"phase_edge_worst_ms":17}
-sample = {"structuralPass":True,"physicalDeviceVerified":False,"presentedGatePass":True,"rows":{
+metrics = {"duration_ms":5000,"fps":60,"p95_ms":16.7,"p99_ms":16.7,"worst_ms":17,"phase_edge_worst_ms":17}
+sample = {"qualificationProfile":"short","structuralPass":True,"physicalDeviceVerified":False,"presentedGatePass":True,"rows":{
     kind:{phase:{"presentation":metrics} for phase in ("idle","move")} for kind in ("single","cold","warm")},"failures":[]}
-raw = {"passes":True,"headless":False,"physicalDeviceVerified":False,**{key:{"moving":{"scheduled":300,"sent":299,"trustedMoves":290}}
-        for key in ("single","coldPacing","loadedPacing")}}
+def phase_raw(duration):
+    count=duration*60//1000
+    timing={"targetDurationMs":duration,"elapsedMs":duration}
+    return {"idle":timing.copy(),"moving":{**timing,"scheduled":count,"sent":count-1,"skipped":1,"trustedMoves":count-10}}
+raw = {"qualificationProfile":"short","passes":True,"headless":False,"physicalDeviceVerified":False,
+       **{key:phase_raw(5000) for key in PHASE_KEYS.values()}}
 
 def write(root, label, result=sample, workload=raw):
     p = root/label
@@ -58,6 +63,66 @@ with tempfile.TemporaryDirectory() as tmp:
     assert qualify(root,"merged")["releaseGatePass"]
     write(root,"merged-2",tail)
     assert not qualify(root,"merged")["releaseGatePass"]
+
+# The explicit workflow profile, not the raw schedule, selects phase durations.
+assert expected_workload("short","warm")==300
+assert expected_workload("long-warm","single")==300
+assert expected_workload("long-warm","warm")==3600
+def tab(foreground=False, frames=10):
+    return {"hidden":not foreground,"parked":not foreground,"ready":foreground,
+            "canvases":1,"frames":frames,"clock":1,"backing":100 if foreground else 1}
+def snapshot(active_frames):
+    return [tab(True,active_frames)]+[tab() for _ in range(9)]
+long_raw=deepcopy(raw)
+long_raw["qualificationProfile"]="long-warm"
+long_raw["loadedPacing"]=phase_raw(60000)
+long_raw.update(loaded=snapshot(10), after=snapshot(200))
+long_raw["parkedDwell"]={"targetDurationMs":120000,"elapsedMs":120001,"before":snapshot(10),
+                         "middle":snapshot(20),"after":snapshot(100)}
+long_raw["rapidSwitches"]=[]
+origin=0
+for target in PROFILES["long-warm"]["switchTargets"]:
+    long_raw["rapidSwitches"].append({"from":origin,"to":target,"observedReadyMs":75,"observedAllParkedMs":90,
+                                      "before":tab(),"resumed":tab(True,11),"visibilityVerified":True})
+    origin=target
+long_raw["rapidSwitchFinal"]=snapshot(220)
+long_sample=deepcopy(sample)
+long_sample["qualificationProfile"]="long-warm"
+for phase in ("idle","move"):
+    long_sample["rows"]["warm"][phase]["presentation"]={**metrics,"duration_ms":60000}
+assert not workload_errors(long_raw,long_sample["rows"],"long-warm")
+assert not lifecycle_errors(long_raw,"long-warm")
+assert resume_latency(long_raw,"long-warm")["samples"]==18
+with tempfile.TemporaryDirectory() as tmp:
+    root=Path(tmp)
+    for label in ("original-1","original-2","merged-1","merged-2"):
+        write(root,label,long_sample,long_raw)
+    assert qualify(root,"merged","original",profile="long-warm")["releaseGatePass"]
+    assert not qualify(root,"merged","original")["releaseGatePass"]
+    for path,value in (   # Candidate must not qualify on shortened, self-declared measurements.
+        (("loadedPacing","moving","scheduled"),300),
+        (("loadedPacing","idle","elapsedMs"),5000),
+        (("parkedDwell","elapsedMs"),119999),
+        (("parkedDwell","middle",1,"frames"),11),
+        (("rapidSwitches",0,"resumed","frames"),10),
+        (("rapidSwitches",0,"observedReadyMs"),300),
+        (("rapidSwitchFinal",1,"hidden"),False),
+    ):
+        changed=deepcopy(long_raw)
+        target=changed
+        for component in path[:-1]:target=target[component]
+        target[path[-1]]=value
+        write(root,"merged-1",long_sample,changed)
+        assert not qualify(root,"merged","original",profile="long-warm")["releaseGatePass"],path
+    changed=deepcopy(long_raw)
+    changed["rapidSwitches"][0].update(observedReadyMs=300,observedAllParkedMs=310)
+    write(root,"merged-1",long_sample,changed)
+    assert "return-to-ready proxy p95" in str(qualify(root,"merged","original",profile="long-warm")["failures"])
+    write(root,"merged-1",long_sample,long_raw)
+    changed=deepcopy(long_sample)
+    changed["rows"]["warm"]["move"]["presentation"]["duration_ms"]=5000
+    write(root,"merged-2",changed,long_raw)
+    assert not qualify(root,"merged","original",profile="long-warm")["releaseGatePass"]
 
 # A freeze at an edge can hide from interior frame-gap statistics.
 r = frame_metrics([200_000+i*16666 for i in range(45)],0,1_000_000)
@@ -119,6 +184,34 @@ with tempfile.TemporaryDirectory() as tmp:
     assert result.returncode != 0 and not report["presentedGatePass"]
     assert report["rows"]["warm"]["move"]["presentation"]["fps"]==60
     assert any("worst_ms" in f for f in report["failures"])
+
+# Actual single-trial long CLI must consume matching 60s warm marks and rates.
+with tempfile.TemporaryDirectory() as tmp:
+    root=Path(tmp)
+    d=deepcopy(long_raw);d["host"]="synthetic"
+    for kind,key in PHASE_KEYS.items():
+        duration=PROFILES["long-warm"]["phaseMs"][kind]
+        trace=[]
+        for phase,start in (("idle",0),("move",duration*1000)):
+            trace.extend([mark(phase+"-start",start),mark(phase+"-stop",start+duration*1000)])
+            for j in range(expected_workload("long-warm",kind)):
+                t=start+j*16666
+                trace.append({"name":"AnimationFrame::Presentation","ts":t,"pid":7,"tid":8})
+                if phase=="move":
+                    trace.append({"name":"EventDispatch","ts":t+1000,"pid":7,"tid":8,"args":{"data":{"type":"pointermove"}}})
+        path=root/(key+".json")
+        path.write_text(json.dumps({"traceEvents":trace}))
+        d[key]["trace"]=str(path)
+    input_path=root/"ten-tabs.json";out=root/"presentation.json"
+    input_path.write_text(json.dumps(d))
+    command=[sys.executable,str(ROOT/"tools/world_presented_gate.py"),str(input_path),str(out),"--profile","long-warm"]
+    proc=subprocess.run(command,capture_output=True)
+    assert proc.returncode==0,proc.stderr.decode()
+    report=json.loads(out.read_text())
+    assert report["presentedGatePass"] and report["rows"]["warm"]["move"]["presentation"]["frames"]==3600
+    assert report["returnLatencyProxy"]["samples"]==18
+    proc=subprocess.run(command[:-2],capture_output=True)
+    assert proc.returncode!=0 and not json.loads(out.read_text())["presentedGatePass"]
 
 # Public-route comparison: diagnostic fallback must not turn into
 # a green release report, even with identical nominal pacing.

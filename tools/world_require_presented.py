@@ -9,12 +9,14 @@ import argparse
 import json
 import math
 from pathlib import Path
+from world_tab_profiles import PROFILES, workload_errors, lifecycle_errors, resume_latency
 
 
-def qualify(root, candidate, baseline=None, trials=2):
+def qualify(root, candidate, baseline=None, trials=2, profile='short'):
+    if profile not in PROFILES: raise ValueError('Unknown ten-tab qualification profile')
     labels = [f"{kind}-{i}" for kind in (candidate, baseline) if kind
               for i in range(1, trials + 1)]
-    result = {"hostedOnly": True, "candidate": candidate, "baseline": baseline,
+    result = {"hostedOnly": True, "candidate": candidate, "baseline": baseline, "qualificationProfile": profile,
               "requiredTrials": labels, "trials": {}, "failures": []}
     failures = result["failures"]
     for label in labels:
@@ -27,6 +29,12 @@ def qualify(root, candidate, baseline=None, trials=2):
                 raise ValueError("not a headed hosted-only result")
             if set(data.get("rows", {})) != {"single", "cold", "warm"}:
                 raise ValueError("missing phase evidence")
+            if data.get("qualificationProfile") != profile:
+                raise ValueError("presentation qualification profile differs from selected profile")
+            profile_errors = workload_errors(raw, data["rows"], profile) + lifecycle_errors(raw, profile)
+            if profile_errors:
+                raise ValueError("; ".join(profile_errors))
+            latency = resume_latency(raw, profile)
             coverage = {}
             for kind, key in (("single", "single"), ("cold", "coldPacing"), ("warm", "loadedPacing")):
                 for phase in ("idle", "move"):
@@ -37,18 +45,15 @@ def qualify(root, candidate, baseline=None, trials=2):
                             raise ValueError(f"{kind}/{phase}: missing or invalid {field}")
                 move = raw[key]["moving"]
                 scheduled, sent, received = (move.get(k) for k in ("scheduled", "sent", "trustedMoves"))
-                if (scheduled != 300 or not isinstance(sent, int) or not isinstance(received, int)
-                        or not 0 <= received <= sent <= scheduled):
-                    raise ValueError(f"{kind}: missing or invalid fixed movement workload counts")
-                if sent < .8 * scheduled or received < .8 * scheduled:
-                    raise ValueError(f"{kind}: insufficient workload coverage: {received}/{sent}/{scheduled}")
                 coverage[kind] = received / scheduled
             result["trials"][label] = {"strictPass": data.get("presentedGatePass") is True,
                                       "coverage": coverage, "warmMoveFPS": data["rows"]["warm"]["move"]["presentation"]["fps"],
-                                      "failures": data.get("failures", [])}
+                                      "returnLatencyProxy": latency, "failures": data.get("failures", [])}
             if label.startswith(candidate + "-") and data.get("presentedGatePass") is not True:
                 failures.append(f"{label}: strict presentation gate failed: {data.get('failures')}")
-        except (OSError, ValueError, KeyError, TypeError) as exc:
+            if label.startswith(candidate + "-") and latency and latency["p95_ms"] > latency["limit_p95_ms"]:
+                failures.append(f"{label}: return-to-ready proxy p95 {latency['p95_ms']}ms exceeds {latency['limit_p95_ms']}ms")
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
             failures.append(f"{label}: evidence invalid: {exc}")
     if baseline and len(result["trials"]) == len(labels):
         for kind in ("single", "cold", "warm"):
@@ -72,10 +77,11 @@ def main():
     parser.add_argument("--candidate", default="merged")
     parser.add_argument("--baseline")
     parser.add_argument("--trials", type=int, default=2)
+    parser.add_argument("--profile", choices=PROFILES, default="short")
     args = parser.parse_args()
     if args.trials < 1 or args.baseline == args.candidate:
         parser.error("positive trial count and distinct candidate/baseline required")
-    result = qualify(args.root, args.candidate, args.baseline, args.trials)
+    result = qualify(args.root, args.candidate, args.baseline, args.trials, args.profile)
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
     return 0 if result["releaseGatePass"] else 1

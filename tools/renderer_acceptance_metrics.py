@@ -19,7 +19,7 @@ def frame_metrics(timestamps, start, stop):
     # first/last observed frame. Keep internal-gap statistics separately.
     edge_gaps = [(ticks[0]-start)/1000, (stop-ticks[-1])/1000] if ticks else [(stop-start)/1000]
     return {
-        "frames": len(ticks), "first_present_ms": round((ticks[0]-start)/1000,2) if ticks else None,
+        "frames": len(ticks), "duration_ms": round((stop-start)/1000,2), "first_present_ms": round((ticks[0]-start)/1000,2) if ticks else None,
         "last_present_gap_ms": round((stop-ticks[-1])/1000,2) if ticks else None,
         "phase_edge_worst_ms": round(max([*gaps,*edge_gaps]), 2), "fps": round(len(ticks) * 1e6 / (stop-start), 2),
         "p50_ms": percentile(gaps, .5), "p95_ms": percentile(gaps, .95),

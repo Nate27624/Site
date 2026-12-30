@@ -424,6 +424,7 @@
   "src/ui/daily-dive-guide.js",
   "src/ui/daily-dive-spray.js",
   "src/ui/daily-dive-view.js",
+  "src/ui/mailbox-drafts.js",
   "src/ui/mailbox-view.js",
   "src/ui/mailbox.js",
   "try/index.html",

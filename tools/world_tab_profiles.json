@@ -1,0 +1,16 @@
+{
+  "short": {
+    "phaseMs": {"single": 5000, "cold": 5000, "warm": 5000},
+    "movementHz": 60,
+    "parkedDwellMs": 0,
+    "switchTargets": [],
+    "returnP95LimitMs": null
+  },
+  "long-warm": {
+    "phaseMs": {"single": 5000, "cold": 5000, "warm": 60000},
+    "movementHz": 60,
+    "parkedDwellMs": 120000,
+    "switchTargets": [1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0, 7, 0, 8, 0, 9, 0],
+    "returnP95LimitMs": 250
+  }
+}

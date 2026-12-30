@@ -23,6 +23,7 @@ export function renderMailbox(root){
  article{position:relative;min-height:370px;display:flex;flex-direction:column;background:linear-gradient(120deg,#fff8dc,#f9e6ba);color:#472d38;padding:26px 30px 18px;border-radius:13px;box-shadow:inset 0 0 0 5px #fff3d4,inset 0 0 0 6px #cf975876,0 6px 0 #17142e}
  article h2{font: bold 24px/1.2 Georgia;margin:8px 65px 18px 0}
  .stamp{position:absolute;top:24px;right:22px;transform:rotate(8deg);background:#473460;border:3px dotted #fff1cd;box-shadow:0 0 0 1px #bd9155;padding:4px}
+ #legacy-notice{font-size:12px;line-height:1.4;padding:8px 0;color:#815541}
  .eyebrow{font-size:11px;letter-spacing:1.7px;text-transform:uppercase;font-weight:800;color:#995333}
  .lines{font:18px/30px Georgia,serif;background:repeating-linear-gradient(transparent 0 29px,#86694133 29px 30px);white-space:pre-wrap;overflow-wrap:anywhere}
  footer{margin-top:auto;padding-top:20px;justify-content:space-between;font-size:12px;color:#815541}
@@ -49,6 +50,7 @@ When you have a minute, try tipping the books on the shelf. A little magic puts 
 Until next time,
 The Observatory Keeper</p></div>
  <div id="compose" hidden><div class="eyebrow">Unsent letter</div><input name="to" aria-label="Recipient" placeholder="To…" maxlength="120"><input name="title" aria-label="Subject" placeholder="Subject" maxlength="100"><textarea class="lines" aria-label="Letter" placeholder="Dear…" maxlength="12000"></textarea></div>
+ <p id="legacy-notice" role="status" hidden>Older mailbox data exist in this browser. This preview leaves them untouched. Open the original mailbox to access them.</p>
  <footer><span id="status" role="status"></span><button id="save" hidden>Save draft</button></footer>
  </article></div></dialog>`;
 }

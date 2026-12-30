@@ -3,7 +3,7 @@
 // Browser callback pacing is not physical display FPS.
 import {spawn} from 'node:child_process';
 import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
-import {tmpdir} from 'node:os';
+import {tmpdir, release, totalmem} from 'node:os';
 import {join} from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
 import assert from 'node:assert/strict';
@@ -11,6 +11,10 @@ import {runMotion} from './world_motion_schedule.mjs';
 const url=new URL(process.argv[2]);
 assert.equal(url.hostname,'127.0.0.1');
 const out=process.argv[3]??'world-ten-tabs.json';
+const qualificationName=process.env.REALM_TEN_TAB_PROFILE??'short';
+const qualifications=JSON.parse(readFileSync(new URL('./world_tab_profiles.json',import.meta.url),'utf8'));
+assert(Object.hasOwn(qualifications,qualificationName),'Unknown ten-tab qualification profile');
+const qualification=qualifications[qualificationName];
 const profile=mkdtempSync(join(tmpdir(),'realm-tabs-'));
 const dims=(process.env.REALM_VIEWPORT??'1536,791,2.5').split(',').map(Number);
 assert(dims.length===3&&dims.every(x=>Number.isFinite(x)&&x>0));
@@ -23,7 +27,12 @@ if(process.env.LAB_NO_SANDBOX==='1')args.unshift('--no-sandbox');
 const browser=spawn(executable,args,{stdio:['ignore','ignore','inherit']});
 let browserError;
 browser.on('error',e=>browserError=e);
-const report={host:process.platform,physicalDeviceVerified:false,headless:process.env.LAB_HEADLESS==='1',passes:false,viewport:dims};
+const report={host:process.platform,physicalDeviceVerified:false,headless:process.env.LAB_HEADLESS==='1',passes:false,viewport:dims,
+ qualificationProfile:qualificationName,
+ browserMetadata:{hostArchitecture:process.arch,hostOSRelease:release(),hostTotalRAMBytes:totalmem()},
+ memoryEvidence:'Runtime.getHeapUsage is a renderer/target JavaScript heap proxy; backing is logical canvas pixels. Neither measures process RSS, GPU memory, or scanout. Do not sum potentially shared renderer heaps.',
+ processEvidence:'CDP SystemInfo.getProcessInfo reports process identifiers/types and cumulative CPU seconds, not memory or display scanout.',
+ resumeEvidence:'CDP activation to observed visible, nonparked, ready and newly rendered world frame; timing includes polling/host protocol, not first physical display scanout.'};
 let ws;
 try{
  let port,path;
@@ -37,7 +46,7 @@ try{
  await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject});
  let next=0;const waiting=new Map();let traceComplete;
  const traceEnabled=process.env.REALM_PRESENTATION_TRACE==="1";
- ws.onmessage=({data})=>{const m=JSON.parse(data);if(m.method==="Tracing.tracingComplete"&&traceComplete)traceComplete(m.params.stream);const cb=waiting.get(m.id);if(cb){waiting.delete(m.id);cb(m)}};
+ ws.onmessage=({data})=>{const m=JSON.parse(data);if(m.method==="Tracing.tracingComplete"&&traceComplete)traceComplete(m.params);const cb=waiting.get(m.id);if(cb){waiting.delete(m.id);cb(m)}};
  function send(method,params={},sessionId){
     const id=++next;
     return new Promise((resolve,reject)=>{
@@ -46,6 +55,15 @@ try{
       ws.send(JSON.stringify({id,method,params,sessionId}));
     });
  }
+ // Optional metadata remains separate from the mandatory pacing/lifecycle evidence.
+ async function diagnostic(method){
+    try{return {available:true,value:await send(method)}}
+    catch(e){return {available:false,error:String(e)}}
+ }
+ report.browserMetadata.version=await diagnostic('Browser.getVersion');
+ const graphics=await diagnostic('SystemInfo.getInfo');
+ report.browserMetadata.gpu=graphics.available?{available:true,value:graphics.value.gpu}:graphics;
+ report.processSnapshots={initial:await diagnostic('SystemInfo.getProcessInfo')};
  const evalPage=async(t,expression)=>(await send('Runtime.evaluate',{expression,returnByValue:true},t.sessionId)).result.value;
  async function state(t,heap=false){
    const s=await evalPage(t,`(()=>{const c=document.querySelector('canvas'),w=window.world;return {hidden:document.hidden,boot:c?.dataset.boot??null,ready:!!c?.hasAttribute('data-ready'),canvases:document.querySelectorAll('canvas').length,backing:c?c.width*c.height:0,frames:w?.frames??0,clock:w?.time??0,parked:w?.parked??false,hits:w?.hits??0,lights:w?.lights??0,moves:w?.moves??0,dimensions:[innerWidth,innerHeight,devicePixelRatio]}})()`);
@@ -72,24 +90,36 @@ try{
     const states=await Promise.all(tabs.map(t=>state(t)));
     return states.every((s,i)=>s.hidden===(i!==index));
  }
- async function phase(t,moving){
+ async function phase(t,moving,durationMs){
     const name=moving?'move':'idle';
     if(traceEnabled)await evalPage(t,`performance.mark('realm-accept-${name}-start')`);
     const before=await state(t);const start=performance.now();let workload={scheduled:0,sent:0,skipped:0,maxDispatchDelayMs:0};
     if(moving){
-      workload=await runMotion(k=>send('Input.dispatchMouseEvent',{type:'mouseMoved',x:process.env.REALM_VIEWPORT?width/2+520*unit*Math.sin(k):770+480*Math.sin(k),y:process.env.REALM_VIEWPORT?height/2+240*unit*Math.cos(k):400+220*Math.cos(k)},t.sessionId));
-    }else while(performance.now()-start<5000)await sleep(100);
+      // Preserve the exact 5s motion trajectory speed when a longer profile repeats it.
+      workload=await runMotion(angle=>{
+        const k=angle*durationMs/qualification.phaseMs.single;
+        return send('Input.dispatchMouseEvent',{type:'mouseMoved',x:process.env.REALM_VIEWPORT?width/2+520*unit*Math.sin(k):770+480*Math.sin(k),y:process.env.REALM_VIEWPORT?height/2+240*unit*Math.cos(k):400+220*Math.cos(k)},t.sessionId);
+      },{durationMs,hz:qualification.movementHz});
+    }else while(performance.now()-start<durationMs)await sleep(Math.min(100,Math.max(1,durationMs-(performance.now()-start))));
+    const elapsedMs=performance.now()-start;
     if(traceEnabled)await evalPage(t,`performance.mark('realm-accept-${name}-stop')`);
-    const after=await state(t);return {callbackFPS:1000*(after.frames-before.frames)/(performance.now()-start),trustedMoves:after.moves-before.moves,...workload};
+    const after=await state(t);return {targetDurationMs:durationMs,elapsedMs,callbackFPS:1000*(after.frames-before.frames)/(performance.now()-start),trustedMoves:after.moves-before.moves,...workload};
  }
  async function phasePair(t,label){
-    if(!traceEnabled)return {idle:await phase(t,false),moving:await phase(t,true)};
-    let timer;
-    const complete=new Promise((resolve,reject)=>{traceComplete=resolve;timer=setTimeout(()=>reject(Error('Tracing completion timed out')),90000)});
+    const durationMs=qualification.phaseMs[label];
+    if(!traceEnabled)return {idle:await phase(t,false,durationMs),moving:await phase(t,true,durationMs)};
     // Match the existing strict renderer acceptance event categories.
     await send('Tracing.start',{categories:'devtools.timeline,blink.user_timing,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame',transferMode:'ReturnAsStream'});
-    const result={idle:await phase(t,false),moving:await phase(t,true)};
-    await send('Tracing.end');const handle=await complete;clearTimeout(timer);traceComplete=null;assert(handle,'Chrome did not return trace stream');
+    const result={idle:await phase(t,false,durationMs),moving:await phase(t,true,durationMs)};
+    // The 90s *completion* watchdog starts only when ending the trace.
+    // Starting it before the 120s warm workload would reject mid-test.
+    let timer,completion;
+    const complete=new Promise((resolve,reject)=>{traceComplete=resolve;timer=setTimeout(()=>reject(Error('Tracing completion timed out')),90000)});
+    try{await Promise.all([send('Tracing.end'),complete.then(value=>completion=value)])}
+    finally{clearTimeout(timer);traceComplete=null;}
+    assert(completion?.stream,'Chrome did not return trace stream');
+    assert(completion.dataLossOccurred!==true,'Chrome reported trace data loss');
+    const handle=completion.stream;
     const parts=[];
     while(true){const part=await send('IO.read',{handle});parts.push(part.base64Encoded?Buffer.from(part.data,'base64'):Buffer.from(part.data));if(part.eof)break;}
     await send('IO.close',{handle});
@@ -114,7 +144,41 @@ try{
  await activate(first);await waitFor(()=>visibility(0),'return foreground');
  await waitFor(async()=>{const s=await state(first);return s.ready&&s.backing>1},'resume backing');
  report.loaded=await Promise.all(tabs.map(t=>state(t,true)));
- assert(report.loaded.slice(1).every(s=>s.parked&&s.backing===1&&s.frames>2));
+ function checkParked(states, foreground=0){
+    assert.equal(states.length,10);
+    for(const [i,s] of states.entries()){
+       assert.equal(s.canvases,1);
+       assert.equal(s.hidden,i!==foreground);
+       assert(s.frames>2);
+       if(i===foreground)assert(s.ready&&!s.parked&&s.backing>1);
+       else assert(s.parked&&s.backing===1);
+    }
+ }
+ function checkUnchanged(before,after,foreground=0){
+    checkParked(before,foreground);checkParked(after,foreground);
+    for(let i=0;i<tabs.length;i++)if(i!==foreground){
+       assert.equal(before[i].frames,after[i].frames);
+       assert.equal(before[i].clock,after[i].clock);
+    }
+    assert(after[foreground].frames>before[foreground].frames,'Foreground stopped rendering');
+ }
+ checkParked(report.loaded);
+ report.processSnapshots.loaded=await diagnostic('SystemInfo.getProcessInfo');
+ if(qualification.parkedDwellMs){
+    const start=performance.now(), before=report.loaded;
+    report.parkedDwell={targetDurationMs:qualification.parkedDwellMs,before};
+    // Real browser wall time, with an intermediate snapshot as well as the end.
+    await sleep(qualification.parkedDwellMs/2);
+    const middle=await Promise.all(tabs.map(t=>state(t,true)));
+    report.parkedDwell.middle=middle;
+    checkUnchanged(before,middle);
+    while(performance.now()-start<qualification.parkedDwellMs)
+      await sleep(Math.max(1,qualification.parkedDwellMs-(performance.now()-start)));
+    const after=await Promise.all(tabs.map(t=>state(t,true)));
+    Object.assign(report.parkedDwell,{after,elapsedMs:performance.now()-start});
+    checkUnchanged(middle,after);
+    report.processSnapshots.afterDwell=await diagnostic('SystemInfo.getProcessInfo');
+ }
  report.loadedPacing=await phasePair(first,'warm');
  report.after=await Promise.all(tabs.map(t=>state(t,true)));
  for(let i=1;i<tabs.length;i++){
@@ -122,8 +186,49 @@ try{
    assert.equal(report.loaded[i].clock,report.after[i].clock);
    assert.equal(report.after[i].backing,1);
  }
- assert.equal(report.after[0].canvases,1);
+ checkUnchanged(report.loaded,report.after);
  assert(report.loadedPacing.moving.trustedMoves>10);
+ if(qualification.switchTargets.length){
+    report.rapidSwitches=[];
+    let previousIndex=0, previous=report.after;
+    for(const index of qualification.switchTargets){
+       const target=tabs[index], before=await state(target);
+       assert(before.hidden&&before.parked&&before.backing===1);
+       const start=performance.now();
+       await activate(target);
+       let resumed;
+       // Poll at short intervals; do not dwell between transitions. Require a
+       // new world render so the baseline's eager data-ready is not sufficient.
+       while(performance.now()-start<10000){
+          const s=await state(target);
+          if(!s.hidden&&!s.parked&&s.ready&&s.backing>1&&s.frames>before.frames){resumed=s;break;}
+          await sleep(10);
+       }
+       const observedReadyMs=performance.now()-start;
+       const record={from:previousIndex,to:index,observedReadyMs,before,resumed:resumed??null};
+       report.rapidSwitches.push(record);
+       assert(resumed,'Tab did not produce a fresh visible world frame: '+index);
+       let settled;
+       while(performance.now()-start<10000){
+          const states=await Promise.all(tabs.map(t=>state(t)));
+          try{checkParked(states,index);settled=states;break;}catch{}
+          await sleep(10);
+       }
+       assert(settled,'Rapid activation did not park other tabs: '+index);
+       record.observedAllParkedMs=performance.now()-start;
+       // Tabs unrelated to this activation must not render or advance clocks.
+       for(let i=0;i<tabs.length;i++)if(i!==index&&i!==previousIndex){
+          assert.equal(previous[i].frames,settled[i].frames);
+          assert.equal(previous[i].clock,settled[i].clock);
+       }
+       record.visibilityVerified=true;
+       previousIndex=index;previous=settled;
+    }
+    assert.equal(previousIndex,0);
+    report.rapidSwitchFinal=await Promise.all(tabs.map(t=>state(t,true)));
+    checkParked(report.rapidSwitchFinal);
+ }
+ report.processSnapshots.final=await diagnostic('SystemInfo.getProcessInfo');
  report.passes=true;
 }finally{
  writeFileSync(out,JSON.stringify(report,null,2)+'\n');
