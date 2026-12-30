@@ -29,27 +29,32 @@ export function createViewportPlateCache({enabled=false,maxPixels=6000000}={}){
         const rx=Math.ceil((x+(u+uw)*rw)*sx+tx)+3,by=Math.ceil((y+(v+vh)*rh)*sy+ty)+3;
         return [lx,ty0,rx-lx,by-ty0];
       });
-      // Project once, then crop disjoint integer copies of the original
-      // raster. Only split plates when this at least halves retained area.
+      // Project once into disjoint integer-aligned tile bounds. Only split
+      // plates when this at least halves retained area.
       const cuts=projected && plateSubrects(bounds,w,h,projected,{guard:0,maxRegions:4,drawPenalty:0});
       const area=cuts?.reduce((sum,{source:[,,a,b]})=>sum+a*b,0);
       const pack=area>0 && area*2<=w*h;
       const size=pack?area:w*h;
       if(pixels+size>maxPixels){entries.set(image,null);return null;}
-      const scratch=new OffscreenCanvas(w,h),context=scratch.getContext("2d",{alpha:true});
-      if(!context)return null;
-      context.setTransform(sx,0,0,sy,tx-l,ty-t);
-      context.drawImage(image,...rect);
       if(pack){
         for(const {source:[a,b,p,q],dest} of cuts){
           const tile=new OffscreenCanvas(p,q);
           const brush=tile.getContext("2d",{alpha:true});
           if(!brush)throw new Error("Plate tile unavailable");
-          brush.drawImage(scratch,a,b,p,q,0,0,p,q);
+          // Same world-to-device affine mapping as the full raster, with
+          // its integer origin translated to this tile. Avoid the transient
+          // full plate surface and subsequent raster-to-raster tile copy.
+          brush.setTransform(sx,0,0,sy,tx-l-a,ty-t-b);
+          brush.drawImage(image,...rect);
           parts.push({bounds:dest,bitmap:tile.transferToImageBitmap()});
         }
-        scratch.width=scratch.height=1;
-      }else parts.push({bounds,bitmap:scratch.transferToImageBitmap()});
+      }else{
+        const scratch=new OffscreenCanvas(w,h),context=scratch.getContext("2d",{alpha:true});
+        if(!context)return null;
+        context.setTransform(sx,0,0,sy,tx-l,ty-t);
+        context.drawImage(image,...rect);
+        parts.push({bounds,bitmap:scratch.transferToImageBitmap()});
+      }
       const entry={parts,bounds,support:projected};
       entries.set(image,entry);pixels+=size;count++;
       return entry;

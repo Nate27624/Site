@@ -1,0 +1,132 @@
+name: Isolated sparse raster resume comparison
+on:
+  push:
+    branches: [performance/cache-resume-isolated-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Lock exact d932 hosted stage and build sparse-only comparison
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/artifacts/18246691715/zip" > _frozen.zip
+          npm ci --ignore-scripts
+          python tools/world_resume_stage.py _frozen.zip _isolated
+          node tests/world-viewport-plate-cache.mjs
+          node tests/world-resume-probe.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sparse-resume-stage-${{ github.run_attempt }}
+          path: _isolated/
+          if-no-files-found: error
+  compare:
+    needs: stage
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 55
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: sparse-resume-stage-${{ github.run_attempt }}
+          path: _isolated
+      - name: Verify pair; install browser
+        run: |
+          python - <<'PY'
+          import json,sys
+          from pathlib import Path
+          sys.path.insert(0,"tools")
+          from world_noon_stage import verify_stage
+          from world_resume_stage import STAGE_SHA
+          root=Path("_isolated")
+          provenance=json.loads((root/"provenance.json").read_text())
+          old=verify_stage(root/"original",STAGE_SHA)
+          new=verify_stage(root/"candidate",provenance["candidateStageSha256"])
+          assert old.keys()==new.keys() and len(old)==81
+          assert {n for n in old if old[n]!=new[n]}=={"stage/test/world.js","stage/test/index.html"}
+          PY
+          python -m pip install -r requirements-dev.txt
+          if [ "${{ runner.os }}" = Linux ]; then
+            python -m playwright install --with-deps chrome
+          else
+            python -m playwright install chrome
+          fi
+      - name: Interleaved exact A/B long-warm headed trials
+        env:
+          REALM_TEN_TAB_PROFILE: long-warm
+          REALM_RESUME_WINDOW_FRAMES: 30
+        run: |
+          set -eo pipefail
+          mkdir -p _results
+          cp _isolated/provenance.json _results/
+          python - <<'PY'
+          import shutil
+          from pathlib import Path
+          for arm in ("original","candidate"):
+              shutil.copytree(Path("_isolated")/arm/"stage",Path("_prefix")/arm)
+          PY
+          python -m http.server 8765 --bind 127.0.0.1 --directory _prefix > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(60):
+              try:
+                  urllib.request.urlopen("http://127.0.0.1:8765/original/test/",timeout=2).close()
+                  break
+              except Exception: time.sleep(.25)
+          else: raise RuntimeError("Server not ready")
+          PY
+          for label in original-1 candidate-1 candidate-2 original-2; do
+            kind=${label%%-*}
+            mkdir -p "_results/$label"
+            if [ "${{ runner.os }}" = Linux ]; then
+              REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 REALM_PRESENTATION_TRACE=1 xvfb-run -a node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/$kind/test/" "_results/$label/ten-tabs.json" > "_results/$label/browser.log" 2>&1 || echo browser_failed > "_results/$label/browser.failed"
+            else
+              REALM_PRESENTATION_TRACE=1 node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/$kind/test/" "_results/$label/ten-tabs.json" > "_results/$label/browser.log" 2>&1 || echo browser_failed > "_results/$label/browser.failed"
+            fi
+            python tools/world_presented_gate.py "_results/$label/ten-tabs.json" "_results/$label/presentation.json" --profile long-warm > "_results/$label/gate.log" 2>&1 || echo gate_failed > "_results/$label/gate.failed"
+          done
+          python tools/world_candidate_pose_gate.py _isolated/original/stage _isolated/candidate/stage _results/pose.json > _results/pose.log 2>&1 || echo pose_failed > _results/pose.failed
+          python tools/world_startup_paired.py _isolated/original/stage _isolated/candidate/stage _results/startup.json > _results/startup.log 2>&1 || echo startup_failed > _results/startup.failed
+          python tools/world_resume_report.py _results _results/resume-summary.json > _results/resume.log 2>&1 || echo resume_failed > _results/resume.failed
+          python tools/world_require_presented.py _results _results/strict-release-gate.json --candidate candidate --baseline original --trials 2 --profile long-warm || echo strict_failed > _results/strict.failed
+          test ! -e _results/resume.failed
+          test ! -e _results/pose.failed
+          test ! -e _results/startup.failed
+          test ! -e _results/strict.failed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sparse-resume-hosted-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error

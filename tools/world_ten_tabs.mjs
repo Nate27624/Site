@@ -8,6 +8,7 @@ import {join} from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import {runMotion} from './world_motion_schedule.mjs';
+import {installResumeProbe,summarizeResumeProbe} from './world_resume_probe.mjs';
 const url=new URL(process.argv[2]);
 assert.equal(url.hostname,'127.0.0.1');
 const out=process.argv[3]??'world-ten-tabs.json';
@@ -15,6 +16,8 @@ const qualificationName=process.env.REALM_TEN_TAB_PROFILE??'short';
 const qualifications=JSON.parse(readFileSync(new URL('./world_tab_profiles.json',import.meta.url),'utf8'));
 assert(Object.hasOwn(qualifications,qualificationName),'Unknown ten-tab qualification profile');
 const qualification=qualifications[qualificationName];
+const resumeWindowFrames=Number(process.env.REALM_RESUME_WINDOW_FRAMES??0);
+assert(Number.isInteger(resumeWindowFrames)&&resumeWindowFrames>=0&&resumeWindowFrames<=120,'Invalid resume window length');
 const profile=mkdtempSync(join(tmpdir(),'realm-tabs-'));
 const dims=(process.env.REALM_VIEWPORT??'1536,791,2.5').split(',').map(Number);
 assert(dims.length===3&&dims.every(x=>Number.isFinite(x)&&x>0));
@@ -28,7 +31,7 @@ const browser=spawn(executable,args,{stdio:['ignore','ignore','inherit']});
 let browserError;
 browser.on('error',e=>browserError=e);
 const report={host:process.platform,physicalDeviceVerified:false,headless:process.env.LAB_HEADLESS==='1',passes:false,viewport:dims,
- qualificationProfile:qualificationName,
+ qualificationProfile:qualificationName,resumeWindowFrames,
  browserMetadata:{hostArchitecture:process.arch,hostOSRelease:release(),hostTotalRAMBytes:totalmem()},
  memoryEvidence:'Runtime.getHeapUsage is a renderer/target JavaScript heap proxy; backing is logical canvas pixels. Neither measures process RSS, GPU memory, or scanout. Do not sum potentially shared renderer heaps.',
  processEvidence:'CDP SystemInfo.getProcessInfo reports process identifiers/types and cumulative CPU seconds, not memory or display scanout.',
@@ -194,6 +197,9 @@ try{
     for(const index of qualification.switchTargets){
        const target=tabs[index], before=await state(target);
        assert(before.hidden&&before.parked&&before.backing===1);
+       if(resumeWindowFrames){
+         assert.equal(await evalPage(target,`(${installResumeProbe.toString()})(${resumeWindowFrames})`),true);
+       }
        const start=performance.now();
        await activate(target);
        let resumed;
@@ -222,6 +228,23 @@ try{
           assert.equal(previous[i].clock,settled[i].clock);
        }
        record.visibilityVerified=true;
+       if(resumeWindowFrames){
+         // Keep the tab visible for the complete measurement. Never replace the
+         // existing rapid-return timing with a falsely early first-ready flag.
+         const probe=await waitFor(async()=>{
+           const value=await evalPage(target,'globalThis.__realmResumeProbe?.record');
+           if(value?.aborted)throw Error('Resume observation interrupted');
+           return value?.complete&&value;
+         },'resume observation '+index);
+         record.foregroundResume=summarizeResumeProbe(probe,resumeWindowFrames);
+         const states=await Promise.all(tabs.map(t=>state(t)));
+         checkParked(states,index);
+         for(let i=0;i<tabs.length;i++)if(i!==index){
+           assert.equal(settled[i].frames,states[i].frames);
+           assert.equal(settled[i].clock,states[i].clock);
+         }
+         settled=states;
+       }
        previousIndex=index;previous=settled;
     }
     assert.equal(previousIndex,0);
