@@ -13,7 +13,7 @@ from PIL import Image,ImageChops
 from playwright.sync_api import sync_playwright
 from renderer_acceptance import artifact,server_for
 from world_manual_raf import first_manual_frame
-from native_device_gate import QUERY,READY
+from native_device_gate import MODE,QUERY,READY
 from world_pixel_parity import parity,tree_states_equal
 
 TARGETS=["workstation","desk-chair","lounge-beanbag","potted-plant","media-console","reading-chair","lab-bench",
@@ -60,6 +60,34 @@ def candidates(group,raw):
                 if score:probes.append((score,x,y))
     return [(x,y) for _,x,y in sorted(probes,reverse=True)]
 
+# The pinned native atlas is intentionally disabled by reduced motion:
+# reference static-effect-rooms.js nativeEligible() requires !reduced.matches.
+# Match the actual successful alpha bake on the reference only; keep the
+# candidate/frozen replay in reduced motion and retain strict native READY.
+NATIVE_READINESS=r"""()=>{
+ const s=document.querySelector('#layered-stage'),o=s?.staticEffectCoordinatorStats?.(),g=s?.sceneV2Stats?.();
+ return {url:location.href,readyState:document.readyState,dimensions:[innerWidth,innerHeight,devicePixelRatio],
+  hidden:document.hidden,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+  sceneRender:document.documentElement.dataset.sceneRender,stage:s?{...s.dataset}:null,
+  native:g?{mode:g.mode,backend:g.backend,nativeSelected:g.nativeSelected,active:g.active,
+    graphPrepares:g.graphPrepares,failure:g.failure}:null,
+  kitchen:s?.kitchenPresentationProgress??null,sourceOwners:o?.sourceOwners??null,
+  regions:o?.regions?.map(r=>({id:r.id,members:r.members,atlasViews:r.atlasViews,failed:r.failed,
+   requestedAt:r.requestedAt,decodedAt:r.decodedAt}))??null};
+}"""
+
+def assert_native_reference(state,w,h,dpr):
+    g=state["native"];regions=state["regions"]
+    assert (state["dimensions"]==[w,h,dpr] and state["sceneRender"]=="light"
+      and not state["hidden"] and not state["reduced"]
+      and state["stage"]["scenePainted"]=="true" and state["stage"]["sceneV2"]=="native-static"
+      and g["mode"]==MODE and g["backend"]=="native" and g["nativeSelected"] is True
+      and g["active"] is False and g["graphPrepares"]==0 and g["failure"] is None
+      and state["sourceOwners"]==52 and len(regions)==5
+      and state["kitchen"]["earlyDirect"]==35 and all(not r["failed"] for r in regions)),state
+    assert (all(r["members"]>0 for r in regions) and sum(r["atlasViews"] for r in regions)==39
+      if w>=900 else all(r["members"]==0 and r["atlasViews"]==0 for r in regions)),state
+
 def capture(page):return Image.open(io.BytesIO(page.screenshot())).convert("RGB")
 
 def main():
@@ -79,9 +107,23 @@ def main():
         b=pw.chromium.launch(channel="chrome")
         for w,h,dpr in [(1536,791,2.5),(709,775,2)]:
           opt=dict(viewport={"width":w,"height":h},device_scale_factor=dpr,reduced_motion="reduce")
-          ref=b.new_page(**opt);errors=[];pages=[]
+          ref=b.new_page(**{**opt,"reduced_motion":"no-preference"});errors=[];pages=[];responses=[]
+          row={"viewport":[w,h,dpr],"probes":[],"errors":errors};rows.append(row);save()
           ref.on("pageerror",lambda e:errors.append(str(e)))
-          ref.goto(old+"/?"+QUERY);ref.wait_for_function(READY,timeout=120000)
+          ref.on("response",lambda r:responses.append({"status":r.status,"url":r.url}) if r.status>=400 else None)
+          try:
+            ref.goto(old+"/?"+QUERY);ref.wait_for_function(READY,timeout=120000)
+            row["nativeReadiness"]=ref.evaluate(NATIVE_READINESS);save()
+            assert_native_reference(row["nativeReadiness"],w,h,dpr)
+          except Exception as error:
+            row["nativeReadinessFailure"]=str(error)
+            row["nativeResponseFailures"]=responses
+            try:row["nativeReadiness"]=ref.evaluate(NATIVE_READINESS)
+            except Exception as diagnostic_error:row["nativeDiagnosticFailure"]=str(diagnostic_error)
+            try:ref.screenshot(path=str(args.output.parent/f"native-readiness-{w}.png"))
+            except Exception as screenshot_error:row["nativeScreenshotFailure"]=str(screenshot_error)
+            save()
+            raise
           # The real cursor's legacy placement uses a facing-dependent
           # offset. Derive the axle from its actual CSS, not the input pixel.
           unit=min((w-2*max(8,min(26,w*.012)))/1344,h/862)
@@ -95,7 +137,6 @@ def main():
             q.add_init_script("""let cb,stamp;window.requestAnimationFrame=f=>(cb=f,1);window.worldReplayQueued=()=>typeof cb==='function';
              window.advanceFrames=n=>{stamp??=performance.now()+1000;for(let i=0;i<n;i++){cb(stamp);stamp+=16.6666667;}}""")
             q.goto(new+"/test/"+mode);first_manual_frame(q);pages.append(q)
-          row={"viewport":[w,h,dpr],"probes":[],"errors":errors};rows.append(row);save()
           # Independently retained frozen runtime, not a control generated
           # from the new candidate. Verify no-avatar and no-depth appearance
           # under matched clock/pose before intentionally changing occlusion.
