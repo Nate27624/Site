@@ -4,7 +4,7 @@ Test-only witness inside modal content distinguishes its actual animation
 from the backdrop. RAF is a separate diagnostic. Matched viewport,
 browser and pointer input. Missing screenshot evidence fails this test.
 """
-import base64, gzip, io, json, sys, time, math
+import base64, gzip, io, json, sys, time, math, os
 from pathlib import Path
 from PIL import Image,ImageChops,ImageStat
 
@@ -124,7 +124,7 @@ def trace_sample(browser,base,mode,trace_prefix):
 servers={label:server_for(root) for label,root in (("baseline",ref),("candidate",candidate))}
 try:
     with sync_playwright() as p:
-        browser=p.chromium.launch(channel="chrome")
+        browser=p.chromium.launch(channel="chrome",headless=os.environ.get("REALM_HEADED_CHROME")!="1")
         for mode in ("mailbox","dailyDive"):
             for pair in range(3):
                 labels=("baseline","candidate") if pair%2==0 else ("candidate","baseline")

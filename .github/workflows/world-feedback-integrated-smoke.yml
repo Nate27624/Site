@@ -1,0 +1,90 @@
+name: Integrated Realm focused Windows interactions
+on:
+  push:
+    branches: [performance/windows-feedback-integrated-smoke-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/windows-feedback-integrated-smoke-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 28
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify immutable stage and test-only diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18261537790/zip" > _integrated.zip
+          python - <<'PY'
+          import hashlib,json,pathlib,subprocess,zipfile
+          base="d87c41c2153c4cc8d6d5944eee2d387bb16f3577"
+          git=lambda *args:subprocess.check_output(["git",*args],text=True).strip()
+          assert git("rev-parse","HEAD^")==base
+          assert set(git("diff","--name-only",base,"HEAD").splitlines())=={".github/workflows/world-feedback-integrated-smoke.yml","tools/world_combined_feature_smoke.py","tools/world_ui_response_trace.py"}
+          raw=pathlib.Path("_integrated.zip")
+          assert hashlib.sha256(raw.read_bytes()).hexdigest()=="de7d4c966b73c767134650c29f540812aa8db0546f61721c1c2ef70805605f02"
+          with zipfile.ZipFile(raw) as z:z.extractall("_qualification")
+          p=json.loads(pathlib.Path("_qualification/provenance.json").read_text())
+          assert p["candidateSource"]==base and p["candidateStageSha"]=="8261867f325bc63dad29194d21e0f9d25ca10fc361d77ef23349114f1cfeba36"
+          assert p["frozenStageSha"]=="9d1992037df1aa4b150070a6bd24b7730dbadd05d2af67c2f91890ffd1c6bb30"
+          assert p["depth"]["profileBuildSha256"]=="5d7282b3d73a754d30cf83657e016eb4ebd834d1bfb5bfbf417abc80bc37031c"
+          assert p["depth"]["profileAssetsSha256"]=="31f50df742156a5fee6abba0dd72c001b62efa1cfdda3bcc34bb59b8025453e3"
+          PY
+          python tools/world_stage_wheel_depth.py verify _qualification d87c41c2153c4cc8d6d5944eee2d387bb16f3577
+          python -m py_compile tools/world_combined_feature_smoke.py tools/world_ui_response_trace.py
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chrome
+      - name: Headed combined feature smoke and separate strict reference replays
+        run: |
+          set -eo pipefail
+          mkdir -p _results
+          cp _qualification/provenance.json _results/
+          cp _qualification/integration-source-verification.json _results/
+          run_check() {
+            name="$1"; shift
+            mkdir -p "_results/$name"
+            if "$@" > "_results/$name/run.log" 2>&1; then
+              echo PASS > "_results/$name/result"
+            else
+              echo FAIL > "_results/$name/result"
+              echo "$name failed; preserving evidence and continuing"
+            fi
+          }
+          run_check headed-feature python tools/world_combined_feature_smoke.py _qualification/combined _results/headed-feature/report.json
+          run_check headed-ui-trace env REALM_HEADED_CHROME=1 python tools/world_ui_response_trace.py _qualification/original/stage _qualification/combined/stage _results/headed-ui-trace/report.json
+          run_check dive python tools/world_daily_dive_gate.py _qualification/combined/stage _results/dive/report.json
+          run_check mailbox python tools/world_mailbox_replay.py _qualification/original/stage _qualification/combined/stage _results/mailbox/report.json
+          run_check mailbox-drafts python tests/test_mailbox_concurrency.py
+          run_check journal python tools/world_journal_replay.py _qualification/combined/stage _results/journal/report.json
+          run_check mugs-strict python tools/world_mugs_replay.py _qualification/original/stage _qualification/combined/stage _results/mugs-strict/report.json
+          run_check wheel-strict python tools/world_player_drive_replay.py _qualification/rebuilt/stage _results/wheel-strict/report.json
+          run_check depth-strict python tools/world_wheel_depth_gate.py _qualification/qualified-depth.zip _qualification/combined _results/depth-strict/report.json --baseline-root _qualification/original
+          python - <<'PY'
+          import json,pathlib
+          rows={p.parent.name:p.read_text().strip() for p in pathlib.Path("_results").glob("*/result")}
+          out={"behaviorAndInteractionEvidence":{k:v for k,v in rows.items() if not k.endswith("-strict")},
+               "strictReferenceGates":{k:v for k,v in rows.items() if k.endswith("-strict")},
+               "physicalDeviceVerified":False,"performanceQualified":False,"noStrictWaiver":True}
+          pathlib.Path("_results/summary.json").write_text(json.dumps(out,indent=2)+"\n")
+          print(json.dumps(out,indent=2))
+          assert len(rows)==9 and all(v=="PASS" for v in rows.values()),"One or more distinct feature/reference gates failed"
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-windows-interactions-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: warn
