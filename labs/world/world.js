@@ -1,3 +1,4 @@
+import {staticPortalPlan,createStaticPortalPatch} from "./portal-static-patch.js";
 import {portalRegistration,portalFrame,portalPull,createPortalPainter} from "./portal-vortex.js";
 import {createDepthPainter,prepareDepthOcclusion} from "./depth-occlusion.js";
 import {createKitchenActors,kitchenActorIds,kitchenPanIds,panMotionBounds,paintKitchenActor} from "./kitchen-actors.js";
@@ -64,6 +65,9 @@ const [map, branches] = await Promise.all([
 profiler?.mark("sceneManifestReadyMs");
 const painter = painterSlots(map);
 const portal=params.has("no-portal-motion")?null:createPortalPainter(portalRegistration(map));
+const portalPatchPlan=portal&&params.get("portal-static-patch")==="1"?
+  staticPortalPlan(map,portal.box,document.querySelector('meta[name="realm-asset-set"]')?.content):null;
+const portalStaticPatch=portalPatchPlan&&typeof OffscreenCanvas==="function"?createStaticPortalPatch(portalPatchPlan):null;
 let portalAt=-Infinity,priorPortalFrame=-1,priorPortalPull=-1;
 // The staged manifest/boxes are immutable in authored world coordinates.
 // Resolve the recurring effects once, not on every animation frame.
@@ -184,6 +188,7 @@ const stats = (window.world = {
 });
 if(depthPainter)stats.depthOcclusion=depthPainter.snapshot;
 if(portal)stats.portalState=portal.snapshot;
+if(portalStaticPatch)stats.portalStaticPatch=portalStaticPatch.snapshot;
 if(pond)stats.pondState=()=>pond.snapshot(stats.time);
 if(animals)stats.animalState=()=>structuredClone(actorState);
 if(cat)stats.catState=()=>structuredClone(petPose);
@@ -300,6 +305,7 @@ function resize() {
   if (layoutKey === key && canvas.width === width && canvas.height === height) return false;
   layoutKey = key;
   viewportPlates.reset();
+  portalStaticPatch?.reset();
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;
   stats.backingPixels = width * height;
@@ -616,7 +622,10 @@ function render(t, dt) {
   }
   const sx = canvas.width / innerWidth,
     sy = canvas.height / innerHeight;
-  let dirtyWorld=null;
+  let dirtyWorld=null,latePortal=false;
+  const portalChanged=portal&&(portalTime!==priorPortalFrame||portalPulse!==priorPortalPull);
+  const portalView={left,top,unit,sx,sy};
+  stats.portalPatchSourcePixels=0;stats.portalPatchDraws=0;
   const petalFrame={time:t,burst,step:(map.step+Math.floor(t*15))%108};
   const flowerDamage=params.has("wide-petals")?[tree,[152,393,123,186]]:petalDamage(tree,priorPetalFrame,petalFrame);
   stats.petalDamageArea=flowerDamage.reduce((n,r)=>n+r[2]*r[3],0);
@@ -624,11 +633,10 @@ function render(t, dt) {
   if (!full && !params.has("full")) {
     dirtyWorld=[];
     ctx.beginPath();
-    for (const [x, y, w, h] of [
+    const ordinaryDamage=[
       // Native painters are clipped to these exact authored supports.
       ...flowerDamage,flow,map.boxes["reading-lamp"],
       ...recurringDamage,
-      ...(portal&&(portalTime!==priorPortalFrame||portalPulse!==priorPortalPull)?[portal.box]:[]),
       ...(map.exterior&&cityTime!==priorCity?[map.boxes["sky-city"]]:[]),
       ...(map.exterior&&windTime!==priorWind?[windmillMotionBounds(priorWind<0?windTime:priorWind,windTime,map.boxes.windmill)]:[]),
       ...(map.telescope&&scopeTime!==priorScope?[scopeMotionBounds([priorScope<0?scopeTime:priorScope,priorScopeAge],[scopeTime,scopeAge],map.boxes["brass-scope"])]:[]),
@@ -652,7 +660,18 @@ function render(t, dt) {
       ...[previous, player, previousPet?.point, petPose?.point]
         .filter(Boolean)
         .map(playerBounds),
-    ]) {
+    ];
+    // Special actors and menu retain the original painter. Guard prior/current
+    // free avatar even when a future optimizer omits its ordinary damage.
+    const actorSupports=[previous,player,previousPet?.point,petPose?.point,priorDeskPose?.point,deskPose?.point]
+      .filter(Boolean).map(playerBounds);
+    if(portalChanged&&portalStaticPatch&&stats.frames>0&&!params.has("no-crop")&&
+       !deskPose&&!priorDeskPose&&!sipPose&&!previousSip&&!petPose&&!previousPet&&!menuOpen&&!legacyFlight){
+      latePortal=portalStaticPatch.prepare(portalView,[canvas.width,canvas.height],
+        ordinaryDamage,actorSupports,sprites,rects);
+    }
+    if(portalChanged&&!latePortal)ordinaryDamage.splice(flowerDamage.length+2+recurringDamage.length,0,portal.box);
+    for (const [x, y, w, h] of ordinaryDamage) {
       const px=Math.floor((left+x*unit)*sx),py=Math.floor((top+y*unit)*sy),pw=Math.ceil(w*unit*sx)+2,ph=Math.ceil(h*unit*sy)+2;
       ctx.rect(px,py,pw,ph);
       dirtyWorld.push([((px-1)/sx-left)/unit,((py-1)/sy-top)/unit,(pw+2)/(sx*unit),(ph+2)/(sy*unit)]);
@@ -709,7 +728,7 @@ function render(t, dt) {
         layer(slot.plate);
         // Preserve original kitchen z-order: the later house plate includes
         // the authored threshold, reflection and overlying room furnishings.
-        if(portal&&slot.plate==="base-consolidated-0"&&(!cropped||dirtyIntersects(portal.box,dirtyWorld))){
+        if(portal&&!latePortal&&slot.plate==="base-consolidated-0"&&(!cropped||dirtyIntersects(portal.box,dirtyWorld))){
           portal.paint(ctx,portalTime,portalPulse);stats.draws++;
         }
       }
@@ -821,6 +840,10 @@ function render(t, dt) {
   avatar("front");
   if(deskPose?.occlude){drawPlayer();paintDesk("front");}
   ctx.restore();
+  if(latePortal){
+    const result=portalStaticPatch.draw(ctx,()=>portal.paint(ctx,portalTime,portalPulse));
+    stats.draws+=result.draws;stats.portalPatchDraws=result.draws;stats.portalPatchSourcePixels=result.patchSourcePixels;
+  }
   // A frame is synchronous; one final cache snapshot is identical to the
   // last per-plate snapshot without allocating intermediate diagnostic objects.
   if(cacheTouched)stats.cachedPlates=viewportPlates.snapshot();
@@ -847,6 +870,7 @@ function unready(state) {
 }
 function drawingError(error) {
   drawingFailed = true;
+  portalStaticPatch?.reset();
   cancelAnimationFrame(raf);
   unready("failed");
   canvas.dispatchEvent(new CustomEvent("world-failure", {detail: error}));
@@ -878,6 +902,7 @@ function start() {
     if (stats.parked) return;
     stats.suspends++;
     stats.parked = true;
+    portalStaticPatch?.reset();
     unready("parked");
     viewportPlates.reset();
     stats.cachedPlates = viewportPlates.snapshot();
@@ -913,6 +938,7 @@ document.addEventListener("visibilitychange", start);
 canvas.addEventListener("contextlost", () => {
   if (drawingFailed || stats.parked) return;
   cancelAnimationFrame(raf);
+  portalStaticPatch?.reset();
   unready("restoring");
 });
 canvas.addEventListener("contextrestored", start);

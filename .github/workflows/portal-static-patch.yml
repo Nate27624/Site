@@ -1,0 +1,67 @@
+name: Isolated portal static patch qualification
+on:
+  push:
+    branches: [performance/portal-static-patch-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  portal-static:
+    if: github.ref == 'refs/heads/performance/portal-static-patch-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact parent and all independently pinned experiment blobs
+        run: |
+          python - <<'PY'
+          import subprocess,json,ast
+          from pathlib import Path
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="1ba13924b32b88cdafe75ae33aa62f7a918f1e10"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="7dcbf02f91b791be06a96c4ceede33ba4080bef5"
+          paths=json.loads('{"labs/world/world.js":"c550b44812766525c8b5e2682860375ac816082c","labs/world/portal-static-patch.js":"6db48f680ca9e2359a57f20c106f9886503a8199","tools/portal_trial_stage.py":"1327fe27eedeb76aa35fa28ed5123ea2850fcbd4","tools/portal_trial_gate.py":"35b26eb2971456171bdfb69cef38f0728dfaf2eb","tools/portal_trial_unit.mjs":"2533b44135b1ba6427108d192c1984ea0f36f05e","tools/portal_trial_alpha.py":"800208608b2740ec24ea3303e1058b02ce8012c6"}')
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(paths)|{".github/workflows/portal-static-patch.yml"}
+          for name,sha in paths.items():
+            assert git("hash-object",name)==sha,(name,sha)
+            if name.endswith(".py"):ast.parse(Path(name).read_text())
+          PY
+      - name: Full lint and unit suite, exact immutable stage and alpha proof
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          mkdir -p _results
+          npm ci --ignore-scripts 2>&1 | tee _results/install.log
+          python -m pip install -r requirements-dev.txt 2>&1 | tee _results/python.log
+          npm run lint 2>&1 | tee _results/lint.log
+          npm run test:unit 2>&1 | tee _results/unit.log
+          gh api "repos/${{ github.repository }}/actions/artifacts/18256773988/zip" > _prior.zip
+          python tools/portal_trial_stage.py _prior.zip _stage 2>&1 | tee _results/stage.log
+          cp _stage/provenance.json _results/
+          python tools/portal_trial_alpha.py _stage/candidate/stage | tee _results/alpha.json
+          node tools/portal_trial_unit.mjs _stage/candidate/stage/test/world.json | tee _results/static-unit.log
+          python -m playwright install chrome 2>&1 | tee _results/chrome-install.log
+      - name: Sequential actual Chrome parity and paired callback pacing
+        run: |
+          set -eo pipefail
+          python -u tools/portal_trial_gate.py _stage/baseline/stage _stage/candidate/stage _results/report.json 2>&1 | tee _results/replay.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portal-static-evidence-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: warn

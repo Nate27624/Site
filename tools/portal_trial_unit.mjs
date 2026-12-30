@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {ASSET_SET,PORTAL_BOX,PATCH_PLATES,staticPortalPlan,staticPortalEligibility,createStaticPortalPatch} from "../labs/world/portal-static-patch.js";
+const map=JSON.parse(readFileSync(process.argv[2],"utf8")),plan=staticPortalPlan(map,PORTAL_BOX,ASSET_SET);
+assert.ok(plan);assert.equal(staticPortalPlan(map,PORTAL_BOX,"wrong"),null);
+assert.equal(staticPortalPlan({...map,painterBands:{}},PORTAL_BOX,ASSET_SET),null);
+function projection(w,h,dpr){
+ const d=Math.min(dpr,Math.sqrt(2100000/(w*h))),W=Math.floor(w*d),H=Math.floor(h*d);
+ const unit=Math.min((w-2*Math.min(26,Math.max(8,w*.012)))/1344,h/862);
+ return {view:{left:(w-1344*unit)/2,top:(h-756*unit)/2,unit,sx:W/w,sy:H/h},viewport:[W,H]};
+}
+const desktop=projection(1536,791,2.5),compact=projection(709,775,2),mobile=projection(390,844,2);
+const args=p=>[plan,p.view,p.viewport];
+assert.equal(staticPortalEligibility(...args(desktop),[],[]).reason,null);
+assert.equal(staticPortalEligibility(...args(compact),[],[]).reason,null);
+assert.equal(staticPortalEligibility(...args(mobile),[],[]).reason,"dynamic-support");
+assert.equal(staticPortalEligibility(...args(desktop),[PORTAL_BOX],[]).reason,"ordinary-damage");
+assert.equal(staticPortalEligibility(...args(desktop),[],[[440,250,30,30]]).reason,"ordinary-damage");
+// Exact output clip on cat support adjacent to the desktop and compact portal.
+assert.equal(staticPortalEligibility(...args(desktop),[map.boxes["cat-dreams"]],[]).reason,null);
+assert.equal(staticPortalEligibility(...args(compact),[map.boxes["cat-dreams"]],[]).reason,null);
+const sprites=Object.fromEntries(PATCH_PLATES.map(k=>[k,{id:k}])),rects=Object.fromEntries(PATCH_PLATES.map(k=>[k,[0,0,100,100]]));
+let closes=0,sourceDraws=[],order=[];
+const mock=()=>({setTransform(){},drawImage(image){sourceDraws.push(image.id)}});
+const makeSurface=()=>{let source;return {getContext(){return {setTransform(){},drawImage(image){source=image.id;sourceDraws.push(source)}}},transferToImageBitmap(){return {id:source,close(){closes++}}}}};
+const patch=createStaticPortalPatch(plan,{makeSurface});
+assert.equal(patch.prepare(desktop.view,desktop.viewport,[],[],sprites,rects),true);
+assert.deepEqual(sourceDraws,PATCH_PLATES);
+assert.equal(patch.prepare(desktop.view,desktop.viewport,[],[],sprites,rects),true);assert.equal(sourceDraws.length,3);
+const ctx={save(){},restore(){},setTransform(){},beginPath(){},rect(){},clip(){},drawImage(b){order.push(b.id)}};
+const result=patch.draw(ctx,()=>order.push("portal"));
+assert.deepEqual(order,["base-consolidated-0","portal","house-3","sofa-0"]);
+assert.equal(result.draws,4);assert.equal(result.patchSourcePixels,patch.snapshot().pixels);
+assert.equal(patch.prepare(compact.view,compact.viewport,[],[],sprites,rects),true);
+assert.equal(closes,3);assert.equal(patch.snapshot().builds,2);
+patch.reset();assert.equal(closes,6);assert.equal(patch.snapshot().pixels,0);
+const tooSmall=createStaticPortalPatch(plan,{makeSurface,maxPixels:16});
+assert.equal(tooSmall.prepare(desktop.view,desktop.viewport,[],[],sprites,rects),false);
+const broken=createStaticPortalPatch(plan,{makeSurface:()=>{throw Error("unavailable")}});
+assert.equal(broken.prepare(desktop.view,desktop.viewport,[],[],sprites,rects),false);
+assert.equal(broken.snapshot().failures,1);
+console.log("Static portal plan, desktop/compact eligibility, mobile overlap, avatar/ordinary overlap, exact original z-order, viewport reset, pixel budget, failure fallback PASS");
+console.log(JSON.stringify({desktop:staticPortalEligibility(...args(desktop),[],[]),compact:staticPortalEligibility(...args(compact),[],[]),mobile:staticPortalEligibility(...args(mobile),[],[])}));
