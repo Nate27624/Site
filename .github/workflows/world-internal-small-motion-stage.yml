@@ -1,0 +1,92 @@
+# Internal fidelity stage only; no deployment or user qualification.
+name: Internal fidelity rocket and dog source stage
+on:
+  push:
+    branches: [performance/internal-rocket-dog-fidelity-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/internal-rocket-dog-fidelity-dec30'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact combined source guard
+        run: |
+          set -eo pipefail
+          test "$(git rev-parse HEAD^)" = 6c3b41253699bfd8802feeef57de0101d78c82f8
+          test "$(git rev-parse HEAD^1^{tree})" = b35f6241b33ce496f7897efdbabc2d68992130de
+          test "$(git hash-object labs/world/world.js)" = cdb17facfa5a3fd5f786e3a761fbf4ba0480cc99
+          test "$(git hash-object labs/world/depth-occlusion.js)" = ed339b0929460f16fdc7dd2d2b7435d9dc855ad7
+          test "$(git hash-object labs/world/painter-slots.js)" = e5547e617d4dbb8d65821251a834addc98c7b00f
+          test "$(git hash-object labs/world/native-small-motion.js)" = a7d25fac54af356b78edb1af50bf2ec44935a6e2
+          test "$(git hash-object tests/world-native-small-motion.mjs)" = 897da9378c7cad6700bd32f0b1dabbcb9bfd4e82
+          test "$(git hash-object tests/world-dynamic-puppy-depth.mjs)" = 4084927cd566580c074b1d888e3111e834fde21b
+          test "$(git hash-object tools/assemble-small-motion-assets.py)" = d51592b3bd076f06c68164d9e72170a515393908
+          test "$(git hash-object tools/world_internal_small_motion_stage.py)" = 0839b837edd35bff1ca06c600bc32592381e9104
+          python - <<'PY'
+          import subprocess
+          changed=set(subprocess.check_output(['git','diff','--name-only','HEAD^','HEAD'],text=True).splitlines())
+          assert changed=={'labs/world/world.js','labs/world/depth-occlusion.js','labs/world/painter-slots.js','labs/world/native-small-motion.js','tests/world-native-small-motion.mjs','tests/world-dynamic-puppy-depth.mjs','tools/assemble-small-motion-assets.py','tools/world_internal_small_motion_stage.py','.github/workflows/world-internal-small-motion-stage.yml'},changed
+          PY
+      - name: Full lint and unit groups
+        run: |
+          set -eo pipefail
+          mkdir -p _evidence
+          pip install -r requirements-dev.txt
+          npm ci --ignore-scripts
+          npm run lint 2>&1 | tee _evidence/lint.log
+          npm run test:unit 2>&1 | tee _evidence/unit.log
+      - name: Retrieve exact immutable source stage and native backing/oracle witnesses
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18285077870/zip" > _internal6c3.zip
+          gh api "repos/${{ github.repository }}/actions/artifacts/18284516720/zip" > _native-capture.zip
+          gh api "repos/${{ github.repository }}/actions/artifacts/18285748568/zip" > _corrected-oracle.zip
+          python - <<'PY'
+          import hashlib,zipfile,json
+          from pathlib import Path
+          assert hashlib.sha256(Path('_corrected-oracle.zip').read_bytes()).hexdigest()=='00269443d74ef19ef780beee82de39f807755b6be06a0cea7ae334f32646a8e0'
+          with zipfile.ZipFile('_corrected-oracle.zip') as z:
+              p=json.loads(z.read('provenance.json'));assert p['source']=='ebd964834b0031e8f446e99331803664a4006aa8'
+              o=json.loads(z.read('source-oracle/source-oracle.json'));assert o['pass'] is True and len(o['rocket'])==17 and len(o['puppy'])==91
+              assert all(x['peak']==0 and x['escaped']==0 and x['fullDiff']['peak']==0 for x in o['rocket'])
+              assert all(x['peak']==0 and x['miss']==0 and x['falseHit']==0 and x['levelMismatch']==0 and x['alphaPeak']==0 for x in o['puppy'])
+              s=json.loads(z.read('strict-result.json'));assert s['oracle']['pass'] is True and s['runtime']['pass'] is False and s['strictPass'] is False
+          PY
+      - name: Rebuild exact combined internal stage and independent source-off control
+        run: |
+          set -eo pipefail
+          python tools/world_internal_small_motion_stage.py _internal6c3.zip _native-capture.zip _stage 2>&1 | tee _evidence/stage.log
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=json.loads(Path('_stage/provenance.json').read_text());assert not p['releaseGatePass'] and not p['combinedRuntimeQualified'] and not p['physicalDeviceVerified'] and not p['localSourceOnly']
+          assert p['stages']['off']['manifest']=='2db16a9be899749d704a12a0b89a3f029d50d576ce3858ce2c34e96d31dfb2fa'
+          assert p['stages']['candidate']['manifest']=='bbb348f9ba1a1ebb9785d4503475fe9cee9d885e4b4f6d7e4a767ef9374fc98c'
+          assert p['stages']['candidate']['assets']=='7af014016a9a5408744df06a591e24b8c2f5e25a2558ec08061763424c1375c7'
+          assert p['stages']['candidate']['bundle']=='d7a2b6f2e157de436f6c8ed95eeffc232a30b79e6a1022f877d803ef2e3098a0'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: internal-small-motion-fidelity-stage-${{ github.run_attempt }}
+          path: |
+            _evidence/
+            _stage/provenance.json
+            _stage/candidate/
+            _stage/off/
+          if-no-files-found: warn

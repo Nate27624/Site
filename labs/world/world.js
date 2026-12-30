@@ -1,4 +1,5 @@
 import {createMonitorMotion,monitorHit} from "./monitor-motion.js";
+import {createRocketMotion,createPuppyMotion} from "./native-small-motion.js";
 import {createDepthPainter,prepareDepthOcclusion,depthScratchRect} from "./depth-occlusion.js";
 import {createAvatarRetention} from "./retained-avatar.js";
 import {createKitchenActors,kitchenActorIds,kitchenPanIds,panMotionBounds,paintKitchenActor} from "./kitchen-actors.js";
@@ -46,7 +47,7 @@ import { createWorldPondPainter } from "./pond-painter.js";
 import { pondFlightBounds } from "../../src/rooms/pond/pond-surface-motion.js";
 import { createRoomClock } from "../../src/engine/animation/room-clock.js";
 import { mountWorldProfiler } from "./performance-profile.js";
-const PURE_EFFECTS=new Set(["sky-city","windmill","brass-scope","orrery","wall-clock","desk-chair-model"]);
+const PURE_EFFECTS=new Set(["rocket-thruster","lab-puppy","sky-city","windmill","brass-scope","orrery","wall-clock","desk-chair-model"]);
 const pureEffect=id=>PURE_EFFECTS.has(id)||id.startsWith("stool-");
 const canvas = document.querySelector("canvas"),
   params = new URLSearchParams(location.search);
@@ -84,6 +85,7 @@ const paths = {
   headings: "player-headings.webp",
 };
 const loadHit=(name,size)=>fetch(name+"-hit.bin").then(async r=>{if(!r.ok)throw Error(name+" hit missing");const a=new Uint8Array(await r.arrayBuffer());if(a.length!==size[0]*size[1])throw Error(name+" hit size");return a;});
+if(map.puppyMotion)paths.puppy="puppy.png";
 const cityMask=map.exterior?loadHit("city",[333,165]):null;
 const scopeMask=map.telescope?loadHit("scope",[158,203]):null;
 const orreryMask=map.orrery?fetch("orrery-hit.bin").then(async r=>{if(!r.ok)throw Error("Orrery hit missing");const a=new Uint8Array(await r.arrayBuffer());if(a.length!==339*344)throw Error("Orrery mask");return a;}):null;
@@ -153,6 +155,8 @@ await Promise.all([
 await bootVisible();
 profiler?.mark("imageDecodeCompleteMs");
 if(map.playerCompact){for(const k of ["headings","seated"])sprites[k]={atlas:sprites.playerCompact,compactEntries:map.playerCompact.entries[k]};}
+const rocketMotion=map.rocketMotion?createRocketMotion(map.boxes["rocket-thruster"]):null;
+const puppyMotion=map.puppyMotion?createPuppyMotion(map.boxes["lab-puppy"],sprites.puppy,map.puppyMotion.sprite.alphaBounds):null;
 const depthPainter=depthAssets?createDepthPainter(prepareDepthOcclusion(map.depthOcclusion,await depthAssets)):null;
 let pond=null,pondPainter=null,pondPoses=null,flightDirty=null,priorFlightDirty=null;
 if(pondAssets){
@@ -185,6 +189,9 @@ const stats = (window.world = {
   pixels: [...new Set(Object.values(sprites).map(i=>i.atlas??i))].reduce((n,i)=>n+i.width*i.height,0),
 });
 if(depthPainter)stats.depthOcclusion=depthPainter.snapshot;
+if(rocketMotion)stats.rocketState=rocketMotion.snapshot;
+if(puppyMotion)stats.puppyState=puppyMotion.snapshot;
+
 const depthProbeCounters=params.has("depth-probe-profile")?{frames:0,maskedFrames:0,rollingMaskedFrames:0,retainedFrames:0,retainedMaskedFrames:0}:null;
 if(depthProbeCounters)stats.depthProbe=depthProbeCounters;
 const depthCompositeCache=!params.has("no-depth-composite-cache");
@@ -376,11 +383,22 @@ function scatter() {
   burst = clock.time;
   stats.hits++;
 }
+let puppyPointerCandidate=false;
+canvas.addEventListener("pointercancel",()=>{puppyPointerCandidate=false;});
+canvas.onclick=e=>{
+ const armed=puppyPointerCandidate;puppyPointerCandidate=false;
+ if(!armed||!puppyMotion||!e.isTrusted||e.button!==0||menuOpen||mailbox?.isOpen())return;
+ puppyMotion.click([(e.clientX-left)/unit,(e.clientY-top)/unit],clock.time,reducedMotion.matches);
+};
 canvas.onpointerdown = (e) => {
+  puppyPointerCandidate=false;
   if(menuOpen||mailbox?.isOpen())return;
   const before=deskPose?.point??sipPose?.point??petPose?.point??player;
   pointer(e);
   const [x, y] = player;
+  // In native room ordering the dog sits above the lab bench/tools. No
+  // action on mere pointerdown; commit only a subsequent trusted click.
+  if(puppyMotion&&e.isTrusted&&e.isPrimary!==false&&e.button===0&&puppyMotion.hit([x,y])){puppyPointerCandidate=true;return;}
   if(desk&&spriteHit(deskHit,[159,161],map.boxes["desk-chair-model"],[x,y],unit)){sitDesk(before??player,player);return;}
   if(media?.action(x,y,unit)||printer?.action(x,y,unit)||mailbox?.action(x,y,unit,e.timeStamp)||mugs?.action(x,y,unit,before))return;
   if(cat){
@@ -599,6 +617,9 @@ function render(t, dt) {
   const priorOrreryFrame=orreryState?.frame;
   if(orrery){orreryState=orrery.update(t,reducedMotion.matches);stats.orrery={...orreryState.frame,active:orreryState.active,serial:orreryState.serial};}
   const monitorDamage=monitors?.update(t,reducedMotion.matches)??[];
+  const smallStill=reducedMotion.matches;
+  const rocketState=rocketMotion?.update(t,smallStill),puppyState=puppyMotion?.update(t,smallStill);
+  if(profiler&&(rocketMotion||puppyMotion))stats.smallMotionDrawMs={rocket:0,puppy:0};
   const rest=reducedMotion.matches,cityAge=rest?100:t-cityAt,scopeAge=rest?100:t-scopeAt;
   const cityTime=rest?0:cityAge<3?t:Math.floor(t*30)/30,windTime=rest?0:Math.floor(t*30)/30,scopeTime=rest?0:scopeAge<3.3?t:Math.floor(t*20)/20;
   if(map.exterior)stats.exterior={cityTime,windTime,cityAge};if(map.telescope)stats.telescope={time:scopeTime,age:scopeAge};
@@ -651,7 +672,8 @@ function render(t, dt) {
   // and special animation ownership always take the original drawing path.
   const ordinaryAvatar=!!player&&!deskPose&&!sipPose&&!petPose&&!menuOpen&&!legacyFlight;
   const skipDesk=!!desk?.active,skipBag=ordinaryAvatar&&!!(depthPainter||avatarRetention)&&bagScale.some(v=>v!==1);
-  const projection=ordinaryAvatar&&(depthPainter||avatarRetention)?{scaleX:sx*unit,scaleY:sy*unit,offsetX:sx*left,offsetY:sy*top,unit,skipDesk,skipBag}:null;
+  const projection=ordinaryAvatar&&(depthPainter||avatarRetention)?{scaleX:sx*unit,scaleY:sy*unit,offsetX:sx*left,offsetY:sy*top,unit,skipDesk,skipBag,
+    puppyDepth:puppyMotion?{box:map.boxes["lab-puppy"],key:puppyState.key,prepare:puppyMotion.depthSampler}:null}:null;
   const ordinaryPaintKey=ordinaryAvatar&&(avatarRetention||depthPainter&&depthCompositeCache)?
     drivePaintKey(heading.angle,t,!reducedMotion.matches,drivePose):undefined;
   const avatarVisual=avatarRetention&&ordinaryAvatar?{
@@ -670,6 +692,7 @@ function render(t, dt) {
       // Native painters are clipped to these exact authored supports.
       ...flowerDamage,flow,map.boxes["reading-lamp"],
       ...recurringDamage,
+      ...[rocketState?.damage,puppyState?.damage].filter(Boolean),
       ...(map.exterior&&cityTime!==priorCity?[map.boxes["sky-city"]]:[]),
       ...(map.exterior&&windTime!==priorWind?[windmillMotionBounds(priorWind<0?windTime:priorWind,windTime,map.boxes.windmill)]:[]),
       ...(map.telescope&&scopeTime!==priorScope?[scopeMotionBounds([priorScope<0?scopeTime:priorScope,priorScopeAge],[scopeTime,scopeAge],map.boxes["brass-scope"])]:[]),
@@ -792,7 +815,13 @@ function render(t, dt) {
       // These painters consume already-updated state only. Skipping them
       // outside the authoritative clip cannot stall their motion or inputs.
       else if(cropped&&pureEffect(slot.effect)&&!dirtyIntersects(map.boxes[slot.effect],dirtyWorld)){stats.skippedPureEffects++;continue;}
-      else if(slot.effect==="water-crest"){
+      else if(slot.effect==="rocket-thruster"){
+        const a=profiler?performance.now():0;stats.draws+=rocketMotion.paint(ctx);
+        if(profiler)stats.smallMotionDrawMs.rocket+=performance.now()-a;
+      }else if(slot.effect==="lab-puppy"){
+        const a=profiler?performance.now():0;stats.draws+=puppyMotion.paint(ctx);
+        if(profiler)stats.smallMotionDrawMs.puppy+=performance.now()-a;
+      }else if(slot.effect==="water-crest"){
         paintInBox(ctx,map.boxes[slot.effect],240,140,()=>paintWaterfallCrest(ctx,reducedMotion.matches?0:t));
       }else if(slot.effect==="coffee-table"){
         if(sipPose&&!menuOpen)mugs.paintPlayer(sipPose,t);
@@ -935,6 +964,7 @@ function unready(state) {
 }
 function drawingError(error) {
   drawingFailed = true;
+  rocketMotion?.release();puppyMotion?.release();
   cancelAnimationFrame(raf);
   unready("failed");
   canvas.dispatchEvent(new CustomEvent("world-failure", {detail: error}));
@@ -969,6 +999,8 @@ function start() {
     if (stats.parked) return;
     stats.suspends++;
     stats.parked = true;
+    rocketMotion?.release();puppyMotion?.release();
+    puppyPointerCandidate=false;
     unready("parked");
     viewportPlates.reset();
     monitors?.release();
@@ -1004,6 +1036,7 @@ addEventListener("resize", () => {
 });
 document.addEventListener("visibilitychange", start);
 canvas.addEventListener("contextlost", () => {
+  rocketMotion?.release();puppyMotion?.release();
   avatarRetention?.reset();
   if (drawingFailed || stats.parked) return;
   cancelAnimationFrame(raf);

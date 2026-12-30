@@ -51,7 +51,7 @@ export function prepareDepthOcclusion(meta,bytes){
  return {groups,rear:meta.rear,bytes:bytes.length};
 }
 
-export function activeDepth(data,point,unit,skipDesk=false,skipBag=false){
+export function activeDepth(data,point,unit,skipDesk=false,skipBag=false,puppyDepth=null){
  const bounds=playerBounds(point),active=[];
  for(const g of data.groups){
   if(skipDesk&&g.id==="desk-chair"||skipBag&&g.id==="lounge-beanbag")continue;
@@ -59,6 +59,11 @@ export function activeDepth(data,point,unit,skipDesk=false,skipBag=false){
   const opacity=g.kind==="object"?Math.min(1,gap*unit/8):railInFront(g,point,unit,data.rear)?1:0;
   if(opacity<=0)continue;
   for(const plane of g.planes)if(overlap(bounds,plane.box))active.push({plane,id:g.id,rail:g.kind==="rail",opacity});
+  // The native lab-bench group explicitly includes lab-puppy. Only sample
+  // dynamic source alpha when actual avatar bounds overlap this source and
+  // the original front contact line places the avatar behind the bench.
+  if(g.id==="lab-bench"&&puppyDepth&&overlap(bounds,puppyDepth.box))
+    active.push({plane:{box:puppyDepth.box},sample:puppyDepth.prepare(),id:g.id,rail:false,opacity});
  }
  return active;
 }
@@ -87,6 +92,13 @@ export function fillDepthImage(image,active,point,projection,buffers=depthBuffer
    left=clamp(Math.ceil(ax),0,w),right=clamp(Math.ceil(ax+scaleX*bw),0,w),
    top=clamp(Math.ceil(ay),0,h),bottom=clamp(Math.ceil(ay+scaleY*bh),0,h);
   if(left>=right||top>=bottom)continue;
+  if(a.sample){
+   for(let py=top;py<bottom;py++)for(let px=left;px<right;px++){
+    const x=(originX+px+.5-offsetX)/scaleX,y=(originY+py+.5-offsetY)/scaleY,i=py*w+px;
+    const alpha=a.sample(x,y)*a.opacity;object[i]+=alpha*(1-object[i]/255);
+   }
+   continue;
+  }
   for(let px=left;px<right;px++){
    const x=clamp((px-ax)*p.w/(scaleX*bw)-.5,0,p.w-1);
    i0[px]=Math.floor(x);i1[px]=Math.min(i0[px]+1,p.w-1);weight[px]=x-i0[px];
@@ -145,9 +157,15 @@ export function createDepthPainter(data,makeScratch=()=>{
  function release(){epoch++;if(scratch)scratch.width=scratch.height=1;if(avatarScratch)avatarScratch.width=avatarScratch.height=1;scratch=g=mask=buffers=avatarScratch=avatarCtx=null;previousKey=null;paintValid=false;previousPaintKey=undefined;last=empty();}
  function draw(ctx,point,projection,paint,multi=false,paintKey=undefined){
   const {scaleX,scaleY,offsetX,offsetY}=projection;
-  const key=[...point,scaleX,scaleY,offsetX,offsetY,projection.unit,!!projection.skipDesk,!!projection.skipBag].join(":");
+  const puppy=projection.puppyDepth;
+  let dynamicKey="";
+  if(puppy&&overlap(playerBounds(point),puppy.box)){
+   const bench=data.groups.find(g=>g.id==="lab-bench");
+   if(bench&&frontGap(bench.base,bench.front,...point)>0)dynamicKey=puppy.key;
+  }
+  const key=[...point,scaleX,scaleY,offsetX,offsetY,projection.unit,!!projection.skipDesk,!!projection.skipBag,dynamicKey].join(":");
   const unchanged=key===previousKey;
-  const active=unchanged?null:activeDepth(data,point,projection.unit,projection.skipDesk,projection.skipBag);
+  const active=unchanged?null:activeDepth(data,point,projection.unit,projection.skipDesk,projection.skipBag,puppy);
   if(!unchanged&&!active.length){previousKey=key;paintValid=false;last=empty();return false;}
   if(unchanged&&!last.maskedPixels)return false;
   // Round outward with a guard. Constants bound this scratch irrespective
