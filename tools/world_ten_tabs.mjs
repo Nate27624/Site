@@ -7,7 +7,9 @@ import {tmpdir, release, totalmem} from 'node:os';
 import {join} from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {runMotion} from './world_motion_schedule.mjs';
+import {depthProbeWorkload} from './world_depth_probe_workload.mjs';
 const url=new URL(process.argv[2]);
 assert.equal(url.hostname,'127.0.0.1');
 const out=process.argv[3]??'world-ten-tabs.json';
@@ -19,6 +21,18 @@ const profile=mkdtempSync(join(tmpdir(),'realm-tabs-'));
 const dims=(process.env.REALM_VIEWPORT??'1536,791,2.5').split(',').map(Number);
 assert(dims.length===3&&dims.every(x=>Number.isFinite(x)&&x>0));
 const [width,height,deviceScaleFactor]=dims;
+const depthSweep=process.env.REALM_DEPTH_PROBES?depthProbeWorkload(readFileSync(process.env.REALM_DEPTH_PROBES),dims):null;
+let depthStageHashes=null;
+if(depthSweep){
+ assert.equal(qualificationName,'long-warm');assert(url.searchParams.has('depth-probe-profile'));
+ depthStageHashes={};
+ for(const name of ['world.js','world.json','world-depth-alpha.bin']){
+  const response=await fetch(new URL(name,url));assert(response.ok,'Missing exact diagnostic stage file '+name);
+  depthStageHashes[name]=createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex');
+ }
+ assert.equal(depthStageHashes['world-depth-alpha.bin'],'86c5357a47123dcaf132b53c50d663650f62072191b44ccd94bed19064578e25');
+}
+
 const unit=Math.min((width-2*Math.min(26,Math.max(8,width*.012)))/1344,height/862);
 const executable=process.env.REALM_CHROME_PATH??(process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':process.platform==='win32'?join(process.env.PROGRAMFILES,'Google/Chrome/Application/chrome.exe'):'/usr/bin/chromium');
 const args=['--no-first-run','--no-default-browser-check','--disable-search-engine-choice-screen','--remote-debugging-port=0','--user-data-dir='+profile,'--window-size='+width+','+(height+109),'about:blank'];
@@ -28,7 +42,8 @@ const browser=spawn(executable,args,{stdio:['ignore','ignore','inherit']});
 let browserError;
 browser.on('error',e=>browserError=e);
 const report={host:process.platform,physicalDeviceVerified:false,headless:process.env.LAB_HEADLESS==='1',passes:false,viewport:dims,
- qualificationProfile:qualificationName,
+ qualificationProfile:qualificationName,workloadKind:depthSweep?'native-depth-probe-sweep':'standard',
+ ...(depthSweep?{depthProbeWorkload:{sha256:depthSweep.sha,centers:depthSweep.centers,depthEnabled:!url.searchParams.has('no-extra-depth'),depthCompositeCacheEnabled:!url.searchParams.has('no-depth-composite-cache'),viewport:dims,stageHashes:depthStageHashes}}:{}),
  browserMetadata:{hostArchitecture:process.arch,hostOSRelease:release(),hostTotalRAMBytes:totalmem()},
  memoryEvidence:'Runtime.getHeapUsage is a renderer/target JavaScript heap proxy; backing is logical canvas pixels. Neither measures process RSS, GPU memory, or scanout. Do not sum potentially shared renderer heaps.',
  processEvidence:'CDP SystemInfo.getProcessInfo reports process identifiers/types and cumulative CPU seconds, not memory or display scanout.',
@@ -63,10 +78,11 @@ try{
  report.browserMetadata.version=await diagnostic('Browser.getVersion');
  const graphics=await diagnostic('SystemInfo.getInfo');
  report.browserMetadata.gpu=graphics.available?{available:true,value:graphics.value.gpu}:graphics;
+ if(depthSweep)report.depthProbeWorkload.hostSignature={arch:report.browserMetadata.hostArchitecture,osRelease:report.browserMetadata.hostOSRelease,ram:report.browserMetadata.hostTotalRAMBytes,browserVersion:report.browserMetadata.version?.value?.product??null,gpuDevices:graphics.available?graphics.value.gpu.devices:null};
  report.processSnapshots={initial:await diagnostic('SystemInfo.getProcessInfo')};
  const evalPage=async(t,expression)=>(await send('Runtime.evaluate',{expression,returnByValue:true},t.sessionId)).result.value;
  async function state(t,heap=false){
-   const s=await evalPage(t,`(()=>{const c=document.querySelector('canvas'),w=window.world;return {hidden:document.hidden,boot:c?.dataset.boot??null,ready:!!c?.hasAttribute('data-ready'),canvases:document.querySelectorAll('canvas').length,backing:c?c.width*c.height:0,frames:w?.frames??0,clock:w?.time??0,parked:w?.parked??false,hits:w?.hits??0,lights:w?.lights??0,moves:w?.moves??0,dimensions:[innerWidth,innerHeight,devicePixelRatio]}})()`);
+   const s=await evalPage(t,`(()=>{const c=document.querySelector('canvas'),w=window.world;return {hidden:document.hidden,boot:c?.dataset.boot??null,ready:!!c?.hasAttribute('data-ready'),canvases:document.querySelectorAll('canvas').length,backing:c?c.width*c.height:0,frames:w?.frames??0,clock:w?.time??0,parked:w?.parked??false,hits:w?.hits??0,lights:w?.lights??0,moves:w?.moves??0,dimensions:[innerWidth,innerHeight,devicePixelRatio],depthProbe:w?.depthProbe??null,depthMask:w?.depthOcclusion?.()??null}})()`);
    if(heap){assert.deepEqual(s.dimensions,dims);s.heap=await send('Runtime.getHeapUsage',{},t.sessionId);}
    return s;
  }
@@ -92,18 +108,27 @@ try{
  }
  async function phase(t,moving,durationMs){
     const name=moving?'move':'idle';
+    if(depthSweep&&!moving){const [x,y]=depthSweep.idle;await send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y},t.sessionId);await sleep(1000);}
     if(traceEnabled)await evalPage(t,`performance.mark('realm-accept-${name}-start')`);
     const before=await state(t);const start=performance.now();let workload={scheduled:0,sent:0,skipped:0,maxDispatchDelayMs:0};
     if(moving){
       // Preserve the exact 5s motion trajectory speed when a longer profile repeats it.
       workload=await runMotion(angle=>{
         const k=angle*durationMs/qualification.phaseMs.single;
-        return send('Input.dispatchMouseEvent',{type:'mouseMoved',x:process.env.REALM_VIEWPORT?width/2+520*unit*Math.sin(k):770+480*Math.sin(k),y:process.env.REALM_VIEWPORT?height/2+240*unit*Math.cos(k):400+220*Math.cos(k)},t.sessionId);
+        const [x,y]=depthSweep?depthSweep.point(angle):[process.env.REALM_VIEWPORT?width/2+520*unit*Math.sin(k):770+480*Math.sin(k),process.env.REALM_VIEWPORT?height/2+240*unit*Math.cos(k):400+220*Math.cos(k)];
+        return send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y},t.sessionId);
       },{durationMs,hz:qualification.movementHz});
     }else while(performance.now()-start<durationMs)await sleep(Math.min(100,Math.max(1,durationMs-(performance.now()-start))));
     const elapsedMs=performance.now()-start;
     if(traceEnabled)await evalPage(t,`performance.mark('realm-accept-${name}-stop')`);
-    const after=await state(t);return {targetDurationMs:durationMs,elapsedMs,callbackFPS:1000*(after.frames-before.frames)/(performance.now()-start),trustedMoves:after.moves-before.moves,...workload};
+    const after=await state(t);
+    let depthEvidence={};
+    if(depthSweep){
+      assert(before.depthProbe&&after.depthProbe,'Missing diagnostic mask counters');
+      const delta=Object.fromEntries(['frames','maskedFrames','rollingMaskedFrames'].map(k=>[k,after.depthProbe[k]-before.depthProbe[k]]));
+      depthEvidence={depthProbe:delta,maskBefore:before.depthMask,maskAfter:after.depthMask};
+    }
+    return {targetDurationMs:durationMs,elapsedMs,callbackFPS:1000*(after.frames-before.frames)/(performance.now()-start),trustedMoves:after.moves-before.moves,...workload,...depthEvidence};
  }
  async function phasePair(t,label){
     const durationMs=qualification.phaseMs[label];

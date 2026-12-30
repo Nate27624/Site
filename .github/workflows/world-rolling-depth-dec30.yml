@@ -1,0 +1,156 @@
+name: Windows feedback rolling player and native resting depth
+on:
+  push:
+    branches: [performance/windows-feedback-depth-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Rebuild exact d932 stage with pinned verified native depth
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18246691715/zip" > _d932.zip
+          gh api "repos/${{ github.repository }}/actions/artifacts/18248111019/zip" > _depth.zip
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          python tools/world_stage_wheel_depth.py build _d932.zip _depth.zip _qualification
+          python tools/world_stage_wheel_depth.py verify _qualification "$GITHUB_SHA"
+          npm run lint
+          npm run test:unit
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: rolling-depth-exact-stage-${{ github.run_attempt }}
+          path: _qualification/
+          if-no-files-found: error
+  visual:
+    needs: stage
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: rolling-depth-exact-stage-${{ github.run_attempt }}
+          path: _qualification
+      - name: Untimed real Chromium direct sparse/full and visibility
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          python tools/world_stage_wheel_depth.py verify _qualification "$GITHUB_SHA"
+          mkdir -p _results
+          python tools/world_wheel_depth_gate.py _qualification/qualified-depth.zip _qualification/combined _results/visual.json --baseline-root _qualification/original
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rolling-depth-visual-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: warn
+  timing:
+    needs: stage
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+        viewport: ['1536,791,2.5','709,775,2']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: rolling-depth-exact-stage-${{ github.run_attempt }}
+          path: _qualification
+      - name: Verify current source and exact stage; install real Chrome
+        run: |
+          python tools/world_stage_wheel_depth.py verify _qualification "$GITHUB_SHA"
+          python -m pip install -r requirements-dev.txt
+          if [ "${{ runner.os }}" = Linux ]; then
+            python -m playwright install --with-deps chrome
+          else
+            python -m playwright install chrome
+          fi
+      - name: Headed same-host native depth ABBA with ten loaded tabs
+        env:
+          REALM_VIEWPORT: ${{ matrix.viewport }}
+          REALM_DEPTH_PROBES: _qualification/combined/depth-native-probes.json
+          REALM_TEN_TAB_PROFILE: long-warm
+          REALM_PRESENTATION_TRACE: '1'
+        run: |
+          set -eo pipefail
+          mkdir -p _results
+          cp _qualification/provenance.json _results/
+          python -m http.server 8765 --bind 127.0.0.1 --directory _qualification/combined/stage > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(60):
+              try:
+                  urllib.request.urlopen("http://127.0.0.1:8765/test/",timeout=2).close()
+                  break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError("Server not ready")
+          PY
+          status=0
+          for label in on-1 off-1 off-2 on-2; do
+            mkdir -p "_results/$label"
+            query='?depth-probe-profile'
+            if [[ "$label" == off-* ]]; then query="$query&no-extra-depth"; fi
+            if [ "${{ runner.os }}" = Linux ]; then
+              REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 xvfb-run -a node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/test/$query" "_results/$label/ten-tabs.json" > "_results/$label/browser.log" 2>&1 || status=1
+            else
+              node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/test/$query" "_results/$label/ten-tabs.json" > "_results/$label/browser.log" 2>&1 || status=1
+            fi
+            python tools/world_presented_gate.py "_results/$label/ten-tabs.json" "_results/$label/presentation.json" --profile long-warm --workload native-depth-probe-sweep > "_results/$label/gate.log" 2>&1 || status=1
+          done
+          python tools/world_depth_probe_abba.py _results/on-1/presentation.json _results/off-1/presentation.json _results/off-2/presentation.json _results/on-2/presentation.json _results/abba.json > _results/abba.log 2>&1 || status=1
+          # Supplemental depth sweep never substitutes for the ordinary gate.
+          mkdir -p _results/standard-1
+          unset REALM_DEPTH_PROBES
+          if [ "${{ runner.os }}" = Linux ]; then
+            REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 xvfb-run -a node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/test/" _results/standard-1/ten-tabs.json > _results/standard-1/browser.log 2>&1 || status=1
+          else
+            node tools/world_ten_tabs.mjs "http://127.0.0.1:8765/test/" _results/standard-1/ten-tabs.json > _results/standard-1/browser.log 2>&1 || status=1
+          fi
+          python tools/world_presented_gate.py _results/standard-1/ten-tabs.json _results/standard-1/presentation.json --profile long-warm > _results/standard-1/gate.log 2>&1 || status=1
+          python tools/world_require_presented.py _results _results/standard-strict-release-gate.json --candidate standard --trials 1 --profile long-warm
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rolling-depth-timing-${{ matrix.os }}-${{ matrix.viewport }}-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: warn
