@@ -1,0 +1,60 @@
+name: Mailbox first-open scoped timing diagnostic
+on:
+  push:
+    branches: [performance/mailbox-first-open-diagnostic-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/mailbox-first-open-diagnostic-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact d87 immutable stage and test-only source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18261537790/zip" > _integrated.zip
+          python - <<'PY'
+          import hashlib,json,pathlib,subprocess,zipfile
+          base="d87c41c2153c4cc8d6d5944eee2d387bb16f3577"
+          git=lambda *args:subprocess.check_output(["git",*args],text=True).strip()
+          assert git("rev-parse","HEAD^")==base
+          assert set(git("diff","--name-only",base,"HEAD").splitlines())=={".github/workflows/mailbox-first-open-diagnostic.yml","tools/world_mailbox_cold_trace.py"}
+          raw=pathlib.Path("_integrated.zip")
+          assert hashlib.sha256(raw.read_bytes()).hexdigest()=="de7d4c966b73c767134650c29f540812aa8db0546f61721c1c2ef70805605f02"
+          with zipfile.ZipFile(raw) as z:z.extractall("_qualification")
+          p=json.loads(pathlib.Path("_qualification/provenance.json").read_text())
+          assert p["candidateSource"]==base and p["candidateStageSha"]=="8261867f325bc63dad29194d21e0f9d25ca10fc361d77ef23349114f1cfeba36"
+          assert p["depth"]["profileBuildSha256"]=="5d7282b3d73a754d30cf83657e016eb4ebd834d1bfb5bfbf417abc80bc37031c"
+          assert p["depth"]["profileAssetsSha256"]=="31f50df742156a5fee6abba0dd72c001b62efa1cfdda3bcc34bb59b8025453e3"
+          PY
+          python tools/world_stage_wheel_depth.py verify _qualification d87c41c2153c4cc8d6d5944eee2d387bb16f3577
+          python -m py_compile tools/world_mailbox_cold_trace.py
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chrome
+      - name: Headed desktop first-ready, settled and interaction-history cold/reopen
+        run: |
+          set -eo pipefail
+          mkdir -p _results
+          cp _qualification/provenance.json _results/
+          python -u tools/world_mailbox_cold_trace.py _qualification/combined _results/report.json --trials 3 --viewport desktop
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mailbox-first-open-diagnostic-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: warn
