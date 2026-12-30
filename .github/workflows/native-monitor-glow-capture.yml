@@ -1,0 +1,71 @@
+# Proposed for review only. Do not install on main or publish.
+name: Exact native monitor glow backing capture
+on:
+  push:
+    branches: [performance/monitor-glow-native-capture-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/performance/monitor-glow-native-capture-dec30'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact base, original capture and no runtime edits
+        run: |
+          set -eo pipefail
+          test "$(git rev-parse HEAD^)" = e236d8910f7add1a567873c7519e1761fbb806e1
+          test "$(git rev-parse e236d8910f7add1a567873c7519e1761fbb806e1^{tree})" = 919496a976ed0d452bb9043b027eff63c7d886e6
+          test "$(git -C reference rev-parse HEAD)" = 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          test "$(git hash-object tools/world_bake.py)" = 9da907959aa2b3936bf596255e3182e8d9827b33
+          test "$(git hash-object tools/capture-monitor-glow.py)" = 5e51e8643be166981b02ce9574343a7358280c00
+          test "$(git hash-object tools/capture-monitor-glow-tail.inc)" = 73d2e58dfb72e38f9ccb3fe370f0b640cea74533
+          python - <<'PY'
+          import subprocess,ast
+          from pathlib import Path
+          actual=set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines())
+          assert actual=={"tools/capture-monitor-glow.py","tools/capture-monitor-glow-tail.inc",".github/workflows/native-monitor-glow-capture.yml"},actual
+          ast.parse(Path("tools/capture-monitor-glow.py").read_text())
+          ast.parse("with True:\n"+Path("tools/capture-monitor-glow-tail.inc").read_text())
+          PY
+      - name: Build untouched exact native reference and retrieve frozen e236
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          mkdir -p _evidence
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
+          gh api "repos/${{ github.repository }}/actions/artifacts/18269481375/zip" > _e236.zip
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          assert hashlib.sha256(Path("_e236.zip").read_bytes()).hexdigest()=="3a9c3752af1cbe1db3d107c224380a568b7b8ef4bb4eeb446db30cf716f26775"
+          PY
+      - name: Exact native monitor glow capture only
+        run: |
+          set -eo pipefail
+          python -u tools/capture-monitor-glow.py tools/world_bake.py reference-site _e236.zip _evidence/glow 2>&1 | tee _evidence/glow.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: monitor-glow-native-backing-diagnostic-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
