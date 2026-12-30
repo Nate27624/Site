@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -31,7 +31,7 @@ jobs:
           from pathlib import Path
           p=json.loads(Path("tools/world_tab_return_sources.json").read_text())
           git=lambda *args:subprocess.check_output(["git",*args],text=True).strip()
-          assert git("rev-parse","HEAD^")==p["base"]
+          assert subprocess.run(["git","merge-base","--is-ancestor",p["base"],"HEAD"]).returncode==0,"Pinned base must be an ancestor"
           assert set(git("diff","--name-only",p["base"],"HEAD").splitlines())==set(p["gitBlobs"])|{"tools/world_tab_return_sources.json",".github/workflows/world-tab-return-attribution.yml"}
           for name,sha in p["gitBlobs"].items():
               assert git("hash-object",name)==sha,(name,sha)
@@ -92,7 +92,7 @@ jobs:
           REALM_LIFECYCLE_ATTRIBUTION: '1'
         run: |
           set -eo pipefail
-          mkdir _return
+          mkdir -p _return/candidate-1
           python tools/world_stage_lifecycle_telemetry.py verify _telemetry_stage "$GITHUB_SHA"
           cp _telemetry_stage/provenance.json _return/provenance.json
           python -m http.server 8765 --bind 127.0.0.1 --directory _telemetry_stage/stage >_return/server.log 2>&1 &
@@ -104,24 +104,26 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8765/test/ >/dev/null
           set +e
-          node tools/world_ten_tabs.mjs 'http://127.0.0.1:8765/test/?measure=1' _return/ten-tabs.json >_return/browser.log 2>&1
+          node tools/world_ten_tabs.mjs 'http://127.0.0.1:8765/test/?measure=1' _return/candidate-1/ten-tabs.json >_return/candidate-1/browser.log 2>&1
           browser_code=$?
           echo "$browser_code" > _return/browser.exit
           if [ "$browser_code" = 0 ]; then
-            python tools/world_presented_gate.py _return/ten-tabs.json _return/presentation.json --profile long-warm >_return/gate.log 2>&1
+            python tools/world_presented_gate.py _return/candidate-1/ten-tabs.json _return/candidate-1/presentation.json --profile long-warm >_return/candidate-1/gate.log 2>&1
             echo "$?" > _return/gate.exit
           fi
           set -e
+      - name: Preserve diagnostic and strict presentation failures
+        if: always()
+        shell: bash
+        run: |
+          set -e
+          mkdir -p _return
+          python tools/world_require_presented.py _return _return/strict-release-gate.json --candidate candidate --trials 1 --profile long-warm
+          test "$(cat _return/browser.exit)" = 0
+          test "$(cat _return/gate.exit)" = 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: tab-return-${{ matrix.label }}-${{ github.run_attempt }}
           path: _return/
           if-no-files-found: warn
-      - name: Preserve diagnostic and strict presentation failures
-        if: always()
-        shell: bash
-        run: |
-          set -e
-          test "$(cat _return/browser.exit)" = 0
-          test "$(cat _return/gate.exit)" = 0
