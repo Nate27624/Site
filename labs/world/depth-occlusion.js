@@ -121,16 +121,28 @@ export function fillDepthImage(image,active,point,projection,buffers=depthBuffer
  return {maskedPixels:masked,overlap:covered*4*unit*unit/(scaleX*scaleY)>600};
 }
 
+// The final mask draw is reset to backing-pixel coordinates, not the world
+// clip affine's addition/multiplication order. Share its exact support with
+// the retained-avatar damage planner. playerBounds returns a fresh array.
+export function depthScratchRect(point,{scaleX,scaleY,offsetX,offsetY}){
+ const bounds=playerBounds(point),[x,y,w,h]=bounds;
+ bounds[0]=Math.floor(x*scaleX+offsetX);
+ bounds[1]=Math.floor(y*scaleY+offsetY);
+ bounds[2]=Math.ceil(w*scaleX)+2;
+ bounds[3]=Math.ceil(h*scaleY)+2;
+ return bounds;
+}
+
 export function createDepthPainter(data,makeScratch=()=>{
  // Bounded offscreen mask scratch (plus one for multipart poses only); no
  // mounted scene or frame loop. Allocate lazily, release on tab suspension.
  return typeof OffscreenCanvas==="function"?new OffscreenCanvas(1,1):document.createElement("canvas");
 }){
  let scratch=null,g=null,mask=null,buffers=null,previousKey=null,avatarScratch=null,avatarCtx=null;
- let previousPaintKey,previousMulti=false,paintValid=false,composites=0,compositeReuses=0;
+ let previousPaintKey,previousMulti=false,paintValid=false,composites=0,compositeReuses=0,epoch=0;
  const empty=()=>({groups:[],railIds:[],maskedPixels:0,scratchPixels:scratch?scratch.width*scratch.height:0,alphaBytes:data.bytes});
  let last=empty();
- function release(){if(scratch)scratch.width=scratch.height=1;if(avatarScratch)avatarScratch.width=avatarScratch.height=1;scratch=g=mask=buffers=avatarScratch=avatarCtx=null;previousKey=null;paintValid=false;previousPaintKey=undefined;last=empty();}
+ function release(){epoch++;if(scratch)scratch.width=scratch.height=1;if(avatarScratch)avatarScratch.width=avatarScratch.height=1;scratch=g=mask=buffers=avatarScratch=avatarCtx=null;previousKey=null;paintValid=false;previousPaintKey=undefined;last=empty();}
  function draw(ctx,point,projection,paint,multi=false,paintKey=undefined){
   const {scaleX,scaleY,offsetX,offsetY}=projection;
   const key=[...point,scaleX,scaleY,offsetX,offsetY,projection.unit,!!projection.skipDesk,!!projection.skipBag].join(":");
@@ -138,10 +150,9 @@ export function createDepthPainter(data,makeScratch=()=>{
   const active=unchanged?null:activeDepth(data,point,projection.unit,projection.skipDesk,projection.skipBag);
   if(!unchanged&&!active.length){previousKey=key;paintValid=false;last=empty();return false;}
   if(unchanged&&!last.maskedPixels)return false;
-  const [x,y,w,h]=playerBounds(point),originX=Math.floor(x*scaleX+offsetX),originY=Math.floor(y*scaleY+offsetY);
   // Round outward with a guard. Constants bound this scratch irrespective
   // of screen size; world backing itself is already limited to 2.1 MP.
-  const width=Math.ceil(w*scaleX)+2,height=Math.ceil(h*scaleY)+2;
+  const [originX,originY,width,height]=depthScratchRect(point,projection);
   if(width<=0||height<=0||width*height*(multi?2:1)>65536)throw Error("Depth scratch exceeds bounded avatar extent");
   if(!scratch){scratch=makeScratch();g=scratch.getContext("2d",{alpha:true});if(!g)throw Error("Depth scratch context unavailable");}
   if(!mask||width!==scratch.width||height!==scratch.height){
@@ -183,5 +194,5 @@ export function createDepthPainter(data,makeScratch=()=>{
   finally{ctx.restore();}
   return true;
  }
- return {draw,release,reset(){previousKey=null;paintValid=false;previousPaintKey=undefined;last=empty();},snapshot:()=>({...last,composites,compositeReuses,avatarScratchPixels:avatarScratch?avatarScratch.width*avatarScratch.height:0})};
+ return {draw,release,get epoch(){return epoch;},reset(){epoch++;previousKey=null;paintValid=false;previousPaintKey=undefined;last=empty();},snapshot:()=>({...last,composites,compositeReuses,avatarScratchPixels:avatarScratch?avatarScratch.width*avatarScratch.height:0})};
 }

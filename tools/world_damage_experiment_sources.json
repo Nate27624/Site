@@ -1,0 +1,12 @@
+{
+  "labs/world/depth-occlusion.js": "8b9faab8f904c66deb275a8e5472a1fe4cc39a49",
+  "labs/world/painter-slots.js": "ec256f0613befcdc7c223b38822dad0d5c8627f3",
+  "labs/world/world.js": "db75e419ab20f98730976425c252cad7d75110ed",
+  "labs/world/retained-avatar.js": "438807c77508efe855d9be161b5fed84914e0269",
+  "tests/world-printer-changed-damage.mjs": "e5f90894ec41c695980bbf2c976aa67d97dc2142",
+  "tests/world-retained-avatar-entry.mjs": "cf0dc295128bcea9f1f5b2c6e2bd7385d4282c80",
+  "tests/world-retained-avatar.mjs": "5ed6fa1999738b6ec95aadc3b2ffff01662c6c3d",
+  "tools/world_damage_experiment_gate.py": "87883c4622f4eb0323ad4017b07e68dfc79ba4d9",
+  "tools/world_damage_experiment_stage.py": "78fa25ec498dc3a0ccd99fefd49b991cc5ad6235",
+  ".github/workflows/world-integrated-damage-isolated.yml": "8614750283da96b83969390c52fa019e1e692525"
+}

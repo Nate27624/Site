@@ -1,4 +1,5 @@
-import {createDepthPainter,prepareDepthOcclusion} from "./depth-occlusion.js";
+import {createDepthPainter,prepareDepthOcclusion,depthScratchRect} from "./depth-occlusion.js";
+import {createAvatarRetention} from "./retained-avatar.js";
 import {createKitchenActors,kitchenActorIds,kitchenPanIds,panMotionBounds,paintKitchenActor} from "./kitchen-actors.js";
 import {drawTrimmed} from "./trimmed-atlas.js";
 import {plateSubrects,dirtyIntersects} from "./plate-subrect.js";
@@ -65,7 +66,8 @@ profiler?.mark("sceneManifestReadyMs");
 const painter = painterSlots(map);
 // The staged manifest/boxes are immutable in authored world coordinates.
 // Resolve the recurring effects once, not on every animation frame.
-const recurringDamage = migratedEffectBounds(map);
+const changedPrinter=params.has("printer-changed-damage");
+const recurringDamage = migratedEffectBounds(map,{changedPrinter});
 const depthAssets=map.depthOcclusion&&!params.has("no-extra-depth")?
  fetch("world-depth-alpha.bin").then(async response=>{
   if(!response.ok)throw Error("Missing authored depth alpha");
@@ -181,9 +183,13 @@ const stats = (window.world = {
   pixels: [...new Set(Object.values(sprites).map(i=>i.atlas??i))].reduce((n,i)=>n+i.width*i.height,0),
 });
 if(depthPainter)stats.depthOcclusion=depthPainter.snapshot;
-const depthProbeCounters=params.has("depth-probe-profile")?{frames:0,maskedFrames:0,rollingMaskedFrames:0}:null;
+const depthProbeCounters=params.has("depth-probe-profile")?{frames:0,maskedFrames:0,rollingMaskedFrames:0,retainedFrames:0,retainedMaskedFrames:0}:null;
 if(depthProbeCounters)stats.depthProbe=depthProbeCounters;
 const depthCompositeCache=!params.has("no-depth-composite-cache");
+// Opt in until masked and unmasked visual/presentation qualification passes.
+// The shared direct renderer keeps final pixels, not a second avatar surface.
+const avatarRetention=params.has("retain-avatar-damage")?createAvatarRetention():null;
+if(avatarRetention)stats.avatarRetainedFrames=0;
 if(pond)stats.pondState=()=>pond.snapshot(stats.time);
 if(animals)stats.animalState=()=>structuredClone(actorState);
 if(cat)stats.catState=()=>structuredClone(petPose);
@@ -302,6 +308,7 @@ function resize() {
   const key = [innerWidth, innerHeight, width, height].join("/");
   if (layoutKey === key && canvas.width === width && canvas.height === height) return false;
   layoutKey = key;
+  avatarRetention?.reset();
   viewportPlates.reset();
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;
@@ -620,7 +627,19 @@ function render(t, dt) {
   }
   const sx = canvas.width / innerWidth,
     sy = canvas.height / innerHeight;
-  let dirtyWorld=null;
+  // Use exactly the same authored alpha mask/paint inputs as the actual draw.
+  // Free flight/rolling only: seats, props, hidden pointer/menu, legacy sprite
+  // and special animation ownership always take the original drawing path.
+  const ordinaryAvatar=!!player&&!deskPose&&!sipPose&&!petPose&&!menuOpen&&!legacyFlight;
+  const skipDesk=!!desk?.active,skipBag=ordinaryAvatar&&!!(depthPainter||avatarRetention)&&bagScale.some(v=>v!==1);
+  const projection=ordinaryAvatar&&(depthPainter||avatarRetention)?{scaleX:sx*unit,scaleY:sy*unit,offsetX:sx*left,offsetY:sy*top,unit,skipDesk,skipBag}:null;
+  const ordinaryPaintKey=ordinaryAvatar&&(avatarRetention||depthPainter&&depthCompositeCache)?
+    drivePaintKey(heading.angle,t,!reducedMotion.matches,drivePose):undefined;
+  const avatarVisual=avatarRetention&&ordinaryAvatar?{
+   point:player,paintKey:ordinaryPaintKey,band:stats.depth,shadow:driveShadow,
+   view:{left,top,unit,sx,sy},depthEnabled:!!depthPainter,depthEpoch:depthPainter?.epoch??0,skipDesk,skipBag
+  }:null;
+  let dirtyWorld=null,keepAvatarPixels=false;
   const petalFrame={time:t,burst,step:(map.step+Math.floor(t*15))%108};
   const flowerDamage=params.has("wide-petals")?[tree,[152,393,123,186]]:petalDamage(tree,priorPetalFrame,petalFrame);
   stats.petalDamageArea=flowerDamage.reduce((n,r)=>n+r[2]*r[3],0);
@@ -628,7 +647,7 @@ function render(t, dt) {
   if (!full && !params.has("full")) {
     dirtyWorld=[];
     ctx.beginPath();
-    for (const [x, y, w, h] of [
+    const damage=[
       // Native painters are clipped to these exact authored supports.
       ...flowerDamage,flow,map.boxes["reading-lamp"],
       ...recurringDamage,
@@ -652,11 +671,24 @@ function render(t, dt) {
       ...[previousPet?.seatPoint,petPose?.seatPoint].filter(Boolean).map(([x,y])=>[x-34,y-25,68,42]),
       ...[priorFlightDirty,flightDirty,priorAnimalFlight,animalFlight].filter(Boolean),
       ...(hand||previousPet?.kind==="petting"?[[395,337,118,98]]:[]),
-      ...[driveDamage(priorDriveShadow),driveDamage(driveShadow)].filter(Boolean),
-      ...[previous, player, previousPet?.point, petPose?.point]
-        .filter(Boolean)
-        .map(playerBounds),
-    ]) {
+    ];
+    // Keep the original rectangle ordering on every normal frame. Only
+    // omit the exact free-avatar support on a proven unchanged, disjoint
+    // frame. Prior/current actor effects remain in the background list.
+    if(avatarRetention?.matches(avatarVisual)){
+      const avatarDamage=[driveDamage(priorDriveShadow),driveDamage(driveShadow)].filter(Boolean);
+      if(previous)avatarDamage.push(playerBounds(previous));
+      if(player)avatarDamage.push(playerBounds(player));
+      const petDamage=[previousPet?.point,petPose?.point].filter(Boolean).map(playerBounds);
+      const scratch=depthPainter?depthScratchRect(player,projection):null;
+      keepAvatarPixels=avatarRetention.canKeep(avatarVisual,[...damage,...petDamage],avatarDamage,scratch);
+      if(!keepAvatarPixels)damage.push(...avatarDamage);
+      damage.push(...petDamage);
+    }else{
+      damage.push(...[driveDamage(priorDriveShadow),driveDamage(driveShadow)].filter(Boolean),
+        ...[previous,player,previousPet?.point,petPose?.point].filter(Boolean).map(playerBounds));
+    }
+    for (const [x,y,w,h] of damage) {
       const px=Math.floor((left+x*unit)*sx),py=Math.floor((top+y*unit)*sy),pw=Math.ceil(w*unit*sx)+2,ph=Math.ceil(h*unit*sy)+2;
       ctx.rect(px,py,pw,ph);
       dirtyWorld.push([((px-1)/sx-left)/unit,((py-1)/sy-top)/unit,(pw+2)/(sx*unit),(ph+2)/(sy*unit)]);
@@ -664,9 +696,14 @@ function render(t, dt) {
     ctx.clip();
   }
   ctx.setTransform(sx * unit, 0, 0, sy * unit, sx * left, sy * top);
-  let avatarMasked=false;
+  let avatarMasked=false,ordinaryPainted=false;
+  if(keepAvatarPixels){
+    const last=avatarRetention.previousResult();
+    avatarMasked=last.masked;stats.playerLocator=last.locator;
+    stats.avatarRetainedFrames++;
+  }
   const drawPlayer=()=>{
-    if(!visiblePlayer||menuOpen)return;
+    if(!visiblePlayer||menuOpen||keepAvatarPixels)return;
     if(deskPose){
       const [x,y]=deskPose.point;ctx.save();ctx.translate(x,y);ctx.scale(...deskPose.scale);ctx.translate(-x,-y);
       drawHeading(ctx,deskPose.seated?sprites.seated:sprites.headings,deskPose.point,deskPose.heading,t,!reducedMotion.matches);ctx.restore();
@@ -681,8 +718,9 @@ function render(t, dt) {
     else {
       if(driveShadow)paintDriveShadow(ctx,driveShadow,driveFloorClip);
       const paint=g=>paintDriveAvatar(g,sprites,player,heading.angle,t,!reducedMotion.matches,drivePose);
-      if(depthPainter?.draw(ctx,player,{scaleX:sx*unit,scaleY:sy*unit,offsetX:sx*left,offsetY:sy*top,unit,skipDesk:desk?.active,skipBag:bagScale.some(v=>v!==1)},paint,drivePose?.extension>.001,depthCompositeCache?drivePaintKey(heading.angle,t,!reducedMotion.matches,drivePose):undefined)){avatarMasked=true;stats.draws++;}
+      if(depthPainter?.draw(ctx,player,projection,paint,drivePose?.extension>.001,depthCompositeCache?ordinaryPaintKey:undefined)){avatarMasked=true;stats.draws++;}
       else paint(ctx);
+      ordinaryPainted=true;
     }
     stats.draws++;
   };
@@ -693,7 +731,7 @@ function render(t, dt) {
   // dim avatar locator after these particular object bands, not after rails.
   // This is a bounded fallback until independent native alpha data qualifies.
   const avatarLocator=(band)=>{
-    if(!drivePose||avatarMasked||stats.depth!==band)return;
+    if(!drivePose||avatarMasked||keepAvatarPixels||stats.depth!==band)return;
     const id=band==="tree"?"blossom-tree":band==="sofa"?"sofa":band==="table"?"coffee-table":null;
     if(!id)return;
     // Use the already-loaded authentic binary art hit mask for sofa/table.
@@ -849,6 +887,7 @@ function render(t, dt) {
   priorPetalFrame=petalFrame;
   previous = player;
   priorDriveShadow=driveShadow;
+  avatarRetention?.remember(avatarVisual,(ordinaryPainted||keepAvatarPixels)?{masked:avatarMasked,locator:stats.playerLocator}:null);
   previousPet=petPose?{point:petPose.point,kind:petPose.kind,seatPoint:petPose.seatPoint,wii:!!petPose.wii}:null;
   priorCity=cityTime;priorWind=windTime;priorScope=scopeTime;priorScopeAge=scopeAge;prevBag=bagScale;previousClock=wallTime;prevStools=stoolValues;
   previousKitchen=kitchenState;
@@ -859,7 +898,11 @@ function render(t, dt) {
   priorShelves=liveShelves;
   priorFlightDirty=flightDirty;
   priorAnimalFlight=animalFlight;
-  if(depthProbeCounters){depthProbeCounters.frames++;if(avatarMasked){depthProbeCounters.maskedFrames++;if(drivePose?.extension>.001)depthProbeCounters.rollingMaskedFrames++;}}
+  if(depthProbeCounters){
+    depthProbeCounters.frames++;
+    if(avatarMasked){depthProbeCounters.maskedFrames++;if(drivePose?.extension>.001)depthProbeCounters.rollingMaskedFrames++;}
+    if(keepAvatarPixels){depthProbeCounters.retainedFrames++;if(avatarMasked)depthProbeCounters.retainedMaskedFrames++;}
+  }
   stats.frames++;
   full = false;
 }
@@ -908,7 +951,7 @@ function start() {
     viewportPlates.reset();
     stats.cachedPlates = viewportPlates.snapshot();
     depthPainter?.release();
-    drive.reset();priorDriveShadow=null;
+    drive.reset();priorDriveShadow=null;avatarRetention?.reset();
     if (canvas.width !== 1) canvas.width = 1;
     if (canvas.height !== 1) canvas.height = 1;
     layoutKey = null;
@@ -938,6 +981,7 @@ addEventListener("resize", () => {
 });
 document.addEventListener("visibilitychange", start);
 canvas.addEventListener("contextlost", () => {
+  avatarRetention?.reset();
   if (drawingFailed || stats.parked) return;
   cancelAnimationFrame(raf);
   unready("restoring");

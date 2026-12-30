@@ -1,0 +1,74 @@
+name: Isolated integrated damage experiment (stage only; manual visual gate)
+on:
+  push:
+    branches: [performance/integrated-damage-isolated-dec30]
+  workflow_dispatch:
+    inputs:
+      visual:
+        description: 'Run untimed compact actual Chrome qualification'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/integrated-damage-isolated-dec30'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact stage and complete source checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18261537790/zip" > _integrated.zip
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          npm run lint
+          npm run test:unit
+          RETENTION_FULL=1 node tests/world-retained-avatar-entry.mjs
+          python tools/world_damage_experiment_stage.py _integrated.zip _experiment
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: isolated-damage-exact-stage-${{ github.run_attempt }}
+          path: _experiment/
+          if-no-files-found: error
+  compact-visual:
+    if: github.event_name == 'workflow_dispatch' && inputs.visual
+    needs: stage
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: isolated-damage-exact-stage-${{ github.run_attempt }}
+          path: _experiment
+      - run: |
+          set -eo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          python tools/world_damage_experiment_gate.py _experiment _visual/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-damage-compact-visual-${{ github.run_attempt }}
+          path: _visual/
+          if-no-files-found: warn

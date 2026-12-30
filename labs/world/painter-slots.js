@@ -30,8 +30,20 @@ export function painterSlots(map){
   return map.painterBands;
 }
 
-export function migratedEffectBounds(map){
-  return map.painterBands?[...effectsFor(map)].filter(id=>!["sky-city","windmill","brass-scope"].includes(id)&&!id.startsWith("stool-")&&!kitchenActorIds.includes(id)&&id!=="wall-clock"&&id!=="orrery"&&!["pond-flight","frog","frog-flight","frog-splash","turtle","printer","beanbag","coffee-table","open-journal","desk-chair-model","observatory-library","library-east","mailbox","mail-door","mail-flag","mail-letter"].includes(id)).map(id=>map.boxes[id]).concat(map.printer?map.printerDamage:[]):[];
+// Exact all-state support of the immutable authored workshop painter.
+// Source box [340,69,106,148] -> map.boxes.printer. Coordinates include
+// >=3 source px beyond rail stroke, all six model paths and transformed
+// ellipses, and head glow/housing at all continuous angles and completion.
+// The unchanged chamber reflection is repainted over every dirty pixel.
+// Keep track and lamp's existing supports, even between layer changes.
+export function printerAuthoredDamage(map){
+ const [x,y,w,h]=map.boxes.printer;
+ const toWorld=([l,t,r,b])=>[x+(l-340)*w/106,y+(t-69)*h/148,(r-l)*w/106,(b-t)*h/148];
+ return [[351.55,110,405.45,149],[358,115,407,153]].map(toWorld).concat(map.printerDamage.slice(1));
+}
+
+export function migratedEffectBounds(map,{changedPrinter=false}={}){
+  return map.painterBands?[...effectsFor(map)].filter(id=>!["sky-city","windmill","brass-scope"].includes(id)&&!id.startsWith("stool-")&&!kitchenActorIds.includes(id)&&id!=="wall-clock"&&id!=="orrery"&&!["pond-flight","frog","frog-flight","frog-splash","turtle","printer","beanbag","coffee-table","open-journal","desk-chair-model","observatory-library","library-east","mailbox","mail-door","mail-flag","mail-letter"].includes(id)).map(id=>map.boxes[id]).concat(map.printer?(changedPrinter?printerAuthoredDamage(map):map.printerDamage):[]):[];
 }
 
 // Map an authored source rectangle into a game-world box. The clip preserves
