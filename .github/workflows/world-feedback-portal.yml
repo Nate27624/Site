@@ -1,0 +1,127 @@
+name: Isolated direct-world portal qualification
+on:
+  push:
+    branches: [performance/windows-feedback-portal-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact frozen art and build only the portal candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          mkdir -p _stage-results
+          gh api "repos/${{ github.repository }}/actions/artifacts/18246691715/zip" > _prior.zip
+          npm ci --ignore-scripts 2>&1 | tee _stage-results/install.log
+          python -m pip install -r requirements-dev.txt 2>&1 | tee _stage-results/python.log
+          npm run lint 2>&1 | tee _stage-results/lint.log
+          npm run test:unit 2>&1 | tee _stage-results/unit.log
+          python tools/world_portal_stage.py build _prior.zip _portal 2>&1 | tee _stage-results/build.log
+          python tools/world_portal_stage.py verify _portal "$GITHUB_SHA" 2>&1 | tee _stage-results/verify.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-portal-stage-${{ github.run_attempt }}
+          path: _portal/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portal-stage-logs-${{ github.run_attempt }}
+          path: _stage-results/
+          if-no-files-found: warn
+  portal:
+    needs: stage
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-portal-stage-${{ github.run_attempt }}
+          path: _portal
+      - name: Verify immutable stage and install actual Chrome
+        run: |
+          set -eo pipefail
+          mkdir -p _results
+          cp _portal/provenance.json _results/
+          python tools/world_portal_stage.py verify _portal "$GITHUB_SHA" 2>&1 | tee _results/verify.log
+          python -m pip install -r requirements-dev.txt 2>&1 | tee _results/python.log
+          if [ "${{ runner.os }}" = Linux ]; then
+            python -m playwright install --with-deps chrome 2>&1 | tee _results/chrome-install.log
+            command -v xvfb-run || sudo apt-get install -y xvfb
+          else
+            python -m playwright install chrome 2>&1 | tee _results/chrome-install.log
+          fi
+      - name: Run strict headed Chrome portal qualification
+        run: |
+          mkdir -p _results
+          set +e
+          if [ "${{ runner.os }}" = Linux ]; then
+            xvfb-run -a --server-args="-screen 0 1920x1080x24" python tools/world_portal_gate.py _portal/baseline/stage _portal/candidate/stage _results/portal-gate.json > _results/portal-gate.log 2>&1
+          else
+            # Windows and macOS hosted desktop sessions run a visible Chrome
+            # process, not an emulated OS or headless Chromium renderer.
+            python tools/world_portal_gate.py _portal/baseline/stage _portal/candidate/stage _results/portal-gate.json > _results/portal-gate.log 2>&1
+          fi
+          rc=$?
+          set -e
+          export PORTAL_GATE_RC="$rc"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root=Path("_results")
+          report=root/"portal-gate.json"
+          raw=json.loads(report.read_text()) if report.is_file() else {}
+          rc=int(os.environ["PORTAL_GATE_RC"])
+          strict=rc==0 and raw.get("pass") is True and raw.get("headless") is False and raw.get("physicalDeviceVerified") is False
+          out={"strictPass":strict,"exitCode":rc,"reportPresent":report.is_file(),
+               "hostedOnly":True,"errors":raw.get("errors",[])}
+          (root/"portal-strict-result.json").write_text(json.dumps(out,indent=2)+"\n")
+          print(json.dumps(out,indent=2))
+          assert strict, out
+          PY
+      - name: Record setup or missing-gate failure
+        if: always()
+        run: |
+          mkdir -p _results
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("_results/portal-strict-result.json")
+          if not p.exists():
+              p.write_text(json.dumps({"strictPass":False,"reportPresent":Path("_results/portal-gate.json").is_file(),
+                  "hostedOnly":True,"errors":["setup, install, browser gate launch, or gate execution did not complete"]},indent=2)+"\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portal-hosted-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: error

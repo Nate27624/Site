@@ -1,3 +1,4 @@
+import {portalRegistration,portalFrame,portalPull,createPortalPainter} from "./portal-vortex.js";
 import {createDepthPainter,prepareDepthOcclusion} from "./depth-occlusion.js";
 import {createKitchenActors,kitchenActorIds,kitchenPanIds,panMotionBounds,paintKitchenActor} from "./kitchen-actors.js";
 import {drawTrimmed} from "./trimmed-atlas.js";
@@ -62,6 +63,8 @@ const [map, branches] = await Promise.all([
 ]);
 profiler?.mark("sceneManifestReadyMs");
 const painter = painterSlots(map);
+const portal=params.has("no-portal-motion")?null:createPortalPainter(portalRegistration(map));
+let portalAt=-Infinity,priorPortalFrame=-1,priorPortalPull=-1;
 // The staged manifest/boxes are immutable in authored world coordinates.
 // Resolve the recurring effects once, not on every animation frame.
 const recurringDamage = migratedEffectBounds(map);
@@ -180,6 +183,7 @@ const stats = (window.world = {
   pixels: [...new Set(Object.values(sprites).map(i=>i.atlas??i))].reduce((n,i)=>n+i.width*i.height,0),
 });
 if(depthPainter)stats.depthOcclusion=depthPainter.snapshot;
+if(portal)stats.portalState=portal.snapshot;
 if(pond)stats.pondState=()=>pond.snapshot(stats.time);
 if(animals)stats.animalState=()=>structuredClone(actorState);
 if(cat)stats.catState=()=>structuredClone(petPose);
@@ -360,6 +364,10 @@ canvas.onpointerdown = (e) => {
   }
   if(loungeSeats?.action(x,y,unit,before)){desk?.detach(clock.time);return;}
   if(kitchenActors?.action(x,y,clock.time,reducedMotion.matches))return;
+  if(portal&&!reducedMotion.matches){
+    const [l,v,w,h]=portal.box;
+    if(x>=l&&x<=l+w&&y>=v&&y<=v+h){portalAt=clock.time;return;}
+  }
   if(animals){
     const contains=([l,t,w,h])=>x>=l&&x<=l+w&&y>=t&&y<=t+h;
     if(contains(map.boxes["frog-hit"])){animals.jump(clock.time,reducedMotion.matches);return;}
@@ -566,6 +574,7 @@ function render(t, dt) {
   const rest=reducedMotion.matches,cityAge=rest?100:t-cityAt,scopeAge=rest?100:t-scopeAt;
   const cityTime=rest?0:cityAge<3?t:Math.floor(t*30)/30,windTime=rest?0:Math.floor(t*30)/30,scopeTime=rest?0:scopeAge<3.3?t:Math.floor(t*20)/20;
   if(map.exterior)stats.exterior={cityTime,windTime,cityAge};if(map.telescope)stats.telescope={time:scopeTime,age:scopeAge};
+  const portalTime=portalFrame(t,rest),portalPulse=rest?0:portalPull(portalTime-portalAt);
   const clockStep=reducedMotion.matches?1000:50;
   const wallTime=map.clock?Math.floor(Date.now()/clockStep)*clockStep:0;
   const clockDate=map.clock?new Date(wallTime):null;
@@ -619,6 +628,7 @@ function render(t, dt) {
       // Native painters are clipped to these exact authored supports.
       ...flowerDamage,flow,map.boxes["reading-lamp"],
       ...recurringDamage,
+      ...(portal&&(portalTime!==priorPortalFrame||portalPulse!==priorPortalPull)?[portal.box]:[]),
       ...(map.exterior&&cityTime!==priorCity?[map.boxes["sky-city"]]:[]),
       ...(map.exterior&&windTime!==priorWind?[windmillMotionBounds(priorWind<0?windTime:priorWind,windTime,map.boxes.windmill)]:[]),
       ...(map.telescope&&scopeTime!==priorScope?[scopeMotionBounds([priorScope<0?scopeTime:priorScope,priorScopeAge],[scopeTime,scopeAge],map.boxes["brass-scope"])]:[]),
@@ -695,7 +705,14 @@ function render(t, dt) {
   };
   const paintBand = (name) => {
     for(const slot of painter[name]){
-      if(slot.plate)layer(slot.plate);
+      if(slot.plate){
+        layer(slot.plate);
+        // Preserve original kitchen z-order: the later house plate includes
+        // the authored threshold, reflection and overlying room furnishings.
+        if(portal&&slot.plate==="base-consolidated-0"&&(!cropped||dirtyIntersects(portal.box,dirtyWorld))){
+          portal.paint(ctx,portalTime,portalPulse);stats.draws++;
+        }
+      }
       // These painters consume already-updated state only. Skipping them
       // outside the authoritative clip cannot stall their motion or inputs.
       else if(cropped&&pureEffect(slot.effect)&&!dirtyIntersects(map.boxes[slot.effect],dirtyWorld)){stats.skippedPureEffects++;continue;}
@@ -810,6 +827,7 @@ function render(t, dt) {
   priorPetalFrame=petalFrame;
   previous = player;
   previousPet=petPose?{point:petPose.point,kind:petPose.kind,seatPoint:petPose.seatPoint,wii:!!petPose.wii}:null;
+  priorPortalFrame=portalTime;priorPortalPull=portalPulse;
   priorCity=cityTime;priorWind=windTime;priorScope=scopeTime;priorScopeAge=scopeAge;prevBag=bagScale;previousClock=wallTime;prevStools=stoolValues;
   previousKitchen=kitchenState;
   previousSip=sipPose;
