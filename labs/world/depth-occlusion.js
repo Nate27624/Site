@@ -122,26 +122,27 @@ export function fillDepthImage(image,active,point,projection,buffers=depthBuffer
 }
 
 export function createDepthPainter(data,makeScratch=()=>{
- // Exactly one bounded, offscreen scratch; no second mounted scene or
- // frame loop. Allocate lazily, release on tab suspension.
+ // Bounded offscreen mask scratch (plus one for multipart poses only); no
+ // mounted scene or frame loop. Allocate lazily, release on tab suspension.
  return typeof OffscreenCanvas==="function"?new OffscreenCanvas(1,1):document.createElement("canvas");
 }){
- let scratch=null,g=null,mask=null,buffers=null,previousKey=null;
+ let scratch=null,g=null,mask=null,buffers=null,previousKey=null,avatarScratch=null,avatarCtx=null;
+ let previousPaintKey,previousMulti=false,paintValid=false,composites=0,compositeReuses=0;
  const empty=()=>({groups:[],railIds:[],maskedPixels:0,scratchPixels:scratch?scratch.width*scratch.height:0,alphaBytes:data.bytes});
  let last=empty();
- function release(){if(scratch)scratch.width=scratch.height=1;scratch=g=mask=buffers=null;previousKey=null;last=empty();}
- function draw(ctx,point,projection,paint){
+ function release(){if(scratch)scratch.width=scratch.height=1;if(avatarScratch)avatarScratch.width=avatarScratch.height=1;scratch=g=mask=buffers=avatarScratch=avatarCtx=null;previousKey=null;paintValid=false;previousPaintKey=undefined;last=empty();}
+ function draw(ctx,point,projection,paint,multi=false,paintKey=undefined){
   const {scaleX,scaleY,offsetX,offsetY}=projection;
   const key=[...point,scaleX,scaleY,offsetX,offsetY,projection.unit,!!projection.skipDesk,!!projection.skipBag].join(":");
   const unchanged=key===previousKey;
   const active=unchanged?null:activeDepth(data,point,projection.unit,projection.skipDesk,projection.skipBag);
-  if(!unchanged&&!active.length){previousKey=key;last=empty();return false;}
+  if(!unchanged&&!active.length){previousKey=key;paintValid=false;last=empty();return false;}
   if(unchanged&&!last.maskedPixels)return false;
   const [x,y,w,h]=playerBounds(point),originX=Math.floor(x*scaleX+offsetX),originY=Math.floor(y*scaleY+offsetY);
   // Round outward with a guard. Constants bound this scratch irrespective
   // of screen size; world backing itself is already limited to 2.1 MP.
   const width=Math.ceil(w*scaleX)+2,height=Math.ceil(h*scaleY)+2;
-  if(width<=0||height<=0||width*height>65536)throw Error("Depth scratch exceeds bounded avatar extent");
+  if(width<=0||height<=0||width*height*(multi?2:1)>65536)throw Error("Depth scratch exceeds bounded avatar extent");
   if(!scratch){scratch=makeScratch();g=scratch.getContext("2d",{alpha:true});if(!g)throw Error("Depth scratch context unavailable");}
   if(!mask||width!==scratch.width||height!==scratch.height){
    scratch.width=width;scratch.height=height;mask=g.createImageData(width,height);buffers=depthBuffers(width,height);
@@ -150,21 +151,37 @@ export function createDepthPainter(data,makeScratch=()=>{
    const report=fillDepthImage(mask,active,point,{...projection,originX,originY},buffers);
    last={groups:[...new Set(active.filter(a=>!a.rail).map(a=>a.id))],
     railIds:[...new Set(active.filter(a=>a.rail).map(a=>a.id))],...report,scratchPixels:width*height,alphaBytes:data.bytes};
-   previousKey=key;
+   previousKey=key;paintValid=false;
   }
   if(!last.maskedPixels)return false;
   // The mask is destination alpha only. source-in discards the mask outside
   // the avatar, including compact atlas trimming, and preserves sprite RGB.
+  const reuse=unchanged&&paintValid&&paintKey!==undefined&&previousPaintKey===paintKey&&previousMulti===multi;
+  if(!reuse){
   g.resetTransform();g.putImageData(mask,0,0);g.save();
   try{
    g.globalCompositeOperation="source-in";g.globalAlpha=1;
-   g.setTransform(scaleX,0,0,scaleY,offsetX-originX,offsetY-originY);
-   paint(g);
+   if(multi){
+    // source-in consumes its destination on EACH drawing command. A vector
+    // wheel/jet/body pose must first be flattened or its earlier components
+    // (and portions of its mask) disappear. Only a real masked rolling pose
+    // uses this second tiny, unmounted, suspend-released scratch.
+    if(!avatarScratch){avatarScratch=makeScratch();avatarCtx=avatarScratch.getContext("2d",{alpha:true});if(!avatarCtx)throw Error("Avatar scratch unavailable");}
+    if(avatarScratch.width!==width||avatarScratch.height!==height){avatarScratch.width=width;avatarScratch.height=height;}
+    avatarCtx.resetTransform();avatarCtx.clearRect(0,0,width,height);avatarCtx.save();
+    try{avatarCtx.setTransform(scaleX,0,0,scaleY,offsetX-originX,offsetY-originY);paint(avatarCtx);}
+    finally{avatarCtx.restore();}
+    g.drawImage(avatarScratch,0,0);
+   }else{
+    g.setTransform(scaleX,0,0,scaleY,offsetX-originX,offsetY-originY);paint(g);
+   }
   }finally{g.restore();}
+  paintValid=true;previousPaintKey=paintKey;previousMulti=multi;composites++;
+  }else compositeReuses++;
   ctx.save();
-  try{ctx.resetTransform();ctx.globalAlpha=last.overlap ? .84 : 1;ctx.drawImage(scratch,originX,originY);}
+  try{ctx.resetTransform();ctx.globalAlpha*=last.overlap ? .84 : 1;ctx.drawImage(scratch,originX,originY);}
   finally{ctx.restore();}
   return true;
  }
- return {draw,release,reset(){previousKey=null;last=empty();},snapshot:()=>last};
+ return {draw,release,reset(){previousKey=null;paintValid=false;previousPaintKey=undefined;last=empty();},snapshot:()=>({...last,composites,compositeReuses,avatarScratchPixels:avatarScratch?avatarScratch.width*avatarScratch.height:0})};
 }

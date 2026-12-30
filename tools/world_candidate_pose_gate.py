@@ -15,8 +15,10 @@ from playwright.sync_api import sync_playwright
 from renderer_acceptance import server_for
 
 original, candidate, output = map(Path, sys.argv[1:4])
+control = sys.argv[4:] == ["--candidate-no-player-drive"]
+assert not sys.argv[4:] or control, "Unknown pose gate option"
 servers = [server_for(root.resolve()) for root in (original, candidate)]
-report = {"physicalDeviceVerified": False, "completeNativeParity": False, "rows": [], "failures": []}
+report = {"physicalDeviceVerified": False, "completeNativeParity": False, "candidateDriveDisabled": control, "rows": [], "failures": []}
 
 
 def pixels(page):
@@ -26,18 +28,20 @@ def pixels(page):
 
 try:
     with sync_playwright() as p:
-        browser = p.chromium.launch(channel="chrome")
+        import os
+        exe = os.environ.get("REALM_REPLAY_CHROME")
+        browser = p.chromium.launch(**({"executable_path": exe} if exe else {"channel": "chrome"}))
         for w, h, dpr in ((1536, 791, 2.5), (709, 775, 2)):
             errors = []
             pages = []
-            for server in servers:
+            for i, server in enumerate(servers):
                 page = browser.new_page(viewport={"width": w, "height": h},
                                         device_scale_factor=dpr)
                 page.clock.set_fixed_time(datetime(2026, 12, 29, 1, tzinfo=timezone.utc))
                 page.add_init_script("""let seed=123456789;
                   Math.random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);""")
                 page.on("pageerror", lambda e: errors.append(str(e)))
-                page.goto(f"http://127.0.0.1:{server.server_port}/test/?pose")
+                page.goto(f"http://127.0.0.1:{server.server_port}/test/?pose" + ("&no-player-drive" if control and i==1 else ""))
                 page.wait_for_function("document.querySelector('canvas[data-ready]') && window.world?.frames>=1 && typeof world.pose==='function'")
                 pages.append(page)
             for x, y, t in ((100,420,0), (390,420,.1), (390,480,.1),

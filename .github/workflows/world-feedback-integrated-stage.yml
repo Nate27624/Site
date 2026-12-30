@@ -1,0 +1,60 @@
+name: Integrated Realm feedback stage (build only)
+on:
+  push:
+    branches: [performance/windows-feedback-integrated-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/windows-feedback-integrated-dec30'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact reviewed integration source
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          p=json.loads(Path("tools/world_feedback_integrated_sources.json").read_text())
+          git=lambda *args:subprocess.check_output(["git",*args],text=True).strip()
+          assert git("rev-parse","HEAD^")==p["base"],"Unexpected integration parent"
+          expected=set(p["gitBlobs"])|{"tools/world_feedback_integrated_sources.json",".github/workflows/world-feedback-integrated-stage.yml"}
+          actual=set(git("diff","--name-only",p["base"],"HEAD").splitlines())
+          assert actual==expected,("Unexpected source diff",actual^expected)
+          for name,sha in p["gitBlobs"].items():
+              assert git("hash-object",name)==sha,("Source blob mismatch",name)
+          print("Exact reviewed integration file hashes verified")
+          PY
+      - name: Lint, unit and build exact pinned stage only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18246691715/zip" > _d932.zip
+          gh api "repos/${{ github.repository }}/actions/artifacts/18248111019/zip" > _depth.zip
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          npm run lint
+          npm run test:unit
+          python tools/world_stage_wheel_depth.py build _d932.zip _depth.zip _qualification
+          python tools/world_stage_wheel_depth.py verify _qualification "$GITHUB_SHA"
+          cp tools/world_feedback_integrated_sources.json _qualification/integration-source-verification.json
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: integrated-feedback-exact-stage-${{ github.run_attempt }}
+          path: _qualification/
+          if-no-files-found: error

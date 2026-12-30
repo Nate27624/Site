@@ -35,10 +35,12 @@ export function createPlayerHeading(initial=-Math.PI*.75){
     get travel(){return [x*26,y*24];},
   };
 }
-export function drawHeading(ctx,image,point,heading,time,animate=true){
+export function playerBlink(time,animate=true){
   const phase=((time%4.8)+4.8)%4.8/4.8;
-  const blink=animate&&(Math.abs(phase-.43)<.018||Math.abs(phase-.89)<.018);
-  drawHeadingFrame(ctx,image,point,heading,blink);
+  return animate&&(Math.abs(phase-.43)<.018||Math.abs(phase-.89)<.018);
+}
+export function drawHeading(ctx,image,point,heading,time,animate=true){
+  drawHeadingFrame(ctx,image,point,heading,playerBlink(time,animate));
 }
 
 export function drawHeadingFrame(ctx,image,point,heading,blink=false){
