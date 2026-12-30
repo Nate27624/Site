@@ -1,0 +1,65 @@
+name: Isolated damage compact Windows visual diagnostic
+on:
+  push:
+    branches: [performance/integrated-damage-visual-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compact-windows-visual:
+    if: github.ref == 'refs/heads/performance/integrated-damage-visual-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact stage and two-file test-only child
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          test "$(git rev-parse HEAD^)" = c8c23854380091491b6c894c20279cb451717239
+          python - <<'PY'
+          import subprocess
+          got=set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines())
+          assert got=={".github/workflows/world-integrated-damage-visual-dec30.yml","tools/world_damage_experiment_windows_gate.py"},got
+          PY
+          mkdir -p _visual
+          gh api "repos/${{ github.repository }}/actions/artifacts/18263866173/zip" > _frozen-stage.zip
+          python - <<'PY'
+          import hashlib,zipfile,json
+          from pathlib import Path
+          from sys import path
+          path.insert(0,"tools")
+          from world_noon_stage import parse_manifest,digest
+          zpath=Path("_frozen-stage.zip")
+          assert hashlib.sha256(zpath.read_bytes()).hexdigest()=="ee0d9abb2a793dc48b793e63bcd72779820dc22a78423641cc5f0063660de79a"
+          with zipfile.ZipFile(zpath) as z:
+              p=json.loads(z.read("provenance.json"))
+              assert p["candidateSource"]=="c8c23854380091491b6c894c20279cb451717239"
+              for side,expected in [("original","8261867f325bc63dad29194d21e0f9d25ca10fc361d77ef23349114f1cfeba36"),("candidate","0cd3c2e98e7f5ad34d221cecbc1ff25824a52bd4156384639671e997ca809cc8")]:
+                  raw=z.read(side+"/stage.sha256");assert digest(raw)==expected
+                  m=parse_manifest(raw);assert len(m)==82
+                  assert {side+"/"+n for n in m}=={n for n in z.namelist() if n.startswith(side+"/stage/") and not n.endswith("/")}
+                  for n,h in m.items():assert digest(z.read(side+"/"+n))==h,n
+              z.extractall("_experiment")
+          PY
+      - name: Actual Chrome compact visual replay (not a timing or device claim)
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          python tools/world_damage_experiment_windows_gate.py _experiment _visual/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-damage-compact-windows-visual-${{ github.run_attempt }}
+          path: _visual/
+          if-no-files-found: warn
