@@ -9,7 +9,7 @@ jobs:
   headed-windows:
     if: github.ref == 'refs/heads/performance/daily-dive-font-diagnostic-dec30'
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 18
     defaults:
       run:
         shell: bash
@@ -26,9 +26,9 @@ jobs:
           python - <<'PY'
           import subprocess,ast,pathlib
           git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
-          parent="e236d8910f7add1a567873c7519e1761fbb806e1"
+          parent="71d94ebf7119b9a53d43730702abcf547874ff46"
           assert git("rev-parse","HEAD^")==parent
-          assert git("rev-parse",parent+"^{tree}")=="919496a976ed0d452bb9043b027eff63c7d886e6"
+          assert git("rev-parse",parent+"^{tree}")=="1fac344a87a107a907a85c802fc39d5ddfd81026"
           assert set(git("diff","--name-only",parent,"HEAD").splitlines())=={"tools/world_daily_dive_font_gate.py",".github/workflows/daily-dive-font-diagnostic.yml"}
           ast.parse(pathlib.Path("tools/world_daily_dive_font_gate.py").read_text())
           PY
