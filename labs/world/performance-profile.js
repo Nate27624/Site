@@ -52,15 +52,15 @@ export function createFrameProfile({ now = () => performance.now(), hidden = fal
     if(lifecycleRecords.length===lifecycleLimit)lifecycleRecords.shift();
     lifecycleRecords.push(row);
   }
-  function beginLifecycle(at) {
-    if(!recording)return;
+  function beginLifecycle(at,cause) {
+    if(!recording||activeResume)return;
     activeResume={generation:++resumeGeneration,kind:firstRenderMs===null?"startup":"return",
-      visibilityHandlerMs:at,status:"pending",runtimeStartMs:null,rafStartMs:null,
+      cause,triggerMs:at,visibilityHandlerMs:cause==="visibilitychange"?at:null,status:"pending",runtimeStartMs:null,rafStartMs:null,
       hiddenAtMs,parkedVisibilityDurationMs:hiddenAtMs===null?null:Math.max(0,at-hiddenAtMs),
       previousSuccessfulReadyMs:lastSuccessfulReadyMs,previousReadyFrame:lastReadyFrame,
       renderStartMs:null,drawCompletedMs:null,readyMs:null,frame:null,
       resizeAttempts:0,resizeChanges:0,resizeFirstStartMs:null,resizeLastEndMs:null,resizeTotalMs:0,
-      imageDecodeInFlightAtVisibility:imageDecodesInFlight,imageDecodeStarts:0,imageDecodeCompletions:0,
+      imageDecodeInFlightAtTrigger:imageDecodesInFlight,imageDecodeInFlightAtVisibility:cause==="visibilitychange"?imageDecodesInFlight:null,imageDecodeStarts:0,imageDecodeCompletions:0,
       imageDecodeFailures:0,imageDecodeCompletedInclusiveMs:0,cacheBuildAttempts:0,cacheBuildInclusiveMs:0};
   }
   function resumeMark(name,at) {
@@ -117,7 +117,7 @@ export function createFrameProfile({ now = () => performance.now(), hidden = fal
   }
   function lifecycleReport() {
     return {clock:"Document performance.now() milliseconds (not host clock or display presentation).",
-      caveat:"A ready record follows successful synchronous world render; actual compositor presentation is not measured. Inclusive resize/cache/decode durations may overlap other stages and each other; only explicit Image.decode requests are counted, not browser lazy/GPU decoding.",
+      caveat:"A ready record follows successful synchronous world render; actual compositor presentation is not measured. Initial-visible triggerMs is profiler creation; visibilityHandlerMs is only an actual visibilitychange. Inclusive resize/cache/decode durations may overlap other stages and each other; only explicit Image.decode requests are counted, not browser lazy/GPU decoding.",
       generation:resumeGeneration,totalCount:lifecycleCount,lastSuccessfulReadyMs,lastReadyFrame,hiddenAtMs,droppedOldest:lifecycleCount-lifecycleRecords.length,
       records:lifecycleRecords.map(row=>({...row})),pending:activeResume?{...activeResume}:null};
   }
@@ -144,6 +144,7 @@ export function createFrameProfile({ now = () => performance.now(), hidden = fal
   let recording = true, since = moduleStart, last = null, visible = hidden ? null : moduleStart,
     visibleTotal = 0, firstVisible = visible, awaitingRender = visible, suspended = hidden,
     callbackCount = 0, visibilityChanges = 0, firstRenderMs = null;
+  if(!hidden)beginLifecycle(moduleStart,"initial-visible");
   function stopVisible(at) {
     if (visible !== null) visibleTotal += Math.max(0, at - visible);
     visible = null;
@@ -158,7 +159,7 @@ export function createFrameProfile({ now = () => performance.now(), hidden = fal
       if (firstVisible === null) firstVisible = at;
       awaitingRender = at;
       if (recording) visible = at;
-      beginLifecycle(at);
+      beginLifecycle(at,"visibilitychange");
       hiddenAtMs=null;
     }
   }

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {setTimeout as sleep} from 'node:timers/promises';
 const profileFixture=!!process.env.WORLD_PROFILE_FIXTURE;
+const initiallyVisibleFixture=profileFixture&&process.env.WORLD_PROFILE_INITIAL_VISIBLE==='1';
 const animalFixture=!!process.env.WORLD_ANIMAL_FIXTURE;
 const pondFixture=!!process.env.WORLD_POND_FIXTURE||animalFixture;
 const draws=[],commands=[],raf=new Map();let contexts=0,fetches=0,images=0,seq=0;
@@ -18,7 +19,7 @@ class Canvas extends EventTarget {
 }
 const canvas=new Canvas();
 class Doc extends EventTarget{
-  hidden=true;
+  hidden=!initiallyVisibleFixture;
   querySelector(q){assert.equal(q,'canvas');return canvas;}
 }
 const doc=new Doc(),events=new EventTarget();
@@ -76,10 +77,12 @@ Object.assign(globalThis,{
   },
 });
 const load=import('../labs/world/world.js');
-for(let i=0;i<100&&!canvas.dataset.boot;i++)await sleep(10);
-assert.equal(canvas.dataset.boot,'deferred');
-assert.equal(contexts,0);assert.equal(fetches,0);assert.equal(images,0);assert.equal(raf.size,0);
-doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
+if(!initiallyVisibleFixture){
+ for(let i=0;i<100&&!canvas.dataset.boot;i++)await sleep(10);
+ assert.equal(canvas.dataset.boot,'deferred');
+ assert.equal(contexts,0);assert.equal(fetches,0);assert.equal(images,0);assert.equal(raf.size,0);
+ doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
+}
 await load;
 assert.equal(canvas.dataset.boot,'rendering');assert(!('ready' in canvas.dataset));assert.equal(contexts,1);assert.equal(fetches,pondFixture?4:2);
 assert.equal(raf.size,1);assert(canvas.width*canvas.height<=2100000);
@@ -88,9 +91,13 @@ canvas.onpointermove({clientX:770,clientY:400,isTrusted:true});renderOne();
 assert.equal(canvas.dataset.boot,'ready');assert('ready' in canvas.dataset);
 if(profileFixture){
  const row=world.lifecycleProfile().records.at(-1);
- assert.equal(row.status,'ready');assert.equal(row.kind,'startup');assert.equal(row.frame,1);
+ assert.equal(row.status,'ready');assert.equal(row.kind,'startup');assert.equal(row.frame,1);assert.equal(row.generation,1);
+ assert.equal(row.cause,initiallyVisibleFixture?'initial-visible':'visibilitychange');
+ assert.equal(row.visibilityHandlerMs,initiallyVisibleFixture?null:row.triggerMs);
+ assert.equal(row.imageDecodeInFlightAtTrigger,0);assert.equal(row.imageDecodeInFlightAtVisibility,initiallyVisibleFixture?null:0);
  assert.equal(row.imageDecodeStarts,images);assert.equal(row.imageDecodeCompletions,images);
- assert(row.visibilityHandlerMs<=row.runtimeStartMs&&row.runtimeStartMs<=row.rafStartMs&&row.rafStartMs<=row.renderStartMs&&row.renderStartMs<=row.drawCompletedMs&&row.drawCompletedMs<=row.readyMs);
+ assert(row.triggerMs<=row.runtimeStartMs&&row.runtimeStartMs<=row.rafStartMs&&row.rafStartMs<=row.renderStartMs&&row.renderStartMs<=row.drawCompletedMs&&row.drawCompletedMs<=row.readyMs);
+ assert.equal(world.lifecycleProfile().totalCount,1);assert.equal(world.lifecycleProfile().pending,null);
 }else assert.equal(world.lifecycleProfile,undefined);
 canvas.onpointermove({clientX:800,clientY:422,isTrusted:true});renderOne();
 assert(draws.some(x=>x[0]?.url==='player-headings.webp'&&x.length===9));
@@ -150,6 +157,6 @@ if(profileFixture){
   canvas.dispatchEvent(new Event('contextlost'));assert.equal(world.lifecycleProfile().records.at(-1).status,'context-lost');assert.equal(world.lifecycleProfile().pending,null);assert.equal(raf.size,0);
   canvas.dispatchEvent(new Event('contextrestored'));renderOne();assert('ready' in canvas.dataset);
   assert.equal(world.lifecycleProfile().records.at(-1).status,'context-lost','Old canceled generation must never be overwritten by context restored draw');
-  console.log('Actual entry fixture: visibility generations, successful draw, decode and resize counts, hidden/context cancellation PASS');
+  console.log('Actual entry fixture: '+(initiallyVisibleFixture?'initially visible':'initially hidden')+' startup, visibility generations, successful draw, decode and resize counts, hidden/context cancellation PASS');
 }
-console.log('Actual entry mock: hidden boot defers all assets, one context/RAF, atlas draw, releases/restores backing, retains state. PASS');
+console.log('Actual entry mock: '+(initiallyVisibleFixture?'initial visible boot':'hidden boot defers all assets')+', one context/RAF, atlas draw, releases/restores backing, retains state. PASS');

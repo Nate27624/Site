@@ -1,0 +1,10 @@
+{
+  "base": "cddc3779686151dfb3442c0501d413847dd62bf6",
+  "baseTree": "ec05818441dd12a639b8ae3b8047f9111a3ed769",
+  "gitBlobs": {
+    "labs/world/performance-profile.js": "87e266fa365cfb5df36e2e133a601458e4a8ea3d",
+    "tests/world-entry-lifecycle.mjs": "031539b5978ae4eb6e5a7c7166b1ece421283f87",
+    "tests/world-lifecycle-attribution.mjs": "0a796c7a5c6ffffb8c86916a6dead042c12cef1c",
+    "tools/world_stage_initial_visible_profile.py": "f3a0e28d8accd83671ab57170a375c8abf8061e2"
+  }
+}
