@@ -1,0 +1,73 @@
+name: Hybrid texture visual diagnostic Windows (no timing)
+on:
+  push:
+    branches: [performance/gpu-hybrid-pixel-diagnostic-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact previous lab stage, append pixel cases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18283348802/zip" > _hybrid.zip
+          python tools/gpu-texture-diagnostic/texture-stage.py _hybrid.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: texture-diagnostic-stage-${{ github.run_attempt }}
+          path: |
+            _diag/staged/
+            _diag/diagnostic-stage.json
+          if-no-files-found: error
+  windows:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: texture-diagnostic-stage-${{ github.run_attempt }}
+          path: _diag
+      - name: Actual source texture comparisons and screenshots, no performance run
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -m pip install -r requirements-dev.txt
+          python - <<'PY'
+          import json,hashlib,os
+          from pathlib import Path
+          p=json.loads(Path("_diag/diagnostic-stage.json").read_text());assert p["source"]==os.environ["GITHUB_SHA"] and len(p["files"])==86
+          actual={f.relative_to("_diag/staged").as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in Path("_diag/staged").rglob("*") if f.is_file()}
+          assert actual==p["files"]
+          PY
+          python tools/gpu-texture-diagnostic/texture-diagnostic.py _diag/staged _texture
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: texture-diagnostic-windows-${{ github.run_attempt }}
+          path: |
+            _texture/
+            _diag/diagnostic-stage.json
+          if-no-files-found: warn
