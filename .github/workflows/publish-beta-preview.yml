@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -345,6 +346,90 @@ jobs:
           finally:
             server.shutdown();server.server_close()
           PY_PROFILE_TEST
+      - name: Add exact direct-world qualification under preview only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/artifacts/18246691715/zip" > _direct-preview.zip
+          python - <<'PY_DIRECT'
+          from pathlib import Path, PurePosixPath
+          import hashlib,json,zipfile,stat
+          root=Path('_site')
+          def sha(data): return hashlib.sha256(data).hexdigest()
+          def inventory(): return {p.relative_to(root).as_posix():sha(p.read_bytes()) for p in root.rglob('*') if p.is_file()}
+          before=inventory()
+          assert 'index.html' in before and 'test/index.html' in before and 'static/profile/index.html' in before
+          assert not (root/'preview').exists()
+          raw=Path('_direct-preview.zip').read_bytes()
+          assert sha(raw)=='8072d5fec4f932201669def570fe163559a3563a5a81ec6aedc86b145ee4f4fb'
+          with zipfile.ZipFile('_direct-preview.zip') as z:
+              provenance=json.loads(z.read('provenance.json'))
+              assert provenance['candidateSource']=='d932c4cc642312e5a604c6e1f463d2f0aed35cab'
+              manifest=z.read('candidate/stage.sha256')
+              assert sha(manifest)=='9d1992037df1aa4b150070a6bd24b7730dbadd05d2af67c2f91890ffd1c6bb30'
+              rows={}
+              for line in manifest.decode().splitlines():
+                  digest,name=line.split('  ',1)
+                  p=PurePosixPath(name)
+                  assert p.as_posix()==name and p.parts[0]=='stage' and len(p.parts)>1 and all(v not in ('','.','..') for v in p.parts)
+                  assert name not in rows and len(digest)==64
+                  rows[name]=digest
+              files=[n for n in z.namelist() if n.startswith('candidate/stage/') and not n.endswith('/')]
+              assert len(rows)==81 and len(files)==81 and set(files)=={'candidate/'+n for n in rows}
+              for name,digest in rows.items():
+                  info=z.getinfo('candidate/'+name)
+                  assert not stat.S_ISLNK(info.external_attr>>16)
+                  data=z.read(info)
+                  assert sha(data)==digest,name
+                  out=root/'preview'/Path(name).relative_to('stage')
+                  out.parent.mkdir(parents=True,exist_ok=True)
+                  out.write_bytes(data)
+          wrapper=root/'preview/index.html'
+          wrapper.write_text('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=test/?measure=1"><title>Personal Realm test preview</title><a href="test/?measure=1">Open performance preview</a>',encoding='utf-8')
+          after=inventory()
+          assert all(after.get(p)==h for p,h in before.items())
+          assert set(after)-set(before)=={'preview/index.html'}|{'preview/'+n.removeprefix('stage/') for n in rows}
+          for name,digest in rows.items():
+              assert after['preview/'+name.removeprefix('stage/')]==digest
+          print(len(before),'all previously generated publication files unchanged; 81 exact qualification files plus one redirect added.')
+          PY_DIRECT
+          python - <<'PY_DIRECT_TEST'
+          from pathlib import Path
+          from functools import partial
+          from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+          from threading import Thread
+          from playwright.sync_api import sync_playwright
+          class Handler(SimpleHTTPRequestHandler):
+              protocol_version='HTTP/1.1'
+              def log_message(self,*args):pass
+          class Server(ThreadingHTTPServer):
+              request_queue_size=128
+              daemon_threads=True
+          server=Server(('127.0.0.1',0),partial(Handler,directory='_site'))
+          Thread(target=server.serve_forever,daemon=True).start()
+          try:
+              with sync_playwright() as p:
+                  browser=p.chromium.launch()
+                  page=browser.new_page(viewport={'width':1536,'height':791},device_scale_factor=2.5)
+                  errors=[]
+                  page.on('pageerror',lambda e:errors.append(str(e)))
+                  page.on('response',lambda r:errors.append(str(r.status)+' '+r.url) if r.status>=400 and not r.url.endswith('favicon.ico') else None)
+                  page.goto(f'http://127.0.0.1:{server.server_port}/preview/',wait_until='domcontentloaded')
+                  page.wait_for_url('**/preview/test/?measure=1',timeout=30000)
+                  page.wait_for_function("document.querySelector('canvas[data-ready]') && window.world?.frames>=2",timeout=90000)
+                  assert page.locator('meta[name=realm-build]').get_attribute('content')=='cf40e37392ee344d473dbcc43c5c1a3092859a65906b1300aee321a976a4e565'
+                  assert page.locator('meta[name=realm-asset-set]').get_attribute('content')=='52ebfb90bd7099b67988573db218a8180e5e086f3a940341301cc1eba3d2f091'
+                  assert page.locator('canvas').count()==1
+                  assert page.locator('#realm-performance').count()==1
+                  before=page.evaluate('world.moves')
+                  page.mouse.move(700,400)
+                  page.wait_for_function('n=>world.moves>n',arg=before)
+                  assert not errors,errors
+                  print('Exact public preview nested path rendered, profiler present, trusted input received, no page/asset errors.')
+                  browser.close()
+          finally:
+              server.shutdown();server.server_close()
+          PY_DIRECT_TEST
       - name: Refuse to overwrite any newer main revision
         run: |
           test "$(git -C production ls-remote origin refs/heads/main | cut -f1)" = "${{ github.sha }}"
