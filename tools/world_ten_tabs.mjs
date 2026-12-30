@@ -17,6 +17,8 @@ const qualificationName=process.env.REALM_TEN_TAB_PROFILE??'short';
 const qualifications=JSON.parse(readFileSync(new URL('./world_tab_profiles.json',import.meta.url),'utf8'));
 assert(Object.hasOwn(qualifications,qualificationName),'Unknown ten-tab qualification profile');
 const qualification=qualifications[qualificationName];
+const motionPreference=process.env.REALM_MOTION_PREFERENCE??null;
+assert(motionPreference===null||['no-preference','reduce'].includes(motionPreference),'Invalid motion preference');
 const profile=mkdtempSync(join(tmpdir(),'realm-tabs-'));
 const dims=(process.env.REALM_VIEWPORT??'1536,791,2.5').split(',').map(Number);
 assert(dims.length===3&&dims.every(x=>Number.isFinite(x)&&x>0));
@@ -42,7 +44,7 @@ const browser=spawn(executable,args,{stdio:['ignore','ignore','inherit']});
 let browserError;
 browser.on('error',e=>browserError=e);
 const report={host:process.platform,physicalDeviceVerified:false,headless:process.env.LAB_HEADLESS==='1',passes:false,viewport:dims,
- qualificationProfile:qualificationName,workloadKind:depthSweep?'native-depth-probe-sweep':'standard',
+ qualificationProfile:qualificationName,motionPreference,workloadKind:depthSweep?'native-depth-probe-sweep':'standard',
  ...(depthSweep?{depthProbeWorkload:{sha256:depthSweep.sha,centers:depthSweep.centers,depthEnabled:!url.searchParams.has('no-extra-depth'),depthCompositeCacheEnabled:!url.searchParams.has('no-depth-composite-cache'),viewport:dims,stageHashes:depthStageHashes}}:{}),
  browserMetadata:{hostArchitecture:process.arch,hostOSRelease:release(),hostTotalRAMBytes:totalmem()},
  memoryEvidence:'Runtime.getHeapUsage is a renderer/target JavaScript heap proxy; backing is logical canvas pixels. Neither measures process RSS, GPU memory, or scanout. Do not sum potentially shared renderer heaps.',
@@ -82,7 +84,8 @@ try{
  report.processSnapshots={initial:await diagnostic('SystemInfo.getProcessInfo')};
  const evalPage=async(t,expression)=>(await send('Runtime.evaluate',{expression,returnByValue:true},t.sessionId)).result.value;
  async function state(t,heap=false){
-   const s=await evalPage(t,`(()=>{const c=document.querySelector('canvas'),w=window.world;return {hidden:document.hidden,boot:c?.dataset.boot??null,ready:!!c?.hasAttribute('data-ready'),canvases:document.querySelectorAll('canvas').length,backing:c?c.width*c.height:0,frames:w?.frames??0,clock:w?.time??0,parked:w?.parked??false,monitor:w?.monitorState?.()??null,hits:w?.hits??0,lights:w?.lights??0,moves:w?.moves??0,dimensions:[innerWidth,innerHeight,devicePixelRatio],depthProbe:w?.depthProbe??null,depthMask:w?.depthOcclusion?.()??null}})()`);
+   const s=await evalPage(t,`(()=>{const c=document.querySelector('canvas'),w=window.world;return {hidden:document.hidden,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,boot:c?.dataset.boot??null,ready:!!c?.hasAttribute('data-ready'),canvases:document.querySelectorAll('canvas').length,backing:c?c.width*c.height:0,frames:w?.frames??0,clock:w?.time??0,parked:w?.parked??false,monitor:w?.monitorState?.()??null,hits:w?.hits??0,lights:w?.lights??0,moves:w?.moves??0,dimensions:[innerWidth,innerHeight,devicePixelRatio],depthProbe:w?.depthProbe??null,depthMask:w?.depthOcclusion?.()??null}})()`);
+   if(motionPreference!==null)assert.equal(s.reducedMotion,motionPreference==="reduce","Browser media preference did not match selected workload");
    if(heap){assert.deepEqual(s.dimensions,dims);s.heap=await send('Runtime.getHeapUsage',{},t.sessionId);}
    return s;
  }
@@ -90,6 +93,12 @@ try{
    const {targetId}=await send('Target.createTarget',{url:'about:blank',background,newWindow:false});
    const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
    await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor,mobile:false},sessionId);
+   // Explicitly select identical accessibility workload on both arms.
+   // This does NOT alter browser visibility or renderer lifecycle.
+   if(motionPreference!==null){
+     await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:motionPreference}]},sessionId);
+     assert.equal(await evalPage({sessionId},"matchMedia('(prefers-reduced-motion: reduce)').matches"),motionPreference==='reduce','Media emulation failed before navigation');
+   }
    return {targetId,sessionId};
  }
  async function activate(t){await send('Target.activateTarget',{targetId:t.targetId})}
@@ -177,7 +186,11 @@ try{
        assert(s.frames>2);
        if(i===foreground)assert(s.ready&&!s.parked&&s.backing>1);
        else assert(s.parked&&s.backing===1);
-       if(s.monitor)assert.equal(s.monitor.surfaces,i===foreground?1:0,"Monitor offscreen scratch must be released while parked");
+       if(s.monitor){
+         assert.equal(s.monitor.still,s.reducedMotion,"Monitor controller must match actual browser preference");
+         assert.equal(s.monitor.surfaces,i===foreground&&!s.reducedMotion?1:0,"Monitor offscreen scratch must be released while parked");
+         if(!s.reducedMotion)assert(s.monitor.revision>0,"Motion-enabled foreground must have painted original monitor screens");
+       }
     }
  }
  function checkUnchanged(before,after,foreground=0){
@@ -188,6 +201,8 @@ try{
        assert.equal(before[i].monitor?.revision,after[i].monitor?.revision,"Hidden monitor must not advance");
     }
     assert(after[foreground].frames>before[foreground].frames,'Foreground stopped rendering');
+    if(after[foreground].monitor&&!after[foreground].reducedMotion)
+      assert(after[foreground].monitor.revision>before[foreground].monitor.revision,'Active monitor animation stopped advancing');
  }
  checkParked(report.loaded);
  report.processSnapshots.loaded=await diagnostic('SystemInfo.getProcessInfo');

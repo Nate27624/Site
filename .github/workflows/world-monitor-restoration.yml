@@ -65,6 +65,7 @@ jobs:
       - name: Matched headed Windows ten-tab long warm comparison
         env:
           REALM_TEN_TAB_PROFILE: long-warm
+          REALM_MOTION_PREFERENCE: no-preference
         run: |
           set -eo pipefail
           python - <<'PY'

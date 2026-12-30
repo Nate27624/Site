@@ -2,6 +2,7 @@
 import argparse
 import json
 import math
+import os
 import statistics
 from pathlib import Path
 
@@ -114,6 +115,10 @@ def measure(context, server, label, cache, pair):
                             polling=50, timeout=120000)
         r = startup_metrics(q.evaluate("startup"))
         r.update(label=label, cache=cache, pair=pair)
+        r["reducedMotion"]=q.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches")
+        preference=os.environ.get("REALM_MOTION_PREFERENCE")
+        if preference is not None:
+            assert r["reducedMotion"]==(preference=="reduce"), "Startup browser preference mismatch"
         initial = q.evaluate("world.moves")
         tm = q.evaluate("performance.now()")
         q.mouse.move(700, 400)
@@ -151,7 +156,9 @@ def main():
                     c = None
                     try:
                         b = p.chromium.launch(channel="chrome", headless=True)
-                        c = b.new_context(viewport={"width":1536,"height":791}, device_scale_factor=2.5)
+                        preference=os.environ.get("REALM_MOTION_PREFERENCE")
+                        assert preference in (None,"no-preference","reduce"), "Invalid motion preference"
+                        c = b.new_context(viewport={"width":1536,"height":791}, device_scale_factor=2.5, **({"reduced_motion":preference} if preference else {}))
                         for cache in CACHES:
                             try:
                                 rows.append(measure(c, servers[label], label, cache, pair))
