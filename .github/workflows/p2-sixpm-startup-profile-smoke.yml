@@ -1,0 +1,52 @@
+name: Isolated sixpm p2 startup-profile prepublish smoke
+on:
+  push:
+    branches: [performance/p2-sixpm-startup-profile-smoke-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  headed-windows:
+    if: github.ref == 'refs/heads/performance/p2-sixpm-startup-profile-smoke-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify isolated diagnostic source and obtain immutable stage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess,ast,pathlib
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="2c7b8e6306ad364c2206ffff76cc267fbf556d5c"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="08e55aa73e4c04b6795c080ea73f235852a1d5e4"
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())=={".github/workflows/p2-sixpm-startup-profile-smoke.yml","tools/world_p2_sixpm_startup_profile_smoke.py"}
+          ast.parse(pathlib.Path("tools/world_p2_sixpm_startup_profile_smoke.py").read_text())
+          PY
+          gh api "repos/${{ github.repository }}/actions/artifacts/18271350512/zip" > _candidate.zip
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chrome
+      - name: Actual headed Chrome smoke of exact nested route
+        run: |
+          set -eo pipefail
+          mkdir -p _evidence
+          python -u tools/world_p2_sixpm_startup_profile_smoke.py _candidate.zip _evidence/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p2-sixpm-startup-profile-smoke-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
