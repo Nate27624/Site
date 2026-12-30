@@ -1,0 +1,82 @@
+# Proposed for review only. Do not install on main or publish.
+name: Exact localized native portal threshold backing capture
+on:
+  push:
+    branches: [performance/portal-threshold-native-capture-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/performance/portal-threshold-native-capture-dec30'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact base, original capture and no runtime edits
+        run: |
+          set -eo pipefail
+          test "$(git rev-parse HEAD^)" = e236d8910f7add1a567873c7519e1761fbb806e1
+          test "$(git rev-parse e236d8910f7add1a567873c7519e1761fbb806e1^{tree})" = 919496a976ed0d452bb9043b027eff63c7d886e6
+          test "$(git -C reference rev-parse HEAD)" = 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          test "$(git -C reference hash-object src/engine/render/layered-editor.js)" = 026d8ddc35af94324ebc57cd076800758bcdc34f
+          test "$(git -C reference hash-object src/rooms/kitchen/kitchen-legacy-motion.js)" = 9a31beb0bab44c176ac590556517e276ac245ffe
+          test "$(git -C reference hash-object assets/layered/prepared-kitchen/masonry.json)" = 340bfc4bea263d3dd095c534355e94e9bd93a493
+          test "$(git hash-object tools/world_bake.py)" = 9da907959aa2b3936bf596255e3182e8d9827b33
+          test "$(git hash-object tools/capture-portal-threshold.py)" = 309250e4aff67239b2d604c6b4641010249f382f
+          test "$(git hash-object tools/capture-portal-threshold-tail.inc)" = a2ce42eae4b47a1f8e840fe065cc04dd9711cf36
+          python - <<'PY'
+          import subprocess,ast
+          from pathlib import Path
+          actual=set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines())
+          assert actual=={"tools/capture-portal-threshold.py","tools/capture-portal-threshold-tail.inc",".github/workflows/native-portal-threshold-capture.yml"},actual
+          ast.parse(Path("tools/capture-portal-threshold.py").read_text())
+          ast.parse("with True:\n"+Path("tools/capture-portal-threshold-tail.inc").read_text())
+          PY
+      - name: Build untouched exact native reference and retrieve frozen e236
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          mkdir -p _evidence
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chrome
+          (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
+          gh api "repos/${{ github.repository }}/actions/artifacts/18269481375/zip" > _e236.zip
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          assert hashlib.sha256(Path("_e236.zip").read_bytes()).hexdigest()=="3a9c3752af1cbe1db3d107c224380a568b7b8ef4bb4eeb446db30cf716f26775"
+          PY
+      - name: Exact localized threshold backing and gateway geometry capture
+        run: |
+          set -eo pipefail
+          python -u tools/capture-portal-threshold.py tools/world_bake.py reference-site _e236.zip _evidence/threshold 2>&1 | tee _evidence/threshold.log
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          proof=json.loads(Path("_evidence/threshold/capture-proof.json").read_text())
+          assert proof["pass"]is True and set(proof["targets"])=={"threshold"}
+          assert proof["targets"]["threshold"]["guardPeakRGBA"]==0
+          assert proof["targets"]["threshold"]["outsidePeakRGBA"]==0
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portal-threshold-native-backing-diagnostic-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
