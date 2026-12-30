@@ -2,6 +2,7 @@
 // Authoring extracts untouched native sprite/backing; runtime never reads pixels.
 // Visible-time clock is supplied externally; no separate RAF/worker/DOM/canvas.
 export const ROCKET_CROP=Object.freeze([120,44,180,92]);
+export const ROCKET_RASTER=Object.freeze([473,166]);
 export const PUPPY_DRAW=Object.freeze([64,48.75]);
 export const PUPPY_RASTER=Object.freeze([64,48]);
 export const PUPPY_SOURCE=Object.freeze([1089,745,80,65]);
@@ -44,23 +45,44 @@ export function rocketSourceSupport(t){
  const [cx,cy]=rocketTransform(-10,0);out=union(out,[cx-26,cy-26,52,52]);
  const [x,y,w,h]=ROCKET_CROP,r=intersect(out,[x,y,w,h]);return r?[r[0]-x,r[1]-y,r[2],r[3]]:null;
 }
-function scratchPainter(size,draw,factory){
- let scratch=null,g=null,key=undefined,paints=0;
- function paint(ctx,box,value,valueKey){
-  if(!scratch){scratch=factory(...size);g=scratch.getContext("2d",{alpha:true});if(!g)throw Error("Small motion source context unavailable");}
+function scratchPainter(size,draw,factory,{sourceCrop=null,cpuAlpha=false}={}){
+ let scratch=null,g=null,key=undefined,paints=0,alpha=null,alphaKey=undefined,alphaReads=0;
+ function ensure(value,valueKey){
+  if(!scratch){
+   scratch=factory(...size);
+   // The dog uses one tiny software-oriented source context. Read only
+   // its authored source pixels on real hit/active depth overlap; never
+   // target main scene, composited canvas, or viewport GPU textures.
+   g=scratch.getContext("2d",cpuAlpha?{alpha:true,willReadFrequently:true}:{alpha:true});
+   if(!g)throw Error("Small motion source context unavailable");
+  }
   if(key!==valueKey){
    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,...size);g.save();
    try{draw(g,value);}finally{g.restore();}
    key=valueKey;paints++;
   }
-  ctx.drawImage(scratch,...box);
  }
- function release(){if(scratch)scratch.width=scratch.height=1;scratch=g=null;key=undefined;}
- return {paint,release,snapshot:()=>({paints,scratchPixels:scratch?size[0]*size[1]:0})};
+ function paint(ctx,box,value,valueKey){
+  ensure(value,valueKey);
+  if(sourceCrop)ctx.drawImage(scratch,...sourceCrop,...box);else ctx.drawImage(scratch,...box);
+ }
+ function exactAlpha(value,valueKey){
+  if(!cpuAlpha)throw Error("Source alpha not enabled");
+  ensure(value,valueKey);
+  if(alphaKey!==valueKey){
+   alpha=readExactSourceAlpha(g,...size,alpha??undefined);alphaKey=valueKey;alphaReads++;
+  }
+  return alpha;
+ }
+ function release(){if(scratch)scratch.width=scratch.height=1;scratch=g=alpha=null;key=alphaKey=undefined;}
+ return {paint,exactAlpha,release,snapshot:()=>({paints,scratchPixels:scratch?size[0]*size[1]:0,alphaReads,alphaBytes:alpha?.byteLength??0})};
 }
 export function createRocketMotion(box,{factory=makeSurface}={}){
  let prior=undefined,t=null,changed=false,damage=null;
- const painter=scratchPainter(ROCKET_CROP.slice(2),(g,q)=>{g.translate(-ROCKET_CROP[0],-ROCKET_CROP[1]);drawNativeRocket(g,q);},factory);
+ // Preserve full original native raster coordinates (cropped transform
+ // caused raw alpha/RGB rounding mismatches on every native oracle pose).
+ // Submit only the exact crop to the world; dirtiness remains bounded.
+ const painter=scratchPainter(ROCKET_RASTER,drawNativeRocket,factory,{sourceCrop:ROCKET_CROP});
  return {
   update(time,still){
    // Native reduced motion hides host-following thruster; static feathered
@@ -82,10 +104,6 @@ export function puppyPose(time,age=100){
 const transformPuppy=(p,x,y)=>{
  const dx=(x-32)*p.sx,dy=(y-45)*p.sy,c=cos(p.rotation),s=sin(p.rotation);
  return [32+dx*c-dy*s,p.dy+dx*s+dy*c];
-};
-const inversePuppy=(p,x,y)=>{
- const dx=x-32,dy=y-p.dy,c=cos(p.rotation),s=sin(p.rotation);
- return [32+(dx*c+dy*s)/p.sx,45+(-dx*s+dy*c)/p.sy];
 };
 export function drawNativePuppy(g,image,p){
  g.save();g.globalAlpha=1-.42*p.hop;
@@ -112,35 +130,38 @@ export function puppyDamage(old,next,box,bounds){
  if(old.hop!==next.hop||old.land!==next.land)r=union(r,puppySourceSupport(next,bounds));
  return localToWorld(r,box,PUPPY_RASTER);
 }
-// Immutable raw native-alpha sample. Used only for input/depth where the avatar
-// actually intersects the dog; no canvas readbacks, no whole-world mask.
-function bodyAlpha(mask,x,y){
- if(x<0||y<0||x>=64||y>=48.75)return 0;
- const u=clamp(x*80/64-.5,0,79),v=clamp(y*65/48.75-.5,0,64),a=Math.floor(u),b=Math.floor(v),r=Math.min(79,a+1),d=Math.min(64,b+1),f=u-a,j=v-b;
- return (mask[b*80+a]*(1-f)+mask[b*80+r]*f)*(1-j)+(mask[d*80+a]*(1-f)+mask[d*80+r]*f)*j;
+// Source raster only (64x48), after authentic authored transform and
+// antialiased shadows. Browser-native sampling, exactly matching original
+// room-hit-testing thresholds; no guessed geometry or global pixel read.
+export function readExactSourceAlpha(ctx,w=64,h=48,reuse){
+ if(w!==64||h!==48)throw Error("Unexpected dog source read extent");
+ const data=ctx.getImageData(0,0,w,h).data;
+ const alpha=reuse??new Uint8Array(w*h);
+ for(let i=0;i<alpha.length;i++)alpha[i]=data[4*i+3];
+ return alpha;
 }
-export function puppyAlphaAt(mask,p,x,y){
+export function rasterAlphaAt(alpha,x,y){
  if(x<0||x>=64||y<0||y>=48)return 0;
- let a=0;const oval=(cx,cy,w,h,alpha)=>{const q=((x-cx)/w)**2+((y-cy)/h)**2;if(q<=1)a+=alpha*(1-a/255);};
- oval(32,38.5,24+p.hop*1.1,4.1+.6*p.hop,82*(1-.42*p.hop));
- for(const [cx,cy,w]of [[9.7,41.8,4.6],[27,46.2,5.3],[41.1,34.8,3.6],[55.3,39.4,3.9]])oval(cx,cy,w+.7*p.land,1.25+.25*p.land,120*(1-p.hop)**3);
- const u=inversePuppy(p,x,y);return a+bodyAlpha(mask,...u)*(1-a/255);
+ const u=clamp(x-.5,0,63),v=clamp(y-.5,0,47),a=Math.floor(u),b=Math.floor(v),r=Math.min(63,a+1),d=Math.min(47,b+1),f=u-a,j=v-b;
+ return (alpha[b*64+a]*(1-f)+alpha[b*64+r]*f)*(1-j)+(alpha[d*64+a]*(1-f)+alpha[d*64+r]*f)*j;
 }
-export function puppyHit(mask,p,box,point){
+export function puppyPointInBox(box,point){const [l,t,w,h]=box,[x,y]=point;return x>=l&&x<=l+w&&y>=t&&y<=t+h;}
+export function rasterHit(alpha,box,point){
+ if(!puppyPointInBox(box,point))return false;
  const [l,t,w,h]=box,[x,y]=point;
- if(x<l||x>l+w||y<t||y>t+h)return false;
- const u=(x-l)*64/w,v=(y-t)*48/h;
+ const u=(x-l)*64/w,v=(y-t)*48/h,ix=Math.floor(u),iy=Math.floor(v);
  // Original room-hit-testing: +/-3 source pixels; alpha >20.
- const ix=Math.floor(u),iy=Math.floor(v);
  for(let j=Math.max(0,iy-3);j<=Math.min(47,iy+3);j++)
   for(let i=Math.max(0,ix-3);i<=Math.min(63,ix+3);i++)
-   if(puppyAlphaAt(mask,p,i+.5,j+.5)>20)return true;
+   if(alpha[j*64+i]>20)return true;
  return false;
 }
-export function createPuppyMotion(box,image,alpha,sourceBounds,{factory=makeSurface}={}){
- if(!(alpha instanceof Uint8Array)||alpha.length!==80*65)throw Error("Invalid native puppy alpha");
+export function createPuppyMotion(box,image,sourceBounds,{factory=makeSurface}={}){
+ if(!Array.isArray(sourceBounds)||sourceBounds.length!==4||!sourceBounds.every(Number.isFinite)||
+    sourceBounds[0]<0||sourceBounds[1]<0||sourceBounds[2]<=0||sourceBounds[3]<=0||sourceBounds[0]+sourceBounds[2]>80||sourceBounds[1]+sourceBounds[3]>65)
+  throw Error("Invalid native puppy source bounds");
  let at=-100,serial=0,pose=puppyPose(0),prior=null,key="",damage=null,lastPhase=null,lastAge=null;
- const painter=scratchPainter(PUPPY_RASTER,(g,p)=>drawNativePuppy(g,image,p),factory);
+ const painter=scratchPainter(PUPPY_RASTER,(g,p)=>drawNativePuppy(g,image,p),factory,{cpuAlpha:true});
  function update(time,still){
   if(still)at=-100;
   const age=still?100:time-at,live=!still&&age<PUPPY_RETURN;
@@ -155,8 +176,14 @@ export function createPuppyMotion(box,image,alpha,sourceBounds,{factory=makeSurf
   pose=next;damage=changed?puppyDamage(prior,next,box,sourceBounds):null;prior=next;key=nextKey;
   return {pose,damage,changed,active:live,serial,key};
  }
- function hit(point){return puppyHit(alpha,pose,box,point);}
+ function hit(point){
+  if(!puppyPointInBox(box,point))return false;
+  return rasterHit(painter.exactAlpha(pose,key),box,point);
+ }
  function click(point,time,still){if(!hit(point))return false;if(!still&&time-at>=PUPPY_RETURN){at=time;serial++;}return true;}
- function alphaAt(x,y){return puppyAlphaAt(alpha,pose,(x-box[0])*64/box[2],(y-box[1])*48/box[3]);}
- return {update,hit,click,alphaAt,paint(ctx){painter.paint(ctx,box,pose,key);return 1;},release:painter.release,snapshot:()=>({pose,at,serial,damage,key,...painter.snapshot()})};
+ function depthSampler(){
+  const alpha=painter.exactAlpha(pose,key),[x,y,w,h]=box;
+  return (u,v)=>rasterAlphaAt(alpha,(u-x)*64/w,(v-y)*48/h);
+ }
+ return {update,hit,click,depthSampler,paint(ctx){painter.paint(ctx,box,pose,key);return 1;},release:painter.release,snapshot:()=>({pose,at,serial,damage,key,...painter.snapshot()})};
 }

@@ -1,5 +1,5 @@
 """Sequential exact-stage actual Chrome gate. No physical/scanout claim."""
-import base64,io,json,math,sys,tempfile,time,shutil
+import base64,io,json,math,sys,tempfile,time,shutil,subprocess
 from datetime import datetime,timezone
 from pathlib import Path
 from PIL import Image,ImageChops
@@ -93,19 +93,19 @@ def replay_arm(q,v,target):
 def replay(b,urls,v,report,save,out,reduce):
  with tempfile.TemporaryDirectory()as tmp:
   tmp=Path(tmp);r={};errors=[]
-  for n,mode,query in (("dirty","both",""),("full","both","?full"),("off","off","?full")):
+  for n,mode,query in (("dirty","both",""),("full","both","?full"),("off-dirty","off",""),("off-full","off","?full")):
    d=tmp/n;d.mkdir();q=page(b,urls[mode],v,query,errors,manual=True,reduce=reduce)
    try:r[n]=replay_arm(q,v,d)
    finally:q.close()
   distinct=set();pulse=0;serials=[];failures=[]
   for i in sorted(SAMPLES):
-   a,bv=r["dirty"][i],r["full"][i];imgs=[Image.open(tmp/n/f"{i}.png").convert("RGB")for n in ("dirty","full","off")]
+   a,bv=r["dirty"][i],r["full"][i];imgs=[Image.open(tmp/n/f"{i}.png").convert("RGB")for n in ("dirty","full","off-dirty","off-full")]
    eq=all(r[n][i]["events"]==a["events"]and abs(r[n][i]["time"]-a["time"])<1e-5 for n in r) and all(e[3]for e in a["events"])
-   d=diff(imgs[0],imgs[1]);phase=a["rocket"]["time"]==bv["rocket"]["time"] and a["puppy"]["serial"]==bv["puppy"]["serial"] and abs(a["puppy"]["pose"]["hop"]-bv["puppy"]["pose"]["hop"])<1e-5
+   d=diff(imgs[0],imgs[1]);inherited=diff(imgs[2],imgs[3]);phase=a["rocket"]["time"]==bv["rocket"]["time"] and a["puppy"]["serial"]==bv["puppy"]["serial"] and abs(a["puppy"]["pose"]["hop"]-bv["puppy"]["pose"]["hop"])<1e-5
    serials.append(a["puppy"]["serial"]);pulse=max(pulse,a["puppy"]["pose"]["hop"])
    distinct.update(a["occlusion"]["groups"] if a["occlusion"]else [])
-   row={"viewport":v,"reduced":reduce,"frame":i,"equalTrustedEventsTime":eq,"samePhase":phase,"dirtyFull":d,"dirty":a,"full":bv};report["replay"].append(row);save()
-   if not eq or not phase or d["all"]["peak"]>5:
+   row={"viewport":v,"reduced":reduce,"frame":i,"equalTrustedEventsTime":eq,"samePhase":phase,"dirtyFull":d,"offDirtyFull":inherited,"dirty":a,"full":bv};report["replay"].append(row);save()
+   if not eq or not phase or d["all"]["peak"]>5 or inherited["all"]["peak"]>5:
     if not failures:
      for j,im in enumerate(imgs):im.save(out/f"replay-{v[0]}-{int(reduce)}-{i}-{j}.png")
     failures.append(i)
@@ -143,18 +143,13 @@ def timing(b,urls,v,report,save,seconds=6):
   if r["mode"]in ("puppy","both"):active=active and r["state"]["puppy"]["serial"]>=1
   ok=r["callbackFPS"]>=58 and r["callbackFPS"]>=.95*old["callbackFPS"]and g["p95"]<=20 and g["p99"]<=33.4 and g["worst"]<=100 and dc<=limit and r["moves"]>=max(240,.90*old["moves"])and active and not errors
   report["timingChecks"].append({"trial":r["trial"],"mode":r["mode"],"addedP95RenderMs":dc,"limit":limit,"pass":ok,"errors":errors});save()
-def hidden(b,url,v,report,save):
- w,h,d=v;errors=[];ctx=b.new_context(viewport={"width":w,"height":h},device_scale_factor=d)
- try:
-  q=page(b,url,v,"",errors,ctx=ctx);q.mouse.move(*point(v,899,634));q.wait_for_timeout(500)
-  before=state(q);other=ctx.new_page();other.goto("about:blank");other.bring_to_front()
-  q.wait_for_function("document.hidden&&world.parked",timeout=6000,polling=50)
-  first=state(q);q.wait_for_timeout(250);second=state(q)
-  assert first["frames"]==second["frames"]and second["rocket"]["scratchPixels"]==0 and second["puppy"]["scratchPixels"]==0
-  q.bring_to_front();q.wait_for_selector("canvas[data-ready]");q.wait_for_timeout(200);after=state(q)
-  ok=not errors and after["frames"]>second["frames"] and after["rocket"]["scratchPixels"]>0 and after["puppy"]["scratchPixels"]>0
-  report["hidden"]={"pass":ok,"before":before,"parked":second,"after":after,"errors":errors};save()
- finally:ctx.close()
+def native_hidden(url,report,save,output):
+ # Separate real Chrome CDP run (same harness family as world_ten_tabs).
+ # 10 actual tabs, actual visibility and trusted dog hit before parking.
+ raw=output.parent/"hidden-native.json"
+ rc=subprocess.run(["node","tools/small-motion-cdp-lifecycle.mjs",url+"/Site/preview/",str(raw)]).returncode
+ assert raw.is_file(),"Native lifecycle result missing"
+ result=json.loads(raw.read_text());report["hidden"]={"pass":rc==0 and result.get("pass")is True,"evidence":result};save()
 def main():
  root,output=map(Path,sys.argv[1:]);output.parent.mkdir(parents=True,exist_ok=True)
  pr=json.loads((root/"provenance.json").read_text());verify_stage(root/"baseline",pr["baselineManifest"])
@@ -178,9 +173,9 @@ def main():
         except Exception as e:report["errors"].append(f"{name} {v} {reduced}: {e}");save()
      try:timing(b,urls,VIEW[0],report,save)
      except Exception as e:report["errors"].append(f"timing: {e}");save()
-     try:hidden(b,urls["both"],VIEW[0],report,save)
-     except Exception as e:report["errors"].append(f"hidden: {e}");save()
     finally:b.close()
+   try:native_hidden(urls["both"],report,save,output)
+   except Exception as e:report["errors"].append(f"hidden: {e}");save()
   finally:
    for s in servers.values():s.shutdown();s.server_close()
  report["pass"]=not report["errors"]and len(report["frozenChecks"])==4 and len(report["replayChecks"])==4 and len(report["timingChecks"])==6 and all(x["pass"]for x in report["replayChecks"]+report["timingChecks"])and bool(report["hidden"]and report["hidden"]["pass"])

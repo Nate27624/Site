@@ -63,7 +63,7 @@ export function activeDepth(data,point,unit,skipDesk=false,skipBag=false,puppyDe
   // dynamic source alpha when actual avatar bounds overlap this source and
   // the original front contact line places the avatar behind the bench.
   if(g.id==="lab-bench"&&puppyDepth&&overlap(bounds,puppyDepth.box))
-    active.push({plane:{box:puppyDepth.box},sample:puppyDepth.sample,id:g.id,rail:false,opacity});
+    active.push({plane:{box:puppyDepth.box},sample:puppyDepth.prepare(),id:g.id,rail:false,opacity});
  }
  return active;
 }

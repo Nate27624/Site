@@ -85,11 +85,6 @@ const paths = {
 };
 const loadHit=(name,size)=>fetch(name+"-hit.bin").then(async r=>{if(!r.ok)throw Error(name+" hit missing");const a=new Uint8Array(await r.arrayBuffer());if(a.length!==size[0]*size[1])throw Error(name+" hit size");return a;});
 if(map.puppyMotion)paths.puppy="puppy.png";
-const puppyAlpha=map.puppyMotion?fetch("puppy-alpha.bin").then(async response=>{
- if(!response.ok)throw Error("Missing native puppy alpha");
- const data=new Uint8Array(await response.arrayBuffer());
- if(data.length!==80*65)throw Error("Invalid native puppy alpha length");return data;
-}):null;
 const cityMask=map.exterior?loadHit("city",[333,165]):null;
 const scopeMask=map.telescope?loadHit("scope",[158,203]):null;
 const orreryMask=map.orrery?fetch("orrery-hit.bin").then(async r=>{if(!r.ok)throw Error("Orrery hit missing");const a=new Uint8Array(await r.arrayBuffer());if(a.length!==339*344)throw Error("Orrery mask");return a;}):null;
@@ -153,13 +148,13 @@ const decodeImages = async () => {
 };
 await Promise.all([
   cityMask, scopeMask, orreryMask, deskMask, printerMask, mailMask,
-  mediaMask, catMask, pondAssets, depthAssets, puppyAlpha, decodeImages(),
+  mediaMask, catMask, pondAssets, depthAssets, decodeImages(),
 ]);
 await bootVisible();
 profiler?.mark("imageDecodeCompleteMs");
 if(map.playerCompact){for(const k of ["headings","seated"])sprites[k]={atlas:sprites.playerCompact,compactEntries:map.playerCompact.entries[k]};}
 const rocketMotion=map.rocketMotion?createRocketMotion(map.boxes["rocket-thruster"]):null;
-const puppyMotion=puppyAlpha?createPuppyMotion(map.boxes["lab-puppy"],sprites.puppy,await puppyAlpha,map.puppyMotion.sprite.alphaBounds):null;
+const puppyMotion=map.puppyMotion?createPuppyMotion(map.boxes["lab-puppy"],sprites.puppy,map.puppyMotion.sprite.alphaBounds):null;
 const depthPainter=depthAssets?createDepthPainter(prepareDepthOcclusion(map.depthOcclusion,await depthAssets)):null;
 let pond=null,pondPainter=null,pondPoses=null,flightDirty=null,priorFlightDirty=null;
 if(pondAssets){
@@ -390,7 +385,7 @@ canvas.onpointerdown = (e) => {
   const [x, y] = player;
   // In native room ordering the dog sits above the lab bench/tools. No
   // action on mere pointerdown; commit only a subsequent trusted click.
-  if(puppyMotion?.hit([x,y])){puppyPointerCandidate=e.isTrusted&&e.isPrimary!==false&&e.button===0;return;}
+  if(puppyMotion&&e.isTrusted&&e.isPrimary!==false&&e.button===0&&puppyMotion.hit([x,y])){puppyPointerCandidate=true;return;}
   if(desk&&spriteHit(deskHit,[159,161],map.boxes["desk-chair-model"],[x,y],unit)){sitDesk(before??player,player);return;}
   if(media?.action(x,y,unit)||printer?.action(x,y,unit)||mailbox?.action(x,y,unit,e.timeStamp)||mugs?.action(x,y,unit,before))return;
   if(cat){
@@ -659,7 +654,7 @@ function render(t, dt) {
   const ordinaryAvatar=!!player&&!deskPose&&!sipPose&&!petPose&&!menuOpen&&!legacyFlight;
   const skipDesk=!!desk?.active,skipBag=ordinaryAvatar&&!!(depthPainter||avatarRetention)&&bagScale.some(v=>v!==1);
   const projection=ordinaryAvatar&&(depthPainter||avatarRetention)?{scaleX:sx*unit,scaleY:sy*unit,offsetX:sx*left,offsetY:sy*top,unit,skipDesk,skipBag,
-    puppyDepth:puppyMotion?{box:map.boxes["lab-puppy"],key:puppyState.key,sample:puppyMotion.alphaAt}:null}:null;
+    puppyDepth:puppyMotion?{box:map.boxes["lab-puppy"],key:puppyState.key,prepare:puppyMotion.depthSampler}:null}:null;
   const ordinaryPaintKey=ordinaryAvatar&&(avatarRetention||depthPainter&&depthCompositeCache)?
     drivePaintKey(heading.angle,t,!reducedMotion.matches,drivePose):undefined;
   const avatarVisual=avatarRetention&&ordinaryAvatar?{

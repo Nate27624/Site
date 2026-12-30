@@ -1,15 +1,15 @@
 name: Isolated native rocket and dog restoration qualification
 on:
   push:
-    branches: [performance/rocket-dog-restoration-dec30]
+    branches: [performance/rocket-dog-restoration-correction-dec30]
 permissions:
   contents: read
   actions: read
 jobs:
   headed-windows:
-    if: github.ref == 'refs/heads/performance/rocket-dog-restoration-dec30'
+    if: github.ref == 'refs/heads/performance/rocket-dog-restoration-correction-dec30'
     runs-on: windows-latest
-    timeout-minutes: 28
+    timeout-minutes: 32
     defaults:
       run:
         shell: bash
@@ -29,16 +29,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Verify exact e236 parent and reviewed blobs, native source
+      - name: Verify exact correction parent and reviewed blobs, native source
         run: |
           set -eo pipefail
-          test "$(git rev-parse HEAD^)" = e236d8910f7add1a567873c7519e1761fbb806e1
-          test "$(git rev-parse e236d8910f7add1a567873c7519e1761fbb806e1^{tree})" = 919496a976ed0d452bb9043b027eff63c7d886e6
+          test "$(git rev-parse HEAD^)" = 3ff160ecadacbad3e096cd25fdf60dd3becf8a04
+          test "$(git rev-parse 3ff160ecadacbad3e096cd25fdf60dd3becf8a04^{tree})" = f4b0faef12f2631e229596cac77bb576d15e3957
           test "$(git -C reference rev-parse HEAD)" = 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
           python - <<'PY'
           import json,subprocess,ast
           from pathlib import Path
-          paths=json.loads('{"labs/world/world.js":"0476ab153aa354f01fdb48b5cdf806ad36df9bdc","labs/world/native-small-motion.js":"dddf692bc23fdb474f10e186d1d24a3fa3e0ab37","labs/world/depth-occlusion.js":"cf150280a86f8c9062dedb944bf5c098d0e9200d","labs/world/painter-slots.js":"e5547e617d4dbb8d65821251a834addc98c7b00f","tests/world-native-small-motion.mjs":"4854b08e8fe5bddbf89da93c639dc5b0f615d1f0","tests/world-dynamic-puppy-depth.mjs":"f7306dfd85efbbb5ddc760966100e3ce827c0547","tools/assemble-small-motion-assets.py":"d51592b3bd076f06c68164d9e72170a515393908","tools/build-small-motion-trial.py":"308ba76309fe3e56137d0aa76a6d53ed00aaeec8","tools/run-native-small-motion-oracle.py":"7ddfa27834d8229ba8faffc47ab9f06fc2640fc2","tools/native-small-motion-reference.mjs":"77dfeb580cef01ac927e73eabf5a275c4eb69293","tools/small-motion-runtime-gate.py":"dc5fd80644bb2430c5cbc7b3f42489b596e9e324"}')
+          paths=json.loads('{"labs/world/world.js":"508cca0e597893c11d5e90f91e1c5e0e913313c9","labs/world/native-small-motion.js":"a7d25fac54af356b78edb1af50bf2ec44935a6e2","labs/world/depth-occlusion.js":"ed339b0929460f16fdc7dd2d2b7435d9dc855ad7","tests/world-native-small-motion.mjs":"897da9378c7cad6700bd32f0b1dabbcb9bfd4e82","tests/world-dynamic-puppy-depth.mjs":"4084927cd566580c074b1d888e3111e834fde21b","tools/native-small-motion-reference.mjs":"e1f5e418e6b1e300286320a3b3a13e4fd695eb0e","tools/small-motion-runtime-gate.py":"38027935b3f3e7b2ebb21aa744b1660d83b3e96a","tools/small-motion-cdp-lifecycle.mjs":"e53bf676dab949c5ef61cedf6159cc25c38e94c3"}')
           git=lambda *args:subprocess.check_output(["git",*args],text=True).strip()
           assert set(git("diff","--name-only","HEAD^","HEAD").splitlines())==set(paths)|{".github/workflows/rocket-dog-restoration.yml"}
           for p,h in paths.items():
@@ -67,10 +67,12 @@ jobs:
           set +e
           python -u tools/run-native-small-motion-oracle.py reference _results/source-oracle --captured _stage/capture/puppy > _results/oracle.log 2>&1
           oracle=$?
-          # Diagnostic runtime evidence is useful even if a native source
-          # control fails; neither a red oracle nor red candidate can qualify.
-          python -u tools/small-motion-runtime-gate.py _stage _results/runtime/report.json > _results/runtime.log 2>&1
-          runtime=$?
+          # Do not proceed to runtime if the exact source oracle fails.
+          runtime=99
+          if [ "$oracle" = 0 ]; then
+            python -u tools/small-motion-runtime-gate.py _stage _results/runtime/report.json > _results/runtime.log 2>&1
+            runtime=$?
+          fi
           set -e
           ORACLE_RC="$oracle" RUNTIME_RC="$runtime" python - <<'PY'
           import json,os
@@ -87,6 +89,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: rocket-dog-restoration-evidence-${{ github.run_attempt }}
+          name: rocket-dog-restoration-correction-evidence-${{ github.run_attempt }}
           path: _results/
           if-no-files-found: warn
