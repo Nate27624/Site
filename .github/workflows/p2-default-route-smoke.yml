@@ -1,0 +1,52 @@
+name: Isolated default p2 prepublish route smoke
+on:
+  push:
+    branches: [performance/p2-default-route-smoke-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  headed-windows:
+    if: github.ref == 'refs/heads/performance/p2-default-route-smoke-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify isolated diagnostic source and obtain immutable stage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess,ast,pathlib
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="c8c23854380091491b6c894c20279cb451717239"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="0326c5cf3399e368ebb3929040381e7543dd2e8a"
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())=={".github/workflows/p2-default-route-smoke.yml","tools/world_p2_default_route_smoke.py"}
+          ast.parse(pathlib.Path("tools/world_p2_default_route_smoke.py").read_text())
+          PY
+          gh api "repos/${{ github.repository }}/actions/artifacts/18263866173/zip" > _candidate.zip
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chrome
+      - name: Actual headed Chrome smoke of exact nested route
+        run: |
+          set -eo pipefail
+          mkdir -p _evidence
+          python -u tools/world_p2_default_route_smoke.py _candidate.zip _evidence/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p2-default-route-smoke-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
