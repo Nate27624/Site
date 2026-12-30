@@ -18,6 +18,7 @@ concurrency:
 
 jobs:
   beta:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
@@ -58,6 +59,18 @@ jobs:
           sparse-checkout: tools/profile-preview.js
           sparse-checkout-cone-mode: false
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: p2-source
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: tools/world_publish_p2_e236.py
+          sparse-checkout-cone-mode: false
+      - name: Reject an unreviewed parent or extra changed path
+        run: |
+          test "$(git -C p2-source rev-parse HEAD^)" = 9f644424c0b9eb808108376a682eab714af4a4ff
+          test "$(git -C p2-source diff --name-only HEAD^ HEAD | sort)" = "$(printf '%s\n' .github/workflows/publish-beta-preview.yml tools/world_publish_p2_e236.py | sort)"
       - uses: actions/configure-pages@v5
       - uses: actions/setup-python@v5
         with:
@@ -430,6 +443,18 @@ jobs:
           finally:
               server.shutdown();server.server_close()
           PY_DIRECT_TEST
+      - name: Append exact e236 test-only route after verifying all prior publication bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # This one-time p2 pin expires with the old Pages artifact. Fail closed,
+          # never regenerate or replace an old route to make the comparison pass.
+          test "$(gh api repos/${{ github.repository }}/git/ref/heads/main --jq .object.sha)" = "${{ github.sha }}"
+          gh api "repos/${{ github.repository }}/actions/artifacts/18256346203/zip" > _prior-pages.zip
+          gh api "repos/${{ github.repository }}/actions/artifacts/18269481375/zip" > _p2-fixed.zip
+          python p2-source/tools/world_publish_p2_e236.py append _prior-pages.zip _p2-fixed.zip _site _validation/p2-publication.json
+          python p2-source/tools/world_publish_p2_e236.py smoke _site
       - name: Refuse to overwrite any newer main revision
         run: |
           test "$(git -C production ls-remote origin refs/heads/main | cut -f1)" = "${{ github.sha }}"
@@ -438,9 +463,21 @@ jobs:
           path: _site
           name: github-pages-${{ github.run_attempt }}
       - run: sleep 20
+      - name: Final main-head guard before deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api repos/${{ github.repository }}/git/ref/heads/main --jq .object.sha)" = "${{ github.sha }}"
       - name: Deploy unchanged root plus isolated shared-site trial
         id: deployment
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
+      - name: Verify old route samples and all 85 new p2 HTTP bytes
+        run: python p2-source/tools/world_publish_p2_e236.py postverify _validation/p2-publication.json https://nate27624.github.io/Site/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p2-publication-evidence-${{ github.run_attempt }}
+          path: _validation/p2-publication.json
+          if-no-files-found: warn
 
