@@ -295,8 +295,8 @@ const mugs=map.mugs?createWorldMugs(ctx,map,sprites,nativeMediaMasks["coffee-tab
 }):null;
 if(mugs)stats.mugState=mugs.snapshot;
 const frameQueue=createWorldFrameQueue();
-let ui=null,menuOpen=false,lastMouse=null,catButton=null,mailOpen=false,priorMailActive=false;
-const mailbox=mailMask?createWorldMailbox(ctx,map,sprites,Object.fromEntries(await mailMask),reducedMotion,{fixed,clock:()=>clock.time,onOpenRequest:profiler?(name,timestamp,mode)=>profiler.openRequest(name,timestamp,mode):undefined,open:()=>{mailOpen=true;desk?.detach(clock.time);library.setBookPointer(-1,-1);mugs?.stop();cat?.leave();keys.clear();profiler?.opened("mailbox");},close:()=>{mailOpen=false;}}):null;
+let ui=null,menuOpen=false,lastMouse=null,catButton=null,priorMailActive=false;
+const mailbox=mailMask?createWorldMailbox(ctx,map,sprites,Object.fromEntries(await mailMask),reducedMotion,{fixed,clock:()=>clock.time,onOpenRequest:profiler?(name,timestamp,mode)=>profiler.openRequest(name,timestamp,mode):undefined,open:()=>{desk?.detach(clock.time);library.setBookPointer(-1,-1);mugs?.stop();cat?.leave();keys.clear();profiler?.opened("mailbox");}}):null;
 if(mailbox)stats.mailboxState=mailbox.snapshot;
 let layoutKey;
 function resize() {
@@ -338,7 +338,7 @@ function resize() {
   return true;
 }
 function pointer(e) {
-  if(menuOpen||mailOpen)return;
+  if(menuOpen||mailbox?.isOpen())return;
   if(map.ui){lastMouse={x:e.clientX,y:e.clientY};if(e.pointerType==="mouse")document.documentElement.classList.add("realm-mouse");}
   const next = [(e.clientX - left) / unit, (e.clientY - top) / unit];
   if(e.isTrusted)stats.moves++;
@@ -355,7 +355,7 @@ function pointer(e) {
 canvas.onpointermove = pointer;
 canvas.onpointerleave = (e) => {
   library.setBookPointer(-1,-1);
-  if(!menuOpen&&!mailOpen&&!ui?.contains(e?.relatedTarget)){if(!sipPose)player = null;}
+  if(!menuOpen&&!mailbox?.isOpen()&&!ui?.contains(e?.relatedTarget)){if(!sipPose)player = null;}
 };
 // Read-only replay diagnostic; no GPU readback or per-frame allocations.
 stats.treePetalState=()=>Array.from({length:20},(_,i)=>petalPose(i,stats.time,stats.time-burst));
@@ -364,7 +364,7 @@ function scatter() {
   stats.hits++;
 }
 canvas.onpointerdown = (e) => {
-  if(menuOpen||mailOpen)return;
+  if(menuOpen||mailbox?.isOpen())return;
   const before=deskPose?.point??sipPose?.point??petPose?.point??player;
   pointer(e);
   const [x, y] = player;
@@ -418,7 +418,7 @@ canvas.onpointerdown = (e) => {
     scatter();
 };
 onkeydown = (e) => {
-  if(menuOpen||mailOpen)return;
+  if(menuOpen||mailbox?.isOpen())return;
   mugs?.stop();
   if (e.code === "Space" && !e.repeat) scatter();
   if(e.key==="Escape"){desk?.detach(clock.time);cat?.leave();return;}

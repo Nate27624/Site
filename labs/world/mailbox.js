@@ -5,7 +5,7 @@ import {initializeMailbox} from '../../src/ui/mailbox.js';
 import {paintInBox} from './painter-slots.js';
 import {worldPaintHelpers} from './paint-helpers.js';
 import {spriteHit} from './sprite-hit.js';
-export function createWorldMailbox(g,map,sprites,masks,reduce,{clock,open,close,onOpenRequest=()=>{},fixed=false}){
+export function createWorldMailbox(g,map,sprites,masks,reduce,{clock,open,onOpenRequest=()=>{},fixed=false}){
  const stage=new EventTarget(),painters=new Map(),shapes=new Map();
  let started=-Infinity,modal=null,button=null;
  const noop=()=>{};
@@ -30,12 +30,16 @@ export function createWorldMailbox(g,map,sprites,masks,reduce,{clock,open,close,
   },gold:'#ffe58a',...worldPaintHelpers(g)
  });
  if(!fixed){
-  modal=initializeMailbox({stage,world:true,onOpen:open,onClose:close});
+  modal=initializeMailbox({stage,world:true,onOpen:open});
   button=document.createElement('button');button.type='button';button.className='world-cat-action';
   button.setAttribute('aria-label','Open mailbox');button.addEventListener('click',event=>begin(event.timeStamp,event.detail?'mouse':'keyboard'));
   document.body.append(button);
  }
+ // Native dialog.open changes synchronously. A queued close event from a
+ // prior opening must not latch or release world input after a rapid reopen.
+ const isOpen=()=>!!modal?.isOpen();
  return {
+  isOpen,
   action(x,y,unit,eventTimestamp){
    if(!Object.entries(map.mailMasks).some(([n,m])=>spriteHit(masks[n],m.size,m.box,[x,y],unit)))return false;
    begin(eventTimestamp,'scene');return true;
@@ -46,7 +50,7 @@ export function createWorldMailbox(g,map,sprites,masks,reduce,{clock,open,close,
    Object.assign(button.style,{left:left+x*unit+'px',top:top+y*unit+'px',width:w*unit+'px',height:h*unit+'px'});
   },
   active(t){return !reduce.matches&&isAnimating(t);},
-  snapshot(){return {open:!!modal?.isOpen(),age:Number.isFinite(started)?clock()-started:null};},
+  snapshot(){return {open:isOpen(),age:Number.isFinite(started)?clock()-started:null};},
   paint(id,t){
    const {draw,source}=painters.get(id);
    paintInBox(g,map.boxes[id],source?120:99,source?120:99,()=>{

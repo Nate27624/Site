@@ -1,0 +1,65 @@
+name: Isolated mailbox reopen race
+on:
+  push:
+    branches: [performance/mailbox-reopen-race-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  headed-windows:
+    if: github.ref == 'refs/heads/performance/mailbox-reopen-race-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 14
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact c8 parent and isolated source diff
+        run: |
+          python - <<'PY'
+          import subprocess,ast,pathlib
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="c8c23854380091491b6c894c20279cb451717239"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="0326c5cf3399e368ebb3929040381e7543dd2e8a"
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())=={"labs/world/world.js","labs/world/mailbox.js","tests/world-mailbox-reopen-race.mjs","tools/world_mailbox_reopen_replay.py",".github/workflows/mailbox-reopen-race.yml"}
+          ast.parse(pathlib.Path("tools/world_mailbox_reopen_replay.py").read_text())
+          PY
+          npm ci --ignore-scripts
+          npm run lint
+          node tests/world-mailbox-reopen-race.mjs
+      - name: Obtain and build immutable test stage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18263866173/zip" > _candidate.zip
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          mkdir -p _evidence
+          python -u tools/world_mailbox_reopen_replay.py _candidate.zip _stage _evidence/report.json --revision "${{ github.sha }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mailbox-reopen-race-evidence-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mailbox-reopen-race-fixed-stage-${{ github.run_attempt }}
+          path: |
+            _stage/fixed/
+            _stage/provenance.json
+          if-no-files-found: warn
