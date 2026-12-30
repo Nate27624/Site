@@ -1,0 +1,82 @@
+name: Visual-unqualified hybrid timing diagnostic Windows (not release)
+on:
+  push:
+    branches: [performance/gpu-hybrid-timing-diagnostic-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify original hybrid parent, exact stage and preserved visual RED evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -eo pipefail
+          test "$(git rev-parse HEAD^)" = 744dc074c56019bd3b818faa09fbda6094568f6a
+          python -m pip install pillow==13.0.0
+          gh api "repos/${{ github.repository }}/actions/artifacts/18283348802/zip" > _prior-stage.zip
+          gh api "repos/${{ github.repository }}/actions/artifacts/18285120231/zip" > _prior-smoke.zip
+          gh api "repos/${{ github.repository }}/actions/artifacts/18285460760/zip" > _prior-texture.zip
+          python tools/gpu-hybrid-timing-diagnostic/timing-stage.py _prior-stage.zip _prior-smoke.zip _prior-texture.zip _timing-inputs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-visual-unqualified-timing-input-${{ github.run_attempt }}
+          path: _timing-inputs/
+          if-no-files-found: error
+  native:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: diagnostic-source
+      - uses: actions/checkout@v4
+        with:
+          ref: 744dc074c56019bd3b818faa09fbda6094568f6a
+          fetch-depth: 2
+          persist-credentials: false
+          path: hybrid-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Assemble exactly prior benchmark tools; separate timing-only runner
+        shell: bash
+        run: |
+          set -eo pipefail
+          cd hybrid-source
+          python tools/gpu-hybrid-benchmark/assemble.py
+          cd _gpu-review
+          node verify_sources.mjs
+          cp ../../diagnostic-source/tools/gpu-hybrid-timing-diagnostic/timing-unqualified.sh .
+          cp ../../diagnostic-source/tools/gpu-hybrid-timing-diagnostic/diagnostic-timing-summary.py .
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-visual-unqualified-timing-input-${{ github.run_attempt }}
+          path: hybrid-source/_gpu-review
+      - name: Native headed Windows matched six-arm slice timing and separate full context
+        shell: bash
+        run: |
+          cd hybrid-source/_gpu-review
+          bash timing-unqualified.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-unqualified-native-timing-windows-${{ github.run_attempt }}
+          path: hybrid-source/_gpu-review/_results/
+          if-no-files-found: warn
