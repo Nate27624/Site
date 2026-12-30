@@ -1,0 +1,175 @@
+name: Isolated damage compact paired headed timing
+on:
+  push:
+    branches: [performance/integrated-damage-timing-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compact:
+    if: github.ref == 'refs/heads/performance/integrated-damage-timing-dec30'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 65
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact test-only child and pinned stage/probe evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          mkdir -p _results
+          test "$(git rev-parse HEAD^)" = d702eb227b703cf075ed212b6aa6209a7a30d646
+          gh api "repos/${{ github.repository }}/actions/artifacts/18263866173/zip" > _frozen-stage.zip
+          gh api "repos/${{ github.repository }}/actions/artifacts/18261537790/zip" > _integrated-probes.zip
+          python - <<'PY'
+          import subprocess,zipfile,json,hashlib
+          from pathlib import Path
+          from sys import path
+          path.insert(0,"tools")
+          from world_noon_stage import parse_manifest,digest
+          got=set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines())
+          assert got=={".github/workflows/world-integrated-damage-timing-dec30.yml","tools/world_damage_ten_tabs.mjs","tools/world_damage_timing_summary.py","tools/world_damage_startup_paired.py"},got
+          def check(name,sha):assert hashlib.sha256(Path(name).read_bytes()).hexdigest()==sha
+          check("_frozen-stage.zip","ee0d9abb2a793dc48b793e63bcd72779820dc22a78423641cc5f0063660de79a")
+          with zipfile.ZipFile("_frozen-stage.zip") as z:
+              p=json.loads(z.read("provenance.json"));assert p["candidateSource"]=="c8c23854380091491b6c894c20279cb451717239"
+              for side,expected in [("original","8261867f325bc63dad29194d21e0f9d25ca10fc361d77ef23349114f1cfeba36"),("candidate","0cd3c2e98e7f5ad34d221cecbc1ff25824a52bd4156384639671e997ca809cc8")]:
+                  raw=z.read(side+"/stage.sha256");assert digest(raw)==expected
+                  m=parse_manifest(raw);assert len(m)==82
+                  assert {side+"/"+n for n in m}=={n for n in z.namelist() if n.startswith(side+"/stage/") and not n.endswith("/")}
+                  for n,h in m.items():assert digest(z.read(side+"/"+n))==h,n
+              z.extractall("_experiment")
+              Path("_results/stage-provenance.json").write_text(json.dumps(p,indent=2)+"\n")
+          check("_integrated-probes.zip","de7d4c966b73c767134650c29f540812aa8db0546f61721c1c2ef70805605f02")
+          with zipfile.ZipFile("_integrated-probes.zip") as z:
+              raw=z.read("combined/depth-native-probes.json")
+              assert digest(raw)=="4b98ced8c6d367a5edeef97dc465dc7bc6ff2245127cd37191ba3b60cbaf44f3"
+              Path("_results/depth-native-probes.json").write_bytes(raw)
+          PY
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          node --check tools/world_damage_ten_tabs.mjs
+      - name: ABBA depth sweep
+        env:
+          REALM_VIEWPORT: '709,775,2'
+          REALM_TEN_TAB_PROFILE: 'long-warm'
+          REALM_PRESENTATION_TRACE: '1'
+          REALM_DEPTH_PROBES: _results/depth-native-probes.json
+        run: |
+          set -eo pipefail
+          python -m http.server 8765 --bind 127.0.0.1 --directory _experiment/candidate/stage > _results/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(60):
+              try:urllib.request.urlopen("http://127.0.0.1:8765/test/",timeout=2).close();break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError("Server not ready")
+          PY
+          group=depth
+          workload=native-depth-probe-sweep
+          mkdir -p "_results/$group"
+          for label in off-1 both-1 both-2 off-2; do
+            folder="_results/$group/$label"
+            mkdir -p "$folder"
+            query="depth-probe-profile"
+            case "$label" in both-*) query="$query&retain-avatar-damage&printer-changed-damage";; esac
+            if ! node tools/world_damage_ten_tabs.mjs "http://127.0.0.1:8765/test/?$query" "$folder/ten-tabs.json" > "$folder/browser.log" 2>&1; then
+              echo failed > "$folder/browser.failed"
+            fi
+            if ! python tools/world_presented_gate.py "$folder/ten-tabs.json" "$folder/presentation.json" --profile long-warm --workload "$workload" > "$folder/gate.log" 2>&1; then
+              echo failed > "$folder/gate.failed"
+            fi
+          done
+          if ! python tools/world_damage_timing_summary.py "_results/$group" "_results/$group/strict-cohort.json" --workload "$workload" > "_results/$group/summary.log" 2>&1; then
+            echo failed > "_results/$group/summary.failed"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-damage-depth-compact-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _results/depth/
+          if-no-files-found: warn
+      - name: Separate ABBA normal ten-tab workload
+        env:
+          REALM_VIEWPORT: '709,775,2'
+          REALM_TEN_TAB_PROFILE: 'long-warm'
+          REALM_PRESENTATION_TRACE: '1'
+        run: |
+          set -eo pipefail
+          python -m http.server 8766 --bind 127.0.0.1 --directory _experiment/candidate/stage > _results/server-standard.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PY'
+          import time,urllib.request
+          for _ in range(60):
+              try:urllib.request.urlopen("http://127.0.0.1:8766/test/",timeout=2).close();break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError("Server not ready")
+          PY
+          group=standard
+          workload=standard
+          mkdir -p "_results/$group"
+          for label in off-1 both-1 both-2 off-2; do
+            folder="_results/$group/$label"
+            mkdir -p "$folder"
+            query="depth-probe-profile"
+            case "$label" in both-*) query="$query&retain-avatar-damage&printer-changed-damage";; esac
+            if ! node tools/world_damage_ten_tabs.mjs "http://127.0.0.1:8766/test/?$query" "$folder/ten-tabs.json" > "$folder/browser.log" 2>&1; then
+              echo failed > "$folder/browser.failed"
+            fi
+            if ! python tools/world_presented_gate.py "$folder/ten-tabs.json" "$folder/presentation.json" --profile long-warm --workload "$workload" > "$folder/gate.log" 2>&1; then
+              echo failed > "$folder/gate.failed"
+            fi
+          done
+          if ! python tools/world_damage_timing_summary.py "_results/$group" "_results/$group/strict-cohort.json" --workload "$workload" > "_results/$group/summary.log" 2>&1; then
+            echo failed > "_results/$group/summary.failed"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-damage-standard-compact-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _results/standard/
+          if-no-files-found: warn
+      - name: Matched actual first-render and post-ready observation
+        run: |
+          set -eo pipefail
+          if ! python tools/world_damage_startup_paired.py _experiment/candidate/stage _experiment/candidate/stage _results/startup.json --pairs 5 > _results/startup.log 2>&1; then
+            echo failed > _results/startup.failed
+          fi
+      - name: Preserve strict separate cohort outcomes
+        if: always()
+        run: |
+          set -eo pipefail
+          test -f _results/depth/strict-cohort.json
+          test -f _results/standard/strict-cohort.json
+          test -f _results/startup.json
+          test ! -e _results/depth/summary.failed
+          test ! -e _results/standard/summary.failed
+          test ! -e _results/startup.failed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-damage-startup-compact-${{ matrix.os }}-${{ github.run_attempt }}
+          path: |
+            _results/startup*
+            _results/stage-provenance.json
+            _results/depth-native-probes.json
+          if-no-files-found: warn
