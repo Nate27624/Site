@@ -1,0 +1,57 @@
+name: Six PM isolated telemetry candidate (stage only)
+on:
+  push:
+    branches: [performance/sixpm-telemetry-candidate-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/sixpm-telemetry-candidate-dec30'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact mailbox-race-fixed parent and additive opt-in source
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          p=json.loads(Path("tools/world_sixpm_telemetry_sources.json").read_text())
+          git=lambda *args:subprocess.check_output(["git",*args],text=True).strip()
+          assert git("rev-parse","HEAD^")==p["base"]
+          assert git("rev-parse",p["base"]+"^{tree}")==p["baseTree"]
+          assert set(git("diff","--name-only",p["base"],"HEAD").splitlines())==set(p["gitBlobs"])|{"tools/world_sixpm_telemetry_sources.json",".github/workflows/world-sixpm-telemetry-stage.yml"}
+          for name,sha in p["gitBlobs"].items():
+              assert git("hash-object",name)==sha,(name,sha)
+          PY
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          npm run lint
+          npm run test:unit
+      - name: Rebuild exact e236 fixed stage; only telemetry bundle and stamp
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18269481375/zip" > _fixed.zip
+          python tools/world_stage_sixpm_telemetry.py build _fixed.zip _sixpm_telemetry "$GITHUB_SHA"
+          python tools/world_stage_sixpm_telemetry.py verify _sixpm_telemetry "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sixpm-telemetry-exact-stage-${{ github.run_attempt }}
+          path: _sixpm_telemetry/
+          if-no-files-found: error

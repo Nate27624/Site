@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {runMotion} from './world_motion_schedule.mjs';
 import {depthProbeWorkload} from './world_depth_probe_workload.mjs';
+import {attributeReturn} from './world_lifecycle_attribution.mjs';
 const url=new URL(process.argv[2]);
 assert.equal(url.hostname,'127.0.0.1');
 const out=process.argv[3]??'world-ten-tabs.json';
@@ -17,6 +18,11 @@ const qualificationName=process.env.REALM_TEN_TAB_PROFILE??'short';
 const qualifications=JSON.parse(readFileSync(new URL('./world_tab_profiles.json',import.meta.url),'utf8'));
 assert(Object.hasOwn(qualifications,qualificationName),'Unknown ten-tab qualification profile');
 const qualification=qualifications[qualificationName];
+const lifecycleAttribution=process.env.REALM_LIFECYCLE_ATTRIBUTION==='1';
+if(lifecycleAttribution){
+ assert.equal(url.searchParams.get('measure'),'1','Lifecycle attribution requires the opt-in in-site profiler');
+ assert.equal(qualificationName,'long-warm','Use the actual ten-tab return sequence, not an isolated focus shim');
+}
 const profile=mkdtempSync(join(tmpdir(),'realm-tabs-'));
 const dims=(process.env.REALM_VIEWPORT??'1536,791,2.5').split(',').map(Number);
 assert(dims.length===3&&dims.every(x=>Number.isFinite(x)&&x>0));
@@ -43,6 +49,7 @@ let browserError;
 browser.on('error',e=>browserError=e);
 const report={host:process.platform,physicalDeviceVerified:false,headless:process.env.LAB_HEADLESS==='1',passes:false,viewport:dims,
  qualificationProfile:qualificationName,workloadKind:depthSweep?'native-depth-probe-sweep':'standard',
+ ...(lifecycleAttribution?{lifecycleAttribution:{scope:'Diagnostic only; in-site profiling is enabled. Actual CDP activation, page-clock synchronous draw, and host polling are distinct from physical presentation.',clockProbesPerSide:3}}:{}),
  ...(depthSweep?{depthProbeWorkload:{sha256:depthSweep.sha,centers:depthSweep.centers,depthEnabled:!url.searchParams.has('no-extra-depth'),depthCompositeCacheEnabled:!url.searchParams.has('no-depth-composite-cache'),viewport:dims,stageHashes:depthStageHashes}}:{}),
  browserMetadata:{hostArchitecture:process.arch,hostOSRelease:release(),hostTotalRAMBytes:totalmem()},
  memoryEvidence:'Runtime.getHeapUsage is a renderer/target JavaScript heap proxy; backing is logical canvas pixels. Neither measures process RSS, GPU memory, or scanout. Do not sum potentially shared renderer heaps.',
@@ -93,6 +100,16 @@ try{
    return {targetId,sessionId};
  }
  async function activate(t){await send('Target.activateTarget',{targetId:t.targetId})}
+ async function probePageClock(t){
+   const probes=[];
+   for(let i=0;i<3;i++){
+      const hostStartMs=performance.now();
+      const pageMs=await evalPage(t,'performance.now()');
+      const hostEndMs=performance.now();
+      probes.push({hostStartMs,pageMs,hostEndMs});
+   }
+   return probes;
+ }
  async function nav(t){await send('Page.navigate',{url:url.href},t.sessionId)}
  async function waitFor(fn,label){
     for(let i=0;i<400;i++){const r=await fn();if(r)return r;await sleep(150)}
@@ -219,17 +236,22 @@ try{
     for(const index of qualification.switchTargets){
        const target=tabs[index], before=await state(target);
        assert(before.hidden&&before.parked&&before.backing===1);
+       const clockBefore=lifecycleAttribution?await probePageClock(target):null;
+       const generationBefore=lifecycleAttribution?await evalPage(target,'world.lifecycleProfile().generation'):null;
        const start=performance.now();
        await activate(target);
-       let resumed;
+       const ack=lifecycleAttribution?performance.now():null;
+       let resumed,pollCount=0,lastPollStartMs=null,lastPollEndMs=null;
        // Poll at short intervals; do not dwell between transitions. Require a
        // new world render so the baseline's eager data-ready is not sufficient.
        while(performance.now()-start<10000){
+          if(lifecycleAttribution)lastPollStartMs=performance.now();
           const s=await state(target);
+          if(lifecycleAttribution){pollCount++;lastPollEndMs=performance.now();}
           if(!s.hidden&&!s.parked&&s.ready&&s.backing>1&&s.frames>before.frames){resumed=s;break;}
           await sleep(10);
        }
-       const observedReadyMs=performance.now()-start;
+       const observedReadyAt=performance.now(),observedReadyMs=observedReadyAt-start;
        const record={from:previousIndex,to:index,observedReadyMs,before,resumed:resumed??null};
        report.rapidSwitches.push(record);
        assert(resumed,'Tab did not produce a fresh visible world frame: '+index);
@@ -247,6 +269,20 @@ try{
           assert.equal(previous[i].clock,settled[i].clock);
        }
        record.visibilityVerified=true;
+       if(lifecycleAttribution){
+          // Calibration after parking cannot alter the already measured ready
+          // or parking times. No extra page probes run during actual activation.
+          const clockAfter=await probePageClock(target);
+          const lifecycle=await evalPage(target,'world.lifecycleProfile()');
+          const row=lifecycle.records.find(r=>r.generation===generationBefore+1);
+          assert(row&&lifecycle.generation===generationBefore+1,'Missing or stale resume generation');
+          assert(row.frame>before.frames&&row.frame<=resumed.frames,'Attributed draw not the newly observed frame');
+          record.lifecycle=attributeReturn(row,{hostActivationStartMs:start,hostActivationAckMs:ack,
+            hostObservedReadyMs:observedReadyAt,clockProbes:[...clockBefore,...clockAfter]});
+          record.lifecycle.pollCount=pollCount;
+          record.lifecycle.lastPollStartMs=lastPollStartMs;record.lifecycle.lastPollEndMs=lastPollEndMs;
+          record.lifecycle.targetOrdinal=index;
+       }
        previousIndex=index;previous=settled;
     }
     assert.equal(previousIndex,0);

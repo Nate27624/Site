@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {setTimeout as sleep} from 'node:timers/promises';
+const profileFixture=!!process.env.WORLD_PROFILE_FIXTURE;
 const animalFixture=!!process.env.WORLD_ANIMAL_FIXTURE;
 const pondFixture=!!process.env.WORLD_POND_FIXTURE||animalFixture;
 const draws=[],commands=[],raf=new Map();let contexts=0,fetches=0,images=0,seq=0;
@@ -21,8 +22,17 @@ class Doc extends EventTarget{
   querySelector(q){assert.equal(q,'canvas');return canvas;}
 }
 const doc=new Doc(),events=new EventTarget();
+if(profileFixture){
+  class Element extends EventTarget {
+    constructor(){super();this.ownerDocument=doc;this.style={};this.children=[];}
+    append(el){this.children.push(el);}
+    setAttribute(){}
+  }
+  doc.createElement=()=>new Element();
+  doc.body=new Element();doc.defaultView={performance};
+}
 Object.assign(globalThis,{
-  window:globalThis,document:doc,location:{search:''},innerWidth:1536,innerHeight:791,devicePixelRatio:2.5,
+  window:globalThis,document:doc,location:{search:profileFixture?'?measure=1':''},innerWidth:1536,innerHeight:791,devicePixelRatio:2.5,
   matchMedia:()=>({matches:false}),Path2D:class{constructor(path){this.path=path;}rect(){}moveTo(){}lineTo(){}closePath(){}},
   Image:class{
     width=100;height=100;
@@ -76,6 +86,12 @@ assert.equal(raf.size,1);assert(canvas.width*canvas.height<=2100000);
 const renderOne=()=>{const [id,fn]=raf.entries().next().value;raf.delete(id);fn(performance.now()+16);assert.equal(raf.size,1);};
 canvas.onpointermove({clientX:770,clientY:400,isTrusted:true});renderOne();
 assert.equal(canvas.dataset.boot,'ready');assert('ready' in canvas.dataset);
+if(profileFixture){
+ const row=world.lifecycleProfile().records.at(-1);
+ assert.equal(row.status,'ready');assert.equal(row.kind,'startup');assert.equal(row.frame,1);
+ assert.equal(row.imageDecodeStarts,images);assert.equal(row.imageDecodeCompletions,images);
+ assert(row.visibilityHandlerMs<=row.runtimeStartMs&&row.runtimeStartMs<=row.rafStartMs&&row.rafStartMs<=row.renderStartMs&&row.renderStartMs<=row.drawCompletedMs&&row.drawCompletedMs<=row.readyMs);
+}else assert.equal(world.lifecycleProfile,undefined);
 canvas.onpointermove({clientX:800,clientY:422,isTrusted:true});renderOne();
 assert(draws.some(x=>x[0]?.url==='player-headings.webp'&&x.length===9));
 if(process.env.WORLD_SLOT_FIXTURE||pondFixture){
@@ -116,4 +132,24 @@ if(animalFixture)assert.deepEqual(world.animalState(),animalBefore);
 doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
 assert(!world.parked);assert(world.backingPixels>1&&world.backingPixels<=2100000);
 assert.equal(raf.size,1);assert(!('ready' in canvas.dataset));renderOne();assert('ready' in canvas.dataset);assert.equal(world.frames,before.frames+1);assert.equal(world.moves,before.moves);assert.equal(contexts,1);
+if(profileFixture){
+  let report=world.lifecycleProfile(),row=report.records.at(-1);
+  assert.equal(row.status,'ready');assert.equal(row.kind,'return');assert.equal(row.frame,before.frames+1);
+  assert.equal(row.imageDecodeStarts,0);assert.equal(row.resizeChanges,1);
+  assert(row.visibilityHandlerMs<=row.runtimeStartMs&&row.runtimeStartMs<=row.rafStartMs&&row.rafStartMs<=row.renderStartMs&&row.renderStartMs<=row.drawCompletedMs&&row.drawCompletedMs<=row.readyMs);
+  const generation=row.generation;
+  doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));
+  doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(world.lifecycleProfile().pending.generation,generation+1);
+  doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));
+  report=world.lifecycleProfile();assert.equal(report.records.at(-1).status,'hidden');assert.equal(report.records.at(-1).drawCompletedMs,null);assert.equal(raf.size,0);
+  doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));assert.equal(world.lifecycleProfile().pending.generation,generation+2);
+  renderOne();row=world.lifecycleProfile().records.at(-1);assert.equal(row.generation,generation+2);assert.equal(row.status,'ready');
+  doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));
+  doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
+  canvas.dispatchEvent(new Event('contextlost'));assert.equal(world.lifecycleProfile().records.at(-1).status,'context-lost');assert.equal(world.lifecycleProfile().pending,null);assert.equal(raf.size,0);
+  canvas.dispatchEvent(new Event('contextrestored'));renderOne();assert('ready' in canvas.dataset);
+  assert.equal(world.lifecycleProfile().records.at(-1).status,'context-lost','Old canceled generation must never be overwritten by context restored draw');
+  console.log('Actual entry fixture: visibility generations, successful draw, decode and resize counts, hidden/context cancellation PASS');
+}
 console.log('Actual entry mock: hidden boot defers all assets, one context/RAF, atlas draw, releases/restores backing, retains state. PASS');

@@ -1,0 +1,13 @@
+{
+  "base": "e236d8910f7add1a567873c7519e1761fbb806e1",
+  "baseTree": "919496a976ed0d452bb9043b027eff63c7d886e6",
+  "gitBlobs": {
+    "labs/world/world.js": "94a58c03dc9df5f3e5756022a649949b1a0399a4",
+    "labs/world/performance-profile.js": "9597b12c534d5a495717fca5eae807c913e32848",
+    "tests/world-entry-lifecycle.mjs": "7a2c126dff4740bfd92046c2078272e981974db9",
+    "tests/world-lifecycle-attribution.mjs": "51a8b2559e741c2595318b65acad8c61d5971533",
+    "tools/world_lifecycle_attribution.mjs": "997a3fc901eb2f56e549d791140304ef7770af90",
+    "tools/world_ten_tabs.mjs": "885cafcba419e3e253c36456cf760d2da760a03d",
+    "tools/world_stage_sixpm_telemetry.py": "78cefb43bf9261ca0d8afd90e51ef3413011bf0c"
+  }
+}
