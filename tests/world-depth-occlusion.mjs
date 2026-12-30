@@ -71,3 +71,21 @@ for(let y=0;y<fimg.height;y++)for(let x=0;x<fimg.width;x++){
  assert.equal(fimg.data[(y*fimg.width+x)*4+3],Math.round(255*(1-[0,.20,.43,.62][objectLevel(o)])*(1-r/255)));
 }
 console.log("Fractional scanline mask matches independent sample formula at every pixel PASS");
+// A roll pose is composed of multiple vector components. The alpha-only
+// mask must not source-in each tire, glow and body independently.
+let multiCount=0;
+const multiCalls=[];
+const multiCanvas=()=>{multiCount++;const id=multiCount,g={
+ save(){},restore(){},resetTransform(){},setTransform(){},
+ createImageData(w,h){return {width:w,height:h,data:new Uint8ClampedArray(w*h*4)}},
+ putImageData(){multiCalls.push([id,"mask"]);},clearRect(){multiCalls.push([id,"clear"]);},
+ drawImage(...a){multiCalls.push([id,"draw",...a]);}
+};return {width:1,height:1,getContext:()=>g};};
+const multi=createDepthPainter(prepared,multiCanvas);
+assert(multi.draw(ctx,[150,160],view,g=>{g.drawImage("wheel");g.drawImage("body");},true));
+assert.equal(multiCount,2);
+assert.deepEqual(multiCalls.filter(a=>a[0]===2&&a[1]==='draw').map(a=>a[2]),['wheel','body']);
+assert.equal(multiCalls.filter(a=>a[0]===1&&a[1]==='draw').length,1);
+assert(multi.snapshot().avatarScratchPixels<65536);
+multi.release();assert.equal(multi.snapshot().avatarScratchPixels,0);
+console.log("Optional alpha stencil composes multi-part avatar once, releases both small scratches: PASS");

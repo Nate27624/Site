@@ -15,6 +15,7 @@ import { petalPose, pondPetalPose } from "../../src/rooms/pond/petal-motion.js";
 import { frontGap } from "../../src/engine/core/scene-space.js";
 import { createSceneGeometry } from "../../src/engine/scene/placement-data.js";
 import { createPlayerHeading, drawHeading, playerBounds } from "./player-atlas.js";
+import {createWorldDrive,driveDamage,createFloorClip,paintDriveShadow,paintDriveAvatar,avatarMaskOverlap} from "./player-drive.js";
 import {paintCitadelAtlas,paintWindmillAtlas,windmillMotionBounds} from "./exterior-atlas.js";
 import {paintScopeAtlas,scopeMotionBounds} from "./telescope-atlas.js";
 import {createOrreryController,paintOrreryAtlas,orreryPlanetHit,orreryMotionBounds} from "./orrery-atlas.js";
@@ -257,6 +258,9 @@ if(media)stats.mediaState=media.snapshot;
 const printer=printerMask?createWorldPrinter(ctx,map,await printerMask,reducedMotion,{fixed}):null;
 if(printer)stats.printerState=printer.snapshot;
 const heading = createPlayerHeading();
+const drive=createWorldDrive(map),driveFloorClip=createFloorClip(drive.surfaces);
+const playerDriveEnabled=!!sprites.seated&&!params.has("no-player-drive");
+let priorDriveShadow=null;
 const desk=map.desk?createDeskMotion():null,deskHit=deskMask?await deskMask:null;
 let deskPose=null,priorDeskPose=null,deskButton=null,priorDeskActive=false,lastDeskTravel=-100;
 const sitDesk=(point,anchor=point)=>{
@@ -593,6 +597,9 @@ function render(t, dt) {
   const visiblePlayer=deskPose?.point??sipPose?.point??petPose?.point??player;
   if(deskPose||sipPose||petPose||menuOpen||!player||legacyFlight)depthPainter?.reset();
   stats.depth = visiblePlayer ? behind(visiblePlayer) : "front";
+  const drivePose=drive.update(playerDriveEnabled&&!deskPose&&!sipPose&&!petPose&&!menuOpen&&!legacyFlight?player:null,t,unit,!reducedMotion.matches);
+  const driveShadow=drivePose?.shadow??null;
+  stats.drive=drivePose;stats.playerLocator=null;
   const hand=petGeometry(petPose,map.boxes.cat,reducedMotion.matches);
   if(animals){
     const next=animals.update(t);
@@ -642,6 +649,7 @@ function render(t, dt) {
       ...[previousPet?.seatPoint,petPose?.seatPoint].filter(Boolean).map(([x,y])=>[x-34,y-25,68,42]),
       ...[priorFlightDirty,flightDirty,priorAnimalFlight,animalFlight].filter(Boolean),
       ...(hand||previousPet?.kind==="petting"?[[395,337,118,98]]:[]),
+      ...[driveDamage(priorDriveShadow),driveDamage(driveShadow)].filter(Boolean),
       ...[previous, player, previousPet?.point, petPose?.point]
         .filter(Boolean)
         .map(playerBounds),
@@ -653,6 +661,7 @@ function render(t, dt) {
     ctx.clip();
   }
   ctx.setTransform(sx * unit, 0, 0, sy * unit, sx * left, sy * top);
+  let avatarMasked=false;
   const drawPlayer=()=>{
     if(!visiblePlayer||menuOpen)return;
     if(deskPose){
@@ -667,14 +676,35 @@ function render(t, dt) {
       ctx.restore();
     }else if(legacyFlight)ctx.drawImage(sprites.player, player[0] - 17, player[1] - 36, 38, 44.667);
     else {
-      const paint=g=>drawHeading(g,sprites.headings,player,heading.angle,t,!reducedMotion.matches);
-      if(depthPainter?.draw(ctx,player,{scaleX:sx*unit,scaleY:sy*unit,offsetX:sx*left,offsetY:sy*top,unit,skipDesk:desk?.active,skipBag:bagScale.some(v=>v!==1)},paint))stats.draws++;
+      if(driveShadow)paintDriveShadow(ctx,driveShadow,driveFloorClip);
+      const paint=g=>paintDriveAvatar(g,sprites,player,heading.angle,t,!reducedMotion.matches,drivePose);
+      if(depthPainter?.draw(ctx,player,{scaleX:sx*unit,scaleY:sy*unit,offsetX:sx*left,offsetY:sy*top,unit,skipDesk:desk?.active,skipBag:bagScale.some(v=>v!==1)},paint,drivePose?.extension>.001)){avatarMasked=true;stats.draws++;}
       else paint(ctx);
     }
     stats.draws++;
   };
   const avatar = (band) => {
     if(!deskPose?.occlude&&!sipPose&&!catLayer&&!bagLayer&&stats.depth===band)drawPlayer();
+  };
+  // Existing painter bands keep original art on top. Restore the native
+  // dim avatar locator after these particular object bands, not after rails.
+  // This is a bounded fallback until independent native alpha data qualifies.
+  const avatarLocator=(band)=>{
+    if(!drivePose||avatarMasked||stats.depth!==band)return;
+    const id=band==="tree"?"blossom-tree":band==="sofa"?"sofa":band==="table"?"coffee-table":null;
+    if(!id)return;
+    // Use the already-loaded authentic binary art hit mask for sofa/table.
+    // Tree alpha is dynamic: only use its registered trunk contact; do not
+    // guess overlap from the entire canopy box.
+    if(id==="blossom-tree"?!drive.onTreeFoot(player):!avatarMaskOverlap(nativeMediaMasks?.[id],map.mediaMasks?.[id],player))return;
+    const box=id==="blossom-tree"?tree:map.boxes[id];
+    const group=depthGroups.find(g=>g.ids[0]===id);
+    if(!box||!group)return;
+    const gap=frontGap(box,group.front,...player);
+    if(gap<=0)return;
+    stats.playerLocator=id;
+    ctx.save();ctx.globalAlpha=1-.62*Math.min(1,gap*unit/8);
+    paintDriveAvatar(ctx,sprites,player,heading.angle,t,!reducedMotion.matches,drivePose);ctx.restore();stats.draws++;
   };
   stats.plateSourcePixels=0;stats.plateFullPixels=0;stats.plateDraws=0;stats.skippedPureEffects=0;stats.cacheDraws=0;stats.cacheSourcePixels=0;stats.sparsePlates=0;
   const cropped=dirtyWorld&&!params.has("no-crop");
@@ -793,14 +823,17 @@ function render(t, dt) {
   paintBand("base");
   avatar("tree");
   paintTree(t);
+  avatarLocator("tree");
   paintBand("pond");
   waterfall(t);
   paintBand("house");
   lantern(t);
   avatar("sofa");
   paintBand("sofa");
+  avatarLocator("sofa");
   avatar("table");
   paintBand("table");
+  avatarLocator("table");
   pondPetals(t);
   avatar("rails");
   paintBand("rails");
@@ -812,6 +845,7 @@ function render(t, dt) {
   if(cacheTouched)stats.cachedPlates=viewportPlates.snapshot();
   priorPetalFrame=petalFrame;
   previous = player;
+  priorDriveShadow=driveShadow;
   previousPet=petPose?{point:petPose.point,kind:petPose.kind,seatPoint:petPose.seatPoint,wii:!!petPose.wii}:null;
   priorCity=cityTime;priorWind=windTime;priorScope=scopeTime;priorScopeAge=scopeAge;prevBag=bagScale;previousClock=wallTime;prevStools=stoolValues;
   previousKitchen=kitchenState;
@@ -870,6 +904,7 @@ function start() {
     viewportPlates.reset();
     stats.cachedPlates = viewportPlates.snapshot();
     depthPainter?.release();
+    drive.reset();priorDriveShadow=null;
     if (canvas.width !== 1) canvas.width = 1;
     if (canvas.height !== 1) canvas.height = 1;
     layoutKey = null;
@@ -907,6 +942,7 @@ canvas.addEventListener("contextrestored", start);
 if (fixed)
   stats.pose = (point, t = 0, angle = -Math.PI*.75) => {
     player = point;
+    drive.reset();
     heading.set(angle);
     full = true;
     render(t, 0);

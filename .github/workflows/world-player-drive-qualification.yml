@@ -1,0 +1,183 @@
+name: World player drive qualification
+on:
+  push:
+    branches: [performance/windows-feedback-wheel-dec30, performance/windows-feedback-dec30]
+    paths:
+      - 'labs/world/**'
+      - 'src/player/**'
+      - 'src/engine/scene/**'
+      - 'tools/world_player_drive_replay.py'
+      - 'tools/world_candidate_pose_gate.py'
+      - '.github/workflows/world-player-drive-qualification.yml'
+  workflow_dispatch:
+    inputs:
+      tab_profile:
+        description: Hosted ten-tab duration (long-warm for promotion)
+        type: choice
+        options: [short, long-warm]
+        default: short
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Rebuild only runtime against exact frozen art
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/artifacts/18246691715/zip" > _prior.zip
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          npm run lint
+          npm run test:unit
+          python tools/world_feedback_stage.py _prior.zip _drive
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-wheel-stage
+          path: _drive/
+          if-no-files-found: error
+  visual:
+    needs: stage
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-wheel-stage
+          path: _drive
+      - name: Reproduce staged visual and interaction motion
+        run: |
+          set -eo pipefail
+          mkdir -p _drive-results
+          cp _drive/provenance.json _drive-results/
+          python - <<'PYTHON'
+          import json,sys
+          from pathlib import Path
+          sys.path.insert(0,'tools')
+          from world_noon_stage import verify_stage
+          p=Path('_drive');v=json.loads((p/'provenance.json').read_text())
+          verify_stage(p/'baseline',v['baselineManifest'])
+          verify_stage(p/'candidate',v['candidateManifest'])
+          PYTHON
+          python -m pip install -r requirements-dev.txt
+          if [ "${{ runner.os }}" = Linux ]; then
+            python -m playwright install --with-deps chrome
+          else
+            python -m playwright install chrome
+          fi
+          # The default pose gate compares art without the intentional wheel
+          # changes; the dedicated replay must independently pass with wheels ON.
+          python tools/world_candidate_pose_gate.py _drive/baseline/stage _drive/candidate/stage _drive-results/pose-control.json --candidate-no-player-drive > _drive-results/pose-control.log 2>&1 || echo 'failed' > _drive-results/pose.failed
+          python tools/world_player_drive_replay.py _drive/candidate/stage _drive-results/wheel-replay.json > _drive-results/wheel-replay.log 2>&1 || echo 'failed' > _drive-results/replay.failed
+          test ! -e _drive-results/pose.failed
+          test ! -e _drive-results/replay.failed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wheel-visual-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _drive-results/
+          if-no-files-found: warn
+  pacing:
+    needs: stage
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-wheel-stage
+          path: _drive
+      - name: Matched real headed ten-tab presentation gate (drive on vs same build off)
+        env:
+          REALM_TEN_TAB_PROFILE: ${{ inputs.tab_profile || 'short' }}
+        run: |
+          set -eo pipefail
+          mkdir -p _drive-timing
+          cp _drive/provenance.json _drive-timing/
+          python - <<'PYTHON'
+          import json,sys
+          from pathlib import Path
+          sys.path.insert(0,'tools')
+          from world_noon_stage import verify_stage
+          p=Path('_drive');v=json.loads((p/'provenance.json').read_text())
+          verify_stage(p/'baseline',v['baselineManifest'])
+          verify_stage(p/'candidate',v['candidateManifest'])
+          PYTHON
+          python -m pip install -r requirements-dev.txt
+          if [ "${{ runner.os }}" = Linux ]; then
+            python -m playwright install --with-deps chrome
+          else
+            python -m playwright install chrome
+          fi
+          python -m http.server 8765 --bind 127.0.0.1 --directory _drive/candidate/stage > _drive-timing/server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          python - <<'PYTHON'
+          import time,urllib.request
+          for _ in range(60):
+              try:
+                  urllib.request.urlopen('http://127.0.0.1:8765/test/',timeout=2).close()
+                  break
+              except Exception:time.sleep(.25)
+          else:raise RuntimeError('Server not ready')
+          PYTHON
+          for label in control-1 drive-1 drive-2 control-2; do
+            mkdir -p "_drive-timing/$label"
+            url="http://127.0.0.1:8765/test/"
+            if [[ "$label" == control-* ]]; then url="$url?no-player-drive"; fi
+            if [ "${{ runner.os }}" = Linux ]; then
+              REALM_CHROME_PATH="$(command -v google-chrome)" LAB_NO_SANDBOX=1 REALM_PRESENTATION_TRACE=1 xvfb-run -a node tools/world_ten_tabs.mjs "$url" "_drive-timing/$label/ten-tabs.json" > "_drive-timing/$label/browser.log" 2>&1 || true
+            else
+              REALM_PRESENTATION_TRACE=1 node tools/world_ten_tabs.mjs "$url" "_drive-timing/$label/ten-tabs.json" > "_drive-timing/$label/browser.log" 2>&1 || true
+            fi
+            python tools/world_presented_gate.py "_drive-timing/$label/ten-tabs.json" "_drive-timing/$label/presentation.json" --profile "$REALM_TEN_TAB_PROFILE" > "_drive-timing/$label/gate.log" 2>&1 || true
+          done
+          # Missing traces, structural/tab errors, input coverage and absolute
+          # candidate frame tails fail this final gate, regardless of mean FPS.
+          python tools/world_require_presented.py _drive-timing _drive-timing/strict-drive-gate.json --candidate drive --baseline control --trials 2 --profile "$REALM_TEN_TAB_PROFILE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wheel-timing-${{ matrix.os }}-${{ github.run_attempt }}
+          path: _drive-timing/
+          if-no-files-found: warn

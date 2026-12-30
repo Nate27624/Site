@@ -1,7 +1,7 @@
 // Canonical authored placement for independent foundation images. Room-local
 // visuals supply their own boxes through the visual registry. Neither a CSS
 // selector nor a renderer backend owns the authored stacking relationship.
-const BASE_BOXES=Object.freeze({
+export const BASE_BOXES=Object.freeze({
  kitchen:[27,0,523,424],sofa:[315,326,361,139],rug:[312,426,356,121],
  'coffee-table':[425,405,158,114],workstation:[861,333,273,111],
  'desk-monitors':[907,301,177,66],'desk-chair':[957,377,73,92],
