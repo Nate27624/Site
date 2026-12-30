@@ -1,0 +1,127 @@
+name: Isolated native ten-tab return attribution (diagnostic)
+on:
+  push:
+    branches: [performance/tab-return-attribution-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/tab-return-attribution-dec30'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact reviewed source and run lint and unit gates
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          p=json.loads(Path("tools/world_tab_return_sources.json").read_text())
+          git=lambda *args:subprocess.check_output(["git",*args],text=True).strip()
+          assert git("rev-parse","HEAD^")==p["base"]
+          assert set(git("diff","--name-only",p["base"],"HEAD").splitlines())==set(p["gitBlobs"])|{"tools/world_tab_return_sources.json",".github/workflows/world-tab-return-attribution.yml"}
+          for name,sha in p["gitBlobs"].items():
+              assert git("hash-object",name)==sha,(name,sha)
+          PY
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          npm run lint
+          npm run test:unit
+      - name: Rebuild frozen exact d87 stage with opt-in telemetry only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18261537790/zip" > _d87.zip
+          python tools/world_stage_lifecycle_telemetry.py build _d87.zip _telemetry_stage "$GITHUB_SHA"
+          python tools/world_stage_lifecycle_telemetry.py verify _telemetry_stage "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-tab-return-stage-${{ github.run_attempt }}
+          path: _telemetry_stage/
+          if-no-files-found: error
+  native:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/tab-return-attribution-dec30'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            viewport: '1536,791,2.5'
+            label: windows-desktop
+          - os: macos-latest
+            viewport: '709,775,2'
+            label: mac-compact
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-tab-return-stage-${{ github.run_attempt }}
+          path: _telemetry_stage
+      - name: Headed native Chrome ten tabs, park 120s, 18 true returns
+        shell: bash
+        env:
+          REALM_VIEWPORT: ${{ matrix.viewport }}
+          REALM_TEN_TAB_PROFILE: long-warm
+          REALM_PRESENTATION_TRACE: '1'
+          REALM_LIFECYCLE_ATTRIBUTION: '1'
+        run: |
+          set -eo pipefail
+          mkdir _return
+          python tools/world_stage_lifecycle_telemetry.py verify _telemetry_stage "$GITHUB_SHA"
+          cp _telemetry_stage/provenance.json _return/provenance.json
+          python -m http.server 8765 --bind 127.0.0.1 --directory _telemetry_stage/stage >_return/server.log 2>&1 &
+          server_pid=$!
+          trap 'kill $server_pid || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8765/test/ > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/test/ >/dev/null
+          set +e
+          node tools/world_ten_tabs.mjs 'http://127.0.0.1:8765/test/?measure=1' _return/ten-tabs.json >_return/browser.log 2>&1
+          browser_code=$?
+          echo "$browser_code" > _return/browser.exit
+          if [ "$browser_code" = 0 ]; then
+            python tools/world_presented_gate.py _return/ten-tabs.json _return/presentation.json --profile long-warm >_return/gate.log 2>&1
+            echo "$?" > _return/gate.exit
+          fi
+          set -e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tab-return-${{ matrix.label }}-${{ github.run_attempt }}
+          path: _return/
+          if-no-files-found: warn
+      - name: Preserve diagnostic and strict presentation failures
+        if: always()
+        shell: bash
+        run: |
+          set -e
+          test "$(cat _return/browser.exit)" = 0
+          test "$(cat _return/gate.exit)" = 0

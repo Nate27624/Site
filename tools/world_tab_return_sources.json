@@ -1,0 +1,12 @@
+{
+  "base": "d87c41c2153c4cc8d6d5944eee2d387bb16f3577",
+  "gitBlobs": {
+    "labs/world/world.js": "a4ae4967bc15ac3cf22148ae65609b61cb76a2cc",
+    "labs/world/performance-profile.js": "9597b12c534d5a495717fca5eae807c913e32848",
+    "tools/world_ten_tabs.mjs": "885cafcba419e3e253c36456cf760d2da760a03d",
+    "tools/world_lifecycle_attribution.mjs": "997a3fc901eb2f56e549d791140304ef7770af90",
+    "tests/world-entry-lifecycle.mjs": "7a2c126dff4740bfd92046c2078272e981974db9",
+    "tests/world-lifecycle-attribution.mjs": "51a8b2559e741c2595318b65acad8c61d5971533",
+    "tools/world_stage_lifecycle_telemetry.py": "93039c82b373dae92be63c387bc82604541a4b22"
+  }
+}

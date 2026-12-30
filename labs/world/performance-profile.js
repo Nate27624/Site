@@ -37,10 +37,95 @@ export function createFrameProfile({ now = () => performance.now(), hidden = fal
   const gaps = series(capacity), work = series(capacity), resumes = series(64);
   const stageSeries={queue:series(capacity),render:series(capacity),cacheBuild:series(capacity)};
   const tails=[],interactions=[],pending=new Map(),awaitingOpenFrame=new Map();
+  // Only live during a visible transition while this opt-in profiler records.
+  // Raw values share the document performance.now clock; never infer scanout.
+  const lifecycleRecords=[];
+  let activeResume=null,resumeGeneration=0,lifecycleCount=0,imageDecodesInFlight=0;
+  let hiddenAtMs=null,lastSuccessfulReadyMs=null,lastReadyFrame=null;
+  const lifecycleLimit=64;
+  function finishLifecycle(status,at=now()) {
+    if(!activeResume)return;
+    const row=activeResume;activeResume=null;
+    row.status=status;
+    row.finishedMs=at;
+    lifecycleCount++;
+    if(lifecycleRecords.length===lifecycleLimit)lifecycleRecords.shift();
+    lifecycleRecords.push(row);
+  }
+  function beginLifecycle(at) {
+    if(!recording)return;
+    activeResume={generation:++resumeGeneration,kind:firstRenderMs===null?"startup":"return",
+      visibilityHandlerMs:at,status:"pending",runtimeStartMs:null,rafStartMs:null,
+      hiddenAtMs,parkedVisibilityDurationMs:hiddenAtMs===null?null:Math.max(0,at-hiddenAtMs),
+      previousSuccessfulReadyMs:lastSuccessfulReadyMs,previousReadyFrame:lastReadyFrame,
+      renderStartMs:null,drawCompletedMs:null,readyMs:null,frame:null,
+      resizeAttempts:0,resizeChanges:0,resizeFirstStartMs:null,resizeLastEndMs:null,resizeTotalMs:0,
+      imageDecodeInFlightAtVisibility:imageDecodesInFlight,imageDecodeStarts:0,imageDecodeCompletions:0,
+      imageDecodeFailures:0,imageDecodeCompletedInclusiveMs:0,cacheBuildAttempts:0,cacheBuildInclusiveMs:0};
+  }
+  function resumeMark(name,at) {
+    if(!activeResume||activeResume[name]!==null||!["runtimeStartMs","rafStartMs"].includes(name))return;
+    activeResume[name]=at??now();
+  }
+  function resumeResizeStart() {
+    if(!activeResume)return null;
+    const at=now();
+    activeResume.resizeAttempts++;
+    if(activeResume.resizeFirstStartMs===null)activeResume.resizeFirstStartMs=at;
+    return {generation:activeResume.generation,at};
+  }
+  function resumeResizeEnd(token,changed) {
+    if(!token||activeResume?.generation!==token.generation)return;
+    const at=now();
+    if(changed)activeResume.resizeChanges++;
+    activeResume.resizeTotalMs+=Math.max(0,at-token.at);
+    activeResume.resizeLastEndMs=at;
+  }
+  function imageDecodeStart() {
+    imageDecodesInFlight++;
+    if(activeResume)activeResume.imageDecodeStarts++;
+    return now();
+  }
+  function imageDecodeEnd(at,failed=false) {
+    if(!Number.isFinite(at))return;
+    imageDecodesInFlight=Math.max(0,imageDecodesInFlight-1);
+    if(activeResume){
+      activeResume.imageDecodeCompletions++;
+      if(failed)activeResume.imageDecodeFailures++;
+      activeResume.imageDecodeCompletedInclusiveMs+=Math.max(0,now()-at);
+    }
+  }
+  function resumePaintStart() {
+    if(!activeResume||activeResume.renderStartMs!==null)return null;
+    activeResume.renderStartMs=now();
+    return activeResume.generation;
+  }
+  function resumePaintEnd(generation) {
+    if(generation===null||generation===undefined||activeResume?.generation!==generation)return;
+    activeResume.drawCompletedMs=now();
+  }
+  function resumeReady(generation,frame) {
+    if(suspended)return;
+    if(generation!==null&&generation!==undefined&&activeResume?.generation!==generation)return;
+    if(activeResume&&(activeResume.generation!==generation||activeResume.drawCompletedMs===null))return;
+    const at=now();
+    lastSuccessfulReadyMs=at;lastReadyFrame=frame;
+    if(activeResume){
+      activeResume.readyMs=at;activeResume.frame=frame;
+      finishLifecycle("ready",at);
+    }
+  }
+  function lifecycleReport() {
+    return {clock:"Document performance.now() milliseconds (not host clock or display presentation).",
+      caveat:"A ready record follows successful synchronous world render; actual compositor presentation is not measured. Inclusive resize/cache/decode durations may overlap other stages and each other; only explicit Image.decode requests are counted, not browser lazy/GPU decoding.",
+      generation:resumeGeneration,totalCount:lifecycleCount,lastSuccessfulReadyMs,lastReadyFrame,hiddenAtMs,droppedOldest:lifecycleCount-lifecycleRecords.length,
+      records:lifecycleRecords.map(row=>({...row})),pending:activeResume?{...activeResume}:null};
+  }
   let priorValid=false,priorWork=0,priorQueue=null,priorRender=null,priorCache=0,priorAttempts=0,cacheMs=0,cacheAttempts=0;
   const push=(a,v)=>{if(a.length===128)a.shift();a.push(v)};
   function beginFrame(){cacheMs=cacheAttempts=0}
-  function cacheBuild(ms){if(recording&&!suspended&&Number.isFinite(ms)&&ms>=0){cacheMs+=ms;cacheAttempts++}}
+  function cacheBuild(ms){if(recording&&!suspended&&Number.isFinite(ms)&&ms>=0){cacheMs+=ms;cacheAttempts++;
+    if(activeResume){activeResume.cacheBuildAttempts++;activeResume.cacheBuildInclusiveMs+=ms;}}}
   function openRequest(name,inputTimestamp,mode){
     if(!recording||suspended||!['dailyDive','mailbox'].includes(name))return;
     const at=now();
@@ -55,6 +140,7 @@ export function createFrameProfile({ now = () => performance.now(), hidden = fal
   const startup = {};
   const moduleStart = now();
   startup.moduleStartMs = round(moduleStart);
+  hiddenAtMs=hidden?moduleStart:null;
   let recording = true, since = moduleStart, last = null, visible = hidden ? null : moduleStart,
     visibleTotal = 0, firstVisible = visible, awaitingRender = visible, suspended = hidden,
     callbackCount = 0, visibilityChanges = 0, firstRenderMs = null;
@@ -67,11 +153,13 @@ export function createFrameProfile({ now = () => performance.now(), hidden = fal
     suspended = isHidden;
     visibilityChanges++;
     last = null;clearTransient();
-    if (isHidden) { stopVisible(at); awaitingRender = null; }
+    if (isHidden) { hiddenAtMs=at;stopVisible(at); awaitingRender = null; finishLifecycle("hidden",at); }
     else {
       if (firstVisible === null) firstVisible = at;
       awaitingRender = at;
       if (recording) visible = at;
+      beginLifecycle(at);
+      hiddenAtMs=null;
     }
   }
   function mark(name, at = now()) {
@@ -107,6 +195,7 @@ export function createFrameProfile({ now = () => performance.now(), hidden = fal
   function pause(at = now()) {
     if (!recording) return;
     recording = false;
+    finishLifecycle("paused",at);
     stopVisible(at);
     last = null;clearTransient();
   }
@@ -118,6 +207,7 @@ export function createFrameProfile({ now = () => performance.now(), hidden = fal
   }
   function reset(at = now()) {
     gaps.reset(); work.reset(); resumes.reset();
+    activeResume=null;lifecycleRecords.length=0;lifecycleCount=0;
     for(const values of Object.values(stageSeries))values.reset();tails.length=interactions.length=0;clearTransient();
     last = null; callbackCount = visibilityChanges = visibleTotal = 0;
     since = at; visible = recording && !suspended ? at : null;
@@ -139,6 +229,7 @@ export function createFrameProfile({ now = () => performance.now(), hidden = fal
         estimatedMissed60HzSlots: gapSamples.reduce((n, g) => n + Math.max(0, Math.round(g / SLOT_MS) - 1), 0) },
       frameWork: { ...summarize(workSamples), totalCount: work.count(), droppedOldest: work.count() - workSamples.length },
       returnToFirstRafRender: { ...summarize(resumeSamples), totalCount: resumes.count() },
+      lifecycle: lifecycleReport(),
       startup: { ...startup, firstVisibleMs: firstVisible === null ? null : round(firstVisible),
         firstVisibleToRafRenderMs: firstRenderMs === null || firstVisible === null ? null : round(firstRenderMs - firstVisible) },
       // Raw bounded samples in order for reproducible external calculations.
@@ -146,7 +237,10 @@ export function createFrameProfile({ now = () => performance.now(), hidden = fal
         returnToFirstRafRenderMs: resumeSamples.map(round) },
     };
   }
-  return { frame, mark, visibility, pause, resume, reset, report, beginFrame,cacheBuild,openRequest,opened,isRecording: () => recording };
+  return { frame, mark, visibility, pause, resume, reset, report, beginFrame,cacheBuild,openRequest,opened,
+    resumeMark,resumeResizeStart,resumeResizeEnd,imageDecodeStart,imageDecodeEnd,resumePaintStart,
+    resumePaintEnd,resumeReady,lifecycleReport,cancelLifecycle:status=>{if(activeResume)finishLifecycle(status)},
+    isRecording: () => recording };
 }
 
 function appendText(parent, tag, value) {
@@ -223,6 +317,7 @@ export function mountWorldProfiler({ enabled, canvas, doc = document, getWorld =
   }
   function refresh() {
     const s = snapshot(), g = s.callbackGap, w = s.frameWork, r = s.returnToFirstRafRender;
+    const lifecycleReturns=s.lifecycle.records.filter(v=>v.status==="ready"&&v.kind==="return");
     const show = value => value === null ? "—" : value;
     const timings = v => `p50 ${show(v.p50Ms)} · p95 ${show(v.p95Ms)} · p99 ${show(v.p99Ms)} · worst ${show(v.worstMs)} ms`;
     out.textContent = [
@@ -230,6 +325,7 @@ export function mountWorldProfiler({ enabled, canvas, doc = document, getWorld =
       `Gap: ${timings(g)}`, `Frame work: ${timings(w)}`,
       `Missed 60 Hz slots (estimate): ${g.estimatedMissed60HzSlots}`,
       `Return to render: ${timings(r)}`, `First visible to render: ${show(s.startup.firstVisibleToRafRenderMs)} ms`,
+      `Visibility to completed return draw: ${timings(summarize(lifecycleReturns.map(v=>v.drawCompletedMs-v.visibilityHandlerMs)))}`,
       `Samples: ${g.count} / ${g.totalCount} gaps; ${s.recordedVisibleMs} ms visible capture`,
       `Backing: ${s.context.backing.join(" × ")}; DPR ${s.context.devicePixelRatio}`,
       `Build: ${s.context.build}`,

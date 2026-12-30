@@ -138,7 +138,10 @@ const decodeImages = async () => {
   return Promise.all(Object.entries(paths).map(async ([name, url]) => {
     const image = new Image();
     image.src = url;
-    await image.decode();
+    const decodeAt=profiler?.imageDecodeStart();
+    try { await image.decode(); }
+    catch(error) { profiler?.imageDecodeEnd(decodeAt,true); throw error; }
+    profiler?.imageDecodeEnd(decodeAt);
     sprites[name] = image;
   }));
 };
@@ -180,6 +183,7 @@ const stats = (window.world = {
   backingPixels: canvas.width*canvas.height,
   pixels: [...new Set(Object.values(sprites).map(i=>i.atlas??i))].reduce((n,i)=>n+i.width*i.height,0),
 });
+if(profiler)stats.lifecycleProfile=profiler.lifecycleReport;
 if(depthPainter)stats.depthOcclusion=depthPainter.snapshot;
 const depthProbeCounters=params.has("depth-probe-profile")?{frames:0,maskedFrames:0,rollingMaskedFrames:0}:null;
 if(depthProbeCounters)stats.depthProbe=depthProbeCounters;
@@ -295,12 +299,13 @@ if(mailbox)stats.mailboxState=mailbox.snapshot;
 let layoutKey;
 function resize() {
   if (document.hidden) return false;
+  const resumeResize=profiler?.resumeResizeStart();
   const density = Math.min(devicePixelRatio,
     Math.sqrt(2100000 / Math.max(1, innerWidth * innerHeight)));
   const width = Math.max(1, Math.floor(innerWidth * density));
   const height = Math.max(1, Math.floor(innerHeight * density));
   const key = [innerWidth, innerHeight, width, height].join("/");
-  if (layoutKey === key && canvas.width === width && canvas.height === height) return false;
+  if (layoutKey === key && canvas.width === width && canvas.height === height) {profiler?.resumeResizeEnd(resumeResize,false);return false;}
   layoutKey = key;
   viewportPlates.reset();
   if (canvas.width !== width) canvas.width = width;
@@ -328,6 +333,7 @@ function resize() {
     const [x,y,w,h]=map.boxes.cat;
     Object.assign(catButton.style,{left:(left+x*unit)+"px",top:(top+y*unit)+"px",width:w*unit+"px",height:h*unit+"px"});
   }
+  profiler?.resumeResizeEnd(resumeResize,true);
   return true;
 }
 function pointer(e) {
@@ -870,21 +876,26 @@ function unready(state) {
 }
 function drawingError(error) {
   drawingFailed = true;
+  profiler?.cancelLifecycle("draw-error");
   cancelAnimationFrame(raf);
   unready("failed");
   canvas.dispatchEvent(new CustomEvent("world-failure", {detail: error}));
 }
 function present(t, dt) {
+  const resumeGeneration=profiler?.resumePaintStart();
   render(t, dt);
+  profiler?.resumePaintEnd(resumeGeneration);
   if (!document.hidden && !ctx.isContextLost?.() && canvas.dataset.boot !== "ready") {
     canvas.dataset.boot = "ready";
     canvas.dataset.ready = "";
+    profiler?.resumeReady(resumeGeneration,stats.frames);
   }
 }
 function tick(ms) {
   if (document.hidden || drawingFailed || ctx.isContextLost?.()) return;
   try {
     const profileStart=profiler ? performance.now() : 0;
+    profiler?.resumeMark("rafStartMs",profileStart);
     profiler?.beginFrame();
     const prev = clock.time, t = clock.advance(ms, false);
     const queueStart=profiler?performance.now():0;
@@ -899,6 +910,7 @@ function tick(ms) {
 }
 function start() {
   if (drawingFailed) return;
+  profiler?.resumeMark("runtimeStartMs");
   cancelAnimationFrame(raf);
   if (document.hidden) {
     if (stats.parked) return;
@@ -940,6 +952,7 @@ document.addEventListener("visibilitychange", start);
 canvas.addEventListener("contextlost", () => {
   if (drawingFailed || stats.parked) return;
   cancelAnimationFrame(raf);
+  profiler?.cancelLifecycle("context-lost");
   unready("restoring");
 });
 canvas.addEventListener("contextrestored", start);
