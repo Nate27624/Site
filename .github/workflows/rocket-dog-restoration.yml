@@ -1,0 +1,92 @@
+name: Isolated native rocket and dog restoration qualification
+on:
+  push:
+    branches: [performance/rocket-dog-restoration-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  headed-windows:
+    if: github.ref == 'refs/heads/performance/rocket-dog-restoration-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 28
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact e236 parent and reviewed blobs, native source
+        run: |
+          set -eo pipefail
+          test "$(git rev-parse HEAD^)" = e236d8910f7add1a567873c7519e1761fbb806e1
+          test "$(git rev-parse e236d8910f7add1a567873c7519e1761fbb806e1^{tree})" = 919496a976ed0d452bb9043b027eff63c7d886e6
+          test "$(git -C reference rev-parse HEAD)" = 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          python - <<'PY'
+          import json,subprocess,ast
+          from pathlib import Path
+          paths=json.loads('{"labs/world/world.js":"0476ab153aa354f01fdb48b5cdf806ad36df9bdc","labs/world/native-small-motion.js":"dddf692bc23fdb474f10e186d1d24a3fa3e0ab37","labs/world/depth-occlusion.js":"cf150280a86f8c9062dedb944bf5c098d0e9200d","labs/world/painter-slots.js":"e5547e617d4dbb8d65821251a834addc98c7b00f","tests/world-native-small-motion.mjs":"4854b08e8fe5bddbf89da93c639dc5b0f615d1f0","tests/world-dynamic-puppy-depth.mjs":"f7306dfd85efbbb5ddc760966100e3ce827c0547","tools/assemble-small-motion-assets.py":"d51592b3bd076f06c68164d9e72170a515393908","tools/build-small-motion-trial.py":"308ba76309fe3e56137d0aa76a6d53ed00aaeec8","tools/run-native-small-motion-oracle.py":"7ddfa27834d8229ba8faffc47ab9f06fc2640fc2","tools/native-small-motion-reference.mjs":"77dfeb580cef01ac927e73eabf5a275c4eb69293","tools/small-motion-runtime-gate.py":"dc5fd80644bb2430c5cbc7b3f42489b596e9e324"}')
+          git=lambda *args:subprocess.check_output(["git",*args],text=True).strip()
+          assert set(git("diff","--name-only","HEAD^","HEAD").splitlines())==set(paths)|{".github/workflows/rocket-dog-restoration.yml"}
+          for p,h in paths.items():
+              assert git("hash-object",p)==h,(p,h)
+              if p.endswith(".py"):ast.parse(Path(p).read_text())
+          PY
+      - name: Full lint/unit and exact isolated source/asset stages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          mkdir -p _results
+          npm ci --ignore-scripts 2>&1 | tee _results/install.log
+          python -m pip install -r requirements-dev.txt 2>&1 | tee _results/python.log
+          npm run lint 2>&1 | tee _results/lint.log
+          npm run test:unit 2>&1 | tee _results/unit.log
+          node tests/world-native-small-motion.mjs | tee _results/native-motion-unit.log
+          node tests/world-dynamic-puppy-depth.mjs | tee _results/dog-depth-unit.log
+          gh api "repos/${{ github.repository }}/actions/artifacts/18269481375/zip" > _frozen.zip
+          gh api "repos/${{ github.repository }}/actions/artifacts/18284516720/zip" > _capture.zip
+          python tools/build-small-motion-trial.py _frozen.zip _capture.zip _stage 2>&1 | tee _results/stage.log
+          cp _stage/provenance.json _results/
+          python -m playwright install chrome 2>&1 | tee _results/chrome.log
+      - name: Native callback oracle and isolated actual Chrome feature/performance gates
+        run: |
+          set +e
+          python -u tools/run-native-small-motion-oracle.py reference _results/source-oracle --captured _stage/capture/puppy > _results/oracle.log 2>&1
+          oracle=$?
+          # Diagnostic runtime evidence is useful even if a native source
+          # control fails; neither a red oracle nor red candidate can qualify.
+          python -u tools/small-motion-runtime-gate.py _stage _results/runtime/report.json > _results/runtime.log 2>&1
+          runtime=$?
+          set -e
+          ORACLE_RC="$oracle" RUNTIME_RC="$runtime" python - <<'PY'
+          import json,os
+          from pathlib import Path
+          result={}
+          for name,key,p in (("oracle","ORACLE_RC","source-oracle/source-oracle.json"),("runtime","RUNTIME_RC","runtime/report.json")):
+              file=Path("_results")/p
+              raw=json.loads(file.read_text()) if file.is_file() else {}
+              result[name]={"exitCode":int(os.environ[key]),"reportPresent":file.is_file(),"pass":int(os.environ[key])==0 and raw.get("pass")is True,"errors":raw.get("errors",[])}
+          result["strictPass"]=all(x["pass"]for x in result.values())
+          Path("_results/strict-result.json").write_text(json.dumps(result,indent=2))
+          assert result["strictPass"],result
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rocket-dog-restoration-evidence-${{ github.run_attempt }}
+          path: _results/
+          if-no-files-found: warn
