@@ -1,0 +1,50 @@
+name: Isolated Daily Dive font diagnostic
+on:
+  push:
+    branches: [performance/daily-dive-font-diagnostic-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  headed-windows:
+    if: github.ref == 'refs/heads/performance/daily-dive-font-diagnostic-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact parent and test-only change
+        run: |
+          python - <<'PY'
+          import subprocess,ast,pathlib
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="e236d8910f7add1a567873c7519e1761fbb806e1"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="919496a976ed0d452bb9043b027eff63c7d886e6"
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())=={"tools/world_daily_dive_font_gate.py",".github/workflows/daily-dive-font-diagnostic.yml"}
+          ast.parse(pathlib.Path("tools/world_daily_dive_font_gate.py").read_text())
+          PY
+      - name: Obtain immutable e236 stage and run actual headed Chrome
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18269481375/zip" > _candidate.zip
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chrome
+          mkdir -p _evidence
+          python -u tools/world_daily_dive_font_gate.py _candidate.zip _evidence/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: daily-dive-font-diagnostic-evidence-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
