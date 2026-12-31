@@ -13,20 +13,24 @@ ASSET_COMMIT="b39f8e1c21d21bca3db5b8c06eabf4f71b694f95"
 DENSITY_SOURCE="5a441f0e6f92ce7d84b6f587113cc1ebac97d7b4"
 RESIZE_BASE_SOURCE="d16867b2707beab913d83bbf9ff24cbac778bcfc"
 RESIZE_SOURCE_BLOBS={"labs/world/native-preview-layout.js":"21de74c383d859413cbeb054be1f095c84a0cbf9","labs/world/pixi-native-entry-density.js":"52a2b91c3b08e49c88dae5ca86302fd10f71647b"}
+BODY_WIDTH_BASE_SOURCE="151d0777af48900fdbd9da5598416b661f45cd40"
+BODY_WIDTH_SOURCE_BLOB="228e05ae583a2e62eccde7a8e293840665b23fd7"
+BODY_WIDTH_REFERENCE_ARTIFACT=18304591455 # comparison only, not an input
+BODY_WIDTH_REFERENCE_MANIFEST="c617e214fa5ac79cc95b0540843b167153288aa547ed5e9553ef95f3d561a785"
 STABLE_REFERENCE_ARTIFACT=18304220781 # comparison only, not an input
 STABLE_REFERENCE_MANIFEST="571d40a2704e2c68d9a1499be98137767eafd74d1cb72a1968d305d5425f2036"
 ART_MANIFEST_SHA="06ad0cc50f658e669d1b8409e35ce877fb8ad4def8c63d23e0ea7957af2ed52a"
 REFERENCE_ARTIFACT=18303273487 # provenance comparison only; never downloaded
 REFERENCE_MANIFEST="89d0bab5e4759f5380a30af96be97521b536cc2dd94c3cabd6580e6910b7c153"
-SUBSET_MANIFEST="c0317900366588fd2dd7832d41b3e6eaf4a99f5f8ed736cc5c207a5d3737a281"
+SUBSET_MANIFEST="ba646c63732862e0c9ddcd62c29b1089acd27232c01ebde5947217eec0a59550"
 SUBSET_COUNT=24
-SUBSET_BYTES=5950646
+SUBSET_BYTES=5950624
 STABLE_SOURCE="624f6cc383329803bc68ebc2dcb9816ef1cfc731"
 STABLE_HTML="labs/world/pixi-native-density-stable.html"
 STABLE_HTML_BLOB="141f7e9c3026f1a3ec3e02030d4ed1fdde4b28fd"
 STABLE_HTML_SHA="ee8d83435b09c6790014a3b0e474093b9027dfd41335e33504ea0f6f1286e0a5"
-STABLE_SUBSET_MANIFEST="c617e214fa5ac79cc95b0540843b167153288aa547ed5e9553ef95f3d561a785"
-STABLE_SUBSET_BYTES=5951285
+STABLE_SUBSET_MANIFEST="40e3e6d50122e115960a6eb6fd75003aa514288f871c3c3a35b62f3bc1489c68"
+STABLE_SUBSET_BYTES=5951263
 STRICT_SOURCE='correctnessOnly=fixture&&qs.get("correctnessOnly")==="1"'
 SOURCE_BLOBS={
     "labs/world/art/frozen-c75/manifest.json": "64e488195b74b74f6cf838e526b23c6c51830e68",
@@ -42,7 +46,7 @@ SOURCE_BLOBS={
     "labs/world/native-preview-layout.js": "21de74c383d859413cbeb054be1f095c84a0cbf9",
     "labs/world/painter-slots.js": "e5547e617d4dbb8d65821251a834addc98c7b00f",
     "labs/world/pixi-native-density.html": "6f9e765ff004a51564a057dadb8c75cd91a93979",
-    "labs/world/pixi-native-entry-density.js": "52a2b91c3b08e49c88dae5ca86302fd10f71647b",
+    "labs/world/pixi-native-entry-density.js": "228e05ae583a2e62eccde7a8e293840665b23fd7",
     "labs/world/pixi-native-renderer-shapes.js": "f3098a4d7fac6ebbf63038fff9146dcb56090624",
     "labs/world/player-atlas.js": "392a311d66b33399f0b8e9ae18e06c517c2181f5",
     "labs/world/player-drive.js": "98c0a55f492f20acd5b3f972d8fc4734eb918acd",
@@ -169,7 +173,7 @@ BUNDLES=[
     }
 ]
 OUTPUT_SHA={
-    "stage/test/pixi-native-entry-density.js": "bcd050347a7f3817da897b6eea28c3e31419b5c420456c187742be7936274d4f",
+    "stage/test/pixi-native-entry-density.js": "4a540fcee112aaf191e897f485324433bbef258833dc65420aeb91f929fc79d7",
     "stage/test/raw-native-kitchen-preview-backend.mjs": "5657a0b7265b67399e44129668aa7d380f640b77b68567b66b52f1764e1e3c85",
     "stage/test/raw-native-kitchen-backend.mjs": "341afdd2ae0c3b1b147044f37d9258a5cb17087378edf8355734415d9aac4507",
     "stage/test/pixi.vendor.mjs": "d0bc562e9339a24c361f39f62728b9ee822d175d9f38bb299ec9b701ef6c05b5",
@@ -197,7 +201,7 @@ def source_pin(data,wanted,n):
 def strict_source(data):
     require(data.count(STRICT_SOURCE.encode())==1 and b"diagnosticInteraction" not in data,"Normal hardware gate changed; review and repin")
 def validate_sources(repo,variant="density"):
-    require(all(SOURCE_BLOBS.get(n)==h for n,h in RESIZE_SOURCE_BLOBS.items()),"Resize source repin inconsistent")
+    require(SOURCE_BLOBS.get("labs/world/native-preview-layout.js")==RESIZE_SOURCE_BLOBS["labs/world/native-preview-layout.js"] and SOURCE_BLOBS.get("labs/world/pixi-native-entry-density.js")==BODY_WIDTH_SOURCE_BLOB,"Body-width source repin inconsistent")
     for n,h in SOURCE_BLOBS.items():source_pin(regular(repo,n),h,n)
     strict_source(regular(repo,"labs/world/pixi-native-entry-density.js"))
     if variant=="stable":source_pin(regular(repo,STABLE_HTML),STABLE_HTML_BLOB,STABLE_HTML)
@@ -298,13 +302,14 @@ def build(repo,out,variant="density"):
         report={"scope":"canonical checkout-only native kitchen responsive density preview; not whole world",
                 "source":source,"canonicalAssetCommit":ASSET_COMMIT,"sourceDensityReference":DENSITY_SOURCE,
                 "resizeBaseSource":RESIZE_BASE_SOURCE,"resizeSourceBlobs":RESIZE_SOURCE_BLOBS,
+                "bodyWidthBaseSource":BODY_WIDTH_BASE_SOURCE,"bodyWidthSourceBlob":BODY_WIDTH_SOURCE_BLOB,
                 "variant":variant,"stableHtmlReference":STABLE_SOURCE if variant=="stable" else None,
-                "comparisonScope":"23 exact density artifact subset paths plus independently recompiled resize entry" if variant=="density" else "23 exact prior canonical stable artifact paths plus independently recompiled resize entry",
+                "comparisonScope":"23 exact density artifact subset paths plus independently recompiled body-width entry" if variant=="density" else "23 exact prior resized canonical stable artifact paths plus independently recompiled body-width entry",
                 "referenceSubsetByteEqual":False,"modifiedReferencePath":"stage/test/pixi-native-entry-density.js",
                 "referenceDensityArtifactForComparisonOnly":REFERENCE_ARTIFACT,
                 "referenceDensityManifestForComparisonOnly":REFERENCE_MANIFEST,
-                "canonicalArtManifest":ART_MANIFEST_SHA,"referenceArtifactForComparisonOnly":REFERENCE_ARTIFACT if variant=="density" else STABLE_REFERENCE_ARTIFACT,
-                "referenceManifestForComparisonOnly":REFERENCE_MANIFEST if variant=="density" else STABLE_REFERENCE_MANIFEST,"manifest":sha(lines),
+                "canonicalArtManifest":ART_MANIFEST_SHA,"referenceArtifactForComparisonOnly":REFERENCE_ARTIFACT if variant=="density" else BODY_WIDTH_REFERENCE_ARTIFACT,
+                "referenceManifestForComparisonOnly":REFERENCE_MANIFEST if variant=="density" else BODY_WIDTH_REFERENCE_MANIFEST,"manifest":sha(lines),
                 "artifactInputs":False,"stagePaths":len(actual),"stageBytes":spec["bytes"],
                 "expectedSubsetByteEqual":True,"performanceMeasured":False,"physicalDeviceVerified":False,"releaseGatePass":False}
         (root/"provenance.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")

@@ -89,7 +89,9 @@ async function start(){
  if(contextUnusable)throw Error("Native context lost during initialization; reload to retry");
  const build=createKitchenCommands(map);let scene=makeScene(),frame=-1,idx=0,state=null,commands=null,draw,witness,free=!fixture&&qs.get("free")==="1",press=null,ready=false,presented=null,rawGl=null,rawArm=null;
  const measurePreview=()=>previewLayout({
-  viewportWidth:Math.min(window.innerWidth,document.documentElement?.clientWidth||window.innerWidth),
+  // body.clientWidth is the actual layout box (including its existing 12px padding).
+  // Root clientWidth can include a reserved scrollbar gutter until overflow.
+  viewportWidth:Math.min(window.innerWidth,document.body?.clientWidth||window.innerWidth),
   viewportHeight:Math.min(window.innerHeight,document.documentElement?.clientHeight||window.innerHeight),
   dpr:window.devicePixelRatio||1
  });
@@ -226,7 +228,7 @@ async function start(){
   // the controller defers writes to the existing settled resize path.
   if(typeof ResizeObserver==="function"){
    const rootObserver=new ResizeObserver(()=>previewController.observe());
-   rootObserver.observe(document.documentElement);
+   rootObserver.observe(document.body);
    // Preserve observer for this page, including a bfcache return.
   }
   // Layout viewport governs CSS. A DPR media-query change catches a desktop
