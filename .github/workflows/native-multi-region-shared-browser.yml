@@ -1,0 +1,113 @@
+name: Scoped shared native kitchen, observatory, desk and original UI correctness
+on:
+  push:
+    branches: [performance/native-multi-region-shared-browser-dec31]
+permissions:
+  contents: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-multi-region-shared-browser-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact source, run real source controllers and stage original art
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _multi-source-evidence
+          python - <<'PY'
+          import subprocess
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="aad4457f24636001619ecad1a6e10b41bb2a559a"
+          assert git("rev-parse","HEAD^")==parent and git("rev-parse",parent+"^{tree}")=="7a452d120f37b67728dc243aeea228e9b26f5991"
+          pins={"labs/world/native-multi-region-entry.js":"f1709ed9a6983cca62942eb117f8ca277de2fdd0","labs/world/native-multi-region.html":"cde754cb1f4a1cbb06d8637e2899009ed27ecf77","tools/world_native_multi_region_correctness.py":"053d279847b41b44f4947c56a72846c9c27c535e","tools/world_native_multi_region_ui.py":"87a82300bc8476353cbbb28fe200968e143acdea","tools/stage_native_multi_region.py":"f896e72e8829583803a4afb00ad2853ee51a346f","tools/native-multi-region-source-pins.json":"495b3ba4288485463b74b27a74c222f9c09c523e"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-multi-region-shared-browser.yml"}
+          for path,h in pins.items():assert git("rev-parse","HEAD:"+path)==h,path
+          PY
+          npm ci --ignore-scripts
+          node tests/native-multi-region.mjs | tee _multi-source-evidence/controller.txt
+          node labs/world/native-scene-order.test.mjs labs/world/art/frozen-c75/world.json | tee _multi-source-evidence/scene-order.txt
+          python -u tools/stage_native_multi_region.py . _multi-stage | tee _multi-source-evidence/stage.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-multi-region-shared-source-evidence-${{ github.run_attempt }}
+          path: _multi-source-evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-multi-region-shared-stage-${{ github.run_attempt }}
+          path: _multi-stage/
+          if-no-files-found: error
+  browser:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/native-multi-region-shared-browser-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-multi-region-shared-stage-${{ github.run_attempt }}
+          path: _multi-stage/
+      - name: Verify same-run exact stage, actual trusted source actions, software correctness only if hardware HOLD
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/stage_native_multi_region.py . _multi-stage --verify-only
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_multi_region_correctness.py _multi-stage/stage _multi-browser-evidence --allow-software-correctness
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-multi-region-shared-core-evidence-${{ github.run_attempt }}
+          path: _multi-browser-evidence/
+          if-no-files-found: warn
+  browser-ui:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/native-multi-region-shared-browser-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-multi-region-shared-stage-${{ github.run_attempt }}
+          path: _multi-stage/
+      - name: Verify exact stage, actual original UI and shared avatar handoff
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/stage_native_multi_region.py . _multi-stage --verify-only
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_multi_region_ui.py --root _multi-stage --out _multi-ui-evidence --source $(git rev-parse HEAD) --correctness-only
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-multi-region-shared-ui-evidence-${{ github.run_attempt }}
+          path: _multi-ui-evidence/
+          if-no-files-found: warn
