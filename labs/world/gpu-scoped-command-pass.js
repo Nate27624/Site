@@ -3,6 +3,7 @@
 // without clearing, and not reset color masks. The engine owns color clear,
 // viewport target, scissor, depth group isolation, and premultiplied blending.
 import {validateNativeShadowGroup} from './gpu-native-sprite-shadow.js';
+import {libraryForegroundMarkSupport} from './gpu-native-library-mark-support.js';
 import {colorPremultiplied} from './gpu-native-shapes.js';
 import {packCompoundClip,packStrokeUnion} from './gpu-native-stencil-scopes.js';
 export function validateScopedCommands(commands,{maxDepth=6,allowTargetGroups=false,allowProjectedTargets=false,allowShadowGroups=false}={}){
@@ -21,7 +22,7 @@ export function validateScopedCommands(commands,{maxDepth=6,allowTargetGroups=fa
  if(depth!==0)throw Error('Unbalanced native clip scope');
  return scoped;
 }
-export function drawScopedCommands(commands,{gl,scopes,width,height,projection,rect,drawFlat,allowTargetGroups=false,allowProjectedTargets=false,allowShadowGroups=false}){
+export function drawScopedCommands(commands,{gl,scopes,width,height,projection,rect,drawFlat,allowTargetGroups=false,allowProjectedTargets=false,allowShadowGroups=false,boundedLibraryStencilMarks=false}){
  if(!validateScopedCommands(commands,{allowTargetGroups,allowProjectedTargets,allowShadowGroups}))return {runs:drawFlat(commands)??0,stencilCalls:0};
  if(!scopes||typeof drawFlat!=='function')throw Error('HOLD native stencil scope unavailable');
  const [l,t,r,b]=rect;
@@ -31,8 +32,9 @@ export function drawScopedCommands(commands,{gl,scopes,width,height,projection,r
  const flush=()=>{if(pending.length){applyRect();runs+=drawFlat(pending)??0;pending=[]}};
  let begun=false;
  try{applyRect();scopes.begin(width,height,projection);begun=true;
-  for(const c of commands){
-   if(c.kind==='clip-push'){flush();applyRect();stencilCalls+=scopes.push(c.scope,rect)??1}
+  for(let i=0;i<commands.length;i++){
+   const c=commands[i];
+   if(c.kind==='clip-push'){flush();applyRect();const support=boundedLibraryStencilMarks?libraryForegroundMarkSupport(commands,i,projection,rect):null;stencilCalls+=scopes.push(c.scope,rect,support)??1}
    else if(c.kind==='clip-pop'){flush();applyRect();scopes.pop()}
    else if(c.kind==='native-stroke-union'){flush();applyRect();stencilCalls+=scopes.strokeUnion(c.segments,c.width,c.premul,c.sourceToWorld,rect)??2}
    else pending.push(c);

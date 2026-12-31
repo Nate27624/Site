@@ -172,9 +172,10 @@ export function createNativeStencilScopes(gl,{maxDepth=6}={}){
   try{draw()}finally{gl.colorMask(true,true,true,true)}
  }
  function scissor(rect){const [l,t,r,b]=rect;gl.enable(gl.SCISSOR_TEST);gl.scissor(l,size[1]-b,r-l,b-t);}
- function push(scope,dirty=null){
+ function push(scope,dirty=null,sourceSupport=null){
   if(!active||depth>=maxDepth)throw Error('Native clip stack capacity');
-  const packed=packCompoundClip(scope,e,p,curves),bit=1<<depth,parent=mask(),support=dirty&&packed.rect?nativeStencilSupport(packed.rect,proj,dirty):dirty;let draws=0;
+  const packed=packCompoundClip(scope,e,p,curves),bit=1<<depth,parent=mask(),support=dirty&&packed.rect?nativeStencilSupport(packed.rect,proj,dirty):sourceSupport?sourceSupport.scissor:dirty;let draws=0;
+  if(sourceSupport&&(!dirty||packed.rect||support!==null&&(!Array.isArray(support)||support.length!==4||!support.every(Number.isInteger)||support[0]<dirty[0]||support[1]<dirty[1]||support[2]>dirty[2]||support[3]>dirty[3]||support[0]>=support[2]||support[1]>=support[3])))throw Error('Invalid bounded source stencil mark');
   try{mark(bit,parent,()=>{
    if(dirty&&!support)return;if(support)scissor(support);
    bind(0);gl.uniform1i(uniforms.uHasRect,packed.rect?1:0);gl.uniform4fv(uniforms.uRect,packed.rect??[0,0,1,1]);
