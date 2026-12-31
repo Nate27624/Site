@@ -1,0 +1,45 @@
+name: Native printer discrete layers source oracle only
+on:
+  push:
+    branches: [performance/native-printer-layers-dec31]
+    paths:
+      - '.github/workflows/native-printer-layers-oracle.yml'
+      - 'tools/stage-native-printer-layers.py'
+      - 'tools/test-native-printer-layers.py'
+      - 'labs/world/native-printer-layers-entry.js'
+      - 'labs/world/native-printer-layers.html'
+      - 'labs/world/native-printer-provider.js'
+      - 'src/rooms/workshop/workshop-printer-view.js'
+      - 'src/rooms/workshop/workshop-printer-reference.js'
+permissions:
+  contents: read
+jobs:
+  printer-layers-oracle:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - run: npm ci
+      - run: python -m pip install numpy==2.3.5 pillow==13.0.0 playwright==1.62.0
+      - run: python -m playwright install chromium
+      - run: python tools/stage-native-printer-layers.py --repo . --out printer-layers-stage
+      - run: python tools/test-native-printer-layers.py --root printer-layers-stage --out printer-layers-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-printer-layers-oracle
+          path: |
+            printer-layers-stage/printer-layers-stage.sha256
+            printer-layers-stage/printer-layers-provenance.json
+            printer-layers-stage-bundle-metafile.json
+            printer-layers-evidence/
+          if-no-files-found: error

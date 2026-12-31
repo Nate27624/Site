@@ -3,11 +3,12 @@ import {createPrinterJob} from './printer.js';
 // Model artwork and the status UI belong to the printer. The existing job
 // clock/storage contract remains authoritative, and the workshop registers
 // the same source exactly once at its authored location.
-export function registerWorkshopPrinter({labPart,getContext,lookup,motion,reduce,requestRepaint,halo,oval,path,ramp}){
+export function registerWorkshopPrinter({labPart,getContext,lookup,motion,reduce,requestRepaint,halo,oval,path,ramp,pathFactory=d=>new Path2D(d),jobStorage=null,jobClock=null,modelPainter=null,preclippedModelPainter=null}){
  const $=lookup,{sin,PI}=Math,tau=2*PI,paths=new Map();let g;
+ if(modelPainter&&preclippedModelPainter)throw Error('Conflicting printer model painters');
 // Miniature filament prints in the original chamber's glass aperture.
 function printShape(d,fill,stroke='#1f203d',line=.8){
- if(!paths.has(d))paths.set(d,new Path2D(d));
+ if(!paths.has(d))paths.set(d,pathFactory(d));
  const p=paths.get(d);g.fillStyle=fill;g.fill(p);
  if(stroke){g.lineWidth=line;g.strokeStyle=stroke;g.stroke(p)}
 }
@@ -56,9 +57,19 @@ const workshopPrints=[
   oval(-3,-16,1.5,2.7,'#c5d9eb');
  }]
 ];
-const printerJob=createPrinterJob({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)},workshopPrints.length);
+const printerJob=createPrinterJob(jobStorage??{getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)},workshopPrints.length);
+const readPrinterFrame=()=>jobClock?printerJob(jobClock()):printerJob();
 let lastPrinterFrame=null;
-const printerWindow=new Path2D('M352 110L404 122V157L352 146Z');
+const printerWindow=pathFactory('M352 110L404 122V157L352 146Z');
+// Same literal original model path under its progressive reveal. Shared by
+// native painter and the offline source-layer authoring fixture.
+function paintModelLayer(index,layer,steps,height,done,override=null){
+ const reveal=layer/steps*height;
+ g.save();g.translate(379,146);
+ if(!done){g.beginPath();g.rect(-18,-reveal,36,reveal+4);g.clip()}
+ if(override)override(index,g);else workshopPrints[index][4]();
+ g.restore();
+}
 labPart('lab-core','Workshop • 3D printer',[975,577,81,105],[340,69,106,148],
  'M345 98L375 84 375 76 435 88 435 98 440 100 440 110 437 112 437 197 411 212 345 196Z',
  {body:(t,a,paint)=>{
@@ -75,36 +86,23 @@ labPart('lab-core','Workshop • 3D printer',[975,577,81,105],[340,69,106,148],
   path('#242345',2.3,361,160,396,169);
   path('#6392c3',.7,361,160.4,396,169.4);
   for(let j=1;j<3;j++)oval(399+j*4,187+j*.85,.9,.65,'#7fd8c7');
- },effect:(t,a,paint,{capture=false}={})=>{
+ },effect:(t,a,paint,{capture=false,frame=null,updateUI=true}={})=>{
   g=getContext();
   // Capture the exact authored frame rather than advancing the time/storage
   // model or mutating UI while generating offline proof layers.
-  const current=capture?lastPrinterFrame:printerJob();
+  const current=capture?lastPrinterFrame:(frame??readPrinterFrame());
   if(!current)throw Error('Printer frame unavailable');
   if(!capture)lastPrinterFrame=current;
   const {index,progress,remaining}=current,still=reduce.matches||!motion.checked;
   const [name,height,width,color,model]=workshopPrints[index];
   const done=progress===1,steps=height*1.4|0,layer=done?steps:Math.max(1,Math.floor(progress*steps));
-  if(!capture){
-   const printer=$('layered-lab-core');
-   if(printer.dataset.printModel!==name)printer.dataset.printModel=name;
-   if(printer.dataset.printLayer!==String(layer))printer.dataset.printLayer=layer;
-   const state=done?'complete':'printing';
-   if(printer.dataset.printState!==state)printer.dataset.printState=state;
-   if(!printerStatus.hidden)renderPrintStatus(name,progress,remaining);
-   const label='3D printer status: '+name+(done?' finished':' printing');
-   if(printer.getAttribute('aria-label')!==label)printer.setAttribute('aria-label',label);
-  }
+  if(!capture&&updateUI)updatePrinterStatus(current);
+  // A preclipped immutable source model is already clipped by the original
+  // chamber and reveal. Paint it exactly once BEFORE the moving-head clip.
+  if(layer&&preclippedModelPainter)preclippedModelPainter({index,layer,steps,done},g);
   g.save();g.clip(printerWindow);
   const x=379,y=146,reveal=layer/steps*height;
-  if(layer){
-   g.save();g.translate(x,y);
-   if(!done){
-    g.beginPath();g.rect(-18,-reveal,36,reveal+4);g.clip();
-   }
-   model();
-   g.restore();
-  }
+  if(layer&&!preclippedModelPainter)paintModelLayer(index,layer,steps,height,done,modelPainter);
   const headX=done?397:still?x:x+width*.58*sin(t*tau*.62);
   const headY=done?126:Math.max(124,y-reveal-1.6);
   const barY=headY-3.7-(headX-356)*.13;
@@ -136,6 +134,18 @@ printerStatus.id='printer-status';printerStatus.hidden=true;
 printerStatus.style.cssText='position:fixed;z-index:1040;pointer-events:none;padding:8px 11px;border:1px solid #88b6ae;border-radius:8px;background:#173142;color:#fff0cb;font:600 12px/1.3 system-ui,sans-serif;box-shadow:0 5px 18px #10152ca0;white-space:nowrap;max-width:calc(100vw - 20px)';
 document.body.append(printerStatus);
 let printerStatusTimer;
+// Shared original UI update is also used when GPU target revision is unchanged.
+function updatePrinterStatus({index,progress,remaining}){
+ const [name,height]=workshopPrints[index],done=progress===1,steps=height*1.4|0,layer=done?steps:Math.max(1,Math.floor(progress*steps));
+   const printer=$('layered-lab-core');
+   if(printer.dataset.printModel!==name)printer.dataset.printModel=name;
+   if(printer.dataset.printLayer!==String(layer))printer.dataset.printLayer=layer;
+   const state=done?'complete':'printing';
+   if(printer.dataset.printState!==state)printer.dataset.printState=state;
+   if(!printerStatus.hidden)renderPrintStatus(name,progress,remaining);
+   const label='3D printer status: '+name+(done?' finished':' printing');
+   if(printer.getAttribute('aria-label')!==label)printer.setAttribute('aria-label',label);
+}
 function renderPrintStatus(name,progress,remaining){
  const pct=Math.floor(progress*100);
  const detail=remaining===0?'finished · on the plate':Math.ceil(remaining/60_000)+' min left';
@@ -148,7 +158,7 @@ function closePrinterStatus(){
 }
 function togglePrinterStatus(){
  if(!printerStatus.hidden){closePrinterStatus();return}
- const {index,progress,remaining}=printerJob();
+ const {index,progress,remaining}=readPrinterFrame();
  renderPrintStatus(workshopPrints[index][0],progress,remaining);
  printerStatus.hidden=false;
  printerControl.setAttribute('aria-expanded','true');
@@ -158,11 +168,23 @@ function togglePrinterStatus(){
  printerStatusTimer=setTimeout(closePrinterStatus,5500);
  requestRepaint();
 }
-printerControl.addEventListener('keydown',event=>{
+function keydownPrinter(event){
  if(event.key==='Escape'){closePrinterStatus();return}
  if(event.repeat||(event.key!=='Enter'&&event.key!==' '))return;
  event.preventDefault();event.stopPropagation();togglePrinterStatus();
-});
+}
+printerControl.addEventListener('keydown',keydownPrinter);
 window.addEventListener('resize',closePrinterStatus,{passive:true});
- return {togglePrinterStatus};
+ return {togglePrinterStatus,readPrinterFrame,updatePrinterStatus,describePrinterFrame({index,progress}){
+  const [name,height,width,color]=workshopPrints[index],done=progress===1,steps=height*1.4|0,layer=done?steps:Math.max(1,Math.floor(progress*steps));
+  return {name,height,width,color,done,steps,layer};
+ },dispose(){closePrinterStatus();printerControl.removeEventListener("keydown",keydownPrinter);window.removeEventListener("resize",closePrinterStatus);printerStatus.remove()},captureModelLayer(index,layer){
+  if(!Number.isInteger(index)||index<0||index>=workshopPrints.length)throw Error('Invalid native printer model');
+  const height=workshopPrints[index][1],steps=height*1.4|0;
+  if(!Number.isInteger(layer)||layer<1||layer>steps)throw Error('Invalid native printer layer');
+  g=getContext();g.save();g.clip(printerWindow);paintModelLayer(index,layer,steps,height,layer===steps);g.restore();
+ },paintModel(index){
+  if(!Number.isInteger(index)||index<0||index>=workshopPrints.length)throw Error("Invalid native printer model");
+  g=getContext();workshopPrints[index][4]();
+ }};
 }
