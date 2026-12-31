@@ -1,0 +1,82 @@
+name: Scoped projected authored cat source correctness
+on:
+  push:
+    branches: [performance/native-projected-cat-browser-dec31]
+permissions:
+  contents: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-projected-cat-browser-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact source, source syntax and fresh stage original art
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _projected-source-evidence
+          python - <<'PY'
+          import subprocess
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="aad4457f24636001619ecad1a6e10b41bb2a559a"
+          assert git("rev-parse","HEAD^")==parent and git("rev-parse",parent+"^{tree}")=="7a452d120f37b67728dc243aeea228e9b26f5991"
+          pins={"labs/world/lounge-cat.js":"64d4a4641686df3e95118125bccc6391747c6d02","labs/world/native-projected-actor-owner.js":"80fac875edf0b9bdc36d658dc0c304ef7ca7e6e8","labs/world/native-projected-cat.js":"7ba83eeaf783f5c26d1726ed88cd1231daa4d7c1","labs/world/native-projected-cat-entry.js":"4d4bb88c79d7018f94c386545db961b764553c7f","labs/world/native-projected-cat.html":"436e9d749b4cb171ccc7800bea3d4a62b50b1c59","tests/native-projected-cat-source.mjs":"f663b6c9d89bfbfecb0a96f1aa85ac7d794e09c6","tools/world_native_projected_cat_correctness.py":"d03a5ffaab1e79c52a2b15fd545f4ba8e3328216","tools/stage_native_projected_cat.py":"866f2096c7842c623159cf2a5f80c5e88dea18f3","tools/native-projected-cat-source-pins.json":"811e7e5bc81016954efe19c813c072e6d4b0b2b6"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-projected-cat-browser.yml"}
+          for path,h in pins.items():assert git("rev-parse","HEAD:"+path)==h,path
+          PY
+          npm ci --ignore-scripts
+          for p in labs/world/lounge-cat.js labs/world/native-projected-actor-owner.js labs/world/native-projected-cat.js labs/world/native-projected-cat-entry.js tests/native-projected-cat-source.mjs; do node --check "$p"; done
+          printf '%s\n' 'Prior local NAPI source comparison strict RED; browser independent diagnostic follows. No default activation.' > _projected-source-evidence/local-source-status.txt
+          python -u tools/stage_native_projected_cat.py . _projected-stage | tee _projected-source-evidence/stage.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-projected-cat-source-evidence-${{ github.run_attempt }}
+          path: _projected-source-evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-projected-cat-stage-${{ github.run_attempt }}
+          path: _projected-stage/
+          if-no-files-found: error
+  browser:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/native-projected-cat-browser-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-projected-cat-stage-${{ github.run_attempt }}
+          path: _projected-stage/
+      - name: Verify same-run exact source, actual original actor poses and real projected texture uploads
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/stage_native_projected_cat.py . _projected-stage --verify-only
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_projected_cat_correctness.py _projected-stage/stage _projected-browser-evidence --allow-software-correctness
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-projected-cat-browser-evidence-${{ github.run_attempt }}
+          path: _projected-browser-evidence/
+          if-no-files-found: warn

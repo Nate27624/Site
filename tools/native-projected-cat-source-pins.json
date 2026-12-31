@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "parent": "aad4457f24636001619ecad1a6e10b41bb2a559a",
+  "parentTree": "7a452d120f37b67728dc243aeea228e9b26f5991",
+  "graph": {
+    "labs/world/lounge-cat.js": "64d4a4641686df3e95118125bccc6391747c6d02",
+    "labs/world/native-projected-actor-owner.js": "80fac875edf0b9bdc36d658dc0c304ef7ca7e6e8",
+    "labs/world/native-projected-cat-entry.js": "4d4bb88c79d7018f94c386545db961b764553c7f",
+    "labs/world/native-projected-cat.js": "7ba83eeaf783f5c26d1726ed88cd1231daa4d7c1",
+    "labs/world/stool-atlas.js": "19a9738a2e5b88c732dacf00c13cdd80cf4d6d9e",
+    "labs/world/wii-motion.js": "d3367d84b5e9b71534252d808393c712301a9fd1",
+    "src/app/runtime-options.js": "f858daffc806133ab4e991cbffadfc877db718ad",
+    "src/engine/core/scene-space.js": "4a06e84e9e9069fff3ac9bff79e70262dbc65ebf",
+    "src/engine/render/adaptive-context.js": "5a370eb8525e6c737e1d24bb9f7e1aff28ce8711",
+    "src/engine/render/canvas-context.js": "e561997e5334791cd8d6c8662a587fbf40cb79b4",
+    "src/engine/render/scene-v2/atlas-pack.js": "b648685016c6dd7a30d813622b157d21b0589a16",
+    "src/engine/render/scene-v2/gpu-backend.js": "3a0494c41de41973265ce2d26226dddf6de9ba1a",
+    "src/engine/render/scene-v2/gpu-static-runs.js": "47e6e0179bffeaa91b8206879591ce997dfe9f22",
+    "src/engine/render/scene-v2/gpu-world-cache-layout.js": "ab628ad13b71971ef90a2f3e1bc7b0708166d3c9",
+    "src/engine/render/scene-v2/gpu-world-cache-shader.js": "41b7170261c3a356071d970816eb78c6a974a42c",
+    "src/engine/render/scene-v2/gpu-world-live-cache.js": "fc08432d923541b2d3a1157595818b3db55c32d9",
+    "src/engine/render/scene-v2/gpu-world-retention.js": "069d740fa7d50a23eee4797fc9c5ac8e2b6c3a67",
+    "src/engine/render/scene-v2/retained-scene.js": "ca3bb797095d781789daf4e23ba8ea9f1db25c95",
+    "src/player/interactions/seats.js": "ccd44a26a6ce5b0d77077745810836badf45616c",
+    "src/rooms/lounge/cat-sleep.js": "2922ef8e1943090761c3b4371f521555ff49122c"
+  },
+  "additional": {
+    "labs/world/art/frozen-c75/full-world-manifest.json": "c9703acd140ad2f26f8ba73a07d610adad5cdfb0",
+    "package-lock.json": "01c91d4e7dcfcb5897fced4ef35205cc8eaee6e7",
+    "package.json": "11c2de6efcbdd917a8d765c07699c3f085b9ec2f",
+    "requirements-dev.txt": "a361fc3e1d9f456cab5fbc1336d0b11e5378091f",
+    "tools/world/materialize-frozen-art.py": "fe7f8c270a6aa7b1eff02da5a6d73d7b23a250e5",
+    "labs/world/native-projected-cat.html": "436e9d749b4cb171ccc7800bea3d4a62b50b1c59",
+    "tests/native-projected-cat-source.mjs": "f663b6c9d89bfbfecb0a96f1aa85ac7d794e09c6",
+    "tools/world_native_projected_cat_correctness.py": "d03a5ffaab1e79c52a2b15fd545f4ba8e3328216"
+  }
+}
