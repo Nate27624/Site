@@ -28,7 +28,7 @@ export function dirtyIntersects(rect,dirty,guard=2){
 // mapping. Coalesce touching guards before drawing translucent plates, so
 // no painted pixel is sampled twice. A small draw penalty prevents tiny
 // savings from manufacturing excessive API calls.
-export function plateSubrects(rect,width,height,dirty,{guard=4,maxRegions=3,drawPenalty=40000}={}){
+export function plateSubrects(rect,width,height,dirty,{guard=4,maxRegions=3,drawPenalty=40000,reserveCachedMerge=null}={}){
  const full={source:[0,0,width,height],dest:rect,full:true};
  if(!dirty)return [full];
  const [x,y,w,h]=rect,areas=[];
@@ -60,5 +60,18 @@ export function plateSubrects(rect,width,height,dirty,{guard=4,maxRegions=3,draw
  }
  const cost=areas.reduce((n,b)=>n+area(b),0)+drawPenalty*(areas.length-1);
  if(cost>=width*height*.9)return [full];
+ // Experimental cached integer copies only: merge at most one pair after
+ // the original policy, when the extra transfer is bounded and no third
+ // crop can overlap. Original dirty clip remains authoritative.
+ if(reserveCachedMerge&&areas.length>1){
+  const budget=80000;
+  let pair=null,best=Infinity;
+  for(let i=0;i<areas.length;i++)for(let j=i+1;j<areas.length;j++){
+   const box=union(areas[i],areas[j]),extra=area(box)-area(areas[i])-area(areas[j]);
+   if(extra>budget||extra>=best||areas.some((other,k)=>k!==i&&k!==j&&touches(box,other)))continue;
+   pair=[i,j,box];best=extra;
+  }
+  if(pair&&reserveCachedMerge(best)){const [i,j,box]=pair;areas.splice(j,1);areas.splice(i,1,box);}
+ }
  return areas.map(([a,c,e,f])=>({source:[a,c,e-a,f-c],dest:[x+a*w/width,y+c*h/height,(e-a)*w/width,(f-c)*h/height],full:false}));
 }

@@ -7,11 +7,13 @@ export function viewportPlateBounds(rect,m,viewport){
   const r=Math.min(vw,Math.ceil((x+w)*sx+tx)+1),b=Math.min(vh,Math.ceil((y+h)*sy+ty)+1);
   return [l,t,Math.max(0,r-l),Math.max(0,b-t)];
 }
-export function createViewportPlateCache({enabled=false,maxPixels=6000000,profileBuild=null}={}){
-  const entries=new Map();let pixels=0,count=0;
+export function createViewportPlateCache({enabled=false,maxPixels=6000000,profileBuild=null,mergeDraws=false}={}){
+  const entries=new Map();let pixels=0,count=0,mergePixels=0;
+  const beginFrame=()=>{mergePixels=0;};
+  const reserveCachedMerge=mergeDraws?extra=>{if(mergePixels+extra>120000)return false;mergePixels+=extra;return true;}:null;
   function reset(){
     for(const entry of entries.values())if(entry)for(const part of entry.parts)part.bitmap.close();
-    entries.clear();pixels=0;count=0;
+    entries.clear();pixels=0;count=0;mergePixels=0;
   }
   function get(image,rect,m,viewport,support){
     if(!enabled||typeof OffscreenCanvas!=="function")return null;
@@ -78,7 +80,8 @@ export function createViewportPlateCache({enabled=false,maxPixels=6000000,profil
     try{
       for(const {bitmap,bounds} of entry.parts){
         const [l,t,w,h]=bounds;
-        const crops=plateSubrects(bounds,w,h,damage,entry.support?{maxRegions:6}:undefined);
+        // Opt-in experiment: favor fewer native bitmap submissions without changing admission, support or painter order.
+        const crops=plateSubrects(bounds,w,h,damage,reserveCachedMerge&&dirty?(entry.support?{maxRegions:6,reserveCachedMerge}:{reserveCachedMerge}):(entry.support?{maxRegions:6}:undefined));
         draws+=crops.length;
         for(const crop of crops){
           if(crop.full)ctx.drawImage(bitmap,l,t);
@@ -89,5 +92,5 @@ export function createViewportPlateCache({enabled=false,maxPixels=6000000,profil
     }finally{ctx.setTransform(sx,0,0,sy,tx,ty);}
     return {sourcePixels,draws,sparse:!!entry.support};
   }
-  return {draw,reset,snapshot:()=>({pixels,count,maxPixels})};
+  return {draw,reset,beginFrame,snapshot:()=>({pixels,count,maxPixels})};
 }

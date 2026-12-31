@@ -57,7 +57,8 @@ await waitUntilVisible(document);
 profiler?.mark("visibleBootStartMs");
 canvas.dataset.boot = "loading";
 const ctx = canvas.getContext("2d", { alpha: false });
-const viewportPlates=createViewportPlateCache({enabled:!params.has("no-cache-plates"),profileBuild:profiler?ms=>profiler.cacheBuild(ms):null});
+const mergeCachedDraws=params.has("cache-plate-merge");
+const viewportPlates=createViewportPlateCache({enabled:!params.has("no-cache-plates"),profileBuild:profiler?ms=>profiler.cacheBuild(ms):null,mergeDraws:mergeCachedDraws});
 const json = async (url) => { const response = await fetch(url); if (response.ok === false) throw Error("Missing world asset: " + url); return response.json(); };
 const asset = "../assets/layered/"; // Relative to the staged /test/ entry, including repository subpaths.
 const [map, branches] = await Promise.all([
@@ -582,6 +583,7 @@ function pondPetals(t) {
   ctx.restore();
 }
 function render(t, dt) {
+  if(mergeCachedDraws)viewportPlates.beginFrame();
   if (player && keys.size) {
     const before=player;
     player = [

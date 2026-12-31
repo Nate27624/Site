@@ -1,0 +1,72 @@
+name: Internal c75 cached plate merge diagnostic
+on:
+  push:
+    branches: [performance/c75-cache-merge-diagnostic-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/c75-cache-merge-diagnostic-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact parent and six intended source/test changes
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess
+          git=lambda *a:subprocess.check_output(['git',*a],text=True).strip()
+          parent='e33dbabbde3f24919139ec055b09ec11d4200a52'
+          assert git('rev-parse','HEAD^')==parent
+          assert git('rev-parse',parent+'^^')=='c75cf3221d10c9365889d8c5d1638bd71c513ec4'
+          assert git('rev-parse','c75cf3221d10c9365889d8c5d1638bd71c513ec4^{tree}')=='f845aa83d7d2f71f559c924de90256928e73c00c'
+          pins={
+           'labs/world/plate-subrect.js':'a744cc2fea95ea57f79c717993bdc1b44dd94021',
+           'labs/world/viewport-plate-cache.js':'0a162d5071de102522a4e0ee6a9a642d6c50b9cf',
+           'labs/world/world.js':'44db8360c5b501f603eaddb7ab099a8c73ab3ad7',
+           'tests/world-cache-plate-merge.mjs':'d8dd4232f90942d4cbfea17776e404edbf3bd917',
+           'tools/world_cache_plate_merge_diagnostic.py':'c09c2f847365909d30a8b90a31d7e2bc92c01c84'
+          }
+          assert set(git('diff','--name-only',parent,'HEAD').splitlines())==set(pins)|{'.github/workflows/world-cache-plate-merge-diagnostic.yml'}
+          for path,sha in pins.items():assert git('rev-parse','HEAD:'+path)==sha,(path,sha)
+          assert git('rev-parse','HEAD:tools/world_active_cpu_diagnostic.py')=='74c8b2276dfb6a057fc4fb03a0a7180a863285c5'
+          PY
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          npm run lint
+          npm run test:unit
+          node tests/world-cache-plate-merge.mjs
+      - name: Verify exact frozen c75 assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18269481375/zip" > _e236.zip
+          gh api "repos/${{ github.repository }}/actions/artifacts/18287825642/zip" > _c75.zip
+          python tools/world_fidelity_exact_stages.py _e236.zip _c75.zip _stage
+      - name: Headed short warm ten-tab ABBA plus actual manual full/dirty fidelity
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -m py_compile tools/world_cache_plate_merge_diagnostic.py
+          python tools/world_cache_plate_merge_diagnostic.py _stage _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c75-cache-plate-merge-Windows-evidence-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
