@@ -4,7 +4,7 @@
 // viewport target, scissor, depth group isolation, and premultiplied blending.
 import {colorPremultiplied} from './gpu-native-shapes.js';
 import {packCompoundClip,packStrokeUnion} from './gpu-native-stencil-scopes.js';
-export function validateScopedCommands(commands,{maxDepth=6,allowTargetGroups=false}={}){
+export function validateScopedCommands(commands,{maxDepth=6,allowTargetGroups=false,allowCrtRaster=false}={}){
  let depth=0,scoped=false;
  for(const c of commands){
   if(c.kind==='clip-push'){packCompoundClip(c.scope);if(++depth>maxDepth)throw Error('Scoped command depth budget');scoped=true;}
@@ -13,13 +13,13 @@ export function validateScopedCommands(commands,{maxDepth=6,allowTargetGroups=fa
    packStrokeUnion(c.segments,c.width);
    if(!Array.isArray(c.premul)||c.premul.length!==4||c.premul.some(v=>!Number.isFinite(v)||v<0||v>1)||c.premul.slice(0,3).some(v=>v>c.premul[3]+1e-7)||!Array.isArray(c.sourceToWorld)||c.sourceToWorld.length!==4||c.sourceToWorld.some(v=>!Number.isFinite(v))||!c.sourceToWorld[0]||!c.sourceToWorld[1])throw Error('Invalid native stroke scope');
    scoped=true;
-  }else if(!(allowTargetGroups&&c.kind==='native-target-group')&&![undefined,'sprite','shape','textured-mesh','repeat-sprite'].includes(c.kind))throw Error('Unsupported scoped child '+c.kind);
+  }else if(!(allowTargetGroups&&c.kind==='native-target-group'||allowCrtRaster&&c.kind==='native-crt-raster')&&![undefined,'sprite','shape','textured-mesh','repeat-sprite'].includes(c.kind))throw Error('Unsupported scoped child '+c.kind);
  }
  if(depth!==0)throw Error('Unbalanced native clip scope');
  return scoped;
 }
-export function drawScopedCommands(commands,{gl,scopes,width,height,projection,rect,drawFlat,allowTargetGroups=false}){
- if(!validateScopedCommands(commands,{allowTargetGroups}))return {runs:drawFlat(commands)??0,stencilCalls:0};
+export function drawScopedCommands(commands,{gl,scopes,width,height,projection,rect,drawFlat,allowTargetGroups=false,allowCrtRaster=false}){
+ if(!validateScopedCommands(commands,{allowTargetGroups,allowCrtRaster}))return {runs:drawFlat(commands)??0,stencilCalls:0};
  if(!scopes||typeof drawFlat!=='function')throw Error('HOLD native stencil scope unavailable');
  const [l,t,r,b]=rect;
  if(!rect.every(Number.isInteger)||l<0||t<0||r>width||b>height||l>=r||t>=b)throw Error('Invalid scope scissor');
