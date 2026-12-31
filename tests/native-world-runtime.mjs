@@ -18,8 +18,8 @@ let passes=0;
 async function test(name,fn){await fn();passes++;console.log("PASS",name);}
 function harness({hidden=false,active=true,failAdvance=false,failDraw=false,delayBoot=false,badScope=false,badSnapshot=false}={}){
  class Doc extends EventTarget{hidden=hidden;set(h){this.hidden=h;this.dispatchEvent(new Event("visibilitychange"));}}
- const doc=new Doc(),pending=new Map(),callbacks=[],events=[],advances=[],snapshots=[],draws=[],errors=[],lostHandlers=[];let serial=0,time=0,loads=0,uploads=0,disposes=0,created=0,armed=true,resolveBoot;
- const stats=()=>({loads,uploads,disposes,created,events,advances,snapshots,draws,errors});
+ const doc=new Doc(),pending=new Map(),callbacks=[],events=[],advances=[],snapshots=[],draws=[],errors=[],lostHandlers=[];let serial=0,time=0,loads=0,uploads=0,disposes=0,targetParks=0,created=0,armed=true,resolveBoot;
+ const stats=()=>({loads,uploads,disposes,targetParks,created,events,advances,snapshots,draws,errors});
  function makeRoom(id,{slotKeys}){
   created++;let state=0;
   return {
@@ -57,7 +57,7 @@ function harness({hidden=false,active=true,failAdvance=false,failDraw=false,dela
   owners:{atlas:{create:s=>makeRoom("atlas",s)},tree:{create:s=>makeRoom("tree",s)}},
   effects:Object.fromEntries(effects.map(id=>[id,bind(id,"atlas")])),hooks:{"blossom-tree":bind("blossom-tree","tree")},
   routes:{city:{owner:"atlas",assetKeys:["worldMap","cityHit"]},blossom:{owner:"tree",assetKeys:["worldMap"]}},pointerOwner:"atlas",capabilities:["sprite"],
-  doc,registryFactory,backendFactory({onLost,hidden}){lostHandlers.push(onLost);return {draw(cmds){assert.equal(hidden(),false);if(failDraw)return false;draws.push(cmds.map(c=>({...c})));return true;},dispose(){}};},
+  doc,registryFactory,backendFactory({onLost,hidden}){lostHandlers.push(onLost);return {draw(cmds){assert.equal(hidden(),false);if(failDraw)return false;draws.push(cmds.map(c=>({...c})));return true;},parkTargets(){assert.equal(hidden(),true);targetParks++;},dispose(){}};},
   request(fn){const id=++serial;pending.set(id,fn);callbacks.push(fn);return id;},cancel:id=>pending.delete(id),
   now:()=>time,wallNow:()=>1700000000000+time,readView:()=>({skyScale:1,projection:[1,1,0,0],rects:[[0,0,200,150]]}),
   projectPointer:e=>({point:[e.clientX,e.clientY],unit:1}),profile:true,debugTrace:true,onError:e=>errors.push(String(e))
@@ -88,19 +88,24 @@ await test("explicit wrong painter order rejected before room factories or GPU u
 await test("hidden initial boot, park stale RAF, same frame and room state on return",async()=>{
  const h=harness({hidden:true}),ready=h.runtime.start();await turn();assert.equal(h.stats().loads,0);assert.equal(h.pending.size,0);
  h.doc.set(false);await waitFor(()=>h.runtime.snapshot().status==="first-frame");h.tick(0);await ready;h.tick(17);
- const r=h.runtime.snapshot().revision,draws=h.stats().draws.length,stale=h.callbacks.at(-1);h.doc.set(true);assert.equal(h.pending.size,0);stale(5000);assert.equal(h.stats().draws.length,draws);assert.equal(h.runtime.snapshot().revision,r);
+ const r=h.runtime.snapshot().revision,draws=h.stats().draws.length,stale=h.callbacks.at(-1);h.doc.set(true);assert.equal(h.pending.size,0);assert.equal(h.stats().targetParks,1);h.doc.set(true);assert.equal(h.stats().targetParks,1);stale(5000);assert.equal(h.stats().draws.length,draws);assert.equal(h.runtime.snapshot().revision,r);
  assert.equal(h.runtime.handlePointer(evt("pointerdown")),false);h.doc.set(false);h.tick(6000);assert.equal(h.runtime.snapshot().revision,r);assert.equal(h.stats().draws.length,draws+1);assert.equal(h.stats().loads,1);assert.equal(h.stats().created,2);assert.equal(h.stats().uploads,1);
- assert.deepEqual(h.stats().draws.at(-1),h.stats().draws.at(-2));h.runtime.dispose();
+ assert.deepEqual(h.stats().draws.at(-1),h.stats().draws.at(-2));h.doc.set(true);assert.equal(h.stats().targetParks,2);h.runtime.dispose();h.doc.set(false);h.doc.set(true);assert.equal(h.stats().targetParks,2);
+});
+await test("park before first submission retains backend and ready promise",async()=>{
+ const h=harness(),{ready}=await h.begin();assert.equal(h.stats().uploads,1);h.doc.set(true);assert.equal(h.stats().targetParks,1);
+ assert.equal(h.pending.size,0);assert.equal(h.stats().draws.length,0);h.doc.set(false);h.tick(1000);await ready;
+ assert.equal(h.stats().uploads,1);assert.equal(h.stats().loads,1);assert.equal(h.stats().draws.length,1);assert.equal(h.runtime.snapshot().status,"ready");h.runtime.dispose();
 });
 await test("hidden during asynchronous boot tears down and starts fresh only visible",async()=>{
  const h=harness({delayBoot:true}),ready=h.runtime.start();await waitFor(()=>h.stats().loads===1);
- h.doc.set(true);assert.equal(h.stats().disposes,1);h.resolveBoot();await waitFor(()=>h.runtime.snapshot().status==="waiting-visible");assert.equal(h.stats().created,0);assert.equal(h.stats().uploads,0);
+ h.doc.set(true);assert.equal(h.stats().disposes,1);assert.equal(h.stats().targetParks,0);h.resolveBoot();await waitFor(()=>h.runtime.snapshot().status==="waiting-visible");assert.equal(h.stats().created,0);assert.equal(h.stats().uploads,0);
  h.doc.set(false);await waitFor(()=>h.runtime.snapshot().status==="first-frame");h.tick(0);await ready;assert.equal(h.stats().loads,2);assert.equal(h.stats().created,2);h.runtime.dispose();
 });
 await test("actual context loss is distinct: fresh registry after trusted restore, same room frame",async()=>{
  const h=harness();await h.first();h.tick(17);const revision=h.runtime.snapshot().revision,last=h.stats().draws.at(-1);
  h.lost();assert.equal(h.runtime.snapshot().status,"context-lost");assert.equal(h.pending.size,0);assert.equal(h.stats().disposes,1);
- h.doc.set(true);h.doc.set(false);assert.equal(h.stats().loads,1);assert.equal(h.runtime.restoreContext({type:"webglcontextrestored",isTrusted:false}),false);
+ h.doc.set(true);h.doc.set(false);assert.equal(h.stats().loads,1);assert.equal(h.stats().targetParks,0);assert.equal(h.runtime.restoreContext({type:"webglcontextrestored",isTrusted:false}),false);
  h.doc.set(true);assert.equal(h.runtime.restoreContext({type:"webglcontextrestored",isTrusted:true}),true);await turn();assert.equal(h.stats().loads,1);h.doc.set(false);
  await waitFor(()=>h.runtime.snapshot().status==="first-frame");h.tick(2000);
  assert.equal(h.runtime.snapshot().status,"ready");assert.equal(h.runtime.snapshot().revision,revision);assert.equal(h.stats().loads,2);assert.equal(h.stats().uploads,2);assert.equal(h.stats().created,2);assert.deepEqual(h.stats().draws.at(-1),last);h.lost(0);assert.equal(h.runtime.snapshot().status,"ready");h.runtime.dispose();

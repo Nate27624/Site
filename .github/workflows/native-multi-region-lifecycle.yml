@@ -1,0 +1,73 @@
+name: Native multi-region lifecycle correctness (experimental)
+on:
+  push:
+    branches: [performance/native-multi-region-lifecycle-dec31]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact source, runtime mock lifecycle and original art
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _multi-lifecycle-source
+          npm ci --ignore-scripts
+          node tests/native-world-runtime.mjs | tee _multi-lifecycle-source/runtime.txt
+          node tests/native-visible-preflight.mjs | tee _multi-lifecycle-source/preflight.txt
+          node tests/native-multi-region.mjs | tee _multi-lifecycle-source/controller.txt
+          python -u tools/stage_native_multi_lifecycle.py . _multi-lifecycle-stage | tee _multi-lifecycle-source/stage.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-multi-lifecycle-source-${{ github.run_attempt }}
+          path: _multi-lifecycle-source/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-multi-lifecycle-stage-${{ github.run_attempt }}
+          path: _multi-lifecycle-stage/
+          if-no-files-found: error
+  browser:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-multi-lifecycle-stage-${{ github.run_attempt }}
+          path: _multi-lifecycle-stage/
+      - name: Exact same-run stage and true native Chrome tabs; correctness only
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/stage_native_multi_lifecycle.py . _multi-lifecycle-stage --verify-only
+          python -u tools/world_native_multi_lifecycle_correctness.py _multi-lifecycle-stage/stage _multi-lifecycle-browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-multi-lifecycle-browser-${{ github.run_attempt }}
+          path: _multi-lifecycle-browser/
+          if-no-files-found: warn

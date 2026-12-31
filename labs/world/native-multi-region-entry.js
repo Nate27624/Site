@@ -1,6 +1,7 @@
 // Diagnostic-only browser entry: actual one-surface native world runtime,
 // with a detached Canvas oracle ONLY on explicit loopback fixture requests.
 import {createMultiRegionAssembly,MULTI_REGION_BOXES} from "./native-multi-region.js";
+import {runVisiblePreflight} from "./native-visible-preflight.js";
 import {createNativeWorldRuntime} from "./native-world-runtime.js";
 import {createNativeAssetRegistry} from "./native-asset-registry.js";
 import {createOrderedGpuBackend} from "./gpu-packed-backend.js";
@@ -18,14 +19,14 @@ import {paintWindmillAtlas} from "./exterior-atlas.js";
 import {paintOrreryAtlas} from "./orrery-atlas.js";
 import {spriteHit} from "./sprite-hit.js";
 const MAP="2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0",MANIFEST="2662c414a513a902d4f039a6708715f03e03b0d529cc1c98e5c50bca37e64630";
-const qp=new URLSearchParams(location.search),manual=qp.get("fixture")==="1",loopback=["127.0.0.1","localhost","::1","[::1]"].includes(location.hostname),soft=manual&&loopback&&qp.get("softwareCorrectness")==="1";
+const qp=new URLSearchParams(location.search),manual=qp.get("fixture")==="1",loopback=["127.0.0.1","localhost","::1","[::1]"].includes(location.hostname),lifeDiagnostic=!manual&&location.protocol==="http:"&&location.hostname==="127.0.0.1"&&qp.get("lifecycleDiagnostic")==="1",soft=(manual&&loopback||lifeDiagnostic)&&qp.get("softwareCorrectness")==="1";
 if(manual&&!loopback)throw Error("Fixture only on loopback");
 const canvas=document.querySelector("canvas"),status=document.querySelector("#status"),scopeText=document.querySelector("#scope"),shots=Object.create(null);
 let runtime,view,ctxGL,backend,ready=false,witness=null,latest=null,manualTime=0,rafId=0,callbacks=new Map(),captureNext=false,raw=null,oracle=null,targets=null;
 const stageRoot=new URL("../",location.href),manifestURL=new URL("frozen-art-manifest.json",stageRoot);
 const by=(p)=>new URL(p,stageRoot);
 const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
-async function verified(url,hash){const r=await fetch(url,{cache:"force-cache",credentials:"same-origin",redirect:"error"});if(!r.ok)throw Error("Asset "+r.status+" "+url);const b=await r.arrayBuffer();if(await sha(b)!==hash)throw Error("Unpinned "+url);return b;}
+async function verified(url,hash,signal){const r=await fetch(url,{cache:"force-cache",credentials:"same-origin",redirect:"error",signal});if(!r.ok)throw Error("Asset "+r.status+" "+url);const b=await r.arrayBuffer();if(await sha(b)!==hash)throw Error("Unpinned "+url);return b;}
 function size(){
  const w=innerWidth,h=innerHeight,density=Math.min(devicePixelRatio,Math.sqrt(2100000/Math.max(1,w*h))),width=Math.max(1,Math.floor(w*density)),height=Math.max(1,Math.floor(h*density)),unit=Math.min((w-2*Math.min(26,Math.max(8,w*.012)))/1344,h/862),left=(w-1344*unit)/2,top=(h-756*unit)/2;
  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
@@ -115,9 +116,16 @@ async function buildOracle(map,assembly,manifest){
  };
 }
 function evidence(){return {ready,scope:scopeText.textContent,witness,runtime:runtime?.snapshot(),backend:backend?.snapshot(),view,targets,rooms:shots,performanceMeasured:false,fullWorld:false,releaseGatePass:false};}
+if(lifeDiagnostic)Object.defineProperty(window,"__MULTI_LIFECYCLE",{value:()=>evidence()});
+const preflightLifetime=new AbortController();
+window.addEventListener("pagehide",()=>preflightLifetime.abort(),{once:true});
 async function main(){
- size();identity(); // strict hardware HOLD before art allocation; software loopback correctness only
- const map=JSON.parse(new TextDecoder().decode(await verified(by("test/world.json"),MAP))),manifest=JSON.parse(new TextDecoder().decode(await verified(manifestURL,MANIFEST)));
+ const {map,manifest}=await runVisiblePreflight(document,async({signal,gate})=>{
+  gate();size();identity(); // strict hardware HOLD before art allocation; software loopback correctness only
+  gate();const map=JSON.parse(new TextDecoder().decode(await verified(by("test/world.json"),MAP,signal)));
+  gate();const manifest=JSON.parse(new TextDecoder().decode(await verified(manifestURL,MANIFEST,signal)));
+  gate();return {map,manifest};
+ },{signal:preflightLifetime.signal});
  const assembly=createMultiRegionAssembly(map,{observe:manual?(id,s,c)=>{shots[id]={...s,clock:c};}:null});
  scopeText.textContent=assembly.fixture.effects.join(", ")+"; excluded "+assembly.fixture.excludedSlotKeys.join(", ");
  if(manual)oracle=await buildOracle(map,assembly,manifest);

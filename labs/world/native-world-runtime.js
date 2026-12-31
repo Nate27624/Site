@@ -85,7 +85,7 @@ export function createNativeWorldRuntime(options){
  require(Number.isSafeInteger(maxQueuedInputs)&&maxQueuedInputs>=4,"Invalid input queue capacity");
  const hidden=()=>doc.hidden;let profiler=null;
  const effects=registrations(effectDecl),hooks=registrations(hookDecl);
- let status="new",started=false,disposed=false,booting=false,bootEpoch=0,registry=null,assets=null,backend=null,compiled=null,map=null,roomInstances={},frame=null,slotOwners=new Map(),backendGeneration=0,recoveryCount=0,texturePin=null;
+ let targetsParked=false,status="new",started=false,disposed=false,booting=false,bootEpoch=0,registry=null,assets=null,backend=null,compiled=null,map=null,roomInstances={},frame=null,slotOwners=new Map(),backendGeneration=0,recoveryCount=0,texturePin=null;
  let revision=0,queue=[],candidate=null,failure=null,bootCount=0,updateCount=0,submitted=0,hitActions=0,rejectedInput=0,viewDirty=false,queuedGesture=false;
  const commands=[],trace=[];
  let readyResolve,readyReject;const ready=new Promise((r,j)=>{readyResolve=r;readyReject=j;});
@@ -149,7 +149,7 @@ export function createNativeWorldRuntime(options){
  }
  function canAdvance(){try{return (status==="ready"||status==="first-frame")&&!hidden()&&(queue.length>0||viewDirty||Object.values(roomInstances).some(r=>r.wantsFrame(frame)));}catch(e){fail(e);return false;}}
  const scheduler=createNativeFrameScheduler({hidden,request,cancel,advance,draw,canAdvance,now,stepMs,maxDelta,profile:profile?sample=>profiler?.record(sample):null,onError:fail});
- function releaseAssets(){backendGeneration++;try{registry?.dispose?.();}catch{}registry=null;assets=null;backend=null;}
+ function releaseAssets(){targetsParked=false;backendGeneration++;try{registry?.dispose?.();}catch{}registry=null;assets=null;backend=null;}
  function clearRuntime(){
   candidate=null;queue=[];queuedGesture=false;viewDirty=false;scheduler.park();
   for(const room of Object.values(roomInstances)){try{room?.dispose?.();}catch{}}
@@ -230,8 +230,14 @@ export function createNativeWorldRuntime(options){
   if(hidden()){
    queue=[];candidate=null;queuedGesture=false;scheduler.park();
    if(status==="booting"||status==="recovering"){bootEpoch++;registry?.dispose?.();}
+   else if((status==="ready"||status==="first-frame")&&!targetsParked){
+    // Delete only transient actor targets. Keep immutable source texture
+    // pages, program state and detached simulation; ordinary return is warm.
+    targetsParked=true;try{backend?.parkTargets?.();}catch(error){fail(error);}
+   }
    return;
   }
+  targetsParked=false;
   if(status==="ready"||status==="first-frame"){scheduler.dirty();return;}
   if(status==="waiting-visible"||status==="booting")void boot();else if(status==="waiting-recovery")void recover();
  }
