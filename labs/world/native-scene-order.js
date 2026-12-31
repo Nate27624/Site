@@ -1,6 +1,7 @@
 // Shared native world paint ordering. This is a compiler, not an actor simulator.
 // All actor state is computed by the room clock before calling compose().
 // Missing actors or renderer capabilities are hard failures, never an empty art substitute.
+import {validateNativeShadowGroup,NATIVE_SHADOW_CAP} from "./gpu-native-sprite-shadow.js";
 import {painterSlots} from "./painter-slots.js";
 const freeze=Object.freeze;
 const point=(values)=>Array.isArray(values)&&values.every(Number.isFinite);
@@ -98,6 +99,10 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
    for(const c of emitted){
     if(!c||typeof c!=="object")throw Error("Invalid native draw at "+s.key);
     parentClip(c,s);
+    if(c.kind==="native-sprite-shadow-group"){
+     if(s.kind!=="effect"||!caps.has(NATIVE_SHADOW_CAP)||!s.requires?.includes(NATIVE_SHADOW_CAP)||!s.requires.includes("native-ordered-compound-stencil"))throw Error("Undeclared native sprite shadow at "+s.key);
+     validateNativeShadowGroup(c);
+    }
     if(c.kind==="projected-authored-target"){
      if(s.kind!=="effect"||!caps.has("projected-authored-target")||!s.requires?.includes("projected-authored-target")||!c.state||!Object.isFrozen(c.state)||typeof c.key!=="string")throw Error("Undeclared or mutable projected authored target at "+s.key);
     }

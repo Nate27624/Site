@@ -1,0 +1,28 @@
+name: Optional coherent native source integration
+on:
+  push:
+    branches: ["performance/native-coherent-additive-source-dec31"]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Original component and coherent source assertions
+        run: |
+          set -euo pipefail
+          mkdir -p _coherent-source
+          git rev-parse HEAD | tee _coherent-source/source-sha.txt
+          for test in tests/native-world-runtime.mjs tests/native-multi-region.mjs tests/native-projected-cat-ui-mug-assembly.mjs tests/native-decorative-ambient.mjs tests/native-decorative-ambient-runtime.mjs tests/native-library-assembly.mjs tests/native-pond-assembly-source.mjs tests/native-coherent-additive-source.mjs; do
+            node "$test" | tee "_coherent-source/$(basename "$test").txt"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-coherent-additive-source
+          path: _coherent-source/
