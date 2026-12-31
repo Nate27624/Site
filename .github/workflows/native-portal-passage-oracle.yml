@@ -1,0 +1,66 @@
+name: Pristine native portal passage and avatar WAAPI source oracle
+on:
+  push:
+    branches: [performance/native-portal-passage-oracle-dec30]
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.ref == 'refs/heads/performance/native-portal-passage-oracle-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Preserve exact LF native bytes
+        shell: bash
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact test-only parent and original native source pins
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess,ast
+          from pathlib import Path
+          git=lambda *x:subprocess.check_output(["git",*x],text=True).strip()
+          p="84118c66290d55c334a522c92495ef1f07b64393"
+          assert git("rev-parse","HEAD^")==p and git("rev-parse",p+"^{tree}")=="e72d07970e7434f5971f115f9e5a1fdd153a6755"
+          assert git("-C","reference","rev-parse","HEAD")=="465a3e0416a4e32a55339a77a1b290f27d6ffcc1"
+          assert set(git("diff","--name-only",p,"HEAD").splitlines())=={"tools/native_portal_passage_oracle.py",".github/workflows/native-portal-passage-oracle.yml"}
+          assert git("rev-parse","HEAD:tools/native_portal_passage_oracle.py")=="23681707a83e37faf04cf91b03a1168f636a32c1"
+          for path,sha in {"src/rooms/kitchen/kitchen-legacy-motion.js":"9a31beb0bab44c176ac590556517e276ac245ffe","src/engine/render/radial-light.js":"208198b090880126eabc3a7875cc0265cf3a9c33","src/rooms/kitchen/legacy-light-motion.js":"43aa38965fbbca15d705b17cda31288f690259b9","src/player/layered-player.js":"06e5f98428adbb75863d2e979c4a7f8a14f72f33","src/player/input/interaction-router.js":"0bdf4e737498ad9ebaae8d7357c4b9f9fedd572b","src/engine/animation/frame-dispatcher.js":"7c0a56c3d38202d00e7150ef21f8257da5c389fd"}.items():
+              assert git("-C","reference","rev-parse","HEAD:"+path)==sha,(path,sha)
+          ast.parse(Path("tools/native_portal_passage_oracle.py").read_text())
+          PY
+          python -m pip install -r requirements-dev.txt
+      - name: Build pristine exact native reference (no candidate)
+        shell: bash
+        run: |
+          set -eo pipefail
+          (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
+          git -C reference diff --exit-code
+      - name: Headed native passage source/pixel/WAAPI and actual interactions
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _evidence
+          python -u tools/native_portal_passage_oracle.py reference-site reference _evidence/native
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-portal-passage-oracle-Windows-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
