@@ -1,0 +1,69 @@
+name: Exact internal g3 additive dry run
+on:
+  push:
+    branches: [performance/pages-g3-additive-dryrun-dec31]
+    paths:
+      - '.github/workflows/pages-g3-additive-dryrun.yml'
+      - 'tools/stage_g3_additive_dryrun.py'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: test-source
+      - name: Verify exact dry-run parent and reviewed new paths
+        working-directory: test-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 725bd38418c324ea9c30a68905c3964a65effca2
+          test "$(git diff --name-only HEAD^ HEAD | sort)" = "$(printf '%s\n' .github/workflows/pages-g3-additive-dryrun.yml tools/stage_g3_additive_dryrun.py | sort)"
+          test "$(git rev-parse HEAD:tools/materialize_frozen_pages.py)" = 5a4aee1b6be29ac9abb778359d59081fbe765efe
+      - uses: actions/checkout@v4
+        with:
+          ref: 9f3174966daa6290535dde5e74b1f6332a686b07
+          path: frozen-public
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 23d9f013b8b1c268d8999ba4f9c688771446285b
+          path: candidate-source
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Rebuild exact reviewed normal-only candidate from checkout only
+        working-directory: candidate-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 022
+          test "$(git rev-parse HEAD)" = 23d9f013b8b1c268d8999ba4f9c688771446285b
+          test "$(git rev-parse HEAD^{tree})" = b65d57f9e2aa42833989e91e394ba430cb207d3a
+          test "$(git rev-parse HEAD:tools/stage_native_scoped_preview.py)" = 719d3eaf072bca34ae0fc72b8cf50e1fb64467be
+          npm ci --ignore-scripts
+          python -u tools/stage_native_scoped_preview.py . "${RUNNER_TEMP}/native-g3"
+          python -u tools/stage_native_scoped_preview.py . "${RUNNER_TEMP}/native-g3" --verify-only
+      - name: Verify previous local guard tests and append g3 in fresh ephemeral stage
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 022
+          python test-source/tools/test_materialize_frozen_pages.py
+          python -u test-source/tools/stage_g3_additive_dryrun.py frozen-public candidate-source "${RUNNER_TEMP}/native-g3" "${RUNNER_TEMP}/combined-stage"
+          test ! -e "${RUNNER_TEMP}/combined-stage/.git"
+          test ! -e "${RUNNER_TEMP}/combined-stage/PUBLIC.sha256"
+          test ! -e "${RUNNER_TEMP}/combined-stage/SNAPSHOT.md"
+          test ! -e "${RUNNER_TEMP}/combined-stage/g3/provenance.json"
+          test ! -e "${RUNNER_TEMP}/combined-stage/g3/stage.sha256"
+          echo 'Internal additive dry run complete; no stage upload, no Pages permission, no deploy.'
