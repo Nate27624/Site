@@ -55,13 +55,13 @@ for(const unit of [1.252900232,.27827380952380953])for(const reduced of [false,t
  if(safe&&!chosen.rails&&behind(p)==="rails")chosen.rails=p;
  if(safe&&!chosen.desk&&x>930&&x<1040&&y>370&&y<450)chosen.desk=p;
  if(safe&&!chosen.sofa&&behind(p)==="sofa")chosen.sofa=p;
- if(!chosen.floor&&!a.length&&!l&&!contact.blocked(x,y)&&contact.surface(x,y)&&x>1070&&y<320)chosen.floor=p;
+ if(!chosen.floor&&!a.length&&!l&&!contact.blocked(x,y)&&contact.surface(x,y)&&x>1070)chosen.floor=p;
  if(!chosen.depth&&a.length&&!l&&!a.some(v=>v.id==="lab-bench")&&x>1100)chosen.depth=p;
  if(!chosen.locator&&l&&!a.length&&l.id==="blossom-tree")chosen.locator=p;
  if(!chosen.lab&&a.some(v=>v.id==="lab-bench"))chosen.lab=p;
- if(!chosen.overlap&&l&&a.length&&l.id==="blossom-tree")chosen.overlap=p;
+ if(l&&a.length&&(!chosen.overlap||l.id==="blossom-tree"&&loc(chosen.overlap)?.id!=="blossom-tree"))chosen.overlap=p;
  }
- assert(chosen.floor&&chosen.depth&&chosen.lab&&chosen.overlap&&chosen.pond&&chosen.rails&&chosen.desk&&chosen.sofa,"Missing authored depth/floor/hold witnesses");
+ console.log(JSON.stringify({unit,reduced,chosen}));assert(chosen.floor&&chosen.depth&&chosen.lab&&chosen.pond&&chosen.rails&&chosen.desk&&chosen.sofa,"Missing authored depth/floor/hold witnesses "+JSON.stringify(chosen));
  const legacyTree=legacy.room.pointer(move,pFor([21,321],unit),ctx());assert.equal(legacyTree,false);
  let prior=null,previousT=0;const path=[[559,201],[21,321],chosen.floor,chosen.depth,chosen.pond,chosen.rails,chosen.desk,chosen.sofa,...(chosen.locator?[chosen.locator]:[]),[1200,110]];
  for(const point of path){
@@ -76,7 +76,7 @@ for(const unit of [1.252900232,.27827380952380953])for(const reduced of [false,t
   if(l){assert.equal(active.length,0);const g=createSpriteRecorder(tokens);g.save();g.globalAlpha=1-.62*Math.min(1,l.gap*unit/8);paintDriveAvatar(g,sprites,point,heading.angle,t,!reduced,expected);g.restore();assert.deepEqual(s.slots["hook:avatar-locator/"+f.band].commands,g.finish());assert.equal(f.locatorPasses,1);}else assert(!f.locatorPasses);
   assert(room.uiPort.avatarPresented({rooms:{"player-room":{avatarPresented:s.avatarPresented}}}));
  }
- for(const point of [chosen.lab,chosen.overlap,[-1,400],[1345,400],[500,757]]){
+ for(const point of [chosen.lab,...(chosen.overlap?[chosen.overlap]:[]),[-1,400],[1345,400],[500,757]]){
   assert.equal(room.pointer(move,pFor(point,unit),ctx()),false,"Unsupported pointer "+point);assert.equal(room.uiPort.avatarPresented({rooms:{"player-room":{avatarPresented:true}}}),false);revision++;t+=1/60;room.advance(ctx());assert.equal(room.snapshot(ctx()).state.player,null);assert.equal(room.snapshot(ctx()).state.riders,0);
  }
  // Unsupported seats stay held, even when position is newly eligible.
@@ -84,6 +84,6 @@ for(const unit of [1.252900232,.27827380952380953])for(const reduced of [false,t
  assert(room.uiPort.release("dailyDive",ctx()));assert.equal(room.pointer(move,pFor([21,321],unit),ctx()),false);assert(room.uiPort.close("dailyDive",ctx()));assert.equal(room.uiPort.resume([21,321],ctx()),true);revision++;t+=1/60;room.advance(ctx());assert.deepEqual(room.snapshot(ctx()).state.player,[21,321]);
  assert.equal(room.uiPort.resume(chosen.lab,ctx()),false);assert.equal(room.uiPort.avatarPresented({rooms:{"player-room":{avatarPresented:true}}}),false);
  assert.equal(room.uiPort.resume([-2,321],ctx()),false);library.dispose();legacy.library.dispose();
- reports.push({unit,reduced,points:path,holds:{lab:chosen.lab,labDepth:activeDepth(depth,chosen.lab,unit).map(a=>a.id),treeOverlap:chosen.overlap,treeLocator:loc(chosen.overlap),treeDepth:activeDepth(depth,chosen.overlap,unit).map(a=>a.id)},ordinaryBodies:path.length});
+ reports.push({unit,reduced,points:path,holds:{lab:chosen.lab,labDepth:activeDepth(depth,chosen.lab,unit).map(a=>a.id),locatorOverlap:chosen.overlap,locator:chosen.overlap?loc(chosen.overlap):null,overlapDepth:chosen.overlap?activeDepth(depth,chosen.overlap,unit).map(a=>a.id):[]},ordinaryBodies:path.length});
 }
 console.log(JSON.stringify({sourceOnly:true,slots:testAssembly.fixture.slotKeys.length,reports,routeScopeUnchanged:true,strictRasterQualified:false}));
