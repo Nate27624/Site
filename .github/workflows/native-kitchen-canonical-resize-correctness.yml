@@ -1,0 +1,140 @@
+name: Canonical native resized kitchen visible and ten-tab correctness
+on:
+  push:
+    branches: [performance/native-kitchen-resize-correctness-dec31]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  responsive-windows:
+    if: github.ref == 'refs/heads/performance/native-kitchen-resize-correctness-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact diagnostic source and canonical parent
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import ast,subprocess
+          from pathlib import Path
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="151d0777af48900fdbd9da5598416b661f45cd40"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="91f3e4ee7811c13a9a10aa98889cc5b3a561e48c"
+          pins={"tools/world_native_kitchen_density_visible_resize.py":"9f547ef83a9644a0054e9d7c8742358417a235b9","tools/world_native_kitchen_ten_tabs_native_cdp.py":"db2b6698305ccdb2d4b1f62af0c667c699497b93","tools/world_native_kitchen_cdp_bridge.mjs":"a770f4f713f78f1220a2fa4c731351cff9d41328"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-kitchen-canonical-resize-correctness.yml"}
+          for path,h in pins.items():assert git("rev-parse","HEAD:"+path)==h,path
+          for path in [ "tools/world_native_kitchen_density_visible_resize.py", "tools/world_native_kitchen_ten_tabs_native_cdp.py" ]:ast.parse(Path(path).read_text())
+          PY
+          python -m pip install -r requirements-dev.txt
+      - name: Verify exact checkout-built 24-path stage and loopback test copy
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18304591455/zip" > _canonical.zip
+          python - <<'PY'
+          import hashlib,json,zipfile,stat
+          from pathlib import Path,PurePosixPath
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(Path("_canonical.zip").read_bytes())=="2757a3f2fc0f6aeb7e417f0d5757f5cb3b218f842d214c5c8f20910e1434823b"
+          with zipfile.ZipFile("_canonical.zip") as z:
+              m=z.read("stage.sha256");prov=z.read("provenance.json")
+              assert sha(m)=="c617e214fa5ac79cc95b0540843b167153288aa547ed5e9553ef95f3d561a785"
+              assert sha(prov)=="ff97f997a7ec190dc426008310009b33a3c1e4defb1d3cd82f45b0281aa879ee"
+              p=json.loads(prov);assert p["source"]=="151d0777af48900fdbd9da5598416b661f45cd40" and p["artifactInputs"] is False and p["variant"]=="stable" and p["expectedSubsetByteEqual"] is True and p["releaseGatePass"] is False
+              assert p["referenceSubsetByteEqual"] is False and p["modifiedReferencePath"]=="stage/test/pixi-native-entry-density.js" and p["resizeBaseSource"]=="d16867b2707beab913d83bbf9ff24cbac778bcfc"
+              assert p["resizeSourceBlobs"]=={"labs/world/native-preview-layout.js":"21de74c383d859413cbeb054be1f095c84a0cbf9","labs/world/pixi-native-entry-density.js":"52a2b91c3b08e49c88dae5ca86302fd10f71647b"}
+              files={p:h for h,p in (l.split(maxsplit=1) for l in m.decode().splitlines())}
+              names=z.namelist();assert len(names)==len(set(names))==len(set(n.casefold() for n in names))
+              assert all(not e.is_dir() and (e.external_attr>>16 & 0o170000) in (0,stat.S_IFREG) for e in z.infolist())
+              assert len(files)==24 and set(z.namelist())==set(files)|{"stage.sha256","provenance.json"}
+              assert files["stage/test/pixi-native-entry-density.js"]=="bcd050347a7f3817da897b6eea28c3e31419b5c420456c187742be7936274d4f"
+              assert files["stage/test/pixi-native-density-stable.html"]=="ee8d83435b09c6790014a3b0e474093b9027dfd41335e33504ea0f6f1286e0a5"
+              for path,h in files.items():
+                  q=PurePosixPath(path);assert path.startswith("stage/") and not q.is_absolute() and q.as_posix()==path and all(x not in ("",".","..") for x in path.split("/")) and not any(x in path for x in ("\\",":","\x00"))
+                  b=z.read(path);assert sha(b)==h,path
+                  out=Path("_stage",*q.parts);out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(b)
+              Path("_stage/provenance.json").write_bytes(prov)
+              Path("_stage/stage.sha256").write_bytes(m)
+          test=Path("_stage/stage/test");s=(test/"pixi-native-entry-density.js").read_bytes()
+          anchor=b'lt=D&&ee.get("correctnessOnly")==="1"'
+          replacement=b'lt=ee.get("correctnessOnly")==="1"&&(D||(!D&&location.protocol==="http:"&&location.hostname==="127.0.0.1"&&ee.get("diagnosticInteraction")==="1"))'
+          assert s.count(anchor)==1 and b"diagnosticInteraction" not in s
+          d=s.replace(anchor,replacement);assert sha(d)=="a2c0b776e04ba64fe28037abb8c25f210008ccae8116c08db57ea1522e5274f5"
+          (test/"pixi-native-entry-density-diagnostic.js").write_bytes(d)
+          h=(test/"pixi-native-density-stable.html").read_bytes();assert h.count(b"pixi-native-entry-density.js")==1
+          h=h.replace(b"pixi-native-entry-density.js",b"pixi-native-entry-density-diagnostic.js")
+          assert sha(h)=="56f354932e3f0d75f3f6aa31307a8b2243101211e7a75184625a2556c2de167c"
+          (test/"pixi-native-density-stable-diagnostic.html").write_bytes(h)
+          for path,h in files.items():assert sha(Path("_stage",*PurePosixPath(path).parts).read_bytes())==h,path
+          PY
+      - name: Actual trusted wide and narrow source state, stable canvas rectangle, bounded visible resize
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _evidence
+          cp _stage/provenance.json _stage/stage.sha256 _evidence/
+          python -u tools/world_native_kitchen_density_visible_resize.py _stage/stage _evidence --route test/pixi-native-density-stable-diagnostic.html --entry test/pixi-native-entry-density-diagnostic.js --entry-sha a2c0b776e04ba64fe28037abb8c25f210008ccae8116c08db57ea1522e5274f5 --strict-route test/pixi-native-density-stable.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-kitchen-resize-responsive-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
+  ten-tabs-windows:
+    if: github.ref == 'refs/heads/performance/native-kitchen-resize-correctness-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Guard exact native CDP harness and canonical parent
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import ast,subprocess
+          from pathlib import Path
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="151d0777af48900fdbd9da5598416b661f45cd40"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="91f3e4ee7811c13a9a10aa98889cc5b3a561e48c"
+          pins={"tools/world_native_kitchen_density_visible_resize.py":"9f547ef83a9644a0054e9d7c8742358417a235b9","tools/world_native_kitchen_ten_tabs_native_cdp.py":"db2b6698305ccdb2d4b1f62af0c667c699497b93","tools/world_native_kitchen_cdp_bridge.mjs":"a770f4f713f78f1220a2fa4c731351cff9d41328"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-kitchen-canonical-resize-correctness.yml"}
+          for path,h in pins.items():assert git("rev-parse","HEAD:"+path)==h,path
+          for path in [ "tools/world_native_kitchen_density_visible_resize.py", "tools/world_native_kitchen_ten_tabs_native_cdp.py" ]:ast.parse(Path(path).read_text())
+          PY
+          node --check tools/world_native_kitchen_cdp_bridge.mjs
+      - name: Exact canonical candidate real ten-tab high-density lifecycle, no software FPS
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18304591455/zip" > _canonical.zip
+          mkdir -p _evidence
+          python -u tools/world_native_kitchen_ten_tabs_native_cdp.py _canonical.zip _evidence --hosted-native-cursor-park
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-kitchen-resize-ten-tabs-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
