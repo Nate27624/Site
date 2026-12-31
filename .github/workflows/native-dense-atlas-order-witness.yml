@@ -1,0 +1,26 @@
+name: Dense immutable actual source-order tradeoff
+on:
+  push:
+    branches: ["performance/native-dense-atlas-order-witness-dec31"]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Actual shared source order witness only
+        run: |
+          set -euo pipefail
+          mkdir -p _order
+          git rev-parse HEAD | tee _order/source.txt
+          node tests/native-dense-atlas-order-witness.mjs | tee _order/ordered-runs.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dense-atlas-order-witness
+          path: _order/
