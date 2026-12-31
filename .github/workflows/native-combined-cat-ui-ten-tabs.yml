@@ -1,0 +1,73 @@
+name: Combined cat and UI real ten native tabs lifecycle
+on:
+  push:
+    branches: [performance/native-combined-cat-ui-ten-tabs-dec31]
+permissions:
+  contents: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-combined-cat-ui-ten-tabs-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact previous combined source and identical fresh bundle
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import ast,pathlib,subprocess,runpy
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          assert git("rev-parse","HEAD:tools/world_native_combined_cat_ui_ten_tabs.py")=="ebfd66639bcb085b77ad41f0db33cc26de11aab8"
+          assert git("rev-parse","HEAD:tools/stage_native_combined_cat_ui_ten_tabs.py")=="13d11b63d57915d627961b7370a5f9658304c36b"
+          ast.parse(pathlib.Path("tools/world_native_combined_cat_ui_ten_tabs.py").read_text())
+          r=runpy.run_path("tools/stage_native_combined_cat_ui_ten_tabs.py");r["source"](pathlib.Path(".").resolve())
+          PY
+          npm ci --ignore-scripts
+          python -u tools/stage_native_combined_cat_ui_ten_tabs.py . _combined-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-combined-cat-ui-ten-tabs-stage-${{ github.run_attempt }}
+          path: _combined-stage/
+          if-no-files-found: error
+  actual-ten-tab:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/native-combined-cat-ui-ten-tabs-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-combined-cat-ui-ten-tabs-stage-${{ github.run_attempt }}
+          path: _combined-stage/
+      - name: Actual ten native tabs, one visible/RAF, active authored cat targets release and rebuild
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/stage_native_combined_cat_ui_ten_tabs.py . _combined-stage --verify-only
+          python -u tools/world_native_combined_cat_ui_ten_tabs.py _combined-stage _ten-tab-evidence --source "$(git rev-parse HEAD)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-combined-cat-ui-ten-tabs-evidence-${{ github.run_attempt }}
+          path: _ten-tab-evidence/
+          if-no-files-found: warn
