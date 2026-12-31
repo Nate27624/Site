@@ -1,0 +1,60 @@
+name: Mailbox native layout discriminator (diagnostic only)
+on:
+  push:
+    branches: [performance/mailbox-native-discriminator-dec30-fix]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/mailbox-native-discriminator-dec30-fix'
+    runs-on: windows-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        order: [world-first, shell-first]
+        cohort: [base, deep]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify diagnostic-only tree and actual exact staged candidate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess
+          parent="2aceebe2789a5154a15d83277d69301acf15268a"
+          git=lambda *args:subprocess.check_output(["git",*args],text=True).strip()
+          assert git("rev-parse","HEAD^")==parent
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())=={".github/workflows/mailbox-native-discriminator.yml","tools/world_mailbox_native_discriminator.py"}
+          for name,h in {"mailbox.js":"d3d71c54c4ac07dc4434c8a1f00c724de796627c","mailbox-view.js":"a93ccd2239f2d822b9394cbf047966ea90c5cab0","mailbox-drafts.js":"dbfb38bb8d94f46a45b7af1144a82800e6cb3707"}.items():
+              assert git("rev-parse","HEAD:src/ui/"+name)==h
+          PY
+          python -m pip install -r requirements-dev.txt
+          gh api "repos/${{ github.repository }}/actions/artifacts/18269481375/zip" > _e236.zip
+          gh api "repos/${{ github.repository }}/actions/artifacts/18287825642/zip" > _c75.zip
+          python tools/world_fidelity_exact_stages.py _e236.zip _c75.zip _stage
+          python -m py_compile tools/world_mailbox_native_discriminator.py
+      - name: Actual trusted first-open pair, then separate mailbox visual and font witness
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _evidence
+          cp _stage/provenance.json _evidence/
+          python -u tools/world_mailbox_native_discriminator.py _stage _evidence --order "${{ matrix.order }}" --cohort "${{ matrix.cohort }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mailbox-native-${{ matrix.cohort }}-${{ matrix.order }}-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
