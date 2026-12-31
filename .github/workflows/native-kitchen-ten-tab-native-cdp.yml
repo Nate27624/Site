@@ -1,0 +1,55 @@
+name: Native raw lifecycle and real cursor activation witness
+on:
+  push:
+    branches: [performance/native-kitchen-ten-tab-pointer-witness-dec31]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/native-kitchen-ten-tab-pointer-witness-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Guard direct native CDP diagnostic source and exact parent
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import ast,subprocess
+          from pathlib import Path
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="0d70ae4a56d453c01a3b306797af4865821ddba8"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="0902749d391d38b6f37dd50bbf4e33ff8fac9527"
+          pins={"tools/world_native_kitchen_ten_tabs_native_cdp.py":"36928fd97dcd7022d316f71755e155475b020281","tools/world_native_kitchen_cdp_bridge.mjs":"a770f4f713f78f1220a2fa4c731351cff9d41328"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-kitchen-ten-tab-native-cdp.yml"}
+          for path,sha in pins.items():assert git("rev-parse","HEAD:"+path)==sha,path
+          ast.parse(Path("tools/world_native_kitchen_ten_tabs_native_cdp.py").read_text())
+          PY
+          node --check tools/world_native_kitchen_cdp_bridge.mjs
+      - name: Actual native Chrome window and ten tabs, real activation, no software performance claim
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18302084267/zip" > _lifecycle.zip
+          mkdir -p _evidence
+          python -u tools/world_native_kitchen_ten_tabs_native_cdp.py _lifecycle.zip _evidence --hosted-native-cursor-park
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-kitchen-ten-tab-native-cdp-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
