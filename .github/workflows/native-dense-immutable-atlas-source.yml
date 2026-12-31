@@ -1,0 +1,28 @@
+name: Optional immutable atlas packing source proof
+on:
+  push:
+    branches: ["performance/native-dense-immutable-atlas-source-dec31"]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Original and optional dense atlas source gates
+        run: |
+          set -euo pipefail
+          mkdir -p _dense-source
+          git rev-parse HEAD | tee _dense-source/source.txt
+          for test in tests/native-original-atlas-coherent-source.mjs tests/native-dense-immutable-atlas-source.mjs; do
+            node "$test" | tee "_dense-source/$(basename "$test").txt"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dense-immutable-atlas-source
+          path: _dense-source/
