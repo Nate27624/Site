@@ -1,0 +1,51 @@
+name: Actual trusted native kitchen input diagnostic
+on:
+  push:
+    branches: [performance/native-kitchen-trusted-input-dec31]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/native-kitchen-trusted-input-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Guard exact source and diagnostic-only local test
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import ast,subprocess
+          from pathlib import Path
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="78044fdb78fd7c31cfc732e3292e629230dfd996"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="c19106996ab22d49c8a4f570b8efdbf2615c3306"
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())=={"tools/world_native_kitchen_trusted_diagnostic.py",".github/workflows/native-kitchen-trusted-input.yml"}
+          assert git("rev-parse","HEAD:tools/world_native_kitchen_trusted_diagnostic.py")=="697ffabe797008b736007e8f092e3473593ad971"
+          ast.parse(Path("tools/world_native_kitchen_trusted_diagnostic.py").read_text())
+          PY
+          python -m pip install -r requirements-dev.txt
+      - name: Run actual trusted interactions using loopback-only diagnostic copy
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18302380345/zip" > _matched.zip
+          mkdir -p _evidence
+          python -u tools/world_native_kitchen_trusted_diagnostic.py _matched.zip _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-kitchen-trusted-input-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
