@@ -1,0 +1,202 @@
+{
+  "schema": "native-kitchen-frozen-art-v1",
+  "artSource": "c75cf3221d10c9365889d8c5d1638bd71c513ec4",
+  "originalStageManifest": "bbb348f9ba1a1ebb9785d4503475fe9cee9d885e4b4f6d7e4a767ef9374fc98c",
+  "observedLifecycleArtifact": 18302084267,
+  "observedLifecycleZipSHA256": "2e586871290316d28aafc9fdddcc374395b9c8fe92b5174d20ac38f02063c1cc",
+  "observedLifecycleManifest": "fa3ca1508ae37292034201c49fdc0ff82b404569c223e2b20b14e61ba3b3a4f9",
+  "sourceReference": "465a3e0416a4e32a55339a77a1b290f27d6ffcc1",
+  "sourceReferenceRevision": "66848c480d9c",
+  "sourceReferenceMainSHA256": "0401ca1f30390f5bb2726618bea477d0721f99324eb4b4c9ee97f50a15864c4d",
+  "files": [
+    {
+      "destination": "assets/layered/sky.webp",
+      "source": "assets/layered/sky.webp",
+      "bytes": 161628,
+      "sha256": "89d1d7d6e8ba25e8a73052bad11d002be57f082e218da30ea29bf5a7821e2458",
+      "gitBlob": "15532cf96ebab90e18ba3b8198d0087124b729d5",
+      "dimensions": [
+        1344,
+        756
+      ]
+    },
+    {
+      "destination": "test/base-consolidated-0.webp",
+      "source": "labs/world/art/frozen-c75/base-consolidated-0.webp",
+      "bytes": 2190550,
+      "sha256": "9e59ed9db971ce8520e76303c9c9ef44200d59c557fcadc9f201efb9645af1b3",
+      "gitBlob": "bc744897a9e8f8856b6c24fa6531b72542861895",
+      "dimensions": [
+        1997,
+        1240
+      ]
+    },
+    {
+      "destination": "test/house-3.webp",
+      "source": "labs/world/art/frozen-c75/house-3.webp",
+      "bytes": 176978,
+      "sha256": "86e9c2f7e845f7bc9c631dcdca47fa2d7f78b7e475ce9dedd2b28f8f681033b7",
+      "gitBlob": "9eeb304cc53cdfa63380f63ca15593a7b9f40cac",
+      "dimensions": [
+        956,
+        650
+      ]
+    },
+    {
+      "destination": "test/sofa-0.webp",
+      "source": "labs/world/art/frozen-c75/sofa-0.webp",
+      "bytes": 81652,
+      "sha256": "b66004a172ef105c6df14874469a8a8e9a4404a628acdc73ff83fdb6cc7cba6a",
+      "gitBlob": "356d44f1aed616a9f39afda117600a6091e12501",
+      "dimensions": [
+        534,
+        200
+      ]
+    },
+    {
+      "destination": "test/table-consolidated-2.webp",
+      "source": "labs/world/art/frozen-c75/table-consolidated-2.webp",
+      "bytes": 594216,
+      "sha256": "7ce457cd2820383513842c34cdf34fd3faf6e18e0c05f60f4d81394563efd425",
+      "gitBlob": "2848c48dd7e2d0dedeb22ece9867665330b58289",
+      "dimensions": [
+        1793,
+        957
+      ]
+    },
+    {
+      "destination": "test/fridge-atlas.png",
+      "source": "labs/world/art/frozen-c75/fridge-atlas.png",
+      "bytes": 198249,
+      "sha256": "88930ef480050c567514ce374c7cbc5e90ef85e88844e1445ecbde8fc37f5bb8",
+      "gitBlob": "ff3d8b86b4d3e9145b6aa1d9dd320c52d62e945f",
+      "dimensions": [
+        648,
+        726
+      ]
+    },
+    {
+      "destination": "test/pan-0.png",
+      "source": "labs/world/art/frozen-c75/pan-0.png",
+      "bytes": 3149,
+      "sha256": "4bc04f364f5c6c62549f776069193449e986f894ab1e8e9f6bc9a7bbeae115f5",
+      "gitBlob": "1c3337cbe5360fe7469c5dbbaf111fad90f2b6a5",
+      "dimensions": [
+        45,
+        66
+      ]
+    },
+    {
+      "destination": "test/pan-1.png",
+      "source": "labs/world/art/frozen-c75/pan-1.png",
+      "bytes": 3725,
+      "sha256": "99e18a5db74d6f663da7746c01578b0241891891b0944084224c1f1049a49069",
+      "gitBlob": "43959bf4b15a1eb8db6ed135a9325bcf4045b525",
+      "dimensions": [
+        49,
+        73
+      ]
+    },
+    {
+      "destination": "test/pan-2.png",
+      "source": "labs/world/art/frozen-c75/pan-2.png",
+      "bytes": 2039,
+      "sha256": "4be875935bf52077a34ec3b53ea61544dd13a7f9b6ba4c9c23bb2419e51536e8",
+      "gitBlob": "eebfb6d84d966679a674ca8d4345921fc312d85a",
+      "dimensions": [
+        38,
+        47
+      ]
+    },
+    {
+      "destination": "test/pan-3.png",
+      "source": "labs/world/art/frozen-c75/pan-3.png",
+      "bytes": 2218,
+      "sha256": "6d20daf0480860cf983c5829eab740d0c84eba5323bccf12198ea78b0f37253c",
+      "gitBlob": "a52f34b0c741e976e205a1f24c93089f9887bd08",
+      "dimensions": [
+        40,
+        50
+      ]
+    },
+    {
+      "destination": "test/stool-0.png",
+      "source": "labs/world/art/frozen-c75/stool-0.png",
+      "bytes": 125581,
+      "sha256": "bac89b8df79f1bbf580565ff7803302d063ea295b80bc9a2de318992102ced48",
+      "gitBlob": "5edb4541f00134f565fd393e57a703268a46ac66",
+      "dimensions": [
+        610,
+        609
+      ]
+    },
+    {
+      "destination": "test/stool-1.png",
+      "source": "labs/world/art/frozen-c75/stool-1.png",
+      "bytes": 125515,
+      "sha256": "2c40d83a4cb06ac5db95c3353c6e8e695823a5da02ed0a45a154f68f1d8358dc",
+      "gitBlob": "11d75a10762a2dfcc9dffb4f81e897d40a092e92",
+      "dimensions": [
+        600,
+        601
+      ]
+    },
+    {
+      "destination": "test/stool-2.png",
+      "source": "labs/world/art/frozen-c75/stool-2.png",
+      "bytes": 124941,
+      "sha256": "4c2a5927a511f1b140146b04c8c237a8b07b29e4aa5d8557ed2343b526e29810",
+      "gitBlob": "a693a0ccce753bd050096a4710df3bf5e908cbdb",
+      "dimensions": [
+        610,
+        601
+      ]
+    },
+    {
+      "destination": "test/player-compact.webp",
+      "source": "labs/world/art/frozen-c75/player-compact.webp",
+      "bytes": 505678,
+      "sha256": "d7d1c69c335ebcbf88492f5157c69a919bb04028404efef59608b16ce9994c4f",
+      "gitBlob": "0f895512c92067624f6dbffa9fd01a40e73fa132",
+      "dimensions": [
+        1536,
+        715
+      ]
+    },
+    {
+      "destination": "test/world.json",
+      "source": "labs/world/art/frozen-c75/world.json",
+      "bytes": 130429,
+      "sha256": "2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0",
+      "gitBlob": "97fd55428c66e26205c71b81329dec8eab80eded"
+    },
+    {
+      "destination": "test/world-depth-alpha.bin",
+      "source": "labs/world/art/frozen-c75/world-depth-alpha.bin",
+      "bytes": 480360,
+      "sha256": "86c5357a47123dcaf132b53c50d663650f62072191b44ccd94bed19064578e25",
+      "gitBlob": "a064faff02439bc9475002545e5de296f86381a1"
+    },
+    {
+      "destination": "test/stool-0-hit.bin",
+      "source": "labs/world/art/frozen-c75/stool-hit.bin",
+      "bytes": 4680,
+      "sha256": "e681b0f3e6e5197b2a7fbb939ee71a42ef1da28b54614cec4871feed63d41029",
+      "gitBlob": "a7fa643a4465b41114f5ef208189140c466f2f7a"
+    },
+    {
+      "destination": "test/stool-1-hit.bin",
+      "source": "labs/world/art/frozen-c75/stool-hit.bin",
+      "bytes": 4680,
+      "sha256": "e681b0f3e6e5197b2a7fbb939ee71a42ef1da28b54614cec4871feed63d41029",
+      "gitBlob": "a7fa643a4465b41114f5ef208189140c466f2f7a"
+    },
+    {
+      "destination": "test/stool-2-hit.bin",
+      "source": "labs/world/art/frozen-c75/stool-hit.bin",
+      "bytes": 4680,
+      "sha256": "e681b0f3e6e5197b2a7fbb939ee71a42ef1da28b54614cec4871feed63d41029",
+      "gitBlob": "a7fa643a4465b41114f5ef208189140c466f2f7a"
+    }
+  ]
+}
