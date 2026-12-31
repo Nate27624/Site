@@ -1,0 +1,83 @@
+name: Actual scoped combined original library correctness
+on:
+  push:
+    branches: [performance/native-combined-library-dec31]
+permissions:
+  contents: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-combined-library-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact coherent source and fresh artifact stage
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _combined-source-evidence
+          python - <<'PY'
+          import runpy,subprocess,pathlib,ast
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          assert git("rev-parse","HEAD:tools/stage_native_combined_library.py")=="5e247e32c6af00755100a23ee5240084437a6430"
+          assert git("rev-parse","HEAD:tools/native-combined-library-pins.json")=="3699f055c6b4547fda57930e07a643a0e91782ad"
+          r=runpy.run_path("tools/stage_native_combined_library.py");r["source"](pathlib.Path(".").resolve())
+          for f in ["tools/world_native_combined_library.py"]:ast.parse(pathlib.Path(f).read_text())
+          PY
+          npm ci --ignore-scripts
+          node tests/native-world-runtime.mjs | tee _combined-source-evidence/runtime.txt
+          node tests/native-projected-cat-world.mjs | tee _combined-source-evidence/cat.txt
+          node tests/native-projected-cat-ui-assembly.mjs | tee _combined-source-evidence/cat-ui.txt
+          node tests/native-library-assembly.mjs | tee _combined-source-evidence/library.txt
+          python -u tools/stage_native_combined_library.py . _combined-stage | tee _combined-source-evidence/stage.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-combined-library-source-${{ github.run_attempt }}
+          path: _combined-source-evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-combined-library-stage-${{ github.run_attempt }}
+          path: _combined-stage/
+          if-no-files-found: error
+  browser:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/native-combined-library-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-combined-library-stage-${{ github.run_attempt }}
+          path: _combined-stage/
+      - name: One bounded original library desktop contextual witness
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/stage_native_combined_library.py . _combined-stage --verify-only
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_combined_library.py _combined-stage/stage _combined-browser-evidence --allow-software-correctness
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-combined-library-browser-${{ github.run_attempt }}
+          path: _combined-browser-evidence/
+          if-no-files-found: warn

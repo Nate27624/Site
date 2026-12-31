@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "parent": "9524e622d5cc97f4c6a9a450e03dd022905347c2",
+  "parentTree": "02a821f7c5ddfa788052f6963d81f4d4a26b199b",
+  "changed": {
+    "labs/world/native-combined-library-entry.js": "4704c665206a71213c69c269090b83f4ea516076",
+    "labs/world/native-combined-library.html": "80bfa12e8bb70e6a52b4587429dff0feb9e86ddb",
+    "tools/world_native_combined_library.py": "67bd9c32a9c3e9e7340f7d61119be3604c348971"
+  }
+}
