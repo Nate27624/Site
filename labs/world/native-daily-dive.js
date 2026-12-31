@@ -35,11 +35,18 @@ export function mountWorldDailyDive({heading,frameQueue,location,move,resume,geo
  });
  // Hide the native pointer only when the GPU avatar has actually been drawn.
  // The original dialog independently keeps its native cursor until guide art exists.
+ // Original foundation.css registers DynaPuff at document scope. Native
+ // entry has no foundation stylesheet; Chromium ignores the shadow-only
+ // @font-face (actual CDP title glyphs fell back to Trebuchet MS). Register
+ // the exact canonical face at document scope, with original descriptors.
+ const fontStyle=document.createElement("style");
+ fontStyle.textContent='@font-face{font-family:DynaPuff;src:url('+JSON.stringify(resolveAsset("fonts/dynapuff-latin.woff2"))+') format("woff2");font-style:normal;font-weight:400 700;font-display:swap}';
+ document.head.append(fontStyle);
  const style=document.createElement("style");
- style.textContent='@font-face{font-family:DynaPuff;src:url("'+resolveAsset("fonts/dynapuff-latin.woff2")+'") format("woff2");font-weight:400 700;font-display:swap}:host([data-native-avatar-presented]) .trigger,:host([data-native-avatar-presented]) .tail{cursor:none!important}';
+ style.textContent=':host([data-native-avatar-presented]) .trigger,:host([data-native-avatar-presented]) .tail{cursor:none!important}';
  ui.shadow.append(style);
  stage.addEventListener("pointermove",e=>{if(!ui.menu.open)move(e);},{capture:true});
  function setAvatarPresented(value){ui.host.toggleAttribute('data-native-avatar-presented',!!value);document.documentElement.classList.toggle('realm-mouse',!!value);}
  setAvatarPresented(false);
- return {resize,setAvatarPresented,contains:element=>!!element&&(stage===element||stage.contains(element)),...ui,dispose(){setAvatarPresented(false);ui.dispose();stage.remove();}};
+ return {resize,setAvatarPresented,contains:element=>!!element&&(stage===element||stage.contains(element)),...ui,dispose(){setAvatarPresented(false);ui.dispose();fontStyle.remove();stage.remove();}};
 }

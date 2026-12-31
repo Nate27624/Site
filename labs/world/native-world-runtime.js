@@ -3,6 +3,10 @@ import {createNativeFrameScheduler,createNativeProfiler} from "./native-frame-li
 import {NATIVE_ASSET_ALIASES,PROVIDER_ASSETS} from "./native-asset-contract.js";
 import {FULL_NATIVE_EFFECTS,FULL_NATIVE_HOOKS,FULL_NATIVE_PLATES,FULL_NATIVE_INPUT_ORDER,NATIVE_ROUTE_ASSETS} from "./native-world-contract.js";
 const freeze=Object.freeze,own=(o,k)=>Object.hasOwn(o,k);
+// Direct-manipulation browsers may emit the normal implicit pointerleave
+// after accepted pointerup but before the associated trusted click. Keep
+// only that exact completion authority for a bounded event/receipt interval.
+const DIRECT_CLICK_MS=500;
 function require(ok,why){if(!ok)throw Error(why);}
 function unique(xs,label){require(Array.isArray(xs)&&xs.every(x=>typeof x==="string"&&x)&&new Set(xs).size===xs.length,"Invalid "+label);return xs;}
 function sameSet(a,b){return a.length===b.length&&a.every(x=>b.includes(x));}
@@ -118,12 +122,26 @@ export function createNativeWorldRuntime(options){
   }return null;
  }
  const matches=(a,b)=>a&&b&&a.id===b.id&&a.owner===b.owner&&a.target===b.target;
+ const withinDirectCompletion=(a,e)=>Number.isFinite(a.upAt)&&Number.isFinite(a.upReceived)&&
+  e.inputTime>=a.upAt&&e.inputTime-a.upAt<=DIRECT_CLICK_MS&&e.receivedAt>=a.upReceived&&e.receivedAt-a.upReceived<=DIRECT_CLICK_MS;
  function processInput(e,c,view){
   const ctx=context(c,view),pointer=roomInstances[pointerOwner];
   if(blocked(ctx)){candidate=null;return;}
-  if(e.type==="pointercancel"||e.type==="pointerleave"){candidate=null;pointer.pointer(e,null,ctx);return;}
+  if(candidate?.implicitLeave&&(!withinDirectCompletion(candidate,e)))candidate=null;
+  if(e.type==="pointercancel"||e.type==="pointerleave"){
+   // Chrome touch EventTiming: down -> up -> lostpointercapture -> out/leave
+   // -> touchend -> click, all the same interaction. This leave is not a
+   // cancellation. The original pointer owner still receives the leave;
+   // only the already accepted click authority is retained.
+   const direct=e.type==="pointerleave"&&candidate?.up&&!candidate.implicitLeave&&
+    (candidate.pointerType==="touch"||candidate.pointerType==="pen")&&
+    e.pointerId===candidate.pointerId&&e.pointerType===candidate.pointerType&&
+    candidate.button===0&&(e.button===-1||e.button===candidate.button)&&e.buttons===0&&e.noRelatedTarget&&withinDirectCompletion(candidate,e);
+   if(direct)candidate.implicitLeave=true;else candidate=null;
+   pointer.pointer(e,null,ctx);return;
+  }
   const p=pointFor(e,view);
-  if(e.type==="pointermove"){pointer.pointer(e,p,ctx);if(candidate&&!matches(candidate.hit,hit(p,ctx)))candidate=null;return;}
+  if(e.type==="pointermove"){pointer.pointer(e,p,ctx);if(candidate&&(candidate.implicitLeave||!matches(candidate.hit,hit(p,ctx))))candidate=null;return;}
   if(e.type==="pointerdown"){
    candidate=null;const before=frame;
    // Optional original pointer-owner snapshot is captured synchronously
@@ -131,13 +149,13 @@ export function createNativeWorldRuntime(options){
    // fixed step have already run. Keep the previous immutable frame too.
    const hasPointerBefore=typeof pointer.captureBefore==="function",pointerBefore=hasPointerBefore?plainFrozen(pointer.captureBefore(ctx)):null;
    pointer.pointer(e,p,ctx);const h=hit(p,ctx);
-   if(h)candidate={hit:h,pointerId:e.pointerId,pointerType:e.pointerType,before,hasPointerBefore,pointerBefore,downPoint:p,up:false};return;
+   if(h)candidate={hit:h,pointerId:e.pointerId,pointerType:e.pointerType,button:e.button,before,hasPointerBefore,pointerBefore,downPoint:p,up:false};return;
   }
   if(e.type==="pointerup"){
-   if(candidate&&candidate.pointerId===e.pointerId&&candidate.pointerType===e.pointerType&&matches(candidate.hit,hit(p,ctx)))candidate.up=true;else candidate=null;return;
+   if(candidate&&!candidate.implicitLeave&&candidate.pointerId===e.pointerId&&candidate.pointerType===e.pointerType&&candidate.button===e.button&&matches(candidate.hit,hit(p,ctx))){candidate.up=true;candidate.upAt=e.inputTime;candidate.upReceived=e.receivedAt;}else candidate=null;return;
   }
   if(e.type==="click"){
-   const arm=candidate;candidate=null;if(!arm?.up||e.pointerId!==arm.pointerId||e.pointerType!==arm.pointerType||!matches(arm.hit,hit(p,ctx)))return;
+   const arm=candidate;candidate=null;if(!arm?.up||e.pointerId!==arm.pointerId||e.pointerType!==arm.pointerType||e.button!==arm.button||arm.implicitLeave&&!withinDirectCompletion(arm,e)||!matches(arm.hit,hit(p,ctx)))return;
    // Chrome click coordinates are integer truncated; original source
    // actions use the precise pointerdown anchor. Do not loosen the
    // trusted same pointer/up/owner/hit verification above.
@@ -286,7 +304,8 @@ export function createNativeWorldRuntime(options){
   if(["pointerdown","pointerup","click"].includes(type)&&(pointerId===null||typeof e.pointerType!=="string"||!e.pointerType)){rejectedInput++;return false;}
   const cancelLike=type==="pointercancel"||type==="pointerleave";
   if(!cancelLike&&(!Number.isFinite(e.clientX)||!Number.isFinite(e.clientY))){rejectedInput++;return false;}
-  const item=freeze({type,pointerId,clientX:e.clientX??0,clientY:e.clientY??0,pointerType:e.pointerType??"mouse",...(ui?{timeStamp:Number.isFinite(e.timeStamp)?e.timeStamp:null}:{})});
+  const receivedAt=now(),inputTime=Number.isFinite(e.timeStamp)?e.timeStamp:receivedAt;
+  const item=freeze({type,pointerId,clientX:e.clientX??0,clientY:e.clientY??0,pointerType:e.pointerType??"mouse",button:Number.isInteger(e.button)?e.button:null,buttons:Number.isInteger(e.buttons)?e.buttons:null,noRelatedTarget:e.relatedTarget===null,inputTime,receivedAt,...(ui?{timeStamp:Number.isFinite(e.timeStamp)?e.timeStamp:null}:{})});
   ui?.notePointer(item);
   if(type==="pointermove"&&!queuedGesture&&!candidate&&queue.at(-1)?.type==="pointermove"&&queue.at(-1).pointerId===pointerId)queue[queue.length-1]=item;
   else{if(queue.length>=maxQueuedInputs){candidate=null;queue=[];queuedGesture=false;rejectedInput++;return false;}queue.push(item);}

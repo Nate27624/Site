@@ -178,4 +178,46 @@ await test("optional original pointer capture precedes queued down movement and 
  h.tick(34);assert.equal(h.runtime.snapshot().hitActions,1,"down anchor cannot bypass click owner verification");
  h.runtime.dispose();
 });
+
+await test("Chrome direct touch completion survives only its matched post-up implicit leave",async()=>{
+ const h=harness({capturePointer:true});await h.first();let tick=17,stamp=2714.9;
+ const emit=(type,x=10.4375,more={})=>h.runtime.handlePointer(evt(type,x,{
+  pointerId:9,pointerType:"touch",isPrimary:type!=="click",button:type==="pointerleave"?-1:0,buttons:type==="pointerdown"?1:0,relatedTarget:null,timeStamp:stamp,...more
+ }));
+ const step=()=>{h.tick(tick);tick+=17;stamp+=20;};
+ // Actual integrated browser EventTiming: pointerdown2714.9, pointerup2715,
+ // lostpointercapture/out/leave/touchend then click2715, same interaction ID.
+ // Identity fields below are the precise accepted direct-contact contract,
+ // not fabricated raw values from EventTiming (targeted DOM trace still due).
+ assert(emit("pointerdown"));stamp=2715;assert(emit("pointerup"));assert(emit("pointerleave"));assert(emit("click",10));step();
+ assert.equal(h.runtime.snapshot().hitActions,1);
+ assert.deepEqual(h.stats().events.filter(e=>e[0]==="action"),[["action","city","actual-city-test",[10.4375,20]]]);
+ assert(h.stats().events.some(e=>e[0]==="pointer"&&e[1]==="pointerleave"&&e[2]===null),"original pointer fallback still receives leave");
+ assert(emit("click",10));step();assert.equal(h.runtime.snapshot().hitActions,1,"once consumed");
+ const pair=()=>{assert(emit("pointerdown"));assert(emit("pointerup"));};
+ pair();step();assert(emit("pointerleave"));step();assert(emit("click",10));step();assert.equal(h.runtime.snapshot().hitActions,2,"same transaction across fixed frames");
+ const reject=(name,fn)=>{fn();step();assert.equal(h.runtime.snapshot().hitActions,2,name);assert(emit("pointercancel"));step();};
+ reject("pre-up leave",()=>{assert(emit("pointerdown"));assert(emit("pointerleave"));assert(emit("pointerup"));assert(emit("click"));});
+ reject("cancel after accepted implicit leave",()=>{pair();assert(emit("pointerleave"));assert(emit("pointercancel"));assert(emit("click"));});
+ reject("another pointer leave",()=>{pair();assert(emit("pointerleave",10,{pointerId:10}));assert(emit("click"));});
+ reject("another pointer type leave",()=>{pair();assert(emit("pointerleave",10,{pointerType:"pen"}));assert(emit("click"));});
+ reject("ongoing buttons at leave",()=>{pair();assert(emit("pointerleave",10,{buttons:1}));assert(emit("click"));});
+ reject("nonprimary button on leave",()=>{pair();assert(emit("pointerleave",10,{button:2}));assert(emit("click"));});
+ reject("leave to another DOM target",()=>{pair();assert(emit("pointerleave",10,{relatedTarget:{}}));assert(emit("click"));});
+ reject("duplicate implicit leave",()=>{pair();assert(emit("pointerleave"));assert(emit("pointerleave"));assert(emit("click"));});
+ reject("move after implicit leave",()=>{pair();assert(emit("pointerleave"));assert(emit("pointermove"));assert(emit("click"));});
+ reject("click different pointer identity",()=>{pair();assert(emit("pointerleave"));assert(emit("click",10,{pointerId:10}));});
+ reject("click different owner",()=>{pair();assert(emit("pointerleave"));assert(emit("click",150));});
+ reject("synthetic click",()=>{pair();assert(emit("pointerleave"));assert.equal(emit("click",10,{isTrusted:false}),false);});
+ reject("late trusted event timestamp",()=>{pair();assert(emit("pointerleave"));stamp+=501;assert(emit("click"));});
+ pair();assert(emit("pointerleave"));step();
+ tick+=501;h.tick(tick);tick+=17;assert(emit("click"));step();assert.equal(h.runtime.snapshot().hitActions,2,"late event receipt even when event timestamp unchanged");
+ // Mouse post-up leave is still a cancel. Pen follows the recognized
+ // direct-contact no-buttons/null-related-target completion contract.
+ for(const type of ["pointerdown","pointerup","pointerleave","click"])assert(emit(type,10,{pointerType:"mouse"}));
+ step();assert.equal(h.runtime.snapshot().hitActions,2,"mouse leave unchanged");
+ for(const type of ["pointerdown","pointerup","pointerleave","click"])assert(emit(type,10,{pointerType:"pen"}));
+ step();assert.equal(h.runtime.snapshot().hitActions,3,"recognized nonmouse direct contact");
+ h.runtime.dispose();
+});
 console.log(JSON.stringify({passes,sourceOnly:true,fullWorldRuntime:false,nativePhysicalBrowser:false,performanceMeasured:false}));
