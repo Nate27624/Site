@@ -1,0 +1,68 @@
+name: Corrected c75 native portal threshold Windows qualification
+on:
+  push:
+    branches: [performance/c75-portal-browser-qualification-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/c75-portal-browser-qualification-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 38
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Guard exact roundfix parent, diagnostic-only sources and native reference
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess,json
+          git=lambda *x:subprocess.check_output(["git",*x],text=True).strip()
+          parent="84118c66290d55c334a522c92495ef1f07b64393"
+          assert git("rev-parse","HEAD^")==parent and git("rev-parse",parent+"^{tree}")=="e72d07970e7434f5971f115f9e5a1fdd153a6755"
+          assert git("-C","reference","rev-parse","HEAD")=="465a3e0416a4e32a55339a77a1b290f27d6ffcc1"
+          pins=json.loads('{"tools/world_portal_exact_stages.py":"2242151a1cada4d890b4bde8064229507f0d3e5a","tools/world_portal_active.mjs":"638bfb199d8345ad4ee749a436c58e342fcec96e","tools/world_portal_ten_tabs.mjs":"717408332280c87cecd84473c45db7c0826c4ebd","tools/world_portal_integrated_gate.py":"7c4f4e9f8c573a32c70e1716d2139f117fbad4af","tools/world_portal_visual.py":"a178f115ac28e8c9b94aa558500a4c3d7bcbaf52","tools/world_fidelity_exact_stages.py":"2481bfcea9b42b57009b5746f41ce38dc4b97430","tools/world_fidelity_visual.py":"0c1c27c1206da4b0abd693b3597d37ac22b5a5fe"}')
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/world-portal-browser-qualification.yml"}
+          for path,sha in pins.items():assert git("rev-parse","HEAD:"+path)==sha,(path,sha)
+          assert git("rev-parse","HEAD:labs/world/native-portal-controller.js")=="f11e95258599d32a4e4976ce95e9a8f3a7f9b00b"
+          PY
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          npm run lint
+          npm run test:unit
+      - name: Immutable c75 versus exact roundfix portal stage (no rebundle)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18287825642/zip" > _c75.zip
+          gh api "repos/${{ github.repository }}/actions/artifacts/18298784680/zip" > _portal.zip
+          python tools/world_portal_exact_stages.py _c75.zip _portal.zip _stage
+      - name: Headed actual ten-tab native pair then separate native source and rendered witnesses
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _evidence
+          python -u tools/world_portal_integrated_gate.py _stage _evidence reference
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c75-portal-roundfix-browser-evidence-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
