@@ -1,0 +1,28 @@
+name: Coherent original atlas source gates
+on:
+  push:
+    branches: ["performance/native-original-atlas-coherent-source-dec31"]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Exact prior coherent and optional original atlas source gates
+        run: |
+          set -euo pipefail
+          mkdir -p _atlas-source
+          git rev-parse HEAD | tee _atlas-source/source.txt
+          for test in tests/native-world-runtime.mjs tests/native-multi-region.mjs tests/native-projected-cat-ui-mug-assembly.mjs tests/native-library-assembly.mjs tests/native-pond-assembly-source.mjs tests/native-coherent-additive-source.mjs tests/native-original-atlas-coherent-source.mjs; do
+            node "$test" | tee "_atlas-source/$(basename "$test").txt"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-atlas-coherent-source
+          path: _atlas-source/

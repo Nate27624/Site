@@ -27,13 +27,14 @@ const known=new Set(ATLAS_ACTORS);
 export const SHELF_HIT_PATHS=Object.freeze({"observatory-library":"M673 246.3L731.5 233.7V339.1L679 353.8L673 352Z","library-east":"M674.2 248L730.5 234V339.4L679 353.7L674.2 352.3Z"});
 const star=(g,x,y,r,c)=>{g.save();g.translate(x,y);g.fillStyle=c;g.beginPath();for(let j=0;j<8;j++){const d=j%2?r*.23:r;g.lineTo(d*Math.cos(j*Math.PI/4),d*Math.sin(j*Math.PI/4)*1.38);}g.fill();g.restore();};
 const inBox=(g,box,w,h,f)=>{g.save();g.translate(box[0],box[1]);g.scale(box[2]/w,box[3]/h);try{f(g);}finally{g.restore();}};
-export function createAtlasActorSystem(map,{capabilities=[],makeRecorder=createSpriteRecorder,Path=globalThis.Path2D,pathHit=null,tokens=spriteTokens(ATLAS_SIZES),hitMasks={},actorIds=ATLAS_ACTORS}={}){
+export function createAtlasActorSystem(map,{capabilities=[],makeRecorder=createSpriteRecorder,Path=globalThis.Path2D,pathHit=null,tokens=spriteTokens(ATLAS_SIZES),hitMasks={},actorIds=ATLAS_ACTORS,onlySelectedControllers=false}={}){
  if(!map.exterior||!map.telescope||!map.orrery||!map.clock||!map.shelves||!map.journal||!map.journalCompact)throw Error("Wrong immutable actor map");
  const selected=new Set(actorIds);if([...selected].some(id=>!known.has(id)))throw Error('Unknown source actor selector');
- const caps=new Set(capabilities),ore=createOrreryController(),shelfDraw=new Map(),fg=[],shelfPaths=new Map();
+ const useLibrary=!onlySelectedControllers||SHELF_IDS.some(id=>selected.has(id))||selected.has('open-journal');
+ const caps=new Set(capabilities),ore=!onlySelectedControllers||selected.has('orrery')?createOrreryController():null,shelfDraw=new Map(),fg=[],shelfPaths=new Map();
  let time=0,still=false,ctx=null,cityAt=-100,scopeAt=-100,journalAt=-100,frame=null,journal=null,lastRevision=null;
  const motion={checked:true},reduce={get matches(){return still;}};
- const library=registerLibrary({
+ const library=useLibrary?registerLibrary({
   Path,stage:new EventTarget(),registerSprite:noop,getContext:()=>ctx,getAccents:noop,getTime:()=>time,
   motion,reduce,gold:"#ffe58a",cyan:"#a5fbff",bakedGroundLight:noop,contact:noop,
   halo:(...p)=>paintRadialHalo(ctx,...p),star:(...p)=>star(ctx,...p),path:(...p)=>worldPaintHelpers(ctx).path(...p),ramp:(...p)=>worldPaintHelpers(ctx).ramp(...p),
@@ -44,32 +45,34 @@ export function createAtlasActorSystem(map,{capabilities=[],makeRecorder=createS
    if(id==="lectern"||id==="open-journal")fg.push({path,source:[...source],box:[...box],rule:"evenodd-outside"});
    if(id==="open-journal")journal={source,path,paint:draw.authoredSplit.effect};
   }
- });
- if(!journal||shelfDraw.size!==2||fg.length!==2)throw Error("Original library registration incomplete");
+ }):null;
+ if(useLibrary&&(!journal||shelfDraw.size!==2||fg.length!==2))throw Error("Original library registration incomplete");
  const requireCaps=needs=>needs.filter(x=>!caps.has(x));
- function action(id,t,rest=false){if(rest)return false;if(!Number.isFinite(t))throw Error("Invalid room time");
+ function action(id,t,rest=false){if(rest||onlySelectedControllers&&!selected.has(id))return false;if(!Number.isFinite(t))throw Error("Invalid room time");
   if(id==="sky-city")cityAt=t;else if(id==="brass-scope")scopeAt=t;else if(id==="orrery")return ore.activate(t,false);else if(id==="open-journal")journalAt=t;else if(SHELF_IDS.includes(id))for(const shelf of SHELF_IDS)library.toggleShelf(shelf,t);else return false;
   return true;
  }
  function hit(x,y,unit){
   for(const [id,key,size] of [["brass-scope","scope",[158,203]],["sky-city","city",[333,165]],["orrery","orrery",[339,344]]]){
+   if(onlySelectedControllers&&!selected.has(id))continue;
    if(hitMasks[key]&&spriteHit(hitMasks[key],size,map.boxes[id],[x,y],unit))return id;
    if(id==="orrery"&&frame){const [l,v,w,h]=map.boxes.orrery;if(orreryPlanetHit(frame.frame,(x-l)*226/w,(y-v)*229/h))return id;}
   }
+  if(!useLibrary)return null;
   if(!pathHit)throw Error("Exact path-hit evaluator required for journal/shelves");
-  for(const [id,s] of [["open-journal",journal],...shelfDraw]){const [l,v,w,h]=map.boxes[id],[a,b,c,d]=s.source;if(pathHit(s.path,a+(x-l)*c/w,b+(y-v)*d/h))return id;}
+  for(const [id,s] of [["open-journal",journal],...shelfDraw]){if(onlySelectedControllers&&!selected.has(id))continue;const [l,v,w,h]=map.boxes[id],[a,b,c,d]=s.source;if(pathHit(s.path,a+(x-l)*c/w,b+(y-v)*d/h))return id;}
   return null;
  }
  function advance(revision,t,wallMs,reduced){
   if(revision===lastRevision)throw Error("Actor state advanced twice for same frame");
   if(!Number.isFinite(t)||!Number.isFinite(wallMs))throw Error("Invalid atlas clock");
-  lastRevision=revision;time=t;still=!!reduced;frame=ore.update(t,still);
+  lastRevision=revision;time=t;still=!!reduced;frame=ore?.update(t,still)??null;
   const cityAge=still?100:t-cityAt,scopeAge=still?100:t-scopeAt;
   const state={cityAge,scopeAge,cityTime:still?0:cityAge<3?t:Math.floor(t*30)/30,windTime:still?0:Math.floor(t*30)/30,
    scopeTime:still?0:scopeAge<3.3?t:Math.floor(t*20)/20,orrery:frame,
    wallTime:Math.floor(wallMs/(still?1000:50))*(still?1000:50),journalAge:t-journalAt,
-   journalActive:journalActive(t,t-journalAt,still),liveShelves:new Set(still?[]:SHELF_IDS.filter(id=>!library.shelfAtRest(id)))};
-  state.clockHands=clockHands(new Date(state.wallTime));
+   journalActive:useLibrary&&journalActive(t,t-journalAt,still),liveShelves:new Set(still||!useLibrary?[]:SHELF_IDS.filter(id=>!library.shelfAtRest(id)))};
+  if(!onlySelectedControllers||selected.has('wall-clock'))state.clockHands=clockHands(new Date(state.wallTime));
   // Preserve exact painter slot ordinal; no regroup by texture or actor.
   const batches=[];let ordinal=0;
   for(const [band,slots] of Object.entries(map.painterBands))for(const slot of slots){
@@ -97,7 +100,7 @@ export function createAtlasActorSystem(map,{capabilities=[],makeRecorder=createS
     batches.push({id,band,index,status:"recorded",needs,commands,stateEvents:commands.stateEvents??null,clipRect:outer,foregroundExclusions:SHELF_IDS.includes(id)?fg:null});
    }catch(e){throw Error("Native actor recording failed: "+id,{cause:e});}finally{ctx=null;}
   }
-  return {revision,state,batches,complete:batches.every(x=>x.status!=="blocked"),shelfState:SHELF_IDS.map(id=>({id,down:library.shelves.get(id).down,rows:library.shelves.get(id).rows.map(r=>({angles:r.angles.slice(),lifts:r.lifts.slice()}))}))};
+  return {revision,state,batches,complete:batches.every(x=>x.status!=="blocked"),shelfState:!useLibrary?[]:SHELF_IDS.map(id=>({id,down:library.shelves.get(id).down,rows:library.shelves.get(id).rows.map(r=>({angles:r.angles.slice(),lifts:r.lifts.slice()}))}))};
  }
- return {action,hit,advance,pointer:(x,y)=>library.setBookPointer(x,y),foreground:fg};
+ return {action,hit,advance,pointer:(x,y)=>library?.setBookPointer(x,y),foreground:fg,...(onlySelectedControllers?{selectedControllers:Object.freeze({orrery:!!ore,library:!!library})}:{})};
 }

@@ -13,12 +13,12 @@ export const nativeLibraryPoint=p=>!!p&&p[0]>=NATIVE_LIBRARY_REGION[0]&&p[1]>=NA
 export const NATIVE_LIBRARY_ROUTES=freeze(["journal","shelves"]);
 export const NATIVE_LIBRARY_LIMITS=freeze({"observatory-library":208,"library-east":208,"open-journal":16});
 export {LIBRARY_IDS,LIBRARY_REQUIRES};
-export function createNativeLibraryRoom({map,assets,slotKeys},bridge){
+export function createNativeLibraryRoom({map,assets,slotKeys},bridge,{onlySelectedControllers=false}={}){
  const paths=new Map();
  const pathHit=(d,x,y)=>{let scope=paths.get(d);if(!scope){scope={paths:[{op:"intersect",rule:"nonzero",segments:parseNativeClipPath(d)}]};paths.set(d,scope);}return compoundContains(scope,[x,y]);};
  for(const [id,size] of Object.entries(LIBRARY_TEXTURE_SIZES))check(JSON.stringify(assets.textureSizes[id])===JSON.stringify(size),"Original library texture dimensions changed "+id);
  const scopeMask=assets.bytes("scopeHit");check(scopeMask instanceof Uint8Array,"Missing original telescope hit exclusion");
- const library=createGpuLibrarySystem(map,{pathHit});
+ const library=createGpuLibrarySystem(map,{pathHit,onlySelectedControllers});
  let frame=null,last=-1,pointer=[-1,-1],events=0,target=null,actionAt=null,advances=0;
  check(!bridge.pointer,"Duplicate original library owner");
  bridge.pointer=(x,y)=>{pointer=[x,y];library.pointer(x,y);};

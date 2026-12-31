@@ -99,13 +99,13 @@ export function lowerLibraryBatch(batch,box){
  return {...batch,commands:out,authoredDraws:drawIndex,lowered:true};
 }
 export function createLibraryShapeGpuProgram(gl,n){return createAtlasShapeGpuProgram(gl,n,{allowLinear:true});}
-export function createGpuLibrarySystem(map,{pathHit,capabilities=LIBRARY_REQUIRES}={}){
+export function createGpuLibrarySystem(map,{pathHit,capabilities=LIBRARY_REQUIRES,onlySelectedControllers=false}={}){
  // Source-path hit intersection must come from actual analytic path hit
  // evaluator in host; never use bounding boxes. Atlas actor hit also probes
  // other actors if masks supplied; the outer caller must own priority.
  require(typeof pathHit==='function','Exact source library hit evaluator required');
  for(const c of LIBRARY_REQUIRES)require(capabilities.includes(c),'Missing native library capability '+c);
- const sys=createAtlasActorSystem(map,{actorIds:LIBRARY_IDS,capabilities:['bounded-actor','shelf-foreground-mask',...NATIVE_VECTOR_OPS],makeRecorder:createNativeVectorRecorder,Path:NativePath,pathHit});
+ const sys=createAtlasActorSystem(map,{actorIds:LIBRARY_IDS,onlySelectedControllers,capabilities:['bounded-actor','shelf-foreground-mask',...NATIVE_VECTOR_OPS],makeRecorder:createNativeVectorRecorder,Path:NativePath,pathHit});
  let frame=null;
  const providers=Object.fromEntries(LIBRARY_IDS.map(id=>{// Bound counts: 23 books × at most eight commands + 9 bay + 6 row lights + 2 outer scope = 201; journal ≤14.
  const limit=id==='open-journal'?16:208;return [id,{requires:LIBRARY_REQUIRES,maxCommands:limit,emit(state){
