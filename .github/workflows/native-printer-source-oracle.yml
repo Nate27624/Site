@@ -1,0 +1,45 @@
+name: Native printer source oracle only
+on:
+  push:
+    branches: [performance/native-printer-source-dec31]
+    paths:
+      - '.github/workflows/native-printer-source-oracle.yml'
+      - 'tools/stage-native-printer-source.py'
+      - 'tools/test-native-printer-source.py'
+      - 'labs/world/native-printer-source-entry.js'
+      - 'labs/world/native-printer-source.html'
+      - 'labs/world/native-printer-provider.js'
+      - 'src/rooms/workshop/workshop-printer-view.js'
+      - 'src/rooms/workshop/workshop-printer-reference.js'
+permissions:
+  contents: read
+jobs:
+  printer-source-oracle:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - run: npm ci
+      - run: python -m pip install numpy==2.3.5 pillow==13.0.0 playwright==1.62.0
+      - run: python -m playwright install chromium
+      - run: python tools/stage-native-printer-source.py --repo . --out printer-stage
+      - run: python tools/test-native-printer-source.py --root printer-stage --out printer-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-printer-source-oracle
+          path: |
+            printer-stage/printer-source-stage.sha256
+            printer-stage/printer-source-provenance.json
+            printer-stage-bundle-metafile.json
+            printer-evidence/
+          if-no-files-found: error

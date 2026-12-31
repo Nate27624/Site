@@ -3,11 +3,11 @@ import {createPrinterJob} from './printer.js';
 // Model artwork and the status UI belong to the printer. The existing job
 // clock/storage contract remains authoritative, and the workshop registers
 // the same source exactly once at its authored location.
-export function registerWorkshopPrinter({labPart,getContext,lookup,motion,reduce,requestRepaint,halo,oval,path,ramp}){
+export function registerWorkshopPrinter({labPart,getContext,lookup,motion,reduce,requestRepaint,halo,oval,path,ramp,pathFactory=d=>new Path2D(d),jobStorage=null,jobClock=null,modelPainter=null}){
  const $=lookup,{sin,PI}=Math,tau=2*PI,paths=new Map();let g;
 // Miniature filament prints in the original chamber's glass aperture.
 function printShape(d,fill,stroke='#1f203d',line=.8){
- if(!paths.has(d))paths.set(d,new Path2D(d));
+ if(!paths.has(d))paths.set(d,pathFactory(d));
  const p=paths.get(d);g.fillStyle=fill;g.fill(p);
  if(stroke){g.lineWidth=line;g.strokeStyle=stroke;g.stroke(p)}
 }
@@ -56,9 +56,10 @@ const workshopPrints=[
   oval(-3,-16,1.5,2.7,'#c5d9eb');
  }]
 ];
-const printerJob=createPrinterJob({getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)},workshopPrints.length);
+const printerJob=createPrinterJob(jobStorage??{getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)},workshopPrints.length);
+const readPrinterFrame=()=>jobClock?printerJob(jobClock()):printerJob();
 let lastPrinterFrame=null;
-const printerWindow=new Path2D('M352 110L404 122V157L352 146Z');
+const printerWindow=pathFactory('M352 110L404 122V157L352 146Z');
 labPart('lab-core','Workshop • 3D printer',[975,577,81,105],[340,69,106,148],
  'M345 98L375 84 375 76 435 88 435 98 440 100 440 110 437 112 437 197 411 212 345 196Z',
  {body:(t,a,paint)=>{
@@ -75,26 +76,17 @@ labPart('lab-core','Workshop • 3D printer',[975,577,81,105],[340,69,106,148],
   path('#242345',2.3,361,160,396,169);
   path('#6392c3',.7,361,160.4,396,169.4);
   for(let j=1;j<3;j++)oval(399+j*4,187+j*.85,.9,.65,'#7fd8c7');
- },effect:(t,a,paint,{capture=false}={})=>{
+ },effect:(t,a,paint,{capture=false,frame=null,updateUI=true}={})=>{
   g=getContext();
   // Capture the exact authored frame rather than advancing the time/storage
   // model or mutating UI while generating offline proof layers.
-  const current=capture?lastPrinterFrame:printerJob();
+  const current=capture?lastPrinterFrame:(frame??readPrinterFrame());
   if(!current)throw Error('Printer frame unavailable');
   if(!capture)lastPrinterFrame=current;
   const {index,progress,remaining}=current,still=reduce.matches||!motion.checked;
   const [name,height,width,color,model]=workshopPrints[index];
   const done=progress===1,steps=height*1.4|0,layer=done?steps:Math.max(1,Math.floor(progress*steps));
-  if(!capture){
-   const printer=$('layered-lab-core');
-   if(printer.dataset.printModel!==name)printer.dataset.printModel=name;
-   if(printer.dataset.printLayer!==String(layer))printer.dataset.printLayer=layer;
-   const state=done?'complete':'printing';
-   if(printer.dataset.printState!==state)printer.dataset.printState=state;
-   if(!printerStatus.hidden)renderPrintStatus(name,progress,remaining);
-   const label='3D printer status: '+name+(done?' finished':' printing');
-   if(printer.getAttribute('aria-label')!==label)printer.setAttribute('aria-label',label);
-  }
+  if(!capture&&updateUI)updatePrinterStatus(current);
   g.save();g.clip(printerWindow);
   const x=379,y=146,reveal=layer/steps*height;
   if(layer){
@@ -102,7 +94,7 @@ labPart('lab-core','Workshop • 3D printer',[975,577,81,105],[340,69,106,148],
    if(!done){
     g.beginPath();g.rect(-18,-reveal,36,reveal+4);g.clip();
    }
-   model();
+   if(modelPainter)modelPainter(index,g);else model();
    g.restore();
   }
   const headX=done?397:still?x:x+width*.58*sin(t*tau*.62);
@@ -136,6 +128,18 @@ printerStatus.id='printer-status';printerStatus.hidden=true;
 printerStatus.style.cssText='position:fixed;z-index:1040;pointer-events:none;padding:8px 11px;border:1px solid #88b6ae;border-radius:8px;background:#173142;color:#fff0cb;font:600 12px/1.3 system-ui,sans-serif;box-shadow:0 5px 18px #10152ca0;white-space:nowrap;max-width:calc(100vw - 20px)';
 document.body.append(printerStatus);
 let printerStatusTimer;
+// Shared original UI update is also used when GPU target revision is unchanged.
+function updatePrinterStatus({index,progress,remaining}){
+ const [name,height]=workshopPrints[index],done=progress===1,steps=height*1.4|0,layer=done?steps:Math.max(1,Math.floor(progress*steps));
+   const printer=$('layered-lab-core');
+   if(printer.dataset.printModel!==name)printer.dataset.printModel=name;
+   if(printer.dataset.printLayer!==String(layer))printer.dataset.printLayer=layer;
+   const state=done?'complete':'printing';
+   if(printer.dataset.printState!==state)printer.dataset.printState=state;
+   if(!printerStatus.hidden)renderPrintStatus(name,progress,remaining);
+   const label='3D printer status: '+name+(done?' finished':' printing');
+   if(printer.getAttribute('aria-label')!==label)printer.setAttribute('aria-label',label);
+}
 function renderPrintStatus(name,progress,remaining){
  const pct=Math.floor(progress*100);
  const detail=remaining===0?'finished · on the plate':Math.ceil(remaining/60_000)+' min left';
@@ -148,7 +152,7 @@ function closePrinterStatus(){
 }
 function togglePrinterStatus(){
  if(!printerStatus.hidden){closePrinterStatus();return}
- const {index,progress,remaining}=printerJob();
+ const {index,progress,remaining}=readPrinterFrame();
  renderPrintStatus(workshopPrints[index][0],progress,remaining);
  printerStatus.hidden=false;
  printerControl.setAttribute('aria-expanded','true');
@@ -158,11 +162,18 @@ function togglePrinterStatus(){
  printerStatusTimer=setTimeout(closePrinterStatus,5500);
  requestRepaint();
 }
-printerControl.addEventListener('keydown',event=>{
+function keydownPrinter(event){
  if(event.key==='Escape'){closePrinterStatus();return}
  if(event.repeat||(event.key!=='Enter'&&event.key!==' '))return;
  event.preventDefault();event.stopPropagation();togglePrinterStatus();
-});
+}
+printerControl.addEventListener('keydown',keydownPrinter);
 window.addEventListener('resize',closePrinterStatus,{passive:true});
- return {togglePrinterStatus};
+ return {togglePrinterStatus,readPrinterFrame,updatePrinterStatus,describePrinterFrame({index,progress}){
+  const [name,height,width,color]=workshopPrints[index],done=progress===1,steps=height*1.4|0,layer=done?steps:Math.max(1,Math.floor(progress*steps));
+  return {name,height,width,color,done,steps,layer};
+ },dispose(){closePrinterStatus();printerControl.removeEventListener("keydown",keydownPrinter);window.removeEventListener("resize",closePrinterStatus);printerStatus.remove()},paintModel(index){
+  if(!Number.isInteger(index)||index<0||index>=workshopPrints.length)throw Error("Invalid native printer model");
+  g=getContext();workshopPrints[index][4]();
+ }};
 }
