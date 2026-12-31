@@ -1,0 +1,56 @@
+name: Native monitor source versus actual GPU target
+on:
+  push:
+    branches: [performance/native-monitor-browser-oracle-dec31]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  monitor-correctness:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Exact source parent and additive test-only paths
+        shell: pwsh
+        run: |
+          $parent = (git rev-parse HEAD^).Trim()
+          if ($parent -ne '78cb399f973b9b276a76cbe9a8eedb6a003dd97e') { throw "Unexpected source parent $parent" }
+          $expected = @('.github/workflows/native-monitor-browser-oracle.yml','labs/world/native-monitor-fixture.html','labs/world/native-monitor-fixture.js','tools/world/stage-native-monitor-fixture.py','tools/world/world_native_monitor_correctness.py') | Sort-Object
+          $actual = @(git diff-tree --no-commit-id --name-only -r HEAD) | Sort-Object
+          if (Compare-Object $expected $actual) { throw "Unexpected source path changes" }
+          git rev-parse HEAD
+          git rev-parse 'HEAD^{tree}'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install exact locked fixture tools
+        shell: pwsh
+        run: |
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+      - name: Existing original source monitor/rack checks
+        shell: pwsh
+        run: node tests/native-monitor-provider-source.mjs
+      - name: Materialize exact 86-path stage from checkout (no Actions inputs)
+        shell: pwsh
+        run: python tools/world/stage-native-monitor-fixture.py . _monitor_oracle
+      - name: Actual source Canvas / native WebGL target correctness
+        shell: pwsh
+        run: python tools/world/world_native_monitor_correctness.py --stage _monitor_oracle/stage --stage-manifest _monitor_oracle/stage.sha256 --provenance _monitor_oracle/provenance.json --out _monitor_results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-monitor-source-gpu-correctness
+          path: |
+            _monitor_oracle/stage.sha256
+            _monitor_oracle/provenance.json
+            _monitor_results/**
+          if-no-files-found: error
+          retention-days: 1
