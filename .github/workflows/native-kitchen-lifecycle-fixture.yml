@@ -1,0 +1,79 @@
+name: Native kitchen lifecycle exact browser fixture correctness
+on:
+  push:
+    branches: [performance/native-kitchen-lifecycle-fixture-dec31]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/native-kitchen-lifecycle-fixture-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Guard exact diagnostic harness and parent
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import ast,subprocess
+          from pathlib import Path
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="0d70ae4a56d453c01a3b306797af4865821ddba8"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="0902749d391d38b6f37dd50bbf4e33ff8fac9527"
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())=={"tools/world_native_raw_kitchen_correctness.py",".github/workflows/native-kitchen-lifecycle-fixture.yml"}
+          assert git("rev-parse","HEAD:tools/world_native_raw_kitchen_correctness.py")=="34a054fa13a9ad1a75922165e9a08af3292c6f8c"
+          ast.parse(Path("tools/world_native_raw_kitchen_correctness.py").read_text())
+          PY
+          python -m pip install -r requirements-dev.txt
+      - name: Verify exact 93-path lifecycle stage
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18302084267/zip" > _lifecycle.zip
+          python - <<'PY'
+          import hashlib,json,zipfile
+          from pathlib import Path,PurePosixPath
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(Path("_lifecycle.zip").read_bytes())=="2e586871290316d28aafc9fdddcc374395b9c8fe92b5174d20ac38f02063c1cc"
+          with zipfile.ZipFile("_lifecycle.zip") as z:
+              m,p,o=(z.read(n) for n in ("stage.sha256","prior.sha256","original.sha256"))
+              assert sha(m)=="fa3ca1508ae37292034201c49fdc0ff82b404569c223e2b20b14e61ba3b3a4f9"
+              assert sha(p)=="3360e3afcb72d8d681eb577db8eb725246d4dcec0fd95e110415604c99431044"
+              assert sha(o)=="bbb348f9ba1a1ebb9785d4503475fe9cee9d885e4b4f6d7e4a767ef9374fc98c"
+              parse=lambda b:{p:h for h,p in (l.split(maxsplit=1) for l in b.decode().splitlines())}
+              new,previous,original=map(parse,(m,p,o))
+              assert len(new)==93 and len(previous)==91 and len(original)==85
+              assert all(new[p]==h for p,h in previous.items()) and all(previous[p]==h for p,h in original.items())
+              added={"stage/test/pixi-native-entry-lifecycle.js":"a1d2992ec99b2eb993d4395317ce914743a74646400f372b330b58eb472a7caa","stage/test/pixi-native-lifecycle.html":"0c43eec41bd2091ba2abef417a1cc31f1c0dc91a81c02470547ca076936369bb"}
+              assert set(new)==set(previous)|set(added) and all(new[p]==h for p,h in added.items())
+              prov=json.loads(z.read("provenance.json"));assert prov["source"]=="0d70ae4a56d453c01a3b306797af4865821ddba8" and prov["releaseGatePass"] is False
+              for path,h in new.items():
+                  q=PurePosixPath(path);assert path.startswith("stage/") and not q.is_absolute() and ".." not in q.parts
+                  b=z.read(path);assert sha(b)==h,path
+                  out=Path("_stage",*q.parts);out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(b)
+              Path("_stage/provenance.json").write_bytes(z.read("provenance.json"))
+          PY
+      - name: Actual exact raw lifecycle fixture, no timing
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _evidence
+          cp _stage/provenance.json _evidence/
+          python -u tools/world_native_raw_kitchen_correctness.py _stage/stage _evidence --extended
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-kitchen-lifecycle-fixture-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
