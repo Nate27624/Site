@@ -1,0 +1,76 @@
+name: Internal normal-only dense 48 slot physical candidate
+on:
+  push:
+    branches: [performance/native-dense-atlas-physical-win-guard-dec31]
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.ref == 'refs/heads/performance/native-dense-atlas-physical-win-guard-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Source gates and no diagnostic entry overrides
+        run: |
+          set -euo pipefail
+          mkdir -p _source
+          node --check labs/world/native-dense-atlas-physical-entry.js
+          for test in tests/native-world-runtime.mjs tests/native-original-atlas-coherent-source.mjs tests/native-dense-immutable-atlas-source.mjs; do
+            node "$test" | tee "_source/$(basename "$test").txt"
+          done
+          python - <<'PY'
+          from pathlib import Path
+          s=Path("labs/world/native-dense-atlas-physical-entry.js").read_text()
+          assert s.count('qp.get(')==1 and 'qp.get("profile")' in s
+          for forbidden in ('softwareCorrectness','atlasAB','denseLifecycle','readPixels','__MULTI','debugTrace','decodeStrategy','manualTime','projectedTargetLimits:witness'):
+            assert forbidden not in s,forbidden
+          assert 'failIfMajorPerformanceCaveat:true' in s and 'denseImmutableAtlas:true' in s
+          PY
+      - run: npm ci --ignore-scripts
+      - run: python -u tools/stage_native_dense_atlas_physical.py . _native-physical
+      - uses: actions/upload-artifact@v4
+        with:
+          name: internal-native-dense48-package
+          path: _native-physical/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: internal-native-dense48-source
+          path: _source/
+  guard:
+    needs: package
+    if: github.ref == 'refs/heads/performance/native-dense-atlas-physical-win-guard-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: internal-native-dense48-package
+          path: _native-physical/
+      - run: python -m pip install playwright==1.59.0
+      - run: python -m playwright install chromium
+      - run: python -u tools/stage_native_dense_atlas_physical.py . _native-physical --verify-only
+      - run: python -u tools/world_native_dense_atlas_physical.py _native-physical/stage _guard
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: internal-native-dense48-guard
+          path: _guard/
+          if-no-files-found: warn
