@@ -34,6 +34,7 @@ const MAP="2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0",MAN
 const qp=new URLSearchParams(location.search),manual=false,realUi=true,diagnostic=qp.get("combinedFixture")==="1",lifecycle=qp.get("combinedLifecycle")==="1",includeUi=true,loopback=["127.0.0.1","localhost","::1","[::1]"].includes(location.hostname),soft=(diagnostic||lifecycle)&&loopback&&qp.get("softwareCorrectness")==="1";
 if(!loopback||diagnostic&&lifecycle)throw Error("Exclusive scoped combined cat+UI diagnostic only on loopback");
 const profileEnabled=!diagnostic&&!lifecycle&&qp.get("profile")==="1",stream=!diagnostic&&qp.get("bootDiagnostic")==="1"&&qp.get("decodeStrategy")==="stream";
+const staticPlateProbe=diagnostic&&loopback&&qp.get("staticPlateProbe")==="1";
 const entryBoot=profileEnabled?createNativeEntryBootClock(document):null;let disposeProfileExport=null;
 const canvas=document.querySelector("canvas"),status=document.querySelector("#status"),scopeText=document.querySelector("#scope"),shots=Object.create(null);
 let runtime,view,ctxGL,backend,ready=false,witness=null,latest=null,manualTime=0,rafId=0,callbacks=new Map(),captureNext=false,raw=null,oracle=null,targets=null,captureResolve=null,retainedFrame=null;
@@ -194,7 +195,7 @@ async function main(){
  runtime=createNativeWorldRuntime({...assembly,registryFactory:o=>createNativeAssetRegistry({...o,stageRoot:stageRoot.href,manifestURL:manifestURL.href,...(stream?{decodeStrategy:"stream",measureBoot:true}:{}),...(includeUi?{mailboxRoot:new URL("test/mail-glyphs/",stageRoot).href}:{})}),
   backendFactory({images,sizes,map,assets,hidden,onLost,deferTextureUploads=false}){
    if(diagnostic||lifecycle)targets=makeTargets(map,assets,includeUi);
-   const gpu=createOrderedGpuBackend(canvas,images,sizes,{preflight:()=>identity(),hidden,onLost,deferTextureUploads,maxCommands:assembly.maxCommands,maxPixels:18_000_000,projectedTargets:createProjectedCatSpecs(),projectedTargetLimits:witness.correctnessOnly?{maxPaintMsPerFrame:1000,maxPaintMsTotal60:30000,maxUploadCallMsPerFrame:1000,maxTotalCpuMsPerFrame:2000,maxPrepareMsPerFrame:3000}:PROJECTED_TARGET_LIMITS,depthData:prepareDepthOcclusion(map.depthOcclusion,assets.bytes("depthBytes"))});backend=gpu;
+   const gpu=createOrderedGpuBackend(canvas,images,sizes,{preflight:()=>identity(),hidden,onLost,deferTextureUploads,...(staticPlateProbe?{initialStaticProjection:{layers:map.layers,projection:view.projection,width:view.width,height:view.height}}:{}),maxCommands:assembly.maxCommands,maxPixels:18_000_000,projectedTargets:createProjectedCatSpecs(),projectedTargetLimits:witness.correctnessOnly?{maxPaintMsPerFrame:1000,maxPaintMsTotal60:30000,maxUploadCallMsPerFrame:1000,maxTotalCpuMsPerFrame:2000,maxPrepareMsPerFrame:3000}:PROJECTED_TARGET_LIMITS,depthData:prepareDepthOcclusion(map.depthOcclusion,assets.bytes("depthBytes"))});backend=gpu;
    if(!gpu.ok)return gpu;
    return {...gpu,draw(commands,projection,rects){const ok=gpu.draw(commands,projection,rects);if(ok&&diagnostic&&captureNext){raw=rawPNG();captureNext=false;if(captureResolve){const resolve=captureResolve;captureResolve=null;queueMicrotask(()=>resolve({raw,reference:oracle(view,shots),evidence:evidence()}));}}return ok;}};
   },

@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import {planInitialStaticPlates,createInitialStaticPlateProjection,STATIC_PLATE_KEYS,STATIC_PLATE_LIMITS} from "./native-static-plate-projection.js";
+const layers=[["base-consolidated-0",61,22,2058,1262],["house-consolidated-1",184,33,1340,850],["table-consolidated-2",159,219,1952,1176]];
+const sizes=Object.fromEntries(layers.map(([k,l,t,r,b])=>[k,[r-l,b-t]]));
+const view=(w,h,dpr)=>{const unit=Math.min((w-2*Math.min(26,Math.max(8,w*.012)))/1344,h/862),left=(w-1344*unit)/2,top=(h-756*unit)/2;return {layers,projection:[dpr*unit,dpr*unit,dpr*left,dpr*top],width:w*dpr,height:h*dpr};};
+const desktop=view(1920,1080,1),mobile=view(390,844,2);
+assert.equal(planInitialStaticPlates(layers,sizes,desktop.projection,desktop.width,desktop.height),null);
+const plan=planInitialStaticPlates(layers,sizes,mobile.projection,mobile.width,mobile.height);
+assert.equal(plan.rows.length,3);assert(plan.pixels>700000&&plan.pixels<STATIC_PLATE_LIMITS.maxResidentPixels);
+for(const r of plan.rows){assert.equal(r.plan.rect[0],Math.floor(r.rect[0]*mobile.projection[0]+mobile.projection[2])-2);assert.equal(r.plan.rect[1],Math.floor(r.rect[1]*mobile.projection[1]+mobile.projection[3])-2);assert.equal(r.plan.local[2]+r.plan.rect[0],mobile.projection[2]);assert.equal(r.plan.local[3]+r.plan.rect[1],mobile.projection[3]);}
+const log=[],canvases=[];let hidden=false,ts=0,programCount=0,texId=0;
+const gl={MAX_TEXTURE_SIZE:1,NO_ERROR:0,getParameter:()=>4096,getError:()=>0,createTexture:()=>({id:++texId}),deleteTexture:t=>log.push(["delete",t.id]),createVertexArray:()=>({}),deleteVertexArray(){},deleteProgram(){},getUniformLocation:()=>({})};
+for(const k of ["activeTexture","bindTexture","texParameteri","texStorage2D","pixelStorei","uniform1i","uniform2f","uniform2i","useProgram","bindVertexArray"])gl[k]=()=>{};
+gl.texSubImage2D=(...a)=>log.push(["upload",a.at(-1).width,a.at(-1).height]);gl.drawArrays=()=>log.push(["draw"]);
+function makeCanvas(){const c={width:1,height:1,getContext(){return {reset(){},setTransform(...a){log.push(["transform",...a])},drawImage(im,...a){log.push(["paint",im.key,...a])}}}};canvases.push(c);return c;}
+const images=Object.fromEntries(STATIC_PLATE_KEYS.map(k=>[k,{key:k,width:sizes[k][0],height:sizes[k][1]}]));
+const opts={hidden:()=>hidden,createProgram(){programCount++;return {}},restoreParent(){log.push(["restore"])},makeCanvas,now:()=>ts+=.1};
+const inert=createInitialStaticPlateProjection(gl,images,sizes,desktop,opts);assert.equal(inert.snapshot().mode,"linear-footprint");assert.equal(programCount,0);assert.equal(canvases.length,0);inert.dispose();
+hidden=true;assert.throws(()=>createInitialStaticPlateProjection(gl,images,sizes,mobile,opts),/hidden/);assert.equal(programCount,0);hidden=false;
+const owner=createInitialStaticPlateProjection(gl,images,sizes,mobile,opts);
+const before=owner.snapshot();assert.equal(before.uploads,3);assert.equal(before.uploadedPixels,plan.pixels);assert.equal(before.residentPixels,plan.pixels);assert.equal(before.retainedCpuCanvases,0);assert.equal(before.retainedCpuSources,0);assert(canvases.every(c=>c.width===1&&c.height===1));
+assert.deepEqual(log.filter(x=>x[0]==="paint").map(x=>x.slice(1)),plan.rows.map(r=>[r.key,...r.rect]));
+const commands=plan.rows.map(r=>({key:r.key,source:[...r.source],quad:[...r.quad],alpha:1,parentLocal:null}));const untouched={key:"other"};
+commands.splice(1,0,untouched);
+let a=owner.transform(commands,mobile.projection,mobile.width,mobile.height);assert.equal(a[1],untouched);assert.equal(a.filter(owner.owns).length,3);for(const c of a.filter(owner.owns))owner.sample(c,mobile.width,mobile.height);
+hidden=true;assert.equal(owner.transform(commands,mobile.projection,mobile.width,mobile.height),commands);assert.throws(()=>owner.sample(a[0],mobile.width,mobile.height),/invalid prepared static draw/);assert.equal(owner.snapshot().residentPixels,plan.pixels);
+hidden=false;for(let i=0;i<5;i++)owner.transform(commands,mobile.projection,mobile.width,mobile.height);assert.equal(owner.snapshot().uploads,3);
+assert.throws(()=>owner.transform([commands[0],commands[0],commands[3]],mobile.projection,mobile.width,mobile.height),/duplicate/);
+assert.equal(owner.transform(commands,mobile.projection,mobile.width+1,mobile.height),commands);assert.equal(owner.snapshot().mode,"linear-resize-fallback");assert.equal(owner.snapshot().residentPixels,0);assert.equal(owner.snapshot().resizeFallbacks,1);assert.equal(log.filter(x=>x[0]==="delete").length,3);
+assert.equal(owner.transform(commands,mobile.projection,mobile.width,mobile.height),commands);assert.equal(owner.snapshot().uploads,3);owner.dispose();assert.equal(log.filter(x=>x[0]==="delete").length,3);
+console.log(JSON.stringify({sourceOnly:true,initialProjectedPixels:plan.pixels,nominalBytes:plan.pixels*4,desktopWork:0,initialUploads:3,hiddenWork:0,warmAdditionalUploads:0,resizeFallbacks:1,rasterQualified:false}));

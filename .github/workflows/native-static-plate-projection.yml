@@ -1,0 +1,65 @@
+name: Bounded initial static plate sampling experiment
+on:
+  push:
+    branches: [performance/native-static-plate-projection-dec31]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact source and bounded immutable projection lifecycle source checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          node labs/world/native-static-plate-projection.test.mjs
+          node tests/native-world-runtime.mjs
+          node tests/native-projected-cat-ui-assembly.mjs
+          python -u tools/stage_native_static_plate_projection.py . _static-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-static-plate-stage-${{ github.run_attempt }}
+          path: _static-stage/
+          if-no-files-found: error
+  browser:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-static-plate-stage-${{ github.run_attempt }}
+          path: _static-stage/
+      - name: Once-only matched trusted source poses, desktop unchanged and mobile strict pixel gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -u tools/stage_native_static_plate_projection.py . _static-stage --verify-only
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_static_plate_projection.py _static-stage/stage _static-browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-static-plate-browser-${{ github.run_attempt }}
+          path: _static-browser/
+          if-no-files-found: warn
