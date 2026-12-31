@@ -1,0 +1,44 @@
+name: Native masked opaque CRT oracle only
+on:
+  push:
+    branches: [performance/native-crt-opaque-dec31]
+    paths:
+      - '.github/workflows/native-crt-opaque-oracle.yml'
+      - 'tools/stage-native-crt-opaque.py'
+      - 'tools/test-native-crt-opaque.py'
+      - 'labs/world/native-crt-opaque-entry.js'
+      - 'labs/world/native-crt-opaque.html'
+      - 'labs/world/gpu-crt-texture-bridge.js'
+      - 'labs/world/crt-opaque-backing.js'
+permissions:
+  contents: read
+jobs:
+  crt-opaque-oracle:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - run: npm ci
+      - run: python -m pip install numpy==2.3.5 pillow==13.0.0 playwright==1.62.0
+      - run: python -m playwright install chromium
+      - run: python tools/stage-native-crt-opaque.py --repo . --out crt-opaque-stage
+      - run: python tools/test-native-crt-opaque.py --root crt-opaque-stage --out crt-opaque-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-crt-opaque-oracle
+          path: |
+            crt-opaque-stage/crt-opaque-stage.sha256
+            crt-opaque-stage/crt-opaque-provenance.json
+            crt-opaque-stage-bundle-metafile.json
+            crt-opaque-evidence/
+          if-no-files-found: warn
