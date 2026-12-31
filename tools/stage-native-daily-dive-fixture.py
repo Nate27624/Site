@@ -19,7 +19,7 @@ PINNED={
  "src/ui/daily-deep-dive.js": "014ffcfcf847694fdf00d34867843e35767606aa",
  "labs/world/daily-dive-fixture-entry.js": "946a904a622f97f78e3a81d8494420076b3d8257",
  "labs/world/daily-dive-native-fixture.html": "f306dd02f6af25ac0a94ccd08e492e37a68ea707",
- "tools/test-native-daily-dive-fixture.py": "3d3c9e020db4cd53f06754667096b42465574648",
+ "tools/test-native-daily-dive-fixture.py": "851f1b628a2808798fa9e5fd13a242502118d6d7",
  "tools/native-daily-dive-source.mjs": "0c8e2ceef8cb76fb1009583d79e12b5d9451faef",
  "src/ui/daily-dive-guide.js": "8b8ca4502ee7570f1fab54322dc51f78ee8de08a",
  "src/ui/daily-dive-view.js": "51a6ca954fcde1949a7f02935d70d3c17c18f3c4",

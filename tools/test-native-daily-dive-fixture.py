@@ -94,8 +94,20 @@ def run(root,out,correctness):
      choice=links.nth(1);choice.hover();expect(choice).to_have_class(re.compile('is-pointed'));expect(guide).to_be_visible()
      page.wait_for_function("()=>document.querySelector('#daily-deep-dive').shadowRoot.querySelector('.dive-guide').hasAttribute('data-idle')")
      checkpoint('guide-idle')
-     page.mouse.move(w-5,5);page.wait_for_timeout(100);need(not snap()['receding'],'exit grace absent')
-     choice.hover();page.wait_for_timeout(260);need(snap()['menuOpen'] and not snap()['receding'],'reentry failed to cancel grace')
+     # Locator.hover waits for moving tile geometry to stabilize; that can
+     # exceed the authored 240ms exit grace on software rendering. Use the
+     # already-hovered tile's actual rectangle and immediate trusted mouse input.
+     b=choice.bounding_box();need(b is not None,'missing current tile bounds')
+     tx,ty=b['x']+b['width']/2,b['y']+b['height']/2
+     page.evaluate("""()=>{const m=document.querySelector('#daily-deep-dive').shadowRoot.querySelector('dialog');
+     window.__reentryTrace=[];m.addEventListener('pointermove',e=>window.__reentryTrace.push({x:e.clientX,y:e.clientY,trusted:e.isTrusted,timeStamp:e.timeStamp,received:performance.now(),open:m.open,receding:m.classList.contains('receding')}),{capture:true});}""")
+     page.mouse.move(w-5,5);page.wait_for_timeout(100);page.mouse.move(tx,ty)
+     row['reentryTrace']=page.evaluate('window.__reentryTrace');save()
+     t=row['reentryTrace'];need(len(t)>=2,'missing actual exit/return input witness')
+     a,b=t[-2:];need(a['trusted'] and b['trusted'] and abs(a['x']-(w-5))<1.1 and abs(a['y']-5)<1.1 and abs(b['x']-tx)<1.1 and abs(b['y']-ty)<1.1,'wrong trusted coordinates')
+     row['reentryIntervalMs']=b['received']-a['received'];save()
+     need(0<row['reentryIntervalMs']<240 and a['open'] and b['open'] and not a['receding'] and not b['receding'],'actual reentry failed authored 240ms grace')
+     page.wait_for_timeout(260);need(snap()['menuOpen'] and not snap()['receding'],'reentry failed to cancel grace')
      page.mouse.move(w-5,5)
      page.wait_for_function('__diveFixture.snapshot().receding && __diveFixture.snapshot().titleReceding')
      # Real transitions: both opacity/translate start together under the same
