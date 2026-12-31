@@ -1,0 +1,40 @@
+name: Optional original monitor coherent 52 slot source gates
+on:
+  push:
+    branches: [performance/native-monitor-coherent52-source-dec31]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact original provider, trusted independent route and immutable 55 texture layout
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _monitor52-source
+          test "$(git rev-parse HEAD^)" = "188702a13462e8d21677491347ca13470d808833"
+          test "$(git rev-parse HEAD^^{tree})" = "5988424be668fcdb876a31bfc5b948f52b169f11"
+          test "$(git rev-parse HEAD:labs/world/native-monitor-provider.js)" = "52debef925a27023545aafd06e1b3b12c46e2450"
+          for f in labs/world/native-monitor-provider.js labs/world/monitor-motion.js labs/world/gpu-native-target-owner.js labs/world/gpu-native-shapes.js; do
+            test "$(git rev-parse HEAD:$f)" = "$(git rev-parse HEAD^:$f)"
+          done
+          git rev-parse HEAD HEAD^{tree} | tee _monitor52-source/source.txt
+          for f in labs/world/native-multi-region.js labs/world/native-world-runtime.js labs/world/gpu-dense-immutable-atlas.js labs/world/gpu-packed-backend.js tests/native-monitor-coherent52-source.mjs; do node --check "$f"; done
+          for test in tests/native-world-runtime.mjs labs/world/native-input-delivery.test.mjs tests/native-multi-region.mjs tests/native-projected-cat-ui-assembly.mjs tests/native-projected-cat-ui-mug-assembly.mjs tests/native-library-assembly.mjs tests/native-pond-assembly-source.mjs tests/native-coherent-additive-source.mjs tests/native-original-atlas-coherent-source.mjs tests/native-dense-immutable-atlas-source.mjs tests/native-original-ambient-source.mjs tests/native-monitor-provider-source.mjs tests/native-monitor-integrated-source.mjs tests/native-monitor-coherent52-source.mjs; do
+            node "$test" | tee "_monitor52-source/$(basename "$test").txt"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-monitor-coherent52-source
+          path: _monitor52-source/
+          if-no-files-found: warn
