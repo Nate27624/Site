@@ -1,0 +1,51 @@
+name: Original native library and desk source controller tests
+on:
+  push:
+    branches: [performance/native-world-library-desk-source-dec31]
+permissions:
+  contents: read
+jobs:
+  source:
+    if: github.ref == 'refs/heads/performance/native-world-library-desk-source-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact isolated source and pinned oracle dependencies
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="78cb399f973b9b276a76cbe9a8eedb6a003dd97e"
+          assert git("rev-parse","HEAD^")==parent and git("rev-parse",parent+"^{tree}")=="f3bcef1eb169234e386c70e9456fc7155e06041f"
+          pins={"labs/world/native-desk-provider.js":"52976289ddb1b22b00e0b8f90f4b7fa93bca167c","tests/native-desk-provider-source.mjs":"16f5285a37393ad6f62f9b34e6bae63ae1f573b7","labs/world/gpu-library-provider.js":"bf887a1458d387ec499db594a8ef2a983f7ef739","labs/world/gpu-atlas-actors.js":"aa68d5af522c6f6b83add44d4bdb1da8e5ff2bf9","labs/world/gpu-simple-atlas.js":"6dbcf368bdb4f893becb7a21aa62e2af1e8d0683","labs/world/gpu-native-shapes.js":"f3b3ef39897cdf01283d4e9798cbe657a5e32390","tests/native-library-provider-source.mjs":"e0e80049c9f1903917ecce730fc149f224f2daea","labs/world/NATIVE_PROVIDER_STATUS.md":"465d7b3b243489eda2b98b395af50f2866aa31f3"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-world-library-desk-source.yml"}
+          for p,h in pins.items():assert git("rev-parse","HEAD:"+p)==h,p
+          PY
+          npm ci --ignore-scripts
+          npm install --no-save --package-lock=false --ignore-scripts @napi-rs/canvas@0.1.100
+      - name: Test exact original desk motion and immutable texture ordering
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _native-evidence
+          node tests/native-desk-provider-source.mjs | tee _native-evidence/desk.txt
+      - name: Test exact original library and journal source painter and optional shapes
+        shell: bash
+        run: |
+          set -eo pipefail
+          node tests/native-library-provider-source.mjs | tee _native-evidence/library.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-library-desk-source-evidence-${{ github.run_attempt }}
+          path: _native-evidence/
+          if-no-files-found: warn

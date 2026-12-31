@@ -27,8 +27,9 @@ const known=new Set(ATLAS_ACTORS);
 export const SHELF_HIT_PATHS=Object.freeze({"observatory-library":"M673 246.3L731.5 233.7V339.1L679 353.8L673 352Z","library-east":"M674.2 248L730.5 234V339.4L679 353.7L674.2 352.3Z"});
 const star=(g,x,y,r,c)=>{g.save();g.translate(x,y);g.fillStyle=c;g.beginPath();for(let j=0;j<8;j++){const d=j%2?r*.23:r;g.lineTo(d*Math.cos(j*Math.PI/4),d*Math.sin(j*Math.PI/4)*1.38);}g.fill();g.restore();};
 const inBox=(g,box,w,h,f)=>{g.save();g.translate(box[0],box[1]);g.scale(box[2]/w,box[3]/h);try{f(g);}finally{g.restore();}};
-export function createAtlasActorSystem(map,{capabilities=[],makeRecorder=createSpriteRecorder,Path=globalThis.Path2D,pathHit=null,tokens=spriteTokens(ATLAS_SIZES),hitMasks={}}={}){
+export function createAtlasActorSystem(map,{capabilities=[],makeRecorder=createSpriteRecorder,Path=globalThis.Path2D,pathHit=null,tokens=spriteTokens(ATLAS_SIZES),hitMasks={},actorIds=ATLAS_ACTORS}={}){
  if(!map.exterior||!map.telescope||!map.orrery||!map.clock||!map.shelves||!map.journal||!map.journalCompact)throw Error("Wrong immutable actor map");
+ const selected=new Set(actorIds);if([...selected].some(id=>!known.has(id)))throw Error('Unknown source actor selector');
  const caps=new Set(capabilities),ore=createOrreryController(),shelfDraw=new Map(),fg=[],shelfPaths=new Map();
  let time=0,still=false,ctx=null,cityAt=-100,scopeAt=-100,journalAt=-100,frame=null,journal=null,lastRevision=null;
  const motion={checked:true},reduce={get matches(){return still;}};
@@ -72,7 +73,7 @@ export function createAtlasActorSystem(map,{capabilities=[],makeRecorder=createS
   // Preserve exact painter slot ordinal; no regroup by texture or actor.
   const batches=[];let ordinal=0;
   for(const [band,slots] of Object.entries(map.painterBands))for(const slot of slots){
-   const index=ordinal++,id=slot.effect;if(!known.has(id))continue;
+   const index=ordinal++,id=slot.effect;if(!known.has(id)||!selected.has(id))continue;
    const box=map.boxes[id],liveShelf=state.liveShelves.has(id),needs=liveShelf?activeShelfNeeds:id==="open-journal"&&state.journalActive?activeJournalNeeds:ACTOR_NEEDS[id];
    if(id==="open-journal"&&!state.journalActive){batches.push({id,band,index,commands:[],status:"idle",needs:[]});continue;}
    const missing=requireCaps(needs);

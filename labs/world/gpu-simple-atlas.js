@@ -27,7 +27,7 @@ function vertices(path){
  }
  return {points:p,closed};
 }
-function loweredVector(c,clip){
+export function loweredVector(c,clip){
  if(c.kind!=="nativeVector"||c.clips?.length||!finite(c.matrix)||c.matrix.length!==6||Math.abs(c.matrix[0]*c.matrix[3]-c.matrix[1]*c.matrix[2])<1e-12||!c.path||!same(c.path.matrix,c.matrix))throw Error("Nested clip or invalid vector transform");
  if(!Number.isFinite(c.alpha)||c.alpha<0||c.alpha>1||!Number.isFinite(c.lineWidth)||c.lineWidth<0)throw Error("Invalid vector paint state");
  let type,geom=[0,0,0,0],points=[],local,col0,col1=[0,0,0,0],cap=0,half=0;
@@ -147,11 +147,11 @@ export function createAnalyticProgram(gl,maxCommands){
 }
 // Same shape interface as existing ordered packed renderer. Legacy and new
 // shape runs are split only across consecutive program types; no reordering.
-export function createAtlasShapeGpuProgram(gl,maxCommands){
+export function createAtlasShapeGpuProgram(gl,maxCommands,{allowLinear=false}={}){
  let original=null,analytic=null,runs=[];
  const dispose=()=>{original?.dispose();analytic?.dispose();original=analytic=null;};
- try{original=createShapeGpuProgram(gl,maxCommands);analytic=createAnalyticProgram(gl,maxCommands);
- return {upload(shapes,proj,w,h){const legacy=[],added=[];runs=[];
+ try{original=createShapeGpuProgram(gl,maxCommands,{allowLinear});analytic=createAnalyticProgram(gl,maxCommands);
+ return {capabilities:Object.freeze(['native-analytic-atlas-shape',...(original.capabilities??[])]),upload(shapes,proj,w,h){const legacy=[],added=[];runs=[];
   for(const c of shapes){const isNew=c.shape==="native-analytic",arr=isNew?added:legacy,start=arr.length;arr.push(c);runs.push({isNew,start});}
   return (legacy.length?original.upload(legacy,proj,w,h):0)+(added.length?analytic.upload(added,proj,w,h):0);
  },draw(start,n){if(start<0||n<1||start+n>runs.length)throw Error("Mixed shape draw range");let i=start,end=start+n,draws=0;while(i<end){const r=runs[i];let j=i+1;while(j<end&&runs[j].isNew===r.isNew&&runs[j].start===r.start+j-i)j++;(r.isNew?analytic:original).draw(r.start,j-i);draws++;i=j;}return draws;},dispose};
