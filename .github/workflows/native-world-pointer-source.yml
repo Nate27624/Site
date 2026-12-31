@@ -1,0 +1,25 @@
+name: Optional original-world pointer motion source
+on:
+  push:
+    branches: ["performance/native-world-pointer-source-dec31"]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          set -euo pipefail
+          mkdir -p _pointer-source
+          git rev-parse HEAD | tee _pointer-source/source.txt
+          node tests/native-original-world-pointer-source.mjs | tee _pointer-source/pointer.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-world-pointer-source
+          path: _pointer-source/

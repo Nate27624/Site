@@ -40,6 +40,9 @@ const observatory=[620,0,886,229],deskRegion=[916,330,1068,506],mailRegion=[660,
 const inObservatory=p=>region(p,observatory);
 const inDesk=p=>region(p,deskRegion);
 export const multiRegionPoint=p=>inKitchen(p)||inObservatory(p)||inDesk(p);
+// Nominal original world coordinates, not a union of action hit regions.
+// Outside the authored 1344x756 scene keep the existing native cursor fallback.
+export const ordinaryWorldPoint=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&region(p,[0,0,1344,756]);
 export const MULTI_REGION_BOXES=freeze([...KITCHEN_ROIS,freeze(observatory),freeze(deskRegion)]);
 export const MULTI_UI_REGION_BOXES=freeze([...MULTI_REGION_BOXES,freeze(mailRegion),freeze(diveRegion)]);
 const multiUiPoint=p=>multiRegionPoint(p)||region(p,mailRegion)||region(p,diveRegion);
@@ -96,7 +99,7 @@ export function projectedMugTargets(map,assets,units=[.27,1,1.3]){
   }yes(best,"No exact projected mug source hit "+m.name);out["mug-"+m.name]=freeze(best);
  }return freeze(out);
 }
-function scopedPlayer(setup,{includeUi=false,includeProjectedCat=false,includeProjectedMug=false,includeLibrary=false,libraryBridge=null,...bindingPort}={}){
+function scopedPlayer(setup,{includeUi=false,includeProjectedCat=false,includeProjectedMug=false,includeLibrary=false,includeOrdinaryWorldPointer=false,libraryBridge=null,...bindingPort}={}){
  const {map,assets,slotKeys}=setup,bandForPoint=createSharedBandResolver(map),locator=locatorPort(map,assets,bandForPoint),depth=prepareDepthOcclusion(map.depthOcclusion,mask(assets,"depthBytes"));
  const baseCaps=includeProjectedCat||includeProjectedMug?MULTI_PROJECTED_CAT_CAPS:MULTI_CAPS,caps=includeLibrary?freeze([...new Set([...baseCaps,...LIBRARY_REQUIRES])]):baseCaps,cat=includeProjectedCat?createProjectedCatLoungeAdapter({map,textureSizes:assets.textureSizes,capabilities:caps}):null,mug=includeProjectedMug?createProjectedMugLoungeAdapter({map,textureSizes:assets.textureSizes,capabilities:caps}):null;
  const renderSpecial=(f,keys)=>{
@@ -112,9 +115,18 @@ function scopedPlayer(setup,{includeUi=false,includeProjectedCat=false,includePr
   if(!p||!((includeUi?multiUiPoint(p.point):multiRegionPoint(p.point))||((includeProjectedCat||includeProjectedMug)&&inCatRegion(p.point))||(includeLibrary&&nativeLibraryPoint(p.point))))return false;
   return sourcePointerDepthReady(depth,locator,p,shared.state);
  }
+ // Motion scope is independent from the already qualified hit-route scope.
+ // New ordinary points require the conservative all-planes gate as well:
+ // a prior seated/desk skip flag cannot authorize a point that becomes
+ // unsupported after leaving the special pose.
+ function motionAllowed(p){
+  if(!includeOrdinaryWorldPointer)return allowed(p);
+  if(!ordinaryWorldPoint(p?.point))return false;
+  return allowed(p)||sourcePointerDepthReady(depth,locator,p)&&sourcePointerDepthReady(depth,locator,p,shared.state);
+ }
  if(libraryBridge)libraryBridge.allowed=allowed;
  function pointer(e,p,ctx){
-  if(!allowed(p)){if(includeLibrary)bindingPort.libraryPointer?.(-1,-1);blocked++;lastHold=p?.point?.slice()??null;pointerInScope=false;return false;}
+  if(!motionAllowed(p)){if(includeOrdinaryWorldPointer)shared.pointer(e,null,ctx);else if(includeLibrary)bindingPort.libraryPointer?.(-1,-1);blocked++;lastHold=p?.point?.slice()??null;pointerInScope=false;return false;}
   const ok=shared.pointer(e,p,ctx);if(ok)pointerInScope=true;return ok;
  }
  function hit(route,p,ctx){
@@ -135,7 +147,7 @@ function scopedPlayer(setup,{includeUi=false,includeProjectedCat=false,includePr
  // The original UI may resume pointer after guide/menu. Keep explicit region
  // guard and actual cursor witness: an avatar held at the prior point must
  // never hide the native cursor at a different unsupported pointer.
- const uiPort=freeze({...shared.uiPort,resume(p,ctx){const q=Array.isArray(p)?p:p?.point;if(!allowed({point:q,unit:ctx.view.unit})){pointerInScope=false;blocked++;lastHold=q?.slice()??null;return false;}shared.uiPort.resume(p,ctx);pointerInScope=true;return true;},avatarPresented:frame=>pointerInScope&&shared.uiPort.avatarPresented(frame)});
+ const uiPort=freeze({...shared.uiPort,resume(p,ctx){const q=Array.isArray(p)?p:p?.point;if(!motionAllowed({point:q,unit:ctx.view.unit})){if(includeOrdinaryWorldPointer)shared.pointer({type:"pointerleave"},null,ctx);pointerInScope=false;blocked++;lastHold=q?.slice()??null;return false;}shared.uiPort.resume(p,ctx);pointerInScope=true;return true;},avatarPresented:frame=>pointerInScope&&shared.uiPort.avatarPresented(frame)});
  return {initialize:shared.initialize,advance:shared.advance,pointer,captureBefore:shared.captureBefore,hit,activate,snapshot,wantsFrame,uiPort};
 }
 function kitchenRoom({map,assets,slotKeys}){
@@ -179,7 +191,8 @@ function exteriorOrrery({map,assets,slotKeys}){
  }
  return {initialize:advance,advance,snapshot,hit,activate,wantsFrame:frame=>!frame.reduced};
 }
-export function createMultiRegionAssembly(map,{observe=null,includeUi=false,includeProjectedCat=false,includeProjectedMug=false,includeCombinedProjectedLounge=false,includeLibrary=false,includeDecorativeAmbient=false,includeOriginalAtlas=false}={}){
+export function createMultiRegionAssembly(map,{observe=null,includeUi=false,includeProjectedCat=false,includeProjectedMug=false,includeCombinedProjectedLounge=false,includeLibrary=false,includeDecorativeAmbient=false,includeOriginalAtlas=false,includeOrdinaryWorldPointer=false}={}){
+ yes(!includeOrdinaryWorldPointer||includeUi&&includeProjectedCat&&includeProjectedMug&&includeCombinedProjectedLounge&&includeLibrary&&includeOriginalAtlas,"Ordinary world pointer requires exact integrated source ownership");
  yes(!includeCombinedProjectedLounge||includeUi&&includeProjectedCat&&includeProjectedMug,"Combined projected lounge requires explicit cat, UI and mug scope");
  yes(!includeProjectedMug||!includeProjectedCat&&!includeUi||includeCombinedProjectedLounge,"Projected mug fixture has isolated two-target scope unless explicitly combined");
  // Per-runtime bridge; even two runtimes made from one immutable assembly
@@ -200,9 +213,9 @@ export function createMultiRegionAssembly(map,{observe=null,includeUi=false,incl
  const full=createNativeScenePlan(map),include=s=>s.kind==="plate"||s.id==="sky"||(s.kind==="effect"?own(selectedEffects,s.id):own(hooks,s.id));
  const selected=full.filter(include),excluded=full.filter(s=>!include(s));
  const inputKeys=[...new Set(["worldMap","sky",...NATIVE_PLATES,...Object.values(selectedEffects).flatMap(b=>b.assetKeys),...Object.values(hooks).flatMap(b=>b.assetKeys),...Object.values(selectedRoutes).flatMap(b=>b.assetKeys)])];
- const fixture=freeze({id:(includeUi?"c75-kitchen-observatory-desk-mail-ui-assembly":"c75-kitchen-observatory-desk-assembly")+(includeProjectedCat?"-projected-cat":"")+(includeProjectedMug?"-projected-mug":"")+(includeCombinedProjectedLounge?"-combined-lounge":"")+(includeLibrary?"-original-library":"")+(includeDecorativeAmbient?"-decorative-ambient":"")+(includeOriginalAtlas?"-original-atlas":""),effects:freeze(Object.keys(selectedEffects)),hooks:MULTI_HOOKS,routes:freeze(Object.keys(selectedRoutes)),inputKeys:freeze(inputKeys),slotKeys:freeze(selected.map(s=>s.key)),excludedSlotKeys:freeze(excluded.map(s=>s.key)),compile:compileScopedNativeScene,...(includeLibrary?{libraryRegion:NATIVE_LIBRARY_REGION,libraryVisualQualification:"held-strict-rgb"}:{})});
+ const fixture=freeze({id:(includeUi?"c75-kitchen-observatory-desk-mail-ui-assembly":"c75-kitchen-observatory-desk-assembly")+(includeProjectedCat?"-projected-cat":"")+(includeProjectedMug?"-projected-mug":"")+(includeCombinedProjectedLounge?"-combined-lounge":"")+(includeLibrary?"-original-library":"")+(includeDecorativeAmbient?"-decorative-ambient":"")+(includeOriginalAtlas?"-original-atlas":"")+(includeOrdinaryWorldPointer?"-ordinary-world-pointer":""),effects:freeze(Object.keys(selectedEffects)),hooks:MULTI_HOOKS,routes:freeze(Object.keys(selectedRoutes)),inputKeys:freeze(inputKeys),slotKeys:freeze(selected.map(s=>s.key)),excludedSlotKeys:freeze(excluded.map(s=>s.key)),compile:compileScopedNativeScene,...(includeLibrary?{libraryRegion:NATIVE_LIBRARY_REGION,libraryVisualQualification:"held-strict-rgb"}:{})});
  yes(selected.length+excluded.length===full.length&&excluded.length>0,"Missing explicit scope exclusion");
  const baseCaps=includeProjectedCat||includeProjectedMug?MULTI_PROJECTED_CAT_CAPS:MULTI_CAPS;
  const capacities=640+(includeLibrary?Object.values(NATIVE_LIBRARY_LIMITS).reduce((a,b)=>a+b,0):0)+(includeOriginalAtlas?Object.values(ORIGINAL_ATLAS_LIMITS).reduce((a,b)=>a+b,0):0);
- return freeze({fixture,owners:freeze({"player-room":owner("player-room",setup=>{const bridge=includeLibrary?bridgeFor(setup):null;return scopedPlayer(setup,{includeUi,includeProjectedCat,includeProjectedMug,includeLibrary,libraryBridge:bridge,...(bridge?{libraryPointer:(x,y)=>{if(!bridge.pointer)throw Error("Missing original library pointer owner");bridge.pointer(x,y);}}:{})});}),"kitchen":owner("kitchen",kitchenRoom),"exterior-orrery":owner("exterior-orrery",includeOriginalAtlas?createOriginalAtlasRoom:exteriorOrrery),...(includeUi?{"mailbox-ui":owner("mailbox-ui",createNativeMailboxUiRoom)}:{}),...(includeLibrary?{"library":owner("library",setup=>createNativeLibraryRoom(setup,bridgeFor(setup),{onlySelectedControllers:includeOriginalAtlas}))}:{}),...(includeDecorativeAmbient?{"decorative-ambient":owner("decorative-ambient",createDecorativeAmbientRoom)}:{})}),effects:selectedEffects,hooks,routes:selectedRoutes,pointerOwner:"player-room",capabilities:includeLibrary||includeOriginalAtlas?freeze([...new Set([...baseCaps,...(includeLibrary?LIBRARY_REQUIRES:[]),...(includeOriginalAtlas?ORIGINAL_ATLAS_REQUIRES:[])])]):baseCaps,maxCommands:capacities});
+ return freeze({fixture,owners:freeze({"player-room":owner("player-room",setup=>{const bridge=includeLibrary?bridgeFor(setup):null;return scopedPlayer(setup,{includeUi,includeProjectedCat,includeProjectedMug,includeLibrary,includeOrdinaryWorldPointer,libraryBridge:bridge,...(bridge?{libraryPointer:(x,y)=>{if(!bridge.pointer)throw Error("Missing original library pointer owner");bridge.pointer(x,y);}}:{})});}),"kitchen":owner("kitchen",kitchenRoom),"exterior-orrery":owner("exterior-orrery",includeOriginalAtlas?createOriginalAtlasRoom:exteriorOrrery),...(includeUi?{"mailbox-ui":owner("mailbox-ui",createNativeMailboxUiRoom)}:{}),...(includeLibrary?{"library":owner("library",setup=>createNativeLibraryRoom(setup,bridgeFor(setup),{onlySelectedControllers:includeOriginalAtlas}))}:{}),...(includeDecorativeAmbient?{"decorative-ambient":owner("decorative-ambient",createDecorativeAmbientRoom)}:{})}),effects:selectedEffects,hooks,routes:selectedRoutes,pointerOwner:"player-room",capabilities:includeLibrary||includeOriginalAtlas?freeze([...new Set([...baseCaps,...(includeLibrary?LIBRARY_REQUIRES:[]),...(includeOriginalAtlas?ORIGINAL_ATLAS_REQUIRES:[])])]):baseCaps,maxCommands:capacities});
 }
