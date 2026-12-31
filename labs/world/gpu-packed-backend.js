@@ -4,6 +4,7 @@ import {packAtlas} from "../../src/engine/render/scene-v2/atlas-pack.js";
 import {createSceneProgram,sceneInstanceStride} from "../../src/engine/render/scene-v2/gpu-backend.js";
 import {slicePreflight} from "./native-gpu-slice.js";
 import {createShapeGpuProgram} from "./gpu-native-shapes.js";
+import {createTexturedMeshProgram} from "./gpu-textured-mesh.js";
 const GUTTER=2;
 export function planTexturePages(sizes,{maxDim=4096,maxPixels=12_000_000,maxPages=4}={}){
  const items=Object.entries(sizes).map(([id,[w,h]])=>({id,width:w+GUTTER*2,height:h+GUTTER*2}));
@@ -40,15 +41,37 @@ export function compilePackedCommands(commands,plan,project,buffer){
  }
  return runs;
 }
+// Unknown commands fail closed; never accidentally interpret a clipped vector as an ordinary sprite.
+export function mixedCommandKind(c){
+ if(c.kind===undefined||c.kind==="sprite")return "sprite";
+ if(c.kind==="shape")return "shape";
+ if(c.kind==="textured-mesh"||c.kind==="repeat-sprite")return "mesh";
+ throw Error("Unsupported ordered command "+c.kind);
+}
+export function orderedMixedRuns(commands,plan,meshSpans){
+ const runs=[];let si=0,vi=0,mi=0;
+ for(const c of commands){
+  const kind=mixedCommandKind(c);let page=-1,start,count=1;
+  if(kind==="shape")start=vi++;
+  else if(kind==="sprite"){start=si++;const loc=plan.locations.get(c.key);if(!loc)throw Error("Unpinned texture "+c.key);page=loc.page;}
+  else{const span=meshSpans[mi++];if(!span)throw Error("Missing mesh span");({page,start,count}=span);if(!count)continue;}
+  const last=runs.at(-1);
+  // Only consecutive compatible program/page and contiguous buffer range.
+  if(last?.kind===kind&&last.page===page&&last.start+last.count===start)last.count+=count;
+  else runs.push({kind,page,start,count});
+ }
+ if(mi!==meshSpans.length)throw Error("Unused mesh spans");
+ return runs;
+}
 const attributes=[["iWorldX",4,0],["iWorldY",2,4],["iUv",4,6],["iClamp",4,10],["iLocal",4,14],["iMeta",4,18],["iRamp",2,22],["iShadow",4,24],["iParentX",4,28],["iParentY",2,32]];
-export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,onLost=()=>{}}={}){
+export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,onLost=()=>{}}={}){
  const candidate=preflight(canvas,hidden);if(!candidate.ok)return candidate;
  const gl=candidate.gl,tex=[];
- let program=null,vao=null,vbo=null,shapeProgram=null,closed=false,listening=false,plan=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
+ let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,closed=false,listening=false,plan=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
  let buffer=new Float32Array(sceneInstanceStride*maxCommands);
  const dispose=(lose=false)=>{if(closed)return;closed=true;
   if(listening)canvas.removeEventListener("webglcontextlost",lost);
-  for(const t of tex)gl.deleteTexture(t);tex.length=0;shapeProgram?.dispose();shapeProgram=null;if(program)gl.deleteProgram(program);if(vao)gl.deleteVertexArray(vao);if(vbo)gl.deleteBuffer(vbo);
+  for(const t of tex)gl.deleteTexture(t);tex.length=0;shapeProgram?.dispose();shapeProgram=null;meshProgram?.dispose();meshProgram=null;if(program)gl.deleteProgram(program);if(vao)gl.deleteVertexArray(vao);if(vbo)gl.deleteBuffer(vbo);
   buffer=null;canvas.width=canvas.height=1;if(lose)gl.getExtension("WEBGL_lose_context")?.loseContext();
  };
  const lost=e=>{e.preventDefault();dispose(false);onLost();};
@@ -76,6 +99,8 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   for(const [l] of locations){gl.enableVertexAttribArray(l);gl.vertexAttribDivisor(l,1);}
   gl.useProgram(program);gl.uniform1i(gl.getUniformLocation(program,"uAtlas"),0);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   shapeProgram=createShapeGpuProgram(gl,maxCommands);
+  if(!Number.isSafeInteger(maxMeshVertices)||maxMeshVertices<0)throw Error("Invalid mesh budget");
+  if(maxMeshVertices)meshProgram=createTexturedMeshProgram(gl,maxMeshVertices);
   if(gl.getError()!==gl.NO_ERROR)throw Error("GPU initialization failed");
   canvas.addEventListener("webglcontextlost",lost);listening=true;
  }catch(e){dispose(true);return {ok:false,reason:String(e),renderer:candidate.renderer};}
@@ -84,21 +109,24 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    if(closed||hidden())return false;
    if(!rects.length||rects.some(([l,t,r,b])=>l<0||t<0||r>canvas.width||b>canvas.height||l>=r||t>=b))throw Error("Invalid disjoint support");
    for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i],b=rects[j];if(a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1])throw Error("Overlapping render strips");}
-   const sprites=commands.filter(c=>c.kind!=="shape"),shapes=commands.filter(c=>c.kind==="shape"),count=sprites.length*sceneInstanceStride;
    if(commands.length>maxCommands)throw Error("Mixed command capacity");
+   const sprites=[],shapes=[],meshes=[];
+   for(const c of commands){const kind=mixedCommandKind(c);(kind==="sprite"?sprites:kind==="shape"?shapes:meshes).push(c);}
+   if(meshes.length&&!meshProgram)throw Error("Textured mesh capability unavailable");
+   const count=sprites.length*sceneInstanceStride;
    compilePackedCommands(sprites,plan,projection,buffer);
-   const runs=[];let si=0,vi=0;
-   for(const c of commands){const kind=c.kind==="shape"?"shape":"sprite",start=kind==="shape"?vi++:si++,page=kind==="sprite"?plan.locations.get(c.key).page:-1,last=runs.at(-1);
-    if(last?.kind===kind&&last.page===page)last.count++;else runs.push({kind,page,start,count:1});
-   }
    gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.useProgram(program);
    gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(gl.getUniformLocation(program,"uSize"),canvas.width,canvas.height);
    if(count){gl.bufferSubData(gl.ARRAY_BUFFER,0,buffer,0,count);geometryBytes+=count*4;}
    if(shapes.length)geometryBytes+=shapeProgram.upload(shapes,projection,canvas.width,canvas.height);
+   const meshData=meshes.length?meshProgram.upload(meshes,plan,projection,canvas.width,canvas.height):{spans:[],bytes:0};
+   geometryBytes+=meshData.bytes;
+   const runs=orderedMixedRuns(commands,plan,meshData.spans);
    gl.clearColor(16/255,24/255,41/255,1);gl.enable(gl.SCISSOR_TEST);
    for(const [l,t,r,b] of rects){gl.scissor(l,canvas.height-b,r-l,b-t);gl.clear(gl.COLOR_BUFFER_BIT);
     for(const run of runs){
      if(run.kind==="shape")shapeProgram.draw(run.start,run.count);
+     else if(run.kind==="mesh"){gl.bindTexture(gl.TEXTURE_2D,tex[run.page]);meshProgram.draw(run.start,run.count);}
      else{gl.useProgram(program);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
       for(const [loc,n,o] of locations)gl.vertexAttribPointer(loc,n,gl.FLOAT,false,sceneInstanceStride*4,(run.start*sceneInstanceStride+o)*4);
       gl.bindTexture(gl.TEXTURE_2D,tex[run.page]);gl.drawArraysInstanced(gl.TRIANGLES,0,6,run.count);
@@ -107,6 +135,6 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    }
    gl.disable(gl.SCISSOR_TEST);frames++;lastCommands=commands.length;lastRuns=runs.length;lastStrips=rects.length;return true;
   },
-  snapshot:()=>({frames,uploads,uploadedPixels,allocatedPixels:closed?0:plan.pixels,pages:tex.length,calls,geometryBytes,lastCommands,lastRuns,lastStrips,closed}),dispose
+  snapshot:()=>({frames,uploads,uploadedPixels,allocatedPixels:closed?0:plan.pixels,pages:tex.length,calls,geometryBytes,lastCommands,lastRuns,lastStrips,closed,...(maxMeshVertices?{meshCapacity:maxMeshVertices}: {})}),dispose
  };
 }
