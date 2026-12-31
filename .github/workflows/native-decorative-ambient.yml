@@ -1,0 +1,86 @@
+name: Optional native decorative ambient source and actual comparison
+on:
+  push:
+    branches: [performance/native-decorative-ambient-dec31]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact original author and actual shared-runtime source tests
+        run: |
+          set -eo pipefail
+          mkdir _ambient-source
+          node tests/native-decorative-ambient.mjs | tee _ambient-source/geometry.txt
+          node tests/native-multi-region.mjs | tee _ambient-source/prior-runtime.txt
+          node tests/native-projected-cat-ui-assembly.mjs | tee _ambient-source/prior-cat-ui.txt
+          node tests/native-decorative-ambient-runtime.mjs | tee _ambient-source/integrated.txt
+      - name: Fresh immutable diagnostic stage
+        run: |
+          set -eo pipefail
+          npm ci --ignore-scripts
+          python -u tools/stage_native_decorative_ambient.py _ambient-stage | tee _ambient-source/stage.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-decorative-ambient-source
+          path: _ambient-source/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-decorative-ambient-stage
+          path: _ambient-stage/
+          if-no-files-found: error
+  browser:
+    needs: source
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-decorative-ambient-stage
+          path: _ambient-stage/
+      - name: Exact staged artifact and actual source comparison
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import hashlib,json,pathlib,subprocess
+          r=pathlib.Path("_ambient-stage");p=json.loads((r/"provenance.json").read_bytes())
+          assert p["commit"]==subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          assert not p["fullWorld"] and not p["releaseGatePass"]
+          actual={f.relative_to(r/"stage").as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in (r/"stage").rglob("*") if f.is_file() and not f.is_symlink()}
+          assert len(actual)==99 and actual==p["paths"]
+          PY
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_decorative_ambient.py _ambient-stage/stage _ambient-browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-decorative-ambient-browser
+          path: _ambient-browser/
+          if-no-files-found: warn
