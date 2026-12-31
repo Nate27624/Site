@@ -1,0 +1,70 @@
+name: Isolated c75 cost-aware parked plate return diagnostic
+on:
+  push:
+    branches: [performance/c75-cost3m-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/c75-cost3m-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact reviewed source and run lint and unit
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _evidence
+          python - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          p=json.loads(Path("tools/world_cost3m_sources.json").read_text())
+          git=lambda *args:subprocess.check_output(["git",*args],text=True).strip()
+          assert git("rev-parse","HEAD^")==p["base"]
+          assert git("rev-parse",p["base"]+"^{tree}")==p["baseTree"]
+          assert set(git("diff","--name-only",p["base"],"HEAD").splitlines())==set(p["gitBlobs"])|{"tools/world_cost3m_sources.json"}
+          for path,sha in p["gitBlobs"].items():assert git("rev-parse","HEAD:"+path)==sha,(path,sha)
+          PY
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          npm run lint
+          npm run test:unit
+          WORLD_PARKED_PLATE_TEST=1 node tests/world-static-render-plan.mjs
+          WORLD_PARKED_PLATE_TEST=cost node tests/world-static-render-plan.mjs
+      - name: Rebuild exact c75 frozen stage, only bundle and index stamp
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18287825642/zip" > _c75.zip
+          python tools/world_cost3m_stage.py _c75.zip _stage
+          cp _stage/provenance.json _evidence/provenance.json
+      - name: Return-focused headed Windows six counterbalanced arms
+        shell: bash
+        run: |
+          set -eo pipefail
+          python tools/world_cost3m_diagnostic.py _stage _evidence/diagnostic
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c75-cost3m-return-evidence-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c75-cost3m-exact-stage-${{ github.run_attempt }}
+          path: _stage/
+          if-no-files-found: warn

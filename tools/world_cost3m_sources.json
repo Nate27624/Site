@@ -1,0 +1,17 @@
+{
+  "base": "c75cf3221d10c9365889d8c5d1638bd71c513ec4",
+  "baseTree": "f845aa83d7d2f71f559c924de90256928e73c00c",
+  "gitBlobs": {
+    "tools/world_cost3m_stage.py": "bb9fb810560e8b1aefdbe389c4647967748d70c8",
+    "tools/world_cost3m_ten_tabs.mjs": "49e1fa66bd848adbefc0c89e98f09781dc6b77aa",
+    "tools/world_cost3m_diagnostic.py": "545b844d153cfdcffdfc4ff051c2df97468b44fc",
+    "tools/world_cost3m_pose.py": "82625b1035a7f013781c4cbf3ac401848748c2cc",
+    "tools/world_fidelity_active.mjs": "a8ae16595acbd6b956483125753893084f21834f",
+    "tools/world_fidelity_exact_stages.py": "2481bfcea9b42b57009b5746f41ce38dc4b97430",
+    ".github/workflows/world-cost3m-c75.yml": "076bab04981ee44fe4358ce1d6f8ea8e8a8574f8",
+    "labs/world/world.js": "20a807e2b9afdff945d7ed53e435624d7aac269a",
+    "labs/world/viewport-plate-cache.js": "a15b8c554ca709fac783df3578013a0e95446abc",
+    "tests/world-static-render-plan.mjs": "f5429d2ffb2e710a3b3a04b3f653086aef708bc0",
+    "tests/world-cost-aware-parked-plates.mjs": "57950157b9ee40455f4d75197b00415d07a20fda"
+  }
+}
