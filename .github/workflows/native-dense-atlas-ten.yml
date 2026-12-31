@@ -1,0 +1,59 @@
+name: Dense coherent 48 slot native ten tab lifecycle
+on:
+  push:
+    branches: [performance/native-dense-atlas-ten-dec31]
+permissions:
+  contents: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-dense-atlas-ten-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts
+      - run: python -u tools/stage_native_dense_atlas_ten.py . _dense-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-dense-atlas-ten-stage
+          path: _dense-stage/
+  actual-ten-tab:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/native-dense-atlas-ten-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-dense-atlas-ten-stage
+          path: _dense-stage/
+      - shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/stage_native_dense_atlas_ten.py . _dense-stage --verify-only
+          python -u tools/world_native_dense_atlas_ten.py _dense-stage _ten-tab-evidence --source "$(git rev-parse HEAD)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-dense-atlas-ten-evidence
+          path: _ten-tab-evidence/
+          if-no-files-found: warn
