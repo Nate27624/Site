@@ -1,0 +1,46 @@
+name: Frozen public Pages snapshot dry run
+on:
+  push:
+    branches: [performance/pages-frozen-dryrun-dec31]
+    paths:
+      - '.github/workflows/pages-frozen-dryrun.yml'
+      - 'tools/materialize_frozen_pages.py'
+      - 'tools/test_materialize_frozen_pages.py'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: test-source
+      - name: Verify exact source-only parent and reviewed paths
+        shell: bash
+        working-directory: test-source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = a7156a0d52b21fa364c024904bf88da05d97da39
+          test "$(git diff --name-only HEAD^ HEAD | sort)" = "$(printf '%s\n' .github/workflows/pages-frozen-dryrun.yml tools/materialize_frozen_pages.py tools/test_materialize_frozen_pages.py | sort)"
+      - uses: actions/checkout@v4
+        with:
+          ref: 9f3174966daa6290535dde5e74b1f6332a686b07
+          path: frozen-public
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify materializer and additive guards
+        run: python test-source/tools/test_materialize_frozen_pages.py
+      - name: Verify all pinned public bytes and materialize fresh local stage only
+        shell: bash
+        run: |
+          set -euo pipefail
+          python test-source/tools/materialize_frozen_pages.py frozen-public "${RUNNER_TEMP}/frozen-public-stage"
+          test ! -e "${RUNNER_TEMP}/frozen-public-stage/.git"
+          test ! -e "${RUNNER_TEMP}/frozen-public-stage/PUBLIC.sha256"
+          test ! -e "${RUNNER_TEMP}/frozen-public-stage/SNAPSHOT.md"
+          echo 'Dry run complete. Stage is ephemeral; no deployment or new public paths.'
