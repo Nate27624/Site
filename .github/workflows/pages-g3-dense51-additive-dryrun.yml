@@ -1,0 +1,89 @@
+name: Exact internal g3 additive dry run
+on:
+  push:
+    branches: [performance/pages-g3-dense51-additive-dryrun-dec31]
+    paths:
+      - '.github/workflows/pages-g3-dense51-additive-dryrun.yml'
+      - 'tools/stage_g3_dense51_additive_dryrun.py'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+          path: test-source
+      - name: Verify exact dry-run parent and reviewed new paths
+        working-directory: test-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = fa8650f31dc9943907ac6c42dce88bca507f074b
+          test "$(git diff --name-only fa8650f31dc9943907ac6c42dce88bca507f074b HEAD | sort)" = "$(printf '%s\n' .github/workflows/pages-g3-dense51-additive-dryrun.yml tools/stage_g3_dense51_additive_dryrun.py | sort)"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = a7156a0d52b21fa364c024904bf88da05d97da39
+          test "$(git ls-remote origin refs/heads/pages/frozen-20261231-2042 | cut -f1)" = 9f3174966daa6290535dde5e74b1f6332a686b07
+          git rev-parse HEAD HEAD^{tree}
+          test "$(git rev-parse HEAD:tools/materialize_frozen_pages.py)" = 5a4aee1b6be29ac9abb778359d59081fbe765efe
+      - uses: actions/checkout@v4
+        with:
+          ref: 9f3174966daa6290535dde5e74b1f6332a686b07
+          path: frozen-public
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: cac40a1e2a5194f564fc06de884b190fa560705f
+          path: candidate-source
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Rebuild exact reviewed normal-only candidate from checkout only
+        working-directory: candidate-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 022
+          test "$(git rev-parse HEAD)" = cac40a1e2a5194f564fc06de884b190fa560705f
+          test "$(git rev-parse HEAD^{tree})" = 90281278d3ed7df543f1ae3807c943ad3a192cb9
+          test "$(git rev-parse HEAD:tools/stage_native_pointer_physical.py)" = 735979996f9a92e45b9f06c48a809ebabfee6f05
+          npm ci --ignore-scripts
+          python -u tools/stage_native_pointer_physical.py . "${RUNNER_TEMP}/native-g3"
+          python -u tools/stage_native_pointer_physical.py . "${RUNNER_TEMP}/native-g3" --verify-only
+      - name: Verify previous local guard tests and append g3 in fresh ephemeral stage
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 022
+          python test-source/tools/test_materialize_frozen_pages.py
+          python -u test-source/tools/stage_g3_dense51_additive_dryrun.py frozen-public candidate-source "${RUNNER_TEMP}/native-g3" "${RUNNER_TEMP}/combined-stage"
+          node --input-type=module - <<'JS'
+          import fs from "node:fs";
+          import vm from "node:vm";
+          import assert from "node:assert/strict";
+          const html=fs.readFileSync(process.env.RUNNER_TEMP+"/combined-stage/g3/index.html","utf8");
+          const script=html.match(/<script>\n([\s\S]*?)<\/script>/)?.[1];
+          assert(script,"No exact alias source");
+          for(const suffix of ["","?profile=1#anchor","?next=https%3A%2F%2Fexample.invalid#x"]){
+            const origin=new URL("https://example.invalid/Site/g3/"+suffix);
+            let result=null;
+            vm.runInNewContext(script,{URL,location:{href:origin.href,search:origin.search,hash:origin.hash,replace:x=>{result=x;}}});
+            assert.equal(result,"https://example.invalid/Site/g3/test/native-pointer-physical.html"+suffix);
+          }
+          console.log("Exact relative alias retains query/hash without redirecting to a foreign target.");
+          JS
+          test ! -e "${RUNNER_TEMP}/combined-stage/.git"
+          test ! -e "${RUNNER_TEMP}/combined-stage/PUBLIC.sha256"
+          test ! -e "${RUNNER_TEMP}/combined-stage/SNAPSHOT.md"
+          test ! -e "${RUNNER_TEMP}/combined-stage/g3/provenance.json"
+          test ! -e "${RUNNER_TEMP}/combined-stage/g3/stage.sha256"
+          test "$(git -C test-source ls-remote origin refs/heads/main | cut -f1)" = a7156a0d52b21fa364c024904bf88da05d97da39
+          test "$(git -C test-source ls-remote origin refs/heads/pages/frozen-20261231-2042 | cut -f1)" = 9f3174966daa6290535dde5e74b1f6332a686b07
+          echo 'Internal additive dry run complete; no stage upload, no Pages permission, no deploy.'
