@@ -52,6 +52,7 @@ export function createSpriteRecorder(tokens){
    const q=rectQuad(dst),quad=[];for(let i=0;i<8;i+=2)quad.push(...project(q[i],q[i+1]));
    if(clip)throw Error("Unported sprite polygon clip");out.push({key:im.key,source:src,quad,alpha,parentLocal:null});
   },
+  appendAvatarGroup(group){if(stack.length||group?.kind!=="avatar-depth"||!Array.isArray(group.commands)||!group.commands.length)throw Error("Invalid avatar command group");out.push(group);},
   finish(){if(stack.length)throw Error("Unbalanced author transforms");const r=out;out=[];matrix=identity();alpha=1;path=null;fillStyle=strokeStyle="#000000";lineWidth=1;clip=null;return r;}
  };
  // Any unsupported Canvas path/vector method intentionally throws TypeError;
