@@ -2,9 +2,10 @@
 // drawFlat callback must preserve current framebuffer/stencil state, render
 // without clearing, and not reset color masks. The engine owns color clear,
 // viewport target, scissor, depth group isolation, and premultiplied blending.
+import {validateNativeShadowGroup} from './gpu-native-sprite-shadow.js';
 import {colorPremultiplied} from './gpu-native-shapes.js';
 import {packCompoundClip,packStrokeUnion} from './gpu-native-stencil-scopes.js';
-export function validateScopedCommands(commands,{maxDepth=6,allowTargetGroups=false,allowProjectedTargets=false}={}){
+export function validateScopedCommands(commands,{maxDepth=6,allowTargetGroups=false,allowProjectedTargets=false,allowShadowGroups=false}={}){
  let depth=0,scoped=false;
  for(const c of commands){
   if(c.kind==='clip-push'){packCompoundClip(c.scope);if(++depth>maxDepth)throw Error('Scoped command depth budget');scoped=true;}
@@ -13,14 +14,15 @@ export function validateScopedCommands(commands,{maxDepth=6,allowTargetGroups=fa
    packStrokeUnion(c.segments,c.width);
    if(!Array.isArray(c.premul)||c.premul.length!==4||c.premul.some(v=>!Number.isFinite(v)||v<0||v>1)||c.premul.slice(0,3).some(v=>v>c.premul[3]+1e-7)||!Array.isArray(c.sourceToWorld)||c.sourceToWorld.length!==4||c.sourceToWorld.some(v=>!Number.isFinite(v))||!c.sourceToWorld[0]||!c.sourceToWorld[1])throw Error('Invalid native stroke scope');
    scoped=true;
-  }else if(c.kind==='projected-authored-target'){if(!allowProjectedTargets||depth!==0)throw Error('HOLD projected authored target inside unqualified clip scope');}
+  }else if(c.kind==='native-sprite-shadow-group'){if(!allowShadowGroups||depth===0)throw Error('HOLD native shadow requires ordered clip scope');validateNativeShadowGroup(c);}
+  else if(c.kind==='projected-authored-target'){if(!allowProjectedTargets||depth!==0)throw Error('HOLD projected authored target inside unqualified clip scope');}
   else if(!(allowTargetGroups&&c.kind==='native-target-group')&&![undefined,'sprite','shape','textured-mesh','repeat-sprite'].includes(c.kind))throw Error('Unsupported scoped child '+c.kind);
  }
  if(depth!==0)throw Error('Unbalanced native clip scope');
  return scoped;
 }
-export function drawScopedCommands(commands,{gl,scopes,width,height,projection,rect,drawFlat,allowTargetGroups=false,allowProjectedTargets=false}){
- if(!validateScopedCommands(commands,{allowTargetGroups,allowProjectedTargets}))return {runs:drawFlat(commands)??0,stencilCalls:0};
+export function drawScopedCommands(commands,{gl,scopes,width,height,projection,rect,drawFlat,allowTargetGroups=false,allowProjectedTargets=false,allowShadowGroups=false}){
+ if(!validateScopedCommands(commands,{allowTargetGroups,allowProjectedTargets,allowShadowGroups}))return {runs:drawFlat(commands)??0,stencilCalls:0};
  if(!scopes||typeof drawFlat!=='function')throw Error('HOLD native stencil scope unavailable');
  const [l,t,r,b]=rect;
  if(!rect.every(Number.isInteger)||l<0||t<0||r>width||b>height||l>=r||t>=b)throw Error('Invalid scope scissor');
@@ -30,9 +32,9 @@ export function drawScopedCommands(commands,{gl,scopes,width,height,projection,r
  let begun=false;
  try{applyRect();scopes.begin(width,height,projection);begun=true;
   for(const c of commands){
-   if(c.kind==='clip-push'){flush();applyRect();scopes.push(c.scope);stencilCalls++}
+   if(c.kind==='clip-push'){flush();applyRect();stencilCalls+=scopes.push(c.scope,rect)??1}
    else if(c.kind==='clip-pop'){flush();applyRect();scopes.pop()}
-   else if(c.kind==='native-stroke-union'){flush();applyRect();scopes.strokeUnion(c.segments,c.width,c.premul,c.sourceToWorld);stencilCalls+=2}
+   else if(c.kind==='native-stroke-union'){flush();applyRect();stencilCalls+=scopes.strokeUnion(c.segments,c.width,c.premul,c.sourceToWorld,rect)??2}
    else pending.push(c);
   }
   flush();

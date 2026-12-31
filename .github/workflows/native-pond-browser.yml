@@ -1,0 +1,82 @@
+name: Scoped original pond fish and native waterfall correctness
+on:
+  push:
+    branches: [performance/native-pond-assembly-dec31]
+permissions:
+  contents: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-pond-assembly-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact source graph, prior core and original pond source proof
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _pond-source-evidence
+          python - <<'PY'
+          import ast,pathlib,subprocess,runpy
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          assert git("rev-parse","HEAD:tools/stage_native_pond_browser.py")=="0f86d93e352ab84e6581eba2def8fe8cde6b7de8"
+          assert git("rev-parse","HEAD:tools/native-pond-browser-pins.json")=="8c544aa0e4f1ef2b3efd024f5c0c51b501fd450a"
+          ast.parse(pathlib.Path("tools/world_native_pond_browser.py").read_text())
+          r=runpy.run_path("tools/stage_native_pond_browser.py");r["source"](pathlib.Path(".").resolve())
+          PY
+          npm ci --ignore-scripts
+          node tests/native-world-runtime.mjs | tee _pond-source-evidence/runtime.txt
+          node tests/native-projected-cat-ui-assembly.mjs | tee _pond-source-evidence/prior-combined.txt
+          node tests/native-pond-assembly-source.mjs | tee _pond-source-evidence/pond.txt
+          python -u tools/stage_native_pond_browser.py . _pond-stage | tee _pond-source-evidence/stage.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-pond-source-${{ github.run_attempt }}
+          path: _pond-source-evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-pond-stage-${{ github.run_attempt }}
+          path: _pond-stage/
+          if-no-files-found: error
+  browser:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/native-pond-assembly-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-pond-stage-${{ github.run_attempt }}
+          path: _pond-stage/
+      - name: Actual trusted original pond feed, waterfall, native shadow and source-context correctness
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/stage_native_pond_browser.py . _pond-stage --verify-only
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_pond_browser.py _pond-stage/stage _pond-browser-evidence --allow-software-correctness
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-pond-browser-evidence-${{ github.run_attempt }}
+          path: _pond-browser-evidence/
+          if-no-files-found: warn

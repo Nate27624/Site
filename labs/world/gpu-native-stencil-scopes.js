@@ -122,6 +122,21 @@ export function compoundContains(scope,point){
  }
  return true;
 }
+// Conservative integer backing support for existing binary pixel-center
+// tests. Do not restrict stencil-bit clear; restrict only shader work after
+// clear, then restore the original dirty scissor. One-pixel apron covers
+// float rounding, negative source scale and inclusive source edges.
+export function nativeStencilSupport(rect,projection,dirty){
+ if(!Array.isArray(rect)||rect.length!==4||!finite(rect)||rect[2]<0||rect[3]<0||!finite(projection)||projection.length!==4||!dirty?.every(Number.isInteger))throw Error("Invalid stencil support projection");
+ const [x,y,w,h]=rect,[sx,sy,ox,oy]=projection,ax=x*sx+ox,bx=(x+w)*sx+ox,ay=y*sy+oy,by=(y+h)*sy+oy;
+ const l=Math.max(dirty[0],Math.floor(Math.min(ax,bx))-1),t=Math.max(dirty[1],Math.floor(Math.min(ay,by))-1),r=Math.min(dirty[2],Math.ceil(Math.max(ax,bx))+1),b=Math.min(dirty[3],Math.ceil(Math.max(ay,by))+1);
+ return l<r&&t<b?[l,t,r,b]:null;
+}
+export function nativeStrokeSupport(segments,width,projection,sourceToWorld,dirty){
+ const xs=[],ys=[];for(const [x,y,u,v] of segments){xs.push(x,u);ys.push(y,v);}const r=width/2,l=Math.min(...xs)-r,t=Math.min(...ys)-r,rr=Math.max(...xs)+r,bb=Math.max(...ys)+r;
+ const [sx,sy,ox,oy]=projection,[a,b,c,d]=sourceToWorld;
+ return nativeStencilSupport([l,t,rr-l,bb-t],[sx*a,sy*b,sx*c+ox,sy*d+oy],dirty);
+}
 export function createNativeStencilScopes(gl,{maxDepth=6}={}){
  if(!Number.isSafeInteger(maxDepth)||maxDepth<1||maxDepth>7)throw Error('Native stencil depth budget');
  let program=null,vao=null,active=false,depth=0,size=null,proj=null;
@@ -156,16 +171,18 @@ export function createNativeStencilScopes(gl,{maxDepth=6}={}){
   gl.colorMask(false,false,false,false);
   try{draw()}finally{gl.colorMask(true,true,true,true)}
  }
- function push(scope){
+ function scissor(rect){const [l,t,r,b]=rect;gl.enable(gl.SCISSOR_TEST);gl.scissor(l,size[1]-b,r-l,b-t);}
+ function push(scope,dirty=null){
   if(!active||depth>=maxDepth)throw Error('Native clip stack capacity');
-  const packed=packCompoundClip(scope,e,p,curves),bit=1<<depth,parent=mask();
+  const packed=packCompoundClip(scope,e,p,curves),bit=1<<depth,parent=mask(),support=dirty&&packed.rect?nativeStencilSupport(packed.rect,proj,dirty):dirty;let draws=0;
   try{mark(bit,parent,()=>{
+   if(dirty&&!support)return;if(support)scissor(support);
    bind(0);gl.uniform1i(uniforms.uHasRect,packed.rect?1:0);gl.uniform4fv(uniforms.uRect,packed.rect??[0,0,1,1]);
    gl.uniform1i(uniforms.uPathCount,packed.pathCount);
    if(packed.edgeCount){gl.uniform4fv(uniforms['uEdges[0]'],e.subarray(0,packed.edgeCount*4));gl.uniform4fv(uniforms['uCurves[0]'],curves.subarray(0,packed.edgeCount*4));}
    if(packed.pathCount)gl.uniform4iv(uniforms['uPaths[0]'],p.subarray(0,packed.pathCount*4));
-   gl.drawArrays(gl.TRIANGLES,0,3);
-  });depth++;}finally{state()}
+   gl.drawArrays(gl.TRIANGLES,0,3);draws++;
+  });depth++;return draws;}finally{if(dirty)scissor(dirty);state()}
  }
  function pop(){if(!active||depth<=0)throw Error('Unbalanced native clip pop');depth--;state()}
  // Source round-capped glints form one native stroke path. Mark the union
@@ -173,14 +190,15 @@ export function createNativeStencilScopes(gl,{maxDepth=6}={}){
  // marked receiver. Intersect parent scopes without blending segment overlap.
  // Caller supplies source→world axis-aligned transform as [sx,sy,ox,oy].
  // Binary pixel-center coverage; NO claim of native edge AA equivalence.
- function strokeUnion(segments,width,premul,sourceToWorld){
+ function strokeUnion(segments,width,premul,sourceToWorld,dirty=null){
   if(!active||depth>=7||!finite(premul)||premul.length!==4||premul.some(v=>v<0||v>1)||premul.slice(0,3).some(v=>v>premul[3]+1e-7)||!finite(sourceToWorld)||sourceToWorld.length!==4||sourceToWorld[0]===0||sourceToWorld[1]===0)throw Error('Invalid native stroke union');
-  const packed=packStrokeUnion(segments,width,s),[sx,sy,ox,oy]=proj,[a,b,c,d]=sourceToWorld,m=[sx*a,sy*b,sx*c+ox,sy*d+oy],parent=mask(),bit=1<<depth;
+  const packed=packStrokeUnion(segments,width,s),[sx,sy,ox,oy]=proj,[a,b,c,d]=sourceToWorld,m=[sx*a,sy*b,sx*c+ox,sy*d+oy],parent=mask(),bit=1<<depth,support=dirty?nativeStrokeSupport(segments,width,proj,sourceToWorld,dirty):null;
+  if(dirty&&!support)return 0;
   try{
-   mark(bit,parent,()=>{bind(1,m);gl.uniform1i(uniforms.uSegmentCount,packed.count);gl.uniform1f(uniforms.uRadius,packed.radius);gl.uniform4fv(uniforms['uEdges[0]'],s.subarray(0,packed.count*4));gl.drawArrays(gl.TRIANGLES,0,3)});
+   mark(bit,parent,()=>{if(support)scissor(support);bind(1,m);gl.uniform1i(uniforms.uSegmentCount,packed.count);gl.uniform1f(uniforms.uRadius,packed.radius);gl.uniform4fv(uniforms['uEdges[0]'],s.subarray(0,packed.count*4));gl.drawArrays(gl.TRIANGLES,0,3)});
    gl.stencilMask(0);gl.stencilFunc(gl.EQUAL,parent|bit,parent|bit);gl.stencilOp(gl.KEEP,gl.KEEP,gl.KEEP);
-   bind(2);gl.uniform4fv(uniforms.uColor,premul);gl.drawArrays(gl.TRIANGLES,0,3);
-  }finally{state()}
+   bind(2);gl.uniform4fv(uniforms.uColor,premul);gl.drawArrays(gl.TRIANGLES,0,3);return 2;
+  }finally{if(dirty)scissor(dirty);state()}
  }
  function end(){if(!active)return;depth=0;state();active=false;size=proj=null}
  return {begin,push,pop,strokeUnion,end,dispose,get depth(){return depth},capabilities:Object.freeze(['native-ordered-compound-stencil','native-round-segment-stroke-union']),rasterQualified:false};
