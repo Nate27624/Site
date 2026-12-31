@@ -7,8 +7,8 @@ from world_noon_stage import verify_stage
 root,out=map(lambda x:Path(x).resolve(),sys.argv[1:3]);out.mkdir(parents=True,exist_ok=False)
 p=json.loads((root/'provenance.json').read_text())
 verify_stage(root/'candidate',p['manifest']);verify_stage(root/'original',p['frozenManifest'])
-order=['off-1','3m-1','cost3m-1','cost3m-2','3m-2','off-2']
-r={'provenance':p,'order':order,'shortWarmSeconds':12,'dwellSeconds':120,'activeSeconds':35,'physicalDeviceVerified':False,'releaseGatePass':False,'rows':{},'failures':[],'observedAbsoluteFailures':{}}
+order=['cost3m-1','cost3m-hold-1','cost3m-hold-2','cost3m-2']
+r={'provenance':p,'order':order,'shortWarmSeconds':12,'postResumeSteadySecondsPerPhase':30,'dwellSeconds':120,'activeSeconds':35,'physicalDeviceVerified':False,'releaseGatePass':False,'rows':{},'failures':[],'observedAbsoluteFailures':{}}
 def save():(out/'summary.json').write_text(json.dumps(r,indent=2)+'\n')
 def need(ok,m):
  if not ok:r['failures'].append(m)
@@ -38,7 +38,7 @@ try:
   env={**os.environ,'REALM_TEN_TAB_PROFILE':'long-warm','REALM_VIEWPORT':'1536,791,2.5','REALM_PRESENTATION_TRACE':'1','REALM_FIDELITY_POINTS':str(root/'points.json'),'LAB_HEADLESS':'0'}
   for key in ('REALM_DEPTH_PROBES','LAB_NO_SANDBOX'):env.pop(key,None)
   try:
-   with (dest/'browser.log').open('w') as log:rc=subprocess.run(['node','tools/world_cost3m_ten_tabs.mjs',url,str(data)],env=env,stdout=log,stderr=subprocess.STDOUT,timeout=420).returncode
+   with (dest/'browser.log').open('w') as log:rc=subprocess.run(['node','tools/world_cost3m_ten_tabs.mjs',url,str(data)],env=env,stdout=log,stderr=subprocess.STDOUT,timeout=540).returncode
    need(rc==0,label+' headed browser failed')
    raw=json.loads(data.read_text());assert raw['passes'] and raw['host']=='win32' and raw['headless'] is False and raw['cacheMode']==mode
    limit=0 if mode=='off' else 3000000;assert raw['parkedPlateLimit']==limit
@@ -51,7 +51,7 @@ try:
    work=stats([f['workMs'] for x in longer for f in x['plateCache']['frames']]);gaps=stats([f for x in longer for f in x['plateCache']['gapsMs']])
    costs=[sum(b['ms'] for b in x['plateCache']['newBuilds']) for x in longer];counts=[len(x['plateCache']['newBuilds']) for x in longer]
    measured={};fails=[]
-   for key,label2,seconds in [('single','single',5),('coldPacing','cold',5),('loadedPacing','warm',12)]:
+   for key,label2,seconds in [('single','single',5),('coldPacing','cold',5),('loadedPacing','warm',12),('resumeSteady','resumed',30)]:
     row=raw[key];t=trace(row['trace'],('idle','move'));measured[label2]=t
     assert row['idle']['targetDurationMs']==seconds*1000 and row['moving']['targetDurationMs']==seconds*1000
     assert row['moving']['sent']>=.9*seconds*60 and row['moving']['trustedMoves']>=.9*seconds*60
@@ -67,33 +67,38 @@ try:
    if gaps['p95']>20 or gaps['p99']>33.4 or gaps['worst']>100:fails.append('next-eight frame tail exceeds target')
    if work['p95']>16.7 or work['p99']>25:fails.append('next-eight sync work exceeds budget')
    r['observedAbsoluteFailures'][label]=fails
-   if mode=='cost3m':need(not fails,label+' absolute gates failed: '+str(fails))
-   r['rows'][label]={'host':host,'longDraw':draw,'nextWork':work,'nextGap':gaps,'cacheMedianMs':st.median(costs),'cacheMedianAttempts':st.median(counts),'mem':memoryEvidence,'coldStartupMs':raw['coldStartupMs'],'presentation':measured,'active':t,'activeWork':a['frameWork']}
+   if mode=='cost3m-hold':
+    need(not fails,label+' absolute gates failed: '+str(fails))
+    need(all(len(x['plateCache']['newBuilds'])==0 for x in returns),label+' rebuilt upon return')
+    need(raw['resumeBuildsBefore']==raw['resumeBuildsAfterSteady']==raw['resumeBuildsAfterActive'],label+' deferred unbounded rebuild')
+   # Never silently exclude first RAF: it is part of the long-return 8-frame hard gate.
+   firstWork=stats([x['plateCache']['frames'][0]['workMs'] for x in longer])
+   r['rows'][label]={'firstWork':firstWork,'host':host,'longDraw':draw,'nextWork':work,'nextGap':gaps,'cacheMedianMs':st.median(costs),'cacheMedianAttempts':st.median(counts),'mem':memoryEvidence,'coldStartupMs':raw['coldStartupMs'],'presentation':measured,'active':t,'activeWork':a['frameWork']}
   except Exception as e:need(False,label+' incomplete: '+str(e))
   save()
 finally:server.shutdown();server.server_close()
-if len(r['rows'])==6:
+if len(r['rows'])==4:
  for i in (1,2):
-  off,b,c=(r['rows'][k+'-'+str(i)] for k in ('off','3m','cost3m'))
+  b,c=(r['rows'][k+'-'+str(i)] for k in ('cost3m','cost3m-hold'))
   m=lambda x:x['longDraw']['p50']
-  need(m(c)<=m(b)-max(10,.1*m(b)),f'pair{i} cost3m not materially better than 3m')
-  need(m(c)<m(off),f'pair{i} cost3m not better than off')
-  need(c['cacheMedianMs']<b['cacheMedianMs'] and c['cacheMedianAttempts']<off['cacheMedianAttempts'],f'pair{i} measured cache work not reduced')
-  for control in (off,b):
-   need(c['coldStartupMs']<=control['coldStartupMs']*1.1,f'pair{i} startup regression')
+  need(m(c)<=m(b)-max(10,.1*m(b)),f'pair{i} hold not materially better than cost3m')
+  need(c['firstWork']['p95']<=16.7 and c['firstWork']['p99']<=25,f'pair{i} first-frame sync budget')
+  need(c['cacheMedianMs']==0 and c['cacheMedianAttempts']==0,f'pair{i} measured cache work shifted')
+  need(c['coldStartupMs']<=b['coldStartupMs']*1.1,f'pair{i} startup regression')
+  for period in ('warm','resumed'):
    for phase in ('idle','move'):
-    x=c['presentation']['warm'][phase];y=control['presentation']['warm'][phase]
+    x=c['presentation'][period][phase];y=b['presentation'][period][phase]
     for k,factor,add in [('p95_ms',1.1,0),('p99_ms',1.15,2),('worst_ms',1.15,2)]:
-     need(x['presentation'][k]<=max(y['presentation'][k]*factor,y['presentation'][k]+add),f'pair{i} warm {phase} {k} regression')
-    need(x['main_busy_fraction']<=y['main_busy_fraction']+.03,f'pair{i} warm {phase} main-busy regression')
-   need(c['active']['main_busy_fraction']<=control['active']['main_busy_fraction']+.03,f'pair{i} active main-busy regression')
-   need(c['activeWork']['p95']<=control['activeWork']['p95']*1.1,f'pair{i} active work regression')
-else:need(False,'incomplete six-arm counterbalanced sample')
-for mode in ('off','3m','cost3m'):
+     need(x['presentation'][k]<=max(y['presentation'][k]*factor,y['presentation'][k]+add),f'pair{i} {period} {phase} {k} regression')
+    need(x['main_busy_fraction']<=y['main_busy_fraction']+.03,f'pair{i} {period} {phase} main-busy regression')
+  need(c['active']['main_busy_fraction']<=b['active']['main_busy_fraction']+.03,f'pair{i} active main-busy regression')
+  need(c['activeWork']['p95']<=b['activeWork']['p95']*1.1,f'pair{i} active work regression')
+else:need(False,'incomplete four-arm counterbalanced sample')
+for mode in ('cost3m','cost3m-hold'):
  try:
   dest=out/('pose-'+mode);dest.mkdir()
   rc=subprocess.run([sys.executable,'tools/world_cost3m_pose.py',str(root/'original/stage'),str(root/'candidate/stage'),str(dest/'pose.json'),mode],timeout=120).returncode
   need(rc==0,mode+' fixed pose/real visibility parity failed')
  except Exception as e:need(False,mode+' pose exception '+str(e))
-r['diagnosticPass']=not r['failures'] and len(r['rows'])==6
+r['diagnosticPass']=not r['failures'] and len(r['rows'])==4
 save();raise SystemExit(not r['diagnosticPass'])

@@ -18,7 +18,7 @@ original, candidate, output = map(Path, sys.argv[1:4])
 control = sys.argv[4:] == ["--candidate-no-player-drive"]
 retention = sys.argv[4:] == ["--candidate-retention"]
 mode = sys.argv[4] if len(sys.argv)==5 else "off"
-assert mode in ("off","3m","cost3m")
+assert mode in ("off","3m","cost3m","cost3m-hold")
 assert not control
 servers = [server_for(root.resolve()) for root in (original, candidate)]
 report = {"physicalDeviceVerified": False, "completeNativeParity": False, "candidateMode": mode, "rows": [], "failures": []}
@@ -44,7 +44,7 @@ try:
                 page.add_init_script("""let seed=123456789;
                   Math.random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);""")
                 page.on("pageerror", lambda e: errors.append(str(e)))
-                page.goto(f"http://127.0.0.1:{server.server_port}/test/?pose" + ("&retain-parked-plates="+mode if i==1 and mode!="off" else ""))
+                page.goto(f"http://127.0.0.1:{server.server_port}/test/?pose" + ("&measure=1&parked-cache-probe=1" if i==1 else "") + ("&retain-parked-plates="+mode if i==1 and mode!="off" else ""))
                 page.bring_to_front()
                 page.wait_for_function("document.querySelector('canvas[data-ready]') && window.world?.frames>=1 && typeof world.pose==='function'")
                 pages.append(page)
@@ -52,17 +52,25 @@ try:
                             (480,490,.2), (720,563,.4), (720,650,.6),
                             (348,721,1.1), (991,427,1.5)):
                 poses=[];imgs=[]
-                for q in pages:
+                holdWitness=None
+                for i,q in enumerate(pages):
+                    heldBefore=None
+                    if i==1 and mode=='cost3m-hold':
+                        heldBefore=q.evaluate("()=>({parked:world.parked,hidden:document.hidden,cache:world.cachedPlates,builds:world.parkedCacheBuilds()})")
+                        assert heldBefore['parked'] and heldBefore['hidden'] and 0<heldBefore['cache']['pixels']<=3000000
                     q.bring_to_front()
                     q.wait_for_function("!document.hidden && !world.parked && document.querySelector('canvas[data-ready]')?.width>1")
                     poses.append(q.evaluate("([x,y,t])=>{world.pose([x,y],t);return world.depth}",[x,y,t]))
                     imgs.append(pixels(q))
+                    if heldBefore is not None:
+                        holdWitness=q.evaluate("()=>({parked:world.parked,hidden:document.hidden,cache:world.cachedPlates,builds:world.parkedCacheBuilds()})")
+                        assert not holdWitness['parked'] and not holdWitness['hidden'] and holdWitness['cache']==heldBefore['cache'] and holdWitness['builds']==heldBefore['builds']
                 delta = ImageChops.difference(*imgs)
                 peak = max(v for _,v in delta.getextrema())
                 row = {"viewport": [w,h,dpr], "pose": [x,y,t], "depth": poses,
-                       "backing": imgs[0].size, "peakRGBDifference": peak}
+                       "backing": imgs[0].size, "peakRGBDifference": peak,"heldAfterRealReturn":holdWitness is not None}
                 report["rows"].append(row)
-                if peak > 5 or poses[0] != poses[1]:
+                if peak > (0 if mode=='cost3m-hold' else 5) or poses[0] != poses[1]:
                     name = f"{w}-{x}-{y}-{t}"
                     for tag,img in zip(("original","candidate"),imgs):
                         img.save(output.parent / f"{name}-{tag}.png")

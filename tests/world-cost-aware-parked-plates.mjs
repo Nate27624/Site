@@ -74,6 +74,34 @@ try{
  for(let i=0;i<extra.length;i++)assert(draw(many,extra[i],100000,i+1));
  assert.deepEqual(many.park("viewport",1200000),limited);
  many.reset();
+ const hold=createViewportPlateCache({enabled:true,costAwarePark:true,holdEvictedOnRestore:true,profileBuild(){holdBuilds++;}});
+ let holdBuilds=0;
+ full(hold);
+ const holdChoice=hold.park("viewport",3000000);
+ assert.deepEqual(holdChoice,retained);
+ const beforeHoldAlloc=allocations,beforeHoldClock=clockReads,beforeHoldBuild=holdBuilds;
+ const unknown={src:"unknown"};
+ for(const p of plates)assert.equal(draw(hold,p.image,p.pixels,p.ms),null);
+ assert.equal(draw(hold,unknown,100000,10),null);
+ assert.equal(hold.restore("viewport"),true);
+ for(let i=0;i<120;i++){
+   for(const p of plates){
+    const actual=draw(hold,p.image,p.pixels,p.ms);
+    if(names.includes(p.image.src))assert(actual);
+    else assert.equal(actual,null);
+   }
+   assert.equal(draw(hold,unknown,100000,10),null);
+ }
+ assert.equal(allocations,beforeHoldAlloc);assert.equal(clockReads,beforeHoldClock);assert.equal(holdBuilds,beforeHoldBuild);
+ assert.deepEqual(hold.snapshot(),{pixels:retained.pixels,count:retained.count,maxPixels:6000000});
+ assert.deepEqual(hold.park("viewport",3000000),holdChoice);
+ assert(hold.restore("viewport"));
+ assert.equal(draw(hold,unknown,100000,10),null);
+ assert.equal(allocations,beforeHoldAlloc);
+ hold.park("viewport",3000000);
+ assert(hold.invalidateParked("changed"));assert.equal(hold.snapshot().pixels,0);
+ assert.equal(hold.restore("changed"),false);
+ full(hold);assert.equal(hold.snapshot().pixels,5790010);hold.reset();
  assert.equal(allocations,closed,"Every bitmap allocated was released exactly once");
  console.log(JSON.stringify({old,retained,selection,allocations,closed,clockReads}));
 }finally{

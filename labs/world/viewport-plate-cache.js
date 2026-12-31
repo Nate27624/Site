@@ -57,11 +57,11 @@ function costAwareOrder(candidates,samples,limit){
   const chosen=new Set(selected.map(x=>x.image));
   return [...selected.map(({image,entry})=>[image,entry]),...candidates.filter(([image])=>!chosen.has(image))];
 }
-export function createViewportPlateCache({enabled=false,maxPixels=6000000,profileBuild=null,costAwarePark=false}={}){
-  const entries=new Map(),costSamples=costAwarePark?new Map():null;let pixels=0,count=0,parkedKey=null;
+export function createViewportPlateCache({enabled=false,maxPixels=6000000,profileBuild=null,costAwarePark=false,holdEvictedOnRestore=false}={}){
+  const entries=new Map(),costSamples=costAwarePark?new Map():null;let pixels=0,count=0,parkedKey=null,holdMissing=false;
   function reset(){
     for(const entry of entries.values())if(entry)for(const part of entry.parts)part.bitmap.close();
-    entries.clear();costSamples?.clear();pixels=0;count=0;parkedKey=null;
+    entries.clear();costSamples?.clear();pixels=0;count=0;parkedKey=null;holdMissing=false;
   }
   // Keep whole immutable entries only. Default opt-in remains largest-first;
   // the separate cost-aware experiment selects measured rebuild savings.
@@ -80,9 +80,12 @@ export function createViewportPlateCache({enabled=false,maxPixels=6000000,profil
     }
     for(const [image,entry] of candidates)if(!kept.has(image)){
       for(const part of entry.parts)part.bitmap.close();
-      entries.delete(image);
+      if(holdEvictedOnRestore)entries.set(image,null);
+      else entries.delete(image);
     }
     pixels=retainedPixels;count=kept.size;parkedKey=key;
+    // No synchronous admission on resumed projection; no deferred queue.
+    holdMissing=holdEvictedOnRestore;
     return {pixels,count,limit,retained};
   }
   function invalidateParked(key){
@@ -96,6 +99,7 @@ export function createViewportPlateCache({enabled=false,maxPixels=6000000,profil
   function get(image,rect,m,viewport,support){
     if(!enabled||typeof OffscreenCanvas!=="function")return null;
     if(entries.has(image))return entries.get(image);
+    if(holdMissing)return null;
     const bounds=viewportPlateBounds(rect,m,viewport);
     const [l,t,w,h]=bounds;
     if(!w||!h){entries.set(image,null);return null;}
@@ -139,7 +143,7 @@ export function createViewportPlateCache({enabled=false,maxPixels=6000000,profil
   }
   function draw(ctx,image,rect,m,viewport,dirty,support){
     if(parkedKey!==null)return null;
-    const start=(profileBuild||costSamples)&&enabled&&typeof OffscreenCanvas==="function"&&!entries.has(image)?performance.now():null;
+    const start=(profileBuild||costSamples)&&enabled&&typeof OffscreenCanvas==="function"&&!holdMissing&&!entries.has(image)?performance.now():null;
     const entry=get(image,rect,m,viewport,support);
     if(start!==null){
       const elapsed=performance.now()-start;

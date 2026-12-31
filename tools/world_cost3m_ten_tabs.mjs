@@ -18,9 +18,9 @@ const qualificationName=process.env.REALM_TEN_TAB_PROFILE??'short';
 const qualifications=JSON.parse(readFileSync(new URL('./world_tab_profiles.json',import.meta.url),'utf8'));
 assert(Object.hasOwn(qualifications,qualificationName),'Unknown ten-tab qualification profile');
 assert.equal(qualificationName,'long-warm');
-const qualification={...qualifications[qualificationName],phaseMs:{single:5000,cold:5000,warm:12000}};
+const qualification={...qualifications[qualificationName],phaseMs:{single:5000,cold:5000,warm:12000,resumed:30000}};
 const mode=url.searchParams.get('retain-parked-plates')??'off';
-assert(['off','3m','cost3m'].includes(mode));assert.equal(url.searchParams.get('measure'),'1');assert.equal(url.searchParams.get('parked-cache-probe'),'1');
+assert(['off','3m','cost3m','cost3m-hold'].includes(mode));assert.equal(url.searchParams.get('measure'),'1');assert.equal(url.searchParams.get('parked-cache-probe'),'1');
 const limit=mode==='off'?0:3000000;
 const profile=mkdtempSync(join(tmpdir(),'realm-tabs-'));
 const dims=(process.env.REALM_VIEWPORT??'1536,791,2.5').split(',').map(Number);
@@ -264,6 +264,7 @@ try{
          await sleep(10);
        }
        record.plateCache={before:before.plate,after:resumed.plate,...detail,newBuilds:detail?.builds?.filter(x=>!cacheBefore.some(y=>x.atMs===y.atMs&&x.name===y.name))??[]};
+       if(mode==='cost3m-hold')assert.equal(record.plateCache.newBuilds.length,0,'Hold must not shift work into return frames');
        assert.equal(detail?.frames?.length,8);assert.equal(detail.count,resumeBefore+1);assert(Number.isFinite(detail.draw)&&detail.draw>=0);
        const frameGaps=detail.frames.slice(1).map((x,i)=>x.rafMs-detail.frames[i].rafMs);
        assert(frameGaps.every(x=>Number.isFinite(x)&&x>0));record.plateCache.gapsMs=frameGaps;
@@ -282,6 +283,13 @@ try{
     report.rapidSwitchFinal=await Promise.all(tabs.map(t=>state(t,true)));
     checkParked(report.rapidSwitchFinal);
  }
+ report.resumeBuildsBefore=await evalPage(first,'world.parkedCacheBuilds()');
+ const resumedBefore=await Promise.all(tabs.map(t=>state(t,true)));
+ report.resumeSteady=await phasePair(first,'resumed');
+ report.resumeSteadyAfter=await Promise.all(tabs.map(t=>state(t,true)));
+ checkUnchanged(resumedBefore,report.resumeSteadyAfter);
+ report.resumeBuildsAfterSteady=await evalPage(first,'world.parkedCacheBuilds()');
+ if(mode==='cost3m-hold')assert.deepEqual(report.resumeBuildsBefore,report.resumeBuildsAfterSteady,'No delayed rebuild in hold');
  report.processSnapshots.final=await diagnostic('SystemInfo.getProcessInfo');
  report.passes=true;
  // Keep standard qualification unchanged. Active is separate, after actual
@@ -312,6 +320,8 @@ try{
    const raw=out.replace(/\.json$/,'')+'-active-trace.json';writeFileSync(raw,JSON.stringify({traceEvents:events}));report.active.trace=raw;
    const after=await Promise.all(tabs.map(t=>state(t)));
    checkUnchanged(before,after);report.active.parkedVerified=true;
+   report.resumeBuildsAfterActive=await evalPage(first,'world.parkedCacheBuilds()');
+   if(mode==='cost3m-hold')assert.deepEqual(report.resumeBuildsBefore,report.resumeBuildsAfterActive,'No delayed rebuild in active hold');
  }catch(e){report.active.pass=false;report.active.error=String(e);}
 }finally{
  writeFileSync(out,JSON.stringify(report,null,2)+'\n');

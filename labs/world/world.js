@@ -59,12 +59,12 @@ canvas.dataset.boot = "loading";
 const ctx = canvas.getContext("2d", { alpha: false });
 // Explicit experimental opt-in, not the default hidden-memory policy.
 const parkedPlateMode=params.get("retain-parked-plates");
-const parkedPlateBudget=parkedPlateMode==="3m"||parkedPlateMode==="cost3m"?3000000:0;
+const parkedPlateBudget=parkedPlateMode==="3m"||parkedPlateMode==="cost3m"||parkedPlateMode==="cost3m-hold"?3000000:0;
 const parkedProbe=params.get("parked-cache-probe")==="1"&&!!profiler;
 const parkedCacheBuildRecords=(parkedPlateBudget||parkedProbe)&&profiler?[]:null;
 const parkedReturnFrames=parkedProbe?[]:null;
 let parkedProbeArmed=false;
-const viewportPlates=createViewportPlateCache({enabled:!params.has("no-cache-plates"),costAwarePark:parkedPlateMode==="cost3m",profileBuild:profiler?(ms,image,pixels)=>{
+const viewportPlates=createViewportPlateCache({enabled:!params.has("no-cache-plates"),costAwarePark:parkedPlateMode==="cost3m"||parkedPlateMode==="cost3m-hold",holdEvictedOnRestore:parkedPlateMode==="cost3m-hold",profileBuild:profiler?(ms,image,pixels)=>{
   profiler.cacheBuild(ms);
   if(parkedCacheBuildRecords){
     if(parkedCacheBuildRecords.length===128)parkedCacheBuildRecords.shift();

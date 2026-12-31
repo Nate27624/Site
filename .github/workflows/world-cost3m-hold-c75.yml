@@ -1,0 +1,72 @@
+name: Isolated c75 cost-aware held return diagnostic
+on:
+  push:
+    branches: [performance/c75-cost3m-hold-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/c75-cost3m-hold-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact reviewed source and run lint and unit
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _evidence
+          python - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          base="3709fb3527057569d38b74e5b83e6f081f05f9ca"
+          git=lambda *args:subprocess.check_output(["git",*args],text=True).strip()
+          assert git("rev-parse","HEAD^")==base
+          assert git("rev-parse",base+"^{tree}")=="63bb870a3dd0e85e20acb15f94a8ca8454f683d3"
+          pins=json.loads('{"labs/world/viewport-plate-cache.js":"a89df20e913ece6e2070e72a5023a0466fb50aa7","labs/world/world.js":"59318885c76eec91b7d783898eef49d8a9881521","tests/world-cost-aware-parked-plates.mjs":"f1dc81bf35564d44076e98a5d001bd55059f02a9","tools/world_cost3m_ten_tabs.mjs":"b2335fa24e351061dc70b7125aafb0edd805afc7","tools/world_cost3m_diagnostic.py":"3b388423eace5e5f50078429e6b2b2617c707184","tools/world_cost3m_pose.py":"0391ac14a56af80622b19376aa507890ca4714ee"}')
+          assert set(git("diff","--name-only",base,"HEAD").splitlines())==set(pins)|{".github/workflows/world-cost3m-hold-c75.yml"}
+          for path,sha in pins.items():assert git("rev-parse","HEAD:"+path)==sha,(path,sha)
+          assert git("rev-parse","HEAD:tools/world_cost3m_stage.py")=="bb9fb810560e8b1aefdbe389c4647967748d70c8"
+          PY
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          npm run lint
+          npm run test:unit
+          WORLD_PARKED_PLATE_TEST=1 node tests/world-static-render-plan.mjs
+          WORLD_PARKED_PLATE_TEST=cost node tests/world-static-render-plan.mjs
+      - name: Rebuild exact c75 frozen stage, only bundle and index stamp
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18287825642/zip" > _c75.zip
+          python tools/world_cost3m_stage.py _c75.zip _stage
+          cp _stage/provenance.json _evidence/provenance.json
+      - name: Return-focused headed Windows four counterbalanced arms
+        shell: bash
+        run: |
+          set -eo pipefail
+          python tools/world_cost3m_diagnostic.py _stage _evidence/diagnostic
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c75-cost3m-hold-return-evidence-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c75-cost3m-hold-exact-stage-${{ github.run_attempt }}
+          path: _stage/
+          if-no-files-found: warn
