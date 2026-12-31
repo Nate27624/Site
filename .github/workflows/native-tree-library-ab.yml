@@ -1,0 +1,57 @@
+name: Actual exact tree depth and library mark overlap A/B
+on:
+  push:
+    branches: ["performance/native-tree-library-ab-dec31"]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          node --input-type=module --check < labs/world/native-tree-library-ab-entry.js
+          python -c "import ast,pathlib; ast.parse(pathlib.Path('tools/world_native_tree_library_ab.py').read_text())"
+          test "$(git rev-parse HEAD^)" = 858be798295d23e6b896ea8d1d8073e6b79a16a0
+          npm ci --ignore-scripts
+          python -u tools/stage_native_tree_library_ab.py . _tree-library-ab-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-tree-library-ab-stage
+          path: _tree-library-ab-stage/
+  browser:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-tree-library-ab-stage
+          path: _tree-library-ab-stage/
+      - run: |
+          python -u tools/stage_native_tree_library_ab.py . _tree-library-ab-stage --verify-only
+          python -m pip install playwright==1.59.0 Pillow==12.1.0
+          python -m playwright install chromium
+          python -u tools/world_native_tree_library_ab.py _tree-library-ab-stage/stage _tree-library-ab-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-tree-library-ab-evidence
+          path: _tree-library-ab-evidence/
