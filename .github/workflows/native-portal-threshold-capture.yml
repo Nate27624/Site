@@ -2,19 +2,19 @@
 name: Exact localized native portal threshold backing capture
 on:
   push:
-    branches: [performance/portal-threshold-native-capture-support-dec30]
+    branches: [performance/portal-threshold-transparent-proof-dec30]
 permissions:
   contents: read
   actions: read
 jobs:
   capture:
-    if: github.ref == 'refs/heads/performance/portal-threshold-native-capture-support-dec30'
+    if: github.ref == 'refs/heads/performance/portal-threshold-transparent-proof-dec30'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -30,10 +30,11 @@ jobs:
       - name: Verify exact base, original capture and no runtime edits
         run: |
           set -eo pipefail
-          test "$(git rev-parse HEAD^)" = c0c857b43d7212b2b8c51ce567475303c7f5374b
-          test "$(git rev-parse HEAD^^)" = e236d8910f7add1a567873c7519e1761fbb806e1
-          test "$(git rev-parse HEAD~2^{tree})" = 919496a976ed0d452bb9043b027eff63c7d886e6
-          test "$(git rev-parse HEAD^1^{tree})" = 0e1dd8ac085d6fdc2ae701d8f46ec53c16deca2e
+          test "$(git rev-parse HEAD^)" = 104542f274a750a9fc4467dabcf3db4849996226
+          test "$(git rev-parse HEAD^^)" = c0c857b43d7212b2b8c51ce567475303c7f5374b
+          test "$(git rev-parse HEAD~3)" = e236d8910f7add1a567873c7519e1761fbb806e1
+          test "$(git rev-parse HEAD~3^{tree})" = 919496a976ed0d452bb9043b027eff63c7d886e6
+          test "$(git rev-parse HEAD^1^{tree})" = 224c982201cc0a4dfb637f4c287399305779ad5c
           test "$(git -C reference rev-parse HEAD)" = 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
           test "$(git -C reference hash-object src/engine/render/layered-editor.js)" = 026d8ddc35af94324ebc57cd076800758bcdc34f
           test "$(git -C reference hash-object src/rooms/kitchen/kitchen-legacy-motion.js)" = 9a31beb0bab44c176ac590556517e276ac245ffe
@@ -41,7 +42,7 @@ jobs:
           test "$(git -C reference hash-object assets/layered/prepared-kitchen/masonry.json)" = 340bfc4bea263d3dd095c534355e94e9bd93a493
           test "$(git hash-object tools/world_bake.py)" = 9da907959aa2b3936bf596255e3182e8d9827b33
           test "$(git hash-object tools/capture-portal-threshold.py)" = 309250e4aff67239b2d604c6b4641010249f382f
-          test "$(git hash-object tools/capture-portal-threshold-tail.inc)" = 407ee2827988f254c617b35678f37ccc3f0133f1
+          test "$(git hash-object tools/capture-portal-threshold-tail.inc)" = 56a2f85e72ef8892b20b447224e1f0541cfbb0de
           python - <<'PY'
           import subprocess,ast
           from pathlib import Path
@@ -60,10 +61,24 @@ jobs:
           python -m playwright install --with-deps chrome
           (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
           gh api "repos/${{ github.repository }}/actions/artifacts/18269481375/zip" > _e236.zip
+          gh api "repos/${{ github.repository }}/actions/artifacts/18287825642/zip" > _c75.zip
           python - <<'PY'
           import hashlib
           from pathlib import Path
           assert hashlib.sha256(Path("_e236.zip").read_bytes()).hexdigest()=="3a9c3752af1cbe1db3d107c224380a568b7b8ef4bb4eeb446db30cf716f26775"
+          import json,zipfile
+          assert hashlib.sha256(Path("_c75.zip").read_bytes()).hexdigest()=="7b0aa87147a9c9b0e091a80fbd7d3b1610c1cb7b0050e27f8262d7d218024034"
+          with zipfile.ZipFile("_c75.zip") as c,zipfile.ZipFile("_e236.zip") as e:
+              m=c.read("_stage/candidate/stage.sha256")
+              assert hashlib.sha256(m).hexdigest()=="bbb348f9ba1a1ebb9785d4503475fe9cee9d885e4b4f6d7e4a767ef9374fc98c"
+              entries=[line.split(maxsplit=1) for line in m.decode().splitlines()]
+              assert len(entries)==85 and len({n for h,n in entries})==85
+              for h,n in entries:assert hashlib.sha256(c.read("_stage/candidate/"+n)).hexdigest()==h,n
+              a=json.loads(c.read("_stage/candidate/stage/test/world.json"));b=json.loads(e.read("fixed/stage/test/world.json"))
+              assert [q for q in a["captureMembers"] if q["capture"]=="house-3"]==[q for q in b["captureMembers"] if q["capture"]=="house-3"]
+              assert next(x for x in a["layers"] if x[0]=="house-3")==["house-3",258,205,1214,855]
+              assert hashlib.sha256(c.read("_stage/candidate/stage/test/house-3.webp")).hexdigest()=="86e9c2f7e845f7bc9c631dcdca47fa2d7f78b7e475ce9dedd2b28f8f681033b7"
+              assert c.read("_stage/candidate/stage/test/house-3.webp")==e.read("fixed/stage/test/house-3.webp")
           PY
       - name: Exact localized threshold backing and gateway geometry capture
         run: |
@@ -76,6 +91,8 @@ jobs:
           assert proof["pass"]is True and set(proof["targets"])=={"threshold"}
           assert proof["targets"]["threshold"]["guardPeakRGBA"]==0
           assert proof["targets"]["threshold"]["outsidePeakRGBA"]==0
+          assert all(w["alphaPeak"]==0 and w["oldVsNativeWithTargetPeak"]==0 and w["guardPeakRGBA"]==0 for w in proof["targets"]["threshold"]["windows"])
+          assert proof["targets"]["threshold"]["nativePulse"]["nearPeakMaxDelta"]>0
           PY
       - uses: actions/upload-artifact@v4
         if: always()
