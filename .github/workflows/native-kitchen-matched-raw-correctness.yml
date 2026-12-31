@@ -1,0 +1,79 @@
+name: Matched raw WebGL2 kitchen actual browser correctness
+on:
+  push:
+    branches: [performance/native-kitchen-matched-raw-correctness-dec31]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/native-kitchen-matched-raw-correctness-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact parent and diagnostic-only harness
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import ast,subprocess
+          from pathlib import Path
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="78044fdb78fd7c31cfc732e3292e629230dfd996"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="c19106996ab22d49c8a4f570b8efdbf2615c3306"
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())=={"tools/world_native_raw_kitchen_correctness.py",".github/workflows/native-kitchen-matched-raw-correctness.yml"}
+          assert git("rev-parse","HEAD:tools/world_native_raw_kitchen_correctness.py")=="83e78bcb562d1f3f862aa2469d9c93cc0ce957ae"
+          ast.parse(Path("tools/world_native_raw_kitchen_correctness.py").read_text())
+          PY
+          python -m pip install -r requirements-dev.txt
+      - name: Verify exact immutable original, Pixi, and raw matched stage
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18302380345/zip" > _matched.zip
+          python - <<'PY'
+          import hashlib,json,zipfile
+          from pathlib import Path,PurePosixPath
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(Path("_matched.zip").read_bytes())=="8744b805cb70830b0d7587a754f586257dc600d3498e01162aba70e44cfb7016"
+          with zipfile.ZipFile("_matched.zip") as z:
+              m,p,o=(z.read(n) for n in ("stage.sha256","pixi.sha256","original.sha256"))
+              assert sha(m)=="3360e3afcb72d8d681eb577db8eb725246d4dcec0fd95e110415604c99431044"
+              assert sha(p)=="ed46c267c5999d88da898212e3b738f757fea8561d6fec0bde5524837d6b2fd2"
+              assert sha(o)=="bbb348f9ba1a1ebb9785d4503475fe9cee9d885e4b4f6d7e4a767ef9374fc98c"
+              parse=lambda b:{p:h for h,p in (l.split(maxsplit=1) for l in b.decode().splitlines())}
+              new,previous,original=map(parse,(m,p,o))
+              assert len(new)==91 and len(previous)==88 and len(original)==85
+              assert all(new[p]==h for p,h in previous.items()) and all(previous[p]==h for p,h in original.items())
+              added={"stage/test/pixi-native-entry-matched.js":"44c4ce76225e7f7b9a2fd430bb6dcdd983e61165f6b0812f3a5fc1c9d4d79804","stage/test/pixi-native-matched.html":"0c7b46031bca763942239bc1eb085609c6673a7e3547f27dd28eb72b81d897a7","stage/test/raw-native-kitchen-backend.mjs":"341afdd2ae0c3b1b147044f37d9258a5cb17087378edf8355734415d9aac4507"}
+              assert set(new)==set(previous)|set(added) and all(new[p]==h for p,h in added.items())
+              prov=json.loads(z.read("provenance.json"));assert prov["source"]=="78044fdb78fd7c31cfc732e3292e629230dfd996" and prov["releaseGatePass"] is False
+              for path,h in new.items():
+                  q=PurePosixPath(path);assert path.startswith("stage/") and not q.is_absolute() and ".." not in q.parts
+                  b=z.read(path);assert sha(b)==h,path
+                  out=Path("_stage",*q.parts);out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(b)
+              Path("_stage/provenance.json").write_bytes(z.read("provenance.json"))
+          PY
+      - name: Matched raw native geometry and original state diagnostic; no timing
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _evidence
+          cp _stage/provenance.json _evidence/
+          python -u tools/world_native_raw_kitchen_correctness.py _stage/stage _evidence --extended
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-kitchen-matched-raw-correctness-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
