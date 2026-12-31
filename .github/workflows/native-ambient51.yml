@@ -1,0 +1,57 @@
+name: Actual 51-slot native ambient correctness
+on:
+  push:
+    branches: ["performance/native-ambient51-dec31"]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          node --input-type=module --check < labs/world/native-ambient51-entry.js
+          python -c "import ast,pathlib; ast.parse(pathlib.Path('tools/world_native_ambient51.py').read_text())"
+          node tests/native-original-ambient-source.mjs
+          npm ci --ignore-scripts
+          python -u tools/stage_native_ambient51.py . _ambient51-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dense-atlas-ab-stage
+          path: _ambient51-stage/
+  browser:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: dense-atlas-ab-stage
+          path: _ambient51-stage/
+      - run: |
+          python -u tools/stage_native_ambient51.py . _ambient51-stage --verify-only
+          python -m pip install playwright==1.59.0 Pillow==12.1.0
+          python -m playwright install chromium
+          python -u tools/world_native_ambient51.py _ambient51-stage/stage _ambient51-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dense-atlas-ab-evidence
+          path: _ambient51-evidence/
