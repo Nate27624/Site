@@ -19,7 +19,7 @@ import {createCombinedProjectedLoungeSpecs,COMBINED_PROJECTED_LOUNGE_LIMITS} fro
 import {extendNativeOriginalAmbientAssembly,lampHit,lanternCommands,lowerBlossomTree} from "../labs/world/native-original-ambient.js";
 import {createBlossomGpuController} from "../labs/world/gpu-blossom.js";
 import {spriteTokens} from "../labs/world/gpu-command-stream.js";
-import {compileShapeCommands} from "../labs/world/gpu-native-shapes.js";
+import {compileShapeCommands,SHAPE_STRIDE} from "../labs/world/gpu-native-shapes.js";
 import {planDenseImmutableTexturePages} from "../labs/world/gpu-dense-immutable-atlas.js";
 const manifest=JSON.parse(fs.readFileSync("labs/world/art/frozen-c75/full-world-manifest.json")),rows=new Map(manifest.files.map(r=>[r.destination,r])),gr="labs/world/art/native-mailbox-glyphs/";
 const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
@@ -62,7 +62,7 @@ for(const reduced of [false,true]){
   assert.deepEqual(tree.filter(c=>c.kind!=="shape"&&c.kind!=="clip-push"&&c.kind!=="clip-pop"),f.tree.commands.filter(c=>c.kind!=="shape"));
   assert.equal(f.tree.commands.filter(c=>c.kind==="shape").length,tree.filter(c=>c.kind==="shape").length);
   for(const cs of [tree,f.pond.commands,lanternCommands(t,0)]){
-   const shapes=cs.filter(c=>c.kind==="shape");compileShapeCommands(shapes,[1,1,0,0],new Float32Array(shapes.length*34),new Float32Array(1024));
+   const shapes=cs.filter(c=>c.kind==="shape");compileShapeCommands(shapes,[1,1,0,0],new Float32Array(shapes.length*SHAPE_STRIDE),new Float32Array(1024));
   }
  }
 }
