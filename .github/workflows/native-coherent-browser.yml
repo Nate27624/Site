@@ -1,0 +1,54 @@
+name: Scoped coherent native actual browser behavior
+on:
+  push:
+    branches: ["performance/native-coherent-browser-dec31"]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          npm ci --ignore-scripts
+          python -u tools/stage_native_coherent_browser.py . _coherent-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coherent-browser-stage
+          path: _coherent-stage/
+  browser:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: coherent-browser-stage
+          path: _coherent-stage/
+      - run: |
+          python -u tools/stage_native_coherent_browser.py . _coherent-stage --verify-only
+          python -m pip install playwright==1.59.0
+          python -m playwright install chromium
+          python -u tools/world_native_coherent_browser.py _coherent-stage/stage _coherent-browser-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coherent-browser-evidence
+          path: _coherent-browser-evidence/
