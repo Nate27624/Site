@@ -160,8 +160,10 @@ export function createNativeWorldRuntime(options){
  }
  function assetRequest(){return fixture?{fixture:{id:fixture.id,inputKeys:fixture.inputKeys,effects:assembly.effects,hooks:assembly.hooks},effects,hooks,capabilities:assembly.capabilities}:{effects,hooks,capabilities:assembly.capabilities};}
  function openBackend(){
-  const token=++backendGeneration;backend=assets.upload(x=>backendFactory({...x,map,assets,onLost:()=>contextLost(token)}));gate();
-  require(backend&&typeof backend.draw==="function","Native GPU draw absent");
+  const token=++backendGeneration,factory=x=>backendFactory({...x,map,assets,onLost:()=>contextLost(token)});
+  const finish=value=>{gate();require(token===backendGeneration,"Native upload generation changed");backend=value;require(backend&&typeof backend.draw==="function","Native GPU draw absent");};
+  if(typeof assets.uploadStreaming==="function")return assets.uploadStreaming(factory).then(finish);
+  finish(assets.upload(factory));return null;
  }
  function contextLost(token){
   if(disposed||token!==backendGeneration||!["ready","first-frame"].includes(status))return;
@@ -182,7 +184,7 @@ export function createNativeWorldRuntime(options){
    require(assets.plan.fullWorld===assembly.fullWorld&&JSON.stringify(assets.textureSizes)===texturePin,"Recovered asset scope or sizes changed");
    // Fresh loader rechecks pinned map and texture bytes. Keep authored room
    // instances and the detached last frame unchanged; never rerun initialize.
-   assets.json("worldMap");openBackend();status="first-frame";scheduler.dirty();
+   assets.json("worldMap");const opening=openBackend();if(opening)await opening;require(epoch===bootEpoch,"Visibility invalidated native recovery upload");gate();status="first-frame";scheduler.dirty();
   }catch(error){
    if(disposed)return;
    if(epoch!==bootEpoch||hidden()){releaseAssets();status="waiting-recovery";}else fail(error);
@@ -215,7 +217,7 @@ export function createNativeWorldRuntime(options){
    }
    const c=clock(),view=currentView(),ctx=context(c,view);
    for(const r of Object.values(roomInstances)){gate();r.initialize?.(ctx);}capture(c,view);gate();
-   texturePin=JSON.stringify(assets.textureSizes);openBackend();
+   texturePin=JSON.stringify(assets.textureSizes);const opening=openBackend();if(opening)await opening;require(epoch===bootEpoch,"Visibility invalidated native boot upload");gate();
    status="first-frame";scheduler.dirty();
   }catch(error){
    // Hidden before/during boot: loader discards all decoded sources. Retry

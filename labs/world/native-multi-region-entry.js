@@ -21,8 +21,9 @@ import {spriteHit} from "./sprite-hit.js";
 const MAP="2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0",MANIFEST="2662c414a513a902d4f039a6708715f03e03b0d529cc1c98e5c50bca37e64630";
 const qp=new URLSearchParams(location.search),manual=qp.get("fixture")==="1",loopback=["127.0.0.1","localhost","::1","[::1]"].includes(location.hostname),lifeDiagnostic=!manual&&location.protocol==="http:"&&location.hostname==="127.0.0.1"&&qp.get("lifecycleDiagnostic")==="1",soft=(manual&&loopback||lifeDiagnostic)&&qp.get("softwareCorrectness")==="1";
 if(manual&&!loopback)throw Error("Fixture only on loopback");
+const bootDiagnostic=(manual||lifeDiagnostic)&&location.protocol==="http:"&&location.hostname==="127.0.0.1"&&qp.get("bootDiagnostic")==="1",streamDecode=bootDiagnostic&&qp.get("decodeStrategy")==="stream";
 const canvas=document.querySelector("canvas"),status=document.querySelector("#status"),scopeText=document.querySelector("#scope"),shots=Object.create(null);
-let runtime,view,ctxGL,backend,ready=false,witness=null,latest=null,manualTime=0,rafId=0,callbacks=new Map(),captureNext=false,raw=null,oracle=null,targets=null;
+let runtime,view,ctxGL,backend,assetStats=null,bootStart=null,bootDurationMs=null,ready=false,witness=null,latest=null,manualTime=0,rafId=0,callbacks=new Map(),captureNext=false,raw=null,oracle=null,targets=null;
 const stageRoot=new URL("../",location.href),manifestURL=new URL("frozen-art-manifest.json",stageRoot);
 const by=(p)=>new URL(p,stageRoot);
 const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
@@ -115,7 +116,7 @@ async function buildOracle(map,assembly,manifest){
   return c.toDataURL("image/png");
  };
 }
-function evidence(){return {ready,scope:scopeText.textContent,witness,runtime:runtime?.snapshot(),backend:backend?.snapshot(),view,targets,rooms:shots,performanceMeasured:false,fullWorld:false,releaseGatePass:false};}
+function evidence(){return {ready,scope:scopeText.textContent,witness,runtime:runtime?.snapshot(),backend:backend?.snapshot(),...(bootDiagnostic?{startup:{decodeStrategy:streamDecode?"stream":"eager",durationMs:bootDurationMs,assets:assetStats?.()??null}}:{}),view,targets,rooms:shots,performanceMeasured:false,fullWorld:false,releaseGatePass:false};}
 if(lifeDiagnostic)Object.defineProperty(window,"__MULTI_LIFECYCLE",{value:()=>evidence()});
 const preflightLifetime=new AbortController();
 window.addEventListener("pagehide",()=>preflightLifetime.abort(),{once:true});
@@ -129,10 +130,11 @@ async function main(){
  const assembly=createMultiRegionAssembly(map,{observe:manual?(id,s,c)=>{shots[id]={...s,clock:c};}:null});
  scopeText.textContent=assembly.fixture.effects.join(", ")+"; excluded "+assembly.fixture.excludedSlotKeys.join(", ");
  if(manual)oracle=await buildOracle(map,assembly,manifest);
- runtime=createNativeWorldRuntime({...assembly,registryFactory:o=>createNativeAssetRegistry({...o,stageRoot:stageRoot.href,manifestURL:manifestURL.href}),
-  backendFactory({images,sizes,map,assets,hidden,onLost}){
+ runtime=createNativeWorldRuntime({...assembly,registryFactory:o=>createNativeAssetRegistry({...o,stageRoot:stageRoot.href,manifestURL:manifestURL.href,...(bootDiagnostic?{decodeStrategy:streamDecode?"stream":"eager",measureBoot:true}:{})}),
+  backendFactory({images,sizes,map,assets,hidden,onLost,deferTextureUploads=false}){
+   if(bootDiagnostic)assetStats=()=>assets.snapshot();
    if(manual)targets=makeTargets(map,assets);
-   const gpu=createOrderedGpuBackend(canvas,images,sizes,{preflight:()=>identity(),hidden,onLost,maxCommands:assembly.maxCommands,maxPixels:16_000_000,depthData:prepareDepthOcclusion(map.depthOcclusion,assets.bytes("depthBytes"))});backend=gpu;
+   const gpu=createOrderedGpuBackend(canvas,images,sizes,{preflight:()=>identity(),hidden,onLost,maxCommands:assembly.maxCommands,maxPixels:16_000_000,deferTextureUploads,depthData:prepareDepthOcclusion(map.depthOcclusion,assets.bytes("depthBytes"))});backend=gpu;
    if(!gpu.ok)return gpu;
    return {...gpu,draw(commands,projection,rects){const ok=gpu.draw(commands,projection,rects);if(ok&&manual&&captureNext){raw=rawPNG();captureNext=false;}return ok;}};
   },
@@ -143,12 +145,12 @@ async function main(){
  });
  for(const type of ["pointermove","pointerdown","pointerup","pointercancel","pointerleave","click"])canvas.addEventListener(type,e=>runtime.handlePointer(e));
  window.addEventListener("resize",()=>runtime.invalidateView());canvas.addEventListener("webglcontextrestored",e=>runtime.restoreContext(e));window.addEventListener("pagehide",()=>runtime.dispose(),{once:true});
- const start=runtime.start();
+ if(bootDiagnostic)bootStart=performance.now();const start=runtime.start();
  if(manual){
   for(let i=0;i<800&&runtime.snapshot().status!=="first-frame"&&runtime.snapshot().status!=="failed";i++)await new Promise(r=>setTimeout(r,20));
   if(runtime.snapshot().status==="first-frame")tick();
  }
- await start;ready=true;status.textContent="Scoped native diagnostic — outside selected regions, avatar holds last supported position.";
+ await start;if(bootDiagnostic)bootDurationMs=performance.now()-bootStart;ready=true;status.textContent="Scoped native diagnostic — outside selected regions, avatar holds last supported position.";
  if(manual)window.__MULTI=Object.freeze({tick,evidence,capture(){captureNext=true;runtime.invalidateView();for(let i=0;i<3&&captureNext;i++)tick();if(captureNext||!raw)throw Error("No native frame captured");return {raw,reference:oracle(view,shots["player-kitchen"],shots["exterior-orrery"]),evidence:evidence()};}});
  window.__MULTI_READY=true;
 }

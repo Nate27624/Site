@@ -16,9 +16,9 @@ const turn=()=>new Promise(r=>setImmediate(r));
 async function waitFor(f){for(let i=0;i<50;i++){if(f())return;await turn();}assert.ok(f(),"Async state did not settle");}
 let passes=0;
 async function test(name,fn){await fn();passes++;console.log("PASS",name);}
-function harness({hidden=false,active=true,failAdvance=false,failDraw=false,delayBoot=false,badScope=false,badSnapshot=false}={}){
+function harness({hidden=false,active=true,failAdvance=false,failDraw=false,delayBoot=false,streamUpload=false,delayUpload=false,badScope=false,badSnapshot=false}={}){
  class Doc extends EventTarget{hidden=hidden;set(h){this.hidden=h;this.dispatchEvent(new Event("visibilitychange"));}}
- const doc=new Doc(),pending=new Map(),callbacks=[],events=[],advances=[],snapshots=[],draws=[],errors=[],lostHandlers=[];let serial=0,time=0,loads=0,uploads=0,disposes=0,targetParks=0,created=0,armed=true,resolveBoot;
+ const doc=new Doc(),pending=new Map(),callbacks=[],events=[],advances=[],snapshots=[],draws=[],errors=[],lostHandlers=[];let serial=0,time=0,loads=0,uploads=0,disposes=0,targetParks=0,created=0,armed=true,resolveBoot,resolveUpload;
  const stats=()=>({loads,uploads,disposes,targetParks,created,events,advances,snapshots,draws,errors});
  function makeRoom(id,{slotKeys}){
   created++;let state=0;
@@ -39,7 +39,8 @@ function harness({hidden=false,active=true,failAdvance=false,failDraw=false,dela
     if(delayBoot&&loads===1)await new Promise(r=>{resolveBoot=r;});
     if(closed)throw Error("test registry closed");
     const handle={plan:{fullWorld:false},json:key=>{assert.equal(key,"worldMap");return map;},textureSizes:{"sky":[1344,756],"base-consolidated-0":[1997,1240]},
-     upload(factory){uploads++;currentBackend=factory({images:{},sizes:handle.textureSizes,hidden:()=>doc.hidden});return currentBackend;}
+     upload(factory){assert.equal(streamUpload,false);uploads++;currentBackend=factory({images:{},sizes:handle.textureSizes,hidden:()=>doc.hidden});return currentBackend;},
+     ...(streamUpload?{async uploadStreaming(factory){uploads++;currentBackend=factory({images:{},sizes:handle.textureSizes,hidden:()=>doc.hidden,deferTextureUploads:true});if(delayUpload&&uploads===1)await new Promise(r=>{resolveUpload=r;});if(closed)throw Error("test streaming registry closed");return currentBackend;}}:{})
     };return handle;
    },
    dispose(){if(closed)return;closed=true;disposes++;currentBackend?.dispose?.();}
@@ -66,7 +67,7 @@ function harness({hidden=false,active=true,failAdvance=false,failDraw=false,dela
  const tick=(ts)=>{assert.equal(pending.size,1);time=ts;const [id,fn]=pending.entries().next().value;pending.delete(id);fn(ts);};
  async function begin(){const ready=runtime.start();await waitFor(()=>runtime.snapshot().status==="first-frame"||runtime.snapshot().status==="failed");return {ready};}
  async function first(){const {ready}=await begin();tick(time);await ready;return runtime.snapshot();}
- return {runtime,config,doc,pending,callbacks,stats,tick,begin,first,resolveBoot:()=>resolveBoot?.(),lost:i=>lostHandlers[i??lostHandlers.length-1](),setActive:v=>{active=v;}};
+ return {runtime,config,doc,pending,callbacks,stats,tick,begin,first,resolveBoot:()=>resolveBoot?.(),resolveUpload:()=>resolveUpload?.(),lost:i=>lostHandlers[i??lostHandlers.length-1](),setActive:v=>{active=v;}};
 }
 await test("full missing registrations fail before any boot or asset I/O",async()=>{
  const h=harness();const cfg={...h.config,fixture:null};assert.throws(()=>validateNativeWorldAssembly(cfg),/Missing\/unexpected native effect/);assert.equal(h.stats().loads,0);h.runtime.dispose();
@@ -101,6 +102,15 @@ await test("hidden during asynchronous boot tears down and starts fresh only vis
  const h=harness({delayBoot:true}),ready=h.runtime.start();await waitFor(()=>h.stats().loads===1);
  h.doc.set(true);assert.equal(h.stats().disposes,1);assert.equal(h.stats().targetParks,0);h.resolveBoot();await waitFor(()=>h.runtime.snapshot().status==="waiting-visible");assert.equal(h.stats().created,0);assert.equal(h.stats().uploads,0);
  h.doc.set(false);await waitFor(()=>h.runtime.snapshot().status==="first-frame");h.tick(0);await ready;assert.equal(h.stats().loads,2);assert.equal(h.stats().created,2);h.runtime.dispose();
+});
+await test("streaming backend remains unexposed until upload completes; hide cancels and restarts visible",async()=>{
+ const h=harness({streamUpload:true,delayUpload:true}),ready=h.runtime.start();await waitFor(()=>h.stats().uploads===1);
+ assert.equal(h.runtime.snapshot().status,"booting");assert.equal(h.pending.size,0);assert.equal(h.stats().draws.length,0);
+ h.doc.set(true);assert.equal(h.stats().disposes,1);h.resolveUpload();
+ await waitFor(()=>h.runtime.snapshot().status==="waiting-visible");assert.equal(h.stats().draws.length,0);
+ h.doc.set(false);await waitFor(()=>h.runtime.snapshot().status==="first-frame");h.tick(0);await ready;
+ assert.equal(h.stats().uploads,2);assert.equal(h.stats().loads,2);assert.equal(h.stats().draws.length,1);
+ h.doc.set(true);h.doc.set(false);h.tick(1000);assert.equal(h.stats().uploads,2);assert.equal(h.stats().loads,2);h.runtime.dispose();
 });
 await test("actual context loss is distinct: fresh registry after trusted restore, same room frame",async()=>{
  const h=harness();await h.first();h.tick(17);const revision=h.runtime.snapshot().revision,last=h.stats().draws.at(-1);
