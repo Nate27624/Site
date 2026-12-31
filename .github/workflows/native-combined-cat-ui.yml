@@ -1,0 +1,114 @@
+name: Scoped combined native cat and original UI correctness
+on:
+  push:
+    branches: [performance/native-combined-cat-ui-dec31]
+permissions:
+  contents: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-combined-cat-ui-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact coherent source and fresh artifact stage
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _combined-source-evidence
+          python - <<'PY'
+          import runpy,subprocess,pathlib,ast
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          assert git("rev-parse","HEAD:tools/stage_native_combined_cat_ui.py")=="d02f78b5cb34600128dbdc16b2a4b961b4f372df"
+          assert git("rev-parse","HEAD:tools/native-combined-cat-ui-pins.json")=="02c41465cd69316f99b3e2e31480d5abd52e3434"
+          r=runpy.run_path("tools/stage_native_combined_cat_ui.py");r["source"](pathlib.Path(".").resolve())
+          for f in ["tools/world_native_combined_cat_ui.py","tools/world_native_combined_cat_ui_lifecycle.py"]:ast.parse(pathlib.Path(f).read_text())
+          PY
+          npm ci --ignore-scripts
+          node tests/native-world-runtime.mjs | tee _combined-source-evidence/runtime.txt
+          node tests/native-projected-cat-world.mjs | tee _combined-source-evidence/cat.txt
+          node tests/native-projected-cat-ui-assembly.mjs | tee _combined-source-evidence/cat-ui.txt
+          python -u tools/stage_native_combined_cat_ui.py . _combined-stage | tee _combined-source-evidence/stage.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-combined-cat-ui-source-${{ github.run_attempt }}
+          path: _combined-source-evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-combined-cat-ui-stage-${{ github.run_attempt }}
+          path: _combined-stage/
+          if-no-files-found: error
+  browser:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/native-combined-cat-ui-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-combined-cat-ui-stage-${{ github.run_attempt }}
+          path: _combined-stage/
+      - name: Actual trusted cat, mailbox, Dive and exit contextual witness
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/stage_native_combined_cat_ui.py . _combined-stage --verify-only
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_combined_cat_ui.py _combined-stage/stage _combined-browser-evidence --allow-software-correctness
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-combined-cat-ui-browser-${{ github.run_attempt }}
+          path: _combined-browser-evidence/
+          if-no-files-found: warn
+  actual-two-tab:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/native-combined-cat-ui-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-combined-cat-ui-stage-${{ github.run_attempt }}
+          path: _combined-stage/
+      - name: Actual native Chrome CDP park and return without detached oracle
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/stage_native_combined_cat_ui.py . _combined-stage --verify-only
+          python -u tools/world_native_combined_cat_ui_lifecycle.py _combined-stage _combined-lifecycle-evidence --source "$(git rev-parse HEAD)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-combined-cat-ui-lifecycle-${{ github.run_attempt }}
+          path: _combined-lifecycle-evidence/
+          if-no-files-found: warn

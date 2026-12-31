@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "parent": "5531c988a851571f215b6550376e4606b7b400e0",
+  "parentTree": "1675552c47b1e286c60608215b46dcfb57a74db0",
+  "changed": {
+    "labs/world/native-combined-cat-ui-entry.js": "78155a3b31f52fd992fd0885f8f3499755ba825a",
+    "labs/world/native-combined-cat-ui.html": "5d75da35148acfb7de8292c4a91c6d224bb88b63",
+    "tools/world_native_combined_cat_ui.py": "dcf8f69c940a318249fd7868d3930703d5a39d1a",
+    "tools/world_native_combined_cat_ui_lifecycle.py": "a0f698f9ebfd7a8331d4a3ff5026f25b0af427e8",
+    "tools/world_native_ui_lifecycle_cdp_bridge.mjs": "a770f4f713f78f1220a2fa4c731351cff9d41328"
+  }
+}
