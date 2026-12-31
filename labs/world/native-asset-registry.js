@@ -1,0 +1,158 @@
+import {C75_MANIFEST_SHA,MAIL_GLYPH_MANIFEST_SHA,NATIVE_ASSET_ALIASES,PROVIDER_ASSETS,MAIL_GLYPH_KEYS,NATIVE_PLATES} from "./native-asset-contract.js";
+const freeze=Object.freeze;
+const own=(o,k)=>Object.hasOwn(o,k);
+const fail=(ok,why)=>{if(!ok)throw Error(why);};
+const hex=/^[a-f0-9]{64}$/;
+const safe=(p)=>typeof p==="string"&&p.length>0&&!p.includes("\\")&&!p.includes(":")&&!/[?#%\s]/.test(p)&&p.split("/").every(x=>x&&x!=="."&&x!=="..");
+const unique=(keys,label)=>{fail(Array.isArray(keys)&&keys.every(k=>typeof k==="string"&&k.length)&&new Set(keys).size===keys.length,"Invalid "+label);return keys;};
+const deepFreeze=(x)=>{if(x&&typeof x==="object"&&!Object.isFrozen(x)){for(const v of Object.values(x))deepFreeze(v);freeze(x);}return x;};
+const decodeJSON=(bytes)=>JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+async function sha(bytes){return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");}
+function rootURL(s,base){const u=new URL(s,base);fail(["http:","https:"].includes(u.protocol)&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname.endsWith("/"),"Invalid native asset root");return u;}
+function assetURL(root,p){fail(safe(p),"Invalid native asset path "+p);const u=new URL(p,root);fail(u.origin===root.origin&&u.pathname.startsWith(root.pathname),"Asset escapes stage root");return u;}
+// The manifest itself is exact byte-pinned, not mutable trusted metadata.
+export async function parseFrozenManifest(bytes,gate=()=>{}){
+ gate();fail(await sha(bytes)===C75_MANIFEST_SHA,"Frozen c75 manifest hash");gate();
+ const m=decodeJSON(bytes),rows=m.files;
+ fail(m.schema==="native-full-world-frozen-art-v1"&&m.id==="c75-full-art-v1"&&Array.isArray(rows)&&rows.length===83,"Wrong frozen manifest schema/inventory");
+ const seen=new Set(),hashes=new Set();let total=0;
+ for(const r of rows){fail(safe(r.destination)&&!seen.has(r.destination.toLowerCase())&&hex.test(r.sha256)&&Number.isSafeInteger(r.bytes)&&r.bytes>0,"Invalid frozen art row");seen.add(r.destination.toLowerCase());hashes.add(r.sha256);total+=r.bytes;if(r.dimensions)fail(r.dimensions.length===2&&r.dimensions.every(n=>Number.isSafeInteger(n)&&n>0),"Invalid immutable image size");}
+ fail(total===10575045&&hashes.size===81&&m.expected.stageBytes===total,"Frozen inventory totals changed");
+ return deepFreeze(m);
+}
+export async function parseMailGlyphManifest(bytes,gate=()=>{}){
+ gate();fail(await sha(bytes)===MAIL_GLYPH_MANIFEST_SHA,"Mailbox supplemental manifest hash");gate();
+ const m=decodeJSON(bytes),g=m.glyphs;
+ fail(m.schema==="native-mailbox-authored-glyphs-v1"&&Object.keys(g).length===12&&MAIL_GLYPH_KEYS.every(k=>own(g,k)),"Wrong mailbox glyph inventory");
+ fail(Object.values(g).reduce((n,r)=>n+r.bytes,0)===10849,"Wrong mailbox glyph byte total");
+ return deepFreeze(m);
+}
+function checkKeys(keys,label){unique(keys,label);for(const k of keys)fail(own(NATIVE_ASSET_ALIASES,k),"Unknown native input "+k);return keys;}
+function checkBindings(ids,bindings,capabilities,declared){
+ for(const id of ids){
+  const b=bindings[id];fail(b&&typeof b.emit==="function"&&Number.isSafeInteger(b.maxCommands)&&b.maxCommands>0,"Missing bounded native provider "+id);
+  const needs=unique(b.requires,"provider capabilities "+id);fail(needs.length>0,"Empty native capabilities "+id);
+  for(const cap of needs)fail(capabilities.has(cap),"Missing native capability "+cap+" for "+id);
+  const input=checkKeys(b.assetKeys,"provider asset keys "+id);
+  for(const key of PROVIDER_ASSETS[id]??[])fail(input.includes(key),"Missing declared provider asset "+key+" for "+id);
+  for(const key of input)declared.add(key);
+ }
+}
+// Full mode fails before any art fetch if even one scene provider/capability is
+// missing. Fixture mode must name exact input keys; never upgrade it to full.
+export function planNativeAssets(manifest,{fixture=null,effects={},hooks={},capabilities=[]}={}){
+ const caps=new Set(unique(capabilities,"native capabilities"));fail(caps.has("sprite"),"Missing native sprite capability");
+ const c=manifest.consumer,needed=new Set();
+ if(fixture){
+  fail(typeof fixture.id==="string"&&fixture.id.length>0,"Explicit fixture id required");
+  const declared=checkKeys(fixture.inputKeys,"fixture input keys"),e=unique(fixture.effects??[],"fixture effects"),h=unique(fixture.hooks??[],"fixture hooks");
+  for(const id of e)fail(c.requiredEffects.includes(id),"Unrecognized fixture effect "+id);
+  for(const id of h)fail(c.requiredHooks.includes(id),"Unrecognized fixture hook "+id);
+  checkBindings(e,effects,caps,needed);checkBindings(h,hooks,caps,needed);
+  for(const key of needed)fail(declared.includes(key),"Fixture omitted required input "+key);
+  return freeze({mode:"fixture",id:fixture.id,inputKeys:freeze([...declared]),fullWorld:false});
+ }
+ // Validate the actual c75 scene plan's inventory and requested bindings. This
+ // is an asset prerequisite, not an assertion that provider rendering works.
+ for(const k of ["sky","worldMap","depthBytes",...NATIVE_PLATES])needed.add(k);
+ fail(NATIVE_PLATES.length===c.staticPlates.length&&NATIVE_PLATES.every(k=>c.staticPlates.includes(k)),"Plate contract mismatch");
+ checkBindings(c.requiredEffects,effects,caps,needed);checkBindings(c.requiredHooks,hooks,caps,needed);
+ return freeze({mode:"full",id:"c75",inputKeys:freeze([...needed]),fullWorld:true});
+}
+function mime(path){return path.endsWith(".webp")?"image/webp":path.endsWith(".png")?"image/png":null;}
+const defaultDecode=(bytes,path)=>{const type=mime(path);fail(type,"Unsupported GPU texture "+path);return createImageBitmap(new Blob([bytes],{type}),{premultiplyAlpha:"premultiply",colorSpaceConversion:"default"});};
+// No I/O on construction. Caller must supply a separate stage manifest URL;
+// the historical art manifest's 83 destinations do not include itself.
+// Glyph URLs are relative to the separate supplemental root, never c75.
+export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fetchBytes=async(url,{signal})=>{
+ const r=await fetch(url,{signal,credentials:"same-origin",cache:"force-cache",redirect:"error"});fail(r.ok,"Asset HTTP "+r.status);return new Uint8Array(await r.arrayBuffer());
+},decode=defaultDecode,hidden=()=>document.hidden,visibilityTarget=globalThis.document,base=globalThis.location?.href}={}){
+ const stage=rootURL(stageRoot,base),manifest=new URL(manifestURL,stage);
+ fail(manifest.origin===stage.origin&&!manifest.username&&!manifest.password&&!manifest.search&&!manifest.hash,"Manifest root mismatch");
+ const glyphRoot=mailboxRoot?rootURL(mailboxRoot,stage):null;
+ if(glyphRoot)fail(glyphRoot.origin===stage.origin,"Supplemental root mismatch");
+ let begun=false,closed=false,aborted=false,backend=null,controller=null,visibleListener=null;
+ let images={},data={},sizes={},counts={verified:0,decoded:0,uploaded:false,manifestHashes:0};
+ const decoded=new Map(),verified=new Map();
+ function gate(){fail(!closed&&!aborted&&!hidden(),"Native asset activity blocked while hidden or closed");}
+ function attach(){
+  gate();controller=new AbortController();
+  visibleListener=()=>{if(hidden()){aborted=true;dispose();}};
+  visibilityTarget?.addEventListener("visibilitychange",visibleListener);
+ }
+ function detach(){if(visibleListener)visibilityTarget?.removeEventListener("visibilitychange",visibleListener);visibleListener=null;controller=null;}
+ function closeImages(){for(const im of decoded.values())im.close?.();decoded.clear();images={};}
+ function dispose(){if(closed)return;closed=true;controller?.abort();detach();closeImages();verified.clear();data={};sizes={};backend?.dispose?.();backend=null;}
+ async function get(url){
+  gate();const b=await fetchBytes(url.href,{signal:controller.signal});gate();
+  fail(b instanceof Uint8Array,"Asset reader must return Uint8Array");return b;
+ }
+ async function verifyRow(row,root){
+  const url=assetURL(root,row.destination),key=url.href;
+  if(verified.has(key))return verified.get(key);
+  const b=await get(url);gate();fail(b.byteLength===row.bytes,"Wrong asset byte length "+row.destination);
+  fail(await sha(b)===row.sha256,"Wrong asset hash "+row.destination);gate();counts.verified++;verified.set(key,b);return b;
+ }
+ async function initManifest(){
+  const bytes=await get(manifest),m=await parseFrozenManifest(bytes,gate);counts.manifestHashes++;
+  return m;
+ }
+ async function load(options){
+  fail(!begun,"Native asset registry is one-shot; create a fresh registry after dispose");begun=true;
+  try{
+   attach();const m=await initManifest(),plan=planNativeAssets(m,options),rows=new Map(m.files.map(r=>[r.destination,r]));
+   let glyph=null;
+   if(plan.inputKeys.some(k=>NATIVE_ASSET_ALIASES[k].supplemental)){
+    fail(glyphRoot,"Missing mailbox supplemental root");
+    glyph=await parseMailGlyphManifest(await get(assetURL(glyphRoot,"manifest.json")),gate);counts.manifestHashes++;
+   }
+   // Verify all selected input bytes first; never decode partial/mismatched art.
+   for(const key of plan.inputKeys){
+    gate();const a=NATIVE_ASSET_ALIASES[key];if(a.kind==="glyph-manifest"){data[key]=glyph.glyphs;continue;}
+    const row=a.supplemental?{...glyph.glyphs[key],dimensions:glyph.glyphs[key].size,destination:a.path}:rows.get(a.path);
+    fail(row,"Unpinned native input "+key);
+    const b=await verifyRow(row,a.supplemental?glyphRoot:stage);gate();
+    if(a.kind==="json")data[key]=deepFreeze(decodeJSON(b));
+    else if(a.kind==="bytes")data[key]=b;
+    else {fail(Array.isArray(row.dimensions)&&row.dimensions.length===2,"Unpinned image size "+key);sizes[key]=freeze([...row.dimensions]);}
+   }
+   for(const key of plan.inputKeys){
+    const a=NATIVE_ASSET_ALIASES[key];if(a.kind!=="texture")continue;
+    gate();const url=assetURL(a.supplemental?glyphRoot:stage,a.path).href;
+    let im=decoded.get(url);
+    if(!im){
+     im=await decode(verified.get(url),a.path);
+     // Decode may not be cancellable; discard bitmap if the tab hid while
+     // outstanding. No next decode, allocation, or upload can begin.
+     try{gate();fail(im&&Number.isInteger(im.width)&&Number.isInteger(im.height)&&im.width===sizes[key][0]&&im.height===sizes[key][1],"Decoded asset size mismatch "+key);}
+     catch(e){im?.close?.();throw e;}
+     decoded.set(url,im);counts.decoded++;
+    }
+    images[key]=im;
+   }
+   verified.clear();gate();
+   // Byte masks are read-only by provider contract, not defensive per-frame copies.
+   const lookup=(key,kind)=>{fail(plan.inputKeys.includes(key)&&NATIVE_ASSET_ALIASES[key].kind===kind,"Undeclared or wrong type native input "+key);gate();return data[key];};
+   // Packed GPU backend's own hidden() guard runs before each texture allocation
+   // and upload; factory is synchronous so there is no unchecked async stage.
+   function upload(factory){
+    try{
+     gate();fail(!counts.uploaded&&typeof factory==="function","Native textures already uploaded");
+     backend=factory({images:freeze({...images}),sizes:freeze({...sizes}),hidden:()=>closed||aborted||hidden()});
+     fail(backend&&typeof backend.then!=="function"&&backend.ok===true&&typeof backend.dispose==="function","GPU upload/preflight failed: "+(backend?.reason??"invalid backend"));
+     fail(Array.isArray(backend.capabilities)&&options.capabilities.every(c=>backend.capabilities.includes(c)),"Actual GPU capability mismatch");
+     gate();counts.uploaded=true;closeImages();detach();return backend;
+    }catch(e){dispose();throw e;}
+   }
+   return freeze({plan,textureSizes:freeze({...sizes}),json:key=>lookup(key,"json"),bytes:key=>lookup(key,"bytes"),glyphManifest:key=>lookup(key,"glyph-manifest"),upload,dispose,snapshot:()=>freeze({...counts,closed,fullWorld:plan.fullWorld,releaseQualified:false})});
+  }catch(e){dispose();throw e;}
+ }
+ // Explicit audit-only entry; all 83 destinations are byte verified, no image
+ // decoding or GPU allocations. Never used by fixture or runtime startup.
+ async function auditFrozen(){
+  fail(!begun,"Native asset registry is one-shot");begun=true;
+  try{attach();const m=await initManifest();for(const row of m.files){await verifyRow(row,stage);verified.clear();}return freeze({...counts,paths:m.files.length,decoded:0,releaseQualified:false});}
+  finally{dispose();}
+ }
+ return freeze({load,auditFrozen,dispose});
+}

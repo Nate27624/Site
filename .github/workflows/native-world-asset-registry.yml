@@ -1,0 +1,51 @@
+name: Native world immutable typed asset registry source tests
+on:
+  push:
+    branches: [performance/native-world-asset-registry-dec31]
+permissions:
+  contents: read
+jobs:
+  registry:
+    if: github.ref == 'refs/heads/performance/native-world-asset-registry-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact isolated source
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="5aa1e65500330e2150a36abade6bfd24605f95c7"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="a58fb357bcceca5e99895377b5a2bac67e2b925f"
+          pins={"labs/world/native-asset-contract.js":"3397fef6f23086f472127424aae5a6e78d963a8a","labs/world/native-asset-registry.js":"b8b664bae1370814b983bf912dd1b92a239745e6","tests/native-world-asset-registry.mjs":"cbc1d745fa7f72684e6f92bdcff9ecdc5193d845"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-world-asset-registry.yml"}
+          for p,h in pins.items():assert git("rev-parse","HEAD:"+p)==h,p
+          PY
+      - name: Materialize exact art and test source registry
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _native-evidence
+          python -u tools/world/materialize-frozen-art.py . _native-evidence/stage --verify-consumer | tee _native-evidence/art.json
+          node tests/native-world-asset-registry.mjs _native-evidence/stage | tee _native-evidence/registry.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-world-asset-registry-evidence-${{ github.run_attempt }}
+          path: |
+            _native-evidence/art.json
+            _native-evidence/registry.txt
+          if-no-files-found: warn
