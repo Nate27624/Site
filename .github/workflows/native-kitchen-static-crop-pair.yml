@@ -1,0 +1,84 @@
+name: Checkout-only native kitchen static crop paired correctness
+on:
+  push:
+    branches: [performance/native-kitchen-static-crop-windows-dec31]
+permissions:
+  contents: read
+jobs:
+  crop-pair-windows:
+    if: github.ref == 'refs/heads/performance/native-kitchen-static-crop-windows-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Guard exact G2 parent and review-only additive source
+        shell: bash
+        run: |
+          set -eo pipefail
+          git config core.autocrlf false
+          git checkout-index --all --force
+          python - <<'PY'
+          import ast,hashlib,subprocess
+          from pathlib import Path
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="660fa9df5f9caf9aaa4b75aa182f1e359dff9fcb"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="9a33e5d0915d00046ea5aee4070e4cd0d1a8c598"
+          pins={
+            "labs/world/kitchen-static-crops.js":"32f8a203d71fd8b218445d45969a6957daa28568",
+            "labs/world/pixi-native-entry-cropped.js":"b1b546db88af40ee47cea6f7e4f3df51ccf741b9",
+            "labs/world/pixi-native-entry-cropped-diagnostic.js":"081b71c2284db0c7da73f48ea66702f65e3c7723",
+            "tools/native-pixi-kitchen/make_kitchen_crops.py":"e4eb757aca3ce8fd50e0398b301d03e56147b7c6",
+            "tools/native-pixi-kitchen/stage-static-crop.py":"ac4c7a2b5dc536c68d287f8390884d04b735ca9a",
+            "tools/native-pixi-kitchen/test_stage_canonical_density.py":"c84dce683de806c33fb90eb4a4eed667a86dece5",
+            "tools/world_native_kitchen_crop_pair.py":"97b5d5ef67e1491a6f7dcb9244f2ce512a72ec69",
+            "tools/world_native_kitchen_density_visible_resize.py":"b73f7e72a2e2a55c7865c10f77c24bfcb1355f48",
+          }
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-kitchen-static-crop-pair.yml"}
+          for path,h in pins.items():
+              assert git("rev-parse","HEAD:"+path)==h,path
+              b=Path(path).read_bytes();assert hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()==h,path
+              if path.endswith(".py"):ast.parse(b)
+          assert git("rev-parse","HEAD:tools/native-pixi-kitchen/stage-canonical-density.py")=="bbaa40bee42f6d801fbda1c4e99fc2f691e1f001"
+          assert git("rev-parse","HEAD:requirements-dev.txt")=="a361fc3e1d9f456cab5fbc1336d0b11e5378091f"
+          PY
+      - name: Install pinned build and browser test dependencies
+        shell: bash
+        run: |
+          set -eo pipefail
+          npm ci --prefix tools/native-pixi-kitchen --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          python -u tools/native-pixi-kitchen/test_stage_canonical_density.py
+      - name: Build original 24-path checkout stage then exact 31-path crop stage and isolated diagnostics
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/native-pixi-kitchen/stage-static-crop.py . _crop-stage
+          (cd _crop-stage && sha256sum -c baseline-stage.sha256 && sha256sum -c stage.sha256 && sha256sum -c diagnostic.sha256)
+      - name: Strict unmodified hardware HOLD and paired 99-state raw correctness; no ten-tab or performance run
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _crop-evidence
+          python -u tools/world_native_kitchen_crop_pair.py _crop-stage _crop-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-kitchen-static-crop-pair-evidence-${{ github.run_attempt }}
+          path: _crop-evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-kitchen-static-crop-test-only-stage-${{ github.run_attempt }}
+          path: _crop-stage/
+          if-no-files-found: warn
