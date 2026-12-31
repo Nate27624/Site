@@ -1,0 +1,77 @@
+name: Matched authored depth Rust WebAssembly diagnostic
+on:
+  push:
+    branches: [performance/c75-rust-wasm-depth-dec31]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    if: github.ref == 'refs/heads/performance/c75-rust-wasm-depth-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify diagnostic-only source and actual authored map
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          mkdir -p _evidence
+          test "$(git rev-parse HEAD^)" = c75cf3221d10c9365889d8c5d1638bd71c513ec4
+          test "$(git rev-parse HEAD^1^{tree})" = f845aa83d7d2f71f559c924de90256928e73c00c
+          test "$(git rev-parse HEAD:labs/world/depth-occlusion.js)" = ed339b0929460f16fdc7dd2d2b7435d9dc855ad7
+          test "$(git rev-parse HEAD:tools/world_depth_wasm_kernel.rs)" = 19f5af618bccee5d90c3d43c4f2a8791a051bdba
+          test "$(git rev-parse HEAD:tools/world_depth_wasm_bench.mjs)" = fd4647192182f3298e5460e194b6a024a16558b1
+          python - <<'PY'
+          import subprocess
+          paths=set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines())
+          assert paths=={"tools/world_depth_wasm_kernel.rs","tools/world_depth_wasm_bench.mjs",".github/workflows/world-depth-wasm-bench.yml"},paths
+          PY
+          gh api "repos/${{ github.repository }}/actions/artifacts/18287825642/zip" > _c75.zip
+          python - <<'PY'
+          import hashlib,zipfile
+          from pathlib import Path
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(Path("_c75.zip").read_bytes())=="7b0aa87147a9c9b0e091a80fbd7d3b1610c1cb7b0050e27f8262d7d218024034"
+          with zipfile.ZipFile("_c75.zip") as z:
+              prefix="_stage/candidate/"
+              m=z.read(prefix+"stage.sha256")
+              assert sha(m)=="bbb348f9ba1a1ebb9785d4503475fe9cee9d885e4b4f6d7e4a767ef9374fc98c"
+              rows=[x.split(maxsplit=1) for x in m.decode().splitlines()]
+              assert len(rows)==85 and len({p for h,p in rows})==85
+              for h,p in rows:assert sha(z.read(prefix+p))==h,p
+              out=Path("_authored");out.mkdir()
+              for name in ("world.json","world-depth-alpha.bin"):
+                  (out/name).write_bytes(z.read(prefix+"stage/test/"+name))
+          PY
+      - name: Actual JavaScript and dependency-free Rust WASM kernel comparison
+        shell: bash
+        run: |
+          set -eo pipefail
+          rustc --version --verbose | tee _evidence/rust-version.txt
+          rustup show active-toolchain | tee -a _evidence/rust-version.txt
+          if ! rustup target list --installed | grep -Fx wasm32-unknown-unknown; then
+            rustup target add wasm32-unknown-unknown
+          fi
+          rustup target list --installed | tee -a _evidence/rust-version.txt
+          rustc --edition=2021 --target wasm32-unknown-unknown --crate-type cdylib -C opt-level=3 -C panic=abort -o _depth.wasm tools/world_depth_wasm_kernel.rs
+          node --version | tee _evidence/node-version.txt
+          node tools/world_depth_wasm_bench.mjs _authored _depth.wasm > _evidence/depth-comparison.json
+          cp _depth.wasm _evidence/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: authored-depth-js-wasm-diagnostic-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
