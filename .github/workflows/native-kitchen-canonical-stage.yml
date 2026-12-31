@@ -1,12 +1,12 @@
-name: Reproducible canonical native kitchen checkout build
+name: Reproducible resized native kitchen checkout build
 on:
   push:
-    branches: [performance/native-kitchen-canonical-stage-dec31]
+    branches: [performance/native-kitchen-canonical-resize-dec31]
 permissions:
   contents: read
 jobs:
   stage:
-    if: github.ref == 'refs/heads/performance/native-kitchen-canonical-stage-dec31'
+    if: github.ref == 'refs/heads/performance/native-kitchen-canonical-resize-dec31'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -27,10 +27,10 @@ jobs:
           python - <<'PY'
           import subprocess
           git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
-          parent="624f6cc383329803bc68ebc2dcb9816ef1cfc731"
+          parent="d16867b2707beab913d83bbf9ff24cbac778bcfc"
           assert git("rev-parse","HEAD^")==parent
-          assert git("rev-parse",parent+"^{tree}")=="4474e6c5a1d73e06da5d743e711db1ffe19f048a"
-          pins={"tools/native-pixi-kitchen/stage-canonical-density.py":"949f157fd7a434869c061c60d99a6d1104c1e6a4","tools/native-pixi-kitchen/test_stage_canonical_density.py":"3e4f7f4979cc161576880b94e5370a11cf5a3f92"}
+          assert git("rev-parse",parent+"^{tree}")=="115acc9713d4a106563f433e453cb8ec9dd040be"
+          pins={"labs/world/native-preview-layout.js":"21de74c383d859413cbeb054be1f095c84a0cbf9","labs/world/pixi-native-entry-density.js":"52a2b91c3b08e49c88dae5ca86302fd10f71647b","tools/native-pixi-kitchen/stage-canonical-density.py":"81e8223b302401fe53a383fe547028af392c8409","tools/native-pixi-kitchen/test_stage_canonical_density.py":"f58c9a3ff0e2fe76a8245fa39141fba063e1aff8"}
           assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-kitchen-canonical-stage.yml"}
           for p,h in pins.items():assert git("rev-parse","HEAD:"+p)==h,p
           PY

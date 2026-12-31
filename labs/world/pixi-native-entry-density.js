@@ -221,6 +221,14 @@ async function start(){
    requestDraw:()=>scheduler.dirty(),resizeBacking:(w,h)=>rawArm.resizeBacking(w,h),canWork:()=>!document.hidden&&!contextBlocked});
   const resize=()=>previewController.refresh();
   window.addEventListener("resize",resize);
+  // Client width/height can settle after the window event (scrollbar and
+  // browser viewport emulation). Observe the root without a polling loop;
+  // the controller defers writes to the existing settled resize path.
+  if(typeof ResizeObserver==="function"){
+   const rootObserver=new ResizeObserver(()=>previewController.observe());
+   rootObserver.observe(document.documentElement);
+   // Preserve observer for this page, including a bfcache return.
+  }
   // Layout viewport governs CSS. A DPR media-query change catches a desktop
   // browser moving between monitors even if its CSS viewport did not resize.
   let densityQuery=null;

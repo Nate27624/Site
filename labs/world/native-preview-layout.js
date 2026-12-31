@@ -50,19 +50,25 @@ export function createPreviewResizeController({
  schedule=setTimeout,cancel=clearTimeout,settleMs=120
 }){
  let measured=initial,committed=initial,pending=null,timer=null,
-  cssChanges=0,backingCommits=0,settled=0,parks=0;
+  cssChanges=0,backingCommits=0,settled=0,parks=0,rootObservations=0;
  function stopTimer(){if(timer!==null){cancel(timer);timer=null;}}
+ function reconcileMeasurement(){
+  const next=measure();
+  if(!samePreviewCss(measured,next)){applyCss(next);cssChanges++;}
+  const targetChanged=!samePreviewBacking(measured,next);
+  measured=next;return targetChanged;
+ }
  function settle(){
   timer=null;if(!canWork())return;
+  // Resize events may arrive before document client size settles. Measure
+  // again at the end of the quiet period, not the stale event snapshot.
+  reconcileMeasurement();
   if(samePreviewBacking(measured,committed)){pending=null;return;}
   pending=measured;settled++;requestDraw();
  }
  function refresh({immediate=false}={}){
   if(!canWork())return false;
-  const next=measure();
-  if(!samePreviewCss(measured,next)){applyCss(next);cssChanges++;}
-  const targetChanged=!samePreviewBacking(measured,next);
-  measured=next;
+  const targetChanged=reconcileMeasurement();
   if(samePreviewBacking(measured,committed)){pending=null;stopTimer();return true;}
   if(immediate){stopTimer();pending=measured;requestDraw();return true;}
   // Cancel an outdated scheduled commit if the next event moved the target.
@@ -71,18 +77,33 @@ export function createPreviewResizeController({
  }
  return {
   refresh,
+  // Root layout/client-size changes can occur without a window resize (e.g.
+  // scrollbar/viewport emulation). Do not write CSS from an RO callback;
+  // use the existing settle timer, and do not postpone an existing timer.
+  observe(){
+   if(!canWork())return false;
+   rootObservations++;
+   const next=measure();
+   if(samePreviewCss(measured,next)&&samePreviewBacking(measured,next))return false;
+   pending=null;
+   if(timer===null)timer=schedule(settle,settleMs);
+   return true;
+  },
   park(){stopTimer();pending=null;parks++;},
   // Recovery deliberately installs latest measured backing into the fresh
   // restored context, rather than resizing its drawing buffer twice.
   installed(layout){stopTimer();pending=null;committed=layout;measured=layout;},
   commit(){
    if(!pending||!canWork())return false;
-   const p=pending;pending=null;
-   if(samePreviewBacking(p,committed))return false;
-   resizeBacking(p.backingWidth,p.backingHeight);
-   committed=p;backingCommits++;return true;
+   pending=null;
+   // The layout can change between settle and RAF. This extra measurement is
+   // only on a pending resize, never on an ordinary animation frame.
+   reconcileMeasurement();
+   if(samePreviewBacking(measured,committed))return false;
+   resizeBacking(measured.backingWidth,measured.backingHeight);
+   committed=measured;backingCommits++;return true;
   },
   snapshot:()=>({measured:{...measured},committed:{...committed},pending:pending?{...pending}:null,
-   timerPending:timer!==null,cssChanges,backingCommits,settled,parks})
+   timerPending:timer!==null,cssChanges,backingCommits,settled,parks,rootObservations})
  };
 }

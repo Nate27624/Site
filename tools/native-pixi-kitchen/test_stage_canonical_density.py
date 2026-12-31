@@ -21,6 +21,14 @@ class CanonicalStageTests(unittest.TestCase):
         S["verify_inventory"](stable,stable,"stable")
         with self.assertRaises(RuntimeError):S["verify_inventory"](stable,EXPECTED)
         with self.assertRaises(RuntimeError):S["expected_inventory"](MANIFEST,"unknown")
+    def test_resize_repin_is_explicit(self):
+        self.assertEqual(S["RESIZE_BASE_SOURCE"],"d16867b2707beab913d83bbf9ff24cbac778bcfc")
+        self.assertEqual(S["RESIZE_SOURCE_BLOBS"],{"labs/world/native-preview-layout.js":"21de74c383d859413cbeb054be1f095c84a0cbf9","labs/world/pixi-native-entry-density.js":"52a2b91c3b08e49c88dae5ca86302fd10f71647b"})
+        for n,h in S["RESIZE_SOURCE_BLOBS"].items():self.assertEqual(S["SOURCE_BLOBS"][n],h)
+        self.assertEqual(EXPECTED["stage/test/pixi-native-entry-density.js"],"bcd050347a7f3817da897b6eea28c3e31419b5c420456c187742be7936274d4f")
+        self.assertEqual(EXPECTED["stage/test/raw-native-kitchen-preview-backend.mjs"],"5657a0b7265b67399e44129668aa7d380f640b77b68567b66b52f1764e1e3c85")
+        old=dict(EXPECTED);old["stage/test/pixi-native-entry-density.js"]="fee6ae0d9a97dba6f1de5a992c7a1bdd185e27cfb2880372a96249a12ed006a7"
+        with self.assertRaises(RuntimeError):S["verify_inventory"](old,EXPECTED)
     def test_corrupt_asset_manifest(self):
         with self.assertRaisesRegex(RuntimeError,"art manifest changed"):
             S["expected_inventory"](MANIFEST+b" ")
