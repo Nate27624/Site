@@ -1,0 +1,38 @@
+name: Optional original monitor source integration and click authority
+on:
+  push:
+    branches: [performance/native-monitor-integrated-source-dec31]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Original shared runtime and opt-in independent monitor route
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _monitor-integration
+          test "$(git rev-parse HEAD^)" = "5531c988a851571f215b6550376e4606b7b400e0"
+          for f in labs/world/native-monitor-provider.js labs/world/monitor-motion.js labs/world/gpu-native-target-owner.js labs/world/gpu-native-shapes.js labs/world/gpu-packed-backend.js; do
+            test "$(git rev-parse HEAD:$f)" = "$(git rev-parse HEAD^:$f)"
+          done
+          node tests/native-world-runtime.mjs | tee _monitor-integration/prior-runtime.txt
+          node labs/world/native-input-delivery.test.mjs | tee _monitor-integration/prior-delivery.txt
+          node tests/native-multi-region.mjs | tee _monitor-integration/prior-multi.txt
+          node tests/native-projected-cat-ui-assembly.mjs | tee _monitor-integration/prior-cat-ui.txt
+          node tests/native-monitor-integrated-source.mjs | tee _monitor-integration/monitor-source.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-monitor-integrated-source
+          path: _monitor-integration/
+          if-no-files-found: warn
