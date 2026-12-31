@@ -21,7 +21,9 @@ WORLD_SHA = "d7a2b6f2e157de436f6c8ed95eeffc232a30b79e6a1022f877d803ef2e3098a0"
 MAP_SHA = "2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0"
 ASSET_SHA = "7af014016a9a5408744df06a591e24b8c2f5e25a2558ec08061763424c1375c7"
 SOURCE = "c75cf3221d10c9365889d8c5d1638bd71c513ec4"
-ROI = (52, -3.015625, 99, 127)
+ROI = (52, -3.015625, 99, 127)  # unchanged verification ROI
+APRON = 4  # backing pixels, render support only
+SUPPORT_ENVELOPE = (39, -16, 164, 135)
 PREFIX = "_stage/candidate/"
 NEW_FILES = {"test/gpu-slice-entry.js", "test/gpu-slice-preflight.js", "test/gpu-slice-fixture.html", "test/gpu-slice-preflight.html"}
 sha = lambda b: hashlib.sha256(b).hexdigest()
@@ -85,21 +87,57 @@ def verify(root,original):
     assert all(files[n]==h for n,h in original.items()),"Original stage changed"
     return files
 
+def verify_support(root):
+    """Fail closed if the c75 padded world envelope has extra contributors."""
+    m=json.loads((root/"test/world.json").read_text(encoding="utf-8"))
+    left,top,right,bottom=SUPPORT_ENVELOPE
+    effects=[];plates=[]
+    for band,slots in m["painterBands"].items():
+        for slot in slots:
+            if "effect" in slot:
+                name=slot["effect"];x,y,w,h=m["boxes"][name]
+                if x<right and x+w>left and y<bottom and y+h>top:
+                    effects.append((band,name))
+            else:
+                name=slot["plate"]
+                _,l,t,r,b=next(v for v in m["layers"] if v[0]==name)
+                with Image.open(root/f"test/{name}.webp") as im:
+                    # Guard actual authoring texels around interpolation support.
+                    a=max(0,math.floor(1.5*(left+28)-l)-2)
+                    c=max(0,math.floor(1.5*(top+53)-t)-2)
+                    d=min(im.width,math.ceil(1.5*(right+28)-l)+2)
+                    e=min(im.height,math.ceil(1.5*(bottom+53)-t)+2)
+                    if a<d and c<e and im.convert("RGBA").crop((a,c,d,e)).getchannel("A").getbbox():
+                        plates.append((band,name))
+    assert effects==[("house","windmill")],effects
+    assert plates==[("base","base-0"),("base","base-consolidated-0")],plates
+    return dict(envelope=SUPPORT_ENVELOPE,sourceTexelGuard=2,plates=plates,effects=effects,sky=True)
+
 def encode_png(uri):
     assert uri.startswith("data:image/png;base64,"),uri[:40]
     return Image.open(io.BytesIO(base64.b64decode(uri.split(",",1)[1]))).convert("RGBA")
 
 def expected_geometry(w,h,dpr):
+    assert all(math.isfinite(v) and v>0 for v in (w,h,dpr)),"Invalid viewport"
     density=min(dpr,math.sqrt(2100000/max(1,w*h)))
     bw,bh=max(1,math.floor(w*density)),max(1,math.floor(h*density))
     unit=min((w-2*min(26,max(8,w*.012)))/1344,h/862)
+    assert unit>0,"Invalid projection"
     left,top=(w-1344*unit)/2,(h-756*unit)/2
     projection=(bw/w*unit,bh/h*unit,bw/w*left,bh/h*top)
     sx,sy,ox,oy=projection
     x,y,rw,rh=ROI
-    box=(max(0,math.floor(sx*x+ox)),max(0,math.floor(sy*y+oy)),min(bw,math.ceil(sx*(x+rw)+ox)),min(bh,math.ceil(sy*(y+rh)+oy)))
-    assert box[0]<box[2] and box[1]<box[3]
-    return dict(width=bw,height=bh,unit=unit,left=left,top=top,projection=projection,box=box)
+    # Same floor/ceil verification pixels as previous strict RED run. Reject
+    # out-of-view geometry rather than shrinking its verification ROI.
+    box=(math.floor(sx*x+ox),math.floor(sy*y+oy),math.ceil(sx*(x+rw)+ox),math.ceil(sy*(y+rh)+oy))
+    l,t,r,b=box
+    assert 0<=l<r<=bw and 0<=t<b<=bh,"Whole verification ROI must remain visible"
+    render_box=(max(0,l-APRON),max(0,t-APRON),min(bw,r+APRON),min(bh,b+APRON))
+    rl,rt,rr,rb=render_box
+    world=((rl-ox)/sx,(rt-oy)/sy,(rr-ox)/sx,(rb-oy)/sy)
+    a,c,d,e=SUPPORT_ENVELOPE
+    assert world[0]>=a and world[1]>=c and world[2]<=d and world[3]<=e,"Slice apron escapes proven c75 support"
+    return dict(width=bw,height=bh,unit=unit,left=left,top=top,projection=projection,box=box,renderBox=render_box,renderWorld=world)
 
 def metrics(a,b):
     assert a.mode==b.mode=="RGBA" and a.size==b.size
@@ -206,6 +244,8 @@ def capture_arm(browser,base,arm,case,outdir):
             if arm not in ("reference","direct"):
                 fp=meta["fixtureProjection"]
                 assert all(abs(a-b)<1e-9 for a,b in zip(fp["project"],exp["projection"])),fp
+                assert tuple(fp["clip"]["verify"])==exp["box"] and tuple(fp["clip"]["render"])==exp["renderBox"],fp
+                assert all(abs(a-b)<1e-9 for a,b in zip(fp["clip"]["world"],exp["renderWorld"])),fp
                 if arm=="gpu":assert meta["mode"]["uploads"]==5,meta
             backing=encode_png(raw["png"])
             assert backing.size==(exp["width"],exp["height"])
@@ -215,13 +255,18 @@ def capture_arm(browser,base,arm,case,outdir):
             bw,bh=backing.size; sw,sh=composited.size
             l,top,r,b=exp["box"]
             comp_box=(max(0,math.floor(l*sw/bw)),max(0,math.floor(top*sh/bh)),min(sw,math.ceil(r*sw/bw)),min(sh,math.ceil(b*sh/bh)))
-            cut=backing.crop(exp["box"]);comp_cut=composited.crop(comp_box)
+            cut=backing.crop(exp["box"]);expanded_cut=backing.crop(exp["renderBox"]);comp_cut=composited.crop(comp_box)
+            assert cut.size==(r-l,b-top)
+            rl,rt,rr,rb=exp["renderBox"]
+            assert expanded_cut.size==(rr-rl,rb-rt)
+            cl,ct,cr,cb=comp_box
+            assert comp_cut.size==(cr-cl,cb-ct)
             stem=outdir/f"{case_name}-{label}-{arm}"
-            cut.save(str(stem)+"-backing.png");comp_cut.save(str(stem)+"-compositor.png")
+            cut.save(str(stem)+"-backing.png");expanded_cut.save(str(stem)+"-expanded-backing.png");comp_cut.save(str(stem)+"-compositor.png")
             # Full frames for first pose from each arm/case, all ROI frames.
             if label=="base":
                 backing.save(str(stem)+"-full-backing.png");composited.save(str(stem)+"-full-compositor.png")
-            data[label]=dict(meta=meta,geometry=exp,compositorBox=comp_box,backing=cut,compositor=comp_cut)
+            data[label]=dict(meta=meta,geometry=exp,compositorBox=comp_box,backing=cut,expandedBacking=expanded_cut,compositor=comp_cut)
         assert not errors,errors
         return data
     finally:context.close()
@@ -233,10 +278,12 @@ def compare_pair(case,left,right,a,b,outdir):
         l,r=a[label],b[label]
         assert l["geometry"]==r["geometry"] and l["compositorBox"]==r["compositorBox"]
         row=dict(case=case,pose=label,comparison=left+"-vs-"+right,geometry=l["geometry"],compositorBox=l["compositorBox"],metadata={left:l["meta"],right:r["meta"]})
-        for kind in ("backing","compositor"):
+        for kind,box in (("backing",l["geometry"]["box"]),("expandedBacking",l["geometry"]["renderBox"]),("compositor",l["compositorBox"])):
+            x,y,x2,y2=box
+            assert l[kind].size==(x2-x,y2-y) and r[kind].size==(x2-x,y2-y)
             result,d=metrics(l[kind],r[kind]);row[kind]=result
             d.save(outdir/f"{case}-{label}-{left}-vs-{right}-{kind}-diff.png")
-        row["pass"]=all(row[k]["passGate"] for k in ("backing","compositor"));rows.append(row)
+        row["pass"]=all(row[k]["passGate"] for k in ("backing","expandedBacking","compositor"));rows.append(row)
     return rows
 
 def main():
@@ -244,11 +291,12 @@ def main():
     outdir.mkdir(parents=True,exist_ok=False)
     report={"source":SOURCE,"stageArchive":ARCHIVE_SHA,"manifest":MANIFEST_SHA,"bundle":WORLD_SHA,"map":MAP_SHA,"assetSet":ASSET_SHA,
      "diagnosticOnly":True,"releaseGatePass":False,"physicalDeviceVerified":False,"benchmarkExecuted":False,"rows":[],"error":None,
-     "canvasReferencePass":False,"gpuVisualPass":None,"gpuStatus":"not-run","hardware":None}
+     "canvasReferencePass":False,"gpuVisualPass":None,"gpuStatus":"not-run","hardware":None,"priorStrictRedArtifact":18299070747,"renderApronBackingPixels":APRON}
     server=None;original=None
     try:
         original=prepare(archive,root)
         report["stageFiles"]=len(original)
+        report["renderSupport"]=verify_support(root)
         report["fixtureFiles"]={n:h for n,h in verify(root,original).items() if n in NEW_FILES}
         server=server_for(root.resolve());base=f"http://127.0.0.1:{server.server_port}"
         with sync_playwright() as pw:

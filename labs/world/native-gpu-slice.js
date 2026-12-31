@@ -3,7 +3,28 @@ import {createSceneProgram,sceneInstanceStride} from "../../src/engine/render/sc
 import {localPivotQuad} from "../../src/engine/render/scene-v2/direct-composite.js";
 import {windmillAngle,windmillArtBox} from "../../src/rooms/exterior/windmill-motion.js";
 import {headingFrame,playerBlink,FLIGHT_ATLAS} from "./player-atlas.js";
-export const ROI=[52,-3.015625,99,127];
+export const ROI=Object.freeze([52,-3.015625,99,127]);
+// Keep the original inclusive verification ROI. The compositor samples
+// adjacent backing pixels at fractional presentation scales, so paint an
+// additional four *backing* pixels of proven source support, not a smaller
+// comparison region. The complete apron must stay inside the exact c75
+// artifact support envelope verified by the diagnostic.
+export const SLICE_RENDER_APRON=4;
+export const SLICE_SUPPORT_ENVELOPE=Object.freeze([39,-16,164,135]);
+export function sliceClipBoxes(project,width,height){
+ if(!Array.isArray(project)||project.length!==4||project.some(v=>!Number.isFinite(v))||project[0]<=0||project[1]<=0||
+   !Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1)throw Error("Invalid slice projection/backing");
+ const [sx,sy,ox,oy]=project;
+ const verify=[Math.floor(sx*ROI[0]+ox),Math.floor(sy*ROI[1]+oy),Math.ceil(sx*(ROI[0]+ROI[2])+ox),Math.ceil(sy*(ROI[1]+ROI[3])+oy)];
+ const [l,t,r,b]=verify;
+ if(l<0||t<0||r>width||b>height||l>=r||t>=b)throw Error("Whole verification ROI must remain visible");
+ const n=SLICE_RENDER_APRON,render=[Math.max(0,l-n),Math.max(0,t-n),Math.min(width,r+n),Math.min(height,b+n)];
+ const world=[(render[0]-ox)/sx,(render[1]-oy)/sy,(render[2]-ox)/sx,(render[3]-oy)/sy];
+ const [a,c,d,e]=SLICE_SUPPORT_ENVELOPE;
+ if(world[0]<a||world[1]<c||world[2]>d||world[3]>e)throw Error("Slice apron escapes proven c75 support");
+ return {verify,render,world};
+}
+
 const KEYS=["sky","base-0","base-consolidated-0","exteriorAtlas","playerCompact"];
 const pinSizes=[[1344,756],[1990,276],[1997,1240],[1024,382],[1536,715]];
 const sourceSize=im=>[im.naturalWidth??im.width,im.naturalHeight??im.height];
@@ -115,10 +136,8 @@ export function createNativeSlice(canvas,sprites,map,{preflight=slicePreflight,h
  return {ok:true,renderer:check.renderer,draw(frame,project){
    if(closed||hidden())return false;
    if(!Array.isArray(project)||project.length!==4||project.some(v=>!Number.isFinite(v))||project[0]<=0||project[1]<=0)throw Error("Invalid projection");
-   const cmds=sliceCommands(map,frame),[sx,sy,ox,oy]=project;
-   const l=Math.max(0,Math.floor(sx*ROI[0]+ox)),r=Math.min(canvas.width,Math.ceil(sx*(ROI[0]+ROI[2])+ox));
-   const t=Math.max(0,Math.floor(sy*ROI[1]+oy)),b=Math.min(canvas.height,Math.ceil(sy*(ROI[1]+ROI[3])+oy));
-   if(l>=r||t>=b)throw Error("ROI not visible");
+   const cmds=sliceCommands(map,frame);
+   const [l,t,r,b]=sliceClipBoxes(project,canvas.width,canvas.height).render;
    gl.viewport(0,0,canvas.width,canvas.height);gl.useProgram(program);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
    gl.uniform2f(gl.getUniformLocation(program,"uSize"),canvas.width,canvas.height);
    gl.enable(gl.SCISSOR_TEST);gl.scissor(l,canvas.height-b,r-l,b-t);

@@ -1,10 +1,31 @@
-import {sliceCommands,sliceInstance,slicePreflight,createNativeSlice} from "../labs/world/native-gpu-slice.js";
-import {createSliceLifecycle} from "../labs/world/native-gpu-slice-entry.js";
+import {sliceCommands,sliceInstance,slicePreflight,createNativeSlice,sliceClipBoxes,ROI,SLICE_RENDER_APRON,SLICE_SUPPORT_ENVELOPE} from "../labs/world/native-gpu-slice.js";
+import {createSliceLifecycle,sliceProjection,canvasOracle} from "../labs/world/native-gpu-slice-entry.js";
 
 import assert from "node:assert/strict";
 import {paintWindmillAtlas} from "../labs/world/exterior-atlas.js";
 const head=Array(128).fill(null);head[32]={cell:[1397,296,60,68],offset:[14,7]};head[96]={cell:[187,366,60,68],offset:[14,7]};
 const m={boxes:{windmill:[56,.984375,91,119]},layers:[["base-0",55,206,2045,482],["base-consolidated-0",61,22,2058,1262]],exterior:{tiles:{windMast:[497,73,30,150],windBlades:[529,73,172,162],windHub:[703,73,24,24]}},playerCompact:{entries:{headings:head}}};
+
+// Apron correction must not change one verification pixel. Exact real
+// geometry from prior strict-red run, and compare/projected render extents.
+assert.deepEqual(ROI,[52,-3.015625,99,127]);assert.equal(SLICE_RENDER_APRON,4);
+assert.deepEqual(SLICE_SUPPORT_ENVELOPE,[39,-16,164,135]);
+const viewportCases=[
+ [1536,791,2.5,[2019,1039],[261,60,382,214],[257,56,386,218]],
+ [1439,811,2.5,[1930,1087],[182,63,308,224],[178,59,312,228]],
+ [390,844,1.5,[585,1266],[33,473,76,527],[29,469,80,531]]
+];
+for(const [w,h,dpr,size,verify,render] of viewportCases){
+ const x=sliceProjection(w,h,dpr);
+ assert.deepEqual([x.width,x.height],size);
+ assert.deepEqual(x.clip.verify,verify);assert.deepEqual(x.clip.render,render);
+ assert.deepEqual(sliceClipBoxes(x.project,x.width,x.height),x.clip);
+ assert.ok(x.clip.world[0]>=39&&x.clip.world[1]>=-16&&x.clip.world[2]<=164&&x.clip.world[3]<=135);
+ for(let i=0;i<4;i++)assert.equal((i<2?verify[i]-render[i]:render[i]-verify[i]),4);
+}
+assert.throws(()=>sliceClipBoxes([.1,.1,100,100],200,200),/escapes proven c75 support/);
+assert.throws(()=>sliceClipBoxes([1,1,-60,0],200,200),/Whole verification ROI/);
+assert.throws(()=>sliceClipBoxes([1,-1,0,0],200,200),/Invalid slice projection/);
 const pinSizes=[[1344,756],[1990,276],[1997,1240],[1024,382],[1536,715]];
 let peak=0,draws=0;
 for(let i=0;i<720;i++){
@@ -24,8 +45,8 @@ for(let i=0;i<720;i++){
 }
 assert.ok(peak<1e-10);
 assert.throws(()=>sliceCommands(m,{t:0,point:[80,80],drive:{extension:.5}}),/Unsupported/);
-let allocs=0,deletes=0,uploads=0,calls=0,lose=0,id=1;
-let gl=new Proxy({NO_ERROR:0,MAX_TEXTURE_SIZE:4096,getParameter:k=>k===4096?4096:"NVIDIA GeForce",getExtension:n=>n==="WEBGL_debug_renderer_info"?{UNMASKED_RENDERER_WEBGL:123}:n==="WEBGL_lose_context"?{loseContext(){lose++}}:null,createTexture(){allocs++;return {id:id++}},deleteTexture(){deletes++},texImage2D(){uploads++},drawArraysInstanced(){calls++},getShaderParameter:()=>true,getProgramParameter:()=>true,getError:()=>0,getAttribLocation:()=>1,getUniformLocation:()=>1},{get(o,k){if(k in o)return o[k];if(k.startsWith("create"))return ()=>({id:id++});if(k.toUpperCase()===k)return 1;return ()=>{};}});
+let allocs=0,deletes=0,uploads=0,calls=0,lose=0,id=1,scissors=[];
+let gl=new Proxy({NO_ERROR:0,MAX_TEXTURE_SIZE:4096,getParameter:k=>k===4096?4096:"NVIDIA GeForce",getExtension:n=>n==="WEBGL_debug_renderer_info"?{UNMASKED_RENDERER_WEBGL:123}:n==="WEBGL_lose_context"?{loseContext(){lose++}}:null,createTexture(){allocs++;return {id:id++}},deleteTexture(){deletes++},texImage2D(){uploads++},drawArraysInstanced(){calls++},scissor(...args){scissors.push(args)},getShaderParameter:()=>true,getProgramParameter:()=>true,getError:()=>0,getAttribLocation:()=>1,getUniformLocation:()=>1},{get(o,k){if(k in o)return o[k];if(k.startsWith("create"))return ()=>({id:id++});if(k.toUpperCase()===k)return 1;return ()=>{};}});
 let canvas={width:2019,height:1039,getContext:()=>gl,addEventListener(){},removeEventListener(){}};
 let imgs=Object.fromEntries(["sky","base-0","base-consolidated-0","exteriorAtlas","playerCompact"].map((k,i)=>[k,{width:pinSizes[i][0],height:pinSizes[i][1]}]));
 let isHidden=false;
@@ -37,9 +58,26 @@ const r=createNativeSlice(canvas,imgs,m,{hidden:()=>isHidden});
 assert.ok(r.ok,JSON.stringify(r));assert.equal(allocs,5);assert.equal(uploads,5);
 for(let i=0;i<120;i++)assert.ok(r.draw({t:i/60,point:[80,85],heading:0,drive:{extension:0,shadow:null}},[1.5,1.5,28,53]));
 assert.equal(calls,600);assert.equal(uploads,5);assert.equal(r.snapshot().frames,120);
+const mockRender=sliceClipBoxes([1.5,1.5,28,53],2019,1039).render;
+const [ml,mt,mr,mb]=mockRender;assert.equal(scissors.length,120);assert.ok(scissors.every(x=>JSON.stringify(x)===JSON.stringify([ml,1039-mb,mr-ml,mb-mt])));
 isHidden=true;assert.equal(r.draw({t:3},[1.5,1.5,28,53]),false);
 r.dispose(true);r.dispose(true);assert.equal(deletes,5);assert.equal(canvas.width,1);assert.equal(r.snapshot().textures,0);
 assert.equal(r.snapshot().uploadedPixels,5530992);
+
+// Exercise actual Canvas oracle outer clip, not just the helper. It must
+// fill the complete expanded backing rectangle; windmill's authored clip
+// still occurs later in world coordinates.
+for(const [w,h,dpr,size,verify,render] of viewportCases){
+ const projection=sliceProjection(w,h,dpr),rects=[],fills=[];
+ const cx={save(){},restore(){},setTransform(){},beginPath(){},rect(...p){rects.push(p)},clip(){},fillRect(...p){fills.push(p)},translate(){},scale(){},rotate(){},drawImage(){}};
+ const c={width:size[0],height:size[1],getContext:()=>cx};
+ const oracle=canvasOracle(c,imgs,m);
+ assert.ok(oracle.draw({t:0,point:[80,85],heading:0,drive:{extension:0,shadow:null},skyScale:projection.skyScale},projection.project));
+ const [l,t,r,b]=render;
+ assert.deepEqual(rects[0],[l,t,r-l,b-t]);assert.deepEqual(fills[0],[l,t,r-l,b-t]);
+ oracle.dispose();assert.equal(c.width,1);assert.equal(c.height,1);
+}
+
 
 let opens=0,closes=0,nextCanvas=0;
 const tabs=Array.from({length:10},()=>({hidden:false,created:[],retired:[],listener:null}));
@@ -95,4 +133,4 @@ const fail=createSliceLifecycle({hidden:()=>h,subscribe:()=>()=>{},freshCanvas:(
 assert.equal(await fail.reconcile(),false);assert.equal(await fail.reconcile(),false);
 h=true;await fail.reconcile();h=false;assert.equal(await fail.reconcile(),false);
 assert.equal(attempts,1);fail.close();
-console.log("Native GPU slice source/mock: 720 author frames, 2160 crops, max error",peak,"; 120 fake GL frames, 5 immutable uploads, 5 alloc/delete; 10 managers 28 starts/stops, stale-abort and no retry (not real tabs).");
+console.log("Native GPU slice source/mock: 720 author frames, 2160 crops, max error",peak,"; 120 fake GL frames, 5 immutable uploads, 5 alloc/delete; exact original ROI + 4px backing apron on 3 projections, Canvas clip/fill and GL scissor, support rejection; 10 managers 28 starts/stops, stale-abort and no retry (not real tabs).");

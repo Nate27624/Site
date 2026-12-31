@@ -1,6 +1,6 @@
 // Standalone diagnostic entry; serve from exact staged /test/, never production.
 // Bundle this module with existing esbuild source workflow to /test/gpu-slice-entry.js.
-import {createNativeSlice,slicePreflight,sliceCommands,ROI} from "./native-gpu-slice.js";
+import {createNativeSlice,slicePreflight,sliceCommands,sliceClipBoxes} from "./native-gpu-slice.js";
 import {createPlayerHeading,drawHeading} from "./player-atlas.js";
 import {createWorldDrive} from "./player-drive.js";
 import {activeDepth,prepareDepthOcclusion} from "./depth-occlusion.js";
@@ -34,7 +34,8 @@ export function sliceProjection(w,h,dpr){
  const bw=Math.max(1,Math.floor(w*d)),bh=Math.max(1,Math.floor(h*d));
  const unit=Math.min((w-2*Math.min(26,Math.max(8,w*.012)))/1344,h/862);
  const left=(w-1344*unit)/2,top=(h-756*unit)/2;
- return {width:bw,height:bh,unit,left,top,project:[bw/w*unit,bh/h*unit,bw/w*left,bh/h*top],skyScale:Math.max(w/1344,h/756)/unit};
+ const project=[bw/w*unit,bh/h*unit,bw/w*left,bh/h*top];
+ return {width:bw,height:bh,unit,left,top,project,clip:sliceClipBoxes(project,bw,bh),skyScale:Math.max(w/1344,h/756)/unit};
 }
 export function canvasOracle(canvas,sprites,map){
  const g=canvas.getContext("2d",{alpha:false});
@@ -42,9 +43,7 @@ export function canvasOracle(canvas,sprites,map){
  return {ok:true,draw(frame,project){
    const cmds=sliceCommands(map,frame); // same support/fail-closed contract
    const [sx,sy,ox,oy]=project;
-   const l=Math.max(0,Math.floor(sx*ROI[0]+ox)),r=Math.min(canvas.width,Math.ceil(sx*(ROI[0]+ROI[2])+ox));
-   const t=Math.max(0,Math.floor(sy*ROI[1]+oy)),b=Math.min(canvas.height,Math.ceil(sy*(ROI[1]+ROI[3])+oy));
-   if(l>=r||t>=b)throw Error("ROI not visible");
+   const [l,t,r,b]=sliceClipBoxes(project,canvas.width,canvas.height).render;
    g.save();
    g.setTransform(1,0,0,1,0,0);g.beginPath();g.rect(l,t,r-l,b-t);g.clip();
    g.fillStyle="#101829";g.fillRect(l,t,r-l,b-t);
