@@ -4,7 +4,7 @@ from pathlib import Path
 
 BASE="f50f5b2d23a2b52bec3cf16cee1f9c5a528cb86a"
 TREE="4fae92d095e35b28f0bd2cda82db3245b2d8524c"
-CORRECTION_PARENT=BASE
+CORRECTION_PARENT="e9be17b107fe703da84d1d529d8cde87d81a4e7e"
 ART="cd6860a127699339ea8403bb7f581f788c771d1ea637ba52d0b64db6ee008cd0"
 ASSET_SET="7af014016a9a5408744df06a591e24b8c2f5e25a2558ec08061763424c1375c7"
 ART_SOURCE="labs/world/art/frozen-c75/full-world-manifest.json"
@@ -30,7 +30,8 @@ def inventory(root):
 def source(repo):
     p=json.loads((repo/PINS).read_bytes())
     require((p["parent"],p["parentTree"],p["schema"])==(BASE,TREE,1),"Wrong source pin schema")
-    require(git(repo,"rev-parse","HEAD^")==BASE and git(repo,"rev-parse",BASE+"^{tree}")==TREE,"Wrong exact lifecycle ancestry")
+    require(git(repo,"rev-parse","HEAD^")==CORRECTION_PARENT and git(repo,"rev-parse",CORRECTION_PARENT+"^")==BASE and git(repo,"rev-parse",CORRECTION_PARENT+"^{tree}")=="3ccd3cd89f6b10764bc1d795d32f3413cc172656" and git(repo,"rev-parse",BASE+"^{tree}")==TREE,"Wrong exact probe correction ancestry")
+    require(set(git(repo,"diff","--name-only",CORRECTION_PARENT,"HEAD").splitlines())=={"tools/world_native_asset_stream_pair.py",PINS,"tools/stage_native_asset_stream_pair.py",".github/workflows/native-asset-stream-pair.yml"},"Unexpected probe correction changes")
     require(set(git(repo,"diff","--name-only",BASE,"HEAD").splitlines())==CHANGED,"Unexpected fixture source change")
     for path,pin in {**p["graph"],**p["additional"]}.items():
         r=repo/path;require(r.is_file() and not r.is_symlink() and blob(r.read_bytes())==pin and git(repo,"rev-parse","HEAD:"+path)==pin,"Source pin drift "+path)

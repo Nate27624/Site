@@ -72,6 +72,6 @@
     "tools/world_native_multi_lifecycle_cdp_bridge.mjs": "a770f4f713f78f1220a2fa4c731351cff9d41328",
     "tools/world_native_multi_lifecycle_correctness.py": "b8313f4a1a68fdc3bbf27ab64d0758af1b34b34b",
     "tests/native-asset-streaming.mjs": "ff57fda7f661fe78fb44aca56a9c11491d9c7c9f",
-    "tools/world_native_asset_stream_pair.py": "7b44435473d11b7324af14761241e6114be5d0a3"
+    "tools/world_native_asset_stream_pair.py": "f8e854d01bc1876b5232754e105734129fd32e2c"
   }
 }

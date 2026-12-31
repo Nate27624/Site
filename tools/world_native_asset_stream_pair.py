@@ -9,7 +9,7 @@ require=base.require
 # Extend the already proven passive lifecycle probe only in the temporary
 # browser document. The held decode deliberately delays one actual bitmap.
 base.LIFECYCLE_PROBE_JS += r"""
-(()=>{
+;(()=>{
  let atlas=null,gl=null,holdUsed=false,release=null;const live=new WeakSet();let open=0,peak=0,decodeResolved=0,closes=0,atlasUploads=0,firstDrawUploads=null,digests=0,atlasAtDigest=null,firstDecodeAtDigest=null,firstDecodeAtlas=null,atlasDeleted=0;
  const oldDigest=SubtleCrypto.prototype.digest;SubtleCrypto.prototype.digest=function(...args){digests++;return oldDigest.apply(this,args)};
  const oldDecode=window.createImageBitmap;window.createImageBitmap=async function(...args){
@@ -80,7 +80,7 @@ def pair(stage,out):
         folder=out/mode;folder.mkdir(exist_ok=True)
         first.goto(route+"?fixture=1&bootDiagnostic=1&decodeStrategy="+mode+soft)
         base.until(first,lambda x:x["ready"] or x["error"],"Actual matched manual fixture",100)
-        e=first.evaluate("window.__MULTI.evidence()");p=probe(first);validate(e,p,mode)
+        e=first.evaluate("window.__MULTI.evidence()");p=probe(first);report[mode+"BeforeValidation"]={"evidence":e,"probe":p};save();require(isinstance(p,dict),"Actual stream diagnostic probe absent");validate(e,p,mode)
         require(e["witness"]["correctnessOnly"]==software,"Wrong software/hardware witness")
         atlas=first.evaluate("window.__STREAM_ATLAS_SHA()")
         require(atlas["bytes"]==58659972 and atlas["dimensions"]==[3997,3669],"Incorrect raw atlas readback")
