@@ -1,0 +1,56 @@
+name: Actual bounded 51-slot static tree locator correctness
+on:
+  push:
+    branches: ["performance/native-tree-locator51-browser-dec31"]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          node --input-type=module --check < labs/world/native-tree-locator51-entry.js
+          python -c "import ast,pathlib; ast.parse(pathlib.Path('tools/world_native_tree_locator51.py').read_text())"
+          npm ci --ignore-scripts
+          python -u tools/stage_native_tree_locator51.py . _tree_locator51-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-tree-locator-stage
+          path: _tree_locator51-stage/
+  browser:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-tree-locator-stage
+          path: _tree_locator51-stage/
+      - run: |
+          python -u tools/stage_native_tree_locator51.py . _tree_locator51-stage --verify-only
+          python -m pip install playwright==1.59.0 Pillow==12.1.0
+          python -m playwright install chromium
+          python -u tools/world_native_tree_locator51.py _tree_locator51-stage/stage _tree_locator51-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-tree-locator-evidence
+          path: _tree_locator51-evidence/
