@@ -1,0 +1,57 @@
+name: Actual scoped native foreground mark A/B
+on:
+  push:
+    branches: ["performance/native-library-mark-ab-dec31"]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          node --input-type=module --check < labs/world/native-library-mark-ab-entry.js
+          python -c "import ast,pathlib; ast.parse(pathlib.Path('tools/world_native_library_mark_ab.py').read_text())"
+          test "$(git rev-parse HEAD^)" = b0f137b2e81635d5ede9e467e914f38100fa7c8e
+          npm ci --ignore-scripts
+          python -u tools/stage_native_library_mark_ab.py . _library-mark-ab-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-library-mark-ab-stage
+          path: _library-mark-ab-stage/
+  browser:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-library-mark-ab-stage
+          path: _library-mark-ab-stage/
+      - run: |
+          python -u tools/stage_native_library_mark_ab.py . _library-mark-ab-stage --verify-only
+          python -m pip install playwright==1.59.0 Pillow==12.1.0
+          python -m playwright install chromium
+          python -u tools/world_native_library_mark_ab.py _library-mark-ab-stage/stage _library-mark-ab-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-library-mark-ab-evidence
+          path: _library-mark-ab-evidence/
