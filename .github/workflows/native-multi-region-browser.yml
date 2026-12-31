@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -30,9 +30,10 @@ jobs:
           git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
           parent="78cb399f973b9b276a76cbe9a8eedb6a003dd97e"
           correction="2106b7d34ac7580d4c951c5e3fed2836eb578bcc"
-          assert git("rev-parse","HEAD^")==correction and git("rev-parse",correction+"^")==parent and git("rev-parse",parent+"^{tree}")=="f3bcef1eb169234e386c70e9456fc7155e06041f"
-          assert set(git("diff","--name-only",correction,"HEAD").splitlines())=={"tools/stage_native_multi_region.py",".github/workflows/native-multi-region-browser.yml"}
-          pins={"labs/world/native-scene-order.js":"4457a865f84372152c0cf8390866c9372aee5df1","labs/world/kitchen-actors.js":"baa102e50f53d1d2258d38931793fd8e96f588d2","labs/world/native-multi-region.js":"a0e2cebc25f5bf2d72cf5bf47672870f8e91ac25","tests/native-multi-region.mjs":"426c2491605b86df1b873d3e13692270e8359205","labs/world/native-multi-region-entry.js":"06dc381aac1accf7c3e3e7b4a6c0c5e9ca37769b","labs/world/native-multi-region.html":"9651e32486eaa8267de6e1bfaeb5d8f16e4d3129","tools/world_native_multi_region_correctness.py":"7f9189bddfc20fc2d01e1cabde13ae2d9f1a8af5","tools/stage_native_multi_region.py":"5d72afff7b989e0a494fb5b902862f626308193e","tools/native-multi-region-source-pins.json":"5995c7f668a438875527ce2b7ec2e2fb3d21f98a"}
+          diagnostic="7b75b2e141eaa49a15bf7c153334080ac5e1886b"
+          assert git("rev-parse","HEAD^")==diagnostic and git("rev-parse",diagnostic+"^")==correction and git("rev-parse",correction+"^")==parent and git("rev-parse",parent+"^{tree}")=="f3bcef1eb169234e386c70e9456fc7155e06041f"
+          assert set(git("diff","--name-only",diagnostic,"HEAD").splitlines())=={"tools/stage_native_multi_region.py",".github/workflows/native-multi-region-browser.yml","tools/native-multi-region-source-pins.json","tools/world_native_multi_region_correctness.py"}
+          pins={"labs/world/native-scene-order.js":"4457a865f84372152c0cf8390866c9372aee5df1","labs/world/kitchen-actors.js":"baa102e50f53d1d2258d38931793fd8e96f588d2","labs/world/native-multi-region.js":"a0e2cebc25f5bf2d72cf5bf47672870f8e91ac25","tests/native-multi-region.mjs":"426c2491605b86df1b873d3e13692270e8359205","labs/world/native-multi-region-entry.js":"06dc381aac1accf7c3e3e7b4a6c0c5e9ca37769b","labs/world/native-multi-region.html":"9651e32486eaa8267de6e1bfaeb5d8f16e4d3129","tools/world_native_multi_region_correctness.py":"eee6bf794c4baf02140502237bf2064c78bebdd7","tools/stage_native_multi_region.py":"b982a7600623e2caba60cdd9cdd74b02fd11d422","tools/native-multi-region-source-pins.json":"d0cb52514ba339c8245ba3b5e40177a72eecd614"}
           assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-multi-region-browser.yml"}
           for path,h in pins.items():assert git("rev-parse","HEAD:"+path)==h,path
           PY
@@ -59,7 +60,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:

@@ -19,8 +19,35 @@ def metrics(a,b):
             "over5Bounds":rgb.point(lambda v:255 if v>5 else 0).getbbox(),"alphaPeak":max(i for i,n in enumerate(ah) if n),"alphaChanged":sum(ah[1:]),"strictPass":sum(h[6:])==0 and sum(ah[1:])==0}
 def state(p):return p.evaluate("window.__MULTI.evidence()")
 def tick(p,n=1):return p.evaluate("(n)=>window.__MULTI.tick(n)",n)
-def click(p,key):
-    e=state(p);x,y=e["targets"][key];v=e["view"];p.mouse.click(v["left"]+x*v["unit"],v["top"]+y*v["unit"]);tick(p)
+EVENT_CAPTURE="""() => {
+  window.__MULTI_DOM_EVENTS=[];
+  const record=e=>window.__MULTI_DOM_EVENTS.push({type:e.type,constructor:e.constructor.name,target:e.target.tagName,targetId:e.target.id||null,isTrusted:e.isTrusted,isPrimary:e.isPrimary??null,pointerId:e.pointerId??null,pointerType:e.pointerType??null,button:e.button,buttons:e.buttons,detail:e.detail,clientX:e.clientX,clientY:e.clientY});
+  for(const t of ["pointermove","pointerdown","pointerup","pointercancel","pointerleave","click","auxclick"])document.addEventListener(t,record,true);
+}"""
+def brief(e):
+    return {"runtime":{k:e["runtime"][k] for k in ["status","failure","revision","hitActions","rejectedInput","queuedInput","scheduler","trace"]},"rooms":{k:v["state"] for k,v in e["rooms"].items()},"backend":e["backend"]}
+def click(p,key,folder):
+    before=state(p);x,y=before["targets"][key];v=before["view"];screen=[v["left"]+x*v["unit"],v["top"]+y*v["unit"]]
+    p.evaluate("window.__MULTI_DOM_EVENTS=[]")
+    p.mouse.click(*screen)
+    queued=state(p);events=p.evaluate("window.__MULTI_DOM_EVENTS")
+    tick(p);after=state(p)
+    evidence={"target":key,"world":[x,y],"screen":screen,"events":events,"before":brief(before),"queued":brief(queued),"afterClickTick":brief(after)}
+    dump(folder/(key+"-input.json"),evidence)
+    return evidence
+def require(ok,label,evidence=None):
+    if not ok:raise AssertionError(label+(f": {json.dumps(evidence)}" if evidence is not None else ""))
+def tiny_probe(browser,out):
+    p=browser.new_page(viewport={"width":320,"height":240})
+    try:
+        p.set_content("<style>html,body{margin:0}canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas>")
+        p.evaluate(EVENT_CAPTURE);p.mouse.click(150,100)
+        events=p.evaluate("window.__MULTI_DOM_EVENTS")
+        primary=[e for e in events if e["type"] in ("pointerdown","pointerup","click")]
+        require([e["type"] for e in primary]==["pointerdown","pointerup","click"] and all(e["isTrusted"] for e in primary),"actual Chrome trusted primary event chain",events)
+        data={"userAgent":p.evaluate("navigator.userAgent"),"allEvents":events,"primary":primary,"currentGlobalIsPrimaryGateWouldAccept":all(e["isPrimary"] is not False for e in primary),"samePointerId":primary[0]["pointerId"]==primary[1]["pointerId"]==primary[2]["pointerId"]}
+        dump(out/"actual-chrome-pointer-semantics.json",data);return data
+    finally:p.close()
 def capture(p,folder,name):
     c=p.evaluate("window.__MULTI.capture()");a,b=image(c["raw"]),image(c["reference"])
     a.save(folder/(name+"-native.png"));b.save(folder/(name+"-original-scoped.png"))
@@ -46,41 +73,44 @@ def prepared(browser,url,view,reduced,software):
 def run_case(browser,url,out,view,reduced,software):
     folder=out/(view+("-reduced" if reduced else "-normal"));folder.mkdir()
     ctx,p,errors=prepared(browser,url,view,reduced,software)
-    result={"view":view,"reduced":reduced,"frames":{},"failures":[],"performanceMeasured":False}
+    result={"view":view,"reduced":reduced,"frames":{},"failures":[],"performanceMeasured":False,"checkpoint":"startup"}
     try:
         if p.evaluate("typeof window.__MULTI_ERROR==='string'"):raise RuntimeError(p.evaluate("window.__MULTI_ERROR"))
-        e=state(p);assert e["ready"] and not e["fullWorld"] and not e["runtime"]["fullWorld"]
-        assert len(e["runtime"]["trace"])==28 and len([r for r in e["runtime"]["trace"] if r["key"].startswith("plate:")])==9
+        e=state(p);require(e["ready"] and not e["fullWorld"] and not e["runtime"]["fullWorld"],"scoped native ready",brief(e));p.evaluate(EVENT_CAPTURE)
+        require(len(e["runtime"]["trace"])==28 and len([r for r in e["runtime"]["trace"] if r["key"].startswith("plate:")])==9,"exact 28-slot / 9-plate source order",brief(e))
         p.screenshot(path=str(folder/"scope-visible.png"))
-        result["frames"]["initial"]=capture(p,folder,"initial")
-        click(p,"kitchen-pan-0");tick(p,12);e=state(p);k=e["rooms"]["player-kitchen"]["state"];assert k["kitchen"]["serial"]==1 and k["lastTarget"]=="kitchen-pan-0"
-        if reduced:assert k["kitchen"]["angles"][0]==0
-        else:assert abs(k["kitchen"]["angles"][0])>.001
+        result["checkpoint"]="initial capture";result["frames"]["initial"]=capture(p,folder,"initial")
+        result["checkpoint"]="pan action";click(p,"kitchen-pan-0",folder);tick(p,12);e=state(p);k=e["rooms"]["player-kitchen"]["state"];dump(folder/"pan-after-motion.json",brief(e));require(k["kitchen"]["serial"]==1 and k["lastTarget"]=="kitchen-pan-0","pan activation serial/owner",{"serial":k["kitchen"]["serial"],"target":k["lastTarget"],"runtime":{v:e["runtime"][v] for v in ["hitActions","rejectedInput","queuedInput","status","failure"]}})
+        if reduced:require(k["kitchen"]["angles"][0]==0,"reduced pan source angle",k["kitchen"])
+        else:require(abs(k["kitchen"]["angles"][0])>.001,"normal pan source motion",k["kitchen"])
         result["frames"]["pan"]=capture(p,folder,"pan")
-        click(p,"kitchen-fridge");tick(p,40);e=state(p);k=e["rooms"]["player-kitchen"]["state"];assert k["kitchen"]["serial"]==2 and k["kitchen"]["cell"]>0
+        result["checkpoint"]="fridge action";click(p,"kitchen-fridge",folder);tick(p,40);e=state(p);k=e["rooms"]["player-kitchen"]["state"];dump(folder/"fridge-after-motion.json",brief(e));require(k["kitchen"]["serial"]==2 and k["kitchen"]["cell"]>0,"fridge activation/open cell",k["kitchen"])
         result["frames"]["fridge"]=capture(p,folder,"fridge")
-        click(p,"stool-0");tick(p,32);e=state(p);k=e["rooms"]["player-kitchen"]["state"];assert k["pose"]["seatKind"]=="stool" and k["pose"]["seated"]
+        result["checkpoint"]="stool action";click(p,"stool-0",folder);tick(p,32);e=state(p);k=e["rooms"]["player-kitchen"]["state"];dump(folder/"stool-after-motion.json",brief(e));require(k["pose"] and k["pose"]["seatKind"]=="stool" and k["pose"]["seated"],"stool avatar landing/seated pose",k)
         result["frames"]["stool"]=capture(p,folder,"stool")
-        click(p,"orrery");tick(p,45);e=state(p);o=e["rooms"]["exterior-orrery"]["state"];k=e["rooms"]["player-kitchen"]["state"];assert o["orrerySerial"]==(0 if reduced else 1) and k["pose"] is None
-        assert e["runtime"]["hitActions"]==(3 if reduced else 4)
+        result["checkpoint"]="orrery action";click(p,"orrery",folder);tick(p,45);e=state(p);o=e["rooms"]["exterior-orrery"]["state"];k=e["rooms"]["player-kitchen"]["state"];dump(folder/"orrery-after-motion.json",brief(e));require(o["orrerySerial"]==(0 if reduced else 1) and k["pose"] is None,"orrery activation/stool departure",{"orrerySerial":o["orrerySerial"],"pose":k["pose"]})
+        require(e["runtime"]["hitActions"]==(3 if reduced else 4),"trusted action total",e["runtime"]["hitActions"])
         result["frames"]["orrery"]=capture(p,folder,"orrery")
         # Actual document visibility transition with one other foreground
         # page. No artificial RAF invocation when hidden.
-        original=state(p);other=ctx.new_page();other.goto("about:blank");other.bring_to_front();p.wait_for_function("document.hidden===true",timeout=15000)
-        hidden=state(p);assert hidden["runtime"]["revision"]==original["runtime"]["revision"] and hidden["runtime"]["scheduler"]["pending"]==False
+        result["checkpoint"]="hidden and return";original=state(p);other=ctx.new_page();other.goto("about:blank");other.bring_to_front();p.wait_for_function("document.hidden===true",timeout=15000)
+        hidden=state(p);require(hidden["runtime"]["revision"]==original["runtime"]["revision"] and hidden["runtime"]["scheduler"]["pending"]==False,"hidden parked without source advance",brief(hidden))
         p.bring_to_front();p.wait_for_function("document.hidden===false",timeout=15000);tick(p);after=state(p)
-        assert after["runtime"]["revision"]==original["runtime"]["revision"]
-        assert after["backend"]["uploads"]==original["backend"]["uploads"]
+        require(after["runtime"]["revision"]==original["runtime"]["revision"],"return preserves source revision",brief(after))
+        require(after["backend"]["uploads"]==original["backend"]["uploads"],"return preserves immutable art uploads",brief(after))
         other.close();result["visibility"]={"before":original["runtime"]["revision"],"hidden":hidden["runtime"]["revision"],"after":after["runtime"]["revision"],"uploads":after["backend"]["uploads"]}
         # Move outside audited region, keep last source avatar; explicit scope
         # guard rather than disappearing sprite or fake movement.
-        orig=state(p);v=orig["view"];p.mouse.move(v["left"]+1200*v["unit"],v["top"]+720*v["unit"]);tick(p)
-        after=state(p);assert after["rooms"]["player-kitchen"]["state"]["player"]==orig["rooms"]["player-kitchen"]["state"]["player"]
-        assert after["rooms"]["player-kitchen"]["state"]["unsupportedPointer"]>orig["rooms"]["player-kitchen"]["state"]["unsupportedPointer"]
-        result["final"]=after
+        result["checkpoint"]="outside scope hold";orig=state(p);v=orig["view"];p.mouse.move(v["left"]+1200*v["unit"],v["top"]+720*v["unit"]);tick(p)
+        after=state(p);require(after["rooms"]["player-kitchen"]["state"]["player"]==orig["rooms"]["player-kitchen"]["state"]["player"],"outside scope preserves visible avatar",brief(after))
+        require(after["rooms"]["player-kitchen"]["state"]["unsupportedPointer"]>orig["rooms"]["player-kitchen"]["state"]["unsupportedPointer"],"outside pointer explicitly rejected by scope",brief(after))
+        result["final"]=after;result["checkpoint"]="strict pixel review"
         if errors:result["failures"].extend(errors)
         if any(not f["raw"]["strictPass"] or ("strictPass" in f["compositor"] and not f["compositor"]["strictPass"]) for f in result["frames"].values()):result["failures"].append("Strict incremental projected RGB<=5 / alpha=0")
-    except Exception as e:result["failures"].append(str(e));p.screenshot(path=str(folder/"failure.png"))
+    except Exception as e:
+        result["failures"].append(f"{result['checkpoint']}: {type(e).__name__}: {e!s}");p.screenshot(path=str(folder/"failure.png"))
+        try:dump(folder/"failure-state.json",{"checkpoint":result["checkpoint"],"state":state(p),"events":p.evaluate("window.__MULTI_DOM_EVENTS??[]"),"errors":errors})
+        except Exception as err:result["failures"].append("Failure evidence unavailable: "+repr(err))
     finally:ctx.close()
     result["strictPass"]=not result["failures"] and len(result["frames"])==5
     dump(folder/"report.json",result);return result
@@ -91,6 +121,7 @@ def main(stage,out,allow):
         with sync_playwright() as pw:
             browser=pw.chromium.launch(channel="chrome",headless=False)
             try:
+                report["actualChromePointerSemantics"]=tiny_probe(browser,out);dump(out/"summary.json",report)
                 ctx,p,errors=prepared(browser,url,"desktop",False,False)
                 if p.evaluate("typeof window.__MULTI_ERROR==='string'"):
                     reason=p.evaluate("window.__MULTI_ERROR");report["hardwareHold"]=reason;p.screenshot(path=str(out/"hardware-hold.png"));software=True

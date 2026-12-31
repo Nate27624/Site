@@ -65,6 +65,6 @@
     "requirements-dev.txt": "a361fc3e1d9f456cab5fbc1336d0b11e5378091f",
     "tests/native-multi-region.mjs": "426c2491605b86df1b873d3e13692270e8359205",
     "tools/world/materialize-frozen-art.py": "fe7f8c270a6aa7b1eff02da5a6d73d7b23a250e5",
-    "tools/world_native_multi_region_correctness.py": "7f9189bddfc20fc2d01e1cabde13ae2d9f1a8af5"
+    "tools/world_native_multi_region_correctness.py": "eee6bf794c4baf02140502237bf2064c78bebdd7"
   }
 }
