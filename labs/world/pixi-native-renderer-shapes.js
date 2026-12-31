@@ -134,12 +134,20 @@ export function makeMixedList(Pixi,assets,{capacity}){
   if(!ctx){
    if(contexts.size>=128)throw Error("Unexpected changing native shape geometry");
    ctx=new GraphicsContext();
-   if(c.shape==="rect")ctx.rect(0,0,w,h);
-   else if(c.shape==="ellipse")ctx.ellipse(w/2,h/2,w/2,h/2);
-   else if(c.shape==="roundRect")ctx.roundRect(0,0,w,h,c.radius);
-   else throw Error("Unsupported native shape "+c.shape);
    if(!/^#[0-9a-f]{6}$/i.test(c.color)||!Number.isFinite(c.stroke)||c.stroke<0)throw Error("Unsupported source shape color/stroke");
-   if(c.stroke)ctx.stroke({color:c.color,width:c.stroke,alignment:.5,join:"miter"});else ctx.fill(c.color);
+   const outline=localStrokeOutline(c);
+   if(outline){
+    // Canvas transforms the completed local stroke outline. Avoid
+    // SmoothGraphics scalar post-transform stroke-width approximation.
+    appendOutlinePath(ctx,outline.outer);ctx.fill(c.color);
+    if(outline.inner){appendOutlinePath(ctx,outline.inner);ctx.cut();}
+   }else{
+    if(c.shape==="rect")ctx.rect(0,0,w,h);
+    else if(c.shape==="ellipse")ctx.ellipse(w/2,h/2,w/2,h/2);
+    else if(c.shape==="roundRect")ctx.roundRect(0,0,w,h,c.radius);
+    else throw Error("Unsupported native shape "+c.shape);
+    if(c.stroke)ctx.stroke({color:c.color,width:c.stroke,alignment:.5,join:"miter"});else ctx.fill(c.color);
+   }
    contexts.set(key,ctx);
   }
   return {ctx,m:shapeTransform(c,x,y)};
@@ -181,4 +189,33 @@ export function makeMixedList(Pixi,assets,{capacity}){
   if(floorMask)floorMask.includeInBuild=false;
  }
  return {root,nodes,prepare,seal,sync,frameCount:()=>frames.size,shapeCount:()=>contexts.size,shadowAtlas:shadow};
+}
+
+
+// A centered Canvas stroke on a local rectangle, rounded rectangle or circle
+// is exactly the region between offset contours. Preserve the original local
+// shape and clamp the native corner radius before adding/subtracting thickness.
+// Eccentric ellipse strokes (e.g. partial jet) are intentionally unchanged:
+// their parallel curves are not ellipses, so replacing them would be inexact.
+export function localStrokeOutline(c){
+ const [, ,w,h]=c.rect,s=c.stroke/2;
+ if(!s)return null;
+ if(c.shape!=="rect"&&c.shape!=="roundRect"&&!(c.shape==="ellipse"&&Math.abs(w-h)<1e-9))return null;
+ if(!(w>0&&h>0&&Number.isFinite(s)&&s>0))throw Error("Invalid local stroke dimensions");
+ const Circle=c.shape==="ellipse",r=Circle?w/2:c.shape==="rect"?0:Math.min(Math.max(0,c.radius),w/2,h/2);
+ const path=(inset)=>{
+  const width=w-2*inset,height=h-2*inset;
+  if(width<=0||height<=0)return null;
+  if(Circle)return {kind:"ellipse",x:inset,y:inset,width,height,radius:width/2};
+  // Zero-radius (mitered) corners remain square for both offsets.
+  const radius=r>0?Math.max(0,r-inset):0;
+  return {kind:radius>0?"roundRect":"rect",x:inset,y:inset,width,height,radius};
+ };
+ return {outer:path(-s),inner:path(s)};
+}
+function appendOutlinePath(ctx,p){
+ if(p.kind==="ellipse")ctx.ellipse(p.x+p.width/2,p.y+p.height/2,p.width/2,p.height/2);
+ else if(p.kind==="roundRect")ctx.roundRect(p.x,p.y,p.width,p.height,p.radius);
+ else if(p.kind==="rect")ctx.rect(p.x,p.y,p.width,p.height);
+ else throw Error("Unexpected local stroke contour");
 }

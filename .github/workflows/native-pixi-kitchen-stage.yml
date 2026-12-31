@@ -1,13 +1,13 @@
-name: Native Pixi kitchen free-pointer source stage
+name: Native Pixi local wheel stroke outlines source stage
 on:
   push:
-    branches: [performance/native-pixi-kitchen-witness-stage-dec31]
+    branches: [performance/native-pixi-local-outline-stage-dec31]
 permissions:
   contents: read
   actions: read
 jobs:
   stage:
-    if: github.ref == 'refs/heads/performance/native-pixi-kitchen-witness-stage-dec31'
+    if: github.ref == 'refs/heads/performance/native-pixi-local-outline-stage-dec31'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -28,11 +28,11 @@ jobs:
           python - <<'PY'
           import subprocess
           git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
-          parent="c75cf3221d10c9365889d8c5d1638bd71c513ec4"
+          parent="90c11b63a702d68caa3bfa2d7b0e90675fd2ce9c"
           assert git("rev-parse","HEAD^")==parent
-          assert git("rev-parse",parent+"^{tree}")=="f845aa83d7d2f71f559c924de90256928e73c00c"
-          pins={"labs/world/gpu-command-stream.js":"4b726458f66f00b58977503bec249b3d609bdc2e","labs/world/kitchen-gpu-scene.js":"e6952193e469bc6de0fc3870f3b518f427ae1797","labs/world/pixi-native-renderer-shapes.js":"f3098a4d7fac6ebbf63038fff9146dcb56090624","labs/world/pixi-native-entry-shapes.js":"b69dc0f901a4bf90e3c8f37e7945d0e343156bdf","labs/world/pixi-native-shapes.html":"6da8497d3b4fd939ae5f86b5f91b5751ea376507","tools/native-pixi-kitchen/package.json":"8df6b70132b24198233e1aa6ef8b57b6e2018be1","tools/native-pixi-kitchen/package-lock.json":"8c78a49f4d30138bf38da58cfb9881ee7f4156d7","tools/native-pixi-kitchen/stage.py":"ca0c91aac9773e38b542980dccc605198d345410"}
-          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-pixi-kitchen-stage.yml"}
+          assert git("rev-parse",parent+"^{tree}")=="6f02c8ec07f241e4d7203a38a545877f672dfaa9"
+          pins={"labs/world/gpu-command-stream.js":"4b726458f66f00b58977503bec249b3d609bdc2e","labs/world/kitchen-gpu-scene.js":"e6952193e469bc6de0fc3870f3b518f427ae1797","labs/world/pixi-native-renderer-shapes.js":"72def5ef267b2edab410e4f726ee11c0a9363cbe","labs/world/pixi-native-entry-shapes.js":"b69dc0f901a4bf90e3c8f37e7945d0e343156bdf","labs/world/pixi-native-shapes.html":"6da8497d3b4fd939ae5f86b5f91b5751ea376507","tools/native-pixi-kitchen/package.json":"8df6b70132b24198233e1aa6ef8b57b6e2018be1","tools/native-pixi-kitchen/package-lock.json":"8c78a49f4d30138bf38da58cfb9881ee7f4156d7","tools/native-pixi-kitchen/stage.py":"ca0c91aac9773e38b542980dccc605198d345410"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())=={"labs/world/pixi-native-renderer-shapes.js",".github/workflows/native-pixi-kitchen-stage.yml"}
           for path,sha in pins.items():
               actual=git("rev-parse","HEAD:"+path)
               print(path,actual,sha,flush=True)
@@ -55,6 +55,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: native-pixi-kitchen-witness-stage-${{ github.run_attempt }}
+          name: native-pixi-local-outline-stage-${{ github.run_attempt }}
           path: _stage/
           if-no-files-found: warn
