@@ -1,129 +1,121 @@
-// Opt-in diagnostic only. Two real interactive regions, not the full world.
-// Keep one native-world runtime, one fixed clock, one GPU surface; original
-// actor/controller/painter math is not copied into another render loop.
+// Integrated native world diagnostic: kitchen, observatory and desk, one
+// actual shared c75 player/desk/seat owner and original static painter order.
+// The full-world gate is not relaxed. Unported rooms/effects remain listed.
 import {createNativeScenePlan,compileScopedNativeScene} from "./native-scene-order.js";
 import {PROVIDER_ASSETS,NATIVE_PLATES} from "./native-asset-contract.js";
 import {NATIVE_ROUTE_ASSETS} from "./native-world-contract.js";
 import {createKitchenActors,kitchenActorIds,paintKitchenActor} from "./kitchen-actors.js";
-import {createLoungeCat} from "./lounge-cat.js";
-import {drawTrimmed} from "./trimmed-atlas.js";
-import {stoolCell} from "./stool-atlas.js";
-import {createPlayerHeading,drawHeading} from "./player-atlas.js";
-import {createWorldDrive,paintDriveAvatar,paintDriveShadow,avatarMaskOverlap} from "./player-drive.js";
+import {createNativeMailboxUiRoom} from "./native-mailbox-ui-room.js";
+import {MAIL_IDS} from "./native-mailbox-provider.js";
+import {createSharedPlayerRoom,createSharedBandResolver,SHARED_PLAYER_MASKS} from "./native-shared-player-room.js";
+import {worldDriveGeometry,paintDriveAvatar,avatarMaskOverlap} from "./player-drive.js";
 import {activeDepth,prepareDepthOcclusion} from "./depth-occlusion.js";
 import {createSceneGeometry} from "../../src/engine/scene/placement-data.js";
-import {frontGap} from "../../src/engine/core/scene-space.js";
+import {frontGap,inside} from "../../src/engine/core/scene-space.js";
 import {spriteHit} from "./sprite-hit.js";
-import {kitchenAvatarBand,KITCHEN_ROIS} from "./kitchen-gpu-scene.js";
+import {KITCHEN_ROIS} from "./kitchen-gpu-scene.js";
 import {createSpriteRecorder,spriteTokens} from "./gpu-command-stream.js";
 import {paintWindmillAtlas} from "./exterior-atlas.js";
 import {createOrreryController,paintOrreryAtlas,orreryPlanetHit} from "./orrery-atlas.js";
-const freeze=Object.freeze, KITCHEN=[...kitchenActorIds,"stool-0","stool-1","stool-2"];
-export const MULTI_EFFECTS=freeze([...KITCHEN,"windmill","orrery"]);
-export const MULTI_HOOKS=freeze(["avatar","avatar-locator"]);
-export const MULTI_ROUTES=freeze(["kitchen","orrery"]);
+const freeze=Object.freeze,KITCHEN=[...kitchenActorIds],STOOLS=["stool-0","stool-1","stool-2"];
+export const MULTI_EFFECTS=freeze([...KITCHEN,...STOOLS,"windmill","orrery","desk-chair-model"]);
+export const MULTI_HOOKS=freeze(["avatar","avatar-locator","occluded-desk-front"]);
+export const MULTI_ROUTES=freeze(["desk","lounge-seats","kitchen","orrery"]);
 export const MULTI_CAPS=freeze(["sprite","shape","avatar-depth","sprite-parent-clip"]);
 const own=(obj,k)=>Object.hasOwn(obj,k);
 const yes=(x,m)=>{if(!x)throw Error(m);};
 const region=(p,b)=>p&&p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3];
 const inKitchen=p=>KITCHEN_ROIS.some(b=>region(p,b));
-const observatory=[620,0,886,229];
+const observatory=[620,0,886,229],deskRegion=[916,330,1068,506],mailRegion=[660,600,810,755],diveRegion=[0,420,460,756];
 const inObservatory=p=>region(p,observatory);
-export const multiRegionPoint=p=>inKitchen(p)||inObservatory(p);
-export const MULTI_REGION_BOXES=freeze([...KITCHEN_ROIS,freeze(observatory)]);
+const inDesk=p=>region(p,deskRegion);
+export const multiRegionPoint=p=>inKitchen(p)||inObservatory(p)||inDesk(p);
+export const MULTI_REGION_BOXES=freeze([...KITCHEN_ROIS,freeze(observatory),freeze(deskRegion)]);
+export const MULTI_UI_REGION_BOXES=freeze([...MULTI_REGION_BOXES,freeze(mailRegion),freeze(diveRegion)]);
+const multiUiPoint=p=>multiRegionPoint(p)||region(p,mailRegion)||region(p,diveRegion);
 const row=(commands,inactive)=>commands.length?{commands}:{commands:[],inactive};
-const binding=(owner,id,requires,maxCommands)=>freeze({owner,requires:freeze(requires),maxCommands,assetKeys:freeze([...(PROVIDER_ASSETS[id]??["worldMap"])])});
-const routes=freeze(Object.fromEntries(MULTI_ROUTES.map(id=>[id,freeze({owner:id==="kitchen"?"player-kitchen":"exterior-orrery",assetKeys:freeze([...NATIVE_ROUTE_ASSETS[id],...(id==="orrery"?["scopeHit"]:[])])})])));
+const binding=(owner,id,requires,maxCommands,extra=[])=>freeze({owner,requires:freeze(requires),maxCommands,assetKeys:freeze([...new Set([...(PROVIDER_ASSETS[id]??["worldMap"]),...extra])])});
+const SHARED_ASSETS=freeze(["worldMap","depthBytes","playerCompact","deskCompact",...STOOLS,...SHARED_PLAYER_MASKS.map(k=>k+"Hit")]);
+const routes=freeze(Object.fromEntries(MULTI_ROUTES.map(id=>[id,freeze({owner:id==="kitchen"?"kitchen":id==="orrery"?"exterior-orrery":"player-room",assetKeys:freeze([...new Set([...NATIVE_ROUTE_ASSETS[id],...(id==="orrery"?["scopeHit"]:[]),...(id==="lounge-seats"?STOOLS.map(k=>k+"Hit"):[])])])})])));
 function mask(assets,k){const a=assets.bytes(k);yes(a instanceof Uint8Array,"Missing immutable "+k);return a;}
-function makeAvatarTokens(assets,map){
- const tokens=spriteTokens(assets.textureSizes);
- return {tokens,sprites:{...tokens,headings:{atlas:tokens.playerCompact,compactEntries:map.playerCompact.entries.headings},seated:{atlas:tokens.playerCompact,compactEntries:map.playerCompact.entries.seated}}};
-}
-const kitchenEffectSlots=freeze(Object.fromEntries(KITCHEN.map(id=>[id,binding("player-kitchen",id,["sprite"],1)])));
+const kitchenEffectSlots=freeze(Object.fromEntries(KITCHEN.map(id=>[id,binding("kitchen",id,["sprite"],1)])));
+const playerEffectSlots=freeze({...Object.fromEntries(STOOLS.map(id=>[id,binding("player-room",id,["sprite"],1)])),"desk-chair-model":binding("player-room","desk-chair-model",["sprite"],2)});
 const exteriorEffectSlots=freeze({windmill:binding("exterior-orrery","windmill",["sprite","sprite-parent-clip"],3),orrery:binding("exterior-orrery","orrery",["sprite","sprite-parent-clip"],64)});
-const effects=freeze({...kitchenEffectSlots,...exteriorEffectSlots});
-const hooks=freeze({avatar:binding("player-kitchen","avatar",["sprite","shape","avatar-depth"],64),"avatar-locator":binding("player-kitchen","avatar-locator",["sprite","shape"],48)});
-function playerKitchen({map,assets,slotKeys}){
- const {tokens,sprites}=makeAvatarTokens(assets,map),actor=createKitchenActors(map.kitchenActors),cat=createLoungeCat(map.boxes.cat),drive=createWorldDrive(map),heading=createPlayerHeading();
- const depth=prepareDepthOcclusion(map.depthOcclusion,mask(assets,"depthBytes"));
- const masks=map.stools.map(s=>mask(assets,"stool-"+s.i+"Hit"));
- const locatorMasks={sofa:mask(assets,"sofaHit"),"coffee-table":mask(assets,"coffee-tableHit")};
+const effects=freeze({...kitchenEffectSlots,...playerEffectSlots,...exteriorEffectSlots});
+const hooks=freeze({avatar:binding("player-room","avatar",["sprite","shape","avatar-depth"],64,SHARED_ASSETS),"avatar-locator":binding("player-room","avatar-locator",["sprite","shape"],48),"occluded-desk-front":binding("player-room","occluded-desk-front",["sprite"],2,["playerCompact"])});
+// The original fallback locator is a paint-only slot, not a second drive
+// controller. Source geometry and alpha hit masks are immutable. The exact
+// source raster maskedPixels decision is not yet qualified when active mask
+// candidate and fallback overlap; such pointer locations are explicitly held.
+function locatorPort(map,assets,bandForPoint){
+ const tokens=spriteTokens(assets.textureSizes),sprites={...tokens};
+ for(const k of ["headings","seated"])sprites[k]={atlas:tokens.playerCompact,compactEntries:map.playerCompact.entries[k]};
+ const floor=worldDriveGeometry(map),treeFoot=floor.footprints.find(p=>p[0]==="blossom-tree")?.[1],masks={sofa:mask(assets,"sofaHit"),"coffee-table":mask(assets,"coffee-tableHit")};
  const groups=createSceneGeometry(false).depthGroups;
- const g=createSpriteRecorder(tokens),body=createSpriteRecorder(tokens);
- let player=null,previousPointer=null,pet=null,pose=null,kitchen=null,pressure=null,last=-1,lastTime=0,events=0,unsupportedPointer=0,unit=1,lastTarget=null,lastActionAt=null;
- const owned=slotKeys["player-kitchen"];
- function stoolAt(p,u){
-  for(const s of map.stools){const place={...s.seat,kitchenStool:s.i},[l,t,r,b]=place.area,m=map.mediaMasks["stool-"+s.i];if(region(p,[l,t,r,b])&&spriteHit(masks[s.i],m.size,m.box,p,u))return place;}
-  return null;
- }
- // Outside explicitly audited regions, hold the last visible avatar and
- // permit the browser cursor; we do not claim original full-map navigation.
- // If a locator fallback and an active mask candidate overlap, exact original
- // maskedPixels decision requires a separate qualification; keep that point
- // outside this scope rather than substitute or sample a CPU mask raster.
- function supported(p,u){
-  if(!multiRegionPoint(p))return false;
-  const band=kitchenAvatarBand(map,p);
+ function eligible(p,band=bandForPoint(p)){
   const id=band==="tree"?"blossom-tree":band==="sofa"?"sofa":band==="table"?"coffee-table":null;
-  const fallback=id&&(id==="blossom-tree"?drive.onTreeFoot(p):avatarMaskOverlap(locatorMasks[id],map.mediaMasks[id],p));
-  return !(fallback&&activeDepth(depth,p,u).length);
+  if(!id||!p)return null;
+  if(id==="blossom-tree"?!(treeFoot&&inside(...p,treeFoot)):!avatarMaskOverlap(masks[id],map.mediaMasks[id],p))return null;
+  const box=map.boxes[id==="blossom-tree"?"blossom-sway":id],g=groups.find(v=>v.ids[0]===id),gap=frontGap(box,g.front,...p);
+  return gap>0?{id,gap}:null;
+ }
+ function render(f,heldKeys){
+  const out={};for(const k of heldKeys){
+   if(!k.startsWith("hook:avatar-locator/"))continue;
+   const band=k.split("/")[1],v=f.ordinary&&f.drive&&f.player&&f.band===band?eligible(f.player,band):null;
+   if(!v){out[k]=row([],"original locator condition false");continue;}
+   if(f.depthActive)continue; // explicit HOLD; no CPU readback/mask guessing
+   const g=createSpriteRecorder(tokens);g.save();g.globalAlpha=1-.62*Math.min(1,v.gap*f.unit/8);paintDriveAvatar(g,sprites,f.player,f.heading,f.t,!f.reduced,f.drive);g.restore();out[k]=row(g.finish(),"original locator inactive");
+  }return out;
+ }
+ return {eligible,render};
+}
+function scopedPlayer(setup,{includeUi=false,...bindingPort}={}){
+ const {map,assets,slotKeys}=setup,bandForPoint=createSharedBandResolver(map),locator=locatorPort(map,assets,bandForPoint),depth=prepareDepthOcclusion(map.depthOcclusion,mask(assets,"depthBytes"));
+ const shared=createSharedPlayerRoom({map,assets,capabilities:MULTI_CAPS,roomId:"player-room",bandForPoint,libraryPointer:bindingPort.libraryPointer??(()=>{}),clearKeys:bindingPort.clearKeys??(()=>{}),wakeWii:()=>{throw Error("Wii action outside supported scope");},renderSpecial:locator.render});
+ let blocked=0,lastHold=null,pointerInScope=false;
+ function allowed(p){
+  if(!p||!(includeUi?multiUiPoint(p.point):multiRegionPoint(p.point)))return false;
+  const f=shared.state,active=activeDepth(depth,p.point,p.unit,!!f?.skipDesk,!!f?.skipBag);
+  if(active.some(v=>v.id==="lab-bench"))return false;
+  return !(locator.eligible(p.point)&&active.length);
  }
  function pointer(e,p,ctx){
-  if(e.type==="pointerleave"||e.type==="pointercancel"){previousPointer=null;return;}
-  if(!p||!supported(p.point,p.unit)){unsupportedPointer++;return;}
-  const point=p.point;unit=p.unit;
-  if(previousPointer)heading.steer(point[0]-previousPointer[0],point[1]-previousPointer[1]);
-  previousPointer=point.slice();player=point.slice();cat.move(player,ctx.clock.t,ctx.clock.reduced,unit);
+  if(!allowed(p)){blocked++;lastHold=p?.point?.slice()??null;pointerInScope=false;return false;}
+  const ok=shared.pointer(e,p,ctx);if(ok)pointerInScope=true;return ok;
  }
- function hit(id,p,ctx){
-  if(id!=="kitchen"||!inKitchen(p.point)||!supported(p.point,p.unit))return null;
-  const place=stoolAt(p.point,p.unit);return place?"stool-"+place.kitchenStool:actor.hit(...p.point,ctx.clock.t,ctx.clock.reduced);
+ function hit(route,p,ctx){
+  if(!allowed(p))return null;
+  if(route==="desk"&&!inDesk(p.point)||route==="lounge-seats"&&!inKitchen(p.point))return null;
+  const target=shared.hit(route,p,ctx);
+  return route==="lounge-seats"&&!STOOLS.includes(target)?null:target;
  }
- function activate(id,target,p,ctx){
-  if(target!==hit(id,p,ctx))return false;
-  const place=stoolAt(p.point,p.unit),c=ctx.clock;let acted;
-  if(place){const prior=ctx.before?.rooms?.["player-kitchen"]?.state;acted=cat.sitAt(place,p.point,heading.angle,c.t,c.reduced,false,prior?.pose?.point??prior?.player??pet?.point??player??p.point);}
-  else acted=actor.action(...p.point,c.t,c.reduced);
-  if(acted){events++;lastTarget=target;lastActionAt=c.t;}return !!acted;
+ function activate(route,target,p,ctx){if(target!==hit(route,p,ctx))return false;return shared.activate(route,target,p,ctx);}
+ function snapshot(){
+  const s=shared.runtimeSnapshot(slotKeys["player-room"]),{slots,...state}=s;
+  return {slots,avatarPresented:s.avatarPresented,state:{...state,unsupportedPointer:blocked,lastUnsupportedPoint:lastHold}};
  }
- function advance(ctx){
-  const c=ctx.clock;yes(c.revision>last,"Duplicate kitchen frame");const dt=last<0?0:c.t-lastTime;last=c.revision;lastTime=c.t;unit=ctx.view.unit;
-  yes(Number.isFinite(unit)&&unit>0,"Missing source CSS unit");heading.step(dt,!c.reduced);pet=cat.update(c.t);yes(!pet||pet.seatKind==="stool","Unexpected scoped seat");
-  pose=drive.update(pet?null:player,c.t,unit,!c.reduced);kitchen=actor.update(c.t,c.reduced);pressure=cat.stoolPressure(c.t,c.reduced);
+ function wantsFrame(frame){
+  if(!frame.reduced)return shared.wantsFrame();
+  const s=shared.state;return !!(s?.deskCoasting||s?.deskPose&&s.deskPose.kind!=="settled"||s?.petPose&&["landing","departing"].includes(s.petPose.kind));
  }
- function snapshot(ctx){
-  const c=ctx.clock,p=pet?.point??player,band=kitchenAvatarBand(map,p),slots={};
-  const active=!pet&&p?activeDepth(depth,p,unit):[],masked=active.length>0;
-  for(const key of owned){
-   const [kind,name]=key.split(":"),[id,slotBand]=name.split("/");
-   if(kind==="effect"){
-    if(id.startsWith("stool-")){const i=Number(id.slice(6));drawTrimmed(g,sprites[id],map.stoolCompact[i].entries[pressure[i]+18],stoolCell(pressure[i],map.stools[i].rasterCell),map.boxes[id]);}
-    else {yes(kitchenActorIds.includes(id),"Foreign kitchen slot");paintKitchenActor(g,sprites,map.kitchenActors,id,kitchen,map.boxes[id]);}
-    slots[key]=row(g.finish(),"authored-closed-fridge-on-original-plate");continue;
-   }
-   if(!p||slotBand!==band){slots[key]=row([],p?"different-original-avatar-band":"pointer-not-yet-in-scope");continue;}
-   if(id==="avatar"){
-    if(pet){g.save();g.translate(...p);g.scale(...pet.scale);g.translate(-p[0],-p[1]);drawHeading(g,pet.seated?sprites.seated:sprites.headings,p,pet.heading,c.t,!c.reduced);g.restore();}
-    else{
-     if(pose?.shadow)paintDriveShadow(g,pose.shadow,{polygons:drive.surfaces.map(([,points])=>points)});
-     if(masked){paintDriveAvatar(body,sprites,p,heading.angle,c.t,!c.reduced,pose);g.appendAvatarGroup({kind:"avatar-depth",point:p.slice(),unit,multi:pose?.extension>.001,flags:{skipDesk:false,skipBag:false},commands:body.finish()});}
-     else paintDriveAvatar(g,sprites,p,heading.angle,c.t,!c.reduced,pose);
-    }
-    slots[key]=row(g.finish(),"no-avatar");continue;
-   }
-   yes(id==="avatar-locator","Foreign avatar hook");let locator=null;
-   if(!pet&&pose&&!masked){
-    const k=band==="tree"?"blossom-tree":band==="sofa"?"sofa":band==="table"?"coffee-table":null;
-    if(k&&(k==="blossom-tree"?drive.onTreeFoot(p):avatarMaskOverlap(locatorMasks[k],map.mediaMasks[k],p))){
-     const box=map.boxes[k==="blossom-tree"?"blossom-sway":k],q=groups.find(v=>v.ids[0]===k),gap=frontGap(box,q.front,...p);
-     if(gap>0){locator=k;g.save();g.globalAlpha=1-.62*Math.min(1,gap*unit/8);paintDriveAvatar(g,sprites,p,heading.angle,c.t,!c.reduced,pose);g.restore();}
-    }
-   }
-   slots[key]=row(g.finish(),locator?"locator":"original-locator-condition-false");
-  }
-  return {slots,state:{events,lastTarget,lastActionAt,unsupportedPointer,player:player?.slice()??null,band,maskedCandidate:masked,heading:heading.angle,unit,drivePose:pose?structuredClone(pose):null,pose:pet?structuredClone(pet):null,stools:Array.from(pressure),kitchen:structuredClone(kitchen)}};
+ // The original UI may resume pointer after guide/menu. Keep explicit region
+ // guard and actual cursor witness: an avatar held at the prior point must
+ // never hide the native cursor at a different unsupported pointer.
+ const uiPort=freeze({...shared.uiPort,resume(p,ctx){const q=Array.isArray(p)?p:p?.point;if(!allowed({point:q,unit:ctx.view.unit})){pointerInScope=false;blocked++;lastHold=q?.slice()??null;return false;}shared.uiPort.resume(p,ctx);pointerInScope=true;return true;},avatarPresented:frame=>pointerInScope&&shared.uiPort.avatarPresented(frame)});
+ return {initialize:shared.initialize,advance:shared.advance,pointer,captureBefore:shared.captureBefore,hit,activate,snapshot,wantsFrame,uiPort};
+}
+function kitchenRoom({map,assets,slotKeys}){
+ const actor=createKitchenActors(map.kitchenActors),tokens=spriteTokens(assets.textureSizes),g=createSpriteRecorder(tokens);
+ let frame=null,last=-1,events=0,lastTarget=null,lastActionAt=null;
+ function hit(route,p,ctx){return route==="kitchen"&&inKitchen(p.point)?actor.hit(...p.point,ctx.clock.t,ctx.clock.reduced):null;}
+ function activate(route,target,p,ctx){if(target!==hit(route,p,ctx))return false;const ok=actor.action(...p.point,ctx.clock.t,ctx.clock.reduced);if(ok){events++;lastTarget=target;lastActionAt=ctx.clock.t;}return ok;}
+ function advance(ctx){const c=ctx.clock;yes(c.revision>last,"Duplicate kitchen actor revision");last=c.revision;frame=actor.update(c.t,c.reduced);}
+ function snapshot(){
+  const slots={};for(const k of slotKeys.kitchen){const id=k.slice(7);yes(KITCHEN.includes(id),"Foreign kitchen effect");paintKitchenActor(g,tokens,map.kitchenActors,id,frame,map.boxes[id]);slots[k]=row(g.finish(),"authored closed fridge baked into original plate");}
+  return {slots,state:{kitchen:structuredClone(frame),events,lastTarget,lastActionAt}};
  }
- return {pointer,hit,activate,initialize:advance,advance,snapshot,wantsFrame:frame=>!frame.reduced};
+ return {initialize:advance,advance,snapshot,hit,activate,wantsFrame:frame=>!frame.reduced};
 }
 function exteriorOrrery({map,assets,slotKeys}){
  const tokens=spriteTokens(assets.textureSizes),g=createSpriteRecorder(tokens),ore=createOrreryController(),orreryMask=mask(assets,"orreryHit"),scopeMask=mask(assets,"scopeHit");
@@ -154,12 +146,14 @@ function exteriorOrrery({map,assets,slotKeys}){
  }
  return {initialize:advance,advance,snapshot,hit,activate,wantsFrame:frame=>!frame.reduced};
 }
-export function createMultiRegionAssembly(map,{observe=null}={}){
+export function createMultiRegionAssembly(map,{observe=null,includeUi=false}={}){
  const owner=(id,make)=>freeze({create(setup){const r=make(setup);return observe?{...r,snapshot(ctx){const s=r.snapshot(ctx);observe(id,structuredClone(s),ctx.clock);return s;}}:r;}});
- const full=createNativeScenePlan(map),include=s=>s.kind==="plate"||s.id==="sky"||(s.kind==="effect"?own(effects,s.id):own(hooks,s.id));
+ const mailEffects=includeUi?Object.fromEntries(MAIL_IDS.map(id=>[id,binding("mailbox-ui",id,["sprite","sprite-parent-clip"],{mailbox:3,"mail-door":1,"mail-flag":4,"mail-letter":6}[id])])):{};
+ const selectedEffects=freeze({...effects,...mailEffects}),selectedRoutes=freeze({...routes,...(includeUi?{mailbox:freeze({owner:"mailbox-ui",assetKeys:freeze(NATIVE_ROUTE_ASSETS.mailbox.slice())})}:{})});
+ const full=createNativeScenePlan(map),include=s=>s.kind==="plate"||s.id==="sky"||(s.kind==="effect"?own(selectedEffects,s.id):own(hooks,s.id));
  const selected=full.filter(include),excluded=full.filter(s=>!include(s));
- const inputKeys=[...new Set(["worldMap","sky",...NATIVE_PLATES,...Object.values(effects).flatMap(b=>b.assetKeys),...Object.values(hooks).flatMap(b=>b.assetKeys),...Object.values(routes).flatMap(b=>b.assetKeys)])];
- const fixture=freeze({id:"c75-kitchen-orrery-assembly",effects:MULTI_EFFECTS,hooks:MULTI_HOOKS,routes:MULTI_ROUTES,inputKeys:freeze(inputKeys),slotKeys:freeze(selected.map(s=>s.key)),excludedSlotKeys:freeze(excluded.map(s=>s.key)),compile:compileScopedNativeScene});
+ const inputKeys=[...new Set(["worldMap","sky",...NATIVE_PLATES,...Object.values(selectedEffects).flatMap(b=>b.assetKeys),...Object.values(hooks).flatMap(b=>b.assetKeys),...Object.values(selectedRoutes).flatMap(b=>b.assetKeys)])];
+ const fixture=freeze({id:includeUi?"c75-kitchen-observatory-desk-mail-ui-assembly":"c75-kitchen-observatory-desk-assembly",effects:freeze(Object.keys(selectedEffects)),hooks:MULTI_HOOKS,routes:freeze(Object.keys(selectedRoutes)),inputKeys:freeze(inputKeys),slotKeys:freeze(selected.map(s=>s.key)),excludedSlotKeys:freeze(excluded.map(s=>s.key)),compile:compileScopedNativeScene});
  yes(selected.length+excluded.length===full.length&&excluded.length>0,"Missing explicit scope exclusion");
- return freeze({fixture,owners:freeze({"player-kitchen":owner("player-kitchen",playerKitchen),"exterior-orrery":owner("exterior-orrery",exteriorOrrery)}),effects,hooks,routes,pointerOwner:"player-kitchen",capabilities:MULTI_CAPS,maxCommands:640});
+ return freeze({fixture,owners:freeze({"player-room":owner("player-room",setup=>scopedPlayer(setup,{includeUi})),"kitchen":owner("kitchen",kitchenRoom),"exterior-orrery":owner("exterior-orrery",exteriorOrrery),...(includeUi?{"mailbox-ui":owner("mailbox-ui",createNativeMailboxUiRoom)}:{})}),effects:selectedEffects,hooks,routes:selectedRoutes,pointerOwner:"player-room",capabilities:MULTI_CAPS,maxCommands:640});
 }
