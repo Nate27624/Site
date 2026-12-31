@@ -122,13 +122,13 @@ export function createNativeWorldRuntime(options){
   if(e.type==="pointermove"){pointer.pointer(e,p,ctx);if(candidate&&!matches(candidate.hit,hit(p,ctx)))candidate=null;return;}
   if(e.type==="pointerdown"){
    candidate=null;const before=frame;pointer.pointer(e,p,ctx);const h=hit(p,ctx);
-   if(h)candidate={hit:h,pointerId:e.pointerId,before,up:false};return;
+   if(h)candidate={hit:h,pointerId:e.pointerId,pointerType:e.pointerType,before,up:false};return;
   }
   if(e.type==="pointerup"){
-   if(candidate&&candidate.pointerId===e.pointerId&&matches(candidate.hit,hit(p,ctx)))candidate.up=true;else candidate=null;return;
+   if(candidate&&candidate.pointerId===e.pointerId&&candidate.pointerType===e.pointerType&&matches(candidate.hit,hit(p,ctx)))candidate.up=true;else candidate=null;return;
   }
   if(e.type==="click"){
-   const arm=candidate;candidate=null;if(!arm?.up||e.pointerId!==null&&e.pointerId!==arm.pointerId||!matches(arm.hit,hit(p,ctx)))return;
+   const arm=candidate;candidate=null;if(!arm?.up||e.pointerId!==arm.pointerId||e.pointerType!==arm.pointerType||!matches(arm.hit,hit(p,ctx)))return;
    const acted=roomInstances[arm.hit.owner].activate(arm.hit.id,arm.hit.target,p,freeze({...ctx,before:arm.before}));
    require(typeof acted==="boolean","Source activation must report accepted state");if(acted)hitActions++;
   }
@@ -242,11 +242,16 @@ export function createNativeWorldRuntime(options){
  }
  function handlePointer(e){
   if(status!=="ready"||hidden()||disposed)return false;
-  const type=e?.type;if(!["pointermove","pointerdown","pointerup","pointercancel","pointerleave","click"].includes(type)||e.isTrusted!==true||e.isPrimary===false){rejectedInput++;return false;}
+  const type=e?.type;if(!["pointermove","pointerdown","pointerup","pointercancel","pointerleave","click"].includes(type)||e.isTrusted!==true||(type!=="click"&&e.isPrimary===false)){rejectedInput++;return false;}
   if(["pointerdown","pointerup","click"].includes(type)&&e.button!==0){rejectedInput++;return false;}
   if(["pointerdown","pointerup"].includes(type)&&e.isPrimary!==true){rejectedInput++;return false;}
   const pointerId=Number.isSafeInteger(e.pointerId)?e.pointerId:null;
-  if(["pointerdown","pointerup"].includes(type)&&pointerId===null){rejectedInput++;return false;}
+  // Chrome 159 emits trusted physical click with isPrimary=false (observed
+  // on mouse pointerId 1), even after primary down/up. Click authority is
+  // the matching already-accepted primary transaction, not click.isPrimary.
+  // Require its real native pointer identity; keyboard/synthetic/mismatched
+  // completions cannot borrow a different pointer or owner.
+  if(["pointerdown","pointerup","click"].includes(type)&&(pointerId===null||typeof e.pointerType!=="string"||!e.pointerType)){rejectedInput++;return false;}
   const cancelLike=type==="pointercancel"||type==="pointerleave";
   if(!cancelLike&&(!Number.isFinite(e.clientX)||!Number.isFinite(e.clientY))){rejectedInput++;return false;}
   const item=freeze({type,pointerId,clientX:e.clientX??0,clientY:e.clientY??0,pointerType:e.pointerType??"mouse"});

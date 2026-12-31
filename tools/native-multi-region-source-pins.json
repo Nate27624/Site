@@ -24,7 +24,7 @@
     "labs/world/native-multi-region.js": "a0e2cebc25f5bf2d72cf5bf47672870f8e91ac25",
     "labs/world/native-scene-order.js": "4457a865f84372152c0cf8390866c9372aee5df1",
     "labs/world/native-world-contract.js": "1fbeaa0f8e84274b2829305396abf22e204c372b",
-    "labs/world/native-world-runtime.js": "c22a82a727c4032a8c46ef29bb085ad0d928fcd8",
+    "labs/world/native-world-runtime.js": "5b0a34f6e731d9f49a9f46ee4c24e5aff085b4c0",
     "labs/world/orrery-atlas.js": "199964a1ea3ddd0f59c12c44a06e7060103593a0",
     "labs/world/painter-slots.js": "e5547e617d4dbb8d65821251a834addc98c7b00f",
     "labs/world/player-atlas.js": "392a311d66b33399f0b8e9ae18e06c517c2181f5",
@@ -63,7 +63,8 @@
     "package-lock.json": "01c91d4e7dcfcb5897fced4ef35205cc8eaee6e7",
     "package.json": "11c2de6efcbdd917a8d765c07699c3f085b9ec2f",
     "requirements-dev.txt": "a361fc3e1d9f456cab5fbc1336d0b11e5378091f",
-    "tests/native-multi-region.mjs": "426c2491605b86df1b873d3e13692270e8359205",
+    "tests/native-multi-region.mjs": "43e9559cf00ffa069b8d38d78e2055dff61c5e77",
+    "tests/native-world-runtime.mjs": "16b1020cba5171ea861bd95a01995cac7be3a547",
     "tools/world/materialize-frozen-art.py": "fe7f8c270a6aa7b1eff02da5a6d73d7b23a250e5",
     "tools/world_native_multi_region_correctness.py": "eee6bf794c4baf02140502237bf2064c78bebdd7"
   }

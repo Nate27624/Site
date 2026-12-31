@@ -40,7 +40,7 @@ const config={...assembly,doc,registryFactory:()=>({async load(req){loads++;asse
  debugTrace:true,onError:e=>errors.push(String(e))};
 const rt=createNativeWorldRuntime(config),turn=()=>new Promise(r=>setImmediate(r));
 function tick(delta=17){assert.equal(pending.size,1);time+=delta;const [id,fn]=pending.entries().next().value;pending.delete(id);fn(time);assert.equal(errors.length,0,errors.join(";"));}
-function evt(type,p){return {type,clientX:p[0],clientY:p[1],isTrusted:true,isPrimary:true,button:0,pointerId:1,pointerType:"mouse"};}
+function evt(type,p){return {type,clientX:p[0],clientY:p[1],isTrusted:true,isPrimary:type!=="click",button:0,pointerId:1,pointerType:"mouse"};}
 function click(p){for(const type of ["pointermove","pointerdown","pointerup","click"])assert.ok(rt.handlePointer(evt(type,p)));tick();}
 function kitchenState(){return clocked.get("player-kitchen");}
 function exteriorState(){return clocked.get("exterior-orrery");}

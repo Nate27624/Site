@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -31,13 +31,15 @@ jobs:
           parent="78cb399f973b9b276a76cbe9a8eedb6a003dd97e"
           correction="2106b7d34ac7580d4c951c5e3fed2836eb578bcc"
           diagnostic="7b75b2e141eaa49a15bf7c153334080ac5e1886b"
-          assert git("rev-parse","HEAD^")==diagnostic and git("rev-parse",diagnostic+"^")==correction and git("rev-parse",correction+"^")==parent and git("rev-parse",parent+"^{tree}")=="f3bcef1eb169234e386c70e9456fc7155e06041f"
-          assert set(git("diff","--name-only",diagnostic,"HEAD").splitlines())=={"tools/stage_native_multi_region.py",".github/workflows/native-multi-region-browser.yml","tools/native-multi-region-source-pins.json","tools/world_native_multi_region_correctness.py"}
-          pins={"labs/world/native-scene-order.js":"4457a865f84372152c0cf8390866c9372aee5df1","labs/world/kitchen-actors.js":"baa102e50f53d1d2258d38931793fd8e96f588d2","labs/world/native-multi-region.js":"a0e2cebc25f5bf2d72cf5bf47672870f8e91ac25","tests/native-multi-region.mjs":"426c2491605b86df1b873d3e13692270e8359205","labs/world/native-multi-region-entry.js":"06dc381aac1accf7c3e3e7b4a6c0c5e9ca37769b","labs/world/native-multi-region.html":"9651e32486eaa8267de6e1bfaeb5d8f16e4d3129","tools/world_native_multi_region_correctness.py":"eee6bf794c4baf02140502237bf2064c78bebdd7","tools/stage_native_multi_region.py":"b982a7600623e2caba60cdd9cdd74b02fd11d422","tools/native-multi-region-source-pins.json":"d0cb52514ba339c8245ba3b5e40177a72eecd614"}
+          input_parent="eef7ffd97c96cef7ecc0477106cf8369afd9e878"
+          assert git("rev-parse","HEAD^")==input_parent and git("rev-parse",input_parent+"^{tree}")=="994009597e2c77cde33189ee66530d93dfa116e8" and git("rev-parse",input_parent+"^")==diagnostic and git("rev-parse",diagnostic+"^")==correction and git("rev-parse",correction+"^")==parent and git("rev-parse",parent+"^{tree}")=="f3bcef1eb169234e386c70e9456fc7155e06041f"
+          assert set(git("diff","--name-only",input_parent,"HEAD").splitlines())=={"labs/world/native-world-runtime.js","tests/native-world-runtime.mjs","tests/native-multi-region.mjs","tools/stage_native_multi_region.py",".github/workflows/native-multi-region-browser.yml","tools/native-multi-region-source-pins.json"}
+          pins={"labs/world/native-world-runtime.js":"5b0a34f6e731d9f49a9f46ee4c24e5aff085b4c0","tests/native-world-runtime.mjs":"16b1020cba5171ea861bd95a01995cac7be3a547","labs/world/native-scene-order.js":"4457a865f84372152c0cf8390866c9372aee5df1","labs/world/kitchen-actors.js":"baa102e50f53d1d2258d38931793fd8e96f588d2","labs/world/native-multi-region.js":"a0e2cebc25f5bf2d72cf5bf47672870f8e91ac25","tests/native-multi-region.mjs":"43e9559cf00ffa069b8d38d78e2055dff61c5e77","labs/world/native-multi-region-entry.js":"06dc381aac1accf7c3e3e7b4a6c0c5e9ca37769b","labs/world/native-multi-region.html":"9651e32486eaa8267de6e1bfaeb5d8f16e4d3129","tools/world_native_multi_region_correctness.py":"eee6bf794c4baf02140502237bf2064c78bebdd7","tools/stage_native_multi_region.py":"599c94273aecbc7c64691ad2ab33b9ff5e327dad","tools/native-multi-region-source-pins.json":"0ce761bfb23a8d205de0fefc57440f29be2da5bb"}
           assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-multi-region-browser.yml"}
           for path,h in pins.items():assert git("rev-parse","HEAD:"+path)==h,path
           PY
           npm ci --ignore-scripts
+          node tests/native-world-runtime.mjs | tee _multi-source-evidence/input-runtime.txt
           node tests/native-multi-region.mjs | tee _multi-source-evidence/controller.txt
           node labs/world/native-scene-order.test.mjs labs/world/art/frozen-c75/world.json | tee _multi-source-evidence/scene-order.txt
           python -u tools/stage_native_multi_region.py . _multi-stage | tee _multi-source-evidence/stage.txt
@@ -60,7 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
