@@ -69,11 +69,23 @@ export function orderedMixedRuns(commands,plan,meshSpans){
  return runs;
 }
 const attributes=[["iWorldX",4,0],["iWorldY",2,4],["iUv",4,6],["iClamp",4,10],["iLocal",4,14],["iMeta",4,18],["iRamp",2,22],["iShadow",4,24],["iParentX",4,28],["iParentY",2,32]];
-export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null}={}){
+export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null,deferTextureUploads=false}={}){
  const candidate=preflight(canvas,hidden);if(!candidate.ok)return candidate;
  const gl=candidate.gl,tex=[];
  let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,depthProgram=null,stencilProgram=null,targetOwner=null,closed=false,listening=false,plan=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
  let buffer=new Float32Array(sceneInstanceStride*maxCommands);
+ let textureReady=false;const supplied=deferTextureUploads?new Set():null;
+ function putTexture(key,im){
+  if(closed||hidden())throw Error("Hidden or closed before source upload");
+  const loc=plan.locations.get(key);if(!loc||!im||(im.naturalWidth??im.width)!==loc.width||(im.naturalHeight??im.height)!==loc.height)throw Error("Unpinned image dimensions");
+  if(supplied){if(textureReady||supplied.has(key))throw Error("Duplicate or committed native source upload");gl.activeTexture(gl.TEXTURE0);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);}
+  gl.bindTexture(gl.TEXTURE_2D,tex[loc.page]);gl.texSubImage2D(gl.TEXTURE_2D,0,loc.x,loc.y,gl.RGBA,gl.UNSIGNED_BYTE,im);uploads++;uploadedPixels+=loc.width*loc.height;
+  supplied?.add(key);return true;
+ }
+ function finishTextureUpload(){
+  if(closed||hidden()||!supplied||textureReady||supplied.size!==plan.locations.size||uploads!==plan.locations.size||gl.getError()!==gl.NO_ERROR)throw Error("Incomplete native texture transaction");
+  textureReady=true;return true;
+ }
  const dispose=(lose=false)=>{if(closed)return;closed=true;
   if(listening)canvas.removeEventListener("webglcontextlost",lost);
   for(const t of tex)gl.deleteTexture(t);tex.length=0;shapeProgram?.dispose();shapeProgram=null;meshProgram?.dispose();meshProgram=null;depthProgram?.dispose();depthProgram=null;stencilProgram?.dispose();stencilProgram=null;targetOwner?.dispose();targetOwner=null;if(program)gl.deleteProgram(program);if(vao)gl.deleteVertexArray(vao);if(vbo)gl.deleteBuffer(vbo);
@@ -92,11 +104,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,page.width,page.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   }
-  for(const [key,loc] of plan.locations){
-   if(hidden())throw Error("Hidden before source upload");
-   const im=images[key];if(!im||(im.naturalWidth??im.width)!==loc.width||(im.naturalHeight??im.height)!==loc.height)throw Error("Unpinned image dimensions");
-   gl.bindTexture(gl.TEXTURE_2D,tex[loc.page]);gl.texSubImage2D(gl.TEXTURE_2D,0,loc.x,loc.y,gl.RGBA,gl.UNSIGNED_BYTE,im);uploads++;uploadedPixels+=loc.width*loc.height;
-  }
+  if(!deferTextureUploads){for(const key of plan.locations.keys())putTexture(key,images[key]);textureReady=true;}
   program=createSceneProgram(gl);vao=gl.createVertexArray();vbo=gl.createBuffer();
   if(!program||!vao||!vbo)throw Error("GPU geometry allocation");
   gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,buffer.byteLength,gl.DYNAMIC_DRAW);
@@ -248,8 +256,9 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   }catch(e){depthProgram.abort();gl.disable(gl.SCISSOR_TEST);throw e;}
  }
  return {ok:true,renderer:candidate.renderer,capabilities:Object.freeze(["sprite","sprite-parent-clip","shape",...(meshProgram?["mesh"]:[]),...(depthProgram?["avatar-depth"]:[]),...(stencilProgram?stencilProgram.capabilities:[]),...(targetOwner?targetOwner.capabilities:[]),...(shapeProgram.capabilities??[])]),
+  ...(deferTextureUploads?{uploadSource:putTexture,finishTextureUpload}:{}),
   draw(commands,projection,rects){
-   if(closed)return false;if(hidden()){targetOwner?.park();return false;}
+   if(closed||!textureReady)return false;if(hidden()){targetOwner?.park();return false;}
    if(!rects.length||rects.some(([l,t,r,b])=>l<0||t<0||r>canvas.width||b>canvas.height||l>=r||t>=b))throw Error("Invalid disjoint support");
    for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i],b=rects[j];if(a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1])throw Error("Overlapping render strips");}
    const targetGroups=commands.filter(isTarget);
@@ -259,6 +268,6 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    const result=commands.some(c=>c.kind==="avatar-depth")?renderDepth(commands,projection,rects):{count:commands.length,runs:drawMainFlat(commands,projection,rects,true)};
    frames++;lastCommands=result.count;lastRuns=result.runs;lastStrips=rects.length;return true;
   },
-  snapshot:()=>({frames,uploads,uploadedPixels,allocatedPixels:closed?0:plan.pixels,pages:tex.length,calls,geometryBytes,lastCommands,lastRuns,lastStrips,closed,...(maxMeshVertices?{meshCapacity:maxMeshVertices}: {}),...(depthProgram?{depth:depthProgram.snapshot()}: {}),...(targetOwner?{nativeTargets:targetOwner.snapshot()}: {})}),parkTargets:()=>targetOwner?.park(),dispose
+  snapshot:()=>({frames,uploads,uploadedPixels,allocatedPixels:closed?0:plan.pixels,pages:tex.length,calls,geometryBytes,lastCommands,lastRuns,lastStrips,closed,...(deferTextureUploads?{textureReady,transactionUploaded:supplied.size}:{}),...(maxMeshVertices?{meshCapacity:maxMeshVertices}: {}),...(depthProgram?{depth:depthProgram.snapshot()}: {}),...(targetOwner?{nativeTargets:targetOwner.snapshot()}: {})}),parkTargets:()=>targetOwner?.park(),dispose
  };
 }

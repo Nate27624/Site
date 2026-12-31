@@ -29,6 +29,10 @@ const MAP="2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0",MAN
 const qp=new URLSearchParams(location.search),manual=qp.get("fixture")==="1",realUi=qp.get("uiFixture")==="1",diagnostic=manual||realUi,includeUi=!manual,loopback=["127.0.0.1","localhost","::1","[::1]"].includes(location.hostname),soft=diagnostic&&loopback&&qp.get("softwareCorrectness")==="1";
 // Physical normal route only; the oracle/capture fixture is never a profiler.
 const profileEnabled=!diagnostic&&qp.get("profile")==="1",entryBoot=profileEnabled?createNativeEntryBootClock(document):null;
+// Stream is separately opt-in for the strict physical profile path, or the explicit local diagnostic.
+const bootDiagnostic=diagnostic&&loopback&&qp.get("bootDiagnostic")==="1";
+const streamEnabled=(profileEnabled||bootDiagnostic)&&qp.get("decodeStrategy")==="stream";
+const bootMetricsEnabled=profileEnabled||bootDiagnostic;
 let disposeProfileExport=null;
 if((diagnostic&&!loopback)||(manual&&realUi))throw Error("Exclusive diagnostic mode only on loopback");
 const canvas=document.querySelector("canvas"),status=document.querySelector("#status"),scopeText=document.querySelector("#scope"),shots=Object.create(null);
@@ -181,10 +185,10 @@ async function main(){
  const assembly=createMultiRegionAssembly(map,{includeUi,observe:diagnostic?(id,s,c)=>{shots[id]={...s,clock:c};}:null});
  scopeText.textContent=assembly.fixture.effects.join(", ")+"; excluded "+assembly.fixture.excludedSlotKeys.join(", ");
  if(diagnostic)oracle=await buildOracle(map,assembly,manifest);
- runtime=createNativeWorldRuntime({...assembly,registryFactory:o=>createNativeAssetRegistry({...o,stageRoot:stageRoot.href,manifestURL:manifestURL.href,...(includeUi?{mailboxRoot:new URL("test/mail-glyphs/",stageRoot).href}:{})}),
-  backendFactory({images,sizes,map,assets,hidden,onLost}){
+ runtime=createNativeWorldRuntime({...assembly,registryFactory:o=>createNativeAssetRegistry({...o,stageRoot:stageRoot.href,manifestURL:manifestURL.href,...(streamEnabled?{decodeStrategy:"stream"}:{}),...(bootMetricsEnabled?{measureBoot:true}:{}),...(includeUi?{mailboxRoot:new URL("test/mail-glyphs/",stageRoot).href}:{})}),
+  backendFactory({images,sizes,map,assets,hidden,onLost,deferTextureUploads=false}){
    if(diagnostic)targets=makeTargets(map,assets,includeUi);
-   const gpu=createOrderedGpuBackend(canvas,images,sizes,{preflight:()=>identity(),hidden,onLost,maxCommands:assembly.maxCommands,maxPixels:18_000_000,depthData:prepareDepthOcclusion(map.depthOcclusion,assets.bytes("depthBytes"))});backend=gpu;
+   const gpu=createOrderedGpuBackend(canvas,images,sizes,{preflight:()=>identity(),hidden,onLost,maxCommands:assembly.maxCommands,maxPixels:18_000_000,...(deferTextureUploads?{deferTextureUploads:true}:{}),depthData:prepareDepthOcclusion(map.depthOcclusion,assets.bytes("depthBytes"))});backend=gpu;
    if(!gpu.ok)return gpu;
    return {...gpu,draw(commands,projection,rects){const ok=gpu.draw(commands,projection,rects);if(ok&&diagnostic&&captureNext){raw=rawPNG();captureNext=false;if(captureResolve){const resolve=captureResolve;captureResolve=null;queueMicrotask(()=>resolve({raw,reference:oracle(view,shots),evidence:evidence()}));}}return ok;}};
   },
@@ -209,7 +213,7 @@ async function main(){
    return {schema:"realm-native-profile-v2",scope:"Scoped native normal route, JavaScript/CPU successful submissions only; no physical scanout or GPU duration",
     sourceSeal:{worldMapSHA256:MAP,artManifestSHA256:MANIFEST,scope:scopeText.textContent},fullWorld:r.fullWorld,releaseQualified:false,
     device:{userAgent:navigator.userAgent,gpuWitness:witness,devicePixelRatio:devicePixelRatio,visibility:document.visibilityState},
-    entryBoot:entryBoot.snapshot(),profiler:r.profiler,scheduler:r.scheduler,
+    entryBoot:entryBoot.snapshot(),assetRegistry:r.assetRegistry,profiler:r.profiler,scheduler:r.scheduler,
     actions:{hitActions:r.hitActions,rejectedInput:r.rejectedInput,queuedInput:r.queuedInput,revision:r.revision},
     viewport:{cssWidth:v.w,cssHeight:v.h,backingWidth:v.width,backingHeight:v.height,unit:v.unit,projection:v.projection},
     sourceCounters:{frames:b.frames,uploads:b.uploads,uploadedPixels:b.uploadedPixels,allocatedPixels:b.allocatedPixels,pages:b.pages,calls:b.calls,geometryBytes:b.geometryBytes,bootCount:r.bootCount,recoveryCount:r.recoveryCount,nativeTargets:b.nativeTargets??null},

@@ -66,12 +66,15 @@ const defaultDecode=(bytes,path)=>{const type=mime(path);fail(type,"Unsupported 
 // Glyph URLs are relative to the separate supplemental root, never c75.
 export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fetchBytes=async(url,{signal})=>{
  const r=await fetch(url,{signal,credentials:"same-origin",cache:"force-cache",redirect:"error"});fail(r.ok,"Asset HTTP "+r.status);return new Uint8Array(await r.arrayBuffer());
-},decode=defaultDecode,hidden=()=>document.hidden,visibilityTarget=globalThis.document,base=globalThis.location?.href}={}){
+},decode=defaultDecode,hidden=()=>document.hidden,visibilityTarget=globalThis.document,base=globalThis.location?.href,decodeStrategy="eager",measureBoot=false}={}){
+ fail(["eager","stream"].includes(decodeStrategy),"Unknown native decode strategy");
+ const streaming=decodeStrategy==="stream",metrics=streaming||measureBoot?{strategy:decodeStrategy,liveDecodedPixels:0,peakDecodedPixels:0,decodeAwaitMs:0,uploadCallMs:0}:null;
+ const now=()=>performance.now();
  const stage=rootURL(stageRoot,base),manifest=new URL(manifestURL,stage);
  fail(manifest.origin===stage.origin&&!manifest.username&&!manifest.password&&!manifest.search&&!manifest.hash,"Manifest root mismatch");
  const glyphRoot=mailboxRoot?rootURL(mailboxRoot,stage):null;
  if(glyphRoot)fail(glyphRoot.origin===stage.origin,"Supplemental root mismatch");
- let begun=false,closed=false,aborted=false,backend=null,controller=null,visibleListener=null;
+ let begun=false,closed=false,aborted=false,uploading=false,backend=null,controller=null,visibleListener=null;
  let images={},data={},sizes={},counts={verified:0,decoded:0,uploaded:false,manifestHashes:0};
  const decoded=new Map(),verified=new Map();
  function gate(){fail(!closed&&!aborted&&!hidden(),"Native asset activity blocked while hidden or closed");}
@@ -81,7 +84,8 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
   visibilityTarget?.addEventListener("visibilitychange",visibleListener);
  }
  function detach(){if(visibleListener)visibilityTarget?.removeEventListener("visibilitychange",visibleListener);visibleListener=null;controller=null;}
- function closeImages(){for(const im of decoded.values())im.close?.();decoded.clear();images={};}
+ function closeImages(){for(const im of decoded.values())im.close?.();decoded.clear();images={};if(metrics)metrics.liveDecodedPixels=0;}
+ function accountDecoded(im){if(!metrics)return;metrics.liveDecodedPixels+=im.width*im.height;metrics.peakDecodedPixels=Math.max(metrics.peakDecodedPixels,metrics.liveDecodedPixels);}
  function dispose(){if(closed)return;closed=true;controller?.abort();detach();closeImages();verified.clear();data={};sizes={};backend?.dispose?.();backend=null;}
  async function get(url){
   gate();const b=await fetchBytes(url.href,{signal:controller.signal});gate();
@@ -116,35 +120,72 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
     else if(a.kind==="bytes")data[key]=b;
     else {fail(Array.isArray(row.dimensions)&&row.dimensions.length===2,"Unpinned image size "+key);sizes[key]=freeze([...row.dimensions]);}
    }
-   for(const key of plan.inputKeys){
+   if(!streaming)for(const key of plan.inputKeys){
     const a=NATIVE_ASSET_ALIASES[key];if(a.kind!=="texture")continue;
     gate();const url=assetURL(a.supplemental?glyphRoot:stage,a.path).href;
     let im=decoded.get(url);
     if(!im){
-     im=await decode(verified.get(url),a.path);
+     const began=metrics?now():0;im=await decode(verified.get(url),a.path);if(metrics)metrics.decodeAwaitMs+=now()-began;
      // Decode may not be cancellable; discard bitmap if the tab hid while
      // outstanding. No next decode, allocation, or upload can begin.
      try{gate();fail(im&&Number.isInteger(im.width)&&Number.isInteger(im.height)&&im.width===sizes[key][0]&&im.height===sizes[key][1],"Decoded asset size mismatch "+key);}
      catch(e){im?.close?.();throw e;}
-     decoded.set(url,im);counts.decoded++;
+     decoded.set(url,im);counts.decoded++;accountDecoded(im);
     }
     images[key]=im;
    }
-   verified.clear();gate();
+   if(!streaming)verified.clear();gate();
    // Byte masks are read-only by provider contract, not defensive per-frame copies.
    const lookup=(key,kind)=>{fail(plan.inputKeys.includes(key)&&NATIVE_ASSET_ALIASES[key].kind===kind,"Undeclared or wrong type native input "+key);gate();return data[key];};
    // Packed GPU backend's own hidden() guard runs before each texture allocation
    // and upload; factory is synchronous so there is no unchecked async stage.
+   function verifyBackend(value){
+    fail(value&&typeof value.then!=="function"&&value.ok===true&&typeof value.dispose==="function","GPU upload/preflight failed: "+(value?.reason??"invalid backend"));
+    fail(Array.isArray(value.capabilities)&&options.capabilities.every(c=>value.capabilities.includes(c)),"Actual GPU capability mismatch");
+   }
    function upload(factory){
     try{
-     gate();fail(!counts.uploaded&&typeof factory==="function","Native textures already uploaded");
-     backend=factory({images:freeze({...images}),sizes:freeze({...sizes}),hidden:()=>closed||aborted||hidden()});
-     fail(backend&&typeof backend.then!=="function"&&backend.ok===true&&typeof backend.dispose==="function","GPU upload/preflight failed: "+(backend?.reason??"invalid backend"));
-     fail(Array.isArray(backend.capabilities)&&options.capabilities.every(c=>backend.capabilities.includes(c)),"Actual GPU capability mismatch");
+     gate();fail(!streaming&&!uploading&&!counts.uploaded&&typeof factory==="function","Native textures already uploaded or streaming required");uploading=true;
+     const began=metrics?now():0;backend=factory({images:freeze({...images}),sizes:freeze({...sizes}),hidden:()=>closed||aborted||hidden()});if(metrics)metrics.uploadCallMs+=now()-began;
+     verifyBackend(backend);
      gate();counts.uploaded=true;closeImages();detach();return backend;
     }catch(e){dispose();throw e;}
    }
-   return freeze({plan,textureSizes:freeze({...sizes}),json:key=>lookup(key,"json"),bytes:key=>lookup(key,"bytes"),glyphManifest:key=>lookup(key,"glyph-manifest"),upload,dispose,snapshot:()=>freeze({...counts,closed,fullWorld:plan.fullWorld,releaseQualified:false})});
+   async function uploadStreaming(factory){
+    // All selected compressed bytes were verified above. Decoder is never
+    // invoked and no GPU owner exists before that prerequisite succeeds.
+    try{
+     gate();fail(streaming&&!uploading&&!counts.uploaded&&typeof factory==="function","Native streaming upload unavailable or already started");uploading=true;
+     const groups=new Map();
+     for(const key of plan.inputKeys){
+      const a=NATIVE_ASSET_ALIASES[key];if(a.kind!=="texture")continue;
+      const url=assetURL(a.supplemental?glyphRoot:stage,a.path).href;
+      if(!groups.has(url))groups.set(url,{path:a.path,keys:[]});groups.get(url).keys.push(key);
+      fail(verified.has(url),"Missing previously verified native source "+key);
+     }
+     const began=now();backend=factory({images:freeze({}),sizes:freeze({...sizes}),hidden:()=>closed||aborted||hidden(),deferTextureUploads:true});metrics.uploadCallMs+=now()-began;
+     verifyBackend(backend);
+     fail(typeof backend.uploadSource==="function"&&typeof backend.finishTextureUpload==="function","Native backend lacks transactional texture upload");
+     for(const [url,row] of groups){
+      gate();let im=null,accounted=false;
+      const began=now();
+      try{
+       im=await decode(verified.get(url),row.path);metrics.decodeAwaitMs+=now()-began;
+       gate();fail(im&&Number.isInteger(im.width)&&Number.isInteger(im.height)&&row.keys.every(k=>im.width===sizes[k][0]&&im.height===sizes[k][1]),"Decoded asset size mismatch "+row.keys[0]);
+       counts.decoded++;accountDecoded(im);accounted=true;
+       for(const key of row.keys){
+        gate();const t=now();fail(backend.uploadSource(key,im)===true,"Native streaming texture upload rejected "+key);metrics.uploadCallMs+=now()-t;
+       }
+      }finally{
+       im?.close?.();if(accounted)metrics.liveDecodedPixels=0;
+      }
+      verified.delete(url);
+     }
+     gate();const t=now();fail(backend.finishTextureUpload()===true,"Incomplete native texture commit");metrics.uploadCallMs+=now()-t;
+     gate();counts.uploaded=true;verified.clear();detach();return backend;
+    }catch(e){dispose();throw e;}
+   }
+   return freeze({plan,textureSizes:freeze({...sizes}),json:key=>lookup(key,"json"),bytes:key=>lookup(key,"bytes"),glyphManifest:key=>lookup(key,"glyph-manifest"),upload,...(streaming?{uploadStreaming}:{}),dispose,snapshot:()=>freeze({...counts,closed,fullWorld:plan.fullWorld,releaseQualified:false,...(metrics?{bootMetrics:freeze({...metrics})}:{})})});
   }catch(e){dispose();throw e;}
  }
  // Explicit audit-only entry; all 83 destinations are byte verified, no image

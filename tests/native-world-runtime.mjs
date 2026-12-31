@@ -16,10 +16,10 @@ const turn=()=>new Promise(r=>setImmediate(r));
 async function waitFor(f){for(let i=0;i<50;i++){if(f())return;await turn();}assert.ok(f(),"Async state did not settle");}
 let passes=0;
 async function test(name,fn){await fn();passes++;console.log("PASS",name);}
-function harness({hidden=false,active=true,failAdvance=false,failDraw=false,delayBoot=false,badScope=false,badSnapshot=false,capturePointer=false}={}){
+function harness({hidden=false,active=true,failAdvance=false,failDraw=false,delayBoot=false,streamUpload=false,delayUpload=false,withUI=false,badScope=false,badSnapshot=false,capturePointer=false}={}){
  class Doc extends EventTarget{hidden=hidden;set(h){this.hidden=h;this.dispatchEvent(new Event("visibilitychange"));}}
- const doc=new Doc(),pending=new Map(),callbacks=[],events=[],advances=[],snapshots=[],draws=[],errors=[],lostHandlers=[];let serial=0,time=0,loads=0,uploads=0,disposes=0,targetParks=0,created=0,armed=true,resolveBoot;
- const stats=()=>({loads,uploads,disposes,targetParks,created,events,advances,snapshots,draws,errors});
+ const doc=new Doc(),pending=new Map(),callbacks=[],events=[],advances=[],snapshots=[],draws=[],errors=[],lostHandlers=[];let serial=0,time=0,loads=0,uploads=0,disposes=0,targetParks=0,created=0,armed=true,resolveBoot,resolveUpload,committedUploads=0,uiMounts=0,uiDisposes=0,uiParks=0,uiSubmits=0;
+ const stats=()=>({loads,uploads,disposes,targetParks,created,committedUploads,uiMounts,uiDisposes,uiParks,uiSubmits,events,advances,snapshots,draws,errors});
  function makeRoom(id,{slotKeys}){
   created++;let state=0,livePoint=null;
   return {
@@ -40,7 +40,8 @@ function harness({hidden=false,active=true,failAdvance=false,failDraw=false,dela
     if(delayBoot&&loads===1)await new Promise(r=>{resolveBoot=r;});
     if(closed)throw Error("test registry closed");
     const handle={plan:{fullWorld:false},json:key=>{assert.equal(key,"worldMap");return map;},textureSizes:{"sky":[1344,756],"base-consolidated-0":[1997,1240]},
-     upload(factory){uploads++;currentBackend=factory({images:{},sizes:handle.textureSizes,hidden:()=>doc.hidden});return currentBackend;}
+     upload(factory){assert.equal(streamUpload,false);uploads++;currentBackend=factory({images:{},sizes:handle.textureSizes,hidden:()=>doc.hidden});committedUploads++;return currentBackend;},
+     ...(streamUpload?{async uploadStreaming(factory){uploads++;currentBackend=factory({images:{},sizes:handle.textureSizes,hidden:()=>doc.hidden,deferTextureUploads:true});if(delayUpload&&uploads===1)await new Promise(r=>{resolveUpload=r;});if(closed)throw Error("test streaming registry closed");committedUploads++;return currentBackend;}}:{})
     };return handle;
    },
    dispose(){if(closed)return;closed=true;disposes++;currentBackend?.dispose?.();}
@@ -61,13 +62,14 @@ function harness({hidden=false,active=true,failAdvance=false,failDraw=false,dela
   doc,registryFactory,backendFactory({onLost,hidden}){lostHandlers.push(onLost);return {draw(cmds){assert.equal(hidden(),false);if(failDraw)return false;draws.push(cmds.map(c=>({...c})));return true;},parkTargets(){assert.equal(hidden(),true);targetParks++;},dispose(){}};},
   request(fn){const id=++serial;pending.set(id,fn);callbacks.push(fn);return id;},cancel:id=>pending.delete(id),
   now:()=>time,wallNow:()=>1700000000000+time,readView:()=>({skyScale:1,projection:[1,1,0,0],rects:[[0,0,200,150]]}),
+  ...(withUI?{uiFactory(){assert.ok(committedUploads>0,"UI cannot mount on incomplete texture owner");uiMounts++;return {blocked:()=>false,state:()=>({}),hitMailbox:()=>null,activateMailbox:()=>false,needsFrame:()=>false,flush(){},notePointer(){},resize(){},afterSubmit(){uiSubmits++;},park(){uiParks++;},dispose(){uiDisposes++;}};}}:{}),
   projectPointer:e=>({point:[e.clientX,e.clientY],unit:1}),profile:true,debugTrace:true,onError:e=>errors.push(String(e))
  };
  const runtime=createNativeWorldRuntime(config);
  const tick=(ts)=>{assert.equal(pending.size,1);time=ts;const [id,fn]=pending.entries().next().value;pending.delete(id);fn(ts);};
  async function begin(){const ready=runtime.start();await waitFor(()=>runtime.snapshot().status==="first-frame"||runtime.snapshot().status==="failed");return {ready};}
  async function first(){const {ready}=await begin();tick(time);await ready;return runtime.snapshot();}
- return {runtime,config,doc,pending,callbacks,stats,tick,begin,first,resolveBoot:()=>resolveBoot?.(),lost:i=>lostHandlers[i??lostHandlers.length-1](),setActive:v=>{active=v;}};
+ return {runtime,config,doc,pending,callbacks,stats,tick,begin,first,resolveBoot:()=>resolveBoot?.(),resolveUpload:()=>resolveUpload?.(),lost:i=>lostHandlers[i??lostHandlers.length-1](),setActive:v=>{active=v;}};
 }
 await test("full missing registrations fail before any boot or asset I/O",async()=>{
  const h=harness();const cfg={...h.config,fixture:null};assert.throws(()=>validateNativeWorldAssembly(cfg),/Missing\/unexpected native effect/);assert.equal(h.stats().loads,0);h.runtime.dispose();
@@ -102,6 +104,29 @@ await test("hidden during asynchronous boot tears down and starts fresh only vis
  const h=harness({delayBoot:true}),ready=h.runtime.start();await waitFor(()=>h.stats().loads===1);
  h.doc.set(true);assert.equal(h.stats().disposes,1);assert.equal(h.stats().targetParks,0);h.resolveBoot();await waitFor(()=>h.runtime.snapshot().status==="waiting-visible");assert.equal(h.stats().created,0);assert.equal(h.stats().uploads,0);
  h.doc.set(false);await waitFor(()=>h.runtime.snapshot().status==="first-frame");h.tick(0);await ready;assert.equal(h.stats().loads,2);assert.equal(h.stats().created,2);h.runtime.dispose();
+});
+await test("streaming without UI blocks all draws until complete; real hidden restart then warm return",async()=>{
+ const h=harness({streamUpload:true,delayUpload:true}),ready=h.runtime.start();await waitFor(()=>h.stats().uploads===1);
+ assert.equal(h.runtime.snapshot().status,"booting");assert.equal(h.pending.size,0);assert.equal(h.stats().draws.length,0);assert.equal(h.stats().committedUploads,0);
+ h.doc.set(true);assert.equal(h.stats().disposes,1);h.resolveUpload();await waitFor(()=>h.runtime.snapshot().status==="waiting-visible");assert.equal(h.stats().draws.length,0);
+ h.doc.set(false);await waitFor(()=>h.runtime.snapshot().status==="first-frame");h.tick(0);await ready;
+ assert.equal(h.stats().uploads,2);assert.equal(h.stats().loads,2);assert.equal(h.stats().committedUploads,1);assert.equal(h.stats().draws.length,1);
+ h.doc.set(true);h.doc.set(false);h.tick(1000);assert.equal(h.stats().uploads,2);assert.equal(h.stats().loads,2);h.runtime.dispose();
+});
+await test("streaming and UI mount only after complete upload; hidden abort no UI; warm keeps one island",async()=>{
+ const h=harness({streamUpload:true,delayUpload:true,withUI:true}),ready=h.runtime.start();await waitFor(()=>h.stats().uploads===1);
+ assert.equal(h.runtime.snapshot().status,"booting");assert.equal(h.stats().uiMounts,0);assert.equal(h.stats().uiSubmits,0);assert.equal(h.pending.size,0);
+ h.doc.set(true);h.resolveUpload();await waitFor(()=>h.runtime.snapshot().status==="waiting-visible");assert.equal(h.stats().uiMounts,0);
+ h.doc.set(false);await waitFor(()=>h.runtime.snapshot().status==="first-frame");assert.equal(h.stats().uiMounts,1);h.tick(0);await ready;
+ assert.equal(h.stats().uiSubmits,1);assert.equal(h.stats().uploads,2);assert.equal(h.stats().committedUploads,1);
+ h.doc.set(true);assert.equal(h.stats().uiParks,1);h.doc.set(false);h.tick(1000);assert.equal(h.stats().uiMounts,1);assert.equal(h.stats().uiSubmits,2);assert.equal(h.stats().uploads,2);h.runtime.dispose();assert.equal(h.stats().uiDisposes,1);
+});
+await test("streaming with UI trusted context restore keeps room and UI identity",async()=>{
+ const h=harness({streamUpload:true,withUI:true});await h.first();h.tick(17);const revision=h.runtime.snapshot().revision,last=h.stats().draws.at(-1);
+ h.lost();assert.equal(h.runtime.snapshot().status,"context-lost");assert.equal(h.stats().uiParks,1);assert.equal(h.stats().uiMounts,1);
+ assert.equal(h.runtime.restoreContext({type:"webglcontextrestored",isTrusted:true}),true);
+ await waitFor(()=>h.runtime.snapshot().status==="first-frame");h.tick(2000);
+ assert.equal(h.runtime.snapshot().status,"ready");assert.equal(h.runtime.snapshot().revision,revision);assert.equal(h.stats().uploads,2);assert.equal(h.stats().committedUploads,2);assert.equal(h.stats().created,2);assert.equal(h.stats().uiMounts,1);assert.deepEqual(h.stats().draws.at(-1),last);h.runtime.dispose();assert.equal(h.stats().uiDisposes,1);
 });
 await test("actual context loss is distinct: fresh registry after trusted restore, same room frame",async()=>{
  const h=harness();await h.first();h.tick(17);const revision=h.runtime.snapshot().revision,last=h.stats().draws.at(-1);
