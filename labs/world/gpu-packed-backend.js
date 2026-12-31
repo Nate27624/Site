@@ -105,8 +105,8 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   shapeProgram=shapeFactory(gl,maxCommands);
   if(!Number.isSafeInteger(maxMeshVertices)||maxMeshVertices<0)throw Error("Invalid mesh budget");
   if(maxMeshVertices)meshProgram=createTexturedMeshProgram(gl,maxMeshVertices);
+  if(enableStencilScopes){if(gl.getParameter(gl.STENCIL_BITS)<7)throw Error("HOLD main framebuffer lacks stencil attachment");stencilProgram=createNativeStencilScopes(gl);}
   if(depthData)depthProgram=createGpuDepthGroups(gl,depthData,{hidden});
-  if(enableStencilScopes)stencilProgram=createNativeStencilScopes(gl);
   if(gl.getError()!==gl.NO_ERROR)throw Error("GPU initialization failed");
   canvas.addEventListener("webglcontextlost",lost);listening=true;
  }catch(e){dispose(true);return {ok:false,reason:String(e),renderer:candidate.renderer};}

@@ -26,8 +26,8 @@ export function drawScopedCommands(commands,{gl,scopes,width,height,projection,r
  const applyRect=()=>{gl.viewport(0,0,width,height);gl.enable(gl.SCISSOR_TEST);gl.scissor(l,height-b,r-l,b-t)};
  let pending=[],runs=0,stencilCalls=0;
  const flush=()=>{if(pending.length){applyRect();runs+=drawFlat(pending)??0;pending=[]}};
- applyRect();scopes.begin(width,height,projection);
- try{
+ let begun=false;
+ try{applyRect();scopes.begin(width,height,projection);begun=true;
   for(const c of commands){
    if(c.kind==='clip-push'){flush();applyRect();scopes.push(c.scope);stencilCalls++}
    else if(c.kind==='clip-pop'){flush();applyRect();scopes.pop()}
@@ -35,7 +35,7 @@ export function drawScopedCommands(commands,{gl,scopes,width,height,projection,r
    else pending.push(c);
   }
   flush();
- }finally{applyRect();scopes.end();gl.disable(gl.SCISSOR_TEST)}
+ }finally{if(begun){applyRect();scopes.end()}gl.disable(gl.SCISSOR_TEST)}
  return {runs:runs+stencilCalls,stencilCalls};
 }
 // Compile original native stroke-group source descriptor to a union command.
