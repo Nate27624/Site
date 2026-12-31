@@ -1,0 +1,45 @@
+name: Native original Daily Dive actual DOM fixture
+on:
+  push:
+    branches: [performance/native-daily-dive-browser-dec31]
+    paths:
+      - '.github/workflows/native-daily-dive-fixture.yml'
+      - 'labs/world/native-daily-dive.js'
+      - 'labs/world/native-ui-bridge.js'
+      - 'src/ui/daily-deep-dive.js'
+      - 'labs/world/daily-dive-fixture-entry.js'
+      - 'labs/world/daily-dive-native-fixture.html'
+      - 'tools/test-native-daily-dive-fixture.py'
+      - 'tools/stage-native-daily-dive-fixture.py'
+      - 'tools/native-daily-dive-source.mjs'
+permissions:
+  contents: read
+jobs:
+  daily-dive-correctness:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: python -m pip install playwright==1.62.0
+      - run: python -m playwright install chromium
+      - run: node tools/native-daily-dive-source.mjs .
+      - run: python tools/stage-native-daily-dive-fixture.py --repo . --out daily-stage
+      - run: python tools/test-native-daily-dive-fixture.py --root daily-stage --out daily-evidence --correctness-only
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-daily-dive-browser-evidence
+          path: |
+            daily-stage/*.json
+            daily-stage/*.sha256
+            daily-evidence/
+          if-no-files-found: error
