@@ -1,0 +1,59 @@
+name: Raw native wheel-edge bounded AA correctness only
+on:
+  push:
+    branches: [performance/native-kitchen-wheel-edge-aa-dec31]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/native-kitchen-wheel-edge-aa-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Guard exact bounded AA candidate only
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import ast,subprocess
+          from pathlib import Path
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="78044fdb78fd7c31cfc732e3292e629230dfd996"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="c19106996ab22d49c8a4f570b8efdbf2615c3306"
+          pins={"labs/world/gpu-native-shapes.js":"3372bbbdcbb74b6bebc9f7f01013273a3eea297a","labs/world/gpu-packed-backend.js":"63c8305a54ff00f09c0d2a4f98a7d6bf99f53b1f","labs/world/raw-native-kitchen-backend.js":"2629a06c2a460ff40bc64ad8324daddd3f67ef07","labs/world/pixi-native-entry-matched.js":"9ee916690e61e23c633cacac36ea5cfc30568a98","tools/native-pixi-kitchen/stage-wheel-edge.py":"1e64b6c5dd44b18bd865b79291c8173c42ae6a84","tools/world_native_raw_kitchen_correctness.py":"027b6402ca15b0641c8f6fde425a9ce08f8c282e"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-kitchen-wheel-edge-aa.yml"}
+          for path,sha in pins.items():assert git("rev-parse","HEAD:"+path)==sha,path
+          ast.parse(Path("tools/native-pixi-kitchen/stage-wheel-edge.py").read_text())
+          ast.parse(Path("tools/world_native_raw_kitchen_correctness.py").read_text())
+          PY
+          npm ci --prefix tools/native-pixi-kitchen --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+      - name: Reproduce comparison candidate preserving 89 frozen paths; then capture actual fixture
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18302380345/zip" > _matched.zip
+          mkdir -p _evidence
+          python -u tools/native-pixi-kitchen/stage-wheel-edge.py _matched.zip _stage
+          cp _stage/provenance.json _evidence/
+          python -u tools/world_native_raw_kitchen_correctness.py _stage/stage _evidence --extended
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-kitchen-wheel-edge-aa-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn

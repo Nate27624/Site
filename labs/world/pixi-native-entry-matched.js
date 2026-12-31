@@ -52,7 +52,7 @@ async function start(){
   witness={backend:"canvas-reference",correctnessOnly:true};
  }else if(rawNative){
   const sizes=Object.fromEntries(Object.entries(KITCHEN_TEXTURES).map(([key,[uri,w,h]])=>[key,[w,h]]));
-  const raw=rawModule.createRawKitchenArm(canvas,images,sizes,{preflight:rawPreflight,width,height,project:projection});
+  const raw=rawModule.createRawKitchenArm(canvas,images,sizes,{preflight:rawPreflight,width,height,project:projection,wheelEdgeAA:fixture&&qs.get("wheelAA")==="1"});
   draw=raw.draw;witness=raw.witness;window.__kitchenRawCounters=raw.snapshot;
  }else{
   const assets=Object.fromEntries(Object.entries(images).map(([k,resource])=>[k,new Pixi.Texture({source:new Pixi.ImageSource({resource,resolution:1,scaleMode:"linear",autoGenerateMipmaps:false})})]));

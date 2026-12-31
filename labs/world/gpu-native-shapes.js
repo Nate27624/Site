@@ -30,6 +30,8 @@ void main(){
  if(vMeta.z>0.)sd=abs(sd)-vMeta.z*.5;
  float aa=max(.0001,fwidth(sd)*.5),coverage=1.-smoothstep(-aa,aa,sd);color=vColor0*coverage;
 }`;
+// Explicit source-only diagnostic variant; default shader remains unchanged.
+const FRAG_WHEEL_EDGE_AA=FRAG.replace(" float aa=max(.0001,fwidth(sd)*.5),coverage=1.-smoothstep(-aa,aa,sd);color=vColor0*coverage;"," float aa=max(.0001,fwidth(sd)*.5),coverage=1.-smoothstep(-aa,aa,sd);\n // Fixed 4x4 pixel-area coverage for tiny source wheel geometry only.\n // vLocal derivative maps one framebuffer pixel into source shape coordinates.\n // A true signed distance is 1-Lipschitz; the sum-of-half-lengths bounds\n // the complete pixel footprint. Existing 1-unit quad apron is guaranteed\n // to cover it only if each projected local coordinate reach <=1.\n vec2 dx=dFdx(vLocal),dy=dFdy(vLocal);\n vec2 localReach=.5*(abs(dx)+abs(dy));\n float reach=.5*(length(dx)+length(dy));\n bool exactDist=vMeta.x<1.5||abs(h.x-h.y)<.00001;\n if(exactDist&&max(localReach.x,localReach.y)<=1.){\n   if(sd<=-reach)coverage=1.;\n   else if(sd>=reach)coverage=0.;\n   else{\n     float covered=0.;\n     for(int j=0;j<4;j++)for(int i=0;i<4;i++){\n       vec2 sp=p+dx*((float(i)+.5)/4.-.5)+dy*((float(j)+.5)/4.-.5);\n       float ds=vMeta.x>1.5?length(sp)-h.x:rectDist(sp,h,min(vMeta.y,min(h.x,h.y)));\n       if(vMeta.z>0.)ds=abs(ds)-vMeta.z*.5;\n       covered+=ds<0.?1.:0.;\n     }\n     coverage=covered/16.;\n   }\n }\n color=vColor0*coverage;");
 export function colorPremultiplied(css,alpha=1){
  if(!Number.isFinite(alpha)||alpha<0||alpha>1)throw Error("Bad primitive alpha");
  let n;
@@ -67,8 +69,8 @@ export function compileShapeCommands(shapes,projection,buffer,edgesBuffer){
  }
  return edgeCount;
 }
-export function createShapeGpuProgram(gl,maxCommands){
- const program=createSceneProgram(gl,VERT,FRAG),vao=gl.createVertexArray(),vbo=gl.createBuffer();
+export function createShapeGpuProgram(gl,maxCommands,{wheelEdgeAA=false}={}){
+ const program=createSceneProgram(gl,VERT,wheelEdgeAA?FRAG_WHEEL_EDGE_AA:FRAG),vao=gl.createVertexArray(),vbo=gl.createBuffer();
  if(!program||!vao||!vbo)throw Error("Shape GPU allocation");
  const data=new Float32Array(SHAPE_STRIDE*maxCommands),edges=new Float32Array(MAX_CLIP_EDGES*4);
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
