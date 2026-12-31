@@ -1,0 +1,56 @@
+name: Native desk source versus actual sprite/depth GPU
+on:
+  push:
+    branches: [performance/native-desk-browser-oracle-dec31]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desk-correctness:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Exact source parent and additive test-only paths
+        shell: pwsh
+        run: |
+          $parent = (git rev-parse HEAD^).Trim()
+          if ($parent -ne 'bae266749e18e065be6d7e9894a6a81af00c84ff') { throw "Unexpected source parent $parent" }
+          $expected = @('.github/workflows/native-desk-browser-oracle.yml','labs/world/native-desk-fixture.html','labs/world/native-desk-fixture.js','tools/world/stage-native-desk-fixture.py','tools/world/world_native_desk_correctness.py') | Sort-Object
+          $actual = @(git diff-tree --no-commit-id --name-only -r HEAD) | Sort-Object
+          if (Compare-Object $expected $actual) { throw "Unexpected source path changes" }
+          git rev-parse HEAD
+          git rev-parse 'HEAD^{tree}'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install exact locked fixture tools
+        shell: pwsh
+        run: |
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+      - name: Existing original source desk-chair checks
+        shell: pwsh
+        run: node tests/native-desk-provider-source.mjs
+      - name: Materialize exact 86-path stage from checkout (no Actions inputs)
+        shell: pwsh
+        run: python tools/world/stage-native-desk-fixture.py . _desk_oracle
+      - name: Actual source Canvas / native WebGL sprite-depth correctness
+        shell: pwsh
+        run: python tools/world/world_native_desk_correctness.py --stage _desk_oracle/stage --stage-manifest _desk_oracle/stage.sha256 --provenance _desk_oracle/provenance.json --out _desk_results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-desk-source-gpu-correctness
+          path: |
+            _desk_oracle/stage.sha256
+            _desk_oracle/provenance.json
+            _desk_results/**
+          if-no-files-found: error
+          retention-days: 1
