@@ -1,0 +1,28 @@
+name: Optional original blossom and lamp source gates
+on:
+  push:
+    branches: ["performance/native-original-ambient-source-dec31"]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Original 48 and optional 51 source tests
+        run: |
+          set -euo pipefail
+          mkdir -p _ambient-source
+          git rev-parse HEAD | tee _ambient-source/source.txt
+          for test in tests/native-original-atlas-coherent-source.mjs tests/native-dense-immutable-atlas-source.mjs tests/native-original-ambient-source.mjs; do
+            node "$test" | tee "_ambient-source/$(basename "$test").txt"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-ambient-source
+          path: _ambient-source/
