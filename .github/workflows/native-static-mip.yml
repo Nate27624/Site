@@ -1,0 +1,81 @@
+name: Exact c75 static source mip diagnostic
+on:
+  push:
+    branches: [performance/native-static-mip-dec31]
+permissions:
+  contents: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-static-mip-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact branch scope, source tests and checkout-only 83-art stage
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _static-mip-source
+          python - <<'PY'
+          import subprocess
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="e813e7542a83a269365bca2822a31238a9da9f4f"
+          assert git("rev-parse","HEAD^")==parent and git("rev-parse",parent+"^{tree}")=="75211e2af8e1e08c47f74ab203799ea50be3ecde"
+          pins={"labs/world/gpu-packed-backend.js":"04989ea9ca4e8b3ba4d142a8591283ffc0192c0f","labs/world/native-static-mip-entry.js":"c2ad82caf75fddec1bf8b1065905e677babac53c","labs/world/native-static-mip.html":"0db4f881ad987dc2bf4a3ecb0da128dbeb870ca8","tools/world_native_static_mip_correctness.py":"81741d2a95ee036cc8a13983ad2d010c05e51925","tests/native-static-mip-source.mjs":"b78e8fdec665c76d3664ae332bbdad0c713b1d96","tools/native-static-mip-source-pins.json":"81e650c04351e52f4da2c4a467b6a86efb49892f","tools/stage_native_static_mip.py":"f43a9173a4e3e107ffcb4d3fc6bbf641fec0bbdf"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-static-mip.yml"}
+          for path,h in pins.items():assert git("rev-parse","HEAD:"+path)==h,path
+          PY
+          npm ci --ignore-scripts
+          node tests/native-static-mip-source.mjs | tee _static-mip-source/source-test.txt
+          python -u tools/stage_native_static_mip.py . _static-mip-stage | tee _static-mip-source/stage.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-static-mip-source-${{ github.run_attempt }}
+          path: _static-mip-source/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-static-mip-stage-${{ github.run_attempt }}
+          path: _static-mip-stage/
+          if-no-files-found: error
+  browser:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/native-static-mip-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-static-mip-stage-${{ github.run_attempt }}
+          path: _static-mip-stage/
+      - name: Actual one-frame desktop and mobile reference, level-0 and dedicated-mip software correctness comparison
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/stage_native_static_mip.py . _static-mip-stage --verify-only
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_static_mip_correctness.py --stage _static-mip-stage/stage --out _static-mip-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-static-mip-evidence-${{ github.run_attempt }}
+          path: _static-mip-evidence/
+          if-no-files-found: warn

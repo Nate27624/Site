@@ -24,6 +24,20 @@ export function planTexturePages(sizes,{maxDim=4096,maxPixels=12_000_000,maxPage
  pages.forEach((page,index)=>{for(const [key,s] of page.slots)locations.set(key,{page:index,x:s.x+GUTTER,y:s.y+GUTTER,width:s.width-GUTTER*2,height:s.height-GUTTER*2});});
  return {pages,locations,pixels:pages.reduce((n,p)=>n+p.area,0),sourcePixels:Object.values(sizes).reduce((n,[w,h])=>n+w*h,0)};
 }
+// Diagnostic only: whole immutable static sources, separate texture objects.
+// No cross-source mip filtering, no atlas gutters to collapse.
+export function planStaticMipPages(sizes,{maxDim=4096,maxPixels=12_000_000}={}){
+ const pages=[],locations=new Map();let pixels=0,sourcePixels=0;
+ for(const [key,size] of Object.entries(sizes)){
+  if(!Array.isArray(size)||size.length!==2||size.some(n=>!Number.isSafeInteger(n)||n<1||n>maxDim))throw Error("Static source dimensions");
+  const [width,height]=size;let levels=0,area=0,w=width,h=height;
+  for(;;){levels++;area+=w*h;if(w===1&&h===1)break;w=Math.max(1,Math.floor(w/2));h=Math.max(1,Math.floor(h/2));}
+  locations.set(key,{page:pages.length,x:0,y:0,width,height});pages.push({width,height,area,levels});
+  pixels+=area;sourcePixels+=width*height;
+ }
+ if(!pages.length||pages.length>10||pixels>maxPixels)throw Error("Static mip residency budget exceeded");
+ return {pages,locations,pixels,sourcePixels};
+}
 export function compilePackedCommands(commands,plan,project,buffer){
  if(sceneInstanceStride!==34||commands.length*sceneInstanceStride>buffer.length)throw Error("Command ABI/capacity");
  const [sx,sy,ox,oy]=project;if(project.some(v=>!Number.isFinite(v))||sx<=0||sy<=0)throw Error("Invalid projection");
@@ -69,7 +83,7 @@ export function orderedMixedRuns(commands,plan,meshSpans){
  return runs;
 }
 const attributes=[["iWorldX",4,0],["iWorldY",2,4],["iUv",4,6],["iClamp",4,10],["iLocal",4,14],["iMeta",4,18],["iRamp",2,22],["iShadow",4,24],["iParentX",4,28],["iParentY",2,32]];
-export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null}={}){
+export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null,diagnosticStaticMip=false}={}){
  const candidate=preflight(canvas,hidden);if(!candidate.ok)return candidate;
  const gl=candidate.gl,tex=[];
  let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,depthProgram=null,stencilProgram=null,targetOwner=null,closed=false,listening=false,plan=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
@@ -83,12 +97,15 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
  let locations;
  try{
   if(hidden())throw Error("Hidden");
-  plan=planTexturePages(sizes,{maxDim:Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),maxPixels});
+  if(diagnosticStaticMip!==false&&diagnosticStaticMip!==true)throw Error("Invalid diagnostic static mip flag");
+  if(diagnosticStaticMip&&(maxMeshVertices||depthData||enableStencilScopes||nativeTargets))throw Error("Static mip diagnostic cannot render complex actors");
+  plan=(diagnosticStaticMip?planStaticMipPages:planTexturePages)(sizes,{maxDim:Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),maxPixels});
   gl.activeTexture(gl.TEXTURE0);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
   for(const page of plan.pages){
    if(hidden())throw Error("Hidden before texture allocation");
    const t=gl.createTexture();if(!t)throw Error("Texture page allocation");tex.push(t);gl.bindTexture(gl.TEXTURE_2D,t);
-   for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,diagnosticStaticMip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
    for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,page.width,page.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   }
@@ -96,6 +113,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    if(hidden())throw Error("Hidden before source upload");
    const im=images[key];if(!im||(im.naturalWidth??im.width)!==loc.width||(im.naturalHeight??im.height)!==loc.height)throw Error("Unpinned image dimensions");
    gl.bindTexture(gl.TEXTURE_2D,tex[loc.page]);gl.texSubImage2D(gl.TEXTURE_2D,0,loc.x,loc.y,gl.RGBA,gl.UNSIGNED_BYTE,im);uploads++;uploadedPixels+=loc.width*loc.height;
+   if(diagnosticStaticMip){if(hidden())throw Error("Hidden before static source mip generation");gl.generateMipmap(gl.TEXTURE_2D);}
   }
   program=createSceneProgram(gl);vao=gl.createVertexArray();vbo=gl.createBuffer();
   if(!program||!vao||!vbo)throw Error("GPU geometry allocation");
@@ -255,6 +273,11 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    const targetGroups=commands.filter(isTarget);
    if(targetGroups.length&&!targetOwner)throw Error("HOLD native target capability unavailable");
    if(commands.length>maxCommands)throw Error("Frame command capacity");
+   if(diagnosticStaticMip){for(const c of commands){
+    const loc=plan.locations.get(c.key);
+    if((c.kind!==undefined&&c.kind!=="sprite")||!loc||c.parentLocal!=null||c.alpha!==1||c.source.length!==4||c.source.some((x,i)=>x!==[0,0,loc.width,loc.height][i]))throw Error("Static mip diagnostic requires whole original untransformed sources");
+    const q=c.quad;if(q.length!==8||q[0]!==q[4]||q[1]!==q[3]||q[2]!==q[6]||q[5]!==q[7]||q[2]<=q[0]||q[5]<=q[1])throw Error("Static mip diagnostic requires axis-aligned source projection");
+   }}
    if(targetOwner&&!targetOwner.prepare(targetGroups,{renderLocal:renderTargetLocal,restoreParent:restoreMain}))return false;
    const result=commands.some(c=>c.kind==="avatar-depth")?renderDepth(commands,projection,rects):{count:commands.length,runs:drawMainFlat(commands,projection,rects,true)};
    frames++;lastCommands=result.count;lastRuns=result.runs;lastStrips=rects.length;return true;
