@@ -44,9 +44,18 @@ export function nativeSceneRequirements(plan){
 function dims(sizes,k){
  const s=sizes[k];if(!Array.isArray(s)||s.length!==2||!s.every(n=>Number.isSafeInteger(n)&&n>0))throw Error("Missing native source dimensions "+k);return s;
 }
-export function compileNativeScene(map,{textureSizes,effects={},hooks={},capabilities=["sprite"],maxCommands=1024}={}){
+export function compileNativeScene(map,options={}){return compilePlan(map,createNativeScenePlan(map),options);}
+// Separate explicit fixture compiler. Full compile never accepts a scope override.
+export function compileScopedNativeScene(map,{scopePlan,...options}={}){
+ const full=createNativeScenePlan(map);
+ if(!Array.isArray(scopePlan)||!scopePlan.length||new Set(scopePlan.map(s=>s.key)).size!==scopePlan.length)throw Error("Explicit unique fixture painter scope required");
+ const keys=new Set(scopePlan.map(s=>s.key)),plan=freeze(full.filter(s=>keys.has(s.key)));
+ if(plan.length!==scopePlan.length||plan.some((s,i)=>s.key!==scopePlan[i].key||s.kind!==scopePlan[i].kind||s.id!==scopePlan[i].id||s.band!==scopePlan[i].band))throw Error("Noncanonical fixture painter scope");
+ return compilePlan(map,plan,options);
+}
+function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["sprite"],maxCommands=1024}={}){
  if(!textureSizes||!Number.isSafeInteger(maxCommands)||maxCommands<1)throw Error("Invalid native scene options");
- const plan=createNativeScenePlan(map),needed=nativeSceneRequirements(plan),caps=new Set(capabilities);
+ const needed=nativeSceneRequirements(plan),caps=new Set(capabilities);
  const rects=Object.fromEntries(map.layers.map(([id,l,t,r,b])=>{
   const q=[l/1.5-28,t/1.5-53,(r-l)/1.5,(b-t)/1.5];if(!point(q)||q[2]<=0||q[3]<=0)throw Error("Invalid native plate world box "+id);return [id,q];
  }));
@@ -59,7 +68,7 @@ export function compileNativeScene(map,{textureSizes,effects={},hooks={},capabil
  if(!caps.has("sprite"))throw Error("Missing native sprite capability");
  for(const id of needed.plates){dims(textureSizes,id);if(!rects[id])throw Error("Missing native plate "+id);}
  for(const id of needed.effects)validated(id,effects[id]);for(const id of needed.hooks)validated(id,hooks[id]);
- dims(textureSizes,"sky");
+ if(plan.some(s=>s.kind==="hook"&&s.id==="sky"))dims(textureSizes,"sky");
  const executable=plan.map(s=>{
   if(s.kind==="plate"){const [w,h]=dims(textureSizes,s.id);return freeze({...s,capacity:1,emit:()=>[{
    key:s.id,source:[0,0,w,h],quad:boxQuad(rects[s.id]),alpha:1,parentLocal:null

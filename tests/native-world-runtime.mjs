@@ -133,4 +133,32 @@ await test("owner advance error fails closed without partial submission",async()
 await test("rejected first GPU submission is not ready",async()=>{
  const h=harness({failDraw:true}),{ready}=await h.begin();h.tick(0);await assert.rejects(ready,/submission rejected/);assert.equal(h.runtime.snapshot().submitted,0);assert.equal(h.runtime.snapshot().scheduler.submitted,0);assert.equal(h.runtime.snapshot().status,"failed");h.runtime.dispose();
 });
+await test("Chrome 159 click false primary commits only matching accepted primary transaction",async()=>{
+ const h=harness();await h.first();let t=17;
+ const send=(type,x=10,extra={})=>h.runtime.handlePointer(evt(type,x,extra));
+ const step=()=>{h.tick(t);t+=17;};
+ // Actual hosted Chrome sample: primary mouse down/up true, then click
+ // PointerEvent false, same pointerId/type and rounded client coordinates.
+ assert.equal(send("pointerdown",10.4,{isPrimary:true,pointerId:1}),true);
+ assert.equal(send("pointerup",10.4,{isPrimary:true,pointerId:1}),true);
+ assert.equal(send("click",10,{isPrimary:false,pointerId:1}),true);step();
+ assert.equal(h.runtime.snapshot().hitActions,1);
+ assert.deepEqual(h.stats().events.filter(e=>e[0]==="action"),[["action","city","actual-city-test",[10,20]]]);
+ const primaryPair=()=>{assert.equal(send("pointerdown",10,{isPrimary:true,pointerId:1}),true);assert.equal(send("pointerup",10,{isPrimary:true,pointerId:1}),true);};
+ primaryPair();assert.equal(send("click",10,{isPrimary:false,pointerId:2}),true);step();assert.equal(h.runtime.snapshot().hitActions,1,"wrong click pointer id");
+ primaryPair();assert.equal(send("click",10,{isPrimary:false,pointerId:1,pointerType:"pen"}),true);step();assert.equal(h.runtime.snapshot().hitActions,1,"wrong click pointer type");
+ primaryPair();assert.equal(send("click",150,{isPrimary:false,pointerId:1}),true);step();assert.equal(h.runtime.snapshot().hitActions,1,"wrong click owner");
+ primaryPair();assert.equal(send("click",10,{isPrimary:false,pointerId:1,isTrusted:false}),false);step();assert.equal(h.runtime.snapshot().hitActions,1,"forged click");
+ assert.equal(send("pointerdown",10,{isPrimary:false,pointerId:1}),false);
+ assert.equal(send("pointerup",10,{isPrimary:false,pointerId:1}),false);
+ // Cancel previously armed candidate before testing standalone false click.
+ assert.equal(send("pointercancel",10,{pointerId:1}),true);step();
+ assert.equal(send("click",10,{isPrimary:false,pointerId:1}),true);step();assert.equal(h.runtime.snapshot().hitActions,1,"standalone click");
+ primaryPair();assert.equal(send("click",10,{isPrimary:false,pointerId:undefined}),false);step();assert.equal(h.runtime.snapshot().hitActions,1,"click with no native identity");
+ assert.equal(send("pointerdown",10,{button:1,pointerId:1}),false);assert.equal(send("pointerup",10,{button:1,pointerId:1}),false);assert.equal(send("click",10,{button:1,isPrimary:false,pointerId:1}),false);step();
+ assert.equal(h.runtime.snapshot().hitActions,1,"non-primary mouse button");
+ assert.equal(send("pointerdown",10,{pointerId:1}),true);assert.equal(send("pointerup",10,{pointerId:1,pointerType:"pen"}),true);assert.equal(send("click",10,{isPrimary:false,pointerId:1}),true);step();
+ assert.equal(h.runtime.snapshot().hitActions,1,"pointerup type mismatch");
+ h.runtime.dispose();
+});
 console.log(JSON.stringify({passes,sourceOnly:true,fullWorldRuntime:false,nativePhysicalBrowser:false,performanceMeasured:false}));
