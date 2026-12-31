@@ -1,0 +1,53 @@
+name: Canonical original mailbox native GPU visual evidence
+on:
+  push:
+    branches: [performance/native-mailbox-fixture-canonical-dec31]
+permissions:
+  contents: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/native-mailbox-fixture-canonical-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact isolated source and locked dependencies
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="5aa1e65500330e2150a36abade6bfd24605f95c7"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="a58fb357bcceca5e99895377b5a2bac67e2b925f"
+          pins={"labs/world/mailbox-fixture-entry.js":"422e3b67c08a25f6767edffa76e875eba543688d","labs/world/mailbox-native-fixture.html":"fdfc9606c7baadd421311ff945a4615f8f699f1e","tools/stage-native-mailbox-fixture.py":"48b6fbe1b4e11fe116bb2e016717a0bf2796954f","tools/test-native-mailbox-fixture.py":"8bcb64935e37e701c97768c903b743eb17d4ec1b"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-mailbox-fixture-canonical.yml"}
+          for p,h in pins.items(): assert git("rev-parse","HEAD:"+p)==h,p
+          PY
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+      - name: Materialize exact checkout-only art, verify original mailbox and native painter
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _evidence
+          python -u tools/stage-native-mailbox-fixture.py --repo . --out _mail-stage
+          cp _mail-stage/mailbox-provenance.json _mail-stage/mailbox-stage.sha256 _mail-stage/canonical-art-materialization.json _evidence/
+          python -u tools/test-native-mailbox-fixture.py --root _mail-stage --out _evidence/test --correctness-only --headed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-mailbox-canonical-fixture-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
