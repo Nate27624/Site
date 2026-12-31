@@ -9,6 +9,7 @@ import {createNativeMailboxUiRoom} from "./native-mailbox-ui-room.js";
 import {MAIL_IDS} from "./native-mailbox-provider.js";
 import {createSharedPlayerRoom,createSharedBandResolver,SHARED_PLAYER_MASKS} from "./native-shared-player-room.js";
 import {createProjectedCatLoungeAdapter} from "./native-projected-cat-lounge-adapter.js";
+import {createNativeLibraryRoom,LIBRARY_IDS,LIBRARY_REQUIRES,NATIVE_LIBRARY_LIMITS,NATIVE_LIBRARY_ROUTES,NATIVE_LIBRARY_REGION,nativeLibraryPoint} from "./native-library-room.js";
 import {worldDriveGeometry,paintDriveAvatar,avatarMaskOverlap} from "./player-drive.js";
 import {activeDepth,prepareDepthOcclusion} from "./depth-occlusion.js";
 import {createSceneGeometry} from "../../src/engine/scene/placement-data.js";
@@ -74,20 +75,21 @@ function locatorPort(map,assets,bandForPoint){
  }
  return {eligible,render};
 }
-function scopedPlayer(setup,{includeUi=false,includeProjectedCat=false,...bindingPort}={}){
+function scopedPlayer(setup,{includeUi=false,includeProjectedCat=false,includeLibrary=false,libraryBridge=null,...bindingPort}={}){
  const {map,assets,slotKeys}=setup,bandForPoint=createSharedBandResolver(map),locator=locatorPort(map,assets,bandForPoint),depth=prepareDepthOcclusion(map.depthOcclusion,mask(assets,"depthBytes"));
- const caps=includeProjectedCat?MULTI_PROJECTED_CAT_CAPS:MULTI_CAPS,cat=includeProjectedCat?createProjectedCatLoungeAdapter({map,textureSizes:assets.textureSizes,capabilities:caps}):null;
+ const baseCaps=includeProjectedCat?MULTI_PROJECTED_CAT_CAPS:MULTI_CAPS,caps=includeLibrary?freeze([...new Set([...baseCaps,...LIBRARY_REQUIRES])]):baseCaps,cat=includeProjectedCat?createProjectedCatLoungeAdapter({map,textureSizes:assets.textureSizes,capabilities:caps}):null;
  const renderSpecial=(f,keys)=>({...locator.render(f,keys),...(cat?cat.paint(f,keys):{})});
  const shared=createSharedPlayerRoom({map,assets,capabilities:caps,roomId:"player-room",bandForPoint,libraryPointer:bindingPort.libraryPointer??(()=>{}),clearKeys:bindingPort.clearKeys??(()=>{}),wakeWii:()=>{throw Error("Wii action outside supported scope");},renderSpecial});
  let blocked=0,lastHold=null,pointerInScope=false;
  function allowed(p){
-  if(!p||!((includeUi?multiUiPoint(p.point):multiRegionPoint(p.point))||(includeProjectedCat&&inCatRegion(p.point))))return false;
+  if(!p||!((includeUi?multiUiPoint(p.point):multiRegionPoint(p.point))||(includeProjectedCat&&inCatRegion(p.point))||(includeLibrary&&nativeLibraryPoint(p.point))))return false;
   const f=shared.state,active=activeDepth(depth,p.point,p.unit,!!f?.skipDesk,!!f?.skipBag);
   if(active.some(v=>v.id==="lab-bench"))return false;
   return !(locator.eligible(p.point)&&active.length);
  }
+ if(libraryBridge)libraryBridge.allowed=allowed;
  function pointer(e,p,ctx){
-  if(!allowed(p)){blocked++;lastHold=p?.point?.slice()??null;pointerInScope=false;return false;}
+  if(!allowed(p)){if(includeLibrary)bindingPort.libraryPointer?.(-1,-1);blocked++;lastHold=p?.point?.slice()??null;pointerInScope=false;return false;}
   const ok=shared.pointer(e,p,ctx);if(ok)pointerInScope=true;return ok;
  }
  function hit(route,p,ctx){
@@ -152,15 +154,24 @@ function exteriorOrrery({map,assets,slotKeys}){
  }
  return {initialize:advance,advance,snapshot,hit,activate,wantsFrame:frame=>!frame.reduced};
 }
-export function createMultiRegionAssembly(map,{observe=null,includeUi=false,includeProjectedCat=false}={}){
+export function createMultiRegionAssembly(map,{observe=null,includeUi=false,includeProjectedCat=false,includeLibrary=false}={}){
+ // Per-runtime bridge; even two runtimes made from one immutable assembly
+ // never share a library pointer/controller. The common setup identity is
+ // created by native-world-runtime at visible boot, and retained on recovery.
+ const libraryBridges=new WeakMap();
+ function bridgeFor(setup){let b=libraryBridges.get(setup);if(!b){b={pointer:null,allowed:null};libraryBridges.set(setup,b);}return b;}
  const owner=(id,make)=>freeze({create(setup){const r=make(setup);return observe?{...r,snapshot(ctx){const s=r.snapshot(ctx);observe(id,structuredClone(s),ctx.clock);return s;}}:r;}});
  const mailEffects=includeUi?Object.fromEntries(MAIL_IDS.map(id=>[id,binding("mailbox-ui",id,["sprite","sprite-parent-clip"],{mailbox:3,"mail-door":1,"mail-flag":4,"mail-letter":6}[id])])):{};
  const catEffects=includeProjectedCat?{"cat":binding("player-room","cat",["sprite","shape","sprite-parent-clip","projected-authored-target"],8),"coffee-table":binding("player-room","coffee-table",["sprite"],2),"beanbag":binding("player-room","beanbag",["sprite"],2)}:{};
- const selectedEffects=freeze({...effects,...mailEffects,...catEffects}),selectedRoutes=freeze({...routes,...(includeProjectedCat?{cat:freeze({owner:"player-room",assetKeys:freeze(NATIVE_ROUTE_ASSETS.cat.slice())})}:{}),...(includeUi?{mailbox:freeze({owner:"mailbox-ui",assetKeys:freeze(NATIVE_ROUTE_ASSETS.mailbox.slice())})}:{})});
+ const libraryEffects=includeLibrary?Object.fromEntries(LIBRARY_IDS.map(id=>[id,binding("library",id,LIBRARY_REQUIRES,NATIVE_LIBRARY_LIMITS[id])])):{};
+ const libraryRoutes=includeLibrary?Object.fromEntries(NATIVE_LIBRARY_ROUTES.map(id=>[id,freeze({owner:"library",assetKeys:freeze([...NATIVE_ROUTE_ASSETS[id],"scopeHit"])})])):{};
+ const selectedEffects=freeze({...effects,...mailEffects,...catEffects,...libraryEffects}),selectedRoutes=freeze({...routes,...(includeProjectedCat?{cat:freeze({owner:"player-room",assetKeys:freeze(NATIVE_ROUTE_ASSETS.cat.slice())})}:{}),...(includeUi?{mailbox:freeze({owner:"mailbox-ui",assetKeys:freeze(NATIVE_ROUTE_ASSETS.mailbox.slice())})}:{}),...libraryRoutes});
  const full=createNativeScenePlan(map),include=s=>s.kind==="plate"||s.id==="sky"||(s.kind==="effect"?own(selectedEffects,s.id):own(hooks,s.id));
  const selected=full.filter(include),excluded=full.filter(s=>!include(s));
  const inputKeys=[...new Set(["worldMap","sky",...NATIVE_PLATES,...Object.values(selectedEffects).flatMap(b=>b.assetKeys),...Object.values(hooks).flatMap(b=>b.assetKeys),...Object.values(selectedRoutes).flatMap(b=>b.assetKeys)])];
- const fixture=freeze({id:(includeUi?"c75-kitchen-observatory-desk-mail-ui-assembly":"c75-kitchen-observatory-desk-assembly")+(includeProjectedCat?"-projected-cat":""),effects:freeze(Object.keys(selectedEffects)),hooks:MULTI_HOOKS,routes:freeze(Object.keys(selectedRoutes)),inputKeys:freeze(inputKeys),slotKeys:freeze(selected.map(s=>s.key)),excludedSlotKeys:freeze(excluded.map(s=>s.key)),compile:compileScopedNativeScene});
+ const fixture=freeze({id:(includeUi?"c75-kitchen-observatory-desk-mail-ui-assembly":"c75-kitchen-observatory-desk-assembly")+(includeProjectedCat?"-projected-cat":"")+(includeLibrary?"-original-library":""),effects:freeze(Object.keys(selectedEffects)),hooks:MULTI_HOOKS,routes:freeze(Object.keys(selectedRoutes)),inputKeys:freeze(inputKeys),slotKeys:freeze(selected.map(s=>s.key)),excludedSlotKeys:freeze(excluded.map(s=>s.key)),compile:compileScopedNativeScene,...(includeLibrary?{libraryRegion:NATIVE_LIBRARY_REGION,libraryVisualQualification:"held-strict-rgb"}:{})});
  yes(selected.length+excluded.length===full.length&&excluded.length>0,"Missing explicit scope exclusion");
- return freeze({fixture,owners:freeze({"player-room":owner("player-room",setup=>scopedPlayer(setup,{includeUi,includeProjectedCat})),"kitchen":owner("kitchen",kitchenRoom),"exterior-orrery":owner("exterior-orrery",exteriorOrrery),...(includeUi?{"mailbox-ui":owner("mailbox-ui",createNativeMailboxUiRoom)}:{})}),effects:selectedEffects,hooks,routes:selectedRoutes,pointerOwner:"player-room",capabilities:includeProjectedCat?MULTI_PROJECTED_CAT_CAPS:MULTI_CAPS,maxCommands:640});
+ const baseCaps=includeProjectedCat?MULTI_PROJECTED_CAT_CAPS:MULTI_CAPS;
+ const capacities=includeLibrary?640+Object.values(NATIVE_LIBRARY_LIMITS).reduce((a,b)=>a+b,0):640;
+ return freeze({fixture,owners:freeze({"player-room":owner("player-room",setup=>{const bridge=includeLibrary?bridgeFor(setup):null;return scopedPlayer(setup,{includeUi,includeProjectedCat,includeLibrary,libraryBridge:bridge,...(bridge?{libraryPointer:(x,y)=>{if(!bridge.pointer)throw Error("Missing original library pointer owner");bridge.pointer(x,y);}}:{})});}),"kitchen":owner("kitchen",kitchenRoom),"exterior-orrery":owner("exterior-orrery",exteriorOrrery),...(includeUi?{"mailbox-ui":owner("mailbox-ui",createNativeMailboxUiRoom)}:{}),...(includeLibrary?{"library":owner("library",setup=>createNativeLibraryRoom(setup,bridgeFor(setup)))}:{})}),effects:selectedEffects,hooks,routes:selectedRoutes,pointerOwner:"player-room",capabilities:includeLibrary?freeze([...new Set([...baseCaps,...LIBRARY_REQUIRES])]):baseCaps,maxCommands:capacities});
 }

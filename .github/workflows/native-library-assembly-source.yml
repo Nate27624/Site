@@ -1,0 +1,54 @@
+name: Original library combined native source
+on:
+  push:
+    branches: [performance/native-library-assembly-dec31]
+    paths:
+      - '.github/workflows/native-library-assembly-source.yml'
+      - 'labs/world/native-*.js'
+      - 'labs/world/native-*.mjs'
+      - 'labs/world/kitchen-actors.js'
+      - 'src/ui/**'
+      - 'tests/native-*.mjs'
+      - 'tools/native-daily-dive-source.mjs'
+permissions:
+  contents: read
+jobs:
+  native-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Coherent exact source and state checks
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _library-assembly-source
+          node tests/native-world-runtime.mjs | tee _library-assembly-source/runtime.txt
+          node tests/native-visible-preflight.mjs | tee _library-assembly-source/visibility.txt
+          node tools/native-daily-dive-source.mjs . | tee _library-assembly-source/ui.txt
+          node tests/native-ui-runtime-integration.mjs | tee _library-assembly-source/ui-runtime.txt
+          node tests/native-ui-runtime-port.mjs | tee _library-assembly-source/ui-port.txt
+          node tests/native-ui-mailbox-room.mjs | tee _library-assembly-source/mailbox.txt
+          node tests/native-shared-player-room-source.mjs | tee _library-assembly-source/player.txt
+          node tests/native-multi-region.mjs | tee _library-assembly-source/multi-region.txt
+          node tests/native-shared-lounge-painter-source.mjs | tee _library-assembly-source/lounge-source.txt
+          node tests/native-projected-cat-lounge-adapter-source.mjs | tee _library-assembly-source/projected-cat-adapter.txt
+          node tests/native-projected-cat-world.mjs | tee _library-assembly-source/projected-cat-world.txt
+          node tests/native-projected-cat-ui-assembly.mjs | tee _library-assembly-source/projected-cat-ui.txt
+          node tests/native-library-assembly.mjs | tee _library-assembly-source/library-assembly.txt
+          node labs/world/native-scene-order.test.mjs labs/world/art/frozen-c75/world.json | tee _library-assembly-source/scene-order.txt
+          node labs/world/native-frame-lifecycle.test.mjs | tee _library-assembly-source/frame-profile.txt
+          node labs/world/native-entry-profile.test.mjs | tee _library-assembly-source/entry-profile.txt
+          node labs/world/native-input-delivery.test.mjs | tee _library-assembly-source/input-delivery.txt
+          node labs/world/native-profile-route.test.mjs | tee _library-assembly-source/profile-route.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-library-assembly-source
+          path: _library-assembly-source/
+          if-no-files-found: error
