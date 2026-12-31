@@ -1,0 +1,131 @@
+// Source-only assembly/lifecycle unit tests. Uses the actual frozen map and
+// native painter/scheduler modules; mocked room emissions/hits/backend are
+// intentionally scoped fixtures, not a claim of full native runtime or FPS.
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createNativeScenePlan} from "../labs/world/native-scene-order.js";
+import {createNativeWorldRuntime,validateNativeWorldAssembly} from "../labs/world/native-world-runtime.js";
+import {PROVIDER_ASSETS} from "../labs/world/native-asset-contract.js";
+const map=JSON.parse(readFileSync("labs/world/art/frozen-c75/world.json","utf8"));
+const full=createNativeScenePlan(map),selected=full.filter(s=>["sky","sky-city","windmill","blossom-tree","base-consolidated-0"].includes(s.id));
+const effects=["sky-city","windmill"],hooks=["blossom-tree"],routes=["city","blossom"];
+const scopeKeys=[...new Set(["worldMap","sky","base-consolidated-0",...effects.flatMap(k=>PROVIDER_ASSETS[k]),...hooks.flatMap(k=>PROVIDER_ASSETS[k])])];
+const bind=(id,owner)=>({owner,maxCommands:2,requires:["sprite"],assetKeys:[...PROVIDER_ASSETS[id]]});
+const evt=(type,x=10,extra={})=>({type,clientX:x,clientY:20,isTrusted:true,isPrimary:true,button:0,pointerId:7,pointerType:"mouse",...extra});
+const turn=()=>new Promise(r=>setImmediate(r));
+async function waitFor(f){for(let i=0;i<50;i++){if(f())return;await turn();}assert.ok(f(),"Async state did not settle");}
+let passes=0;
+async function test(name,fn){await fn();passes++;console.log("PASS",name);}
+function harness({hidden=false,active=true,failAdvance=false,failDraw=false,delayBoot=false,badScope=false,badSnapshot=false}={}){
+ class Doc extends EventTarget{hidden=hidden;set(h){this.hidden=h;this.dispatchEvent(new Event("visibilitychange"));}}
+ const doc=new Doc(),pending=new Map(),callbacks=[],events=[],advances=[],snapshots=[],draws=[],errors=[],lostHandlers=[];let serial=0,time=0,loads=0,uploads=0,disposes=0,created=0,armed=true,resolveBoot;
+ const stats=()=>({loads,uploads,disposes,created,events,advances,snapshots,draws,errors});
+ function makeRoom(id,{slotKeys}){
+  created++;let state=0;
+  return {
+   initialize(ctx){assert.equal(ctx.clock.revision,0);},
+   advance(ctx){if(failAdvance&&id==="atlas")throw Error("test owner failure");state++;advances.push([id,ctx.clock.revision]);},
+   snapshot(ctx){snapshots.push([id,ctx.clock.revision]);const slots=Object.fromEntries((slotKeys[id]??[]).map(k=>[k,{commands:[{id:k,state,rev:ctx.clock.revision}]}]));if(badSnapshot&&id==="atlas")delete slots[Object.keys(slots)[0]];return {slots,state};},
+   wantsFrame(){return active;},
+   pointer(e,p){events.push(["pointer",e.type,p?.point??null]);},
+   hit(route,p){if(p.point[0]<0)return null;if(route==="city")return p.point[0]<100?"actual-city-test":null;return "actual-blossom-test";},
+   activate(route,target,p,ctx){assert.ok(Object.isFrozen(ctx.before)&&Object.isFrozen(ctx.before.rooms));events.push(["action",route,target,p.point]);return true;}
+  };
+ }
+ function registryFactory(){
+  let currentBackend=null,closed=false;
+  return {
+   async load(req){loads++;assert.equal(req.fixture.id,"runtime-unit");assert.deepEqual(req.fixture.inputKeys,scopeKeys);
+    if(delayBoot&&loads===1)await new Promise(r=>{resolveBoot=r;});
+    if(closed)throw Error("test registry closed");
+    const handle={plan:{fullWorld:false},json:key=>{assert.equal(key,"worldMap");return map;},textureSizes:{"sky":[1344,756],"base-consolidated-0":[1997,1240]},
+     upload(factory){uploads++;currentBackend=factory({images:{},sizes:handle.textureSizes,hidden:()=>doc.hidden});return currentBackend;}
+    };return handle;
+   },
+   dispose(){if(closed)return;closed=true;disposes++;currentBackend?.dispose?.();}
+  };
+ }
+ const compiler=(map,{scopePlan,effects,hooks})=>({plan:scopePlan,compose(frame,view,{commands,trace}){
+  assert.ok(Object.isFrozen(frame)&&Object.isFrozen(frame.rooms));commands.length=0;if(trace)trace.length=0;
+  for(const slot of scopePlan){const n=commands.length;
+   if(slot.kind==="plate"||slot.id==="sky")commands.push({id:slot.key,rev:frame.revision});
+   else{const row=(slot.kind==="effect"?effects:hooks)[slot.id].emit(frame,slot,view);assert.ok(Object.isFrozen(row)&&Object.isFrozen(row.commands));commands.push(...row.commands);}
+   if(trace)trace.push({key:slot.key,first:n,count:commands.length-n});
+  }return{commands};}});
+ const config={
+  fixture:{id:"runtime-unit",effects,hooks,routes,inputKeys:scopeKeys,slotKeys:(badScope?[...selected].reverse():selected).map(s=>s.key),compile:compiler},
+  owners:{atlas:{create:s=>makeRoom("atlas",s)},tree:{create:s=>makeRoom("tree",s)}},
+  effects:Object.fromEntries(effects.map(id=>[id,bind(id,"atlas")])),hooks:{"blossom-tree":bind("blossom-tree","tree")},
+  routes:{city:{owner:"atlas",assetKeys:["worldMap","cityHit"]},blossom:{owner:"tree",assetKeys:["worldMap"]}},pointerOwner:"atlas",capabilities:["sprite"],
+  doc,registryFactory,backendFactory({onLost,hidden}){lostHandlers.push(onLost);return {draw(cmds){assert.equal(hidden(),false);if(failDraw)return false;draws.push(cmds.map(c=>({...c})));return true;},dispose(){}};},
+  request(fn){const id=++serial;pending.set(id,fn);callbacks.push(fn);return id;},cancel:id=>pending.delete(id),
+  now:()=>time,wallNow:()=>1700000000000+time,readView:()=>({skyScale:1,projection:[1,1,0,0],rects:[[0,0,200,150]]}),
+  projectPointer:e=>({point:[e.clientX,e.clientY],unit:1}),profile:true,debugTrace:true,onError:e=>errors.push(String(e))
+ };
+ const runtime=createNativeWorldRuntime(config);
+ const tick=(ts)=>{assert.equal(pending.size,1);time=ts;const [id,fn]=pending.entries().next().value;pending.delete(id);fn(ts);};
+ async function begin(){const ready=runtime.start();await waitFor(()=>runtime.snapshot().status==="first-frame"||runtime.snapshot().status==="failed");return {ready};}
+ async function first(){const {ready}=await begin();tick(time);await ready;return runtime.snapshot();}
+ return {runtime,config,doc,pending,callbacks,stats,tick,begin,first,resolveBoot:()=>resolveBoot?.(),lost:i=>lostHandlers[i??lostHandlers.length-1](),setActive:v=>{active=v;}};
+}
+await test("full missing registrations fail before any boot or asset I/O",async()=>{
+ const h=harness();const cfg={...h.config,fixture:null};assert.throws(()=>validateNativeWorldAssembly(cfg),/Missing\/unexpected native effect/);assert.equal(h.stats().loads,0);h.runtime.dispose();
+});
+await test("exact c75 selected order, first successful submission is readiness",async()=>{
+ const h=harness(),{ready}=await h.begin();let done=false;ready.then(()=>done=true);
+ assert.equal(h.runtime.snapshot().status,"first-frame");assert.equal(done,false);assert.equal(h.stats().draws.length,0);
+ h.tick(0);await ready;assert.equal(h.runtime.snapshot().status,"ready");assert.equal(h.runtime.snapshot().fullWorld,false);
+ assert.deepEqual(h.runtime.snapshot().trace.map(r=>r.key),selected.map(s=>s.key));assert.equal(h.stats().advances.length,0);
+ assert.equal(h.stats().snapshots.length,2);assert.equal(h.pending.size,1);
+ h.tick(17);assert.equal(h.stats().advances.length,2);assert.equal(h.stats().snapshots.length,4);assert.equal(h.stats().draws.length,2);
+ h.tick(67);assert.equal(h.runtime.snapshot().scheduler.maxStepsPerCallback,3);assert.equal(h.stats().advances.length,8);assert.equal(h.stats().draws.length,3);
+ assert.equal(h.runtime.snapshot().updateCount,4);assert.equal(h.runtime.snapshot().submitted,3);h.runtime.dispose();
+});
+await test("missing source route input is rejected before any load",async()=>{const h=harness(),cfg={...h.config,routes:{...h.config.routes,city:{owner:"atlas",assetKeys:["worldMap"]}}};assert.throws(()=>validateNativeWorldAssembly(cfg),/Missing source route asset cityHit/);assert.equal(h.stats().loads,0);h.runtime.dispose();});
+await test("explicit wrong painter order rejected before room factories or GPU upload",async()=>{
+ const h=harness({badScope:true}),ready=h.runtime.start();await assert.rejects(ready,/painter keys\/order mismatch/);assert.equal(h.stats().created,0);assert.equal(h.stats().uploads,0);h.runtime.dispose();
+});
+await test("hidden initial boot, park stale RAF, same frame and room state on return",async()=>{
+ const h=harness({hidden:true}),ready=h.runtime.start();await turn();assert.equal(h.stats().loads,0);assert.equal(h.pending.size,0);
+ h.doc.set(false);await waitFor(()=>h.runtime.snapshot().status==="first-frame");h.tick(0);await ready;h.tick(17);
+ const r=h.runtime.snapshot().revision,draws=h.stats().draws.length,stale=h.callbacks.at(-1);h.doc.set(true);assert.equal(h.pending.size,0);stale(5000);assert.equal(h.stats().draws.length,draws);assert.equal(h.runtime.snapshot().revision,r);
+ assert.equal(h.runtime.handlePointer(evt("pointerdown")),false);h.doc.set(false);h.tick(6000);assert.equal(h.runtime.snapshot().revision,r);assert.equal(h.stats().draws.length,draws+1);assert.equal(h.stats().loads,1);assert.equal(h.stats().created,2);assert.equal(h.stats().uploads,1);
+ assert.deepEqual(h.stats().draws.at(-1),h.stats().draws.at(-2));h.runtime.dispose();
+});
+await test("hidden during asynchronous boot tears down and starts fresh only visible",async()=>{
+ const h=harness({delayBoot:true}),ready=h.runtime.start();await waitFor(()=>h.stats().loads===1);
+ h.doc.set(true);assert.equal(h.stats().disposes,1);h.resolveBoot();await waitFor(()=>h.runtime.snapshot().status==="waiting-visible");assert.equal(h.stats().created,0);assert.equal(h.stats().uploads,0);
+ h.doc.set(false);await waitFor(()=>h.runtime.snapshot().status==="first-frame");h.tick(0);await ready;assert.equal(h.stats().loads,2);assert.equal(h.stats().created,2);h.runtime.dispose();
+});
+await test("actual context loss is distinct: fresh registry after trusted restore, same room frame",async()=>{
+ const h=harness();await h.first();h.tick(17);const revision=h.runtime.snapshot().revision,last=h.stats().draws.at(-1);
+ h.lost();assert.equal(h.runtime.snapshot().status,"context-lost");assert.equal(h.pending.size,0);assert.equal(h.stats().disposes,1);
+ h.doc.set(true);h.doc.set(false);assert.equal(h.stats().loads,1);assert.equal(h.runtime.restoreContext({type:"webglcontextrestored",isTrusted:false}),false);
+ h.doc.set(true);assert.equal(h.runtime.restoreContext({type:"webglcontextrestored",isTrusted:true}),true);await turn();assert.equal(h.stats().loads,1);h.doc.set(false);
+ await waitFor(()=>h.runtime.snapshot().status==="first-frame");h.tick(2000);
+ assert.equal(h.runtime.snapshot().status,"ready");assert.equal(h.runtime.snapshot().revision,revision);assert.equal(h.stats().loads,2);assert.equal(h.stats().uploads,2);assert.equal(h.stats().created,2);assert.deepEqual(h.stats().draws.at(-1),last);h.lost(0);assert.equal(h.runtime.snapshot().status,"ready");h.runtime.dispose();
+});
+await test("trusted same-owner primary completion, one source owner and no duplicate action",async()=>{
+ const h=harness();await h.first();assert.equal(h.runtime.handlePointer(evt("pointerdown",10,{isTrusted:false})),false);
+ assert.equal(h.runtime.handlePointer(evt("pointerdown",10,{button:1})),false);
+ h.runtime.handlePointer(evt("pointerdown"));h.tick(17);assert.equal(h.runtime.snapshot().hitActions,0);
+ h.runtime.handlePointer(evt("pointerup",150));h.runtime.handlePointer(evt("click",150));h.tick(34);assert.equal(h.runtime.snapshot().hitActions,0);
+ for(const type of ["pointerdown","pointerup","click","click"])h.runtime.handlePointer(evt(type));h.tick(51);
+ assert.equal(h.runtime.snapshot().hitActions,1);assert.deepEqual(h.stats().events.filter(e=>e[0]==="action"),[["action","city","actual-city-test",[10,20]]]);
+ for(const type of ["pointerdown","pointermove","pointermove","pointerup","click"])h.runtime.handlePointer(evt(type,type==="pointermove"&&h.runtime.snapshot().queuedInput===1?150:10));h.tick(68);
+ assert.equal(h.runtime.snapshot().hitActions,1);h.runtime.dispose();
+});
+await test("parked idle has no RAF and fresh input wakes exactly one clock owner",async()=>{
+ const h=harness({active:false});await h.first();assert.equal(h.pending.size,0);
+ for(const type of ["pointerdown","pointerup","click"])h.runtime.handlePointer(evt(type));assert.equal(h.pending.size,1);h.tick(1000);assert.equal(h.runtime.snapshot().hitActions,0);h.tick(1017);assert.equal(h.runtime.snapshot().hitActions,1);assert.equal(h.stats().advances.length,2);assert.equal(h.pending.size,0);h.runtime.dispose();
+});
+await test("room snapshot missing slot is hard boot hold",async()=>{
+ const h=harness({badSnapshot:true});await assert.rejects(h.runtime.start(),/room painter slot/);assert.equal(h.stats().uploads,0);assert.equal(h.pending.size,0);h.runtime.dispose();
+});
+await test("owner advance error fails closed without partial submission",async()=>{
+ const h=harness({failAdvance:true});await h.first();h.tick(17);assert.equal(h.runtime.snapshot().status,"failed");assert.equal(h.stats().draws.length,1);assert.equal(h.pending.size,0);assert.equal(h.stats().errors.length,1);assert.equal(h.stats().disposes,1);h.runtime.dispose();
+});
+await test("rejected first GPU submission is not ready",async()=>{
+ const h=harness({failDraw:true}),{ready}=await h.begin();h.tick(0);await assert.rejects(ready,/submission rejected/);assert.equal(h.runtime.snapshot().submitted,0);assert.equal(h.runtime.snapshot().scheduler.submitted,0);assert.equal(h.runtime.snapshot().status,"failed");h.runtime.dispose();
+});
+console.log(JSON.stringify({passes,sourceOnly:true,fullWorldRuntime:false,nativePhysicalBrowser:false,performanceMeasured:false}));

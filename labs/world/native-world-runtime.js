@@ -1,0 +1,262 @@
+import {compileNativeScene,createNativeScenePlan,nativeSceneRequirements} from "./native-scene-order.js";
+import {createNativeFrameScheduler,createNativeProfiler} from "./native-frame-lifecycle.js";
+import {NATIVE_ASSET_ALIASES,PROVIDER_ASSETS} from "./native-asset-contract.js";
+import {FULL_NATIVE_EFFECTS,FULL_NATIVE_HOOKS,FULL_NATIVE_PLATES,FULL_NATIVE_INPUT_ORDER,NATIVE_ROUTE_ASSETS} from "./native-world-contract.js";
+const freeze=Object.freeze,own=(o,k)=>Object.hasOwn(o,k);
+function require(ok,why){if(!ok)throw Error(why);}
+function unique(xs,label){require(Array.isArray(xs)&&xs.every(x=>typeof x==="string"&&x)&&new Set(xs).size===xs.length,"Invalid "+label);return xs;}
+function sameSet(a,b){return a.length===b.length&&a.every(x=>b.includes(x));}
+function plainFrozen(value,seen=new Set(),done=new WeakSet()){
+ if(value===null||["string","boolean","undefined"].includes(typeof value))return value;
+ if(typeof value==="number"){require(Number.isFinite(value),"Nonfinite native snapshot");return value;}
+ require(value&&typeof value==="object"&&(Array.isArray(value)||[null,Object.prototype].includes(Object.getPrototypeOf(value))),"Snapshot must be detached plain data");
+ require(!seen.has(value),"Cyclic native snapshot");if(done.has(value))return value;seen.add(value);
+ for(const v of Object.values(value))plainFrozen(v,seen,done);seen.delete(value);done.add(value);
+ return freeze(value);
+}
+// Provider registrations are metadata, not mutable controllers. A room owner
+// adapts original source state once per fixed step and returns detached, plain
+// snapshots containing precomputed emissions for every owned painter slot.
+// Thus draw never invokes a room controller (including mailbox sync events).
+export function validateNativeWorldAssembly({fixture=null,owners,effects,hooks,routes,pointerOwner,capabilities,maxCommands=1024}){
+ require(owners&&effects&&hooks&&routes,"Missing world assembly registrations");
+ const caps=unique(capabilities,"world capabilities");require(caps.includes("sprite"),"Missing native sprite capability");
+ require(Number.isSafeInteger(maxCommands)&&maxCommands>0,"Invalid native command limit");
+ const expectedEffects=fixture?unique(fixture.effects??[],"fixture effects"):FULL_NATIVE_EFFECTS;
+ const expectedHooks=fixture?unique(fixture.hooks??[],"fixture hooks"):FULL_NATIVE_HOOKS;
+ const expectedRoutes=fixture?unique(fixture.routes??[],"fixture input routes"):FULL_NATIVE_INPUT_ORDER;
+ if(fixture){
+  require(typeof fixture.id==="string"&&fixture.id&&typeof fixture.compile==="function","Explicit scoped fixture compiler required");
+  unique(fixture.slotKeys,"fixture painter slots");require(fixture.slotKeys.length>0,"Empty fixture painter scope");
+  const keys=unique(fixture.inputKeys,"fixture asset keys");require(keys.includes("worldMap"),"Fixture requires canonical world map");
+  for(const k of keys)require(own(NATIVE_ASSET_ALIASES,k),"Unknown fixture native asset "+k);
+  require(expectedEffects.every(x=>FULL_NATIVE_EFFECTS.includes(x))&&expectedHooks.every(x=>FULL_NATIVE_HOOKS.includes(x))&&expectedRoutes.every(x=>FULL_NATIVE_INPUT_ORDER.includes(x)),"Unexpected fixture effect/hook/input");
+ }
+ require(sameSet(Object.keys(effects),expectedEffects)&&sameSet(Object.keys(hooks),expectedHooks),"Missing/unexpected native effect or hook registrations");
+ require(sameSet(Object.keys(routes),expectedRoutes),"Missing/unexpected native source input routes");
+ require(typeof pointerOwner==="string"&&own(owners,pointerOwner),"Missing native pointer owner");
+ const used=new Set([pointerOwner]),assetKeys=new Set();
+ for(const [kind,table] of [["effect",effects],["hook",hooks]])for(const [id,b] of Object.entries(table)){
+  require(b&&own(owners,b.owner),"Unknown room owner "+kind+":"+id);used.add(b.owner);
+  require(Number.isSafeInteger(b.maxCommands)&&b.maxCommands>0,"Unbounded native provider "+id);
+  const needs=unique(b.requires,"provider capabilities "+id);require(needs.length>0&&needs.every(k=>caps.includes(k)),"Missing native capability for "+id);
+  const inputs=unique(b.assetKeys,"provider asset keys "+id);require(inputs.every(k=>own(NATIVE_ASSET_ALIASES,k)),"Unknown provider asset "+id);
+  for(const k of PROVIDER_ASSETS[id]??[])require(inputs.includes(k),"Missing declared provider asset "+k+" for "+id);
+  for(const k of inputs)assetKeys.add(k);
+ }
+ for(const [id,r] of Object.entries(routes)){
+  require(r&&own(owners,r.owner),"Unknown source input route owner "+id);used.add(r.owner);
+  const inputs=unique(r.assetKeys,"source route assets "+id);require(inputs.every(k=>own(NATIVE_ASSET_ALIASES,k)),"Unknown source route asset "+id);
+  for(const k of NATIVE_ROUTE_ASSETS[id])require(inputs.includes(k),"Missing source route asset "+k+" for "+id);
+  for(const k of inputs)require(fixture?fixture.inputKeys.includes(k):k==="worldMap"||assetKeys.has(k),"Source route asset not backed by declared loaded input "+k);
+ }
+ require(sameSet(Object.keys(owners),[...used]),"Unused or missing room owners");
+ for(const [id,o] of Object.entries(owners))require(o&&typeof o.create==="function","Missing room owner factory "+id);
+ if(fixture)for(const k of assetKeys)require(fixture.inputKeys.includes(k),"Fixture omitted provider asset "+k);
+ return freeze({mode:fixture?"fixture":"full",effects:freeze([...expectedEffects]),hooks:freeze([...expectedHooks]),routes:freeze(FULL_NATIVE_INPUT_ORDER.filter(x=>expectedRoutes.includes(x))),capabilities:freeze([...caps]),maxCommands,assetKeys:freeze([...assetKeys]),fullWorld:!fixture});
+}
+function registrations(table){
+ // Native compiler receives immutable per-frame snapshots, not room objects.
+ // Every source provider must explicitly emit an inactive reason if absent.
+ return Object.fromEntries(Object.entries(table).map(([id,b])=>[id,freeze({
+  requires:freeze([...b.requires]),assetKeys:freeze([...b.assetKeys]),maxCommands:b.maxCommands,
+  emit(frame,slot){const row=frame.rooms[b.owner]?.slots?.[slot.key];require(row,"Missing room emission "+slot.key);return row;}
+ })]));
+}
+function fixturePlan(plan,fixture){
+ const filter=plan.filter(s=>fixture.slotKeys.includes(s.key));
+ require(filter.length===fixture.slotKeys.length&&filter.every((s,i)=>s.key===fixture.slotKeys[i]),"Scoped fixture painter keys/order mismatch");
+ const e=[...new Set(filter.filter(s=>s.kind==="effect").map(s=>s.id))],h=[...new Set(filter.filter(s=>s.kind==="hook"&&s.id!=="sky").map(s=>s.id))];
+ require(sameSet(e,fixture.effects??[])&&sameSet(h,fixture.hooks??[]),"Scoped fixture painter/provider mismatch");
+ for(const s of filter)if(s.kind==="plate"||s.id==="sky")require(fixture.inputKeys.includes(s.id),"Fixture omitted plate "+s.id);
+ return freeze(filter);
+}
+export function createNativeWorldRuntime(options){
+ const assembly=validateNativeWorldAssembly(options);
+ const {fixture:rawFixture=null,owners:rawOwners,effects:rawEffects,hooks:rawHooks,routes:rawRoutes,pointerOwner,registryFactory,backendFactory,readView,projectPointer,
+  doc=globalThis.document,request=fn=>requestAnimationFrame(fn),cancel=id=>cancelAnimationFrame(id),
+  now=()=>performance.now(),wallNow=()=>Date.now(),reduced=()=>false,isInputBlocked,stepMs=1000/60,maxDelta=50,
+  profile=false,onError=()=>{},debugTrace=false,maxQueuedInputs=256}=options;
+ const fixture=rawFixture?freeze({...rawFixture,inputKeys:freeze([...rawFixture.inputKeys]),slotKeys:freeze([...rawFixture.slotKeys]),effects:freeze([...(rawFixture.effects??[])]),hooks:freeze([...(rawFixture.hooks??[])]),routes:freeze([...(rawFixture.routes??[])])}):null;
+ const copyDecl=table=>freeze(Object.fromEntries(Object.entries(table).map(([id,b])=>[id,freeze({...b,requires:freeze([...b.requires]),assetKeys:freeze([...b.assetKeys])})])));
+ const effectDecl=copyDecl(rawEffects),hookDecl=copyDecl(rawHooks),factories=freeze(Object.fromEntries(Object.entries(rawOwners).map(([id,b])=>[id,freeze({create:b.create})]))),routes=freeze(Object.fromEntries(Object.entries(rawRoutes).map(([id,b])=>[id,freeze({...b,assetKeys:freeze([...b.assetKeys])})])));
+ require(doc&&typeof registryFactory==="function"&&typeof backendFactory==="function"&&typeof readView==="function"&&typeof projectPointer==="function","Missing native runtime adapter");
+ require(fixture||typeof isInputBlocked==="function","Full native runtime requires original UI input gate");
+ require(Number.isSafeInteger(maxQueuedInputs)&&maxQueuedInputs>=4,"Invalid input queue capacity");
+ const hidden=()=>doc.hidden;let profiler=null;
+ const effects=registrations(effectDecl),hooks=registrations(hookDecl);
+ let status="new",started=false,disposed=false,booting=false,bootEpoch=0,registry=null,assets=null,backend=null,compiled=null,map=null,roomInstances={},frame=null,slotOwners=new Map(),backendGeneration=0,recoveryCount=0,texturePin=null;
+ let revision=0,queue=[],candidate=null,failure=null,bootCount=0,updateCount=0,submitted=0,hitActions=0,rejectedInput=0,viewDirty=false,queuedGesture=false;
+ const commands=[],trace=[];
+ let readyResolve,readyReject;const ready=new Promise((r,j)=>{readyResolve=r;readyReject=j;});
+ // Suppress unhandled rejection for a caller that only observes status.
+ ready.catch(()=>{});
+ const clock=()=>freeze({revision,t:revision*stepMs/1000,wallMs:wallNow(),reduced:!!reduced(),visible:true});
+ function gate(){require(!disposed&&!hidden(),"Native world hidden or disposed");}
+ function context(c,view){return freeze({clock:c,view,frame,worldMap:map});}
+ function capture(c,view){
+  const ctx=context(c,view),rooms=Object.create(null);
+  for(const [id,room] of Object.entries(roomInstances)){
+   gate();const snap=room.snapshot(ctx);require(snap&&snap.slots&&typeof snap.slots==="object","Missing room snapshot slots "+id);
+   const owned=slotOwners.get(id)??[];require(sameSet(Object.keys(snap.slots),owned),"Missing/unexpected room painter slot "+id);
+   for(const key of owned){const row=snap.slots[key];require(row&&Array.isArray(row.commands)&&(row.commands.length||typeof row.inactive==="string"&&row.inactive),"Unexplained room painter omission "+key);}
+   rooms[id]=plainFrozen(snap);
+  }
+  frame=freeze({revision:c.revision,t:c.t,wallMs:c.wallMs,reduced:c.reduced,rooms:freeze(rooms)});
+ }
+ function currentView(){gate();const v=readView();require(v&&Number.isFinite(v.skyScale)&&v.skyScale>0&&Array.isArray(v.projection)&&Array.isArray(v.rects)&&v.rects.length,"Invalid native view");return plainFrozen(v);}
+ function pointFor(e,view){const p=projectPointer(e,view);require(p&&Array.isArray(p.point)&&p.point.length===2&&p.point.every(Number.isFinite)&&Number.isFinite(p.unit)&&p.unit>0,"Invalid source pointer projection");return plainFrozen({point:[...p.point],unit:p.unit});}
+ function hit(p,ctx){
+  if(isInputBlocked?.(frame,ctx))return null;
+  for(const id of assembly.routes){const r=routes[id],owner=roomInstances[r.owner],target=owner.hit(id,p,ctx);
+   require(target===null||typeof target==="string"&&target,"Invalid source hit owner "+id);
+   if(target!==null)return {id,owner:r.owner,target};
+  }return null;
+ }
+ const matches=(a,b)=>a&&b&&a.id===b.id&&a.owner===b.owner&&a.target===b.target;
+ function processInput(e,c,view){
+  const ctx=context(c,view),pointer=roomInstances[pointerOwner];
+  if(isInputBlocked?.(frame,ctx)){candidate=null;return;}
+  if(e.type==="pointercancel"||e.type==="pointerleave"){candidate=null;pointer.pointer(e,null,ctx);return;}
+  const p=pointFor(e,view);
+  if(e.type==="pointermove"){pointer.pointer(e,p,ctx);if(candidate&&!matches(candidate.hit,hit(p,ctx)))candidate=null;return;}
+  if(e.type==="pointerdown"){
+   candidate=null;const before=frame;pointer.pointer(e,p,ctx);const h=hit(p,ctx);
+   if(h)candidate={hit:h,pointerId:e.pointerId,before,up:false};return;
+  }
+  if(e.type==="pointerup"){
+   if(candidate&&candidate.pointerId===e.pointerId&&matches(candidate.hit,hit(p,ctx)))candidate.up=true;else candidate=null;return;
+  }
+  if(e.type==="click"){
+   const arm=candidate;candidate=null;if(!arm?.up||e.pointerId!==null&&e.pointerId!==arm.pointerId||!matches(arm.hit,hit(p,ctx)))return;
+   const acted=roomInstances[arm.hit.owner].activate(arm.hit.id,arm.hit.target,p,freeze({...ctx,before:arm.before}));
+   require(typeof acted==="boolean","Source activation must report accepted state");if(acted)hitActions++;
+  }
+ }
+ function advance(){
+  gate();revision++;const c=clock(),view=currentView(),events=queue;queue=[];viewDirty=false;
+  for(const e of events){gate();processInput(e,c,view);}
+  const ctx=context(c,view);
+  for(const room of Object.values(roomInstances)){gate();room.advance(ctx);}
+  updateCount++;capture(c,view);
+ }
+ function draw(){
+  gate();require(frame,"Missing immutable frame");const view=currentView();
+  const out=compiled.compose(frame,view,{commands,trace:debugTrace?trace:null});
+  require(out&&Array.isArray(out.commands)&&out.commands.length<=assembly.maxCommands,"Invalid native compositor output");
+  gate();require(backend.draw(out.commands,view.projection,view.rects)===true,"Native GPU submission rejected");
+  submitted++;profiler?.submitted();if(status==="first-frame"){status="ready";readyResolve(api);}
+ }
+ function canAdvance(){try{return (status==="ready"||status==="first-frame")&&!hidden()&&(queue.length>0||viewDirty||Object.values(roomInstances).some(r=>r.wantsFrame(frame)));}catch(e){fail(e);return false;}}
+ const scheduler=createNativeFrameScheduler({hidden,request,cancel,advance,draw,canAdvance,now,stepMs,maxDelta,profile:profile?sample=>profiler?.record(sample):null,onError:fail});
+ function releaseAssets(){backendGeneration++;try{registry?.dispose?.();}catch{}registry=null;assets=null;backend=null;}
+ function clearRuntime(){
+  candidate=null;queue=[];queuedGesture=false;viewDirty=false;scheduler.park();
+  for(const room of Object.values(roomInstances)){try{room?.dispose?.();}catch{}}
+  releaseAssets();compiled=null;frame=null;map=null;roomInstances={};slotOwners=new Map();
+ }
+ function fail(error){
+  if(disposed)return;failure=String(error?.message??error);status="failed";clearRuntime();readyReject(error);onError(error);
+ }
+ function assetRequest(){return fixture?{fixture:{id:fixture.id,inputKeys:fixture.inputKeys,effects:assembly.effects,hooks:assembly.hooks},effects,hooks,capabilities:assembly.capabilities}:{effects,hooks,capabilities:assembly.capabilities};}
+ function openBackend(){
+  const token=++backendGeneration;backend=assets.upload(x=>backendFactory({...x,map,assets,onLost:()=>contextLost(token)}));gate();
+  require(backend&&typeof backend.draw==="function","Native GPU draw absent");
+ }
+ function contextLost(token){
+  if(disposed||token!==backendGeneration||!["ready","first-frame"].includes(status))return;
+  status="context-lost";candidate=null;queue=[];queuedGesture=false;scheduler.park();releaseAssets();
+ }
+ // An actual trusted context-restored event authorizes fresh verification/upload.
+ // Ordinary visibility changes never use this path or recreate room owners.
+ function restoreContext(event){
+  if(disposed||status!=="context-lost"||event?.type!=="webglcontextrestored"||event.isTrusted!==true)return false;
+  status="waiting-recovery";if(!hidden())void recover();return true;
+ }
+ async function recover(){
+  if(disposed||booting||hidden()||status!=="waiting-recovery")return;
+  booting=true;status="recovering";const epoch=++bootEpoch;recoveryCount++;
+  try{
+   gate();registry=registryFactory({hidden,visibilityTarget:doc});require(registry?.load&&registry?.dispose,"Invalid native recovery registry");
+   assets=await registry.load(assetRequest());require(epoch===bootEpoch,"Visibility invalidated native recovery");gate();
+   require(assets.plan.fullWorld===assembly.fullWorld&&JSON.stringify(assets.textureSizes)===texturePin,"Recovered asset scope or sizes changed");
+   // Fresh loader rechecks pinned map and texture bytes. Keep authored room
+   // instances and the detached last frame unchanged; never rerun initialize.
+   assets.json("worldMap");openBackend();status="first-frame";scheduler.dirty();
+  }catch(error){
+   if(disposed)return;
+   if(epoch!==bootEpoch||hidden()){releaseAssets();status="waiting-recovery";}else fail(error);
+  }finally{booting=false;if(status==="waiting-recovery"&&!hidden()&&!disposed)void recover();}
+ }
+ async function boot(){
+  if(disposed||booting||hidden()||(status==="ready"||status==="first-frame")||status==="failed")return;
+  booting=true;status="booting";const epoch=++bootEpoch;bootCount++;
+  try{
+   gate();registry=registryFactory({hidden,visibilityTarget:doc});require(registry?.load&&registry?.dispose,"Invalid native asset registry");
+   assets=await registry.load(assetRequest());require(epoch===bootEpoch,"Visibility invalidated native boot");gate();
+   require(assets.plan.fullWorld===assembly.fullWorld,"Wrong native asset scope");map=assets.json("worldMap");
+   const fullPlan=createNativeScenePlan(map),reqs=nativeSceneRequirements(fullPlan);
+   require(sameSet(reqs.effects,FULL_NATIVE_EFFECTS)&&sameSet(reqs.hooks,FULL_NATIVE_HOOKS)&&sameSet(reqs.plates,FULL_NATIVE_PLATES),"Frozen world scene inventory mismatch");
+   const plan=fixture?fixturePlan(fullPlan,fixture):fullPlan;
+   const compiler=fixture?fixture.compile:compileNativeScene;
+   compiled=compiler(map,{textureSizes:assets.textureSizes,effects,hooks,capabilities:assembly.capabilities,maxCommands:assembly.maxCommands,scopePlan:plan});
+   require(compiled&&typeof compiled.compose==="function"&&Array.isArray(compiled.plan)&&compiled.plan.length===plan.length&&compiled.plan.every((s,i)=>s.key===plan[i].key),"Compiled native painter order/scope mismatch");
+   for(const s of plan){
+    if(s.kind==="plate"||s.id==="sky")continue;
+    const b=(s.kind==="effect"?effectDecl:hookDecl)[s.id];require(b,"Unowned native painter slot "+s.key);
+    if(!slotOwners.has(b.owner))slotOwners.set(b.owner,[]);slotOwners.get(b.owner).push(s.key);
+   }
+   const setup=freeze({map,assets,slotKeys:freeze(Object.fromEntries([...slotOwners].map(([id,keys])=>[id,freeze([...keys])])) )});
+   for(const [id,f] of Object.entries(factories)){
+    gate();const r=f.create(setup);roomInstances[id]=r;
+    require(r&&typeof r.advance==="function"&&typeof r.snapshot==="function"&&typeof r.wantsFrame==="function","Invalid native room owner "+id);
+    if(id===pointerOwner)require(typeof r.pointer==="function","Original native pointer callback missing");
+    if(Object.values(routes).some(v=>v.owner===id))require(typeof r.hit==="function"&&typeof r.activate==="function","Source hit/action callbacks missing "+id);
+   }
+   const c=clock(),view=currentView(),ctx=context(c,view);
+   for(const r of Object.values(roomInstances)){gate();r.initialize?.(ctx);}capture(c,view);gate();
+   texturePin=JSON.stringify(assets.textureSizes);openBackend();
+   status="first-frame";scheduler.dirty();
+  }catch(error){
+   // Hidden before/during boot: loader discards all decoded sources. Retry
+   // only after an actual visible transition using a fresh one-shot registry.
+   if(disposed)return;
+   if(epoch!==bootEpoch||hidden()){clearRuntime();status="waiting-visible";}
+   else fail(error);
+  }finally{booting=false;if(status==="waiting-visible"&&!hidden()&&!disposed)void boot();}
+ }
+ function visibility(){
+  profiler?.visibility(hidden());if(disposed||!started)return;
+  if(hidden()){
+   queue=[];candidate=null;queuedGesture=false;scheduler.park();
+   if(status==="booting"||status==="recovering"){bootEpoch++;registry?.dispose?.();}
+   return;
+  }
+  if(status==="ready"||status==="first-frame"){scheduler.dirty();return;}
+  if(status==="waiting-visible"||status==="booting")void boot();else if(status==="waiting-recovery")void recover();
+ }
+ function start(){
+  require(!disposed,"Native runtime disposed");
+  if(started)return ready;started=true;if(profile)profiler=createNativeProfiler({now,initiallyHidden:hidden()});doc.addEventListener("visibilitychange",visibility);
+  status="waiting-visible";if(!hidden())void boot();return ready;
+ }
+ function handlePointer(e){
+  if(status!=="ready"||hidden()||disposed)return false;
+  const type=e?.type;if(!["pointermove","pointerdown","pointerup","pointercancel","pointerleave","click"].includes(type)||e.isTrusted!==true||e.isPrimary===false){rejectedInput++;return false;}
+  if(["pointerdown","pointerup","click"].includes(type)&&e.button!==0){rejectedInput++;return false;}
+  if(["pointerdown","pointerup"].includes(type)&&e.isPrimary!==true){rejectedInput++;return false;}
+  const pointerId=Number.isSafeInteger(e.pointerId)?e.pointerId:null;
+  if(["pointerdown","pointerup"].includes(type)&&pointerId===null){rejectedInput++;return false;}
+  const cancelLike=type==="pointercancel"||type==="pointerleave";
+  if(!cancelLike&&(!Number.isFinite(e.clientX)||!Number.isFinite(e.clientY))){rejectedInput++;return false;}
+  const item=freeze({type,pointerId,clientX:e.clientX??0,clientY:e.clientY??0,pointerType:e.pointerType??"mouse"});
+  if(type==="pointermove"&&!queuedGesture&&!candidate&&queue.at(-1)?.type==="pointermove"&&queue.at(-1).pointerId===pointerId)queue[queue.length-1]=item;
+  else{if(queue.length>=maxQueuedInputs){candidate=null;queue=[];queuedGesture=false;rejectedInput++;return false;}queue.push(item);}
+  if(type==="pointerdown")queuedGesture=true;else if(type==="click"||cancelLike)queuedGesture=false;
+  scheduler.wake();return true;
+ }
+ function invalidateView(){if(status!=="ready"||hidden())return false;viewDirty=true;scheduler.wake();return true;}
+ function dispose(){if(disposed)return;disposed=true;bootEpoch++;status="disposed";doc.removeEventListener("visibilitychange",visibility);clearRuntime();readyReject(Error("Native runtime disposed"));}
+ const api=freeze({start,handlePointer,invalidateView,restoreContext,dispose,snapshot:()=>freeze({status,failure,mode:assembly.mode,fullWorld:assembly.fullWorld,releaseQualified:false,revision,updateCount,submitted,hitActions,rejectedInput,bootCount,recoveryCount,queuedInput:queue.length,scheduler:scheduler.snapshot(),profiler:profiler?.snapshot()??null,trace:debugTrace?trace.map(r=>({...r})):null})});
+ return api;
+}

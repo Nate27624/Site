@@ -1,0 +1,41 @@
+name: Native world shared scheduler and immutable snapshot source tests
+on:
+  push:
+    branches: [performance/native-world-runtime-core-dec31]
+permissions:
+  contents: read
+jobs:
+  runtime:
+    if: github.ref == 'refs/heads/performance/native-world-runtime-core-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact source and test actual c75 scoped runtime contract
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="ede7e1d661ebbb84c3a030adca61ac9cf712e974"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="fbce66dc3a1f3ba105bb23baaace0f85d587ac06"
+          pins={"labs/world/native-world-contract.js":"1fbeaa0f8e84274b2829305396abf22e204c372b","labs/world/native-world-runtime.js":"c22a82a727c4032a8c46ef29bb085ad0d928fcd8","tests/native-world-runtime.mjs":"c58c99ebe0699430d18b690a892bcc618c142b97"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-world-runtime-core.yml"}
+          for p,h in pins.items():assert git("rev-parse","HEAD:"+p)==h,p
+          PY
+          mkdir -p _native-evidence
+          node tests/native-world-runtime.mjs | tee _native-evidence/runtime.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-world-runtime-core-evidence-${{ github.run_attempt }}
+          path: _native-evidence/runtime.txt
+          if-no-files-found: warn
