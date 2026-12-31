@@ -1,0 +1,56 @@
+name: Exact c75 Wii pixel diagnostic
+on:
+  push:
+    branches: [performance/wii-pixel-diagnostic-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/wii-pixel-diagnostic-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Guard exact parent and only diagnostic files changed
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess
+          git=lambda *a:subprocess.check_output(['git',*a],text=True).strip()
+          parent='2aceebe2789a5154a15d83277d69301acf15268a'
+          assert git('rev-parse','HEAD^')==parent
+          assert set(git('diff','--name-only',parent,'HEAD').splitlines())=={'tools/world_wii_pixel_diagnostic.py','.github/workflows/world-wii-pixel-diagnostic.yml'}
+          pins={'tools/world_wii_pixel_diagnostic.py':'3a8b4368d02d238c2bc32e2e54764cef628e2acf','tools/world_fidelity_exact_stages.py':'2481bfcea9b42b57009b5746f41ce38dc4b97430','tools/world_fidelity_visual.py':'0c1c27c1206da4b0abd693b3597d37ac22b5a5fe','tools/world_manual_raf.py':'dfa2b95c327f2546b6f01ed3c527da036b5f9a58','tools/world_noon_stage.py':'b4ade6fa104b51a324976d2967a2f69c48327542','tools/renderer_acceptance.py':'ca8dc9584f1778eb8270ba39c1fb2af62d90faee'}
+          for path,sha in pins.items():
+              assert git('rev-parse','HEAD:'+path)==sha,(path,sha)
+          PY
+          python -m pip install -r requirements-dev.txt
+      - name: Verify frozen artifacts and materialize original staged bytes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18269481375/zip" > _e236.zip
+          gh api "repos/${{ github.repository }}/actions/artifacts/18287825642/zip" > _c75.zip
+          python tools/world_fidelity_exact_stages.py _e236.zip _c75.zip _stage
+      - name: Headed Windows untimed original Wii pose with isolated renderer flags
+        shell: bash
+        run: |
+          set -eo pipefail
+          python tools/world_wii_pixel_diagnostic.py _stage _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c75-Wii-pixel-diagnostic-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
