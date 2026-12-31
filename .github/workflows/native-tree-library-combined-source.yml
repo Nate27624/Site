@@ -1,0 +1,42 @@
+name: Exact combined optional tree locator and library mark source
+on:
+  push:
+    branches: [performance/native-tree-library-combined-source-dec31]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact disjoint source seals and combined owners
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir _combined-source
+          test "$(git rev-parse HEAD^)" = 2d9b0c8520078e51edc93575188f16cb8c0983e8
+          test "$(git rev-parse HEAD^^{tree})" = 015608402caea4bc97abd165b34fd85b5228f225
+          test "$(git rev-parse HEAD:labs/world/gpu-depth-groups.js)" = 0031123def87009804ded7797d9503deb8806096
+          test "$(git rev-parse HEAD:labs/world/depth-occlusion.js)" = ed339b0929460f16fdc7dd2d2b7435d9dc855ad7
+          test "$(git rev-parse HEAD:labs/world/native-multi-region.js)" = eee038fd01539f82da8ac800af2f0cdc19e05915
+          test "$(git rev-parse HEAD:labs/world/native-shared-player-room.js)" = 7ffa85673c32dea1724aa96f514eac6d5e56203f
+          test "$(git rev-parse HEAD:labs/world/gpu-native-library-mark-support.js)" = 4ffa82938c585f2b0f340216d37bb119a546c2a4
+          test "$(git rev-parse HEAD:labs/world/gpu-native-stencil-scopes.js)" = 458cb88739814e7d11b2d87b5b0676bb72b3ee48
+          test "$(git rev-parse HEAD:labs/world/gpu-scoped-command-pass.js)" = 1c1d457f03f3505d22d2d6bf3fb77bbccbd76d22
+          test "$(git rev-parse HEAD:labs/world/gpu-packed-backend.js)" = d53de42d1f440fd4f23f97b47b8775bdd5cdc510
+          git rev-parse HEAD HEAD^{tree} | tee _combined-source/source.txt
+          for test in tests/native-world-runtime.mjs tests/native-multi-region.mjs tests/native-original-ambient-source.mjs tests/native-original-world-pointer-source.mjs tests/native-static-tree-locator-source.mjs tests/native-library-mark-support-source.mjs tests/native-tree-library-combined-source.mjs; do
+            node "$test" | tee "_combined-source/$(basename "$test").txt"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-tree-library-combined-source
+          path: _combined-source/
