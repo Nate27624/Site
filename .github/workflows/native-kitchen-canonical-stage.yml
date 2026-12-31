@@ -1,0 +1,56 @@
+name: Reproducible canonical native kitchen checkout build
+on:
+  push:
+    branches: [performance/native-kitchen-canonical-stage-dec31]
+permissions:
+  contents: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-kitchen-canonical-stage-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Guard isolated source and exact canonical builder
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="624f6cc383329803bc68ebc2dcb9816ef1cfc731"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="4474e6c5a1d73e06da5d743e711db1ffe19f048a"
+          pins={"tools/native-pixi-kitchen/stage-canonical-density.py":"949f157fd7a434869c061c60d99a6d1104c1e6a4","tools/native-pixi-kitchen/test_stage_canonical_density.py":"3e4f7f4979cc161576880b94e5370a11cf5a3f92"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-kitchen-canonical-stage.yml"}
+          for p,h in pins.items():assert git("rev-parse","HEAD:"+p)==h,p
+          PY
+      - name: Install pinned source dependencies; verify unit rejection gates
+        shell: bash
+        run: |
+          set -eo pipefail
+          npm ci --prefix tools/native-pixi-kitchen --ignore-scripts
+          python -u tools/native-pixi-kitchen/test_stage_canonical_density.py
+      - name: Build exact 24-path density stages from checkout only, no downloaded artwork
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/native-pixi-kitchen/stage-canonical-density.py . _canonical-density
+          (cd _canonical-density && sha256sum -c stage.sha256)
+          python -u tools/native-pixi-kitchen/stage-canonical-density.py . _canonical-stable --variant stable
+          (cd _canonical-stable && sha256sum -c stage.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-kitchen-canonical-stable-${{ github.run_attempt }}
+          path: _canonical-stable/
+          if-no-files-found: warn
