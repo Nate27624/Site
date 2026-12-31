@@ -1,0 +1,72 @@
+name: Native GPU slice fixed Canvas oracle and capability only
+on:
+  push:
+    branches: [performance/native-gpu-slice-pixel-preflight-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  visual:
+    if: github.ref == 'refs/heads/performance/native-gpu-slice-pixel-preflight-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact frozen diagnostic guard
+        shell: bash
+        run: |
+          set -eo pipefail
+          test "$(git rev-parse HEAD^)" = 493e287159ea5685ff2ca927d21f438a77471ef0
+          test "$(git rev-parse HEAD^1^{tree})" = 4d18631e16054631578200ea485caf009ee5c168
+          test "$(git rev-parse HEAD~2)" = 345c281f023f5f9f351edc6ac2764a0ec747c169
+          test "$(git rev-parse HEAD~2^{tree})" = 845ac3cfd9a46cb88d7f972983c5153490e86f61
+          test "$(git rev-parse HEAD~3)" = c75cf3221d10c9365889d8c5d1638bd71c513ec4
+          test "$(git rev-parse HEAD:requirements-dev.txt)" = a361fc3e1d9f456cab5fbc1336d0b11e5378091f
+          test "$(git rev-parse HEAD:labs/world/native-gpu-slice.js)" = 62e160880998028899b283a8f84a0a4f1ef64a93
+          test "$(git rev-parse HEAD:labs/world/native-gpu-slice-entry.js)" = 1184b8d53be48a2c821c59dd106b558ad4d1def1
+          test "$(git rev-parse HEAD:tests/world-native-gpu-slice.mjs)" = 74c9341e36e1672466b5f071709e3cfc6a600819
+          test "$(git rev-parse HEAD:tools/native_gpu_slice_pixel_preflight.py)" = 1c2c35989f761036f0a49cd598c5f03cd64566e3
+          python - <<'PY'
+          import subprocess
+          changed=set(subprocess.check_output(['git','diff','--name-only','HEAD^','HEAD'],text=True).splitlines())
+          assert changed=={'.github/workflows/native-gpu-slice-pixel-preflight.yml','tools/native_gpu_slice_pixel_preflight.py'},changed
+          PY
+      - name: Existing pinned dependencies
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -m pip install --disable-pip-version-check -r requirements-dev.txt
+          npm ci --ignore-scripts
+          node tests/world-native-gpu-slice.mjs
+      - name: Retrieve immutable exact c75 stage
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18287825642/zip" > _nativegpu-stage.zip
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          assert hashlib.sha256(Path('_nativegpu-stage.zip').read_bytes()).hexdigest()=='7b0aa87147a9c9b0e091a80fbd7d3b1610c1cb7b0050e27f8262d7d218024034'
+          PY
+      - name: Fixed Canvas oracle and GPU capability; no timing
+        shell: bash
+        run: |
+          set -eo pipefail
+          python tools/native_gpu_slice_pixel_preflight.py _nativegpu-stage.zip _nativegpu_fixture _gpu_pixel_evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-gpu-slice-pixel-preflight-${{ github.run_attempt }}
+          path: _gpu_pixel_evidence/
+          if-no-files-found: warn
