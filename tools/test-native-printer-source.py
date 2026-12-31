@@ -6,6 +6,7 @@ from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 import numpy as np
 from PIL import Image
 BASE='bae266749e18e065be6d7e9894a6a81af00c84ff'
+CURRENT_CONSUMER_PINS={'labs/world/native-scene-order.js':'59e5f72eba83ff6b558998ba54e2a8b7a81c5b9e','labs/world/pond-gpu.js':'74f889674acca2d64c5540fd6e22cd255b31891a','labs/world/gpu-atlas-actors.js':'aa68d5af522c6f6b83add44d4bdb1da8e5ff2bf9','labs/world/gpu-blossom.js':'eaf1efdaa3112e6db3c269d1ed518809ed5c7c93','labs/world/painter-slots.js':'e5547e617d4dbb8d65821251a834addc98c7b00f'}
 def sha(b):return hashlib.sha256(b).hexdigest()
 def require(v,m):
  if not v:raise RuntimeError(m)
@@ -20,7 +21,7 @@ def exact(m):return m['alphaPeak']==0 and m['premulRGBPeak']<=1
 def save_png(out,name,a):Image.fromarray(a,'RGBA').save(out/(name+'.png'))
 def stage(root):
  p=json.loads((root/'printer-source-provenance.json').read_text(encoding='utf8'));m=(root/'printer-source-stage.sha256').read_bytes()
- require(p['base']==BASE and p['manifestSHA256']==sha(m) and p['preservedPaths']==83 and p['art']['assetSetSHA256']=='7af014016a9a5408744df06a591e24b8c2f5e25a2558ec08061763424c1375c7' and not p['atlasQualified'],'Wrong canonical printer source stage')
+ require(p['base']==BASE and p['manifestSHA256']==sha(m) and p['preservedPaths']==83 and p['art']['assetSetSHA256']=='7af014016a9a5408744df06a591e24b8c2f5e25a2558ec08061763424c1375c7' and not p['atlasQualified'] and p['currentConsumerPinsVerified'] and p['currentConsumerPins']==CURRENT_CONSUMER_PINS and not p['art']['consumerSourcePinsVerified'],'Wrong canonical printer source stage')
  seen=set()
  for line in m.decode().splitlines():
   h,n=line.split(maxsplit=1);path=pathlib.PurePosixPath(n);require(not path.is_absolute() and '..' not in path.parts and n not in seen and sha((root/n).read_bytes())==h,'Canonical file mismatch '+n);seen.add(n)
