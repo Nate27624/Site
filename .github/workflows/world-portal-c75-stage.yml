@@ -1,0 +1,56 @@
+name: Internal c75 portal threshold source stage (not release)
+on:
+  push:
+    branches: [performance/c75-native-portal-stage-dec30-roundfix]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/c75-native-portal-stage-dec30-roundfix'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Guard exact c75 source only and run deterministic tests
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess,json
+          git=lambda *x:subprocess.check_output(["git",*x],text=True).strip()
+          p="c75cf3221d10c9365889d8c5d1638bd71c513ec4"
+          assert git("rev-parse","HEAD^")==p and git("rev-parse",p+"^{tree}")=="f845aa83d7d2f71f559c924de90256928e73c00c"
+          pins=json.loads('{"labs/world/world.js":"fae7f5103dfac3445ba454ff264e4a15e2815f18","labs/world/painter-slots.js":"fbc0cadd42ddd496e3e61e0f251ccc04086b358d","labs/world/native-portal-controller.js":"f11e95258599d32a4e4976ce95e9a8f3a7f9b00b","labs/world/portal-vortex.js":"3dcc607a41d77d625a52c1ea4b0c81c241f7fc18","labs/world/native-portal-passage.js":"6451b09bcaf71d0f97ef3eafc58596c9f91aed16","tests/world-native-portal.mjs":"3b413dde1c598b2d595fb6b2be903da716e30f9f","tools/world_portal_c75_stage.py":"d2733472af8800d1c98b339f65d7d280c4baf985"}')
+          assert set(git("diff","--name-only",p,"HEAD").splitlines())==set(pins)|{".github/workflows/world-portal-c75-stage.yml"}
+          for path,sha in pins.items(): assert git("rev-parse","HEAD:"+path)==sha,(path,sha)
+          PY
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          npm run lint
+          node tests/world-native-portal.mjs
+          npm run test:unit
+      - name: Exact c75 staged bytes and independently qualified native backing
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18287825642/zip" > _c75.zip
+          gh api "repos/${{ github.repository }}/actions/artifacts/18298174864/zip" > _capture.zip
+          python -u tools/world_portal_c75_stage.py _c75.zip _capture.zip _stage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c75-native-portal-threshold-roundfix-stage-${{ github.run_attempt }}
+          path: _stage/
+          if-no-files-found: warn
