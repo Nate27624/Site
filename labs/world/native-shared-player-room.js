@@ -66,7 +66,7 @@ export function createSharedBandResolver(map){
  };
 }
 export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-room",bandForPoint=createSharedBandResolver(map),
- unitFromContext=ctx=>ctx.view.unit,clearKeys=()=>{},libraryPointer=()=>{},wakeWii=()=>{},renderSpecial=null}){
+ unitFromContext=ctx=>ctx.view.unit,clearKeys=()=>{},libraryPointer=()=>{},wakeWii=()=>{},renderSpecial=null,staticTreeMask=null}){
  check(map?.cat&&map?.mugs&&map?.desk&&map?.loungeSeats&&map?.playerCompact,"Exact shared c75 world required");
  check(["sprite","shape","avatar-depth"].every(k=>capabilities.includes(k)),"Shared ordinary player capabilities held");
  const masks=Object.fromEntries(SHARED_PLAYER_MASKS.map(k=>[k,assets.bytes(k+"Hit")]));
@@ -197,10 +197,13 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
   const ordinary=!!player&&!deskPose&&!sipPose&&!petPose&&!menuOpen;
   const d=drive.update(ordinary?player:null,c.t,u,!c.reduced),skipDesk=desk.active,skipBag=ordinary&&bagScale.some(v=>v!==1);
   const visiblePlayer=deskPose?.point??sipPose?.point??petPose?.point??player;
-  const active=ordinary?activeDepth(depth,player,u,skipDesk,skipBag):[];
+  const active=ordinary?activeDepth(depth,player,u,skipDesk,skipBag):[],band=bandForPoint(visiblePlayer);
+  // Qualified static tree mask presence, not merely an active alpha-plane candidate.
+  const treeMask=ordinary&&band==="tree"&&active.length&&staticTreeMask?staticTreeMask(player,ctx.view,{skipDesk,skipBag}):null;
+  check(treeMask===null||typeof treeMask==="boolean","Invalid optional tree mask decision");
   const f=freeze({revision:c.revision,t:c.t,reduced:c.reduced,unit:u,overlay,menuOpen,player,heading:heading.angle,travel:heading.travel,lastTravelAt,
-   petPose,sipPose,deskPose,deskAngle:deskFrame.angle,deskCoasting:deskFrame.coasting,wii,stools,bagScale,catLayer,bagLayer,ordinary,visiblePlayer,band:bandForPoint(visiblePlayer),drive:d,
-   skipDesk,skipBag,depthActive:active.length>0,depthIds:[...new Set(active.map(a=>a.id))],hand:petGeometry(petPose,map.boxes.cat,c.reduced)});
+   petPose,sipPose,deskPose,deskAngle:deskFrame.angle,deskCoasting:deskFrame.coasting,wii,stools,bagScale,catLayer,bagLayer,ordinary,visiblePlayer,band,drive:d,
+   skipDesk,skipBag,depthActive:active.length>0&&treeMask!==false,...(treeMask!==null?{staticTreeMask:treeMask}:{}),depthIds:[...new Set(active.map(a=>a.id))],hand:petGeometry(petPose,map.boxes.cat,c.reduced)});
   lastT=c.t;lastRevision=c.revision;advances++;
   latest=freeze({...f,...buildSlots(f,deskFrame),advances,revisionActions,wiiWake});
   return latest;

@@ -1,0 +1,39 @@
+name: Optional exact static tree locator ordinary source proof
+on:
+  push:
+    branches: [performance/native-static-tree-locator-source-dec31]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact static depth-mask presence and original tree locator
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir _tree-locator-source
+          test "$(git rev-parse HEAD^)" = 2d9b0c8520078e51edc93575188f16cb8c0983e8
+          test "$(git rev-parse HEAD^^{tree})" = 015608402caea4bc97abd165b34fd85b5228f225
+          test "$(git rev-parse HEAD:labs/world/gpu-depth-groups.js)" = 0031123def87009804ded7797d9503deb8806096
+          test "$(git rev-parse HEAD:labs/world/depth-occlusion.js)" = ed339b0929460f16fdc7dd2d2b7435d9dc855ad7
+          git rev-parse HEAD HEAD^{tree} | tee _tree-locator-source/source.txt
+          node --check labs/world/native-multi-region.js
+          node --check labs/world/native-shared-player-room.js
+          for test in tests/native-world-runtime.mjs tests/native-multi-region.mjs tests/native-original-atlas-coherent-source.mjs tests/native-dense-immutable-atlas-source.mjs tests/native-original-ambient-source.mjs tests/native-original-world-pointer-source.mjs tests/native-static-tree-locator-source.mjs; do
+            node "$test" | tee "_tree-locator-source/$(basename "$test").txt"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-static-tree-locator-source
+          path: _tree-locator-source/
+          if-no-files-found: warn
