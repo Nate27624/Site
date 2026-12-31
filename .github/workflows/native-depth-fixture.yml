@@ -1,0 +1,95 @@
+name: Native authored furniture depth actual correctness
+on:
+  push:
+    branches: [performance/native-depth-fixture-dec31]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/native-depth-fixture-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact source pins for authored depth and isolated fixture
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess,ast
+          from pathlib import Path
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="3e3cf16aa1824e359b15e04e59f808dfcdf317fe"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="66e060b7c4d000c1c9476b344a25c3823dd65a82"
+          pins={"labs/world/depth-witness-entry.js":"5f1d545a30f14c665360f4b88476d4af6b99539d","labs/world/monitor-motion.js":"6b745545acf1a8636429b09fbbffcde1b630a7b1","labs/world/gpu-packed-backend.js":"5b20345352c209c935539fc77b12619ebb0a4f09","labs/world/depth-occlusion.js":"ed339b0929460f16fdc7dd2d2b7435d9dc855ad7","labs/world/player-drive.js":"98c0a55f492f20acd5b3f972d8fc4734eb918acd","labs/world/player-atlas.js":"392a311d66b33399f0b8e9ae18e06c517c2181f5","labs/world/painter-slots.js":"e5547e617d4dbb8d65821251a834addc98c7b00f","labs/world/gpu-command-stream.js":"69f12404dc14c17ab26f2ee8d55305f34b1d528b","labs/world/kitchen-gpu-scene.js":"9dd5ad3041907257078ea577fa68ea787d11bcba","src/player/motion/facing.js":"2898161a5bcdee6ca1e97b769da2182ae7ada3da","labs/world/kitchen-actors.js":"f29ff2c53b93b79342ecf49c0273f1982aac1939","src/engine/core/scene-space.js":"4a06e84e9e9069fff3ac9bff79e70262dbc65ebf","src/rooms/kitchen/bistro-art-data.js":"b8bae6d8f44a63dd5e8b2f8bc90a28b1846d5e7a","src/engine/render/scene-v2/atlas-pack.js":"b648685016c6dd7a30d813622b157d21b0589a16","src/engine/render/scene-v2/gpu-backend.js":"3a0494c41de41973265ce2d26226dddf6de9ba1a","labs/world/gpu-native-shapes.js":"a71c473b4ecc2a88bf7621c5dd260dbe1df0a638","labs/world/gpu-depth-groups.js":"0031123def87009804ded7797d9503deb8806096","labs/world/native-gpu-slice.js":"62e160880998028899b283a8f84a0a4f1ef64a93","src/player/effects/trails.js":"ca6d1847eafee58d2620834695f8234b3835d769","src/engine/scene/placement-data.js":"e3c50ec26654f0bd31b4296355c26902c6749d3e","src/engine/scene/scene-layout-model.js":"8428d777c502192c6069987ebce90bcd44e7c4c8","src/engine/scene/contact-query.js":"c2bffaa4de46e245317a528093d31626fdc7bee2","labs/world/lounge-cat.js":"f4d7601174ab370ad2692db66a851a102efad722","labs/world/stool-atlas.js":"19a9738a2e5b88c732dacf00c13cdd80cf4d6d9e","labs/world/trimmed-atlas.js":"c1996e15afa84cf4f58c972833eba118da732d1b","labs/world/sprite-hit.js":"92b5f0b51de88a9f97a04a9f989ef339081fcc85","src/rooms/exterior/windmill-motion.js":"8380a245208e4a894f6f1730811088ad2cee813d","src/engine/render/scene-v2/direct-composite.js":"cb82983e361c38ac018920a19775b8f907508593","src/engine/render/canvas-context.js":"e561997e5334791cd8d6c8662a587fbf40cb79b4","src/engine/render/scene-v2/retained-scene.js":"ca3bb797095d781789daf4e23ba8ea9f1db25c95","src/engine/render/scene-v2/gpu-world-live-cache.js":"fc08432d923541b2d3a1157595818b3db55c32d9","src/engine/render/adaptive-context.js":"5a370eb8525e6c737e1d24bb9f7e1aff28ce8711","src/app/runtime-options.js":"f858daffc806133ab4e991cbffadfc877db718ad","src/player/interactions/seats.js":"ccd44a26a6ce5b0d77077745810836badf45616c","labs/world/wii-motion.js":"d3367d84b5e9b71534252d808393c712301a9fd1","src/engine/render/scene-v2/gpu-world-cache-shader.js":"41b7170261c3a356071d970816eb78c6a974a42c","src/engine/render/scene-v2/gpu-world-retention.js":"069d740fa7d50a23eee4797fc9c5ac8e2b6c3a67","src/engine/render/scene-v2/gpu-static-runs.js":"47e6e0179bffeaa91b8206879591ce997dfe9f22","src/engine/render/scene-v2/gpu-world-cache-layout.js":"ab628ad13b71971ef90a2f3e1bc7b0708166d3c9","labs/world/native-depth-witness.html":"ffef1436dac40a45637d94891bfe1f86ec9fe28d","tools/world_native_depth_correctness.py":"3763d06efd067a38c9659c88bdebd49f0bc3df59"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())=={"labs/world/depth-witness-entry.js","labs/world/native-depth-witness.html","tools/world_native_depth_correctness.py",".github/workflows/native-depth-fixture.yml"}
+          for p,h in pins.items():assert git("rev-parse","HEAD:"+p)==h,p
+          ast.parse(Path("tools/world_native_depth_correctness.py").read_text())
+          PY
+          npm ci --prefix tools/native-pixi-kitchen --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+      - name: Exact frozen source art and native depth stage
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18302380345/zip" > _matched.zip
+          python - <<'PY'
+          import hashlib,json,zipfile
+          from pathlib import Path,PurePosixPath
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(Path("_matched.zip").read_bytes())=="8744b805cb70830b0d7587a754f586257dc600d3498e01162aba70e44cfb7016"
+          with zipfile.ZipFile("_matched.zip") as z:
+              m,p,o=(z.read(n) for n in ("stage.sha256","pixi.sha256","original.sha256"))
+              assert sha(m)=="3360e3afcb72d8d681eb577db8eb725246d4dcec0fd95e110415604c99431044"
+              assert sha(p)=="ed46c267c5999d88da898212e3b738f757fea8561d6fec0bde5524837d6b2fd2"
+              assert sha(o)=="bbb348f9ba1a1ebb9785d4503475fe9cee9d885e4b4f6d7e4a767ef9374fc98c"
+              parse=lambda b:{p:h for h,p in (l.split(maxsplit=1) for l in b.decode().splitlines())}
+              prior,pixi,original=map(parse,(m,p,o))
+              assert len(prior)==91 and len(pixi)==88 and len(original)==85
+              assert all(prior[p]==h for p,h in pixi.items()) and all(pixi[p]==h for p,h in original.items())
+              assert json.loads(z.read("provenance.json"))["source"]=="78044fdb78fd7c31cfc732e3292e629230dfd996"
+              for path,h in prior.items():
+                  q=PurePosixPath(path);assert path.startswith("stage/") and not q.is_absolute() and ".." not in q.parts
+                  b=z.read(path);assert sha(b)==h,path
+                  out=Path("_stage",*q.parts);out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(b)
+              Path("_stage/prior.sha256").write_bytes(m)
+          PY
+          node tools/native-pixi-kitchen/node_modules/esbuild/bin/esbuild labs/world/depth-witness-entry.js --bundle --format=esm --platform=browser --target=es2022 --minify --outfile=_stage/stage/test/depth-witness-entry.js
+          cp labs/world/native-depth-witness.html _stage/stage/test/
+          python - <<'PY'
+          import hashlib,json,subprocess
+          from pathlib import Path
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          root=Path("_stage");prior={p:h for h,p in (l.split(maxsplit=1) for l in (root/"prior.sha256").read_text().splitlines())}
+          new={p.relative_to(root).as_posix():sha(p.read_bytes()) for p in (root/"stage").rglob("*") if p.is_file()}
+          added={"stage/test/depth-witness-entry.js":"b8837af23487346bc47779a8daf92f5ef2f032032b4e4ae084578ba7b38e2049","stage/test/native-depth-witness.html":"e3f238dca1bfa3de761b6dc74884e21d921d49525abd95b804a2a6ced8281f44"}
+          assert len(new)==93 and set(new)==set(prior)|set(added) and all(new[p]==h for p,h in prior.items()) and all(new[p]==h for p,h in added.items())
+          m="".join(new[p]+"  "+p+"\n" for p in sorted(new)).encode()
+          evidence=Path("_evidence");evidence.mkdir()
+          (evidence/"stage.sha256").write_bytes(m)
+          (evidence/"provenance.json").write_text(json.dumps({"source":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),"manifest":sha(m),"preservedPaths":91,"addedPaths":added,"releaseGatePass":False},indent=2)+"\n")
+          PY
+      - name: Actual masked author poses and full raw/compositor visual evidence, no timing
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/world_native_depth_correctness.py _stage/stage _evidence/test --allow-software-correctness
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-depth-fixture-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
