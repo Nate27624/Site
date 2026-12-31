@@ -1,0 +1,90 @@
+name: Internal server-rack native and ten-tab qualification
+on:
+  push:
+    branches: [performance/server-rack-qualification-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/server-rack-qualification-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 70
+    steps:
+      - name: Preserve exact LF bytes in disposable checkout
+        shell: bash
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2aceebe2789a5154a15d83277d69301acf15268a
+          path: qualification
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact test-only branch
+        shell: bash
+        run: |
+          set -eo pipefail
+          test "$(git rev-parse HEAD^)" = 55f22da80e81d5b9316fcd79ddda47cd6a101e25
+          test "$(git rev-parse HEAD^1^{tree})" = 79f9552182278c2bec559a30d2a5899fda2ce945
+          test "$(git -C reference rev-parse HEAD)" = 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          test "$(git -C qualification rev-parse HEAD)" = 2aceebe2789a5154a15d83277d69301acf15268a
+          test "$(git rev-parse HEAD:tools/world_rack_native_oracle.py)" = 982cdcd80eb1ef344e4ad39af3c762cd583d6a8a
+          test "$(git rev-parse HEAD:tools/world_rack_visual.py)" = 2c4ae130109a1d540c7b4f90bc109f238058519a
+          test "$(git rev-parse HEAD:tools/world_rack_qualification.py)" = 5af51904dd3eaa868777bb3490707dd5951a56b1
+          test "$(git rev-parse HEAD:labs/world/world.js)" = ea9b9e6a449afcab3ac6c64a1b1b74b182ced0af
+          test "$(git rev-parse HEAD:labs/world/server-rack-motion.js)" = 72e8a6dff46ab3f3754ee839f9927058c11c6805
+          python - <<'PY'
+          import ast,subprocess
+          from pathlib import Path
+          expected={"tools/world_rack_native_oracle.py","tools/world_rack_visual.py","tools/world_rack_qualification.py",".github/workflows/world-rack-qualification.yml"}
+          actual=set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines())
+          assert actual==expected,actual
+          for path in expected:
+              if path.endswith(".py"):ast.parse(Path(path).read_text())
+          PY
+      - name: Install pinned test packages and obtain exact staged artifact
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          npm ci --ignore-scripts
+          (cd reference && npm ci --ignore-scripts)
+          (cd qualification && npm ci --ignore-scripts)
+          python -m pip install -r requirements-dev.txt
+          gh api "repos/${{ github.repository }}/actions/artifacts/18299185894/zip" > _rack-stage.zip
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          assert hashlib.sha256(Path("_rack-stage.zip").read_bytes()).hexdigest()=="f2d302be2d2eecdf2a7aba5ec3224e3bcf2f946ce4d9939f1c1b4bd98cde8512"
+          PY
+      - name: Native oracle, matched actual headed three-arm timing, separate visuals
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/world_rack_qualification.py _rack-stage.zip reference qualification _evidence 2>&1 | tee rack-qualification.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: server-rack-Windows-qualification-evidence-${{ github.run_attempt }}
+          path: |
+            rack-qualification.log
+            _evidence/summary.json
+            _evidence/native-oracle/native-oracle.json
+            _evidence/*-1/*
+            _evidence/visual/
+          if-no-files-found: warn
