@@ -1,0 +1,70 @@
+name: Workshop native ordered plane authoring diagnostic
+on:
+  push:
+    branches: [performance/workshop-native-plane-capture-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/performance/workshop-native-plane-capture-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 24
+    steps:
+      - name: Preserve exact source bytes on disposable checkout
+        shell: bash
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Guard exact c75 parent and diagnostic-only source
+        shell: bash
+        run: |
+          set -eo pipefail
+          test "$(git rev-parse HEAD^)" = c75cf3221d10c9365889d8c5d1638bd71c513ec4
+          test "$(git rev-parse HEAD^1^{tree})" = f845aa83d7d2f71f559c924de90256928e73c00c
+          test "$(git -C reference rev-parse HEAD)" = 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          python - <<'PY'
+          import ast,subprocess
+          from pathlib import Path
+          actual=set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines())
+          assert actual=={"tools/capture-workshop-plane.py","tools/capture-workshop-plane-tail.inc",".github/workflows/native-workshop-plane-capture.yml"},actual
+          ast.parse(Path("tools/capture-workshop-plane.py").read_text())
+          prefix,marker,_=Path("tools/world_bake.py").read_text().partition("    def capture(name, css, allow_empty=False):")
+          assert marker
+          ast.parse(prefix+Path("tools/capture-workshop-plane-tail.inc").read_text())
+          PY
+      - name: Install existing pinned requirements and retrieve exact staged c75
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          python -m pip install -r requirements-dev.txt
+          (cd reference && npm ci --ignore-scripts)
+          gh api "repos/${{ github.repository }}/actions/artifacts/18287825642/zip" > _c75.zip
+          mkdir -p _evidence
+      - name: Reproduce native build and instrumented build twice; two active fixed-time and one reduced visual capture
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/capture-workshop-plane.py tools/world_bake.py reference _c75.zip _evidence/workshop-plane 2>&1 | tee _evidence/workshop-plane.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: workshop-native-plane-evidence-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
