@@ -7,7 +7,7 @@ export function mountWorldDailyDive({heading,frameQueue,location,move,resume,geo
  stage.id="world-ui-stage";
  stage.style.cssText="position:absolute;pointer-events:none;z-index:2";
  document.body.append(stage);
- let previousTime=null;
+ let previousTime=null,ui=null;
  stage.playerMenuFacing={
   steer(dx,dy){heading.steer(dx,dy);},
   step(now){
@@ -22,9 +22,10 @@ export function mountWorldDailyDive({heading,frameQueue,location,move,resume,geo
  function resize(){
   const {left,top,unit}=geometry();
   Object.assign(stage.style,{left:left+'px',top:top+'px',width:1344*unit+'px',height:756*unit+'px'});
+  ui?.reposition();
  }
  resize();
- const ui=initializeDailyDive({
+ ui=initializeDailyDive({
   sceneStage:stage,resolveAsset,
   createAvatar:()=>createCursorView().querySelector(".pointer-pal"),
   queueFrame:fn=>frameQueue.request(fn),cancelFrame:id=>frameQueue.cancel(id),
@@ -32,11 +33,13 @@ export function mountWorldDailyDive({heading,frameQueue,location,move,resume,geo
   onOpen(){previousTime=null;onOpen();},
   onClose(){previousTime=null;onClose();},
  });
- // Avoid the native mouse cursor on the waterfall trigger: the one world
- // avatar follows its exact position until the menu guide takes over.
+ // Hide the native pointer only when the GPU avatar has actually been drawn.
+ // The original dialog independently keeps its native cursor until guide art exists.
  const style=document.createElement("style");
- style.textContent='@font-face{font-family:DynaPuff;src:url("'+resolveAsset("fonts/dynapuff-latin.woff2")+'") format("woff2");font-weight:400 700;font-display:swap}.trigger,.tail{cursor:none!important}';
+ style.textContent='@font-face{font-family:DynaPuff;src:url("'+resolveAsset("fonts/dynapuff-latin.woff2")+'") format("woff2");font-weight:400 700;font-display:swap}:host([data-native-avatar-presented]) .trigger,:host([data-native-avatar-presented]) .tail{cursor:none!important}';
  ui.shadow.append(style);
  stage.addEventListener("pointermove",e=>{if(!ui.menu.open)move(e);},{capture:true});
- return {resize,contains:element=>!!element&&(stage===element||stage.contains(element)),...ui};
+ function setAvatarPresented(value){ui.host.toggleAttribute('data-native-avatar-presented',!!value);document.documentElement.classList.toggle('realm-mouse',!!value);}
+ setAvatarPresented(false);
+ return {resize,setAvatarPresented,contains:element=>!!element&&(stage===element||stage.contains(element)),...ui};
 }

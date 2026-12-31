@@ -53,7 +53,8 @@ export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorl
 // state update and before presentation. No extra timers/RAF in the bridge.
 export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move,resume,geometry,resolveAsset,releaseWorldInput,onOpenRequest=()=>{},report=()=>{}}){
  const frames=createWorldFrameQueue(error=>report({type:"uiFrameError",error:String(error)}));
- const arbiter=createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorldPointer:resume,report});
+ let daily=null;
+ const arbiter=createNativeUiArbiter({clock,reduce,releaseWorldInput:kind=>{daily?.setAvatarPresented(false);releaseWorldInput(kind);},resumeWorldPointer:resume,report});
  const stage=new EventTarget(),hit=createNativeMailboxHit(map,masks);
  const mail=initializeMailbox({stage,world:true,onOpen:()=>arbiter.opened("mailbox"),onClose:arbiter.scheduleReconcile});
  if(!mail)throw Error("Native mailbox UI unavailable");
@@ -65,7 +66,7 @@ export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move
   catch(error){arbiter.failed("mailbox");throw error;}
  }
  button.addEventListener("click",e=>{beginMail(e.timeStamp,e.detail?"mouse":"keyboard");});document.body.append(button);
- const daily=mountWorldDailyDive({
+ daily=mountWorldDailyDive({
   heading,frameQueue:frames,location,move:e=>{if(!arbiter.blocked())move(e);},resume:arbiter.resume,
   geometry,reduce,resolveAsset,canOpen:()=>arbiter.canOpen("dailyDive"),
   onOpenRequest:(kind,timestamp,mode)=>{if(!arbiter.request("dailyDive"))throw Error("Daily Dive open ownership race");onOpenRequest(kind,timestamp,mode);},
@@ -74,12 +75,14 @@ export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move
  if(!daily?.menu)throw Error("Native Daily Dive UI unavailable");
  arbiter.attach(()=>daily.menu.open,mail.isOpen);
  function resize(){
-  daily.resize();const {left,top,unit}=geometry(),[x,y,w,h]=map.boxes.mailbox;
+  daily.setAvatarPresented(false);daily.resize();const {left,top,unit}=geometry(),[x,y,w,h]=map.boxes.mailbox;
   Object.assign(button.style,{left:left+x*unit+"px",top:top+y*unit+"px",width:w*unit+"px",height:h*unit+"px"});
  }
  resize();
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)daily.setAvatarPresented(false);});
  return {
   resize,contains:daily.contains,blocked:arbiter.blocked,
+  setAvatarPresented(value){daily.setAvatarPresented(!!value&&!document.hidden&&!arbiter.blocked());},
   action(point,unit,timestamp){if(arbiter.blocked()||!hit(point,unit))return false;return beginMail(timestamp,"scene");},
   snapshot:arbiter.snapshot,flush:ms=>{if(!document.hidden)frames.flush(ms);},
   closeMailbox:mail.close,mailboxButton:button,dailyMenu:daily.menu

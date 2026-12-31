@@ -223,7 +223,8 @@ trigger.addEventListener('keydown',event=>{
  trigger.removeAttribute('data-pointer-return');
  if(event.key==='Escape')clearTimeout(hoverTimer);
 });
-window.addEventListener('resize',()=>{invalidateBounds();if(menu.open){positionMenu();guide.queue()}},{passive:true});
+function reposition(){invalidateBounds();if(menu.open){positionMenu();guide.queue()}}
+window.addEventListener('resize',reposition,{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&menu.open){guide.cancelIdle();guide.queue()}});
-return {host,shadow,trigger,menu};
+return {host,shadow,trigger,menu,reposition};
 }
