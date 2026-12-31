@@ -1,0 +1,63 @@
+name: Native koi shadow source correctness only
+on:
+  push:
+    branches:
+      - performance/native-shadow-source-dec31
+    paths:
+      - 'labs/world/native-shadow-source-entry.js'
+      - 'labs/world/native-shadow-source.html'
+      - 'tools/stage-native-shadow-source.py'
+      - 'tools/test-native-shadow-source.py'
+      - '.github/workflows/native-shadow-source-oracle.yml'
+permissions:
+  contents: read
+jobs:
+  chromium-native-source:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Verify exact isolated source
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess
+          git=lambda *a:subprocess.check_output(['git',*a],text=True).strip()
+          parent='5aa1e65500330e2150a36abade6bfd24605f95c7'
+          assert git('rev-parse','HEAD^')==parent
+          assert git('rev-parse',parent+'^{tree}')=='a58fb357bcceca5e99895377b5a2bac67e2b925f'
+          pins={"labs/world/native-shadow-source-entry.js":"9dfe218bebdacfa4461614d8248745e4136d6337","labs/world/native-shadow-source.html":"cc2e59e43dd01e92945b1c2cd7499770a1222165","tools/stage-native-shadow-source.py":"e5c3efae23be3096fcfa80ab92c8c4929391ed77","tools/test-native-shadow-source.py":"c7eb8a4f270c5ac4a058646e19c106a7971362a6"}
+          assert set(git('diff','--name-only',parent,'HEAD').splitlines())==set(pins)|{'.github/workflows/native-shadow-source-oracle.yml'}
+          for p,h in pins.items():assert git('rev-parse','HEAD:'+p)==h,p
+          PY
+          npm ci --ignore-scripts
+      - name: Pinned source oracle dependencies
+        run: |
+          python -m pip install numpy==2.3.5 pillow==13.0.0 playwright==1.62.0
+          python -m playwright install chromium
+      - name: Materialize exact canonical art and source fixture
+        run: python tools/stage-native-shadow-source.py --repo . --out shadow-stage
+      - name: Software loopback source correctness only
+        run: python tools/test-native-shadow-source.py --root shadow-stage --out shadow-evidence
+      - name: Preserve actual source and mismatch evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-shadow-source-oracle
+          if-no-files-found: warn
+          path: |
+            shadow-evidence/
+            shadow-stage/shadow-source-stage.sha256
+            shadow-stage/shadow-source-provenance.json
+            shadow-stage-bundle-metafile.json
