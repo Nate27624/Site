@@ -1,0 +1,47 @@
+name: Native lower-waterfall textured mesh correctness
+on:
+  push:
+    branches: [performance/native-waterfall-fixture-dec31]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/native-waterfall-fixture-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install exact locked test dependencies
+        shell: bash
+        run: |
+          set -eo pipefail
+          npm ci
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+      - name: Frozen original artwork and actual bounded native mesh correctness (no timing)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18302380345/zip" > _matched.zip
+          mkdir -p _evidence
+          python -u tools/stage-native-waterfall-fixture.py --repo . --artifact _matched.zip --out _waterfall-stage
+          cp _waterfall-stage/waterfall-provenance.json _waterfall-stage/waterfall-stage.sha256 _evidence/
+          python -u tools/test-native-waterfall-fixture.py --root _waterfall-stage --out _evidence --correctness-only --headed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-waterfall-fixture-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn

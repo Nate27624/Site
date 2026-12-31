@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Native lower-waterfall correctness only</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+html,body{margin:0;background:#101829;color:#fff;font:14px system-ui}
+main{padding:16px;display:flex;gap:16px;align-items:flex-start}
+section{margin:0}canvas{display:block;width:264px;height:156px;image-rendering:auto;transform:none;opacity:1}
+#status{margin:16px}
+</style></head>
+<body><p id="status">Loading exact frozen artwork…</p><main>
+<section><h2>Raw GPU mesh</h2><canvas id="raw" width="264" height="156"></canvas></section>
+<section><h2>Original direct Canvas oracle</h2><canvas id="oracle" width="264" height="156"></canvas></section>
+</main><script type="module" src="./waterfall-fixture-entry.bundle.js"></script></body></html>
