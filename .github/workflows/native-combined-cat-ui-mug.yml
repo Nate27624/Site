@@ -1,0 +1,93 @@
+name: Scoped combined native cat, original mugs and UI correctness
+on:
+  push:
+    branches: [performance/native-combined-cat-ui-mug-dec31]
+permissions:
+  contents: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-combined-cat-ui-mug-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact coherent source and fresh artifact stage
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _combined-source-evidence
+          python - <<'PY'
+          import runpy,subprocess,pathlib,ast
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          assert git("rev-parse","HEAD:tools/stage_native_combined_cat_ui_mug.py")=="dd32e366aac3ebf9b299e19e6ab0aa6ba915f6b2"
+          assert git("rev-parse","HEAD:tools/native-combined-cat-ui-mug-pins.json")=="0bd92c2d67ddf0c4ecccd8a8511dadf2c5f72812"
+          r=runpy.run_path("tools/stage_native_combined_cat_ui_mug.py");r["source"](pathlib.Path(".").resolve())
+          for f in ["tools/world_native_combined_cat_ui_mug.py"]:ast.parse(pathlib.Path(f).read_text())
+          PY
+          npm ci --ignore-scripts
+          node tests/native-world-runtime.mjs | tee _combined-source-evidence/native-world-runtime.txt
+          node tests/native-visible-preflight.mjs | tee _combined-source-evidence/native-visible-preflight.txt
+          node tests/native-ui-runtime-integration.mjs | tee _combined-source-evidence/native-ui-runtime-integration.txt
+          node tests/native-ui-runtime-port.mjs | tee _combined-source-evidence/native-ui-runtime-port.txt
+          node tests/native-ui-mailbox-room.mjs | tee _combined-source-evidence/native-ui-mailbox-room.txt
+          node tests/native-shared-player-room-source.mjs | tee _combined-source-evidence/native-shared-player-room-source.txt
+          node tests/native-multi-region.mjs | tee _combined-source-evidence/native-multi-region.txt
+          node tests/native-shared-lounge-painter-source.mjs | tee _combined-source-evidence/native-shared-lounge-painter-source.txt
+          node tests/native-projected-cat-lounge-adapter-source.mjs | tee _combined-source-evidence/native-projected-cat-lounge-adapter-source.txt
+          node tests/native-projected-cat-world.mjs | tee _combined-source-evidence/native-projected-cat-world.txt
+          node tests/native-projected-cat-ui-assembly.mjs | tee _combined-source-evidence/native-projected-cat-ui-assembly.txt
+          node tests/native-projected-mug-lounge-adapter-source.mjs | tee _combined-source-evidence/native-projected-mug-lounge-adapter-source.txt
+          node tests/native-projected-mug-world.mjs | tee _combined-source-evidence/native-projected-mug-world.txt
+          node tests/native-projected-cat-ui-mug-assembly.mjs | tee _combined-source-evidence/native-projected-cat-ui-mug-assembly.txt
+          python -u tools/stage_native_combined_cat_ui_mug.py . _combined-stage | tee _combined-source-evidence/stage.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-combined-cat-ui-mug-source-${{ github.run_attempt }}
+          path: _combined-source-evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-combined-cat-ui-mug-stage-${{ github.run_attempt }}
+          path: _combined-stage/
+          if-no-files-found: error
+  browser:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/native-combined-cat-ui-mug-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-combined-cat-ui-mug-stage-${{ github.run_attempt }}
+          path: _combined-stage/
+      - name: Actual trusted cat, both mugs, mailbox, Dive and exit contextual witness
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/stage_native_combined_cat_ui_mug.py . _combined-stage --verify-only
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_combined_cat_ui_mug.py _combined-stage/stage _combined-browser-evidence --allow-software-correctness
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-combined-cat-ui-mug-browser-${{ github.run_attempt }}
+          path: _combined-browser-evidence/
+          if-no-files-found: warn

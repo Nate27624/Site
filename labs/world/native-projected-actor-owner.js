@@ -38,10 +38,18 @@ void main(){ivec2 local=ivec2(int(floor(gl_FragCoord.x)),uHeight-1-int(floor(gl_
 export const PROJECTED_ACTOR_SHADERS=Object.freeze({vertex:VERTEX,fragment:FRAGMENT});
 export function createProjectedActorOwner(gl,specs,{hidden=()=>false,limits=PROJECTED_TARGET_LIMITS,makeCanvas=()=>new OffscreenCanvas(1,1),makeProgram,now=()=>performance.now()}={}){
  const lim={...PROJECTED_TARGET_LIMITS,...limits};
- if(Object.values(lim).some(n=>!positive(n))||typeof makeProgram!=="function"||!specs||Object.keys(specs).length>lim.maxTargets)fail("invalid owner budget");
+ const expanded=Object.hasOwn(lim,"maxCatalogTargets"),catalogLimit=expanded?lim.maxCatalogTargets:lim.maxTargets;
+ if(Object.values(lim).some(n=>!positive(n))||typeof makeProgram!=="function"||!specs||Object.keys(specs).length>catalogLimit)fail("invalid owner budget");
+ // Larger immutable source catalog is explicit, not a larger active budget.
+ // Only two mutually exclusive groups of at most two projected source passes.
+ if(expanded&&(catalogLimit!==4||lim.maxTargets!==2||lim.maxResidentPixels>PROJECTED_TARGET_LIMITS.maxResidentPixels||lim.maxDirtyPixelsPerFrame>PROJECTED_TARGET_LIMITS.maxDirtyPixelsPerFrame||lim.maxUploadBytesPerFrame>PROJECTED_TARGET_LIMITS.maxUploadBytesPerFrame))fail("invalid exclusive source catalog budget");
  const deviceMax=gl.getParameter(gl.MAX_TEXTURE_SIZE);if(!positive(deviceMax))fail("invalid device texture limit");
  const table=new Map(Object.entries(specs));
  for(const [key,s] of table)if(!key||!s||typeof s.bounds!=="function"||typeof s.signature!=="function"||typeof s.paint!=="function")fail("unbound exact original source callback");
+ if(expanded){
+  const declared=new Map();for(const s of table.values()){if(typeof s.exclusiveGroup!=="string"||!s.exclusiveGroup)fail("unbound exclusive source group");declared.set(s.exclusiveGroup,(declared.get(s.exclusiveGroup)??0)+1);}
+  if(declared.size>2||[...declared.values()].some(n=>n>lim.maxTargets))fail("invalid exclusive source groups");
+ }
  let program=null,vao=null,uniforms=null,closed=false;const targets=new Map();
  let frames=0,painted=0,uploads=0,uploadedPixels=0,draws=0,reused=0,releases=0,residentPixels=0,paintMs=0,maxPaintMs=0,lastDirtyPixels=0,lastUploadBytes=0,lastPaintMs=0,lastUploadCallMs=0,uploadCallMs=0,lastPrepareMs=0,maxPrepareMs=0,maxFramePaintMs=0,maxFrameUploadCallMs=0,maxFrameCpuMs=0,maxRollingPaintMs=0,proposedCpuExceededFrames=0,blocked=null,history=[];
  function remove(v){if(v.tex)gl.deleteTexture(v.tex);if(v.canvas){v.canvas.width=v.canvas.height=1;}residentPixels-=v.pixels;releases++;}
@@ -57,12 +65,14 @@ export function createProjectedActorOwner(gl,specs,{hidden=()=>false,limits=PROJ
   }catch(e){gl.deleteTexture(tex);c.width=c.height=1;throw e;}}
  function prepare(groups,projection,{restoreParent}={}){
   if(closed||blocked)fail(blocked??"closed");if(hidden()){park();return false;}if(typeof restoreParent!=="function"||!Array.isArray(groups))fail("missing ordered prepass");
-  const prepareStart=now(),seen=new Map();let pixels=0,dirty=0,attemptPaintMs=0,attemptUploadMs=0;
+  const prepareStart=now(),seen=new Map();let pixels=0,dirty=0,attemptPaintMs=0,attemptUploadMs=0,exclusive=null;
   try{
    // Plan/validate the entire frame before touching any pixels or main draw.
    for(const c of groups){
     if(c?.kind!=="projected-authored-target"||!table.has(c.key)||seen.has(c.key)||!Object.isFrozen(c.state))fail("unknown, duplicate, or mutable source state");
-    const s=table.get(c.key),p=planProjectedTarget(s.bounds(c.state),projection,{...s,maxDim:Math.min(lim.maxDim,deviceMax),maxTargetPixels:lim.maxTargetPixels}),sig=s.signature(c.state);
+    const s=table.get(c.key);
+    if(expanded){if(exclusive!==null&&exclusive!==s.exclusiveGroup)fail("mutually exclusive source groups mixed in one frame");exclusive=s.exclusiveGroup;}
+    const p=planProjectedTarget(s.bounds(c.state),projection,{...s,maxDim:Math.min(lim.maxDim,deviceMax),maxTargetPixels:lim.maxTargetPixels}),sig=s.signature(c.state);
     if(!Array.isArray(sig)||!sig.every(v=>typeof v==="boolean"||Number.isFinite(v)))fail("noncanonical source signature");
     const v=targets.get(c.key),key=[...sig,...projection,...p.rect],changed=!v||!same(v.signature,key);
     pixels+=p.pixels;if(changed)dirty+=p.pixels;seen.set(c.key,{c,s,p,key,changed});
@@ -90,5 +100,5 @@ export function createProjectedActorOwner(gl,specs,{hidden=()=>false,limits=PROJ
   const [x,y,w,h]=v.plan.rect;gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,v.tex);
   gl.uniform2f(uniforms.uSize,width,height);gl.uniform2f(uniforms.uOrigin,x,y);gl.uniform2f(uniforms.uExtent,w,h);gl.uniform2i(uniforms.uStart,x,y);gl.uniform1i(uniforms.uHeight,height);gl.drawArrays(gl.TRIANGLES,0,6);draws++;
  }
- return {capabilities:Object.freeze(["projected-authored-target"]),rasterQualified:false,prepare,sample,park,dispose,snapshot:()=>({frames,painted,uploads,uploadedPixels,uploadedBytes:uploadedPixels*4,draws,reused,releases,residentPixels,targetCount:targets.size,paintMs,maxPaintMs,lastDirtyPixels,lastUploadBytes,lastPaintMs,lastUploadCallMs,uploadCallMs,lastPrepareMs,maxPrepareMs,maxFramePaintMs,maxFrameUploadCallMs,maxFrameCpuMs,maxRollingPaintMs,proposedCpuExceededFrames,blocked,closed,cpuReadbacks:0})};
+ return {capabilities:Object.freeze(["projected-authored-target"]),rasterQualified:false,prepare,sample,park,dispose,snapshot:()=>({frames,painted,uploads,uploadedPixels,uploadedBytes:uploadedPixels*4,draws,reused,releases,residentPixels,targetCount:targets.size,paintMs,maxPaintMs,lastDirtyPixels,lastUploadBytes,lastPaintMs,lastUploadCallMs,uploadCallMs,lastPrepareMs,maxPrepareMs,maxFramePaintMs,maxFrameUploadCallMs,maxFrameCpuMs,maxRollingPaintMs,proposedCpuExceededFrames,blocked,closed,cpuReadbacks:0,...(expanded?{catalogTargets:table.size,activeKeys:Object.freeze([...targets.keys()])}:{})})};
 }

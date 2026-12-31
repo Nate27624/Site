@@ -80,17 +80,20 @@ export function createNativeWorldRuntime(options){
  const {fixture:rawFixture=null,owners:rawOwners,effects:rawEffects,hooks:rawHooks,routes:rawRoutes,pointerOwner,registryFactory,backendFactory,readView,projectPointer,
   doc=globalThis.document,request=fn=>requestAnimationFrame(fn),cancel=id=>cancelAnimationFrame(id),
   now=()=>performance.now(),wallNow=()=>Date.now(),reduced=()=>false,isInputBlocked,uiFactory=null,stepMs=1000/60,maxDelta=50,
-  profile=false,onError=()=>{},debugTrace=false,maxQueuedInputs=256}=options;
+  profile=false,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256}=options;
  const fixture=rawFixture?freeze({...rawFixture,inputKeys:freeze([...rawFixture.inputKeys]),slotKeys:freeze([...rawFixture.slotKeys]),effects:freeze([...(rawFixture.effects??[])]),hooks:freeze([...(rawFixture.hooks??[])]),routes:freeze([...(rawFixture.routes??[])])}):null;
  const copyDecl=table=>freeze(Object.fromEntries(Object.entries(table).map(([id,b])=>[id,freeze({...b,requires:freeze([...b.requires]),assetKeys:freeze([...b.assetKeys])})])));
  const effectDecl=copyDecl(rawEffects),hookDecl=copyDecl(rawHooks),factories=freeze(Object.fromEntries(Object.entries(rawOwners).map(([id,b])=>[id,freeze({create:b.create})]))),routes=freeze(Object.fromEntries(Object.entries(rawRoutes).map(([id,b])=>[id,freeze({...b,assetKeys:freeze([...b.assetKeys])})])));
  require(doc&&typeof registryFactory==="function"&&typeof backendFactory==="function"&&typeof readView==="function"&&typeof projectPointer==="function","Missing native runtime adapter");
  require(fixture||typeof isInputBlocked==="function"||typeof uiFactory==="function","Full native runtime requires original UI input gate");
  require(Number.isSafeInteger(maxQueuedInputs)&&maxQueuedInputs>=4,"Invalid input queue capacity");
+ require(!debugInputQueue||fixture&&debugTrace===true,"Input queue witness is scoped diagnostic only");
  const hidden=()=>doc.hidden;let profiler=null;
  const effects=registrations(effectDecl),hooks=registrations(hookDecl);
  let targetsParked=false,status="new",started=false,disposed=false,booting=false,bootEpoch=0,registry=null,assets=null,backend=null,compiled=null,map=null,roomInstances={},frame=null,slotOwners=new Map(),backendGeneration=0,recoveryCount=0,texturePin=null;
  let revision=0,queue=[],candidate=null,failure=null,bootCount=0,updateCount=0,submitted=0,hitActions=0,rejectedInput=0,viewDirty=false,queuedGesture=false;
+ let diagnosticSerial=0,lastDrained=freeze([]),lastDrainedRevision=null;
+ const inputWitness=e=>freeze({serial:e.diagnosticSerial,type:e.type,pointerId:e.pointerId,pointerType:e.pointerType,noRelatedTarget:e.noRelatedTarget});
  const commands=[],trace=[];
  let ui=null,lastView=null,uiDirty=false;
  let readyResolve,readyReject;const ready=new Promise((r,j)=>{readyResolve=r;readyReject=j;});
@@ -165,7 +168,8 @@ export function createNativeWorldRuntime(options){
  }
  function advance(){
   gate();revision++;const c=clock(),view=currentView(),events=queue;queue=[];viewDirty=false;
-  for(const e of events){gate();processInput(e,c,view);}
+  if(debugInputQueue&&events.length){const drained=[];for(const e of events){gate();const before=hitActions;processInput(e,c,view);drained.push(freeze({...inputWitness(e),hitActionsBefore:before,hitActionsAfter:hitActions}));}lastDrained=freeze(drained);lastDrainedRevision=revision;}
+  else for(const e of events){gate();processInput(e,c,view);}
   const ctx=context(c,view);
   for(const room of Object.values(roomInstances)){gate();room.advance(ctx);}
   updateCount++;capture(c,view);
@@ -307,7 +311,7 @@ export function createNativeWorldRuntime(options){
   const cancelLike=type==="pointercancel"||type==="pointerleave";
   if(!cancelLike&&(!Number.isFinite(e.clientX)||!Number.isFinite(e.clientY))){rejectedInput++;return false;}
   const receivedAt=now(),inputTime=Number.isFinite(e.timeStamp)?e.timeStamp:receivedAt;
-  const item=freeze({type,pointerId,clientX:e.clientX??0,clientY:e.clientY??0,pointerType:e.pointerType??"mouse",button:Number.isInteger(e.button)?e.button:null,buttons:Number.isInteger(e.buttons)?e.buttons:null,noRelatedTarget:e.relatedTarget===null,inputTime,receivedAt,...(ui?{timeStamp:Number.isFinite(e.timeStamp)?e.timeStamp:null}:{})});
+  const item=freeze({type,pointerId,clientX:e.clientX??0,clientY:e.clientY??0,pointerType:e.pointerType??"mouse",button:Number.isInteger(e.button)?e.button:null,buttons:Number.isInteger(e.buttons)?e.buttons:null,noRelatedTarget:e.relatedTarget===null,inputTime,receivedAt,...(debugInputQueue?{diagnosticSerial:++diagnosticSerial}:{}),...(ui?{timeStamp:Number.isFinite(e.timeStamp)?e.timeStamp:null}:{})});
   ui?.notePointer(item);
   if(type==="pointermove"&&!queuedGesture&&!candidate&&queue.at(-1)?.type==="pointermove"&&queue.at(-1).pointerId===pointerId)queue[queue.length-1]=item;
   else{if(queue.length>=maxQueuedInputs){candidate=null;queue=[];queuedGesture=false;rejectedInput++;return false;}queue.push(item);}
@@ -316,6 +320,6 @@ export function createNativeWorldRuntime(options){
  }
  function invalidateView(){if(status!=="ready"||hidden())return false;ui?.park();viewDirty=true;scheduler.wake();return true;}
  function dispose(){if(disposed)return;disposed=true;bootEpoch++;status="disposed";doc.removeEventListener("visibilitychange",visibility);clearRuntime();readyReject(Error("Native runtime disposed"));}
- const api=freeze({start,handlePointer,observeInput:(category,event)=>profiler?.recordInput(category,event)??false,invalidateView,restoreContext,dispose,snapshot:()=>freeze({status,failure,mode:assembly.mode,fullWorld:assembly.fullWorld,releaseQualified:false,revision,updateCount,submitted,hitActions,rejectedInput,bootCount,recoveryCount,queuedInput:queue.length,scheduler:scheduler.snapshot(),profiler:profiler?.snapshot()??null,...(profiler||debugTrace?{assetRegistry:assets?.snapshot?.()??null}:{}),trace:debugTrace?trace.map(r=>({...r})):null})});
+ const api=freeze({start,handlePointer,observeInput:(category,event)=>profiler?.recordInput(category,event)??false,invalidateView,restoreContext,dispose,snapshot:()=>freeze({status,failure,mode:assembly.mode,fullWorld:assembly.fullWorld,releaseQualified:false,revision,updateCount,submitted,hitActions,rejectedInput,bootCount,recoveryCount,queuedInput:queue.length,...(debugInputQueue?{inputQueueWitness:freeze({validatedSerial:diagnosticSerial,pending:freeze(queue.map(inputWitness)),lastDrained,lastDrainedRevision})}:{}),scheduler:scheduler.snapshot(),profiler:profiler?.snapshot()??null,...(profiler||debugTrace?{assetRegistry:assets?.snapshot?.()??null}:{}),trace:debugTrace?trace.map(r=>({...r})):null})});
  return api;
 }
