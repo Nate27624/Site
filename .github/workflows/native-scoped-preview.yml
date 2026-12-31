@@ -1,0 +1,81 @@
+name: Normal-only scoped physical preview source and hardware hold
+on:
+  push:
+    branches: [performance/native-scoped-physical-preview-dec31]
+permissions:
+  contents: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-scoped-physical-preview-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact coherent source, strict normal entry guard, checkout-only stage
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _normal-source-evidence
+          python - <<'PY'
+          import ast,pathlib,subprocess,runpy
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          assert git("rev-parse","HEAD:tools/stage_native_scoped_preview.py")=="719d3eaf072bca34ae0fc72b8cf50e1fb64467be"
+          ast.parse(pathlib.Path("tools/world_native_scoped_preview_hold.py").read_text())
+          r=runpy.run_path("tools/stage_native_scoped_preview.py");r["source"](pathlib.Path(".").resolve())
+          PY
+          npm ci --ignore-scripts
+          node --check labs/world/native-scoped-preview-entry.js
+          node tests/native-world-runtime.mjs | tee _normal-source-evidence/runtime.txt
+          node tests/native-projected-cat-ui-assembly.mjs | tee _normal-source-evidence/combined.txt
+          python -u tools/stage_native_scoped_preview.py . _normal-stage | tee _normal-source-evidence/stage.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-scoped-preview-source-${{ github.run_attempt }}
+          path: _normal-source-evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-scoped-preview-stage-${{ github.run_attempt }}
+          path: _normal-stage/
+          if-no-files-found: error
+  actual-normal-hold:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/native-scoped-physical-preview-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-scoped-preview-stage-${{ github.run_attempt }}
+          path: _normal-stage/
+      - name: Actual normal-only hardware HOLD before art, with/without profile and rejected bypass flags
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/stage_native_scoped_preview.py . _normal-stage --verify-only
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_scoped_preview_hold.py _normal-stage/stage _normal-hold-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-scoped-preview-normal-hold-evidence-${{ github.run_attempt }}
+          path: _normal-hold-evidence/
+          if-no-files-found: warn

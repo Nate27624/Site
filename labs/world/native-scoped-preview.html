@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Personal Realm · scoped native preview</title><style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101829;color:#fff;font:12px system-ui}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+aside{position:fixed;left:8px;top:8px;max-width:min(520px,calc(100% - 26px));padding:8px;background:#101829e8;border-radius:5px;pointer-events:none;z-index:1}
+#status[data-state=held]{color:#ffd4a7}aside details{pointer-events:auto;margin-top:4px}aside details summary{cursor:pointer}
+html,body{-webkit-user-select:none;user-select:none}html.realm-mouse,html.realm-mouse *{cursor:none!important}.world-cat-action{position:absolute;pointer-events:none;opacity:0;border:0;background:transparent;padding:0}.world-cat-action:focus-visible{opacity:1;outline:2px solid #fff0d4;outline-offset:3px}
+</style></head><body>
+<canvas aria-label="Experimental native Personal Realm kitchen, observatory, desk, sofa and cat, and original mailbox and Daily Dive; not the full site"></canvas>
+<aside><strong id="status" data-state="loading">Experimental native preview · checking hardware</strong><br><span>Supported: kitchen, observatory, desk, sofa/cat, mailbox and Daily Dive. Other original effects are not yet ported.</span><details><summary>Scope and reporting</summary><div id="scope">37 selected / 23 held source slots; not a replacement for the live site.</div><p>Original art and selected interactions are retained, but strict visual equivalence and physical-device performance are not certified. Optional CPU submission profile: append ?profile=1.</p></details></aside>
+<script type="module" src="./entry.js"></script></body></html>
