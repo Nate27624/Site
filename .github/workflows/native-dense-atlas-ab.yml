@@ -1,0 +1,56 @@
+name: Matched actual native baseline and dense atlas A/B
+on:
+  push:
+    branches: ["performance/native-dense-atlas-ab-dec31"]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          node --input-type=module --check < labs/world/native-dense-atlas-ab-entry.js
+          python -c "import ast,pathlib; ast.parse(pathlib.Path('tools/world_native_dense_atlas_ab.py').read_text())"
+          npm ci --ignore-scripts
+          python -u tools/stage_native_dense_atlas_ab.py . _ab-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dense-atlas-ab-stage
+          path: _ab-stage/
+  browser:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: dense-atlas-ab-stage
+          path: _ab-stage/
+      - run: |
+          python -u tools/stage_native_dense_atlas_ab.py . _ab-stage --verify-only
+          python -m pip install playwright==1.59.0 Pillow==12.1.0
+          python -m playwright install chromium
+          python -u tools/world_native_dense_atlas_ab.py _ab-stage/stage _ab-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dense-atlas-ab-evidence
+          path: _ab-evidence/
