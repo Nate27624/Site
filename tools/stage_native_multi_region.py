@@ -4,6 +4,8 @@ from pathlib import Path
 
 BASE="aad4457f24636001619ecad1a6e10b41bb2a559a"
 TREE="7a452d120f37b67728dc243aeea228e9b26f5991"
+CORRECTION_PARENT="e813e7542a83a269365bca2822a31238a9da9f4f"
+CORRECTION_TREE="75211e2af8e1e08c47f74ab203799ea50be3ecde"
 GLYPH_SOURCE="labs/world/art/native-mailbox-glyphs"
 GLYPH_SHA="6a76ce7f3eb0621ff5360c94af88c9aa3f3e4ceae7a63502fe7edb0ace33615d"
 ART="cd6860a127699339ea8403bb7f581f788c771d1ea637ba52d0b64db6ee008cd0"
@@ -31,7 +33,8 @@ def inventory(root):
 def source(repo):
     p=json.loads((repo/PINS).read_bytes())
     require((p["parent"],p["parentTree"],p["schema"])==(BASE,TREE,1),"Wrong source pin schema")
-    require(git(repo,"rev-parse","HEAD^")==BASE and git(repo,"rev-parse",BASE+"^{tree}")==TREE,"Wrong exact fixture parent")
+    require(git(repo,"rev-parse","HEAD^")==CORRECTION_PARENT and git(repo,"rev-parse",CORRECTION_PARENT+"^{tree}")==CORRECTION_TREE and git(repo,"rev-parse",CORRECTION_PARENT+"^")==BASE and git(repo,"rev-parse",BASE+"^{tree}")==TREE,"Wrong exact fixture correction ancestry")
+    require(set(git(repo,"diff","--name-only",CORRECTION_PARENT,"HEAD").splitlines())=={"tools/world_native_multi_region_ui.py","tools/stage_native_multi_region.py",PINS,".github/workflows/native-multi-region-shared-browser.yml"},"Unexpected UI diagnostic correction changes")
     require(set(git(repo,"diff","--name-only",BASE,"HEAD").splitlines())==CHANGED,"Unexpected fixture source change")
     for path,pin in {**p["graph"],**p["additional"]}.items():
         r=repo/path;require(r.is_file() and not r.is_symlink() and blob(r.read_bytes())==pin and git(repo,"rev-parse","HEAD:"+path)==pin,"Source pin drift "+path)
@@ -56,7 +59,7 @@ def verify(repo,out):
     p=source(repo);r=rows(repo);raw=manifest(r);require(len(r)==99 and inventory(out/"stage")==r,"Stage exact 99-path inventory drift")
     require((out/"stage.sha256").read_bytes()==raw,"Stage manifest drift")
     provenance=json.loads((out/"provenance.json").read_bytes())
-    expected={"sourceCommit":git(repo,"rev-parse","HEAD"),"sourceTree":git(repo,"rev-parse","HEAD^{tree}"),"parent":BASE,"parentTree":TREE,"stagePaths":99,"stageSHA256":sha(raw),"sourcePinsSHA256":sha((repo/PINS).read_bytes()),"graphInputs":sorted(p["graph"])}
+    expected={"sourceCommit":git(repo,"rev-parse","HEAD"),"sourceTree":git(repo,"rev-parse","HEAD^{tree}"),"parent":BASE,"parentTree":TREE,"correctionParent":CORRECTION_PARENT,"correctionTree":CORRECTION_TREE,"stagePaths":99,"stageSHA256":sha(raw),"sourcePinsSHA256":sha((repo/PINS).read_bytes()),"graphInputs":sorted(p["graph"])}
     require(all(provenance[k]==v for k,v in expected.items()),"Stage provenance drift")
     require(provenance["artifactInputs"] is False and provenance["fullWorld"] is False and provenance["performanceMeasured"] is False and provenance["physicalDeviceVerified"] is False and provenance["releaseGatePass"] is False,"Unexpected stage claims")
     return provenance
@@ -74,7 +77,7 @@ def build(repo,out):
     require((stage/"test/native-multi-region-entry.js").stat().st_size==246665,"Expected exact bundle size")
     r=rows(repo);require(inventory(stage)==r,"Fresh fixture stage byte drift")
     raw=manifest(r);(out/"stage.sha256").write_bytes(raw)
-    provenance={"sourceCommit":git(repo,"rev-parse","HEAD"),"sourceTree":git(repo,"rev-parse","HEAD^{tree}"),"parent":BASE,"parentTree":TREE,"stagePaths":99,"stageSHA256":sha(raw),"sourcePinsSHA256":sha((repo/PINS).read_bytes()),"graphInputs":sorted(graph),"canonicalArtPaths":83,"canonicalArtBytes":10575045,"canonicalArtManifestSHA256":ART,"esbuild":"0.28.2","artifactInputs":False,"fullWorld":False,"performanceMeasured":False,"physicalDeviceVerified":False,"releaseGatePass":False,"scope":"34 selected slots including 15 effects, all nine static plates plus sky, 26 excluded (manual core30/11/30); no full-world claim"}
+    provenance={"sourceCommit":git(repo,"rev-parse","HEAD"),"sourceTree":git(repo,"rev-parse","HEAD^{tree}"),"parent":BASE,"parentTree":TREE,"correctionParent":CORRECTION_PARENT,"correctionTree":CORRECTION_TREE,"stagePaths":99,"stageSHA256":sha(raw),"sourcePinsSHA256":sha((repo/PINS).read_bytes()),"graphInputs":sorted(graph),"canonicalArtPaths":83,"canonicalArtBytes":10575045,"canonicalArtManifestSHA256":ART,"esbuild":"0.28.2","artifactInputs":False,"fullWorld":False,"performanceMeasured":False,"physicalDeviceVerified":False,"releaseGatePass":False,"scope":"34 selected slots including 15 effects, all nine static plates plus sky, 26 excluded (manual core30/11/30); no full-world claim"}
     (out/"provenance.json").write_bytes((json.dumps(provenance,indent=2,sort_keys=True)+"\n").encode());return verify(repo,out)
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("repo",type=Path);p.add_argument("out",type=Path);p.add_argument("--verify-only",action="store_true");a=p.parse_args()

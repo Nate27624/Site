@@ -112,6 +112,6 @@
     "labs/world/art/native-mailbox-glyphs/mail-glyph-seal.png": "72b862c60da34a670bc7dcc593d0244be925aa28",
     "labs/world/art/native-mailbox-glyphs/mail-glyph-star.png": "04a467b85b9a84834558b5da6d547ba76e5bc2db",
     "labs/world/art/native-mailbox-glyphs/manifest.json": "95baa53e624f49008dc81b6bc73cf31151fe4b9e",
-    "tools/world_native_multi_region_ui.py": "87a82300bc8476353cbbb28fe200968e143acdea"
+    "tools/world_native_multi_region_ui.py": "6fd1b31d6b903714181f4d74d821ca6a3fcdf930"
   }
 }
