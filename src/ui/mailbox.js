@@ -120,11 +120,12 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
   renderList();
  }
  function write(){show(fresh());fields[0].focus()}
- window.addEventListener('storage',e=>{
+ function storage(e){
   const relevant=e.key===null||e.key===legacyDraftKey||e.key?.startsWith(draftPrefix);
   const cleared=e.key===null||e.key?.startsWith(draftPrefix)&&e.key.endsWith('.deleted');
   if(relevant&&(dialog.open||cleared&&(active||memory.size)))sync();
- });
+ }
+ window.addEventListener('storage',storage);
  $('#compose').addEventListener('input',save);$('#save').onclick=save;
  $('#write').onclick=()=>{refresh();write()};$('#inbox').onclick=()=>show(null);
  $('#drafts').onclick=()=>{refresh();drafts.length?show(drafts[0]):write()};
@@ -132,14 +133,15 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
  dialog.addEventListener('click',e=>{if(e.target===dialog){
   const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
  }});
- stage.addEventListener('open-mailbox',()=>{
+ function openMailbox(){
   if(dialog.open)return;
   // Inbox only renders a single built-in letter. Do not enumerate every
   // localStorage key on the opening input task. Drafts/Write/Sync refresh
   // from persistent storage immediately before they consume it.
   try{$('#legacy-notice').hidden=!store.legacyPresent()}catch{}
   show(null);dialog.showModal();onOpen();
- });
+ }
+ stage.addEventListener('open-mailbox',openMailbox);
  dialog.addEventListener('close',onClose);
- return {isOpen:()=>dialog.open,close:()=>{if(dialog.open)dialog.close()}};
+ return {isOpen:()=>dialog.open,close:()=>{if(dialog.open)dialog.close()},dispose(){window.removeEventListener('storage',storage);stage.removeEventListener('open-mailbox',openMailbox);dialog.removeEventListener('close',onClose);if(dialog.open)dialog.close();host.remove();}};
 }

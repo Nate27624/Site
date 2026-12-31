@@ -16,20 +16,21 @@ const turn=()=>new Promise(r=>setImmediate(r));
 async function waitFor(f){for(let i=0;i<50;i++){if(f())return;await turn();}assert.ok(f(),"Async state did not settle");}
 let passes=0;
 async function test(name,fn){await fn();passes++;console.log("PASS",name);}
-function harness({hidden=false,active=true,failAdvance=false,failDraw=false,delayBoot=false,badScope=false,badSnapshot=false}={}){
+function harness({hidden=false,active=true,failAdvance=false,failDraw=false,delayBoot=false,badScope=false,badSnapshot=false,capturePointer=false}={}){
  class Doc extends EventTarget{hidden=hidden;set(h){this.hidden=h;this.dispatchEvent(new Event("visibilitychange"));}}
  const doc=new Doc(),pending=new Map(),callbacks=[],events=[],advances=[],snapshots=[],draws=[],errors=[],lostHandlers=[];let serial=0,time=0,loads=0,uploads=0,disposes=0,targetParks=0,created=0,armed=true,resolveBoot;
  const stats=()=>({loads,uploads,disposes,targetParks,created,events,advances,snapshots,draws,errors});
  function makeRoom(id,{slotKeys}){
-  created++;let state=0;
+  created++;let state=0,livePoint=null;
   return {
    initialize(ctx){assert.equal(ctx.clock.revision,0);},
    advance(ctx){if(failAdvance&&id==="atlas")throw Error("test owner failure");state++;advances.push([id,ctx.clock.revision]);},
    snapshot(ctx){snapshots.push([id,ctx.clock.revision]);const slots=Object.fromEntries((slotKeys[id]??[]).map(k=>[k,{commands:[{id:k,state,rev:ctx.clock.revision}]}]));if(badSnapshot&&id==="atlas")delete slots[Object.keys(slots)[0]];return {slots,state};},
    wantsFrame(){return active;},
-   pointer(e,p){events.push(["pointer",e.type,p?.point??null]);},
+   pointer(e,p){livePoint=p?.point?.slice()??null;events.push(["pointer",e.type,p?.point??null]);},
+   ...(capturePointer&&id==="atlas"?{captureBefore(){return {player:livePoint?.slice()??null};}}:{}),
    hit(route,p){if(p.point[0]<0)return null;if(route==="city")return p.point[0]<100?"actual-city-test":null;return "actual-blossom-test";},
-   activate(route,target,p,ctx){assert.ok(Object.isFrozen(ctx.before)&&Object.isFrozen(ctx.before.rooms));events.push(["action",route,target,p.point]);return true;}
+   activate(route,target,p,ctx){assert.ok(Object.isFrozen(ctx.before)&&Object.isFrozen(ctx.before.rooms));events.push(["action",route,target,p.point]);if(capturePointer){assert.ok(Object.isFrozen(ctx.pointerBefore));if(ctx.pointerBefore.player)assert.ok(Object.isFrozen(ctx.pointerBefore.player));events.push(["pointerBefore",ctx.pointerBefore.player,ctx.before.revision]);}return true;}
   };
  }
  function registryFactory(){
@@ -159,6 +160,22 @@ await test("Chrome 159 click false primary commits only matching accepted primar
  assert.equal(h.runtime.snapshot().hitActions,1,"non-primary mouse button");
  assert.equal(send("pointerdown",10,{pointerId:1}),true);assert.equal(send("pointerup",10,{pointerId:1,pointerType:"pen"}),true);assert.equal(send("click",10,{isPrimary:false,pointerId:1}),true);step();
  assert.equal(h.runtime.snapshot().hitActions,1,"pointerup type mismatch");
+ h.runtime.dispose();
+});
+await test("optional original pointer capture precedes queued down movement and retains fractional anchor",async()=>{
+ const h=harness({capturePointer:true});await h.first();
+ // All four pointer events are processed in one fixed step. A preceding
+ // native move is not in ctx.before, but IS the live source pose before down.
+ for(const [type,x,extra] of [["pointermove",8.625,{}],["pointerdown",10.4375,{isPrimary:true}],["pointerup",10.4375,{isPrimary:true}],["click",10,{isPrimary:false}]]){
+  assert.equal(h.runtime.handlePointer(evt(type,x,extra)),true);
+ }
+ h.tick(17);assert.equal(h.runtime.snapshot().hitActions,1);
+ assert.deepEqual(h.stats().events.filter(e=>e[0]==="action"),[["action","city","actual-city-test",[10.4375,20]]]);
+ assert.deepEqual(h.stats().events.filter(e=>e[0]==="pointerBefore"),[["pointerBefore",[8.625,20],0]]);
+ for(const [type,x,extra] of [["pointerdown",11.5,{}],["pointerup",11.5,{}],["click",150,{isPrimary:false}]]){
+  assert.equal(h.runtime.handlePointer(evt(type,x,extra)),true);
+ }
+ h.tick(34);assert.equal(h.runtime.snapshot().hitActions,1,"down anchor cannot bypass click owner verification");
  h.runtime.dispose();
 });
 console.log(JSON.stringify({passes,sourceOnly:true,fullWorldRuntime:false,nativePhysicalBrowser:false,performanceMeasured:false}));

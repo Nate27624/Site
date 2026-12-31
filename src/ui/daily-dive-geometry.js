@@ -31,8 +31,10 @@ export function createGuideGeometryCache({menu,choices,tray,clock=()=>performanc
  windowTarget?.addEventListener("resize",invalidate,{passive:true});
  fonts?.addEventListener("loadingdone",invalidate);
  menu.addEventListener("animationend",targetChanged);
- for(const type of ["transitionrun","transitionend","transitioncancel"])menu.addEventListener(type,e=>{
-  if(e.target===menu||choices.includes(e.target)||e.target?.classList?.contains("dive-panel"))targetChanged();
- });
- return {read,invalidate,targetChanged};
+ function transition(e){if(e.target===menu||choices.includes(e.target)||e.target?.classList?.contains("dive-panel"))targetChanged();}
+ const types=["transitionrun","transitionend","transitioncancel"];
+ for(const type of types)menu.addEventListener(type,transition);
+ function dispose(){observer?.disconnect();windowTarget?.removeEventListener("resize",invalidate);fonts?.removeEventListener("loadingdone",invalidate);
+  menu.removeEventListener("animationend",targetChanged);for(const type of types)menu.removeEventListener(type,transition);invalidate();}
+ return {read,invalidate,targetChanged,dispose};
 }

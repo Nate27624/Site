@@ -17,7 +17,7 @@ assert(!realm&&!attrs.size); d.setAvatarPresented(true);assert(realm&&attrs.size
 d.resize();assert.equal(repositions,1);assert.equal(stage.style.width,'2688px');assert.equal(stage.style.height,'1512px');
 assert(actualDaily.includes(':host([data-native-avatar-presented]) .trigger'));assert(!actualDaily.includes('.trigger,.tail{cursor:none'));
 assert(controller.includes('function reposition(){invalidateBounds();if(menu.open){positionMenu();guide.queue()}}'));
-assert(controller.includes('return {host,shadow,trigger,menu,reposition}'));
+assert(controller.includes('return {host,shadow,trigger,menu,reposition,dispose}'));
 let dailyArgs,mailArgs,mailOpen=false,shown=false,resume=[],released=[];
 const source=imports(actualBridge).replaceAll('export function','function')+'\nreturn mountNativeWorldUi';
 const bridge=new Function('createWorldFrameQueue','mountWorldDailyDive','initializeMailbox','createNativeMailboxHit',source)(

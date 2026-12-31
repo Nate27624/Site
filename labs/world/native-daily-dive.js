@@ -41,5 +41,5 @@ export function mountWorldDailyDive({heading,frameQueue,location,move,resume,geo
  stage.addEventListener("pointermove",e=>{if(!ui.menu.open)move(e);},{capture:true});
  function setAvatarPresented(value){ui.host.toggleAttribute('data-native-avatar-presented',!!value);document.documentElement.classList.toggle('realm-mouse',!!value);}
  setAvatarPresented(false);
- return {resize,setAvatarPresented,contains:element=>!!element&&(stage===element||stage.contains(element)),...ui};
+ return {resize,setAvatarPresented,contains:element=>!!element&&(stage===element||stage.contains(element)),...ui,dispose(){setAvatarPresented(false);ui.dispose();stage.remove();}};
 }

@@ -18,7 +18,7 @@ const trigger=shadow.querySelector('.trigger'),menu=shadow.querySelector('dialog
 // Bring the real player sprite above the modal backdrop, not a second cursor.
 const choices=Array.from(menu.querySelectorAll('.game'));
 const tray=menu.querySelector('nav'),pane=menu.querySelector('.dive-panel'),sceneSpray=menu.querySelector('.scene-spray');
-let enteredMenu=false,lastMenuMouse=null,hoverPoint=null,priorSceneMouse=null;
+let enteredMenu=false,lastMenuMouse=null,hoverPoint=null,priorSceneMouse=null,disposed=false;
 // The dialog itself is fixed; only its child panel is transformed by the
 // splash. Cache its bounds until a viewport/content resize or a new opening.
 let menuBounds=null,triggerBounds=null;
@@ -139,7 +139,7 @@ function closeMenu(reason){
  trigger.setAttribute('aria-expanded','false');menu.close(reason);
 }
 function open(origin,request={}){
- if(menu.open||!canOpen())return;
+ if(disposed||menu.open||!canOpen())return;
  try{
  onOpenRequest('dailyDive',request.timestamp??null,request.mode??'unknown');
  priorSceneMouse=document.documentElement.classList.contains('realm-mouse')
@@ -178,7 +178,7 @@ trigger.addEventListener('pointerenter',event=>{
  hoverPoint={x:event.clientX,y:event.clientY};
  // The intentional 125ms hover dwell is also an opportunity to prepare
  // hidden SVG art off the actual opening task. It is never shown early.
- if(typeof requestIdleCallback==='function')requestIdleCallback(()=>{if(hoverPoint&&!menu.open)guide.prepare()},{timeout:100});
+ if(typeof requestIdleCallback==='function')requestIdleCallback(()=>{if(!disposed&&hoverPoint&&!menu.open)guide.prepare()},{timeout:100});
  // Ignore a mouse passing over the waterfall on its way to another room.
  const timestamp=event.timeStamp;
  hoverTimer=setTimeout(()=>{if(hoverPoint&&trigger.matches(':hover'))open(hoverPoint,{timestamp,mode:'hover'})},125);
@@ -212,7 +212,7 @@ menu.addEventListener('click',event=>{
 });
 menu.addEventListener('cancel',event=>{event.preventDefault();closeMenu('escape')});
 menu.addEventListener('close',()=>{
- if(menu.open)return;
+ if(disposed||menu.open)return;
  trigger.setAttribute('aria-expanded','false');cancelHoverExit();trigger.focus({preventScroll:true});
  menu.classList.remove('splash-live');spray.clear();enteredMenu=false;if(stage.hasAttribute('data-daily-dive-open'))handoffMouse();guide.hide();lastMenuMouse=null;
  // Escape leaves the pointer where it was. Wait for a genuine exit before opening again.
@@ -225,6 +225,12 @@ trigger.addEventListener('keydown',event=>{
 });
 function reposition(){invalidateBounds();if(menu.open){positionMenu();guide.queue()}}
 window.addEventListener('resize',reposition,{passive:true});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&menu.open){guide.cancelIdle();guide.queue()}});
-return {host,shadow,trigger,menu,reposition};
+function visibility(){if(document.hidden&&menu.open){guide.cancelIdle();guide.queue()}}
+document.addEventListener('visibilitychange',visibility);
+function dispose(){
+ if(disposed)return;disposed=true;clearTimeout(hoverTimer);clearTimeout(gameCloseTimer);clearHoverExitTimers();hoverPoint=null;
+ spray.clear();guide.dispose();boundsObserver?.disconnect();window.removeEventListener('resize',reposition);document.removeEventListener('visibilitychange',visibility);
+ if(menu.open)menu.close('dispose');document.documentElement.removeAttribute('data-daily-dive-open');stage.removeAttribute('data-daily-dive-open');host.remove();
+}
+return {host,shadow,trigger,menu,reposition,dispose};
 }

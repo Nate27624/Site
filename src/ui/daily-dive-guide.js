@@ -246,7 +246,7 @@ function navigateChoice(event,activeElement){
  cancelIdle();guideInput='keyboard';lastPointer=null;highlight(choices[target]);
  choices[target].focus();queueGuide();
 }
-return {open:openGuide,prepare:ensureGuide,hide:hideGuide,move:moveGuide,queue:queueGuide,invalidateGeometry:()=>geometry?.invalidate(),
+return {dispose(){hideGuide();geometry?.dispose();},open:openGuide,prepare:ensureGuide,hide:hideGuide,move:moveGuide,queue:queueGuide,invalidateGeometry:()=>geometry?.invalidate(),
  cancelIdle,focusChoice,navigateChoice,input:()=>guideInput,
  resumeMouse:(point)=>(stage.playerMenuFacing||facing)?.resumeMouse(point.x,point.y)};
 }

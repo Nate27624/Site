@@ -22,7 +22,7 @@ export function createVisibleGate(doc) {
 }
 
 export function createNativeFrameScheduler({
-  hidden, request, cancel, advance, draw, canAdvance, onStop = () => {},
+  hidden, request, cancel, advance, draw, canAdvance, service=()=>{},hasWork=()=>false, onStop = () => {},
   onError = () => {}, profile = null, now = () => performance.now(), stepMs = 1000 / 60, maxDelta = 50
 }) {
   if (!(stepMs > 0 && maxDelta >= stepMs)) throw Error("Invalid native frame clock");
@@ -36,7 +36,7 @@ export function createNativeFrameScheduler({
     raf = null; last = null; acc = 0; parks++;
   }
   function wake() {
-    if (raf !== null || blocked || hidden() || (!dirty && !canAdvance())) return;
+    if (raf !== null || blocked || hidden() || (!dirty && !canAdvance() && !hasWork())) return;
     const token = generation;
     requested++;
     raf = request(ts => tick(ts, token));
@@ -59,11 +59,14 @@ export function createNativeFrameScheduler({
         simulated++; steps++;
       }
       maxStepsPerCallback = Math.max(maxStepsPerCallback, steps);
+      // Original DOM guide shares this exact visible callback, even if the
+      // reduced/static scene has no simulation work. No extra GPU draw needed.
+      service(ts);
       // One submission, regardless of the number of fixed simulation steps.
       let drew = false;
       if (dirty) {
         if (blocked || hidden()) { park(); return; }
-        draw(); submitted++; dirty = false; drew = true;
+        drew = draw()!==false; if(drew)submitted++; dirty = false;
       }
       if (!canAdvance()) { last = null; acc = 0; onStop(); }
       if(profile)profile({gap, steps, drew, work:now()-start});
