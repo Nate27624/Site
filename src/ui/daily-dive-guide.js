@@ -1,8 +1,10 @@
+import {createGuideGeometryCache} from "./daily-dive-geometry.js";
 import {requestSceneFrame,cancelSceneFrame} from '../engine/animation/frame-dispatcher.js';
 // The menu guide owns the original pointer clone, arm rig, reach depth and
 // invitation timer. Modal open/close and scene pointer handoff stay in the
 // menu controller, so neither controller needs to mutate the other's state.
-export function createDailyDiveGuide({stage,menu,choices,tray,onMenuMouse,createAvatar,queueFrame=requestSceneFrame,cancelFrame=cancelSceneFrame}){
+export function createDailyDiveGuide({stage,menu,choices,tray,onMenuMouse,createAvatar,queueFrame=requestSceneFrame,cancelFrame=cancelSceneFrame,cacheGeometry=false}){
+const geometry=cacheGeometry?createGuideGeometryCache({menu,choices,tray}):null;
 const guide=document.createElement('span');
 guide.className='dive-guide';guide.hidden=true;guide.setAttribute('aria-hidden','true');
 let facing=stage.playerMenuFacing,guideMountObserver=null;
@@ -97,11 +99,13 @@ function trackIdle(choice,x,y,pressed){
 }
 function highlight(choice){
  if(pointed===choice)return;
+ geometry?.targetChanged();
  pointed?.classList.remove('is-pointed');
  pointed=choice;
  pointed?.classList.add('is-pointed');
 }
 function hideGuide(){
+ geometry?.invalidate();
  cancelIdle();cancelFrame(guideFrame);guideFrame=0;
  guideInput='';lastPointer=null;headingOrigin=null;
  guide.hidden=true;guide.removeAttribute('data-side');layerReach('',false);
@@ -120,7 +124,8 @@ function layerReach(side,front){
  if(side)guide.dataset.reachLayer=front?'front':'back';else guide.removeAttribute('data-reach-layer');
 }
 function placeGuide(x,y,direction){
- guide.style.left=x+'px';guide.style.top=y+'px';
+ if(geometry)guide.style.transform='translate3d('+x+'px,'+y+'px,0)';
+ else {guide.style.left=x+'px';guide.style.top=y+'px';}
  if(direction)guide.dataset.side=direction;else{guide.removeAttribute('data-side');layerReach('',false)}
  guide.hidden=false;
  if(guideInput==='mouse')menu.dataset.guideInput='mouse';else menu.removeAttribute('data-guide-input');
@@ -132,7 +137,8 @@ function applyGuideFacing(now){
  // Align the rotated SVG tip with the mouse; render the art at its native size.
  const dpr=devicePixelRatio,snap=value=>Math.round(value*dpr)/dpr;
  artX=snap(-26-19*Math.cos(heading));artY=snap(-21-19*Math.sin(heading));
- avatar.style.left=artX+'px';avatar.style.top=artY+'px';
+ if(geometry)avatar.style.transform='translate3d('+artX+'px,'+artY+'px,0)';
+ else {avatar.style.left=artX+'px';avatar.style.top=artY+'px';}
  headX=snap(3*Math.cos(heading));headY=snap(3*Math.sin(heading));
  const pose='translate('+headX+' '+headY+')';
  head.setAttribute('transform',pose);armRig.setAttribute('transform',pose);frontReach.setAttribute('transform',pose);
@@ -168,16 +174,21 @@ function drawGuide(now){
  guideFrame=0;
  if(!menu.open)return;
  if(!ensureGuide()){waitForGuide();return}
- const box=menu.getBoundingClientRect();
- if(!box.width||!box.height){queueGuide();return}
- // Capture all layout/animation geometry before changing SVG or CSS.
- const scaleX=menu.offsetWidth/box.width,scaleY=menu.offsetHeight/box.height;
- const targetBox=pointed?.getBoundingClientRect();
- let keyboardPoint=null;
- if(guideInput==='keyboard'&&pointed){
-  const right=choices.indexOf(pointed)%2!==0;
-  keyboardPoint=[tray.offsetLeft+pointed.offsetLeft+(right?8:pointed.offsetWidth-8),
-   tray.offsetTop+pointed.offsetTop+pointed.offsetHeight/2-12];
+ let box,scaleX,scaleY,targetBox,keyboardPoint=null;
+ if(geometry){
+  const shot=geometry.read(pointed,guideInput==='keyboard');
+  if(!shot){queueGuide();return}
+  ({box,scaleX,scaleY,targetBox,keyboardPoint}=shot);
+ }else{
+  box=menu.getBoundingClientRect();
+  if(!box.width||!box.height){queueGuide();return}
+  scaleX=menu.offsetWidth/box.width;scaleY=menu.offsetHeight/box.height;
+  targetBox=pointed?.getBoundingClientRect();
+  if(guideInput==='keyboard'&&pointed){
+   const right=choices.indexOf(pointed)%2!==0;
+   keyboardPoint=[tray.offsetLeft+pointed.offsetLeft+(right?8:pointed.offsetWidth-8),
+    tray.offsetTop+pointed.offsetTop+pointed.offsetHeight/2-12];
+  }
  }
  applyGuideFacing(now);
  if(keyboardPoint){
@@ -217,6 +228,7 @@ function moveGuide(event){
 }
 
 function openGuide(origin){
+ geometry?.invalidate();
  if(origin){
   guideInput='mouse';lastPointer=origin;headingOrigin=origin;drawGuide(performance.now());
  }else waitForGuide();
@@ -234,7 +246,7 @@ function navigateChoice(event,activeElement){
  cancelIdle();guideInput='keyboard';lastPointer=null;highlight(choices[target]);
  choices[target].focus();queueGuide();
 }
-return {open:openGuide,prepare:ensureGuide,hide:hideGuide,move:moveGuide,queue:queueGuide,
+return {open:openGuide,prepare:ensureGuide,hide:hideGuide,move:moveGuide,queue:queueGuide,invalidateGeometry:()=>geometry?.invalidate(),
  cancelIdle,focusChoice,navigateChoice,input:()=>guideInput,
  resumeMouse:(point)=>(stage.playerMenuFacing||facing)?.resumeMouse(point.x,point.y)};
 }

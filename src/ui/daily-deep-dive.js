@@ -2,7 +2,7 @@ import {requestSceneFrame,cancelSceneFrame} from '../engine/animation/frame-disp
 import {renderDailyDive,DIVE_RECEDING_MS} from "./daily-dive-view.js";
 import {createDailyDiveGuide} from "./daily-dive-guide.js";
 import {createDailyDiveSpray} from "./daily-dive-spray.js";
-export function initializeDailyDive({sceneStage=null,resolveAsset,createAvatar,queueFrame=requestSceneFrame,cancelFrame=cancelSceneFrame,onOpen=()=>{},onClose=()=>{},onOpenRequest=()=>{}}={}){
+export function initializeDailyDive({sceneStage=null,resolveAsset,createAvatar,queueFrame=requestSceneFrame,cancelFrame=cancelSceneFrame,onOpen=()=>{},onClose=()=>{},onOpenRequest=()=>{},canOpen=()=>true,onOpenError=()=>{},cacheGuideGeometry=false}={}){
 if(!sceneStage&&!document.documentElement.classList.contains('layered-home'))return;
 const stage=sceneStage||document.getElementById('layered-stage');
 if(!stage||document.getElementById('daily-deep-dive'))return;
@@ -27,7 +27,7 @@ const triggerBox=()=>triggerBounds??=(trigger.getBoundingClientRect());
 function invalidateBounds(){menuBounds=triggerBounds=null}
 const boundsObserver=typeof ResizeObserver==='function'?new ResizeObserver(invalidateBounds):null;
 boundsObserver?.observe(menu);boundsObserver?.observe(trigger);
-const guide=createDailyDiveGuide({stage,menu,choices,tray,createAvatar,queueFrame,cancelFrame,onMenuMouse:point=>{lastMenuMouse=point;}});
+const guide=createDailyDiveGuide({stage,menu,choices,tray,createAvatar,queueFrame,cancelFrame,cacheGeometry:cacheGuideGeometry,onMenuMouse:point=>{lastMenuMouse=point;}});
 // A clear exit still interrupts the opening splash. After it settles,
 // give the pointer a chance to return before the water recedes.
 const splashSlop=38,edgeSlop=8,exitGrace=240,exitFade=DIVE_RECEDING_MS;
@@ -106,7 +106,7 @@ pane.addEventListener('transitionend',event=>{
  if(event.target===pane&&event.propertyName==='opacity'&&menu.classList.contains('receding'))closeMenu('pointer-exit');
 });
 function positionMenu(){
- invalidateBounds();
+ invalidateBounds();guide.invalidateGeometry?.();
  const b=triggerBox();
  const mx=b.left+b.width/2,my=b.top+b.height/2;
  const height=menu.offsetHeight,margin=innerHeight<=220?8:14;
@@ -139,7 +139,8 @@ function closeMenu(reason){
  trigger.setAttribute('aria-expanded','false');menu.close(reason);
 }
 function open(origin,request={}){
- if(menu.open)return;
+ if(menu.open||!canOpen())return;
+ try{
  onOpenRequest('dailyDive',request.timestamp??null,request.mode??'unknown');
  priorSceneMouse=document.documentElement.classList.contains('realm-mouse')
   ?stage.playerMenuFacing?.location():null;
@@ -164,6 +165,11 @@ function open(origin,request={}){
  document.documentElement.setAttribute('data-daily-dive-open','');
  stage.setAttribute('data-daily-dive-open','');
  onOpen();
+ }catch(error){
+  try{if(menu.open)closeMenu('open-error');else{trigger.setAttribute('aria-expanded','false');guide.hide();}}
+  finally{onOpenError(error);}
+  throw error;
+ }
 }
 trigger.addEventListener('pointerenter',event=>{
  trigger.removeAttribute('data-pointer-return');

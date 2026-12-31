@@ -57,7 +57,7 @@ export function kitchenAvatarBand(map,p){
 // Input priority matches c75 within this isolated supported kitchen region:
 // exact stool mask hit then existing authored kitchen actor action. Other
 // source hit groups must not intersect selected route (verify full reference).
-export function createKitchenGpuScene(map,{stoolMasks,depthBytes}){
+export function createKitchenGpuScene(map,{stoolMasks,depthBytes,depthEnabled=false}){
  if(stoolMasks.length!==3||stoolMasks.some(x=>x.length!==4680))throw Error("Exact stool masks required");
  const data=prepareDepthOcclusion(map.depthOcclusion,depthBytes),actor=createKitchenActors(map.kitchenActors),cat=createLoungeCat(map.boxes.cat),drive=createWorldDrive(map),probe=createWorldDrive(map),heading=createPlayerHeading();
  let player=null,petPose=null,last=-Infinity,events=0;
@@ -70,7 +70,7 @@ export function createKitchenGpuScene(map,{stoolMasks,depthBytes}){
  function canMove(point,t,still,unit){
   if(!point||point.length!==2||point.some(v=>!Number.isFinite(v)))return false;
   const [x,y]=point;if(!KITCHEN_ROIS.some(r=>x>=r[0]&&x<=r[2]&&y>=r[1]&&y<=r[3]))return false;
-  if(activeDepth(data,point,unit).length)return false;
+  if(!depthEnabled&&activeDepth(data,point,unit).length)return false;
   const [l,v,w,h]=playerBounds(point),q=[l,v,l+w,v,l,v+h,l+w,v+h];
   if(!containsQuad(q))return false;
   probe.reset();const d=probe.update(point,t,unit,!still);
@@ -101,9 +101,10 @@ export function createKitchenGpuScene(map,{stoolMasks,depthBytes}){
   // Exact ordinary wheels/shadow vector commands use the original native painters.
   // Whole-avatar alpha attenuation requires a GPU group/FBO; until that
   // port is qualified, explicitly reject overlapping source depth planes.
-  if(!petPose&&p&&activeDepth(data,p,unit).length)throw Error("Unported ordinary media-console depth in kitchen path");
+  const active=!petPose&&p?activeDepth(data,p,unit):[];
+  if(active.length&&!depthEnabled)throw Error("Unported ordinary media-console depth in kitchen path");
   if(petPose&&petPose.seatKind!=="stool")throw Error("Unexpected non-stool avatar interaction");
-  return {t,still,kitchen:actor.update(t,still),stools:cat.stoolPressure(t,still),petPose:petPose?structuredClone(petPose):null,player:player?.slice()??null,heading:heading.angle,band:kitchenAvatarBand(map,p),drive:d,floor:{polygons:drive.surfaces.map(([,vertices])=>vertices)},events};
+  return {t,still,kitchen:actor.update(t,still),stools:cat.stoolPressure(t,still),petPose:petPose?structuredClone(petPose):null,player:player?.slice()??null,heading:heading.angle,band:kitchenAvatarBand(map,p),drive:d,floor:{polygons:drive.surfaces.map(([,vertices])=>vertices)},events,...(depthEnabled&&active.length?{depthGroup:{unit,multi:d?.extension>.001,flags:{skipDesk:false,skipBag:false}}}:null)};
  }
  return {move,leave,action,canMove,canAction,frame,resetDrive:()=>drive.reset()};
 }
@@ -140,14 +141,16 @@ export function createKitchenCommands(map,tokens=spriteTokens(sizeOf)){
   if(KITCHEN_SUPPORT.some(q=>intersect(q,[x,y,x+w,y+h])))throw Error("Unsupported effect within kitchen support: "+s.effect);
  }
  const rects=Object.fromEntries(map.layers.map(([n,l,t,r,b])=>[n,[l/1.5-28,t/1.5-53,(r-l)/1.5,(b-t)/1.5]]));
- const recorder=createSpriteRecorder(tokens);
+ const recorder=createSpriteRecorder(tokens),depthRecorder=createSpriteRecorder(tokens);
  return function build(state,skyScale){
   const g=recorder,t=state.t;
   function avatar(band){
    if(state.band!==band)return;
    const pet=state.petPose,point=pet?.point??state.player;if(!point)return;
    if(pet){g.save();g.translate(...point);g.scale(...pet.scale);g.translate(-point[0],-point[1]);drawHeading(g,pet.seated?sprites.seated:sprites.headings,point,pet.heading,t,!state.still);g.restore();}
-   else {if(state.drive?.shadow)paintDriveShadow(g,state.drive.shadow,state.floor);paintDriveAvatar(g,sprites,point,state.heading,t,!state.still,state.drive);}
+   else {if(state.drive?.shadow)paintDriveShadow(g,state.drive.shadow,state.floor);
+    if(state.depthGroup){paintDriveAvatar(depthRecorder,sprites,point,state.heading,t,!state.still,state.drive);g.appendAvatarGroup({kind:"avatar-depth",point:point.slice(),...state.depthGroup,commands:depthRecorder.finish()});}
+    else paintDriveAvatar(g,sprites,point,state.heading,t,!state.still,state.drive);}
   }
   function slots(n){
    for(const slot of bands[n]){
@@ -162,7 +165,7 @@ export function createKitchenCommands(map,tokens=spriteTokens(sizeOf)){
   g.drawImage(sprites.sky,672-672*skyScale,378-378*skyScale,1344*skyScale,756*skyScale);
   slots("base");avatar("tree");slots("pond");slots("house");avatar("sofa");slots("sofa");avatar("table");slots("table");avatar("rails");slots("rails");avatar("front");
   const commands=g.finish();
-  for(const c of commands)if(c.key!=="sky"&&!KITCHEN_STATIC.includes(c.key)&&!containsQuad(c.quad))throw Error("Sprite support escapes verification union: "+c.key);
+  for(const c of commands.flatMap(c=>c.kind==="avatar-depth"?c.commands:[c]))if(c.key!=="sky"&&!KITCHEN_STATIC.includes(c.key)&&!containsQuad(c.quad))throw Error("Sprite support escapes verification union: "+c.key);
   return commands;
  };
 }

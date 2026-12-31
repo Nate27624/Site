@@ -68,26 +68,45 @@ export function compileNativeScene(map,{textureSizes,effects={},hooks={},capabil
    const scale=view.skyScale;if(!Number.isFinite(scale)||scale<=0)throw Error("Missing native camera sky scale");
    return [{key:"sky",source:[0,0,w,h],quad:boxQuad([672-672*scale,378-378*scale,1344*scale,756*scale]),alpha:1,parentLocal:null}];
   }});}
-  const p=validated(s.id,s.kind==="effect"?effects[s.id]:hooks[s.id]);return freeze({...s,capacity:p.maxCommands,emit:p.emit});
+  const p=validated(s.id,s.kind==="effect"?effects[s.id]:hooks[s.id]);return freeze({...s,capacity:p.maxCommands,requires:freeze([...p.requires]),emit:p.emit});
  });
  const declaredCapacity=executable.reduce((n,m)=>n+m.capacity,0);
  if(declaredCapacity>maxCommands)throw Error("Native world command budget exceeded: "+declaredCapacity+"/"+maxCommands);
+ function parentClip(z,s){
+  if((z.kind===undefined||z.kind==="sprite")&&z.parentLocal!=null&&(!caps.has("sprite-parent-clip")||!s.requires?.includes("sprite-parent-clip")))throw Error("Undeclared native sprite parent clip capability at "+s.key);
+ }
  // Caller may reuse a command array; no sorting or independent scene loops.
  function compose(state,view,{commands=[],trace=null}={}){
   if(!state||typeof state!=="object"||!view||!Array.isArray(commands))throw Error("Missing native frame state or output");
-  commands.length=0;if(trace)trace.length=0;
+  commands.length=0;if(trace)trace.length=0;let expanded=0,avatarGroups=0;
   for(const s of executable){
    const first=commands.length,result=s.emit(state,s,view);
    if(!result||!Array.isArray(result.commands??result))throw Error("Invalid native emission at "+s.key);
    // An empty result must explicitly record inactivity, never unsupported art.
    const emitted=result.commands??result;
    if(!emitted.length&&!(result.commands&&typeof result.inactive==="string"&&result.inactive))throw Error("Unexplained omitted native provider "+s.key);
-   if(emitted.length>s.capacity)throw Error("Native provider capacity exceeded at "+s.key);
-   for(const c of emitted){if(!c||typeof c!=="object")throw Error("Invalid native draw at "+s.key);commands.push(c);}
+   let count=0;
+   for(const c of emitted){
+    if(!c||typeof c!=="object")throw Error("Invalid native draw at "+s.key);
+    parentClip(c,s);
+    if(c.kind==="avatar-depth"){
+     if(s.kind!=="hook"||s.id!=="avatar"||!caps.has("avatar-depth")||!s.requires?.includes("avatar-depth"))throw Error("Undeclared native avatar-depth capability at "+s.key);
+     if(++avatarGroups>1||!Array.isArray(c.commands)||!c.commands.length||c.commands.some(z=>!z||typeof z!=="object"||z.kind==="avatar-depth"||z.kind==="shape"&&z.shape==="radial"))throw Error("Invalid native avatar-depth group");
+     for(const child of c.commands){
+      const cap=child.kind==="shape"?"shape":child.kind==="textured-mesh"||child.kind==="repeat-sprite"?"mesh":child.kind===undefined||child.kind==="sprite"?"sprite":null;
+      if(!cap||!caps.has(cap)||!s.requires.includes(cap))throw Error("Undeclared native avatar child capability "+cap+" at "+s.key);
+      parentClip(child,s);
+     }
+     count+=c.commands.length;
+    }else count++;
+   }
+   if(count>s.capacity)throw Error("Native provider capacity exceeded at "+s.key);
+   for(const c of emitted)commands.push(c);
+   expanded+=count;
    if(trace)trace.push({key:s.key,first,count:emitted.length,inactive:emitted.length?null:result.inactive});
   }
-  if(commands.length>maxCommands)throw Error("Native frame command budget exceeded");
-  return {clearColor:BG,commands,commandCount:commands.length};
+  if(expanded>maxCommands)throw Error("Native frame command budget exceeded");
+  return {clearColor:BG,commands,commandCount:commands.length,...(avatarGroups?{expandedCommandCount:expanded}:null)};
  }
  return freeze({plan,needed,declaredCapacity,compose});
 }

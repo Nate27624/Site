@@ -5,6 +5,7 @@ import {createSceneProgram,sceneInstanceStride} from "../../src/engine/render/sc
 import {slicePreflight} from "./native-gpu-slice.js";
 import {createShapeGpuProgram} from "./gpu-native-shapes.js";
 import {createTexturedMeshProgram} from "./gpu-textured-mesh.js";
+import {createGpuDepthGroups} from "./gpu-depth-groups.js";
 const GUTTER=2;
 export function planTexturePages(sizes,{maxDim=4096,maxPixels=12_000_000,maxPages=4}={}){
  const items=Object.entries(sizes).map(([id,[w,h]])=>({id,width:w+GUTTER*2,height:h+GUTTER*2}));
@@ -31,6 +32,7 @@ export function compilePackedCommands(commands,plan,project,buffer){
   const q=c.quad.map((v,j)=>j%2===0?v*sx+ox:v*sy+oy),[x0,y0,x1,y1,x2,y2,x3,y3]=q;
   if(q.some(v=>!Number.isFinite(v))||Math.abs(x3-x1-x2+x0)>1e-5||Math.abs(y3-y1-y2+y0)>1e-5)throw Error("Unsupported non-affine quad");
   const u=loc.x+x,v=loc.y+y,tw=page.width,th=page.height,p=c.parentLocal??[0,0,1,0,0,1,1,1];
+  if(c.parentLocal!=null&&(!Array.isArray(p)||p.length!==8||p.some(n=>!Number.isFinite(n))||Math.abs(p[6]-p[2]-p[4]+p[0])>1e-6||Math.abs(p[7]-p[3]-p[5]+p[1])>1e-6))throw Error("Unsupported affine sprite parent clip");
   buffer.set([x0,y0,x1-x0,y1-y0,x2-x0,y2-y0,
    u/tw,v/th,(u+w)/tw,(v+h)/th,(u+.5)/tw,(v+.5)/th,(u+w-.5)/tw,(v+h-.5)/th,
    0,0,1,1,c.alpha,0,c.parentLocal?1:0,0,0,0,0,0,1,1,
@@ -64,14 +66,14 @@ export function orderedMixedRuns(commands,plan,meshSpans){
  return runs;
 }
 const attributes=[["iWorldX",4,0],["iWorldY",2,4],["iUv",4,6],["iClamp",4,10],["iLocal",4,14],["iMeta",4,18],["iRamp",2,22],["iShadow",4,24],["iParentX",4,28],["iParentY",2,32]];
-export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{}}={}){
+export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null}={}){
  const candidate=preflight(canvas,hidden);if(!candidate.ok)return candidate;
  const gl=candidate.gl,tex=[];
- let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,closed=false,listening=false,plan=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
+ let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,depthProgram=null,closed=false,listening=false,plan=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
  let buffer=new Float32Array(sceneInstanceStride*maxCommands);
  const dispose=(lose=false)=>{if(closed)return;closed=true;
   if(listening)canvas.removeEventListener("webglcontextlost",lost);
-  for(const t of tex)gl.deleteTexture(t);tex.length=0;shapeProgram?.dispose();shapeProgram=null;meshProgram?.dispose();meshProgram=null;if(program)gl.deleteProgram(program);if(vao)gl.deleteVertexArray(vao);if(vbo)gl.deleteBuffer(vbo);
+  for(const t of tex)gl.deleteTexture(t);tex.length=0;shapeProgram?.dispose();shapeProgram=null;meshProgram?.dispose();meshProgram=null;depthProgram?.dispose();depthProgram=null;if(program)gl.deleteProgram(program);if(vao)gl.deleteVertexArray(vao);if(vbo)gl.deleteBuffer(vbo);
   buffer=null;canvas.width=canvas.height=1;if(lose)gl.getExtension("WEBGL_lose_context")?.loseContext();
  };
  const lost=e=>{e.preventDefault();dispose(false);onLost();};
@@ -101,14 +103,14 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   shapeProgram=shapeFactory(gl,maxCommands);
   if(!Number.isSafeInteger(maxMeshVertices)||maxMeshVertices<0)throw Error("Invalid mesh budget");
   if(maxMeshVertices)meshProgram=createTexturedMeshProgram(gl,maxMeshVertices);
+  if(depthData)depthProgram=createGpuDepthGroups(gl,depthData,{hidden});
   if(gl.getError()!==gl.NO_ERROR)throw Error("GPU initialization failed");
   canvas.addEventListener("webglcontextlost",lost);listening=true;
  }catch(e){dispose(true);return {ok:false,reason:String(e),renderer:candidate.renderer};}
- return {ok:true,renderer:candidate.renderer,
-  draw(commands,projection,rects){
-   if(closed||hidden())return false;
-   if(!rects.length||rects.some(([l,t,r,b])=>l<0||t<0||r>canvas.width||b>canvas.height||l>=r||t>=b))throw Error("Invalid disjoint support");
-   for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i],b=rects[j];if(a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1])throw Error("Overlapping render strips");}
+ // Shared flat ordered renderer for main framebuffer and the bounded
+ // avatar FBO. Preserve all generic sprite/shape/mesh runs and source clips.
+ function drawFlat(commands,projection,rects,targetWidth,targetHeight,clear=false){
+  if(!commands.length&&!clear)return 0;
    if(commands.length>maxCommands)throw Error("Mixed command capacity");
    const sprites=[],shapes=[],meshes=[];
    for(const c of commands){const kind=mixedCommandKind(c);(kind==="sprite"?sprites:kind==="shape"?shapes:meshes).push(c);}
@@ -116,14 +118,14 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    const count=sprites.length*sceneInstanceStride;
    compilePackedCommands(sprites,plan,projection,buffer);
    gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.useProgram(program);
-   gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(gl.getUniformLocation(program,"uSize"),canvas.width,canvas.height);
+   gl.viewport(0,0,targetWidth,targetHeight);gl.uniform2f(gl.getUniformLocation(program,"uSize"),targetWidth,targetHeight);
    if(count){gl.bufferSubData(gl.ARRAY_BUFFER,0,buffer,0,count);geometryBytes+=count*4;}
-   if(shapes.length)geometryBytes+=shapeProgram.upload(shapes,projection,canvas.width,canvas.height);
-   const meshData=meshes.length?meshProgram.upload(meshes,plan,projection,canvas.width,canvas.height):{spans:[],bytes:0};
+   if(shapes.length)geometryBytes+=shapeProgram.upload(shapes,projection,targetWidth,targetHeight);
+   const meshData=meshes.length?meshProgram.upload(meshes,plan,projection,targetWidth,targetHeight):{spans:[],bytes:0};
    geometryBytes+=meshData.bytes;
    const runs=orderedMixedRuns(commands,plan,meshData.spans);
-   gl.clearColor(16/255,24/255,41/255,1);gl.enable(gl.SCISSOR_TEST);
-   for(const [l,t,r,b] of rects){gl.scissor(l,canvas.height-b,r-l,b-t);gl.clear(gl.COLOR_BUFFER_BIT);
+   if(clear)gl.clearColor(16/255,24/255,41/255,1);gl.enable(gl.SCISSOR_TEST);
+   for(const [l,t,r,b] of rects){gl.scissor(l,targetHeight-b,r-l,b-t);if(clear)gl.clear(gl.COLOR_BUFFER_BIT);
     for(const run of runs){
      if(run.kind==="shape")calls+=(shapeProgram.draw(run.start,run.count)??1)-1;
      else if(run.kind==="mesh"){gl.bindTexture(gl.TEXTURE_2D,tex[run.page]);meshProgram.draw(run.start,run.count);}
@@ -133,8 +135,52 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
      }calls++;
     }
    }
-   gl.disable(gl.SCISSOR_TEST);frames++;lastCommands=commands.length;lastRuns=runs.length;lastStrips=rects.length;return true;
+
+  gl.disable(gl.SCISSOR_TEST);return runs.length;
+ }
+ function clearMain(rects){
+  gl.viewport(0,0,canvas.width,canvas.height);gl.enable(gl.SCISSOR_TEST);gl.clearColor(16/255,24/255,41/255,1);
+  for(const [l,t,r,b] of rects){gl.scissor(l,canvas.height-b,r-l,b-t);gl.clear(gl.COLOR_BUFFER_BIT);}
+  gl.disable(gl.SCISSOR_TEST);
+ }
+ function renderDepth(commands,projection,rects){
+  if(!depthProgram)throw Error("Avatar-depth capability unavailable");
+  const at=commands.findIndex(c=>c.kind==="avatar-depth"),g=commands[at];
+  if(commands.filter(c=>c.kind==="avatar-depth").length!==1||!Array.isArray(g.commands)||!g.commands.length||
+    g.commands.some(c=>c.kind==="avatar-depth"||c.kind==="shape"&&c.shape==="radial"))throw Error("Invalid authored avatar group");
+  if(!Array.isArray(g.point)||g.point.length!==2||!g.point.every(Number.isFinite)||!Number.isFinite(g.unit)||g.unit<=0||typeof g.multi!=="boolean")throw Error("Invalid avatar-depth state");
+  const before=commands.slice(0,at),after=commands.slice(at+1),flat=[...before,...g.commands,...after];
+  if(flat.length>maxCommands)throw Error("Depth group command capacity");
+  // Preserve the original global frame vertex budget even when primitives
+  // are submitted in separate batches around the one avatar composite.
+  let meshVertices=0;for(const c of flat)if(mixedCommandKind(c)==="mesh"){
+   if(!meshProgram)throw Error("Textured mesh capability unavailable");
+   if(!Array.isArray(c.mesh)||c.mesh.length%12)throw Error("Invalid authored mesh");
+   meshVertices+=c.mesh.length/4;
+  }
+  if(meshVertices>maxMeshVertices)throw Error("Mesh vertex capacity");
+  const mask=depthProgram.prepare(g.point,projection,g.unit,g.multi,g.flags);
+  if(!mask?.masked){const runs=drawFlat(flat,projection,rects,canvas.width,canvas.height,true);return {count:flat.length,runs};}
+  let runs=0;
+  try{
+   const [w,h,x,y]=depthProgram.begin(mask),local=[projection[0],projection[1],projection[2]-x,projection[3]-y];
+   runs+=drawFlat(g.commands,local,[[0,0,w,h]],w,h);depthProgram.finish(mask);
+   clearMain(rects);
+   runs+=drawFlat(before,projection,rects,canvas.width,canvas.height);
+   for(const rect of rects){depthProgram.composite(mask,projection,canvas.width,canvas.height,rect);calls++;}
+   gl.disable(gl.SCISSOR_TEST);
+   runs+=drawFlat(after,projection,rects,canvas.width,canvas.height);
+   return {count:flat.length,runs:runs+1};
+  }catch(e){depthProgram.abort();gl.disable(gl.SCISSOR_TEST);throw e;}
+ }
+ return {ok:true,renderer:candidate.renderer,capabilities:Object.freeze(["sprite","sprite-parent-clip","shape",...(meshProgram?["mesh"]:[]),...(depthProgram?["avatar-depth"]:[])]),
+  draw(commands,projection,rects){
+   if(closed||hidden())return false;
+   if(!rects.length||rects.some(([l,t,r,b])=>l<0||t<0||r>canvas.width||b>canvas.height||l>=r||t>=b))throw Error("Invalid disjoint support");
+   for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i],b=rects[j];if(a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1])throw Error("Overlapping render strips");}
+   const result=commands.some(c=>c.kind==="avatar-depth")?renderDepth(commands,projection,rects):{count:commands.length,runs:drawFlat(commands,projection,rects,canvas.width,canvas.height,true)};
+   frames++;lastCommands=result.count;lastRuns=result.runs;lastStrips=rects.length;return true;
   },
-  snapshot:()=>({frames,uploads,uploadedPixels,allocatedPixels:closed?0:plan.pixels,pages:tex.length,calls,geometryBytes,lastCommands,lastRuns,lastStrips,closed,...(maxMeshVertices?{meshCapacity:maxMeshVertices}: {})}),dispose
+  snapshot:()=>({frames,uploads,uploadedPixels,allocatedPixels:closed?0:plan.pixels,pages:tex.length,calls,geometryBytes,lastCommands,lastRuns,lastStrips,closed,...(maxMeshVertices?{meshCapacity:maxMeshVertices}: {}),...(depthProgram?{depth:depthProgram.snapshot()}: {})}),dispose
  };
 }
