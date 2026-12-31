@@ -65,12 +65,14 @@ jobs:
           path: p2-source
           fetch-depth: 2
           persist-credentials: false
-          sparse-checkout: tools/world_publish_p2_e236.py
+          sparse-checkout: |
+            tools/world_publish_p2_e236.py
+            tools/world_publish_g2_stable.py
           sparse-checkout-cone-mode: false
       - name: Reject an unreviewed parent or extra changed path
         run: |
-          test "$(git -C p2-source rev-parse HEAD^)" = 9f644424c0b9eb808108376a682eab714af4a4ff
-          test "$(git -C p2-source diff --name-only HEAD^ HEAD | sort)" = "$(printf '%s\n' .github/workflows/publish-beta-preview.yml tools/world_publish_p2_e236.py | sort)"
+          test "$(git -C p2-source rev-parse HEAD^)" = 40739c11b44677cbbf8b92ffb224b4705663994e
+          test "$(git -C p2-source diff --name-only HEAD^ HEAD | sort)" = "$(printf '%s\n' .github/workflows/publish-beta-preview.yml tools/world_publish_g2_stable.py | sort)"
       - uses: actions/configure-pages@v5
       - uses: actions/setup-python@v5
         with:
@@ -78,6 +80,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify exact publication artifact pins and expiry before building
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/${{ github.repository }}/git/ref/heads/main --jq .object.sha)" = "${{ github.sha }}"
+          python - <<'PY_G2_PINS'
+          from datetime import datetime,timezone,timedelta
+          import json,subprocess
+          pins=[
+              (18256346203,"3f03dbd988cf49a4b2dbe7bbb7d561f2b218f7e71ae779a023e8c980fcb025fd",52785886557,"9f644424c0b9eb808108376a682eab714af4a4ff"),
+              (18269481375,"3a9c3752af1cbe1db3d107c224380a568b7b8ef4bb4eeb446db30cf716f26775",None,None),
+              (18283660047,"b405950a09f65202dac2d8b3ba5ab8c5c015b600c3ca237a464ae7a7ea11975b",52852525414,"40739c11b44677cbbf8b92ffb224b4705663994e"),
+              (18304697758,"a6ec7de229f4dcb7c7dadb0222ff16703ebb0d557ade233c45ed0da37b0d219f",52904804036,"660fa9df5f9caf9aaa4b75aa182f1e359dff9fcb"),
+          ]
+          horizon=datetime.now(timezone.utc)+timedelta(minutes=25)
+          for id,digest,run,head in pins:
+              meta=json.loads(subprocess.check_output(["gh","api",f"repos/${{ github.repository }}/actions/artifacts/{id}"]))
+              assert meta["id"]==id and meta["expired"] is False and meta["digest"]=="sha256:"+digest,id
+              assert datetime.fromisoformat(meta["expires_at"].replace("Z","+00:00"))>horizon,("Artifact expires before safe job horizon; STOP",id)
+              if run is not None:assert meta["workflow_run"]["id"]==run,id
+              if head is not None:assert meta["workflow_run"]["head_sha"]==head,id
+              print("Exact live artifact",id,"expires",meta["expires_at"],flush=True)
+          PY_G2_PINS
       - name: Install candidate build dependencies
         run: pip install -r next-candidate/requirements-dev.txt
       - name: Build unchanged live root, native beta, and GPU trial
@@ -455,6 +481,16 @@ jobs:
           gh api "repos/${{ github.repository }}/actions/artifacts/18269481375/zip" > _p2-fixed.zip
           python p2-source/tools/world_publish_p2_e236.py append _prior-pages.zip _p2-fixed.zip _site _validation/p2-publication.json
           python p2-source/tools/world_publish_p2_e236.py smoke _site
+      - name: Append exact canonical stable kitchen test only after verifying all 2017 published paths
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/${{ github.repository }}/git/ref/heads/main --jq .object.sha)" = "${{ github.sha }}"
+          gh api "repos/${{ github.repository }}/actions/artifacts/18283660047/zip" > _current-pages.zip
+          gh api "repos/${{ github.repository }}/actions/artifacts/18304697758/zip" > _canonical-stable.zip
+          python p2-source/tools/world_publish_g2_stable.py append _current-pages.zip _canonical-stable.zip _site _validation/g2-publication.json
+          python p2-source/tools/world_publish_g2_stable.py smoke _site _validation/g2-smoke.json
       - name: Refuse to overwrite any newer main revision
         run: |
           test "$(git -C production ls-remote origin refs/heads/main | cut -f1)" = "${{ github.sha }}"
@@ -479,5 +515,18 @@ jobs:
         with:
           name: p2-publication-evidence-${{ github.run_attempt }}
           path: _validation/p2-publication.json
+          if-no-files-found: warn
+      - name: Verify exact canonical stable public bytes and all prior p2 plus legacy route samples
+        if: ${{ always() && steps.deployment.outcome == 'success' }}
+        run: python p2-source/tools/world_publish_g2_stable.py postverify _validation/g2-publication.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g2-publication-evidence-${{ github.run_attempt }}
+          path: |
+            _validation/g2-publication.json
+            _validation/g2-smoke.json
+            _validation/g2-smoke.png
+            _validation/g2-postverify.json
           if-no-files-found: warn
 
