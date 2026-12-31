@@ -1,4 +1,5 @@
 import {createMonitorMotion,monitorHit} from "./monitor-motion.js";
+import {createServerRackMotion,RACK_HIT_SIZE} from "./server-rack-motion.js";
 import {createRocketMotion,createPuppyMotion} from "./native-small-motion.js";
 import {createDepthPainter,prepareDepthOcclusion,depthScratchRect} from "./depth-occlusion.js";
 import {createAvatarRetention} from "./retained-avatar.js";
@@ -47,7 +48,7 @@ import { createWorldPondPainter } from "./pond-painter.js";
 import { pondFlightBounds } from "../../src/rooms/pond/pond-surface-motion.js";
 import { createRoomClock } from "../../src/engine/animation/room-clock.js";
 import { mountWorldProfiler } from "./performance-profile.js";
-const PURE_EFFECTS=new Set(["rocket-thruster","lab-puppy","sky-city","windmill","brass-scope","orrery","wall-clock","desk-chair-model"]);
+const PURE_EFFECTS=new Set(["server-rack","rocket-thruster","lab-puppy","sky-city","windmill","brass-scope","orrery","wall-clock","desk-chair-model"]);
 const pureEffect=id=>PURE_EFFECTS.has(id)||id.startsWith("stool-");
 const canvas = document.querySelector("canvas"),
   params = new URLSearchParams(location.search);
@@ -86,6 +87,7 @@ const paths = {
 };
 const loadHit=(name,size)=>fetch(name+"-hit.bin").then(async r=>{if(!r.ok)throw Error(name+" hit missing");const a=new Uint8Array(await r.arrayBuffer());if(a.length!==size[0]*size[1])throw Error(name+" hit size");return a;});
 if(map.puppyMotion)paths.puppy="puppy.png";
+const rackMask=map.serverRackMotion?loadHit("server-rack",RACK_HIT_SIZE):null;
 const cityMask=map.exterior?loadHit("city",[333,165]):null;
 const scopeMask=map.telescope?loadHit("scope",[158,203]):null;
 const orreryMask=map.orrery?fetch("orrery-hit.bin").then(async r=>{if(!r.ok)throw Error("Orrery hit missing");const a=new Uint8Array(await r.arrayBuffer());if(a.length!==339*344)throw Error("Orrery mask");return a;}):null;
@@ -150,13 +152,14 @@ const decodeImages = async () => {
 };
 await Promise.all([
   cityMask, scopeMask, orreryMask, deskMask, printerMask, mailMask,
-  mediaMask, catMask, pondAssets, depthAssets, decodeImages(),
+  mediaMask, catMask, pondAssets, depthAssets, rackMask, decodeImages(),
 ]);
 await bootVisible();
 profiler?.mark("imageDecodeCompleteMs");
 if(map.playerCompact){for(const k of ["headings","seated"])sprites[k]={atlas:sprites.playerCompact,compactEntries:map.playerCompact.entries[k]};}
 const rocketMotion=map.rocketMotion?createRocketMotion(map.boxes["rocket-thruster"]):null;
 const puppyMotion=map.puppyMotion?createPuppyMotion(map.boxes["lab-puppy"],sprites.puppy,map.puppyMotion.sprite.alphaBounds):null;
+const rackMotion=rackMask?createServerRackMotion(map.serverRackMotion,await rackMask):null;
 const depthPainter=depthAssets?createDepthPainter(prepareDepthOcclusion(map.depthOcclusion,await depthAssets)):null;
 let pond=null,pondPainter=null,pondPoses=null,flightDirty=null,priorFlightDirty=null;
 if(pondAssets){
@@ -191,6 +194,7 @@ const stats = (window.world = {
 if(depthPainter)stats.depthOcclusion=depthPainter.snapshot;
 if(rocketMotion)stats.rocketState=rocketMotion.snapshot;
 if(puppyMotion)stats.puppyState=puppyMotion.snapshot;
+if(rackMotion)stats.rackState=rackMotion.snapshot;
 
 const depthProbeCounters=params.has("depth-probe-profile")?{frames:0,maskedFrames:0,rollingMaskedFrames:0,retainedFrames:0,retainedMaskedFrames:0}:null;
 if(depthProbeCounters)stats.depthProbe=depthProbeCounters;
@@ -383,15 +387,17 @@ function scatter() {
   burst = clock.time;
   stats.hits++;
 }
-let puppyPointerCandidate=false;
-canvas.addEventListener("pointercancel",()=>{puppyPointerCandidate=false;});
+let puppyPointerCandidate=false,rackPointerCandidate=false;
+canvas.addEventListener("pointercancel",()=>{puppyPointerCandidate=false;rackPointerCandidate=false;});
 canvas.onclick=e=>{
- const armed=puppyPointerCandidate;puppyPointerCandidate=false;
- if(!armed||!puppyMotion||!e.isTrusted||e.button!==0||menuOpen||mailbox?.isOpen())return;
- puppyMotion.click([(e.clientX-left)/unit,(e.clientY-top)/unit],clock.time,reducedMotion.matches);
+ const armed=puppyPointerCandidate,rackArmed=rackPointerCandidate;puppyPointerCandidate=false;rackPointerCandidate=false;
+ if((!armed&&!rackArmed)||!e.isTrusted||e.button!==0||menuOpen||mailbox?.isOpen())return;
+ const point=[(e.clientX-left)/unit,(e.clientY-top)/unit];
+ if(armed&&puppyMotion)puppyMotion.click(point,clock.time,reducedMotion.matches);
+ else if(rackArmed&&rackMotion)rackMotion.activate(point,clock.time,reducedMotion.matches,mailbox?.active(clock.time)??false);
 };
 canvas.onpointerdown = (e) => {
-  puppyPointerCandidate=false;
+  puppyPointerCandidate=false;rackPointerCandidate=false;
   if(menuOpen||mailbox?.isOpen())return;
   const before=deskPose?.point??sipPose?.point??petPose?.point??player;
   pointer(e);
@@ -401,6 +407,7 @@ canvas.onpointerdown = (e) => {
   if(puppyMotion&&e.isTrusted&&e.isPrimary!==false&&e.button===0&&puppyMotion.hit([x,y])){puppyPointerCandidate=true;return;}
   if(desk&&spriteHit(deskHit,[159,161],map.boxes["desk-chair-model"],[x,y],unit)){sitDesk(before??player,player);return;}
   if(media?.action(x,y,unit)||printer?.action(x,y,unit)||mailbox?.action(x,y,unit,e.timeStamp)||mugs?.action(x,y,unit,before))return;
+  if(rackMotion&&e.isTrusted&&e.isPrimary!==false&&e.button===0&&rackMotion.hit([x,y],mailbox?.active(clock.time)??false)){rackPointerCandidate=true;return;}
   if(cat){
     if(spriteHit(catHit,map.catSprite.size,map.boxes.cat,[x,y],unit)){
       desk?.detach(clock.time);cat.sit(player,heading.angle,clock.time,reducedMotion.matches);return;
@@ -581,7 +588,7 @@ function pondPetals(t) {
   }
   ctx.restore();
 }
-function render(t, dt) {
+function render(t, dt, rackMs=t*1000) {
   if (player && keys.size) {
     const before=player;
     player = [
@@ -619,6 +626,9 @@ function render(t, dt) {
   const monitorDamage=monitors?.update(t,reducedMotion.matches)??[];
   const smallStill=reducedMotion.matches;
   const rocketState=rocketMotion?.update(t,smallStill),puppyState=puppyMotion?.update(t,smallStill);
+  const rackStart=profiler&&rackMotion?performance.now():0;
+  const rackDamage=rackMotion?.update(t,rackMs,smallStill,{exact:fixed});
+  if(profiler&&rackMotion)stats.rackCost={sourceMs:performance.now()-rackStart,submitMs:0};
   if(profiler&&(rocketMotion||puppyMotion))stats.smallMotionDrawMs={rocket:0,puppy:0};
   const rest=reducedMotion.matches,cityAge=rest?100:t-cityAt,scopeAge=rest?100:t-scopeAt;
   const cityTime=rest?0:cityAge<3?t:Math.floor(t*30)/30,windTime=rest?0:Math.floor(t*30)/30,scopeTime=rest?0:scopeAge<3.3?t:Math.floor(t*20)/20;
@@ -692,7 +702,7 @@ function render(t, dt) {
       // Native painters are clipped to these exact authored supports.
       ...flowerDamage,flow,map.boxes["reading-lamp"],
       ...recurringDamage,
-      ...[rocketState?.damage,puppyState?.damage].filter(Boolean),
+      ...[rocketState?.damage,puppyState?.damage].filter(Boolean),...(rackDamage??[]),
       ...(map.exterior&&cityTime!==priorCity?[map.boxes["sky-city"]]:[]),
       ...(map.exterior&&windTime!==priorWind?[windmillMotionBounds(priorWind<0?windTime:priorWind,windTime,map.boxes.windmill)]:[]),
       ...(map.telescope&&scopeTime!==priorScope?[scopeMotionBounds([priorScope<0?scopeTime:priorScope,priorScopeAge],[scopeTime,scopeAge],map.boxes["brass-scope"])]:[]),
@@ -821,6 +831,9 @@ function render(t, dt) {
       }else if(slot.effect==="lab-puppy"){
         const a=profiler?performance.now():0;stats.draws+=puppyMotion.paint(ctx);
         if(profiler)stats.smallMotionDrawMs.puppy+=performance.now()-a;
+      }else if(slot.effect==="server-rack"){
+        const a=profiler?performance.now():0;stats.draws+=rackMotion.paint(ctx);
+        if(profiler)stats.rackCost.submitMs+=performance.now()-a;
       }else if(slot.effect==="water-crest"){
         paintInBox(ctx,map.boxes[slot.effect],240,140,()=>paintWaterfallCrest(ctx,reducedMotion.matches?0:t));
       }else if(slot.effect==="coffee-table"){
@@ -964,13 +977,13 @@ function unready(state) {
 }
 function drawingError(error) {
   drawingFailed = true;
-  rocketMotion?.release();puppyMotion?.release();
+  rocketMotion?.release();puppyMotion?.release();rackMotion?.release();
   cancelAnimationFrame(raf);
   unready("failed");
   canvas.dispatchEvent(new CustomEvent("world-failure", {detail: error}));
 }
-function present(t, dt) {
-  render(t, dt);
+function present(t, dt, ms=t*1000) {
+  render(t, dt, ms);
   if (!document.hidden && !ctx.isContextLost?.() && canvas.dataset.boot !== "ready") {
     canvas.dataset.boot = "ready";
     canvas.dataset.ready = "";
@@ -985,7 +998,7 @@ function tick(ms) {
     const queueStart=profiler?performance.now():0;
     frameQueue.flush(ms);
     const queueEnd=profiler?performance.now():0;
-    present(t, t - prev);
+    present(t, t - prev, ms);
     if(profiler){const end=performance.now();profiler.frame(ms,profileStart,end,{queue:queueEnd-queueStart,render:end-queueEnd});}
     raf = requestAnimationFrame(tick);
   } catch (error) {
@@ -999,8 +1012,8 @@ function start() {
     if (stats.parked) return;
     stats.suspends++;
     stats.parked = true;
-    rocketMotion?.release();puppyMotion?.release();
-    puppyPointerCandidate=false;
+    rocketMotion?.release();puppyMotion?.release();rackMotion?.release();
+    puppyPointerCandidate=false;rackPointerCandidate=false;
     unready("parked");
     viewportPlates.reset();
     monitors?.release();
@@ -1036,7 +1049,7 @@ addEventListener("resize", () => {
 });
 document.addEventListener("visibilitychange", start);
 canvas.addEventListener("contextlost", () => {
-  rocketMotion?.release();puppyMotion?.release();
+  rocketMotion?.release();puppyMotion?.release();rackMotion?.release();
   avatarRetention?.reset();
   if (drawingFailed || stats.parked) return;
   cancelAnimationFrame(raf);

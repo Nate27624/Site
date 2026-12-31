@@ -1,0 +1,84 @@
+# Internal source and frozen stage only. No production, Pages, or promotion.
+name: Internal server rack fidelity stage
+on:
+  push:
+    branches: [performance/internal-server-rack-fidelity-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/internal-server-rack-fidelity-dec30'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact new source only
+        run: |
+          set -eo pipefail
+          test "$(git rev-parse HEAD^)" = c75cf3221d10c9365889d8c5d1638bd71c513ec4
+          test "$(git rev-parse HEAD^1^{tree})" = f845aa83d7d2f71f559c924de90256928e73c00c
+          test "$(git -C reference rev-parse HEAD)" = 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          test "$(git hash-object labs/world/world.js)" = ea9b9e6a449afcab3ac6c64a1b1b74b182ced0af
+          test "$(git hash-object labs/world/painter-slots.js)" = 618d06990507a3c117413a1bdc1a2d7adc300f53
+          test "$(git hash-object labs/world/server-rack-motion.js)" = 72e8a6dff46ab3f3754ee839f9927058c11c6805
+          test "$(git hash-object tests/world-server-rack.mjs)" = dda00e7d8b6a570b30fe81de8abafe161e9fbd57
+          test "$(git hash-object tools/world_rack_stage.py)" = 976547471eec72fb8e11ceeb24fe85975faf1214
+          test "$(git hash-object src/rooms/workshop/workshop.js)" = 8129c5ca7bff6a0fc8750844b2cd2205aa58efff
+          test "$(git hash-object src/rooms/workshop/workshop-effect-bounds.js)" = 3c38e8f16555032bdd60d04f67928e829fb845ae
+          python - <<'PY'
+          import subprocess,ast
+          from pathlib import Path
+          actual=set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines())
+          assert actual=={"labs/world/world.js","labs/world/painter-slots.js","labs/world/server-rack-motion.js","tests/world-server-rack.mjs","tools/world_rack_stage.py",".github/workflows/world-internal-server-rack-stage.yml"},actual
+          ast.parse(Path("tools/world_rack_stage.py").read_text())
+          PY
+      - name: Lint and unit test exact source
+        run: |
+          set -eo pipefail
+          mkdir -p _evidence
+          npm ci --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+          npm run lint 2>&1 | tee _evidence/lint.log
+          npm run test:unit 2>&1 | tee _evidence/unit.log
+          node tests/world-server-rack.mjs 2>&1 | tee _evidence/rack-unit.log
+      - name: Retrieve exact c75 artifact and actual green backing proof
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18287825642/zip" > _c75.zip
+          gh api "repos/${{ github.repository }}/actions/artifacts/18297887301/zip" > _rack-proof.zip
+          python tools/world_rack_stage.py _c75.zip _rack-proof.zip reference _stage 2>&1 | tee _evidence/stage.log
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=json.loads(Path("_stage/provenance.json").read_text())
+          assert p["captureProofPassed"] and not p["sourceNativeOraclePassed"] and not p["combinedRuntimeQualified"] and not p["physicalDeviceVerified"] and not p["releaseGatePass"]
+          assert p["hitProof"]["mailTransientOverlapQualified"] is False
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: internal-server-rack-stage-${{ github.run_attempt }}
+          path: |
+            _evidence/
+            _stage/provenance.json
+            _stage/baseline/
+            _stage/off/
+            _stage/candidate/
+          if-no-files-found: warn
