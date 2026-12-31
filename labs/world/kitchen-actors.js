@@ -26,13 +26,14 @@ export function createKitchenActors(meta){
  const inside=(x,y,[l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b;
  function toggle(t,still){const from=fridgeProgress(door,t,still),closing=door.to===1&&(still||t-door.at<3.3);door={at:t,from,to:closing?0:1};serial++;}
  function swing(i,t){pans[i]=t;serial++;}
+ function hit(x,y,t,still){const [l,v,w,h]=meta.projection,ax=42+(x-l)*488/w,ay=118+(y-v)*388/h;
+  for(const [i,[cx,cy,rx,ry,top]] of panSpecs.entries())if(inside(ax,ay,[cx-rx-2,top,cx+rx+2,cy+ry+3]))return "kitchen-pan-"+i;
+  if(inside(ax,ay,[431,274,505,391])||inside(ax,ay,[477,391,505,423])||inside(ax,ay,[505,284,521,379])&&fridgeProgress(door,t,still)>.7)return "kitchen-fridge";
+  return null;
+ }
  return {
-  toggle,swing,
-  action(x,y,t,still){const [l,v,w,h]=meta.projection,ax=42+(x-l)*488/w,ay=118+(y-v)*388/h;
-   for(const [i,[cx,cy,rx,ry,top]] of panSpecs.entries())if(inside(ax,ay,[cx-rx-2,top,cx+rx+2,cy+ry+3])){swing(i,t);return true;}
-   if(inside(ax,ay,[431,274,505,391])||inside(ax,ay,[477,391,505,423])||inside(ax,ay,[505,284,521,379])&&fridgeProgress(door,t,still)>.7){toggle(t,still);return true;}
-   return false;
-  },
+  toggle,swing,hit,
+  action(x,y,t,still){const target=hit(x,y,t,still);if(!target)return false;if(target==="kitchen-fridge")toggle(t,still);else swing(Number(target.slice(12)),t);return true;},
   update(t,still){const progress=fridgeProgress(door,t,still);return {progress,cell:Math.round(progress*32),angles:pans.map((at,i)=>panAngle(t-at,i,still)),serial};}
  };
 }

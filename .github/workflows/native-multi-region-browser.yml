@@ -1,0 +1,82 @@
+name: Scoped native kitchen and observatory correctness
+on:
+  push:
+    branches: [performance/native-multi-region-browser-dec31]
+permissions:
+  contents: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-multi-region-browser-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact source, run real source controllers and stage original art
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _multi-source-evidence
+          python - <<'PY'
+          import subprocess
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="78cb399f973b9b276a76cbe9a8eedb6a003dd97e"
+          assert git("rev-parse","HEAD^")==parent and git("rev-parse",parent+"^{tree}")=="f3bcef1eb169234e386c70e9456fc7155e06041f"
+          pins={"labs/world/native-scene-order.js":"4457a865f84372152c0cf8390866c9372aee5df1","labs/world/kitchen-actors.js":"baa102e50f53d1d2258d38931793fd8e96f588d2","labs/world/native-multi-region.js":"a0e2cebc25f5bf2d72cf5bf47672870f8e91ac25","tests/native-multi-region.mjs":"426c2491605b86df1b873d3e13692270e8359205","labs/world/native-multi-region-entry.js":"06dc381aac1accf7c3e3e7b4a6c0c5e9ca37769b","labs/world/native-multi-region.html":"9651e32486eaa8267de6e1bfaeb5d8f16e4d3129","tools/world_native_multi_region_correctness.py":"7f9189bddfc20fc2d01e1cabde13ae2d9f1a8af5","tools/stage_native_multi_region.py":"16ffa6284e5901c09b46a2454f36c675abf6e16f","tools/native-multi-region-source-pins.json":"5995c7f668a438875527ce2b7ec2e2fb3d21f98a"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-multi-region-browser.yml"}
+          for path,h in pins.items():assert git("rev-parse","HEAD:"+path)==h,path
+          PY
+          npm ci --ignore-scripts
+          node tests/native-multi-region.mjs | tee _multi-source-evidence/controller.txt
+          node labs/world/native-scene-order.test.mjs | tee _multi-source-evidence/scene-order.txt
+          python -u tools/stage_native_multi_region.py . _multi-stage | tee _multi-source-evidence/stage.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-multi-region-source-evidence-${{ github.run_attempt }}
+          path: _multi-source-evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-multi-region-stage-${{ github.run_attempt }}
+          path: _multi-stage/
+          if-no-files-found: error
+  browser:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/native-multi-region-browser-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-multi-region-stage-${{ github.run_attempt }}
+          path: _multi-stage/
+      - name: Verify same-run exact stage, actual trusted source actions, software correctness only if hardware HOLD
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/stage_native_multi_region.py . _multi-stage --verify-only
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_multi_region_correctness.py _multi-stage/stage _multi-browser-evidence --allow-software-correctness
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-multi-region-browser-evidence-${{ github.run_attempt }}
+          path: _multi-browser-evidence/
+          if-no-files-found: warn
