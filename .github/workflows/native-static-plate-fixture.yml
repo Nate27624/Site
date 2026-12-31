@@ -1,0 +1,76 @@
+name: Native adaptive immutable static plate atlas correctness
+on:
+  push:
+    branches: [performance/native-static-plate-fixture-dec31]
+permissions:
+  contents: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-static-plate-fixture-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact source and dependencies
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="5aa1e65500330e2150a36abade6bfd24605f95c7"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="a58fb357bcceca5e99895377b5a2bac67e2b925f"
+          pins={"tools/build_static_plate_atlas.py":"fc7dba9c0d611f42405bd831654d26abc78c0209","labs/world/gpu-static-plate-mesh.js":"3a4e8bb49dbeab3df127d5c08af681a606154235","labs/world/static-plate-witness.js":"0c7ba6d0d037369000d2ae8485c9856f321e5ed9","labs/world/static-plate-witness.html":"e884b635f36cee6ac63c060ea1904922bd702c3f","tools/world_native_static_plate_correctness.py":"811c143b5e2503ff17d40c4144d940a64bc747df","tools/stage_native_static_plate_fixture.py":"af5c2b9ca308090d0f97b41c3ab3b757400e3f01","tools/native-static-plate-source-pins.json":"6c5efb2f7a6431857a64ac4a71b2b39aa633a054"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-static-plate-fixture.yml"}
+          for p,h in pins.items():assert git("rev-parse","HEAD:"+p)==h,p
+          PY
+          npm ci --ignore-scripts
+          python -m pip install pillow==13.0.0
+      - name: Reproduce exact lossless source atlas and immutable mesh from checkout
+        run: python -u tools/stage_native_static_plate_fixture.py . _static-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-static-plate-stage-${{ github.run_attempt }}
+          path: _static-stage/
+          if-no-files-found: error
+  browser:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/native-static-plate-fixture-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-static-plate-stage-${{ github.run_attempt }}
+          path: _static-stage/
+      - name: Verify same-run immutable stage and strict software correctness only
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/stage_native_static_plate_fixture.py . _static-stage --verify-only
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_static_plate_correctness.py _static-stage/stage _static-evidence --allow-software-correctness
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-static-plate-browser-evidence-${{ github.run_attempt }}
+          path: _static-evidence/
+          if-no-files-found: warn

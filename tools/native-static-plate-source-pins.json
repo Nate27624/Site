@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "canonicalCommit": "5aa1e65500330e2150a36abade6bfd24605f95c7",
+  "canonicalTree": "a58fb357bcceca5e99895377b5a2bac67e2b925f",
+  "graph": {
+    "labs/world/depth-occlusion.js": "ed339b0929460f16fdc7dd2d2b7435d9dc855ad7",
+    "labs/world/gpu-depth-groups.js": "0031123def87009804ded7797d9503deb8806096",
+    "labs/world/gpu-native-shapes.js": "a71c473b4ecc2a88bf7621c5dd260dbe1df0a638",
+    "labs/world/gpu-native-stencil-scopes.js": "37015f892f827a557ea7961d4a2c6cfbe8396394",
+    "labs/world/gpu-packed-backend.js": "67313862938ee4b3893909bb4527bdf33c37b8d2",
+    "labs/world/gpu-scoped-command-pass.js": "95f00c9c6642674bc3ef19869d9b5ec03de7e711",
+    "labs/world/gpu-static-plate-mesh.js": "3a4e8bb49dbeab3df127d5c08af681a606154235",
+    "labs/world/gpu-textured-mesh.js": "60852e0dbb0842f130d8f471324c5f70a11dc00e",
+    "labs/world/native-gpu-slice.js": "62e160880998028899b283a8f84a0a4f1ef64a93",
+    "labs/world/player-atlas.js": "392a311d66b33399f0b8e9ae18e06c517c2181f5",
+    "labs/world/static-plate-witness.js": "0c7ba6d0d037369000d2ae8485c9856f321e5ed9",
+    "src/app/runtime-options.js": "f858daffc806133ab4e991cbffadfc877db718ad",
+    "src/engine/core/scene-space.js": "4a06e84e9e9069fff3ac9bff79e70262dbc65ebf",
+    "src/engine/render/adaptive-context.js": "5a370eb8525e6c737e1d24bb9f7e1aff28ce8711",
+    "src/engine/render/canvas-context.js": "e561997e5334791cd8d6c8662a587fbf40cb79b4",
+    "src/engine/render/scene-v2/atlas-pack.js": "b648685016c6dd7a30d813622b157d21b0589a16",
+    "src/engine/render/scene-v2/direct-composite.js": "cb82983e361c38ac018920a19775b8f907508593",
+    "src/engine/render/scene-v2/gpu-backend.js": "3a0494c41de41973265ce2d26226dddf6de9ba1a",
+    "src/engine/render/scene-v2/gpu-static-runs.js": "47e6e0179bffeaa91b8206879591ce997dfe9f22",
+    "src/engine/render/scene-v2/gpu-world-cache-layout.js": "ab628ad13b71971ef90a2f3e1bc7b0708166d3c9",
+    "src/engine/render/scene-v2/gpu-world-cache-shader.js": "41b7170261c3a356071d970816eb78c6a974a42c",
+    "src/engine/render/scene-v2/gpu-world-live-cache.js": "fc08432d923541b2d3a1157595818b3db55c32d9",
+    "src/engine/render/scene-v2/gpu-world-retention.js": "069d740fa7d50a23eee4797fc9c5ac8e2b6c3a67",
+    "src/engine/render/scene-v2/retained-scene.js": "ca3bb797095d781789daf4e23ba8ea9f1db25c95",
+    "src/player/motion/facing.js": "2898161a5bcdee6ca1e97b769da2182ae7ada3da",
+    "src/rooms/exterior/windmill-motion.js": "8380a245208e4a894f6f1730811088ad2cee813d"
+  },
+  "additional": {
+    "labs/world/art/frozen-c75/full-world-manifest.json": "c9703acd140ad2f26f8ba73a07d610adad5cdfb0",
+    "labs/world/static-plate-witness.html": "e884b635f36cee6ac63c060ea1904922bd702c3f",
+    "tools/build_static_plate_atlas.py": "fc7dba9c0d611f42405bd831654d26abc78c0209",
+    "tools/world/materialize-frozen-art.py": "fe7f8c270a6aa7b1eff02da5a6d73d7b23a250e5",
+    "tools/world_native_static_plate_correctness.py": "811c143b5e2503ff17d40c4144d940a64bc747df"
+  }
+}
