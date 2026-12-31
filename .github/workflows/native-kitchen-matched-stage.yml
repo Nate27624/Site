@@ -1,0 +1,54 @@
+name: Native kitchen matched renderer source stage
+on:
+  push:
+    branches: [performance/native-kitchen-matched-stage-dec31]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-kitchen-matched-stage-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Guard exact new diagnostic source and preserve Pixi
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess,ast
+          from pathlib import Path
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="90c11b63a702d68caa3bfa2d7b0e90675fd2ce9c"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="6f02c8ec07f241e4d7203a38a545877f672dfaa9"
+          pins={"labs/world/gpu-packed-backend.js":"7b8022c074869cd477e245fbb9e10f1133af0426","labs/world/gpu-native-shapes.js":"a71c473b4ecc2a88bf7621c5dd260dbe1df0a638","labs/world/native-gpu-slice.js":"62e160880998028899b283a8f84a0a4f1ef64a93","labs/world/raw-native-kitchen-backend.js":"b5a5b98227267fc707ab386fb32b3ae39eb6c07b","labs/world/pixi-native-entry-matched.js":"a797b99d40efa4f871c06ca35494188554cfaa49","tools/native-pixi-kitchen/patch-entry.cjs":"e256d12395e125e1be756c21138a3202cb6ec98a","tools/native-pixi-kitchen/stage-matched.py":"92c9fa0395425583bbaf7e034286629c7a37f0b8"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-kitchen-matched-stage.yml"}
+          for path,sha in pins.items():assert git("rev-parse","HEAD:"+path)==sha,path
+          ast.parse(Path("tools/native-pixi-kitchen/stage-matched.py").read_text())
+          PY
+          npm ci --prefix tools/native-pixi-kitchen --ignore-scripts
+      - name: Assemble matched raw route without altering any Pixi or original artwork file
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18300773009/zip" > _pixi.zip
+          python -u tools/native-pixi-kitchen/stage-matched.py _pixi.zip _stage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-kitchen-matched-source-stage-${{ github.run_attempt }}
+          path: _stage/
+          if-no-files-found: warn
