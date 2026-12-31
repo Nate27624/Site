@@ -1,0 +1,41 @@
+name: Coherent native world source integration
+on:
+  push:
+    branches: [performance/native-world-ui-source-dec31]
+    paths:
+      - '.github/workflows/native-world-coherent-source.yml'
+      - 'labs/world/native-shared-player-room.js'
+      - 'tests/native-shared-player-room-source.mjs'
+      - 'labs/world/native-world-runtime.js'
+      - 'tests/native-world-runtime.mjs'
+      - 'labs/world/native-ui-bridge.js'
+      - 'labs/world/native-daily-dive.js'
+      - 'tools/native-daily-dive-source.mjs'
+permissions:
+  contents: read
+jobs:
+  native-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Coherent exact source and state checks
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _coherent-source
+          node tests/native-world-runtime.mjs | tee _coherent-source/runtime.txt
+          node tests/native-visible-preflight.mjs | tee _coherent-source/visibility.txt
+          node tools/native-daily-dive-source.mjs . | tee _coherent-source/ui.txt
+          node tests/native-shared-player-room-source.mjs | tee _coherent-source/player.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-world-coherent-source
+          path: _coherent-source/
+          if-no-files-found: error
