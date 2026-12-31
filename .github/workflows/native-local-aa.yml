@@ -1,0 +1,37 @@
+name: Actual bounded local AA correctness
+on:
+  push:
+    branches: [performance/native-local-aa-dec31]
+    paths:
+      - '.github/workflows/native-local-aa.yml'
+      - 'labs/world/gpu-native-target-owner.js'
+      - 'labs/world/gpu-local-target-coverage.js'
+      - 'labs/world/native-local-aa-fixture.js'
+      - 'tests/test-local-target-coverage.mjs'
+      - 'tools/world/native-local-aa-correctness.py'
+permissions:
+  contents: read
+jobs:
+  local-aa:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --prefix tools/native-pixi-kitchen --ignore-scripts
+      - run: python -m pip install pillow==13.0.0 playwright==1.62.0
+      - run: node tests/test-local-target-coverage.mjs
+      - run: python tools/world/native-local-aa-correctness.py . _aa_evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-local-aa-evidence
+          path: _aa_evidence/
+          if-no-files-found: error

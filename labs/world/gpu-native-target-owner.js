@@ -2,6 +2,7 @@
 // surfaces. Producer owns pose/revision and immutable command array identity.
 // A target may yield several ordered crop outputs or an alpha-depth consumer.
 import {createSceneProgram} from "../../src/engine/render/scene-v2/gpu-backend.js";
+import {planLocalCoverage,createLocalCoverageResolver,LOCAL_AA_DEFAULT_BYTES} from "./gpu-local-target-coverage.js";
 const finite=a=>Array.isArray(a)&&a.every(Number.isFinite);
 const affine=a=>finite(a)&&a.length===8&&Math.abs(a[6]-a[2]-a[4]+a[0])<=1e-6&&Math.abs(a[7]-a[3]-a[5]+a[1])<=1e-6;
 const scope=c=>["clip-push","clip-pop","native-stroke-union"].includes(c.kind);
@@ -35,16 +36,19 @@ void main(){
  // row zero is bottom. Flip exactly once, never in immutable source upload.
  frag=texture(uTarget,vec2(xy.x/uTargetSize.x,1.-xy.y/uTargetSize.y))*uAlpha;
 }`;
-export function planNativeTargets(specs,{maxPixels=450000,maxTargets=8,maxDim=2048,maxCommands=1024,maxPixelsWithStencil=150000}={}){
- if(!specs||typeof specs!=="object"||Array.isArray(specs)||![maxPixels,maxTargets,maxDim,maxCommands,maxPixelsWithStencil].every(positiveInt))throw Error("Invalid native target budget");
- const table=new Map();let pixels=0,stencilPixels=0;
+export function planNativeTargets(specs,{maxPixels=450000,maxTargets=8,maxDim=2048,maxCommands=1024,maxPixelsWithStencil=150000,maxAABytes=LOCAL_AA_DEFAULT_BYTES,maxAAEdge=4096,allowDiagnosticCoverage=false}={}){
+ if(!specs||typeof specs!=="object"||Array.isArray(specs)||![maxPixels,maxTargets,maxDim,maxCommands,maxPixelsWithStencil,maxAABytes,maxAAEdge].every(positiveInt))throw Error("Invalid native target budget");
+ const table=new Map();let pixels=0,stencilPixels=0,coverageBytes=0;
  for(const [key,s] of Object.entries(specs)){
   if(!key||!s||!positiveInt(s.width)||!positiveInt(s.height)||s.width>maxDim||s.height>maxDim||s.stencil!==undefined&&typeof s.stencil!=="boolean")throw Error("Invalid native target spec "+key);
-  const shape=Object.freeze({width:s.width,height:s.height,stencil:!!s.stencil});
+  const coverage=planLocalCoverage(s,{allowDiagnosticCoverage,maxEdge:maxAAEdge});
+  if(coverage)coverageBytes+=coverage.totalBytes;
+  const shape=Object.freeze({width:s.width,height:s.height,stencil:!!s.stencil,...(coverage?{coverage}:{})});
   pixels+=shape.width*shape.height;if(shape.stencil)stencilPixels+=shape.width*shape.height;table.set(key,shape);
  }
  if(table.size>maxTargets||pixels>maxPixels||stencilPixels>maxPixelsWithStencil)throw Error("Native target residency budget exceeded");
- return {table,pixels,stencilPixels,maxCommands};
+ if(coverageBytes>maxAABytes)throw Error("Native local AA byte budget exceeded");
+ return {table,pixels,stencilPixels,maxCommands,...(coverageBytes?{coverageBytes}:{})};
 }
 export function validateNativeTargetGroups(groups,plan,cache=new Map(),validateLocal=()=>{}){
  const seen=new Map();let children=0;
@@ -70,17 +74,20 @@ export function validateNativeTargetGroups(groups,plan,cache=new Map(),validateL
  if(children>plan.maxCommands)throw Error("Native local target frame capacity");
  return {seen,children};
 }
-export function createNativeTargetOwner(gl,specs,{hidden=()=>false,validateLocal=()=>{},maxPixels,maxTargets,maxDim,maxCommands,maxPixelsWithStencil}={}){
- const plan=planNativeTargets(specs,{maxPixels,maxTargets,maxDim:Math.min(maxDim??2048,gl.getParameter(gl.MAX_TEXTURE_SIZE)),maxCommands,maxPixelsWithStencil});
+export function createNativeTargetOwner(gl,specs,{hidden=()=>false,validateLocal=()=>{},maxPixels,maxTargets,maxDim,maxCommands,maxPixelsWithStencil,maxAABytes,maxAAEdge,allowDiagnosticCoverage=false}={}){
+ const plan=planNativeTargets(specs,{maxPixels,maxTargets,maxDim:Math.min(maxDim??2048,gl.getParameter(gl.MAX_TEXTURE_SIZE)),maxCommands,maxPixelsWithStencil,maxAABytes,maxAAEdge,allowDiagnosticCoverage});
+ const coverageOwner=plan.coverageBytes?createLocalCoverageResolver(gl):null;
+ let aaResolves=0,aaAllocations=0,aaResidentBytes=0;
  const cache=new Map();let program=null,vao=null,uniforms=null,closed=false,builds=0,reuses=0,draws=0,allocations=0,released=0,residentPixels=0;
  function remove(target){
+  if(target.coverage){target.coverage.dispose();if(target.resident)aaResidentBytes-=target.coverage.plan.totalBytes;}
   if(target.stencil)gl.deleteRenderbuffer(target.stencil);
   if(target.fbo)gl.deleteFramebuffer(target.fbo);
   if(target.tex)gl.deleteTexture(target.tex);
   if(target.resident){residentPixels-=target.width*target.height;released++}
  }
  function park(){for(const v of cache.values())remove(v);cache.clear()}
- function dispose(){if(closed)return;park();if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);vao=program=null;closed=true}
+ function dispose(){if(closed)return;park();coverageOwner?.dispose();if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);vao=program=null;closed=true}
  try{
   program=createSceneProgram(gl,NATIVE_TARGET_VERTEX,NATIVE_TARGET_FRAGMENT);vao=gl.createVertexArray();
   if(!program||!vao)throw Error("Native target sampler allocation");
@@ -97,12 +104,13 @@ export function createNativeTargetOwner(gl,specs,{hidden=()=>false,validateLocal
    for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR);
    for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
    gl.bindFramebuffer(gl.FRAMEBUFFER,target.fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,target.tex,0);
-   if(spec.stencil){
+   if(spec.stencil&&!spec.coverage){
     target.stencil=gl.createRenderbuffer();if(!target.stencil)throw Error("Native target stencil allocation");
     gl.bindRenderbuffer(gl.RENDERBUFFER,target.stencil);gl.renderbufferStorage(gl.RENDERBUFFER,gl.STENCIL_INDEX8,spec.width,spec.height);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.STENCIL_ATTACHMENT,gl.RENDERBUFFER,target.stencil);
    }
    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error("HOLD native target framebuffer incomplete");
+   if(spec.coverage){target.coverage=coverageOwner.allocate(spec,spec.coverage,{hidden});aaAllocations++;aaResidentBytes+=spec.coverage.totalBytes;}
    target.resident=true;residentPixels+=spec.width*spec.height;allocations++;return target;
   }catch(e){remove(target);throw e}
  }
@@ -123,12 +131,14 @@ export function createNativeTargetOwner(gl,specs,{hidden=()=>false,validateLocal
     let v=cache.get(key);if(v?.revision===g.revision){reuses++;continue}
     touched=true;if(!v){v=allocate(key);cache.set(key,v)}
     // Never sample the texture while rendering its framebuffer.
-    gl.bindTexture(gl.TEXTURE_2D,null);gl.bindFramebuffer(gl.FRAMEBUFFER,v.fbo);
-    gl.viewport(0,0,v.width,v.height);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.STENCIL_TEST);gl.disable(gl.DEPTH_TEST);gl.colorMask(true,true,true,true);
+    const work=v.coverage??v,scale=v.coverage?.scale??1;
+    gl.bindTexture(gl.TEXTURE_2D,null);gl.bindFramebuffer(gl.FRAMEBUFFER,work.fbo);
+    gl.viewport(0,0,work.width,work.height);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.STENCIL_TEST);gl.disable(gl.DEPTH_TEST);gl.colorMask(true,true,true,true);
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.clearColor(0,0,0,0);
-    if(v.stencil){gl.stencilMask(255);gl.clearStencil(0)}gl.clear(gl.COLOR_BUFFER_BIT|(v.stencil?gl.STENCIL_BUFFER_BIT:0));
+    if(work.stencil){gl.stencilMask(255);gl.clearStencil(0)}gl.clear(gl.COLOR_BUFFER_BIT|(work.stencil?gl.STENCIL_BUFFER_BIT:0));
     v.revision=null;v.commands=null;
-    renderLocal(g.commands,{width:v.width,height:v.height,stencil:!!v.stencil,projection:[1,1,0,0],rect:[0,0,v.width,v.height]});
+    renderLocal(g.commands,{width:work.width,height:work.height,stencil:!!work.stencil,projection:[scale,scale,0,0],rect:[0,0,work.width,work.height]});
+    if(v.coverage){if(hidden()){park();return false}v.coverage.resolve(v.fbo);aaResolves++;}
     v.revision=g.revision;v.commands=g.commands;builds++;
    }
    return true;
@@ -151,6 +161,6 @@ export function createNativeTargetOwner(gl,specs,{hidden=()=>false,validateLocal
  // Borrowed texture for alpha-only consumers; caller owns its ordering/binding,
  // never deletes it. Handle valid only until park, next absent actor or dispose.
  function borrow(key,revision){const v=cache.get(key);if(!v||v.revision!==revision||closed||hidden())throw Error("Native alpha target revision unavailable");return {texture:v.tex,width:v.width,height:v.height,origin:"bottom-left",premultiplied:true}}
- return {capabilities:Object.freeze(["native-target-group","native-target-reuse-multiple-outputs",...(plan.stencilPixels?["native-target-local-stencil"]:[])]),rasterQualified:false,plan,
-  prepare,sample,borrow,park,dispose,snapshot:()=>({builds,reuses,draws,allocations,released,residentPixels,targetCount:cache.size,cpuPixelUploads:0,cpuReadbacks:0,closed})};
+ return {capabilities:Object.freeze(["native-target-group","native-target-reuse-multiple-outputs",...(plan.stencilPixels?["native-target-local-stencil"]:[]),...(plan.coverageBytes?["native-target-local-aa-experiment"]:[])]),rasterQualified:false,plan,
+  prepare,sample,borrow,park,dispose,snapshot:()=>({builds,reuses,draws,allocations,released,residentPixels,targetCount:cache.size,cpuPixelUploads:0,cpuReadbacks:0,...(plan.coverageBytes?{aaAllocations,aaResolves,aaResidentBytes,aaPlannedBytes:plan.coverageBytes}:{}),closed})};
 }
