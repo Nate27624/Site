@@ -73,6 +73,7 @@
     "tools/world_native_multi_lifecycle_correctness.py": "b8313f4a1a68fdc3bbf27ab64d0758af1b34b34b",
     "tests/native-asset-streaming.mjs": "ff57fda7f661fe78fb44aca56a9c11491d9c7c9f",
     "tools/world_native_asset_stream_pair.py": "f8e854d01bc1876b5232754e105734129fd32e2c",
-    "tools/world_native_asset_stream_ten_tabs.py": "3d0147a1038922d76d40a937478b6869dd5232ae"
+    "tools/world_native_asset_stream_ten_tabs.py": "f382b9c67b841f16d9487cf782d25d3616ed71c8",
+    "tools/world_native_asset_stream_ten_cdp_bridge.mjs": "8ae873259a492b3a442d059ace3541a3efcceab1"
   }
 }

@@ -2,8 +2,8 @@
 import argparse,base64,hashlib,http.server,json,queue,subprocess,tempfile,threading,time,traceback
 from pathlib import Path
 from urllib.parse import urlsplit
-NODE_BRIDGE_PATH=Path(__file__).with_name("world_native_multi_lifecycle_cdp_bridge.mjs")
-NODE_BRIDGE_SHA="e1fcd9caf2700ac68de2c074ffca3e7bc6c6a329e8537fe7bd700fb41851ffe9"
+NODE_BRIDGE_PATH=Path(__file__).with_name("world_native_asset_stream_ten_cdp_bridge.mjs")
+NODE_BRIDGE_SHA="a7fe97e6e04460d2f7c9748d80439c48d5bb6a0652f00d23e098f9a5a551abf9"
 sha=lambda b:hashlib.sha256(b).hexdigest()
 def require(ok,message):
     if not ok:raise AssertionError(message)
@@ -24,7 +24,7 @@ READ_JS="""()=>({url:location.href,hidden:document.hidden,visibility:document.vi
     canvas:document.querySelector("canvas")?{width:document.querySelector("canvas").width,height:document.querySelector("canvas").height}:null,
     status:document.querySelector("#status")?.textContent??null})"""
 class Gate:
-    def __init__(self):self.armed=False;self.entered=threading.Event();self.release=threading.Event();self.lock=threading.Lock();self.requests=[]
+    def __init__(self):self.armed=False;self.entered=threading.Event();self.release=threading.Event();self.lock=threading.Lock();self.requests=[];self.responses=[]
     def intercept(self,p):
         if p!="/test/world.json":return
         with self.lock:
@@ -33,14 +33,32 @@ class Gate:
             self.armed=False
         self.entered.set();self.release.wait(30)
 class Handler(http.server.SimpleHTTPRequestHandler):
+    # Keep loopback HTTP/1.1 connections reusable, without caching or changing
+    # actual source requests/bytes. Static handler provides Content-Length.
+    protocol_version="HTTP/1.1"
     extensions_map={**http.server.SimpleHTTPRequestHandler.extensions_map,".js":"text/javascript"}
-    def __init__(self,*a,root,gate,**k):self.gate=gate;super().__init__(*a,directory=str(root),**k)
+    def __init__(self,*a,root,gate,**k):self.gate=gate;self.status=None;self.content_length=None;super().__init__(*a,directory=str(root),**k)
     def log_message(self,*a):pass
-    def end_headers(self):self.send_header("Cache-Control","no-store");super().end_headers()
+    def send_response(self,code,message=None):
+        self.status=code;self.content_length=None;super().send_response(code,message)
+    def send_header(self,keyword,value):
+        if keyword.lower()=="content-length":self.content_length=int(value)
+        super().send_header(keyword,value)
+    def end_headers(self):
+        self.send_header("Cache-Control","no-store")
+        # A persistent HTTP/1.1 response must be length framed (or close).
+        # The exact static source responses require real Content-Length.
+        if self.status in (200,206):require(isinstance(self.content_length,int) and self.content_length>=0,"Missing static HTTP Content-Length")
+        elif self.content_length is None and self.status not in (204,304):self.send_header("Connection","close")
+        with self.gate.lock:self.gate.responses.append({"path":self.path,"status":self.status,"contentLength":self.content_length,"clientPort":self.client_address[1],"requestProtocol":self.request_version,"responseProtocol":self.protocol_version,"willClose":self.close_connection})
+        super().end_headers()
     def do_GET(self):
         self.gate.intercept(urlsplit(self.path).path)
         try:super().do_GET()
-        except (ConnectionAbortedError,ConnectionResetError,BrokenPipeError):pass
+        except (ConnectionAbortedError,ConnectionResetError,BrokenPipeError):
+            # Deliberately cancelled map stream can cause a broken pipe.
+            with self.gate.lock:self.gate.responses.append({"path":self.path,"clientPort":self.client_address[1],"aborted":True})
+            self.close_connection=True
 class Server(http.server.ThreadingHTTPServer):daemon_threads=True;request_queue_size=128
 class NativeChrome:
     def __init__(self,tmp,origin,report):
@@ -184,9 +202,16 @@ def activate(page,pages):
     for other in pages:
         if other is not page:until(other,lambda x:x["hidden"] and x["visibility"]=="hidden","Other real hidden")
     return s
-def ready(page,software):
-    s=until(page,lambda x:x["ready"] or x["error"],"Actual native first submission",80)
+def ready(page,software,report,expected_fetches=44):
+    try:s=until(page,lambda x:x["ready"] or x["error"],"Actual native first submission",80)
+    except Exception:
+        try:report["failureSnapshot"]=read(page)
+        except Exception as e:report["failureSnapshot"]={"readError":str(e)}
+        raise
+    report["lastReadyAttempt"]=s
+    if not(s["ready"] and not s["error"] and s["life"]):report["failureSnapshot"]=s
     require(s["ready"] and not s["error"] and s["life"],"Native diagnostic not ready")
+    require(s["probe"]["fetch"]==expected_fetches,"Exact expected native source requests differ")
     l=s["life"];w=l["witness"];r=l["runtime"];b=l["backend"]
     require(w["correctnessOnly"]==software and w["physicalCandidate"]!=software,"Wrong hardware/explicit diagnostic witness")
     require(r["status"]=="ready" and r["submitted"]>=1 and r["scheduler"]["submitted"]>=1 and b["frames"]>=1,"Readiness before submission")
@@ -237,7 +262,7 @@ def world(stage,out):
         require(not rejected["ready"] and "HOLD:" in str(rejected["error"]),"Software flag alone bypassed normal gate")
       else:require(strict["life"]["witness"]["physicalCandidate"] is True,"Normal gate did not verify hardware identity")
       query="?lifecycleDiagnostic=1&bootDiagnostic=1&decodeStrategy=stream"+("&softwareCorrectness=1" if software else "")
-      first.goto(route+query+"&tab=0");report["first"]=ready(first,software);save()
+      first.goto(route+query+"&tab=0");report["first"]=ready(first,software,report);save()
       info=browser.send("Target.getTargetInfo",{"targetId":first.target_id})["targetInfo"];win=browser.send("Browser.getWindowForTarget",{"targetId":first.target_id})["windowId"]
       for i in range(1,10):
         p=ctx.new_page();pages.append(p);first.bring_to_front()
@@ -254,14 +279,14 @@ def world(stage,out):
       held=until(delayed,lambda x:x["hidden"] and x["probe"]["fetch"]==1,"Hidden during first map fetch");time.sleep(.35);held=read(delayed)
       require(held["probe"]["fetch"]==1 and held["probe"]["urls"]==["/test/world.json"] and held["probe"]["decode"]==0 and held["probe"]["draws"]==0 and held["life"].get("runtime") is None,"Hidden startup continued after aborted map")
       report["delayHeld"]=held;save()
-      activate(delayed,pages);report["delayResumed"]=ready(delayed,software)
+      activate(delayed,pages);report["delayResumed"]=ready(delayed,software,report,expected_fetches=45)
       require(report["delayResumed"]["probe"]["urls"].count("/test/world.json")>=2,"Fresh visible map retry missing");save()
       for i in range(2,10):
-        activate(pages[i],pages);report["tabs"][i-1]["warmed"]=ready(pages[i],software);save()
+        activate(pages[i],pages);report["tabs"][i-1]["warmed"]=ready(pages[i],software,report);save()
       # All ten initialized, nine actually parked. Each ordinary return
       # retains atlas and avoids source decode, fetch and backing rebuild.
       for i in range(10):
-        p=pages[i];before=park(p) if read(p)["hidden"] else ready(p,software)
+        p=pages[i];before=park(p) if read(p)["hidden"] else ready(p,software,report,expected_fetches=45 if i==1 else 44)
         activate(p,pages);after=until(p,lambda x:x["life"] is not None and x["life"]["runtime"]["submitted"]>before["life"]["runtime"]["submitted"],"Actual returned submission")
         same(before,after,"Ordinary return")
         require(all(v==0 for v in after["probe"]["hidden"].values()),"Any hidden native operation")
@@ -273,7 +298,7 @@ def world(stage,out):
     except Exception as e:
       report["errors"].append(repr(e));(out/"exception.txt").write_text(traceback.format_exc(),encoding="utf8")
     finally:
-      gate.release.set();server.shutdown();server.server_close();report["passed"]=report.get("tenLoadedNineParked",False) and not report["errors"];save()
+      gate.release.set();server.shutdown();server.server_close();report["loopbackResponses"]=gate.responses;report["loopbackConnectionsObserved"]=len({x["clientPort"] for x in gate.responses});report["passed"]=report.get("tenLoadedNineParked",False) and not report["errors"];save()
     return 0 if report["passed"] else 1
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("stage",type=Path);p.add_argument("out",type=Path);a=p.parse_args();raise SystemExit(world(a.stage.resolve(),a.out.resolve()))

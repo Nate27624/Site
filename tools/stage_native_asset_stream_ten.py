@@ -4,7 +4,7 @@ from pathlib import Path
 
 BASE="8eca894a2406b39dd60979da84affac27b497690"
 TREE="3632f179c5c90813bcffcacdddb4cf1b0b4744a9"
-CORRECTION_PARENT=BASE
+CORRECTION_PARENT="7387ff94557bb9c1504a565a32a483530eb6a72f"
 ART="cd6860a127699339ea8403bb7f581f788c771d1ea637ba52d0b64db6ee008cd0"
 ASSET_SET="7af014016a9a5408744df06a591e24b8c2f5e25a2558ec08061763424c1375c7"
 ART_SOURCE="labs/world/art/frozen-c75/full-world-manifest.json"
@@ -13,7 +13,7 @@ ENTRY="labs/world/native-multi-region-entry.js"
 HTML="labs/world/native-multi-region.html"
 BUNDLE="4025b43361471bb5424968d777ae9b1d0247c08decc36244be3e5abcec5f17f6"
 PINS="tools/native-asset-stream-ten-pins.json"
-CHANGED={"tools/world_native_asset_stream_ten_tabs.py","tools/stage_native_asset_stream_ten.py",PINS,".github/workflows/native-asset-stream-ten.yml"}
+CHANGED={"tools/world_native_asset_stream_ten_tabs.py","tools/world_native_asset_stream_ten_cdp_bridge.mjs","tools/stage_native_asset_stream_ten.py",PINS,".github/workflows/native-asset-stream-ten.yml"}
 def sha(b):return hashlib.sha256(b).hexdigest()
 def blob(b):return hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()
 def require(ok,msg):
@@ -30,7 +30,8 @@ def inventory(root):
 def source(repo):
     p=json.loads((repo/PINS).read_bytes())
     require((p["parent"],p["parentTree"],p["schema"])==(BASE,TREE,1),"Wrong source pin schema")
-    require(git(repo,"rev-parse","HEAD^")==BASE and git(repo,"rev-parse",BASE+"^{tree}")==TREE,"Wrong exact stream ten-tab ancestry")
+    require(git(repo,"rev-parse","HEAD^")==CORRECTION_PARENT and git(repo,"rev-parse",CORRECTION_PARENT+"^")==BASE and git(repo,"rev-parse",CORRECTION_PARENT+"^{tree}")=="956eef0ab428697ed02ed6eff939b36fde49bb71" and git(repo,"rev-parse",BASE+"^{tree}")==TREE,"Wrong exact transport correction ancestry")
+    require(set(git(repo,"diff","--name-only",CORRECTION_PARENT,"HEAD").splitlines())==CHANGED,"Unexpected transport correction source change")
     require(set(git(repo,"diff","--name-only",BASE,"HEAD").splitlines())==CHANGED,"Unexpected fixture source change")
     for path,pin in {**p["graph"],**p["additional"]}.items():
         r=repo/path;require(r.is_file() and not r.is_symlink() and blob(r.read_bytes())==pin and git(repo,"rev-parse","HEAD:"+path)==pin,"Source pin drift "+path)
