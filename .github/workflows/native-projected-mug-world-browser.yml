@@ -1,0 +1,98 @@
+name: Scoped shared original projected mug correctness
+on:
+  push:
+    branches: [performance/native-projected-mug-world-dec31]
+permissions:
+  contents: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-projected-mug-world-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact source, complete previous coherent suite, isolated mug source tests and checkout-only stage
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _mug-source-evidence
+          python - <<'PY'
+          import runpy,subprocess,pathlib,ast
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          assert git("rev-parse","HEAD:tools/stage_native_projected_mug_world.py")=="835e02caf7aee82c2ab6cfd0a1014d2ec4c0c211"
+          assert git("rev-parse","HEAD:tools/native-projected-mug-world-source-pins.json")=="5e382dbd81ff76e2e6415aa4d457444a1f6fd5e0"
+          r=runpy.run_path("tools/stage_native_projected_mug_world.py");r["source"](pathlib.Path(".").resolve())
+          ast.parse(pathlib.Path("tools/world_native_projected_mug_world_correctness.py").read_text())
+          PY
+          npm ci --ignore-scripts
+          node tests/native-world-runtime.mjs | tee _mug-source-evidence/runtime.txt
+          node tests/native-visible-preflight.mjs | tee _mug-source-evidence/visibility.txt
+          node tools/native-daily-dive-source.mjs . | tee _mug-source-evidence/ui.txt
+          node tests/native-ui-runtime-integration.mjs | tee _mug-source-evidence/ui-runtime.txt
+          node tests/native-ui-runtime-port.mjs | tee _mug-source-evidence/ui-port.txt
+          node tests/native-ui-mailbox-room.mjs | tee _mug-source-evidence/mailbox.txt
+          node tests/native-shared-player-room-source.mjs | tee _mug-source-evidence/player.txt
+          node tests/native-multi-region.mjs | tee _mug-source-evidence/multi-region.txt
+          node tests/native-shared-lounge-painter-source.mjs | tee _mug-source-evidence/lounge-source.txt
+          node tests/native-projected-cat-lounge-adapter-source.mjs | tee _mug-source-evidence/projected-cat-adapter.txt
+          node tests/native-projected-cat-world.mjs | tee _mug-source-evidence/projected-cat-world.txt
+          node tests/native-projected-cat-ui-assembly.mjs | tee _mug-source-evidence/projected-cat-ui.txt
+          node labs/world/native-scene-order.test.mjs labs/world/art/frozen-c75/world.json | tee _mug-source-evidence/scene-order.txt
+          node labs/world/native-frame-lifecycle.test.mjs | tee _mug-source-evidence/frame-profile.txt
+          node labs/world/native-entry-profile.test.mjs | tee _mug-source-evidence/entry-profile.txt
+          node labs/world/native-input-delivery.test.mjs | tee _mug-source-evidence/input-delivery.txt
+          node labs/world/native-profile-route.test.mjs | tee _mug-source-evidence/profile-route.txt
+          node tests/native-projected-mug-lounge-adapter-source.mjs | tee _mug-source-evidence/projected-mug-adapter.txt
+          node tests/native-projected-mug-world.mjs | tee _mug-source-evidence/projected-mug-world.txt
+          python -u tools/stage_native_projected_mug_world.py . _mug-stage | tee _mug-source-evidence/stage.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-projected-mug-world-source-evidence-${{ github.run_attempt }}
+          path: _mug-source-evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-projected-mug-world-stage-${{ github.run_attempt }}
+          path: _mug-stage/
+          if-no-files-found: error
+  browser:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/native-projected-mug-world-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-projected-mug-world-stage-${{ github.run_attempt }}
+          path: _mug-stage/
+      - name: Actual trusted mug clicks, deterministic original phases and raw/compositor fidelity
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/stage_native_projected_mug_world.py . _mug-stage --verify-only
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_projected_mug_world_correctness.py _mug-stage/stage _mug-browser-evidence --allow-software-correctness
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-projected-mug-world-browser-evidence-${{ github.run_attempt }}
+          path: _mug-browser-evidence/
+          if-no-files-found: warn
