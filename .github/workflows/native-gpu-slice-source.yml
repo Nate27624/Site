@@ -1,0 +1,38 @@
+name: Native GPU slice source qualification only
+on:
+  push:
+    branches: [performance/native-gpu-slice-dec30]
+permissions:
+  contents: read
+jobs:
+  source:
+    if: github.ref == 'refs/heads/performance/native-gpu-slice-dec30'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Guard source-only experiment; no deployment or browser
+        shell: bash
+        run: |
+          set -eo pipefail
+          test "$(git rev-parse HEAD^)" = 345c281f023f5f9f351edc6ac2764a0ec747c169
+          test "$(git rev-parse HEAD^^)" = c75cf3221d10c9365889d8c5d1638bd71c513ec4
+          test "$(git rev-parse HEAD^1^{tree})" = 845ac3cfd9a46cb88d7f972983c5153490e86f61
+          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/native-gpu-slice-source.yml
+          test "$(git rev-parse HEAD:labs/world/native-gpu-slice.js)" = 62e160880998028899b283a8f84a0a4f1ef64a93
+          test "$(git rev-parse HEAD:labs/world/native-gpu-slice-entry.js)" = 1184b8d53be48a2c821c59dd106b558ad4d1def1
+          test "$(git rev-parse HEAD:tests/world-native-gpu-slice.mjs)" = 74c9341e36e1672466b5f071709e3cfc6a600819
+      - name: Actual pinned source and deterministic mock tests
+        shell: bash
+        run: |
+          set -eo pipefail
+          npm ci --ignore-scripts
+          node tests/world-native-gpu-slice.mjs
+          npm run lint
+          npm run test:unit
