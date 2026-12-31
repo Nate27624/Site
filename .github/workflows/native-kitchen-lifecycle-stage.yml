@@ -1,0 +1,56 @@
+name: Native kitchen lifecycle source stage
+on:
+  push:
+    branches: [performance/native-kitchen-lifecycle-stage-dec31]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-kitchen-lifecycle-stage-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Guard exact source and run lifecycle scheduling tests
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess,ast
+          from pathlib import Path
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="78044fdb78fd7c31cfc732e3292e629230dfd996"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="c19106996ab22d49c8a4f570b8efdbf2615c3306"
+          pins={"labs/world/pixi-native-entry-lifecycle-free.js":"d26f509ff9735e4f99da45e3f90469f2dab2229b","labs/world/native-frame-lifecycle.js":"ec204eb24d09cb2c47e54e1d9475dd2f8ad8feeb","labs/world/native-frame-lifecycle.test.mjs":"9b0f22faedfc902b0b34721b9f6dc01c08a0ffb1","labs/world/lifecycle-entry-free-mock.test.mjs":"4e872e8e63d9cf8c9487ea4ba4cde841ea42bfed","tools/native-pixi-kitchen/stage-lifecycle.py":"103449cf08c445348de5528b5775951213f2506f"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-kitchen-lifecycle-stage.yml"}
+          for path,sha in pins.items():assert git("rev-parse","HEAD:"+path)==sha,path
+          ast.parse(Path("tools/native-pixi-kitchen/stage-lifecycle.py").read_text())
+          PY
+          node labs/world/native-frame-lifecycle.test.mjs
+          node labs/world/lifecycle-entry-free-mock.test.mjs labs/world/pixi-native-entry-lifecycle-free.js labs/world/native-frame-lifecycle.js
+          npm ci --prefix tools/native-pixi-kitchen --ignore-scripts
+      - name: Assemble default strict hardware lifecycle route without changing original art or older routes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18302380345/zip" > _matched.zip
+          python -u tools/native-pixi-kitchen/stage-lifecycle.py _matched.zip _stage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-kitchen-lifecycle-stage-${{ github.run_attempt }}
+          path: _stage/
+          if-no-files-found: warn
