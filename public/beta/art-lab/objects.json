@@ -1,0 +1,273 @@
+{
+  "version": 1,
+  "baseline": {
+    "path": "assets/environments/house-clean-v1.png",
+    "width": 1670,
+    "height": 941,
+    "sha": "509a091455ee5793f4953cdd67c9f688a36d6a18"
+  },
+  "rule": "Every recognizable object has a specific purposeful interaction. Preserve exact original idle pixels; animations are opt-in or ambient and respect reduced motion. Direct navigation remains available.",
+  "objects": [
+    {
+      "id": "sofa",
+      "name": "Sofa",
+      "type": "playful reaction",
+      "action": "Compress a cushion; settle back",
+      "destination": null,
+      "states": [
+        "idle",
+        "pressed",
+        "rebound",
+        "idle"
+      ],
+      "duration": 650,
+      "asset": "visible sofa, separate cushion/throw/pillows; repair floor only if whole sofa moves",
+      "production": "Full cushion bounce; optional sit and cat reaction"
+    },
+    {
+      "id": "coffee-table",
+      "name": "Coffee table",
+      "type": "physical action",
+      "action": "Inspect books or enjoy coffee",
+      "states": [
+        "idle",
+        "inspect",
+        "idle"
+      ],
+      "duration": 1000,
+      "asset": "tabletop, legs, stacked books, two mugs, globe separate",
+      "production": "Lift book, mug steam and set-down"
+    },
+    {
+      "id": "search-globe",
+      "name": "Search globe",
+      "type": "utility",
+      "action": "Activate globe and open web search",
+      "destination": "search",
+      "states": [
+        "idle",
+        "energize",
+        "search-open",
+        "idle"
+      ],
+      "duration": 900,
+      "asset": "emissive sphere grid, pedestal, transparent halo and underlying couch/table",
+      "production": "Rotate globe grid and pulse pedestal"
+    },
+    {
+      "id": "telescope",
+      "name": "Telescope",
+      "type": "discovery",
+      "action": "Explore space / science",
+      "destination": "observatory",
+      "states": [
+        "idle",
+        "focus",
+        "discovery-open",
+        "idle"
+      ],
+      "duration": 900,
+      "asset": "tube, lens, mount, three tripod legs; repair sky and floor behind tube",
+      "production": "Tilt tube on mount and focus lens"
+    },
+    {
+      "id": "orrery",
+      "name": "Orrery",
+      "type": "discovery",
+      "action": "Inspect celestial system",
+      "destination": "observatory",
+      "states": [
+        "idle",
+        "energize",
+        "discovery-open",
+        "idle"
+      ],
+      "duration": 1100,
+      "asset": "core, independent planets, orbit arms, base and background",
+      "production": "Orbit planets and rotate arms"
+    },
+    {
+      "id": "workstation",
+      "name": "Workstation",
+      "type": "utility",
+      "action": "Open projects, experience, résumé and launcher",
+      "destination": "portfolio",
+      "states": [
+        "idle",
+        "wake",
+        "portfolio-open",
+        "idle"
+      ],
+      "duration": 1000,
+      "asset": "three display faces, desk, cabinets, chair, books, mug and lamp",
+      "production": "Wake displays, type and animate screens"
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "type": "physical action",
+      "action": "Brew coffee or watch chef cook",
+      "states": [
+        "idle",
+        "prepare",
+        "serve",
+        "idle"
+      ],
+      "asset": "counter, appliances, cups, stools and chef robot"
+    },
+    {
+      "id": "portal",
+      "name": "Portal",
+      "type": "navigation",
+      "action": "Open destination selector and travel",
+      "destination": "realms",
+      "states": [
+        "idle",
+        "charge",
+        "travel",
+        "idle"
+      ],
+      "asset": "frame, interior light, particles"
+    },
+    {
+      "id": "greenhouse",
+      "name": "Greenhouse",
+      "type": "stateful care",
+      "action": "Water plants; observe growth and gardener",
+      "states": [
+        "idle",
+        "water",
+        "react",
+        "idle"
+      ],
+      "asset": "plants, pots, leaves, glass and gardener"
+    },
+    {
+      "id": "pond",
+      "name": "Koi pond",
+      "type": "playful reaction",
+      "action": "Feed koi or touch water",
+      "states": [
+        "idle",
+        "ripple",
+        "fish-react",
+        "idle"
+      ],
+      "asset": "water plane, koi, ripples and waterfalls"
+    },
+    {
+      "id": "stairs",
+      "name": "Stairs",
+      "type": "navigation",
+      "action": "Enter basement or return upstairs",
+      "destination": "basement",
+      "states": [
+        "idle",
+        "travel",
+        "idle"
+      ],
+      "asset": "steps, rails and tier geometry"
+    },
+    {
+      "id": "reactor",
+      "name": "Lab reactor",
+      "type": "stateful toggle",
+      "action": "Toggle energy cycle",
+      "states": [
+        "idle",
+        "active",
+        "idle"
+      ],
+      "asset": "glass, core, housing and light"
+    },
+    {
+      "id": "workbench",
+      "name": "Workbench",
+      "type": "discovery",
+      "action": "Inspect gadgets and technical demos",
+      "destination": "demos",
+      "states": [
+        "idle",
+        "experiment",
+        "discovery-open",
+        "idle"
+      ],
+      "asset": "tools, parts, bench and effects"
+    },
+    {
+      "id": "cat",
+      "name": "Cat",
+      "type": "social",
+      "action": "Pet cat",
+      "states": [
+        "idle",
+        "pet",
+        "purr",
+        "idle"
+      ],
+      "asset": "cat poses and shadow"
+    },
+    {
+      "id": "robots",
+      "name": "Helper robots",
+      "type": "social",
+      "action": "Talk, watch task or assist",
+      "states": [
+        "idle",
+        "task",
+        "react",
+        "idle"
+      ],
+      "asset": "independent character sprites and task tools"
+    },
+    {
+      "id": "plants",
+      "name": "House plants",
+      "type": "stateful care",
+      "action": "Water or inspect",
+      "states": [
+        "idle",
+        "water",
+        "sway",
+        "idle"
+      ],
+      "asset": "pot, leaves and soil"
+    },
+    {
+      "id": "books",
+      "name": "Books",
+      "type": "discovery",
+      "action": "Read or inspect",
+      "states": [
+        "idle",
+        "open",
+        "read",
+        "idle"
+      ],
+      "asset": "covers, pages and shelf"
+    },
+    {
+      "id": "lanterns",
+      "name": "Lanterns",
+      "type": "stateful toggle",
+      "action": "Switch light on/off",
+      "states": [
+        "lit",
+        "unlit"
+      ],
+      "asset": "housing, light and halo"
+    },
+    {
+      "id": "railings",
+      "name": "Railings",
+      "type": "ambient reaction",
+      "action": "Tap for a small physical response",
+      "states": [
+        "idle",
+        "tap",
+        "idle"
+      ],
+      "asset": "rail top and individual posts"
+    }
+  ]
+}

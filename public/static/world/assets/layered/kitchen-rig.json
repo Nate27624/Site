@@ -1,0 +1,3994 @@
+{
+  "version": 1,
+  "width": 900,
+  "height": 730,
+  "material": {
+    "outline": "#4c292e",
+    "face": "#824531",
+    "glint": "#dd9a76"
+  },
+  "tiles": {
+    "$base": [
+      1,
+      1,
+      900,
+      730
+    ],
+    "$room": [
+      903,
+      1,
+      900,
+      730
+    ],
+    "roof-trees": [
+      1038,
+      733,
+      202,
+      155
+    ],
+    "rear-fence": [
+      1683,
+      980,
+      222,
+      76
+    ],
+    "solar-hut": [
+      1834,
+      733,
+      212,
+      117
+    ],
+    "solar-roof": [
+      489,
+      980,
+      245,
+      102
+    ],
+    "solar-panel": [
+      1194,
+      980,
+      184,
+      84
+    ],
+    "beacon-tower": [
+      1,
+      980,
+      74,
+      110
+    ],
+    "beacon-light": [
+      712,
+      1169,
+      24,
+      43
+    ],
+    "roof-fence": [
+      476,
+      1092,
+      301,
+      70
+    ],
+    "dish-base": [
+      1965,
+      1092,
+      46,
+      57
+    ],
+    "satellite-dish": [
+      1380,
+      980,
+      92,
+      83
+    ],
+    "dish-receiver": [
+      1532,
+      1092,
+      54,
+      63
+    ],
+    "roof-stairs": [
+      758,
+      733,
+      127,
+      178
+    ],
+    "stair-lantern": [
+      822,
+      1092,
+      37,
+      69
+    ],
+    "left-trailing-ivy": [
+      967,
+      980,
+      38,
+      92
+    ],
+    "left-roof-garden": [
+      887,
+      733,
+      149,
+      169
+    ],
+    "left-wisteria-crown": [
+      861,
+      1092,
+      118,
+      69
+    ],
+    "left-wisteria-short": [
+      808,
+      980,
+      36,
+      100
+    ],
+    "left-wisteria-long": [
+      1786,
+      733,
+      46,
+      144
+    ],
+    "ledge-garden": [
+      279,
+      980,
+      134,
+      106
+    ],
+    "ledge-flowers": [
+      286,
+      1169,
+      89,
+      53
+    ],
+    "window": [
+      563,
+      733,
+      121,
+      202
+    ],
+    "window-glass": [
+      1403,
+      733,
+      65,
+      149
+    ],
+    "awning-support": [
+      1007,
+      980,
+      81,
+      91
+    ],
+    "striped-awning": [
+      1470,
+      733,
+      314,
+      149
+    ],
+    "portal-arch": [
+      281,
+      733,
+      157,
+      242
+    ],
+    "portal-vortex": [
+      440,
+      733,
+      121,
+      227
+    ],
+    "portal-sconce": [
+      1907,
+      980,
+      78,
+      76
+    ],
+    "portal-globe": [
+      533,
+      1169,
+      44,
+      50
+    ],
+    "wall-lantern": [
+      779,
+      1092,
+      41,
+      70
+    ],
+    "right-ivy": [
+      1,
+      733,
+      278,
+      245
+    ],
+    "golden-fern": [
+      1550,
+      980,
+      67,
+      81
+    ],
+    "right-wisteria-crown": [
+      1182,
+      1092,
+      112,
+      68
+    ],
+    "right-wisteria-tail": [
+      1353,
+      733,
+      48,
+      150
+    ],
+    "grandfather-clock": [
+      686,
+      733,
+      70,
+      190
+    ],
+    "clock-face": [
+      937,
+      1169,
+      28,
+      40
+    ],
+    "clock-hour-hand": [
+      403,
+      1228,
+      4,
+      12
+    ],
+    "clock-minute-hand": [
+      214,
+      1228,
+      8,
+      15
+    ],
+    "clock-pendulum": [
+      579,
+      1169,
+      18,
+      50
+    ],
+    "clock-left-weight": [
+      1656,
+      1169,
+      10,
+      27
+    ],
+    "clock-right-weight": [
+      1728,
+      1169,
+      10,
+      26
+    ],
+    "pan-rack": [
+      1145,
+      1169,
+      88,
+      32
+    ],
+    "small-skillet": [
+      2013,
+      1092,
+      31,
+      57
+    ],
+    "black-skillet": [
+      1090,
+      980,
+      52,
+      91
+    ],
+    "copper-skillet": [
+      652,
+      1169,
+      28,
+      46
+    ],
+    "brass-skillet": [
+      1144,
+      980,
+      48,
+      89
+    ],
+    "chime-frame": [
+      411,
+      1092,
+      63,
+      71
+    ],
+    "brass-bell": [
+      682,
+      1169,
+      28,
+      45
+    ],
+    "left-wall-light": [
+      967,
+      1169,
+      24,
+      40
+    ],
+    "shelf-lamp": [
+      738,
+      1169,
+      35,
+      43
+    ],
+    "range-light": [
+      1843,
+      1092,
+      103,
+      58
+    ],
+    "pull-chain": [
+      1536,
+      1169,
+      9,
+      29
+    ],
+    "upper-shelf": [
+      1258,
+      1169,
+      106,
+      31
+    ],
+    "lower-shelf": [
+      1366,
+      1169,
+      98,
+      31
+    ],
+    "shelf-bracket": [
+      599,
+      1169,
+      19,
+      50
+    ],
+    "coffee-press": [
+      620,
+      1169,
+      30,
+      47
+    ],
+    "shelf-sack": [
+      1466,
+      1169,
+      23,
+      31
+    ],
+    "shelf-tin": [
+      1073,
+      1169,
+      18,
+      33
+    ],
+    "spice-bottle": [
+      1491,
+      1169,
+      24,
+      31
+    ],
+    "blue-tin": [
+      1740,
+      1169,
+      18,
+      26
+    ],
+    "white-tin": [
+      1832,
+      1169,
+      18,
+      25
+    ],
+    "brown-tin": [
+      1668,
+      1169,
+      17,
+      27
+    ],
+    "fridge": [
+      1242,
+      733,
+      109,
+      153
+    ],
+    "fridge-left-door": [
+      415,
+      980,
+      36,
+      106
+    ],
+    "fridge-right-door": [
+      238,
+      980,
+      39,
+      107
+    ],
+    "fridge-freezer": [
+      1474,
+      980,
+      74,
+      82
+    ],
+    "fridge-left-display": [
+      993,
+      1169,
+      23,
+      39
+    ],
+    "fridge-right-display": [
+      1018,
+      1169,
+      23,
+      36
+    ],
+    "fridge-note": [
+      1687,
+      1169,
+      13,
+      27
+    ],
+    "fridge-red-jar": [
+      1547,
+      1169,
+      18,
+      29
+    ],
+    "fridge-green-jar": [
+      1093,
+      1169,
+      16,
+      33
+    ],
+    "fridge-canister": [
+      1702,
+      1169,
+      24,
+      27
+    ],
+    "side-shelf-1": [
+      240,
+      1228,
+      39,
+      13
+    ],
+    "side-shelf-2": [
+      281,
+      1228,
+      39,
+      13
+    ],
+    "side-shelf-3": [
+      322,
+      1228,
+      39,
+      13
+    ],
+    "side-pepper": [
+      1852,
+      1169,
+      14,
+      24
+    ],
+    "side-cinnamon": [
+      1760,
+      1169,
+      15,
+      26
+    ],
+    "side-salt": [
+      1951,
+      1169,
+      12,
+      20
+    ],
+    "side-coffee": [
+      1235,
+      1169,
+      21,
+      32
+    ],
+    "side-tea": [
+      1965,
+      1169,
+      11,
+      20
+    ],
+    "tea-cart": [
+      1,
+      1092,
+      86,
+      75
+    ],
+    "cart-drawer": [
+      1619,
+      1169,
+      35,
+      28
+    ],
+    "cart-tin": [
+      1900,
+      1169,
+      21,
+      23
+    ],
+    "espresso-cup": [
+      224,
+      1228,
+      14,
+      14
+    ],
+    "tea-mug": [
+      1923,
+      1169,
+      26,
+      21
+    ],
+    "plant-pot": [
+      479,
+      1169,
+      52,
+      51
+    ],
+    "plant-leaves": [
+      277,
+      1092,
+      85,
+      74
+    ],
+    "counter": [
+      77,
+      980,
+      159,
+      110
+    ],
+    "counter-drawer": [
+      1567,
+      1169,
+      50,
+      29
+    ],
+    "toaster": [
+      1768,
+      1092,
+      73,
+      60
+    ],
+    "toast": [
+      363,
+      1228,
+      38,
+      13
+    ],
+    "sugar-jar": [
+      1043,
+      1169,
+      28,
+      36
+    ],
+    "flour-jar": [
+      447,
+      1169,
+      30,
+      52
+    ],
+    "small-milk-tin": [
+      1517,
+      1169,
+      17,
+      31
+    ],
+    "stove": [
+      846,
+      980,
+      119,
+      99
+    ],
+    "oven-window": [
+      377,
+      1169,
+      68,
+      53
+    ],
+    "burner": [
+      1,
+      1228,
+      94,
+      17
+    ],
+    "chef-left-boot": [
+      865,
+      1169,
+      19,
+      42
+    ],
+    "chef-right-boot": [
+      1868,
+      1169,
+      30,
+      24
+    ],
+    "chef-body": [
+      1619,
+      980,
+      62,
+      80
+    ],
+    "chef-apron": [
+      364,
+      1092,
+      45,
+      72
+    ],
+    "chef-far-arm": [
+      1978,
+      1169,
+      31,
+      20
+    ],
+    "chef-far-hand": [
+      1777,
+      1169,
+      29,
+      26
+    ],
+    "chef-head": [
+      1657,
+      1092,
+      92,
+      62
+    ],
+    "chef-ear": [
+      1808,
+      1169,
+      22,
+      26
+    ],
+    "chef-visor": [
+      886,
+      1169,
+      49,
+      41
+    ],
+    "chef-left-eye": [
+      122,
+      1228,
+      12,
+      16
+    ],
+    "chef-right-eye": [
+      136,
+      1228,
+      12,
+      16
+    ],
+    "chef-smile": [
+      434,
+      1228,
+      15,
+      10
+    ],
+    "chef-hat": [
+      202,
+      1169,
+      82,
+      55
+    ],
+    "chef-near-arm": [
+      1111,
+      1169,
+      32,
+      33
+    ],
+    "chef-utensil": [
+      409,
+      1228,
+      23,
+      11
+    ],
+    "chef-near-hand": [
+      97,
+      1228,
+      23,
+      17
+    ],
+    "soup-pot": [
+      775,
+      1169,
+      88,
+      43
+    ],
+    "soup-surface": [
+      150,
+      1228,
+      62,
+      16
+    ],
+    "steam": [
+      1588,
+      1092,
+      51,
+      63
+    ],
+    "rail-spindle-1": [
+      1296,
+      1092,
+      13,
+      68
+    ],
+    "rail-spindle-2": [
+      1311,
+      1092,
+      12,
+      65
+    ],
+    "rail-spindle-3": [
+      1641,
+      1092,
+      14,
+      63
+    ],
+    "rail-spindle-4": [
+      1948,
+      1092,
+      15,
+      58
+    ],
+    "rail-spindle-5": [
+      1751,
+      1092,
+      15,
+      62
+    ],
+    "rail-spindle-6": [
+      1325,
+      1092,
+      14,
+      65
+    ],
+    "rail-lower-left": [
+      1,
+      1169,
+      199,
+      57
+    ],
+    "rail-lower-right": [
+      1341,
+      1092,
+      189,
+      65
+    ],
+    "rail-top-left": [
+      981,
+      1092,
+      199,
+      69
+    ],
+    "rail-top-right": [
+      89,
+      1092,
+      186,
+      75
+    ],
+    "post-left": [
+      736,
+      980,
+      34,
+      101
+    ],
+    "post-corner": [
+      453,
+      980,
+      34,
+      106
+    ],
+    "post-right": [
+      772,
+      980,
+      34,
+      101
+    ]
+  },
+  "parts": [
+    {
+      "id": "roof-trees",
+      "group": "Rooftop",
+      "z": 1,
+      "anchor": [
+        321,
+        153
+      ],
+      "x": 209,
+      "y": 9,
+      "right": 410,
+      "bottom": 163,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 202,
+      "h": 155,
+      "pivot": [
+        112,
+        144
+      ]
+    },
+    {
+      "id": "rear-fence",
+      "group": "Rooftop",
+      "z": 2,
+      "anchor": [
+        783,
+        133
+      ],
+      "x": 625,
+      "y": 82,
+      "right": 846,
+      "bottom": 157,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 222,
+      "h": 76,
+      "pivot": [
+        158,
+        51
+      ]
+    },
+    {
+      "id": "solar-hut",
+      "group": "Rooftop",
+      "z": 3,
+      "anchor": [
+        497,
+        164
+      ],
+      "x": 404,
+      "y": 59,
+      "right": 615,
+      "bottom": 175,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 212,
+      "h": 117,
+      "pivot": [
+        93,
+        105
+      ]
+    },
+    {
+      "id": "solar-roof",
+      "group": "Rooftop",
+      "z": 4,
+      "anchor": [
+        501,
+        115
+      ],
+      "x": 389,
+      "y": 21,
+      "right": 633,
+      "bottom": 122,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 245,
+      "h": 102,
+      "pivot": [
+        112,
+        94
+      ]
+    },
+    {
+      "id": "solar-panel",
+      "group": "Rooftop",
+      "z": 5,
+      "anchor": [
+        520,
+        69
+      ],
+      "x": 440,
+      "y": 25,
+      "right": 623,
+      "bottom": 108,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "solar-roof",
+      "w": 184,
+      "h": 84,
+      "pivot": [
+        80,
+        44
+      ]
+    },
+    {
+      "id": "beacon-tower",
+      "group": "Rooftop",
+      "z": 6,
+      "anchor": [
+        666,
+        140
+      ],
+      "x": 629,
+      "y": 43,
+      "right": 702,
+      "bottom": 152,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 74,
+      "h": 110,
+      "pivot": [
+        37,
+        97
+      ]
+    },
+    {
+      "id": "beacon-light",
+      "group": "Rooftop",
+      "z": 7,
+      "anchor": [
+        670,
+        46
+      ],
+      "x": 658,
+      "y": 4,
+      "right": 681,
+      "bottom": 46,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 24,
+      "h": 43,
+      "pivot": [
+        12,
+        42
+      ]
+    },
+    {
+      "id": "roof-fence",
+      "group": "Rooftop",
+      "z": 8,
+      "anchor": [
+        461,
+        166
+      ],
+      "x": 332,
+      "y": 112,
+      "right": 632,
+      "bottom": 181,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 301,
+      "h": 70,
+      "pivot": [
+        129,
+        54
+      ]
+    },
+    {
+      "id": "dish-base",
+      "group": "Rooftop",
+      "z": 9,
+      "anchor": [
+        754,
+        147
+      ],
+      "x": 737,
+      "y": 100,
+      "right": 782,
+      "bottom": 156,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 46,
+      "h": 57,
+      "pivot": [
+        17,
+        47
+      ]
+    },
+    {
+      "id": "satellite-dish",
+      "group": "Rooftop",
+      "z": 10,
+      "anchor": [
+        752,
+        91
+      ],
+      "x": 722,
+      "y": 23,
+      "right": 813,
+      "bottom": 105,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 92,
+      "h": 83,
+      "pivot": [
+        30,
+        68
+      ]
+    },
+    {
+      "id": "dish-receiver",
+      "group": "Rooftop",
+      "z": 11,
+      "anchor": [
+        764,
+        67
+      ],
+      "x": 751,
+      "y": 15,
+      "right": 804,
+      "bottom": 77,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "satellite-dish",
+      "w": 54,
+      "h": 63,
+      "pivot": [
+        13,
+        52
+      ]
+    },
+    {
+      "id": "roof-stairs",
+      "group": "Rooftop",
+      "z": 12,
+      "anchor": [
+        118,
+        335
+      ],
+      "x": 96,
+      "y": 163,
+      "right": 222,
+      "bottom": 340,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 127,
+      "h": 178,
+      "pivot": [
+        22,
+        172
+      ]
+    },
+    {
+      "id": "stair-lantern",
+      "group": "Rooftop",
+      "z": 13,
+      "anchor": [
+        190,
+        260
+      ],
+      "x": 172,
+      "y": 258,
+      "right": 208,
+      "bottom": 326,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 37,
+      "h": 69,
+      "pivot": [
+        18,
+        2
+      ]
+    },
+    {
+      "id": "left-trailing-ivy",
+      "group": "Rooftop",
+      "z": 14,
+      "anchor": [
+        247,
+        189
+      ],
+      "x": 209,
+      "y": 215,
+      "right": 246,
+      "bottom": 306,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 38,
+      "h": 92,
+      "pivot": [
+        38,
+        -26
+      ]
+    },
+    {
+      "id": "left-roof-garden",
+      "group": "Rooftop",
+      "z": 15,
+      "anchor": [
+        281,
+        151
+      ],
+      "x": 197,
+      "y": 81,
+      "right": 345,
+      "bottom": 249,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 149,
+      "h": 169,
+      "pivot": [
+        84,
+        70
+      ]
+    },
+    {
+      "id": "left-wisteria-crown",
+      "group": "Rooftop",
+      "z": 16,
+      "anchor": [
+        257,
+        119
+      ],
+      "x": 200,
+      "y": 89,
+      "right": 317,
+      "bottom": 157,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 118,
+      "h": 69,
+      "pivot": [
+        57,
+        30
+      ]
+    },
+    {
+      "id": "left-wisteria-short",
+      "group": "Rooftop",
+      "z": 17,
+      "anchor": [
+        235,
+        126
+      ],
+      "x": 215,
+      "y": 128,
+      "right": 250,
+      "bottom": 227,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 36,
+      "h": 100,
+      "pivot": [
+        20,
+        -2
+      ]
+    },
+    {
+      "id": "left-wisteria-long",
+      "group": "Rooftop",
+      "z": 18,
+      "anchor": [
+        272,
+        125
+      ],
+      "x": 254,
+      "y": 123,
+      "right": 299,
+      "bottom": 266,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 46,
+      "h": 144,
+      "pivot": [
+        18,
+        2
+      ]
+    },
+    {
+      "id": "ledge-garden",
+      "group": "Rooftop",
+      "z": 19,
+      "anchor": [
+        83,
+        366
+      ],
+      "x": 28,
+      "y": 325,
+      "right": 161,
+      "bottom": 430,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 134,
+      "h": 106,
+      "pivot": [
+        55,
+        41
+      ]
+    },
+    {
+      "id": "ledge-flowers",
+      "group": "Rooftop",
+      "z": 20,
+      "anchor": [
+        80,
+        359
+      ],
+      "x": 28,
+      "y": 306,
+      "right": 116,
+      "bottom": 358,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 89,
+      "h": 53,
+      "pivot": [
+        52,
+        53
+      ]
+    },
+    {
+      "id": "window",
+      "group": "Facade",
+      "z": 21,
+      "anchor": [
+        117,
+        542
+      ],
+      "x": 60,
+      "y": 431,
+      "right": 180,
+      "bottom": 632,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 121,
+      "h": 202,
+      "pivot": [
+        57,
+        111
+      ]
+    },
+    {
+      "id": "window-glass",
+      "group": "Facade",
+      "z": 22,
+      "anchor": [
+        115,
+        520
+      ],
+      "x": 79,
+      "y": 460,
+      "right": 143,
+      "bottom": 608,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 65,
+      "h": 149,
+      "pivot": [
+        36,
+        60
+      ]
+    },
+    {
+      "id": "awning-support",
+      "group": "Facade",
+      "z": 23,
+      "anchor": [
+        620,
+        345
+      ],
+      "x": 550,
+      "y": 259,
+      "right": 630,
+      "bottom": 349,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 81,
+      "h": 91,
+      "pivot": [
+        70,
+        86
+      ]
+    },
+    {
+      "id": "striped-awning",
+      "group": "Facade",
+      "z": 24,
+      "anchor": [
+        466,
+        215
+      ],
+      "x": 270,
+      "y": 201,
+      "right": 583,
+      "bottom": 349,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 314,
+      "h": 149,
+      "pivot": [
+        196,
+        14
+      ]
+    },
+    {
+      "id": "portal-arch",
+      "group": "Facade",
+      "z": 25,
+      "anchor": [
+        732,
+        549
+      ],
+      "x": 657,
+      "y": 315,
+      "right": 813,
+      "bottom": 556,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 157,
+      "h": 242,
+      "pivot": [
+        75,
+        234
+      ]
+    },
+    {
+      "id": "portal-vortex",
+      "group": "Facade",
+      "z": 26,
+      "anchor": [
+        724,
+        450
+      ],
+      "x": 676,
+      "y": 344,
+      "right": 796,
+      "bottom": 570,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 121,
+      "h": 227,
+      "pivot": [
+        48,
+        106
+      ]
+    },
+    {
+      "id": "portal-sconce",
+      "group": "Facade",
+      "z": 27,
+      "anchor": [
+        739,
+        240
+      ],
+      "x": 713,
+      "y": 236,
+      "right": 790,
+      "bottom": 311,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 78,
+      "h": 76,
+      "pivot": [
+        26,
+        4
+      ]
+    },
+    {
+      "id": "portal-globe",
+      "group": "Facade",
+      "z": 28,
+      "anchor": [
+        739,
+        285
+      ],
+      "x": 716,
+      "y": 260,
+      "right": 759,
+      "bottom": 309,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "portal-sconce",
+      "w": 44,
+      "h": 50,
+      "pivot": [
+        23,
+        25
+      ]
+    },
+    {
+      "id": "wall-lantern",
+      "group": "Facade",
+      "z": 29,
+      "anchor": [
+        855,
+        294
+      ],
+      "x": 835,
+      "y": 292,
+      "right": 875,
+      "bottom": 361,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 41,
+      "h": 70,
+      "pivot": [
+        20,
+        2
+      ]
+    },
+    {
+      "id": "right-ivy",
+      "group": "Facade",
+      "z": 30,
+      "anchor": [
+        622,
+        190
+      ],
+      "x": 494,
+      "y": 114,
+      "right": 771,
+      "bottom": 358,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 278,
+      "h": 245,
+      "pivot": [
+        128,
+        76
+      ]
+    },
+    {
+      "id": "golden-fern",
+      "group": "Facade",
+      "z": 31,
+      "anchor": [
+        710,
+        172
+      ],
+      "x": 675,
+      "y": 89,
+      "right": 741,
+      "bottom": 169,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 67,
+      "h": 81,
+      "pivot": [
+        35,
+        83
+      ]
+    },
+    {
+      "id": "right-wisteria-crown",
+      "group": "Facade",
+      "z": 32,
+      "anchor": [
+        627,
+        155
+      ],
+      "x": 568,
+      "y": 118,
+      "right": 679,
+      "bottom": 185,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 112,
+      "h": 68,
+      "pivot": [
+        59,
+        37
+      ]
+    },
+    {
+      "id": "right-wisteria-tail",
+      "group": "Facade",
+      "z": 33,
+      "anchor": [
+        642,
+        159
+      ],
+      "x": 619,
+      "y": 152,
+      "right": 666,
+      "bottom": 301,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 48,
+      "h": 150,
+      "pivot": [
+        23,
+        7
+      ]
+    },
+    {
+      "id": "grandfather-clock",
+      "group": "Clock",
+      "z": 34,
+      "anchor": [
+        859,
+        547
+      ],
+      "x": 825,
+      "y": 366,
+      "right": 894,
+      "bottom": 555,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 70,
+      "h": 190,
+      "pivot": [
+        34,
+        181
+      ]
+    },
+    {
+      "id": "clock-face",
+      "group": "Clock",
+      "z": 35,
+      "anchor": [
+        867,
+        411
+      ],
+      "x": 853,
+      "y": 391,
+      "right": 880,
+      "bottom": 430,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "grandfather-clock",
+      "w": 28,
+      "h": 40,
+      "pivot": [
+        14,
+        20
+      ]
+    },
+    {
+      "id": "clock-hour-hand",
+      "group": "Clock",
+      "z": 36,
+      "anchor": [
+        867,
+        411
+      ],
+      "x": 863,
+      "y": 402,
+      "right": 866,
+      "bottom": 413,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "clock-face",
+      "w": 4,
+      "h": 12,
+      "pivot": [
+        4,
+        9
+      ]
+    },
+    {
+      "id": "clock-minute-hand",
+      "group": "Clock",
+      "z": 37,
+      "anchor": [
+        867,
+        411
+      ],
+      "x": 865,
+      "y": 399,
+      "right": 872,
+      "bottom": 413,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "clock-face",
+      "w": 8,
+      "h": 15,
+      "pivot": [
+        2,
+        12
+      ]
+    },
+    {
+      "id": "clock-pendulum",
+      "group": "Clock",
+      "z": 38,
+      "anchor": [
+        865,
+        438
+      ],
+      "x": 855,
+      "y": 438,
+      "right": 872,
+      "bottom": 487,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "grandfather-clock",
+      "w": 18,
+      "h": 50,
+      "pivot": [
+        10,
+        0
+      ]
+    },
+    {
+      "id": "clock-left-weight",
+      "group": "Clock",
+      "z": 39,
+      "anchor": [
+        857,
+        440
+      ],
+      "x": 852,
+      "y": 440,
+      "right": 861,
+      "bottom": 466,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "grandfather-clock",
+      "w": 10,
+      "h": 27,
+      "pivot": [
+        5,
+        0
+      ]
+    },
+    {
+      "id": "clock-right-weight",
+      "group": "Clock",
+      "z": 40,
+      "anchor": [
+        873,
+        437
+      ],
+      "x": 868,
+      "y": 437,
+      "right": 877,
+      "bottom": 462,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "grandfather-clock",
+      "w": 10,
+      "h": 26,
+      "pivot": [
+        5,
+        0
+      ]
+    },
+    {
+      "id": "pan-rack",
+      "group": "Kitchen",
+      "z": 41,
+      "anchor": [
+        241,
+        380
+      ],
+      "x": 193,
+      "y": 364,
+      "right": 280,
+      "bottom": 395,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 88,
+      "h": 32,
+      "pivot": [
+        48,
+        16
+      ]
+    },
+    {
+      "id": "small-skillet",
+      "group": "Kitchen",
+      "z": 42,
+      "anchor": [
+        164,
+        391
+      ],
+      "x": 148,
+      "y": 391,
+      "right": 178,
+      "bottom": 447,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 31,
+      "h": 57,
+      "pivot": [
+        16,
+        0
+      ]
+    },
+    {
+      "id": "black-skillet",
+      "group": "Kitchen",
+      "z": 43,
+      "anchor": [
+        204,
+        383
+      ],
+      "x": 180,
+      "y": 383,
+      "right": 231,
+      "bottom": 473,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 52,
+      "h": 91,
+      "pivot": [
+        24,
+        0
+      ]
+    },
+    {
+      "id": "copper-skillet",
+      "group": "Kitchen",
+      "z": 44,
+      "anchor": [
+        234,
+        379
+      ],
+      "x": 220,
+      "y": 374,
+      "right": 247,
+      "bottom": 419,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 28,
+      "h": 46,
+      "pivot": [
+        14,
+        5
+      ]
+    },
+    {
+      "id": "brass-skillet",
+      "group": "Kitchen",
+      "z": 45,
+      "anchor": [
+        260,
+        371
+      ],
+      "x": 235,
+      "y": 369,
+      "right": 282,
+      "bottom": 457,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 48,
+      "h": 89,
+      "pivot": [
+        25,
+        2
+      ]
+    },
+    {
+      "id": "chime-frame",
+      "group": "Kitchen",
+      "z": 46,
+      "anchor": [
+        306,
+        348
+      ],
+      "x": 274,
+      "y": 337,
+      "right": 336,
+      "bottom": 407,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 63,
+      "h": 71,
+      "pivot": [
+        32,
+        11
+      ]
+    },
+    {
+      "id": "brass-bell",
+      "group": "Kitchen",
+      "z": 47,
+      "anchor": [
+        308,
+        345
+      ],
+      "x": 294,
+      "y": 345,
+      "right": 321,
+      "bottom": 389,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 28,
+      "h": 45,
+      "pivot": [
+        14,
+        0
+      ]
+    },
+    {
+      "id": "left-wall-light",
+      "group": "Kitchen",
+      "z": 48,
+      "anchor": [
+        306,
+        404
+      ],
+      "x": 289,
+      "y": 405,
+      "right": 312,
+      "bottom": 444,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 24,
+      "h": 40,
+      "pivot": [
+        17,
+        -1
+      ]
+    },
+    {
+      "id": "shelf-lamp",
+      "group": "Kitchen",
+      "z": 49,
+      "anchor": [
+        391,
+        364
+      ],
+      "x": 376,
+      "y": 359,
+      "right": 410,
+      "bottom": 401,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 35,
+      "h": 43,
+      "pivot": [
+        15,
+        5
+      ]
+    },
+    {
+      "id": "range-light",
+      "group": "Kitchen",
+      "z": 50,
+      "anchor": [
+        553,
+        324
+      ],
+      "x": 505,
+      "y": 315,
+      "right": 607,
+      "bottom": 372,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 103,
+      "h": 58,
+      "pivot": [
+        48,
+        9
+      ]
+    },
+    {
+      "id": "pull-chain",
+      "group": "Kitchen",
+      "z": 51,
+      "anchor": [
+        512,
+        341
+      ],
+      "x": 505,
+      "y": 341,
+      "right": 513,
+      "bottom": 369,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 9,
+      "h": 29,
+      "pivot": [
+        7,
+        0
+      ]
+    },
+    {
+      "id": "upper-shelf",
+      "group": "Kitchen",
+      "z": 52,
+      "anchor": [
+        447,
+        407
+      ],
+      "x": 391,
+      "y": 397,
+      "right": 496,
+      "bottom": 427,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 106,
+      "h": 31,
+      "pivot": [
+        56,
+        10
+      ]
+    },
+    {
+      "id": "lower-shelf",
+      "group": "Kitchen",
+      "z": 53,
+      "anchor": [
+        452,
+        443
+      ],
+      "x": 399,
+      "y": 431,
+      "right": 496,
+      "bottom": 461,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 98,
+      "h": 31,
+      "pivot": [
+        53,
+        12
+      ]
+    },
+    {
+      "id": "shelf-bracket",
+      "group": "Kitchen",
+      "z": 54,
+      "anchor": [
+        425,
+        413
+      ],
+      "x": 408,
+      "y": 407,
+      "right": 426,
+      "bottom": 456,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 19,
+      "h": 50,
+      "pivot": [
+        17,
+        6
+      ]
+    },
+    {
+      "id": "coffee-press",
+      "group": "Kitchen",
+      "z": 55,
+      "anchor": [
+        442,
+        404
+      ],
+      "x": 426,
+      "y": 360,
+      "right": 455,
+      "bottom": 406,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 30,
+      "h": 47,
+      "pivot": [
+        16,
+        44
+      ]
+    },
+    {
+      "id": "shelf-sack",
+      "group": "Kitchen",
+      "z": 56,
+      "anchor": [
+        412.5,
+        400
+      ],
+      "x": 401,
+      "y": 370,
+      "right": 423,
+      "bottom": 400,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 23,
+      "h": 31,
+      "pivot": [
+        11.5,
+        30
+      ]
+    },
+    {
+      "id": "shelf-tin",
+      "group": "Kitchen",
+      "z": 57,
+      "anchor": [
+        463,
+        407
+      ],
+      "x": 454,
+      "y": 375,
+      "right": 471,
+      "bottom": 407,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 18,
+      "h": 33,
+      "pivot": [
+        9,
+        32
+      ]
+    },
+    {
+      "id": "spice-bottle",
+      "group": "Kitchen",
+      "z": 58,
+      "anchor": [
+        485,
+        409
+      ],
+      "x": 473,
+      "y": 379,
+      "right": 496,
+      "bottom": 409,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 24,
+      "h": 31,
+      "pivot": [
+        12,
+        30
+      ]
+    },
+    {
+      "id": "blue-tin",
+      "group": "Kitchen",
+      "z": 59,
+      "anchor": [
+        441,
+        441
+      ],
+      "x": 432,
+      "y": 416,
+      "right": 449,
+      "bottom": 441,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 18,
+      "h": 26,
+      "pivot": [
+        9,
+        25
+      ]
+    },
+    {
+      "id": "white-tin",
+      "group": "Kitchen",
+      "z": 60,
+      "anchor": [
+        460,
+        445
+      ],
+      "x": 451,
+      "y": 421,
+      "right": 468,
+      "bottom": 445,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 18,
+      "h": 25,
+      "pivot": [
+        9,
+        24
+      ]
+    },
+    {
+      "id": "brown-tin",
+      "group": "Kitchen",
+      "z": 61,
+      "anchor": [
+        478.5,
+        449
+      ],
+      "x": 470,
+      "y": 423,
+      "right": 486,
+      "bottom": 449,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 17,
+      "h": 27,
+      "pivot": [
+        8.5,
+        26
+      ]
+    },
+    {
+      "id": "fridge",
+      "group": "Kitchen",
+      "z": 62,
+      "anchor": [
+        553,
+        578
+      ],
+      "x": 496,
+      "y": 393,
+      "right": 604,
+      "bottom": 545,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 109,
+      "h": 153,
+      "pivot": [
+        57,
+        185
+      ]
+    },
+    {
+      "id": "fridge-left-door",
+      "group": "Kitchen",
+      "z": 63,
+      "anchor": [
+        500,
+        453
+      ],
+      "x": 497,
+      "y": 400,
+      "right": 532,
+      "bottom": 505,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "fridge",
+      "w": 36,
+      "h": 106,
+      "pivot": [
+        3,
+        53
+      ]
+    },
+    {
+      "id": "fridge-right-door",
+      "group": "Kitchen",
+      "z": 64,
+      "anchor": [
+        573,
+        459
+      ],
+      "x": 533,
+      "y": 406,
+      "right": 571,
+      "bottom": 512,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "fridge",
+      "w": 39,
+      "h": 107,
+      "pivot": [
+        40,
+        53
+      ]
+    },
+    {
+      "id": "fridge-freezer",
+      "group": "Kitchen",
+      "z": 65,
+      "anchor": [
+        531,
+        512
+      ],
+      "x": 498,
+      "y": 501,
+      "right": 571,
+      "bottom": 582,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "fridge",
+      "w": 74,
+      "h": 82,
+      "pivot": [
+        33,
+        11
+      ]
+    },
+    {
+      "id": "fridge-left-display",
+      "group": "Kitchen",
+      "z": 66,
+      "anchor": [
+        515,
+        433
+      ],
+      "x": 504,
+      "y": 414,
+      "right": 526,
+      "bottom": 452,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "fridge-left-door",
+      "w": 23,
+      "h": 39,
+      "pivot": [
+        11,
+        19
+      ]
+    },
+    {
+      "id": "fridge-right-display",
+      "group": "Kitchen",
+      "z": 67,
+      "anchor": [
+        553,
+        436
+      ],
+      "x": 541,
+      "y": 418,
+      "right": 563,
+      "bottom": 453,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "fridge-right-door",
+      "w": 23,
+      "h": 36,
+      "pivot": [
+        12,
+        18
+      ]
+    },
+    {
+      "id": "fridge-note",
+      "group": "Kitchen",
+      "z": 68,
+      "anchor": [
+        552,
+        471
+      ],
+      "x": 546,
+      "y": 466,
+      "right": 558,
+      "bottom": 492,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "fridge-right-door",
+      "w": 13,
+      "h": 27,
+      "pivot": [
+        6,
+        5
+      ]
+    },
+    {
+      "id": "fridge-red-jar",
+      "group": "Kitchen",
+      "z": 69,
+      "anchor": [
+        534,
+        397
+      ],
+      "x": 525,
+      "y": 369,
+      "right": 542,
+      "bottom": 397,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 18,
+      "h": 29,
+      "pivot": [
+        9,
+        28
+      ]
+    },
+    {
+      "id": "fridge-green-jar",
+      "group": "Kitchen",
+      "z": 70,
+      "anchor": [
+        551,
+        400
+      ],
+      "x": 543,
+      "y": 368,
+      "right": 558,
+      "bottom": 400,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 16,
+      "h": 33,
+      "pivot": [
+        8,
+        32
+      ]
+    },
+    {
+      "id": "fridge-canister",
+      "group": "Kitchen",
+      "z": 71,
+      "anchor": [
+        571,
+        403
+      ],
+      "x": 559,
+      "y": 377,
+      "right": 582,
+      "bottom": 403,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 24,
+      "h": 27,
+      "pivot": [
+        12,
+        26
+      ]
+    },
+    {
+      "id": "side-shelf-1",
+      "group": "Kitchen",
+      "z": 72,
+      "anchor": [
+        596,
+        437
+      ],
+      "x": 576,
+      "y": 437,
+      "right": 614,
+      "bottom": 449,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 39,
+      "h": 13,
+      "pivot": [
+        20,
+        0
+      ]
+    },
+    {
+      "id": "side-shelf-2",
+      "group": "Kitchen",
+      "z": 73,
+      "anchor": [
+        596,
+        477
+      ],
+      "x": 576,
+      "y": 477,
+      "right": 614,
+      "bottom": 489,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 39,
+      "h": 13,
+      "pivot": [
+        20,
+        0
+      ]
+    },
+    {
+      "id": "side-shelf-3",
+      "group": "Kitchen",
+      "z": 74,
+      "anchor": [
+        596,
+        525
+      ],
+      "x": 576,
+      "y": 525,
+      "right": 614,
+      "bottom": 537,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 39,
+      "h": 13,
+      "pivot": [
+        20,
+        0
+      ]
+    },
+    {
+      "id": "side-pepper",
+      "group": "Kitchen",
+      "z": 75,
+      "anchor": [
+        602,
+        439
+      ],
+      "x": 595,
+      "y": 416,
+      "right": 608,
+      "bottom": 439,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 14,
+      "h": 24,
+      "pivot": [
+        7,
+        23
+      ]
+    },
+    {
+      "id": "side-cinnamon",
+      "group": "Kitchen",
+      "z": 76,
+      "anchor": [
+        590.5,
+        478
+      ],
+      "x": 583,
+      "y": 453,
+      "right": 597,
+      "bottom": 478,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 15,
+      "h": 26,
+      "pivot": [
+        7.5,
+        25
+      ]
+    },
+    {
+      "id": "side-salt",
+      "group": "Kitchen",
+      "z": 77,
+      "anchor": [
+        604,
+        480
+      ],
+      "x": 598,
+      "y": 460,
+      "right": 609,
+      "bottom": 479,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 12,
+      "h": 20,
+      "pivot": [
+        6,
+        20
+      ]
+    },
+    {
+      "id": "side-coffee",
+      "group": "Kitchen",
+      "z": 78,
+      "anchor": [
+        589.5,
+        523
+      ],
+      "x": 579,
+      "y": 492,
+      "right": 599,
+      "bottom": 523,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 21,
+      "h": 32,
+      "pivot": [
+        10.5,
+        31
+      ]
+    },
+    {
+      "id": "side-tea",
+      "group": "Kitchen",
+      "z": 79,
+      "anchor": [
+        604.5,
+        523
+      ],
+      "x": 599,
+      "y": 504,
+      "right": 609,
+      "bottom": 523,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 11,
+      "h": 20,
+      "pivot": [
+        5.5,
+        19
+      ]
+    },
+    {
+      "id": "tea-cart",
+      "group": "Kitchen",
+      "z": 80,
+      "anchor": [
+        581,
+        614
+      ],
+      "x": 538,
+      "y": 546,
+      "right": 623,
+      "bottom": 620,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 86,
+      "h": 75,
+      "pivot": [
+        43,
+        68
+      ]
+    },
+    {
+      "id": "cart-drawer",
+      "group": "Kitchen",
+      "z": 81,
+      "anchor": [
+        598,
+        595
+      ],
+      "x": 580,
+      "y": 583,
+      "right": 614,
+      "bottom": 610,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "tea-cart",
+      "w": 35,
+      "h": 28,
+      "pivot": [
+        18,
+        12
+      ]
+    },
+    {
+      "id": "cart-tin",
+      "group": "Kitchen",
+      "z": 82,
+      "anchor": [
+        560,
+        592
+      ],
+      "x": 550,
+      "y": 569,
+      "right": 570,
+      "bottom": 591,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 21,
+      "h": 23,
+      "pivot": [
+        10,
+        23
+      ]
+    },
+    {
+      "id": "espresso-cup",
+      "group": "Kitchen",
+      "z": 83,
+      "anchor": [
+        569,
+        559
+      ],
+      "x": 562,
+      "y": 546,
+      "right": 575,
+      "bottom": 559,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 14,
+      "h": 14,
+      "pivot": [
+        7,
+        13
+      ]
+    },
+    {
+      "id": "tea-mug",
+      "group": "Kitchen",
+      "z": 84,
+      "anchor": [
+        586,
+        557
+      ],
+      "x": 575,
+      "y": 537,
+      "right": 600,
+      "bottom": 557,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 26,
+      "h": 21,
+      "pivot": [
+        11,
+        20
+      ]
+    },
+    {
+      "id": "plant-pot",
+      "group": "Kitchen",
+      "z": 85,
+      "anchor": [
+        670,
+        611
+      ],
+      "x": 645,
+      "y": 563,
+      "right": 696,
+      "bottom": 613,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 52,
+      "h": 51,
+      "pivot": [
+        25,
+        48
+      ]
+    },
+    {
+      "id": "plant-leaves",
+      "group": "Kitchen",
+      "z": 86,
+      "anchor": [
+        670,
+        574
+      ],
+      "x": 625,
+      "y": 501,
+      "right": 709,
+      "bottom": 574,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 85,
+      "h": 74,
+      "pivot": [
+        45,
+        73
+      ]
+    },
+    {
+      "id": "counter",
+      "group": "Counter",
+      "z": 87,
+      "anchor": [
+        281,
+        608
+      ],
+      "x": 179,
+      "y": 516,
+      "right": 337,
+      "bottom": 625,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 159,
+      "h": 110,
+      "pivot": [
+        102,
+        92
+      ]
+    },
+    {
+      "id": "counter-drawer",
+      "group": "Counter",
+      "z": 88,
+      "anchor": [
+        263,
+        582
+      ],
+      "x": 241,
+      "y": 560,
+      "right": 290,
+      "bottom": 588,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "counter",
+      "w": 50,
+      "h": 29,
+      "pivot": [
+        22,
+        22
+      ]
+    },
+    {
+      "id": "toaster",
+      "group": "Counter",
+      "z": 89,
+      "anchor": [
+        286,
+        534
+      ],
+      "x": 253,
+      "y": 476,
+      "right": 325,
+      "bottom": 535,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 73,
+      "h": 60,
+      "pivot": [
+        33,
+        58
+      ]
+    },
+    {
+      "id": "toast",
+      "group": "Counter",
+      "z": 90,
+      "anchor": [
+        280,
+        486
+      ],
+      "x": 259,
+      "y": 475,
+      "right": 296,
+      "bottom": 487,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "toaster",
+      "w": 38,
+      "h": 13,
+      "pivot": [
+        21,
+        11
+      ]
+    },
+    {
+      "id": "sugar-jar",
+      "group": "Counter",
+      "z": 91,
+      "anchor": [
+        216,
+        552
+      ],
+      "x": 202,
+      "y": 517,
+      "right": 229,
+      "bottom": 552,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 28,
+      "h": 36,
+      "pivot": [
+        14,
+        35
+      ]
+    },
+    {
+      "id": "flour-jar",
+      "group": "Counter",
+      "z": 92,
+      "anchor": [
+        244,
+        550
+      ],
+      "x": 229,
+      "y": 499,
+      "right": 258,
+      "bottom": 550,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 30,
+      "h": 52,
+      "pivot": [
+        15,
+        51
+      ]
+    },
+    {
+      "id": "small-milk-tin",
+      "group": "Counter",
+      "z": 93,
+      "anchor": [
+        267.5,
+        542
+      ],
+      "x": 259,
+      "y": 512,
+      "right": 275,
+      "bottom": 542,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 17,
+      "h": 31,
+      "pivot": [
+        8.5,
+        30
+      ]
+    },
+    {
+      "id": "stove",
+      "group": "Counter",
+      "z": 94,
+      "anchor": [
+        438,
+        610
+      ],
+      "x": 383,
+      "y": 524,
+      "right": 501,
+      "bottom": 622,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 119,
+      "h": 99,
+      "pivot": [
+        55,
+        86
+      ]
+    },
+    {
+      "id": "oven-window",
+      "group": "Counter",
+      "z": 95,
+      "anchor": [
+        463,
+        593
+      ],
+      "x": 429,
+      "y": 554,
+      "right": 496,
+      "bottom": 606,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "stove",
+      "w": 68,
+      "h": 53,
+      "pivot": [
+        34,
+        39
+      ]
+    },
+    {
+      "id": "burner",
+      "group": "Counter",
+      "z": 96,
+      "anchor": [
+        446,
+        540
+      ],
+      "x": 401,
+      "y": 532,
+      "right": 494,
+      "bottom": 548,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "stove",
+      "w": 94,
+      "h": 17,
+      "pivot": [
+        45,
+        8
+      ]
+    },
+    {
+      "id": "chef-left-boot",
+      "group": "Chef",
+      "z": 97,
+      "anchor": [
+        347,
+        570
+      ],
+      "x": 332,
+      "y": 573,
+      "right": 350,
+      "bottom": 614,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 19,
+      "h": 42,
+      "pivot": [
+        15,
+        -3
+      ]
+    },
+    {
+      "id": "chef-right-boot",
+      "group": "Chef",
+      "z": 98,
+      "anchor": [
+        374,
+        571
+      ],
+      "x": 365,
+      "y": 589,
+      "right": 394,
+      "bottom": 612,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 30,
+      "h": 24,
+      "pivot": [
+        9,
+        -18
+      ]
+    },
+    {
+      "id": "chef-body",
+      "group": "Chef",
+      "z": 99,
+      "anchor": [
+        356,
+        558
+      ],
+      "x": 328,
+      "y": 496,
+      "right": 389,
+      "bottom": 575,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 62,
+      "h": 80,
+      "pivot": [
+        28,
+        62
+      ]
+    },
+    {
+      "id": "chef-apron",
+      "group": "Chef",
+      "z": 100,
+      "anchor": [
+        360,
+        503
+      ],
+      "x": 342,
+      "y": 502,
+      "right": 386,
+      "bottom": 573,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "chef-body",
+      "w": 45,
+      "h": 72,
+      "pivot": [
+        18,
+        1
+      ]
+    },
+    {
+      "id": "chef-far-arm",
+      "group": "Chef",
+      "z": 101,
+      "anchor": [
+        382,
+        514
+      ],
+      "x": 378,
+      "y": 506,
+      "right": 408,
+      "bottom": 525,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 31,
+      "h": 20,
+      "pivot": [
+        4,
+        8
+      ]
+    },
+    {
+      "id": "chef-far-hand",
+      "group": "Chef",
+      "z": 102,
+      "anchor": [
+        408,
+        513
+      ],
+      "x": 402,
+      "y": 493,
+      "right": 430,
+      "bottom": 518,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 29,
+      "h": 26,
+      "pivot": [
+        6,
+        20
+      ]
+    },
+    {
+      "id": "chef-head",
+      "group": "Chef",
+      "z": 103,
+      "anchor": [
+        359,
+        498
+      ],
+      "x": 315,
+      "y": 442,
+      "right": 406,
+      "bottom": 503,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 92,
+      "h": 62,
+      "pivot": [
+        44,
+        56
+      ]
+    },
+    {
+      "id": "chef-ear",
+      "group": "Chef",
+      "z": 104,
+      "anchor": [
+        327,
+        481
+      ],
+      "x": 316,
+      "y": 468,
+      "right": 337,
+      "bottom": 493,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "chef-head",
+      "w": 22,
+      "h": 26,
+      "pivot": [
+        11,
+        13
+      ]
+    },
+    {
+      "id": "chef-visor",
+      "group": "Chef",
+      "z": 105,
+      "anchor": [
+        372,
+        480
+      ],
+      "x": 347,
+      "y": 457,
+      "right": 395,
+      "bottom": 497,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "chef-head",
+      "w": 49,
+      "h": 41,
+      "pivot": [
+        25,
+        23
+      ]
+    },
+    {
+      "id": "chef-left-eye",
+      "group": "Chef",
+      "z": 106,
+      "anchor": [
+        363,
+        478
+      ],
+      "x": 356,
+      "y": 470,
+      "right": 367,
+      "bottom": 485,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "chef-visor",
+      "w": 12,
+      "h": 16,
+      "pivot": [
+        7,
+        8
+      ]
+    },
+    {
+      "id": "chef-right-eye",
+      "group": "Chef",
+      "z": 107,
+      "anchor": [
+        384,
+        473
+      ],
+      "x": 378,
+      "y": 465,
+      "right": 389,
+      "bottom": 480,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "chef-visor",
+      "w": 12,
+      "h": 16,
+      "pivot": [
+        6,
+        8
+      ]
+    },
+    {
+      "id": "chef-smile",
+      "group": "Chef",
+      "z": 108,
+      "anchor": [
+        374,
+        488
+      ],
+      "x": 366,
+      "y": 483,
+      "right": 380,
+      "bottom": 492,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "chef-visor",
+      "w": 15,
+      "h": 10,
+      "pivot": [
+        8,
+        5
+      ]
+    },
+    {
+      "id": "chef-hat",
+      "group": "Chef",
+      "z": 109,
+      "anchor": [
+        352,
+        453
+      ],
+      "x": 305,
+      "y": 401,
+      "right": 386,
+      "bottom": 455,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 82,
+      "h": 55,
+      "pivot": [
+        47,
+        52
+      ]
+    },
+    {
+      "id": "chef-near-arm",
+      "group": "Chef",
+      "z": 110,
+      "anchor": [
+        339,
+        520
+      ],
+      "x": 328,
+      "y": 511,
+      "right": 359,
+      "bottom": 543,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 32,
+      "h": 33,
+      "pivot": [
+        11,
+        9
+      ]
+    },
+    {
+      "id": "chef-utensil",
+      "group": "Chef",
+      "z": 111,
+      "anchor": [
+        373,
+        537
+      ],
+      "x": 376,
+      "y": 530,
+      "right": 398,
+      "bottom": 540,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 23,
+      "h": 11,
+      "pivot": [
+        -3,
+        7
+      ]
+    },
+    {
+      "id": "chef-near-hand",
+      "group": "Chef",
+      "z": 112,
+      "anchor": [
+        363,
+        537
+      ],
+      "x": 356,
+      "y": 530,
+      "right": 378,
+      "bottom": 546,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 23,
+      "h": 17,
+      "pivot": [
+        7,
+        7
+      ]
+    },
+    {
+      "id": "soup-pot",
+      "group": "Cooking",
+      "z": 113,
+      "anchor": [
+        446,
+        541
+      ],
+      "x": 403,
+      "y": 502,
+      "right": 490,
+      "bottom": 544,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 88,
+      "h": 43,
+      "pivot": [
+        43,
+        39
+      ]
+    },
+    {
+      "id": "soup-surface",
+      "group": "Cooking",
+      "z": 114,
+      "anchor": [
+        446,
+        509
+      ],
+      "x": 415,
+      "y": 501,
+      "right": 476,
+      "bottom": 516,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": "soup-pot",
+      "w": 62,
+      "h": 16,
+      "pivot": [
+        31,
+        8
+      ]
+    },
+    {
+      "id": "steam",
+      "group": "Cooking",
+      "z": 115,
+      "anchor": [
+        447,
+        511
+      ],
+      "x": 425,
+      "y": 444,
+      "right": 475,
+      "bottom": 506,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 51,
+      "h": 63,
+      "pivot": [
+        22,
+        67
+      ]
+    },
+    {
+      "id": "rail-spindle-1",
+      "group": "Balcony",
+      "z": 116,
+      "anchor": [
+        120,
+        633
+      ],
+      "x": 114,
+      "y": 565,
+      "right": 126,
+      "bottom": 632,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 13,
+      "h": 68,
+      "pivot": [
+        6,
+        68
+      ]
+    },
+    {
+      "id": "rail-spindle-2",
+      "group": "Balcony",
+      "z": 117,
+      "anchor": [
+        178,
+        646
+      ],
+      "x": 173,
+      "y": 581,
+      "right": 184,
+      "bottom": 645,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 12,
+      "h": 65,
+      "pivot": [
+        5,
+        65
+      ]
+    },
+    {
+      "id": "rail-spindle-3",
+      "group": "Balcony",
+      "z": 118,
+      "anchor": [
+        235,
+        659
+      ],
+      "x": 228,
+      "y": 596,
+      "right": 241,
+      "bottom": 658,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 14,
+      "h": 63,
+      "pivot": [
+        7,
+        63
+      ]
+    },
+    {
+      "id": "rail-spindle-4",
+      "group": "Balcony",
+      "z": 119,
+      "anchor": [
+        357,
+        650
+      ],
+      "x": 350,
+      "y": 594,
+      "right": 364,
+      "bottom": 651,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 15,
+      "h": 58,
+      "pivot": [
+        7,
+        56
+      ]
+    },
+    {
+      "id": "rail-spindle-5",
+      "group": "Balcony",
+      "z": 120,
+      "anchor": [
+        408,
+        637
+      ],
+      "x": 400,
+      "y": 579,
+      "right": 414,
+      "bottom": 640,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 15,
+      "h": 62,
+      "pivot": [
+        8,
+        58
+      ]
+    },
+    {
+      "id": "rail-spindle-6",
+      "group": "Balcony",
+      "z": 121,
+      "anchor": [
+        459,
+        625
+      ],
+      "x": 452,
+      "y": 562,
+      "right": 465,
+      "bottom": 626,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 14,
+      "h": 65,
+      "pivot": [
+        7,
+        63
+      ]
+    },
+    {
+      "id": "rail-lower-left",
+      "group": "Balcony",
+      "z": 122,
+      "anchor": [
+        289,
+        642
+      ],
+      "x": 84,
+      "y": 590,
+      "right": 282,
+      "bottom": 646,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 199,
+      "h": 57,
+      "pivot": [
+        205,
+        52
+      ]
+    },
+    {
+      "id": "rail-lower-right",
+      "group": "Balcony",
+      "z": 123,
+      "anchor": [
+        306,
+        647
+      ],
+      "x": 308,
+      "y": 588,
+      "right": 496,
+      "bottom": 652,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 189,
+      "h": 65,
+      "pivot": [
+        -2,
+        59
+      ]
+    },
+    {
+      "id": "rail-top-left",
+      "group": "Balcony",
+      "z": 124,
+      "anchor": [
+        295,
+        600
+      ],
+      "x": 84,
+      "y": 542,
+      "right": 282,
+      "bottom": 610,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 199,
+      "h": 69,
+      "pivot": [
+        211,
+        58
+      ]
+    },
+    {
+      "id": "rail-top-right",
+      "group": "Balcony",
+      "z": 125,
+      "anchor": [
+        299,
+        600
+      ],
+      "x": 308,
+      "y": 537,
+      "right": 493,
+      "bottom": 611,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 186,
+      "h": 75,
+      "pivot": [
+        -9,
+        63
+      ]
+    },
+    {
+      "id": "post-left",
+      "group": "Balcony",
+      "z": 126,
+      "anchor": [
+        72,
+        631
+      ],
+      "x": 55,
+      "y": 534,
+      "right": 88,
+      "bottom": 634,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 34,
+      "h": 101,
+      "pivot": [
+        17,
+        97
+      ]
+    },
+    {
+      "id": "post-corner",
+      "group": "Balcony",
+      "z": 127,
+      "anchor": [
+        296,
+        687
+      ],
+      "x": 279,
+      "y": 585,
+      "right": 312,
+      "bottom": 690,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 34,
+      "h": 106,
+      "pivot": [
+        17,
+        102
+      ]
+    },
+    {
+      "id": "post-right",
+      "group": "Balcony",
+      "z": 128,
+      "anchor": [
+        510,
+        628
+      ],
+      "x": 493,
+      "y": 531,
+      "right": 526,
+      "bottom": 631,
+      "visible": true,
+      "dx": 0,
+      "dy": 0,
+      "angle": 0,
+      "alpha": 1,
+      "parent": null,
+      "w": 34,
+      "h": 101,
+      "pivot": [
+        17,
+        97
+      ]
+    }
+  ]
+}

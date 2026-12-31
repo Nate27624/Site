@@ -1,0 +1,6 @@
+# Frozen public Pages snapshot
+Exact already-deployed public Pages content for Nate27624/Site as of 2026-12-31. Verified source: main commit a7156a0d52b21fa364c024904bf88da05d97da39, successful Publish isolated performance beta run 52905398060, github-pages-1 artifact 18304653504; original ZIP SHA-256 19fbdf8c34622c3811eb788a56840e4d46e29f1483a1597722ece3685d3af7ff (109,992,116 bytes). All extracted regular public files verified from the ZIP bytes. Original artifact is historical provenance only; future reconstruction requires no Actions download.
+
+The public/ subtree preserves 2,042 regular files at mode 100644, totaling 124,210,693 bytes; 661 distinct Git blobs totaling 38,807,628 bytes before Git compression. The top-level PUBLIC.sha256 lists every public/ path with exact SHA-256, sorted by path. No private artifact extras are included. This is a non-deploy snapshot, not a feature or performance release.
+
+Future publication must pin this exact snapshot commit, independently verify every listed path/hash and exact regular-file inventory, reject case-fold duplicates, traversal, links, extra staged paths, or collisions, and add only explicitly authorized new preview paths to a fresh staged copy. Never publish SNAPSHOT.md or PUBLIC.sha256. Existing main/live pages stay unchanged until a separately reviewed publication.

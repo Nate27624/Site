@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en" data-realm-build="66848c480d9c"><head><script>(() => {
+  'use strict';
+  // Explicit opt-in, local-only diagnostic. No network requests or coordinates.
+  const start = performance.now(), frames = [], input = [], longTasks = [], longFrames = [], visibility = [], milestones = {};
+  const supported = PerformanceObserver.supportedEntryTypes || [];
+  const observers = [];
+  let active = true, raf = 0, previous = start, panel, status, stopButton, downloadButton, report;
+  const finite = n => Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
+  const pathOnly = url => { try { const u = new URL(url, location.href); return u.origin === location.origin ? u.pathname : '(external)'; } catch { return '(unknown)'; } };
+  function observe(type, target, map) {
+    if (!supported.includes(type)) return;
+    try {
+      const o = new PerformanceObserver(list => { if (active) for (const e of list.getEntries()) if (target.length < 2000) target.push(map(e)); });
+      o.observe({type, buffered: true}); observers.push({o,target,map});
+    } catch {}
+  }
+  observe('longtask', longTasks, e => ({t:finite(e.startTime),duration:finite(e.duration)}));
+  observe('long-animation-frame', longFrames, e => ({
+    t:finite(e.startTime),duration:finite(e.duration),blocking:finite(e.blockingDuration),
+    renderStart:finite(e.renderStart),styleLayoutStart:finite(e.styleAndLayoutStart),
+    scripts:Array.from(e.scripts || []).slice(0,12).map(s=>({source:pathOnly(s.sourceURL),duration:finite(s.duration),forcedStyle:finite(s.forcedStyleAndLayoutDuration),invoker:String(s.invokerType||'')}))
+  }));
+  const onVisibility = () => visibility.push({t:finite(performance.now()),hidden:document.hidden});
+  const onInput = e => { if (active && e.isTrusted && input.length < 6000 && !panel?.contains(e.target)) input.push({t:finite(performance.now()),eventTime:finite(e.timeStamp),type:e.type}); };
+  document.addEventListener('visibilitychange',onVisibility);
+  window.addEventListener('pointermove',onInput,{passive:true,capture:true});
+  window.addEventListener('pointerdown',onInput,{passive:true,capture:true});
+  function tick(now) {
+    if (!active) return;
+    if (frames.length < 5000) frames.push([finite(now),finite(now-previous)]);
+    previous=now;
+    const s=document.getElementById('layered-stage');
+    if (s) {
+      if (s.dataset.foundation==='raw' && milestones.foundation==null) milestones.foundation=finite(now);
+      if (s.dataset.scenePainted==='true' && milestones.scenePainted==null) milestones.scenePainted=finite(now);
+      if (s.dataset.kitchenPresentation==='settled' && milestones.kitchenSettled==null) milestones.kitchenSettled=finite(now);
+      if (s.dataset.sceneV2==='native-static' && milestones.nativeStatic==null) milestones.nativeStatic=finite(now);
+    }
+    raf=requestAnimationFrame(tick);
+  }
+  raf=requestAnimationFrame(tick);
+  function summarize(rows) {
+    const v=rows.map(r=>r[1]).filter(n=>Number.isFinite(n)&&n>0).sort((a,b)=>a-b);
+    return {count:v.length,rafFps:v.length?finite(1000*v.length/v.reduce((a,b)=>a+b,0)):null,p50:v.length?v[Math.floor(.5*(v.length-1))]:null,p95:v.length?v[Math.floor(.95*(v.length-1))]:null,max:v.at(-1)??null,over34ms:v.filter(n=>n>34).length,over50ms:v.filter(n=>n>50).length};
+  }
+  function gpuInfo() {
+    try { const c=document.createElement('canvas'),g=c.getContext('webgl',{powerPreference:'default'}); if(!g) return null;
+      const ext=g.getExtension('WEBGL_debug_renderer_info'),out={renderer:ext?g.getParameter(ext.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER),vendor:ext?g.getParameter(ext.UNMASKED_VENDOR_WEBGL):g.getParameter(g.VENDOR),note:'Separate WebGL context queried after capture; not compositor proof'};
+      g.getExtension('WEBGL_lose_context')?.loseContext();return out;
+    } catch {return null;}
+  }
+  function finish() {
+    if(!active)return; active=false; cancelAnimationFrame(raf);clearTimeout(timer);
+    document.removeEventListener('visibilitychange',onVisibility);
+    window.removeEventListener('pointermove',onInput,true);window.removeEventListener('pointerdown',onInput,true);
+    for(const {o,target,map} of observers){for(const e of o.takeRecords())if(target.length<2000)target.push(map(e));o.disconnect();}
+    const end=performance.now(),s=document.getElementById('layered-stage'),nav=performance.getEntriesByType('navigation')[0];
+    const call=name=>{try{return s?.[name]?.()??null;}catch{return null;}};
+    const movementStart=input.find(e=>e.type==='pointermove'&&e.t>start+5000)?.t??null;
+    const phaseStart=milestones.scenePainted??start;
+    const resources=performance.getEntriesByType('resource').filter(e=>pathOnly(e.name)!=='(external)').map(e=>({path:pathOnly(e.name),t:finite(e.startTime),duration:finite(e.duration),transfer:e.transferSize,decoded:e.decodedBodySize})).sort((a,b)=>b.duration-a.duration).slice(0,100);
+    const surfaces=s?Array.from(s.querySelectorAll('canvas,img')).filter(e=>!e.hidden&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none'&&Number(getComputedStyle(e).opacity)>0):[];
+    report={schema:'personal-realm-local-profile-v1',build:document.documentElement.dataset.realmBuild||null,elapsedMs:finite(end-start),captureStart:finite(start),device:{userAgent:navigator.userAgent,viewport:[innerWidth,innerHeight],screen:[screen.width,screen.height],dpr:devicePixelRatio,physicalViewport:[Math.round(innerWidth*devicePixelRatio),Math.round(innerHeight*devicePixelRatio)],cores:navigator.hardwareConcurrency,memoryGB:navigator.deviceMemory??null,renderer:gpuInfo()},milestones,visibility,summary:{startup:summarize(frames.filter(r=>r[0]<=phaseStart)),idle:summarize(frames.filter(r=>r[0]>phaseStart&&r[0]<start+5000)),afterMovement:summarize(movementStart==null?[]:frames.filter(r=>r[0]>=movementStart)),movementStart,all:summarize(frames)},frames,input,longTasks,longFrames,observerTypes:supported,navigation:nav?{responseStart:finite(nav.responseStart),domContentLoaded:finite(nav.domContentLoadedEventEnd),loadEnd:finite(nav.loadEventEnd)}:null,resources,surfaceInventory:{canvases:surfaces.filter(e=>e.tagName==='CANVAS').length,images:surfaces.filter(e=>e.tagName==='IMG').length,canvasPixels:surfaces.filter(e=>e.tagName==='CANVAS').reduce((n,e)=>n+e.width*e.height,0)},state:{scene:call('sceneV2Stats'),regions:call('staticEffectCoordinatorStats'),kitchen:s?.kitchenPresentationProgress??null},limitations:'requestAnimationFrame timing, not actual compositor presentation; no DevTools/GPU trace. No coordinates, keyboard entries, page content or external uploads.'};
+    status.textContent='Done. Download the report and send it to Pip.';
+    stopButton.hidden=true;downloadButton.hidden=false;
+  }
+  function setup(){
+    panel=document.createElement('aside');panel.id='realm-local-profile';panel.setAttribute('aria-label','Local performance capture');
+    Object.assign(panel.style,{position:'fixed',top:'12px',right:'12px',zIndex:'2147483647',padding:'12px',borderRadius:'9px',background:'#17223bf2',color:'#fff',font:'14px system-ui',width:'248px',boxShadow:'0 2px 8px #0004',pointerEvents:'auto'});
+    status=document.createElement('div');status.textContent='Recording startup. Wait 5 seconds, then move around normally.';
+    stopButton=document.createElement('button');stopButton.textContent='Finish recording';stopButton.style.marginTop='8px';stopButton.addEventListener('click',finish);
+    downloadButton=document.createElement('button');downloadButton.textContent='Download report';downloadButton.hidden=true;downloadButton.style.marginTop='8px';downloadButton.addEventListener('click',()=>{
+      const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='personal-realm-profile.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+    });
+    panel.append(status,stopButton,downloadButton);document.body.append(panel);
+    setTimeout(()=>{if(active)status.textContent='Now move the character around normally. Recording ends automatically.';},Math.max(0,start+5000-performance.now()));
+  }
+  if(document.body)setup();else document.addEventListener('DOMContentLoaded',setup,{once:true});
+  const timer=setTimeout(()=>{if(panel)finish();else document.addEventListener('DOMContentLoaded',finish,{once:true});},25000);
+})();
+</script><script>globalThis.realmAssetVersions=Object.freeze({"characters/orbit/frames/curious.png":"fbf38bacd30c","characters/orbit/frames/idle-01.png":"b27bca86c5f5","characters/orbit/frames/idle-02.png":"9b01f6d2cfa0","characters/orbit/frames/idle-03.png":"14e5ce18fc66","characters/orbit/frames/idle-04.png":"1bb8285f2e59","characters/orbit/frames/joyful.png":"8e59ff5b4a32","characters/orbit/frames/talking.png":"9cc719f8bd5c","environments/house-clean-v1.png":"d48f66f5b78a","favicon.svg":"f302e088e8ab","fonts/dynapuff-OFL.txt":"ad0bc2ae83f6","fonts/dynapuff-latin.woff2":"4f9a62727b77","game-icons/globle.svg":"116c1609c236","game-icons/krillion.png":"c21c48fd31bf","game-icons/mario-heardle.svg":"dc6abd1c252f","game-icons/worldle.png":"663d497cbd6e","layered/accent-atlas.webp":"f5330f13a577","layered/blossom-branches.png":"5493fea1f01e","layered/blossom-breeze-v42.webp":"d378c86f3999","layered/blossom-motion.json":"2a14c25ce177","layered/blossom-sway-sheet.webp":"f7b72d124b63","layered/blossom-sway-smooth-v41.webp":"7f8cb9355099","layered/blossom-tree.png":"058dd04e5972","layered/coffee-table.webp":"d4789b26cce1","layered/desk-chair.webp":"2c5cb5d08033","layered/desk-monitors.webp":"37bb7fcfc6e9","layered/desk.webp":"5db3e02f9054","layered/greenhouse.webp":"0d2b708e36f8","layered/house.webp":"42bd7d43a28b","layered/kitchen-empty.svg":"d2487fcf863d","layered/kitchen-present.json":"5e2407ada0b0","layered/kitchen-present.pack":"4324d38b7061","layered/kitchen-rig-atlas.png":"4a22e75820c1","layered/kitchen-rig-owner.png":"05dcb89793df","layered/kitchen-rig.json":"c34087469613","layered/koi-pond.png":"8f7fde4def9a","layered/observatory-cutout.svg":"7eeff91c0723","layered/observatory-dome.webp":"daa22f71f800","layered/pond-startup-v1.webp":"ce3dd9003d5c","layered/portal-kitchen.svg":"863ad72b4238","layered/potted-plant.png":"c124dd3d47e8","layered/prepared-cutouts/atlas.png":"617d2b2542c6","layered/prepared-cutouts/provenance.json":"9691eb99cbf3","layered/prepared-deck/deck-extension.png":"25bf076ea51d","layered/prepared-deck/provenance.json":"b0f8799789e2","layered/prepared-furniture/coffee-table.png":"26f6b35ceb8b","layered/prepared-furniture/desk-chair.png":"2227814c0f79","layered/prepared-furniture/sofa.png":"aeb0f450798f","layered/prepared-furniture/stair-rail-left.png":"7579a2c6c031","layered/prepared-furniture/workstation.png":"39f99f280501","layered/prepared-kitchen/masonry.json":"995d5ef3eecf","layered/prepared-kitchen/masonry.png":"a0ff0605d44d","layered/prepared-waterfall/waterfall-streaks.png":"29a1936a3a91","layered/prepared-waterfall/waterfall-veil.png":"ba2155b74d87","layered/previous.webp":"6a556964eb1b","layered/rails.webp":"81d99008d95a","layered/raw.webp":"7d794309b388","layered/realm-concept.webp":"9259ddd173fd","layered/rocket.webp":"413ec4e3d457","layered/rug.webp":"b9c8dce2b83f","layered/sky.webp":"89d1d7d6e8ba","layered/sofa.webp":"a6dafd31fb64","layered/stair-rail-left.webp":"5ebcddad6a54","layered/stair-rail-right.webp":"68c12b4724a8","layered/static-body-atlas/extra-fixed.json":"c626d236ff4f","layered/static-body-atlas/extra-fixed.webp":"fe981b8a6aa5","layered/static-body-atlas/greenhouse.webp":"a62abc891096","layered/static-body-atlas/library.webp":"8a5fb5be452e","layered/static-body-atlas/study.webp":"9070670f349e","layered/static-body-atlas/terrace.webp":"832c2f0fdfc2","layered/static-body-atlas/workshop.webp":"183883fb20e3","layered/study-static-effects/base.webp":"1393db68b9fa","layered/study-static-effects/body-cabinet-globe.webp":"84212e9aa21b","layered/study-static-effects/body-desk-keys.webp":"b5898a523582","layered/study-static-effects/body-desk-lamp.webp":"b2a65acacfcf","layered/study-static-effects/body-desk-mug.webp":"1e8b8448d340","layered/study-static-effects/body-study-lamp.webp":"a57e6c48cb70","layered/study-static-effects/foreground-cabinet-drawer-0.webp":"badb67720f16","layered/study-static-effects/foreground-cabinet-drawer-1.webp":"badb67720f16","layered/study-static-effects/provenance.json":"29860534594c","layered/terrace-fence.webp":"455a8f2cf057","layered/workshop-static-effects/base.webp":"db57c695d961","layered/workshop-static-effects/body-lab-bench.webp":"3051e2fcc938","layered/workshop-static-effects/body-lab-core.webp":"fe501c830af2","layered/workshop-static-effects/body-lab-displays.webp":"fd385f793a18","layered/workshop-static-effects/body-lab-gear.webp":"4fef39b2b013","layered/workshop-static-effects/body-lab-scope.webp":"c3834653bbb4","layered/workshop-static-effects/body-lab-shelf.webp":"efb3b0809531","layered/workshop-static-effects/body-lab-tools.webp":"19aba4c3f174","layered/workshop-static-effects/body-server-rack.webp":"7ed8b932c3ab","layered/workshop-static-effects/foreground-lab-bench.webp":"6638f3f91142","layered/workshop-static-effects/foreground-lab-core.webp":"a7a66979599a","layered/workshop-static-effects/foreground-lab-displays.webp":"569b754f5ced","layered/workshop-static-effects/foreground-lab-gear.webp":"4143918efaf1","layered/workshop-static-effects/foreground-lab-ivy.webp":"4f42881346c1","layered/workshop-static-effects/foreground-lab-scope.webp":"c33ad8c5364d","layered/workshop-static-effects/foreground-lab-shelf.webp":"2520adf0ca9d","layered/workshop-static-effects/foreground-server-rack.webp":"87976e766f7f","layered/workshop-static-effects/provenance.json":"8a443d56b997","layered/workstation.webp":"3debef57bb6a","objects/authored-v1/book-stack.svg":"730bf5844134","objects/authored-v1/coffee-table.svg":"7643baebedfc","objects/authored-v1/kitchen-stool.svg":"06b822685513","objects/authored-v1/mug.svg":"4f80ae70cfe0","objects/authored-v1/potted-plant.svg":"97d7a6df42d9","objects/authored-v1/search-globe.svg":"a525616790dc","objects/authored-v1/sofa.svg":"c03850bb4c7d","objects/authored-v1/terrace-bench.svg":"907720f9191d","objects/desk-chair/clean-backing.svg":"ca1e8df32cb7","objects/desk-chair/sprite.svg":"2633b49f130f","objects/desk-chair/swivel.png":"bff189dfbcbb","objects/greenhouse-parts/fern.svg":"f97b5cbefafe","objects/greenhouse-parts/flowers.svg":"8940cd830df8","objects/greenhouse-parts/herb.svg":"133981a07677","objects/greenhouse-parts/manifest.json":"68cd82d4a9ca","objects/greenhouse-parts/succulent.svg":"430aa643b673","objects/kitchen-parts/cooktop.svg":"ad4e18a6cd03","objects/kitchen-parts/cutting-board.svg":"73dc143619f9","objects/kitchen-parts/island-backing.svg":"e3aff2cd0604","objects/kitchen-parts/island.svg":"75eeca9550b2","objects/kitchen-parts/kettle.svg":"4473f4dd5d8d","objects/kitchen-parts/manifest.json":"8a0b302a0c4e","objects/kitchen-parts/sink.svg":"36b7f2616f23","objects/kitchen-parts/stool.svg":"ca24eb113bd3","objects/lab-parts/instrument.svg":"1e90cb554f74","objects/lab-parts/manifest.json":"6eef2ef4d768","objects/lab-parts/plant.svg":"09ae69a63e4e","objects/lab-parts/reactor-core.svg":"5f6f5ac18850","objects/lab-parts/reactor-housing.svg":"8d69d4d0b911","objects/lab-parts/room-backing.svg":"87c8192c5338","objects/lab-parts/tool-tray.svg":"6491eba8eb5d","objects/lab-parts/workbench.svg":"488e6f31a308","objects/observatory-parts/bookcase.svg":"643f79db8309","objects/observatory-parts/books.svg":"4b32ab4f992b","objects/observatory-parts/lens.svg":"22c8623f7b03","objects/observatory-parts/manifest.json":"165ff7c03740","objects/observatory-parts/mount.svg":"b96ba0c15608","objects/observatory-parts/plant.svg":"4cbaaa4640e2","objects/observatory-parts/room-backing.svg":"04fee3ea720d","objects/observatory-parts/telescope.svg":"e983bd3957f3","objects/observatory-parts/tripod.svg":"c05661a111bd","objects/outdoor-parts/bench.svg":"1935798565ab","objects/outdoor-parts/crate.svg":"03a56c4747a8","objects/outdoor-parts/lantern.svg":"39c2a8c16706","objects/outdoor-parts/manifest.json":"37f8e4110b57","objects/outdoor-parts/outdoor-backing.svg":"6fcc3d659a91","objects/outdoor-parts/planter.svg":"e0b88745cf68","objects/outdoor-parts/portal-plant.svg":"45e3eaa3089d","objects/structural-v1/koi.svg":"0ed02bb5a6a4","objects/wall-parts/console-screen.svg":"6d4dde85e547","objects/wall-parts/console.svg":"53cb2ecc56ff","objects/wall-parts/lab-wall-display-a-frame.svg":"a655db23df0e","objects/wall-parts/lab-wall-display-a-screen.svg":"e0397e9de3aa","objects/wall-parts/lab-wall-display-b-frame.svg":"160e60e039e1","objects/wall-parts/lab-wall-display-b-screen.svg":"1acdc3373c42","objects/wall-parts/lab-wall-display-c-frame.svg":"ac53ccd58e44","objects/wall-parts/lab-wall-display-c-screen.svg":"46235fbf4302","objects/wall-parts/lab-wall-display-d-frame.svg":"a68423de841d","objects/wall-parts/lab-wall-display-d-screen.svg":"6071899ba05d","objects/wall-parts/manifest.json":"cf9e51586c14","objects/wall-parts/wall-backing.svg":"fd8d99ba9f01","objects/workstation-parts/desk-body.svg":"99c422a66187","objects/workstation-parts/desk-books.svg":"d7613a5eed8b","objects/workstation-parts/floor-plant.svg":"141f984045b7","objects/workstation-parts/keyboard-left.svg":"3194b37de1b7","objects/workstation-parts/keyboard-right.svg":"8994b7b1cb70","objects/workstation-parts/left-cabinet.svg":"135311ba4c5e","objects/workstation-parts/manifest.json":"99a7d6b791db","objects/workstation-parts/monitor-center.svg":"a91bb53e9dd2","objects/workstation-parts/monitor-left.svg":"b6afc28644a7","objects/workstation-parts/monitor-right.svg":"2d3f3dfe35f7","objects/workstation-parts/mouse.svg":"0b22bf5e4e39","objects/workstation-parts/mug.svg":"619587f861d5","objects/workstation-parts/notebook.svg":"7dc4c059873c","objects/workstation-parts/pen-cup.svg":"2dc8f050c1d3","objects/workstation-parts/right-cabinet.svg":"f9481eb0de2a","objects/workstation-parts/room-backing-v2.svg":"cbeeca859a61","objects/workstation-parts/side-books.svg":"f9b404d2f04d","objects/workstation-parts/side-globe.svg":"a2b4f5eceaf9","objects/workstation-parts/side-shelf.svg":"5b40d42acdcd","objects/workstation-parts/wall-lamp.svg":"24dad63c3734","objects/workstation-parts/wall-picture.svg":"c3d083523c32","objects/workstation/clean-backing.png":"114993cf72d2","objects/workstation/desk.png":"cff4428d4b91"});globalThis.realmAssetAlphaBounds=Object.freeze({"layered/blossom-branches.png":[1040,964,5,0,1010,837],"layered/greenhouse.webp":[1344,756,973,104,1271,291],"layered/observatory-dome.webp":[1344,756,518,0,991,288],"layered/prepared-cutouts/atlas.png":[512,464,0,0,468,464],"layered/prepared-furniture/desk-chair.png":[279,384,7,5,268,378],"layered/prepared-furniture/stair-rail-left.png":[190,236,0,104,150,236],"layered/prepared-kitchen/masonry.png":[628,433,3,31,628,392],"layered/rails.webp":[1344,756,0,0,1276,752],"layered/static-body-atlas/extra-fixed.webp":[512,270,0,2,428,270],"layered/static-body-atlas/greenhouse.webp":[1024,277,2,0,926,266],"layered/static-body-atlas/library.webp":[1024,224,0,0,593,191],"layered/static-body-atlas/study.webp":[1024,96,20,0,344,71],"layered/static-body-atlas/terrace.webp":[1024,222,2,21,845,188],"layered/static-body-atlas/workshop.webp":[1024,385,6,1,879,377],"layered/study-static-effects/base.webp":[963,759,60,15,962,750],"layered/study-static-effects/body-cabinet-globe.webp":[60,94,17,7,47,52],"layered/study-static-effects/body-desk-keys.webp":[60,18,5,0,59,18],"layered/study-static-effects/body-desk-lamp.webp":[74,87,34,7,41,28],"layered/study-static-effects/body-desk-mug.webp":[28,45,2,23,27,45],"layered/study-static-effects/body-study-lamp.webp":[48,56,19,3,28,17],"layered/study-static-effects/foreground-cabinet-drawer-0.webp":[192,225,63,0,145,73],"layered/study-static-effects/foreground-cabinet-drawer-1.webp":[192,225,63,0,145,73],"layered/workshop-static-effects/base.webp":[1533,660,21,60,1425,658],"layered/workshop-static-effects/body-lab-bench.webp":[162,81,2,1,158,79],"layered/workshop-static-effects/body-lab-core.webp":[81,105,1,3,79,104],"layered/workshop-static-effects/body-lab-displays.webp":[93,86,5,2,87,81],"layered/workshop-static-effects/body-lab-gear.webp":[67,91,5,11,60,85],"layered/workshop-static-effects/body-lab-shelf.webp":[62,68,1,3,59,68],"layered/workshop-static-effects/body-lab-tools.webp":[135,66,0,6,130,63],"layered/workshop-static-effects/body-server-rack.webp":[98,126,12,2,98,126],"layered/workshop-static-effects/foreground-lab-bench.webp":[495,255,25,0,415,122],"layered/workshop-static-effects/foreground-lab-core.webp":[252,324,0,183,246,324],"layered/workshop-static-effects/foreground-lab-displays.webp":[288,267,0,105,288,267],"layered/workshop-static-effects/foreground-lab-gear.webp":[210,282,0,195,105,282],"layered/workshop-static-effects/foreground-lab-scope.webp":[102,147,18,60,102,147],"layered/workshop-static-effects/foreground-lab-shelf.webp":[195,213,18,142,180,213],"layered/workshop-static-effects/foreground-server-rack.webp":[303,387,279,27,303,333],"objects/workstation/desk.png":[360,200,26,62,341,183]});</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PersonalRealm — Home</title><link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=f302e088e8ab">
+<script>
+(()=>{
+ const p=new URLSearchParams(location.search);
+ const modernKeys=new Set(['view','v','gpu','batch','canvas2d','debug','render','input','kitchen','depth',
+  'depthmask','effects','paint','perf','pond','preload','furniture','surface','prime','kitchenComposite','kitchenFilter','kitchenMasonry','kitchenPresent','kitchenRetired','measure','fallbody','shadow']);
+ if(p.get('scene')==='layered'||((location.protocol==='https:'||location.protocol==='http:')&&
+  [...p.keys()].every(k=>modernKeys.has(k))&&(!p.has('view')||p.get('view')==='full')))
+  document.documentElement.classList.add('layered-home');
+})();
+
+</script>
+<script>
+(() => {
+ const root=document.documentElement;
+ if(!root.classList.contains('layered-home'))return;
+ const mode=new URLSearchParams(location.search).get('render');
+ const windows=/^win/i.test(navigator.userAgentData?.platform||'')||/^win/i.test(navigator.platform||'');
+ const phone=matchMedia('(pointer: coarse) and (max-width: 540px)').matches;
+ // A workload-based candidate for a single device-neutral policy. This is
+ // explicitly opt-in until real-device testing confirms its thresholds.
+ // Select before first paint; do not resize/remount the scene during a visit.
+ if(mode==='adaptive'){
+  const d=Number(globalThis.devicePixelRatio),width=Number(globalThis.innerWidth),height=Number(globalThis.innerHeight);
+  const pixels=[d,width,height].every(n=>Number.isFinite(n)&&n>0)?Math.round(width*height*d*d):0;
+  const constrained=pixels>=5500000;
+  root.dataset.sceneRender=phone||constrained?'light':'detail';
+  root.dataset.sceneRenderReason=phone?'compact-touch':constrained?'physical-pixel-budget':'detail-budget';
+  root.dataset.sceneRenderPixels=String(pixels);
+  return;
+ }
+ root.dataset.sceneRender=mode==='detail'?'detail':(mode==='light'||windows||phone)?'light':'detail';
+})();
+
+</script>
+<script>
+// Very small parser-time opt-in. The ordinary homepage has no probe loop.
+(()=>{
+ if(!document.documentElement.classList.contains('layered-home')||new URLSearchParams(location.search).get('measure')!=='1')return;
+ const probe={started:performance.now(),gaps:[],long:[],finished:null,backgrounded:document.hidden,timedOut:false};
+ globalThis.realmMeasurement=probe;
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&probe.finished===null)probe.backgrounded=true});
+ try{new PerformanceObserver(list=>{
+  for(const e of list.getEntries())if(probe.long.length<20000)probe.long.push({start:e.startTime,duration:e.duration});
+ }).observe({type:'longtask',buffered:true})}catch{}
+ let last=null;
+ function tick(t){
+  if(last!==null&&t>last)probe.gaps.push(t-last);last=t;
+  const stage=document.getElementById('layered-stage');
+  const ready=stage?.dataset.scenePainted==='true';
+  if(ready||t-probe.started>120000){
+   probe.timedOut=!ready;probe.finished=performance.now();
+   const resources=performance.getEntriesByType('resource');
+   probe.startupResources={count:resources.length,transferBytes:resources.reduce((n,r)=>n+r.transferSize,0)};
+   probe.startupViewport={width:innerWidth,height:innerHeight,dpr:devicePixelRatio};
+   load();return;
+  }
+  requestAnimationFrame(tick);
+ }
+ const load=()=>import('./src/app/device-measurement.js?v=66848c480d9c');
+ requestAnimationFrame(tick);
+})();
+
+</script>
+<script>
+// Experimental parser-time preloads. The raw house already has high fetch
+// priority; don't let large secondary atlases compete ahead of that first paint.
+(()=>{
+ const params=new URLSearchParams(location.search);
+ const mode=params.get('preload');
+ if(!document.documentElement.classList.contains('layered-home')||!['art','accent'].includes(mode))return;
+ // The old inline accent stream arrived with JavaScript; preloading just
+ // that now-independent critical atlas tests its request waterfall without
+ // competing with the raw house and all the secondary PNGs.
+ const names=mode==='accent'?['layered/accent-atlas.webp']:
+   ['layered/realm-concept.webp','layered/accent-atlas.webp','layered/pond-startup-v1.webp'];
+ if(mode==='art'&&params.get('kitchen')==='owner')names.push('layered/kitchen-rig-owner.png');
+ for(const name of names){
+  const link=document.createElement('link');link.rel='preload';link.as='image';
+  const hash=globalThis.realmAssetVersions?.[name];
+  link.href='assets/'+name+(hash?'?v='+hash:'');
+  link.fetchPriority=mode==='accent'?'auto':'low';document.head.append(link);
+ }
+})();
+
+</script>
+<link rel="stylesheet" href="src/styles/site.66848c480d9c.css"><link rel="modulepreload" href="src/app/main.66848c480d9c.js"></head><body><main>
+<details id="hud"><summary aria-label="Open menu, search and accessibility controls">Menu</summary><div id="hud-panel"><header><h1><img src="assets/favicon.svg?v=f302e088e8ab" alt="" width="24" height="24">PersonalRealm</h1><form id="search-form" action="https://www.google.com/search" method="get" role="search"><label for="query" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">Search the web</label><input id="query" name="q" type="search" placeholder="Search the web" required><button type="submit">Search</button></form></header>
+<nav id="quicklinks" aria-label="Quick destinations"><a href="?scene=layered">Layered house</a><a href="?view=full&amp;scene=legacy">Original interactive house</a><a href="v2/">3D prototype</a><a href="https://chatgpt.com/">ChatGPT</a><a href="https://github.com/">GitHub</a><a href="https://mail.google.com/">Gmail</a><a href="https://calendar.google.com/">Calendar</a><a id="projects" href="https://github.com/Nate27624">Projects / GitHub</a><a href="#portfolio">Portfolio</a><a id="view-toggle" href="?view=full">Fit whole house</a><a href="?view=full&amp;stairs=independent">New staircase — live test</a><a href="?view=full&amp;stairs=independent&amp;objects=world&amp;worldDebug=1">Independent world objects</a><a href="?view=full&amp;chair=hidden">Inspect chair-free workstation</a><a href="?view=full&amp;stairs=layers">Previous stair layers</a><a href="art-lab/parallel.html?region=full&amp;compare=0&amp;rough=1&amp;roughPlant=1&amp;roughOrrery=1">New sprite preview</a></nav>
+<div class="controls"><label for="room-select">Explore:</label><select id="room-select"><option value="">Choose an object…</option></select><label for="visitor-select">Move visitor:</label><select id="visitor-select"><option value="">Choose a destination…</option></select><span id="visitor-status" role="status" aria-live="polite"></span><button id="dusty-keyboard" type="button">Talk to Dusty</button><button id="pause" type="button" aria-pressed="false">Pause motion</button></div>
+<section id="portfolio"><h2>Portfolio</h2><a href="https://github.com/Nate27624">Browse public GitHub projects</a></section>
+</div></details>
+<section id="layered-world" aria-label="Layered floating house"><div id="layered-stage" class="raw-foundation"><img id="layered-sky" alt="" data-src="assets/layered/sky.webp"><img id="layered-house" alt="Floating house architecture" fetchpriority="high" src="assets/layered/raw.webp?v=7d794309b388" data-src="assets/layered/raw.webp"><img id="layered-dome" alt="Independent observatory dome" data-src="assets/layered/observatory-dome.webp" hidden><img id="layered-greenhouse" alt="Independent greenhouse enclosure" data-src="assets/layered/greenhouse.webp" hidden><img id="layered-rails" alt="" data-src="assets/layered/rails.webp" hidden><img id="layered-kitchen" alt="Rooftop kitchen with robot chef and portal" data-src="assets/layered/portal-kitchen.svg" hidden><img id="layered-rug" alt="Lounge rug" data-src="assets/layered/rug.webp" hidden><img id="layered-sofa" alt="Lounge sofa" data-src="assets/layered/sofa.webp" hidden><img id="layered-coffee-table" alt="Coffee table" data-src="assets/layered/coffee-table.webp" hidden><img id="layered-workstation" alt="Empty wooden corner desk" data-src="assets/layered/desk.webp" hidden><img id="layered-desk-monitors" alt="Desktop monitor assembly" data-src="assets/layered/desk-monitors.webp" hidden><img id="layered-desk-chair" alt="Desk chair" data-src="assets/layered/desk-chair.webp" hidden><img id="layered-potted-plant" alt="Potted palm" data-src="assets/layered/potted-plant.png" hidden><img id="layered-blossom-tree" alt="Pink blossom tree" data-src="assets/layered/blossom-tree.png" hidden><img id="layered-koi-pond" alt="Koi pond with waterfall" data-src="assets/layered/koi-pond.png" hidden><img id="layered-stair-rail-left" alt="Lower landing railing" data-src="assets/layered/stair-rail-left.webp" hidden><img id="layered-stair-rail-right" alt="Right stair railing" data-src="assets/layered/stair-rail-right.webp" hidden><img id="layered-terrace-fence" alt="Corner terrace fence" data-src="assets/layered/terrace-fence.webp" hidden><img id="layered-rocket" alt="Rocket" data-src="assets/layered/rocket.webp" hidden></div><span hidden id="layered-status" role="status">Loading scene layers…</span><details id="layered-tools" hidden inert><summary>Scene layers</summary><label><input id="layered-sky-toggle" type="checkbox" checked> Cosmic background</label><label>Architecture <select id="layered-house-select" autocomplete="off"><option value="raw" selected>Raw architecture (new)</option><option value="house">Earlier furnished shell</option><option value="previous">Previous house</option><option value="none">Hidden</option></select></label><label><input id="layered-dome-toggle" type="checkbox"> New observatory dome</label><label><input id="layered-greenhouse-toggle" type="checkbox" checked> Greenhouse enclosure</label><label><input id="layered-kitchen-toggle" type="checkbox" checked> Kitchen and portal</label><div id="kitchen-controls" hidden style="margin:6px 0 12px 18px"><select aria-label="Kitchen sprite" style="max-width:180px"></select><label><input type="checkbox" checked> Show selected sprite</label><button type="button">Show all parts</button></div><a href="art-lab/kitchen.html" style="display:block;margin:4px 0 12px 18px;color:#a1e1d5">Kitchen sprites &amp; PNG downloads ↗</a><label><input id="layered-rug-toggle" type="checkbox" checked> Lounge rug</label><label><input id="layered-sofa-toggle" type="checkbox" checked> Lounge sofa</label><label><input id="layered-coffee-table-toggle" type="checkbox" checked> Coffee table</label><label><input id="layered-workstation-toggle" type="checkbox" checked> Desk</label><label><input id="layered-desk-monitors-toggle" type="checkbox" checked> Monitor assembly</label><label><input id="layered-desk-chair-toggle" type="checkbox" checked> Desk chair</label><label><input id="layered-potted-plant-toggle" type="checkbox" checked> Potted plant</label><label><input id="layered-blossom-tree-toggle" type="checkbox" checked> Blossom tree</label><label><input id="layered-koi-pond-toggle" type="checkbox" checked> Koi pond</label><label><input id="layered-stair-rail-left-toggle" type="checkbox" checked> Landing railing</label><label><input id="layered-stair-rail-right-toggle" type="checkbox" checked> Right stair railing</label><label><input id="layered-terrace-fence-toggle" type="checkbox" checked> Corner terrace fence</label><label><input id="layered-rocket-toggle" type="checkbox" checked> Rocket</label><label><input id="layered-rails-toggle" type="checkbox"> Railing candidate</label><label>Railing opacity <input id="layered-opacity" type="range" min="0" max="100" value="100"></label><label><input id="layered-player-toggle" type="checkbox" checked> Explorer robot</label><label><input id="layered-object-shadow-toggle" type="checkbox" checked> Object shadows</label><label><input id="layered-motion-toggle" type="checkbox" checked> Wheel and particle effects</label><label><input id="layered-tree-sway-toggle" type="checkbox" checked> Cherry blossom sway</label><label><input id="layered-monitor-motion" type="checkbox" checked> Monitor animation</label><p>Move your mouse over the house. Roll on floors, hover over space. New depth geometry is a first pass.</p><a href="?view=full&amp;scene=legacy">Original interactive house</a></details></section>
+<div id="world-view" tabindex="0" aria-label="Explore the house; scroll to pan the view"><div id="scene" aria-label="Interactive floating house"><button id="orbit" type="button" aria-label="Talk to Orbit"><img id="orbit-image" alt="" data-legacy-src="assets/characters/orbit/frames/idle-01.png"></button><button id="dusty" type="button" aria-label="Talk to Dusty" title="Dusty — cleaner prototype"><span id="dusty-body" aria-hidden="true"></span></button><span id="visitor" aria-hidden="true" title="Visitor robot"><span class="bot-trail"></span><span class="bot-shell"></span><span class="bot-face"><i></i><i></i></span><span class="bot-thruster"></span><span class="bot-hat"><span class="bot-hat-pin"></span></span></span></div></div>
+<div id="dialogue" hidden><strong id="speaker">Orbit</strong><p id="line" role="status" aria-live="polite"></p><button id="close-dialogue" type="button">Close</button></div>
+<div id="world-hint" aria-hidden="true">Move your mouse to fly · Click couch to sit · Move away to leave · Scroll to pan</div>
+<noscript><p>Interactive exploration requires JavaScript. Search and links still work.</p></noscript>
+<script>
+if(!document.documentElement.classList.contains('layered-home')){
+ for(const img of document.querySelectorAll('[data-legacy-src]'))img.src=img.dataset.legacySrc;
+ // Dynamically inserted classic scripts execute in insertion order with async off.
+ for(const src of ['art-lab/authored-lounge.js','legacy/engine/legacy-home.js?v=1']){
+  const script=document.createElement('script');script.async=false;script.src=src;document.head.append(script);
+ }
+}
+
+</script><script type="module" src="src/app/main.66848c480d9c.js"></script></main><script>
+(()=>{if(!document.documentElement.classList.contains('layered-home')||new URLSearchParams(location.search).get('debug')!=='1')return;const h=document.createElement('div');h.id='temporary-fps';h.style.cssText='position:fixed!important;left:12px!important;bottom:12px!important;display:block!important;visibility:visible!important;z-index:2147483647!important;background:#171421;color:#fff;padding:8px 12px;font:12px monospace;pointer-events:none';h.textContent='FPS: measuring…';document.documentElement.appendChild(h);// Report the slowest 1% and 0.1% as reciprocal mean frame times.
+const gaps=[];
+function frameStats(){
+ const sorted=gaps.slice().sort((a,b)=>b-a);
+ const low=f=>{const k=Math.ceil(f*sorted.length);return sorted.length<1/f?'…':(1000*k/sorted.slice(0,k).reduce((a,b)=>a+b,0)).toFixed(1)};
+ const missed=sorted.reduce((total,dt)=>total+Math.max(0,Math.round(dt*60/1000)-1),0);
+ return ' | 1% / 0.1% low: '+low(.01)+' / '+low(.001)+' | worst: '+(sorted[0]||0).toFixed(1)+' ms | missed @60: '+missed+' / '+sorted.length;
+}
+let start=0,n=0,slow=0,last=0;function tick(t){if(last&&t>last){gaps.push(t-last);if(gaps.length>1800)gaps.shift()}if(!start){start=t;last=t}if(t-last>25)slow++;last=t;n++;if(t-start>=750){const fps=Math.round((n-1)*1000/(t-start));const p=document.getElementById('layered-stage')?.playerPerformance?.();h.textContent=fps+' FPS | '+slow+' slow frames'+(p?' | render '+p.meanWorkMs.toFixed(1)+' ms | depth '+p.depthMs.toFixed(1)+' ms':' | player stats unavailable')+frameStats();h.style.color=fps>=55?'#a8efb7':fps>=30?'#ffe0a0':'#ffaaaa';start=t;n=1;slow=0}requestAnimationFrame(tick)}document.addEventListener('visibilitychange',()=>{start=0;n=0;slow=0});requestAnimationFrame(tick)})();
+
+</script><script>
+(()=>{const h=document.getElementById('temporary-fps');if(!h)return;const panel=document.createElement('div');panel.style.cssText='position:fixed;bottom:45px;left:12px;z-index:2147483647;background:#171421;color:white;padding:6px;font:12px monospace;display:flex;gap:5px';const saved=new Map(),ids=['layered-motion-toggle','layered-tree-sway-toggle','layered-monitor-motion'];let mode=0;const button=document.createElement('button');button.textContent='Profile: normal';button.onclick=()=>{mode=(mode+1)%4;for(const id of ids){const e=document.getElementById(id);if(!e)continue;if(!saved.has(id))saved.set(id,e.checked);e.checked=mode===0?saved.get(id):false;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));}document.documentElement.classList.toggle('profile-static',mode>=2);document.documentElement.classList.toggle('profile-hidden',mode===3);button.textContent=['Profile: normal','Profile: motion off','Profile: static scene','Profile: scene hidden'][mode]};panel.append(button);document.documentElement.append(panel)})();
+
+</script><script>
+(()=>{if(!document.getElementById('temporary-fps'))return;const panel=document.createElement('pre');panel.style.cssText='position:fixed;right:12px;bottom:12px;z-index:2147483647;background:#171421ed;color:white;padding:10px;font:11px monospace;pointer-events:none;max-width:45vw';document.documentElement.append(panel);let long=0;try{new PerformanceObserver(l=>{long+=l.getEntries().length}).observe({type:'longtask',buffered:true})}catch{}setInterval(()=>{if(document.hidden)return;const stage=document.getElementById('layered-stage');if(!stage)return;const a=[...stage.querySelectorAll('canvas')].filter(c=>!c.hidden),p=Object.entries(stage.roomProfile||{}).sort((a,b)=>b[1].ms-a[1].ms).slice(0,6);const k=[...stage.querySelectorAll('[data-effect-ms],[data-paint-ms]')].map(e=>(e.id||'kitchen')+' '+(e.dataset.effectMs||'')+' / '+(e.dataset.paintMs||'')+' ms');panel.textContent=['RENDER PROFILE','Canvas: '+a.length+' | '+(a.reduce((n,c)=>n+c.width*c.height,0)/1e6).toFixed(1)+' MP','Long tasks: '+long,'Budget: '+(stage.roomScheduler?.budget??0).toFixed(2)+' ms','Scheduler: '+(stage.roomScheduler?.painted??0)+'/'+(stage.roomScheduler?.due??0)+' | '+(stage.roomScheduler?.ms??0).toFixed(1)+' ms','Petal renderer: '+(stage.dataset.gpuPetals||'canvas'),'Top room draw costs:',...p.map(([id,v])=>id+' '+v.ms.toFixed(2)+' ms | '+(v.pixels/1e6).toFixed(2)+' MP'),...k].join('\n')},1000)})();
+
+</script><script>
+if(document.documentElement.classList.contains('layered-home')){
+ document.addEventListener('dragstart',event=>{
+  if(!event.composedPath().some(node=>node instanceof HTMLElement&&
+     (node.matches('input,textarea')||node.isContentEditable)))event.preventDefault();
+ },true);
+}
+
+</script>
+<script>
+document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('realm-background',document.hidden));document.documentElement.classList.toggle('realm-background',document.hidden);
+
+</script>
+</body></html>

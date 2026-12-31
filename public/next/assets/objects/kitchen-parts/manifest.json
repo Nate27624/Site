@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "backing": {
+    "asset": "island-backing.svg",
+    "rect": [
+      192,
+      338,
+      264,
+      128
+    ]
+  },
+  "objects": [
+    {
+      "id": "kitchen-counter",
+      "asset": "island.svg",
+      "rect": [
+        206,
+        350,
+        224,
+        100
+      ]
+    },
+    {
+      "id": "kitchen-sink",
+      "asset": "sink.svg",
+      "rect": [
+        224,
+        354,
+        56,
+        26
+      ],
+      "parent": "kitchen-counter"
+    },
+    {
+      "id": "kitchen-cooktop",
+      "asset": "cooktop.svg",
+      "rect": [
+        348,
+        352,
+        54,
+        30
+      ],
+      "parent": "kitchen-counter"
+    },
+    {
+      "id": "kitchen-kettle",
+      "asset": "kettle.svg",
+      "rect": [
+        368,
+        330,
+        28,
+        38
+      ],
+      "parent": "kitchen-counter"
+    },
+    {
+      "id": "kitchen-cutting-board",
+      "asset": "cutting-board.svg",
+      "rect": [
+        292,
+        365,
+        40,
+        22
+      ],
+      "parent": "kitchen-counter"
+    },
+    {
+      "id": "kitchen-stool-left",
+      "asset": "stool.svg",
+      "rect": [
+        210,
+        400,
+        42,
+        56
+      ]
+    },
+    {
+      "id": "kitchen-stool-right",
+      "asset": "stool.svg",
+      "rect": [
+        346,
+        394,
+        42,
+        56
+      ]
+    }
+  ]
+}

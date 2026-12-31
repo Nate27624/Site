@@ -1,0 +1,92 @@
+// User-activated guitar audio and persistent TV controls. The pointer merely
+// dispatches actions to this room controller; audio and storage live here.
+export function createLoungeMediaControls({stage,lookup,focusTarget}) {
+ const $=lookup;
+// Audio is created only within the player's first speaker click/tap.
+const riffNotes=[
+ [0,43,.65],[.15,55,.38],[.30,59,.48],[.47,62,.46],[.65,66,.58],[.92,62,.39],
+ [1.10,48,.63],[1.23,55,.39],[1.39,60,.49],[1.57,64,.48],[1.74,67,.63],[2.02,64,.39],
+ [2.23,50,.55],[2.38,57,.43],[2.53,62,.51],[2.73,66,.54],
+ [3,43,.58],[3.04,55,.52],[3.08,59,.40],[3.12,62,.36],[3.16,67,.43]
+];
+const leftSpeaker=[207,409,237,453],rightSpeaker=[293,394,312,437],tvBox=[227,381,293,440];
+const cabinetVisible=()=>!stage.classList.contains('layout-editing')&&!$('layered-media-console')?.hidden;
+let riffContext,activeRiff=null;
+const strings=new Map();
+function guitarString(ctx,midi){
+ if(strings.has(midi))return strings.get(midi);
+ const rate=ctx.sampleRate,hz=440*2**((midi-69)/12),delay=rate/hz-.5;
+ const length=Math.ceil(delay)+2,wire=new Float32Array(length);
+ let seed=midi*9689,prev=0;
+ for(let i=0;i<length;i++){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  prev=.56*prev+.44*(seed/2147483648-1);
+  wire[i]=prev;
+ }
+ const channel=ctx.createBuffer(1,Math.round(rate*(midi<53?1.64:1.48)),rate),data=channel.getChannelData(0);
+ let body=0,prior=0;
+ for(let i=0;i<data.length;i++){
+  const head=i%length,read=(head+length-delay)%length,k=Math.floor(read),f=read-k;
+  const vibration=wire[k]*(1-f)+wire[(k+1)%length]*f;
+  wire[head]=(.57*vibration+.43*prior)*(midi<53?.996:.994);prior=vibration;
+  body=.965*body+.035*vibration;
+  const attack=Math.min(1,i/(rate*.003)),tail=Math.min(1,(data.length-i)/(rate*.14));
+  data[i]=(vibration*.72+body*.32)*attack*tail;
+ }
+ strings.set(midi,channel);return channel;
+}
+function endRiff(run,cancel=false){
+ if(activeRiff!==run)return;
+ activeRiff=null;delete stage.dataset.loungeRiff;
+ if(cancel)for(const source of run.notes)source.stop();
+}
+function playGuitarRiff(){
+ if(activeRiff||!cabinetVisible())return;
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)return;
+ try{riffContext??=new AC()}catch{return}
+ const ctx=riffContext,run={notes:[]};
+ activeRiff=run;
+ ctx.resume().then(()=>{
+  if(activeRiff!==run||document.hidden){endRiff(run);return}
+  const volume=ctx.createGain(),warmth=ctx.createBiquadFilter();
+  volume.gain.value=.34;
+  warmth.type='lowpass';warmth.frequency.value=3950;warmth.Q.value=.3;
+  warmth.connect(volume);volume.connect(ctx.destination);
+  const start=ctx.currentTime+.018;
+  stage.dataset.loungeRiff='playing';
+  for(const [i,[at,midi,velocity]] of riffNotes.entries()){
+   const note=ctx.createBufferSource(),touch=ctx.createGain();
+   note.buffer=guitarString(ctx,midi);touch.gain.value=velocity;
+   note.connect(touch);touch.connect(warmth);run.notes.push(note);
+   note.onended=()=>{
+    note.disconnect();touch.disconnect();
+    if(i===riffNotes.length-1){
+     warmth.disconnect();volume.disconnect();endRiff(run);
+    }
+   };
+   note.start(start+at);
+  }
+ }).catch(()=>endRiff(run,true));
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&activeRiff)endRiff(activeRiff,true)});
+const tvPowerKey='personalRealm.loungeTvPower';
+const tvControl=focusTarget('Toggle TV power',tvBox,()=>{if(cabinetVisible())toggleLoungeTv()});
+let tvInitiallyOn=true;
+try{tvInitiallyOn=localStorage.getItem(tvPowerKey)!=='off'}catch{}
+setLoungeTv(tvInitiallyOn);
+focusTarget('Play guitar riff on left speaker',leftSpeaker,playGuitarRiff);
+focusTarget('Play guitar riff on right speaker',rightSpeaker,playGuitarRiff);
+function toggleLoungeTv(){
+ const on=stage.dataset.loungeTv==='off';
+ setLoungeTv(on);
+ // Waking the TV for the Wii does not change the player's saved choice.
+ try{localStorage.setItem(tvPowerKey,on?'on':'off')}catch{}
+}
+function setLoungeTv(on){
+ stage.dataset.loungeTv=on?'on':'off';
+ tvControl.setAttribute('aria-pressed',String(on));
+ stage.dispatchEvent(new Event('lounge-tv-change'));
+}
+ return {leftSpeaker,rightSpeaker,tvBox,cabinetVisible,playGuitarRiff,toggleLoungeTv,setLoungeTv};
+}

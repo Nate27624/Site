@@ -1,0 +1,9 @@
+#layered-water-flow{overflow:hidden;isolation:isolate}
+#layered-water-flow span{display:block;position:absolute;inset:0 0 auto;height:calc(100% + var(--fall-step));
+ background-repeat:repeat-y;background-size:100% var(--fall-step);will-change:transform;
+ animation:realm-water-fall var(--fall-time) linear infinite}
+#layered-water-flow .waterfall-veils{--fall-step:var(--fall-veil-step);--fall-time:2.84s;opacity:.72}
+#layered-water-flow .waterfall-streaks{--fall-step:var(--fall-streak-step);--fall-time:1.64s;animation-delay:-.546s;opacity:.86}
+#layered-water-flow[data-motion="paused"] span,html.realm-background #layered-water-flow span{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){#layered-water-flow span{animation-play-state:paused!important}}
+@keyframes realm-water-fall{from{transform:translate3d(0,calc(-1 * var(--fall-step)),0)}to{transform:translate3d(0,0,0)}}

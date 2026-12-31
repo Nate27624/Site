@@ -1,0 +1,128 @@
+{
+  "sources": {
+    "src/engine/render/prepared-cutout-art.js": "6309c0b7bb2dea53ce0a30d3de84f4e3d9b4b49e455ceb02cfc2aa2d74194a6c",
+    "assets/layered/realm-concept.webp": "9259ddd173fd6cd80aa5cbba6a811a7193b599c8fcd78f0a0afd493540cbdbc8",
+    "assets/layered/accent-atlas.webp": "f5330f13a577c13fe7fc22ce17226c49d07456efd6320d8b47291fc850a8bfa6",
+    "assets/layered/prepared-furniture/stair-rail-left.png": "7579a2c6c03128c63b79a637111c24e4e78320100eb5082839fa6d331ec85bd9",
+    "assets/layered/stair-rail-right.webp": "68c12b4724a8fcbed8b52bf58d90b9a4c803fc68b8f96cdf045cb1bfb8fb536f"
+  },
+  "asset": {
+    "name": "atlas.png",
+    "nativeEncodedBytes": 359765,
+    "encodedBytes": 315635,
+    "rgbaSha256": "545cfa52176313133d5bee0164f031f8d442c38cd7ea6dc113d4671721b9ce63",
+    "sha256": "617d2b2542c69d9dfb620c84b8a190eaf9ba1543b3c1be849df50b6e4bb5f7b4",
+    "size": [
+      512,
+      464
+    ],
+    "tiles": {
+      "chart": {
+        "box": [
+          352,
+          0,
+          114,
+          54
+        ],
+        "sources": [
+          "layered/realm-concept.webp"
+        ],
+        "differentChannels": 0,
+        "maxDelta": 0
+      },
+      "canopy": {
+        "box": [
+          0,
+          0,
+          350,
+          240
+        ],
+        "sources": [
+          "layered/realm-concept.webp"
+        ],
+        "differentChannels": 0,
+        "maxDelta": 0
+      },
+      "garden-trail": {
+        "box": [
+          352,
+          56,
+          124,
+          91
+        ],
+        "sources": [
+          "layered/accent-atlas.webp"
+        ],
+        "differentChannels": 0,
+        "maxDelta": 0
+      },
+      "garden-middle": {
+        "box": [
+          352,
+          149,
+          101,
+          71
+        ],
+        "sources": [
+          "layered/realm-concept.webp"
+        ],
+        "differentChannels": 0,
+        "maxDelta": 0
+      },
+      "garden-corner": {
+        "box": [
+          352,
+          222,
+          68,
+          90
+        ],
+        "sources": [
+          "layered/realm-concept.webp"
+        ],
+        "differentChannels": 0,
+        "maxDelta": 0
+      },
+      "media-console": {
+        "box": [
+          0,
+          242,
+          181,
+          171
+        ],
+        "sources": [
+          "layered/accent-atlas.webp"
+        ],
+        "differentChannels": 0,
+        "maxDelta": 0
+      },
+      "rail-strip": {
+        "box": [
+          183,
+          242,
+          46,
+          8
+        ],
+        "sources": [
+          "layered/prepared-furniture/stair-rail-left.png",
+          "layered/stair-rail-right.webp"
+        ],
+        "differentChannels": 0,
+        "maxDelta": 0
+      },
+      "rail-posts": {
+        "box": [
+          183,
+          252,
+          150,
+          211
+        ],
+        "sources": [
+          "layered/prepared-furniture/stair-rail-left.png",
+          "layered/stair-rail-right.webp"
+        ],
+        "differentChannels": 0,
+        "maxDelta": 0
+      }
+    }
+  }
+}

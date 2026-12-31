@@ -1,0 +1,264 @@
+@font-face{font-family:DynaPuff;src:url(../../assets/fonts/dynapuff-latin.woff2) format("woff2");font-style:normal;font-weight:400 700;font-display:swap}
+:root{color-scheme:dark;--ink:#f4e8d5;--panel:#1c263d;--muted:#c1c9d9;--accent:#8ed7d6}*{box-sizing:border-box}body{margin:0;background:#11192e;color:var(--ink);font:15px/1.5 system-ui,sans-serif}main{max-width:1500px;margin:auto;padding:18px}header{display:flex;align-items:center;gap:16px;flex-wrap:wrap}h1{font-size:22px;margin:0}p{margin:6px 0;color:var(--muted)}a{color:var(--accent)}button,input,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid #65758c;border-radius:7px;padding:9px 12px}button,select{cursor:pointer}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #a5ebec;outline-offset:3px}form{display:flex;flex:1;min-width:240px;gap:6px}input{min-width:0;flex:1}nav{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:12px 0}nav a{white-space:nowrap}#scene{position:relative;aspect-ratio:1670/941;width:100%;background:url('../../assets/environments/house-clean-v1.png') center/100% 100% no-repeat;border-radius:12px;overflow:hidden;isolation:isolate}.hotspot{position:absolute;transform:translate(-50%,-50%);z-index:2;width:30px;height:30px;min-width:0;padding:0;border:1px solid #e7d9c8b0;border-radius:50%;background:#17253ebd;color:#fff;line-height:1;font-size:19px;opacity:.7}.hotspot:hover,.hotspot:focus-visible{opacity:1;background:#24596b}#orbit{position:absolute;transform:translate(-50%,-72%);z-index:3;width:6.5%;min-width:36px;aspect-ratio:1;background:none;border:0;padding:0}#dusty{position:absolute;transform:translate(-50%,-85%);z-index:3;width:4%;min-width:30px;aspect-ratio:1;border:0;background:none;padding:0;color:#182334}#dusty-body{position:absolute;inset:22% 4% 8%;border:2px solid #29394a;border-radius:48%;background:#e7caa2;box-shadow:inset 0 -5px #aa805a,0 3px 0 #15233688;display:grid;place-items:center;font:bold 12px monospace}#dusty-body::before{content:"";position:absolute;top:12%;left:28%;width:44%;height:30%;border-radius:8px;background:#23394b;box-shadow:inset 0 0 0 2px #78cfce}#dusty[data-phase="clean"] #dusty-body{box-shadow:inset 0 -5px #aa805a,0 0 6px #8ed7d6}#dusty[data-react="true"] #dusty-body::before{background:#8ed7d6}#dusty-keyboard{padding:7px 10px}#orbit-image{display:block;width:100%;height:100%;object-fit:contain}#visitor{position:absolute;transform:translate(-50%,-90%);z-index:4;width:26px;height:34px;pointer-events:none;text-align:center}#visitor::before{content:"";display:block;width:16px;height:16px;margin:auto;border:2px solid #29394a;background:#e7caa2;border-radius:5px}#visitor::after{content:"";display:block;width:20px;height:13px;margin:auto;border:2px solid #29394a;background:#78cfce;border-radius:5px;box-shadow:0 3px 0 #15233688}#visitor-status{font-size:13px;color:var(--muted)}#dialogue{margin:12px 0;padding:14px 18px;border:1px solid #8e9db5;border-radius:10px;background:var(--panel);display:flex;gap:12px;align-items:center}#dialogue[hidden]{display:none}#line{flex:1;color:var(--ink)}.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}.note{font-size:13px}section{margin:20px 0}footer{font-size:12px;color:var(--muted)}@media(max-width:600px){main{padding:10px}.hotspot{display:none}#orbit{min-width:28px}nav{gap:10px}h1{font-size:19px}}
+/* Immersive viewport: coordinates stay attached to the original aspect ratio. */
+html,body{width:100%;height:100%;overflow:hidden}main{position:fixed;inset:0;max-width:none;padding:0;margin:0}
+#world-view{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;background:#11192e}
+#scene{width:max(100%,calc(100dvh * 1670 / 941));height:auto;aspect-ratio:1670/941;border-radius:0;cursor:crosshair;flex:none}
+.hotspot{display:block!important;min-width:0;min-height:0;border:0;border-radius:10px;background:transparent;opacity:1;font-size:0;cursor:pointer;touch-action:manipulation}
+.hotspot:hover,.hotspot:focus-visible{background:#c8ffff12;box-shadow:0 0 0 1px #c8ffff88 inset}
+#orbit,#dusty{cursor:pointer}#orbit:hover,#dusty:hover{filter:drop-shadow(0 0 5px #8ed7d6)}
+#hud{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;z-index:10;width:min(360px,calc(100% - 24px));pointer-events:none}
+#hud>summary{pointer-events:auto;cursor:pointer;list-style:none;width:max-content;margin-left:auto;background:#172338dc;border:1px solid #77859c;border-radius:9px;padding:8px 13px;color:var(--ink);box-shadow:0 3px 12px #0005}
+#hud>summary::-webkit-details-marker{display:none}#hud>summary:focus-visible{outline:3px solid var(--accent)}
+#hud-panel{pointer-events:auto;margin-top:8px;padding:12px;background:#172338f2;border:1px solid #77859c;border-radius:12px;max-height:calc(100dvh - 70px);overflow:auto;box-shadow:0 8px 30px #0006}
+#hud header{display:block}#hud h1{display:flex;align-items:center;gap:8px;font-size:18px;margin-bottom:9px}#hud h1 img{display:block;width:24px;height:24px}#hud form{min-width:0}#hud nav{gap:10px}#hud .controls{display:grid;grid-template-columns:1fr;gap:6px}#hud .controls select{width:100%}#hud section{margin:10px 0}#hud section h2{font-size:16px;margin:0}
+#dialogue{position:absolute;z-index:9;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(700px,calc(100% - 32px));margin:0;background:#172338ee;border:2px solid #a4b9ca;box-shadow:0 6px 30px #0008;align-items:center}
+#speaker{color:#8ed7d6}#line{margin:0}
+#world-hint{position:absolute;bottom:10px;left:12px;z-index:5;pointer-events:none;font-size:12px;color:#f4e8d5;background:#11192e9c;padding:4px 8px;border-radius:6px}
+@media(max-width:600px){#orbit{min-width:28px}#world-hint{max-width:65%;font-size:11px}#dialogue{flex-wrap:wrap}#line{min-width:60%}}
+/* Visitor: compact original CSS robot; final sprite art remains a separate milestone. */
+#visitor{width:clamp(20px,3.1%,44px);height:auto;aspect-ratio:1;transform:translate(-50%,-78%);z-index:4;filter:drop-shadow(0 3px 1px #11192e99)}
+#visitor::before,#visitor::after{content:none}
+:is(#visitor,:is(#cursor-bot,#layered-player)) .bot-shell{position:absolute;inset:15% 8% 12%;background:#d4e5da;border:2px solid #243947;border-radius:28% 28% 38% 38%;box-shadow:inset 0 -5px #8ca7ad,0 2px #233747}
+:is(#visitor,:is(#cursor-bot,#layered-player)) .bot-face{position:absolute;inset:25% 19% 36%;background:#16283c;border:2px solid #50778a;border-radius:25%;display:flex;align-items:center;justify-content:space-evenly}
+:is(#visitor,:is(#cursor-bot,#layered-player)) .bot-face i{width:16%;height:44%;background:#b5f7ef;box-shadow:0 0 3px #8ed7d6}
+:is(#visitor,:is(#cursor-bot,#layered-player)) .bot-thruster{position:absolute;left:35%;right:35%;bottom:5%;height:15%;background:#75dfdf;border:1px solid #254b61;border-radius:30%;box-shadow:0 0 5px #8ed7d6}
+:is(#visitor,:is(#cursor-bot,#layered-player)) .bot-trail{position:absolute;left:50%;top:50%;width:125%;height:25%;transform-origin:0 50%;opacity:0;border-radius:100%;background:linear-gradient(90deg,#bbfff2d9,#63b6e900);pointer-events:none}
+:is(#visitor,:is(#cursor-bot,#layered-player))[data-dashing="true"] .bot-trail{opacity:.85;transform:rotate(var(--trail-angle,180deg));animation:dashPulse .18s steps(2,end) infinite}
+:is(#visitor,:is(#cursor-bot,#layered-player))[data-dashing="true"] .bot-shell{filter:brightness(1.18)}
+:is(#visitor,:is(#cursor-bot,#layered-player))[data-dashing="true"] .bot-thruster{box-shadow:0 0 10px 3px #a8fff2}
+@keyframes dashPulse{from{scale:1 1}to{scale:.72 .65}}
+@media(prefers-reduced-motion:reduce){:is(#visitor,:is(#cursor-bot,#layered-player)) .bot-trail{animation:none!important;opacity:0!important}}
+/* The pointer is the player. Its exact click point is the tiny leading glint. */
+:is(#cursor-bot,#layered-player){position:fixed;left:0;top:0;width:40px;height:40px;z-index:30;pointer-events:none;transform:translate(3px,3px);filter:drop-shadow(0 2px 2px #11192eaa)}
+:is(#cursor-bot,#layered-player)[hidden]{display:none!important}
+:is(#cursor-bot,#layered-player)::before{content:"";position:absolute;left:-5px;top:-5px;width:4px;height:4px;background:#f8f4d9;box-shadow:0 0 0 1px #203044,0 0 4px #b5f7ef;border-radius:1px;z-index:3}
+main[data-input="mouse"] #visitor{visibility:hidden}
+#scene.cursor-active,#scene.cursor-active *{cursor:none!important}
+:is(#visitor,:is(#cursor-bot,#layered-player)) .bot-hat{position:absolute;z-index:2;left:8%;top:-2%;width:82%;height:32%;transform:rotate(-9deg);transform-origin:50% 90%;pointer-events:none}
+.bot-hat::before{content:"";position:absolute;left:12%;top:0;width:64%;height:86%;background:#9a7950;border:2px solid #322d31;border-radius:35% 45% 15% 15%;box-shadow:inset 0 -3px #594836,inset 0 -5px #78c9c3}
+.bot-hat::after{content:"";position:absolute;left:4%;bottom:0;width:94%;height:30%;background:#bb9562;border:2px solid #322d31;border-radius:25% 8% 40% 22%;box-shadow:inset 0 -1px #765a40}
+.bot-hat-pin{position:absolute;right:24%;top:28%;width:12%;height:32%;background:#e9c97f;z-index:3;box-shadow:0 0 0 1px #51402e}
+:is(#cursor-bot,#layered-player)[data-dashing="true"] .bot-hat,#visitor[data-dashing="true"] .bot-hat{transform:rotate(-19deg)}
+:is(#cursor-bot,#layered-player)[data-hover="true"] .bot-face i{background:#fff5ad;box-shadow:0 0 4px #f4d88c}
+:is(#cursor-bot,#layered-player)[data-pressed="true"] .bot-shell{filter:brightness(1.35)}
+:is(#cursor-bot,#layered-player)[data-animate="true"]:not([data-dashing="true"]) .bot-hat{animation:hatBob 2.6s ease-in-out infinite}
+:is(#cursor-bot,#layered-player)[data-animate="true"]:not([data-dashing="true"]) .bot-face i{animation:botBlink 5s steps(1,end) infinite}
+@keyframes hatBob{0%,100%{translate:0 0}50%{translate:0 -1px}}
+@keyframes botBlink{0%,94%,100%{scale:1 1}96%,98%{scale:1 .2}}
+@media(prefers-reduced-motion:reduce){:is(#cursor-bot,#layered-player) *,#visitor .bot-hat{animation:none!important}}
+/* Native source-pixel patches sit on the environment beneath actors. */
+.object-fx{position:absolute;inset:0;pointer-events:none;z-index:1}
+.object-fx canvas,.ambient-fx canvas{position:absolute;image-rendering:pixelated;pointer-events:none}
+.ambient-fx{position:absolute;inset:0;z-index:1;pointer-events:none}
+.ambient-fx[hidden],.ambient-fx canvas[hidden]{display:none!important}
+:is(#visitor,:is(#cursor-bot,#layered-player)) .bot-trail{width:55%;height:10%;border-radius:0;background:repeating-linear-gradient(90deg,#9dd9cf88 0 3px,transparent 3px 6px)}
+:is(#visitor,:is(#cursor-bot,#layered-player))[data-dashing="true"] .bot-trail{opacity:.55;animation:none}
+:is(#visitor,:is(#cursor-bot,#layered-player))[data-dashing="true"] .bot-hat{transform:rotate(-10deg)}
+:is(#visitor,:is(#cursor-bot,#layered-player))[data-dashing="true"] .bot-thruster{box-shadow:0 0 3px #a8fff2}
+:is(#cursor-bot,#layered-player)[data-animate="true"] .bot-hat{animation:none!important}
+:is(#cursor-bot,#layered-player)[data-pressed="true"] .bot-shell{filter:brightness(1.08)}
+/* Each actor is composited independently: occluders cut holes in the actor, never repaint other actors. */
+.actor-layer{position:absolute;inset:0;pointer-events:none;mask-size:100% 100%;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
+.actor-layer>#orbit,.actor-layer>#dusty{pointer-events:auto}
+#orbit{width:4.2%;min-width:25px;transform:translate(-50%,-86%)}
+#dusty{width:2.7%;min-width:20px;transform:translate(-50%,-92%)}
+#visitor{width:clamp(20px,2.5%,38px)}
+.geometry-debug{position:absolute;inset:0;width:100%;height:100%;z-index:10000;pointer-events:none}
+:is(#cursor-bot,#layered-player){position:absolute;width:40px;height:40px;z-index:auto;transform:translate(-50%,-90%)}
+:is(#cursor-bot,#layered-player)::before{content:none}
+#cursor-glint{position:fixed;z-index:30;pointer-events:none;width:4px;height:4px;transform:translate(-2px,-2px);background:#f8f4d9;box-shadow:0 0 0 1px #203044,0 0 4px #b5f7ef;border-radius:1px}
+#cursor-glint[hidden]{display:none}
+.actor-layer{mask-mode:alpha}
+/* A single intact sprite, never a cut-out plus a duplicate. Phasing reveals the
+   scenery through the entire robot rather than punching opaque holes into it. */
+:is(#cursor-bot,#layered-player){transition:opacity 65ms ease-out;filter:none;will-change:transform,opacity;transform:translate3d(-50%,-90%,0)}
+:is(#cursor-bot,#layered-player):not([data-phasing="true"]){opacity:1;transition:none!important}
+:is(#cursor-bot,#layered-player)[data-phasing="true"]{opacity:.52}
+:is(#cursor-bot,#layered-player)[data-world-furniture-fade]:not([data-world-furniture-fade="clear"]){opacity:.18!important;transition:opacity 85ms ease-in-out!important}
+:is(#cursor-bot,#layered-player)[data-world-furniture-fade="clear"]{transition:opacity 125ms ease-out!important}
+/* Physical staircase crossings are distinct from furniture phasing. */
+:is(#cursor-bot,#layered-player)[data-stair-fade="active"],:is(#cursor-bot,#layered-player)[data-world-rail-fade="active"]{opacity:.12!important;transition:opacity 85ms ease-in-out!important}
+:is(#cursor-bot,#layered-player)[data-stair-fade="clear"],:is(#cursor-bot,#layered-player)[data-world-rail-fade="clear"]{transition:opacity 125ms ease-out!important}
+@media(prefers-reduced-motion:reduce){:is(#cursor-bot,#layered-player)[data-stair-fade],:is(#cursor-bot,#layered-player)[data-world-rail-fade],:is(#cursor-bot,#layered-player)[data-world-furniture-fade]{transition:none!important}}
+:is(#cursor-bot,#layered-player)[data-phasing="true"] .bot-trail{opacity:0!important}
+#cursor-shadow-layer{position:absolute;inset:0;z-index:1;pointer-events:none;mask-size:100% 100%;mask-repeat:no-repeat;mask-mode:alpha;-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
+#cursor-shadow{position:absolute;pointer-events:none;width:20px;height:7px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(30,25,35,.64) 0%,rgba(35,29,39,.52) 26%,rgba(41,33,43,.25) 55%,rgba(41,33,43,0) 80%);transform:translate(-50%,-50%);transition:none!important;animation:none!important;z-index:0}
+#cursor-shadow[hidden]{display:none}
+#receiver-debug{position:absolute;inset:0;z-index:9998;background:#56d9ce44;pointer-events:none;mask-size:100% 100%;mask-repeat:no-repeat;mask-mode:alpha}
+#receiver-ray{position:absolute;width:1px;background:#ffe29a;z-index:9999;pointer-events:none}
+#receiver-label{position:fixed;bottom:38px;left:12px;padding:6px 9px;background:#11192eee;color:#d5f6ef;z-index:50;font:12px monospace;pointer-events:none}
+:is(#cursor-bot,#layered-player)[data-flight="hover"] .bot-thruster{height:19%;background:#a2e3da;box-shadow:0 0 5px #84c9c4}
+:is(#cursor-bot,#layered-player)[data-mode="hover"]{transform:translate3d(-50%,-90%,0)}
+/* Cartoon wheel poses: deliberately readable silhouettes at 40px sprite scale.
+   Persistent nodes and local transforms preserve the cursor and clip anchor. */
+:is(#cursor-bot,#layered-player) .bot-wheel{position:absolute;bottom:0;width:31%;height:34%;z-index:1;pointer-events:none;opacity:0;transform:translateY(-9px) scale(.55,.15);transform-origin:50% 20%;transition:transform 170ms cubic-bezier(.25,.8,.25,1),opacity 100ms linear}
+/* Project a rotating axle into the scene's three-quarter view. Wheel
+   centers move in both axes, with the near wheel in front of the chassis. */
+:is(#cursor-bot,#layered-player) .bot-wheel-left{left:calc(34.5% + var(--axle-x,11px));bottom:calc(0px - var(--axle-y,0px));z-index:var(--left-wheel-z,1)}
+:is(#cursor-bot,#layered-player) .bot-wheel-right{left:calc(34.5% - var(--axle-x,11px));bottom:calc(0px + var(--axle-y,0px));z-index:var(--right-wheel-z,1)}
+:is(#cursor-bot,#layered-player) .bot-shell{z-index:1;box-shadow:inset var(--shell-shade,0px) -5px #8ca7ad,0 2px #233747}
+:is(#cursor-bot,#layered-player) .bot-face{z-index:2;left:calc(50% + var(--face-x,0px));right:auto;width:62%;transform:translateX(-50%) scaleX(var(--face-width,1));transform-origin:50% 50%;opacity:var(--face-visible,1)}
+:is(#cursor-bot,#layered-player) .bot-back{position:absolute;inset:30% 30% 34%;z-index:2;background:#91aca8;border:2px solid #506d77;border-radius:25%;opacity:var(--back-visible,0);transform:translateX(var(--back-x,0px)) scaleX(var(--face-width,1));pointer-events:none}
+:is(#cursor-bot,#layered-player) .bot-back::before{content:"";position:absolute;left:22%;right:22%;top:30%;height:35%;background:repeating-linear-gradient(90deg,#385260 0 1px,transparent 1px 3px)}
+:is(#cursor-bot,#layered-player) .bot-hat{left:calc(8% + var(--hat-x,0px));transform:rotate(var(--hat-angle,-9deg))!important}
+:is(#cursor-bot,#layered-player) .bot-hat-pin{right:calc(24% - var(--hat-pin-x,0px));opacity:var(--face-visible,1)}
+:is(#cursor-bot,#layered-player) .bot-thruster{left:calc(35% + var(--jet-x,0px));right:calc(35% - var(--jet-x,0px));z-index:1}
+:is(#cursor-bot,#layered-player) .bot-wheel::before{content:"";position:absolute;inset:-3px 30% 38%;background:#91aca8;border:1px solid #253945;border-radius:2px}
+:is(#cursor-bot,#layered-player) .bot-tire{position:absolute;inset:10% 0 0;border:2px solid #253443;border-radius:42%;background:#526571;box-shadow:inset 0 -3px #293846,inset 1px 2px #93a8aa;transform:skewY(var(--wheel-slant,0deg)) scale(calc(var(--tire-wide,1) * var(--wheel-perspective,1)),var(--tire-tall,1));transform-origin:50% 95%}
+:is(#cursor-bot,#layered-player) .bot-hub{position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;border:1px solid #273b47;background:#d4e5da;transform:rotate(var(--wheel-pose,0deg))}
+:is(#cursor-bot,#layered-player) .bot-hub::before,:is(#cursor-bot,#layered-player) .bot-hub::after{content:"";position:absolute;background:#4a626d;left:2px;top:0;width:1px;height:5px}
+:is(#cursor-bot,#layered-player) .bot-hub::after{transform:rotate(90deg)}
+:is(#cursor-bot,#layered-player) .bot-tire::after{content:"";position:absolute;inset:1px 0;border-radius:25%;background:repeating-linear-gradient(0deg,#a5b7b4 0 1px,#293846 1px 3px);background-position:0 var(--tread-y,0px);opacity:var(--tread-visible,0)}
+:is(#cursor-bot,#layered-player) .bot-hub{opacity:var(--hub-visible,1)}
+:is(#cursor-bot,#layered-player) .bot-wheel{--near-scale:1}
+:is(#cursor-bot,#layered-player) .bot-wheel-left{--near-scale:var(--left-wheel-scale,1)}
+:is(#cursor-bot,#layered-player) .bot-wheel-right{--near-scale:var(--right-wheel-scale,1)}
+:is(#cursor-bot,#layered-player) .bot-tire{scale:var(--near-scale,1)}
+:is(#cursor-bot,#layered-player)[data-dir="n"] .bot-tire,:is(#cursor-bot,#layered-player)[data-dir="s"] .bot-tire{border-radius:28%;box-shadow:inset 0 -2px #293846}
+:is(#cursor-bot,#layered-player)[data-dir="n"] .bot-wheel-left,:is(#cursor-bot,#layered-player)[data-dir="n"] .bot-wheel-right,:is(#cursor-bot,#layered-player)[data-dir="s"] .bot-wheel-left,:is(#cursor-bot,#layered-player)[data-dir="s"] .bot-wheel-right{z-index:2}
+:is(#cursor-bot,#layered-player)[data-drive="roll"] .bot-wheel{opacity:1;transform:translateY(3px) scale(1)}
+:is(#cursor-bot,#layered-player)[data-drive="roll"][data-drive-anim="land"] .bot-wheel{animation:cartoonWheelLand 300ms both}
+:is(#cursor-bot,#layered-player)[data-drive="flight"][data-drive-anim="launch"] .bot-wheel{animation:cartoonWheelLaunch 210ms both}
+@keyframes cartoonWheelLand{0%{opacity:0;transform:translateY(-9px) scale(.6,.15)}35%{opacity:1;transform:translateY(4px) scale(.88,1.25)}58%{opacity:1;transform:translateY(3px) scale(1.22,.72)}79%{opacity:1;transform:translateY(3px) scale(.95,1.08)}100%{opacity:1;transform:translateY(3px) scale(1)}}
+@keyframes cartoonWheelLaunch{0%{opacity:1;transform:translateY(3px) scale(1)}25%{opacity:1;transform:translateY(3px) scale(1.18,.72)}55%{opacity:1;transform:translateY(-1px) scale(.78,1.2)}100%{opacity:0;transform:translateY(-9px) scale(.55,.15)}}
+:is(#cursor-bot,#layered-player) .bot-thruster{transition:opacity 140ms linear,transform 180ms ease-out;transform-origin:50% 0}
+:is(#cursor-bot,#layered-player)[data-drive="roll"] .bot-thruster{opacity:0;transform:scaleY(.15)}
+:is(#cursor-bot,#layered-player)[data-drive="roll"] .bot-trail{opacity:0!important}
+:is(#cursor-bot,#layered-player)[data-drive="roll"] .bot-shell,:is(#cursor-bot,#layered-player)[data-drive="roll"] .bot-face,:is(#cursor-bot,#layered-player)[data-drive="roll"] .bot-hat,:is(#cursor-bot,#layered-player)[data-drive="roll"] .bot-back{translate:0 var(--wheel-suspension,0px)}
+:is(#cursor-bot,#layered-player)[data-drive-anim="land"] .bot-shell,:is(#cursor-bot,#layered-player)[data-drive-anim="land"] .bot-face,:is(#cursor-bot,#layered-player)[data-drive-anim="land"] .bot-hat,:is(#cursor-bot,#layered-player)[data-drive-anim="land"] .bot-back{animation:cartoonBodyLand 300ms both!important}
+@keyframes cartoonBodyLand{0%{translate:0 -2px}35%{translate:0 -3px}58%{translate:0 2px}79%{translate:0 -1px}100%{translate:0 0}}
+:is(#cursor-bot,#layered-player)[data-animate="false"] .bot-wheel,:is(#cursor-bot,#layered-player)[data-animate="false"] .bot-thruster{transition:none;animation:none!important}
+@media(prefers-reduced-motion:reduce){:is(#cursor-bot,#layered-player) .bot-wheel,:is(#cursor-bot,#layered-player) .bot-thruster{transition:none!important;animation:none!important}:is(#cursor-bot,#layered-player) .bot-hub{transform:none}:is(#cursor-bot,#layered-player) .bot-shell,:is(#cursor-bot,#layered-player) .bot-face,:is(#cursor-bot,#layered-player) .bot-hat{animation:none!important;translate:none!important}}
+:is(#cursor-bot,#layered-player)[data-mode="phase"] .bot-thruster{box-shadow:0 0 2px #83c8c9;opacity:.65}
+#state-map{position:absolute;inset:0;width:100%;height:100%;z-index:9997;pointer-events:none;image-rendering:pixelated}
+#state-key{position:fixed;bottom:12px;left:12px;z-index:50;color:#f4e8d5;background:#11192eee;padding:6px 9px;border-radius:4px;font:12px monospace;pointer-events:none}
+/* Anti-gravity: a stable luminous rim with a soft, continuous downward energy wave.
+   Both rings belong to the actor, so foreground masking and click anchors stay intact. */
+:is(#visitor,:is(#cursor-bot,#layered-player)[data-drive="flight"]:not([data-seat])) .bot-thruster::before,
+:is(#visitor,:is(#cursor-bot,#layered-player)[data-drive="flight"]:not([data-seat])) .bot-thruster::after{content:"";position:absolute;left:50%;top:calc(100% + 1px);width:185%;height:clamp(4px,100%,7px);box-sizing:border-box;border:1px solid #68d5c7;border-top-color:#489d9d;border-bottom-color:#c5ffed;border-radius:50%;transform-origin:50% 50%;pointer-events:none}
+:is(#visitor,:is(#cursor-bot,#layered-player)[data-drive="flight"]:not([data-seat])) .bot-thruster::before{transform:translateX(-50%);opacity:.9;box-shadow:0 0 3px #62d9cd55;animation:hoverRingCore 1.25s ease-in-out infinite}
+:is(#visitor,:is(#cursor-bot,#layered-player)[data-drive="flight"]:not([data-seat])) .bot-thruster::after{transform:translateX(-50%) translateY(2px) scale(1.1,1);opacity:0;animation:hoverRingWave 1.25s linear infinite}
+#visitor .bot-trail,:is(#cursor-bot,#layered-player)[data-drive="flight"] .bot-trail{opacity:0!important}
+@keyframes hoverRingCore{0%,100%{transform:translateX(-50%) scale(.96,.95);opacity:.83}50%{transform:translateX(-50%) scale(1.04,1.02);opacity:1}}
+@keyframes hoverRingWave{0%{transform:translateX(-50%) scale(.82,.75);opacity:0}20%{opacity:.6}100%{transform:translateX(-50%) translateY(5px) scale(1.24,1.1);opacity:0}}
+:is(#visitor,:is(#cursor-bot,#layered-player))[data-animate="false"] .bot-thruster::before,:is(#visitor,:is(#cursor-bot,#layered-player))[data-animate="false"] .bot-thruster::after{animation:none!important}
+@media(prefers-reduced-motion:reduce){:is(#cursor-bot,#layered-player){transition:none}:is(#visitor,:is(#cursor-bot,#layered-player)) .bot-thruster::before,:is(#visitor,:is(#cursor-bot,#layered-player)) .bot-thruster::after{animation:none!important}}
+
+/* Hold Shift to annotate the existing foreground occlusion geometry.
+   The canvas is an isolated review overlay, never a production actor mask. */
+#mask-painter{position:absolute;inset:0;width:100%;height:100%;z-index:11000;opacity:.46;cursor:crosshair;touch-action:none;image-rendering:pixelated}
+#mask-painter[hidden],#mask-painter-tools[hidden],#mask-brush-ring[hidden]{display:none!important}
+#mask-brush-ring{position:absolute;z-index:11001;border:1px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #203044;pointer-events:none;transform:translate(-50%,-50%)}
+#mask-painter-tools{position:fixed;top:12px;left:12px;z-index:12000;max-width:calc(100vw - 24px);width:390px;padding:12px 14px;background:#18253af5;border:1px solid #8fa7b5;border-radius:10px;box-shadow:0 4px 18px #0007;color:#f4e8d5;font-size:12px;cursor:default}
+#mask-painter-tools strong{font-size:14px}
+#mask-painter-tools p{margin:4px 0;color:#d2dce6}
+#mask-painter-tools .mask-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+#mask-painter-tools button{font-size:12px;padding:5px 9px}
+#mask-painter-tools button[aria-pressed="true"]{background:#36566a;border-color:#9be0de;color:#fff}
+#mask-painter-tools input[type="range"]{width:110px;min-width:60px;flex:none;padding:0;accent-color:#93d4d0}
+#mask-painter-tools label{display:flex;align-items:center;gap:5px;white-space:nowrap}
+#mask-painter-status{display:block;margin-top:7px;min-height:1.4em;color:#d2dce6;overflow-wrap:anywhere}
+main[data-mask-editor="true"] .actor-layer:not([data-actor="cursor-bot"]),main[data-mask-editor="true"] #hud,main[data-mask-editor="true"] #dialogue,main[data-mask-editor="true"] #world-hint,main[data-mask-editor="true"] .geometry-debug,main[data-mask-editor="true"] #state-map,main[data-mask-editor="true"] #receiver-debug,main[data-mask-editor="true"] .object-fx,main[data-mask-editor="true"] .ambient-fx{visibility:hidden!important}
+main[data-mask-editor="true"] :is(#cursor-bot,#layered-player){opacity:1!important;transition:none!important}
+main[data-mask-editor="true"] :is(#cursor-bot,#layered-player) *{animation:none!important;transition:none!important}
+/* Persistent player seating: support-contact pose, not a second avatar. */
+:is(#cursor-bot,#layered-player)[data-seat]{opacity:1;filter:none}
+:is(#cursor-bot,#layered-player):is([data-seat="seated"],[data-seat="spin"]) .bot-thruster,:is(#cursor-bot,#layered-player):is([data-seat="seated"],[data-seat="spin"]) .bot-wheel{opacity:0;animation:none!important}
+:is(#cursor-bot,#layered-player):is([data-seat="seated"],[data-seat="spin"]) .bot-shell{inset:22% 8% 9%;border-radius:30% 30% 39% 39%}
+:is(#cursor-bot,#layered-player):is([data-seat="seated"],[data-seat="spin"]) :is(.bot-face,.bot-back,.bot-hat){translate:0 3px}
+:is(#cursor-bot,#layered-player):is([data-seat="seated"],[data-seat="spin"]) .bot-face i{animation:seatBlink 5s steps(1,end) infinite}
+:is(#cursor-bot,#layered-player):is([data-seat="seated"],[data-seat="spin"])::after{content:"";position:absolute;z-index:0;left:14%;right:14%;bottom:5%;height:13%;border-radius:50%;background:radial-gradient(ellipse,#382b32a6,transparent 75%);pointer-events:none}
+:is(#cursor-bot,#layered-player)[data-seat] .bot-trail{opacity:0!important}
+@keyframes seatBlink{0%,92%,100%{scale:1 1}94%,97%{scale:1 .2}}
+:is(#cursor-bot,#layered-player)[data-animate="false"] .bot-face i{animation:none!important}
+@media(prefers-reduced-motion:reduce){:is(#cursor-bot,#layered-player)[data-seat] .bot-face i{animation:none!important}}
+/* Hand-drawn rubber-hose wheels: chunky tire, offset highlights and readable
+   rotating hub cels. Keep the existing projected axle and near/far ordering. */
+:is(#cursor-bot,#layered-player) .bot-tire{inset:5% -1px 0;border:2px solid #202c39;border-radius:46% 46% 42% 42%;background:linear-gradient(145deg,#879a9d 0 22%,#526771 23% 58%,#344652 59% 100%);box-shadow:inset 1px 1px #b0bdb6,inset -1px -2px #263744;overflow:hidden;transform-origin:50% 95%}
+:is(#cursor-bot,#layered-player) .bot-hub{z-index:2;width:8px;height:8px;margin:-4px 0 0 -4px;border:1px solid #243643;background:conic-gradient(#e4dbb7 0deg 39deg,#607d83 40deg 79deg,#c9d6c8 80deg 159deg,#607d83 160deg 199deg,#c9d6c8 200deg 279deg,#607d83 280deg 319deg,#e4dbb7 320deg);box-shadow:0 0 0 1px #778f92;image-rendering:pixelated}
+:is(#cursor-bot,#layered-player) .bot-hub::before{left:2px;top:2px;width:2px;height:2px;background:#324a54;border-radius:50%}
+:is(#cursor-bot,#layered-player) .bot-hub::after{content:none}
+:is(#cursor-bot,#layered-player) .bot-tire::after{z-index:1;inset:0;border-radius:25%;background:repeating-linear-gradient(0deg,#9aada8 0 1px,#3b4e58 1px 3px,#202f3a 3px 4px);background-position:0 var(--tread-y,0px)}
+:is(#cursor-bot,#layered-player)[data-dir="n"] .bot-tire,:is(#cursor-bot,#layered-player)[data-dir="s"] .bot-tire{border-radius:30% 30% 38% 38%;box-shadow:inset 0 -2px #263744}
+:is(#cursor-bot,#layered-player)[data-drive="roll"]:not([data-seat]) .bot-wheel::after{content:"";position:absolute;left:2px;right:2px;bottom:0;height:2px;border-radius:50%;background:#182735;opacity:var(--wheel-contact,.4);pointer-events:none;z-index:-1}
+:is(#cursor-bot,#layered-player)[data-drive="roll"]:not([data-seat]) .bot-shell{transform-origin:50% 90%;scale:var(--body-wide,1) var(--body-tall,1)}
+@media(prefers-reduced-motion:reduce){:is(#cursor-bot,#layered-player)[data-drive="roll"] .bot-shell{scale:1}:is(#cursor-bot,#layered-player) .bot-tire{transform:skewY(var(--wheel-slant,0deg)) scale(var(--wheel-perspective,1),1)}}
+/* Ground-only exhaust: fire is clipped to floor; smoke is cleared on takeoff. */
+#ground-exhaust-layer,#smoke-exhaust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:80}
+#ground-exhaust-layer{mask-size:100% 100%;mask-repeat:no-repeat;mask-mode:alpha;-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
+#ground-exhaust{width:100%;height:100%;display:block}
+/* Ground smoke retains its existing compositing pass. It never persists into flight. */
+#smoke-exhaust{z-index:4900;isolation:isolate;opacity:1;mask:none;clip-path:none;mix-blend-mode:normal;display:block}
+#ground-exhaust,#smoke-exhaust{image-rendering:pixelated;pointer-events:none}
+#ground-exhaust[hidden],#smoke-exhaust[hidden],main[data-mask-editor="true"] :is(#ground-exhaust-layer,#smoke-exhaust){display:none!important}
+@media(prefers-reduced-motion:reduce){#ground-exhaust-layer,#smoke-exhaust{display:none!important}}
+/* Full-scene review: maintain the native aspect ratio and all hit coordinates. */
+main[data-view="full"] #world-view{display:grid;place-items:center;overflow:hidden}
+main[data-view="full"] #scene{width:min(100%,calc(100dvh * 1670 / 941));max-width:100%;min-width:0}
+main[data-view="full"] #world-hint{max-width:calc(100% - 24px)}
+main[data-mask-editor="true"] .actor-layer:not([data-actor="cursor-bot"]) .stair-foreground,main[data-mask-editor="true"] :is(#cursor-bot,#layered-player)[hidden]~.stair-foreground{visibility:hidden!important}
+
+/* The source-art homepage is separate from the legacy source coordinates. */
+.layered-home body{-webkit-user-select:none;user-select:none}
+.layered-home :is(input,textarea,[contenteditable]:not([contenteditable="false"])){
+ -webkit-user-select:text;user-select:text
+}
+#layered-world{display:none}
+.layered-home #layered-world{margin:0;display:grid;position:absolute;inset:0;place-items:center;background:#101829;overflow:hidden}
+.layered-home #world-view,.layered-home #world-hint,.layered-home #dialogue,.layered-home #hud .controls,.layered-home #hud .note,.layered-home #view-toggle{display:none!important}
+#layered-stage{position:relative;
+ /* Reserve room for the dome crown and the deck underside beyond the
+    original art bounds. The sky still reaches every edge of the window. */
+ --scene-gutter:clamp(8px,1.2vw,26px);
+ width:min(calc(100vw - 2 * var(--scene-gutter)),calc(100dvh * 1344 / 862));
+ aspect-ratio:1344/756;isolation:isolate;background:repeating-conic-gradient(#1b2638 0% 25%,#26344a 0% 50%) 0/20px 20px}
+#layered-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#layered-stage img[hidden]{display:none}
+#layered-stage #layered-sofa{left:21.502976190476193%;top:45.23809523809524%;width:25.297619047619047%;height:19.31216931216931%;z-index:5;object-fit:fill}
+#layered-stage #layered-rug{left:22.69345238095238%;top:57.407407407407405%;width:26.041666666666668%;height:15.079365079365079%;z-index:3;object-fit:fill}
+#layered-stage #layered-coffee-table{left:30.654761904761905%;top:55.42328042328042%;width:9.672619047619047%;height:12.433862433862434%;z-index:6;object-fit:fill}
+#layered-stage #layered-kitchen{left:2.00893%;top:0;width:38.91369%;height:56.08466%;z-index:4;object-fit:fill}
+#layered-stage #layered-desk-monitors{left:68.3779761905%;top:43.9153439153%;width:11.1607142857%;height:7.4074074074%;z-index:6;object-fit:fill}
+#layered-stage #layered-blossom-tree{left:3.125%;top:44.3121693122%;width:14.1369047619%;height:23.2804232804%;z-index:7;object-fit:fill}
+#layered-stage #layered-stair-rail-left{left:36.97916666666667%;top:62.96296296296296%;width:14.136904761904761%;height:31.216931216931215%;z-index:9;object-fit:fill}
+#layered-stage #layered-terrace-fence{left:38.69047619047619%;top:25.793650793650798%;width:24.553571428571427%;height:18.121693121693124%;z-index:8;object-fit:fill}
+#layered-stage #layered-rocket{left:66.96428571428571%;top:5.291005291005291%;width:18.601190476190478%;height:11.64021164021164%;z-index:1;object-fit:fill}
+#layered-stage #layered-stair-rail-right{left:48.95833333333333%;top:62.43386243386243%;width:11.160714285714286%;height:27.91005291005291%;z-index:10;object-fit:fill}
+#layered-stage #layered-koi-pond{left:4.0922619048%;top:68.7830687831%;width:18.9732142857%;height:23.544973545%;z-index:8;object-fit:fill}
+#layered-stage #layered-potted-plant{left:85.193452381%;top:47.883597884%;width:4.092261905%;height:8.201058201%;z-index:7;object-fit:fill}
+#layered-stage #layered-desk-chair{left:72.0982142857%;top:52.9100529101%;width:3.6458333333%;height:8.8624338624%;z-index:7;object-fit:fill}
+#layered-stage #layered-workstation{left:63.764880952380956%;top:45.10582010582011%;width:21.13095238095238%;height:16.005291005291006%;z-index:5;object-fit:fill}
+/* Raw house occludes the dome where the stone corner and rear rail meet it. */
+/* Fill the viewport with a single sky layer. Only the house and its hit
+   coordinates stay fitted to the original aspect ratio. */
+#layered-stage #layered-sky{z-index:0;inset:auto;left:50%;top:50%;width:100vw;height:100dvh;
+ transform:translate(-50%,-50%);object-fit:cover;object-position:center}
+#layered-stage #layered-dome[hidden]~#layered-dome-crown,#layered-stage #layered-house[hidden]~#layered-deck-underside{display:none}
+#layered-stage #layered-house{z-index:1}#layered-stage #layered-dome{z-index:2}#layered-stage #layered-rails{z-index:3}
+#layered-stage.raw-foundation #layered-dome{z-index:1;transform-origin:73.5863095238% 0;transform:scaleX(1.0213219616)}
+#layered-stage.raw-foundation #layered-house{z-index:2}
+#layered-stage #layered-greenhouse{z-index:3}#layered-stage #layered-rails{z-index:4}
+#layered-house.dome-cutout{mask-image:url("../../assets/layered/observatory-cutout.svg");mask-size:100% 100%;mask-repeat:no-repeat;-webkit-mask-image:url("../../assets/layered/observatory-cutout.svg");-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
+#layered-tools{position:absolute;bottom:12px;right:12px;max-width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;overscroll-behavior:contain;z-index:5;background:#172338ee;border:1px solid #65758c;border-radius:10px;padding:9px 13px;font-size:13px}
+#layered-tools label{display:block;margin:6px 0}#layered-tools input{padding:0}#layered-tools select{padding:4px}#layered-tools p{max-width:260px}
+#layered-tools summary{cursor:pointer}#layered-status{pointer-events:none;animation:scene-status 1s 4s forwards}@keyframes scene-status{to{opacity:0}}#layered-status{position:absolute;left:12px;bottom:12px;background:#172338e0;border-radius:6px;padding:5px 9px;font-size:12px;max-width:55%}
+.layered-home #hud{z-index:100}
+
+
+/* Source-art player uses the same authored robot, with independent raw-scene coordinates. */
+#layered-stage #layered-player{position:absolute;z-index:12;left:0;top:0;width:40px;height:40px;pointer-events:none;transform:translate3d(-50%,-90%,0)}
+#layered-stage #layered-player{transition:opacity 140ms ease-out!important}
+#layered-stage #layered-player[data-object-overlap]{opacity:.84!important;transition:opacity 90ms ease-in!important}
+@media(prefers-reduced-motion:reduce){#layered-stage #layered-player{transition:none!important}}
+#layered-stage #layered-player[hidden],#layered-player-fx[hidden]{display:none!important}
+html[data-daily-dive-open] #layered-player{visibility:hidden}
+html.realm-mouse,html.realm-mouse *{cursor:none!important}
+body > #layered-player[data-viewport-only]{position:fixed;z-index:2147483646;width:35px;height:36px;pointer-events:none;opacity:1;transition:none;transform:none!important;filter:none}
+body > #layered-player[hidden]{display:none!important}
+#layered-stage .layered-object-shadow{position:absolute;pointer-events:none;mask-repeat:no-repeat;mask-size:100% 100%;mask-mode:alpha;-webkit-mask-repeat:no-repeat;-webkit-mask-size:100% 100%;transform-origin:50% 50%;background-repeat:no-repeat}
+#layered-stage .layered-object-shadow[hidden],#layered-stage.layout-editing .layered-object-shadow{display:none!important}
+#layered-player-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;image-rendering:pixelated}
+#layered-stage.player-active,#layered-stage.player-active *{cursor:none!important}
+
+#layered-tools,#layered-status{display:none!important}

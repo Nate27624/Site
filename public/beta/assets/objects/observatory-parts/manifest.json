@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "backing": {
+    "asset": "room-backing.svg",
+    "rect": [
+      676,
+      236,
+      220,
+      162
+    ]
+  },
+  "legacyAliases": [
+    "telescope-leg-left",
+    "telescope-leg-right"
+  ],
+  "objects": [
+    {
+      "id": "observatory-bookcase",
+      "asset": "bookcase.svg",
+      "rect": [
+        680,
+        240,
+        64,
+        128
+      ],
+      "size": [
+        32,
+        64
+      ]
+    },
+    {
+      "id": "observatory-books",
+      "asset": "books.svg",
+      "rect": [
+        710,
+        262,
+        30,
+        94
+      ],
+      "size": [
+        15,
+        47
+      ],
+      "parent": "observatory-bookcase"
+    },
+    {
+      "id": "observatory-small-plant",
+      "asset": "plant.svg",
+      "rect": [
+        738,
+        284,
+        48,
+        64
+      ],
+      "size": [
+        24,
+        32
+      ]
+    },
+    {
+      "id": "telescope-leg-center",
+      "asset": "tripod.svg",
+      "rect": [
+        804,
+        314,
+        76,
+        84
+      ],
+      "size": [
+        38,
+        42
+      ]
+    },
+    {
+      "id": "telescope-mount",
+      "asset": "mount.svg",
+      "rect": [
+        822,
+        292,
+        32,
+        38
+      ],
+      "size": [
+        16,
+        19
+      ],
+      "parent": "telescope-leg-center"
+    },
+    {
+      "id": "observatory-telescope",
+      "asset": "telescope.svg",
+      "rect": [
+        792,
+        242,
+        98,
+        68
+      ],
+      "size": [
+        49,
+        34
+      ],
+      "parent": "telescope-leg-center"
+    },
+    {
+      "id": "telescope-lens",
+      "asset": "lens.svg",
+      "rect": [
+        872,
+        240,
+        24,
+        32
+      ],
+      "size": [
+        12,
+        16
+      ],
+      "parent": "telescope-leg-center"
+    }
+  ]
+}

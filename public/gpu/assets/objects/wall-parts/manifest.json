@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "backing": {
+    "asset": "wall-backing.svg",
+    "rect": [
+      898,
+      260,
+      400,
+      530
+    ]
+  },
+  "objects": [
+    {
+      "id": "lab-wall-display-a",
+      "asset": "lab-wall-display-a-frame.svg",
+      "rect": [
+        1113,
+        684,
+        42,
+        48
+      ],
+      "size": [
+        21,
+        24
+      ],
+      "mount": "wall",
+      "tier": "lower",
+      "depth": 335
+    },
+    {
+      "id": "lab-wall-display-a-screen",
+      "asset": "lab-wall-display-a-screen.svg",
+      "rect": [
+        1113,
+        684,
+        42,
+        48
+      ],
+      "size": [
+        21,
+        24
+      ],
+      "parent": "lab-wall-display-a"
+    },
+    {
+      "id": "lab-wall-display-b",
+      "asset": "lab-wall-display-b-frame.svg",
+      "rect": [
+        1169,
+        715,
+        44,
+        44
+      ],
+      "size": [
+        22,
+        22
+      ],
+      "mount": "wall",
+      "tier": "lower",
+      "depth": 335
+    },
+    {
+      "id": "lab-wall-display-b-screen",
+      "asset": "lab-wall-display-b-screen.svg",
+      "rect": [
+        1169,
+        715,
+        44,
+        44
+      ],
+      "size": [
+        22,
+        22
+      ],
+      "parent": "lab-wall-display-b"
+    },
+    {
+      "id": "lab-wall-display-c",
+      "asset": "lab-wall-display-c-frame.svg",
+      "rect": [
+        1220,
+        724,
+        48,
+        50
+      ],
+      "size": [
+        24,
+        25
+      ],
+      "mount": "wall",
+      "tier": "lower",
+      "depth": 335
+    },
+    {
+      "id": "lab-wall-display-c-screen",
+      "asset": "lab-wall-display-c-screen.svg",
+      "rect": [
+        1220,
+        724,
+        48,
+        50
+      ],
+      "size": [
+        24,
+        25
+      ],
+      "parent": "lab-wall-display-c"
+    },
+    {
+      "id": "lab-wall-display-d",
+      "asset": "lab-wall-display-d-frame.svg",
+      "rect": [
+        1110,
+        741,
+        32,
+        36
+      ],
+      "size": [
+        16,
+        18
+      ],
+      "mount": "wall",
+      "tier": "lower",
+      "depth": 335
+    },
+    {
+      "id": "lab-wall-display-d-screen",
+      "asset": "lab-wall-display-d-screen.svg",
+      "rect": [
+        1110,
+        741,
+        32,
+        36
+      ],
+      "size": [
+        16,
+        18
+      ],
+      "parent": "lab-wall-display-d"
+    },
+    {
+      "id": "observatory-console",
+      "asset": "console.svg",
+      "rect": [
+        902,
+        264,
+        122,
+        72
+      ],
+      "size": [
+        61,
+        36
+      ],
+      "mount": "surface",
+      "tier": "upper",
+      "depth": 203
+    },
+    {
+      "id": "observatory-console-screen",
+      "asset": "console-screen.svg",
+      "rect": [
+        902,
+        264,
+        122,
+        72
+      ],
+      "size": [
+        61,
+        36
+      ],
+      "parent": "observatory-console"
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "backing": {
+    "asset": "art-lab/parallel-assets/repairs/greenhouse-bed.png",
+    "rect": [
+      1220,
+      220,
+      400,
+      115
+    ]
+  },
+  "objects": [
+    {
+      "id": "greenhouse-fern",
+      "asset": "fern.svg",
+      "rect": [
+        1264,
+        226,
+        52,
+        59
+      ],
+      "size": [
+        64,
+        80
+      ],
+      "tier": "upper"
+    },
+    {
+      "id": "greenhouse-flowering",
+      "asset": "flowers.svg",
+      "rect": [
+        1324,
+        221,
+        50,
+        70
+      ],
+      "size": [
+        64,
+        80
+      ],
+      "tier": "upper"
+    },
+    {
+      "id": "greenhouse-succulent",
+      "asset": "succulent.svg",
+      "rect": [
+        1414,
+        243,
+        48,
+        57
+      ],
+      "size": [
+        64,
+        80
+      ],
+      "tier": "upper"
+    },
+    {
+      "id": "greenhouse-herb",
+      "asset": "herb.svg",
+      "rect": [
+        1471,
+        249,
+        42,
+        59
+      ],
+      "size": [
+        64,
+        80
+      ],
+      "tier": "upper"
+    }
+  ]
+}

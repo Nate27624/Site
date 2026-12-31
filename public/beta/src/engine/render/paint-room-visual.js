@@ -1,0 +1,25 @@
+import {notifyVisualPaint} from './visual-paint-signal.js';
+
+// A visual's source owns its pixels. The frame driver advances its state;
+// this adapter handles exactly one paint and publishes the completed source.
+export function createRoomVisualPainter({setContext,revealVisual,overridePaints=new Map(),profiling,costs}){
+ return function paint(o,time,age){
+  const {id,c,w}=o;
+  const override=overridePaints.get(id);
+  if(override){override(time,age);revealVisual(o);notifyVisualPaint(c);return;}
+  const g=o.ctx;setContext(g);
+  if(o.hostCrop){
+   g.resetTransform();g.clearRect(0,0,c.width,c.height);
+   g.setTransform(o.density,0,0,o.density,-o.hostCrop[0]*o.density,-o.hostCrop[1]*o.density);
+  }else{
+   g.setTransform(o.density,0,0,o.density,0,0);
+   if(!o.preservePrimary?.(o))g.clearRect(0,0,w,c.height/o.density);
+  }
+  g.save();g.lineJoin='round';g.lineCap='round';const started=profiling?performance.now():0;
+  o.draw(time,age);g.restore();revealVisual(o);notifyVisualPaint(c);
+  if(!profiling)return;
+  const elapsed=performance.now()-started;
+  const p=costs[id]||(costs[id]={ms:0,max:0,n:0,pixels:c.width*c.height});
+  p.ms=p.n?p.ms*.9+elapsed*.1:elapsed;p.max=Math.max(p.max,elapsed);p.n++;p.totalMs=(p.totalMs||0)+elapsed;p.pixels=c.width*c.height;
+ };
+}

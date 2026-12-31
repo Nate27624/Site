@@ -1,0 +1,16 @@
+{
+  "sources": {
+    "src/rooms/architecture/deck-extension-art.js": "ffe999dceae91159ac939c569f6b0cab7a7d6a8754c35b4fa1995cd91b8bd5d7",
+    "src/rooms/architecture/deck-stone-texture.js": "cc4df36aa8003b8ee8add9d105f477accfc2e987606514770c62e18a107ef72a",
+    "assets/layered/raw.webp": "7d794309b388bb3cad00ce3ce2f727112472f3fa189217a21f905db1e7ca545b"
+  },
+  "asset": {
+    "name": "deck-extension.png",
+    "width": 377,
+    "height": 46,
+    "differentChannels": 0,
+    "maxDelta": 0,
+    "encodedBytes": 28930,
+    "sha256": "25bf076ea51d4fff1175c4fc53cbb5afceb654b09a7a3b88890b5cd908f28b3a"
+  }
+}
