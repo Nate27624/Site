@@ -1,0 +1,77 @@
+name: Native UI touch and font targeted correctness
+on:
+  push:
+    branches:
+      - performance/native-ui-touch-font-dec31
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify fixed parent, source tests, exact source-only artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci
+          mkdir targeted-source-evidence
+          node tests/native-world-runtime.mjs | tee targeted-source-evidence/runtime.txt
+          node tests/native-ui-runtime-integration.mjs | tee targeted-source-evidence/ui-runtime.txt
+          node tests/native-ui-runtime-port.mjs | tee targeted-source-evidence/ui-port.txt
+          node tests/native-ui-mailbox-room.mjs | tee targeted-source-evidence/mailbox-room.txt
+          node tools/native-daily-dive-source.mjs . | tee targeted-source-evidence/daily-dive.txt
+          node tests/native-multi-region.mjs | tee targeted-source-evidence/assembly.txt
+          python tools/stage_native_ui_touch_font.py . targeted-stage | tee targeted-source-evidence/stage.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-ui-touch-font-source-${{ github.run_attempt }}
+          path: targeted-source-evidence
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-ui-touch-font-stage-${{ github.run_attempt }}
+          path: targeted-stage
+          if-no-files-found: error
+  browser:
+    needs: stage
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-ui-touch-font-stage-${{ github.run_attempt }}
+          path: targeted-stage
+      - name: Verify exact same-run stage and targeted actual original UI corrections (software correctness only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.62.0
+          python -m playwright install chromium
+          python tools/stage_native_ui_touch_font.py . targeted-stage --verify-only
+          python tools/world_native_multi_region_ui_targeted.py --root targeted-stage --out targeted-ui-evidence --source "$(git rev-parse HEAD)" --correctness-only
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-ui-touch-font-browser-evidence-${{ github.run_attempt }}
+          path: targeted-ui-evidence
+          if-no-files-found: error
