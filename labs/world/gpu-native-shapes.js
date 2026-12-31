@@ -38,17 +38,21 @@ export function colorPremultiplied(css,alpha=1){
  if(n.some(v=>!Number.isFinite(v))||n.slice(0,3).some(v=>v<0||v>255)||n[3]<0||n[3]>1)throw Error("Invalid primitive color");
  const a=n[3]*alpha;return [n[0]*a/255,n[1]*a/255,n[2]*a/255,a];
 }
-export function compileShapeCommands(shapes,projection,buffer,edgesBuffer){
+export function compileShapeCommands(shapes,projection,buffer,edgesBuffer,{allowLinear=false}={}){
  if(shapes.length*SHAPE_STRIDE>buffer.length)throw Error("Shape capacity");
  const [sx,sy,ox,oy]=projection;let floor=null,edgeCount=0;
  for(const [i,c] of shapes.entries()){
-  const kind=["rect","roundRect","ellipse","radial"].indexOf(c.shape);if(kind<0)throw Error("Unsupported shape "+c.shape);
+  const kind=(allowLinear?["rect","roundRect","ellipse","radial","linear"]:["rect","roundRect","ellipse","radial"]).indexOf(c.shape);if(kind<0)throw Error("Unsupported shape "+c.shape);
   const [x,y,w,h]=c.rect,margin=c.stroke/2+1,local=[x-margin,y-margin,w+2*margin,h+2*margin];
   const q=c.quad.map((v,j)=>j%2===0?v*sx+ox:v*sy+oy),[x0,y0,x1,y1,x2,y2]=q;
   let col0,col1=[0,0,0,0],col2=[0,0,0,0],grad=[0,0,1,.5];
   if(c.shape==="radial"){
    const g=c.gradient;if(g.stops.length!==3||g.stops[0][0]!==0||g.stops[2][0]!==1||!(g.stops[1][0]>0&&g.stops[1][0]<1))throw Error("Unsupported gradient stops");
    [col0,col1,col2]=g.stops.map(s=>colorPremultiplied(s[1],c.alpha));grad=[g.x,g.y,g.r,g.stops[1][0]];
+  }else if(c.shape==="linear"){
+   const g=c.gradient;
+   if(c.stroke!==0||c.radius!==0||!g||!Array.isArray(g.start)||!Array.isArray(g.end)||g.start.length!==2||g.end.length!==2||![...g.start,...g.end].every(Number.isFinite)||Math.hypot(g.end[0]-g.start[0],g.end[1]-g.start[1])<=1e-9||!Array.isArray(g.stops)||g.stops.length!==2||g.stops[0][0]!==0||g.stops[1][0]!==1)throw Error("Unsupported native linear gradient");
+   [col0,col1]=g.stops.map(v=>colorPremultiplied(v[1],c.alpha));grad=[...g.start,...g.end];
   }else col0=colorPremultiplied(c.color,c.alpha);
   if(c.clip){
    if(floor&&JSON.stringify(floor)!==JSON.stringify(c.clip))throw Error("Multiple clip paths need stencil pass");
@@ -67,15 +71,18 @@ export function compileShapeCommands(shapes,projection,buffer,edgesBuffer){
  }
  return edgeCount;
 }
-export function createShapeGpuProgram(gl,maxCommands){
- const program=createSceneProgram(gl,VERT,FRAG),vao=gl.createVertexArray(),vbo=gl.createBuffer();
+// Opt-in only: default shader string remains byte-identical to original.
+const LINEAR_FRAGMENT=FRAG.replace(" if(vMeta.x>2.5)",` if(vMeta.x>3.5){vec2 d=vGrad.zw-vGrad.xy;float u=clamp(dot(vLocal-vGrad.xy,d)/dot(d,d),0.,1.);float sdf=rectDist(p,h,0.);float aa=max(.0001,fwidth(sdf)*.5);color=mix(vColor0,vColor1,u)*(1.-smoothstep(-aa,aa,sdf));return;}\n if(vMeta.x>2.5)`);
+export function createShapeGpuProgram(gl,maxCommands,{allowLinear=false}={}){
+ if(allowLinear&&LINEAR_FRAGMENT===FRAG)throw Error("Native linear shader insertion missing");
+ const program=createSceneProgram(gl,VERT,allowLinear?LINEAR_FRAGMENT:FRAG),vao=gl.createVertexArray(),vbo=gl.createBuffer();
  if(!program||!vao||!vbo)throw Error("Shape GPU allocation");
  const data=new Float32Array(SHAPE_STRIDE*maxCommands),edges=new Float32Array(MAX_CLIP_EDGES*4);
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
  const attrs=ATTR.map(([key,n,o])=>[gl.getAttribLocation(program,key),n,o]);if(attrs.some(x=>x[0]<0))throw Error("Shape instance ABI");
  for(const [l] of attrs){gl.enableVertexAttribArray(l);gl.vertexAttribDivisor(l,1);}
- return {data,edges,upload(shapes,project,width,height){
-   const n=compileShapeCommands(shapes,project,data,edges),count=shapes.length*SHAPE_STRIDE;
+ return {data,edges,...(allowLinear?{capabilities:Object.freeze(["native-linear-gradient"])}:{}),upload(shapes,project,width,height){
+   const n=compileShapeCommands(shapes,project,data,edges,{allowLinear}),count=shapes.length*SHAPE_STRIDE;
    gl.useProgram(program);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,count);
    gl.uniform2f(gl.getUniformLocation(program,"uSize"),width,height);gl.uniform4fv(gl.getUniformLocation(program,"uProj"),project);
    gl.uniform1i(gl.getUniformLocation(program,"uEdgeCount"),n);
@@ -87,3 +94,6 @@ export function createShapeGpuProgram(gl,maxCommands){
   },dispose(){gl.deleteBuffer(vbo);gl.deleteVertexArray(vao);gl.deleteProgram(program);}
  };
 }
+
+// Actual browser shader compilation and source raster qualification remain required.
+export const createLinearShapeGpuProgram=(gl,maxCommands)=>createShapeGpuProgram(gl,maxCommands,{allowLinear:true});

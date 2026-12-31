@@ -1,0 +1,42 @@
+name: Original native monitor and local target source controller tests
+on:
+  push:
+    branches: [performance/native-world-target-monitor-source-dec31]
+permissions:
+  contents: read
+jobs:
+  controller:
+    if: github.ref == 'refs/heads/performance/native-world-target-monitor-source-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact isolated source and original author equivalence
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="d210fb5ed43da00428223d07f68d486c860652ea"
+          assert git("rev-parse","HEAD^")==parent and git("rev-parse",parent+"^{tree}")=="597db6df62eb29a5f0d2893d360f50c2aa824fab"
+          pins={"labs/world/gpu-packed-backend.js":"7370c61f041301d9df447816b7534a68481c8917","labs/world/gpu-native-target-owner.js":"14737f010b4a74fb0d2732def42a371a31c0ede5","labs/world/gpu-scoped-command-pass.js":"8a87fa183235d74d68f9252c93b6e2578da2f988","labs/world/gpu-native-shapes.js":"6427a82366f8892d589a5e2ba2d9cac066f70de9","labs/world/native-monitor-provider.js":"52debef925a27023545aafd06e1b3b12c46e2450","labs/world/server-rack-native-contract.js":"b306cd90e6d572cc4f5fd0b94f1c1f01e67d954a","tests/native-monitor-provider-source.mjs":"23922f45ea20a7d7e1e66ea0cde8384370df963d","labs/world/server-rack-gpu.js":"0a1505bf2403c4973ee1c96c4a504201a162ddf2","labs/world/NATIVE_PROVIDER_STATUS.md":"dbffcfafce3c01d99d6683dc2a4914fa68215ac9"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-world-target-monitor-source.yml"}
+          for p,h in pins.items():assert git("rev-parse","HEAD:"+p)==h,p
+          PY
+          mkdir -p _native-evidence
+          node --check labs/world/gpu-native-target-owner.js
+          node --check labs/world/gpu-packed-backend.js
+          node tests/native-monitor-provider-source.mjs | tee _native-evidence/monitor.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-monitor-source-evidence-${{ github.run_attempt }}
+          path: _native-evidence/monitor.txt
+          if-no-files-found: warn
