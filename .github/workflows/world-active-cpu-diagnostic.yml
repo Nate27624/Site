@@ -1,0 +1,63 @@
+name: Internal c75 active CPU attribution
+on:
+  push:
+    branches: [performance/c75-active-cpu-diagnostic-dec30]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/c75-active-cpu-diagnostic-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact test-only source ancestry and immutable runtime
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          git=lambda *a:subprocess.check_output(['git',*a],text=True).strip()
+          base='2aceebe2789a5154a15d83277d69301acf15268a'
+          assert git('rev-parse','HEAD^')==base
+          assert git('rev-parse',base+'^')=='c75cf3221d10c9365889d8c5d1638bd71c513ec4'
+          assert git('rev-parse',base+'^^{tree}')=='f845aa83d7d2f71f559c924de90256928e73c00c'
+          assert set(git('diff','--name-only',base,'HEAD').splitlines())=={'tools/world_active_cpu_diagnostic.py','.github/workflows/world-active-cpu-diagnostic.yml'}
+          assert git('rev-parse','HEAD:tools/world_active_cpu_diagnostic.py')=='74c8b2276dfb6a057fc4fb03a0a7180a863285c5'
+          lock=json.loads(Path('tools/world_fidelity_qualification_sources.json').read_text())
+          for path,sha in (lock['gitBlobs']|lock['inherited']).items():
+              assert git('rev-parse','HEAD:'+path)==sha,(path,sha)
+          PY
+          python -m pip install -r requirements-dev.txt
+      - name: Materialize exact frozen stages without rebundling
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18269481375/zip" > _e236.zip
+          gh api "repos/${{ github.repository }}/actions/artifacts/18287825642/zip" > _c75.zip
+          python tools/world_fidelity_exact_stages.py _e236.zip _c75.zip _stage
+      - name: Short headed diagnostics, control and separate sample/trace arms
+        shell: bash
+        run: |
+          set -eo pipefail
+          python tools/world_active_cpu_diagnostic.py _stage _evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c75-active-cpu-attribution-Windows-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
