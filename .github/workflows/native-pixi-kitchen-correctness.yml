@@ -1,0 +1,80 @@
+name: Native Pixi local wheel outlines actual correctness
+on:
+  push:
+    branches: [performance/native-pixi-local-outline-correctness-dec31]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/native-pixi-local-outline-correctness-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Guard exact staged source and diagnostic-only change
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess,ast
+          from pathlib import Path
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="09f934a8492138b3c52de19334e249cbde7e396b"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="5c1477ad6b832bfd311ae8bb9e41d5c512095636"
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())=={"tools/world_native_pixi_kitchen_correctness.py",".github/workflows/native-pixi-kitchen-correctness.yml"}
+          assert git("rev-parse","HEAD:tools/world_native_pixi_kitchen_correctness.py")=="a2e142e146f23aadcc05e5d294196ea98715efa7"
+          assert git("rev-parse","HEAD:labs/world/pixi-native-entry-shapes.js")=="b69dc0f901a4bf90e3c8f37e7945d0e343156bdf"
+          ast.parse(Path("tools/world_native_pixi_kitchen_correctness.py").read_text())
+          PY
+          python -m pip install -r requirements-dev.txt
+      - name: Verify original art and exact engine-native staged files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18302895509/zip" > _pixi_stage.zip
+          python - <<'PY'
+          import hashlib,json,zipfile
+          from pathlib import Path,PurePosixPath
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(Path("_pixi_stage.zip").read_bytes())=="6625bbd0799f1f2d22f220b3d2b80f19352d29511b22a45b878642e8036c809e"
+          with zipfile.ZipFile("_pixi_stage.zip") as z:
+              manifest=z.read("stage.sha256")
+              origin=z.read("original.sha256")
+              assert sha(manifest)=="abad40af59c0fcf2b77e4caf1428ac6e7ba78354e25e943c3e827242cf9a6d2c"
+              assert sha(origin)=="bbb348f9ba1a1ebb9785d4503475fe9cee9d885e4b4f6d7e4a767ef9374fc98c"
+              data=lambda b:dict((p,h) for h,p in (l.split(maxsplit=1) for l in b.decode().splitlines()))
+              old,new=data(origin),data(manifest)
+              assert len(old)==85 and len(new)==88
+              assert all(new[p]==h for p,h in old.items())
+              plus={"stage/test/pixi-native-entry-shapes.js":"ff0251865c6e72327fbb4b8990677084e40a377c712560fbd303a9ce96dfa60d","stage/test/pixi-native.html":"7c9f5e4df8f63994ea352c4cc423b43a09a46e9fdd28727caeb014f369fa9dfd","stage/test/pixi.vendor.mjs":"d0bc562e9339a24c361f39f62728b9ee822d175d9f38bb299ec9b701ef6c05b5"}
+              assert set(new)==set(old)|set(plus) and all(new[p]==h for p,h in plus.items())
+              p=json.loads(z.read("provenance.json"));assert p["source"]=="09f934a8492138b3c52de19334e249cbde7e396b" and p["releaseGatePass"] is False
+              for path,h in new.items():
+                  q=PurePosixPath(path);assert path.startswith("stage/") and not q.is_absolute() and ".." not in q.parts
+                  b=z.read(path);assert sha(b)==h,path
+                  target=Path("_stage",*q.parts);target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(b)
+              Path("_stage/provenance.json").write_bytes(z.read("provenance.json"))
+          PY
+      - name: Actual short headed correctness and hardware capability (no timing)
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _evidence
+          cp _stage/provenance.json _evidence/
+          python -u tools/world_native_pixi_kitchen_correctness.py _stage/stage _evidence --extended
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-pixi-local-outline-correctness-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
