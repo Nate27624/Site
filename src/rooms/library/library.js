@@ -7,7 +7,7 @@ import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 // Bookshelf and journal art and reactions. Library owns its book pointer,
 // shelf state and page textures; the renderer owns atlas and paint clock.
 export function registerLibrary({registerSprite,registerArt,registerNook,getContext,setContext,getTime,
- stage,getAccents,motion,reduce,gold,cyan,contact,halo,oval,path,ramp,cut,pivot,star,bakedGroundLight,journalAtlas=null,captureJournalTile=null}) {
+ stage,getAccents,motion,reduce,gold,cyan,contact,halo,oval,path,ramp,cut,pivot,star,bakedGroundLight,journalAtlas=null,captureJournalTile=null,Path=globalThis.Path2D}) {
  const {sin,cos,PI}=Math;
  let g,accents;
  const enter=context=>{g=context;accents=getAccents();};
@@ -39,7 +39,7 @@ function books(id,t){
   const base=x=>enclosed?y-(x-left)*slope:386-Math.max(0,x-1159)*.323;
   const left=edges[0],right=edges[n];
   if(enclosed){
-   g.save();const bay=new Path2D('M'+left+' '+y+'L'+right+' '+base(right)+'v-24l-'+(right-left)+' '+(y-base(right))+'Z');
+   g.save();const bay=new Path('M'+left+' '+y+'L'+right+' '+base(right)+'v-24l-'+(right-left)+' '+(y-base(right))+'Z');
    g.clip(bay);g.fillStyle=ramp(0,y-28,0,y,'#211628','#43252c','#633831');
    g.fillRect(left,y-43,right-left,44);
   }
@@ -73,7 +73,7 @@ function books(id,t){
    g.translate(r,b-lift+settle);g.rotate(angle);g.translate(-r,-b);
    const top=b-h;
    const d=!enclosed&&i===0?'M1139 383L1139 354 1165 356 1165 385 1159 386Z':'M'+x+' '+base(x)+'L'+x+' '+(top+1)+'L'+r+' '+top+'L'+r+' '+b+'Z';
-   g.fillStyle='#2c1529';g.fill(new Path2D(d));cut(d);
+   g.fillStyle='#2c1529';g.fill(new Path(d));cut(d);
    if(!shelf.down&&u>0&&u<1){
     g.globalAlpha*=Math.sin(PI*u);
     halo(r-2,top+4,8,'#9bfaff',.66);star(r-2,top+2,2.3,gold);star(x+1,top+12-12*u,1.25,cyan);
@@ -123,7 +123,7 @@ sprite('library-recess','Library • fitted walnut backing',libraryBackingBox,()
  g.translate(-541,-200);
  const foot=libraryFoot;
  const timber=(d,material)=>{
-  g.fillStyle=material;g.fill(new Path2D(d));
+  g.fillStyle=material;g.fill(new Path(d));
  };
  // Soft contact under the continuous plinth, projected into the floor.
  g.save();g.translate(585,foot(585)+.8);g.transform(1,-libraryPitch,0,1,0,0);
@@ -296,7 +296,7 @@ function journalSheet(amount,turn=null){
    c.drawImage(journalPaper,147,247);
    c.restore();
   };
-  const outline=new Path2D();
+  const outline=new Path();
   const segments=7;
   outline.moveTo(...journalProject(0,0,bend,pose));
   for(let i=1;i<=segments;i++)outline.lineTo(...journalProject(i/segments,0,bend,pose));
@@ -322,7 +322,7 @@ function journalSheet(amount,turn=null){
  if(!turning){
   // The idle fold casts its shadow onto the underlying leaf only.
   g.save();
-  const under=new Path2D('M169 250L175 250 198 274 194 276Z');
+  const under=new Path('M169 250L175 250 198 274 194 276Z');
   g.clip(under);g.globalAlpha=.16*step/32;g.fillStyle='#753a39';g.fill(under);
   g.restore();
  }

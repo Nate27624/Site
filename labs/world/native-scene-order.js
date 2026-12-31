@@ -1,0 +1,93 @@
+// Shared native world paint ordering. This is a compiler, not an actor simulator.
+// All actor state is computed by the room clock before calling compose().
+// Missing actors or renderer capabilities are hard failures, never an empty art substitute.
+import {painterSlots} from "./painter-slots.js";
+const freeze=Object.freeze;
+const point=(values)=>Array.isArray(values)&&values.every(Number.isFinite);
+const boxQuad=([x,y,w,h])=>[x,y,x+w,y,x,y+h,x+w,y+h];
+const BG=freeze([16/255,24/255,41/255,1]);
+const orderNames=freeze(["base","pond","house","sofa","table","rails"]);
+export function createNativeScenePlan(map){
+ const bands=painterSlots(map),out=[],used=new Set();
+ const push=(kind,id,band=null)=>{const key=kind==="hook"&&band?kind+":"+id+"/"+band:kind+":"+id;out.push(freeze({kind,id,band,key,ordinal:out.length}));};
+ const hook=(id,band=null)=>push("hook",id,band);
+ const avatar=band=>hook("avatar",band),locator=band=>hook("avatar-locator",band);
+ const effect=(id,band)=>{if(used.has(id))throw Error("Duplicate native effect "+id);used.add(id);push("effect",id,band);};
+ const layer=(name,band)=>{push("plate",name,band);if(name==="base-consolidated-0"&&map.monitorMotion)effect("desk-monitors",band);};
+ const band=name=>{if(!orderNames.includes(name))throw Error("Unknown painter band "+name);for(const s of bands[name]){
+  if(s.plate)layer(s.plate,name);else effect(s.effect,name);
+ }};
+ // Exact c75 world.js presentation order, including hooks outside painterBands.
+ hook("sky");
+ band("base");avatar("tree");hook("blossom-tree");locator("tree");
+ band("pond");hook("waterfall");
+ band("house");hook("lantern");
+ avatar("sofa");band("sofa");locator("sofa");
+ avatar("table");band("table");locator("table");hook("pond-petals");
+ avatar("rails");band("rails");avatar("front");
+ if(map.desk)hook("occluded-desk-front");
+ // Hooks implement native pose conditions (menu, cat, sip, desk) using one
+ // immutable frame state. Do not infer hit testing or parent clips here.
+ return freeze(out);
+}
+export function nativeSceneRequirements(plan){
+ if(!Array.isArray(plan)||!plan.length)throw Error("Required native scene plan");
+ const effects=new Set(),hooks=new Set(),plates=new Set();
+ for(const s of plan){
+  if(s.kind==="plate")plates.add(s.id);
+  else if(s.kind==="effect")effects.add(s.id);
+  else if(s.kind==="hook"&&s.id!=="sky")hooks.add(s.id);
+  else if(s.kind!=="hook")throw Error("Unsupported native slot "+s.kind);
+ }
+ return freeze({effects:freeze([...effects]),hooks:freeze([...hooks]),plates:freeze([...plates])});
+}
+function dims(sizes,k){
+ const s=sizes[k];if(!Array.isArray(s)||s.length!==2||!s.every(n=>Number.isSafeInteger(n)&&n>0))throw Error("Missing native source dimensions "+k);return s;
+}
+export function compileNativeScene(map,{textureSizes,effects={},hooks={},capabilities=["sprite"],maxCommands=1024}={}){
+ if(!textureSizes||!Number.isSafeInteger(maxCommands)||maxCommands<1)throw Error("Invalid native scene options");
+ const plan=createNativeScenePlan(map),needed=nativeSceneRequirements(plan),caps=new Set(capabilities);
+ const rects=Object.fromEntries(map.layers.map(([id,l,t,r,b])=>{
+  const q=[l/1.5-28,t/1.5-53,(r-l)/1.5,(b-t)/1.5];if(!point(q)||q[2]<=0||q[3]<=0)throw Error("Invalid native plate world box "+id);return [id,q];
+ }));
+ function validated(name,provider){
+  if(!provider||typeof provider.emit!=="function")throw Error("Missing required native provider "+name);
+  if(!Number.isSafeInteger(provider.maxCommands)||provider.maxCommands<1||!Array.isArray(provider.requires)||!provider.requires.length)throw Error("Unbounded native provider "+name);
+  for(const c of provider.requires)if(!caps.has(c))throw Error("Missing native capability "+c+" for "+name);
+  return provider;
+ }
+ if(!caps.has("sprite"))throw Error("Missing native sprite capability");
+ for(const id of needed.plates){dims(textureSizes,id);if(!rects[id])throw Error("Missing native plate "+id);}
+ for(const id of needed.effects)validated(id,effects[id]);for(const id of needed.hooks)validated(id,hooks[id]);
+ dims(textureSizes,"sky");
+ const executable=plan.map(s=>{
+  if(s.kind==="plate"){const [w,h]=dims(textureSizes,s.id);return freeze({...s,capacity:1,emit:()=>[{
+   key:s.id,source:[0,0,w,h],quad:boxQuad(rects[s.id]),alpha:1,parentLocal:null
+  }]});}
+  if(s.kind==="hook"&&s.id==="sky"){const [w,h]=dims(textureSizes,"sky");return freeze({...s,capacity:1,emit:(state,slot,view)=>{
+   const scale=view.skyScale;if(!Number.isFinite(scale)||scale<=0)throw Error("Missing native camera sky scale");
+   return [{key:"sky",source:[0,0,w,h],quad:boxQuad([672-672*scale,378-378*scale,1344*scale,756*scale]),alpha:1,parentLocal:null}];
+  }});}
+  const p=validated(s.id,s.kind==="effect"?effects[s.id]:hooks[s.id]);return freeze({...s,capacity:p.maxCommands,emit:p.emit});
+ });
+ const declaredCapacity=executable.reduce((n,m)=>n+m.capacity,0);
+ if(declaredCapacity>maxCommands)throw Error("Native world command budget exceeded: "+declaredCapacity+"/"+maxCommands);
+ // Caller may reuse a command array; no sorting or independent scene loops.
+ function compose(state,view,{commands=[],trace=null}={}){
+  if(!state||typeof state!=="object"||!view||!Array.isArray(commands))throw Error("Missing native frame state or output");
+  commands.length=0;if(trace)trace.length=0;
+  for(const s of executable){
+   const first=commands.length,result=s.emit(state,s,view);
+   if(!result||!Array.isArray(result.commands??result))throw Error("Invalid native emission at "+s.key);
+   // An empty result must explicitly record inactivity, never unsupported art.
+   const emitted=result.commands??result;
+   if(!emitted.length&&!(result.commands&&typeof result.inactive==="string"&&result.inactive))throw Error("Unexplained omitted native provider "+s.key);
+   if(emitted.length>s.capacity)throw Error("Native provider capacity exceeded at "+s.key);
+   for(const c of emitted){if(!c||typeof c!=="object")throw Error("Invalid native draw at "+s.key);commands.push(c);}
+   if(trace)trace.push({key:s.key,first,count:emitted.length,inactive:emitted.length?null:result.inactive});
+  }
+  if(commands.length>maxCommands)throw Error("Native frame command budget exceeded");
+  return {clearColor:BG,commands,commandCount:commands.length};
+ }
+ return freeze({plan,needed,declaredCapacity,compose});
+}
