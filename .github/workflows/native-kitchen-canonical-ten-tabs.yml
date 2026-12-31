@@ -1,0 +1,55 @@
+name: Canonical stable native raw high-density ten-tab lifecycle correctness
+on:
+  push:
+    branches: [performance/native-kitchen-canonical-ten-tabs-dec31]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/performance/native-kitchen-canonical-ten-tabs-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Guard exact native CDP harness and canonical parent
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import ast,subprocess
+          from pathlib import Path
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="d16867b2707beab913d83bbf9ff24cbac778bcfc"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="115acc9713d4a106563f433e453cb8ec9dd040be"
+          pins={"tools/world_native_kitchen_ten_tabs_native_cdp.py":"a55e7f35aa8bd253d9a9bf37fb8b886801c88b6a","tools/world_native_kitchen_cdp_bridge.mjs":"a770f4f713f78f1220a2fa4c731351cff9d41328"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-kitchen-canonical-ten-tabs.yml"}
+          for path,h in pins.items():assert git("rev-parse","HEAD:"+path)==h,path
+          ast.parse(Path("tools/world_native_kitchen_ten_tabs_native_cdp.py").read_text())
+          PY
+          node --check tools/world_native_kitchen_cdp_bridge.mjs
+      - name: Exact canonical candidate real ten-tab high-density lifecycle, no software FPS
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18304220781/zip" > _canonical.zip
+          mkdir -p _evidence
+          python -u tools/world_native_kitchen_ten_tabs_native_cdp.py _canonical.zip _evidence --hosted-native-cursor-park
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-kitchen-canonical-ten-tabs-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
