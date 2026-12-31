@@ -254,7 +254,7 @@ export function createNativeWorldRuntime(options){
     // UI and room state share the same initial closed snapshot. Mount only
     // after the backend is ready; any later boot failure disposes the island.
     openBackend();
-    ui=uiFactory({map,assets,pointer:roomInstances[pointerOwner],context:()=>context(clock(),lastView),wake:()=>scheduler.wake(),stateChanged:uiChanged,handlePointer});
+    ui=uiFactory({map,assets,pointer:roomInstances[pointerOwner],context:()=>context(clock(),lastView),wake:()=>scheduler.wake(),stateChanged:uiChanged,handlePointer,...(profiler?{observeInput:(category,event)=>profiler.recordInput(category,event)}:{})});
     require(ui&&["blocked","state","hitMailbox","activateMailbox","needsFrame","flush","notePointer","resize","afterSubmit","park","dispose"].every(k=>typeof ui[k]==="function"),"Invalid native UI runtime port");
    }
    const ctx=context(c,view);
@@ -314,6 +314,6 @@ export function createNativeWorldRuntime(options){
  }
  function invalidateView(){if(status!=="ready"||hidden())return false;ui?.park();viewDirty=true;scheduler.wake();return true;}
  function dispose(){if(disposed)return;disposed=true;bootEpoch++;status="disposed";doc.removeEventListener("visibilitychange",visibility);clearRuntime();readyReject(Error("Native runtime disposed"));}
- const api=freeze({start,handlePointer,invalidateView,restoreContext,dispose,snapshot:()=>freeze({status,failure,mode:assembly.mode,fullWorld:assembly.fullWorld,releaseQualified:false,revision,updateCount,submitted,hitActions,rejectedInput,bootCount,recoveryCount,queuedInput:queue.length,scheduler:scheduler.snapshot(),profiler:profiler?.snapshot()??null,trace:debugTrace?trace.map(r=>({...r})):null})});
+ const api=freeze({start,handlePointer,observeInput:(category,event)=>profiler?.recordInput(category,event)??false,invalidateView,restoreContext,dispose,snapshot:()=>freeze({status,failure,mode:assembly.mode,fullWorld:assembly.fullWorld,releaseQualified:false,revision,updateCount,submitted,hitActions,rejectedInput,bootCount,recoveryCount,queuedInput:queue.length,scheduler:scheduler.snapshot(),profiler:profiler?.snapshot()??null,trace:debugTrace?trace.map(r=>({...r})):null})});
  return api;
 }

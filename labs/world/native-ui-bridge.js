@@ -51,7 +51,7 @@ export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorl
 // asks bridge for immutable ownership/actor snapshot each frame. Native entry
 // must call frameQueue.flush once inside its shared visible frame, after world
 // state update and before presentation. No extra timers/RAF in the bridge.
-export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move,resume,geometry,resolveAsset,releaseWorldInput,onOpenRequest=()=>{},report=()=>{},wake=()=>{}}){
+export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move,resume,geometry,resolveAsset,releaseWorldInput,onOpenRequest=()=>{},report=()=>{},wake=()=>{},observeInput=null}){
  const frames=createWorldFrameQueue(error=>report({type:"uiFrameError",error:String(error)}));
  let daily=null,disposed=false;
  const arbiter=createNativeUiArbiter({clock,reduce,releaseWorldInput:kind=>{daily?.setAvatarPresented(false);releaseWorldInput(kind);},resumeWorldPointer:resume,report:e=>{if(!disposed){report(e);wake();}}});
@@ -68,7 +68,7 @@ export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move
  button.addEventListener("click",e=>{beginMail(e.timeStamp,e.detail?"mouse":"keyboard");});document.body.append(button);
  daily=mountWorldDailyDive({
   heading,frameQueue:{request(fn){if(disposed)return 0;const id=frames.request(fn);wake();return id;},cancel:frames.cancel},location,move:e=>{if(!arbiter.blocked())move(e);},resume:arbiter.resume,
-  geometry,reduce,resolveAsset,canOpen:()=>!disposed&&arbiter.canOpen("dailyDive"),
+  geometry,reduce,resolveAsset,observeInput,canOpen:()=>!disposed&&arbiter.canOpen("dailyDive"),
   onOpenRequest:(kind,timestamp,mode)=>{if(!arbiter.request("dailyDive"))throw Error("Daily Dive open ownership race");onOpenRequest(kind,timestamp,mode);},
   onOpen:()=>arbiter.opened("dailyDive"),onClose:arbiter.scheduleReconcile,onOpenError:()=>arbiter.failed("dailyDive")
  });

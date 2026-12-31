@@ -68,3 +68,51 @@ console.log("PASS native visibility gate, scheduler catch-up, ready draw failure
  assert.equal(profile.snapshot().returnsSeen,1);assert.equal(profile.snapshot().pendingReturn,false);
  console.log("PASS bounded opt-in profiler and visibility-return measurement");
 }
+
+{
+ const {createNativeProfiler}=await import("./native-frame-lifecycle.js");
+ let now=0,active=true,uiCalls=0,serial=0,frames=new Map();
+ const profile=createNativeProfiler({now:()=>now,limit:32});
+ const q=createNativeFrameScheduler({
+  hidden:()=>false,request:fn=>{frames.set(++serial,fn);return serial;},cancel:id=>frames.delete(id),
+  advance(){throw Error("Static guide must not advance world");},draw(){throw Error("Static guide must not draw GPU");},
+  canAdvance:()=>false,hasWork:()=>active,service(){uiCalls++;now+=2;if(uiCalls===4)active=false;},
+  now:()=>now,profile:sample=>profile.record(sample)
+ });
+ const tick=ts=>{now=ts;assert.equal(frames.size,1);const [id,fn]=frames.entries().next().value;frames.delete(id);fn(ts);};
+ q.wake();for(const ts of [0,16,36,53])tick(ts);
+ assert.equal(frames.size,0);assert.equal(q.snapshot().simulated,0);assert.equal(q.snapshot().submitted,0);
+ let s=profile.snapshot();assert.deepEqual(s.callbackGapMs,{count:3,p50:17,p95:20,p99:20,worst:20});
+ assert.deepEqual(s.uiOnlyCallbackGapMs,s.callbackGapMs);assert.equal(s.phaseCounts.uiOnlyCallbacks,4);
+ assert.equal(s.phaseCounts.simulatedSteps,0);assert.equal(s.phaseCounts.successfulDrawCallbacks,0);assert.equal(s.uiServiceCpuMs.p95,2);assert.equal(s.renderAttemptCpuMs.count,0);
+ active=true;q.wake();tick(10000);assert.equal(profile.snapshot().callbackGapMs.count,3); // true-idle gap excluded
+ q.park();console.log("PASS shared UI-only callback cadence without world or GPU, true-idle reset");
+}
+{
+ const {createNativeProfiler}=await import("./native-frame-lifecycle.js");
+ let now=0,steps=0,serviceCalls=0,serial=0,frames=new Map();
+ const profile=createNativeProfiler({now:()=>now,limit:32});
+ const q=createNativeFrameScheduler({
+  hidden:()=>false,request:fn=>{frames.set(++serial,fn);return serial;},cancel:id=>frames.delete(id),
+  stepMs:10,maxDelta:50,advance(){steps++;now+=4;},draw(){now+=3;profile.submitted();return true;},
+  canAdvance:()=>steps<2,hasWork:()=>false,service(){serviceCalls++;now+=2;},now:()=>now,profile:sample=>profile.record(sample)
+ });
+ const tick=ts=>{now=ts;assert.equal(frames.size,1);const [id,fn]=frames.entries().next().value;frames.delete(id);fn(ts);};
+ q.dirty();tick(0);tick(25);assert.equal(frames.size,0);const s=profile.snapshot();
+ assert.equal(steps,2);assert.equal(serviceCalls,2);assert.equal(q.snapshot().submitted,2);
+ assert.deepEqual(s.phaseCounts,{simulatedSteps:2,simulationCallbacks:1,uiDemandCallbacks:0,uiOnlyCallbacks:0,renderAttempts:2,successfulDrawCallbacks:2,callbacksWithoutDraw:0});
+ assert.deepEqual(s.callbackGapMs,{count:1,p50:25,p95:25,p99:25,worst:25});
+ assert.deepEqual(s.successfulSubmissionGapMs,{count:1,p50:33,p95:33,p99:33,worst:33});
+ assert.equal(s.simulationPhaseCpuMs.p95,8);assert.equal(s.uiServiceCpuMs.p95,2);assert.equal(s.renderAttemptCpuMs.p95,3);assert.equal(s.callbackWorkMs.p95,13);
+ q.dirty();tick(10000);assert.equal(profile.snapshot().successfulSubmissionGapMs.count,1); // idle gap excluded
+ console.log("PASS separate CPU simulation/UI-service/render and successful submission gap counts");
+}
+{
+ const {createNativeProfiler}=await import("./native-frame-lifecycle.js");
+ let now=5;const p=createNativeProfiler({now:()=>now});
+ now=25;p.submitted();p.visibility(true);now=100;p.visibility(false);now=105;p.visibility(true);p.visibility(true);
+ now=200;p.visibility(false);now=215;p.submitted();const s=p.snapshot();
+ assert.equal(s.runtimeCreatedAtMs,5);assert.equal(s.runtimeFirstVisibleAtMs,5);assert.equal(s.firstSubmissionAtMs,25);
+ assert.equal(s.returnAttempts,2);assert.equal(s.returnsSeen,2);assert.equal(s.returnCompleted,1);assert.equal(s.returnCanceled,1);assert.equal(s.pendingReturn,false);assert.equal(s.returnToFirstSubmissionMs.p95,15);
+ assert.equal(s.successfulSubmissionGapMs.count,0);console.log("PASS return attempts/completed/canceled and hidden intervals excluded");
+}

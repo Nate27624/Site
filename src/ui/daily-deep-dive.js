@@ -2,7 +2,7 @@ import {requestSceneFrame,cancelSceneFrame} from '../engine/animation/frame-disp
 import {renderDailyDive,DIVE_RECEDING_MS} from "./daily-dive-view.js";
 import {createDailyDiveGuide} from "./daily-dive-guide.js";
 import {createDailyDiveSpray} from "./daily-dive-spray.js";
-export function initializeDailyDive({sceneStage=null,resolveAsset,createAvatar,queueFrame=requestSceneFrame,cancelFrame=cancelSceneFrame,onOpen=()=>{},onClose=()=>{},onOpenRequest=()=>{},canOpen=()=>true,onOpenError=()=>{},cacheGuideGeometry=false}={}){
+export function initializeDailyDive({sceneStage=null,resolveAsset,createAvatar,queueFrame=requestSceneFrame,cancelFrame=cancelSceneFrame,onOpen=()=>{},onClose=()=>{},onOpenRequest=()=>{},canOpen=()=>true,onOpenError=()=>{},cacheGuideGeometry=false,observeInput=null}={}){
 if(!sceneStage&&!document.documentElement.classList.contains('layered-home'))return;
 const stage=sceneStage||document.getElementById('layered-stage');
 if(!stage||document.getElementById('daily-deep-dive'))return;
@@ -47,12 +47,14 @@ function nearMenu(x,y,box,animating){
  return contains(box,x,y,pad)||((animating||!enteredMenu)&&inApproach(x,y,box,pad));
 }
 menu.addEventListener('pointerenter',event=>{
+ observeInput?.("daily-guide",event);
  if(event.pointerType!=='mouse')return;
  const near=nearMenu(event.clientX,event.clientY,menuBox(),
     !reduce.matches&&!menu.classList.contains('settled'));
  guide.move(event);if(near)cancelHoverExit();
 });
 menu.addEventListener('pointermove',event=>{
+ observeInput?.("daily-guide",event);
  event.stopPropagation();
  if(event.pointerType!=='mouse')return;
  const {clientX:x,clientY:y}=event,box=menuBox();
@@ -63,7 +65,7 @@ menu.addEventListener('pointermove',event=>{
  if(animating)closeMenu('pointer-exit');
  else scheduleHoverExit();
 });
-menu.addEventListener('pointerdown',event=>{event.stopPropagation();guide.move(event)});
+menu.addEventListener('pointerdown',event=>{observeInput?.("daily-guide",event);event.stopPropagation();guide.move(event)});
 menu.addEventListener('animationend',event=>{
  if(event.target!==pane||event.animationName!=='resurface')return;
  menu.classList.add('settled');
@@ -75,6 +77,7 @@ menu.addEventListener('animationend',event=>{
 });
 for(const choice of choices)choice.addEventListener('focus',()=>guide.focusChoice(choice));
 menu.addEventListener('keydown',event=>{
+ observeInput?.("daily-guide",event);
  cancelHoverExit();
  guide.navigateChoice(event,shadow.activeElement);
 });
@@ -172,6 +175,7 @@ function open(origin,request={}){
  }
 }
 trigger.addEventListener('pointerenter',event=>{
+ observeInput?.("daily-trigger",event);
  trigger.removeAttribute('data-pointer-return');
  if(event.pointerType!=='mouse'||hoverBlocked)return;
  clearTimeout(hoverTimer);
@@ -184,13 +188,16 @@ trigger.addEventListener('pointerenter',event=>{
  hoverTimer=setTimeout(()=>{if(hoverPoint&&trigger.matches(':hover'))open(hoverPoint,{timestamp,mode:'hover'})},125);
 });
 trigger.addEventListener('pointermove',event=>{
+ observeInput?.("daily-trigger",event);
  if(event.pointerType==='mouse')hoverPoint={x:event.clientX,y:event.clientY};
 });
-trigger.addEventListener('pointerleave',()=>{
+trigger.addEventListener('pointerleave',event=>{
+ observeInput?.("daily-trigger",event);
  clearTimeout(hoverTimer);hoverPoint=null;
  if(!menu.open)hoverBlocked=false;
 });
 function clickWater(event){
+ observeInput?.("daily-trigger",event);
  event.stopPropagation();
  const mouse=event.pointerType==='mouse'||(!event.pointerType&&event.detail>0);
  open(mouse?{x:event.clientX,y:event.clientY}:null,{timestamp:event.timeStamp,mode:mouse?'mouse':event.pointerType==='touch'?'touch':'keyboard'});
@@ -198,6 +205,7 @@ function clickWater(event){
 trigger.addEventListener('click',clickWater);
 shadow.querySelector('.tail').addEventListener('click',clickWater);
 menu.addEventListener('click',event=>{
+ observeInput?.("daily-guide",event);
  event.stopPropagation();
  if(event.defaultPrevented)return;
  if(event.target.closest('a.game[href]')){
@@ -220,6 +228,7 @@ menu.addEventListener('close',()=>{
 });
 trigger.addEventListener('blur',()=>trigger.removeAttribute('data-pointer-return'));
 trigger.addEventListener('keydown',event=>{
+ observeInput?.("daily-trigger",event);
  trigger.removeAttribute('data-pointer-return');
  if(event.key==='Escape')clearTimeout(hoverTimer);
 });

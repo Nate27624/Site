@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/native-world-coherent-source.yml'
       - 'labs/world/native-*.js'
+      - 'labs/world/native-*.mjs'
       - 'labs/world/kitchen-actors.js'
       - 'src/ui/**'
       - 'tests/native-*.mjs'
@@ -36,6 +37,10 @@ jobs:
           node tests/native-shared-player-room-source.mjs | tee _coherent-source/player.txt
           node tests/native-multi-region.mjs | tee _coherent-source/multi-region.txt
           node labs/world/native-scene-order.test.mjs labs/world/art/frozen-c75/world.json | tee _coherent-source/scene-order.txt
+          node labs/world/native-frame-lifecycle.test.mjs | tee _coherent-source/frame-profile.txt
+          node labs/world/native-entry-profile.test.mjs | tee _coherent-source/entry-profile.txt
+          node labs/world/native-input-delivery.test.mjs | tee _coherent-source/input-delivery.txt
+          node labs/world/native-profile-route.test.mjs | tee _coherent-source/profile-route.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
