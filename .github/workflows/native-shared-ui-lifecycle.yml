@@ -1,0 +1,70 @@
+name: Shared native UI actual tab lifecycle correctness
+on:
+  push:
+    branches: [performance/native-shared-ui-lifecycle-dec31]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact shared UI source, 86-input bundle and 99-path original art
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _shared-ui-lifecycle-source
+          npm ci --ignore-scripts
+          python -u tools/stage_native_shared_ui_lifecycle.py . _shared-ui-lifecycle-stage | tee _shared-ui-lifecycle-source/stage.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-shared-ui-lifecycle-source-${{ github.run_attempt }}
+          path: _shared-ui-lifecycle-source/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-shared-ui-lifecycle-stage-${{ github.run_attempt }}
+          path: _shared-ui-lifecycle-stage/
+          if-no-files-found: error
+  browser:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-shared-ui-lifecycle-stage-${{ github.run_attempt }}
+          path: _shared-ui-lifecycle-stage/
+      - name: Actual headed CDP modal park and warm return; correctness only
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/stage_native_shared_ui_lifecycle.py . _shared-ui-lifecycle-stage --verify-only
+          python -u tools/world_native_ui_lifecycle_correctness.py _shared-ui-lifecycle-stage _shared-ui-lifecycle-browser --source "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-shared-ui-lifecycle-browser-${{ github.run_attempt }}
+          path: _shared-ui-lifecycle-browser/
+          if-no-files-found: warn
