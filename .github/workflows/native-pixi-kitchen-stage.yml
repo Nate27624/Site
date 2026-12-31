@@ -1,0 +1,60 @@
+name: Native Pixi kitchen free-pointer source stage
+on:
+  push:
+    branches: [performance/native-pixi-kitchen-free-stage-dec31]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-pixi-kitchen-free-stage-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Guard exact source-only branch and pinned existing package
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="c75cf3221d10c9365889d8c5d1638bd71c513ec4"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="f845aa83d7d2f71f559c924de90256928e73c00c"
+          pins={"labs/world/gpu-command-stream.js":"4b726458f66f00b58977503bec249b3d609bdc2e","labs/world/kitchen-gpu-scene.js":"9ecd044af87a6d7eae34032d3b823c4e9597b73e","labs/world/pixi-native-renderer-shapes.js":"f3098a4d7fac6ebbf63038fff9146dcb56090624","labs/world/pixi-native-entry-shapes.js":"7d517e4df21548218a5923633807e91becc68d14","labs/world/pixi-native-shapes.html":"6da8497d3b4fd939ae5f86b5f91b5751ea376507","tools/native-pixi-kitchen/package.json":"8df6b70132b24198233e1aa6ef8b57b6e2018be1","tools/native-pixi-kitchen/package-lock.json":"8c78a49f4d30138bf38da58cfb9881ee7f4156d7","tools/native-pixi-kitchen/stage.py":"ca0c91aac9773e38b542980dccc605198d345410"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-pixi-kitchen-stage.yml"}
+          for path,sha in pins.items():
+              actual=git("rev-parse","HEAD:"+path)
+              print(path,actual,sha,flush=True)
+              assert actual==sha,(path,actual,sha)
+          PY
+          npm ci --prefix tools/native-pixi-kitchen --ignore-scripts
+          node --check labs/world/gpu-command-stream.js
+          node --check labs/world/kitchen-gpu-scene.js
+          node --check labs/world/pixi-native-renderer-shapes.js
+          node --check labs/world/pixi-native-entry-shapes.js
+          python -m py_compile tools/native-pixi-kitchen/stage.py
+      - name: Bundle native guided and free-pointer scene against immutable c75 artwork
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18287825642/zip" > _c75.zip
+          python -u tools/native-pixi-kitchen/stage.py _c75.zip _stage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-pixi-kitchen-free-stage-${{ github.run_attempt }}
+          path: _stage/
+          if-no-files-found: warn
