@@ -1,0 +1,85 @@
+# Capture-only diagnostic; never install on main, publish or integrate runtime.
+name: Exact native server-rack backing capture Windows
+on:
+  push:
+    branches: [performance/server-rack-native-capture-dec30]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/performance/server-rack-native-capture-dec30'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Preserve exact LF bytes in this disposable Windows checkout
+        shell: bash
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact source and no runtime edits
+        shell: bash
+        run: |
+          set -eo pipefail
+          test "$(git rev-parse HEAD^)" = c75cf3221d10c9365889d8c5d1638bd71c513ec4
+          test "$(git rev-parse HEAD^1^{tree})" = f845aa83d7d2f71f559c924de90256928e73c00c
+          test "$(git -C reference rev-parse HEAD)" = 465a3e0416a4e32a55339a77a1b290f27d6ffcc1
+          test "$(git rev-parse HEAD:tools/world_bake.py)" = 9da907959aa2b3936bf596255e3182e8d9827b33
+          test "$(git rev-parse HEAD:tools/capture-server-rack.py)" = 6972e4df6204626a6afe46206dea8bcdfd896b8e
+          test "$(git rev-parse HEAD:tools/capture-server-rack-tail.inc)" = cdc6d5d2ea1659104909d8d57ad60cdedd891c2d
+          test "$(git -C reference rev-parse HEAD:src/rooms/workshop/workshop.js)" = 8129c5ca7bff6a0fc8750844b2cd2205aa58efff
+          test "$(git -C reference rev-parse HEAD:src/rooms/workshop/workshop-effect-bounds.js)" = 3c38e8f16555032bdd60d04f67928e829fb845ae
+          test "$(git -C reference rev-parse HEAD:src/engine/render/radial-light.js)" = 208198b090880126eabc3a7875cc0265cf3a9c33
+          python - <<'PY'
+          import ast,hashlib,subprocess
+          from pathlib import Path
+          actual=set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines())
+          assert actual=={"tools/capture-server-rack.py","tools/capture-server-rack-tail.inc",".github/workflows/native-server-rack-capture.yml"},actual
+          raw=Path("tools/world_bake.py").read_bytes()
+          assert hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()=="9da907959aa2b3936bf596255e3182e8d9827b33"
+          ast.parse(Path("tools/capture-server-rack.py").read_text())
+          prefix,marker,_=Path("tools/world_bake.py").read_text().partition("    def capture(name, css, allow_empty=False):")
+          assert marker and prefix.count('b = pw.chromium.launch(channel="chrome")')==1
+          ast.parse(prefix+Path("tools/capture-server-rack-tail.inc").read_text())
+          assert hashlib.sha256(Path("reference/assets/layered/workshop-static-effects/body-server-rack.webp").read_bytes()).hexdigest()=="7ed8b932c3abd8befdd94ea299cb44c8698afbc44620c5c477d1103ca268eb47"
+          assert hashlib.sha256(Path("reference/assets/layered/static-body-atlas/workshop.webp").read_bytes()).hexdigest()=="183883fb20e376605aadf7900e53d9da8c1b548ef500ff24450e2d448287e799"
+          PY
+      - name: Build untouched native reference and retrieve frozen c75
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          mkdir -p _evidence
+          python -m pip install -r requirements-dev.txt
+          (cd reference && npm ci --ignore-scripts && python tools/build_site.py --output ../reference-site)
+          gh api "repos/${{ github.repository }}/actions/artifacts/18287825642/zip" > _c75.zip
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          assert hashlib.sha256(Path("_c75.zip").read_bytes()).hexdigest()=="7b0aa87147a9c9b0e091a80fbd7d3b1610c1cb7b0050e27f8262d7d218024034"
+          PY
+      - name: One headed Chrome capture only
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/capture-server-rack.py tools/world_bake.py reference-site _c75.zip _evidence/server-rack 2>&1 | tee _evidence/server-rack.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: server-rack-native-backing-Windows-evidence-${{ github.run_attempt }}
+          path: _evidence/
+          if-no-files-found: warn
