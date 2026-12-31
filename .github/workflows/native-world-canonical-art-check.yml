@@ -21,8 +21,8 @@ jobs:
         shell: bash
         run: |
           set -eo pipefail
-          test "$(git rev-parse HEAD^)" = "5aa1e65500330e2150a36abade6bfd24605f95c7"
-          test "$(git rev-parse HEAD^\^{tree})" = "a58fb357bcceca5e99895377b5a2bac67e2b925f"
+          test "$(git rev-parse HEAD^)" = "03f04e1be7ce42b02f999daa45550700590a8a35"
+          test "$(git rev-parse 'HEAD^^{tree}')" = "a7ddd7bd35d50c156ef84d607d258934eef66815"
           test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/native-world-canonical-art-check.yml"
           test "$(git rev-parse HEAD:labs/world/art/frozen-c75/full-world-manifest.json)" = "c9703acd140ad2f26f8ba73a07d610adad5cdfb0"
           test "$(git rev-parse HEAD:tools/world/materialize-frozen-art.py)" = "fe7f8c270a6aa7b1eff02da5a6d73d7b23a250e5"
