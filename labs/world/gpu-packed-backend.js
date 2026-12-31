@@ -6,6 +6,8 @@ import {slicePreflight} from "./native-gpu-slice.js";
 import {createShapeGpuProgram} from "./gpu-native-shapes.js";
 import {createTexturedMeshProgram} from "./gpu-textured-mesh.js";
 import {createGpuDepthGroups} from "./gpu-depth-groups.js";
+import {createNativeStencilScopes} from "./gpu-native-stencil-scopes.js";
+import {validateScopedCommands,drawScopedCommands} from "./gpu-scoped-command-pass.js";
 const GUTTER=2;
 export function planTexturePages(sizes,{maxDim=4096,maxPixels=12_000_000,maxPages=4}={}){
  const items=Object.entries(sizes).map(([id,[w,h]])=>({id,width:w+GUTTER*2,height:h+GUTTER*2}));
@@ -66,14 +68,14 @@ export function orderedMixedRuns(commands,plan,meshSpans){
  return runs;
 }
 const attributes=[["iWorldX",4,0],["iWorldY",2,4],["iUv",4,6],["iClamp",4,10],["iLocal",4,14],["iMeta",4,18],["iRamp",2,22],["iShadow",4,24],["iParentX",4,28],["iParentY",2,32]];
-export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null}={}){
+export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false}={}){
  const candidate=preflight(canvas,hidden);if(!candidate.ok)return candidate;
  const gl=candidate.gl,tex=[];
- let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,depthProgram=null,closed=false,listening=false,plan=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
+ let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,depthProgram=null,stencilProgram=null,closed=false,listening=false,plan=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
  let buffer=new Float32Array(sceneInstanceStride*maxCommands);
  const dispose=(lose=false)=>{if(closed)return;closed=true;
   if(listening)canvas.removeEventListener("webglcontextlost",lost);
-  for(const t of tex)gl.deleteTexture(t);tex.length=0;shapeProgram?.dispose();shapeProgram=null;meshProgram?.dispose();meshProgram=null;depthProgram?.dispose();depthProgram=null;if(program)gl.deleteProgram(program);if(vao)gl.deleteVertexArray(vao);if(vbo)gl.deleteBuffer(vbo);
+  for(const t of tex)gl.deleteTexture(t);tex.length=0;shapeProgram?.dispose();shapeProgram=null;meshProgram?.dispose();meshProgram=null;depthProgram?.dispose();depthProgram=null;stencilProgram?.dispose();stencilProgram=null;if(program)gl.deleteProgram(program);if(vao)gl.deleteVertexArray(vao);if(vbo)gl.deleteBuffer(vbo);
   buffer=null;canvas.width=canvas.height=1;if(lose)gl.getExtension("WEBGL_lose_context")?.loseContext();
  };
  const lost=e=>{e.preventDefault();dispose(false);onLost();};
@@ -104,6 +106,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   if(!Number.isSafeInteger(maxMeshVertices)||maxMeshVertices<0)throw Error("Invalid mesh budget");
   if(maxMeshVertices)meshProgram=createTexturedMeshProgram(gl,maxMeshVertices);
   if(depthData)depthProgram=createGpuDepthGroups(gl,depthData,{hidden});
+  if(enableStencilScopes)stencilProgram=createNativeStencilScopes(gl);
   if(gl.getError()!==gl.NO_ERROR)throw Error("GPU initialization failed");
   canvas.addEventListener("webglcontextlost",lost);listening=true;
  }catch(e){dispose(true);return {ok:false,reason:String(e),renderer:candidate.renderer};}
@@ -143,42 +146,71 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   for(const [l,t,r,b] of rects){gl.scissor(l,canvas.height-b,r-l,b-t);gl.clear(gl.COLOR_BUFFER_BIT);}
   gl.disable(gl.SCISSOR_TEST);
  }
+ function isScope(c){return c.kind==="clip-push"||c.kind==="clip-pop"||c.kind==="native-stroke-union";}
+ function validateMainScopes(commands){
+  if(!commands.some(isScope))return false;
+  if(!stencilProgram)throw Error("Native stencil scope capability unavailable");
+  validateScopedCommands(commands);return true;
+ }
+ // Shared ordinary runs keep original batching; only explicit scoped draws
+ // split at scope boundaries. Each dirty strip gets independent stencil state.
+ // Avatar FBOs currently RGBA8-only, never route nested scope commands there.
+ function drawMainFlat(commands,projection,rects,clear=false){
+  if(!validateMainScopes(commands))return drawFlat(commands,projection,rects,canvas.width,canvas.height,clear);
+  if(commands.length>maxCommands)throw Error("Scoped command capacity");
+  let meshVertices=0;
+  for(const c of commands)if(!isScope(c)&&mixedCommandKind(c)==="mesh"){
+   if(!meshProgram||!Array.isArray(c.mesh)||c.mesh.length%12)throw Error("Invalid scoped mesh");
+   meshVertices+=c.mesh.length/4;
+  }
+  if(meshVertices>maxMeshVertices)throw Error("Mesh vertex capacity");
+  if(clear)clearMain(rects);
+  let runs=0;
+  for(const rect of rects){
+   const q=drawScopedCommands(commands,{gl,scopes:stencilProgram,width:canvas.width,height:canvas.height,projection,rect,
+    drawFlat:batch=>drawFlat(batch,projection,[rect],canvas.width,canvas.height,false)});
+   calls+=q.stencilCalls;runs+=q.runs;
+  }
+  return runs;
+ }
  function renderDepth(commands,projection,rects){
   if(!depthProgram)throw Error("Avatar-depth capability unavailable");
   const at=commands.findIndex(c=>c.kind==="avatar-depth"),g=commands[at];
   if(commands.filter(c=>c.kind==="avatar-depth").length!==1||!Array.isArray(g.commands)||!g.commands.length||
-    g.commands.some(c=>c.kind==="avatar-depth"||c.kind==="shape"&&c.shape==="radial"))throw Error("Invalid authored avatar group");
+    g.commands.some(c=>isScope(c)||c.kind==="avatar-depth"||c.kind==="shape"&&c.shape==="radial"))throw Error("Invalid authored avatar group");
   if(!Array.isArray(g.point)||g.point.length!==2||!g.point.every(Number.isFinite)||!Number.isFinite(g.unit)||g.unit<=0||typeof g.multi!=="boolean")throw Error("Invalid avatar-depth state");
   const before=commands.slice(0,at),after=commands.slice(at+1),flat=[...before,...g.commands,...after];
+  // Reject scopes crossing the avatar target boundary, not silently close them.
+  validateMainScopes(before);validateMainScopes(after);
   if(flat.length>maxCommands)throw Error("Depth group command capacity");
   // Preserve the original global frame vertex budget even when primitives
   // are submitted in separate batches around the one avatar composite.
-  let meshVertices=0;for(const c of flat)if(mixedCommandKind(c)==="mesh"){
+  let meshVertices=0;for(const c of flat)if(!isScope(c)&&mixedCommandKind(c)==="mesh"){
    if(!meshProgram)throw Error("Textured mesh capability unavailable");
    if(!Array.isArray(c.mesh)||c.mesh.length%12)throw Error("Invalid authored mesh");
    meshVertices+=c.mesh.length/4;
   }
   if(meshVertices>maxMeshVertices)throw Error("Mesh vertex capacity");
   const mask=depthProgram.prepare(g.point,projection,g.unit,g.multi,g.flags);
-  if(!mask?.masked){const runs=drawFlat(flat,projection,rects,canvas.width,canvas.height,true);return {count:flat.length,runs};}
+  if(!mask?.masked){const runs=drawMainFlat(flat,projection,rects,true);return {count:flat.length,runs};}
   let runs=0;
   try{
    const [w,h,x,y]=depthProgram.begin(mask),local=[projection[0],projection[1],projection[2]-x,projection[3]-y];
    runs+=drawFlat(g.commands,local,[[0,0,w,h]],w,h);depthProgram.finish(mask);
    clearMain(rects);
-   runs+=drawFlat(before,projection,rects,canvas.width,canvas.height);
+   runs+=drawMainFlat(before,projection,rects);
    for(const rect of rects){depthProgram.composite(mask,projection,canvas.width,canvas.height,rect);calls++;}
    gl.disable(gl.SCISSOR_TEST);
-   runs+=drawFlat(after,projection,rects,canvas.width,canvas.height);
+   runs+=drawMainFlat(after,projection,rects);
    return {count:flat.length,runs:runs+1};
   }catch(e){depthProgram.abort();gl.disable(gl.SCISSOR_TEST);throw e;}
  }
- return {ok:true,renderer:candidate.renderer,capabilities:Object.freeze(["sprite","sprite-parent-clip","shape",...(meshProgram?["mesh"]:[]),...(depthProgram?["avatar-depth"]:[])]),
+ return {ok:true,renderer:candidate.renderer,capabilities:Object.freeze(["sprite","sprite-parent-clip","shape",...(meshProgram?["mesh"]:[]),...(depthProgram?["avatar-depth"]:[]),...(stencilProgram?stencilProgram.capabilities:[])]),
   draw(commands,projection,rects){
    if(closed||hidden())return false;
    if(!rects.length||rects.some(([l,t,r,b])=>l<0||t<0||r>canvas.width||b>canvas.height||l>=r||t>=b))throw Error("Invalid disjoint support");
    for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i],b=rects[j];if(a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1])throw Error("Overlapping render strips");}
-   const result=commands.some(c=>c.kind==="avatar-depth")?renderDepth(commands,projection,rects):{count:commands.length,runs:drawFlat(commands,projection,rects,canvas.width,canvas.height,true)};
+   const result=commands.some(c=>c.kind==="avatar-depth")?renderDepth(commands,projection,rects):{count:commands.length,runs:drawMainFlat(commands,projection,rects,true)};
    frames++;lastCommands=result.count;lastRuns=result.runs;lastStrips=rects.length;return true;
   },
   snapshot:()=>({frames,uploads,uploadedPixels,allocatedPixels:closed?0:plan.pixels,pages:tex.length,calls,geometryBytes,lastCommands,lastRuns,lastStrips,closed,...(maxMeshVertices?{meshCapacity:maxMeshVertices}: {}),...(depthProgram?{depth:depthProgram.snapshot()}: {})}),dispose

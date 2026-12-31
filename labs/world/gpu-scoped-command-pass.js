@@ -1,0 +1,46 @@
+// Shared ordered clip scope adapter, not an actor-specific renderer.
+// drawFlat callback must preserve current framebuffer/stencil state, render
+// without clearing, and not reset color masks. The engine owns color clear,
+// viewport target, scissor, depth group isolation, and premultiplied blending.
+import {colorPremultiplied} from './gpu-native-shapes.js';
+import {packCompoundClip,packStrokeUnion} from './gpu-native-stencil-scopes.js';
+export function validateScopedCommands(commands,{maxDepth=6}={}){
+ let depth=0,scoped=false;
+ for(const c of commands){
+  if(c.kind==='clip-push'){packCompoundClip(c.scope);if(++depth>maxDepth)throw Error('Scoped command depth budget');scoped=true;}
+  else if(c.kind==='clip-pop'){if(--depth<0)throw Error('Unbalanced scoped command pop')}
+  else if(c.kind==='native-stroke-union'){
+   packStrokeUnion(c.segments,c.width);
+   if(!Array.isArray(c.premul)||c.premul.length!==4||c.premul.some(v=>!Number.isFinite(v)||v<0||v>1)||c.premul.slice(0,3).some(v=>v>c.premul[3]+1e-7)||!Array.isArray(c.sourceToWorld)||c.sourceToWorld.length!==4||c.sourceToWorld.some(v=>!Number.isFinite(v))||!c.sourceToWorld[0]||!c.sourceToWorld[1])throw Error('Invalid native stroke scope');
+   scoped=true;
+  }else if(![undefined,'sprite','shape','textured-mesh','repeat-sprite'].includes(c.kind))throw Error('Unsupported scoped child '+c.kind);
+ }
+ if(depth!==0)throw Error('Unbalanced native clip scope');
+ return scoped;
+}
+export function drawScopedCommands(commands,{gl,scopes,width,height,projection,rect,drawFlat}){
+ if(!validateScopedCommands(commands))return {runs:drawFlat(commands)??0,stencilCalls:0};
+ if(!scopes||typeof drawFlat!=='function')throw Error('HOLD native stencil scope unavailable');
+ const [l,t,r,b]=rect;
+ if(!rect.every(Number.isInteger)||l<0||t<0||r>width||b>height||l>=r||t>=b)throw Error('Invalid scope scissor');
+ const applyRect=()=>{gl.viewport(0,0,width,height);gl.enable(gl.SCISSOR_TEST);gl.scissor(l,height-b,r-l,b-t)};
+ let pending=[],runs=0,stencilCalls=0;
+ const flush=()=>{if(pending.length){applyRect();runs+=drawFlat(pending)??0;pending=[]}};
+ applyRect();scopes.begin(width,height,projection);
+ try{
+  for(const c of commands){
+   if(c.kind==='clip-push'){flush();applyRect();scopes.push(c.scope);stencilCalls++}
+   else if(c.kind==='clip-pop'){flush();applyRect();scopes.pop()}
+   else if(c.kind==='native-stroke-union'){flush();applyRect();scopes.strokeUnion(c.segments,c.width,c.premul,c.sourceToWorld);stencilCalls+=2}
+   else pending.push(c);
+  }
+  flush();
+ }finally{applyRect();scopes.end();gl.disable(gl.SCISSOR_TEST)}
+ return {runs:runs+stencilCalls,stencilCalls};
+}
+// Compile original native stroke-group source descriptor to a union command.
+// This preserves geometry and one-path blend, not source antialiasing parity.
+export function nativeStrokeUnionCommand(c){
+ if(c.kind!=='native-stroke-group'||c.style.union!=='one-native-path'||c.style.lineJoin!=='round'||c.style.lineCap!=='round'||c.matrix.length!==6||c.matrix[1]!==0||c.matrix[2]!==0)throw Error('Unsupported native stroke path');
+ return {kind:'native-stroke-union',segments:c.segments,width:c.style.width,premul:colorPremultiplied(c.style.stroke,c.style.alpha),sourceToWorld:[c.matrix[0],c.matrix[3],c.matrix[4],c.matrix[5]]};
+}
