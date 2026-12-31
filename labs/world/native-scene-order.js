@@ -44,7 +44,7 @@ export function nativeSceneRequirements(plan){
 function dims(sizes,k){
  const s=sizes[k];if(!Array.isArray(s)||s.length!==2||!s.every(n=>Number.isSafeInteger(n)&&n>0))throw Error("Missing native source dimensions "+k);return s;
 }
-export function compileNativeScene(map,options={}){return compilePlan(map,createNativeScenePlan(map),options);}
+export function compileNativeScene(map,options={}){return compilePlan(map,createNativeScenePlan(map),{...options,projectedWiiAvatar:false});}
 // Separate explicit fixture compiler. Full compile never accepts a scope override.
 export function compileScopedNativeScene(map,{scopePlan,...options}={}){
  const full=createNativeScenePlan(map);
@@ -53,7 +53,7 @@ export function compileScopedNativeScene(map,{scopePlan,...options}={}){
  if(plan.length!==scopePlan.length||plan.some((s,i)=>s.key!==scopePlan[i].key||s.kind!==scopePlan[i].kind||s.id!==scopePlan[i].id||s.band!==scopePlan[i].band))throw Error("Noncanonical fixture painter scope");
  return compilePlan(map,plan,options);
 }
-function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["sprite"],maxCommands=1024}={}){
+function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["sprite"],maxCommands=1024,projectedWiiAvatar=false}={}){
  if(!textureSizes||!Number.isSafeInteger(maxCommands)||maxCommands<1)throw Error("Invalid native scene options");
  const needed=nativeSceneRequirements(plan),caps=new Set(capabilities);
  const rects=Object.fromEntries(map.layers.map(([id,l,t,r,b])=>{
@@ -99,7 +99,8 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
     if(!c||typeof c!=="object")throw Error("Invalid native draw at "+s.key);
     parentClip(c,s);
     if(c.kind==="projected-authored-target"){
-     if(s.kind!=="effect"||!caps.has("projected-authored-target")||!s.requires?.includes("projected-authored-target")||!c.state||!Object.isFrozen(c.state)||typeof c.key!=="string")throw Error("Undeclared or mutable projected authored target at "+s.key);
+     const originalWiiAvatar=projectedWiiAvatar===true&&s.kind==="hook"&&s.id==="avatar"&&s.band==="front"&&c.key==="wii-props"&&emitted.at(-1)===c&&emitted.at(-2)?.key==="playerCompact";
+     if((s.kind!=="effect"&&!originalWiiAvatar)||!caps.has("projected-authored-target")||!s.requires?.includes("projected-authored-target")||!c.state||!Object.isFrozen(c.state)||typeof c.key!=="string")throw Error("Undeclared or mutable projected authored target at "+s.key);
     }
     if(c.kind==="avatar-depth"){
      if(s.kind!=="hook"||s.id!=="avatar"||!caps.has("avatar-depth")||!s.requires?.includes("avatar-depth"))throw Error("Undeclared native avatar-depth capability at "+s.key);

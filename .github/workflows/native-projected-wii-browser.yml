@@ -1,0 +1,87 @@
+name: Scoped original projected Wii source-first correctness
+on:
+  push:
+    branches: [performance/native-projected-wii-dec31]
+permissions:
+  contents: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-projected-wii-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact source pins, earlier default tests, original shared Wii route and clean browser bundle
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _wii-source-evidence
+          python - <<'PY'
+          import runpy,subprocess,pathlib,ast
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          assert git("rev-parse","HEAD:tools/stage_native_projected_wii.py")=="4bb4b280d829aa9e422890f5ff436c698578a3c4"
+          assert git("rev-parse","HEAD:tools/native-projected-wii-source-pins.json")=="c09345bd30f2a8335bcaaf04de7cb325b371b351"
+          r=runpy.run_path("tools/stage_native_projected_wii.py");r["source"](pathlib.Path(".").resolve())
+          ast.parse(pathlib.Path("tools/world_native_projected_wii_correctness.py").read_text())
+          PY
+          npm ci --ignore-scripts
+          node tests/native-world-runtime.mjs | tee _wii-source-evidence/runtime.txt
+          node tests/native-multi-region.mjs | tee _wii-source-evidence/previous-scope.txt
+          node tests/native-shared-player-room-source.mjs | tee _wii-source-evidence/shared-player.txt
+          node tests/native-shared-lounge-painter-source.mjs | tee _wii-source-evidence/original-lounge.txt
+          node tests/native-projected-cat-lounge-adapter-source.mjs | tee _wii-source-evidence/projected-lounge-adapter.txt
+          node tests/native-projected-cat-world.mjs | tee _wii-source-evidence/shared-cat.txt
+          node tests/native-projected-wii-world.mjs | tee _wii-source-evidence/shared-wii.txt
+          node labs/world/native-scene-order.test.mjs labs/world/art/frozen-c75/world.json | tee _wii-source-evidence/scene-order.txt
+          python -u tools/stage_native_projected_wii.py . _wii-stage | tee _wii-source-evidence/stage.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-projected-wii-source-evidence-${{ github.run_attempt }}
+          path: _wii-source-evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-projected-wii-stage-${{ github.run_attempt }}
+          path: _wii-stage/
+          if-no-files-found: error
+  browser:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/native-projected-wii-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-projected-wii-stage-${{ github.run_attempt }}
+          path: _wii-stage/
+      - name: Real trusted original Wii, native physical projection and opaque source diagnostic
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/stage_native_projected_wii.py . _wii-stage --verify-only
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_projected_wii_correctness.py --stage _wii-stage/stage --out _wii-browser-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-projected-wii-browser-evidence-${{ github.run_attempt }}
+          path: _wii-browser-evidence/
+          if-no-files-found: warn
