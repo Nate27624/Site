@@ -1,0 +1,66 @@
+name: Native world asset registry actual browser decode correctness
+on:
+  push:
+    branches: [performance/native-world-asset-decode-dec31]
+permissions:
+  contents: read
+jobs:
+  decode-equivalence-windows:
+    if: github.ref == 'refs/heads/performance/native-world-asset-decode-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact read-only source fixture branch
+        shell: bash
+        run: |
+          set -eo pipefail
+          git config core.autocrlf false
+          git checkout-index --all --force
+          python - <<'PY'
+          import ast,hashlib,subprocess
+          from pathlib import Path
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="db4b092a6c981e3df1b5d41a541efbf2fed45857"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="2f87172bd4f24d974785bf1f6bdcfcb8fd6b57e6"
+          pins={"labs/world/native-asset-decode-fixture.js":"0add865bad9cdc3fa015e9ae9e643b78ef50b2c9",
+                "tools/world/native-asset-decode-correctness.py":"9b7a6048ea07f218671a348e75c77ed09bcf10fc"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-world-asset-decode-correctness.yml"}
+          for path,h in pins.items():
+              assert git("rev-parse","HEAD:"+path)==h,path
+              b=Path(path).read_bytes();assert hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()==h,path
+              if path.endswith(".py"):ast.parse(b)
+          assert git("rev-parse","HEAD:labs/world/native-asset-registry.js")=="b8b664bae1370814b983bf912dd1b92a239745e6"
+          assert git("rev-parse","HEAD:labs/world/native-asset-contract.js")=="3397fef6f23086f472127424aae5a6e78d963a8a"
+          assert git("rev-parse","HEAD:tools/world/materialize-frozen-art.py")=="fe7f8c270a6aa7b1eff02da5a6d73d7b23a250e5"
+          assert git("rev-parse","HEAD:requirements-dev.txt")=="a361fc3e1d9f456cab5fbc1336d0b11e5378091f"
+          PY
+          node --check labs/world/native-asset-decode-fixture.js
+      - name: Install pinned builder and browser test dependencies
+        shell: bash
+        run: |
+          set -eo pipefail
+          npm ci --prefix tools/native-pixi-kitchen --ignore-scripts
+          python -m pip install -r requirements-dev.txt
+      - name: Actual original HTMLImage vs default registry ImageBitmap; source decode, packed texture, selected authored scene, real visibility
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _decode-evidence
+          python -u tools/world/native-asset-decode-correctness.py . _decode-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-world-asset-decode-correctness-${{ github.run_attempt }}
+          path: _decode-evidence/
+          if-no-files-found: warn
