@@ -36,6 +36,10 @@ jobs:
           node tests/native-ui-mailbox-room.mjs | tee _coherent-source/mailbox.txt
           node tests/native-shared-player-room-source.mjs | tee _coherent-source/player.txt
           node tests/native-multi-region.mjs | tee _coherent-source/multi-region.txt
+          node tests/native-shared-lounge-painter-source.mjs | tee _coherent-source/lounge-source.txt
+          node tests/native-projected-cat-lounge-adapter-source.mjs | tee _coherent-source/projected-cat-adapter.txt
+          node tests/native-projected-cat-world.mjs | tee _coherent-source/projected-cat-world.txt
+          node tests/native-projected-cat-ui-assembly.mjs | tee _coherent-source/projected-cat-ui.txt
           node labs/world/native-scene-order.test.mjs labs/world/art/frozen-c75/world.json | tee _coherent-source/scene-order.txt
           node labs/world/native-frame-lifecycle.test.mjs | tee _coherent-source/frame-profile.txt
           node labs/world/native-entry-profile.test.mjs | tee _coherent-source/entry-profile.txt

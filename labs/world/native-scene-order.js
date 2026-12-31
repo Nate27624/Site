@@ -98,6 +98,9 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
    for(const c of emitted){
     if(!c||typeof c!=="object")throw Error("Invalid native draw at "+s.key);
     parentClip(c,s);
+    if(c.kind==="projected-authored-target"){
+     if(s.kind!=="effect"||!caps.has("projected-authored-target")||!s.requires?.includes("projected-authored-target")||!c.state||!Object.isFrozen(c.state)||typeof c.key!=="string")throw Error("Undeclared or mutable projected authored target at "+s.key);
+    }
     if(c.kind==="avatar-depth"){
      if(s.kind!=="hook"||s.id!=="avatar"||!caps.has("avatar-depth")||!s.requires?.includes("avatar-depth"))throw Error("Undeclared native avatar-depth capability at "+s.key);
      if(++avatarGroups>1||!Array.isArray(c.commands)||!c.commands.length||c.commands.some(z=>!z||typeof z!=="object"||z.kind==="avatar-depth"||z.kind==="shape"&&z.shape==="radial"))throw Error("Invalid native avatar-depth group");

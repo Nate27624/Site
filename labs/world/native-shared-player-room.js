@@ -173,9 +173,13 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
    for(const [k,v] of Object.entries(fill)){check(slots[k]?.held&&v&&Array.isArray(v.commands)&&(v.commands.length||typeof v.inactive==="string"),"Invalid or duplicate special painter "+k);slots[k]=v;}
   }
   const heldSlots=Object.keys(slots).filter(k=>slots[k].held);
-  const riders=Object.values(slots).flatMap(v=>v.commands??[]).flatMap(v=>v.kind==="avatar-depth"?v.commands:[v]).filter(v=>v.key==="playerCompact").length;
+  // Original translucent post-furniture locator is one repaint of the same
+  // ordinary source avatar, not a second player or primary body.
+  const bodies=entries=>entries.flatMap(([,v])=>v.commands??[]).flatMap(v=>v.kind==="avatar-depth"?v.commands:[v]).filter(v=>v.key==="playerCompact").length;
+  const entries=Object.entries(slots),riders=bodies(entries.filter(([k])=>!k.startsWith("hook:avatar-locator/"))),locatorPasses=bodies(entries.filter(([k])=>k.startsWith("hook:avatar-locator/")));
   check(riders<=1,"Shared player emitted more than one body");
-  return {slots,heldSlots,riders,avatarPresented:!f.menuOpen&&f.ordinary&&riders===1};
+  check(locatorPasses<=1&&(!locatorPasses||f.ordinary&&!f.depthActive&&riders===1),"Invalid original translucent avatar locator repaint");
+  return {slots,heldSlots,riders,...(locatorPasses?{locatorPasses}:{}),avatarPresented:!f.menuOpen&&f.ordinary&&riders===1};
  }
  function advance(ctx){
   const c=time(ctx),u=unit(ctx);check(c.revision!==lastRevision,"Duplicate shared simulation revision");
