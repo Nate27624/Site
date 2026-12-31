@@ -1,0 +1,57 @@
+name: Native kitchen responsive density source stage
+on:
+  push:
+    branches: [performance/native-kitchen-density-stage-dec31]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-kitchen-density-stage-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Guard exact source change and execute geometry/lifecycle tests
+        shell: bash
+        run: |
+          set -eo pipefail
+          python - <<'PY'
+          import subprocess,ast
+          from pathlib import Path
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          parent="0d70ae4a56d453c01a3b306797af4865821ddba8"
+          assert git("rev-parse","HEAD^")==parent
+          assert git("rev-parse",parent+"^{tree}")=="0902749d391d38b6f37dd50bbf4e33ff8fac9527"
+          pins={"labs/world/native-preview-layout.js":"2e4f352c317114836bfa704800caa0d2fdae99f9","labs/world/raw-native-kitchen-preview-backend.js":"8c7408c5224f3184a4519eea4e945d41bed00add","labs/world/pixi-native-entry-density.js":"4b8d77816205654a90018a6f024ad51ec639d70e","labs/world/pixi-native-density.html":"6f9e765ff004a51564a057dadb8c75cd91a93979","labs/world/native-preview-layout.test.mjs":"a551729f74016aa9d7e462bacc4c766b00976c19","tools/native-pixi-kitchen/raw-preview-backend.test.mjs":"8b3dfdab2ce8e6f0f7b7448cf3540966ee6b7f1b","tools/native-pixi-kitchen/native-density-entry-mock.test.mjs":"81dd5f0dfc005d3e96772178ff1c95df4483a854","tools/native-pixi-kitchen/stage-density.py":"6af0c38495100067c5e0b4e56c4ae22f98f24890"}
+          assert set(git("diff","--name-only",parent,"HEAD").splitlines())==set(pins)|{".github/workflows/native-kitchen-density-stage.yml"}
+          for p,h in pins.items():assert git("rev-parse","HEAD:"+p)==h,p
+          ast.parse(Path("tools/native-pixi-kitchen/stage-density.py").read_text())
+          PY
+          node labs/world/native-preview-layout.test.mjs
+          node tools/native-pixi-kitchen/raw-preview-backend.test.mjs labs/world
+          node tools/native-pixi-kitchen/native-density-entry-mock.test.mjs labs/world
+          npm ci --prefix tools/native-pixi-kitchen --ignore-scripts
+      - name: Build sharper native live preview preserving all 93 prior paths
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          gh api "repos/${{ github.repository }}/actions/artifacts/18302084267/zip" > _lifecycle.zip
+          python -u tools/native-pixi-kitchen/stage-density.py _lifecycle.zip _stage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-kitchen-density-stage-${{ github.run_attempt }}
+          path: _stage/
+          if-no-files-found: warn
