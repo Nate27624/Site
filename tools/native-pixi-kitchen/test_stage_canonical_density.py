@@ -82,10 +82,10 @@ class CanonicalStageTests(unittest.TestCase):
     def test_compile_commands(self):
         for b in S["BUNDLES"]:
             cmd=S["command"](Path("/repo"),b,Path("/out")/b["output"],Path("/meta"))
-            self.assertEqual(cmd[:3],["node","/repo/tools/native-pixi-kitchen/node_modules/esbuild/bin/esbuild",b["entry"]])
+            self.assertEqual(cmd[:3],["node",str(Path("/repo")/"tools/native-pixi-kitchen/node_modules/esbuild/bin/esbuild"),b["entry"]])
             self.assertIn("--target=es2022",cmd)
             self.assertIn("--minify",cmd)
             self.assertEqual([x for x in cmd if x.startswith("--external:")],["--external:"+x for x in b["external"]])
-            self.assertIn("--metafile=/meta",cmd)
+            self.assertIn("--metafile="+str(Path("/meta")),cmd)
             self.assertFalse(any("artifact" in x or "http" in x for x in cmd))
 if __name__=="__main__":unittest.main()
