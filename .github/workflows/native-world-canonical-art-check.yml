@@ -1,0 +1,50 @@
+name: Reproduce complete native world immutable artwork from checkout
+on:
+  push:
+    branches: [performance/native-world-canonical-art-check-dec31]
+permissions:
+  contents: read
+jobs:
+  art:
+    if: github.ref == 'refs/heads/performance/native-world-canonical-art-check-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact prepared source and materialize original 83 paths
+        shell: bash
+        run: |
+          set -eo pipefail
+          test "$(git rev-parse HEAD^)" = "5aa1e65500330e2150a36abade6bfd24605f95c7"
+          test "$(git rev-parse HEAD^\^{tree})" = "a58fb357bcceca5e99895377b5a2bac67e2b925f"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/native-world-canonical-art-check.yml"
+          test "$(git rev-parse HEAD:labs/world/art/frozen-c75/full-world-manifest.json)" = "c9703acd140ad2f26f8ba73a07d610adad5cdfb0"
+          test "$(git rev-parse HEAD:tools/world/materialize-frozen-art.py)" = "fe7f8c270a6aa7b1eff02da5a6d73d7b23a250e5"
+          mkdir -p _native-art-evidence
+          python -u tools/world/materialize-frozen-art.py . _native-art-evidence/stage --verify-consumer | tee _native-art-evidence/verified.json
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          d=json.loads(Path("_native-art-evidence/verified.json").read_text())
+          assert d["artPaths"]==83 and d["artBytes"]==10575045 and d["assetSetSHA256"]=="7af014016a9a5408744df06a591e24b8c2f5e25a2558ec08061763424c1375c7"
+          assert d["consumerSourcePinsVerified"] is True and d["artifactInputs"] is False and d["combinedRuntimeQualified"] is False
+          assert d["crossReferenceChecks"]==72 and d["depthPlanes"]==39 and d["staticPlates"]==9 and d["requiredEffects"]==37 and d["requiredHooks"]==7
+          root=Path("_native-art-evidence/stage")
+          m=json.loads(Path("labs/world/art/frozen-c75/full-world-manifest.json").read_text())
+          expected={x["destination"]:x["sha256"] for x in m["files"]}
+          actual={p.relative_to(root).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob("*") if p.is_file()}
+          assert actual==expected and len(actual)==83
+          print("Verified all exact immutable files, no artifact input or full runtime claim.")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-world-canonical-art-evidence-${{ github.run_attempt }}
+          path: _native-art-evidence/verified.json
+          if-no-files-found: warn
