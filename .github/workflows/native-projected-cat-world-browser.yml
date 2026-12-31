@@ -1,0 +1,86 @@
+name: Scoped shared projected cat source-first correctness
+on:
+  push:
+    branches: [performance/native-projected-cat-world-dec31]
+permissions:
+  contents: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/performance/native-projected-cat-world-dec31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact source pins, prior source suites, scoped actual controller test, clean browser bundle
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p _cat-source-evidence
+          python - <<'PY'
+          import runpy,subprocess,pathlib,ast
+          git=lambda *a:subprocess.check_output(["git",*a],text=True).strip()
+          assert git("rev-parse","HEAD:tools/stage_native_projected_cat_world.py")=="bdb8bbb7b6e3cb3a2489198d02071208664cc324"
+          assert git("rev-parse","HEAD:tools/native-projected-cat-world-source-pins.json")=="242b80054b98db7b8ffa1af2477af6c47941e9c7"
+          r=runpy.run_path("tools/stage_native_projected_cat_world.py");r["source"](pathlib.Path(".").resolve())
+          ast.parse(pathlib.Path("tools/world_native_projected_cat_world_correctness.py").read_text())
+          PY
+          npm ci --ignore-scripts
+          node tests/native-world-runtime.mjs | tee _cat-source-evidence/runtime.txt
+          node tests/native-multi-region.mjs | tee _cat-source-evidence/previous-scope.txt
+          node tests/native-shared-player-room-source.mjs | tee _cat-source-evidence/shared-player.txt
+          node tests/native-shared-lounge-painter-source.mjs | tee _cat-source-evidence/original-lounge.txt
+          node tests/native-projected-cat-lounge-adapter-source.mjs | tee _cat-source-evidence/projected-lounge-adapter.txt
+          node tests/native-projected-cat-world.mjs | tee _cat-source-evidence/shared-cat.txt
+          node labs/world/native-scene-order.test.mjs labs/world/art/frozen-c75/world.json | tee _cat-source-evidence/scene-order.txt
+          python -u tools/stage_native_projected_cat_world.py . _cat-stage | tee _cat-source-evidence/stage.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-projected-cat-world-source-evidence-${{ github.run_attempt }}
+          path: _cat-source-evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-projected-cat-world-stage-${{ github.run_attempt }}
+          path: _cat-stage/
+          if-no-files-found: error
+  browser:
+    needs: stage
+    if: github.ref == 'refs/heads/performance/native-projected-cat-world-dec31'
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-projected-cat-world-stage-${{ github.run_attempt }}
+          path: _cat-stage/
+      - name: Actual real RAF trusted cat, sofa and source ordered projected target proof
+        shell: bash
+        run: |
+          set -eo pipefail
+          python -u tools/stage_native_projected_cat_world.py . _cat-stage --verify-only
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_projected_cat_world_correctness.py _cat-stage/stage _cat-browser-evidence --allow-software-correctness
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-projected-cat-world-browser-evidence-${{ github.run_attempt }}
+          path: _cat-browser-evidence/
+          if-no-files-found: warn

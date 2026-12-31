@@ -8,6 +8,7 @@ import {createKitchenActors,kitchenActorIds,paintKitchenActor} from "./kitchen-a
 import {createNativeMailboxUiRoom} from "./native-mailbox-ui-room.js";
 import {MAIL_IDS} from "./native-mailbox-provider.js";
 import {createSharedPlayerRoom,createSharedBandResolver,SHARED_PLAYER_MASKS} from "./native-shared-player-room.js";
+import {createProjectedCatLoungeAdapter} from "./native-projected-cat-lounge-adapter.js";
 import {worldDriveGeometry,paintDriveAvatar,avatarMaskOverlap} from "./player-drive.js";
 import {activeDepth,prepareDepthOcclusion} from "./depth-occlusion.js";
 import {createSceneGeometry} from "../../src/engine/scene/placement-data.js";
@@ -22,6 +23,9 @@ export const MULTI_EFFECTS=freeze([...KITCHEN,...STOOLS,"windmill","orrery","des
 export const MULTI_HOOKS=freeze(["avatar","avatar-locator","occluded-desk-front"]);
 export const MULTI_ROUTES=freeze(["desk","lounge-seats","kitchen","orrery"]);
 export const MULTI_CAPS=freeze(["sprite","shape","avatar-depth","sprite-parent-clip"]);
+export const MULTI_PROJECTED_CAT_CAPS=freeze([...MULTI_CAPS,"projected-authored-target"]);
+export const MULTI_CAT_REGION=freeze([300,310,690,485]);
+const inCatRegion=p=>region(p,MULTI_CAT_REGION);
 const own=(obj,k)=>Object.hasOwn(obj,k);
 const yes=(x,m)=>{if(!x)throw Error(m);};
 const region=(p,b)=>p&&p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3];
@@ -70,12 +74,14 @@ function locatorPort(map,assets,bandForPoint){
  }
  return {eligible,render};
 }
-function scopedPlayer(setup,{includeUi=false,...bindingPort}={}){
+function scopedPlayer(setup,{includeUi=false,includeProjectedCat=false,...bindingPort}={}){
  const {map,assets,slotKeys}=setup,bandForPoint=createSharedBandResolver(map),locator=locatorPort(map,assets,bandForPoint),depth=prepareDepthOcclusion(map.depthOcclusion,mask(assets,"depthBytes"));
- const shared=createSharedPlayerRoom({map,assets,capabilities:MULTI_CAPS,roomId:"player-room",bandForPoint,libraryPointer:bindingPort.libraryPointer??(()=>{}),clearKeys:bindingPort.clearKeys??(()=>{}),wakeWii:()=>{throw Error("Wii action outside supported scope");},renderSpecial:locator.render});
+ const caps=includeProjectedCat?MULTI_PROJECTED_CAT_CAPS:MULTI_CAPS,cat=includeProjectedCat?createProjectedCatLoungeAdapter({map,textureSizes:assets.textureSizes,capabilities:caps}):null;
+ const renderSpecial=(f,keys)=>({...locator.render(f,keys),...(cat?cat.paint(f,keys):{})});
+ const shared=createSharedPlayerRoom({map,assets,capabilities:caps,roomId:"player-room",bandForPoint,libraryPointer:bindingPort.libraryPointer??(()=>{}),clearKeys:bindingPort.clearKeys??(()=>{}),wakeWii:()=>{throw Error("Wii action outside supported scope");},renderSpecial});
  let blocked=0,lastHold=null,pointerInScope=false;
  function allowed(p){
-  if(!p||!(includeUi?multiUiPoint(p.point):multiRegionPoint(p.point)))return false;
+  if(!p||!((includeUi?multiUiPoint(p.point):multiRegionPoint(p.point))||(includeProjectedCat&&inCatRegion(p.point))))return false;
   const f=shared.state,active=activeDepth(depth,p.point,p.unit,!!f?.skipDesk,!!f?.skipBag);
   if(active.some(v=>v.id==="lab-bench"))return false;
   return !(locator.eligible(p.point)&&active.length);
@@ -86,9 +92,9 @@ function scopedPlayer(setup,{includeUi=false,...bindingPort}={}){
  }
  function hit(route,p,ctx){
   if(!allowed(p))return null;
-  if(route==="desk"&&!inDesk(p.point)||route==="lounge-seats"&&!inKitchen(p.point))return null;
+  if(route==="desk"&&!inDesk(p.point)||route==="cat"&&(!includeProjectedCat||!inCatRegion(p.point))||route==="lounge-seats"&&!inKitchen(p.point)&&!(includeProjectedCat&&inCatRegion(p.point)))return null;
   const target=shared.hit(route,p,ctx);
-  return route==="lounge-seats"&&!STOOLS.includes(target)?null:target;
+  return route==="lounge-seats"&&!STOOLS.includes(target)&&!(includeProjectedCat&&target==="sofa")?null:target;
  }
  function activate(route,target,p,ctx){if(target!==hit(route,p,ctx))return false;return shared.activate(route,target,p,ctx);}
  function snapshot(){
@@ -146,14 +152,15 @@ function exteriorOrrery({map,assets,slotKeys}){
  }
  return {initialize:advance,advance,snapshot,hit,activate,wantsFrame:frame=>!frame.reduced};
 }
-export function createMultiRegionAssembly(map,{observe=null,includeUi=false}={}){
+export function createMultiRegionAssembly(map,{observe=null,includeUi=false,includeProjectedCat=false}={}){
  const owner=(id,make)=>freeze({create(setup){const r=make(setup);return observe?{...r,snapshot(ctx){const s=r.snapshot(ctx);observe(id,structuredClone(s),ctx.clock);return s;}}:r;}});
  const mailEffects=includeUi?Object.fromEntries(MAIL_IDS.map(id=>[id,binding("mailbox-ui",id,["sprite","sprite-parent-clip"],{mailbox:3,"mail-door":1,"mail-flag":4,"mail-letter":6}[id])])):{};
- const selectedEffects=freeze({...effects,...mailEffects}),selectedRoutes=freeze({...routes,...(includeUi?{mailbox:freeze({owner:"mailbox-ui",assetKeys:freeze(NATIVE_ROUTE_ASSETS.mailbox.slice())})}:{})});
+ const catEffects=includeProjectedCat?{"cat":binding("player-room","cat",["sprite","shape","sprite-parent-clip","projected-authored-target"],8),"coffee-table":binding("player-room","coffee-table",["sprite"],2),"beanbag":binding("player-room","beanbag",["sprite"],2)}:{};
+ const selectedEffects=freeze({...effects,...mailEffects,...catEffects}),selectedRoutes=freeze({...routes,...(includeProjectedCat?{cat:freeze({owner:"player-room",assetKeys:freeze(NATIVE_ROUTE_ASSETS.cat.slice())})}:{}),...(includeUi?{mailbox:freeze({owner:"mailbox-ui",assetKeys:freeze(NATIVE_ROUTE_ASSETS.mailbox.slice())})}:{})});
  const full=createNativeScenePlan(map),include=s=>s.kind==="plate"||s.id==="sky"||(s.kind==="effect"?own(selectedEffects,s.id):own(hooks,s.id));
  const selected=full.filter(include),excluded=full.filter(s=>!include(s));
  const inputKeys=[...new Set(["worldMap","sky",...NATIVE_PLATES,...Object.values(selectedEffects).flatMap(b=>b.assetKeys),...Object.values(hooks).flatMap(b=>b.assetKeys),...Object.values(selectedRoutes).flatMap(b=>b.assetKeys)])];
- const fixture=freeze({id:includeUi?"c75-kitchen-observatory-desk-mail-ui-assembly":"c75-kitchen-observatory-desk-assembly",effects:freeze(Object.keys(selectedEffects)),hooks:MULTI_HOOKS,routes:freeze(Object.keys(selectedRoutes)),inputKeys:freeze(inputKeys),slotKeys:freeze(selected.map(s=>s.key)),excludedSlotKeys:freeze(excluded.map(s=>s.key)),compile:compileScopedNativeScene});
+ const fixture=freeze({id:(includeUi?"c75-kitchen-observatory-desk-mail-ui-assembly":"c75-kitchen-observatory-desk-assembly")+(includeProjectedCat?"-projected-cat":""),effects:freeze(Object.keys(selectedEffects)),hooks:MULTI_HOOKS,routes:freeze(Object.keys(selectedRoutes)),inputKeys:freeze(inputKeys),slotKeys:freeze(selected.map(s=>s.key)),excludedSlotKeys:freeze(excluded.map(s=>s.key)),compile:compileScopedNativeScene});
  yes(selected.length+excluded.length===full.length&&excluded.length>0,"Missing explicit scope exclusion");
- return freeze({fixture,owners:freeze({"player-room":owner("player-room",setup=>scopedPlayer(setup,{includeUi})),"kitchen":owner("kitchen",kitchenRoom),"exterior-orrery":owner("exterior-orrery",exteriorOrrery),...(includeUi?{"mailbox-ui":owner("mailbox-ui",createNativeMailboxUiRoom)}:{})}),effects:selectedEffects,hooks,routes:selectedRoutes,pointerOwner:"player-room",capabilities:MULTI_CAPS,maxCommands:640});
+ return freeze({fixture,owners:freeze({"player-room":owner("player-room",setup=>scopedPlayer(setup,{includeUi,includeProjectedCat})),"kitchen":owner("kitchen",kitchenRoom),"exterior-orrery":owner("exterior-orrery",exteriorOrrery),...(includeUi?{"mailbox-ui":owner("mailbox-ui",createNativeMailboxUiRoom)}:{})}),effects:selectedEffects,hooks,routes:selectedRoutes,pointerOwner:"player-room",capabilities:includeProjectedCat?MULTI_PROJECTED_CAT_CAPS:MULTI_CAPS,maxCommands:640});
 }

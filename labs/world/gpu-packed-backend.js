@@ -1,5 +1,6 @@
-// Ordered native GPU texture pages & geometry. No mutable source canvases or
-// pixels submitted per frame. Original texture bytes are uploaded once.
+// Ordered native GPU texture pages & geometry. Original art uploaded once.
+// Explicit projected authored exception is opt-in, two tiny bounded targets;
+// existing/default renderer never allocates or uploads mutable source canvas.
 import {packAtlas} from "../../src/engine/render/scene-v2/atlas-pack.js";
 import {createSceneProgram,sceneInstanceStride} from "../../src/engine/render/scene-v2/gpu-backend.js";
 import {slicePreflight} from "./native-gpu-slice.js";
@@ -9,6 +10,7 @@ import {createGpuDepthGroups} from "./gpu-depth-groups.js";
 import {createNativeStencilScopes} from "./gpu-native-stencil-scopes.js";
 import {validateScopedCommands,drawScopedCommands} from "./gpu-scoped-command-pass.js";
 import {createNativeTargetOwner} from "./gpu-native-target-owner.js";
+import {createProjectedActorOwner} from "./native-projected-actor-owner.js";
 const GUTTER=2;
 export function planTexturePages(sizes,{maxDim=4096,maxPixels=12_000_000,maxPages=4}={}){
  const items=Object.entries(sizes).map(([id,[w,h]])=>({id,width:w+GUTTER*2,height:h+GUTTER*2}));
@@ -69,14 +71,14 @@ export function orderedMixedRuns(commands,plan,meshSpans){
  return runs;
 }
 const attributes=[["iWorldX",4,0],["iWorldY",2,4],["iUv",4,6],["iClamp",4,10],["iLocal",4,14],["iMeta",4,18],["iRamp",2,22],["iShadow",4,24],["iParentX",4,28],["iParentY",2,32]];
-export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null}={}){
+export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null,projectedTargets=null,projectedTargetLimits=undefined,projectedOwnerFactory=createProjectedActorOwner}={}){
  const candidate=preflight(canvas,hidden);if(!candidate.ok)return candidate;
  const gl=candidate.gl,tex=[];
- let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,depthProgram=null,stencilProgram=null,targetOwner=null,closed=false,listening=false,plan=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
+ let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,depthProgram=null,stencilProgram=null,targetOwner=null,projectedOwner=null,closed=false,listening=false,plan=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
  let buffer=new Float32Array(sceneInstanceStride*maxCommands);
  const dispose=(lose=false)=>{if(closed)return;closed=true;
   if(listening)canvas.removeEventListener("webglcontextlost",lost);
-  for(const t of tex)gl.deleteTexture(t);tex.length=0;shapeProgram?.dispose();shapeProgram=null;meshProgram?.dispose();meshProgram=null;depthProgram?.dispose();depthProgram=null;stencilProgram?.dispose();stencilProgram=null;targetOwner?.dispose();targetOwner=null;if(program)gl.deleteProgram(program);if(vao)gl.deleteVertexArray(vao);if(vbo)gl.deleteBuffer(vbo);
+  for(const t of tex)gl.deleteTexture(t);tex.length=0;shapeProgram?.dispose();shapeProgram=null;meshProgram?.dispose();meshProgram=null;depthProgram?.dispose();depthProgram=null;stencilProgram?.dispose();stencilProgram=null;targetOwner?.dispose();targetOwner=null;projectedOwner?.dispose();projectedOwner=null;if(program)gl.deleteProgram(program);if(vao)gl.deleteVertexArray(vao);if(vbo)gl.deleteBuffer(vbo);
   buffer=null;canvas.width=canvas.height=1;if(lose)gl.getExtension("WEBGL_lose_context")?.loseContext();
  };
  const lost=e=>{e.preventDefault();dispose(false);onLost();};
@@ -109,6 +111,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   if(enableStencilScopes){if(gl.getParameter(gl.STENCIL_BITS)<7)throw Error("HOLD main framebuffer lacks stencil attachment");stencilProgram=createNativeStencilScopes(gl);}
   if(depthData)depthProgram=createGpuDepthGroups(gl,depthData,{hidden});
   if(nativeTargets)targetOwner=createNativeTargetOwner(gl,nativeTargets,{hidden,maxCommands,validateLocal:validateTargetLocal});
+  if(projectedTargets)projectedOwner=projectedOwnerFactory(gl,projectedTargets,{hidden,limits:projectedTargetLimits,makeProgram:createSceneProgram});
   if(gl.getError()!==gl.NO_ERROR)throw Error("GPU initialization failed");
   canvas.addEventListener("webglcontextlost",lost);listening=true;
  }catch(e){dispose(true);return {ok:false,reason:String(e),renderer:candidate.renderer};}
@@ -149,11 +152,13 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   gl.disable(gl.SCISSOR_TEST);
  }
  function isTarget(c){return c.kind==="native-target-group"}
+ function isProjected(c){return c.kind==="projected-authored-target"}
+ function isOrderedTarget(c){return isTarget(c)||isProjected(c)}
  function isScope(c){return c.kind==="clip-push"||c.kind==="clip-pop"||c.kind==="native-stroke-union";}
  function validateMainScopes(commands){
   if(!commands.some(isScope))return false;
   if(!stencilProgram)throw Error("Native stencil scope capability unavailable");
-  validateScopedCommands(commands,{allowTargetGroups:!!targetOwner});return true;
+  validateScopedCommands(commands,{allowTargetGroups:!!targetOwner,allowProjectedTargets:!!projectedOwner});return true;
  }
  // Shared ordinary runs keep original batching; only explicit scoped draws
  // split at scope boundaries. Each dirty strip gets independent stencil state.
@@ -185,14 +190,14 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   gl.colorMask(true,true,true,true);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
  }
  function drawMainOrdered(commands,projection,rects,clear=false){
-  if(!commands.some(isTarget))return drawFlat(commands,projection,rects,canvas.width,canvas.height,clear);
-  if(!targetOwner)throw Error("HOLD native target capability unavailable");
+  if(!commands.some(isOrderedTarget))return drawFlat(commands,projection,rects,canvas.width,canvas.height,clear);
+  if(commands.some(isTarget)&&!targetOwner||commands.some(isProjected)&&!projectedOwner)throw Error("HOLD ordered target capability unavailable");
   if(clear)clearMain(rects);
   let pending=[],runs=0;
   const flush=()=>{if(pending.length){runs+=drawFlat(pending,projection,rects,canvas.width,canvas.height,false);pending=[]}};
   for(const c of commands){
-   if(!isTarget(c)){pending.push(c);continue}
-   flush();for(const [l,t,r,b] of rects){gl.enable(gl.SCISSOR_TEST);gl.scissor(l,canvas.height-b,r-l,b-t);targetOwner.sample(c,projection,canvas.width,canvas.height);calls++}
+   if(!isOrderedTarget(c)){pending.push(c);continue}
+   flush();for(const [l,t,r,b] of rects){gl.enable(gl.SCISSOR_TEST);gl.scissor(l,canvas.height-b,r-l,b-t);if(isProjected(c))projectedOwner.sample(c,canvas.width,canvas.height);else targetOwner.sample(c,projection,canvas.width,canvas.height);calls++}
    gl.disable(gl.SCISSOR_TEST);runs++;
   }
   flush();return runs;
@@ -201,7 +206,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   if(!validateMainScopes(commands))return drawMainOrdered(commands,projection,rects,clear);
   if(commands.length>maxCommands)throw Error("Scoped command capacity");
   let meshVertices=0;
-  for(const c of commands)if(!isScope(c)&&!isTarget(c)&&mixedCommandKind(c)==="mesh"){
+  for(const c of commands)if(!isScope(c)&&!isOrderedTarget(c)&&mixedCommandKind(c)==="mesh"){
    if(!meshProgram||!Array.isArray(c.mesh)||c.mesh.length%12)throw Error("Invalid scoped mesh");
    meshVertices+=c.mesh.length/4;
   }
@@ -210,7 +215,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   let runs=0;
   for(const rect of rects){
    const q=drawScopedCommands(commands,{gl,scopes:stencilProgram,width:canvas.width,height:canvas.height,projection,rect,
-    allowTargetGroups:!!targetOwner,drawFlat:batch=>drawMainOrdered(batch,projection,[rect],false)});
+    allowTargetGroups:!!targetOwner,allowProjectedTargets:!!projectedOwner,drawFlat:batch=>drawMainOrdered(batch,projection,[rect],false)});
    calls+=q.stencilCalls;runs+=q.runs;
   }
   return runs;
@@ -219,7 +224,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   if(!depthProgram)throw Error("Avatar-depth capability unavailable");
   const at=commands.findIndex(c=>c.kind==="avatar-depth"),g=commands[at];
   if(commands.filter(c=>c.kind==="avatar-depth").length!==1||!Array.isArray(g.commands)||!g.commands.length||
-    g.commands.some(c=>isScope(c)||isTarget(c)||c.kind==="avatar-depth"||c.kind==="shape"&&c.shape==="radial"))throw Error("Invalid authored avatar group");
+    g.commands.some(c=>isScope(c)||isOrderedTarget(c)||c.kind==="avatar-depth"||c.kind==="shape"&&c.shape==="radial"))throw Error("Invalid authored avatar group");
   if(!Array.isArray(g.point)||g.point.length!==2||!g.point.every(Number.isFinite)||!Number.isFinite(g.unit)||g.unit<=0||typeof g.multi!=="boolean")throw Error("Invalid avatar-depth state");
   const before=commands.slice(0,at),after=commands.slice(at+1),flat=[...before,...g.commands,...after];
   // Reject scopes crossing the avatar target boundary, not silently close them.
@@ -227,7 +232,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   if(flat.length>maxCommands)throw Error("Depth group command capacity");
   // Preserve the original global frame vertex budget even when primitives
   // are submitted in separate batches around the one avatar composite.
-  let meshVertices=0;for(const c of flat)if(!isScope(c)&&!isTarget(c)&&mixedCommandKind(c)==="mesh"){
+  let meshVertices=0;for(const c of flat)if(!isScope(c)&&!isOrderedTarget(c)&&mixedCommandKind(c)==="mesh"){
    if(!meshProgram)throw Error("Textured mesh capability unavailable");
    if(!Array.isArray(c.mesh)||c.mesh.length%12)throw Error("Invalid authored mesh");
    meshVertices+=c.mesh.length/4;
@@ -247,18 +252,22 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    return {count:flat.length,runs:runs+1};
   }catch(e){depthProgram.abort();gl.disable(gl.SCISSOR_TEST);throw e;}
  }
- return {ok:true,renderer:candidate.renderer,capabilities:Object.freeze(["sprite","sprite-parent-clip","shape",...(meshProgram?["mesh"]:[]),...(depthProgram?["avatar-depth"]:[]),...(stencilProgram?stencilProgram.capabilities:[]),...(targetOwner?targetOwner.capabilities:[]),...(shapeProgram.capabilities??[])]),
+ return {ok:true,renderer:candidate.renderer,capabilities:Object.freeze(["sprite","sprite-parent-clip","shape",...(meshProgram?["mesh"]:[]),...(depthProgram?["avatar-depth"]:[]),...(stencilProgram?stencilProgram.capabilities:[]),...(targetOwner?targetOwner.capabilities:[]),...(projectedOwner?projectedOwner.capabilities:[]),...(shapeProgram.capabilities??[])]),
   draw(commands,projection,rects){
-   if(closed)return false;if(hidden()){targetOwner?.park();return false;}
+   if(closed)return false;if(hidden()){targetOwner?.park();projectedOwner?.park();return false;}
    if(!rects.length||rects.some(([l,t,r,b])=>l<0||t<0||r>canvas.width||b>canvas.height||l>=r||t>=b))throw Error("Invalid disjoint support");
    for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i],b=rects[j];if(a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1])throw Error("Overlapping render strips");}
-   const targetGroups=commands.filter(isTarget);
+   const targetGroups=commands.filter(isTarget),projectedGroups=commands.filter(isProjected);
+   if(projectedGroups.length&&!projectedOwner)throw Error("HOLD projected authored target capability unavailable");
+   // Full backing only until exact local old/new damage authority is qualified.
+   if(projectedOwner&&(rects.length!==1||rects[0].some((v,i)=>v!==[0,0,canvas.width,canvas.height][i])))throw Error("HOLD projected target partial damage unqualified");
    if(targetGroups.length&&!targetOwner)throw Error("HOLD native target capability unavailable");
    if(commands.length>maxCommands)throw Error("Frame command capacity");
    if(targetOwner&&!targetOwner.prepare(targetGroups,{renderLocal:renderTargetLocal,restoreParent:restoreMain}))return false;
+   if(projectedOwner&&!projectedOwner.prepare(projectedGroups,projection,{restoreParent:restoreMain}))return false;
    const result=commands.some(c=>c.kind==="avatar-depth")?renderDepth(commands,projection,rects):{count:commands.length,runs:drawMainFlat(commands,projection,rects,true)};
    frames++;lastCommands=result.count;lastRuns=result.runs;lastStrips=rects.length;return true;
   },
-  snapshot:()=>({frames,uploads,uploadedPixels,allocatedPixels:closed?0:plan.pixels,pages:tex.length,calls,geometryBytes,lastCommands,lastRuns,lastStrips,closed,...(maxMeshVertices?{meshCapacity:maxMeshVertices}: {}),...(depthProgram?{depth:depthProgram.snapshot()}: {}),...(targetOwner?{nativeTargets:targetOwner.snapshot()}: {})}),parkTargets:()=>targetOwner?.park(),dispose
+  snapshot:()=>({frames,uploads,uploadedPixels,allocatedPixels:closed?0:plan.pixels,pages:tex.length,calls,geometryBytes,lastCommands,lastRuns,lastStrips,closed,...(maxMeshVertices?{meshCapacity:maxMeshVertices}: {}),...(depthProgram?{depth:depthProgram.snapshot()}: {}),...(targetOwner?{nativeTargets:targetOwner.snapshot()}: {}),...(projectedOwner?{projectedTargets:projectedOwner.snapshot()}: {})}),parkTargets:()=>{targetOwner?.park();projectedOwner?.park();},dispose
  };
 }

@@ -163,15 +163,22 @@ export function paintPetArm(g,p){
   g.beginPath();g.moveTo(p.ax,p.ay);g.quadraticCurveTo(arc(p.ax,p.x,.51),p.ay+2.8*p.reach-p.release,p.x-p.side*1.5*p.reach,p.y);g.stroke();g.restore();
 }
 let glove,lines,heart;
-export function paintPetGlove(g,p){
+const alternatePetPaths=new WeakMap();
+function petPaths(Path){
+ if(Path===globalThis.Path2D)return {glove:glove??=new Path(glovePath),lines:lines??=new Path(creases),heart:()=>heart??=new Path(heartPath)};
+ let x=alternatePetPaths.get(Path);if(!x){x={glove:new Path(glovePath),lines:new Path(creases),heart:null};alternatePetPaths.set(Path,x);}
+ return {glove:x.glove,lines:x.lines,heart:()=>x.heart??=new Path(heartPath)};
+}
+export function paintPetGlove(g,p,{Path=globalThis.Path2D}={}){
   if(!p||!p.reach)return;
+  const paths=petPaths(Path);
   g.save();g.translate(p.x,p.y);g.rotate(p.side*(7-7*p.release)*Math.PI/180);g.scale(p.side*p.reach,p.reach);
   g.fillStyle="#fff6e7";g.strokeStyle="#39283a";g.lineWidth=.74;
-  glove??=new Path2D(glovePath);g.fill(glove);g.stroke(glove);
-  g.strokeStyle="#ad9698";g.lineWidth=.45;lines??=new Path2D(creases);g.stroke(lines);g.restore();
+  g.fill(paths.glove);g.stroke(paths.glove);
+  g.strokeStyle="#ad9698";g.lineWidth=.45;g.stroke(paths.lines);g.restore();
   if(!p.still&&p.heart>0&&p.heart<1){
     g.save();g.translate(p.tx+3*p.heart,p.ty-5-12*p.heart);g.scale(.78,.78);g.globalAlpha=.65*Math.sin(Math.PI*p.heart);
     g.fillStyle="#f7aec0";g.strokeStyle="#7b4e69";g.lineWidth=.65;
-    heart??=new Path2D(heartPath);g.fill(heart);g.stroke(heart);g.restore();
+    const heart=paths.heart();g.fill(heart);g.stroke(heart);g.restore();
   }
 }

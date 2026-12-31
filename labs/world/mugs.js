@@ -35,18 +35,35 @@ export function createWorldMugs(g,map,sprites,mask,reduce,{clock,begin,finish,fi
     drawHeadingFrame(g,sprites.headings,p.point,p.heading,true);
    }else drawHeading(g,sprites.headings,p.point,p.heading,t,!reduce.matches);
   },
-  paintProps(p){
-   if(!p?.reach)return;
-   g.save();g.translate(p.left,p.top);g.lineCap=g.lineJoin='round';
-   const [ax,ay,ex,ey,gx,gy]=p.arm;
-   g.beginPath();g.moveTo(ax,ay);g.quadraticCurveTo(ex,ey,gx,gy);g.strokeStyle='#282033';g.lineWidth=1.65;g.stroke();
-   const [x,y,w,h,a]=p.cup;
-   if(p.holding){g.save();g.translate(x,y);g.rotate(a);g.drawImage(sprites['cup-'+p.name],-w/2,-h/2,w,h);g.restore();}
-   g.translate(gx,gy);g.rotate(a);g.scale(p.reach*.92,p.reach*.92);
-   grip??=new Path2D('M-2.5 .9Q-2.8-.7-1.4-1.2L-.4-1.1Q.1-2.3 1.1-1.7L1.7-.6Q2.8 0 2.2 1.2L1.5 2.1Q-.45 3.25-1.9 2Z');
-   creases??=new Path2D('M.2-.8L.8.15M1.3-.5L1.75.35');
-   g.fillStyle='#fff6e7';g.strokeStyle='#39283a';g.lineWidth=.68;g.fill(grip);g.stroke(grip);
-   g.strokeStyle='#ab9294';g.lineWidth=.38;g.stroke(creases);g.restore();
-  }
+  paintProps(p){paintMugProps(g,p,sprites);}
+
  };
+}
+
+// Source-only optional paint parts preserve the original order and literal
+// paths; no new state/clock. Default all-path Canvas call remains identical.
+const alternateMugPaths=new WeakMap();
+function mugPaths(Path){
+ const gripPath='M-2.5 .9Q-2.8-.7-1.4-1.2L-.4-1.1Q.1-2.3 1.1-1.7L1.7-.6Q2.8 0 2.2 1.2L1.5 2.1Q-.45 3.25-1.9 2Z';
+ const creasePath='M.2-.8L.8.15M1.3-.5L1.75.35';
+ if(Path===globalThis.Path2D)return {grip:grip??=new Path(gripPath),creases:creases??=new Path(creasePath)};
+ let p=alternateMugPaths.get(Path);if(!p){p={grip:new Path(gripPath),creases:new Path(creasePath)};alternateMugPaths.set(Path,p);}return p;
+}
+export function paintMugProps(g,p,sprites,{Path=globalThis.Path2D,part="all"}={}){
+ if(!["all","arm","cup","glove"].includes(part))throw Error("Unknown original mug painter part");
+ if(!p?.reach)return;
+ g.save();g.translate(p.left,p.top);g.lineCap=g.lineJoin='round';
+ const [ax,ay,ex,ey,gx,gy]=p.arm;
+ if(part==="all"||part==="arm"){
+  g.beginPath();g.moveTo(ax,ay);g.quadraticCurveTo(ex,ey,gx,gy);g.strokeStyle='#282033';g.lineWidth=1.65;g.stroke();
+ }
+ const [x,y,w,h,a]=p.cup;
+ if((part==="all"||part==="cup")&&p.holding){g.save();g.translate(x,y);g.rotate(a);g.drawImage(sprites['cup-'+p.name],-w/2,-h/2,w,h);g.restore();}
+ if(part==="all"||part==="glove"){
+  g.translate(gx,gy);g.rotate(a);g.scale(p.reach*.92,p.reach*.92);
+  const {grip,creases}=mugPaths(Path);
+  g.fillStyle='#fff6e7';g.strokeStyle='#39283a';g.lineWidth=.68;g.fill(grip);g.stroke(grip);
+  g.strokeStyle='#ab9294';g.lineWidth=.38;g.stroke(creases);
+ }
+ g.restore();
 }
