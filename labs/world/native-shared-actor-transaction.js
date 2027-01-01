@@ -29,12 +29,12 @@ export function createSharedActorTransaction(screen,gesture,{hidden=()=>false,no
    if(p){stage="puppy write";puppy.writePlan(p,beforeTransfer);}
    need(transferChecked===dirty,"dirty transfer authority mismatch");
    if(dirty){stage="GL upload";screen.guardBatch("after shared dirty batch");}
-   stage="ready";need(!hidden()&&screen.readyPlan(s)&&gesture.readyPlan(g)&&(!p||puppy.readyPlan(p)),"unready shared revision");
+   stage="ready";const duration=now()-began;need(!hidden()&&screen.readyPlan(s)&&gesture.readyPlan(g)&&(!p||puppy.readyPlan(p)),"unready shared revision");
    // Both commit methods are pure metadata/counter publication after ready.
    screen.commitPlan(s);gesture.commitPlan(g);if(p)puppy.commitPlan(p);
    frames++;if(dirty){dirtyBatches++;if(Number(s.dirty)+Number(g.dirty)+Number(!!p?.dirty)>1)combinedBatches++;else if(s.dirty)screenOnlyBatches++;else if(g.dirty)gestureOnlyBatches++;else puppyOnlyBatches++;acceptedBytes+=s.bytes+g.dirtyPixels*4+(p?.bytes??0);puppyBytes+=p?.bytes??0;maxPuppyBytes=Math.max(maxPuppyBytes,p?.bytes??0);}
    lastProjectedPixels=g.combinedPixels;maxProjectedPixels=Math.max(maxProjectedPixels,g.combinedPixels);maxProjectedBytes=Math.max(maxProjectedBytes,g.combinedBytes);
-   if(elapsed.length===512)elapsed.shift();elapsed.push(now()-began);
+   if(elapsed.length===512)elapsed.shift();elapsed.push(duration);
    return true;
   }catch(error){
    failures++;const fault=Error("HOLD shared actor transaction "+stage+": "+String(error?.message??error),{cause:error});lastFailure=fault.message;

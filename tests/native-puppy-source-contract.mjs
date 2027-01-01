@@ -19,6 +19,9 @@ import {createMultiRegionAssembly} from "../labs/world/native-multi-region.js";
 import {extendNativePondAssembly} from "../labs/world/native-pond-assembly.js";
 import {extendNativeOriginalAmbientAssembly} from "../labs/world/native-original-ambient.js";
 import {NATIVE_ASSET_ALIASES} from "../labs/world/native-asset-contract.js";
+import {createSharedActorTransaction} from "../labs/world/native-shared-actor-transaction.js";
+import {createHeldPuppyGpuParticipant} from "../labs/world/native-held-puppy-gpu-participant.js";
+import {planHeldPuppyReservation} from "../labs/world/native-puppy-atlas-reservation.js";
 import {planDepthAtlas} from "../labs/world/gpu-depth-groups.js";
 const root="labs/world/art/frozen-c75/",manifestRaw=fs.readFileSync(root+"full-world-manifest.json"),manifest=JSON.parse(manifestRaw);
 const rows=new Map(manifest.files.map(r=>[r.destination,r]));
@@ -111,12 +114,15 @@ shared.pointer({type:"pointermove"},{point:ordinaryPoint,unit:1},c);const sf=sha
 assert(sf.ordinary&&sf.depthActive);
 const k="hook:avatar/"+sf.band,playerSnapshot=shared.runtimeSnapshot([k]),group=playerSnapshot.slots[k].commands.find(a=>a.kind==="avatar-depth");
 assert(group);
-const frame=Object.freeze({revision:effect.revision,rooms:Object.freeze({"player-room":playerSnapshot})});
-const compiler=compileScopedNativeScene(map,{scopePlan:createNativeScenePlan(map).filter(s=>s.key===k),textureSizes:tex,capabilities:["sprite","shape","avatar-depth"],hooks:{avatar:{maxCommands:32,requires:["sprite","shape","avatar-depth"],emit:(f,s)=>f.rooms["player-room"].slots[s.key]}},heldPuppyFrameWitness:true});
-const compiled=compiler.compose(frame,{}),puppyEffect=owner.frameEffect();
-assert.equal(puppyEffect,effect);assert(compiled.commands.includes(group));
+const puppyEffect=owner.frameEffect(),puppySlot="effect:lab-puppy";
+const sourceFrame=(snap,e)=>Object.freeze({revision:e.revision,t:e.state.t,reduced:e.state.reduced,rooms:Object.freeze({"player-room":snap,"lab-puppy-room":Object.freeze({slots:Object.freeze({[puppySlot]:Object.freeze({commands:Object.freeze([e])})})})})});
+const sourceCompiler=key=>compileScopedNativeScene(map,{scopePlan:createNativeScenePlan(map).filter(s=>s.key===key||s.key===puppySlot),textureSizes:tex,capabilities:["sprite","shape","avatar-depth",PUPPY_SOURCE_CAP],hooks:{avatar:{maxCommands:32,requires:["sprite","shape","avatar-depth"],emit:(f,s)=>f.rooms["player-room"].slots[s.key]}},effects:{"lab-puppy":{maxCommands:1,requires:[PUPPY_SOURCE_CAP],emit:f=>f.rooms["lab-puppy-room"].slots[puppySlot]}},heldPuppyFrameWitness:true,heldPuppyEffectSource:true});
+const frame=sourceFrame(playerSnapshot,puppyEffect),compiler=sourceCompiler(k);
+const compiled=compiler.compose(frame,{});
+assert.equal(puppyEffect,effect);assert(compiled.commands.includes(group)&&compiled.commands.includes(puppyEffect));assert(Object.isFrozen(compiled)&&Object.isFrozen(compiled.commands));assert.throws(()=>compiled.commands.reverse(),TypeError);assert.throws(()=>compiled.commands[0]={},TypeError);assert.throws(()=>group.point[0]++,TypeError);
 const pair={frame,playerSnapshot,group,puppyEffect,compiled};assert.equal(verifyHeldPuppyFrame(pair).dynamicDepthAdmitted,false);
 for(const fake of [{group:structuredClone(group)},{puppyEffect:structuredClone(puppyEffect)},{compiled:{...compiled}},{playerSnapshot:structuredClone(playerSnapshot)},{frame:{...frame,revision:frame.revision+1}}])assert.throws(()=>verifyHeldPuppyFrame({...pair,...fake}),/exact current/);
+const otherBand=["tree","sofa","table","rails","front"].find(v=>v!==playerSnapshot.band);const wrongCompiler=compileScopedNativeScene(map,{scopePlan:createNativeScenePlan(map).filter(s=>s.key==="hook:avatar/"+otherBand||s.key===puppySlot),textureSizes:tex,capabilities:["sprite","shape","avatar-depth",PUPPY_SOURCE_CAP],hooks:{avatar:{maxCommands:32,requires:["sprite","shape","avatar-depth"],emit:()=>({commands:[group]})}},effects:{"lab-puppy":{maxCommands:1,requires:[PUPPY_SOURCE_CAP],emit:f=>f.rooms["lab-puppy-room"].slots[puppySlot]}},heldPuppyFrameWitness:true,heldPuppyEffectSource:true});assert.throws(()=>verifyHeldPuppyFrame({...pair,compiled:wrongCompiler.compose(frame,{})}),/exact current/);
 compiler.compose(frame,{});assert.throws(()=>verifyHeldPuppyFrame(pair),/exact current/);
 hidden=true;owner.park();assert.throws(()=>owner.consume(latest,()=>{}),/hidden/);hidden=false;
 assert.throws(()=>owner.consume(latest,()=>{}),/stale/);first.reg.dispose();
@@ -184,11 +190,11 @@ for(const [cohort,point] of Object.entries(found))for(const [stride,reduced] of 
  labShared.pointer({type:"pointermove"},{point,unit:1},ctx);const f=labShared.advance(ctx),band=f.band,key="hook:avatar/"+band;
  assert.throws(()=>labShared.runtimeSnapshot([key]),/dynamic puppy depth/);
  const playerSnapshot=labShared.heldLabSourceSnapshot(),group=playerSnapshot.slots[key].commands.find(c=>c.kind==="avatar-depth");
- const frame=Object.freeze({revision,rooms:Object.freeze({"player-room":playerSnapshot})});
- const compiler=compileScopedNativeScene(map,{scopePlan:createNativeScenePlan(map).filter(s=>s.key===key),textureSizes:tex,capabilities:["sprite","shape","avatar-depth"],hooks:{avatar:{maxCommands:32,requires:["sprite","shape","avatar-depth"],emit:(f,s)=>f.rooms["player-room"].slots[s.key]}},heldPuppyFrameWitness:true});
- const compiled=compiler.compose(frame,{}),pair={frame,playerSnapshot,group,puppyEffect:labOwner.frameEffect(),compiled};
+ const puppyEffect=labOwner.frameEffect(),frame=sourceFrame(playerSnapshot,puppyEffect),compiler=sourceCompiler(key);
  for(const [scaleX,scaleY,offsetX,offsetY] of [[1,1,0,0],[1.37,1.21,2.625,-3.5],[.73,.82,-.37,.61]]){
-  const projection={scaleX,scaleY,offsetX,offsetY,unit:1},input={owner:labOwner,depth,sizes,projection},actual=heldOriginalPuppyCpuDepth(pair,input),expected=literal(group,e.state.pose,projection,actual.rect);
+  const projection={scaleX,scaleY,offsetX,offsetY,unit:1},compiled=compiler.compose(frame,{unit:1,projection:[scaleX,scaleY,offsetX,offsetY]}),pair={frame,playerSnapshot,group,puppyEffect,compiled},input={owner:labOwner,depth,sizes,projection},actual=heldOriginalPuppyCpuDepth(pair,input),expected=literal(group,e.state.pose,projection,actual.rect);
+  assert(compiled.commands.indexOf(puppyEffect)<compiled.commands.indexOf(group));assert(Object.isFrozen(compiled.commands));
+  assert.throws(()=>heldOriginalPuppyCpuDepth(pair,{...input,projection:{...projection,offsetX:offsetX+.125}}),/exact compiled CSS/);
   assert.deepEqual(actual.alpha,expected.alpha);assert.deepEqual(actual.report,expected.report);assert.deepEqual(actual.order,expected.order);
   assert.equal(actual.needsAlpha,cohort!=="bench");assert.equal(actual.prepares,Number(actual.needsAlpha));assert(!actual.locatorEligible&&!actual.locatorAdmitted&&!actual.dynamicDepthAdmitted&&!actual.actualUpload);
   assert.throws(()=>heldOriginalPuppyCpuDepth(pair,{...input,owner:{...labOwner}}),/foreign owner/);
@@ -199,5 +205,33 @@ for(const [cohort,point] of Object.entries(found))for(const [stride,reduced] of 
 }
 assert(changedPose&&dynamicHopWitness);labReg.reg.dispose();labOwner.dispose();
 console.log(JSON.stringify({sourceOnly:true,cpuCases,projections:cpuCases*3,dynamicHopWitness,maskPixels,originalOrderScalarDoubleParity:true,labRuntimeHeld:true,locatorHeld:true,actualUpload:false,releaseGatePass:false}));
+
+// Last joint readiness fault: real privately branded puppy participant with
+// verified source lease, staged screen/gesture fixtures. If commit consulted
+// hidden/source/now again, pure-commit success case would throw after two
+// accepted metadata commits. Failure cases reject before all commit counters.
+let preparedFaults=0;
+for(const [i,mode] of ["hidden","revoked","throw","pure"].entries()){
+ const source=createNativePuppySource({map,depth,hidden:()=>hidden,factory:factory([])}),reg=await registry(10+i);reg.attach(source);
+ const effect=source.advance({revision:0,t:0,reduced:false}),crt={};
+ let phase="plan",inject=0,screenCommits=0,gestureCommits=0,parks=0,transfers=0;
+ const screenToken={crt,plan:{pixels:1},dirty:true,bytes:4},gestureToken={combinedPixels:2,pixels:1,combinedBytes:8,dirty:true,dirtyPixels:1};
+ const screen={planFrame:()=>screenToken,writePlan:(p,guard)=>guard(),readyPlan:()=>true,commitPlan(){screenCommits++;phase="commit";},abortPlan(){parks++;},park(){},guardBatch(){}};
+ const gesture={planFrame:()=>gestureToken,writePlan:(p,guard)=>guard(),readyPlan(){phase="last-ready";return true;},commitPlan(){gestureCommits++;},abortPlan(){parks++;},park(){}};
+ const gl={TEXTURE0:0,TEXTURE_2D:1,UNPACK_PREMULTIPLY_ALPHA_WEBGL:2,UNPACK_FLIP_Y_WEBGL:3,RGBA:4,UNSIGNED_BYTE:5,activeTexture(){},bindTexture(){},pixelStorei(){},texSubImage2D(){transfers++;}};
+ const participant=createHeldPuppyGpuParticipant(gl,source.rasterPort,{}, {reservation:planHeldPuppyReservation(sizes,depth),hidden(){
+  if(phase==="commit")throw Error("fallible hidden callback after commit began");
+  if(phase==="last-ready"&&mode!=="pure"){inject++;if(mode==="hidden")return true;if(mode==="throw")throw Error("last ready injected error");reg.reg.dispose();}
+  return false;
+ }});
+ const tx=createSharedActorTransaction(screen,gesture,{puppy:participant,hidden:()=>false,now:()=>{if(phase==="commit")throw Error("fallible timing callback after commit began");return 0;}});
+ if(mode==="pure"){
+  assert(tx.prepare([],crt,[],[1,1,0,0],[effect]));assert.equal(screenCommits,1);assert.equal(gestureCommits,1);assert.equal(participant.snapshot().uploads,1);assert.equal(tx.snapshot().acceptedBytes,12296);assert.equal(transfers,1);assert.equal(parks,0);phase="done";assert.equal(participant.sprite(effect).key,"puppy-raster");
+ }else{
+  assert.throws(()=>tx.prepare([],crt,[],[1,1,0,0],[effect]),/HOLD shared actor transaction ready/);assert.equal(inject,1);assert.equal(screenCommits,0);assert.equal(gestureCommits,0);assert.equal(participant.snapshot().uploads,0);assert.equal(tx.snapshot().acceptedBytes,0);assert.equal(tx.snapshot().frames,0);assert.equal(parks,2);assert(!participant.snapshot().current);assert.equal(participant.snapshot().failures,1);preparedFaults++;
+ }
+ reg.reg.dispose();source.dispose();
+}
+console.log(JSON.stringify({sourceOnly:true,preparedFaults,pureCommitNoFallibleCallbacks:true,actualUpload:false,releaseGatePass:false}));
 
 console.log(JSON.stringify({sourceOnly:true,poses:rev,actualSharedPostCloneAndCompilerWitness:true,originalOperationLogs:true,poseVaryingFakeAlpha:true,clickArm:true,depthPlaneCount:atlas.planes.length,depthAdmission:false,actualUpload:false,releaseGatePass:false}));

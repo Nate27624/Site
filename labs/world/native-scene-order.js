@@ -5,8 +5,20 @@ import {validateNativeShadowGroup,NATIVE_SHADOW_CAP} from "./gpu-native-sprite-s
 import {ownsHeldPuppyEffect} from "./native-puppy-source.js";
 import {painterSlots} from "./painter-slots.js";
 const freeze=Object.freeze;
-const heldCompiledFrames=new WeakMap();
-export function ownsHeldCompiledAvatar(out,state,group){const w=heldCompiledFrames.get(out);return !!w&&w.current()&&w.state===state&&w.group===group&&out.commands.includes(group);}
+const heldCompiledFrames=new WeakMap(),heldCompiledSequences=new WeakMap();
+function freezeHeldSequence(commands){
+ const seen=new WeakSet(),active=new WeakSet();
+ const seal=v=>{if(!v||typeof v!=="object")return v;if(active.has(v))throw Error("HOLD cyclic source command");if(seen.has(v))return v;
+  if(!Array.isArray(v)&&Object.getPrototypeOf(v)!==Object.prototype&&Object.getPrototypeOf(v)!==null)throw Error("HOLD non-plain source command");
+  active.add(v);for(const child of Object.values(v))seal(child);active.delete(v);seen.add(v);return freeze(v);};
+ return freeze(commands.map(seal));
+}
+function currentCompiled(out,state){const w=heldCompiledFrames.get(out);return w&&w.current()&&w.state===state&&out.commands===w.commands&&Object.isFrozen(out)&&Object.isFrozen(w.commands)&&heldCompiledSequences.get(w.commands)===w?w:null;}
+export function ownsHeldCompiledAvatar(out,state,group,band){const w=currentCompiled(out,state),a=w?.avatar;return !!a&&a.command===group&&a.band===band&&a.key==="hook:avatar/"+band&&w.commands[a.index]===group;}
+export function ownsHeldCompiledPuppySequence(commands,state,effect){const w=heldCompiledSequences.get(commands),p=w?.puppy;return !!p&&w.current()&&w.state===state&&w.commands===commands&&Object.isFrozen(commands)&&p.key==="effect:lab-puppy"&&p.band==="table"&&p.command===effect&&commands[p.index]===effect&&state.rooms?.["lab-puppy-room"]?.slots?.[p.key]?.commands[0]===effect&&ownsHeldPuppyEffect(effect,state.revision,state.t,state.reduced);}
+export function ownsHeldCompiledProjection(out,state,p){const w=currentCompiled(out,state);return !!w&&w.projection?.length===4&&w.projection.every((v,i)=>v===[p.scaleX,p.scaleY,p.offsetX,p.offsetY][i])&&w.unit===p.unit;}
+export function ownsHeldCompiledPair(out,state,group,band,effect){const w=currentCompiled(out,state);return !!w&&ownsHeldCompiledAvatar(out,state,group,band)&&ownsHeldCompiledPuppySequence(w.commands,state,effect)&&w.avatar.ordinal!==w.puppy.ordinal&&Math.sign(w.avatar.index-w.puppy.index)===Math.sign(w.avatar.ordinal-w.puppy.ordinal);}
+
 
 const point=(values)=>Array.isArray(values)&&values.every(Number.isFinite);
 const boxQuad=([x,y,w,h])=>[x,y,x+w,y,x,y+h,x+w,y+h];
@@ -93,7 +105,7 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
  let lastHeldOutput=null;
  function compose(state,view,{commands=[],trace=null}={}){
   if(!state||typeof state!=="object"||!view||!Array.isArray(commands))throw Error("Missing native frame state or output");
-  commands.length=0;if(trace)trace.length=0;let expanded=0,avatarGroups=0,heldAvatar=null;if(heldPuppyFrameWitness)lastHeldOutput=null;
+  commands.length=0;if(trace)trace.length=0;let expanded=0,avatarGroups=0,heldAvatar=null,heldPuppy=null;const sealed=heldPuppyFrameWitness||heldPuppyEffectSource,heldRows=[];if(sealed)lastHeldOutput=null;
   for(const s of executable){
    const first=commands.length,result=s.emit(state,s,view);
    if(!result||!Array.isArray(result.commands??result))throw Error("Invalid native emission at "+s.key);
@@ -107,6 +119,7 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
     if(c.kind==="native-owned-puppy-raster"){
      const row=state.rooms?.["lab-puppy-room"]?.slots?.[s.key],cap="native-owned-puppy-raster-source";
      if(!heldPuppyEffectSource||s.key!=="effect:lab-puppy"||s.band!=="table"||!caps.has(cap)||!s.requires?.includes(cap)||row?.commands?.length!==1||row.commands[0]!==c||!ownsHeldPuppyEffect(c,state.revision,state.t,state.reduced))throw Error("HOLD exact current puppy source effect");
+     if(heldPuppy)throw Error("HOLD repeated puppy source effect");heldPuppy=freeze({command:c,index:first+sourceIndex,key:s.key,band:s.band,ordinal:s.ordinal});
     }
     if(c.kind==="native-sprite-shadow-group"){
      if(s.kind!=="effect"||!caps.has(NATIVE_SHADOW_CAP)||!s.requires?.includes(NATIVE_SHADOW_CAP)||!s.requires.includes("native-ordered-compound-stencil"))throw Error("Undeclared native sprite shadow at "+s.key);
@@ -129,18 +142,20 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
       if(!cap||!caps.has(cap)||!s.requires.includes(cap))throw Error("Undeclared native avatar child capability "+cap+" at "+s.key);
       parentClip(child,s);
      }
-     if(heldPuppyFrameWitness)heldAvatar=c;
+     if(sealed)heldAvatar=freeze({command:c,index:first+sourceIndex,key:s.key,band:s.band,ordinal:s.ordinal});
      count+=c.commands.length;
     }else count++;
    }
    if(count>s.capacity)throw Error("Native provider capacity exceeded at "+s.key);
    for(const c of emitted)commands.push(c);
    expanded+=count;
+   if(sealed)heldRows.push(freeze({key:s.key,band:s.band,ordinal:s.ordinal,first,count:emitted.length}));
    if(trace)trace.push({key:s.key,first,count:emitted.length,inactive:emitted.length?null:result.inactive});
   }
   if(expanded>maxCommands)throw Error("Native frame command budget exceeded");
-  const out={clearColor:BG,commands,commandCount:commands.length,...(avatarGroups?{expandedCommandCount:expanded}:null)};
-  if(heldPuppyFrameWitness&&heldAvatar){lastHeldOutput=out;heldCompiledFrames.set(out,{state,group:heldAvatar,current:()=>lastHeldOutput===out});}return out;
+  const finalCommands=sealed?freezeHeldSequence(commands):commands;
+  const out={clearColor:BG,commands:finalCommands,commandCount:finalCommands.length,...(avatarGroups?{expandedCommandCount:expanded}:null)};
+  if(sealed){freeze(out);lastHeldOutput=out;const record=freeze({state,commands:finalCommands,rows:freeze(heldRows),avatar:heldAvatar,puppy:heldPuppy,projection:Array.isArray(view.projection)?freeze([...view.projection]):null,unit:view.unit,current:()=>lastHeldOutput===out});heldCompiledFrames.set(out,record);heldCompiledSequences.set(finalCommands,record);}return out;
  }
  return freeze({plan,needed,declaredCapacity,compose});
 }

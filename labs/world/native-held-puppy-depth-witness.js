@@ -1,5 +1,6 @@
 // CPU source-only proof of original dynamic depth order. No runtime route,
 // GPU writer, source alpha escape, or arbitrary sampler supplied by callers.
+import {ownsHeldCompiledProjection} from "./native-scene-order.js";
 import {verifyHeldPuppyFrame} from "./native-held-puppy-frame-witness.js";
 import {ownsHeldSharedLabDepth} from "./native-shared-player-room.js";
 import {ownsHeldPuppyDepthInputs,PUPPY_BOX} from "./native-puppy-source.js";
@@ -16,7 +17,7 @@ export function heldOriginalPuppyCpuDepth(pair,{owner,depth,sizes,projection}){
  const reservation=planHeldPuppyReservation(sizes,depth),slot=reservation.depth.mutableDepth;
  need(slot.x===260&&slot.y===0&&slot.width===64&&slot.height===48&&reservation.depth.maxPlanes===40,"exact reserved R8 plane");
  const {scaleX,scaleY,offsetX,offsetY,unit}=projection??{};
- need([scaleX,scaleY,offsetX,offsetY,unit].every(Number.isFinite)&&scaleX>0&&scaleY>0&&unit===group.unit,"exact CSS unit/projection");
+ need([scaleX,scaleY,offsetX,offsetY,unit].every(Number.isFinite)&&scaleX>0&&scaleY>0&&unit===group.unit&&ownsHeldCompiledProjection(pair.compiled,frame,projection),"exact compiled CSS unit/projection");
  const q=group.point,bench=depth.groups.find(g=>g.id==="lab-bench"),gap=frontGap(bench.base,bench.front,...q);
  need(gap>0,"original positive front contact");
  const plan=owner.plan(puppyEffect),flags=group.flags,needsAlpha=overlap(playerBounds(q),PUPPY_BOX);

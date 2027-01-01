@@ -1,5 +1,5 @@
 import {isHeldPuppyRoom} from "./native-held-puppy-room.js";
-import {compileNativeScene,createNativeScenePlan,nativeSceneRequirements} from "./native-scene-order.js";
+import {compileNativeScene,createNativeScenePlan,nativeSceneRequirements,ownsHeldCompiledPuppySequence} from "./native-scene-order.js";
 import {createNativeFrameScheduler,createNativeProfiler} from "./native-frame-lifecycle.js";
 import {NATIVE_ASSET_ALIASES,PROVIDER_ASSETS} from "./native-asset-contract.js";
 import {FULL_NATIVE_EFFECTS,FULL_NATIVE_HOOKS,FULL_NATIVE_PLATES,FULL_NATIVE_INPUT_ORDER,NATIVE_ROUTE_ASSETS} from "./native-world-contract.js";
@@ -230,6 +230,7 @@ export function createNativeWorldRuntime(options){
   const view=currentView();
   const out=compiled.compose(frame,view,{commands,trace:debugTrace?trace:null});
   require(out&&Array.isArray(out.commands)&&out.commands.length<=assembly.maxCommands,"Invalid native compositor output");
+  if(heldPuppyRuntime){const effect=frame.rooms["lab-puppy-room"].slots["effect:lab-puppy"].commands[0];require(ownsHeldCompiledPuppySequence(out.commands,frame,effect),"HOLD exact final puppy command sequence");}
   gate();require(backend.draw(out.commands,view.projection,view.rects)===true,"Native GPU submission rejected");
   submitted++;ui?.afterSubmit(frame,{currentPointer:queue.length===0&&!uiDirty});profiler?.submitted();if(status==="first-frame"){status="ready";readyResolve(api);}return true;
  }

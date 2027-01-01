@@ -18,7 +18,7 @@ import {createNativeScenePlan} from "./native-scene-order.js";
 // Optional private source-only witness. No producer is exported.
 const sharedDepthSnapshots=new WeakMap();
 export function ownsHeldSharedDepth(snapshot,group,revision,band){
- const r=sharedDepthSnapshots.get(snapshot);return !!r&&r.current()&&r.group===group&&r.revision===revision&&r.band===band&&snapshot.slots["hook:avatar/"+band]?.commands.includes(group);
+ const r=sharedDepthSnapshots.get(snapshot);return !!r&&r.current()&&r.group===group&&r.revision===revision&&r.band===band&&snapshot.slots["hook:avatar/"+band]?.commands.includes(group)&&snapshot.ordinary===true&&snapshot.band===band&&group.point[0]===snapshot.player?.[0]&&group.point[1]===snapshot.player?.[1]&&group.unit===snapshot.unit&&group.flags.skipDesk===snapshot.skipDesk&&group.flags.skipBag===snapshot.skipBag;
 }
 export function ownsHeldSharedLabDepth(snapshot,group,revision,band){return ownsHeldSharedDepth(snapshot,group,revision,band)&&sharedDepthSnapshots.get(snapshot)?.lab===true;}
 const check=(v,m)=>{if(!v)throw Error(m);};

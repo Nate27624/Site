@@ -15,7 +15,8 @@ export function createHeldPuppyGpuParticipant(gl,source,texture,{hidden=()=>fals
  }
  function writePlan(p,beforeTransfer){need(p===pending&&!written&&!hidden()&&source.live(p.sourcePlan),"foreign or stale pending write");if(p.dirty)source.write(p.sourcePlan,gl,texture,beforeTransfer);written=true;}
  function readyPlan(p){return p===pending&&written&&!hidden()&&source.live(p.sourcePlan);}
- function commitPlan(p){need(readyPlan(p),"unready commit");if(p.dirty){uploads++;bytes+=p.bytes;}frames++;current=p;pending=null;written=false;}
+ function commitPlan(p){need(p===pending&&written,"unready commit"); // Pure metadata only: joint readiness already verified.
+if(p.dirty){uploads++;bytes+=p.bytes;}frames++;current=p;pending=null;written=false;}
  function park(){current=pending=null;written=false;}
  function abortPlan(){failures++;park();}
  function sprite(effect){need(current?.effect===effect&&!pending&&!hidden()&&source.live(current.sourcePlan),"uncommitted current raster");return {kind:"sprite",key:"puppy-raster",source:effect.source,quad:effect.quad,alpha:effect.alpha,parentLocal:null};}

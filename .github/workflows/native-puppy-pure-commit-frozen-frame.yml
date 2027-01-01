@@ -1,0 +1,26 @@
+name: Held puppy pure commit and frozen source frame
+on:
+  push:
+    branches: [audit/puppy-pure-commit-frozen-frame]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact source commit and frame witness
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = b850a2a8280fffd30059db8dada922e7fcd6a5f1
+          git rev-parse HEAD HEAD^{tree}
+          for f in labs/world/{native-held-puppy-gpu-participant,native-shared-actor-transaction,native-scene-order,native-world-runtime,native-held-puppy-frame-witness,native-held-puppy-depth-witness,native-shared-player-room}.js tests/native-puppy-source-contract.mjs; do node --check "$f"; done
+          for t in tests/native-puppy-source-contract.mjs tests/native-puppy-shared-rgba-writer.mjs tests/native-puppy-held-runtime-room.mjs tests/native-puppy-atlas-reservation.mjs tests/native-world-runtime.mjs tests/native-shared-player-room-source.mjs tests/native-typed-wii-transaction-runtime-source.mjs tests/native-analytic-single-sprite-clip-source.mjs; do node "$t"; done
