@@ -137,7 +137,7 @@ class Node{
  querySelector(k){if(!this.parts.has(k)){const p=new Node(k,this);if(k===".pointer-gaze"){const face=new Node("face",this);p.parentElement=face;}this.parts.set(k,p);}return this.parts.get(k);}
  querySelectorAll(k){return k===".game"?this.games??[]:[this.querySelector(k)];}
  cloneNode(){return new Node("avatar");}
- focus(){this.focusCalls++;for(let p=this;p;p=p.parentElement)if(p.name==="shadow"){p.activeElement=this;break;}emit(this,"focus");}
+ focus(){this.focusCalls++;for(let p=this;p;p=p.parentElement)if(p.name==="shadow"){p.activeElement=this;break;}emit(this,"focus");this.onFocus?.();}
  showModal(){assert(!this.open);this.open=true;this.opens=(this.opens??0)+1;}
  close(){assert(this.open);this.open=false;this.closes=(this.closes??0)+1;this.closeEvents.push(()=>emit(this,"close"));}
 }
@@ -175,7 +175,7 @@ const divs=[mh,stage,dh],storage=new Storage();storage.data.set("personalRealm.l
 Object.assign(doc,{body,head,documentElement:html,getElementById:()=>null,createElement:tag=>tag==="div"&&divs.length?divs.shift():new Node(tag),createElementNS:(_,tag)=>new Node(tag),createDocumentFragment:()=>new Node("fragment")});
 globalThis.document=doc;globalThis.window=win;globalThis.localStorage=storage;globalThis.MutationObserver=MockMutationObserver;globalThis.ResizeObserver=undefined;globalThis.matchMedia=()=>({matches:true});globalThis.innerWidth=1920;globalThis.innerHeight=1080;globalThis.devicePixelRatio=1;
 globalThis.setTimeout=(fn,ms)=>{const id=++ownerSerial;ownerPending.set(id,{fn,at:time+ms});return id;};globalThis.clearTimeout=id=>ownerPending.delete(id);globalThis.requestIdleCallback=fn=>setTimeout(fn,40);globalThis.cancelIdleCallback=clearTimeout;
-let mountedPort=null;
+let mountedPort=null,currentGl=null,liveGuardCalls=0;
 const observed=new Map(),assembly=expanded(true,(id,s,c)=>observed.set(id,{...s,clock:c})),pending=new Map(),errors=[],events=[],models=[],mediaOwners=[],typedOwners=[],registryHandles=[],locks=[],backendMaps=[];
 let time=0,serial=0,registries=0,mounts=0,uiDisposes=0,uiSuspended=false,onLost,lastMedia=null,lastTyped=null,lastDraw=null,uiArgs=null,deferOwner=false,failResume=false,draftVersion=0,queuedOwnerChange=false,draft="unsaved",deferFetch=false,releaseFetch=null,fetches=0,mismatchRecovery=false,terminalOwner=false,readinessTickets=[],uiCompletionFrames=0,uiCompletionCallbacks=0;
 let raw={w:1920,h:1080,dpr:1},desired=()=>measurePrivateBootView(raw),lastAuthority=null;
@@ -191,10 +191,10 @@ globalThis.performance={now:()=>time};globalThis.advanceMockEvent=()=>{time+=.00
 const rt=createNativeWorldRuntime({...assembly,doc,reduced:()=>true,registryFactory,viewAuthority,
  backendFactory({images,sizes,map:exactMap,assets,hidden,retainTexture,persistentScreenSource,typedGestureProvider,initialView,verifiedProjectionBorrow,onLost:lost}){
   assert.equal(canvas.width,initialView.width);assert.equal(canvas.height,initialView.height);assert(persistentScreenSource?.owns);assert(typedGestureProvider?.owns&&!typedGestureProvider.seal);mediaOwners.push(persistentScreenSource);typedOwners.push(typedGestureProvider);backendMaps.push(exactMap);onLost=lost;
-  const gl=fakeGL(),gpu=createOrderedGpuBackend(canvas,images,sizes,{preflight:()=>({ok:true,renderer:"source full fake GL",gl}),hidden,retainTexture,persistentScreenSource,typedGestureProvider,onLost:lost,maxCommands:assembly.maxCommands,maxPixels:20_000_000,denseImmutableAtlas:true,denseImmutableBlossom:true,denseImmutableMonitor:true,monitorRaster:true,enableStencilScopes:true,enableNativeSpriteShadows:true,depthData:prepareDepthOcclusion(exactMap.depthOcclusion,assets.bytes("depthBytes")),maxMeshVertices:2048,boundedLibraryStencilMarks:true,batchedNativeStrokes:true,analyticSingleSpriteClips:true,nativeTargets:{[MONITOR_TARGET]:{width:514,height:191,stencil:false,raster:true}},shapeFactory:createLibraryShapeGpuProgram,
+  const gl=fakeGL();currentGl=gl;const gpu=createOrderedGpuBackend(canvas,images,sizes,{preflight:()=>({ok:true,renderer:"source full fake GL",gl}),hidden,retainTexture,persistentScreenSource,typedGestureProvider,onLost:lost,maxCommands:assembly.maxCommands,maxPixels:20_000_000,denseImmutableAtlas:true,denseImmutableBlossom:true,denseImmutableMonitor:true,monitorRaster:true,enableStencilScopes:true,enableNativeSpriteShadows:true,depthData:prepareDepthOcclusion(exactMap.depthOcclusion,assets.bytes("depthBytes")),maxMeshVertices:2048,boundedLibraryStencilMarks:true,batchedNativeStrokes:true,analyticSingleSpriteClips:true,nativeTargets:{[MONITOR_TARGET]:{width:514,height:191,stencil:false,raster:true}},shapeFactory:createLibraryShapeGpuProgram,
   privateResponsiveProjection:{token:verifiedProjectionBorrow,map:exactMap,measurement:initialView.authority,manifestBytes:manifestRaw,fetchBytes:async p=>{fetches++;const row=rows.get(p);assert(row,p);if(deferFetch&&!releaseFetch){await new Promise(r=>{releaseFetch=r;});}return fs.readFileSync(row.source);}}});
   assert(gpu.ok,gpu.reason);assert(assembly.capabilities.every(c=>gpu.capabilities.includes(c)));models.push(gpu);
-  return {...gpu,draw(cmds,p,r){
+  return {...gpu,privateResponsiveLiveGuard(...a){liveGuardCalls++;return gpu.privateResponsiveLiveGuard(...a);},draw(cmds,p,r){
    assert.equal(doc.hidden,false);const f=observed.get("player-room").state,me=observed.get("lounge-media").state;
    const gs=cmds.filter(c=>c.kind==="projected-authored-gesture"),crt=cmds.filter(c=>c.kind==="projected-authored-target");assert.deepEqual(crt.map(c=>c.key),["wii-crt"]);assert(persistentScreenSource.owns(crt[0]));assert(gs.every(c=>typedGestureProvider.owns(c)&&c.revision===f.revision));assert.equal(f.revision,observed.get("lounge-media").clock.revision);
    if(lastTyped&&lastTyped.revision!==f.revision)assert(!typedGestureProvider.owns(lastTyped));if(lastMedia&&lastMedia!==crt[0])assert(!persistentScreenSource.owns(lastMedia));
@@ -219,6 +219,32 @@ const host=()=>mountedPort.privateHostSnapshot();
 const verifyFloor=()=>{assert.equal(host().phase,"open");assert.equal(rt.snapshot().viewAuthority.ingressBoundary,mountedPort.finalPublicationFloor());assert(Number.isFinite(mountedPort.finalPublicationFloor()));assert.equal(host().publications,rt.snapshot().viewAuthority.ingressEpoch);};
 const ready=rt.start();await waitFor(()=>rt.snapshot().status==="first-frame");assert.equal(host().phase,"locked");assert.equal(rt.snapshot().viewAuthority.ingressBoundary,null);tick();await ready;assert.equal(errors.length,0);verifyFloor();assert.equal(host().layoutCount,1);assert.equal(models[0].snapshot().privateResponsiveAtlas.activeMode,"linear");assert.equal(sourceLive,1);assert.equal(divs.length,0);
 const button=body.children.find(x=>x.className==="world-cat-action");assert(button);
+const bootLiveCalls=liveGuardCalls;assert(bootLiveCalls>=2);tick(3);assert.equal(liveGuardCalls,bootLiveCalls,"Live guard must not run on ordinary frames");
+const fault=process.env.NATIVE_HOST_GUARD_FAULT;
+if(fault){
+ click(button);assert(md.open);tick(2);click(elements.get("#write"));storage.fail=true;type(1,"Guarded draft");type(2,"Keep me");fields[1].focus();fields[1].setSelectionRange(1,4,"backward");
+ const before=rt.snapshot(),beforePub=host().publications,writes=storage.calls.length;
+ if(fault==="loss"||fault==="geometry"){
+  // Actual original field focus restoration is fallible work between
+  // initial guard acceptance and final shared publication. Fault only
+  // after the backend full frame was accepted, before seals publish.
+  fields[1].onFocus=()=>{fields[1].onFocus=null;if(fault==="loss")currentGl.isContextLost=()=>true;else raw={w:391,h:844,dpr:2};};
+  raw={w:390,h:844,dpr:2};rt.invalidateView();await waitFor(()=>rt.snapshot().status==="renderer-held");
+  assert(host().terminal&&md.open&&md.inert);assert.equal(host().publications,beforePub);assert.equal(rt.snapshot().viewAuthority.ingressBoundary,null);assert.equal(rt.snapshot().viewAuthority.ingressAccepted,before.viewAuthority.ingressAccepted);
+  assert.equal(fields[1].value,"Guarded draft");assert.equal(fields[2].value,"Keep me");assert.equal(storage.calls.length,writes);assert.equal(uiDisposes,0);assert.equal(mounts,1);assert(!rt.restoreContext({type:"webglcontextrestored",isTrusted:true}));assert.equal(sourceLive,0);assert.equal(projectedLive,0);
+ }else if(fault==="after-floor"){
+  // No resize signal yet: a new direct owner event sees invalid geometry,
+  // initiates the existing view transaction and cannot close the draft.
+  raw={w:390,h:844,dpr:2};assert(click(elements.get("#close")).defaultPrevented);await settled();verifyFloor();assert(md.open&&fields[1].value==="Guarded draft");
+  const published=host().publications,ingress=rt.snapshot().viewAuthority.ingressAccepted;
+  // Synchronous loss becomes visible AFTER the accepted final floor but
+  // before the native context-lost event. No direct owner input admitted.
+  currentGl.isContextLost=()=>true;assert(type(1,"Forbidden after loss").defaultPrevented);assert(click(elements.get("#close")).defaultPrevented);assert(md.open&&fields[1].value==="Guarded draft");assert.equal(storage.calls.length,writes);assert.equal(rt.snapshot().viewAuthority.ingressAccepted,ingress);
+  onLost();assert.equal(rt.snapshot().status,"context-lost");assert(mountedPort.ownerRecoveryAllowed());assert(md.open&&md.inert);assert.equal(host().publications,published);assert.equal(rt.snapshot().viewAuthority.ingressBoundary,null);
+  assert(rt.restoreContext({type:"webglcontextrestored",isTrusted:true}));await waitFor(()=>rt.snapshot().status==="first-frame");tick();await settled();verifyFloor();assert(md.open&&!md.inert&&fields[1].value==="Guarded draft");assert.equal(mounts,1);assert.equal(uiDisposes,0);assert.equal(registries,2);
+ }else assert.fail("Unknown guard fault");
+ console.log(JSON.stringify({sourceOnly:true,actualMountedOwners:true,fullSlots:53,fault,host:host().phase,publications:host().publications,liveGuardCalls,browserQualified:false}));rt.dispose();assert.equal(uiDisposes,1);process.exit(0);
+}
 const rawMove=emit(stage,"pointermove",{isPrimary:true});assert(rt.snapshot().queuedInput>0);const accepted=rt.snapshot().viewAuthority.ingressAccepted;for(const h of stage.handlers.get("pointermove"))h.f(rawMove);assert.equal(rt.snapshot().viewAuthority.ingressAccepted,accepted);assert.equal(rt.inputIngress.receive(rawMove,"scene"),null);tick(2);
 
 // Actual original Daily link accepted before a view request. Only old

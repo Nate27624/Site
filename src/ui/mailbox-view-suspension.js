@@ -17,7 +17,7 @@ const mutationEvents=new Set(["beforeinput","input","change","paste","cut","drop
 const activationTarget=e=>{const a=e.composedPath?.()[0]??e.target;return a?.closest?.("button,input,textarea,a")??a;};
 function stop(e){if(e.cancelable!==false)e.preventDefault?.();e.stopImmediatePropagation?.();e.stopPropagation?.();}
 const live=el=>!!el&&el.isConnected!==false&&!el.disabled&&!el.hidden;
-export function createMailboxViewSuspension({host,root,dialog,fields,scrollElements,requireSceneButton,active,onClose,sync,authorizeRelease=null,hostInputAllowed=null,hostFreshInputAllowed=null,hostInputFloor=null,actionFocusTargets=()=>[],onReadinessChange=null,onTerminalHold=null}){
+export function createMailboxViewSuspension({host,root,dialog,fields,scrollElements,requireSceneButton,active,onClose,sync,authorizeRelease=null,hostInputAllowed=null,hostEventAllowed=null,hostFreshInputAllowed=null,hostInputFloor=null,actionFocusTargets=()=>[],onReadinessChange=null,onTerminalHold=null}){
  need(host&&root&&dialog&&Array.isArray(fields)&&Array.isArray(scrollElements)&&typeof active==="function"&&typeof onClose==="function"&&typeof sync==="function","owner ports");
  let sceneButton=null,disposed=false,reportedOpen=!!dialog.open,locked=false,failed=false,epoch=-1,quiesced=null,laidOut=false,lockedOpen=false,
   savedInert=null,savedFocus=null,savedScroll=null,lockedIdentity=null,lockedOriginalValues=null,lockedValues=null,acceptedValues=null,acceptedFocus=null,storageDirty=false,storageDeferred=0,storageSyncs=0,storageAttempts=0,blockedEvents=0,closedNotifications=0,
@@ -34,6 +34,7 @@ export function createMailboxViewSuspension({host,root,dialog,fields,scrollEleme
  function sameModal(){if(!incarnation.clean()||!!dialog.open!==lockedOpen){unexpectedClose=true;return retainLocked();}return !failed;}
  function hostAllows(){try{return !hostInputAllowed||hostInputAllowed()===true;}catch{return false;}}
  function allowsActions(){return !disposed&&!locked&&!failed&&hostAllows();}
+ function hostEventValid(){try{return !hostEventAllowed||hostEventAllowed()===true;}catch{return false;}}
  function hostFresh(){try{return !hostFreshInputAllowed||hostFreshInputAllowed()===true;}catch{return false;}}
  const compositionType=t=>["insertCompositionText","deleteCompositionText","insertFromComposition","deleteByComposition"].includes(t);
  function freshEvent(e){
@@ -71,7 +72,7 @@ export function createMailboxViewSuspension({host,root,dialog,fields,scrollEleme
  }
  function capture(e){
   if(disposed||observed.has(e))return;observed.add(e);
-  if(locked||failed||!hostAllows()){
+  if(locked||failed||!hostAllows()||!hostEventValid()){
    // Inert/beforeinput must prevent real changes. If a browser nevertheless
    // mutates a field before a noncancelable input, retain that text in DOM,
    // keep original draft/memory mounted, and fail locked; never silently save

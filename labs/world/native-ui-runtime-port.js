@@ -6,7 +6,7 @@ export function createNativeUiRuntimePort({map,assets,pointer,context,wake,state
  const port=pointer?.uiPort;
  if(!port||!port.heading||!["release","close","resume","avatarPresented"].every(k=>typeof port[k]==="function"))throw Error("Native UI requires the shared pointer owner port");
  if(typeof resolveAsset!=="function"||!doc)throw Error("Native UI requires source asset resolver/document");
- if(privateMountedHost&&(!inputIngress||!privateHostRuntime||!["worldViewAdmissible","eventClock","acceptGuard","acceptedMotion","onHostHold"].every(k=>typeof privateHostRuntime[k]==="function")))throw Error("Missing private original host runtime authority");
+ if(privateMountedHost&&(!inputIngress||!privateHostRuntime||!["worldViewAdmissible","ownerEventAdmissible","eventClock","acceptGuard","confirmGuard","acceptedMotion","onHostHold"].every(k=>typeof privateHostRuntime[k]==="function")))throw Error("Missing private original host runtime authority");
  const masks=Object.fromEntries(ids.map(id=>[id,assets.bytes(id+"Hit")]));
  let disposed=false,lastMouse=null,view=context().view,ui=null;
  function changed(){if(!disposed)stateChanged();}
@@ -26,7 +26,7 @@ export function createNativeUiRuntimePort({map,assets,pointer,context,wake,state
   reduce:{get matches(){return context().clock.reduced;}},
   location:()=>lastMouse,move:e=>handlePointer(e),resume,geometry,resolveAsset,report:reportUi,
   releaseWorldInput:kind=>{if(disposed)return;if(kind==="mailbox")lastMouse=null;port.release(kind,context());changed();},
-  onOpenRequest,wake,observeInput,...(privateMountedHost?{privateViewHost:{eventClock:privateHostRuntime.eventClock,acceptGuard:privateHostRuntime.acceptGuard,onHold:privateHostRuntime.onHostHold,admission:{available:privateHostRuntime.worldViewAdmissible,stage:e=>handlePointer(e,inputIngress.receive(e,"scene")),mailbox:e=>inputIngress.consume(e,inputIngress.receive(e,"mailbox"),"mailbox"),acceptedMotion:privateHostRuntime.acceptedMotion}}}:{})});
+  onOpenRequest,wake,observeInput,...(privateMountedHost?{privateViewHost:{eventClock:privateHostRuntime.eventClock,acceptGuard:privateHostRuntime.acceptGuard,confirmGuard:privateHostRuntime.confirmGuard,onHold:privateHostRuntime.onHostHold,admission:{available:privateHostRuntime.worldViewAdmissible,ownerEvent:privateHostRuntime.ownerEventAdmissible,stage:e=>handlePointer(e,inputIngress.receive(e,"scene")),mailbox:e=>inputIngress.consume(e,inputIngress.receive(e,"mailbox"),"mailbox"),acceptedMotion:privateHostRuntime.acceptedMotion}}}:{})});
  if(!ui)throw Error("Original UI mount failed");
  const host=privateMountedHost?ui.privateViewHost:null;if(privateMountedHost&&!host)throw Error("Missing mounted original host port");
  return Object.freeze({

@@ -3,16 +3,18 @@
 // receipt and raw event admission; no synthetic input or publication bypass.
 const F=Object.freeze;
 const need=(v,s)=>{if(!v)throw Error("Native UI host: "+s);};
-export function createNativeUiHostCoordinator({makeArbiter,eventClock=()=>performance.now(),admission,onHold=()=>{},acceptGuard}){
- need(typeof makeArbiter==="function"&&typeof acceptGuard==="function"&&["available","stage","mailbox","acceptedMotion"].every(k=>typeof admission?.[k]==="function"),"missing private ingress/guard");
+export function createNativeUiHostCoordinator({makeArbiter,eventClock=()=>performance.now(),admission,onHold=()=>{},acceptGuard,confirmGuard}){
+ need(typeof makeArbiter==="function"&&typeof acceptGuard==="function"&&typeof confirmGuard==="function"&&["available","stage","mailbox","acceptedMotion","ownerEvent"].every(k=>typeof admission?.[k]==="function"),"missing private ingress/guard");
  let publication=null,releaseToken=null,mail=null,daily=null,epoch=-1,phase="initial",ticket=null,queued=false,quiesced=false,layoutKey=null,layoutBox=null,lastFloor=-Infinity,terminal=false,disposed=false,layoutCount=0,publications=0;
  const motionSeen=new WeakSet();
  const guardedEventClock=()=>{const at=eventClock();return Number.isFinite(at)&&at>=lastFloor?at:NaN;};
- const arbiter=makeArbiter({viewSuspension:true,requireHostRelease:true,eventClock:guardedEventClock,authorizeHostPublication:(token,witness,e)=>phase==="sealing"&&token===releaseToken&&witness===publication&&e===epoch&&!!publication});
+ const arbiter=makeArbiter({viewSuspension:true,requireHostRelease:true,finalClockLast:true,eventClock:guardedEventClock,authorizeHostPublication:(token,witness,e)=>phase==="sealing"&&token===releaseToken&&witness===publication&&e===epoch&&!!publication});
  const ap=arbiter.viewSuspension;
  const available=()=>!disposed&&!terminal&&phase==="open"&&ap.hostInputAllowed()&&admission.available()===true;
  const freshOwnerAllowed=()=>!disposed&&!terminal&&phase==="open"&&ap.hostInputAllowed();
- const ownerPorts={hostFreshInputAllowed:freshOwnerAllowed,authorizeViewRelease:(token,e)=>ap.ownsCommittedAuthority(token,e),hostInputAllowed:ap.hostInputAllowed,hostInputFloor:ap.hostInputFloor,onViewReadinessChange:notify,onViewTerminalHold:()=>hold("Owner terminal hold")};
+ const ownerEventAllowed=()=>{try{return !disposed&&!terminal&&ap.hostInputAllowed()&&(["open","deferred","preparing"].includes(phase))&&admission.ownerEvent(phase!=="open")===true;}catch{return false;}};
+ const canOpenFresh=()=>freshOwnerAllowed()&&ownerEventAllowed();
+ const ownerPorts={hostEventAllowed:ownerEventAllowed,hostFreshInputAllowed:freshOwnerAllowed,authorizeViewRelease:(token,e)=>ap.ownsCommittedAuthority(token,e),hostInputAllowed:ap.hostInputAllowed,hostInputFloor:ap.hostInputFloor,onViewReadinessChange:notify,onViewTerminalHold:()=>hold("Owner terminal hold")};
  function attach(d,m,button){need(!mail&&!daily&&d&&m,"owner attachment");daily=d;mail=m;need(mail.attachSceneButton(button),"mail scene button");}
  function hold(reason){
   if(disposed||terminal)return false;terminal=true;phase="held";ticket=null;quiesced=false;publication=releaseToken=null;
@@ -56,6 +58,10 @@ export function createNativeUiHostCoordinator({makeArbiter,eventClock=()=>perfor
    need(ap.resumeAfterGuard(epoch),"arbiter guarded resume");releaseToken=ap.inputAuthority();
    need(mail.releasePrepared(mt,releaseToken)&&daily.releasePrepared(dt,releaseToken),"owner release");
    need(daily.startCommittedGuide(dt)&&mail.sealPrepared(mt)&&daily.sealPrepared(dt),"owner seal");
+   // Fallible owner work may change actual geometry or expose GPU loss.
+   // Confirm the same receipt without consuming it twice, immediately
+   // before the final arbiter publication/clock.
+   need(confirmGuard(guard,epoch,layoutKey)===true,"live host guard before publication");
    publication=F({epoch});need(ap.publishHostRelease(releaseToken,publication),"host publish");
    // The arbiter already sampled the finite monotonic event clock before
    // opening its gate; no external callback runs after final publication.
@@ -68,5 +74,5 @@ export function createNativeUiHostCoordinator({makeArbiter,eventClock=()=>perfor
  function committedMotion(e,authority){if(!available()||!e||motionSeen.has(e)||authority!==ap.inputAuthority()||!ap.admitInput(authority,e)||admission.acceptedMotion(e)!==true)return false;motionSeen.add(e);return true;}
  function noteCommittedMotion(e){return available()&&daily.noteCommittedWorldMotion(e,ap.inputAuthority())===true;}
  function dispose(){disposed=true;ticket=null;publication=releaseToken=null;}
- return F({arbiter,ownerPorts,attach,available,freshOwnerAllowed,canSuspend,quiesce,suspend,layout,resume,hold,stage,mailboxEvent,committedMotion,noteCommittedMotion,dispose,ownerRecoveryAllowed:()=>!terminal&&phase==="locked",finalPublicationFloor:()=>phase==="open"&&!terminal?lastFloor:null,snapshot:()=>F({phase,epoch,terminal,layoutCount,publications,finalFloor:phase==="open"?lastFloor:null,arbiter:ap.snapshot(),mail:mail?.snapshot(),daily:daily?.snapshot()})});
+ return F({arbiter,ownerPorts,attach,available,freshOwnerAllowed,canOpenFresh,canSuspend,quiesce,suspend,layout,resume,hold,stage,mailboxEvent,committedMotion,noteCommittedMotion,dispose,ownerRecoveryAllowed:()=>!terminal&&phase==="locked",finalPublicationFloor:()=>phase==="open"&&!terminal?lastFloor:null,snapshot:()=>F({phase,epoch,terminal,layoutCount,publications,finalFloor:phase==="open"?lastFloor:null,arbiter:ap.snapshot(),mail:mail?.snapshot(),daily:daily?.snapshot()})});
 }

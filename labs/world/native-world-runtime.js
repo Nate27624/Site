@@ -149,19 +149,33 @@ export function createNativeWorldRuntime(options){
   }});
  }
  function revokeIngress(){if(!explicitBarrier)return;pendingHostGuard=acceptedHostRaw=null;ingressBoundary=null;ingressViewKey=null;ingressReceipts=new WeakMap();ingressEvents=new WeakSet();}
- function acceptIngressView(v,hostFloor=null){if(!explicitBarrier)return;const boundary=ui?.privateGuardedHost===true?hostFloor:now();require(Number.isFinite(boundary)&&(ingressLastBoundary===null||boundary>=ingressLastBoundary),"Missing monotonic ingress boundary");ingressEpoch++;ingressBoundary=ingressLastBoundary=ingressLastStamp=ingressLastReceived=boundary;ingressViewKey=viewAuthority.viewKey(v);ingressReceipts=new WeakMap();ingressEvents=new WeakSet();ingressLastConsumed=ingressSerial;}
+ function acceptIngressView(v,hostFloor=null,hostKey=null){if(!explicitBarrier)return;const boundary=ui?.privateGuardedHost===true?hostFloor:now(),key=ui?.privateGuardedHost===true?hostKey:viewAuthority.viewKey(v);require(Number.isFinite(boundary)&&(ingressLastBoundary===null||boundary>=ingressLastBoundary),"Missing monotonic ingress boundary");require(typeof key==="string"&&key,"Missing committed ingress key");ingressEpoch++;ingressBoundary=ingressLastBoundary=ingressLastStamp=ingressLastReceived=boundary;ingressViewKey=key;ingressReceipts=new WeakMap();ingressEvents=new WeakSet();ingressLastConsumed=ingressSerial;}
  function baseIngressCurrent(){return explicitBarrier&&status==="ready"&&!hidden()&&!disposed&&!viewInputLocked&&!viewBlocked&&ingressBoundary!==null&&!!committedView&&ingressViewKey===viewAuthority.viewKey(committedView);}
- function worldViewAdmissible(){try{return baseIngressCurrent()&&equalView(desiredView(),committedView)&&viewOwner?.allowsInput()===true;}catch{return false;}}
- function ingressCurrent(){return baseIngressCurrent()&&ensureView()&&!ui?.blocked();}
+ // Pure published metadata for ordinary UI presentation; actual GL loss
+ // and geometry are checked only at event admission or guarded commit.
+ function worldViewAdmissible(){try{return baseIngressCurrent()&&viewOwner?.allowsInput()===true;}catch{return false;}}
+ function privateHostLive(v,key){return !!v&&!!backend&&backend.privateResponsiveLiveGuard?.(key,v.width,v.height)===true;}
+ function ownerEventAdmissible(oldAuthority=false){
+  try{if(status!=="ready"||hidden()||disposed||!committedView)return false;
+   const key=viewAuthority.viewKey(committedView);
+   if(oldAuthority)return viewInputLocked&&!viewBlocked&&privateHostLive(committedView,key);
+   return baseIngressCurrent()&&ensureView()&&privateHostLive(committedView,key);
+  }catch{return false;}
+ }
+ function ingressCurrent(){return baseIngressCurrent()&&ensureView()&&!ui?.blocked()&&(ui?.privateGuardedHost!==true||privateHostLive(committedView,ingressViewKey));}
  // The opaque guard is a one-shot witness of the exact accepted full
  // backend presentation and owner epoch. No ordinary draw or debug event
  // can mint it, and the host can consume it only during locked resume.
- function acceptHostGuard(token,epoch,key){
-  const p=pendingHostGuard;
-  if(!p||p.token!==token||p.consumed||!uiTransition||!viewUiSuspended||hidden()||disposed||!backend||p.generation!==backendGeneration||p.revision!==revision||p.epoch!==epoch||p.key!==key||!committedView||viewAuthority.viewKey(committedView)!==p.key)return false;
-  p.consumed=true;return true;
+ function liveHostGuard(p,token,epoch,key,consumed){
+  try{return !!p&&p===pendingHostGuard&&p.token===token&&p.consumed===consumed&&!p.confirmed&&uiTransition&&viewUiSuspended&&!hidden()&&!disposed&&!!backend&&p.generation===backendGeneration&&p.revision===revision&&p.epoch===epoch&&p.key===key&&!uiDirty&&!uiReconcilePending&&!!committedView&&equalView(capturedView,committedView)&&equalView(desiredView(),committedView)&&viewAuthority.viewKey(committedView)===p.key&&privateHostLive(committedView,p.key);}catch{return false;}
  }
- const privateHostRuntime=explicitBarrier?freeze({worldViewAdmissible,eventClock:now,acceptGuard:acceptHostGuard,acceptedMotion:e=>e===acceptedHostRaw,onHostHold:reason=>holdViewRenderer(Error("Original UI host held: "+reason))}):null;
+ function acceptHostGuard(token,epoch,key){
+  const p=pendingHostGuard;if(!liveHostGuard(p,token,epoch,key,false))return false;p.consumed=true;return true;
+ }
+ function confirmHostGuard(token,epoch,key){
+  const p=pendingHostGuard;if(!liveHostGuard(p,token,epoch,key,true))return false;p.confirmed=true;return true;
+ }
+ const privateHostRuntime=explicitBarrier?freeze({worldViewAdmissible,ownerEventAdmissible,eventClock:now,acceptGuard:acceptHostGuard,confirmGuard:confirmHostGuard,acceptedMotion:e=>e===acceptedHostRaw,onHostHold:reason=>holdViewRenderer(Error("Original UI host held: "+reason))}):null;
  const ingressSceneTypes=["pointermove","pointerdown","pointerup","pointercancel","pointerleave","click"];
  const inputIngress=explicitBarrier?freeze({
   receive(event,source){
@@ -205,7 +219,7 @@ export function createNativeWorldRuntime(options){
   if(host)require(p&&!p.consumed,"Missing exact original host full-draw receipt");
   require(ui&&(explicitBarrier?lockedUiCall(()=>ui.resumeView(uiContext(),p?.token))===true:ui.resumeView()===true),"Original DOM input resume rejected");
   if(explicitBarrier)require(!uiDirty&&!uiReconcilePending,"UI changed after guarded draw during resume");
-  if(host){require(p.consumed&&p===pendingHostGuard,"Original host guard was not consumed");const floor=ui.finalPublicationFloor();acceptIngressView(committedView,floor);pendingHostGuard=null;}
+  if(host){require(p.consumed&&p.confirmed&&p===pendingHostGuard,"Original host guard was not consumed and confirmed");const floor=ui.finalPublicationFloor();acceptIngressView(committedView,floor,p.key);pendingHostGuard=null;}
   viewUiSuspended=false;
  }}
  function resizeLockedUi(v){if(explicitBarrier){require(viewInputLocked&&viewUiSuspended,"UI layout not locked");require(lockedUiCall(()=>ui.resizeLocked(v,uiContext()))===true,"Locked UI geometry rejected");}else ui.resize(v);}
@@ -354,7 +368,7 @@ export function createNativeWorldRuntime(options){
   gate();require(backend.draw(out.commands,view.projection,view.rects)===true,"Native GPU submission rejected");
   if(viewAuthority&&(pendingView||status==="first-frame"))require(viewAuthority.guardFullDraw(backend,view)===true,"New authoritative full GPU draw guard failed");
   submitted++;ui?.afterSubmit(frame,{currentPointer:!pendingView&&!viewUiSuspended&&queue.length===0&&!uiDirty});if(viewAuthority&&(pendingView||status==="first-frame"))require(!uiDirty&&backend&&["ready","first-frame"].includes(status),"UI changed authoritative frame during guarded presentation");profiler?.submitted();
-  if(ui?.privateGuardedHost===true&&(pendingView||status==="first-frame")){const epoch=ui.hostEpoch();require(Number.isSafeInteger(epoch)&&epoch>=0&&viewUiSuspended&&!pendingHostGuard,"Invalid original host guard epoch");pendingHostGuard={token:freeze({}),generation:backendGeneration,revision,key:viewAuthority.viewKey(view),epoch,consumed:false};}
+  if(ui?.privateGuardedHost===true&&(pendingView||status==="first-frame")){const epoch=ui.hostEpoch();require(Number.isSafeInteger(epoch)&&epoch>=0&&viewUiSuspended&&!pendingHostGuard,"Invalid original host guard epoch");pendingHostGuard={token:freeze({}),generation:backendGeneration,revision,key:viewAuthority.viewKey(view),epoch,consumed:false,confirmed:false};}
   return true;
  }
  function completeAuthoritativeView(view){require(viewAuthority&&equalView(view,capturedView),"Accepted frame does not match captured view");committedView=view;initialPendingView=null;if(ui?.privateGuardedHost!==true)acceptIngressView(view);invalidateReadyTicket();}

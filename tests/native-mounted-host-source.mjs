@@ -71,7 +71,7 @@ class Storage {
 }
 
 function fixture({reduced=true}={}){
- let now=10,seq=0,clockFault=false,clockCalls=0,geometry={left:0,top:0,unit:1},held=0,requests=[],reports=[],moves=[],receipts=new WeakSet(),accepted=null,guard=null,guardEpoch=null,guardKey=null;
+ let now=10,seq=0,clockFault=false,clockCalls=0,geometry={left:0,top:0,unit:1},held=0,requests=[],reports=[],moves=[],receipts=new WeakSet(),accepted=null,guard=null,acceptedGuard=null,guardEpoch=null,guardKey=null,confirmFault=false;
  const pending=new Map(),stale=[],schedule=(fn,delay)=>{const id=++seq;pending.set(id,{id,fn,at:now+delay});return id;},cancel=id=>{if(pending.has(id))stale.push(pending.get(id));pending.delete(id);};
  const tick=ms=>{const until=now+ms;for(;;){const job=[...pending.values()].filter(j=>j.at<=until).sort((a,b)=>a.at-b.at||a.id-b.id)[0];if(!job)break;now=job.at;pending.delete(job.id);job.fn(now);}now=until;};
  const doc=new Node("document"),body=new Node("body",doc),html=new Node("html",doc),head=new Node("head",doc),win=new Node("window");
@@ -91,7 +91,7 @@ function fixture({reduced=true}={}){
  // actual runtime integration. Both entry paths share one raw Event set.
  let ui;
  function ingest(e,kind){if(receipts.has(e)||!e.isTrusted||e.timeStamp<=ui.privateViewHost.finalPublicationFloor()||e.timeStamp>now)return false;receipts.add(e);if(kind==="scene"){moves.push(e);accepted=e;}return true;}
- ui=mountNativeWorldUi({map,masks,heading:{angle:0,turning:false,steer(){},step(){},rest(){}},clock:()=>now,reduce:{matches:reduced},location:()=>({x:1,y:2}),move:()=>{throw Error("stage bypass");},resume:()=>{},geometry:()=>geometry,resolveAsset:x=>x,releaseWorldInput:()=>{},onOpenRequest:(...args)=>requests.push(args),report:e=>reports.push(e),privateViewHost:{eventClock:()=>{clockCalls++;return clockFault?NaN:now;},admission:{available:()=>true,stage:e=>ingest(e,"scene"),mailbox:e=>ingest(e,"mailbox"),acceptedMotion:e=>accepted===e},acceptGuard:(g,e,k)=>{const ok=g!==null&&g===guard&&e===guardEpoch&&k===guardKey;guard=null;return ok;},onHold:()=>held++}});
+ ui=mountNativeWorldUi({map,masks,heading:{angle:0,turning:false,steer(){},step(){},rest(){}},clock:()=>now,reduce:{matches:reduced},location:()=>({x:1,y:2}),move:()=>{throw Error("stage bypass");},resume:()=>{},geometry:()=>geometry,resolveAsset:x=>x,releaseWorldInput:()=>{},onOpenRequest:(...args)=>requests.push(args),report:e=>reports.push(e),privateViewHost:{eventClock:()=>{clockCalls++;return clockFault?NaN:now;},admission:{available:()=>true,ownerEvent:()=>true,stage:e=>ingest(e,"scene"),mailbox:e=>ingest(e,"mailbox"),acceptedMotion:e=>accepted===e},acceptGuard:(g,e,k)=>{const ok=g!==null&&g===guard&&e===guardEpoch&&k===guardKey;if(ok)acceptedGuard=g;guard=null;return ok;},confirmGuard:(g,e,k)=>{const ok=!confirmFault&&g!==null&&g===acceptedGuard&&e===guardEpoch&&k===guardKey;acceptedGuard=null;return ok;},onHold:()=>held++}});
  assert.equal(divs.length,0);
  const port=ui.privateViewHost;
  function begin(key="same"){assert.equal(port.canSuspend(),"ready");assert(port.quiesce());assert(port.suspend());assert(port.layout(key));return port.snapshot().epoch;}
@@ -99,7 +99,7 @@ function fixture({reduced=true}={}){
  function click(n){emit(n,"pointerdown");emit(n,"pointerup");return emit(n,"click");}
  function type(i,value,inputType="insertText"){const e=emit(fields[i],"beforeinput",{inputType});if(!e.defaultPrevented){fields[i].value=value;emit(fields[i],"input",{inputType,isComposing:false});}return e;}
  function settle(){for(const x of [md,dd])for(const f of x.closeEvents.splice(0))f();}
- return {ui,port,stage,trigger,tail,game,dd,pane,mh,mr,md,fields,elements,storage,win,requests,reports,moves,begin,finish,click,type,tick,settle,setGeometry:v=>geometry=v,now:()=>now,flush:()=>ui.flush(now),get held(){return held},get clockCalls(){return clockCalls},faultClock:()=>{clockFault=true;}};
+ return {ui,port,stage,trigger,tail,game,dd,pane,mh,mr,md,fields,elements,storage,win,requests,reports,moves,begin,finish,click,type,tick,settle,setGeometry:v=>geometry=v,now:()=>now,flush:()=>ui.flush(now),get held(){return held},get clockCalls(){return clockCalls},faultClock:()=>{clockFault=true;},faultConfirm:()=>{confirmFault=true;}};
 }
 // Boot + warm layout exactly once per owner epoch. Release floor is private
 // and only becomes finite after both original owner seals/publication.
@@ -163,5 +163,11 @@ for(const fault of ["guard","layout"]){const f=fixture();f.begin();assert(f.fini
 // Nonfinite guard clock never reaches publication or opens owner gates.
 {
  const f=fixture();f.begin();f.faultClock();assert.equal(f.finish(),false);assert.equal(f.held,1);assert.equal(f.port.snapshot().publications,0);assert(f.port.snapshot().terminal&&f.ui.blocked());assert.equal(f.port.finalPublicationFloor(),null);f.ui.dispose();
+}
+// A later live-guard rejection after both original owners prepare/seal
+// never publishes authority and terminally locks the same actual draft.
+{
+ const f=fixture();f.begin();assert(f.finish());f.click(f.ui.mailboxButton);f.click(f.elements.get("#write"));f.type(1,"Guarded draft");const writes=f.storage.calls.length,before=f.port.snapshot().publications;
+ f.begin();f.faultConfirm();assert.equal(f.finish(),false);assert.equal(f.port.snapshot().publications,before);assert.equal(f.port.finalPublicationFloor(),null);assert(f.port.snapshot().terminal&&f.md.open&&f.md.inert&&f.ui.blocked());assert.equal(f.fields[1].value,"Guarded draft");assert.equal(f.storage.calls.length,writes);f.ui.dispose();
 }
 console.log("PASS original mounted host source: actual mailbox/Daily owner, shared guarded publication, same-view layout, stage routing, IME readiness, retained draft and terminal hold (mock DOM only).");
