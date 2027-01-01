@@ -107,11 +107,12 @@ export function createNativeTargetOwner(gl,specs,{hidden=()=>false,validateLocal
    }
    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error("HOLD native target framebuffer incomplete");
    target.resident=true;residentPixels+=spec.width*spec.height;allocations++;return target;
-  }catch(e){remove(target);throw e}
+  }catch(e){remove(target);if(spec.raster)throw Error("HOLD monitor GL allocation: "+String(e?.message??e),{cause:e});throw e}
  }
  // Explicit prepass: caller must not have an active parent clip/depth scope.
- // All target revisions prepared before any parent clear/draw. No sync GL state
- // queries; caller-owned restoreParent reinstates frame state even on failure.
+ // All target revisions prepared before any parent clear/draw. Only the opt-in
+ // raster transaction checks GL errors; normal native targets do not query.
+ // Caller-owned restoreParent reinstates frame state even on failure.
  function prepare(groups,{renderLocal,restoreParent}){
   if(closed)throw Error("Native target owner closed");
   if(hidden()){park();return false}
@@ -125,7 +126,7 @@ export function createNativeTargetOwner(gl,specs,{hidden=()=>false,validateLocal
     if(hidden()){touched=true;park();return false}
     let v=cache.get(key);if(v?.revision===g.revision){reuses++;continue}
     touched=true;if(!v){v=allocate(key);cache.set(key,v)}
-    if(plan.table.get(key).raster){monitorRaster.paint(v.tex,g.rasterPose);v.revision=g.revision;v.commands=g.commands;v.rasterPose=g.rasterPose;builds++;continue}
+    if(plan.table.get(key).raster){v.revision=null;v.commands=null;v.rasterPose=undefined;if(monitorRaster.paint(v.tex,g.rasterPose)!==true)throw Error("HOLD monitor GL upload unconfirmed");v.revision=g.revision;v.commands=g.commands;v.rasterPose=g.rasterPose;builds++;continue}
     // Never sample the texture while rendering its framebuffer.
     gl.bindTexture(gl.TEXTURE_2D,null);gl.bindFramebuffer(gl.FRAMEBUFFER,v.fbo);
     gl.viewport(0,0,v.width,v.height);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.STENCIL_TEST);gl.disable(gl.DEPTH_TEST);gl.colorMask(true,true,true,true);

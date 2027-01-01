@@ -1,0 +1,34 @@
+name: Monitor raster fail-closed upload guard source
+on:
+  push:
+    branches: [performance/native-monitor-upload-guard-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact source and bounded transaction fault injection
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _guard
+          test "$(git rev-parse HEAD^)" = "1d90a8f9408767d7f510113420c7c1c239864864"
+          test "$(git rev-parse HEAD:labs/world/monitor-motion.js)" = "$(git rev-parse HEAD^:labs/world/monitor-motion.js)"
+          git rev-parse HEAD HEAD^{tree} | tee _guard/source.txt
+          for f in labs/world/{native-monitor-raster,gpu-native-target-owner}.js tests/native-monitor-raster-{lifecycle,upload-guard}.mjs; do node --check "$f"; done
+          for t in tests/native-monitor-raster-upload-guard.mjs tests/native-monitor-raster-lifecycle.mjs tests/native-monitor-raster-pilot-source.mjs tests/native-tree-library-combined-source.mjs; do node "$t" | tee "_guard/$(basename "$t").txt"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-monitor-upload-guard-source
+          path: _guard/
+          if-no-files-found: warn

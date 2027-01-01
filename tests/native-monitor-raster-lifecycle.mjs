@@ -27,7 +27,7 @@ assert.throws(()=>validateNativeTargetGroups(first.commands,planNativeTargets({"
 globalThis.Path2D=class{constructor(){}};
 let calls=[],canvases=[],samples=0;
 const ctx=new Proxy({}, {get:(o,k)=>k==="createLinearGradient"?()=>({addColorStop(){}}):()=>{},set:(o,k,v)=>true});
-const gl={TEXTURE0:0,TEXTURE_2D:1,UNPACK_PREMULTIPLY_ALPHA_WEBGL:2,UNPACK_FLIP_Y_WEBGL:3,RGBA:4,UNSIGNED_BYTE:5,activeTexture(){},bindTexture(){},pixelStorei(...a){calls.push(a)},texSubImage2D(...a){assert.equal(a.at(-1),canvases.at(-1));samples++;}};
+const gl={NO_ERROR:0,getError:()=>0,isContextLost:()=>false,TEXTURE0:0,TEXTURE_2D:1,UNPACK_PREMULTIPLY_ALPHA_WEBGL:2,UNPACK_FLIP_Y_WEBGL:3,RGBA:4,UNSIGNED_BYTE:5,activeTexture(){},bindTexture(){},pixelStorei(...a){calls.push(a)},texSubImage2D(...a){assert.equal(a.at(-1),canvases.at(-1));samples++;}};
 let raster=createNativeMonitorRaster(gl,{width:771,height:287},{hidden:()=>hidden,makeCanvas(w,h){const c={width:w,height:h,getContext:()=>ctx};canvases.push(c);return c;},now:()=>0});
 raster.paint({},first.commands[0].rasterPose);
 const second=actor.update(time(.067));raster.paint({},second.commands[0].rasterPose);assert.equal(canvases.length,1);assert.equal(samples,2);assert.equal(raster.snapshot().bytes,785392);
