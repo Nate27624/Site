@@ -1,0 +1,46 @@
+name: Private optional native server rack source precursor
+on:
+  push:
+    branches: [performance/native-server-rack-source-precursor-jan1]
+    paths:
+      - '.github/workflows/native-server-rack-source-precursor.yml'
+      - 'labs/world/native-server-rack-source.js'
+      - 'labs/world/painter-slots.js'
+      - 'labs/world/art/optional-server-rack/**'
+      - 'tests/native-server-rack-source.mjs'
+      - 'tools/test_native_server_rack_assets.py'
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact parent and optional source-only scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = b83d149948a6a8bf8e3c676172063eb4d95ff070
+          test "$(git rev-parse 'HEAD^^{tree}')" = f94d6b68b7cb30a64da6795c9cc28070a70e6a3c
+          test "$(git diff --name-only HEAD^ HEAD | sort)" = "$(printf '%s\n' .github/workflows/native-server-rack-source-precursor.yml labs/world/art/optional-server-rack/manifest.json labs/world/art/optional-server-rack/server-rack-hit.bin labs/world/art/optional-server-rack/table-consolidated-2.webp labs/world/art/optional-server-rack/world.json labs/world/native-server-rack-source.js labs/world/painter-slots.js tests/native-server-rack-source.mjs tools/test_native_server_rack_assets.py | sort)"
+          test "$(git rev-parse HEAD:src/rooms/workshop/workshop.js)" = 8129c5ca7bff6a0fc8750844b2cd2205aa58efff
+          test "$(git rev-parse HEAD:src/engine/animation/paint-scheduler.js)" = 8134c414eb8caae40b6eb29a5f1296e55a3ad292
+      - name: Immutable original art, source pose and original order only
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install pillow==13.0.0
+          python -u tools/test_native_server_rack_assets.py
+          node tests/world-painter-slots.mjs
+          node tests/native-server-rack-source.mjs
+          echo 'Private source precursor only, no actual renderer, browser, historical artifact or deployment.'
