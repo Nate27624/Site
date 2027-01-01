@@ -121,13 +121,21 @@ export function createMonitorNativeController(map,{capabilities,textureSizes,ras
 export function nativeMonitorBindings(owner="desk-monitor",{raster=false}={}){
  return freeze({effect:freeze({owner,requires:raster?MONITOR_RASTER_CAPABILITIES:MONITOR_CAPABILITIES,assetKeys:MONITOR_ASSETS,maxCommands:raster?3:MONITOR_MAX_TARGET_COMMANDS+3}),route:freeze({owner,assetKeys:freeze(["worldMap"])})});
 }
-export function createMonitorRoomOwner({map,assets,capabilities,raster=false}){
+// Scoped diagnostic authority: only the literal original room producer can
+// publish its current exact row. The observer wrapper preserves advance
+// identity; a copied descriptor or a different room's row isn't authority.
+const currentMonitorRooms=new WeakMap();
+export function currentOriginalMonitorRow(room,row,revision){
+ const r=currentMonitorRooms.get(room?.advance);
+ return !!r&&r.row===row&&r.revision===revision;
+}
+export function createMonitorRoomOwner({map,assets,capabilities,raster=false,privateActorFrameSourceOnly=false}){
  const actor=createMonitorNativeController(map,{capabilities,textureSizes:assets.textureSizes,raster});
  let latest=null,reduced=false;
- const advance=({clock})=>{latest=actor.update(clock);reduced=clock.reduced;};
+ const advance=({clock})=>{if(privateActorFrameSourceOnly)currentMonitorRooms.delete(advance);latest=actor.update(clock);reduced=clock.reduced;if(privateActorFrameSourceOnly)currentMonitorRooms.set(advance,{row:latest,revision:clock.revision});};
  return {initialize:advance,advance,wantsFrame:()=>!reduced,
   snapshot:()=>{const {revision,activation,still}=actor.snapshot();return freeze({slots:freeze({[MONITOR_SLOT]:latest}),revision,activation,still});},
   hit:(route,p)=>route==="monitor"&&actor.hit(...p.point)?"desk-monitors":null,
-  activate:(route,target,p,{clock})=>route==="monitor"&&target==="desk-monitors"&&actor.activate(clock.t,clock.reduced)
+  activate:(route,target,p,{clock})=>{const acted=route==="monitor"&&target==="desk-monitors"&&actor.activate(clock.t,clock.reduced);if(acted&&privateActorFrameSourceOnly)currentMonitorRooms.delete(advance);return acted;},...(privateActorFrameSourceOnly?{dispose(){currentMonitorRooms.delete(advance);}}:{})
  };
 }

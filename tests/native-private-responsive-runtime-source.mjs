@@ -7,13 +7,13 @@ import {createNativeAssetRegistry} from "../labs/world/native-asset-registry.js"
 import {createLibraryShapeGpuProgram} from "../labs/world/gpu-library-provider.js";
 import {measurePrivateBootView} from "../labs/world/native-static-projected-boot.js";
 import {createStaticPlateViewTransaction} from "../labs/world/native-static-projected-plates.js";
-import {createNativeWorldRuntime,validateNativeWorldAssembly} from "../labs/world/native-world-runtime.js";
+import {createNativeWorldRuntime,validateNativeWorldAssembly,takeCanonicalActorSourceFrame} from "../labs/world/native-world-runtime.js";
 import {createNativeScenePlan} from "../labs/world/native-scene-order.js";
 import {NATIVE_ASSET_ALIASES} from "../labs/world/native-asset-contract.js";
 import {createNativeMailboxHit,MAIL_MASKS} from "../labs/world/native-mailbox-provider.js";
 import {spriteHit} from "../labs/world/sprite-hit.js";
 import {monitorHit,monitorBox} from "../labs/world/monitor-motion.js";
-import {MONITOR_RASTER_CAPABILITIES,MONITOR_SLOT,MONITOR_TARGET,MONITOR_SIZE} from "../labs/world/native-monitor-provider.js";
+import {createMonitorRoomOwner,currentOriginalMonitorRow,MONITOR_RASTER_CAPABILITIES,MONITOR_SLOT,MONITOR_TARGET,MONITOR_SIZE} from "../labs/world/native-monitor-provider.js";
 import {planNativeTargets,validateNativeTargetGroups} from "../labs/world/gpu-native-target-owner.js";
 import {validateScopedCommands,drawScopedCommands} from "../labs/world/gpu-scoped-command-pass.js";
 import {createNativeStencilScopes} from "../labs/world/gpu-native-stencil-scopes.js";
@@ -108,17 +108,43 @@ function registryFactory(o){
  const p=new URL(u).pathname.replace(/^\/stage\//,"");if(p==="frozen-art-manifest.json")return manifestRaw;if(p==="test/mail-glyphs/manifest.json")return glyphRaw;if(p.startsWith("test/mail-glyphs/"))return fs.readFileSync(gr+p.split("/").at(-1));const row=rows.get(p);assert(row,p);return fs.readFileSync(row.source);}});
  registryHandles.push(reg);if(mismatchRecovery)return {...reg,async load(req){const a=await reg.load(req),different=Object.freeze({...a.json("worldMap"),mockMismatch:true});return {...a,json:k=>k==="worldMap"?different:a.json(k)};}};return reg;
 }
-const rt=createNativeWorldRuntime({...assembly,doc,reduced:()=>false,registryFactory,viewAuthority,
- backendFactory({images,sizes,map:exactMap,assets,hidden,retainTexture,persistentScreenSource,typedGestureProvider,initialView,verifiedProjectionBorrow,onLost:lost}){
+const canonicalSourceOnly=process.env.CANONICAL_ACTOR_SOURCE==="1";
+if(canonicalSourceOnly){
+ const make=()=>createMonitorRoomOwner({map,assets:{textureSizes},capabilities:MONITOR_RASTER_CAPABILITIES,raster:true,privateActorFrameSourceOnly:true});
+ const a=make(),b=make(),ctx=(revision,t,reduced=false)=>({clock:Object.freeze({revision,t,reduced,visible:true})});
+ a.initialize(ctx(1,.1));b.initialize(ctx(1,.1));
+ const row=a.snapshot().slots[MONITOR_SLOT];assert(currentOriginalMonitorRow(a,row,1));assert(!currentOriginalMonitorRow(b,row,1));assert(!currentOriginalMonitorRow(a,Object.freeze({...row}),1));
+ a.advance(ctx(2,.1));assert(!currentOriginalMonitorRow(a,row,1));assert(currentOriginalMonitorRow(a,row,2));
+ a.advance(ctx(3,.2));assert(!currentOriginalMonitorRow(a,row,3));const rr=a.snapshot().slots[MONITOR_SLOT];assert(currentOriginalMonitorRow(a,rr,3));
+ a.advance(ctx(4,.3,true));const reduced=a.snapshot().slots[MONITOR_SLOT];assert.equal(reduced.commands.length,0);assert(currentOriginalMonitorRow(a,reduced,4));a.dispose();b.dispose();assert(!currentOriginalMonitorRow(a,reduced,4));
+}let lastCanonicalReceipt=null,lastCanonicalCommands=null,lastCanonicalProjection=null,lastCanonicalRects=null,canonicalCases=0,canonicalCleanupFaults=0;const canonicalGLs=[];
+const rt=createNativeWorldRuntime({...assembly,doc,privateActorFrameSourceOnly:canonicalSourceOnly,reduced:()=>false,registryFactory,viewAuthority,
+ backendFactory({images,sizes,map:exactMap,assets,hidden,retainTexture,persistentScreenSource,typedGestureProvider,initialView,verifiedProjectionBorrow,canonicalActorSourcePort,onLost:lost}){
   assert.equal(canvas.width,initialView.width);assert.equal(canvas.height,initialView.height);assert(persistentScreenSource?.owns);assert(typedGestureProvider?.owns&&!typedGestureProvider.seal);mediaOwners.push(persistentScreenSource);typedOwners.push(typedGestureProvider);backendMaps.push(exactMap);onLost=lost;
-  const gl=fakeGL(),gpu=createOrderedGpuBackend(canvas,images,sizes,{preflight:()=>({ok:true,renderer:"source full fake GL",gl}),hidden,retainTexture,persistentScreenSource,typedGestureProvider,onLost:lost,maxCommands:assembly.maxCommands,maxPixels:20_000_000,denseImmutableAtlas:true,denseImmutableBlossom:true,denseImmutableMonitor:true,monitorRaster:true,enableStencilScopes:true,enableNativeSpriteShadows:true,depthData:prepareDepthOcclusion(exactMap.depthOcclusion,assets.bytes("depthBytes")),maxMeshVertices:2048,boundedLibraryStencilMarks:true,batchedNativeStrokes:true,analyticSingleSpriteClips:true,nativeTargets:{[MONITOR_TARGET]:{width:514,height:191,stencil:false,raster:true}},shapeFactory:createLibraryShapeGpuProgram,
+  const gl=fakeGL(),gpu=createOrderedGpuBackend(canvas,images,sizes,{preflight:()=>({ok:true,renderer:"source full fake GL",gl}),hidden,retainTexture,persistentScreenSource,typedGestureProvider,canonicalActorSourcePort,onLost:lost,maxCommands:assembly.maxCommands,maxPixels:20_000_000,denseImmutableAtlas:true,denseImmutableBlossom:true,denseImmutableMonitor:true,monitorRaster:true,enableStencilScopes:true,enableNativeSpriteShadows:true,depthData:prepareDepthOcclusion(exactMap.depthOcclusion,assets.bytes("depthBytes")),maxMeshVertices:2048,boundedLibraryStencilMarks:true,batchedNativeStrokes:true,analyticSingleSpriteClips:true,nativeTargets:{[MONITOR_TARGET]:{width:514,height:191,stencil:false,raster:true}},shapeFactory:createLibraryShapeGpuProgram,
   privateResponsiveProjection:{token:verifiedProjectionBorrow,map:exactMap,measurement:initialView.authority,manifestBytes:manifestRaw,fetchBytes:async p=>{fetches++;const row=rows.get(p);assert(row,p);if(deferFetch&&!releaseFetch){await new Promise(r=>{releaseFetch=r;});}return fs.readFileSync(row.source);}}});
-  assert(gpu.ok,gpu.reason);assert(assembly.capabilities.every(c=>gpu.capabilities.includes(c)));models.push(gpu);
-  return {...gpu,draw(cmds,p,r){
+  if(canonicalSourceOnly)canonicalGLs.push(gl);assert(gpu.ok,gpu.reason);assert(assembly.capabilities.every(c=>gpu.capabilities.includes(c)));models.push(gpu);
+  return {...gpu,draw(cmds,p,r,receipt){
    assert.equal(doc.hidden,false);const f=observed.get("player-room").state,me=observed.get("lounge-media").state;
    const gs=cmds.filter(c=>c.kind==="projected-authored-gesture"),crt=cmds.filter(c=>c.kind==="projected-authored-target");assert.deepEqual(crt.map(c=>c.key),["wii-crt"]);assert(persistentScreenSource.owns(crt[0]));assert(gs.every(c=>typedGestureProvider.owns(c)&&c.revision===f.revision));assert.equal(f.revision,observed.get("lounge-media").clock.revision);
    if(lastTyped&&lastTyped.revision!==f.revision)assert(!typedGestureProvider.owns(lastTyped));if(lastMedia&&lastMedia!==crt[0])assert(!persistentScreenSource.owns(lastMedia));
-   assert(gpu.draw(cmds,p,r));const q=gpu.snapshot();assert.equal(q.uploads,55);assert.equal(q.allocatedPixels,17777160);assert.equal(q.pages,2);assert.equal(q.strokeBatch.bufferBytes,13312);assert(q.analyticSingleSpriteClip.enabled);assert.equal(q.persistentScreens.textureCount,1);assert(q.typedGestures.targetCount<=2);assert.equal(q.projectedTargets,undefined);
+   if(canonicalSourceOnly){
+    const mon=cmds.filter(c=>c.kind==="native-target-group");assert.equal(mon.length,3);
+    assert.throws(()=>takeCanonicalActorSourceFrame(canonicalActorSourcePort,Object.freeze({}),cmds,p,r),/Foreign\/stale/);
+    assert.throws(()=>takeCanonicalActorSourceFrame(canonicalActorSourcePort,receipt,Object.freeze(cmds.filter(c=>c!==mon[0])),p,r),/Foreign\/stale/);
+    assert.throws(()=>takeCanonicalActorSourceFrame(canonicalActorSourcePort,receipt,Object.freeze([...cmds,mon[0]]),p,r),/Foreign\/stale/);
+    if(lastCanonicalReceipt){
+     assert.throws(()=>takeCanonicalActorSourceFrame(canonicalActorSourcePort,lastCanonicalReceipt,lastCanonicalCommands,lastCanonicalProjection,lastCanonicalRects),/Foreign\/stale/);
+     const old=lastCanonicalCommands.filter(c=>c.kind==="native-target-group");
+     if(old.some((c,i)=>c!==mon[i]))assert.throws(()=>takeCanonicalActorSourceFrame(canonicalActorSourcePort,receipt,Object.freeze(cmds.map(c=>mon.includes(c)?old[mon.indexOf(c)]:c)),p,r),/Foreign\/stale/);
+    }
+   }
+   assert(gpu.draw(cmds,p,r,receipt));const q=gpu.snapshot();
+   if(canonicalSourceOnly){
+    assert(q.canonicalSourceOnly.frames>0&&!q.canonicalSourceOnly.jointActorCommit);assert.equal(q.canonicalSourceOnly.pendingFrames,q.privateResponsiveAtlas.presentations);
+    assert.throws(()=>takeCanonicalActorSourceFrame(canonicalActorSourcePort,receipt,cmds,p,r),/Foreign\/stale/);
+    lastCanonicalReceipt=receipt;lastCanonicalCommands=cmds;lastCanonicalProjection=p;lastCanonicalRects=r;canonicalCases++;
+   }assert.equal(q.uploads,55);assert.equal(q.allocatedPixels,17777160);assert.equal(q.pages,2);assert.equal(q.strokeBatch.bufferBytes,13312);assert(q.analyticSingleSpriteClip.enabled);assert.equal(q.persistentScreens.textureCount,1);assert(q.typedGestures.targetCount<=2);assert.equal(q.projectedTargets,undefined);
    lastMedia=crt[0];lastTyped=gs[0]??lastTyped;lastDraw={revision:f.revision,wii:f.petPose?.wii?.phase??null,media:me.revision,gestures:gs.map(c=>c.gesture),activeKey:q.privateResponsiveAtlas.activeKey};events.push("guarded-draw:"+lastDraw.activeKey);return true;
   }};
  },
@@ -175,6 +201,9 @@ mismatchRecovery=true;onLost();assert.equal(rt.snapshot().status,"context-lost")
 // that state explicitly. A forced hidden defer cannot bypass quiesce and
 // no trusted context-restored event may reopen a terminal owner.
 mismatchRecovery=false;assert(rt.restoreContext({type:"webglcontextrestored",isTrusted:true}));await waitFor(()=>rt.snapshot().status==="first-frame");tick();await settled();
-const registryBeforeTerminal=registries;deferOwner=true;raw={w:390,h:844,dpr:2};rt.invalidateView();await waitFor(()=>rt.snapshot().viewAuthority.deferred);const hiddenTicket=readinessTickets.at(-1);doc.set(true);await waitFor(()=>rt.snapshot().status==="renderer-held");assert.equal(hiddenTicket.notifyReady(),false);assert.match(rt.snapshot().failure,/quiesce/);assert(terminalOwner&&uiSuspended);doc.set(false);assert.equal(hiddenTicket.notifyReady(),false);assert.equal(rt.restoreContext({type:"webglcontextrestored",isTrusted:true}),false);await new Promise(setImmediate);assert.equal(registries,registryBeforeTerminal);assert.equal(uiDisposes,0);assert.equal(draft,"unsaved");assert.equal(scene(fresh("pointerdown")),false);
+const registryBeforeTerminal=registries;
+if(canonicalSourceOnly){const gl=canonicalGLs.at(-1);let first=true;gl.deleteTexture=()=>{if(first){first=false;canonicalCleanupFaults++;throw Error("injected cleanup deletion failure");}};}
+deferOwner=true;raw={w:390,h:844,dpr:2};rt.invalidateView();await waitFor(()=>rt.snapshot().viewAuthority.deferred);const hiddenTicket=readinessTickets.at(-1);doc.set(true);await waitFor(()=>rt.snapshot().status==="renderer-held");assert.equal(hiddenTicket.notifyReady(),false);assert.match(rt.snapshot().failure,/quiesce/);assert(terminalOwner&&uiSuspended);doc.set(false);assert.equal(hiddenTicket.notifyReady(),false);assert.equal(rt.restoreContext({type:"webglcontextrestored",isTrusted:true}),false);await new Promise(setImmediate);assert.equal(registries,registryBeforeTerminal);assert.equal(uiDisposes,0);assert.equal(draft,"unsaved");assert.equal(scene(fresh("pointerdown")),false);
+if(canonicalSourceOnly){assert.equal(canonicalCleanupFaults,1);assert.equal(canvas.width,1);assert.equal(canvas.height,1);assert(models.at(-1).snapshot().closed);assert.equal(models.at(-1).snapshot().canonicalSourceOnly.retirementErrors,1);}
 rt.dispose();assert.equal(uiDisposes,1);assert.equal(sourceLive,0);assert.equal(projectedLive,0);globalThis.performance=realPerformance;
-console.log(JSON.stringify({sourceOnly:true,actualBrowser:false,fullWorldCommandsFakeGL:true,realDOM:false,releaseQualified:false,slots:53,immutableTextures:55,atlasPixels:17777160,strokeVboBytes:13312,registries,mounts,sourceCloses,projectedCloses,fetches,locks:locks.length,heldResumeFailure:true,oldAuthorityDeferred:true,typedOwnersRetained:true,mediaOwnersRetained:true,freshVerifiedMapIdentity:true,mismatchedRecoveryHeld:true,pendingRecoveryDrained:true,readinessEdgeTriggered:true,staleReadinessRejected:true,receiptEpochChecked:true,mailboxReceiptChecked:true,terminalOwnerRecoveryHeld:true,deferredUiServiceOnly:true,duplicateRawEventRejected:true}));
+console.log(JSON.stringify({canonicalSourceOnly,canonicalCases,canonicalCleanupFaults,sourceOnly:true,actualBrowser:false,fullWorldCommandsFakeGL:true,realDOM:false,releaseQualified:false,slots:53,immutableTextures:55,atlasPixels:17777160,strokeVboBytes:13312,registries,mounts,sourceCloses,projectedCloses,fetches,locks:locks.length,heldResumeFailure:true,oldAuthorityDeferred:true,typedOwnersRetained:true,mediaOwnersRetained:true,freshVerifiedMapIdentity:true,mismatchedRecoveryHeld:true,pendingRecoveryDrained:true,readinessEdgeTriggered:true,staleReadinessRejected:true,receiptEpochChecked:true,mailboxReceiptChecked:true,terminalOwnerRecoveryHeld:true,deferredUiServiceOnly:true,duplicateRawEventRejected:true}));

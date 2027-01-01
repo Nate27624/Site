@@ -79,6 +79,18 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
  function releaseTexture(){if(texture){gl.deleteTexture(texture);texture=null;releases++;}}
  function park(){provisional=null;releaseTexture();clearSurfaces();monitorState=crtState=pending=null;written=false;}
  function dispose(){if(closed)return;park();if(vao)gl.deleteVertexArray(vao);if(monitorProgram)gl.deleteProgram(monitorProgram);if(crtProgram)gl.deleteProgram(crtProgram);vao=monitorProgram=crtProgram=null;closed=true;}
+ // Used only by source-diagnostic terminal backend cleanup. Every CPU
+ // scratch and authority is retired even when a driver deletion throws.
+ function retireFault(){
+  if(closed)return;closed=true;pending=provisional=monitorState=crtState=null;written=false;
+  let fault=null;const attempt=fn=>{try{fn();}catch(e){fault??=e;}};
+  const tex=texture,ms=monitorSurface,cs=crtSurface,v=vao,mp=monitorProgram,cp=crtProgram;texture=monitorSurface=crtSurface=vao=monitorProgram=crtProgram=null;
+  if(tex){releases++;attempt(()=>gl.deleteTexture(tex));}
+  if(ms){attempt(()=>source.release());attempt(()=>{ms.width=ms.height=1;});}
+  if(cs)attempt(()=>{cs.width=cs.height=1;});
+  if(v)attempt(()=>gl.deleteVertexArray(v));if(mp)attempt(()=>gl.deleteProgram(mp));if(cp)attempt(()=>gl.deleteProgram(cp));
+  if(fault)throw fault;
+ }
  function guard(phase,readError=true){
   const began=now();try{lostChecks++;demand(!gl.isContextLost(),"GL context lost "+phase);
    if(readError){guards++;const code=gl.getError();demand(code===gl.NO_ERROR,"GL error 0x"+code.toString(16)+" "+phase);lostChecks++;demand(!gl.isContextLost(),"GL context lost "+phase);}
@@ -211,7 +223,7 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
   return Object.freeze({valid:()=>!closed&&pending===token&&written&&provisional===state,
    commit(){if(monitorDirty){monitorPaints++;monitorUploads++;monitorBytes+=MONITOR_BYTES;}if(crtDirty)crtPaints++;if(crtWrite){crtUploads++;crtBytes+=plan.bytes;}monitorState=mon;crtState=nextCRT;if(dirty)commits++;pending=null;written=false;provisional=null;}});
  }
- const owner=Object.freeze({prepare,planFrame,writePlan,readyPlan,commitPlan,abortPlan,guardBatch:guard,sampleMonitor,sampleCRT,park,dispose,snapshot:()=>({textureCount:texture?1:0,allocatedPixels:texture?MONITOR_PIXELS:0,monitorSourcePixels:monitorSurface?MONITOR_PIXELS:0,crtSourcePixels:crtSurface?crtSurface.width*crtSurface.height:0,monitorRevision:pending?null:monitorState?.revision??null,crtSerial:pending?null:crtState?.command.state.serial??null,allocations,releases,monitorPaints,crtPaints,monitorUploads,crtUploads,monitorBytes,crtBytes,attempts,commits,guards,lostChecks,failures,lastFailure,cpuGuardCheckMs:stat(),qualified:false})});
+ const owner=Object.freeze({prepare,planFrame,writePlan,readyPlan,commitPlan,abortPlan,guardBatch:guard,sampleMonitor,sampleCRT,park,dispose,retireFault,snapshot:()=>({textureCount:texture?1:0,allocatedPixels:texture?MONITOR_PIXELS:0,monitorSourcePixels:monitorSurface?MONITOR_PIXELS:0,crtSourcePixels:crtSurface?crtSurface.width*crtSurface.height:0,monitorRevision:pending?null:monitorState?.revision??null,crtSerial:pending?null:crtState?.command.state.serial??null,allocations,releases,monitorPaints,crtPaints,monitorUploads,crtUploads,monitorBytes,crtBytes,attempts,commits,guards,lostChecks,failures,lastFailure,cpuGuardCheckMs:stat(),qualified:false})});
  if(provisionalSourceOnly)provisionalPorts.set(owner,Object.freeze({planPending,sampleMonitorPending,sampleCRTPending,preparePendingCommit}));
  return owner;
 }

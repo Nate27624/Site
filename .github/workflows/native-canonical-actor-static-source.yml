@@ -1,0 +1,34 @@
+name: Held canonical actor and static finish source
+on:
+  push:
+    branches: [performance/native-canonical-actor-static-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Actual registry runtime and static source witness
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _canonical
+          test "$(git rev-parse HEAD^)" = "77d5310db8172801bd1aac1d9f41847cd8f9decd"
+          git rev-parse HEAD HEAD^{tree} | tee _canonical/source.txt
+          for f in labs/world/{native-world-runtime,gpu-packed-backend,native-monitor-provider,native-private-responsive-atlas,native-persistent-screen-batch,native-typed-gesture-gpu-owner}.js tests/native-private-responsive-runtime-source.mjs; do node --check "$f"; done
+          for t in tests/native-shared-actor-transaction-fault-source.mjs tests/native-private-responsive-runtime-source.mjs tests/native-private-responsive-atlas-source.mjs; do node "$t" | tee "_canonical/$(basename "$t").txt"; done
+          CANONICAL_ACTOR_SOURCE=1 node tests/native-private-responsive-runtime-source.mjs | tee _canonical/canonical.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-canonical-actor-static-source
+          path: _canonical/
+          if-no-files-found: warn

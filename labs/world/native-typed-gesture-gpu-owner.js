@@ -16,6 +16,12 @@ export function createTypedGestureGpuOwner(gl,provider,{hidden=()=>false,makeCan
  function remove(v){if(v.tex)gl.deleteTexture(v.tex);if(v.canvas)v.canvas.width=v.canvas.height=1;residentPixels-=v.pixels;releases++;}
  function park(){provisional=null;for(const v of targets.values())remove(v);targets.clear();pending=staged=null;history=[];}
  function dispose(){if(closed)return;park();if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);vao=program=null;closed=true;}
+ function retireFault(){
+  if(closed)return;closed=true;pending=staged=provisional=null;history=[];
+  let fault=null;const attempt=fn=>{try{fn();}catch(e){fault??=e;}};
+  for(const v of targets.values()){residentPixels-=v.pixels;releases++;if(v.tex)attempt(()=>gl.deleteTexture(v.tex));if(v.canvas)attempt(()=>{v.canvas.width=v.canvas.height=1;});}
+  targets.clear();const va=vao,pr=program;vao=program=null;if(va)attempt(()=>gl.deleteVertexArray(va));if(pr)attempt(()=>gl.deleteProgram(pr));if(fault)throw fault;
+ }
  try{program=makeProgram(gl,PROJECTED_ACTOR_SHADERS.vertex,PROJECTED_ACTOR_SHADERS.fragment);vao=gl.createVertexArray();need(program&&vao,"sampler allocation");u=Object.fromEntries(["uSize","uOrigin","uExtent","uStart","uHeight","uTexture"].map(k=>[k,gl.getUniformLocation(program,k)]));need(Object.values(u).every(x=>x!==null),"sampler ABI");gl.useProgram(program);gl.uniform1i(u.uTexture,0);}
  catch(e){dispose();throw e;}
  function planFrame(commands,projection){
@@ -107,7 +113,7 @@ export function createTypedGestureGpuOwner(gl,provider,{hidden=()=>false,makeCan
    commit(){for(const {v,e} of lanes){v.signature=e.sig;v.plan=e.p;v.current=e.c;}
     paints+=s.pc;uploads+=s.uc;uploadedPixels+=s.pp;reuses+=s.reuse;paintMs+=s.paintTime;uploadCallMs+=s.uploadTime;lastPaintMs=s.paintTime;lastUploadMs=s.uploadTime;lastWriteMs=s.elapsed;maxWriteMs=nextMax;lastDirtyPixels=token.dirtyPixels;frames++;draws=nextDraws;history=nextHistory;pending=staged=provisional=null;}});
  }
- const owner=F({planFrame,writePlan,readyPlan,commitPlan,abortPlan,sample,park,dispose,snapshot:()=>({frames,paints,uploads,uploadedPixels,uploadedBytes:uploadedPixels*4,reuses,draws,attempts,failures,lastFailure,residentPixels,targetCount:targets.size,committedLanes:pending?0:[...targets.values()].filter(v=>v.current).length,allocations,releases,paintMs,uploadCallMs,lastPaintMs,lastUploadMs,lastWriteMs,maxWriteMs,lastDirtyPixels,lastUploadBytes:lastDirtyPixels*4,closed,qualified:false})});
+ const owner=F({planFrame,writePlan,readyPlan,commitPlan,abortPlan,sample,park,dispose,retireFault,snapshot:()=>({frames,paints,uploads,uploadedPixels,uploadedBytes:uploadedPixels*4,reuses,draws,attempts,failures,lastFailure,residentPixels,targetCount:targets.size,committedLanes:pending?0:[...targets.values()].filter(v=>v.current).length,allocations,releases,paintMs,uploadCallMs,lastPaintMs,lastUploadMs,lastWriteMs,maxWriteMs,lastDirtyPixels,lastUploadBytes:lastDirtyPixels*4,closed,qualified:false})});
  if(provisionalSourceOnly)provisionalPorts.set(owner,F({planPending,samplePending,preparePendingCommit}));
  return owner;
 }

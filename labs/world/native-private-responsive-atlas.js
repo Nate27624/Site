@@ -21,7 +21,7 @@ export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,
  need(Object.isFrozen(map)&&atlas.locations.size===55&&atlas.pages.length===2&&atlas.pixels===17777160&&atlas.sourcePixels===16697299&&typeof fetchBytes==="function"&&typeof hidden==="function"&&typeof write==="function"&&typeof guard==="function","exact combined53 source/atlas");
  need(manifestBytes instanceof Uint8Array&&manifestBytes.length>0,"pinned manifest bytes missing");
  const manifest=Uint8Array.from(manifestBytes),plans=new WeakMap();
- let closed=false,invalid=false,active=null,pending=null,inFlight=null,stageOwner=null,drawing=false,retirement=Promise.resolve(),attemptedWrites=0,driverWrites=0,acceptedWrites=0,attemptedPixels=0,acceptedPixels=0,presentations=0,failures=0,zeroWritePresents=0;
+ let preparedFinish=null,currentDraw=null,drawInput=null,closed=false,invalid=false,active=null,pending=null,inFlight=null,stageOwner=null,drawing=false,retirement=Promise.resolve(),attemptedWrites=0,driverWrites=0,acceptedWrites=0,attemptedPixels=0,acceptedPixels=0,presentations=0,failures=0,zeroWritePresents=0;
  const live=()=>need(!closed&&!invalid&&!hidden(),"owner unavailable");
  const planFor=measurement=>{
   live();const m=exactMeasurement(measurement),source=planProjectedStaticPlates(map,atlas,m.view);
@@ -35,7 +35,7 @@ export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,
  pending={plan:initial,source,writes:0,pixels:0,boot:true,drawn:false};
  const snapshot=()=>F({activeKey:active?.plan.viewKey??null,activeGenerationKey:active?.plan.generationKey??null,activeMode:active?.plan.mode??null,pendingKey:pending?.plan.viewKey??null,pendingMode:pending?.plan.mode??null,invalid,closed,preparing:!!inFlight,prepared:!!stageOwner,attemptedWrites,driverWrites,acceptedWrites,attemptedPixels,acceptedPixels,presentations,zeroWritePresents,failures,atlasPages:2,atlasPixels:17777160});
  const disposePrepared=()=>{if(stageOwner){const o=stageOwner;stageOwner=null;o.signal?.removeEventListener("abort",o.cancel);o.stage.dispose();}};
- function fatal(){if(!invalid){failures++;invalid=true;}active=null;pending=null;drawing=false;inFlight?.controller.abort();disposePrepared();}
+ function fatal(){if(!invalid){failures++;invalid=true;}active=null;pending=null;drawing=false;preparedFinish=currentDraw=drawInput=null;inFlight?.controller.abort();disposePrepared();}
  function needsWrites(plan){const next=sourceFor(plan);need(active,"initial full draw not accepted");return next.viewKey!==active.source.viewKey&&(next.mode==="projected"||active.source.mode==="projected");}
  async function prepare(plan,{signal}={}){
   live();const next=sourceFor(plan);need(active&&!pending&&!drawing&&!inFlight&&!stageOwner&&needsWrites(plan),"generation preparation not available");
@@ -92,21 +92,38 @@ export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,
    need(canvas.width===view.width&&canvas.height===view.height&&eq(projection,view.projection)&&rects.length===1&&eq(rects[0],[0,0,canvas.width,canvas.height]),"draw differs from measured generation");
    if(pending){need(!pending.drawn,"pending draw already attempted");pending.drawn=true;}
    drawing=true;
-   return {commands:token.source.mode==="projected"?transformPrivateBootProjection(commands,token.source,projection,rects,canvas,maxCommands):commands,token};
+   drawInput=commands;currentDraw={commands:token.source.mode==="projected"?transformPrivateBootProjection(commands,token.source,projection,rects,canvas,maxCommands):commands,token};return currentDraw;
   }catch(e){fatal();throw e;}
  }
  function finishDraw(token){
-  live();need(drawing&&(token===pending||token===active),"foreign full draw witness");drawing=false;
+  live();need(drawing&&(token===pending||token===active),"foreign full draw witness");drawing=false;currentDraw=drawInput=null;
   if(token!==pending)return;
   try{
    need(guard()===true,"authoritative full draw GL guard");
    active=pending;pending=null;presentations++;acceptedWrites+=token.writes;acceptedPixels+=token.pixels;if(!token.boot&&!token.writes)zeroWritePresents++;
   }catch(e){fatal();throw e;}
  }
+ // Split source prerequisite for the later shared post-draw guard.
+ // No static acceptance changes until the backend has checked the actual
+ // canonical draw and its GL guard. Ordinary finishDraw remains untouched.
+ function readyFinish(draw,canonical,canvas){
+  live();const token=draw?.token;
+  need(!preparedFinish&&drawing&&draw===currentDraw&&canonical?.commands===drawInput&&(token===pending||token===active)&&canonical?.key===token.plan.viewKey&&canonical.geometry.width===canvas.width&&canonical.geometry.height===canvas.height&&eq(canonical.geometry.projection,token.plan.view.projection),"foreign canonical static draw");
+  const promote=token===pending,nextPresentations=presentations+(promote?1:0),nextWrites=acceptedWrites+(promote?token.writes:0),nextPixels=acceptedPixels+(promote?token.pixels:0),nextZero=zeroWritePresents+(promote&&!token.boot&&!token.writes?1:0);
+  const stage={};preparedFinish=stage;
+  const identityValid=()=>!closed&&!invalid&&drawing&&preparedFinish===stage&&currentDraw===draw&&(promote?pending===token:active===token&&pending===null);
+  const valid=()=>identityValid()&&canvas.width===canonical.geometry.width&&canvas.height===canonical.geometry.height;
+  return F({needsFullGuard:promote,generationKey:token.plan.generationKey,valid,commit(){
+   if(!identityValid())return false;
+   preparedFinish=currentDraw=drawInput=null;drawing=false;
+   if(promote){active=token;pending=null;presentations=nextPresentations;acceptedWrites=nextWrites;acceptedPixels=nextPixels;zeroWritePresents=nextZero;}
+   return true;
+  }});
+ }
  function failedDraw(){if(drawing||pending)fatal();}
- function park(){if(closed||invalid)return;inFlight?.controller.abort();disposePrepared();if(pending&&!pending.boot)fatal();}
- function retire(){if(closed)return;closed=true;active=null;pending=null;drawing=false;inFlight?.controller.abort();disposePrepared();}
+ function park(){if(closed||invalid)return;if(drawing){fatal();return;}inFlight?.controller.abort();disposePrepared();if(pending&&!pending.boot)fatal();}
+ function retire(){if(closed)return;closed=true;active=null;pending=null;drawing=false;preparedFinish=currentDraw=drawInput=null;inFlight?.controller.abort();disposePrepared();}
  // Opaque generation methods. No direct texture write or framebuffer access.
  const publicPort=F({planFor,needsWrites,prepare,discard,begin,retire,drain:()=>retirement,snapshot});
- return F({publicPort,beginDraw,finishDraw,failedDraw,park,retire,snapshot});
+ return F({publicPort,beginDraw,finishDraw,readyFinish,failedDraw,park,retire,snapshot});
 }
