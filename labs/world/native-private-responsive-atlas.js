@@ -20,7 +20,7 @@ function exactMeasurement(m){
 export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,initialPlan,manifestBytes,fetchBytes,hidden,write,guard,maxCommands}){
  need(Object.isFrozen(map)&&atlas.locations.size===55&&atlas.pages.length===2&&atlas.pixels===17777160&&atlas.sourcePixels===16697299&&typeof fetchBytes==="function"&&typeof hidden==="function"&&typeof write==="function"&&typeof guard==="function","exact combined53 source/atlas");
  need(manifestBytes instanceof Uint8Array&&manifestBytes.length>0,"pinned manifest bytes missing");
- const manifest=manifestBytes.slice(),plans=new WeakMap();
+ const manifest=Uint8Array.from(manifestBytes),plans=new WeakMap();
  let closed=false,invalid=false,active=null,pending=null,inFlight=null,stageOwner=null,drawing=false,retirement=Promise.resolve(),attemptedWrites=0,driverWrites=0,acceptedWrites=0,attemptedPixels=0,acceptedPixels=0,presentations=0,failures=0,zeroWritePresents=0;
  const live=()=>need(!closed&&!invalid&&!hidden(),"owner unavailable");
  const planFor=measurement=>{
@@ -104,8 +104,9 @@ export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,
   }catch(e){fatal();throw e;}
  }
  function failedDraw(){if(drawing||pending)fatal();}
+ function park(){if(closed||invalid)return;inFlight?.controller.abort();disposePrepared();if(pending&&!pending.boot)fatal();}
  function retire(){if(closed)return;closed=true;active=null;pending=null;drawing=false;inFlight?.controller.abort();disposePrepared();}
  // Opaque generation methods. No direct texture write or framebuffer access.
  const publicPort=F({planFor,needsWrites,prepare,discard,begin,retire,drain:()=>retirement,snapshot});
- return F({publicPort,beginDraw,finishDraw,failedDraw,retire,snapshot});
+ return F({publicPort,beginDraw,finishDraw,failedDraw,park,retire,snapshot});
 }
