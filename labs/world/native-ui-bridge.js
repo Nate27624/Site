@@ -5,13 +5,14 @@ import {mountWorldDailyDive} from "./native-daily-dive.js";
 import {initializeMailbox} from "../../src/ui/mailbox.js";
 import {createNativeMailboxHit} from "./native-mailbox-provider.js";
 
-export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorldPointer,report=()=>{},queueMicro=queueMicrotask,viewSuspension=false,eventClock=()=>performance.now()}){
+export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorldPointer,report=()=>{},queueMicro=queueMicrotask,viewSuspension=false,requireHostRelease=false,eventClock=()=>performance.now()}){
  let readDive=()=>false,readMail=()=>false,owner=null,pending=null,mailOpenedAt=null,motionAt=null,attached=false,queued=false;
  // Optional source host contract only. No current bridge selects it.
- let viewEpoch=-1,viewTicket=null,viewLocked=false,viewFailed=false,lockedOwner=null,serial=0,guardAt=-Infinity,inputAuthority=Object.freeze({epoch:-1,committedAt:-Infinity});
+ let viewEpoch=-1,viewTicket=null,viewLocked=false,viewFailed=false,lockedOwner=null,hostHeld=false,serial=0,guardAt=-Infinity,inputAuthority=Object.freeze({epoch:-1,committedAt:-Infinity});
  const invalidateView=()=>{if(viewSuspension)viewTicket=null;};
  const allowed=()=>!viewSuspension||!viewLocked&&!viewFailed;
- const owns=token=>!viewSuspension||allowed()&&token!==null&&token===inputAuthority;
+ const hostAllows=()=>allowed()&&!hostHeld;
+ const owns=token=>!viewSuspension||hostAllows()&&token!==null&&token===inputAuthority;
  function attach(dailyOpen,mailOpen){
   if(attached)throw Error("UI ownership already bound");attached=true;readDive=dailyOpen;readMail=mailOpen;
  }
@@ -19,7 +20,7 @@ export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorl
   const d=!!readDive(),m=!!readMail();if(d&&m)throw Error("Competing native dialogs");
   return d?"dailyDive":m?"mailbox":null;
  }
- function canOpen(kind){if(kind!=="dailyDive"&&kind!=="mailbox")throw Error("Unknown modal");return allowed()&&!actual()&&!pending;}
+ function canOpen(kind){if(kind!=="dailyDive"&&kind!=="mailbox")throw Error("Unknown modal");return hostAllows()&&!actual()&&!pending;}
  function request(kind,token){
   if(!owns(token)||!canOpen(kind))return false;invalidateView();pending=kind;return true;
  }
@@ -61,11 +62,11 @@ export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorl
   const stamp=++serial;
   queueMicro(()=>{if(stamp!==serial||!allowed())return;reconcile();});
  }
- function snapshot(){const live=viewSuspension&&viewLocked?lockedOwner:actual();return Object.freeze({owner:live,blocksScene:!allowed()||!!live||!!pending,guideOwnsAvatar:live==="dailyDive",mailbox:Object.freeze({open:live==="mailbox",openedAt:mailOpenedAt,motionAt})});}
+ function snapshot(){const live=viewSuspension&&viewLocked?lockedOwner:actual();return Object.freeze({owner:live,blocksScene:!hostAllows()||!!live||!!pending,guideOwnsAvatar:live==="dailyDive",mailbox:Object.freeze({open:live==="mailbox",openedAt:mailOpenedAt,motionAt})});}
  // Caller quiesces actual owners first. Drain only a previously accepted
  // close/resume under OLD committed geometry; never infer a new open owner.
  function quiesceCommitted(next){
-  if(!viewSuspension||!allowed()||!attached||!Number.isSafeInteger(next)||next<=viewEpoch||pending)return false;
+  if(!viewSuspension||!hostAllows()||!attached||!Number.isSafeInteger(next)||next<=viewEpoch||pending)return false;
   viewTicket=null;const live=actual();if(live&&live!==owner||live&&resumePoint)return false;
   serial++;queued=false;
   if(live!==owner||resumePoint)reconcile();
@@ -73,11 +74,11 @@ export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorl
   viewTicket=next;return true;
  }
  function suspendView(next){
-  if(!viewSuspension||!allowed()||next!==viewTicket||pending||resumePoint||owner!==actual())return false;
-  viewEpoch=next;viewTicket=null;viewLocked=true;lockedOwner=owner;serial++;queued=false;inputAuthority=null;return true;
+  if(!viewSuspension||!hostAllows()||next!==viewTicket||pending||resumePoint||owner!==actual())return false;
+  viewEpoch=next;viewTicket=null;viewLocked=true;hostHeld=!!requireHostRelease;lockedOwner=owner;serial++;queued=false;inputAuthority=null;return true;
  }
- function failLocked(next){if(viewSuspension&&viewLocked&&next===viewEpoch){viewFailed=true;serial++;queued=false;inputAuthority=null;return true;}return false;}
- function holdFailed(next){if(!viewSuspension||next!==viewEpoch||viewEpoch<0)return false;viewLocked=true;viewFailed=true;lockedOwner=owner;serial++;queued=false;inputAuthority=null;return true;}
+ function failLocked(next){if(viewSuspension&&viewLocked&&next===viewEpoch){viewFailed=true;hostHeld=!!requireHostRelease;serial++;queued=false;inputAuthority=null;return true;}return false;}
+ function holdFailed(next){if(!viewSuspension||next!==viewEpoch||viewEpoch<0)return false;viewLocked=true;viewFailed=true;hostHeld=!!requireHostRelease;lockedOwner=owner;serial++;queued=false;inputAuthority=null;return true;}
  function resumeAfterGuard(next){
   if(!viewSuspension||!viewLocked||viewFailed||next!==viewEpoch||owner!==lockedOwner||actual()!==lockedOwner||pending||resumePoint){if(viewLocked&&next===viewEpoch)viewFailed=true;return false;}
   guardAt=eventClock();if(!Number.isFinite(guardAt)){viewFailed=true;return false;}
@@ -88,12 +89,16 @@ export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorl
  // A pre-guard token or event timestamp cannot be reused. A stationary
  // layout pointermove does not re-admit world movement.
  function admitInput(token,e){
-  if(!viewSuspension||!allowed()||actual()||pending||!token||token!==inputAuthority||e?.isTrusted!==true||!Number.isFinite(e.timeStamp)||e.timeStamp<=guardAt||e.timeStamp>eventClock()+1)return false;
+  if(!viewSuspension||!hostAllows()||actual()||pending||!token||token!==inputAuthority||e?.isTrusted!==true||!Number.isFinite(e.timeStamp)||e.timeStamp<=guardAt||e.timeStamp>eventClock()+1)return false;
   if(e.type==="pointermove")return Number.isFinite(e.movementX)&&Number.isFinite(e.movementY)&&!!(e.movementX||e.movementY);
   return ["pointerdown","pointerup","click","auxclick","keydown","keyup","beforeinput"].includes(e.type);
  }
- const viewPort=viewSuspension?Object.freeze({quiesceCommitted,suspendView,resumeAfterGuard,failLocked,holdFailed,inputAuthority:()=>allowed()?inputAuthority:null,ownsCommittedAuthority:(token,epoch)=>allowed()&&!!token&&token===inputAuthority&&epoch===viewEpoch&&epoch>=0,admitInput,snapshot:()=>Object.freeze({epoch:viewEpoch,locked:viewLocked,failed:viewFailed,owner,pending,queued,hasResume:!!resumePoint})}):null;
- return {attach,request,opened,failed,canOpen,resume,scheduleReconcile,snapshot,blocked:()=>!allowed()||!!actual()||!!pending,...(viewPort?{viewSuspension:viewPort}:{})};
+ function publishHostRelease(token){
+  if(!viewSuspension||!requireHostRelease||!hostHeld||!allowed()||token!==inputAuthority||!token||token.epoch!==viewEpoch||pending||resumePoint||actual()!==owner||owner!==lockedOwner)return false;
+  hostHeld=false;return true;
+ }
+ const viewPort=viewSuspension?Object.freeze({quiesceCommitted,suspendView,resumeAfterGuard,failLocked,holdFailed,publishHostRelease,hostInputAllowed:hostAllows,inputAuthority:()=>allowed()?inputAuthority:null,ownsCommittedAuthority:(token,epoch)=>allowed()&&!!token&&token===inputAuthority&&epoch===viewEpoch&&epoch>=0,admitInput,snapshot:()=>Object.freeze({epoch:viewEpoch,locked:viewLocked,failed:viewFailed,hostHeld,owner,pending,queued,hasResume:!!resumePoint})}):null;
+ return {attach,request,opened,failed,canOpen,resume,scheduleReconcile,snapshot,blocked:()=>!hostAllows()||!!actual()||!!pending,...(viewPort?{viewSuspension:viewPort}:{})};
 }
 
 // Create one bridge once for the native renderer. Reuse original UI; renderer

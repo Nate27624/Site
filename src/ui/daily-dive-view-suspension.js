@@ -7,19 +7,22 @@ const events=["pointerenter","pointerleave","pointermove","pointerdown","pointer
 const stop=e=>{e.preventDefault?.();e.stopImmediatePropagation?.();e.stopPropagation?.();};
 const actionKeys=new Set(["Enter"," ","Spacebar","Escape"]);
 const target=e=>{const a=e.composedPath?.()[0]??e.target;return a?.closest?.("a,button,.tail")??a;};
-export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,queueFrame,cancelFrame,ports,authorizeRelease=null}){
+export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,queueFrame,cancelFrame,ports,authorizeRelease=null,hostInputAllowed=null}){
  let epoch=-1,ticket=null,ticketOpen=false,locked=false,failed=false,disposed=false,laidOut=false,openAtLock=false,
   inertSaved=null,focusSaved=null,fresh=false,strict=false,guardAt=-Infinity,pointer=null,key=null,blocked=0,staleCallbacks=0;
  const incarnation=createModalIncarnationWatch(menu,()=>{failed=true;});
  let prepared=null,preparedFocus=null,preparedReady=false,preparedCommitted=false,preparedReleased=false,guideStarted=false,preparedAt=-Infinity;
  const tasks=new Map(),observed=new WeakSet(),listen={capture:true,passive:false},targets=[host,shadow,menu,trigger,tail];
  const allows=()=>!locked&&!failed&&!disposed;
+ const hostAllows=()=>{try{return !hostInputAllowed||hostInputAllowed()===true;}catch{return false;}};
+ const allowsInput=()=>allows()&&hostAllows();
  // The callback token remains invalid even if the browser already queued it
  // before cancelAnimationFrame/clearTimeout/cancelIdleCallback.
  function schedule(scheduleNative,cancelNative,fn){
   if(!allows())return 0;
   const token={};const callback=(...args)=>{
    if(!tasks.has(token)||!allows()){staleCallbacks++;return;}
+   if(!hostAllows()){staleCallbacks++;holdFailed(epoch);return;} // a shared frame must not execute during host interlock
    tasks.delete(token);ticket=null;fn(...args);
   };
   const native=scheduleNative(callback);tasks.set(token,()=>cancelNative(native));return token;
@@ -31,13 +34,13 @@ export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,que
  function idle(fn,options){if(typeof requestIdleCallback!=="function"||typeof cancelIdleCallback!=="function")return 0;return schedule(cb=>requestIdleCallback(cb,options),id=>cancelIdleCallback(id),fn);}
  function clearActivation(){pointer=key=null;}
  function clearPrepared(){prepared=preparedFocus=null;preparedReady=preparedCommitted=preparedReleased=guideStarted=false;preparedAt=-Infinity;}
- function freshWorldMotion(e){return allows()&&(!strict||e?.type==="pointermove"&&e.isTrusted===true&&Number.isFinite(e.timeStamp)&&e.timeStamp>guardAt&&e.timeStamp<=performance.now()+1&&Number.isFinite(e.movementX)&&Number.isFinite(e.movementY)&&!!(e.movementX||e.movementY));}
+ function freshWorldMotion(e){return allowsInput()&&(!strict||e?.type==="pointermove"&&e.isTrusted===true&&Number.isFinite(e.timeStamp)&&e.timeStamp>guardAt&&e.timeStamp<=performance.now()+1&&Number.isFinite(e.movementX)&&Number.isFinite(e.movementY)&&!!(e.movementX||e.movementY));}
  function retainLocked(){locked=true;failed=true;cancelAll();clearActivation();for(const [el] of inertSaved??[])try{el.inert=true;}catch{}return false;}
  function sameModal(){if(!incarnation.clean()||!!menu.open!==openAtLock)return retainLocked();return !failed;}
  function capture(e){
   if(disposed||observed.has(e))return;observed.add(e);
   const t=e.type,a=target(e),trusted=e.isTrusted===true&&(!strict||Number.isFinite(e.timeStamp)&&e.timeStamp>guardAt&&e.timeStamp<=performance.now()+1);
-  if(!allows()){blocked++;stop(e);return;}
+  if(!allowsInput()){blocked++;stop(e);return;}
   ticket=null;
   if(!strict)return;
   if(t==="animationend"||t==="transitionend")return;
@@ -98,16 +101,16 @@ export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,que
   try{ports.suspend();}catch{}return true;
  }
  function failLocked(next){return locked&&epoch===next?holdFailed(next):false;}
- function preparedCoherent(){return !disposed&&!failed&&sameModal()&&shadow.activeElement===preparedFocus;}
+ function preparedCoherent(){return !disposed&&!failed&&sameModal()&&shadow.activeElement===preparedFocus&&ports.stable()&&idleCss();}
  function prepareResumeAfterGuard(next){
   if(!locked||failed||prepared||next!==epoch||!laidOut||!sameModal())return false;
   try{
    for(const [el,value] of inertSaved)el.inert=value;
    // Keep capture locked during fallible focus/inert restoration; no guide
    // callback or previousTime reset yet, even if this owner prepares first.
-   if(focusSaved?.isConnected&&!focusSaved.disabled&&(!openAtLock||menu.contains(focusSaved)))focusSaved.focus({preventScroll:true});
+   if(focusSaved?.isConnected&&!focusSaved.disabled&&!focusSaved.hidden&&!focusSaved.inert&&(!openAtLock||menu.contains(focusSaved))){focusSaved.focus({preventScroll:true});if(shadow.activeElement!==focusSaved)return retainLocked();}
   }catch{return retainLocked();}
-  if(!sameModal())return retainLocked();
+  if(!sameModal()||!ports.stable()||!idleCss())return retainLocked();
   preparedFocus=shadow.activeElement;preparedAt=performance.now();if(!Number.isFinite(preparedAt))return retainLocked();
   prepared=Object.freeze({epoch:next});return prepared;
  }
@@ -157,6 +160,6 @@ export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,que
  }
  function unexpectedClose(){if(locked&&(!incarnation.clean()||!!menu.open!==openAtLock)){retainLocked();return true;}return false;}
  function dispose(){disposed=true;incarnation.stop();cancelAll();for(const el of targets)for(const t of events)el.removeEventListener(t,capture,listen);clearActivation();clearPrepared();}
- return Object.freeze({timer,frame,idle,cancel,allows,freshWorldMotion,freshMotion:()=>!strict||fresh,quiesceCommitted,canSuspend,suspendView,layoutLocked,prepareResumeAfterGuard,readyToCommit,commitPrepared,readyToRelease,releasePrepared,startCommittedGuide,sealPrepared,resumeAfterGuard,failLocked,holdFailed,unexpectedClose,dispose,
+ return Object.freeze({timer,frame,idle,cancel,allows,allowsInput,freshWorldMotion,freshMotion:()=>!strict||fresh,quiesceCommitted,canSuspend,suspendView,layoutLocked,prepareResumeAfterGuard,readyToCommit,commitPrepared,readyToRelease,releasePrepared,startCommittedGuide,sealPrepared,resumeAfterGuard,failLocked,holdFailed,unexpectedClose,dispose,
   snapshot:()=>Object.freeze({epoch,locked,failed,laidOut,strict,fresh,openAtLock,prepared:!!prepared,preparedReady,preparedCommitted,preparedReleased,guideStarted,pending:tasks.size,blocked,staleCallbacks})});
 }

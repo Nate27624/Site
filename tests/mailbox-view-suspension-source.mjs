@@ -132,3 +132,28 @@ const touch={pointerType:"touch",pointerId:41};emit(close,"pointerdown",touch);e
 assert(emit(close,"click",{...touch,pointerId:42}).defaultPrevented);assert(t.dialog.open);
 emit(close,"pointerdown",touch);emit(close,"pointerup",touch);emit(close,"pointerleave",touch);assert(!emit(close,"click",touch).defaultPrevented);assert(!t.dialog.open);t.settle();assert.equal(t.closes,1);t.ui.dispose();
 console.log("PASS mailbox follow-up: read-failure dirty retention, synchronous focus mutating input held, close/reopen incarnation, stale timestamp and direct touch implicit leave");
+
+// Eligible fixed action focus must actually return; dynamic list focus
+// defers before lock rather than assigning an arbitrary rebuilt button.
+{
+ const a=harness(true);a.open();const fixed=a.elements.get("#write");fixed.focus();a.lock(1);a.root.activeElement=null;
+ assert(a.port.resumeAfterGuard(1));assert.equal(a.root.activeElement,fixed);a.ui.dispose();
+}
+{
+ const a=harness(true);a.open();const fixed=a.elements.get("#close");fixed.focus();a.lock(1);a.root.activeElement=null;fixed.focus=()=>{};
+ assert(!a.port.resumeAfterGuard(1));assert(a.port.snapshot().failed&&a.dialog.inert&&a.host.inert);assert.equal(a.closes,0);a.ui.dispose();
+}
+{
+ const a=harness(true);a.open();const item=a.elements.get("#list").children[0];item.focus();assert.equal(a.root.activeElement,item);
+ assert(!a.port.quiesceCommitted(1));assert(!a.port.suspendView(1));assert(!a.dialog.inert&&a.dialog.open);a.ui.dispose();
+}
+// A mounted unchanged field which silently loses focus, selection or
+// original scroll cannot be reported restored. Preserve source text/writes.
+for(const fault of ["focus","selection","scroll"]){
+ const a=harness(true);a.open();a.click(a.elements.get("#write"));a.type(1,"exact draft");const f=a.fields[1];f.focus();f.setSelectionRange(2,5,"backward");f.scrollTop=13;a.lock(1);a.root.activeElement=null;const writes=a.storage.calls.length;
+ if(fault==="focus")f.focus=()=>{};
+ if(fault==="selection"){f.selectionStart=0;f.selectionEnd=0;f.selectionDirection="none";f.setSelectionRange=()=>{};}
+ if(fault==="scroll"){Object.defineProperty(f,"scrollTop",{get:()=>0,set:()=>{}});}
+ assert(!a.port.resumeAfterGuard(1),fault);assert(a.port.snapshot().failed&&a.dialog.inert&&a.host.inert);assert.equal(f.value,"exact draft");assert.equal(a.storage.calls.length,writes);a.ui.dispose();
+}
+console.log("PASS mailbox focus witness: fixed action restore, dynamic list HOLD, no-op field/action focus, selection and scroll mismatch hold");

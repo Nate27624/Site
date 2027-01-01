@@ -1,0 +1,33 @@
+name: Optional UI focus witness and host interlock source
+on:
+  push:
+    branches: [performance/native-ui-focus-host-interlock-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact optional original focus and held host release contracts
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _ui-focus-interlock
+          test "$(git rev-parse HEAD^)" = 6f4383fd70a41456e5d2d50a8351efa2407f59b4
+          test "$(git rev-parse HEAD^^{tree})" = 5981af1af29ac5e339e4ef07eed9a57e34b27e13
+          git rev-parse HEAD HEAD^{tree} | tee _ui-focus-interlock/source.txt
+          for f in src/ui/{mailbox,mailbox-view-suspension,daily-deep-dive,daily-dive-view-suspension}.js labs/world/{native-daily-dive,native-ui-bridge}.js; do node --check "$f"; done
+          for t in tests/mailbox-drafts.mjs tests/native-ui-mailbox-room.mjs tests/mailbox-view-suspension-source.mjs tests/daily-dive-view-suspension-source.mjs tests/native-ui-view-arbiter-source.mjs tests/native-ui-view-coordinator-contract.mjs tests/native-ui-owner-split-source.mjs; do node "$t" | tee "_ui-focus-interlock/$(basename "$t").txt"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-ui-focus-host-interlock-source
+          path: _ui-focus-interlock/

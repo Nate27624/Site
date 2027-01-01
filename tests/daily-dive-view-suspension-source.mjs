@@ -183,3 +183,13 @@ console.log("PASS Daily Dive follow-up: focus exception and modal incarnation, m
  a.tick(124);assert.equal(a.opens.length,1);a.tick(1);assert.equal(a.opens.length,2);assert(a.menu.open);a.ui.dispose();
 }
 console.log("PASS closed hoverBlocked: committed token, genuine outside move and unchanged rect only; no stale hover/replay; fresh dwell retained");
+
+// A saved eligible Daily Dive choice must actually regain focus. Inert or
+// focus restoration inducing new CSS work must HOLD, not synthesize phase.
+for(const fault of ["focus","css"]){
+ const a=harness(true),p=a.p;a.click(a.trigger);a.shadow.activeElement=a.game;assert(p.quiesceCommitted(1));assert(p.suspendView(1));assert(p.layoutLocked(1));a.shadow.activeElement=null;
+ if(fault==="focus")a.game.focus=()=>{};
+ else{const focus=a.game.focus.bind(a.game);a.game.focus=()=>{focus();a.menu.animations=[{playState:"running",pending:false}];};}
+ assert(!p.resumeAfterGuard(1),fault);assert(p.snapshot().failed&&p.snapshot().locked&&a.menu.inert&&a.host.inert);assert.equal(a.opens.length,1);assert.equal(a.closes.length,0);a.ui.dispose();
+}
+console.log("PASS Daily Dive late focus/CSS witness: silent no-op or newly active transition holds mounted owner");
