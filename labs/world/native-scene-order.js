@@ -96,7 +96,7 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
    const emitted=result.commands??result;
    if(!emitted.length&&!(result.commands&&typeof result.inactive==="string"&&result.inactive))throw Error("Unexplained omitted native provider "+s.key);
    let count=0;
-   for(const c of emitted){
+   for(const [sourceIndex,c] of emitted.entries()){
     if(!c||typeof c!=="object")throw Error("Invalid native draw at "+s.key);
     parentClip(c,s);
     if(c.kind==="native-sprite-shadow-group"){
