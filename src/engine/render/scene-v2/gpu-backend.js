@@ -1,3 +1,4 @@
+import {NATIVE_WORLD_POINT_GLSL,NATIVE_LINE_WIND_GLSL} from "./native-line-membership.js";
 import {createGpuWorldLiveCache} from './gpu-world-live-cache.js';
 import {packAtlas} from './atlas-pack.js';
 import {canvas2D} from '../canvas-context.js';
@@ -73,6 +74,30 @@ void main(){
  }
  color=t*vAlpha*(vRamp.y>vRamp.x?clamp((vLocal.x-vRamp.x)/(vRamp.y-vRamp.x),0.0,1.0):1.0);
 }`;
+// Same vertex shader, exact packed instances and original sample path. The
+// optional fragment adds only the original binary line winding predicate.
+export const SCENE_ANALYTIC_CLIP_FRAGMENT=fragment.replace(
+ "precision highp float;","precision highp float;\nprecision highp int;\nuniform int uClipEnabled;\nuniform vec2 uSize;\nuniform vec4 uProj;\nuniform vec4 uClipEdges[4];"
+).replace("void main(){",`void main(){
+ if(uClipEnabled!=0){
+  ${NATIVE_WORLD_POINT_GLSL}
+  int wind=0;
+  for(int j=0;j<4;j++){
+   vec4 e=uClipEdges[j];vec2 a=e.xy,b=e.zw;
+   ${NATIVE_LINE_WIND_GLSL}
+  }
+  if(wind==0)discard;
+ }
+`);
+export function createAnalyticClipSceneProgram(gl){
+ let v=null,f=null,p=null;
+ try{v=shader(gl,gl.VERTEX_SHADER,vertex);f=shader(gl,gl.FRAGMENT_SHADER,SCENE_ANALYTIC_CLIP_FRAGMENT);p=gl.createProgram();
+  if(!p)throw Error('Analytic clip program allocation');
+  gl.attachShader(p,v);gl.attachShader(p,f);gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p)||'Analytic clip link');
+  return p;
+ }catch(e){if(p)gl.deleteProgram(p);throw e;}finally{if(v)gl.deleteShader(v);if(f)gl.deleteShader(f);}
+}
 function shader(gl,type,src){
  const s=gl.createShader(type);if(!s)throw Error('GL shader allocation');
  gl.shaderSource(s,src);gl.compileShader(s);

@@ -1,0 +1,34 @@
+name: Held analytic single-sprite clip source
+on:
+  push:
+    branches: [performance/analytic-sprite-clip-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact source-only gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir _analytic
+          test "$(git rev-parse HEAD^)" = 0ed4ba5e89a190611e6cc8eb185fa70145d25187
+          test "$(git rev-parse HEAD^^{tree})" = 4ad76edc5f3ee17aa7f9d1ea135f7347d53caf3a
+          git rev-parse HEAD HEAD^{tree} | tee _analytic/source.txt
+          for f in src/engine/render/scene-v2/{gpu-backend,native-line-membership}.js labs/world/{gpu-packed-backend,gpu-native-stencil-scopes,gpu-scoped-command-pass,gpu-native-single-sprite-clip}.js tests/native-analytic-single-sprite-clip-source.mjs; do node --check "$f"; done
+          for t in tests/native-analytic-single-sprite-clip-source.mjs tests/native-library-mark-support-source.mjs tests/native-ordered-stroke-batch-contract.mjs tests/native-ordered-stroke-batch-coherent-source.mjs tests/native-typed-wii-transaction-runtime-source.mjs tests/native-world-runtime.mjs; do node "$t" | tee "_analytic/$(basename "$t").txt"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-analytic-single-sprite-clip-source
+          path: _analytic/
+          if-no-files-found: warn

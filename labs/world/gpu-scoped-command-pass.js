@@ -2,6 +2,7 @@
 // drawFlat callback must preserve current framebuffer/stencil state, render
 // without clearing, and not reset color masks. The engine owns color clear,
 // viewport target, scissor, depth group isolation, and premultiplied blending.
+import {singleSpriteClip} from "./gpu-native-single-sprite-clip.js";
 import {validateNativeShadowGroup} from './gpu-native-sprite-shadow.js';
 import {libraryForegroundMarkSupport} from './gpu-native-library-mark-support.js';
 import {colorPremultiplied} from './gpu-native-shapes.js';
@@ -23,7 +24,7 @@ export function validateScopedCommands(commands,{maxDepth=6,allowTargetGroups=fa
  if(depth!==0)throw Error('Unbalanced native clip scope');
  return scoped;
 }
-export function drawScopedCommands(commands,{gl,scopes,width,height,projection,rect,drawFlat,allowTargetGroups=false,allowProjectedTargets=false,allowTypedGesture=false,allowShadowGroups=false,boundedLibraryStencilMarks=false}){
+export function drawScopedCommands(commands,{gl,scopes,width,height,projection,rect,drawFlat,allowTargetGroups=false,allowProjectedTargets=false,allowTypedGesture=false,allowShadowGroups=false,boundedLibraryStencilMarks=false,drawAnalyticSprite=null}){
  if(!validateScopedCommands(commands,{allowTargetGroups,allowProjectedTargets,allowTypedGesture,allowShadowGroups}))return {runs:drawFlat(commands)??0,stencilCalls:0};
  if(!scopes||typeof drawFlat!=='function')throw Error('HOLD native stencil scope unavailable');
  const [l,t,r,b]=rect;
@@ -35,7 +36,12 @@ export function drawScopedCommands(commands,{gl,scopes,width,height,projection,r
  try{applyRect();scopes.begin(width,height,projection);begun=true;
   for(let i=0;i<commands.length;i++){
    const c=commands[i];
-   if(c.kind==='clip-push'){flush();applyRect();const support=boundedLibraryStencilMarks?libraryForegroundMarkSupport(commands,i,projection,rect):null;stencilCalls+=scopes.push(c.scope,rect,support)??1}
+   if(c.kind==='clip-push'){
+    // Validate the original complete stream first. Keep its exact commands
+    // for ancestor support scans, and omit only an admitted leaf scope.
+    const cut=drawAnalyticSprite?singleSpriteClip(commands,i,scopes.depth):null;
+    if(cut){flush();applyRect();runs+=drawAnalyticSprite(cut.sprite,cut.edges)??0;i+=2;continue;}
+    flush();applyRect();const support=boundedLibraryStencilMarks?libraryForegroundMarkSupport(commands,i,projection,rect):null;stencilCalls+=scopes.push(c.scope,rect,support)??1}
    else if(c.kind==='clip-pop'){flush();applyRect();scopes.pop()}
    else if(c.kind==='native-stroke-union'){
     flush();applyRect();

@@ -2,6 +2,7 @@
 // Engine must provide current framebuffer with >=8 stencil bits and own GL
 // color/scissor/depth state. This utility is opt-in; unsupported sources HOLD.
 import {createNativeStrokeBatch} from './gpu-native-stroke-batch.js';
+import {NATIVE_WORLD_POINT_GLSL,NATIVE_LINE_WIND_GLSL} from "../../src/engine/render/scene-v2/native-line-membership.js";
 import {createSceneProgram} from '../../src/engine/render/scene-v2/gpu-backend.js';
 export const CLIP_MAX_EDGES=96,CLIP_MAX_PATHS=12,CLIP_MAX_SEGMENTS=96;
 export const STENCIL_CLIP_VERTEX=`#version 300 es
@@ -34,9 +35,7 @@ bool insidePath(vec2 p,ivec4 path){
   if(j>=path.y)break;
   vec4 e=uEdges[path.x+j],q=uCurves[path.x+j];vec2 a=e.xy,b=e.zw;
   if(q.z>.5){wind+=curveWind(p,a,q.xy,b);continue;}
-  float side=(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);
-  if(a.y<=p.y){if(b.y>p.y&&side>0.)wind++;}
-  else if(b.y<=p.y&&side<0.)wind--;
+  ${NATIVE_LINE_WIND_GLSL}
  }
  return path.z==1?abs(wind)%2==1:wind!=0;
 }
@@ -48,7 +47,7 @@ bool insideStrokeUnion(vec2 p){
  }return false;
 }
 void main(){
- vec2 p=(vec2(gl_FragCoord.x,uSize.y-gl_FragCoord.y)-uProj.zw)/uProj.xy;
+ ${NATIVE_WORLD_POINT_GLSL}
  if(uMode==0){
   if(uHasRect!=0&&(p.x<uRect.x||p.y<uRect.y||p.x>uRect.x+uRect.z||p.y>uRect.y+uRect.w))discard;
   for(int i=0;i<12;i++){if(i>=uPathCount)break;ivec4 path=uPaths[i];bool yes=insidePath(p,path);if((path.w==0&&!yes)||(path.w==1&&yes))discard;}
