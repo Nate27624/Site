@@ -1,0 +1,61 @@
+name: Private monitor crop resize
+on:
+  push:
+    branches: [performance/native-monitor-crop-resize-jan1]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 10
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 12
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -eu
+          node tests/native-persistent-screen-batch-source.mjs
+          node tests/native-shared-actor-transaction-fault-source.mjs
+          node tests/native-monitor-crop-atomic-source.mjs
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          python3 -u tools/stage_native_monitor_crop_resize.py _monitor-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-monitor-crop-resize-stage
+          path: _monitor-stage/
+          if-no-files-found: error
+  actual:
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-monitor-crop-resize-stage
+          path: _monitor-stage/
+      - shell: bash
+        run: |
+          set -eu
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_monitor_crop_resize.py _monitor-stage _monitor-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-monitor-crop-resize-evidence
+          path: _monitor-evidence/
+          if-no-files-found: warn
