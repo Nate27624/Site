@@ -1,0 +1,54 @@
+name: Private full53 packed sky plus event profiler source
+on:
+  push:
+    branches: [audit/packed-yuv-sky-full53-profiler-source]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 15
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
+          dpkg-query -W libwebp7 zlib1g python3
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact offline payload and source gates (no browser)
+        run: |
+          set -eu
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          python3 -u tools/packed_yuv_sky_probe.py --sky assets/layered/sky.webp --manifest labs/world/art/frozen-c75/full-world-manifest.json --sidecar-output _packed-sky-source.zlib
+          node tests/native-packed-yuv-sky-probe-source.mjs
+          node tests/native-packed-sky-raw-source.mjs labs/world/art/frozen-c75/full-world-manifest.json assets/layered/sky.webp _packed-sky-source.zlib
+          node tests/native-event-profiler-source.mjs
+          for t in tests/native-private-responsive-runtime-source.mjs tests/native-world-runtime.mjs tests/native-private-responsive-atlas-source.mjs tests/native-static-projected-boot-source.mjs tests/native-static-projected-transaction-source.mjs tests/native-combined53-responsive-source.mjs tests/native-persistent-screen-runtime-source.mjs tests/native-typed-wii-transaction-runtime-source.mjs tests/native-analytic-single-sprite-clip-source.mjs tests/native-mounted-host-source.mjs tests/native-ui-owner-split-source.mjs tests/daily-dive-view-suspension-source.mjs tests/mailbox-view-suspension-source.mjs; do node "$t"; done
+          for mode in 0 1; do
+            NATIVE_MOUNTED_PROFILE_CASE=1 NATIVE_MOUNTED_PROFILE="$mode" node tests/native-mounted-responsive-runtime-source.mjs > "/tmp/rgba-$mode.log"
+            cat "/tmp/rgba-$mode.log"
+            grep '^PROFILE_PARITY ' "/tmp/rgba-$mode.log" > "/tmp/rgba-$mode.parity"
+            NATIVE_MOUNTED_PROFILE="$mode" node tests/native-mounted-responsive-runtime-source.mjs
+            for fault in loss geometry after-floor; do NATIVE_HOST_GUARD_FAULT="$fault" NATIVE_MOUNTED_PROFILE="$mode" node tests/native-mounted-responsive-runtime-source.mjs; done
+          done
+          diff -u /tmp/rgba-0.parity /tmp/rgba-1.parity
+          export PACKED_SKY_SOURCE_PAYLOAD=_packed-sky-source.zlib
+          for mode in 0 1; do
+            NATIVE_MOUNTED_PROFILE_CASE=1 NATIVE_MOUNTED_PROFILE="$mode" node tests/native-mounted-responsive-runtime-source.mjs > "/tmp/packed-$mode.log"
+            cat "/tmp/packed-$mode.log"
+            grep '^PROFILE_PARITY ' "/tmp/packed-$mode.log" > "/tmp/packed-$mode.parity"
+            NATIVE_MOUNTED_PROFILE="$mode" node tests/native-mounted-responsive-runtime-source.mjs
+            for fault in loss geometry after-floor; do NATIVE_HOST_GUARD_FAULT="$fault" NATIVE_MOUNTED_PROFILE="$mode" node tests/native-mounted-responsive-runtime-source.mjs; done
+          done
+          diff -u /tmp/packed-0.parity /tmp/packed-1.parity
+          diff -u /tmp/rgba-0.parity /tmp/packed-0.parity
+          node tests/native-mounted-responsive-runtime-source.mjs
+          PACKED_SKY_BOOT_COMPACT=1 node tests/native-mounted-responsive-runtime-source.mjs
+          for row in 2 5 6 55; do PACKED_SKY_UPLOAD_FAULT="$row" node tests/native-mounted-responsive-runtime-source.mjs; done
+          PACKED_SKY_BOOT_COMPACT=1 PACKED_SKY_UPLOAD_FAULT=58 node tests/native-mounted-responsive-runtime-source.mjs
+
