@@ -29,14 +29,17 @@ def main(stage,out):
     def capture(page,name):
         c=page.evaluate("__PUPPY.capture()")
         for k in ("raw","reference","gpuLocal"):png(out/(name+"-"+k+".png"),c.pop(k))
-        c["name"]=name;report["captures"].append(c);save()
-        local=c["local"];world=c["context"];e=c["evidence"];b=e["backend"]
+        c["name"]=name;c["trustedEvents"]=page.evaluate("__PROBE().events");report["captures"].append(c);save()
+        local=c["local"];e=c["evidence"];b=e["backend"]
         require(local["alphaPeak"]==0 and local["over5"]==0 and local["opaqueCount"]>0 and local["opaqueOver5"]==0,"Original actual local alpha/RGBA mismatch "+name)
-        require(world["count"]>=16 and world["over5"]==0,"Opaque contextual original puppy sample mismatch or insufficient coverage "+name)
+        
         require(e["fullSequenceFrozen"] and e["fullCommandCount"]>50 and e["fullDrawChecks"]>0 and not e["fullDrawErrors"],"Full authoritative frozen draw required")
         require(b["uploads"]==56 and b["allocatedPixels"]==17777160 and b["pages"]==2 and b["heldPuppyRGBA"]["depthUploads"]==0,"Exact immutable allocation and R8 hold")
         require(b["sharedActorTransaction"]["maxPuppyBytes"]<=12288 and b["sharedActorTransaction"]["maxProjectedBytes"]<=80000 and b["persistentScreens"]["guards"]==2*b["sharedActorTransaction"]["dirtyBatches"],"Single shared dirty guard and caps")
         require(c["hitWorld"] is not None,"Current original opaque hit witness")
+        c["context"]=page.evaluate("__PUPPY.context()");require(c["context"]["revision"]==c["revision"],"Context must use saved exact local frame");save()
+        require(c["context"].get("over5",0)==0,"Opaque contextual original puppy sample mismatch "+name)
+        if c["context"]["status"]!="compared":report["contextualHeld"]=True;save()
         return c
     def css(e,p):v=e["view"];return v["left"]+p[0]*v["unit"],v["top"]+p[1]*v["unit"]
     try:
@@ -86,7 +89,8 @@ def main(stage,out):
             page.evaluate("document.querySelector('aside').style.visibility='hidden'");page.screenshot(path=str(out/(name+"-compositor.png")))
         ctx.close();browser.close()
         require(not report["pageErrors"] and not report["foreignRequests"],"Unexpected browser errors or nonlocal requests")
-        report["passed"]=True
+        report["componentPassed"]=True;report["passed"]=not report.get("contextualHeld",False);save()
+        require(report["passed"],"Local/interaction component passed but unresolved contextual support remains HOLD")
     except Exception as exc:
       report["failure"]=str(exc);report["traceback"]=traceback.format_exc();raise
     finally:save();server.shutdown()

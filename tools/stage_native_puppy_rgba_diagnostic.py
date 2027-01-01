@@ -4,8 +4,9 @@ from pathlib import Path
 
 BASE="50094a979a9cc7a928be78e374946059470a5ecc"
 TREE="446071c3c8c86b98e862cdb3ff245722bcecccc3"
-FIXTURE_PARENT="3e9ccac6815ad5fd93db3550b41cf2cb0e16f787"
-FIXTURE_PARENT_TREE="5832878a4815e374b8de42a4bd38d7b532b40555"
+FIXTURE_PARENT="011966fe9c62792d41af4c3dfc9254bd72da2ebf"
+FIRST_FIXTURE="3e9ccac6815ad5fd93db3550b41cf2cb0e16f787"
+FIXTURE_PARENT_TREE="d6915ac850f9cb48abf664fce04be084ba62a359"
 GLYPH_SOURCE="labs/world/art/native-mailbox-glyphs"
 GLYPH_SHA="6a76ce7f3eb0621ff5360c94af88c9aa3f3e4ceae7a63502fe7edb0ace33615d"
 ART="cd6860a127699339ea8403bb7f581f788c771d1ea637ba52d0b64db6ee008cd0"
@@ -31,8 +32,8 @@ def inventory(root):
         if p.is_file():rows[p.relative_to(root).as_posix()]=sha(p.read_bytes())
     return rows
 def source(repo):
-    require(git(repo,"rev-parse","HEAD^")==FIXTURE_PARENT and git(repo,"rev-parse","HEAD^^")==BASE and git(repo,"rev-parse",BASE+"^{tree}")==TREE and git(repo,"rev-parse",FIXTURE_PARENT+"^{tree}")==FIXTURE_PARENT_TREE,"Wrong exact forward fixture parent/source base")
-    require(set(git(repo,"diff","--name-only",FIXTURE_PARENT,"HEAD").splitlines())=={STAGER,WORKFLOW,"tools/world_native_puppy_rgba_diagnostic.py"},"Unexpected forward fixture change")
+    require(git(repo,"rev-parse","HEAD^")==FIXTURE_PARENT and git(repo,"rev-parse","HEAD^^")==FIRST_FIXTURE and git(repo,"rev-parse","HEAD^^^")==BASE and git(repo,"rev-parse",BASE+"^{tree}")==TREE and git(repo,"rev-parse",FIXTURE_PARENT+"^{tree}")==FIXTURE_PARENT_TREE,"Wrong exact forward fixture parent/source base")
+    require(set(git(repo,"diff","--name-only",FIXTURE_PARENT,"HEAD").splitlines())=={ENTRY,STAGER,WORKFLOW,"tools/world_native_puppy_rgba_diagnostic.py"},"Unexpected forward fixture change")
     expected={ENTRY,HTML,"tools/world_native_puppy_rgba_diagnostic.py",STAGER,WORKFLOW}
     require(set(git(repo,"diff","--name-only",BASE,"HEAD").splitlines())==expected,"Unexpected fixture source change")
     return {}

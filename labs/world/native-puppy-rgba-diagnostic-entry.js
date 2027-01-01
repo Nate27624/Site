@@ -13,11 +13,13 @@ import {prepareDepthOcclusion} from "./depth-occlusion.js";
 import {drawNativePuppy} from "./native-small-motion.js";
 import {PUPPY_BOX} from "./native-puppy-source.js";
 import {monitorHit} from "./monitor-motion.js";
+import {compileAnalyticCommands,ANALYTIC_STRIDE} from "./gpu-simple-atlas.js";
 import {planPersistentCRT} from "./native-persistent-screen-batch.js";
 const MAP="2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0",MANIFEST="2662c414a513a902d4f039a6708715f03e03b0d529cc1c98e5c50bca37e64630",SOURCE="50094a979a9cc7a928be78e374946059470a5ecc";
 const query=new URLSearchParams(location.search),loopback=["127.0.0.1","localhost","[::1]"].includes(location.hostname),diagnostic=loopback&&query.get("puppyDiagnostic")==="1",soft=diagnostic&&query.get("softwareCorrectness")==="1";
 const canvas=document.querySelector("canvas"),status=document.querySelector("#status"),scopeText=document.querySelector("#scope");
 const stageRoot=new URL("../",location.href),manifestURL=new URL("frozen-art-manifest.json",stageRoot),by=p=>new URL(p,stageRoot);
+let retainedContext=null;
 let runtime,view,backend,witness,adoptedGL,fullDrawChecks=0,fullDrawErrors=[],puppyTexture=null,refBitmap=null,sourceState=null,sourceFrame=null,actualCommands=null,pending=null,puppyTransfers=0,hiddenTransfers=0,hiddenDraws=0;
 const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
 async function verified(url,hash,signal){const r=await fetch(url,{cache:"force-cache",credentials:"same-origin",redirect:"error",signal});if(!r.ok)throw Error("Asset "+r.status+" "+url);const b=await r.arrayBuffer();if(await sha(b)!==hash)throw Error("Unpinned "+url);return b;}
@@ -53,13 +55,14 @@ function evidence(){return {source:SOURCE,ready:!!window.__NATIVE_READY,error:wi
 function encode(data,w,h,premul=false){const out=new Uint8ClampedArray(data);if(premul)for(let i=0;i<out.length;i+=4){const a=out[i+3];if(a)for(let k=0;k<3;k++)out[i+k]=Math.min(255,Math.round(out[i+k]*255/a));}const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").putImageData(new ImageData(out,w,h),0,0);return c.toDataURL("image/png");}
 function bbox(q){if(!Array.isArray(q)||q.length<4||q.length%2||!q.every(Number.isFinite))throw Error("HOLD unknown later painter footprint");const x=[],y=[];for(let i=0;i<q.length;i+=2){x.push(q[i]);y.push(q[i+1]);}return [Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)];}
 const overlap=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
-function laterBounds(c,p,out){
+function laterBounds(c,p,out,stats){
  if(c.kind==="clip-push"||c.kind==="clip-pop")return;
- if(c.kind==="avatar-depth"){for(const row of c.commands)laterBounds(row,p,out);return;}
+ if(c.kind==="avatar-depth"){for(const row of c.commands)laterBounds(row,p,out,stats);return;}
  if(c.kind==="projected-authored-target"&&c.key==="wii-crt"){const [x,y,w,h]=planPersistentCRT(p).rect;out.push([(x-p[2])/p[0],(y-p[3])/p[1],(x+w-p[2])/p[0],(y+h-p[3])/p[1]]);return;}
  if(c.quad){out.push(bbox(c.quad));return;}
+ if(c.kind==="shape"&&c.shape==="native-analytic"){const row=new Float32Array(ANALYTIC_STRIDE);compileAnalyticCommands([c],p,row);const [x,y,a,b,d,e]=row,q=[x,y,x+a,y+b,x+d,y+e,x+a+d,y+b+e],back=bbox(q);out.push([(back[0]-p[2])/p[0],(back[1]-p[3])/p[1],(back[2]-p[2])/p[0],(back[3]-p[3])/p[1]]);stats.nativeAnalytic++;return;}
  if(c.kind==="textured-mesh"&&Array.isArray(c.mesh)){const q=[];for(let i=0;i<c.mesh.length;i+=4)q.push(c.mesh[i],c.mesh[i+1]);out.push(bbox(q));return;}
- throw Error("HOLD unknown later original painter "+c.kind+" "+(c.key??""));
+ throw Error("HOLD unknown later original painter "+JSON.stringify({kind:c.kind,shape:c.shape??null,key:c.key??null,type:c.type??null,keys:Object.keys(c)}));
 }
 function captureActual(){
  if(document.hidden||!puppyTexture||!refBitmap||!sourceFrame||!Object.isFrozen(actualCommands))throw Error("HOLD missing current actual source");
@@ -77,17 +80,27 @@ function captureActual(){
  let peak=0,alphaPeak=0,over5=0,opaqueCount=0,opaqueOver5=0,hitWorld=null;
  const [l,t,w,h]=PUPPY_BOX;
  for(let i=0;i<local.length;i+=4){let d=Math.abs(straight[i+3]-local[i+3]);alphaPeak=Math.max(alphaPeak,d);for(let k=0;k<3;k++)d=Math.max(d,Math.abs(Math.round(straight[i+k]*straight[i+3]/255)-local[i+k]));peak=Math.max(peak,d);over5+=d>5;if(straight[i+3]===255){opaqueCount++;opaqueOver5+=d>5;const x=(i/4)%64,y=Math.floor(i/256);if(!hitWorld&&x>=16&&x<=48&&y>=8&&y<=36)hitWorld=[l+(x+.5)*w/64,t+(y+.5)*h/48];}}
- const later=[];for(const c of actualCommands.slice(idx+1))laterBounds(c,p,later);
- let count=0,contextPeak=0,contextOver5=0;const top=new Uint8Array(world.length);for(let y=0;y<v.height;y++)top.set(world.subarray((v.height-1-y)*v.width*4,(v.height-y)*v.width*4),y*v.width*4);
- for(let y=Math.max(0,Math.ceil(t*p[1]+p[3]));y<Math.min(v.height,Math.floor((t+h)*p[1]+p[3]));y++)for(let x=Math.max(0,Math.ceil(l*p[0]+p[2]));x<Math.min(v.width,Math.floor((l+w)*p[0]+p[2]));x++){
+ const top=new Uint8Array(world.length);for(let y=0;y<v.height;y++)top.set(world.subarray((v.height-1-y)*v.width*4,(v.height-y)*v.width*4),y*v.width*4);
+ // Local/raw evidence escapes first. Context never observes a later live
+ // frame: it consumes the exact captured frozen sequence and owned pixel copies.
+ retainedContext={top,straight:new Uint8ClampedArray(straight),width:v.width,height:v.height,p:[...p],commands:actualCommands,idx,revision:e.revision};
+ return {evidence:evidence(),revision:e.revision,pose:e.state.pose,hitWorld,orderIndex:idx,laterCommands:actualCommands.length-idx-1,local:{peak,alphaPeak,over5,opaqueCount,opaqueOver5,count:3072},raw:encode(top,v.width,v.height),reference:encode(straight,64,48),gpuLocal:encode(local,64,48,true)};
+}
+function contextActual(){
+ const captured=retainedContext;retainedContext=null;if(!captured)throw Error("HOLD missing saved local frame");
+ const {top,straight,width,height,p,commands,idx,revision}=captured,[l,t,w,h]=PUPPY_BOX,later=[],stats={nativeAnalytic:0};
+ try{for(const c of commands.slice(idx+1))laterBounds(c,p,later,stats);}catch(e){return {status:"HOLD",revision,reason:String(e),nativeAnalytic:stats.nativeAnalytic};}
+ let count=0,contextPeak=0,contextOver5=0;
+ for(let y=Math.max(0,Math.ceil(t*p[1]+p[3]));y<Math.min(height,Math.floor((t+h)*p[1]+p[3]));y++)for(let x=Math.max(0,Math.ceil(l*p[0]+p[2]));x<Math.min(width,Math.floor((l+w)*p[0]+p[2]));x++){
   const wx=(x+.5-p[2])/p[0],wy=(y+.5-p[3])/p[1];if(later.some(b=>overlap([wx-2/p[0],wy-2/p[1],wx+2/p[0],wy+2/p[1]],b)))continue;
   const u=(wx-l)*64/w-.5,j=(wy-t)*48/h-.5,a=Math.floor(u),b=Math.floor(j);if(a<0||b<0||a>=63||b>=47)continue;
   const ix=[(b*64+a)*4,(b*64+a+1)*4,((b+1)*64+a)*4,((b+1)*64+a+1)*4];if(ix.some(i=>straight[i+3]!==255))continue;
-  const f=u-a,d=j-b,i=(y*v.width+x)*4;let diff=0;for(let k=0;k<3;k++){const expected=(straight[ix[0]+k]*(1-f)+straight[ix[1]+k]*f)*(1-d)+(straight[ix[2]+k]*(1-f)+straight[ix[3]+k]*f)*d;diff=Math.max(diff,Math.abs(Math.round(expected)-top[i+k]));}
+  const f=u-a,d=j-b,i=(y*width+x)*4;let diff=0;for(let k=0;k<3;k++){const expected=(straight[ix[0]+k]*(1-f)+straight[ix[1]+k]*f)*(1-d)+(straight[ix[2]+k]*(1-f)+straight[ix[3]+k]*f)*d;diff=Math.max(diff,Math.abs(Math.round(expected)-top[i+k]));}
   count++;contextPeak=Math.max(contextPeak,diff);contextOver5+=diff>5;
  }
- return {evidence:evidence(),revision:e.revision,pose:e.state.pose,hitWorld,orderIndex:idx,laterCommands:actualCommands.length-idx-1,local:{peak,alphaPeak,over5,opaqueCount,opaqueOver5,count:3072},context:{count,peak:contextPeak,over5:contextOver5,scope:"Only fully opaque original source samples with no later command conservative footprint."},raw:encode(top,v.width,v.height),reference:encode(straight,64,48),gpuLocal:encode(local,64,48,true)};
+ return {status:count>=16?"compared":"HOLD",revision,count,peak:contextPeak,over5:contextOver5,nativeAnalytic:stats.nativeAnalytic,scope:"Only fully opaque original source samples with no later command conservative footprint."};
 }
+
 const lifetime=new AbortController();window.addEventListener("pagehide",()=>{lifetime.abort();runtime?.dispose();},{once:true});
 async function main(){
  if(!diagnostic)throw Error("HOLD private loopback puppy diagnostic only");
@@ -112,6 +125,6 @@ async function main(){
  window.addEventListener("resize",()=>runtime.invalidateView());canvas.addEventListener("webglcontextrestored",e=>runtime.restoreContext(e));
  await runtime.start();window.__NATIVE_READY=true;status.textContent="Private actual puppy RGBA diagnostic";
  let monitor=null;for(let y=0;y<756&&!monitor;y+=2)for(let x=0;x<1344;x+=2)if(monitorHit(x,y)){monitor=[x,y];break;}
- window.__PUPPY=Object.freeze({evidence,monitor,capture(){if(document.hidden||pending)throw Error("HOLD capture hidden/busy");return new Promise((resolve,reject)=>{pending={resolve,reject};runtime.invalidateView();setTimeout(()=>{if(pending?.resolve===resolve){pending=null;reject(Error("HOLD capture timeout"));}},5000);});}});
+ window.__PUPPY=Object.freeze({evidence,monitor,context:contextActual,capture(){if(document.hidden||pending)throw Error("HOLD capture hidden/busy");return new Promise((resolve,reject)=>{pending={resolve,reject};runtime.invalidateView();setTimeout(()=>{if(pending?.resolve===resolve){pending=null;reject(Error("HOLD capture timeout"));}},5000);});}});
 }
 main().catch(e=>{status.textContent=String(e);window.__NATIVE_ERROR=String(e);});
