@@ -141,6 +141,8 @@ def verify_additive(before, after, prefix):
 
 
 PRODUCT="4912ce6da2e8f4c931facf7c3e6b469d33fa7a5e"
+PACKAGE_PARENT="5658bd7ab2019e392967c5213434a0eb34ece6d0"
+PACKAGE_TREE="7e75a92ecc4617902e5fdb1d183d21d4261eafa7"
 PRODUCT_TREE="65ec1a6357da47d884a901c9ac4c982d502f6838"
 SIDECAR="4aa0955c27a62cfa57c84e757817df393da9989c73270ac3c7003ac070d2dc7a"
 STAGE_COUNT=100
@@ -164,7 +166,7 @@ location.replace(target.href);
 def sha(raw):return hashlib.sha256(raw).hexdigest()
 def verify_candidate(repo,out):
     commit=git(repo,"rev-parse","HEAD").decode().strip();tree=git(repo,"rev-parse","HEAD^{tree}").decode().strip()
-    require(git(repo,"rev-parse","HEAD^").decode().strip()==PRODUCT and git(repo,"rev-parse",PRODUCT+"^{tree}").decode().strip()==PRODUCT_TREE,"Exact product parent")
+    require(git(repo,"rev-parse","HEAD^").decode().strip()==PACKAGE_PARENT and git(repo,"rev-parse",PACKAGE_PARENT+"^{tree}").decode().strip()==PACKAGE_TREE and git(repo,"rev-parse",PACKAGE_PARENT+"^").decode().strip()==PRODUCT and git(repo,"rev-parse",PRODUCT+"^{tree}").decode().strip()==PRODUCT_TREE,"Exact product parent")
     require(not git(repo,"status","--porcelain","--untracked-files=all"),"Candidate source modified")
     raw=(out/"stage.sha256").read_bytes();require(raw.endswith(b"\n"),"Missing final stage newline")
     expected,folded={},set()
@@ -175,7 +177,7 @@ def verify_candidate(repo,out):
     require(len(expected)==STAGE_COUNT and actual==dict(sorted(expected.items())) and expected[SIDECAR_PATH]==SIDECAR,"Exact candidate staging bytes")
     require((stage/SIDECAR_PATH).stat().st_size==595474,"Exact sidecar size")
     provenance=json.loads((out/"provenance.json").read_bytes())
-    require(all(provenance[k]==v for k,v in {"sourceCommit":commit,"sourceTree":tree,"parent":PRODUCT,"parentTree":PRODUCT_TREE,"stagePaths":100,"stageSHA256":sha(raw),"bundleSHA256":expected[ENTRY_PATH],"bundleBytes":(stage/ENTRY_PATH).stat().st_size,"normalHardwareOnly":True,"onlyEntryFlag":"profile=1","packedSkySidecarSHA256":SIDECAR,"packedSkySidecarBytes":595474,"packedSkyRawBytes":4064256}.items()),"Source/stage provenance")
+    require(all(provenance[k]==v for k,v in {"sourceCommit":commit,"sourceTree":tree,"parent":PACKAGE_PARENT,"parentTree":PACKAGE_TREE,"qualifiedProductParent":PRODUCT,"qualifiedProductTree":PRODUCT_TREE,"profileOnlyCohort":True,"stagePaths":100,"stageSHA256":sha(raw),"bundleSHA256":expected[ENTRY_PATH],"bundleBytes":(stage/ENTRY_PATH).stat().st_size,"normalHardwareOnly":True,"onlyEntryFlag":"profile=1","packedSkySidecarSHA256":SIDECAR,"packedSkySidecarBytes":595474,"packedSkyRawBytes":4064256}.items()),"Source/stage provenance")
     require(all(provenance[k] is False for k in ("artifactInputs","strictRasterQualified","fullWorld","performanceMeasured","physicalDeviceVerified","releaseGatePass")),"Unexpected claims")
     entry=(repo/"labs/world/native-packed-sky-regression-normal-entry.js").read_text()
     require(entry.count("qp.get(")==1 and 'qp.get("profile")' in entry and all(k in entry for k in ("failIfMajorPerformanceCaveat:true","privatePuppyRuntime:true","privatePortalOpening:true","includePlayerExhaust:true","continuousCustomPointer:true","eventProfile:profileEnabled")),"Fixed strict route")
