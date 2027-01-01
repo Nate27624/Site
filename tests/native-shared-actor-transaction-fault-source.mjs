@@ -50,7 +50,7 @@ const textureSizes=Object.fromEntries(assembly.fixture.inputKeys.filter(k=>NATIV
 const masks=Object.fromEntries(["mountain-screen","lounge-wii-console","media-console"].map(k=>[k,bytes(k+"Hit")]));
 function immutable(x){if(x&&typeof x==="object"&&!Object.isFrozen(x)){for(const v of Object.values(x))immutable(v);Object.freeze(x);}return x;}
 const ctx=new Proxy({}, {get:(o,k)=>k==="createLinearGradient"||k==="createRadialGradient"?()=>({addColorStop(){}}):()=>{},set:()=>true});
-function fixture(mode="ok",failAt=0,power="on"){
+function fixture(mode="ok",failAt=0,power="on",timing="normal"){
  let t=1.2,rev=0,clock=0,error=0,lost=false,attempts=0,creates=0,deletes=0,checks=0,lossChecks=0,draws=0,screen,gesture;
  const typed=createTypedLoungeGestureOwner({map,textureSizes,capabilities:assembly.capabilities}),seat=createLoungeCat(map.boxes.cat);assert(seat.sit([412,406],0,0,false));assert.equal(seat.update(.9).kind,"petting");
  const stage=new EventTarget();stage.dataset={};stage.classList={contains:()=>false};const controls=createLoungeMediaControls({stage,lookup:()=>null,focusTarget:()=>({setAttribute(){}})});if(power==="off")controls.setLoungeTv(false);
@@ -59,8 +59,12 @@ function fixture(mode="ok",failAt=0,power="on"){
  const snapshots=[],canvases=[],gl={NO_ERROR:0,MAX_TEXTURE_SIZE:1,TEXTURE0:2,TEXTURE_2D:3,RGBA8:4,RGBA:5,UNSIGNED_BYTE:6,UNPACK_PREMULTIPLY_ALPHA_WEBGL:7,UNPACK_FLIP_Y_WEBGL:8,TRIANGLES:9,getParameter:()=>4096,createVertexArray:()=>({}),getUniformLocation:(p,k)=>k,useProgram(){},uniform1i(){},uniform2i(){},uniform2f(){},uniform4fv(){},uniform1f(){},deleteVertexArray(){},deleteProgram(){},bindVertexArray(){},createTexture(){creates++;return{};},deleteTexture(){deletes++;},activeTexture(){},bindTexture(){},texImage2D(){},texStorage2D(){},texParameteri(){},pixelStorei(){},isContextLost(){lossChecks++;return lost;},getError(){checks++;const x=error;error=0;return x;},texSubImage2D(){attempts++;snapshots.push({screen:screen.snapshot(),gesture:gesture.snapshot()});if(attempts===failAt){if(mode==="error")error=0x502;if(mode==="lost")lost=true;if(mode==="throw")throw Error("injected transfer");}},drawArrays(){draws++;}};
  assert.throws(()=>createTypedGestureGpuOwner(gl,Object.freeze({...typed.port}),{makeProgram:()=>({})}),/branded sealed source port/);assert.equal(creates,0);
  const makeCanvas=(w=1,h=1)=>{const c={width:w,height:h,getContext:()=>ctx};canvases.push(c);return c;},now=()=>{clock+=.01;return clock;};
+ let gestureClock=0,paintFault=false;
+ const gestureCtx=new Proxy({}, {get:(o,k)=>k==="reset"&&paintFault?()=>{throw Error("injected actual local source paint exception");}:ctx[k],set:()=>true});
+ const gestureCanvas=(w=1,h=1)=>{const c={width:w,height:h,getContext:()=>gestureCtx};canvases.push(c);return c;};
+ const gestureNow=()=>{if(timing==="invalid")return NaN;gestureClock+=timing==="slow"?3:.01;return gestureClock;};
  screen=createPersistentScreenBatch(gl,{width:771,height:287},source,{hidden:()=>doc.hidden,makeCanvas,makeProgram:()=>({}),now});
- gesture=createTypedGestureGpuOwner(gl,typed.port,{hidden:()=>doc.hidden,makeCanvas,makeProgram:()=>({}),now});
+ gesture=createTypedGestureGpuOwner(gl,typed.port,{hidden:()=>doc.hidden,makeCanvas:gestureCanvas,makeProgram:()=>({}),now:gestureNow});
  const coordinator=createSharedActorTransaction(screen,gesture,{hidden:()=>doc.hidden,now});
  const projection=[1,1,0,0];
  function frame(){
@@ -71,7 +75,7 @@ function fixture(mode="ok",failAt=0,power="on"){
  }
  const prepare=f=>coordinator.prepare(f.monitor,f.crt,f.c,projection);
  function close(){screen.dispose();gesture.dispose();source.dispose();typed.dispose();assert.equal(creates,deletes);assert(canvases.every(c=>c.width===1&&c.height===1));}
- return {screen,gesture,coordinator,source,typed,frame,prepare,projection,snapshots,close,advance:dt=>t+=dt,setFault:(m,n)=>{mode=m;failAt=n;},get:()=>({attempts,creates,deletes,checks,lossChecks,draws})};
+ return {screen,gesture,coordinator,source,typed,frame,prepare,projection,snapshots,close,advance:dt=>t+=dt,setFault:(m,n)=>{mode=m;failAt=n;},setPaintFault:()=>{paintFault=true;},get:()=>({attempts,creates,deletes,checks,lossChecks,draws})};
 }
 const cases=[];
 for(const [mode,at] of [["error",2],["error",3],["lost",3],["throw",3]]){
@@ -96,4 +100,12 @@ for(const kind of ["foreign","duplicate","cap"]){
 f=fixture("ok",0,"off");q=f.frame();assert(f.prepare(q));const before=f.screen.snapshot();f.advance(.017);q=f.frame();assert(f.prepare(q));assert(f.coordinator.snapshot().gestureOnlyBatches>=1,"gesture-only dirty frame");
 f.advance(.08);q=f.frame();assert(f.prepare(q));s=f.screen.snapshot();assert.equal(s.crtPaints,before.crtPaints);assert(s.crtUploads>before.crtUploads);assert.equal(s.guards,2*f.coordinator.snapshot().dirtyBatches);assert.equal(s.lostChecks,5*f.coordinator.snapshot().dirtyBatches);
 const frozen=f.coordinator.snapshot();f.screen.park();f.gesture.park();assert.equal(f.screen.snapshot().textureCount,0);assert.equal(f.gesture.snapshot().targetCount,0);f.close();
-console.log(JSON.stringify({sourceOnly:true,fakeClock:true,physicalTiming:false,cases,oldRevisionFailureAtomic:true,foreignDuplicateOvercapBeforeWrites:true,unbrandedPortRejected:true,noPerActorGuard:true,frozenRestore:true,gestureOnly:true,proxy:frozen}));
+// Actual authored source, deterministic fake GPU and deliberately slow clock.
+// All time-budget breaches must be reported on accepted complete transactions;
+// timing is not a correctness failure. No resource/semantic guard is relaxed.
+f=fixture("ok",0,"off","slow");
+for(let i=0;i<12;i++){if(i)f.advance(.018);q=f.frame();assert(f.prepare(q));const g=f.gesture.snapshot();assert.equal(g.failures,0);assert.equal(g.committedLanes,2);assert(g.residentPixels<=20000);assert(g.performanceBudget.overrunFrames>=i+1);assert(g.performanceBudget.lastOverruns.includes("paintFrame")&&g.performanceBudget.lastOverruns.includes("uploadFrame")&&g.performanceBudget.lastOverruns.includes("totalCpu")&&g.performanceBudget.lastOverruns.includes("prepareFrame"));for(const c of q.c)f.gesture.sample(c,900,760);}
+const slow=f.gesture.snapshot().performanceBudget;assert(slow.observationalOnly&&slow.maxRollingPaintMs>60&&slow.overruns.paintRolling60>0&&slow.overrunFrames===12);
+const beforePaintFault=f.coordinator.snapshot();f.advance(.018);q=f.frame();f.setPaintFault();assert.throws(()=>f.prepare(q),/injected actual local source paint exception/);assert.equal(f.coordinator.snapshot().frames,beforePaintFault.frames);assert.equal(f.gesture.snapshot().performanceBudget.overrunFrames,slow.overrunFrames);assert.equal(f.gesture.snapshot().targetCount,0);assert.equal(f.screen.snapshot().textureCount,0);f.close();
+f=fixture("ok",0,"off","invalid");q=f.frame();assert.throws(()=>f.prepare(q),/invalid paint clock|invalid upload clock|invalid total gesture write clock/);assert.equal(f.coordinator.snapshot().frames,0);assert.equal(f.gesture.snapshot().performanceBudget.overrunFrames,0);assert.equal(f.gesture.snapshot().targetCount,0);f.close();
+console.log(JSON.stringify({sourceOnly:true,fakeClock:true,physicalTiming:false,cases,oldRevisionFailureAtomic:true,foreignDuplicateOvercapBeforeWrites:true,unbrandedPortRejected:true,noPerActorGuard:true,frozenRestore:true,gestureOnly:true,proxy:frozen,slowPaintValidAccepted:true,slowPerformanceBudget:slow,actualPaintExceptionStillFatal:true,invalidClockStillFatal:true}));
