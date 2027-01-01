@@ -11,6 +11,7 @@ for name in m["inputs"]:
   if arg in ("gl.TEXTURE0","gl.TEXTURE1"):continue
   if name.endswith("labs/world/gpu-packed-backend.js") and arg in ("gl.TEXTURE2","gl.TEXTURE3"):continue
   if re.fullmatch(r"[A-Za-z_$][\w$]*",arg) and re.search(r"\b"+re.escape(arg)+r"\s*=\s*gl\.getParameter\(gl\.ACTIVE_TEXTURE\)",src):continue
+  if arg=="saved.active" and re.search(r"\bactive\s*=\s*gl\.getParameter\(gl\.ACTIVE_TEXTURE\)",src) and re.search(r"\bsaved\s*=\s*\{active\s*,",src):continue
   bad.append([name,arg])
 print(json.dumps({"observedCalls":rows,"unqualified":bad},indent=2))
 if bad:raise SystemExit(1)
