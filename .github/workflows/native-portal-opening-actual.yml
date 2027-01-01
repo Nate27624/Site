@@ -1,0 +1,67 @@
+name: Private original portal opening full53 actual
+on:
+  push:
+    branches: [performance/native-portal-opening-actual-jan1]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 10
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Clean normal150b derived packed-source fixture
+        shell: bash
+        run: |
+          set -eu
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node --check labs/world/native-portal-opening-owner.js
+          node --check labs/world/native-world-runtime.js
+          node --check labs/world/gpu-packed-backend.js
+          node --check labs/world/native-portal-opening-actual-entry.js
+          npm ci --ignore-scripts
+          python3 -u tools/stage_native_portal_opening_actual.py _portal-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-portal-opening-stage
+          path: _portal-stage/
+          if-no-files-found: error
+  actual:
+    needs: stage
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-portal-opening-stage
+          path: _portal-stage/
+      - name: Actual single-surface portal source and trusted route
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          xvfb-run -a python -u tools/world_native_portal_opening_actual.py _portal-stage/stage _portal-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-portal-opening-evidence
+          path: _portal-evidence/
+          if-no-files-found: warn
