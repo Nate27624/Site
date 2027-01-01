@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createNativeScenePlan} from "../labs/world/native-scene-order.js";
 import {createNativeWorldRuntime,validateNativeWorldAssembly} from "../labs/world/native-world-runtime.js";
+import {createStaticPlateViewTransaction} from "../labs/world/native-static-projected-plates.js";
 import {PROVIDER_ASSETS} from "../labs/world/native-asset-contract.js";
 const map=JSON.parse(readFileSync("labs/world/art/frozen-c75/world.json","utf8"));
 const full=createNativeScenePlan(map),selected=full.filter(s=>["sky","sky-city","windmill","blossom-tree","base-consolidated-0"].includes(s.id));
@@ -16,15 +17,27 @@ const turn=()=>new Promise(r=>setImmediate(r));
 async function waitFor(f){for(let i=0;i<50;i++){if(f())return;await turn();}assert.ok(f(),"Async state did not settle");}
 let passes=0;
 async function test(name,fn){await fn();passes++;console.log("PASS",name);}
-function harness({hidden=false,active=true,failAdvance=false,failDraw=false,delayBoot=false,streamUpload=false,delayUpload=false,withUI=false,badScope=false,badSnapshot=false,capturePointer=false}={}){
+function harness({hidden=false,active=true,failAdvance=false,failDraw=false,delayBoot=false,streamUpload=false,delayUpload=false,withUI=false,badScope=false,badSnapshot=false,capturePointer=false,viewFixture=false}={}){
  class Doc extends EventTarget{hidden=hidden;set(h){this.hidden=h;this.dispatchEvent(new Event("visibilitychange"));}}
  const doc=new Doc(),pending=new Map(),callbacks=[],events=[],advances=[],snapshots=[],draws=[],errors=[],lostHandlers=[];let serial=0,time=0,loads=0,uploads=0,disposes=0,targetParks=0,created=0,armed=true,resolveBoot,resolveUpload,committedUploads=0,uiMounts=0,uiDisposes=0,uiParks=0,uiSubmits=0;
- const stats=()=>({loads,uploads,disposes,targetParks,created,committedUploads,uiMounts,uiDisposes,uiParks,uiSubmits,events,advances,snapshots,draws,errors});
+ const view=(size)=>({skyScale:1,projection:[size,size,0,0],rects:[[0,0,200*size,150*size]],unit:size});
+ let wanted=view(1),deferPrepare=false,failUpload=0,failGuard=false,uiSuspended=false;
+ const ownership=[],preparations=[],writes=[],layout=[],guards=[],releases=[];
+ const authority={measureDesiredView:()=>wanted,viewKey:v=>String(v.unit),applyBacking(v){layout.push(v.unit);return true;},guardFullDraw(){guards.push("full");return !failGuard;},
+  createGeneration(ports){
+   let serial=0;
+   const planFor=v=>Object.freeze({view:v,viewKey:String(v.unit),mode:v.unit===1?"linear":"projected"});
+   return createStaticPlateViewTransaction({...ports,initialPlan:planFor(ports.initialView),planFor,
+    async prepare(plan,{signal}){const item={plan,signal,done:null};preparations.push(item);if(deferPrepare)await new Promise(resolve=>{item.done=resolve;});let disposed=false;return {plan,writes:[{id:"a"},{id:"b"}],dispose(){assert.equal(disposed,false);disposed=true;releases.push(plan.viewKey);}};},
+    validateStage:(stage,plan)=>stage.plan===plan&&stage.writes.map(w=>w.id).join(",")==="a,b",
+    upload(row){writes.push(row.id);serial++;return serial!==failUpload;},guard(){return true;}});
+  }};
+ const stats=()=>({ownership,preparations,writes,layout,guards,releases,uiSuspended,loads,uploads,disposes,targetParks,created,committedUploads,uiMounts,uiDisposes,uiParks,uiSubmits,events,advances,snapshots,draws,errors});
  function makeRoom(id,{slotKeys}){
   created++;let state=0,livePoint=null;
   return {
    initialize(ctx){assert.equal(ctx.clock.revision,0);},
-   advance(ctx){if(failAdvance&&id==="atlas")throw Error("test owner failure");state++;advances.push([id,ctx.clock.revision]);},
+   advance(ctx){if(failAdvance&&id==="atlas")throw Error("test owner failure");state++;advances.push(viewFixture?[id,ctx.clock.revision,ctx.view.unit]:[id,ctx.clock.revision]);},
    snapshot(ctx){snapshots.push([id,ctx.clock.revision]);const slots=Object.fromEntries((slotKeys[id]??[]).map(k=>[k,{commands:[{id:k,state,rev:ctx.clock.revision}]}]));if(badSnapshot&&id==="atlas")delete slots[Object.keys(slots)[0]];return {slots,state};},
    wantsFrame(){return active;},
    pointer(e,p){livePoint=p?.point?.slice()??null;events.push(["pointer",e.type,p?.point??null]);},
@@ -59,17 +72,17 @@ function harness({hidden=false,active=true,failAdvance=false,failDraw=false,dela
   owners:{atlas:{create:s=>makeRoom("atlas",s)},tree:{create:s=>makeRoom("tree",s)}},
   effects:Object.fromEntries(effects.map(id=>[id,bind(id,"atlas")])),hooks:{"blossom-tree":bind("blossom-tree","tree")},
   routes:{city:{owner:"atlas",assetKeys:["worldMap","cityHit"]},blossom:{owner:"tree",assetKeys:["worldMap"]}},pointerOwner:"atlas",capabilities:["sprite"],
-  doc,registryFactory,backendFactory({onLost,hidden}){lostHandlers.push(onLost);return {draw(cmds){assert.equal(hidden(),false);if(failDraw)return false;draws.push(cmds.map(c=>({...c})));return true;},parkTargets(){assert.equal(hidden(),true);targetParks++;},dispose(){}};},
+  doc,registryFactory,backendFactory({onLost,hidden}){lostHandlers.push(onLost);return {draw(cmds){assert.equal(hidden(),false);if(failDraw)return false;if(viewFixture)ownership.push("draw");draws.push(cmds.map(c=>({...c})));return true;},parkTargets(){assert.equal(hidden(),true);targetParks++;},dispose(){}};},
   request(fn){const id=++serial;pending.set(id,fn);callbacks.push(fn);return id;},cancel:id=>pending.delete(id),
   now:()=>time,wallNow:()=>1700000000000+time,readView:()=>({skyScale:1,projection:[1,1,0,0],rects:[[0,0,200,150]]}),
-  ...(withUI?{uiFactory(){assert.ok(committedUploads>0,"UI cannot mount on incomplete texture owner");uiMounts++;return {blocked:()=>false,state:()=>({}),hitMailbox:()=>null,activateMailbox:()=>false,needsFrame:()=>false,flush(){},notePointer(){},resize(){},afterSubmit(){uiSubmits++;},park(){uiParks++;},dispose(){uiDisposes++;}};}}:{}),
-  projectPointer:e=>({point:[e.clientX,e.clientY],unit:1}),profile:true,debugTrace:true,onError:e=>errors.push(String(e))
+  ...(withUI||viewFixture?{uiFactory(){assert.ok(committedUploads>0,"UI cannot mount on incomplete texture owner");uiMounts++;return {blocked:()=>false,state:()=>({}),hitMailbox:()=>null,activateMailbox:()=>false,needsFrame:()=>false,flush(){if(viewFixture){assert.equal(uiSuspended,false);ownership.push("flush");}},notePointer(){},resize(){},afterSubmit(){uiSubmits++;},...(viewFixture?{suspendView(){assert.equal(uiSuspended,false);uiSuspended=true;ownership.push("suspend");return true;},resumeView(){assert.equal(uiSuspended,true);uiSuspended=false;ownership.push("resume");return true;}}:{}),park(){uiParks++;},dispose(){uiDisposes++;}};}}:{}),
+  ...(viewFixture?{viewAuthority:authority}:{}),projectPointer:e=>({point:[e.clientX,e.clientY],unit:1}),profile:true,debugTrace:true,onError:e=>errors.push(String(e))
  };
  const runtime=createNativeWorldRuntime(config);
  const tick=(ts)=>{assert.equal(pending.size,1);time=ts;const [id,fn]=pending.entries().next().value;pending.delete(id);fn(ts);};
  async function begin(){const ready=runtime.start();await waitFor(()=>runtime.snapshot().status==="first-frame"||runtime.snapshot().status==="failed");return {ready};}
  async function first(){const {ready}=await begin();tick(time);await ready;return runtime.snapshot();}
- return {runtime,config,doc,pending,callbacks,stats,tick,begin,first,resolveBoot:()=>resolveBoot?.(),resolveUpload:()=>resolveUpload?.(),lost:i=>lostHandlers[i??lostHandlers.length-1](),setActive:v=>{active=v;}};
+ return {runtime,config,doc,pending,callbacks,stats,tick,begin,first,setView:n=>{wanted=view(n);},deferPrepare:v=>{deferPrepare=v;},failUpload:n=>{failUpload=n;},failGuard:v=>{failGuard=v;},resolveBoot:()=>resolveBoot?.(),resolveUpload:()=>resolveUpload?.(),lost:i=>lostHandlers[i??lostHandlers.length-1](),setActive:v=>{active=v;}};
 }
 await test("full missing registrations fail before any boot or asset I/O",async()=>{
  const h=harness();const cfg={...h.config,fixture:null};assert.throws(()=>validateNativeWorldAssembly(cfg),/Missing\/unexpected native effect/);assert.equal(h.stats().loads,0);h.runtime.dispose();
@@ -244,5 +257,22 @@ await test("Chrome direct touch completion survives only its matched post-up imp
  for(const type of ["pointerdown","pointerup","pointerleave","click"])assert(emit(type,10,{pointerType:"pen"}));
  step();assert.equal(h.runtime.snapshot().hitActions,3,"recognized nonmouse direct contact");
  h.runtime.dispose();
+});
+await test("optional view authority blocks pending input and atomically presents newest prepared state",async()=>{
+ const h=harness({viewFixture:true});await h.first();assert.equal(h.runtime.snapshot().viewAuthority.committed.unit,1);
+ h.deferPrepare(true);assert(h.runtime.handlePointer(evt("pointerdown")));h.setView(2);assert(h.runtime.invalidateView());await waitFor(()=>h.stats().preparations.length===1);
+ const before=h.runtime.snapshot();assert.equal(before.viewAuthority.committed.unit,1);assert.equal(before.viewAuthority.blocked,true);assert.equal(before.queuedInput,0);assert.equal(h.pending.size,0);assert.equal(h.stats().uiSuspended,true);assert.equal(h.runtime.handlePointer(evt("pointermove")),false);
+ h.setView(3);h.runtime.invalidateView();assert.equal(h.stats().preparations[0].signal.aborted,true);h.stats().preparations[0].done();await waitFor(()=>h.stats().preparations.length===2);assert.deepEqual(h.stats().writes,[]);assert.deepEqual(h.stats().layout,[1]);h.stats().preparations[1].done();
+ await waitFor(()=>h.runtime.snapshot().viewAuthority.committed.unit===3);const after=h.runtime.snapshot();assert.equal(after.viewAuthority.blocked,false);assert.deepEqual(h.stats().writes,["a","b"]);assert.deepEqual(h.stats().layout,[1,3]);assert.deepEqual(h.stats().releases,["2","3"]);assert.equal(after.revision,before.revision+1);assert(h.stats().advances.slice(-2).every(x=>x[2]===3));assert.deepEqual(h.stats().ownership.slice(-2),["draw","resume"]);assert.equal(h.stats().guards.length,2);
+ h.doc.set(true);assert.equal(h.pending.size,0);assert.equal(h.stats().uiSuspended,true);h.doc.set(false);assert.equal(h.stats().uiSuspended,false);assert.equal(h.pending.size,1);h.tick(17);assert.deepEqual(h.stats().writes,["a","b"]);assert.equal(h.stats().loads,1);h.runtime.dispose();
+});
+await test("optional failed source write never mutates authoritative layout or resumes",async()=>{
+ const h=harness({viewFixture:true});await h.first();h.failUpload(2);h.setView(2);assert(h.runtime.invalidateView());await waitFor(()=>h.runtime.snapshot().status==="failed");assert.deepEqual(h.stats().layout,[1]);assert.deepEqual(h.stats().writes,["a","b"]);assert.equal(h.stats().ownership.filter(x=>x==="resume").length,0);assert.equal(h.runtime.handlePointer(evt("pointermove")),false);h.runtime.dispose();
+});
+await test("optional full draw guard failure blocks input rather than accepting new layout",async()=>{
+ const h=harness({viewFixture:true});await h.first();h.failGuard(true);h.setView(2);h.runtime.invalidateView();await waitFor(()=>h.runtime.snapshot().status==="failed");assert.deepEqual(h.stats().layout,[1,2]);assert.equal(h.stats().ownership.filter(x=>x==="resume").length,0);assert.equal(h.runtime.handlePointer(evt("pointermove")),false);h.runtime.dispose();
+});
+await test("optional context recovery waits for canceled preparation to drain",async()=>{
+ const h=harness({viewFixture:true});await h.first();h.deferPrepare(true);h.setView(2);h.runtime.invalidateView();await waitFor(()=>h.stats().preparations.length===1);h.lost();assert.equal(h.runtime.snapshot().status,"context-lost");assert.equal(h.stats().preparations[0].signal.aborted,true);assert(h.runtime.restoreContext({type:"webglcontextrestored",isTrusted:true}));await turn();assert.equal(h.stats().loads,1);h.stats().preparations[0].done();await waitFor(()=>h.runtime.snapshot().status==="first-frame");assert.equal(h.stats().loads,2);assert.deepEqual(h.stats().writes,[]);assert.equal(h.runtime.snapshot().viewAuthority.committed.unit,1);h.tick(17);assert.equal(h.runtime.snapshot().viewAuthority.committed.unit,2);assert.equal(h.stats().uiSuspended,false);h.runtime.dispose();
 });
 console.log(JSON.stringify({passes,sourceOnly:true,fullWorldRuntime:false,nativePhysicalBrowser:false,performanceMeasured:false}));

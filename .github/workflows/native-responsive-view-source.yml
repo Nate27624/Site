@@ -1,0 +1,20 @@
+name: Private native responsive view ownership source gate
+on:
+  push:
+    branches: [performance/native-responsive-view-authority-draft-jan1]
+permissions:
+  contents: read
+jobs:
+  source-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Parse optional source and run existing plus new mock runtime contracts
+        run: |
+          node --check labs/world/native-world-runtime.js
+          node --check labs/world/native-static-projected-plates.js
+          node tests/native-world-runtime.mjs
