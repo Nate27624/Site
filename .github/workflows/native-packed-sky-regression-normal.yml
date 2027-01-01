@@ -1,0 +1,108 @@
+name: Unpublished native G6 restored regression hardware candidate
+on:
+  push:
+    branches: [performance/g6-regression-normal-package-jan1]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 10
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
+          dpkg-query -W libwebp7 zlib1g python3
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact pinned normal-only private package
+        run: |
+          set -eu
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node --input-type=module --check < labs/world/native-packed-sky-regression-normal-entry.js
+          python3 -c "import ast,pathlib;ast.parse(pathlib.Path('tools/world_native_packed_sky_regression_normal.py').read_text())"
+          npm ci --ignore-scripts
+          python3 -u tools/stage_native_packed_sky_regression_normal.py . _normal-packed-stage
+          python3 -u tools/stage_native_packed_sky_regression_normal.py . _normal-packed-stage --verify-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-normal-packed-sky-package
+          path: _normal-packed-stage/
+          if-no-files-found: error
+  guard:
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-normal-packed-sky-package
+          path: _normal-packed-stage/
+      - name: Actual software HOLD and hostile flag rejection before art
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_packed_sky_regression_normal.py _normal-packed-stage/stage _normal-packed-guard
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-normal-packed-sky-rejected-host-evidence
+          path: _normal-packed-guard/
+          if-no-files-found: warn
+  additive:
+    needs: [package, guard]
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 12
+    steps:
+      - run: |
+          set -eu
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates curl python3 libwebp7
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: source
+      - uses: actions/checkout@v4
+        with:
+          ref: 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
+          path: frozen-public
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-normal-packed-sky-package
+          path: _normal-packed-stage/
+      - name: Exact prospective additive package, no deployment capability
+        shell: bash
+        run: |
+          set -euo pipefail
+          for path in source frozen-public; do git config --global --add safe.directory "$GITHUB_WORKSPACE/$path"; done
+          test "$(git -C source ls-remote origin refs/heads/main | cut -f1)" = a196220905a3ef50e2411236677afc623d960bd8
+          test "$(git -C source ls-remote origin refs/heads/pages/frozen-20270101-2142 | cut -f1)" = 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
+          for path in g6/ g6/index.html; do
+            code="$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "https://nate27624.github.io/Site/$path")"
+            test "$code" = 404
+          done
+          python3 source/tools/stage_native_packed_sky_regression_normal.py source _normal-packed-stage --verify-only
+          python3 source/tools/stage_g6_regression_additive_dryrun.py frozen-public source _normal-packed-stage _dry-public
+          for path in g6/ g6/index.html; do
+            code="$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "https://nate27624.github.io/Site/$path")"
+            test "$code" = 404
+          done
+          test "$(git -C source ls-remote origin refs/heads/main | cut -f1)" = a196220905a3ef50e2411236677afc623d960bd8
+          test "$(git -C source ls-remote origin refs/heads/pages/frozen-20270101-2142 | cut -f1)" = 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
