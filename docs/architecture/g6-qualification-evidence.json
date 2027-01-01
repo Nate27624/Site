@@ -128,10 +128,17 @@
       "commit": "6c825bb184af73181ae6e0fd62c3613f059185d8",
       "runs": [
         53167559135,
-        53205939765
+        53205939765,
+        53206408209,
+        53206789597
       ],
-      "correctness": "initial actual five queries per sampled frame; fault/pixel qualification pending after diagnostic-only receipt correction",
-      "decision": "hold"
+      "correctness": "14 actual states each on compact and desktop showed five counted getError calls per submitted frame (baseline six), including context recovery. Real injected GL invalid-operation witness recovered from the failed diagnostics shows unchanged accepted actor/portal counters and stopped runtime. Independent seven-phase strict raw GPU and browser compositor pixels byte-identical, exact staged publication accounting and pixel-store/park/reduced checks. Original formal broad failures retained.",
+      "decision": "hold opt-in; physical matched timing not qualified; do not alter frozen G6",
+      "pixelEvidence": {
+        "commit": "960f842753707c716fadae94494a50af7cea1437",
+        "artifact": 18427333861,
+        "sha256": "b21fe0109feeccc40d00a6d6d79549e0a0a715c4ffbc29594b75440fda68f587"
+      }
     }
   ],
   "remainingScope": [
