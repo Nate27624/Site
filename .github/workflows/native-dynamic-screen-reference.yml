@@ -1,0 +1,69 @@
+name: One private first-pose actual dynamic screen original reference
+on:
+  push:
+    branches: [audit/packed-yuv-sky-dynamic-screen-reference]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 10
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates curl python3 libwebp7
+          dpkg-query -W libwebp7 zlib1g python3
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18383620975/zip" -o prior-evidence.zip
+          node --input-type=module --check < labs/world/native-dynamic-screen-reference-entry.js
+          python3 -c "import ast,pathlib;ast.parse(pathlib.Path('tools/world_native_dynamic_screen_reference.py').read_text())"
+          npm ci --ignore-scripts
+          python3 -u tools/stage_native_dynamic_screen_reference.py . _dynamic-stage
+          python3 -u tools/stage_native_dynamic_screen_reference.py . _dynamic-stage --verify-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-dynamic-screen-stage
+          path: _dynamic-stage/
+          if-no-files-found: error
+  actual:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-dynamic-screen-stage
+          path: _dynamic-stage/
+      - name: One compact packed pose and separate original reference
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_dynamic_screen_reference.py --stage-package _dynamic-stage --out _dynamic-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-dynamic-screen-evidence
+          path: _dynamic-evidence/
+          if-no-files-found: warn
