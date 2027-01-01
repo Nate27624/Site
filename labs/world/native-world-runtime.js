@@ -139,9 +139,9 @@ export function createNativeWorldRuntime(options){
  function uiContext(){return context(clock(),explicitBarrier?(committedView??initialPendingView??lastView):lastView);}
  function invalidateReadyTicket(){readinessTicket=null;readinessEpoch++;}
  function ownerReadyTicket(){
-  invalidateReadyTicket();const epoch=readinessEpoch,token={epoch,used:false};readinessTicket=token;
+  invalidateReadyTicket();const epoch=readinessEpoch,token={epoch,used:false,armed:false};readinessTicket=token;
   return freeze({epoch,notifyReady(){
-   if(readinessTicket!==token||token.used||!viewDeferred||hidden()||disposed||!["ready","first-frame"].includes(status)){readinessRejected++;return false;}
+   if(readinessTicket!==token||token.used||!token.armed||!viewDeferred||hidden()||disposed||!["ready","first-frame"].includes(status)){readinessRejected++;return false;}
    token.used=true;readinessAccepted++;
    queueMicrotask(()=>{if(readinessTicket!==token||!viewDeferred||hidden()||disposed||!["ready","first-frame"].includes(status))return;requestDesiredView();});
    return true;
@@ -180,7 +180,7 @@ export function createNativeWorldRuntime(options){
    if(ui&&!viewUiSuspended){
     const ticket=ownerReadyTicket(),ready=ui.canSuspendView(uiContext(),next,ticket);
     require(ready==="ready"||ready==="defer","Invalid UI quiesce admission");
-    if(ready==="defer"){if(force||hidden()||!committedView){invalidateReadyTicket();throw Error("Owner cannot quiesce before forced lock");}viewDeferred=true;ui.park();return false;}
+    if(ready==="defer"){if(force||hidden()||!committedView){invalidateReadyTicket();throw Error("Owner cannot quiesce before forced lock");}viewDeferred=true;readinessTicket.armed=true;ui.park();return false;}
     invalidateReadyTicket();viewDeferred=false;require(lockedUiCall(()=>ui.quiesceView(uiContext(),next))===true,"Original UI owner quiesce rejected");
    }else{invalidateReadyTicket();viewDeferred=false;}
   }

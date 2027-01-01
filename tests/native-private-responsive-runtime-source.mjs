@@ -125,7 +125,7 @@ const rt=createNativeWorldRuntime({...assembly,doc,reduced:()=>false,registryFac
  uiFactory(a){uiArgs=a;mounts++;
   const lockKey=()=>a.context().view.authority.key;
   return {blocked:()=>false,state:()=>({owner:null,mailbox:{open:false,motionAt:null,openedAt:null},draftVersion}),hitMailbox:()=>null,activateMailbox:()=>false,needsFrame:()=>false,flush(){assert(!uiSuspended);},notePointer(){},resize(){assert.fail("unlocked geometry mutation");},afterSubmit(frame,{currentPointer}){if(uiSuspended)assert.equal(currentPointer,false);},park(){},
-   canSuspendView(ctx,next,ticket){const expected=lastAuthority??desired().key;assert.equal(ctx.view.authority.key,expected);assert.equal(lockKey(),expected);assert.equal(typeof ticket.notifyReady,"function");readinessTickets.push(ticket);events.push("can:"+expected);return deferOwner?"defer":"ready";},
+   canSuspendView(ctx,next,ticket){const expected=lastAuthority??desired().key;assert.equal(ctx.view.authority.key,expected);assert.equal(lockKey(),expected);assert.equal(typeof ticket.notifyReady,"function");assert.equal(ticket.notifyReady(),false,"readiness not armed until actual defer");readinessTickets.push(ticket);events.push("can:"+expected);return deferOwner?"defer":"ready";},
    quiesceView(ctx,next){const expected=lastAuthority??desired().key;assert.equal(ctx.view.authority.key,expected);events.push("quiesce:"+expected);return true;},
    suspendView(ctx){assert(!uiSuspended);uiSuspended=true;events.push("suspend:"+ctx.view.authority.key);return true;},
    resizeLocked(v,ctx){assert(uiSuspended);assert.equal(lockKey(),ctx.view.authority.key);if(lastAuthority)assert.equal(ctx.view.authority.key,lastAuthority);locks.push({old:ctx.view.authority.key,next:v.authority.key});return true;},
@@ -146,7 +146,7 @@ const ready=rt.start();await waitFor(()=>rt.snapshot().status==="first-frame");a
 // the same task. A direct unreceipted entry, cross-source replay, delayed or
 // out-of-order receipt and stale timestamp cannot enter the scene queue.
 assert.equal(uiArgs.inputIngress,rt.inputIngress);
-const direct=fresh("pointermove");assert.equal(rt.handlePointer(direct),false);
+const direct=fresh("pointermove");assert.equal(rt.handlePointer(direct),false);const future={...fresh("pointermove"),timeStamp:time+100};assert.equal(rt.inputIngress.receive(future,"scene"),null);
 const received=fresh("pointermove"),receipt=rt.inputIngress.receive(received,"scene");assert(receipt);assert.equal(rt.handlePointer(received,receipt),true);assert.equal(rt.handlePointer(received,receipt),false);
 const a=fresh("pointermove"),ar=rt.inputIngress.receive(a,"scene"),b=fresh("pointermove"),br=rt.inputIngress.receive(b,"scene");assert(rt.handlePointer(b,br));assert.equal(rt.handlePointer(a,ar),false);
 const delayed=fresh("pointermove"),dr=rt.inputIngress.receive(delayed,"scene");await Promise.resolve();assert.equal(rt.handlePointer(delayed,dr),false);
