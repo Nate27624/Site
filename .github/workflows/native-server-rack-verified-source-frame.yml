@@ -1,0 +1,47 @@
+name: Private rack verified source registry and canonical54 frame only
+on:
+  push:
+    branches: [performance/native-server-rack-verified-source-frame-jan1]
+    paths:
+      - '.github/workflows/native-server-rack-verified-source-frame.yml'
+      - 'labs/world/native-asset-registry.js'
+      - 'labs/world/native-server-rack-frame-source.js'
+      - 'tests/native-server-rack-frame-source.mjs'
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact parent and no default normal registry mutation
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 1edf152ae64d9ac0e0a5b9f7c767f4aa87400804
+          test "$(git rev-parse 'HEAD^^{tree}')" = 8f5c9bff566655fd3dff30a9a9cec7a54de4467b
+          test "$(git diff --name-only HEAD^ HEAD | sort)" = "$(printf '%s\n' .github/workflows/native-server-rack-verified-source-frame.yml labs/world/native-asset-registry.js labs/world/native-server-rack-frame-source.js tests/native-server-rack-frame-source.mjs | sort)"
+          node --input-type=module - <<'JS'
+          import {readFileSync} from "node:fs";
+          import {execFileSync} from "node:child_process";
+          import assert from "node:assert/strict";
+          const p="labs/world/native-asset-registry.js";
+          const prior=execFileSync("git",["show","HEAD^:"+p]);
+          const now=readFileSync(p);
+          assert(now.length>prior.length&&now.subarray(0,prior.length).equals(prior),"Normal source registry must be exact original prefix");
+          JS
+      - name: Actual verified source-only leases, original ordered-room compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tests/world-painter-slots.mjs
+          node tests/native-server-rack-source.mjs
+          node tests/native-server-rack-frame-source.mjs
+          echo 'No actual browser, decode, RAW sky borrow, GPU submission or publication.'

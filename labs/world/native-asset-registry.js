@@ -258,3 +258,110 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
  }
  return freeze({load:rawMode?options=>{const p=loadImpl(options);rawSkyLoad??=p;return p;}:loadImpl,auditFrozen,dispose,...(rawMode?{drainRawSky:()=>Promise.all([rawSkyLoad?.then(()=>{},()=>{}),rawSkyInspection?.then(()=>{},()=>{})]).then(()=>{})}:{})});
 }
+
+
+
+// Explicit source-only rack registry, deliberately DISJOINT from normal
+// eager/RAW/borrow modes above. It reuses canonical manifest/asset planning
+// and actual byte verification, but never decodes, uploads or issues a
+// normal runtime asset handle. No world render route consumes this token.
+const privateRackSourceLeases=new WeakMap();
+export const PRIVATE_RACK_SOURCE_MANIFEST_SHA="07e17f24a3dcfbe1772f59fbb937f0e6079c1adc51731506a24edd0ced50f5b5";
+const PRIVATE_RACK_FIXTURE="c75-kitchen-observatory-desk-mail-ui-assembly-projected-cat-projected-mug-combined-lounge-original-library-decorative-ambient-original-atlas-ordinary-world-pointer-static-tree-locator-monitor-raster-pilot-persistent-screen-held-typed-wii-source-held-native-pond-original-ambient";
+const privateRackRows=freeze({
+ "world.json":freeze({destination:"test/world.json",bytes:131934,sha256:"47f0def69892a18a932815cbc95a3f87143fb358b96663e7fad74ce8a80bb879",oldSHA256:"2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0"}),
+ "table-consolidated-2.webp":freeze({destination:"test/table-consolidated-2.webp",bytes:594260,sha256:"2249e092ca03b3de40c211508702c6f277846f5b69393fd2e7d59d6d130fa46c",oldSHA256:"7ce457cd2820383513842c34cdf34fd3faf6e18e0c05f60f4d81394563efd425",dimensions:freeze([1793,957])}),
+ "server-rack-hit.bin":freeze({destination:"test/server-rack-hit.bin",bytes:12573,sha256:"0ccc8b6fba771a7adb901e7aa16b816aaf575a51580c03861337674a8541f140",dimensions:freeze([99,127])})
+});
+export function consumePrivateRackSourceLease(token,consume){
+ const r=privateRackSourceLeases.get(token);
+ fail(r&&r.active()&&!r.claimed&&typeof consume==="function","Foreign/reused/revoked rack source-only lease");
+ r.claimed=true;
+ try{
+  r.gate();const value=consume(r.payload);
+  fail(value&&typeof value.then!=="function","Rack source lease consumer must be synchronous");
+  r.gate();return value;
+ }finally{r.dispose();}
+}
+const sameJSON=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const sourceBindings=table=>freeze(Object.fromEntries(Object.entries(table).map(([id,b])=>[id,freeze({...b,emit(frame,slot){
+ const row=frame.rooms[b.owner]?.slots?.[slot.key];fail(row,"Missing actual rack fixture room emission "+slot.key);return row;
+}})])));
+export function createPrivateRackVerifiedSourceRegistry({stageRoot,manifestURL,rackRoot,mailboxRoot,base=globalThis.location?.href,
+ fetchBytes=async(url,{signal})=>{const r=await fetch(url,{signal,credentials:"same-origin",cache:"force-cache",redirect:"error"});fail(r.ok,"Rack source asset HTTP "+r.status);return new Uint8Array(await r.arrayBuffer());},
+ hidden=()=>document.hidden,visibilityTarget=globalThis.document}={}){
+ const stage=rootURL(stageRoot,base),manifest=new URL(manifestURL,stage),rack=rootURL(rackRoot,stage),glyph=rootURL(mailboxRoot,stage);
+ fail(manifest.href===assetURL(stage,"frozen-art-manifest.json").href&&rack.origin===stage.origin&&glyph.origin===stage.origin&&new Set([stage.href,rack.href,glyph.href]).size===3,"Rack source-only same-origin exact roots required");
+ let begun=false,closed=false,controller=null,listener=null,token=null;
+ const privateBytes=new Set(),memo=new Map();let counts={verified:0,verifiedBytes:0,manifestHashes:0,decoded:0,uploads:0};
+ function gate(){fail(!closed&&!hidden()&&controller&&!controller.signal.aborted,"Rack source-only registry hidden/retired");}
+ function dispose(){
+  if(closed)return;closed=true;controller?.abort();controller=null;
+  if(listener)visibilityTarget?.removeEventListener("visibilitychange",listener);listener=null;
+  if(token)privateRackSourceLeases.delete(token);
+  for(const b of privateBytes)b.fill(0);privateBytes.clear();memo.clear();
+ }
+ async function get(url){gate();const input=await fetchBytes(url.href,{signal:controller.signal});gate();fail(input instanceof Uint8Array,"Rack asset reader must return bytes");const b=Uint8Array.from(input);privateBytes.add(b);return b;}
+ function discard(b){b.fill(0);privateBytes.delete(b);}
+ async function bytes(root,path,row,retain=false){
+  const u=assetURL(root,path),old=memo.get(u.href);
+  if(old){fail(old.sha256===row.sha256&&old.bytes===row.bytes&&(!retain||old.data),"Conflicting source-only asset alias");return old.data;}
+  const b=await get(u);gate();fail(b.length===row.bytes&&await sha(b)===row.sha256,"Wrong verified rack asset "+path);gate();
+  counts.verified++;counts.verifiedBytes+=b.length;memo.set(u.href,{sha256:row.sha256,bytes:b.length,data:retain?b:null});
+  if(!retain){discard(b);return null;}return b;
+ }
+ async function load(){
+  fail(!begun&&!closed,"Rack source-only registry is one-shot");begun=true;controller=new AbortController();
+  listener=()=>{if(hidden())dispose();};visibilityTarget?.addEventListener("visibilitychange",listener);
+  try{
+   gate();const originalManifestBytes=await get(manifest),m=await parseFrozenManifest(originalManifestBytes,gate);discard(originalManifestBytes);counts.manifestHashes++;
+   const manifestBytes=await get(assetURL(rack,"manifest.json"));gate();fail(await sha(manifestBytes)===PRIVATE_RACK_SOURCE_MANIFEST_SHA,"Unpinned exact rack supplemental manifest");gate();
+   const rm=decodeJSON(manifestBytes);discard(manifestBytes);counts.manifestHashes++;
+   fail(rm.schema==="native-optional-server-rack-source-precursor-v1"&&rm.sourceOnly&&rm.enabledByDefault===false&&rm.artifactInputs===false&&rm.normalRegistryIntegrated===false&&rm.originalManifestSHA256===C75_MANIFEST_SHA&&rm.assets.length===3,"Wrong private rack manifest scope");
+   const byName=new Map(rm.assets.map(r=>[r.name,r]));fail(byName.size===3,"Duplicate rack asset row");
+   for(const [name,pin] of Object.entries(privateRackRows)){const row=byName.get(name);fail(row&&Object.entries(pin).every(([k,v])=>sameJSON(row[k],v)),"Wrong exact private rack row "+name);}
+   const rows=new Map(m.files.map(r=>[r.destination,r]));
+   const baseMapRow=rows.get("test/world.json"),baseTableRow=rows.get("test/table-consolidated-2.webp");
+   fail(baseMapRow?.sha256===privateRackRows["world.json"].oldSHA256&&baseTableRow?.sha256===privateRackRows["table-consolidated-2.webp"].oldSHA256&&sameJSON(baseTableRow.dimensions,privateRackRows["table-consolidated-2.webp"].dimensions),"Wrong canonical replacement source/geometry");
+   const baseMapBytes=await bytes(stage,baseMapRow.destination,baseMapRow,true),baseMap=deepFreeze(decodeJSON(baseMapBytes));
+   const variantBytes=await bytes(rack,"world.json",privateRackRows["world.json"],true),map=deepFreeze(decodeJSON(variantBytes));
+   const {verifyRackMapPair}=await import("./native-server-rack-source.js");gate();const planWitness=verifyRackMapPair(baseMap,map);discard(baseMapBytes);discard(variantBytes);
+   // The exact actual current53 source owner registration. Only source
+   // planning, no entry/normal loader and no source room clock constructed here.
+   const {createMultiRegionAssembly}=await import("./native-multi-region.js"),{extendNativePondAssembly}=await import("./native-pond-assembly.js"),{extendNativeOriginalAmbientAssembly}=await import("./native-original-ambient.js");gate();
+   const opts={includeUi:true,includeProjectedCat:true,includeProjectedMug:true,includeCombinedProjectedLounge:true,includeLibrary:true,includeDecorativeAmbient:true,includeOriginalAtlas:true,includeOrdinaryWorldPointer:true,includeStaticTreeLocator:true,includeMonitorRaster:true,includePersistentScreens:true,includeTypedWii:true};
+   const make=x=>extendNativeOriginalAmbientAssembly(extendNativePondAssembly(createMultiRegionAssembly(x,opts),x),x);
+   const old=make(baseMap),assembly=make(map);
+   fail(assembly.fixture.id===PRIVATE_RACK_FIXTURE&&old.fixture.id===PRIVATE_RACK_FIXTURE&&old.fixture.slotKeys.length===53&&sameJSON(old.fixture.slotKeys,assembly.fixture.slotKeys)&&sameJSON(old.fixture.inputKeys,assembly.fixture.inputKeys)&&assembly.fixture.excludedSlotKeys.includes("effect:server-rack")&&assembly.maxCommands===old.maxCommands,"Wrong rack source-only base53 fixture");
+   const effects=sourceBindings(assembly.effects),hooks=sourceBindings(assembly.hooks);
+   const plan=planNativeAssets(m,{fixture:old.fixture,effects,hooks,capabilities:assembly.capabilities});
+   const glyphBytes=await get(assetURL(glyph,"manifest.json")),gm=await parseMailGlyphManifest(glyphBytes,gate);discard(glyphBytes);counts.manifestHashes++;
+   const sizes={},data={worldMap:map,mailGlyphManifest:gm.glyphs};
+   for(const key of plan.inputKeys){
+    gate();const a=NATIVE_ASSET_ALIASES[key];
+    if(key==="worldMap"||key==="mailGlyphManifest")continue;
+    let root=a.supplemental?glyph:stage,row=a.supplemental?{...gm.glyphs[key],dimensions:gm.glyphs[key].size,destination:a.path}:rows.get(a.path),path=a.path;
+    if(key==="table-consolidated-2"){root=rack;row=privateRackRows["table-consolidated-2.webp"];path="table-consolidated-2.webp";}
+    fail(row,"Missing exact source row "+key);
+    const b=await bytes(root,path,row,a.kind!=="texture");gate();
+    if(a.kind==="texture"){fail(row.dimensions?.length===2&&row.dimensions.every(n=>Number.isSafeInteger(n)&&n>0),"Missing source texture dimensions");sizes[key]=freeze([...row.dimensions]);}
+    else if(a.kind==="bytes")data[key]=b;
+    else if(a.kind==="json"){data[key]=deepFreeze(decodeJSON(b));discard(b);}
+    else fail(false,"Invalid rack source-only asset kind");
+   }
+   const rackMask=await bytes(rack,"server-rack-hit.bin",privateRackRows["server-rack-hit.bin"],true);gate();
+   fail(rackMask.length===99*127&&rackMask.every(n=>n===0||n===1)&&rackMask.reduce((n,v)=>n+v,0)===7605,"Wrong exact verified rack hit data");
+   fail(Object.keys(sizes).length===55&&Object.keys(sizes).every(k=>NATIVE_ASSET_ALIASES[k].kind==="texture"),"Wrong logical original texture inventory");
+   const {planDenseImmutableTexturePages}=await import("./gpu-dense-immutable-atlas.js");gate();
+   const atlas=planDenseImmutableTexturePages(sizes,{includeBlossom:true,includeMonitor:true});
+   fail(atlas.pages.length===2&&atlas.pixels===17777160,"Exact existing dense atlas nominal capacity drift");
+   function lookup(k,kind){gate();fail(plan.inputKeys.includes(k)&&NATIVE_ASSET_ALIASES[k].kind===kind&&own(data,k),"Undeclared source-only input "+k);return data[k];}
+   const assetView=freeze({sourceOnly:true,textureSizes:freeze(sizes),json:k=>lookup(k,"json"),bytes:k=>lookup(k,"bytes"),glyphManifest:k=>lookup(k,"glyph-manifest")});
+   // This record is NOT a private RAW/plate borrow, and has no upload or
+   // runtime-ready methods. Claim is synchronous, source-only, and retires.
+   token=freeze({});const payload=freeze({map,assembly,effects,hooks,assets:assetView,rackMask,planWitness,sourceScope:freeze({sourceOnly:true,logicalTextureCount:55,nominalAtlasPages:atlas.pages.length,nominalAtlasPixels:atlas.pixels,newTexturePages:0,cpuMaskBytes:rackMask.length,verified:counts.verified,verifiedBytes:counts.verifiedBytes,manifestHashes:counts.manifestHashes,decoded:0,uploads:0,rawPackedSkyQualification:false}),assertActive:gate});
+   privateRackSourceLeases.set(token,{claimed:false,payload,active:()=>!closed,gate,dispose});return token;
+  }catch(e){dispose();throw e;}
+ }
+ return freeze({load,dispose,snapshot:()=>freeze({sourceOnly:true,closed,...counts,leaseActive:!!(token&&privateRackSourceLeases.has(token)),retainedByteArrays:privateBytes.size})});
+}
