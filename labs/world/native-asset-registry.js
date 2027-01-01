@@ -1,6 +1,9 @@
 import {C75_MANIFEST_SHA,MAIL_GLYPH_MANIFEST_SHA,NATIVE_ASSET_ALIASES,PROVIDER_ASSETS,MAIL_GLYPH_KEYS,NATIVE_PLATES} from "./native-asset-contract.js";
-import {PUPPY_SOURCE_CAP,PUPPY_SOURCE_SHA,PUPPY_ALPHA_SHA,isPuppyLeaseAuthority} from "./native-puppy-lease.js";
+import {PUPPY_SOURCE_CAP,PUPPY_SOURCE_SHA,PUPPY_ALPHA_SHA} from "./native-puppy-lease.js";
+import {drawNativePuppy} from './native-small-motion.js';
 const freeze=Object.freeze;
+const puppyConsumers=new WeakSet();
+export const isVerifiedPuppyConsumer=value=>puppyConsumers.has(value);
 const own=(o,k)=>Object.hasOwn(o,k);
 const fail=(ok,why)=>{if(!ok)throw Error(why);};
 const hex=/^[a-f0-9]{64}$/;
@@ -151,10 +154,15 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
    fail(!retainPuppy||!streaming&&plan.inputKeys.includes("puppy")&&plan.inputKeys.includes("puppyAlpha")&&rows.get(NATIVE_ASSET_ALIASES.puppy.path)?.sha256===PUPPY_SOURCE_SHA&&rows.get(NATIVE_ASSET_ALIASES.puppyAlpha.path)?.sha256===PUPPY_ALPHA_SHA,"Puppy raster requires exact nonstream verified source + alpha");
    function retainExact(key){gate();fail(uploading&&!retained.has(key),"Invalid native bitmap ownership");const im=images[key];const byImage=[...decoded].filter(([,v])=>v===im);fail(im&&byImage.length===1&&Object.values(images).filter(v=>v===im).length===1,"Nonunique native bitmap");decoded.delete(byImage[0][0]);retained.set(key,im);return im;}
    function retainTexture(key){gate();fail(uploading&&retainMonitor&&key==="deskMonitors"&&!retained.has(key),"Invalid monitor bitmap ownership");const im=images[key];const byImage=[...decoded].filter(([,v])=>v===im);fail(im&&byImage.length===1&&Object.values(images).filter(v=>v===im).length===1,"Nonunique monitor bitmap");decoded.delete(byImage[0][0]);retained.set(key,im);return im;}
-   function retainPuppySource(authority,generation){
-    gate();fail(retainPuppy&&isPuppyLeaseAuthority(authority),"Invalid puppy lease authority");
-    const im=retainExact("puppy"),lease=authority.issue({generation,bitmap:im,sourceSha256:PUPPY_SOURCE_SHA,alphaSha256:PUPPY_ALPHA_SHA});
-    puppyRevoke.push(()=>authority.revoke(lease));return lease;
+   function retainPuppySource(generation){
+    gate();fail(retainPuppy&&Number.isSafeInteger(generation)&&generation>0,"Invalid puppy lease generation");
+    const im=retainExact("puppy");let live=true,subscriber=null;
+    // Created exclusively inside the registry after verified decode and unique retention.
+    const consumer=freeze({generation,live:()=>live&&!closed,paint(g,p){gate();fail(live,"Revoked puppy lease");drawNativePuppy(g,im,p);},
+     subscribe(cb){fail(live&&typeof cb==="function"&&!subscriber,"Invalid puppy subscription");subscriber=cb;return ()=>{if(subscriber===cb)subscriber=null;};}});
+    puppyConsumers.add(consumer);
+    puppyRevoke.push(()=>{live=false;const cb=subscriber;subscriber=null;cb?.();});
+    return consumer;
    }
    function upload(factory){
     try{

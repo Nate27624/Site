@@ -162,7 +162,7 @@ export function createPuppyMotion(box,image,sourceBounds,{factory=makeSurface,so
   throw Error("Invalid native puppy source bounds");
  let at=-100,serial=0,pose=puppyPose(0),prior=null,key="",damage=null,lastPhase=null,lastAge=null;
  // Private registry-backed source access is opt-in; the original image path stays unchanged.
- const painter=scratchPainter(PUPPY_RASTER,(g,p)=>drawNativePuppy(g,sourceAccess?image():image,p),factory,{cpuAlpha:true});
+ const painter=scratchPainter(PUPPY_RASTER,(g,p)=>sourceAccess?image(g,p):drawNativePuppy(g,image,p),factory,{cpuAlpha:true});
  function update(time,still){
   if(still)at=-100;
   const age=still?100:time-at,live=!still&&age<PUPPY_RETURN;

@@ -1,0 +1,7 @@
+# Puppy source correction (HOLD)
+
+Isolated source contract only. Registry-issued consumer identity is private to the verified registry; no exported producer, hash-claim issue API, bitmap borrow, or mutable scratch return. Mock decoder is a trusted fixture seam, not real image raster evidence. Color copies are temporary CPU-source test snapshots, not final GPU uploader instructions; actual shared transaction, byte budget and exact dirty row verification remain held. Source alpha sampling is synchronous at current plan, not an escaped sampler.
+
+Structural avatar sealing removed intentionally. All lab depth admissions are false pending real final shared player/compiler witness, actual exact atlas ownership validation (55 existing padded positions, immutable56 + separate mutable slot, 39+1 R8), original literal fillDepthImage accumulation and actual row-validated GPU transaction. Original literal painter operations need an independent original-reference oracle; mock log comparison is current original motion painter vs registry-backed motion, not actual raster parity.
+
+Trusted normalized event source flags are explicit fixture contract, not actual runtime ingress. Actual runtime accepted-token bridge, independent monitor click, queue/coalesce/overflow/cancel/context lifecycle integration and trusted same-pointer browser validation remain held. No route/backend/default/public changes.
