@@ -10,4 +10,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node tests/native-frog-source.mjs
+      - run: |
+          node tests/native-frog-source.mjs
+          node tests/native-frog-runtime-source.mjs
+          node tests/native-world-runtime.mjs

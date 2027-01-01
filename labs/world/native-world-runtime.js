@@ -1,3 +1,6 @@
+import {compileScopedNativeScene} from "./native-scene-order.js";
+import {FROG_SOURCE_CAP,FROG_SOURCE_SLOTS} from "./native-frog-source.js";
+import {consumeNativeFrogRoomFrame,parkNativeFrogRoom,resumeNativeFrogRoom} from "./native-pond-assembly.js";
 import {compileNativeScene,createNativeScenePlan,nativeSceneRequirements} from "./native-scene-order.js";
 import {createNativeFrameScheduler,createNativeProfiler} from "./native-frame-lifecycle.js";
 import {NATIVE_ASSET_ALIASES,PROVIDER_ASSETS} from "./native-asset-contract.js";
@@ -85,7 +88,9 @@ export function createNativeWorldRuntime(options){
  const {fixture:rawFixture=null,owners:rawOwners,effects:rawEffects,hooks:rawHooks,routes:rawRoutes,pointerOwner,registryFactory,backendFactory,readView,projectPointer,
   doc=globalThis.document,request=fn=>requestAnimationFrame(fn),cancel=id=>cancelAnimationFrame(id),
   now=()=>performance.now(),wallNow=()=>Date.now(),reduced=()=>false,isInputBlocked,uiFactory=null,stepMs=1000/60,maxDelta=50,
-  profile=false,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false}=options;
+  profile=false,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,frogSourceComposeOnly=false}=options;
+ require(typeof frogSourceComposeOnly==="boolean"&&assembly.capabilities.includes(FROG_SOURCE_CAP)===frogSourceComposeOnly,"HOLD frog is source compose only");
+ if(frogSourceComposeOnly)require(rawFixture?.compile===compileScopedNativeScene&&rawFixture.slotKeys.length===56&&FROG_SOURCE_SLOTS.every(k=>rawFixture.slotKeys.includes(k)),"HOLD exact combined56 frog source fixture");
  const fixture=rawFixture?freeze({...rawFixture,inputKeys:freeze([...rawFixture.inputKeys]),slotKeys:freeze([...rawFixture.slotKeys]),effects:freeze([...(rawFixture.effects??[])]),hooks:freeze([...(rawFixture.hooks??[])]),routes:freeze([...(rawFixture.routes??[])])}):null;
  const copyDecl=table=>freeze(Object.fromEntries(Object.entries(table).map(([id,b])=>[id,freeze({...b,requires:freeze([...b.requires]),assetKeys:freeze([...b.assetKeys])})])));
  const effectDecl=copyDecl(rawEffects),hookDecl=copyDecl(rawHooks),factories=freeze(Object.fromEntries(Object.entries(rawOwners).map(([id,b])=>[id,freeze({create:b.create})]))),routes=freeze(Object.fromEntries(Object.entries(rawRoutes).map(([id,b])=>[id,freeze({...b,assetKeys:freeze([...b.assetKeys])})])));
@@ -102,6 +107,11 @@ export function createNativeWorldRuntime(options){
  const inputWitness=e=>freeze({serial:e.diagnosticSerial,type:e.type,pointerId:e.pointerId,pointerType:e.pointerType,noRelatedTarget:e.noRelatedTarget});
  const commands=[],trace=[];
  let ui=null,lastView=null,uiDirty=false;
+ let frogProof=null,frogVisibility=0;
+ function revokeFrog(){frogProof=null;}
+ function parkFrog(){if(frogSourceComposeOnly){revokeFrog();frogVisibility++;parkNativeFrogRoom(roomInstances.pond);}}
+ function resumeFrog(){if(frogSourceComposeOnly&&frame)resumeNativeFrogRoom(roomInstances.pond,{revision:frame.revision,t:frame.t,reduced:frame.reduced});}
+ function consumeFrogSource(){const row=frogProof;revokeFrog();return row&&status==="ready"&&!disposed&&!hidden()&&!uiDirty&&!viewDirty&&!queue.length&&row.frame===frame&&row.view===lastView&&row.generation===backendGeneration&&row.visibility===frogVisibility?row:null;}
  let readyResolve,readyReject;const ready=new Promise((r,j)=>{readyResolve=r;readyReject=j;});
  // Suppress unhandled rejection for a caller that only observes status.
  ready.catch(()=>{});
@@ -110,7 +120,7 @@ export function createNativeWorldRuntime(options){
  function context(c,view){return freeze({clock:c,view,frame,worldMap:map,...(ui?{ui:freeze({state:plainFrozen(ui.state()),hitMailbox:ui.hitMailbox,activateMailbox:ui.activateMailbox})}:{})});}
  function blocked(ctx){return !!ui?.blocked()||!!isInputBlocked?.(frame,ctx);}
  function clearGesture(){candidate=monitorCandidate=null;queue=[];queuedGesture=false;}
- function uiChanged(){clearGesture();uiDirty=true;scheduler.wake();}
+ function uiChanged(){if(frogSourceComposeOnly)revokeFrog();clearGesture();uiDirty=true;scheduler.wake();}
  function capture(c,view){
   const ctx=context(c,view),rooms=Object.create(null);
   for(const [id,room] of Object.entries(roomInstances)){
@@ -201,7 +211,7 @@ export function createNativeWorldRuntime(options){
   }
  }
  function advance(){
-  gate();revision++;const c=clock(),view=currentView(),events=queue;queue=[];viewDirty=false;
+  if(frogSourceComposeOnly)revokeFrog();gate();revision++;const c=clock(),view=currentView(),events=queue;queue=[];viewDirty=false;
   if(debugInputQueue&&events.length){const drained=[];for(const e of events){gate();const before=hitActions,monitorBefore=independentMonitorActions;processInput(e,c,view);drained.push(freeze({...inputWitness(e),hitActionsBefore:before,hitActionsAfter:hitActions,...(independentMonitorClick?{monitorActionsBefore:monitorBefore,monitorActionsAfter:independentMonitorActions}:{})}));}lastDrained=freeze(drained);lastDrainedRevision=revision;}
   else for(const e of events){gate();processInput(e,c,view);}
   const ctx=context(c,view);
@@ -209,21 +219,30 @@ export function createNativeWorldRuntime(options){
   updateCount++;capture(c,view);
  }
  function draw(){
-  gate();require(frame,"Missing immutable frame");
+  if(frogSourceComposeOnly)revokeFrog();gate();require(frame,"Missing immutable frame");
   // Modal actions arrive synchronously from original DOM; don't submit a stale
   // frame after an owner transition, wait for the next fixed-state capture.
   if(uiDirty)return false;
   const view=currentView();
   const out=compiled.compose(frame,view,{commands,trace:debugTrace?trace:null});
   require(out&&Array.isArray(out.commands)&&out.commands.length<=assembly.maxCommands,"Invalid native compositor output");
-  gate();require(backend.draw(out.commands,view.projection,view.rects)===true,"Native GPU submission rejected");
+  gate();if(frogSourceComposeOnly){
+   const pond=frame.rooms.pond,rows=FROG_SOURCE_SLOTS.map(k=>pond.slots[k].commands),a=pond.state.animals.frog;
+   require(consumeNativeFrogRoomFrame(roomInstances.pond,pond),"HOLD stale/foreign frog frame");
+   require(rows[0].length===1&&rows[0][0].key===(a.state==="perched"?"frogPerched":"frogRock")&&rows[1].length<=40&&rows[2].length<=40&&(!rows[1].length||!rows[2].length),"HOLD original frog painter scope");
+   for(const xs of rows){if(!xs.length)continue;const at=out.commands.indexOf(xs[0]);require(at>=0&&xs.every((x,i)=>out.commands[at+i]===x),"HOLD compiled frog order");}
+   const ordered=compiled.plan.filter(x=>FROG_SOURCE_SLOTS.includes(x.key));require(ordered.map(s=>s.key).join(",")==="effect:frog-splash,effect:frog,effect:frog-flight","HOLD original frog band order");
+   frogProof=freeze({frame,view,commands:plainFrozen(out.commands.slice()),generation:backendGeneration,visibility:frogVisibility,sourceOnly:true});
+   if(status==="first-frame"){status="ready";readyResolve(api);}return false;
+  }
+  require(backend.draw(out.commands,view.projection,view.rects)===true,"Native GPU submission rejected");
   submitted++;ui?.afterSubmit(frame,{currentPointer:queue.length===0&&!uiDirty});profiler?.submitted();if(status==="first-frame"){status="ready";readyResolve(api);}return true;
  }
  function canAdvance(){try{return (status==="ready"||status==="first-frame")&&!hidden()&&(queue.length>0||viewDirty||uiDirty||Object.values(roomInstances).some(r=>r.wantsFrame(frame)));}catch(e){fail(e);return false;}}
  const scheduler=createNativeFrameScheduler({hidden,request,cancel,advance,draw,canAdvance,service:ms=>{if(["ready","first-frame"].includes(status))ui?.flush(ms);},hasWork:()=>["ready","first-frame"].includes(status)&&!!ui?.needsFrame(),now,stepMs,maxDelta,profile:profile?sample=>profiler?.record(sample):null,onError:fail});
  function releaseAssets(){targetsParked=false;backendGeneration++;try{registry?.dispose?.();}catch{}registry=null;assets=null;backend=null;}
  function clearRuntime(){
-  candidate=monitorCandidate=null;queue=[];queuedGesture=false;viewDirty=false;uiDirty=false;scheduler.park();
+  if(frogSourceComposeOnly)revokeFrog();candidate=monitorCandidate=null;queue=[];queuedGesture=false;viewDirty=false;uiDirty=false;scheduler.park();
   try{ui?.dispose();}catch{}ui=null;lastView=null;
   for(const room of Object.values(roomInstances)){try{room?.dispose?.();}catch{}}
   releaseAssets();compiled=null;frame=null;map=null;roomInstances={};slotOwners=new Map();
@@ -253,7 +272,7 @@ export function createNativeWorldRuntime(options){
  }
  function contextLost(token){
   if(disposed||token!==backendGeneration||!["ready","first-frame"].includes(status))return;
-  status="context-lost";candidate=monitorCandidate=null;queue=[];queuedGesture=false;scheduler.park();ui?.park();if(persistentScreenRaster)roomInstances["lounge-media"]?.park();releaseAssets();
+  status="context-lost";parkFrog();candidate=monitorCandidate=null;queue=[];queuedGesture=false;scheduler.park();ui?.park();if(persistentScreenRaster)roomInstances["lounge-media"]?.park();releaseAssets();
  }
  // An actual trusted context-restored event authorizes fresh verification/upload.
  // Ordinary visibility changes never use this path or recreate room owners.
@@ -270,7 +289,7 @@ export function createNativeWorldRuntime(options){
    require(assets.plan.fullWorld===assembly.fullWorld&&JSON.stringify(assets.textureSizes)===texturePin,"Recovered asset scope or sizes changed");
    // Fresh loader rechecks pinned map and texture bytes. Keep authored room
    // instances and the detached last frame unchanged; never rerun initialize.
-   assets.json("worldMap");const opening=openBackend();if(opening)await opening;require(epoch===bootEpoch,"Visibility invalidated native recovery upload");gate();refreshPersistentScreens();status="first-frame";scheduler.dirty();
+   assets.json("worldMap");const opening=openBackend();if(opening)await opening;require(epoch===bootEpoch,"Visibility invalidated native recovery upload");gate();refreshPersistentScreens();resumeFrog();status="first-frame";scheduler.dirty();
   }catch(error){
    if(disposed)return;
    if(epoch!==bootEpoch||hidden()){releaseAssets();status="waiting-recovery";}else fail(error);
@@ -325,7 +344,7 @@ export function createNativeWorldRuntime(options){
  function visibility(){
   profiler?.visibility(hidden());if(disposed||!started)return;
   if(hidden()){
-   queue=[];candidate=monitorCandidate=null;queuedGesture=false;scheduler.park();ui?.park();
+   parkFrog();queue=[];candidate=monitorCandidate=null;queuedGesture=false;scheduler.park();ui?.park();
    if(status==="booting"||status==="recovering"){bootEpoch++;registry?.dispose?.();}
    else if((status==="ready"||status==="first-frame")&&!targetsParked){
     // Delete only transient actor targets. Keep immutable source texture
@@ -335,7 +354,7 @@ export function createNativeWorldRuntime(options){
    return;
   }
   targetsParked=false;
-  if(status==="ready"||status==="first-frame"){try{refreshPersistentScreens();scheduler.dirty();}catch(error){fail(error);}return;}
+  if(status==="ready"||status==="first-frame"){try{refreshPersistentScreens();resumeFrog();scheduler.dirty();}catch(error){fail(error);}return;}
   if(status==="waiting-visible"||status==="booting")void boot();else if(status==="waiting-recovery")void recover();
  }
  function start(){
@@ -359,14 +378,14 @@ export function createNativeWorldRuntime(options){
   if(!cancelLike&&(!Number.isFinite(e.clientX)||!Number.isFinite(e.clientY))){rejectedInput++;return false;}
   const receivedAt=now(),inputTime=Number.isFinite(e.timeStamp)?e.timeStamp:receivedAt;
   const item=freeze({type,pointerId,clientX:e.clientX??0,clientY:e.clientY??0,pointerType:e.pointerType??"mouse",button:Number.isInteger(e.button)?e.button:null,buttons:Number.isInteger(e.buttons)?e.buttons:null,noRelatedTarget:e.relatedTarget===null,inputTime,receivedAt,...(debugInputQueue?{diagnosticSerial:++diagnosticSerial}:{}),...(ui?{timeStamp:Number.isFinite(e.timeStamp)?e.timeStamp:null}:{})});
-  ui?.notePointer(item);
+  if(frogSourceComposeOnly)revokeFrog();ui?.notePointer(item);
   if(type==="pointermove"&&!queuedGesture&&!candidate&&!monitorCandidate&&queue.at(-1)?.type==="pointermove"&&queue.at(-1).pointerId===pointerId)queue[queue.length-1]=item;
   else{if(queue.length>=maxQueuedInputs){candidate=monitorCandidate=null;queue=[];queuedGesture=false;rejectedInput++;return false;}queue.push(item);}
   if(type==="pointerdown")queuedGesture=true;else if(type==="click"||cancelLike)queuedGesture=false;
   scheduler.wake();return true;
  }
- function invalidateView(){if(status!=="ready"||hidden())return false;ui?.park();viewDirty=true;scheduler.wake();return true;}
+ function invalidateView(){if(status!=="ready"||hidden())return false;if(frogSourceComposeOnly)revokeFrog();ui?.park();viewDirty=true;scheduler.wake();return true;}
  function dispose(){if(disposed)return;disposed=true;bootEpoch++;status="disposed";doc.removeEventListener("visibilitychange",visibility);clearRuntime();readyReject(Error("Native runtime disposed"));}
- const api=freeze({start,handlePointer,observeInput:(category,event)=>profiler?.recordInput(category,event)??false,invalidateView,restoreContext,dispose,snapshot:()=>freeze({status,failure,mode:assembly.mode,fullWorld:assembly.fullWorld,releaseQualified:false,revision,updateCount,submitted,hitActions,...(independentMonitorClick?{independentMonitorActions}:{}),rejectedInput,bootCount,recoveryCount,queuedInput:queue.length,...(debugInputQueue?{inputQueueWitness:freeze({validatedSerial:diagnosticSerial,pending:freeze(queue.map(inputWitness)),lastDrained,lastDrainedRevision})}:{}),scheduler:scheduler.snapshot(),profiler:profiler?.snapshot()??null,...(profiler||debugTrace?{assetRegistry:assets?.snapshot?.()??null}:{}),trace:debugTrace?trace.map(r=>({...r})):null})});
+ const api=freeze({start,handlePointer,...(frogSourceComposeOnly?{consumeFrogSource}:{}),observeInput:(category,event)=>profiler?.recordInput(category,event)??false,invalidateView,restoreContext,dispose,snapshot:()=>freeze({status,failure,mode:assembly.mode,fullWorld:assembly.fullWorld,releaseQualified:false,revision,updateCount,submitted,hitActions,...(independentMonitorClick?{independentMonitorActions}:{}),rejectedInput,bootCount,recoveryCount,queuedInput:queue.length,...(debugInputQueue?{inputQueueWitness:freeze({validatedSerial:diagnosticSerial,pending:freeze(queue.map(inputWitness)),lastDrained,lastDrainedRevision})}:{}),scheduler:scheduler.snapshot(),profiler:profiler?.snapshot()??null,...(profiler||debugTrace?{assetRegistry:assets?.snapshot?.()??null}:{}),trace:debugTrace?trace.map(r=>({...r})):null})});
  return api;
 }

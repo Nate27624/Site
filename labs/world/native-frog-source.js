@@ -9,6 +9,8 @@ import {validateScopedCommands} from "./gpu-scoped-command-pass.js";
 const F=Object.freeze,need=(x,m)=>{if(!x)throw Error("HOLD frog source: "+m);};
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),finite=a=>Array.isArray(a)&&a.every(Number.isFinite);
 export const FROG_BOX=F([349,526,110,85]);
+export const FROG_SOURCE_CAP='native-frog-source-compose-only';
+export const FROG_SOURCE_SLOTS=F(['effect:frog','effect:frog-flight','effect:frog-splash']);
 const point=(m,[x,y])=>[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]];
 const outlineEdges=p=>p.map((v,i)=>({kind:"line",from:v,to:p[(i+1)%p.length]}));
 function bounds(p){const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);const l=Math.min(...xs),t=Math.min(...ys);return [l,t,Math.max(...xs)-l,Math.max(...ys)-t];}
@@ -58,7 +60,7 @@ export function compileFrogFlightSource(phase,box=FROG_BOX){
   if(c.kind==="native-vector-path")commands.push(...polygon(c));
   else {need(c.kind==="shape"&&["rect","ellipse"].includes(c.shape)&&finite(c.quad)&&finite(c.matrix),"unsupported frog source primitive");commands.push(c);}
  }
- commands.push({kind:"clip-pop"});validateScopedCommands(commands);return deep({original,commands});
+ commands.push({kind:"clip-pop"});need(commands.length<=40&&commands.filter(c=>c.kind==='clip-push'&&c.scope.paths).length<=7,'frog command/path cap');validateScopedCommands(commands,{maxDepth:2});return deep({original,commands});
 }
 // Diagnostic source projection of the already updated original pond actor.
 // No exported owner authority; the production room still holds these slots.
