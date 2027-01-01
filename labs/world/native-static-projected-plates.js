@@ -3,7 +3,7 @@
 import {NATIVE_PLATES,NATIVE_ASSET_ALIASES,C75_MANIFEST_SHA} from "./native-asset-contract.js";
 import {createViewportPlateCache,viewportPlateBounds} from "./viewport-plate-cache.js";
 import {plateSubrects} from "./plate-subrect.js";
-const F=Object.freeze;
+const F=Object.freeze,verifiedGenerations=new WeakMap();
 const require=(ok,why)=>{if(!ok)throw Error("Projected plate HOLD: "+why);};
 const eq=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>Object.is(x,b[i]));
 export const PROJECTED_STATIC_LIMITS=F({maxProjectedPixels:1800000,maxParts:32,maxScratchPixels:650000,maxFullSourcePixels:6902860,maxAtlasPixels:20000000,minSourcePerDevice:2});
@@ -126,8 +126,8 @@ export async function createVerifiedPlateAcquirer({manifestBytes,fetchBytes,deco
 // closed here; owned reacquisition is always disposed, including cancellation.
 export async function prepareStaticPlateGeneration(plan,{acquire,borrow=undefined,cacheFactory=()=>createViewportPlateCache({enabled:true,maxPixels:PROJECTED_STATIC_LIMITS.maxProjectedPixels}),gate=()=>{},signal}={}){
  require(typeof acquire==="function"||borrow,"missing exact source ownership");
- let closed=false,cache=plan.mode==="projected"?cacheFactory():null,held=[],writes=[];
- const dispose=()=>{if(closed)return;closed=true;cache?.reset();for(const im of held)im.close?.();held=[];writes=[];};
+ let closed=false,cache=plan.mode==="projected"?cacheFactory():null,held=[],writes=[],stage=null;
+ const dispose=()=>{if(closed)return;closed=true;if(stage)verifiedGenerations.delete(stage);try{cache?.reset();}finally{for(const im of held)im.close?.();held=[];writes=[];cache=null;}};
  try{
   for(const row of plan.rows){
    gate();require(!signal?.aborted,"generation canceled");
@@ -140,17 +140,27 @@ export async function prepareStaticPlateGeneration(plan,{acquire,borrow=undefine
   }
   gate();require(!signal?.aborted,"canceled complete generation");
   require(writes.length===(plan.mode==="projected"?plan.partCount:9)&&(!cache||cache.snapshot().pixels===plan.projectedPixels),"exact prepared generation inventory");
-  return F({plan,writes:F([...writes]),dispose});
+  stage=F({plan,writes:F([...writes]),dispose});verifiedGenerations.set(stage,plan);validatePreparedStaticPlateGeneration(stage,plan);return stage;
  }catch(e){dispose();throw e;}
 }
+// Actual generation writer admission. Every row must be the exact prepared
+// original-slot owner and order. A shape alone cannot borrow image authority.
+export function validatePreparedStaticPlateGeneration(stage,plan){
+ require(verifiedGenerations.get(stage)===plan&&stage.plan===plan,"foreign or disposed prepared generation");
+ const expected=plan.rows.flatMap(r=>plan.mode==="projected"?r.parts.map(p=>({id:r.id,page:r.loc.page,rect:p.upload})): [{id:r.id,page:r.loc.page,rect:[r.loc.x,r.loc.y,r.loc.width,r.loc.height]}]);
+ require(stage.writes.length===expected.length&&stage.writes.every((w,i)=>w.id===expected[i].id&&w.page===expected[i].page&&eq(w.rect,expected[i].rect)&&eq(sizeOf(w.image),w.rect.slice(2))),"prepared generation exact physical row mismatch");
+ return true;
+}
+
 // External runtime adapter contract: suspend synchronously freezes scheduler,
 // UI gestures and view authority; commitLayoutAndPresent must apply layout,
 // hit-map, immutable texture mode and one new authoritative composition in
 // one synchronous turn. It must not call user input while suspended. Any
 // partial upload failure invalidates the old source frame and fails closed.
-export function createStaticPlateViewTransaction({planFor,prepare,upload,guard,commitLayoutAndPresent,suspend,resume,failClosed,hidden=()=>false}){
- require([planFor,prepare,upload,guard,commitLayoutAndPresent,suspend,resume,failClosed,hidden].every(x=>typeof x==="function"),"missing transaction port");
- let committed=null,pending=null,epoch=0,closed=false,paused=false,invalid=false,commits=0,writes=0,attemptedWrites=0,canceled=0,failed=0,tail=Promise.resolve();
+export function createStaticPlateViewTransaction({planFor,prepare,upload,guard,commitLayoutAndPresent,suspend,resume,failClosed,hidden=()=>false,initialPlan=null,isCurrent=()=>true,onStale=()=>{},validateStage=()=>true}){
+ require([planFor,prepare,upload,guard,commitLayoutAndPresent,suspend,resume,failClosed,hidden,isCurrent,onStale,validateStage].every(x=>typeof x==="function"),"missing transaction port");
+ require(initialPlan===null||typeof initialPlan.viewKey==="string"&&["linear","projected"].includes(initialPlan.mode),"invalid seeded committed source generation");
+ let committed=initialPlan,pending=null,epoch=0,closed=false,paused=false,invalid=false,commits=0,writes=0,attemptedWrites=0,canceled=0,failed=0,tail=Promise.resolve();
  function pause(){if(!paused){paused=true;suspend();}}
  function unpause(){if(paused&&!closed&&!invalid&&!hidden()&&!pending){paused=false;resume();}}
  function cancelPending(){if(pending){pending.abort.abort();pending=null;epoch++;canceled++;}}
@@ -162,7 +172,7 @@ export function createStaticPlateViewTransaction({planFor,prepare,upload,guard,c
   cancelPending();
   if(committed?.viewKey===plan.viewKey){unpause();return Promise.resolve(true);}
   pause();const gen=++epoch,abort=new AbortController(),token={plan,gen,abort,promise:null};pending=token;
-  const gate=()=>require(!closed&&!invalid&&!hidden()&&pending===token&&!abort.signal.aborted&&epoch===gen,"stale pending view");
+  const gate=()=>require(!closed&&!invalid&&!hidden()&&pending===token&&!abort.signal.aborted&&epoch===gen&&isCurrent(plan),"stale pending view");
   // Serialize preparation generations. A canceled decode may still resolve;
   // a newer view waits through its cleanup so transient budgets cannot overlap.
   token.promise=tail.then(async()=>{
@@ -171,7 +181,7 @@ export function createStaticPlateViewTransaction({planFor,prepare,upload,guard,c
     gate();
     const needWrites=!committed||committed.mode==="projected"||plan.mode==="projected";
     // Linear→linear changed viewport requires no texture mutation.
-    if(needWrites){stage=await prepare(plan,{signal:abort.signal,gate});gate();require(stage?.plan===plan&&Array.isArray(stage.writes)&&typeof stage.dispose==="function","wrong generation stage");}
+    if(needWrites){stage=await prepare(plan,{signal:abort.signal,gate});gate();require(stage?.plan===plan&&Array.isArray(stage.writes)&&typeof stage.dispose==="function"&&validateStage(stage,plan)===true,"wrong generation stage");}
     gate();require(guard()===true,"GPU pre-commit failure");
     if(stage){
      mutation=true;
@@ -183,7 +193,8 @@ export function createStaticPlateViewTransaction({planFor,prepare,upload,guard,c
     const value=commitLayoutAndPresent(plan);require(value===true,"layout/presentation rejected");
     committed=plan;commits++;pending=null;unpause();return true;
    }catch(e){
-    if(mutation||pending===token&&!abort.signal.aborted&&!hidden())fatal(e);
+    if(mutation)fatal(e);
+    else if(pending===token&&!abort.signal.aborted&&!hidden()){let stale=false;try{stale=!isCurrent(plan);}catch(error){fatal(error);return false;}if(stale){cancelPending();queueMicrotask(onStale);}else fatal(e);}
     else if(pending===token){pending=null;unpause();}
     return false;
    }finally{stage?.dispose?.();}
@@ -194,6 +205,6 @@ export function createStaticPlateViewTransaction({planFor,prepare,upload,guard,c
  function park(){if(closed)return;cancelPending();pause();}
  function contextLost(){if(closed)return;cancelPending();invalid=true;committed=null;pause();}
  function dispose(){if(closed)return;cancelPending();closed=true;committed=null;pause();}
- return F({request,park,contextLost,dispose,allowsInput:()=>!closed&&!invalid&&!paused&&!pending&&!hidden()&&!!committed,
+ return F({request,park,contextLost,dispose,drain:()=>tail,allowsInput:()=>!closed&&!invalid&&!paused&&!pending&&!hidden()&&!!committed,
    snapshot:()=>F({committedKey:committed?.viewKey??null,mode:committed?.mode??null,pendingKey:pending?.plan.viewKey??null,paused,invalid,closed,commits,writes,attemptedWrites,canceled,failed})});
 }
