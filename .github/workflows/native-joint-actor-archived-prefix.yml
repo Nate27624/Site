@@ -1,0 +1,45 @@
+name: One archived compact prefix joint correctness
+on:
+  push:
+    branches: [performance/native-joint-actor-archived-prefix-jan1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Retrieve exact prior authorized stage and successful baseline prefix
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "f5f634fdb2efabbeccbf45a2ca2386fd0615d44e"
+          test "$(git rev-parse HEAD^^{tree})" = "8bd26b6cd196df7c5d8b19633b75af93a8c463d4"
+          git diff --name-only HEAD^ HEAD
+          python -c "import ast,pathlib; ast.parse(pathlib.Path('tools/world_native_joint_prefix_recovered.py').read_text())"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18386649492/zip" > _archived-stage.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18387867318/zip" > _archived-baseline.zip
+          python -c "import hashlib,pathlib; assert hashlib.sha256(pathlib.Path('_archived-stage.zip').read_bytes()).hexdigest()=='e40f0defb1015382285f21f2892127703579ee5c002b34404a9e0c2ddc5fd06a'; assert hashlib.sha256(pathlib.Path('_archived-baseline.zip').read_bytes()).hexdigest()=='fcbb3bfe557b1cdb68a0f4b7bf0fc67c8dba74759a846b5f33a2373cbae1bbb3'"
+      - name: One joint-only real SwiftShader compact source prefix
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_joint_prefix_recovered.py --stage-zip _archived-stage.zip --baseline-zip _archived-baseline.zip --work _prefix-work --out _prefix-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: archived-prefix-joint-evidence
+          path: _prefix-evidence/
+          if-no-files-found: warn
