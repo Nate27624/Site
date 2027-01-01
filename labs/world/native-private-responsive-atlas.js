@@ -1,6 +1,7 @@
 // Private atlas-generation transaction owner. Its public surface exposes only
 // frozen measurement plans and opaque prepared tokens, never GL or bitmaps.
 // No entry or DOM adapter is wired by this module.
+import {assertFrogSourceAtlas} from "./native-frog-source-atlas.js";
 import {NATIVE_PLATES} from "./native-asset-contract.js";
 import {planProjectedStaticPlates,plateViewKey,prepareStaticPlateGeneration,validatePreparedStaticPlateGeneration,createVerifiedPlateAcquirer} from "./native-static-projected-plates.js";
 import {measurePrivateBootView,transformPrivateBootProjection} from "./native-static-projected-boot.js";
@@ -17,14 +18,15 @@ function exactMeasurement(m){
 // The backend supplies the exact preflight-verified dense atlas, original
 // frozen map and synchronous borrowed boot plan. Internal callbacks are
 // owner-scoped; write cannot be called from the returned publicPort.
-export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,initialPlan,manifestBytes,fetchBytes,hidden,write,guard,maxCommands}){
- need(Object.isFrozen(map)&&atlas.locations.size===55&&atlas.pages.length===2&&atlas.pixels===17777160&&atlas.sourcePixels===16697299&&typeof fetchBytes==="function"&&typeof hidden==="function"&&typeof write==="function"&&typeof guard==="function","exact combined53 source/atlas");
+export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,initialPlan,manifestBytes,fetchBytes,hidden,write,guard,maxCommands,includeFrogSource=false}){
+ need(typeof includeFrogSource==="boolean","invalid optional frog inventory flag");if(includeFrogSource)assertFrogSourceAtlas(atlas);
+ need(Object.isFrozen(map)&&atlas.locations.size===(includeFrogSource?57:55)&&atlas.pages.length===2&&atlas.pixels===17777160&&atlas.sourcePixels===(includeFrogSource?16700179:16697299)&&typeof fetchBytes==="function"&&typeof hidden==="function"&&typeof write==="function"&&typeof guard==="function","exact combined53 source/atlas");
  need(manifestBytes instanceof Uint8Array&&manifestBytes.length>0,"pinned manifest bytes missing");
  const manifest=Uint8Array.from(manifestBytes),plans=new WeakMap();
  let closed=false,invalid=false,active=null,pending=null,inFlight=null,stageOwner=null,drawing=false,retirement=Promise.resolve(),attemptedWrites=0,driverWrites=0,acceptedWrites=0,attemptedPixels=0,acceptedPixels=0,presentations=0,failures=0,zeroWritePresents=0;
  const live=()=>need(!closed&&!invalid&&!hidden(),"owner unavailable");
  const planFor=measurement=>{
-  live();const m=exactMeasurement(measurement),source=planProjectedStaticPlates(map,atlas,m.view);
+  live();const m=exactMeasurement(measurement),source=planProjectedStaticPlates(map,atlas,m.view,undefined,{includeFrogSource});
   need(!source.eligible||source.mode==="projected","eligible projected generation exceeds source cap");
   const port=F({view:m.view,viewKey:m.key,generationKey:source.viewKey,mode:source.mode});
   plans.set(port,source);return port;
@@ -70,7 +72,7 @@ export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,
  // The caller has already suspended UI/input/scheduler. Validation happens
  // before any mutation; writes and pending source adoption are synchronous.
  function begin(plan,token=null){
-  live();const next=sourceFor(plan);need(active&&!pending&&!drawing&&!inFlight,"overlapping generation transaction");
+  live();if(includeFrogSource)assertFrogSourceAtlas(atlas);const next=sourceFor(plan);need(active&&!pending&&!drawing&&!inFlight,"overlapping generation transaction");
   const required=needsWrites(plan);
   let stage=null,pixels=0;
   if(required){need(stageOwner?.opaque===token&&stageOwner.plan===plan&&!stageOwner.controller.signal.aborted,"foreign or reused prepared generation");stage=stageOwner.stage;pixels=validateRows(stage,next);}

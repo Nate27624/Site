@@ -1,0 +1,23 @@
+name: Private frog static source inventory gate
+on:
+  push:
+    branches: [performance/native-frog-responsive-inventory-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -euo pipefail
+          node tests/native-frog-responsive-inventory-source.mjs
+          node tests/native-private-responsive-atlas-source.mjs
+          node tests/native-static-projected-boot-source.mjs
+          node tests/native-static-projected-transaction-source.mjs

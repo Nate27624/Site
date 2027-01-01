@@ -3,6 +3,7 @@
 import {claimNativeVerifiedPlateBorrow} from "./native-asset-registry.js";
 import {NATIVE_PLATES,C75_MANIFEST_SHA} from "./native-asset-contract.js";
 import {createViewportPlateCache} from "./viewport-plate-cache.js";
+import {assertFrogSourceAtlas} from "./native-frog-source-atlas.js";
 import {planProjectedStaticPlates,prepareProjectedStaticPlate,transformProjectedStaticCommands,PROJECTED_STATIC_LIMITS,plateViewKey} from "./native-static-projected-plates.js";
 const F=Object.freeze,ids=new Set(NATIVE_PLATES);
 const need=(ok,why)=>{if(!ok)throw Error("Private boot projection HOLD: "+why);};
@@ -32,15 +33,16 @@ export function transformPrivateBootProjection(commands,plan,projection,rects,ca
  need(plan.mode==="projected"&&canvas.width===plan.view.width&&canvas.height===plan.view.height&&eq(projection,plan.view.projection)&&rects.length===1&&eq(rects[0],[0,0,canvas.width,canvas.height]),"changed backing or partial projected draw");
  guardReferences(commands);return transformProjectedStaticCommands(commands,plan,maxCommands);
 }
-export function preparePrivateBootProjection({map,atlas,view,images,sizes,borrowToken,hidden=()=>false,includeMonitor=false,allowLinear=false}){
+export function preparePrivateBootProjection({map,atlas,view,images,sizes,borrowToken,hidden=()=>false,includeMonitor=false,allowLinear=false,includeFrogSource=false}){
  need(!hidden(),"hidden before source preparation");
  let borrow=claimNativeVerifiedPlateBorrow(borrowToken,images,sizes,map);need(borrow.manifestSHA256===C75_MANIFEST_SHA,"canonical manifest seal");
- const logicalCount=includeMonitor?55:54,rawPixels=16476022+(includeMonitor?771*287:0);
+ need(typeof includeFrogSource==="boolean"&&(!includeFrogSource||includeMonitor),"invalid optional frog inventory flag");if(includeFrogSource)assertFrogSourceAtlas(atlas);
+ const logicalCount=(includeMonitor?55:54)+(includeFrogSource?2:0),rawPixels=16476022+(includeMonitor?771*287:0)+(includeFrogSource?2880:0);
  need(typeof includeMonitor==="boolean"&&atlas.pages.length===2&&atlas.pixels===17777160&&atlas.sourcePixels===rawPixels&&atlas.locations.size===logicalCount&&eq(atlas.pages.map(p=>p.width),[3695,1910])&&eq(atlas.pages.map(p=>p.height),[3340,2846]),"exact dense atlas and optional monitor slot");
  need(Object.keys(sizes).length===logicalCount&&Object.keys(images).length===logicalCount,"exact borrowed texture inventory");
  for(const [id,loc] of atlas.locations){need(eq(sizes[id],[loc.width,loc.height])&&eq(imageSize(images[id]),sizes[id]),"borrowed texture dimensions "+id);}
  need(Object.isFrozen(view)&&Object.isFrozen(view.projection)&&Object.isFrozen(map),"mutable boot view or unsealed source map");
- const plan=planProjectedStaticPlates(map,atlas,view);need(plan.mode==="projected"||allowLinear===true&&plan.mode==="linear","ineligible initial view/projection cap; use separate verified linear arm");
+ const plan=planProjectedStaticPlates(map,atlas,view,PROJECTED_STATIC_LIMITS,{includeFrogSource});need(plan.mode==="projected"||allowLinear===true&&plan.mode==="linear","ineligible initial view/projection cap; use separate verified linear arm");
  const projected=plan.mode==="projected";
  const stats={viewKey:plan.viewKey,sourceManifestSHA256:C75_MANIFEST_SHA,mode:allowLinear?"private-responsive-seed":"private-boot-only",logicalSources:0,logicalOriginals:0,logicalProjected:0,attemptedWrites:0,attemptedPixels:0,acceptedWrites:0,acceptedPixels:0,projectedPixels:plan.projectedPixels,projectedParts:plan.partCount,atlasPixels:atlas.pixels,atlasPages:2,complete:false,disposed:false,firstComposeAccepted:false};
  let cache=projected?createViewportPlateCache({enabled:true,maxPixels:PROJECTED_STATIC_LIMITS.maxProjectedPixels}):null,writes=[],disposed=false,begun=false;
