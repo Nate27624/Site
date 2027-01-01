@@ -66,9 +66,10 @@ export function createSharedBandResolver(map){
  };
 }
 export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-room",bandForPoint=createSharedBandResolver(map),
- unitFromContext=ctx=>ctx.view.unit,clearKeys=()=>{},libraryPointer=()=>{},wakeWii=()=>{},renderSpecial=null,staticTreeMask=null}){
+ unitFromContext=ctx=>ctx.view.unit,clearKeys=()=>{},libraryPointer=()=>{},wakeWii=()=>{},renderSpecial=null,staticTreeMask=null,typedWiiProps=null}){
  check(map?.cat&&map?.mugs&&map?.desk&&map?.loungeSeats&&map?.playerCompact,"Exact shared c75 world required");
  check(["sprite","shape","avatar-depth"].every(k=>capabilities.includes(k)),"Shared ordinary player capabilities held");
+ check(!typedWiiProps||typeof typedWiiProps==="function"&&capabilities.includes("native-owned-typed-lounge-gesture-source"),"Explicit typed Wii source held");
  const masks=Object.fromEntries(SHARED_PLAYER_MASKS.map(k=>[k,assets.bytes(k+"Hit")]));
  const targets=createSharedSeatResolver(map,masks),heading=createPlayerHeading(),seat=createLoungeCat(map.boxes.cat),drive=createWorldDrive(map),
   desk=createNativeDeskController(map,{textureSizes:assets.textureSizes,hitMask:masks.desk,capabilities,bandForPoint}),
@@ -156,7 +157,9 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
     if(f.sipPose||f.catLayer||f.bagLayer){slots[s.key]=inactive("original special effect owns rider");continue;}
     if(!f.visiblePlayer||s.band!==f.band){slots[s.key]=inactive("original other band or no pointer");continue;}
     if(f.petPose){
-     if(f.petPose.wii&&(f.petPose.wii.phase==="approach"||f.petPose.wii.phase==="insert"))slots[s.key]=held("original Wii hand/disc prop provider required");
+     const p=f.petPose,w=p.wii,visibleProps=w&&(w.phase==="approach"||w.phase==="insert"||p.seated);
+     if(visibleProps&&typedWiiProps){const q=typedWiiProps(p,f.t,f.reduced,s.band,f.revision);check(q?.complete&&q.commands?.length===1&&q.commands[0].kind==="projected-authored-gesture"&&q.commands[0].gesture==="wii"&&q.commands[0].painterBand===s.band,"Exact original typed Wii same-band prop required");slots[s.key]=row([...seatRider(f),...q.commands]);}
+     else if(w&&(w.phase==="approach"||w.phase==="insert"))slots[s.key]=held("original Wii hand/disc prop provider required");
      else slots[s.key]=row(seatRider(f));
     }else slots[s.key]=ordinary(f);
    }else if(/^stool-[012]$/.test(s.id)){

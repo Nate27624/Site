@@ -68,7 +68,7 @@ export function createNativeSharedLoungePainter({map,textureSizes,capabilities,w
   const visible=p?.wii&&(p.wii.phase==="approach"||p.wii.phase==="insert"||p.seated);
   if(!visible)return spritePass("wii-props",[]);
   if(!wiiProps)return {name:"wii-props",kind:"external",commands:[],requires:[],held:["original Wii prop provider"]};
-  const q=wiiProps(p,f.t,f.reduced);
+  const q=wiiProps(p,f.t,f.reduced,f);
   check(q&&Array.isArray(q.commands),"Invalid original Wii prop provider");
   return {name:"wii-props",kind:"external",source:q.source??null,commands:q.complete===true?q.commands:[],requires:q.requires??[],held:q.complete===true?[]:q.held??["original Wii prop backend"]};
  }

@@ -1,0 +1,34 @@
+name: Held owned typed Wii source ABI
+on:
+  push:
+    branches: [performance/native-typed-wii-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Typed source owner and original exact pose/route
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _typed
+          test "$(git rev-parse HEAD^)" = "70e3be265f47c6ded011c8f04d256bf1e0f0c940"
+          test "$(git rev-parse HEAD:labs/world/native-persistent-screen-batch.js)" = "$(git rev-parse HEAD^:labs/world/native-persistent-screen-batch.js)"
+          git rev-parse HEAD HEAD^{tree} | tee _typed/source.txt
+          for f in labs/world/{native-typed-wii-props-source,native-typed-lounge-gesture,native-shared-lounge-painter,native-shared-player-room,native-multi-region,native-scene-order,native-persistent-tv-room,native-world-runtime,gpu-packed-backend}.js tests/native-typed-wii-source.mjs; do node --check "$f"; done
+          for t in tests/native-typed-wii-source.mjs tests/native-persistent-screen-runtime-source.mjs tests/native-persistent-screen-batch-source.mjs tests/native-monitor-raster-pilot-source.mjs; do node "$t" | tee "_typed/$(basename "$t").txt"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-typed-wii-source
+          path: _typed/
+          if-no-files-found: warn

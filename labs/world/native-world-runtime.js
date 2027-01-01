@@ -22,7 +22,7 @@ function plainFrozen(value,seen=new Set(),done=new WeakSet()){
 // adapts original source state once per fixed step and returns detached, plain
 // snapshots containing precomputed emissions for every owned painter slot.
 // Thus draw never invokes a room controller (including mailbox sync events).
-export function validateNativeWorldAssembly({fixture=null,owners,effects,hooks,routes,pointerOwner,capabilities,maxCommands=1024,independentMonitorClick=false,persistentScreenRaster=false}){
+export function validateNativeWorldAssembly({fixture=null,owners,effects,hooks,routes,pointerOwner,capabilities,maxCommands=1024,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false}){
  require(owners&&effects&&hooks&&routes,"Missing world assembly registrations");
  const caps=unique(capabilities,"world capabilities");require(caps.includes("sprite"),"Missing native sprite capability");
  require(Number.isSafeInteger(maxCommands)&&maxCommands>0,"Invalid native command limit");
@@ -43,6 +43,7 @@ export function validateNativeWorldAssembly({fixture=null,owners,effects,hooks,r
  if(independentMonitorClick)require(fixture&&expectedRoutes.includes("monitor")&&effects["desk-monitors"]&&routes.monitor?.owner===effects["desk-monitors"].owner&&routes.monitor.owner!==pointerOwner,"Independent monitor requires explicit scoped original route and owner");
  require(typeof persistentScreenRaster==="boolean","Invalid persistent screen option");
  if(persistentScreenRaster)require(fixture&&independentMonitorClick&&caps.includes("native-persistent-screen-raster")&&caps.includes("native-monitor-raster")&&effects["mountain-screen"]?.owner==="lounge-media"&&routes.media?.owner==="lounge-media"&&pointerOwner!=="lounge-media","Persistent screen requires explicit owned original TV and monitor scope");
+ require(typeof typedLoungeGestures==="boolean","Invalid typed gesture option");if(typedLoungeGestures)require(persistentScreenRaster&&caps.includes("native-owned-typed-lounge-gesture-source"),"Explicit typed source scope required");
  const used=new Set([pointerOwner]),assetKeys=new Set();
  for(const [kind,table] of [["effect",effects],["hook",hooks]])for(const [id,b] of Object.entries(table)){
   require(b&&own(owners,b.owner),"Unknown room owner "+kind+":"+id);used.add(b.owner);
@@ -84,7 +85,7 @@ export function createNativeWorldRuntime(options){
  const {fixture:rawFixture=null,owners:rawOwners,effects:rawEffects,hooks:rawHooks,routes:rawRoutes,pointerOwner,registryFactory,backendFactory,readView,projectPointer,
   doc=globalThis.document,request=fn=>requestAnimationFrame(fn),cancel=id=>cancelAnimationFrame(id),
   now=()=>performance.now(),wallNow=()=>Date.now(),reduced=()=>false,isInputBlocked,uiFactory=null,stepMs=1000/60,maxDelta=50,
-  profile=false,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false}=options;
+  profile=false,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false}=options;
  const fixture=rawFixture?freeze({...rawFixture,inputKeys:freeze([...rawFixture.inputKeys]),slotKeys:freeze([...rawFixture.slotKeys]),effects:freeze([...(rawFixture.effects??[])]),hooks:freeze([...(rawFixture.hooks??[])]),routes:freeze([...(rawFixture.routes??[])])}):null;
  const copyDecl=table=>freeze(Object.fromEntries(Object.entries(table).map(([id,b])=>[id,freeze({...b,requires:freeze([...b.requires]),assetKeys:freeze([...b.assetKeys])})])));
  const effectDecl=copyDecl(rawEffects),hookDecl=copyDecl(rawHooks),factories=freeze(Object.fromEntries(Object.entries(rawOwners).map(([id,b])=>[id,freeze({create:b.create})]))),routes=freeze(Object.fromEntries(Object.entries(rawRoutes).map(([id,b])=>[id,freeze({...b,assetKeys:freeze([...b.assetKeys])})])));
@@ -234,7 +235,8 @@ export function createNativeWorldRuntime(options){
  function openBackend(){
   const media=persistentScreenRaster?roomInstances["lounge-media"]:null;
   if(persistentScreenRaster)require(media?.screenSource&&typeof media.refresh==="function"&&typeof media.park==="function","Missing original screen source binding");
-  const token=++backendGeneration,factory=x=>backendFactory({...x,map,assets,onLost:()=>contextLost(token),...(media?{persistentScreenSource:media.screenSource}:{})});
+  const typed=typedLoungeGestures?roomInstances[pointerOwner]?.typedGestureProvider:null;if(typedLoungeGestures)require(typed?.owns&&typed.plan,"Missing typed original gesture provider");
+  const token=++backendGeneration,factory=x=>backendFactory({...x,map,assets,onLost:()=>contextLost(token),...(media?{persistentScreenSource:media.screenSource}:{}),...(typed?{typedGestureProvider:typed}:{})});
   const finish=value=>{gate();require(token===backendGeneration,"Native upload generation changed");backend=value;require(backend&&typeof backend.draw==="function","Native GPU draw absent");};
   if(typeof assets.uploadStreaming==="function")return assets.uploadStreaming(factory).then(finish);
   finish(assets.upload(factory));return null;
