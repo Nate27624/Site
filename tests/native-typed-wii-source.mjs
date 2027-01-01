@@ -34,6 +34,8 @@ import {createNativeVectorRecorder} from "../labs/world/native-vector-recorder.j
 import {paintWiiProps} from "../labs/world/wii-props.js";
 import {createSpriteRecorder,spriteTokens} from "../labs/world/gpu-command-stream.js";
 import {drawHeading} from "../labs/world/player-atlas.js";
+import {createSharedSeatResolver,SHARED_PLAYER_MASKS} from "../labs/world/native-shared-player-room.js";
+import {prepareDepthOcclusion,activeDepth} from "../labs/world/depth-occlusion.js";
 const expanded=(typed=false,observeFn=null)=>extendNativeOriginalAmbientAssembly(extendNativePondAssembly(createMultiRegionAssembly(map,{includeUi:true,includeProjectedCat:true,includeProjectedMug:true,includeCombinedProjectedLounge:true,includeLibrary:true,includeDecorativeAmbient:true,includeOriginalAtlas:true,includeOrdinaryWorldPointer:true,includeStaticTreeLocator:true,includeMonitorRaster:true,includePersistentScreens:true,includeTypedWii:typed,observe:observeFn}),map,{observe:observeFn}),map,{observe:observeFn});
 const typedAssembly=expanded(true),prior=expanded(false);
 assert.equal(typedAssembly.fixture.slotKeys.length,53);assert.deepEqual(typedAssembly.fixture.slotKeys,prior.fixture.slotKeys);assert.deepEqual(typedAssembly.fixture.inputKeys,prior.fixture.inputKeys);assert.deepEqual(validateNativeWorldAssembly(typedAssembly).routes,validateNativeWorldAssembly(prior).routes);assert(!prior.capabilities.includes(TYPED_GESTURE_CAP));assert.throws(()=>createMultiRegionAssembly(map,{includeTypedWii:true}),/Typed Wii source requires/);
@@ -46,7 +48,8 @@ function immutable(x){if(x&&typeof x==="object"&&!Object.isFrozen(x)){for(const 
 const native=c=>c.kind==="projected-authored-gesture"?{kind:"projected-authored-target",key:gestureLegacyName(c),state:c.state}:c;
 function find(box,pred){const [x,y,w,h]=box;let best=null,e=Infinity;for(let v=y+.5;v<y+h;v++)for(let u=x+.5;u<x+w;u++){const a=(u-x-w/2)**2+(v-y-h/2)**2;if(a<e&&pred([u,v])){best=[u,v];}}assert.ok(best);return best;}
 const B=map.boxes.cat,catMask=bytes("catHit"),left=find([B[0],B[1],B[2]/2,B[3]],p=>spriteHit(catMask,map.catSprite.size,B,p,1)),right=find([B[0]+B[2]/2,B[1],B[2]/2,B[3]],p=>spriteHit(catMask,map.catSprite.size,B,p,1)),mail=find(map.boxes.mailbox,p=>hitMailbox(p,1)),tv=[266.5,410.5],wii=[272.5,457.5];
-const sofaBox=map.mediaMasks.sofa.box,sofa=find([sofaBox[0],sofaBox[1],100,sofaBox[3]],p=>spriteHit(bytes("sofaHit"),map.mediaMasks.sofa.size,sofaBox,p,1)&&!spriteHit(bytes("coffee-tableHit"),map.mediaMasks["coffee-table"].size,map.mediaMasks["coffee-table"].box,p,1)&&!spriteHit(bytes("lounge-booksHit"),map.mediaMasks["lounge-books"].size,map.mediaMasks["lounge-books"].box,p,1)&&!spriteHit(catMask,map.catSprite.size,B,p,1));
+const seatResolver=createSharedSeatResolver(map,Object.fromEntries(SHARED_PLAYER_MASKS.map(k=>[k,bytes(k+"Hit")]))),depth=prepareDepthOcclusion(map.depthOcclusion,bytes("depthBytes"));
+const sofa=find(map.boxes.sofa,p=>[.27,1,1.252900232].every(u=>{const q=seatResolver.seat(p,u);return !seatResolver.hit("cat",p,u)&&q?.id==="sofa"&&(q.place.x<406||q.place.x>507)&&!activeDepth(depth,p,u).length;}));
 assert(spriteHit(bytes("lounge-wii-consoleHit"),map.mediaMasks["lounge-wii-console"].size,map.mediaMasks["lounge-wii-console"].box,wii,1));
 globalThis.Path2D=class{constructor(s){return createNativePath(s);}};
 const reports=[];
@@ -99,6 +102,6 @@ for(const reduced of [false,true])for(const [origin,anchor] of [["cat-left",left
  }
  click(tv);assert.equal(media().power,"off");assert.deepEqual(writes,["off"]);
  assert.equal(doc.listeners.size,2);rt.dispose();assert.equal(doc.listeners.size,0);assert(old.snapshot().closed);assert(equivalent>0);
- reports.push({origin,reduced,draws,equivalent,wiiFrames,bands:[...bands],phases:[...seenPhases],screenPhases:[...screenPhases],negatives,ownedAcrossRecovery:true,writes});
+ reports.push({origin,anchor,reduced,draws,equivalent,wiiFrames,bands:[...bands],phases:[...seenPhases],screenPhases:[...screenPhases],negatives,ownedAcrossRecovery:true,writes});
 }
 console.log(JSON.stringify({sourceOnly:true,typedBackendHeld:true,oneOwner:true,oneSharedClock:true,typedPhysicalLanes:2,legacyCatalogEntries:0,actualVisualQualified:false,physicalTiming:false,reports}));
