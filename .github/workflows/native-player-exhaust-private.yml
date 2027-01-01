@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -26,8 +26,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = b02378d86e808eff7ca345428624ffd3cbeaf846
-          test "$(git rev-parse HEAD^^^)" = 150b7f1cb3d68cb29a4930c6e39d352bfb4b5d34
+          test "$(git rev-parse HEAD^)" = 899f14ad4490ccf83ed2e8447068f3406979bf29
+          test "$(git rev-parse HEAD^^^^)" = 150b7f1cb3d68cb29a4930c6e39d352bfb4b5d34
           test "$(git diff --name-only HEAD^ HEAD | wc -l | tr -d ' ')" = 3
           git rev-parse HEAD HEAD^{tree}
           mkdir -p _exhaust-evidence

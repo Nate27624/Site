@@ -92,7 +92,10 @@ function exhaustFragment(source){
 const uint EXHAUST_ROWS[56]=uint[56](${rows.map(v=>v+"u").join(",")});
 const vec3 EXHAUST_PALETTE[8]=vec3[8](${palette.join(",")});`;
  const branch=` if(vMeta.x>4.5){
-  vec2 q=vLocal-vRect.xy;ivec2 k=ivec2(floor(q/vGrad.y));
+  // Original nearest raster chooses the upper texel at exact integer
+  // source boundaries. Float interpolation can underflow that integer by
+  // a few ulps; use a sub-world-pixel 0.00025 tie guard for stable selection.
+  vec2 q=vLocal-vRect.xy+vec2(.00025);ivec2 k=ivec2(floor(q/vGrad.y));
   if(any(lessThan(q,vec2(0.)))||any(greaterThanEqual(q,vRect.zw))||k.x>=7||k.y>=8){color=vec4(0.);return;}
   uint id=(EXHAUST_ROWS[int(vGrad.x)*8+k.y]>>uint(k.x*3))&7u;
   color=id==0u?vec4(0.):vec4(EXHAUST_PALETTE[int(id)]*vColor0.a,vColor0.a);return;

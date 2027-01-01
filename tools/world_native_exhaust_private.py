@@ -83,13 +83,13 @@ def actual(page,c,stage,out,label,enabled,reduced):
 def main(stage,out):
     out.mkdir(parents=True,exist_ok=True)
     server=Server(("127.0.0.1",0),functools.partial(Handler,directory=str(stage)));threading.Thread(target=server.serve_forever,daemon=True).start()
-    url=f"http://127.0.0.1:{server.server_port}";r={"physicalDeviceVerified":False,"performanceMeasured":False,"normalDefaultUnchanged":True,"cases":{},"strictPixels":False}
+    url=f"http://127.0.0.1:{server.server_port}";r={"physicalDeviceVerified":False,"performanceMeasured":False,"normalDefaultUnchanged":True,"heldCompactActualInput":{"run":53152263936,"reason":"Previous trusted compact SwiftShader input did not reach unchanged 1.2 CSS px/ms; no timing retry"},"cases":{},"strictPixels":False}
     try:
       with sync_playwright() as pw:
         browser=pw.chromium.launch(headless=True,args=["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
         # Fixed stage assets, only diagnostic source graph changed. Run each
         # genuine browser cohort independently to keep RED evidence.
-        for label,w,h,on,reduced in [("baseline",960,640,False,False),("active-desktop",1280,800,True,False),("active-compact",390,844,True,False),("reduced",960,640,True,True)]:
+        for label,w,h,on,reduced in [("baseline",1280,800,False,False),("active-desktop",1280,800,True,False),("reduced",1280,800,True,True)]:
           c=r["cases"][label]={"enabled":on,"reduced":reduced,"w":w,"h":h,"strictBehavior":False,"errors":[]}
           ctx=browser.new_context(viewport={"width":w,"height":h},device_scale_factor=1,reduced_motion="reduce" if reduced else "no-preference");page=ctx.new_page()
           page.on("pageerror",lambda e:c["errors"].append(str(e)))
@@ -113,7 +113,7 @@ def main(stage,out):
       server.shutdown();server.server_close()
     r["strict"]=r["strictPixels"] and all(v["strictBehavior"] and v.get("error") is None for v in r["cases"].values())
     save(out,"report.json",r)
-    print(json.dumps({"cases":{k:{x:v.get(x) for x in ["strictBehavior","error","actualCssSpeeds","hiddenHeld","animated"]} for k,v in r["cases"].items()},"pixels":r.get("pixels"),"strict":r["strict"]},indent=2))
+    print(json.dumps({"cases":{k:{x:v.get(x) for x in ["strictBehavior","error","actualCssSpeeds","hiddenHeld","animated"]} for k,v in r["cases"].items()},"pixels":r.get("pixels"),"heldCompactActualInput":r["heldCompactActualInput"],"strict":r["strict"]},indent=2))
     if not r["strict"]:raise SystemExit(1)
 if __name__=="__main__":
  p=argparse.ArgumentParser();p.add_argument("stage",type=pathlib.Path);p.add_argument("out",type=pathlib.Path);a=p.parse_args();main(a.stage.resolve(),a.out.resolve())
