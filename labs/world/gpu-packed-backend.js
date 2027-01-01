@@ -21,6 +21,8 @@ import {planProjectedTarget,PROJECTED_TARGET_LIMITS} from "./native-projected-ac
 import {createNativeTargetOwner} from "./gpu-native-target-owner.js";
 import {createNativeSpriteShadowOwner} from "./gpu-native-sprite-shadow.js";
 import {createProjectedActorOwner} from "./native-projected-actor-owner.js";
+// Held source-only typed upload probe. No normal draw or shader admission.
+export {createHeldPackedSkyBootWriter} from "./gpu-packed-raw-sky-boot-probe.js";
 const GUTTER=2;
 export function planTexturePages(sizes,{maxDim=4096,maxPixels=12_000_000,maxPages=4}={}){
  const items=Object.entries(sizes).map(([id,[w,h]])=>({id,width:w+GUTTER*2,height:h+GUTTER*2}));
@@ -81,7 +83,8 @@ export function orderedMixedRuns(commands,plan,meshSpans){
  return runs;
 }
 const attributes=[["iWorldX",4,0],["iWorldY",2,4],["iUv",4,6],["iClamp",4,10],["iLocal",4,14],["iMeta",4,18],["iRamp",2,22],["iShadow",4,24],["iParentX",4,28],["iParentY",2,32]];
-export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null,deferTextureUploads=false,projectedTargets=null,projectedTargetLimits=undefined,projectedOwnerFactory=createProjectedActorOwner,enableNativeSpriteShadows=false,denseImmutableAtlas=false,denseImmutableBlossom=false,boundedLibraryStencilMarks=false,denseImmutableMonitor=false,monitorRaster=false,retainTexture=null,persistentScreenSource=null,typedGestureProvider=null,batchedNativeStrokes=false,analyticSingleSpriteClips=false,privateBootProjection=null,privateResponsiveProjection=null}={}){
+export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null,deferTextureUploads=false,projectedTargets=null,projectedTargetLimits=undefined,projectedOwnerFactory=createProjectedActorOwner,enableNativeSpriteShadows=false,denseImmutableAtlas=false,denseImmutableBlossom=false,boundedLibraryStencilMarks=false,denseImmutableMonitor=false,monitorRaster=false,retainTexture=null,persistentScreenSource=null,typedGestureProvider=null,batchedNativeStrokes=false,analyticSingleSpriteClips=false,privateBootProjection=null,privateResponsiveProjection=null,privatePackedSkySource=null}={}){
+ if(privatePackedSkySource!==null)return {ok:false,reason:"HOLD typed RAW sky requires qualified separate shader; ordinary RGBA route forbidden"};
  if(privateResponsiveProjection&&(privateBootProjection||!denseImmutableAtlas||!denseImmutableBlossom||!denseImmutableMonitor||!monitorRaster||typeof retainTexture!=="function"||deferTextureUploads))return {ok:false,reason:"HOLD private responsive exact combined53 retained monitor and eager source"};
  if(typedGestureProvider&&(!isOwnedTypedGesturePort(typedGestureProvider)||!persistentScreenSource||projectedTargets||projectedTargetLimits!==undefined))return {ok:false,reason:"HOLD typed lounge transaction requires persistent screens and no legacy catalog"};
  const candidate=preflight(canvas,hidden);if(!candidate.ok)return candidate;
