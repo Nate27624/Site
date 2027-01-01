@@ -58,7 +58,7 @@ function emit(n,type,props={}){
  if(type==="cancel"&&!e.defaultPrevented&&n.open)n.close();
  return e;
 }
-function harness(optional,reduce=true,authorizeCommittedMotion=null){
+function harness(optional,reduce=true,authorizeCommittedMotion=null,signals={}){
  let now=0,next=0;const pending=new Map(),stale=[],closes=[],opens=[],resumes=[],requests=[],step=[];
  const schedule=(fn,delay,kind)=>{const id=++next;pending.set(id,{id,fn,at:now+delay,kind});return id;};
  const cancel=id=>{if(pending.has(id))stale.push(pending.get(id));pending.delete(id);};
@@ -74,7 +74,7 @@ function harness(optional,reduce=true,authorizeCommittedMotion=null){
  Object.assign(doc,{body,documentElement:html,hidden:false,getElementById:()=>null,createElement:tag=>tag==="div"?host:new Node(tag),createElementNS:(_,tag)=>new Node(tag),createDocumentFragment:()=>new Node("fragment")});
  globalThis.document=doc;globalThis.window=win;globalThis.ResizeObserver=undefined;globalThis.MutationObserver=MockMutationObserver;
  stage.playerMenuFacing={location:()=>({x:1,y:2}),resumeMouse:(x,y)=>resumes.push([x,y]),step:t=>{step.push(t);return{heading:-Math.PI/2,turning:false};},steer(){},rest(){}};
- const ui=initializeDailyDive({sceneStage:stage,resolveAsset:x=>x,createAvatar:()=>new Node("avatar"),queueFrame:fn=>schedule(fn,16,"frame"),cancelFrame:cancel,onOpen:()=>opens.push(now),onClose:()=>closes.push(now),onOpenRequest:(...a)=>requests.push(a),onViewResume:()=>step.push("reset"),viewSuspension:optional,authorizeCommittedMotion});
+ const ui=initializeDailyDive({sceneStage:stage,resolveAsset:x=>x,createAvatar:()=>new Node("avatar"),queueFrame:fn=>schedule(fn,16,"frame"),cancelFrame:cancel,onOpen:()=>opens.push(now),onClose:()=>closes.push(now),onOpenRequest:(...a)=>requests.push(a),onViewResume:()=>step.push("reset"),viewSuspension:optional,authorizeCommittedMotion,...signals});
  const click=n=>{emit(n,"pointerdown");emit(n,"pointerup");return emit(n,"click");};
  return {ui,p:ui.viewSuspension,trigger,tail,menu,pane,stage,host,shadow,game,spray,win,doc,opens,closes,resumes,requests,step,pending,stale,tick,click,flushClose:()=>{for(const f of menu.closeEvents.splice(0))f()},flushStale:()=>{for(const j of stale.splice(0))j.fn(now);}};
 }
@@ -193,3 +193,17 @@ for(const fault of ["focus","css"]){
  assert(!p.resumeAfterGuard(1),fault);assert(p.snapshot().failed&&p.snapshot().locked&&a.menu.inert&&a.host.inert);assert.equal(a.opens.length,1);assert.equal(a.closes.length,0);a.ui.dispose();
 }
 console.log("PASS Daily Dive late focus/CSS witness: silent no-op or newly active transition holds mounted owner");
+
+// Pure readiness neither settles an accepted link nor creates a timer/frame.
+// Original timer/CSS completion emits the optional owner signal; terminal
+// lock notifies synchronously once and leaves the mounted modal untouched.
+{
+ let signals=0,holds=0;const a=harness(true,false,null,{onViewReadinessChange:()=>signals++,onViewTerminalHold:()=>holds++}),p=a.p;
+ assert.equal(p.readyForQuiesce(),"ready");a.click(a.trigger);assert.equal(p.readyForQuiesce(),"defer");const pending=a.pending.size,opens=a.opens.length;
+ assert.equal(p.readyForQuiesce(),"defer");assert.equal(a.pending.size,pending);assert.equal(a.opens.length,opens);
+ emit(a.pane,"animationend",{animationName:"resurface"});a.tick(1870);await Promise.resolve();assert(signals>0);assert.equal(p.readyForQuiesce(),"ready");
+ const before=signals;a.click(a.game);assert.equal(a.game.links,1);assert(a.menu.open);assert.equal(p.readyForQuiesce(),"defer");assert(a.menu.open);assert.equal(a.closes.length,0);
+ a.tick(0);a.flushClose();await Promise.resolve();assert(signals>before);assert.equal(a.closes.length,1);assert.equal(p.readyForQuiesce(),"ready");
+ assert(p.quiesceCommitted(1));assert(p.suspendView(1));assert(p.holdFailed(1));assert.equal(holds,1);assert(p.holdFailed(1));assert.equal(holds,1);assert.equal(p.readyForQuiesce(),"hold");assert.equal(a.closes.length,1);a.ui.dispose();
+}
+console.log("PASS Daily pure readiness, original completion signal, synchronous terminal hold without synthetic timer/close");

@@ -65,6 +65,7 @@ export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorl
  function snapshot(){const live=viewSuspension&&viewLocked?lockedOwner:actual();return Object.freeze({owner:live,blocksScene:!hostAllows()||!!live||!!pending,guideOwnsAvatar:live==="dailyDive",mailbox:Object.freeze({open:live==="mailbox",openedAt:mailOpenedAt,motionAt})});}
  // Caller quiesces actual owners first. Drain only a previously accepted
  // close/resume under OLD committed geometry; never infer a new open owner.
+ function readyForQuiesce(next){if(!viewSuspension||!hostAllows()||!attached||!Number.isSafeInteger(next)||next<=viewEpoch)return "hold";if(pending)return "defer";let live;try{live=actual();}catch{return "hold";}if(live&&live!==owner)return "hold";if(live&&resumePoint)return "defer";return "ready";}
  function quiesceCommitted(next){
   if(!viewSuspension||!hostAllows()||!attached||!Number.isSafeInteger(next)||next<=viewEpoch||pending)return false;
   viewTicket=null;const live=actual();if(live&&live!==owner||live&&resumePoint)return false;
@@ -109,7 +110,7 @@ export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorl
   // Replace the release-only token by a fresh receipt authority and floor.
   guardAt=at;inputAuthority=Object.freeze({epoch:viewEpoch,committedAt:at});hostHeld=false;return true;
  }
- const viewPort=viewSuspension?Object.freeze({quiesceCommitted,suspendView,resumeAfterGuard,failLocked,holdFailed,publishHostRelease,hostInputAllowed:hostAllows,hostInputFloor:epoch=>hostAllows()&&epoch===viewEpoch&&epoch>=0?guardAt:null,inputAuthority:()=>allowed()?inputAuthority:null,ownsCommittedAuthority:(token,epoch)=>allowed()&&(!requireHostRelease||hostHeld)&&!!token&&token===inputAuthority&&epoch===viewEpoch&&epoch>=0,admitInput,snapshot:()=>Object.freeze({epoch:viewEpoch,locked:viewLocked,failed:viewFailed,hostHeld,owner,pending,queued,hasResume:!!resumePoint})}):null;
+ const viewPort=viewSuspension?Object.freeze({readyForQuiesce,quiesceCommitted,suspendView,resumeAfterGuard,failLocked,holdFailed,publishHostRelease,hostInputAllowed:hostAllows,hostInputFloor:epoch=>hostAllows()&&epoch===viewEpoch&&epoch>=0?guardAt:null,inputAuthority:()=>allowed()?inputAuthority:null,ownsCommittedAuthority:(token,epoch)=>allowed()&&(!requireHostRelease||hostHeld)&&!!token&&token===inputAuthority&&epoch===viewEpoch&&epoch>=0,admitInput,snapshot:()=>Object.freeze({epoch:viewEpoch,locked:viewLocked,failed:viewFailed,hostHeld,owner,pending,queued,hasResume:!!resumePoint})}):null;
  return {attach,request,opened,failed,canOpen,resume,scheduleReconcile,snapshot,blocked:()=>!hostAllows()||!!actual()||!!pending,...(viewPort?{viewSuspension:viewPort}:{})};
 }
 

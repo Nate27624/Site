@@ -18,7 +18,7 @@ function ensureGuide(){
  // finish loading after this menu, so never cache a failed lookup.
  const playerSVG=createAvatar?.()||document.querySelector('#layered-player .pointer-pal');
  if(!playerSVG)return false;
- guideMountObserver?.disconnect();guideMountObserver=null;
+ if(guideMountObserver){guideMountObserver.disconnect();guideMountObserver=null;viewOwner?.notifyReadiness?.();}
  const svgNS='http://www.w3.org/2000/svg';
  avatar=playerSVG.cloneNode(true);
  avatar.classList.add('menu-bot');avatar.removeAttribute('style');

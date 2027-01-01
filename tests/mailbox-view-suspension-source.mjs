@@ -49,7 +49,7 @@ class Storage {
  setItem(k,v){this.calls.push(["set",k,String(v)]);if(this.fail)throw Error("storage failure");this.data.set(k,String(v));}
  removeItem(k){this.calls.push(["remove",k]);if(this.fail)throw Error("storage failure");this.data.delete(k);}
 }
-function harness(optional){
+function harness(optional,signals={}){
  const body=new Node("body"),host=new Node("host"),root=new Node("shadow",host),dialog=new Node("dialog",root),elements=new Map([["dialog",dialog]]),pending=[];
  dialog.pendingClose=pending;
  for(const id of ["list","status","inbox","drafts","read","compose","save","write","close","legacy-notice"]){const n=new Node(["inbox","drafts","save","write","close"].includes(id)?"button":"div",dialog);elements.set("#"+id,n);}
@@ -58,7 +58,7 @@ function harness(optional){
  const doc={body,documentElement:{classList:{contains:()=>true}},createElement:tag=>tag==="div"?host:new Node(tag)};
  const storage=new Storage(),win=new Node("window"),stage=new Node("stage"),sceneButton=new Node("button",body);
  let opens=0,closes=0;globalThis.document=doc;globalThis.window=win;globalThis.localStorage=storage;globalThis.MutationObserver=MockMutationObserver;
- const ui=initializeMailbox({stage,world:true,onOpen:()=>opens++,onClose:()=>closes++,...(optional?{viewSuspension:true}:{})});
+ const ui=initializeMailbox({stage,world:true,onOpen:()=>opens++,onClose:()=>closes++,...(optional?{viewSuspension:true}:{}) ,...signals});
  const port=ui.viewSuspension;
  if(port)assert(port.attachSceneButton(sceneButton));
  sceneButton.onclick=()=>stage.dispatchEvent(new Event("open-mailbox"));
@@ -191,3 +191,19 @@ for(const kind of ["compositionend","wheel","cut","focusin","change","input"]){
  const a=harness(true);a.open();a.click(a.elements.get("#write"));a.fields[1].focus();a.lock(1);assert(a.port.resumeAfterGuard(1));const e=emit(a.fields[1],"focusin",{timeStamp:performance.now()-100,cancelable:false});assert(e.stopped&&!a.port.snapshot().failed);a.ui.dispose();
 }
 console.log("PASS mailbox all stale event paths: default/scroll/clipboard/focus/IME suppression, noncancelable mutation hold, fresh original input retained");
+
+// Pure readiness never closes or writes. Final original IME input and
+// accepted native close notify after their own work; stale changed text
+// terminally holds and synchronously informs a future host coordinator.
+{
+ let signals=0,holds=0;const a=harness(true,{onViewReadinessChange:()=>signals++,onViewTerminalHold:()=>holds++}),p=a.port;a.open();a.click(a.elements.get("#write"));
+ const body=a.fields[2];emit(body,"compositionstart");const writes=a.storage.calls.length,reads=a.storage.reads;
+ assert.equal(p.readyForQuiesce(),"defer");assert.equal(a.storage.calls.length,writes);assert.equal(a.storage.reads,reads);
+ emit(body,"compositionend");await Promise.resolve();assert.equal(p.readyForQuiesce(),"defer");const before=signals;
+ a.type(2,"final original composition");await Promise.resolve();assert(signals>before);assert.equal(p.readyForQuiesce(),"ready");assert.equal(body.value,"final original composition");
+ a.click(a.elements.get("#close"));assert(!a.dialog.open);assert.equal(a.closes,0);assert.equal(p.readyForQuiesce(),"ready");assert.equal(a.closes,0);
+ a.settle();await Promise.resolve();assert.equal(a.closes,1);assert(signals>before);
+ a.open();a.click(a.elements.get("#write"));a.type(1,"mounted draft");a.lock(1);assert(p.resumeAfterGuard(1));const old=performance.now()-1,saveCount=a.storage.calls.length;
+ a.fields[1].value="unexpected stale value";emit(a.fields[1],"input",{timeStamp:old,cancelable:false});assert.equal(holds,1);assert(p.snapshot().failed);assert.equal(a.fields[1].value,"unexpected stale value");assert.equal(a.storage.calls.length,saveCount);assert(a.dialog.open&&a.dialog.inert);assert.equal(p.readyForQuiesce(),"hold");a.ui.dispose();
+}
+console.log("PASS Mailbox pure readiness, final IME/accepted close signals, synchronous terminal stale mutation hold");

@@ -17,7 +17,7 @@ function fixture(optional){
 // Settle only accepted close and projected old resume under old view,
 // revoke already queued microtask, lock both owner/access until guard.
 {
- const f=fixture(true),p=f.p,old=f.open("dailyDive");f.arb.resume(21,321,old);assert(!p.quiesceCommitted(1));f.setDaily(false);f.arb.scheduleReconcile(old);
+ const f=fixture(true),p=f.p,old=f.open("dailyDive");f.arb.resume(21,321,old);assert.equal(p.readyForQuiesce(1),"defer");assert(!p.quiesceCommitted(1));f.setDaily(false);f.arb.scheduleReconcile(old);const nBefore=f.trace.length;assert.equal(p.readyForQuiesce(1),"ready");assert.equal(f.trace.length,nBefore);assert(p.snapshot().hasResume);
  assert(p.quiesceCommitted(1));assert.deepEqual(f.trace.at(-2),["resume",21,321,"old"]);assert.equal(p.snapshot().hasResume,false);assert.equal(p.snapshot().queued,false);
  assert(p.suspendView(1));assert(f.arb.blocked());assert(!f.arb.canOpen("mailbox"));assert.equal(p.inputAuthority(),null);assert(!f.arb.request("mailbox",old));assert(!f.arb.resume(99,99,old));
  const n=f.trace.length;f.geometry("new");f.flush();assert.equal(f.trace.length,n);assert(!p.resumeAfterGuard(2));f.time(10);assert(p.resumeAfterGuard(1));assert(!f.arb.blocked());
@@ -32,6 +32,6 @@ function fixture(optional){
 }
 // Unaccepted pending requests or a different actual modal cannot be drained.
 {
- const f=fixture(true),p=f.p,t=f.token();assert(f.arb.request("mailbox",t));assert(!p.quiesceCommitted(1));f.arb.failed("mailbox",t);assert(p.quiesceCommitted(1));f.setDaily(true);assert(!p.suspendView(1));assert(!p.quiesceCommitted(1));
+ const f=fixture(true),p=f.p,t=f.token();assert(f.arb.request("mailbox",t));assert.equal(p.readyForQuiesce(1),"defer");assert(!p.quiesceCommitted(1));f.arb.failed("mailbox",t);assert(p.quiesceCommitted(1));f.setDaily(true);assert(!p.suspendView(1));assert(!p.quiesceCommitted(1));
 }
 console.log("PASS optional arbiter: old-geometry resume drain once, stale microtask/owner token rejected, fresh movement+timestamp capability, pending/unsolicited ownership held; default unchanged");

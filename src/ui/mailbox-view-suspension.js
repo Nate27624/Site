@@ -17,17 +17,20 @@ const mutationEvents=new Set(["beforeinput","input","change","paste","cut","drop
 const activationTarget=e=>{const a=e.composedPath?.()[0]??e.target;return a?.closest?.("button,input,textarea,a")??a;};
 function stop(e){if(e.cancelable!==false)e.preventDefault?.();e.stopImmediatePropagation?.();e.stopPropagation?.();}
 const live=el=>!!el&&el.isConnected!==false&&!el.disabled&&!el.hidden;
-export function createMailboxViewSuspension({host,root,dialog,fields,scrollElements,requireSceneButton,active,onClose,sync,authorizeRelease=null,hostInputAllowed=null,hostInputFloor=null,actionFocusTargets=()=>[]}){
+export function createMailboxViewSuspension({host,root,dialog,fields,scrollElements,requireSceneButton,active,onClose,sync,authorizeRelease=null,hostInputAllowed=null,hostInputFloor=null,actionFocusTargets=()=>[],onReadinessChange=null,onTerminalHold=null}){
  need(host&&root&&dialog&&Array.isArray(fields)&&Array.isArray(scrollElements)&&typeof active==="function"&&typeof onClose==="function"&&typeof sync==="function","owner ports");
  let sceneButton=null,disposed=false,reportedOpen=!!dialog.open,locked=false,failed=false,epoch=-1,quiesced=null,laidOut=false,lockedOpen=false,
   savedInert=null,savedFocus=null,savedScroll=null,lockedIdentity=null,lockedOriginalValues=null,lockedValues=null,acceptedValues=null,acceptedFocus=null,storageDirty=false,storageDeferred=0,storageSyncs=0,storageAttempts=0,blockedEvents=0,closedNotifications=0,
   composing=false,compositionEnding=false,strictFresh=false,guardAt=-Infinity,pointer=null,key=null,input=null,unexpectedClose=false;
- const incarnation=createModalIncarnationWatch(dialog,()=>{unexpectedClose=true;failed=true;});
+ let holdNotified=false;
+ const incarnation=createModalIncarnationWatch(dialog,()=>{unexpectedClose=true;retainLocked();});
+ function notifyReadiness(){if(!disposed&&typeof onReadinessChange==="function")onReadinessChange();}
+ function notifyHold(){if(!holdNotified){holdNotified=true;onTerminalHold?.();}}
  let prepared=null,preparedState=null,preparedReady=false,preparedCommitted=false,preparedReleased=false,preparedAt=-Infinity;
  const observed=new WeakSet(),targets=[host,root,dialog],listenOptions={capture:true,passive:false};
  function clearActivation(){pointer=null;key=null;input=null;}
  function clearPrepared(){prepared=preparedState=null;preparedReady=preparedCommitted=preparedReleased=false;preparedAt=-Infinity;}
- function retainLocked(){locked=true;failed=true;clearActivation();for(const {el} of savedInert??[])try{el.inert=true;}catch{}return false;}
+ function retainLocked(){locked=true;failed=true;clearActivation();for(const {el} of savedInert??[])try{el.inert=true;}catch{}notifyHold();return false;}
  function sameModal(){if(!incarnation.clean()||!!dialog.open!==lockedOpen){unexpectedClose=true;return retainLocked();}return !failed;}
  function hostAllows(){try{return !hostInputAllowed||hostInputAllowed()===true;}catch{return false;}}
  function allowsActions(){return !disposed&&!locked&&!failed&&hostAllows();}
@@ -51,7 +54,7 @@ export function createMailboxViewSuspension({host,root,dialog,fields,scrollEleme
   if(disposed)return;
   if(locked){if(!incarnation.clean()||!!dialog.open!==lockedOpen){unexpectedClose=true;retainLocked();}return;}
   if(dialog.open||!reportedOpen)return;
-  reportedOpen=false;quiesced=null;closedNotifications++;onClose();
+  reportedOpen=false;quiesced=null;closedNotifications++;onClose();notifyReadiness();
  }
  function updatedFields(){if(!locked)acceptedValues=fields.map(el=>el.value);}
  function deferStorage(){if(!locked&&hostAllows())return false;storageDirty=true;storageDeferred++;return true;}
@@ -78,6 +81,7 @@ export function createMailboxViewSuspension({host,root,dialog,fields,scrollEleme
   // A genuine event which interleaves quiesce and lock invalidates its ticket.
   quiesced=null;
   const t=e.type,a=activationTarget(e),trusted=freshEvent(e);
+  if(onReadinessChange&&(focusEvents.has(t)||t==="compositionend"||t==="input"&&compositionEnding&&!e.isComposing))queueMicrotask(notifyReadiness);
   if(strictFresh&&!trusted){rejectStale(e);return;}
   if(strictFresh&&focusEvents.has(t))acceptedFocus=root.activeElement;
   if(t==="compositionstart"&&trusted){composing=true;compositionEnding=false;}
@@ -124,6 +128,7 @@ export function createMailboxViewSuspension({host,root,dialog,fields,scrollEleme
   need(!disposed&&!locked&&!sceneButton&&button&&typeof button.addEventListener==="function","scene button ownership");
   sceneButton=button;install(button);return true;
  }
+ function readyForQuiesce(){if(disposed||locked||failed||!incarnation.supported()||requireSceneButton&&!sceneButton||![host,dialog,...(sceneButton?[sceneButton]:[])].every(el=>"inert" in el)||dialog.open&&!reportedOpen)return "hold";return !composing&&!compositionEnding&&focusSupported()?"ready":"defer";}
  function quiesceCommitted(nextEpoch){
   if(disposed||locked||failed||!focusSupported()||!incarnation.supported()||composing||compositionEnding||requireSceneButton&&!sceneButton||![host,dialog,...(sceneButton?[sceneButton]:[])].every(el=>"inert" in el))return false;
   need(Number.isSafeInteger(nextEpoch)&&nextEpoch>epoch,"stale quiesce epoch");
@@ -234,7 +239,7 @@ export function createMailboxViewSuspension({host,root,dialog,fields,scrollEleme
   if(savedInert&&sceneButton){const old=savedInert.find(x=>x.el===sceneButton);if(old)sceneButton.inert=old.value;}
   clearActivation();clearPrepared();savedFocus=savedScroll=savedInert=null;
  }
- const port=F({attachSceneButton,quiesceCommitted,canSuspend,suspendView,layoutLocked,prepareResumeAfterGuard,readyToCommit,commitPrepared,readyToRelease,releasePrepared,sealPrepared,resumeAfterGuard,failLocked,holdFailed,
+ const port=F({attachSceneButton,readyForQuiesce,quiesceCommitted,canSuspend,suspendView,layoutLocked,prepareResumeAfterGuard,readyToCommit,commitPrepared,readyToRelease,releasePrepared,sealPrepared,resumeAfterGuard,failLocked,holdFailed,
   snapshot:()=>F({epoch,locked,failed,laidOut,composing,compositionEnding,storageDirty,storageDeferred,storageSyncs,storageAttempts,prepared:!!prepared,preparedReady,preparedCommitted,preparedReleased,blockedEvents,closedNotifications,reportedOpen,unexpectedClose,sceneButtonAttached:!!sceneButton})});
  return F({port,allowsActions,beforeOpen,opened,closed,updatedFields,deferStorage,dispose});
 }

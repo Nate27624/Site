@@ -7,10 +7,13 @@ const events=["pointerenter","pointerleave","pointermove","pointerdown","pointer
 const stop=e=>{e.preventDefault?.();e.stopImmediatePropagation?.();e.stopPropagation?.();};
 const actionKeys=new Set(["Enter"," ","Spacebar","Escape"]);
 const target=e=>{const a=e.composedPath?.()[0]??e.target;return a?.closest?.("a,button,.tail")??a;};
-export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,queueFrame,cancelFrame,ports,authorizeRelease=null,hostInputAllowed=null,hostInputFloor=null}){
+export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,queueFrame,cancelFrame,ports,authorizeRelease=null,hostInputAllowed=null,hostInputFloor=null,onReadinessChange=null,onTerminalHold=null}){
  let epoch=-1,ticket=null,ticketOpen=false,locked=false,failed=false,disposed=false,laidOut=false,openAtLock=false,
   inertSaved=null,focusSaved=null,fresh=false,strict=false,guardAt=-Infinity,pointer=null,key=null,blocked=0,staleCallbacks=0;
- const incarnation=createModalIncarnationWatch(menu,()=>{failed=true;});
+ let holdNotified=false;
+ const incarnation=createModalIncarnationWatch(menu,()=>{retainLocked();});
+ function notifyReadiness(){if(!disposed&&typeof onReadinessChange==="function")onReadinessChange();}
+ function notifyHold(){if(!holdNotified){holdNotified=true;onTerminalHold?.();}}
  let prepared=null,preparedFocus=null,preparedReady=false,preparedCommitted=false,preparedReleased=false,guideStarted=false,preparedAt=-Infinity;
  const tasks=new Map(),observed=new WeakSet(),listen={capture:true,passive:false},targets=[host,shadow,menu,trigger,tail];
  const allows=()=>!locked&&!failed&&!disposed;
@@ -23,28 +26,29 @@ export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,que
  }
  // The callback token remains invalid even if the browser already queued it
  // before cancelAnimationFrame/clearTimeout/cancelIdleCallback.
- function schedule(scheduleNative,cancelNative,fn){
+ function schedule(scheduleNative,cancelNative,fn,signal=false){
   if(!allows())return 0;
   const token={};const callback=(...args)=>{
    if(!tasks.has(token)||!allows()){staleCallbacks++;return;}
    if(!hostAllows()){staleCallbacks++;holdFailed(epoch);return;} // a shared frame must not execute during host interlock
-   tasks.delete(token);ticket=null;fn(...args);
+   tasks.delete(token);ticket=null;try{fn(...args);}finally{if(signal)notifyReadiness();}
   };
   const native=scheduleNative(callback);tasks.set(token,()=>cancelNative(native));return token;
  }
  function cancel(token){const cleanup=tasks.get(token);if(cleanup){tasks.delete(token);cleanup();}}
  function cancelAll(){for(const token of [...tasks.keys()])cancel(token);}
- function timer(fn,delay){return schedule(cb=>setTimeout(cb,delay),id=>clearTimeout(id),fn);}
+ function timer(fn,delay){return schedule(cb=>setTimeout(cb,delay),id=>clearTimeout(id),fn,true);}
  function frame(fn){return schedule(queueFrame,cancelFrame,fn);}
- function idle(fn,options){if(typeof requestIdleCallback!=="function"||typeof cancelIdleCallback!=="function")return 0;return schedule(cb=>requestIdleCallback(cb,options),id=>cancelIdleCallback(id),fn);}
+ function idle(fn,options){if(typeof requestIdleCallback!=="function"||typeof cancelIdleCallback!=="function")return 0;return schedule(cb=>requestIdleCallback(cb,options),id=>cancelIdleCallback(id),fn,true);}
  function clearActivation(){pointer=key=null;}
  function clearPrepared(){prepared=preparedFocus=null;preparedReady=preparedCommitted=preparedReleased=guideStarted=false;preparedAt=-Infinity;}
  function freshWorldMotion(e){return allowsInput()&&(!strict||e?.type==="pointermove"&&freshEvent(e)&&Number.isFinite(e.movementX)&&Number.isFinite(e.movementY)&&!!(e.movementX||e.movementY));}
- function retainLocked(){locked=true;failed=true;cancelAll();clearActivation();for(const [el] of inertSaved??[])try{el.inert=true;}catch{}return false;}
+ function retainLocked(){locked=true;failed=true;cancelAll();clearActivation();for(const [el] of inertSaved??[])try{el.inert=true;}catch{}notifyHold();return false;}
  function sameModal(){if(!incarnation.clean()||!!menu.open!==openAtLock)return retainLocked();return !failed;}
  function capture(e){
   if(disposed||observed.has(e))return;observed.add(e);
   const t=e.type,a=target(e),trusted=freshEvent(e);
+  if((t==="animationend"||t==="transitionend")&&onReadinessChange)queueMicrotask(notifyReadiness);
   if(!allowsInput()){blocked++;stop(e);return;}
   ticket=null;
   if(!strict)return;
@@ -71,12 +75,14 @@ export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,que
  }
  for(const el of targets)for(const t of events)el.addEventListener(t,capture,listen);
  const inertTargets=[host,menu,trigger,tail];
- function idleCss(){
+ function cssState(){
   // getAnimations({subtree:true}) must include real owner descendants. The
   // opening/receding/backdrop phases have additional explicit source guards.
-  if(![menu,trigger,tail].every(el=>typeof el.getAnimations==="function"))return false;
-  try{return [menu,trigger,tail].every(el=>el.getAnimations({subtree:true}).every(a=>!a.pending&&(a.playState==="finished"||a.playState==="idle")));}catch{return false;}
+  if(![menu,trigger,tail].every(el=>typeof el.getAnimations==="function"))return "hold";
+  try{return [menu,trigger,tail].every(el=>el.getAnimations({subtree:true}).every(a=>!a.pending&&(a.playState==="finished"||a.playState==="idle")))?"ready":"defer";}catch{return "hold";}
  }
+ function idleCss(){return cssState()==="ready";}
+ function readyForQuiesce(){if(!allows()||!incarnation.supported()||!inertTargets.every(el=>"inert" in el))return "hold";const css=cssState();return css==="hold"?"hold":ports.stable()&&css==="ready"?"ready":"defer";}
  function quiesceCommitted(next){
   if(!allows()||!incarnation.supported()||!Number.isSafeInteger(next)||next<=epoch||!inertTargets.every(el=>"inert" in el))return false;
   ticket=null;
@@ -166,6 +172,6 @@ export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,que
  }
  function unexpectedClose(){if(locked&&(!incarnation.clean()||!!menu.open!==openAtLock)){retainLocked();return true;}return false;}
  function dispose(){disposed=true;incarnation.stop();cancelAll();for(const el of targets)for(const t of events)el.removeEventListener(t,capture,listen);clearActivation();clearPrepared();}
- return Object.freeze({timer,frame,idle,cancel,allows,allowsInput,freshWorldMotion,freshMotion:()=>!strict||fresh,quiesceCommitted,canSuspend,suspendView,layoutLocked,prepareResumeAfterGuard,readyToCommit,commitPrepared,readyToRelease,releasePrepared,startCommittedGuide,sealPrepared,resumeAfterGuard,failLocked,holdFailed,unexpectedClose,dispose,
+ return Object.freeze({timer,frame,idle,cancel,allows,allowsInput,freshWorldMotion,freshMotion:()=>!strict||fresh,readyForQuiesce,notifyReadiness,quiesceCommitted,canSuspend,suspendView,layoutLocked,prepareResumeAfterGuard,readyToCommit,commitPrepared,readyToRelease,releasePrepared,startCommittedGuide,sealPrepared,resumeAfterGuard,failLocked,holdFailed,unexpectedClose,dispose,
   snapshot:()=>Object.freeze({epoch,locked,failed,laidOut,strict,fresh,openAtLock,prepared:!!prepared,preparedReady,preparedCommitted,preparedReleased,guideStarted,pending:tasks.size,blocked,staleCallbacks})});
 }
