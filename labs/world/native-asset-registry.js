@@ -5,6 +5,15 @@ const fail=(ok,why)=>{if(!ok)throw Error(why);};
 const hex=/^[a-f0-9]{64}$/;
 const safe=(p)=>typeof p==="string"&&p.length>0&&!p.includes("\\")&&!p.includes(":")&&!/[?#%\s]/.test(p)&&p.split("/").every(x=>x&&x!=="."&&x!=="..");
 const unique=(keys,label)=>{fail(Array.isArray(keys)&&keys.every(k=>typeof k==="string"&&k.length)&&new Set(keys).size===keys.length,"Invalid "+label);return keys;};
+// The private synchronous factory lends exact verified original bitmaps only
+// during this call. The capability cannot be forged from a shape or reused.
+const privateBorrows=new WeakMap();
+export function claimNativeVerifiedPlateBorrow(token,images,sizes,map){
+ const r=privateBorrows.get(token);
+ fail(r&&r.active&&!r.claimed&&r.images===images&&r.sizes===sizes&&r.map===map&&r.manifestSHA256===C75_MANIFEST_SHA,"Invalid or stale verified plate borrow");
+ r.gate();r.claimed=true;
+ return freeze({manifestSHA256:r.manifestSHA256,assertActive(){fail(r.active&&r.claimed&&privateBorrows.get(token)===r,"Revoked verified plate borrow");r.gate();}});
+}
 const deepFreeze=(x)=>{if(x&&typeof x==="object"&&!Object.isFrozen(x)){for(const v of Object.values(x))deepFreeze(v);freeze(x);}return x;};
 const decodeJSON=(bytes)=>JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
 async function sha(bytes){return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");}
@@ -66,9 +75,11 @@ const defaultDecode=(bytes,path)=>{const type=mime(path);fail(type,"Unsupported 
 // Glyph URLs are relative to the separate supplemental root, never c75.
 export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fetchBytes=async(url,{signal})=>{
  const r=await fetch(url,{signal,credentials:"same-origin",cache:"force-cache",redirect:"error"});fail(r.ok,"Asset HTTP "+r.status);return new Uint8Array(await r.arrayBuffer());
-},decode=defaultDecode,hidden=()=>document.hidden,visibilityTarget=globalThis.document,base=globalThis.location?.href,decodeStrategy="eager",measureBoot=false}={}){
+},decode=defaultDecode,hidden=()=>document.hidden,visibilityTarget=globalThis.document,base=globalThis.location?.href,decodeStrategy="eager",measureBoot=false,privateProjectionBorrow=false}={}){
  fail(["eager","stream"].includes(decodeStrategy),"Unknown native decode strategy");
- const streaming=decodeStrategy==="stream",metrics=streaming||measureBoot?{strategy:decodeStrategy,liveDecodedPixels:0,peakDecodedPixels:0,decodeAwaitMs:0,uploadCallMs:0}:null;
+ const streaming=decodeStrategy==="stream";
+ fail(typeof privateProjectionBorrow==="boolean"&&(!privateProjectionBorrow||!streaming&&decode===defaultDecode),"Private plate projection requires verified eager default source decode");
+ const metrics=streaming||measureBoot?{strategy:decodeStrategy,liveDecodedPixels:0,peakDecodedPixels:0,decodeAwaitMs:0,uploadCallMs:0}:null;
  const now=()=>performance.now();
  const stage=rootURL(stageRoot,base),manifest=new URL(manifestURL,stage);
  fail(manifest.origin===stage.origin&&!manifest.username&&!manifest.password&&!manifest.search&&!manifest.hash,"Manifest root mismatch");
@@ -146,7 +157,15 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
    function upload(factory){
     try{
      gate();fail(!streaming&&!uploading&&!counts.uploaded&&typeof factory==="function","Native textures already uploaded or streaming required");uploading=true;
-     const began=metrics?now():0;backend=factory({images:freeze({...images}),sizes:freeze({...sizes}),hidden:()=>closed||aborted||hidden()});if(metrics)metrics.uploadCallMs+=now()-began;
+     const began=metrics?now():0;
+     const borrowedImages=freeze({...images}),borrowedSizes=freeze({...sizes}),token=privateProjectionBorrow?freeze({}):null;
+     const record=token?{images:borrowedImages,sizes:borrowedSizes,map:data.worldMap,manifestSHA256:C75_MANIFEST_SHA,active:true,claimed:false,gate}:null;
+     if(record)privateBorrows.set(token,record);
+     try{
+      backend=factory({images:borrowedImages,sizes:borrowedSizes,hidden:()=>closed||aborted||hidden(),...(token?{verifiedProjectionBorrow:token}:{})});
+      if(record)fail(record.claimed,"Private plate borrow not consumed by synchronous factory");
+     }finally{if(record){record.active=false;record.images=null;record.sizes=null;record.map=null;record.gate=null;privateBorrows.delete(token);}}
+     if(metrics)metrics.uploadCallMs+=now()-began;
      verifyBackend(backend);
      gate();counts.uploaded=true;closeImages();detach();return backend;
     }catch(e){dispose();throw e;}

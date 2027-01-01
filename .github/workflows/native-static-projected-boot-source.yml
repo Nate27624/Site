@@ -1,0 +1,39 @@
+name: Private initial-layout projected native source gate
+on:
+  push:
+    branches: [performance/native-static-projected-boot-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact optional scope and source mock qualification
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir _private-boot-source
+          test "$(git rev-parse HEAD^)" = fd999e1717c807627730e3f332c8766747314748
+          test "$(git rev-parse HEAD^^{tree})" = cd8985b0766cd18b6d49993980910ccf1db3a8e2
+          test "$(git diff --name-only HEAD^ HEAD | sort)" = "$(printf '%s\n' .github/workflows/native-static-projected-boot-source.yml labs/world/native-asset-registry.js labs/world/gpu-packed-backend.js labs/world/native-static-projected-boot.js labs/world/native-static-projected-boot-entry.js labs/world/native-static-projected-boot.html tests/native-static-projected-boot-source.mjs tests/native-ordered-stroke-batch-coherent-source.mjs | sort)"
+          git rev-parse HEAD HEAD^{tree} | tee _private-boot-source/source.txt
+          for f in labs/world/{native-asset-registry,gpu-packed-backend,native-static-projected-boot,native-static-projected-boot-entry}.js tests/{native-static-projected-boot-source,native-ordered-stroke-batch-coherent-source}.mjs; do node --check "$f"; done
+          node tests/native-static-projected-boot-source.mjs | tee _private-boot-source/boot-source.txt
+          for test in tests/native-world-runtime.mjs labs/world/native-input-delivery.test.mjs tests/native-dense-immutable-atlas-source.mjs tests/native-static-projected-transaction-source.mjs tests/native-ordered-stroke-batch-contract.mjs; do
+            node "$test" | tee "_private-boot-source/$(basename "$test").txt"
+          done
+          NATIVE_PRIVATE_BOOT_SOURCE_WITNESS=1 node tests/native-ordered-stroke-batch-coherent-source.mjs | tee _private-boot-source/coherent-source.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-static-projected-boot-source
+          path: _private-boot-source/
+          if-no-files-found: warn

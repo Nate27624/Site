@@ -31,6 +31,8 @@ import {createBlossomGpuController} from "../labs/world/gpu-blossom.js";
 import {spriteTokens} from "../labs/world/gpu-command-stream.js";
 import {compileShapeCommands,SHAPE_STRIDE} from "../labs/world/gpu-native-shapes.js";
 import {planDenseImmutableTexturePages} from "../labs/world/gpu-dense-immutable-atlas.js";
+import {measurePrivateBootView,transformPrivateBootProjection} from "../labs/world/native-static-projected-boot.js";
+import {planProjectedStaticPlates} from "../labs/world/native-static-projected-plates.js";
 const manifest=JSON.parse(fs.readFileSync("labs/world/art/frozen-c75/full-world-manifest.json")),rows=new Map(manifest.files.map(r=>[r.destination,r])),gr="labs/world/art/native-mailbox-glyphs/";
 const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
 const glyphRaw=fs.readFileSync(gr+"manifest.json");assert.equal(hash(glyphRaw),"6a76ce7f3eb0621ff5360c94af88c9aa3f3e4ceae7a63502fe7edb0ace33615d");const glyphs=JSON.parse(glyphRaw).glyphs;assert.equal(Object.keys(glyphs).length,12);
@@ -62,6 +64,7 @@ assert.throws(()=>planDenseImmutableTexturePages({...textureSizes,branches:[498,
 assert.throws(()=>planDenseImmutableTexturePages(textureSizes,{includeBlossom:true,maxPixels:17_700_000}),/budget/);
 assert(lampHit([528+(72-32)*66/85,163+(164-112)*70/94]));assert(!lampHit([528,163]));
 const motion=JSON.parse(new TextDecoder().decode(bytes("blossomMotion")));
+const privateCheck=process.env.NATIVE_PRIVATE_BOOT_SOURCE_WITNESS==="1",privateView=measurePrivateBootView({w:390,h:844,dpr:2}).view,privatePlan=privateCheck?planProjectedStaticPlates(map,atlasPlan,privateView):null;let privateFrames=0,privateAdded=0;
 
 
 // Count the actual source command stream's candidate backing fragment
@@ -199,6 +202,7 @@ for(const unit of [1.252900232,.27827380952380953])for(const reduced of [false,t
  const projection=unit<1?[unit*2,unit*2,16,633.625]:[unit,unit,118.051044,66.403712],width=unit<1?780:1920,height=unit<1?1688:1080,catOwner=fakeOwner();const treeCases=treeWitnesses(projection,unit),phaseCases=new Set();
  const assets={plan:{fullWorld:false},textureSizes,json:k=>k==="pondMap"?meta:k==="blossomMotion"?motion:map,bytes,glyphManifest:k=>{assert.equal(k,"mailGlyphManifest");return glyphs;},upload:make=>{uploads++;return make({images:{},sizes:textureSizes,hidden:()=>doc.hidden});}};
  const rt=createNativeWorldRuntime({...assembly,doc,registryFactory:()=>({async load(){return assets;},dispose(){}}),backendFactory:()=>({capabilities:assembly.capabilities,draw(cmds){
+  if(privateCheck&&unit<1){const out=transformPrivateBootProjection(cmds,privatePlan,projection,[[0,0,width,height]],{width,height},assembly.maxCommands);const plateKeys=new Set(privatePlan.rows.map(r=>r.id)),unchanged=cmds.filter(c=>!plateKeys.has(c.key));assert(out.filter(c=>!plateKeys.has(c.key)).every((c,i)=>c===unchanged[i]));assert.equal(out.filter(c=>!plateKeys.has(c.key)).length,unchanged.length);privateFrames++;privateAdded+=out.length-cmds.length;}
   validateScopedCommands(cmds.filter(c=>c.kind!=="avatar-depth"),{allowProjectedTargets:true,allowShadowGroups:true});quantify(cmds,projection,[0,0,width,height],cohort);assert.equal(cmds.filter(c=>c.kind==="native-sprite-shadow-group").length,2);assert(cmds.length<=1500);
   const groups=cmds.filter(c=>c.kind==="projected-authored-target"),groupNames=new Set(groups.map(c=>originalSpecs[c.key].exclusiveGroup));
   assert(groups.length<=2&&groupNames.size<=1);const group=groups.length?[...groupNames][0]:null;
@@ -287,3 +291,5 @@ console.log(JSON.stringify({...totals,sourceOnly:true,slots:51,excluded:9,atlasP
 assert.equal(strokeStats.frames,totals.draws);assert(strokeStats.groups>0&&strokeStats.newStrokeCalls<strokeStats.oldStrokeCalls*.35,"Expected material ordered stroke draw reduction");assert(savedStrokeRun);
 const resized=[[[.27,.28,4.25,30.125],[0,0,390,844]],[[1.245,1.251,12.125,66.5],[0,0,1920,989]],[[1.3,1.1,2.25,5.25],[0,0,20,20]]].map(([pr,dirty])=>quantifyBatch(savedStrokeRun,pr,dirty,null,false));
 console.log(JSON.stringify({strokeStats,resized,immutableAtlasPixels:atlasPlan.pixels,sourceOnly:true,physicalDeviceVerified:false,painterOrderUnchanged:true}));
+
+if(privateCheck){assert(privateFrames>0&&privateAdded>0);console.log(JSON.stringify({privateBootFullComposeSourceFrames:privateFrames,additionalIntegerPlateCopies:privateAdded,sourceOnly:true,actualBrowser:false,unrelatedCommandsUnchanged:true}));}

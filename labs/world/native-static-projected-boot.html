@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Private initial-layout projection diagnostic</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101829;color:white;font:12px system-ui}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+aside{position:fixed;left:6px;top:6px;max-width:calc(100% - 20px);padding:6px;background:#101829dd;pointer-events:none;z-index:1}
+html,body{-webkit-user-select:none;user-select:none}html.realm-mouse,html.realm-mouse *{cursor:none!important}.world-cat-action{position:absolute;pointer-events:none;opacity:0;border:0;background:transparent;padding:0}.world-cat-action:focus-visible{opacity:1;outline:2px solid #fff0d4;outline-offset:3px}
+</style>
+<canvas aria-label="Private scoped initial-layout rendering diagnostic"></canvas>
+<aside><strong id="status">Loading private boot-only view</strong><br><span>Loopback only. Scoped 51-slot correctness candidate, not responsive or production. Resize/DPR change stops all scene and controls; reload to test another view.</span><div id="scope"></div></aside>
+<script type="module" src="./native-static-projected-boot-entry.js"></script>
