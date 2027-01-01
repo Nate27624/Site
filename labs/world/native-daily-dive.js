@@ -2,7 +2,7 @@
 // artwork is the guide while the dialog is open, not another hidden scene.
 import {initializeDailyDive} from "../../src/ui/daily-deep-dive.js";
 import {createCursorView} from "../../src/player/presentation/cursor-view.js";
-export function mountWorldDailyDive({heading,frameQueue,location,move,resume,geometry,onOpen,onClose,onOpenRequest,onOpenError,canOpen,reduce,resolveAsset,observeInput=null}){
+export function mountWorldDailyDive({heading,frameQueue,location,move,resume,geometry,onOpen,onClose,onOpenRequest,onOpenError,canOpen,reduce,resolveAsset,observeInput=null,viewSuspension=false}){
  const stage=document.createElement("div");
  stage.id="world-ui-stage";
  stage.style.cssText="position:absolute;pointer-events:none;z-index:2";
@@ -19,17 +19,16 @@ export function mountWorldDailyDive({heading,frameQueue,location,move,resume,geo
   location,
   resumeMouse(x,y){resume(x,y);},
  };
- function resize(){
-  const {left,top,unit}=geometry();
+ function applyGeometry({left,top,unit}=geometry()){
   Object.assign(stage.style,{left:left+'px',top:top+'px',width:1344*unit+'px',height:756*unit+'px'});
-  ui?.reposition();
  }
+ function resize(){if(ui?.viewSuspension&&!ui.viewSuspension.allows())return;applyGeometry();ui?.reposition();}
  resize();
  ui=initializeDailyDive({
   sceneStage:stage,resolveAsset,
   createAvatar:()=>createCursorView().querySelector(".pointer-pal"),
   queueFrame:fn=>frameQueue.request(fn),cancelFrame:id=>frameQueue.cancel(id),
-  onOpenRequest,onOpenError,canOpen,cacheGuideGeometry:true,observeInput,
+  onOpenRequest,onOpenError,canOpen,cacheGuideGeometry:true,observeInput,viewSuspension,onViewResume(){previousTime=null;},
   onOpen(){previousTime=null;onOpen();},
   onClose(){previousTime=null;onClose();},
  });
@@ -45,8 +44,10 @@ export function mountWorldDailyDive({heading,frameQueue,location,move,resume,geo
  const style=document.createElement("style");
  style.textContent=':host([data-native-avatar-presented]) .trigger,:host([data-native-avatar-presented]) .tail{cursor:none!important}';
  ui.shadow.append(style);
- stage.addEventListener("pointermove",e=>{if(!ui.menu.open)move(e);},{capture:true});
+ stage.addEventListener("pointermove",e=>{if(!ui.menu.open&&(!ui.viewSuspension||ui.viewSuspension.allows()))move(e);},{capture:true});
  function setAvatarPresented(value){ui.host.toggleAttribute('data-native-avatar-presented',!!value);document.documentElement.classList.toggle('realm-mouse',!!value);}
  setAvatarPresented(false);
- return {resize,setAvatarPresented,contains:element=>!!element&&(stage===element||stage.contains(element)),...ui,dispose(){setAvatarPresented(false);ui.dispose();fontStyle.remove();stage.remove();}};
+ const port=ui.viewSuspension;
+ const ownedPort=port?Object.freeze({...port,layoutLocked(epoch){const s=port.snapshot();if(!s.locked||s.failed||s.epoch!==epoch||s.laidOut)return false;const box=geometry();if(!box||![box.left,box.top,box.unit].every(Number.isFinite)||box.unit<=0){port.failLocked(epoch);return false;}applyGeometry(box);return port.layoutLocked(epoch);}}):null;
+ return {resize,setAvatarPresented,contains:element=>!!element&&(stage===element||stage.contains(element)),...ui,...(ownedPort?{viewSuspension:ownedPort}:{}),dispose(){setAvatarPresented(false);ui.dispose();fontStyle.remove();stage.remove();}};
 }

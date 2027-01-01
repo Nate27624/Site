@@ -1,0 +1,33 @@
+name: Optional original Daily Dive view suspension source only
+on:
+  push:
+    branches: [performance/native-daily-dive-view-suspension-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Original owner source behavior and optional lock contracts
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _dive-view
+          test "$(git rev-parse HEAD^)" = 207dc5587b532accbc60d27a91735f8b59519507
+          test "$(git rev-parse HEAD^^{tree})" = 2ed258cb809e185032fc3ab498629e7d3d323be5
+          git rev-parse HEAD HEAD^{tree} | tee _dive-view/source.txt
+          for f in src/ui/daily-deep-dive.js src/ui/daily-dive-{view-suspension,guide,spray,geometry}.js labs/world/native-daily-dive.js; do node --check "$f"; done
+          for t in tests/mailbox-drafts.mjs tests/native-ui-mailbox-room.mjs tests/mailbox-view-suspension-source.mjs tests/daily-dive-view-suspension-source.mjs; do node "$t" | tee "_dive-view/$(basename "$t").txt"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-daily-dive-view-suspension-source
+          path: _dive-view/
