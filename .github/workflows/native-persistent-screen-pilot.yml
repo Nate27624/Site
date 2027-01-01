@@ -1,0 +1,59 @@
+name: Actual held selected persistent CRT and monitor source pilot
+on:
+  push:
+    branches: ["performance/native-persistent-screen-browser-jan1"]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          node --input-type=module --check < labs/world/native-persistent-screen-pilot-entry.js
+          python -c "import ast,pathlib; ast.parse(pathlib.Path('tools/world_native_persistent_screen_pilot.py').read_text())"
+          test "$(git rev-parse HEAD^)" = 70e3be265f47c6ded011c8f04d256bf1e0f0c940
+          npm ci --ignore-scripts
+          python -u tools/stage_native_persistent_screen_pilot.py . _persistent-screen-pilot-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-persistent-screen-pilot-stage
+          path: _persistent-screen-pilot-stage/
+  browser:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-persistent-screen-pilot-stage
+          path: _persistent-screen-pilot-stage/
+      - run: |
+          python -u tools/stage_native_persistent_screen_pilot.py . _persistent-screen-pilot-stage --verify-only
+          python -m pip install Pillow==12.1.0
+          python -u tools/world_native_persistent_screen_pilot.py _persistent-screen-pilot-stage/stage _persistent-screen-pilot-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-persistent-screen-pilot-evidence
+          path: _persistent-screen-pilot-evidence/
