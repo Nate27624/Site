@@ -132,6 +132,6 @@ def main():
       need(all(v["pass"] for v in report["comparisons"].values()),"Strict actual raw/compositor/actor texture parity RED")
       report["passed"]=True
     except Exception as exc:report["errors"].append(repr(exc));(a.out/"exception.txt").write_text(traceback.format_exc(),encoding="utf-8")
-    finally:server.shutdown();server.server_close();save()
+    finally:server.shutdown();server.server_close();save();print(json.dumps({"passed":report["passed"],"errors":report["errors"],"captures":{a:x["captures"] for a,x in report["arms"].items()},"comparisons":report["comparisons"]}),flush=True)
     return 0 if report["passed"] else 1
 if __name__=="__main__":raise SystemExit(main())

@@ -89,7 +89,7 @@ async function main(){
  },{signal:lifetime.signal});
  referenceManifest=manifest;referenceMap=map;referenceBytes=new Uint8Array(b);heldClock=heldDiagnosticRaf();
  const rows=new Map(manifest.files.map(r=>[r.destination,r]));
- const observe=(id,state,clock)=>{if(["player-room","lounge-media","desk-monitor"].includes(id))rooms[id]={state,clock};};
+ const observe=(id,state,clock)=>{if(["player-room","lounge-media","desk-monitor"].includes(id))rooms[id]={...state,clock};};
  const assembly=extendNativeOriginalAmbientAssembly(extendNativePondAssembly(createMultiRegionAssembly(map,{observe,includeUi:true,includeProjectedCat:true,includeProjectedMug:true,includeCombinedProjectedLounge:true,includeLibrary:true,includeDecorativeAmbient:true,includeOriginalAtlas:true,includeOrdinaryWorldPointer:true,includeStaticTreeLocator:true,includeMonitorRaster:true,includePersistentScreens:true,includeTypedWii:true}),map),map);
  need(assembly.fixture.slotKeys.length===53,"Exact scoped 53 slot inventory");
  scopeText.textContent="53 selected; held "+assembly.fixture.excludedSlotKeys.join(", ")+"; private actual responsive correctness only.";
@@ -128,7 +128,7 @@ function rawPNG(){
  gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,bytes);need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"actual full-frame GPU read/error guard");
  for(let y=0;y<h;y++)out.set(bytes.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4);return encodeRaw(out,w,h);
 }
-function pose(){const f=rooms["player-room"]?.state,m=rooms["lounge-media"]?.state,d=rooms["desk-monitor"]?.state;return {revision:f?.revision??null,t:f?.t??null,petPose:f?.petPose??null,sipPose:f?.sipPose??null,catLayer:f?.catLayer??false,bagLayer:f?.bagLayer??false,band:f?.band??null,wiiWake:f?.wiiWake??null,media:m?{revision:m.revision,serial:m.serial,power:m.power,sourceTime:m.sourceTime}:null,monitor:d?{revision:d.revision,activation:d.activation,still:d.still}:null};}
+function pose(){const f=rooms["player-room"]?.state,m=rooms["lounge-media"]?.state,d=rooms["desk-monitor"];return {revision:f?.revision??null,t:f?.t??null,petPose:f?.petPose??null,sipPose:f?.sipPose??null,catLayer:f?.catLayer??false,bagLayer:f?.bagLayer??false,band:f?.band??null,wiiWake:f?.wiiWake??null,media:m?{revision:m.revision,serial:m.serial,power:m.power,sourceTime:m.sourceTime}:null,monitor:d?{revision:d.revision,activation:d.activation,still:d.still}:null};}
 function findCat(map,assets){
  const box=map.boxes.cat,mask=assets.bytes("catHit"),[x,y,w,h]=box;let best=null,err=Infinity;
  for(let v=y+.5;v<y+h;v++)for(let u=x+.5;u<x+w/2;u++){const q=(u-x-w/4)**2+(v-y-h/2)**2;if(q<err&&[.27,1,1.3].every(z=>spriteHit(mask,map.catSprite.size,box,[u,v],z))){best=[u,v];err=q;}}

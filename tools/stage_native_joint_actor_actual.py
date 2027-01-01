@@ -31,7 +31,7 @@ def inventory(root):
         if p.is_file():rows[p.relative_to(root).as_posix()]=sha(p.read_bytes())
     return rows
 def source(repo):
-    require(git(repo,"rev-parse","HEAD^")==BASE and git(repo,"rev-parse",BASE+"^{tree}")==TREE and git(repo,"rev-parse",OLD+"^{tree}")==OLD_TREE,"Wrong exact selected or baseline source")
+    require(git(repo,"rev-parse","HEAD^")=="b696943322c5799eefdd2c13c4ede77fccf23ba6" and git(repo,"rev-parse","HEAD^^")==BASE and git(repo,"rev-parse",BASE+"^{tree}")==TREE and git(repo,"rev-parse",OLD+"^{tree}")==OLD_TREE,"Wrong exact selected or baseline source")
     expected={ENTRY,HTML,"tools/world_native_joint_actor_actual.py",STAGER,WORKFLOW}
     require(set(git(repo,"diff","--name-only",BASE,"HEAD").splitlines())==expected,"Unexpected fixture source change")
     return {}
