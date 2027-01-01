@@ -29,7 +29,7 @@ def inventory(root):
         if p.is_file():rows[p.relative_to(root).as_posix()]=sha(p.read_bytes())
     return rows
 def source(repo):
-    require(git(repo,"rev-parse","HEAD^")==BASE and git(repo,"rev-parse",BASE+"^{tree}")==TREE,"Wrong exact fixture parent")
+    require(git(repo,"rev-parse","HEAD^")=="1bad39fb9e69801864608aacd6ee78d10251cd92" and git(repo,"rev-parse","HEAD^^")==BASE and git(repo,"rev-parse",BASE+"^{tree}")==TREE,"Wrong exact fixture parent")
     expected={ENTRY,HTML,"tools/world_native_pointer_ten.py",STAGER,WORKFLOW,"tools/world_native_pointer_ten_helper.py","tools/world_native_ui_lifecycle_cdp_bridge.mjs"}
     require(set(git(repo,"diff","--name-only",BASE,"HEAD").splitlines())==expected,"Unexpected fixture source change")
     return {}

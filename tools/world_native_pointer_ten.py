@@ -16,7 +16,7 @@ def check_one_active(pages,active,report):
             continue
         require(s["hidden"],"Actual other document visible")
         if s["ready"]:
-            r=s["life"]["runtime"];g=s["life"]["backend"]["projectedTargets"]
+            r=s["life"]["runtime"];g=s["life"]["backend"]["typedGestures"]
             require(not r["scheduler"]["pending"] and g["targetCount"]==g["residentPixels"]==0 and s["life"]["backend"]["nativeSpriteShadows"]["targetCount"]==0 and s["life"]["backend"]["persistentScreens"]["textureCount"]==s["life"]["backend"]["persistentScreens"]["monitorSourcePixels"]==s["life"]["backend"]["persistentScreens"]["crtSourcePixels"]==0 and not s["life"]["ui"]["nativeCursorWitness"],f"Hidden tab {i} keeps active renderer/targets/cursor")
             require(not s["life"]["fullDrawErrors"] and s["life"]["runtime"]["assetRegistry"]["retainedBitmaps"]==1 and s["life"]["runtime"]["assetRegistry"]["retainedBitmapPixels"]==221277,"Hidden retained exact original bitmap or GL failure")
             require(s["life"]["backend"]["strokeBatch"]["enabled"] and s["probe"]["strokeVboAllocations"]==1,"Hidden stroke VBO ownership")
