@@ -160,7 +160,7 @@ export function validatePreparedStaticPlateGeneration(stage,plan){
 export function createStaticPlateViewTransaction({planFor,prepare,upload,guard,commitLayoutAndPresent,suspend,resume,failClosed,hidden=()=>false,initialPlan=null,isCurrent=()=>true,onStale=()=>{},validateStage=()=>true}){
  require([planFor,prepare,upload,guard,commitLayoutAndPresent,suspend,resume,failClosed,hidden,isCurrent,onStale,validateStage].every(x=>typeof x==="function"),"missing transaction port");
  require(initialPlan===null||typeof initialPlan.viewKey==="string"&&["linear","projected"].includes(initialPlan.mode),"invalid seeded committed source generation");
- let committed=initialPlan,pending=null,epoch=0,closed=false,paused=false,invalid=false,commits=0,writes=0,attemptedWrites=0,canceled=0,failed=0,tail=Promise.resolve();
+ let committed=initialPlan,pending=null,epoch=0,closed=false,paused=false,invalid=false,commits=0,writes=0,acceptedWrites=0,attemptedWrites=0,canceled=0,failed=0,tail=Promise.resolve();
  function pause(){if(!paused){paused=true;suspend();}}
  function unpause(){if(paused&&!closed&&!invalid&&!hidden()&&!pending){paused=false;resume();}}
  function cancelPending(){if(pending){pending.abort.abort();pending=null;epoch++;canceled++;}}
@@ -176,7 +176,7 @@ export function createStaticPlateViewTransaction({planFor,prepare,upload,guard,c
   // Serialize preparation generations. A canceled decode may still resolve;
   // a newer view waits through its cleanup so transient budgets cannot overlap.
   token.promise=tail.then(async()=>{
-   let stage=null,mutation=false;
+   let stage=null,mutation=false,generationWrites=0;
    try{
     gate();
     const needWrites=!committed||committed.mode==="projected"||plan.mode==="projected";
@@ -185,13 +185,13 @@ export function createStaticPlateViewTransaction({planFor,prepare,upload,guard,c
     gate();require(guard()===true,"GPU pre-commit failure");
     if(stage){
      mutation=true;
-     for(const row of stage.writes){attemptedWrites++;require(upload(row)===true,"GPU write rejected "+row.id);writes++;}
+     for(const row of stage.writes){attemptedWrites++;require(upload(row)===true,"GPU write rejected "+row.id);writes++;generationWrites++;}
      require(guard()===true,"GPU post-commit failure");
      stage.dispose();stage=null;
     }
     // No await is allowed between first mutation and publishing new layout.
     const value=commitLayoutAndPresent(plan);require(value===true,"layout/presentation rejected");
-    committed=plan;commits++;pending=null;unpause();return true;
+    committed=plan;commits++;acceptedWrites+=generationWrites;pending=null;unpause();return true;
    }catch(e){
     if(mutation)fatal(e);
     else if(pending===token&&!abort.signal.aborted&&!hidden()){let stale=false;try{stale=!isCurrent(plan);}catch(error){fatal(error);return false;}if(stale){cancelPending();queueMicrotask(onStale);}else fatal(e);}
@@ -206,5 +206,5 @@ export function createStaticPlateViewTransaction({planFor,prepare,upload,guard,c
  function contextLost(){if(closed)return;cancelPending();invalid=true;committed=null;pause();}
  function dispose(){if(closed)return;cancelPending();closed=true;committed=null;pause();}
  return F({request,park,contextLost,dispose,drain:()=>tail,allowsInput:()=>!closed&&!invalid&&!paused&&!pending&&!hidden()&&!!committed,
-   snapshot:()=>F({committedKey:committed?.viewKey??null,mode:committed?.mode??null,pendingKey:pending?.plan.viewKey??null,paused,invalid,closed,commits,writes,attemptedWrites,canceled,failed})});
+   snapshot:()=>F({committedKey:committed?.viewKey??null,mode:committed?.mode??null,pendingKey:pending?.plan.viewKey??null,paused,invalid,closed,commits,writes,acceptedWrites,attemptedWrites,canceled,failed})});
 }

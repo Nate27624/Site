@@ -249,7 +249,7 @@ export function createNativeWorldRuntime(options){
   return submitCaptured(currentView());
  }
  function canAdvance(){try{return (status==="ready"||status==="first-frame")&&!hidden()&&(!viewAuthority||ensureView())&&(queue.length>0||viewDirty||uiDirty||Object.values(roomInstances).some(r=>r.wantsFrame(frame)));}catch(e){fail(e);return false;}}
- const scheduler=createNativeFrameScheduler({hidden,request,cancel,advance,draw,canAdvance,service:ms=>{if(["ready","first-frame"].includes(status)&&(!viewAuthority||ensureView()))ui?.flush(ms);},hasWork:()=>["ready","first-frame"].includes(status)&&(!viewAuthority||!viewBlocked)&&!!ui?.needsFrame(),now,stepMs,maxDelta,profile:profile?sample=>profiler?.record(sample):null,onError:fail});
+ const scheduler=createNativeFrameScheduler({hidden,request,cancel,advance,draw,canAdvance,service:ms=>{if(["ready","first-frame"].includes(status)&&(!viewAuthority||!viewUiSuspended&&ensureView()))ui?.flush(ms);},hasWork:()=>["ready","first-frame"].includes(status)&&(!viewAuthority||!viewBlocked&&!viewUiSuspended)&&!!ui?.needsFrame(),now,stepMs,maxDelta,profile:profile?sample=>profiler?.record(sample):null,onError:fail});
  function releaseAssets(){retireViewGeneration();targetsParked=false;backendGeneration++;try{registry?.dispose?.();}catch{}registry=null;assets=null;backend=null;}
  function clearRuntime(){
   candidate=null;queue=[];queuedGesture=false;viewDirty=false;uiDirty=false;scheduler.park();
@@ -331,7 +331,7 @@ export function createNativeWorldRuntime(options){
    const ctx=context(c,view);
    for(const r of Object.values(roomInstances)){gate();r.initialize?.(ctx);}capture(c,view);gate();
    if(!uiFactory){const opening=openBackend();if(opening)await opening;require(epoch===bootEpoch,"Visibility invalidated native boot upload");gate();}
-   if(viewAuthority)attachViewGeneration();status="first-frame";scheduler.dirty();
+   if(viewAuthority){suspendView();attachViewGeneration();viewBlocked=false;scheduler.unblock();}status="first-frame";scheduler.dirty();
   }catch(error){
    // Hidden before/during boot: loader discards all decoded sources. Retry
    // only after an actual visible transition using a fresh one-shot registry.
