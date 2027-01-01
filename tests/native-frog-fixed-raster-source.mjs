@@ -37,5 +37,10 @@ for(const p of projections)for(const phase of times){
  if(q.pixels>max){max=q.pixels;worst={phase,p,rect:q.rect,pixels:q.pixels,directPixels:direct.pixels,parts:q.parts.length};}
  if(!q.fitsExistingCap){exceeded++;if(!first)first={phase,p,rect:q.rect,pixels:q.pixels,directPixels:direct.pixels};}
 }
+// Exact admitted cap-bound fractional pixel phase (not a measured hardware viewport).
+// Use the literal phase just before the original first ring disappears.
+const counterPhase=.7+.58*((1-1e-12)/1.28),counterProjection=[m,m,.05,.345];
+const counter=planFixedFrogConditionalSupport(counterPhase,counterProjection);
+assert.equal(counter.pixels,1472);assert.equal(counter.fitsExistingCap,false);assert.equal(counter.pixels+18529,20001);assert.equal(counter.bytes+18529*4,80004);
 const idle=planFixedFrogConditionalSupport(null,projections[0]);assert.equal(idle.pixels,0);assert.equal(idle.sourcePixels,0);
-console.log(JSON.stringify({sourceOnly:true,conditionalBilinear:true,exactOriginalCSSColor:false,checked:count,literalPhases:times.length,max,maxDirect,maxParts,analyticMaxRegions:272,maxW,maxH,maxSourceW,maxSourceH,maxSrcPatch,analyticLateArea:lateArea,analyticSinkHeight:39,exceeded,first,worst,fitQualified:false,writerHeld:true,actualGL:false,physicalFPS:false}));
+console.log(JSON.stringify({sourceOnly:true,conditionalBilinear:true,exactOriginalCSSColor:false,checked:count,literalPhases:times.length,max,maxDirect,maxParts,analyticMaxRegions:272,maxW,maxH,maxSourceW,maxSourceH,maxSrcPatch,analyticLateArea:lateArea,analyticSinkHeight:39,exceeded,first,worst,counterexample:{phase:counterPhase,projection:counterProjection,pixels:counter.pixels,combined:counter.pixels+18529,rect:counter.rect,parts:counter.parts.length,directPixels:planFrogProjectedSupport(counterPhase,counterProjection).pixels},fitQualified:false,writerHeld:true,actualGL:false,physicalFPS:false}));
