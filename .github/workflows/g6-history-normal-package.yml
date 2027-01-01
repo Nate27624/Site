@@ -1,0 +1,148 @@
+name: Exact history successor normal package, no deploy
+on:
+  push:
+    branches: [performance/g6-history-return-fix-jan1]
+    paths:
+      - tools/stage-g6-history-normal.py
+      - .github/workflows/g6-history-normal-package.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 12
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          path: audit
+      - uses: actions/checkout@v4
+        with:
+          ref: 607ee5a03b0454346e5adce69d3cf59b968f63d5
+          fetch-depth: 0
+          persist-credentials: false
+          path: source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact original stage compiler, two-file history correction only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/source"
+          cd source
+          npm ci --ignore-scripts
+          cd ..
+          python3 -u audit/tools/stage-g6-history-normal.py build source _history-normal
+          python3 -u audit/tools/stage-g6-history-normal.py verify source _history-normal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-history-normal-stage
+          path: _history-normal/
+          if-no-files-found: error
+  guard:
+    needs: package
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 607ee5a03b0454346e5adce69d3cf59b968f63d5
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-history-normal-stage
+          path: _history-normal/
+      - name: Unchanged hostile normal hardware guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_packed_sky_regression_normal.py _history-normal/stage _history-guard
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-history-normal-rejection
+          path: _history-guard/
+  additive:
+    needs: [package,guard]
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 12
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates curl python3 libwebp7
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          path: audit
+      - uses: actions/checkout@v4
+        with:
+          ref: 607ee5a03b0454346e5adce69d3cf59b968f63d5
+          fetch-depth: 0
+          persist-credentials: false
+          path: source
+      - uses: actions/checkout@v4
+        with:
+          ref: 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
+          persist-credentials: false
+          path: frozen-public
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-history-normal-stage
+          path: _history-normal/
+      - name: Exact frozen 2142 plus prospective 101, no deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          for path in source frozen-public; do git config --global --add safe.directory "$GITHUB_WORKSPACE/$path"; done
+          test "$(git -C source ls-remote origin refs/heads/main | cut -f1)" = a196220905a3ef50e2411236677afc623d960bd8
+          test "$(git -C source ls-remote origin refs/heads/pages/frozen-20270101-2142 | cut -f1)" = 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
+          for path in g6/ g6/index.html; do
+            test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "https://nate27624.github.io/Site/$path")" = 404
+          done
+          python3 audit/tools/stage-g6-history-normal.py additive source _history-normal --snapshot frozen-public --dry _dry-public
+          for path in g6/ g6/index.html; do
+            test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "https://nate27624.github.io/Site/$path")" = 404
+          done
+          test "$(git -C source ls-remote origin refs/heads/main | cut -f1)" = a196220905a3ef50e2411236677afc623d960bd8
+  history-windows-headful:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact already-tested candidate source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/Nate27624/Site/actions/artifacts/18429914711/zip -o _history-actual.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('_history-actual.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='d84871644c285cc50efb77fb3f2e38d70f7592eb1a653102b3bfcffc78df156c'; zipfile.ZipFile(p).extractall('_history-actual')"
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+      - name: Genuine native Windows history caching and interaction
+        shell: bash
+        run: python -u tools/qualify-g6-history-return.py _history-actual _history-windows-headful headful
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-history-windows-headful
+          path: _history-windows-headful/
+          if-no-files-found: warn
