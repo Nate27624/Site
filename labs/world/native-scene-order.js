@@ -4,6 +4,10 @@
 import {validateNativeShadowGroup,NATIVE_SHADOW_CAP} from "./gpu-native-sprite-shadow.js";
 import {painterSlots} from "./painter-slots.js";
 const freeze=Object.freeze;
+const packedSkyRoots=new WeakMap();
+const skyViewKey=v=>JSON.stringify([v.width,v.height,v.skyScale,v.projection]);
+// Admission is only the real original compiler-issued root object and exact view.
+export function isCanonicalPackedSkyRoot(c,v){const r=packedSkyRoots.get(c);return !!r&&r.key===skyViewKey(v)&&r.source===c.source&&r.quad===c.quad&&Object.isFrozen(c)&&Object.isFrozen(c.source)&&Object.isFrozen(c.quad)&&c.key==="sky"&&c.alpha===1&&c.parentLocal===null;}
 const point=(values)=>Array.isArray(values)&&values.every(Number.isFinite);
 const boxQuad=([x,y,w,h])=>[x,y,x+w,y,x,y+h,x+w,y+h];
 const BG=freeze([16/255,24/255,41/255,1]);
@@ -54,7 +58,7 @@ export function compileScopedNativeScene(map,{scopePlan,...options}={}){
  if(plan.length!==scopePlan.length||plan.some((s,i)=>s.key!==scopePlan[i].key||s.kind!==scopePlan[i].kind||s.id!==scopePlan[i].id||s.band!==scopePlan[i].band))throw Error("Noncanonical fixture painter scope");
  return compilePlan(map,plan,options);
 }
-function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["sprite"],maxCommands=1024}={}){
+function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["sprite"],maxCommands=1024,packedSkyRootWitness=false}={}){
  if(!textureSizes||!Number.isSafeInteger(maxCommands)||maxCommands<1)throw Error("Invalid native scene options");
  const needed=nativeSceneRequirements(plan),caps=new Set(capabilities);
  const rects=Object.fromEntries(map.layers.map(([id,l,t,r,b])=>{
@@ -76,7 +80,8 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
   }]});}
   if(s.kind==="hook"&&s.id==="sky"){const [w,h]=dims(textureSizes,"sky");return freeze({...s,capacity:1,emit:(state,slot,view)=>{
    const scale=view.skyScale;if(!Number.isFinite(scale)||scale<=0)throw Error("Missing native camera sky scale");
-   return [{key:"sky",source:[0,0,w,h],quad:boxQuad([672-672*scale,378-378*scale,1344*scale,756*scale]),alpha:1,parentLocal:null}];
+   const root={key:"sky",source:[0,0,w,h],quad:boxQuad([672-672*scale,378-378*scale,1344*scale,756*scale]),alpha:1,parentLocal:null};
+   if(packedSkyRootWitness){freeze(root.source);freeze(root.quad);freeze(root);packedSkyRoots.set(root,{source:root.source,quad:root.quad,key:skyViewKey(view)});}return [root];
   }});}
   const p=validated(s.id,s.kind==="effect"?effects[s.id]:hooks[s.id]);return freeze({...s,capacity:p.maxCommands,requires:freeze([...p.requires]),emit:p.emit});
  });

@@ -1,0 +1,36 @@
+name: Private full53 packed sky source integration
+on:
+  push:
+    branches: [audit/packed-yuv-sky-full53-source]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 12
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
+          dpkg-query -W libwebp7 zlib1g python3
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact offline payload and source gates (no browser)
+        run: |
+          set -eu
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          python3 -u tools/packed_yuv_sky_probe.py --sky assets/layered/sky.webp --manifest labs/world/art/frozen-c75/full-world-manifest.json --sidecar-output _packed-sky-source.zlib
+          node tests/native-packed-yuv-sky-probe-source.mjs
+          node tests/native-packed-sky-raw-source.mjs labs/world/art/frozen-c75/full-world-manifest.json assets/layered/sky.webp _packed-sky-source.zlib
+          node tests/native-mounted-responsive-runtime-source.mjs
+          export PACKED_SKY_SOURCE_PAYLOAD=_packed-sky-source.zlib
+          node tests/native-mounted-responsive-runtime-source.mjs
+          PACKED_SKY_BOOT_COMPACT=1 node tests/native-mounted-responsive-runtime-source.mjs
+          for row in 2 5 6 55; do PACKED_SKY_UPLOAD_FAULT="$row" node tests/native-mounted-responsive-runtime-source.mjs; done
+          PACKED_SKY_BOOT_COMPACT=1 PACKED_SKY_UPLOAD_FAULT=58 node tests/native-mounted-responsive-runtime-source.mjs
+          for fault in loss geometry after-floor; do NATIVE_HOST_GUARD_FAULT="$fault" node tests/native-mounted-responsive-runtime-source.mjs; done

@@ -10,10 +10,10 @@ const unique=(keys,label)=>{fail(Array.isArray(keys)&&keys.every(k=>typeof k==="
 // during this call. The capability cannot be forged from a shape or reused.
 const privateBorrows=new WeakMap(),privateSkyShaderLeases=new WeakMap();
 export function claimPrivatePackedSkyShaderLease(token){const r=privateSkyShaderLeases.get(token);fail(r&&r.active&&!r.claimed,"Foreign or stale shader sky lease");r.gate();fail(r.owner.snapshot().live&&r.owner.snapshot().rawBytes===PACKED_SKY_RAW.rawBytes,"Missing exact shader RAW owner");r.claimed=true;const check=()=>{fail(r.active&&privateSkyShaderLeases.get(token)===r,"Revoked shader sky lease");r.gate();};return freeze({map:r.map,sizes:r.sizes,assertActive:check,consume:writer=>{check();return consumePackedSkySource(r.owner.token,writer);}});}
-export function claimNativeVerifiedPlateBorrow(token,images,sizes,map,{rawSkyInventoryOnly=false,rawSkyTransferOnly=false}={}){
+export function claimNativeVerifiedPlateBorrow(token,images,sizes,map,{rawSkyInventoryOnly=false,rawSkyTransferOnly=false,rawSkyRuntime=false}={}){
  const r=privateBorrows.get(token);
  fail(r&&r.active&&!r.claimed&&r.images===images&&r.sizes===sizes&&r.map===map&&r.manifestSHA256===C75_MANIFEST_SHA,"Invalid or stale verified plate borrow");
- r.gate();fail(typeof rawSkyInventoryOnly==="boolean"&&rawSkyInventoryOnly===!!r.rawSkyOwner&&typeof rawSkyTransferOnly==="boolean"&&rawSkyTransferOnly===!!r.rawSkyTransfer&&(!rawSkyTransferOnly||rawSkyInventoryOnly),"Wrong private RAW borrow mode");
+ r.gate();fail(typeof rawSkyInventoryOnly==="boolean"&&rawSkyInventoryOnly===!!r.rawSkyOwner&&typeof rawSkyTransferOnly==="boolean"&&rawSkyTransferOnly===!!r.rawSkyTransfer&&(!rawSkyTransferOnly||rawSkyInventoryOnly)&&rawSkyRuntime===!!r.rawSkyRuntime,"Wrong private RAW borrow mode");
  if(rawSkyInventoryOnly)fail(r.rawSkyOwner.snapshot().live&&r.rawSkyOwner.snapshot().rawBytes===PACKED_SKY_RAW.rawBytes&&!Object.hasOwn(images,"sky")&&sizes.sky?.[0]===1344&&sizes.sky?.[1]===756,"Missing exact registry RAW sky source");
  r.claimed=true;
  const assertActive=()=>{fail(r.active&&r.claimed&&privateBorrows.get(token)===r,"Revoked verified plate borrow");r.gate();if(rawSkyInventoryOnly){const s=r.rawSkyOwner.snapshot();fail(s.live&&s.rawBytes===PACKED_SKY_RAW.rawBytes||rawSkyTransferOnly&&s.consumed&&!s.live&&s.rawBytes===0,"Retired RAW sky borrow");}};
@@ -80,11 +80,11 @@ const defaultDecode=(bytes,path)=>{const type=mime(path);fail(type,"Unsupported 
 // Glyph URLs are relative to the separate supplemental root, never c75.
 export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fetchBytes=async(url,{signal})=>{
  const r=await fetch(url,{signal,credentials:"same-origin",cache:"force-cache",redirect:"error"});fail(r.ok,"Asset HTTP "+r.status);return new Uint8Array(await r.arrayBuffer());
-},decode=defaultDecode,hidden=()=>document.hidden,visibilityTarget=globalThis.document,base=globalThis.location?.href,decodeStrategy="eager",measureBoot=false,privateProjectionBorrow=false,privatePackedSkySourceProbe=false,privatePackedSkyBootInventory=false,privatePackedSkyShaderQualification=false}={}){
+},decode=defaultDecode,hidden=()=>document.hidden,visibilityTarget=globalThis.document,base=globalThis.location?.href,decodeStrategy="eager",measureBoot=false,privateProjectionBorrow=false,privatePackedSkySourceProbe=false,privatePackedSkyBootInventory=false,privatePackedSkyShaderQualification=false,privatePackedSkyRuntime=false}={}){
  fail(["eager","stream"].includes(decodeStrategy),"Unknown native decode strategy");
  const streaming=decodeStrategy==="stream";
- fail(typeof privatePackedSkySourceProbe==="boolean"&&typeof privatePackedSkyBootInventory==="boolean"&&typeof privatePackedSkyShaderQualification==="boolean"&&(!privatePackedSkySourceProbe||!streaming&&decode===defaultDecode&&!privateProjectionBorrow&&!privatePackedSkyBootInventory)&&(!privatePackedSkyBootInventory||!streaming&&decode===defaultDecode&&privateProjectionBorrow)&&(!privatePackedSkyShaderQualification||!streaming&&decode===defaultDecode&&!privateProjectionBorrow&&!privatePackedSkySourceProbe&&!privatePackedSkyBootInventory),"RAW sky source-only registry mode");
- const rawMode=privatePackedSkySourceProbe||privatePackedSkyBootInventory||privatePackedSkyShaderQualification;
+ fail(typeof privatePackedSkySourceProbe==="boolean"&&typeof privatePackedSkyBootInventory==="boolean"&&typeof privatePackedSkyShaderQualification==="boolean"&&typeof privatePackedSkyRuntime==="boolean"&&(!privatePackedSkySourceProbe||!streaming&&decode===defaultDecode&&!privateProjectionBorrow&&!privatePackedSkyBootInventory)&&(!privatePackedSkyBootInventory||!streaming&&decode===defaultDecode&&privateProjectionBorrow)&&(!privatePackedSkyShaderQualification||!streaming&&decode===defaultDecode&&!privateProjectionBorrow&&!privatePackedSkySourceProbe&&!privatePackedSkyBootInventory&&!privatePackedSkyRuntime)&&(!privatePackedSkyRuntime||!streaming&&decode===defaultDecode&&privateProjectionBorrow&&!privatePackedSkySourceProbe&&!privatePackedSkyBootInventory&&!privatePackedSkyShaderQualification),"RAW sky source-only registry mode");
+ const rawMode=privatePackedSkySourceProbe||privatePackedSkyBootInventory||privatePackedSkyShaderQualification||privatePackedSkyRuntime;
  fail(typeof privateProjectionBorrow==="boolean"&&(!privateProjectionBorrow||!streaming&&decode===defaultDecode),"Private plate projection requires verified eager default source decode");
  const metrics=streaming||measureBoot?{strategy:decodeStrategy,liveDecodedPixels:0,peakDecodedPixels:0,decodeAwaitMs:0,uploadCallMs:0}:null;
  const now=()=>performance.now();
@@ -127,6 +127,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
    if(privatePackedSkySourceProbe)fail(plan.mode==="fixture"&&plan.id==="packed-yuv-sky-source-lease"&&plan.inputKeys.length===1&&plan.inputKeys[0]==="sky"&&options.capabilities.length===1&&options.capabilities[0]==="sprite","RAW sky source-only fixture, no runtime route");
    if(privatePackedSkyBootInventory)fail(plan.mode==="fixture"&&plan.id==="packed-yuv-sky-boot-inventory"&&plan.inputKeys.includes("worldMap")&&plan.inputKeys.includes("sky")&&plan.inputKeys.length===56&&plan.inputKeys.filter(k=>NATIVE_ASSET_ALIASES[k].kind==="texture").length===55,"RAW full55 boot inventory source-only fixture");
    if(privatePackedSkyShaderQualification){fail(plan.mode==="fixture"&&plan.id==="packed-yuv-sky-actual-shader"&&plan.inputKeys.length===2&&plan.inputKeys.includes("worldMap")&&plan.inputKeys.includes("sky")&&options.capabilities.length===1&&options.capabilities[0]==="sprite","Exact private sky shader fixture only");rawShaderSizes=freeze(Object.fromEntries(["sky",...NATIVE_PLATES].map(id=>{const row=rows.get(NATIVE_ASSET_ALIASES[id].path);fail(row?.dimensions?.length===2,"Missing pinned static root dimension");return [id,freeze([...row.dimensions])];})));}
+   if(privatePackedSkyRuntime)fail(plan.mode==="fixture"&&plan.id==="c75-kitchen-observatory-desk-mail-ui-assembly-projected-cat-projected-mug-combined-lounge-original-library-decorative-ambient-original-atlas-ordinary-world-pointer-static-tree-locator-monitor-raster-pilot-persistent-screen-held-typed-wii-source-held-native-pond-original-ambient"&&plan.inputKeys.filter(k=>NATIVE_ASSET_ALIASES[k].kind==="texture").length===55,"Exact private full53 RAW source scope");
    let glyph=null;
    if(plan.inputKeys.some(k=>NATIVE_ASSET_ALIASES[k].supplemental)){
     fail(glyphRoot,"Missing mailbox supplemental root");
@@ -142,17 +143,17 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
     else if(a.kind==="bytes")data[key]=b;
     else {fail(Array.isArray(row.dimensions)&&row.dimensions.length===2,"Unpinned image size "+key);sizes[key]=freeze([...row.dimensions]);}
    }
-   if(privatePackedSkyBootInventory){const {planDenseImmutableTexturePages}=await import("./gpu-dense-immutable-atlas.js");gate();rawBootAtlas=planDenseImmutableTexturePages(sizes,{includeBlossom:true,includeMonitor:true});}
+   if(privatePackedSkyBootInventory||privatePackedSkyRuntime){const {planDenseImmutableTexturePages}=await import("./gpu-dense-immutable-atlas.js");gate();rawBootAtlas=planDenseImmutableTexturePages(sizes,{includeBlossom:true,includeMonitor:true});}
    if(rawMode){
     const source=verified.get(assetURL(stage,NATIVE_ASSET_ALIASES.sky.path).href),url=assetURL(stage,PACKED_SKY_RAW.path),signal=controller.signal;
     let payload=null;try{
-     payload=(privatePackedSkyBootInventory||privatePackedSkyShaderQualification)?await readBoundedPackedSkyPayload(await fetch(url.href,{signal,credentials:"same-origin",cache:"force-cache",redirect:"error"}),{signal,hidden:()=>closed||aborted||hidden()}):await get(url);gate();
+     payload=(privatePackedSkyBootInventory||privatePackedSkyShaderQualification||privatePackedSkyRuntime)?await readBoundedPackedSkyPayload(await fetch(url.href,{signal,credentials:"same-origin",cache:"force-cache",redirect:"error"}),{signal,hidden:()=>closed||aborted||hidden()}):await get(url);gate();
      rawSkyPending=prepareVerifiedPackedSkySource({source,manifest:rawSkyManifest,payload,signal,hidden:()=>closed||aborted||hidden()});
      const owner=await rawSkyPending;try{gate();rawSkyOwner=owner;}catch(e){owner.retire();throw e;}
     }finally{payload?.fill(0);source?.fill(0);rawSkyManifest?.fill(0);rawSkyManifest=null;}
    }
    if(!streaming&&!privatePackedSkySourceProbe&&!privatePackedSkyShaderQualification)for(const key of plan.inputKeys){
-    const a=NATIVE_ASSET_ALIASES[key];if(a.kind!=="texture"||privatePackedSkyBootInventory&&key==="sky")continue;
+    const a=NATIVE_ASSET_ALIASES[key];if(a.kind!=="texture"||(privatePackedSkyBootInventory||privatePackedSkyRuntime)&&key==="sky")continue;
     gate();const url=assetURL(a.supplemental?glyphRoot:stage,a.path).href;
     let im=decoded.get(url);
     if(!im){
@@ -179,17 +180,17 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
    function retainTexture(key){gate();fail(uploading&&retainMonitor&&key==="deskMonitors"&&!retained.has(key),"Invalid monitor bitmap ownership");const im=images[key];const byImage=[...decoded].filter(([,v])=>v===im);fail(im&&byImage.length===1&&Object.values(images).filter(v=>v===im).length===1,"Nonunique monitor bitmap");decoded.delete(byImage[0][0]);retained.set(key,im);return im;}
    function upload(factory){
     try{
-     gate();fail(!rawMode,"RAW sky source-only fixture has no upload/renderer");fail(!streaming&&!uploading&&!counts.uploaded&&typeof factory==="function","Native textures already uploaded or streaming required");uploading=true;
+     gate();fail(!rawMode||privatePackedSkyRuntime,"RAW sky source-only fixture has no upload/renderer");fail(!streaming&&!uploading&&!counts.uploaded&&typeof factory==="function","Native textures already uploaded or streaming required");uploading=true;
      const began=metrics?now():0;
       const borrowedImages=freeze({...images}),borrowedSizes=freeze({...sizes}),token=privateProjectionBorrow?freeze({}):null;
-      const record=token?{images:borrowedImages,sizes:borrowedSizes,map:data.worldMap,manifestSHA256:C75_MANIFEST_SHA,active:true,claimed:false,gate}:null;
+      const record=token?{images:borrowedImages,sizes:borrowedSizes,map:data.worldMap,manifestSHA256:C75_MANIFEST_SHA,active:true,claimed:false,gate,...(privatePackedSkyRuntime?{rawSkyOwner,rawSkyTransfer:true,rawSkyRuntime:true}:{})}:null;
       if(record)privateBorrows.set(token,record);
       try{
-       backend=factory({images:borrowedImages,sizes:borrowedSizes,hidden:()=>closed||aborted||hidden(),...(retainMonitor?{retainTexture}:{}),...(token?{verifiedProjectionBorrow:token}:{})});
+       backend=factory({images:borrowedImages,sizes:borrowedSizes,hidden:()=>closed||aborted||hidden(),...(retainMonitor?{retainTexture}:{}),...(token?{verifiedProjectionBorrow:token}:{}) ,...(privatePackedSkyRuntime?{privatePackedSkyRuntime:true}:{})});
        if(record)fail(record.claimed,"Private plate borrow not consumed by synchronous factory");
-      }finally{if(record){record.active=false;record.images=null;record.sizes=null;record.map=null;record.gate=null;privateBorrows.delete(token);}}
+      }finally{if(record){record.active=false;record.images=null;record.sizes=null;record.map=null;record.gate=null;record.rawSkyOwner=null;privateBorrows.delete(token);}}
       if(metrics)metrics.uploadCallMs+=now()-began;
-     verifyBackend(backend);fail(!retainMonitor||retained.size===1,"Unclaimed monitor bitmap");
+     verifyBackend(backend);if(privatePackedSkyRuntime)fail(backend.capabilities.includes("native-private-packed-sky-source")&&rawSkyOwner?.snapshot().consumed&&rawSkyOwner.snapshot().rawBytes===0,"Unclaimed private RAW boot sky");fail(!retainMonitor||retained.size===1,"Unclaimed monitor bitmap");
      gate();counts.uploaded=true;closeImages();detach();return backend;
     }catch(e){dispose();throw e;}
    }
@@ -245,7 +246,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
      finally{record.active=false;record.owner=record.map=record.sizes=record.gate=null;privateSkyShaderLeases.delete(token);}
     }finally{dispose();}
    }
-   return freeze({...(privatePackedSkyShaderQualification?{qualifyPackedSkyShader:softwareCorrectness=>{const p=qualifyPackedSkyShaderImpl(softwareCorrectness);rawSkyInspection??=p;return p;},rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privatePackedSkySourceProbe?{rawSkySource:rawSkyOwner.token,rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privatePackedSkyBootInventory?{inspectPackedSkyBootInventory:view=>{const p=inspectPackedSkyBootInventoryImpl(view);rawSkyInspection??=p;return p;},inspectPackedSkyBootTransfer:(view,gl,commands)=>{const p=inspectPackedSkyBootInventoryImpl(view,{gl,commands});rawSkyInspection??=p;return p;},rawSkySnapshot:rawSkyOwner.snapshot}:{}),plan,textureSizes:freeze({...sizes}),json:key=>lookup(key,"json"),bytes:key=>lookup(key,"bytes"),glyphManifest:key=>lookup(key,"glyph-manifest"),upload,...(streaming?{uploadStreaming}:{}),dispose,snapshot:()=>freeze({...counts,closed,fullWorld:plan.fullWorld,releaseQualified:false,...(retainMonitor?{retainedBitmaps:retained.size,retainedBitmapPixels:[...retained.values()].reduce((n,im)=>n+im.width*im.height,0)}:{}),...(metrics?{bootMetrics:freeze({...metrics})}:{})})});
+   return freeze({...(privatePackedSkyRuntime?{privatePackedSkyRuntime:true,rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privatePackedSkyShaderQualification?{qualifyPackedSkyShader:softwareCorrectness=>{const p=qualifyPackedSkyShaderImpl(softwareCorrectness);rawSkyInspection??=p;return p;},rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privatePackedSkySourceProbe?{rawSkySource:rawSkyOwner.token,rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privatePackedSkyBootInventory?{inspectPackedSkyBootInventory:view=>{const p=inspectPackedSkyBootInventoryImpl(view);rawSkyInspection??=p;return p;},inspectPackedSkyBootTransfer:(view,gl,commands)=>{const p=inspectPackedSkyBootInventoryImpl(view,{gl,commands});rawSkyInspection??=p;return p;},rawSkySnapshot:rawSkyOwner.snapshot}:{}),plan,textureSizes:freeze({...sizes}),json:key=>lookup(key,"json"),bytes:key=>lookup(key,"bytes"),glyphManifest:key=>lookup(key,"glyph-manifest"),upload,...(streaming?{uploadStreaming}:{}),dispose,snapshot:()=>freeze({...counts,closed,fullWorld:plan.fullWorld,releaseQualified:false,...(retainMonitor?{retainedBitmaps:retained.size,retainedBitmapPixels:[...retained.values()].reduce((n,im)=>n+im.width*im.height,0)}:{}),...(metrics?{bootMetrics:freeze({...metrics})}:{})})});
   }catch(e){dispose();throw e;}
  }
  // Explicit audit-only entry; all 83 destinations are byte verified, no image
