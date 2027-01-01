@@ -13,6 +13,8 @@ const seal={
  packedSkySidecarSHA256:'4aa0955c27a62cfa57c84e757817df393da9989c73270ac3c7003ac070d2dc7a',
  packedSkyRawSHA256:'f93164eb5ae3aafa61bd492afa0527fb92bf7f4fe57f895de54d64567a203ac2'
 };
+const historySeal={...seal,buildCommit:'607ee5a03b0454346e5adce69d3cf59b968f63d5',buildTree:'4eb9d0fb0820eb7d36d478295e0e3e1c5750be8c',entryRevision:'private-normal-full54-packed-sky-regressions-seats-cursor-ui-tab-cohort-bfcache-2027-01-01'};
+const knownSeals=[seal,historySeal];
 const counterKeys=['requested','callbacks','simulated','schedulerSubmitted','hiddenCallbacks','submitted','updateCount','bootCount','recoveryCount','gpuFrames','gpuCalls','gpuUploads'];
 const num=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
@@ -37,7 +39,7 @@ function rowParked(row){
  const a=row.parked?.sample,b=row.sample,d=row.hiddenWorkDelta;
  return row.phase==='parked'&&row.firstDraw===true&&row.hidden===true&&readyPark(a)&&readyPark(b)&&object(d)&&counterKeys.every(k=>d[k]===0&&b.counters[k]===a.counters[k])&&row.parkedVerified===true;
 }
-function cohort(v){
+function cohort(v,seal){
  if(!object(v)||v.schema!=='realm-native-tab-cohort-v1'||v.channelAvailable!==true)return unknown('No same-build tab channel');
  const key=seal.rendererCommit+'-'+seal.buildCommit+'-'+seal.entryRevision+'-'+seal.artManifestSHA256;
  if(v.buildKey!==key||!id(v.tabId))return invalid('Wrong cohort build or local ID');
@@ -71,7 +73,10 @@ function ui(v){
 }
 export function assessProfile(p){
  const result={scope:'Offline CPU and source-counter diagnostics of exact G6; no automatic physical FPS or release approval',sealMatches:false,physicalWindows60FPS:false,releaseQualified:false};
- if(!object(p)||p.schema!=='realm-native-profile-v3'||!object(p.sourceSeal)||Object.entries(seal).some(([k,v])=>p.sourceSeal[k]!==v))return {...result,status:'wrong-build'};
+ if(!object(p)||p.schema!=='realm-native-profile-v3'||!object(p.sourceSeal))return {...result,status:'wrong-build'};
+ const acceptedSeal=knownSeals.find(s=>Object.entries(s).every(([k,v])=>p.sourceSeal[k]===v));
+ if(!acceptedSeal)return {...result,status:'wrong-build'};
+ result.exactBuild=acceptedSeal.buildCommit;
  result.sealMatches=true;
  const renderer=p.device?.gpuWitness?.renderer,vendor=p.device?.gpuWitness?.vendor,ua=p.device?.userAgent;
  const software=typeof renderer!=='string'||typeof vendor!=='string'||/(^|\W)(warp|swiftshader|llvmpipe|softpipe|software|basic render driver|virtualbox|svga3d|virgl)(\W|$)/i.test(renderer+' '+vendor)||!/(intel|nvidia|amd|radeon|apple|adreno|mali|powervr|tegra|qualcomm|arc|geforce)/i.test(renderer+' '+vendor)||p.device?.gpuWitness?.physicalCandidate!==true||p.device?.gpuWitness?.correctnessOnly!==false||p.device?.gpuWitness?.reason!==null;
@@ -84,7 +89,7 @@ export function assessProfile(p){
  result.callbackWork=assessDist(f.callbackWorkMs,120,{p95:16.7,p99:25,worst:50});
  result.returnToFirstSubmission=assessDist(f.returnToFirstSubmissionMs,1,{worst:250});
  result.startupMs=num(p.entryBoot?.visibleToFirstSubmissionWallMs)?p.entryBoot.visibleToFirstSubmissionWallMs:null;
- result.tabCohort=cohort(p.tabCohort);
+ result.tabCohort=cohort(p.tabCohort,acceptedSeal);
  result.interactions=ui(p.eventProfile);
  result.note='Check subjective movement, original animations and interaction fidelity separately. A profile cannot authenticate hardware, prove scanout, or establish ten-tab physical stability by itself.';
  return result;
