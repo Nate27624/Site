@@ -1,0 +1,55 @@
+name: Private actual cat original fixed-grid CSS sampler split-atlas comparison
+on:
+  push:
+    branches: [audit/cat-source-grid-actual-jan1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact genuine original evidence and pinned literal
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = ec7ff47c32ed6957957c1778cb2154bd0c3291ff
+          test "$(git rev-parse HEAD^^{tree})" = 5cfefb445501c614a09ba69850dcc25e0b23ab0b
+          git diff --name-only HEAD^ HEAD
+          python - <<'PY'
+          import subprocess,pathlib
+          v=subprocess.check_output(["git","show","c75cf3221d10c9365889d8c5d1638bd71c513ec4:src/rooms/lounge/cat-sleep.js"])
+          assert pathlib.Path("src/rooms/lounge/cat-sleep.js").read_bytes().startswith(v)
+          PY
+          python -m py_compile tools/world_native_cat_source_grid_actual.py
+          node --input-type=module --check < tools/native-cat-source-grid-actual.js
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+          for id in 18405312071 18405576889 18406560426; do
+            curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "$id.zip"
+          done
+          echo 'e1910c4566bfb089ea45787868129ed3c9f22b467e3189af2eea56de825be38c  18405312071.zip' | sha256sum -c -
+          echo 'c959b992298cade1b327340ab5bd5b88a92439fef288d1b5fec6a8af55027643  18405576889.zip' | sha256sum -c -
+          echo 'a30f26576a12aae1873b4c8b297448366cf86d24495f892f0c3a7f4943581ec120  18406560426.zip' | sha256sum -c -
+      - name: Actual CSS fixed source grid and two-slot GPU sample, no product route
+        run: |
+          set -euo pipefail
+          python -u tools/world_native_cat_source_grid_actual.py --repo . --out _cat-grid-evidence --archive1 18405312071.zip --archive2 18405576889.zip --archive3 18406560426.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-cat-grid-css-sampler
+          path: _cat-grid-evidence/
+          if-no-files-found: warn
