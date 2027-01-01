@@ -52,7 +52,7 @@ export function createNativeUiRuntimePort({map,assets,pointer,context,wake,state
    // Never infer a presented pointer from decoded art, RAF, or prior positions.
    ui.setAvatarPresented(!doc.hidden&&currentPointer&&!!lastMouse&&!ui.blocked()&&port.avatarPresented(frame)===true);
   },
-  park(){if(!disposed)ui.setAvatarPresented(false);},
+  park(){if(!disposed){if(eventProfile)ui.cancelEventProfile?.();ui.setAvatarPresented(false);}},
   dispose(){if(disposed)return;disposed=true;ui.dispose();}
  });
 }

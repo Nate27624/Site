@@ -84,6 +84,7 @@ export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move
  document.addEventListener('visibilitychange',visibility);
  return {
   resize,contains:daily.contains,blocked:arbiter.blocked,
+  ...(eventProfile?{cancelEventProfile(){for(const [kind,token] of closeTokens)if(!eventProfile.active(token))closeTokens.delete(kind);if(mailOpenToken&&!eventProfile.active(mailOpenToken))mailOpenToken=null;}}:{}),
   setAvatarPresented(value){if(!disposed)daily.setAvatarPresented(!!value&&!document.hidden&&!arbiter.blocked());},
   needsFrame(){return !disposed&&frames.size>0;},
   hitMailbox:hit,
