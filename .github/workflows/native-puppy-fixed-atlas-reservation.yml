@@ -1,0 +1,27 @@
+name: Held puppy fixed atlas reservation source
+on:
+  push:
+    branches: [audit/puppy-fixed-atlas-reservation]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact atlas reservation source only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = ef1b9433021cdab24f2e761731d9dcf1c4f25546
+          git rev-parse HEAD HEAD^{tree}
+          node --check labs/world/native-puppy-atlas-reservation.js
+          node --check tests/native-puppy-atlas-reservation.mjs
+          for t in tests/native-puppy-atlas-reservation.mjs tests/native-puppy-source-contract.mjs tests/native-world-runtime.mjs tests/native-typed-wii-transaction-runtime-source.mjs tests/native-analytic-single-sprite-clip-source.mjs; do node "$t"; done
