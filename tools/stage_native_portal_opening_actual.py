@@ -11,7 +11,7 @@ WANT={ENTRY,"labs/world/native-portal-opening-owner.js","labs/world/native-world
 sha=n.sha
 def main(out):
     git=lambda *a:n.git(ROOT,*a)
-    assert git("rev-parse","HEAD^")==BASE and git("rev-parse",BASE+"^{tree}")==TREE
+    assert git("rev-parse","HEAD^")=="f56fe76b57e2e34a0303e1409b392655bec12739" and git("rev-parse","HEAD^^")==BASE and git("rev-parse",BASE+"^{tree}")==TREE
     assert set(git("diff","--name-only",BASE,"HEAD").splitlines())==WANT
     assert not out.exists();out.mkdir();stage=out/"stage"
     material=json.loads(n.call(ROOT,"python3","tools/world/materialize-frozen-art.py",str(ROOT),str(stage)))

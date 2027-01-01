@@ -15,7 +15,7 @@ jobs:
           apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -43,7 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -52,7 +52,7 @@ jobs:
         with:
           name: private-portal-opening-stage
           path: _portal-stage/
-      - name: Actual single-surface portal source and trusted route
+      - name: Actual ordered portal boundary plus reduced motion
         shell: bash
         run: |
           set -euo pipefail
