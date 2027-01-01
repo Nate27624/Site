@@ -41,6 +41,7 @@ export function preparePrivateBootProjection({map,atlas,view,images,sizes,borrow
  need(Object.isFrozen(view)&&Object.isFrozen(view.projection)&&Object.isFrozen(map),"mutable boot view or unsealed source map");
  const plan=planProjectedStaticPlates(map,atlas,view);need(plan.mode==="projected","ineligible initial view/projection cap; use separate verified linear arm");
  const stats={viewKey:plan.viewKey,sourceManifestSHA256:C75_MANIFEST_SHA,mode:"private-boot-only",logicalSources:0,logicalOriginals:0,logicalProjected:0,attemptedWrites:0,attemptedPixels:0,acceptedWrites:0,acceptedPixels:0,projectedPixels:plan.projectedPixels,projectedParts:plan.partCount,atlasPixels:atlas.pixels,atlasPages:2,complete:false,disposed:false,firstComposeAccepted:false};
+ const prepareStart=performance.now();
  let cache=createViewportPlateCache({enabled:true,maxPixels:PROJECTED_STATIC_LIMITS.maxProjectedPixels}),writes=[],disposed=false,begun=false;
  const dispose=()=>{if(disposed)return;disposed=true;stats.disposed=true;try{cache.reset();}finally{cache=null;writes=[];borrow=null;images=null;sizes=null;map=null;borrowToken=null;}};
  const gate=()=>{need(!disposed&&!hidden(),"borrow hidden or disposed");borrow.assertActive();};
@@ -66,20 +67,20 @@ export function preparePrivateBootProjection({map,atlas,view,images,sizes,borrow
    }
   }
   need(prepared.size===9&&writes.length===45+plan.partCount&&writes.reduce((n,r)=>n+r.rect[2]*r.rect[3],0)===atlas.sourcePixels-plan.sourcePixels+plan.projectedPixels,"exact physical write inventory");
-  gate();
+  gate();stats.prepareCpuMs=performance.now()-prepareStart;
  }catch(e){dispose();throw e;}
  // Guard the actual upload transaction once before/after; do not claim any
  // accepted physical writes when GL reports error or a source call throws.
  function commit(write,guard){
   need(!begun&&!disposed&&typeof write==="function"&&typeof guard==="function","invalid/repeated transaction");
-  begun=true;
+  begun=true;const uploadStart=performance.now();
   try{
-   gate();need(guard()===true,"pre-mutation GPU guard");
+   gate();need(guard()===true,"pre-mutation GPU guard");stats.preUploadGuard=true;
    for(const r of writes){gate();stats.attemptedWrites++;stats.attemptedPixels+=r.rect[2]*r.rect[3];need(write(r)===true,"source upload rejected "+r.id);}
-   gate();need(guard()===true,"post-upload GPU guard");
+   gate();need(guard()===true,"post-upload GPU guard");stats.postUploadGuard=true;
    stats.acceptedWrites=stats.attemptedWrites;stats.acceptedPixels=stats.attemptedPixels;stats.logicalSources=54;stats.logicalOriginals=45;stats.logicalProjected=9;stats.complete=true;
    return true;
-  }finally{dispose();}
+  }finally{stats.uploadCpuMs=performance.now()-uploadStart;dispose();}
  }
  function acceptedCompose(){need(stats.complete,"compose before accepted source upload");stats.firstComposeAccepted=true;}
  return F({plan,commit,dispose,acceptedCompose,snapshot:()=>F({...stats,attemptedBytes:stats.attemptedPixels*4,acceptedBytes:stats.acceptedPixels*4})});
