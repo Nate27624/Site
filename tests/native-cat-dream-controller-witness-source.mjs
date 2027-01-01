@@ -30,10 +30,10 @@ const assets={textureSizes,bytes,json:()=>map},caps=[...new Set([...testAssembly
 function room(optional){const capabilities=optional?[...caps,CAT_DREAM_CONTROLLER_CAP]:caps,typed=createTypedLoungeGestureOwner({map,textureSizes,capabilities});return createSharedPlayerRoom({map,assets,capabilities,renderSpecial:(f,keys)=>typed.paint(f,keys),typedWiiProps:typed.wiiProps,...(optional?{catDreamWitness:witness}:{})});}
 const a=room(false),b=room(true),scope=["effect:cat","effect:cat-dreams"];let previous=null;
 for(let i=0;i<120;i++){const ctx={clock:{revision:i,t:i/60,wallMs:1700000000000+i*1000/60,reduced:i>=60,visible:true},view:{unit:1}};a.advance(ctx);b.advance(ctx);
- const old=a.runtimeSnapshot(["effect:cat"]),actual=b.runtimeSnapshot(scope);assert.deepEqual(actual.slots["effect:cat"],old.slots["effect:cat"]);assert.equal(a.state.slots["effect:cat-dreams"].held,true);
+ const old=a.runtimeSnapshot(["effect:cat"]),actual=b.runtimeSnapshot(scope);assert.deepEqual(actual.slots["effect:cat"],old.slots["effect:cat"]);assert(a.state.slots["effect:cat-dreams"].held);
  const descriptor=actual.slots["effect:cat-dreams"].commands[0];assert.equal(descriptor,b.state.slots["effect:cat-dreams"].commands[0]);assert(witness.ownsFrame(actual));assert(witness.ownsDescriptor(descriptor));assert.equal(b.runtimeSnapshot(scope),actual);assert.throws(()=>b.runtimeSnapshot([...scope].reverse()),/equal-revision/);
  assert(!witness.ownsFrame(Object.freeze({...actual})));assert(!witness.ownsDescriptor(Object.freeze({...descriptor})));assert.equal(descriptor.state.t,ctx.clock.t);assert.equal(descriptor.state.still,ctx.clock.reduced);assert.equal(descriptor.state.petting,false);
  if(previous)assert(!witness.ownsDescriptor(previous));previous=descriptor;
 }
-assert.throws(()=>witness.bind(),/already bound/);
+assert.throws(()=>witness.bind(),/already bound/);b.disposeCatDreamWitness();assert(!witness.ownsDescriptor(previous));assert(witness.snapshot().closed);
 console.log(JSON.stringify({sourceOnly:true,actualSharedController:true,actualTypedSourcePainter:true,exactCloneBoundary:true,revisionChecks:120,defaultCatUnchanged:true,compilerAndTransactionHeld:true,actualGL:false}));

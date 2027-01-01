@@ -226,5 +226,5 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
  }
  function wantsFrame(){return !!latest&&(heading.turning||!!desk.active||!!mug||!!petPose||!!player);}
  return Object.freeze({initialize:advance,advance,pointer,captureBefore,hit,activate,openOverlay,closeOverlay,resumePointer,uiPort,
-  snapshot:()=>latest,runtimeSnapshot,wantsFrame,get state(){return latest;},get overlay(){return overlay;}});
+  snapshot:()=>latest,runtimeSnapshot,wantsFrame,...(catDream?{disposeCatDreamWitness(){catDream.retire();catSnapshot=catScope=null;}}:{}),get state(){return latest;},get overlay(){return overlay;}});
 }
