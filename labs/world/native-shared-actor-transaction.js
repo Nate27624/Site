@@ -1,6 +1,7 @@
 // Explicit two-owner atomic screen + typed gesture upload coordinator.
 // A single shared error/loss guard covers every dirty upload this frame.
 // No catalog or arbitrary actor callback is accepted by this port.
+import {isPreparedCanonicalStaticFinish} from "./native-private-responsive-atlas.js";
 import {takePersistentScreenPendingPort} from "./native-persistent-screen-batch.js";
 import {takeTypedGesturePendingPort} from "./native-typed-gesture-gpu-owner.js";
 import {PROJECTED_TARGET_LIMITS} from "./native-projected-actor-owner.js";
@@ -49,14 +50,15 @@ export function createSharedActorTransaction(screen,gesture,{hidden=()=>false,no
 export function createProvisionalActorSourceTransaction(screen,gesture,{hidden=()=>false,now=()=>performance.now()}={}){
  const sp=takePersistentScreenPendingPort(screen),gp=takeTypedGesturePendingPort(gesture);
  need(sp&&gp,"missing actual provisional source owners");
- let busy=false,terminal=false,frames=0,dirtyBatches=0,cleanFrames=0,acceptedBytes=0,draws=0,history=[],failures=0;
- function execute(monitor,crt,commands,geometry,draw){
-  if(busy){terminal=true;throw Error("HOLD shared actor transaction: reentrant provisional draw");}
+ let busy=false,terminal=false,jointPending=null,frames=0,dirtyBatches=0,cleanFrames=0,acceptedBytes=0,draws=0,history=[],failures=0,fullGuards=0,staticPendingFrames=0,staticOnlyFrames=0;
+ function execute(monitor,crt,commands,geometry,draw,staticFinish=null){
+  if(busy||jointPending){terminal=true;throw Error("HOLD shared actor transaction: reentrant provisional draw");}
   need(!terminal,"terminal provisional source transaction");
   busy=true;let stage="plan",open=false;
   try{
    if(hidden()){screen.park();gesture.park();return false;}
    const began=now();
+   need(!staticFinish||isPreparedCanonicalStaticFinish(staticFinish)&&staticFinish.valid(),"foreign static pending finish");
    need(Object.isFrozen(geometry)&&geometry.projection?.length===4&&Object.isFrozen(geometry.projection)&&geometry.projection.every(Number.isFinite)&&geometry.projection[0]>0&&geometry.projection[1]>0&&typeof draw==="function","immutable measured geometry/draw required");
    const s=sp.planPending(monitor,crt,geometry),g=gp.planPending(commands,geometry);
    need(s.crt===crt&&s.plan&&g.combinedPixels===g.pixels+s.plan.pixels&&g.combinedBytes===g.combinedPixels*4&&g.combinedPixels<=lim.maxResidentPixels&&g.combinedBytes<=lim.maxUploadBytesPerFrame,"aggregate projected support mismatch");
@@ -77,7 +79,8 @@ export function createProvisionalActorSourceTransaction(screen,gesture,{hidden=(
    stage="final guard";
    // Dirty frame moves the old upload guard here. Clean source-only frame
    // checks loss only, does not claim queued GL error qualification.
-   screen.guardBatch("after provisional draw",dirty);
+   const fullGuard=dirty||!!staticFinish?.needsFullGuard;
+   screen.guardBatch("after provisional draw",fullGuard);
    stage="ready";
    const cost=now()-began;need(Number.isFinite(cost)&&cost>=0,"invalid elapsed clock");
    const nextHistory=history.concat(cost);if(nextHistory.length>512)nextHistory.shift();
@@ -85,15 +88,23 @@ export function createProvisionalActorSourceTransaction(screen,gesture,{hidden=(
    need(!hidden()&&!terminal,"hidden/retired before joint commit");
    const sc=sp.preparePendingCommit(s),gc=gp.preparePendingCommit(g);
    need(!terminal&&sc.valid()&&gc.valid(),"stale staged joint commit");
-   // Pure, precomputed metadata only. No GL, callback, allocation, time,
-   // owner lookup or source identity callback between participants.
-   sc.commit();gc.commit();
-   frames++;if(dirty)dirtyBatches++;else cleanFrames++;acceptedBytes=nextAccepted;draws=nextDraws;history=nextHistory;
-   return true;
+   // Precompute every accepted counter and history. The actual backend
+   // receives a one-shot pending actor witness only for its branded static
+   // finish; it revalidates genuine current runtime and geometry, then
+   // commits actor/static/boot/backend metadata in one synchronous stack.
+   const publish=()=>{sc.commit();gc.commit();frames++;if(dirty)dirtyBatches++;else cleanFrames++;if(fullGuard)fullGuards++;if(staticFinish?.needsFullGuard){staticPendingFrames++;if(!dirty)staticOnlyFrames++;}acceptedBytes=nextAccepted;draws=nextDraws;history=nextHistory;};
+   if(staticFinish){
+    need(staticFinish.valid(),"stale static finish after guard");
+    const state={};jointPending=state;
+    const valid=()=>!terminal&&jointPending===state&&sc.valid()&&gc.valid();
+    return F({valid,commit(){if(!valid())return false;publish();jointPending=null;return true;}});
+   }
+   publish();return true;
   }catch(error){terminal=true;failures++;const fault=Error("HOLD provisional actor source "+stage+": "+String(error?.message??error),{cause:error});
    try{screen.abortPlan(fault);}finally{gesture.abortPlan(fault);}throw fault;
   }finally{busy=false;open=false;}
  }
- function park(){if(busy)terminal=true;screen.park();gesture.park();}
- return F({execute,park,snapshot:()=>F({frames,dirtyBatches,cleanFrames,acceptedBytes,draws,failures,terminal,samples:history.length,sourceOnly:true,staticGenerationBound:false,qualified:false})});
+ function park(){if(busy||jointPending)terminal=true;jointPending=null;try{screen.park();}finally{gesture.park();}}
+ function retirePending(){terminal=true;jointPending=null;}
+ return F({execute:(m,c,g,v,d)=>execute(m,c,g,v,d),stageJoint:(m,c,g,v,d,finish)=>{need(isPreparedCanonicalStaticFinish(finish),"missing actual static finish witness");return execute(m,c,g,v,d,finish);},park,retirePending,snapshot:()=>F({frames,dirtyBatches,cleanFrames,acceptedBytes,draws,failures,terminal,samples:history.length,fullGuards,staticPendingFrames,staticOnlyFrames,sourceOnly:true,staticGenerationBound:staticPendingFrames>0,qualified:false})});
 }

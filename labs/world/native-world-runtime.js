@@ -10,16 +10,17 @@ const freeze=Object.freeze,own=(o,k)=>Object.hasOwn(o,k);
 const DIRECT_CLICK_MS=500;
 // Issuance occurs only inside the actual synchronous runtime submit below.
 // Neither a descriptor clone nor arbitrary callback can mint this receipt.
-const canonicalSourceFrames=new WeakMap(),canonicalSourcePorts=new WeakSet();
-export const isCanonicalActorSourcePort=port=>canonicalSourcePorts.has(port);
-export function takeCanonicalActorSourceFrame(port,receipt,commands,projection,rects){
+const canonicalSourceFrames=new WeakMap(),canonicalSourcePorts=new WeakSet(),canonicalReceivers=new WeakMap();
+export const isCanonicalActorSourcePort=port=>canonicalSourcePorts.has(port)&&!canonicalReceivers.has(port);
+export function claimCanonicalActorSourceReceiver(port){require(isCanonicalActorSourcePort(port),"Foreign/repeated canonical backend port");const receiver=freeze({});canonicalReceivers.set(port,receiver);return receiver;}
+export function takeCanonicalActorSourceFrame(port,receipt,commands,projection,rects,receiver){
  const r=canonicalSourceFrames.get(receipt);
- require(r&&r.port===port&&!r.consumed&&r.commands===commands&&r.view.projection===projection&&r.view.rects===rects&&r.live(),"Foreign/stale canonical actor source frame");
+ require(receiver&&canonicalReceivers.get(port)===receiver&&r&&r.port===port&&!r.consumed&&r.commands===commands&&r.view.projection===projection&&r.view.rects===rects&&r.live(),"Foreign/stale canonical actor source frame");
  r.consumed=true;
  return r.publicRow;
 }
-export function canonicalActorSourceFrameCurrent(port,receipt,row){
- const r=canonicalSourceFrames.get(receipt);return !!r&&r.port===port&&r.consumed&&r.publicRow===row&&r.live();
+export function canonicalActorSourceFrameCurrent(port,receipt,row,receiver){
+ const r=canonicalSourceFrames.get(receipt);return !!receiver&&canonicalReceivers.get(port)===receiver&&!!r&&r.port===port&&r.consumed&&r.publicRow===row&&r.live();
 }
 function require(ok,why){if(!ok)throw Error(why);}
 function unique(xs,label){require(Array.isArray(xs)&&xs.every(x=>typeof x==="string"&&x)&&new Set(xs).size===xs.length,"Invalid "+label);return xs;}
@@ -395,7 +396,7 @@ export function createNativeWorldRuntime(options){
    const media=roomInstances["lounge-media"].screenSource,gestures=roomInstances[pointerOwner].typedGestureProvider;
    require(crt.length===1&&media.owns(crt[0])&&typed.every(c=>gestures.owns(c)&&c.revision===frame.revision),"Canonical actor source ownership mismatch");
    const receipt=freeze({}),publicRow=freeze({revision:frame.revision,backendGeneration:gen,key:viewAuthority.viewKey(view),geometry:freeze({width:view.width,height:view.height,projection:view.projection}),commands:stream,monitor:groups,crt:crt[0],typed});
-   const live=()=>!hidden()&&!disposed&&backend===currentBackend&&backendGeneration===gen&&canonicalSourcePort===port&&canonicalEpoch===epoch&&frame===currentFrame&&!uiDirty&&equalView(capturedView,view)&&currentOriginalMonitorRow(room,monitor,currentFrame.revision)&&media.owns(crt[0])&&typed.every(c=>gestures.owns(c));
+   const live=()=>equalView(desiredView(),view)&&!hidden()&&!disposed&&backend===currentBackend&&backendGeneration===gen&&canonicalSourcePort===port&&canonicalEpoch===epoch&&frame===currentFrame&&!uiDirty&&equalView(capturedView,view)&&currentOriginalMonitorRow(room,monitor,currentFrame.revision)&&media.owns(crt[0])&&typed.every(c=>gestures.owns(c));
    const record={port,commands:stream,view,publicRow,consumed:false,live};canonicalSourceFrames.set(receipt,record);
    try{require(backend.draw(stream,view.projection,view.rects,receipt)===true&&record.consumed&&live(),"Canonical native GPU submission rejected");}finally{canonicalSourceFrames.delete(receipt);}
   }else require(backend.draw(out.commands,view.projection,view.rects)===true,"Native GPU submission rejected");

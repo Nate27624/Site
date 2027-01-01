@@ -4,6 +4,8 @@
 import {NATIVE_PLATES} from "./native-asset-contract.js";
 import {planProjectedStaticPlates,plateViewKey,prepareStaticPlateGeneration,validatePreparedStaticPlateGeneration,createVerifiedPlateAcquirer} from "./native-static-projected-plates.js";
 import {measurePrivateBootView,transformPrivateBootProjection} from "./native-static-projected-boot.js";
+const staticFinishWitnesses=new WeakSet();
+export const isPreparedCanonicalStaticFinish=w=>staticFinishWitnesses.has(w);
 const F=Object.freeze,need=(ok,why)=>{if(!ok)throw Error("Private responsive atlas HOLD: "+why);};
 const eq=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>Object.is(x,b[i]));
 const intersects=(a,b)=>a[0]<b[0]+b[2]&&b[0]<a[0]+a[2]&&a[1]<b[1]+b[3]&&b[1]<a[1]+a[3];
@@ -113,12 +115,12 @@ export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,
   const stage={};preparedFinish=stage;
   const identityValid=()=>!closed&&!invalid&&drawing&&preparedFinish===stage&&currentDraw===draw&&(promote?pending===token:active===token&&pending===null);
   const valid=()=>identityValid()&&canvas.width===canonical.geometry.width&&canvas.height===canonical.geometry.height;
-  return F({needsFullGuard:promote,generationKey:token.plan.generationKey,valid,commit(){
+  const witness=F({needsFullGuard:promote,generationKey:token.plan.generationKey,valid,commit(){
    if(!identityValid())return false;
    preparedFinish=currentDraw=drawInput=null;drawing=false;
    if(promote){active=token;pending=null;presentations=nextPresentations;acceptedWrites=nextWrites;acceptedPixels=nextPixels;zeroWritePresents=nextZero;}
    return true;
-  }});
+  }});staticFinishWitnesses.add(witness);return witness;
  }
  function failedDraw(){if(drawing||pending)fatal();}
  function park(){if(closed||invalid)return;if(preparedFinish){fatal();return;}inFlight?.controller.abort();disposePrepared();if(pending&&!pending.boot)fatal();}

@@ -1,7 +1,7 @@
 // Ordered native GPU texture pages & geometry. Original art uploaded once.
 // Explicit projected authored exception is opt-in, two tiny bounded targets;
 // existing/default renderer never allocates or uploads mutable source canvas.
-import {isCanonicalActorSourcePort,takeCanonicalActorSourceFrame,canonicalActorSourceFrameCurrent} from "./native-world-runtime.js";
+import {isCanonicalActorSourcePort,claimCanonicalActorSourceReceiver,takeCanonicalActorSourceFrame,canonicalActorSourceFrameCurrent} from "./native-world-runtime.js";
 import {createPrivateResponsiveAtlasOwner} from "./native-private-responsive-atlas.js";
 import {preparePrivateBootProjection,transformPrivateBootProjection,measurePrivateBootView} from "./native-static-projected-boot.js";
 import {planDenseImmutableTexturePages} from "./gpu-dense-immutable-atlas.js";
@@ -17,7 +17,7 @@ import {createNativeMonitorRaster} from "./native-monitor-raster.js";
 import {createPersistentScreenBatch,planPersistentCRT} from "./native-persistent-screen-batch.js";
 import {createTypedGestureGpuOwner} from "./native-typed-gesture-gpu-owner.js";
 import {isOwnedTypedGesturePort} from "./native-typed-lounge-gesture.js";
-import {createSharedActorTransaction} from "./native-shared-actor-transaction.js";
+import {createSharedActorTransaction,createProvisionalActorSourceTransaction} from "./native-shared-actor-transaction.js";
 import {planProjectedTarget,PROJECTED_TARGET_LIMITS} from "./native-projected-actor-owner.js";
 import {createNativeTargetOwner} from "./gpu-native-target-owner.js";
 import {createNativeSpriteShadowOwner} from "./gpu-native-sprite-shadow.js";
@@ -87,6 +87,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
  if(privateResponsiveProjection&&(privateBootProjection||!denseImmutableAtlas||!denseImmutableBlossom||!denseImmutableMonitor||!monitorRaster||typeof retainTexture!=="function"||deferTextureUploads))return {ok:false,reason:"HOLD private responsive exact combined53 retained monitor and eager source"};
  if(typedGestureProvider&&(!isOwnedTypedGesturePort(typedGestureProvider)||!persistentScreenSource||projectedTargets||projectedTargetLimits!==undefined))return {ok:false,reason:"HOLD typed lounge transaction requires persistent screens and no legacy catalog"};
  const candidate=preflight(canvas,hidden);if(!candidate.ok)return candidate;
+ const canonicalReceiver=canonicalActorSourcePort?claimCanonicalActorSourceReceiver(canonicalActorSourcePort):null;
  const gl=candidate.gl,tex=[];
  let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,depthProgram=null,stencilProgram=null,targetOwner=null,screenOwner=null,projectedOwner=null,typedOwner=null,actorTransaction=null,shadowOwner=null,bootProjectionOwner=null,responsiveAtlasOwner=null,closed=false,listening=false,plan=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
  let buffer=new Float32Array(sceneInstanceStride*maxCommands);
@@ -103,13 +104,15 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   if(closed||hidden()||!supplied||textureReady||supplied.size!==plan.locations.size||uploads!==plan.locations.size||gl.getError()!==gl.NO_ERROR)throw Error("Incomplete native texture transaction");
   textureReady=true;return true;
  }
- let diagnosticRetirementErrors=0,canonicalFrames=0,canonicalPendingFrames=0;
+ let diagnosticRetirementErrors=0,canonicalFrames=0,canonicalPendingFrames=0,canonicalAcceptedCalls=0,canonicalAcceptedGeometryBytes=0,pendingActorSamples=null,canonicalRetiredActors=null;
  const dispose=(lose=false)=>{if(closed)return;closed=true;
   if(canonicalActorSourcePort){
    // A failed cleanup must not keep either authority or the large visible
    // backing alive. Deletion failure is diagnosed, never claimed rollback.
    let fault=null;const attempt=fn=>{try{fn();}catch(e){diagnosticRetirementErrors++;fault??=e;}};
    attempt(()=>{if(listening)canvas.removeEventListener("webglcontextlost",lost);});
+   pendingActorSamples=null;attempt(()=>actorTransaction?.retirePending?.());
+   attempt(()=>{canonicalRetiredActors={screen:screenOwner?.snapshot(),gesture:typedOwner?.snapshot(),transaction:actorTransaction?.snapshot()};});
    attempt(()=>responsiveAtlasOwner?.retire());attempt(()=>bootProjectionOwner?.dispose());
    for(const t of tex)attempt(()=>gl.deleteTexture(t));tex.length=0;
    for(const o of [shapeProgram,meshProgram,depthProgram,stencilProgram,targetOwner,projectedOwner,shadowOwner])attempt(()=>o?.dispose());attempt(()=>screenOwner?.retireFault());attempt(()=>typedOwner?.retireFault());
@@ -177,8 +180,8 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   if(monitorRaster&&(!denseImmutableMonitor||!nativeTargets?.["desk-monitors-target"]?.raster||typeof retainTexture!=="function"||deferTextureUploads))throw Error("HOLD monitor raster backend ownership");
   if(persistentScreenSource){
    if(!monitorRaster||Object.keys(nativeTargets??{}).length!==1||nativeTargets["desk-monitors-target"]?.width!==514||nativeTargets["desk-monitors-target"]?.height!==191||nativeTargets["desk-monitors-target"]?.stencil!==false||!typedGestureProvider&&(!projectedTargets||Object.keys(projectedTargets).sort().join("|")!=="cat-pet-arm|cat-pet-glove-heart|mug-sip-arm|mug-sip-glove"))throw Error("HOLD persistent screen exact monitor/gesture ownership");
-   screenOwner=createPersistentScreenBatch(gl,retainTexture("deskMonitors"),persistentScreenSource,{hidden,makeProgram:createSceneProgram});
-   if(typedGestureProvider){typedOwner=createTypedGestureGpuOwner(gl,typedGestureProvider,{hidden,makeProgram:createSceneProgram});actorTransaction=createSharedActorTransaction(screenOwner,typedOwner,{hidden});}
+   screenOwner=createPersistentScreenBatch(gl,retainTexture("deskMonitors"),persistentScreenSource,{hidden,makeProgram:createSceneProgram,provisionalSourceOnly:!!canonicalReceiver});
+   if(typedGestureProvider){typedOwner=createTypedGestureGpuOwner(gl,typedGestureProvider,{hidden,makeProgram:createSceneProgram,provisionalSourceOnly:!!canonicalReceiver});actorTransaction=canonicalReceiver?createProvisionalActorSourceTransaction(screenOwner,typedOwner,{hidden}):createSharedActorTransaction(screenOwner,typedOwner,{hidden});}
   }else if(nativeTargets)targetOwner=createNativeTargetOwner(gl,nativeTargets,{hidden,maxCommands,validateLocal:validateTargetLocal,...(monitorRaster?{monitorRaster:createNativeMonitorRaster(gl,retainTexture("deskMonitors"),{hidden})}:{})});
   if(enableNativeSpriteShadows){if(!stencilProgram)throw Error("HOLD sprite shadows require ordered stencil");shadowOwner=createNativeSpriteShadowOwner(gl,{hidden});}
   if(projectedTargets)projectedOwner=projectedOwnerFactory(gl,projectedTargets,{hidden,limits:projectedTargetLimits,makeProgram:createSceneProgram});
@@ -280,7 +283,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   const flush=()=>{if(pending.length){runs+=drawFlat(pending,projection,rects,canvas.width,canvas.height,false);pending=[]}};
   for(const c of commands){
    if(!isOrderedTarget(c)){pending.push(c);continue}
-   flush();for(const [l,t,r,b] of rects){gl.enable(gl.SCISSOR_TEST);gl.scissor(l,canvas.height-b,r-l,b-t);if(isTypedGesture(c))typedOwner.sample(c,canvas.width,canvas.height);else if(isScreenCRT(c))screenOwner.sampleCRT(c,canvas.width,canvas.height);else if(isProjected(c))projectedOwner.sample(c,canvas.width,canvas.height);else if(isShadow(c))shadowOwner.sample(c,canvas.width,canvas.height);else if(screenOwner)screenOwner.sampleMonitor(c,projection,canvas.width,canvas.height);else targetOwner.sample(c,projection,canvas.width,canvas.height);calls++}
+   flush();for(const [l,t,r,b] of rects){gl.enable(gl.SCISSOR_TEST);gl.scissor(l,canvas.height-b,r-l,b-t);if(isTypedGesture(c)){if(canonicalReceiver){if(!pendingActorSamples)throw Error("Pending typed sample unavailable");pendingActorSamples.gesture(c);}else typedOwner.sample(c,canvas.width,canvas.height);}else if(isScreenCRT(c)){if(canonicalReceiver){if(!pendingActorSamples)throw Error("Pending CRT sample unavailable");pendingActorSamples.crt(c);}else screenOwner.sampleCRT(c,canvas.width,canvas.height);}else if(isProjected(c))projectedOwner.sample(c,canvas.width,canvas.height);else if(isShadow(c))shadowOwner.sample(c,canvas.width,canvas.height);else if(screenOwner){if(canonicalReceiver){if(!pendingActorSamples)throw Error("Pending monitor sample unavailable");pendingActorSamples.monitor(c);}else screenOwner.sampleMonitor(c,projection,canvas.width,canvas.height);}else targetOwner.sample(c,projection,canvas.width,canvas.height);calls++}
    gl.disable(gl.SCISSOR_TEST);runs++;
   }
   flush();return runs;
@@ -344,11 +347,11 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   ...(deferTextureUploads?{uploadSource:putTexture,finishTextureUpload}:{}),
   ...(responsiveAtlasOwner?{privateResponsiveAtlas:responsiveAtlasOwner.publicPort,privateResponsiveLiveGuard(key,w,h){try{const q=responsiveAtlasOwner.snapshot();return !closed&&textureReady&&!hidden()&&gl.isContextLost()===false&&Number.isSafeInteger(w)&&Number.isSafeInteger(h)&&w>0&&h>0&&canvas.width===w&&canvas.height===h&&!q.invalid&&!q.closed&&!q.preparing&&!q.prepared&&q.activeKey===key&&q.pendingKey===null;}catch{return false;}}}:{}),
   draw(commands,projection,rects,canonicalReceipt=null){
-   let genDraw=null,genAccepted=false,canonical=null;try{
+   let genDraw=null,genAccepted=false,canonical=null;const callsBefore=calls,bytesBefore=geometryBytes;try{
    if(closed||!textureReady)return false;if(hidden()){targetOwner?.park();screenOwner?.park();projectedOwner?.park();typedOwner?.park();shadowOwner?.park();return false;}
    if(!rects.length||rects.some(([l,t,r,b])=>l<0||t<0||r>canvas.width||b>canvas.height||l>=r||t>=b))throw Error("Invalid disjoint support");
    for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i],b=rects[j];if(a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1])throw Error("Overlapping render strips");}
-   if(canonicalActorSourcePort)canonical=takeCanonicalActorSourceFrame(canonicalActorSourcePort,canonicalReceipt,commands,projection,rects);
+   if(canonicalActorSourcePort)canonical=takeCanonicalActorSourceFrame(canonicalActorSourcePort,canonicalReceipt,commands,projection,rects,canonicalReceiver);
    if(responsiveAtlasOwner){genDraw=responsiveAtlasOwner.beginDraw(commands,projection,rects,canvas);commands=genDraw.commands;}else if(bootProjectionOwner)commands=transformPrivateBootProjection(commands,bootProjectionOwner.plan,projection,rects,canvas,maxCommands);
    const targetGroups=commands.filter(isTarget),projectedGroups=commands.filter(isGestureProjected),crtGroups=commands.filter(isScreenCRT),typedGroups=commands.filter(isTypedGesture),shadowGroups=commands.filter(isShadow);
    if(canonical){const same=(a,b)=>a.length===b.length&&a.every((c,i)=>c===b[i]);if(!same(canonical.monitor,targetGroups)||!same([canonical.crt],crtGroups)||!same(canonical.typed,typedGroups)||canonical.geometry.width!==canvas.width||canonical.geometry.height!==canvas.height)throw Error("HOLD changed canonical actor occurrence");}
@@ -363,6 +366,28 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    if(typedOwner){if(crtGroups.length!==1||projectedGroups.length)throw Error("HOLD typed gesture exact CRT/no legacy catalog");}
    else validateScreenGestureBudget(projectedGroups,crtGroups,projection);
    if(commands.length>maxCommands)throw Error("Frame command capacity");
+   if(canonical){
+    const finish=responsiveAtlasOwner.readyFinish(genDraw,canonical,canvas);
+    const bootAccept=!bootProjectionOwner.snapshot().firstComposeAccepted?bootProjectionOwner.prepareAcceptedCompose():null;
+    let result=null;
+    const actorFinish=actorTransaction.stageJoint(canonical.monitor,canonical.crt,canonical.typed,canonical.geometry,samples=>{
+     // Original parent restore after actor uploads, original shadow work and
+     // exact scoped/depth renderer; only the actor sample source is pending.
+     restoreMain();
+     if(shadowOwner&&!shadowOwner.prepare(shadowGroups,projection,{renderBody:(c,p,w,h)=>drawFlat([c],p,[[0,0,w,h]],w,h,false),restoreParent:restoreMain}))return false;
+     calls+=shadowGroups.length;
+     pendingActorSamples=samples;
+     try{result=commands.some(c=>c.kind==="avatar-depth")?renderDepth(commands,projection,rects):{count:commands.length,runs:drawMainFlat(commands,projection,rects,true)};return true;}
+     finally{pendingActorSamples=null;}
+    },finish);
+    if(!actorFinish||!result)throw Error("HOLD canonical provisional full draw");
+    const nextCanonicalCalls=canonicalAcceptedCalls+calls-callsBefore,nextCanonicalBytes=canonicalAcceptedGeometryBytes+geometryBytes-bytesBefore,nextCommands=result.count,nextRuns=result.runs,nextStrips=rects.length,nextPending=canonicalPendingFrames+(finish.needsFullGuard?1:0);
+    // The final dirty/static guard already completed; current measured view
+    // and all source identities are checked again before pure metadata.
+    if(!canonicalActorSourceFrameCurrent(canonicalActorSourcePort,canonicalReceipt,canonical,canonicalReceiver)||!finish.valid()||!actorFinish.valid())throw Error("Canonical joint full draw authority expired");
+    actorFinish.commit();finish.commit();if(bootAccept)bootAccept();
+    canonicalFrames++;canonicalPendingFrames=nextPending;canonicalAcceptedCalls=nextCanonicalCalls;canonicalAcceptedGeometryBytes=nextCanonicalBytes;frames++;lastCommands=nextCommands;lastRuns=nextRuns;lastStrips=nextStrips;genAccepted=true;return true;
+   }
    if(targetOwner&&!targetOwner.prepare(targetGroups,{renderLocal:renderTargetLocal,restoreParent:restoreMain}))return false;
    if(actorTransaction){try{if(!actorTransaction.prepare(targetGroups,crtGroups[0],typedGroups,projection))return false;}finally{restoreMain();}}
    else if(screenOwner){try{if(!screenOwner.prepare(targetGroups,crtGroups[0],projection))return false;}finally{restoreMain();}}
@@ -370,16 +395,11 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    if(shadowOwner&&!shadowOwner.prepare(shadowGroups,projection,{renderBody:(c,p,w,h)=>drawFlat([c],p,[[0,0,w,h]],w,h,false),restoreParent:restoreMain}))return false;
    calls+=shadowGroups.length; // actual horizontal filter draws; body draws already counted
    const result=commands.some(c=>c.kind==="avatar-depth")?renderDepth(commands,projection,rects):{count:commands.length,runs:drawMainFlat(commands,projection,rects,true)};
-   if(responsiveAtlasOwner){if(canonical){
-    const finish=responsiveAtlasOwner.readyFinish(genDraw,canonical,canvas);
-    if(finish.needsFullGuard&&(gl.isContextLost()||gl.getError()!==gl.NO_ERROR||gl.isContextLost()))throw Error("Canonical static pending full draw GL guard");
-    if(!canonicalActorSourceFrameCurrent(canonicalActorSourcePort,canonicalReceipt,canonical)||!finish.valid()||!finish.commit())throw Error("Canonical static full draw authority expired");
-    canonicalFrames++;if(finish.needsFullGuard)canonicalPendingFrames++;
-   }else responsiveAtlasOwner.finishDraw(genDraw.token);genAccepted=true;if(!bootProjectionOwner.snapshot().firstComposeAccepted)bootProjectionOwner.acceptedCompose();}
+   if(responsiveAtlasOwner){responsiveAtlasOwner.finishDraw(genDraw.token);genAccepted=true;if(!bootProjectionOwner.snapshot().firstComposeAccepted)bootProjectionOwner.acceptedCompose();}
    else if(bootProjectionOwner&&!bootProjectionOwner.snapshot().firstComposeAccepted){if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Private boot projected first full GPU draw guard");bootProjectionOwner.acceptedCompose();}
    frames++;lastCommands=result.count;lastRuns=result.runs;lastStrips=rects.length;return true;
    }finally{if(responsiveAtlasOwner&&!genAccepted){if(canonicalActorSourcePort){try{responsiveAtlasOwner.failedDraw();}finally{dispose(false);}}else responsiveAtlasOwner.failedDraw();}}
   },
-  snapshot:()=>({frames,uploads,...(canonicalActorSourcePort?{canonicalSourceOnly:{frames:canonicalFrames,pendingFrames:canonicalPendingFrames,retirementErrors:diagnosticRetirementErrors,jointActorCommit:false}}:{}),uploadedPixels,allocatedPixels:closed?0:plan.pixels,pages:tex.length,calls,geometryBytes,lastCommands,lastRuns,lastStrips,closed,...(deferTextureUploads?{textureReady,transactionUploaded:supplied.size}:{}),...(maxMeshVertices?{meshCapacity:maxMeshVertices}: {}),...(depthProgram?{depth:depthProgram.snapshot()}: {}),...(targetOwner?{nativeTargets:targetOwner.snapshot()}: {}),...(screenOwner?{persistentScreens:screenOwner.snapshot()}: {}),...(typedOwner?{typedGestures:typedOwner.snapshot(),sharedActorTransaction:actorTransaction.snapshot()}: {}),...(projectedOwner?{projectedTargets:projectedOwner.snapshot()}: {}),...(shadowOwner?{nativeSpriteShadows:shadowOwner.snapshot()}: {}),...(bootProjectionOwner?{privateBootProjection:bootProjectionOwner.snapshot()}:{}),...(responsiveAtlasOwner?{privateResponsiveAtlas:responsiveAtlasOwner.snapshot()}:{}),...(analyticSingleSpriteClips?{analyticSingleSpriteClip:{enabled:!!analyticClipUniforms,draws:analyticClipDraws,reason:analyticClipReason??(!enableStencilScopes?"stencil capability unavailable":null)}}:{}),...(stencilProgram?.strokeBatchSnapshot?{strokeBatch:stencilProgram.strokeBatchSnapshot()}: {})}),parkTargets:()=>{responsiveAtlasOwner?.park();targetOwner?.park();screenOwner?.park();projectedOwner?.park();typedOwner?.park();shadowOwner?.park();},dispose
+  snapshot:()=>({frames,uploads,...(canonicalActorSourcePort?{canonicalSourceOnly:{frames:canonicalFrames,pendingFrames:canonicalPendingFrames,retirementErrors:diagnosticRetirementErrors,jointActorCommit:true,acceptedCalls:canonicalAcceptedCalls,acceptedGeometryBytes:canonicalAcceptedGeometryBytes,retiredActors:canonicalRetiredActors}}:{}),uploadedPixels,allocatedPixels:closed?0:plan.pixels,pages:tex.length,calls,geometryBytes,lastCommands,lastRuns,lastStrips,closed,...(deferTextureUploads?{textureReady,transactionUploaded:supplied.size}:{}),...(maxMeshVertices?{meshCapacity:maxMeshVertices}: {}),...(depthProgram?{depth:depthProgram.snapshot()}: {}),...(targetOwner?{nativeTargets:targetOwner.snapshot()}: {}),...(screenOwner?{persistentScreens:screenOwner.snapshot()}: {}),...(typedOwner?{typedGestures:typedOwner.snapshot(),sharedActorTransaction:actorTransaction.snapshot()}: {}),...(projectedOwner?{projectedTargets:projectedOwner.snapshot()}: {}),...(shadowOwner?{nativeSpriteShadows:shadowOwner.snapshot()}: {}),...(bootProjectionOwner?{privateBootProjection:bootProjectionOwner.snapshot()}:{}),...(responsiveAtlasOwner?{privateResponsiveAtlas:responsiveAtlasOwner.snapshot()}:{}),...(analyticSingleSpriteClips?{analyticSingleSpriteClip:{enabled:!!analyticClipUniforms,draws:analyticClipDraws,reason:analyticClipReason??(!enableStencilScopes?"stencil capability unavailable":null)}}:{}),...(stencilProgram?.strokeBatchSnapshot?{strokeBatch:stencilProgram.strokeBatchSnapshot()}: {})}),parkTargets:()=>{responsiveAtlasOwner?.park();targetOwner?.park();screenOwner?.park();projectedOwner?.park();typedOwner?.park();shadowOwner?.park();},dispose
  };
 }

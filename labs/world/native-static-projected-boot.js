@@ -83,8 +83,9 @@ export function preparePrivateBootProjection({map,atlas,view,images,sizes,borrow
    return true;
   }finally{dispose();}
  }
+ function prepareAcceptedCompose(){need(stats.complete,"compose before accepted source upload");return ()=>{stats.firstComposeAccepted=true;};}
  function acceptedCompose(){need(stats.complete,"compose before accepted source upload");stats.firstComposeAccepted=true;}
- return F({plan,commit,dispose,acceptedCompose,snapshot:()=>F({...stats,attemptedBytes:stats.attemptedPixels*4,acceptedBytes:stats.acceptedPixels*4})});
+ return F({plan,commit,dispose,acceptedCompose,prepareAcceptedCompose,snapshot:()=>F({...stats,attemptedBytes:stats.attemptedPixels*4,acceptedBytes:stats.acceptedPixels*4})});
 }
 // Pure boot view measurement. The pinned CSS/backing signature includes raw
 // DPR and visual viewport; a change never reprojects hit authority in place.
