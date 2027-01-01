@@ -1,0 +1,72 @@
+<!doctype html><meta charset="utf-8"><title>Private monitor crop transfer orientation proof</title><canvas width="960" height="640"></canvas>
+<script type="module">
+import {createMonitorMotion,monitorRegions,monitorBox} from "../labs/world/monitor-motion.js";
+import {NATIVE_TARGET_VERTEX,NATIVE_TARGET_FRAGMENT} from "../labs/world/gpu-native-target-owner.js";
+import {CRT_ATLAS_VERTEX,CRT_ATLAS_FRAGMENT,planPersistentCRT} from "../labs/world/native-persistent-screen-batch.js";
+import {createSceneProgram} from "../src/engine/render/scene-v2/gpu-backend.js";
+import {measurePrivateBootView} from "../labs/world/native-static-projected-boot.js";
+const W=514,H=191,c=document.querySelector("canvas"),gl=c.getContext("webgl2",{alpha:false,antialias:false,depth:false,stencil:true,preserveDrawingBuffer:true});
+const need=(a,m)=>{if(!a)throw Error(m);},err=m=>{const e=gl.getError();need(e===gl.NO_ERROR&&!gl.isContextLost(),m+":"+e);};
+const seal=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
+function encode(b){let s="";for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s);}
+function cmp(a,b){need(a.length===b.length,"array lengths");let peak=0,changed=0;for(let i=0;i<a.length;i+=4){let p=0;for(let k=0;k<4;k++)p=Math.max(p,Math.abs(a[i+k]-b[i+k]));if(p)changed++;peak=Math.max(peak,p);}return {peak,changed};}
+const v=measurePrivateBootView({w:960,h:640,dpr:1,visual:[960,640,1,0,0]}).view,projection=v.projection,crtPlan=planPersistentCRT(projection);
+const [,,cw,ch]=crtPlan.rect,crt=new OffscreenCanvas(cw,ch),crtCtx=crt.getContext("2d",{alpha:true});
+for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){crtCtx.fillStyle="rgb("+((x*17+y*13)%256)+","+((x*5+y*29)%256)+","+((y*11+x*23)%256)+")";crtCtx.fillRect(x,y,1,1);}
+const stores=[gl.UNPACK_ROW_LENGTH,gl.UNPACK_SKIP_PIXELS,gl.UNPACK_SKIP_ROWS,gl.UNPACK_FLIP_Y_WEBGL,gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL];
+function withUnpack(fn){const old=stores.map(k=>[k,gl.getParameter(k)]);try{gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0);gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,0);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);return fn();}finally{for(const [k,p] of old)gl.pixelStorei(k,p);}}
+function texture(){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);err("alloc");return t;}
+function full(t,src){gl.bindTexture(gl.TEXTURE_2D,t);withUnpack(()=>{gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,src);gl.texSubImage2D(gl.TEXTURE_2D,0,...crtPlan.upload,gl.RGBA,gl.UNSIGNED_BYTE,crt);err("full and CRT restore");});}
+function initCRT(t){gl.bindTexture(gl.TEXTURE_2D,t);withUnpack(()=>{gl.texSubImage2D(gl.TEXTURE_2D,0,...crtPlan.upload,gl.RGBA,gl.UNSIGNED_BYTE,crt);err("initial CRT");});}
+function partial(t,src,mode){
+ gl.bindTexture(gl.TEXTURE_2D,t);return withUnpack(()=>{
+  for(const [x,y,w,h] of monitorRegions){
+   gl.pixelStorei(gl.UNPACK_ROW_LENGTH,W);gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,x);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,mode==="top"?y:H-y-h);
+   gl.texSubImage2D(gl.TEXTURE_2D,0,x,H-y-h,w,h,gl.RGBA,gl.UNSIGNED_BYTE,src);err("crop "+mode);
+  }
+ });
+}
+function read(t){
+ const f=gl.createFramebuffer(),arr=new Uint8Array(W*H*4);
+ try{gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);need(gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE,"read FBO");gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,arr);err("texture read");return arr;}
+ finally{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(f);}
+}
+const mp=createSceneProgram(gl,NATIVE_TARGET_VERTEX,NATIVE_TARGET_FRAGMENT),cp=createSceneProgram(gl,CRT_ATLAS_VERTEX,CRT_ATLAS_FRAGMENT),vao=gl.createVertexArray();
+const ul=(p,n)=>gl.getUniformLocation(p,n);
+function render(t){
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,c.width,c.height);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.STENCIL_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.clearColor(.12,.09,.15,1);gl.clear(gl.COLOR_BUFFER_BIT);
+ gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.useProgram(mp);const [sx,sy,ox,oy]=projection;
+ gl.uniform1i(ul(mp,"uTarget"),0);gl.uniform2f(ul(mp,"uSize"),c.width,c.height);gl.uniform2f(ul(mp,"uTargetSize"),W,H);gl.uniform1f(ul(mp,"uAlpha"),1);gl.uniform1i(ul(mp,"uParentClip"),0);
+ for(const [x,y,w,h] of monitorRegions){
+  const q=[monitorBox[0]+x*monitorBox[2]/W,monitorBox[1]+y*monitorBox[3]/H,w*monitorBox[2]/W,h*monitorBox[3]/H];
+  gl.uniform2f(ul(mp,"uOrigin"),q[0]*sx+ox,q[1]*sy+oy);gl.uniform2f(ul(mp,"uDx"),q[2]*sx,0);gl.uniform2f(ul(mp,"uDy"),0,q[3]*sy);gl.uniform4fv(ul(mp,"uSource"),[x,y,w,h]);gl.drawArrays(gl.TRIANGLES,0,6);
+ }
+ gl.useProgram(cp);const [x,y,w,h]=crtPlan.rect,[ax,ay]=crtPlan.atlas;
+ gl.uniform1i(ul(cp,"uTexture"),0);gl.uniform2f(ul(cp,"uSize"),c.width,c.height);gl.uniform2f(ul(cp,"uOrigin"),x,y);gl.uniform2f(ul(cp,"uExtent"),w,h);gl.uniform2i(ul(cp,"uStart"),x,y);gl.uniform2i(ul(cp,"uAtlas"),ax,ay);gl.uniform1i(ul(cp,"uHeight"),c.height);gl.drawArrays(gl.TRIANGLES,0,6);err("actual original sampler draws");
+ const a=new Uint8Array(c.width*c.height*4);gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,a);err("composed read");return a;
+}
+function checkOutside(src){const b=src.getContext("2d").getImageData(0,0,W,H).data;let peak=0,changed=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!monitorRegions.some(([l,t,w,h])=>x>=l&&x<l+w&&y>=t&&y<t+h)){let p=0;for(let k=0;k<4;k++)p=Math.max(p,b[(y*W+x)*4+k]);if(p)changed++;peak=Math.max(peak,p);}return {peak,changed};}
+async function main(){
+ need(gl,"actual WebGL2");const ext=gl.getExtension("WEBGL_debug_renderer_info"),renderer=gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);need(/swiftshader/i.test(renderer),"Software correctness only");
+ const a=await (await fetch("../labs/world/art/frozen-c75/desk-monitors.webp",{cache:"no-store"})).arrayBuffer();need(await seal(a)==="37bb7fcfc6e94d6186592321972b5a2440eab5ae8fb34829a6590c00b2ecea82","Pinned monitor texture");
+ const im=await createImageBitmap(new Blob([a],{type:"image/webp"}),{premultiplyAlpha:"premultiply",colorSpaceConversion:"default"});let src=null;
+ const source=createMonitorMotion(im,{makeCanvas(w,h){src=new OffscreenCanvas(w,h);return src;}});
+ const results={},evidence={};
+ for(const mode of ["top","bottom"]){
+  const t0=texture(),t1=texture();initCRT(t1);const list=[];let fault=null;
+  try{
+   for(const [t,activation] of [[0,-10],[.73,-10],[2.22,-10],[3.08,2.89]]){
+    source.activate(activation);source.update(t,false);const outside=checkOutside(src);full(t0,src);partial(t1,src,mode);
+    const f=read(t0),q=read(t1),rf=render(t0),rq=render(t1);
+    list.push({t,activation,outside,raw:cmp(f,q),composite:cmp(rf,rq)});
+    if(list.length===4){evidence[mode]={full:encode(f),crop:encode(q),fullFrame:encode(rf),cropFrame:encode(rq)};}
+   }
+  }catch(e){fault=String(e);while(gl.getError()!==gl.NO_ERROR&&!gl.isContextLost()){}}
+  finally{gl.deleteTexture(t0);gl.deleteTexture(t1);}
+  results[mode]={list,fault};
+ }
+ source.release();im.close();gl.deleteVertexArray(vao);gl.deleteProgram(mp);gl.deleteProgram(cp);
+ window.__RESULT={renderer,projection,crtPlan,results,evidence,restoredStores:stores.map(k=>gl.getParameter(k))};window.__READY=true;
+}
+main().catch(e=>window.__ERROR=String(e));
+</script>

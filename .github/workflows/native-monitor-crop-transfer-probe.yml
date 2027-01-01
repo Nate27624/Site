@@ -1,0 +1,29 @@
+name: Private native monitor crop transfer actual probe
+on:
+  push:
+    branches: [performance/native-monitor-crop-transfer-probe-jan1]
+permissions:
+  contents: read
+jobs:
+  actual:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        run: |
+          set -eu
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_monitor_crop_transfer_probe.py _crop-proof
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-monitor-crop-transfer-proof
+          path: _crop-proof/
+          if-no-files-found: warn
