@@ -20,6 +20,7 @@ const sharedDepthSnapshots=new WeakMap();
 export function ownsHeldSharedDepth(snapshot,group,revision,band){
  const r=sharedDepthSnapshots.get(snapshot);return !!r&&r.current()&&r.group===group&&r.revision===revision&&r.band===band&&snapshot.slots["hook:avatar/"+band]?.commands.includes(group);
 }
+export function ownsHeldSharedLabDepth(snapshot,group,revision,band){return ownsHeldSharedDepth(snapshot,group,revision,band)&&sharedDepthSnapshots.get(snapshot)?.lab===true;}
 const check=(v,m)=>{if(!v)throw Error(m);};
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
 const clone=x=>x==null?x:structuredClone(x);
@@ -139,14 +140,14 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
  const uiPort=Object.freeze({heading:uiHeading,release:openOverlay,close:closeOverlay,resume:resumePointer,avatarPresented:frame=>frame?.rooms?.[roomId]?.avatarPresented===true});
  function rec(fn){const g=createSpriteRecorder(tokens);fn(g);return g.finish();}
  function seatRider(f){const p=f.petPose;return rec(g=>{g.translate(...p.point);g.scale(...p.scale);g.translate(-p.point[0],-p.point[1]);drawHeading(g,p.seated||p.wii?sprites.seated:sprites.headings,p.point,p.heading,f.t,!f.reduced);});}
- function ordinary(f){
+ function ordinary(f,labSourceWitness=false){
   const g=createSpriteRecorder(tokens);
   if(f.drive?.shadow)paintDriveShadow(g,f.drive.shadow,floor);
   const body=rec(r=>paintDriveAvatar(r,sprites,f.player,f.heading,f.t,!f.reduced,f.drive));
   if(f.depthActive){
    // Dynamic puppy-depth remains explicit HOLD until the actual evolving
    // mask/capability is supplied; do not pretend static lab occlusion.
-   if(f.depthIds.includes("lab-bench"))return held("native dynamic puppy depth required");
+   if(f.depthIds.includes("lab-bench")&&!labSourceWitness)return held("native dynamic puppy depth required");
    g.appendAvatarGroup({kind:"avatar-depth",point:[...f.player],unit:f.unit,multi:f.drive?.extension>.001,flags:{skipDesk:f.skipDesk,skipBag:f.skipBag},commands:body});
    return row(g.finish());
   }
@@ -226,7 +227,15 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
    if(groups?.length===1&&snap.ordinary&&key==="hook:avatar/"+snap.band&&snap.riders===1&&groups[0].commands.filter(c=>c.key==="playerCompact").length===1){const group=groups[0];sharedDepthSnapshots.set(snap,{group,revision:snap.revision,band:snap.band,current:()=>lastWitnessSnapshot===snap&&latest?.revision===snap.revision});}}
   return snap;
  }
+ // Diagnostic source witness only: runtimeSnapshot remains held for every lab slot.
+ function heldLabSourceSnapshot(){
+  check(heldPuppyFrameWitness&&latest?.ordinary&&latest.depthActive&&latest.depthIds.includes("lab-bench"),"HOLD exact ordinary lab source required");
+  const band=latest.band,key="hook:avatar/"+band;check(["front","rails"].includes(band)&&createSharedBandResolver(map)(latest.player)===band,"HOLD original locator band");
+  const row=ordinary(latest,true),groups=row.commands?.filter(c=>c.kind==="avatar-depth");check(groups?.length===1&&groups[0].commands.filter(c=>c.key==="playerCompact").length===1,"HOLD original lab ordinary body");
+  const snap=freeze({...latest,slots:{[key]:row},riders:1});lastWitnessSnapshot=snap;const group=snap.slots[key].commands.find(c=>c.kind==="avatar-depth");
+  sharedDepthSnapshots.set(snap,{group,revision:snap.revision,band,lab:true,current:()=>lastWitnessSnapshot===snap&&latest?.revision===snap.revision});return snap;
+ }
  function wantsFrame(){return !!latest&&(heading.turning||!!desk.active||!!mug||!!petPose||!!player);}
  return Object.freeze({initialize:advance,advance,pointer,captureBefore,hit,activate,openOverlay,closeOverlay,resumePointer,uiPort,
-  snapshot:()=>latest,runtimeSnapshot,wantsFrame,get state(){return latest;},get overlay(){return overlay;}});
+  snapshot:()=>latest,runtimeSnapshot,...(heldPuppyFrameWitness?{heldLabSourceSnapshot}:{}),wantsFrame,get state(){return latest;},get overlay(){return overlay;}});
 }

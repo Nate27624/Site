@@ -11,7 +11,13 @@ import {prepareDepthOcclusion} from "../labs/world/depth-occlusion.js";
 import {createSharedPlayerRoom,createSharedBandResolver} from "../labs/world/native-shared-player-room.js";
 import {compileScopedNativeScene,createNativeScenePlan} from "../labs/world/native-scene-order.js";
 import {verifyHeldPuppyFrame} from "../labs/world/native-held-puppy-frame-witness.js";
-import {activeDepth} from "../labs/world/depth-occlusion.js";
+import {activeDepth,railInFront} from "../labs/world/depth-occlusion.js";
+import {playerBounds} from "../labs/world/player-atlas.js";
+import {frontGap} from "../src/engine/core/scene-space.js";
+import {heldOriginalPuppyCpuDepth} from "../labs/world/native-held-puppy-depth-witness.js";
+import {createMultiRegionAssembly} from "../labs/world/native-multi-region.js";
+import {extendNativePondAssembly} from "../labs/world/native-pond-assembly.js";
+import {extendNativeOriginalAmbientAssembly} from "../labs/world/native-original-ambient.js";
 import {NATIVE_ASSET_ALIASES} from "../labs/world/native-asset-contract.js";
 import {planDepthAtlas} from "../labs/world/gpu-depth-groups.js";
 const root="labs/world/art/frozen-c75/",manifestRaw=fs.readFileSync(root+"full-world-manifest.json"),manifest=JSON.parse(manifestRaw);
@@ -118,4 +124,80 @@ assert.equal(bitmaps[0].closes,1);assert(!l1.live());assert.throws(()=>owner.pla
 const second=await registry(2,owner,{detach:false}),l2=second.attach(owner);
 assert.equal(owner.snapshot().revision,effect.revision);assert(l2.live());const resumed=owner.plan(effect);consume(resumed);
 second.reg.dispose();assert(!l2.live());assert.equal(bitmaps[1].closes,1);assert.equal(owner.snapshot().generation,null);owner.dispose();arm.dispose();
+// Separate exact same-clock lab source fixture; ordinary runtime snapshot
+// remains held. The literal scalar mask oracle independently accumulates each
+// authored group/pixel in JS double, including pose-varying fake puppy alpha.
+const glyphManifest=JSON.parse(fs.readFileSync("labs/world/art/native-mailbox-glyphs/manifest.json"));
+const aa=extendNativeOriginalAmbientAssembly(extendNativePondAssembly(createMultiRegionAssembly(map,{includeUi:true,includeProjectedCat:true,includeProjectedMug:true,includeCombinedProjectedLounge:true,includeLibrary:true,includeDecorativeAmbient:true,includeOriginalAtlas:true,includeOrdinaryWorldPointer:true,includeStaticTreeLocator:true,includeMonitorRaster:true,includePersistentScreens:true,includeTypedWii:true}),map),map);
+const sizes=Object.fromEntries(aa.fixture.inputKeys.filter(k=>NATIVE_ASSET_ALIASES[k].kind==="texture").map(k=>[k,NATIVE_ASSET_ALIASES[k].supplemental?glyphManifest.glyphs[k].size:rows.get(NATIVE_ASSET_ALIASES[k].path).dimensions]));sizes.puppy=[80,65];
+const labOwner=createNativePuppySource({map,depth,hidden:()=>hidden,factory:factory([])}),labReg=await registry(3);labReg.attach(labOwner);
+const labShared=createSharedPlayerRoom({map,assets,capabilities:["sprite","shape","avatar-depth"],heldPuppyFrameWitness:true});
+const intersect=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
+const lab=depth.groups.find(g=>g.id==="lab-bench"),found={};
+for(let y=580;y<720;y+=1)for(let x=810;x<1010;x+=1){const point=[x+.25,y+.125],band=bandForPoint(point),gap=frontGap(lab.base,lab.front,...point),act=activeDepth(depth,point,1,false,false);
+ if(!["front","rails"].includes(band)||gap<=0||!act.some(a=>a.id==="lab-bench"))continue;
+ const dynamic=intersect(playerBounds(point),PUPPY_BOX);
+ if(!dynamic&&!found.bench)found.bench=point;
+ if(dynamic&&!found.overlap)found.overlap=point;
+ if(dynamic&&gap<4&&!found.near)found.near=point;
+}
+assert(found.bench&&found.overlap&&found.near,"lab bench-only/overlap/near-contact source points");
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+function lerpAlpha(a,w,h,u,v){
+ const x=clamp(u,0,w-1),y=clamp(v,0,h-1),i=Math.floor(x),j=Math.floor(y),r=Math.min(i+1,w-1),b=Math.min(j+1,h-1),f=x-i,d=y-j;
+ return (a[j*w+i]*(1-f)+a[j*w+r]*f)*(1-d)+(a[b*w+i]*(1-f)+a[b*w+r]*f)*d;
+}
+function literal(group,pose,projection,rect){
+ const [ox,oy,w,h]=rect,{scaleX:sx,scaleY:sy,offsetX:tx,offsetY:ty,unit:u}=projection,point=group.point,bounds=playerBounds(point),active=[];
+ for(const g of depth.groups){
+  if(group.flags.skipDesk&&g.id==="desk-chair"||group.flags.skipBag&&g.id==="lounge-beanbag")continue;
+  const a=g.kind==="object"?Math.min(1,frontGap(g.base,g.front,...point)*u/8):railInFront(g,point,u,depth.rear)?1:0;
+  if(a<=0)continue;
+  for(const p of g.planes)if(intersect(bounds,p.box))active.push({p,a,rail:g.kind==="rail",id:p.id});
+  if(g.id==="lab-bench"&&intersect(bounds,PUPPY_BOX))active.push({p:{box:PUPPY_BOX},a,rail:false,id:"lab-puppy-dynamic",dynamic:true});
+ }
+ const phase=Math.round(45-pose.dy),fake=new Uint8Array(64*48);
+ for(let y=14-phase;y<=30-phase;y++)for(let x=24;x<=40;x++)if(y>=0)fake[y*64+x]=50+(x*7+y*11+phase)%206;
+ const alpha=new Uint8Array(w*h);let maskedPixels=0,covered=0;
+ for(let py=0;py<h;py++)for(let px=0;px<w;px++){
+  const wx=(ox+px+.5-tx)/sx,wy=(oy+py+.5-ty)/sy;let object=0,rail=0;
+  for(const a of active){const p=a.p,[l,t,bw,bh]=p.box,ax=sx*l+tx-ox-.5,ay=sy*t+ty-oy-.5;
+   if(px<Math.ceil(ax)||px>=Math.ceil(ax+sx*bw)||py<Math.ceil(ay)||py>=Math.ceil(ay+sy*bh))continue;
+   let n=0;
+   if(a.dynamic){const x=(wx-l)*64/bw,y=(wy-t)*48/bh;if(x>=0&&x<64&&y>=0&&y<48)n=lerpAlpha(fake,64,48,x-.5,y-.5);}
+   else n=lerpAlpha(p.alpha,p.w,p.h,(px-ax)*p.w/(sx*bw)-.5,(py-ay)*p.h/(sy*bh)-.5);
+   n*=a.a;if(a.rail)rail+=n*(1-rail/255);else object+=n*(1-object/255);
+  }
+  const level=object<78?0:object<139?1:object<206?2:3;
+  if(level&&(wx-(point[0]+1/u))**2+(wy-(point[1]-18/u))**2<(11.5/u)**2)covered+=level;
+  const a=Math.round(255*(1-[0,.20,.43,.62][level])*(1-rail/255));alpha[py*w+px]=a;if(a<255)maskedPixels++;
+ }
+ return {alpha,report:{maskedPixels,overlap:covered*4*u*u/(sx*sy)>600},order:active.map(a=>a.id)};
+}
+let cpuCases=0,maskPixels=0,changedPose=false,dynamicHopWitness=false,firstPose;
+for(const [cohort,point] of Object.entries(found))for(const [stride,reduced] of [[0,false],[.35,false],[.60,false],[1,true]]){
+ const timestamp=Math.floor(cpuCases/4)*2+stride,revision=cpuCases+1,clock={revision,t:timestamp,reduced,visible:true,wallMs:0},ctx={clock,view:{unit:1}};
+ const e=labOwner.advance({revision,t:timestamp,reduced});
+ if(stride===0)assert(labOwner.click(hit,timestamp,false));
+ if(cohort!=="bench"&&Math.round(45-e.state.pose.dy)>0)dynamicHopWitness=true;
+ firstPose??=e.state.key;changedPose||=firstPose!==e.state.key;
+ labShared.pointer({type:"pointermove"},{point,unit:1},ctx);const f=labShared.advance(ctx),band=f.band,key="hook:avatar/"+band;
+ assert.throws(()=>labShared.runtimeSnapshot([key]),/dynamic puppy depth/);
+ const playerSnapshot=labShared.heldLabSourceSnapshot(),group=playerSnapshot.slots[key].commands.find(c=>c.kind==="avatar-depth");
+ const frame=Object.freeze({revision,rooms:Object.freeze({"player-room":playerSnapshot})});
+ const compiler=compileScopedNativeScene(map,{scopePlan:createNativeScenePlan(map).filter(s=>s.key===key),textureSizes:tex,capabilities:["sprite","shape","avatar-depth"],hooks:{avatar:{maxCommands:32,requires:["sprite","shape","avatar-depth"],emit:(f,s)=>f.rooms["player-room"].slots[s.key]}},heldPuppyFrameWitness:true});
+ const compiled=compiler.compose(frame,{}),pair={frame,playerSnapshot,group,puppyEffect:labOwner.frameEffect(),compiled};
+ for(const [scaleX,scaleY,offsetX,offsetY] of [[1,1,0,0],[1.37,1.21,2.625,-3.5],[.73,.82,-.37,.61]]){
+  const projection={scaleX,scaleY,offsetX,offsetY,unit:1},input={owner:labOwner,depth,sizes,projection},actual=heldOriginalPuppyCpuDepth(pair,input),expected=literal(group,e.state.pose,projection,actual.rect);
+  assert.deepEqual(actual.alpha,expected.alpha);assert.deepEqual(actual.report,expected.report);assert.deepEqual(actual.order,expected.order);
+  assert.equal(actual.needsAlpha,cohort!=="bench");assert.equal(actual.prepares,Number(actual.needsAlpha));assert(!actual.locatorEligible&&!actual.locatorAdmitted&&!actual.dynamicDepthAdmitted&&!actual.actualUpload);
+  assert.throws(()=>heldOriginalPuppyCpuDepth(pair,{...input,owner:{...labOwner}}),/foreign owner/);
+  assert.throws(()=>heldOriginalPuppyCpuDepth(pair,{...input,depth:{...depth}}),/foreign owner/);
+  maskPixels+=actual.alpha.length;
+ }
+ cpuCases++;
+}
+assert(changedPose&&dynamicHopWitness);labReg.reg.dispose();labOwner.dispose();
+console.log(JSON.stringify({sourceOnly:true,cpuCases,projections:cpuCases*3,dynamicHopWitness,maskPixels,originalOrderScalarDoubleParity:true,labRuntimeHeld:true,locatorHeld:true,actualUpload:false,releaseGatePass:false}));
+
 console.log(JSON.stringify({sourceOnly:true,poses:rev,actualSharedPostCloneAndCompilerWitness:true,originalOperationLogs:true,poseVaryingFakeAlpha:true,clickArm:true,depthPlaneCount:atlas.planes.length,depthAdmission:false,actualUpload:false,releaseGatePass:false}));

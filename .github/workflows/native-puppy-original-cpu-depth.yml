@@ -1,0 +1,26 @@
+name: Held puppy original-order CPU depth source
+on:
+  push:
+    branches: [audit/puppy-original-order-cpu-depth]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact CPU source witness only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = ecb3e933e71687e22f4be3187ce828333cb5352f
+          git rev-parse HEAD HEAD^{tree}
+          for f in labs/world/{native-shared-player-room,native-puppy-source,native-held-puppy-depth-witness}.js tests/native-puppy-source-contract.mjs; do node --check "$f"; done
+          for t in tests/native-puppy-atlas-reservation.mjs tests/native-puppy-source-contract.mjs tests/native-world-runtime.mjs tests/native-shared-player-room-source.mjs tests/native-typed-wii-transaction-runtime-source.mjs tests/native-analytic-single-sprite-clip-source.mjs; do node "$t"; done
