@@ -11,7 +11,7 @@ WANT={ENTRY,"labs/world/native-portal-threshold-source.js","labs/world/native-po
 sha=n.sha
 def main(out):
     git=lambda *a:n.git(ROOT,*a)
-    assert git("rev-parse","HEAD^")=="5eb950a817a806f0ddd7094c8ae8d894d484a48f" and git("rev-parse","HEAD^^")=="733b9a595a576e78f530c52ddfe6c9a714b93965" and git("rev-parse","HEAD^^^^")==BASE and git("rev-parse",BASE+"^{tree}")==TREE
+    assert git("rev-parse","HEAD^")=="ba9b8367929577a79d67d2a4c4658a17ff30961b" and git("rev-parse","HEAD^^^")=="733b9a595a576e78f530c52ddfe6c9a714b93965" and git("rev-parse","HEAD^^^^^")==BASE and git("rev-parse",BASE+"^{tree}")==TREE
     assert set(git("diff","--name-only",BASE,"HEAD").splitlines())==WANT
     assert not out.exists();out.mkdir();stage=out/"stage"
     material=json.loads(n.call(ROOT,"python3","tools/world/materialize-frozen-art.py",str(ROOT),str(stage)))
