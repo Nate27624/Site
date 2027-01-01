@@ -1,0 +1,120 @@
+name: Windows headful visibility infrastructure witness
+on:
+  push:
+    branches: [audit/windows-headful-real-visibility-witness]
+permissions:
+  contents: read
+jobs:
+  visibility:
+    runs-on: windows-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: pwsh
+        run: |
+          python -m pip install -r requirements-dev.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m playwright install chromium
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          @'
+          import ctypes as C, ctypes.wintypes as W, json, os, pathlib, time, uuid
+          from playwright.sync_api import sync_playwright
+          out=pathlib.Path("visibility-report.json")
+          r={"scope":"infrastructure only, blank data pages; no Site runtime","windowVisibility":False,"tabVisibility":False,"snapshots":[],"errors":[]}
+          def save():
+           out.write_text(json.dumps(r,indent=2)); print(json.dumps(r["snapshots"][-1] if r["snapshots"] else r,default=str),flush=True)
+          def state(p):
+           return p.evaluate("({state:document.visibilityState,hidden:document.hidden,now:performance.now(),origin:performance.timeOrigin,events:[...window.visibilityWitness]})")
+          def point(a,b,label):
+           row={"label":label,"wallNs":time.time_ns(),"A":state(a),"B":state(b)};r["snapshots"].append(row);save();return row
+          def wait(a,b,label,pred,seconds=5):
+           until=time.monotonic()+seconds
+           while time.monotonic()<until:
+            if pred(state(a),state(b)): break
+            time.sleep(.1)
+           row=point(a,b,label);return pred(row["A"],row["B"])
+          u=C.windll.user32
+          u.GetForegroundWindow.restype=W.HWND
+          u.OpenInputDesktop.argtypes=[W.DWORD,W.BOOL,W.DWORD];u.OpenInputDesktop.restype=W.HANDLE
+          u.CloseDesktop.argtypes=[W.HANDLE]
+          u.GetWindowTextW.argtypes=[W.HWND,W.LPWSTR,C.c_int]
+          u.GetClassNameW.argtypes=[W.HWND,W.LPWSTR,C.c_int]
+          u.GetWindowThreadProcessId.argtypes=[W.HWND,C.POINTER(W.DWORD)]
+          u.keybd_event.argtypes=[W.BYTE,W.BYTE,W.DWORD,C.c_size_t]
+          def fore():
+           h=u.GetForegroundWindow();title=C.create_unicode_buffer(512);cl=C.create_unicode_buffer(128);pid=W.DWORD()
+           if h:u.GetWindowTextW(h,title,len(title));u.GetClassNameW(h,cl,len(cl));u.GetWindowThreadProcessId(h,C.byref(pid))
+           return {"hwnd":int(h or 0),"title":title.value,"class":cl.value,"pid":pid.value}
+          try:
+           with sync_playwright() as pw:
+            browser=pw.chromium.launch(headless=False,args=["--window-size=900,869"],ignore_default_args=["--disable-background-timer-throttling","--disable-backgrounding-occluded-windows","--disable-renderer-backgrounding"])
+            ctx=browser.new_context(viewport={"width":390,"height":844},device_scale_factor=2)
+            ctx.add_init_script("window.visibilityWitness=[]; const stamp=()=>window.visibilityWitness.push({state:document.visibilityState,hidden:document.hidden,now:performance.now(),origin:performance.timeOrigin}); document.addEventListener('visibilitychange',stamp); stamp();")
+            marker="PrivateVisibility-"+uuid.uuid4().hex
+            a=ctx.new_page();a.goto("data:text/html,<title>"+marker+"-A</title><p>A</p>")
+            b=ctx.new_page();b.goto("data:text/html,<title>"+marker+"-B</title><p>B</p>")
+            cdp=browser.new_browser_cdp_session()
+            def info(p):return ctx.new_cdp_session(p).send("Target.getTargetInfo")["targetInfo"]
+            ta,tb=info(a),info(b)
+            wa=cdp.send("Browser.getWindowForTarget",{"targetId":ta["targetId"]})
+            wb=cdp.send("Browser.getWindowForTarget",{"targetId":tb["targetId"]})
+            r["sameWindowAndContext"]=wa["windowId"]==wb["windowId"] and ta["browserContextId"]==tb["browserContextId"]
+            assert r["sameWindowAndContext"],"Not same window/context"
+            win=wa["windowId"];cdp.send("Target.activateTarget",{"targetId":ta["targetId"]})
+            point(a,b,"before minimize")
+            a0=state(a)
+            try:
+             cdp.send("Browser.setWindowBounds",{"windowId":win,"bounds":{"windowState":"minimized"}})
+             r["minimizedBounds"]=cdp.send("Browser.getWindowBounds",{"windowId":win})
+             hid=wait(a,b,"minimized",lambda x,y:x["state"]=="hidden" and len(x["events"])>len(a0["events"]))
+             minA=state(a)
+             cdp.send("Browser.setWindowBounds",{"windowId":win,"bounds":{"windowState":"normal"}})
+             r["restoredBounds"]=cdp.send("Browser.getWindowBounds",{"windowId":win})
+             vis=wait(a,b,"restored",lambda x,y:x["state"]=="visible" and len(x["events"])>len(minA["events"]))
+             r["windowVisibility"]=hid and vis
+            except Exception as e:r["errors"].append("window: "+str(e))
+            finally:
+             try:cdp.send("Browser.setWindowBounds",{"windowId":win,"bounds":{"windowState":"normal"}})
+             except Exception:pass
+            # Native OS key only with a verified foreground window containing our unique
+            # marker, in actual input desktop. No page keyboard, no visibility override.
+            cdp.send("Target.activateTarget",{"targetId":ta["targetId"]})
+            time.sleep(.5)
+            desktop=u.OpenInputDesktop(0,False,0x100)
+            r["inputDesktopOpened"]=bool(desktop)
+            if desktop:u.CloseDesktop(desktop)
+            f=fore();r["foregroundBefore"]=f
+            if desktop and marker+"-A" in f["title"] and f["class"]=="Chrome_WidgetWin_1" and f["hwnd"] and f["pid"]:
+             beforeA,beforeB=state(a),state(b)
+             # Ctrl+Tab in browser chrome, key releases in finally.
+             try:u.keybd_event(0x11,0,0,0);u.keybd_event(0x09,0,0,0)
+             finally:u.keybd_event(0x09,0,2,0);u.keybd_event(0x11,0,2,0)
+             transition=wait(a,b,"native Ctrl+Tab",lambda x,y:x["state"]=="hidden" and y["state"]=="visible" and len(x["events"])>len(beforeA["events"]) and len(y["events"])>len(beforeB["events"]))
+             f2=fore();r["foregroundAfter"]=f2
+             if transition and f2["hwnd"]==f["hwnd"] and f2["pid"]==f["pid"] and marker+"-B" in f2["title"]:
+              b1,a1=state(b),state(a)
+              try:u.keybd_event(0x11,0,0,0);u.keybd_event(0x09,0,0,0)
+              finally:u.keybd_event(0x09,0,2,0);u.keybd_event(0x11,0,2,0)
+              back=wait(a,b,"native Ctrl+Tab return",lambda x,y:x["state"]=="visible" and y["state"]=="hidden" and len(x["events"])>len(a1["events"]) and len(y["events"])>len(b1["events"]))
+              f3=fore();r["foregroundReturned"]=f3
+              r["tabVisibility"]=bool(back and f3["hwnd"]==f["hwnd"] and f3["pid"]==f["pid"] and marker+"-A" in f3["title"])
+            else:r["errors"].append("HOLD: no verified interactive foreground browser chrome; no OS input sent")
+            ctx.close();browser.close()
+          except Exception as e:r["errors"].append(str(e))
+          finally:
+           out.write_text(json.dumps(r,indent=2));print(json.dumps(r,indent=2),flush=True)
+          raise SystemExit(0 if r["tabVisibility"] else 2)
+          '@ | Set-Content -Encoding utf8 visibility-witness.py
+          python -u visibility-witness.py
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-headful-visibility-witness
+          path: visibility-report.json
+          if-no-files-found: warn
