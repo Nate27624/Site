@@ -1,0 +1,37 @@
+name: Held persistent monitor CRT source transaction
+on:
+  push:
+    branches: [performance/native-persistent-screen-batch-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact source and shared screen ownership
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _screen
+          test "$(git rev-parse HEAD^)" = "5bdea573512e34ba8a63a21bc23e9c30eede379c"
+          test "$(git rev-parse HEAD:labs/world/monitor-motion.js)" = "$(git rev-parse HEAD^:labs/world/monitor-motion.js)"
+          test "$(git rev-parse HEAD:src/rooms/lounge/media.js)" = "c69a7e92ea24396e151d8723fc77b025dcd7d061"
+          test "$(git rev-parse HEAD:labs/world/native-lounge-media-provider.js)" = "3ccf3bddc2285d6f6a853beedd32a543f6afb068"
+          git rev-parse HEAD HEAD^{tree} | tee _screen/source.txt
+          node --check labs/world/native-persistent-screen-batch.js
+          node --check tests/native-persistent-screen-batch-source.mjs
+          for t in tests/native-persistent-screen-batch-source.mjs tests/native-monitor-raster-upload-guard.mjs tests/native-monitor-raster-pilot-source.mjs tests/native-tree-library-combined-source.mjs; do node "$t" | tee "_screen/$(basename "$t").txt"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-persistent-screen-batch-source
+          path: _screen/
+          if-no-files-found: warn

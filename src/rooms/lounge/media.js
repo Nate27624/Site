@@ -8,7 +8,7 @@ import { bindDrawRegistration } from "../../engine/render/room-drawing.js";
 // Registration remains in the original compositor order. The canvas is
 // provided at paint time by the shared renderer; it is never a global.
 export function registerLoungeMedia({registerSprite, registerAddition, getContext,
- stage, motion, reduce, contact, halo, oval, path, ramp, groundStain, clockNow=()=>performance.now()}) {
+ stage, motion, reduce, contact, halo, oval, path, ramp, groundStain, clockNow=()=>performance.now(),pathFactory=d=>d===undefined?new Path2D():new Path2D(d),shotRandom=Math.random}) {
  const {sin,cos,PI}=Math;
  let g;
  const enter=context=>{g=context;};
@@ -26,7 +26,7 @@ addition('media-console','Lounge • stereo cabinet',[199,377,121,116],mediaCons
  (t,a)=>{g.translate(0,.35*Math.exp(-a*3)*sin(a*9))});
 // Keep the CRT bezel from the reference. This little cabin is painted only
 // inside the angled glass and samples the room clock, with no media requests.
-const crtGlass=new Path2D('M4 10L50 1V36L4 48Z');
+const crtGlass=pathFactory('M4 10L50 1V36L4 48Z');
 const pinsInRack=[
  [23,16],[21,14.5],[25,14.5],[19,13],[23,13],[27,13],
  [17,11.7],[21,11.7],[25,11.7],[29,11.7]
@@ -48,7 +48,7 @@ function wiiShot(now){
   bowlingStart=stage.wiiStartedAt;
   const order=bowlingFrames.slice();
   for(let i=order.length-1;i>0;i--){
-   const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];
+   const j=Math.floor(shotRandom()*(i+1));[order[i],order[j]]=[order[j],order[i]];
   }
   shotPlan=order.flat();
  }
@@ -80,8 +80,8 @@ function paintWiiBowling(now){
  const gutter=shot.aim>32;
  g.fillStyle='#183f63';g.fillRect(-1,-1,48,41);
  g.fillStyle='#127796';g.fillRect(0,8,46,5);
- g.fillStyle='#b77b56';g.fill(new Path2D('M15 10H31L46 38H0Z'));
- g.fillStyle='#e9b678';g.fill(new Path2D('M16 10H30L41 38H5Z'));
+ g.fillStyle='#b77b56';g.fill(pathFactory('M15 10H31L46 38H0Z'));
+ g.fillStyle='#e9b678';g.fill(pathFactory('M16 10H30L41 38H5Z'));
  for(const x of [17,20,23,26,29])path('#a96748a6',.55,x,11,23+(x-23)*3,38);
  path('#e4f2c0a0',.65,16,10,5,38);path('#e4f2c0a0',.65,30,10,41,38);
  g.fillStyle='#b7f7fa';g.font='bold 4.8px monospace';g.fillText('Wii',2,5.6);
@@ -110,7 +110,7 @@ function paintWiiBowling(now){
   const dx=(x===23?(i%2?-1:1):Math.sign(x-23))*(2.2+i%3)*tumble;
   g.save();g.translate(x+dx,y-(3.9+i%3)*tumble+3*tumble*tumble);
   g.rotate(dx*.39);g.globalAlpha=1-tumble*tumble;
-  g.fillStyle='#fff4d7';g.fill(new Path2D('M-.8 1.25Q-1.2 .2-.39-.85V-2.2Q0-2.7 .39-2.2V-.85Q1.2 .2 .8 1.25Z'));
+  g.fillStyle='#fff4d7';g.fill(pathFactory('M-.8 1.25Q-1.2 .2-.39-.85V-2.2Q0-2.7 .39-2.2V-.85Q1.2 .2 .8 1.25Z'));
   path('#b94765',.5,-.42,-1.1,.42,-1.1);g.restore();
  }
  if(hit===0)drawBall();
@@ -123,7 +123,7 @@ function paintWiiBowling(now){
 }
 // All three layers share the opening's perspective. The mask keeps the
 // console art behind the original cabinet posts and the front shelf lip.
-const consoleBay=new Path2D('M238.4 459.6L306 440.1L305.5 457.4L240 476.1Z');
+const consoleBay=pathFactory('M238.4 459.6L306 440.1L305.5 457.4L240 476.1Z');
 function inConsoleBay(){
  g.translate(-236,-437);
  g.clip(consoleBay);
@@ -131,7 +131,7 @@ function inConsoleBay(){
 sprite('lounge-media-bay','Lounge • cabinet shelf interior',[236,437,73,42],()=>{
  inConsoleBay();
  g.fillStyle=ramp(264,450,267,475,'#2c1a28','#42282d','#523037');g.fillRect(236,437,73,42);
- g.fillStyle='#633e35';g.fill(new Path2D('M234 472L301 453L308 457L237 477Z'));
+ g.fillStyle='#633e35';g.fill(pathFactory('M234 472L301 453L308 457L237 477Z'));
  path('#92654b',.7,239,475.2,305.5,456.8);
  path('#271622b3',1.9,238.2,460,305.8,440.5);
  path('#a76b4645',.55,240,463,305,444.3);
@@ -140,7 +140,7 @@ sprite('lounge-media-bay','Lounge • cabinet shelf interior',[236,437,73,42],()
 // same vanishing edge as the cabinet. Build the top and side independently
 // so their seams, highlights, vents and contact shadows carry that depth.
 function consoleFace(color,points){
- const outline=new Path2D();
+ const outline=pathFactory();
  points.forEach(([x,y],i)=>i?outline.lineTo(x,y):outline.moveTo(x,y));
  outline.closePath();g.fillStyle=color;g.fill(outline);
 }
@@ -193,7 +193,7 @@ sprite('mountain-screen','Lounge • fireside television',[239,386,55,50],t=>{
  if(stage.dataset.loungeTv==='off'){
   g.fillStyle=ramp(3,0,33,39,'#34303b','#201e2b','#1c1a25','#22202a');g.fillRect(-1,-1,48,41);
   g.fillStyle=ramp(0,0,29,18,'#a297a533','#7e738d17','#71607e00');
-  g.fill(new Path2D('M0 0H35L0 24Z'));
+  g.fill(pathFactory('M0 0H35L0 24Z'));
   path('#b9a0a448',.54,1,1.3,44,1.3);
   g.restore();return;
  }
@@ -218,7 +218,7 @@ sprite('mountain-screen','Lounge • fireside television',[239,386,55,50],t=>{
   g.fillRect(x,y,.63+i%3*.42,.38+i%2*.43);
  }
  function tongue(x,base,w,h,lean,colors){
-  const flame=new Path2D();
+  const flame=pathFactory();
   flame.moveTo(x-w,base);
   flame.bezierCurveTo(x-w*1.22,base-h*.36,x+lean*.63-w*.25,base-h*.55,x+lean,base-h);
   flame.bezierCurveTo(x+lean+w*.63,base-h*.69,x+w*.27,base-h*.46,x+w*.78,base-h*.32);
@@ -268,7 +268,7 @@ sprite('lounge-beanbag','Lounge • black beanbag',[294,441,81,59],()=>{
  contact(43,51,35,7);contact(46,51,25,4);
  // One continuous fabric shell. The back is taller on the rug side and
  // the seat falls toward the TV, without an outlined bowl or a cutout.
- const cover=new Path2D('M10 33Q10 24 19 20Q25 17 31 15C39 10 41 7 50 7Q60 6 65 15Q67 21 71 26Q76 32 75 41Q74 47 64 51Q53 55 34 52Q17 51 12 44Q8 40 10 33Z');
+ const cover=pathFactory('M10 33Q10 24 19 20Q25 17 31 15C39 10 41 7 50 7Q60 6 65 15Q67 21 71 26Q76 32 75 41Q74 47 64 51Q53 55 34 52Q17 51 12 44Q8 40 10 33Z');
  g.save();g.clip(cover);
  g.fillStyle=ramp(28,11,44,54,'#514954','#43404b','#38333e','#2c2833','#231f2c');
  g.fillRect(0,0,81,59);
@@ -289,7 +289,7 @@ sprite('lounge-beanbag','Lounge • black beanbag',[294,441,81,59],()=>{
  g.restore();
  g.lineWidth=1.1;g.strokeStyle='#1b1723';g.stroke(cover);
  function seam(outline,color,width){
-  g.lineWidth=width;g.strokeStyle=color;g.stroke(new Path2D(outline));
+  g.lineWidth=width;g.strokeStyle=color;g.stroke(pathFactory(outline));
  }
  seam('M12 34Q15 42 27 45Q48 54 65 47Q72 44 74 41','#15111d9f',1.15);
  seam('M13 34Q16 40 28 44Q48 51 65 46','#95808756',.68);
@@ -314,6 +314,7 @@ sprite('cat-dreams','Cat • sleepy snoring',[461,338,48,55],t=>{
  if(!cat||cat.hidden)return;
  drawCatSleepMarks(g,t,{still:reduce.matches||!motion.checked,petting:!!stage.dataset.loungePet});
 });
+return {wiiShot};
 }
 
 export function registerLoungeBooks({registerArt,contact,cut}) {
