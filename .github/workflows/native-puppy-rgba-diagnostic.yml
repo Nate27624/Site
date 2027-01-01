@@ -1,0 +1,59 @@
+name: Private actual puppy RGBA correctness only
+on:
+ push:
+  branches: [audit/puppy-rgba-actual-browser-qualification]
+permissions:
+ contents: read
+jobs:
+ package:
+  runs-on: ubuntu-latest
+  timeout-minutes: 12
+  steps:
+   - uses: actions/checkout@v4
+     with:
+      fetch-depth: 2
+      persist-credentials: false
+   - uses: actions/setup-node@v4
+     with:
+      node-version: '24'
+   - uses: actions/setup-python@v5
+     with:
+      python-version: '3.12'
+   - run: npm ci --ignore-scripts
+   - name: Exact frozen source stage
+     run: |
+      set -euo pipefail
+      node --check labs/world/native-puppy-rgba-diagnostic-entry.js
+      python -m py_compile tools/world_native_puppy_rgba_diagnostic.py tools/stage_native_puppy_rgba_diagnostic.py
+      python -u tools/stage_native_puppy_rgba_diagnostic.py . _puppy-package
+   - uses: actions/upload-artifact@v4
+     with:
+      name: private-puppy-rgba-package
+      path: _puppy-package/
+ browser:
+  needs: package
+  runs-on: windows-latest
+  timeout-minutes: 15
+  steps:
+   - uses: actions/checkout@v4
+     with:
+      fetch-depth: 2
+      persist-credentials: false
+   - uses: actions/setup-python@v5
+     with:
+      python-version: '3.12'
+   - uses: actions/download-artifact@v4
+     with:
+      name: private-puppy-rgba-package
+      path: _puppy-package/
+   - run: python -m pip install playwright==1.59.0
+   - run: python -m playwright install chromium
+   - run: python -u tools/stage_native_puppy_rgba_diagnostic.py . _puppy-package --verify-only
+   - name: Strict hardware then explicit loopback SW correctness if held
+     run: python -u tools/world_native_puppy_rgba_diagnostic.py _puppy-package/stage _puppy-browser
+   - uses: actions/upload-artifact@v4
+     if: always()
+     with:
+      name: private-puppy-rgba-browser-evidence
+      path: _puppy-browser/
+      if-no-files-found: warn
