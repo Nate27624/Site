@@ -1,0 +1,20 @@
+name: Summarize frozen architecture actual artifact only
+on:
+  push:
+    branches: [performance/g6-assembly-measurement-summary-jan1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  summarize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18411760104/zip" -o evidence.zip
+          python3 tools/summarize_g6_assembly_actual.py evidence.zip
