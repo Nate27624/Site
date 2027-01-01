@@ -1,0 +1,33 @@
+name: Original UI owner and arbiter view suspension source follow-up
+on:
+  push:
+    branches: [performance/native-ui-view-authority-followup-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Retained original UI and optional authority negative contracts
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _ui-authority
+          test "$(git rev-parse HEAD^)" = f779cd8f79100f2b83c0e2b10628441e818c12e4
+          test "$(git rev-parse HEAD^^{tree})" = 1505b71fc806dfa8876422f0bcac201c37ce1f58
+          git rev-parse HEAD HEAD^{tree} | tee _ui-authority/source.txt
+          for f in src/ui/{mailbox,mailbox-view-suspension,daily-deep-dive,daily-dive-view-suspension,modal-incarnation-watch,view-pointer-epoch}.js labs/world/{native-daily-dive,native-ui-bridge}.js; do node --check "$f"; done
+          for t in tests/mailbox-drafts.mjs tests/native-ui-mailbox-room.mjs tests/mailbox-view-suspension-source.mjs tests/daily-dive-view-suspension-source.mjs tests/native-ui-view-arbiter-source.mjs; do node "$t" | tee "_ui-authority/$(basename "$t").txt"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-ui-view-authority-followup-source
+          path: _ui-authority/

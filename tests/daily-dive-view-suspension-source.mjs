@@ -9,8 +9,16 @@ class Classes{
  contains(k){return this.values.has(k);}
  toggle(k,v=!this.contains(k)){v?this.add(k):this.remove(k);return v;}
 }
+class MockMutationObserver{
+ constructor(fn){this.fn=fn;this.rows=[];this.node=null;}
+ observe(node){this.node=node;(node.openWatchers??=new Set()).add(this);}
+ takeRecords(){return this.rows.splice(0);}
+ disconnect(){this.node?.openWatchers.delete(this);this.node=null;this.rows=[];}
+}
 class Node{
  constructor(name,parent=null){this.name=name;this.parentElement=parent;this.children=[];this.handlers=new Map();this.parts=new Map();this.attributes=new Map();this.classList=new Classes();this.dataset={};this.style={sets:0,setProperty(){this.sets++}};this.hidden=false;this.inert=false;this.open=false;this.isConnected=true;this.offsetWidth=100;this.offsetHeight=100;this.offsetLeft=0;this.offsetTop=0;this.hover=false;this.animations=[];this.focusCalls=0;}
+ get open(){return !!this._open;}
+ set open(value){value=!!value;if(value===!!this._open)return;this._open=value;for(const w of this.openWatchers??[])w.rows.push({type:"attributes",attributeName:"open"});}
  append(...children){for(const child of children){if(child.parentElement){const ar=child.parentElement.children;const i=ar.indexOf(child);if(i!==-1)ar.splice(i,1);}child.parentElement=this;this.children.push(child)}}
  insertBefore(child,before){this.append(child);}
  insertAdjacentHTML(){}
@@ -38,8 +46,9 @@ class Node{
  close(){assert(this.open);this.open=false;this.closes=(this.closes??0)+1;this.closeEvents.push(()=>emit(this,"close"));}
 }
 function emit(n,type,props={}){
+ globalThis.advanceMockEvent?.();
  const path=[];for(let p=n;p;p=p.parentElement)path.push(p);
- const e={type,target:n,isTrusted:true,pointerType:"mouse",pointerId:1,button:0,detail:1,clientX:55,clientY:55,timeStamp:performance.now(),defaultPrevented:false,stopped:false,immediate:false,composedPath:()=>path,
+ const e={type,target:n,isTrusted:true,pointerType:"mouse",pointerId:1,button:0,detail:1,movementX:1,movementY:0,clientX:55,clientY:55,timeStamp:performance.now(),defaultPrevented:false,stopped:false,immediate:false,composedPath:()=>path,
  preventDefault(){this.defaultPrevented=true;},stopPropagation(){this.stopped=true;},stopImmediatePropagation(){this.immediate=this.stopped=true;},...props};
  function call(el,c){for(const {f,c:cap} of [...(el.handlers.get(type)??[])]){if(c===cap)f(e);if(e.immediate)break;}}
  for(const p of [...path].reverse()){call(p,true);if(e.stopped)break;}
@@ -54,7 +63,7 @@ function harness(optional,reduce=true){
  const schedule=(fn,delay,kind)=>{const id=++next;pending.set(id,{id,fn,at:now+delay,kind});return id;};
  const cancel=id=>{if(pending.has(id))stale.push(pending.get(id));pending.delete(id);};
  function tick(ms){const until=now+ms;for(;;){const job=[...pending.values()].filter(j=>j.at<=until).sort((a,b)=>a.at-b.at||a.id-b.id)[0];if(!job)break;now=job.at;pending.delete(job.id);job.fn(now);}now=until;}
- globalThis.performance={now:()=>now};globalThis.setTimeout=(fn,ms)=>schedule(fn,ms,"timer");globalThis.clearTimeout=cancel;
+ globalThis.advanceMockEvent=()=>{now+=.001;};globalThis.performance={now:()=>now};globalThis.setTimeout=(fn,ms)=>schedule(fn,ms,"timer");globalThis.clearTimeout=cancel;
  globalThis.requestIdleCallback=fn=>schedule(fn,40,"idle");globalThis.cancelIdleCallback=cancel;
  globalThis.innerWidth=960;globalThis.innerHeight=640;globalThis.devicePixelRatio=1;globalThis.matchMedia=()=>({matches:reduce});
  const doc=new Node("document"),body=new Node("body",doc),html=new Node("html",doc),win=new Node("window"),stage=new Node("stage",body),host=new Node("host",stage),shadow=new Node("shadow",host),trigger=new Node("trigger",shadow),tail=new Node("tail",shadow),menu=new Node("dialog",shadow),pane=new Node("pane",menu),tray=new Node("tray",menu),spray=new Node("spray",menu),game=new Node("game",tray);
@@ -63,7 +72,7 @@ function harness(optional,reduce=true){
  menu.parts.set(".dive-panel",pane);menu.parts.set("nav",tray);menu.parts.set(".scene-spray",spray);
  host.attachShadow=()=>shadow;
  Object.assign(doc,{body,documentElement:html,hidden:false,getElementById:()=>null,createElement:tag=>tag==="div"?host:new Node(tag),createElementNS:(_,tag)=>new Node(tag),createDocumentFragment:()=>new Node("fragment")});
- globalThis.document=doc;globalThis.window=win;globalThis.ResizeObserver=undefined;
+ globalThis.document=doc;globalThis.window=win;globalThis.ResizeObserver=undefined;globalThis.MutationObserver=MockMutationObserver;
  stage.playerMenuFacing={location:()=>({x:1,y:2}),resumeMouse:(x,y)=>resumes.push([x,y]),step:t=>{step.push(t);return{heading:-Math.PI/2,turning:false};},steer(){},rest(){}};
  const ui=initializeDailyDive({sceneStage:stage,resolveAsset:x=>x,createAvatar:()=>new Node("avatar"),queueFrame:fn=>schedule(fn,16,"frame"),cancelFrame:cancel,onOpen:()=>opens.push(now),onClose:()=>closes.push(now),onOpenRequest:(...a)=>requests.push(a),onViewResume:()=>step.push("reset"),viewSuspension:optional});
  const click=n=>{emit(n,"pointerdown");emit(n,"pointerup");return emit(n,"click");};
@@ -117,3 +126,27 @@ function harness(optional,reduce=true){
  a.menu.close();a.flushClose();assert(p.snapshot().failed);assert.equal(a.closes.length,0);a.ui.dispose();
 }
 console.log("PASS Daily Dive source owner: default, stable open/closed epochs, canceled stale prewarm/hover/guide work, guarded layout/resume, real source close once, explicit CSS/exit/splash HOLD, failed mounted owner; mock only");
+
+// Same open boolean is insufficient; focus callbacks and inert restore can
+// throw or mutate actual modal incarnation. Both must leave owner inert.
+{
+ const a=harness(true),p=a.p;a.click(a.trigger);a.shadow.activeElement=a.game;assert(p.quiesceCommitted(1));assert(p.suspendView(1));assert(p.layoutLocked(1));
+ a.game.focus=()=>{a.menu.close();a.menu.showModal();};assert(!p.resumeAfterGuard(1));assert(p.snapshot().failed&&p.snapshot().locked);assert(a.menu.open&&a.menu.inert&&a.host.inert);a.flushClose();assert.equal(a.closes.length,0);a.ui.dispose();
+}
+{
+ const a=harness(true),p=a.p;a.click(a.trigger);a.shadow.activeElement=a.game;assert(p.quiesceCommitted(1));assert(p.suspendView(1));assert(p.layoutLocked(1));
+ a.game.focus=()=>{throw Error("focus unavailable");};assert(!p.resumeAfterGuard(1));assert(a.menu.inert&&a.host.inert&&p.snapshot().failed);a.ui.dispose();
+}
+// Old event timestamp, synthetic or stationary layout movement cannot start
+// hover or reopen. Matching direct touch/pen click after implicit leave
+// retains original browser default once; different id/type is blocked.
+{
+ const a=harness(true),p=a.p;assert(p.quiesceCommitted(1));assert(p.suspendView(1));assert(p.layoutLocked(1));const old=performance.now()-1;assert(p.resumeAfterGuard(1));a.trigger.hover=true;
+ assert(emit(a.trigger,"pointerdown",{timeStamp:old}).defaultPrevented);assert(emit(a.trigger,"keydown",{timeStamp:old,key:"Enter"}).defaultPrevented);
+ assert(emit(a.trigger,"pointermove",{movementX:0,movementY:0}).defaultPrevented);a.tick(500);assert.equal(a.opens.length,0);
+ const direct={pointerType:"pen",pointerId:7};emit(a.trigger,"pointerdown",direct);emit(a.trigger,"pointerup",direct);emit(a.trigger,"pointerleave",direct);
+ assert(emit(a.trigger,"click",{...direct,pointerType:"touch"}).defaultPrevented);assert.equal(a.opens.length,0);
+ emit(a.trigger,"pointerdown",direct);emit(a.trigger,"pointerup",direct);emit(a.trigger,"pointerleave",direct);assert(!emit(a.trigger,"click",direct).defaultPrevented);assert(a.menu.open);
+ emit(a.game,"pointerdown",direct);emit(a.game,"pointerup",direct);emit(a.game,"pointerleave",direct);assert(!emit(a.game,"click",direct).defaultPrevented);assert.equal(a.game.links,1);a.tick(0);a.flushClose();assert.equal(a.closes.length,1);a.ui.dispose();
+}
+console.log("PASS Daily Dive follow-up: focus exception and modal incarnation, monotonic stale/zero movement rejection, direct pen leave->click and link once");

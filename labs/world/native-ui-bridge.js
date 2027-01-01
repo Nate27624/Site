@@ -5,8 +5,13 @@ import {mountWorldDailyDive} from "./native-daily-dive.js";
 import {initializeMailbox} from "../../src/ui/mailbox.js";
 import {createNativeMailboxHit} from "./native-mailbox-provider.js";
 
-export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorldPointer,report=()=>{},queueMicro=queueMicrotask}){
+export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorldPointer,report=()=>{},queueMicro=queueMicrotask,viewSuspension=false,eventClock=()=>performance.now()}){
  let readDive=()=>false,readMail=()=>false,owner=null,pending=null,mailOpenedAt=null,motionAt=null,attached=false,queued=false;
+ // Optional source host contract only. No current bridge selects it.
+ let viewEpoch=-1,viewTicket=null,viewLocked=false,viewFailed=false,lockedOwner=null,serial=0,guardAt=-Infinity,inputAuthority=Object.freeze({epoch:-1});
+ const invalidateView=()=>{if(viewSuspension)viewTicket=null;};
+ const allowed=()=>!viewSuspension||!viewLocked&&!viewFailed;
+ const owns=token=>!viewSuspension||allowed()&&token!==null&&token===inputAuthority;
  function attach(dailyOpen,mailOpen){
   if(attached)throw Error("UI ownership already bound");attached=true;readDive=dailyOpen;readMail=mailOpen;
  }
@@ -14,27 +19,34 @@ export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorl
   const d=!!readDive(),m=!!readMail();if(d&&m)throw Error("Competing native dialogs");
   return d?"dailyDive":m?"mailbox":null;
  }
- function canOpen(kind){if(kind!=="dailyDive"&&kind!=="mailbox")throw Error("Unknown modal");return !actual()&&!pending;}
- function request(kind){
-  if(!canOpen(kind))return false;pending=kind;return true;
+ function canOpen(kind){if(kind!=="dailyDive"&&kind!=="mailbox")throw Error("Unknown modal");return allowed()&&!actual()&&!pending;}
+ function request(kind,token){
+  if(!owns(token)||!canOpen(kind))return false;invalidateView();pending=kind;return true;
  }
- function opened(kind){
+ function opened(kind,token){
+  if(!owns(token)){if(viewLocked&&actual()!==lockedOwner)viewFailed=true;return false;}invalidateView();
   if(actual()!==kind||pending!==kind){pending=null;throw Error("Native dialog open mismatch: "+kind);}
   pending=null;owner=kind;resumePoint=null;releaseWorldInput(kind);
   if(kind==="mailbox"){mailOpenedAt=clock();if(!reduce.matches)motionAt=mailOpenedAt;}
   report({type:"opened",kind});
  }
- function failed(kind){if(pending===kind)pending=null;reconcile();}
+ function failed(kind,token){if(!owns(token))return;invalidateView();if(pending===kind)pending=null;reconcile();}
  let resumePoint=null;
- function resume(x,y){
+ function resume(x,y,token){
+  if(!owns(token))return false;
+  // A resume request belongs to the accepted Daily Dive close, not to an
+  // arbitrary later owner/geometry. Old unowned callbacks cannot gain authority.
+  if(viewSuspension&&owner!=="dailyDive")return false;
+  invalidateView();
   if(!Number.isFinite(x)||!Number.isFinite(y))throw Error("Invalid scene resume point");
   resumePoint=[x,y];
   // Original Daily Dive calls resume before menu.close; DOM top-layer state
   // changes synchronously after callback. Commit in microtask before paint.
-  scheduleReconcile();
+  scheduleReconcile(token);
  }
  function reconcile(){
-  queued=false;const live=actual();
+  queued=false;if(!allowed())return lockedOwner;invalidateView();if(viewSuspension)serial++;const live=actual();
+  if(viewSuspension&&live&&live!==owner){viewFailed=true;inputAuthority=null;return owner;}
   if(live===owner){if(!live&&resumePoint){const p=resumePoint;resumePoint=null;resumeWorldPointer(...p);}return live;}
   const previous=owner;owner=live;
   if(!live){const p=resumePoint;resumePoint=null;if(p)resumeWorldPointer(...p);report({type:"closed",kind:previous});}
@@ -42,9 +54,45 @@ export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorl
   else if(live!==previous){releaseWorldInput(live);report({type:"reconciled",kind:live});}
   return live;
  }
- function scheduleReconcile(){if(!queued){queued=true;queueMicro(reconcile);}}
- function snapshot(){const live=actual();return Object.freeze({owner:live,blocksScene:!!live||!!pending,guideOwnsAvatar:live==="dailyDive",mailbox:Object.freeze({open:live==="mailbox",openedAt:mailOpenedAt,motionAt})});}
- return {attach,request,opened,failed,canOpen,resume,scheduleReconcile,snapshot,blocked:()=>!!actual()||!!pending};
+ function scheduleReconcile(token){
+  if(!owns(token)){if(viewSuspension&&viewLocked&&actual()!==lockedOwner)viewFailed=true;return;}
+  invalidateView();if(queued)return;queued=true;
+  if(!viewSuspension){queueMicro(reconcile);return;}
+  const stamp=++serial;
+  queueMicro(()=>{if(stamp!==serial||!allowed())return;reconcile();});
+ }
+ function snapshot(){const live=viewSuspension&&viewLocked?lockedOwner:actual();return Object.freeze({owner:live,blocksScene:!allowed()||!!live||!!pending,guideOwnsAvatar:live==="dailyDive",mailbox:Object.freeze({open:live==="mailbox",openedAt:mailOpenedAt,motionAt})});}
+ // Caller quiesces actual owners first. Drain only a previously accepted
+ // close/resume under OLD committed geometry; never infer a new open owner.
+ function quiesceCommitted(next){
+  if(!viewSuspension||!allowed()||!attached||!Number.isSafeInteger(next)||next<=viewEpoch||pending)return false;
+  viewTicket=null;const live=actual();if(live&&live!==owner||live&&resumePoint)return false;
+  serial++;queued=false;
+  if(live!==owner||resumePoint)reconcile();
+  if(!allowed()||pending||resumePoint||owner!==actual())return false;
+  viewTicket=next;return true;
+ }
+ function suspendView(next){
+  if(!viewSuspension||!allowed()||next!==viewTicket||pending||resumePoint||owner!==actual())return false;
+  viewEpoch=next;viewTicket=null;viewLocked=true;lockedOwner=owner;serial++;queued=false;inputAuthority=null;return true;
+ }
+ function failLocked(next){if(viewSuspension&&viewLocked&&next===viewEpoch){viewFailed=true;serial++;queued=false;inputAuthority=null;return true;}return false;}
+ function resumeAfterGuard(next){
+  if(!viewSuspension||!viewLocked||viewFailed||next!==viewEpoch||owner!==lockedOwner||actual()!==lockedOwner||pending||resumePoint){if(viewLocked&&next===viewEpoch)viewFailed=true;return false;}
+  guardAt=eventClock();if(!Number.isFinite(guardAt)){viewFailed=true;return false;}
+  viewLocked=false;inputAuthority=Object.freeze({epoch:viewEpoch});return true;
+ }
+ // Upstream host capability: capture a committed token when receiving a
+ // genuine event, and present that same token before projection or action.
+ // A pre-guard token or event timestamp cannot be reused. A stationary
+ // layout pointermove does not re-admit world movement.
+ function admitInput(token,e){
+  if(!viewSuspension||!allowed()||actual()||pending||!token||token!==inputAuthority||e?.isTrusted!==true||!Number.isFinite(e.timeStamp)||e.timeStamp<=guardAt||e.timeStamp>eventClock()+1)return false;
+  if(e.type==="pointermove")return Number.isFinite(e.movementX)&&Number.isFinite(e.movementY)&&!!(e.movementX||e.movementY);
+  return ["pointerdown","pointerup","click","auxclick","keydown","keyup","beforeinput"].includes(e.type);
+ }
+ const viewPort=viewSuspension?Object.freeze({quiesceCommitted,suspendView,resumeAfterGuard,failLocked,inputAuthority:()=>allowed()?inputAuthority:null,admitInput,snapshot:()=>Object.freeze({epoch:viewEpoch,locked:viewLocked,failed:viewFailed,owner,pending,queued,hasResume:!!resumePoint})}):null;
+ return {attach,request,opened,failed,canOpen,resume,scheduleReconcile,snapshot,blocked:()=>!allowed()||!!actual()||!!pending,...(viewPort?{viewSuspension:viewPort}:{})};
 }
 
 // Create one bridge once for the native renderer. Reuse original UI; renderer

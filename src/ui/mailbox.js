@@ -14,14 +14,14 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
  if(typeof viewSuspension!=='boolean')throw new TypeError('Invalid optional mailbox view suspension');
  const viewLock=viewSuspension?createMailboxViewSuspension({host,root,dialog,fields,scrollElements:[dialog,list,...fields],requireSceneButton:world,active:()=>active,onClose,sync}):null;
  const allowed=()=>!viewLock||viewLock.allowsActions();
- function refresh(){
+ function refresh(prepared=null){
   try{
    // Old deployed tabs cannot honor these identities or tombstones. Do not
    // automatically import, rewrite, or erase their array on a shared origin.
-   $('#legacy-notice').hidden=!store.legacyPresent();
-   const stored=store.list();
+   $('#legacy-notice').hidden=!(prepared?prepared.legacy:store.legacyPresent());
+   const stored=prepared?prepared.stored:store.list();
    for(const [id,d] of memory){
-    if(store.isDeleted(id)||(d.persisted&&!store.read(id)))memory.delete(id);
+    if(prepared?prepared.drop.has(id):store.isDeleted(id)||(d.persisted&&!store.read(id)))memory.delete(id);
    }
    drafts=stored.filter(d=>!memory.has(d.id));
   }catch{return false}
@@ -100,12 +100,21 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
   }
   renderList();
  }
- function sync(){
-  if(!refresh())return;
+ function sync(strict=false){
+  // During the guarded suspension only, complete every storage read before
+  // changing memory, active identity, list or field DOM. A late read failure
+  // cannot partially discard a memory-only draft or consume the notification.
+  let prepared=null;
+  if(strict){try{
+   prepared={legacy:store.legacyPresent(),stored:store.list(),drop:new Set(),remote:null,deleted:false};
+   for(const [id,d] of memory)if(store.isDeleted(id)||(d.persisted&&!store.read(id)))prepared.drop.add(id);
+   if(active&&!active.deleted){prepared.remote=store.read(active.id);prepared.deleted=store.isDeleted(active.id)||(active.persisted&&!prepared.remote);}
+  }catch{return false;}}
+  if(!refresh(prepared))return false;
   if(active&&!active.deleted){
    try{
-    const remote=store.read(active.id);
-    if(store.isDeleted(active.id)||(active.persisted&&!remote)){
+    const remote=prepared?prepared.remote:store.read(active.id);
+    if(prepared?prepared.deleted:store.isDeleted(active.id)||(active.persisted&&!remote)){
      forgetDeleted();
     }else if(remote){
      active.persisted=true;
@@ -120,9 +129,9 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
      Object.assign(active,local);display(local);
      if(memory.has(active.id))memory.set(active.id,{...active});
     }
-   }catch{}
+   }catch{if(strict)return false;}
   }
-  renderList();
+  renderList();return true;
  }
  function write(){show(fresh());fields[0].focus()}
  function storage(e){

@@ -282,6 +282,6 @@ function dispose(){
  spray.clear();guide.dispose();boundsObserver?.disconnect();window.removeEventListener('resize',reposition);document.removeEventListener('visibilitychange',visibility);
  if(menu.open)menu.close('dispose');document.documentElement.removeAttribute('data-daily-dive-open');stage.removeAttribute('data-daily-dive-open');host.remove();
 }
-const viewPort=owner?Object.freeze({allows:owner.allows,quiesceCommitted:owner.quiesceCommitted,suspendView:owner.suspendView,layoutLocked:owner.layoutLocked,resumeAfterGuard:owner.resumeAfterGuard,failLocked:owner.failLocked,snapshot:owner.snapshot}):null;
+const viewPort=owner?Object.freeze({allows:owner.allows,freshWorldMotion:owner.freshWorldMotion,quiesceCommitted:owner.quiesceCommitted,suspendView:owner.suspendView,layoutLocked:owner.layoutLocked,resumeAfterGuard:owner.resumeAfterGuard,failLocked:owner.failLocked,snapshot:owner.snapshot}):null;
 return {host,shadow,trigger,menu,reposition,dispose,...(viewPort?{viewSuspension:viewPort}: {})};
 }

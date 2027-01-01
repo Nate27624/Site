@@ -3,8 +3,16 @@
 import assert from "node:assert/strict";
 import {initializeMailbox} from "../src/ui/mailbox.js";
 import {createMailboxDraftStore,draftPrefix} from "../src/ui/mailbox-drafts.js";
+class MockMutationObserver{
+ constructor(fn){this.fn=fn;this.rows=[];this.node=null;}
+ observe(node){this.node=node;(node.openWatchers??=new Set()).add(this);}
+ takeRecords(){return this.rows.splice(0);}
+ disconnect(){this.node?.openWatchers.delete(this);this.node=null;this.rows=[];}
+}
 class Node {
  constructor(name,parent=null){this.name=name;this.parent=parent;this.children=[];this.handlers=new Map();this.attributes=new Map();this.inert=false;this.style={};this.value="";this.hidden=false;this.disabled=false;this.isConnected=true;this.scrollLeft=0;this.scrollTop=0;this.selectionStart=0;this.selectionEnd=0;this.selectionDirection="none";this.focusCalls=0;this.open=false;}
+ get open(){return !!this._open;}
+ set open(value){value=!!value;if(value===!!this._open)return;this._open=value;for(const w of this.openWatchers??[])w.rows.push({type:"attributes",attributeName:"open"});}
  append(child){child.parent=this;this.children.push(child);}
  replaceChildren(){for(const n of this.children)n.isConnected=false;this.children=[];}
  remove(){this.isConnected=false;this.parent?.children.splice(this.parent.children.indexOf(this),1);}
@@ -25,7 +33,7 @@ class Node {
 }
 function emit(target,type,props={}){
  const path=[];for(let n=target;n;n=n.parent)path.push(n);
- const e={type,target,isTrusted:true,button:0,pointerId:1,detail:1,defaultPrevented:false,stopped:false,immediate:false,composedPath:()=>path,
+ const e={type,target,isTrusted:true,button:0,pointerId:1,pointerType:"mouse",timeStamp:performance.now(),detail:1,defaultPrevented:false,stopped:false,immediate:false,composedPath:()=>path,
   preventDefault(){this.defaultPrevented=true;},stopImmediatePropagation(){this.stopped=true;this.immediate=true;},stopPropagation(){this.stopped=true;},...props};
  function call(n,c){for(const h of [...(n.handlers.get(type)??[])]){if(h.c===c)h.f(e);if(e.immediate)break;}}
  for(const n of [...path].reverse()){call(n,true);if(e.stopped)break;}
@@ -34,10 +42,10 @@ function emit(target,type,props={}){
  return e;
 }
 class Storage {
- constructor(){this.data=new Map();this.calls=[];this.reads=0;this.fail=false;}
- get length(){this.reads++;return this.data.size;}
- key(i){this.reads++;return [...this.data.keys()][i]??null;}
- getItem(k){this.reads++;return this.data.get(k)??null;}
+ constructor(){this.data=new Map();this.calls=[];this.reads=0;this.fail=false;this.failReadAt=Infinity;}
+ get length(){if(++this.reads>=this.failReadAt)throw Error("read unavailable");return this.data.size;}
+ key(i){if(++this.reads>=this.failReadAt)throw Error("read unavailable");return [...this.data.keys()][i]??null;}
+ getItem(k){if(++this.reads>=this.failReadAt)throw Error("read unavailable");return this.data.get(k)??null;}
  setItem(k,v){this.calls.push(["set",k,String(v)]);if(this.fail)throw Error("storage failure");this.data.set(k,String(v));}
  removeItem(k){this.calls.push(["remove",k]);if(this.fail)throw Error("storage failure");this.data.delete(k);}
 }
@@ -49,7 +57,7 @@ function harness(optional){
  root.querySelector=id=>elements.get(id);root.querySelectorAll=()=>fields;root.activeElement=null;host.attachShadow=()=>root;
  const doc={body,documentElement:{classList:{contains:()=>true}},createElement:tag=>tag==="div"?host:new Node(tag)};
  const storage=new Storage(),win=new Node("window"),stage=new Node("stage"),sceneButton=new Node("button",body);
- let opens=0,closes=0;globalThis.document=doc;globalThis.window=win;globalThis.localStorage=storage;
+ let opens=0,closes=0;globalThis.document=doc;globalThis.window=win;globalThis.localStorage=storage;globalThis.MutationObserver=MockMutationObserver;
  const ui=initializeMailbox({stage,world:true,onOpen:()=>opens++,onClose:()=>closes++,...(optional?{viewSuspension:true}:{})});
  const port=ui.viewSuspension;
  if(port)assert(port.attachSceneButton(sceneButton));
@@ -100,3 +108,27 @@ const before=ime.storage.calls.length;assert(ime.port.failLocked(1));assert(!ime
 // preserve mounted data and fail rather than synthesize a new owner.
 const x=harness(true);x.open();x.click(x.elements.get("#write"));x.type(1,"retained");x.lock(1);const prior=x.storage.calls.length;x.dialog.close();x.settle();assert(x.port.snapshot().failed&&x.port.snapshot().unexpectedClose);assert(!x.port.resumeAfterGuard(1));assert.equal(x.closes,0);assert.equal(x.fields[1].value,"retained");assert.equal(x.storage.calls.length,prior);x.ui.dispose();
 console.log(JSON.stringify({sourceOnly:true,browserQualified:false,defaultBehavior:true,memoryIdentity:true,storageCoalesced:true,focusSelection:true,tombstone:true,staleActivationBlocked:true,imeDeferred:true,rendererFailureLocked:true,foreignCloseHeld:true}));
+
+// Read failures are distinct from write failures. Preserve the memory-only
+// active text and dirty notification, then hold even if a later tombstone
+// notification arrives; no hidden rewrite or recovery after failed guard.
+const r=harness(true);r.open();r.click(r.elements.get("#write"));r.storage.fail=true;r.type(1,"memory before read failure");const rid=r.storage.calls[0][1].slice(draftPrefix.length).split(".")[0];r.fields[1].focus();r.lock(1);r.storageEvent(null);
+r.storage.failReadAt=r.storage.reads+3;const rw=r.storage.calls.length;assert(!r.port.resumeAfterGuard(1));assert(r.port.snapshot().failed&&r.port.snapshot().locked&&r.port.snapshot().storageDirty);assert.equal(r.port.snapshot().storageSyncs,0);assert.equal(r.port.snapshot().storageAttempts,1);assert.equal(r.fields[1].value,"memory before read failure");assert.equal(r.storage.calls.length,rw);
+r.storage.failReadAt=Infinity;r.storage.fail=false;r.storage.data.set(draftPrefix+rid+".deleted","1");r.storageEvent(draftPrefix+rid+".deleted");assert(r.port.snapshot().storageDirty);assert(!r.port.resumeAfterGuard(1));assert.equal(r.fields[1].value,"memory before read failure");assert.equal(r.storage.calls.length,rw);assert(r.dialog.open&&r.dialog.inert&&r.sceneButton.inert);r.ui.dispose();
+// A focus restore listener can synchronously mutate a field and dispatch
+// noncancelable input; retain both old persisted draft and current text.
+const z=harness(true);z.open();z.click(z.elements.get("#write"));z.type(1,"saved title");z.fields[1].focus();z.lock(1);const zw=z.storage.calls.length,focus=z.fields[1].focus.bind(z.fields[1]);z.fields[1].focus=()=>{focus();z.fields[1].value="new unsaved text";emit(z.fields[1],"input");};
+assert(!z.port.resumeAfterGuard(1));assert(z.port.snapshot().locked&&z.port.snapshot().failed);assert(z.dialog.inert&&z.host.inert&&z.sceneButton.inert);assert.equal(z.fields[1].value,"new unsaved text");assert.equal(z.storage.calls.length,zw);assert.equal(createMailboxDraftStore(()=>z.storage).list()[0].title,"saved title");z.ui.dispose();
+// The actual open attribute incarnation changes even when same element and
+// final boolean are identical. Observe queued records before guard return.
+const q=harness(true);q.open();q.click(q.elements.get("#write"));q.type(1,"keep");q.lock(1);const qw=q.storage.calls.length;q.dialog.close();q.dialog.showModal();assert(q.dialog.open);q.settle();assert(!q.port.resumeAfterGuard(1));assert(q.port.snapshot().failed&&q.port.snapshot().unexpectedClose);assert.equal(q.closes,0);assert.equal(q.fields[1].value,"keep");assert.equal(q.storage.calls.length,qw);q.ui.dispose();
+// Trusted timestamp still belongs to the previous view: do not mint new
+// pointer/key/input authority. A matching touch up followed by implicit
+// leave can click once. Different pointer id/type or delayed rehit cannot.
+const t=harness(true);t.open();t.click(t.elements.get("#write"));t.lock(1);const old=performance.now()-1;assert(t.port.resumeAfterGuard(1));const close=t.elements.get("#close");
+for(const type of ["pointerdown","keydown","beforeinput"])assert(emit(type==="beforeinput"?t.fields[1]:close,type,{timeStamp:old,key:"Enter"}).defaultPrevented);
+assert(emit(close,"click").defaultPrevented);
+const touch={pointerType:"touch",pointerId:41};emit(close,"pointerdown",touch);emit(close,"pointerup",touch);emit(close,"pointerleave",touch);
+assert(emit(close,"click",{...touch,pointerId:42}).defaultPrevented);assert(t.dialog.open);
+emit(close,"pointerdown",touch);emit(close,"pointerup",touch);emit(close,"pointerleave",touch);assert(!emit(close,"click",touch).defaultPrevented);assert(!t.dialog.open);t.settle();assert.equal(t.closes,1);t.ui.dispose();
+console.log("PASS mailbox follow-up: read-failure dirty retention, synchronous focus mutating input held, close/reopen incarnation, stale timestamp and direct touch implicit leave");
