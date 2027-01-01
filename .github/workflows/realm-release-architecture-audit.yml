@@ -1,0 +1,72 @@
+name: Read-only Realm release architecture and fresh-checkout reproduction
+on:
+  push:
+    branches: [performance/realm-release-architecture-audit-jan1]
+permissions:
+  contents: read
+jobs:
+  graph:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 15
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
+          dpkg-query -W libwebp7 zlib1g python3
+      - uses: actions/checkout@v4
+        with:
+          path: audit
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 7828befd3f7a7a09ef71d52bc876b0c5a534ff2b
+          fetch-depth: 5
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a196220905a3ef50e2411236677afc623d960bd8
+          path: production
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
+          path: frozen
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Candidate build from exact detached source, no downloaded package
+        shell: bash
+        run: |
+          set -euo pipefail
+          for p in audit candidate production frozen; do git config --global --add safe.directory "$GITHUB_WORKSPACE/$p"; done
+          test "$(git -C candidate ls-remote origin refs/heads/main | cut -f1)" = a196220905a3ef50e2411236677afc623d960bd8
+          test "$(git -C candidate ls-remote origin refs/heads/pages/frozen-20270101-2142 | cut -f1)" = 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
+          node --version
+          (cd candidate && npm ci --ignore-scripts)
+          python3 candidate/tools/stage_native_packed_sky_regression_normal.py candidate normal-stage
+          python3 candidate/tools/stage_native_packed_sky_regression_normal.py candidate normal-stage --verify-only
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Independently build current native production source, no publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version
+          (cd production && npm ci --ignore-scripts)
+          python3 production/tools/build_site.py --output "$GITHUB_WORKSPACE/production-stage"
+          python3 audit/tools/audit_realm_release_architecture.py audit/docs/architecture/release-architecture.lock.json candidate normal-stage production production-stage frozen _architecture-evidence/verified.json
+          test "$(git -C candidate ls-remote origin refs/heads/main | cut -f1)" = a196220905a3ef50e2411236677afc623d960bd8
+          test "$(git -C candidate ls-remote origin refs/heads/pages/frozen-20270101-2142 | cut -f1)" = 947f00598eedf1cfc33cb8e3f32f1b75371b4bcc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: realm-release-architecture-verified
+          path: |
+            _architecture-evidence/
+            normal-stage/stage.sha256
+            normal-stage/provenance.json
+          if-no-files-found: warn
