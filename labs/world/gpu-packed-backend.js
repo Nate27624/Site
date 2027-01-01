@@ -3,6 +3,7 @@
 // existing/default renderer never allocates or uploads mutable source canvas.
 import {createPrivateResponsiveAtlasOwner} from "./native-private-responsive-atlas.js";
 import {preparePrivateBootProjection,transformPrivateBootProjection,measurePrivateBootView} from "./native-static-projected-boot.js";
+import {planFrogSourceAtlas} from "./native-frog-source-atlas.js";
 import {planDenseImmutableTexturePages} from "./gpu-dense-immutable-atlas.js";
 import {packAtlas} from "../../src/engine/render/scene-v2/atlas-pack.js";
 import {createSceneProgram,createAnalyticClipSceneProgram,sceneInstanceStride} from "../../src/engine/render/scene-v2/gpu-backend.js";
@@ -81,7 +82,17 @@ export function orderedMixedRuns(commands,plan,meshSpans){
  return runs;
 }
 const attributes=[["iWorldX",4,0],["iWorldY",2,4],["iUv",4,6],["iClamp",4,10],["iLocal",4,14],["iMeta",4,18],["iRamp",2,22],["iShadow",4,24],["iParentX",4,28],["iParentY",2,32]];
-export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null,deferTextureUploads=false,projectedTargets=null,projectedTargetLimits=undefined,projectedOwnerFactory=createProjectedActorOwner,enableNativeSpriteShadows=false,denseImmutableAtlas=false,denseImmutableBlossom=false,boundedLibraryStencilMarks=false,denseImmutableMonitor=false,monitorRaster=false,retainTexture=null,persistentScreenSource=null,typedGestureProvider=null,batchedNativeStrokes=false,analyticSingleSpriteClips=false,privateBootProjection=null,privateResponsiveProjection=null}={}){
+export const FROG_STATIC_INVENTORY_CAP="native-frog-static-inventory-source-only";
+function rejectFrogInventoryDraw(commands){
+ const seen=new Set();
+ function visit(v){
+  if(typeof v==="string"&&(v==="frogRock"||v==="frogPerched"||v==="native-frog-source-compose-only"||v==="native-frog-source"))throw Error("HOLD static frog inventory must not be drawn");
+  if(v&&typeof v==="object"&&!seen.has(v)){seen.add(v);for(const x of Object.values(v))visit(x);}
+ }
+ visit(commands);
+}
+export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null,deferTextureUploads=false,projectedTargets=null,projectedTargetLimits=undefined,projectedOwnerFactory=createProjectedActorOwner,enableNativeSpriteShadows=false,denseImmutableAtlas=false,denseImmutableBlossom=false,boundedLibraryStencilMarks=false,denseImmutableMonitor=false,monitorRaster=false,retainTexture=null,persistentScreenSource=null,typedGestureProvider=null,batchedNativeStrokes=false,analyticSingleSpriteClips=false,privateBootProjection=null,privateResponsiveProjection=null,frogStaticInventorySourceOnly=false}={}){
+ if(typeof frogStaticInventorySourceOnly!=="boolean"||frogStaticInventorySourceOnly&&(!privateResponsiveProjection||!typedGestureProvider||!persistentScreenSource)||!frogStaticInventorySourceOnly&&sizes&&(Object.hasOwn(sizes,"frogRock")||Object.hasOwn(sizes,"frogPerched")))return {ok:false,reason:"HOLD explicit private frog static inventory only"};
  if(privateResponsiveProjection&&(privateBootProjection||!denseImmutableAtlas||!denseImmutableBlossom||!denseImmutableMonitor||!monitorRaster||typeof retainTexture!=="function"||deferTextureUploads))return {ok:false,reason:"HOLD private responsive exact combined53 retained monitor and eager source"};
  if(typedGestureProvider&&(!isOwnedTypedGesturePort(typedGestureProvider)||!persistentScreenSource||projectedTargets||projectedTargetLimits!==undefined))return {ok:false,reason:"HOLD typed lounge transaction requires persistent screens and no legacy catalog"};
  const candidate=preflight(canvas,hidden);if(!candidate.ok)return candidate;
@@ -110,14 +121,15 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
  let locations;
  try{
   if(hidden())throw Error("Hidden");
-  plan=denseImmutableAtlas?planDenseImmutableTexturePages(sizes,{maxDim:Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),maxPixels,maxPages:2,includeBlossom:denseImmutableBlossom,includeMonitor:denseImmutableMonitor}):planTexturePages(sizes,{maxDim:Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),maxPixels});
+  if(frogStaticInventorySourceOnly){plan=planFrogSourceAtlas(sizes);if(plan.pixels>maxPixels||plan.pages.some(p=>p.width>Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE))||p.height>Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE))))throw Error("Frog static inventory device cap");}
+  else plan=denseImmutableAtlas?planDenseImmutableTexturePages(sizes,{maxDim:Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),maxPixels,maxPages:2,includeBlossom:denseImmutableBlossom,includeMonitor:denseImmutableMonitor}):planTexturePages(sizes,{maxDim:Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),maxPixels});
   if(privateResponsiveProjection){
    const m=privateResponsiveProjection.measurement;
    if(!m?.view||canvas.width!==m.view.width||canvas.height!==m.view.height)throw Error("Private responsive initial backing mismatch");
    const checked=measurePrivateBootView({w:m.view.w,h:m.view.h,dpr:m.dpr,visual:m.visual});
    if(checked.key!==m.key||JSON.stringify(checked.view)!==JSON.stringify(m.view))throw Error("Private responsive measurement mismatch");
-   bootProjectionOwner=preparePrivateBootProjection({map:privateResponsiveProjection.map,atlas:plan,view:checked.view,images,sizes,borrowToken:privateResponsiveProjection.token,hidden,includeMonitor:true,allowLinear:true});
-   responsiveAtlasOwner=createPrivateResponsiveAtlasOwner({map:privateResponsiveProjection.map,atlas:plan,initialMeasurement:checked,initialPlan:bootProjectionOwner.plan,manifestBytes:privateResponsiveProjection.manifestBytes,fetchBytes:privateResponsiveProjection.fetchBytes,hidden,maxCommands,
+   bootProjectionOwner=preparePrivateBootProjection({map:privateResponsiveProjection.map,atlas:plan,view:checked.view,images,sizes,borrowToken:privateResponsiveProjection.token,hidden,includeMonitor:true,allowLinear:true,includeFrogSource:frogStaticInventorySourceOnly});
+   responsiveAtlasOwner=createPrivateResponsiveAtlasOwner({map:privateResponsiveProjection.map,atlas:plan,initialMeasurement:checked,initialPlan:bootProjectionOwner.plan,manifestBytes:privateResponsiveProjection.manifestBytes,fetchBytes:privateResponsiveProjection.fetchBytes,hidden,maxCommands,includeFrogSource:frogStaticInventorySourceOnly,
     write(row){gl.activeTexture(gl.TEXTURE0);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.bindTexture(gl.TEXTURE_2D,tex[row.page]);gl.texSubImage2D(gl.TEXTURE_2D,0,row.rect[0],row.rect[1],gl.RGBA,gl.UNSIGNED_BYTE,row.image);return true;},
     guard:()=>!gl.isContextLost()&&gl.getError()===gl.NO_ERROR&&!gl.isContextLost()});
    if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Private responsive pre-allocation GPU guard");
@@ -324,12 +336,13 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    return {count:flat.length,runs:runs+1};
   }catch(e){depthProgram.abort();gl.disable(gl.SCISSOR_TEST);throw e;}
  }
- return {ok:true,renderer:candidate.renderer,capabilities:Object.freeze(["sprite","sprite-parent-clip","shape",...(meshProgram?["mesh"]:[]),...(depthProgram?["avatar-depth"]:[]),...(stencilProgram?stencilProgram.capabilities:[]),...(targetOwner?targetOwner.capabilities:[]),...(screenOwner?["native-target-group","native-target-reuse-multiple-outputs","native-monitor-raster","native-persistent-screen-raster"]:[]),...(typedOwner?["projected-authored-target","native-owned-typed-lounge-gesture-source"]:[]),...(projectedOwner?projectedOwner.capabilities:[]),...(shadowOwner?shadowOwner.capabilities:[]),...(shapeProgram.capabilities??[])]),
+ return {ok:true,renderer:candidate.renderer,capabilities:Object.freeze(["sprite","sprite-parent-clip","shape",...(meshProgram?["mesh"]:[]),...(depthProgram?["avatar-depth"]:[]),...(stencilProgram?stencilProgram.capabilities:[]),...(targetOwner?targetOwner.capabilities:[]),...(screenOwner?["native-target-group","native-target-reuse-multiple-outputs","native-monitor-raster","native-persistent-screen-raster"]:[]),...(typedOwner?["projected-authored-target","native-owned-typed-lounge-gesture-source"]:[]),...(projectedOwner?projectedOwner.capabilities:[]),...(shadowOwner?shadowOwner.capabilities:[]),...(shapeProgram.capabilities??[]),...(frogStaticInventorySourceOnly?[FROG_STATIC_INVENTORY_CAP]:[])]),
   ...(deferTextureUploads?{uploadSource:putTexture,finishTextureUpload}:{}),
   ...(responsiveAtlasOwner?{privateResponsiveAtlas:responsiveAtlasOwner.publicPort,privateResponsiveLiveGuard(key,w,h){try{const q=responsiveAtlasOwner.snapshot();return !closed&&textureReady&&!hidden()&&gl.isContextLost()===false&&Number.isSafeInteger(w)&&Number.isSafeInteger(h)&&w>0&&h>0&&canvas.width===w&&canvas.height===h&&!q.invalid&&!q.closed&&!q.preparing&&!q.prepared&&q.activeKey===key&&q.pendingKey===null;}catch{return false;}}}:{}),
   draw(commands,projection,rects){
    let genDraw=null,genAccepted=false;try{
    if(closed||!textureReady)return false;if(hidden()){targetOwner?.park();screenOwner?.park();projectedOwner?.park();typedOwner?.park();shadowOwner?.park();return false;}
+   if(frogStaticInventorySourceOnly)rejectFrogInventoryDraw(commands);
    if(!rects.length||rects.some(([l,t,r,b])=>l<0||t<0||r>canvas.width||b>canvas.height||l>=r||t>=b))throw Error("Invalid disjoint support");
    for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i],b=rects[j];if(a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1])throw Error("Overlapping render strips");}
    if(responsiveAtlasOwner){genDraw=responsiveAtlasOwner.beginDraw(commands,projection,rects,canvas);commands=genDraw.commands;}else if(bootProjectionOwner)commands=transformPrivateBootProjection(commands,bootProjectionOwner.plan,projection,rects,canvas,maxCommands);
