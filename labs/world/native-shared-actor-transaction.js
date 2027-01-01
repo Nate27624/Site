@@ -1,6 +1,8 @@
 // Explicit two-owner atomic screen + typed gesture upload coordinator.
 // A single shared error/loss guard covers every dirty upload this frame.
 // No catalog or arbitrary actor callback is accepted by this port.
+import {takePersistentScreenPendingPort} from "./native-persistent-screen-batch.js";
+import {takeTypedGesturePendingPort} from "./native-typed-gesture-gpu-owner.js";
 import {PROJECTED_TARGET_LIMITS} from "./native-projected-actor-owner.js";
 const F=Object.freeze,lim=PROJECTED_TARGET_LIMITS;
 const need=(v,m)=>{if(!v)throw Error("HOLD shared actor transaction: "+m);};
@@ -38,4 +40,60 @@ export function createSharedActorTransaction(screen,gesture,{hidden=()=>false,no
  }
  function stats(){const a=elapsed.slice().sort((x,y)=>x-y),at=p=>a[Math.max(0,Math.ceil(a.length*p)-1)]??0;return {samples:a.length,p50:at(.5),p95:at(.95),p99:at(.99),max:a.at(-1)??0};}
  return F({prepare,snapshot:()=>({frames,dirtyBatches,combinedBatches,screenOnlyBatches,gestureOnlyBatches,failures,lastFailure,acceptedBytes,lastProjectedPixels,maxProjectedPixels,maxProjectedBytes,cpuTransactionMs:stats(),performanceProxy:true,qualified:false})});
+}
+
+// SOURCE-ONLY pending sampling seam. The caller's geometry/cohort is NOT a
+// committed viewport receipt; actual full runtime/compiler binding is held.
+// The two concrete branded owner ports transfer exactly once. The callback
+// can submit admitted actor samples in painter order, but cannot see tokens.
+export function createProvisionalActorSourceTransaction(screen,gesture,{hidden=()=>false,now=()=>performance.now()}={}){
+ const sp=takePersistentScreenPendingPort(screen),gp=takeTypedGesturePendingPort(gesture);
+ need(sp&&gp,"missing actual provisional source owners");
+ let busy=false,terminal=false,frames=0,dirtyBatches=0,cleanFrames=0,acceptedBytes=0,draws=0,history=[],failures=0;
+ function execute(monitor,crt,commands,geometry,draw){
+  if(busy){terminal=true;throw Error("HOLD shared actor transaction: reentrant provisional draw");}
+  need(!terminal,"terminal provisional source transaction");
+  busy=true;let stage="plan",open=false;
+  try{
+   if(hidden()){screen.park();gesture.park();return false;}
+   const began=now();
+   need(Object.isFrozen(geometry)&&geometry.projection?.length===4&&Object.isFrozen(geometry.projection)&&geometry.projection.every(Number.isFinite)&&geometry.projection[0]>0&&geometry.projection[1]>0&&typeof draw==="function","immutable measured geometry/draw required");
+   const s=sp.planPending(monitor,crt,geometry),g=gp.planPending(commands,geometry);
+   need(s.crt===crt&&s.plan&&g.combinedPixels===g.pixels+s.plan.pixels&&g.combinedBytes===g.combinedPixels*4&&g.combinedPixels<=lim.maxResidentPixels&&g.combinedBytes<=lim.maxUploadBytesPerFrame,"aggregate projected support mismatch");
+   const dirty=s.dirty||g.dirty;let transferChecked=false,frameDraws=0;
+   if(dirty){stage="GL preflight";screen.guardBatch("before provisional dirty batch");}
+   const beforeTransfer=()=>{if(!transferChecked){screen.guardBatch("before provisional transfers",false);transferChecked=true;}};
+   stage="write";screen.writePlan(s,beforeTransfer);gesture.writePlan(g,beforeTransfer);
+   need(transferChecked===dirty&&!terminal,"provisional transfer mismatch");
+   stage="draw";open=true;
+   const sampled=(fn,c)=>{need(open&&!terminal,"expired provisional draw");try{fn(c);frameDraws++;}catch(error){terminal=true;throw error;}};
+   const sample=F({
+    monitor:c=>sampled(c=>sp.sampleMonitorPending(s,c),c),
+    crt:c=>sampled(c=>sp.sampleCRTPending(s,c),c),
+    gesture:c=>sampled(c=>gp.samplePending(g,c),c)
+   });
+   let result;try{result=draw(sample);}finally{open=false;}
+   need(result===true&&!terminal,"draw/parent restore failed");
+   stage="final guard";
+   // Dirty frame moves the old upload guard here. Clean source-only frame
+   // checks loss only, does not claim queued GL error qualification.
+   screen.guardBatch("after provisional draw",dirty);
+   stage="ready";
+   const cost=now()-began;need(Number.isFinite(cost)&&cost>=0,"invalid elapsed clock");
+   const nextHistory=history.concat(cost);if(nextHistory.length>512)nextHistory.shift();
+   const nextAccepted=acceptedBytes+(dirty?s.bytes+g.dirtyPixels*4:0),nextDraws=draws+frameDraws;
+   need(!hidden()&&!terminal,"hidden/retired before joint commit");
+   const sc=sp.preparePendingCommit(s),gc=gp.preparePendingCommit(g);
+   need(!terminal&&sc.valid()&&gc.valid(),"stale staged joint commit");
+   // Pure, precomputed metadata only. No GL, callback, allocation, time,
+   // owner lookup or source identity callback between participants.
+   sc.commit();gc.commit();
+   frames++;if(dirty)dirtyBatches++;else cleanFrames++;acceptedBytes=nextAccepted;draws=nextDraws;history=nextHistory;
+   return true;
+  }catch(error){terminal=true;failures++;const fault=Error("HOLD provisional actor source "+stage+": "+String(error?.message??error),{cause:error});
+   try{screen.abortPlan(fault);}finally{gesture.abortPlan(fault);}throw fault;
+  }finally{busy=false;open=false;}
+ }
+ function park(){if(busy)terminal=true;screen.park();gesture.park();}
+ return F({execute,park,snapshot:()=>F({frames,dirtyBatches,cleanFrames,acceptedBytes,draws,failures,terminal,samples:history.length,sourceOnly:true,staticGenerationBound:false,qualified:false})});
 }

@@ -38,7 +38,7 @@ import {prepareDepthOcclusion,activeDepth} from "../labs/world/depth-occlusion.j
 import {createTypedLoungeGestureOwner} from "../labs/world/native-typed-lounge-gesture.js";
 import {createPersistentScreenBatch,bindPersistentCRTSource} from "../labs/world/native-persistent-screen-batch.js";
 import {createTypedGestureGpuOwner} from "../labs/world/native-typed-gesture-gpu-owner.js";
-import {createSharedActorTransaction} from "../labs/world/native-shared-actor-transaction.js";
+import {createSharedActorTransaction,createProvisionalActorSourceTransaction} from "../labs/world/native-shared-actor-transaction.js";
 import {createNativeLoungeMediaProvider} from "../labs/world/native-lounge-media-provider.js";
 import {createLoungeMediaControls} from "../src/player/interactions/lounge-media.js";
 import {createLoungeCat,petGeometry} from "../labs/world/lounge-cat.js";
@@ -50,24 +50,24 @@ const textureSizes=Object.fromEntries(assembly.fixture.inputKeys.filter(k=>NATIV
 const masks=Object.fromEntries(["mountain-screen","lounge-wii-console","media-console"].map(k=>[k,bytes(k+"Hit")]));
 function immutable(x){if(x&&typeof x==="object"&&!Object.isFrozen(x)){for(const v of Object.values(x))immutable(v);Object.freeze(x);}return x;}
 const ctx=new Proxy({}, {get:(o,k)=>k==="createLinearGradient"||k==="createRadialGradient"?()=>({addColorStop(){}}):()=>{},set:()=>true});
-function fixture(mode="ok",failAt=0,power="on"){
+function fixture(mode="ok",failAt=0,power="on",provisional=false){
  let t=1.2,rev=0,clock=0,error=0,lost=false,attempts=0,creates=0,deletes=0,checks=0,lossChecks=0,draws=0,screen,gesture;
  const typed=createTypedLoungeGestureOwner({map,textureSizes,capabilities:assembly.capabilities}),seat=createLoungeCat(map.boxes.cat);assert(seat.sit([412,406],0,0,false));assert.equal(seat.update(.9).kind,"petting");
  const stage=new EventTarget();stage.dataset={};stage.classList={contains:()=>false};const controls=createLoungeMediaControls({stage,lookup:()=>null,focusTarget:()=>({setAttribute(){}})});if(power==="off")controls.setLoungeTv(false);
  const media=createNativeLoungeMediaProvider({map,masks,stage,controls,lounge:{wiiState:x=>{assert.equal(x,t);return null;}},reduce:{matches:false},screenMode:"bounded-crt"}),source=bindPersistentCRTSource(media);
  const mon=createMonitorNativeController(map,{capabilities:MONITOR_RASTER_CAPABILITIES,textureSizes:{deskMonitors:[771,287]},raster:true});
- const snapshots=[],canvases=[],gl={NO_ERROR:0,MAX_TEXTURE_SIZE:1,TEXTURE0:2,TEXTURE_2D:3,RGBA8:4,RGBA:5,UNSIGNED_BYTE:6,UNPACK_PREMULTIPLY_ALPHA_WEBGL:7,UNPACK_FLIP_Y_WEBGL:8,TRIANGLES:9,getParameter:()=>4096,createVertexArray:()=>({}),getUniformLocation:(p,k)=>k,useProgram(){},uniform1i(){},uniform2i(){},uniform2f(){},uniform4fv(){},uniform1f(){},deleteVertexArray(){},deleteProgram(){},bindVertexArray(){},createTexture(){creates++;return{};},deleteTexture(){deletes++;},activeTexture(){},bindTexture(){},texImage2D(){},texStorage2D(){},texParameteri(){},pixelStorei(){},isContextLost(){lossChecks++;return lost;},getError(){checks++;const x=error;error=0;return x;},texSubImage2D(){attempts++;snapshots.push({screen:screen.snapshot(),gesture:gesture.snapshot()});if(attempts===failAt){if(mode==="error")error=0x502;if(mode==="lost")lost=true;if(mode==="throw")throw Error("injected transfer");}},drawArrays(){draws++;}};
+ const snapshots=[],canvases=[],gl={NO_ERROR:0,MAX_TEXTURE_SIZE:1,TEXTURE0:2,TEXTURE_2D:3,RGBA8:4,RGBA:5,UNSIGNED_BYTE:6,UNPACK_PREMULTIPLY_ALPHA_WEBGL:7,UNPACK_FLIP_Y_WEBGL:8,TRIANGLES:9,getParameter:()=>4096,createVertexArray:()=>({}),getUniformLocation:(p,k)=>k,useProgram(){},uniform1i(){},uniform2i(){},uniform2f(){},uniform4fv(){},uniform1f(){},deleteVertexArray(){},deleteProgram(){},bindVertexArray(){},createTexture(){creates++;return{};},deleteTexture(){deletes++;},activeTexture(){},bindTexture(){},texImage2D(){},texStorage2D(){},texParameteri(){},pixelStorei(){},isContextLost(){lossChecks++;return lost;},getError(){checks++;const x=error;error=0;return x;},texSubImage2D(){attempts++;snapshots.push({screen:screen.snapshot(),gesture:gesture.snapshot()});if(attempts===failAt){if(mode==="error")error=0x502;if(mode==="lost")lost=true;if(mode==="throw")throw Error("injected transfer");}},drawArrays(){draws++;if(draws===failAt){if(mode==="draw-error")error=0x502;if(mode==="draw-lost")lost=true;if(mode==="draw-throw")throw Error("injected draw");}}};
  assert.throws(()=>createTypedGestureGpuOwner(gl,Object.freeze({...typed.port}),{makeProgram:()=>({})}),/branded sealed source port/);assert.equal(creates,0);
  const makeCanvas=(w=1,h=1)=>{const c={width:w,height:h,getContext:()=>ctx};canvases.push(c);return c;},now=()=>{clock+=.01;return clock;};
- screen=createPersistentScreenBatch(gl,{width:771,height:287},source,{hidden:()=>doc.hidden,makeCanvas,makeProgram:()=>({}),now});
- gesture=createTypedGestureGpuOwner(gl,typed.port,{hidden:()=>doc.hidden,makeCanvas,makeProgram:()=>({}),now});
- const coordinator=createSharedActorTransaction(screen,gesture,{hidden:()=>doc.hidden,now});
+ screen=createPersistentScreenBatch(gl,{width:771,height:287},source,{hidden:()=>doc.hidden,makeCanvas,makeProgram:()=>({}),now,provisionalSourceOnly:provisional});
+ gesture=createTypedGestureGpuOwner(gl,typed.port,{hidden:()=>doc.hidden,makeCanvas,makeProgram:()=>({}),now,provisionalSourceOnly:provisional});
+ const coordinator=provisional?createProvisionalActorSourceTransaction(screen,gesture,{hidden:()=>doc.hidden,now}):createSharedActorTransaction(screen,gesture,{hidden:()=>doc.hidden,now});
  const projection=[1,1,0,0];
- function frame(){
+ function frame(reduced=false){
   const p=structuredClone(seat.update(t)),hand=petGeometry(p,map.boxes.cat,false);assert(p.kind==="petting"&&hand.reach>0);
   const f=immutable({revision:rev++,t,reduced:false,unit:1,petPose:p,sipPose:null,deskPose:null,menuOpen:false,bagLayer:false,catLayer:true,band:"sofa",bagScale:[1,1],hand});
   const slots=typed.paint(f,["effect:cat","effect:coffee-table","effect:beanbag"]),sealed=typed.seal(immutable(structuredClone({...f,slots}))),c=sealed.slots["effect:cat"].commands.filter(x=>x.kind==="projected-authored-gesture");assert.equal(c.length,2);
-  const clock=immutable({t,reduced:false,visible:true}),monitor=mon.update(clock).commands,crt=source.update(clock);return {monitor,crt,c};
+  const clock=immutable({t,reduced,visible:true}),monitor=mon.update(clock).commands,crt=source.update(clock);return {monitor,crt,c};
  }
  const prepare=f=>coordinator.prepare(f.monitor,f.crt,f.c,projection);
  function close(){screen.dispose();gesture.dispose();source.dispose();typed.dispose();assert.equal(creates,deletes);assert(canvases.every(c=>c.width===1&&c.height===1));}
@@ -97,3 +97,39 @@ f=fixture("ok",0,"off");q=f.frame();assert(f.prepare(q));const before=f.screen.s
 f.advance(.08);q=f.frame();assert(f.prepare(q));s=f.screen.snapshot();assert.equal(s.crtPaints,before.crtPaints);assert(s.crtUploads>before.crtUploads);assert.equal(s.guards,2*f.coordinator.snapshot().dirtyBatches);assert.equal(s.lostChecks,5*f.coordinator.snapshot().dirtyBatches);
 const frozen=f.coordinator.snapshot();f.screen.park();f.gesture.park();assert.equal(f.screen.snapshot().textureCount,0);assert.equal(f.gesture.snapshot().targetCount,0);f.close();
 console.log(JSON.stringify({sourceOnly:true,fakeClock:true,physicalTiming:false,cases,oldRevisionFailureAtomic:true,foreignDuplicateOvercapBeforeWrites:true,unbrandedPortRejected:true,noPerActorGuard:true,frozenRestore:true,gestureOnly:true,proxy:frozen}));
+
+// Actual screen and branded typed owners, simulated GL only. This source
+// fixture has no canonical compiler/committed viewport generation authority.
+const geom=immutable({projection:[1,1,0,0],width:1344,height:862});
+const drawAll=(q,p)=>{q.monitor.forEach(c=>p.monitor(c));p.crt(q.crt);q.c.forEach(c=>p.gesture(c));return true;};
+const exec=(f,q,fn=p=>drawAll(q,p),view=geom)=>f.coordinator.execute(q.monitor,q.crt,Object.freeze(q.c),view,fn);
+const zeroAccepted=f=>{const s=f.screen.snapshot(),g=f.gesture.snapshot(),a=f.coordinator.snapshot();assert.deepEqual([s.monitorUploads,s.crtUploads,s.monitorRevision,s.crtSerial,s.textureCount,g.uploads,g.draws,g.committedLanes,g.targetCount,a.frames,a.acceptedBytes,a.draws],[0,0,null,null,0,0,0,0,0,0,0,0]);assert(a.terminal);};
+for(const [mode,at] of [["error",2],["lost",3],["throw",3],["draw-error",5],["draw-lost",4],["draw-throw",3]]){
+ f=fixture(mode,at,"on",true);q=f.frame();assert.throws(()=>exec(f,q),/HOLD provisional/);zeroAccepted(f);assert.throws(()=>exec(f,q),/terminal/);f.close();
+}
+for(const kind of ["foreignMonitor","foreignCRT","foreignGesture","duplicate","missing","restore","reentrant","stale","park","hidden","caught"]){
+ f=fixture("ok",0,"on",true);q=f.frame();
+ assert.throws(()=>exec(f,q,p=>{
+  if(kind==="foreignMonitor")p.monitor(Object.freeze({...q.monitor[0]}));
+  if(kind==="foreignCRT")p.crt(Object.freeze({...q.crt}));
+  if(kind==="foreignGesture")p.gesture(Object.freeze({...q.c[0]}));
+  if(kind==="duplicate"){p.monitor(q.monitor[0]);p.monitor(q.monitor[0]);}
+  if(kind==="missing"){p.crt(q.crt);return true;}
+  if(kind==="reentrant"){try{exec(f,q);}catch{}}
+  if(kind==="caught"){try{p.crt(Object.freeze({...q.crt}));}catch{}}
+  if(kind==="park"){f.coordinator.park();return true;}
+  if(kind==="hidden"){doc.hidden=true;return true;}
+  drawAll(q,p);
+  if(kind==="stale"){f.advance(.2);f.frame();}
+  return kind!=="restore";
+ }),/HOLD provisional/);doc.hidden=false;zeroAccepted(f);f.close();
+}
+f=fixture("ok",0,"off",true);q=f.frame();let expired;
+assert(exec(f,q,p=>{expired=p;assert.equal(f.screen.snapshot().monitorRevision,null);assert.equal(f.gesture.snapshot().committedLanes,0);assert.equal(f.gesture.snapshot().draws,0);return drawAll(q,p);}));
+assert.throws(()=>expired.crt(q.crt),/expired/);
+assert.deepEqual([f.screen.snapshot().guards,f.gesture.snapshot().draws,f.coordinator.snapshot().draws],[2,2,6]);
+assert(exec(f,q));assert.deepEqual([f.screen.snapshot().guards,f.gesture.snapshot().uploads,f.coordinator.snapshot().cleanFrames],[2,2,1]);
+f.advance(.017);q=f.frame();assert(exec(f,q));assert.equal(f.screen.snapshot().guards,4);
+f.advance(.08);q=f.frame(true);assert.equal(q.monitor.length,0);assert(exec(f,q));assert.equal(f.screen.snapshot().monitorRevision,null);
+const old=f.coordinator.snapshot();f.advance(.1);q=f.frame();f.setFault("draw-error",f.get().draws+2);assert.throws(()=>exec(f,q),/final guard/);assert.equal(f.coordinator.snapshot().frames,old.frames);assert.equal(f.coordinator.snapshot().draws,old.draws);assert.equal(f.coordinator.snapshot().acceptedBytes,old.acceptedBytes);assert.equal(f.screen.snapshot().textureCount,0);assert.equal(f.gesture.snapshot().targetCount,0);f.close();
+console.log(JSON.stringify({provisionalSourceOnly:true,staticGenerationBound:false,actualOwners:true,dirtyFinalGuard:true,cleanLossOnly:true,expiredRejected:true,terminalFailure:true,noGLBrowserQualification:true}));

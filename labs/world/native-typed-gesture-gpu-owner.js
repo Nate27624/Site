@@ -3,16 +3,18 @@
 // paint. Caller supplies the single shared screen/gesture GL transaction guard.
 import {PROJECTED_TARGET_LIMITS,PROJECTED_ACTOR_SHADERS,prepareProjectedCanvas} from "./native-projected-actor-owner.js";
 import {isOwnedTypedGesturePort} from "./native-typed-lounge-gesture.js";
+const provisionalPorts=new WeakMap();
+export function takeTypedGesturePendingPort(owner){const port=provisionalPorts.get(owner);provisionalPorts.delete(owner);return port;}
 const F=Object.freeze,lim=PROJECTED_TARGET_LIMITS;
 const need=(v,m)=>{if(!v)throw Error("HOLD typed gesture GPU: "+m);};
 const same=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>Object.is(v,b[i]));
-export function createTypedGestureGpuOwner(gl,provider,{hidden=()=>false,makeCanvas=()=>new OffscreenCanvas(1,1),makeProgram,now=()=>performance.now()}={}){
+export function createTypedGestureGpuOwner(gl,provider,{hidden=()=>false,makeCanvas=()=>new OffscreenCanvas(1,1),makeProgram,now=()=>performance.now(),provisionalSourceOnly=false}={}){
  need(isOwnedTypedGesturePort(provider)&&typeof makeProgram==="function","missing branded sealed source port");
  const deviceMax=gl.getParameter(gl.MAX_TEXTURE_SIZE);need(Number.isSafeInteger(deviceMax)&&deviceMax>0,"device texture limit");
- const targets=new Map();let pending=null,staged=null,closed=false,program=null,vao=null,u=null;
+ const targets=new Map();let provisional=null,pending=null,staged=null,closed=false,program=null,vao=null,u=null;
  let residentPixels=0,allocations=0,releases=0,frames=0,paints=0,uploads=0,uploadedPixels=0,reuses=0,draws=0,attempts=0,failures=0,lastFailure=null,history=[],paintMs=0,uploadCallMs=0,lastPaintMs=0,lastUploadMs=0,lastWriteMs=0,lastDirtyPixels=0,maxWriteMs=0;
  function remove(v){if(v.tex)gl.deleteTexture(v.tex);if(v.canvas)v.canvas.width=v.canvas.height=1;residentPixels-=v.pixels;releases++;}
- function park(){for(const v of targets.values())remove(v);targets.clear();pending=staged=null;history=[];}
+ function park(){provisional=null;for(const v of targets.values())remove(v);targets.clear();pending=staged=null;history=[];}
  function dispose(){if(closed)return;park();if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);vao=program=null;closed=true;}
  try{program=makeProgram(gl,PROJECTED_ACTOR_SHADERS.vertex,PROJECTED_ACTOR_SHADERS.fragment);vao=gl.createVertexArray();need(program&&vao,"sampler allocation");u=Object.fromEntries(["uSize","uOrigin","uExtent","uStart","uHeight","uTexture"].map(k=>[k,gl.getUniformLocation(program,k)]));need(Object.values(u).every(x=>x!==null),"sampler ABI");gl.useProgram(program);gl.uniform1i(u.uTexture,0);}
  catch(e){dispose();throw e;}
@@ -77,8 +79,35 @@ export function createTypedGestureGpuOwner(gl,provider,{hidden=()=>false,makeCan
  function abortPlan(error){failures++;lastFailure=String(error?.message??error);park();}
  function sample(c,width,height){
   const v=targets.get(c.lane);need(!closed&&!hidden()&&!pending&&provider.owns(c)&&v?.current===c&&v.plan&&width>0&&height>0,"uncommitted typed gesture sample");
-  const [x,y,w,h]=v.plan.rect;gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,v.tex);
-  gl.uniform2f(u.uSize,width,height);gl.uniform2f(u.uOrigin,x,y);gl.uniform2f(u.uExtent,w,h);gl.uniform2i(u.uStart,x,y);gl.uniform1i(u.uHeight,height);gl.drawArrays(gl.TRIANGLES,0,6);draws++;
+  drawLane(v,v.plan,width,height);draws++;
  }
- return F({planFrame,writePlan,readyPlan,commitPlan,abortPlan,sample,park,dispose,snapshot:()=>({frames,paints,uploads,uploadedPixels,uploadedBytes:uploadedPixels*4,reuses,draws,attempts,failures,lastFailure,residentPixels,targetCount:targets.size,committedLanes:pending?0:[...targets.values()].filter(v=>v.current).length,allocations,releases,paintMs,uploadCallMs,lastPaintMs,lastUploadMs,lastWriteMs,maxWriteMs,lastDirtyPixels,lastUploadBytes:lastDirtyPixels*4,closed,qualified:false})});
+ function drawLane(v,plan,width,height){
+  const [x,y,w,h]=plan.rect;gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,v.tex);
+  gl.uniform2f(u.uSize,width,height);gl.uniform2f(u.uOrigin,x,y);gl.uniform2f(u.uExtent,w,h);gl.uniform2i(u.uStart,x,y);gl.uniform1i(u.uHeight,height);gl.drawArrays(gl.TRIANGLES,0,6);
+ }
+ function planPending(commands,geometry){
+  need(!provisional&&Object.isFrozen(commands)&&commands.every(c=>Object.isFrozen(c)&&Object.isFrozen(c.state))&&Object.isFrozen(geometry)&&Object.isFrozen(geometry.projection),"invalid provisional cohort");
+  const token=planFrame(commands,geometry.projection);
+  provisional={token,geometry,seen:new Set()};return token;
+ }
+ function currentPending(token){return provisional?.token===token&&readyPlan(token);}
+ function samplePending(token,c){
+  need(currentPending(token),"unwritten/stale provisional gesture batch");
+  const e=token.entries.find(e=>e.c===c),v=e&&targets.get(e.s.lane);
+  need(e&&v&&same(v.size,e.p.rect.slice(2))&&!provisional.seen.has(c)&&(e.changed||same(v.signature,e.sig)),"foreign/stale/duplicate provisional gesture");
+  drawLane(v,e.p,provisional.geometry.width,provisional.geometry.height);provisional.seen.add(c);
+ }
+ function preparePendingCommit(token){
+  need(currentPending(token)&&provisional.seen.size===token.entries.length,"incomplete pending gesture draw");
+  const state=provisional,s=staged,lanes=token.entries.map(e=>({v:targets.get(e.s.lane),e}));
+  need(lanes.every(({v,e})=>v&&same(v.size,e.p.rect.slice(2))&&(e.changed||same(v.signature,e.sig))),"stale pending lane");
+  const nextHistory=history.concat(s.paintTime);if(nextHistory.length>=60)nextHistory.shift();
+  const nextMax=Math.max(maxWriteMs,s.elapsed),nextDraws=draws+state.seen.size;
+  return F({valid:()=>!closed&&pending===token&&staged===s&&provisional===state,
+   commit(){for(const {v,e} of lanes){v.signature=e.sig;v.plan=e.p;v.current=e.c;}
+    paints+=s.pc;uploads+=s.uc;uploadedPixels+=s.pp;reuses+=s.reuse;paintMs+=s.paintTime;uploadCallMs+=s.uploadTime;lastPaintMs=s.paintTime;lastUploadMs=s.uploadTime;lastWriteMs=s.elapsed;maxWriteMs=nextMax;lastDirtyPixels=token.dirtyPixels;frames++;draws=nextDraws;history=nextHistory;pending=staged=provisional=null;}});
+ }
+ const owner=F({planFrame,writePlan,readyPlan,commitPlan,abortPlan,sample,park,dispose,snapshot:()=>({frames,paints,uploads,uploadedPixels,uploadedBytes:uploadedPixels*4,reuses,draws,attempts,failures,lastFailure,residentPixels,targetCount:targets.size,committedLanes:pending?0:[...targets.values()].filter(v=>v.current).length,allocations,releases,paintMs,uploadCallMs,lastPaintMs,lastUploadMs,lastWriteMs,maxWriteMs,lastDirtyPixels,lastUploadBytes:lastDirtyPixels*4,closed,qualified:false})});
+ if(provisionalSourceOnly)provisionalPorts.set(owner,F({planPending,samplePending,preparePendingCommit}));
+ return owner;
 }

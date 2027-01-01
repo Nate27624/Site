@@ -1,0 +1,33 @@
+name: Held provisional actor sampling source
+on:
+  push:
+    branches: [performance/native-provisional-actor-sampling-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Shared atomic actor source, runtime model and fault injection
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _transaction
+          test "$(git rev-parse HEAD^)" = "fc066f2d4d77c416c348ab8e7d1d35d5821c658d"
+          git rev-parse HEAD HEAD^{tree} | tee _transaction/source.txt
+          for f in labs/world/{native-persistent-screen-batch,native-typed-gesture-gpu-owner,native-shared-actor-transaction,gpu-scoped-command-pass,gpu-packed-backend}.js tests/native-{typed-wii-transaction-runtime,shared-actor-transaction-fault}-source.mjs; do node --check "$f"; done
+          for t in tests/native-shared-actor-transaction-fault-source.mjs tests/native-typed-wii-transaction-runtime-source.mjs tests/native-persistent-screen-runtime-source.mjs tests/native-persistent-screen-batch-source.mjs tests/native-monitor-raster-pilot-source.mjs; do node "$t" | tee "_transaction/$(basename "$t").txt"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-provisional-actor-sampling-source
+          path: _transaction/
+          if-no-files-found: warn
