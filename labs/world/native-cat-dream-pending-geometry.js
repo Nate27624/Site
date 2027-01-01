@@ -71,3 +71,24 @@ export function paintCatDreamGap(canvas,reserve,state,p){
   paintInBox(g,BOX,48,55,()=>drawCatSleepMarks(g,state.t,state));
  }finally{g.restore();}return true;
 }
+
+// Source-spec orientation witness only. WebGL2 TexImageSource subrect
+// selection; Chromium GetSourceRect counts skip rows from bottom when flip
+// is true. Actual browser conversion remains separately unqualified.
+// https://registry.khronos.org/webgl/specs/latest/2.0/#PIXEL_STORE_PARAMS
+// Chromium a843ed4c, webgl_rendering_context_base.cc GetSourceRect.
+export function catDreamSparseTransferRows(plan,monitorActive){
+ const sw=monitorActive?514:70,sh=monitorActive?191:80;
+ return F(plan.rows.map(row=>{
+  const [x,y,w,h]=monitorActive?row.atlas:row.scratch,[ax,ay]=row.atlas;
+  const skip=F([x,sh-y-h]),upload=F([ax,191-ay-h]);
+  need(x>=0&&y>=0&&x+w<=sw&&y+h<=sh&&upload[0]>=0&&upload[1]>=0&&upload[0]+w<=514&&upload[1]+h<=191,"exact source/destination row bounds");
+  need(eq(skip,monitorActive?row.sourceFlippedSkip:row.reducedFlippedSkip)&&eq(upload,row.upload),"integer flip/subrect plan drift");
+  return F({rect:row.rect,source:F([x,y,w,h]),atlas:row.atlas,skip,upload,w,h});
+ }));
+}
+export function catDreamRowTexel(row,physicalX,physicalTopY){
+ const [x,y,w,h]=row.rect,[ax,ay]=row.atlas;
+ need(Number.isInteger(physicalX)&&Number.isInteger(physicalTopY)&&physicalX>=x&&physicalX<x+w&&physicalTopY>=y&&physicalTopY<y+h,"Dream sample outside current exact support");
+ return F([ax+physicalX-x,191-1-ay-(physicalTopY-y)]);
+}

@@ -74,7 +74,8 @@ export function createProvisionalActorSourceTransaction(screen,gesture,{hidden=(
    const sample=F({
     monitor:c=>sampled(c=>sp.sampleMonitorPending(s,c),c),
     crt:c=>sampled(c=>sp.sampleCRTPending(s,c),c),
-    gesture:c=>sampled(c=>gp.samplePending(g,c),c)
+    gesture:c=>sampled(c=>gp.samplePending(g,c),c),
+    dream(c){need(open&&!terminal,"expired provisional cat draw");try{const n=sp.sampleCatPending(s,c);frameDraws+=n;return n;}catch(error){terminal=true;throw error;}}
    });
    let result;try{result=draw(sample);}finally{open=false;}
    need(result===true&&!terminal,"draw/parent restore failed");

@@ -82,7 +82,8 @@ export function orderedMixedRuns(commands,plan,meshSpans){
  return runs;
 }
 const attributes=[["iWorldX",4,0],["iWorldY",2,4],["iUv",4,6],["iClamp",4,10],["iLocal",4,14],["iMeta",4,18],["iRamp",2,22],["iShadow",4,24],["iParentX",4,28],["iParentY",2,32]];
-export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null,deferTextureUploads=false,projectedTargets=null,projectedTargetLimits=undefined,projectedOwnerFactory=createProjectedActorOwner,enableNativeSpriteShadows=false,denseImmutableAtlas=false,denseImmutableBlossom=false,boundedLibraryStencilMarks=false,denseImmutableMonitor=false,monitorRaster=false,retainTexture=null,persistentScreenSource=null,typedGestureProvider=null,batchedNativeStrokes=false,analyticSingleSpriteClips=false,privateBootProjection=null,privateResponsiveProjection=null,canonicalActorSourcePort=null,privateCatDreamSourceOnly=false}={}){
+export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null,deferTextureUploads=false,projectedTargets=null,projectedTargetLimits=undefined,projectedOwnerFactory=createProjectedActorOwner,enableNativeSpriteShadows=false,denseImmutableAtlas=false,denseImmutableBlossom=false,boundedLibraryStencilMarks=false,denseImmutableMonitor=false,monitorRaster=false,retainTexture=null,persistentScreenSource=null,typedGestureProvider=null,batchedNativeStrokes=false,analyticSingleSpriteClips=false,privateBootProjection=null,privateResponsiveProjection=null,canonicalActorSourcePort=null,privateCatDreamSourceOnly=false,privateCatDreamWriterSourceOnly=false}={}){
+ if(privateCatDreamWriterSourceOnly&&!privateCatDreamSourceOnly)return {ok:false,reason:"Cat writer fixture requires canonical source diagnostic"};
  if(privateCatDreamSourceOnly&&!canonicalActorSourcePort)return {ok:false,reason:"Cat diagnostic needs actual canonical owner"};
  if(canonicalActorSourcePort&&(!isCanonicalActorSourcePort(canonicalActorSourcePort)||!privateResponsiveProjection||!typedGestureProvider||!persistentScreenSource))return {ok:false,reason:"HOLD canonical combined53 diagnostic authority"};
  if(privateResponsiveProjection&&(privateBootProjection||!denseImmutableAtlas||!denseImmutableBlossom||!denseImmutableMonitor||!monitorRaster||typeof retainTexture!=="function"||deferTextureUploads))return {ok:false,reason:"HOLD private responsive exact combined53 retained monitor and eager source"};
@@ -181,7 +182,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   if(monitorRaster&&(!denseImmutableMonitor||!nativeTargets?.["desk-monitors-target"]?.raster||typeof retainTexture!=="function"||deferTextureUploads))throw Error("HOLD monitor raster backend ownership");
   if(persistentScreenSource){
    if(!monitorRaster||Object.keys(nativeTargets??{}).length!==1||nativeTargets["desk-monitors-target"]?.width!==514||nativeTargets["desk-monitors-target"]?.height!==191||nativeTargets["desk-monitors-target"]?.stencil!==false||!typedGestureProvider&&(!projectedTargets||Object.keys(projectedTargets).sort().join("|")!=="cat-pet-arm|cat-pet-glove-heart|mug-sip-arm|mug-sip-glove"))throw Error("HOLD persistent screen exact monitor/gesture ownership");
-   screenOwner=createPersistentScreenBatch(gl,retainTexture("deskMonitors"),persistentScreenSource,{hidden,makeProgram:createSceneProgram,provisionalSourceOnly:!!canonicalReceiver,catDiagnosticSourceOnly:privateCatDreamSourceOnly});
+   screenOwner=createPersistentScreenBatch(gl,retainTexture("deskMonitors"),persistentScreenSource,{hidden,makeProgram:createSceneProgram,provisionalSourceOnly:!!canonicalReceiver,catDiagnosticSourceOnly:privateCatDreamSourceOnly,catWriterSourceOnly:privateCatDreamWriterSourceOnly});
    if(typedGestureProvider){typedOwner=createTypedGestureGpuOwner(gl,typedGestureProvider,{hidden,makeProgram:createSceneProgram,provisionalSourceOnly:!!canonicalReceiver});actorTransaction=canonicalReceiver?createProvisionalActorSourceTransaction(screenOwner,typedOwner,{hidden}):createSharedActorTransaction(screenOwner,typedOwner,{hidden});}
   }else if(nativeTargets)targetOwner=createNativeTargetOwner(gl,nativeTargets,{hidden,maxCommands,validateLocal:validateTargetLocal,...(monitorRaster?{monitorRaster:createNativeMonitorRaster(gl,retainTexture("deskMonitors"),{hidden})}:{})});
   if(enableNativeSpriteShadows){if(!stencilProgram)throw Error("HOLD sprite shadows require ordered stencil");shadowOwner=createNativeSpriteShadowOwner(gl,{hidden});}
@@ -231,7 +232,8 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
  function isProjected(c){return c.kind==="projected-authored-target"}
  function isShadow(c){return c.kind==="native-sprite-shadow-group"}
  function isTypedGesture(c){return c.kind==="projected-authored-gesture";}
- function isOrderedTarget(c){return isTarget(c)||isProjected(c)||isShadow(c)||isTypedGesture(c)}
+ function isCatDream(c){return c.kind==="native-cat-dream-source";}
+ function isOrderedTarget(c){return isTarget(c)||isProjected(c)||isShadow(c)||isTypedGesture(c)||isCatDream(c)}
  function isScreenCRT(c){return !!screenOwner&&isProjected(c)&&c.key==="wii-crt";}
  function isGestureProjected(c){return isProjected(c)&&!isScreenCRT(c);}
  function validateScreenGestureBudget(groups,crt,projection){
@@ -245,7 +247,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
  function validateMainScopes(commands){
   if(!commands.some(isScope)){if(commands.some(isShadow))throw Error("HOLD sprite shadow outside water clip");return false;}
   if(!stencilProgram)throw Error("Native stencil scope capability unavailable");
-  validateScopedCommands(commands,{allowTargetGroups:!!(targetOwner||screenOwner),allowProjectedTargets:!!(projectedOwner||screenOwner),allowTypedGesture:!!typedOwner,allowShadowGroups:!!shadowOwner});return true;
+  validateScopedCommands(commands,{allowTargetGroups:!!(targetOwner||screenOwner),allowProjectedTargets:!!(projectedOwner||screenOwner),allowTypedGesture:!!typedOwner,allowCatDreamSourceOnly:privateCatDreamWriterSourceOnly,allowShadowGroups:!!shadowOwner});return true;
  }
  // Shared ordinary runs keep original batching; only explicit scoped draws
  // split at scope boundaries. Each dirty strip gets independent stencil state.
@@ -278,13 +280,13 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
  }
  function drawMainOrdered(commands,projection,rects,clear=false){
   if(!commands.some(isOrderedTarget))return drawFlat(commands,projection,rects,canvas.width,canvas.height,clear);
-  if(commands.some(isTarget)&&!targetOwner&&!screenOwner||commands.some(isGestureProjected)&&!projectedOwner||commands.some(isTypedGesture)&&!typedOwner||commands.some(isShadow)&&!shadowOwner)throw Error("HOLD ordered target capability unavailable");
+  if(commands.some(isTarget)&&!targetOwner&&!screenOwner||commands.some(isGestureProjected)&&!projectedOwner||commands.some(isTypedGesture)&&!typedOwner||commands.some(isCatDream)&&!privateCatDreamWriterSourceOnly||commands.some(isShadow)&&!shadowOwner)throw Error("HOLD ordered target capability unavailable");
   if(clear)clearMain(rects);
   let pending=[],runs=0;
   const flush=()=>{if(pending.length){runs+=drawFlat(pending,projection,rects,canvas.width,canvas.height,false);pending=[]}};
   for(const c of commands){
    if(!isOrderedTarget(c)){pending.push(c);continue}
-   flush();for(const [l,t,r,b] of rects){gl.enable(gl.SCISSOR_TEST);gl.scissor(l,canvas.height-b,r-l,b-t);if(isTypedGesture(c)){if(canonicalReceiver){if(!pendingActorSamples)throw Error("Pending typed sample unavailable");pendingActorSamples.gesture(c);}else typedOwner.sample(c,canvas.width,canvas.height);}else if(isScreenCRT(c)){if(canonicalReceiver){if(!pendingActorSamples)throw Error("Pending CRT sample unavailable");pendingActorSamples.crt(c);}else screenOwner.sampleCRT(c,canvas.width,canvas.height);}else if(isProjected(c))projectedOwner.sample(c,canvas.width,canvas.height);else if(isShadow(c))shadowOwner.sample(c,canvas.width,canvas.height);else if(screenOwner){if(canonicalReceiver){if(!pendingActorSamples)throw Error("Pending monitor sample unavailable");pendingActorSamples.monitor(c);}else screenOwner.sampleMonitor(c,projection,canvas.width,canvas.height);}else targetOwner.sample(c,projection,canvas.width,canvas.height);calls++}
+   flush();for(const [l,t,r,b] of rects){gl.enable(gl.SCISSOR_TEST);gl.scissor(l,canvas.height-b,r-l,b-t);if(isCatDream(c)){if(!privateCatDreamWriterSourceOnly||!pendingActorSamples)throw Error("Pending source-only cat sample unavailable");calls+=pendingActorSamples.dream(c);continue;}if(isTypedGesture(c)){if(canonicalReceiver){if(!pendingActorSamples)throw Error("Pending typed sample unavailable");pendingActorSamples.gesture(c);}else typedOwner.sample(c,canvas.width,canvas.height);}else if(isScreenCRT(c)){if(canonicalReceiver){if(!pendingActorSamples)throw Error("Pending CRT sample unavailable");pendingActorSamples.crt(c);}else screenOwner.sampleCRT(c,canvas.width,canvas.height);}else if(isProjected(c))projectedOwner.sample(c,canvas.width,canvas.height);else if(isShadow(c))shadowOwner.sample(c,canvas.width,canvas.height);else if(screenOwner){if(canonicalReceiver){if(!pendingActorSamples)throw Error("Pending monitor sample unavailable");pendingActorSamples.monitor(c);}else screenOwner.sampleMonitor(c,projection,canvas.width,canvas.height);}else targetOwner.sample(c,projection,canvas.width,canvas.height);calls++}
    gl.disable(gl.SCISSOR_TEST);runs++;
   }
   flush();return runs;
@@ -302,7 +304,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   let runs=0;
   for(const rect of rects){
    const q=drawScopedCommands(commands,{gl,scopes:stencilProgram,width:canvas.width,height:canvas.height,projection,rect,
-    allowTargetGroups:!!(targetOwner||screenOwner),allowProjectedTargets:!!(projectedOwner||screenOwner),allowTypedGesture:!!typedOwner,allowShadowGroups:!!shadowOwner,boundedLibraryStencilMarks,drawFlat:batch=>drawMainOrdered(batch,projection,[rect],false),
+    allowTargetGroups:!!(targetOwner||screenOwner),allowProjectedTargets:!!(projectedOwner||screenOwner),allowTypedGesture:!!typedOwner,allowCatDreamSourceOnly:privateCatDreamWriterSourceOnly,allowShadowGroups:!!shadowOwner,boundedLibraryStencilMarks,drawFlat:batch=>drawMainOrdered(batch,projection,[rect],false),
      drawAnalyticSprite:analyticClipUniforms?(sprite,edges)=>{
       // Same parent stencil mask, same scissor, same original sprite row.
       try{const n=drawFlat([sprite],projection,[rect],canvas.width,canvas.height,false,edges);analyticClipDraws++;return n;}
@@ -355,7 +357,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    if(canonicalActorSourcePort)canonical=takeCanonicalActorSourceFrame(canonicalActorSourcePort,canonicalReceipt,commands,projection,rects,canonicalReceiver);
    if(responsiveAtlasOwner){genDraw=responsiveAtlasOwner.beginDraw(commands,projection,rects,canvas);commands=genDraw.commands;}else if(bootProjectionOwner)commands=transformPrivateBootProjection(commands,bootProjectionOwner.plan,projection,rects,canvas,maxCommands);
    const targetGroups=commands.filter(isTarget),projectedGroups=commands.filter(isGestureProjected),crtGroups=commands.filter(isScreenCRT),typedGroups=commands.filter(isTypedGesture),shadowGroups=commands.filter(isShadow);
-   if(canonical){if(privateCatDreamSourceOnly!==!!canonical.catLease||commands.some(c=>c.kind==="native-cat-dream-source"||c.key==="cat-dreams"))throw Error("HOLD cat source diagnostic may not enter packed primary stream");const same=(a,b)=>a.length===b.length&&a.every((c,i)=>c===b[i]);if(!same(canonical.monitor,targetGroups)||!same([canonical.crt],crtGroups)||!same(canonical.typed,typedGroups)||canonical.geometry.width!==canvas.width||canonical.geometry.height!==canvas.height)throw Error("HOLD changed canonical actor occurrence");}
+   if(canonical){const dreams=commands.filter(isCatDream);if(privateCatDreamSourceOnly!==!!canonical.catLease||privateCatDreamWriterSourceOnly!==!!canonical.catLease?.writerSourceOnly||dreams.length!==(privateCatDreamWriterSourceOnly?1:0)||privateCatDreamWriterSourceOnly&&dreams[0]!==canonical.catLease.descriptor||commands.some(c=>c.key==="cat-dreams"&&!isCatDream(c)))throw Error("HOLD foreign cat source-only occurrence");const same=(a,b)=>a.length===b.length&&a.every((c,i)=>c===b[i]);if(!same(canonical.monitor,targetGroups)||!same([canonical.crt],crtGroups)||!same(canonical.typed,typedGroups)||canonical.geometry.width!==canvas.width||canonical.geometry.height!==canvas.height)throw Error("HOLD changed canonical actor occurrence");}
    if(shadowGroups.length&&!shadowOwner)throw Error("HOLD sprite shadow capability unavailable");
    if(shadowGroups.length&&(rects.length!==1||rects[0].some((v,i)=>v!==[0,0,canvas.width,canvas.height][i])))throw Error("HOLD native shadow partial damage unqualified");
    if(shadowGroups.length)validateMainScopes(commands.filter(c=>c.kind!=="avatar-depth"));

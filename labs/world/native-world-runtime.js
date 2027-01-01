@@ -120,7 +120,7 @@ export function createNativeWorldRuntime(options){
  const {fixture:rawFixture=null,owners:rawOwners,effects:rawEffects,hooks:rawHooks,routes:rawRoutes,pointerOwner,registryFactory,backendFactory,readView,projectPointer,
   doc=globalThis.document,request=fn=>requestAnimationFrame(fn),cancel=id=>cancelAnimationFrame(id),
   now=()=>performance.now(),wallNow=()=>Date.now(),reduced=()=>false,isInputBlocked,uiFactory=null,stepMs=1000/60,maxDelta=50,
-  profile=false,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,viewAuthority=null,privateActorFrameSourceOnly=false,privateCatDreamSourceOnly=false}=options;
+  profile=false,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,viewAuthority=null,privateActorFrameSourceOnly=false,privateCatDreamSourceOnly=false,privateCatDreamWriterSourceOnly=false}=options;
  const fixture=rawFixture?freeze({...rawFixture,inputKeys:freeze([...rawFixture.inputKeys]),slotKeys:freeze([...rawFixture.slotKeys]),effects:freeze([...(rawFixture.effects??[])]),hooks:freeze([...(rawFixture.hooks??[])]),routes:freeze([...(rawFixture.routes??[])])}):null;
  const copyDecl=table=>freeze(Object.fromEntries(Object.entries(table).map(([id,b])=>[id,freeze({...b,requires:freeze([...b.requires]),assetKeys:freeze([...b.assetKeys])})])));
  const effectDecl=copyDecl(rawEffects),hookDecl=copyDecl(rawHooks),factories=freeze(Object.fromEntries(Object.entries(rawOwners).map(([id,b])=>[id,freeze({create:b.create})]))),routes=freeze(Object.fromEntries(Object.entries(rawRoutes).map(([id,b])=>[id,freeze({...b,assetKeys:freeze([...b.assetKeys])})])));
@@ -130,6 +130,7 @@ export function createNativeWorldRuntime(options){
  require(!debugInputQueue||fixture&&debugTrace===true,"Input queue witness is scoped diagnostic only");
  if(viewAuthority)require(["measureDesiredView","viewKey","applyBacking","createGeneration","guardFullDraw"].every(k=>typeof viewAuthority[k]==="function"),"Incomplete optional committed view authority");
  require(!privateActorFrameSourceOnly||fixture&&typedLoungeGestures&&viewAuthority,"Explicit private combined source frame fixture required");
+ require(!privateCatDreamWriterSourceOnly||privateCatDreamSourceOnly,"Explicit original cat source writer fixture required");
  require(assembly.capabilities.includes(CAT_DREAM_CONTROLLER_CAP)===privateCatDreamSourceOnly&&(!privateCatDreamSourceOnly||privateActorFrameSourceOnly&&rawFixture?.compile===compileScopedNativeScene&&rawFixture.slotKeys.length===54&&rawFixture.slotKeys.includes("effect:cat-dreams")),"Exact canonical54 source-only diagnostic scope");
  const hidden=()=>doc.hidden;let profiler=null;
  const effects=registrations(effectDecl),hooks=registrations(hookDecl);
@@ -415,9 +416,9 @@ export function createNativeWorldRuntime(options){
    if(privateCatDreamSourceOnly){
     const owner=roomInstances[pointerOwner],player=frame.rooms[pointerOwner],w=owner?.catDreamWitness,dream=player.slots["effect:cat-dreams"]?.commands?.[0],cat=player.slots["effect:cat"]?.commands,at=fullStream.indexOf(dream);
     require(isCatDreamControllerWitness(w)&&ownsNativeCatDreamRoom(owner,player)&&w.ownsDescriptor(dream)&&dream.revision===frame.revision&&dream.state.t===frame.t&&dream.state.still===frame.reduced&&fullStream.filter(c=>c.kind==="native-cat-dream-source").length===1&&at>=cat.length&&cat.every((c,i)=>fullStream[at-cat.length+i]===c),"Exact current canonical sofa cat then dream occurrence");
-    catLease=freeze({descriptor:dream,geometry,revision:frame.revision,backendGeneration:gen,ordinal:at});
+    catLease=freeze({descriptor:dream,geometry,revision:frame.revision,backendGeneration:gen,ordinal:at,writerSourceOnly:privateCatDreamWriterSourceOnly});
     catCurrent=()=>ownsNativeCatDreamRoom(owner,player)&&w.ownsDescriptor(dream);
-    stream=freeze(fullStream.filter(c=>c!==dream));require(stream.length===fullStream.length-1&&stream.every(c=>c.kind!=="native-cat-dream-source"),"Diagnostic dream cannot enter packed53");
+    if(!privateCatDreamWriterSourceOnly){stream=freeze(fullStream.filter(c=>c!==dream));require(stream.length===fullStream.length-1&&stream.every(c=>c.kind!=="native-cat-dream-source"),"Diagnostic dream cannot enter packed53");}
    }
    const groups=freeze(stream.filter(c=>c.kind==="native-target-group"));
    require(groups.length===monitor.commands.length&&groups.every((c,i)=>c===monitor.commands[i])&&new Set(groups).size===groups.length,"Canonical monitor occurrence/order mismatch");
@@ -492,7 +493,7 @@ export function createNativeWorldRuntime(options){
   if(explicitBarrier)require(backendMap===map||JSON.stringify(backendMap)===JSON.stringify(map),"Verified recovery map differs from original authored scene");
   const token=++backendGeneration;
   if(privateActorFrameSourceOnly){canonicalSourcePort=freeze({});canonicalSourcePorts.add(canonicalSourcePort);}
-  const factory=x=>backendFactory({...x,map:backendMap,assets,...(privateActorFrameSourceOnly?{canonicalActorSourcePort:canonicalSourcePort}:{}),...(privateCatDreamSourceOnly?{privateCatDreamSourceOnly:true}:{}),...(viewAuthority?{initialView:initialPendingView??committedView}:{}),onLost:()=>contextLost(token),...(media?{persistentScreenSource:media.screenSource}:{}),...(typed?{typedGestureProvider:typed}:{})});
+  const factory=x=>backendFactory({...x,map:backendMap,assets,...(privateActorFrameSourceOnly?{canonicalActorSourcePort:canonicalSourcePort}:{}),...(privateCatDreamSourceOnly?{privateCatDreamSourceOnly:true,privateCatDreamWriterSourceOnly}:{}),...(viewAuthority?{initialView:initialPendingView??committedView}:{}),onLost:()=>contextLost(token),...(media?{persistentScreenSource:media.screenSource}:{}),...(typed?{typedGestureProvider:typed}:{})});
   const finish=value=>{gate();require(token===backendGeneration,"Native upload generation changed");backend=value;require(backend&&typeof backend.draw==="function","Native GPU draw absent");};
   if(typeof assets.uploadStreaming==="function"){require(!viewAuthority,"Optional committed view boot requires synchronous verified source generation");return assets.uploadStreaming(factory).then(finish);}
   finish(assets.upload(factory));return null;

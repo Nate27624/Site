@@ -3,7 +3,7 @@
 // this owner until source integration and independent contextual qualification.
 // This replaces the monitor target, never coexists with a second monitor owner.
 import {ownsCanonicalCatDreamLease} from "./native-world-runtime.js";
-import {CAT_DREAM_RESERVED,checkCatDreamReserve,planCatDreamGeometry,paintCatDreamGap} from "./native-cat-dream-pending-geometry.js";
+import {CAT_DREAM_RESERVED,checkCatDreamReserve,planCatDreamGeometry,paintCatDreamGap,catDreamSparseTransferRows} from "./native-cat-dream-pending-geometry.js";
 import {createMonitorMotion,monitorRegions,monitorBox} from "./monitor-motion.js";
 import {MONITOR_TARGET,MONITOR_SIZE} from "./native-monitor-provider.js";
 import {planProjectedTarget} from "./native-projected-actor-owner.js";
@@ -69,11 +69,11 @@ export function crtAtlasTexel(plan,physicalX,physicalTopY){
  demand(Number.isInteger(physicalX)&&Number.isInteger(physicalTopY)&&physicalX>=x&&physicalX<x+w&&physicalTopY>=y&&physicalTopY<y+h,"CRT sample outside support");
  return [ax+physicalX-x,H-1-ay-(physicalTopY-y)];
 }
-export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false,makeCanvas=(w,h)=>new OffscreenCanvas(w,h),makeProgram,now=()=>performance.now(),provisionalSourceOnly=false,catDiagnosticSourceOnly=false}={}){
+export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false,makeCanvas=(w,h)=>new OffscreenCanvas(w,h),makeProgram,now=()=>performance.now(),provisionalSourceOnly=false,catDiagnosticSourceOnly=false,catWriterSourceOnly=false}={}){
  demand(image?.width===771&&image?.height===287&&crtSource?.owns&&typeof makeProgram==="function"&&typeof gl.getError==="function"&&typeof gl.isContextLost==="function","invalid bitmap, source or GL ownership");
  demand(gl.getParameter(gl.MAX_TEXTURE_SIZE)>=W,"texture limit");
- demand(!catDiagnosticSourceOnly||provisionalSourceOnly,"cat source diagnostic requires pending owner");if(catDiagnosticSourceOnly)checkCatDreamReserve(CRT_RESERVED,CRT_MAX_PROJECTION);
- let catReducedSurface=null,catSignature=null,catDiagnosticFrames=0,catDiagnosticPaints=0,catFullGapIntents=0,catPartialIntents=0,catPartialBytes=0,catMaxPixels=0,catLast=null,provisional=null,texture=null,monitorSurface=null,crtSurface=null,monitorState=null,crtState=null,closed=false,pending=null,written=false;
+ demand((!catDiagnosticSourceOnly||provisionalSourceOnly)&&(!catWriterSourceOnly||catDiagnosticSourceOnly),"cat source diagnostic requires pending owner");if(catDiagnosticSourceOnly)checkCatDreamReserve(CRT_RESERVED,CRT_MAX_PROJECTION);
+ let catReducedSurface=null,catSignature=null,catDiagnosticFrames=0,catDiagnosticPaints=0,catFullGapIntents=0,catPartialIntents=0,catPartialBytes=0,catAcceptedUploads=0,catAcceptedBytes=0,catAcceptedSamples=0,catMaxPixels=0,catLast=null,provisional=null,texture=null,monitorSurface=null,crtSurface=null,monitorState=null,crtState=null,closed=false,pending=null,written=false;
  let monitorProgram=null,crtProgram=null,vao=null,mu=null,cu=null;
  let allocations=0,releases=0,monitorPaints=0,crtPaints=0,monitorUploads=0,crtUploads=0,monitorBytes=0,crtBytes=0,attempts=0,commits=0,guards=0,lostChecks=0,failures=0,lastFailure=null,checks=[];
  const stat=()=>{const a=checks.slice().sort((x,y)=>x-y),at=p=>a[Math.max(0,Math.ceil(a.length*p)-1)]??0;return {samples:a.length,p50:at(.5),p95:at(.95),p99:at(.99),max:a.at(-1)??0};};
@@ -145,6 +145,29 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
   }
   c.painted=true;
  }
+ // Source-only sparse writer. Exact TexImageSource rectangle with flip-Y
+ // bottom skip (Chromium GetSourceRect); no get/putImageData or new texture.
+ // Real browser byte parity remains HOLD. Restore all affected unpack/PBO/
+ // texture/active state once for the entire finite row batch.
+ function writeDiagnosticCatRows(token,beforeTransfer){
+  const c=provisional?.cat;if(!catWriterSourceOnly||!c?.partial.length)return;
+  demand(c.painted&&ownsCanonicalCatDreamLease(c.lease,provisional.geometry),"Unpainted/stale cat sparse write");
+  const im=token.mon?monitorSurface:catReducedSurface,rows=catDreamSparseTransferRows(c.plan,!!token.mon);
+  demand(im&&rows.length===c.partial.length&&c.plan.pixels<=1140,"Exact finite cat source rows");
+  beforeTransfer();const active=gl.getParameter(gl.ACTIVE_TEXTURE),pbo=gl.getParameter(gl.PIXEL_UNPACK_BUFFER_BINDING);
+  const params=[gl.UNPACK_ALIGNMENT,gl.UNPACK_ROW_LENGTH,gl.UNPACK_IMAGE_HEIGHT,gl.UNPACK_SKIP_PIXELS,gl.UNPACK_SKIP_ROWS,gl.UNPACK_SKIP_IMAGES,gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,gl.UNPACK_FLIP_Y_WEBGL],prior=params.map(p=>gl.getParameter(p));
+  let priorTexture=null,unitSelected=false;
+  try{
+   gl.activeTexture(gl.TEXTURE0);unitSelected=true;priorTexture=gl.getParameter(gl.TEXTURE_BINDING_2D);
+   gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER,null);gl.bindTexture(gl.TEXTURE_2D,texture);
+   gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0);gl.pixelStorei(gl.UNPACK_IMAGE_HEIGHT,0);gl.pixelStorei(gl.UNPACK_SKIP_IMAGES,0);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+   for(const row of rows){gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,row.skip[0]);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,row.skip[1]);attempts++;gl.texSubImage2D(gl.TEXTURE_2D,0,...row.upload,row.w,row.h,gl.RGBA,gl.UNSIGNED_BYTE,im);c.writtenRows++;c.writtenBytes+=row.w*row.h*4;}
+  }finally{
+   let fault=null;const restore=fn=>{try{fn();}catch(e){fault??=e;}};
+   for(let i=0;i<params.length;i++)restore(()=>gl.pixelStorei(params[i],prior[i]));
+   restore(()=>gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER,pbo));if(unitSelected)restore(()=>gl.bindTexture(gl.TEXTURE_2D,priorTexture));restore(()=>gl.activeTexture(active));if(fault)throw fault;
+  }
+ }
  function writePlan(token,beforeTransfer=()=>{}){
   demand(!closed&&!hidden()&&token===pending&&!written,"foreign pending screen write");
   const {mon,crt,plan,monitorDirty,crtDirty,crtWrite,dirty}=token;let stage="source paint";
@@ -157,23 +180,24 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
     if(monitorDirty){source.activate(mon.rasterPose.activation);source.update(mon.rasterPose.t,false);demand(monitorSurface?.width===W&&monitorSurface.height===H,"monitor source invalid");}
     // Full monitor paint overwrites the reserved gap: source-only fakeGL
     // fixture proves the original dream repaint precedes existing full
-    // upload. Sparse partial upload and all dream sampling remain HOLD.
-    if(monitorDirty)paintDiagnosticCat(token);
+    // upload. Sparse writer/sample source-only path below; real browser parity HOLD.
+    if(provisional?.cat)paintDiagnosticCat(token);
     if(crtDirty){
      const [,,w,h]=plan.rect;if(!crtSurface)crtSurface=makeCanvas(w,h);else if(crtSurface.width!==w||crtSurface.height!==h){crtSurface.width=w;crtSurface.height=h;}
      demand(crtSurface?.width===w&&crtSurface.height===h,"CRT source dimensions");
      const g=crtSurface.getContext("2d",{alpha:true,colorSpace:"srgb"});demand(g&&typeof g.reset==="function","CRT source context");
      g.reset();g.setTransform(plan.local[0],0,0,plan.local[1],plan.local[2],plan.local[3]);crtSource.paint(g,crt);
     }
-    demand(!hidden(),"hidden before transfer");stage="GL upload";beforeTransfer();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
+    demand(!hidden(),"hidden before transfer");stage="GL upload";if(monitorDirty||crtWrite){beforeTransfer();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
     try{
      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
      if(monitorDirty){attempts++;gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,monitorSurface);}
      // Full monitor upload replaces every pixel; restore even a frozen CRT.
      if(crtWrite){attempts++;gl.texSubImage2D(gl.TEXTURE_2D,0,...plan.upload,gl.RGBA,gl.UNSIGNED_BYTE,crtSurface);}
-    }finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);}
+    }finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);}}
+    writeDiagnosticCatRows(token,beforeTransfer);
    }
-   if(provisional?.cat&&!monitorDirty)paintDiagnosticCat(token);
+   if(provisional?.cat&&!dirty)paintDiagnosticCat(token);
    if(!mon&&monitorSurface){source.release();monitorSurface=null;}if(!crt&&crtSurface){crtSurface.width=crtSurface.height=1;crtSurface=null;}
    written=true;
   }catch(error){throw Error("HOLD persistent screens "+stage+": "+String(error?.message??error),{cause:error});}
@@ -223,13 +247,14 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
  function planPending(groups,crt,geometry,catLease=null){
   demand(!provisional&&!pending&&geometry&&Object.isFrozen(geometry)&&Object.isFrozen(geometry.projection)&&Number.isSafeInteger(geometry.width)&&Number.isSafeInteger(geometry.height)&&geometry.width>0&&geometry.height>0,"invalid measured geometry");
   demand(Object.isFrozen(groups)&&groups.every(g=>Object.isFrozen(g)&&Object.isFrozen(g.rasterPose)&&Object.isFrozen(g.commands)),"mutable monitor crop cohort");
-  const token=planFrame(groups,crt,geometry.projection);
+  let token=planFrame(groups,crt,geometry.projection);
   if(groups.length)demand(groups.every(g=>g.revision===token.mon.revision&&g.rasterPose===token.mon.rasterPose&&g.commands===token.mon.commands),"mixed monitor source identity");
-  demand(catDiagnosticSourceOnly===!!catLease&&(!catLease||ownsCanonicalCatDreamLease(catLease,geometry)&&!!token.mon===!catLease.descriptor.state.still),"Missing/stale actual cat diagnostic lease");
+  demand(catDiagnosticSourceOnly===!!catLease&&(!catLease||catLease.writerSourceOnly===catWriterSourceOnly&&ownsCanonicalCatDreamLease(catLease,geometry)&&!!token.mon===!catLease.descriptor.state.still),"Missing/stale actual cat diagnostic lease");
   let cat=null;
   if(catLease){
    const plan=planCatDreamGeometry(catLease.descriptor.state,geometry.projection),changed=!same(catSignature,plan.signature);
-   cat={lease:catLease,plan,paint:plan.rows.length>0&&(changed||token.monitorDirty),painted:false,partial:!token.monitorDirty&&changed?plan.rows:Object.freeze([])};
+   cat={lease:catLease,plan,paint:plan.rows.length>0&&(changed||token.monitorDirty),painted:false,partial:!token.monitorDirty&&changed?plan.rows:Object.freeze([]),writtenRows:0,writtenBytes:0,sampled:false,sampleRows:0};
+   if(catWriterSourceOnly&&cat.partial.length){token=Object.freeze({...token,dirty:true,bytes:token.bytes+plan.bytes});pending=token;}
   }
   provisional={token,groups,geometry,seen:new Set(),crtSampled:false,cat};
   return token;
@@ -247,18 +272,27 @@ export function createPersistentScreenBatch(gl,image,crtSource,{hidden=()=>false
   demand(currentPending(token)&&c===token.crt&&!provisional.crtSampled,"foreign/stale/duplicate pending CRT");
   const {width,height}=provisional.geometry;drawCRT(token.plan,width,height,true);provisional.crtSampled=true;
  }
+ function sampleCatPending(token,descriptor){
+  const c=provisional?.cat;
+  demand(catWriterSourceOnly&&currentPending(token)&&c&&descriptor===c.lease.descriptor&&!c.sampled&&ownsCanonicalCatDreamLease(c.lease,provisional.geometry)&&c.writtenRows===c.partial.length&&c.writtenBytes===(c.partial.length?c.plan.bytes:0),"Foreign/stale/duplicate or unwritten cat support");
+  const {width,height}=provisional.geometry;
+  // Only current disjoint integer support. Old texture bytes outside these
+  // rows are never fetched. Reuse the exact existing CRT texelFetch program.
+  for(const row of c.plan.rows){drawCRT(row,width,height,true);c.sampleRows++;}
+  c.sampled=true;return c.sampleRows;
+ }
  function preparePendingCommit(token){
   demand(currentPending(token)&&provisional.seen.size===provisional.groups.length&&provisional.crtSampled===!!token.crt,"incomplete pending screen draw");
   const {mon,crt,plan,crtKey,monitorDirty,crtDirty,crtWrite,dirty}=token;
   const nextCRT=crt?{key:crtKey,command:crt,plan}:null;
   const state=provisional,c=state.cat;
-  demand(!c||ownsCanonicalCatDreamLease(c.lease,state.geometry)&&(!c.paint||c.painted),"Stale/incomplete original cat source paint");
-  const catNext=c?Object.freeze({revision:c.lease.revision,backendGeneration:c.lease.backendGeneration,ordinal:c.lease.ordinal,projection:c.plan.projection,state:c.lease.descriptor.state,pixels:c.plan.pixels,rows:c.plan.rows.length,partialRows:c.partial.length,partialBytes:c.partial.length?c.plan.bytes:0,fullMonitorGapIntent:!!(token.monitorDirty&&c.paint),painted:c.painted,actualCatPartialUploads:0,actualCatSamples:0,legacyPixelParity:false}):null;
+  demand(!c||ownsCanonicalCatDreamLease(c.lease,state.geometry)&&(!c.paint||c.painted)&&(!catWriterSourceOnly||c.sampled&&c.sampleRows===c.plan.rows.length&&c.writtenRows===c.partial.length&&c.writtenBytes===(c.partial.length?c.plan.bytes:0)),"Stale/incomplete original cat source paint/write/sample");
+  const catNext=c?Object.freeze({revision:c.lease.revision,backendGeneration:c.lease.backendGeneration,ordinal:c.lease.ordinal,projection:c.plan.projection,state:c.lease.descriptor.state,pixels:c.plan.pixels,rows:c.plan.rows.length,partialRows:c.partial.length,partialBytes:c.partial.length?c.plan.bytes:0,fullMonitorGapIntent:!!(token.monitorDirty&&c.paint),painted:c.painted,sourceWriterOnly:catWriterSourceOnly,actualCatPartialUploads:c.writtenRows,actualCatSamples:c.sampleRows,sourceWriterBytes:c.writtenBytes,legacyPixelParity:false}):null;
   const catNextMax=c?Math.max(catMaxPixels,c.plan.pixels):catMaxPixels;
   return Object.freeze({valid:()=>!closed&&pending===token&&written&&provisional===state,
-   commit(){if(monitorDirty){monitorPaints++;monitorUploads++;monitorBytes+=MONITOR_BYTES;}if(crtDirty)crtPaints++;if(crtWrite){crtUploads++;crtBytes+=plan.bytes;}monitorState=mon;crtState=nextCRT;if(dirty)commits++;if(c){catDiagnosticFrames++;if(c.painted)catDiagnosticPaints++;if(catNext.fullMonitorGapIntent)catFullGapIntents++;if(c.partial.length){catPartialIntents++;catPartialBytes+=catNext.partialBytes;}catSignature=c.plan.signature;catLast=catNext;catMaxPixels=catNextMax;}pending=null;written=false;provisional=null;}});
+   commit(){if(monitorDirty){monitorPaints++;monitorUploads++;monitorBytes+=MONITOR_BYTES;}if(crtDirty)crtPaints++;if(crtWrite){crtUploads++;crtBytes+=plan.bytes;}monitorState=mon;crtState=nextCRT;if(dirty)commits++;if(c){catDiagnosticFrames++;if(c.painted)catDiagnosticPaints++;if(catNext.fullMonitorGapIntent)catFullGapIntents++;if(c.partial.length){catPartialIntents++;catPartialBytes+=catNext.partialBytes;}catAcceptedUploads+=c.writtenRows;catAcceptedBytes+=c.writtenBytes;catAcceptedSamples+=c.sampleRows;catSignature=c.plan.signature;catLast=catNext;catMaxPixels=catNextMax;}pending=null;written=false;provisional=null;}});
  }
- const owner=Object.freeze({prepare,planFrame,writePlan,readyPlan,commitPlan,abortPlan,guardBatch:guard,sampleMonitor,sampleCRT,park,dispose,retireFault,snapshot:()=>({textureCount:texture?1:0,allocatedPixels:texture?MONITOR_PIXELS:0,monitorSourcePixels:monitorSurface?MONITOR_PIXELS:0,crtSourcePixels:crtSurface?crtSurface.width*crtSurface.height:0,monitorRevision:pending?null:monitorState?.revision??null,crtSerial:pending?null:crtState?.command.state.serial??null,allocations,releases,monitorPaints,crtPaints,monitorUploads,crtUploads,monitorBytes,crtBytes,attempts,commits,guards,lostChecks,failures,lastFailure,cpuGuardCheckMs:stat(),...(catDiagnosticSourceOnly?{catSourceDiagnostic:{frames:catDiagnosticFrames,paints:catDiagnosticPaints,fullGapIntents:catFullGapIntents,partialIntents:catPartialIntents,plannedPartialBytes:catPartialBytes,maxSparsePixels:catMaxPixels,reducedScratchPixels:catReducedSurface?5600:0,last:catLast,actualPartialUploads:0,actualSamples:0,qualified:false}}:{}),qualified:false})});
- if(provisionalSourceOnly)provisionalPorts.set(owner,Object.freeze({planPending,catBudget,sampleMonitorPending,sampleCRTPending,preparePendingCommit}));
+ const owner=Object.freeze({prepare,planFrame,writePlan,readyPlan,commitPlan,abortPlan,guardBatch:guard,sampleMonitor,sampleCRT,park,dispose,retireFault,snapshot:()=>({textureCount:texture?1:0,allocatedPixels:texture?MONITOR_PIXELS:0,monitorSourcePixels:monitorSurface?MONITOR_PIXELS:0,crtSourcePixels:crtSurface?crtSurface.width*crtSurface.height:0,monitorRevision:pending?null:monitorState?.revision??null,crtSerial:pending?null:crtState?.command.state.serial??null,allocations,releases,monitorPaints,crtPaints,monitorUploads,crtUploads,monitorBytes,crtBytes,attempts,commits,guards,lostChecks,failures,lastFailure,cpuGuardCheckMs:stat(),...(catDiagnosticSourceOnly?{catSourceDiagnostic:{frames:catDiagnosticFrames,paints:catDiagnosticPaints,fullGapIntents:catFullGapIntents,partialIntents:catPartialIntents,plannedPartialBytes:catPartialBytes,maxSparsePixels:catMaxPixels,reducedScratchPixels:catReducedSurface?5600:0,last:catLast,actualPartialUploads:catAcceptedUploads,actualSamples:catAcceptedSamples,sourceWriterBytes:catAcceptedBytes,sourceWriterOnly:catWriterSourceOnly,qualified:false}}:{}),qualified:false})});
+ if(provisionalSourceOnly)provisionalPorts.set(owner,Object.freeze({planPending,catBudget,sampleMonitorPending,sampleCRTPending,sampleCatPending,preparePendingCommit}));
  return owner;
 }

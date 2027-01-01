@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import {drawCatSleepMarks,catSleepMarkSupports,sleepMarkPose} from "../src/rooms/lounge/cat-sleep.js";
 import {paintInBox} from "../labs/world/painter-slots.js";
-import {planCatDreamGeometry,paintCatDreamGap,checkCatDreamReserve,CAT_DREAM_RESERVED,CAT_DREAM_LIMITS} from "../labs/world/native-cat-dream-pending-geometry.js";
+import {planCatDreamGeometry,paintCatDreamGap,checkCatDreamReserve,catDreamSparseTransferRows,catDreamRowTexel,CAT_DREAM_RESERVED,CAT_DREAM_LIMITS} from "../labs/world/native-cat-dream-pending-geometry.js";
 import {planProjectedTarget} from "../labs/world/native-projected-actor-owner.js";
 import {planPersistentCRT,CRT_RESERVED,CRT_MAX_PROJECTION} from "../labs/world/native-persistent-screen-batch.js";
 import {createProjectedCatSpecs} from "../labs/world/native-projected-cat.js";
@@ -43,7 +43,7 @@ views.push([max,max,.371,-.617],[max,max,.99,.01],[.3,.3,-.1,.44]);
 const cat=Object.values(createProjectedCatSpecs()),mug=Object.values(createProjectedMugSpecs()),wii=[{maxWorldWidth:40,maxWorldHeight:40,apron:2}];
 function gesturePlan(specs,projection){const entries=F(specs.map((s,lane)=>F({descriptor:F({kind:"projected-authored-gesture",lane}),plan:planProjectedTarget([0,0,s.maxWorldWidth,s.maxWorldHeight],projection,s)})));const pixels=entries.reduce((n,e)=>n+e.plan.pixels,0),combinedPixels=pixels+planPersistentCRT(projection).pixels;return F({entries,pixels,combinedPixels,combinedBytes:combinedPixels*4});}
 assert.equal(gesturePlan(cat,[max,max,0,0]).combinedPixels,18529);
-let maxSparse=0,maxCombined=0,maxParts=0,painted=0,phaseChecks=0;
+let maxSparse=0,maxCombined=0,maxParts=0,painted=0,phaseChecks=0,orientationPixels=0;
 function verifyStrokeSupport(t,state){
  const g=new Recorder();drawCatSleepMarks(g,t,state);const supports=catSleepMarkSupports(t,state);
  assert(supports.length<=3);let i=0,outer=null;
@@ -56,6 +56,18 @@ function verifyStrokeSupport(t,state){
  }assert.equal(i,supports.length);phaseChecks++;
 }
 function checkUnion(p){
+ for(const mode of [false,true]){const rows=catDreamSparseTransferRows(p,mode),sh=mode?191:80;
+  for(const r of rows){const [x,y,w,h]=r.rect,[sx,sy]=r.source,[ax,ay]=r.atlas;
+   assert.deepEqual(r.skip,[sx,sh-sy-h]);assert.deepEqual(r.upload,[ax,191-ay-h]);
+   for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++){
+    const dst=catDreamRowTexel(r,x+dx,y+dy);assert.deepEqual(dst,[r.upload[0]+dx,r.upload[1]+h-1-dy]);
+    const sourceTop=sh-1-(r.skip[1]+h-1-dy);assert.equal(sourceTop,sy+dy);
+    // Synthetic already-premultiplied source witness, no browser conversion claim.
+    const alpha=(sx+dx+sourceTop)%256,rgba=[Math.floor(alpha/2),Math.floor(alpha/3),0,alpha];assert(rgba.slice(0,3).every(v=>v<=alpha));orientationPixels++;
+   }
+   assert.throws(()=>catDreamRowTexel(r,x-1,y),/outside/);
+  }
+ }
  const raw=new Set(),actual=new Set();for(const [x,y,w,h] of p.raw)for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)raw.add(xx+":"+yy);
  for(const row of p.rows){const [x,y,w,h]=row.rect;assert.deepEqual(row.upload,[row.atlas[0],191-row.atlas[1]-h]);assert.deepEqual(row.sourceTopSkip,row.atlas.slice(0,2));assert.deepEqual(row.sourceFlippedSkip,row.upload);for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){const k=xx+":"+yy;assert(!actual.has(k));actual.add(k);}}
  assert.equal(actual.size,p.pixels);assert.deepEqual([...actual].sort(),[...raw].sort());maxSparse=Math.max(maxSparse,p.pixels);maxParts=Math.max(maxParts,p.rows.length);
@@ -85,4 +97,4 @@ for(const t of times)for(const petting of [false,true]){
 for(let i=0;i<3600;i++){const t=i/1000;verifyStrokeSupport(t,{still:false,petting:false});const poses=[0,1,2].filter(k=>sleepMarkPose(t,k)?.alpha>0);if(t<.95)assert(poses.length<=2);}
 for(const petting of [false,true]){const state=F({t:1,still:true,petting}),p=planCatDreamGeometry(state,views[0]);verifyStrokeSupport(1,state);checkPaint({state},p,"reduced");}
 assert.throws(()=>planCatDreamGeometry(F({t:2,still:false,petting:false}),[max+.01,max,0,0]),/projection/);
-console.log(JSON.stringify({sourceOnly:true,actualGL:false,actualBrowser:false,uploadQualified:false,phaseChecks,painted,maxSparse,maxCombined,maxParts,analyticBoundPixels:1140,analyticCombinedPixels:19669,noNewGPUTexture:true}));
+console.log(JSON.stringify({sourceOnly:true,actualGL:false,actualBrowser:false,uploadQualified:false,phaseChecks,painted,maxSparse,maxCombined,maxParts,orientationPixels,analyticBoundPixels:1140,analyticCombinedPixels:19669,noNewGPUTexture:true}));
