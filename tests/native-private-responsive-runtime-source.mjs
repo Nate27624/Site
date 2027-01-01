@@ -286,9 +286,11 @@ mismatchRecovery=false;assert(rt.restoreContext({type:"webglcontextrestored",isT
 if(catMode){
  const target=left;for(const type of ["pointermove","pointerdown","pointerup","click"])assert(scene(fresh(type,target)));tick(90);
  assert(catPetFrames>0,"Actual original trusted cat pet source reached");
+ if(catWriterMode){assert(scene(fresh("pointermove",[355,304])));tick(45);assert.equal(observed.get("player-room").state.petPose,null);}
  const current=models.at(-1);catReduced=true;raw={...raw,visual:[raw.w,raw.h,1,7,0]};rt.invalidateView();await settled();
  let d=current.snapshot().persistentScreens.catSourceDiagnostic;assert(d.last.state.still&&d.reducedScratchPixels===5600);
  const paints=d.paints;tick(3);assert.equal(current.snapshot().persistentScreens.catSourceDiagnostic.paints,paints,"No unchanged reduced source paint");
+ if(catWriterMode){const beforeClean=current.snapshot();assert(scene(fresh("pointermove",[355,304])));tick(3);const afterClean=current.snapshot();assert(afterClean.frames>beforeClean.frames,"Actual unchanged reduced source submission");assert.equal(afterClean.persistentScreens.catSourceDiagnostic.paints,paints);assert.equal(afterClean.persistentScreens.guards,beforeClean.persistentScreens.guards);assert(afterClean.sharedActorTransaction.cleanFrames>beforeClean.sharedActorTransaction.cleanFrames,"Real clean loss-only source frame");}
  catReduced=false;raw={...raw,visual:[raw.w,raw.h,1,8,0]};rt.invalidateView();await settled();d=current.snapshot().persistentScreens.catSourceDiagnostic;assert(!d.last.state.still&&!d.reducedScratchPixels);
  assert(catFullIntents>0&&catPartialIntents>0&&catPaintFrames>0);
 }

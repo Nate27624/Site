@@ -21,7 +21,7 @@ jobs:
         run: |
           set -eo pipefail
           mkdir _cat-writer
-          test "$(git rev-parse HEAD^)" = "f14dc159b3436e2b8b9192fc0360bb47e50ddfaf"
+          test "$(git rev-parse HEAD^)" = "1a04fa204d33ab55e004670ee9690a3fe5e06eea"
           git rev-parse HEAD HEAD^{tree} | tee _cat-writer/source.txt
           for f in labs/world/{native-world-runtime,gpu-packed-backend,native-shared-actor-transaction,native-persistent-screen-batch,native-cat-dream-pending-geometry,gpu-scoped-command-pass}.js tests/native-cat-dream-pending-geometry-source.mjs tests/native-private-responsive-runtime-source.mjs; do node --check "$f"; done
           for t in tests/native-cat-dream-pending-geometry-source.mjs tests/native-cat-dream-controller-witness-source.mjs tests/native-shared-actor-transaction-fault-source.mjs tests/native-private-responsive-runtime-source.mjs; do node "$t" | tee "_cat-writer/$(basename "$t").txt"; done
