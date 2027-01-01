@@ -22,7 +22,7 @@ export function createHeldPuppyRoom({map,assets,doc,slotKeys},{factory,observe}=
   if(action==="leave"){if(n.pointerType==="mouse")arm.clear();else arm.leave(n);return false;}
   if(action==="cancel"){arm.clear();return false;}throw Error("Unknown held puppy ingress");
  }
- const room=F({initialize:advance,advance,snapshot,wantsFrame:()=>!!latest&&!latest.reduced,
+ const room=F({rasterPort:owner.rasterPort,initialize:advance,advance,snapshot,wantsFrame:()=>!!latest&&!latest.reduced,
   hit(){return null;},activate(){return false;}, // never generic anchor/rehit route
   bind(l){owner.bind(l);if(latest)owner.refreshFrameWitness();},
   park(){arm.clear();owner.park();},refresh(){if(latest)owner.refreshFrameWitness();},clear:arm.clear,armed:arm.armed,input,

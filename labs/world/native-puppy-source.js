@@ -7,7 +7,8 @@ import {playerBounds} from "./player-atlas.js";
 import {activeDepth} from "./depth-occlusion.js";
 import {frontGap} from "../../src/engine/core/scene-space.js";
 import {rectQuad} from "./gpu-command-stream.js";
-const puppyFrameWitnesses=new WeakMap();
+const puppyFrameWitnesses=new WeakMap(),rasterPorts=new WeakSet();
+export const isHeldPuppyRasterPort=port=>rasterPorts.has(port);
 export function ownsHeldPuppyEffect(effect,revision,t,reduced){const w=puppyFrameWitnesses.get(effect);return !!w&&w.live()&&effect.revision===revision&&effect.state.t===t&&effect.state.reduced===reduced&&effect.painterBand==="table";}
 export function ownsHeldPuppyDepthInputs(owner,effect,depth){const w=puppyFrameWitnesses.get(effect);return !!w&&w.live()&&w.owner()===owner&&w.depth===depth;}
 const F=Object.freeze,need=(v,m)=>{if(!v)throw Error("HOLD puppy source: "+m);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -83,7 +84,8 @@ export function createNativePuppySource({map,depth,hidden=()=>document.hidden,fa
  function frameEffect(){gate();need(latest&&ownsHeldPuppyEffect(latest.effect,latest.revision,latest.t,latest.state.reduced),"missing current puppy frame witness");return latest.effect;}
  function park(){invalidate();}
  function dispose(){if(disposed)return;detach();disposed=true;latest=null;}
- const api=F({bind,detach,advance,hit,click,ownsEffect,frameEffect,refreshFrameWitness,labPointerAdmission,plan,consume,alphaAt,park,dispose,
+ const rasterPort=F({owns:ownsEffect,plan,live(p){try{getPlan(p);return true;}catch{return false;}},write(p,gl,texture,beforeTransfer){getPlan(p);const raster=motion.sourceRaster(p.key);need(raster.width===64&&raster.height===48&&typeof beforeTransfer==="function","exact raster transfer");getPlan(p);beforeTransfer();getPlan(p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);try{gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texSubImage2D(gl.TEXTURE_2D,0,1364,2505,gl.RGBA,gl.UNSIGNED_BYTE,raster);}finally{gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);}getPlan(p);}});rasterPorts.add(rasterPort);
+ const api=F({rasterPort,bind,detach,advance,hit,click,ownsEffect,frameEffect,refreshFrameWitness,labPointerAdmission,plan,consume,alphaAt,park,dispose,
   snapshot:()=>F({generation:lease?.generation??null,revision:latest?.revision??null,frame:latest?.state??null,source:immutable(structuredClone(motion.snapshot())),disposed})});return api;
 }
 

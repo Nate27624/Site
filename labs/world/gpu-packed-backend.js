@@ -15,6 +15,9 @@ import {createPersistentScreenBatch,planPersistentCRT} from "./native-persistent
 import {createTypedGestureGpuOwner} from "./native-typed-gesture-gpu-owner.js";
 import {isOwnedTypedGesturePort} from "./native-typed-lounge-gesture.js";
 import {createSharedActorTransaction} from "./native-shared-actor-transaction.js";
+import {isHeldPuppyRasterPort} from "./native-puppy-source.js";
+import {createHeldPuppyGpuParticipant} from "./native-held-puppy-gpu-participant.js";
+import {planHeldPuppyReservation} from "./native-puppy-atlas-reservation.js";
 import {planProjectedTarget,PROJECTED_TARGET_LIMITS} from "./native-projected-actor-owner.js";
 import {createNativeTargetOwner} from "./gpu-native-target-owner.js";
 import {createNativeSpriteShadowOwner} from "./gpu-native-sprite-shadow.js";
@@ -79,12 +82,12 @@ export function orderedMixedRuns(commands,plan,meshSpans){
  return runs;
 }
 const attributes=[["iWorldX",4,0],["iWorldY",2,4],["iUv",4,6],["iClamp",4,10],["iLocal",4,14],["iMeta",4,18],["iRamp",2,22],["iShadow",4,24],["iParentX",4,28],["iParentY",2,32]];
-export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null,deferTextureUploads=false,projectedTargets=null,projectedTargetLimits=undefined,projectedOwnerFactory=createProjectedActorOwner,enableNativeSpriteShadows=false,denseImmutableAtlas=false,denseImmutableBlossom=false,boundedLibraryStencilMarks=false,denseImmutableMonitor=false,monitorRaster=false,retainTexture=null,persistentScreenSource=null,typedGestureProvider=null,batchedNativeStrokes=false,analyticSingleSpriteClips=false,heldPuppySource=false}={}){
- if(heldPuppySource)return {ok:false,reason:"HOLD puppy actual GPU source writer not qualified"};
+export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null,deferTextureUploads=false,projectedTargets=null,projectedTargetLimits=undefined,projectedOwnerFactory=createProjectedActorOwner,enableNativeSpriteShadows=false,denseImmutableAtlas=false,denseImmutableBlossom=false,boundedLibraryStencilMarks=false,denseImmutableMonitor=false,monitorRaster=false,retainTexture=null,persistentScreenSource=null,typedGestureProvider=null,batchedNativeStrokes=false,analyticSingleSpriteClips=false,heldPuppySource=false,puppyRasterProvider=null}={}){
+ if(heldPuppySource||puppyRasterProvider){if(!heldPuppySource||!isHeldPuppyRasterPort(puppyRasterProvider)||!typedGestureProvider||!persistentScreenSource||!depthData||!denseImmutableAtlas||!denseImmutableBlossom||!denseImmutableMonitor||deferTextureUploads)return {ok:false,reason:"HOLD exact optional puppy RGBA source participant required"};}
  if(typedGestureProvider&&(!isOwnedTypedGesturePort(typedGestureProvider)||!persistentScreenSource||projectedTargets||projectedTargetLimits!==undefined))return {ok:false,reason:"HOLD typed lounge transaction requires persistent screens and no legacy catalog"};
  const candidate=preflight(canvas,hidden);if(!candidate.ok)return candidate;
  const gl=candidate.gl,tex=[];
- let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,depthProgram=null,stencilProgram=null,targetOwner=null,screenOwner=null,projectedOwner=null,typedOwner=null,actorTransaction=null,shadowOwner=null,closed=false,listening=false,plan=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
+ let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,depthProgram=null,stencilProgram=null,targetOwner=null,screenOwner=null,projectedOwner=null,typedOwner=null,puppyOwner=null,actorTransaction=null,shadowOwner=null,closed=false,listening=false,plan=null,samplePlan=null,puppyReservation=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
  let buffer=new Float32Array(sceneInstanceStride*maxCommands);
  let analyticClipUniforms=null,analyticClipDraws=0,analyticClipReason=null;
  let textureReady=false;const supplied=deferTextureUploads?new Set():null;
@@ -101,14 +104,18 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
  }
  const dispose=(lose=false)=>{if(closed)return;closed=true;
   if(listening)canvas.removeEventListener("webglcontextlost",lost);
-  for(const t of tex)gl.deleteTexture(t);tex.length=0;shapeProgram?.dispose();shapeProgram=null;meshProgram?.dispose();meshProgram=null;depthProgram?.dispose();depthProgram=null;stencilProgram?.dispose();stencilProgram=null;targetOwner?.dispose();targetOwner=null;screenOwner?.dispose();screenOwner=null;projectedOwner?.dispose();projectedOwner=null;typedOwner?.dispose();typedOwner=null;actorTransaction=null;shadowOwner?.dispose();shadowOwner=null;if(program)gl.deleteProgram(program);if(vao)gl.deleteVertexArray(vao);if(vbo)gl.deleteBuffer(vbo);
+  for(const t of tex)gl.deleteTexture(t);tex.length=0;shapeProgram?.dispose();shapeProgram=null;meshProgram?.dispose();meshProgram=null;depthProgram?.dispose();depthProgram=null;stencilProgram?.dispose();stencilProgram=null;targetOwner?.dispose();targetOwner=null;screenOwner?.dispose();screenOwner=null;projectedOwner?.dispose();projectedOwner=null;typedOwner?.dispose();typedOwner=null;puppyOwner?.park();puppyOwner=null;actorTransaction=null;shadowOwner?.dispose();shadowOwner=null;if(program)gl.deleteProgram(program);if(vao)gl.deleteVertexArray(vao);if(vbo)gl.deleteBuffer(vbo);
   buffer=null;canvas.width=canvas.height=1;if(lose)gl.getExtension("WEBGL_lose_context")?.loseContext();
  };
  const lost=e=>{e.preventDefault();dispose(false);onLost();};
  let locations;
  try{
   if(hidden())throw Error("Hidden");
-  plan=denseImmutableAtlas?planDenseImmutableTexturePages(sizes,{maxDim:Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),maxPixels,maxPages:2,includeBlossom:denseImmutableBlossom,includeMonitor:denseImmutableMonitor}):planTexturePages(sizes,{maxDim:Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),maxPixels});
+  if(puppyRasterProvider){
+   puppyReservation=planHeldPuppyReservation(sizes,depthData,{maxDim:Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),maxPixels,maxPages:2});
+   plan={pages:puppyReservation.pages.map(p=>({width:p.width,height:p.height,area:p.area,slots:new Map(p.slots.map(({key,x,y,width,height})=>[key,{x,y,width,height}]))})),locations:new Map(puppyReservation.locations.map(({key,...location})=>[key,location])),pixels:puppyReservation.pixels,sourcePixels:puppyReservation.sourcePixels};
+   samplePlan={...plan,locations:new Map([...plan.locations,["puppy-raster",puppyReservation.mutableRaster.inner]])};
+  }else{plan=denseImmutableAtlas?planDenseImmutableTexturePages(sizes,{maxDim:Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),maxPixels,maxPages:2,includeBlossom:denseImmutableBlossom,includeMonitor:denseImmutableMonitor}):planTexturePages(sizes,{maxDim:Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),maxPixels});samplePlan=plan;}
   gl.activeTexture(gl.TEXTURE0);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
   for(const page of plan.pages){
    if(hidden())throw Error("Hidden before texture allocation");
@@ -141,7 +148,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   if(persistentScreenSource){
    if(!monitorRaster||Object.keys(nativeTargets??{}).length!==1||nativeTargets["desk-monitors-target"]?.width!==514||nativeTargets["desk-monitors-target"]?.height!==191||nativeTargets["desk-monitors-target"]?.stencil!==false||!typedGestureProvider&&(!projectedTargets||Object.keys(projectedTargets).sort().join("|")!=="cat-pet-arm|cat-pet-glove-heart|mug-sip-arm|mug-sip-glove"))throw Error("HOLD persistent screen exact monitor/gesture ownership");
    screenOwner=createPersistentScreenBatch(gl,retainTexture("deskMonitors"),persistentScreenSource,{hidden,makeProgram:createSceneProgram});
-   if(typedGestureProvider){typedOwner=createTypedGestureGpuOwner(gl,typedGestureProvider,{hidden,makeProgram:createSceneProgram});actorTransaction=createSharedActorTransaction(screenOwner,typedOwner,{hidden});}
+   if(typedGestureProvider){typedOwner=createTypedGestureGpuOwner(gl,typedGestureProvider,{hidden,makeProgram:createSceneProgram});if(puppyRasterProvider)puppyOwner=createHeldPuppyGpuParticipant(gl,puppyRasterProvider,tex[1],{hidden,reservation:puppyReservation});actorTransaction=createSharedActorTransaction(screenOwner,typedOwner,{hidden,puppy:puppyOwner});}
   }else if(nativeTargets)targetOwner=createNativeTargetOwner(gl,nativeTargets,{hidden,maxCommands,validateLocal:validateTargetLocal,...(monitorRaster?{monitorRaster:createNativeMonitorRaster(gl,retainTexture("deskMonitors"),{hidden})}:{})});
   if(enableNativeSpriteShadows){if(!stencilProgram)throw Error("HOLD sprite shadows require ordered stencil");shadowOwner=createNativeSpriteShadowOwner(gl,{hidden});}
   if(projectedTargets)projectedOwner=projectedOwnerFactory(gl,projectedTargets,{hidden,limits:projectedTargetLimits,makeProgram:createSceneProgram});
@@ -158,7 +165,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    for(const c of commands){const kind=mixedCommandKind(c);(kind==="sprite"?sprites:kind==="shape"?shapes:meshes).push(c);}
    if(meshes.length&&!meshProgram)throw Error("Textured mesh capability unavailable");
    const count=sprites.length*sceneInstanceStride;
-   compilePackedCommands(sprites,plan,projection,buffer);
+   compilePackedCommands(sprites,samplePlan,projection,buffer);
    gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.useProgram(program);
    gl.viewport(0,0,targetWidth,targetHeight);gl.uniform2f(gl.getUniformLocation(program,"uSize"),targetWidth,targetHeight);
    if(analyticClipUniforms){gl.uniform1i(analyticClipUniforms.uClipEnabled,clipEdges!==null?1:0);if(clipEdges!==null){gl.uniform4fv(analyticClipUniforms.uProj,projection);gl.uniform4fv(analyticClipUniforms["uClipEdges[0]"],clipEdges);}}
@@ -166,7 +173,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    if(shapes.length)geometryBytes+=shapeProgram.upload(shapes,projection,targetWidth,targetHeight);
    const meshData=meshes.length?meshProgram.upload(meshes,plan,projection,targetWidth,targetHeight):{spans:[],bytes:0};
    geometryBytes+=meshData.bytes;
-   const runs=orderedMixedRuns(commands,plan,meshData.spans);
+   const runs=orderedMixedRuns(commands,samplePlan,meshData.spans);
    if(clear)gl.clearColor(16/255,24/255,41/255,1);gl.enable(gl.SCISSOR_TEST);
    for(const [l,t,r,b] of rects){gl.scissor(l,targetHeight-b,r-l,b-t);if(clear)gl.clear(gl.COLOR_BUFFER_BIT);
     for(const run of runs){
@@ -303,16 +310,17 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    return {count:flat.length,runs:runs+1};
   }catch(e){depthProgram.abort();gl.disable(gl.SCISSOR_TEST);throw e;}
  }
- return {ok:true,renderer:candidate.renderer,capabilities:Object.freeze(["sprite","sprite-parent-clip","shape",...(meshProgram?["mesh"]:[]),...(depthProgram?["avatar-depth"]:[]),...(stencilProgram?stencilProgram.capabilities:[]),...(targetOwner?targetOwner.capabilities:[]),...(screenOwner?["native-target-group","native-target-reuse-multiple-outputs","native-monitor-raster","native-persistent-screen-raster"]:[]),...(typedOwner?["projected-authored-target","native-owned-typed-lounge-gesture-source"]:[]),...(projectedOwner?projectedOwner.capabilities:[]),...(shadowOwner?shadowOwner.capabilities:[]),...(shapeProgram.capabilities??[])]),
+ return {ok:true,renderer:candidate.renderer,capabilities:Object.freeze(["sprite","sprite-parent-clip","shape",...(meshProgram?["mesh"]:[]),...(depthProgram?["avatar-depth"]:[]),...(stencilProgram?stencilProgram.capabilities:[]),...(targetOwner?targetOwner.capabilities:[]),...(screenOwner?["native-target-group","native-target-reuse-multiple-outputs","native-monitor-raster","native-persistent-screen-raster"]:[]),...(typedOwner?["projected-authored-target","native-owned-typed-lounge-gesture-source"]:[]),...(puppyOwner?["native-owned-puppy-raster-source"]:[]),...(projectedOwner?projectedOwner.capabilities:[]),...(shadowOwner?shadowOwner.capabilities:[]),...(shapeProgram.capabilities??[])]),
   ...(deferTextureUploads?{uploadSource:putTexture,finishTextureUpload}:{}),
   draw(commands,projection,rects){
-   if(closed||!textureReady)return false;if(hidden()){targetOwner?.park();screenOwner?.park();projectedOwner?.park();typedOwner?.park();shadowOwner?.park();return false;}
+   if(closed||!textureReady)return false;if(hidden()){targetOwner?.park();screenOwner?.park();projectedOwner?.park();typedOwner?.park();puppyOwner?.park();shadowOwner?.park();return false;}
    if(!rects.length||rects.some(([l,t,r,b])=>l<0||t<0||r>canvas.width||b>canvas.height||l>=r||t>=b))throw Error("Invalid disjoint support");
    for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i],b=rects[j];if(a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1])throw Error("Overlapping render strips");}
+   const puppyGroups=commands.filter(c=>c.kind==="native-owned-puppy-raster");if(puppyOwner?puppyGroups.length!==1:puppyGroups.length!==0)throw Error("HOLD exact optional puppy descriptor");
    const targetGroups=commands.filter(isTarget),projectedGroups=commands.filter(isGestureProjected),crtGroups=commands.filter(isScreenCRT),typedGroups=commands.filter(isTypedGesture),shadowGroups=commands.filter(isShadow);
    if(shadowGroups.length&&!shadowOwner)throw Error("HOLD sprite shadow capability unavailable");
    if(shadowGroups.length&&(rects.length!==1||rects[0].some((v,i)=>v!==[0,0,canvas.width,canvas.height][i])))throw Error("HOLD native shadow partial damage unqualified");
-   if(shadowGroups.length)validateMainScopes(commands.filter(c=>c.kind!=="avatar-depth"));
+   if(shadowGroups.length)validateMainScopes(commands.filter(c=>c.kind!=="avatar-depth"&&c.kind!=="native-owned-puppy-raster"));
    if(projectedGroups.length&&!projectedOwner)throw Error("HOLD projected authored target capability unavailable");
    if(typedGroups.length&&!typedOwner)throw Error("HOLD typed gesture capability unavailable");
    // Full backing only until exact local old/new damage authority is qualified.
@@ -322,14 +330,15 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    else validateScreenGestureBudget(projectedGroups,crtGroups,projection);
    if(commands.length>maxCommands)throw Error("Frame command capacity");
    if(targetOwner&&!targetOwner.prepare(targetGroups,{renderLocal:renderTargetLocal,restoreParent:restoreMain}))return false;
-   if(actorTransaction){try{if(!actorTransaction.prepare(targetGroups,crtGroups[0],typedGroups,projection))return false;}finally{restoreMain();}}
+   if(actorTransaction){try{if(!actorTransaction.prepare(targetGroups,crtGroups[0],typedGroups,projection,puppyGroups))return false;}finally{restoreMain();}}
    else if(screenOwner){try{if(!screenOwner.prepare(targetGroups,crtGroups[0],projection))return false;}finally{restoreMain();}}
    if(projectedOwner&&!projectedOwner.prepare(projectedGroups,projection,{restoreParent:restoreMain}))return false;
    if(shadowOwner&&!shadowOwner.prepare(shadowGroups,projection,{renderBody:(c,p,w,h)=>drawFlat([c],p,[[0,0,w,h]],w,h,false),restoreParent:restoreMain}))return false;
    calls+=shadowGroups.length; // actual horizontal filter draws; body draws already counted
-   const result=commands.some(c=>c.kind==="avatar-depth")?renderDepth(commands,projection,rects):{count:commands.length,runs:drawMainFlat(commands,projection,rects,true)};
+   const renderCommands=puppyOwner?commands.map(c=>c.kind==="native-owned-puppy-raster"?puppyOwner.sprite(c):c):commands;
+   const result=renderCommands.some(c=>c.kind==="avatar-depth")?renderDepth(renderCommands,projection,rects):{count:renderCommands.length,runs:drawMainFlat(renderCommands,projection,rects,true)};
    frames++;lastCommands=result.count;lastRuns=result.runs;lastStrips=rects.length;return true;
   },
-  snapshot:()=>({frames,uploads,uploadedPixels,allocatedPixels:closed?0:plan.pixels,pages:tex.length,calls,geometryBytes,lastCommands,lastRuns,lastStrips,closed,...(deferTextureUploads?{textureReady,transactionUploaded:supplied.size}:{}),...(maxMeshVertices?{meshCapacity:maxMeshVertices}: {}),...(depthProgram?{depth:depthProgram.snapshot()}: {}),...(targetOwner?{nativeTargets:targetOwner.snapshot()}: {}),...(screenOwner?{persistentScreens:screenOwner.snapshot()}: {}),...(typedOwner?{typedGestures:typedOwner.snapshot(),sharedActorTransaction:actorTransaction.snapshot()}: {}),...(projectedOwner?{projectedTargets:projectedOwner.snapshot()}: {}),...(shadowOwner?{nativeSpriteShadows:shadowOwner.snapshot()}: {}),...(analyticSingleSpriteClips?{analyticSingleSpriteClip:{enabled:!!analyticClipUniforms,draws:analyticClipDraws,reason:analyticClipReason??(!enableStencilScopes?"stencil capability unavailable":null)}}:{}),...(stencilProgram?.strokeBatchSnapshot?{strokeBatch:stencilProgram.strokeBatchSnapshot()}: {})}),parkTargets:()=>{targetOwner?.park();screenOwner?.park();projectedOwner?.park();typedOwner?.park();shadowOwner?.park();},dispose
+  snapshot:()=>({frames,uploads,uploadedPixels,allocatedPixels:closed?0:plan.pixels,pages:tex.length,calls,geometryBytes,lastCommands,lastRuns,lastStrips,closed,...(deferTextureUploads?{textureReady,transactionUploaded:supplied.size}:{}),...(maxMeshVertices?{meshCapacity:maxMeshVertices}: {}),...(depthProgram?{depth:depthProgram.snapshot()}: {}),...(targetOwner?{nativeTargets:targetOwner.snapshot()}: {}),...(screenOwner?{persistentScreens:screenOwner.snapshot()}: {}),...(typedOwner?{typedGestures:typedOwner.snapshot(),sharedActorTransaction:actorTransaction.snapshot()}: {}),...(puppyOwner?{heldPuppyRGBA:puppyOwner.snapshot()}:{}),...(projectedOwner?{projectedTargets:projectedOwner.snapshot()}: {}),...(shadowOwner?{nativeSpriteShadows:shadowOwner.snapshot()}: {}),...(analyticSingleSpriteClips?{analyticSingleSpriteClip:{enabled:!!analyticClipUniforms,draws:analyticClipDraws,reason:analyticClipReason??(!enableStencilScopes?"stencil capability unavailable":null)}}:{}),...(stencilProgram?.strokeBatchSnapshot?{strokeBatch:stencilProgram.strokeBatchSnapshot()}: {})}),parkTargets:()=>{targetOwner?.park();screenOwner?.park();projectedOwner?.park();typedOwner?.park();puppyOwner?.park();shadowOwner?.park();},dispose
  };
 }

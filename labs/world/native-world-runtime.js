@@ -252,7 +252,7 @@ export function createNativeWorldRuntime(options){
   const typed=typedLoungeGestures?roomInstances[pointerOwner]?.typedGestureProvider:null;if(typedLoungeGestures)require(typed?.owns&&typed.plan,"Missing typed original gesture provider");
   const token=++backendGeneration,factory=x=>{
   if(heldPuppyRuntime){const puppy=puppyRoom();require(isHeldPuppyRoom(puppy)&&typeof x.retainPuppySource==="function","Held verified puppy room/registry missing");puppy.bind(x.retainPuppySource(token));}
-  return backendFactory({...x,map,assets,onLost:()=>contextLost(token),...(media?{persistentScreenSource:media.screenSource}:{}),...(typed?{typedGestureProvider:typed}:{}),...(heldPuppyRuntime?{heldPuppySource:true}:{})});
+  return backendFactory({...x,map,assets,onLost:()=>contextLost(token),...(media?{persistentScreenSource:media.screenSource}:{}),...(typed?{typedGestureProvider:typed}:{}),...(heldPuppyRuntime?{heldPuppySource:true,puppyRasterProvider:puppyRoom().rasterPort}:{})});
  };
   const finish=value=>{gate();require(token===backendGeneration,"Native upload generation changed");backend=value;require(backend&&typeof backend.draw==="function","Native GPU draw absent");};
   if(typeof assets.uploadStreaming==="function")return assets.uploadStreaming(factory).then(finish);

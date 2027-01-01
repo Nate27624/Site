@@ -1,0 +1,26 @@
+name: Held puppy shared RGBA source writer
+on:
+  push:
+    branches: [audit/puppy-shared-rgba-source-writer]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact source-only fake-GL shared RGBA writer
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 29c9358f63d5e18c27a24ec70fb571dc7a44f3d6
+          git rev-parse HEAD HEAD^{tree}
+          for f in labs/world/{native-held-puppy-room,native-puppy-source,native-world-runtime,native-shared-actor-transaction,native-held-puppy-gpu-participant,gpu-packed-backend}.js tests/native-puppy-shared-rgba-writer.mjs; do node --check "$f"; done
+          for t in tests/native-puppy-shared-rgba-writer.mjs tests/native-puppy-held-runtime-room.mjs tests/native-puppy-atlas-reservation.mjs tests/native-puppy-source-contract.mjs tests/native-world-runtime.mjs tests/native-shared-player-room-source.mjs tests/native-typed-wii-transaction-runtime-source.mjs tests/native-analytic-single-sprite-clip-source.mjs; do node "$t"; done
