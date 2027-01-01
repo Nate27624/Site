@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -21,9 +21,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir _private-boot-source
-          test "$(git rev-parse HEAD^)" = fd999e1717c807627730e3f332c8766747314748
-          test "$(git rev-parse HEAD^^{tree})" = cd8985b0766cd18b6d49993980910ccf1db3a8e2
-          test "$(git diff --name-only HEAD^ HEAD | sort)" = "$(printf '%s\n' .github/workflows/native-static-projected-boot-source.yml labs/world/native-asset-registry.js labs/world/gpu-packed-backend.js labs/world/native-static-projected-boot.js labs/world/native-static-projected-boot-entry.js labs/world/native-static-projected-boot.html tests/native-static-projected-boot-source.mjs tests/native-ordered-stroke-batch-coherent-source.mjs | sort)"
+          test "$(git rev-parse HEAD^)" = 9d3c158411ef525bdd258f27def520a9429e28db
+          test "$(git rev-parse HEAD^^)" = fd999e1717c807627730e3f332c8766747314748
+          test "$(git rev-parse fd999e1717c807627730e3f332c8766747314748^{tree})" = cd8985b0766cd18b6d49993980910ccf1db3a8e2
+          test "$(git diff --name-only fd999e1717c807627730e3f332c8766747314748 HEAD | sort)" = "$(printf '%s\n' .github/workflows/native-static-projected-boot-source.yml labs/world/native-asset-registry.js labs/world/gpu-packed-backend.js labs/world/native-static-projected-boot.js labs/world/native-static-projected-boot-entry.js labs/world/native-static-projected-boot.html tests/native-static-projected-boot-source.mjs tests/native-ordered-stroke-batch-coherent-source.mjs | sort)"
           git rev-parse HEAD HEAD^{tree} | tee _private-boot-source/source.txt
           for f in labs/world/{native-asset-registry,gpu-packed-backend,native-static-projected-boot,native-static-projected-boot-entry}.js tests/{native-static-projected-boot-source,native-ordered-stroke-batch-coherent-source}.mjs; do node --check "$f"; done
           node tests/native-static-projected-boot-source.mjs | tee _private-boot-source/boot-source.txt

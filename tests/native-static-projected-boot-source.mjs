@@ -17,7 +17,9 @@ const map=JSON.parse(fs.readFileSync(rows.get("test/world.json").source));
 const assembly=extendNativeOriginalAmbientAssembly(extendNativePondAssembly(createMultiRegionAssembly(map,{includeUi:true,includeProjectedCat:true,includeProjectedMug:true,includeCombinedProjectedLounge:true,includeLibrary:true,includeDecorativeAmbient:true,includeOriginalAtlas:true,includeOrdinaryWorldPointer:true,includeStaticTreeLocator:true}),map),map);
 assert.equal(assembly.fixture.slotKeys.length,51);
 const fixture={id:assembly.fixture.id,inputKeys:assembly.fixture.inputKeys,effects:assembly.fixture.effects,hooks:assembly.fixture.hooks},bind=table=>Object.fromEntries(Object.entries(table).map(([k,b])=>[k,{...b,emit(){}}]));
-const request={fixture,effects:bind(assembly.effects),hooks:bind(assembly.hooks),capabilities:assembly.capabilities};
+// Exact 54 inputs with deliberately sprite-only GPU mock; the complete 51-slot
+// provider command stream is independently checked by coherent-source below.
+const request={fixture:{...fixture,id:"exact54-private-boot-source-mock",effects:[],hooks:[]},effects:{},hooks:{},capabilities:["sprite"]};
 const dimBySHA=new Map(manifest.files.filter(r=>r.dimensions).map(r=>[r.sha256,r.dimensions]));for(const [k,r]of Object.entries(glyphs))dimBySHA.set(r.sha256,r.size);
 const sizes=Object.fromEntries(assembly.fixture.inputKeys.filter(k=>NATIVE_ASSET_ALIASES[k].kind==="texture").map(k=>[k,NATIVE_ASSET_ALIASES[k].supplemental?glyphs[k].size:rows.get(NATIVE_ASSET_ALIASES[k].path).dimensions]));
 const atlas=planDenseImmutableTexturePages(sizes,{includeBlossom:true,maxPixels:20000000,maxPages:2});
@@ -80,7 +82,7 @@ async function run(mode,opts={}){
   if(opts.foreignMap){assert.equal(h.alloc.length,0);assert.equal(h.writes.length,0);}
   else{const p=backend.privateBootProjection;assert.equal(p.attemptedWrites,opts.throwWrite||57);assert.equal(p.acceptedWrites,0);assert.equal(p.logicalSources,0);assert(!p.complete&&p.disposed);}
  }else{
-  assert(!error);assert(backend.ok);assert.equal(h.alloc.length,2);assert.deepEqual(h.alloc.map(p=>[p.w,p.h]),[[3695,3340],[1910,2846]]);
+  assert(!error,error);assert(backend.ok,backend.reason);assert.equal(h.alloc.length,2);assert.deepEqual(h.alloc.map(p=>[p.w,p.h]),[[3695,3340],[1910,2846]]);
   assert.equal(h.writes.length,mode==="projected"?57:54);assert.equal(backend.snapshot().uploads,54);
   const preserved=[...h.writes.filter(w=>sourceObjects.has(w.image))];assert.equal(preserved.length,mode==="projected"?45:54);
   if(mode==="projected"){
