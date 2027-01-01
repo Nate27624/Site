@@ -1,0 +1,64 @@
+name: Exact public G5 trusted cat paint-error reproduction with real host throttle
+on:
+  push:
+    branches: [audit/g5-cat-paint-crash-repro-jan1]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 150b7f1cb3d68cb29a4930c6e39d352bfb4b5d34
+          git worktree add --detach "$RUNNER_TEMP/g5-source" 7fa43a2ebb6924b3ff357df92d234a3cacb09049
+          cd "$RUNNER_TEMP/g5-source"
+          npm ci --ignore-scripts
+          cd "$GITHUB_WORKSPACE"
+          python -m py_compile tools/stage_g5_cat_paint_crash.py tools/world_g5_cat_paint_crash.py
+          python -u tools/stage_g5_cat_paint_crash.py --repo "$RUNNER_TEMP/g5-source" --out _g5-p0-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-g5-private-cat-crash-stage
+          path: _g5-p0-stage/
+          if-no-files-found: error
+  actual:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-g5-private-cat-crash-stage
+          path: _g5-p0-stage/
+      - name: Exact public G5 actual trusted sofa/cat inputs and real CPU throttle
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_g5_cat_paint_crash.py --stage _g5-p0-stage --out _g5-p0-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-g5-cat-paint-crash
+          path: _g5-p0-evidence/
+          if-no-files-found: warn
