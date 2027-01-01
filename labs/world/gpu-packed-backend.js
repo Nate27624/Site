@@ -13,6 +13,7 @@ import {validateScopedCommands,drawScopedCommands} from "./gpu-scoped-command-pa
 import {createNativeMonitorRaster} from "./native-monitor-raster.js";
 import {createPersistentScreenBatch,planPersistentCRT} from "./native-persistent-screen-batch.js";
 import {createTypedGestureGpuOwner} from "./native-typed-gesture-gpu-owner.js";
+import {isOwnedTypedGesturePort} from "./native-typed-lounge-gesture.js";
 import {createSharedActorTransaction} from "./native-shared-actor-transaction.js";
 import {planProjectedTarget,PROJECTED_TARGET_LIMITS} from "./native-projected-actor-owner.js";
 import {createNativeTargetOwner} from "./gpu-native-target-owner.js";
@@ -79,7 +80,7 @@ export function orderedMixedRuns(commands,plan,meshSpans){
 }
 const attributes=[["iWorldX",4,0],["iWorldY",2,4],["iUv",4,6],["iClamp",4,10],["iLocal",4,14],["iMeta",4,18],["iRamp",2,22],["iShadow",4,24],["iParentX",4,28],["iParentY",2,32]];
 export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null,deferTextureUploads=false,projectedTargets=null,projectedTargetLimits=undefined,projectedOwnerFactory=createProjectedActorOwner,enableNativeSpriteShadows=false,denseImmutableAtlas=false,denseImmutableBlossom=false,boundedLibraryStencilMarks=false,denseImmutableMonitor=false,monitorRaster=false,retainTexture=null,persistentScreenSource=null,typedGestureProvider=null}={}){
- if(typedGestureProvider&&(!persistentScreenSource||projectedTargets||projectedTargetLimits!==undefined))return {ok:false,reason:"HOLD typed lounge transaction requires persistent screens and no legacy catalog"};
+ if(typedGestureProvider&&(!isOwnedTypedGesturePort(typedGestureProvider)||!persistentScreenSource||projectedTargets||projectedTargetLimits!==undefined))return {ok:false,reason:"HOLD typed lounge transaction requires persistent screens and no legacy catalog"};
  const candidate=preflight(canvas,hidden);if(!candidate.ok)return candidate;
  const gl=candidate.gl,tex=[];
  let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,depthProgram=null,stencilProgram=null,targetOwner=null,screenOwner=null,projectedOwner=null,typedOwner=null,actorTransaction=null,shadowOwner=null,closed=false,listening=false,plan=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;

@@ -8,6 +8,9 @@ import {visibleOriginalWiiProps,originalWiiPropState,originalWiiPropsBounds,orig
 import {planProjectedTarget,PROJECTED_TARGET_LIMITS} from "./native-projected-actor-owner.js";
 import {planPersistentCRT} from "./native-persistent-screen-batch.js";
 export const TYPED_GESTURE_CAP="native-owned-typed-lounge-gesture-source";
+// Only the shared source module can brand the finite read-only backend port.
+const ownedPorts=new WeakSet();
+export const isOwnedTypedGesturePort=port=>ownedPorts.has(port)&&!port.snapshot().closed;
 const F=Object.freeze,need=(v,m)=>{if(!v)throw Error("HOLD typed lounge gesture: "+m);};
 const cat=createProjectedCatSpecs(),mug=createProjectedMugSpecs(),wii=F({bounds:originalWiiPropsBounds,signature:originalWiiPropsSignature,paint:paintOriginalProjectedWiiProps,maxWorldWidth:40,maxWorldHeight:40,apron:2});
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -97,5 +100,5 @@ export function createTypedLoungeGestureOwner({map,textureSizes,capabilities}){
  }
  function dispose(){closed=true;admitted.clear();}
  const port=F({owns,resolve,paintAdmitted,plan,snapshot:()=>F({revision:admittedRevision,lanes:admitted.size,closed,qualified:false})});
- return F({paint,wiiProps,seal,port,dispose});
+ ownedPorts.add(port);return F({paint,wiiProps,seal,port,dispose});
 }

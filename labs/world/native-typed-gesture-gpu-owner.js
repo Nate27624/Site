@@ -2,11 +2,12 @@
 // catalog. Only the shared player owner's sealed finite source port may plan or
 // paint. Caller supplies the single shared screen/gesture GL transaction guard.
 import {PROJECTED_TARGET_LIMITS,PROJECTED_ACTOR_SHADERS,prepareProjectedCanvas} from "./native-projected-actor-owner.js";
+import {isOwnedTypedGesturePort} from "./native-typed-lounge-gesture.js";
 const F=Object.freeze,lim=PROJECTED_TARGET_LIMITS;
 const need=(v,m)=>{if(!v)throw Error("HOLD typed gesture GPU: "+m);};
 const same=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>Object.is(v,b[i]));
 export function createTypedGestureGpuOwner(gl,provider,{hidden=()=>false,makeCanvas=()=>new OffscreenCanvas(1,1),makeProgram,now=()=>performance.now()}={}){
- need(provider?.owns&&provider.plan&&provider.paintAdmitted&&typeof makeProgram==="function","missing sealed source port");
+ need(isOwnedTypedGesturePort(provider)&&typeof makeProgram==="function","missing branded sealed source port");
  const deviceMax=gl.getParameter(gl.MAX_TEXTURE_SIZE);need(Number.isSafeInteger(deviceMax)&&deviceMax>0,"device texture limit");
  const targets=new Map();let pending=null,staged=null,closed=false,program=null,vao=null,u=null;
  let residentPixels=0,allocations=0,releases=0,frames=0,paints=0,uploads=0,uploadedPixels=0,reuses=0,draws=0,attempts=0,failures=0,lastFailure=null,history=[],paintMs=0,uploadCallMs=0,lastPaintMs=0,lastUploadMs=0,lastWriteMs=0,lastDirtyPixels=0,maxWriteMs=0;
