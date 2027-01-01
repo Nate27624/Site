@@ -1,0 +1,37 @@
+name: Private packed state setup source
+on:
+  push:
+    branches: [performance/native-packed-state-setup-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -euo pipefail
+          for case in action lifecycle; do
+            for mode in off count cache; do
+              if [ "$case" = action ]; then export NATIVE_MOUNTED_PROFILE_CASE=1; else unset NATIVE_MOUNTED_PROFILE_CASE; fi
+              NATIVE_SETUP_MODE="$mode" node tests/native-mounted-responsive-runtime-source.mjs | tee "/tmp/setup-$case-$mode.log"
+              grep '^SETUP_PARITY ' "/tmp/setup-$case-$mode.log" > "/tmp/setup-$case-$mode.parity"
+            done
+            diff -u "/tmp/setup-$case-off.parity" "/tmp/setup-$case-count.parity"
+            diff -u "/tmp/setup-$case-off.parity" "/tmp/setup-$case-cache.parity"
+          done
+          unset NATIVE_MOUNTED_PROFILE_CASE
+          for mode in 0 1; do
+            NATIVE_MOUNTED_PROFILE_CASE=1 NATIVE_MOUNTED_PROFILE="$mode" node tests/native-mounted-responsive-runtime-source.mjs | tee "/tmp/profile-$mode.log"
+            grep '^PROFILE_PARITY ' "/tmp/profile-$mode.log" > "/tmp/profile-$mode.parity"
+          done
+          diff -u /tmp/profile-0.parity /tmp/profile-1.parity
+          for t in tests/native-event-profiler-source.mjs tests/native-mounted-responsive-runtime-source.mjs tests/native-private-responsive-runtime-source.mjs tests/native-world-runtime.mjs tests/native-private-responsive-atlas-source.mjs tests/native-static-projected-boot-source.mjs tests/native-static-projected-transaction-source.mjs tests/native-combined53-responsive-source.mjs tests/native-persistent-screen-runtime-source.mjs tests/native-typed-wii-transaction-runtime-source.mjs tests/native-analytic-single-sprite-clip-source.mjs tests/native-mounted-host-source.mjs tests/native-ui-owner-split-source.mjs tests/daily-dive-view-suspension-source.mjs tests/mailbox-view-suspension-source.mjs; do node "$t"; done
+          for fault in loss geometry after-floor; do NATIVE_HOST_GUARD_FAULT="$fault" NATIVE_MOUNTED_PROFILE=1 node tests/native-mounted-responsive-runtime-source.mjs; done
+          NATIVE_MOUNTED_PROFILE=1 node tests/native-mounted-responsive-runtime-source.mjs
