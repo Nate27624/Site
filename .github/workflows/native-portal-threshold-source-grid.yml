@@ -1,0 +1,30 @@
+name: Private historical portal threshold source grid
+on:
+  push:
+    branches: [performance/native-portal-threshold-source-grid-jan1]
+permissions:
+  contents: read
+jobs:
+  source-grid:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Bounded exact source grid and actual canonical static sampler
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_portal_threshold_source_grid.py _grid-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-portal-threshold-source-grid-evidence
+          path: _grid-evidence/
+          if-no-files-found: warn

@@ -1,0 +1,337 @@
+{
+  "source": "465a3e0416a4e32a55339a77a1b290f27d6ffcc1",
+  "nativeBuild": {
+    "revision": "66848c480d9c",
+    "main": "src/app/main.66848c480d9c.js",
+    "style": "src/styles/site.66848c480d9c.css",
+    "main_sha256": "0401ca1f30390f5bb2726618bea477d0721f99324eb4b4c9ee97f50a15864c4d",
+    "style_sha256": "b61b47d066da850aec4980037f155f28c3331781a24f90beed7647223b529969"
+  },
+  "frozenSource": "e236d8910f7add1a567873c7519e1761fbb806e1",
+  "frozenStage": "1cb4314be7f091ad658960cc588767c8eee1dae012fd5746e4f351ef96a7f7f4",
+  "frozenAssetSet": "31f50df742156a5fee6abba0dd72c001b62efa1cfdda3bcc34bb59b8025453e3",
+  "targets": {
+    "threshold": {
+      "target": "threshold",
+      "source": {
+        "id": "layered-portal-return",
+        "z": 420,
+        "order": 87,
+        "originalBand": "house",
+        "capture": "house-3"
+      },
+      "native": {
+        "canvas": [
+          184,
+          225
+        ],
+        "box": [
+          365,
+          151,
+          184,
+          225
+        ],
+        "z": "420",
+        "door": {
+          "id": "",
+          "tag": "IMG",
+          "dataset": {
+            "kitchenPart": "portal-vortex"
+          },
+          "canvas": [
+            70,
+            132
+          ],
+          "box": [
+            419.828125,
+            199.796875,
+            70.3125,
+            131.84375
+          ],
+          "z": "26",
+          "visibility": "visible",
+          "hidden": false
+        },
+        "opening": {
+          "id": "",
+          "tag": "CANVAS",
+          "dataset": {
+            "motion": "portal-vortex"
+          },
+          "canvas": [
+            185,
+            300
+          ],
+          "box": [
+            396.578125,
+            172.5,
+            107.5,
+            174.234375
+          ],
+          "z": "26",
+          "visibility": "visible",
+          "hidden": false
+        },
+        "stone": {
+          "id": "",
+          "tag": "CANVAS",
+          "dataset": {
+            "kitchenPart": "gateway-stonework"
+          },
+          "canvas": [
+            628,
+            433
+          ],
+          "box": [
+            40.234375,
+            98.25,
+            467.21875,
+            309.15625
+          ],
+          "z": "auto",
+          "visibility": "visible",
+          "hidden": false
+        },
+        "pin": {
+          "h": 33.61344623565674,
+          "w": 10.080645382404327,
+          "x": 491.19893642663953,
+          "y": 252.44818872213364
+        },
+        "clickBounds": [
+          398.1762325538595,
+          254.49510013125837,
+          14.999574951465675,
+          47.99910848864782
+        ]
+      },
+      "box": [
+        365,
+        151,
+        184,
+        225
+      ],
+      "sourceWindows": [
+        [
+          0,
+          2,
+          116,
+          141
+        ],
+        [
+          36,
+          143,
+          184,
+          225
+        ]
+      ],
+      "nativeTargetAlpha": [
+        590,
+        316,
+        860,
+        607
+      ],
+      "plate": "house-3",
+      "originalPlateSha256": "86e9c2f7e845f7bc9c631dcdca47fa2d7f78b7e475ce9dedd2b28f8f681033b7",
+      "windows": [
+        {
+          "sourceROI": [
+            589,
+            309,
+            764,
+            518
+          ],
+          "extendedROI": [
+            583,
+            303,
+            770,
+            524
+          ],
+          "oldVsNativeWithTargetPeak": 0,
+          "rawOldVsNativeWithTargetPeak": 255,
+          "alphaPeak": 0,
+          "rawGuardPeakRGBA": 255,
+          "mismatchCount": 1379,
+          "mismatchBBox": [
+            8,
+            13,
+            174,
+            221
+          ],
+          "guardPeakRGBA": 0,
+          "cleanSplitPeakRGBA": 0,
+          "fullSplitPainterPeakRGBA": 0,
+          "memberCoverage": {
+            "83-layered-star-beam": {
+              "nonzero": 0,
+              "mismatchOverlap": 0,
+              "mismatchBounds": null
+            },
+            "84-layered-star-projector": {
+              "nonzero": 0,
+              "mismatchOverlap": 0,
+              "mismatchBounds": null
+            },
+            "85-layered-star-projector-glass": {
+              "nonzero": 0,
+              "mismatchOverlap": 0,
+              "mismatchBounds": null
+            },
+            "86-layered-pond-lamp": {
+              "nonzero": 0,
+              "mismatchOverlap": 0,
+              "mismatchBounds": null
+            },
+            "87-layered-portal-return": {
+              "nonzero": 7823,
+              "mismatchOverlap": 0,
+              "mismatchBounds": null
+            },
+            "88-offline-library-static-base": {
+              "nonzero": 0,
+              "mismatchOverlap": 0,
+              "mismatchBounds": null
+            },
+            "89-layered-library-arch": {
+              "nonzero": 0,
+              "mismatchOverlap": 0,
+              "mismatchBounds": null
+            },
+            "90-layered-library-recess": {
+              "nonzero": 0,
+              "mismatchOverlap": 0,
+              "mismatchBounds": null
+            },
+            "91-layered-library-ivy": {
+              "nonzero": 0,
+              "mismatchOverlap": 0,
+              "mismatchBounds": null
+            },
+            "92-layered-library-vine": {
+              "nonzero": 0,
+              "mismatchOverlap": 0,
+              "mismatchBounds": null
+            }
+          },
+          "laterNonzero": 0
+        },
+        {
+          "sourceROI": [
+            643,
+            520,
+            866,
+            644
+          ],
+          "extendedROI": [
+            637,
+            514,
+            872,
+            650
+          ],
+          "oldVsNativeWithTargetPeak": 0,
+          "rawOldVsNativeWithTargetPeak": 255,
+          "alphaPeak": 0,
+          "rawGuardPeakRGBA": 255,
+          "mismatchCount": 6680,
+          "mismatchBBox": [
+            1,
+            0,
+            235,
+            107
+          ],
+          "guardPeakRGBA": 0,
+          "cleanSplitPeakRGBA": 0,
+          "fullSplitPainterPeakRGBA": 0,
+          "memberCoverage": {
+            "83-layered-star-beam": {
+              "nonzero": 0,
+              "mismatchOverlap": 0,
+              "mismatchBounds": null
+            },
+            "84-layered-star-projector": {
+              "nonzero": 0,
+              "mismatchOverlap": 0,
+              "mismatchBounds": null
+            },
+            "85-layered-star-projector-glass": {
+              "nonzero": 0,
+              "mismatchOverlap": 0,
+              "mismatchBounds": null
+            },
+            "86-layered-pond-lamp": {
+              "nonzero": 0,
+              "mismatchOverlap": 0,
+              "mismatchBounds": null
+            },
+            "87-layered-portal-return": {
+              "nonzero": 9372,
+              "mismatchOverlap": 0,
+              "mismatchBounds": null
+            },
+            "88-offline-library-static-base": {
+              "nonzero": 650,
+              "mismatchOverlap": 0,
+              "mismatchBounds": null
+            },
+            "89-layered-library-arch": {
+              "nonzero": 0,
+              "mismatchOverlap": 0,
+              "mismatchBounds": null
+            },
+            "90-layered-library-recess": {
+              "nonzero": 0,
+              "mismatchOverlap": 0,
+              "mismatchBounds": null
+            },
+            "91-layered-library-ivy": {
+              "nonzero": 0,
+              "mismatchOverlap": 0,
+              "mismatchBounds": null
+            },
+            "92-layered-library-vine": {
+              "nonzero": 0,
+              "mismatchOverlap": 0,
+              "mismatchBounds": null
+            }
+          },
+          "laterNonzero": 335,
+          "foreground": {
+            "name": "threshold-original-foreground-1",
+            "layer": [
+              "threshold-original-foreground-1",
+              643,
+              520,
+              866,
+              644
+            ],
+            "sha256": "08029f68eae03fab9a43144b02ce0932525dc4b2a892df9d5ed5649e78d72503"
+          }
+        }
+      ],
+      "nativePulse": {
+        "sourceSize": [
+          184,
+          225
+        ],
+        "frames": 96,
+        "changed": 90,
+        "maxDelta": 255,
+        "escaped": 0,
+        "escapedRest": 0,
+        "returnFrames": 6,
+        "peakSum": 467839,
+        "firstChange": 36.399999999965075,
+        "lastChange": 2371.899999999965,
+        "nearPeak": 6,
+        "nearPeakMaxDelta": 255,
+        "supportCount": 7700
+      },
+      "outsidePeakRGBA": 0,
+      "nativeRemovalOutsidePeakRGBA": 0,
+      "errors": [],
+      "newPlateSha256": "e9b11e655f0562c4eb824c5854563a7a138e2462277b47ab3128cc68bf4d6131",
+      "guardPeakRGBA": 0
+    }
+  },
+  "pass": true
+}

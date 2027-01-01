@@ -1,0 +1,43 @@
+<!doctype html><meta charset="utf-8"><title>Private original portal threshold source grid proof</title>
+<style>html,body{margin:0;background:transparent;overflow:hidden}#target{position:absolute;left:393px;top:204px;width:184px;height:225px}</style>
+<canvas id="target" width="184" height="225"></canvas>
+<script type="module">
+import {drawNativePortalThreshold} from "../labs/world/native-portal-threshold-source.js";
+import {createViewportPlateCache} from "../labs/world/viewport-plate-cache.js";
+import {measurePrivateBootView} from "../labs/world/native-static-projected-boot.js";
+const need=(a,m)=>{if(!a)throw Error(m)},ROOT="../labs/world/art/";
+const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
+async function verified(path,seal){const r=await fetch(ROOT+path,{cache:"no-store",redirect:"error"});need(r.ok,"Missing "+path);const b=await r.arrayBuffer();need(await sha(b)===seal,"Seal "+path);return b;}
+async function image(path,seal,w,h){const b=await verified(path,seal),im=await createImageBitmap(new Blob([b],{type:"image/webp"}),{premultiplyAlpha:"premultiply",colorSpaceConversion:"default"});need(im.width===w&&im.height===h,"Size "+path);return im;}
+const c=(w,h)=>{const q=document.createElement("canvas");q.width=w;q.height=h;return q;},png=q=>q.toDataURL("image/png").split(",")[1];
+const SRC=[331.5,101,276,337.5],FORE=[385,315,223,124],BOX=[258/1.5-28,205/1.5-53,956/1.5,650/1.5];
+async function run(){
+ const old=await image("frozen-c75/house-3.webp","86e9c2f7e845f7bc9c631dcdca47fa2d7f78b7e475ce9dedd2b28f8f681033b7",956,650);
+ const clean=await image("optional-portal-threshold/house-3.webp","e9b11e655f0562c4eb824c5854563a7a138e2462277b47ab3128cc68bf4d6131",956,650);
+ const fore=await image("optional-portal-threshold/threshold-original-foreground-1.webp","08029f68eae03fab9a43144b02ce0932525dc4b2a892df9d5ed5649e78d72503",223,124);
+ const map=JSON.parse(new TextDecoder().decode(await verified("frozen-c75/world.json","2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0")));
+ need(JSON.stringify(map.layers.find(r=>r[0]==="house-3"))==='["house-3",258,205,1214,855]',"Original capture registration");
+ const target=document.querySelector("#target");drawNativePortalThreshold(target.getContext("2d"),100);
+ const raw=c(956,650);raw.getContext("2d").drawImage(old,0,0);
+ const only=c(956,650);only.getContext("2d").drawImage(target,...SRC);
+ function composite(age){
+  const src=c(184,225);drawNativePortalThreshold(src.getContext("2d"),age);
+  const dst=c(956,650),g=dst.getContext("2d");g.drawImage(clean,0,0);g.drawImage(src,...SRC);g.drawImage(fore,...FORE);return dst;
+ }
+ const rest=composite(100),active=composite(1.2);
+ // Exact existing production projected plate cache, no GPU renderer or scene.
+ // The source-grid experiment must preserve input raster before considering
+ // further native integration. Actual cache integer copy semantics unchanged.
+ const v=measurePrivateBootView({w:960,h:640,dpr:1,visual:[960,640,1,0,0]}).view;
+ need(v.width===960&&v.height===640&&v.projection.every(Number.isFinite),"Exact actual selected viewport");
+ function projected(im){
+  const cache=createViewportPlateCache({enabled:true,maxPixels:650000}),out=c(v.width,v.height),g=out.getContext("2d");
+  const r=cache.draw(g,im,BOX,v.projection,[v.width,v.height],null,map.alphaSupport["house-3"]);
+  need(r&&cache.snapshot().count===1,"Actual static viewport sampling path");const result={raw:png(out),cost:r,cache:cache.snapshot()};cache.reset();return result;
+ }
+ const p0=projected(old),p1=projected(rest),p2=projected(active);
+ window.__GRID_RESULT={old:png(raw),source:png(only),rest:png(rest),active:png(active),projectedOld:p0,projectedRest:p1,projectedActive:p2,view:v,cssRect:[...["left","top","width","height"].map(k=>target.getBoundingClientRect()[k])],dpr:devicePixelRatio,sourceGrid:SRC,foregroundGrid:FORE};
+ old.close();clean.close();fore.close();window.__GRID_READY=true;
+}
+run().catch(e=>{window.__GRID_ERROR=String(e);});
+</script>
