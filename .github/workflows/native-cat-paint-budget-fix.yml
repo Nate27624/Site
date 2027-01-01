@@ -1,4 +1,4 @@
-name: Fixed typed gesture time telemetry and actual native G6 cat recovery
+name: Fixed typed gesture time telemetry and actual native G6 cat throttle
 on:
   push:
     branches: [fix/native-cat-paint-budget-jan1]
@@ -16,7 +16,7 @@ jobs:
           dpkg-query -W libwebp7 python3
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 8
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -25,7 +25,8 @@ jobs:
         run: |
           set -euo pipefail
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          test "$(git rev-parse HEAD^)" = 61ab355f7895dad22ea1b30275e534fcd7d26e51
+          test "$(git merge-base HEAD 61ab355f7895dad22ea1b30275e534fcd7d26e51)" = 61ab355f7895dad22ea1b30275e534fcd7d26e51
+          test "$(git rev-parse HEAD:labs/world/native-typed-gesture-gpu-owner.js)" = dc1ed04acd6f5197909287f4b27411bf32ec089c
           node --check labs/world/native-typed-gesture-gpu-owner.js
           python3 -m py_compile tools/stage_g6_cat_paint_fixed.py tools/world_g6_cat_paint_fixed.py
           node tests/native-shared-actor-transaction-fault-source.mjs
@@ -53,7 +54,7 @@ jobs:
         with:
           name: fixed-g6-private-cat-paint-stage
           path: _g6-p0-stage/
-      - name: Actual fixed G6 trusted sofa/cat, real throttle, profile and loss/recovery
+      - name: Actual fixed G6 trusted sofa/cat, real throttle and profile
         shell: bash
         run: |
           set -euo pipefail
