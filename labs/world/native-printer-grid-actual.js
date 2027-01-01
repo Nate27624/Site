@@ -17,7 +17,7 @@ function canvas(w,h){const c=new OffscreenCanvas(w,h),g=c.getContext("2d",{alpha
 function rgba(g,w,h){return new Uint8Array(g.getImageData(0,0,w,h).data);}
 function crop(b,W,[x,y,w,h]){const p=new Uint8Array(w*h*4);for(let j=0;j<h;j++)p.set(b.subarray(((y+j)*W+x)*4,((y+j)*W+x+w)*4),j*w*4);return p;}
 function place(out,W,p,[l,t,w,h]){for(let j=0;j<h;j++)out.set(p.subarray(j*w*4,(j+1)*w*4),((t+j)*W+l)*4);}
-function diff(a,b){let n=0,max=0,s=0;const hist=[];for(let i=0;i<a.length;i+=4){let d=0;for(let j=0;j<4;j++)d=Math.max(d,Math.abs(a[i+j]-b[i+j]));if(d)n++;max=Math.max(max,d);s+=d;hist.push(d);}return {changed:n,max,mean:s/hist.length,p95:hist.sort((x,y)=>x-y)[Math.ceil(hist.length*.95)-1],gt24:hist.filter(x=>x>24).length};}
+function diff(a,b){let n=0,max=0,rgb=0,alpha=0,s=0;const hist=[];for(let i=0;i<a.length;i+=4){const color=Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2])),a0=Math.abs(a[i+3]-b[i+3]),d=Math.max(color,a0);rgb=Math.max(rgb,color);alpha=Math.max(alpha,a0);if(d)n++;max=Math.max(max,d);s+=d;hist.push(d);}return {changed:n,max,rgb,alpha,mean:s/hist.length,p95:hist.sort((x,y)=>x-y)[Math.ceil(hist.length*.95)-1],gt24:hist.filter(x=>x>24).length};}
 const attrs=[["iWorldX",4,0],["iWorldY",2,4],["iUv",4,6],["iClamp",4,10],["iLocal",4,14],["iMeta",4,18],["iRamp",2,22],["iShadow",4,24],["iParentX",4,28],["iParentY",2,32]];
 const quad=([x,y,w,h])=>[x,y,x+w,y,x,y+h,x+w,y+h];
 async function run(index){
@@ -66,8 +66,8 @@ async function run(index){
   // rectangle to avoid diluting the metric with irrelevant screen pixels.
   const x=Math.floor(grid[0]*p[0]+p[2]),y=Math.floor(grid[1]*p[1]+p[3]),rw=Math.ceil(grid[2]*p[0])+2,rh=Math.ceil(grid[3]*p[1])+2,cut=[x,y,rw,rh],a=crop(expected,view.width,cut),b=crop(actual,view.width,cut);
   let outside=0;for(let i=0;i<actual.length;i+=4){const z=i/4,xx=z%view.width,yy=Math.floor(z/view.width);if(xx<x||xx>=x+rw||yy<y||yy>=y+rh)outside=Math.max(outside,Math.abs(actual[i]-seeded[i]),Math.abs(actual[i+1]-seeded[i+1]),Math.abs(actual[i+2]-seeded[i+2]),Math.abs(actual[i+3]-seeded[i+3]));}
-  const d=diff(a,b),passes=outside===0&&d.mean<=4&&d.p95<=20&&d.gt24<=Math.ceil(rw*rh*.05)&&d.max<=80;
-  projectionRecords.push({phase,label,view:[view.width,view.height],projection:p,cut,diff:d,outside,passed:passes});
+  const d=diff(a,b),strict=outside===0&&d.rgb<=1&&d.alpha===0,descriptive=outside===0&&d.mean<=4&&d.p95<=20&&d.gt24<=Math.ceil(rw*rh*.05)&&d.max<=80;
+  projectionRecords.push({phase,label,view:[view.width,view.height],projection:p,cut,diff:d,outside,passed:strict,descriptive});
  }
  reference.width=83;reference.height=107;
  }
