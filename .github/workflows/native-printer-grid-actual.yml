@@ -1,0 +1,68 @@
+name: Original printer fixed-density source grid and actual projection
+on:
+  push:
+    branches: [performance/native-printer-fixed-grid-jan1]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 12
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact source and fixed-grid aggregate budget proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node --check labs/world/native-printer-grid-source.js
+          node --check labs/world/native-printer-grid-actual.js
+          python3 -c "import ast,pathlib;ast.parse(pathlib.Path('tools/world_native_printer_grid_actual.py').read_text())"
+          node tests/native-printer-grid-budget-source.mjs
+          npm ci --ignore-scripts
+          mkdir _printer-grid-stage
+          python3 -u tools/world_native_printer_grid_actual.py stage _printer-grid-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-printer-grid-stage
+          path: _printer-grid-stage/
+          if-no-files-found: error
+  actual:
+    needs: stage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-printer-grid-stage
+          path: _printer-grid-stage/
+      - name: Actual original source grid, real packed GPU sampling, all models
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_printer_grid_actual.py actual _printer-grid-stage _printer-grid-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-printer-grid-actual-evidence
+          path: _printer-grid-evidence/
+          if-no-files-found: warn
