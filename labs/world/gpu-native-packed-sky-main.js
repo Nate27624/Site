@@ -76,7 +76,9 @@ export function createNativePackedSkyMainOwner(gl,texture,atlas,{hidden}){
   try{
    for(const [k] of flags)gl.disable(k);gl.colorMask(true,true,true,true);gl.viewport(0,0,canvas.width,canvas.height);gl.bindTexture(gl.TEXTURE_2D,texture);gl.useProgram(p);gl.bindVertexArray(vao);
    gl.uniform1i(uniforms.uAtlas,0);gl.uniform4f(uniforms.uQuad,q[0]*sx+dx,q[1]*sy+dy,(q[2]-q[0])*sx,(q[5]-q[1])*sy);gl.uniform2f(uniforms.uViewport,canvas.width,canvas.height);gl.uniform4fv(uniforms.uLumaClamp,plan.inwardF32SamplerBounds.luma);gl.uniform4fv(uniforms.uChromaClamp,plan.inwardF32SamplerBounds.chroma);gl.uniform1i(uniforms.uEdge,0);
-   gl.drawArrays(gl.TRIANGLES,0,3);need(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,"sky draw guard");
+   gl.drawArrays(gl.TRIANGLES,0,3);
+   // Restoration is unconditional. WebGL error flags persist until queried;
+   // one guard after the finally covers both draw and restoration before acceptance.
   }finally{
    gl.useProgram(priorProgram);gl.bindVertexArray(priorVao);gl.viewport(...viewport);gl.colorMask(...mask);for(const [k,on] of flags)on?gl.enable(k):gl.disable(k);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,binding);gl.activeTexture(active);
   }
