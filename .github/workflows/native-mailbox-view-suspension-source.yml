@@ -1,0 +1,34 @@
+name: Optional original mailbox view suspension source only
+on:
+  push:
+    branches: [performance/native-mailbox-view-suspension-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Original mailbox source behavior and optional lock contracts
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _mailbox-view
+          test "$(git rev-parse HEAD^)" = 0ed4ba5e89a190611e6cc8eb185fa70145d25187
+          test "$(git rev-parse HEAD^^{tree})" = 4ad76edc5f3ee17aa7f9d1ea135f7347d53caf3a
+          git rev-parse HEAD HEAD^{tree} | tee _mailbox-view/source.txt
+          node --check src/ui/mailbox.js
+          node --check src/ui/mailbox-view-suspension.js
+          for t in tests/mailbox-drafts.mjs tests/native-ui-mailbox-room.mjs tests/mailbox-view-suspension-source.mjs; do node "$t" | tee "_mailbox-view/$(basename "$t").txt"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-mailbox-view-suspension-source
+          path: _mailbox-view/

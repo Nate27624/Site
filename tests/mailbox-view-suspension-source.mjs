@@ -1,0 +1,102 @@
+// Original mailbox source with a deterministic mock DOM/storage. This
+// deliberately cannot qualify native modal inert, browser focus or IME.
+import assert from "node:assert/strict";
+import {initializeMailbox} from "../src/ui/mailbox.js";
+import {createMailboxDraftStore,draftPrefix} from "../src/ui/mailbox-drafts.js";
+class Node {
+ constructor(name,parent=null){this.name=name;this.parent=parent;this.children=[];this.handlers=new Map();this.attributes=new Map();this.inert=false;this.style={};this.value="";this.hidden=false;this.disabled=false;this.isConnected=true;this.scrollLeft=0;this.scrollTop=0;this.selectionStart=0;this.selectionEnd=0;this.selectionDirection="none";this.focusCalls=0;this.open=false;}
+ append(child){child.parent=this;this.children.push(child);}
+ replaceChildren(){for(const n of this.children)n.isConnected=false;this.children=[];}
+ remove(){this.isConnected=false;this.parent?.children.splice(this.parent.children.indexOf(this),1);}
+ setAttribute(k,v){this.attributes.set(k,v);}
+ getAttribute(k){return this.attributes.get(k)??null;}
+ querySelector(k){return this.parts?.get(k);}
+ set innerHTML(v){this.markup=v;this.parts=new Map([["b",new Node("b",this)],["small",new Node("small",this)]]);}
+ addEventListener(t,f,o){let arr=this.handlers.get(t);if(!arr)this.handlers.set(t,arr=[]);arr.push({f,c:o===true||o?.capture===true});}
+ removeEventListener(t,f,o){const arr=this.handlers.get(t)??[];const c=o===true||o?.capture===true;this.handlers.set(t,arr.filter(x=>x.f!==f||x.c!==c));}
+ closest(){return ["button","input","textarea","a"].includes(this.name)?this:this.parent?.closest()??null;}
+ contains(n){for(let x=n;x;x=x.parent)if(x===this)return true;return false;}
+ focus(){this.focusCalls++;for(let n=this;n;n=n.parent)if(n.name==="shadow"){n.activeElement=this;return;}}
+ setSelectionRange(a,b,d){this.selectionStart=a;this.selectionEnd=b;this.selectionDirection=d;}
+ showModal(){assert(!this.open);this.open=true;this.opens=(this.opens??0)+1;}
+ close(){if(this.open){this.open=false;this.closes=(this.closes??0)+1;this.pendingClose.push(()=>emit(this,"close"));}}
+ getBoundingClientRect(){return {left:0,top:0,right:100,bottom:100};}
+ dispatchEvent(event){return emit(this,event.type);}
+}
+function emit(target,type,props={}){
+ const path=[];for(let n=target;n;n=n.parent)path.push(n);
+ const e={type,target,isTrusted:true,button:0,pointerId:1,detail:1,defaultPrevented:false,stopped:false,immediate:false,composedPath:()=>path,
+  preventDefault(){this.defaultPrevented=true;},stopImmediatePropagation(){this.stopped=true;this.immediate=true;},stopPropagation(){this.stopped=true;},...props};
+ function call(n,c){for(const h of [...(n.handlers.get(type)??[])]){if(h.c===c)h.f(e);if(e.immediate)break;}}
+ for(const n of [...path].reverse()){call(n,true);if(e.stopped)break;}
+ if(!e.stopped){for(const n of path){call(n,false);if(!e.immediate&&typeof n["on"+type]==="function")n["on"+type](e);if(e.stopped)break;}}
+ if(type==="cancel"&&!e.defaultPrevented&&target.open)target.close();
+ return e;
+}
+class Storage {
+ constructor(){this.data=new Map();this.calls=[];this.reads=0;this.fail=false;}
+ get length(){this.reads++;return this.data.size;}
+ key(i){this.reads++;return [...this.data.keys()][i]??null;}
+ getItem(k){this.reads++;return this.data.get(k)??null;}
+ setItem(k,v){this.calls.push(["set",k,String(v)]);if(this.fail)throw Error("storage failure");this.data.set(k,String(v));}
+ removeItem(k){this.calls.push(["remove",k]);if(this.fail)throw Error("storage failure");this.data.delete(k);}
+}
+function harness(optional){
+ const body=new Node("body"),host=new Node("host"),root=new Node("shadow",host),dialog=new Node("dialog",root),elements=new Map([["dialog",dialog]]),pending=[];
+ dialog.pendingClose=pending;
+ for(const id of ["list","status","inbox","drafts","read","compose","save","write","close","legacy-notice"]){const n=new Node(["inbox","drafts","save","write","close"].includes(id)?"button":"div",dialog);elements.set("#"+id,n);}
+ const fields=[new Node("input",elements.get("#compose")),new Node("input",elements.get("#compose")),new Node("textarea",elements.get("#compose"))];
+ root.querySelector=id=>elements.get(id);root.querySelectorAll=()=>fields;root.activeElement=null;host.attachShadow=()=>root;
+ const doc={body,documentElement:{classList:{contains:()=>true}},createElement:tag=>tag==="div"?host:new Node(tag)};
+ const storage=new Storage(),win=new Node("window"),stage=new Node("stage"),sceneButton=new Node("button",body);
+ let opens=0,closes=0;globalThis.document=doc;globalThis.window=win;globalThis.localStorage=storage;
+ const ui=initializeMailbox({stage,world:true,onOpen:()=>opens++,onClose:()=>closes++,...(optional?{viewSuspension:true}:{})});
+ const port=ui.viewSuspension;
+ if(port)assert(port.attachSceneButton(sceneButton));
+ sceneButton.onclick=()=>stage.dispatchEvent(new Event("open-mailbox"));
+ function click(el){emit(el,"pointerdown");emit(el,"pointerup");return emit(el,"click");}
+ function type(i,value){const el=fields[i];const e=emit(el,"beforeinput",{inputType:"insertText"});if(!e.defaultPrevented){el.value=value;emit(el,"input",{isComposing:false});}return e;}
+ function open(){stage.dispatchEvent(new Event("open-mailbox"));assert(dialog.open);}
+ function storageEvent(key){emit(win,"storage",{key});}
+ function settle(){for(const f of pending.splice(0))f();}
+ function status(){return elements.get("#status").textContent;}
+ function lock(epoch){assert(port.quiesceCommitted(epoch));assert(port.suspendView(epoch));assert(host.inert&&dialog.inert&&sceneButton.inert);assert(!port.resumeAfterGuard(epoch));assert(port.layoutLocked(epoch,{left:11,top:22,width:33,height:44}));assert(!port.layoutLocked(epoch,{left:0,top:0,width:1,height:1}));}
+ return {ui,port,host,root,dialog,fields,elements,sceneButton,storage,stage,click,type,open,storageEvent,settle,status,lock,get opens(){return opens},get closes(){return closes}};
+}
+const f=harness(false);assert.equal(f.port,undefined);f.open();emit(f.elements.get("#write"),"click",{isTrusted:false});f.fields[1].value="default draft";emit(f.fields[1],"input",{isTrusted:false});assert.equal(createMailboxDraftStore(()=>f.storage).list()[0].title,"default draft");emit(f.elements.get("#close"),"click");f.settle();assert.equal(f.closes,1);assert(!f.host.inert&&!f.dialog.inert&&!f.sceneButton.inert);f.ui.dispose();
+// Storage failure creates a memory-only draft. Preserve its identity, field
+// text, status, focus, selection, scroll and modal; no new writes on lock.
+const h=harness(true);h.open();h.click(h.elements.get("#write"));h.storage.fail=true;h.type(1,"My memory draft");h.type(2,"Kept verbatim");
+assert.match(h.status(),/only in memory/);const key=h.storage.calls[0][1],id=key.slice(draftPrefix.length).split(".")[0];assert(id);
+const title=h.fields[1];title.focus();title.setSelectionRange(2,6,"backward");title.scrollTop=13;h.dialog.scrollTop=7;
+emit(h.elements.get("#close"),"pointerdown");emit(h.elements.get("#close"),"keydown",{key:"Escape"});
+const writes=h.storage.calls.length;h.lock(1);assert.equal(h.opens,1);assert.equal(h.closes,0);assert(h.dialog.open);
+h.root.activeElement=null;assert(emit(h.dialog,"cancel").defaultPrevented);assert(h.click(h.elements.get("#close")).defaultPrevented);assert(h.click(h.elements.get("#save")).defaultPrevented);
+assert(h.click(h.sceneButton).defaultPrevented);h.ui.close();h.stage.dispatchEvent(new Event("open-mailbox"));assert(h.dialog.open);
+assert(h.type(1,"not admitted").defaultPrevented);const reads=h.storage.reads;h.storageEvent(null);h.storageEvent(draftPrefix+"irrelevant.title");assert.equal(h.storage.reads,reads);assert.equal(h.storage.calls.length,writes);
+assert.equal(title.value,"My memory draft");assert.equal(h.fields[2].value,"Kept verbatim");assert.equal(h.status(),"Storage unavailable. This draft is only in memory.");
+assert(!h.port.resumeAfterGuard(0));assert(h.port.resumeAfterGuard(1));assert.equal(h.port.snapshot().storageSyncs,1);assert.equal(h.port.snapshot().storageDeferred,2);
+assert(!h.dialog.inert&&!h.host.inert&&!h.sceneButton.inert);assert.equal(h.root.activeElement,title);assert.deepEqual([title.selectionStart,title.selectionEnd,title.selectionDirection,title.scrollTop,h.dialog.scrollTop],[2,6,"backward",13,7]);assert.equal(h.storage.calls.length,writes);assert(h.dialog.open);assert.equal(h.opens,1);assert.equal(h.closes,0);
+// A pre-lock pointer/key completion cannot close; fresh trusted click can.
+emit(h.elements.get("#close"),"pointerup");assert(emit(h.elements.get("#close"),"click").defaultPrevented);assert(emit(h.elements.get("#close"),"keyup",{key:"Escape"}).defaultPrevented);assert(emit(h.dialog,"cancel").defaultPrevented);
+assert(h.dialog.open);h.storage.fail=false;h.type(2,"Kept verbatim!");const saved=createMailboxDraftStore(()=>h.storage).list();assert.equal(saved.length,1);assert.equal(saved[0].id,id);assert.equal(saved[0].title,"My memory draft");assert.equal(saved[0].body,"Kept verbatim!");
+h.click(h.elements.get("#close"));assert(!h.dialog.open);assert.equal(h.closes,0);assert(h.port.quiesceCommitted(2));assert.equal(h.closes,1);h.settle();assert.equal(h.closes,1);assert(h.port.suspendView(2));assert(h.port.layoutLocked(2,{left:0,top:0,width:1,height:1}));assert(h.port.resumeAfterGuard(2));
+assert(emit(h.sceneButton,"click").defaultPrevented);assert(!h.dialog.open);h.click(h.sceneButton);assert(h.dialog.open);assert.equal(h.opens,2);h.ui.dispose();
+// Existing real storage merge/tombstone semantics remain intact, deferred
+// only under the owner lock. Sync reads and merges once without saving.
+const m=harness(true),remote=createMailboxDraftStore(()=>m.storage);remote.update("shared",{to:"Original",title:"Title",body:"Body"},{create:true,created:1});m.open();m.click(m.elements.get("#drafts"));assert.equal(m.fields[2].value,"Body");
+m.storage.fail=true;m.type(2,"local unsaved");m.fields[2].focus();m.fields[2].setSelectionRange(1,4,"forward");m.lock(1);m.root.activeElement=null;
+m.storage.fail=false;remote.update("shared",{title:"Remote title"});const remoteWrites=m.storage.calls.length,remoteReads=m.storage.reads;
+m.storageEvent(draftPrefix+"shared.title");m.storageEvent(draftPrefix+"shared.title");assert.equal(m.storage.reads,remoteReads);assert.equal(m.fields[1].value,"Title");assert(m.port.resumeAfterGuard(1));
+assert.equal(m.fields[1].value,"Remote title");assert.equal(m.fields[2].value,"local unsaved");assert.deepEqual([m.fields[2].selectionStart,m.fields[2].selectionEnd],[1,4]);assert.equal(m.storage.calls.length,remoteWrites);assert.equal(m.port.snapshot().storageSyncs,1);
+m.lock(2);m.root.activeElement=null;remote.update("shared",{to:"",title:"",body:""});const deletedWrites=m.storage.calls.length;m.storageEvent(draftPrefix+"shared.deleted");assert(m.port.resumeAfterGuard(2));
+assert(m.fields.every(x=>x.disabled&&x.value===""));assert.equal(m.root.activeElement,null);assert.match(m.status(),/removed in another tab/);assert.equal(m.storage.calls.length,deletedWrites);assert.equal(m.port.snapshot().storageSyncs,2);m.ui.dispose();
+// In-progress/final-pending composition is explicit HOLD; renderer failure
+// after successful lock keeps the mounted draft and rejects all resumes.
+const ime=harness(true);ime.open();ime.click(ime.elements.get("#write"));const body=ime.fields[2];emit(body,"compositionstart");assert.equal(ime.port.quiesceCommitted(1),false);assert.equal(ime.port.suspendView(1),false);assert(!ime.dialog.inert);
+emit(body,"compositionend");assert.equal(ime.port.quiesceCommitted(1),false);ime.type(2,"composition completed");assert(ime.port.quiesceCommitted(1));assert(ime.port.suspendView(1));assert(ime.port.layoutLocked(1,{left:0,top:0,width:1,height:1}));
+const before=ime.storage.calls.length;assert(ime.port.failLocked(1));assert(!ime.port.resumeAfterGuard(1));assert(ime.dialog.open&&ime.dialog.inert&&ime.host.inert&&ime.sceneButton.inert);assert.equal(body.value,"composition completed");assert.equal(ime.storage.calls.length,before);assert.equal(ime.closes,0);ime.ui.dispose();
+// A foreign actual close during lock is never reopened or reconciled;
+// preserve mounted data and fail rather than synthesize a new owner.
+const x=harness(true);x.open();x.click(x.elements.get("#write"));x.type(1,"retained");x.lock(1);const prior=x.storage.calls.length;x.dialog.close();x.settle();assert(x.port.snapshot().failed&&x.port.snapshot().unexpectedClose);assert(!x.port.resumeAfterGuard(1));assert.equal(x.closes,0);assert.equal(x.fields[1].value,"retained");assert.equal(x.storage.calls.length,prior);x.ui.dispose();
+console.log(JSON.stringify({sourceOnly:true,browserQualified:false,defaultBehavior:true,memoryIdentity:true,storageCoalesced:true,focusSelection:true,tombstone:true,staleActivationBlocked:true,imeDeferred:true,rendererFailureLocked:true,foreignCloseHeld:true}));
