@@ -2,6 +2,7 @@
 // All actor state is computed by the room clock before calling compose().
 // Missing actors or renderer capabilities are hard failures, never an empty art substitute.
 import {validateNativeShadowGroup,NATIVE_SHADOW_CAP} from "./gpu-native-sprite-shadow.js";
+import {ownsHeldPuppyEffect} from "./native-puppy-source.js";
 import {painterSlots} from "./painter-slots.js";
 const freeze=Object.freeze;
 const heldCompiledFrames=new WeakMap();
@@ -48,7 +49,7 @@ export function nativeSceneRequirements(plan){
 function dims(sizes,k){
  const s=sizes[k];if(!Array.isArray(s)||s.length!==2||!s.every(n=>Number.isSafeInteger(n)&&n>0))throw Error("Missing native source dimensions "+k);return s;
 }
-export function compileNativeScene(map,options={}){if(options.heldPuppyFrameWitness)throw Error("Held puppy source witness is fixture-only");return compilePlan(map,createNativeScenePlan(map),options);}
+export function compileNativeScene(map,options={}){if(options.heldPuppyFrameWitness||options.heldPuppyEffectSource)throw Error("Held puppy source witness is fixture-only");return compilePlan(map,createNativeScenePlan(map),options);}
 // Separate explicit fixture compiler. Full compile never accepts a scope override.
 export function compileScopedNativeScene(map,{scopePlan,...options}={}){
  const full=createNativeScenePlan(map);
@@ -57,7 +58,7 @@ export function compileScopedNativeScene(map,{scopePlan,...options}={}){
  if(plan.length!==scopePlan.length||plan.some((s,i)=>s.key!==scopePlan[i].key||s.kind!==scopePlan[i].kind||s.id!==scopePlan[i].id||s.band!==scopePlan[i].band))throw Error("Noncanonical fixture painter scope");
  return compilePlan(map,plan,options);
 }
-function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["sprite"],maxCommands=1024,heldPuppyFrameWitness=false}={}){
+function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["sprite"],maxCommands=1024,heldPuppyFrameWitness=false,heldPuppyEffectSource=false}={}){
  if(!textureSizes||!Number.isSafeInteger(maxCommands)||maxCommands<1)throw Error("Invalid native scene options");
  const needed=nativeSceneRequirements(plan),caps=new Set(capabilities);
  const rects=Object.fromEntries(map.layers.map(([id,l,t,r,b])=>{
@@ -103,6 +104,10 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
    for(const [sourceIndex,c] of emitted.entries()){
     if(!c||typeof c!=="object")throw Error("Invalid native draw at "+s.key);
     parentClip(c,s);
+    if(c.kind==="native-owned-puppy-raster"){
+     const row=state.rooms?.["lab-puppy-room"]?.slots?.[s.key],cap="native-owned-puppy-raster-source";
+     if(!heldPuppyEffectSource||s.key!=="effect:lab-puppy"||s.band!=="table"||!caps.has(cap)||!s.requires?.includes(cap)||row?.commands?.length!==1||row.commands[0]!==c||!ownsHeldPuppyEffect(c,state.revision,state.t,state.reduced))throw Error("HOLD exact current puppy source effect");
+    }
     if(c.kind==="native-sprite-shadow-group"){
      if(s.kind!=="effect"||!caps.has(NATIVE_SHADOW_CAP)||!s.requires?.includes(NATIVE_SHADOW_CAP)||!s.requires.includes("native-ordered-compound-stencil"))throw Error("Undeclared native sprite shadow at "+s.key);
      validateNativeShadowGroup(c);

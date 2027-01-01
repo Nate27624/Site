@@ -88,7 +88,7 @@ export function createNativeWorldRuntime(options){
  const {fixture:rawFixture=null,owners:rawOwners,effects:rawEffects,hooks:rawHooks,routes:rawRoutes,pointerOwner,registryFactory,backendFactory,readView,projectPointer,
   doc=globalThis.document,request=fn=>requestAnimationFrame(fn),cancel=id=>cancelAnimationFrame(id),
   now=()=>performance.now(),wallNow=()=>Date.now(),reduced=()=>false,isInputBlocked,uiFactory=null,stepMs=1000/60,maxDelta=50,
-  profile=false,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,heldPuppyIngressWitness=false}=options;
+  profile=false,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,heldPuppyIngressWitness=false,heldPuppyRuntime=false}=options;
  const fixture=rawFixture?freeze({...rawFixture,inputKeys:freeze([...rawFixture.inputKeys]),slotKeys:freeze([...rawFixture.slotKeys]),effects:freeze([...(rawFixture.effects??[])]),hooks:freeze([...(rawFixture.hooks??[])]),routes:freeze([...(rawFixture.routes??[])])}):null;
  const copyDecl=table=>freeze(Object.fromEntries(Object.entries(table).map(([id,b])=>[id,freeze({...b,requires:freeze([...b.requires]),assetKeys:freeze([...b.assetKeys])})])));
  const effectDecl=copyDecl(rawEffects),hookDecl=copyDecl(rawHooks),factories=freeze(Object.fromEntries(Object.entries(rawOwners).map(([id,b])=>[id,freeze({create:b.create})]))),routes=freeze(Object.fromEntries(Object.entries(rawRoutes).map(([id,b])=>[id,freeze({...b,assetKeys:freeze([...b.assetKeys])})])));
@@ -97,6 +97,7 @@ export function createNativeWorldRuntime(options){
  require(Number.isSafeInteger(maxQueuedInputs)&&maxQueuedInputs>=4,"Invalid input queue capacity");
  require(!debugInputQueue||fixture&&debugTrace===true,"Input queue witness is scoped diagnostic only");
  require(!heldPuppyIngressWitness||fixture&&debugTrace===true,"Held puppy ingress witness is scoped diagnostic only");
+ require(!heldPuppyRuntime||fixture&&heldPuppyIngressWitness&&debugTrace&&uiFactory&&independentMonitorClick&&routes.puppy?.owner==="lab-puppy-room","Held puppy runtime source fixture only");
  const hidden=()=>doc.hidden;let profiler=null;
  const effects=registrations(effectDecl),hooks=registrations(hookDecl);
  let targetsParked=false,status="new",started=false,disposed=false,booting=false,bootEpoch=0,registry=null,assets=null,backend=null,compiled=null,map=null,roomInstances={},frame=null,slotOwners=new Map(),backendGeneration=0,recoveryCount=0,texturePin=null;
@@ -113,7 +114,8 @@ export function createNativeWorldRuntime(options){
  function gate(){require(!disposed&&!hidden(),"Native world hidden or disposed");}
  function context(c,view){return freeze({clock:c,view,frame,worldMap:map,...(ui?{ui:freeze({state:plainFrozen(ui.state()),hitMailbox:ui.hitMailbox,activateMailbox:ui.activateMailbox})}:{})});}
  function blocked(ctx){return !!ui?.blocked()||!!isInputBlocked?.(frame,ctx);}
- function clearGesture(){candidate=monitorCandidate=null;queue=[];queuedGesture=false;}
+ const puppyRoom=()=>heldPuppyRuntime?roomInstances["lab-puppy-room"]:null;
+ function clearGesture(){candidate=monitorCandidate=null;queue=[];queuedGesture=false;puppyRoom()?.clear();}
  function uiChanged(){clearGesture();uiDirty=true;scheduler.wake();}
  function capture(c,view){
   const ctx=context(c,view),rooms=Object.create(null);
@@ -129,7 +131,7 @@ export function createNativeWorldRuntime(options){
  function pointFor(e,view){const p=projectPointer(e,view);require(p&&Array.isArray(p.point)&&p.point.length===2&&p.point.every(Number.isFinite)&&Number.isFinite(p.unit)&&p.unit>0,"Invalid source pointer projection");return plainFrozen({point:[...p.point],unit:p.unit});}
  function hit(p,ctx){
   if(blocked(ctx))return null;
-  for(const id of assembly.routes){if(independentMonitorClick&&id==="monitor")continue;const r=routes[id],owner=roomInstances[r.owner],target=owner.hit(id,p,ctx);
+  for(const id of assembly.routes){if(independentMonitorClick&&id==="monitor"||heldPuppyRuntime&&id==="puppy")continue;const r=routes[id],owner=roomInstances[r.owner],target=owner.hit(id,p,ctx);
    require(target===null||typeof target==="string"&&target,"Invalid source hit owner "+id);
    if(target!==null)return {id,owner:r.owner,target};
   }return null;
@@ -170,7 +172,7 @@ export function createNativeWorldRuntime(options){
  }
  function consumeInput(e,c,view){
   const ctx=context(c,view),pointer=roomInstances[pointerOwner];
-  if(blocked(ctx)){candidate=monitorCandidate=null;return;}
+  if(blocked(ctx)){candidate=monitorCandidate=null;puppyRoom()?.clear();return;}
   if(e.type!=="click")monitorEvent(e);
   if(candidate?.implicitLeave&&(!withinDirectCompletion(candidate,e)))candidate=null;
   if(e.type==="pointercancel"||e.type==="pointerleave"){
@@ -183,25 +185,27 @@ export function createNativeWorldRuntime(options){
     e.pointerId===candidate.pointerId&&e.pointerType===candidate.pointerType&&
     candidate.button===0&&(e.button===-1||e.button===candidate.button)&&e.buttons===0&&e.noRelatedTarget&&withinDirectCompletion(candidate,e);
    if(direct)candidate.implicitLeave=true;else candidate=null;
-   pointer.pointer(e,null,ctx);return;
+   pointer.pointer(e,null,ctx);puppyRoom()?.input(e.type==="pointercancel"?"cancel":"leave",e,null,ctx);return;
   }
   const p=pointFor(e,view);
-  if(e.type==="pointermove"){pointer.pointer(e,p,ctx);if(candidate&&(candidate.implicitLeave||!matches(candidate.hit,hit(p,ctx))))candidate=null;return;}
+  if(e.type==="pointermove"){pointer.pointer(e,p,ctx);puppyRoom()?.input("move",e,p,ctx);if(puppyRoom()?.armed())return;if(candidate&&(candidate.implicitLeave||!matches(candidate.hit,hit(p,ctx))))candidate=null;return;}
   if(e.type==="pointerdown"){
    candidate=null;const before=frame;
    // Optional original pointer-owner snapshot is captured synchronously
    // BEFORE its pointerdown movement. Earlier coalesced events in this same
    // fixed step have already run. Keep the previous immutable frame too.
    const hasPointerBefore=typeof pointer.captureBefore==="function",pointerBefore=hasPointerBefore?plainFrozen(pointer.captureBefore(ctx)):null;
-   pointer.pointer(e,p,ctx);const h=hit(p,ctx);
+   pointer.pointer(e,p,ctx);if(puppyRoom()?.input("down",e,p,ctx)||puppyRoom()?.armed())return;const h=hit(p,ctx);
    if(h)candidate={hit:h,pointerId:e.pointerId,pointerType:e.pointerType,button:e.button,before,hasPointerBefore,pointerBefore,downPoint:p,up:false};return;
   }
   if(e.type==="pointerup"){
+   if(puppyRoom()?.armed()){puppyRoom().input("up",e,p,ctx);return;}
    if(candidate&&!candidate.implicitLeave&&candidate.pointerId===e.pointerId&&candidate.pointerType===e.pointerType&&candidate.button===e.button&&matches(candidate.hit,hit(p,ctx))){candidate.up=true;candidate.upAt=e.inputTime;candidate.upReceived=e.receivedAt;}else candidate=null;return;
   }
   if(e.type==="click"){
    const arm=candidate,monitorArm=monitorCandidate;candidate=monitorCandidate=null;
-   if(arm?.up&&e.pointerId===arm.pointerId&&e.pointerType===arm.pointerType&&e.button===arm.button&&(!arm.implicitLeave||withinDirectCompletion(arm,e))&&matches(arm.hit,hit(p,ctx))){
+   const puppy=puppyRoom()?.input("click",e,p,ctx);if(puppy?.accepted)hitActions++;
+   if(!puppy?.consumed&&!puppyRoom()?.armed()&&arm?.up&&e.pointerId===arm.pointerId&&e.pointerType===arm.pointerType&&e.button===arm.button&&(!arm.implicitLeave||withinDirectCompletion(arm,e))&&matches(arm.hit,hit(p,ctx))){
     // Primary source actions retain the precise pointerdown anchor.
     const acted=roomInstances[arm.hit.owner].activate(arm.hit.id,arm.hit.target,arm.hasPointerBefore?arm.downPoint:p,freeze({...ctx,before:arm.before,...(arm.hasPointerBefore?{pointerBefore:arm.pointerBefore}:null),...(ui?{inputTimestamp:e.timeStamp}:{})}));
     require(typeof acted==="boolean","Source activation must report accepted state");if(acted)hitActions++;
@@ -232,7 +236,7 @@ export function createNativeWorldRuntime(options){
  const scheduler=createNativeFrameScheduler({hidden,request,cancel,advance,draw,canAdvance,service:ms=>{if(["ready","first-frame"].includes(status))ui?.flush(ms);},hasWork:()=>["ready","first-frame"].includes(status)&&!!ui?.needsFrame(),now,stepMs,maxDelta,profile:profile?sample=>profiler?.record(sample):null,onError:fail});
  function releaseAssets(){targetsParked=false;backendGeneration++;try{registry?.dispose?.();}catch{}registry=null;assets=null;backend=null;}
  function clearRuntime(){
-  candidate=monitorCandidate=null;queue=[];queuedGesture=false;viewDirty=false;uiDirty=false;scheduler.park();
+  clearGesture();viewDirty=false;uiDirty=false;scheduler.park();
   try{ui?.dispose();}catch{}ui=null;lastView=null;
   for(const room of Object.values(roomInstances)){try{room?.dispose?.();}catch{}}
   releaseAssets();compiled=null;frame=null;map=null;roomInstances={};slotOwners=new Map();
@@ -245,7 +249,10 @@ export function createNativeWorldRuntime(options){
   const media=persistentScreenRaster?roomInstances["lounge-media"]:null;
   if(persistentScreenRaster)require(media?.screenSource&&typeof media.refresh==="function"&&typeof media.park==="function","Missing original screen source binding");
   const typed=typedLoungeGestures?roomInstances[pointerOwner]?.typedGestureProvider:null;if(typedLoungeGestures)require(typed?.owns&&typed.plan,"Missing typed original gesture provider");
-  const token=++backendGeneration,factory=x=>backendFactory({...x,map,assets,onLost:()=>contextLost(token),...(media?{persistentScreenSource:media.screenSource}:{}),...(typed?{typedGestureProvider:typed}:{})});
+  const token=++backendGeneration,factory=x=>{
+  if(heldPuppyRuntime){const puppy=puppyRoom();require(isHeldPuppyRoom(puppy)&&typeof x.retainPuppySource==="function","Held verified puppy room/registry missing");puppy.bind(x.retainPuppySource(token));}
+  return backendFactory({...x,map,assets,onLost:()=>contextLost(token),...(media?{persistentScreenSource:media.screenSource}:{}),...(typed?{typedGestureProvider:typed}:{}),...(heldPuppyRuntime?{heldPuppySource:true}:{})});
+ };
   const finish=value=>{gate();require(token===backendGeneration,"Native upload generation changed");backend=value;require(backend&&typeof backend.draw==="function","Native GPU draw absent");};
   if(typeof assets.uploadStreaming==="function")return assets.uploadStreaming(factory).then(finish);
   finish(assets.upload(factory));return null;
@@ -262,7 +269,7 @@ export function createNativeWorldRuntime(options){
  }
  function contextLost(token){
   if(disposed||token!==backendGeneration||!["ready","first-frame"].includes(status))return;
-  status="context-lost";candidate=monitorCandidate=null;queue=[];queuedGesture=false;scheduler.park();ui?.park();if(persistentScreenRaster)roomInstances["lounge-media"]?.park();releaseAssets();
+  status="context-lost";clearGesture();puppyRoom()?.park();scheduler.park();ui?.park();if(persistentScreenRaster)roomInstances["lounge-media"]?.park();releaseAssets();
  }
  // An actual trusted context-restored event authorizes fresh verification/upload.
  // Ordinary visibility changes never use this path or recreate room owners.
@@ -303,7 +310,7 @@ export function createNativeWorldRuntime(options){
     const b=(s.kind==="effect"?effectDecl:hookDecl)[s.id];require(b,"Unowned native painter slot "+s.key);
     if(!slotOwners.has(b.owner))slotOwners.set(b.owner,[]);slotOwners.get(b.owner).push(s.key);
    }
-   const setup=freeze({map,assets,...(persistentScreenRaster?{doc}:{}),slotKeys:freeze(Object.fromEntries([...slotOwners].map(([id,keys])=>[id,freeze([...keys])])) )});
+   const setup=freeze({map,assets,...(persistentScreenRaster||heldPuppyRuntime?{doc}:{}),slotKeys:freeze(Object.fromEntries([...slotOwners].map(([id,keys])=>[id,freeze([...keys])])) )});
    for(const [id,f] of Object.entries(factories)){
     gate();const r=f.create(setup);roomInstances[id]=r;
     require(r&&typeof r.advance==="function"&&typeof r.snapshot==="function"&&typeof r.wantsFrame==="function","Invalid native room owner "+id);
@@ -334,17 +341,17 @@ export function createNativeWorldRuntime(options){
  function visibility(){
   profiler?.visibility(hidden());if(disposed||!started)return;
   if(hidden()){
-   queue=[];candidate=monitorCandidate=null;queuedGesture=false;scheduler.park();ui?.park();
+   clearGesture();scheduler.park();ui?.park();
    if(status==="booting"||status==="recovering"){bootEpoch++;registry?.dispose?.();}
    else if((status==="ready"||status==="first-frame")&&!targetsParked){
     // Delete only transient actor targets. Keep immutable source texture
     // pages, program state and detached simulation; ordinary return is warm.
-    targetsParked=true;try{if(persistentScreenRaster)roomInstances["lounge-media"]?.park();backend?.parkTargets?.();}catch(error){fail(error);}
+    targetsParked=true;try{puppyRoom()?.park();if(persistentScreenRaster)roomInstances["lounge-media"]?.park();backend?.parkTargets?.();}catch(error){fail(error);}
    }
    return;
   }
   targetsParked=false;
-  if(status==="ready"||status==="first-frame"){try{refreshPersistentScreens();scheduler.dirty();}catch(error){fail(error);}return;}
+  if(status==="ready"||status==="first-frame"){try{puppyRoom()?.refresh();refreshPersistentScreens();scheduler.dirty();}catch(error){fail(error);}return;}
   if(status==="waiting-visible"||status==="booting")void boot();else if(status==="waiting-recovery")void recover();
  }
  function start(){
@@ -353,7 +360,7 @@ export function createNativeWorldRuntime(options){
   status="waiting-visible";if(!hidden())void boot();return ready;
  }
  function handlePointer(e){
-  if(status!=="ready"||hidden()||disposed||ui?.blocked())return false;
+  if(status!=="ready"||hidden()||disposed||ui?.blocked()){if(heldPuppyRuntime)puppyRoom()?.clear();return false;}
   const type=e?.type;if(!["pointermove","pointerdown","pointerup","pointercancel","pointerleave","click"].includes(type)||e.isTrusted!==true||(type!=="click"&&e.isPrimary===false)){rejectedInput++;return false;}
   if(["pointerdown","pointerup","click"].includes(type)&&e.button!==0){rejectedInput++;return false;}
   if(["pointerdown","pointerup"].includes(type)&&e.isPrimary!==true){rejectedInput++;return false;}
@@ -370,7 +377,7 @@ export function createNativeWorldRuntime(options){
   const item=freeze({type,pointerId,clientX:e.clientX??0,clientY:e.clientY??0,pointerType:e.pointerType??"mouse",button:Number.isInteger(e.button)?e.button:null,buttons:Number.isInteger(e.buttons)?e.buttons:null,noRelatedTarget:e.relatedTarget===null,inputTime,receivedAt,...(debugInputQueue?{diagnosticSerial:++diagnosticSerial}:{}),...(ui?{timeStamp:Number.isFinite(e.timeStamp)?e.timeStamp:null}:{})});
   ui?.notePointer(item);
   if(type==="pointermove"&&!queuedGesture&&!candidate&&!monitorCandidate&&queue.at(-1)?.type==="pointermove"&&queue.at(-1).pointerId===pointerId)queue[queue.length-1]=item;
-  else{if(queue.length>=maxQueuedInputs){candidate=monitorCandidate=null;queue=[];queuedGesture=false;rejectedInput++;return false;}queue.push(item);}
+  else{if(queue.length>=maxQueuedInputs){clearGesture();rejectedInput++;return false;}queue.push(item);}
   if(type==="pointerdown")queuedGesture=true;else if(type==="click"||cancelLike)queuedGesture=false;
   scheduler.wake();return true;
  }
