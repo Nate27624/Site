@@ -1,3 +1,4 @@
+import {portalThresholdPlateRow,PORTAL_THRESHOLD_FOREGROUND} from "./native-portal-threshold-assets.js";
 import {C75_MANIFEST_SHA,MAIL_GLYPH_MANIFEST_SHA,NATIVE_ASSET_ALIASES,PROVIDER_ASSETS,MAIL_GLYPH_KEYS,NATIVE_PLATES} from "./native-asset-contract.js";
 import {PACKED_SKY_RAW,prepareVerifiedPackedSkySource,readBoundedPackedSkyPayload,consumePackedSkySource} from "./native-packed-sky-raw-source.js";
 const freeze=Object.freeze;
@@ -80,9 +81,10 @@ const defaultDecode=(bytes,path)=>{const type=mime(path);fail(type,"Unsupported 
 // Glyph URLs are relative to the separate supplemental root, never c75.
 export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fetchBytes=async(url,{signal})=>{
  const r=await fetch(url,{signal,credentials:"same-origin",cache:"force-cache",redirect:"error"});fail(r.ok,"Asset HTTP "+r.status);return new Uint8Array(await r.arrayBuffer());
-},decode=defaultDecode,hidden=()=>document.hidden,visibilityTarget=globalThis.document,base=globalThis.location?.href,decodeStrategy="eager",measureBoot=false,privateProjectionBorrow=false,privatePackedSkySourceProbe=false,privatePackedSkyBootInventory=false,privatePackedSkyShaderQualification=false,privatePackedSkyRuntime=false}={}){
+},decode=defaultDecode,hidden=()=>document.hidden,visibilityTarget=globalThis.document,base=globalThis.location?.href,decodeStrategy="eager",measureBoot=false,privateProjectionBorrow=false,privatePackedSkySourceProbe=false,privatePackedSkyBootInventory=false,privatePackedSkyShaderQualification=false,privatePackedSkyRuntime=false,privatePortalThreshold=false}={}){
  fail(["eager","stream"].includes(decodeStrategy),"Unknown native decode strategy");
  const streaming=decodeStrategy==="stream";
+ fail(typeof privatePortalThreshold==="boolean"&&(!privatePortalThreshold||privatePackedSkyRuntime&&!streaming&&decode===defaultDecode),"HOLD threshold exact packed private asset scope");
  fail(typeof privatePackedSkySourceProbe==="boolean"&&typeof privatePackedSkyBootInventory==="boolean"&&typeof privatePackedSkyShaderQualification==="boolean"&&typeof privatePackedSkyRuntime==="boolean"&&(!privatePackedSkySourceProbe||!streaming&&decode===defaultDecode&&!privateProjectionBorrow&&!privatePackedSkyBootInventory)&&(!privatePackedSkyBootInventory||!streaming&&decode===defaultDecode&&privateProjectionBorrow)&&(!privatePackedSkyShaderQualification||!streaming&&decode===defaultDecode&&!privateProjectionBorrow&&!privatePackedSkySourceProbe&&!privatePackedSkyBootInventory&&!privatePackedSkyRuntime)&&(!privatePackedSkyRuntime||!streaming&&decode===defaultDecode&&privateProjectionBorrow&&!privatePackedSkySourceProbe&&!privatePackedSkyBootInventory&&!privatePackedSkyShaderQualification),"RAW sky source-only registry mode");
  const rawMode=privatePackedSkySourceProbe||privatePackedSkyBootInventory||privatePackedSkyShaderQualification||privatePackedSkyRuntime;
  fail(typeof privateProjectionBorrow==="boolean"&&(!privateProjectionBorrow||!streaming&&decode===defaultDecode),"Private plate projection requires verified eager default source decode");
@@ -136,12 +138,19 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
    // Verify all selected input bytes first; never decode partial/mismatched art.
    for(const key of plan.inputKeys){
     gate();const a=NATIVE_ASSET_ALIASES[key];if(a.kind==="glyph-manifest"){data[key]=glyph.glyphs;continue;}
-    const row=a.supplemental?{...glyph.glyphs[key],dimensions:glyph.glyphs[key].size,destination:a.path}:rows.get(a.path);
+    const original=a.supplemental?{...glyph.glyphs[key],dimensions:glyph.glyphs[key].size,destination:a.path}:rows.get(a.path),row=privatePortalThreshold&&key==="house-3"?portalThresholdPlateRow(original):original;
     fail(row,"Unpinned native input "+key);
     const b=await verifyRow(row,a.supplemental?glyphRoot:stage);gate();
     if(a.kind==="json")data[key]=deepFreeze(decodeJSON(b));
     else if(a.kind==="bytes")data[key]=b;
     else {fail(Array.isArray(row.dimensions)&&row.dimensions.length===2,"Unpinned image size "+key);sizes[key]=freeze([...row.dimensions]);}
+   }
+   let thresholdForeground=null;
+   if(privatePortalThreshold){
+    fail(plan.inputKeys.includes("house-3"),"Threshold plate is absent");const row=PORTAL_THRESHOLD_FOREGROUND,b=await verifyRow(row,stage);gate();
+    const im=await decode(b,row.destination);
+    try{gate();fail(im?.width===223&&im?.height===124,"Threshold foreground exact dimensions");}catch(e){im?.close?.();throw e;}
+    decoded.set(assetURL(stage,row.destination).href,im);counts.decoded++;accountDecoded(im);thresholdForeground=im;
    }
    if(privatePackedSkyBootInventory||privatePackedSkyRuntime){const {planDenseImmutableTexturePages}=await import("./gpu-dense-immutable-atlas.js");gate();rawBootAtlas=planDenseImmutableTexturePages(sizes,{includeBlossom:true,includeMonitor:true});}
    if(rawMode){
@@ -154,10 +163,10 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
    }
    if(!streaming&&!privatePackedSkySourceProbe&&!privatePackedSkyShaderQualification)for(const key of plan.inputKeys){
     const a=NATIVE_ASSET_ALIASES[key];if(a.kind!=="texture"||(privatePackedSkyBootInventory||privatePackedSkyRuntime)&&key==="sky")continue;
-    gate();const url=assetURL(a.supplemental?glyphRoot:stage,a.path).href;
+    gate();const path=privatePortalThreshold&&key==="house-3"?portalThresholdPlateRow(rows.get(a.path)).destination:a.path,url=assetURL(a.supplemental?glyphRoot:stage,path).href;
     let im=decoded.get(url);
     if(!im){
-     const began=metrics?now():0;im=await decode(verified.get(url),a.path);if(metrics)metrics.decodeAwaitMs+=now()-began;
+     const began=metrics?now():0;im=await decode(verified.get(url),path);if(metrics)metrics.decodeAwaitMs+=now()-began;
      // Decode may not be cancellable; discard bitmap if the tab hid while
      // outstanding. No next decode, allocation, or upload can begin.
      try{gate();fail(im&&Number.isInteger(im.width)&&Number.isInteger(im.height)&&im.width===sizes[key][0]&&im.height===sizes[key][1],"Decoded asset size mismatch "+key);}
@@ -186,12 +195,12 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
       const record=token?{images:borrowedImages,sizes:borrowedSizes,map:data.worldMap,manifestSHA256:C75_MANIFEST_SHA,active:true,claimed:false,gate,...(privatePackedSkyRuntime?{rawSkyOwner,rawSkyTransfer:true,rawSkyRuntime:true}:{})}:null;
       if(record)privateBorrows.set(token,record);
       try{
-       backend=factory({images:borrowedImages,sizes:borrowedSizes,hidden:()=>closed||aborted||hidden(),...(retainMonitor?{retainTexture}:{}),...(token?{verifiedProjectionBorrow:token}:{}) ,...(privatePackedSkyRuntime?{privatePackedSkyRuntime:true}:{})});
+       backend=factory({images:borrowedImages,sizes:borrowedSizes,hidden:()=>closed||aborted||hidden(),...(retainMonitor?{retainTexture}:{}),...(token?{verifiedProjectionBorrow:token}:{}) ,...(privatePackedSkyRuntime?{privatePackedSkyRuntime:true}:{}),...(privatePortalThreshold?{privatePortalThresholdForeground:thresholdForeground}:{})});
        if(record)fail(record.claimed,"Private plate borrow not consumed by synchronous factory");
       }finally{if(record){record.active=false;record.images=null;record.sizes=null;record.map=null;record.gate=null;record.rawSkyOwner=null;privateBorrows.delete(token);}}
       if(metrics)metrics.uploadCallMs+=now()-began;
      verifyBackend(backend);if(privatePackedSkyRuntime)fail(backend.capabilities.includes("native-private-packed-sky-source")&&rawSkyOwner?.snapshot().consumed&&rawSkyOwner.snapshot().rawBytes===0,"Unclaimed private RAW boot sky");fail(!retainMonitor||retained.size===1,"Unclaimed monitor bitmap");
-     gate();counts.uploaded=true;closeImages();detach();return backend;
+     gate();counts.uploaded=true;closeImages();thresholdForeground=null;detach();return backend;
     }catch(e){dispose();throw e;}
    }
    async function uploadStreaming(factory){

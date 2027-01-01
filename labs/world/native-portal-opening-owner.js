@@ -1,3 +1,4 @@
+import {createPortalThresholdSource} from "./native-portal-threshold-source.js";
 // Private opt-in literal original portal opening source and bounded GPU target.
 // This is NOT a new visible canvas/RAF, not the threshold or full passage.
 // Original native kitchen source 465a3e04: kitchen-legacy-motion blob 9a31...
@@ -20,18 +21,19 @@ function requireMap(map){
  const [x0,y0,w,h]=[27,0,523,424],[dx,dy,sw,sh]=[192,18,900,730],sx=w/sw,sy=h/sh,expected=[x0+(1042-dx)*sx,y0+(406-dy)*sy,34*sx,46*sy];
  need(map?.captureMembers?.some(m=>m.id==="kitchen-sprites"&&m.originalBand==="base")&&map.painterBands?.base?.some(s=>s.plate==="base-consolidated-0")&&map.clock?.rootFilter==="none"&&map.clock?.box?.length===4&&map.clock.box.every((v,i)=>Math.abs(v-expected[i])<.03),"Original c75 kitchen registration");
 }
-export function createPrivatePortalOpeningSource(map){
+export function createPrivatePortalOpeningSource(map,{threshold=false}={}){
  requireMap(map);let lastWall=-1,lastRevision=-1,at=-1e10,activations=0,paintSerial=0,key=null,current=null,pose=null,parked=false,closed=false;
- const owned=new WeakSet(),port=freeze({owns:p=>!closed&&p===current&&owned.has(p)});ports.add(port);
+ const thresholdSource=threshold?createPortalThresholdSource():null;
+ const owned=new WeakSet(),port=freeze({owns:p=>!closed&&p===current&&owned.has(p),threshold:!!thresholdSource});ports.add(port);
  function time(c){need(!closed&&c?.visible===true&&Number.isSafeInteger(c.revision)&&c.revision>=lastRevision&&Number.isFinite(c.portalWall)&&c.portalWall>=lastWall&&typeof c.reduced==="boolean","Exact admitted shared portal clock");return c.portalWall;}
- function activate(point,c){const wall=time(c);if(c.reduced||!portalOpeningHit(point)||parked)return false;at=wall;activations++;return true;}
+ function activate(point,c){const wall=time(c);if(c.reduced||!portalOpeningHit(point)||parked)return false;at=wall;activations++;thresholdSource?.activate(c.t,c.reduced);return true;}
  function capture(c){const wall=time(c);lastWall=wall;lastRevision=c.revision;if(c.reduced)at=-1e10;const age=wall-at,acting=!c.reduced&&age>=0&&age<2;
   const k=c.reduced?"still":acting+":"+Math.floor(wall*(acting?24:30));if(key!==k||parked||!pose){key=k;pose=freeze({t:c.reduced?0:wall,pull:acting?Math.sin(Math.PI*age/2):0,reduced:c.reduced,acting,paintSerial:++paintSerial});}
-  parked=false;current=freeze({revision:c.revision,wall,activations,pose});owned.add(current);return current;
+  parked=false;current=freeze({revision:c.revision,wall,activations,pose,...(thresholdSource?{threshold:thresholdSource.capture(c.t,c.reduced)}:{})});owned.add(current);return current;
  }
  function park(){parked=true;current=null;key=null;}
  function dispose(){closed=true;current=null;pose=null;}
- return freeze({port,activate,capture,park,dispose,snapshot:()=>freeze({activations,paintSerial,pose,parked,closed,passageQualified:false,thresholdQualified:false,flightQualified:false,sourceCadence:"shared monotonic wall time; original default 30Hz/acting 24Hz; legacy holdAmbient profile not qualified"})});
+ return freeze({port,activate,capture,park,dispose,snapshot:()=>freeze({activations,paintSerial,pose,parked,closed,passageQualified:false,thresholdQualified:false,flightQualified:false,threshold:thresholdSource?.snapshot()??null,sourceCadence:"shared monotonic wall time; original default 30Hz/acting 24Hz; legacy holdAmbient profile not qualified"})});
 }
 function dot(g,x,y,r,color){
   g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();

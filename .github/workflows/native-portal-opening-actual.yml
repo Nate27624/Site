@@ -1,7 +1,7 @@
-name: Private original portal opening full53 actual
+name: Private original portal threshold full53 actual
 on:
   push:
-    branches: [performance/native-portal-opening-actual-jan1]
+    branches: [performance/native-portal-threshold-actual-jan1]
 permissions:
   contents: read
 jobs:
@@ -15,7 +15,7 @@ jobs:
           apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -33,7 +33,7 @@ jobs:
           python3 -u tools/stage_native_portal_opening_actual.py _portal-stage
       - uses: actions/upload-artifact@v4
         with:
-          name: private-portal-opening-stage
+          name: private-portal-threshold-stage
           path: _portal-stage/
           if-no-files-found: error
   actual:
@@ -43,7 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -52,7 +52,7 @@ jobs:
         with:
           name: private-portal-opening-stage
           path: _portal-stage/
-      - name: Actual ordered portal boundary plus reduced motion
+      - name: Actual ordered threshold and original foreground
         shell: bash
         run: |
           set -euo pipefail
@@ -62,6 +62,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: private-portal-opening-evidence
+          name: private-portal-threshold-evidence
           path: _portal-evidence/
           if-no-files-found: warn

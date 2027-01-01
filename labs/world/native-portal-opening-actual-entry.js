@@ -1,3 +1,6 @@
+import {PORTAL_THRESHOLD_CLEAN,PORTAL_THRESHOLD_FOREGROUND} from "./native-portal-threshold-assets.js";
+import {THRESHOLD_BOX} from "./native-portal-threshold-source.js";
+import {THRESHOLD_FOREGROUND_BOX} from "./native-portal-threshold-gpu.js";
 import {extendNativeOriginalAmbientAssembly} from "./native-original-ambient.js";
 import {extendNativePondAssembly} from "./native-pond-assembly.js";
 import {createMultiRegionAssembly} from "./native-multi-region.js";
@@ -17,7 +20,7 @@ import {createNativeMailboxHit,MAIL_MASKS} from "./native-mailbox-provider.js";
 // Internal loopback-only actual responsive correctness fixture. No normal
 // entry selection, deployment, or physical performance claim.
 const MAP="2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0",MANIFEST="2662c414a513a902d4f039a6708715f03e03b0d529cc1c98e5c50bca37e64630";
-const qp=new URLSearchParams(location.search),software=qp.get("softwareCorrectness")==="1",packed=true,eventProfile=false,portalEnabled=qp.get("portal")==="1";
+const qp=new URLSearchParams(location.search),software=qp.get("softwareCorrectness")==="1",packed=true,eventProfile=false,portalEnabled=qp.get("portal")==="1",thresholdEnabled=qp.get("threshold")==="1";
 let rawSkyRetired=null;
 if(!["127.0.0.1","localhost","::1","[::1]"].includes(location.hostname)||qp.get("diagnostic")!=="1"||!software)throw Error("Private loopback actual responsive witness only");
 const need=(ok,m)=>{if(!ok)throw Error(m);};
@@ -88,17 +91,17 @@ async function main(){
   const b=await verified(manifestURL,MANIFEST,signal);gate();return {map,manifest:JSON.parse(new TextDecoder().decode(b)),b};
  },{signal:lifetime.signal});
  referenceManifest=manifest;referenceMap=map;referenceBytes=new Uint8Array(b);heldClock=heldDiagnosticRaf();
- const rows=new Map(manifest.files.map(r=>[r.destination,r]));
+ const rows=new Map(manifest.files.map(r=>[r.destination,r]));if(thresholdEnabled){rows.set(PORTAL_THRESHOLD_CLEAN.destination,PORTAL_THRESHOLD_CLEAN);rows.set(PORTAL_THRESHOLD_FOREGROUND.destination,PORTAL_THRESHOLD_FOREGROUND);}
  const assembly=extendNativeOriginalAmbientAssembly(extendNativePondAssembly(createMultiRegionAssembly(map,{includeUi:true,includeProjectedCat:true,includeProjectedMug:true,includeCombinedProjectedLounge:true,includeLibrary:true,includeDecorativeAmbient:true,includeOriginalAtlas:true,includeOrdinaryWorldPointer:true,includeStaticTreeLocator:true,includeMonitorRaster:true,includePersistentScreens:true,includeTypedWii:true}),map),map);
  need(assembly.fixture.slotKeys.length===53,"Exact scoped 53 slot inventory");
  scopeText.textContent="53 selected; held "+assembly.fixture.excludedSlotKeys.join(", ")+"; private portal opening ONLY; threshold/passage/flight held.";
- runtime=createNativeWorldRuntime({...assembly,viewAuthority:authority,privatePortalOpening:portalEnabled,wallNow:()=>1700000000000+heldClock.logical(),
-  registryFactory:o=>createNativeAssetRegistry({...o,stageRoot:stageRoot.href,manifestURL:manifestURL.href,mailboxRoot:new URL("test/mail-glyphs/",stageRoot).href,privateProjectionBorrow:true,privatePackedSkyRuntime:packed,measureBoot:true}),
-  backendFactory({images,sizes,map,assets,hidden,onLost,deferTextureUploads=false,verifiedProjectionBorrow,retainTexture,persistentScreenSource,typedGestureProvider,initialView,privatePackedSkyRuntime=false,privatePortalOpeningPort=null}){
+ runtime=createNativeWorldRuntime({...assembly,viewAuthority:authority,privatePortalOpening:portalEnabled,privatePortalThreshold:thresholdEnabled,now:heldClock.logical,wallNow:()=>1700000000000+heldClock.logical(),
+  registryFactory:o=>createNativeAssetRegistry({...o,stageRoot:stageRoot.href,manifestURL:manifestURL.href,mailboxRoot:new URL("test/mail-glyphs/",stageRoot).href,privateProjectionBorrow:true,privatePackedSkyRuntime:packed,privatePortalThreshold:thresholdEnabled,measureBoot:true}),
+  backendFactory({images,sizes,map,assets,hidden,onLost,deferTextureUploads=false,verifiedProjectionBorrow,retainTexture,persistentScreenSource,typedGestureProvider,initialView,privatePackedSkyRuntime=false,privatePortalOpeningPort=null,privatePortalThresholdForeground=null}){
    need(!deferTextureUploads&&persistentScreenSource?.owns&&typedGestureProvider?.owns,"Exact eager typed media source");
    need(privatePackedSkyRuntime===packed,"Exact selected private packed source mode");if(packed)need(Object.keys(images).length===54&&assets.rawSkySnapshot().rawBytes===4064256,"Real full54 bitmap plus raw lease");
    targets??={mailbox:findMailbox(map,assets),journal:[590.5,292.5]};
-   const gpu=createOrderedGpuBackend(canvas,images,sizes,{preflight:()=>identity(),hidden,onLost,retainTexture,persistentScreenSource,typedGestureProvider,privatePortalOpeningPort,maxCommands:assembly.maxCommands,maxPixels:20_000_000,denseImmutableAtlas:true,denseImmutableBlossom:true,denseImmutableMonitor:true,monitorRaster:true,boundedLibraryStencilMarks:true,batchedNativeStrokes:true,analyticSingleSpriteClips:true,shapeFactory:createLibraryShapeGpuProgram,maxMeshVertices:2048,enableStencilScopes:true,enableNativeSpriteShadows:true,nativeTargets:{[MONITOR_TARGET]:{width:514,height:191,stencil:false,raster:true}},depthData:prepareDepthOcclusion(map.depthOcclusion,assets.bytes("depthBytes")),...(packed?{privatePackedSkySource:{token:verifiedProjectionBorrow}}:{}),privateResponsiveProjection:{token:verifiedProjectionBorrow,map,measurement:initialView.authority,manifestBytes:referenceBytes,fetchBytes:async p=>{
+   const gpu=createOrderedGpuBackend(canvas,images,sizes,{preflight:()=>identity(),hidden,onLost,retainTexture,persistentScreenSource,typedGestureProvider,privatePortalOpeningPort,privatePortalThresholdForeground,maxCommands:assembly.maxCommands,maxPixels:20_000_000,denseImmutableAtlas:true,denseImmutableBlossom:true,denseImmutableMonitor:true,monitorRaster:true,boundedLibraryStencilMarks:true,batchedNativeStrokes:true,analyticSingleSpriteClips:true,shapeFactory:createLibraryShapeGpuProgram,maxMeshVertices:2048,enableStencilScopes:true,enableNativeSpriteShadows:true,nativeTargets:{[MONITOR_TARGET]:{width:514,height:191,stencil:false,raster:true}},depthData:prepareDepthOcclusion(map.depthOcclusion,assets.bytes("depthBytes")),...(packed?{privatePackedSkySource:{token:verifiedProjectionBorrow}}:{}),privateResponsiveProjection:{token:verifiedProjectionBorrow,map,measurement:initialView.authority,manifestBytes:referenceBytes,fetchBytes:async p=>{
     const row=rows.get(p);need(row,"Foreign projected source request");
     if(delayArmed&&!delayHit){delayHit=true;await new Promise(r=>{delayRelease=r;});delayArmed=false;delayRelease=null;}
     return verified(by(p),row.sha256,lifetime.signal);
@@ -117,10 +120,10 @@ async function main(){
  for(const type of ["pointermove","pointerdown","pointerup","pointercancel","pointerleave","click"])canvas.addEventListener(type,e=>runtime.handlePointer(e,runtime.inputIngress.receive(e,"scene")));
  await runtime.start();need(runtime.snapshot().status==="ready"&&runtime.snapshot().submitted===1&&firstCapture,"Exact first real guarded compose");
  status.textContent="Private actual responsive diagnostic; no physical timing or release claim.";
- window.__PORTAL_DIAG=Object.freeze({snapshot,first:()=>firstCapture,step:n=>heldClock.permit(n),capture:async()=>{pendingCapture=true;await heldClock.permit(1);need(!pendingCapture,"No actual captured draw");return lastCapture;},targets:()=>({stone:PORTAL_STONE,door:PORTAL_DOOR,opening:PORTAL_OPENING,...targets}),referenceLocal,referenceContext,lose(){need(lossExt,"No real WEBGL_lose_context");lossExt.loseContext();},restore(){need(lossExt,"No real WEBGL_lose_context");lossExt.restoreContext();}});
+ window.__PORTAL_DIAG=Object.freeze({snapshot,first:()=>firstCapture,step:n=>heldClock.permit(n),capture:async()=>{pendingCapture=true;await heldClock.permit(1);need(!pendingCapture,"No actual captured draw");return lastCapture;},targets:()=>({stone:PORTAL_STONE,door:PORTAL_DOOR,opening:PORTAL_OPENING,threshold:THRESHOLD_BOX,foreground:THRESHOLD_FOREGROUND_BOX,...targets}),referenceLocal,referenceContext,referenceThresholdContext,referenceThresholdLocal,lose(){need(lossExt,"No real WEBGL_lose_context");lossExt.loseContext();},restore(){need(lossExt,"No real WEBGL_lose_context");lossExt.restoreContext();}});
  window.__NATIVE_READY=true;
 }
-function snapshot(){return {portalEnabled,visibility:document.visibilityState,view:currentView(),runtime:runtime.snapshot(),backend:backend.snapshot(),host:hostPort.privateHostSnapshot(),witness,packed,eventProfile,rawSkyRetired,sourceManifest:MANIFEST,diagnosticFrames,heldClock:heldClock.snapshot(),backendGenerations,delayed:delayHit&&!!delayRelease,errors,fullWorld:false,releaseQualified:false};}
+function snapshot(){return {portalEnabled,thresholdEnabled,visibility:document.visibilityState,view:currentView(),runtime:runtime.snapshot(),backend:backend.snapshot(),host:hostPort.privateHostSnapshot(),witness,packed,eventProfile,rawSkyRetired,sourceManifest:MANIFEST,diagnosticFrames,heldClock:heldClock.snapshot(),backendGenerations,delayed:delayHit&&!!delayRelease,errors,fullWorld:false,releaseQualified:false};}
 function encodeRaw(data,w,h){
  const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d",{alpha:false}).putImageData(new ImageData(data,w,h),0,0);return c.toDataURL("image/png").split(",")[1];
 }
@@ -129,7 +132,7 @@ function rawPNG(){
  gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,bytes);need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"actual full-frame GPU read/error guard");
  for(let y=0;y<h;y++)out.set(bytes.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4);return encodeRaw(out,w,h);
 }
-function captureFrame(cmds){return {raw:rawPNG(),commands:structuredClone(cmds),revision:runtime.snapshot().revision,hitActions:runtime.snapshot().hitActions,portal:runtime.snapshot().portalOpening??null,portalCost:backend.snapshot().privatePortalOpening??null,trace:runtime.snapshot().trace,gpuErrorFree:true};}
+function captureFrame(cmds){return {raw:rawPNG(),commands:structuredClone(cmds),revision:runtime.snapshot().revision,hitActions:runtime.snapshot().hitActions,portal:runtime.snapshot().portalOpening??null,portalCost:backend.snapshot().privatePortalOpening??null,thresholdCost:backend.snapshot().privatePortalThreshold??null,trace:runtime.snapshot().trace,gpuErrorFree:true};}
 
 
 async function referenceSource(pose){
@@ -152,4 +155,25 @@ async function referenceContext(pose,base){
  const out=document.createElement("canvas");out.width=v.width;out.height=v.height;const g=out.getContext("2d",{alpha:false});g.drawImage(im,0,0);const [sx,sy,ox,oy]=v.projection;g.setTransform(sx,0,0,sy,ox,oy);g.drawImage(c,36,44,111,239,...PORTAL_OPENING);return out.toDataURL("image/png").split(",")[1];
 }
 
+async function thresholdLiteral(pose){
+ const row=await (await fetch("./portal-threshold-literal.json",{cache:"no-store",redirect:"error"})).json();
+ need(row.layeredBlob==="026d8ddc35af94324ebc57cd076800758bcdc34f"&&row.radialBlob==="208198b090880126eabc3a7875cc0265cf3a9c33"&&await sha(new TextEncoder().encode(row.body))===row.bodySHA256,"Original threshold source seal");
+ const c=document.createElement("canvas");c.width=184;c.height=225;const g=c.getContext("2d");
+ const paintRadialHalo=new Function("return "+row.radial)(),paintContactShadow=new Function("return "+row.contact)(),{sin,cos,PI}=Math;
+ const helperFactory=new Function("g","paintRadialHalo","paintContactShadow","sin","cos","PI",row.helpers+";return {path,ramp,halo,star,contact};");
+ const h=helperFactory(g,paintRadialHalo,paintContactShadow,sin,cos,PI);
+ new Function("g","t","portalAt","sin","cos","PI","path","ramp","halo","star","contact",row.body)(g,pose.age,0,sin,cos,PI,h.path,h.ramp,h.halo,h.star,h.contact);
+ return c;
+}
+async function referenceThresholdLocal(pose){
+ const c=await thresholdLiteral(pose),raw=c.getContext("2d").getImageData(0,0,184,225).data,b=new Uint8Array(raw.length);
+ for(let i=0;i<raw.length;i+=4){for(let k=0;k<3;k++)b[i+k]=Math.round(raw[i+k]*raw[i+3]/255);b[i+3]=raw[i+3];}
+ let s="";for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s);
+}
+async function referenceThresholdContext(pose,base){
+ const c=await thresholdLiteral(pose),v=currentView(),im=new Image();im.src="data:image/png;base64,"+base;await im.decode();
+ const b=await verified(by(PORTAL_THRESHOLD_FOREGROUND.destination),PORTAL_THRESHOLD_FOREGROUND.sha256,lifetime.signal);const fore=await createImageBitmap(new Blob([b],{type:"image/webp"}),{premultiplyAlpha:"premultiply",colorSpaceConversion:"default"});
+ const out=document.createElement("canvas");out.width=v.width;out.height=v.height;const g=out.getContext("2d",{alpha:false});
+ g.drawImage(im,0,0);const [sx,sy,ox,oy]=v.projection;g.setTransform(sx,0,0,sy,ox,oy);g.drawImage(c,...THRESHOLD_BOX);g.drawImage(fore,...THRESHOLD_FOREGROUND_BOX);fore.close();return out.toDataURL("image/png").split(",")[1];
+}
 main().catch(stop);

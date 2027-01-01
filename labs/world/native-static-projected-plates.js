@@ -1,3 +1,4 @@
+import {portalThresholdPlateRow} from "./native-portal-threshold-assets.js";
 // Optional source-only projected immutable plate ownership. No renderer entry
 // uses it yet. Preserve original slots, source math and one GPU atlas/clock.
 import {NATIVE_PLATES,NATIVE_ASSET_ALIASES,C75_MANIFEST_SHA} from "./native-asset-contract.js";
@@ -106,12 +107,12 @@ export function transformProjectedStaticCommands(commands,plan,maxCommands){
 // verifies bytes independently before decoding, with no retained byte/bitmap
 // cache. Browser decoding can finish after cancel; close that stale image.
 const defaultSHA=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
-export async function createVerifiedPlateAcquirer({manifestBytes,fetchBytes,decode=(b,path)=>createImageBitmap(new Blob([b],{type:"image/webp"}),{premultiplyAlpha:"premultiply",colorSpaceConversion:"default"}),sha=defaultSHA,hidden=()=>false}){
+export async function createVerifiedPlateAcquirer({manifestBytes,fetchBytes,decode=(b,path)=>createImageBitmap(new Blob([b],{type:"image/webp"}),{premultiplyAlpha:"premultiply",colorSpaceConversion:"default"}),sha=defaultSHA,hidden=()=>false,privatePortalThreshold=false}){
  require(typeof fetchBytes==="function"&&typeof decode==="function"&&typeof sha==="function"&&!hidden(),"missing or hidden source acquisition");
  require(await sha(manifestBytes)===C75_MANIFEST_SHA&&!hidden(),"exact frozen manifest drift");
  const m=JSON.parse(new TextDecoder().decode(manifestBytes));require(m.files.length===83,"canonical art count");
  const rows=new Map();
- for(const id of NATIVE_PLATES){const path=NATIVE_ASSET_ALIASES[id].path,found=m.files.filter(r=>r.destination===path);require(found.length===1&&/^[a-f0-9]{64}$/.test(found[0].sha256)&&positiveInt(found[0].bytes)&&found[0].dimensions?.length===2&&found[0].dimensions.every(positiveInt),"missing verified plate row");rows.set(id,F({...found[0]}));}
+ for(const id of NATIVE_PLATES){const path=NATIVE_ASSET_ALIASES[id].path,found=m.files.filter(r=>r.destination===path);require(found.length===1&&/^[a-f0-9]{64}$/.test(found[0].sha256)&&positiveInt(found[0].bytes)&&found[0].dimensions?.length===2&&found[0].dimensions.every(positiveInt),"missing verified plate row");rows.set(id,privatePortalThreshold&&id==="house-3"?portalThresholdPlateRow(found[0]):F({...found[0]}));}
  return async function acquire(id,{signal}={}){
   const row=rows.get(id);require(row,"foreign reacquisition "+id);
   const gate=()=>require(!hidden()&&!signal?.aborted,"hidden or canceled plate source");
