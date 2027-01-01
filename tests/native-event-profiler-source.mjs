@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {createNativeEventProfiler} from "../labs/world/native-event-profiler.js";
+import {createNativeFrameScheduler} from "../labs/world/native-frame-lifecycle.js";
+let t=100,hidden=false,reads=0;const p=createNativeEventProfiler({now:()=>{reads++;return t;},hidden:()=>hidden,limit:2});
+assert(p.begin("dailyDive","open",90,"hover",95));let at=p.stamp();t=103;p.phase("dailyDive","guide-prewarm",at);t=225;at=p.stamp();t=231;p.phase("dailyDive","show-modal",at);assert(p.accept("dailyDive",4));
+t=244;p.raf(244);p.submit(3);assert.equal(p.snapshot().pending.length,1);t=249;p.submit(4);
+let a=p.snapshot().samples[0];assert.equal(a.eventAt,90);assert.equal(a.receiptAt,95);assert.equal(a.acceptedAt,231);assert.equal(a.rafAt,244);assert.equal(a.submitAt,249);assert.equal(a.submitRevision,4);assert.equal(a.phases["guide-prewarm"].totalMs,3);
+assert(p.begin("mailbox","open",999,"private content"));assert(p.accept("mailbox",5));p.submit(5);a=p.snapshot().samples.at(-1);assert.equal(a.eventAt,null);assert.equal(a.mode,"unknown");assert.equal(p.snapshot().invalid,1);assert(!JSON.stringify(p.snapshot()).includes("private content"));
+assert(p.begin("journal","toggle",249,"scene"));p.abort("journal","error");assert.equal(p.snapshot().failed,1);assert.equal(p.snapshot().dropped,1);assert.equal(p.snapshot().samples.length,2);
+assert(p.begin("dailyDive","close",249,"game-link"));assert(p.begin("dailyDive","open",249,"mouse"));assert.equal(p.snapshot().canceled,1);
+hidden=true;const n=reads;assert.equal(p.stamp(),null);assert(!p.begin("mailbox","open",249,"scene"));p.phase("dailyDive","compose",249);p.raf(249);p.submit(6);assert.equal(reads,n);p.cancelAll();assert.equal(p.snapshot().pending.length,0);assert.equal(p.snapshot().canceled,2);
+let callback,draws=0;hidden=false;const scheduler=createNativeFrameScheduler({hidden:()=>hidden,request:fn=>{callback=fn;return 1},cancel(){},advance(){},draw(){draws++;return true},canAdvance:()=>false,onCallback:ts=>p.raf(ts)});
+scheduler.dirty();const stale=callback;scheduler.park();const raf=p.snapshot().rafSerial;stale(1000);assert.equal(p.snapshot().rafSerial,raf);assert.equal(draws,0);
+scheduler.dirty();callback(1000);assert.equal(draws,1);assert.equal(p.snapshot().rafSerial,raf+1);
+console.log(JSON.stringify({sourceOnly:true,privacyAllowlist:true,disabledRuntimeParity:"native-world-runtime.mjs",boundedRing:true,hiddenNoClockReads:true,staleRAFRejected:true,actualBrowser:false,physicalPerformance:false}));

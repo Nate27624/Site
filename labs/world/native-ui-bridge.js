@@ -51,26 +51,27 @@ export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorl
 // asks bridge for immutable ownership/actor snapshot each frame. Native entry
 // must call frameQueue.flush once inside its shared visible frame, after world
 // state update and before presentation. No extra timers/RAF in the bridge.
-export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move,resume,geometry,resolveAsset,releaseWorldInput,onOpenRequest=()=>{},report=()=>{},wake=()=>{},observeInput=null}){
+export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move,resume,geometry,resolveAsset,releaseWorldInput,onOpenRequest=()=>{},report=()=>{},wake=()=>{},observeInput=null,eventProfile=null}){
  const frames=createWorldFrameQueue(error=>report({type:"uiFrameError",error:String(error)}));
  let daily=null,disposed=false;
- const arbiter=createNativeUiArbiter({clock,reduce,releaseWorldInput:kind=>{daily?.setAvatarPresented(false);releaseWorldInput(kind);},resumeWorldPointer:resume,report:e=>{if(!disposed){report(e);wake();}}});
+ const arbiter=createNativeUiArbiter({clock,reduce,releaseWorldInput:kind=>{daily?.setAvatarPresented(false);releaseWorldInput(kind);},resumeWorldPointer:resume,report:e=>{if(!disposed){if(eventProfile&&(e.type==="opened"||e.type==="closed"))eventProfile.accept(e.kind);report(e);wake();}}});
  const stage=new EventTarget(),hit=createNativeMailboxHit(map,masks);
- const mail=initializeMailbox({stage,world:true,onOpen:()=>arbiter.opened("mailbox"),onClose:arbiter.scheduleReconcile});
+ const mail=initializeMailbox({stage,world:true,onOpen:()=>arbiter.opened("mailbox"),onClose:arbiter.scheduleReconcile,eventProfile});
  if(!mail)throw Error("Native mailbox UI unavailable");
  const button=document.createElement("button");button.type="button";button.className="world-cat-action";
  button.setAttribute("aria-label","Open mailbox");
- function beginMail(timestamp,mode){
+ function beginMail(timestamp,mode,receipt){
   if(disposed||!arbiter.request("mailbox"))return false;
+  if(eventProfile)eventProfile.begin("mailbox","open",timestamp,mode,receipt);
   try{onOpenRequest("mailbox",Number.isFinite(timestamp)?timestamp:null,mode);stage.dispatchEvent(new Event("open-mailbox"));if(!mail.isOpen())throw Error("Mailbox showModal did not open");return true;}
-  catch(error){arbiter.failed("mailbox");throw error;}
+  catch(error){eventProfile?.abort("mailbox");arbiter.failed("mailbox");throw error;}
  }
  button.addEventListener("click",e=>{beginMail(e.timeStamp,e.detail?"mouse":"keyboard");});document.body.append(button);
  daily=mountWorldDailyDive({
   heading,frameQueue:{request(fn){if(disposed)return 0;const id=frames.request(fn);wake();return id;},cancel:frames.cancel},location,move:e=>{if(!arbiter.blocked())move(e);},resume:arbiter.resume,
-  geometry,reduce,resolveAsset,observeInput,canOpen:()=>!disposed&&arbiter.canOpen("dailyDive"),
+  geometry,reduce,resolveAsset,observeInput,eventProfile,canOpen:()=>!disposed&&arbiter.canOpen("dailyDive"),
   onOpenRequest:(kind,timestamp,mode)=>{if(!arbiter.request("dailyDive"))throw Error("Daily Dive open ownership race");onOpenRequest(kind,timestamp,mode);},
-  onOpen:()=>arbiter.opened("dailyDive"),onClose:arbiter.scheduleReconcile,onOpenError:()=>arbiter.failed("dailyDive")
+  onOpen:()=>arbiter.opened("dailyDive"),onClose:arbiter.scheduleReconcile,onOpenError:()=>{eventProfile?.abort('dailyDive');arbiter.failed("dailyDive");}
  });
  if(!daily?.menu)throw Error("Native Daily Dive UI unavailable");
  arbiter.attach(()=>daily.menu.open,mail.isOpen);
@@ -86,7 +87,7 @@ export function mountNativeWorldUi({map,masks,heading,clock,reduce,location,move
   setAvatarPresented(value){if(!disposed)daily.setAvatarPresented(!!value&&!document.hidden&&!arbiter.blocked());},
   needsFrame(){return !disposed&&frames.size>0;},
   hitMailbox:hit,
-  action(point,unit,timestamp){if(arbiter.blocked()||!hit(point,unit))return false;return beginMail(timestamp,"scene");},
+  action(point,unit,timestamp,receipt){if(arbiter.blocked()||!hit(point,unit))return false;return beginMail(timestamp,"scene",receipt);},
   snapshot:arbiter.snapshot,flush:ms=>{if(!disposed&&!document.hidden)frames.flush(ms);},
   closeMailbox:mail.close,mailboxButton:button,dailyMenu:daily.menu,
   dispose(){if(disposed)return;disposed=true;document.removeEventListener('visibilitychange',visibility);daily.dispose();mail.dispose();button.remove();}

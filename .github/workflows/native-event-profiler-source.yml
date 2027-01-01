@@ -1,0 +1,31 @@
+name: Native event correlation source gate
+on:
+  push:
+    branches: [performance/native-event-profiler-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Source-only event correlation and original regression tests
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _event-source
+          git rev-parse HEAD HEAD^{tree} | tee _event-source/source.txt
+          for f in labs/world/{native-event-profiler,native-world-runtime,native-frame-lifecycle,native-ui-runtime-port,native-ui-bridge,native-daily-dive}.js src/ui/{mailbox,daily-deep-dive}.js; do node --check "$f"; done
+          for t in tests/native-event-profiler-source.mjs tests/native-world-runtime.mjs tests/mailbox-drafts.mjs tests/native-ui-mailbox-room.mjs; do node "$t" | tee "_event-source/$(basename "$t").txt"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-event-profiler-source
+          path: _event-source

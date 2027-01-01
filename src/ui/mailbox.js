@@ -1,6 +1,6 @@
 import {renderMailbox} from "./mailbox-view.js";
 import {createMailboxDraftStore,draftFields,draftValues,newDraftId,draftPrefix,legacyDraftKey} from "./mailbox-drafts.js";
-export function initializeMailbox({stage=document.getElementById('layered-stage'),world=false,onOpen=()=>{},onClose=()=>{}}={}){
+export function initializeMailbox({stage=document.getElementById('layered-stage'),world=false,onOpen=()=>{},onClose=()=>{},eventProfile=null}={}){
  if(!stage||(!world&&!document.documentElement.classList.contains('layered-home')))return;
  const host=document.createElement('div');document.body.append(host);
  const root=host.attachShadow({mode:'open'});
@@ -10,7 +10,7 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
  const memory=new Map(); // Only drafts with unsaved changes after storage failure.
  let drafts=[],active=null,folder='inbox';
  function refresh(){
-  try{
+  const at=eventProfile?.stamp();try{
    // Old deployed tabs cannot honor these identities or tombstones. Do not
    // automatically import, rewrite, or erase their array on a shared origin.
    $('#legacy-notice').hidden=!store.legacyPresent();
@@ -19,11 +19,12 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
     if(store.isDeleted(id)||(d.persisted&&!store.read(id)))memory.delete(id);
    }
    drafts=stored.filter(d=>!memory.has(d.id));
-  }catch{return false}
+  }catch{return false}finally{eventProfile?.phase('mailbox','draft-refresh',at)}
   drafts=[...memory.values(),...drafts].sort((a,b)=>b.created-a.created||a.id.localeCompare(b.id));
   return true;
  }
  function renderList(){
+  const at=eventProfile?.stamp();
   $('#inbox').setAttribute('aria-pressed',String(folder==='inbox'));
   $('#drafts').setAttribute('aria-pressed',String(folder==='drafts'));
   list.replaceChildren();
@@ -37,6 +38,7 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
    b.onclick=()=>show(folder==='inbox'?null:d);list.append(b);
   }
   if(!letters.length){const p=document.createElement('p');p.textContent='No saved drafts yet.';list.append(p)}
+  eventProfile?.phase('mailbox','draft-render',at);
  }
  function currentFields(){return Object.fromEntries(draftFields.map((name,i)=>[name,fields[i].value]))}
  function display(values){
@@ -96,7 +98,7 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
   renderList();
  }
  function sync(){
-  if(!refresh())return;
+  const at=eventProfile?.stamp();try{if(!refresh())return;
   if(active&&!active.deleted){
    try{
     const remote=store.read(active.id);
@@ -118,6 +120,7 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
    }catch{}
   }
   renderList();
+ }finally{eventProfile?.phase('mailbox','draft-sync',at)}
  }
  function write(){show(fresh());fields[0].focus()}
  function storage(e){
@@ -129,19 +132,24 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
  $('#compose').addEventListener('input',save);$('#save').onclick=save;
  $('#write').onclick=()=>{refresh();write()};$('#inbox').onclick=()=>show(null);
  $('#drafts').onclick=()=>{refresh();drafts.length?show(drafts[0]):write()};
- $('#close').onclick=()=>dialog.close();
+ function closeMailbox(mode,inputTime=null){if(eventProfile)eventProfile.begin('mailbox','close',inputTime,mode);const at=eventProfile?.stamp();dialog.close();eventProfile?.phase('mailbox','close-modal',at);}
+ $('#close').onclick=e=>closeMailbox('mouse',e?.timeStamp);
  dialog.addEventListener('click',e=>{if(e.target===dialog){
-  const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+  const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeMailbox('backdrop',e.timeStamp);
  }});
  function openMailbox(){
   if(dialog.open)return;
   // Inbox only renders a single built-in letter. Do not enumerate every
   // localStorage key on the opening input task. Drafts/Write/Sync refresh
   // from persistent storage immediately before they consume it.
-  try{$('#legacy-notice').hidden=!store.legacyPresent()}catch{}
-  show(null);dialog.showModal();onOpen();
+  const legacyAt=eventProfile?.stamp();try{$('#legacy-notice').hidden=!store.legacyPresent()}catch{}eventProfile?.phase('mailbox','legacy-notice',legacyAt);
+  const showAt=eventProfile?.stamp();show(null);eventProfile?.phase('mailbox','mailbox-show',showAt);
+  const modalAt=eventProfile?.stamp();dialog.showModal();eventProfile?.phase('mailbox','show-modal',modalAt);onOpen();
  }
  stage.addEventListener('open-mailbox',openMailbox);
- dialog.addEventListener('close',onClose);
- return {isOpen:()=>dialog.open,close:()=>{if(dialog.open)dialog.close()},dispose(){window.removeEventListener('storage',storage);stage.removeEventListener('open-mailbox',openMailbox);dialog.removeEventListener('close',onClose);if(dialog.open)dialog.close();host.remove();}};
+ const cancelProfile=e=>eventProfile?.begin('mailbox','close',e.timeStamp,'escape');
+ const closeListener=eventProfile?e=>{if(eventProfile.action('mailbox')!=='close')eventProfile.begin('mailbox','close',e.timeStamp,'native');onClose(e);}:onClose;
+ if(eventProfile)dialog.addEventListener('cancel',cancelProfile);
+ dialog.addEventListener('close',closeListener);
+ return {isOpen:()=>dialog.open,close:()=>{if(dialog.open)closeMailbox('api')},dispose(){window.removeEventListener('storage',storage);stage.removeEventListener('open-mailbox',openMailbox);dialog.removeEventListener('close',closeListener);if(eventProfile)dialog.removeEventListener('cancel',cancelProfile);eventProfile?.abort('mailbox','canceled');if(dialog.open)dialog.close();host.remove();}};
 }

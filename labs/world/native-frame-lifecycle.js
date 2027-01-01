@@ -24,7 +24,7 @@ export function createVisibleGate(doc) {
 
 export function createNativeFrameScheduler({
   hidden, request, cancel, advance, draw, canAdvance, service=()=>{},hasWork=()=>false, onStop = () => {},
-  onError = () => {}, profile = null, now = () => performance.now(), stepMs = 1000 / 60, maxDelta = 50
+  onError = () => {}, profile = null, onCallback=null, now = () => performance.now(), stepMs = 1000 / 60, maxDelta = 50
 }) {
   if (!(stepMs > 0 && maxDelta >= stepMs)) throw Error("Invalid native frame clock");
   let raf = null, last = null, lastCallback = null, acc = 0, dirty = false, blocked = false;
@@ -47,7 +47,7 @@ export function createNativeFrameScheduler({
     if (token !== generation) { rejectedCallbacks++; return; }
     raf = null;
     if (blocked || hidden()) { park(); return; }
-    callbacks++;
+    callbacks++;onCallback?.(ts);
     const start = profile ? now() : 0;
     // The simulation clock intentionally resets when only the original DOM
     // guide needs a frame. Callback cadence must not reset with it.

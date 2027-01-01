@@ -2,7 +2,7 @@
 // copies, RAF, or player state. Runtime owns wake/flush/presentation lifecycle.
 import {mountNativeWorldUi} from "./native-ui-bridge.js";
 const ids=["mailbox","mail-door","mail-post","mail-garden"];
-export function createNativeUiRuntimePort({map,assets,pointer,context,wake,stateChanged,handlePointer,resolveAsset,report=()=>{},onOpenRequest=()=>{},observeInput=null,doc=globalThis.document,mount=mountNativeWorldUi}){
+export function createNativeUiRuntimePort({map,assets,pointer,context,wake,stateChanged,handlePointer,resolveAsset,report=()=>{},onOpenRequest=()=>{},observeInput=null,eventProfile=null,doc=globalThis.document,mount=mountNativeWorldUi}){
  const port=pointer?.uiPort;
  if(!port||!port.heading||!["release","close","resume","avatarPresented"].every(k=>typeof port[k]==="function"))throw Error("Native UI requires the shared pointer owner port");
  if(typeof resolveAsset!=="function"||!doc)throw Error("Native UI requires source asset resolver/document");
@@ -25,13 +25,13 @@ export function createNativeUiRuntimePort({map,assets,pointer,context,wake,state
   reduce:{get matches(){return context().clock.reduced;}},
   location:()=>lastMouse,move:e=>handlePointer(e),resume,geometry,resolveAsset,report:reportUi,
   releaseWorldInput:kind=>{if(disposed)return;if(kind==="mailbox")lastMouse=null;port.release(kind,context());changed();},
-  onOpenRequest,wake,observeInput});
+  onOpenRequest,wake,observeInput,eventProfile});
  if(!ui)throw Error("Original UI mount failed");
  return Object.freeze({
   blocked:()=>!disposed&&ui.blocked(),
   state:()=>ui.snapshot(),
   hitMailbox(p,u){return !disposed&&ui.hitMailbox(p,u);},
-  activateMailbox(p,u,timestamp){return !disposed&&ui.action(p,u,timestamp);},
+  activateMailbox(p,u,timestamp,receipt){return !disposed&&(eventProfile?ui.action(p,u,timestamp,receipt):ui.action(p,u,timestamp));},
   needsFrame:()=>!disposed&&ui.needsFrame(),
   flush(ms){if(!disposed&&!doc.hidden)ui.flush(ms);},
   notePointer(e){
