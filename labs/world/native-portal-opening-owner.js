@@ -12,7 +12,9 @@ export const PORTAL_SOURCE_BOX=freeze([396.578125,172.5,107.5,174.234375]);
 export const PORTAL_STONE=freeze([398.1762325538595,254.49510013125837,14.999574951465675,47.99910848864782]);
 export const PORTAL_OPENING=freeze([PORTAL_SOURCE_BOX[0]+36*PORTAL_SOURCE_BOX[2]/185,PORTAL_SOURCE_BOX[1]+44*PORTAL_SOURCE_BOX[3]/300,111*PORTAL_SOURCE_BOX[2]/185,239*PORTAL_SOURCE_BOX[3]/300]);
 const eq=(a,b)=>Array.isArray(a)&&a.length===b.length&&a.every((v,i)=>v===b[i]);
-const ports=new WeakSet();
+const ports=new WeakSet(),stagedGpuPorts=new WeakSet();
+export const isStagedPortalOpeningGpu=p=>!!p&&stagedGpuPorts.has(p);
+export const PORTAL_UPLOAD_PIXELS=111*239,PORTAL_UPLOAD_BYTES=PORTAL_UPLOAD_PIXELS*4;
 export const isPortalOpeningPort=p=>!!p&&ports.has(p);
 const contains=([l,t,w,h],[x,y],strict=false)=>strict?x>l&&x<l+w&&y>t&&y<t+h:x>=l&&x<=l+w&&y>=t&&y<=t+h;
 export function portalOpeningHit(point,stoneOnly=false){return Array.isArray(point)&&point.length===2&&point.every(Number.isFinite)&&(contains(PORTAL_STONE,point,true)||(!stoneOnly&&contains(PORTAL_DOOR,point)));}
@@ -80,18 +82,20 @@ const FRAG=`#version 300 es
 precision highp float;uniform sampler2D uTexture;in vec2 uv;out vec4 color;
 void main(){color=texture(uTexture,uv);}
 `;
-export function createPrivatePortalOpeningGpu(gl,port,{hidden=()=>false,makeCanvas=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c;}}={}){
+export function createPrivatePortalOpeningGpu(gl,port,{hidden=()=>false,makeCanvas=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c;},staged=false}={}){
  need(isPortalOpeningPort(port)&&typeof hidden==="function","Exact original source port required");
- let program=null,vao=null,tex=null,scratch=null,g=null,path=null,closed=false,painted=-1,prepared=null,paints=0,uploads=0,samples=0;
- function park(){prepared=null;painted=-1;if(tex)gl.deleteTexture(tex);tex=null;if(scratch){scratch.width=scratch.height=1;}scratch=g=path=null;}
+ let program=null,vao=null,tex=null,scratch=null,g=null,path=null,closed=false,painted=-1,prepared=null,paints=0,uploads=0,samples=0,pending=null,written=false,failures=0;
+ function park(){pending=null;written=false;prepared=null;painted=-1;if(tex)gl.deleteTexture(tex);tex=null;if(scratch){scratch.width=scratch.height=1;}scratch=g=path=null;}
  function dispose(){if(closed)return;closed=true;park();if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);program=vao=null;}
  try{
   program=createSceneProgram(gl,VERT,FRAG);vao=gl.createVertexArray();need(program&&vao,"Source projection GPU program");
   const rectLoc=gl.getUniformLocation(program,"uRect"),sizeLoc=gl.getUniformLocation(program,"uSize"),texLoc=gl.getUniformLocation(program,"uTexture");
   need(rectLoc&&sizeLoc&&texLoc,"Source projection GPU ABI");
-  function prepare(frame){
+  function validate(frame){
    need(!closed&&!hidden()&&port.owns(frame)&&frame.pose,"Current original source receipt");
-   const p=frame.pose;need(Number.isSafeInteger(p.paintSerial)&&p.paintSerial>0&&p.t>=0&&p.pull>=0&&p.pull<=1&&p.paintSerial>=painted,"Current source paint serial");
+   const p=frame.pose;need(Number.isSafeInteger(p.paintSerial)&&p.paintSerial>0&&p.t>=0&&p.pull>=0&&p.pull<=1&&p.paintSerial>=painted,"Current source paint serial");return p;
+  }
+  function transfer(p,beforeTransfer,onPaint){
    if(!tex){
     tex=gl.createTexture();need(tex,"Portal crop texture allocation");gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
     for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);
@@ -99,8 +103,8 @@ export function createPrivatePortalOpeningGpu(gl,port,{hidden=()=>false,makeCanv
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,111,239,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
     scratch=makeCanvas(185,300);g=scratch.getContext("2d");path=new Path2D(OPENING);need(g&&scratch.width===185&&scratch.height===300,"Full original source scratch");
    }
-   if(p.paintSerial!==painted){
-    g.resetTransform();g.clearRect(0,0,185,300);g.setTransform(1,0,0,1,-828,-315);paintPortalOpening(g,path,p.t,p.pull);paints++;
+   {
+    g.resetTransform();g.clearRect(0,0,185,300);g.setTransform(1,0,0,1,-828,-315);paintPortalOpening(g,path,p.t,p.pull);onPaint();beforeTransfer();
     // Native WebGL2 TexImageSource sub-rectangle: upload just 111x239
     // original pixels, no getImageData/CPU readback/extra raster surface.
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
@@ -108,16 +112,25 @@ export function createPrivatePortalOpeningGpu(gl,port,{hidden=()=>false,makeCanv
     try{gl.pixelStorei(gl.UNPACK_ROW_LENGTH,185);gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,36);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,44);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
      gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,111,239,gl.RGBA,gl.UNSIGNED_BYTE,scratch);
     }finally{for(const [k,v] of restore)gl.pixelStorei(k,v);}
-    need(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,"Original crop GPU transfer");painted=p.paintSerial;uploads++;
    }
+  }
+  function prepare(frame){
+   need(!staged,"Staged portal requires shared actor transaction");
+   const p=validate(frame);
+   if(p.paintSerial!==painted){transfer(p,()=>{},()=>{paints++;});need(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,"Original crop GPU transfer");painted=p.paintSerial;uploads++;}
    prepared=frame;return true;
   }
+  function planFrame(frame){need(staged&&!pending,"Unowned portal shared plan");const pose=validate(frame),dirty=!tex||painted!==pose.paintSerial;pending=freeze({frame,pose,dirty,bytes:dirty?PORTAL_UPLOAD_BYTES:0,pixels:dirty?PORTAL_UPLOAD_PIXELS:0});written=false;return pending;}
+  function writePlan(token,beforeTransfer){need(staged&&token===pending&&!written&&typeof beforeTransfer==="function","Foreign portal staged transfer");validate(token.frame);if(token.dirty)transfer(token.pose,beforeTransfer,()=>{});written=true;}
+  function readyPlan(token){return staged&&!closed&&!hidden()&&pending===token&&written&&port.owns(token.frame);}
+  function commitPlan(token){need(staged&&!closed&&pending===token&&written,"Unverified portal staged commit");if(token.dirty){painted=token.pose.paintSerial;paints++;uploads++;}prepared=token.frame;pending=null;written=false;}
+  function abortPlan(){failures++;park();}
   function sample(projection,w,h){
-   need(!closed&&!hidden()&&prepared&&port.owns(prepared)&&painted===prepared.pose.paintSerial,"Prepared original portal receipt required");
+   need(!closed&&!hidden()&&!pending&&prepared&&port.owns(prepared)&&painted===prepared.pose.paintSerial,"Prepared original portal receipt required");
    const [sx,sy,ox,oy]=projection,[x,y,rw,rh]=PORTAL_OPENING;
    gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(texLoc,0);gl.uniform2f(sizeLoc,w,h);gl.uniform4f(rectLoc,x*sx+ox,y*sy+oy,rw*sx,rh*sy);gl.drawArrays(gl.TRIANGLES,0,6);samples++;
    need(gl.getError()===gl.NO_ERROR&&!gl.isContextLost(),"Portal ordered GPU sample");
   }
-  return freeze({prepare,sample,park,dispose,snapshot:()=>freeze({paints,uploads,samples,uploadedBytes:uploads*111*239*4,allocatedBytes:tex?111*239*4:0,scratchPixels:scratch?185*300:0,painted,preparedRevision:prepared?.revision??null,closed,passageQualified:false,thresholdQualified:false,flightQualified:false})});
+  const gpu=freeze({prepare,sample,park,dispose,...(staged?{planFrame,writePlan,readyPlan,commitPlan,abortPlan}:{}),snapshot:()=>freeze({paints,uploads,samples,uploadedBytes:uploads*111*239*4,allocatedBytes:tex?111*239*4:0,scratchPixels:scratch?185*300:0,painted,preparedRevision:prepared?.revision??null,closed,passageQualified:false,thresholdQualified:false,flightQualified:false,...(staged?{sharedActorParticipant:true,pending:!!pending,failures}: {})})});if(staged)stagedGpuPorts.add(gpu);return gpu;
  }catch(e){dispose();throw e;}
 }
