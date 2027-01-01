@@ -228,10 +228,10 @@ menu.addEventListener('click',event=>{
  if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeMenu('backdrop',event.isTrusted===true?event.timeStamp:null,eventProfile?.stamp());
 });
 menu.addEventListener('cancel',event=>{event.preventDefault();closeMenu('escape',event.isTrusted===true?event.timeStamp:null,eventProfile?.stamp())});
-menu.addEventListener('close',()=>{
+menu.addEventListener('close',event=>{
  const receipt=closeProfiles?.take(menu.open);let token=receipt?.token??null;
  if(disposed||menu.open){eventProfile?.abort(token,'canceled');return;}
- if(eventProfile&&!token&&!receipt?.known&&stage.hasAttribute('data-daily-dive-open'))token=eventProfile.begin('dailyDive','close',null,'native');
+ if(eventProfile&&!token&&!receipt?.known&&event.isTrusted===true&&stage.hasAttribute('data-daily-dive-open'))token=eventProfile.begin('dailyDive','close',null,'native');
  const cleanupAt=token?eventProfile.stamp(token):null;
  trigger.setAttribute('aria-expanded','false');cancelHoverExit();trigger.focus({preventScroll:true});
  menu.classList.remove('splash-live');spray.clear();enteredMenu=false;if(stage.hasAttribute('data-daily-dive-open'))handoffMouse(token);guide.hide();lastMenuMouse=null;

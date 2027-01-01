@@ -149,8 +149,8 @@ export function initializeMailbox({stage=document.getElementById('layered-stage'
   const modalAt=token?eventProfile.stamp(token):null;dialog.showModal();eventProfile?.phase(token,'show-modal',modalAt);if(eventProfile)onOpen(token);else onOpen();
  }
  stage.addEventListener('open-mailbox',openMailbox);
- const cancelProfile=e=>{if(!e.defaultPrevented)noteClose('escape',e.isTrusted===true?e.timeStamp:null,eventProfile.stamp());};
- const closeListener=eventProfile?e=>{const receipt=closeProfiles.take(dialog.open);let token=receipt.token;if(dialog.open){onClose(e,null);return;}if(!token&&!receipt.known)token=eventProfile.begin('mailbox','close',null,'native');onClose(e,token);}:onClose;
+ const cancelProfile=e=>{if(e.isTrusted===true&&!e.defaultPrevented)noteClose('escape',e.timeStamp,eventProfile.stamp());};
+ const closeListener=eventProfile?e=>{const receipt=closeProfiles.take(dialog.open);let token=receipt.token;if(dialog.open){onClose(e,null);return;}if(!token&&!receipt.known&&e.isTrusted===true)token=eventProfile.begin('mailbox','close',null,'native');onClose(e,token);}:onClose;
  if(eventProfile)dialog.addEventListener('cancel',cancelProfile);
  dialog.addEventListener('close',closeListener);
  return {isOpen:()=>dialog.open,close:()=>{if(dialog.open)closeMailbox('api')},dispose(){window.removeEventListener('storage',storage);stage.removeEventListener('open-mailbox',openMailbox);dialog.removeEventListener('close',closeListener);if(eventProfile)dialog.removeEventListener('cancel',cancelProfile);eventProfile?.abort(profileToken,'canceled');closeProfiles?.clear();if(dialog.open)dialog.close();host.remove();}};
