@@ -36,7 +36,11 @@ export function drawScopedCommands(commands,{gl,scopes,width,height,projection,r
    const c=commands[i];
    if(c.kind==='clip-push'){flush();applyRect();const support=boundedLibraryStencilMarks?libraryForegroundMarkSupport(commands,i,projection,rect):null;stencilCalls+=scopes.push(c.scope,rect,support)??1}
    else if(c.kind==='clip-pop'){flush();applyRect();scopes.pop()}
-   else if(c.kind==='native-stroke-union'){flush();applyRect();stencilCalls+=scopes.strokeUnion(c.segments,c.width,c.premul,c.sourceToWorld,rect)??2}
+   else if(c.kind==='native-stroke-union'){
+    flush();applyRect();
+    if(scopes.strokeBatch){let j=i+1;while(j<commands.length&&commands[j].kind==='native-stroke-union')j++;stencilCalls+=scopes.strokeBatch(commands.slice(i,j),rect);i=j-1;}
+    else stencilCalls+=scopes.strokeUnion(c.segments,c.width,c.premul,c.sourceToWorld,rect)??2;
+   }
    else pending.push(c);
   }
   flush();

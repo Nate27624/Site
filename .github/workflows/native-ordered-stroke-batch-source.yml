@@ -1,0 +1,36 @@
+name: Optional ordered native stroke batching source gates
+on:
+  push:
+    branches: [performance/native-ordered-stroke-batch-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Existing exact source and ordered coverage/batching gates
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _stroke-batch-source
+          test "$(git rev-parse HEAD^)" = 858be798295d23e6b896ea8d1d8073e6b79a16a0
+          test "$(git rev-parse HEAD^^{tree})" = e870b9810f8a6389c6e9fa3e1885c4c86fdebdfd
+          git rev-parse HEAD HEAD^{tree} | tee _stroke-batch-source/source.txt
+          for f in labs/world/{gpu-native-stroke-batch,gpu-native-stencil-scopes,gpu-packed-backend,gpu-scoped-command-pass}.js tests/native-ordered-stroke-batch-{contract,coherent-source}.mjs; do node --check "$f"; done
+          for test in tests/native-world-runtime.mjs labs/world/native-input-delivery.test.mjs tests/native-pond-assembly-source.mjs tests/native-dense-immutable-atlas-source.mjs tests/native-static-tree-locator-source.mjs tests/native-library-mark-support-source.mjs tests/native-ordered-stroke-batch-contract.mjs tests/native-ordered-stroke-batch-coherent-source.mjs; do
+            node "$test" | tee "_stroke-batch-source/$(basename "$test").txt"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-ordered-stroke-batch-source
+          path: _stroke-batch-source/
+          if-no-files-found: warn

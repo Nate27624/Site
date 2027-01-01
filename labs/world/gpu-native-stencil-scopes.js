@@ -1,6 +1,7 @@
 // Reusable native GPU stencil scopes. No CPU raster, texture upload, readback.
 // Engine must provide current framebuffer with >=8 stencil bits and own GL
 // color/scissor/depth state. This utility is opt-in; unsupported sources HOLD.
+import {createNativeStrokeBatch} from './gpu-native-stroke-batch.js';
 import {createSceneProgram} from '../../src/engine/render/scene-v2/gpu-backend.js';
 export const CLIP_MAX_EDGES=96,CLIP_MAX_PATHS=12,CLIP_MAX_SEGMENTS=96;
 export const STENCIL_CLIP_VERTEX=`#version 300 es
@@ -137,15 +138,16 @@ export function nativeStrokeSupport(segments,width,projection,sourceToWorld,dirt
  const [sx,sy,ox,oy]=projection,[a,b,c,d]=sourceToWorld;
  return nativeStencilSupport([l,t,rr-l,bb-t],[sx*a,sy*b,sx*c+ox,sy*d+oy],dirty);
 }
-export function createNativeStencilScopes(gl,{maxDepth=6}={}){
+export function createNativeStencilScopes(gl,{maxDepth=6,batchedNativeStrokes=false}={}){
  if(!Number.isSafeInteger(maxDepth)||maxDepth<1||maxDepth>7)throw Error('Native stencil depth budget');
- let program=null,vao=null,active=false,depth=0,size=null,proj=null;
+ let program=null,vao=null,batch=null,active=false,depth=0,size=null,proj=null;
  const e=new Float32Array(CLIP_MAX_EDGES*4),p=new Int32Array(CLIP_MAX_PATHS*4),curves=new Float32Array(CLIP_MAX_EDGES*4),s=new Float32Array(CLIP_MAX_SEGMENTS*4);
- const dispose=()=>{if(active)end();if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);vao=program=null};
+ const dispose=()=>{if(active)end();batch?.dispose?.();if(vao)gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);vao=program=null};
  try{program=createSceneProgram(gl,STENCIL_CLIP_VERTEX,STENCIL_CLIP_FRAGMENT);vao=gl.createVertexArray();if(!program||!vao)throw Error('Stencil program allocation')}
  catch(err){dispose();throw err}
  const uniforms=Object.fromEntries(['uSize','uProj','uEdges[0]','uCurves[0]','uPaths[0]','uPathCount','uRect','uHasRect','uMode','uSegmentCount','uRadius','uColor'].map(k=>[k,gl.getUniformLocation(program,k)]));
  if(Object.values(uniforms).some(v=>v===null)){dispose();throw Error('Stencil shader ABI')}
+ if(batchedNativeStrokes){try{batch=createNativeStrokeBatch(gl,{support:nativeStrokeSupport})}catch(e){dispose();throw e}}
  const mask=()=>((1<<depth)-1);
  function state(){
   if(depth){gl.enable(gl.STENCIL_TEST);gl.stencilMask(0);gl.stencilFunc(gl.EQUAL,mask(),mask());gl.stencilOp(gl.KEEP,gl.KEEP,gl.KEEP)}
@@ -201,6 +203,11 @@ export function createNativeStencilScopes(gl,{maxDepth=6}={}){
    bind(2);gl.uniform4fv(uniforms.uColor,premul);gl.drawArrays(gl.TRIANGLES,0,3);return 2;
   }finally{if(dirty)scissor(dirty);state()}
  }
+ function strokeBatch(commands,dirty){
+  if(!active||depth>=7||!batch?.available)throw Error('HOLD native stroke batch unavailable');
+  // Existing parent stencil test and premultiplied blending stay intact.
+  return batch.draw(commands,proj,dirty,size,c=>strokeUnion(c.segments,c.width,c.premul,c.sourceToWorld,dirty));
+ }
  function end(){if(!active)return;depth=0;state();active=false;size=proj=null}
- return {begin,push,pop,strokeUnion,end,dispose,get depth(){return depth},capabilities:Object.freeze(['native-ordered-compound-stencil','native-round-segment-stroke-union']),rasterQualified:false};
+ return {begin,push,pop,strokeUnion,...(batch?.available?{strokeBatch}:{}),...(batchedNativeStrokes?{strokeBatchSnapshot:()=>batch?.available?batch.snapshot():{enabled:false,reason:batch?.reason??'unavailable'}}:{}),end,dispose,get depth(){return depth},capabilities:Object.freeze(['native-ordered-compound-stencil','native-round-segment-stroke-union']),rasterQualified:false};
 }
