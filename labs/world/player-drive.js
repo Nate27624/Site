@@ -38,7 +38,7 @@ export function createWorldDrive(map){
  const wheelFrames=Array.from({length:8},(_,i)=>cartoonWheelPose(i*45));
  function reset(){last=contact=null;from=target=extension=angle=energy=0;lastMove=-Infinity;}
  return {
-  surfaces:geometry.surfaces,reset,
+  surfaces:geometry.surfaces,reset,receiver:snapshot.receiver,
   onTreeFoot(point){return !!treeFoot&&inside(...point,treeFoot);},
   update(point,t,unit,animate){
    if(!point){reset();return null;}

@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        gate: [puppy, combined, cat-recovery]
+        gate: [puppy, combined, cat-recovery, portal-opening, original-exhaust]
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
@@ -61,6 +61,10 @@ jobs:
             python -u tools/world_native_puppy_actual.py _combined-stage _evidence
           elif test "${{ matrix.gate }}" = cat-recovery; then
             python -u tools/world_native_cat_recovery_combined.py _combined-stage _evidence
+          elif test "${{ matrix.gate }}" = portal-opening; then
+            python -u tools/world_native_portal_combined.py _combined-stage _evidence
+          elif test "${{ matrix.gate }}" = original-exhaust; then
+            python -u tools/world_native_exhaust_combined.py _combined-stage _evidence
           else
             python -u tools/world_native_provisional_combined.py _combined-stage _evidence
           fi

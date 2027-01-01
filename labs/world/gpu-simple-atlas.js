@@ -147,10 +147,10 @@ export function createAnalyticProgram(gl,maxCommands){
 }
 // Same shape interface as existing ordered packed renderer. Legacy and new
 // shape runs are split only across consecutive program types; no reordering.
-export function createAtlasShapeGpuProgram(gl,maxCommands,{allowLinear=false}={}){
+export function createAtlasShapeGpuProgram(gl,maxCommands,{allowLinear=false,allowExhaust=false}={}){
  let original=null,analytic=null,runs=[];
  const dispose=()=>{original?.dispose();analytic?.dispose();original=analytic=null;};
- try{original=createShapeGpuProgram(gl,maxCommands,{allowLinear});analytic=createAnalyticProgram(gl,maxCommands);
+ try{original=createShapeGpuProgram(gl,maxCommands,{allowLinear,allowExhaust});analytic=createAnalyticProgram(gl,maxCommands);
  return {capabilities:Object.freeze(['native-analytic-atlas-shape',...(original.capabilities??[])]),upload(shapes,proj,w,h){const legacy=[],added=[];runs=[];
   for(const c of shapes){const isNew=c.shape==="native-analytic",arr=isNew?added:legacy,start=arr.length;arr.push(c);runs.push({isNew,start});}
   return (legacy.length?original.upload(legacy,proj,w,h):0)+(added.length?analytic.upload(added,proj,w,h):0);
