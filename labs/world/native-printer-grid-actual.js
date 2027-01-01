@@ -1,6 +1,6 @@
 // Private loopback-only actual fixed-source-grid qualification, not a normal route.
 import {createPrinterGridSource} from "./native-printer-grid-source.js";
-import {verifyPrinterGridAtlas,printerGridBudget,PRINTER_GRID_SLOTS,PRINTER_GRID_CAP,CHAMBER,TRACK,LAMP,printerTrackCell,printerLampCell} from "./native-printer-grid-budget.js";
+import {verifyPrinterGridAtlas,printerGridBudget,PRINTER_GRID_SLOTS,PRINTER_GRID_CAP,CHAMBER,TRACK,LAMP,TRACK_ATLAS,LAMP_ATLAS,printerTrackCell,printerLampCell} from "./native-printer-grid-budget.js";
 import {createSceneProgram,sceneInstanceStride} from "../../src/engine/render/scene-v2/gpu-backend.js";
 import {compilePackedCommands} from "./gpu-packed-backend.js";
 import {planDenseImmutableTexturePages} from "./gpu-dense-immutable-atlas.js";

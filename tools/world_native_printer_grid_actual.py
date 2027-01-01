@@ -10,7 +10,7 @@ def blob(b):return hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest
 def git(repo,*args):return subprocess.check_output(["git",*args],cwd=repo,text=True).strip()
 def inv(root):return {f.relative_to(root).as_posix():sha(f.read_bytes()) for f in sorted(root.rglob("*")) if f.is_file()}
 def stage(repo,out):
-    need(git(repo,"rev-parse","HEAD^")=="18d4f35c42679517f86c1d455c8f57949f631661","Exact forward-only stricter witness")
+    need(git(repo,"rev-parse","HEAD^")=="7be5cfb2fde60fce4d27aff095e5af9cfb703ce7","Exact forward-only stricter witness")
     paths={"src/rooms/workshop/workshop-printer-view.js","labs/world/native-printer-grid-budget.js","labs/world/native-printer-grid-source.js","labs/world/native-printer-grid-actual.js","tests/native-printer-grid-budget-source.mjs","tools/world_native_printer_grid_actual.py",".github/workflows/native-printer-grid-actual.yml"}
     need(set(git(repo,"diff","--name-only",BASE,"HEAD").splitlines())==paths,"Private printer source-only changes")
     raw=(repo/"labs/world/art/frozen-c75/full-world-manifest.json").read_bytes();need(sha(raw)==MANIFEST,"Exact manifest");m=json.loads(raw);need(len(m["files"])==83,"Canonical art paths")
