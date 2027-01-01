@@ -10,7 +10,7 @@ BASE="150b7f1cb3d68cb29a4930c6e39d352bfb4b5d34"
 MANIFEST="2662c414a513a902d4f039a6708715f03e03b0d529cc1c98e5c50bca37e64630"
 GLYPHS="6a76ce7f3eb0621ff5360c94af88c9aa3f3e4ceae7a63502fe7edb0ace33615d"
 ART="cd6860a127699339ea8403bb7f581f788c771d1ea637ba52d0b64db6ee008cd0"
-CHANGES={"labs/world/native-multi-region.js","labs/world/native-shared-player-room.js","labs/world/native-ui-runtime-port.js","labs/world/native-ui-bridge.js","labs/world/native-daily-dive.js","labs/world/native-packed-sky-normal-entry.js","labs/world/native-packed-sky-normal.html","tools/world_native_cursor_continuity_actual.py",".github/workflows/native-cursor-continuity-actual.yml"}
+CHANGES={"labs/world/native-typed-gesture-gpu-owner.js","tests/native-shared-actor-transaction-fault-source.mjs","labs/world/native-multi-region.js","labs/world/native-shared-player-room.js","labs/world/native-ui-runtime-port.js","labs/world/native-ui-bridge.js","labs/world/native-daily-dive.js","labs/world/native-packed-sky-normal-entry.js","labs/world/native-packed-sky-normal.html","tools/world_native_cursor_continuity_actual.py",".github/workflows/native-cursor-continuity-actual.yml"}
 def need(v,m):
     if not v:raise AssertionError(m)
 def sha(b):return hashlib.sha256(b).hexdigest()
@@ -69,9 +69,9 @@ def stage_arm(repo,out,esbuild,latest):
     diagnostic=exact_replace(diagnostic,"createMultiRegionAssembly(map,{includeUi:true","createMultiRegionAssembly(map,{observe:cursorObserve,includeUi:true")
     diagnostic=exact_replace(diagnostic,"backend=gpu;","backend=gpu;cursorTargets??=targetPoints(map,assets);")
     view="currentView()" if latest else "view"
-    diagnostic=exact_replace(diagnostic,"window.__NATIVE_READY=true;",f"""window.__CURSOR_WITNESS=()=>({{frame:cursorFrame,runtime:runtime.snapshot(),view:{view},targets:cursorTargets,renderer:witness}});
-window.__CURSOR_TEST_LOSS=()=>window.__CURSOR_GL.getExtension("WEBGL_lose_context").loseContext();
-window.__CURSOR_TEST_RESTORE=()=>window.__CURSOR_GL.getExtension("WEBGL_lose_context").restoreContext();
+    diagnostic=exact_replace(diagnostic,"window.__NATIVE_READY=true;",f"""window.__CURSOR_WITNESS=()=>({{frame:cursorFrame,runtime:runtime.snapshot(),view:{view},targets:cursorTargets,renderer:witness,gestureBudget:backend?.snapshot()?.typedGestures?.performanceBudget??null,pageError:window.__NATIVE_ERROR??null}});
+window.__CURSOR_TEST_LOSS=()=>{{window.__CURSOR_LOSS_EXT=window.__CURSOR_GL.getExtension("WEBGL_lose_context");window.__CURSOR_LOSS_EXT.loseContext();}};
+window.__CURSOR_TEST_RESTORE=()=>window.__CURSOR_LOSS_EXT.restoreContext();
 window.__NATIVE_READY=true;""")
     # Generated only in CI checkout, never committed to normal source.
     temp=entry.parent/".cursor-software-fixture.js";need(not temp.exists(),"Fresh generated fixture");temp.write_text(diagnostic)
@@ -88,17 +88,18 @@ window.__NATIVE_READY=true;""")
     (out/"test/cursor.html").write_text(exact_replace(original_html,"./"+entry.name,"./cursor.js"))
     return {"source":git(repo,"rev-parse","HEAD"),"tree":git(repo,"rev-parse","HEAD^{tree}"),"normalEntrySHA":sha(entry.read_bytes()),"normalHtmlSHA":sha(html.read_bytes()),"onlyTestEntryChanges":["explicit software identity","source observer","test targets","actual context loss/restoration"],"files":inv(out)}
 def stage(root,old,out):
-    need(git(root,"rev-parse","HEAD^")==BASE and git(old,"rev-parse","HEAD")==G5,"Exact parent/G5 source")
-    need(set(git(root,"diff","--name-only","HEAD^","HEAD").splitlines())==CHANGES,"Exact cursor patch file scope")
+    need(git(root,"rev-parse","HEAD^")=="8d4aaace9ad5e942e6184c82d8cc1d17e7b1dbe2","Exact cursor parent")
+    need(git(root,"rev-parse","HEAD:labs/world/native-typed-gesture-gpu-owner.js")=="dc1ed04acd6f5197909287f4b27411bf32ec089c" and git(root,"rev-parse","HEAD:tests/native-shared-actor-transaction-fault-source.mjs")=="79a7e7aed7aad654251ba4e00a7c278372710887","Exact independent time-only gesture fix bytes")
+    need(set(git(root,"diff","--name-only",BASE,"HEAD").splitlines())==CHANGES,"Exact cursor patch file scope")
     esbuild=root/"node_modules/.bin/esbuild";need(call(root,str(esbuild),"--version")=="0.28.2","Pinned esbuild")
-    out.mkdir();p={"g5":stage_arm(old,out/"g5",esbuild,False),"fixed":stage_arm(root,out/"fixed",esbuild,True),"physicalVerified":False,"performanceMeasured":False}
+    out.mkdir();p={"fixed":stage_arm(root,out/"fixed",esbuild,True),"priorG5Reproduction":{"run":53151339283,"artifact":18407050762,"sha256":"ad12fdbad13cad6090f9dc198675f847cb41adef53a955b6e4cd3acd82951c6e"},"physicalVerified":False,"performanceMeasured":False}
     (out/"provenance.json").write_text(json.dumps(p,indent=2))
 class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
 def actual(root,out):
     from playwright.sync_api import sync_playwright
     out.mkdir();p=json.loads((root/"provenance.json").read_text())
-    for arm in ("g5","fixed"):need(inv(root/arm)==p[arm]["files"],"Exact stage bytes "+arm)
+    for arm in ("fixed",):need(inv(root/arm)==p[arm]["files"],"Exact stage bytes "+arm)
     result={"provenance":p,"passed":False,"g5":[],"fixed":[],"physicalVerified":False,"performanceMeasured":False}
     def save():(out/"report.json").write_text(json.dumps(result,indent=2))
     server=http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Handler,directory=str(root)));threading.Thread(target=server.serve_forever,daemon=True).start();origin=f"http://127.0.0.1:{server.server_port}"
@@ -112,8 +113,9 @@ def actual(root,out):
         normal.wait_for_function("window.__NATIVE_ERROR||window.__NATIVE_READY",timeout=30000)
         result["normalGuard"]=normal.evaluate("()=>({ready:!!window.__NATIVE_READY,error:window.__NATIVE_ERROR,diagnostic:!!window.__CURSOR_WITNESS})")
         need(not result["normalGuard"]["ready"] and not result["normalGuard"]["diagnostic"] and "HOLD" in result["normalGuard"]["error"],"Normal hardware guard was weakened");normal.close();save()
-        baseline_bad=[]
-        for arm in ("g5","fixed"):
+        baseline_bad=[[335,394],[335,419],[375,419],[615,419]]
+        result["baselineReproductions"]=baseline_bad
+        for arm in ("fixed",):
           page=browser.new_page(viewport={"width":960,"height":640},device_scale_factor=1,reduced_motion="no-preference")
           errors=[];foreign=[]
           page.on("pageerror",lambda e:errors.append(str(e)))
@@ -128,8 +130,8 @@ def actual(root,out):
           def move(label,p,require_avatar=False):
             prev=snap();v=prev["view"];x=v["left"]+p[0]*v["unit"];y=v["top"]+p[1]*v["unit"];page.mouse.move(x,y)
             page.wait_for_function("""([previous,p])=>{const q=window.__CURSOR_WITNESS(),s=q.frame;return q.runtime.status!=="ready"||q.runtime.submitted>previous&&s&&(s.player&&Math.hypot(s.player[0]-p[0],s.player[1]-p[1])<3||s.lastUnsupported&&Math.hypot(s.lastUnsupported[0]-p[0],s.lastUnsupported[1]-p[1])<3)}""",arg=[prev["runtime"]["submitted"],p],timeout=6000)
-            page.wait_for_timeout(70);q=snap();c=css(page,x,y);row={"label":label,"point":p,"css":c,"frame":q["frame"],"submitted":q["runtime"]["submitted"],"status":q["runtime"]["status"]}
-            result[arm].append(row);save()
+            page.wait_for_timeout(70);q=snap();c=css(page,x,y);row={"label":label,"point":p,"css":c,"frame":q["frame"],"submitted":q["runtime"]["submitted"],"status":q["runtime"]["status"],"failure":q["runtime"]["failure"],"pageError":q["pageError"],"gestureBudget":q["gestureBudget"]}
+            result[arm].append(row);save();print(json.dumps({k:v for k,v in row.items() if k!="frame"}),flush=True)
             if require_avatar:need(q["runtime"]["status"]=="ready" and c["cursor"]=="none" and c["realm"] and q["frame"]["avatarPresented"] and q["frame"]["riders"]==1,"Cursor/player regression "+label)
             return row
           move("ordinary",[355,304],arm=="fixed")
@@ -149,7 +151,7 @@ def actual(root,out):
             sofa=snap()["targets"]["sofa"];move("sofa-target",sofa,True);v=snap()["view"];page.mouse.click(v["left"]+sofa[0]*v["unit"],v["top"]+sofa[1]*v["unit"])
             page.wait_for_function("window.__CURSOR_WITNESS().frame.pet!==null",timeout=7000);page.wait_for_timeout(150)
             q=snap();v=q["view"];c=css(page,v["left"]+sofa[0]*v["unit"],v["top"]+sofa[1]*v["unit"]);need(q["frame"]["riders"]==1 and q["frame"]["avatarPresented"] and c["cursor"]=="none","Seated one rider/OS cursor")
-            result[arm].append({"label":"sofa-seated","frame":q["frame"],"css":c});page.screenshot(path=str(out/"fixed-sofa-cursor.png"));save()
+            result[arm].append({"label":"sofa-seated","frame":q["frame"],"css":c,"gestureBudget":q["gestureBudget"]});page.screenshot(path=str(out/"fixed-sofa-cursor.png"));save()
             move("leave-sofa",[335,280],True)
             # Original mailbox remains accessible: native cursor is deliberate
             # while its own modal, unlike the closed scene, owns interaction.
