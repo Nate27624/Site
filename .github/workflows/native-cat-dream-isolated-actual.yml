@@ -1,0 +1,62 @@
+name: One isolated private cat dream actual row correctness
+on:
+  push:
+    branches: [performance/native-cat-dream-isolated-actual-jan1]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          set -euo pipefail
+          node --input-type=module --check < labs/world/native-cat-dream-isolated-actual.js
+          python -c "import ast,pathlib; ast.parse(pathlib.Path('tools/world_native_cat_dream_isolated_actual.py').read_text())"
+          npm ci --ignore-scripts
+          python -u tools/stage_native_cat_dream_isolated_actual.py . _cat-actual-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-cat-isolated-stage
+          path: _cat-actual-stage/
+          if-no-files-found: error
+  actual:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-cat-isolated-stage
+          path: _cat-actual-stage/
+      - name: One isolated actual SwiftShader row correctness diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "161197c4091e46318212a727f627bd27bac1951e"
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_cat_dream_isolated_actual.py --stage _cat-actual-stage --out _cat-actual-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-cat-isolated-evidence
+          path: _cat-actual-evidence/
+          if-no-files-found: warn
