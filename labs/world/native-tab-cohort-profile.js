@@ -119,12 +119,13 @@ export function createNativeTabCohortProfile({doc,win,buildKey,read=()=>null,mak
   if(!safeRead()){phase="preflight";remember("preflight-visibility");publish();}
   if(doc.hidden&&pending)finish("interrupted-hidden");
  }
+ function onPageHide(event){if(event?.persisted!==true)dispose();}
  function dispose(){
   if(closed)return;
   if(pending)finish("interrupted-pagehide");phase="closed";remember("pagehide");publish();closed=true;
-  if(listen){doc.removeEventListener("visibilitychange",observedVisibility);win.removeEventListener("pagehide",dispose);listen=false;}
+  if(listen){doc.removeEventListener("visibilitychange",observedVisibility);win.removeEventListener("pagehide",onPageHide);listen=false;}
   if(channel){channel.removeEventListener("message",receive);channel.close();channel=null;}
  }
- try{channel=makeChannel("realm-native-tab-cohort-v1-"+buildKey);channel.addEventListener("message",receive);doc.addEventListener("visibilitychange",observedVisibility);win.addEventListener("pagehide",dispose,{once:true});listen=true;remember("join");publish("join");}catch{unavailable="BroadcastChannel unavailable";try{channel?.close();}catch{}channel=null;}
+ try{channel=makeChannel("realm-native-tab-cohort-v1-"+buildKey);channel.addEventListener("message",receive);doc.addEventListener("visibilitychange",observedVisibility);win.addEventListener("pagehide",onPageHide);listen=true;remember("join");publish("join");}catch{unavailable="BroadcastChannel unavailable";try{channel?.close();}catch{}channel=null;}
  return Object.freeze({transition,census,dispose,snapshot:()=>({schema:"realm-native-tab-cohort-v1",buildKey,tabId,channelAvailable:!!channel,unavailable,peerLimit:MAX_PEERS,peerOverflow:overflow,rejectedMessages:rejected,sendFailures,local:compact(state()),recentLocalTransitions:history.slice(),knownPeers:[...peers.values()].map(x=>({state:compact(x.state),receivedAtMs:x.receivedAtMs,recentPhases:x.events.slice()})),lastCensus})});
 }

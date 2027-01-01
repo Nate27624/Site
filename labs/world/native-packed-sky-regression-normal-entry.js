@@ -13,7 +13,7 @@ import {createOrderedGpuBackend} from "./gpu-packed-backend.js";
 import {prepareDepthOcclusion} from "./depth-occlusion.js";
 import {createPrivateResponsiveViewAuthority} from "./native-private-responsive-view-adapter.js";
 import {MONITOR_TARGET} from "./native-monitor-provider.js";
-const SOURCE="4912ce6da2e8f4c931facf7c3e6b469d33fa7a5e",SEAT_SOURCE="98c9ec90f6bf28e844e3f964dfa006e5f1da17c2",BUILD_COMMIT=__G6_BUILD_COMMIT__,BUILD_TREE=__G6_BUILD_TREE__,ENTRY_REVISION="private-normal-full54-packed-sky-regressions-seats-cursor-ui-tab-cohort-2027-01-01";
+const SOURCE="4912ce6da2e8f4c931facf7c3e6b469d33fa7a5e",SEAT_SOURCE="98c9ec90f6bf28e844e3f964dfa006e5f1da17c2",BUILD_COMMIT=__G6_BUILD_COMMIT__,BUILD_TREE=__G6_BUILD_TREE__,ENTRY_REVISION="private-normal-full54-packed-sky-regressions-seats-cursor-ui-tab-cohort-history-warm-2027-01-01";
 const MAP="2e0d8ef969e028270e086a205462d98bf7541941ad2d9bb51c793958a4786aa0",MANIFEST="2662c414a513a902d4f039a6708715f03e03b0d529cc1c98e5c50bca37e64630";
 const SIDECAR="4aa0955c27a62cfa57c84e757817df393da9989c73270ac3c7003ac070d2dc7a",RAW="f93164eb5ae3aafa61bd492afa0527fb92bf7f4fe57f895de54d64567a203ac2";
 const qp=new URLSearchParams(location.search),profileEnabled=qp.get("profile")==="1",entryBoot=profileEnabled?createNativeEntryBootClock(document):null;
@@ -27,7 +27,12 @@ const recheck=()=>{if(runtime&&!stopped)runtime.invalidateView();};
 window.addEventListener("resize",recheck,{capture:true});window.addEventListener("orientationchange",recheck,{capture:true});window.visualViewport?.addEventListener("resize",recheck,{capture:true});window.visualViewport?.addEventListener("scroll",recheck,{capture:true});
 matchMedia("(resolution: "+devicePixelRatio+"dppx)").addEventListener("change",recheck,{capture:true});
 canvas.addEventListener("webglcontextlost",e=>e.preventDefault(),{capture:true});canvas.addEventListener("webglcontextrestored",e=>runtime?.restoreContext(e));
-window.addEventListener("pagehide",()=>{stopped=true;lifetime.abort();tabCohort?.dispose();runtime?.dispose();entryBoot?.dispose();disposeProfileExport?.();},{once:true});
+// A persisted pagehide freezes this document, not its lifetime. Real
+// visibilitychange parks transient targets, input and RAF before freezing.
+window.addEventListener("pagehide",event=>{
+ if(event.persisted===true||stopped)return;
+ stopped=true;lifetime.abort();tabCohort?.dispose();runtime?.dispose();entryBoot?.dispose();disposeProfileExport?.();
+});
 const stageRoot=new URL("../",location.href),manifestURL=new URL("frozen-art-manifest.json",stageRoot);
 const by=p=>new URL(p,stageRoot),sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b)),x=>x.toString(16).padStart(2,"0")).join("");
 async function verified(url,hash,signal){const r=await fetch(url,{cache:"force-cache",credentials:"same-origin",redirect:"error",signal});if(!r.ok)throw Error("Asset "+r.status+" "+url);const b=await r.arrayBuffer();if(await sha(b)!==hash)throw Error("Unpinned "+url);return b;}
