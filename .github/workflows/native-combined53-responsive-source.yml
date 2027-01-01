@@ -1,0 +1,21 @@
+name: Held combined53 responsive source gate
+on:
+  push:
+    branches: [performance/native-combined53-responsive-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -euo pipefail
+          for f in labs/world/{native-world-runtime,native-asset-registry,gpu-packed-backend,native-static-projected-plates,native-static-projected-boot,viewport-plate-cache,native-frame-lifecycle}.js; do node --check "$f"; done
+          for t in tests/native-world-runtime.mjs tests/native-static-projected-transaction-source.mjs tests/native-static-projected-boot-source.mjs tests/native-combined53-responsive-source.mjs tests/native-persistent-screen-runtime-source.mjs tests/native-typed-wii-transaction-runtime-source.mjs tests/native-analytic-single-sprite-clip-source.mjs; do node "$t"; done
