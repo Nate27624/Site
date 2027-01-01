@@ -27,11 +27,11 @@ jobs:
       - name: Exact private source and browser dependencies
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 2d793c1193e8d6ee212ead0e8472dcb71ae6dab1
+          test "$(git rev-parse HEAD^)" = 48e9a43a7ad93e81c2fdb8e096f3d6e7310bb752
           npm ci --ignore-scripts
           python -m pip install -r requirements-dev.txt
           python -m playwright install chromium
-      - name: Two-stage immutable source-grid atlas actual software fidelity gate
+      - name: Two-stage compressed response table actual software fidelity gate
         run: |
           set -euo pipefail
           python -u tools/world_native_server_rack_radial_actual.py "$RUNNER_TEMP/rack-source-stage" "$RUNNER_TEMP/rack-actual-evidence"

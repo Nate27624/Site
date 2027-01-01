@@ -2,20 +2,20 @@
 from pathlib import Path
 from functools import partial
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
-import argparse,base64,hashlib,json,shutil,subprocess,threading
+import argparse,base64,hashlib,json,shutil,subprocess,threading,struct
 from PIL import Image,ImageChops
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parent.parent
-SOURCE="2d793c1193e8d6ee212ead0e8472dcb71ae6dab1"
-TREE="43c6693471fb2c6d08331dad6af575c9566b1a68"
+SOURCE="48e9a43a7ad93e81c2fdb8e096f3d6e7310bb752"
+TREE="e44956048d8399b7017ccfdedab262c3e408bf92"
 sha=lambda b:hashlib.sha256(b).hexdigest()
 blob=lambda b:hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()
 git=lambda *a:subprocess.check_output(["git",*a],cwd=ROOT,text=True).strip()
 def build(stage):
     assert git("rev-parse","HEAD^")==SOURCE and git("rev-parse",SOURCE+"^{tree}")==TREE
     assert git("diff","--name-only",SOURCE,"HEAD").splitlines() and set(git("diff","--name-only",SOURCE,"HEAD").splitlines())=={
-        ".github/workflows/native-server-rack-source-grid-actual.yml","tools/world_native_server_rack_radial_actual.py","tools/native-server-rack-source-grid-gpu.js"}
+        ".github/workflows/native-server-rack-source-grid-actual.yml","tools/native-server-rack-radial-actual.js","tools/world_native_server_rack_radial_actual.py","tools/native-server-rack-source-grid-gpu.js"}
     stage.mkdir()
     source=ROOT/"labs/world/art/optional-server-rack"
     pins={"world.json":"47f0def69892a18a932815cbc95a3f87143fb358b96663e7fad74ce8a80bb879",
@@ -61,12 +61,29 @@ def run(stage,out):
             baked=bake.evaluate("()=>window.bakeRackDiagnostic()")
             bake.context.close()
             am=baked["metadata"];raw=base64.b64decode(baked["rgba"],validate=True)
-            assert 0<len(raw)<=2*1024*1024 and len(raw)==am["bytes"]==am["atlasWidth"]*am["atlasHeight"]*4 and sha(raw)==am["sha256"]
-            assert am["levels"]==2048 and am["sourceSize"]==[98,126] and len(am["defs"])==len(am["indices"])==12
-            for name,b in (("rack-response.rgba",raw),("rack-response.json",(json.dumps(am,sort_keys=True,separators=(",",":"))+"\n").encode())):
+            assert 0<len(raw)<=2*1024*1024 and len(raw)==am["bytes"] and sha(raw)==am["sha256"]
+            assert am["levels"]==2048 and am["sourceSize"]==[98,126] and len(am["defs"])==12 and am["runBytes"]+am["paletteBytes"]+am["indexBytes"]==len(raw)
+            # Independent fixed-grid compressed run inventory validation.
+            runs=struct.unpack("<"+"I"*(am["runBytes"]//4),raw[:am["runBytes"]])
+            pal=raw[am["runBytes"]:am["runBytes"]+am["paletteBytes"]]
+            inds=struct.unpack("<"+"I"*(am["indexBytes"]//4),raw[-am["indexBytes"]:])
+            assert len(inds)==12*64*2
+            consumed=0;max_runs=0
+            for i in range(0,len(inds),2):
+                off,n=inds[i:i+2];assert off==consumed and 1<=n<=2049
+                prev=-1;prev_color=-1
+                for v in runs[off:off+n]:
+                    start,idx=v>>16,v&65535
+                    assert prev<start<=2048 and idx<am["paletteCount"] and idx!=prev_color
+                    prev,prev_color=start,idx
+                assert runs[off]>>16==0
+                consumed+=n;max_runs=max(max_runs,n)
+            assert consumed==am["runCount"] and max_runs==am["maxRuns"]
+            assert all(max(pal[i:i+3])<=pal[i+3] for i in range(0,am["paletteCount"]*4,4))
+            for name,b in (("rack-response.bin",raw),("rack-response.json",(json.dumps(am,sort_keys=True,separators=(",",":"))+"\n").encode())):
                 (stage/name).write_bytes(b);(out/name).write_bytes(b)
                 meta["stageFiles"][name]={"sha256":sha(b),"bytes":len(b)}
-            report["offlineAtlasBake"]={"bytes":len(raw),"sha256":sha(raw),"uniqueTiles":am["uniqueTiles"],"uniquePerHalo":am["uniquePerHalo"],"levels":am["levels"],"cropVerification":am["cropVerification"]};save()
+            report["offlineAtlasBake"]={"bytes":len(raw),"sha256":sha(raw),"runCount":am["runCount"],"paletteCount":am["paletteCount"],"maxRuns":am["maxRuns"],"levels":am["levels"],"cropVerification":am["cropVerification"]};save()
             page=browser.new_page(viewport={"width":1920,"height":1080},device_scale_factor=1)
             page.on("pageerror",lambda e:errors.append(str(e)))
             page.on("console",lambda m:console.append({"type":m.type,"text":m.text[:500]}) if len(console)<40 else None)
@@ -76,7 +93,7 @@ def run(stage,out):
             report.update(result["report"]);report["stage"]=meta
             report["pageErrors"]=errors;report["console"]=console
             assert len(report["samples"])==len(result["artifacts"])==18
-            files={name:{"sha256":sha((out/name).read_bytes()),"bytes":(out/name).stat().st_size} for name in ("rack-response.rgba","rack-response.json")}
+            files={name:{"sha256":sha((out/name).read_bytes()),"bytes":(out/name).stat().st_size} for name in ("rack-response.bin","rack-response.json")}
             def put(path,b):
                 path.write_bytes(b);files[str(path.relative_to(out))]={"sha256":sha(b),"bytes":len(b)}
             for sample in report["samples"]:
