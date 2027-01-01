@@ -89,14 +89,22 @@ function exhaustFragment(source){
  const palette=Array.from(letters,ch=>ch==="."?"vec3(0.)":'vec3('+colorPremultiplied(exhaustPalette[ch]).slice(0,3).map(x=>x.toFixed(9)).join(",")+')');
  if(rows.length!==56)throw Error("Original exhaust cel inventory");
  const constants=`precision highp int;
+uniform vec2 uSize;uniform vec4 uProj;
 const uint EXHAUST_ROWS[56]=uint[56](${rows.map(v=>v+"u").join(",")});
 const vec3 EXHAUST_PALETTE[8]=vec3[8](${palette.join(",")});`;
  const branch=` if(vMeta.x>4.5){
-  // Original nearest raster chooses the upper texel at exact integer
-  // source boundaries. Float interpolation can underflow that integer by
-  // a few ulps; use a sub-world-pixel 0.00025 tie guard for stable selection.
-  vec2 q=vLocal-vRect.xy+vec2(.00025);ivec2 k=ivec2(floor(q/vGrad.y));
-  if(any(lessThan(q,vec2(0.)))||any(greaterThanEqual(q,vRect.zw))||k.x>=7||k.y>=8){color=vec4(0.);return;}
+  // Use actual fragment centres, not rasterized quad interpolation. The
+  // existing projection maps exact source-cell boundaries to screen pixels.
+  // Compare in screen space to resolve exact nearest-neighbour ties upward,
+  // without shifting samples on either side of the boundary.
+  vec2 pos=vec2(gl_FragCoord.x,uSize.y-gl_FragCoord.y);
+  vec2 q=((pos-uProj.zw)/uProj.xy-vRect.xy)/vGrad.y;
+  vec2 cell=floor(q);
+  vec2 low=(vRect.xy+cell*vGrad.y)*uProj.xy+uProj.zw;
+  vec2 high=(vRect.xy+(cell+1.)*vGrad.y)*uProj.xy+uProj.zw;
+  cell+=step(high,pos)-vec2(1.)+step(low,pos);
+  ivec2 k=ivec2(cell);
+  if(any(lessThan(k,ivec2(0)))||any(greaterThanEqual(cell,vRect.zw/vGrad.y))||k.x>=7||k.y>=8){color=vec4(0.);return;}
   uint id=(EXHAUST_ROWS[int(vGrad.x)*8+k.y]>>uint(k.x*3))&7u;
   color=id==0u?vec4(0.):vec4(EXHAUST_PALETTE[int(id)]*vColor0.a,vColor0.a);return;
  }`;

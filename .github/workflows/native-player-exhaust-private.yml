@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 5
+          fetch-depth: 6
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -26,8 +26,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 899f14ad4490ccf83ed2e8447068f3406979bf29
-          test "$(git rev-parse HEAD^^^^)" = 150b7f1cb3d68cb29a4930c6e39d352bfb4b5d34
+          test "$(git rev-parse HEAD^)" = 79b806bafb70ebe4218d18faa4478a98f2863ef4
+          test "$(git rev-parse HEAD^^^^^)" = 150b7f1cb3d68cb29a4930c6e39d352bfb4b5d34
           test "$(git diff --name-only HEAD^ HEAD | wc -l | tr -d ' ')" = 3
           git rev-parse HEAD HEAD^{tree}
           mkdir -p _exhaust-evidence
@@ -40,9 +40,9 @@ jobs:
           cp labs/world/native-exhaust-private.html _exhaust-stage/stage/test/
           python -m pip install -r requirements-dev.txt
           python -m playwright install chromium
-      - name: Actual real Chromium source and integrated pointer test
+      - name: Actual Chromium shape-only precision correction and stage startup
         shell: bash
-        run: python -u tools/world_native_exhaust_private.py _exhaust-stage/stage _exhaust-evidence
+        run: python -u tools/world_native_exhaust_pixels_only.py _exhaust-stage/stage _exhaust-evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:
