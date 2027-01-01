@@ -8,6 +8,11 @@ import {PUPPY_SOURCE_CAP,PUPPY_SOURCE_SHA,PUPPY_ALPHA_SHA} from "../labs/world/n
 import {createNativePuppySource,createPuppyClickArm,PUPPY_BOX,PUPPY_SOURCE_LIMITS} from "../labs/world/native-puppy-source.js";
 import {createPuppyMotion,rasterAlphaAt} from "../labs/world/native-small-motion.js";
 import {prepareDepthOcclusion} from "../labs/world/depth-occlusion.js";
+import {createSharedPlayerRoom,createSharedBandResolver} from "../labs/world/native-shared-player-room.js";
+import {compileScopedNativeScene,createNativeScenePlan} from "../labs/world/native-scene-order.js";
+import {verifyHeldPuppyFrame} from "../labs/world/native-held-puppy-frame-witness.js";
+import {activeDepth} from "../labs/world/depth-occlusion.js";
+import {NATIVE_ASSET_ALIASES} from "../labs/world/native-asset-contract.js";
 import {planDepthAtlas} from "../labs/world/gpu-depth-groups.js";
 const root="labs/world/art/frozen-c75/",manifestRaw=fs.readFileSync(root+"full-world-manifest.json"),manifest=JSON.parse(manifestRaw);
 const rows=new Map(manifest.files.map(r=>[r.destination,r]));
@@ -86,10 +91,31 @@ assert(overlap&&benchOnly);assert.equal(owner.labPointerAdmission(overlap,1,true
 assert(arm.down(ev("pointerdown",{pointerType:"touch"}),hit));arm.up(ev("pointerup",{pointerType:"touch"}));arm.leave(ev("pointerleave",{pointerType:"touch",button:-1}));arm.move(ev("pointermove",{pointerId:2,pointerType:"touch"}));assert(arm.armed());
 assert.deepEqual(arm.click(ev("click",{pointerType:"touch",primaryAccepted:false}),hit,t,false),{consumed:true,accepted:true});
 for(const reason of ["queue-overflow","coalesce","ui","hidden","context","dispose"]){assert(arm.down(ev("pointerdown"),hit),reason);arm.clear();assert(!arm.armed());assert.deepEqual(arm.click(ev("click"),hit,t,false),{consumed:false,accepted:false});}
+// Actual shared-player ordinary depth output (non-lab), postclone exact
+// witness, actual scoped compositor consumes exact same descriptor object.
+// This does NOT admit lab dynamic depth or emit puppy to renderer.
+const tex=Object.fromEntries(Object.entries(NATIVE_ASSET_ALIASES).filter(([,a])=>rows.get(a.path)?.dimensions).map(([k,a])=>[k,rows.get(a.path).dimensions]));
+const assets={textureSizes:tex,bytes:k=>read(NATIVE_ASSET_ALIASES[k].path)},bandForPoint=createSharedBandResolver(map);
+const shared=createSharedPlayerRoom({map,assets,capabilities:["sprite","shape","avatar-depth"],heldPuppyFrameWitness:true});
+let ordinaryPoint=null;
+for(let y=90;y<600&&!ordinaryPoint;y+=4)for(let x=120;x<1050;x+=4){const p=[x,y],d=activeDepth(depth,p,1,false,false);if(d.length&&!d.some(a=>a.id==="lab-bench")&&bandForPoint(p)){ordinaryPoint=p;break;}}
+assert(ordinaryPoint,"actual non-lab static-depth point");
+const c={clock:{revision:effect.revision,t:effect.state.t,reduced:effect.state.reduced,visible:true,wallMs:0},view:{unit:1}};
+shared.pointer({type:"pointermove"},{point:ordinaryPoint,unit:1},c);const sf=shared.advance(c);
+assert(sf.ordinary&&sf.depthActive);
+const k="hook:avatar/"+sf.band,playerSnapshot=shared.runtimeSnapshot([k]),group=playerSnapshot.slots[k].commands.find(a=>a.kind==="avatar-depth");
+assert(group);
+const frame=Object.freeze({revision:effect.revision,rooms:Object.freeze({"player-room":playerSnapshot})});
+const compiler=compileScopedNativeScene(map,{scopePlan:createNativeScenePlan(map).filter(s=>s.key===k),textureSizes:tex,capabilities:["sprite","shape","avatar-depth"],hooks:{avatar:{maxCommands:32,requires:["sprite","shape","avatar-depth"],emit:(f,s)=>f.rooms["player-room"].slots[s.key]}},heldPuppyFrameWitness:true});
+const compiled=compiler.compose(frame,{}),puppyEffect=owner.frameEffect();
+assert.equal(puppyEffect,effect);assert(compiled.commands.includes(group));
+const pair={frame,playerSnapshot,group,puppyEffect,compiled};assert.equal(verifyHeldPuppyFrame(pair).dynamicDepthAdmitted,false);
+for(const fake of [{group:structuredClone(group)},{puppyEffect:structuredClone(puppyEffect)},{compiled:{...compiled}},{playerSnapshot:structuredClone(playerSnapshot)},{frame:{...frame,revision:frame.revision+1}}])assert.throws(()=>verifyHeldPuppyFrame({...pair,...fake}),/exact current/);
+compiler.compose(frame,{});assert.throws(()=>verifyHeldPuppyFrame(pair),/exact current/);
 hidden=true;owner.park();assert.throws(()=>owner.consume(latest,()=>{}),/hidden/);hidden=false;
 assert.throws(()=>owner.consume(latest,()=>{}),/stale/);first.reg.dispose();
 assert.equal(bitmaps[0].closes,1);assert(!l1.live());assert.throws(()=>owner.plan(effect),/detached/);
 const second=await registry(2,owner,{detach:false}),l2=second.attach(owner);
 assert.equal(owner.snapshot().revision,effect.revision);assert(l2.live());const resumed=owner.plan(effect);consume(resumed);
 second.reg.dispose();assert(!l2.live());assert.equal(bitmaps[1].closes,1);assert.equal(owner.snapshot().generation,null);owner.dispose();arm.dispose();
-console.log(JSON.stringify({sourceOnly:true,poses:rev,originalOperationLogs:true,poseVaryingFakeAlpha:true,clickArm:true,depthPlaneCount:atlas.planes.length,depthAdmission:false,actualUpload:false,releaseGatePass:false}));
+console.log(JSON.stringify({sourceOnly:true,poses:rev,actualSharedPostCloneAndCompilerWitness:true,originalOperationLogs:true,poseVaryingFakeAlpha:true,clickArm:true,depthPlaneCount:atlas.planes.length,depthAdmission:false,actualUpload:false,releaseGatePass:false}));

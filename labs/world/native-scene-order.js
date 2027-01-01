@@ -4,6 +4,9 @@
 import {validateNativeShadowGroup,NATIVE_SHADOW_CAP} from "./gpu-native-sprite-shadow.js";
 import {painterSlots} from "./painter-slots.js";
 const freeze=Object.freeze;
+const heldCompiledFrames=new WeakMap();
+export function ownsHeldCompiledAvatar(out,state,group){const w=heldCompiledFrames.get(out);return !!w&&w.current()&&w.state===state&&w.group===group&&out.commands.includes(group);}
+
 const point=(values)=>Array.isArray(values)&&values.every(Number.isFinite);
 const boxQuad=([x,y,w,h])=>[x,y,x+w,y,x,y+h,x+w,y+h];
 const BG=freeze([16/255,24/255,41/255,1]);
@@ -45,7 +48,7 @@ export function nativeSceneRequirements(plan){
 function dims(sizes,k){
  const s=sizes[k];if(!Array.isArray(s)||s.length!==2||!s.every(n=>Number.isSafeInteger(n)&&n>0))throw Error("Missing native source dimensions "+k);return s;
 }
-export function compileNativeScene(map,options={}){return compilePlan(map,createNativeScenePlan(map),options);}
+export function compileNativeScene(map,options={}){if(options.heldPuppyFrameWitness)throw Error("Held puppy source witness is fixture-only");return compilePlan(map,createNativeScenePlan(map),options);}
 // Separate explicit fixture compiler. Full compile never accepts a scope override.
 export function compileScopedNativeScene(map,{scopePlan,...options}={}){
  const full=createNativeScenePlan(map);
@@ -54,7 +57,7 @@ export function compileScopedNativeScene(map,{scopePlan,...options}={}){
  if(plan.length!==scopePlan.length||plan.some((s,i)=>s.key!==scopePlan[i].key||s.kind!==scopePlan[i].kind||s.id!==scopePlan[i].id||s.band!==scopePlan[i].band))throw Error("Noncanonical fixture painter scope");
  return compilePlan(map,plan,options);
 }
-function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["sprite"],maxCommands=1024}={}){
+function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["sprite"],maxCommands=1024,heldPuppyFrameWitness=false}={}){
  if(!textureSizes||!Number.isSafeInteger(maxCommands)||maxCommands<1)throw Error("Invalid native scene options");
  const needed=nativeSceneRequirements(plan),caps=new Set(capabilities);
  const rects=Object.fromEntries(map.layers.map(([id,l,t,r,b])=>{
@@ -86,9 +89,10 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
   if((z.kind===undefined||z.kind==="sprite")&&z.parentLocal!=null&&(!caps.has("sprite-parent-clip")||!s.requires?.includes("sprite-parent-clip")))throw Error("Undeclared native sprite parent clip capability at "+s.key);
  }
  // Caller may reuse a command array; no sorting or independent scene loops.
+ let lastHeldOutput=null;
  function compose(state,view,{commands=[],trace=null}={}){
   if(!state||typeof state!=="object"||!view||!Array.isArray(commands))throw Error("Missing native frame state or output");
-  commands.length=0;if(trace)trace.length=0;let expanded=0,avatarGroups=0;
+  commands.length=0;if(trace)trace.length=0;let expanded=0,avatarGroups=0,heldAvatar=null;if(heldPuppyFrameWitness)lastHeldOutput=null;
   for(const s of executable){
    const first=commands.length,result=s.emit(state,s,view);
    if(!result||!Array.isArray(result.commands??result))throw Error("Invalid native emission at "+s.key);
@@ -120,6 +124,7 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
       if(!cap||!caps.has(cap)||!s.requires.includes(cap))throw Error("Undeclared native avatar child capability "+cap+" at "+s.key);
       parentClip(child,s);
      }
+     if(heldPuppyFrameWitness)heldAvatar=c;
      count+=c.commands.length;
     }else count++;
    }
@@ -129,7 +134,8 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
    if(trace)trace.push({key:s.key,first,count:emitted.length,inactive:emitted.length?null:result.inactive});
   }
   if(expanded>maxCommands)throw Error("Native frame command budget exceeded");
-  return {clearColor:BG,commands,commandCount:commands.length,...(avatarGroups?{expandedCommandCount:expanded}:null)};
+  const out={clearColor:BG,commands,commandCount:commands.length,...(avatarGroups?{expandedCommandCount:expanded}:null)};
+  if(heldPuppyFrameWitness&&heldAvatar){lastHeldOutput=out;heldCompiledFrames.set(out,{state,group:heldAvatar,current:()=>lastHeldOutput===out});}return out;
  }
  return freeze({plan,needed,declaredCapacity,compose});
 }

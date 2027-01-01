@@ -15,6 +15,11 @@ import {createSpriteRecorder,spriteTokens} from "./gpu-command-stream.js";
 import {drawTrimmed} from "./trimmed-atlas.js";
 import {stoolCell} from "./stool-atlas.js";
 import {createNativeScenePlan} from "./native-scene-order.js";
+// Optional private source-only witness. No producer is exported.
+const sharedDepthSnapshots=new WeakMap();
+export function ownsHeldSharedDepth(snapshot,group,revision,band){
+ const r=sharedDepthSnapshots.get(snapshot);return !!r&&r.current()&&r.group===group&&r.revision===revision&&r.band===band&&snapshot.slots["hook:avatar/"+band]?.commands.includes(group);
+}
 const check=(v,m)=>{if(!v)throw Error(m);};
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
 const clone=x=>x==null?x:structuredClone(x);
@@ -66,7 +71,7 @@ export function createSharedBandResolver(map){
  };
 }
 export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-room",bandForPoint=createSharedBandResolver(map),
- unitFromContext=ctx=>ctx.view.unit,clearKeys=()=>{},libraryPointer=()=>{},wakeWii=()=>{},renderSpecial=null,staticTreeMask=null,typedWiiProps=null}){
+ unitFromContext=ctx=>ctx.view.unit,clearKeys=()=>{},libraryPointer=()=>{},wakeWii=()=>{},renderSpecial=null,staticTreeMask=null,typedWiiProps=null,heldPuppyFrameWitness=false}){
  check(map?.cat&&map?.mugs&&map?.desk&&map?.loungeSeats&&map?.playerCompact,"Exact shared c75 world required");
  check(["sprite","shape","avatar-depth"].every(k=>capabilities.includes(k)),"Shared ordinary player capabilities held");
  check(!typedWiiProps||typeof typedWiiProps==="function"&&capabilities.includes("native-owned-typed-lounge-gesture-source"),"Explicit typed Wii source held");
@@ -147,8 +152,9 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
   }
   return row([...g.finish(),...body]);
  }
+ let lastOwnedDepthSlot=null,lastWitnessSnapshot=null;
  function buildSlots(f,deskFrame){
-  const slots={...deskFrame.slots};
+  const slots={...deskFrame.slots};let ownedDepthSlot=null;
   for(const s of owned){
    if(Object.hasOwn(slots,s.key))continue;
    if(s.id==="avatar"){
@@ -161,7 +167,7 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
      if(visibleProps&&typedWiiProps){const q=typedWiiProps(p,f.t,f.reduced,s.band,f.revision);check(q?.complete&&q.commands?.length===1&&q.commands[0].kind==="projected-authored-gesture"&&q.commands[0].gesture==="wii"&&q.commands[0].painterBand===s.band,"Exact original typed Wii same-band prop required");slots[s.key]=row([...seatRider(f),...q.commands]);}
      else if(w&&(w.phase==="approach"||w.phase==="insert"))slots[s.key]=held("original Wii hand/disc prop provider required");
      else slots[s.key]=row(seatRider(f));
-    }else slots[s.key]=ordinary(f);
+    }else {slots[s.key]=ordinary(f);if(heldPuppyFrameWitness&&slots[s.key].commands?.some(c=>c.kind==="avatar-depth"))ownedDepthSlot=s.key;}
    }else if(/^stool-[012]$/.test(s.id)){
     const i=Number(s.id.slice(6)),n=f.stools[i];
     slots[s.key]=row(rec(g=>drawTrimmed(g,tokens[s.id],map.stoolCompact?.[i]?.entries[n+18],stoolCell(n,map.stools[i].rasterCell),map.boxes[s.id])));
@@ -182,6 +188,7 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
   const entries=Object.entries(slots),riders=bodies(entries.filter(([k])=>!k.startsWith("hook:avatar-locator/"))),locatorPasses=bodies(entries.filter(([k])=>k.startsWith("hook:avatar-locator/")));
   check(riders<=1,"Shared player emitted more than one body");
   check(locatorPasses<=1&&(!locatorPasses||f.ordinary&&!f.depthActive&&riders===1),"Invalid original translucent avatar locator repaint");
+  if(heldPuppyFrameWitness)lastOwnedDepthSlot=ownedDepthSlot;
   return {slots,heldSlots,riders,...(locatorPasses?{locatorPasses}:{}),avatarPresented:!f.menuOpen&&f.ordinary&&riders===1};
  }
  function advance(ctx){
@@ -214,7 +221,10 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
  function runtimeSnapshot(scopeKeys){
   check(latest&&Array.isArray(scopeKeys),"Explicit shared player slot scope required");
   const slots={};for(const k of scopeKeys){const v=latest.slots[k];check(v&&!v.held,"HOLD shared player slot "+k+": "+v?.held);slots[k]=v;}
-  return freeze({...latest,slots});
+  const snap=freeze({...latest,slots});
+  if(heldPuppyFrameWitness){lastWitnessSnapshot=snap;const key=lastOwnedDepthSlot,groups=key&&snap.slots[key]?.commands.filter(c=>c.kind==="avatar-depth");
+   if(groups?.length===1&&snap.ordinary&&key==="hook:avatar/"+snap.band&&snap.riders===1&&groups[0].commands.filter(c=>c.key==="playerCompact").length===1){const group=groups[0];sharedDepthSnapshots.set(snap,{group,revision:snap.revision,band:snap.band,current:()=>lastWitnessSnapshot===snap&&latest?.revision===snap.revision});}}
+  return snap;
  }
  function wantsFrame(){return !!latest&&(heading.turning||!!desk.active||!!mug||!!petPose||!!player);}
  return Object.freeze({initialize:advance,advance,pointer,captureBefore,hit,activate,openOverlay,closeOverlay,resumePointer,uiPort,

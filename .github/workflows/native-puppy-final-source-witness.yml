@@ -1,0 +1,26 @@
+name: Held puppy final source frame witness
+on:
+  push:
+    branches: [audit/puppy-final-frame-source-witness]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact source mock frame and ingress only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 769103080231467ca3449ccc642ec1decd7bb342
+          git rev-parse HEAD HEAD^{tree}
+          for f in labs/world/{native-shared-player-room,native-puppy-source,native-scene-order,native-world-runtime,native-held-puppy-frame-witness}.js tests/{native-puppy-source-contract,native-world-runtime}.mjs; do node --check "$f"; done
+          for t in tests/native-puppy-atlas-reservation.mjs tests/native-puppy-source-contract.mjs tests/native-world-runtime.mjs tests/native-shared-player-room-source.mjs tests/native-typed-wii-transaction-runtime-source.mjs tests/native-analytic-single-sprite-clip-source.mjs; do node "$t"; done

@@ -2,6 +2,9 @@ import {compileNativeScene,createNativeScenePlan,nativeSceneRequirements} from "
 import {createNativeFrameScheduler,createNativeProfiler} from "./native-frame-lifecycle.js";
 import {NATIVE_ASSET_ALIASES,PROVIDER_ASSETS} from "./native-asset-contract.js";
 import {FULL_NATIVE_EFFECTS,FULL_NATIVE_HOOKS,FULL_NATIVE_PLATES,FULL_NATIVE_INPUT_ORDER,NATIVE_ROUTE_ASSETS} from "./native-world-contract.js";
+const heldAcceptedInput=new WeakSet();
+// Source fixture-only live ingress token; no exported mint or replay authority.
+export const isHeldRuntimeAcceptedPointer=item=>heldAcceptedInput.has(item);
 const freeze=Object.freeze,own=(o,k)=>Object.hasOwn(o,k);
 // Direct-manipulation browsers may emit the normal implicit pointerleave
 // after accepted pointerup but before the associated trusted click. Keep
@@ -85,7 +88,7 @@ export function createNativeWorldRuntime(options){
  const {fixture:rawFixture=null,owners:rawOwners,effects:rawEffects,hooks:rawHooks,routes:rawRoutes,pointerOwner,registryFactory,backendFactory,readView,projectPointer,
   doc=globalThis.document,request=fn=>requestAnimationFrame(fn),cancel=id=>cancelAnimationFrame(id),
   now=()=>performance.now(),wallNow=()=>Date.now(),reduced=()=>false,isInputBlocked,uiFactory=null,stepMs=1000/60,maxDelta=50,
-  profile=false,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false}=options;
+  profile=false,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,heldPuppyIngressWitness=false}=options;
  const fixture=rawFixture?freeze({...rawFixture,inputKeys:freeze([...rawFixture.inputKeys]),slotKeys:freeze([...rawFixture.slotKeys]),effects:freeze([...(rawFixture.effects??[])]),hooks:freeze([...(rawFixture.hooks??[])]),routes:freeze([...(rawFixture.routes??[])])}):null;
  const copyDecl=table=>freeze(Object.fromEntries(Object.entries(table).map(([id,b])=>[id,freeze({...b,requires:freeze([...b.requires]),assetKeys:freeze([...b.assetKeys])})])));
  const effectDecl=copyDecl(rawEffects),hookDecl=copyDecl(rawHooks),factories=freeze(Object.fromEntries(Object.entries(rawOwners).map(([id,b])=>[id,freeze({create:b.create})]))),routes=freeze(Object.fromEntries(Object.entries(rawRoutes).map(([id,b])=>[id,freeze({...b,assetKeys:freeze([...b.assetKeys])})])));
@@ -93,6 +96,7 @@ export function createNativeWorldRuntime(options){
  require(fixture||typeof isInputBlocked==="function"||typeof uiFactory==="function","Full native runtime requires original UI input gate");
  require(Number.isSafeInteger(maxQueuedInputs)&&maxQueuedInputs>=4,"Invalid input queue capacity");
  require(!debugInputQueue||fixture&&debugTrace===true,"Input queue witness is scoped diagnostic only");
+ require(!heldPuppyIngressWitness||fixture&&debugTrace===true,"Held puppy ingress witness is scoped diagnostic only");
  const hidden=()=>doc.hidden;let profiler=null;
  const effects=registrations(effectDecl),hooks=registrations(hookDecl);
  let targetsParked=false,status="new",started=false,disposed=false,booting=false,bootEpoch=0,registry=null,assets=null,backend=null,compiled=null,map=null,roomInstances={},frame=null,slotOwners=new Map(),backendGeneration=0,recoveryCount=0,texturePin=null;
@@ -160,6 +164,11 @@ export function createNativeWorldRuntime(options){
   require(typeof acted==="boolean","Independent monitor activation must report acceptance");if(acted)independentMonitorActions++;
  }
  function processInput(e,c,view){
+  if(!heldPuppyIngressWitness)return consumeInput(e,c,view);
+  // All items came from trusted validated ingress; live only during this drain.
+  heldAcceptedInput.add(e);try{return consumeInput(e,c,view);}finally{heldAcceptedInput.delete(e);}
+ }
+ function consumeInput(e,c,view){
   const ctx=context(c,view),pointer=roomInstances[pointerOwner];
   if(blocked(ctx)){candidate=monitorCandidate=null;return;}
   if(e.type!=="click")monitorEvent(e);

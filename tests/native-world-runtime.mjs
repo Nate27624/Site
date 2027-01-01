@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createNativeScenePlan} from "../labs/world/native-scene-order.js";
-import {createNativeWorldRuntime,validateNativeWorldAssembly} from "../labs/world/native-world-runtime.js";
+import {createNativeWorldRuntime,validateNativeWorldAssembly,isHeldRuntimeAcceptedPointer} from "../labs/world/native-world-runtime.js";
 import {PROVIDER_ASSETS} from "../labs/world/native-asset-contract.js";
 const map=JSON.parse(readFileSync("labs/world/art/frozen-c75/world.json","utf8"));
 const full=createNativeScenePlan(map),selected=full.filter(s=>["sky","sky-city","windmill","blossom-tree","base-consolidated-0"].includes(s.id));
@@ -16,9 +16,9 @@ const turn=()=>new Promise(r=>setImmediate(r));
 async function waitFor(f){for(let i=0;i<50;i++){if(f())return;await turn();}assert.ok(f(),"Async state did not settle");}
 let passes=0;
 async function test(name,fn){await fn();passes++;console.log("PASS",name);}
-function harness({hidden=false,active=true,failAdvance=false,failDraw=false,delayBoot=false,streamUpload=false,delayUpload=false,withUI=false,badScope=false,badSnapshot=false,capturePointer=false}={}){
+function harness({hidden=false,active=true,failAdvance=false,failDraw=false,delayBoot=false,streamUpload=false,delayUpload=false,withUI=false,badScope=false,badSnapshot=false,capturePointer=false,heldPuppyIngressWitness=false,maxQueuedInputs=256}={}){
  class Doc extends EventTarget{hidden=hidden;set(h){this.hidden=h;this.dispatchEvent(new Event("visibilitychange"));}}
- const doc=new Doc(),pending=new Map(),callbacks=[],events=[],advances=[],snapshots=[],draws=[],errors=[],lostHandlers=[];let serial=0,time=0,loads=0,uploads=0,disposes=0,targetParks=0,created=0,armed=true,resolveBoot,resolveUpload,committedUploads=0,uiMounts=0,uiDisposes=0,uiParks=0,uiSubmits=0;
+ const doc=new Doc(),pending=new Map(),callbacks=[],events=[],liveIngress=[],advances=[],snapshots=[],draws=[],errors=[],lostHandlers=[];let serial=0,time=0,loads=0,uploads=0,disposes=0,targetParks=0,created=0,armed=true,resolveBoot,resolveUpload,committedUploads=0,uiMounts=0,uiDisposes=0,uiParks=0,uiSubmits=0;
  const stats=()=>({loads,uploads,disposes,targetParks,created,committedUploads,uiMounts,uiDisposes,uiParks,uiSubmits,events,advances,snapshots,draws,errors});
  function makeRoom(id,{slotKeys}){
   created++;let state=0,livePoint=null;
@@ -27,7 +27,7 @@ function harness({hidden=false,active=true,failAdvance=false,failDraw=false,dela
    advance(ctx){if(failAdvance&&id==="atlas")throw Error("test owner failure");state++;advances.push([id,ctx.clock.revision]);},
    snapshot(ctx){snapshots.push([id,ctx.clock.revision]);const slots=Object.fromEntries((slotKeys[id]??[]).map(k=>[k,{commands:[{id:k,state,rev:ctx.clock.revision}]}]));if(badSnapshot&&id==="atlas")delete slots[Object.keys(slots)[0]];return {slots,state};},
    wantsFrame(){return active;},
-   pointer(e,p){livePoint=p?.point?.slice()??null;events.push(["pointer",e.type,p?.point??null]);},
+   pointer(e,p){if(heldPuppyIngressWitness){assert(isHeldRuntimeAcceptedPointer(e));liveIngress.push(e);}livePoint=p?.point?.slice()??null;events.push(["pointer",e.type,p?.point??null]);},
    ...(capturePointer&&id==="atlas"?{captureBefore(){return {player:livePoint?.slice()??null};}}:{}),
    hit(route,p){if(p.point[0]<0)return null;if(route==="city")return p.point[0]<100?"actual-city-test":null;return "actual-blossom-test";},
    activate(route,target,p,ctx){assert.ok(Object.isFrozen(ctx.before)&&Object.isFrozen(ctx.before.rooms));events.push(["action",route,target,p.point]);if(capturePointer){assert.ok(Object.isFrozen(ctx.pointerBefore));if(ctx.pointerBefore.player)assert.ok(Object.isFrozen(ctx.pointerBefore.player));events.push(["pointerBefore",ctx.pointerBefore.player,ctx.before.revision]);}return true;}
@@ -59,7 +59,7 @@ function harness({hidden=false,active=true,failAdvance=false,failDraw=false,dela
   owners:{atlas:{create:s=>makeRoom("atlas",s)},tree:{create:s=>makeRoom("tree",s)}},
   effects:Object.fromEntries(effects.map(id=>[id,bind(id,"atlas")])),hooks:{"blossom-tree":bind("blossom-tree","tree")},
   routes:{city:{owner:"atlas",assetKeys:["worldMap","cityHit"]},blossom:{owner:"tree",assetKeys:["worldMap"]}},pointerOwner:"atlas",capabilities:["sprite"],
-  doc,registryFactory,backendFactory({onLost,hidden}){lostHandlers.push(onLost);return {draw(cmds){assert.equal(hidden(),false);if(failDraw)return false;draws.push(cmds.map(c=>({...c})));return true;},parkTargets(){assert.equal(hidden(),true);targetParks++;},dispose(){}};},
+  doc,registryFactory,heldPuppyIngressWitness,maxQueuedInputs,backendFactory({onLost,hidden}){lostHandlers.push(onLost);return {draw(cmds){assert.equal(hidden(),false);if(failDraw)return false;draws.push(cmds.map(c=>({...c})));return true;},parkTargets(){assert.equal(hidden(),true);targetParks++;},dispose(){}};},
   request(fn){const id=++serial;pending.set(id,fn);callbacks.push(fn);return id;},cancel:id=>pending.delete(id),
   now:()=>time,wallNow:()=>1700000000000+time,readView:()=>({skyScale:1,projection:[1,1,0,0],rects:[[0,0,200,150]]}),
   ...(withUI?{uiFactory(){assert.ok(committedUploads>0,"UI cannot mount on incomplete texture owner");uiMounts++;return {blocked:()=>false,state:()=>({}),hitMailbox:()=>null,activateMailbox:()=>false,needsFrame:()=>false,flush(){},notePointer(){},resize(){},afterSubmit(){uiSubmits++;},park(){uiParks++;},dispose(){uiDisposes++;}};}}:{}),
@@ -69,7 +69,7 @@ function harness({hidden=false,active=true,failAdvance=false,failDraw=false,dela
  const tick=(ts)=>{assert.equal(pending.size,1);time=ts;const [id,fn]=pending.entries().next().value;pending.delete(id);fn(ts);};
  async function begin(){const ready=runtime.start();await waitFor(()=>runtime.snapshot().status==="first-frame"||runtime.snapshot().status==="failed");return {ready};}
  async function first(){const {ready}=await begin();tick(time);await ready;return runtime.snapshot();}
- return {runtime,config,doc,pending,callbacks,stats,tick,begin,first,resolveBoot:()=>resolveBoot?.(),resolveUpload:()=>resolveUpload?.(),lost:i=>lostHandlers[i??lostHandlers.length-1](),setActive:v=>{active=v;}};
+ return {runtime,config,doc,pending,callbacks,stats,tick,liveIngress,begin,first,resolveBoot:()=>resolveBoot?.(),resolveUpload:()=>resolveUpload?.(),lost:i=>lostHandlers[i??lostHandlers.length-1](),setActive:v=>{active=v;}};
 }
 await test("full missing registrations fail before any boot or asset I/O",async()=>{
  const h=harness();const cfg={...h.config,fixture:null};assert.throws(()=>validateNativeWorldAssembly(cfg),/Missing\/unexpected native effect/);assert.equal(h.stats().loads,0);h.runtime.dispose();
@@ -244,5 +244,17 @@ await test("Chrome direct touch completion survives only its matched post-up imp
  for(const type of ["pointerdown","pointerup","pointerleave","click"])assert(emit(type,10,{pointerType:"pen"}));
  step();assert.equal(h.runtime.snapshot().hitActions,3,"recognized nonmouse direct contact");
  h.runtime.dispose();
+});
+await test("held runtime trusted ingress is live only inside accepted drain",async()=>{
+ const h=harness({heldPuppyIngressWitness:true,maxQueuedInputs:4});await h.first();
+ assert(!isHeldRuntimeAcceptedPointer(evt("pointerdown")));
+ assert.equal(h.runtime.handlePointer(evt("pointerdown",10,{isTrusted:false})),false);
+ assert.equal(h.runtime.handlePointer(evt("pointermove",11)),true);assert.equal(h.runtime.handlePointer(evt("pointermove",12)),true);
+ assert.equal(h.liveIngress.length,0);h.tick(17);assert.equal(h.liveIngress.length,1);assert.equal(h.liveIngress[0].clientX,12);
+ assert(!isHeldRuntimeAcceptedPointer(h.liveIngress[0]));assert(!isHeldRuntimeAcceptedPointer({...h.liveIngress[0]}));
+ for(let i=0;i<4;i++)assert(h.runtime.handlePointer(evt("pointerdown",10)));
+ assert.equal(h.runtime.handlePointer(evt("pointerdown",10)),false);h.tick(34);assert.equal(h.liveIngress.length,1);
+ assert(h.runtime.handlePointer(evt("pointermove",25)));h.doc.set(true);h.doc.set(false);h.tick(51);assert.equal(h.liveIngress.length,1);
+ h.runtime.dispose();assert(!isHeldRuntimeAcceptedPointer(h.liveIngress[0]));
 });
 console.log(JSON.stringify({passes,sourceOnly:true,fullWorldRuntime:false,nativePhysicalBrowser:false,performanceMeasured:false}));

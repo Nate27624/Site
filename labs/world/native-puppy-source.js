@@ -7,6 +7,8 @@ import {playerBounds} from "./player-atlas.js";
 import {activeDepth} from "./depth-occlusion.js";
 import {frontGap} from "../../src/engine/core/scene-space.js";
 import {rectQuad} from "./gpu-command-stream.js";
+const puppyFrameWitnesses=new WeakMap();
+export function ownsHeldPuppyEffect(effect,revision,t,reduced){const w=puppyFrameWitnesses.get(effect);return !!w&&w.live()&&effect.revision===revision&&effect.state.t===t&&effect.state.reduced===reduced&&effect.painterBand==="table";}
 const F=Object.freeze,need=(v,m)=>{if(!v)throw Error("HOLD puppy source: "+m);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export const PUPPY_BOX=F([867.1875,609.25,64,48.75]);
 export const PUPPY_SOURCE_LIMITS=F({immutableSourcePixels:5200,immutableUploads:56,extraRetainedBitmapBytes:20800,
@@ -37,7 +39,8 @@ export function createNativePuppySource({map,depth,hidden=()=>document.hidden,fa
   const source=motion.update(t,reduced);
   const state=immutable({revision,t,reduced,pose:{...source.pose},serial:source.serial,key:source.key});
   const effect=immutable({kind:"native-owned-puppy-raster",key:"puppy-raster",painterBand:"table",revision,state,source:[0,0,64,48],quad:rectQuad(PUPPY_BOX),alpha:1,parentLocal:null});
-  effects.add(effect);latest={revision,t,state,effect};return effect;
+  effects.add(effect);latest={revision,t,state,effect};const frameEpoch=epoch,frameLease=lease;
+  puppyFrameWitnesses.set(effect,{live:()=>!disposed&&!hidden()&&lease===frameLease&&epoch===frameEpoch&&lease.live()&&ownsEffect(effect)});return effect;
  }
  const hit=p=>{gate();need(latest&&point(p),"uninitialized or invalid original hit");return motion.hit(p);};
  const click=(p,t,reduced)=>{gate();need(latest&&point(p)&&Number.isFinite(t)&&t>=latest.t&&typeof reduced==="boolean","invalid click clock");return motion.click(p,t,reduced);};
@@ -74,9 +77,10 @@ export function createNativePuppySource({map,depth,hidden=()=>document.hidden,fa
   getPlan(p);const value=fn(rgba);need(value===undefined,"source consumer must complete synchronously without return value");getPlan(p);
  }
  function alphaAt(p,x,y){getPlan(p);const a=motion.sourceAlpha(p.key),[l,t,w,h]=PUPPY_BOX;return rasterAlphaAt(a,(x-l)*64/w,(y-t)*48/h);}
+ function frameEffect(){gate();need(latest&&ownsHeldPuppyEffect(latest.effect,latest.revision,latest.t,latest.state.reduced),"missing current puppy frame witness");return latest.effect;}
  function park(){invalidate();}
  function dispose(){if(disposed)return;detach();disposed=true;latest=null;}
- return F({bind,detach,advance,hit,click,ownsEffect,labPointerAdmission,plan,consume,alphaAt,park,dispose,
+ return F({bind,detach,advance,hit,click,ownsEffect,frameEffect,labPointerAdmission,plan,consume,alphaAt,park,dispose,
   snapshot:()=>F({generation:lease?.generation??null,revision:latest?.revision??null,frame:latest?.state??null,source:immutable(structuredClone(motion.snapshot())),disposed})});
 }
 
