@@ -1,0 +1,65 @@
+name: One private original mounted behavior diagnostic
+on:
+  push:
+    branches: [performance/native-mounted-behavior-actual-jan1]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 60e0dc8051b3f1af6a108d3c8fc9b66a5d8fade7
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          python -u tools/stage_native_mounted_responsive_actual.py . _exact-mounted-stage
+          python -u tools/stage_native_mounted_responsive_actual.py . _exact-mounted-stage --verify-only
+          test "$(sha256sum _exact-mounted-stage/stage.sha256 | cut -d ' ' -f1)" = 86bccbe7bb7074332d98f81804208f601672994ac0116ca7f74efe13d18fc279
+          test "$(sha256sum _exact-mounted-stage/stage/test/native-mounted-responsive-actual-entry.js | cut -d ' ' -f1)" = b176426aac88f68d9338ddd2859dfb799c6e60926ab90ddc6f5e94f411e32da3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-mounted-source-stage
+          path: _exact-mounted-stage/
+          if-no-files-found: error
+  actual:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-mounted-source-stage
+          path: _exact-mounted-stage/
+      - name: Independent actual original mounted behavior arms (software correctness)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 60e0dc8051b3f1af6a108d3c8fc9b66a5d8fade7
+          python -c "import ast,pathlib; ast.parse(pathlib.Path('tools/world_native_mounted_behavior_actual.py').read_text())"
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_mounted_behavior_actual.py --stage _exact-mounted-stage --out _mounted-behavior-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-mounted-behavior-evidence
+          path: _mounted-behavior-evidence/
+          if-no-files-found: warn
