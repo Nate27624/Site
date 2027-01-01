@@ -37,7 +37,7 @@ try:
    def pos(point):
     v=snap()["view"];return v["left"]+point[0]*v["unit"],v["top"]+point[1]*v["unit"]
    def move(point):
-    p.mouse.move(*pos(point));wait("!!ps?.point && Math.hypot(ps.point[0]-arg[0],ps.point[1]-arg[1])<4",point,20000)
+    p.mouse.move(*pos(point));wait("!!ps?.player && Math.hypot(ps.player[0]-arg[0],ps.player[1]-arg[1])<4",point,20000)
    def gone():return wait("ps?.exhaust?.length===0",timeout=20000)
    try:
     p.goto(origin+"/test/native-provisional-combined-actual.html?softwareCorrectness=1",wait_until="domcontentloaded");p.wait_for_function("window.__NATIVE_READY===true||window.__NATIVE_ERROR",timeout=90000)

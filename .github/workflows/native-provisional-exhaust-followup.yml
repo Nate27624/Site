@@ -1,0 +1,76 @@
+name: Private precise combined exhaust harness follow-up
+on:
+  push:
+    branches: [performance/g6-exhaust-harness-qualification-jan1]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 12
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 8
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -eu
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node tests/native-world-runtime.mjs
+          node tests/native-shared-actor-transaction-fault-source.mjs
+          node tests/native-mounted-responsive-runtime-source.mjs
+          node tests/native-typed-wii-transaction-runtime-source.mjs
+          python3 -u tools/stage_native_provisional_combined.py _combined-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-combined-regression-stage
+          path: _combined-stage/
+          if-no-files-found: error
+  actual:
+    needs: package
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        gate: [original-exhaust]
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-combined-regression-stage
+          path: _combined-stage/
+      - shell: bash
+        run: |
+          set -eu
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          if test "${{ matrix.gate }}" = puppy; then
+            python -u tools/world_native_puppy_actual.py _combined-stage _evidence
+          elif test "${{ matrix.gate }}" = cat-recovery; then
+            python -u tools/world_native_cat_recovery_combined.py _combined-stage _evidence
+          elif test "${{ matrix.gate }}" = portal-opening; then
+            python -u tools/world_native_portal_combined.py _combined-stage _evidence
+          elif test "${{ matrix.gate }}" = original-exhaust; then
+            python -u tools/world_native_exhaust_combined.py _combined-stage _evidence
+          else
+            python -u tools/world_native_provisional_combined.py _combined-stage _evidence
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-combined-${{ matrix.gate }}-evidence
+          path: _evidence/
+          if-no-files-found: warn
