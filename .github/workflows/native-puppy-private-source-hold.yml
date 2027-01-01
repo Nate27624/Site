@@ -1,0 +1,26 @@
+name: Held puppy corrected source contract
+on:
+  push:
+    branches: [audit/puppy-private-source-hold]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Source only; no browser, route, or GPU
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 251763e6b947a693138bbc169c0d0a18a91a4d24
+          git rev-parse HEAD HEAD^{tree}
+          for f in labs/world/{native-small-motion,native-puppy-source,native-puppy-lease,native-asset-registry}.js tests/native-puppy-source-contract.mjs; do node --check "$f"; done
+          for t in tests/native-puppy-source-contract.mjs tests/native-world-runtime.mjs tests/native-typed-wii-transaction-runtime-source.mjs tests/native-analytic-single-sprite-clip-source.mjs; do node "$t"; done

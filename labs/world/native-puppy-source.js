@@ -31,8 +31,7 @@ export function createNativePuppySource({map,depth,hidden=()=>document.hidden,fa
  const motion=createPuppyMotion(PUPPY_BOX,(g,p)=>{gate();lease.paint(g,p); },spec.sprite.alphaBounds,{sourceAccess:true,...(factory?{factory}:{})});
  function invalidate(){motion.release();epoch++;}
  function detach(){invalidate();unsubscribe?.();unsubscribe=null;lease=null;}
- function bind(l){need(!disposed&&!hidden()&&!lease&&isVerifiedPuppyConsumer(l)&&l.live()&&l.generation>lastGeneration,"stale or hidden source binding");lease=l;lastGeneration=l.generation;
-  unsubscribe=l.subscribe(()=>{if(lease===l){invalidate();lease=null;unsubscribe=null;}});}
+ function bind(l){need(!disposed&&!hidden()&&!lease&&isVerifiedPuppyConsumer(l)&&l.live()&&l.generation>lastGeneration,"stale or hidden source binding");const off=l.subscribe(()=>{if(lease===l){invalidate();lease=null;unsubscribe=null;}});lease=l;lastGeneration=l.generation;unsubscribe=off;}
  function advance({revision,t,reduced}){
   gate();need(Number.isSafeInteger(revision)&&revision>=0&&Number.isFinite(t)&&t>=0&&typeof reduced==="boolean"&&(!latest||revision>latest.revision&&t>=latest.t),"shared monotonic source clock");
   const source=motion.update(t,reduced);
