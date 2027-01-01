@@ -1,0 +1,57 @@
+name: Exact G6 browser history restoration audit
+on:
+  push:
+    branches: [performance/g6-history-return-audit-jan1]
+    paths:
+      - tools/audit-g6-history-return.py
+      - .github/workflows/g6-history-return-audit.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  navigation:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            mode: headful
+          - os: windows-latest
+            mode: headless
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify isolated audit source and exact prior artifact
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor 7828befd3f7a7a09ef71d52bc876b0c5a534ff2b HEAD
+          diff -u <(printf '%s\n' .github/workflows/g6-history-return-audit.yml tools/audit-g6-history-return.py) <(git diff --name-only 7828befd3f7a7a09ef71d52bc876b0c5a534ff2b HEAD | sort)
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/Nate27624/Site/actions/artifacts/18409738949/zip -o _history-input.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('_history-input.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='763c6331424fbbefc1a957f265e15c8f65fb1ad1219b93225adcc54bb538276b'; zipfile.ZipFile(p).extractall('_history-input')"
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+      - name: Actual native browser navigation and trusted input
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test '${{ matrix.mode }}' = 'headful'; then
+            xvfb-run -a -s '-screen 0 1360x900x24' python -u tools/audit-g6-history-return.py _history-input _history-evidence headful
+          else
+            python -u tools/audit-g6-history-return.py _history-input _history-evidence headless
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g6-history-audit-${{ matrix.mode }}
+          path: _history-evidence/
+          if-no-files-found: warn
