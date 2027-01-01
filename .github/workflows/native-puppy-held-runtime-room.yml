@@ -20,7 +20,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = b7ff8656810e2610c5b0da4e29979784bb046641
+          test "$(git rev-parse HEAD^)" = 830d2805a8c2c0158b825f2a5060c28b995c2406
           git rev-parse HEAD HEAD^{tree}
           for f in labs/world/{native-held-puppy-room,native-puppy-source,native-world-runtime,native-scene-order,gpu-packed-backend}.js tests/native-puppy-held-runtime-room.mjs; do node --check "$f"; done
           for t in tests/native-puppy-held-runtime-room.mjs tests/native-puppy-atlas-reservation.mjs tests/native-puppy-source-contract.mjs tests/native-world-runtime.mjs tests/native-shared-player-room-source.mjs tests/native-typed-wii-transaction-runtime-source.mjs tests/native-analytic-single-sprite-clip-source.mjs; do node "$t"; done

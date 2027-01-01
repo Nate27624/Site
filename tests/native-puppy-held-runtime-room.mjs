@@ -36,7 +36,7 @@ const rt=createNativeWorldRuntime({...assembly,doc,registryFactory:registry,back
  readView:()=>({unit:1,skyScale:1,projection:[1,1,0,0],rects:[[0,0,1344,756]]}),projectPointer:e=>({point:[e.clientX,e.clientY],unit:1}),request(fn){const n=++seq;pending.set(n,fn);return n;},cancel:n=>pending.delete(n),now:()=>time,wallNow:()=>1700000000000+time,maxQueuedInputs:8,debugTrace:true,debugInputQueue:true,onError:e=>errors.push(String(e))});
 const tick=(delta=1000/60+.001)=>{assert.equal(pending.size,1);time+=delta;const [id,fn]=pending.entries().next().value;pending.delete(id);fn(time);assert.notEqual(rt.snapshot().status,"failed",errors.join("\n"));};
 async function wait(f){for(let i=0;i<250;i++){if(f())return;await new Promise(r=>setTimeout(r,1));}assert(f(),JSON.stringify(rt.snapshot()));}
-const start=rt.start();await wait(()=>rt.snapshot().status==="first-frame"||rt.snapshot().status==="failed");tick(0);await start;
+const start=rt.start();await wait(()=>rt.snapshot().status==="first-frame"||rt.snapshot().status==="failed");assert.equal(rt.snapshot().status,"first-frame",errors.join("\n")+JSON.stringify(rt.snapshot()));tick(0);await start;
 assert.equal(observed.revision,0);assert.equal(registries,1);assert.equal(rt.snapshot().assetRegistry.retainedBitmaps,2);assert.equal(puppyCloses,0);
 const center=[PUPPY_BOX[0]+32,PUPPY_BOX[1]+22],miss=[PUPPY_BOX[0]+1,PUPPY_BOX[1]+1];let monitor;
 for(let y=0;y<756&&!monitor;y+=2)for(let x=0;x<1344;x+=2)if(monitorHit(x,y)){monitor=[x,y];break;}
