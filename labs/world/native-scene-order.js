@@ -1,3 +1,4 @@
+import {isCurrentFrogGrid,FROG_SOURCE_CAP} from "./native-frog-grid-source.js";
 // Shared native world paint ordering. This is a compiler, not an actor simulator.
 // All actor state is computed by the room clock before calling compose().
 // Missing actors or renderer capabilities are hard failures, never an empty art substitute.
@@ -108,6 +109,7 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
      if(s.kind!=="effect"||!caps.has(NATIVE_SHADOW_CAP)||!s.requires?.includes(NATIVE_SHADOW_CAP)||!s.requires.includes("native-ordered-compound-stencil"))throw Error("Undeclared native sprite shadow at "+s.key);
      validateNativeShadowGroup(c);
     }
+    if(c.kind==="native-owned-frog-grid"){const phase=c.state?.phase,active=Number.isFinite(phase)&&phase>=0&&phase<1.28,high=phase<.7;if(!active||s.kind!=="effect"||s.id!==(high?"frog-flight":"frog-splash")||s.band!==(high?"table":"house")||c.painterBand!==s.band||!caps.has(FROG_SOURCE_CAP)||!s.requires.includes(FROG_SOURCE_CAP)||!isCurrentFrogGrid(c,state.revision))throw Error("Original frog source-grid painter authority required");}
     if(c.kind==="projected-authored-gesture"){
      const cap="native-owned-typed-lounge-gesture-source",wii=c.gesture==="wii",cat=c.gesture==="cat",mug=c.gesture==="mug";
      const ok=wii?c.part==="props"&&c.lane===0&&(s.kind==="hook"&&s.id==="avatar"&&c.painterBand===s.band||s.kind==="effect"&&s.id==="beanbag"&&c.painterBand==="beanbag")&&sourceIndex>0&&emitted[sourceIndex-1]?.key==="playerCompact":cat?s.kind==="effect"&&s.id==="cat"&&(c.part==="arm"&&c.lane===0||c.part==="glove-heart"&&c.lane===1):mug?s.kind==="effect"&&s.id==="coffee-table"&&(c.part==="arm"&&c.lane===0||c.part==="glove"&&c.lane===1):false;

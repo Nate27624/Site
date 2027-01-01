@@ -404,7 +404,7 @@ export function createNativeWorldRuntime(options){
   viewBlocked=true;viewCommittedDirect=false;initialPendingView=null;try{parkMediaView();}catch(e){failure+="; media park failed: "+String(e);}releaseAssets();readyReject(error);onError(error);
  }
  function fail(error){
-  if(disposed||status==="renderer-held")return;eventProbe?.cancelAll("error");if(viewAuthority&&ui&&(explicitBarrier||viewBlocked||viewInputLocked||status==="first-frame"||status==="recovering"||status==="context-lost")){holdViewRenderer(error);return;}failure=String(error?.message??error);status="failed";clearRuntime();readyReject(error);onError(error);
+  if(disposed||status==="renderer-held")return;if(assembly.capabilities.includes("native-frog-source-grid")&&["ready","first-frame"].includes(status)&&backend?.isContextLost?.()===true){contextLost(backendGeneration);return;}eventProbe?.cancelAll("error");if(viewAuthority&&ui&&(explicitBarrier||viewBlocked||viewInputLocked||status==="first-frame"||status==="recovering"||status==="context-lost")){holdViewRenderer(error);return;}failure=String(error?.message??error);status="failed";clearRuntime();readyReject(error);onError(error);
  }
  function assetRequest(){return fixture?{fixture:{id:fixture.id,inputKeys:fixture.inputKeys,effects:assembly.effects,hooks:assembly.hooks},effects,hooks,capabilities:assembly.capabilities}:{effects,hooks,capabilities:assembly.capabilities};}
  function openBackend(){
@@ -413,7 +413,8 @@ export function createNativeWorldRuntime(options){
   const typed=typedLoungeGestures?roomInstances[pointerOwner]?.typedGestureProvider:null;if(typedLoungeGestures)require(typed?.owns&&typed.plan,"Missing typed original gesture provider");
   const backendMap=explicitBarrier?assets.json("worldMap"):map;
   if(explicitBarrier)require(backendMap===map||JSON.stringify(backendMap)===JSON.stringify(map),"Verified recovery map differs from original authored scene");
-  const token=++backendGeneration,factory=x=>backendFactory({...x,map:backendMap,assets,...(viewAuthority?{initialView:initialPendingView??committedView}:{}),onLost:()=>contextLost(token),...(media?{persistentScreenSource:media.screenSource}:{}),...(typed?{typedGestureProvider:typed}:{})});
+  const frog=assembly.capabilities.includes("native-frog-source-grid")?roomInstances.pond?.frogGridPort:null;if(assembly.capabilities.includes("native-frog-source-grid"))require(frog?.owns,"Missing original frog grid source");
+  const token=++backendGeneration,factory=x=>backendFactory({...x,map:backendMap,assets,...(viewAuthority?{initialView:initialPendingView??committedView}:{}),onLost:()=>contextLost(token),...(media?{persistentScreenSource:media.screenSource}:{}),...(typed?{typedGestureProvider:typed}:{}),...(frog?{frogGridPort:frog}:{})});
   const finish=value=>{gate();require(token===backendGeneration,"Native upload generation changed");backend=value;require(backend&&typeof backend.draw==="function","Native GPU draw absent");};
   if(typeof assets.uploadStreaming==="function"){require(!viewAuthority,"Optional committed view boot requires synchronous verified source generation");return assets.uploadStreaming(factory).then(finish);}
   finish(assets.upload(factory));return null;
@@ -467,7 +468,7 @@ export function createNativeWorldRuntime(options){
    require(sameSet(reqs.effects,FULL_NATIVE_EFFECTS)&&sameSet(reqs.hooks,FULL_NATIVE_HOOKS)&&sameSet(reqs.plates,FULL_NATIVE_PLATES),"Frozen world scene inventory mismatch");
    const plan=fixture?fixturePlan(fullPlan,fixture):fullPlan;
    const compiler=fixture?fixture.compile:compileNativeScene;
-   if(assets.privatePackedSkyRuntime===true)require(explicitBarrier&&fixture&&plan.length===(assembly.capabilities.includes("native-frog-vector-trial")?56:53),"Private packed sky exact53 responsive compiler");
+   if(assets.privatePackedSkyRuntime===true)require(explicitBarrier&&fixture&&plan.length===(assembly.capabilities.includes("native-frog-source-grid")?56:53),"Private packed sky exact53 responsive compiler");
    compiled=compiler(map,{textureSizes:assets.textureSizes,effects,hooks,capabilities:assembly.capabilities,maxCommands:assembly.maxCommands,scopePlan:plan,...(assets.privatePackedSkyRuntime===true?{packedSkyRootWitness:true}:{})});
    require(compiled&&typeof compiled.compose==="function"&&Array.isArray(compiled.plan)&&compiled.plan.length===plan.length&&compiled.plan.every((s,i)=>s.key===plan[i].key),"Compiled native painter order/scope mismatch");
    for(const s of plan){
