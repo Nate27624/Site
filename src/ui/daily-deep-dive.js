@@ -3,7 +3,7 @@ import {renderDailyDive,DIVE_RECEDING_MS} from "./daily-dive-view.js";
 import {createDailyDiveGuide} from "./daily-dive-guide.js";
 import {createDailyDiveSpray} from "./daily-dive-spray.js";
 import {createDailyDiveViewSuspension} from "./daily-dive-view-suspension.js";
-export function initializeDailyDive({sceneStage=null,resolveAsset,createAvatar,queueFrame=requestSceneFrame,cancelFrame=cancelSceneFrame,onOpen=()=>{},onClose=()=>{},onOpenRequest=()=>{},canOpen=()=>true,onOpenError=()=>{},cacheGuideGeometry=false,observeInput=null,viewSuspension=false,onViewResume=()=>{},authorizeCommittedMotion=null}={}){
+export function initializeDailyDive({sceneStage=null,resolveAsset,createAvatar,queueFrame=requestSceneFrame,cancelFrame=cancelSceneFrame,onOpen=()=>{},onClose=()=>{},onOpenRequest=()=>{},canOpen=()=>true,onOpenError=()=>{},cacheGuideGeometry=false,observeInput=null,viewSuspension=false,onViewResume=()=>{},authorizeCommittedMotion=null,authorizeViewRelease=null}={}){
 if(!sceneStage&&!document.documentElement.classList.contains('layered-home'))return;
 const stage=sceneStage||document.getElementById('layered-stage');
 if(!stage||document.getElementById('daily-deep-dive'))return;
@@ -23,7 +23,7 @@ let enteredMenu=false,lastMenuMouse=null,hoverPoint=null,priorSceneMouse=null,di
 // The dialog itself is fixed; only its child panel is transformed by the
 // splash. Cache its bounds until a viewport/content resize or a new opening.
 let menuBounds=null,triggerBounds=null,closePending=false,closeFrame=0,prewarm=0,acceptedLink=null,freshHoverNeeded=false,openPhaseAt=-Infinity,recedePhaseAt=-Infinity,committedTriggerBounds=null;
-const owner=viewSuspension?createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,queueFrame,cancelFrame,ports:{settleAccepted,stable:stableView,suspend:suspendOwned,layout:layoutOwned,resume:resumeOwned}}):null;
+const owner=viewSuspension?createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,queueFrame,cancelFrame,authorizeRelease:authorizeViewRelease,ports:{settleAccepted,stable:stableView,suspend:suspendOwned,layout:layoutOwned,resume:resumeOwned}}):null;
 const timer=owner?.timer??setTimeout,clearTimer=owner?.cancel??clearTimeout,frame=owner?.frame??queueFrame,clearFrame=owner?.cancel??cancelFrame;
 const allowed=()=>!owner||owner.allows();
 const menuBox=()=>menuBounds??=(menu.getBoundingClientRect());
@@ -298,6 +298,6 @@ function dispose(){
  spray.clear();guide.dispose();boundsObserver?.disconnect();window.removeEventListener('resize',reposition);document.removeEventListener('visibilitychange',visibility);
  if(menu.open)menu.close('dispose');document.documentElement.removeAttribute('data-daily-dive-open');stage.removeAttribute('data-daily-dive-open');host.remove();
 }
-const viewPort=owner?Object.freeze({allows:owner.allows,freshWorldMotion:owner.freshWorldMotion,noteCommittedWorldMotion,quiesceCommitted:owner.quiesceCommitted,suspendView:owner.suspendView,layoutLocked:owner.layoutLocked,resumeAfterGuard:owner.resumeAfterGuard,failLocked:owner.failLocked,snapshot:owner.snapshot}):null;
+const viewPort=owner?Object.freeze({allows:owner.allows,freshWorldMotion:owner.freshWorldMotion,noteCommittedWorldMotion,quiesceCommitted:owner.quiesceCommitted,canSuspend:owner.canSuspend,suspendView:owner.suspendView,layoutLocked:owner.layoutLocked,prepareResumeAfterGuard:owner.prepareResumeAfterGuard,readyToCommit:owner.readyToCommit,commitPrepared:owner.commitPrepared,readyToRelease:owner.readyToRelease,releasePrepared:owner.releasePrepared,startCommittedGuide:owner.startCommittedGuide,sealPrepared:owner.sealPrepared,resumeAfterGuard:owner.resumeAfterGuard,failLocked:owner.failLocked,holdFailed:owner.holdFailed,snapshot:owner.snapshot}):null;
 return {host,shadow,trigger,menu,reposition,dispose,...(viewPort?{viewSuspension:viewPort}: {})};
 }

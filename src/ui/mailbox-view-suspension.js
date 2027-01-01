@@ -13,14 +13,16 @@ const actionKeys=new Set(["Enter"," ","Spacebar","Escape"]);
 const activationTarget=e=>{const a=e.composedPath?.()[0]??e.target;return a?.closest?.("button,input,textarea,a")??a;};
 function stop(e){e.preventDefault?.();e.stopImmediatePropagation?.();e.stopPropagation?.();}
 const live=el=>!!el&&el.isConnected!==false&&!el.disabled&&!el.hidden;
-export function createMailboxViewSuspension({host,root,dialog,fields,scrollElements,requireSceneButton,active,onClose,sync}){
+export function createMailboxViewSuspension({host,root,dialog,fields,scrollElements,requireSceneButton,active,onClose,sync,authorizeRelease=null}){
  need(host&&root&&dialog&&Array.isArray(fields)&&Array.isArray(scrollElements)&&typeof active==="function"&&typeof onClose==="function"&&typeof sync==="function","owner ports");
  let sceneButton=null,disposed=false,reportedOpen=!!dialog.open,locked=false,failed=false,epoch=-1,quiesced=null,laidOut=false,lockedOpen=false,
   savedInert=null,savedFocus=null,savedScroll=null,lockedValues=null,acceptedValues=null,storageDirty=false,storageDeferred=0,storageSyncs=0,storageAttempts=0,blockedEvents=0,closedNotifications=0,
   composing=false,compositionEnding=false,strictFresh=false,guardAt=-Infinity,pointer=null,key=null,input=null,unexpectedClose=false;
  const incarnation=createModalIncarnationWatch(dialog,()=>{unexpectedClose=true;failed=true;});
+ let prepared=null,preparedState=null,preparedReady=false,preparedCommitted=false,preparedReleased=false,preparedAt=-Infinity;
  const observed=new WeakSet(),targets=[host,root,dialog],listenOptions={capture:true,passive:false};
  function clearActivation(){pointer=null;key=null;input=null;}
+ function clearPrepared(){prepared=preparedState=null;preparedReady=preparedCommitted=preparedReleased=false;preparedAt=-Infinity;}
  function retainLocked(){locked=true;failed=true;clearActivation();for(const {el} of savedInert??[])try{el.inert=true;}catch{}return false;}
  function sameModal(){if(!incarnation.clean()||!!dialog.open!==lockedOpen){unexpectedClose=true;return retainLocked();}return !failed;}
  function allowsActions(){return !disposed&&!locked&&!failed;}
@@ -106,9 +108,9 @@ export function createMailboxViewSuspension({host,root,dialog,fields,scrollEleme
   if(!!dialog.open!==reportedOpen)return false;
   quiesced=nextEpoch;return true;
  }
+ function canSuspend(nextEpoch){return !disposed&&!locked&&!failed&&!prepared&&quiesced===nextEpoch&&!composing&&!compositionEnding&&!!dialog.open===reportedOpen&&incarnation.supported();}
  function suspendView(nextEpoch){
-  if(disposed||locked||failed||quiesced!==nextEpoch||composing||compositionEnding||!!dialog.open!==reportedOpen)return false;
-  if(!incarnation.begin())return false;
+  if(!canSuspend(nextEpoch)||!incarnation.begin())return false;
   epoch=nextEpoch;quiesced=null;locked=true;laidOut=false;lockedOpen=!!dialog.open;clearActivation();
   const a=active(),el=root.activeElement;
   savedFocus=lockedOpen&&fields.includes(el)&&live(el)&&a&&!a.deleted?{el,id:a.id,created:a.created,value:el.value,
@@ -130,33 +132,74 @@ export function createMailboxViewSuspension({host,root,dialog,fields,scrollEleme
   }
   laidOut=true;return true;
  }
- function failLocked(nextEpoch){
-  if(disposed||!locked||nextEpoch!==epoch)return false;
-  retainLocked();return true;
+ // Terminal hold is also valid for an owner whose preflight succeeded but
+ // whose actual suspend was never reached. Do not close or save to recover.
+ function holdFailed(nextEpoch){
+  if(disposed||!Number.isSafeInteger(nextEpoch)||nextEpoch<epoch)return false;
+  if(!savedInert){savedInert=[host,dialog,...(sceneButton?[sceneButton]:[])].map(el=>({el,value:el.inert===true}));lockedOpen=!!dialog.open;lockedValues=fields.map(el=>el.value);}
+  epoch=nextEpoch;quiesced=null;retainLocked();return true;
  }
- function resumeAfterGuard(nextEpoch){
-  if(disposed||!locked||failed||nextEpoch!==epoch||!laidOut||unexpectedClose||!sameModal())return false;
-  // Clear pending storage only after every original read/merge succeeded.
-  // A failure retains both the mounted draft and the dirty notification.
+ function failLocked(nextEpoch){if(disposed||!locked||nextEpoch!==epoch)return false;return holdFailed(nextEpoch);}
+ function preparedCoherent(){
+  return !disposed&&!failed&&sameModal()&&active()===preparedState?.active&&!storageDirty&&fields.every((el,i)=>el.value===preparedState.values[i])&&root.activeElement===preparedState.focus;
+ }
+ function prepareResumeAfterGuard(nextEpoch){
+  if(disposed||!locked||failed||prepared||nextEpoch!==epoch||!laidOut||unexpectedClose||!sameModal())return false;
+  // Complete every original storage read/merge before clearing dirty.
   if(storageDirty){storageAttempts++;try{if(sync(true)!==true)return retainLocked();}catch{return retainLocked();}storageSyncs++;storageDirty=false;}
   if(!sameModal())return false;
   const a=active(),focus=savedFocus;
-  lockedValues=fields.map(el=>el.value); // validated merge, not unexpected input
+  lockedValues=fields.map(el=>el.value);
   try{
+   // DOM inert may need to be lifted to restore actual focus. The owner
+   // capture gate stays locked, and the upstream arbiter is still locked.
    for(const {el,value} of savedInert)el.inert=value;
    if(focus&&dialog.open&&a&&!a.deleted&&a.id===focus.id&&a.created===focus.created&&live(focus.el)){
     focus.el.focus({preventScroll:true});
-    if(root.activeElement===focus.el&&focus.el.value===focus.value&&Number.isInteger(focus.start)&&Number.isInteger(focus.end)){
-     focus.el.setSelectionRange(focus.start,focus.end,focus.direction??"none");
-    }
+    if(root.activeElement===focus.el&&focus.el.value===focus.value&&Number.isInteger(focus.start)&&Number.isInteger(focus.end))focus.el.setSelectionRange(focus.start,focus.end,focus.direction??"none");
    }
    for(const {el,x,y} of savedScroll)if(el.isConnected!==false){if(Number.isFinite(x))el.scrollLeft=x;if(Number.isFinite(y))el.scrollTop=y;}
   }catch{return retainLocked();}
-  // A synchronous focus/input callback or close/reopen must not publish the
-  // guard or lose the saved inert snapshot. No implicit save or restoration.
   if(!sameModal()||active()!==a||storageDirty||fields.some((el,k)=>el.value!==lockedValues[k]))return retainLocked();
-  incarnation.stop();guardAt=performance.now();locked=false;strictFresh=true;acceptedValues=fields.map(el=>el.value);lockedValues=null;clearActivation();
-  savedFocus=savedScroll=savedInert=null;laidOut=false;return true;
+  preparedState={active:a,values:lockedValues.slice(),focus:root.activeElement};
+  preparedAt=performance.now();if(!Number.isFinite(preparedAt))return retainLocked();prepared=F({epoch:nextEpoch});return prepared;
+ }
+ function readyToCommit(token){
+  if(!locked||prepared!==token||!token||preparedCommitted)return false;
+  if(!preparedCoherent())return retainLocked();preparedReady=true;return true;
+ }
+ // Only metadata. No DOM/storage/focus/callback/guide work and capture
+ // remains locked until both owners commit and the arbiter releases.
+ function commitPrepared(token){
+  if(!locked||failed||prepared!==token||!token||!preparedReady||preparedCommitted)return false;
+  preparedCommitted=true;return true;
+ }
+ function readyToRelease(token){
+  if(!locked||prepared!==token||!token||!preparedCommitted)return false;
+  return preparedCoherent()||retainLocked();
+ }
+ function releaseInternal(token,boundary){
+  if(!locked||failed||prepared!==token||!token||!preparedCommitted||preparedReleased||!Number.isFinite(boundary)||boundary<preparedAt)return false;
+  guardAt=boundary;strictFresh=true;acceptedValues=preparedState.values.slice();clearActivation();preparedReleased=true;locked=false;return true;
+ }
+ function releasePrepared(token,authority){
+  if(!locked||failed||prepared!==token||!token||!preparedCommitted||preparedReleased||!authority||authority.epoch!==epoch||typeof authorizeRelease!=="function")return false;
+  try{if(authorizeRelease(authority,epoch)!==true)return false;}catch{return false;}
+  return releaseInternal(token,authority.committedAt);
+ }
+ function sealPrepared(token){
+  if(prepared!==token||!token||!preparedReleased||locked||failed)return false;
+  if(!preparedCoherent())return retainLocked();
+  try{incarnation.stop();}catch{return retainLocked();}
+  lockedValues=null;savedFocus=savedScroll=savedInert=null;laidOut=false;clearPrepared();return true;
+ }
+ // Legacy single-owner source test helper only; a multi-owner coordinator
+ // must use the split ports with the upstream arbiter and common boundary.
+ function resumeAfterGuard(nextEpoch){
+  if(typeof authorizeRelease==="function")return false; // multi-owner host must use split ports
+  const token=prepareResumeAfterGuard(nextEpoch);
+  if(!token)return false;
+  if(!readyToCommit(token)||!commitPrepared(token)||!readyToRelease(token)||!releaseInternal(token,performance.now())||!sealPrepared(token)){holdFailed(nextEpoch);return false;}return true;
  }
  function dispose(){
   if(disposed)return;disposed=true;incarnation.stop();
@@ -164,9 +207,9 @@ export function createMailboxViewSuspension({host,root,dialog,fields,scrollEleme
   // Real page lifetime disposal may remove owner and outside scene button.
   // Restore only the external control's prior inert value if still present.
   if(savedInert&&sceneButton){const old=savedInert.find(x=>x.el===sceneButton);if(old)sceneButton.inert=old.value;}
-  clearActivation();savedFocus=savedScroll=savedInert=null;
+  clearActivation();clearPrepared();savedFocus=savedScroll=savedInert=null;
  }
- const port=F({attachSceneButton,quiesceCommitted,suspendView,layoutLocked,resumeAfterGuard,failLocked,
-  snapshot:()=>F({epoch,locked,failed,laidOut,composing,compositionEnding,storageDirty,storageDeferred,storageSyncs,storageAttempts,blockedEvents,closedNotifications,reportedOpen,unexpectedClose,sceneButtonAttached:!!sceneButton})});
+ const port=F({attachSceneButton,quiesceCommitted,canSuspend,suspendView,layoutLocked,prepareResumeAfterGuard,readyToCommit,commitPrepared,readyToRelease,releasePrepared,sealPrepared,resumeAfterGuard,failLocked,holdFailed,
+  snapshot:()=>F({epoch,locked,failed,laidOut,composing,compositionEnding,storageDirty,storageDeferred,storageSyncs,storageAttempts,prepared:!!prepared,preparedReady,preparedCommitted,preparedReleased,blockedEvents,closedNotifications,reportedOpen,unexpectedClose,sceneButtonAttached:!!sceneButton})});
  return F({port,allowsActions,beforeOpen,opened,closed,updatedFields,deferStorage,dispose});
 }

@@ -8,7 +8,7 @@ import {createNativeMailboxHit} from "./native-mailbox-provider.js";
 export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorldPointer,report=()=>{},queueMicro=queueMicrotask,viewSuspension=false,eventClock=()=>performance.now()}){
  let readDive=()=>false,readMail=()=>false,owner=null,pending=null,mailOpenedAt=null,motionAt=null,attached=false,queued=false;
  // Optional source host contract only. No current bridge selects it.
- let viewEpoch=-1,viewTicket=null,viewLocked=false,viewFailed=false,lockedOwner=null,serial=0,guardAt=-Infinity,inputAuthority=Object.freeze({epoch:-1});
+ let viewEpoch=-1,viewTicket=null,viewLocked=false,viewFailed=false,lockedOwner=null,serial=0,guardAt=-Infinity,inputAuthority=Object.freeze({epoch:-1,committedAt:-Infinity});
  const invalidateView=()=>{if(viewSuspension)viewTicket=null;};
  const allowed=()=>!viewSuspension||!viewLocked&&!viewFailed;
  const owns=token=>!viewSuspension||allowed()&&token!==null&&token===inputAuthority;
@@ -77,10 +77,11 @@ export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorl
   viewEpoch=next;viewTicket=null;viewLocked=true;lockedOwner=owner;serial++;queued=false;inputAuthority=null;return true;
  }
  function failLocked(next){if(viewSuspension&&viewLocked&&next===viewEpoch){viewFailed=true;serial++;queued=false;inputAuthority=null;return true;}return false;}
+ function holdFailed(next){if(!viewSuspension||next!==viewEpoch||viewEpoch<0)return false;viewLocked=true;viewFailed=true;lockedOwner=owner;serial++;queued=false;inputAuthority=null;return true;}
  function resumeAfterGuard(next){
   if(!viewSuspension||!viewLocked||viewFailed||next!==viewEpoch||owner!==lockedOwner||actual()!==lockedOwner||pending||resumePoint){if(viewLocked&&next===viewEpoch)viewFailed=true;return false;}
   guardAt=eventClock();if(!Number.isFinite(guardAt)){viewFailed=true;return false;}
-  viewLocked=false;inputAuthority=Object.freeze({epoch:viewEpoch});return true;
+  viewLocked=false;inputAuthority=Object.freeze({epoch:viewEpoch,committedAt:guardAt});return true;
  }
  // Upstream host capability: capture a committed token when receiving a
  // genuine event, and present that same token before projection or action.
@@ -91,7 +92,7 @@ export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorl
   if(e.type==="pointermove")return Number.isFinite(e.movementX)&&Number.isFinite(e.movementY)&&!!(e.movementX||e.movementY);
   return ["pointerdown","pointerup","click","auxclick","keydown","keyup","beforeinput"].includes(e.type);
  }
- const viewPort=viewSuspension?Object.freeze({quiesceCommitted,suspendView,resumeAfterGuard,failLocked,inputAuthority:()=>allowed()?inputAuthority:null,admitInput,snapshot:()=>Object.freeze({epoch:viewEpoch,locked:viewLocked,failed:viewFailed,owner,pending,queued,hasResume:!!resumePoint})}):null;
+ const viewPort=viewSuspension?Object.freeze({quiesceCommitted,suspendView,resumeAfterGuard,failLocked,holdFailed,inputAuthority:()=>allowed()?inputAuthority:null,ownsCommittedAuthority:(token,epoch)=>allowed()&&!!token&&token===inputAuthority&&epoch===viewEpoch&&epoch>=0,admitInput,snapshot:()=>Object.freeze({epoch:viewEpoch,locked:viewLocked,failed:viewFailed,owner,pending,queued,hasResume:!!resumePoint})}):null;
  return {attach,request,opened,failed,canOpen,resume,scheduleReconcile,snapshot,blocked:()=>!allowed()||!!actual()||!!pending,...(viewPort?{viewSuspension:viewPort}:{})};
 }
 

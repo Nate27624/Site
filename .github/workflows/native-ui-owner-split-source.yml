@@ -1,0 +1,33 @@
+name: Actual optional UI owner transaction split source
+on:
+  push:
+    branches: [performance/native-ui-owner-split-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact owner split and real arbiter fake-controller contracts
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _ui-owner-split
+          test "$(git rev-parse HEAD^)" = 78dda45e2646d155dc3f5fd00252dca495109ba8
+          test "$(git rev-parse HEAD^^{tree})" = b12c68a7a6ebb7c6c28e6c2a5612b620edcbe960
+          git rev-parse HEAD HEAD^{tree} | tee _ui-owner-split/source.txt
+          for f in src/ui/{mailbox,mailbox-view-suspension,daily-deep-dive,daily-dive-view-suspension,daily-dive-guide}.js labs/world/{native-daily-dive,native-ui-bridge}.js; do node --check "$f"; done
+          for t in tests/mailbox-drafts.mjs tests/native-ui-mailbox-room.mjs tests/mailbox-view-suspension-source.mjs tests/daily-dive-view-suspension-source.mjs tests/native-ui-view-arbiter-source.mjs tests/native-ui-view-coordinator-contract.mjs tests/native-ui-owner-split-source.mjs; do node "$t" | tee "_ui-owner-split/$(basename "$t").txt"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-ui-owner-split-source
+          path: _ui-owner-split/

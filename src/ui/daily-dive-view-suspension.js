@@ -7,10 +7,11 @@ const events=["pointerenter","pointerleave","pointermove","pointerdown","pointer
 const stop=e=>{e.preventDefault?.();e.stopImmediatePropagation?.();e.stopPropagation?.();};
 const actionKeys=new Set(["Enter"," ","Spacebar","Escape"]);
 const target=e=>{const a=e.composedPath?.()[0]??e.target;return a?.closest?.("a,button,.tail")??a;};
-export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,queueFrame,cancelFrame,ports}){
+export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,queueFrame,cancelFrame,ports,authorizeRelease=null}){
  let epoch=-1,ticket=null,ticketOpen=false,locked=false,failed=false,disposed=false,laidOut=false,openAtLock=false,
   inertSaved=null,focusSaved=null,fresh=false,strict=false,guardAt=-Infinity,pointer=null,key=null,blocked=0,staleCallbacks=0;
  const incarnation=createModalIncarnationWatch(menu,()=>{failed=true;});
+ let prepared=null,preparedFocus=null,preparedReady=false,preparedCommitted=false,preparedReleased=false,guideStarted=false,preparedAt=-Infinity;
  const tasks=new Map(),observed=new WeakSet(),listen={capture:true,passive:false},targets=[host,shadow,menu,trigger,tail];
  const allows=()=>!locked&&!failed&&!disposed;
  // The callback token remains invalid even if the browser already queued it
@@ -29,6 +30,7 @@ export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,que
  function frame(fn){return schedule(queueFrame,cancelFrame,fn);}
  function idle(fn,options){if(typeof requestIdleCallback!=="function"||typeof cancelIdleCallback!=="function")return 0;return schedule(cb=>requestIdleCallback(cb,options),id=>cancelIdleCallback(id),fn);}
  function clearActivation(){pointer=key=null;}
+ function clearPrepared(){prepared=preparedFocus=null;preparedReady=preparedCommitted=preparedReleased=guideStarted=false;preparedAt=-Infinity;}
  function freshWorldMotion(e){return allows()&&(!strict||e?.type==="pointermove"&&e.isTrusted===true&&Number.isFinite(e.timeStamp)&&e.timeStamp>guardAt&&e.timeStamp<=performance.now()+1&&Number.isFinite(e.movementX)&&Number.isFinite(e.movementY)&&!!(e.movementX||e.movementY));}
  function retainLocked(){locked=true;failed=true;cancelAll();clearActivation();for(const [el] of inertSaved??[])try{el.inert=true;}catch{}return false;}
  function sameModal(){if(!incarnation.clean()||!!menu.open!==openAtLock)return retainLocked();return !failed;}
@@ -74,9 +76,9 @@ export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,que
   if(!ports.settleAccepted()||!ports.stable()||!idleCss())return false;
   ticket=next;ticketOpen=!!menu.open;return true;
  }
+ function canSuspend(next){return allows()&&!prepared&&next===ticket&&!!menu.open===ticketOpen&&ports.stable()&&idleCss()&&incarnation.supported();}
  function suspendView(next){
-  if(!allows()||next!==ticket||!!menu.open!==ticketOpen||!ports.stable()||!idleCss())return false;
-  if(!incarnation.begin())return false;
+  if(!canSuspend(next)||!incarnation.begin())return false;
   epoch=next;ticket=null;locked=true;laidOut=false;openAtLock=!!menu.open;fresh=false;clearActivation();
   focusSaved=shadow.activeElement;inertSaved=inertTargets.map(el=>[el,el.inert]);cancelAll();
   try{for(const [el] of inertSaved)el.inert=true;ports.suspend();}catch{return retainLocked();}
@@ -87,22 +89,74 @@ export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,que
   if(!sameModal())return false;
   try{ports.layout();laidOut=true;return sameModal();}catch{return retainLocked();}
  }
- function resumeAfterGuard(next){
-  if(!locked||failed||next!==epoch||!laidOut||!sameModal())return false;
+ function holdFailed(next){
+  if(disposed||!Number.isSafeInteger(next)||next<epoch)return false;
+  if(!inertSaved){inertSaved=inertTargets.map(el=>[el,el.inert]);openAtLock=!!menu.open;focusSaved=shadow.activeElement;}
+  epoch=next;ticket=null;retainLocked();
+  // Also clear owner-local frame/dwell handles after a partial later
+  // release. Preserve all actual DOM/guide state; do not close the menu.
+  try{ports.suspend();}catch{}return true;
+ }
+ function failLocked(next){return locked&&epoch===next?holdFailed(next):false;}
+ function preparedCoherent(){return !disposed&&!failed&&sameModal()&&shadow.activeElement===preparedFocus;}
+ function prepareResumeAfterGuard(next){
+  if(!locked||failed||prepared||next!==epoch||!laidOut||!sameModal())return false;
   try{
    for(const [el,value] of inertSaved)el.inert=value;
-   // Keep gate locked while restoring actual focus; no focus-driven guide
-   // or close side effect is allowed through reentrancy.
+   // Keep capture locked during fallible focus/inert restoration; no guide
+   // callback or previousTime reset yet, even if this owner prepares first.
    if(focusSaved?.isConnected&&!focusSaved.disabled&&(!openAtLock||menu.contains(focusSaved)))focusSaved.focus({preventScroll:true});
   }catch{return retainLocked();}
   if(!sameModal())return retainLocked();
-  guardAt=performance.now();locked=false;strict=true;fresh=false;clearActivation();
-  try{ports.resume();}catch{return retainLocked();}
-  if(!sameModal())return retainLocked();incarnation.stop();inertSaved=focusSaved=null;return true;
+  preparedFocus=shadow.activeElement;preparedAt=performance.now();if(!Number.isFinite(preparedAt))return retainLocked();
+  prepared=Object.freeze({epoch:next});return prepared;
  }
- function failLocked(next){if(locked&&epoch===next){retainLocked();return true;}return false;}
+ function readyToCommit(token){
+  if(!locked||prepared!==token||!token||preparedCommitted)return false;
+  if(!preparedCoherent())return retainLocked();preparedReady=true;return true;
+ }
+ // Pure metadata. Even a successfully committed first owner stays locked
+ // until the second owner also commits and the arbiter releases.
+ function commitPrepared(token){
+  if(!locked||failed||prepared!==token||!token||!preparedReady||preparedCommitted)return false;
+  preparedCommitted=true;return true;
+ }
+ function readyToRelease(token){
+  if(!locked||prepared!==token||!token||!preparedCommitted)return false;
+  return preparedCoherent()||retainLocked();
+ }
+ function releaseInternal(token,boundary){
+  if(!locked||failed||prepared!==token||!token||!preparedCommitted||preparedReleased||!Number.isFinite(boundary)||boundary<preparedAt)return false;
+  guardAt=boundary;strict=true;fresh=false;clearActivation();preparedReleased=true;locked=false;return true;
+ }
+ function releasePrepared(token,authority){
+  if(!locked||failed||prepared!==token||!token||!preparedCommitted||preparedReleased||!authority||authority.epoch!==epoch||typeof authorizeRelease!=="function")return false;
+  try{if(authorizeRelease(authority,epoch)!==true)return false;}catch{return false;}
+  return releaseInternal(token,authority.committedAt);
+ }
+ // Caller starts only after BOTH owner releases and upstream arbiter
+ // committed. Exactly one original reset/rebase/guide queue; no replay.
+ function startCommittedGuide(token){
+  if(locked||failed||prepared!==token||!token||!preparedReleased||guideStarted||!preparedCoherent())return false;
+  guideStarted=true;
+  try{ports.resume();}catch{return retainLocked();}
+  return preparedCoherent()||retainLocked();
+ }
+ function sealPrepared(token){
+  if(locked||failed||prepared!==token||!token||!preparedReleased||!guideStarted)return false;
+  if(!preparedCoherent())return retainLocked();
+  try{incarnation.stop();}catch{return retainLocked();}
+  inertSaved=focusSaved=null;laidOut=false;clearPrepared();return true;
+ }
+ // Legacy single-owner source test helper only. Multi-owner coordinator
+ // must keep capture/arbiter locked through BOTH prepares/commits.
+ function resumeAfterGuard(next){
+  if(typeof authorizeRelease==="function")return false; // multi-owner host must use split ports
+  const token=prepareResumeAfterGuard(next);if(!token)return false;
+  if(!readyToCommit(token)||!commitPrepared(token)||!readyToRelease(token)||!releaseInternal(token,performance.now())||!startCommittedGuide(token)||!sealPrepared(token)){holdFailed(next);return false;}return true;
+ }
  function unexpectedClose(){if(locked&&(!incarnation.clean()||!!menu.open!==openAtLock)){retainLocked();return true;}return false;}
- function dispose(){disposed=true;incarnation.stop();cancelAll();for(const el of targets)for(const t of events)el.removeEventListener(t,capture,listen);clearActivation();}
- return Object.freeze({timer,frame,idle,cancel,allows,freshWorldMotion,freshMotion:()=>!strict||fresh,quiesceCommitted,suspendView,layoutLocked,resumeAfterGuard,failLocked,unexpectedClose,dispose,
-  snapshot:()=>Object.freeze({epoch,locked,failed,laidOut,strict,fresh,openAtLock,pending:tasks.size,blocked,staleCallbacks})});
+ function dispose(){disposed=true;incarnation.stop();cancelAll();for(const el of targets)for(const t of events)el.removeEventListener(t,capture,listen);clearActivation();clearPrepared();}
+ return Object.freeze({timer,frame,idle,cancel,allows,freshWorldMotion,freshMotion:()=>!strict||fresh,quiesceCommitted,canSuspend,suspendView,layoutLocked,prepareResumeAfterGuard,readyToCommit,commitPrepared,readyToRelease,releasePrepared,startCommittedGuide,sealPrepared,resumeAfterGuard,failLocked,holdFailed,unexpectedClose,dispose,
+  snapshot:()=>Object.freeze({epoch,locked,failed,laidOut,strict,fresh,openAtLock,prepared:!!prepared,preparedReady,preparedCommitted,preparedReleased,guideStarted,pending:tasks.size,blocked,staleCallbacks})});
 }

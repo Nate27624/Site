@@ -248,6 +248,7 @@ function navigateChoice(event,activeElement){
  choices[target].focus();queueGuide();
 }
 function suspendView(){
+ guideMountObserver?.disconnect();guideMountObserver=null;
  clearFrame(guideFrame);guideFrame=0;clearTimer(idleTimer);idleTimer=0;idleOrigin=null;headingOrigin=null;
  geometry?.invalidate();
 }
