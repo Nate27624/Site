@@ -34,7 +34,7 @@ class Node {
 function emit(target,type,props={}){
  const path=[];for(let n=target;n;n=n.parent)path.push(n);
  const e={type,target,isTrusted:true,button:0,pointerId:1,pointerType:"mouse",timeStamp:performance.now(),detail:1,defaultPrevented:false,stopped:false,immediate:false,composedPath:()=>path,
-  preventDefault(){this.defaultPrevented=true;},stopImmediatePropagation(){this.stopped=true;this.immediate=true;},stopPropagation(){this.stopped=true;},...props};
+  preventDefault(){if(this.cancelable!==false)this.defaultPrevented=true;},stopImmediatePropagation(){this.stopped=true;this.immediate=true;},stopPropagation(){this.stopped=true;},...props};
  function call(n,c){for(const h of [...(n.handlers.get(type)??[])]){if(h.c===c)h.f(e);if(e.immediate)break;}}
  for(const n of [...path].reverse()){call(n,true);if(e.stopped)break;}
  if(!e.stopped){for(const n of path){call(n,false);if(!e.immediate&&typeof n["on"+type]==="function")n["on"+type](e);if(e.stopped)break;}}
@@ -157,3 +157,37 @@ for(const fault of ["focus","selection","scroll"]){
  assert(!a.port.resumeAfterGuard(1),fault);assert(a.port.snapshot().failed&&a.dialog.inert&&a.host.inert);assert.equal(f.value,"exact draft");assert.equal(a.storage.calls.length,writes);a.ui.dispose();
 }
 console.log("PASS mailbox focus witness: fixed action restore, dynamic list HOLD, no-op field/action focus, selection and scroll mismatch hold");
+
+// Every stale optional mailbox owner event path is gated, including browser
+// default clipboard/drag/scroll, touch, focus and composition. Fresh same
+// event types remain on the original path; default owner was tested above.
+{
+ const a=harness(true);a.open();a.click(a.elements.get("#write"));a.type(1,"draft");a.fields[1].focus();a.lock(1);assert(a.port.resumeAfterGuard(1));const old=performance.now()-100,writes=a.storage.calls.length;
+ const paths=["copy","paste","cut","drop","dragstart","dragenter","dragover","dragleave","dragend","contextmenu","wheel","touchstart","touchmove","touchend","touchcancel","focus","blur","focusin","focusout","change","compositionstart","compositionupdate","compositionend"];
+ for(const type of paths){
+  const e=emit(a.fields[1],type,{timeStamp:old,cancelable:true});assert(e.defaultPrevented&&e.stopped,type);
+  const untrusted=emit(a.fields[1],type,{isTrusted:false,cancelable:true});assert(untrusted.defaultPrevented&&untrusted.stopped,type);
+  const future=emit(a.fields[1],type,{timeStamp:performance.now()+100,cancelable:true});assert(future.defaultPrevented&&future.stopped,type);
+ }
+ assert(!a.port.snapshot().failed&&!a.port.snapshot().composing&&!a.port.snapshot().compositionEnding);assert.equal(a.storage.calls.length,writes);
+ for(const type of paths.filter(x=>!x.startsWith("composition"))){const e=emit(a.fields[1],type,{cancelable:true});assert(!e.defaultPrevented,type);}
+ assert(!emit(a.fields[1],"compositionstart",{cancelable:true}).defaultPrevented);assert(a.port.snapshot().composing);assert(!emit(a.fields[1],"compositionupdate",{cancelable:false}).defaultPrevented);assert(!emit(a.fields[1],"compositionend",{cancelable:false}).defaultPrevented);assert(a.port.snapshot().compositionEnding);
+ assert.equal(a.storage.calls.length,writes);a.type(2,"fresh original input");assert(!a.port.snapshot().compositionEnding);assert.equal(createMailboxDraftStore(()=>a.storage).list()[0].body,"fresh original input");a.ui.dispose();
+}
+// Noncancelable stale composition, scroll/default clipboard and unexpected
+// focus or actual field mutation cannot be undone by preventDefault. HOLD
+// preserves mounted text and persisted draft, with no close/write/replay.
+for(const kind of ["compositionend","wheel","cut","focusin","change","input"]){
+ const a=harness(true);a.open();a.click(a.elements.get("#write"));a.type(1,"persisted old");a.fields[1].focus();a.lock(1);assert(a.port.resumeAfterGuard(1));const old=performance.now()-100,writes=a.storage.calls.length;
+ if(kind==="focusin")a.root.activeElement=a.elements.get("#write");
+ if(kind==="change"||kind==="input")a.fields[1].value="unexpected new text";
+ const e=emit(kind==="focusin"?a.elements.get("#write"):a.fields[1],kind,{timeStamp:old,cancelable:false});
+ assert(e.stopped&&!e.defaultPrevented,kind);assert(a.port.snapshot().locked&&a.port.snapshot().failed,kind);assert(a.dialog.open&&a.dialog.inert&&a.host.inert&&a.sceneButton.inert);assert.equal(a.closes,0);assert.equal(a.storage.calls.length,writes);
+ assert.equal(createMailboxDraftStore(()=>a.storage).list()[0].title,"persisted old");assert.equal(a.fields[1].value,kind==="change"||kind==="input"?"unexpected new text":"persisted old");a.ui.dispose();
+}
+// Delayed noncancelable focus notification with no actual focus change
+// is blocked, but does not invent a mutation or fail the mounted owner.
+{
+ const a=harness(true);a.open();a.click(a.elements.get("#write"));a.fields[1].focus();a.lock(1);assert(a.port.resumeAfterGuard(1));const e=emit(a.fields[1],"focusin",{timeStamp:performance.now()-100,cancelable:false});assert(e.stopped&&!a.port.snapshot().failed);a.ui.dispose();
+}
+console.log("PASS mailbox all stale event paths: default/scroll/clipboard/focus/IME suppression, noncancelable mutation hold, fresh original input retained");

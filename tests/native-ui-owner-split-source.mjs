@@ -166,9 +166,11 @@ console.log("PASS outer host interlock: exact arbiter token during both owner re
  assert(f.mp.releasePrepared(mt,release)&&f.daily.releasePrepared(dt,release));assert(!f.ap.publishHostRelease(release));assert(!f.ap.publishHostRelease(release,Object.freeze({epoch:1})));
  assert(f.finishSeals(mt,dt,release));f.advanceTime(1);assert(!f.ap.publishHostRelease(release));assert(f.publish(release));const receipt=f.ap.inputAuthority();assert(receipt!==release);assert(receipt.committedAt>queued);assert.equal(f.ap.hostInputFloor(1),receipt.committedAt);assert(!f.ap.ownsCommittedAuthority(receipt,1));
  f.advanceTime(1);const move={type:"pointermove",isTrusted:true,timeStamp:performance.now(),movementX:1,movementY:0};
- assert(!f.ap.admitInput(release,move));assert(!f.ap.admitInput(receipt,{...move,timeStamp:queued}));assert(!f.ap.admitInput(receipt,{...move,timeStamp:receipt.committedAt}));assert(!f.ap.admitInput(receipt,{...move,timeStamp:performance.now()+100}));assert(f.ap.admitInput(receipt,move));
+ assert(!f.ap.admitInput(release,move));assert(!f.ap.admitInput(receipt,{...move,timeStamp:queued}));assert(!f.ap.admitInput(receipt,{...move,timeStamp:receipt.committedAt}));assert(!f.ap.admitInput(receipt,{...move,timeStamp:performance.now()+100}));assert(!f.ap.admitInput(receipt,{...move,timeStamp:performance.now()+.5}));assert(f.ap.admitInput(receipt,move));
  assert(f.direct(f.save,"pointerdown",{timeStamp:queued}).defaultPrevented);assert(f.direct(f.save,"keydown",{key:"Enter",timeStamp:queued}).defaultPrevented);assert(f.direct(f.field,"beforeinput",{timeStamp:queued}).defaultPrevented);
  assert(f.direct(f.link,"pointermove",{movementX:1,movementY:0,timeStamp:queued}).defaultPrevented);assert(f.direct(f.link,"click",{timeStamp:queued}).defaultPrevented);assert(f.direct(f.link,"focus",{timeStamp:queued}).defaultPrevented);
+ for(const type of ["paste","cut","drop","wheel","change","compositionstart","compositionupdate","compositionend","focusin","touchmove"])assert(f.direct(f.field,type,{timeStamp:queued,cancelable:true}).defaultPrevented,type);
+ assert(f.direct(f.field,"wheel",{timeStamp:performance.now()+.5,cancelable:true}).defaultPrevented);assert(f.direct(f.link,"pointermove",{movementX:1,movementY:0,timeStamp:performance.now()+.5}).defaultPrevented);
  // Direct owner fresh actual movement uses the final floor as well.
  assert(!f.direct(f.link,"pointermove",{movementX:1,movementY:0,timeStamp:performance.now()}).defaultPrevented);
  assert.equal(f.writes,0);assert.equal(f.links,0);f.dispose();

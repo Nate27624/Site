@@ -8,15 +8,19 @@ import {startViewPointer,finishViewPointer,leaveViewPointer,moveViewPointer,cons
 // until a real browser acceptance test; this module is source-only.
 const F=Object.freeze;
 const need=(ok,what)=>{if(!ok)throw Error("Mailbox view suspension: "+what);};
-const INPUT_EVENTS=["pointerdown","pointerup","pointercancel","pointermove","pointerleave","click","auxclick","dblclick","keydown","keyup","keypress","cancel","beforeinput","input","change","submit","compositionstart","compositionupdate","compositionend","paste","cut","drop","dragstart","contextmenu","focusin","focusout","wheel","touchstart","touchmove","touchend"];
+const INPUT_EVENTS=["pointerdown","pointerup","pointercancel","pointermove","pointerleave","click","auxclick","dblclick","keydown","keyup","keypress","cancel","beforeinput","input","change","submit","compositionstart","compositionupdate","compositionend","copy","paste","cut","drop","dragstart","dragenter","dragover","dragleave","dragend","contextmenu","focus","blur","focusin","focusout","wheel","touchstart","touchmove","touchend","touchcancel"];
 const actionKeys=new Set(["Enter"," ","Spacebar","Escape"]);
+const focusEvents=new Set(["focus","blur","focusin","focusout"]);
+const compositionEvents=new Set(["compositionstart","compositionupdate","compositionend"]);
+const unsafeUncancelable=new Set(["copy","paste","cut","drop","dragstart","dragenter","dragover","wheel","touchstart","touchmove","touchend"]);
+const mutationEvents=new Set(["beforeinput","input","change","paste","cut","drop","compositionstart","compositionupdate","compositionend"]);
 const activationTarget=e=>{const a=e.composedPath?.()[0]??e.target;return a?.closest?.("button,input,textarea,a")??a;};
-function stop(e){e.preventDefault?.();e.stopImmediatePropagation?.();e.stopPropagation?.();}
+function stop(e){if(e.cancelable!==false)e.preventDefault?.();e.stopImmediatePropagation?.();e.stopPropagation?.();}
 const live=el=>!!el&&el.isConnected!==false&&!el.disabled&&!el.hidden;
 export function createMailboxViewSuspension({host,root,dialog,fields,scrollElements,requireSceneButton,active,onClose,sync,authorizeRelease=null,hostInputAllowed=null,hostInputFloor=null,actionFocusTargets=()=>[]}){
  need(host&&root&&dialog&&Array.isArray(fields)&&Array.isArray(scrollElements)&&typeof active==="function"&&typeof onClose==="function"&&typeof sync==="function","owner ports");
  let sceneButton=null,disposed=false,reportedOpen=!!dialog.open,locked=false,failed=false,epoch=-1,quiesced=null,laidOut=false,lockedOpen=false,
-  savedInert=null,savedFocus=null,savedScroll=null,lockedIdentity=null,lockedOriginalValues=null,lockedValues=null,acceptedValues=null,storageDirty=false,storageDeferred=0,storageSyncs=0,storageAttempts=0,blockedEvents=0,closedNotifications=0,
+  savedInert=null,savedFocus=null,savedScroll=null,lockedIdentity=null,lockedOriginalValues=null,lockedValues=null,acceptedValues=null,acceptedFocus=null,storageDirty=false,storageDeferred=0,storageSyncs=0,storageAttempts=0,blockedEvents=0,closedNotifications=0,
   composing=false,compositionEnding=false,strictFresh=false,guardAt=-Infinity,pointer=null,key=null,input=null,unexpectedClose=false;
  const incarnation=createModalIncarnationWatch(dialog,()=>{unexpectedClose=true;failed=true;});
  let prepared=null,preparedState=null,preparedReady=false,preparedCommitted=false,preparedReleased=false,preparedAt=-Infinity;
@@ -30,7 +34,7 @@ export function createMailboxViewSuspension({host,root,dialog,fields,scrollEleme
  function freshEvent(e){
   if(!strictFresh)return e.isTrusted===true;
   let floor=guardAt;try{if(typeof authorizeRelease==="function"){if(typeof hostInputFloor!=="function")return false;floor=hostInputFloor(epoch);}}catch{return false;}
-  return Number.isFinite(floor)&&floor>=guardAt&&e.isTrusted===true&&Number.isFinite(e.timeStamp)&&e.timeStamp>floor&&e.timeStamp<=performance.now()+1;
+  return Number.isFinite(floor)&&floor>=guardAt&&e.isTrusted===true&&Number.isFinite(e.timeStamp)&&e.timeStamp>floor&&e.timeStamp<=performance.now();
  }
  const knownActions=()=>[dialog,...actionFocusTargets()];
  const focusEligible=el=>live(el)&&dialog.contains(el)&&!el.inert;
@@ -51,6 +55,15 @@ export function createMailboxViewSuspension({host,root,dialog,fields,scrollEleme
  }
  function updatedFields(){if(!locked)acceptedValues=fields.map(el=>el.value);}
  function deferStorage(){if(!locked&&hostAllows())return false;storageDirty=true;storageDeferred++;return true;}
+ function mutated(expected){return !!expected&&fields.some((el,i)=>el.value!==expected[i]);}
+ function rejectStale(e){
+  // All listed owner paths, not just click/input. A stale clipboard, wheel,
+  // touch, focus or IME event cannot gain default browser behavior merely
+  // because it arrives after final host release.
+  blockedEvents++;clearActivation();stop(e);
+  const noncancelable=e.cancelable===false;
+  if(mutated(acceptedValues)||noncancelable&&(compositionEvents.has(e.type)||unsafeUncancelable.has(e.type)||focusEvents.has(e.type)&&root.activeElement!==acceptedFocus))holdFailed(epoch);
+ }
  function capture(e){
   if(disposed||observed.has(e))return;observed.add(e);
   if(locked||failed||!hostAllows()){
@@ -59,12 +72,14 @@ export function createMailboxViewSuspension({host,root,dialog,fields,scrollEleme
    // keep original draft/memory mounted, and fail locked; never silently save
    // or overwrite possible user text.
    const expected=lockedValues??acceptedValues;
-   if(e.type==="input"&&expected&&fields.some((el,i)=>el.value!==expected[i]))holdFailed(epoch);
+   if(mutationEvents.has(e.type)&&mutated(expected)||e.cancelable===false&&(compositionEvents.has(e.type)||unsafeUncancelable.has(e.type)||!locked&&strictFresh&&focusEvents.has(e.type)&&root.activeElement!==acceptedFocus))holdFailed(epoch);
    blockedEvents++;stop(e);return;
   }
   // A genuine event which interleaves quiesce and lock invalidates its ticket.
   quiesced=null;
   const t=e.type,a=activationTarget(e),trusted=freshEvent(e);
+  if(strictFresh&&!trusted){rejectStale(e);return;}
+  if(strictFresh&&focusEvents.has(t))acceptedFocus=root.activeElement;
   if(t==="compositionstart"&&trusted){composing=true;compositionEnding=false;}
   if(t==="compositionend"&&trusted){composing=false;compositionEnding=true;}
   // Composition may deliver its final input after compositionend. Keep a
@@ -95,14 +110,8 @@ export function createMailboxViewSuspension({host,root,dialog,fields,scrollEleme
    const i=input;input=null;
    if(!trusted||i?.epoch!==epoch||i.a!==a){
     blockedEvents++;stop(e);
-    if(acceptedValues&&fields.some((el,k)=>el.value!==acceptedValues[k])){
-     // An unexpected post-guard input without fresh beforeinput authority
-     // is unqualified. Preserve both mounted draft and current text, lock
-     // again, and report failure to the owning view; no implicit write.
-     locked=true;failed=true;lockedOpen=!!dialog.open;lockedValues=fields.map(el=>el.value);
-     savedInert=[host,dialog,...(sceneButton?[sceneButton]:[])].map(el=>({el,value:el.inert===true}));
-     for(const {el} of savedInert)el.inert=true;clearActivation();
-    }return;
+    if(mutated(acceptedValues))holdFailed(epoch); // preserve both mounted draft and unexpected current text, no implicit write
+    return;
    }
    acceptedValues=fields.map(el=>el.value);
    if(!e.isComposing&&!composing)compositionEnding=false;
@@ -196,7 +205,7 @@ export function createMailboxViewSuspension({host,root,dialog,fields,scrollEleme
  }
  function releaseInternal(token,boundary){
   if(!locked||failed||prepared!==token||!token||!preparedCommitted||preparedReleased||!Number.isFinite(boundary)||boundary<preparedAt)return false;
-  guardAt=boundary;strictFresh=true;acceptedValues=preparedState.values.slice();clearActivation();preparedReleased=true;locked=false;return true;
+  guardAt=boundary;strictFresh=true;acceptedValues=preparedState.values.slice();acceptedFocus=preparedState.focus;clearActivation();preparedReleased=true;locked=false;return true;
  }
  function releasePrepared(token,authority){
   if(!locked||failed||prepared!==token||!token||!preparedCommitted||preparedReleased||!authority||authority.epoch!==epoch||typeof authorizeRelease!=="function")return false;

@@ -19,7 +19,7 @@ export function createDailyDiveViewSuspension({host,shadow,menu,trigger,tail,que
  function freshEvent(e){
   if(!strict)return e.isTrusted===true;
   let floor=guardAt;try{if(typeof authorizeRelease==="function"){if(typeof hostInputFloor!=="function")return false;floor=hostInputFloor(epoch);}}catch{return false;}
-  return Number.isFinite(floor)&&floor>=guardAt&&e.isTrusted===true&&Number.isFinite(e.timeStamp)&&e.timeStamp>floor&&e.timeStamp<=performance.now()+1;
+  return Number.isFinite(floor)&&floor>=guardAt&&e.isTrusted===true&&Number.isFinite(e.timeStamp)&&e.timeStamp>floor&&e.timeStamp<=performance.now();
  }
  // The callback token remains invalid even if the browser already queued it
  // before cancelAnimationFrame/clearTimeout/cancelIdleCallback.

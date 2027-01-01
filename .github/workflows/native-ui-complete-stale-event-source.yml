@@ -1,0 +1,33 @@
+name: Optional mailbox complete stale event guard source
+on:
+  push:
+    branches: [performance/native-ui-complete-stale-event-source-jan1]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact optional stale event source/final publication contracts
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir _ui-stale-events
+          test "$(git rev-parse HEAD^)" = 3d6eae2b35f102f96beb7757c2818bed19c0cc21
+          test "$(git rev-parse HEAD^^{tree})" = 0754c9dc267415952ef976a5c810449cd5ac7658
+          git rev-parse HEAD HEAD^{tree} | tee _ui-stale-events/source.txt
+          for f in src/ui/{mailbox-view-suspension,daily-dive-view-suspension}.js labs/world/native-ui-bridge.js; do node --check "$f"; done
+          for t in tests/mailbox-drafts.mjs tests/native-ui-mailbox-room.mjs tests/mailbox-view-suspension-source.mjs tests/daily-dive-view-suspension-source.mjs tests/native-ui-view-arbiter-source.mjs tests/native-ui-view-coordinator-contract.mjs tests/native-ui-owner-split-source.mjs; do node "$t" | tee "_ui-stale-events/$(basename "$t").txt"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-ui-complete-stale-event-source
+          path: _ui-stale-events/

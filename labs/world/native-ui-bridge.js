@@ -95,7 +95,7 @@ export function createNativeUiArbiter({clock,reduce,releaseWorldInput,resumeWorl
  // A pre-guard token or event timestamp cannot be reused. A stationary
  // layout pointermove does not re-admit world movement.
  function admitInput(token,e){
-  if(!viewSuspension||!hostAllows()||actual()||pending||!token||token!==inputAuthority||e?.isTrusted!==true||!Number.isFinite(e.timeStamp)||e.timeStamp<=guardAt||e.timeStamp>eventClock()+1)return false;
+  if(!viewSuspension||!hostAllows()||actual()||pending||!token||token!==inputAuthority||e?.isTrusted!==true||!Number.isFinite(e.timeStamp)||e.timeStamp<=guardAt||e.timeStamp>eventClock())return false;
   if(e.type==="pointermove")return Number.isFinite(e.movementX)&&Number.isFinite(e.movementY)&&!!(e.movementX||e.movementY);
   return ["pointerdown","pointerup","click","auxclick","keydown","keyup","beforeinput"].includes(e.type);
  }
