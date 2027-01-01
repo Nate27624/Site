@@ -2,10 +2,11 @@
 // copies, RAF, or player state. Runtime owns wake/flush/presentation lifecycle.
 import {mountNativeWorldUi} from "./native-ui-bridge.js";
 const ids=["mailbox","mail-door","mail-post","mail-garden"];
-export function createNativeUiRuntimePort({map,assets,pointer,context,wake,stateChanged,handlePointer,resolveAsset,report=()=>{},onOpenRequest=()=>{},observeInput=null,doc=globalThis.document,mount=mountNativeWorldUi}){
+export function createNativeUiRuntimePort({map,assets,pointer,context,wake,stateChanged,handlePointer,resolveAsset,report=()=>{},onOpenRequest=()=>{},observeInput=null,privateMountedHost=false,privateHostRuntime=null,inputIngress=null,doc=globalThis.document,mount=mountNativeWorldUi}){
  const port=pointer?.uiPort;
  if(!port||!port.heading||!["release","close","resume","avatarPresented"].every(k=>typeof port[k]==="function"))throw Error("Native UI requires the shared pointer owner port");
  if(typeof resolveAsset!=="function"||!doc)throw Error("Native UI requires source asset resolver/document");
+ if(privateMountedHost&&(!inputIngress||!privateHostRuntime||!["worldViewAdmissible","eventClock","acceptGuard","acceptedMotion","onHostHold"].every(k=>typeof privateHostRuntime[k]==="function")))throw Error("Missing private original host runtime authority");
  const masks=Object.fromEntries(ids.map(id=>[id,assets.bytes(id+"Hit")]));
  let disposed=false,lastMouse=null,view=context().view,ui=null;
  function changed(){if(!disposed)stateChanged();}
@@ -25,8 +26,9 @@ export function createNativeUiRuntimePort({map,assets,pointer,context,wake,state
   reduce:{get matches(){return context().clock.reduced;}},
   location:()=>lastMouse,move:e=>handlePointer(e),resume,geometry,resolveAsset,report:reportUi,
   releaseWorldInput:kind=>{if(disposed)return;if(kind==="mailbox")lastMouse=null;port.release(kind,context());changed();},
-  onOpenRequest,wake,observeInput});
+  onOpenRequest,wake,observeInput,...(privateMountedHost?{privateViewHost:{eventClock:privateHostRuntime.eventClock,acceptGuard:privateHostRuntime.acceptGuard,onHold:privateHostRuntime.onHostHold,admission:{available:privateHostRuntime.worldViewAdmissible,stage:e=>handlePointer(e,inputIngress.receive(e,"scene")),mailbox:e=>inputIngress.consume(e,inputIngress.receive(e,"mailbox"),"mailbox"),acceptedMotion:privateHostRuntime.acceptedMotion}}}:{})});
  if(!ui)throw Error("Original UI mount failed");
+ const host=privateMountedHost?ui.privateViewHost:null;if(privateMountedHost&&!host)throw Error("Missing mounted original host port");
  return Object.freeze({
   blocked:()=>!disposed&&ui.blocked(),
   state:()=>ui.snapshot(),
@@ -43,6 +45,7 @@ export function createNativeUiRuntimePort({map,assets,pointer,context,wake,state
   },
   resize(next){
    if(disposed)return;
+   if(host)throw Error("Unowned original UI layout");
    const changedGeometry=["left","top","unit","w","h","width","height"].some(k=>next[k]!==view[k]);
    view=next;if(changedGeometry)ui.resize();
   },
@@ -53,6 +56,7 @@ export function createNativeUiRuntimePort({map,assets,pointer,context,wake,state
    ui.setAvatarPresented(!doc.hidden&&currentPointer&&!!lastMouse&&!ui.blocked()&&port.avatarPresented(frame)===true);
   },
   park(){if(!disposed)ui.setAvatarPresented(false);},
+  ...(host?{privateGuardedHost:true,canSuspendView(_ctx,_next,ticket){return host.canSuspend(ticket);},quiesceView(){return host.quiesce();},suspendView(){return host.suspend();},resizeLocked(next){view=next;return host.layout(next.authority.key);},reconcileView(next){return host.snapshot().phase==="locked"&&view.authority.key===next.authority.key;},resumeView(ctx,guard){return ctx.view.authority.key===view.authority.key&&host.resume(guard);},holdView(){host.hold("Renderer held");return host.snapshot().terminal===true;},ownerRecoveryAllowed:host.ownerRecoveryAllowed,hostEpoch:()=>host.snapshot().epoch,finalPublicationFloor:host.finalPublicationFloor,noteCommittedRawPointer:host.noteCommittedMotion,privateHostSnapshot:host.snapshot}:{}),
   dispose(){if(disposed)return;disposed=true;ui.dispose();}
  });
 }
