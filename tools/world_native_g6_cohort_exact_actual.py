@@ -40,16 +40,16 @@ def stage_arm(repo,out,esbuild,latest):
     target=out/"test/mail-glyphs";target.mkdir();(target/"manifest.json").write_bytes(raw)
     for k,row in json.loads(raw)["glyphs"].items():
         data=(glyph/(k+".png")).read_bytes();need(sha(data)==row["sha256"] and len(data)==row["bytes"],"Exact glyph "+k);(target/(k+".png")).write_bytes(data)
-    entry=repo/("labs/world/native-packed-sky-normal-entry.js" if latest else "labs/world/native-stroke-batch-physical-entry.js")
-    html=repo/("labs/world/native-packed-sky-normal.html" if latest else "labs/world/native-stroke-batch-physical.html")
+    entry=repo/("labs/world/native-packed-sky-regression-normal-entry.js" if latest else "labs/world/native-stroke-batch-physical-entry.js")
+    html=repo/("labs/world/native-packed-sky-regression-normal.html" if latest else "labs/world/native-stroke-batch-physical.html")
     original=entry.read_text();need(blob(entry.read_bytes())==git(repo,"rev-parse","HEAD:"+entry.relative_to(repo).as_posix()),"Pinned normal entry")
     if latest:
-        need(original.count('qp.get(')==1 and 'failIfMajorPerformanceCaveat:true' in original,'Exact normal guard')
+        need(original.count('qp.get(')==1 and 'failIfMajorPerformanceCaveat:true' in original and "continuousPointerPresentation:true" in original and "cursor-ui-tab-cohort" in original and "BUILD_COMMIT=__G6_BUILD_COMMIT__" in original,"Exact corrected source guard and build seal")
         planes=decode_planes((out/"assets/layered/sky.webp").read_bytes(),b);rawSky=pack_planes(planes);need(len(rawSky)==4064256 and sha(rawSky)==PACK_SHA,"Pinned RAW")
         sidecar=rowdelta_sidecar(planes);need(len(sidecar)==595474 and sha(sidecar)==SIDECAR_SHA,"Exact sidecar");q=out/"test/private/packed-yuv-sky-rowdelta.zlib";q.parent.mkdir(exist_ok=True);q.write_bytes(sidecar)
         # Untouched normal route also built to verify rejection on software.
-        subprocess.run([str(esbuild),str(entry),"--bundle","--format=esm","--platform=browser","--target=es2022","--define:__G6_BUILD_COMMIT__="+json.dumps(BASE),"--define:__G6_BUILD_TREE__="+json.dumps(BASE_TREE),f"--outfile={out/'test/native-packed-sky-normal-entry.js'}"],cwd=repo,check=True)
-        (out/"test/native-packed-sky-normal.html").write_bytes(html.read_bytes())
+        subprocess.run([str(esbuild),str(entry),"--bundle","--format=esm","--platform=browser","--target=es2022","--define:__G6_BUILD_COMMIT__="+json.dumps(BASE),"--define:__G6_BUILD_TREE__="+json.dumps(BASE_TREE),f"--outfile={out/'test/native-packed-sky-regression-normal-entry.js'}"],cwd=repo,check=True)
+        (out/"test/native-packed-sky-regression-normal.html").write_bytes(html.read_bytes())
     i=original.index("function identity(){");j=original.index("function terminal(" if latest else "const preflightLifetime",i)
     diagnostic=original[:i]+SOFTWARE+original[j:]
     need(diagnostic[:i]+original[i:j]+diagnostic[i+len(SOFTWARE):]==original,"Only identity replacement permitted")
@@ -71,7 +71,7 @@ def stage_arm(repo,out,esbuild,latest):
     return {"source":git(repo,"rev-parse","HEAD"),"tree":git(repo,"rev-parse","HEAD^{tree}"),"normalEntrySHA":sha(entry.read_bytes()),"normalHtmlSHA":sha(html.read_bytes()),"onlyTestEntryChanges":["explicit software identity"],"files":inv(out)}
 
 def stage(root,out):
-    need(git(root,"rev-parse","HEAD^")==BASE and git(root,"rev-parse",BASE+"^{tree}")==BASE_TREE,"Exact package parent")
+    need(git(root,"rev-parse","HEAD^")=="0217c308c053ff0518fbbcd484c47c30b342d55d" and git(root,"rev-parse","HEAD^^")==BASE and git(root,"rev-parse",BASE+"^{tree}")==BASE_TREE,"Exact package parent")
     need(set(git(root,"diff","--name-only",BASE,"HEAD").splitlines())=={"tools/world_native_g6_cohort_exact_actual.py",".github/workflows/native-g6-cohort-exact-actual.yml"},"Exact diagnostic-only patch")
     esbuild=root/"node_modules/.bin/esbuild";need(call(root,str(esbuild),"--version")=="0.28.2","Pinned esbuild")
     out.mkdir();meta=stage_arm(root,out/"world",esbuild,True)
@@ -92,7 +92,7 @@ def actual(root,out):
         plain=ctx.new_page();plain.goto(origin+"/world/test/cursor.html");plain.wait_for_function("window.__NATIVE_READY||window.__NATIVE_ERROR",timeout=90000)
         result["plainEquivalent"]=plain.evaluate("()=>({ready:!!window.__NATIVE_READY,bc:window.__BC_COUNT,profile:!!window.__nativeWorldProfile})")
         need(result["plainEquivalent"]=={"ready":True,"bc":0,"profile":False},"Non-opt-in exact product created profiler");plain.close()
-        normal=ctx.new_page();normal.goto(origin+"/world/test/native-packed-sky-regression-normal.html?profile=1&softwareCorrectness=1&diagnostic=1");normal.wait_for_function("window.__NATIVE_READY||window.__NATIVE_ERROR",timeout=45000)
+        normal=ctx.new_page();response=normal.goto(origin+"/world/test/native-packed-sky-regression-normal.html?profile=1&softwareCorrectness=1&diagnostic=1");need(response.status==200,"Exact normal stage route missing");normal.wait_for_function("window.__NATIVE_READY||window.__NATIVE_ERROR",timeout=45000)
         result["normalHardwareGuard"]=normal.evaluate("()=>({ready:!!window.__NATIVE_READY,error:window.__NATIVE_ERROR,bc:window.__BC_COUNT,profile:!!window.__nativeWorldProfile})")
         need(not result["normalHardwareGuard"]["ready"] and "HOLD" in result["normalHardwareGuard"]["error"] and result["normalHardwareGuard"]["bc"]==0 and not result["normalHardwareGuard"]["profile"],"Hardware normal guard weakened");normal.close()
         def boot():
