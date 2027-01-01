@@ -19,4 +19,14 @@ p=json.loads(meta.read_bytes())["inputs"];n=json.loads((out/"esbuild-meta.json")
 assert set(p)-{entry}==set(n)-{"labs/world/native-packed-sky-regression-normal-entry.js"},"Software measurement graph drift"
 html=(out/"stage/test/native-packed-sky-regression-normal.html").read_text().replace("native-packed-sky-regression-normal-entry.js","startup-probe.js")
 (out/"stage/test/startup-probe.html").write_text(html)
+# The baseline is already sealed. Add one candidate module and sibling diagnostic to the ephemeral checkout.
+variant="labs/world/native-packed-sky-startup-parallel-probe-entry.js"
+shutil.copyfile(root/"labs/world/native-asset-registry.js",frozen/"labs/world/native-asset-registry.js")
+shutil.copyfile(root/variant,frozen/variant)
+candidate=out/"stage/test/startup-parallel-probe.js";candidateMeta=out/"startup-parallel-meta.json"
+candidateSha=run("git","rev-parse","HEAD",cwd=root);candidateTree=run("git","rev-parse","HEAD^{tree}",cwd=root)
+run(str(esbuild),variant,"--bundle","--format=esm","--platform=browser","--target=es2022","--minify",f"--define:__G6_BUILD_COMMIT__={json.dumps(candidateSha)}",f"--define:__G6_BUILD_TREE__={json.dumps(candidateTree)}",f"--metafile={candidateMeta}",f"--outfile={candidate}")
+q=json.loads(candidateMeta.read_bytes())["inputs"];assert set(q)-{variant}==set(p)-{entry},"Parallel candidate dependency drift"
+(out/"stage/test/startup-parallel-probe.html").write_text(html.replace("startup-probe.js","startup-parallel-probe.js"))
+print(json.dumps({"candidate":candidateSha,"candidateTree":candidateTree,"candidateBundle":sha(candidate),"registrySHA":sha(frozen/"labs/world/native-asset-registry.js"),"graphInputs":len(q),"sameDependencyGraphExceptEntry":True,"boundedCompressedFetchOnly":True}))
 print(json.dumps({"exactBuild":D29,"tree":TREE,"normalBundle":sha(normal),"normalBytes":normal.stat().st_size,"diagnosticBundle":sha(dest),"graphInputs":len(p),"identicalModuleDependencyGraphExceptEntry":True,"softwareCorrectnessOnly":True}))

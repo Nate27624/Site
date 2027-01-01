@@ -84,11 +84,12 @@ const defaultDecode=(bytes,path)=>{const type=mime(path);fail(type,"Unsupported 
 // Glyph URLs are relative to the separate supplemental root, never c75.
 export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fetchBytes=async(url,{signal})=>{
  const r=await fetch(url,{signal,credentials:"same-origin",cache:"force-cache",redirect:"error"});fail(r.ok,"Asset HTTP "+r.status);return new Uint8Array(await r.arrayBuffer());
-},decode=defaultDecode,hidden=()=>document.hidden,visibilityTarget=globalThis.document,base=globalThis.location?.href,decodeStrategy="eager",measureBoot=false,privateProjectionBorrow=false,privatePackedSkySourceProbe=false,privatePackedSkyBootInventory=false,privatePackedSkyShaderQualification=false,privatePackedSkyRuntime=false,privatePuppyRuntime=false}={}){
+},decode=defaultDecode,hidden=()=>document.hidden,visibilityTarget=globalThis.document,base=globalThis.location?.href,decodeStrategy="eager",measureBoot=false,privateProjectionBorrow=false,privatePackedSkySourceProbe=false,privatePackedSkyBootInventory=false,privatePackedSkyShaderQualification=false,privatePackedSkyRuntime=false,privatePuppyRuntime=false,privateParallelVerifiedFetch=false}={}){
  fail(["eager","stream"].includes(decodeStrategy),"Unknown native decode strategy");
  const streaming=decodeStrategy==="stream";
  fail(typeof privatePackedSkySourceProbe==="boolean"&&typeof privatePackedSkyBootInventory==="boolean"&&typeof privatePackedSkyShaderQualification==="boolean"&&typeof privatePackedSkyRuntime==="boolean"&&(!privatePackedSkySourceProbe||!streaming&&decode===defaultDecode&&!privateProjectionBorrow&&!privatePackedSkyBootInventory)&&(!privatePackedSkyBootInventory||!streaming&&decode===defaultDecode&&privateProjectionBorrow)&&(!privatePackedSkyShaderQualification||!streaming&&decode===defaultDecode&&!privateProjectionBorrow&&!privatePackedSkySourceProbe&&!privatePackedSkyBootInventory&&!privatePackedSkyRuntime)&&(!privatePackedSkyRuntime||!streaming&&decode===defaultDecode&&privateProjectionBorrow&&!privatePackedSkySourceProbe&&!privatePackedSkyBootInventory&&!privatePackedSkyShaderQualification),"RAW sky source-only registry mode");
  fail(typeof privatePuppyRuntime==="boolean"&&(!privatePuppyRuntime||privatePackedSkyRuntime&&privateProjectionBorrow&&!streaming&&decode===defaultDecode),"Private puppy requires exact packed native runtime");
+ fail(typeof privateParallelVerifiedFetch==="boolean"&&(!privateParallelVerifiedFetch||privatePackedSkyRuntime&&privatePuppyRuntime&&privateProjectionBorrow&&!streaming&&decode===defaultDecode),"Private exact eager verified fetch option only");
  const rawMode=privatePackedSkySourceProbe||privatePackedSkyBootInventory||privatePackedSkyShaderQualification||privatePackedSkyRuntime;
  fail(typeof privateProjectionBorrow==="boolean"&&(!privateProjectionBorrow||!streaming&&decode===defaultDecode),"Private plate projection requires verified eager default source decode");
  const metrics=streaming||measureBoot?{strategy:decodeStrategy,liveDecodedPixels:0,peakDecodedPixels:0,decodeAwaitMs:0,uploadCallMs:0}:null;
@@ -101,6 +102,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
  let images={},data={},sizes={},counts={verified:0,decoded:0,uploaded:false,manifestHashes:0};
  let rawSkyManifest=null,rawSkyOwner=null,rawSkyPending=null,rawSkyLoad=null,rawSkyInspection=null,rawBootAtlas=null,rawShaderSizes=null;
  const decoded=new Map(),verified=new Map(),retained=new Map(),puppyRevoke=[];
+ const fetchBatch={limit:4,maxInFlight:0,verified:0};
  function gate(){fail(!closed&&!aborted&&!hidden(),"Native asset activity blocked while hidden or closed");}
  function attach(){
   gate();controller=new AbortController();
@@ -138,6 +140,29 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
    if(plan.inputKeys.some(k=>NATIVE_ASSET_ALIASES[k].supplemental)){
     fail(glyphRoot,"Missing mailbox supplemental root");
     glyph=await parseMailGlyphManifest(await get(assetURL(glyphRoot,"manifest.json")),gate);counts.manifestHashes++;
+   }
+   // A bounded compressed-byte verification lane only. No change to image
+   // decode ordering, verified inventory, sky transfer, or GL/ready gates.
+   // Abort every outstanding fetch on first failure and await all workers
+   // before disposing the verified registry. No decode can begin early.
+   if(privateParallelVerifiedFetch){
+    const selected=new Map();
+    for(const key of plan.inputKeys){gate();const a=NATIVE_ASSET_ALIASES[key];if(a.kind==="glyph-manifest")continue;
+     const row=a.supplemental?{...glyph.glyphs[key],dimensions:glyph.glyphs[key].size,destination:a.path}:rows.get(a.path),root=a.supplemental?glyphRoot:stage;
+     fail(row,"Unpinned native batch input "+key);const url=assetURL(root,row.destination).href,old=selected.get(url);
+     if(old)fail(old.row.bytes===row.bytes&&old.row.sha256===row.sha256&&JSON.stringify(old.row.dimensions)===JSON.stringify(row.dimensions),"Conflicting exact batch alias");
+     else selected.set(url,{row,root});
+    }
+    const queue=[...selected.values()];let index=0,inFlight=0,failed=false,firstFailure=null;
+    async function worker(){
+     while(!failed&&index<queue.length){const {row,root}=queue[index++];inFlight++;fetchBatch.maxInFlight=Math.max(fetchBatch.maxInFlight,inFlight);
+      try{gate();await verifyRow(row,root);gate();fetchBatch.verified++;}
+      catch(error){if(!failed){failed=true;firstFailure=error;aborted=true;controller?.abort();}return;}
+      finally{inFlight--;}
+     }
+    }
+    await Promise.all(Array.from({length:Math.min(fetchBatch.limit,queue.length)},worker));
+    if(failed)throw firstFailure;gate();fail(inFlight===0&&fetchBatch.verified===queue.length&&verified.size===queue.length,"Incomplete exact verified fetch batch");
    }
    // Verify all selected input bytes first; never decode partial/mismatched art.
    for(const key of plan.inputKeys){
@@ -253,7 +278,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
      finally{record.active=false;record.owner=record.map=record.sizes=record.gate=null;privateSkyShaderLeases.delete(token);}
     }finally{dispose();}
    }
-   return freeze({...(privatePackedSkyRuntime?{privatePackedSkyRuntime:true,rawSkySnapshot:rawSkyOwner.snapshot,...(privatePuppyRuntime?{privatePuppyRuntime:true}:{})}:{}),...(privatePackedSkyShaderQualification?{qualifyPackedSkyShader:softwareCorrectness=>{const p=qualifyPackedSkyShaderImpl(softwareCorrectness);rawSkyInspection??=p;return p;},rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privatePackedSkySourceProbe?{rawSkySource:rawSkyOwner.token,rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privatePackedSkyBootInventory?{inspectPackedSkyBootInventory:view=>{const p=inspectPackedSkyBootInventoryImpl(view);rawSkyInspection??=p;return p;},inspectPackedSkyBootTransfer:(view,gl,commands)=>{const p=inspectPackedSkyBootInventoryImpl(view,{gl,commands});rawSkyInspection??=p;return p;},rawSkySnapshot:rawSkyOwner.snapshot}:{}),plan,textureSizes:freeze({...sizes}),json:key=>lookup(key,"json"),bytes:key=>lookup(key,"bytes"),glyphManifest:key=>lookup(key,"glyph-manifest"),upload,...(streaming?{uploadStreaming}:{}),dispose,snapshot:()=>freeze({...counts,closed,fullWorld:plan.fullWorld,releaseQualified:false,...(retainMonitor?{retainedBitmaps:retained.size,retainedBitmapPixels:[...retained.values()].reduce((n,im)=>n+im.width*im.height,0)}:{}),...(metrics?{bootMetrics:freeze({...metrics})}:{})})});
+   return freeze({...(privatePackedSkyRuntime?{privatePackedSkyRuntime:true,rawSkySnapshot:rawSkyOwner.snapshot,...(privatePuppyRuntime?{privatePuppyRuntime:true}:{})}:{}),...(privatePackedSkyShaderQualification?{qualifyPackedSkyShader:softwareCorrectness=>{const p=qualifyPackedSkyShaderImpl(softwareCorrectness);rawSkyInspection??=p;return p;},rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privatePackedSkySourceProbe?{rawSkySource:rawSkyOwner.token,rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privatePackedSkyBootInventory?{inspectPackedSkyBootInventory:view=>{const p=inspectPackedSkyBootInventoryImpl(view);rawSkyInspection??=p;return p;},inspectPackedSkyBootTransfer:(view,gl,commands)=>{const p=inspectPackedSkyBootInventoryImpl(view,{gl,commands});rawSkyInspection??=p;return p;},rawSkySnapshot:rawSkyOwner.snapshot}:{}),plan,textureSizes:freeze({...sizes}),json:key=>lookup(key,"json"),bytes:key=>lookup(key,"bytes"),glyphManifest:key=>lookup(key,"glyph-manifest"),upload,...(streaming?{uploadStreaming}:{}),dispose,snapshot:()=>freeze({...counts,closed,fullWorld:plan.fullWorld,releaseQualified:false,...(retainMonitor?{retainedBitmaps:retained.size,retainedBitmapPixels:[...retained.values()].reduce((n,im)=>n+im.width*im.height,0)}:{}),...(metrics?{bootMetrics:freeze({...metrics})}:{}),...(privateParallelVerifiedFetch?{startupFetchBatch:freeze({...fetchBatch,orderedDecode:true})}:{})})});
   }catch(e){dispose();throw e;}
  }
  // Explicit audit-only entry; all 83 destinations are byte verified, no image
