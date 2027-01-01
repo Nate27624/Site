@@ -170,7 +170,8 @@ export function createStaticPlateViewTransaction({planFor,prepare,upload,guard,c
   let plan;try{plan=planFor(view);}catch(e){fatal(e);return Promise.resolve(false);}
   if(pending?.plan.viewKey===plan.viewKey)return pending.promise;
   cancelPending();
-  if(committed?.viewKey===plan.viewKey){unpause();return Promise.resolve(true);}
+  const sameView=committed?.viewKey===plan.viewKey;
+  if(sameView&&!paused)return Promise.resolve(true);
   pause();const gen=++epoch,abort=new AbortController(),token={plan,gen,abort,promise:null};pending=token;
   const gate=()=>require(!closed&&!invalid&&!hidden()&&pending===token&&!abort.signal.aborted&&epoch===gen&&isCurrent(plan),"stale pending view");
   // Serialize preparation generations. A canceled decode may still resolve;
@@ -179,7 +180,7 @@ export function createStaticPlateViewTransaction({planFor,prepare,upload,guard,c
    let stage=null,mutation=false,generationWrites=0;
    try{
     gate();
-    const needWrites=!committed||committed.mode==="projected"||plan.mode==="projected";
+    const needWrites=!sameView&&(!committed||committed.mode==="projected"||plan.mode==="projected");
     // Linear→linear changed viewport requires no texture mutation.
     if(needWrites){stage=await prepare(plan,{signal:abort.signal,gate});gate();require(stage?.plan===plan&&Array.isArray(stage.writes)&&typeof stage.dispose==="function"&&validateStage(stage,plan)===true,"wrong generation stage");}
     gate();require(guard()===true,"GPU pre-commit failure");
@@ -190,7 +191,7 @@ export function createStaticPlateViewTransaction({planFor,prepare,upload,guard,c
      stage.dispose();stage=null;
     }
     // No await is allowed between first mutation and publishing new layout.
-    const value=commitLayoutAndPresent(plan);require(value===true,"layout/presentation rejected");
+    const value=commitLayoutAndPresent(plan,{sameView});require(value===true,"layout/presentation rejected");
     committed=plan;commits++;acceptedWrites+=generationWrites;pending=null;unpause();return true;
    }catch(e){
     if(mutation)fatal(e);

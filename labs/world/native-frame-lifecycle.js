@@ -97,6 +97,8 @@ export function createNativeFrameScheduler({
     dirty() { dirty = true; wake(); },
     block() { blocked = true; park(); },
     unblock() { blocked = false; wake(); },
+    // External guarded view commit consumed the pending full draw while parked.
+    resumeAfterExternalDraw() { dirty = false; blocked = false; wake(); },
     resetClock() { park(); },
     snapshot: () => ({
       requested, callbacks, simulated, submitted, parks, maxStepsPerCallback,
