@@ -10,6 +10,8 @@ import {createSceneProgram,createAnalyticClipSceneProgram,sceneInstanceStride} f
 import {slicePreflight} from "./native-gpu-slice.js";
 import {createShapeGpuProgram} from "./gpu-native-shapes.js";
 import {createTexturedMeshProgram} from "./gpu-textured-mesh.js";
+import {isHeldPuppyRasterPort} from "./native-puppy-source.js";
+import {createHeldPuppyGpuParticipant} from "./native-held-puppy-gpu-participant.js";
 import {createGpuDepthGroups} from "./gpu-depth-groups.js";
 import {createNativeStencilScopes} from "./gpu-native-stencil-scopes.js";
 import {validateScopedCommands,drawScopedCommands} from "./gpu-scoped-command-pass.js";
@@ -84,14 +86,15 @@ export function orderedMixedRuns(commands,plan,meshSpans){
  return runs;
 }
 const attributes=[["iWorldX",4,0],["iWorldY",2,4],["iUv",4,6],["iClamp",4,10],["iLocal",4,14],["iMeta",4,18],["iRamp",2,22],["iShadow",4,24],["iParentX",4,28],["iParentY",2,32]];
-export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null,deferTextureUploads=false,projectedTargets=null,projectedTargetLimits=undefined,projectedOwnerFactory=createProjectedActorOwner,enableNativeSpriteShadows=false,denseImmutableAtlas=false,denseImmutableBlossom=false,boundedLibraryStencilMarks=false,denseImmutableMonitor=false,monitorRaster=false,retainTexture=null,persistentScreenSource=null,typedGestureProvider=null,batchedNativeStrokes=false,analyticSingleSpriteClips=false,privateBootProjection=null,privateResponsiveProjection=null,privatePackedSkySource=null}={}){
+export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePreflight,hidden=()=>document.hidden,maxCommands=1024,maxPixels=12_000_000,maxMeshVertices=0,shapeFactory=createShapeGpuProgram,onLost=()=>{},depthData=null,enableStencilScopes=false,nativeTargets=null,deferTextureUploads=false,projectedTargets=null,projectedTargetLimits=undefined,projectedOwnerFactory=createProjectedActorOwner,enableNativeSpriteShadows=false,denseImmutableAtlas=false,denseImmutableBlossom=false,boundedLibraryStencilMarks=false,denseImmutableMonitor=false,monitorRaster=false,retainTexture=null,persistentScreenSource=null,typedGestureProvider=null,batchedNativeStrokes=false,analyticSingleSpriteClips=false,privateBootProjection=null,privateResponsiveProjection=null,privatePackedSkySource=null,puppyRasterProvider=null}={}){
  const packedSkyEnabled=privatePackedSkySource!==null;
+ if(puppyRasterProvider&&(!isHeldPuppyRasterPort(puppyRasterProvider)||!packedSkyEnabled||!typedGestureProvider||!persistentScreenSource||!depthData))return {ok:false,reason:"HOLD exact optional dynamic puppy owner"};
  if(packedSkyEnabled&&(!privateResponsiveProjection||privatePackedSkySource?.token!==privateResponsiveProjection.token||!privatePackedSkySource.token||!denseImmutableAtlas||!denseImmutableBlossom||!denseImmutableMonitor||deferTextureUploads))return {ok:false,reason:"HOLD typed RAW sky requires private exact responsive registry borrow"};
  if(privateResponsiveProjection&&(privateBootProjection||!denseImmutableAtlas||!denseImmutableBlossom||!denseImmutableMonitor||!monitorRaster||typeof retainTexture!=="function"||deferTextureUploads))return {ok:false,reason:"HOLD private responsive exact combined53 retained monitor and eager source"};
  if(typedGestureProvider&&(!isOwnedTypedGesturePort(typedGestureProvider)||!persistentScreenSource||projectedTargets||projectedTargetLimits!==undefined))return {ok:false,reason:"HOLD typed lounge transaction requires persistent screens and no legacy catalog"};
  const candidate=preflight(canvas,hidden);if(!candidate.ok)return candidate;
  const gl=candidate.gl,tex=[];
- let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,depthProgram=null,stencilProgram=null,targetOwner=null,screenOwner=null,projectedOwner=null,typedOwner=null,actorTransaction=null,shadowOwner=null,bootProjectionOwner=null,responsiveAtlasOwner=null,packedSkyOwner=null,closed=false,listening=false,plan=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
+ let program=null,vao=null,vbo=null,shapeProgram=null,meshProgram=null,depthProgram=null,stencilProgram=null,targetOwner=null,screenOwner=null,projectedOwner=null,typedOwner=null,puppyOwner=null,actorTransaction=null,shadowOwner=null,bootProjectionOwner=null,responsiveAtlasOwner=null,packedSkyOwner=null,closed=false,listening=false,plan=null,samplePlan=null,puppySlot=null,uploads=0,uploadedPixels=0,frames=0,calls=0,geometryBytes=0,lastCommands=0,lastRuns=0,lastStrips=0;
  let buffer=new Float32Array(sceneInstanceStride*maxCommands);
  let analyticClipUniforms=null,analyticClipDraws=0,analyticClipReason=null;
  let textureReady=false;const supplied=deferTextureUploads?new Set():null;
@@ -108,7 +111,7 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
  }
  const dispose=(lose=false)=>{if(closed)return;closed=true;
   if(listening)canvas.removeEventListener("webglcontextlost",lost);
-  responsiveAtlasOwner?.retire();bootProjectionOwner?.dispose();packedSkyOwner?.dispose();packedSkyOwner=null;for(const t of tex)gl.deleteTexture(t);tex.length=0;shapeProgram?.dispose();shapeProgram=null;meshProgram?.dispose();meshProgram=null;depthProgram?.dispose();depthProgram=null;stencilProgram?.dispose();stencilProgram=null;targetOwner?.dispose();targetOwner=null;screenOwner?.dispose();screenOwner=null;projectedOwner?.dispose();projectedOwner=null;typedOwner?.dispose();typedOwner=null;actorTransaction=null;shadowOwner?.dispose();shadowOwner=null;if(program)gl.deleteProgram(program);if(vao)gl.deleteVertexArray(vao);if(vbo)gl.deleteBuffer(vbo);
+  responsiveAtlasOwner?.retire();bootProjectionOwner?.dispose();packedSkyOwner?.dispose();packedSkyOwner=null;for(const t of tex)gl.deleteTexture(t);tex.length=0;shapeProgram?.dispose();shapeProgram=null;meshProgram?.dispose();meshProgram=null;depthProgram?.dispose();depthProgram=null;stencilProgram?.dispose();stencilProgram=null;targetOwner?.dispose();targetOwner=null;screenOwner?.dispose();screenOwner=null;projectedOwner?.dispose();projectedOwner=null;typedOwner?.dispose();typedOwner=null;puppyOwner?.park();puppyOwner=null;actorTransaction=null;shadowOwner?.dispose();shadowOwner=null;if(program)gl.deleteProgram(program);if(vao)gl.deleteVertexArray(vao);if(vbo)gl.deleteBuffer(vbo);
   buffer=null;canvas.width=canvas.height=1;if(lose)gl.getExtension("WEBGL_lose_context")?.loseContext();
  };
  const lost=e=>{e.preventDefault();dispose(false);onLost();};
@@ -116,6 +119,8 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
  try{
   if(hidden())throw Error("Hidden");
   plan=denseImmutableAtlas?planDenseImmutableTexturePages(sizes,{maxDim:Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),maxPixels,maxPages:2,includeBlossom:denseImmutableBlossom,includeMonitor:denseImmutableMonitor}):planTexturePages(sizes,{maxDim:Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),maxPixels});
+  samplePlan=plan;
+  if(puppyRasterProvider){const page=plan.pages[1],r={x:1362,y:2503,width:68,height:52};if(plan.locations.size!==55||plan.pages.length!==2||plan.pixels!==17777160||!page||r.x+r.width>page.width||r.y+r.height>page.height||[...page.slots.values()].some(v=>v.x<r.x+r.width&&v.x+v.width>r.x&&v.y<r.y+r.height&&v.y+v.height>r.y))throw Error("HOLD original packed puppy slot overlaps");puppySlot=Object.freeze({page:1,x:1364,y:2505,width:64,height:48});samplePlan={...plan,locations:new Map([...plan.locations,["puppy-raster",puppySlot]])};}
   if(privateResponsiveProjection){
    const m=privateResponsiveProjection.measurement;
    if(!m?.view||canvas.width!==m.view.width||canvas.height!==m.view.height)throw Error("Private responsive initial backing mismatch");
@@ -164,12 +169,12 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
   if(!Number.isSafeInteger(maxMeshVertices)||maxMeshVertices<0)throw Error("Invalid mesh budget");
   if(maxMeshVertices)meshProgram=createTexturedMeshProgram(gl,maxMeshVertices);
   if(enableStencilScopes){if(gl.getParameter(gl.STENCIL_BITS)<7)throw Error("HOLD main framebuffer lacks stencil attachment");stencilProgram=createNativeStencilScopes(gl,{batchedNativeStrokes});}
-  if(depthData)depthProgram=createGpuDepthGroups(gl,depthData,{hidden});
+  if(depthData)depthProgram=createGpuDepthGroups(gl,depthData,{hidden,includePuppy:!!puppyRasterProvider});
   if(monitorRaster&&(!denseImmutableMonitor||!nativeTargets?.["desk-monitors-target"]?.raster||typeof retainTexture!=="function"||deferTextureUploads))throw Error("HOLD monitor raster backend ownership");
   if(persistentScreenSource){
    if(!monitorRaster||Object.keys(nativeTargets??{}).length!==1||nativeTargets["desk-monitors-target"]?.width!==514||nativeTargets["desk-monitors-target"]?.height!==191||nativeTargets["desk-monitors-target"]?.stencil!==false||!typedGestureProvider&&(!projectedTargets||Object.keys(projectedTargets).sort().join("|")!=="cat-pet-arm|cat-pet-glove-heart|mug-sip-arm|mug-sip-glove"))throw Error("HOLD persistent screen exact monitor/gesture ownership");
    screenOwner=createPersistentScreenBatch(gl,retainTexture("deskMonitors"),persistentScreenSource,{hidden,makeProgram:createSceneProgram});
-   if(typedGestureProvider){typedOwner=createTypedGestureGpuOwner(gl,typedGestureProvider,{hidden,makeProgram:createSceneProgram});actorTransaction=createSharedActorTransaction(screenOwner,typedOwner,{hidden});}
+   if(typedGestureProvider){typedOwner=createTypedGestureGpuOwner(gl,typedGestureProvider,{hidden,makeProgram:createSceneProgram});if(puppyRasterProvider)puppyOwner=createHeldPuppyGpuParticipant(gl,puppyRasterProvider,tex[1],{hidden,depthProgram,slot:puppySlot});actorTransaction=createSharedActorTransaction(screenOwner,typedOwner,{hidden,puppy:puppyOwner});}
   }else if(nativeTargets)targetOwner=createNativeTargetOwner(gl,nativeTargets,{hidden,maxCommands,validateLocal:validateTargetLocal,...(monitorRaster?{monitorRaster:createNativeMonitorRaster(gl,retainTexture("deskMonitors"),{hidden})}:{})});
   if(enableNativeSpriteShadows){if(!stencilProgram)throw Error("HOLD sprite shadows require ordered stencil");shadowOwner=createNativeSpriteShadowOwner(gl,{hidden});}
   if(projectedTargets)projectedOwner=projectedOwnerFactory(gl,projectedTargets,{hidden,limits:projectedTargetLimits,makeProgram:createSceneProgram});
@@ -187,15 +192,15 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    for(const c of commands){const kind=mixedCommandKind(c);(kind==="sprite"?sprites:kind==="shape"?shapes:meshes).push(c);}
    if(meshes.length&&!meshProgram)throw Error("Textured mesh capability unavailable");
    const count=sprites.length*sceneInstanceStride;
-   compilePackedCommands(sprites,plan,projection,buffer);
+   compilePackedCommands(sprites,samplePlan,projection,buffer);
    gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.useProgram(program);
    gl.viewport(0,0,targetWidth,targetHeight);gl.uniform2f(gl.getUniformLocation(program,"uSize"),targetWidth,targetHeight);
    if(analyticClipUniforms){gl.uniform1i(analyticClipUniforms.uClipEnabled,clipEdges!==null?1:0);if(clipEdges!==null){gl.uniform4fv(analyticClipUniforms.uProj,projection);gl.uniform4fv(analyticClipUniforms["uClipEdges[0]"],clipEdges);}}
    if(count){gl.bufferSubData(gl.ARRAY_BUFFER,0,buffer,0,count);geometryBytes+=count*4;}
    if(shapes.length)geometryBytes+=shapeProgram.upload(shapes,projection,targetWidth,targetHeight);
-   const meshData=meshes.length?meshProgram.upload(meshes,plan,projection,targetWidth,targetHeight):{spans:[],bytes:0};
+   const meshData=meshes.length?meshProgram.upload(meshes,samplePlan,projection,targetWidth,targetHeight):{spans:[],bytes:0};
    geometryBytes+=meshData.bytes;
-   const runs=orderedMixedRuns(commands,plan,meshData.spans);
+   const runs=orderedMixedRuns(commands,samplePlan,meshData.spans);
    if(clear)gl.clearColor(16/255,24/255,41/255,1);gl.enable(gl.SCISSOR_TEST);
    for(const [l,t,r,b] of rects){gl.scissor(l,targetHeight-b,r-l,b-t);if(clear)gl.clear(gl.COLOR_BUFFER_BIT);
     for(const run of runs){
@@ -320,7 +325,8 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    meshVertices+=c.mesh.length/4;
   }
   if(meshVertices>maxMeshVertices)throw Error("Mesh vertex capacity");
-  const mask=depthProgram.prepare(g.point,projection,g.unit,g.multi,g.flags);
+  const flags=g.flags?.labPuppy?{...g.flags,puppyDepth:puppyOwner?.depthFor(g)}:g.flags;
+  const mask=depthProgram.prepare(g.point,projection,g.unit,g.multi,flags);
   if(!mask?.masked){const runs=drawMainFlat(flat,projection,rects,true);return {count:flat.length,runs};}
   let runs=0;
   try{
@@ -334,20 +340,22 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    return {count:flat.length,runs:runs+1};
   }catch(e){depthProgram.abort();gl.disable(gl.SCISSOR_TEST);throw e;}
  }
- return {ok:true,renderer:candidate.renderer,capabilities:Object.freeze(["sprite",...(packedSkyEnabled?["native-private-packed-sky-source"]:[]),"sprite-parent-clip","shape",...(meshProgram?["mesh"]:[]),...(depthProgram?["avatar-depth"]:[]),...(stencilProgram?stencilProgram.capabilities:[]),...(targetOwner?targetOwner.capabilities:[]),...(screenOwner?["native-target-group","native-target-reuse-multiple-outputs","native-monitor-raster","native-persistent-screen-raster"]:[]),...(typedOwner?["projected-authored-target","native-owned-typed-lounge-gesture-source"]:[]),...(projectedOwner?projectedOwner.capabilities:[]),...(shadowOwner?shadowOwner.capabilities:[]),...(shapeProgram.capabilities??[])]),
+ return {ok:true,renderer:candidate.renderer,capabilities:Object.freeze(["sprite",...(packedSkyEnabled?["native-private-packed-sky-source"]:[]),"sprite-parent-clip","shape",...(meshProgram?["mesh"]:[]),...(depthProgram?["avatar-depth"]:[]),...(stencilProgram?stencilProgram.capabilities:[]),...(targetOwner?targetOwner.capabilities:[]),...(screenOwner?["native-target-group","native-target-reuse-multiple-outputs","native-monitor-raster","native-persistent-screen-raster"]:[]),...(typedOwner?["projected-authored-target","native-owned-typed-lounge-gesture-source"]:[]),...(puppyOwner?["native-owned-puppy-raster-source"]:[]),...(projectedOwner?projectedOwner.capabilities:[]),...(shadowOwner?shadowOwner.capabilities:[]),...(shapeProgram.capabilities??[])]),
   ...(deferTextureUploads?{uploadSource:putTexture,finishTextureUpload}:{}),
   ...(responsiveAtlasOwner?{privateResponsiveAtlas:responsiveAtlasOwner.publicPort,privateResponsiveLiveGuard(key,w,h){try{const q=responsiveAtlasOwner.snapshot();return !closed&&textureReady&&!hidden()&&gl.isContextLost()===false&&Number.isSafeInteger(w)&&Number.isSafeInteger(h)&&w>0&&h>0&&canvas.width===w&&canvas.height===h&&!q.invalid&&!q.closed&&!q.preparing&&!q.prepared&&q.activeKey===key&&q.pendingKey===null&&(!packedSkyEnabled||packedSkyOwner&&!packedSkyOwner.snapshot().closed&&!packedSkyOwner.snapshot().pending);}catch{return false;}}}:{}),
   draw(commands,projection,rects){
    let genDraw=null,genAccepted=false;try{
-   if(closed||!textureReady)return false;if(hidden()){targetOwner?.park();screenOwner?.park();projectedOwner?.park();typedOwner?.park();shadowOwner?.park();return false;}
+   if(closed||!textureReady)return false;if(hidden()){targetOwner?.park();screenOwner?.park();projectedOwner?.park();typedOwner?.park();puppyOwner?.park();shadowOwner?.park();return false;}
    if(!rects.length||rects.some(([l,t,r,b])=>l<0||t<0||r>canvas.width||b>canvas.height||l>=r||t>=b))throw Error("Invalid disjoint support");
    for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i],b=rects[j];if(a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1])throw Error("Overlapping render strips");}
    if(responsiveAtlasOwner){genDraw=responsiveAtlasOwner.beginDraw(commands,projection,rects,canvas);commands=genDraw.commands;}else if(bootProjectionOwner)commands=transformPrivateBootProjection(commands,bootProjectionOwner.plan,projection,rects,canvas,maxCommands);
    if(packedSkyEnabled){if(!genDraw||commands.length>maxCommands)throw Error("Missing private packed sky generation");commands=packedSkyOwner.prepare(commands,genDraw.token.plan.view);}
+   const puppyGroups=commands.filter(c=>c.kind==="native-owned-puppy-raster"),avatarGroup=commands.find(c=>c.kind==="avatar-depth")??null;
+   if(puppyOwner?puppyGroups.length!==1:puppyGroups.length!==0)throw Error("HOLD exact native puppy descriptor");
    const targetGroups=commands.filter(isTarget),projectedGroups=commands.filter(isGestureProjected),crtGroups=commands.filter(isScreenCRT),typedGroups=commands.filter(isTypedGesture),shadowGroups=commands.filter(isShadow);
    if(shadowGroups.length&&!shadowOwner)throw Error("HOLD sprite shadow capability unavailable");
    if(shadowGroups.length&&(rects.length!==1||rects[0].some((v,i)=>v!==[0,0,canvas.width,canvas.height][i])))throw Error("HOLD native shadow partial damage unqualified");
-   if(shadowGroups.length)validateMainScopes(commands.filter(c=>c.kind!=="avatar-depth"));
+   if(shadowGroups.length)validateMainScopes(commands.filter(c=>c.kind!=="avatar-depth"&&c.kind!=="native-owned-puppy-raster"));
    if(projectedGroups.length&&!projectedOwner)throw Error("HOLD projected authored target capability unavailable");
    if(typedGroups.length&&!typedOwner)throw Error("HOLD typed gesture capability unavailable");
    // Full backing only until exact local old/new damage authority is qualified.
@@ -357,18 +365,19 @@ export function createOrderedGpuBackend(canvas,images,sizes,{preflight=slicePref
    else validateScreenGestureBudget(projectedGroups,crtGroups,projection);
    if(commands.length>maxCommands)throw Error("Frame command capacity");
    if(targetOwner&&!targetOwner.prepare(targetGroups,{renderLocal:renderTargetLocal,restoreParent:restoreMain}))return false;
-   if(actorTransaction){try{if(!actorTransaction.prepare(targetGroups,crtGroups[0],typedGroups,projection))return false;}finally{restoreMain();}}
+   if(actorTransaction){try{if(!actorTransaction.prepare(targetGroups,crtGroups[0],typedGroups,projection,puppyGroups,avatarGroup))return false;}finally{restoreMain();}}
    else if(screenOwner){try{if(!screenOwner.prepare(targetGroups,crtGroups[0],projection))return false;}finally{restoreMain();}}
    if(projectedOwner&&!projectedOwner.prepare(projectedGroups,projection,{restoreParent:restoreMain}))return false;
    if(shadowOwner&&!shadowOwner.prepare(shadowGroups,projection,{renderBody:(c,p,w,h)=>drawFlat([c],p,[[0,0,w,h]],w,h,false),restoreParent:restoreMain}))return false;
    calls+=shadowGroups.length; // actual horizontal filter draws; body draws already counted
-   const result=commands.some(c=>c.kind==="avatar-depth")?renderDepth(commands,projection,rects):{count:commands.length,runs:drawMainFlat(commands,projection,rects,true)};
+   const renderCommands=puppyOwner?commands.map(c=>c.kind==="native-owned-puppy-raster"?puppyOwner.sprite(c):c):commands;
+   const result=renderCommands.some(c=>c.kind==="avatar-depth")?renderDepth(renderCommands,projection,rects):{count:renderCommands.length,runs:drawMainFlat(renderCommands,projection,rects,true)};
    if(packedSkyEnabled)packedSkyOwner.finish();
    if(responsiveAtlasOwner){responsiveAtlasOwner.finishDraw(genDraw.token);genAccepted=true;if(!bootProjectionOwner.snapshot().firstComposeAccepted)bootProjectionOwner.acceptedCompose();}
    else if(bootProjectionOwner&&!bootProjectionOwner.snapshot().firstComposeAccepted){if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error("Private boot projected first full GPU draw guard");bootProjectionOwner.acceptedCompose();}
    frames++;lastCommands=result.count+(packedSkyEnabled?1:0);lastRuns=result.runs+(packedSkyEnabled?1:0);lastStrips=rects.length;return true;
    }finally{packedSkyOwner?.abort();if(responsiveAtlasOwner&&!genAccepted)responsiveAtlasOwner.failedDraw();}
   },
-  snapshot:()=>({frames,uploads,uploadedPixels,allocatedPixels:closed?0:plan.pixels,pages:tex.length,calls,geometryBytes,lastCommands,lastRuns,lastStrips,closed,...(deferTextureUploads?{textureReady,transactionUploaded:supplied.size}:{}),...(maxMeshVertices?{meshCapacity:maxMeshVertices}: {}),...(depthProgram?{depth:depthProgram.snapshot()}: {}),...(targetOwner?{nativeTargets:targetOwner.snapshot()}: {}),...(screenOwner?{persistentScreens:screenOwner.snapshot()}: {}),...(typedOwner?{typedGestures:typedOwner.snapshot(),sharedActorTransaction:actorTransaction.snapshot()}: {}),...(projectedOwner?{projectedTargets:projectedOwner.snapshot()}: {}),...(shadowOwner?{nativeSpriteShadows:shadowOwner.snapshot()}: {}),...(bootProjectionOwner?{privateBootProjection:bootProjectionOwner.snapshot()}:{}),...(packedSkyOwner?{packedSky:packedSkyOwner.snapshot()}:{}),...(responsiveAtlasOwner?{privateResponsiveAtlas:responsiveAtlasOwner.snapshot()}:{}),...(analyticSingleSpriteClips?{analyticSingleSpriteClip:{enabled:!!analyticClipUniforms,draws:analyticClipDraws,reason:analyticClipReason??(!enableStencilScopes?"stencil capability unavailable":null)}}:{}),...(stencilProgram?.strokeBatchSnapshot?{strokeBatch:stencilProgram.strokeBatchSnapshot()}: {})}),parkTargets:()=>{responsiveAtlasOwner?.park();targetOwner?.park();screenOwner?.park();projectedOwner?.park();typedOwner?.park();shadowOwner?.park();},dispose
+  snapshot:()=>({frames,uploads,uploadedPixels,allocatedPixels:closed?0:plan.pixels,pages:tex.length,calls,geometryBytes,lastCommands,lastRuns,lastStrips,closed,...(deferTextureUploads?{textureReady,transactionUploaded:supplied.size}:{}),...(maxMeshVertices?{meshCapacity:maxMeshVertices}: {}),...(depthProgram?{depth:depthProgram.snapshot()}: {}),...(targetOwner?{nativeTargets:targetOwner.snapshot()}: {}),...(screenOwner?{persistentScreens:screenOwner.snapshot()}: {}),...(typedOwner?{typedGestures:typedOwner.snapshot(),sharedActorTransaction:actorTransaction.snapshot()}: {}),...(puppyOwner?{nativePuppy:puppyOwner.snapshot()}:{}),...(projectedOwner?{projectedTargets:projectedOwner.snapshot()}: {}),...(shadowOwner?{nativeSpriteShadows:shadowOwner.snapshot()}: {}),...(bootProjectionOwner?{privateBootProjection:bootProjectionOwner.snapshot()}:{}),...(packedSkyOwner?{packedSky:packedSkyOwner.snapshot()}:{}),...(responsiveAtlasOwner?{privateResponsiveAtlas:responsiveAtlasOwner.snapshot()}:{}),...(analyticSingleSpriteClips?{analyticSingleSpriteClip:{enabled:!!analyticClipUniforms,draws:analyticClipDraws,reason:analyticClipReason??(!enableStencilScopes?"stencil capability unavailable":null)}}:{}),...(stencilProgram?.strokeBatchSnapshot?{strokeBatch:stencilProgram.strokeBatchSnapshot()}: {})}),parkTargets:()=>{responsiveAtlasOwner?.park();targetOwner?.park();screenOwner?.park();projectedOwner?.park();typedOwner?.park();puppyOwner?.park();shadowOwner?.park();},dispose
  };
 }

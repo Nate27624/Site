@@ -75,7 +75,7 @@ function scratchPainter(size,draw,factory,{sourceCrop=null,cpuAlpha=false}={}){
   return alpha;
  }
  function release(){if(scratch)scratch.width=scratch.height=1;scratch=g=alpha=null;key=alphaKey=undefined;}
- return {paint,exactAlpha,release,snapshot:()=>({paints,scratchPixels:scratch?size[0]*size[1]:0,alphaReads,alphaBytes:alpha?.byteLength??0})};
+ return {paint,exactAlpha,source(value,valueKey){ensure(value,valueKey);return scratch;},release,snapshot:()=>({paints,scratchPixels:scratch?size[0]*size[1]:0,alphaReads,alphaBytes:alpha?.byteLength??0})};
 }
 export function createRocketMotion(box,{factory=makeSurface}={}){
  let prior=undefined,t=null,changed=false,damage=null;
@@ -156,12 +156,13 @@ export function rasterHit(alpha,box,point){
    if(alpha[j*64+i]>20)return true;
  return false;
 }
-export function createPuppyMotion(box,image,sourceBounds,{factory=makeSurface}={}){
+export function createPuppyMotion(box,image,sourceBounds,{factory=makeSurface,sourceAccess=false}={}){
  if(!Array.isArray(sourceBounds)||sourceBounds.length!==4||!sourceBounds.every(Number.isFinite)||
     sourceBounds[0]<0||sourceBounds[1]<0||sourceBounds[2]<=0||sourceBounds[3]<=0||sourceBounds[0]+sourceBounds[2]>80||sourceBounds[1]+sourceBounds[3]>65)
   throw Error("Invalid native puppy source bounds");
  let at=-100,serial=0,pose=puppyPose(0),prior=null,key="",damage=null,lastPhase=null,lastAge=null;
- const painter=scratchPainter(PUPPY_RASTER,(g,p)=>drawNativePuppy(g,image,p),factory,{cpuAlpha:true});
+ // Private registry-backed source access is opt-in; the original image path stays unchanged.
+ const painter=scratchPainter(PUPPY_RASTER,(g,p)=>sourceAccess?image(g,p):drawNativePuppy(g,image,p),factory,{cpuAlpha:true});
  function update(time,still){
   if(still)at=-100;
   const age=still?100:time-at,live=!still&&age<PUPPY_RETURN;
@@ -185,5 +186,6 @@ export function createPuppyMotion(box,image,sourceBounds,{factory=makeSurface}={
   const alpha=painter.exactAlpha(pose,key),[x,y,w,h]=box;
   return (u,v)=>rasterAlphaAt(alpha,(u-x)*64/w,(v-y)*48/h);
  }
- return {update,hit,click,depthSampler,paint(ctx){painter.paint(ctx,box,pose,key);return 1;},release:painter.release,snapshot:()=>({pose,at,serial,damage,key,...painter.snapshot()})};
+ const sourceKey=k=>{if(!sourceAccess||k!==key)throw Error('Unowned or stale puppy source pose');};
+ return {update,hit,click,depthSampler,...(sourceAccess?{sourceRaster(k){sourceKey(k);return painter.source(pose,key);},sourceAlpha(k){sourceKey(k);return painter.exactAlpha(pose,key);}}:{}),paint(ctx){painter.paint(ctx,box,pose,key);return 1;},release:painter.release,snapshot:()=>({pose,at,serial,damage,key,...painter.snapshot()})};
 }

@@ -1,0 +1,62 @@
+name: Private actual packed native puppy and dynamic depth
+on:
+  push:
+    branches: [performance/native-puppy-live-candidate-jan1]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 10
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -eu
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          test "$(git rev-parse HEAD^)" = "150b7f1cb3d68cb29a4930c6e39d352bfb4b5d34"
+          node tests/native-world-runtime.mjs
+          node tests/native-shared-actor-transaction-fault-source.mjs
+          node tests/native-mounted-responsive-runtime-source.mjs
+          python3 -u tools/stage_native_puppy_actual.py _puppy-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-native-puppy-stage
+          path: _puppy-stage/
+          if-no-files-found: error
+  actual:
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-native-puppy-stage
+          path: _puppy-stage/
+      - shell: bash
+        run: |
+          set -eu
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_puppy_actual.py _puppy-stage _puppy-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-native-puppy-live-evidence
+          path: _puppy-evidence/
+          if-no-files-found: warn

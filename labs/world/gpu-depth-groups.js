@@ -37,7 +37,8 @@ function pixelAlpha(samples,px,py,includeRail=true){
  return {level,alpha};
 }
 export function depthGroupPlan(data,point,projection,multi=false){
- const active=activeDepth(data,point,projection.unit,!!projection.skipDesk,!!projection.skipBag,projection.puppyDepth??null);
+ const original=activeDepth(data,point,projection.unit,!!projection.skipDesk,!!projection.skipBag,projection.puppyDepth??null);
+ const active=original.map(a=>{if(!a.sample)return a;const alpha=projection.puppyDepth?.alpha;if(a.id!=="lab-bench"||!(alpha instanceof Uint8Array)||alpha.length!==3072)throw Error("Exact dynamic puppy depth source unavailable");return {...a,plane:{box:a.plane.box,w:64,h:48,alpha},sample:null,dynamicPuppy:true};});
  if(!active.length)return null;
  if(active.some(a=>a.sample))throw Error("Dynamic depth plane not ported; retain native actor path");
  const rect=depthScratchRect(point,projection),[originX,originY,w,h]=rect,{scaleX,scaleY,offsetX,offsetY,unit}=projection;
@@ -104,11 +105,13 @@ void main(){
  float alpha=floor(255.*(1.-att)*(1.-rail/255.)+.5)/255.;
  color=body*(alpha*uOverlap);
 }`;
-export function createGpuDepthGroups(gl,data,{hidden=()=>false}={}){
+export function createGpuDepthGroups(gl,data,{hidden=()=>false,includePuppy=false}={}){
  const atlas=planDepthAtlas(data,Math.min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE)));
+ const puppySlot=includePuppy?Object.freeze({x:260,y:0,width:64,height:48}):null;
+ if(puppySlot&&(atlas.width!==464||atlas.height!==1246||atlas.planes.length!==39||[...atlas.slots.values()].some(r=>r.x<324&&r.x+r.width>260&&r.y<48&&r.y+r.height>0)))throw Error("Original packed dynamic depth reservation overlap");
  const mask=gl.createTexture(),body=gl.createTexture(),fbo=gl.createFramebuffer(),vao=gl.createVertexArray();
  if(!mask||!body||!fbo||!vao)throw Error("Depth resource allocation");
- let program=null,closed=false,active=false,rendered=null,lastKey=null,last=null,groups=0,uploads=0;
+ let program=null,closed=false,active=false,rendered=null,lastKey=null,last=null,groups=0,uploads=0,puppyUploads=0,puppyKey=null,puppyDepthGroups=0;
  const box=new Float32Array(DEPTH_PLANE_LIMIT*4),loc=new Float32Array(DEPTH_PLANE_LIMIT*4),meta=new Float32Array(DEPTH_PLANE_LIMIT*4),bounds=new Float32Array(DEPTH_PLANE_LIMIT*4);
  const dispose=()=>{if(closed)return;closed=true;gl.deleteTexture(mask);gl.deleteTexture(body);gl.deleteFramebuffer(fbo);gl.deleteVertexArray(vao);if(program)gl.deleteProgram(program);};
  try{
@@ -127,9 +130,10 @@ export function createGpuDepthGroups(gl,data,{hidden=()=>false}={}){
   if(gl.getError()!==gl.NO_ERROR)throw Error("Depth GPU initialization failed");
  }catch(e){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);dispose();throw e;}
  const projectionOf=(p,unit,flags)=>({scaleX:p[0],scaleY:p[1],offsetX:p[2],offsetY:p[3],unit,skipDesk:!!flags?.skipDesk,skipBag:!!flags?.skipBag,puppyDepth:flags?.puppyDepth});
- return {prepare(point,p,unit,multi,flags){
+ return {...(puppySlot?{writePuppy(key,alpha){if(closed||hidden()||typeof key!=="string"||!(alpha instanceof Uint8Array)||alpha.length!==3072)throw Error("Invalid staged original depth raster");gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,mask);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);try{gl.texSubImage2D(gl.TEXTURE_2D,0,260,0,64,48,gl.RED,gl.UNSIGNED_BYTE,alpha);}finally{gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);}puppyKey=key;puppyUploads++;},parkPuppy(){puppyKey=null;lastKey=null;last=null;}}:{}),prepare(point,p,unit,multi,flags){
   if(closed||hidden())throw Error("Depth group unavailable");
   const projection=projectionOf(p,unit,flags);
+  if(flags?.labPuppy&&(!puppySlot||!flags.puppyDepth||flags.puppyDepth.alpha&&flags.puppyDepth.key!==puppyKey))throw Error("Uncommitted original puppy depth raster");
   const key=[...point,...p,unit,multi,!!flags?.skipDesk,!!flags?.skipBag,!!flags?.staticFixture,flags?.puppyDepth?.key??""].join(":");
   if(key!==lastKey){last=depthGroupPlan(data,point,projection,multi);
    if(last?.active.some(a=>a.id==="lab-bench")&&!flags?.puppyDepth&&!flags?.staticFixture)throw Error("Lab dynamic depth state required; retain native actor path");
@@ -147,11 +151,11 @@ export function createGpuDepthGroups(gl,data,{hidden=()=>false}={}){
   if(active||closed||rendered!==plan)throw Error("Invalid depth group composite");
   gl.viewport(0,0,mainWidth,mainHeight);
   const [l,t,r,b]=clip;gl.enable(gl.SCISSOR_TEST);gl.scissor(l,mainHeight-b,r-l,b-t);
-  for(let i=0;i<plan.active.length;i++){const a=plan.samples[i],slot=atlas.slots.get(atlas.lookup.get(a.plane));
+  for(let i=0;i<plan.active.length;i++){const a=plan.samples[i],slot=a.dynamicPuppy?puppySlot:atlas.slots.get(atlas.lookup.get(a.plane));
    if(!slot)throw Error("Depth plane atlas lookup");box.set([a.ax,a.ay,a.dx,a.dy],i*4);bounds.set([a.left,a.top,a.right,a.bottom],i*4);loc.set([slot.x,slot.y,a.plane.w,a.plane.h],i*4);meta.set([a.opacity,a.rail?1:0,0,0],i*4);}
   gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,body);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,mask);
   gl.uniform2f(gl.getUniformLocation(program,"uMainSize"),mainWidth,mainHeight);gl.uniform4fv(gl.getUniformLocation(program,"uRect"),plan.rect);
   gl.uniform1i(gl.getUniformLocation(program,"uCount"),plan.active.length);gl.uniform4fv(gl.getUniformLocation(program,"uBox[0]"),box.subarray(0,plan.active.length*4));gl.uniform4fv(gl.getUniformLocation(program,"uAtlas[0]"),loc.subarray(0,plan.active.length*4));gl.uniform4fv(gl.getUniformLocation(program,"uMeta[0]"),meta.subarray(0,plan.active.length*4));gl.uniform4fv(gl.getUniformLocation(program,"uBounds[0]"),bounds.subarray(0,plan.active.length*4));gl.uniform1f(gl.getUniformLocation(program,"uOverlap"),plan.overlap?.84:1);
-  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.drawArrays(gl.TRIANGLES,0,6);gl.activeTexture(gl.TEXTURE0);groups++;
- },abort(){active=false;rendered=null;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE0);},dispose,snapshot:()=>({groups,uploads,allocatedAlphaPixels:closed?0:atlas.area,avatarScratchPixels:closed?0:DEPTH_SCRATCH_LIMIT**2,closed})};
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.drawArrays(gl.TRIANGLES,0,6);gl.activeTexture(gl.TEXTURE0);groups++;if(plan.active.some(a=>a.dynamicPuppy))puppyDepthGroups++;
+ },abort(){active=false;rendered=null;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE0);},dispose,snapshot:()=>({groups,uploads,allocatedAlphaPixels:closed?0:atlas.area,avatarScratchPixels:closed?0:DEPTH_SCRATCH_LIMIT**2,...(puppySlot?{puppyUploads,puppyDepthGroups}:{}),closed})};
 }

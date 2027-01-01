@@ -19,6 +19,7 @@ import {createProjectedMugLoungeAdapter} from "./native-projected-mug-lounge-ada
 import {mugs} from "./mug-motion.js";
 import {worldDriveGeometry,paintDriveAvatar,avatarMaskOverlap} from "./player-drive.js";
 import {activeDepth,prepareDepthOcclusion} from "./depth-occlusion.js";
+import {puppyDepthNeeded} from "./native-puppy-depth-geometry.js";
 import {depthGroupPlan} from "./gpu-depth-groups.js";
 import {createSceneGeometry} from "../../src/engine/scene/placement-data.js";
 import {frontGap,inside} from "../../src/engine/core/scene-space.js";
@@ -107,9 +108,9 @@ function makeStaticTreeMask(depth,locator){
   key=k;value=plan.masked;return value;
  };
 }
-function sourcePointerDepthReady(depth,locator,p,f=null){
+function sourcePointerDepthReady(depth,locator,p,f=null,labBand=null){
  const active=activeDepth(depth,p.point,p.unit,!!f?.skipDesk,!!f?.skipBag);
- if(active.some(v=>v.id==="lab-bench"))return false;
+ if((active.some(v=>v.id==="lab-bench")||labBand&&puppyDepthNeeded(depth,p.point,p.unit))&&!["front","rails"].includes(labBand))return false;
  return !(locator.eligible(p.point)&&active.length);
 }
 // Diagnostic target discovery uses the exact original mask and the same
@@ -123,7 +124,7 @@ export function projectedMugTargets(map,assets,units=[.27,1,1.3]){
   }yes(best,"No exact projected mug source hit "+m.name);out["mug-"+m.name]=freeze(best);
  }return freeze(out);
 }
-function scopedPlayer(setup,{includeUi=false,includeProjectedCat=false,includeProjectedMug=false,includeLibrary=false,includeOrdinaryWorldPointer=false,includeStaticTreeLocator=false,includeTypedWii=false,libraryBridge=null,...bindingPort}={}){
+function scopedPlayer(setup,{includeUi=false,includeProjectedCat=false,includeProjectedMug=false,includeLibrary=false,includeOrdinaryWorldPointer=false,includeStaticTreeLocator=false,includeTypedWii=false,includeLabPuppy=false,libraryBridge=null,...bindingPort}={}){
  const {map,assets,slotKeys}=setup,bandForPoint=createSharedBandResolver(map),locator=locatorPort(map,assets,bandForPoint),depth=prepareDepthOcclusion(map.depthOcclusion,mask(assets,"depthBytes"));
  const staticTreeMask=includeStaticTreeLocator?makeStaticTreeMask(depth,locator):null;
  const baseCaps=includeProjectedCat||includeProjectedMug?MULTI_PROJECTED_CAT_CAPS:MULTI_CAPS,caps=freeze([...new Set([...baseCaps,...(includeLibrary?LIBRARY_REQUIRES:[]),...(includeTypedWii?[TYPED_GESTURE_CAP]:[])])]),cat=includeProjectedCat&&!includeTypedWii?createProjectedCatLoungeAdapter({map,textureSizes:assets.textureSizes,capabilities:caps}):null,mug=includeProjectedMug&&!includeTypedWii?createProjectedMugLoungeAdapter({map,textureSizes:assets.textureSizes,capabilities:caps}):null,typed=includeTypedWii?createTypedLoungeGestureOwner({map,textureSizes:assets.textureSizes,capabilities:caps}):null;
@@ -135,12 +136,13 @@ function scopedPlayer(setup,{includeUi=false,includeProjectedCat=false,includePr
   const lounge=mug&&(!cat||f.sipPose)?mug:cat;
   return {...locator.render(f,keys),...(lounge?lounge.paint(f,keys):{})};
  };
- const shared=createSharedPlayerRoom({map,assets,capabilities:caps,roomId:"player-room",bandForPoint,libraryPointer:bindingPort.libraryPointer??(()=>{}),clearKeys:bindingPort.clearKeys??(()=>{}),wakeWii:()=>{if(!typed||typeof bindingPort.mediaBridge?.wake!=="function")throw Error("Wii action outside supported scope");bindingPort.mediaBridge.wake();},renderSpecial,staticTreeMask,...(typed?{typedWiiProps:typed.wiiProps}:{})});
+ const shared=createSharedPlayerRoom({map,assets,capabilities:caps,roomId:"player-room",bandForPoint,libraryPointer:bindingPort.libraryPointer??(()=>{}),clearKeys:bindingPort.clearKeys??(()=>{}),wakeWii:()=>{if(!typed||typeof bindingPort.mediaBridge?.wake!=="function")throw Error("Wii action outside supported scope");bindingPort.mediaBridge.wake();},renderSpecial,staticTreeMask,includeLabPuppy,...(typed?{typedWiiProps:typed.wiiProps}:{})});
  if(bindingPort.mediaBridge)bindingPort.mediaBridge.player=()=>shared.state;
  let blocked=0,lastHold=null,pointerInScope=false;
+ const depthReady=(p,f=null)=>sourcePointerDepthReady(depth,locator,p,f,includeLabPuppy?bandForPoint(p.point):null);
  function allowed(p){
   if(!p||!((includeUi?multiUiPoint(p.point):multiRegionPoint(p.point))||((includeProjectedCat||includeProjectedMug)&&inCatRegion(p.point))||(includeLibrary&&nativeLibraryPoint(p.point))))return false;
-  return sourcePointerDepthReady(depth,locator,p,shared.state);
+  return depthReady(p,shared.state);
  }
  // Motion scope is independent from the already qualified hit-route scope.
  // New ordinary points require the conservative all-planes gate as well:
@@ -149,7 +151,7 @@ function scopedPlayer(setup,{includeUi=false,includeProjectedCat=false,includePr
  function motionAllowed(p,ctx){
   if(!includeOrdinaryWorldPointer)return allowed(p);
   if(!ordinaryWorldPoint(p?.point))return false;
-  if(allowed(p)||sourcePointerDepthReady(depth,locator,p)&&sourcePointerDepthReady(depth,locator,p,shared.state))return true;
+  if(allowed(p)||depthReady(p)&&depthReady(p,shared.state))return true;
   return !!staticTreeMask&&staticTreeMask(p.point,ctx?.view,shared.state)!==null&&staticTreeMask(p.point,ctx?.view)!==null;
  }
  if(libraryBridge)libraryBridge.allowed=allowed;
@@ -160,7 +162,7 @@ function scopedPlayer(setup,{includeUi=false,includeProjectedCat=false,includePr
  function hit(route,p,ctx){
   // Only exact original Wii console route may expand the old action region.
   // Never weaken original depth/locator safety or admit another seat.
-  if(typed&&route==="lounge-seats"&&ordinaryWorldPoint(p?.point)&&sourcePointerDepthReady(depth,locator,p,shared.state)&&shared.hit(route,p,ctx)==="wii")return "wii";
+  if(typed&&route==="lounge-seats"&&ordinaryWorldPoint(p?.point)&&depthReady(p,shared.state)&&shared.hit(route,p,ctx)==="wii")return "wii";
   if(!allowed(p))return null;
   if(route==="desk"&&!inDesk(p.point)||route==="cat"&&(!includeProjectedCat||!inCatRegion(p.point))||route==="mugs"&&(!includeProjectedMug||!inCatRegion(p.point))||route==="lounge-seats"&&!inKitchen(p.point)&&!(includeProjectedCat&&inCatRegion(p.point)))return null;
   const target=shared.hit(route,p,ctx);
@@ -222,7 +224,7 @@ function exteriorOrrery({map,assets,slotKeys}){
  }
  return {initialize:advance,advance,snapshot,hit,activate,wantsFrame:frame=>!frame.reduced};
 }
-export function createMultiRegionAssembly(map,{observe=null,includeUi=false,includeProjectedCat=false,includeProjectedMug=false,includeCombinedProjectedLounge=false,includeLibrary=false,includeDecorativeAmbient=false,includeOriginalAtlas=false,includeOrdinaryWorldPointer=false,includeStaticTreeLocator=false,includeMonitorRaster=false,includePersistentScreens=false,includeTypedWii=false}={}){
+export function createMultiRegionAssembly(map,{observe=null,includeUi=false,includeProjectedCat=false,includeProjectedMug=false,includeCombinedProjectedLounge=false,includeLibrary=false,includeDecorativeAmbient=false,includeOriginalAtlas=false,includeOrdinaryWorldPointer=false,includeStaticTreeLocator=false,includeMonitorRaster=false,includePersistentScreens=false,includeTypedWii=false,includeLabPuppy=false}={}){
  yes(!includeOrdinaryWorldPointer||includeUi&&includeProjectedCat&&includeProjectedMug&&includeCombinedProjectedLounge&&includeLibrary&&includeOriginalAtlas,"Ordinary world pointer requires exact integrated source ownership");
  yes(!includeMonitorRaster||includeStaticTreeLocator,"Monitor raster pilot requires exact coherent ordinary and static-tree source");
  yes(!includePersistentScreens||includeMonitorRaster&&includeCombinedProjectedLounge,"Persistent screens require exact guarded monitor and shared lounge scope");
@@ -257,5 +259,5 @@ export function createMultiRegionAssembly(map,{observe=null,includeUi=false,incl
  yes(selected.length+excluded.length===full.length&&excluded.length>0,"Missing explicit scope exclusion");
  const baseCaps=includeProjectedCat||includeProjectedMug?MULTI_PROJECTED_CAT_CAPS:MULTI_CAPS;
  const capacities=640+(includeLibrary?Object.values(NATIVE_LIBRARY_LIMITS).reduce((a,b)=>a+b,0):0)+(includeOriginalAtlas?Object.values(ORIGINAL_ATLAS_LIMITS).reduce((a,b)=>a+b,0):0)+(includeMonitorRaster?3:0)+(includePersistentScreens?1:0)+(includeTypedWii?1:0);
- return freeze({fixture,owners:freeze({"player-room":owner("player-room",setup=>{const bridge=includeLibrary?bridgeFor(setup):null;return scopedPlayer(setup,{includeUi,includeProjectedCat,includeProjectedMug,includeLibrary,includeOrdinaryWorldPointer,includeStaticTreeLocator,includeTypedWii,libraryBridge:bridge,...(tv?{mediaBridge:mediaBridgeFor(setup)}:{}),...(bridge?{libraryPointer:(x,y)=>{if(!bridge.pointer)throw Error("Missing original library pointer owner");bridge.pointer(x,y);}}:{})});}),"kitchen":owner("kitchen",kitchenRoom),"exterior-orrery":owner("exterior-orrery",includeOriginalAtlas?createOriginalAtlasRoom:exteriorOrrery),...(includeUi?{"mailbox-ui":owner("mailbox-ui",createNativeMailboxUiRoom)}:{}),...(includeLibrary?{"library":owner("library",setup=>createNativeLibraryRoom(setup,bridgeFor(setup),{onlySelectedControllers:includeOriginalAtlas}))}:{}),...(includeDecorativeAmbient?{"decorative-ambient":owner("decorative-ambient",createDecorativeAmbientRoom)}:{}),...(monitor?{"desk-monitor":owner("desk-monitor",setup=>createMonitorRoomOwner({...setup,capabilities:MONITOR_RASTER_CAPABILITIES,raster:true}))}:{}),...(tv?{"lounge-media":owner("lounge-media",setup=>(()=>{const b=mediaBridgeFor(setup),r=createPersistentTvRoom({...setup,player:b.player,enableTypedWii:includeTypedWii});if(includeTypedWii)b.wake=r.wakeWii;return r;})())}:{})}),effects:selectedEffects,hooks:selectedHooks,routes:selectedRoutes,pointerOwner:"player-room",capabilities:includeLibrary||includeOriginalAtlas||monitor?freeze([...new Set([...baseCaps,...(includeLibrary?LIBRARY_REQUIRES:[]),...(includeOriginalAtlas?ORIGINAL_ATLAS_REQUIRES:[]),...(monitor?MONITOR_RASTER_CAPABILITIES:[]),...(tv?[PERSISTENT_SCREEN_CAP]:[]),...(includeTypedWii?[TYPED_GESTURE_CAP]:[])])]):baseCaps,maxCommands:capacities,...(monitor?{independentMonitorClick:true}:{}),...(tv?{persistentScreenRaster:true}:{}),...(includeTypedWii?{typedLoungeGestures:true}:{})});
+ return freeze({fixture,owners:freeze({"player-room":owner("player-room",setup=>{const bridge=includeLibrary?bridgeFor(setup):null;return scopedPlayer(setup,{includeUi,includeProjectedCat,includeProjectedMug,includeLibrary,includeOrdinaryWorldPointer,includeStaticTreeLocator,includeTypedWii,includeLabPuppy,libraryBridge:bridge,...(tv?{mediaBridge:mediaBridgeFor(setup)}:{}),...(bridge?{libraryPointer:(x,y)=>{if(!bridge.pointer)throw Error("Missing original library pointer owner");bridge.pointer(x,y);}}:{})});}),"kitchen":owner("kitchen",kitchenRoom),"exterior-orrery":owner("exterior-orrery",includeOriginalAtlas?createOriginalAtlasRoom:exteriorOrrery),...(includeUi?{"mailbox-ui":owner("mailbox-ui",createNativeMailboxUiRoom)}:{}),...(includeLibrary?{"library":owner("library",setup=>createNativeLibraryRoom(setup,bridgeFor(setup),{onlySelectedControllers:includeOriginalAtlas}))}:{}),...(includeDecorativeAmbient?{"decorative-ambient":owner("decorative-ambient",createDecorativeAmbientRoom)}:{}),...(monitor?{"desk-monitor":owner("desk-monitor",setup=>createMonitorRoomOwner({...setup,capabilities:MONITOR_RASTER_CAPABILITIES,raster:true}))}:{}),...(tv?{"lounge-media":owner("lounge-media",setup=>(()=>{const b=mediaBridgeFor(setup),r=createPersistentTvRoom({...setup,player:b.player,enableTypedWii:includeTypedWii});if(includeTypedWii)b.wake=r.wakeWii;return r;})())}:{})}),effects:selectedEffects,hooks:selectedHooks,routes:selectedRoutes,pointerOwner:"player-room",capabilities:includeLibrary||includeOriginalAtlas||monitor?freeze([...new Set([...baseCaps,...(includeLibrary?LIBRARY_REQUIRES:[]),...(includeOriginalAtlas?ORIGINAL_ATLAS_REQUIRES:[]),...(monitor?MONITOR_RASTER_CAPABILITIES:[]),...(tv?[PERSISTENT_SCREEN_CAP]:[]),...(includeTypedWii?[TYPED_GESTURE_CAP]:[])])]):baseCaps,maxCommands:capacities,...(monitor?{independentMonitorClick:true}:{}),...(tv?{persistentScreenRaster:true}:{}),...(includeTypedWii?{typedLoungeGestures:true}:{})});
 }
