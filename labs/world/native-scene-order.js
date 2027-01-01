@@ -1,3 +1,4 @@
+import {isCurrentTurtleEffect,TURTLE_CAP} from "./native-turtle-source.js";
 // Shared native world paint ordering. This is a compiler, not an actor simulator.
 // All actor state is computed by the room clock before calling compose().
 // Missing actors or renderer capabilities are hard failures, never an empty art substitute.
@@ -108,6 +109,7 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
      if(s.kind!=="effect"||!caps.has(NATIVE_SHADOW_CAP)||!s.requires?.includes(NATIVE_SHADOW_CAP)||!s.requires.includes("native-ordered-compound-stencil"))throw Error("Undeclared native sprite shadow at "+s.key);
      validateNativeShadowGroup(c);
     }
+    if(c.kind==="native-owned-turtle-raster"){if(s.kind!=="effect"||s.id!=="turtle"||s.band!=="table"||c.painterBand!=="table"||!caps.has(TURTLE_CAP)||!s.requires.includes(TURTLE_CAP)||!isCurrentTurtleEffect(c,state.revision))throw Error("Original turtle table-band source required");}
     if(c.kind==="projected-authored-gesture"){
      const cap="native-owned-typed-lounge-gesture-source",wii=c.gesture==="wii",cat=c.gesture==="cat",mug=c.gesture==="mug";
      const ok=wii?c.part==="props"&&c.lane===0&&(s.kind==="hook"&&s.id==="avatar"&&c.painterBand===s.band||s.kind==="effect"&&s.id==="beanbag"&&c.painterBand==="beanbag")&&sourceIndex>0&&emitted[sourceIndex-1]?.key==="playerCompact":cat?s.kind==="effect"&&s.id==="cat"&&(c.part==="arm"&&c.lane===0||c.part==="glove-heart"&&c.lane===1):mug?s.kind==="effect"&&s.id==="coffee-table"&&(c.part==="arm"&&c.lane===0||c.part==="glove"&&c.lane===1):false;
