@@ -1,4 +1,5 @@
 import {C75_MANIFEST_SHA,MAIL_GLYPH_MANIFEST_SHA,NATIVE_ASSET_ALIASES,PROVIDER_ASSETS,MAIL_GLYPH_KEYS,NATIVE_PLATES} from "./native-asset-contract.js";
+import {PACKED_SKY_RAW,prepareVerifiedPackedSkySource} from "./native-packed-sky-raw-source.js";
 const freeze=Object.freeze;
 const own=(o,k)=>Object.hasOwn(o,k);
 const fail=(ok,why)=>{if(!ok)throw Error(why);};
@@ -75,9 +76,10 @@ const defaultDecode=(bytes,path)=>{const type=mime(path);fail(type,"Unsupported 
 // Glyph URLs are relative to the separate supplemental root, never c75.
 export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fetchBytes=async(url,{signal})=>{
  const r=await fetch(url,{signal,credentials:"same-origin",cache:"force-cache",redirect:"error"});fail(r.ok,"Asset HTTP "+r.status);return new Uint8Array(await r.arrayBuffer());
-},decode=defaultDecode,hidden=()=>document.hidden,visibilityTarget=globalThis.document,base=globalThis.location?.href,decodeStrategy="eager",measureBoot=false,privateProjectionBorrow=false}={}){
+},decode=defaultDecode,hidden=()=>document.hidden,visibilityTarget=globalThis.document,base=globalThis.location?.href,decodeStrategy="eager",measureBoot=false,privateProjectionBorrow=false,privatePackedSkySourceProbe=false}={}){
  fail(["eager","stream"].includes(decodeStrategy),"Unknown native decode strategy");
  const streaming=decodeStrategy==="stream";
+ fail(typeof privatePackedSkySourceProbe==="boolean"&&(!privatePackedSkySourceProbe||!streaming&&decode===defaultDecode&&!privateProjectionBorrow),"RAW sky source-only registry mode");
  fail(typeof privateProjectionBorrow==="boolean"&&(!privateProjectionBorrow||!streaming&&decode===defaultDecode),"Private plate projection requires verified eager default source decode");
  const metrics=streaming||measureBoot?{strategy:decodeStrategy,liveDecodedPixels:0,peakDecodedPixels:0,decodeAwaitMs:0,uploadCallMs:0}:null;
  const now=()=>performance.now();
@@ -87,6 +89,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
  if(glyphRoot)fail(glyphRoot.origin===stage.origin,"Supplemental root mismatch");
  let begun=false,closed=false,aborted=false,uploading=false,backend=null,controller=null,visibleListener=null;
  let images={},data={},sizes={},counts={verified:0,decoded:0,uploaded:false,manifestHashes:0};
+ let rawSkyManifest=null,rawSkyOwner=null,rawSkyPending=null,rawSkyLoad=null;
  const decoded=new Map(),verified=new Map(),retained=new Map();
  function gate(){fail(!closed&&!aborted&&!hidden(),"Native asset activity blocked while hidden or closed");}
  function attach(){
@@ -97,7 +100,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
  function detach(){if(visibleListener)visibilityTarget?.removeEventListener("visibilitychange",visibleListener);visibleListener=null;controller=null;}
  function closeImages(){for(const im of decoded.values())im.close?.();decoded.clear();images={};if(metrics)metrics.liveDecodedPixels=[...retained.values()].reduce((n,im)=>n+im.width*im.height,0);}
  function accountDecoded(im){if(!metrics)return;metrics.liveDecodedPixels+=im.width*im.height;metrics.peakDecodedPixels=Math.max(metrics.peakDecodedPixels,metrics.liveDecodedPixels);}
- function dispose(){if(closed)return;closed=true;controller?.abort();detach();closeImages();verified.clear();data={};sizes={};try{backend?.dispose?.();}finally{backend=null;for(const im of retained.values())im.close?.();retained.clear();if(metrics)metrics.liveDecodedPixels=0;}}
+ function dispose(){if(closed)return;closed=true;controller?.abort();rawSkyOwner?.retire();rawSkyManifest=null;detach();closeImages();verified.clear();data={};sizes={};try{backend?.dispose?.();}finally{backend=null;for(const im of retained.values())im.close?.();retained.clear();if(metrics)metrics.liveDecodedPixels=0;}}
  async function get(url){
   gate();const b=await fetchBytes(url.href,{signal:controller.signal});gate();
   fail(b instanceof Uint8Array,"Asset reader must return Uint8Array");return b;
@@ -109,13 +112,14 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
   fail(await sha(b)===row.sha256,"Wrong asset hash "+row.destination);gate();counts.verified++;verified.set(key,b);return b;
  }
  async function initManifest(){
-  const bytes=await get(manifest),m=await parseFrozenManifest(bytes,gate);counts.manifestHashes++;
+  const bytes=await get(manifest),m=await parseFrozenManifest(bytes,gate);counts.manifestHashes++;if(privatePackedSkySourceProbe)rawSkyManifest=bytes;
   return m;
  }
- async function load(options){
+ async function loadImpl(options){
   fail(!begun,"Native asset registry is one-shot; create a fresh registry after dispose");begun=true;
   try{
    attach();const m=await initManifest(),plan=planNativeAssets(m,options),rows=new Map(m.files.map(r=>[r.destination,r]));
+   if(privatePackedSkySourceProbe)fail(plan.mode==="fixture"&&plan.id==="packed-yuv-sky-source-lease"&&plan.inputKeys.length===1&&plan.inputKeys[0]==="sky"&&options.capabilities.length===1&&options.capabilities[0]==="sprite","RAW sky source-only fixture, no runtime route");
    let glyph=null;
    if(plan.inputKeys.some(k=>NATIVE_ASSET_ALIASES[k].supplemental)){
     fail(glyphRoot,"Missing mailbox supplemental root");
@@ -131,7 +135,12 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
     else if(a.kind==="bytes")data[key]=b;
     else {fail(Array.isArray(row.dimensions)&&row.dimensions.length===2,"Unpinned image size "+key);sizes[key]=freeze([...row.dimensions]);}
    }
-   if(!streaming)for(const key of plan.inputKeys){
+   if(privatePackedSkySourceProbe){
+    const source=verified.get(assetURL(stage,NATIVE_ASSET_ALIASES.sky.path).href),payload=await get(assetURL(stage,PACKED_SKY_RAW.path));gate();
+    rawSkyPending=prepareVerifiedPackedSkySource({source,manifest:rawSkyManifest,payload,signal:controller.signal,hidden:()=>closed||aborted||hidden()});
+    const owner=await rawSkyPending;try{gate();rawSkyOwner=owner;}catch(e){owner.retire();throw e;}finally{rawSkyManifest=null;}
+   }
+   if(!streaming&&!privatePackedSkySourceProbe)for(const key of plan.inputKeys){
     const a=NATIVE_ASSET_ALIASES[key];if(a.kind!=="texture")continue;
     gate();const url=assetURL(a.supplemental?glyphRoot:stage,a.path).href;
     let im=decoded.get(url);
@@ -159,7 +168,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
    function retainTexture(key){gate();fail(uploading&&retainMonitor&&key==="deskMonitors"&&!retained.has(key),"Invalid monitor bitmap ownership");const im=images[key];const byImage=[...decoded].filter(([,v])=>v===im);fail(im&&byImage.length===1&&Object.values(images).filter(v=>v===im).length===1,"Nonunique monitor bitmap");decoded.delete(byImage[0][0]);retained.set(key,im);return im;}
    function upload(factory){
     try{
-     gate();fail(!streaming&&!uploading&&!counts.uploaded&&typeof factory==="function","Native textures already uploaded or streaming required");uploading=true;
+     gate();fail(!privatePackedSkySourceProbe,"RAW sky source-only fixture has no upload/renderer");fail(!streaming&&!uploading&&!counts.uploaded&&typeof factory==="function","Native textures already uploaded or streaming required");uploading=true;
      const began=metrics?now():0;
       const borrowedImages=freeze({...images}),borrowedSizes=freeze({...sizes}),token=privateProjectionBorrow?freeze({}):null;
       const record=token?{images:borrowedImages,sizes:borrowedSizes,map:data.worldMap,manifestSHA256:C75_MANIFEST_SHA,active:true,claimed:false,gate}:null;
@@ -207,7 +216,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
      gate();counts.uploaded=true;verified.clear();detach();return backend;
     }catch(e){dispose();throw e;}
    }
-   return freeze({plan,textureSizes:freeze({...sizes}),json:key=>lookup(key,"json"),bytes:key=>lookup(key,"bytes"),glyphManifest:key=>lookup(key,"glyph-manifest"),upload,...(streaming?{uploadStreaming}:{}),dispose,snapshot:()=>freeze({...counts,closed,fullWorld:plan.fullWorld,releaseQualified:false,...(retainMonitor?{retainedBitmaps:retained.size,retainedBitmapPixels:[...retained.values()].reduce((n,im)=>n+im.width*im.height,0)}:{}),...(metrics?{bootMetrics:freeze({...metrics})}:{})})});
+   return freeze({...(privatePackedSkySourceProbe?{rawSkySource:rawSkyOwner.token,rawSkySnapshot:rawSkyOwner.snapshot}:{}),plan,textureSizes:freeze({...sizes}),json:key=>lookup(key,"json"),bytes:key=>lookup(key,"bytes"),glyphManifest:key=>lookup(key,"glyph-manifest"),upload,...(streaming?{uploadStreaming}:{}),dispose,snapshot:()=>freeze({...counts,closed,fullWorld:plan.fullWorld,releaseQualified:false,...(retainMonitor?{retainedBitmaps:retained.size,retainedBitmapPixels:[...retained.values()].reduce((n,im)=>n+im.width*im.height,0)}:{}),...(metrics?{bootMetrics:freeze({...metrics})}:{})})});
   }catch(e){dispose();throw e;}
  }
  // Explicit audit-only entry; all 83 destinations are byte verified, no image
@@ -217,5 +226,5 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
   try{attach();const m=await initManifest();for(const row of m.files){await verifyRow(row,stage);verified.clear();}return freeze({...counts,paths:m.files.length,decoded:0,releaseQualified:false});}
   finally{dispose();}
  }
- return freeze({load,auditFrozen,dispose});
+ return freeze({load:privatePackedSkySourceProbe?options=>{const p=loadImpl(options);rawSkyLoad??=p;return p;}:loadImpl,auditFrozen,dispose,...(privatePackedSkySourceProbe?{drainRawSky:()=>rawSkyLoad?.then(()=>{},()=>{})??Promise.resolve()}:{})});
 }

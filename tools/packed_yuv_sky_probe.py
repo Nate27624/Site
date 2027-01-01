@@ -10,6 +10,8 @@ import hashlib
 import io
 import json
 import pathlib
+import struct
+import zlib
 import zipfile
 
 SOURCE_SHA = "89d1d7d6e8ba25e8a73052bad11d002be57f082e218da30ea29bf5a7821e2458"
@@ -21,6 +23,8 @@ PLANE_SHA = ("7b08af992e3efc7efc734807d96dea29ed16c13535d8c7aae40bce73481c53d6",
 SOURCE_PATH = "assets/layered/sky.webp"
 W, H, CW, CH = 1344, 756, 672, 378
 EXPECTED_DECODER = 0x010500
+SIDECAR_SHA = "4aa0955c27a62cfa57c84e757817df393da9989c73270ac3c7003ac070d2dc7a"
+SIDECAR_BYTES = 595474
 EVIDENCE_SHA = "d961912d9ef7e3100fdc93b74466f66d55bb3c7bf2215c1e6b7492d23cb38805"
 
 def need(ok, text):
@@ -33,6 +37,7 @@ def sha(b):
 def validate_source(blob, manifest):
     need(len(blob) == 161628 and sha(blob) == SOURCE_SHA, "source bytes")
     need(sha(manifest) == MANIFEST_SHA, "manifest bytes")
+    need(blob[:4] == b"RIFF" and blob[8:12] == b"WEBP" and blob[12:16] == b"VP8 " and struct.unpack_from("<I", blob, 4)[0] + 8 == len(blob) and struct.unpack_from("<I", blob, 16)[0] == 161608 and len(blob) == 20 + 161608, "exact opaque lossy RIFF; no ALPH/ICCP/animation")
     rows = [r for r in json.loads(manifest)["files"] if r["destination"] == SOURCE_PATH]
     need(len(rows) == 1 and rows[0]["bytes"] == len(blob) and rows[0]["sha256"] == SOURCE_SHA
          and rows[0]["gitBlob"] == "15532cf96ebab90e18ba3b8198d0087124b729d5"
@@ -46,11 +51,17 @@ def decode_planes(blob, manifest, library=None):
     lib.WebPGetDecoderVersion.restype = C.c_int
     need(lib.WebPGetDecoderVersion() == EXPECTED_DECODER, "requires exact libwebp decoder 1.5.0")
     P, I = C.POINTER(C.c_ubyte), C.POINTER(C.c_int)
+    class Features(C.Structure):
+        _fields_ = [(n, C.c_int) for n in ("width", "height", "has_alpha", "has_animation", "format")] + [("pad", C.c_uint32 * 5)]
+    lib.WebPGetFeaturesInternal.argtypes = [P, C.c_size_t, C.POINTER(Features), C.c_int]
+    lib.WebPGetFeaturesInternal.restype = C.c_int
     lib.WebPDecodeYUV.argtypes = [P, C.c_size_t, I, I, C.POINTER(P), C.POINTER(P), I, I]
     lib.WebPDecodeYUV.restype = P
     lib.WebPFree.argtypes = [C.c_void_p]
     lib.WebPFree.restype = None
     data = (C.c_ubyte * len(blob)).from_buffer_copy(blob)
+    feature = Features()
+    need(lib.WebPGetFeaturesInternal(data, len(blob), C.byref(feature), 0x0209) == 0 and (feature.width,feature.height,feature.has_alpha,feature.has_animation,feature.format) == (W,H,0,0,1), "exact opaque lossy source features")
     width, height, ys, cs = [C.c_int() for _ in range(4)]
     up, vp = P(), P()
     yp = lib.WebPDecodeYUV(data, len(blob), C.byref(width), C.byref(height),
@@ -66,7 +77,10 @@ def decode_planes(blob, manifest, library=None):
         lib.WebPFree(yp)
 
 def pack(blob, manifest, library=None):
-    Y, U, V = decode_planes(blob, manifest, library)
+    return pack_planes(decode_planes(blob, manifest, library))
+
+def pack_planes(planes):
+    Y, U, V = planes
     out = bytearray(W * H * 4)
     out[0::4] = Y
     out[3::4] = b"\xff" * (W * H)
@@ -76,6 +90,18 @@ def pack(blob, manifest, library=None):
         out[start + 2:start + CW * 4:4] = V[j * CW:(j + 1) * CW]
     need(len(out) == 4064256 and sha(out) == PACK_SHA, "packed identity")
     return bytes(out)
+
+def rowdelta_sidecar(planes):
+    need(zlib.ZLIB_RUNTIME_VERSION == "1.4", "requires exact zlib runtime 1.4")
+    encoded = []
+    for plane, width in zip(planes, (W, CW, CW)):
+        delta = bytearray(plane)
+        for i in range(len(plane)-1, -1, -1):
+            if i % width: delta[i] = (plane[i] - plane[i-1]) & 255
+        encoded.append(delta)
+    payload = zlib.compress(b"".join(encoded), 9)
+    need(len(payload) == SIDECAR_BYTES and sha(payload) == SIDECAR_SHA, "exact sidecar identity")
+    return payload
 
 def sample(raw, u, v, channel, width, height):
     # Coordinates refer to pixel centers, not edges. Clamp within the plane
@@ -152,9 +178,14 @@ def main():
     ap.add_argument("--manifest", type=pathlib.Path, required=True)
     ap.add_argument("--libwebp")
     ap.add_argument("--output", type=pathlib.Path)
+    ap.add_argument("--sidecar-output", type=pathlib.Path)
     ap.add_argument("--proof-evidence", type=pathlib.Path)
     a = ap.parse_args()
-    raw = pack(a.sky.read_bytes(), a.manifest.read_bytes(), a.libwebp)
+    planes = decode_planes(a.sky.read_bytes(), a.manifest.read_bytes(), a.libwebp)
+    raw = pack_planes(planes)
+    if a.sidecar_output:
+        payload = rowdelta_sidecar(planes)
+        with a.sidecar_output.open("xb") as f: f.write(payload)
     if a.output:
         with a.output.open("xb") as f: f.write(raw)
     report = {"sourceSHA256": SOURCE_SHA, "packedSHA256": sha(raw), "bytes": len(raw),
