@@ -1,0 +1,39 @@
+name: Original c75 actual sofa dream compositor and trusted cat timing
+on:
+  push:
+    branches: [audit/cat-legacy-dom-context-actual-jan1]
+permissions:
+  contents: read
+jobs:
+  actual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pin original and exact private diagnostic parent
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 22510e03172e247211d615095ccb688fb05494b0
+          test "$(git rev-parse HEAD^^{tree})" = c7d7d7d5e7d33014bb3b67ad9c3de2b14a5e5879
+          git worktree add --detach "$RUNNER_TEMP/cat-original" c75cf3221d10c9365889d8c5d1638bd71c513ec4
+          test "$(git -C "$RUNNER_TEMP/cat-original" rev-parse HEAD)" = c75cf3221d10c9365889d8c5d1638bd71c513ec4
+          git diff --name-only HEAD^ HEAD
+          python -m py_compile tools/world_cat_legacy_dom_context_actual.py
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+      - name: Genuine original responsive petting, fixed CSS and real compositor
+        run: |
+          set -euo pipefail
+          python -u tools/world_cat_legacy_dom_context_actual.py --original "$RUNNER_TEMP/cat-original" --out _cat-original-context
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-cat-legacy-dom-context
+          path: _cat-original-context/
+          if-no-files-found: warn
