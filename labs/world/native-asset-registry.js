@@ -1,4 +1,5 @@
 import {C75_MANIFEST_SHA,MAIL_GLYPH_MANIFEST_SHA,NATIVE_ASSET_ALIASES,PROVIDER_ASSETS,MAIL_GLYPH_KEYS,NATIVE_PLATES} from "./native-asset-contract.js";
+import {spriteHit} from "./sprite-hit.js";
 import {PACKED_SKY_RAW,prepareVerifiedPackedSkySource,readBoundedPackedSkyPayload,consumePackedSkySource} from "./native-packed-sky-raw-source.js";
 const freeze=Object.freeze;
 const own=(o,k)=>Object.hasOwn(o,k);
@@ -8,7 +9,14 @@ const safe=(p)=>typeof p==="string"&&p.length>0&&!p.includes("\\")&&!p.includes(
 const unique=(keys,label)=>{fail(Array.isArray(keys)&&keys.every(k=>typeof k==="string"&&k.length)&&new Set(keys).size===keys.length,"Invalid "+label);return keys;};
 // The private synchronous factory lends exact verified original bitmaps only
 // during this call. The capability cannot be forged from a shape or reused.
-const privateBorrows=new WeakMap(),privateSkyShaderLeases=new WeakMap();
+const privateBorrows=new WeakMap(),privateSkyShaderLeases=new WeakMap(),privatePrinterMaskLeases=new WeakMap();
+const PRINTER_MASK_SHA="f46cdd05700f6f5652e62dc0fa3ec4ce49492e2477d8bea98027e9f9feba611a";
+export function claimHeldPrinterMaskLease(token,map){
+ const r=privatePrinterMaskLeases.get(token);
+ fail(r&&r.active&&!r.claimed&&r.map===map&&r.bytes?.length===8505,"Foreign or stale verified printer mask lease");r.gate();r.claimed=true;
+ const assertActive=()=>{fail(r.active&&privatePrinterMaskLeases.get(token)===r&&r.bytes?.length===8505,"Revoked verified printer mask lease");r.gate();};
+ return freeze({assertActive,isRevoked:()=>!r.active||privatePrinterMaskLeases.get(token)!==r,hit(point,unit){assertActive();fail(Array.isArray(point)&&point.length===2&&point.every(Number.isFinite)&&Number.isFinite(unit)&&unit>0,"Invalid held printer mask point");return spriteHit(r.bytes,r.map.printerMask.size,r.map.boxes.printer,point,unit);}});
+}
 export function claimPrivatePackedSkyShaderLease(token){const r=privateSkyShaderLeases.get(token);fail(r&&r.active&&!r.claimed,"Foreign or stale shader sky lease");r.gate();fail(r.owner.snapshot().live&&r.owner.snapshot().rawBytes===PACKED_SKY_RAW.rawBytes,"Missing exact shader RAW owner");r.claimed=true;const check=()=>{fail(r.active&&privateSkyShaderLeases.get(token)===r,"Revoked shader sky lease");r.gate();};return freeze({map:r.map,sizes:r.sizes,assertActive:check,consume:writer=>{check();return consumePackedSkySource(r.owner.token,writer);}});}
 export function claimNativeVerifiedPlateBorrow(token,images,sizes,map,{rawSkyInventoryOnly=false,rawSkyTransferOnly=false,rawSkyRuntime=false}={}){
  const r=privateBorrows.get(token);
@@ -80,11 +88,13 @@ const defaultDecode=(bytes,path)=>{const type=mime(path);fail(type,"Unsupported 
 // Glyph URLs are relative to the separate supplemental root, never c75.
 export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fetchBytes=async(url,{signal})=>{
  const r=await fetch(url,{signal,credentials:"same-origin",cache:"force-cache",redirect:"error"});fail(r.ok,"Asset HTTP "+r.status);return new Uint8Array(await r.arrayBuffer());
-},decode=defaultDecode,hidden=()=>document.hidden,visibilityTarget=globalThis.document,base=globalThis.location?.href,decodeStrategy="eager",measureBoot=false,privateProjectionBorrow=false,privatePackedSkySourceProbe=false,privatePackedSkyBootInventory=false,privatePackedSkyShaderQualification=false,privatePackedSkyRuntime=false}={}){
+},decode=defaultDecode,hidden=()=>document.hidden,visibilityTarget=globalThis.document,base=globalThis.location?.href,decodeStrategy="eager",measureBoot=false,privateProjectionBorrow=false,privatePackedSkySourceProbe=false,privatePackedSkyBootInventory=false,privatePackedSkyShaderQualification=false,privatePackedSkyRuntime=false,privateHeldPrinterMaskSource=false}={}){
  fail(["eager","stream"].includes(decodeStrategy),"Unknown native decode strategy");
  const streaming=decodeStrategy==="stream";
  fail(typeof privatePackedSkySourceProbe==="boolean"&&typeof privatePackedSkyBootInventory==="boolean"&&typeof privatePackedSkyShaderQualification==="boolean"&&typeof privatePackedSkyRuntime==="boolean"&&(!privatePackedSkySourceProbe||!streaming&&decode===defaultDecode&&!privateProjectionBorrow&&!privatePackedSkyBootInventory)&&(!privatePackedSkyBootInventory||!streaming&&decode===defaultDecode&&privateProjectionBorrow)&&(!privatePackedSkyShaderQualification||!streaming&&decode===defaultDecode&&!privateProjectionBorrow&&!privatePackedSkySourceProbe&&!privatePackedSkyBootInventory&&!privatePackedSkyRuntime)&&(!privatePackedSkyRuntime||!streaming&&decode===defaultDecode&&privateProjectionBorrow&&!privatePackedSkySourceProbe&&!privatePackedSkyBootInventory&&!privatePackedSkyShaderQualification),"RAW sky source-only registry mode");
  const rawMode=privatePackedSkySourceProbe||privatePackedSkyBootInventory||privatePackedSkyShaderQualification||privatePackedSkyRuntime;
+ fail(typeof privateHeldPrinterMaskSource==="boolean"&&(!privateHeldPrinterMaskSource||!rawMode&&!streaming&&!privateProjectionBorrow),"Held printer mask is isolated source-only, no runtime registry override");
+ let printerLeaseToken=null,printerLeaseRecord=null;
  fail(typeof privateProjectionBorrow==="boolean"&&(!privateProjectionBorrow||!streaming&&decode===defaultDecode),"Private plate projection requires verified eager default source decode");
  const metrics=streaming||measureBoot?{strategy:decodeStrategy,liveDecodedPixels:0,peakDecodedPixels:0,decodeAwaitMs:0,uploadCallMs:0}:null;
  const now=()=>performance.now();
@@ -105,10 +115,10 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
  function detach(){if(visibleListener)visibilityTarget?.removeEventListener("visibilitychange",visibleListener);visibleListener=null;controller=null;}
  function closeImages(){for(const im of decoded.values())im.close?.();decoded.clear();images={};if(metrics)metrics.liveDecodedPixels=[...retained.values()].reduce((n,im)=>n+im.width*im.height,0);}
  function accountDecoded(im){if(!metrics)return;metrics.liveDecodedPixels+=im.width*im.height;metrics.peakDecodedPixels=Math.max(metrics.peakDecodedPixels,metrics.liveDecodedPixels);}
- function dispose(){if(closed)return;closed=true;controller?.abort();rawSkyOwner?.retire();rawSkyManifest?.fill(0);rawSkyManifest=rawBootAtlas=rawShaderSizes=null;if(rawMode)verified.get(assetURL(stage,NATIVE_ASSET_ALIASES.sky.path).href)?.fill(0);detach();closeImages();verified.clear();data={};sizes={};try{backend?.dispose?.();}finally{backend=null;for(const im of retained.values())im.close?.();retained.clear();if(metrics)metrics.liveDecodedPixels=0;}}
+ function dispose(){if(closed)return;closed=true;if(printerLeaseRecord){printerLeaseRecord.active=false;printerLeaseRecord.bytes?.fill(0);printerLeaseRecord.bytes=printerLeaseRecord.map=printerLeaseRecord.gate=null;privatePrinterMaskLeases.delete(printerLeaseToken);printerLeaseToken=printerLeaseRecord=null;}controller?.abort();if(privateHeldPrinterMaskSource){data.printerHit?.fill(0);verified.get(assetURL(stage,NATIVE_ASSET_ALIASES.printerHit.path).href)?.fill(0);}rawSkyOwner?.retire();rawSkyManifest?.fill(0);rawSkyManifest=rawBootAtlas=rawShaderSizes=null;if(rawMode)verified.get(assetURL(stage,NATIVE_ASSET_ALIASES.sky.path).href)?.fill(0);detach();closeImages();verified.clear();data={};sizes={};try{backend?.dispose?.();}finally{backend=null;for(const im of retained.values())im.close?.();retained.clear();if(metrics)metrics.liveDecodedPixels=0;}}
  async function get(url){
   gate();const b=await fetchBytes(url.href,{signal:controller.signal});gate();
-  fail(b instanceof Uint8Array,"Asset reader must return Uint8Array");return rawMode?Uint8Array.from(b):b;
+  fail(b instanceof Uint8Array,"Asset reader must return Uint8Array");return rawMode||privateHeldPrinterMaskSource?Uint8Array.from(b):b;
  }
  async function verifyRow(row,root){
   const url=assetURL(root,row.destination),key=url.href;
@@ -124,6 +134,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
   fail(!begun,"Native asset registry is one-shot; create a fresh registry after dispose");begun=true;
   try{
    attach();const m=await initManifest(),plan=planNativeAssets(m,options),rows=new Map(m.files.map(r=>[r.destination,r]));
+   if(privateHeldPrinterMaskSource)fail(plan.mode==="fixture"&&plan.id==="held-original-printer-mask-source"&&plan.inputKeys.length===2&&plan.inputKeys.includes("worldMap")&&plan.inputKeys.includes("printerHit")&&(options.fixture.effects??[]).length===0&&(options.fixture.hooks??[]).length===0&&options.capabilities.length===1&&options.capabilities[0]==="sprite","Exact isolated original printer mask source fixture");
    if(privatePackedSkySourceProbe)fail(plan.mode==="fixture"&&plan.id==="packed-yuv-sky-source-lease"&&plan.inputKeys.length===1&&plan.inputKeys[0]==="sky"&&options.capabilities.length===1&&options.capabilities[0]==="sprite","RAW sky source-only fixture, no runtime route");
    if(privatePackedSkyBootInventory)fail(plan.mode==="fixture"&&plan.id==="packed-yuv-sky-boot-inventory"&&plan.inputKeys.includes("worldMap")&&plan.inputKeys.includes("sky")&&plan.inputKeys.length===56&&plan.inputKeys.filter(k=>NATIVE_ASSET_ALIASES[k].kind==="texture").length===55,"RAW full55 boot inventory source-only fixture");
    if(privatePackedSkyShaderQualification){fail(plan.mode==="fixture"&&plan.id==="packed-yuv-sky-actual-shader"&&plan.inputKeys.length===2&&plan.inputKeys.includes("worldMap")&&plan.inputKeys.includes("sky")&&options.capabilities.length===1&&options.capabilities[0]==="sprite","Exact private sky shader fixture only");rawShaderSizes=freeze(Object.fromEntries(["sky",...NATIVE_PLATES].map(id=>{const row=rows.get(NATIVE_ASSET_ALIASES[id].path);fail(row?.dimensions?.length===2,"Missing pinned static root dimension");return [id,freeze([...row.dimensions])];})));}
@@ -166,9 +177,10 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
     }
     images[key]=im;
    }
+   if(privateHeldPrinterMaskSource){const row=rows.get(NATIVE_ASSET_ALIASES.printerHit.path),v=data.worldMap;fail(row?.sha256===PRINTER_MASK_SHA&&row.bytes===8505&&v?.printerMask?.sha256===PRINTER_MASK_SHA&&JSON.stringify(v.printerMask.size)==="[81,105]"&&JSON.stringify(v.boxes.printer)==="[974.984375,577,81,105]"&&data.printerHit?.length===8505,"Exact loaded original printer source map and mask");printerLeaseToken=freeze({});printerLeaseRecord={active:true,claimed:false,map:v,bytes:data.printerHit,gate};privatePrinterMaskLeases.set(printerLeaseToken,printerLeaseRecord);delete data.printerHit;}
    if(!streaming)verified.clear();gate();
    // Byte masks are read-only by provider contract, not defensive per-frame copies.
-   const lookup=(key,kind)=>{fail(plan.inputKeys.includes(key)&&NATIVE_ASSET_ALIASES[key].kind===kind,"Undeclared or wrong type native input "+key);gate();return data[key];};
+   const lookup=(key,kind)=>{fail(!privateHeldPrinterMaskSource||key!=="printerHit","No raw held printer mask borrower");fail(plan.inputKeys.includes(key)&&NATIVE_ASSET_ALIASES[key].kind===kind,"Undeclared or wrong type native input "+key);gate();return data[key];};
    // Packed GPU backend's own hidden() guard runs before each texture allocation
    // and upload; factory is synchronous so there is no unchecked async stage.
    function verifyBackend(value){
@@ -180,7 +192,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
    function retainTexture(key){gate();fail(uploading&&retainMonitor&&key==="deskMonitors"&&!retained.has(key),"Invalid monitor bitmap ownership");const im=images[key];const byImage=[...decoded].filter(([,v])=>v===im);fail(im&&byImage.length===1&&Object.values(images).filter(v=>v===im).length===1,"Nonunique monitor bitmap");decoded.delete(byImage[0][0]);retained.set(key,im);return im;}
    function upload(factory){
     try{
-     gate();fail(!rawMode||privatePackedSkyRuntime,"RAW sky source-only fixture has no upload/renderer");fail(!streaming&&!uploading&&!counts.uploaded&&typeof factory==="function","Native textures already uploaded or streaming required");uploading=true;
+     gate();fail(!privateHeldPrinterMaskSource,"Held printer source-only fixture has no upload/renderer");fail(!rawMode||privatePackedSkyRuntime,"RAW sky source-only fixture has no upload/renderer");fail(!streaming&&!uploading&&!counts.uploaded&&typeof factory==="function","Native textures already uploaded or streaming required");uploading=true;
      const began=metrics?now():0;
       const borrowedImages=freeze({...images}),borrowedSizes=freeze({...sizes}),token=privateProjectionBorrow?freeze({}):null;
       const record=token?{images:borrowedImages,sizes:borrowedSizes,map:data.worldMap,manifestSHA256:C75_MANIFEST_SHA,active:true,claimed:false,gate,...(privatePackedSkyRuntime?{rawSkyOwner,rawSkyTransfer:true,rawSkyRuntime:true}:{})}:null;
@@ -246,7 +258,7 @@ export function createNativeAssetRegistry({stageRoot,manifestURL,mailboxRoot,fet
      finally{record.active=false;record.owner=record.map=record.sizes=record.gate=null;privateSkyShaderLeases.delete(token);}
     }finally{dispose();}
    }
-   return freeze({...(privatePackedSkyRuntime?{privatePackedSkyRuntime:true,rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privatePackedSkyShaderQualification?{qualifyPackedSkyShader:softwareCorrectness=>{const p=qualifyPackedSkyShaderImpl(softwareCorrectness);rawSkyInspection??=p;return p;},rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privatePackedSkySourceProbe?{rawSkySource:rawSkyOwner.token,rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privatePackedSkyBootInventory?{inspectPackedSkyBootInventory:view=>{const p=inspectPackedSkyBootInventoryImpl(view);rawSkyInspection??=p;return p;},inspectPackedSkyBootTransfer:(view,gl,commands)=>{const p=inspectPackedSkyBootInventoryImpl(view,{gl,commands});rawSkyInspection??=p;return p;},rawSkySnapshot:rawSkyOwner.snapshot}:{}),plan,textureSizes:freeze({...sizes}),json:key=>lookup(key,"json"),bytes:key=>lookup(key,"bytes"),glyphManifest:key=>lookup(key,"glyph-manifest"),upload,...(streaming?{uploadStreaming}:{}),dispose,snapshot:()=>freeze({...counts,closed,fullWorld:plan.fullWorld,releaseQualified:false,...(retainMonitor?{retainedBitmaps:retained.size,retainedBitmapPixels:[...retained.values()].reduce((n,im)=>n+im.width*im.height,0)}:{}),...(metrics?{bootMetrics:freeze({...metrics})}:{})})});
+   return freeze({...(privateHeldPrinterMaskSource?{heldPrinterMaskLease:printerLeaseToken,heldPrinterMaskSnapshot:()=>freeze({active:!!printerLeaseRecord?.active,claimed:!!printerLeaseRecord?.claimed,bytes:printerLeaseRecord?.bytes?.length??0,sourceOnly:true})}:{}),...(privatePackedSkyRuntime?{privatePackedSkyRuntime:true,rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privatePackedSkyShaderQualification?{qualifyPackedSkyShader:softwareCorrectness=>{const p=qualifyPackedSkyShaderImpl(softwareCorrectness);rawSkyInspection??=p;return p;},rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privatePackedSkySourceProbe?{rawSkySource:rawSkyOwner.token,rawSkySnapshot:rawSkyOwner.snapshot}:{}),...(privatePackedSkyBootInventory?{inspectPackedSkyBootInventory:view=>{const p=inspectPackedSkyBootInventoryImpl(view);rawSkyInspection??=p;return p;},inspectPackedSkyBootTransfer:(view,gl,commands)=>{const p=inspectPackedSkyBootInventoryImpl(view,{gl,commands});rawSkyInspection??=p;return p;},rawSkySnapshot:rawSkyOwner.snapshot}:{}),plan,textureSizes:freeze({...sizes}),json:key=>lookup(key,"json"),bytes:key=>lookup(key,"bytes"),glyphManifest:key=>lookup(key,"glyph-manifest"),upload,...(streaming?{uploadStreaming}:{}),dispose,snapshot:()=>freeze({...counts,closed,fullWorld:plan.fullWorld,releaseQualified:false,...(retainMonitor?{retainedBitmaps:retained.size,retainedBitmapPixels:[...retained.values()].reduce((n,im)=>n+im.width*im.height,0)}:{}),...(metrics?{bootMetrics:freeze({...metrics})}:{})})});
   }catch(e){dispose();throw e;}
  }
  // Explicit audit-only entry; all 83 destinations are byte verified, no image

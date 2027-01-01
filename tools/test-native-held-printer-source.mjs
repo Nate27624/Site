@@ -3,12 +3,18 @@ import {readFileSync} from "node:fs";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {fileURLToPath,pathToFileURL} from "node:url";
-import {createHeldPrinterSource,heldPrinterProjection,HELD_PRINTER_SOURCE_CAP} from "../labs/world/native-held-printer-source.js";
+import {createHeldPrinterSource,createLeasedHeldPrinterSource,heldPrinterProjection,HELD_PRINTER_SOURCE_CAP} from "../labs/world/native-held-printer-source.js";
 import {paintInBox} from "../labs/world/painter-slots.js";
 import {worldPaintHelpers} from "../labs/world/paint-helpers.js";
 import {paintRadialHalo} from "../src/engine/render/radial-light.js";
 import {measurePrivateBootView} from "../labs/world/native-static-projected-boot.js";
 import {spriteHit} from "../labs/world/sprite-hit.js";
+import {createNativeAssetRegistry,claimHeldPrinterMaskLease} from "../labs/world/native-asset-registry.js";
+import {createMultiRegionAssembly} from "../labs/world/native-multi-region.js";
+import {extendNativePondAssembly} from "../labs/world/native-pond-assembly.js";
+import {extendNativeOriginalAmbientAssembly} from "../labs/world/native-original-ambient.js";
+import {createNativeScenePlan} from "../labs/world/native-scene-order.js";
+import {FULL_NATIVE_INPUT_ORDER} from "../labs/world/native-world-contract.js";
 import {createPrinterJob} from "../src/rooms/workshop/printer.js";
 const BASE="b83d149948a6a8bf8e3c676172063eb4d95ff070",sourcePath="src/rooms/workshop/workshop-printer-view.js",hash=b=>createHash("sha256").update(b).digest("hex"),blob=b=>createHash("sha1").update(Buffer.concat([Buffer.from("blob "+b.length+"\0"),b])).digest("hex");
 const source=execFileSync("git",["show",BASE+":"+sourcePath]);
@@ -113,3 +119,58 @@ try{
  }
 }finally{Date.now=pristineNow;globalThis.setTimeout=pristineSet;globalThis.clearTimeout=pristineClear;}
 console.log(JSON.stringify({sourceOnly:true,actualRasterHeld:true,runtimeRouteHeld:true,underlayerHeld:true,allModels:6,originalPaintOpFrames:frames,originalPaintOps:ops,maskCellChecks:6*81*105,projectionCases:measurements.length,cap:HELD_PRINTER_SOURCE_CAP}));
+
+// Real registry-issued source lease; exact immutable bytes from checkout,
+// isolated fixture only, zero textures/decodes/uploads. No actual DOM/GPU.
+const manifestRaw=readFileSync(new URL("../labs/world/art/frozen-c75/full-world-manifest.json",import.meta.url));
+const frozenManifest=JSON.parse(manifestRaw);
+assert.equal(hash(manifestRaw),"2662c414a513a902d4f039a6708715f03e03b0d529cc1c98e5c50bca37e64630");
+const req={fixture:{id:"held-original-printer-mask-source",inputKeys:["worldMap","printerHit"],effects:[],hooks:[]},effects:{},hooks:{},capabilities:["sprite"]};
+function makeRegistry({bad=false,enabled=true}={}){
+ let hidden=false,decodes=0,fetches=[],originalMask=new Uint8Array(mask),originalMap=new Uint8Array(mapRaw);
+ if(bad)originalMask[0]^=1;
+ const vis=new EventTarget();
+ const reg=createNativeAssetRegistry({stageRoot:"http://127.0.0.1/stage/",manifestURL:"manifest.json",base:"http://127.0.0.1/",privateHeldPrinterMaskSource:enabled,hidden:()=>hidden,visibilityTarget:vis,decode:async()=>{decodes++;throw Error("No textures permitted in source fixture");},fetchBytes:async url=>{
+  const p=new URL(url).pathname;fetches.push(p);if(p==="/stage/manifest.json")return new Uint8Array(manifestRaw);if(p==="/stage/test/world.json")return originalMap;if(p==="/stage/test/printer-hit.bin")return originalMask;assert.fail(p);
+ }});
+ return {reg,fetches,decodeCount:()=>decodes,mutateOriginal(){originalMask.fill(0);originalMap.fill(0);},hide(){hidden=true;vis.dispatchEvent(new Event("visibilitychange"));}};
+}
+const candidate=makeRegistry(),assets=await candidate.reg.load(req);
+assert.deepEqual(candidate.fetches,["/stage/manifest.json","/stage/test/world.json","/stage/test/printer-hit.bin"]);
+assert.equal(candidate.decodeCount(),0);assert.deepEqual(assets.heldPrinterMaskSnapshot(),{active:true,claimed:false,bytes:8505,sourceOnly:true});
+assert.deepEqual(assets.textureSizes,{});assert.throws(()=>assets.bytes("printerHit"),/No raw held printer mask borrower/);
+const actualMap=assets.json("worldMap");assert.throws(()=>claimHeldPrinterMaskLease({},actualMap),/Foreign or stale/);assert.throws(()=>claimHeldPrinterMaskLease(assets.heldPrinterMaskLease,map),/Foreign or stale/);
+// Input arrays remain caller-owned; mutation cannot alter private verified copy.
+candidate.mutateOriginal();
+const leasedDom=dom(),leasedG=context(),leasedStorage=storage({index:1,start:START});
+const leased=createLeasedHeldPrinterSource({assets,context:leasedG,control:leasedDom.control,storage:leasedStorage});
+assert.equal(assets.heldPrinterMaskSnapshot().claimed,true);
+assert.throws(()=>claimHeldPrinterMaskLease(assets.heldPrinterMaskLease,actualMap),/Foreign or stale/);
+let leaseHits=0;for(let yy=0;yy<105;yy++)for(let xx=0;xx<81;xx++){const p=[map.boxes.printer[0]+xx+.5,map.boxes.printer[1]+yy+.5];assert.equal(leased.originalMaskHit(p,1),spriteHit(mask,[81,105],map.boxes.printer,p,1));leaseHits++;}
+const srcClock=(revision,t,elapsed,visible=true,reduced=false)=>({revision,t,wallMs:START+elapsed,visible,reduced});
+leased.advance(srcClock(0,.123,100));let p0=leased.plan(measurements[0]);assert.ok(p0);leased.consume(p0);
+leased.advance(srcClock(1,.143,120));let p1=leased.plan(measurements[0]);assert.ok(p1,"exact current frame, not quantized to prior 20Hz bucket");leased.consume(p1);
+assert.equal(leased.snapshot().sampling,"exact-current-frame");
+leased.advance(srcClock(2,.144,121));const stale=leased.plan(measurements[0]);assert.ok(stale);
+const recovery=makeRegistry(),fresh=await recovery.reg.load(req);
+leased.retire();assert.throws(()=>leased.rebind(fresh),/old exact source lease remains active/);assert.equal(fresh.heldPrinterMaskSnapshot().claimed,false);
+candidate.hide();assert.deepEqual(assets.heldPrinterMaskSnapshot(),{active:false,claimed:false,bytes:0,sourceOnly:true});
+assert.throws(()=>leased.consume(stale),/stale\/foreign\/replayed/);assert.throws(()=>claimHeldPrinterMaskLease(assets.heldPrinterMaskLease,actualMap),/Foreign or stale/);
+leased.rebind(fresh);assert.equal(fresh.heldPrinterMaskSnapshot().claimed,true);
+const returned=leased.advance(srcClock(3,.145,dur[1]+50,true,true));assert.equal(returned.descriptor.name,"Rocket");assert.equal(returned.descriptor.done,true);
+leased.consume(leased.plan(measurements[1]));assert.equal(leasedStorage.report().reads,1);assert.equal(leasedStorage.report().writes,1);assert.equal(leasedDom.listeners.size,0);assert.equal(leasedDom.timers.size,0);
+recovery.reg.dispose();assert.throws(()=>leased.originalMaskHit([1000,630],1),/Revoked verified/);leased.dispose();assert.equal(leasedDom.nodes.size,0);assert.equal(fresh.heldPrinterMaskSnapshot().bytes,0);
+globalThis.setTimeout=pristineSet;globalThis.clearTimeout=pristineClear;
+const corrupted=makeRegistry({bad:true});await assert.rejects(corrupted.reg.load(req),/Wrong asset hash test\/printer-hit.bin/);assert.equal(corrupted.decodeCount(),0);
+const wrong=makeRegistry();await assert.rejects(wrong.reg.load({...req,fixture:{...req.fixture,id:"not-exact-source"}}),/Exact isolated original printer mask source fixture/);
+const upload=makeRegistry(),u=await upload.reg.load(req);let touched=0;assert.throws(()=>u.upload(()=>{touched++;}),/no upload\/renderer/);assert.equal(touched,0);assert.equal(u.heldPrinterMaskSnapshot().bytes,0);
+const ordinary=makeRegistry({enabled:false}),ordinaryAssets=await ordinary.reg.load(req);assert.equal(ordinaryAssets.heldPrinterMaskLease,undefined);assert.equal(ordinaryAssets.bytes("printerHit").length,8505);ordinary.reg.dispose();
+// Verify exact canonical source scope and priority from actual shared assembly,
+// not a fabricated accepted runtime route. No unsupported emitted commands.
+const normal=extendNativeOriginalAmbientAssembly(extendNativePondAssembly(createMultiRegionAssembly(map,{includeUi:true,includeProjectedCat:true,includeProjectedMug:true,includeCombinedProjectedLounge:true,includeLibrary:true,includeDecorativeAmbient:true,includeOriginalAtlas:true,includeOrdinaryWorldPointer:true,includeStaticTreeLocator:true,includeMonitorRaster:true,includePersistentScreens:true,includeTypedWii:true}),map),map);
+assert.equal(normal.fixture.slotKeys.length,53);assert(normal.fixture.excludedSlotKeys.includes("effect:printer"));assert(!normal.fixture.routes.includes("printer"));assert(!normal.fixture.inputKeys.includes("printerHit"));
+const full=createNativeScenePlan(map),normalKeys=new Set(normal.fixture.slotKeys),held54=full.filter(s=>normalKeys.has(s.key)||s.key==="effect:printer");
+assert.equal(held54.length,54);const slot=held54.find(x=>x.key==="effect:printer");assert.equal(slot.ordinal,48);assert.equal(slot.band,"table");
+assert.deepEqual(held54.filter(x=>x.key!=="effect:printer").map(x=>x.key),normal.fixture.slotKeys);
+assert.deepEqual(FULL_NATIVE_INPUT_ORDER.slice(0,6),["puppy","desk","media","printer","mailbox","mugs"]);
+console.log(JSON.stringify({verifiedRegistryMaskLease:true,leasedMaskCells:leaseHits,zeroTextureDecode:true,rawBorrowDenied:true,foreignReplayDenied:true,recoverySameDocumentJob:true,exactCurrentFrameSampling:true,oldLeaseBytesAfterRetire:0,canonicalSourceSlots:54,normalSlots:53,printerOrdinal:slot.ordinal,actualRuntimeRouteHeld:true,actualSourceAdmissionHeld:true,actualGpuWriter:false,underlayerRasterHeld:true,physicalVerified:false}));
