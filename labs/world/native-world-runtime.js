@@ -132,7 +132,7 @@ export function createNativeWorldRuntime(options){
   try{
    const v=desiredView();
    if(initialPendingView){require(equalView(v,initialPendingView),"Initial backing changed before first authoritative presentation");if(!viewBlocked){scheduler.dirty();return true;}}
-   if(!viewBlocked&&equalView(v,committedView)){scheduler.dirty();return true;}
+   if(!viewBlocked&&equalView(v,committedView))return true;
    const generation=viewOwner;void Promise.resolve(generation.request(v)).catch(e=>{if(viewOwner===generation&&!disposed)fail(e);});return true;
   }catch(e){fail(e);return false;}
  }
@@ -238,7 +238,7 @@ export function createNativeWorldRuntime(options){
   require(out&&Array.isArray(out.commands)&&out.commands.length<=assembly.maxCommands,"Invalid native compositor output");
   gate();require(backend.draw(out.commands,view.projection,view.rects)===true,"Native GPU submission rejected");
   if(viewAuthority&&(pendingView||status==="first-frame"))require(viewAuthority.guardFullDraw(backend,view)===true,"New authoritative full GPU draw guard failed");
-  submitted++;ui?.afterSubmit(frame,{currentPointer:!pendingView&&!viewUiSuspended&&queue.length===0&&!uiDirty});profiler?.submitted();
+  submitted++;ui?.afterSubmit(frame,{currentPointer:!pendingView&&!viewUiSuspended&&queue.length===0&&!uiDirty});if(viewAuthority&&(pendingView||status==="first-frame"))require(!uiDirty&&backend&&["ready","first-frame"].includes(status),"UI changed authoritative frame during guarded presentation");profiler?.submitted();
   return true;
  }
  function completeAuthoritativeView(view){require(viewAuthority&&equalView(view,capturedView),"Accepted frame does not match captured view");committedView=view;initialPendingView=null;}

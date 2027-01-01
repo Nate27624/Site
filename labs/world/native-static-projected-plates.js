@@ -191,6 +191,7 @@ export function createStaticPlateViewTransaction({planFor,prepare,upload,guard,c
      stage.dispose();stage=null;
     }
     // No await is allowed between first mutation and publishing new layout.
+    mutation=true;
     const value=commitLayoutAndPresent(plan,{sameView});require(value===true,"layout/presentation rejected");
     committed=plan;commits++;acceptedWrites+=generationWrites;pending=null;unpause();return true;
    }catch(e){
