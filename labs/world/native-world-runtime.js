@@ -111,7 +111,7 @@ export function createNativeWorldRuntime(options){
  function revokeDream(){dreamCompose=null;}
  function parkDream(){if(catDreamSourceComposeOnly){revokeDream();dreamVisibility++;roomInstances[pointerOwner]?.parkCatDreamWitness?.();}}
  function resumeDream(){if(catDreamSourceComposeOnly&&frame){roomInstances[pointerOwner].resumeCatDreamWitness({clock:{revision:frame.revision,t:frame.t,reduced:frame.reduced,visible:true}});}}
- function consumeCatDreamCompose(){if(!catDreamSourceComposeOnly||hidden()||disposed||status!=='ready'||uiDirty||viewDirty||queue.length||!dreamCompose)return null;const row=dreamCompose;revokeDream();return row.frame===frame&&row.view===lastView&&row.backendGeneration===backendGeneration&&row.visibilityGeneration===dreamVisibility&&ownsNativeCatDreamRoom(roomInstances[pointerOwner],frame.rooms[pointerOwner])?row:null;}
+ function consumeCatDreamCompose(){const row=dreamCompose;revokeDream();if(!catDreamSourceComposeOnly||hidden()||disposed||status!=='ready'||uiDirty||viewDirty||queue.length||!row)return null;return row.frame===frame&&row.view===lastView&&row.backendGeneration===backendGeneration&&row.visibilityGeneration===dreamVisibility&&ownsNativeCatDreamRoom(roomInstances[pointerOwner],frame.rooms[pointerOwner])?row:null;}
  let readyResolve,readyReject;const ready=new Promise((r,j)=>{readyResolve=r;readyReject=j;});
  // Suppress unhandled rejection for a caller that only observes status.
  ready.catch(()=>{});
@@ -120,7 +120,7 @@ export function createNativeWorldRuntime(options){
  function context(c,view){return freeze({clock:c,view,frame,worldMap:map,...(ui?{ui:freeze({state:plainFrozen(ui.state()),hitMailbox:ui.hitMailbox,activateMailbox:ui.activateMailbox})}:{})});}
  function blocked(ctx){return !!ui?.blocked()||!!isInputBlocked?.(frame,ctx);}
  function clearGesture(){candidate=monitorCandidate=null;queue=[];queuedGesture=false;}
- function uiChanged(){clearGesture();uiDirty=true;scheduler.wake();}
+ function uiChanged(){if(catDreamSourceComposeOnly)revokeDream();clearGesture();uiDirty=true;scheduler.wake();}
  function capture(c,view){
   const ctx=context(c,view),rooms=Object.create(null);
   for(const [id,room] of Object.entries(roomInstances)){
@@ -377,6 +377,9 @@ export function createNativeWorldRuntime(options){
   if(!cancelLike&&(!Number.isFinite(e.clientX)||!Number.isFinite(e.clientY))){rejectedInput++;return false;}
   const receivedAt=now(),inputTime=Number.isFinite(e.timeStamp)?e.timeStamp:receivedAt;
   const item=freeze({type,pointerId,clientX:e.clientX??0,clientY:e.clientY??0,pointerType:e.pointerType??"mouse",button:Number.isInteger(e.button)?e.button:null,buttons:Number.isInteger(e.buttons)?e.buttons:null,noRelatedTarget:e.relatedTarget===null,inputTime,receivedAt,...(debugInputQueue?{diagnosticSerial:++diagnosticSerial}:{}),...(ui?{timeStamp:Number.isFinite(e.timeStamp)?e.timeStamp:null}:{})});
+  // Revoke before any synchronous owner callback or queue overflow. The
+  // previously composed row must not become eligible when the queue clears.
+  if(catDreamSourceComposeOnly)revokeDream();
   ui?.notePointer(item);
   if(type==="pointermove"&&!queuedGesture&&!candidate&&!monitorCandidate&&queue.at(-1)?.type==="pointermove"&&queue.at(-1).pointerId===pointerId)queue[queue.length-1]=item;
   else{if(queue.length>=maxQueuedInputs){candidate=monitorCandidate=null;queue=[];queuedGesture=false;rejectedInput++;return false;}queue.push(item);}

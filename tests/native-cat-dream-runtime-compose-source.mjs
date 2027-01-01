@@ -52,10 +52,10 @@ let sourceLive=0;const manifestRaw=fs.readFileSync("labs/world/art/frozen-c75/fu
 globalThis.createImageBitmap=async blob=>{const dim=dimensions.get(hash(Buffer.from(await blob.arrayBuffer())));assert(dim);sourceLive++;let closed=false;return {width:dim[0],height:dim[1],close(){assert(!closed);closed=true;sourceLive--;}};};
 const fakeCtx=new Proxy({}, {get:(o,k)=>k==="createLinearGradient"||k==="createRadialGradient"?()=>({addColorStop(){}}):()=>{},set:()=>true});
 globalThis.OffscreenCanvas=class{constructor(w,h){this.width=w;this.height=h;}getContext(){return fakeCtx;}};
-const pending=new Map(),errors=[];let now=0,serial=0,registries=0,drawCalls=0,onLost=null;
-const runtime=createNativeWorldRuntime({...assembly,catDreamSourceComposeOnly:true,doc,reduced:()=>false,registryFactory(o){registries++;return createNativeAssetRegistry({...o,stageRoot:"http://127.0.0.1/stage/",manifestURL:"frozen-art-manifest.json",mailboxRoot:"http://127.0.0.1/stage/test/mail-glyphs/",fetchBytes:async u=>{const p=new URL(u).pathname.slice("/stage/".length);if(p==="frozen-art-manifest.json")return manifestRaw;if(p==="test/mail-glyphs/manifest.json")return glyphRaw;if(p.startsWith("test/mail-glyphs/"))return fs.readFileSync(gr+p.split("/").at(-1));assert(rows.has(p),p);return fs.readFileSync(rows.get(p).source);}});},
+const pending=new Map(),errors=[];let now=0,serial=0,registries=0,drawCalls=0,onLost=null,uiChanged=null;
+const runtime=createNativeWorldRuntime({...assembly,catDreamSourceComposeOnly:true,maxQueuedInputs:4,doc,reduced:()=>false,registryFactory(o){registries++;return createNativeAssetRegistry({...o,stageRoot:"http://127.0.0.1/stage/",manifestURL:"frozen-art-manifest.json",mailboxRoot:"http://127.0.0.1/stage/test/mail-glyphs/",fetchBytes:async u=>{const p=new URL(u).pathname.slice("/stage/".length);if(p==="frozen-art-manifest.json")return manifestRaw;if(p==="test/mail-glyphs/manifest.json")return glyphRaw;if(p.startsWith("test/mail-glyphs/"))return fs.readFileSync(gr+p.split("/").at(-1));assert(rows.has(p),p);return fs.readFileSync(rows.get(p).source);}});},
 backendFactory({onLost:lost,retainTexture}){onLost=lost;assert(retainTexture('deskMonitors'));return {ok:true,capabilities:assembly.capabilities,draw(){drawCalls++;throw Error("HOLD source only must never draw");},dispose(){},parkTargets(){}};},
-uiFactory(){return {blocked:()=>false,state:()=>({owner:null,mailbox:{open:false,openedAt:null,motionAt:null}}),hitMailbox:()=>false,activateMailbox:()=>false,needsFrame:()=>false,flush(){},notePointer(){},resize(){},afterSubmit(){assert.fail("source mode must never present");},park(){},dispose(){}};},
+uiFactory({stateChanged}){uiChanged=stateChanged;return {blocked:()=>false,state:()=>({owner:null,mailbox:{open:false,openedAt:null,motionAt:null}}),hitMailbox:()=>false,activateMailbox:()=>false,needsFrame:()=>false,flush(){},notePointer(){},resize(){},afterSubmit(){assert.fail("source mode must never present");},park(){},dispose(){}};},
 readView:()=>({unit:1,left:0,top:0,skyScale:1,w:1344,h:862,width:1344,height:862,projection:[1,1,0,0],rects:[[0,0,1344,862]]}),projectPointer:e=>({point:[e.clientX,e.clientY],unit:1}),
 request(fn){const id=++serial;pending.set(id,fn);return id;},cancel:id=>pending.delete(id),now:()=>now,wallNow:()=>1700000000000+now,onError:e=>errors.push(String(e))});
 async function waitFor(f){for(let i=0;i<600&&!f();i++){if(runtime.snapshot().status==="failed")break;await new Promise(r=>setTimeout(r,5));}assert(f(),JSON.stringify({state:runtime.snapshot().status,errors}));}
@@ -63,6 +63,13 @@ function tick(n=1){for(let i=0;i<n;i++){assert.equal(pending.size,1);const [id,f
 const ready=runtime.start();await waitFor(()=>runtime.snapshot().status==="first-frame");tick();await ready;const initial=runtime.consumeCatDreamCompose();assert(initial&&initial.sourceOnly&&Object.isFrozen(initial.commands));assert.equal(runtime.consumeCatDreamCompose(),null);assert.equal(drawCalls,0);assert.equal(runtime.snapshot().submitted,0);
 const B=map.boxes.cat,mask=bytes("catHit"),cat=find(B,p=>spriteHit(mask,map.catSprite.size,B,p,1));
 const event=(type,trusted=true)=>({type,clientX:cat[0],clientY:cat[1],button:0,pointerId:1,pointerType:"mouse",isTrusted:trusted,isPrimary:type!=="click",timeStamp:now});
+// The first overflow must not resurrect a previous row even though queue clears.
+tick();for(let i=0;i<4;i++)assert(runtime.handlePointer(event("pointerdown")));
+assert(!runtime.handlePointer(event("pointerdown")));assert.equal(runtime.snapshot().queuedInput,0);
+assert.equal(runtime.consumeCatDreamCompose(),null);tick();
+assert(runtime.handlePointer(event("pointermove")));assert.equal(runtime.consumeCatDreamCompose(),null);
+uiChanged();assert.equal(runtime.snapshot().queuedInput,0);assert.equal(runtime.consumeCatDreamCompose(),null);tick();
+assert.equal(initial.sourceOnly,true); // retained historical evidence does not mint a new proof
 assert(!runtime.handlePointer(event("pointerdown",false)));for(const type of ["pointermove","pointerdown","pointerup","click"])assert(runtime.handlePointer(event(type)));
 tick(90);const pet=runtime.consumeCatDreamCompose();assert(pet?.descriptor.state.petting);assert.equal(runtime.snapshot().hitActions,1);assert.equal(drawCalls,0);
 tick();doc.set(true);assert.equal(runtime.consumeCatDreamCompose(),null);doc.set(false);tick();const returned=runtime.consumeCatDreamCompose();assert(returned&&returned.visibilityGeneration>pet.visibilityGeneration&&returned.backendGeneration===pet.backendGeneration);
