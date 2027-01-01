@@ -1,0 +1,29 @@
+name: Original held same-band Wii and media lifecycle source
+on:
+  push:
+    branches: [performance/native-wii-same-band-source-dec31]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -euo pipefail
+          mkdir _wii-band-source
+          test "$(git rev-parse HEAD^)" = 858be798295d23e6b896ea8d1d8073e6b79a16a0
+          git rev-parse HEAD HEAD^{tree} | tee _wii-band-source/source.txt
+          node tests/native-wii-same-band-source.mjs | tee _wii-band-source/wii.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-wii-same-band-source
+          path: _wii-band-source/

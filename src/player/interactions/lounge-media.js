@@ -1,6 +1,6 @@
 // User-activated guitar audio and persistent TV controls. The pointer merely
 // dispatches actions to this room controller; audio and storage live here.
-export function createLoungeMediaControls({stage,lookup,focusTarget}) {
+export function createLoungeMediaControls({stage,lookup,focusTarget,onHidden=()=>{}}) {
  const $=lookup;
 // Audio is created only within the player's first speaker click/tap.
 const riffNotes=[
@@ -10,7 +10,8 @@ const riffNotes=[
  [3,43,.58],[3.04,55,.52],[3.08,59,.40],[3.12,62,.36],[3.16,67,.43]
 ];
 const leftSpeaker=[207,409,237,453],rightSpeaker=[293,394,312,437],tvBox=[227,381,293,440];
-const cabinetVisible=()=>!stage.classList.contains('layout-editing')&&!$('layered-media-console')?.hidden;
+let disposed=false;
+const cabinetVisible=()=>!disposed&&!stage.classList.contains('layout-editing')&&!$('layered-media-console')?.hidden;
 let riffContext,activeRiff=null;
 const strings=new Map();
 function guitarString(ctx,midi){
@@ -38,38 +39,39 @@ function guitarString(ctx,midi){
 function endRiff(run,cancel=false){
  if(activeRiff!==run)return;
  activeRiff=null;delete stage.dataset.loungeRiff;
- if(cancel)for(const source of run.notes)source.stop();
+ if(cancel){for(const source of run.notes)try{source.stop()}catch{};for(const node of run.nodes)try{node.disconnect()}catch{}}
 }
 function playGuitarRiff(){
  if(activeRiff||!cabinetVisible())return;
  const AC=window.AudioContext||window.webkitAudioContext;
  if(!AC)return;
  try{riffContext??=new AC()}catch{return}
- const ctx=riffContext,run={notes:[]};
+ const ctx=riffContext,run={notes:[],nodes:[]};
  activeRiff=run;
  ctx.resume().then(()=>{
   if(activeRiff!==run||document.hidden){endRiff(run);return}
   const volume=ctx.createGain(),warmth=ctx.createBiquadFilter();
   volume.gain.value=.34;
   warmth.type='lowpass';warmth.frequency.value=3950;warmth.Q.value=.3;
-  warmth.connect(volume);volume.connect(ctx.destination);
+  warmth.connect(volume);volume.connect(ctx.destination);run.nodes.push(warmth,volume);
   const start=ctx.currentTime+.018;
   stage.dataset.loungeRiff='playing';
   for(const [i,[at,midi,velocity]] of riffNotes.entries()){
    const note=ctx.createBufferSource(),touch=ctx.createGain();
    note.buffer=guitarString(ctx,midi);touch.gain.value=velocity;
-   note.connect(touch);touch.connect(warmth);run.notes.push(note);
+   note.connect(touch);touch.connect(warmth);run.notes.push(note);run.nodes.push(note,touch);
    note.onended=()=>{
-    note.disconnect();touch.disconnect();
+    try{note.disconnect();touch.disconnect()}catch{}
     if(i===riffNotes.length-1){
-     warmth.disconnect();volume.disconnect();endRiff(run);
+     try{warmth.disconnect();volume.disconnect()}catch{};endRiff(run);
     }
    };
    note.start(start+at);
   }
  }).catch(()=>endRiff(run,true));
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&activeRiff)endRiff(activeRiff,true)});
+function visibility(){if(document.hidden){if(activeRiff)endRiff(activeRiff,true);onHidden();}}
+document.addEventListener('visibilitychange',visibility);
 const tvPowerKey='personalRealm.loungeTvPower';
 const tvControl=focusTarget('Toggle TV power',tvBox,()=>{if(cabinetVisible())toggleLoungeTv()});
 let tvInitiallyOn=true;
@@ -78,15 +80,18 @@ setLoungeTv(tvInitiallyOn);
 focusTarget('Play guitar riff on left speaker',leftSpeaker,playGuitarRiff);
 focusTarget('Play guitar riff on right speaker',rightSpeaker,playGuitarRiff);
 function toggleLoungeTv(){
+ if(disposed)return false;
  const on=stage.dataset.loungeTv==='off';
  setLoungeTv(on);
  // Waking the TV for the Wii does not change the player's saved choice.
  try{localStorage.setItem(tvPowerKey,on?'on':'off')}catch{}
 }
 function setLoungeTv(on){
+ if(disposed)return false;
  stage.dataset.loungeTv=on?'on':'off';
  tvControl.setAttribute('aria-pressed',String(on));
  stage.dispatchEvent(new Event('lounge-tv-change'));
 }
- return {leftSpeaker,rightSpeaker,tvBox,cabinetVisible,playGuitarRiff,toggleLoungeTv,setLoungeTv};
+ function dispose(){if(disposed)return;disposed=true;document.removeEventListener('visibilitychange',visibility);if(activeRiff)endRiff(activeRiff,true);strings.clear();if(riffContext){const ctx=riffContext;riffContext=null;try{Promise.resolve(ctx.close()).catch(()=>{})}catch{}}}
+ return {leftSpeaker,rightSpeaker,tvBox,cabinetVisible,playGuitarRiff,toggleLoungeTv,setLoungeTv,dispose};
 }

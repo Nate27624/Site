@@ -96,7 +96,7 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
    const emitted=result.commands??result;
    if(!emitted.length&&!(result.commands&&typeof result.inactive==="string"&&result.inactive))throw Error("Unexplained omitted native provider "+s.key);
    let count=0;
-   for(const c of emitted){
+   for(const [sourceIndex,c] of emitted.entries()){
     if(!c||typeof c!=="object")throw Error("Invalid native draw at "+s.key);
     parentClip(c,s);
     if(c.kind==="native-sprite-shadow-group"){
@@ -104,7 +104,12 @@ function compilePlan(map,plan,{textureSizes,effects={},hooks={},capabilities=["s
      validateNativeShadowGroup(c);
     }
     if(c.kind==="projected-authored-target"){
-     if(s.kind!=="effect"||!caps.has("projected-authored-target")||!s.requires?.includes("projected-authored-target")||!c.state||!Object.isFrozen(c.state)||typeof c.key!=="string")throw Error("Undeclared or mutable projected authored target at "+s.key);
+     const wii=c.key==="wii-props";
+     const sameBand=wii&&caps.has("original-wii-same-band-props")&&s.requires?.includes("original-wii-same-band-props")&&
+      (s.kind==="hook"&&s.id==="avatar"&&c.painterBand===s.band||s.kind==="effect"&&s.id==="beanbag"&&c.painterBand==="beanbag")&&
+      sourceIndex>0&&emitted[sourceIndex-1]?.key==="playerCompact";
+     if(wii?!sameBand:s.kind!=="effect")throw Error("Original same-band Wii or ordinary effect projected target required at "+s.key);
+     if(!caps.has("projected-authored-target")||!s.requires?.includes("projected-authored-target")||!c.state||!Object.isFrozen(c.state)||typeof c.key!=="string")throw Error("Undeclared or mutable projected authored target at "+s.key);
     }
     if(c.kind==="avatar-depth"){
      if(s.kind!=="hook"||s.id!=="avatar"||!caps.has("avatar-depth")||!s.requires?.includes("avatar-depth"))throw Error("Undeclared native avatar-depth capability at "+s.key);
