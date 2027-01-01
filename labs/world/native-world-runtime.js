@@ -80,6 +80,24 @@ function legacyCatOrderDiagnostic(room,stream,cat,dream,gen){
  need(desired.length===current.length&&new Set(desired).size===desired.length&&desired.every(i=>current.includes(i)),"non-permutation of exact source occurrences");
  return F({...base,status:"local-stable",raised,legacyRequired:desired,requiresReorder:desired.some((x,i)=>x!==current[i]),reason:"local legacy relation only; downstream global depth and actual DOM clock not qualified"});
 }
+// Private actual writer comparator only. The original native DOM gives
+// the cursor its final scene z layer and promotes right-pet cat + detached
+// glove afterwards. Move only the exact stable source occurrences; a
+// transition, visible ordinary pointer, or unqualified seat side stays held.
+// Preserve all other canonical commands and owner identities.
+function legacyCatStableWriterOrder(stream,order){
+ if(order?.status!=="local-stable")return stream;
+ const r=order.roles,raised=order.raised;
+ const indices=[r.avatar,r.arm,...(raised?[r.cat]:[]),r.glove].filter(i=>i!==null);
+ require(indices.length>=1&&new Set(indices).size===indices.length&&indices.every(i=>Number.isSafeInteger(i)&&i>=0&&i<stream.length),"HOLD exact stable legacy cat indices");
+ const moved=indices.map(i=>stream[i]);
+ require(moved[0]?.key==="playerCompact"&&stream.filter(c=>c.key==="playerCompact").length===1&&stream.every(c=>c.kind!=="avatar-depth"),"HOLD another avatar lane in stable legacy cat frame");
+ const rest=stream.filter((_,i)=>!indices.includes(i)),ordered=freeze([...rest,...moved]);
+ require(ordered.length===stream.length&&new Set(ordered).size===new Set(stream).size&&stream.every(c=>ordered.includes(c)),"HOLD non-permutation of stable legacy occurrences");
+ const actual=order.legacyRequired.map(i=>ordered.indexOf(stream[i]));
+ require(actual.every((i,k)=>i>=0&&(!k||actual[k-1]<i)),"HOLD required stable legacy order");
+ return ordered;
+}
 function require(ok,why){if(!ok)throw Error(why);}
 function unique(xs,label){require(Array.isArray(xs)&&xs.every(x=>typeof x==="string"&&x)&&new Set(xs).size===xs.length,"Invalid "+label);return xs;}
 function sameSet(a,b){return a.length===b.length&&a.every(x=>b.includes(x));}
@@ -158,7 +176,7 @@ export function createNativeWorldRuntime(options){
  const {fixture:rawFixture=null,owners:rawOwners,effects:rawEffects,hooks:rawHooks,routes:rawRoutes,pointerOwner,registryFactory,backendFactory,readView,projectPointer,
   doc=globalThis.document,request=fn=>requestAnimationFrame(fn),cancel=id=>cancelAnimationFrame(id),
   now=()=>performance.now(),wallNow=()=>Date.now(),reduced=()=>false,isInputBlocked,uiFactory=null,stepMs=1000/60,maxDelta=50,
-  profile=false,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,viewAuthority=null,privateActorFrameSourceOnly=false,privateCatDreamSourceOnly=false,privateCatDreamWriterSourceOnly=false,privateCatLegacyOrderSourceOnly=false}=options;
+  profile=false,onError=()=>{},debugTrace=false,debugInputQueue=false,maxQueuedInputs=256,independentMonitorClick=false,persistentScreenRaster=false,typedLoungeGestures=false,viewAuthority=null,privateActorFrameSourceOnly=false,privateCatDreamSourceOnly=false,privateCatDreamWriterSourceOnly=false,privateCatLegacyOrderSourceOnly=false,privateCatLegacyOrderActualOnly=false,privateCatLegacyOrderWriterOnly=false}=options;
  const fixture=rawFixture?freeze({...rawFixture,inputKeys:freeze([...rawFixture.inputKeys]),slotKeys:freeze([...rawFixture.slotKeys]),effects:freeze([...(rawFixture.effects??[])]),hooks:freeze([...(rawFixture.hooks??[])]),routes:freeze([...(rawFixture.routes??[])])}):null;
  const copyDecl=table=>freeze(Object.fromEntries(Object.entries(table).map(([id,b])=>[id,freeze({...b,requires:freeze([...b.requires]),assetKeys:freeze([...b.assetKeys])})])));
  const effectDecl=copyDecl(rawEffects),hookDecl=copyDecl(rawHooks),factories=freeze(Object.fromEntries(Object.entries(rawOwners).map(([id,b])=>[id,freeze({create:b.create})]))),routes=freeze(Object.fromEntries(Object.entries(rawRoutes).map(([id,b])=>[id,freeze({...b,assetKeys:freeze([...b.assetKeys])})])));
@@ -170,6 +188,8 @@ export function createNativeWorldRuntime(options){
  require(!privateActorFrameSourceOnly||fixture&&typedLoungeGestures&&viewAuthority,"Explicit private combined source frame fixture required");
  require(!privateCatDreamWriterSourceOnly||privateCatDreamSourceOnly,"Explicit original cat source writer fixture required");
  require(!privateCatLegacyOrderSourceOnly||privateCatDreamSourceOnly&&!privateCatDreamWriterSourceOnly,"Legacy cat order diagnostic requires canonical source-only marker stripped from primary53");
+  require(!privateCatLegacyOrderActualOnly||privateCatDreamSourceOnly&&privateCatDreamWriterSourceOnly&&!privateCatLegacyOrderSourceOnly&&debugTrace,"Legacy actual writer witness requires explicit private full54 diagnostic");
+  require(!privateCatLegacyOrderWriterOnly||privateCatLegacyOrderActualOnly,"Legacy stable writer cannot be independently enabled");
  require(assembly.capabilities.includes(CAT_DREAM_CONTROLLER_CAP)===privateCatDreamSourceOnly&&(!privateCatDreamSourceOnly||privateActorFrameSourceOnly&&rawFixture?.compile===compileScopedNativeScene&&rawFixture.slotKeys.length===54&&rawFixture.slotKeys.includes("effect:cat-dreams")),"Exact canonical54 source-only diagnostic scope");
  const hidden=()=>doc.hidden;let profiler=null;
  const effects=registrations(effectDecl),hooks=registrations(hookDecl);
@@ -455,8 +475,10 @@ export function createNativeWorldRuntime(options){
    if(privateCatDreamSourceOnly){
     const owner=roomInstances[pointerOwner],player=frame.rooms[pointerOwner],w=owner?.catDreamWitness,dream=player.slots["effect:cat-dreams"]?.commands?.[0],cat=player.slots["effect:cat"]?.commands,at=fullStream.indexOf(dream);
     require(isCatDreamControllerWitness(w)&&ownsNativeCatDreamRoom(owner,player)&&w.ownsDescriptor(dream)&&dream.revision===frame.revision&&dream.state.t===frame.t&&dream.state.still===frame.reduced&&fullStream.filter(c=>c.kind==="native-cat-dream-source").length===1&&at>=cat.length&&cat.every((c,i)=>fullStream[at-cat.length+i]===c),"Exact current canonical sofa cat then dream occurrence");
-    const legacyOrder=privateCatLegacyOrderSourceOnly?legacyCatOrderDiagnostic(player,fullStream,cat,dream,gen):null;
-    catLease=freeze({descriptor:dream,geometry,revision:frame.revision,backendGeneration:gen,ordinal:at,writerSourceOnly:privateCatDreamWriterSourceOnly,...(legacyOrder?{legacyOrder}:{})});
+    const legacyOrder=privateCatLegacyOrderSourceOnly||privateCatLegacyOrderActualOnly?legacyCatOrderDiagnostic(player,fullStream,cat,dream,gen):null;
+    if(privateCatLegacyOrderWriterOnly)stream=legacyCatStableWriterOrder(fullStream,legacyOrder);
+    const witness=legacyOrder&&privateCatLegacyOrderActualOnly?freeze({...legacyOrder,actualPrivateWriter:true,stableReordered:stream!==fullStream,actualRoles:freeze(Object.fromEntries(Object.entries(legacyOrder.roles).map(([k,v])=>[k,Array.isArray(v)?freeze(v.map(i=>stream.indexOf(fullStream[i]))):v===null?null:stream.indexOf(fullStream[v])]))),actualLocal:freeze(legacyOrder.current.map(i=>stream.indexOf(fullStream[i])).sort((a,b)=>a-b)),actualLegacyRequired:legacyOrder.legacyRequired?freeze(legacyOrder.legacyRequired.map(i=>stream.indexOf(fullStream[i]))):null}):legacyOrder;
+    catLease=freeze({descriptor:dream,geometry,revision:frame.revision,backendGeneration:gen,ordinal:stream.indexOf(dream),writerSourceOnly:privateCatDreamWriterSourceOnly,...(witness?{legacyOrder:witness}:{})});
     catCurrent=()=>ownsNativeCatDreamRoom(owner,player)&&w.ownsDescriptor(dream);
     if(!privateCatDreamWriterSourceOnly){stream=freeze(fullStream.filter(c=>c!==dream));require(stream.length===fullStream.length-1&&stream.every(c=>c.kind!=="native-cat-dream-source"),"Diagnostic dream cannot enter packed53");}
    }

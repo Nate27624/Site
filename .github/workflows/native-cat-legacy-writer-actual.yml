@@ -1,0 +1,83 @@
+name: Private actual stable sofa order packed GPU writer A-B
+on:
+  push:
+    branches: [audit/native-cat-legacy-writer-actual-jan1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Inspect immutable prior original DOM red, no repeat
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18405312071/zip" -o prior-cat-legacy.zip
+          echo 'e1910c4566bfb089ea45787868129ed3c9f22b467e3189af2eea56de825be38c  prior-cat-legacy.zip' | sha256sum -c -
+          python - <<'PY'
+          import json,zipfile
+          with zipfile.ZipFile("prior-cat-legacy.zip") as z:
+              p=json.loads(z.read("report.json"))
+              assert not p["passed"]
+              for c in p["cases"]:
+                  print(json.dumps({k:c[k] for k in ("label","witness","actualPaint","actualPetCallback","literal","contribution","restored")},sort_keys=True))
+              print(p["error"])
+          PY
+      - name: Preserve existing normal and source-order witness; build explicit private actual entry
+        run: |
+          set -euo pipefail
+          node --check labs/world/native-world-runtime.js
+          node --input-type=module --check < labs/world/native-cat-legacy-writer-actual.js
+          python -m py_compile tools/world_native_cat_legacy_writer_actual.py
+          node tests/native-private-responsive-runtime-source.mjs
+          CANONICAL_ACTOR_SOURCE=1 CAT_DREAM_SOURCE=1 CAT_LEGACY_ORDER_SOURCE=1 node tests/native-private-responsive-runtime-source.mjs
+          npm ci --ignore-scripts
+          python -u tools/stage_native_cat_legacy_writer_actual.py . _cat-writer-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-cat-writer-stage
+          path: _cat-writer-stage/
+          if-no-files-found: error
+  actual:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: private-cat-writer-stage
+          path: _cat-writer-stage/
+      - name: Real SwiftShader full54 stable order private comparator
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 22510e03172e247211d615095ccb688fb05494b0
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_cat_legacy_writer_actual.py --stage _cat-writer-stage --out _cat-writer-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-cat-writer-evidence
+          path: _cat-writer-evidence/
+          if-no-files-found: warn
