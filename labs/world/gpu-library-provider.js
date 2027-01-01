@@ -98,7 +98,7 @@ export function lowerLibraryBatch(batch,box){
  out.push({kind:'clip-pop'});validateScopedCommands(out);
  return {...batch,commands:out,authoredDraws:drawIndex,lowered:true};
 }
-export function createLibraryShapeGpuProgram(gl,n){return createAtlasShapeGpuProgram(gl,n,{allowLinear:true});}
+export function createLibraryShapeGpuProgram(gl,n,{allowExhaust=false}={}){return createAtlasShapeGpuProgram(gl,n,{allowLinear:true,allowExhaust});}
 export function createGpuLibrarySystem(map,{pathHit,capabilities=LIBRARY_REQUIRES,onlySelectedControllers=false}={}){
  // Source-path hit intersection must come from actual analytic path hit
  // evaluator in host; never use bounding boxes. Atlas actor hit also probes

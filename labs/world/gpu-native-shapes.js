@@ -1,5 +1,7 @@
 // Native analytic geometry backend for source-authored wheel/jet/shadow paths.
 // Shape geometry is exact recorder input; raster AA/color parity still gated.
+import {EXHAUST_CAP,EXHAUST_CEL_TABLE} from "./native-player-exhaust.js";
+import {exhaustPalette} from "../../src/player/effects/trails.js";
 import {createSceneProgram} from "../../src/engine/render/scene-v2/gpu-backend.js";
 export const SHAPE_STRIDE=40,MAX_CLIP_EDGES=80;
 const ATTR=[["iWorldX",4,0],["iWorldY",2,4],["iLocal",4,6],["iRect",4,10],["iMeta",4,14],["iColor0",4,18],["iColor1",4,22],["iColor2",4,26],["iGrad",4,30]];
@@ -38,11 +40,11 @@ export function colorPremultiplied(css,alpha=1){
  if(n.some(v=>!Number.isFinite(v))||n.slice(0,3).some(v=>v<0||v>255)||n[3]<0||n[3]>1)throw Error("Invalid primitive color");
  const a=n[3]*alpha;return [n[0]*a/255,n[1]*a/255,n[2]*a/255,a];
 }
-export function compileShapeCommands(shapes,projection,buffer,edgesBuffer,{allowLinear=false}={}){
+export function compileShapeCommands(shapes,projection,buffer,edgesBuffer,{allowLinear=false,allowExhaust=false}={}){
  if(shapes.length*SHAPE_STRIDE>buffer.length)throw Error("Shape capacity");
  const [sx,sy,ox,oy]=projection;let floor=null,edgeCount=0;
  for(const [i,c] of shapes.entries()){
-  const kind=(allowLinear?["rect","roundRect","ellipse","radial","linear"]:["rect","roundRect","ellipse","radial"]).indexOf(c.shape);if(kind<0)throw Error("Unsupported shape "+c.shape);
+  const kind=c.shape==="exhaust-cel"&&allowExhaust?5:(allowLinear?["rect","roundRect","ellipse","radial","linear"]:["rect","roundRect","ellipse","radial"]).indexOf(c.shape);if(kind<0)throw Error("Unsupported shape "+c.shape);
   const [x,y,w,h]=c.rect,margin=c.stroke/2+1,local=[x-margin,y-margin,w+2*margin,h+2*margin];
   const q=c.quad.map((v,j)=>j%2===0?v*sx+ox:v*sy+oy),[x0,y0,x1,y1,x2,y2]=q;
   let col0,col1=[0,0,0,0],col2=[0,0,0,0],grad=[0,0,1,.5],linearMid=0;
@@ -53,6 +55,10 @@ export function compileShapeCommands(shapes,projection,buffer,edgesBuffer,{allow
    const g=c.gradient;
    if(c.stroke!==0||c.radius!==0||!g||!Array.isArray(g.start)||!Array.isArray(g.end)||g.start.length!==2||g.end.length!==2||![...g.start,...g.end].every(Number.isFinite)||Math.hypot(g.end[0]-g.start[0],g.end[1]-g.start[1])<=1e-9||!Array.isArray(g.stops)||![2,3].includes(g.stops.length)||g.stops[0][0]!==0||g.stops.at(-1)[0]!==1||(g.stops.length===3&&!(g.stops[1][0]>0&&g.stops[1][0]<1)))throw Error("Unsupported native linear gradient");
    [col0,col1]=g.stops.map(v=>colorPremultiplied(v[1],c.alpha));if(g.stops.length===3){linearMid=g.stops[1][0];col2=colorPremultiplied(g.stops[2][1],c.alpha);}grad=[...g.start,...g.end];
+   }else if(c.shape==="exhaust-cel"){
+   const cel=EXHAUST_CEL_TABLE[c.cel],scale=c.celScale;
+   if(!cel||![1,2].includes(scale)||c.stroke!==0||c.radius!==0||!c.clip||!Number.isInteger(x)||!Number.isInteger(y)||w!==cel[0].length*scale||h!==cel.length*scale)throw Error("Invalid native original exhaust instance");
+   col0=colorPremultiplied("#ffffff",c.alpha);grad=[c.cel,scale,0,0];
   }else col0=colorPremultiplied(c.color,c.alpha);
   if(c.clip){
    if(floor&&JSON.stringify(floor)!==JSON.stringify(c.clip))throw Error("Multiple clip paths need stencil pass");
@@ -73,16 +79,38 @@ export function compileShapeCommands(shapes,projection,buffer,edgesBuffer,{allow
 }
 // Opt-in only: default shader string remains byte-identical to original.
 const LINEAR_FRAGMENT=FRAG.replace(" if(vMeta.x>2.5)",` if(vMeta.x>3.5){vec2 d=vGrad.zw-vGrad.xy;float u=clamp(dot(vLocal-vGrad.xy,d)/dot(d,d),0.,1.);float sdf=rectDist(p,h,0.);float aa=max(.0001,fwidth(sdf)*.5);vec4 c=vMeta.y>0.?(u<vMeta.y?mix(vColor0,vColor1,u/vMeta.y):mix(vColor1,vColor2,(u-vMeta.y)/(1.-vMeta.y))):mix(vColor0,vColor1,u);color=c*(1.-smoothstep(-aa,aa,sdf));return;}\n if(vMeta.x>2.5)`);
-export function createShapeGpuProgram(gl,maxCommands,{allowLinear=false}={}){
+// The original pixelated integer source cells, packed into 3-bit colors per
+// row. Shader constants are derived from the same literal authored palette
+// and cel tables (no new asset, per-frame raster, or texture upload).
+function exhaustFragment(source){
+ const letters=".roywdsl",rows=EXHAUST_CEL_TABLE.flatMap(c=>Array.from({length:8},(_,y)=>Array.from(c[y]??"").reduce((n,ch,x)=>{
+   const v=letters.indexOf(ch);if(v<0||x>=7)throw Error("Unported exhaust palette/cel");return n|(v<<(x*3));
+ },0)));
+ const palette=Array.from(letters,ch=>ch==="."?"vec3(0.)":'vec3('+colorPremultiplied(exhaustPalette[ch]).slice(0,3).map(x=>x.toFixed(9)).join(",")+')');
+ if(rows.length!==56)throw Error("Original exhaust cel inventory");
+ const constants=`precision highp int;
+const uint EXHAUST_ROWS[56]=uint[56](${rows.map(v=>v+"u").join(",")});
+const vec3 EXHAUST_PALETTE[8]=vec3[8](${palette.join(",")});`;
+ const branch=` if(vMeta.x>4.5){
+  vec2 q=vLocal-vRect.xy;ivec2 k=ivec2(floor(q/vGrad.y));
+  if(any(lessThan(q,vec2(0.)))||any(greaterThanEqual(q,vRect.zw))||k.x>=7||k.y>=8){color=vec4(0.);return;}
+  uint id=(EXHAUST_ROWS[int(vGrad.x)*8+k.y]>>uint(k.x*3))&7u;
+  color=id==0u?vec4(0.):vec4(EXHAUST_PALETTE[int(id)]*vColor0.a,vColor0.a);return;
+ }`;
+ const result=source.replace("precision highp float;","precision highp float;\n"+constants).replace(" vec2 h=vRect.zw*.5,p=vLocal-vRect.xy-h;",branch+"\n vec2 h=vRect.zw*.5,p=vLocal-vRect.xy-h;");
+ if(result===source||!result.includes("EXHAUST_ROWS[int(vGrad.x)"))throw Error("Original exhaust shader branch missing");return result;
+}
+export function createShapeGpuProgram(gl,maxCommands,{allowLinear=false,allowExhaust=false}={}){
  if(allowLinear&&LINEAR_FRAGMENT===FRAG)throw Error("Native linear shader insertion missing");
- const program=createSceneProgram(gl,VERT,allowLinear?LINEAR_FRAGMENT:FRAG),vao=gl.createVertexArray(),vbo=gl.createBuffer();
+ const fragment=allowLinear?LINEAR_FRAGMENT:FRAG;
+ const program=createSceneProgram(gl,VERT,allowExhaust?exhaustFragment(fragment):fragment),vao=gl.createVertexArray(),vbo=gl.createBuffer();
  if(!program||!vao||!vbo)throw Error("Shape GPU allocation");
  const data=new Float32Array(SHAPE_STRIDE*maxCommands),edges=new Float32Array(MAX_CLIP_EDGES*4);
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
  const attrs=ATTR.map(([key,n,o])=>[gl.getAttribLocation(program,key),n,o]);if(attrs.some(x=>x[0]<0))throw Error("Shape instance ABI");
  for(const [l] of attrs){gl.enableVertexAttribArray(l);gl.vertexAttribDivisor(l,1);}
- return {data,edges,...(allowLinear?{capabilities:Object.freeze(["native-linear-gradient","native-linear-gradient-3-stop"])}:{}),upload(shapes,project,width,height){
-   const n=compileShapeCommands(shapes,project,data,edges,{allowLinear}),count=shapes.length*SHAPE_STRIDE;
+ return {data,edges,...((allowLinear||allowExhaust)?{capabilities:Object.freeze([...(allowLinear?["native-linear-gradient","native-linear-gradient-3-stop"]:[]),...(allowExhaust?[EXHAUST_CAP]:[])])}:{}),upload(shapes,project,width,height){
+   const n=compileShapeCommands(shapes,project,data,edges,{allowLinear,allowExhaust}),count=shapes.length*SHAPE_STRIDE;
    gl.useProgram(program);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,count);
    gl.uniform2f(gl.getUniformLocation(program,"uSize"),width,height);gl.uniform4fv(gl.getUniformLocation(program,"uProj"),project);
    gl.uniform1i(gl.getUniformLocation(program,"uEdgeCount"),n);

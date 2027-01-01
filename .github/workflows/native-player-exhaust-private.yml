@@ -1,0 +1,49 @@
+name: Private original player exhaust actual source and browser
+on:
+  push:
+    branches: [performance/native-player-exhaust-jan1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact baseline stage and source gates
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 150b7f1cb3d68cb29a4930c6e39d352bfb4b5d34
+          git rev-parse HEAD HEAD^{tree}
+          mkdir -p _exhaust-evidence
+          node tests/native-player-exhaust-source.mjs | tee _exhaust-evidence/source.txt
+          npm ci --ignore-scripts
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/18386747230/zip" -o source.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('source.zip');assert hashlib.sha256(p.read_bytes()).hexdigest()=='8b0e107d3756c1d3738fbb005213ade79eb79b28c90eb04af11def7aeb403c08';z=zipfile.ZipFile(p);assert all(not pathlib.PurePosixPath(n).is_absolute() and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist());z.extractall('_exhaust-stage')"
+          python -c "import pathlib,hashlib; p=pathlib.Path('_exhaust-stage'); rows={l.split('  ',1)[1]:l.split('  ',1)[0] for l in (p/'stage.sha256').read_text().splitlines()}; assert len(rows)==100 and rows=={f.relative_to(p).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in (p/'stage').rglob('*') if f.is_file()}"
+          node_modules/.bin/esbuild labs/world/native-exhaust-private-entry.js --bundle --format=esm --platform=browser --target=es2022 --outfile=_exhaust-stage/stage/test/native-exhaust-private-entry.js
+          cp labs/world/native-exhaust-private.html _exhaust-stage/stage/test/
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+      - name: Actual real Chromium source and integrated pointer test
+        shell: bash
+        run: python -u tools/world_native_exhaust_private.py _exhaust-stage/stage _exhaust-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-player-exhaust-private-evidence
+          path: _exhaust-evidence/
+          if-no-files-found: warn

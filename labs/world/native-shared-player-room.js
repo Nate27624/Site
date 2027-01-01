@@ -15,6 +15,7 @@ import {createSpriteRecorder,spriteTokens} from "./gpu-command-stream.js";
 import {drawTrimmed} from "./trimmed-atlas.js";
 import {stoolCell} from "./stool-atlas.js";
 import {createNativeScenePlan} from "./native-scene-order.js";
+import {createNativePlayerExhaust,exhaustCommands,EXHAUST_CAP} from "./native-player-exhaust.js";
 const check=(v,m)=>{if(!v)throw Error(m);};
 const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
 const clone=x=>x==null?x:structuredClone(x);
@@ -66,7 +67,7 @@ export function createSharedBandResolver(map){
  };
 }
 export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-room",bandForPoint=createSharedBandResolver(map),
- unitFromContext=ctx=>ctx.view.unit,clearKeys=()=>{},libraryPointer=()=>{},wakeWii=()=>{},renderSpecial=null,staticTreeMask=null,typedWiiProps=null}){
+ unitFromContext=ctx=>ctx.view.unit,clearKeys=()=>{},libraryPointer=()=>{},wakeWii=()=>{},renderSpecial=null,staticTreeMask=null,typedWiiProps=null,includePlayerExhaust=false}){
  check(map?.cat&&map?.mugs&&map?.desk&&map?.loungeSeats&&map?.playerCompact,"Exact shared c75 world required");
  check(["sprite","shape","avatar-depth"].every(k=>capabilities.includes(k)),"Shared ordinary player capabilities held");
  check(!typedWiiProps||typeof typedWiiProps==="function"&&capabilities.includes("native-owned-typed-lounge-gesture-source"),"Explicit typed Wii source held");
@@ -76,6 +77,10 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
   depth=prepareDepthOcclusion(map.depthOcclusion,assets.bytes("depthBytes"));
  const tokens=spriteTokens(assets.textureSizes),sprites={...tokens},floor={polygons:drive.surfaces.map(([,p])=>p)};
  for(const k of ["headings","seated"])sprites[k]={atlas:tokens.playerCompact,compactEntries:map.playerCompact.entries[k]};
+ const exhaust=includePlayerExhaust?createNativePlayerExhaust(drive.receiver):null;
+ check(!exhaust||capabilities.includes(EXHAUST_CAP),"Original floor exhaust capability unavailable");
+ let trailInput=null;
+ function parkTransientEffects(){if(!exhaust)return;exhaust.reset();trailInput=null;}
  const plan=createNativeScenePlan(map),owned=plan.filter(s=>SHARED_PLAYER_EFFECTS.includes(s.id)||SHARED_PLAYER_HOOKS.includes(s.id));
  let player=null,petPose=null,sipPose=null,deskPose=null,mug=null,overlay=null,lastTravelAt=-100,lastT=null,lastRevision=null,latest=null;
  let advances=0,revisionActions=0,wiiWake=0;
@@ -84,9 +89,10 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
  function captureBefore(ctx){time(ctx);return freeze({player,petPose,sipPose,deskPose});}
  function pointer(e,p,ctx){
   const c=time(ctx);if(overlay)return false;
-  if(!p){libraryPointer(-1,-1);if(!sipPose)player=null;return true;}
+  if(!p){parkTransientEffects();libraryPointer(-1,-1);if(!sipPose)player=null;return true;}
   check(point(p.point)&&Number.isFinite(p.unit)&&p.unit>0,"Invalid shared pointer");
   const next=p.point;
+  if(exhaust&&e.type==="pointermove")trailInput={ms:e.receivedAt,mouse:e.pointerType==="mouse"};
   if(e.type==="pointermove"&&mug&&Math.hypot(next[0]-mug.mug.center[0],next[1]-mug.mug.center[1])*p.unit<19)return true;
   mug=null;
   if(player){const dx=next[0]-player[0],dy=next[1]-player[1];heading.steer(dx,dy);if(Math.hypot(dx,dy)>0)lastTravelAt=c.t;}
@@ -117,15 +123,15 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
    if(s.id==="wii"){accepted=seat.startWii(q,heading.angle,c.t,c.reduced);if(accepted){wakeWii();wiiWake++;}}
    else accepted=seat.sitAt(s.place,q,heading.angle,c.t,c.reduced,false,s.before?before:q);
   }
-  if(accepted)revisionActions++;return accepted;
+  if(accepted){parkTransientEffects();revisionActions++;}return accepted;
  }
  function openOverlay(kind,ctx){
   const c=time(ctx);check(kind==="dailyDive"||kind==="mailbox","Unknown original UI overlay");
   if(overlay===kind)return false;check(!overlay,"Concurrent original overlay ownership");
-  desk.detach(c.t);libraryPointer(-1,-1);mug=null;seat.leave();clearKeys();overlay=kind;return true;
+  parkTransientEffects();desk.detach(c.t);libraryPointer(-1,-1);mug=null;seat.leave();clearKeys();overlay=kind;return true;
  }
  function closeOverlay(kind,ctx){time(ctx);if(overlay!==kind)return false;overlay=null;return true;}
- function resumePointer(p,ctx){time(ctx);const q=Array.isArray(p)?p:p?.point;check(point(q),"Exact UI projected pointer required");player=[...q];}
+ function resumePointer(p,ctx){time(ctx);parkTransientEffects();const q=Array.isArray(p)?p:p?.point;check(point(q),"Exact UI projected pointer required");player=[...q];}
  const uiHeading=Object.freeze({steer:(dx,dy)=>{check(overlay==="dailyDive","UI heading owner unavailable");heading.steer(dx,dy);},rest:()=>heading.rest(),
   // The shared guide's frameQueue owns its heading advance during DailyDive.
   // Runtime adapter must call once, no independent RAF.
@@ -175,6 +181,12 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
    check(fill&&typeof fill==="object","Invalid shared special painter");
    for(const [k,v] of Object.entries(fill)){check(slots[k]?.held&&v&&Array.isArray(v.commands)&&(v.commands.length||typeof v.inactive==="string"),"Invalid or duplicate special painter "+k);slots[k]=v;}
   }
+  // Original CSS effect surface is above the authored scene, below the
+  // ordinary front avatar. Reuse that existing final painter band once.
+  if(exhaust&&f.exhaust.length){
+   const k="hook:avatar/front",v=slots[k];check(v&&!v.held,"HOLD original front exhaust band");
+   slots[k]=row([...exhaustCommands(f.exhaust,floor.polygons),...v.commands]);
+  }
   const heldSlots=Object.keys(slots).filter(k=>slots[k].held);
   // Original translucent post-furniture locator is one repaint of the same
   // ordinary source avatar, not a second player or primary body.
@@ -198,14 +210,17 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
   const catLayer=!!petPose&&petPose.seatKind==="sofa"&&(petPose.kind==="petting"||petPose.kind==="seated"||petPose.kind==="landing"&&petPose.seated);
   const bagLayer=!!petPose&&petPose.seatKind==="beanbag"&&petPose.seated;
   const ordinary=!!player&&!deskPose&&!sipPose&&!petPose&&!menuOpen;
-  const d=drive.update(ordinary?player:null,c.t,u,!c.reduced),skipDesk=desk.active,skipBag=ordinary&&bagScale.some(v=>v!==1);
+  const d=drive.update(ordinary?player:null,c.t,u,!c.reduced);
+  const trail=exhaust?.advance({point:ordinary?player:null,id:d?.contact,input:trailInput,t:c.t,unit:u,animate:!c.reduced});
+  if(exhaust&&(!ordinary||!d?.contact||c.reduced))trailInput=null;
+  const skipDesk=desk.active,skipBag=ordinary&&bagScale.some(v=>v!==1);
   const visiblePlayer=deskPose?.point??sipPose?.point??petPose?.point??player;
   const active=ordinary?activeDepth(depth,player,u,skipDesk,skipBag):[],band=bandForPoint(visiblePlayer);
   // Qualified static tree mask presence, not merely an active alpha-plane candidate.
   const treeMask=ordinary&&band==="tree"&&active.length&&staticTreeMask?staticTreeMask(player,ctx.view,{skipDesk,skipBag}):null;
   check(treeMask===null||typeof treeMask==="boolean","Invalid optional tree mask decision");
   const f=freeze({revision:c.revision,t:c.t,reduced:c.reduced,unit:u,overlay,menuOpen,player,heading:heading.angle,travel:heading.travel,lastTravelAt,
-   petPose,sipPose,deskPose,deskAngle:deskFrame.angle,deskCoasting:deskFrame.coasting,wii,stools,bagScale,catLayer,bagLayer,ordinary,visiblePlayer,band,drive:d,
+   petPose,sipPose,deskPose,deskAngle:deskFrame.angle,deskCoasting:deskFrame.coasting,wii,stools,bagScale,catLayer,bagLayer,ordinary,visiblePlayer,band,drive:d,...(exhaust?{exhaust:trail}:{}),
    skipDesk,skipBag,depthActive:active.length>0&&treeMask!==false,...(treeMask!==null?{staticTreeMask:treeMask}:{}),depthIds:[...new Set(active.map(a=>a.id))],hand:petGeometry(petPose,map.boxes.cat,c.reduced)});
   lastT=c.t;lastRevision=c.revision;advances++;
   latest=freeze({...f,...buildSlots(f,deskFrame),advances,revisionActions,wiiWake});
@@ -218,5 +233,5 @@ export function createSharedPlayerRoom({map,assets,capabilities,roomId="player-r
  }
  function wantsFrame(){return !!latest&&(heading.turning||!!desk.active||!!mug||!!petPose||!!player);}
  return Object.freeze({initialize:advance,advance,pointer,captureBefore,hit,activate,openOverlay,closeOverlay,resumePointer,uiPort,
-  snapshot:()=>latest,runtimeSnapshot,wantsFrame,get state(){return latest;},get overlay(){return overlay;}});
+  snapshot:()=>latest,runtimeSnapshot,wantsFrame,...(exhaust?{parkTransientEffects}:{}),get state(){return latest;},get overlay(){return overlay;}});
 }
