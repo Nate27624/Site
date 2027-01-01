@@ -1,0 +1,39 @@
+name: Remaining original cat right and compact local compositor context
+on:
+  push:
+    branches: [audit/cat-legacy-dom-local-right-compact-jan1]
+permissions:
+  contents: read
+jobs:
+  actual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pin original and exact prior red fixture
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = ef015f108bb4cb87ea5435e069dc0445da146528
+          test "$(git rev-parse HEAD^^{tree})" = 42cf0be32c956cc700b86bf4240cbf6eb49b0a5f
+          git worktree add --detach "$RUNNER_TEMP/cat-original" c75cf3221d10c9365889d8c5d1638bd71c513ec4
+          test "$(git -C "$RUNNER_TEMP/cat-original" rev-parse HEAD)" = c75cf3221d10c9365889d8c5d1638bd71c513ec4
+          git diff --name-only HEAD^ HEAD
+          python -m py_compile tools/world_cat_legacy_dom_local_actual.py
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+      - name: Remaining original trusted sofa contexts, no repeated left desktop
+        run: |
+          set -euo pipefail
+          python -u tools/world_cat_legacy_dom_local_actual.py --original "$RUNNER_TEMP/cat-original" --out _cat-original-local-context
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-cat-legacy-local-context
+          path: _cat-original-local-context/
+          if-no-files-found: warn
