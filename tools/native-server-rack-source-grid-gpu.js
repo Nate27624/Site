@@ -22,21 +22,22 @@ function getLiteralDescriptors(literal){const rows=[];literal(0,100,(x,y,r,color
 // Baking page only. Uniform predetermined strength grid; no sampled test pose
 // chosen or fitted. The atlas is deduplicated by whole exact premul tile bytes.
 export async function bakeRackResponseAtlas(literal){
- const defs=getLiteralDescriptors(literal),full=fresh(W,H),tile=fresh(T,T),tiles=[],byValue=new Map(),indices=[];
+ const defs=getLiteralDescriptors(literal),full=fresh(W,H),tiles=[],byValue=new Map(),indices=[];
  let cropVerification=0,uniquePerHalo=[];
  for(const row of defs){
-  // Verify source crop encloses full support and 8×8 direct raster at max.
+  // Always paint the exact full original source raster. Rendering directly
+  // into a translated tiny canvas changed the original subpixel raster; retain
+  // that failed preflight as separate evidence and never use direct crop paint.
   paint(full,row,MAX_ALPHA);const f=premul(full.getImageData(0,0,W,H).data);
-  paint(tile,row,MAX_ALPHA,row.rect[0],row.rect[1]);const c=premul(tile.getImageData(0,0,T,T).data);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)for(let k=0;k<4;k++){
    const inCrop=x>=row.rect[0]&&x<row.rect[0]+T&&y>=row.rect[1]&&y<row.rect[1]+T;
-   const b=inCrop?c[((y-row.rect[1])*T+x-row.rect[0])*4+k]:0;
-   need(f[(y*W+x)*4+k]===b,"Original direct crop raster mismatch");cropVerification++;
+   if(!inCrop)need(f[(y*W+x)*4+k]===0,"Original full source halo outside crop");
+   cropVerification++;
   }
   const ids=[],localUnique=new Set();
   for(let i=0;i<=LEVELS;i++){
-   paint(tile,row,MAX_ALPHA*i/LEVELS,row.rect[0],row.rect[1]);
-   const b=premul(tile.getImageData(0,0,T,T).data),key=String.fromCharCode(...b);
+   paint(full,row,MAX_ALPHA*i/LEVELS);
+   const b=premul(full.getImageData(row.rect[0],row.rect[1],T,T).data),key=String.fromCharCode(...b);
    let n=byValue.get(key);if(n==null){n=tiles.length;tiles.push(b);byValue.set(key,n);need(Math.ceil(tiles.length/COLS)*T*AW*4<=MAX_BYTES,"Rack immutable texture exceeded bounded cap");}
    ids.push(n);localUnique.add(n);
   }

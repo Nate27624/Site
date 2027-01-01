@@ -7,15 +7,15 @@ from PIL import Image,ImageChops
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parent.parent
-SOURCE="a60bd9f9076c9ca2025b0d5ce5c22e9bef2c61f9"
-TREE="b54e29fe1f1060c10a27682753f4f7882373bf6c"
+SOURCE="2d793c1193e8d6ee212ead0e8472dcb71ae6dab1"
+TREE="43c6693471fb2c6d08331dad6af575c9566b1a68"
 sha=lambda b:hashlib.sha256(b).hexdigest()
 blob=lambda b:hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()
 git=lambda *a:subprocess.check_output(["git",*a],cwd=ROOT,text=True).strip()
 def build(stage):
     assert git("rev-parse","HEAD^")==SOURCE and git("rev-parse",SOURCE+"^{tree}")==TREE
     assert git("diff","--name-only",SOURCE,"HEAD").splitlines() and set(git("diff","--name-only",SOURCE,"HEAD").splitlines())=={
-        ".github/workflows/native-server-rack-source-grid-actual.yml","tools/native-server-rack-radial-actual.js","tools/world_native_server_rack_radial_actual.py","tools/native-server-rack-source-grid-gpu.js"}
+        ".github/workflows/native-server-rack-source-grid-actual.yml","tools/world_native_server_rack_radial_actual.py","tools/native-server-rack-source-grid-gpu.js"}
     stage.mkdir()
     source=ROOT/"labs/world/art/optional-server-rack"
     pins={"world.json":"47f0def69892a18a932815cbc95a3f87143fb358b96663e7fad74ce8a80bb879",

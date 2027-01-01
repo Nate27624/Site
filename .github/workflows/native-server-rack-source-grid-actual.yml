@@ -27,7 +27,7 @@ jobs:
       - name: Exact private source and browser dependencies
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = a60bd9f9076c9ca2025b0d5ce5c22e9bef2c61f9
+          test "$(git rev-parse HEAD^)" = 2d793c1193e8d6ee212ead0e8472dcb71ae6dab1
           npm ci --ignore-scripts
           python -m pip install -r requirements-dev.txt
           python -m playwright install chromium
