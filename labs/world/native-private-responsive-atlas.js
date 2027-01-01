@@ -121,7 +121,7 @@ export function createPrivateResponsiveAtlasOwner({map,atlas,initialMeasurement,
   }});
  }
  function failedDraw(){if(drawing||pending)fatal();}
- function park(){if(closed||invalid)return;if(drawing){fatal();return;}inFlight?.controller.abort();disposePrepared();if(pending&&!pending.boot)fatal();}
+ function park(){if(closed||invalid)return;if(preparedFinish){fatal();return;}inFlight?.controller.abort();disposePrepared();if(pending&&!pending.boot)fatal();}
  function retire(){if(closed)return;closed=true;active=null;pending=null;drawing=false;preparedFinish=currentDraw=drawInput=null;inFlight?.controller.abort();disposePrepared();}
  // Opaque generation methods. No direct texture write or framebuffer access.
  const publicPort=F({planFor,needsWrites,prepare,discard,begin,retire,drain:()=>retirement,snapshot});

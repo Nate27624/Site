@@ -21,7 +21,7 @@ jobs:
         run: |
           set -eo pipefail
           mkdir _canonical
-          test "$(git rev-parse HEAD^)" = "77d5310db8172801bd1aac1d9f41847cd8f9decd"
+          test "$(git rev-parse HEAD^)" = "12d47776959e55592a3c9115ddbd8e0f64d46174"
           git rev-parse HEAD HEAD^{tree} | tee _canonical/source.txt
           for f in labs/world/{native-world-runtime,gpu-packed-backend,native-monitor-provider,native-private-responsive-atlas,native-persistent-screen-batch,native-typed-gesture-gpu-owner}.js tests/native-private-responsive-runtime-source.mjs; do node --check "$f"; done
           for t in tests/native-shared-actor-transaction-fault-source.mjs tests/native-private-responsive-runtime-source.mjs tests/native-private-responsive-atlas-source.mjs; do node "$t" | tee "_canonical/$(basename "$t").txt"; done
