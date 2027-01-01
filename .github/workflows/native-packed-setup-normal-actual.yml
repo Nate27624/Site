@@ -1,0 +1,63 @@
+name: One private native RAF state setup comparison
+on:
+  push:
+    branches: [performance/native-packed-setup-normal-actual-jan1]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          python -u tools/stage_native_mounted_responsive_actual.py . _exact-mounted-stage
+          python -u tools/stage_native_mounted_responsive_actual.py . _exact-mounted-stage --verify-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-mounted-source-stage
+          path: _exact-mounted-stage/
+          if-no-files-found: error
+  actual:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-mounted-source-stage
+          path: _exact-mounted-stage/
+      - name: One actual un-controlled RAF setup counter comparison (software correctness)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = edb01bcd539d38786a3325049c62b606e8ec9e19
+          python -c "import ast,pathlib; ast.parse(pathlib.Path('tools/world_native_packed_setup_normal_actual.py').read_text())"
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          export EXACT_FIXTURE_TREE="$(git rev-parse HEAD^{tree})"
+          python -u tools/world_native_packed_setup_normal_actual.py --stage _exact-mounted-stage --out _packed-setup-normal-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-packed-setup-normal-evidence
+          path: _packed-setup-normal-evidence/
+          if-no-files-found: warn
