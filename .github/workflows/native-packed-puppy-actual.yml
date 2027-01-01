@@ -23,7 +23,7 @@ jobs:
       - run: |
           set -eu
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          test "$(git rev-parse HEAD^)" = "150b7f1cb3d68cb29a4930c6e39d352bfb4b5d34"
+          test "$(git rev-parse HEAD^)" = "c76fce2f4c6bf907b459c999e7407ebbeb368399"
           node tests/native-world-runtime.mjs
           node tests/native-shared-actor-transaction-fault-source.mjs
           node tests/native-mounted-responsive-runtime-source.mjs

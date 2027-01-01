@@ -412,7 +412,12 @@ export function createNativeWorldRuntime(options){
   viewBlocked=true;viewCommittedDirect=false;initialPendingView=null;try{parkMediaView();}catch(e){failure+="; media park failed: "+String(e);}releaseAssets();readyReject(error);onError(error);
  }
  function fail(error){
-  if(disposed||status==="renderer-held")return;eventProbe?.cancelAll("error");if(viewAuthority&&ui&&(explicitBarrier||viewBlocked||viewInputLocked||status==="first-frame"||status==="recovering"||status==="context-lost")){holdViewRenderer(error);return;}failure=String(error?.message??error);status="failed";clearRuntime();readyReject(error);onError(error);
+  if(disposed||status==="renderer-held")return;
+  // A real GL loss can be observable before the queued trusted contextlost event.
+  // Treat that failed submission as the same loss boundary; the guarded event
+  // still owns restore, and the backend-generation token prevents duplication.
+  if(privatePuppyRuntime&&["ready","first-frame"].includes(status)&&backend?.isContextLost?.()===true){contextLost(backendGeneration);return;}
+  eventProbe?.cancelAll("error");if(viewAuthority&&ui&&(explicitBarrier||viewBlocked||viewInputLocked||status==="first-frame"||status==="recovering"||status==="context-lost")){holdViewRenderer(error);return;}failure=String(error?.message??error);status="failed";clearRuntime();readyReject(error);onError(error);
  }
  function assetRequest(){return fixture?{fixture:{id:fixture.id,inputKeys:fixture.inputKeys,effects:assembly.effects,hooks:assembly.hooks},effects,hooks,capabilities:assembly.capabilities}:{effects,hooks,capabilities:assembly.capabilities};}
  function openBackend(){
