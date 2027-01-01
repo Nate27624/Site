@@ -18,13 +18,15 @@ jobs:
       - run: |
           set -euo pipefail
           for case in action lifecycle; do
-            for mode in off count cache; do
+            for mode in off count cache fault-before fault-finish; do
               if [ "$case" = action ]; then export NATIVE_MOUNTED_PROFILE_CASE=1; else unset NATIVE_MOUNTED_PROFILE_CASE; fi
               NATIVE_SETUP_MODE="$mode" node tests/native-mounted-responsive-runtime-source.mjs | tee "/tmp/setup-$case-$mode.log"
               grep '^SETUP_PARITY ' "/tmp/setup-$case-$mode.log" > "/tmp/setup-$case-$mode.parity"
             done
             diff -u "/tmp/setup-$case-off.parity" "/tmp/setup-$case-count.parity"
             diff -u "/tmp/setup-$case-off.parity" "/tmp/setup-$case-cache.parity"
+            diff -u "/tmp/setup-$case-off.parity" "/tmp/setup-$case-fault-before.parity"
+            diff -u "/tmp/setup-$case-off.parity" "/tmp/setup-$case-fault-finish.parity"
           done
           unset NATIVE_MOUNTED_PROFILE_CASE
           for mode in 0 1; do
