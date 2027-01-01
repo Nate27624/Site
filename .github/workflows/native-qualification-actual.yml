@@ -1,0 +1,62 @@
+name: Reusable native actual qualification test-only
+on:
+  push:
+    branches: [performance/g6-actual-qualification-harness-jan1]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 10
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 libwebp7
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 5
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          set -eu
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node tests/native-actual-qualification-source.mjs
+          python3 -c "import ast,pathlib;ast.parse(pathlib.Path('tools/world_native_qualification_actual.py').read_text())"
+          npm ci --ignore-scripts
+          python3 -u tools/world_native_qualification_actual.py stage _qualification-stage
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-qualification-stage
+          path: _qualification-stage/
+          if-no-files-found: error
+  actual:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-qualification-stage
+          path: _qualification-stage/
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+          python -u tools/world_native_qualification_actual.py actual _qualification-stage _qualification-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-qualification-actual-evidence
+          path: _qualification-evidence/
+          if-no-files-found: warn
