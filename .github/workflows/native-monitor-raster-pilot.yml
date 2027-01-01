@@ -1,0 +1,59 @@
+name: Actual guarded original monitor faithful source pilot
+on:
+  push:
+    branches: ["performance/native-monitor-raster-pilot-guard-browser-jan1"]
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          node --input-type=module --check < labs/world/native-monitor-raster-pilot-entry.js
+          python -c "import ast,pathlib; ast.parse(pathlib.Path('tools/world_native_monitor_raster_pilot.py').read_text())"
+          test "$(git rev-parse HEAD^)" = 5bdea573512e34ba8a63a21bc23e9c30eede379c
+          npm ci --ignore-scripts
+          python -u tools/stage_native_monitor_raster_pilot.py . _monitor-raster-pilot-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-monitor-raster-pilot-stage
+          path: _monitor-raster-pilot-stage/
+  browser:
+    needs: stage
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-monitor-raster-pilot-stage
+          path: _monitor-raster-pilot-stage/
+      - run: |
+          python -u tools/stage_native_monitor_raster_pilot.py . _monitor-raster-pilot-stage --verify-only
+          python -m pip install Pillow==12.1.0
+          python -u tools/world_native_monitor_raster_pilot.py _monitor-raster-pilot-stage/stage _monitor-raster-pilot-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-monitor-raster-pilot-evidence
+          path: _monitor-raster-pilot-evidence/
