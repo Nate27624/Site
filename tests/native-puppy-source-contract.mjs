@@ -13,7 +13,7 @@ const root="labs/world/art/frozen-c75/",manifestRaw=fs.readFileSync(root+"full-w
 const rows=new Map(manifest.files.map(r=>[r.destination,r]));
 const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
 const read=name=>{const row=rows.get(name);assert(row,name);const raw=fs.readFileSync(row.source);assert.equal(hash(raw),row.sha256);return new Uint8Array(raw);};
-const map=JSON.parse(read("test/world.json")),depth=prepareDepthOcclusion(map.depthOcclusion,read("test/world-depth-alpha.bin"));
+const map=JSON.parse(new TextDecoder().decode(read("test/world.json"))),depth=prepareDepthOcclusion(map.depthOcclusion,read("test/world-depth-alpha.bin"));
 assert.equal(hash(read("test/puppy.png")),PUPPY_SOURCE_SHA);assert.equal(hash(read("test/puppy-alpha.bin")),PUPPY_ALPHA_SHA);
 const limits=PUPPY_SOURCE_LIMITS,atlas=planDepthAtlas(depth);
 assert.deepEqual([atlas.width,atlas.height],limits.depthAtlasSize);assert.equal(atlas.planes.length,39);const [dx,dy,dw,dh]=limits.depthSlot;

@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -21,8 +21,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir _puppy
-          test "$(git rev-parse HEAD^)" = a29d574c1340358e03da06d98ae3efa1ff2ace76
-          test "$(git rev-parse HEAD^^{tree})" = 4dc8f4d39b01d4dec7fc711abaca2bf41ee03417
+          test "$(git rev-parse HEAD^)" = 952e4917d2ea893271b74815081902c028fa44d0
+          test "$(git rev-parse HEAD^^)" = a29d574c1340358e03da06d98ae3efa1ff2ace76
+          test "$(git rev-parse HEAD^^^{tree})" = 4dc8f4d39b01d4dec7fc711abaca2bf41ee03417
           git rev-parse HEAD HEAD^{tree} | tee _puppy/source.txt
           for f in labs/world/{native-small-motion,native-puppy-source,native-puppy-lease,native-asset-registry}.js tests/native-puppy-source-contract.mjs; do node --check "$f"; done
           for t in tests/native-puppy-source-contract.mjs tests/native-world-runtime.mjs tests/native-typed-wii-transaction-runtime-source.mjs tests/native-analytic-single-sprite-clip-source.mjs; do node "$t" | tee "_puppy/$(basename "$t").txt"; done
