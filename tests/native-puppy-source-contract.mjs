@@ -43,7 +43,7 @@ async function registry(generation,owner=null,{detach=true}={}){
  assert.equal(assets.textureSizes.puppy[0],80);let lease=null;
  return {assets,reg,attach(o){assets.upload(({images,retainPuppySource})=>{
   assert.equal(images.puppy,bitmaps.at(-1));lease=retainPuppySource(generation);o.bind(lease);
-  assert.throws(()=>retainPuppySource(authority,generation),/ownership/);
+  assert.throws(()=>retainPuppySource(generation),/ownership/);
   return {ok:true,capabilities,dispose(){events.push("backend-"+generation);if(detach)o.detach();}};
  });return lease;},get lease(){return lease;}};
 }
