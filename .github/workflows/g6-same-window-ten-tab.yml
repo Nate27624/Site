@@ -1,0 +1,50 @@
+name: Actual same-window native ten tabs
+on:
+  push:
+    branches: [performance/g6-history-return-fix-jan1]
+    paths:
+      - tools/qualify-g6-same-window-ten-tab.py
+      - .github/workflows/g6-same-window-ten-tab.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact already-tested native candidate artifact
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/Nate27624/Site/actions/artifacts/18429914711/zip -o _ten-actual.zip
+          python -c "import hashlib,pathlib,zipfile; p=pathlib.Path('_ten-actual.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='d84871644c285cc50efb77fb3f2e38d70f7592eb1a653102b3bfcffc78df156c'; zipfile.ZipFile(p).extractall('_ten-actual')"
+          python -m pip install -r requirements-dev.txt
+          python -m playwright install chromium
+      - name: Trusted new-tab links, same native window IDs, nine hidden and warm returns
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test '${{ runner.os }}' = Linux; then
+            xvfb-run -a -s '-screen 0 1360x900x24' python -u tools/qualify-g6-same-window-ten-tab.py _ten-actual _ten-evidence
+          else
+            python -u tools/qualify-g6-same-window-ten-tab.py _ten-actual _ten-evidence
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g6-same-window-ten-tab-${{ runner.os }}
+          path: _ten-evidence/
+          if-no-files-found: warn
