@@ -1,7 +1,7 @@
 name: Unpublished native G6 plus profile-only cohort candidate
 on:
   push:
-    branches: [performance/g6-regression-cohort-package-jan1]
+    branches: [performance/g6-regression-cohort-corrected-package-jan1]
 permissions:
   contents: read
 jobs:
@@ -16,7 +16,7 @@ jobs:
           dpkg-query -W libwebp7 zlib1g python3
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -28,6 +28,7 @@ jobs:
           node --input-type=module --check < labs/world/native-packed-sky-regression-normal-entry.js
           python3 -c "import ast,pathlib;ast.parse(pathlib.Path('tools/world_native_packed_sky_regression_normal.py').read_text())"
           node tests/native-tab-cohort-profile-source.mjs
+          node tests/native-g6-normal-option-source.mjs
           npm ci --ignore-scripts
           python3 -u tools/stage_native_packed_sky_regression_normal.py . _normal-packed-stage
           python3 -u tools/stage_native_packed_sky_regression_normal.py . _normal-packed-stage --verify-only
@@ -76,7 +77,7 @@ jobs:
           apt-get install -y --no-install-recommends git ca-certificates curl python3 libwebp7
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
           path: source
       - uses: actions/checkout@v4

@@ -3,9 +3,10 @@ import argparse, hashlib, json, subprocess, shutil, struct
 from packed_yuv_sky_probe import decode_planes,pack_planes,rowdelta_sidecar,SIDECAR_SHA,PACK_SHA
 from pathlib import Path
 
-BASE="5658bd7ab2019e392967c5213434a0eb34ece6d0"
+BASE="692f34275cbb5f43ab8e6efd6f58ea6f31c53739"
+PACKAGE_PARENT="5658bd7ab2019e392967c5213434a0eb34ece6d0"
 PRODUCT="4912ce6da2e8f4c931facf7c3e6b469d33fa7a5e"
-TREE="7e75a92ecc4617902e5fdb1d183d21d4261eafa7"
+TREE="de249dd78802cf70ea2d8422a1c9ce2839318d1d"
 PRODUCT_TREE="65ec1a6357da47d884a901c9ac4c982d502f6838"
 GLYPH_SOURCE="labs/world/art/native-mailbox-glyphs"
 GLYPH_SHA="6a76ce7f3eb0621ff5360c94af88c9aa3f3e4ceae7a63502fe7edb0ace33615d"
@@ -35,14 +36,14 @@ def inventory(root):
     return rows
 def source(repo):
     require(git(repo,"rev-parse","HEAD^")==BASE and git(repo,"rev-parse",BASE+"^{tree}")==TREE,"Wrong exact combined-product parent")
-    require(set(git(repo,"diff","--name-only",BASE,"HEAD").splitlines())=={ENTRY,STAGER,GUARD,DRY,WORKFLOW,"labs/world/native-world-runtime.js","labs/world/native-tab-cohort-profile.js","labs/world/native-entry-profile.js","tests/native-tab-cohort-profile-source.mjs"},"Unexpected normal-only packaging delta")
-    require(git(repo,"rev-parse",BASE+"^")==PRODUCT and git(repo,"rev-parse",PRODUCT+"^{tree}")==PRODUCT_TREE,"Exact unchanged underlying product")
+    require(set(git(repo,"diff","--name-only",BASE,"HEAD").splitlines())=={ENTRY,STAGER,DRY,WORKFLOW,"tests/native-g6-normal-option-source.mjs"},"Unexpected normal-only packaging delta")
+    require(git(repo,"rev-parse",BASE+"^")==PACKAGE_PARENT and git(repo,"rev-parse",PACKAGE_PARENT+"^")==PRODUCT and git(repo,"rev-parse",PRODUCT+"^{tree}")==PRODUCT_TREE,"Exact unchanged underlying product")
     for path in ("labs/world/native-packed-sky-normal-entry.js","labs/world/native-packed-sky-normal.html","labs/world/native-packed-sky-regression-normal.html"):
         require(git(repo,"rev-parse",BASE+":"+path)==git(repo,"rev-parse","HEAD:"+path),"Existing entry changed "+path)
     entry=(repo/ENTRY).read_text();require(entry.count('qp.get(')==1 and 'qp.get("profile")' in entry,"Only profile query")
     for term in ("softwareCorrectness","diagnostic","__PRIVATE_DIAG","__MULTI","debugTrace","debugInputQueue","readPixels","Date.now=","requestAnimationFrame","heldDiagnosticRaf"):
         require(term not in entry,"Forbidden normal entry path "+term)
-    require("failIfMajorPerformanceCaveat:true" in entry and "privatePackedSkyRuntime:true" in entry and "privateMountedHost:true" in entry and "analyticSingleSpriteClips:true" in entry and "eventProfile:profileEnabled" in entry and all(t in entry for t in ("privatePuppyRuntime:true","privatePortalOpening:true","includeLabPuppy:true","continuousCustomPointer:true","includePlayerExhaust:true","allowExhaust:true")),"Exact normal entry hardware/owner selection")
+    require("failIfMajorPerformanceCaveat:true" in entry and "privatePackedSkyRuntime:true" in entry and "privateMountedHost:true" in entry and "analyticSingleSpriteClips:true" in entry and "eventProfile:profileEnabled" in entry and all(t in entry for t in ("privatePuppyRuntime:true","privatePortalOpening:true","includeLabPuppy:true","continuousCustomPointer:true","continuousPointerPresentation:true","includePlayerExhaust:true","allowExhaust:true")),"Exact normal entry hardware/owner selection")
     return {}
 def glyph_rows(repo):
     root=repo/GLYPH_SOURCE;raw=(root/"manifest.json").read_bytes();require(sha(raw)==GLYPH_SHA,"Exact mailbox manifest drift")
